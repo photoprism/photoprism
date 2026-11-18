@@ -104,8 +104,6 @@ func ValidateFixtures(t *testing.T) {
 		require.NoError(t, UnscopedDb().Find(&photoLabelFixtures).Error)
 		var categoryFixtures []Category
 		require.NoError(t, UnscopedDb().Find(&categoryFixtures).Error)
-		var passwordFixtures []Password
-		require.NoError(t, UnscopedDb().Find(&passwordFixtures).Error)
 
 		t.Cleanup(func() {
 			t.Helper()
@@ -181,6 +179,12 @@ func ValidateFixtures(t *testing.T) {
 			require.NoError(t, UnscopedDb().Find(&fileDBFixtures).Error)
 			assert.Equal(t, len(fileFixtures), len(fileDBFixtures), "Number of DB Files is wrong")
 			validateFixture(t, "File", fileFixtures, fileDBFixtures, "Photo", "PhotoTakenAt", "TimeIndex", "MediaID", "FileColors")
+			var filesNullMediaID []File
+			require.NoError(t, UnscopedDb().Where("media_id is null").Find(&filesNullMediaID).Error)
+			if !assert.Equal(t, 1, len(filesNullMediaID), "MediaID has been nulled on a record") {
+				t.Logf("Missing MediaID discovered, ignore ID:1000006: %+v", filesNullMediaID)
+				t.Fatal()
+			}
 
 			var fileShareDBFixtures []FileShare
 			fileShareFixtures := slices.Collect(maps.Values(FileShareFixtures))
@@ -239,9 +243,13 @@ func ValidateFixtures(t *testing.T) {
 			validateFixture(t, "Passcode", passcodeFixtures, passcodeDBFixtures)
 
 			var passwordDBFixtures []Password
+			passwordFixtures := slices.Collect(maps.Values(PasswordFixtures))
+			admin := FindUser(Admin)
+			require.NotNil(t, admin)
+			passwordFixtures = append(passwordFixtures, PasswordFixture{admin.UserUID, "photoprism"})
 			require.NoError(t, UnscopedDb().Find(&passwordDBFixtures).Error)
 			assert.Equal(t, len(passwordFixtures), len(passwordDBFixtures), "Number of DB Passwords is wrong")
-			validateFixture(t, "Password", passwordFixtures, passwordDBFixtures)
+			validatePasswordFixture(t, passwordFixtures, passwordDBFixtures)
 
 			var photoAlbumDBFixtures []PhotoAlbum
 			photoAlbumFixtures := slices.Collect(maps.Values(PhotoAlbumFixtures))
@@ -304,6 +312,45 @@ func ValidateFixtures(t *testing.T) {
 			assert.Equal(t, len(categoryFixtures), len(categoryDBFixtures), "Number of DB Categories is wrong")
 			validateFixture(t, "Category", categoryFixtures, categoryDBFixtures)
 		})
+	}
+}
+
+// validatePasswordFixture confirms that the data in the database for the password fixture matches the expected data
+// This has to be separate as the hashes can be regenerated as different byte values, but the same underlying unhashed value
+func validatePasswordFixture(t *testing.T, fixture []PasswordFixture, data []Password) {
+	t.Helper()
+	failed := false
+	name := "Password"
+	// Validate fixture against data
+	for _, a := range fixture {
+		matched := false
+		for _, b := range data {
+			if a.UID == b.UID && b.Valid(a.Password) {
+				matched = true
+				break
+			}
+		}
+		assert.True(t, matched, "unable to match Fixture %s from (%+v)", name, a)
+		if !matched {
+			failed = true
+		}
+	}
+	// Validate data against fixture
+	for _, a := range data {
+		matched := false
+		for _, b := range fixture {
+			if a.UID == b.UID && a.Valid(b.Password) {
+				matched = true
+				break
+			}
+		}
+		assert.True(t, matched, "unable to match DB value %s from (%+v)", name, a)
+		if !matched {
+			failed = true
+		}
+	}
+	if failed {
+		t.Fatalf("failed was true for %s", name)
 	}
 }
 
