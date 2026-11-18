@@ -11,6 +11,10 @@ import (
 
 // TestMarker_SetFace_StoredAcceptance checks assignment against the stored cluster.
 func TestMarker_SetFace_StoredAcceptance(t *testing.T) {
+	t.Cleanup(func() {
+		p := PhotoFixtures.Get("Photo01")
+		require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+	})
 	for i, tc := range []struct {
 		name     string
 		radius   float64
@@ -77,6 +81,10 @@ func TestMarker_SetFace_StoredAcceptance(t *testing.T) {
 
 // TestMarker_SetFace_StoredAcceptanceNaming checks the final assignment of a named marker.
 func TestMarker_SetFace_StoredAcceptanceNaming(t *testing.T) {
+	t.Cleanup(func() {
+		p := PhotoFixtures.Get("Photo01")
+		require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+	})
 	person := raceTestPerson(t, "Stored Acceptance Naming")
 	f := raceTestFace(t, "", 8210)
 	syncTestMarkers(t, f, 1, "", raceTestFile)
@@ -95,6 +103,15 @@ func TestMarker_SetFace_StoredAcceptanceNaming(t *testing.T) {
 
 // TestMarker_SetFace_StoredAcceptanceRejected checks matching after a named member is rejected.
 func TestMarker_SetFace_StoredAcceptanceRejected(t *testing.T) {
+	t.Cleanup(func() {
+		require.NoError(t, Db().Save(FaceFixtures.Pointer("joe-biden")).Error)
+		require.NoError(t, Db().Save(FaceFixtures.Pointer("jane-doe")).Error)
+		p := PhotoFixtures.Get("Photo01")
+		require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+		require.NoError(t, UnscopedDb().Save(SubjectFixtures.Pointer("joe-biden")).Error)
+		require.NoError(t, UnscopedDb().Save(SubjectFixtures.Pointer("jane-doe")).Error)
+		require.NoError(t, UnscopedDb().Save(SubjectFixtures.Pointer("dangling")).Error)
+	})
 	for i, name := range []string{"NamedCluster", "RenamedCluster", "NarrowedCluster"} {
 		renamed := name == "RenamedCluster"
 		narrowed := name == "NarrowedCluster"
@@ -157,6 +174,10 @@ func TestMarker_SetFace_StoredAcceptanceRejected(t *testing.T) {
 
 // TestMarker_SetFace_AcceptanceBounds checks the stored radius, its inert floor, and computed distances.
 func TestMarker_SetFace_AcceptanceBounds(t *testing.T) {
+	t.Cleanup(func() {
+		p := PhotoFixtures.Get("Photo01")
+		require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+	})
 	for i, name := range []string{"Boundary", "Floor", "Widened", "Named", "Computed", "Repeated"} {
 		t.Run(name, func(t *testing.T) {
 			f := raceTestFace(t, "", uint64(8240+i)) //nolint:gosec // G115: small loop index

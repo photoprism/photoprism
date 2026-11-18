@@ -208,7 +208,10 @@ func TestOmitBlankFields(t *testing.T) {
 	t.Run("KeepsStoredReference", func(t *testing.T) {
 		photo := Photo{PhotoUID: rnd.GenerateUID(PhotoUID), PhotoName: "References", OriginalName: "references", CameraID: UnknownCamera.ID}
 		require.NoError(t, photo.Create())
-		t.Cleanup(func() { _ = UnscopedDb().Delete(&photo).Error })
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Where("photo_id = ?", photo.ID).Delete(&Details{}).Error)
+			_ = UnscopedDb().Delete(&photo).Error
+		})
 
 		cellID := photo.CellID
 		photo.CellID = ""

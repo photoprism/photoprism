@@ -50,6 +50,10 @@ func TestFirstOrCreateCamera(t *testing.T) {
 		if result == nil {
 			t.Fatal("result must not be nil")
 		}
+		t.Cleanup(func() {
+			_, err := result.Delete(false)
+			require.NoError(t, err)
+		})
 
 		assert.GreaterOrEqual(t, result.ID, uint(1))
 	})
@@ -292,7 +296,7 @@ func TestCamera_UpdateMakeModel(t *testing.T) {
 
 		result := FirstOrCreateCamera(camera)
 
-		defer assert.NoError(t, UnscopedDb().Save(CameraFixtures.Pointer(fixture)).Error)
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Save(CameraFixtures.Pointer(fixture)).Error) })
 		makeName := "Pentax"
 		modelName := "K-1"
 		err := result.UpdateMakeModel(makeName, modelName)
@@ -306,7 +310,7 @@ func TestCamera_UpdateMakeModel(t *testing.T) {
 	t.Run("NewCamera", func(t *testing.T) {
 		setup := NewCamera("", "9 99")
 		camera := FirstOrCreateCamera(setup)
-		defer assert.NoError(t, UnscopedDb().Delete(&Camera{}, "id = ?", camera.ID).Error)
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&Camera{}, "id = ?", camera.ID).Error) })
 		makeName := "Pentax"
 		modelName := "K-1"
 		err := camera.UpdateMakeModel(makeName, modelName)
@@ -348,7 +352,7 @@ func TestCamera_EntityEvents(t *testing.T) {
 		// Force the create branch to fire regardless of prior runs, -count>1, or cache state.
 		removeTestCamera := func() {
 			cameraCache.Delete(m.CameraSlug)
-			assert.NoError(t, UnscopedDb().Delete(&Camera{}, "camera_slug = ?", m.CameraSlug).Error)
+			require.NoError(t, UnscopedDb().Delete(&Camera{}, "camera_slug = ?", m.CameraSlug).Error)
 		}
 		removeTestCamera()
 		t.Cleanup(removeTestCamera)
@@ -375,7 +379,7 @@ func TestCamera_EntityEvents(t *testing.T) {
 	t.Run("UpdatedPublishesSlugOnlyWithoutCount", func(t *testing.T) {
 		fixture := "canon-eos-7d"
 		camera := FirstOrCreateCamera(NewCamera(CameraFixtures.Get(fixture).CameraMake, CameraFixtures.Get(fixture).CameraModel))
-		t.Cleanup(func() { assert.NoError(t, UnscopedDb().Save(CameraFixtures.Pointer(fixture)).Error) })
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Save(CameraFixtures.Pointer(fixture)).Error) })
 
 		updated := event.Subscribe("cameras.updated")
 		t.Cleanup(func() { event.Unsubscribe(updated) })
@@ -408,7 +412,7 @@ func TestCamera_SaveForm(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		fixture := "canon-eos-7d"
 		camera := FirstOrCreateCamera(NewCamera(CameraFixtures.Get(fixture).CameraMake, CameraFixtures.Get(fixture).CameraModel))
-		defer assert.NoError(t, UnscopedDb().Save(CameraFixtures.Pointer(fixture)).Error)
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Save(CameraFixtures.Pointer(fixture)).Error) })
 		err := camera.SaveForm(&form.Camera{CameraMake: "Pentax", CameraModel: "K-1"})
 		assert.NoError(t, err)
 		assert.Equal(t, CameraMakes["Pentax"], camera.CameraMake)
@@ -428,7 +432,7 @@ func TestAddCamera(t *testing.T) {
 	// removeCamera deletes a test camera so that each case starts from a clean state.
 	removeCamera := func(slug string) {
 		cameraCache.Delete(slug)
-		assert.NoError(t, UnscopedDb().Delete(&Camera{}, "camera_slug = ?", slug).Error)
+		require.NoError(t, UnscopedDb().Delete(&Camera{}, "camera_slug = ?", slug).Error)
 	}
 
 	t.Run("Created", func(t *testing.T) {
@@ -465,7 +469,7 @@ func TestAddCamera(t *testing.T) {
 		fixture := CameraFixtures.Get("canon-eos-7d")
 		t.Cleanup(func() {
 			FlushCameraCache()
-			assert.NoError(t, UnscopedDb().Save(CameraFixtures.Pointer("canon-eos-7d")).Error)
+			require.NoError(t, UnscopedDb().Save(CameraFixtures.Pointer("canon-eos-7d")).Error)
 		})
 
 		result, created, err := AddCamera(fixture.CameraMake, fixture.CameraModel)
@@ -483,7 +487,7 @@ func TestAddCamera(t *testing.T) {
 		fixture := CameraFixtures.Get("canon-eos-7d")
 		t.Cleanup(func() {
 			FlushCameraCache()
-			assert.NoError(t, UnscopedDb().Save(CameraFixtures.Pointer("canon-eos-7d")).Error)
+			require.NoError(t, UnscopedDb().Save(CameraFixtures.Pointer("canon-eos-7d")).Error)
 		})
 
 		// A renamed record keeps its slug, so it can only be found by make and model.
@@ -573,7 +577,7 @@ func TestCamera_markManual(t *testing.T) {
 		fixture := CameraFixtures.Get("canon-eos-5d")
 		t.Cleanup(func() {
 			FlushCameraCache()
-			assert.NoError(t, UnscopedDb().Save(CameraFixtures.Pointer("canon-eos-5d")).Error)
+			require.NoError(t, UnscopedDb().Save(CameraFixtures.Pointer("canon-eos-5d")).Error)
 		})
 
 		m := Camera{}
@@ -610,7 +614,7 @@ func useCamera(t *testing.T, m *Camera) uint {
 	photo := Photo{}
 	assert.NoError(t, UnscopedDb().Order("id").First(&photo).Error)
 	t.Cleanup(func() {
-		assert.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", photo.ID).UpdateColumn("camera_id", photo.CameraID).Error)
+		require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", photo.ID).UpdateColumn("camera_id", photo.CameraID).Error)
 	})
 	assert.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", photo.ID).UpdateColumn("camera_id", m.ID).Error)
 
@@ -624,7 +628,7 @@ func addCamera(t *testing.T, makeName, modelName string) *Camera {
 	slug := NewCamera(makeName, modelName).CameraSlug
 	remove := func() {
 		cameraCache.Delete(slug)
-		assert.NoError(t, UnscopedDb().Delete(&Camera{}, "camera_slug = ?", slug).Error)
+		require.NoError(t, UnscopedDb().Delete(&Camera{}, "camera_slug = ?", slug).Error)
 	}
 	remove()
 	t.Cleanup(remove)
@@ -744,7 +748,7 @@ func TestFindCamerasByMakeModel(t *testing.T) {
 		fixture := CameraFixtures.Get("canon-eos-7d")
 		t.Cleanup(func() {
 			FlushCameraCache()
-			assert.NoError(t, UnscopedDb().Save(CameraFixtures.Pointer("canon-eos-7d")).Error)
+			require.NoError(t, UnscopedDb().Save(CameraFixtures.Pointer("canon-eos-7d")).Error)
 		})
 
 		renamed := Camera{}
@@ -765,7 +769,7 @@ func TestFindCamerasByMakeModel(t *testing.T) {
 
 		stored := Camera{CameraSlug: "as-stored-camera-test", CameraName: "Pentax 11", CameraMake: "Pentax", CameraModel: "11"}
 		assert.NoError(t, UnscopedDb().Create(&stored).Error)
-		t.Cleanup(func() { assert.NoError(t, UnscopedDb().Delete(&Camera{}, "id = ?", stored.ID).Error) })
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&Camera{}, "id = ?", stored.ID).Error) })
 
 		if found := FindCamerasByMakeModel("Pentax", "11"); assert.Len(t, found, 1) {
 			assert.Equal(t, stored.ID, found[0].ID)
@@ -780,7 +784,7 @@ func TestFindCamerasByMakeModel(t *testing.T) {
 
 		second := Camera{CameraSlug: "duplicate-camera-test", CameraName: first.CameraName, CameraMake: first.CameraMake, CameraModel: first.CameraModel}
 		assert.NoError(t, UnscopedDb().Create(&second).Error)
-		t.Cleanup(func() { assert.NoError(t, UnscopedDb().Delete(&Camera{}, "id = ?", second.ID).Error) })
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&Camera{}, "id = ?", second.ID).Error) })
 
 		if found := FindCamerasByMakeModel("Zenit", "19"); assert.Len(t, found, 2) {
 			assert.Equal(t, first.ID, found[0].ID)
@@ -856,7 +860,7 @@ func TestFindExistingCamera(t *testing.T) {
 		fixture := CameraFixtures.Get("canon-eos-7d")
 		t.Cleanup(func() {
 			FlushCameraCache()
-			assert.NoError(t, UnscopedDb().Save(CameraFixtures.Pointer("canon-eos-7d")).Error)
+			require.NoError(t, UnscopedDb().Save(CameraFixtures.Pointer("canon-eos-7d")).Error)
 		})
 
 		renamed := Camera{}
@@ -903,7 +907,7 @@ func TestCamera_DeleteEdgeCases(t *testing.T) {
 		deletedAt := time.Now().UTC()
 		assert.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", photoID).UpdateColumn("deleted_at", &deletedAt).Error)
 		t.Cleanup(func() {
-			assert.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", photoID).UpdateColumn("deleted_at", nil).Error)
+			require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", photoID).UpdateColumn("deleted_at", nil).Error)
 		})
 
 		count, err := m.PhotoCount()

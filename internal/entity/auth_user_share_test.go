@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -105,6 +106,7 @@ func TestFindUserShares(t *testing.T) {
 func TestUserShare_Create(t *testing.T) {
 	m := UserShare{UserUID: "uqxc08w3d0ej2283", ShareUID: "as6sg6bxpogaaba7"}
 	err := m.Create()
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&m).Error) })
 
 	if err != nil {
 		t.Fatal(err)
@@ -130,6 +132,7 @@ func TestUserShare_UpdateLink(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Save(UserShareFixtures.Pointer("AliceAlbum")).Error) })
 
 		assert.Equal(t, "ss62xpryd1ob8xxx", m.LinkUID)
 		assert.Equal(t, "Wedding", m.Comment)

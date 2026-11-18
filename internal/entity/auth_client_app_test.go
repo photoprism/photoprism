@@ -68,6 +68,8 @@ func TestClient_Validate_App(t *testing.T) {
 			RedirectURIs: []string{"https://claude.ai/api/mcp/auth_callback"}})
 		require.NoError(t, err)
 
+		cleanupTestClient(t, m)
+
 		found := FindClientByUID(m.ClientUID)
 		require.NotNil(t, found)
 		assert.True(t, found.IsApp())

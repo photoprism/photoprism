@@ -93,6 +93,7 @@ func TestLink_Redeemable(t *testing.T) {
 
 func TestLink_Redeem(t *testing.T) {
 	link := NewLink(rnd.GenerateUID(AlbumUID), false, false)
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&link).Error) })
 
 	assert.Equal(t, uint(0), link.LinkViews)
 
@@ -129,6 +130,7 @@ func TestLink_Save(t *testing.T) {
 	})
 	t.Run("Success", func(t *testing.T) {
 		link := NewLink("ls6sg6bffgtredft", false, false)
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&link).Error) })
 
 		err := link.Save()
 
@@ -235,6 +237,7 @@ func TestFindLink(t *testing.T) {
 		m := NewLink("ls6sg6bffgtrjoft", false, false)
 
 		link := &m
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(link).Error) })
 
 		if err := link.Save(); err != nil {
 			t.Fatal(err)
@@ -256,8 +259,10 @@ func TestDeleteShareLinks(t *testing.T) {
 	t.Run("RemovesPasswords", func(t *testing.T) {
 		shareUid := rnd.GenerateUID(AlbumUID)
 		first := NewLink(shareUid, false, false)
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&first).Error) })
 		require.NoError(t, first.Save())
 		second := NewLink(shareUid, false, false)
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&second).Error) })
 		require.NoError(t, second.Save())
 		saveTestLinkPassword(t, first.LinkUID)
 		saveTestLinkPassword(t, second.LinkUID)

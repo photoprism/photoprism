@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/pkg/media"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -98,6 +99,14 @@ func TestPhoto_Merge(t *testing.T) {
 		}
 		assert.EqualValues(t, 1000023, original.ID)
 		assert.EqualValues(t, 1000024, merged[0].ID)
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(FileFixtures.Pointer("Photo27.mp4")).Error)
+			require.NoError(t, UnscopedDb().Save(FileFixtures.Pointer("Photo24.jpg")).Error)
+			require.NoError(t, UnscopedDb().Save(FileFixtures.Pointer("Photo24.cr2")).Error)
+			require.NoError(t, UnscopedDb().Save(PhotoFixtures.Pointer("Photo23")).Error)
+			require.NoError(t, UnscopedDb().Save(PhotoFixtures.Pointer("Photo24")).Error)
+			require.NoError(t, UnscopedDb().Exec("update photos_labels set photo_id = ? where photo_id = ? and label_id = ?", 1000024, 1000023, 1000007).Error)
+		})
 
 		actual = FindPhoto(Photo{ID: original.ID})
 		assert.Equal(t, 2, len(actual.Labels))

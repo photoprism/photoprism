@@ -275,6 +275,7 @@ func TestFirstOrCreateLabel(t *testing.T) {
 
 func TestLabel_UpdateClassify(t *testing.T) {
 	t.Run("UpdatePriorityAndLabelSlug", func(t *testing.T) {
+		cleanupTestLabelFixtures(t)
 		classifyLabel := &classify.Label{Name: "classify", Uncertainty: 30, Source: "manual", Priority: 5}
 		result := &Label{LabelName: "label", LabelSlug: "", CustomSlug: "customslug", LabelPriority: 4}
 
@@ -295,6 +296,7 @@ func TestLabel_UpdateClassify(t *testing.T) {
 		assert.Equal(t, "Classify", result.LabelName)
 	})
 	t.Run("UpdateCustomSlug", func(t *testing.T) {
+		cleanupTestLabelFixtures(t)
 		classifyLabel := &classify.Label{Name: "classify", Uncertainty: 30, Source: "manual", Priority: 5}
 		result := &Label{LabelName: "label12", LabelSlug: "labelslug", CustomSlug: "", LabelPriority: 5}
 
@@ -315,6 +317,7 @@ func TestLabel_UpdateClassify(t *testing.T) {
 
 	})
 	t.Run("UpdateNameAndCategories", func(t *testing.T) {
+		cleanupTestLabelFixtures(t)
 		classifyLabel := &classify.Label{Name: "classify", Uncertainty: 30, Source: "manual", Priority: 5, Categories: []string{"flower", "plant"}}
 		result := &Label{LabelName: "label34", LabelSlug: "labelslug2", CustomSlug: "labelslug2", LabelPriority: 5, LabelCategories: []*Label{LabelFixtures.Pointer("flower")}}
 
@@ -405,6 +408,7 @@ func TestLabel_Updates(t *testing.T) {
 
 func TestLabel_Save(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
+		cleanupTestLabelFixtures(t)
 		label := NewLabel("Unicorn2000", 5)
 		initialDate := label.UpdatedAt
 		err := label.Save()
@@ -422,6 +426,7 @@ func TestLabel_Save(t *testing.T) {
 
 func TestLabel_Delete(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
+		cleanupTestLabelFixtures(t)
 		label := NewLabel("LabelToBeDeleted", 5)
 		err := label.Save()
 		if err != nil {
@@ -449,6 +454,7 @@ func TestLabel_Delete(t *testing.T) {
 		assert.Len(t, labels, 0)
 	})
 	t.Run("MarksRecord", func(t *testing.T) {
+		cleanupTestLabelFixtures(t)
 		label := createTestLabel(t, "DeleteMarks")
 		cached, err := FindLabel(label.LabelName, true)
 		require.NoError(t, err)
@@ -471,6 +477,7 @@ func TestLabel_Delete(t *testing.T) {
 
 func TestLabel_Restore(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
+		cleanupTestLabelFixtures(t)
 		var deletedAt = time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
 		label := &Label{DeletedAt: DeletedAtTime(deletedAt), LabelName: "ToBeRestored"}
 
@@ -487,6 +494,7 @@ func TestLabel_Restore(t *testing.T) {
 		assert.False(t, label.Deleted())
 	})
 	t.Run("LabelNotDeleted", func(t *testing.T) {
+		cleanupTestLabelFixtures(t)
 		label := &Label{LabelName: "NotDeleted1234"}
 
 		if err := label.Restore(); err != nil {

@@ -42,6 +42,10 @@ func newGrantTestUser(t *testing.T, name string) (*User, *Grant, *Session) {
 func TestUser_RevokeSessions_Grants(t *testing.T) {
 	t.Run("DerivedSessions", func(t *testing.T) {
 		u, g, sess := newGrantTestUser(t, "grant-derived")
+		t.Cleanup(func() {
+			require.NoError(t, u.Delete())
+			require.NoError(t, UnscopedDb().Delete(u).Error)
+		})
 		u.RevokeDerivedSessions(nil)
 		assert.Nil(t, FindGrant(g.GrantUID))
 		_, err := FindAnySession(sess.ID)
@@ -49,11 +53,19 @@ func TestUser_RevokeSessions_Grants(t *testing.T) {
 	})
 	t.Run("AllSessions", func(t *testing.T) {
 		u, g, _ := newGrantTestUser(t, "grant-allsess")
+		t.Cleanup(func() {
+			require.NoError(t, u.Delete())
+			require.NoError(t, UnscopedDb().Delete(u).Error)
+		})
 		u.RevokeSessions(nil, authn.RevokeAllSessions)
 		assert.Nil(t, FindGrant(g.GrantUID))
 	})
 	t.Run("LoginSessions", func(t *testing.T) {
 		u, g, _ := newGrantTestUser(t, "grant-loginss")
+		t.Cleanup(func() {
+			require.NoError(t, u.Delete())
+			require.NoError(t, UnscopedDb().Delete(u).Error)
+		})
 		u.RevokeSessions(nil, authn.RevokeLoginSessions)
 		assert.NotNil(t, FindGrant(g.GrantUID))
 	})
@@ -61,6 +73,10 @@ func TestUser_RevokeSessions_Grants(t *testing.T) {
 
 func TestUser_Delete_Grants(t *testing.T) {
 	u, g, sess := newGrantTestUser(t, "grant-deleted")
+	t.Cleanup(func() {
+		require.NoError(t, u.Delete())
+		require.NoError(t, UnscopedDb().Delete(u).Error)
+	})
 	code := &AuthCode{CodeHash: rnd.Sha256([]byte(rnd.AuthToken())), CodeType: AuthCodeCode, UserUID: u.UserUID}
 	require.NoError(t, code.Create())
 
@@ -89,6 +105,7 @@ func TestClient_Purge_Grants(t *testing.T) {
 func TestClient_Delete_Grants(t *testing.T) {
 	client, err := AddClient(form.Client{ClientName: "Grant App", AuthMethod: authn.MethodPKCE.String(), AuthScope: "mcp", RedirectURIs: []string{"https://claude.ai/cb"}})
 	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, client.Purge()) })
 
 	g := &Grant{UserUID: UserFixtures.Pointer("alice").UserUID, ClientID: client.ClientUID, Scope: "mcp", RefreshHash: rnd.Sha256([]byte(rnd.AuthToken()))}
 	require.NoError(t, g.Create())
@@ -104,7 +121,11 @@ func TestGrantDeletedHandler(t *testing.T) {
 	var deleted string
 	GrantDeletedHandler = func(uid string) { deleted = uid }
 
-	_, g, _ := newGrantTestUser(t, "grant-handler")
+	u, g, _ := newGrantTestUser(t, "grant-handler")
+	t.Cleanup(func() {
+		require.NoError(t, u.Delete())
+		require.NoError(t, UnscopedDb().Delete(u).Error)
+	})
 	require.NoError(t, g.Delete())
 	assert.Equal(t, g.GrantUID, deleted)
 }
@@ -112,6 +133,10 @@ func TestGrantDeletedHandler(t *testing.T) {
 func TestUser_RevokeGrants(t *testing.T) {
 	t.Run("GrantsAndCodes", func(t *testing.T) {
 		u, g, _ := newGrantTestUser(t, "grant-revokeall")
+		t.Cleanup(func() {
+			require.NoError(t, u.Delete())
+			require.NoError(t, UnscopedDb().Delete(u).Error)
+		})
 		code := &AuthCode{CodeHash: rnd.Sha256([]byte(rnd.AuthToken())), CodeType: AuthCodeCode, UserUID: u.UserUID}
 		require.NoError(t, code.Create())
 
@@ -129,6 +154,10 @@ func TestUser_RevokeGrants(t *testing.T) {
 
 func TestUser_RevokeDerivedSessions_Codes(t *testing.T) {
 	u, _, _ := newGrantTestUser(t, "grant-codesrev")
+	t.Cleanup(func() {
+		require.NoError(t, u.Delete())
+		require.NoError(t, UnscopedDb().Delete(u).Error)
+	})
 	code := &AuthCode{CodeHash: rnd.Sha256([]byte(rnd.AuthToken())), CodeType: AuthCodeCode, UserUID: u.UserUID}
 	require.NoError(t, code.Create())
 
@@ -141,12 +170,21 @@ func TestUser_RevokeDerivedSessions_Codes(t *testing.T) {
 
 func TestUser_SetPassword_Grants(t *testing.T) {
 	u, g, _ := newGrantTestUser(t, "grant-password")
+	t.Cleanup(func() {
+		require.NoError(t, UnscopedDb().Delete(&Password{}, "uid = ?", u.UserUID).Error)
+		require.NoError(t, u.Delete())
+		require.NoError(t, UnscopedDb().Delete(u).Error)
+	})
 	require.NoError(t, u.SetPassword("NewPassword123!"))
 	assert.Nil(t, FindGrant(g.GrantUID))
 }
 
 func TestUser_DeletePassword_Grants(t *testing.T) {
 	u, _, _ := newGrantTestUser(t, "grant-delpassw")
+	t.Cleanup(func() {
+		require.NoError(t, u.Delete())
+		require.NoError(t, UnscopedDb().Delete(u).Error)
+	})
 	require.NoError(t, u.SetPassword("NewPassword123!"))
 
 	g := &Grant{UserUID: u.UserUID, ClientID: "csgrantdelpass01", Scope: "mcp", RefreshHash: rnd.Sha256([]byte(rnd.AuthToken()))}

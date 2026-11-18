@@ -86,7 +86,7 @@ func TestFirstOrCreatePerson(t *testing.T) {
 	t.Run("NotYetExistingPerson", func(t *testing.T) {
 		m := NewSubject("Create Me", SubjPerson, SrcAuto)
 		result := FirstOrCreateSubject(m)
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 		if result == nil {
 			t.Fatal("result must not be nil")
 		}
@@ -117,7 +117,7 @@ func TestSubject_Save(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 		afterDate := m.UpdatedAt
 
 		assert.True(t, afterDate.After(initialDate))
@@ -133,6 +133,7 @@ func TestSubject_Delete(t *testing.T) {
 			t.Fatal(err)
 		}
 		assert.False(t, m.Deleted())
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 
 		var subj Subjects
 
@@ -180,6 +181,7 @@ func TestSubject_Delete(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 		assert.False(t, m.Deleted())
 
 		time := Now()
@@ -200,6 +202,7 @@ func TestSubject_Restore(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 		assert.True(t, m.Deleted())
 
 		err = m.Restore()
@@ -225,6 +228,7 @@ func TestFindSubject(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 
 		if s := FindSubject(m.SubjName); s != nil {
 			t.Fatal("result must be nil")
@@ -264,7 +268,7 @@ func TestFindSubjectByName(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 		assert.True(t, m.Deleted())
 
 		r := FindSubjectByName("Jim Doe", false)
@@ -311,7 +315,7 @@ func TestSubject_Update(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 		if err := m.Update("SubjName", "Updated Name"); err != nil {
 			t.Fatal(err)
 		} else {
@@ -329,7 +333,7 @@ func TestSubject_Updates(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 		if err := m.Updates(Subject{SubjName: "UpdatedName", SubjType: "newtype"}); err != nil {
 			t.Fatal(err)
 		} else {
@@ -373,7 +377,7 @@ func TestSubject_SaveForm(t *testing.T) {
 		if err := subj.Create(); err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(subj).Error) })
 		subjForm, err := form.NewSubject(subj)
 
 		if err != nil {
@@ -410,6 +414,8 @@ func TestSubject_SaveForm(t *testing.T) {
 		if err := subj.Create(); err != nil {
 			t.Fatal(err)
 		}
+		suid := subj.SubjUID
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&Subject{}, "subj_uid = ?", suid).Error) })
 
 		subjForm, err := form.NewSubject(subj)
 
@@ -430,7 +436,7 @@ func TestSubject_SaveForm(t *testing.T) {
 		if err := subj.Save(); err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(subj).Error) })
 		subjForm, err := form.NewSubject(subj)
 		if err != nil {
 			t.Fatal(err)
@@ -457,7 +463,7 @@ func TestSubject_SaveForm(t *testing.T) {
 		if err := subj.Save(); err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(subj).Error) })
 		subjForm, err := form.NewSubject(subj)
 		if err != nil {
 			t.Fatal(err)
@@ -483,7 +489,7 @@ func TestSubject_SaveForm(t *testing.T) {
 		if err := subj.Save(); err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(subj).Error) })
 		subjForm, err := form.NewSubject(subj)
 		if err != nil {
 			t.Fatal(err)
@@ -509,7 +515,7 @@ func TestSubject_UpdateName(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 		assert.Equal(t, "Test Person", m.SubjName)
 		assert.Equal(t, "test-person", m.SubjSlug)
 
@@ -530,7 +536,7 @@ func TestSubject_UpdateName(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 		sub := event.Subscribe("subjects.updated", "people.updated")
 		t.Cleanup(func() { event.Unsubscribe(sub) })
 
@@ -558,7 +564,7 @@ func TestSubject_UpdateName(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 		m.SubjName = ""
 
 		assert.Equal(t, "", m.SubjName)
@@ -573,7 +579,8 @@ func TestSubject_UpdateName(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
-
+		suid := m.SubjUID
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&Subject{}, "subj_uid = ?", suid).Error) })
 		m.SubjUID = ""
 
 		assert.Equal(t, "", m.SubjUID)
@@ -588,7 +595,7 @@ func TestSubject_UpdateName(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 		assert.Equal(t, "Test Person2", m.SubjName)
 		assert.Equal(t, "test-person2", m.SubjSlug)
 
@@ -611,6 +618,10 @@ func TestSubject_RefreshPhotos(t *testing.T) {
 	if err := subj.RefreshPhotos(); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		p := PhotoFixtures.Get("Photo04")
+		require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+	})
 }
 
 // TestSubject_AfterDelete verifies that deleting a subject leaves the counters of other subjects
@@ -687,6 +698,10 @@ func TestReassignSubject(t *testing.T) {
 	t.Run("OtherPersonOwnsName", func(t *testing.T) {
 		subj := FirstOrCreateSubject(NewSubject("Reassign Lookup Source", SubjPerson, SrcManual))
 		other := FirstOrCreateSubject(NewSubject("Reassign Lookup Target", SubjPerson, SrcManual))
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(subj).Error)
+			require.NoError(t, UnscopedDb().Delete(other).Error)
+		})
 
 		if subj == nil || other == nil {
 			t.Fatal("failed creating test subjects")
@@ -704,6 +719,9 @@ func TestReassignSubject(t *testing.T) {
 		if subj == nil {
 			t.Fatal("failed creating test subject")
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(subj).Error)
+		})
 
 		assert.Nil(t, ReassignSubject(subj, "Reassign Lookup Nobody Has This"))
 	})
@@ -713,6 +731,9 @@ func TestReassignSubject(t *testing.T) {
 		if subj == nil {
 			t.Fatal("failed creating test subject")
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(subj).Error)
+		})
 
 		assert.Nil(t, ReassignSubject(subj, "Reassign Lookup Self"))
 	})
@@ -722,6 +743,9 @@ func TestReassignSubject(t *testing.T) {
 		if subj == nil {
 			t.Fatal("failed creating test subject")
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(subj).Error)
+		})
 
 		assert.Nil(t, ReassignSubject(subj, ""))
 		assert.Nil(t, ReassignSubject(subj, "   "))
@@ -736,6 +760,10 @@ func TestReassignSubject(t *testing.T) {
 		if subj == nil || gone == nil {
 			t.Fatal("failed creating test subjects")
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(subj).Error)
+			require.NoError(t, UnscopedDb().Delete(gone).Error)
+		})
 
 		if err := gone.Delete(); err != nil {
 			t.Fatal(err)

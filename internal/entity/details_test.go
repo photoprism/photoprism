@@ -47,6 +47,7 @@ func TestFirstOrCreateDetails(t *testing.T) {
 		if details == nil {
 			t.Fatal("details must not be nil")
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(details).Error) })
 	})
 	t.Run("ExistingDetails", func(t *testing.T) {
 		details := &Details{PhotoID: 1000000}
@@ -169,7 +170,10 @@ func TestNewDetails(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&d).Error)
+			require.NoError(t, UnscopedDb().Delete(&p).Error)
+		})
 		// t.Logf("PHOTO: %#v", p)
 		// t.Logf("DETAILS: %#v", d)
 	})
@@ -194,6 +198,7 @@ func TestDetails_Create(t *testing.T) {
 	})
 	t.Run("Success", func(t *testing.T) {
 		details := Details{PhotoID: 900000001}
+		deleteDetails(t, details.PhotoID)
 
 		err := details.Create()
 
@@ -207,6 +212,7 @@ func TestDetails_Save(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		details := Details{PhotoID: 900000002, UpdatedAt: time.Date(2020, 2, 1, 0, 0, 0, 0, time.UTC)}
 		initialDate := details.UpdatedAt
+		deleteDetails(t, details.PhotoID)
 
 		err := details.Save()
 
