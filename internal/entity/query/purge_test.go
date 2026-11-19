@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
 )
@@ -25,9 +26,21 @@ func TestPurgeOrphans(t *testing.T) {
 	if err := PurgeOrphans(); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		require.NoError(t, Db().Create(entity.CameraFixtures.Pointer("canon-eos-5d")).Error)
+		require.NoError(t, Db().Create(entity.CameraFixtures.Pointer("canon-eos-7d")).Error)
+		require.NoError(t, Db().Create(entity.CameraFixtures.Pointer("apple-iphone-6")).Error)
+		require.NoError(t, Db().Create(entity.FileFixtures.Pointer("FileWithoutPhoto.mp4")).Error)
+		require.NoError(t, Db().Create(entity.LensFixtures.Pointer("4-37")).Error)
+		entity.RegenerateIndexForPhotoIDs([]uint{entity.FileFixtures.Get("FileWithoutPhoto.mp4").PhotoID})
+	})
 }
 
 func TestPurgeOrphanFiles(t *testing.T) {
+	t.Cleanup(func() {
+		require.NoError(t, Db().Create(entity.FileFixtures.Pointer("FileWithoutPhoto.mp4")).Error)
+		entity.RegenerateIndexForPhotoIDs([]uint{entity.FileFixtures.Get("FileWithoutPhoto.mp4").PhotoID})
+	})
 	files, err := OrphanFiles()
 
 	if err != nil {
@@ -97,7 +110,10 @@ func TestPurgeUnusedCameras(t *testing.T) {
 	assert.NotZero(t, orphan.ID)
 	t.Cleanup(func() {
 		entity.FlushCameraCache()
-		assert.NoError(t, UnscopedDb().Delete(&entity.Camera{}, "id IN (?)", []uint{added.ID, orphan.ID}).Error)
+		require.NoError(t, UnscopedDb().Delete(&entity.Camera{}, "id IN (?)", []uint{added.ID, orphan.ID}).Error)
+		require.NoError(t, Db().Create(entity.CameraFixtures.Pointer("canon-eos-5d")).Error)
+		require.NoError(t, Db().Create(entity.CameraFixtures.Pointer("canon-eos-7d")).Error)
+		require.NoError(t, Db().Create(entity.CameraFixtures.Pointer("apple-iphone-6")).Error)
 	})
 
 	if err = PurgeOrphanCameras(); err != nil {
@@ -120,7 +136,8 @@ func TestPurgeUnusedLenses(t *testing.T) {
 	assert.NotZero(t, orphan.ID)
 	t.Cleanup(func() {
 		entity.FlushLensCache()
-		assert.NoError(t, UnscopedDb().Delete(&entity.Lens{}, "id IN (?)", []uint{added.ID, orphan.ID}).Error)
+		require.NoError(t, UnscopedDb().Delete(&entity.Lens{}, "id IN (?)", []uint{added.ID, orphan.ID}).Error)
+		require.NoError(t, Db().Create(entity.LensFixtures.Pointer("4-37")).Error)
 	})
 
 	if err = PurgeOrphanLenses(); err != nil {
@@ -140,7 +157,7 @@ func TestResetMissingCameras(t *testing.T) {
 		photo := entity.Photo{}
 		assert.NoError(t, UnscopedDb().Order("id").First(&photo).Error)
 		t.Cleanup(func() {
-			assert.NoError(t, UnscopedDb().Model(&entity.Photo{}).Where("id = ?", photo.ID).UpdateColumn("camera_id", photo.CameraID).Error)
+			require.NoError(t, UnscopedDb().Model(&entity.Photo{}).Where("id = ?", photo.ID).UpdateColumn("camera_id", photo.CameraID).Error)
 		})
 
 		// Point the picture at a camera that does not exist, as a deletion by another process may leave it.
@@ -163,7 +180,7 @@ func TestResetMissingCameras(t *testing.T) {
 		photo := entity.Photo{}
 		assert.NoError(t, UnscopedDb().Order("id").First(&photo).Error)
 		t.Cleanup(func() {
-			assert.NoError(t, UnscopedDb().Model(&entity.Photo{}).Where("id = ?", photo.ID).UpdateColumn("camera_id", photo.CameraID).Error)
+			require.NoError(t, UnscopedDb().Model(&entity.Photo{}).Where("id = ?", photo.ID).UpdateColumn("camera_id", photo.CameraID).Error)
 		})
 		assert.NoError(t, UnscopedDb().Model(&entity.Photo{}).Where("id = ?", photo.ID).UpdateColumn("camera_id", 999999999).Error)
 
@@ -187,7 +204,7 @@ func TestResetMissingLenses(t *testing.T) {
 		photo := entity.Photo{}
 		assert.NoError(t, UnscopedDb().Order("id").First(&photo).Error)
 		t.Cleanup(func() {
-			assert.NoError(t, UnscopedDb().Model(&entity.Photo{}).Where("id = ?", photo.ID).UpdateColumn("lens_id", photo.LensID).Error)
+			require.NoError(t, UnscopedDb().Model(&entity.Photo{}).Where("id = ?", photo.ID).UpdateColumn("lens_id", photo.LensID).Error)
 		})
 
 		// Point the picture at a lens that does not exist, as a deletion by another process may leave it.
@@ -210,7 +227,7 @@ func TestResetMissingLenses(t *testing.T) {
 		photo := entity.Photo{}
 		assert.NoError(t, UnscopedDb().Order("id").First(&photo).Error)
 		t.Cleanup(func() {
-			assert.NoError(t, UnscopedDb().Model(&entity.Photo{}).Where("id = ?", photo.ID).UpdateColumn("lens_id", photo.LensID).Error)
+			require.NoError(t, UnscopedDb().Model(&entity.Photo{}).Where("id = ?", photo.ID).UpdateColumn("lens_id", photo.LensID).Error)
 		})
 		assert.NoError(t, UnscopedDb().Model(&entity.Photo{}).Where("id = ?", photo.ID).UpdateColumn("lens_id", 999999999).Error)
 

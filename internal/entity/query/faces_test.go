@@ -110,6 +110,13 @@ func TestMatchFaceMarkers(t *testing.T) {
 		assert.Empty(t, m.SubjUID)
 	}
 
+	t.Cleanup(func() {
+		for _, marker := range entity.MarkerFixtures {
+			if marker.SubjSrc == entity.SrcAuto {
+				require.NoError(t, UnscopedDb().Save(&marker).Error)
+			}
+		}
+	})
 	// Reset subj_uid.
 	if err := Db().Model(&entity.Marker{}).
 		Where("subj_src = ?", entity.SrcAuto).
@@ -158,6 +165,13 @@ func TestMatchFaceMarkers_ConcurrentRename(t *testing.T) {
 	})
 	t.Cleanup(func() { _ = entity.Db().Callback().Update().Remove("race:match-rename") })
 
+	t.Cleanup(func() {
+		for _, marker := range entity.MarkerFixtures {
+			if marker.SubjUID == "" {
+				require.NoError(t, UnscopedDb().Save(&marker).Error)
+			}
+		}
+	})
 	_, err := MatchFaceMarkers()
 	require.NoError(t, err)
 	require.False(t, armed, "the rename ran")
@@ -231,6 +245,10 @@ func TestMatchFaceMarkers_ReturnsUpdateError(t *testing.T) {
 }
 
 func TestRemoveAnonymousFaceClusters(t *testing.T) {
+	t.Cleanup(func() {
+		require.NoError(t, Db().Save(entity.FaceFixtures.Pointer("unknown")).Error)
+		require.NoError(t, Db().Save(entity.FaceFixtures.Pointer("fa-gr")).Error)
+	})
 	removed, err := RemoveAnonymousFaceClusters()
 
 	if err != nil {
@@ -369,11 +387,11 @@ func TestMergeFaces(t *testing.T) {
 		if err := face1.Create(); err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&face1).Error) })
 		if err := face2.Create(); err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&face2).Error) })
 		faces := entity.Faces{*face1, *face2}
 
 		// The ID is a content hash of the centroid, so the expected value is computed from
@@ -382,6 +400,7 @@ func TestMergeFaces(t *testing.T) {
 		expected := entity.NewFace("jqynvsf28rhn6b0c", entity.SrcManual, faces.Embeddings(), face.EmbeddingModelName())
 
 		result, err := MergeFaces(faces, false)
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(result).Error) })
 
 		if err != nil {
 			t.Fatal(err)
@@ -442,9 +461,11 @@ func TestMergeFacesRetainedClusters(t *testing.T) {
 
 	faceA := entity.NewFace(subjUID, entity.SrcManual, embeddingA, face.EmbeddingModelName())
 	require.NoError(t, faceA.Create())
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(faceA).Error) })
 
 	faceB := entity.NewFace(subjUID, entity.SrcManual, embeddingB, face.EmbeddingModelName())
 	require.NoError(t, faceB.Create())
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(faceB).Error) })
 
 	// Create markers that deliberately fail to match the merged embedding.
 	neutralEmbedding := face.Embeddings{face.NullEmbedding}
@@ -471,9 +492,20 @@ func TestMergeFacesRetainedClusters(t *testing.T) {
 		require.NoError(t, entity.Db().Create(marker).Error)
 	}
 
-	_, err := MergeFaces(entity.Faces{*faceA, *faceB}, false)
+	t.Cleanup(func() {
+		for _, marker := range markers {
+			if m, err := entity.FindMarkers(marker.FileUID); err != nil {
+				t.Fatal(err)
+			} else {
+				require.NoError(t, entity.Db().Delete(&m).Error)
+			}
+		}
+	})
+
+	merged, err := MergeFaces(entity.Faces{*faceA, *faceB}, false)
 	require.Error(t, err)
 	require.True(t, errors.Is(err, ErrRetainedManualClusters))
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(merged).Error) })
 
 	var updated entity.Face
 	require.NoError(t, entity.Db().Where("id = ?", faceA.ID).First(&updated).Error)
@@ -623,6 +655,11 @@ func TestResolveFaceCollisions_InertBand(t *testing.T) {
 }
 
 func TestRemoveAutoFaceClusters(t *testing.T) {
+	t.Cleanup(func() {
+		for _, ff := range entity.FaceFixtures {
+			require.NoError(t, UnscopedDb().Save(&ff).Error)
+		}
+	})
 	removed, err := RemoveAutoFaceClusters()
 
 	if err != nil {

@@ -419,13 +419,14 @@ func TestRemoveNonExistentMarkerFaces(t *testing.T) {
 
 func TestRemoveNonExistentMarkerSubjects(t *testing.T) {
 	affected, err := RemoveNonExistentMarkerSubjects()
-
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Save(entity.MarkerFixtures.Pointer("1000003-2")).Error) })
 	assert.NoError(t, err)
 	assert.GreaterOrEqual(t, affected, int64(1))
 }
 
 func TestFixMarkerReferences(t *testing.T) {
 	affected, err := FixMarkerReferences()
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Save(entity.MarkerFixtures.Pointer("1000003-2")).Error) })
 
 	assert.NoError(t, err)
 	assert.GreaterOrEqual(t, affected, int64(0))
