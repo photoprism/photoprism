@@ -11,10 +11,11 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/photoprism/photoprism/internal/entity/migrate"
-	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/photoprism/photoprism/internal/entity/migrate"
+	"github.com/photoprism/photoprism/pkg/clean"
 )
 
 // CreateDefaultFixtures inserts default fixtures for test and production.
@@ -86,17 +87,21 @@ func ResetTestFixtures() {
 // Please note that this doesn't prevent caches from causing subsequent test failures!
 // It should be the 1st statement in a test declaration.  It can be added to all tests using the following perl command:
 // Show all changes (for internal/entity):
-// find . -type f -name "*test.go" -exec perl -0777 -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!ValidateFixtures)/$1\tValidateFixtures(t)\n\t/gs' {} +
+// find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!ValidateFixtures)/$1\tValidateFixtures(t)\n\t/gs' {} +
 // Make all changes:
-// find . -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!ValidateFixtures)/$1\tValidateFixtures(t)\n\t/gs' {} +
+// find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!ValidateFixtures)/$1\tValidateFixtures(t)\n\t/gs' {} +
 //
 // The following commands do the same for other packages, but, they do not add the required import:
 // "github.com/photoprism/photoprism/internal/entity"
+// To add the required import, run make fmt-go in the base project folder.
 //
 // Show all changes (for other packages than internal/entity):
-// find . -type f -name "*test.go" -exec perl -0777 -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!entity\.ValidateFixtures)/$1\tentity\.ValidateFixtures(t)\n\t/gs' {} +
+// find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!entity\.ValidateFixtures)/$1\tentity\.ValidateFixtures(t)\n\t/gs' {} +
 // Make all changes:
-// find . -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!entity\.ValidateFixtures)/$1\tentity\.ValidateFixtures(t)\n\t/gs' {} +
+// find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!entity\.ValidateFixtures)/$1\tentity\.ValidateFixtures(t)\n\t/gs' {} +
+//
+// The following command will remove all the changes.  This command is recursive:
+// find . -type f -name "*test.go" -exec perl -0777 -i -pe 's/\n\W(ValidateFixtures|entity\.ValidateFixtures)\(t\)\n/\n/gs' {} +
 func ValidateFixtures(t *testing.T) {
 	t.Helper()
 	if os.Getenv("PHOTOPRISM_TEST_CLEANUP") != "" {

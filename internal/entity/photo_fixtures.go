@@ -147,7 +147,7 @@ var PhotoFixtures = PhotoMap{
 		Files:            []File{},
 		Labels: []PhotoLabel{
 			LabelFixtures.PhotoLabel(1000001, "no-jpeg", 20, "image"),
-			LabelFixtures.PhotoLabel(1000003, "cow", 20, "image"),
+			LabelFixtures.PhotoLabel(1000001, "cow", 20, "image"),
 		},
 		CreatedAt:  time.Date(2009, 1, 1, 0, 0, 0, 0, time.UTC),
 		UpdatedAt:  time.Date(2020, 3, 28, 14, 6, 0, 0, time.UTC),

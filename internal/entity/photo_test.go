@@ -901,7 +901,9 @@ func TestPhoto_AddLabels(t *testing.T) {
 			require.NoError(t, UnscopedDb().Save(LabelFixtures.Pointer("cow")).Error)
 		})
 
-		photo := PhotoFixtures.Get(photoName)
+		// photo := PhotoFixtures.Get(photoName)  <-- This caused the test to overwrite the PhotoFixtures map in memory, which broke other tests on go test -count > 1
+		var photo Photo
+		require.NoError(t, Db().Where("id = ?", PhotoFixtures.Get(photoName).ID).First(&photo).Error)
 		classifyLabels := classify.Labels{{Name: labelName, Uncertainty: 15, Source: "OlLaMa"}}
 		photo.AddLabels(classifyLabels)
 
@@ -1014,6 +1016,7 @@ func TestPhoto_Delete(t *testing.T) {
 			require.NoError(t, UnscopedDb().Create(FileFixtures.Pointer("Photo16.jpg")).Error)
 			ph := LabelFixtures.PhotoLabel(1000016, "landscape", 20, "image")
 			require.NoError(t, UnscopedDb().Create(&ph).Error)
+			RegenerateIndexForPhotoIDs([]uint{FileFixtures.Get("Photo16.jpg").PhotoID})
 		})
 		assert.Len(t, files, 1)
 	})

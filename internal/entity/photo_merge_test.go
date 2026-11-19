@@ -106,6 +106,9 @@ func TestPhoto_Merge(t *testing.T) {
 			require.NoError(t, UnscopedDb().Save(PhotoFixtures.Pointer("Photo23")).Error)
 			require.NoError(t, UnscopedDb().Save(PhotoFixtures.Pointer("Photo24")).Error)
 			require.NoError(t, UnscopedDb().Exec("update photos_labels set photo_id = ? where photo_id = ? and label_id = ?", 1000024, 1000023, 1000007).Error)
+			RegenerateIndexForPhotoIDs([]uint{FileFixtures.Get("Photo27.mp4").PhotoID})
+			RegenerateIndexForPhotoIDs([]uint{FileFixtures.Get("Photo24.jpg").PhotoID})
+			RegenerateIndexForPhotoIDs([]uint{FileFixtures.Get("Photo24.cr2").PhotoID})
 		})
 
 		actual = FindPhoto(Photo{ID: original.ID})
