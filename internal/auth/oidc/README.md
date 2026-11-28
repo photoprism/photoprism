@@ -1,6 +1,6 @@
 ## PhotoPrism — OIDC Integration
 
-**Last Updated:** October 17, 2026
+**Last Updated:** November 26, 2026
 
 ### Overview
 
@@ -12,7 +12,7 @@
 - Uses random per-session cookie keys (16‑byte hash + encrypt) and the shared HTTP client defined in `http_client.go`.
 - PKCE is enabled automatically when the provider advertises `S256`.
 - Scopes default to `authn.OidcRequiredScopes` when none are supplied; scopes are cleaned via `clean.Scopes`.
-- Token exchange uses the provider’s userinfo endpoint by default; errors are surfaced via Gin response headers (`oidc_error`) and audit logs.
+- Token exchange uses the provider’s userinfo endpoint by default. A failed exchange runs against `codeExchangeRecorder`, so nothing is written to the response; `CodeExchangeUserInfo` logs one system error with the status and a bounded, redacted cause (client credentials, code and PKCE verifier masked) and returns a generic error, which the audit and login-error records use.
 
 #### Goals
 
@@ -29,7 +29,7 @@
 ### Package Layout (Code Map)
 
 - `oidc.go` — package doc + logger.
-- `client.go` — RP construction (`NewClient`), PKCE detection, auth redirect, code exchange + userinfo retrieval.
+- `client.go` — RP construction (`NewClient`), PKCE detection, auth redirect, code exchange + userinfo retrieval, failure cause logging (`codeExchangeMask`).
 - `nonce.go` — per-request `Nonce` generation and tolerant `CheckNonce` ID-token validation; tests in `nonce_test.go`.
 - `logout.go` — `(*Client).EndSessionURL` builds the RP-initiated logout URL (id_token_hint, post_logout_redirect_uri, client_id, state) for a browser redirect; tests in `logout_test.go`.
 - `http_client.go` — shared HTTP client with TLS toggle and timeouts; helpers for tests in `http_client_test.go`.
@@ -78,6 +78,7 @@ The following features are supported by the current implementation:
 - On sign-in, the role of an existing account is updated to the Portal-granted or group-mapped role and the change is audited; super admins keep their role, and a promotion the user quota does not allow is not applied. A new account is checked against the quota with the role it receives.
 - Keeps app/directory roles (`roles`, `wids`) separate from security groups to avoid accidental privilege escalation.
 - Claim name is configurable via `--oidc-group-claim` (default `groups`).
+- At debug level (`PHOTOPRISM_DEBUG=true` or `PHOTOPRISM_LOG_LEVEL=debug`), each sign-in logs `oidc: received groups in claim ...` before the required-group check, with the number of groups in the ID token and in userinfo, the overage flag, and the normalized group IDs, so they can be compared with `PHOTOPRISM_OIDC_GROUP` without decoding the tokens.
 - On Portal builds, persists the merged, normalized group set from the ID token and userinfo on the login session (`entity.SessionData.Groups`), so the Portal can evaluate group-based cluster access at authorize time without another IdP round-trip. Instance and CE sessions never store groups, and the session API responses redact the field (`SessionData.Redacted`), so group membership is not exposed to clients.
 
 #### Configuration Options
