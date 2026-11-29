@@ -27,7 +27,7 @@ type Options struct {
 	VideoTag    string        // FFmpeg "-tag:v" override (e.g. "hvc1" for HEVC in MP4/MOV containers)
 	Orientation int           // Exif orientation of the decoded frames, 0 if unknown: VA-API then keeps them in system memory, Quick Sync does not rotate them.
 	Crop        Crop          // Container cropping of the decoded frames, applied by Quick Sync on the GPU and by FFmpeg in system memory.
-	CodecCrop   *Crop         // Bitstream cropping of the decoded frames, e.g. the padding of 1080p H.264, nil if unknown; VA-API may not apply it.
+	CodecCrop   *Crop         // Bitstream cropping of the decoded frames, e.g. the padding of 1080p H.264, nil if unknown; hardware frames may not apply it.
 	V360        string        // Optional FFmpeg "v360" filter applied before scaling, e.g. to dewarp dual-fisheye 360° video to equirectangular. See https://ffmpeg.org/ffmpeg-filters.html#v360
 	Title       string
 	Description string
