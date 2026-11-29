@@ -6,7 +6,6 @@ import (
 	"github.com/urfave/cli/v2"
 
 	"github.com/photoprism/photoprism/internal/entity"
-	"github.com/photoprism/photoprism/internal/entity/search"
 )
 
 // LocalStringFlag is a string flag that has the name of a config flag but a different meaning, so that
@@ -86,13 +85,12 @@ func SaveFlag(usage string) *cli.BoolFlag {
 }
 
 // PicturesCountFlag returns a shared flag definition limiting how many pictures a batch operation processes.
-// Usage: commands from the vision or import tooling that need to cap result size per invocation.
+// Its default of 0 processes all matching pictures.
 func PicturesCountFlag() *cli.IntFlag {
 	return &cli.IntFlag{
 		Name:    "count",
 		Aliases: []string{"n"},
-		Usage:   "maximum `NUMBER` of pictures to be processed",
-		Value:   search.MaxResults,
+		Usage:   "maximum `NUMBER` of pictures to be processed (0 for all)",
 	}
 }
 
