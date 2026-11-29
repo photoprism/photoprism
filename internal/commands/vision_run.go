@@ -35,7 +35,7 @@ var VisionRunCommand = &cli.Command{
 	Action: visionRunAction,
 }
 
-// visionListAction displays existing user accounts.
+// visionRunAction runs or previews computer vision models for pictures matching the search filters.
 func visionRunAction(ctx *cli.Context) error {
 	return CallWithDependencies(ctx, func(conf *config.Config) error {
 		worker := workers.NewVision(conf)
