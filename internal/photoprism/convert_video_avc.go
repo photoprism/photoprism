@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"os"
 	"os/exec"
@@ -218,34 +219,52 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 		return nil, fmt.Errorf("convert: cannot replace %s", clean.Log(RootRelName(avcName)))
 	}
 
-	// Fetch command output.
-	var out bytes.Buffer
-	var stderr bytes.Buffer
-	cmd.Stdout = &out
-	cmd.Stderr = &stderr
-	cmd.Env = append(cmd.Env, []string{
-		fmt.Sprintf("HOME=%s", w.conf.CmdCachePath()),
-	}...)
-
-	publishConverting(f, relName, "")
-
-	log.Infof("%s: transcoding %s to %s", encoder, clean.Log(relName), fs.VideoAvc)
-
-	// Log exact command for debugging in trace mode.
-	log.Trace(clean.Cmd(cmd))
-
-	// Transcode source media file to AVC. Transcoding time tracks the length of the source, so
-	// it has a budget of its own, which is unset by default. An animated image is converted
-	// rather than transcoded, so it is charged the conversion budget instead.
+	// Transcoding time tracks the length of the source, so it has a budget of its own, which is unset by
+	// default. An animated image is converted rather than transcoded, so it is charged the conversion budget.
 	budget := w.conf.TranscodeTimeout()
 
 	if cmd.Path == w.conf.ImageMagickBin() {
 		budget = w.conf.ConvertTimeout()
 	}
 
+	var stderr bytes.Buffer
+
+	// run executes the command with the transcoding budget and returns an error if it fails or writes nothing.
+	run := func(c *exec.Cmd) error {
+		stderr.Reset()
+		c.Stdout = io.Discard
+		c.Stderr = &stderr
+		c.Env = append(c.Env, fmt.Sprintf("HOME=%s", w.conf.CmdCachePath()))
+
+		// Log exact command for debugging in trace mode.
+		log.Trace(clean.Cmd(c))
+
+		if runErr := proc.Run(c, budget); runErr != nil {
+			return runErr
+		} else if !fs.FileExistsNotEmpty(stagedName) {
+			return fmt.Errorf("empty output")
+		}
+
+		return nil
+	}
+
+	publishConverting(f, relName, "")
+
+	log.Infof("%s: transcoding %s to %s", encoder, clean.Log(relName), fs.VideoAvc)
+
 	start := time.Now()
-	if err = proc.Run(cmd, budget); err == nil && !fs.FileExistsNotEmpty(stagedName) {
-		err = fmt.Errorf("empty output")
+	err = run(cmd)
+
+	// Keeping VA-API frames on the GPU needs video processing features that some drivers lack, and fails if
+	// the display matrix changes within the video, so it is retried with frames in system memory first.
+	if err != nil && encoder == encode.VaapiAvc && !disk.IsNoSpace(err) && slices.Contains(cmd.Args, "-hwaccel_output_format") {
+		log.Debugf("%s: %s for %s, retrying with frames in system memory", encoder, strings.TrimSpace(stderr.String()), logFileName)
+
+		if retryCmd, _, retryErr := w.transcodeToAvcCmd(f, stagedName, encoder, false); retryErr != nil {
+			err = retryErr
+		} else {
+			err = run(retryCmd)
+		}
 	}
 
 	if err != nil {
@@ -408,6 +427,12 @@ func (w *Convert) avcContainer(fileName, logFileName string) *MediaFile {
 
 // TranscodeToAvcCmd returns the command for converting video files to MPEG-4 AVC.
 func (w *Convert) TranscodeToAvcCmd(f *MediaFile, avcName string, encoder encode.Encoder) (result *exec.Cmd, useMutex bool, err error) {
+	return w.transcodeToAvcCmd(f, avcName, encoder, true)
+}
+
+// transcodeToAvcCmd returns the command for converting video files to MPEG-4 AVC. Without gpuFrames, the
+// VA-API encoder passes decoded frames through system memory, where FFmpeg rotates and crops them itself.
+func (w *Convert) transcodeToAvcCmd(f *MediaFile, avcName string, encoder encode.Encoder, gpuFrames bool) (result *exec.Cmd, useMutex bool, err error) {
 	fileExt := f.Extension()
 	fileName := f.FileName()
 
@@ -453,6 +478,10 @@ func (w *Convert) TranscodeToAvcCmd(f *MediaFile, avcName string, encoder encode
 
 	if dewarp {
 		opt.V360 = ffmpeg.V360DualFisheyeToEquirect(w.fisheyeFov(f), w.fisheyeRoll(f))
+	} else if encoder == encode.IntelAvc || (encoder == encode.VaapiAvc && gpuFrames) {
+		if opt, err = w.hardwareFrameOptions(f, opt); err != nil {
+			return nil, false, fmt.Errorf("convert: failed to transcode %s (%s)", clean.Log(f.BaseName()), err)
+		}
 	}
 
 	if dewarpPair {
@@ -462,6 +491,27 @@ func (w *Convert) TranscodeToAvcCmd(f *MediaFile, avcName string, encoder encode
 	}
 
 	return ffmpeg.TranscodeCmd(fileName, avcName, opt)
+}
+
+// hardwareFrameOptions sets the orientation and cropping that hardware encoders apply to frames kept on the
+// GPU, which FFmpeg does not rotate or crop. Quick Sync has no path for frames in system memory, so a video
+// with an unknown orientation is transcoded in software instead.
+func (w *Convert) hardwareFrameOptions(f *MediaFile, opt encode.Options) (encode.Options, error) {
+	orientation, crop, err := ffmpeg.ProbeDisplay(w.conf.FFprobeBin(), f.FileName(), opt.MapVideo)
+
+	if err != nil {
+		log.Debugf("%s: %s in %s (probe display)", opt.Encoder, clean.Error(err), clean.Log(f.RootRelName()))
+	}
+
+	if orientation == encode.OrientationUnknown && opt.Encoder == encode.IntelAvc {
+		log.Infof("%s: unknown orientation of %s, using %s", opt.Encoder, clean.Log(f.RootRelName()), encode.SoftwareAvc)
+		return w.conf.FFmpegOptions(encode.SoftwareAvc, w.AvcBitrate(f))
+	}
+
+	opt.Orientation = orientation
+	opt.Crop = crop
+
+	return opt, nil
 }
 
 // fisheyeFov returns the v360 dewarp field of view in degrees for the given fisheye 360° file,

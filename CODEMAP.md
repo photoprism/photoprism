@@ -1,6 +1,6 @@
 PhotoPrism — Backend CODEMAP
 
-**Last Updated:** November 26, 2026
+**Last Updated:** November 29, 2026
 
 Purpose
 - Give agents and contributors a fast, reliable map of where things live and how they fit together, so you can add features, fix bugs, and write tests without spelunking.
@@ -205,7 +205,7 @@ Security & Hot Spots (Where to Look)
   - App helpers: `internal/photoprism/mediafile.go` (`MediaFile.Copy/Move` with `force`).
   - Utils: `pkg/fs/copy_move.go` — `fs.Copy` / `fs.Move` (write through a staged sibling and publish by rename or link).
 - FFmpeg command builders and encoders:
-  - Core: `internal/ffmpeg/transcode_cmd.go`, `internal/ffmpeg/remux.go`, `internal/ffmpeg/v360.go`.
+  - Core: `internal/ffmpeg/transcode_cmd.go`, `internal/ffmpeg/remux.go`, `internal/ffmpeg/v360.go`, `internal/ffmpeg/probe.go` (display orientation and crop for the VA-API and Quick Sync GPU paths).
   - Encoders (string builders only): `internal/ffmpeg/{apple,intel,nvidia,vaapi,vulkan,v4l}/avc.go`.
   - Tests guard HW runs with `PHOTOPRISM_FFMPEG_TEST_ENCODER`; otherwise assert command strings and negative paths.
 - libvips thumbnails:

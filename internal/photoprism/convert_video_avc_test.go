@@ -130,12 +130,18 @@ func TestConvert_ToAvc(t *testing.T) {
 }
 
 // fakeFFmpeg installs an FFmpeg script for the test that writes incomplete output and fails for commands
-// that match pattern, and runs the real binary for all others.
+// that match pattern, and runs the real binary for all others. The real ffprobe is linked beside it, since
+// Config.FFprobeBin looks for it in the same directory.
 func fakeFFmpeg(t *testing.T, conf *config.Config, pattern string) {
 	t.Helper()
 
 	realBin := conf.FFmpegBin()
-	fakeBin := filepath.Join(t.TempDir(), "ffmpeg")
+	fakeDir := t.TempDir()
+	fakeBin := filepath.Join(fakeDir, "ffmpeg")
+
+	if ffprobeBin := conf.FFprobeBin(); ffprobeBin != "" {
+		require.NoError(t, os.Symlink(ffprobeBin, filepath.Join(fakeDir, "ffprobe")))
+	}
 	script := fmt.Sprintf("#!/bin/sh\ncase \"$*\" in\n  *%s*) for last; do :; done; printf partial > \"$last\"; exit 1;;\nesac\nexec %s \"$@\"\n", pattern, transportShellQuote(realBin))
 
 	// #nosec G306 -- the script must be executable.
@@ -229,6 +235,44 @@ func TestConvert_ToAvc_Failed(t *testing.T) {
 		// The software retry publishes a complete transcode; the hardware output stays staged and is removed.
 		assert.Greater(t, fs.FileSize(outputName), int64(len("partial")))
 		assert.Empty(t, stagedAvcFiles(t, outputName))
+	})
+	t.Run("VaapiSystemMemoryRetry", func(t *testing.T) {
+		// The stub fails VA-API with frames on the GPU, writes a sample video for VA-API with frames in system
+		// memory, and fails the software encoder, which must not be reached.
+		ffprobeBin := conf.FFprobeBin()
+		if ffprobeBin == "" {
+			t.Skip("ffprobe not found")
+		}
+		_ = os.Remove(outputName)
+		dir := t.TempDir()
+		stub := filepath.Join(dir, "ffmpeg")
+		argsLog := filepath.Join(dir, "args.log")
+		script := fmt.Sprintf("#!/bin/sh\necho \"$*\" >> %s\nfor last; do :; done\ncase \"$*\" in\n  *-hwaccel_output_format*) printf partial > \"$last\"; exit 1;;\n  *h264_vaapi*) cp %s \"$last\"; exit 0;;\nesac\nexit 7\n",
+			transportShellQuote(argsLog), transportShellQuote(filepath.Join(conf.SamplesPath(), "blue-go-video.mp4")))
+		require.NoError(t, os.WriteFile(stub, []byte(script), 0o700)) //nolint:gosec // G306: test executable
+		require.NoError(t, os.Symlink(ffprobeBin, filepath.Join(dir, "ffprobe")))
+		orig := conf.Options().FFmpegBin
+		conf.Options().FFmpegBin = stub
+		t.Cleanup(func() {
+			conf.Options().FFmpegBin = orig
+			_ = os.Remove(outputName)
+		})
+
+		avcFile, avcErr := NewConvert(conf).ToAvc(mf, encode.VaapiAvc, false, false)
+
+		require.NoError(t, avcErr)
+		require.NotNil(t, avcFile)
+		assert.Equal(t, outputName, avcFile.FileName())
+		assert.Greater(t, fs.FileSize(outputName), int64(len("partial")))
+		assert.Empty(t, stagedAvcFiles(t, outputName))
+
+		args, err := os.ReadFile(argsLog) //nolint:gosec // G304: test file
+		require.NoError(t, err)
+		lines := strings.Split(strings.TrimSpace(string(args)), "\n")
+		require.Len(t, lines, 2)
+		assert.Contains(t, lines[0], "-hwaccel_output_format vaapi")
+		assert.NotContains(t, lines[1], "-hwaccel_output_format")
+		assert.Contains(t, lines[1], "h264_vaapi")
 	})
 	t.Run("ForcedHardwareRetry", func(t *testing.T) {
 		// The stub fails the hardware encoder after writing partial output, and fails the software
@@ -861,6 +905,109 @@ func writeFFmpegFixture(t *testing.T, bin, dir, name, format, codec string) stri
 	}
 
 	return fileName
+}
+
+// rotatedVideoFixture remuxes the gopher sample video with a display rotation of 90 degrees
+// counterclockwise, so that FFmpeg reports Exif orientation 8.
+func rotatedVideoFixture(t *testing.T, conf *config.Config) string {
+	t.Helper()
+
+	if conf.FFmpegBin() == "" || conf.FFprobeBin() == "" {
+		t.Skip("ffmpeg or ffprobe not found")
+	}
+
+	fileName := filepath.Join(t.TempDir(), "rotated.mp4")
+
+	// #nosec G204 -- test arguments are constants and temporary paths.
+	out, err := exec.Command(conf.FFmpegBin(), "-hide_banner", "-nostdin", "-y", "-display_rotation", "90",
+		"-i", filepath.Join(conf.SamplesPath(), "gopher-video.mp4"), "-c", "copy", fileName).CombinedOutput()
+	require.NoError(t, err, string(out))
+
+	return fileName
+}
+
+func TestConvert_HardwareFrameOptions(t *testing.T) {
+	conf := config.TestConfig()
+	convert := NewConvert(conf)
+	rotatedName := rotatedVideoFixture(t, conf)
+
+	t.Run("VaapiRotated", func(t *testing.T) {
+		mf, err := NewMediaFile(rotatedName)
+		require.NoError(t, err)
+		opt, err := conf.FFmpegOptions(encode.VaapiAvc, "8M")
+		require.NoError(t, err)
+		opt, err = convert.hardwareFrameOptions(mf, opt)
+		require.NoError(t, err)
+		assert.Equal(t, encode.VaapiAvc, opt.Encoder)
+		assert.Equal(t, encode.OrientationRotate270, opt.Orientation)
+		assert.True(t, opt.Crop.IsZero())
+	})
+	t.Run("IntelNormal", func(t *testing.T) {
+		mf, err := NewMediaFile(filepath.Join(conf.SamplesPath(), "gopher-video.mp4"))
+		require.NoError(t, err)
+		opt, err := conf.FFmpegOptions(encode.IntelAvc, "8M")
+		require.NoError(t, err)
+		opt, err = convert.hardwareFrameOptions(mf, opt)
+		require.NoError(t, err)
+		assert.Equal(t, encode.IntelAvc, opt.Encoder)
+		assert.Equal(t, encode.OrientationNormal, opt.Orientation)
+	})
+	t.Run("VaapiUnknown", func(t *testing.T) {
+		// Frames stay in system memory, where FFmpeg rotates them automatically.
+		mf, err := NewMediaFile(rotatedName)
+		require.NoError(t, err)
+		opt, err := conf.FFmpegOptions(encode.VaapiAvc, "8M")
+		require.NoError(t, err)
+		opt.MapVideo = "[v]"
+		opt, err = convert.hardwareFrameOptions(mf, opt)
+		require.NoError(t, err)
+		assert.Equal(t, encode.VaapiAvc, opt.Encoder)
+		assert.Equal(t, encode.OrientationUnknown, opt.Orientation)
+	})
+	t.Run("IntelUnknown", func(t *testing.T) {
+		// Quick Sync cannot rotate frames in system memory, so the software encoder is used.
+		mf, err := NewMediaFile(rotatedName)
+		require.NoError(t, err)
+		opt, err := conf.FFmpegOptions(encode.IntelAvc, "8M")
+		require.NoError(t, err)
+		opt.MapVideo = "[v]"
+		opt, err = convert.hardwareFrameOptions(mf, opt)
+		require.NoError(t, err)
+		assert.Equal(t, encode.SoftwareAvc, opt.Encoder)
+		assert.Equal(t, encode.OrientationUnknown, opt.Orientation)
+	})
+}
+
+func TestConvert_TranscodeToAvcCmd_Orientation(t *testing.T) {
+	conf := config.TestConfig()
+	convert := NewConvert(conf)
+	mf, err := NewMediaFile(rotatedVideoFixture(t, conf))
+	require.NoError(t, err)
+
+	t.Run("Vaapi", func(t *testing.T) {
+		r, _, err := convert.TranscodeToAvcCmd(mf, "avc1", encode.VaapiAvc)
+		require.NoError(t, err)
+		s := r.String()
+		assert.Contains(t, s, " -hwaccel_output_format vaapi -filter_hw_device va -noautorotate ")
+		assert.Contains(t, s, ":format=nv12,transpose_vaapi=dir=2 ")
+		assert.Contains(t, s, " -c:v h264_vaapi ")
+	})
+	t.Run("Intel", func(t *testing.T) {
+		r, _, err := convert.TranscodeToAvcCmd(mf, "avc1", encode.IntelAvc)
+		require.NoError(t, err)
+		s := r.String()
+		assert.Contains(t, s, " -hwaccel_output_format qsv -noautorotate ")
+		assert.Contains(t, s, ":format=nv12,vpp_qsv=transpose=2 ")
+		assert.Contains(t, s, " -c:v h264_qsv ")
+	})
+	t.Run("Software", func(t *testing.T) {
+		// The software encoder relies on the automatic rotation of FFmpeg.
+		r, _, err := convert.TranscodeToAvcCmd(mf, "avc1", encode.SoftwareAvc)
+		require.NoError(t, err)
+		s := r.String()
+		assert.NotContains(t, s, "-noautorotate")
+		assert.NotContains(t, s, "transpose")
+	})
 }
 
 // TestConvert_TranscodeToAvcCmd_CamcorderFormats verifies that the camcorder and DVD container

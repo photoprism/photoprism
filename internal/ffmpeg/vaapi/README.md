@@ -1,6 +1,6 @@
 ## PhotoPrism — VA-API Hardware Transcoding
 
-**Last Updated:** October 4, 2026
+**Last Updated:** November 29, 2026
 
 ### Overview
 
@@ -10,15 +10,15 @@ The single entry point is `TranscodeToAvcCmd(srcName, destName string, opt encod
 
 ### Command Line
 
-The builder emits one command; the initialized device gets an explicit path only when `Options.Device` is set, otherwise FFmpeg auto-detects the default render node:
+The builder emits one of two pipelines. Frames stay on the GPU when `Options.Orientation` is known and `Options.Crop` is empty, which the caller determines with `ffmpeg.ProbeDisplay`; otherwise they pass through system memory, where FFmpeg rotates and crops them automatically. The initialized device gets an explicit path only when `Options.Device` is set, otherwise FFmpeg auto-detects the default render node:
 
 ```
 ffmpeg -hide_banner -y -strict -2 \
   -init_hw_device vaapi=va[:<device>] \
-  -hwaccel vaapi -hwaccel_device va -filter_hw_device va \
+  -hwaccel vaapi -hwaccel_device va -hwaccel_output_format vaapi -filter_hw_device va -noautorotate \
   -i <src> \
   -c:a aac \
-  -vf "scale='if(gte(iw,ih), min(<size>, iw), -2):if(gte(iw,ih), -2, min(<size>, ih))',format=nv12,hwupload" \
+  -vf "format=nv12|vaapi,hwupload,scale_vaapi=w='if(gte(iw,ih), min(<size>, iw), -2)':h='if(gte(iw,ih), -2, min(<size>, ih))':format=nv12[,transpose_vaapi=dir=<dir>]" \
   -c:v h264_vaapi \
   -map 0:v:0 -map 0:a:0? -ignore_unknown \
   -qp 29 \
@@ -26,11 +26,19 @@ ffmpeg -hide_banner -y -strict -2 \
   <dest>
 ```
 
+When the orientation is unknown or the file has a container crop, `-hwaccel_output_format vaapi` and `-noautorotate` are omitted and the filter is `scale='if(gte(iw,ih), min(<size>, iw), -2):if(gte(iw,ih), -2, min(<size>, ih))',format=nv12,hwupload`.
+
 #### Pipeline
 
-1. **Decode** — `-hwaccel vaapi` decodes in hardware when the driver supports the input codec and silently falls back to software decoding otherwise (it is best-effort). Because no `-hwaccel_output_format` is set, frames are transferred back to system memory after decoding.
-2. **Filter** — `scale=…` downscales in software, `format=nv12` converts the pixel layout, and `hwupload` uploads the frames to VA-API surfaces on the device referenced by `-filter_hw_device`.
-3. **Encode** — `h264_vaapi` encodes the uploaded surfaces.
+1. **Decode** — `-hwaccel vaapi` decodes in hardware when the driver supports the input codec and falls back to software decoding otherwise (it is best-effort). With `-hwaccel_output_format vaapi`, hardware-decoded frames stay in GPU memory as VA-API surfaces; without it, they are transferred back to system memory.
+2. **Filter** — On the GPU path, `format=nv12|vaapi,hwupload` uploads frames that were decoded in software and passes VA-API surfaces through unchanged, so codecs without hardware decoding (e.g. MPEG-4 Part 2, MS-MPEG4 or Theora) still work. `scale_vaapi` then scales and converts to NV12 on the GPU, and `transpose_vaapi` rotates or mirrors the frames when `Options.Orientation` is not 1, using `encode.TransposeDir`. On the system-memory path, `scale=…` and `format=nv12` run in software and `hwupload` uploads the result to the device referenced by `-filter_hw_device`.
+3. **Encode** — `h264_vaapi` encodes the surfaces.
+
+Keeping the frames on the GPU avoids copying every frame to system memory and back and scaling it in software: on an Intel UHD 770, it roughly halved the transcoding time of 4K HEVC sources, and the output was identical to that of the system-memory path when no scaling was needed.
+
+#### Rotation & Cropping
+
+FFmpeg rotates frames according to their display matrix and crops them to the container's clean aperture (e.g. on iPhone videos), but only frames in system memory. Frames on the GPU would be encoded sideways without an error, and the rotation metadata is dropped from the output, so the GPU path is used only when `ffmpeg.ProbeDisplay` could determine the orientation. It also disables the automatic rotation with `-noautorotate`, since frames decoded in software would otherwise be rotated twice. `transpose_vaapi` reproduces all eight Exif orientations; the `crop` filter, however, does not crop VA-API surfaces correctly, so files with a container crop keep the system-memory path. The probe reads the display matrix from the first decoded frame, so it also detects an orientation stored in the H.264/HEVC bitstream (SEI), and it reports an unknown orientation when the mapping selects more than one video stream. It needs an `ffprobe` binary in the same directory as the `ffmpeg` binary in use.
 
 #### FFmpeg 8 Requirement
 
@@ -44,15 +52,18 @@ There is no bitrate limit: `Options.MaxBitrate` is not passed, since CQP ignores
 
 ### Flags
 
-| Flag                          | Value                             | Purpose                                                              |
-|-------------------------------|-----------------------------------|----------------------------------------------------------------------|
-| `-init_hw_device`             | `vaapi=va` or `vaapi=va:<device>` | Creates the named VA-API device `va`; auto-detects when no path set. |
-| `-hwaccel`                    | `vaapi`                           | Best-effort hardware decode.                                         |
-| `-hwaccel_device`             | `va`                              | Binds the decoder to the named device.                               |
-| `-filter_hw_device`           | `va`                              | Supplies the device that `hwupload` uploads to.                      |
-| `-vf … ,format=nv12,hwupload` | from `encode.FormatNV12`          | Software scale, NV12 conversion, then upload to a VA-API surface.    |
-| `-c:v`                        | `h264_vaapi`                      | VA-API H.264 encoder.                                                |
-| `-qp`                         | `29` (`DefaultQuality` 50)        | Constant-QP quality, via `Options.VaapiQuality()`.                   |
+| Flag                          | Value                             | Purpose                                                                       |
+|-------------------------------|-----------------------------------|-------------------------------------------------------------------------------|
+| `-init_hw_device`             | `vaapi=va` or `vaapi=va:<device>` | Creates the named VA-API device `va`; auto-detects when no path set.          |
+| `-hwaccel`                    | `vaapi`                           | Best-effort hardware decode.                                                  |
+| `-hwaccel_device`             | `va`                              | Binds the decoder to the named device.                                        |
+| `-hwaccel_output_format`      | `vaapi` (GPU path)                | Keeps hardware-decoded frames as VA-API surfaces.                             |
+| `-filter_hw_device`           | `va`                              | Supplies the device that `hwupload` uploads to.                               |
+| `-noautorotate`               | (GPU path)                        | Leaves rotation to `transpose_vaapi`, so it is not applied twice.             |
+| `-vf format=nv12\|vaapi,…`    | from `encode.FormatVAAPI`         | Upload if needed, scale on the GPU, then transpose for `Options.Orientation`. |
+| `-vf … ,format=nv12,hwupload` | from `encode.FormatNV12`          | Software scale, NV12 conversion, then upload to a VA-API surface.             |
+| `-c:v`                        | `h264_vaapi`                      | VA-API H.264 encoder.                                                         |
+| `-qp`                         | `29` (`DefaultQuality` 50)        | Constant-QP quality, via `Options.VaapiQuality()`.                            |
 
 ### Encoders & Decoders
 
@@ -82,10 +93,10 @@ There is no bitrate limit: `Options.MaxBitrate` is not passed, since CQP ignores
 
 ### Verification
 
-Confirmed on this environment with FFmpeg 8.0.1 (libavcodec 62), Intel iHD driver 26.1.2, libva 2.22 / VA-API 1.23, encoding `/dev/dri/renderD128`: the `25fps.vp9` fixture (VP9) transcodes to H.264 320×240. Run the real hardware path with:
+Confirmed on this environment with FFmpeg 8.1.2, Intel iHD driver 26.2.4, encoding `/dev/dri/renderD128`: the `25fps.vp9` fixture (VP9) transcodes to H.264 320×240, and rotated or mirrored copies of it and of an MPEG-4 Part 2 version, which the GPU cannot decode, produce the same frames as FFmpeg's automatic rotation in all eight orientations. If the GPU command fails, e.g. because an older driver does not support `transpose_vaapi`, or because FFmpeg rebuilds the filter graph when a display matrix appears only in the frames (SEI), `Convert.ToAvc` retries with frames in system memory before it falls back to the software encoder. Run the real hardware path with:
 
 ```
-PHOTOPRISM_FFMPEG_TEST_ENCODER=vaapi go test ./internal/ffmpeg -run 'TestTranscodeCmd/Vaapi' -count=1 -v
+PHOTOPRISM_FFMPEG_TEST_ENCODER=vaapi go test ./internal/ffmpeg -run 'TestTranscodeCmd/Vaapi|TestTranscodeCmd_Orientation' -count=1 -v
 ```
 
-Without the opt-in variable the test only asserts the generated command string.
+Without the opt-in variable the tests only assert the generated command strings.
