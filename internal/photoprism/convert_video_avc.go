@@ -495,7 +495,7 @@ func (w *Convert) transcodeToAvcCmd(f *MediaFile, avcName string, encoder encode
 
 // hardwareFrameOptions sets the orientation and cropping that hardware encoders apply to frames kept on the
 // GPU, which FFmpeg does not rotate or crop. Quick Sync has no path for frames in system memory, so a video
-// with an unknown orientation is transcoded in software instead.
+// with an unknown orientation, or with bitstream cropping at the top or left, is transcoded in software.
 func (w *Convert) hardwareFrameOptions(f *MediaFile, opt encode.Options) (encode.Options, error) {
 	display, err := ffmpeg.ProbeDisplay(w.conf.FFprobeBin(), f.FileName(), opt.MapVideo)
 
@@ -503,9 +503,15 @@ func (w *Convert) hardwareFrameOptions(f *MediaFile, opt encode.Options) (encode
 		log.Debugf("%s: %s in %s (probe display)", opt.Encoder, clean.Error(err), clean.Log(f.RootRelName()))
 	}
 
-	if display.Orientation == encode.OrientationUnknown && opt.Encoder == encode.IntelAvc {
-		log.Infof("%s: unknown orientation of %s, using %s", opt.Encoder, clean.Log(f.RootRelName()), encode.SoftwareAvc)
-		return w.conf.FFmpegOptions(encode.SoftwareAvc, w.AvcBitrate(f))
+	if opt.Encoder == encode.IntelAvc {
+		switch {
+		case display.Orientation == encode.OrientationUnknown:
+			log.Infof("%s: unknown orientation of %s, using %s", opt.Encoder, clean.Log(f.RootRelName()), encode.SoftwareAvc)
+			return w.conf.FFmpegOptions(encode.SoftwareAvc, w.AvcBitrate(f))
+		case !qsvAppliesCodecCrop(display.CodecCrop):
+			log.Infof("%s: %s is cropped at the top or left, using %s", opt.Encoder, clean.Log(f.RootRelName()), encode.SoftwareAvc)
+			return w.conf.FFmpegOptions(encode.SoftwareAvc, w.AvcBitrate(f))
+		}
 	}
 
 	opt.Orientation = display.Orientation
@@ -513,6 +519,12 @@ func (w *Convert) hardwareFrameOptions(f *MediaFile, opt encode.Options) (encode
 	opt.CodecCrop = display.CodecCrop
 
 	return opt, nil
+}
+
+// qsvAppliesCodecCrop reports whether Quick Sync applies the bitstream cropping of decoded frames, which it
+// does at the bottom and right; an unreported cropping is assumed to be such padding.
+func qsvAppliesCodecCrop(crop *encode.Crop) bool {
+	return crop == nil || crop.Top == 0 && crop.Left == 0
 }
 
 // fisheyeFov returns the v360 dewarp field of view in degrees for the given fisheye 360° file,

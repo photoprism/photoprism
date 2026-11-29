@@ -951,6 +951,44 @@ func unpaddedRotatedVideoFixture(t *testing.T, conf *config.Config) string {
 	return fileName
 }
 
+// croppedVideoFixture re-encodes the gopher sample at 272x480 pixels and crops 16 columns at the left and 8 rows
+// at the top in the H.264 bitstream.
+func croppedVideoFixture(t *testing.T, conf *config.Config) string {
+	t.Helper()
+
+	if conf.FFmpegBin() == "" || conf.FFprobeBin() == "" {
+		t.Skip("ffmpeg or ffprobe not found")
+	}
+
+	fileName := filepath.Join(t.TempDir(), "cropped.mp4")
+
+	// #nosec G204 -- test arguments are constants and temporary paths.
+	out, err := exec.Command(conf.FFmpegBin(), "-hide_banner", "-nostdin", "-y", "-i", filepath.Join(conf.SamplesPath(), "gopher-video.mp4"),
+		"-frames:v", "10", "-vf", "scale=272:480", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+		"-bsf:v", "h264_metadata=crop_left=16:crop_top=8", fileName).CombinedOutput()
+	require.NoError(t, err, string(out))
+
+	return fileName
+}
+
+func TestQsvAppliesCodecCrop(t *testing.T) {
+	t.Run("NotReported", func(t *testing.T) {
+		assert.True(t, qsvAppliesCodecCrop(nil))
+	})
+	t.Run("None", func(t *testing.T) {
+		assert.True(t, qsvAppliesCodecCrop(&encode.Crop{}))
+	})
+	t.Run("BottomRight", func(t *testing.T) {
+		assert.True(t, qsvAppliesCodecCrop(&encode.Crop{Bottom: 8}))
+		assert.True(t, qsvAppliesCodecCrop(&encode.Crop{Right: 2}))
+	})
+	t.Run("TopLeft", func(t *testing.T) {
+		assert.False(t, qsvAppliesCodecCrop(&encode.Crop{Top: 8}))
+		assert.False(t, qsvAppliesCodecCrop(&encode.Crop{Left: 16}))
+		assert.False(t, qsvAppliesCodecCrop(&encode.Crop{Top: 8, Bottom: 8, Left: 16}))
+	})
+}
+
 func TestConvert_HardwareFrameOptions(t *testing.T) {
 	conf := config.TestConfig()
 	convert := NewConvert(conf)
@@ -990,6 +1028,39 @@ func TestConvert_HardwareFrameOptions(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, encode.VaapiAvc, opt.Encoder)
 		assert.Equal(t, encode.OrientationUnknown, opt.Orientation)
+	})
+	t.Run("IntelPadded", func(t *testing.T) {
+		// Quick Sync applies bitstream cropping at the bottom or right, e.g. of the 270 pixel wide sample.
+		mf, err := NewMediaFile(rotatedName)
+		require.NoError(t, err)
+		opt, err := conf.FFmpegOptions(encode.IntelAvc, "8M")
+		require.NoError(t, err)
+		opt, err = convert.hardwareFrameOptions(mf, opt)
+		require.NoError(t, err)
+		assert.Equal(t, encode.IntelAvc, opt.Encoder)
+		assert.Equal(t, encode.OrientationRotate270, opt.Orientation)
+		assert.Equal(t, &encode.Crop{Right: 2}, opt.CodecCrop)
+	})
+	t.Run("IntelCroppedTopLeft", func(t *testing.T) {
+		// Quick Sync does not apply bitstream cropping at the top or left, so the software encoder is used.
+		mf, err := NewMediaFile(croppedVideoFixture(t, conf))
+		require.NoError(t, err)
+		opt, err := conf.FFmpegOptions(encode.IntelAvc, "8M")
+		require.NoError(t, err)
+		opt, err = convert.hardwareFrameOptions(mf, opt)
+		require.NoError(t, err)
+		assert.Equal(t, encode.SoftwareAvc, opt.Encoder)
+	})
+	t.Run("VaapiCroppedTopLeft", func(t *testing.T) {
+		// VA-API keeps its encoder and crops the frames in system memory.
+		mf, err := NewMediaFile(croppedVideoFixture(t, conf))
+		require.NoError(t, err)
+		opt, err := conf.FFmpegOptions(encode.VaapiAvc, "8M")
+		require.NoError(t, err)
+		opt, err = convert.hardwareFrameOptions(mf, opt)
+		require.NoError(t, err)
+		assert.Equal(t, encode.VaapiAvc, opt.Encoder)
+		assert.Equal(t, &encode.Crop{Top: 8, Left: 16}, opt.CodecCrop)
 	})
 	t.Run("IntelUnknown", func(t *testing.T) {
 		// Quick Sync cannot rotate frames in system memory, so the software encoder is used.
@@ -1038,6 +1109,15 @@ func TestConvert_TranscodeToAvcCmd_Orientation(t *testing.T) {
 		assert.Contains(t, s, " -hwaccel_output_format qsv -noautorotate ")
 		assert.Contains(t, s, ":format=nv12,vpp_qsv=transpose=2 ")
 		assert.Contains(t, s, " -c:v h264_qsv ")
+	})
+	t.Run("IntelCroppedTopLeft", func(t *testing.T) {
+		cropped, croppedErr := NewMediaFile(croppedVideoFixture(t, conf))
+		require.NoError(t, croppedErr)
+		r, _, err := convert.TranscodeToAvcCmd(cropped, "avc1", encode.IntelAvc)
+		require.NoError(t, err)
+		s := r.String()
+		assert.NotContains(t, s, "qsv")
+		assert.Contains(t, s, " -c:v libx264 ")
 	})
 	t.Run("Software", func(t *testing.T) {
 		// The software encoder relies on the automatic rotation of FFmpeg.
