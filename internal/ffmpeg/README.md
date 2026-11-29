@@ -44,7 +44,7 @@
 - `remux.go` — container-only transfers with metadata copy and temp-file safety.
 - `transcode_cmd.go` — selects encoder, handles animated image inputs, and signals mutex usage.
 - `extract_image_cmd.go` — JPEG/PNG preview frame extraction with color-space presets.
-- `probe.go` — `ProbeDisplay` reads the display matrix of the first frame and the container crop of a video stream with ffprobe and returns them as an Exif orientation and `encode.Crop`, so that the VA-API and Quick Sync builders can rotate and crop frames that stay on the GPU, which FFmpeg only does automatically for frames in system memory.
+- `probe.go` — `ProbeDisplay` reads the display matrix and bitstream cropping of the first frame, decoded without cropping, and the container crop of a video stream with ffprobe, and returns them as a `Display` with an Exif orientation, the container crop, and the bitstream crop (`nil` if ffprobe does not report it). FFmpeg rotates and crops automatically only frames in system memory, so the Quick Sync builder applies the rotation and container crop to frames on the GPU, and the VA-API builder rotates them there and uses system memory for container cropping and for bitstream cropping it cannot apply on the GPU.
 - `v360.go` — `v360` filter strings and dewarp commands that turn fisheye/dual-fisheye 360° sources into equirectangular JPEG or AVC derivatives, including the two lens streams of separate files (`DewarpDualFisheyePair*`) or of one file (`DewarpDualStream*`), which are stacked side by side first. These lens videos are read with the MOV/MP4 demuxer (`-f mov`).
 - `test.go` & `*_test.go` — reusable command runner and smoke tests (use fixtures in `testdata/`).
 - `ffmpeg.go` — package logger hook.

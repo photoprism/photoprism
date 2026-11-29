@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -41,6 +42,16 @@ func testOrientationPsnr(t *testing.T, ffmpegBin, destName, srcName string) floa
 	return psnr
 }
 
+// testDisplayOptions sets the orientation and cropping that ProbeDisplay reports for the file.
+func testDisplayOptions(t *testing.T, ffprobeBin, fileName string, opt *encode.Options) {
+	t.Helper()
+
+	display, err := ProbeDisplay(ffprobeBin, fileName, opt.MapVideo)
+	require.NoError(t, err)
+
+	opt.Orientation, opt.Crop, opt.CodecCrop = display.Orientation, display.Crop, display.CodecCrop
+}
+
 // TestTranscodeCmd_Orientation checks that hardware encoders which keep frames on the GPU display rotated
 // and mirrored videos like the automatic rotation of FFmpeg. It requires PHOTOPRISM_FFMPEG_TEST_ENCODER.
 func TestTranscodeCmd_Orientation(t *testing.T) {
@@ -58,15 +69,33 @@ func TestTranscodeCmd_Orientation(t *testing.T) {
 
 	ffmpegBin, ffprobeBin := testProbeBins(t)
 
-	sources := map[string]string{"Vp9": fs.Abs("./testdata/25fps.vp9")}
+	// testSource is a video to rotate, with the size limit that keeps its frame size and whether VA-API
+	// is expected to keep its frames on the GPU when they are rotated or upright.
+	type testSource struct {
+		fileName   string
+		sizeLimit  int
+		gpuRotated bool
+		gpuUpright bool
+	}
 
-	// VA-API decodes formats without hardware support in software and uploads the frames.
+	vp9Name := fs.Abs("./testdata/25fps.vp9")
+
+	// H.264 pads 1080 rows to 1088 coded rows, which some VA-API drivers do not crop when they rotate a frame.
+	sources := map[string]testSource{
+		"Vp9":        {vp9Name, 1500, true, true},
+		"H264Padded": {testPaddedFixture(t, ffmpegBin, ""), 1920, false, true},
+	}
+
 	if encoder == encode.VaapiAvc {
+		// Hardware frames cannot drop bitstream cropping at the top or left, so VA-API crops them in system memory.
+		sources["H264CropTopLeft"] = testSource{testPaddedFixture(t, ffmpegBin, "h264_metadata=crop_left=16:crop_top=8"), 1920, false, false}
+
+		// VA-API decodes formats without hardware support in software and uploads the frames.
 		mpeg4Name := filepath.Join(t.TempDir(), "mpeg4.mp4")
 		// #nosec G204 -- test arguments are constants and temporary paths.
-		out, err := exec.Command(ffmpegBin, "-hide_banner", "-nostdin", "-y", "-i", sources["Vp9"], "-c:v", "mpeg4", "-q:v", "2", mpeg4Name).CombinedOutput()
+		out, err := exec.Command(ffmpegBin, "-hide_banner", "-nostdin", "-y", "-i", vp9Name, "-c:v", "mpeg4", "-q:v", "2", mpeg4Name).CombinedOutput()
 		require.NoError(t, err, string(out))
-		sources["Mpeg4"] = mpeg4Name
+		sources["Mpeg4"] = testSource{mpeg4Name, 1500, true, true}
 	}
 
 	t.Run("BitstreamOrientation", func(t *testing.T) {
@@ -74,13 +103,12 @@ func TestTranscodeCmd_Orientation(t *testing.T) {
 		// FFmpeg rebuilds its filter graph for the matrix, as the caller then retries in system memory.
 		fixtureName := filepath.Join(t.TempDir(), "sei.mp4")
 		// #nosec G204 -- test arguments are constants and temporary paths.
-		out, err := exec.Command(ffmpegBin, "-hide_banner", "-nostdin", "-y", "-i", sources["Vp9"], "-frames:v", "25",
+		out, err := exec.Command(ffmpegBin, "-hide_banner", "-nostdin", "-y", "-i", vp9Name, "-frames:v", "25",
 			"-c:v", "libx264", "-bsf:v", "h264_metadata=display_orientation=insert:rotate=90", fixtureName).CombinedOutput()
 		require.NoError(t, err, string(out))
 
 		opt := encode.NewVideoOptions(ffmpegBin, encoder, 1500, encode.DefaultQuality, encode.PresetFast, device, "", "")
-		opt.Orientation, opt.Crop, err = ProbeDisplay(ffprobeBin, fixtureName, opt.MapVideo)
-		require.NoError(t, err)
+		testDisplayOptions(t, ffprobeBin, fixtureName, &opt)
 		require.Equal(t, encode.OrientationRotate270, opt.Orientation)
 
 		destName := filepath.Join(t.TempDir(), "dest.mp4")
@@ -96,27 +124,41 @@ func TestTranscodeCmd_Orientation(t *testing.T) {
 		assert.Greater(t, testOrientationPsnr(t, ffmpegBin, destName, fixtureName), 30.0)
 	})
 
-	for name, srcName := range sources {
+	for name, src := range sources {
 		for _, rotation := range []int{0, 90, 180, 270} {
 			for _, hflip := range []bool{false, true} {
 				t.Run(name+strconv.Itoa(rotation)+map[bool]string{false: "", true: "HFlip"}[hflip], func(t *testing.T) {
-					fixtureName := testDisplayFixtureFrom(t, ffmpegBin, srcName, rotation, hflip)
+					fixtureName := testDisplayFixtureFrom(t, ffmpegBin, src.fileName, rotation, hflip)
 					destName := filepath.Join(t.TempDir(), "dest.mp4")
 
-					opt := encode.NewVideoOptions(ffmpegBin, encoder, 1500, encode.DefaultQuality, encode.PresetFast, device, "", "")
-
-					var err error
-					opt.Orientation, opt.Crop, err = ProbeDisplay(ffprobeBin, fixtureName, opt.MapVideo)
-					require.NoError(t, err)
+					opt := encode.NewVideoOptions(ffmpegBin, encoder, src.sizeLimit, encode.DefaultQuality, encode.PresetFast, device, "", "")
+					testDisplayOptions(t, ffprobeBin, fixtureName, &opt)
 
 					cmd, _, err := TranscodeCmd(fixtureName, destName, opt)
 					require.NoError(t, err)
+
+					if encoder == encode.VaapiAvc {
+						gpu := src.gpuRotated
+						if opt.Orientation == encode.OrientationNormal {
+							gpu = src.gpuUpright
+						}
+
+						assert.Equal(t, gpu, slices.Contains(cmd.Args, "-hwaccel_output_format"), "gpu frames")
+					}
 
 					out, err := cmd.CombinedOutput()
 					require.NoError(t, err, string(out))
 
 					psnr := testOrientationPsnr(t, ffmpegBin, destName, fixtureName)
+					t.Logf("psnr %.1f dB, orientation %d", psnr, opt.Orientation)
 					assert.Greater(t, psnr, 30.0, "orientation %d", opt.Orientation)
+
+					// An upside-down transcode must not match, so the comparison would show a wrong orientation.
+					if rotation == 180 && !hflip {
+						control := testOrientationPsnr(t, ffmpegBin, destName, src.fileName)
+						t.Logf("control psnr %.1f dB", control)
+						assert.Less(t, control, 20.0, "control")
+					}
 				})
 			}
 		}

@@ -34,8 +34,19 @@ type probeResult struct {
 		SideData []probeSideData `json:"side_data_list"`
 	} `json:"streams"`
 	Frames []struct {
-		SideData []probeSideData `json:"side_data_list"`
+		CropTop    *int            `json:"crop_top"`
+		CropBottom *int            `json:"crop_bottom"`
+		CropLeft   *int            `json:"crop_left"`
+		CropRight  *int            `json:"crop_right"`
+		SideData   []probeSideData `json:"side_data_list"`
 	} `json:"frames"`
+}
+
+// Display describes how FFmpeg automatically transforms the decoded frames of a video stream for display.
+type Display struct {
+	Orientation int          // Exif orientation of the display matrix, or encode.OrientationUnknown.
+	Crop        encode.Crop  // Container cropping, e.g. the clean aperture of a QuickTime file.
+	CodecCrop   *encode.Crop // Bitstream cropping, e.g. the 8 rows that pad 1080p H.264 to 1088 rows, nil if not reported.
 }
 
 // Side data types that ffprobe reports for the container cropping of a stream and the display matrix of a frame.
@@ -44,25 +55,28 @@ const (
 	sideDataDisplayMatrix = "3x3 displaymatrix"
 )
 
-// ProbeDisplay returns the Exif orientation and container cropping that FFmpeg automatically applies to
-// display the video stream selected by mapVideo, or encode.OrientationUnknown and an error if they cannot be
-// determined, e.g. because the display matrix is not a multiple of 90 degrees. The orientation is read from
-// the first decoded frame, which also carries a display orientation stored in the bitstream (SEI).
-func ProbeDisplay(ffprobeBin, fileName, mapVideo string) (orientation int, crop encode.Crop, err error) {
+// ProbeDisplay returns the orientation and cropping that FFmpeg automatically applies to display the video
+// stream selected by mapVideo, with encode.OrientationUnknown and an error if they cannot be determined, e.g.
+// because the display matrix is not a multiple of 90 degrees. The first frame is decoded without cropping, so
+// it reports the bitstream cropping and also carries a display orientation stored in the bitstream (SEI).
+func ProbeDisplay(ffprobeBin, fileName, mapVideo string) (display Display, err error) {
+	display.Orientation = encode.OrientationUnknown
+
 	if ffprobeBin == "" {
-		return encode.OrientationUnknown, crop, errors.New("ffprobe is not available")
+		return display, errors.New("ffprobe is not available")
 	} else if fileName == "" {
-		return encode.OrientationUnknown, crop, errors.New("empty filename")
+		return display, errors.New("empty filename")
 	}
 
 	spec, err := streamSpecifier(mapVideo)
 
 	if err != nil {
-		return encode.OrientationUnknown, crop, err
+		return display, err
 	}
 
-	args := append([]string{"-v", "error", "-select_streams", spec, "-read_intervals", "%+#1", "-of", "json", "-show_entries",
-		"stream=index:stream_side_data=side_data_type,crop_top,crop_bottom,crop_left,crop_right:frame_side_data=side_data_type,displaymatrix"},
+	args := append([]string{"-v", "error", "-apply_cropping", "0", "-select_streams", spec, "-read_intervals", "%+#1", "-of", "json", "-show_entries",
+		"stream=index:stream_side_data=side_data_type,crop_top,crop_bottom,crop_left,crop_right:" +
+			"frame=crop_top,crop_bottom,crop_left,crop_right:frame_side_data=side_data_type,displaymatrix"},
 		encode.InputFormatArgs(fileName)...)
 	args = append(args, fileName)
 
@@ -75,47 +89,60 @@ func ProbeDisplay(ffprobeBin, fileName, mapVideo string) (orientation int, crop 
 
 	if err = proc.Run(cmd, ProbeTimeout); err != nil {
 		if s := strings.TrimSpace(stderr.String()); s != "" {
-			return encode.OrientationUnknown, crop, fmt.Errorf("ffprobe failed: %s", s)
+			return display, fmt.Errorf("ffprobe failed: %s", s)
 		}
 
-		return encode.OrientationUnknown, crop, fmt.Errorf("ffprobe failed: %w", err)
+		return display, fmt.Errorf("ffprobe failed: %w", err)
 	}
 
 	return parseProbeDisplay(stdout.Bytes())
 }
 
-// parseProbeDisplay returns the Exif orientation of the first frame and the container cropping of the
-// stream in the JSON output of ffprobe, see ProbeDisplay. More than one stream is rejected, since the
-// video filter would apply the same transformation to all of them.
-func parseProbeDisplay(data []byte) (orientation int, crop encode.Crop, err error) {
+// parseProbeDisplay returns the orientation and bitstream cropping of the first frame and the container
+// cropping of the stream in the JSON output of ffprobe, see ProbeDisplay. More than one stream is rejected,
+// since the video filter would apply the same transformation to all of them.
+func parseProbeDisplay(data []byte) (display Display, err error) {
 	var result probeResult
 
+	unknown := Display{Orientation: encode.OrientationUnknown}
+
 	if err = json.Unmarshal(data, &result); err != nil {
-		return encode.OrientationUnknown, encode.Crop{}, fmt.Errorf("ffprobe returned invalid json: %w", err)
+		return unknown, fmt.Errorf("ffprobe returned invalid json: %w", err)
 	}
 
 	switch {
 	case len(result.Streams) == 0:
-		return encode.OrientationUnknown, encode.Crop{}, errors.New("no video stream found")
+		return unknown, errors.New("no video stream found")
 	case len(result.Streams) > 1:
-		return encode.OrientationUnknown, encode.Crop{}, errors.New("more than one video stream selected")
+		return unknown, errors.New("more than one video stream selected")
 	case len(result.Frames) == 0:
-		return encode.OrientationUnknown, encode.Crop{}, errors.New("no video frame found")
+		return unknown, errors.New("no video frame found")
 	}
 
 	for _, sd := range result.Streams[0].SideData {
 		if sd.Type != sideDataFrameCropping {
 			continue
 		} else if sd.CropTop < 0 || sd.CropBottom < 0 || sd.CropLeft < 0 || sd.CropRight < 0 {
-			return encode.OrientationUnknown, encode.Crop{}, errors.New("invalid frame cropping")
+			return unknown, errors.New("invalid frame cropping")
 		}
 
-		crop = encode.Crop{Top: sd.CropTop, Bottom: sd.CropBottom, Left: sd.CropLeft, Right: sd.CropRight}
+		display.Crop = encode.Crop{Top: sd.CropTop, Bottom: sd.CropBottom, Left: sd.CropLeft, Right: sd.CropRight}
 	}
 
-	orientation = encode.OrientationNormal
+	frame := result.Frames[0]
 
-	for _, sd := range result.Frames[0].SideData {
+	// Versions of ffprobe that do not report the bitstream cropping of frames omit the fields.
+	if frame.CropTop != nil && frame.CropBottom != nil && frame.CropLeft != nil && frame.CropRight != nil {
+		if *frame.CropTop < 0 || *frame.CropBottom < 0 || *frame.CropLeft < 0 || *frame.CropRight < 0 {
+			return unknown, errors.New("invalid bitstream cropping")
+		}
+
+		display.CodecCrop = &encode.Crop{Top: *frame.CropTop, Bottom: *frame.CropBottom, Left: *frame.CropLeft, Right: *frame.CropRight}
+	}
+
+	display.Orientation = encode.OrientationNormal
+
+	for _, sd := range frame.SideData {
 		if sd.Type != sideDataDisplayMatrix {
 			continue
 		}
@@ -123,13 +150,13 @@ func parseProbeDisplay(data []byte) (orientation int, crop encode.Crop, err erro
 		m, matrixErr := parseDisplayMatrix(sd.DisplayMatrix)
 
 		if matrixErr != nil {
-			return encode.OrientationUnknown, encode.Crop{}, matrixErr
-		} else if orientation = encode.DisplayMatrixOrientation(m); orientation == encode.OrientationUnknown {
-			return encode.OrientationUnknown, encode.Crop{}, errors.New("unsupported display matrix")
+			return unknown, matrixErr
+		} else if display.Orientation = encode.DisplayMatrixOrientation(m); display.Orientation == encode.OrientationUnknown {
+			return unknown, errors.New("unsupported display matrix")
 		}
 	}
 
-	return orientation, crop, nil
+	return display, nil
 }
 
 // streamSpecifier returns the ffprobe stream specifier for an FFmpeg "-map" value of the first input,

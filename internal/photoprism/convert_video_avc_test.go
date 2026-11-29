@@ -926,6 +926,31 @@ func rotatedVideoFixture(t *testing.T, conf *config.Config) string {
 	return fileName
 }
 
+// unpaddedRotatedVideoFixture re-encodes the gopher sample at 272x480 pixels, a multiple of the 16 pixel
+// H.264 macroblock size, so its bitstream has no cropping, and adds a 90 degree display rotation.
+func unpaddedRotatedVideoFixture(t *testing.T, conf *config.Config) string {
+	t.Helper()
+
+	if conf.FFmpegBin() == "" || conf.FFprobeBin() == "" {
+		t.Skip("ffmpeg or ffprobe not found")
+	}
+
+	encodedName := filepath.Join(t.TempDir(), "unpadded.mp4")
+	fileName := filepath.Join(t.TempDir(), "rotated.mp4")
+
+	// #nosec G204 -- test arguments are constants and temporary paths.
+	out, err := exec.Command(conf.FFmpegBin(), "-hide_banner", "-nostdin", "-y", "-i", filepath.Join(conf.SamplesPath(), "gopher-video.mp4"),
+		"-frames:v", "10", "-vf", "scale=272:480", "-c:v", "libx264", "-pix_fmt", "yuv420p", encodedName).CombinedOutput()
+	require.NoError(t, err, string(out))
+
+	// #nosec G204 -- test arguments are constants and temporary paths.
+	out, err = exec.Command(conf.FFmpegBin(), "-hide_banner", "-nostdin", "-y", "-display_rotation", "90",
+		"-i", encodedName, "-c", "copy", fileName).CombinedOutput()
+	require.NoError(t, err, string(out))
+
+	return fileName
+}
+
 func TestConvert_HardwareFrameOptions(t *testing.T) {
 	conf := config.TestConfig()
 	convert := NewConvert(conf)
@@ -941,6 +966,8 @@ func TestConvert_HardwareFrameOptions(t *testing.T) {
 		assert.Equal(t, encode.VaapiAvc, opt.Encoder)
 		assert.Equal(t, encode.OrientationRotate270, opt.Orientation)
 		assert.True(t, opt.Crop.IsZero())
+		// The sample is 270 pixels wide, which H.264 codes as 272 pixels with 2 cropped at the right.
+		assert.Equal(t, &encode.Crop{Right: 2}, opt.CodecCrop)
 	})
 	t.Run("IntelNormal", func(t *testing.T) {
 		mf, err := NewMediaFile(filepath.Join(conf.SamplesPath(), "gopher-video.mp4"))
@@ -985,12 +1012,24 @@ func TestConvert_TranscodeToAvcCmd_Orientation(t *testing.T) {
 	require.NoError(t, err)
 
 	t.Run("Vaapi", func(t *testing.T) {
-		r, _, err := convert.TranscodeToAvcCmd(mf, "avc1", encode.VaapiAvc)
+		unpadded, unpaddedErr := NewMediaFile(unpaddedRotatedVideoFixture(t, conf))
+		require.NoError(t, unpaddedErr)
+		r, _, err := convert.TranscodeToAvcCmd(unpadded, "avc1", encode.VaapiAvc)
 		require.NoError(t, err)
 		s := r.String()
 		assert.Contains(t, s, " -hwaccel_output_format vaapi -filter_hw_device va -noautorotate ")
 		assert.Contains(t, s, ":format=nv12,transpose_vaapi=dir=2 ")
 		assert.Contains(t, s, " -c:v h264_vaapi ")
+	})
+	t.Run("VaapiPadded", func(t *testing.T) {
+		// FFmpeg rotates and crops the frames in system memory when the bitstream is cropped.
+		r, _, err := convert.TranscodeToAvcCmd(mf, "avc1", encode.VaapiAvc)
+		require.NoError(t, err)
+		s := r.String()
+		assert.NotContains(t, s, "-hwaccel_output_format")
+		assert.NotContains(t, s, "-noautorotate")
+		assert.NotContains(t, s, "transpose_vaapi")
+		assert.Contains(t, s, ",format=nv12,hwupload -c:v h264_vaapi ")
 	})
 	t.Run("Intel", func(t *testing.T) {
 		r, _, err := convert.TranscodeToAvcCmd(mf, "avc1", encode.IntelAvc)

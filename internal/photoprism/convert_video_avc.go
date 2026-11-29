@@ -497,19 +497,20 @@ func (w *Convert) transcodeToAvcCmd(f *MediaFile, avcName string, encoder encode
 // GPU, which FFmpeg does not rotate or crop. Quick Sync has no path for frames in system memory, so a video
 // with an unknown orientation is transcoded in software instead.
 func (w *Convert) hardwareFrameOptions(f *MediaFile, opt encode.Options) (encode.Options, error) {
-	orientation, crop, err := ffmpeg.ProbeDisplay(w.conf.FFprobeBin(), f.FileName(), opt.MapVideo)
+	display, err := ffmpeg.ProbeDisplay(w.conf.FFprobeBin(), f.FileName(), opt.MapVideo)
 
 	if err != nil {
 		log.Debugf("%s: %s in %s (probe display)", opt.Encoder, clean.Error(err), clean.Log(f.RootRelName()))
 	}
 
-	if orientation == encode.OrientationUnknown && opt.Encoder == encode.IntelAvc {
+	if display.Orientation == encode.OrientationUnknown && opt.Encoder == encode.IntelAvc {
 		log.Infof("%s: unknown orientation of %s, using %s", opt.Encoder, clean.Log(f.RootRelName()), encode.SoftwareAvc)
 		return w.conf.FFmpegOptions(encode.SoftwareAvc, w.AvcBitrate(f))
 	}
 
-	opt.Orientation = orientation
-	opt.Crop = crop
+	opt.Orientation = display.Orientation
+	opt.Crop = display.Crop
+	opt.CodecCrop = display.CodecCrop
 
 	return opt, nil
 }

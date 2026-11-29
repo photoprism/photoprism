@@ -10,7 +10,7 @@ The single entry point is `TranscodeToAvcCmd(srcName, destName string, opt encod
 
 ### Command Line
 
-The builder emits one of two pipelines. Frames stay on the GPU when `Options.Orientation` is known and `Options.Crop` is empty, which the caller determines with `ffmpeg.ProbeDisplay`; otherwise they pass through system memory, where FFmpeg rotates and crops them automatically. The initialized device gets an explicit path only when `Options.Device` is set, otherwise FFmpeg auto-detects the default render node:
+The builder emits one of two pipelines. Frames stay on the GPU when `Options.Orientation` is known, `Options.Crop` is empty, and `Options.CodecCrop` crops nothing at the top or left, and is known to crop nothing at all if the frames are rotated or mirrored, which the caller determines with `ffmpeg.ProbeDisplay`; otherwise they pass through system memory, where FFmpeg rotates and crops them automatically. The initialized device gets an explicit path only when `Options.Device` is set, otherwise FFmpeg auto-detects the default render node:
 
 ```
 ffmpeg -hide_banner -y -strict -2 \
@@ -26,7 +26,7 @@ ffmpeg -hide_banner -y -strict -2 \
   <dest>
 ```
 
-When the orientation is unknown or the file has a container crop, `-hwaccel_output_format vaapi` and `-noautorotate` are omitted and the filter is `scale='if(gte(iw,ih), min(<size>, iw), -2):if(gte(iw,ih), -2, min(<size>, ih))',format=nv12,hwupload`.
+When the frames take the system-memory path, `-hwaccel_output_format vaapi` and `-noautorotate` are omitted and the filter is `scale='if(gte(iw,ih), min(<size>, iw), -2):if(gte(iw,ih), -2, min(<size>, ih))',format=nv12,hwupload`.
 
 #### Pipeline
 
@@ -39,6 +39,8 @@ Keeping the frames on the GPU avoids copying every frame to system memory and ba
 #### Rotation & Cropping
 
 FFmpeg rotates frames according to their display matrix and crops them to the container's clean aperture (e.g. on iPhone videos), but only frames in system memory. Frames on the GPU would be encoded sideways without an error, and the rotation metadata is dropped from the output, so the GPU path is used only when `ffmpeg.ProbeDisplay` could determine the orientation. It also disables the automatic rotation with `-noautorotate`, since frames decoded in software would otherwise be rotated twice. `transpose_vaapi` reproduces all eight Exif orientations; the `crop` filter, however, does not crop VA-API surfaces correctly, so files with a container crop keep the system-memory path. The probe reads the display matrix from the first decoded frame, so it also detects an orientation stored in the H.264/HEVC bitstream (SEI), and it reports an unknown orientation when the mapping selects more than one video stream. It needs an `ffprobe` binary in the same directory as the `ffmpeg` binary in use.
+
+The bitstream can also crop the coded frames: H.264 codes 1080 rows as 1088, for example, and crops 8 rows at the bottom. Decoded VA-API surfaces keep the coded size, and FFmpeg can only drop the cropping at the bottom and right, by reducing the frame size. When `scale_vaapi` does not change that size, it passes the surface through, so `transpose_vaapi` reads it with the padding and relies on the driver to rotate only the frame's region; Intel's iHD driver does, while Mesa's radeonsi driver was measured to shift or distort the result (when `scale_vaapi` does scale, both drivers rotated correctly). `ffmpeg.ProbeDisplay` therefore decodes the first frame without cropping (`-apply_cropping 0`) and reports the bitstream cropping as `Options.CodecCrop`, or `nil` if ffprobe does not report it. Rotated or mirrored frames with any bitstream cropping or an unreported one, and frames cropped at the top or left, which the encoder read from the surface's corner on iHD, keep the system-memory path, which covers most rotated 1080p phone videos. Upright frames that are only cropped at the bottom or right, which includes most 1080p H.264 videos, stay on the GPU.
 
 #### FFmpeg 8 Requirement
 
@@ -93,7 +95,7 @@ There is no bitrate limit: `Options.MaxBitrate` is not passed, since CQP ignores
 
 ### Verification
 
-Confirmed on this environment with FFmpeg 8.1.2, Intel iHD driver 26.2.4, encoding `/dev/dri/renderD128`: the `25fps.vp9` fixture (VP9) transcodes to H.264 320×240, and rotated or mirrored copies of it and of an MPEG-4 Part 2 version, which the GPU cannot decode, produce the same frames as FFmpeg's automatic rotation in all eight orientations. If the GPU command fails, e.g. because an older driver does not support `transpose_vaapi`, or because FFmpeg rebuilds the filter graph when a display matrix appears only in the frames (SEI), `Convert.ToAvc` retries with frames in system memory before it falls back to the software encoder. Run the real hardware path with:
+Confirmed on this environment with FFmpeg 8.1.2, Intel iHD driver 26.2.4, encoding `/dev/dri/renderD128`: the `25fps.vp9` fixture (VP9) transcodes to H.264 320×240, and rotated or mirrored copies of it and of an MPEG-4 Part 2 version, which the GPU cannot decode, produce the same frames as FFmpeg's automatic rotation in all eight orientations, as do 1080p H.264 videos coded with 1088 rows and with additional cropping at the top and left. If the GPU command fails, e.g. because an older driver does not support `transpose_vaapi`, or because FFmpeg rebuilds the filter graph when a display matrix appears only in the frames (SEI), `Convert.ToAvc` retries with frames in system memory before it falls back to the software encoder. Run the real hardware path with:
 
 ```
 PHOTOPRISM_FFMPEG_TEST_ENCODER=vaapi go test ./internal/ffmpeg -run 'TestTranscodeCmd/Vaapi|TestTranscodeCmd_Orientation' -count=1 -v

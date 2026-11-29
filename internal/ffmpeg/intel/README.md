@@ -4,7 +4,7 @@
 
 ### Overview
 
-`internal/ffmpeg/intel` builds the FFmpeg command line that transcodes videos to MPEG-4 AVC (H.264) through Intel Quick Sync Video (QSV). On Linux, QSV runs on top of VA-API and keeps the whole pipeline on the GPU, as the [VA-API](../vaapi/README.md) path does when the orientation of a video is known and it has no container crop. Use QSV on Intel GPUs that the oneVPL runtime supports (Broadwell / Gen8 and newer); older Intel GPUs must use the VA-API encoder instead.
+`internal/ffmpeg/intel` builds the FFmpeg command line that transcodes videos to MPEG-4 AVC (H.264) through Intel Quick Sync Video (QSV). On Linux, QSV runs on top of VA-API and keeps the whole pipeline on the GPU, as the [VA-API](../vaapi/README.md) path does when the orientation of a video is known and its cropping can be applied on the GPU. Use QSV on Intel GPUs that the oneVPL runtime supports (Broadwell / Gen8 and newer); older Intel GPUs must use the VA-API encoder instead.
 
 The single entry point is `TranscodeToAvcCmd(srcName, destName string, opt encode.Options) *exec.Cmd`.
 

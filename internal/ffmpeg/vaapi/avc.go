@@ -26,10 +26,8 @@ func TranscodeToAvcCmd(srcName, destName string, opt encode.Options) *exec.Cmd {
 		"-hwaccel_device", "va",
 	}
 
-	// Keeping decoded frames on the GPU skips FFmpeg's automatic rotation and container cropping,
-	// so it is only used when the orientation is known and nothing needs to be cropped.
 	format := encode.FormatNV12
-	if opt.Orientation != encode.OrientationUnknown && opt.Crop.IsZero() {
+	if gpuFrames(opt) {
 		format = encode.FormatVAAPI
 		args = append(args, "-hwaccel_output_format", "vaapi", "-filter_hw_device", "va", "-noautorotate")
 	} else {
@@ -54,4 +52,23 @@ func TranscodeToAvcCmd(srcName, destName string, opt encode.Options) *exec.Cmd {
 
 	// #nosec G204 -- command arguments are built from validated options and paths.
 	return exec.Command(opt.Bin, args...)
+}
+
+// gpuFrames reports whether decoded frames can stay on the GPU, which skips FFmpeg's automatic rotation and
+// container cropping, so the orientation must be known and there must be no container cropping. Hardware frames
+// only drop bitstream cropping at the bottom and right, and some drivers ignore it when they rotate a frame, so
+// rotated frames also need a bitstream cropping that is known to be empty.
+func gpuFrames(opt encode.Options) bool {
+	switch {
+	case opt.Orientation == encode.OrientationUnknown || !opt.Crop.IsZero():
+		return false
+	case opt.CodecCrop == nil:
+		return opt.Orientation == encode.OrientationNormal
+	case opt.CodecCrop.Top > 0 || opt.CodecCrop.Left > 0:
+		return false
+	case opt.Orientation != encode.OrientationNormal && !opt.CodecCrop.IsZero():
+		return false
+	default:
+		return true
+	}
 }

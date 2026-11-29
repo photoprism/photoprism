@@ -48,6 +48,7 @@ func TestVaapi_TranscodeToAvcCmd_Orientation(t *testing.T) {
 	t.Run("Rotate90", func(t *testing.T) {
 		opt := encode.NewVideoOptions("/usr/bin/ffmpeg", encode.VaapiAvc, 1500, encode.DefaultQuality, encode.PresetFast, "", "0:v:0", "0:a:0?")
 		opt.Orientation = encode.OrientationRotate90
+		opt.CodecCrop = &encode.Crop{}
 		s := TranscodeToAvcCmd("SRC.mov", "DEST.mp4", opt).String()
 		assert.Contains(t, s, "-hwaccel_output_format vaapi")
 		assert.Contains(t, s, ":format=nv12,transpose_vaapi=dir=1 ")
@@ -63,4 +64,55 @@ func TestVaapi_TranscodeToAvcCmd_Orientation(t *testing.T) {
 		assert.NotContains(t, s, "transpose_vaapi")
 		assert.Contains(t, s, ",format=nv12,hwupload ")
 	})
+	t.Run("PaddedRotated", func(t *testing.T) {
+		// FFmpeg rotates frames with bitstream cropping in system memory, as some drivers do not crop them.
+		opt := encode.NewVideoOptions("/usr/bin/ffmpeg", encode.VaapiAvc, 1920, encode.DefaultQuality, encode.PresetFast, "", "0:v:0", "0:a:0?")
+		opt.Orientation = encode.OrientationRotate90
+		opt.CodecCrop = &encode.Crop{Bottom: 8}
+		s := TranscodeToAvcCmd("SRC.mov", "DEST.mp4", opt).String()
+		assert.NotContains(t, s, "-hwaccel_output_format")
+		assert.NotContains(t, s, "-noautorotate")
+		assert.NotContains(t, s, "transpose_vaapi")
+		assert.Contains(t, s, ",format=nv12,hwupload ")
+	})
+	t.Run("PaddedUpright", func(t *testing.T) {
+		opt := encode.NewVideoOptions("/usr/bin/ffmpeg", encode.VaapiAvc, 1920, encode.DefaultQuality, encode.PresetFast, "", "0:v:0", "0:a:0?")
+		opt.Orientation = encode.OrientationNormal
+		opt.CodecCrop = &encode.Crop{Bottom: 8}
+		s := TranscodeToAvcCmd("SRC.mov", "DEST.mp4", opt).String()
+		assert.Contains(t, s, "-hwaccel_output_format vaapi -filter_hw_device va -noautorotate ")
+		assert.NotContains(t, s, "transpose_vaapi")
+	})
+}
+
+func TestGpuFrames(t *testing.T) {
+	cases := []struct {
+		name        string
+		orientation int
+		crop        encode.Crop
+		codecCrop   *encode.Crop
+		expected    bool
+	}{
+		{"Unknown", encode.OrientationUnknown, encode.Crop{}, &encode.Crop{}, false},
+		{"Normal", encode.OrientationNormal, encode.Crop{}, &encode.Crop{}, true},
+		{"Rotate90", encode.OrientationRotate90, encode.Crop{}, &encode.Crop{}, true},
+		{"FlipH", encode.OrientationFlipH, encode.Crop{}, &encode.Crop{}, true},
+		{"ContainerCrop", encode.OrientationNormal, encode.Crop{Top: 66, Bottom: 66}, &encode.Crop{}, false},
+		{"PaddedNormal", encode.OrientationNormal, encode.Crop{}, &encode.Crop{Bottom: 8}, true},
+		{"PaddedRightNormal", encode.OrientationNormal, encode.Crop{}, &encode.Crop{Right: 16}, true},
+		{"PaddedRotate180", encode.OrientationRotate180, encode.Crop{}, &encode.Crop{Bottom: 8}, false},
+		{"PaddedFlipH", encode.OrientationFlipH, encode.Crop{}, &encode.Crop{Right: 16}, false},
+		{"CropTop", encode.OrientationNormal, encode.Crop{}, &encode.Crop{Top: 8}, false},
+		{"CropLeft", encode.OrientationNormal, encode.Crop{}, &encode.Crop{Left: 16}, false},
+		{"NotReportedNormal", encode.OrientationNormal, encode.Crop{}, nil, true},
+		{"NotReportedRotate90", encode.OrientationRotate90, encode.Crop{}, nil, false},
+		{"NotReportedUnknown", encode.OrientationUnknown, encode.Crop{}, nil, false},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			opt := encode.Options{Orientation: c.orientation, Crop: c.crop, CodecCrop: c.codecCrop}
+			assert.Equal(t, c.expected, gpuFrames(opt))
+		})
+	}
 }
