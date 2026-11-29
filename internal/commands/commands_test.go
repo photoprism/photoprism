@@ -697,7 +697,7 @@ func TestShowUsageError(t *testing.T) {
 	}
 }
 
-// TestCallWithDependencies covers the exit code reported when the configuration cannot be loaded.
+// TestCallWithCoreDependencies verifies configuration setup, log level, and initialization error exit codes.
 func TestCallWithCoreDependencies(t *testing.T) {
 	initCoreConfig := InitCoreConfig
 	t.Cleanup(func() { InitCoreConfig = initCoreConfig })
