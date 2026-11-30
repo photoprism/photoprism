@@ -35,7 +35,9 @@ describe("album cover framing", () => {
     expect(albumCoverTone(white, black)).toEqual({
       "--album-cover-ink": "#fff",
       "--album-cover-shade": "0.54",
+      "--album-cover-outline": 0,
       "--album-toolbar-shade": "0",
+      "--album-toolbar-outline": 0,
     });
     expect(albumCoverTone(black, white)).toMatchObject({
       "--album-cover-ink": "#fff",
@@ -43,7 +45,20 @@ describe("album cover framing", () => {
       "--album-toolbar-shade": "0.54",
     });
   });
-  it("uses a contrast-safe shade where the cover is unavailable", () => {
+  it("adds an outline only to the region with bright, varying pixels", () => {
+    const brightDetail = [255, 255, 255, 255, 230, 230, 230, 255];
+    const darkDetail = [0, 0, 0, 255, 140, 140, 140, 255];
+    expect(albumCoverTone(brightDetail, darkDetail)).toMatchObject({
+      "--album-cover-ink": "#fff",
+      "--album-cover-outline": 1,
+      "--album-toolbar-outline": 0,
+    });
+    expect(albumCoverTone(darkDetail, brightDetail)).toMatchObject({
+      "--album-cover-outline": 0,
+      "--album-toolbar-outline": 1,
+    });
+  });
+  it("uses the fallback shade where the cover is unavailable", () => {
     expect(albumCoverTone()["--album-cover-shade"]).toBe("0.54");
     expect(albumCoverTone([0, 0, 0, 0])["--album-toolbar-shade"]).toBe("0.54");
   });

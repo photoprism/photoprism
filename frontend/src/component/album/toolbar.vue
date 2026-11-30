@@ -180,7 +180,6 @@ export default {
       return {
         ...this.coverStyle,
         "--album-toolbar-opacity": this.collapseProgress,
-        "--album-toolbar-shade": this.collapseProgress > 0 && !this.compact ? "0.54" : this.coverStyle["--album-toolbar-shade"],
       };
     },
     // canSearch reports whether the current session can use album search controls.

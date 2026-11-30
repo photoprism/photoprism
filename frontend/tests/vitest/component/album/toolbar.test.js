@@ -41,6 +41,7 @@ describe("album toolbar controls", () => {
     expect(wrapper.vm.toolbarStyle["--album-toolbar-shade"]).toBe("0.2");
     await wrapper.setProps({ collapseProgress: 0.5 });
     expect(wrapper.vm.toolbarStyle["--album-toolbar-opacity"]).toBe(0.5);
+    expect(wrapper.vm.toolbarStyle["--album-toolbar-shade"]).toBe("0.2");
     await wrapper.setData({ searchOpen: true });
     expect(wrapper.vm.toolbarStyle["--album-toolbar-opacity"]).toBe(0.5);
     expect(wrapper.find(".album-toolbar--cover").exists()).toBe(true);

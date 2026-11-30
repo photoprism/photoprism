@@ -45,27 +45,34 @@ function albumCoverLuminance(r, g, b) {
   return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }
 
-// albumCoverShade gives the minimum scrim opacity for 4.5:1 contrast in the sampled region.
-function albumCoverShade(pixels) {
+// albumCoverAppearance estimates the shade and whether bright detail needs a text outline.
+// The stylesheet scales the shade down for a subtle tint over the cover.
+function albumCoverAppearance(pixels) {
   const limit = 1.05 / 4.5 - 0.05;
   const channels = [0, 0, 0];
+  let lightest = 0;
+  let darkest = 255;
   if (!pixels.length) {
-    channels.fill(1);
+    return { shade: "0.54", outline: 0 };
   }
   for (let i = 0; i < pixels.length; i += 4) {
     if (pixels[i + 3] < 255) {
-      channels.fill(1);
-      break;
+      return { shade: "0.54", outline: 0 };
     }
+    const brightness = 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
+    lightest = Math.max(lightest, brightness);
+    darkest = Math.min(darkest, brightness);
     for (let channel = 0; channel < 3; channel++) {
       channels[channel] = Math.max(channels[channel], pixels[i + channel] / 255);
     }
   }
 
+  const outline = lightest >= 160 && lightest - darkest >= 16 ? 1 : 0;
+
   // readable checks the brightest possible pixel after applying black shading.
   const readable = (opacity) => albumCoverLuminance(...channels.map((value) => value * (1 - opacity))) <= limit;
   if (readable(0)) {
-    return "0";
+    return { shade: "0", outline };
   }
   let min = 0;
   let max = 100;
@@ -77,15 +84,19 @@ function albumCoverShade(pixels) {
       min = mid;
     }
   }
-  return String(max / 100);
+  return { shade: String(max / 100), outline };
 }
 
-// albumCoverTone shades the caption and toolbar independently for white foregrounds.
+// albumCoverTone styles the caption and toolbar independently for white foregrounds.
 export function albumCoverTone(caption = [], toolbar = caption) {
+  const copy = albumCoverAppearance(caption);
+  const controls = toolbar === caption ? copy : albumCoverAppearance(toolbar);
   return {
     "--album-cover-ink": "#fff",
-    "--album-cover-shade": albumCoverShade(caption),
-    "--album-toolbar-shade": albumCoverShade(toolbar),
+    "--album-cover-shade": copy.shade,
+    "--album-cover-outline": copy.outline,
+    "--album-toolbar-shade": controls.shade,
+    "--album-toolbar-outline": controls.outline,
   };
 }
 

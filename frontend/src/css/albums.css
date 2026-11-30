@@ -32,13 +32,30 @@
 }
 
 .album-header-copy::before {
+    --album-caption-fade-block: 72px;
+    --album-caption-fade-inline: min(144px, 42%);
     position: absolute;
     z-index: -1;
-    inset: -64px 0 0;
-    inset-inline-end: -48px;
-    background: linear-gradient(to top, black calc(100% - 64px), transparent);
-    mask-image: linear-gradient(to var(--album-caption-fade, right), black calc(100% - 48px), transparent);
-    opacity: var(--album-cover-shade, 0.54);
+    inset: calc(-1 * var(--album-caption-fade-block)) 0 0;
+    inset-inline-end: -12px;
+    background: rgba(0, 0, 0, calc(var(--album-cover-shade, 0.54) * 0.14));
+    backdrop-filter: blur(min(1.5px, calc(var(--album-cover-shade, 0.54) * 3px)));
+    mask-image:
+        linear-gradient(
+            to top,
+            black calc(100% - var(--album-caption-fade-block)),
+            #0008 calc(100% - var(--album-caption-fade-block) / 2),
+            #0002 calc(100% - var(--album-caption-fade-block) / 4),
+            transparent
+        ),
+        linear-gradient(
+            to var(--album-caption-fade, right),
+            black calc(100% - var(--album-caption-fade-inline)),
+            #0008 calc(100% - var(--album-caption-fade-inline) / 2),
+            #0002 calc(100% - var(--album-caption-fade-inline) / 4),
+            transparent
+        );
+    mask-composite: intersect;
     content: "";
 }
 
@@ -46,12 +63,21 @@
     --album-caption-fade: left;
 }
 
-.album-header-copy :is(h1, p) {
+.album-header-copy :is(h1, p, .album-header-more),
+.album-toolbar--cover :is(.album-toolbar-actions .v-icon, .album-back-link) {
     text-shadow:
-        -1px 0 #0006,
-        1px 0 #0006,
-        0 -1px #0006,
-        0 1px #0006;
+        0 0 1px #000c,
+        0 1px 3px #0009;
+    paint-order: stroke fill;
+    -webkit-text-stroke-color: #000c;
+}
+
+.album-header-copy :is(p, .album-header-more) {
+    -webkit-text-stroke-width: calc(var(--album-cover-outline, 0) * 1.5px);
+}
+
+.album-toolbar--cover :is(.album-toolbar-actions .v-icon, .album-back-link) {
+    -webkit-text-stroke-width: calc(var(--album-toolbar-outline, 0) * 1.75px);
 }
 
 .album-header-copy h1 {
@@ -61,6 +87,7 @@
     font-weight: 700;
     line-height: 1.25;
     overflow-wrap: anywhere;
+    -webkit-text-stroke-width: calc(var(--album-cover-outline, 0) * 2px);
 }
 
 .album-header-copy p {
@@ -87,7 +114,7 @@
     align-items: center;
     gap: 4px;
     margin-top: 10px;
-    color: rgb(var(--v-theme-primary));
+    color: inherit;
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
@@ -220,26 +247,20 @@
 }
 
 .album-toolbar--cover::before {
+    --album-toolbar-cover-shade: calc(var(--album-toolbar-shade, 0.54) * (1 - var(--album-toolbar-opacity, 0)));
     position: absolute;
     z-index: -1;
-    inset: 0 0 -36px;
-    background: linear-gradient(to bottom, black calc(100% - 36px), transparent);
-    opacity: var(--album-toolbar-shade, 0.54);
+    inset: 0 0 -24px;
+    background: rgba(0, 0, 0, calc(var(--album-toolbar-cover-shade) * 0.14));
+    backdrop-filter: blur(min(1.5px, calc(var(--album-toolbar-cover-shade) * 3px)));
+    mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent);
     pointer-events: none;
     content: "";
 }
 
-.album-toolbar--cover :is(.album-toolbar-actions .v-icon, .album-back-link) {
-    text-shadow:
-        -1px 0 #0003,
-        1px 0 #0003,
-        0 -1px #0003,
-        0 1px #0003;
-}
-
 .v-list.album-overlay-menu {
-    background: rgba(var(--v-theme-navigation), 0.88) !important;
-    backdrop-filter: blur(8px);
+    background: rgba(var(--v-theme-navigation), 0.76) !important;
+    backdrop-filter: blur(2px);
 }
 
 .album-toolbar--cover .album-back-link {
