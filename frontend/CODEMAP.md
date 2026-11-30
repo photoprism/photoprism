@@ -1,6 +1,6 @@
 PhotoPrism — Frontend CODEMAP
 
-**Last Updated:** November 29, 2026
+**Last Updated:** November 30, 2026
 
 Purpose
 - Help agents and contributors navigate the Vue 3 + Vuetify 4 app quickly and make safe changes.
@@ -17,6 +17,7 @@ Directory Map (src)
 - `src/app.vue` — root component; UI shell
 - `src/app.js` — app bootstrap: creates Vue app, installs Vuetify + plugins, configures router, mounts to `#app`
 - `src/app/routes.js` — all route definitions (guards, titles, meta)
+- Album details: `src/page/album/photos.vue` manages scoped search and URL preferences. `src/component/album/header.vue` renders the album cover and `src/component/album/toolbar.vue` renders the controls.
 - `src/app/session.js` — `$config` and `$session` singletons wired from server-provided `window.__CONFIG__` and storage
 - `src/common/map.js`, `src/common/maplibregl.js` — shared WebGL2 capability probe, concurrent lazy loading, MapLibre 6 worker URL, and language-label adapter; the worker is emitted into a versioned directory by `vite.config.mjs`.
 - `src/component/map.vue`, `src/page/places.vue` — mini-maps/location controls and Places; map-unavailable UI is confined to the map surface.
@@ -85,7 +86,6 @@ Auth, Session, and Config
 Models (REST)
 - Base class: `src/model/rest.js` provides `search`, `find`, `save`, `update`, `remove` for concrete models (`photo`, `album`, `label`, `subject`, etc.)
 - Collection helpers: `src/model/collection.js` adds shared behaviors (for example `setCover`) used by collection-types such as albums and labels.
-- Album detail controls: `src/page/album/photos.vue` owns URL search/order and photo loading; `src/component/album/toolbar.vue` renders controls; `src/component/album/header.vue` loads independent cover metadata and frames the image. `src/common/album-view.js` holds sort, framing, and contrast helpers.
 - Pagination headers used: `X-Count`, `X-Limit`, `X-Offset`
 
 Hidden Error Reasons

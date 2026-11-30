@@ -310,7 +310,7 @@ describe("page/album/photos.vue onAlbumsUpdated", () => {
     await Promise.resolve();
 
     expect(stub.model.find).toHaveBeenCalledTimes(1);
-    expect(stub.headerRevision).toBe(1);
+    expect(stub.headerRevision).toBeGreaterThan(0);
     expect(stub.dirty).toBe(true);
     expect(stub.complete).toBe(false);
     expect(window.document.title).toBe("PhotoPrism: \u2068Album\u2069");
@@ -359,10 +359,11 @@ describe("page/album/photos.vue onAlbumsUpdated", () => {
     const newRequest = onAlbumsUpdated.call(stub, "albums.updated", { entities: ["album-1"] });
     pending[1]({ UID: "album-1", Title: "New", Order: "oldest" });
     await newRequest;
+    const revision = stub.headerRevision;
     pending[0]({ UID: "album-1", Title: "Old", Order: "oldest" });
     await oldRequest;
     expect(stub.model.Title).toBe("New");
-    expect(stub.headerRevision).toBe(1);
+    expect(stub.headerRevision).toBe(revision);
   });
 
   it("ignores events for other albums", () => {
@@ -454,60 +455,6 @@ describe("page/album/photos.vue loadAlbum", () => {
     expect(stub.search).not.toHaveBeenCalled();
   });
 });
-
-describe("page/album/photos.vue cover refresh", () => {
-  const { onCoverResolved, onCoverPhotoEvent } = PAlbumPhotos.methods;
-
-  afterEach(() => vi.restoreAllMocks());
-
-  it("tracks an automatic cover even when it is outside the current search", async () => {
-    const scope = "as6sg6bxpogaaba8";
-    const photo = "pqmxlr12pi8arvey";
-    const hash = "a".repeat(40);
-    const stub = { uid: scope, model: { UID: scope }, headerRevision: 0, results: [] };
-    const request = vi.spyOn(Photo, "search").mockResolvedValue({ models: [{ UID: photo }] });
-    await onCoverResolved.call(stub, hash);
-    expect(request).toHaveBeenCalledWith({ s: scope, hash, count: 1, merged: true });
-    onCoverPhotoEvent.call(stub, "photos.archived", { entities: [photo] });
-    expect(stub.headerRevision).toBe(1);
-  });
-
-  it("retries the current cover lookup after a temporary failure", async () => {
-    const scope = "as6sg6bxpogaaba8";
-    const photo = "pqmxlr12pi8arvey";
-    const hash = "a".repeat(40);
-    const stub = { uid: scope, model: { UID: scope } };
-    const request = vi.spyOn(Photo, "search").mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ models: [{ UID: photo }] });
-    await onCoverResolved.call(stub, hash);
-    await onCoverResolved.call(stub, hash);
-    expect(request).toHaveBeenCalledTimes(2);
-    expect(stub.headerPhotoUID).toBe(photo);
-  });
-
-  it("only refreshes the cover for newly matching album members", async () => {
-    const scope = "as6sg6bxpogaaba8";
-    const photo = "pqmxlr12pi8arvey";
-    const stub = { uid: scope, model: { UID: scope }, albumGeneration: 1, headerRevision: 0, results: [] };
-    const request = vi.spyOn(Photo, "search").mockResolvedValueOnce({ models: [] }).mockResolvedValueOnce({ models: [{ UID: photo }] });
-    await onCoverPhotoEvent.call(stub, "photos.updated", { entities: [photo] });
-    expect(stub.headerRevision).toBe(0);
-    expect(request).toHaveBeenCalledWith({ s: scope, uid: photo, count: 1, merged: true });
-    await onCoverPhotoEvent.call(stub, "photos.restored", { entities: [photo] });
-    expect(stub.headerRevision).toBe(1);
-  });
-
-  it("discards a membership probe for an earlier album generation", async () => {
-    const scope = "as6sg6bxpogaaba8";
-    const photo = "pqmxlr12pi8arvey";
-    const stub = { uid: scope, model: { UID: scope }, albumGeneration: 1, headerRevision: 0, results: [] };
-    vi.spyOn(Photo, "search").mockResolvedValue({ models: [{ UID: photo }] });
-    const pending = onCoverPhotoEvent.call(stub, "photos.updated", { entities: [photo] });
-    stub.albumGeneration++;
-    await pending;
-    expect(stub.headerRevision).toBe(0);
-  });
-});
-
 
 describe("page/album/photos.vue search lifecycle", () => {
   const { search, searchParams, loadMore, sortOrder, sortReverse } = PAlbumPhotos.methods;

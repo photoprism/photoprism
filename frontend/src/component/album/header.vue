@@ -1,7 +1,6 @@
 <template>
   <section ref="header" class="p-album-header" :class="{ 'album-header--placeholder': !imageUrl }" :style="[tone, { '--album-header-min-height': `${minimumHeight}px` }]" :aria-label="album.Title">
-    <div v-if="imageUrl" class="album-header-backdrop" :style="{ backgroundImage: `url(${imageUrl})` }"></div>
-    <img v-if="imageUrl" ref="image" :key="imageUrl" class="album-header-image" :src="imageUrl" :style="imageStyle" alt="" decoding="async" @load="onImageLoad" @error="onImageError" />
+    <img v-if="imageUrl" ref="image" :key="imageUrl" class="album-header-image" :src="imageUrl" alt="" decoding="async" @load="onImageLoad" @error="onImageError" />
     <div ref="copy" class="album-header-copy">
       <h1><bdi>{{ $util.balanceBidi(album.Title) }}</bdi></h1>
       <div v-if="album.Description" class="album-header-description" :style="descriptionHeight === null ? {} : { height: `${descriptionHeight}px` }">
@@ -16,8 +15,9 @@
 </template>
 
 <script>
-import $api from "common/api";
-import { albumCoverFrame, albumCoverThumb, albumCoverTone, albumCollapseProgress } from "common/album-view";
+import { albumCoverFrame, albumCoverTone, albumCollapseProgress } from "common/album-view";
+
+const albumCoverSize = "fit_1280";
 
 export default {
   name: "PAlbumHeader",
@@ -25,25 +25,30 @@ export default {
     album: { type: Object, required: true },
     revision: { type: Number, default: 0 },
   },
-  emits: ["appearance", "collapsed", "collapse-progress", "cover"],
-  // data initializes independent cover loading and layout state.
+  emits: ["appearance", "collapsed", "collapse-progress"],
+  // data initializes cover error and layout state.
   data() {
-    return { cover: null, imageUrl: "", frame: {}, tone: albumCoverTone([]), expanded: false, overflowing: false, request: 0, minimumHeight: 0, toneLayout: "", descriptionHeight: null };
+    return { failedCover: "", tone: albumCoverTone([]), expanded: false, overflowing: false, minimumHeight: 0, toneLayout: "", descriptionHeight: null };
   },
   computed: {
-    // coverKey changes whenever the selected album or its published cover changes.
-    coverKey() {
-      return `${this.album.UID}:${this.album.Thumb}:${this.revision}`;
+    // coverUrl uses the normal album thumbnail and refreshes automatic covers after album events.
+    coverUrl() {
+      if (!this.album.UID) {
+        return "";
+      }
+      const url = this.album.thumbnailUrl(albumCoverSize);
+      return !this.album.Thumb && this.revision ? `${url}?v=${this.revision}` : url;
     },
-    // imageStyle positions the foreground independently of the blurred backdrop.
-    imageStyle() {
-      return Object.fromEntries(Object.entries(this.frame).map(([key, value]) => [key, `${value}px`]));
+    // imageUrl hides the cover after the current image fails to load.
+    imageUrl() {
+      return this.coverUrl === this.failedCover ? "" : this.coverUrl;
     },
   },
   watch: {
-    // coverKey reloads framing information without blocking the photo query.
-    coverKey() {
-      this.loadCover();
+    // coverUrl clears the previous sample when a new cover starts loading.
+    coverUrl() {
+      this.failedCover = "";
+      this.resetTone();
     },
     // album.Description recalculates truncation after metadata edits.
     "album.Description"() {
@@ -58,34 +63,15 @@ export default {
     this.resizeObserver.observe(this.$refs.copy);
     window.addEventListener("scroll", this.queueScroll, { passive: true, capture: true });
     this.updateCollapse();
-    this.loadCover();
   },
-  // beforeUnmount disconnects observers and invalidates pending responses.
+  // beforeUnmount disconnects observers and cancels scheduled measurements.
   beforeUnmount() {
-    this.request++;
     this.resizeObserver?.disconnect();
     window.removeEventListener("scroll", this.queueScroll, { capture: true });
     cancelAnimationFrame(this.scrollFrame);
     cancelAnimationFrame(this.layoutFrame);
   },
   methods: {
-    // updateThumbnail selects a configured fit for the current viewport and cover ratio.
-    updateThumbnail() {
-      const header = this.$refs.header;
-      const { Hash, Width, Height } = this.cover || {};
-      if (!Hash || !header) {
-        return;
-      }
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const size = albumCoverThumb(this.$config.values?.thumbs, header.clientWidth * dpr, header.clientHeight * dpr, Width, Height);
-      const url = `${this.$config.contentUri}/t/${Hash}/${this.$config.previewToken}/${size}`;
-      if (this.imageUrl !== url) {
-        this.toneLayout = "";
-        this.tone = albumCoverTone();
-        this.$emit("appearance", this.tone);
-        this.imageUrl = url;
-      }
-    },
     // queueMeasure batches layout changes while the description expands.
     queueMeasure() {
       if (!this.layoutFrame) {
@@ -115,31 +101,6 @@ export default {
       this.$emit("collapse-progress", progress);
       this.$emit("collapsed", progress >= 1);
     },
-    // loadCover resolves the current cover while ignoring responses for earlier revisions.
-    loadCover() {
-      const request = ++this.request;
-      if (!this.album.UID) {
-        return;
-      }
-      return $api.get(`albums/${this.album.UID}/header`).then(({ data }) => {
-        if (request !== this.request) {
-          return;
-        }
-        this.cover = data;
-        this.$emit("cover", data.Hash || "");
-        if (!data.Hash) {
-          this.onImageError();
-          return;
-        }
-        this.updateThumbnail();
-        this.$nextTick(this.measure);
-      }).catch(() => {
-        if (request === this.request) {
-          this.$emit("cover", "");
-          this.onImageError();
-        }
-      });
-    },
     // measure fits the cover and checks whether the description needs expansion.
     measure() {
       const header = this.$refs.header;
@@ -148,13 +109,9 @@ export default {
         return;
       }
       this.updateCollapse();
-      if (this.imageUrl) {
-        this.updateThumbnail();
-      }
       const toolbarHeight = header.parentElement?.querySelector(".p-album-toolbar .v-toolbar")?.clientHeight || 48;
       const captionHeight = this.$refs.copy?.clientHeight || 0;
       this.minimumHeight = toolbarHeight + captionHeight + 120;
-      this.frame = albumCoverFrame(header.clientWidth, header.clientHeight, image?.naturalWidth || this.cover?.Width, image?.naturalHeight || this.cover?.Height, this.cover?.Faces, { top: toolbarHeight, bottom: captionHeight });
       const description = this.$refs.description;
       if (description) {
         const lineHeight = parseFloat(getComputedStyle(description).lineHeight) || 24;
@@ -175,13 +132,13 @@ export default {
       const header = this.$refs.header;
       const image = this.$refs.image;
       const copy = this.$refs.copy;
-      const { width, height, left, top } = this.frame;
+      const { width, height, left, top } = albumCoverFrame(header.clientWidth, header.clientHeight, image.naturalWidth, image.naturalHeight);
       const copyLeft = copy.offsetLeft;
       const copyTop = copy.offsetTop;
       const copyWidth = copy.offsetWidth;
       const copyHeight = copy.offsetHeight;
       const toolbarHeight = header.parentElement?.querySelector(".p-album-toolbar .v-toolbar")?.clientHeight || 48;
-      const layout = [this.cover?.Hash, width, height, left, top, header.clientWidth, header.clientHeight, copyLeft, copyTop, copyWidth, copyHeight, toolbarHeight].join(":");
+      const layout = [this.imageUrl, width, height, left, top, header.clientWidth, header.clientHeight, copyLeft, copyTop, copyWidth, copyHeight, toolbarHeight].join(":");
       if (layout === this.toneLayout || !width || !height || !copyWidth || !copyHeight) {
         return;
       }
@@ -203,9 +160,15 @@ export default {
       this.$emit("appearance", this.tone);
     },
     // onImageError supplies a readable themed placeholder when no cover can be loaded.
-    onImageError() {
+    onImageError(event) {
+      if (event.target === this.$refs.image) {
+        this.failedCover = this.coverUrl;
+        this.resetTone();
+      }
+    },
+    // resetTone applies the default shade until the current cover can be sampled.
+    resetTone() {
       this.toneLayout = "";
-      this.imageUrl = "";
       this.tone = albumCoverTone([]);
       this.$emit("appearance", this.tone);
     },

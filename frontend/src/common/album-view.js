@@ -27,58 +27,15 @@ export function nextAlbumOrder(value, current) {
   return { order: value, reverse: !!option?.reversible && current.order === value && !current.reverse };
 }
 
-// albumCoverFrame fits the cover while preserving the complete face region with a small margin.
-export function albumCoverFrame(width, height, imageWidth, imageHeight, faces, safe = {}) {
+// albumCoverFrame returns the centered cover crop used when sampling the header.
+export function albumCoverFrame(width, height, imageWidth, imageHeight) {
   if (!(width > 0 && height > 0 && imageWidth > 0 && imageHeight > 0)) {
     return { width: 0, height: 0, left: 0, top: 0 };
   }
-  let scale = Math.max(width / imageWidth, height / imageHeight);
-  const safeTop = Math.max(0, safe.top || 0);
-  const safeHeight = Math.max(1, height - safeTop - Math.max(0, safe.bottom || 0));
-  let cx = 0.5;
-  let cy = 0.5;
-  if (faces?.W > 0 && faces?.H > 0) {
-    const x = Math.max(0, faces.X - 0.025);
-    const y = Math.max(0, faces.Y - 0.025);
-    const right = Math.min(1, faces.X + faces.W + 0.025);
-    const bottom = Math.min(1, faces.Y + faces.H + 0.025);
-    scale = Math.min(scale, width / ((right - x) * imageWidth), safeHeight / ((bottom - y) * imageHeight));
-    cx = (x + right) / 2;
-    cy = (y + bottom) / 2;
-  }
+  const scale = Math.max(width / imageWidth, height / imageHeight);
   const w = imageWidth * scale;
   const h = imageHeight * scale;
-  const left = w < width ? (width - w) / 2 : Math.max(width - w, Math.min(0, width / 2 - cx * w));
-  let top = h < height ? (height - h) / 2 : Math.max(height - h, Math.min(0, height / 2 - cy * h));
-  if (faces?.W > 0 && faces?.H > 0) {
-    const lower = safeTop - Math.max(0, faces.Y - 0.025) * h;
-    const upper = safeTop + safeHeight - Math.min(1, faces.Y + faces.H + 0.025) * h;
-    const desired = Math.max(lower, Math.min(upper, safeTop + safeHeight / 2 - cy * h));
-    top = Math.max(lower, Math.min(upper, top));
-    if (h < height) {
-      top = desired;
-    }
-  }
-  return { width: w, height: h, left, top };
-}
-
-// albumCoverThumb selects the smallest configured fit that resolves the cover at the displayed size.
-export function albumCoverThumb(sizes, width, height, originalWidth, originalHeight) {
-  if (!(originalWidth > 0 && originalHeight > 0)) {
-    originalWidth = 16;
-    originalHeight = 9;
-  }
-  // fitRatio measures the proportion of the original a thumbnail can retain.
-  const fitRatio = (w, h) => Math.min(w / originalWidth, h / originalHeight);
-  const target = Math.min(1, Math.max(width / originalWidth, height / originalHeight));
-  const fits = (sizes || [])
-    .filter(({ size, w, h }) => size.startsWith("fit_") && w > 0 && h > 0)
-    .map(({ size, w, h }) => ({ size, ratio: fitRatio(w, h) }))
-    .sort((a, b) => a.ratio - b.ratio);
-  const cached = ["fit_720", "fit_1280", "fit_1920"];
-  return (fits.find(({ size, ratio }) => cached.includes(size) && ratio >= target)
-    || fits.find(({ ratio }) => ratio >= target)
-    || fits.at(-1))?.size || "fit_720";
+  return { width: w, height: h, left: (width - w) / 2, top: (height - h) / 2 };
 }
 
 // albumCoverLuminance returns the relative luminance of an sRGB color.

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { AlbumSortOptions, albumOrder, nextAlbumOrder, albumCoverFrame, albumCoverThumb, albumCoverTone, albumCollapseProgress } from "common/album-view";
+import { AlbumSortOptions, albumOrder, nextAlbumOrder, albumCoverFrame, albumCoverTone, albumCollapseProgress } from "common/album-view";
 
 describe("album view ordering", () => {
   it("uses saved ordering and normalizes URL directions", () => {
@@ -24,31 +24,10 @@ describe("album view ordering", () => {
 });
 
 describe("album cover framing", () => {
-  it("keeps a face near the image edge visible on desktop and phone", () => {
-    const faces = { X: 0.7, Y: 0.02, W: 0.15, H: 0.2 };
-    for (const [width, height] of [[1440, 350], [768, 320], [390, 320]]) {
-      const frame = albumCoverFrame(width, height, 1600, 1200, faces);
-      expect(frame.left + faces.X * frame.width).toBeGreaterThanOrEqual(0);
-      expect(frame.top + faces.Y * frame.height).toBeGreaterThanOrEqual(0);
-      expect(frame.left + (faces.X + faces.W) * frame.width).toBeLessThanOrEqual(width);
-      expect(frame.top + (faces.Y + faces.H) * frame.height).toBeLessThanOrEqual(height);
-    }
-  });
-  it("keeps faces outside the toolbar and caption", () => {
-    const faces = { X: 0.7, Y: 0.02, W: 0.15, H: 0.2 };
-    for (const [width, height, top, bottom] of [[1440, 350, 64, 100], [390, 320, 48, 140]]) {
-      const frame = albumCoverFrame(width, height, 1600, 1200, faces, { top, bottom });
-      expect(frame.top + faces.Y * frame.height).toBeGreaterThanOrEqual(top);
-      expect(frame.top + (faces.Y + faces.H) * frame.height).toBeLessThanOrEqual(height - bottom);
-    }
-  });
-  it("reduces the image for a wide group and centers covers without faces", () => {
-    const frame = albumCoverFrame(390, 320, 2000, 1000, { X: 0, Y: 0.3, W: 1, H: 0.2 });
-    expect(frame.width).toBe(390);
-    expect(frame.height).toBeLessThan(320);
-    expect(frame.top).toBeGreaterThan(0);
-    expect(albumCoverFrame(100, 100, 200, 100)).toEqual({ width: 200, height: 100, left: -50, top: 0 });
-    expect(albumCoverFrame(0, 100, 200, 100).width).toBe(0);
+  it("computes the centered crop in landscape and portrait layouts", () => {
+    expect(albumCoverFrame(600, 300, 200, 200)).toEqual({ width: 600, height: 600, left: 0, top: -150 });
+    expect(albumCoverFrame(300, 600, 200, 200)).toEqual({ width: 600, height: 600, left: -150, top: 0 });
+    expect(albumCoverFrame(0, 100, 200, 100)).toEqual({ width: 0, height: 0, left: 0, top: 0 });
   });
   it("independently shades both regions for white text", () => {
     const white = [255, 255, 255, 255];
@@ -67,20 +46,6 @@ describe("album cover framing", () => {
   it("uses a contrast-safe shade where the cover is unavailable", () => {
     expect(albumCoverTone()["--album-cover-shade"]).toBe("0.54");
     expect(albumCoverTone([0, 0, 0, 0])["--album-toolbar-shade"]).toBe("0.54");
-  });
-  it("selects configured fits by rendered width and height", () => {
-    const sizes = [
-      { size: "fit_2048", w: 2048, h: 2048 },
-      { size: "fit_720", w: 720, h: 480 },
-      { size: "fit_1280", w: 1280, h: 1024 },
-      { size: "fit_1600", w: 1600, h: 900 },
-      { size: "fit_1920", w: 1920, h: 1200 },
-    ];
-    expect(albumCoverThumb(sizes, 1450, 400, 4000, 3000)).toBe("fit_1920");
-    expect(albumCoverThumb(sizes, 1440, 400, 3000, 4000)).toBe("fit_2048");
-    expect(albumCoverThumb(sizes, 800, 400, 2000, 2000)).toBe("fit_1280");
-    expect(albumCoverThumb(sizes.slice(1), 1440, 400, 3000, 4000)).toBe("fit_1920");
-    expect(albumCoverThumb([], 1440, 400, 3000, 4000)).toBe("fit_720");
   });
 });
 

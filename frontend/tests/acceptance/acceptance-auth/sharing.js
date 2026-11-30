@@ -75,6 +75,7 @@ test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view,
   await t.useRole(Role.anonymous());
   await t.navigateTo(url);
   await t.expect(album.headerTitle.withText("Christmas").visible).ok();
+  await t.expect(album.headerCover.loaded).ok();
   await t.navigateTo(`/library/albums/${FirstAlbumUid}/view?q=title:San%20Diego`);
   await t.expect(album.headerTitle.withText("Christmas").visible).ok();
   await t.expect(toolbar.albumCoverToolbar.visible).ok().expect(toolbar.albumSortAction.visible).ok().expect(toolbar.albumSearchAction.exists).notOk();

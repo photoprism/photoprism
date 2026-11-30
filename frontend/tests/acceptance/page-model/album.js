@@ -1,16 +1,47 @@
 import { Selector, t } from "testcafe";
+import testcafeconfig from "../../testcafeconfig.json";
+import Menu from "./menu";
+import Notifies from "./notifications";
+import Toolbar from "./toolbar";
+
+const menu = new Menu();
+const notifies = new Notifies();
+const toolbar = new Toolbar();
 
 export default class Page {
   constructor() {
     this.search = Selector(".input-search input");
     this.headerTitle = Selector(".p-album-header h1");
-    this.headerCover = Selector(".album-header-image");
+    this.headerCover = Selector(".album-header-image").addCustomDOMProperties({
+      loaded: (image) => image.complete && image.naturalWidth > 0,
+    });
     this.headerDescription = Selector(".album-header-description").addCustomDOMProperties({
       clipped: (description) => description.scrollHeight > description.clientHeight,
     });
     this.headerMore = Selector(".album-header-more");
     this.emptyResults = Selector(".album-empty-state");
     this.clearSearch = Selector(".action-album-clear-search");
+  }
+
+  // openCollection navigates to an album by title and waits for its photos.
+  async openCollection(page, title) {
+    await menu.openPage(page);
+    await toolbar.search(title);
+    await this.openAlbumWithUid(await this.getAlbumUidByTitle(title));
+    await notifies.waitForPhotosToLoad(8000);
+  }
+
+  // createCoverFixture creates an album for tests that change its description or cover.
+  async createCoverFixture(title, photoUids, coverHash) {
+    const collection = `${testcafeconfig.api}albums`;
+    const created = await t.request({ url: collection, method: "post", body: { Title: title } });
+    await t.expect(created.status).eql(201);
+    const url = `${collection}/${created.body.UID}`;
+    const membership = await t.request({ url: `${url}/photos`, method: "post", body: { photos: photoUids } });
+    await t.expect(membership.status).eql(200);
+    const updated = await t.request({ url, method: "put", body: { Thumb: coverHash, ThumbSrc: "manual" } });
+    await t.expect(updated.status).eql(200).expect(updated.body.Thumb).eql(coverHash);
+    return created.body.UID;
   }
 
   async getNthAlbumUid(type, nth) {

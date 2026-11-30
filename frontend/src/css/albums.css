@@ -12,22 +12,15 @@
     background: rgb(var(--v-theme-secondary));
 }
 
-.album-header-backdrop,
 .album-header-image {
     position: absolute;
+    inset: 0;
     z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
     pointer-events: none;
-}
-
-.album-header-backdrop {
-    inset: -20px;
-    background-position: center;
-    background-size: cover;
-    filter: blur(16px);
-}
-
-.album-header-image {
-    max-width: none;
 }
 
 .album-header-copy {
