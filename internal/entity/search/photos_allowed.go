@@ -203,35 +203,73 @@ func storedTerm(query string, terms ...string) bool {
 	return false
 }
 
+// storedGroups reports which groups of related filters an album's stored filter sets.
+type storedGroups struct {
+	types, orientation, location, chroma, private bool
+}
+
+// storedPhotoGroups parses the album's stored filter and reports which filter groups it sets, including
+// through shortcut terms among its loose words.
+func storedPhotoGroups(filter string) (stored form.SearchPhotos, g storedGroups, err error) {
+	if _, err = form.UnserializeFilter(&stored, filter); err != nil {
+		return stored, g, err
+	}
+
+	g.types = stored.Type != "" || stored.Photo || stored.Image || stored.Raw || stored.Live || stored.Video || stored.Animated ||
+		stored.Audio || stored.Vector || stored.Document || stored.Media || storedTerm(stored.Query, storedTypeTerms...)
+	g.orientation = stored.Portrait || stored.Landscape || stored.Square
+	g.location = stored.S2 != "" || stored.Olc != "" || stored.Lat != 0 || stored.Lng != 0 || stored.Near != "" || stored.Latlng != "" || stored.Dist != 0
+	g.chroma = stored.Mono || stored.Chroma != 0 || storedTerm(stored.Query, "monochrome", "mono")
+	g.private = stored.Private
+
+	return stored, g, nil
+}
+
+// storedGeoGroups parses the album's stored filter for a geo search and reports which filter groups it
+// sets, including through shortcut terms among its loose words.
+func storedGeoGroups(filter string) (stored form.SearchPhotosGeo, g storedGroups, err error) {
+	if _, err = form.UnserializeFilter(&stored, filter); err != nil {
+		return stored, g, err
+	}
+
+	g.types = stored.Type != "" || stored.Photo || stored.Image || stored.Raw || stored.Live || stored.Video || stored.Animated ||
+		stored.Audio || stored.Vector || stored.Document || stored.Media || storedTerm(stored.Query, storedTypeTerms...)
+	g.orientation = stored.Portrait || stored.Landscape || stored.Square
+	g.location = stored.S2 != "" || stored.Olc != "" || stored.Lat != 0 || stored.Lng != 0 || stored.Near != "" || stored.Latlng != "" || stored.Dist != 0
+	g.chroma = stored.Mono || stored.Chroma != 0 || storedTerm(stored.Query, "monochrome", "mono")
+	g.private = stored.Private
+
+	return stored, g, nil
+}
+
 // clearStoredPhotoGroups clears the request filters of each group that the album's stored filter sets,
 // including through its shortcut terms: media types, orientation, location, chroma, and visibility.
 // A request filter then cannot take precedence over a related one.
 func clearStoredPhotoGroups(frm *form.SearchPhotos, filter string) {
-	var stored form.SearchPhotos
+	_, g, err := storedPhotoGroups(filter)
 
-	if _, err := form.UnserializeFilter(&stored, filter); err != nil {
+	if err != nil {
 		return
 	}
 
-	if stored.Type != "" || stored.Photo || stored.Image || stored.Raw || stored.Live || stored.Video || stored.Animated ||
-		stored.Audio || stored.Vector || stored.Document || stored.Media || storedTerm(stored.Query, storedTypeTerms...) {
+	if g.types {
 		frm.Type, frm.Photo, frm.Image, frm.Raw, frm.Live, frm.Video = "", false, false, false, false, false
 		frm.Animated, frm.Audio, frm.Vector, frm.Document, frm.Media = false, false, false, false, false
 	}
 
-	if stored.Portrait || stored.Landscape || stored.Square {
+	if g.orientation {
 		frm.Portrait, frm.Landscape, frm.Square = false, false, false
 	}
 
-	if stored.S2 != "" || stored.Olc != "" || stored.Lat != 0 || stored.Lng != 0 || stored.Near != "" || stored.Latlng != "" || stored.Dist != 0 {
+	if g.location {
 		frm.S2, frm.Olc, frm.Lat, frm.Lng, frm.Near, frm.Latlng, frm.Dist = "", "", 0, 0, "", "", 0
 	}
 
-	if stored.Mono || stored.Chroma != 0 || storedTerm(stored.Query, "monochrome", "mono") {
+	if g.chroma {
 		frm.Mono, frm.Chroma = false, 0
 	}
 
-	if stored.Private {
+	if g.private {
 		frm.Public = false
 	}
 }
@@ -240,31 +278,106 @@ func clearStoredPhotoGroups(frm *form.SearchPhotos, filter string) {
 // including through its shortcut terms: media types, orientation, location, chroma, and visibility.
 // A request filter then cannot take precedence over a related one.
 func clearStoredGeoGroups(frm *form.SearchPhotosGeo, filter string) {
-	var stored form.SearchPhotosGeo
+	_, g, err := storedGeoGroups(filter)
 
-	if _, err := form.UnserializeFilter(&stored, filter); err != nil {
+	if err != nil {
 		return
 	}
 
-	if stored.Type != "" || stored.Photo || stored.Image || stored.Raw || stored.Live || stored.Video || stored.Animated ||
-		stored.Audio || stored.Vector || stored.Document || stored.Media || storedTerm(stored.Query, storedTypeTerms...) {
+	if g.types {
 		frm.Type, frm.Photo, frm.Image, frm.Raw, frm.Live, frm.Video = "", false, false, false, false, false
 		frm.Animated, frm.Audio, frm.Vector, frm.Document, frm.Media = false, false, false, false, false
 	}
 
-	if stored.Portrait || stored.Landscape || stored.Square {
+	if g.orientation {
 		frm.Portrait, frm.Landscape, frm.Square = false, false, false
 	}
 
-	if stored.S2 != "" || stored.Olc != "" || stored.Lat != 0 || stored.Lng != 0 || stored.Near != "" || stored.Latlng != "" || stored.Dist != 0 {
+	if g.location {
 		frm.S2, frm.Olc, frm.Lat, frm.Lng, frm.Near, frm.Latlng, frm.Dist = "", "", 0, 0, "", "", 0
 	}
 
-	if stored.Mono || stored.Chroma != 0 || storedTerm(stored.Query, "monochrome", "mono") {
+	if g.chroma {
 		frm.Mono, frm.Chroma = false, 0
 	}
 
-	if stored.Private {
+	if g.private {
 		frm.Public = false
 	}
+}
+
+// applyUserPhotoTerms copies the filters that shortcut terms among the user's words set on u to frm,
+// except where the album's stored filter sets the same filter or its group. u must be a copy of frm
+// taken after the album's words were matched, since its fields are copied as they are.
+func applyUserPhotoTerms(frm *form.SearchPhotos, u form.SearchPhotos, filter string) {
+	stored, g, err := storedPhotoGroups(filter)
+
+	if err != nil {
+		return
+	}
+
+	if !g.types {
+		frm.Video, frm.Audio, frm.Document, frm.Vector = u.Video, u.Audio, u.Document, u.Vector
+		frm.Animated, frm.Live, frm.Raw = u.Animated, u.Live, u.Raw
+	}
+
+	if !g.chroma {
+		frm.Mono = u.Mono
+	}
+
+	if stored.Faces == "" {
+		frm.Faces = u.Faces
+	}
+
+	if stored.Favorite == "" {
+		frm.Favorite = u.Favorite
+	}
+
+	if stored.Scan == "" {
+		frm.Scan = u.Scan
+	}
+
+	if stored.Title == "" && stored.Caption == "" && stored.Description == "" {
+		frm.Description = u.Description
+	}
+
+	frm.Stack, frm.Panorama, frm.Fisheye = u.Stack, u.Panorama, u.Fisheye
+}
+
+// applyUserGeoTerms copies the filters that shortcut terms among the user's words set on u to frm,
+// except where the album's stored filter sets the same filter or its group. u must be a copy of frm
+// taken after the album's words were matched, since its fields are copied as they are.
+func applyUserGeoTerms(frm *form.SearchPhotosGeo, u form.SearchPhotosGeo, filter string) {
+	stored, g, err := storedGeoGroups(filter)
+
+	if err != nil {
+		return
+	}
+
+	if !g.types {
+		frm.Video, frm.Audio, frm.Document, frm.Vector = u.Video, u.Audio, u.Document, u.Vector
+		frm.Animated, frm.Live, frm.Raw = u.Animated, u.Live, u.Raw
+	}
+
+	if !g.chroma {
+		frm.Mono = u.Mono
+	}
+
+	if stored.Faces == "" {
+		frm.Faces = u.Faces
+	}
+
+	if stored.Favorite == "" {
+		frm.Favorite = u.Favorite
+	}
+
+	if stored.Scan == "" {
+		frm.Scan = u.Scan
+	}
+
+	if stored.Title == "" && stored.Caption == "" && stored.Description == "" {
+		frm.Description = u.Description
+	}
+
+	frm.Panorama, frm.Fisheye = u.Panorama, u.Fisheye
 }

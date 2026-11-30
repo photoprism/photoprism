@@ -50,6 +50,9 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		return GeoResults{}, ErrBadRequest
 	}
 
+	// The filter the caller passed, whose loose words ParseQueryString has put in place of the query.
+	callerFilter := frm.Filter
+
 	// Accept the album UID as scope for backward compatibility.
 	if rnd.IsUID(frm.Album, entity.AlbumUID) {
 		if txt.Empty(frm.Scope) {
@@ -127,9 +130,13 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 
 	var albumErr error
 
+	// The user's words, kept apart from the loose words of an album's stored filter.
+	var userWords string
+
 	// Limit search results to a specific UID scope, e.g. when sharing.
 	if txt.NotEmpty(frm.Scope) {
 		frm.Scope = strings.ToLower(frm.Scope)
+		userQuery := frm.Query
 
 		if idType, idPrefix := rnd.IdType(frm.Scope); idType != rnd.TypeUID || idPrefix != entity.AlbumUID {
 			return GeoResults{}, ErrInvalidId
@@ -143,6 +150,11 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 			return GeoResults{}, ErrBadFilter
 		} else {
 			frm.Filter = album.AlbumFilter
+
+			// Words that came from the album's own filter are matched once, with the album's words.
+			if callerFilter != album.AlbumFilter && callerFilter != clean.SearchBindable(album.AlbumFilter) {
+				userWords = userQuery
+			}
 
 			// Folder albums show the pictures in their folder, compared by exact path. Folder albums whose
 			// folder is unknown, and other albums whose stored filter can match nothing, show no pictures.
@@ -279,103 +291,15 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		}
 	}
 
-	// Set search filters based on search terms. Shortcut terms may only set filters whose values the
-	// results show, or that are derived from the pictures, since they also apply to limited searches.
-	if terms := txt.SearchTerms(frm.Query); frm.Query != "" && len(terms) == 0 {
-		if frm.Title == "" && frm.Caption == "" && frm.Description == "" {
-			frm.Description = fmt.Sprintf("%s*", strings.Trim(frm.Query, "%*"))
-			frm.Query = ""
-		}
-	} else if len(terms) > 0 {
-		switch {
-		case terms["faces"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "faces", "")
-			frm.Faces = "true"
-		case terms["people"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "people", "")
-			frm.Faces = "true"
-		case terms["videos"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "videos", "")
-			frm.Video = true
-		case terms["video"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "video", "")
-			frm.Video = true
-		case terms["audio"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "audio", "")
-			frm.Audio = true
-		case terms["sounds"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "sounds", "")
-			frm.Audio = true
-		case terms["documents"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "documents", "")
-			frm.Document = true
-		case terms["document"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "document", "")
-			frm.Document = true
-		case terms["vectors"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "vectors", "")
-			frm.Vector = true
-		case terms["vector"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "vector", "")
-			frm.Vector = true
-		case terms["animated"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "animated", "")
-			frm.Animated = true
-		case terms["gifs"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "gifs", "")
-			frm.Animated = true
-		case terms["gif"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "gif", "")
-			frm.Animated = true
-		case terms["live"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "live", "")
-			frm.Live = true
-		case terms["raws"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "raws", "")
-			frm.Raw = true
-		case terms["raw"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "raw", "")
-			frm.Raw = true
-		case terms["favorites"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "favorites", "")
-			frm.Favorite = "true"
-		case terms["panoramas"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "panoramas", "")
-			frm.Panorama = true
-		case terms["fisheye"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "fisheye", "")
-			frm.Fisheye = true
-		case terms["scans"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "scans", "")
-			frm.Scan = "true"
-		case terms["monochrome"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "monochrome", "")
-			frm.Mono = true
-		case terms["mono"]:
-			frm.Query = strings.ReplaceAll(frm.Query, "mono", "")
-			frm.Mono = true
-		}
-	}
+	// Filter by search words. Inside an album with a stored filter, the album's own words and the
+	// user's words are matched separately, so both must match.
+	s = searchGeoWords(s, &frm)
 
-	// Filter by label, label category, and keywords.
-	if frm.Query != "" {
-		if labelIds, labelsErr := entity.FindLabelIDs(frm.Query, " ", true); labelsErr != nil || len(labelIds) == 0 {
-			log.Tracef("search: label %s not found, using fuzzy search", clean.LogLower(frm.Query))
-
-			wheres, values := LikeAnyKeyword("k.keyword", frm.Query, false)
-			for i, where := range wheres {
-				s = s.Where("photos.id IN (SELECT pk.photo_id FROM keywords k JOIN photos_keywords pk ON k.id = pk.keyword_id WHERE (?))", gorm.Expr(where, values[i]...))
-			}
-		} else {
-			if wheres, values := LikeAnyKeyword("k.keyword", frm.Query, false); len(wheres) > 0 {
-				for i, where := range wheres {
-					s = s.Where("photos.id IN (SELECT pk.photo_id FROM keywords k JOIN photos_keywords pk ON k.id = pk.keyword_id WHERE (?)) OR "+
-						"photos.id IN (SELECT pl.photo_id FROM photos_labels pl WHERE pl.uncertainty < 100 AND pl.label_id IN (?))", gorm.Expr(where, values[i]...), labelIds)
-				}
-			} else {
-				s = s.Where("photos.id IN (SELECT pl.photo_id FROM photos_labels pl WHERE pl.uncertainty < 100 AND pl.label_id IN (?))", labelIds)
-			}
-		}
+	if userWords != "" {
+		user := frm
+		user.Query = userWords
+		s = searchGeoWords(s, &user)
+		applyUserGeoTerms(&frm, user, frm.Filter)
 	}
 
 	// Search for one or more keywords.
@@ -771,4 +695,109 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 	log.Debugf("places: found %s for %s [%s]", english.Plural(len(results), "result", "results"), frm.SerializeAll(), time.Since(start))
 
 	return results, nil
+}
+
+// searchGeoWords maps a shortcut term in frm.Query to its filter and matches the remaining words
+// against the keywords index and label names.
+func searchGeoWords(s *gorm.DB, frm *form.SearchPhotosGeo) *gorm.DB {
+	// Set search filters based on search terms. Shortcut terms may only set filters whose values the
+	// results show, or that are derived from the pictures, since they also apply to limited searches.
+	if terms := txt.SearchTerms(frm.Query); frm.Query != "" && len(terms) == 0 {
+		if frm.Title == "" && frm.Caption == "" && frm.Description == "" {
+			frm.Description = fmt.Sprintf("%s*", strings.Trim(frm.Query, "%*"))
+			frm.Query = ""
+		}
+	} else if len(terms) > 0 {
+		switch {
+		case terms["faces"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "faces", "")
+			frm.Faces = "true"
+		case terms["people"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "people", "")
+			frm.Faces = "true"
+		case terms["videos"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "videos", "")
+			frm.Video = true
+		case terms["video"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "video", "")
+			frm.Video = true
+		case terms["audio"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "audio", "")
+			frm.Audio = true
+		case terms["sounds"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "sounds", "")
+			frm.Audio = true
+		case terms["documents"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "documents", "")
+			frm.Document = true
+		case terms["document"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "document", "")
+			frm.Document = true
+		case terms["vectors"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "vectors", "")
+			frm.Vector = true
+		case terms["vector"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "vector", "")
+			frm.Vector = true
+		case terms["animated"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "animated", "")
+			frm.Animated = true
+		case terms["gifs"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "gifs", "")
+			frm.Animated = true
+		case terms["gif"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "gif", "")
+			frm.Animated = true
+		case terms["live"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "live", "")
+			frm.Live = true
+		case terms["raws"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "raws", "")
+			frm.Raw = true
+		case terms["raw"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "raw", "")
+			frm.Raw = true
+		case terms["favorites"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "favorites", "")
+			frm.Favorite = "true"
+		case terms["panoramas"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "panoramas", "")
+			frm.Panorama = true
+		case terms["fisheye"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "fisheye", "")
+			frm.Fisheye = true
+		case terms["scans"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "scans", "")
+			frm.Scan = "true"
+		case terms["monochrome"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "monochrome", "")
+			frm.Mono = true
+		case terms["mono"]:
+			frm.Query = strings.ReplaceAll(frm.Query, "mono", "")
+			frm.Mono = true
+		}
+	}
+
+	// Filter by label, label category, and keywords.
+	if frm.Query != "" {
+		if labelIds, labelsErr := entity.FindLabelIDs(frm.Query, " ", true); labelsErr != nil || len(labelIds) == 0 {
+			log.Tracef("search: label %s not found, using fuzzy search", clean.LogLower(frm.Query))
+
+			wheres, values := LikeAnyKeyword("k.keyword", frm.Query, false)
+			for i, where := range wheres {
+				s = s.Where("photos.id IN (SELECT pk.photo_id FROM keywords k JOIN photos_keywords pk ON k.id = pk.keyword_id WHERE (?))", gorm.Expr(where, values[i]...))
+			}
+		} else {
+			if wheres, values := LikeAnyKeyword("k.keyword", frm.Query, false); len(wheres) > 0 {
+				for i, where := range wheres {
+					s = s.Where("photos.id IN (SELECT pk.photo_id FROM keywords k JOIN photos_keywords pk ON k.id = pk.keyword_id WHERE (?)) OR "+
+						"photos.id IN (SELECT pl.photo_id FROM photos_labels pl WHERE pl.uncertainty < 100 AND pl.label_id IN (?))", gorm.Expr(where, values[i]...), labelIds)
+				}
+			} else {
+				s = s.Where("photos.id IN (SELECT pl.photo_id FROM photos_labels pl WHERE pl.uncertainty < 100 AND pl.label_id IN (?))", labelIds)
+			}
+		}
+	}
+
+	return s
 }
