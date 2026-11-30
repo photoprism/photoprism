@@ -1,23 +1,23 @@
 ## PhotoPrism — Intel Quick Sync Transcoding
 
-**Last Updated:** October 4, 2026
+**Last Updated:** November 29, 2026
 
 ### Overview
 
-`internal/ffmpeg/intel` builds the FFmpeg command line that transcodes videos to MPEG-4 AVC (H.264) through Intel Quick Sync Video (QSV). On Linux, QSV runs on top of VA-API but keeps the whole pipeline on the GPU, which avoids the system-memory round trip the [VA-API](../vaapi/README.md) path performs. Use QSV on Intel GPUs that the oneVPL runtime supports (Broadwell / Gen8 and newer); older Intel GPUs must use the VA-API encoder instead.
+`internal/ffmpeg/intel` builds the FFmpeg command line that transcodes videos to MPEG-4 AVC (H.264) through Intel Quick Sync Video (QSV). On Linux, QSV runs on top of VA-API and keeps the whole pipeline on the GPU, as the [VA-API](../vaapi/README.md) path does when the orientation of a video is known and its cropping can be applied on the GPU. Use QSV on Intel GPUs that the oneVPL runtime supports (Broadwell / Gen8 and newer); older Intel GPUs must use the VA-API encoder instead.
 
 The single entry point is `TranscodeToAvcCmd(srcName, destName string, opt encode.Options) *exec.Cmd`.
 
 ### Command Line
 
-`-hwaccel_device` is added only when `Options.Device` is set; otherwise FFmpeg selects the default device:
+`-hwaccel_device` is added only when `Options.Device` is set; otherwise FFmpeg selects the default device. `-noautorotate`, the crop and the transpose filter depend on `Options.Orientation` and `Options.Crop`, which the caller determines with `ffmpeg.ProbeDisplay`:
 
 ```
 ffmpeg -hide_banner -y -strict -2 \
-  -hwaccel qsv [-hwaccel_device <device>] -hwaccel_output_format qsv \
+  -hwaccel qsv [-hwaccel_device <device>] -hwaccel_output_format qsv [-noautorotate] \
   -i <src> \
   -c:a aac \
-  -vf "scale_qsv=w='if(gte(iw,ih), min(<size>, iw), -1)':h='if(gte(iw,ih), -1, min(<size>, ih))':format=nv12" \
+  -vf "[vpp_qsv=cw=iw-<left+right>:ch=ih-<top+bottom>:cx=<left>:cy=<top>,]scale_qsv=w='if(gte(iw,ih), min(<size>, iw), -1)':h='if(gte(iw,ih), -1, min(<size>, ih))':format=nv12[,vpp_qsv=transpose=<dir>]" \
   -c:v h264_qsv \
   -map 0:v:0 -map 0:a:0? -ignore_unknown \
   -preset fast -global_quality 28 \
@@ -28,8 +28,12 @@ ffmpeg -hide_banner -y -strict -2 \
 #### Pipeline
 
 1. **Decode** — `-hwaccel qsv -hwaccel_output_format qsv` decodes into QSV surfaces that stay in GPU memory. The input codec must have a QSV decoder; if it does not, FFmpeg fails and the caller falls back to the software encoder.
-2. **Filter** — `scale_qsv=…:format=nv12` scales and converts on the GPU, so there is no `hwupload` step (and none of the filter-device requirement the VA-API path has under FFmpeg 8).
+2. **Filter** — An optional `vpp_qsv` crop applies the container's clean aperture, `scale_qsv=…:format=nv12` scales and converts on the GPU, and a second `vpp_qsv` rotates or mirrors the frames when `Options.Orientation` is not 1. There is no `hwupload` step (and none of the filter-device requirement the VA-API path has under FFmpeg 8).
 3. **Encode** — `h264_qsv` encodes the QSV surfaces directly.
+
+#### Rotation & Cropping
+
+FFmpeg rotates frames according to their display matrix and crops them to the container's clean aperture (e.g. on iPhone videos), but only frames in system memory. QSV surfaces would be encoded sideways and uncropped without an error, so the builder applies both with `vpp_qsv` and disables the automatic rotation with `-noautorotate`. The transpose value comes from `encode.QsvTransposeDir`, since `vpp_qsv` mirrors its diagonal rotations (values 0 and 3) horizontally where `transpose_vaapi` mirrors them vertically. QSV has no path for frames in system memory, so `Convert.TranscodeToAvcCmd` uses the software encoder when the orientation cannot be determined, e.g. for a display matrix that is not a multiple of 90 degrees, for a mapping that selects more than one video stream, or when there is no `ffprobe` binary in the same directory as the `ffmpeg` binary in use. It also uses the software encoder when the bitstream crops the frames at the top or left, which QSV surfaces do not apply; cropping at the bottom or right, such as the padding of 1080p H.264 to 1088 coded rows, is applied. If ffprobe does not report the bitstream cropping, the frames stay on the GPU. The probe reads the display matrix from the first decoded frame, so it also detects an orientation stored in the H.264/HEVC bitstream (SEI).
 
 #### Rate Control
 
@@ -43,15 +47,17 @@ Quick Sync accepts the x264 preset names from `veryfast` to `veryslow`. `Preset(
 
 ### Flags
 
-| Flag                     | Value                      | Purpose                                                              |
-|--------------------------|----------------------------|----------------------------------------------------------------------|
-| `-hwaccel`               | `qsv`                      | Quick Sync hardware decode.                                          |
-| `-hwaccel_device`        | `<device>` (when set)      | Selects the render node for decode and encode.                       |
-| `-hwaccel_output_format` | `qsv`                      | Keeps decoded frames as on-GPU QSV surfaces.                         |
-| `-vf scale_qsv=…`        | from `encode.FormatQSV`    | On-GPU scale and NV12 conversion (computes the auto axis with `-1`). |
-| `-c:v`                   | `h264_qsv`                 | Quick Sync H.264 encoder.                                            |
-| `-preset`                | `fast`                     | Encoder speed/quality trade-off, via `Preset(Options.Preset)`.       |
-| `-global_quality`        | `28` (`DefaultQuality` 50) | Quality-based rate-control target, via `Options.GlobalQuality()`.    |
+| Flag                     | Value                      | Purpose                                                                 |
+|--------------------------|----------------------------|-------------------------------------------------------------------------|
+| `-hwaccel`               | `qsv`                      | Quick Sync hardware decode.                                             |
+| `-hwaccel_device`        | `<device>` (when set)      | Selects the render node for decode and encode.                          |
+| `-hwaccel_output_format` | `qsv`                      | Keeps decoded frames as on-GPU QSV surfaces.                            |
+| `-noautorotate`          | (orientation known)        | Leaves rotation to `vpp_qsv`, so it is not applied twice.               |
+| `-vf scale_qsv=…`        | from `encode.FormatQSV`    | On-GPU scale and NV12 conversion (computes the auto axis with `-1`).    |
+| `-vf …,vpp_qsv=…`        | from `encode.FormatQSV`    | On-GPU crop and transpose for `Options.Crop` and `Options.Orientation`. |
+| `-c:v`                   | `h264_qsv`                 | Quick Sync H.264 encoder.                                               |
+| `-preset`                | `fast`                     | Encoder speed/quality trade-off, via `Preset(Options.Preset)`.          |
+| `-global_quality`        | `28` (`DefaultQuality` 50) | Quality-based rate-control target, via `Options.GlobalQuality()`.       |
 
 ### Encoders & Decoders
 
@@ -80,10 +86,10 @@ Quick Sync accepts the x264 preset names from `veryfast` to `veryslow`. `Preset(
 
 ### Verification
 
-Confirmed on this environment with FFmpeg 8.0.1 (libavcodec 62), Intel iHD driver 26.1.2, oneVPL runtime `libmfx-gen` 1.2.16, encoding `/dev/dri/renderD128`: the `30fps.mov` fixture (HEVC) transcodes to H.264 1500×844 and `25fps.vp9` (VP9) to H.264 320×240. Run the real hardware path with:
+Confirmed on this environment with FFmpeg 8.1.2, Intel iHD driver 26.2.4, encoding `/dev/dri/renderD128`: the `30fps.mov` fixture (HEVC) transcodes to H.264 1500×844 and `25fps.vp9` (VP9) to H.264 320×240, and rotated or mirrored copies of `25fps.vp9` produce the same frames as FFmpeg's automatic rotation in all eight orientations, as do 1080p H.264 videos coded with 1088 rows. iPhone videos with a clean aperture match the size and content of the software encoder's output. Run the real hardware path with:
 
 ```
-PHOTOPRISM_FFMPEG_TEST_ENCODER=intel go test ./internal/ffmpeg -run 'TestTranscodeCmd/(IntelHvc|IntelVp9)' -count=1 -v
+PHOTOPRISM_FFMPEG_TEST_ENCODER=intel go test ./internal/ffmpeg -run 'TestTranscodeCmd/(IntelHvc|IntelVp9)|TestTranscodeCmd_Orientation' -count=1 -v
 ```
 
-Without the opt-in variable the test only asserts the generated command string.
+Without the opt-in variable the tests only assert the generated command strings.

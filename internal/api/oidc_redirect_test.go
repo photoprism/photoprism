@@ -18,9 +18,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/time/rate"
 
+	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/authn"
@@ -376,6 +378,13 @@ func newOidcTestApp(conf *config.Config) *gin.Engine {
 func oidcLogin(t *testing.T, app *gin.Engine, loginHint string) *httptest.ResponseRecorder {
 	t.Helper()
 
+	return oidcLoginWith(t, app, loginHint, nil)
+}
+
+// oidcLoginWith signs in like oidcLogin, and lets callback change the query passed to the redirect endpoint.
+func oidcLoginWith(t *testing.T, app *gin.Engine, loginHint string, callback func(url.Values)) *httptest.ResponseRecorder {
+	t.Helper()
+
 	login := PerformRequest(app, http.MethodGet, "/api/v1/oidc/login")
 	require.Equal(t, http.StatusFound, login.Code)
 
@@ -397,9 +406,9 @@ func oidcLogin(t *testing.T, app *gin.Engine, loginHint string) *httptest.Respon
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 
-	var callback *url.URL
+	var redirect *url.URL
 
-	for next := authUrl; callback == nil; {
+	for next := authUrl; redirect == nil; {
 		resp, reqErr := client.Get(next.String())
 		require.NoError(t, reqErr)
 		_ = resp.Body.Close()
@@ -409,11 +418,17 @@ func oidcLogin(t *testing.T, app *gin.Engine, loginHint string) *httptest.Respon
 		require.NoError(t, err)
 
 		if strings.HasPrefix(next.String(), oidcTestRedirectUri+"?") {
-			callback = next
+			redirect = next
 		}
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/oidc/redirect?"+callback.RawQuery, nil)
+	if callback != nil {
+		q := redirect.Query()
+		callback(q)
+		redirect.RawQuery = q.Encode()
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/oidc/redirect?"+redirect.RawQuery, nil)
 
 	for _, c := range cookies {
 		req.AddCookie(c)
@@ -580,14 +595,54 @@ func TestOIDCRedirect_Flow(t *testing.T) {
 		assert.Equal(t, 1, oidcSessionCount(t, created))
 		assert.Equal(t, "Local Name", findOidcTestUser("sub00000001").DisplayName)
 	})
+	t.Run("PreProvisionedWithoutPassword", func(t *testing.T) {
+		// An account created with only a Subject ID signs in through the provider.
+		conf := useOidcTestConfig(t)
+		app := newOidcTestApp(conf)
+		require.NoError(t, entity.AddUser(form.User{UserName: "oidc-provisioned", UserRole: acl.RoleGuest.String(),
+			AuthProvider: authn.ProviderOIDC.String(), AuthID: "sub00000002", CanLogin: true}))
+		created := entity.FindUserByName("oidc-provisioned")
+		require.NotNil(t, created)
+		t.Cleanup(func() { _ = entity.UnscopedDb().Delete(created).Error })
+		require.Nil(t, entity.FindPassword(created.UserUID))
+
+		r := oidcLogin(t, app, "olivia")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		assert.Contains(t, r.Body.String(), `setItem("session.token"`)
+		user := findOidcTestUser("sub00000002")
+		require.NotNil(t, user)
+		assert.Equal(t, created.UserUID, user.UserUID)
+		assert.Equal(t, 1, oidcSessionCount(t, user))
+	})
 	t.Run("MissingState", func(t *testing.T) {
 		// Without the cookies set by the login endpoint, the code exchange fails.
 		conf := useOidcTestConfig(t)
 		app := newOidcTestApp(conf)
 
+		system := captureSystemLog(t)
+
 		r := PerformRequest(app, http.MethodGet, "/api/v1/oidc/redirect?state=s1&code=c1")
 
 		assertOidcLoginRefused(t, r, i18n.ErrUnexpected)
+		assert.True(t, oidcLogContains(system, logrus.ErrorLevel, "failed to exchange token for user info: failed to get state:"))
+	})
+	t.Run("RejectedCode", func(t *testing.T) {
+		// The provider's reason is logged, while the response is the same as for any failed exchange.
+		conf := useOidcTestConfig(t)
+		app := newOidcTestApp(conf)
+		baseline := PerformRequest(app, http.MethodGet, "/api/v1/oidc/redirect?state=s1&code=c1")
+		system := captureSystemLog(t)
+		audit := captureAuditLog(t)
+
+		r := oidcLoginWith(t, app, "olivia", func(q url.Values) { q.Set("code", "rejected") })
+
+		assertOidcLoginRefused(t, r, i18n.ErrUnexpected)
+		assert.Equal(t, baseline.Body.String(), r.Body.String())
+		assert.True(t, oidcLogContains(system, logrus.ErrorLevel, "failed to exchange token for user info: failed to exchange token: oauth2: 'invalid_grant' 'invalid code'"))
+		assert.True(t, oidcLogContains(audit, logrus.ErrorLevel, "failed to exchange token for user info"))
+		assert.False(t, oidcLogContains(audit, logrus.ErrorLevel, "failed to exchange token:"))
+		assert.Nil(t, findOidcTestUser("sub00000002"))
 	})
 }
 
@@ -791,6 +846,105 @@ func TestOIDCRedirect_Groups(t *testing.T) {
 		assert.Contains(t, strings.Join(messages, "\n"), "portal role 'manager' is not available, applying guest")
 		assert.Contains(t, strings.Join(messages, "\n"), "role admin changed to guest › updated")
 	})
+}
+
+func TestOIDCRedirect_ReceivedGroupsLog(t *testing.T) {
+	t.Run("Member", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		conf.Options().OIDCGroup = []string{"photoprism-admin"}
+		app := newOidcTestApp(conf)
+		hook := captureOidcLog(t, logrus.DebugLevel)
+
+		r := oidcLogin(t, app, "olivia")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		assert.Equal(t, []string{"oidc: received groups in claim groups (id token 2, userinfo 2, overage false): photoprism-admin, staff"}, oidcReceivedGroupsLog(hook))
+	})
+	t.Run("NotMember", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		conf.Options().OIDCGroup = []string{"photoprism-admin"}
+		app := newOidcTestApp(conf)
+		hook := captureOidcLog(t, logrus.DebugLevel)
+
+		r := oidcLogin(t, app, "oscar")
+
+		assertOidcLoginRefused(t, r, i18n.ErrForbidden)
+		assert.Equal(t, []string{"oidc: received groups in claim groups (id token 1, userinfo 1, overage false): photoprism-user"}, oidcReceivedGroupsLog(hook))
+	})
+	t.Run("Overage", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		conf.Options().OIDCGroup = []string{"photoprism-admin"}
+		app := newOidcTestApp(conf)
+		hook := captureOidcLog(t, logrus.DebugLevel)
+
+		r := oidcLogin(t, app, "odette")
+
+		assertOidcLoginRefused(t, r, i18n.ErrForbidden)
+		assert.Equal(t, []string{"oidc: received groups in claim groups (id token 0, userinfo 0, overage true): none"}, oidcReceivedGroupsLog(hook))
+	})
+	t.Run("NoRequiredGroup", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		conf.Options().OIDCGroupRole = []string{"photoprism-admin=admin"}
+		app := newOidcTestApp(conf)
+		hook := captureOidcLog(t, logrus.DebugLevel)
+
+		r := oidcLogin(t, app, "olivia")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		user := findOidcTestUser("sub00000002")
+		require.NotNil(t, user)
+		assert.Equal(t, "admin", user.UserRole)
+		assert.Equal(t, []string{"oidc: received groups in claim groups (id token 2, userinfo 2, overage false): photoprism-admin, staff"}, oidcReceivedGroupsLog(hook))
+	})
+	t.Run("CustomClaim", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		origClaim := conf.Options().OIDCGroupClaim
+		t.Cleanup(func() { conf.Options().OIDCGroupClaim = origClaim })
+		conf.Options().OIDCGroupClaim = "roles"
+		app := newOidcTestApp(conf)
+		hook := captureOidcLog(t, logrus.DebugLevel)
+
+		r := oidcLogin(t, app, "olivia")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		assert.Equal(t, []string{"oidc: received groups in claim roles (id token 0, userinfo 0, overage false): none"}, oidcReceivedGroupsLog(hook))
+	})
+	t.Run("InfoLevel", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		conf.Options().OIDCGroup = []string{"photoprism-admin"}
+		app := newOidcTestApp(conf)
+		hook := captureOidcLog(t, logrus.InfoLevel)
+
+		r := oidcLogin(t, app, "oscar")
+
+		assertOidcLoginRefused(t, r, i18n.ErrForbidden)
+		assert.Empty(t, oidcReceivedGroupsLog(hook))
+	})
+}
+
+// captureOidcLog replaces the package logger for the duration of a test, logging at the specified level.
+func captureOidcLog(t *testing.T, level logrus.Level) *logtest.Hook {
+	t.Helper()
+
+	hook := captureLog(t)
+	logger, ok := log.(*logrus.Logger)
+	require.True(t, ok)
+	logger.SetLevel(level)
+
+	return hook
+}
+
+// oidcReceivedGroupsLog returns the received groups messages logged at any level.
+func oidcReceivedGroupsLog(hook *logtest.Hook) []string {
+	var messages []string
+
+	for _, entry := range hook.AllEntries() {
+		if strings.HasPrefix(entry.Message, "oidc: received groups") {
+			messages = append(messages, entry.Message)
+		}
+	}
+
+	return messages
 }
 
 func TestOIDCRedirect_Email(t *testing.T) {
@@ -1379,6 +1533,17 @@ func TestOIDCRedirect_EmailUsername(t *testing.T) {
 		require.NotNil(t, user)
 		assert.Regexp(t, `^oscar[0-9]{6}$`, user.UserName)
 	})
+}
+
+// oidcLogContains reports whether a captured log entry of the given level contains text.
+func oidcLogContains(hook *logtest.Hook, level logrus.Level, text string) bool {
+	for _, entry := range hook.AllEntries() {
+		if entry.Level == level && strings.Contains(entry.Message, text) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // oidcAuditContains reports whether an audit warning contains the specified text.
