@@ -237,7 +237,9 @@ test.meta("testID", "account-009").meta({ type: "short", mode: "auth" })(
     await page.login("admin", "photoprism");
     await menu.openPage("settings");
     await t.click(settings.accountTab);
-    await account.checkEmptyConnectedApps();
+    await account.openConnectedAppsDialog();
+    await t.expect(account.connectedAppsEmpty.visible).ok();
+    await t.click(account.close).expect(account.connectedAppsDialog.exists).notOk();
     await page.logout();
   }
 );
