@@ -1,6 +1,6 @@
 ## PhotoPrism — Intel Quick Sync Transcoding
 
-**Last Updated:** November 29, 2026
+**Last Updated:** November 30, 2026
 
 ### Overview
 
@@ -81,6 +81,7 @@ Quick Sync accepts the x264 preset names from `veryfast` to `veryslow`. `Preset(
 - The oneVPL GPU runtime for the device: `libmfx-gen` / `onevpl-intel-gpu` (`libmfx-gen.so`), which supports Broadwell (Gen8) and newer.
 - The Intel media VA driver (`intel-media-va-driver`, `iHD_drv_video.so`) plus `libva` and `libdrm` — QSV sits on top of VA-API on Linux.
 - Confirm support with `ffmpeg -hwaccels` (lists `qsv`) and `ffmpeg -encoders | grep qsv`.
+- Without the GPU runtime, FFmpeg fails with `Error creating a MFX session: -9`; without the VA driver, with `Failed to initialise VAAPI connection`; without the non-free media driver (`intel-media-va-driver-non-free`), the encoder reports `Selected ratecontrol mode is unsupported`. In each case, PhotoPrism transcodes with `libx264` and logs once per process that the encoder could not be started and its drivers or runtime libraries may be missing.
 
 > **Hardware caveat:** the oneVPL GPU runtime does not support pre-Broadwell GPUs (e.g. Haswell). On those systems `h264_qsv` will not initialize and the VA-API encoder (`h264_vaapi`) should be used instead.
 
