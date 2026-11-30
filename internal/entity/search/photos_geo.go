@@ -50,6 +50,28 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		return GeoResults{}, ErrBadRequest
 	}
 
+	// Accept the album UID as scope for backward compatibility.
+	if rnd.IsUID(frm.Album, entity.AlbumUID) {
+		if txt.Empty(frm.Scope) {
+			frm.Scope = frm.Album
+		}
+
+		frm.Album = ""
+	}
+
+	// Searches by a session without full photo detail, or by a session inside an album with a stored
+	// filter, apply only the allowed filters of the request. Searches without a session keep every filter.
+	// This runs before the album's filter is merged, so its fields apply.
+	limit, album := limitPhotoFilters(strings.ToLower(frm.Scope), sess, false)
+
+	if limit {
+		frm = allowedGeoFilters(frm)
+
+		if album.AlbumFilter != "" {
+			clearStoredGeoGroups(&frm, album.AlbumFilter)
+		}
+	}
+
 	// Position of the picture referenced by "near", used to sort results by distance to it.
 	var nearLat, nearLng float64
 
@@ -103,16 +125,6 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		Where("photos.deleted_at IS NULL").
 		Where("photos.photo_lat <> 0")
 
-	// Accept the album UID as scope for backward compatibility.
-	if rnd.IsUID(frm.Album, entity.AlbumUID) {
-		if txt.Empty(frm.Scope) {
-			frm.Scope = frm.Album
-		}
-
-		frm.Album = ""
-	}
-
-	var album entity.Album
 	var albumErr error
 
 	// Limit search results to a specific UID scope, e.g. when sharing.
@@ -121,7 +133,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 
 		if idType, idPrefix := rnd.IdType(frm.Scope); idType != rnd.TypeUID || idPrefix != entity.AlbumUID {
 			return GeoResults{}, ErrInvalidId
-		} else if album, albumErr = entity.CachedAlbumByUID(frm.Scope); albumErr != nil || album.AlbumUID == "" {
+		} else if album, albumErr = scopeAlbum(frm.Scope, album, limit); albumErr != nil || album.AlbumUID == "" {
 			return GeoResults{}, ErrInvalidId
 		} else if album.AlbumFilter == "" {
 			s = s.Joins("JOIN photos_albums ON photos_albums.photo_uid = files.photo_uid").
@@ -267,7 +279,8 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		}
 	}
 
-	// Set search filters based on search terms.
+	// Set search filters based on search terms. Shortcut terms may only set filters whose values the
+	// results show, or that are derived from the pictures, since they also apply to limited searches.
 	if terms := txt.SearchTerms(frm.Query); frm.Query != "" && len(terms) == 0 {
 		if frm.Title == "" && frm.Caption == "" && frm.Description == "" {
 			frm.Description = fmt.Sprintf("%s*", strings.Trim(frm.Query, "%*"))

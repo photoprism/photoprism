@@ -77,6 +77,28 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		return PhotoResults{}, 0, ErrBadRequest
 	}
 
+	// Accept the album UID as scope for backward compatibility.
+	if rnd.IsUID(frm.Album, entity.AlbumUID) {
+		if txt.Empty(frm.Scope) {
+			frm.Scope = frm.Album
+		}
+
+		frm.Album = ""
+	}
+
+	// Searches by a session without full photo detail, on the share path, or by a session inside an album
+	// with a stored filter apply only the allowed filters of the request. Searches without a session keep
+	// every filter. This runs before the album's filter is merged, so its fields apply.
+	limit, album := limitPhotoFilters(strings.ToLower(frm.Scope), sess, shared)
+
+	if limit {
+		frm = allowedPhotoFilters(frm)
+
+		if album.AlbumFilter != "" {
+			clearStoredPhotoGroups(&frm, album.AlbumFilter)
+		}
+	}
+
 	// Find photos near another?
 	if txt.NotEmpty(frm.Near) {
 		photo := Photo{}
@@ -123,16 +145,6 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		Joins("LEFT JOIN lenses ON photos.lens_id = lenses.id").
 		Joins("LEFT JOIN places ON photos.place_id = places.id")
 
-	// Accept the album UID as scope for backward compatibility.
-	if rnd.IsUID(frm.Album, entity.AlbumUID) {
-		if txt.Empty(frm.Scope) {
-			frm.Scope = frm.Album
-		}
-
-		frm.Album = ""
-	}
-
-	var album entity.Album
 	var albumErr error
 
 	// Limit search results to a specific UID scope, e.g. when sharing.
@@ -141,7 +153,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 
 		if idType, idPrefix := rnd.IdType(frm.Scope); idType != rnd.TypeUID || idPrefix != entity.AlbumUID {
 			return PhotoResults{}, 0, ErrInvalidId
-		} else if album, albumErr = entity.CachedAlbumByUID(frm.Scope); albumErr != nil || album.AlbumUID == "" {
+		} else if album, albumErr = scopeAlbum(frm.Scope, album, limit); albumErr != nil || album.AlbumUID == "" {
 			return PhotoResults{}, 0, ErrInvalidId
 		} else if album.AlbumFilter == "" {
 			s = s.Joins("JOIN photos_albums ON photos_albums.photo_uid = files.photo_uid").
@@ -360,7 +372,8 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		}
 	}
 
-	// Set search filters based on search terms.
+	// Set search filters based on search terms. Shortcut terms may only set filters whose values the
+	// results show, or that are derived from the pictures, since they also apply to limited searches.
 	if terms := txt.SearchTerms(frm.Query); frm.Query != "" && len(terms) == 0 {
 		if frm.Title == "" && frm.Caption == "" && frm.Description == "" {
 			frm.Description = fmt.Sprintf("%s*", strings.Trim(frm.Query, "%*"))
