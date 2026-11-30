@@ -1,6 +1,6 @@
 ## PhotoPrism — Vision Package
 
-**Last Updated:** November 29, 2026
+**Last Updated:** November 30, 2026
 
 ### Overview
 

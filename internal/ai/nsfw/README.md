@@ -1,6 +1,6 @@
 ## PhotoPrism — NSFW Package
 
-**Last Updated:** October 5, 2026
+**Last Updated:** November 30, 2026
 
 ### Overview
 

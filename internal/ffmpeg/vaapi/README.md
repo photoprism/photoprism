@@ -1,6 +1,6 @@
 ## PhotoPrism — VA-API Hardware Transcoding
 
-**Last Updated:** November 29, 2026
+**Last Updated:** November 30, 2026
 
 ### Overview
 
@@ -91,7 +91,8 @@ There is no bitrate limit: `Options.MaxBitrate` is not passed, since CQP ignores
   - Older Intel (pre-Gen8) → `i965-va-driver` (`i965_drv_video.so`).
   - AMD → `mesa-va-drivers` (`radeonsi_drv_video.so`, `r600_drv_video.so`).
 - FFmpeg built with VA-API support — confirm with `ffmpeg -hwaccels` (lists `vaapi`).
-- Optional: `vainfo` (`libva-utils`) for diagnostics; `LIBVA_DRIVER_NAME` to force a driver.
+- If the VA driver or the device is missing, FFmpeg fails with `Failed to initialise VAAPI connection` or `No VA display found`; PhotoPrism then transcodes with `libx264` and logs once per process that the encoder could not be started.
+- Optional: `vainfo` (`libva-utils`) for diagnostics; `LIBVA_DRIVER_NAME` to force a driver for `vainfo` or FFmpeg run by hand, since PhotoPrism runs FFmpeg with only `HOME` in its environment.
 
 ### Verification
 

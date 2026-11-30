@@ -1,6 +1,6 @@
 ## PhotoPrism — NVIDIA NVENC Transcoding
 
-**Last Updated:** October 3, 2026
+**Last Updated:** November 30, 2026
 
 ### Overview
 
@@ -89,6 +89,7 @@ At the same `-cq` on an RTX 4060, `p1` and `p2` write about a third more data th
 
 - The NVIDIA proprietary driver, which provides the runtime libraries FFmpeg loads on demand: `libnvidia-encode.so` (NVENC) and `libnvcuvid.so` (NVDEC/CUVID). These are dlopened at run time, so they do not appear in `ldd ffmpeg`.
 - An NVENC-capable GPU and a driver that supports the NVENC API version of the FFmpeg build; FFmpeg logs the minimum driver version if it is older. The command targets Turing and newer GPUs; it is verified on Ada (see below).
+- If the driver libraries are missing or too old, FFmpeg fails with `Cannot load libnvidia-encode` (or `libcuda`) or names the minimum driver version; PhotoPrism then transcodes with `libx264` and logs once per process that the encoder could not be started.
 - FFmpeg built with NVENC/NVDEC support (ffnvcodec headers) — confirm with `ffmpeg -hwaccels` (lists `cuda`) and `ffmpeg -encoders | grep nvenc`.
 - In Docker, expose the GPU with the NVIDIA Container Toolkit and set `NVIDIA_DRIVER_CAPABILITIES=video` (or `all`) plus `NVIDIA_VISIBLE_DEVICES`.
 
