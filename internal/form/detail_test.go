@@ -52,7 +52,7 @@ func TestDetailFields(t *testing.T) {
 	})
 }
 
-// TestClearDetail checks that tagged fields are cleared for sessions without the named detail.
+// TestClearDetail checks that tagged fields are cleared and other fields are kept.
 func TestClearDetail(t *testing.T) {
 	type tagged struct {
 		Name    string
@@ -65,20 +65,10 @@ func TestClearDetail(t *testing.T) {
 	taken := time.Date(2020, 1, 2, 0, 0, 0, 0, time.UTC)
 	value := func() tagged { return tagged{Name: "a", ID: "b", Taken: taken, Person: "c", private: "d"} }
 
-	t.Run("Full", func(t *testing.T) {
+	t.Run("Tagged", func(t *testing.T) {
 		v := value()
-		ClearDetail(&v, DetailFull, DetailPeople)
-		assert.Equal(t, value(), v)
-	})
-	t.Run("NoFull", func(t *testing.T) {
-		v := value()
-		ClearDetail(&v, DetailPeople)
-		assert.Equal(t, tagged{Name: "a", Person: "c", private: "d"}, v)
-	})
-	t.Run("NoPeople", func(t *testing.T) {
-		v := value()
-		ClearDetail(&v, DetailFull)
-		assert.Equal(t, tagged{Name: "a", ID: "b", Taken: taken, private: "d"}, v)
+		ClearDetail(&v)
+		assert.Equal(t, tagged{Name: "a", private: "d"}, v)
 	})
 	t.Run("NotPointer", func(t *testing.T) {
 		v := value()

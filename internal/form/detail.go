@@ -2,7 +2,6 @@ package form
 
 import (
 	"reflect"
-	"slices"
 )
 
 // DetailTag is the struct tag that marks fields only sessions with the named detail level may use or see.
@@ -14,9 +13,9 @@ const (
 	DetailPeople = "people" // Sessions that see people marked private or hidden.
 )
 
-// ClearDetail zeroes the fields of the struct that v points to whose detail level is not among the given
-// levels. Fields without a detail tag are kept.
-func ClearDetail(v any, levels ...string) {
+// ClearDetail zeroes the fields of the struct that v points to that have a detail tag. Fields without one
+// are kept.
+func ClearDetail(v any) {
 	rv := reflect.ValueOf(v)
 
 	if rv.Kind() != reflect.Pointer || rv.IsNil() || rv.Elem().Kind() != reflect.Struct {
@@ -33,7 +32,7 @@ func ClearDetail(v any, levels ...string) {
 			continue
 		}
 
-		if level := rt.Field(i).Tag.Get(DetailTag); level != "" && !slices.Contains(levels, level) {
+		if rt.Field(i).Tag.Get(DetailTag) != "" {
 			field.SetZero()
 		}
 	}
