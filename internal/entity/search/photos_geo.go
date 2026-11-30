@@ -14,7 +14,6 @@ import (
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
-	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/enum"
@@ -22,7 +21,6 @@ import (
 	"github.com/photoprism/photoprism/pkg/geo"
 	"github.com/photoprism/photoprism/pkg/geo/pluscode"
 	"github.com/photoprism/photoprism/pkg/geo/s2"
-	"github.com/photoprism/photoprism/pkg/log/status"
 	"github.com/photoprism/photoprism/pkg/media"
 	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/txt"
@@ -52,6 +50,12 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 
 	// The filter the caller passed, whose loose words ParseQueryString has put in place of the query.
 	callerFilter := frm.Filter
+
+	// A request for content in a visibility state the session may not see is refused.
+	if deniedPhotoState(sess, acl.ResourcePlaces, frm.Private, frm.Archived, frm.Review, false) {
+		auditSearchDenied(sess, acl.ResourcePlaces)
+		return GeoResults{}, ErrForbidden
+	}
 
 	// Accept the album UID as scope for backward compatibility.
 	if rnd.IsUID(frm.Album, entity.AlbumUID) {
@@ -177,6 +181,13 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		frm.Scope = ""
 	}
 
+	// An album whose stored filter selects a visibility state the session may not see shows no pictures, once
+	// the scope check below has passed.
+	if album.AlbumFilter != "" && deniedPhotoState(sess, acl.ResourcePlaces, frm.Private, frm.Archived, frm.Review, false) {
+		log.Warnf("search: filter of album %s selects pictures this session cannot see", clean.Log(album.AlbumUID))
+		noMatch = true
+	}
+
 	// Check session permissions and apply as needed. Each check evaluates the session's effective
 	// role: for a client session, the intersection of the client and user roles.
 	if sess != nil {
@@ -197,7 +208,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		// Visitors and other restricted users can only access shared content.
 		if frm.Scope != "" && !album.SharedWithSession(sess) && (sess.DeniesAll(acl.ResourcePlaces, libraryAccess) || sess.NotRegistered()) ||
 			frm.Scope == "" && sess.Denies(acl.ResourcePlaces, acl.ActionSearch) {
-			event.AuditErr([]string{sess.IP(), "session %s", "%s %s as %s", status.Denied}, sess.RefID, acl.ActionSearch.String(), string(acl.ResourcePlaces), sessionAuditRole(sess))
+			auditSearchDenied(sess, acl.ResourcePlaces)
 			return GeoResults{}, ErrForbidden
 		}
 

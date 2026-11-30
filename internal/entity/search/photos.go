@@ -15,7 +15,6 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/sortby"
-	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/dsn"
@@ -24,7 +23,6 @@ import (
 	"github.com/photoprism/photoprism/pkg/geo"
 	"github.com/photoprism/photoprism/pkg/geo/pluscode"
 	"github.com/photoprism/photoprism/pkg/geo/s2"
-	"github.com/photoprism/photoprism/pkg/log/status"
 	"github.com/photoprism/photoprism/pkg/media"
 	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/txt"
@@ -79,6 +77,12 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 
 	// The filter the caller passed, whose loose words ParseQueryString has put in place of the query.
 	callerFilter := frm.Filter
+
+	// A request for content in a visibility state the session may not see is refused.
+	if deniedPhotoState(sess, acl.ResourcePhotos, frm.Private, frm.Archived, frm.Review, frm.Hidden) {
+		auditSearchDenied(sess, acl.ResourcePhotos)
+		return PhotoResults{}, 0, ErrForbidden
+	}
 
 	// Accept the album UID as scope for backward compatibility.
 	if rnd.IsUID(frm.Album, entity.AlbumUID) {
@@ -197,6 +201,13 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		frm.Scope = ""
 	}
 
+	// An album whose stored filter selects a visibility state the session may not see shows no pictures, once
+	// the scope check below has passed.
+	if album.AlbumFilter != "" && deniedPhotoState(sess, acl.ResourcePhotos, frm.Private, frm.Archived, frm.Review, frm.Hidden) {
+		log.Warnf("search: filter of album %s selects pictures this session cannot see", clean.Log(album.AlbumUID))
+		noMatch = true
+	}
+
 	// Applied after the stored filter above, so what a link exposes is decided by the context
 	// the request arrived in. These are the same constraints the session block below applies to
 	// a role without delete or full file access, which every share-link visitor is.
@@ -233,7 +244,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		// session without whole-library reach may scope only to an album it owns or has shared.
 		if frm.Scope != "" && !album.SharedWithSession(sess) && (sess.DeniesAll(acl.ResourcePhotos, libraryAccess) || sess.NotRegistered()) ||
 			frm.Scope == "" && sess.Denies(acl.ResourcePhotos, acl.ActionSearch) {
-			event.AuditErr([]string{sess.IP(), "session %s", "%s %s as %s", status.Denied}, sess.RefID, acl.ActionSearch.String(), string(acl.ResourcePhotos), sessionAuditRole(sess))
+			auditSearchDenied(sess, acl.ResourcePhotos)
 			return PhotoResults{}, 0, ErrForbidden
 		}
 
