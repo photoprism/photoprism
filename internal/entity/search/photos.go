@@ -90,12 +90,13 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 	}
 
 	// Searches by a session without full photo detail, on the share path, or by a session inside an album
-	// with a stored filter apply only the allowed filters of the request. Searches without a session keep
-	// every filter. This runs before the album's filter is merged, so its fields apply.
+	// with a stored filter drop the request filters tagged with a detail level. Searches without a session
+	// keep every filter. This runs before the album's filter is merged, so its fields apply.
 	limit, album := limitPhotoFilters(strings.ToLower(frm.Scope), sess, shared)
 
 	if limit {
-		frm = allowedPhotoFilters(frm)
+		form.ClearDetail(&frm)
+		frm.Faces = allowedFaces(frm.Faces)
 
 		if album.AlbumFilter != "" {
 			clearStoredPhotoGroups(&frm, album.AlbumFilter)

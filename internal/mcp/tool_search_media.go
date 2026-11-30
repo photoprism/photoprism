@@ -179,7 +179,7 @@ func newSearchMediaRequest(input SearchMediaInput, s *entity.Session, features c
 			return r, false, fmt.Errorf("person must be a person UID; call list_people to find people")
 		}
 
-		// The person filter is not applied by searches that apply only the allowed filters of a request.
+		// The person filter is dropped by searches that limit the request filters.
 		scope := r.Form.Scope
 
 		if scope == "" && rnd.IsUID(strings.ToLower(r.Form.Album), entity.AlbumUID) {

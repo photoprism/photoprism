@@ -12,7 +12,7 @@ type SearchPhotosGeo struct {
 	Query       string    `form:"q"`
 	Scope       string    `form:"s" serialize:"-" example:"s:ariqwb43p5dh9h13" notes:"Restricts results to the specified album UID or other supported scopes"`
 	Filter      string    `form:"filter" serialize:"-" notes:"-"`
-	ID          string    `form:"id" example:"id:123e4567-e89b-..." notes:"Finds content with the specified Image, Document or Instance IDs, separated by |"`
+	ID          string    `form:"id" example:"id:123e4567-e89b-..." notes:"Finds content with the specified Image, Document or Instance IDs, separated by |" detail:"full"`
 	UID         string    `form:"uid" example:"uid:pqbcf5j446s0futy" notes:"Finds content with the specified internal UIDs, separated by |"`
 	Type        string    `form:"type" example:"type:image|raw|live" notes:"Finds specific media types, such as image, raw, live, video, animated, audio, vector, or document, separated by |"`
 	Path        string    `form:"path" example:"path:2020/Holiday" notes:"Path names separated by |, supports * wildcards"`
@@ -28,7 +28,7 @@ type SearchPhotosGeo struct {
 	Before      time.Time `form:"before" time_format:"2006-01-02" notes:"Finds content created before this date"`
 	After       time.Time `form:"after" time_format:"2006-01-02" notes:"Finds content created on or after this date"`
 	Favorite    string    `form:"favorite" example:"favorite:yes" notes:"Finds favorites only"`
-	Unsorted    bool      `form:"unsorted" notes:"Finds content that is not in an album"`
+	Unsorted    bool      `form:"unsorted" notes:"Finds content that is not in an album" detail:"full"`
 	Photo       bool      `form:"photo" notes:"Finds regular photos and images, as well as RAW and Live Photos"`
 	Image       bool      `form:"image" notes:"Finds regular photos and images only"`
 	Raw         bool      `form:"raw" notes:"Finds RAW images only"`
@@ -46,12 +46,12 @@ type SearchPhotosGeo struct {
 	Portrait    bool      `form:"portrait" notes:"Finds portrait pictures only"`
 	Landscape   bool      `form:"landscape" notes:"Finds landscape pictures only"`
 	Square      bool      `form:"square" notes:"Finds square pictures only (aspect ratio 1:1)"`
-	Archived    bool      `form:"archived" notes:"Finds archived content"`
+	Archived    bool      `form:"archived" notes:"Finds archived content" detail:"full"`
 	Public      bool      `form:"public" notes:"Excludes private content"`
-	Private     bool      `form:"private" notes:"Finds private content only (except when public:true)"`
-	Review      bool      `form:"review" notes:"Finds content in review"`
-	Quality     int       `form:"quality" notes:"Minimum quality score (1-7)"`
-	Face        string    `form:"face" notes:"Find pictures with a specific face ID, you can also specify yes, no, new, or a face type"`
+	Private     bool      `form:"private" notes:"Finds private content only (except when public:true)" detail:"full"`
+	Review      bool      `form:"review" notes:"Finds content in review" detail:"full"`
+	Quality     int       `form:"quality" notes:"Minimum quality score (1-7)"` // Untagged: handlers set it as the review gate.
+	Face        string    `form:"face" notes:"Find pictures with a specific face ID, you can also specify yes, no, new, or a face type" detail:"people"`
 	Faces       string    `form:"faces" example:"faces:yes faces:3" notes:"Minimum number of detected faces (yes means 1)"` // Find or exclude faces if detected.
 	Near        string    `form:"near" example:"near:pqbcf5j446s0futy" notes:"Finds nearby pictures (UID)"`
 	S2          string    `form:"s2" example:"s2:4799e370ca54c8b9"  notes:"Position, specified as S2 Cell ID"`
@@ -70,15 +70,15 @@ type SearchPhotosGeo struct {
 	Codec       string    `form:"codec" example:"codec:avc1" notes:"Media codec types separated by |, e.g. jpeg, avc1, or hvc1"`
 	Chroma      int16     `form:"chroma" example:"chroma:70" notes:"Chroma (1-100)"`
 	Mono        bool      `form:"mono" notes:"Finds pictures with few or no colors"`
-	Person      string    `form:"person" example:"person:\"Jane Doe & John Doe\"" notes:"Subject names, will be matched exactly and can be combined using & or |"` // Alias for Subject
-	Subject     string    `form:"subject" example:"subject:\"Jane Doe & John Doe\"" notes:"Alias for person"`
-	People      string    `form:"people" example:"people:\"Jane & John\"" notes:"Subject names, combinable with & or |"`
-	Subjects    string    `form:"subjects" example:"subjects:\"Jane & John\"" notes:"Alias for people"` // Alias for People
+	Person      string    `form:"person" example:"person:\"Jane Doe & John Doe\"" notes:"Subject names, will be matched exactly and can be combined using & or |" detail:"people"` // Alias for Subject
+	Subject     string    `form:"subject" example:"subject:\"Jane Doe & John Doe\"" notes:"Alias for person" detail:"people"`
+	People      string    `form:"people" example:"people:\"Jane & John\"" notes:"Subject names, combinable with & or |" detail:"people"`
+	Subjects    string    `form:"subjects" example:"subjects:\"Jane & John\"" notes:"Alias for people" detail:"people"` // Alias for People
 	Keywords    string    `form:"keywords" example:"keywords:\"sand&water\"" notes:"Keywords, combinable with & or |"`
 	Label       string    `form:"label" example:"label:\"cat|dog&!blurry\"" notes:"Label names: | is OR within a group, & is AND between groups (every positive group must match), leading ! negates a group (e.g. !rejected). Category expansion applies to both positive and negative terms. Escape a literal &, |, or leading ! with \\"`
 	Category    string    `form:"category" example:"category:airport" notes:"Location category type"`
-	Album       string    `form:"album" example:"album:berlin" notes:"Album UID or name, matches album names that start with the given text"`
-	Albums      string    `form:"albums" example:"albums:\"South Africa & Birds\"" notes:"Album names, combinable with & or |"`
+	Album       string    `form:"album" example:"album:berlin" notes:"Album UID or name, matches album names that start with the given text" detail:"full"`
+	Albums      string    `form:"albums" example:"albums:\"South Africa & Birds\"" notes:"Album names, combinable with & or |" detail:"full"`
 	Country     string    `form:"country" example:"country:\"de|us\"" notes:"Country codes, separated by |"`
 	State       string    `form:"state" example:"state:\"Baden-Württemberg\"" notes:"State or province names, separated by |"`
 	City        string    `form:"city" example:"city:\"Berlin\"" notes:"City names, separated by |"`

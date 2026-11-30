@@ -249,6 +249,11 @@ func TestStoredPhotoGroups(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, storedGroups{types: true, orientation: true, location: true, chroma: true, private: true}, g)
 	})
+	t.Run("TextAndStack", func(t *testing.T) {
+		_, g, err := storedPhotoGroups("2019 unstacked:true")
+		require.NoError(t, err)
+		assert.Equal(t, storedGroups{text: true, stack: true}, g)
+	})
 	t.Run("Words", func(t *testing.T) {
 		_, g, err := storedPhotoGroups("path:2020 raw monochrome")
 		require.NoError(t, err)

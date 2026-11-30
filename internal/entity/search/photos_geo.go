@@ -63,12 +63,13 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 	}
 
 	// Searches by a session without full photo detail, or by a session inside an album with a stored
-	// filter, apply only the allowed filters of the request. Searches without a session keep every filter.
-	// This runs before the album's filter is merged, so its fields apply.
+	// filter, drop the request filters tagged with a detail level. Searches without a session keep every
+	// filter. This runs before the album's filter is merged, so its fields apply.
 	limit, album := limitPhotoFilters(strings.ToLower(frm.Scope), sess, false)
 
 	if limit {
-		frm = allowedGeoFilters(frm)
+		form.ClearDetail(&frm)
+		frm.Faces = allowedFaces(frm.Faces)
 
 		if album.AlbumFilter != "" {
 			clearStoredGeoGroups(&frm, album.AlbumFilter)

@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -190,49 +191,33 @@ func allowedFilterKept(form any) []string {
 	return kept
 }
 
-// allowedFilterNames lists the request fields that searches with limited filters keep.
-var allowedFilterNames = []string{
-	"Query", "Scope", "UID", "Primary", "Count", "Offset", "Order", "Reverse", "Merged", "Details",
-	"Type", "Photo", "Image", "Raw", "Live", "Video", "Animated", "Audio", "Vector", "Document", "Media",
-	"Panorama", "Portrait", "Landscape", "Square", "Fisheye", "Scan", "Mp", "Color", "Mono", "Chroma", "Favorite",
-	"Taken", "Year", "Month", "Day", "Before", "After", "Country", "State", "City", "Near", "S2", "Olc", "Lat", "Lng",
-	"Dist", "Latlng", "Camera", "Lens", "Iso", "Mm", "F", "Faces", "Quality", "Public", "Label", "Keywords",
+// TestLimitedPhotoFilters checks that a limited search keeps every request field without a detail tag.
+func TestLimitedPhotoFilters(t *testing.T) {
+	t.Run("Photos", func(t *testing.T) {
+		f := allowedFilterFill(t, form.SearchPhotos{}).(form.SearchPhotos)
+		form.ClearDetail(&f)
+		f.Faces = allowedFaces(f.Faces)
+		assert.ElementsMatch(t, allowedFilterUntagged(form.SearchPhotos{}), allowedFilterKept(f))
+	})
+	t.Run("Geo", func(t *testing.T) {
+		f := allowedFilterFill(t, form.SearchPhotosGeo{}).(form.SearchPhotosGeo)
+		form.ClearDetail(&f)
+		f.Faces = allowedFaces(f.Faces)
+		assert.ElementsMatch(t, allowedFilterUntagged(form.SearchPhotosGeo{}), allowedFilterKept(f))
+	})
 }
 
-// allowedFilterExpected returns the allowed field names that exist in the given form struct.
-func allowedFilterExpected(form any) []string {
-	t := reflect.TypeOf(form)
-	expected := make([]string, 0, len(allowedFilterNames))
+// allowedFilterUntagged returns the names of the fields without a detail tag.
+func allowedFilterUntagged(v any) []string {
+	names := make([]string, 0)
 
-	for _, name := range allowedFilterNames {
-		if _, ok := t.FieldByName(name); ok {
-			expected = append(expected, name)
+	for name, tag := range form.DetailFields(reflect.TypeOf(v)) {
+		if tag == "" {
+			names = append(names, name)
 		}
 	}
 
-	return expected
-}
-
-// TestAllowedPhotoFilters checks which request fields are kept.
-func TestAllowedPhotoFilters(t *testing.T) {
-	t.Run("Kept", func(t *testing.T) {
-		f := allowedFilterFill(t, form.SearchPhotos{}).(form.SearchPhotos)
-		assert.ElementsMatch(t, allowedFilterExpected(form.SearchPhotos{}), allowedFilterKept(allowedPhotoFilters(f)))
-	})
-	t.Run("FaceCluster", func(t *testing.T) {
-		assert.Empty(t, allowedPhotoFilters(form.SearchPhotos{Faces: "new"}).Faces)
-	})
-}
-
-// TestAllowedGeoFilters checks which geo request fields are kept.
-func TestAllowedGeoFilters(t *testing.T) {
-	t.Run("Kept", func(t *testing.T) {
-		f := allowedFilterFill(t, form.SearchPhotosGeo{}).(form.SearchPhotosGeo)
-		assert.ElementsMatch(t, allowedFilterExpected(form.SearchPhotosGeo{}), allowedFilterKept(allowedGeoFilters(f)))
-	})
-	t.Run("FaceCluster", func(t *testing.T) {
-		assert.Empty(t, allowedGeoFilters(form.SearchPhotosGeo{Faces: "new"}).Faces)
-	})
+	return names
 }
 
 // TestLimitsPhotoFilters checks the exported check for a session and scope.
@@ -258,9 +243,14 @@ func TestPhotosAllowedFilters(t *testing.T) {
 	admin := entity.SessionFixtures.Pointer("alice")
 
 	t.Run("StoredFilterAlbumIgnoresListedOut", func(t *testing.T) {
-		results, _, err := UserPhotos(form.SearchPhotos{Scope: smart.AlbumUID, Query: "title:Zebra", Count: 10}, admin)
+		results, _, err := UserPhotos(form.SearchPhotos{Scope: smart.AlbumUID, Query: "person:Zebra", Count: 10}, admin)
 		require.NoError(t, err)
 		assert.ElementsMatch(t, members, allowedFilterUIDs(results))
+	})
+	t.Run("StoredFilterAlbumAppliesTitle", func(t *testing.T) {
+		results, _, err := UserPhotos(form.SearchPhotos{Scope: smart.AlbumUID, Query: "title:Zebra", Count: 10}, admin)
+		require.NoError(t, err)
+		assert.Equal(t, []string{zebra.PhotoUID}, allowedFilterUIDs(results))
 	})
 	t.Run("StoredFilterAlbumAppliesAllowed", func(t *testing.T) {
 		results, _, err := UserPhotos(form.SearchPhotos{Scope: smart.AlbumUID, Query: "year:2019", Count: 10}, admin)
@@ -294,16 +284,66 @@ func TestPhotosAllowedFilters(t *testing.T) {
 		assert.Equal(t, []string{zebra.PhotoUID}, allowedFilterUIDs(results))
 	})
 	t.Run("SharedIgnoresListedOut", func(t *testing.T) {
-		for _, q := range []string{"title:Zebra", "person:Zebra", "subject:Zebra", "path:2002"} {
+		for _, q := range []string{"person:Zebra", "subject:Zebra", "unsorted:true", "id:abc", "album:Allowed*"} {
 			results, _, err := SharedPhotos(form.SearchPhotos{Scope: manual.AlbumUID, Query: q, Count: 10})
 			require.NoError(t, err, q)
 			assert.ElementsMatch(t, members, allowedFilterUIDs(results), q)
 		}
 	})
 	t.Run("SharedIgnoresParams", func(t *testing.T) {
-		results, _, err := SharedPhotos(form.SearchPhotos{Scope: manual.AlbumUID, Title: "Zebra", Path: "2002", Person: "Zebra", Count: 10})
+		results, _, err := SharedPhotos(form.SearchPhotos{Scope: manual.AlbumUID, Person: "Zebra", Unsorted: true, ID: "abc", Count: 10})
 		require.NoError(t, err)
 		assert.ElementsMatch(t, members, allowedFilterUIDs(results))
+	})
+	t.Run("GuestMap", func(t *testing.T) {
+		link := entity.NewUserLink(manual.AlbumUID, entity.UserFixtures.Pointer("alice").UserUID)
+		require.NoError(t, link.Save())
+		t.Cleanup(func() { _ = entity.UnscopedDb().Delete(&link).Error })
+
+		user := entity.UserFixtures.Get("guest")
+		require.Positive(t, user.RedeemToken(link.LinkToken))
+		t.Cleanup(func() {
+			_ = entity.UnscopedDb().Where("share_uid = ? AND user_uid = ?", manual.AlbumUID, user.UserUID).Delete(&entity.UserShare{}).Error
+		})
+
+		guest := &entity.Session{}
+		guest.SetUser(&user)
+		require.True(t, guest.HasShare(manual.AlbumUID))
+		require.False(t, guest.SeesFullDetail(acl.ResourcePhotos))
+
+		for q, expected := range map[string]int{"": 2, "title:Zebra": 1, "path:2002": 0, "camera:9999": 0, "person:Zebra": 2} {
+			results, err := UserPhotosGeo(form.SearchPhotosGeo{Scope: manual.AlbumUID, Query: q, Count: 10}, guest)
+			require.NoError(t, err, q)
+			assert.Len(t, results, expected, q)
+		}
+
+		// The review gate the handler sets on searches without a scope stays in place for a limited search.
+		quality := lion.PhotoQuality
+		require.NoError(t, entity.Db().Model(lion).UpdateColumn("photo_quality", 1).Error)
+		t.Cleanup(func() { _ = entity.Db().Model(lion).UpdateColumn("photo_quality", quality).Error })
+		unscoped, err := UserPhotosGeo(form.SearchPhotosGeo{Count: 1000}, guest)
+		require.NoError(t, err)
+		gated, err := UserPhotosGeo(form.SearchPhotosGeo{Quality: 3, Count: 1000}, guest)
+		require.NoError(t, err)
+		assert.Contains(t, wordsGeoUIDs(unscoped), lion.PhotoUID)
+		assert.NotContains(t, wordsGeoUIDs(gated), lion.PhotoUID)
+		assert.Contains(t, wordsGeoUIDs(gated), zebra.PhotoUID)
+	})
+	t.Run("SharedFacesCountOnly", func(t *testing.T) {
+		results, _, err := SharedPhotos(form.SearchPhotos{Scope: manual.AlbumUID, Query: "faces:new", Count: 10})
+		require.NoError(t, err)
+		assert.ElementsMatch(t, members, allowedFilterUIDs(results))
+
+		geo, err := UserPhotosGeo(form.SearchPhotosGeo{Scope: smart.AlbumUID, Query: "faces:new", Count: 10}, admin)
+		require.NoError(t, err)
+		assert.Len(t, geo, 2)
+	})
+	t.Run("SharedAppliesNamesAndTitles", func(t *testing.T) {
+		for q, expected := range map[string][]string{"title:Zebra": {zebra.PhotoUID}, "name:zebra": {zebra.PhotoUID}, "path:2002": {}, "path:" + base: members} {
+			results, _, err := SharedPhotos(form.SearchPhotos{Scope: manual.AlbumUID, Query: q, Count: 10})
+			require.NoError(t, err, q)
+			assert.ElementsMatch(t, expected, allowedFilterUIDs(results), q)
+		}
 	})
 	t.Run("SharedAppliesAllowed", func(t *testing.T) {
 		results, _, err := SharedPhotos(form.SearchPhotos{Scope: manual.AlbumUID, Query: "year:2020", Count: 10})
@@ -322,7 +362,7 @@ func TestPhotosAllowedFilters(t *testing.T) {
 		assert.Equal(t, []string{zebra.PhotoUID}, allowedFilterUIDs(reversed))
 	})
 	t.Run("SharedStoredFilterAlbum", func(t *testing.T) {
-		results, _, err := SharedPhotos(form.SearchPhotos{Scope: smart.AlbumUID, Query: "title:Zebra", Count: 10})
+		results, _, err := SharedPhotos(form.SearchPhotos{Scope: smart.AlbumUID, Query: "person:Zebra", Count: 10})
 		require.NoError(t, err)
 		assert.ElementsMatch(t, members, allowedFilterUIDs(results))
 	})
@@ -341,7 +381,7 @@ func TestPhotosAllowedFilters(t *testing.T) {
 		require.True(t, visitor.HasShare(smart.AlbumUID))
 
 		for _, scope := range []string{manual.AlbumUID, smart.AlbumUID} {
-			results, _, err := UserPhotos(form.SearchPhotos{Scope: scope, Query: "title:Zebra", Title: "Zebra", Person: "Zebra", Count: 10}, &visitor)
+			results, _, err := UserPhotos(form.SearchPhotos{Scope: scope, Query: "person:Zebra", Unsorted: true, Person: "Zebra", Count: 10}, &visitor)
 			require.NoError(t, err, scope)
 			assert.ElementsMatch(t, members, allowedFilterUIDs(results), scope)
 
@@ -349,9 +389,18 @@ func TestPhotosAllowedFilters(t *testing.T) {
 			require.NoError(t, err, scope)
 			assert.Equal(t, []string{lion.PhotoUID}, allowedFilterUIDs(results), scope)
 
-			geo, err := UserPhotosGeo(form.SearchPhotosGeo{Scope: scope, Query: "title:Zebra", Count: 10}, &visitor)
+			geo, err := UserPhotosGeo(form.SearchPhotosGeo{Scope: scope, Query: "person:Zebra", Count: 10}, &visitor)
 			require.NoError(t, err, scope)
 			assert.Len(t, geo, 2, scope)
+
+			// The map keeps the filters whose values /photos returns to the visitor.
+			geo, err = UserPhotosGeo(form.SearchPhotosGeo{Scope: scope, Query: "camera:9999", Count: 10}, &visitor)
+			require.NoError(t, err, scope)
+			assert.Empty(t, geo, scope)
+
+			geo, err = UserPhotosGeo(form.SearchPhotosGeo{Scope: scope, Query: "title:Zebra", Count: 10}, &visitor)
+			require.NoError(t, err, scope)
+			assert.Len(t, geo, 1, scope)
 		}
 	})
 	t.Run("StoredFilterAlbumRouteParams", func(t *testing.T) {
@@ -367,7 +416,7 @@ func TestPhotosAllowedFilters(t *testing.T) {
 		}
 	})
 	t.Run("GeoStoredFilterAlbum", func(t *testing.T) {
-		results, err := UserPhotosGeo(form.SearchPhotosGeo{Scope: smart.AlbumUID, Query: "title:Zebra", Count: 10}, admin)
+		results, err := UserPhotosGeo(form.SearchPhotosGeo{Scope: smart.AlbumUID, Query: "person:Zebra", Count: 10}, admin)
 		require.NoError(t, err)
 		uids := make([]string, 0, len(results))
 		for _, r := range results {
@@ -410,15 +459,30 @@ func TestClearStoredPhotoGroups(t *testing.T) {
 		clearStoredPhotoGroups(&f, filter)
 		assert.Equal(t, form.SearchPhotos{Color: "red"}, f, filter)
 	}
+	for _, filter := range []string{"stackable:true", "unstacked:true"} {
+		f := form.SearchPhotos{Stackable: true, Unstacked: true, Year: "2020"}
+		clearStoredPhotoGroups(&f, filter)
+		assert.Equal(t, form.SearchPhotos{Year: "2020"}, f, filter)
+	}
+	for _, filter := range []string{"2019", "Wi"} {
+		f := form.SearchPhotos{Title: "Tall", Caption: "true", Description: "x", Year: "2020"}
+		clearStoredPhotoGroups(&f, filter)
+		assert.Equal(t, form.SearchPhotos{Year: "2020"}, f, filter)
+	}
+	for _, filter := range []string{"title:Lake", "caption:Lake", "Wi title:Lake", "beach"} {
+		f := form.SearchPhotos{Caption: "true", Year: "2020"}
+		clearStoredPhotoGroups(&f, filter)
+		assert.Equal(t, form.SearchPhotos{Caption: "true", Year: "2020"}, f, filter)
+	}
 	t.Run("Private", func(t *testing.T) {
 		f := form.SearchPhotos{Public: true, Year: "2020"}
 		clearStoredPhotoGroups(&f, "private:true")
 		assert.Equal(t, form.SearchPhotos{Year: "2020"}, f)
 	})
 	t.Run("Unrelated", func(t *testing.T) {
-		f := form.SearchPhotos{Type: "image", Portrait: true, S2: "47", Mono: true, Public: true}
+		f := form.SearchPhotos{Type: "image", Portrait: true, S2: "47", Mono: true, Public: true, Title: "Tall", Stackable: true}
 		clearStoredPhotoGroups(&f, "path:2020 public:true country:de year:2019 beach")
-		assert.Equal(t, form.SearchPhotos{Type: "image", Portrait: true, S2: "47", Mono: true, Public: true}, f)
+		assert.Equal(t, form.SearchPhotos{Type: "image", Portrait: true, S2: "47", Mono: true, Public: true, Title: "Tall", Stackable: true}, f)
 	})
 }
 
@@ -482,6 +546,18 @@ func TestPhotosStoredFilterGroups(t *testing.T) {
 	})
 	t.Run("Private", func(t *testing.T) {
 		assert.Equal(t, []string{tall.PhotoUID}, search(private.AlbumUID, "public:true"))
+	})
+	t.Run("TitleFallback", func(t *testing.T) {
+		fallback := allowedFilterAlbum(t, "Stored Fallback "+rnd.Base36(6), entity.AlbumMoment, "path:"+base+" Wi")
+		assert.Equal(t, []string{wide.PhotoUID}, search(fallback.AlbumUID, ""))
+		for _, q := range []string{"title:Tall", "caption:true", "description:Tall", "description:false"} {
+			assert.Equal(t, []string{wide.PhotoUID}, search(fallback.AlbumUID, q), q)
+		}
+
+		results, err := UserPhotosGeo(form.SearchPhotosGeo{Scope: fallback.AlbumUID, Query: "title:Tall", Count: 10}, admin)
+		require.NoError(t, err)
+		require.Len(t, results, 1)
+		assert.Equal(t, wide.PhotoUID, results[0].PhotoUID)
 	})
 	t.Run("Geo", func(t *testing.T) {
 		results, err := UserPhotosGeo(form.SearchPhotosGeo{Scope: landscape.AlbumUID, Query: "portrait:true", Count: 10}, admin)
