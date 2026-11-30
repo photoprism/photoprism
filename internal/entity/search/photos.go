@@ -102,8 +102,9 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		form.ClearDetail(&frm)
 		frm.Faces = allowedFaces(frm.Faces)
 
-		if album.AlbumFilter != "" {
-			clearStoredPhotoGroups(&frm, album.AlbumFilter)
+		// Request text filters must not replace the album's title and caption fallback.
+		if album.AlbumFilter != "" && albumTextFallback(album.AlbumFilter) {
+			frm.Title, frm.Caption, frm.Description = "", "", ""
 		}
 	}
 
@@ -408,10 +409,8 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 	s = searchPhotoWords(s, &frm)
 
 	if userWords != "" {
-		user := frm
-		user.Query = userWords
-		s = searchPhotoWords(s, &user)
-		applyUserPhotoTerms(&frm, user, frm.Filter)
+		frm.Query = userWords
+		s = searchPhotoWords(s, &frm)
 	}
 
 	// Search for one or more keywords.
