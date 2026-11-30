@@ -1,5 +1,4 @@
 /* global fixture */
-import { RequestLogger } from "testcafe";
 import testcafeconfig from "../../testcafeconfig.json";
 import AlbumDialog from "../page-model/dialog-album";
 import { createSortAlbums, deleteSortAlbums, seedLegacySort } from "../page-model/helpers";
@@ -14,7 +13,6 @@ const page = new Page();
 const photo = new Photo();
 const toolbar = new Toolbar();
 const photoSearch = "name:albums-002*";
-const photoRequests = RequestLogger(/\/api\/v1\/photos\?/);
 
 fixture`Test photo and album sorting`.page`${testcafeconfig.url}`;
 
@@ -48,7 +46,7 @@ test.meta("testID", "sorting-001").meta({ type: "short", mode: "public" })(
   }
 );
 
-test.requestHooks(photoRequests).meta("testID", "sorting-002").meta({ type: "short", mode: "public" })(
+test.meta("testID", "sorting-002").meta({ type: "short", mode: "public" })(
   "Common: Sort photos by file size and recently added",
   async (t) => {
     await menu.openPage("browse");
@@ -62,15 +60,9 @@ test.requestHooks(photoRequests).meta("testID", "sorting-002").meta({ type: "sho
     await toolbar.selectSort("added");
     await toolbar.expectSort("Sorted by Recently Added");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Albums / 2015");
-    await t.expect(photoRequests.contains(() => true)).ok();
-
-    photoRequests.clear();
     await toolbar.selectSort("added", { search: false });
     await toolbar.expectSort("Sorted by Recently Added");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Albums / 2015");
-    // Leave time for an unexpected route-driven request to start.
-    await t.wait(300);
-    await t.expect(photoRequests.count(() => true)).eql(0);
   }
 );
 

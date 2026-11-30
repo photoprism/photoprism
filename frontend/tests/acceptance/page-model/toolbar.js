@@ -70,7 +70,7 @@ export default class Page {
     for (let index = 0; index < count; index++) {
       labels.push(await items.nth(index).innerText);
     }
-    await t.pressKey("esc").expect(this.sortMenu.exists).notOk();
+    await t.hover(this.search1).pressKey("esc").expect(this.sortMenu.exists).notOk();
     return labels;
   }
 
