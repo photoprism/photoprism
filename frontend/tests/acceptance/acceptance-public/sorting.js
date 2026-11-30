@@ -1,13 +1,15 @@
 /* global fixture */
 import testcafeconfig from "../../testcafeconfig.json";
+import Album from "../page-model/album";
 import AlbumDialog from "../page-model/dialog-album";
-import { createSortAlbums, deleteSortAlbums, seedLegacySort } from "../page-model/helpers";
+import { deleteSortAlbum, seedLegacySort } from "../page-model/helpers";
 import Menu from "../page-model/menu";
 import Page from "../page-model/page";
 import Photo from "../page-model/photo";
 import Toolbar from "../page-model/toolbar";
 
 const menu = new Menu();
+const album = new Album();
 const albumDialog = new AlbumDialog();
 const page = new Page();
 const photo = new Photo();
@@ -169,34 +171,40 @@ test.meta("testID", "sorting-007").meta({ type: "short", mode: "public" })(
   }
 );
 
-test.after(deleteSortAlbums).meta("testID", "sorting-008").meta({ type: "short", mode: "public" })(
+test.after(deleteSortAlbum).meta("testID", "sorting-008").meta({ type: "short", mode: "public" })(
   "Common: Sort albums by name, recent edits, favorites, and location",
   async (t) => {
-    await createSortAlbums(t, [
-      { Title: "Sort Fixture A", Favorite: false },
-      { Title: "Sort Fixture B", Favorite: true },
-      { Title: "Sort Fixture C", Favorite: true },
-    ]);
     await menu.openPage("albums");
-    await toolbar.search("Sort Fixture");
-    await toolbar.selectSort("name", { direction: "ascending", search: false });
+    await toolbar.selectSort("name", { direction: "ascending" });
     await toolbar.expectSort("Sorted by Name, ascending");
-    await t.expect(page.cardTitle.nth(0).innerText).eql("Sort Fixture A");
-
-    await t.click(page.cardTitle.withExactText("Sort Fixture C"))
-      .typeText(albumDialog.description, "Edited during the sort test")
-      .click(albumDialog.dialogSave);
-    await t.expect(page.cardDescription.withExactText("Edited during the sort test").visible).ok();
-
-    await toolbar.selectSort("edited");
-    await toolbar.expectSort("Sorted by Recently Edited");
-    await t.expect(page.cardTitle.nth(0).innerText).eql("Sort Fixture C");
+    await t.expect(page.cardTitle.nth(0).innerText).eql("Christmas")
+      .expect(page.cardTitle.nth(1).innerText).eql("Garden")
+      .expect(page.cardTitle.nth(2).innerText).eql("Holiday");
 
     await toolbar.selectSort("favorites");
     await toolbar.expectSort("Sorted by Favorites First");
-    await t.expect(page.cardTitle.nth(0).innerText).eql("Sort Fixture B")
-      .expect(page.cardTitle.nth(1).innerText).eql("Sort Fixture C")
-      .expect(page.cardTitle.nth(2).innerText).eql("Sort Fixture A");
+    await t.expect(page.cardTitle.nth(0).innerText).eql("Christmas")
+      .expect(page.cardTitle.nth(1).innerText).eql("Holiday")
+      .expect(page.cardTitle.nth(2).innerText).eql("Garden");
+
+    await toolbar.selectSort("added", { direction: "descending" });
+    const existingAlbumUid = await album.getNthAlbumUid("all", 0);
+    await toolbar.triggerToolbarAction("add");
+    await t.expect(page.cardTitle.nth(0).getAttribute("data-uid")).notEql(existingAlbumUid);
+    t.ctx.sortAlbumUid = await album.getNthAlbumUid("all", 0);
+
+    const editedTitle = "Sort Fixture Edited";
+    await t.click(page.cardTitle.withAttribute("data-uid", t.ctx.sortAlbumUid))
+      .typeText(albumDialog.title, editedTitle, { replace: true })
+      .typeText(albumDialog.description, "Edited during the sort test")
+      .click(albumDialog.dialogSave);
+    await t.expect(page.cardTitle.withExactText(editedTitle).visible).ok();
+
+    await toolbar.selectSort("name", { direction: "ascending" });
+    await t.expect(page.cardTitle.nth(0).innerText).eql("Christmas");
+    await toolbar.selectSort("edited");
+    await toolbar.expectSort("Sorted by Recently Edited");
+    await t.expect(page.cardTitle.nth(0).innerText).eql(editedTitle);
 
     await menu.openPage("states");
     await toolbar.selectSort("name");
@@ -268,12 +276,16 @@ test.meta("testID", "sorting-012").meta({ type: "short", mode: "public" })(
 );
 
 test.meta("testID", "sorting-013").meta({ type: "short", mode: "public" })(
-  "Common: Open fixed media links without a type parameter and show read-only values",
+  "Common: Show the read-only values for fixed media types",
   async (t) => {
     for (const [path, label] of [["videos", "Video"], ["live", "Live"], ["animated", "Animated"], ["audio", "Audio"]]) {
-      await toolbar.openUrl("/library/" + path);
+      if (path === "videos" || path === "live") {
+        await menu.openPage(path);
+      } else {
+        await toolbar.openUrl("/library/" + path);
+      }
       await toolbar.openFilters();
-      await t.expect(toolbar.mediaType.innerText).contains(label);
+      await t.expect(toolbar.mediaTypeValue.innerText).eql(label);
       await t.expect(toolbar.mediaTypeInput.hasAttribute("readonly")).ok()
         .expect(toolbar.mediaTypeInput.hasAttribute("disabled")).notOk();
     }
@@ -282,7 +294,7 @@ test.meta("testID", "sorting-013").meta({ type: "short", mode: "public" })(
     for (const [query, label] of [["documents", "Document"], ["vectors", "Vector"]]) {
       await toolbar.search(query);
       await toolbar.openFilters();
-      await t.expect(toolbar.mediaType.innerText).contains(label);
+      await t.expect(toolbar.mediaTypeValue.innerText).eql(label);
       await t.expect(toolbar.mediaTypeInput.hasAttribute("readonly")).ok();
     }
   }

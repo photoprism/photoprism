@@ -13,6 +13,7 @@ export default class Page {
     this.sortMenu = Selector(".p-sort-menu__list").filterVisible();
     this.mediaType = Selector("div.p-media-type-select");
     this.mediaTypeInput = this.mediaType.find('input:not([type="hidden"])');
+    this.mediaTypeValue = this.mediaType.find(".v-select__selection-text");
     this.year = Selector("div.p-year-select");
     this.searchFiltersAction = Selector(".input-search .action-search-filters");
     this.sharedAlbumToolbar = Selector(".p-album-toolbar");

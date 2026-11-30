@@ -158,6 +158,55 @@ describe("page sort integration", () => {
       search.mockRestore();
     }
   });
+  it.each([[Photos, Photo], [Albums, Album]])("keeps the latest results when an earlier search finishes last", async (component, model) => {
+    const oldSearch = Promise.withResolvers();
+    const newSearch = Promise.withResolvers();
+    const search = vi.spyOn(model, "search").mockReturnValueOnce(oldSearch.promise).mockReturnValueOnce(newSearch.promise);
+    const stale = { UID: "pqmxlr7188hz4bin", Files: [] };
+    const latest = { UID: "pqmxlr7188hz4bip", Files: [] };
+    const state = {
+      filter: { q: "cat" }, lastFilter: {}, results: [], lightbox: { open: false },
+      $view: { wasBackwardNavigation: () => false },
+      $notify: { info: vi.fn() }, $gettext: (text) => text,
+      setOffset: vi.fn(), resetRestoreState: vi.fn(), hideExpansionPanel: vi.fn(), $nextTick: vi.fn(),
+      finishRestore: vi.fn(), reset: vi.fn(),
+      searchParams: () => ({ ...state.filter }),
+    };
+    try {
+      component.methods.search.call(state);
+      state.filter.q = "dog";
+      component.methods.search.call(state);
+      expect(search.mock.calls.map(([params]) => params.q)).toEqual(["cat", "dog"]);
+
+      newSearch.resolve({ models: [latest], count: 1, limit: 2, offset: 0 });
+      await flushPromises();
+      expect(state).toMatchObject({ results: [latest], loading: false, listen: true });
+
+      oldSearch.resolve({ models: [stale], count: 1, limit: 2, offset: 0 });
+      await flushPromises();
+      expect(state).toMatchObject({ results: [latest], loading: false, listen: true });
+      expect(state.reset).not.toHaveBeenCalled();
+    } finally {
+      search.mockRestore();
+    }
+  });
+  it.each([[Photos, Photo], [Albums, Album]])("does not paginate while the initial search is loading", async (component, model) => {
+    const search = vi.spyOn(model, "search").mockResolvedValue({ models: [], count: 0, limit: 2, offset: 0 });
+    const state = {
+      loading: true, scrollDisabled: false, listen: true, resultsRequest: Symbol(),
+      $view: { isHidden: () => false }, page: 0, batchSize: 2, offset: 0, results: [],
+      setOffset: vi.fn(), finishRestore: vi.fn(), $nextTick: vi.fn(),
+    };
+    const request = state.resultsRequest;
+    try {
+      component.methods.loadMore.call(state);
+      await flushPromises();
+      expect(search).not.toHaveBeenCalled();
+      expect(state).toMatchObject({ resultsRequest: request, scrollDisabled: false, listen: true });
+    } finally {
+      search.mockRestore();
+    }
+  });
   it.each([[Photos, Photo], [Albums, Album]])("finishes the initial load before filling a short page", async (component, model) => {
     const search = vi.spyOn(model, "search").mockResolvedValue({ models: ["first card"], count: 1, limit: 1, offset: 0 });
     const state = {
@@ -168,15 +217,14 @@ describe("page sort integration", () => {
       setOffset: vi.fn(), $nextTick: (callback) => Promise.resolve().then(callback),
       hideExpansionPanel: vi.fn(), resetRestoreState: vi.fn(), finishRestore: vi.fn(),
       persistRestoreState: vi.fn(), searchParams: () => ({ q: "cat" }),
-      loadMore: vi.fn(() => {
-        expect(state).toMatchObject({ loading: false, dirty: false, listen: true, results: ["first card"] });
-      }),
+      loadMore: vi.fn(() => ({ loading: state.loading, dirty: state.dirty, listen: state.listen, results: [...state.results] })),
     };
     state.loadMoreIfShort = component.methods.loadMoreIfShort.bind(state);
     try {
       component.methods.search.call(state);
       await flushPromises();
       expect(state.loadMore).toHaveBeenCalledOnce();
+      expect(state.loadMore).toHaveReturnedWith({ loading: false, dirty: false, listen: true, results: ["first card"] });
 
       state.loadMoreIfShort(state.resultsRequest);
       state.resultsRequest = Symbol();

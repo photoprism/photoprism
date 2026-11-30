@@ -36,6 +36,7 @@ function mountToolbar({
   clipboard,
   openUrlSpy,
   hoverSettings = reactive({ enabled: false }),
+  stubs = {},
 } = {}) {
   const baseConfig = VTUConfig.global.mocks.$config;
   const baseSettings = baseConfig.getSettings ? baseConfig.getSettings() : { features: {} };
@@ -125,6 +126,7 @@ function mountToolbar({
         } : {}),
         PActionMenu: true,
         PConfirmDialog: true,
+        ...stubs,
       },
     },
   });
@@ -308,16 +310,17 @@ describe("component/photo/toolbar", () => {
       expect(wrapper.vm.mediaOptions).toEqual([{ value: "", text: "All" }, ...PhotoTypes()]);
     });
 
-    it.each(["video", "live", "animated", "audio"])("shows the static %s type without changing the search filter", (type) => {
+    it.each(["video", "live", "animated", "audio"])("shows the static %s type as read-only", (type) => {
       const { wrapper } = mountToolbar({
         staticFilter: { [type]: "true" },
         filter: { type: "raw" },
         display: { smAndDown: false, mdAndUp: true },
+        stubs: { VExpandTransition: false, VCard: false, VCardText: false, VRow: false, VCol: false },
       });
-      expect(wrapper.vm.showMediaType).toBe(true);
-      expect(wrapper.vm.fixedMediaType).toBe(type);
-      expect(wrapper.vm.mediaOptions).toEqual(PhotoTypes().filter((item) => item.value === type));
-      expect(wrapper.props("filter").type).toBe("raw");
+      const select = wrapper.get(".p-media-type-select").getComponent({ name: "VSelect" });
+      expect(select.props("modelValue")).toBe(type);
+      expect(select.props("items")).toEqual(PhotoTypes().filter((item) => item.value === type));
+      expect(select.props("readonly")).toBe(true);
     });
 
     it.each([

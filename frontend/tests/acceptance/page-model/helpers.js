@@ -10,23 +10,13 @@ export const seedLegacySort = ClientFunction((orderKey, reverseKey) => {
   localStorage.removeItem(prefix + reverseKey);
 });
 
-// createSortAlbums creates the albums used to compare sort orders.
-export async function createSortAlbums(t, albums) {
-  t.ctx.sortAlbumUids = [];
-  for (const album of albums) {
-    const response = await t.request({ url: `${testcafeconfig.api}albums`, method: "post", body: album });
-    await t.expect([200, 201]).contains(response.status);
-    t.ctx.sortAlbumUids.push(response.body.UID);
-  }
-}
-
-// deleteSortAlbums removes the albums created for the sort test.
-export async function deleteSortAlbums(t) {
-  if (t.ctx.sortAlbumUids?.length) {
+// deleteSortAlbum removes the album created for the sort test.
+export async function deleteSortAlbum(t) {
+  if (t.ctx.sortAlbumUid) {
     const response = await t.request({
       url: `${testcafeconfig.api}batch/albums/delete`,
       method: "post",
-      body: { albums: t.ctx.sortAlbumUids },
+      body: { albums: [t.ctx.sortAlbumUid] },
     });
     await t.expect(response.status).eql(200);
   }
