@@ -25,6 +25,9 @@ type Options struct {
 	Duration    time.Duration // See https://ffmpeg.org/ffmpeg.html#Main-options
 	MovFlags    string        // FFmpeg "-movflags" value for the MP4 muxer (e.g. "use_metadata_tags+faststart"). See https://ffmpeg.org/ffmpeg-formats.html#Options-12
 	VideoTag    string        // FFmpeg "-tag:v" override (e.g. "hvc1" for HEVC in MP4/MOV containers)
+	Orientation int           // Exif orientation of the decoded frames, 0 if unknown: VA-API then keeps them in system memory, Quick Sync does not rotate them.
+	Crop        Crop          // Container cropping of the decoded frames, applied by Quick Sync on the GPU and by FFmpeg in system memory.
+	CodecCrop   *Crop         // Bitstream cropping of the decoded frames, e.g. the padding of 1080p H.264, nil if unknown; hardware frames may not apply it.
 	V360        string        // Optional FFmpeg "v360" filter applied before scaling, e.g. to dewarp dual-fisheye 360° video to equirectangular. See https://ffmpeg.org/ffmpeg-filters.html#v360
 	Title       string
 	Description string
@@ -135,10 +138,36 @@ func (o *Options) VideoFilter(format PixelFormat) string {
 	case "":
 		return prefix + fmt.Sprintf("scale='if(gte(iw,ih), min(%d, iw), -2):if(gte(iw,ih), -2, min(%d, ih))'", o.SizeLimit, o.SizeLimit)
 	case FormatQSV:
-		return prefix + fmt.Sprintf("scale_qsv=w='if(gte(iw,ih), min(%d, iw), -1)':h='if(gte(iw,ih), -1, min(%d, ih))':format=nv12", o.SizeLimit, o.SizeLimit)
+		return prefix + o.qsvCropFilter() + fmt.Sprintf("scale_qsv=w='if(gte(iw,ih), min(%d, iw), -1)':h='if(gte(iw,ih), -1, min(%d, ih))':format=nv12", o.SizeLimit, o.SizeLimit) +
+			transposeFilter("vpp_qsv=transpose=%d", QsvTransposeDir(o.Orientation))
+	case FormatVAAPI:
+		// Frames that were decoded in software are uploaded first, while "hwupload" passes VA-API surfaces through.
+		return prefix + fmt.Sprintf("format=nv12|vaapi,hwupload,scale_vaapi=w='if(gte(iw,ih), min(%d, iw), -2)':h='if(gte(iw,ih), -2, min(%d, ih))':format=nv12", o.SizeLimit, o.SizeLimit) +
+			transposeFilter("transpose_vaapi=dir=%d", TransposeDir(o.Orientation))
 	}
 
 	return prefix + fmt.Sprintf("scale='if(gte(iw,ih), min(%d, iw), -2):if(gte(iw,ih), -2, min(%d, ih))',format=%s", o.SizeLimit, o.SizeLimit, format)
+}
+
+// transposeFilter returns the given hardware transpose filter with a leading comma, or an empty
+// string if the direction is negative because the frames are already upright.
+func transposeFilter(format string, dir int) string {
+	if dir < 0 {
+		return ""
+	}
+
+	return "," + fmt.Sprintf(format, dir)
+}
+
+// qsvCropFilter returns the "vpp_qsv" filter that applies the Crop, with a trailing comma, or an empty string.
+func (o *Options) qsvCropFilter() string {
+	if o.Crop.IsZero() {
+		return ""
+	}
+
+	c := o.Crop
+
+	return fmt.Sprintf("vpp_qsv=cw=iw-%d:ch=ih-%d:cx=%d:cy=%d,", c.Left+c.Right, c.Top+c.Bottom, c.Left, c.Top)
 }
 
 // QvQuality returns the video encoding quality as "-q:v" parameter string.

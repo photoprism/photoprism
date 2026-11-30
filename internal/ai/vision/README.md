@@ -1,6 +1,6 @@
 ## PhotoPrism — Vision Package
 
-**Last Updated:** October 27, 2026
+**Last Updated:** November 29, 2026
 
 ### Overview
 
@@ -274,6 +274,7 @@ Missing artifacts and initialization failures do not change saved disablement. I
 - List models: `photoprism vision ls` (shows resolved IDs, engines, the ONNX execution provider of local models, options, run mode, effective enabled status, artifact installation status). Text and Markdown output has two tables: `VISION MODELS` lists the configured models except local face entries, and `FACE DETECTION & RECOGNITION` lists the detector `PHOTOPRISM_FACE_DETECTOR` selects and the embedding model `PHOTOPRISM_FACE_MODEL` selects, with their role, the `PHOTOPRISM_FACE_RUN` schedule, and the option that selects them. A face entry with a service endpoint stays in the first table, and the recognition row then names the `face-model` its vectors are recorded under. `--csv`, `--tsv`, and `--json` return one flat list with an `Option` column (`vision-yaml`, `face-detector`, or `face-model`).
 - Check status: `photoprism vision status` (`config` is an alias) states which model generates labels, NSFW flags, and captions, when it runs, and whether uploads are screened, followed by the related options and the NSFW thresholds in effect. `photoprism config` lists the `labels-model` and `nsfw-model` options as set, without the models they select.
 - Run a model: `photoprism vision run -m labels --count 5` (`--force` replaces existing data where the model supports it and the source priority is equal or higher). A requested model that cannot run is skipped with the reason, for example `detect-nsfw is off` for `-m nsfw`.
+- Remove generated data: `photoprism vision reset -m labels -s image --yes`. Both commands process all pictures matching the filter unless `--count` limits them. The matches are collected page by page before any picture is changed, so pictures that stop matching the filter as they are processed, as with `caption:false` or `label:` filters, do not shift later pages.
 - Validate config: `photoprism vision ls --json` to confirm env-expanded values without triggering calls.
 
 ### When to Choose Each Engine

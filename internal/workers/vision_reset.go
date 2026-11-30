@@ -12,8 +12,6 @@ import (
 	"github.com/photoprism/photoprism/internal/ai/vision"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
-	"github.com/photoprism/photoprism/internal/entity/search"
-	"github.com/photoprism/photoprism/internal/entity/sortby"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/internal/photoprism"
@@ -51,27 +49,13 @@ func (w *Vision) Reset(filter string, count int, models []string, provider strin
 	}
 
 	start := time.Now()
-	done := make(map[string]bool)
 
-	if count < 1 || count > search.MaxResults {
-		count = search.MaxResults
-	}
-
-	frm := form.SearchPhotos{
-		Query:   filter,
-		Primary: true,
-		Merged:  false,
-		Count:   count,
-		Offset:  0,
-		Order:   sortby.Added,
-	}
-
-	photos, _, queryErr := search.Photos(frm)
+	pictures, queryErr := findVisionPictures(form.SearchPhotos{Query: filter}, count)
 	if queryErr != nil {
 		return queryErr
 	}
 
-	if len(photos) == 0 {
+	if len(pictures) == 0 {
 		log.Info("vision: no pictures to reset")
 		return nil
 	}
@@ -82,15 +66,10 @@ func (w *Vision) Reset(filter string, count int, models []string, provider strin
 		resetCaptionsCount int
 	)
 
-	for _, photo := range photos {
-		if done[photo.PhotoUID] {
-			continue
-		}
-		done[photo.PhotoUID] = true
-
-		m, loadErr := query.PhotoByUID(photo.PhotoUID)
+	for _, picture := range pictures {
+		m, loadErr := query.PhotoByUID(picture.UID)
 		if loadErr != nil {
-			log.Errorf("vision: failed to load %s (%s)", photo.PhotoUID, loadErr)
+			log.Errorf("vision: failed to load %s (%s)", picture.UID, loadErr)
 			continue
 		}
 
