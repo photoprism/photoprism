@@ -85,12 +85,13 @@ func SaveFlag(usage string) *cli.BoolFlag {
 }
 
 // PicturesCountFlag returns a shared flag definition limiting how many pictures a batch operation processes.
-// Its default of 0 processes all matching pictures.
+// Its default of -1 processes all matching pictures, like any other value below 1.
 func PicturesCountFlag() *cli.IntFlag {
 	return &cli.IntFlag{
 		Name:    "count",
 		Aliases: []string{"n"},
-		Usage:   "maximum `NUMBER` of pictures to be processed (0 for all)",
+		Usage:   "maximum `NUMBER` of pictures to be processed (-1 for all)",
+		Value:   -1,
 	}
 }
 
