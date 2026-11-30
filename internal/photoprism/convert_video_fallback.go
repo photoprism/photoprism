@@ -2,6 +2,7 @@ package photoprism
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -33,6 +34,11 @@ var transcodeDriverContexts = map[encode.Encoder][]string{
 	encode.NvidiaAvc: {"h264_nvenc"},
 }
 
+// transcodeDeviceEncoders are the encoders whose commands create no hardware device other than their own, so
+// that a device FFmpeg could not create, which it reports without a log context, is theirs. NVENC is not one,
+// since its "-hwaccel auto" probe may fail to create other devices and then continue.
+var transcodeDeviceEncoders = []encode.Encoder{encode.IntelAvc, encode.VaapiAvc}
+
 var (
 	// transcodeFallbacks remembers the hardware encoders that failed since they last succeeded.
 	transcodeFallbacks   = make(map[encode.Encoder]struct{})
@@ -43,10 +49,14 @@ var (
 )
 
 // transcodeDriversMissing reports whether FFmpeg's error output shows that a hardware encoder could not be
-// initialized, as when its drivers or runtime libraries are missing.
+// initialized, as when its drivers, runtime libraries or device are missing.
 func transcodeDriversMissing(encoder encode.Encoder, outputs ...string) bool {
 	for _, output := range outputs {
 		for line := range strings.Lines(output) {
+			if transcodeDeviceFailed(line) && slices.Contains(transcodeDeviceEncoders, encoder) {
+				return true
+			}
+
 			if !transcodeDriverContext(encoder, line) {
 				continue
 			}
@@ -72,6 +82,24 @@ func transcodeDriverContext(encoder encode.Encoder, line string) bool {
 	name, _, found := strings.Cut(line[1:], " @ ")
 
 	return found && slices.Contains(transcodeDriverContexts[encoder], name)
+}
+
+// transcodeDeviceFailed reports whether a line of FFmpeg output is its message for a hardware device that could
+// not be created, such as "Device creation failed: -542398533." when no GPU device is accessible.
+func transcodeDeviceFailed(line string) bool {
+	code, found := strings.CutPrefix(strings.TrimRight(line, "\r\n"), "Device creation failed: ")
+
+	if !found {
+		return false
+	}
+
+	code, found = strings.CutSuffix(code, ".")
+
+	if _, err := strconv.Atoi(code); !found || err != nil {
+		return false
+	}
+
+	return true
 }
 
 // firstTranscodeDriverWarning reports whether missing drivers have not yet been reported for the encoder in

@@ -80,6 +80,25 @@ Device creation failed: -5.
 [vist#0:1/h264 @ 0x563e5a3c5000] [dec:h264_qsv @ 0x563e5a3c6000] No device available for decoder: device type qsv needed for codec h264_qsv.
 `
 
+// vaapiDeviceOutput is the output of FFmpeg 8.1.2 for VA-API without an accessible GPU device.
+const vaapiDeviceOutput = `Device creation failed: -542398533.
+Failed to set value 'vaapi=va' for option 'init_hw_device': Generic error in an external library
+Error parsing global options: Generic error in an external library
+`
+
+// qsvDeviceOutput is the output of FFmpeg 8.1.2 for Quick Sync without an accessible GPU device.
+const qsvDeviceOutput = `Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'hevc.mp4':
+  Metadata:
+    major_brand     : isom
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 2113 kb/s
+  Stream #0:0[0x1](und): Video: hevc (Main) (hvc1 / 0x31637668), yuv420p(tv, progressive), 1280x720, 2110 kb/s, 30 fps
+Device creation failed: -542398533.
+[vist#0:0/hevc @ 0x5724e7d7c540] [dec:hevc_qsv @ 0x5724e7d7c140] No device available for decoder: device type qsv needed for codec hevc_qsv.
+[vist#0:0/hevc @ 0x5724e7d7c540] [dec:hevc_qsv @ 0x5724e7d7c140] Hardware device setup failed for decoder: Generic error in an external library
+Error opening output file out.mp4.
+Error opening output files: Generic error in an external library
+`
+
 func TestTranscodeDriversMissing(t *testing.T) {
 	t.Run("Patterns", func(t *testing.T) {
 		for _, tc := range []struct {
@@ -98,6 +117,11 @@ func TestTranscodeDriversMissing(t *testing.T) {
 			{encode.NvidiaAvc, "[h264_nvenc @ 0x55] The minimum required Nvidia driver for nvenc is 570.0 or newer\n"},
 			{encode.NvidiaAvc, "[h264_nvenc @ 0x55] Driver does not support the required nvenc API version. Required: 13.0 Found: 12.1\n"},
 			{encode.VaapiAvc, "[h264_vaapi @ 0x55] No VA display found for device /dev/dri/renderD129."},
+			{encode.IntelAvc, "[QSV @ 0x56d52d7a5480] Error creating a MFX session: -9.\n"},
+			{encode.IntelAvc, "[VAAPI @ 0x563e5a3c4f40] Failed to initialise VAAPI connection: -1 (unknown libva error).\n"},
+			{encode.VaapiAvc, vaapiDeviceOutput},
+			{encode.IntelAvc, qsvDeviceOutput},
+			{encode.IntelAvc, "Device creation failed: -542398533.\r\n"},
 		} {
 			assert.True(t, transcodeDriversMissing(tc.encoder, tc.output), tc.output)
 		}
@@ -118,9 +142,20 @@ func TestTranscodeDriversMissing(t *testing.T) {
 	t.Run("NvidiaDecoderProbe", func(t *testing.T) {
 		assert.False(t, transcodeDriversMissing(encode.NvidiaAvc, "[VAAPI @ 0x5d] Failed to initialise VAAPI connection: -1 (unknown libva error).\nUsing auto hwaccel type cuda with new default device.\n[h264_nvenc @ 0x55] OpenEncodeSessionEx failed: incompatible client key (21)\n"))
 	})
+	t.Run("NvidiaDeviceProbe", func(t *testing.T) {
+		assert.False(t, transcodeDriversMissing(encode.NvidiaAvc, vaapiDeviceOutput))
+		assert.False(t, transcodeDriversMissing(encode.NvidiaAvc, qsvDeviceOutput))
+	})
 	t.Run("OtherEncoder", func(t *testing.T) {
-		assert.False(t, transcodeDriversMissing(encode.VaapiAvc, qsvRuntimeOutput))
+		assert.False(t, transcodeDriversMissing(encode.VaapiAvc, "[QSV @ 0x56d52d7a5480] Error creating a MFX session: -9.\n"))
 		assert.False(t, transcodeDriversMissing(encode.SoftwareAvc, qsvRuntimeOutput))
+		assert.False(t, transcodeDriversMissing(encode.SoftwareAvc, vaapiDeviceOutput))
+		assert.False(t, transcodeDriversMissing(encode.VulkanAvc, vaapiDeviceOutput))
+	})
+	t.Run("DeviceMessageInPath", func(t *testing.T) {
+		assert.False(t, transcodeDriversMissing(encode.VaapiAvc, "Device creation failed: -5.mp4: Invalid data found when processing input\n"))
+		assert.False(t, transcodeDriversMissing(encode.IntelAvc, "Input #0, mov,mp4,m4a,3gp,3g2,mj2, from '/photos/Device creation failed: -5.':\n"))
+		assert.False(t, transcodeDriversMissing(encode.IntelAvc, "  Metadata:\n    title           : Device creation failed: -5.\n"))
 	})
 	t.Run("Metadata", func(t *testing.T) {
 		assert.False(t, transcodeDriversMissing(encode.IntelAvc, "Input #0, mov,mp4,m4a,3gp,3g2,mj2, from '/photos/Error creating a MFX session.mp4':\n  Metadata:\n    title           : [QSV @ 0x1] Error creating a MFX session\n"))
@@ -148,6 +183,24 @@ func TestTranscodeDriverContext(t *testing.T) {
 		assert.False(t, transcodeDriverContext(encode.SoftwareAvc, "[QSV @ 0x55] Error creating a MFX session"))
 		assert.False(t, transcodeDriverContext(encode.IntelAvc, "[QSV] Error"))
 		assert.False(t, transcodeDriverContext(encode.IntelAvc, ""))
+	})
+}
+
+func TestTranscodeDeviceFailed(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		assert.True(t, transcodeDeviceFailed("Device creation failed: -542398533.\n"))
+		assert.True(t, transcodeDeviceFailed("Device creation failed: -22."))
+		assert.True(t, transcodeDeviceFailed("Device creation failed: -5.\r\n"))
+	})
+	t.Run("Invalid", func(t *testing.T) {
+		assert.False(t, transcodeDeviceFailed("Device creation failed: -5.mp4: Invalid data found when processing input\n"))
+		assert.False(t, transcodeDeviceFailed("Device creation failed: -5"))
+		assert.False(t, transcodeDeviceFailed("Device creation failed: ."))
+		assert.False(t, transcodeDeviceFailed("Device creation failed."))
+		assert.False(t, transcodeDeviceFailed("/photos/Device creation failed: -5."))
+		assert.False(t, transcodeDeviceFailed("    title           : Device creation failed: -5."))
+		assert.False(t, transcodeDeviceFailed("[VAAPI @ 0x55] Device creation failed: -5."))
+		assert.False(t, transcodeDeviceFailed(""))
 	})
 }
 
@@ -288,6 +341,20 @@ func TestConvert_ToAvc_DriverWarning(t *testing.T) {
 		fakeFFmpegRules(t, conf, fakeFFmpegRule{pattern: "h264_vaapi", stderr: vaapiDriver, code: 1})
 		require.True(t, transcode(t, encode.VaapiAvc))
 		assert.Len(t, transcodeDriverWarningsLogged(hook, encode.VaapiAvc), 1)
+	})
+	t.Run("VaapiDevice", func(t *testing.T) {
+		resetTranscodeFallbacks()
+		hook.Reset()
+		fakeFFmpegRules(t, conf, fakeFFmpegRule{pattern: "h264_vaapi", stderr: vaapiDeviceOutput, code: 187})
+		require.True(t, transcode(t, encode.VaapiAvc))
+		assert.Len(t, transcodeDriverWarningsLogged(hook, encode.VaapiAvc), 1)
+	})
+	t.Run("QuickSyncDevice", func(t *testing.T) {
+		resetTranscodeFallbacks()
+		hook.Reset()
+		fakeFFmpegRules(t, conf, fakeFFmpegRule{pattern: "h264_qsv", stderr: qsvDeviceOutput, code: 187})
+		require.True(t, transcode(t, encode.IntelAvc))
+		assert.Len(t, transcodeDriverWarningsLogged(hook, encode.IntelAvc), 1)
 	})
 	t.Run("VaapiGpuFrames", func(t *testing.T) {
 		resetTranscodeFallbacks()
