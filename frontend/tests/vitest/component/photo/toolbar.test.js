@@ -278,7 +278,11 @@ describe("component/photo/toolbar", () => {
       const { wrapper } = mountToolbar({ display: { smAndDown: true, mdAndUp: false } });
       expect(wrapper.findComponent({ name: "VBtnToggle" }).exists()).toBe(false);
       expect(wrapper.find(".action-view").exists()).toBe(true);
-      expect(wrapper.vm.viewOptions.map((item) => item.icon)).toEqual(["mdi-view-comfy", "mdi-view-column", "mdi-view-list"]);
+      expect(wrapper.vm.viewOptions.map((item) => item.icon)).toEqual(["mdi-view-column", "mdi-view-list", "mdi-view-comfy"]);
+    });
+    it("omits List from the compact menu when disabled", () => {
+      const { wrapper } = mountToolbar({ display: { smAndDown: true, mdAndUp: false }, searchOverrides: { listView: false } });
+      expect(wrapper.vm.viewOptions.map((item) => item.value)).toEqual(["cards", "mosaic"]);
     });
     it("retains the view toggle on larger displays", () => {
       const { wrapper } = mountToolbar({ display: { smAndDown: false, mdAndUp: true } });
@@ -304,9 +308,16 @@ describe("component/photo/toolbar", () => {
       expect(wrapper.vm.mediaOptions).toEqual([{ value: "", text: "All" }, ...PhotoTypes()]);
     });
 
-    it.each(["video", "live", "animated", "audio", "type"])("hides the selector for fixed %s pages", (key) => {
-      const { wrapper } = mountToolbar({ staticFilter: { [key]: "true" } });
-      expect(wrapper.vm.showMediaType).toBe(false);
+    it.each(["video", "live", "animated", "audio"])("shows the static %s type without changing the search filter", (type) => {
+      const { wrapper } = mountToolbar({
+        staticFilter: { [type]: "true" },
+        filter: { type: "raw" },
+        display: { smAndDown: false, mdAndUp: true },
+      });
+      expect(wrapper.vm.showMediaType).toBe(true);
+      expect(wrapper.vm.fixedMediaType).toBe(type);
+      expect(wrapper.vm.mediaOptions).toEqual(PhotoTypes().filter((item) => item.value === type));
+      expect(wrapper.props("filter").type).toBe("raw");
     });
 
     it.each([
@@ -319,11 +330,14 @@ describe("component/photo/toolbar", () => {
       expect(wrapper.vm.mediaOptions.map((item) => item.value)).toEqual(values);
     });
 
-    it.each(["vectors", "documents"])("hides the selector on %s and updates after navigation", async (q) => {
+    it.each([["vectors", "vector"], ["documents", "document"]])("shows only the named type for %s and updates after navigation", async (q, type) => {
       const { wrapper } = mountToolbar({ filter: { q } });
-      expect(wrapper.vm.showMediaType).toBe(false);
-      await wrapper.setProps({ filter: { q: "cats" } });
       expect(wrapper.vm.showMediaType).toBe(true);
+      expect(wrapper.vm.fixedMediaType).toBe(type);
+      expect(wrapper.vm.mediaOptions.map((item) => item.value)).toEqual([type]);
+      await wrapper.setProps({ filter: { q: "cats" } });
+      expect(wrapper.vm.fixedMediaType).toBe("");
+      expect(wrapper.vm.mediaOptions).toEqual([{ value: "", text: "All" }, ...PhotoTypes()]);
     });
 
     it.each(["live", "raw", "animated", "audio", "video", "monochrome", "cats documents"])("keeps the selector and selected RAW for search %s", async (q) => {

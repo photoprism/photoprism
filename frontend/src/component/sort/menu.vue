@@ -14,7 +14,7 @@
         <v-icon v-if="active?.direction" :icon="ascending ? 'mdi-arrow-up' : 'mdi-arrow-down'" size="small"></v-icon>
       </v-btn>
     </template>
-    <v-list class="action-menu__list" slim nav density="compact" role="group" :aria-label="$gettext('Sort Order')" bg-color="navigation">
+    <v-list class="action-menu__list p-sort-menu__list" slim nav density="compact" role="group" :aria-label="$gettext('Sort Order')" bg-color="navigation">
       <v-list-subheader>{{ $gettext('Sort Order') }}</v-list-subheader>
       <div
         v-for="item in options"

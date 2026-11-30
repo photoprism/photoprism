@@ -1,6 +1,12 @@
 ## View Helper Guidelines
 
-**Last Updated:** October 23, 2026
+**Last Updated:** November 30, 2026
+
+### Sorting & Media Filters
+
+`sort.js` defines the shared sort choices, direction changes, and URL parameter handling for photo pages and album overviews. A URL order takes precedence over the saved preference for the current photo page or album type. Date Taken, Year, and Date use `newest` and `oldest` directly. Folders have both Date, which uses the folder's indexed date, and Date Created, which uses album creation order.
+
+`photo-types.js` scopes the toolbar's media choices and validates the URL type against them. The toolbar displays a read-only value when a page or named search fixes the media type. The value comes from that scope and does not add a type filter to the URL.
 
 ### Export Helpers
 

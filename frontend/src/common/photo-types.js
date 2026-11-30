@@ -1,15 +1,27 @@
 import { PhotoTypes } from "options/options";
 
+// enabled recognizes affirmative search filter values.
+function enabled(value) {
+  return value === true || value === "true" || value === 1 || value === "1";
+}
+
+// fixedPhotoType identifies the media type implied by a fixed filter or named search.
+export function fixedPhotoType(staticFilter = {}, query = "") {
+  const type = staticFilter.type || ["video", "live", "animated", "audio", "vector", "document", "raw"].find((key) => enabled(staticFilter[key]));
+  if (type) {
+    return type;
+  }
+  const search = typeof query === "string" ? query.trim().toLowerCase() : "";
+  if (search === "vectors") {
+    return "vector";
+  }
+  return search === "documents" ? "document" : "";
+}
+
 // photoTypeOptions limits the shared media types to the page's search scope.
 export function photoTypeOptions(staticFilter = {}, query = "") {
-  // enabled recognizes affirmative search filter values.
-  const enabled = (value) => value === true || value === "true" || value === 1 || value === "1";
   const fixedSearch = typeof query === "string" ? query.trim().toLowerCase() : "";
-  if (
-    staticFilter.type ||
-    ["video", "live", "animated", "audio", "vector", "document", "raw"].some((key) => enabled(staticFilter[key])) ||
-    ["vectors", "documents"].includes(fixedSearch)
-  ) {
+  if (fixedPhotoType(staticFilter, query)) {
     return [];
   }
   let allowed;

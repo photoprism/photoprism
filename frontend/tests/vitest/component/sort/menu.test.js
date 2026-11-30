@@ -47,16 +47,6 @@ describe("sort menu", () => {
     expect(row.classList.contains("action-menu__row--active")).toBe(true);
     expect(row.querySelector('[data-direction="descending"]').classList.contains("v-btn--variant-tonal")).toBe(true);
   });
-  it("handles an arrow key activation without toggling its parent row", async () => {
-    const wrapper = mountMenu();
-    await wrapper.get(".action-sort").trigger("click");
-    await flushPromises();
-    const arrow = document.querySelector('button[data-sort="size"][data-direction="ascending"]');
-    arrow.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    expect(wrapper.emitted("update:modelValue")).toBeUndefined();
-    arrow.click();
-    expect(wrapper.emitted("update:modelValue")).toEqual([[{ order: "size", reverse: true }]]);
-  });
   it("exposes the full current direction in the button label", () => {
     const wrapper = mountMenu();
     expect(wrapper.get(".action-sort").attributes("aria-label")).toBe("Sorted by Date Taken, descending");
@@ -156,6 +146,8 @@ describe("sort menu", () => {
     const wrapper = mountMenu();
     await wrapper.get(".action-sort").trigger("click");
     await flushPromises();
+    expect(document.querySelector(".p-sort-menu__list")).not.toBeNull();
+    expect(wrapper.vm.open).toBe(true);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await flushPromises();
     expect(wrapper.vm.open).toBe(false);

@@ -13,7 +13,7 @@ export function photoOptions(route) {
   ];
   if (route === "archive") {
     items.push({ value: "archived", text: $gettext("Recently Archived"), icon: "mdi-archive-outline" });
-  } else if (route === "browse" || route === "all") {
+  } else if (route !== "hidden" && route !== "review") {
     items.push(
       { value: "similar", text: $gettext("Visual Similarity"), icon: "mdi-image-search-outline" },
       { value: "relevance", text: $gettext("Most Relevant"), icon: "mdi-bullseye-arrow" }
@@ -28,7 +28,7 @@ export function albumOptions(type) {
     { value: "name", text: $gettext("Name"), icon: "mdi-format-letter-case", direction: "text" },
     { value: "added", text: $gettext("Date Created"), icon: "mdi-calendar-plus", direction: "date" },
   ];
-  if (type === "moment" || type === "month") {
+  if (type === "moment" || type === "month" || type === "folder") {
     items.push({ value: "newest", text: type === "moment" ? $gettext("Year") : $gettext("Date"), icon: "mdi-calendar", direction: "date" });
   }
   items.push({ value: "place", text: $gettext("Location"), icon: "mdi-map-marker-outline" });

@@ -11,17 +11,19 @@ const photos = photoOptions("browse");
 const albums = albumOptions("album");
 
 describe("sort options", () => {
-  it.each(["favorites", "videos", "live", "animated", "audio", "review", "hidden", "private", "unsorted", "media", "places_browse"])("limits special options on %s", (route) => {
+  it.each(["review", "hidden"])("limits special options on %s", (route) => {
     expect(photoOptions(route).map((item) => item.value)).toEqual(["newest", "title", "name", "size", "duration", "added", "edited"]);
   });
-  it("offers search and archive options only on the matching pages", () => {
+  it.each(["all", "favorites", "videos", "live", "animated", "audio", "private", "unsorted", "media", "places_browse"])("keeps relevance and similarity on %s", (route) => {
+    expect(photoOptions(route)).toEqual(photos);
+  });
+  it("offers search and archive options on the matching pages", () => {
     expect(photos.map((item) => item.value)).toEqual(["newest", "title", "name", "size", "duration", "added", "edited", "similar", "relevance"]);
-    expect(photoOptions("all")).toEqual(photos);
     expect(photoOptions("archive").map((item) => item.value)).toEqual(["newest", "title", "name", "size", "duration", "added", "edited", "archived"]);
   });
   it.each([
     ["album", ["name", "added", "place", "edited", "favorites"]],
-    ["folder", ["name", "added", "place", "favorites"]],
+    ["folder", ["name", "added", "newest", "place", "favorites"]],
     ["state", ["name", "added", "place", "favorites"]],
     ["moment", ["name", "added", "newest", "place", "favorites"]],
     ["month", ["name", "added", "newest", "place", "favorites"]],
@@ -32,6 +34,7 @@ describe("sort options", () => {
   it("labels moment years and calendar dates separately", () => {
     expect(albumOptions("moment")[2].text).toBe("Year");
     expect(albumOptions("month")[2].text).toBe("Date");
+    expect(albumOptions("folder")[2].text).toBe("Date");
   });
 });
 
@@ -71,11 +74,11 @@ describe("sort transitions and wire values", () => {
 });
 
 describe("legacy sort normalization", () => {
-  it.each(["album", "folder", "state"])("maps oldest/newest to creation dates for %s", (type) => {
+  it.each(["album", "state"])("maps oldest/newest to creation dates for %s", (type) => {
     expect(normalizeSort("oldest", false, albumOptions(type), "name")).toEqual({ order: "added", reverse: true });
     expect(normalizeSort("newest", false, albumOptions(type), "name")).toEqual({ order: "added", reverse: false });
   });
-  it.each(["moment", "month"])("keeps the dated sort on %s", (type) => {
+  it.each(["moment", "month", "folder"])("keeps the dated sort on %s", (type) => {
     expect(normalizeSort("oldest", false, albumOptions(type), "newest")).toEqual({ order: "oldest", reverse: false });
   });
   it("normalizes reversed date URLs and refuses unsupported menu values", () => {

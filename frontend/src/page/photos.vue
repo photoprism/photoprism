@@ -11,7 +11,8 @@
       :update-query="updateQuery"
       :on-close="onClose"
       :embedded="embedded"
-      :loading="loading || !listen"
+      :loading="loading"
+      :paginating="!listen"
       :sort-options="sortOptions"
       class="p-page__navigation"
     />
@@ -78,7 +79,7 @@ import PLoading from "component/loading.vue";
 import PScroll from "component/scroll.vue";
 import { photoOptions, photoSortKeys, resolveSort, sortParams } from "common/sort";
 import { getAppStorage } from "common/storage";
-import { photoTypeOptions } from "common/photo-types";
+import { fixedPhotoType, photoTypeOptions } from "common/photo-types";
 
 const appStorage = getAppStorage();
 
@@ -174,6 +175,7 @@ export default {
       canSearchPlaces: this.$config.allow("places", "search") && features.places,
       subscriptions: [],
       listen: false,
+      resultsRequest: null, // Identifies the request allowed to update results and loading state.
       dirty: false,
       complete: false,
       results: [],
@@ -295,7 +297,9 @@ export default {
   mounted() {
     this.$view.enter(this, this.$refs?.page);
   },
+  // beforeUnmount invalidates pending results and removes event subscriptions.
   beforeUnmount() {
+    this.resultsRequest = null;
     for (let i = 0; i < this.subscriptions.length; i++) {
       this.$event.unsubscribe(this.subscriptions[i]);
     }
@@ -467,9 +471,17 @@ export default {
 
       return true;
     },
+    // loadMoreIfShort fills the viewport after the current results request has finished.
+    loadMoreIfShort(request) {
+      this.$nextTick(() => {
+        if (this.resultsRequest === request && this.$root.$el.clientHeight <= window.document.documentElement.clientHeight + 300) {
+          this.loadMore();
+        }
+      });
+    },
     // loadMore fetches the next batch with the active sort and fixed scope.
     loadMore(force) {
-      if (!force && (this.scrollDisabled || this.$view.isHidden(this))) {
+      if (!force && (this.loading || this.scrollDisabled || this.$view.isHidden(this))) {
         return;
       }
 
@@ -495,8 +507,16 @@ export default {
         Object.assign(params, this.staticFilter);
       }
 
+      let loadNext = false;
+      const request = Symbol();
+      this.resultsRequest = request;
+
       Photo.search(sortParams(params))
         .then((response) => {
+          if (this.resultsRequest !== request) {
+            return;
+          }
+
           this.results = this.dirty ? response.models : Photo.mergeResponse(this.results, response);
           this.complete = response.count < response.limit;
           this.scrollDisabled = this.complete;
@@ -519,20 +539,27 @@ export default {
             this.setOffset(response.offset + response.limit);
             this.offset = offset + count;
             this.page++;
-            this.$nextTick(() => {
-              if (this.$root.$el.clientHeight <= window.document.documentElement.clientHeight + 300) {
-                this.loadMore();
-              }
-            });
+            loadNext = true;
           }
         })
         .catch(() => {
+          if (this.resultsRequest !== request) {
+            return;
+          }
+
           this.scrollDisabled = false;
         })
         .finally(() => {
+          if (this.resultsRequest !== request) {
+            return;
+          }
+
           this.dirty = false;
           this.loading = false;
           this.listen = true;
+          if (loadNext) {
+            this.loadMoreIfShort(request);
+          }
         });
     },
     updateSettings(props) {
@@ -576,7 +603,7 @@ export default {
     },
     // updateQuery replaces the route with the current filter values.
     updateQuery(props) {
-      if (this.loading || this.listen === false) {
+      if (this.loading) {
         return false;
       }
 
@@ -587,6 +614,10 @@ export default {
       };
 
       Object.assign(query, this.filter);
+
+      if (query.type && fixedPhotoType(this.staticFilter, query.q)) {
+        delete query.type;
+      }
 
       for (let key in query) {
         if (query[key] === undefined || !query[key]) {
@@ -647,6 +678,7 @@ export default {
       this.results = [];
       this.lightbox.results = [];
     },
+    // search replaces the result list for the active photo filters.
     search() {
       /**
        * search is called on mount or route change. If the route changed to an
@@ -683,8 +715,16 @@ export default {
 
       const params = this.searchParams();
 
+      let loadNext = false;
+      const request = Symbol();
+      this.resultsRequest = request;
+
       Photo.search(params)
         .then((response) => {
+          if (this.resultsRequest !== request) {
+            return;
+          }
+
           // Hide search toolbar expansion panel when matching pictures were found.
           if (this.offset === 0 && response.count > 0) {
             this.hideExpansionPanel();
@@ -706,20 +746,27 @@ export default {
               this.$notify.info(this.$gettext("%{n} pictures found", { n: this.results.length }));
             }
           } else {
-            this.$nextTick(() => {
-              if (this.$root.$el.clientHeight <= window.document.documentElement.clientHeight + 300) {
-                this.loadMore();
-              }
-            });
+            loadNext = true;
           }
         })
         .catch(() => {
+          if (this.resultsRequest !== request) {
+            return;
+          }
+
           this.reset();
         })
         .finally(() => {
+          if (this.resultsRequest !== request) {
+            return;
+          }
+
           this.dirty = false;
           this.loading = false;
           this.listen = true;
+          if (loadNext) {
+            this.loadMoreIfShort(request);
+          }
         });
     },
     onImportCompleted() {

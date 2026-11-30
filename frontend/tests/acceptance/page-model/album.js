@@ -3,7 +3,6 @@ import { Selector, t } from "testcafe";
 export default class Page {
   constructor() {
     this.search = Selector(".input-search input");
-    this.firstTitle = Selector(".album-results .result.is-album").nth(0).find(".meta-title");
   }
 
   async getNthAlbumUid(type, nth) {
@@ -168,19 +167,6 @@ export default class Page {
           .notOk();
       }
     }
-  }
-
-  // checkSortOptions verifies the exact options offered by the album sort menu.
-  async checkSortOptions(type) {
-    await t.click(Selector("button.action-sort"));
-    const items = Selector(".p-sort-menu .v-list-item[data-sort]");
-    const values = type === "album" ? ["name", "added", "place", "edited", "favorites"] :
-      ["moment", "month", "calendar"].includes(type) ? ["name", "added", "newest", "place", "favorites"] : ["name", "added", "place", "favorites"];
-    await t.expect(items.count).eql(values.length);
-    for (let index = 0; index < values.length; index++) {
-      await t.expect(items.nth(index).getAttribute("data-sort")).eql(values[index]);
-    }
-    await t.pressKey("esc");
   }
 
   getAlbumCardPreviewSelector(uid) {

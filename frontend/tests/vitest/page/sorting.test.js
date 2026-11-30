@@ -75,6 +75,18 @@ describe("page sort integration", () => {
     expect(component.methods.updateQuery.call(state, { order: "name", reverse: true })).toBe(true);
     expect(state.$router.replace).toHaveBeenCalledExactlyOnceWith({ query: { view: "cards", order: "name", reverse: true, year: 2015, type: "raw", q: "cat" } });
   });
+  it("does not carry the current media filter into a fixed-type search", () => {
+    const state = {
+      loading: false,
+      filter: { q: "", type: "raw" },
+      settings: { view: "cards" },
+      $route: { query: { type: "raw", view: "cards" } },
+      $router: { replace: vi.fn() },
+    };
+    state.updateFilter = Photos.methods.updateFilter.bind(state);
+    expect(Photos.methods.updateQuery.call(state, { q: "documents" })).toBe(true);
+    expect(state.$router.replace).toHaveBeenCalledExactlyOnceWith({ query: { view: "cards", q: "documents" } });
+  });
   it.each([[Photos, Photo], [Albums, Album]])("normalizes pagination and refresh requests as well as initial searches", async (component, model) => {
     for (const [order, reverse, expected] of [["newest", false, undefined], ["oldest", false, undefined], ["name", true, true], ["name", false, undefined]]) {
       const search = vi.spyOn(model, "search").mockResolvedValue({ models: [], count: 0, limit: 1, offset: 0 });
@@ -96,10 +108,83 @@ describe("page sort integration", () => {
       search.mockRestore();
     }
   });
-  it.each([Photos, Albums])("does not change filters while a pagination request is pending", (component) => {
-    const updateFilter = vi.fn();
-    expect(component.methods.updateQuery.call({ loading: false, listen: false, updateFilter }, { order: "name" })).toBe(false);
-    expect(updateFilter).not.toHaveBeenCalled();
+  it.each([Photos, Albums])("applies a search change while a pagination request is pending", (component) => {
+    const state = {
+      loading: false,
+      listen: false,
+      filter: { q: "cat", year: 2015, order: "newest" },
+      settings: { view: "cards" },
+      $route: { query: { q: "cat", year: 2015, order: "newest", view: "cards" } },
+      $router: { replace: vi.fn() },
+    };
+    state.updateFilter = component.methods.updateFilter.bind(state);
+    expect(component.methods.updateQuery.call(state, { q: "", year: 2018 })).toBe(true);
+    expect(state.$router.replace).toHaveBeenCalledExactlyOnceWith({ query: { view: "cards", year: 2018, order: "newest" } });
+  });
+  it.each([
+    [Photos, Photo, false], [Photos, Photo, true],
+    [Albums, Album, false], [Albums, Album, true],
+  ])("ignores a superseded pagination response (%#)", async (component, model, failed) => {
+    const oldPage = Promise.withResolvers();
+    const newSearch = Promise.withResolvers();
+    const search = vi.spyOn(model, "search").mockReturnValueOnce(oldPage.promise).mockReturnValueOnce(newSearch.promise);
+    const current = { UID: "pqmxlr7188hz4bih", Files: [] };
+    const stale = { UID: "pqmxlr7188hz4bin", Files: [] };
+    const latest = { UID: "pqmxlr7188hz4bip", Files: [] };
+    const state = {
+      scrollDisabled: false, listen: true, dirty: false, loading: false,
+      $view: { isHidden: () => false, wasBackwardNavigation: () => false },
+      $notify: { info: vi.fn() }, $gettext: (text) => text,
+      filter: { q: "dog" }, lastFilter: { q: "cat" },
+      page: 0, batchSize: 2, offset: 2, results: [current], lightbox: { open: false },
+      restorePending: 0, restoring: false, setOffset: vi.fn(), $nextTick: vi.fn(),
+      finishRestore: vi.fn(), resetRestoreState: vi.fn(), hideExpansionPanel: vi.fn(), searchParams: () => ({ q: "dog" }),
+    };
+    try {
+      component.methods.loadMore.call(state);
+      component.methods.search.call(state);
+      expect(search.mock.calls.map(([params]) => params.q)).toEqual(["cat", "dog"]);
+      if (failed) {
+        oldPage.reject(new Error("outdated request"));
+      } else {
+        oldPage.resolve({ models: [stale], count: 1, limit: 2, offset: 2 });
+      }
+      await flushPromises();
+      expect(state).toMatchObject({ results: [current], loading: true, listen: false, offset: 0, scrollDisabled: true });
+      newSearch.resolve({ models: [latest], count: 1, limit: 2, offset: 0 });
+      await flushPromises();
+      expect(state).toMatchObject({ results: [latest], loading: false, listen: true });
+    } finally {
+      search.mockRestore();
+    }
+  });
+  it.each([[Photos, Photo], [Albums, Album]])("finishes the initial load before filling a short page", async (component, model) => {
+    const search = vi.spyOn(model, "search").mockResolvedValue({ models: ["first card"], count: 1, limit: 1, offset: 0 });
+    const state = {
+      dirty: true, resultsRequest: null, results: [],
+      $view: { wasBackwardNavigation: () => false },
+      $root: { $el: { clientHeight: 0 } },
+      filter: { q: "cat" }, lastFilter: {}, lightbox: { open: false },
+      setOffset: vi.fn(), $nextTick: (callback) => Promise.resolve().then(callback),
+      hideExpansionPanel: vi.fn(), resetRestoreState: vi.fn(), finishRestore: vi.fn(),
+      persistRestoreState: vi.fn(), searchParams: () => ({ q: "cat" }),
+      loadMore: vi.fn(() => {
+        expect(state).toMatchObject({ loading: false, dirty: false, listen: true, results: ["first card"] });
+      }),
+    };
+    state.loadMoreIfShort = component.methods.loadMoreIfShort.bind(state);
+    try {
+      component.methods.search.call(state);
+      await flushPromises();
+      expect(state.loadMore).toHaveBeenCalledOnce();
+
+      state.loadMoreIfShort(state.resultsRequest);
+      state.resultsRequest = Symbol();
+      await flushPromises();
+      expect(state.loadMore).toHaveBeenCalledOnce();
+    } finally {
+      search.mockRestore();
+    }
   });
   it.each([
     [{ photo: "true" }, { type: "video", q: "stacks" }, ""],

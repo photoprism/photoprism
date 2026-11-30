@@ -3,6 +3,35 @@ import testcafeconfig from "../../testcafeconfig.json";
 
 export const showLogs = process.env.SHOW_LOGS === "true";
 
+// seedLegacySort sets a saved oldest preference without a separate reverse value.
+export const seedLegacySort = ClientFunction((orderKey, reverseKey) => {
+  const prefix = `pp:${window.__CONFIG__?.storageNamespace || "root"}:`;
+  localStorage.setItem(prefix + orderKey, "oldest");
+  localStorage.removeItem(prefix + reverseKey);
+});
+
+// createSortAlbums creates the albums used to compare sort orders.
+export async function createSortAlbums(t, albums) {
+  t.ctx.sortAlbumUids = [];
+  for (const album of albums) {
+    const response = await t.request({ url: `${testcafeconfig.api}albums`, method: "post", body: album });
+    await t.expect([200, 201]).contains(response.status);
+    t.ctx.sortAlbumUids.push(response.body.UID);
+  }
+}
+
+// deleteSortAlbums removes the albums created for the sort test.
+export async function deleteSortAlbums(t) {
+  if (t.ctx.sortAlbumUids?.length) {
+    const response = await t.request({
+      url: `${testcafeconfig.api}batch/albums/delete`,
+      method: "post",
+      body: { albums: t.ctx.sortAlbumUids },
+    });
+    await t.expect(response.status).eql(200);
+  }
+}
+
 // getTopElement will return details on what is on top of a selector.
 // Useful when the standard output from testcafe warning is insufficient to identify the obstruction.
 export const getTopElement = ClientFunction((selectorFn) => {

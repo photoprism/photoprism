@@ -48,6 +48,7 @@
           <template #prepend-inner>
             <p-input-action
               icon="mdi-tune"
+              class="action-search-filters"
               :label="$gettext('Search Filters')"
               :aria-expanded="expanded ? 'true' : 'false'"
               @click.stop="toggleExpansionPanel"
@@ -58,7 +59,7 @@
           </template>
         </v-text-field>
 
-        <p-sort-menu :options="sortOptions" :model-value="filter" :disabled="loading" @update:model-value="onUpdate"></p-sort-menu>
+        <p-sort-menu :options="sortOptions" :model-value="filter" :disabled="loading || paginating" @update:model-value="onUpdate"></p-sort-menu>
 
         <v-menu v-if="$vuetify.display.smAndDown" class="action-menu" :open-on-hover="openOnHover">
           <template #activator="{ props }">
@@ -196,9 +197,10 @@
               </v-col>
               <v-col v-if="showMediaType" cols="12" sm="6" md="3" class="p-media-type-select">
                 <v-select
-                  :model-value="filter.type"
+                  :model-value="fixedMediaType || filter.type"
                   :label="$gettext('Media Type')"
-                  :disabled="loading"
+                  :disabled="loading && !fixedMediaType"
+                  :readonly="!!fixedMediaType"
                   :menu-props="{ maxHeight: 400 }"
                   single-line
                   hide-details
@@ -320,7 +322,7 @@
 </template>
 <script>
 import * as options from "options/options";
-import { photoTypeOptions } from "common/photo-types";
+import { fixedPhotoType, photoTypeOptions } from "common/photo-types";
 import $api from "common/api";
 import $notify from "common/notify";
 import links from "common/links";
@@ -341,6 +343,7 @@ export default {
   },
   props: {
     loading: { type: Boolean, default: false },
+    paginating: { type: Boolean, default: false },
     sortOptions: { type: Array, default: () => [] },
     context: {
       type: String,
@@ -431,25 +434,26 @@ export default {
     },
     // viewOptions returns the enabled display modes and their icons.
     viewOptions() {
+      const views = [{ value: "cards", text: this.$gettext("Cards"), icon: "mdi-view-column" }];
       if (this.$config.getSettings()?.search?.listView) {
-        return [
-          { value: "mosaic", text: this.$gettext("Mosaic"), icon: "mdi-view-comfy" },
-          { value: "cards", text: this.$gettext("Cards"), icon: "mdi-view-column" },
-          { value: "list", text: this.$gettext("List"), icon: "mdi-view-list" },
-        ];
-      } else {
-        return [
-          { value: "mosaic", text: this.$gettext("Mosaic"), icon: "mdi-view-comfy" },
-          { value: "cards", text: this.$gettext("Cards"), icon: "mdi-view-column" },
-        ];
+        views.push({ value: "list", text: this.$gettext("List"), icon: "mdi-view-list" });
       }
+      views.push({ value: "mosaic", text: this.$gettext("Mosaic"), icon: "mdi-view-comfy" });
+      return views;
     },
-    // showMediaType hides the type selector on pages with a fixed media type.
+    // fixedMediaType identifies the media type enforced by the current page.
+    fixedMediaType() {
+      return fixedPhotoType(this.staticFilter, this.filter?.q);
+    },
+    // showMediaType shows the selector on filterable photo pages.
     showMediaType() {
-      return !this.embedded && this.mediaOptions.length > 2;
+      return !this.embedded && this.mediaOptions.length > 0;
     },
     // mediaOptions returns the supported translated media filter values.
     mediaOptions() {
+      if (this.fixedMediaType) {
+        return options.PhotoTypes().filter((item) => item.value === this.fixedMediaType);
+      }
       const types = photoTypeOptions(this.staticFilter, this.filter?.q);
       return types.length ? [{ value: "", text: this.$gettext("All") }, ...types] : [];
     },

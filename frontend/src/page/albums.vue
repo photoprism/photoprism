@@ -36,6 +36,7 @@
             <p-input-action
               v-if="canExpand"
               icon="mdi-tune"
+              class="action-search-filters"
               :label="$gettext('Search Filters')"
               :aria-expanded="expanded ? 'true' : 'false'"
               @click.stop="toggleExpansionPanel"
@@ -352,6 +353,7 @@ export default {
       categories: categories,
       subscriptions: [],
       listen: false,
+      resultsRequest: null, // Identifies the request allowed to update results and loading state.
       dirty: false,
       results: [],
       loading: true,
@@ -449,7 +451,9 @@ export default {
       this.ensureRestoreTarget();
     }
   },
+  // beforeUnmount persists scroll state and disconnects the album view.
   beforeUnmount() {
+    this.resultsRequest = null;
     this.persistRestoreState();
     for (let i = 0; i < this.subscriptions.length; i++) {
       this.$event.unsubscribe(this.subscriptions[i]);
@@ -647,6 +651,7 @@ export default {
         }
       }, 0);
     },
+    // ensureRestoreTarget loads another batch when restoring a scroll position.
     ensureRestoreTarget() {
       if (this.restorePending <= 0) {
         this.finishRestore();
@@ -658,9 +663,10 @@ export default {
         return;
       }
 
+      const request = this.resultsRequest;
       this.$nextTick(() => {
-        if (this.restorePending > 0) {
-          this.loadMore(true);
+        if (this.resultsRequest === request && this.restorePending > 0) {
+          this.loadMore();
         }
       });
     },
@@ -841,11 +847,19 @@ export default {
         }
       }
     },
+    // loadMoreIfShort fills the viewport after the current results request has finished.
+    loadMoreIfShort(request) {
+      this.$nextTick(() => {
+        if (this.resultsRequest === request && this.$root.$el.clientHeight <= window.document.documentElement.clientHeight + 300) {
+          this.loadMore();
+        }
+      });
+    },
     // loadMore fetches the next batch with the active sort and fixed scope.
     loadMore(force = false) {
       const restoring = this.restorePending > 0;
 
-      if (!force && (this.scrollDisabled || this.$view.isHidden(this))) {
+      if (!force && (this.loading || this.scrollDisabled || this.$view.isHidden(this))) {
         return;
       }
 
@@ -894,8 +908,16 @@ export default {
 
       let shouldEnsureRestore = false;
 
+      let loadNext = false;
+      const request = Symbol();
+      this.resultsRequest = request;
+
       Album.search(sortParams(params))
         .then((resp) => {
+          if (this.resultsRequest !== request) {
+            return;
+          }
+
           this.results = this.dirty || offset === 0 ? resp.models : this.results.concat(resp.models);
 
           this.scrollDisabled = resp.count < resp.limit;
@@ -910,11 +932,7 @@ export default {
           } else {
             this.page++;
 
-            this.$nextTick(() => {
-              if (this.$root.$el.clientHeight <= window.document.documentElement.clientHeight + 300) {
-                this.loadMore();
-              }
-            });
+            loadNext = true;
           }
 
           if (restoring) {
@@ -927,12 +945,24 @@ export default {
             }
           }
 
-          this.$nextTick(() => this.persistRestoreState());
+          this.$nextTick(() => {
+            if (this.resultsRequest === request) {
+              this.persistRestoreState();
+            }
+          });
         })
         .catch(() => {
+          if (this.resultsRequest !== request) {
+            return;
+          }
+
           this.scrollDisabled = false;
         })
         .finally(() => {
+          if (this.resultsRequest !== request) {
+            return;
+          }
+
           this.dirty = false;
           this.loading = false;
           this.listen = true;
@@ -941,6 +971,9 @@ export default {
             this.ensureRestoreTarget();
           } else if (!this.restoring) {
             this.finishRestore();
+          }
+          if (loadNext && !shouldEnsureRestore) {
+            this.loadMoreIfShort(request);
           }
         });
     },
@@ -985,7 +1018,7 @@ export default {
     },
     // updateQuery replaces the route with the current filter values.
     updateQuery(props) {
-      if (this.loading || this.listen === false) {
+      if (this.loading) {
         return false;
       }
 
@@ -1031,6 +1064,7 @@ export default {
       this.resetRestoreState();
       this.$view.clearRestoreState(this.buildRestoreKey());
     },
+    // search replaces the result list for the active album filters.
     search() {
       /**
        * re-creating the last scroll-position should only ever happen when using
@@ -1063,8 +1097,16 @@ export default {
 
       let shouldEnsureRestore = false;
 
+      let loadNext = false;
+      const request = Symbol();
+      this.resultsRequest = request;
+
       Album.search(params)
         .then((resp) => {
+          if (this.resultsRequest !== request) {
+            return;
+          }
+
           // Hide search toolbar expansion panel when matching albums were found.
           if (this.offset === 0 && resp.count > 0) {
             this.hideExpansionPanel();
@@ -1086,11 +1128,7 @@ export default {
               this.$notify.info(this.$gettext("%{n} albums found", { n: this.results.length }));
             }
           } else {
-            this.$nextTick(() => {
-              if (this.$root.$el.clientHeight <= window.document.documentElement.clientHeight + 300) {
-                this.loadMore();
-              }
-            });
+            loadNext = true;
           }
 
           if (restoring) {
@@ -1105,18 +1143,32 @@ export default {
             this.finishRestore();
           }
 
-          this.$nextTick(() => this.persistRestoreState());
+          this.$nextTick(() => {
+            if (this.resultsRequest === request) {
+              this.persistRestoreState();
+            }
+          });
         })
         .catch(() => {
+          if (this.resultsRequest !== request) {
+            return;
+          }
+
           this.reset();
         })
         .finally(() => {
+          if (this.resultsRequest !== request) {
+            return;
+          }
+
           this.dirty = false;
           this.loading = false;
           this.listen = true;
 
           if (shouldEnsureRestore) {
             this.ensureRestoreTarget();
+          } else if (loadNext) {
+            this.loadMoreIfShort(request);
           }
         });
     },

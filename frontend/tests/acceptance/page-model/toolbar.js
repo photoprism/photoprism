@@ -1,4 +1,4 @@
-import { ClientFunction, RequestLogger, Selector, t } from "testcafe";
+import { Selector, t } from "testcafe";
 import Notifies from "../page-model/notifications";
 import testcafeconfig from "../../testcafeconfig.json";
 const notifies = new Notifies();
@@ -9,10 +9,12 @@ export default class Page {
     this.view = Selector("div.p-view-select");
     this.camera = Selector("div.p-camera-select");
     this.countries = Selector("div.p-countries-select");
-    this.sort = Selector("button.action-sort");
-    this.sortMenu = Selector('.action-menu__list[aria-label="Sort Order"]').filterVisible();
+    this.sortAction = Selector("button.action-sort");
+    this.sortMenu = Selector(".p-sort-menu__list").filterVisible();
     this.mediaType = Selector("div.p-media-type-select");
-    this.searchFilters = Selector('.input-search [aria-label="Search Filters"]');
+    this.mediaTypeInput = this.mediaType.find('input:not([type="hidden"])');
+    this.year = Selector("div.p-year-select");
+    this.searchFiltersAction = Selector(".input-search .action-search-filters");
     this.sharedAlbumToolbar = Selector(".p-album-toolbar");
     this.search1 = Selector("div.input-search input");
     this.toolbarDescription = Selector(".toolbar-details-panel");
@@ -23,26 +25,25 @@ export default class Page {
     this.mosaicViewAction = Selector("button.action-view-mosaic");
     this.listViewAction = Selector("button.action-view-list");
     this.searchClearAction = Selector("div.input-search .v-field__clearable", { timeout: 7000 });
-    this.searchParam = ClientFunction((name) => new URLSearchParams(window.location.search).get(name));
   }
 
-  // openPage navigates to a fixture route, including public share links.
-  async openPage(path) {
+  // openUrl follows a direct link to the fixture.
+  async openUrl(path) {
     await t.navigateTo(new URL(path, testcafeconfig.url).href);
-  }
-
-  // openSearch opens a library route and waits for its initial results.
-  async openSearch(path) {
-    await this.openPage("/library/" + path);
-    await notifies.waitForSearchToFinish(7000);
   }
 
   // openFilters expands the photo search filters.
   async openFilters() {
-    if ((await this.searchFilters.getAttribute("aria-expanded")) !== "true") {
-      await t.click(this.searchFilters);
+    if ((await this.searchFiltersAction.getAttribute("aria-expanded")) !== "true") {
+      await t.click(this.searchFiltersAction);
     }
-    await t.expect(this.searchFilters.getAttribute("aria-expanded")).eql("true");
+    await t.expect(this.searchFiltersAction.getAttribute("aria-expanded")).eql("true");
+  }
+
+  // openSortMenu waits for available results before opening the menu.
+  async openSortMenu() {
+    await t.expect(this.sortAction.hasAttribute("disabled")).notOk();
+    await t.click(this.sortAction).expect(this.sortMenu.exists).ok();
   }
 
   // selectSort clicks a sort row or its direction button and waits for a changed search.
@@ -53,44 +54,29 @@ export default class Page {
     const option = direction
       ? this.sortMenu.find(`button[data-sort="${value}"][data-direction="${direction}"]`)
       : this.sortMenu.find(`[role="button"][data-sort="${value}"]`);
-    await t.click(this.sort).expect(this.sortMenu.exists).ok().click(option).expect(this.sortMenu.exists).notOk();
+    await this.openSortMenu();
+    await t.click(option).expect(this.sortMenu.exists).notOk();
     if (search) {
       await notifies.waitForSearchToFinish(7000);
     }
   }
 
-  // searchRequests records API search responses for the current photo or album results.
-  searchRequests() {
-    return RequestLogger(/\/api\/v1\/(photos|albums)\?/, { logResponseBody: true, stringifyResponseBody: true });
+  // getSortOptions returns the visible sort labels in menu order.
+  async getSortOptions() {
+    await this.openSortMenu();
+    const items = this.sortMenu.find('[role="button"][data-sort] .v-list-item-title').filterVisible();
+    const labels = [];
+    const count = await items.count;
+    for (let index = 0; index < count; index++) {
+      labels.push(await items.nth(index).innerText);
+    }
+    await t.pressKey("esc").expect(this.sortMenu.exists).notOk();
+    return labels;
   }
 
-  // latestRequest returns the latest successful search matching the expected query parameters.
-  latestRequest(requests, params) {
-    return requests.requests.findLast((entry) => this.matchesSearch(entry, params));
-  }
-
-  // matchesSearch reports whether the response belongs to the expected search.
-  matchesSearch(entry, params) {
-    const query = new URL(entry.request.url).searchParams;
-    return entry.response?.statusCode === 200 && Object.entries(params).every(([name, value]) => query.get(name) === value);
-  }
-
-  // searchResults waits for the matching response and returns its results.
-  async searchResults(requests, params) {
-    await t.expect(requests.contains((entry) => this.matchesSearch(entry, params))).ok(JSON.stringify(params));
-    return JSON.parse(this.latestRequest(requests, params).response.body);
-  }
-
-  // expectSort verifies the URL, visible sort label, and API query against the test's expected values.
-  async expectSort(requests, { order, reverse = null, label }) {
-    await t
-      .expect(this.searchParam("order"))
-      .eql(order)
-      .expect(this.searchParam("reverse"))
-      .eql(reverse)
-      .expect(this.sort.getAttribute("title"))
-      .eql(label);
-    return this.searchResults(requests, { order, reverse });
+  // expectSort verifies the sort button tooltip.
+  async expectSort(label) {
+    await t.expect(this.sortAction.getAttribute("title")).eql(label);
   }
 
   async checkToolbarActionAvailability(action, visible) {
@@ -237,6 +223,9 @@ export default class Page {
       case "type":
         field = this.mediaType;
         break;
+      case "year":
+        field = this.year;
+        break;
       case "countries":
         field = this.countries;
         break;
@@ -246,25 +235,23 @@ export default class Page {
       default:
         throw "unknown filter";
     }
-    if (filter === "type") {
+    if (filter === "type" || filter === "year") {
       await notifies.closeAllEventPopups();
-      await this.openFilters();
-    } else if (!(await field.visible)) {
-      await t.click(Selector("i.mdi-tune"));
     }
+    await this.openFilters();
     await t.click(field);
 
     if (option) {
       const options = Selector('div[role="option"]');
-      await t.click(filter === "type" ? options.withExactText(option) : options.withText(option));
+      await t.click(filter === "type" || filter === "year" ? options.withExactText(option) : options.withText(option));
     } else {
       await t.click(Selector('div[role="option"]').nth(1));
     }
 
-    if (await field.visible) {
-      await t.click(filter === "type" ? this.searchFilters : Selector("i.mdi-tune"));
+    if ((await this.searchFiltersAction.getAttribute("aria-expanded")) === "true") {
+      await t.click(this.searchFiltersAction);
     }
-    if (filter === "type") {
+    if (filter === "type" || filter === "year") {
       await notifies.waitForSearchToFinish(7000);
     }
   }

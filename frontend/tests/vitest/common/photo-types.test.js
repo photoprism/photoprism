@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { photoTypeOptions } from "common/photo-types";
+import { fixedPhotoType, photoTypeOptions } from "common/photo-types";
 import { PhotoTypes } from "options/options";
 
 describe("page media types", () => {
@@ -20,16 +20,20 @@ describe("page media types", () => {
     expect(photoTypeOptions({}, "media:true")).toEqual(PhotoTypes());
     expect(photoTypeOptions({ video: "false", photo: "false" })).toEqual(PhotoTypes());
   });
-  it.each(["video", "live", "animated", "audio", "vector", "document", "raw"])("hides fixed %s pages", (key) => {
+  it.each(["video", "live", "animated", "audio", "vector", "document", "raw"])("recognizes fixed %s pages", (key) => {
+    expect(fixedPhotoType({ [key]: "true" })).toBe(key);
     expect(photoTypeOptions({ [key]: "true" })).toEqual([]);
   });
-  it("hides fixed type pages", () => {
+  it("gives a static type precedence over a named search", () => {
+    expect(fixedPhotoType({ type: "vector" }, "documents")).toBe("vector");
     expect(photoTypeOptions({ type: "vector" })).toEqual([]);
   });
-  it.each(["vectors", "documents"])("hides fixed query %s", (q) => {
+  it.each([["vectors", "vector"], ["documents", "document"]])("recognizes the fixed query %s", (q, type) => {
+    expect(fixedPhotoType({}, q)).toBe(type);
     expect(photoTypeOptions({}, q)).toEqual([]);
   });
   it.each(["live", "raw", "animated", "video", "audio", "monochrome", "mono", "photo:true", "media:true", "vector:true", "document:true", "type:vector", "cats documents"])("preserves options for free search %s", (q) => {
+    expect(fixedPhotoType({}, q)).toBe("");
     expect(photoTypeOptions({}, q)).toEqual(PhotoTypes());
     expect(photoTypeOptions({ photo: "true" }, q).map((item) => item.value)).toEqual(["image", "raw", "live"]);
     expect(photoTypeOptions({ media: "true" }, q).map((item) => item.value)).toEqual(["live", "video", "audio", "animated"]);
