@@ -51,4 +51,34 @@ func TestNotifyAlbumCoverChanges(t *testing.T) {
 			}
 		})
 	}
+	t.Run("ManualWithoutAlbum", func(t *testing.T) {
+		tx := Db().Begin()
+		require.NoError(t, tx.Error)
+		previous := swapDbProvider(staticDbProvider{db: tx})
+		t.Cleanup(func() {
+			swapDbProvider(previous)
+			assert.NoError(t, tx.Rollback().Error)
+			entity.FlushAlbumCache()
+		})
+
+		album := autoCoverAlbum(t, entity.AlbumManual)
+		cached, err := entity.CachedAlbumByUID(album.AlbumUID)
+		require.NoError(t, err)
+		require.Empty(t, cached.Thumb)
+
+		sub := event.Subscribe("albums.updated")
+		t.Cleanup(func() { event.Unsubscribe(sub) })
+
+		require.NoError(t, UpdateAlbumManualCovers())
+		select {
+		case message := <-sub.Receiver:
+			require.Contains(t, message.Fields["entities"], album.AlbumUID)
+		case <-time.After(time.Second):
+			t.Fatal("expected an album update")
+		}
+
+		updated, err := entity.CachedAlbumByUID(album.AlbumUID)
+		require.NoError(t, err)
+		require.Contains(t, albumCoverCandidates(t, album), updated.Thumb)
+	})
 }

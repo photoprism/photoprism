@@ -9,7 +9,6 @@ export default class Page {
     this.countries = Selector("div.p-countries-select");
     this.time = Selector("div.p-time-select");
     this.search1 = Selector("div.input-search input");
-    this.toolbarDescription = Selector(".toolbar-details-panel");
     this.toolbarTitle = Selector("#p-navigation div.v-toolbar-title");
     this.toolbarSecondTitle = Selector("header.v-toolbar div.v-toolbar-title");
     this.openMobileToolbar = Selector("button.mobile-menu-trigger");
@@ -17,21 +16,21 @@ export default class Page {
     this.mosaicViewAction = Selector("button.action-view-mosaic");
     this.listViewAction = Selector("button.action-view-list");
     this.albumSearchAction = Selector(".action-album-search");
-    this.albumSearchField = Selector(".album-search-field input");
+    this.albumSearchInput = Selector(".album-search-field input");
     this.albumSortAction = Selector(".action-album-sort");
     this.albumViewAction = Selector(".action-album-view");
     this.albumCoverToolbar = Selector(".album-toolbar--cover");
-    this.albumBackLink = Selector(".album-back-link");
+    this.albumBackAction = Selector(".album-back-link");
     this.compactAlbumTitle = Selector(".album-breadcrumb-title");
     this.searchClearAction = Selector("div.input-search .v-field__clearable", { timeout: 7000 });
   }
 
   // searchAlbum submits a query through the search field of the current album.
   async searchAlbum(query) {
-    if (!(await this.albumSearchField.visible)) {
+    if (!(await this.albumSearchInput.visible)) {
       await t.click(this.albumSearchAction);
     }
-    await t.typeText(this.albumSearchField, query, { replace: true }).pressKey("enter");
+    await t.typeText(this.albumSearchInput, query, { replace: true }).pressKey("enter");
     await notifies.waitForSearchToFinish(8000);
   }
 

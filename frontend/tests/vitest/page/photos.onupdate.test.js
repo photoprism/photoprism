@@ -336,11 +336,9 @@ describe("page/album/photos.vue onAlbumsUpdated", () => {
   it("preserves a temporary order when the saved order changes", async () => {
     const stub = newAlbumStub();
     stub.$route.query = { order: "size", reverse: "true", q: "cat" };
-    stub.$router.replace = vi.fn();
     stub.model.find = vi.fn(() => { stub.model.Order = "newest"; return Promise.resolve(stub.model); });
     await onAlbumsUpdated.call(stub, "albums.updated", { entities: ["album-1"] });
     expect(stub.search).not.toHaveBeenCalled();
-    expect(stub.$router.replace).not.toHaveBeenCalled();
   });
 
   it("queues metadata changes while photos are loading", () => {

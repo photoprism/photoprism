@@ -25,6 +25,8 @@ const photo = new Photo();
 const places = new Places();
 
 test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view, delete shared albums", async (t) => {
+  const privatePhoto = "pqmxlr7188hz4bih";
+  const publicPhoto = "pqmxlr13cfrqetk8";
   await page.login("admin", "photoprism");
   await menu.openPage("albums");
   const FirstAlbumUid = await album.getNthAlbumUid("all", 0);
@@ -47,6 +49,8 @@ test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view,
   await t.expect(toolbar.albumSearchAction.visible).ok();
   const photoCount = await photo.getPhotoCount("all");
   await t.expect(photoCount).eql(2);
+  await photo.checkPhotoVisibility(privatePhoto, true);
+  await photo.checkPhotoVisibility(publicPhoto, true);
   await menu.openPage("folders");
   const FirstFolderUid = await album.getNthAlbumUid("all", 0);
   await album.triggerHoverAction("uid", FirstFolderUid, "select");
@@ -62,7 +66,7 @@ test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view,
   await t.navigateTo(url);
   await t.expect(album.headerTitle.withText("Christmas").visible).ok();
 
-  await t.click(toolbar.albumBackLink);
+  await t.click(toolbar.albumBackAction);
   const AlbumCount = await album.getAlbumCount("all");
 
   await t.expect(AlbumCount).eql(3);
@@ -79,13 +83,23 @@ test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view,
   await t.navigateTo(`/library/albums/${FirstAlbumUid}/view?q=title:San%20Diego`);
   await t.expect(album.headerTitle.withText("Christmas").visible).ok();
   await t.expect(toolbar.albumCoverToolbar.visible).ok().expect(toolbar.albumSortAction.visible).ok().expect(toolbar.albumSearchAction.exists).notOk();
+
+  await t.navigateTo(`/library/albums/${FirstAlbumUid}/view?q=private:true`);
+  await t.expect(album.headerTitle.withText("Christmas").visible).ok();
+  await photo.checkPhotoVisibility(publicPhoto, true);
+  await photo.checkPhotoVisibility(privatePhoto, false);
+
+  await t.navigateTo(`/library/albums/${FirstAlbumUid}/view?q=private:true%20uid:${privatePhoto}`);
+  await t.expect(album.headerTitle.withText("Christmas").visible).ok();
+  await t.expect(album.emptyResults.visible).ok().expect(photo.results.count).eql(0);
+
   await t.navigateTo(url);
 
   const photoCountShared = await photo.getPhotoCount("all");
   //don't show private photo
   await t.expect(photoCountShared).eql(1);
 
-  await t.click(toolbar.albumBackLink);
+  await t.click(toolbar.albumBackAction);
   const AlbumCountAnonymous = await Selector("div.result.is-album").count;
 
   await t.expect(AlbumCountAnonymous).eql(1);
@@ -137,7 +151,7 @@ test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view,
     .ok()
     .expect(album.headerTitle.withText("Christmas").exists)
     .notOk()
-    .expect(toolbar.albumBackLink.exists)
+    .expect(toolbar.albumBackAction.exists)
     .notOk();
 });
 

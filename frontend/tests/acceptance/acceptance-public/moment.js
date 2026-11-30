@@ -207,3 +207,19 @@ test.meta("testID", "moments-005").meta({ type: "short", mode: "public" })(
     await page.testSetAlbumCover("moments");
   }
 );
+
+test.meta("testID", "albums-search-004").meta({ type: "short", mode: "public" })("Common: Limit title searches to the France 2017 moment", async (t) => {
+  const bonifacio = "pqmxlr6ze5u9jjig";
+  const outsidePhoto = "pqmxlr12pi8arvey";
+
+  await menu.openPage("browse");
+  await toolbar.search("title:Tower*");
+  await photo.checkPhotoVisibility(outsidePhoto, true);
+
+  await album.openCollection("moments", "France 2017");
+  await toolbar.searchAlbum("title:Bonifacio*");
+  await photo.checkPhotoVisibility(bonifacio, true);
+  await toolbar.searchAlbum("title:Tower*");
+  await t.expect(album.emptyResults.visible).ok();
+  await photo.checkPhotoVisibility(outsidePhoto, false);
+});
