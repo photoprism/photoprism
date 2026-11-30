@@ -53,7 +53,7 @@ Models:
     Name: falconsai_nsfw_image_detection_224
 ```
 
-All local ONNX detectors, including custom models, run during indexing with `Run: auto`; explicit `Run` settings take precedence. Remote detectors retain their background scheduling. `photoprism vision ls` reports effective enabled status and artifact presence without loading inference sessions.
+All local ONNX detectors, including custom models, run during indexing and in manual runs with `Run: auto`, but not in scheduled vision runs; explicit `Run` settings take precedence. Remote detectors retain their background scheduling. `photoprism vision ls` reports effective enabled status and artifact presence without loading inference sessions.
 
 ### Threshold
 
