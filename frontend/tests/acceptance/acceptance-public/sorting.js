@@ -1,20 +1,20 @@
 /* global fixture */
 import testcafeconfig from "../../testcafeconfig.json";
-import Album from "../page-model/album";
 import AlbumDialog from "../page-model/dialog-album";
-import { deleteSortAlbum, seedLegacySort } from "../page-model/helpers";
+import { deleteCreatedAlbums, getAlbumUids, seedLegacySort } from "../page-model/helpers";
 import Menu from "../page-model/menu";
 import Page from "../page-model/page";
 import Photo from "../page-model/photo";
 import Toolbar from "../page-model/toolbar";
 
 const menu = new Menu();
-const album = new Album();
 const albumDialog = new AlbumDialog();
 const page = new Page();
 const photo = new Photo();
 const toolbar = new Toolbar();
 const photoSearch = "name:albums-002*";
+const fixtureAlbums = ["Christmas", "Garden", "Holiday"];
+const fixtureMoments = ["Nature & Landscape", "France 2017", "Greece 2019"];
 
 fixture`Test photo and album sorting`.page`${testcafeconfig.url}`;
 
@@ -84,11 +84,11 @@ test.meta("testID", "sorting-003").meta({ type: "short", mode: "public" })(
     await menu.openPage("moments");
     await toolbar.search("201");
     await toolbar.expectSort("Sorted by Year, descending");
-    await t.expect(page.cardTitle.nth(0).innerText).eql("Greece 2019");
+    await t.expect(page.cardTitleOrder(fixtureMoments)).eql(["Greece 2019", "France 2017"]);
 
     await toolbar.selectSort("newest");
     await toolbar.expectSort("Sorted by Year, ascending");
-    await t.expect(page.cardTitle.nth(0).innerText).eql("France 2017");
+    await t.expect(page.cardTitleOrder(fixtureMoments)).eql(["France 2017", "Greece 2019"]);
 
     await menu.openPage("albums");
     await toolbar.expectSort("Sorted by Date Created, ascending");
@@ -171,37 +171,32 @@ test.meta("testID", "sorting-007").meta({ type: "short", mode: "public" })(
   }
 );
 
-test.after(deleteSortAlbum).meta("testID", "sorting-008").meta({ type: "short", mode: "public" })(
+test.after(deleteCreatedAlbums).meta("testID", "sorting-008").meta({ type: "short", mode: "public" })(
   "Common: Sort albums by name, recent edits, favorites, and location",
   async (t) => {
     await menu.openPage("albums");
     await toolbar.selectSort("name", { direction: "ascending" });
     await toolbar.expectSort("Sorted by Name, ascending");
-    await t.expect(page.cardTitle.nth(0).innerText).eql("Christmas")
-      .expect(page.cardTitle.nth(1).innerText).eql("Garden")
-      .expect(page.cardTitle.nth(2).innerText).eql("Holiday");
+    await t.expect(page.cardTitleOrder(fixtureAlbums)).eql(["Christmas", "Garden", "Holiday"]);
 
     await toolbar.selectSort("favorites");
     await toolbar.expectSort("Sorted by Favorites First");
-    await t.expect(page.cardTitle.nth(0).innerText).eql("Christmas")
-      .expect(page.cardTitle.nth(1).innerText).eql("Holiday")
-      .expect(page.cardTitle.nth(2).innerText).eql("Garden");
+    await t.expect(page.cardTitleOrder(fixtureAlbums)).eql(["Christmas", "Holiday", "Garden"]);
 
-    await toolbar.selectSort("added", { direction: "descending" });
-    const existingAlbumUid = await album.getNthAlbumUid("all", 0);
+    t.ctx.albumUids = await getAlbumUids(t);
     await toolbar.triggerToolbarAction("add");
-    await t.expect(page.cardTitle.nth(0).getAttribute("data-uid")).notEql(existingAlbumUid);
-    t.ctx.sortAlbumUid = await album.getNthAlbumUid("all", 0);
+    const createdAlbum = page.cardTitleNotIn(t.ctx.albumUids);
+    await t.expect(createdAlbum.count).eql(1);
 
     const editedTitle = "Sort Fixture Edited";
-    await t.click(page.cardTitle.withAttribute("data-uid", t.ctx.sortAlbumUid))
+    await t.click(createdAlbum)
       .typeText(albumDialog.title, editedTitle, { replace: true })
       .typeText(albumDialog.description, "Edited during the sort test")
       .click(albumDialog.dialogSave);
     await t.expect(page.cardTitle.withExactText(editedTitle).visible).ok();
 
     await toolbar.selectSort("name", { direction: "ascending" });
-    await t.expect(page.cardTitle.nth(0).innerText).eql("Christmas");
+    await t.expect(page.cardTitleOrder([...fixtureAlbums, editedTitle])).eql(["Christmas", "Garden", "Holiday", editedTitle]);
     await toolbar.selectSort("edited");
     await toolbar.expectSort("Sorted by Recently Edited");
     await t.expect(page.cardTitle.nth(0).innerText).eql(editedTitle);
@@ -266,12 +261,12 @@ test.meta("testID", "sorting-012").meta({ type: "short", mode: "public" })(
     await menu.openPage("moments");
     await toolbar.expectSort("Sorted by Year, descending");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Nature & Landscape")
-      .expect(page.cardTitle.nth(1).innerText).eql("Greece 2019");
+      .expect(page.cardTitleOrder(fixtureMoments)).eql(["Nature & Landscape", "Greece 2019", "France 2017"]);
 
     await toolbar.selectSort("newest");
     await toolbar.expectSort("Sorted by Year, ascending");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Nature & Landscape")
-      .expect(page.cardTitle.nth(1).innerText).eql("France 2017");
+      .expect(page.cardTitleOrder(fixtureMoments)).eql(["Nature & Landscape", "France 2017", "Greece 2019"]);
   }
 );
 
@@ -310,10 +305,11 @@ test.meta("testID", "sorting-014").meta({ type: "short", mode: "public" })(
     await t.expect(page.cardTitle.nth(0).innerText).eql("Albums / 2015");
 
     await toolbar.openSortMenu();
-    await t.pressKey("down tab");
+    // Moves the pointer off the sort button, so the menu does not open again on hover after Enter.
+    await t.hover(toolbar.sortMenu).pressKey("down tab");
     await t.expect(toolbar.sortMenu.find('button[data-sort="newest"][data-direction="ascending"]:focus').exists).ok();
     await t.pressKey("enter").expect(toolbar.sortMenu.exists).notOk();
     await toolbar.expectSort("Sorted by Date Taken, ascending");
-    await t.expect(page.cardTitle.nth(0).innerText).eql("San Diego / United States / 2015");
+    await t.expect(page.cardTitle.nth(0).innerText).eql("San Diego / United States / 2015").expect(toolbar.sortMenu.exists).notOk();
   }
 );

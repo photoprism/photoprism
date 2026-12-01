@@ -158,7 +158,10 @@ describe("page sort integration", () => {
       search.mockRestore();
     }
   });
-  it.each([[Photos, Photo], [Albums, Album]])("keeps the latest results when an earlier search finishes last", async (component, model) => {
+  it.each([
+    [Photos, Photo, false], [Photos, Photo, true],
+    [Albums, Album, false], [Albums, Album, true],
+  ])("keeps the latest results when an earlier search finishes last (%#)", async (component, model, failed) => {
     const oldSearch = Promise.withResolvers();
     const newSearch = Promise.withResolvers();
     const search = vi.spyOn(model, "search").mockReturnValueOnce(oldSearch.promise).mockReturnValueOnce(newSearch.promise);
@@ -182,10 +185,52 @@ describe("page sort integration", () => {
       await flushPromises();
       expect(state).toMatchObject({ results: [latest], loading: false, listen: true });
 
-      oldSearch.resolve({ models: [stale], count: 1, limit: 2, offset: 0 });
+      if (failed) {
+        oldSearch.reject(new Error("outdated request"));
+      } else {
+        oldSearch.resolve({ models: [stale], count: 1, limit: 2, offset: 0 });
+      }
       await flushPromises();
       expect(state).toMatchObject({ results: [latest], loading: false, listen: true });
       expect(state.reset).not.toHaveBeenCalled();
+    } finally {
+      search.mockRestore();
+    }
+  });
+  it.each([
+    [Photos, Photo, false], [Photos, Photo, true],
+    [Albums, Album, false], [Albums, Album, true],
+  ])("keeps loading when an earlier search finishes first (%#)", async (component, model, failed) => {
+    const oldSearch = Promise.withResolvers();
+    const newSearch = Promise.withResolvers();
+    const search = vi.spyOn(model, "search").mockReturnValueOnce(oldSearch.promise).mockReturnValueOnce(newSearch.promise);
+    const stale = { UID: "pqmxlr7188hz4bin", Files: [] };
+    const latest = { UID: "pqmxlr7188hz4bip", Files: [] };
+    const state = {
+      filter: { q: "cat" }, lastFilter: {}, results: [], lightbox: { open: false },
+      $view: { wasBackwardNavigation: () => false },
+      $notify: { info: vi.fn() }, $gettext: (text) => text,
+      setOffset: vi.fn(), resetRestoreState: vi.fn(), hideExpansionPanel: vi.fn(), $nextTick: vi.fn(),
+      finishRestore: vi.fn(), reset: vi.fn(),
+      searchParams: () => ({ ...state.filter }),
+    };
+    try {
+      component.methods.search.call(state);
+      state.filter.q = "dog";
+      component.methods.search.call(state);
+
+      if (failed) {
+        oldSearch.reject(new Error("outdated request"));
+      } else {
+        oldSearch.resolve({ models: [stale], count: 1, limit: 2, offset: 0 });
+      }
+      await flushPromises();
+      expect(state).toMatchObject({ results: [], loading: true, listen: false });
+      expect(state.reset).not.toHaveBeenCalled();
+
+      newSearch.resolve({ models: [latest], count: 1, limit: 2, offset: 0 });
+      await flushPromises();
+      expect(state).toMatchObject({ results: [latest], loading: false, listen: true });
     } finally {
       search.mockRestore();
     }
