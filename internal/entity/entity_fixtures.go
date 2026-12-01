@@ -113,23 +113,30 @@ func ValidateFixtures(t *testing.T) {
 		t.Cleanup(func() {
 			t.Helper()
 
+			failed := false
 			var albumDBFixtures []Album
 			albumFixtures := slices.Collect(maps.Values(AlbumFixtures))
 			require.NoError(t, UnscopedDb().Find(&albumDBFixtures).Error)
 			assert.Equal(t, len(albumFixtures), len(albumDBFixtures), "Number of DB Albums is wrong")
-			validateFixture(t, "Album", albumFixtures, albumDBFixtures)
+			if validateFixture(t, "Album", albumFixtures, albumDBFixtures) {
+				failed = true
+			}
 
 			var clientDBFixtures []Client
 			clientFixtures := slices.Collect(maps.Values(ClientFixtures))
 			require.NoError(t, UnscopedDb().Find(&clientDBFixtures).Error)
 			assert.Equal(t, len(clientFixtures), len(clientDBFixtures), "Number of DB Clients is wrong")
-			validateFixture(t, "Client", clientFixtures, clientDBFixtures)
+			if validateFixture(t, "Client", clientFixtures, clientDBFixtures) {
+				failed = true
+			}
 
 			var sessionDBFixtures []Session
 			sessionFixtures := slices.Collect(maps.Values(SessionFixtures))
 			require.NoError(t, UnscopedDb().Find(&sessionDBFixtures).Error)
 			assert.Equal(t, len(sessionFixtures), len(sessionDBFixtures), "Number of DB Sessions is wrong")
-			validateFixture(t, "Session", sessionFixtures, sessionDBFixtures)
+			if validateFixture(t, "Session", sessionFixtures, sessionDBFixtures) {
+				failed = true
+			}
 
 			var userDBFixtures []User
 			userFixtures := slices.Collect(maps.Values(UserFixtures))
@@ -137,13 +144,17 @@ func ValidateFixtures(t *testing.T) {
 			userFixtures = append(userFixtures, userDBFixtures...)
 			require.NoError(t, UnscopedDb().Find(&userDBFixtures).Error)
 			assert.Equal(t, len(userFixtures), len(userDBFixtures), "Number of DB Users is wrong")
-			validateFixture(t, "User", userFixtures, userDBFixtures, "UserDetails", "UserSettings", "PreviewToken", "RefID")
+			if validateFixture(t, "User", userFixtures, userDBFixtures, "UserDetails", "UserSettings", "PreviewToken", "RefID") {
+				failed = true
+			}
 
 			var userShareDBFixtures []UserShare
 			userShareFixtures := slices.Collect(maps.Values(UserShareFixtures))
 			require.NoError(t, UnscopedDb().Find(&userShareDBFixtures).Error)
 			assert.Equal(t, len(userShareFixtures), len(userShareDBFixtures), "Number of DB UserShares is wrong")
-			validateFixture(t, "UserShare", userShareFixtures, userShareDBFixtures)
+			if validateFixture(t, "UserShare", userShareFixtures, userShareDBFixtures) {
+				failed = true
+			}
 
 			var cameraDBFixtures []Camera
 			cameraFixtures := slices.Collect(maps.Values(CameraFixtures))
@@ -151,7 +162,9 @@ func ValidateFixtures(t *testing.T) {
 			cameraFixtures = append(cameraFixtures, cameraDBFixtures...)
 			require.NoError(t, UnscopedDb().Find(&cameraDBFixtures).Error)
 			assert.Equal(t, len(cameraFixtures), len(cameraDBFixtures), "Number of DB Cameras is wrong")
-			validateFixture(t, "Camera", cameraFixtures, cameraDBFixtures)
+			if validateFixture(t, "Camera", cameraFixtures, cameraDBFixtures) {
+				failed = true
+			}
 
 			var countryDBFixtures []Country
 			countryFixtures := slices.Collect(maps.Values(CountryFixtures))
@@ -159,67 +172,87 @@ func ValidateFixtures(t *testing.T) {
 			countryFixtures = append(countryFixtures, countryDBFixtures...)
 			require.NoError(t, UnscopedDb().Find(&countryDBFixtures).Error)
 			assert.Equal(t, len(countryFixtures), len(countryDBFixtures), "Number of DB Countrys is wrong")
-			validateFixture(t, "Country", countryFixtures, countryDBFixtures)
+			if validateFixture(t, "Country", countryFixtures, countryDBFixtures) {
+				failed = true
+			}
 
 			var detailsDBFixtures []Details
 			detailsFixtures := slices.Collect(maps.Values(DetailsFixtures))
 			require.NoError(t, UnscopedDb().Find(&detailsDBFixtures).Error)
 			assert.Equal(t, len(detailsFixtures), len(detailsDBFixtures), "Number of DB Detailss is wrong")
-			validateFixture(t, "Details", detailsFixtures, detailsDBFixtures)
+			if validateFixture(t, "Details", detailsFixtures, detailsDBFixtures) {
+				failed = true
+			}
 
 			var duplicateDBFixtures []Duplicate
 			duplicateFixtures := []Duplicate{}
 			require.NoError(t, UnscopedDb().Find(&duplicateDBFixtures).Error)
 			assert.Equal(t, len(duplicateFixtures), len(duplicateDBFixtures), "Number of DB Duplicates is wrong")
-			validateFixture(t, "Duplicates", duplicateFixtures, duplicateDBFixtures)
+			if validateFixture(t, "Duplicates", duplicateFixtures, duplicateDBFixtures) {
+				failed = true
+			}
 
 			var faceDBFixtures []Face
 			faceFixtures := slices.Collect(maps.Values(FaceFixtures))
 			require.NoError(t, UnscopedDb().Find(&faceDBFixtures).Error)
 			assert.Equal(t, len(faceFixtures), len(faceDBFixtures), "Number of DB Faces is wrong")
-			validateFixture(t, "Face", faceFixtures, faceDBFixtures)
+			if validateFixture(t, "Face", faceFixtures, faceDBFixtures) {
+				failed = true
+			}
 
 			var fileDBFixtures []File
 			fileFixtures := slices.Collect(maps.Values(FileFixtures))
 			require.NoError(t, UnscopedDb().Find(&fileDBFixtures).Error)
 			assert.Equal(t, len(fileFixtures), len(fileDBFixtures), "Number of DB Files is wrong")
-			validateFixture(t, "File", fileFixtures, fileDBFixtures, "Photo", "PhotoTakenAt", "TimeIndex", "MediaID", "FileColors")
+			if validateFixture(t, "File", fileFixtures, fileDBFixtures, "Photo", "PhotoTakenAt", "TimeIndex", "MediaID", "FileColors") {
+				failed = true
+			}
 			var filesNullMediaID []File
 			require.NoError(t, UnscopedDb().Where("media_id is null").Find(&filesNullMediaID).Error)
 			if !assert.Equal(t, 1, len(filesNullMediaID), "MediaID has been nulled on a record") {
-				t.Logf("Missing MediaID discovered, ignore ID:1000006: %+v", filesNullMediaID)
-				t.Fatal()
+				t.Logf("Missing MediaID discoveredin File, ignore ID:1000006: %+v", filesNullMediaID)
+				failed = true
 			}
 
 			var fileShareDBFixtures []FileShare
 			fileShareFixtures := slices.Collect(maps.Values(FileShareFixtures))
 			require.NoError(t, UnscopedDb().Find(&fileShareDBFixtures).Error)
 			assert.Equal(t, len(fileShareFixtures), len(fileShareDBFixtures), "Number of DB FileShares is wrong")
-			validateFixture(t, "FileShare", fileShareFixtures, fileShareDBFixtures, "Account")
+			if validateFixture(t, "FileShare", fileShareFixtures, fileShareDBFixtures, "Account") {
+				failed = true
+			}
 
 			var fileSyncDBFixtures []FileSync
 			fileSyncFixtures := slices.Collect(maps.Values(FileSyncFixtures))
 			require.NoError(t, UnscopedDb().Find(&fileSyncDBFixtures).Error)
 			assert.Equal(t, len(fileSyncFixtures), len(fileSyncDBFixtures), "Number of DB FileSyncs is wrong")
-			validateFixture(t, "FileSync", fileSyncFixtures, fileSyncDBFixtures, "Account", "File")
+			if validateFixture(t, "FileSync", fileSyncFixtures, fileSyncDBFixtures, "Account", "File") {
+				failed = true
+			}
 
 			var folderDBFixtures []Folder
 			folderFixtures := slices.Collect(maps.Values(FolderFixtures))
 			require.NoError(t, UnscopedDb().Find(&folderDBFixtures).Error)
 			assert.Equal(t, len(folderFixtures), len(folderDBFixtures), "Number of DB Folders is wrong")
-			validateFixture(t, "Folder", folderFixtures, folderDBFixtures)
+			if validateFixture(t, "Folder", folderFixtures, folderDBFixtures) {
+				failed = true
+			}
 
 			var keywordDBFixtures []Keyword
 			keywordFixtures := slices.Collect(maps.Values(KeywordFixtures))
 			require.NoError(t, UnscopedDb().Find(&keywordDBFixtures).Error)
 			assert.Equal(t, len(keywordFixtures), len(keywordDBFixtures), "Number of DB Keywords is wrong")
-			validateFixture(t, "Keyword", keywordFixtures, keywordDBFixtures)
+			if validateFixture(t, "Keyword", keywordFixtures, keywordDBFixtures) {
+				failed = true
+			}
 
 			var labelDBFixtures []Label
 			labelFixtures := slices.Collect(maps.Values(LabelFixtures))
 			require.NoError(t, UnscopedDb().Find(&labelDBFixtures).Error)
 			assert.Equal(t, len(labelFixtures), len(labelDBFixtures), "Number of DB Labels is wrong")
-			validateFixture(t, "Label", labelFixtures, labelDBFixtures)
+			if validateFixture(t, "Label", labelFixtures, labelDBFixtures) {
+				failed = true
+			}
 
 			var lensDBFixtures []Lens
 			lensFixtures := slices.Collect(maps.Values(LensFixtures))
@@ -227,25 +260,33 @@ func ValidateFixtures(t *testing.T) {
 			lensFixtures = append(lensFixtures, lensDBFixtures...)
 			require.NoError(t, UnscopedDb().Find(&lensDBFixtures).Error)
 			assert.Equal(t, len(lensFixtures), len(lensDBFixtures), "Number of DB Lenss is wrong")
-			validateFixture(t, "Lens", lensFixtures, lensDBFixtures)
+			if validateFixture(t, "Lens", lensFixtures, lensDBFixtures) {
+				failed = true
+			}
 
 			var linkDBFixtures []Link
 			linkFixtures := slices.Collect(maps.Values(LinkFixtures))
 			require.NoError(t, UnscopedDb().Find(&linkDBFixtures).Error)
 			assert.Equal(t, len(linkFixtures), len(linkDBFixtures), "Number of DB Links is wrong")
-			validateFixture(t, "Link", linkFixtures, linkDBFixtures, "RefID")
+			if validateFixture(t, "Link", linkFixtures, linkDBFixtures, "RefID") {
+				failed = true
+			}
 
 			var markerDBFixtures []Marker
 			markerFixtures := slices.Collect(maps.Values(MarkerFixtures))
 			require.NoError(t, UnscopedDb().Find(&markerDBFixtures).Error)
 			assert.Equal(t, len(markerFixtures), len(markerDBFixtures), "Number of DB Markers is wrong")
-			validateFixture(t, "Marker", markerFixtures, markerDBFixtures, "FaceDist")
+			if validateFixture(t, "Marker", markerFixtures, markerDBFixtures, "FaceDist") {
+				failed = true
+			}
 
 			var passcodeDBFixtures []Passcode
 			passcodeFixtures := slices.Collect(maps.Values(PasscodeFixtures))
 			require.NoError(t, UnscopedDb().Find(&passcodeDBFixtures).Error)
 			assert.Equal(t, len(passcodeFixtures), len(passcodeDBFixtures), "Number of DB Passcodes is wrong")
-			validateFixture(t, "Passcode", passcodeFixtures, passcodeDBFixtures)
+			if validateFixture(t, "Passcode", passcodeFixtures, passcodeDBFixtures) {
+				failed = true
+			}
 
 			var passwordDBFixtures []Password
 			passwordFixtures := slices.Collect(maps.Values(PasswordFixtures))
@@ -254,32 +295,42 @@ func ValidateFixtures(t *testing.T) {
 			passwordFixtures = append(passwordFixtures, PasswordFixture{admin.UserUID, "photoprism"})
 			require.NoError(t, UnscopedDb().Find(&passwordDBFixtures).Error)
 			assert.Equal(t, len(passwordFixtures), len(passwordDBFixtures), "Number of DB Passwords is wrong")
-			validatePasswordFixture(t, passwordFixtures, passwordDBFixtures)
+			if validatePasswordFixture(t, passwordFixtures, passwordDBFixtures) {
+				failed = true
+			}
 
 			var photoAlbumDBFixtures []PhotoAlbum
 			photoAlbumFixtures := slices.Collect(maps.Values(PhotoAlbumFixtures))
 			require.NoError(t, UnscopedDb().Find(&photoAlbumDBFixtures).Error)
 			assert.Equal(t, len(photoAlbumFixtures), len(photoAlbumDBFixtures), "Number of DB PhotoAlbums is wrong")
-			validateFixture(t, "PhotoAlbum", photoAlbumFixtures, photoAlbumDBFixtures, "Photo", "Album")
+			if validateFixture(t, "PhotoAlbum", photoAlbumFixtures, photoAlbumDBFixtures, "Photo", "Album") {
+				failed = true
+			}
 
 			var photoDBFixtures []Photo
 			photoFixtures := slices.Collect(maps.Values(PhotoFixtures))
 			require.NoError(t, UnscopedDb().Find(&photoDBFixtures).Error)
 			assert.Equal(t, len(photoFixtures), len(photoDBFixtures), "Number of DB Photos is wrong")
-			validateFixture(t, "Photo", photoFixtures, photoDBFixtures, "Details", "Camera", "Cell", "Lens", "Place", "Keywords", "Albums", "Files", "Labels", "PhotoDescription", "DescriptionSrc", "TakenAt", "TakenAtLocal")
+			if validateFixture(t, "Photo", photoFixtures, photoDBFixtures, "Details", "Camera", "Cell", "Lens", "Place", "Keywords", "Albums", "Files", "Labels", "PhotoDescription", "DescriptionSrc", "TakenAt", "TakenAtLocal") {
+				failed = true
+			}
 
 			var photoKeywordDBFixtures []PhotoKeyword
 			photoKeywordFixtures := slices.Collect(maps.Values(PhotoKeywordFixtures))
 			require.NoError(t, UnscopedDb().Find(&photoKeywordDBFixtures).Error)
 			assert.Equal(t, len(photoKeywordFixtures), len(photoKeywordDBFixtures), "Number of DB PhotoKeywords is wrong")
-			validateFixture(t, "PhotoKeyword", photoKeywordFixtures, photoKeywordDBFixtures)
+			if validateFixture(t, "PhotoKeyword", photoKeywordFixtures, photoKeywordDBFixtures) {
+				failed = true
+			}
 
 			var cellDBFixtures []Cell
 			cellFixtures := slices.Collect(maps.Values(CellFixtures))
 			cellFixtures = append(cellFixtures, UnknownLocation)
 			require.NoError(t, UnscopedDb().Find(&cellDBFixtures).Error)
 			assert.Equal(t, len(cellFixtures), len(cellDBFixtures), "Number of DB Cells is wrong")
-			validateFixture(t, "Cell", cellFixtures, cellDBFixtures, "Place")
+			if validateFixture(t, "Cell", cellFixtures, cellDBFixtures, "Place") {
+				failed = true
+			}
 
 			var placeDBFixtures []Place
 			placeFixtures := slices.Collect(maps.Values(PlaceFixtures))
@@ -287,44 +338,60 @@ func ValidateFixtures(t *testing.T) {
 			placeFixtures = append(placeFixtures, placeDBFixtures...)
 			require.NoError(t, UnscopedDb().Find(&placeDBFixtures).Error)
 			assert.Equal(t, len(placeFixtures), len(placeDBFixtures), "Number of DB Places is wrong")
-			validateFixture(t, "Place", placeFixtures, placeDBFixtures)
+			if validateFixture(t, "Place", placeFixtures, placeDBFixtures) {
+				failed = true
+			}
 
 			var reactionDBFixtures []Reaction
 			reactionFixtures := slices.Collect(maps.Values(ReactionFixtures))
 			require.NoError(t, UnscopedDb().Find(&reactionDBFixtures).Error)
 			assert.Equal(t, len(reactionFixtures), len(reactionDBFixtures), "Number of DB Reactions is wrong")
-			validateFixture(t, "Reaction", reactionFixtures, reactionDBFixtures)
+			if validateFixture(t, "Reaction", reactionFixtures, reactionDBFixtures) {
+				failed = true
+			}
 
 			var serviceDBFixtures []Service
 			serviceFixtures := slices.Collect(maps.Values(ServiceFixtures))
 			require.NoError(t, UnscopedDb().Find(&serviceDBFixtures).Error)
 			assert.Equal(t, len(serviceFixtures), len(serviceDBFixtures), "Number of DB Services is wrong")
-			validateFixture(t, "Service", serviceFixtures, serviceDBFixtures, "SyncDate")
+			if validateFixture(t, "Service", serviceFixtures, serviceDBFixtures, "SyncDate") {
+				failed = true
+			}
 
 			var subjectDBFixtures []Subject
 			subjectFixtures := slices.Collect(maps.Values(SubjectFixtures))
 			require.NoError(t, UnscopedDb().Find(&subjectDBFixtures).Error)
 			assert.Equal(t, len(subjectFixtures), len(subjectDBFixtures), "Number of DB Subjects is wrong")
-			validateFixture(t, "Subject", subjectFixtures, subjectDBFixtures)
+			if validateFixture(t, "Subject", subjectFixtures, subjectDBFixtures) {
+				failed = true
+			}
 
 			var photoLabelDBFixtures []PhotoLabel
 			require.NoError(t, UnscopedDb().Find(&photoLabelDBFixtures).Error)
 			assert.Equal(t, len(photoLabelFixtures), len(photoLabelDBFixtures), "Number of DB PhotoLabels is wrong")
-			validateFixture(t, "PhotoLabel", photoLabelFixtures, photoLabelDBFixtures)
+			if validateFixture(t, "PhotoLabel", photoLabelFixtures, photoLabelDBFixtures) {
+				failed = true
+			}
 
 			var categoryDBFixtures []Category
 			require.NoError(t, UnscopedDb().Find(&categoryDBFixtures).Error)
 			assert.Equal(t, len(categoryFixtures), len(categoryDBFixtures), "Number of DB Categories is wrong")
-			validateFixture(t, "Category", categoryFixtures, categoryDBFixtures)
+			if validateFixture(t, "Category", categoryFixtures, categoryDBFixtures) {
+				failed = true
+			}
+
+			if failed {
+				t.Fatal()
+			}
 		})
 	}
 }
 
 // validatePasswordFixture confirms that the data in the database for the password fixture matches the expected data
 // This has to be separate as the hashes can be regenerated as different byte values, but the same underlying unhashed value
-func validatePasswordFixture(t *testing.T, fixture []PasswordFixture, data []Password) {
+func validatePasswordFixture(t *testing.T, fixture []PasswordFixture, data []Password) (failed bool) {
 	t.Helper()
-	failed := false
+	failed = false
 	name := "Password"
 	// Validate fixture against data
 	for _, a := range fixture {
@@ -355,16 +422,17 @@ func validatePasswordFixture(t *testing.T, fixture []PasswordFixture, data []Pas
 		}
 	}
 	if failed {
-		t.Fatalf("failed was true for %s", name)
+		t.Logf("failed was true for %s", name)
 	}
+	return
 }
 
 // validateFixture confirms that the data in the database for a fixture matches the expected data
-func validateFixture[T any](t *testing.T, name string, fixture []T, data []T, omit ...string) {
+func validateFixture[T any](t *testing.T, name string, fixture []T, data []T, omit ...string) (failed bool) {
 	t.Helper()
 	var err error
 	var aV, bV Values
-	failed := false
+	failed = false
 	// Validate fixture against data
 	for _, a := range fixture {
 		matched := false
@@ -408,8 +476,9 @@ func validateFixture[T any](t *testing.T, name string, fixture []T, data []T, om
 		}
 	}
 	if failed {
-		t.Fatalf("failed was true for %s", name)
+		t.Logf("failed was true for %s", name)
 	}
+	return
 }
 
 // structToMap extracts struct fields into a Values map, optionally excluding selected names.
