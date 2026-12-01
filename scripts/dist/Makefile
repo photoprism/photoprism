@@ -14,7 +14,7 @@ PHOTOPRISM_INIT so that they are installed when the container starts.
 System:
   update           Update the package lists and installed packages
   clean            Remove the cached package files and package lists
-  clitools         Install the zsh, nano, exa, and duf command-line tools
+  clitools         Install the zsh, nano, and duf command-line tools
 
 Security:
   https            Create a default HTTPS/TLS certificate
@@ -25,7 +25,6 @@ Graphics & Video:
   amd              Install the AMD VA-API and Vulkan GPU drivers
   vulkan           Install the Mesa Vulkan drivers and tools
   ffmpeg           Install the latest FFmpeg build in "/opt"
-  darktable        Install darktable for RAW image conversion
   Related: ffmpeg-release, ffmpeg-master
 
 Machine Learning:
@@ -117,13 +116,7 @@ cli-tools: clitools
 nano: clitools
 install-clitools:
 	@apt-get -qq install zsh nano >/dev/null 2>&1 && echo "init: successfully installed zsh and nano" || echo "init: packages zsh and nano not available for installation"
-	@apt-get -qq install exa duf >/dev/null 2>&1 && echo "init: successfully installed exa and duf" || echo "init: packages exa and duf not available for installation"
-darktable:
-	echo 'deb http://download.opensuse.org/repositories/graphics:/darktable/xUbuntu_25.10/ /' | sudo tee /etc/apt/sources.list.d/graphics:darktable.list
-	curl -fsSL https://download.opensuse.org/repositories/graphics:darktable/xUbuntu_25.10/Release.key | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/graphics_darktable.gpg > /dev/null
-	sudo apt-get update
-	sudo apt-get install darktable
-	sudo apt-get autoremove
+	@apt-get -qq install duf >/dev/null 2>&1 && echo "init: successfully installed duf" || echo "init: package duf not available for installation"
 yt-dlp: update-yt-dlp
 update-yt-dlp:
 	sudo yt-dlp -U

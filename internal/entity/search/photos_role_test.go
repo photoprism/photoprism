@@ -56,11 +56,13 @@ func TestUserPhotos_EffectiveRole(t *testing.T) {
 		assert.NotEmpty(t, results)
 	})
 	t.Run("MixedPrincipalExcludesPrivate", func(t *testing.T) {
-		// The client role carries no access_private, so a request for private pictures is answered as
-		// a public one: the results are non-empty and contain no private picture.
+		// The client role carries no access_private, so a request for private pictures is refused, and
+		// a search without it is non-empty and contains no private picture.
 		sess := clientSessionFor(acl.RoleInstance, "alice")
 		assert.False(t, PhotoSessionSeesPrivate(sess))
-		results, _, err := UserPhotos(form.SearchPhotos{Private: true, Count: 1000}, sess)
+		_, _, err := UserPhotos(form.SearchPhotos{Private: true, Count: 1000}, sess)
+		assert.Equal(t, ErrForbidden, err)
+		results, _, err := UserPhotos(form.SearchPhotos{Count: 1000}, sess)
 		assert.NoError(t, err)
 		assert.NotEmpty(t, results)
 		assert.NotContains(t, photoUIDs(results), roleTestPrivatePhoto)
@@ -84,7 +86,9 @@ func TestUserPhotos_EffectiveRole(t *testing.T) {
 		})
 
 		sess := clientSessionFor(acl.RoleInstance, "alice")
-		results, _, err := UserPhotos(form.SearchPhotos{Scope: roleTestSharedAlbum, Private: true, Count: 1000}, sess)
+		_, _, err := UserPhotos(form.SearchPhotos{Scope: roleTestSharedAlbum, Private: true, Count: 1000}, sess)
+		require.Equal(t, ErrForbidden, err)
+		results, _, err := UserPhotos(form.SearchPhotos{Scope: roleTestSharedAlbum, Count: 1000}, sess)
 		require.NoError(t, err)
 		require.NotEmpty(t, results, "the scope must still return the album's other members")
 		assert.NotContains(t, photoUIDs(results), roleTestPrivatePhoto)
@@ -102,15 +106,19 @@ func TestUserPhotos_EffectiveRole(t *testing.T) {
 		assert.False(t, PhotoSessionSeesPrivate(sess))
 		assert.True(t, sess.HasSharedAccessOnly(acl.ResourcePhotos))
 
-		results, _, err := UserPhotos(form.SearchPhotos{Private: true, Count: 1000}, sess)
+		_, _, err := UserPhotos(form.SearchPhotos{Private: true, Count: 1000}, sess)
+		require.Equal(t, ErrForbidden, err)
+		results, _, err := UserPhotos(form.SearchPhotos{Count: 1000}, sess)
 		require.NoError(t, err)
 		assert.NotContains(t, photoUIDs(results), roleTestPrivatePhoto)
 	})
 	t.Run("MixedPrincipalExcludesArchived", func(t *testing.T) {
-		// The client role carries no delete grant, so a request for archived pictures is answered as
-		// a request for current ones.
+		// The client role carries no delete grant, so a request for archived pictures is refused, and
+		// a search without it returns current pictures only.
 		sess := clientSessionFor(acl.RoleInstance, "alice")
-		results, _, err := UserPhotos(form.SearchPhotos{Archived: true, Count: 1000}, sess)
+		_, _, err := UserPhotos(form.SearchPhotos{Archived: true, Count: 1000}, sess)
+		assert.Equal(t, ErrForbidden, err)
+		results, _, err := UserPhotos(form.SearchPhotos{Count: 1000}, sess)
 		assert.NoError(t, err)
 		assert.NotEmpty(t, results)
 
@@ -268,7 +276,9 @@ func TestUserPhotosGeo_ExcludesRestrictedPictures(t *testing.T) {
 	// exclusions are pinned separately from the photo search.
 	t.Run("GuestExcludesPrivate", func(t *testing.T) {
 		sess := scopeSession("guest")
-		results, err := UserPhotosGeo(form.SearchPhotosGeo{Private: true, Count: 1000}, sess)
+		_, err := UserPhotosGeo(form.SearchPhotosGeo{Private: true, Count: 1000}, sess)
+		assert.Equal(t, ErrForbidden, err)
+		results, err := UserPhotosGeo(form.SearchPhotosGeo{Count: 1000}, sess)
 		assert.NoError(t, err)
 		assert.NotContains(t, geoUIDs(results), roleTestPrivateGeoPhoto)
 	})

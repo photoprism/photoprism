@@ -7,8 +7,10 @@ import (
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
 // libraryAccess is the permission set that distinguishes whole-library reach from shared access, used
@@ -25,6 +27,12 @@ func sessionAuditRole(sess *entity.Session) string {
 	}
 
 	return sess.GetUserRole().String()
+}
+
+// auditSearchDenied records that the session was refused a search of the resource.
+func auditSearchDenied(sess *entity.Session, resource acl.Resource) {
+	clientIp := clean.IP(sess.IP(), entity.UnknownIP)
+	event.AuditErr([]string{clientIp, "session %s", "%s %s as %s", status.Denied}, sess.RefID, acl.ActionSearch.String(), string(resource), sessionAuditRole(sess))
 }
 
 // sessionGrantsPhotos reports whether the session is granted perm on photos, using the client and

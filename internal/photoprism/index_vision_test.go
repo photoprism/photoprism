@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -221,5 +222,178 @@ func TestIndexLabelsSource(t *testing.T) {
 		labels := mediaFile.GenerateLabels(entity.SrcManual)
 		assert.NotEmpty(t, labels)
 		assert.Equal(t, entity.SrcManual, captured)
+	})
+}
+
+// TestDetectNsfwOnIndex verifies the indexing check reports unsafe content and warns when it cannot decide.
+func TestDetectNsfwOnIndex(t *testing.T) {
+	mediaFile := setupVisionMediaFile(t)
+	t.Cleanup(func() { vision.SetNSFWFunc(nil) })
+
+	// detect sets the result of the stubbed detector.
+	detect := func(result nsfw.Result) {
+		vision.SetNSFWFunc(func(files vision.Files, _ media.Src) ([]nsfw.Result, error) {
+			return []nsfw.Result{result}, nil
+		})
+	}
+
+	t.Run("Unsafe", func(t *testing.T) {
+		_, systemHook := captureGeneralAndSystemLog(t)
+		detect(nsfw.NewResult(0.99, nsfw.DefaultThreshold))
+		assert.True(t, detectNsfwOnIndex(mediaFile))
+		assert.Empty(t, systemHook.AllEntries())
+	})
+	t.Run("Safe", func(t *testing.T) {
+		_, systemHook := captureGeneralAndSystemLog(t)
+		detect(nsfw.NewResult(0.01, nsfw.DefaultThreshold))
+		assert.False(t, detectNsfwOnIndex(mediaFile))
+		assert.Empty(t, systemHook.AllEntries())
+	})
+	t.Run("Unavailable", func(t *testing.T) {
+		_, systemHook := captureGeneralAndSystemLog(t)
+		detect(nsfw.Unavailable("thumbnail is missing"))
+		assert.False(t, detectNsfwOnIndex(mediaFile))
+		require.Len(t, systemHook.AllEntries(), 1)
+		assert.Equal(t, logrus.WarnLevel, systemHook.AllEntries()[0].Level)
+		assert.Contains(t, systemHook.AllEntries()[0].Message, "nsfw detection unavailable for")
+	})
+}
+
+// TestIndexRelated_DetectNsfw verifies new photos are checked once, also if their main file is not a preview image.
+func TestIndexRelated_DetectNsfw(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	cfg := config.TestConfig()
+
+	previousConfig := vision.Config
+	previousMode, previousDetect := cfg.Options().NsfwModel, cfg.Options().DetectNSFW
+	t.Cleanup(func() {
+		vision.Config = previousConfig
+		vision.SetNSFWFunc(nil)
+		cfg.Options().NsfwModel, cfg.Options().DetectNSFW = previousMode, previousDetect
+	})
+
+	vision.Config = &vision.ConfigValues{Models: vision.Models{vision.NsfwModel.Clone()}}
+	cfg.Options().NsfwModel, cfg.Options().DetectNSFW = "auto", true
+
+	var checked []string
+	vision.SetNSFWFunc(func(files vision.Files, _ media.Src) ([]nsfw.Result, error) {
+		checked = append(checked, files...)
+		results := make([]nsfw.Result, len(files))
+		for i := range results {
+			results[i] = nsfw.NewResult(0.99, nsfw.DefaultThreshold)
+		}
+		return results, nil
+	})
+
+	// newOriginal writes a copy of the sample to a new folder, so that it becomes a new photo, also in repeated runs.
+	newOriginal := func(t *testing.T, src string) string {
+		t.Helper()
+		data, err := os.ReadFile(filepath.Join("testdata", src))
+		require.NoError(t, err)
+		dir := "index-nsfw-" + rnd.Base36(8)
+		fileName := filepath.Join(cfg.OriginalsPath(), dir, "photo"+filepath.Ext(src))
+		require.NoError(t, os.MkdirAll(filepath.Dir(fileName), fs.ModeDir))
+		require.NoError(t, os.WriteFile(fileName, append(append([]byte{}, data...), []byte(dir)...), fs.ModeFile)) //nolint:gosec // isolated test path
+		t.Cleanup(func() {
+			_ = os.RemoveAll(filepath.Join(cfg.OriginalsPath(), dir))
+			_ = os.RemoveAll(filepath.Join(cfg.SidecarPath(), dir))
+		})
+		return fileName
+	}
+
+	// index indexes the file and its related files.
+	index := func(t *testing.T, fileName string) IndexResult {
+		t.Helper()
+		mediaFile, mediaErr := NewMediaFile(fileName)
+		require.NoError(t, mediaErr)
+		related, relatedErr := mediaFile.RelatedFiles(true)
+		require.NoError(t, relatedErr)
+		ind := NewIndex(cfg, NewConvert(cfg), NewFiles(), NewPhotos())
+		opt := NewIndexOptions("/", true, true, true, false, true, cfg)
+		require.True(t, opt.DetectNsfw)
+		return IndexRelated(related, ind, opt)
+	}
+
+	// previewHash returns the hash of the image the file is shown with.
+	previewHash := func(t *testing.T, fileName string) string {
+		t.Helper()
+		mediaFile, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		preview, err := mediaFile.PreviewImage()
+		require.NoError(t, err)
+		return preview.Hash()
+	}
+
+	for _, tc := range []struct {
+		name, src string
+	}{
+		{"Jpeg", "flash.jpg"},
+		{"WebP", "norway-kjetil-moe.webp"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			checked = nil
+			fileName := newOriginal(t, tc.src)
+
+			result := index(t, fileName)
+			require.Equal(t, IndexAdded, result.Status, "%s", result.Err)
+			photo := entity.FindPhoto(entity.Photo{PhotoUID: result.PhotoUID})
+			require.NotNil(t, photo)
+			t.Cleanup(func() { _, _ = photo.DeletePermanently() })
+			assert.True(t, photo.PhotoPrivate)
+			require.Len(t, checked, 1)
+			assert.Contains(t, filepath.Base(checked[0]), previewHash(t, fileName), "the preview image is checked")
+
+			// Indexing the files of the photo again does not repeat the check.
+			result = index(t, fileName)
+			require.NotEqual(t, IndexFailed, result.Status, "%s", result.Err)
+			assert.Len(t, checked, 1)
+		})
+	}
+	t.Run("NoPreview", func(t *testing.T) {
+		checked = nil
+		fileName := newOriginal(t, "norway-kjetil-moe.webp")
+		mediaFile, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		related, err := mediaFile.RelatedFiles(true)
+		require.NoError(t, err)
+		opt := NewIndexOptions("/", true, false, true, false, true, cfg)
+		result := IndexRelated(related, NewIndex(cfg, NewConvert(cfg), NewFiles(), NewPhotos()), opt)
+		require.Equal(t, IndexAdded, result.Status, "%s", result.Err)
+		photo := entity.FindPhoto(entity.Photo{PhotoUID: result.PhotoUID})
+		require.NotNil(t, photo)
+		t.Cleanup(func() { _, _ = photo.DeletePermanently() })
+		assert.False(t, photo.PhotoPrivate)
+		assert.Empty(t, checked)
+	})
+	t.Run("YamlRestore", func(t *testing.T) {
+		checked = nil
+		fileName := newOriginal(t, "norway-kjetil-moe.webp")
+
+		result := index(t, fileName)
+		require.Equal(t, IndexAdded, result.Status, "%s", result.Err)
+		photo := entity.FindPhoto(entity.Photo{PhotoUID: result.PhotoUID})
+		require.NotNil(t, photo)
+		require.Len(t, checked, 1)
+
+		// A backup of a public photo restores its flag after the photo was removed from the index.
+		photo.PhotoPrivate = false
+		require.NoError(t, photo.SaveSidecarYaml(cfg.OriginalsPath(), cfg.SidecarPath()))
+		_, err := photo.DeletePermanently()
+		require.NoError(t, err)
+		yamlName, _, err := photo.YamlFileName(cfg.OriginalsPath(), cfg.SidecarPath())
+		require.NoError(t, err)
+		require.FileExists(t, yamlName)
+
+		result = index(t, fileName)
+		require.NotEqual(t, IndexFailed, result.Status, "%s", result.Err)
+		require.Equal(t, photo.PhotoUID, result.PhotoUID)
+		restored := entity.FindPhoto(entity.Photo{PhotoUID: result.PhotoUID})
+		require.NotNil(t, restored)
+		t.Cleanup(func() { _, _ = restored.DeletePermanently() })
+		assert.False(t, restored.PhotoPrivate)
+		assert.Len(t, checked, 1)
 	})
 }

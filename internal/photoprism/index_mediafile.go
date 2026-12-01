@@ -998,15 +998,8 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 
 		// Decouple NSFW detection from label generation.
 		if !photoExists {
-			if isNSFW {
+			if isNSFW || o.DetectNsfw && detectNsfwOnIndex(m) {
 				photo.PhotoPrivate = true
-			} else if o.DetectNsfw {
-				if result := m.DetectNSFW(); result.IsUnsafe() {
-					photo.PhotoPrivate = true
-				} else if result.IsUnavailable() {
-					// Preserve the existing flag when the detector cannot decide.
-					event.SystemWarn([]string{"index", "nsfw detection unavailable for %s (%s)"}, clean.Log(m.RootRelName()), clean.Log(result.Reason))
-				}
 			}
 		}
 
@@ -1043,6 +1036,14 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 
 		locKeywords, locLabels = photo.UpdateLocation()
 		labels = append(labels, locLabels...)
+	} else if !photoExists && o.DetectNsfw && !m.IsPreviewImage() {
+		// A new photo whose main file is not a preview image is checked using its preview, since that is
+		// indexed afterwards as a related file of a photo that then exists.
+		if preview, previewErr := m.PreviewImage(); previewErr != nil {
+			log.Debugf("index: %s in %s (detect nsfw)", clean.Error(previewErr), logName)
+		} else if detectNsfwOnIndex(preview) {
+			photo.PhotoPrivate = true
+		}
 	}
 
 	if photo.UnknownLocation() {
@@ -1287,6 +1288,18 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 	}
 
 	return result
+}
+
+// detectNsfwOnIndex reports whether the NSFW detector finds offensive content in a file being indexed,
+// and warns when it cannot decide, so that the existing private flag is kept.
+func detectNsfwOnIndex(m *MediaFile) bool {
+	result := m.DetectNSFW()
+
+	if result.IsUnavailable() {
+		event.SystemWarn([]string{"index", "nsfw detection unavailable for %s (%s)"}, clean.Log(m.RootRelName()), clean.Log(result.Reason))
+	}
+
+	return result.IsUnsafe()
 }
 
 // labelsNSFWThreshold returns the configured threshold for NSFW flags from labels models.

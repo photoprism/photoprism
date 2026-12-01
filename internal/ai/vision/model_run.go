@@ -111,8 +111,10 @@ func (m *Model) ShouldRun(when RunType) bool {
 	}
 
 	uri, _ := m.Endpoint()
+	// A local NSFW detector checks new pictures while they are indexed and runs when requested; a scheduled
+	// run would check the whole library again, since nothing records which pictures were checked.
 	if m.Type == ModelTypeNsfw && m.TensorFlow == nil && uri == "" && !m.Service.UriUnresolved() {
-		return when != RunNewlyIndexed && when != RunNever
+		return when != RunNewlyIndexed && when != RunOnSchedule && when != RunNever
 	}
 
 	inline := m.IsDefault()

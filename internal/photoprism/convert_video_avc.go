@@ -254,11 +254,13 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 
 	start := time.Now()
 	err = run(cmd)
+	failed := ""
 
 	// Keeping VA-API frames on the GPU needs video processing features that some drivers lack, and fails if
 	// the display matrix changes within the video, so it is retried with frames in system memory first.
 	if err != nil && encoder == encode.VaapiAvc && !disk.IsNoSpace(err) && slices.Contains(cmd.Args, "-hwaccel_output_format") {
-		log.Debugf("%s: %s for %s, retrying with frames in system memory", encoder, strings.TrimSpace(stderr.String()), logFileName)
+		failed = stderr.String()
+		log.Debugf("%s: %s for %s, retrying with frames in system memory", encoder, strings.TrimSpace(failed), logFileName)
 
 		if retryCmd, _, retryErr := w.transcodeToAvcCmd(f, stagedName, encoder, false); retryErr != nil {
 			err = retryErr
@@ -271,6 +273,11 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 		// Log the transcoder output for debugging.
 		if s := strings.TrimSpace(stderr.String()); s != "" {
 			log.Debugf("%s: %s for %s", encoder, s, logFileName)
+		}
+
+		// Report an encoder that cannot be started once per process, as the software fallback below hides it otherwise.
+		if encoder != encode.SoftwareAvc && transcodeDriversMissing(encoder, failed, stderr.String()) && firstTranscodeDriverWarning(encoder) {
+			log.Warnf("%s: could not start the hardware encoder, its drivers or runtime libraries may be missing, the device may not be accessible, or the GPU may not support the requested settings, see %s", encoder, transcodeDriversDocsUrl)
 		}
 
 		// Log filename and transcoding time. A hardware encoder that falls back to software below is

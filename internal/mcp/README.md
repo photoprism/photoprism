@@ -1,6 +1,6 @@
 ## PhotoPrism MCP Server
 
-**Last Updated:** October 20, 2026
+**Last Updated:** November 30, 2026
 
 ### Current Capabilities
 
@@ -212,7 +212,7 @@ The library tools read the library with the permissions of the session, through 
 
 - Inputs: `query` (search filters, see `find_search_filters`), `type` (`image`, `raw`, `live`, `video`, `animated`, `audio`, `vector`, `document`, combined with `|`), `collection` (album UID), `person` (person UID), `taken_after`, `taken_before` (`YYYY-MM-DD`; on or after, and before the date), `order` (`newest` default, `oldest`, `added`, `edited`, `relevance`), `limit` (default 20, max 50), `offset`, `detail` (`brief` default, `full`)
 - Returns `items`, `limit`, `offset`, `next_offset`, `truncated`, and optional `warnings`, without `total`; each item is a media with `uid`, `type`, `title`, `taken_at`, `taken_at_local`, `place` (`name`, `country`), and `favorite`, and with `detail=full` also `caption`, `camera`, `lens`, `labels`, `people`, and `collections` (each collection type only with the token scope of its resource)
-- Runs `search.UserPhotos` like `GET /api/v1/photos?merged=true`: the web app's file selection, so file filters such as `codec:avc1` find the same media, with the feature settings of `search.ApplyPhotoFeatures`, as the photos endpoint applies them; structured inputs take precedence over the same filters in `query`
+- Runs `search.UserPhotos` like `GET /api/v1/photos?merged=true`: the web app's file selection, so file filters such as `codec:avc1` find the same media, with the feature settings of `search.ApplyPhotoFeatures`, as the photos endpoint applies them; structured inputs take precedence over the same filters in `query`. Inside collections with a stored filter, and for accounts without full access to pictures, only a subset of filters applies, and `person` returns an error (put the person's name as a plain word in `query` instead)
 - `offset` is a row position of the search result, not a media count: pass back `next_offset`, which is omitted on the last page. Each page reads one row before `offset` and a window of `3 * limit` rows (at most 150), skips the rows of a media that began before `offset`, and reads on in windows that double in size (at most 5,000 rows) until it has `limit` media and has seen where the next one begins (`pageMedia`); it stops when the request is canceled. The offered orders keep the rows of a media adjacent, which `TestSearchMediaOrders` checks
 - `detail=full` loads labels, people, and collections with one query per kind for the page and keeps those the session may see: labels without private ones if `search.LabelsPublicOnly` applies, people as `search.UserSubjects` returns them, and collections as `search.UserAlbums` returns them per collection type. Labels and people require full access to pictures and collections view access to albums, including the `albums` scope of a token, as in the photo details
 

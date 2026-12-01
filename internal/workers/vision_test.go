@@ -222,3 +222,41 @@ func TestVision_RunnableModels(t *testing.T) {
 		assert.Empty(t, visionLogMessages(hook))
 	})
 }
+
+// TestVision_ScheduledModels verifies which model types scheduled runs select.
+func TestVision_ScheduledModels(t *testing.T) {
+	previous := vision.Config
+	t.Cleanup(func() { vision.Config = previous })
+	conf := config.NewMinimalTestConfig(t.TempDir())
+	conf.Options().DetectNSFW = true
+	conf.Options().NsfwModel = "auto"
+	t.Run("AutoSkipsLocalNsfw", func(t *testing.T) {
+		vision.Config = vision.NewConfig()
+		assert.Equal(t, []string{vision.ModelTypeLabels}, NewVision(conf).scheduledModels())
+	})
+	t.Run("AutoKeepsRemoteNsfw", func(t *testing.T) {
+		vision.Config = vision.NewConfig()
+		model := vision.Config.Model(vision.ModelTypeNsfw)
+		require.NotNil(t, model)
+		model.Service = vision.Service{Uri: "https://example.com", Method: "POST"}
+		assert.Equal(t, []string{vision.ModelTypeLabels, vision.ModelTypeNsfw}, NewVision(conf).scheduledModels())
+	})
+	t.Run("ExplicitOnSchedule", func(t *testing.T) {
+		vision.Config = vision.NewConfig()
+		require.NotNil(t, vision.Config.Model(vision.ModelTypeNsfw))
+		vision.Config.Model(vision.ModelTypeNsfw).Run = vision.RunOnSchedule
+		assert.Contains(t, NewVision(conf).scheduledModels(), vision.ModelTypeNsfw)
+	})
+	t.Run("ExplicitAlways", func(t *testing.T) {
+		vision.Config = vision.NewConfig()
+		vision.Config.Model(vision.ModelTypeNsfw).Run = vision.RunAlways
+		assert.Contains(t, NewVision(conf).scheduledModels(), vision.ModelTypeNsfw)
+	})
+	t.Run("ExplicitOnScheduleDetectOff", func(t *testing.T) {
+		vision.Config = vision.NewConfig()
+		vision.Config.Model(vision.ModelTypeNsfw).Run = vision.RunOnSchedule
+		off := config.NewMinimalTestConfig(t.TempDir())
+		off.Options().DetectNSFW = false
+		assert.NotContains(t, NewVision(off).scheduledModels(), vision.ModelTypeNsfw)
+	})
+}
