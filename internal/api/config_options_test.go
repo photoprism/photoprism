@@ -66,7 +66,7 @@ func TestSaveConfigOptions(t *testing.T) {
 
 		prepareConfigOptionsSuccessTest(t, conf)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		tempCfg := t.TempDir()
 		originalConfigPath := conf.Options().ConfigPath
@@ -114,7 +114,7 @@ func TestSaveConfigOptions(t *testing.T) {
 
 		prepareConfigOptionsSuccessTest(t, conf)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		tempCfg := t.TempDir()
 		conf.Options().ConfigPath = tempCfg
@@ -154,7 +154,7 @@ func TestSaveConfigOptions(t *testing.T) {
 
 		prepareConfigOptionsSuccessTest(t, conf)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		tempCfg := t.TempDir()
 		conf.Options().ConfigPath = tempCfg
@@ -179,7 +179,7 @@ func TestSaveConfigOptions(t *testing.T) {
 
 		prepareConfigOptionsSuccessTest(t, conf)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		tempCfg := t.TempDir()
 		conf.Options().ConfigPath = tempCfg
@@ -208,7 +208,7 @@ func TestSaveConfigOptions(t *testing.T) {
 
 		prepareConfigOptionsSuccessTest(t, conf)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		tempCfg := t.TempDir()
 		conf.Options().ConfigPath = tempCfg
@@ -230,7 +230,7 @@ func TestSaveConfigOptions(t *testing.T) {
 
 		prepareConfigOptionsSuccessTest(t, conf)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		tempCfg := t.TempDir()
 		conf.Options().ConfigPath = tempCfg
@@ -248,7 +248,7 @@ func TestSaveConfigOptions(t *testing.T) {
 
 		prepareConfigOptionsSuccessTest(t, conf)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 		body := `{"SiteUrl":"https://photos.example.com/","LogLevel":"` + strings.Repeat("a", int(MaxSettingsRequestBytes)) + `"}`
 		r := AuthenticatedRequestWithBody(app, "POST", "/api/v1/config/options", body, authToken)
 
@@ -281,7 +281,7 @@ func TestSaveConfigOptionsIgnoredKeys(t *testing.T) {
 	SaveConfigOptions(router)
 	prepareConfigOptionsSuccessTest(t, conf)
 
-	authToken := AuthenticateAdmin(app, router)
+	authToken := AuthenticateAdmin(t, app, router)
 
 	tempCfg := t.TempDir()
 	originalConfigPath := conf.Options().ConfigPath

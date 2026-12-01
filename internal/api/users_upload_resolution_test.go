@@ -140,10 +140,10 @@ func TestUploadUserFilesResolutionLimit(t *testing.T) {
 		conf.Options().StoragePath, conf.Options().UploadAllow, conf.Options().UploadNSFW, conf.Options().ResolutionLimit = previousStorage, previousAllow, previousNSFW, previousLimit
 	})
 	conf.Options().StoragePath = t.TempDir()
-	conf.Options().UploadAllow = "jpg"
+	SetTestUploadAllow(t, "jpg")
 	conf.Options().UploadNSFW = false
 	UploadUserFiles(router)
-	authToken := AuthenticateAdmin(app, router)
+	authToken := AuthenticateAdmin(t, app, router)
 	stubNSFW(t, []nsfw.Result{nsfw.NewResult(0.01, nsfw.DefaultThreshold)}, nil)
 
 	screened := 0
@@ -254,12 +254,12 @@ func TestUploadUserFilesResolutionLimitZip(t *testing.T) {
 		conf.Options().StoragePath, conf.Options().UploadAllow, conf.Options().UploadNSFW, conf.Options().ResolutionLimit, conf.Options().UploadArchives = previousStorage, previousAllow, previousNSFW, previousLimit, previousArchives
 	})
 	conf.Options().StoragePath = t.TempDir()
-	conf.Options().UploadAllow = "jpg,zip"
+	SetTestUploadAllow(t, "jpg,zip")
 	conf.Options().UploadArchives = true
 	conf.Options().UploadNSFW = true
 	conf.Options().ResolutionLimit = 5
 	UploadUserFiles(router)
-	authToken := AuthenticateAdmin(app, router)
+	authToken := AuthenticateAdmin(t, app, router)
 
 	var zbuf bytes.Buffer
 	zw := zip.NewWriter(&zbuf)

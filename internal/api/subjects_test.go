@@ -218,6 +218,7 @@ func TestDislikeSubject(t *testing.T) {
 
 func TestUpdateSubject(t *testing.T) {
 	restoreSubjectFixtures(t, "john-doe", "joe-biden")
+	t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo04")).Error) })
 
 	t.Run("SuccessfulRequestPerson", func(t *testing.T) {
 		app, router, _ := NewApiTest()

@@ -18,7 +18,7 @@ func TestEcho(t *testing.T) {
 
 		Echo(router)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		t.Logf("Auth Token: %s", authToken)
 		r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/echo", authToken)
@@ -43,7 +43,7 @@ func TestEcho(t *testing.T) {
 
 		Echo(router)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		t.Logf("Auth Token: %s", authToken)
 		r := AuthenticatedRequest(app, http.MethodPost, "/api/v1/echo", authToken)

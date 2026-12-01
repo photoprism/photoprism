@@ -233,7 +233,7 @@ func TestOAuthRevoke_RateLimit(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
 		OAuthRevoke(router)
 		installAuthBudget(t, 3)
@@ -258,7 +258,10 @@ func TestOAuthRevoke_RateLimit(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 
 		OAuthToken(router)
 		OAuthRevoke(router)
@@ -318,6 +321,11 @@ func TestOAuthRevoke_RateLimit(t *testing.T) {
 		OAuthToken(router)
 		OAuthRevoke(router)
 		installAuthBudget(t, 3)
+
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("isolated")).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "client_uid = ?", "cs5cpu17n6gj2rvk").Error)
+		})
 
 		for i := range 4 {
 			data := url.Values{
@@ -421,6 +429,7 @@ func TestOAuthRevoke_ChargesOnlyUnprovenRequests(t *testing.T) {
 		// The header proves possession, so the refusal below it is not an authentication
 		// failure and costs nothing.
 		sess, err := entity.AddClientSession(isolatedClientID, conf.SessionMaxAge(), "metrics", authn.GrantClientCredentials, nil)
+		t.Cleanup(func() { require.NoError(t, sess.Delete()) }) // ClientUID is not populated due to nil user, so have to clean up here.
 
 		if err != nil {
 			t.Fatal(err)

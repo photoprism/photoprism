@@ -38,8 +38,12 @@ func TestClusterListNodes_Redaction(t *testing.T) {
 	n.Database = &cluster.NodeDatabase{Name: "pp_db", User: "pp_user"}
 	assert.NoError(t, regy.Put(n))
 
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Client{}, "client_uid = ?", n.ClientID).Error)
+	})
+
 	// Admin session shows internal fields
-	tokenAdmin := AuthenticateAdmin(app, router)
+	tokenAdmin := AuthenticateAdmin(t, app, router)
 	r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/cluster/nodes", tokenAdmin)
 	assert.Equal(t, http.StatusOK, r.Code)
 
@@ -76,6 +80,11 @@ func TestClusterListNodes_Redaction_ClientScope(t *testing.T) {
 	n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-node-redact2", Role: cluster.RoleInstance, AdvertiseUrl: "http://pp-node2:2342", SiteUrl: "https://photos2.example.com"}}
 	n.Database = &cluster.NodeDatabase{Name: "pp_db2", User: "pp_user2"}
 	assert.NoError(t, regy.Put(n))
+
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Client{}, "client_uid = ?", n.ClientID).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "client_name = ?", "test-client").Error)
+	})
 
 	// Create client session with cluster scope and no user (redacted view expected).
 	sess, err := entity.AddClientSession("test-client", conf.SessionMaxAge(), "cluster", authn.GrantClientCredentials, nil)

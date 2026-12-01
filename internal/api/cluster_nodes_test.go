@@ -32,9 +32,11 @@ func TestClusterEndpoints(t *testing.T) {
 
 	n := &reg.Node{Node: cluster.Node{Name: "pp-node-01", Role: cluster.RoleInstance, UUID: rnd.UUIDv7()}}
 	assert.NoError(t, regy.Put(n))
+	t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 
 	n2 := &reg.Node{Node: cluster.Node{Name: "pp-node-02", Role: "service", UUID: rnd.UUIDv7()}}
 	assert.NoError(t, regy.Put(n2))
+	t.Cleanup(func() { _ = regy.PurgeAllByUUID(n2.UUID) })
 
 	// Resolve actual IDs (client-backed registry generates IDs)
 	n, err = regy.FindByName("pp-node-01")
@@ -95,6 +97,7 @@ func TestClusterGetNode_UUIDValidation(t *testing.T) {
 
 	n := &reg.Node{Node: cluster.Node{Name: "pp-node-99", Role: cluster.RoleInstance, UUID: rnd.UUIDv7()}}
 	assert.NoError(t, regy.Put(n))
+	t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 
 	n, err = regy.FindByName("pp-node-99")
 	assert.NoError(t, err)
@@ -159,6 +162,7 @@ func TestClusterUpdateNode_RedirectURIs_Apply(t *testing.T) {
 
 	n := &reg.Node{Node: cluster.Node{Name: "pp-node-redirects", Role: cluster.RoleInstance, UUID: rnd.UUIDv7()}}
 	assert.NoError(t, regy.Put(n))
+	t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 	n, err = regy.FindByName("pp-node-redirects")
 	assert.NoError(t, err)
 
@@ -187,6 +191,7 @@ func TestClusterUpdateNode_RedirectURIs_Replace_And_Clear(t *testing.T) {
 
 	n := &reg.Node{Node: cluster.Node{Name: "pp-node-replace", Role: cluster.RoleInstance, UUID: rnd.UUIDv7()}}
 	assert.NoError(t, regy.Put(n))
+	t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 	n, err = regy.FindByName("pp-node-replace")
 	assert.NoError(t, err)
 
@@ -255,6 +260,7 @@ func TestClusterUpdateNode_GroupRules(t *testing.T) {
 
 	n := &reg.Node{Node: cluster.Node{Name: "pp-node-groups", Role: cluster.RoleInstance, UUID: rnd.UUIDv7()}}
 	assert.NoError(t, regy.Put(n))
+	t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 	n, err = regy.FindByName("pp-node-groups")
 	assert.NoError(t, err)
 
@@ -335,6 +341,7 @@ func TestClusterUpdateNode_RedirectURIs_Invalid(t *testing.T) {
 	assert.NoError(t, err)
 	n := &reg.Node{Node: cluster.Node{Name: "pp-node-invalid", Role: cluster.RoleInstance, UUID: rnd.UUIDv7()}}
 	assert.NoError(t, regy.Put(n))
+	t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 	n, _ = regy.FindByName("pp-node-invalid")
 
 	cases := []struct {
@@ -427,6 +434,7 @@ func TestClusterUpdateNode_RequestTooLarge(t *testing.T) {
 
 	n := &reg.Node{Node: cluster.Node{Name: "pp-node-request-limit", Role: cluster.RoleInstance, UUID: rnd.UUIDv7()}}
 	assert.NoError(t, regy.Put(n))
+	t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 
 	body := `{"Labels":{"oversized":"` + strings.Repeat("a", int(MaxClusterRegisterBytes)) + `"}}`
 	r := PerformRequestWithBody(app, http.MethodPatch, "/api/v1/cluster/nodes/"+n.UUID, body)

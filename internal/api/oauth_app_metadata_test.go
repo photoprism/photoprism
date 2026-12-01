@@ -71,7 +71,7 @@ func TestOAuthApp_MetadataClient(t *testing.T) {
 		q := testAuthorizeQuery(conf, testMetadataClientID)
 		q.Set("redirect_uri", testMetadataCallback)
 		id := authorizeRequestID(t, app, q)
-		adminToken := AuthenticateAdmin(app, router)
+		adminToken := AuthenticateAdmin(t, app, router)
 
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/oauth/consent", `{"request":"`+id+`"}`, adminToken)
 		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
@@ -171,7 +171,7 @@ func TestOAuthApp_MetadataClient(t *testing.T) {
 		conf.Options().OAuthApps = config.OAuthAppsAny
 
 		id := authorizeRequestID(t, app, testAuthorizeQuery(conf, testMetadataClientID))
-		adminToken := AuthenticateAdmin(app, router)
+		adminToken := AuthenticateAdmin(t, app, router)
 
 		oauth.FlushMetadataCache()
 		limiter.Authorize = limiter.NewLimit(rate.Every(24*time.Hour), 3)

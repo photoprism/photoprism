@@ -12,6 +12,7 @@ import (
 	"github.com/photoprism/photoprism/pkg/rnd"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestCoverSize(t *testing.T) {
@@ -62,6 +63,10 @@ func TestAlbumCover(t *testing.T) {
 		AlbumCover(router)
 		r := PerformRequest(app, "GET", "/api/v1/albums/as6sg6bxpogaaba9/t/"+conf.PreviewToken()+"/tile_500")
 		assert.Equal(t, http.StatusOK, r.Code)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.FileFixtures.Pointer("bridge2.jpg")).Error)
+			entity.RegenerateIndexForPhotoIDs([]uint{entity.FileFixtures.Get("bridge2.jpg").PhotoID})
+		})
 		assert.Equal(t, "image/svg+xml", r.Header().Get("Content-Type"))
 		// An icon returned because something was missing must not be cached, unlike the one an
 		// assigned cover file returns.

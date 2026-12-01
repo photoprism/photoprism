@@ -80,6 +80,9 @@ func TestCachedCoverHasThumb(t *testing.T) {
 }
 
 func TestRemoveFromFolderCache(t *testing.T) {
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Album{ID: 1000003}).UpdateColumn("thumb", "").Error)
+	})
 	cache := get.FolderCache()
 	cache.Flush()
 

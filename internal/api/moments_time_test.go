@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
@@ -49,7 +50,7 @@ func TestGetMomentsTime_Access(t *testing.T) {
 	}
 
 	t.Run("Admin", func(t *testing.T) {
-		r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/moments/time", AuthenticateAdmin(app, router))
+		r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/moments/time", AuthenticateAdmin(t, app, router))
 		assert.Equal(t, http.StatusOK, r.Code)
 		assert.True(t, gjson.Get(r.Body.String(), "#").Exists())
 	})
@@ -62,6 +63,7 @@ func TestGetMomentsTime_Access(t *testing.T) {
 	t.Run("Visitor", func(t *testing.T) {
 		visitor := entity.SessionFixtures.Get("visitor")
 		assert.Equal(t, http.StatusForbidden, request(visitor.AuthToken()))
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("visitor")).Error) })
 	})
 	t.Run("ScopeRead", func(t *testing.T) {
 		assert.Equal(t, http.StatusOK, request(session(t, "calendar read", entity.UserFixtures.Pointer("alice"))))

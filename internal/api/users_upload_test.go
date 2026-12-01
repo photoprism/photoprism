@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
@@ -30,6 +31,48 @@ import (
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
+
+func cleanupTestUpload(t *testing.T) {
+	cleanupTestPhotoCounts(t)
+	cleanupTestThumbnails(t)
+	cleanupKeywords(t, "purple")
+	cleanupRefreshSubjects(t, "dangling", "jane-doe")
+	albumID := uint(0)
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Select("max(id)").Scan(&albumID).Error)
+	keywordID := uint(0)
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&keywordID).Error)
+	t.Cleanup(func() {
+		var albums entity.Albums
+		require.NoError(t, entity.UnscopedDb().Find(&albums, "id > ?", albumID).Error)
+		for _, a := range albums {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "album_uid = ?", a.AlbumUID).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&a).Error)
+		}
+		als := []string{"california-usa", "california-duplicate-1", "california-duplicate-2", "april-1990"}
+		for _, a := range als {
+			require.NoError(t, entity.UnscopedDb().Save(entity.AlbumFixtures.Pointer(a)).Error)
+		}
+		for _, f := range entity.FaceFixtures {
+			require.NoError(t, entity.UnscopedDb().Save(&f).Error)
+		}
+		for _, m := range entity.MarkerFixtures {
+			require.NoError(t, entity.UnscopedDb().Save(&m).Error)
+		}
+		now := time.Now()
+		folderPath := fmt.Sprintf("%4d/%2d", now.Year(), now.Month())
+		require.NoError(t, entity.UnscopedDb().Unscoped().Delete(&entity.Folder{}, "path = ? and root = ?", folderPath, "/").Error)
+		for _, f := range entity.FolderFixtures {
+			require.NoError(t, entity.UnscopedDb().Save(&f).Error)
+		}
+		var keywords []entity.Keyword
+		require.NoError(t, entity.UnscopedDb().Find(&keywords, "id > ?", keywordID).Error)
+		for _, k := range keywords {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "keyword_id = ?", k.ID).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&k).Error)
+		}
+		entity.FlushKeywordCache()
+	})
+}
 
 func TestUploadUserFiles(t *testing.T) {
 	t.Run("BadRequest", func(t *testing.T) {
@@ -68,7 +111,7 @@ func TestUploadUserFiles(t *testing.T) {
 		adminUid := entity.Admin.UserUID
 		reqUrl := fmt.Sprintf("/api/v1/users/%s/upload/abc123456789", adminUid)
 		ProcessUserUpload(router)
-		token := AuthenticateAdmin(app, router)
+		token := AuthenticateAdmin(t, app, router)
 
 		body := `{"albums":["` + strings.Repeat("a", 300*1024) + `"]}`
 		req := httptest.NewRequest(http.MethodPut, reqUrl, strings.NewReader(body))
@@ -154,7 +197,7 @@ func TestUploadUserFilesStorageFolderError(t *testing.T) {
 	app, router, _ := NewApiTest()
 	UploadUserFiles(router)
 	ProcessUserUpload(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 
@@ -316,6 +359,8 @@ func TestUploadAlbums(t *testing.T) {
 }
 
 func TestProcessUserUploadAlbums(t *testing.T) {
+	cleanupTestUpload(t)
+
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
 	options := *conf.Options()
@@ -389,6 +434,7 @@ func TestProcessUserUploadAlbums(t *testing.T) {
 }
 
 func TestProcessUserUploadAlbumLimit(t *testing.T) {
+	cleanupTestUpload(t)
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
 	options := *conf.Options()
@@ -508,6 +554,7 @@ func TestDiscardUpload(t *testing.T) {
 }
 
 func TestProcessUserUploadStagedFiles(t *testing.T) {
+	cleanupTestUpload(t)
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
 	options := *conf.Options()

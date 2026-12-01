@@ -35,6 +35,9 @@ func TestFindUserGrants(t *testing.T) {
 	t.Run("Own", func(t *testing.T) {
 		r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/users/"+entity.Admin.UserUID+"/grants", adminToken)
 		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ?", entity.Admin.UserUID).Error)
+		})
 		assert.Equal(t, client.ClientUID, gjson.Get(r.Body.String(), "0.ClientID").String())
 		assert.Equal(t, "Claude", gjson.Get(r.Body.String(), "0.ClientName").String())
 		assert.Equal(t, "https://claude.ai", gjson.Get(r.Body.String(), "0.Origin").String())
@@ -48,6 +51,11 @@ func TestFindUserGrants(t *testing.T) {
 		assert.ElementsMatch(t, []string{"UID", "ClientID", "ClientName", "Origin", "Scope", "CreatedAt", "UsedAt"}, keys)
 	})
 	t.Run("OtherUserAsGuest", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ?", entity.Admin.UserUID).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ? and preview_token not like ?", entity.UserFixtures.Get("gandalf").UserUID, "gandpvt%").Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error)
+		})
 		guestToken := signIn(app, "gandalf", "Gandalf123!")
 		r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/users/"+entity.Admin.UserUID+"/grants", guestToken)
 		assert.Equal(t, http.StatusForbidden, r.Code)
@@ -63,6 +71,11 @@ func TestFindUserGrants(t *testing.T) {
 		allowSessionManagement(t)
 		r = AuthenticatedRequest(app, http.MethodGet, "/api/v1/users/"+alice.UserUID+"/grants", adminToken)
 		assert.Equal(t, http.StatusOK, r.Code)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ? and ref_id not like ?", entity.UserFixtures.Get("alice").UserUID, "sess%").Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ?", entity.Admin.UserUID).Error)
+		})
+
 	})
 	t.Run("InvalidUID", func(t *testing.T) {
 		r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/users/abc/grants", adminToken)
@@ -78,6 +91,11 @@ func TestDeleteUserGrant(t *testing.T) {
 	initBody := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test-client","version":"1.0"}}}`
 
 	t.Run("EndsTokensAndMCPSessions", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ?", entity.Admin.UserUID).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ? and preview_token not like ?", entity.UserFixtures.Get("gandalf").UserUID, "gandpvt%").Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error)
+		})
 		app, router, conf, client := prepareAppTokenTest(t)
 		FindUserGrants(router)
 		DeleteUserGrant(router)
@@ -112,7 +130,10 @@ func TestDeleteUserGrant(t *testing.T) {
 	t.Run("NotFound", func(t *testing.T) {
 		app, router, _, _ := prepareAppTokenTest(t)
 		DeleteUserGrant(router)
-		adminToken := AuthenticateAdmin(app, router)
+		adminToken := AuthenticateAdmin(t, app, router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ?", entity.Admin.UserUID).Error)
+		})
 		r := AuthenticatedRequest(app, http.MethodDelete, "/api/v1/users/"+entity.Admin.UserUID+"/grants/"+rnd.GenerateUID(entity.GrantUID), adminToken)
 		assert.Equal(t, http.StatusNotFound, r.Code)
 	})
@@ -121,6 +142,9 @@ func TestDeleteUserGrant(t *testing.T) {
 		DeleteUserGrant(router)
 		tokenPair(t, app, router, conf, client)
 		adminToken := signIn(app, "admin", "photoprism")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ?", entity.Admin.UserUID).Error)
+		})
 		grant := entity.FindUserClientGrant(entity.Admin.UserUID, client.ClientUID)
 		require.NotNil(t, grant)
 
@@ -200,6 +224,9 @@ func TestGrantLifecycle(t *testing.T) {
 		DeleteSession(router)
 		accessToken, _ := tokenPair(t, app, router, conf, client)
 		adminToken := signIn(app, "admin", "photoprism")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ?", entity.Admin.UserUID).Error)
+		})
 		sess, err := entity.FindAnySession(rnd.SessionID(accessToken))
 		require.NoError(t, err)
 		grant := entity.FindGrant(sess.AuthID)
@@ -220,7 +247,10 @@ func TestDeleteUserGrant_KeepsOtherMCPSessions(t *testing.T) {
 	DeleteUserGrant(router)
 	other, err := entity.AddClient(entityAppForm("Other App"))
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = other.Delete() })
+	t.Cleanup(func() {
+		_ = other.Purge()
+		require.NoError(t, entity.UnscopedDb().Delete(entity.Session{}, "user_uid = ?", entity.Admin.UserUID).Error)
+	})
 
 	firstToken, _ := tokenPair(t, app, router, conf, client)
 
@@ -262,7 +292,7 @@ func TestNewUserGrant(t *testing.T) {
 func TestUserGrantsAuth(t *testing.T) {
 	app, router, conf, _ := prepareAppTokenTest(t)
 	FindUserGrants(router)
-	adminToken := AuthenticateAdmin(app, router)
+	adminToken := AuthenticateAdmin(t, app, router)
 
 	t.Run("PublicMode", func(t *testing.T) {
 		conf.Options().Public = true
@@ -271,6 +301,10 @@ func TestUserGrantsAuth(t *testing.T) {
 		assert.Equal(t, http.StatusNotFound, r.Code)
 	})
 	t.Run("OwnWithViewPermission", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(entity.Session{}, "user_uid = ? and client_name = ?", entity.UserFixtures.Get("gandalf").UserUID, "").Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error)
+		})
 		guestToken := signIn(app, "gandalf", "Gandalf123!")
 		gandalf := entity.FindUserByName("gandalf")
 		require.NotNil(t, gandalf)
@@ -286,6 +320,9 @@ func TestMcpGrantSessions_GrantRevokedMeanwhile(t *testing.T) {
 	app, router, conf, client := prepareAppTokenTest(t)
 	accessToken, _ := tokenPair(t, app, router, conf, client)
 	adminToken := signIn(app, "admin", "photoprism")
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(entity.Session{}, "user_uid = ?", entity.Admin.UserUID).Error)
+	})
 
 	grant := entity.FindUserClientGrant(entity.Admin.UserUID, client.ClientUID)
 	require.NotNil(t, grant)

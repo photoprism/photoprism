@@ -41,6 +41,10 @@ func TestAuthDownloadScope(t *testing.T) {
 	// scope to its own resource. A wildcard scope is unaffected.
 	refused := entity.SessionFixtures.Get("alice_app_password_shares")
 	wildcard := entity.SessionFixtures.Get("gandalf_app_password_full_access")
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("alice_app_password_shares")).Error)
+		require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("gandalf_app_password_full_access")).Error)
+	})
 
 	t.Run("SignedTokensResolveBothFixtures", func(t *testing.T) {
 		// Pins the signer: without this a broken SignDownload would turn every refusal below into a
@@ -94,6 +98,11 @@ func TestAuthDownloadScopeServesTheSameOriginal(t *testing.T) {
 	require.NoError(t, err)
 	original := CreateTestOriginal(t, file)
 
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("alice_app_password_shares")).Error)
+		require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("alice_app_password_full_access")).Error)
+	})
+
 	wildcard := entity.SessionFixtures.Get("alice_app_password_full_access")
 	granted := PerformRequest(app, http.MethodGet, "/api/v1/photos/"+uid+"/dl?t="+tokens.SignDownload(wildcard.ID))
 	require.Equal(t, http.StatusOK, granted.Code)
@@ -105,6 +114,11 @@ func TestAuthDownloadScopeServesTheSameOriginal(t *testing.T) {
 }
 
 func TestAuthDownloadScopeUnchangedBranches(t *testing.T) {
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("visitor")).Error)
+		require.NoError(t, entity.UnscopedDb().Save(entity.FileFixtures.Pointer("exampleDNGFile.dng")).Error)
+		entity.RegenerateIndexForPhotoIDs([]uint{entity.FileFixtures.Get("exampleDNGFile.dng").PhotoID})
+	})
 	// The branches that carry no session scope must not be refused.
 	for _, e := range downloadEndpoints() {
 		t.Run(e.name+"PublicMode", func(t *testing.T) {

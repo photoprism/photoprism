@@ -26,6 +26,7 @@ func TestCreateSession_AppPassword(t *testing.T) {
 	t.Cleanup(func() { _ = appSess.Delete() })
 
 	signIn := func() int {
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error) })
 		return PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", form.AsJson(form.Login{
 			Username: "alice",
 			Password: appSess.AuthToken(),
