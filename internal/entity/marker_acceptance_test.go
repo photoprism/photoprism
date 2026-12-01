@@ -103,14 +103,12 @@ func TestMarker_SetFace_StoredAcceptanceNaming(t *testing.T) {
 
 // TestMarker_SetFace_StoredAcceptanceRejected checks matching after a named member is rejected.
 func TestMarker_SetFace_StoredAcceptanceRejected(t *testing.T) {
+	cleanupRefreshSubjects(t, "dangling", "jane-doe", "joe-biden")
 	t.Cleanup(func() {
 		require.NoError(t, Db().Save(FaceFixtures.Pointer("joe-biden")).Error)
 		require.NoError(t, Db().Save(FaceFixtures.Pointer("jane-doe")).Error)
 		p := PhotoFixtures.Get("Photo01")
 		require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
-		require.NoError(t, UnscopedDb().Save(SubjectFixtures.Pointer("joe-biden")).Error)
-		require.NoError(t, UnscopedDb().Save(SubjectFixtures.Pointer("jane-doe")).Error)
-		require.NoError(t, UnscopedDb().Save(SubjectFixtures.Pointer("dangling")).Error)
 	})
 	for i, name := range []string{"NamedCluster", "RenamedCluster", "NarrowedCluster"} {
 		renamed := name == "RenamedCluster"

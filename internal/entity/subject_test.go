@@ -16,6 +16,15 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 )
 
+// cleanupRefreshSubjects saves the listed Subject fixtures
+func cleanupRefreshSubjects(t *testing.T, subjects ...string) {
+	t.Cleanup(func() {
+		for _, sf := range subjects {
+			require.NoError(t, UnscopedDb().Save(SubjectFixtures.Pointer(sf)).Error)
+		}
+	})
+}
+
 func TestSubject_TableName(t *testing.T) {
 	m := &Subject{}
 	assert.Contains(t, m.TableName(), "subjects")

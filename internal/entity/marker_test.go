@@ -411,19 +411,18 @@ func TestMarker_ClearSubject(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		cleanupRefreshSubjects(t, "dangling", "jane-doe", "joe-biden")
 		t.Cleanup(func() {
 			require.NoError(t, UnscopedDb().Save(MarkerFixtures.Pointer("1000003-2")).Error)
 			require.NoError(t, Db().Save(FaceFixtures.Pointer("joe-biden")).Error)
 			require.NoError(t, Db().Save(FaceFixtures.Pointer("jane-doe")).Error)
 			p := PhotoFixtures.Get("Photo01")
 			require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
-			require.NoError(t, UnscopedDb().Save(SubjectFixtures.Pointer("joe-biden")).Error)
-			require.NoError(t, UnscopedDb().Save(SubjectFixtures.Pointer("jane-doe")).Error)
-			require.NoError(t, UnscopedDb().Save(SubjectFixtures.Pointer("dangling")).Error)
 		})
 		assert.Empty(t, m.MarkerName)
 	})
 	t.Run("ActorOne", func(t *testing.T) {
+		cleanupRefreshSubjects(t, "dangling", "jane-doe", "joe-biden", "actor-1")
 		t.Cleanup(func() {
 			require.NoError(t, Db().Save(FaceFixtures.Pointer("actor-1")).Error)
 			require.NoError(t, Db().Save(FaceFixtures.Pointer("joe-biden")).Error)
@@ -438,10 +437,6 @@ func TestMarker_ClearSubject(t *testing.T) {
 			require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
 			p = PhotoFixtures.Get("Photo10")
 			require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
-			require.NoError(t, UnscopedDb().Save(SubjectFixtures.Pointer("joe-biden")).Error)
-			require.NoError(t, UnscopedDb().Save(SubjectFixtures.Pointer("jane-doe")).Error)
-			require.NoError(t, UnscopedDb().Save(SubjectFixtures.Pointer("dangling")).Error)
-			require.NoError(t, UnscopedDb().Save(SubjectFixtures.Pointer("actor-1")).Error)
 		})
 		m := MarkerFixtures.Get("actor-a-4")  // id 18
 		m2 := MarkerFixtures.Get("actor-a-3") // id 17
