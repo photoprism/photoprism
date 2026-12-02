@@ -24,6 +24,10 @@ import (
 
 // GetThumb returns a thumbnail image matching the file hash, crop area, and type.
 //
+// Thumbnail URLs are capability URLs: the preview token authorizes the request and the file hash
+// selects the image, so browsers and CDNs can cache responses without contacting the server. See
+// https://docs.photoprism.app/developer-guide/api/tokens/#why-they-differ.
+//
 //	@Summary		returns a thumbnail image with the requested size
 //	@Description	For more information see:
 //	@Description	- https://docs.photoprism.app/developer-guide/api/thumbnails/#image-endpoint-uri
