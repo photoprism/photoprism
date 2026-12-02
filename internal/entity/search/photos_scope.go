@@ -17,6 +17,12 @@ import (
 // by the scope gates that admit only an album a session owns or has a share for.
 var libraryAccess = acl.Permissions{acl.AccessAll, acl.AccessLibrary}
 
+// filterAlbumNeedsScope reports whether a search inside an album with a stored filter stays within the
+// session's own and shared pictures, which applies unless the session holds a share for the album.
+func filterAlbumNeedsScope(album entity.Album, sess *entity.Session) bool {
+	return sess != nil && album.AlbumFilter != "" && !sess.HasShare(album.AlbumUID)
+}
+
 // sessionAuditRole returns the role names an audit line should carry. A client session is decided by
 // the client role together with the user role, so both are named.
 func sessionAuditRole(sess *entity.Session) string {

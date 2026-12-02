@@ -240,9 +240,9 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 			frm.Hidden = false
 		}
 
-		// Visitors and other restricted users can only access shared content. A non-empty Scope
-		// bypasses the personal ScopePhotosForSession filter below, so it is gated here instead: a
-		// session without whole-library reach may scope only to an album it owns or has shared.
+		// An album scope replaces the personal scope below and is gated here: a session without whole-library
+		// reach may scope only to an album it owns or has shared, and searches its own album with a stored
+		// filter within its own and shared pictures.
 		if frm.Scope != "" && !album.SharedWithSession(sess) && (sess.DeniesAll(acl.ResourcePhotos, libraryAccess) || sess.NotRegistered()) ||
 			frm.Scope == "" && sess.Denies(acl.ResourcePhotos, acl.ActionSearch) {
 			auditSearchDenied(sess, acl.ResourcePhotos)
@@ -250,7 +250,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		}
 
 		// Limit results to the content this session may access.
-		if frm.Scope == "" {
+		if frm.Scope == "" || filterAlbumNeedsScope(album, sess) {
 			s = ScopePhotosForSession(s, sess)
 		}
 	}
