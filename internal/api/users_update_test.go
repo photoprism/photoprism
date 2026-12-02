@@ -400,7 +400,8 @@ func TestUpdateUser_ClusterJWT(t *testing.T) {
 		require.NotNil(t, target)
 		t.Cleanup(func() {
 			if u := entity.FindUserByName(username); u != nil {
-				_ = u.Delete()
+				_ = entity.UnscopedDb().Delete(&entity.Password{}, "uid = ?", u.UserUID).Error
+				_ = entity.UnscopedDb().Delete(u).Error
 			}
 		})
 
