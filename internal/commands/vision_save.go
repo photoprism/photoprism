@@ -28,7 +28,7 @@ var VisionSaveCommand = &cli.Command{
 	Action: visionSaveAction,
 }
 
-// visionListAction displays existing user accounts.
+// visionSaveAction writes the vision model configuration to vision.yml.
 func visionSaveAction(ctx *cli.Context) error {
 	return CallWithDependencies(ctx, func(conf *config.Config) error {
 		force := ctx.Bool("force")

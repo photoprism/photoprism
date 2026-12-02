@@ -48,7 +48,7 @@ type SearchMediaInput struct {
 	Query       string `json:"query,omitempty" jsonschema:"optional search filters, e.g. label:beach year:2019; call find_search_filters for the syntax"`
 	Type        string `json:"type,omitempty" jsonschema:"optional media type: image, raw, live, video, animated, audio, vector, or document; combine with |"`
 	Collection  string `json:"collection,omitempty" jsonschema:"optional collection UID from list_collections; finds the media in that collection"`
-	Person      string `json:"person,omitempty" jsonschema:"optional person UID from list_people"`
+	Person      string `json:"person,omitempty" jsonschema:"optional person UID from list_people; not available inside collections with a stored filter or for accounts with limited access, include the name as a plain word in query instead"`
 	TakenAfter  string `json:"taken_after,omitempty" jsonschema:"optional date (YYYY-MM-DD); finds media taken on or after it"`
 	TakenBefore string `json:"taken_before,omitempty" jsonschema:"optional date (YYYY-MM-DD); finds media taken before it"`
 	Order       string `json:"order,omitempty" jsonschema:"optional sort order: newest (default), oldest, added, edited, or relevance"`
@@ -177,6 +177,17 @@ func newSearchMediaRequest(input SearchMediaInput, s *entity.Session, features c
 	if input.Person != "" {
 		if !rnd.IsUID(strings.ToLower(input.Person), personUID) {
 			return r, false, fmt.Errorf("person must be a person UID; call list_people to find people")
+		}
+
+		// The person filter is dropped by searches that limit the request filters.
+		scope := r.Form.Scope
+
+		if scope == "" && rnd.IsUID(strings.ToLower(r.Form.Album), entity.AlbumUID) {
+			scope = r.Form.Album
+		}
+
+		if search.LimitsPhotoFilters(scope, s) {
+			return r, false, fmt.Errorf("person is not available for this search; include the person's name as a plain word in the query instead")
 		}
 
 		r.Form.Subject = strings.ToLower(input.Person)
@@ -353,7 +364,9 @@ func registerSearchMedia(server *sdkmcp.Server, opt Options) {
 		Description: "Searches the library with the web app's search filters, e.g. label:beach year:2019 (call find_search_filters " +
 			"for the syntax), and returns the media the account may see, one item per picture or video. Narrow the search " +
 			"with type, collection (a UID from list_collections), person (a UID from list_people), and taken_after or " +
-			"taken_before. Returns at most limit items (default 20, max 50); to continue, pass next_offset as offset.",
+			"taken_before. Inside collections with a stored filter, and for accounts with limited access, only some filters " +
+			"apply and person is not available. Returns at most limit items (default 20, max 50); to continue, pass " +
+			"next_offset as offset.",
 		Annotations: readOnly(),
 	}, func(ctx context.Context, req *sdkmcp.CallToolRequest, input SearchMediaInput) (*sdkmcp.CallToolResult, SearchMediaOutput, error) {
 		return searchMedia(ctx, req, input, opt)

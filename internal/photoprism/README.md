@@ -1,6 +1,6 @@
 ## PhotoPrism — Core Package
 
-**Last Updated:** October 16, 2026
+**Last Updated:** November 30, 2026
 
 ### Overview
 
@@ -49,7 +49,7 @@
 - Import: run via `ImportWorker` with `ImportOptions`; files imported together are stacked as one related set, files from separate batches only through a shared document ID or matching capture metadata.
 - Converters: use `Convert.ToImage` / `Convert.ToAvc` / `Convert.ToJson` / `Convert.TempPreview`; options come from `config.Config`.
 - Vision: thumbnails for vision models are selected in `mediafile_vision.go`; ensure models exist in `internal/ai/vision`.
-- NSFW: `index_mediafile.go` flags new photos as `PhotoPrivate` when `PHOTOPRISM_DETECT_NSFW=true` and the selected NSFW source reports unsafe content. `PHOTOPRISM_NSFW_MODEL=labels` uses only LLM labels; `auto` uses the dedicated detector, whose `m.DetectNSFW()` returns an `nsfw.Result`. `none` disables both sources. Label NSFW fields are ignored outside `labels` mode. Full call-graph + flag matrix in [`internal/ai/nsfw/README.md`](../ai/nsfw/README.md).
+- NSFW: `index_mediafile.go` flags new photos as `PhotoPrivate` when `PHOTOPRISM_DETECT_NSFW=true` and the selected NSFW source reports unsafe content. `PHOTOPRISM_NSFW_MODEL=labels` uses only LLM labels; `auto` uses the dedicated detector, whose `m.DetectNSFW()` returns an `nsfw.Result`; a new photo whose main file is not a JPEG or PNG is checked through its preview image (`detectNsfwOnIndex`). `none` disables both sources. Label NSFW fields are ignored outside `labels` mode. Full call-graph + flag matrix in [`internal/ai/nsfw/README.md`](../ai/nsfw/README.md).
 - Tests: targeted runs keep iteration fast, e.g.  
   - `go test ./internal/photoprism -run TestMediaFile_ -count=1`  
   - `go test ./internal/photoprism -run TestIndex_MediaFile -count=1`  
@@ -88,7 +88,7 @@ apply where they support the format; an animated WebP with such a name gets no v
 - Sub-second EXIF timestamps are preserved through metadata parsing and visible in `MediaFile.MetaData()`; database columns remain second-precision.
 - File I/O permissions must use `pkg/fs` modes; overwrite requires explicit `force` flags.
 - Exec calls to external tools are parameterized by config paths/binaries (`config.Config`).
-- A video that fails to transcode with a hardware encoder is retried with the software encoder (`libx264`), for every file unless the disk is full. Only the first such failure since the encoder last succeeded is logged as a warning and later ones at debug level, so a GPU that cannot be used does not log a warning for each video; software failures are always warnings. Animated images and dewarped Insta360 videos never use a hardware encoder, so their failures are logged as software failures and not retried.
+- A video that fails to transcode with a hardware encoder is retried with the software encoder (`libx264`), for every file unless the disk is full. Only the first such failure since the encoder last succeeded is logged as a warning and later ones at debug level, so a GPU that cannot be used does not log a warning for each video; software failures are always warnings. If FFmpeg's output shows that the encoder could not be initialized (missing drivers or runtime libraries, or for Quick Sync and VA-API no accessible device), a warning that the encoder could not be started is also logged once per encoder and process. Animated images, dewarped Insta360 videos, and Quick Sync transcodes of videos whose display orientation cannot be determined, or whose bitstream is cropped at the top or left, use the software encoder from the start, so their failures are logged as software failures and not retried.
 - Stacking: a new file joins the photo in its folder named after its stack name (`fs.StackPrefix`); `StackSequences`, `StackUUID`, and `StackMeta` add matching by sequence-stripped name, shared document ID, and exact capture time, place, and camera serial.
 - Forced rescans (`IndexOptions.Rescan=true`) run folder album reconciliation at the end of indexing via `entity.ReconcileOriginalsFolderAlbums(...)`; normal incremental runs skip this pass.
 - Updated or newly added XMP sidecars next to originals are re-read on normal incremental passes. The filesystem walk compares each sidecar's modification time with `files.mod_time`, resolves its main media file from the Files cache, and queues deduplicated main-file jobs only after a successful walk; on forced rescans this detection is skipped because every main file is reindexed and re-reads its sidecar anyway. External XMP edits merge with `SrcXmp` priority, while `SrcManual` values are preserved. A sidecar that fails to parse records the error and advances its `mod_time`, so it is retried only after another edit instead of on every pass. Incremental sidecar deletion is not supported, and automatic removal of stale XMP-derived metadata is not guaranteed by a forced rescan: fields such as `UUID`, `CameraSerial`, and primary `InstanceID` do not retain enough source information for complete reconciliation.

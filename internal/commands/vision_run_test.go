@@ -56,7 +56,7 @@ func TestVisionRunCommand(t *testing.T) {
 
 		assert.Contains(t, systemMessages, "vision: skipping nsfw, because detect-nsfw is off")
 		assert.NotContains(t, messages, "vision: skipping nsfw, because detect-nsfw is off")
-		assert.Contains(t, messages, `dry-run: vision run would execute models [labels] with filter="" (count=100000, source=, force=false)`)
+		assert.Contains(t, messages, `dry-run: vision run would execute models [labels] with filter="" (count=-1, source=, force=false)`)
 	})
 }
 

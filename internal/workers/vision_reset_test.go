@@ -7,12 +7,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/ai/vision"
-	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/form"
 )
 
 func TestVisionReset(t *testing.T) {
-	conf := config.NewMinimalTestConfigWithDb("workers-vision-reset", t.TempDir())
+	conf := newVisionTestConfig(t, "workers-vision-reset")
 
 	worker := NewVision(conf)
 	fixture := entity.PhotoFixtures.Get("VisionResetTarget")
@@ -53,4 +53,46 @@ func TestVisionReset(t *testing.T) {
 	var labelCount int64
 	require.NoError(t, entity.Db().Model(&entity.PhotoLabel{}).Where("photo_id = ? AND label_src = ?", targetID, entity.SrcOllama).Count(&labelCount).Error)
 	assert.Zero(t, labelCount)
+}
+
+func TestVisionReset_Pages(t *testing.T) {
+	conf := newVisionTestConfig(t, "workers-vision-reset-pages")
+	setVisionPageSize(t, 1)
+
+	t.Cleanup(func() {
+		entity.FlushPhotoLabelCache()
+	})
+
+	cake := entity.LabelFixtures.Get("cake")
+
+	var ids []uint
+	var uids []string
+
+	for _, name := range []string{"VisionResetTarget", "Photo02"} {
+		photo := entity.FindPhoto(entity.PhotoFixtures.Get(name))
+		require.NotNil(t, photo)
+		require.NoError(t, entity.Db().Where("photo_id = ? AND label_id = ?", photo.ID, cake.ID).Delete(&entity.PhotoLabel{}).Error)
+		require.NotNil(t, entity.FirstOrCreatePhotoLabel(entity.NewPhotoLabel(photo.ID, cake.ID, 20, entity.SrcOllama)))
+		ids = append(ids, photo.ID)
+		uids = append(uids, photo.PhotoUID)
+	}
+
+	entity.FlushPhotoLabelCache()
+
+	// countLabels returns the number of cake labels from Ollama on both pictures.
+	countLabels := func() (n int64) {
+		require.NoError(t, entity.Db().Model(&entity.PhotoLabel{}).Where("photo_id IN (?) AND label_id = ? AND label_src = ?", ids, cake.ID, entity.SrcOllama).Count(&n).Error)
+		return n
+	}
+
+	require.Equal(t, int64(2), countLabels())
+
+	// Each picture stops matching the label filter once its label is removed.
+	filter := visionFileFilter(t, uids) + " label:cake"
+	pictures, findErr := findVisionPictures(form.SearchPhotos{Query: filter}, 0)
+	require.NoError(t, findErr)
+	require.ElementsMatch(t, uids, visionPictureUIDs(pictures))
+
+	require.NoError(t, NewVision(conf).Reset(filter, 0, []string{vision.ModelTypeLabels}, entity.SrcOllama))
+	assert.Zero(t, countLabels())
 }

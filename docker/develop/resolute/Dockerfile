@@ -19,6 +19,7 @@ LABEL org.opencontainers.image.vendor="PhotoPrism UG"
 # Declare build parameters.
 ARG TARGETARCH
 ARG BUILD_TAG
+ARG CHROMIUM_SOURCE
 
 # Set environment variables, see https://docs.photoprism.app/getting-started/config-options/.
 ENV DO_NOT_TRACK=true \
@@ -28,6 +29,7 @@ ENV DO_NOT_TRACK=true \
     DISABLE_ERROR_REPORTING=1 \
     DISABLE_FEEDBACK_COMMAND=1 \
     CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY=1 \
+    ENABLE_CLAUDEAI_MCP_SERVERS=false \
     DISABLE_AUTOUPDATER=1 \
     NO_UPDATE_NOTIFIER=true \
     NPM_CONFIG_AUDIT=false \

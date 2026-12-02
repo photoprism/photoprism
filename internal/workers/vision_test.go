@@ -15,7 +15,10 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/pkg/enum"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/media"
 )
@@ -75,7 +78,7 @@ func TestVision_Start(t *testing.T) {
 		assert.Contains(t, visionLogMessages(hook), "vision: no models were specified")
 	})
 	t.Run("PublishesSavedPhotos", func(t *testing.T) {
-		conf := config.NewMinimalTestConfigWithDb("workers-vision-events", t.TempDir())
+		conf := newVisionTestConfig(t, "workers-vision-events")
 		uids := prepareVisionPhotos(t, conf)
 		stubVisionCaption(t, nil)
 
@@ -99,8 +102,33 @@ func TestVision_Start(t *testing.T) {
 			assert.Equal(t, "A generated caption", refreshed.PhotoCaption)
 		}
 	})
+	t.Run("CaptionsAcrossPages", func(t *testing.T) {
+		conf := newVisionTestConfig(t, "workers-vision-pages")
+		uids := prepareVisionPhotos(t, conf)
+		stubVisionCaption(t, nil)
+		setVisionPageSize(t, 1)
+
+		// Without force, a caption run only finds pictures without a caption, so each one it saves stops matching.
+		require.NoError(t, entity.Db().Model(&entity.Photo{}).Where("photo_uid IN (?)", uids).Updates(entity.Values{
+			"PhotoCaption": "",
+			"CaptionSrc":   "",
+		}).Error)
+
+		filter := visionFileFilter(t, uids)
+		pictures, findErr := findVisionPictures(form.SearchPhotos{Query: filter, Caption: enum.False}, 0)
+		require.NoError(t, findErr)
+		require.ElementsMatch(t, uids, visionPictureUIDs(pictures))
+
+		require.NoError(t, NewVision(conf).Start(filter, 0, []string{vision.ModelTypeCaption}, entity.SrcOllama, false, vision.RunManual))
+
+		for _, uid := range uids {
+			refreshed := entity.FindPhoto(entity.Photo{PhotoUID: uid})
+			require.NotNil(t, refreshed)
+			assert.Equal(t, "A generated caption", refreshed.PhotoCaption)
+		}
+	})
 	t.Run("PublishesWhenCanceled", func(t *testing.T) {
-		conf := config.NewMinimalTestConfigWithDb("workers-vision-cancel", t.TempDir())
+		conf := newVisionTestConfig(t, "workers-vision-cancel")
 		uids := prepareVisionPhotos(t, conf)
 		calls := 0
 
@@ -118,6 +146,24 @@ func TestVision_Start(t *testing.T) {
 
 		assert.ElementsMatch(t, uids, slices.Concat(receivePhotoEvents(t, sub)...))
 	})
+}
+
+// newVisionTestConfig returns a config with its own fixture database, which is closed when the test ends.
+func newVisionTestConfig(t *testing.T, name string) *config.Config {
+	t.Helper()
+
+	conf := config.NewMinimalTestConfigWithDb(name, t.TempDir())
+
+	t.Cleanup(func() {
+		if err := conf.CloseDb(); err != nil {
+			t.Logf("close db: %s", err)
+		}
+
+		// Closing the database clears the provider, so the package database is registered again.
+		entity.SetDbProvider(get.Config())
+	})
+
+	return conf
 }
 
 // prepareVisionPhotos places an original for two fixture photos and returns their UIDs.
@@ -174,5 +220,43 @@ func TestVision_RunnableModels(t *testing.T) {
 		hook := captureVisionLog(t)
 		assert.Empty(t, worker.RunnableModels(nil, vision.RunManual))
 		assert.Empty(t, visionLogMessages(hook))
+	})
+}
+
+// TestVision_ScheduledModels verifies which model types scheduled runs select.
+func TestVision_ScheduledModels(t *testing.T) {
+	previous := vision.Config
+	t.Cleanup(func() { vision.Config = previous })
+	conf := config.NewMinimalTestConfig(t.TempDir())
+	conf.Options().DetectNSFW = true
+	conf.Options().NsfwModel = "auto"
+	t.Run("AutoSkipsLocalNsfw", func(t *testing.T) {
+		vision.Config = vision.NewConfig()
+		assert.Equal(t, []string{vision.ModelTypeLabels}, NewVision(conf).scheduledModels())
+	})
+	t.Run("AutoKeepsRemoteNsfw", func(t *testing.T) {
+		vision.Config = vision.NewConfig()
+		model := vision.Config.Model(vision.ModelTypeNsfw)
+		require.NotNil(t, model)
+		model.Service = vision.Service{Uri: "https://example.com", Method: "POST"}
+		assert.Equal(t, []string{vision.ModelTypeLabels, vision.ModelTypeNsfw}, NewVision(conf).scheduledModels())
+	})
+	t.Run("ExplicitOnSchedule", func(t *testing.T) {
+		vision.Config = vision.NewConfig()
+		require.NotNil(t, vision.Config.Model(vision.ModelTypeNsfw))
+		vision.Config.Model(vision.ModelTypeNsfw).Run = vision.RunOnSchedule
+		assert.Contains(t, NewVision(conf).scheduledModels(), vision.ModelTypeNsfw)
+	})
+	t.Run("ExplicitAlways", func(t *testing.T) {
+		vision.Config = vision.NewConfig()
+		vision.Config.Model(vision.ModelTypeNsfw).Run = vision.RunAlways
+		assert.Contains(t, NewVision(conf).scheduledModels(), vision.ModelTypeNsfw)
+	})
+	t.Run("ExplicitOnScheduleDetectOff", func(t *testing.T) {
+		vision.Config = vision.NewConfig()
+		vision.Config.Model(vision.ModelTypeNsfw).Run = vision.RunOnSchedule
+		off := config.NewMinimalTestConfig(t.TempDir())
+		off.Options().DetectNSFW = false
+		assert.NotContains(t, NewVision(off).scheduledModels(), vision.ModelTypeNsfw)
 	})
 }

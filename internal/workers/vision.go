@@ -16,8 +16,6 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
-	"github.com/photoprism/photoprism/internal/entity/search"
-	"github.com/photoprism/photoprism/internal/entity/sortby"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/mutex"
@@ -167,24 +165,10 @@ func (w *Vision) Start(filter string, count int, models []string, customSrc stri
 	updateFaces := false
 
 	start := time.Now()
-	done := make(map[string]bool)
-	offset := 0
 	updated := 0
 	processed := 0
 
-	// Make sure count is within
-	if count < 1 || count > search.MaxResults {
-		count = search.MaxResults
-	}
-
-	frm := form.SearchPhotos{
-		Query:   filter,
-		Primary: true,
-		Merged:  false,
-		Count:   count,
-		Offset:  offset,
-		Order:   sortby.Added,
-	}
+	frm := form.SearchPhotos{Query: filter}
 
 	// Find photos without captions when only
 	// captions are updated without force flag.
@@ -192,44 +176,55 @@ func (w *Vision) Start(filter string, count int, models []string, customSrc stri
 		frm.Caption = enum.False
 	}
 
-	photos, _, queryErr := search.Photos(frm)
+	pictures, queryErr := findVisionPictures(frm, count)
 
 	if queryErr != nil {
 		return queryErr
 	}
 
-	if n := len(photos); n == 0 {
+	if n := len(pictures); n == 0 {
 		log.Info("vision: no pictures to process")
 		return nil
 	} else {
 		log.Infof("vision: processing %s", english.Plural(n, "picture", "pictures"))
 	}
 
-	for _, photo := range photos {
+	// Without force, pictures with nothing to do are skipped before they are loaded, unless faces are detected,
+	// which applies to every picture. The state is read per page, shortly before the pictures are processed.
+	work := visionWork{labels: updateLabels, captions: updateCaptions, nsfw: updateNsfw, captionSrc: customSrc}
+	prefilter := !force && !detectFaces
+	pageSize := max(visionStatesPageSize, 1)
+	var states map[uint]query.PhotoVisionState
+
+	for i, picture := range pictures {
 		if mutex.VisionWorker.Canceled() {
 			return errors.New("vision: worker canceled")
 		}
 
 		events.FlushDue()
 
-		if done[photo.PhotoUID] {
-			continue
+		if prefilter && i%pageSize == 0 {
+			states = visionPictureStates(pictures[i:min(i+pageSize, len(pictures))])
 		}
 
-		done[photo.PhotoUID] = true
+		if prefilter && states != nil {
+			if state, found := states[picture.ID]; !work.needed(state, found) {
+				continue
+			}
+		}
 
-		logName := photo.String()
-
-		m, loadErr := query.PhotoByUID(photo.PhotoUID)
+		m, loadErr := loadVisionPhoto(picture.UID)
 
 		if loadErr != nil {
-			log.Errorf("vision: failed to load %s (%s)", logName, loadErr)
+			log.Errorf("vision: failed to load %s (%s)", picture.UID, loadErr)
 			continue
 		}
+
+		logName := m.String()
 
 		generateLabels := updateLabels && m.ShouldGenerateLabels(force)
 		generateCaptions := updateCaptions && m.ShouldGenerateCaption(customSrc, force)
-		detectNsfw := updateNsfw && (!photo.PhotoPrivate || force)
+		detectNsfw := updateNsfw && (!m.PhotoPrivate || force)
 
 		if !generateLabels && !generateCaptions && !detectNsfw && !detectFaces {
 			continue
@@ -237,7 +232,7 @@ func (w *Vision) Start(filter string, count int, models []string, customSrc stri
 
 		processed++
 
-		fileName := photoprism.ConfigFileName(w.conf, photo.FileRoot, photo.FileName)
+		fileName := photoprism.ConfigFileName(w.conf, picture.FileRoot, picture.FileName)
 		file, fileErr := photoprism.NewMediaFile(fileName)
 
 		if fileErr != nil {

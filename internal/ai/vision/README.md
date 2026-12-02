@@ -1,6 +1,6 @@
 ## PhotoPrism — Vision Package
 
-**Last Updated:** October 27, 2026
+**Last Updated:** November 30, 2026
 
 ### Overview
 
@@ -274,6 +274,7 @@ Missing artifacts and initialization failures do not change saved disablement. I
 - List models: `photoprism vision ls` (shows resolved IDs, engines, the ONNX execution provider of local models, options, run mode, effective enabled status, artifact installation status). Text and Markdown output has two tables: `VISION MODELS` lists the configured models except local face entries, and `FACE DETECTION & RECOGNITION` lists the detector `PHOTOPRISM_FACE_DETECTOR` selects and the embedding model `PHOTOPRISM_FACE_MODEL` selects, with their role, the `PHOTOPRISM_FACE_RUN` schedule, and the option that selects them. A face entry with a service endpoint stays in the first table, and the recognition row then names the `face-model` its vectors are recorded under. `--csv`, `--tsv`, and `--json` return one flat list with an `Option` column (`vision-yaml`, `face-detector`, or `face-model`).
 - Check status: `photoprism vision status` (`config` is an alias) states which model generates labels, NSFW flags, and captions, when it runs, and whether uploads are screened, followed by the related options and the NSFW thresholds in effect. `photoprism config` lists the `labels-model` and `nsfw-model` options as set, without the models they select.
 - Run a model: `photoprism vision run -m labels --count 5` (`--force` replaces existing data where the model supports it and the source priority is equal or higher). A requested model that cannot run is skipped with the reason, for example `detect-nsfw is off` for `-m nsfw`.
+- Remove generated data: `photoprism vision reset -m labels -s image --yes`. Both commands process all pictures matching the filter unless `--count` limits them. The matches are collected page by page before any picture is changed, so pictures that stop matching the filter as they are processed, as with `caption:false` or `label:` filters, do not shift later pages.
 - Validate config: `photoprism vision ls --json` to confirm env-expanded values without triggering calls.
 
 ### When to Choose Each Engine
@@ -285,7 +286,7 @@ Missing artifacts and initialization failures do not change saved disablement. I
 
 ### NSFW Detection
 
-NSFW is wired through the same model registry as labels, captions, and faces. `PHOTOPRISM_NSFW_MODEL` chooses `auto`, `none`, or `labels`. In `auto` mode, a `Type: nsfw` entry in `vision.yml` selects a registered detector, custom ONNX graph, or remote endpoint; `Default: true` or an absent entry selects the first installed registered detector. Local ONNX NSFW detectors run inline during indexing unless an explicit `Run` setting says otherwise.
+NSFW is wired through the same model registry as labels, captions, and faces. `PHOTOPRISM_NSFW_MODEL` chooses `auto`, `none`, or `labels`. In `auto` mode, a `Type: nsfw` entry in `vision.yml` selects a registered detector, custom ONNX graph, or remote endpoint; `Default: true` or an absent entry selects the first installed registered detector. Local ONNX NSFW detectors run inline during indexing and in manual runs unless an explicit `Run` setting says otherwise; with `Run: auto` they are not repeated by scheduled vision runs, so run `photoprism vision run -m nsfw` once after enabling detection for an existing library or changing the detector. Such a run checks every picture that is not private and marks those it flags as private again, including pictures that were made public by hand.
 
 There is also a fast-path: when `Type: labels` is served by an LLM, PhotoPrism can ask the labels call to include `nsfw` + `nsfw_confidence` in the same response. This is gated by the package-level global `DetectNSFWLabels`, set from `config.go` when `PHOTOPRISM_DETECT_NSFW=true` and `PHOTOPRISM_NSFW_MODEL=labels`. It disables dedicated detection and upload screening; startup system warnings explain unscreened uploads when `PHOTOPRISM_UPLOAD_NSFW=false` and unavailable detection when the labels model cannot produce NSFW fields.
 

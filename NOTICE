@@ -9,7 +9,7 @@ The following 3rd-party software packages may be used by or distributed with
 PhotoPrism. Any information relevant to third-party vendors listed below are
 collected using common, reasonable means.
 
-Date generated: 2026-11-17
+Date generated: 2026-11-30
 
 ================================================================================
 
@@ -1029,8 +1029,8 @@ License: Apache-2.0 (https://github.com/dustinkirkland/golang-petname/blob/fdd95
 --------------------------------------------------------------------------------
 
 Package: github.com/emersion/go-webdav
-Version: v0.7.0
-License: MIT (https://github.com/emersion/go-webdav/blob/v0.7.0/LICENSE)
+Version: v0.8.0
+License: MIT (https://github.com/emersion/go-webdav/blob/v0.8.0/LICENSE)
 
 The MIT License (MIT)
 
@@ -1168,8 +1168,8 @@ THE SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/go-co-op/gocron/v2
-Version: v2.23.1
-License: MIT (https://github.com/go-co-op/gocron/blob/v2.23.1/LICENSE)
+Version: v2.23.2
+License: MIT (https://github.com/go-co-op/gocron/blob/v2.23.2/LICENSE)
 
 MIT License
 
@@ -1953,8 +1953,8 @@ SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/go-sql-driver/mysql
-Version: v1.10.2
-License: MPL-2.0 (https://github.com/go-sql-driver/mysql/blob/v1.10.2/LICENSE)
+Version: v1.11.0
+License: MPL-2.0 (https://github.com/go-sql-driver/mysql/blob/v1.11.0/LICENSE)
 
 Mozilla Public License Version 2.0
 ==================================
@@ -4176,8 +4176,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 --------------------------------------------------------------------------------
 
 Package: github.com/klauspost/compress
-Version: v1.20.4
-License: Apache-2.0 (https://github.com/klauspost/compress/blob/v1.20.4/LICENSE)
+Version: v1.20.5
+License: Apache-2.0 (https://github.com/klauspost/compress/blob/v1.20.5/LICENSE)
 
 Copyright (c) 2012 The Go Authors. All rights reserved.
 Copyright (c) 2019 Klaus Post. All rights reserved.
@@ -4487,8 +4487,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 --------------------------------------------------------------------------------
 
 Package: github.com/klauspost/compress/internal/snapref
-Version: v1.20.4
-License: BSD-3-Clause (https://github.com/klauspost/compress/blob/v1.20.4/internal/snapref/LICENSE)
+Version: v1.20.5
+License: BSD-3-Clause (https://github.com/klauspost/compress/blob/v1.20.5/internal/snapref/LICENSE)
 
 Copyright (c) 2011 The Snappy-Go Authors. All rights reserved.
 
@@ -4521,8 +4521,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 --------------------------------------------------------------------------------
 
 Package: github.com/klauspost/compress/zstd/internal/xxhash
-Version: v1.20.4
-License: MIT (https://github.com/klauspost/compress/blob/v1.20.4/zstd/internal/xxhash/LICENSE.txt)
+Version: v1.20.5
+License: MIT (https://github.com/klauspost/compress/blob/v1.20.5/zstd/internal/xxhash/LICENSE.txt)
 
 Copyright (c) 2016 Caleb Spare
 
@@ -5306,8 +5306,8 @@ the full license text.
 --------------------------------------------------------------------------------
 
 Package: github.com/montanaflynn/stats
-Version: v0.14.0
-License: MIT (https://github.com/montanaflynn/stats/blob/v0.14.0/LICENSE)
+Version: v0.15.0
+License: MIT (https://github.com/montanaflynn/stats/blob/v0.15.0/LICENSE)
 
 The MIT License (MIT)
 
@@ -6965,8 +6965,8 @@ SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/tidwall/gjson
-Version: v1.20.4
-License: MIT (https://github.com/tidwall/gjson/blob/v1.20.4/LICENSE)
+Version: v1.20.7
+License: MIT (https://github.com/tidwall/gjson/blob/v1.20.7/LICENSE)
 
 The MIT License (MIT)
 
@@ -7454,8 +7454,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 --------------------------------------------------------------------------------
 
 Package: github.com/zitadel/oidc/v3
-Version: v3.52.0
-License: Apache-2.0 (https://github.com/zitadel/oidc/blob/v3.52.0/LICENSE)
+Version: v3.53.0
+License: Apache-2.0 (https://github.com/zitadel/oidc/blob/v3.53.0/LICENSE)
 
                                  Apache License
                            Version 2.0, January 2004
@@ -9371,8 +9371,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 --------------------------------------------------------------------------------
 
 Package: golang.org/x/net
-Version: v0.62.0
-License: BSD-3-Clause (https://cs.opensource.google/go/x/net/+/v0.62.0:LICENSE)
+Version: v0.63.0
+License: BSD-3-Clause (https://cs.opensource.google/go/x/net/+/v0.63.0:LICENSE)
 
 Copyright 2009 The Go Authors.
 
@@ -9966,59 +9966,58 @@ THE SOFTWARE.
 --------------------------------------------------------------------------------
 Package                           License       Copyright
 --------------------------------------------------------------------------------
-@eslint/eslintrc                                    MIT            Nicholas C. Zakas
-@eslint/js                                          MIT            n/a
-@mdi/font                                           Apache-2.0     Austin Andrews
-@photo-sphere-viewer/core                           MIT            Damien 'Mistic' Sorel contact@git.strangeplanet.fr
-@photo-sphere-viewer/equirectangular-video-adapter  MIT            Damien 'Mistic' Sorel contact@git.strangeplanet.fr
-@photo-sphere-viewer/video-plugin                   MIT            Damien 'Mistic' Sorel contact@git.strangeplanet.fr
-@testing-library/jest-dom                           MIT            Ernesto Garcia <gnapse@gmail.com> (http://gnapse.github.io)
-@vitejs/plugin-vue                                  MIT            Evan You
-@vitest/coverage-v8                                 MIT            Anthony Fu <anthonyfu117@hotmail.com>
-@vue/compiler-sfc                                   MIT            Evan You
-@vue/language-server                                MIT            n/a
-@vue/test-utils                                     MIT            Lachlan Miller lachlan.miller.1990@outlook.com
-@vvo/tzdb                                           MIT            Vincent Voyer <vincent@codeagain.com>
-axios                                               MIT            Matt Zabriskie
-axios-mock-adapter                                  MIT            Colin Timmermans <colintimmermans@gmail.com>
-browserslist                                        MIT            Andrey Sitnik <andrey@sitnik.es>
-core-js                                             MIT            Denis Pushkarev zloirock@zloirock.ru http://zloirock.ru
-cross-env                                           MIT            Kent C. Dodds <me@kentcdodds.com> (https://kentcdodds.com)
-cssnano                                             MIT            Ben Briggs beneb.info@gmail.com https://beneb.info
-eslint                                              MIT            Nicholas C. Zakas <nicholas+npm@nczconsulting.com>
-eslint-config-prettier                              MIT            Simon Lydell
-eslint-plugin-vue                                   MIT            Toru Nagashima (https://github.com/mysticatea)
-eslint-plugin-vuetify                               MIT            Kael Watts-Deuchar <kaelwd@gmail.com>
-file-saver                                          MIT            Eli Grey <me@eligrey.com>
-globals                                             MIT            Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
-hls.js                                              Apache-2.0     n/a
-jsdom                                               MIT            n/a
-luxon                                               MIT            Isaac Cambron
-maplibre-gl                                         BSD-3-Clause   n/a
-memoize-one                                         MIT            Alex Reardon <alexreardon@gmail.com>
-node-storage-shim                                   ISC            Michael Nahkies
-passive-events-support                              MIT            Ignas Damunskis <ignas3run@gmail.com>
-pdfjs-dist                                          Apache-2.0     n/a
-photoswipe                                          MIT            Dmytro Semenov (https://dimsemenov.com)
-playwright                                          Apache-2.0     Microsoft Corporation
-postcss                                             MIT            Andrey Sitnik <andrey@sitnik.es>
-postcss-preset-env                                  MIT-0          n/a
-prettier                                            MIT            James Long
-pubsub-js                                           MIT            Morgan Roderick morgan@roderick.dk http://roderick.dk
-regenerator-runtime                                 MIT            Ben Newman <bn@cs.stanford.edu>
-rollup-plugin-visualizer                            MIT            Denis Bardadym <bardadymchik@gmail.com>
-sanitize-html                                       MIT            Apostrophe Technologies, Inc.
-sass                                                MIT            Natalie Weizenbaum nweiz@google.com https://github.com/nex3
-sass-embedded                                       MIT            Google Inc.
-sockette                                            MIT            Luke Edwards luke.edwards05@gmail.com lukeed.com
-tar                                                 BlueOak-1.0.0  Isaac Z. Schlueter
-util                                                MIT            Joyent http://www.joyent.com
-vite                                                MIT            Evan You
-vite-plugin-vuetify                                 MIT            Kael Watts-Deuchar
-vitest                                              MIT            Anthony Fu <anthonyfu117@hotmail.com>
-vue                                                 MIT            Evan You
-vue-luxon                                           MIT            Cas Bloem
-vue-router                                          MIT            Eduardo San Martin Morote posva13@gmail.com
-vue3-gettext                                        MIT            Leo Zurbriggen
-vuetify                                             MIT            John Leider john@vuetifyjs.com
-workbox-build                                       MIT            Google's Web DevRel Team and Google's Aurora Team
+@eslint/eslintrc                                    MIT           Nicholas C. Zakas
+@eslint/js                                          MIT           n/a
+@mdi/font                                           Apache-2.0    Austin Andrews
+@photo-sphere-viewer/core                           MIT           Damien 'Mistic' Sorel contact@git.strangeplanet.fr
+@photo-sphere-viewer/equirectangular-video-adapter  MIT           Damien 'Mistic' Sorel contact@git.strangeplanet.fr
+@photo-sphere-viewer/video-plugin                   MIT           Damien 'Mistic' Sorel contact@git.strangeplanet.fr
+@testing-library/jest-dom                           MIT           Ernesto Garcia <gnapse@gmail.com> (http://gnapse.github.io)
+@vitejs/plugin-vue                                  MIT           Evan You
+@vitest/coverage-v8                                 MIT           Anthony Fu <anthonyfu117@hotmail.com>
+@vue/compiler-sfc                                   MIT           Evan You
+@vue/language-server                                MIT           n/a
+@vue/test-utils                                     MIT           Lachlan Miller lachlan.miller.1990@outlook.com
+@vvo/tzdb                                           MIT           Vincent Voyer <vincent@codeagain.com>
+axios                                               MIT           Matt Zabriskie
+axios-mock-adapter                                  MIT           Colin Timmermans <colintimmermans@gmail.com>
+browserslist                                        MIT           Andrey Sitnik <andrey@sitnik.es>
+core-js                                             MIT           Denis Pushkarev zloirock@zloirock.ru http://zloirock.ru
+cross-env                                           MIT           Kent C. Dodds <me@kentcdodds.com> (https://kentcdodds.com)
+cssnano                                             MIT           Ben Briggs beneb.info@gmail.com https://beneb.info
+eslint                                              MIT           Nicholas C. Zakas <nicholas+npm@nczconsulting.com>
+eslint-config-prettier                              MIT           Simon Lydell
+eslint-plugin-vue                                   MIT           Toru Nagashima (https://github.com/mysticatea)
+eslint-plugin-vuetify                               MIT           Kael Watts-Deuchar <kaelwd@gmail.com>
+file-saver                                          MIT           Eli Grey <me@eligrey.com>
+globals                                             MIT           Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
+hls.js                                              Apache-2.0    n/a
+jsdom                                               MIT           n/a
+luxon                                               MIT           Isaac Cambron
+maplibre-gl                                         BSD-3-Clause  n/a
+memoize-one                                         MIT           Alex Reardon <alexreardon@gmail.com>
+node-storage-shim                                   ISC           Michael Nahkies
+passive-events-support                              MIT           Ignas Damunskis <ignas3run@gmail.com>
+pdfjs-dist                                          Apache-2.0    n/a
+photoswipe                                          MIT           Dmytro Semenov (https://dimsemenov.com)
+playwright                                          Apache-2.0    Microsoft Corporation
+postcss                                             MIT           Andrey Sitnik <andrey@sitnik.es>
+postcss-preset-env                                  MIT-0         n/a
+prettier                                            MIT           James Long
+pubsub-js                                           MIT           Morgan Roderick morgan@roderick.dk http://roderick.dk
+regenerator-runtime                                 MIT           Ben Newman <bn@cs.stanford.edu>
+rollup-plugin-visualizer                            MIT           Denis Bardadym <bardadymchik@gmail.com>
+sanitize-html                                       MIT           Apostrophe Technologies, Inc.
+sass                                                MIT           Natalie Weizenbaum nweiz@google.com https://github.com/nex3
+sass-embedded                                       MIT           Google Inc.
+sockette                                            MIT           Luke Edwards luke.edwards05@gmail.com lukeed.com
+util                                                MIT           Joyent http://www.joyent.com
+vite                                                MIT           Evan You
+vite-plugin-vuetify                                 MIT           Kael Watts-Deuchar
+vitest                                              MIT           Anthony Fu <anthonyfu117@hotmail.com>
+vue                                                 MIT           Evan You
+vue-luxon                                           MIT           Cas Bloem
+vue-router                                          MIT           Eduardo San Martin Morote posva13@gmail.com
+vue3-gettext                                        MIT           Leo Zurbriggen
+vuetify                                             MIT           John Leider john@vuetifyjs.com
+workbox-build                                       MIT           Google's Web DevRel Team and Google's Aurora Team
