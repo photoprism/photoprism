@@ -105,6 +105,8 @@ type ClientConfig struct {
 	ACL              acl.Grants          `json:"acl,omitempty"`
 	McpRoles         []string            `json:"mcpRoles,omitempty"`
 	Ext              Values              `json:"ext"`
+
+	ThumbPrecacheLimit int `json:"thumbPrecacheLimit"`
 }
 
 // ApplyACL updates the client config values based on the ACL and Role provided.
@@ -273,6 +275,8 @@ func (c *Config) ClientPublic() *ClientConfig {
 	a := c.ClientAssets()
 
 	cfg := &ClientConfig{
+		ThumbPrecacheLimit: c.ThumbSizePrecached(),
+
 		Settings: c.PublicSettings(),
 		ACL:      acl.Rules.Grants(acl.RoleNone),
 		Disable: ClientDisable{
@@ -371,6 +375,8 @@ func (c *Config) ClientShare() *ClientConfig {
 	a := c.ClientAssets()
 
 	cfg := &ClientConfig{
+		ThumbPrecacheLimit: c.ThumbSizePrecached(),
+
 		Settings: c.ShareSettings(),
 		ACL:      acl.Rules.Grants(acl.RoleVisitor),
 		Disable: ClientDisable{
@@ -477,6 +483,8 @@ func (c *Config) ClientUser(withSettings bool) *ClientConfig {
 	}
 
 	cfg := &ClientConfig{
+		ThumbPrecacheLimit: c.ThumbSizePrecached(),
+
 		Settings: s,
 		Disable: ClientDisable{
 			Settings:       c.DisableSettings(),

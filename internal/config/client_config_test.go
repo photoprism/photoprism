@@ -15,7 +15,7 @@ import (
 // TestConfig_ClientConfigThumbLimit checks the serving limit in all client configurations.
 func TestConfig_ClientConfigThumbLimit(t *testing.T) {
 	c := NewMinimalTestConfigWithDb("client-thumb-limit", t.TempDir())
-	c.options.ThumbSize = 1920
+	c.options.ThumbSize = 1280
 	c.options.ThumbSizeUncached = 7680
 
 	for _, tc := range []struct {
@@ -23,18 +23,20 @@ func TestConfig_ClientConfigThumbLimit(t *testing.T) {
 		uncached bool
 		want     int
 	}{
-		{"CachedOnly", false, 1920},
+		{"CachedOnly", false, 1280},
 		{"OnDemand", true, 7680},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c.options.ThumbUncached = tc.uncached
 			for _, cfg := range []*ClientConfig{c.ClientPublic(), c.ClientShare(), c.ClientUser(true)} {
 				assert.Equal(t, tc.want, cfg.ThumbLimit)
+				assert.Equal(t, 1280, cfg.ThumbPrecacheLimit)
 				data, err := json.Marshal(cfg)
 				assert.NoError(t, err)
 				var values map[string]any
 				assert.NoError(t, json.Unmarshal(data, &values))
 				assert.Equal(t, float64(tc.want), values["thumbLimit"])
+				assert.Equal(t, float64(1280), values["thumbPrecacheLimit"])
 			}
 		})
 	}

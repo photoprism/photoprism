@@ -29,6 +29,14 @@ type GeoResult struct {
 	FileID         uint          `json:"-" select:"files.id AS file_id"` // File
 	FileWidth      int           `json:"Width" select:"files.file_width"`
 	FileHeight     int           `json:"Height" select:"files.file_height"`
+	FileRoot       string        `json:"-" select:"files.file_root"`
+	FileType       string        `json:"-" select:"files.file_type"`
+	FileSidecar    bool          `json:"-" select:"files.file_sidecar"`
+	FileMissing    bool          `json:"-" select:"files.file_missing"`
+	FileDuration   time.Duration `json:"-" select:"files.file_duration"`
+	FileFrames     int           `json:"-" select:"files.file_frames"`
+	FileName       string        `json:"-" select:"files.file_name"`
+	OriginalName   string        `json:"-" select:"files.original_name"`
 	FileHash       string        `json:"Hash" select:"files.file_hash"`
 	FileProjection string        `json:"Projection,omitempty" select:"files.file_projection"`
 	FileCodec      string        `json:"-" select:"files.file_codec"`

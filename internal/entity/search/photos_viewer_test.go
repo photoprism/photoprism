@@ -62,6 +62,7 @@ func TestPhoto_ViewerResult(t *testing.T) {
 	assert.True(t, result.Playable)
 	assert.Equal(t, 5*time.Second, result.Duration)
 	assert.Equal(t, videoHash, result.Hash)
+	assert.Equal(t, imgHash, result.PreviewHash)
 	assert.Equal(t, "avc1", result.Codec)
 	assert.Equal(t, header.ContentTypeMp4AvcMain, result.Mime)
 	assert.Equal(t, 1920, result.Width)
@@ -157,6 +158,7 @@ func TestGeoResult_ViewerResult(t *testing.T) {
 		PhotoFavorite: false,
 		PhotoDuration: 0,
 		FileHash:      "img-hash",
+		OriginalName:  "camera/mountains.jpg",
 		FileCodec:     "jpeg",
 		FileMime:      header.ContentTypeJpeg,
 		FileWidth:     1024,
@@ -166,6 +168,8 @@ func TestGeoResult_ViewerResult(t *testing.T) {
 	result := geo.ViewerResult("/content", "/api", "preview", "download")
 
 	assert.Equal(t, uid, result.UID)
+	assert.Equal(t, "mountains.jpg", result.OriginalName)
+	assert.Equal(t, geo.FileHash, result.PreviewHash)
 	assert.Equal(t, entity.MediaImage, result.Type)
 	assert.Equal(t, "Mountains", result.Title)
 	assert.Equal(t, "Snow peaks", result.Caption)
@@ -227,5 +231,26 @@ func TestPhotosViewerResults(t *testing.T) {
 	if assert.NotEmpty(t, results) {
 		assert.Equal(t, fixture.PhotoUID, results[0].UID)
 		assert.NotNil(t, results[0].Thumbs)
+		assert.NotEmpty(t, results[0].PreviewHash)
+		assert.NotEmpty(t, results[0].OriginalName)
+		assert.NotContains(t, results[0].OriginalName, "/")
+		assert.NotContains(t, results[0].OriginalName, "\\")
 	}
+}
+
+// TestViewerOriginalName checks that viewer basenames prefer the relevant original file.
+func TestViewerOriginalName(t *testing.T) {
+	photo := Photo{
+		PhotoType:    entity.MediaLive,
+		FileName:     "previews/IMG_0003.heic.jpg",
+		OriginalName: "",
+		Files: []entity.File{
+			{FileRoot: entity.RootOriginals, FileName: "private/clip.mov", MediaType: entity.MediaVideo},
+			{FileRoot: entity.RootOriginals, FileName: "camera/still.heic", OriginalName: `Phone\IMG_0003.heic`, MediaType: entity.MediaImage},
+		},
+	}
+	assert.Equal(t, "IMG_0003.heic", photo.viewerOriginalName())
+	photo.Files[1].FileMissing = true
+	assert.Equal(t, "IMG_0003.heic.jpg", photo.viewerOriginalName())
+	assert.Empty(t, viewerFileName("", ""))
 }
