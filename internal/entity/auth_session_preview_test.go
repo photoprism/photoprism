@@ -27,6 +27,7 @@ func newPreviewTestUser(t *testing.T, name string) *User {
 		u.RevokeSessions(nil, authn.RevokeAllSessions)
 		_ = UnscopedDb().Delete(&UserDetails{}, "user_uid = ?", u.UserUID).Error
 		_ = UnscopedDb().Delete(&UserSettings{}, "user_uid = ?", u.UserUID).Error
+		_ = UnscopedDb().Delete(&Password{}, "uid = ?", u.UserUID).Error
 		_ = UnscopedDb().Delete(u).Error
 	})
 

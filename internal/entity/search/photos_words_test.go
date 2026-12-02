@@ -40,6 +40,20 @@ func wordsGeoUIDs(results GeoResults) []string {
 	return uids
 }
 
+// cleanupKeywords removes any Keyword listed, and any PhotoKeywords associated.
+func cleanupKeywords(t *testing.T, keywords ...string) {
+	t.Cleanup(func() {
+		for _, kw := range keywords {
+			var k entity.Keyword
+			if entity.UnscopedDb().First(&k, "keyword = ?", kw).Error == nil {
+				require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "keyword_id = ?", k.ID).Error)
+				require.NoError(t, entity.UnscopedDb().Delete(&entity.Keyword{}, "keyword = ?", kw).Error)
+			}
+		}
+		entity.FlushKeywordCache()
+	})
+}
+
 // TestPhotosStoredFilterWords checks that the user's plain words narrow albums with a stored filter.
 func TestPhotosStoredFilterWords(t *testing.T) {
 	base := "words-" + rnd.Base36(8)
@@ -100,6 +114,7 @@ func TestPhotosStoredFilterWords(t *testing.T) {
 			assert.ElementsMatch(t, c.want, wordsGeoUIDs(geo), "geo "+c.album.AlbumTitle+": "+q)
 		}
 	}
+	cleanupKeywords(t, "zebra", "crossing", "lion", "pride", "outside")
 
 	t.Run("AlbumOwnWords", func(t *testing.T) {
 		// A label named like the album's loose word makes a second pass match label names only.

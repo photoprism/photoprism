@@ -185,6 +185,7 @@ func TestLikePhoto(t *testing.T) {
 		t.Cleanup(func() {
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{PhotoID: 1000002}).Error)
 			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo02")).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Reaction{}, "uid = ?", entity.PhotoFixtures.Get("Photo02").PhotoUID).Error)
 		})
 		r := PerformRequest(app, "POST", "/api/v1/photos/ps6sg6be2lvl0yh9/like")
 		assert.Equal(t, http.StatusOK, r.Code)
@@ -243,6 +244,7 @@ func TestLikePhoto(t *testing.T) {
 			var restored entity.Link
 			assert.NoError(t, entity.Db().Where("link_uid = ?", link.LinkUID).First(&restored).Error)
 			assert.Equal(t, link.LinkViews, restored.LinkViews)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Reaction{}, "uid = ?", "ps6sg6be2lvl0y21").Error)
 		})
 
 		// A guest with an album share receives the picture with identifying details redacted.
