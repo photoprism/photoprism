@@ -637,8 +637,8 @@ func TestFilterAlbumNeedsScope(t *testing.T) {
 	assert.False(t, filterAlbumNeedsScope(*filter, nil))
 }
 
-// TestUserPhotos_FilterAlbumOwner checks that an owner without library access sees only their own pictures
-// inside their album with a stored filter, and that manual albums, admins and share holders see every match.
+// TestUserPhotos_FilterAlbumOwner checks that an owner without library-wide access searches its album with a
+// stored filter within its own and shared pictures, and that other album searches return every match.
 func TestUserPhotos_FilterAlbumOwner(t *testing.T) {
 	dir := "zz-owner-" + rnd.Base36(6)
 	guest := entity.UserFixtures.Pointer("guest")
