@@ -64,7 +64,7 @@ func TestPeopleLockOrder(t *testing.T) {
 	conf.SetAuthMode(config.AuthModePasswd)
 	t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 
-	adminToken := AuthenticateAdmin(app, router)
+	adminToken := AuthenticateAdmin(t, app, router)
 	require.NotEmpty(t, adminToken)
 
 	// A client session whose scope grants neither files nor people.
