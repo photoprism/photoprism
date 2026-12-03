@@ -64,7 +64,7 @@ msgstr "%{n} پێناس دۆزرایەوە"
 
 #: src/page/people/new.vue:249 src/page/people/recognized.vue:279
 msgid "%{n} people found"
-msgstr "کەس دۆزرانەوە"
+msgstr "%{n} کەس دۆزرانەوە"
 
 #: src/page/album/photos.vue:395 src/page/album/photos.vue:586
 #: src/page/photos.vue:528 src/page/photos.vue:746
@@ -116,7 +116,7 @@ msgstr "٤ کاتژمێر"
 
 #: src/component/share/dialog.vue:104
 msgid "A click will copy it to your clipboard."
-msgstr "کرتەیەک کۆپی دەکاتە کلیپ بۆردەکەت"
+msgstr "کرتەیەک کۆپی دەکاتە کلیپ بۆردەکەت."
 
 #: src/locales.js:451
 msgid "A migration is in progress"
@@ -265,7 +265,7 @@ msgstr "%{s} زیاد بکە؟"
 
 #: src/component/user/add/dialog.vue:16 src/component/service/add.vue:17
 msgid "Add Account"
-msgstr "دەستکاریکردنی هەژمار"
+msgstr "زیادکردنی هەژمار"
 
 #: src/page/albums.vue:53 src/page/albums.vue:149
 msgid "Add Album"
@@ -406,7 +406,7 @@ msgstr "ئەلبومەکە دروستکرا"
 
 #: src/page/album/photos.vue:687
 msgid "Album deleted"
-msgstr "ئەلبومەکان سڕایەوە"
+msgstr "ئەلبومەکە سڕایەوە"
 
 #: src/locales.js:416
 msgid "Album not found"
@@ -626,7 +626,7 @@ msgstr "دڵنیایت لەوەی دەتەوێت ئەم هەژمارانە بس�
 
 #: src/component/album/toolbar.vue:56
 msgid "Are you sure you want to delete this album?"
-msgstr "دڵنیایت لەوەی دەتەوێت ئەم ئەلبومانە بسڕیتەوە؟"
+msgstr "دڵنیایت لەوەی دەتەوێت ئەم ئەلبومە بسڕیتەوە؟"
 
 #: src/component/photo/clipboard.vue:155
 msgid "Are you sure you want to permanently delete these pictures?"
@@ -655,7 +655,7 @@ msgstr "ڕێژەی ڕوو"
 
 #: src/locales.js:365
 msgid "Attributes"
-msgstr "تایبەتمەندییەکان"
+msgstr "خەسڵەتەکان"
 
 #: src/app/routes.js:420 src/common/util.js:959
 #: src/component/navigation.vue:254 src/options/options.js:364
@@ -774,7 +774,7 @@ msgstr "راپۆرتی هەڵە"
 
 #: src/locales.js:443
 msgid "Busy, please try again later"
-msgstr "تێپەرەوشە هەڵەیە، تکایە جارێکی تر هەوڵبدەوە"
+msgstr "سەرقاڵە، تکایە دواتر هەوڵ بدەوە"
 
 #: src/page/connect.vue:8 src/common/notify.js:133
 msgid "Busy, please wait…"
@@ -803,7 +803,7 @@ msgstr "زنجیرەی کامێرا"
 
 #: src/locales.js:414
 msgid "Camera not found"
-msgstr "کامێرا دۆزرایەوە"
+msgstr "کامێراکە نەدۆزرایەوە"
 
 #: src/page/auth/login.vue:173
 msgid "Can't access your authenticator app or device?"
@@ -887,18 +887,18 @@ msgstr "هاوپۆله‌كان"
 #: src/component/user/edit/dialog.vue:113 src/page/settings/account.vue:107
 #: src/page/settings/account.vue:91
 msgid "Change Avatar"
-msgstr "گۆڕینی نیشانەنوێنی تایبەت"
+msgstr "گۆڕینی وێنەی پرۆفایل"
 
 #: src/page/admin/users.vue:70 src/page/admin/users.vue:124
 #: src/page/auth/instances.vue:67 src/page/settings/account.vue:162
 #: src/page/admin/users.vue:121 src/component/settings/password.vue:16
 #: src/page/settings/account.vue:146
 msgid "Change Password"
-msgstr "تێپەڕەوشەی نوێ"
+msgstr "گۆڕینی تێپەڕەوشە"
 
 #: src/component/photo/clipboard.vue:72
 msgid "Change private flag"
-msgstr "گۆڕینی نیشانەنوێنی تایبەت"
+msgstr "گۆڕینی دۆخی تایبەت"
 
 #: src/component/user/add/dialog.vue:299 src/component/user/add/dialog.vue:304
 #: src/component/user/edit/dialog.vue:441
@@ -1088,7 +1088,7 @@ msgstr "بەستنەوە بە WebDAV"
 
 #: src/page/connect.vue:263 src/page/connect.vue:281 src/page/connect.vue:243
 msgid "Connected"
-msgstr "بەستنەوە"
+msgstr "بەستراوە"
 
 #: src/page/settings/account.vue:203
 #: src/component/settings/connected-apps.vue:15
@@ -1098,7 +1098,7 @@ msgstr "ئەپە پەیوەندیدارەکان"
 
 #: src/page/settings/account.vue:359 src/page/settings/account.vue:276
 msgid "Contact Details"
-msgstr "پەیوەندیمان پێوە بکە"
+msgstr "زانیاری پەیوەندی"
 
 #: src/page/connect.vue:49 src/page/connect.vue:57 src/page/connect.vue:39
 msgid "Contact Us"
@@ -1459,7 +1459,7 @@ msgstr "دۆزینەوە"
 
 #: src/locales.js:222
 msgid "Dismiss"
-msgstr "سڕینەوە"
+msgstr "داخستن"
 
 #: src/component/user/add/dialog.vue:72 src/component/user/add/dialog.vue:73
 #: src/component/user/edit/dialog.vue:89 src/component/user/edit/dialog.vue:90
@@ -1489,11 +1489,11 @@ msgstr "ناونیشانی وێنەی پڕۆفایل لە ئەنجامەکانی
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
 #: src/options/options.js:376
 msgid "Document"
-msgstr "Documents"
+msgstr "بەڵگەنامە"
 
 #: src/component/navigation.vue:162
 msgid "Documents"
-msgstr "Documents"
+msgstr "بەڵگەنامەکان"
 
 #: src/page/settings/advanced.vue:341
 msgid "Don't use Darktable to convert RAW images."
@@ -1555,7 +1555,7 @@ msgstr "فایلەکان لێرە ڕابکێشە و دایبنێ"
 
 #: src/common/map.js:136
 msgid "Drag to rotate the map, click to reset north"
-msgstr "کێشە بکە بۆ سووڕاندنەوەی نەخشەکە، کرتە بکە بۆ سەرلەنوێکردنەوەی باکوور."
+msgstr "کێشە بکە بۆ سووڕاندنەوەی نەخشەکە، کرتە بکە بۆ سەرلەنوێکردنەوەی باکوور"
 
 #: src/component/cluster/node/overview.vue:79 src/locales.js:371
 msgid "Driver"
@@ -1567,7 +1567,7 @@ msgstr "دووبارەکراوەکان تێپەڕدەبن و تەنها یەک �
 
 #: src/component/photo/edit/files.vue:208
 msgid "Duration"
-msgstr "بەخشینەکان"
+msgstr "ماوە"
 
 #: src/page/settings/advanced.vue:283
 msgid "Dynamic Previews"
@@ -1698,7 +1698,7 @@ msgstr "وشەی نهێنییەکەت بنووسە بۆ پشتڕاستکردنە
 
 #: src/locales.js:410
 msgid "Entity not found"
-msgstr "هیچ ئەلبومێکی نەدۆزیوەتەوە"
+msgstr "نەدۆزرایەوە"
 
 #: src/page/connect.vue:14 src/component/lightbox.vue:585
 #: src/page/library/errors.vue:361
@@ -1788,7 +1788,7 @@ msgstr "ڕووخسار"
 
 #: src/locales.js:419
 msgid "Face not found"
-msgstr "نەدۆزرایەوە"
+msgstr "ڕووخسارەکە نەدۆزرایەوە"
 
 #: src/component/photo/edit/info.vue:131
 msgid "Faces"
@@ -1925,11 +1925,11 @@ msgstr "گۆڕینی فایل"
 #: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
 #: src/options/options.js:520
 msgid "File Name"
-msgstr "پەڕگە"
+msgstr "ناوی پەڕگە"
 
 #: src/common/sort.js:9 src/options/options.js:521
 msgid "File Size"
-msgstr "پەڕگە"
+msgstr "قەبارەی پەڕگە"
 
 #: src/locales.js:458
 msgid "File deleted"
@@ -1949,12 +1949,12 @@ msgstr "فایلەکە زۆر گەورەیە"
 
 #: src/locales.js:484
 msgid "File uploaded"
-msgstr "پەڕگە سڕایەوە"
+msgstr "پەڕگەکە بارکرا"
 
 #: src/component/photo/edit/files.vue:144 src/page/settings/collections.vue:86
 #: src/page/settings/content.vue:229
 msgid "Filename"
-msgstr "پەڕگە"
+msgstr "ناوی پەڕگە"
 
 #: src/component/navigation.vue:752 src/component/photo/edit/dialog.vue:68
 #: src/component/photo/edit/dialog.vue:71
@@ -2005,7 +2005,7 @@ msgstr "بوخچەکان"
 
 #: src/page/auth/login.vue:178
 msgid "Forgot password?"
-msgstr "تێپەڕەوشەی ئێستا"
+msgstr "تێپەڕەوشەت لەبیرچووە؟"
 
 #: src/component/photo/edit/files.vue:214
 msgid "Frames"
@@ -2064,7 +2064,7 @@ msgstr "دەستپێکردن"
 #: src/page/settings/account.vue:47 src/page/settings/account.vue:49
 #: src/page/settings/account.vue:35 src/page/settings/account.vue:37
 msgid "Given Name"
-msgstr "ناوی ڕەسەن"
+msgstr "ناوی یەکەم"
 
 #: src/page/settings/advanced.vue:18
 msgid "Global Options"
@@ -2305,7 +2305,7 @@ msgstr "کەمیی بیرگە"
 
 #: src/component/upload/dialog.vue:34 src/page/library/import.vue:9
 msgid "Insufficient storage."
-msgstr "کەمیی بیرگە"
+msgstr "کەمیی بیرگە."
 
 #: src/component/service/edit.vue:109
 msgid "Interval"
@@ -2317,7 +2317,7 @@ msgstr "ماوە"
 #: src/common/form.js:384 src/common/form.js:391 src/common/form.js:393
 #: src/common/form.js:408 src/common/form.js:410 src/model/link.js:39
 msgid "Invalid"
-msgstr "بەروارێکی نادروست"
+msgstr "نادروست"
 
 #: src/common/form.js:285 src/common/form.js:287
 msgid "Invalid URL"
@@ -2346,12 +2346,12 @@ msgstr "بەستەرەکە نادروستە"
 
 #: src/locales.js:442
 msgid "Invalid name"
-msgstr "بەروارێکی نادروست"
+msgstr "ناوی نادروست"
 
 #: src/page/connect.vue:276 src/page/connect.vue:283 src/page/connect.vue:294
 #: src/page/connect.vue:301 src/page/connect.vue:256 src/page/connect.vue:263
 msgid "Invalid parameters"
-msgstr "بەروارێکی نادروست"
+msgstr "پارامیتەری نادروست"
 
 #: src/locales.js:434
 msgid "Invalid password, please try again"
@@ -2367,7 +2367,7 @@ msgstr "کاتەکی نادروست"
 
 #: src/locales.js:433
 msgid "Invalid verification code, please try again"
-msgstr "کۆدی پشتڕاستکردنەوە نادروستە، تکایە دووبارە هەوڵ بدە."
+msgstr "کۆدی پشتڕاستکردنەوە نادروستە، تکایە دووبارە هەوڵ بدە"
 
 #: src/component/settings/passcode.vue:142
 #: src/component/settings/passcode.vue:167
@@ -2396,7 +2396,7 @@ msgstr "JPEG و وێنە بچووکەکان بە شێوەیەکی خودکارا
 
 #: src/common/util.js:1005
 msgid "Keyword"
-msgstr "کلیلەوشەکان"
+msgstr "کلیلەوشە"
 
 #: src/component/lightbox/sidebar.vue:877
 #: src/component/photo/edit/details.vue:348
@@ -2451,7 +2451,7 @@ msgstr "دوایین چوونەژوورەوە"
 
 #: src/page/services.vue:183
 msgid "Last Sync"
-msgstr "هاوکاتگەری"
+msgstr "دوایین هاوکاتگەری"
 
 #: src/component/client/edit/dialog.vue:304 src/component/settings/apps.vue:293
 #: src/component/settings/connected-apps.vue:107
@@ -2492,7 +2492,7 @@ msgstr "لێنز"
 
 #: src/locales.js:415
 msgid "Lens not found"
-msgstr "لێنز دۆزرانەوە"
+msgstr "لێنزەکە نەدۆزرایەوە"
 
 #: src/app/routes.js:625 src/app/routes.js:641 src/app/routes.js:657
 #: src/component/navigation.vue:483 src/page/settings/general.vue:364
@@ -2542,11 +2542,11 @@ msgstr "زیندوو"
 
 #: src/component/photo/export/dialog.vue:273
 msgid "Live Photo"
-msgstr "وێنەکان"
+msgstr "وێنەی زیندوو"
 
 #: src/app/routes.js:406 src/component/navigation.vue:247
 msgid "Live Photos"
-msgstr "وێنەکان"
+msgstr "وێنە زیندووەکان"
 
 #: src/locales.js:334
 msgid "Load more"
@@ -2762,7 +2762,7 @@ msgstr "گواستنەوەی پەڕگە لە %s"
 
 #: src/component/settings/password.vue:55
 msgid "Must have at least %{n} characters."
-msgstr "بەلایەنی کەمەوە %{n} نووسە"
+msgstr "بەلایەنی کەمەوە %{n} نووسە."
 
 #: src/component/lightbox.vue:1626 src/component/lightbox.vue:1627
 msgid "Mute"
@@ -2950,11 +2950,11 @@ msgstr "پەیوەندیی سێرڤەر نییە"
 
 #: src/component/service/upload.vue:161
 msgid "No servers configured."
-msgstr "هیچ ڕاژەیەک سازنەدراوە"
+msgstr "هیچ ڕاژەیەک سازنەدراوە."
 
 #: src/page/services.vue:38
 msgid "No services configured."
-msgstr "هیچ ڕاژەیەک سازنەدراوە"
+msgstr "هیچ خزمەتگوزارییەک سازنەدراوە."
 
 #: src/component/photo/export/dialog.vue:45
 msgid "No supported files available for export."
@@ -3254,7 +3254,7 @@ msgstr "بە هەمیشەیی سڕاوەتەوە"
 
 #: src/locales.js:423
 msgid "Permission denied"
-msgstr "ئەلبومەکان سڕانەوە"
+msgstr "مۆڵەت نەدرا"
 
 #: src/model/subject.js:192
 msgid "Person"
@@ -3266,12 +3266,12 @@ msgstr "داپۆشینی کەس نوێکرایەوە"
 
 #: src/locales.js:483
 msgid "Person deleted"
-msgstr "ئەلبومەکان سڕانەوە"
+msgstr "کەسەکە سڕایەوە"
 
 #: src/component/photo/edit/people.vue:249
 #: src/component/photo/edit/people.vue:283 src/locales.js:418
 msgid "Person not found"
-msgstr "هیچ ئەلبومێکی نەدۆزیوەتەوە"
+msgstr "کەسەکە نەدۆزرایەوە"
 
 #: src/locales.js:482
 msgid "Person saved"
@@ -3447,7 +3447,7 @@ msgstr "تایبەتی"
 
 #: src/locales.js:486
 msgid "Processing upload..."
-msgstr "بارکردن..."
+msgstr "پرۆسێسکردنی بارکردن..."
 
 #: src/options/options.js:468
 msgid "Product Feedback"
@@ -3618,7 +3618,7 @@ msgstr "لابردنی نموونە هەڵبژێردراوەکە لە تۆمار
 
 #: src/page/cluster/nodes.vue:270 src/locales.js:353
 msgid "Removed"
-msgstr "سڕینەوە"
+msgstr "لابرا"
 
 #: src/locales.js:475
 msgid "Removed %d files and %d photos"
@@ -3691,7 +3691,7 @@ msgstr "نوسینەوەی وشه‌ی تێپه‌ڕبوون"
 
 #: src/app/routes.js:434 src/component/navigation.vue:169
 msgid "Review"
-msgstr "پێشبینین"
+msgstr "پێداچوونەوە"
 
 #: src/component/user/add/dialog.vue:99 src/component/user/edit/dialog.vue:172
 #: src/page/admin/sessions.vue:107 src/page/admin/users.vue:194
@@ -3911,7 +3911,7 @@ msgstr "ناوی زنجیرەیی"
 
 #: src/options/admin.js:39 src/locales.js:385 src/options/auth.js:15
 msgid "Service"
-msgstr "بەستەری خزمەتگوزاری"
+msgstr "خزمەتگوزاری"
 
 #: src/component/service/add.vue:27 src/component/service/edit.vue:176
 msgid "Service URL"
@@ -3920,12 +3920,12 @@ msgstr "بەستەری خزمەتگوزاری"
 #: src/component/navigation.vue:569 src/locales.js:386
 #: src/page/settings/general.vue:320
 msgid "Services"
-msgstr "بەستەری خزمەتگوزاری"
+msgstr "خزمەتگوزارییەکان"
 
 #: src/locales.js:369 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
 msgid "Session"
-msgstr "Sessions"
+msgstr "دانیشتن"
 
 #: src/page/admin/sessions.vue:222 src/page/admin/sessions.vue:295
 #: src/page/admin/sessions.vue:293
@@ -3936,7 +3936,7 @@ msgstr "ناسنامەی دانیشتن"
 #: src/component/navigation.vue:479 src/page/admin.vue:77
 #: src/page/admin/clients.vue:217 src/locales.js:370
 msgid "Sessions"
-msgstr "Sessions"
+msgstr "دانیشتنەکان"
 
 #: src/component/lightbox.vue:1754
 msgid "Set as Album Cover"
@@ -4101,7 +4101,7 @@ msgstr "بەستەری ماڵپەڕ"
 #: src/component/photo/edit/files.vue:174
 #: src/component/photo/edit/files.vue:435 src/component/service/edit.vue:58
 msgid "Size"
-msgstr "ڕووبەر"
+msgstr "قەبارە"
 
 #: src/component/lightbox.vue:1642 src/component/lightbox.vue:1643
 msgid "Slideshow"
@@ -4109,7 +4109,7 @@ msgstr "Slideshow"
 
 #: src/options/options.js:289
 msgid "Slow"
-msgstr "خاو"
+msgstr "هێواش"
 
 #: src/component/photo/edit/files.vue:188
 msgid "Software"
@@ -4141,7 +4141,7 @@ msgstr "هەندێک فایل نەیانتوانی هەناردە بکرێن. ت
 #: src/component/settings/connected-apps.vue:115 src/locales.js:397
 #: src/page/auth/consent.vue:216 src/page/auth/consent.vue:226
 msgid "Something went wrong, try again"
-msgstr "هەڵەیەک ڕوویدا، دووبارە هەوڵ بدە."
+msgstr "هەڵەیەک ڕوویدا، دووبارە هەوڵ بدە"
 
 #: src/common/sort.js:79 src/common/sort.js:81
 #: src/component/album/edit/dialog.vue:67 src/component/sort/menu.vue:20
@@ -4167,7 +4167,7 @@ msgstr "ڕیزکردن بەپێی پەیوەندیداری"
 
 #: src/locales.js:235
 msgid "Sorted ascending."
-msgstr "بە ڕیزبەندیی بەرزبوونەوە"
+msgstr "بە ڕیزبەندیی بەرزبوونەوە."
 
 #: src/locales.js:234
 msgid "Sorted descending."
@@ -4238,19 +4238,19 @@ msgstr "شەقامەکان"
 #: src/component/photo/edit/details.vue:292
 #: src/component/photo/edit/details.vue:295
 msgid "Subject"
-msgstr "ناونیشان"
+msgstr "بابەت"
 
 #: src/locales.js:481
 msgid "Subject deleted"
-msgstr "ناونیشان"
+msgstr "بابەتەکە سڕایەوە"
 
 #: src/locales.js:417
 msgid "Subject not found"
-msgstr "ناونیشان"
+msgstr "بابەتەکە نەدۆزرایەوە"
 
 #: src/locales.js:480
 msgid "Subject saved"
-msgstr "ناونیشان"
+msgstr "بابەتەکە پاشەکەوتکرا"
 
 #: src/page/connect.vue:11
 msgid "Successfully Connected"
@@ -4309,7 +4309,7 @@ msgstr "سەوزی شینباو"
 
 #: src/options/options.js:328
 msgid "Terrain"
-msgstr "ڕووبەر"
+msgstr "ڕووی زەوی"
 
 #: src/common/form.js:302
 msgid "Text"
@@ -4338,7 +4338,7 @@ msgstr "ئینستانسەکە ئاڕاستەکردنەوەیەکی چاوەڕو
 
 #: src/locales.js:444
 msgid "The wakeup interval is %s, but must be 1h or less"
-msgstr "ماوەی بەئاگایی %sـە، بەڵام دەبێت ١ کاتژمێر یان کەمتر بێت."
+msgstr "ماوەی بەئاگایی %s ـە، بەڵام دەبێت ١ کاتژمێر یان کەمتر بێت"
 
 #: src/page/library/index.vue:73
 msgid "Their format may not be supported, they haven't been converted to JPEG yet or there are duplicates."
@@ -4385,7 +4385,7 @@ msgstr "ناوچەی کاتی"
 
 #: src/component/service/edit.vue:227
 msgid "Timeout"
-msgstr "ناوچەی کاتی"
+msgstr "کاتی بەسەرچوون"
 
 #: src/common/sort.js:7 src/common/util.js:1011
 #: src/component/photo/view/list.vue:34
@@ -4667,7 +4667,7 @@ msgstr "بارکردنەکە سەرکەوتوو نەبوو"
 
 #: src/locales.js:487
 msgid "Upload has been processed"
-msgstr "بارکردن لەوانەیە سووکایەتی بێت"
+msgstr "پرۆسێسکردنی بارکردنەکە تەواو بوو"
 
 #: src/component/service/edit.vue:138
 msgid "Upload local files"
@@ -4696,7 +4696,7 @@ msgstr "فۆتۆکان بار دەبن…"
 
 #: src/page/settings/account.vue:580 src/page/settings/account.vue:488
 msgid "Uploading…"
-msgstr "دووبارە بارکردن…"
+msgstr "بارکردن…"
 
 #: src/component/upload/dialog.vue:108
 msgid "Uploads that may contain such images will be rejected automatically."
@@ -4750,7 +4750,7 @@ msgstr "ناوی بەکارهێنەر"
 
 #: src/common/form.js:293
 msgid "Username may only contain ASCII characters"
-msgstr "ناوی بەکارهێنەر تەنها دەتوانێت پیتەکانی ئاسکی لەخۆبگرێت."
+msgstr "ناوی بەکارهێنەر تەنها دەتوانێت پیتەکانی ئاسکی لەخۆبگرێت"
 
 #: src/component/navigation.vue:555 src/locales.js:357
 msgid "Users"
@@ -4761,11 +4761,11 @@ msgstr "بەکارهێنەران"
 #: src/component/photo/view/cards.vue:239
 #: src/component/photo/view/mosaic.vue:69 src/options/options.js:372
 msgid "Vector"
-msgstr "Vectors"
+msgstr "ڤێکتەر"
 
 #: src/component/navigation.vue:143
 msgid "Vectors"
-msgstr "Vectors"
+msgstr "ڤێکتەرەکان"
 
 #: src/component/settings/passcode.vue:98 src/page/auth/login.vue:62
 msgid "Verification Code"
@@ -4795,7 +4795,7 @@ msgstr "ڤیدیۆ"
 
 #: src/common/sort.js:10 src/options/options.js:522
 msgid "Video Duration"
-msgstr "بەخشینەکان"
+msgstr "ماوەی ڤیدیۆ"
 
 #: src/component/photo/export/dialog.vue:299
 msgid "Video Part"
@@ -4922,7 +4922,7 @@ msgstr "سپی"
 
 #: src/page/settings/account.vue:292
 msgid "Work Details"
-msgstr "زانیاری زیاتر"
+msgstr "زانیاری کار"
 
 #: src/page/settings/account.vue:273 src/component/meta/datetime/dialog.vue:70
 #: src/component/photo/batch-edit.vue:236
@@ -4991,7 +4991,7 @@ msgstr "دەتوانیت کتێبخانەکەت دووبارە سکان بکەی
 
 #: src/locales.js:445
 msgid "Your account could not be connected"
-msgstr "حیسابەکەت نەتوانرا بەیەکەوە ببەسترێتەوە"
+msgstr "هەژمارەکەت نەبەسترایەوە"
 
 #: src/page/auth/consent.vue:33
 msgid "Your account does not have the permissions this app requires."
@@ -5068,7 +5068,7 @@ msgstr "بۆ"
 
 #: src/locales.js:295
 msgid "{0} appended action"
-msgstr "کرداری پاشکۆکراو"
+msgstr "{0} کرداری پاشکۆ"
 
 #: src/locales.js:299
 msgid "{0} files"
@@ -5080,7 +5080,7 @@ msgstr "{0} فایل (کۆی گشتی: {1})"
 
 #: src/locales.js:289
 msgid "{0} more"
-msgstr "زیاتر"
+msgstr "{0} زیاتر"
 
 #: src/locales.js:294
 msgid "{0} prepended action"
@@ -5092,7 +5092,7 @@ msgstr "{0} هەڵبژێردرا"
 
 #: src/locales.js:253
 msgid "{0}-{1} of {2}"
-msgstr "١ لە ٢"
+msgstr "{0}-{1} لە {2}"
 
 #~ msgid "Time UTC"
 #~ msgstr "کات UTC"

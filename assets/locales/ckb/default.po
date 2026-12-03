@@ -16,7 +16,7 @@ msgstr ""
 
 #: messages.go:115
 msgid "Something went wrong, try again"
-msgstr "هەڵەیەک ڕوویدا، دووبارە هەوڵ بدە."
+msgstr "هەڵەیەک ڕوویدا، دووبارە هەوڵ بدە"
 
 #: messages.go:116
 msgid "Unable to do that"
@@ -69,7 +69,7 @@ msgstr "هەڵبژاردەکان نەدۆزرایەوە"
 
 #: messages.go:128
 msgid "Entity not found"
-msgstr "هیچ ئەلبومێکی نەدۆزیوەتەوە"
+msgstr "نەدۆزرایەوە"
 
 #: messages.go:129
 msgid "Account not found"
@@ -85,11 +85,11 @@ msgstr "پێناسەکە نەدۆزرایەوە"
 
 #: messages.go:132
 msgid "Camera not found"
-msgstr "کامێرا دۆزرایەوە"
+msgstr "کامێراکە نەدۆزرایەوە"
 
 #: messages.go:133
 msgid "Lens not found"
-msgstr "لێنز دۆزرانەوە"
+msgstr "لێنزەکە نەدۆزرایەوە"
 
 #: messages.go:134
 msgid "Album not found"
@@ -97,15 +97,15 @@ msgstr "ئەلبومەکە نەدۆزرایەوە"
 
 #: messages.go:135
 msgid "Subject not found"
-msgstr "ناونیشان"
+msgstr "بابەتەکە نەدۆزرایەوە"
 
 #: messages.go:136
 msgid "Person not found"
-msgstr "هیچ ئەلبومێکی نەدۆزیوەتەوە"
+msgstr "کەسەکە نەدۆزرایەوە"
 
 #: messages.go:137
 msgid "Face not found"
-msgstr "نەدۆزرایەوە"
+msgstr "ڕووخسارەکە نەدۆزرایەوە"
 
 #: messages.go:138
 msgid "Not available in public mode"
@@ -121,7 +121,7 @@ msgstr "تکایە تێپەڕبە پاشان هەوڵبدەرەوە"
 
 #: messages.go:141
 msgid "Permission denied"
-msgstr "ئەلبومەکان سڕانەوە"
+msgstr "مۆڵەت نەدرا"
 
 #: messages.go:142
 msgid "Payment required"
@@ -162,7 +162,7 @@ msgstr "کۆدی پشتڕاستکردنەوە بنووسە"
 
 #: messages.go:151
 msgid "Invalid verification code, please try again"
-msgstr "کۆدی پشتڕاستکردنەوە نادروستە، تکایە دووبارە هەوڵ بدە."
+msgstr "کۆدی پشتڕاستکردنەوە نادروستە، تکایە دووبارە هەوڵ بدە"
 
 #: messages.go:152
 msgid "Invalid password, please try again"
@@ -202,16 +202,16 @@ msgstr "بەروارێکی نادروست"
 
 #: messages.go:161
 msgid "Busy, please try again later"
-msgstr "تێپەرەوشە هەڵەیە، تکایە جارێکی تر هەوڵبدەوە"
+msgstr "سەرقاڵە، تکایە دواتر هەوڵ بدەوە"
 
 #: messages.go:162
 #, c-format
 msgid "The wakeup interval is %s, but must be 1h or less"
-msgstr "ماوەی بەئاگایی %s ـە، بەڵام دەبێت ١ کاتژمێر یان کەمتر بێت."
+msgstr "ماوەی بەئاگایی %s ـە، بەڵام دەبێت ١ کاتژمێر یان کەمتر بێت"
 
 #: messages.go:163
 msgid "Your account could not be connected"
-msgstr "حیسابەکەت نەتوانرا بەیەکەوە ببەسترێتەوە"
+msgstr "هەژمارەکەت نەبەسترایەوە"
 
 #: messages.go:164
 msgid "Too many requests"
@@ -367,11 +367,11 @@ msgstr "پێناسەکە پاشەکەوتکرا"
 
 #: messages.go:201
 msgid "Subject saved"
-msgstr "ناونیشان"
+msgstr "بابەتەکە پاشەکەوتکرا"
 
 #: messages.go:202
 msgid "Subject deleted"
-msgstr "ناونیشان"
+msgstr "بابەتەکە سڕایەوە"
 
 #: messages.go:203
 msgid "Person saved"
@@ -379,11 +379,11 @@ msgstr "ڕێکخستنەکان پاشەکەوتکراو"
 
 #: messages.go:204
 msgid "Person deleted"
-msgstr "ئەلبومەکان سڕانەوە"
+msgstr "کەسەکە سڕایەوە"
 
 #: messages.go:205
 msgid "File uploaded"
-msgstr "پەڕگە سڕایەوە"
+msgstr "پەڕگەکە بارکرا"
 
 #: messages.go:206
 #, c-format
@@ -392,11 +392,11 @@ msgstr "%d پەڕگە بارکرە بە %d چرکە"
 
 #: messages.go:207
 msgid "Processing upload..."
-msgstr "بارکردن..."
+msgstr "پرۆسێسکردنی بارکردن..."
 
 #: messages.go:208
 msgid "Upload has been processed"
-msgstr "بارکردن لەوانەیە سووکایەتی بێت"
+msgstr "پرۆسێسکردنی بارکردنەکە تەواو بوو"
 
 #: messages.go:209
 msgid "Selection approved"
