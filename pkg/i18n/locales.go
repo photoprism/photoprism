@@ -1,9 +1,9 @@
 package i18n
 
 import (
-	"strings"
-
 	"github.com/leonelquinteros/gotext"
+
+	"github.com/photoprism/photoprism/pkg/clean"
 )
 
 // Locale represents a language/region tag (e.g., "en", "pt_BR").
@@ -44,18 +44,9 @@ func SetDir(dir string) {
 	localeDir = dir
 }
 
-// SetLocale sets the current locale.
+// SetLocale sets the current locale, or the default locale if loc is empty or invalid.
 func SetLocale(loc string) {
-	switch len(loc) {
-	case 2:
-		loc = strings.ToLower(loc[:2])
-		locale = Locale(loc)
-	case 5:
-		loc = strings.ToLower(loc[:2]) + "_" + strings.ToUpper(loc[3:5])
-		locale = Locale(loc)
-	default:
-		locale = Default
-	}
+	locale = Locale(clean.Locale(loc, string(Default)))
 
 	gotext.Configure(localeDir, string(locale), "default")
 }
