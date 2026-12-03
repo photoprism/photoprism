@@ -1,6 +1,8 @@
 package search
 
 import (
+	"cmp"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -8,6 +10,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity/sortby"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
@@ -25,6 +28,38 @@ func TestPhotos(t *testing.T) {
 		}
 
 		assert.IsType(t, PhotoResults{}, photos)
+	})
+	t.Run("OrderAdded", func(t *testing.T) {
+		var ids [2][]uint
+		var files [2]map[uint][]string
+
+		for n, reverse := range []bool{false, true} {
+			frm := form.SearchPhotos{Order: sortby.Added, Reverse: reverse, Merged: true, Count: 1000}
+
+			photos, _, err := Photos(frm)
+
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			require.Greater(t, len(photos), 2)
+
+			files[n] = make(map[uint][]string, len(photos))
+
+			for _, p := range photos {
+				ids[n] = append(ids[n], p.ID)
+
+				for _, f := range p.Files {
+					files[n][p.ID] = append(files[n][p.ID], f.FileUID)
+				}
+			}
+		}
+
+		// The reverse order lists the photos in the opposite order and keeps the file order of each photo.
+		assert.True(t, slices.IsSortedFunc(ids[0], func(a, b uint) int { return cmp.Compare(b, a) }))
+		slices.Reverse(ids[1])
+		assert.Equal(t, ids[0], ids[1])
+		assert.Equal(t, files[0], files[1])
 	})
 	t.Run("OrderDuration", func(t *testing.T) {
 		var frm form.SearchPhotos
