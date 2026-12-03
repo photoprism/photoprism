@@ -11,7 +11,7 @@
 - Retry transient, retryable HTTP status codes (e.g. `429`) with bounded exponential backoff and jitter, instead of failing on the first refusal.
 - Honor a `Retry-After` header when present, capped so a hostile or misconfigured endpoint cannot stall the caller.
 - Keep total elapsed time within the caller's `context` deadline.
-- Replay buffered request bodies safely across attempts and follow the `net/http` error convention (nil response on error, with any interim body already drained and closed).
+- Replay buffered request bodies safely across attempts and follow the `net/http` error convention (nil response on error, with any interim body already drained, up to `MaxDrainBytes`, and closed).
 
 #### Non-Goals
 
@@ -66,7 +66,7 @@ Behavior notes:
 - **Opt-in only.** A status not in `RetryStatuses` (including other `>= 400`) is returned immediately as the final response.
 - **Retry-After.** When present and larger than the computed backoff, it is used instead — but capped at `MaxDelay`, so a longer requested pause is retried sooner and may fail through rather than blocking the caller.
 - **Deadline vs. status.** If the budget runs out **between** attempts, `Do` returns the last response with a nil error (the item surfaces as its real status, e.g. `429`). If the deadline fires **while a request is in flight**, `http.Client.Do` returns a `context.DeadlineExceeded` that `Do` passes through as `(nil, err)`.
-- **Error contract.** On a non-nil error the response is nil and any interim body has been drained and closed, so the caller never closes a body on the error path. On a nil error the caller owns closing `resp.Body`.
+- **Error contract.** On a non-nil error the response is nil and any interim body has been drained, up to `MaxDrainBytes`, and closed, so the caller never closes a body on the error path. On a nil error the caller owns closing `resp.Body`.
 
 The vision service client (`internal/ai/vision/api_client.go`) is the first consumer: it opts into `429` retries for its read-only inference `POST`s.
 
