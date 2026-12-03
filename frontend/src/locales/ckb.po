@@ -104,7 +104,7 @@ msgstr "پشتڕاستکردنەوەی دوو-هەنگاوی"
 #: src/component/user/edit/dialog.vue:325
 #: src/component/user/edit/dialog.vue:318 src/options/auth.js:81
 msgid "2FA"
-msgstr "2FA"
+msgstr ""
 
 #: src/component/about/footer.vue:14
 msgid "3rd-party software packages"
@@ -149,7 +149,7 @@ msgstr "دەربارە"
 
 #: src/options/auth.js:50 src/options/auth.js:78
 msgid "Access Token"
-msgstr "Access Token"
+msgstr ""
 
 #: src/component/client/add/dialog.vue:105
 #: src/component/client/edit/dialog.vue:117
@@ -209,7 +209,7 @@ msgstr "هەژمارەکە پاشەکەوتکرا"
 #: src/page/admin/clients.vue:85 src/page/admin/clients.vue:218
 #: src/locales.js:359
 msgid "Accounts"
-msgstr "Accounts"
+msgstr ""
 
 #: src/component/photo/edit/info.vue:250
 msgid "Accuracy"
@@ -342,7 +342,7 @@ msgstr "ڕێکخستنی شوێن"
 #: src/model/cluster-instance.js:28 src/options/admin.js:35
 #: src/common/util.js:1021 src/options/auth.js:6
 msgid "Admin"
-msgstr "Admin"
+msgstr ""
 
 #: src/page/settings.vue:99
 msgid "Advanced"
@@ -394,7 +394,7 @@ msgstr "ئەلبومی %s سڕایەوە"
 
 #: src/page/settings/advanced.vue:215
 msgid "Album Backups"
-msgstr "Album Backups"
+msgstr ""
 
 #: src/locales.js:456
 msgid "Album contents cloned"
@@ -660,7 +660,7 @@ msgstr "خەسڵەتەکان"
 #: src/app/routes.js:420 src/common/util.js:959
 #: src/component/navigation.vue:254 src/options/options.js:364
 msgid "Audio"
-msgstr "Audio"
+msgstr ""
 
 #: src/model/logs.js:137
 msgid "Audit Log"
@@ -675,11 +675,11 @@ msgstr "تۆماری وردبینی"
 #: src/page/admin/sessions.vue:295 src/page/admin/users.vue:290
 #: src/locales.js:360
 msgid "Authentication"
-msgstr "Authentication"
+msgstr ""
 
 #: src/common/util.js:981
 msgid "Auto"
-msgstr "Auto"
+msgstr ""
 
 #: src/component/meta/face/markers.vue:93
 #: src/component/meta/face/markers.vue:94 src/component/settings/apps.vue:56
@@ -696,7 +696,7 @@ msgstr "گەڕانەوە بۆ سەرەوە"
 
 #: src/page/settings/advanced.vue:187
 msgid "Backup"
-msgstr "Backup"
+msgstr ""
 
 #: src/locales.js:219
 msgid "Badge"
@@ -736,7 +736,7 @@ msgstr "بەهۆی ئەوەی ١٠٠٪ سەرچاوەی دارایی خۆمان�
 #: src/page/settings/account.vue:124 src/component/user/edit/dialog.vue:157
 #: src/page/settings/account.vue:107 src/page/settings/account.vue:108
 msgid "Bio"
-msgstr "Bio"
+msgstr ""
 
 #: src/page/settings/account.vue:225 src/component/people/edit/dialog.vue:41
 #: src/page/settings/account.vue:209
@@ -758,7 +758,7 @@ msgstr "قاوەیی"
 #: src/component/photo/edit/files.vue:115 src/component/photo/toolbar.vue:124
 #: src/component/upload/dialog.vue:46
 msgid "Browse"
-msgstr "Browse"
+msgstr ""
 
 #: src/locales.js:305
 msgid "Browse Files"
@@ -1034,7 +1034,7 @@ msgstr "گرێی خوشکە"
 
 #: src/component/photo/edit/files.vue:202
 msgid "Codec"
-msgstr "Codec"
+msgstr ""
 
 #: src/page/settings.vue:86
 msgid "Collections"
@@ -1133,7 +1133,7 @@ msgstr "بەردەوام بە بە %{s}"
 
 #: src/model/cluster-instance.js:34 src/options/auth.js:11
 msgid "Contributor"
-msgstr "Contributor"
+msgstr ""
 
 #: src/page/library/index.vue:264
 msgid "Converting"
@@ -1626,7 +1626,7 @@ msgstr "دەستکاریکرا"
 #: src/page/settings/account.vue:91 src/page/settings/account.vue:333
 #: src/page/settings/account.vue:79
 msgid "Email"
-msgstr "Email"
+msgstr ""
 
 #: src/common/map.js:132
 msgid "Enable Globe"
@@ -1780,7 +1780,7 @@ msgstr "ژمارەی F"
 
 #: src/component/photo/edit/files.vue:220
 msgid "FPS"
-msgstr "FPS"
+msgstr ""
 
 #: src/model/face.js:149
 msgid "Face"
@@ -1980,7 +1980,7 @@ msgstr "چاوی ماسی"
 #: src/component/meta/camera/dialog.vue:105
 #: src/component/photo/edit/details.vue:277
 msgid "Focal Length"
-msgstr "Focal Length"
+msgstr ""
 
 #: src/component/photo/edit/info.vue:44 src/component/service/edit.vue:44
 #: src/component/service/edit.vue:95 src/component/service/edit.vue:100
@@ -2009,7 +2009,7 @@ msgstr "تێپەڕەوشەت لەبیرچووە؟"
 
 #: src/component/photo/edit/files.vue:214
 msgid "Frames"
-msgstr "Frames"
+msgstr ""
 
 #: src/component/client/add/dialog.vue:94 src/component/client/scope.vue:59
 #: src/page/admin/clients.vue:282 src/options/auth.js:89 src/options/auth.js:99
@@ -2406,7 +2406,7 @@ msgstr "کلیلەوشەکان"
 
 #: src/options/auth.js:53
 msgid "LDAP/AD"
-msgstr "LDAP/AD"
+msgstr ""
 
 #: src/component/photo/edit/labels.vue:23
 #: src/component/photo/edit/labels.vue:230 src/model/label.js:122
@@ -2442,7 +2442,7 @@ msgstr "زمان"
 #: src/page/admin/sessions.vue:199 src/page/admin/sessions.vue:300
 #: src/page/admin/clients.vue:216 src/page/admin/sessions.vue:298
 msgid "Last Active"
-msgstr "Last Active"
+msgstr ""
 
 #: src/page/admin/users.vue:202 src/page/admin/users.vue:312
 #: src/page/admin/users.vue:296 src/locales.js:362
@@ -2456,7 +2456,7 @@ msgstr "دوایین هاوکاتگەری"
 #: src/component/client/edit/dialog.vue:304 src/component/settings/apps.vue:293
 #: src/component/settings/connected-apps.vue:107
 msgid "Last Used"
-msgstr "Last Used"
+msgstr ""
 
 #: src/locales.js:252 src/locales.js:320
 msgid "Last page"
@@ -2701,11 +2701,11 @@ msgstr "پەیام"
 
 #: src/common/util.js:1007
 msgid "Metadata"
-msgstr "Metadata"
+msgstr ""
 
 #: src/options/auth.js:91 src/options/auth.js:107
 msgid "Metrics"
-msgstr "Metrics"
+msgstr ""
 
 #: src/component/navigation.vue:111 src/component/navigation.vue:58
 msgid "Minimize"
@@ -2731,7 +2731,7 @@ msgstr "ساتەکان"
 
 #: src/component/navigation.vue:112 src/component/photo/edit/files.vue:324
 msgid "Monochrome"
-msgstr "Monochrome"
+msgstr ""
 
 #: src/page/settings/account.vue:253 src/component/meta/datetime/dialog.vue:50
 #: src/component/photo/batch-edit.vue:217
@@ -3048,7 +3048,7 @@ msgstr "هیچ شتێک نەدۆزرایەوە."
 
 #: src/locales.js:224
 msgid "OK"
-msgstr "OK"
+msgstr ""
 
 #: src/options/options.js:337
 msgid "Offline"
@@ -3134,7 +3134,7 @@ msgstr "ڕێکخراو"
 
 #: src/component/photo/edit/files.vue:264
 msgid "Orientation"
-msgstr "Orientation"
+msgstr ""
 
 #: src/component/photo/export/dialog.vue:299
 msgid "Original"
@@ -3175,7 +3175,7 @@ msgstr "دەرەوە"
 
 #: src/locales.js:309
 msgid "PM"
-msgstr "PM"
+msgstr ""
 
 #: src/page/settings/advanced.vue:320
 msgid "PNG Size Limit: %{n}px"
@@ -3187,7 +3187,7 @@ msgstr "لاپەڕە {0}, لاپەڕەی ئێستا"
 
 #: src/component/photo/edit/files.vue:182 src/model/photo.js:1054
 msgid "Pages"
-msgstr "Pages"
+msgstr ""
 
 #: src/locales.js:314
 msgid "Pagination Navigation"
@@ -3369,7 +3369,7 @@ msgstr "تکایە چاوەڕێ بکە…"
 #: src/component/cluster/node/groups.vue:150 src/options/admin.js:36
 #: src/locales.js:350 src/options/auth.js:16
 msgid "Portal"
-msgstr "Portal"
+msgstr ""
 
 #: src/component/photo/edit/files.vue:242
 msgid "Portrait"
@@ -3510,7 +3510,7 @@ msgstr "بەم دواییە زیادکرا"
 
 #: src/common/sort.js:15 src/options/options.js:517
 msgid "Recently Archived"
-msgstr "Recently Archived"
+msgstr ""
 
 #: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:518
 msgid "Recently Edited"
@@ -3527,7 +3527,7 @@ msgstr "دانپێدانراو"
 
 #: src/page/auth/login.vue:40
 msgid "Recovery Code"
-msgstr "Recovery Code"
+msgstr ""
 
 #: src/options/options.js:452
 msgid "Red"
@@ -3655,12 +3655,12 @@ msgstr "فایلی جێپێگە قەبارە گۆڕاوەکان"
 
 #: src/component/photo/edit/info.vue:125
 msgid "Resolution"
-msgstr "Resolution"
+msgstr ""
 
 #: src/page/connect.vue:82 src/page/connect.vue:91 src/page/connect.vue:73
 #: src/page/settings/advanced.vue:434
 msgid "Restart"
-msgstr "Restart"
+msgstr ""
 
 #: src/component/user/edit/dialog.vue:354 src/page/admin/users.vue:137
 #: src/component/user/edit/dialog.vue:340 src/page/admin/users.vue:134
@@ -3670,7 +3670,7 @@ msgstr "گەڕاندنەوە"
 
 #: src/component/lightbox.vue:3345
 msgid "Restored"
-msgstr "Restored"
+msgstr ""
 
 #: src/component/photo/export/dialog.vue:29
 #: src/component/photo/export/dialog.vue:41 src/component/upload/dialog.vue:122
@@ -3706,7 +3706,7 @@ msgstr "پێداچوونەوە"
 #: src/component/user/edit/dialog.vue:174 src/page/admin/clients.vue:213
 #: src/page/admin/users.vue:288 src/locales.js:363
 msgid "Role"
-msgstr "Role"
+msgstr ""
 
 #: src/locales.js:364
 msgid "Roles"
@@ -3767,7 +3767,7 @@ msgstr "پشکنینەکان"
 #: src/component/settings/apps.vue:135 src/component/settings/apps.vue:284
 #: src/component/settings/connected-apps.vue:106 src/locales.js:366
 msgid "Scope"
-msgstr "Scope"
+msgstr ""
 
 #: src/locales.js:367
 msgid "Scopes"
@@ -4105,7 +4105,7 @@ msgstr "قەبارە"
 
 #: src/component/lightbox.vue:1642 src/component/lightbox.vue:1643
 msgid "Slideshow"
-msgstr "Slideshow"
+msgstr ""
 
 #: src/options/options.js:289
 msgid "Slow"
@@ -4113,7 +4113,7 @@ msgstr "هێواش"
 
 #: src/component/photo/edit/files.vue:188
 msgid "Software"
-msgstr "Software"
+msgstr ""
 
 #: src/component/update.vue:15
 msgid "Software Update"
@@ -4275,7 +4275,7 @@ msgstr "بە سەرکەوتوویی پشتڕاستکرایەوە"
 #: src/common/user-format.js:30 src/component/cluster/node/user-edit.vue:212
 #: src/component/user/edit/dialog.vue:278 src/page/admin/users.vue:379
 msgid "Super Admin"
-msgstr "Super Admin"
+msgstr ""
 
 #: src/component/confirm/sponsor.vue:15 src/component/navigation.vue:623
 msgid "Support Our Mission"
@@ -4493,7 +4493,7 @@ msgstr "جۆر"
 
 #: src/page/cluster/nodes.vue:158
 msgid "URL"
-msgstr "URL"
+msgstr ""
 
 #: src/component/album/toolbar.vue:240
 msgid "Unable to delete"
@@ -4619,7 +4619,7 @@ msgstr "نوێکردنەوەی کەڵەکەکان"
 #: src/component/navigation.vue:589 src/component/navigation.vue:617
 #: src/component/navigation.vue:777 src/page/connect.vue:17
 msgid "Upgrade"
-msgstr "Upgrade"
+msgstr ""
 
 #: src/page/about/about.vue:60 src/page/about/about.vue:53
 #: src/page/connect.vue:95 src/page/about/about.vue:54 src/page/connect.vue:105
@@ -4773,7 +4773,7 @@ msgstr "کۆدی پشتڕاستکردنەوە"
 
 #: src/component/people/edit/dialog.vue:58
 msgid "Verified"
-msgstr "Verified"
+msgstr ""
 
 #: src/locales.js:450
 msgid "Verified email required"
@@ -4897,11 +4897,11 @@ msgstr "چوونە ژوورەوەی وێب"
 #: src/page/admin/users.vue:297 src/options/auth.js:90 src/options/auth.js:103
 #: src/options/options.js:504
 msgid "WebDAV"
-msgstr "WebDAV"
+msgstr ""
 
 #: src/component/service/upload.vue:16 src/component/share/dialog.vue:111
 msgid "WebDAV Upload"
-msgstr "WebDAV Upload"
+msgstr ""
 
 #: src/component/settings/webdav.vue:19
 msgid "WebDAV clients can connect to PhotoPrism using the following URL:"
@@ -4914,7 +4914,7 @@ msgstr "ڕاژەخوازەکانی WebDAV، وەک Windows Explorer ی Microsoft
 #: src/page/settings/account.vue:348 src/page/settings/account.vue:404
 #: src/page/settings/account.vue:321
 msgid "Website"
-msgstr "Website"
+msgstr ""
 
 #: src/options/options.js:462
 msgid "White"
