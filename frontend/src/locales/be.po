@@ -2,13 +2,13 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-10-23 09:04+0000\n"
+"PO-Revision-Date: 2026-12-03 07:00+0000\n"
 "Last-Translator: \n"
 "Language: be\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
-"X-Generator: Weblate 2026.10.1\n"
+"X-Generator: Weblate 2026.11.2\n"
 "Generated-By: easygettext\n"
 
 #: src/locales.js:461
@@ -464,7 +464,7 @@ msgstr "Усе лінзы"
 
 #: src/component/photo/toolbar.vue:459
 msgid "All Media"
-msgstr ""
+msgstr "Усе СМІ"
 
 #: src/component/photo/toolbar.vue:409
 msgid "All Months"
@@ -2820,7 +2820,7 @@ msgstr "Новы пароль"
 
 #: src/common/sort.js:6 src/common/sort.js:32
 msgid "Newest"
-msgstr ""
+msgstr "Найноўшы"
 
 #: src/options/options.js:514
 msgid "Newest First"

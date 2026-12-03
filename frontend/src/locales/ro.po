@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-10-23 09:04+0000\n"
+"PO-Revision-Date: 2026-12-03 07:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Romanian <https://translate.photoprism.app/projects/photoprism/frontend/ro/>\n"
 "Language: ro\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < 20)) ? 1 : 2;\n"
-"X-Generator: Weblate 2026.10.1\n"
+"X-Generator: Weblate 2026.11.2\n"
 "Generated-By: easygettext\n"
 
 #: src/locales.js:461
@@ -467,7 +467,7 @@ msgstr "Toate lentilele"
 
 #: src/component/photo/toolbar.vue:459
 msgid "All Media"
-msgstr ""
+msgstr "Toate mijloacele de informare în masă"
 
 #: src/component/photo/toolbar.vue:409
 msgid "All Months"
@@ -2823,7 +2823,7 @@ msgstr "Parolă nouă"
 
 #: src/common/sort.js:6 src/common/sort.js:32
 msgid "Newest"
-msgstr ""
+msgstr "Cele mai recente"
 
 #: src/options/options.js:514
 msgid "Newest First"
