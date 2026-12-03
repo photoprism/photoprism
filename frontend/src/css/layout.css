@@ -54,6 +54,10 @@
 
 /* Layout Widths */
 
+.width-auto {
+    min-width: auto;
+}
+
 .width-sm,
 .width-md,
 .width-lg {

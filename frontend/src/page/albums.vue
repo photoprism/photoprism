@@ -36,16 +36,17 @@
             <p-input-action
               v-if="canExpand"
               icon="mdi-tune"
-              class="action-search-filters"
               :label="$gettext('Search Filters')"
               :aria-expanded="expanded ? 'true' : 'false'"
+              class="action-search-filters"
               @click.stop="toggleExpansionPanel"
             ></p-input-action>
             <v-icon v-else icon="mdi-magnify"></v-icon>
           </template>
+          <template #append-inner>
+            <p-sort-menu :options="sortOptions" :model-value="filter" :disabled="loading || !listen" @update:model-value="updateQuery"></p-sort-menu>
+          </template>
         </v-text-field>
-
-        <p-sort-menu :options="sortOptions" :model-value="filter" :disabled="loading || !listen" @update:model-value="updateQuery"></p-sort-menu>
 
         <v-btn
           v-if="canManage && staticFilter.type === 'album'"

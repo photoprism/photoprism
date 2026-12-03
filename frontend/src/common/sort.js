@@ -3,11 +3,11 @@ import { $gettext } from "common/gettext";
 // photoOptions returns the sort menu entries for a photo route.
 export function photoOptions(route) {
   const items = [
-    { value: "newest", text: $gettext("Date Taken"), icon: "mdi-calendar", direction: "date" },
-    { value: "title", text: $gettext("Title"), icon: "mdi-format-letter-case", direction: "text" },
-    { value: "name", text: $gettext("File Name"), icon: "mdi-file-outline", direction: "text" },
-    { value: "size", text: $gettext("File Size"), icon: "mdi-file-chart-outline", direction: "size" },
-    { value: "duration", text: $gettext("Video Duration"), icon: "mdi-timer-outline", direction: "duration" },
+    { value: "newest", text: $gettext("Newest"), icon: "mdi-calendar" },
+    { value: "title", text: $gettext("Title"), icon: "mdi-format-letter-case" },
+    { value: "name", text: $gettext("File Name"), icon: "mdi-file-outline" },
+    { value: "size", text: $gettext("File Size"), icon: "mdi-file-chart-outline" },
+    { value: "duration", text: $gettext("Video Duration"), icon: "mdi-timer-outline" },
     { value: "added", text: $gettext("Recently Added"), icon: "mdi-clock-plus-outline" },
     { value: "edited", text: $gettext("Recently Edited"), icon: "mdi-clock-edit-outline" },
   ];
@@ -25,17 +25,19 @@ export function photoOptions(route) {
 // albumOptions returns the sort menu entries for an album type.
 export function albumOptions(type) {
   const items = [
-    { value: "name", text: $gettext("Name"), icon: "mdi-format-letter-case", direction: "text" },
-    { value: "added", text: $gettext("Date Created"), icon: "mdi-calendar-plus", direction: "date" },
+    { value: "name", text: $gettext("Name"), icon: "mdi-format-letter-case" },
+    { value: "favorites", text: $gettext("Favorites"), icon: "mdi-star-outline" },
   ];
   if (type === "moment" || type === "month" || type === "folder") {
-    items.push({ value: "newest", text: type === "moment" ? $gettext("Year") : $gettext("Date"), icon: "mdi-calendar", direction: "date" });
+    items.push({ value: "newest", text: $gettext("Newest"), icon: "mdi-calendar" });
   }
-  items.push({ value: "place", text: $gettext("Location"), icon: "mdi-map-marker-outline" });
+  items.push(
+    { value: "place", text: $gettext("Location"), icon: "mdi-map-marker-outline" },
+    { value: "added", text: $gettext("Recently Added"), icon: "mdi-clock-plus-outline" }
+  );
   if (type === "album") {
     items.push({ value: "edited", text: $gettext("Recently Edited"), icon: "mdi-clock-edit-outline" });
   }
-  items.push({ value: "favorites", text: $gettext("Favorites First"), icon: "mdi-star-outline" });
   return items;
 }
 
@@ -53,37 +55,30 @@ export function normalizeSort(order, reverse, items, defaultOrder) {
   if (!item) {
     return { order: defaultOrder, reverse: false };
   }
-  return { order, reverse: !!item.direction && reverse };
+  return { order, reverse };
 }
 
-// selectSort applies a row toggle or an explicit ascending/descending direction.
-export function selectSort(current, item, ascending) {
-  const active = current.order === item.value || (item.value === "newest" && current.order === "oldest");
-  let reverse = false;
-  if (item.direction) {
-    const defaultAscending = item.direction === "text";
-    reverse = ascending === undefined ? active && !(current.order === "oldest" || current.reverse) : ascending !== defaultAscending;
+// selectSort toggles the active row or applies an explicit default or reversed order.
+export function selectSort(current, item, reversed) {
+  if (reversed === undefined) {
+    const active = current.order === item.value || (item.value === "newest" && current.order === "oldest");
+    reversed = active && !sortReversed(current);
   }
-  return item.value === "newest" ? { order: reverse ? "oldest" : "newest", reverse: false } : { order: item.value, reverse };
+  return item.value === "newest" ? { order: reversed ? "oldest" : "newest", reverse: false } : { order: item.value, reverse: reversed };
 }
 
-// sortAscending reports the visual direction of a selected sort option.
-export function sortAscending(state, item) {
-  const reversed = state.order === "oldest" || state.reverse;
-  return item.direction === "text" ? !reversed : !!reversed;
+// sortReversed reports whether a sort is in the reverse of the order its option describes.
+export function sortReversed(state) {
+  return state.order === "oldest" || !!state.reverse;
 }
 
-// sortLabel returns a complete translated description of the active sort.
+// sortLabel names the active sort option and the arrow of its direction after the translated "Sort Order" label.
+// The option name stands alone, since composing it into a sentence would require inflection in some languages.
 export function sortLabel(state, item) {
   if (!item) {
-    return $gettext("Sort By");
+    return $gettext("Sort Order");
   }
-  if (!item.direction) {
-    return $gettext("Sorted by %{name}", { name: item.text });
-  }
-  return sortAscending(state, item)
-    ? $gettext("Sorted by %{name}, ascending", { name: item.text })
-    : $gettext("Sorted by %{name}, descending", { name: item.text });
+  return `${$gettext("Sort Order")}: ${item.text} ${sortReversed(state) ? "\u2191" : "\u2193"}`;
 }
 
 // photoSortKeys preserves existing preference keys and isolates other photo routes.

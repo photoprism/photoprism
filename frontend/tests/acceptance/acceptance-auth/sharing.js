@@ -142,11 +142,11 @@ test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view,
   await t.expect(toolbar.sharedAlbumToolbar.visible).ok();
 
   await menu.openPage("albums");
-  await toolbar.selectSort("added", { direction: "descending" });
+  await toolbar.selectSort("added", { direction: "default" });
   await t.expect(page.cardTitle.nth(0).innerText).eql("Garden");
 
   await toolbar.selectSort("added");
-  await toolbar.expectSort("Sorted by Date Created, ascending");
+  await toolbar.expectSort("Sort Order: Recently Added ↑");
   await t.expect(page.cardTitle.nth(0).innerText).eql("Holiday");
 });
 

@@ -48,31 +48,32 @@
           <template #prepend-inner>
             <p-input-action
               icon="mdi-tune"
-              class="action-search-filters"
               :label="$gettext('Search Filters')"
               :aria-expanded="expanded ? 'true' : 'false'"
+              class="action-search-filters"
               @click.stop="toggleExpansionPanel"
             ></p-input-action>
           </template>
-          <template v-if="filter.latlng" #append-inner>
-            <p-input-action icon="mdi-map-marker-off" :label="$gettext('Remove Location')" @click.stop="clearLocation"></p-input-action>
+          <template #append-inner>
+            <p-input-action v-if="filter.latlng" icon="mdi-map-marker-off" :label="$gettext('Remove Location')" @click.stop="clearLocation"></p-input-action>
+            <p-sort-menu :options="sortOptions" :model-value="filter" :disabled="loading || paginating" @update:model-value="onUpdate"></p-sort-menu>
           </template>
         </v-text-field>
 
-        <p-sort-menu :options="sortOptions" :model-value="filter" :disabled="loading || paginating" @update:model-value="onUpdate"></p-sort-menu>
-
-        <v-menu v-if="$vuetify.display.smAndDown" class="action-menu" :open-on-hover="openOnHover">
+        <v-menu v-if="$vuetify.display.smAndDown" :open-on-hover="openOnHover" class="action-menu">
           <template #activator="{ props }">
             <v-btn
               v-bind="props"
               :title="$gettext('Toggle View')"
               :aria-label="$gettext('Toggle View')"
-              class="action-view ms-1"
               :icon="settings.view === 'cards' ? 'mdi-view-column' : settings.view === 'list' ? 'mdi-view-list' : 'mdi-view-comfy'"
+              variant="plain"
+              rounded="pill"
+              border
+              class="action-view ms-1"
             ></v-btn>
           </template>
-          <v-list :aria-label="$gettext('View')" bg-color="navigation" class="action-menu__list" slim nav density="compact">
-            <v-list-subheader>{{ $gettext('View') }}</v-list-subheader>
+          <v-list :aria-label="$gettext('View')" bg-color="navigation" density="compact" slim nav class="action-menu__list">
             <v-list-item
               v-for="item in viewOptions"
               :key="item.value"
@@ -81,9 +82,9 @@
               role="button"
               :aria-pressed="settings.view === item.value"
               :active="settings.view === item.value"
-              :class="'action-view-' + item.value"
-              class="action-menu__item"
               color="primary"
+              class="action-menu__item"
+              :class="'action-view-' + item.value"
               @click="setView(item.value)"
             ></v-list-item>
           </v-list>
@@ -134,6 +135,23 @@
         <v-card v-show="expanded" flat color="secondary">
           <v-card-text class="dense">
             <v-row class="align-center" density="compact">
+              <v-col v-if="showMediaType" cols="12" sm="6" md="3" class="p-media-type-select">
+                <v-select
+                  :model-value="fixedMediaType || filter.type"
+                  :label="$gettext('Type')"
+                  :disabled="loading && !fixedMediaType"
+                  :readonly="!!fixedMediaType"
+                  :menu-props="{ maxHeight: 400 }"
+                  single-line
+                  hide-details
+                  variant="solo-filled"
+                  :density="density"
+                  :items="mediaOptions"
+                  item-title="text"
+                  item-value="value"
+                  @update:model-value="(v) => onUpdate({ type: v })"
+                ></v-select>
+              </v-col>
               <v-col cols="12" sm="6" md="3" class="p-countries-select">
                 <v-select
                   :model-value="filter.country"
@@ -194,23 +212,6 @@
                   "
                 >
                 </v-select>
-              </v-col>
-              <v-col v-if="showMediaType" cols="12" sm="6" md="3" class="p-media-type-select">
-                <v-select
-                  :model-value="fixedMediaType || filter.type"
-                  :label="$gettext('Media Type')"
-                  :disabled="loading && !fixedMediaType"
-                  :readonly="!!fixedMediaType"
-                  :menu-props="{ maxHeight: 400 }"
-                  single-line
-                  hide-details
-                  variant="solo-filled"
-                  :density="density"
-                  :items="mediaOptions"
-                  item-title="text"
-                  item-value="value"
-                  @update:model-value="(v) => onUpdate({ type: v })"
-                ></v-select>
               </v-col>
               <v-col cols="12" sm="6" md="3" class="p-year-select">
                 <v-select
@@ -455,7 +456,7 @@ export default {
         return options.PhotoTypes().filter((item) => item.value === this.fixedMediaType);
       }
       const types = photoTypeOptions(this.staticFilter, this.filter?.q);
-      return types.length ? [{ value: "", text: this.$gettext("All") }, ...types] : [];
+      return types.length ? [{ value: "", text: this.$gettext("All Media") }, ...types] : [];
     },
   },
   methods: {

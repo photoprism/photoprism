@@ -198,7 +198,7 @@ test.meta("testID", "moments-004").meta({ type: "short", mode: "public" })(
   async (t) => {
     await menu.openPage("moments");
     const options = await toolbar.getSortOptions();
-    await t.expect(options).eql(["Name", "Date Created", "Year", "Location", "Favorites First"]);
+    await t.expect(options).eql(["Name", "Favorites", "Newest", "Location", "Recently Added"]);
   }
 );
 

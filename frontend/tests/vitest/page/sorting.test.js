@@ -28,11 +28,12 @@ describe("page sort integration", () => {
         stubs: {
           VForm: { template: "<form><slot /></form>" },
           VToolbar: { template: "<div><slot /></div>" },
+          VTextField: { template: '<div><slot name="prepend-inner" /><slot name="append-inner" /></div>' },
         },
       },
     });
     expect(wrapper.vm.canExpand).toBe(false);
-    expect(wrapper.findComponent({ name: "PSortMenu" }).exists()).toBe(true);
+    expect(wrapper.get(".input-search").findComponent({ name: "PSortMenu" }).exists()).toBe(true);
     wrapper.unmount();
   });
   it("keeps embedded photos newest first without changing storage", () => {

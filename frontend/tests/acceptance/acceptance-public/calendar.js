@@ -193,7 +193,7 @@ test.meta("testID", "calendar-005").meta({ type: "short", mode: "public" })(
   async (t) => {
     await menu.openPage("calendar");
     const options = await toolbar.getSortOptions();
-    await t.expect(options).eql(["Name", "Date Created", "Date", "Location", "Favorites First"]);
+    await t.expect(options).eql(["Name", "Favorites", "Newest", "Location", "Recently Added"]);
   }
 );
 

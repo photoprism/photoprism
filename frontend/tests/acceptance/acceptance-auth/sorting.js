@@ -20,7 +20,7 @@ test.meta("testID", "sorting-auth-001").meta({ type: "short", mode: "auth" })(
     await t.expect(page.cardTitle.nth(0).innerText).eql("Albums / 2015");
 
     await toolbar.selectSort("name");
-    await toolbar.expectSort("Sorted by File Name, ascending");
+    await toolbar.expectSort("Sort Order: File Name ↓");
     await t.expect(page.cardTitle.nth(0).innerText).eql("San Diego / United States / 2015");
   }
 );

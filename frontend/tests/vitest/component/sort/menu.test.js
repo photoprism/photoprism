@@ -34,23 +34,43 @@ describe("sort menu", () => {
   });
   it("uses shared compact action menu styles and a single native tooltip", async () => {
     const wrapper = mountMenu();
-    expect(wrapper.get(".action-sort").attributes("title")).toBe("Sorted by Date Taken, descending");
+    expect(wrapper.get(".action-sort").attributes("title")).toBe("Sort Order: Newest ↓");
     await wrapper.get(".action-sort").trigger("click");
     await flushPromises();
     expect(document.querySelector(".v-tooltip")).toBeNull();
     expect(document.querySelector(".v-menu.action-menu")).not.toBeNull();
     const list = document.querySelector(".action-menu__list");
     expect(list.classList.contains("v-list--density-compact")).toBe(true);
-    expect(list.textContent).toContain("Sort Order");
+    expect(list.getAttribute("aria-label")).toBe("Sort Order");
     const selected = list.querySelector('.v-list-item[data-sort="newest"]');
     const row = selected.closest(".action-menu__row");
     expect(row.classList.contains("action-menu__row--active")).toBe(true);
-    expect(row.querySelector('[data-direction="descending"]').classList.contains("v-btn--variant-tonal")).toBe(true);
+    expect(selected.classList.contains("v-list-item--active")).toBe(true);
+    expect(list.querySelector('.v-list-item[data-sort="title"]').classList.contains("v-list-item--active")).toBe(false);
+    expect(row.querySelector('[data-direction="default"]').classList.contains("v-btn--variant-tonal")).toBe(true);
+    expect(row.querySelector('[data-direction="reversed"]').classList.contains("v-btn--variant-plain")).toBe(true);
   });
-  it("exposes the full current direction in the button label", () => {
+  it("keeps mousedown and keyup on the button from reaching a surrounding search field", async () => {
     const wrapper = mountMenu();
-    expect(wrapper.get(".action-sort").attributes("aria-label")).toBe("Sorted by Date Taken, descending");
-    expect(wrapper.get(".action-sort").attributes("title")).toBe("Sorted by Date Taken, descending");
+    const field = { mousedown: 0, keyup: 0 };
+    const onMousedown = () => field.mousedown++;
+    const onKeyup = () => field.keyup++;
+    document.body.addEventListener("mousedown", onMousedown);
+    document.body.addEventListener("keyup", onKeyup);
+    const button = wrapper.get(".action-sort");
+    await button.trigger("mousedown");
+    await button.trigger("keyup", { key: "Enter" });
+    document.body.removeEventListener("mousedown", onMousedown);
+    document.body.removeEventListener("keyup", onKeyup);
+    expect(field).toEqual({ mousedown: 0, keyup: 0 });
+    await button.trigger("click");
+    await flushPromises();
+    expect(document.querySelector(".p-sort-menu__list")).not.toBeNull();
+  });
+  it("names the current sort in the button label", () => {
+    const wrapper = mountMenu();
+    expect(wrapper.get(".action-sort").attributes("aria-label")).toBe("Sort Order: Newest ↓");
+    expect(wrapper.get(".action-sort").attributes("title")).toBe("Sort Order: Newest ↓");
   });
   it("opens the real menu and toggles the active date row", async () => {
     const wrapper = mountMenu();
@@ -67,32 +87,48 @@ describe("sort menu", () => {
     const wrapper = mountMenu();
     await wrapper.get(".action-sort").trigger("click");
     await flushPromises();
-    const arrow = document.querySelector('button[data-sort="size"][data-direction="ascending"]');
-    expect(arrow.getAttribute("aria-label")).toBe("Sorted by File Size, ascending");
+    const arrow = document.querySelector('button[data-sort="size"][data-direction="reversed"]');
+    expect(arrow.getAttribute("aria-label")).toBe("Sort Order: File Size ↑");
     expect(arrow.closest(".v-list-item")).toBeNull();
     arrow.click();
     await flushPromises();
     expect(wrapper.emitted("update:modelValue")).toEqual([[{ order: "size", reverse: true }]]);
   });
-  it("does not emit when the active direction or one-way option is selected", () => {
+  it("does not emit when the active direction is selected", () => {
     const wrapper = mountMenu({ modelValue: { order: "added", reverse: false } });
-    wrapper.vm.choose(wrapper.vm.options.find((item) => item.value === "added"));
+    wrapper.vm.choose(wrapper.vm.options.find((item) => item.value === "added"), false);
     expect(wrapper.emitted("update:modelValue")).toBeUndefined();
-    wrapper.vm.choose(wrapper.vm.options[0], false);
-    expect(wrapper.emitted("update:modelValue")).toEqual([[{ order: "newest", reverse: false }]]);
+    wrapper.vm.choose(wrapper.vm.options.find((item) => item.value === "added"));
+    expect(wrapper.emitted("update:modelValue")).toEqual([[{ order: "added", reverse: true }]]);
   });
-  it("does not show direction arrows for location or other one-way options", async () => {
+  it("offers both directions for every option, including location", async () => {
     const wrapper = mountMenu({ options: albumOptions("album"), modelValue: { order: "place", reverse: false } });
     await wrapper.get(".action-sort").trigger("click");
     await flushPromises();
-    expect(document.querySelector('button[data-sort="place"]')).toBeNull();
-    expect(wrapper.get(".action-sort").findAll(".v-icon")).toHaveLength(1);
+    for (const item of albumOptions("album")) {
+      expect(document.querySelectorAll(`button[data-sort="${item.value}"]`)).toHaveLength(2);
+    }
+    const reversed = document.querySelector('button[data-sort="place"][data-direction="reversed"]');
+    expect(reversed.getAttribute("aria-label")).toBe("Sort Order: Location ↑");
+    reversed.click();
+    await flushPromises();
+    expect(wrapper.emitted("update:modelValue")).toEqual([[{ order: "place", reverse: true }]]);
+  });
+  it("points the default order down and its reverse up", async () => {
+    const wrapper = mountMenu();
+    expect(wrapper.get(".action-sort").find(".mdi-arrow-down").exists()).toBe(true);
+    await wrapper.get(".action-sort").trigger("click");
+    await flushPromises();
+    expect(document.querySelector('button[data-sort="title"][data-direction="default"] .mdi-arrow-down')).not.toBeNull();
+    expect(document.querySelector('button[data-sort="title"][data-direction="reversed"] .mdi-arrow-up')).not.toBeNull();
+    await wrapper.setProps({ modelValue: { order: "oldest", reverse: false } });
+    expect(wrapper.get(".action-sort").find(".mdi-arrow-up").exists()).toBe(true);
   });
   it("reacts to route-driven direction changes", async () => {
     const wrapper = mountMenu();
     await wrapper.setProps({ modelValue: { order: "oldest", reverse: false } });
-    expect(wrapper.vm.ascending).toBe(true);
-    expect(wrapper.get(".action-sort").attributes("aria-label")).toBe("Sorted by Date Taken, ascending");
+    expect(wrapper.vm.isReversed).toBe(true);
+    expect(wrapper.get(".action-sort").attributes("aria-label")).toBe("Sort Order: Newest ↑");
   });
   it("exposes row actions and their selected state to assistive technology", async () => {
     const wrapper = mountMenu({ modelValue: { order: "added", reverse: false } });

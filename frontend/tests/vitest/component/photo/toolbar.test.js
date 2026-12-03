@@ -272,9 +272,13 @@ describe("component/photo/toolbar", () => {
   });
 
   describe("sort visibility and compact view", () => {
-    it("shows sorting even when all management permissions are denied", () => {
-      const { wrapper } = mountToolbar({ allowMock: () => false, display: { smAndDown: false, mdAndUp: true } });
-      expect(wrapper.findComponent({ name: "PSortMenu" }).exists()).toBe(true);
+    it("shows sorting inside the search field even when all management permissions are denied", () => {
+      const { wrapper } = mountToolbar({
+        allowMock: () => false,
+        display: { smAndDown: false, mdAndUp: true },
+        stubs: { VTextField: { template: '<div><slot name="prepend-inner" /><slot name="append-inner" /></div>' } },
+      });
+      expect(wrapper.get(".input-search").findComponent({ name: "PSortMenu" }).exists()).toBe(true);
     });
     it("replaces the desktop view toggle with a menu on small displays", () => {
       const { wrapper } = mountToolbar({ display: { smAndDown: true, mdAndUp: false } });
@@ -304,10 +308,10 @@ describe("component/photo/toolbar", () => {
   });
 
   describe("media filters", () => {
-    it("offers the specified media types including an empty All value", () => {
+    it("offers the specified media types including an empty All Media value", () => {
       const { wrapper } = mountToolbar();
       expect(wrapper.vm.showMediaType).toBe(true);
-      expect(wrapper.vm.mediaOptions).toEqual([{ value: "", text: "All" }, ...PhotoTypes()]);
+      expect(wrapper.vm.mediaOptions).toEqual([{ value: "", text: "All Media" }, ...PhotoTypes()]);
     });
 
     it.each(["video", "live", "animated", "audio"])("shows the static %s type as read-only", (type) => {
@@ -340,14 +344,14 @@ describe("component/photo/toolbar", () => {
       expect(wrapper.vm.mediaOptions.map((item) => item.value)).toEqual([type]);
       await wrapper.setProps({ filter: { q: "cats" } });
       expect(wrapper.vm.fixedMediaType).toBe("");
-      expect(wrapper.vm.mediaOptions).toEqual([{ value: "", text: "All" }, ...PhotoTypes()]);
+      expect(wrapper.vm.mediaOptions).toEqual([{ value: "", text: "All Media" }, ...PhotoTypes()]);
     });
 
     it.each(["live", "raw", "animated", "audio", "video", "monochrome", "cats documents"])("keeps the selector and selected RAW for search %s", async (q) => {
       const { wrapper } = mountToolbar({ filter: { q: "", type: "raw" } });
       await wrapper.setProps({ filter: { q, type: "raw" } });
       expect(wrapper.vm.showMediaType).toBe(true);
-      expect(wrapper.vm.mediaOptions).toEqual([{ value: "", text: "All" }, ...PhotoTypes()]);
+      expect(wrapper.vm.mediaOptions).toEqual([{ value: "", text: "All Media" }, ...PhotoTypes()]);
       expect(wrapper.props("filter").type).toBe("raw");
     });
 

@@ -24,47 +24,48 @@ test.meta("testID", "sorting-001").meta({ type: "short", mode: "public" })(
     await menu.openPage("browse");
     await t.click(toolbar.cardsViewAction);
     await toolbar.search(photoSearch);
-    await toolbar.selectSort("newest", { direction: "descending", search: false });
+    await toolbar.selectSort("newest", { direction: "default", search: false });
     await t.expect(page.cardTitle.nth(0).innerText).eql("Albums / 2015");
 
     await toolbar.selectSort("newest");
-    await toolbar.expectSort("Sorted by Date Taken, ascending");
+    await toolbar.expectSort("Sort Order: Newest ↑");
     await t.expect(page.cardTitle.nth(0).innerText).eql("San Diego / United States / 2015");
 
     await menu.openPage("videos");
     await toolbar.search("name:Gopher|panorama_video_360");
-    await toolbar.selectSort("size", { direction: "ascending" });
-    await toolbar.expectSort("Sorted by File Size, ascending");
+    await toolbar.selectSort("size", { direction: "reversed" });
+    await toolbar.expectSort("Sort Order: File Size ↑");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Website / Berlin / 2020");
 
     await menu.openPage("browse");
     await toolbar.search(photoSearch);
-    await toolbar.expectSort("Sorted by Date Taken, ascending");
+    await toolbar.expectSort("Sort Order: Newest ↑");
     await t.expect(page.cardTitle.nth(0).innerText).eql("San Diego / United States / 2015");
 
     await toolbar.selectSort("newest");
-    await toolbar.expectSort("Sorted by Date Taken, descending");
+    await toolbar.expectSort("Sort Order: Newest ↓");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Albums / 2015");
   }
 );
 
 test.meta("testID", "sorting-002").meta({ type: "short", mode: "public" })(
-  "Common: Sort photos by file size and recently added",
+  "Common: Sort photos by file size and recently added in both directions",
   async (t) => {
     await menu.openPage("browse");
     await t.click(toolbar.cardsViewAction);
     await toolbar.search(photoSearch);
 
-    await toolbar.selectSort("size", { direction: "ascending" });
-    await toolbar.expectSort("Sorted by File Size, ascending");
+    await toolbar.selectSort("size", { direction: "reversed" });
+    await toolbar.expectSort("Sort Order: File Size ↑");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Tower / Cilaos / 2015");
 
     await toolbar.selectSort("added");
-    await toolbar.expectSort("Sorted by Recently Added");
+    await toolbar.expectSort("Sort Order: Recently Added ↓");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Albums / 2015");
-    await toolbar.selectSort("added", { search: false });
-    await toolbar.expectSort("Sorted by Recently Added");
-    await t.expect(page.cardTitle.nth(0).innerText).eql("Albums / 2015");
+
+    await toolbar.selectSort("added");
+    await toolbar.expectSort("Sort Order: Recently Added ↑");
+    await t.expect(page.cardTitle.nth(0).innerText).eql("San Diego / United States / 2015");
   }
 );
 
@@ -72,28 +73,26 @@ test.meta("testID", "sorting-003").meta({ type: "short", mode: "public" })(
   "Common: Reverse album creation dates and isolate album types",
   async (t) => {
     await menu.openPage("albums");
-    await toolbar.selectSort("added", { direction: "descending" });
-    await toolbar.expectSort("Sorted by Date Created, descending");
-    await t.expect(page.cardTitle.nth(0).innerText).eql("Garden");
+    await toolbar.selectSort("added", { direction: "default" });
+    await toolbar.expectSort("Sort Order: Recently Added ↓");
+    await t.expect(page.cardTitleOrder(fixtureAlbums)).eql(["Garden", "Christmas", "Holiday"]);
 
     await toolbar.selectSort("added");
-    await toolbar.expectSort("Sorted by Date Created, ascending");
-    await t.expect(page.cardTitle.nth(0).innerText).eql("Holiday")
-      .expect(page.cardTitle.nth(1).innerText).eql("Christmas");
+    await toolbar.expectSort("Sort Order: Recently Added ↑");
+    await t.expect(page.cardTitleOrder(fixtureAlbums)).eql(["Holiday", "Christmas", "Garden"]);
 
     await menu.openPage("moments");
     await toolbar.search("201");
-    await toolbar.expectSort("Sorted by Year, descending");
+    await toolbar.expectSort("Sort Order: Newest ↓");
     await t.expect(page.cardTitleOrder(fixtureMoments)).eql(["Greece 2019", "France 2017"]);
 
     await toolbar.selectSort("newest");
-    await toolbar.expectSort("Sorted by Year, ascending");
+    await toolbar.expectSort("Sort Order: Newest ↑");
     await t.expect(page.cardTitleOrder(fixtureMoments)).eql(["France 2017", "Greece 2019"]);
 
     await menu.openPage("albums");
-    await toolbar.expectSort("Sorted by Date Created, ascending");
-    await t.expect(page.cardTitle.nth(0).innerText).eql("Holiday")
-      .expect(page.cardTitle.nth(1).innerText).eql("Christmas");
+    await toolbar.expectSort("Sort Order: Recently Added ↑");
+    await t.expect(page.cardTitleOrder(fixtureAlbums)).eql(["Holiday", "Christmas", "Garden"]);
   }
 );
 
@@ -109,7 +108,7 @@ test.meta("testID", "sorting-004").meta({ type: "short", mode: "public" })(
 
     await toolbar.openFilters();
     await t.expect(toolbar.mediaType.innerText).contains("Raw");
-    await toolbar.setFilter("type", "All");
+    await toolbar.setFilter("type", "All Media");
 
     await t.expect(await photo.getPhotoCount("all", 0)).gt(await photo.getPhotoCount("raw", 0));
     await t.expect(page.cardTaken.nth(0).innerText).contains("2018");
@@ -139,15 +138,15 @@ test.meta("testID", "sorting-006").meta({ type: "short", mode: "public" })(
     await menu.openPage("browse");
     await t.click(toolbar.cardsViewAction);
     await toolbar.search(photoSearch);
-    await toolbar.selectSort("newest", { direction: "ascending" });
+    await toolbar.selectSort("newest", { direction: "reversed" });
     await t.expect(page.cardTitle.nth(0).innerText).eql("San Diego / United States / 2015");
 
     await toolbar.selectSort("title");
-    await toolbar.expectSort("Sorted by Title, ascending");
+    await toolbar.expectSort("Sort Order: Title ↓");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Albums / 2015");
 
     await toolbar.selectSort("name");
-    await toolbar.expectSort("Sorted by File Name, ascending");
+    await toolbar.expectSort("Sort Order: File Name ↓");
     await t.expect(page.cardTitle.nth(0).innerText).eql("San Diego / United States / 2015");
   }
 );
@@ -158,15 +157,15 @@ test.meta("testID", "sorting-007").meta({ type: "short", mode: "public" })(
     await menu.openPage("videos");
     await t.click(toolbar.cardsViewAction);
     await toolbar.search("name:Gopher|panorama_video_360");
-    await toolbar.selectSort("newest", { direction: "ascending" });
+    await toolbar.selectSort("newest", { direction: "reversed" });
     await t.expect(page.cardTitle.nth(0).innerText).eql("Website / Berlin / 2020");
 
     await toolbar.selectSort("duration");
-    await toolbar.expectSort("Sorted by Video Duration, descending");
+    await toolbar.expectSort("Sort Order: Video Duration ↓");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Panorama Video / 2020");
 
-    await toolbar.selectSort("duration", { direction: "ascending" });
-    await toolbar.expectSort("Sorted by Video Duration, ascending");
+    await toolbar.selectSort("duration", { direction: "reversed" });
+    await toolbar.expectSort("Sort Order: Video Duration ↑");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Website / Berlin / 2020");
   }
 );
@@ -175,12 +174,12 @@ test.after(deleteCreatedAlbums).meta("testID", "sorting-008").meta({ type: "shor
   "Common: Sort albums by name, recent edits, favorites, and location",
   async (t) => {
     await menu.openPage("albums");
-    await toolbar.selectSort("name", { direction: "ascending" });
-    await toolbar.expectSort("Sorted by Name, ascending");
+    await toolbar.selectSort("name", { direction: "default" });
+    await toolbar.expectSort("Sort Order: Name ↓");
     await t.expect(page.cardTitleOrder(fixtureAlbums)).eql(["Christmas", "Garden", "Holiday"]);
 
     await toolbar.selectSort("favorites");
-    await toolbar.expectSort("Sorted by Favorites First");
+    await toolbar.expectSort("Sort Order: Favorites ↓");
     await t.expect(page.cardTitleOrder(fixtureAlbums)).eql(["Christmas", "Holiday", "Garden"]);
 
     t.ctx.albumUids = await getAlbumUids(t);
@@ -195,16 +194,16 @@ test.after(deleteCreatedAlbums).meta("testID", "sorting-008").meta({ type: "shor
       .click(albumDialog.dialogSave);
     await t.expect(page.cardTitle.withExactText(editedTitle).visible).ok();
 
-    await toolbar.selectSort("name", { direction: "ascending" });
+    await toolbar.selectSort("name", { direction: "default" });
     await t.expect(page.cardTitleOrder([...fixtureAlbums, editedTitle])).eql(["Christmas", "Garden", "Holiday", editedTitle]);
     await toolbar.selectSort("edited");
-    await toolbar.expectSort("Sorted by Recently Edited");
+    await toolbar.expectSort("Sort Order: Recently Edited ↓");
     await t.expect(page.cardTitle.nth(0).innerText).eql(editedTitle);
 
     await menu.openPage("states");
     await toolbar.selectSort("name");
     await toolbar.selectSort("place");
-    await toolbar.expectSort("Sorted by Location");
+    await toolbar.expectSort("Sort Order: Location ↓");
     await t.expect(page.cardTitle.nth(0).innerText).eql("North-West District");
   }
 );
@@ -214,11 +213,11 @@ test.meta("testID", "sorting-009").meta({ type: "short", mode: "public" })(
   async (t) => {
     await menu.openPage("calendar");
     await toolbar.search("2020");
-    await toolbar.expectSort("Sorted by Date, descending");
+    await toolbar.expectSort("Sort Order: Newest ↓");
     await t.expect(page.cardTitle.nth(0).innerText).eql("December 2020");
 
     await toolbar.selectSort("newest");
-    await toolbar.expectSort("Sorted by Date, ascending");
+    await toolbar.expectSort("Sort Order: Newest ↑");
     await t.expect(page.cardTitle.nth(0).innerText).eql("May 2020");
   }
 );
@@ -227,11 +226,11 @@ test.meta("testID", "sorting-010").meta({ type: "short", mode: "public" })(
   "Common: Open photo links with oldest and reversed file size orders",
   async (t) => {
     await toolbar.openUrl("/library/browse?order=oldest&q=name:albums-002*&view=cards");
-    await toolbar.expectSort("Sorted by Date Taken, ascending");
+    await toolbar.expectSort("Sort Order: Newest ↑");
     await t.expect(page.cardTitle.nth(0).innerText).eql("San Diego / United States / 2015");
 
     await toolbar.openUrl("/library/videos?order=size&reverse=true&q=name:Gopher%7Cpanorama_video_360&view=cards");
-    await toolbar.expectSort("Sorted by File Size, ascending");
+    await toolbar.expectSort("Sort Order: File Size ↑");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Website / Berlin / 2020");
   }
 );
@@ -246,27 +245,25 @@ test.meta("testID", "sorting-011").meta({ type: "short", mode: "public" })(
     await menu.openPage("browse");
     await t.click(toolbar.cardsViewAction);
     await toolbar.search(photoSearch);
-    await toolbar.expectSort("Sorted by Date Taken, ascending");
+    await toolbar.expectSort("Sort Order: Newest ↑");
     await t.expect(page.cardTitle.nth(0).innerText).eql("San Diego / United States / 2015");
 
     await menu.openPage("albums");
-    await toolbar.expectSort("Sorted by Date Created, ascending");
+    await toolbar.expectSort("Sort Order: Recently Added ↑");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Holiday");
   }
 );
 
 test.meta("testID", "sorting-012").meta({ type: "short", mode: "public" })(
-  "Common: Keep moments without a year first in both directions",
+  "Common: Keep moments without a year last in both directions",
   async (t) => {
     await menu.openPage("moments");
-    await toolbar.expectSort("Sorted by Year, descending");
-    await t.expect(page.cardTitle.nth(0).innerText).eql("Nature & Landscape")
-      .expect(page.cardTitleOrder(fixtureMoments)).eql(["Nature & Landscape", "Greece 2019", "France 2017"]);
+    await toolbar.expectSort("Sort Order: Newest ↓");
+    await t.expect(page.cardTitleOrder(fixtureMoments)).eql(["Greece 2019", "France 2017", "Nature & Landscape"]);
 
     await toolbar.selectSort("newest");
-    await toolbar.expectSort("Sorted by Year, ascending");
-    await t.expect(page.cardTitle.nth(0).innerText).eql("Nature & Landscape")
-      .expect(page.cardTitleOrder(fixtureMoments)).eql(["Nature & Landscape", "France 2017", "Greece 2019"]);
+    await toolbar.expectSort("Sort Order: Newest ↑");
+    await t.expect(page.cardTitleOrder(fixtureMoments)).eql(["France 2017", "Greece 2019", "Nature & Landscape"]);
   }
 );
 
@@ -301,15 +298,15 @@ test.meta("testID", "sorting-014").meta({ type: "short", mode: "public" })(
     await menu.openPage("browse");
     await t.click(toolbar.cardsViewAction);
     await toolbar.search(photoSearch);
-    await toolbar.selectSort("newest", { direction: "descending", search: false });
+    await toolbar.selectSort("newest", { direction: "default", search: false });
     await t.expect(page.cardTitle.nth(0).innerText).eql("Albums / 2015");
 
     await toolbar.openSortMenu();
     // Moves the pointer off the sort button, so the menu does not open again on hover after Enter.
     await t.hover(toolbar.sortMenu).pressKey("down tab");
-    await t.expect(toolbar.sortMenu.find('button[data-sort="newest"][data-direction="ascending"]:focus').exists).ok();
+    await t.expect(toolbar.sortMenu.find('button[data-sort="newest"][data-direction="reversed"]:focus').exists).ok();
     await t.pressKey("enter").expect(toolbar.sortMenu.exists).notOk();
-    await toolbar.expectSort("Sorted by Date Taken, ascending");
+    await toolbar.expectSort("Sort Order: Newest ↑");
     await t.expect(page.cardTitle.nth(0).innerText).eql("San Diego / United States / 2015").expect(toolbar.sortMenu.exists).notOk();
   }
 );
