@@ -101,7 +101,7 @@ TestCafe 3.7.8 is installed globally by `scripts/dist/install-nodejs.sh`, not de
 
 The workspace uses ESLint 10 with Vue and Vuetify plugins that declare compatible peers. `frontend/eslint.config.mjs` uses flat configuration with `FlatCompat` for shared presets. No import, Node, or HTML plugin is loaded, and the default formatter needs no separate package.
 
-`eslint:recommended` includes `no-unassigned-vars`, `no-useless-assignment`, and `preserve-caught-error`. The project disables `no-useless-assignment` to allow explicit initial values that document intent; the other two rules and `no-unused-vars` remain enabled. Run `npm run lint --workspace frontend` from the root for a strict, non-mutating check; `make lint-js` and `make -C frontend lint` suppress the lint exit status. `make fmt-js` applies fixes. The default scope covers `src/` and top-level JS/MJS files, not the tests or edition overlays.
+`eslint:recommended` includes `no-unassigned-vars`, `no-useless-assignment`, and `preserve-caught-error`. The project disables `no-useless-assignment` to allow explicit initial values that document intent; the other two rules and `no-unused-vars` remain enabled. Run `npm run lint --workspace frontend` from the root for a strict, non-mutating check; `make lint-js` and `make -C frontend lint` suppress the lint exit status. `make fmt-js` applies fixes. The default scope covers `src/`, `tests/acceptance/` and top-level JS/MJS files, not the Vitest tests or edition overlays.
 
 Before upgrading, check plugin and parser peer ranges and the [ESLint migration guide](https://eslint.org/docs/latest/use/migrate-to-10.0.0). Do not force an incompatible dependency tree.
 
