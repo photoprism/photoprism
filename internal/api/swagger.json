@@ -12253,7 +12253,7 @@
                         "type": "string"
                     },
                     {
-                        "description": "Locale for results (default: en)",
+                        "description": "Locale for results (default: places locale, e.g. local)",
                         "in": "query",
                         "name": "locale",
                         "type": "string"
