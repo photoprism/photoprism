@@ -2,13 +2,13 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-10-23 09:04+0000\n"
+"PO-Revision-Date: 2026-12-03 07:00+0000\n"
 "Last-Translator: \n"
 "Language: el\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.10.1\n"
+"X-Generator: Weblate 2026.11.2\n"
 "Generated-By: easygettext\n"
 
 #: src/locales.js:461
@@ -464,7 +464,7 @@ msgstr "Όλοι οι Φακοί"
 
 #: src/component/photo/toolbar.vue:459
 msgid "All Media"
-msgstr ""
+msgstr "Όλα τα μέσα ενημέρωσης"
 
 #: src/component/photo/toolbar.vue:409
 msgid "All Months"
@@ -2820,7 +2820,7 @@ msgstr "Νέος Κωδικός Πρόσβασης"
 
 #: src/common/sort.js:6 src/common/sort.js:32
 msgid "Newest"
-msgstr ""
+msgstr "Πιο πρόσφατα"
 
 #: src/options/options.js:514
 msgid "Newest First"

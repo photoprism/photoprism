@@ -1,14 +1,14 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-10-23 09:04+0000\n"
+"PO-Revision-Date: 2026-12-03 07:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: none\n"
 "Language: lv\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n % 10 == 0 || n % 100 >= 11 && n % 100 <= 19) ? 0 : ((n % 10 == 1 && n % 100 != 11) ? 1 : 2);\n"
-"X-Generator: Weblate 2026.10.1\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #: src/locales.js:461
 msgid "%d entries added to %s"
@@ -463,7 +463,7 @@ msgstr "Visi objektīvi"
 
 #: src/component/photo/toolbar.vue:459
 msgid "All Media"
-msgstr ""
+msgstr "Visi mediji"
 
 #: src/component/photo/toolbar.vue:409
 msgid "All Months"
@@ -2819,7 +2819,7 @@ msgstr "Jauna parole"
 
 #: src/common/sort.js:6 src/common/sort.js:32
 msgid "Newest"
-msgstr ""
+msgstr "Jaunākie"
 
 #: src/options/options.js:514
 msgid "Newest First"
