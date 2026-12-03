@@ -1,11 +1,11 @@
 import { $config } from "app/session";
 import { $gettext, T } from "common/gettext";
 import { en as vuetifyEn } from "vuetify/locale";
+import { ParseLocale } from "options/options";
 
-// Returns the id and messages of the current locale.
-export const Locale = () => {
-  const locale = $config.getLanguageLocale();
-  const isRTL = $config.isRtl();
+// Locale returns the id, messages and right-to-left flag of the specified locale, or the current one by default.
+export const Locale = (locale = $config.getLanguageLocale()) => {
+  const isRTL = $config.isRtl(locale);
 
   return {
     locale: locale,
@@ -14,6 +14,19 @@ export const Locale = () => {
     messages: { [locale]: Messages(T) },
   };
 };
+
+// DateLocales maps a regional locale to the BCP 47 tag of the Vuetify date adapter, e.g. "pt_BR" to "pt-BR".
+// Other locales keep Vuetify's defaults, such as "en-US" for "en".
+export const DateLocales = (locale) => {
+  const parsed = ParseLocale(locale);
+  return parsed?.region ? { [locale]: `${parsed.language}-${parsed.region}` } : {};
+};
+
+// VuetifyLocale returns the locale and date options for Vuetify, resolved from one locale value.
+export const VuetifyLocale = (locale = $config.getLanguageLocale()) => ({
+  locale: Locale(locale),
+  date: { locale: DateLocales(locale) },
+});
 
 // Contains the supported locales, their names and properties.
 export let Options = [
