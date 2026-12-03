@@ -465,6 +465,40 @@ describe("common/config", () => {
       expect(cfg.values.settings.ui.language).toBe("pt_BR");
       expect(cfg.storage.getItem(cfg.storageKey + ".locale")).toBe("pt_BR");
     });
+    it("should accept a six-character query locale", () => {
+      const originalLocales = window.__LOCALES__;
+      window.__LOCALES__ = [
+        { text: "English", value: "en" },
+        { text: "کوردی", value: "ckb", rtl: true },
+        { text: "کوردی (عێراق)", value: "ckb_IQ", rtl: true },
+      ];
+      try {
+        window.history.replaceState({}, "", "?locale=ckb-iq");
+        const cfg = localeConfig("public", "en");
+        expect(cfg.getLanguageLocale()).toBe("ckb_IQ");
+        expect(cfg.getLanguageCode()).toBe("ckb");
+        expect(cfg.storage.getItem(cfg.storageKey + ".locale")).toBe("ckb_IQ");
+      } finally {
+        window.__LOCALES__ = originalLocales;
+      }
+    });
+    it("should return the language code of the locale", () => {
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
+      expect(localeConfig("user", "pt_BR").getLanguageCode()).toBe("pt");
+      expect(localeConfig("user", "zh_TW").getLanguageCode()).toBe("zh");
+      expect(localeConfig("user", "ku").getLanguageCode()).toBe("ku");
+      expect(localeConfig("user", "fil").getLanguageCode()).toBe("en");
+      const originalLocales = window.__LOCALES__;
+      window.__LOCALES__ = [
+        { text: "English", value: "en" },
+        { text: "کوردی (عێراق)", value: "ckb_IQ", rtl: true },
+      ];
+      try {
+        expect(localeConfig("user", "ckb_IQ").getLanguageCode()).toBe("ckb");
+      } finally {
+        window.__LOCALES__ = originalLocales;
+      }
+    });
     it("should return the browser language without settings", () => {
       vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
       const cfg = new Config(new StorageShim(), { siteTitle: "Test", mode: "public" });

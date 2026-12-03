@@ -337,6 +337,27 @@ func TestNewSearchMediaRequest(t *testing.T) {
 		assert.Equal(t, 7, r.Offset)
 		assert.True(t, r.Full)
 	})
+	t.Run("PersonNotAvailable", func(t *testing.T) {
+		admin := entity.SessionFixtures.Pointer("alice")
+		folder := entity.AlbumFixtures.Get("april-1990")
+		require.NotEmpty(t, folder.AlbumFilter)
+
+		_, _, err := newSearchMediaRequest(SearchMediaInput{Person: "JS6SG6B1H1NJAAAA", Collection: folder.AlbumUID}, admin, customize.FeatureSettings{})
+		assert.ErrorContains(t, err, "person is not available")
+
+		_, _, err = newSearchMediaRequest(SearchMediaInput{Person: "JS6SG6B1H1NJAAAA"}, entity.SessionFixtures.Pointer("visitor"), customize.FeatureSettings{})
+		assert.ErrorContains(t, err, "person is not available")
+
+		_, _, err = newSearchMediaRequest(SearchMediaInput{Query: "album:" + folder.AlbumUID, Person: "JS6SG6B1H1NJAAAA"}, admin, customize.FeatureSettings{})
+		assert.ErrorContains(t, err, "person is not available")
+
+		_, _, err = newSearchMediaRequest(SearchMediaInput{Query: "album:" + folder.AlbumUID, Person: "JS6SG6B1H1NJAAAA", Collection: "as6sg6bxpogaaba7"}, admin, customize.FeatureSettings{})
+		require.NoError(t, err)
+
+		r, _, err := newSearchMediaRequest(SearchMediaInput{Person: "JS6SG6B1H1NJAAAA", Collection: "as6sg6bxpogaaba7"}, admin, customize.FeatureSettings{})
+		require.NoError(t, err)
+		assert.Equal(t, "js6sg6b1h1njaaaa", r.Form.Subject)
+	})
 	t.Run("QueryFilters", func(t *testing.T) {
 		r, _, err := newSearchMediaRequest(SearchMediaInput{Query: "codec:avc1 primary:true"}, nil, customize.FeatureSettings{})
 		require.NoError(t, err)

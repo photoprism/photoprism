@@ -30,11 +30,11 @@ export const SIDEBAR_ROW_KEYS = [
 ];
 
 export default class Page {
+  // constructor initializes the photo viewer selectors.
   constructor() {
     this.view = Selector("div.p-view-select", { timeout: 15000 });
     this.camera = Selector("div.p-camera-select", { timeout: 15000 });
     this.countries = Selector("div.p-countries-select", { timeout: 15000 });
-    this.time = Selector("div.p-time-select", { timeout: 15000 });
     this.search1 = Selector("div.input-search input", { timeout: 15000 });
     this.menuButton = Selector("button.pswp__button--menu-button", { timeout: 15000 });
     this.viewer = Selector("div.p-lightbox__pswp", { timeout: 15000 });
@@ -559,7 +559,7 @@ export default class Page {
   // Used by tests that draw a marker for setup and want to undo before exit so the fixture stays clean.
   async removeLastUnnamedMarker() {
     await t.expect(this.sidebar.visible).ok();
-    if (await this.markersEditToggle.find('i.mdi-pencil-outline').exists) {
+    if (await this.markersEditToggle.find("i.mdi-pencil-outline").exists) {
       await this.startMarkersEdit();
       await t.expect(this.faceMarkerOverlay.visible).ok();
     }

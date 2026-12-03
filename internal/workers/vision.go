@@ -189,14 +189,31 @@ func (w *Vision) Start(filter string, count int, models []string, customSrc stri
 		log.Infof("vision: processing %s", english.Plural(n, "picture", "pictures"))
 	}
 
-	for _, picture := range pictures {
+	// Without force, pictures with nothing to do are skipped before they are loaded, unless faces are detected,
+	// which applies to every picture. The state is read per page, shortly before the pictures are processed.
+	work := visionWork{labels: updateLabels, captions: updateCaptions, nsfw: updateNsfw, captionSrc: customSrc}
+	prefilter := !force && !detectFaces
+	pageSize := max(visionStatesPageSize, 1)
+	var states map[uint]query.PhotoVisionState
+
+	for i, picture := range pictures {
 		if mutex.VisionWorker.Canceled() {
 			return errors.New("vision: worker canceled")
 		}
 
 		events.FlushDue()
 
-		m, loadErr := query.PhotoByUID(picture.UID)
+		if prefilter && i%pageSize == 0 {
+			states = visionPictureStates(pictures[i:min(i+pageSize, len(pictures))])
+		}
+
+		if prefilter && states != nil {
+			if state, found := states[picture.ID]; !work.needed(state, found) {
+				continue
+			}
+		}
+
+		m, loadErr := loadVisionPhoto(picture.UID)
 
 		if loadErr != nil {
 			log.Errorf("vision: failed to load %s (%s)", picture.UID, loadErr)

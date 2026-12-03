@@ -48,6 +48,9 @@ Additional information can be found in our Developer Guide:
 @import url("layout.css") layer(vuetify-components);
 @import url("vuetify.css") layer(vuetify-components);
 @import url("notify.css") layer(vuetify-components);
+@import url("chip-selector.css") layer(vuetify-components);
+@import url("pdf-viewer.css") layer(vuetify-components);
+@import url("export.css") layer(vuetify-components);
 @import url("vuetify-overrides.css") layer(vuetify-overrides);
 
 /* Registers the overlay scroll variables as non-inherited, so opening a dialog does not restyle the whole

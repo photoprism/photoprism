@@ -1001,7 +1001,7 @@ export default {
       // MapLibre stays raw, since a reactive proxy breaks the read-only values it
       // memoizes on its own objects, e.g. the channels of parsed style colors.
       this.map = markRaw(new maplibregl.Map({ ...this.options, locale: maps.locale() }));
-      this.map.setLanguage(this.$config.values.settings.ui.language.split("-")[0]);
+      this.map.setLanguage(maps.labelLanguage(this.$config.values.settings.ui.language));
 
       // Get informed about projection type changes.
       this.map.on("projectiontransition", (ev) => this.onProjectionChange(ev));

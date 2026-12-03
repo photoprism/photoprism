@@ -9,6 +9,7 @@ import (
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/service/hub/places"
 	"github.com/photoprism/photoprism/pkg/i18n"
+	"github.com/photoprism/photoprism/pkg/rnd"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -217,5 +218,36 @@ func TestGetPlacesSearch(t *testing.T) {
 		r := PerformRequest(app, http.MethodGet, "/api/v1/places/search?q=&locale=en")
 
 		assert.Equal(t, http.StatusBadRequest, r.Code)
+	})
+	t.Run("Locale", func(t *testing.T) {
+		// Requests without a valid locale use the configured places locale, like reverse lookups.
+		app, router, conf := NewApiTest()
+		var got []string
+
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			got = append(got, r.Header.Get("Accept-Language"))
+			_, _ = w.Write([]byte("[]"))
+		}))
+		t.Cleanup(server.Close)
+
+		search, retries := places.SearchServiceUrls, places.Retries
+		places.SearchServiceUrls, places.Retries = []string{server.URL + "/v1/search"}, 1
+		t.Cleanup(func() { places.SearchServiceUrls, places.Retries = search, retries })
+
+		GetPlacesSearch(router)
+		require.Equal(t, places.LocalLocale, conf.PlacesLocale())
+
+		for query, expected := range map[string]string{
+			"":              conf.PlacesLocale(),
+			"&locale=x":     conf.PlacesLocale(),
+			"&locale=de":    "de",
+			"&locale=pt_BR": "pt-BR",
+		} {
+			got = nil
+			r := PerformRequest(app, http.MethodGet, "/api/v1/places/search?q="+rnd.UUID()+query)
+			assert.Equal(t, http.StatusOK, r.Code, query)
+			require.Len(t, got, 1, query)
+			assert.Equal(t, expected, got[0], query)
+		}
 	})
 }

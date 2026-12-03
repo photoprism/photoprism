@@ -14,7 +14,7 @@ import Settings from "../../page-model/settings";
 import Library from "../../page-model/library";
 import Notifies from "../../page-model/notifications";
 
-fixture`Test general settings`.page`${testcafeconfig.url}`.beforeEach(async (t) => {
+fixture`Test general settings`.page`${testcafeconfig.url}`.beforeEach(async () => {
   await page.login("admin", "photoprism");
 });
 

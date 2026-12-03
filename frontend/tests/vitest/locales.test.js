@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
+import { mount } from "@vue/test-utils";
+import { createVuetify } from "vuetify";
+import { VDateInput } from "vuetify/components/VDateInput";
 import { en } from "vuetify/locale";
-import { Messages } from "../../src/locales";
+import { DateLocales, Messages, Options, VuetifyLocale } from "../../src/locales";
 
 // Vuetify messages left in English because the UI does not render the components that use them.
 const untranslatedPaths = [
@@ -46,5 +49,80 @@ describe("locales Messages", () => {
     expect(unexpected).toEqual([]);
     expect(valueAt(messages, "datePicker.ariaLabel.nextMonth")).toBe("T:Next month");
     expect(valueAt(messages, "hotkey.ctrl")).toBe(en.hotkey.ctrl);
+  });
+});
+
+describe("locales DateLocales", () => {
+  // dateAdapter returns the Vuetify date adapter created for the specified UI locale.
+  const dateAdapter = (locale, date) => createVuetify({ locale: { locale, fallback: locale }, date }).date.instance;
+  const day = new Date(2026, 11, 3);
+
+  it("should map regional locales to BCP 47 tags", () => {
+    expect(DateLocales("pt_BR")).toEqual({ pt_BR: "pt-BR" });
+    expect(DateLocales("zh_TW")).toEqual({ zh_TW: "zh-TW" });
+    expect(DateLocales("ckb_IQ")).toEqual({ ckb_IQ: "ckb-IQ" });
+  });
+  it("should keep the Vuetify defaults for other locales", () => {
+    for (const locale of ["en", "de", "ar", "ku", "zh", "", undefined, null, 12, "__proto__", "constructor"]) {
+      expect(DateLocales(locale)).toEqual({});
+      expect(Object.getPrototypeOf(DateLocales(locale))).toBe(Object.prototype);
+    }
+  });
+  it("should format dates for every locale", () => {
+    for (const locale of ["en", "de", "ar", "pt_BR", "zh_TW"]) {
+      const adapter = dateAdapter(locale, { locale: DateLocales(locale) });
+      expect(() => adapter.format(day, "fullDate")).not.toThrow();
+      expect(adapter.getWeekdays()).toHaveLength(7);
+    }
+    expect(dateAdapter("pt_BR", { locale: DateLocales("pt_BR") }).locale).toBe("pt-BR");
+    expect(dateAdapter("pt_BR", { locale: DateLocales("pt_BR") }).format(day, "fullDate")).toBe("3 de dez. de 2026");
+  });
+  it("should match the adapter locales without a mapping", () => {
+    for (const locale of ["en", "de", "ar"]) {
+      expect(dateAdapter(locale, { locale: DateLocales(locale) }).locale).toBe(dateAdapter(locale).locale);
+    }
+    expect(dateAdapter("en").locale).toBe("en-US");
+    expect(() => dateAdapter("pt_BR").format(day, "fullDate")).toThrow(RangeError);
+  });
+  it("should render a date input for regional locales", () => {
+    for (const [locale, text] of [
+      ["pt_BR", "03/12/2026"],
+      ["zh_TW", "2026/12/03"],
+      ["en", "12/03/2026"],
+    ]) {
+      const vuetify = createVuetify({ locale: { locale, fallback: locale }, date: { locale: DateLocales(locale) } });
+      const wrapper = mount(VDateInput, { props: { modelValue: day }, global: { plugins: [vuetify] } });
+      expect(wrapper.find("input").element.value).toBe(text);
+      wrapper.unmount();
+    }
+  });
+  it("should keep or map the date locale of every offered language", () => {
+    for (const { value } of Options) {
+      const adapter = dateAdapter(value, { locale: DateLocales(value) });
+      expect(() => adapter.format(day, "fullDate")).not.toThrow();
+      if (value.includes("_")) {
+        expect(adapter.locale).toBe(value.replace("_", "-"));
+      } else {
+        expect(adapter.locale).toBe(dateAdapter(value).locale);
+      }
+    }
+  });
+  it("should start the week on the regional first day", () => {
+    expect(dateAdapter("pt_BR", { locale: DateLocales("pt_BR") }).startOfWeek(day).getDay()).toBe(0);
+    expect(dateAdapter("zh_TW", { locale: DateLocales("zh_TW") }).startOfWeek(day).getDay()).toBe(0);
+    expect(dateAdapter("de", { locale: DateLocales("de") }).startOfWeek(day).getDay()).toBe(1);
+  });
+  it("should build the Vuetify locale and date options from one locale", () => {
+    const options = VuetifyLocale("pt_BR");
+    expect(options.locale.locale).toBe("pt_BR");
+    expect(options.locale.fallback).toBe("pt_BR");
+    expect(Object.keys(options.locale.messages)).toEqual(["pt_BR"]);
+    expect(options.date).toEqual({ locale: { pt_BR: "pt-BR" } });
+    expect(VuetifyLocale("ar").locale.rtl).toEqual({ ar: true });
+    expect(VuetifyLocale("ar").date).toEqual({ locale: {} });
+    expect(VuetifyLocale("en").date).toEqual({ locale: {} });
+    const adapter = createVuetify(VuetifyLocale("zh_TW")).date.instance;
+    expect(adapter.locale).toBe("zh-TW");
+    expect(() => adapter.getWeekdays()).not.toThrow();
   });
 });

@@ -194,20 +194,6 @@ export default class Page {
     }
   }
 
-  async checkSortOptions(type) {
-    await t.click(Selector("i.mdi-tune"));
-    await t.click(Selector(".p-sort-select"));
-    await t.expect(Selector("div[role=listbox]:first-of-type").visible).ok();
-
-    const sortOptionsCount = Selector("div[role=listbox]:first-of-type div[role=option]").count;
-
-    if (type === "album") {
-      await t.expect(sortOptionsCount).eql(7);
-    } else {
-      await t.expect(sortOptionsCount).eql(6);
-    }
-  }
-
   getAlbumCardPreviewSelector(uid) {
     return Selector(`div.result.is-album[data-uid="${uid}"] .preview`);
   }

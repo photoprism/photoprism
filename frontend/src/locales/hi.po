@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-10-23 09:04+0000\n"
+"PO-Revision-Date: 2026-12-03 07:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Hindi <https://translate.photoprism.app/projects/photoprism/frontend/hi/>\n"
 "Language: hi\n"
@@ -11,26 +11,26 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n==0 || n==1);\n"
-"X-Generator: Weblate 2026.10.1\n"
+"X-Generator: Weblate 2026.11.2\n"
 "Generated-By: easygettext\n"
 
-#: src/locales.js:461
+#: src/locales.js:474
 msgid "%d entries added to %s"
 msgstr "%d प्रविष्टियों को %s में जोड़ा गया"
 
-#: src/locales.js:463
+#: src/locales.js:476
 msgid "%d entries removed from %s"
 msgstr "%d प्रविष्टियों को %s से हटा दिया गया"
 
-#: src/locales.js:485
+#: src/locales.js:498
 msgid "%d files uploaded in %d s"
 msgstr "%d फाइलों को %d में अपलोड किया गया"
 
-#: src/locales.js:401
+#: src/locales.js:414
 msgid "%s already exists"
 msgstr "%s पहले से मौजूद है"
 
-#: src/locales.js:495
+#: src/locales.js:508
 msgid "%s has been restored"
 msgstr "%s बहाल कर दिया गया है"
 
@@ -50,7 +50,7 @@ msgstr "%{q} GB में से %{n} GB उपयोग किया गया"
 msgid "%{n} Selected"
 msgstr "%{n} चयनित"
 
-#: src/page/albums.vue:1116
+#: src/page/albums.vue:1129
 msgid "%{n} albums found"
 msgstr "%{n} एल्बम मिले"
 
@@ -66,8 +66,8 @@ msgstr "%{n} लेबल मिले"
 msgid "%{n} people found"
 msgstr "%{n} लोग मिले"
 
-#: src/page/album/photos.vue:429 src/page/album/photos.vue:631
-#: src/page/photos.vue:529 src/page/photos.vue:724
+#: src/page/album/photos.vue:427 src/page/album/photos.vue:629
+#: src/page/photos.vue:528 src/page/photos.vue:746
 msgid "%{n} pictures found"
 msgstr "%{n} चित्र मिले"
 
@@ -83,11 +83,11 @@ msgstr "%{s} बहुत लंबा है"
 msgid "%{s} is too short"
 msgstr "%{s} बहुत छोटा है"
 
-#: src/options/options.js:429
+#: src/options/options.js:439
 msgid "1 hour"
 msgstr "1 घंटा"
 
-#: src/options/options.js:431
+#: src/options/options.js:441
 msgid "12 hours"
 msgstr "12 घंटा"
 
@@ -110,7 +110,7 @@ msgstr "2एफए"
 msgid "3rd-party software packages"
 msgstr "तृतीय-पक्ष सॉफ़्टवेयर पैकेज"
 
-#: src/options/options.js:430
+#: src/options/options.js:440
 msgid "4 hours"
 msgstr "4 घंटा"
 
@@ -118,7 +118,7 @@ msgstr "4 घंटा"
 msgid "A click will copy it to your clipboard."
 msgstr "एक क्लिक इसे आपके क्लिपबोर्ड पर कॉपी कर देगा।"
 
-#: src/locales.js:451
+#: src/locales.js:464
 msgid "A migration is in progress"
 msgstr "एक माइग्रेशन चल रहा है"
 
@@ -126,7 +126,7 @@ msgstr "एक माइग्रेशन चल रहा है"
 msgid "A new version of %{s} is available:"
 msgstr "%{s} का नया संस्करण उपलब्ध है:"
 
-#: src/locales.js:308
+#: src/locales.js:321
 msgid "AM"
 msgstr "पूर्वाह्न"
 
@@ -172,7 +172,7 @@ msgstr "पहुँच"
 #: src/component/navigation.vue:578 src/component/user/edit/dialog.vue:26
 #: src/component/auth/menu.vue:14 src/component/navigation.vue:698
 #: src/component/navigation.vue:887 src/component/service/upload.vue:25
-#: src/locales.js:358 src/model/service.js:86 src/model/user.js:152
+#: src/locales.js:371 src/model/service.js:86 src/model/user.js:152
 #: src/page/settings.vue:112 src/page/settings/general.vue:409
 msgid "Account"
 msgstr "लेखा"
@@ -182,16 +182,16 @@ msgid "Account Group Mappings"
 msgstr "खाता समूह मैपिंग्स"
 
 #: src/component/user/add/dialog.vue:292 src/component/user/add/dialog.vue:306
-#: src/component/service/add.vue:137 src/locales.js:464
+#: src/component/service/add.vue:137 src/locales.js:477
 msgid "Account created"
 msgstr "खाता बन गया"
 
 #: src/component/user/remove/dialog.vue:63 src/component/service/remove.vue:74
-#: src/locales.js:466
+#: src/locales.js:479
 msgid "Account deleted"
 msgstr "खाता हटाया गया"
 
-#: src/locales.js:411
+#: src/locales.js:424
 msgid "Account not found"
 msgstr "खता नहीं मिला"
 
@@ -199,7 +199,7 @@ msgstr "खता नहीं मिला"
 msgid "Account restored"
 msgstr "खाता बहाल किया गया"
 
-#: src/locales.js:465
+#: src/locales.js:478
 msgid "Account saved"
 msgstr "खाता सहेजा गया"
 
@@ -207,7 +207,7 @@ msgstr "खाता सहेजा गया"
 #: src/component/navigation.vue:196 src/component/navigation.vue:461
 #: src/page/cluster/nodes.vue:92 src/component/client/edit/dialog.vue:56
 #: src/page/admin/clients.vue:85 src/page/admin/clients.vue:218
-#: src/locales.js:359
+#: src/locales.js:372
 msgid "Accounts"
 msgstr "हिसाब किताब"
 
@@ -229,15 +229,15 @@ msgstr "क्रिया"
 msgid "Activate"
 msgstr "सक्रिय"
 
-#: src/locales.js:237
+#: src/locales.js:250
 msgid "Activate to remove sorting."
 msgstr "सॉर्टिंग हटाने के लिए सक्रिय करें।"
 
-#: src/locales.js:239
+#: src/locales.js:252
 msgid "Activate to sort ascending."
 msgstr "आरोही क्रम में क्रमबद्ध करने के लिए सक्रिय करें।"
 
-#: src/locales.js:238
+#: src/locales.js:251
 msgid "Activate to sort descending."
 msgstr "अवरोही क्रम में क्रमबद्ध करने के लिए सक्रिय करें।"
 
@@ -246,7 +246,7 @@ msgid "Activation Code"
 msgstr "एक्टिवेशन कोड"
 
 #: src/component/navigation.vue:280 src/component/navigation.vue:431
-#: src/page/admin.vue:88 src/locales.js:375
+#: src/page/admin.vue:88 src/locales.js:388
 msgid "Activity"
 msgstr "गतिविधि"
 
@@ -267,7 +267,7 @@ msgstr "%{s} जोड़ें?"
 msgid "Add Account"
 msgstr "खाता जोड़ो"
 
-#: src/page/albums.vue:49 src/page/albums.vue:165
+#: src/page/albums.vue:53 src/page/albums.vue:149
 msgid "Add Album"
 msgstr "एल्बम जोड़ें"
 
@@ -298,7 +298,7 @@ msgstr "एक शीर्षक जोड़ें"
 msgid "Add person?"
 msgstr "व्यक्ति जोड़ें?"
 
-#: src/page/albums.vue:248
+#: src/page/albums.vue:232
 msgid "Add pictures from search results by selecting them."
 msgstr "खोज परिणामों से चित्रों का चयन करके उन्हें जोड़ें।"
 
@@ -348,15 +348,15 @@ msgstr "व्यवस्थापक"
 msgid "Advanced"
 msgstr "उन्नत"
 
-#: src/options/options.js:439
+#: src/options/options.js:449
 msgid "After 1 day"
 msgstr "1 दिन बाद"
 
-#: src/options/options.js:440
+#: src/options/options.js:450
 msgid "After 3 days"
 msgstr "3 दिन बाद"
 
-#: src/options/options.js:441
+#: src/options/options.js:451
 msgid "After 7 days"
 msgstr "7 दिन बाद"
 
@@ -364,23 +364,23 @@ msgstr "7 दिन बाद"
 msgid "After entering your password for confirmation, you can set up two-factor authentication with a compatible authenticator app or device:"
 msgstr "पुष्टि के लिए अपना पासवर्ड दर्ज करने के बाद, आप संगत प्रमाणक ऐप या डिवाइस के साथ दो-कारक प्रमाणीकरण सेट कर सकते हैं:"
 
-#: src/options/options.js:443
+#: src/options/options.js:453
 msgid "After one month"
 msgstr "एक महिने बाद"
 
-#: src/options/options.js:445
+#: src/options/options.js:455
 msgid "After one year"
 msgstr "एक साल बाद"
 
-#: src/page/albums.vue:155
+#: src/page/albums.vue:139
 msgid "After selecting pictures from search results, you can add them to an album using the context menu."
 msgstr "खोज परिणामों से चित्रों का चयन करने के बाद, आप उन्हें संदर्भ मेनू का उपयोग करके किसी एल्बम में जोड़ सकते हैं।"
 
-#: src/options/options.js:444
+#: src/options/options.js:454
 msgid "After two months"
 msgstr "दो महीने के बाद"
 
-#: src/options/options.js:442
+#: src/options/options.js:452
 msgid "After two weeks"
 msgstr "दो हफ्ते बाद"
 
@@ -388,7 +388,7 @@ msgstr "दो हफ्ते बाद"
 msgid "Album"
 msgstr "एल्बम"
 
-#: src/locales.js:455
+#: src/locales.js:468
 msgid "Album %s deleted"
 msgstr "एल्बम %s हटाया गया"
 
@@ -396,43 +396,43 @@ msgstr "एल्बम %s हटाया गया"
 msgid "Album Backups"
 msgstr "एल्बम बैकअप"
 
-#: src/locales.js:456
+#: src/locales.js:469
 msgid "Album contents cloned"
 msgstr "एल्बम सामग्री को क्लोन किया गया"
 
-#: src/locales.js:453 src/page/albums.vue:1202
+#: src/locales.js:466 src/page/albums.vue:1225
 msgid "Album created"
 msgstr "एल्बम बनाया गया"
 
-#: src/page/album/photos.vue:746
+#: src/page/album/photos.vue:747
 msgid "Album deleted"
 msgstr "एल्बम हटा दिया गया"
 
-#: src/locales.js:416
+#: src/locales.js:429
 msgid "Album not found"
 msgstr "एल्बम नहीं मिला"
 
-#: src/locales.js:454
+#: src/locales.js:467
 msgid "Album saved"
 msgstr "एल्बम सहेजा गया"
 
-#: src/app/routes.js:346 src/component/album/toolbar.vue:153
+#: src/app/routes.js:346 src/component/album/toolbar.vue:165
 #: src/component/lightbox/sidebar.vue:286 src/component/navigation.vue:197
 #: src/component/navigation.vue:734 src/component/photo/batch-edit.vue:428
-#: src/component/photo/edit/info.vue:107 src/options/options.js:261
+#: src/component/photo/edit/info.vue:107 src/options/options.js:271
 #: src/page/settings/collections.vue:113 src/page/settings/general.vue:81
 msgid "Albums"
 msgstr "एल्बम"
 
-#: src/component/album/clipboard.vue:194 src/locales.js:492
+#: src/component/album/clipboard.vue:194 src/locales.js:505
 msgid "Albums deleted"
 msgstr "एल्बम हटाए गए"
 
-#: src/locales.js:248
+#: src/locales.js:261
 msgid "All"
 msgstr "सभी"
 
-#: src/page/albums.vue:941
+#: src/page/albums.vue:931
 msgid "All %{n} albums loaded"
 msgstr "सभी %{n} एल्बम लोड किए गए"
 
@@ -444,32 +444,36 @@ msgstr "सभी %{n} लेबल लोड किए गए"
 msgid "All %{n} people loaded"
 msgstr "सभी %{n} लोग लोड हुए"
 
-#: src/component/photo/toolbar.vue:367
+#: src/component/photo/toolbar.vue:405
 msgid "All Cameras"
 msgstr "सभी कैमरे"
 
-#: src/component/photo/toolbar.vue:370 src/page/albums.vue:343
-#: src/page/albums.vue:555
+#: src/component/photo/toolbar.vue:408 src/page/albums.vue:331
+#: src/page/albums.vue:539
 msgid "All Categories"
 msgstr "सब वर्ग"
 
-#: src/component/photo/toolbar.vue:369
+#: src/component/photo/toolbar.vue:407
 msgid "All Colors"
 msgstr "सभी रंग"
 
-#: src/component/photo/toolbar.vue:366
+#: src/component/photo/toolbar.vue:404
 msgid "All Countries"
 msgstr "सभी देश"
 
-#: src/component/photo/toolbar.vue:368
+#: src/component/photo/toolbar.vue:406
 msgid "All Lenses"
 msgstr "सभी लेंस"
 
-#: src/component/photo/toolbar.vue:371
+#: src/component/photo/toolbar.vue:459
+msgid "All Media"
+msgstr "सभी मीडिया"
+
+#: src/component/photo/toolbar.vue:409
 msgid "All Months"
 msgstr "सभी महीने"
 
-#: src/component/photo/toolbar.vue:372 src/page/albums.vue:397
+#: src/component/photo/toolbar.vue:410 src/page/albums.vue:386
 msgid "All Years"
 msgstr "सभी वर्ष"
 
@@ -548,7 +552,7 @@ msgstr "ऊंचाई (एम)"
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
 #: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
-#: src/component/photo/view/mosaic.vue:68 src/options/options.js:368
+#: src/component/photo/view/mosaic.vue:68 src/options/options.js:378
 msgid "Animated"
 msgstr "एनिमेटेड"
 
@@ -565,11 +569,11 @@ msgid "Any private photos and videos remain private and won't be shared."
 msgstr "कोई भी निजी फ़ोटो और वीडियो निजी रहेंगे और उन्हें साझा नहीं किया जाएगा।"
 
 #: src/page/admin/sessions.vue:134 src/component/cluster/node/overview.vue:23
-#: src/page/admin/sessions.vue:174 src/locales.js:381 src/options/auth.js:49
+#: src/page/admin/sessions.vue:174 src/locales.js:394 src/options/auth.js:49
 msgid "Application"
 msgstr "आवेदन"
 
-#: src/locales.js:382
+#: src/locales.js:395
 msgid "Applications"
 msgstr "अनुप्रयोग"
 
@@ -588,7 +592,7 @@ msgstr "परिवर्तनों को स्वीकृत करें
 msgid "Apps and Devices"
 msgstr "ऐप्स और डिवाइस"
 
-#: src/app/routes.js:458 src/component/navigation.vue:183
+#: src/app/routes.js:467 src/component/navigation.vue:183
 #: src/page/settings/general.vue:335
 msgctxt "Noun"
 msgid "Archive"
@@ -620,7 +624,7 @@ msgstr "क्या आप वाकई इन लेबल को हटान
 msgid "Are you sure you want to delete this account?"
 msgstr "क्या आप वाकई इस खाते को हटाना चाहते हैं?"
 
-#: src/component/album/toolbar.vue:84
+#: src/component/album/toolbar.vue:95
 msgid "Are you sure you want to delete this album?"
 msgstr "क्या आप वाकई इस एल्बम को हटाना चाहते हैं?"
 
@@ -649,12 +653,12 @@ msgstr "कलाकार"
 msgid "Aspect Ratio"
 msgstr "आस्पेक्ट अनुपात"
 
-#: src/locales.js:365
+#: src/locales.js:378
 msgid "Attributes"
 msgstr "गुण"
 
 #: src/app/routes.js:420 src/common/util.js:959
-#: src/component/navigation.vue:254 src/options/options.js:364
+#: src/component/navigation.vue:254 src/options/options.js:374
 msgid "Audio"
 msgstr "ऑडियो"
 
@@ -669,7 +673,7 @@ msgstr "ऑडियो"
 #: src/page/admin/sessions.vue:154 src/page/admin/sessions.vue:297
 #: src/page/admin/users.vue:306 src/component/user/edit/dialog.vue:192
 #: src/page/admin/sessions.vue:295 src/page/admin/users.vue:290
-#: src/locales.js:360
+#: src/locales.js:373
 msgid "Authentication"
 msgstr "प्रमाणीकरण"
 
@@ -694,7 +698,7 @@ msgstr "शीर्ष पर वापस जाएं"
 msgid "Backup"
 msgstr "बैकअप"
 
-#: src/locales.js:219
+#: src/locales.js:232
 msgid "Badge"
 msgstr "बिल्ला"
 
@@ -739,24 +743,24 @@ msgstr "जैव"
 msgid "Birth Date"
 msgstr "जन्म तिथि"
 
-#: src/options/options.js:464
+#: src/options/options.js:474
 msgid "Black"
 msgstr "काली"
 
-#: src/options/options.js:460
+#: src/options/options.js:470
 msgid "Blue"
 msgstr "नीला"
 
-#: src/options/options.js:461
+#: src/options/options.js:471
 msgid "Brown"
 msgstr "भूरा"
 
-#: src/component/photo/edit/files.vue:115 src/component/photo/toolbar.vue:91
+#: src/component/photo/edit/files.vue:115 src/component/photo/toolbar.vue:124
 #: src/component/upload/dialog.vue:46
 msgid "Browse"
 msgstr "ब्राउज़"
 
-#: src/locales.js:305
+#: src/locales.js:318
 msgid "Browse Files"
 msgstr "फ़ाइलों को ब्राउज़ करें"
 
@@ -764,11 +768,11 @@ msgstr "फ़ाइलों को ब्राउज़ करें"
 msgid "Browse Pictures"
 msgstr "चित्र ब्राउज़ करें"
 
-#: src/options/options.js:470
+#: src/options/options.js:480
 msgid "Bug Report"
 msgstr "बग रिपोर्ट"
 
-#: src/locales.js:443
+#: src/locales.js:456
 msgid "Busy, please try again later"
 msgstr "व्यस्त, कृपया बाद में पुन: प्रयास करें"
 
@@ -781,14 +785,14 @@ msgid "By using the software and services we provide, you agree to our terms of 
 msgstr "हमारे द्वारा प्रदान किए जाने वाले सॉफ़्टवेयर और सेवाओं का उपयोग करके, आप हमारी सेवा की शर्तों, गोपनीयता नीति और आचार संहिता से सहमत होते हैं।"
 
 #: src/app/routes.js:359 src/component/navigation.vue:396
-#: src/options/options.js:267 src/page/settings/collections.vue:173
+#: src/options/options.js:277 src/page/settings/collections.vue:173
 #: src/page/settings/general.vue:156
 msgid "Calendar"
 msgstr "पंचांग"
 
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
-#: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:129
+#: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
 #: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "कैमरा"
@@ -797,7 +801,7 @@ msgstr "कैमरा"
 msgid "Camera Serial"
 msgstr "कैमरा सीरियल"
 
-#: src/locales.js:414
+#: src/locales.js:427
 msgid "Camera not found"
 msgstr "कैमरा नहीं मिला"
 
@@ -805,12 +809,12 @@ msgstr "कैमरा नहीं मिला"
 msgid "Can't access your authenticator app or device?"
 msgstr "क्या आप अपने प्रमाणक ऐप या डिवाइस तक नहीं पहुंच पा रहे हैं?"
 
-#: src/page/album/photos.vue:437 src/page/photos.vue:537
+#: src/page/album/photos.vue:435 src/page/photos.vue:536
 msgid "Can't load more, limit reached"
 msgstr "अधिक लोड नहीं किया जा सकता, सीमा तक पहुंच गया"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1212 src/page/albums.vue:1228 src/page/labels.vue:642
+#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:642
 #: src/page/labels.vue:662 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
@@ -843,7 +847,7 @@ msgstr "अधिक आइटम का चयन नहीं किया ज
 #: src/component/service/upload.vue:57 src/component/settings/apps.vue:157
 #: src/component/settings/passcode.vue:107
 #: src/component/settings/passcode.vue:148
-#: src/component/settings/password.vue:91 src/locales.js:225
+#: src/component/settings/password.vue:91 src/locales.js:238
 #: src/page/auth/login.vue:133 src/page/connect.vue:36
 #: src/page/library/import.vue:61 src/page/library/index.vue:61
 msgid "Cancel"
@@ -862,12 +866,11 @@ msgstr "क्लिपबोर्ड पर कॉपी नहीं कि�
 msgid "Caption"
 msgstr "कैप्शन"
 
-#: src/component/album/toolbar.vue:64 src/component/photo/toolbar.vue:398
-#: src/component/photo/toolbar.vue:404
+#: src/component/album/toolbar.vue:74 src/component/photo/toolbar.vue:438
 msgid "Cards"
 msgstr "पत्ते"
 
-#: src/locales.js:285
+#: src/locales.js:298
 msgid "Carousel slide {0} of {1}"
 msgstr "{1} में से {0} कैरोसेल स्लाइड"
 
@@ -875,8 +878,8 @@ msgstr "{1} में से {0} कैरोसेल स्लाइड"
 msgid "Cast"
 msgstr "कलाकार"
 
-#: src/component/album/edit/dialog.vue:59 src/component/photo/toolbar.vue:260
-#: src/page/albums.vue:87
+#: src/component/album/edit/dialog.vue:59 src/component/photo/toolbar.vue:291
+#: src/page/albums.vue:91
 msgid "Category"
 msgstr "वर्ग"
 
@@ -913,7 +916,7 @@ msgstr "निजी ध्वज बदलें"
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
 #: src/component/photo/batch-edit.vue:1467
-#: src/component/photo/edit/details.vue:670 src/locales.js:399
+#: src/component/photo/edit/details.vue:670 src/locales.js:412
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
 msgstr "परिवर्तन सहेजा नहीं जा सका"
@@ -931,7 +934,7 @@ msgstr "परिवर्तन सहेजा नहीं जा सका"
 #: src/component/photo/batch-edit.vue:1499
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
 #: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:452 src/page/albums.vue:1205 src/page/people/new.vue:814
+#: src/locales.js:465 src/page/albums.vue:1228 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -954,7 +957,7 @@ msgstr "जारी रखने के लिए एक उदाहरण च
 msgid "Chroma"
 msgstr "क्रोमा"
 
-#: src/page/library/index.vue:251
+#: src/page/library/index.vue:254
 msgid "Cleaning index and cache"
 msgstr "सफाई सूचकांक और कैश"
 
@@ -972,7 +975,7 @@ msgstr "स्पष्ट"
 msgid "Clear Search"
 msgstr ""
 
-#: src/locales.js:293
+#: src/locales.js:306
 msgid "Clear {0}"
 msgstr "साफ़ करें {0}"
 
@@ -1008,7 +1011,7 @@ msgstr "क्लाइंट"
 #: src/component/photo/edit/details.vue:381
 #: src/component/photo/edit/details.vue:386
 #: src/component/photo/export/dialog.vue:19
-#: src/component/photo/export/dialog.vue:92 src/component/photo/toolbar.vue:94
+#: src/component/photo/export/dialog.vue:92 src/component/photo/toolbar.vue:127
 #: src/component/settings/apps.vue:91 src/component/settings/apps.vue:216
 #: src/component/settings/connected-apps.vue:65
 #: src/component/settings/passcode.vue:67
@@ -1016,7 +1019,7 @@ msgstr "क्लाइंट"
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
 #: src/component/share/dialog.vue:114 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:119
-#: src/locales.js:221 src/page/library/errors.vue:105
+#: src/locales.js:234 src/page/library/errors.vue:105
 msgid "Close"
 msgstr "बंद करे"
 
@@ -1041,7 +1044,7 @@ msgstr "कोडेक"
 msgid "Collections"
 msgstr "संग्रह"
 
-#: src/component/photo/toolbar.vue:240
+#: src/component/photo/toolbar.vue:271
 msgid "Color"
 msgstr "रंग"
 
@@ -1105,12 +1108,12 @@ msgstr "सम्पर्क करने का विवरण"
 msgid "Contact Us"
 msgstr "संपर्क करें"
 
-#: src/page/albums.vue:255 src/page/labels.vue:112
+#: src/page/albums.vue:239 src/page/labels.vue:112
 #: src/page/people/recognized.vue:140
 msgid "Contains %{n} pictures."
 msgstr "इसमें %{n} चित्र हैं।"
 
-#: src/page/albums.vue:252 src/page/labels.vue:109
+#: src/page/albums.vue:236 src/page/labels.vue:109
 #: src/page/people/recognized.vue:137
 msgid "Contains one picture."
 msgstr "एक तस्वीर शामिल है।"
@@ -1136,7 +1139,7 @@ msgstr "%{s} के साथ जारी रखें"
 msgid "Contributor"
 msgstr "योगदान देने वाला"
 
-#: src/page/library/index.vue:261
+#: src/page/library/index.vue:264
 msgid "Converting"
 msgstr "परिवर्तित"
 
@@ -1155,7 +1158,7 @@ msgstr "प्रतिलिपि"
 msgid "Copy the new client secret and keep it in a safe place, as you will not be able to see it again:"
 msgstr "नए क्लाइंट सीक्रेट की प्रतिलिपि बनाएँ और इसे किसी सुरक्षित स्थान पर रखें, क्योंकि आप इसे फिर से नहीं देख पाएँगे:"
 
-#: src/locales.js:477
+#: src/locales.js:490
 msgid "Copying files from %s"
 msgstr "%s से फाइल कॉपी कर रहा है"
 
@@ -1167,11 +1170,11 @@ msgstr "%s से फाइल कॉपी कर रहा है"
 msgid "Copyright"
 msgstr "कॉपीराइट"
 
-#: src/locales.js:400
+#: src/locales.js:413
 msgid "Could not be deleted"
 msgstr "हटाया नहीं जा सका"
 
-#: src/locales.js:431
+#: src/locales.js:444
 msgid "Could not connect, please try again"
 msgstr "कनेक्ट नहीं हो सका, कृपया पुनः प्रयास करें"
 
@@ -1184,7 +1187,7 @@ msgid "Couldn't find anything."
 msgstr "कुछ नहीं मिला।"
 
 #: src/page/settings/account.vue:382 src/component/photo/batch-edit.vue:293
-#: src/component/photo/edit/details.vue:160 src/component/photo/toolbar.vue:108
+#: src/component/photo/edit/details.vue:160 src/component/photo/toolbar.vue:158
 #: src/page/settings/account.vue:299
 msgid "Country"
 msgstr "देश"
@@ -1215,11 +1218,11 @@ msgstr "कॉन्फ़िगर किए गए शेड्यूल क�
 msgid "Created"
 msgstr "बनाया था"
 
-#: src/page/library/index.vue:267
+#: src/page/library/index.vue:270
 msgid "Creating thumbnails for"
 msgstr "के लिए थंबनेल बनाना"
 
-#: src/options/options.js:507
+#: src/options/options.js:517
 msgid "Current Name"
 msgstr "वर्तमान नाम"
 
@@ -1232,15 +1235,15 @@ msgstr "वर्तमान पासवर्ड"
 msgid "Custom"
 msgstr "रिवाज़"
 
-#: src/options/options.js:459
+#: src/options/options.js:469
 msgid "Cyan"
 msgstr "सियान"
 
-#: src/options/options.js:432
+#: src/options/options.js:442
 msgid "Daily"
 msgstr "रोज"
 
-#: src/component/cluster/node/overview.vue:74 src/locales.js:354
+#: src/component/cluster/node/overview.vue:74 src/locales.js:367
 msgid "Database"
 msgstr "डेटाबेस"
 
@@ -1248,7 +1251,7 @@ msgstr "डेटाबेस"
 msgid "Database Backups"
 msgstr "डेटाबेस बैकअप"
 
-#: src/locales.js:355
+#: src/locales.js:368
 msgid "Databases"
 msgstr "डेटाबेस"
 
@@ -1256,7 +1259,7 @@ msgstr "डेटाबेस"
 msgid "Date & Time"
 msgstr "दिनांक समय"
 
-#: src/component/album/toolbar.vue:182
+#: src/component/album/toolbar.vue:192
 msgid "Date Taken"
 msgstr ""
 
@@ -1279,10 +1282,10 @@ msgstr "दोषमार्जन लॉग"
 #: src/page/admin/users.vue:448 src/page/admin/sessions.vue:371
 #: src/page/admin/users.vue:392 src/common/util.js:983
 #: src/component/photo/edit/info.vue:23 src/model/session.js:42
-#: src/model/user.js:365 src/options/auth.js:43 src/options/auth.js:44
-#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:256
-#: src/options/options.js:259 src/options/options.js:299
-#: src/options/options.js:383 src/options/themes.js:863
+#: src/model/user.js:396 src/options/auth.js:43 src/options/auth.js:44
+#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:266
+#: src/options/options.js:269 src/options/options.js:309
+#: src/options/options.js:393 src/options/themes.js:863
 msgid "Default"
 msgstr "चूक"
 
@@ -1297,25 +1300,25 @@ msgstr "डिफ़ॉल्ट फ़ोल्डर"
 #: src/page/cluster/nodes.vue:109 src/page/admin/clients.vue:98
 #: src/page/admin/clients.vue:150 src/page/admin/users.vue:147
 #: src/component/album/clipboard.vue:68
-#: src/component/album/delete/dialog.vue:22 src/component/album/toolbar.vue:85
+#: src/component/album/delete/dialog.vue:22 src/component/album/toolbar.vue:96
 #: src/component/file/delete/dialog.vue:22 src/component/label/clipboard.vue:34
 #: src/component/label/delete/dialog.vue:22
 #: src/component/photo/clipboard.vue:132 src/component/photo/edit/files.vue:103
 #: src/component/service/remove.vue:22 src/component/settings/apps.vue:198
-#: src/component/share/dialog.vue:86 src/locales.js:344
+#: src/component/share/dialog.vue:86 src/locales.js:357
 #: src/page/services.vue:67 src/page/settings/general.vue:350
 msgid "Delete"
 msgstr "हटाएं"
 
-#: src/component/album/toolbar.vue:311
+#: src/component/album/toolbar.vue:360
 msgid "Delete Album"
 msgstr "एल्बम हटाएं"
 
-#: src/component/photo/toolbar.vue:80 src/page/library/errors.vue:35
+#: src/component/photo/toolbar.vue:113 src/page/library/errors.vue:35
 msgid "Delete All"
 msgstr "सभी हटा दो"
 
-#: src/component/photo/toolbar.vue:284 src/page/library/errors.vue:80
+#: src/component/photo/toolbar.vue:315 src/page/library/errors.vue:80
 msgid "Delete all?"
 msgstr "सभी हटा दो?"
 
@@ -1328,7 +1331,7 @@ msgid "Deny"
 msgstr "इनकार करना"
 
 #: src/component/album/edit/dialog.vue:46
-#: src/component/photo/batch-edit.vue:155 src/page/albums.vue:244
+#: src/component/photo/batch-edit.vue:155 src/page/albums.vue:228
 msgid "Description"
 msgstr "विवरण"
 
@@ -1372,7 +1375,7 @@ msgstr "एफएफएमपीईजी अक्षम करें"
 msgid "Disable Faces"
 msgstr "चेहरे अक्षम करें"
 
-#: src/common/map.js:133
+#: src/common/map.js:146
 msgid "Disable Globe"
 msgstr "ग्लोब अक्षम करें"
 
@@ -1392,7 +1395,7 @@ msgstr "विकलांग"
 msgid "Disable RawTherapee"
 msgstr "रॉ थेरेपी को अक्षम करें"
 
-#: src/common/map.js:140
+#: src/common/map.js:153
 msgid "Disable Terrain"
 msgstr "टेरेन अक्षम करें"
 
@@ -1457,12 +1460,12 @@ msgstr "बचाए बिना किए गए बदलावों को 
 msgid "Disconnect"
 msgstr "अनप्लग करें"
 
-#: src/app/routes.js:749 src/app/routes.js:756 src/app/routes.js:763
-#: src/app/routes.js:770
+#: src/app/routes.js:758 src/app/routes.js:765 src/app/routes.js:772
+#: src/app/routes.js:779
 msgid "Discover"
 msgstr "डिस्कवर"
 
-#: src/locales.js:222
+#: src/locales.js:235
 msgid "Dismiss"
 msgstr "नकार देना"
 
@@ -1475,7 +1478,7 @@ msgstr "नकार देना"
 #: src/component/user/edit/dialog.vue:96 src/component/user/edit/dialog.vue:97
 #: src/page/admin/users.vue:300 src/page/settings/account.vue:76
 #: src/page/settings/account.vue:78 src/page/admin/users.vue:287
-#: src/locales.js:348 src/page/settings/account.vue:64
+#: src/locales.js:361 src/page/settings/account.vue:64
 #: src/page/settings/account.vue:66
 msgid "Display Name"
 msgstr "प्रदर्शित होने वाला नाम"
@@ -1492,7 +1495,7 @@ msgstr "खोज परिणामों में चित्र शीर�
 #: src/component/photo/view/cards.vue:115
 #: src/component/photo/view/cards.vue:239
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
-#: src/options/options.js:376
+#: src/options/options.js:386
 msgid "Document"
 msgstr "दस्तावेज़"
 
@@ -1523,7 +1526,7 @@ msgstr "किया हुआ"
 msgid "Done."
 msgstr "किया हुआ |"
 
-#: src/component/album/clipboard.vue:46 src/component/album/toolbar.vue:301
+#: src/component/album/clipboard.vue:46 src/component/album/toolbar.vue:350
 #: src/component/file/clipboard.vue:24 src/component/label/clipboard.vue:21
 #: src/component/lightbox.vue:1820 src/component/people/clipboard.vue:23
 #: src/component/photo/clipboard.vue:84 src/component/photo/edit/files.vue:67
@@ -1544,7 +1547,7 @@ msgstr "दूरस्थ फ़ाइलें डाउनलोड करे
 msgid "Download starts after transcoding."
 msgstr "ट्रांसकोडिंग के बाद डाउनलोड शुरू होता है।"
 
-#: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:352
+#: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:401
 #: src/component/file/clipboard.vue:138 src/component/label/clipboard.vue:149
 #: src/component/lightbox.vue:3372 src/component/people/clipboard.vue:125
 #: src/component/photo/clipboard.vue:403 src/component/photo/clipboard.vue:421
@@ -1554,15 +1557,15 @@ msgstr "ट्रांसकोडिंग के बाद डाउनलो
 msgid "Downloading…"
 msgstr "डाउनलोड कर रहा है …"
 
-#: src/locales.js:303
+#: src/locales.js:316
 msgid "Drag and drop files here"
 msgstr "फ़ाइलों को यहां खींचें और छोड़ें"
 
-#: src/common/map.js:136
+#: src/common/map.js:149
 msgid "Drag to rotate the map, click to reset north"
 msgstr "नक्शा घुमाने के लिए खींचें, उत्तर रीसेट करने के लिए क्लिक करें।"
 
-#: src/component/cluster/node/overview.vue:79 src/locales.js:371
+#: src/component/cluster/node/overview.vue:79 src/locales.js:384
 msgid "Driver"
 msgstr "ड्राइवर"
 
@@ -1585,7 +1588,7 @@ msgstr "बिना आकार की सीमा: %{n} px"
 #: src/page/admin/users.vue:94 src/component/cluster/node/users.vue:85
 #: src/page/admin/users.vue:162 src/page/cluster/nodes.vue:53
 #: src/page/admin/clients.vue:110 src/page/admin/users.vue:159
-#: src/component/album/clipboard.vue:35 src/component/album/toolbar.vue:272
+#: src/component/album/clipboard.vue:35 src/component/album/toolbar.vue:321
 #: src/component/lightbox.vue:1713 src/component/lightbox.vue:1714
 #: src/component/lightbox/sidebar.vue:111
 #: src/component/lightbox/sidebar.vue:132
@@ -1613,7 +1616,7 @@ msgstr "खाता संपादित करें"
 msgid "Edit Client"
 msgstr "क्लाइंट संपादित करें"
 
-#: src/component/photo/edit/dialog.vue:170
+#: src/component/photo/edit/dialog.vue:174
 msgid "Edit Photo"
 msgstr "फ़ोटो संपादित करें"
 
@@ -1633,11 +1636,11 @@ msgstr "संपादित"
 msgid "Email"
 msgstr "ईमेल"
 
-#: src/common/map.js:132
+#: src/common/map.js:145
 msgid "Enable Globe"
 msgstr "ग्लोब सक्षम करें"
 
-#: src/common/map.js:139
+#: src/common/map.js:152
 msgid "Enable Terrain"
 msgstr "भू-भाग सक्षम करें"
 
@@ -1673,15 +1676,15 @@ msgstr "रॉ कनवर्टर प्रीसेट सक्षम क�
 msgid "Enabling two-factor authentication means that you will need a randomly generated verification code to log in, so even if someone gains access to your password, they will not be able to access your account."
 msgstr "दो-कारक प्रमाणीकरण सक्षम करने का अर्थ है कि आपको लॉग इन करने के लिए एक यादृच्छिक रूप से उत्पन्न सत्यापन कोड की आवश्यकता होगी, इसलिए यदि कोई आपके पासवर्ड तक पहुंच प्राप्त भी कर लेता है, तो वह आपके खाते तक नहीं पहुंच पाएगा।"
 
-#: src/locales.js:372
+#: src/locales.js:385
 msgid "Engine"
 msgstr "इंजन"
 
-#: src/locales.js:265 src/locales.js:267
+#: src/locales.js:278 src/locales.js:280
 msgid "Enter date"
 msgstr "तारीख दर्ज करें"
 
-#: src/locales.js:262
+#: src/locales.js:275
 msgid "Enter dates"
 msgstr "तारीखें दर्ज करें"
 
@@ -1693,7 +1696,7 @@ msgstr "आइटम का नाम दर्ज करें..।"
 msgid "Enter the code generated by your authenticator app:"
 msgstr "अपने प्रमाणक ऐप द्वारा जनरेट किया गया कोड दर्ज करें:"
 
-#: src/common/api.js:170 src/locales.js:296 src/locales.js:432
+#: src/common/api.js:170 src/locales.js:309 src/locales.js:445
 msgid "Enter verification code"
 msgstr "सत्यापन कोड दर्ज करें"
 
@@ -1701,7 +1704,7 @@ msgstr "सत्यापन कोड दर्ज करें"
 msgid "Enter your password to confirm the action and continue:"
 msgstr "कार्रवाई की पुष्टि करने और जारी रखने के लिए अपना पासवर्ड दर्ज करें:"
 
-#: src/locales.js:410
+#: src/locales.js:423
 msgid "Entity not found"
 msgstr "इकाई नहीं मिली"
 
@@ -1710,7 +1713,7 @@ msgstr "इकाई नहीं मिली"
 msgid "Error"
 msgstr "त्रुटि"
 
-#: src/app/routes.js:547 src/component/navigation.vue:511
+#: src/app/routes.js:556 src/component/navigation.vue:511
 msgid "Errors"
 msgstr "त्रुटियाँ"
 
@@ -1726,7 +1729,7 @@ msgstr "स्थानों का अनुमान लगाएं"
 msgid "Estimate the approximate location of pictures without GPS coordinates."
 msgstr "जीपीएस निर्देशांक के बिना चित्रों के अनुमानित स्थान का अनुमान लगाएं।"
 
-#: src/options/options.js:433
+#: src/options/options.js:443
 msgid "Every two days"
 msgstr "हेर दो दिनों"
 
@@ -1738,7 +1741,7 @@ msgstr "छिपा हुआ शामिल न करें"
 msgid "ExifTool is required for full support of XMP metadata, videos and Live Photos."
 msgstr "पूर्ण वीडियो, लाइव फोटो और XMP समर्थन के लिए ExifTool के साथ मेटाडेटा निष्कर्षण आवश्यक है।"
 
-#: src/common/map.js:129
+#: src/common/map.js:142
 msgid "Exit Fullscreen"
 msgstr "पूर्ण स्क्रीन से बाहर निकलें"
 
@@ -1791,7 +1794,7 @@ msgstr "एफपीएस"
 msgid "Face"
 msgstr "चेहरा"
 
-#: src/locales.js:419
+#: src/locales.js:432
 msgid "Face not found"
 msgstr "चेहरा नहीं मिला"
 
@@ -1803,11 +1806,11 @@ msgstr "चेहरे के"
 msgid "Failed"
 msgstr "असफल"
 
-#: src/locales.js:429
+#: src/locales.js:442
 msgid "Failed creating file, please check permissions"
 msgstr "फ़ाइल बनाने में विफल, कृपया अनुमतियों की जाँच करें"
 
-#: src/locales.js:430
+#: src/locales.js:443
 msgid "Failed creating folder, please check permissions"
 msgstr "फ़ोल्डर बनाने में विफल, कृपया अनुमतियों की जाँच करें"
 
@@ -1819,7 +1822,7 @@ msgstr "लिंक हटाने में विफल"
 msgid "Failed to connect account."
 msgstr "खाता कनेक्ट करने में विफल।"
 
-#: src/locales.js:439
+#: src/locales.js:452
 msgid "Failed to create zip file"
 msgstr "ज़िप फ़ाइल बनाने में विफल"
 
@@ -1880,7 +1883,7 @@ msgstr "लिंक अपडेट करने में विफल"
 msgid "Family Name"
 msgstr "परिवार का नाम"
 
-#: src/options/options.js:281
+#: src/options/options.js:291
 msgid "Fast"
 msgstr "तेज"
 
@@ -1892,17 +1895,16 @@ msgstr "तेज"
 msgid "Favorite"
 msgstr "पसंदीदा"
 
-#: src/app/routes.js:392 src/component/navigation.vue:316
-#: src/options/options.js:265 src/page/albums.vue:401
-#: src/page/settings/general.vue:96
+#: src/app/routes.js:392 src/common/sort.js:29 src/component/navigation.vue:316
+#: src/options/options.js:275 src/page/settings/general.vue:96
 msgid "Favorites"
 msgstr "पसंदीदा"
 
-#: src/options/options.js:469
+#: src/options/options.js:479
 msgid "Feature Request"
 msgstr "महत्वपूर्ण लेख मांगना"
 
-#: src/locales.js:435
+#: src/locales.js:448
 msgid "Feature disabled"
 msgstr "सुविधा अक्षम है"
 
@@ -1910,7 +1912,7 @@ msgstr "सुविधा अक्षम है"
 msgid "Features"
 msgstr "विशेषताएँ"
 
-#: src/options/options.js:493
+#: src/options/options.js:503
 msgid "Female"
 msgstr "मादा"
 
@@ -1919,7 +1921,7 @@ msgstr "मादा"
 msgid "File"
 msgstr "फ़ाइल"
 
-#: src/app/routes.js:516
+#: src/app/routes.js:525
 msgid "File Browser"
 msgstr "फ़ाइल ब्राउज़र"
 
@@ -1927,33 +1929,35 @@ msgstr "फ़ाइल ब्राउज़र"
 msgid "File Conversion"
 msgstr "फ़ाइल रूपांतरण"
 
-#: src/component/album/toolbar.vue:182 src/component/photo/batch-edit.vue:621
+#: src/common/sort.js:8 src/component/album/toolbar.vue:192
+#: src/component/photo/batch-edit.vue:621
 #: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
-#: src/options/options.js:520
+#: src/options/options.js:530
 msgid "File Name"
 msgstr "फ़ाइल का नाम"
 
-#: src/component/album/toolbar.vue:183 src/options/options.js:521
+#: src/common/sort.js:9 src/component/album/toolbar.vue:193
+#: src/options/options.js:531
 msgid "File Size"
 msgstr "फ़ाइल का साइज़"
 
-#: src/locales.js:458
+#: src/locales.js:471
 msgid "File deleted"
 msgstr "फ़ाइल हटा दी गई"
 
-#: src/locales.js:403
+#: src/common/download.js:56 src/locales.js:416
 msgid "File not found"
 msgstr "फाइल नहीं मिली"
 
-#: src/locales.js:457
+#: src/locales.js:470
 msgid "File removed from stack"
 msgstr "स्टैक से फ़ाइल को निकाला गया"
 
-#: src/locales.js:404
+#: src/locales.js:417
 msgid "File too large"
 msgstr "बहुत बड़ी फाइल"
 
-#: src/locales.js:484
+#: src/locales.js:497
 msgid "File uploaded"
 msgstr "फ़ाइल अपलोड की गई"
 
@@ -1971,11 +1975,11 @@ msgstr "फ़ाइलें"
 msgid "Files with sequential names like 'IMG_1234 (2)' and 'IMG_1234 (3)' belong to the same picture."
 msgstr "क्रमिक नाम वाली फाइलें जैसे 'IMG_1234 (2)' या 'IMG_1234 कॉपी 2' एक ही फोटो से संबंधित हैं।"
 
-#: src/common/map.js:130
+#: src/common/map.js:143
 msgid "Find My Location"
 msgstr "मेरी लोकेशन खोजें"
 
-#: src/locales.js:251 src/locales.js:319
+#: src/locales.js:264 src/locales.js:332
 msgid "First page"
 msgstr "पहला पृष्ठ"
 
@@ -2004,7 +2008,7 @@ msgid "Folder is empty"
 msgstr "फ़ोल्डर खाली है"
 
 #: src/app/routes.js:372 src/component/navigation.vue:463
-#: src/options/options.js:270 src/page/settings/collections.vue:128
+#: src/options/options.js:280 src/page/settings/collections.vue:128
 #: src/page/settings/general.vue:111
 msgid "Folders"
 msgstr "फ़ोल्डर"
@@ -2038,7 +2042,7 @@ msgstr "पूर्ण आकार पूर्वावलोकन"
 msgid "Full-Size Preview (First Page)"
 msgstr "पूर्ण आकार पूर्वावलोकन (पहला पृष्ठ)"
 
-#: src/common/map.js:128 src/component/lightbox.vue:1659
+#: src/common/map.js:141 src/component/lightbox.vue:1659
 #: src/component/lightbox.vue:1660
 msgid "Fullscreen"
 msgstr "पूर्ण स्क्रीन"
@@ -2059,7 +2063,7 @@ msgstr "पूर्वावलोकन उत्पन्न करें"
 msgid "Generated"
 msgstr "जनरेट किया गया"
 
-#: src/component/photo/toolbar.vue:459
+#: src/component/photo/toolbar.vue:501
 msgid "Get Started"
 msgstr "शुरू हो जाओ"
 
@@ -2084,19 +2088,19 @@ msgstr "पृष्ठ पर जाएँ"
 msgid "Go to Page %{n}"
 msgstr "पृष्ठ %{n} पर जाएँ"
 
-#: src/locales.js:317
+#: src/locales.js:330
 msgid "Go to page {0}"
 msgstr "पृष्ठ {0} पर जाएं"
 
-#: src/options/options.js:454
+#: src/options/options.js:464
 msgid "Gold"
 msgstr "सोना"
 
-#: src/options/options.js:457
+#: src/options/options.js:467
 msgid "Green"
 msgstr "हरा"
 
-#: src/options/options.js:463
+#: src/options/options.js:473
 msgid "Grey"
 msgstr "धूसर"
 
@@ -2125,7 +2129,7 @@ msgstr "मदद समर्थन"
 msgid "Hidden"
 msgstr "छिपा हुआ"
 
-#: src/app/routes.js:531
+#: src/app/routes.js:540
 msgid "Hidden Files"
 msgstr "छिपी हुई फाइलें"
 
@@ -2161,7 +2165,7 @@ msgstr "निजी आइटमों को वैश्विक दृश�
 msgid "Hide the permanent scrollbar shown by some desktop browsers."
 msgstr "कुछ डेस्कटॉप ब्राउज़रों द्वारा दिखाए गए स्थायी स्क्रॉलबार को छिपाएँ।"
 
-#: src/options/options.js:387
+#: src/options/options.js:397
 msgid "High"
 msgstr "उच्च"
 
@@ -2169,12 +2173,12 @@ msgstr "उच्च"
 msgid "High Dynamic Range (HDR)"
 msgstr "उच्च गतिशील रेंज (एचडीआर)"
 
-#: src/options/options.js:310
+#: src/options/options.js:320
 msgid "Hybrid"
 msgstr "संकर"
 
 #: src/page/cluster/activity.vue:128 src/page/admin/activity.vue:127
-#: src/locales.js:377
+#: src/locales.js:390
 msgid "IP Address"
 msgstr "आईपी पता"
 
@@ -2185,7 +2189,7 @@ msgstr "यदि आप अपने प्रमाणक ऐप या डि
 #: src/common/util.js:951 src/common/util.js:993
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:246 src/model/file.js:205
-#: src/options/options.js:348
+#: src/options/options.js:358
 msgid "Image"
 msgstr "छवि"
 
@@ -2202,15 +2206,15 @@ msgstr "आयात"
 msgid "Import Faces from XMP"
 msgstr "XMP से चेहरे आयात करें"
 
-#: src/locales.js:470
+#: src/locales.js:483
 msgid "Import canceled"
 msgstr "आयात रद्द कर दिया गया"
 
-#: src/locales.js:469
+#: src/locales.js:482
 msgid "Import completed in %d s"
 msgstr "%d s में आयात पूरा हुआ"
 
-#: src/page/library/import.vue:205
+#: src/page/library/import.vue:207
 msgid "Import failed"
 msgstr "आयात विफल रहा"
 
@@ -2249,23 +2253,23 @@ msgstr "जारी रखने के लिए संग्रहण आक�
 msgid "Index"
 msgstr "सूची"
 
-#: src/page/library/index.vue:230 src/page/library/index.vue:236
+#: src/page/library/index.vue:233 src/page/library/index.vue:239
 msgid "Indexing"
 msgstr "इंडेक्सिंग"
 
-#: src/locales.js:474
+#: src/locales.js:487
 msgid "Indexing canceled"
 msgstr "अनुक्रमण रद्द किया गया"
 
-#: src/locales.js:471
+#: src/locales.js:484
 msgid "Indexing completed in %d s"
 msgstr "%d s में अनुक्रमण पूरा हुआ"
 
-#: src/page/library/index.vue:212
+#: src/page/library/index.vue:214
 msgid "Indexing failed"
 msgstr "अनुक्रमण विफल रहा"
 
-#: src/locales.js:473
+#: src/locales.js:486
 msgid "Indexing files in %s"
 msgstr "%s में फाइलों को अनुक्रमित करना"
 
@@ -2273,7 +2277,7 @@ msgstr "%s में फाइलों को अनुक्रमित क�
 msgid "Indexing media and sidecar files…"
 msgstr "मीडिया और साइडकार फ़ाइलों को अनुक्रमित करना …"
 
-#: src/locales.js:472
+#: src/locales.js:485
 msgid "Indexing originals..."
 msgstr "अनुक्रमण मूल ..।"
 
@@ -2287,7 +2291,7 @@ msgid "Inherit"
 msgstr "विरासत में लेना"
 
 #: src/component/cluster/node/groups.vue:146 src/options/admin.js:37
-#: src/options/admin.js:38 src/locales.js:387 src/options/auth.js:14
+#: src/options/admin.js:38 src/locales.js:400 src/options/auth.js:14
 msgid "Instance"
 msgstr "उदाहरण"
 
@@ -2301,11 +2305,11 @@ msgstr "इंस्टेंस तक पहुँच नहीं हो प�
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
-#: src/app/routes.js:261 src/locales.js:388
+#: src/app/routes.js:261 src/locales.js:401
 msgid "Instances"
 msgstr "उदाहरण"
 
-#: src/locales.js:447
+#: src/locales.js:460
 msgid "Insufficient storage"
 msgstr "अपर्याप्त भंडारण"
 
@@ -2337,7 +2341,7 @@ msgstr "अमान्य पता"
 msgid "Invalid country"
 msgstr "अमान्य देश"
 
-#: src/locales.js:440
+#: src/locales.js:453
 msgid "Invalid credentials"
 msgstr "अवैध प्रत्यय पत्र"
 
@@ -2346,11 +2350,11 @@ msgstr "अवैध प्रत्यय पत्र"
 msgid "Invalid date"
 msgstr "अमान्य तिथि"
 
-#: src/component/share/dialog.vue:205 src/locales.js:441
+#: src/component/share/dialog.vue:205 src/locales.js:454
 msgid "Invalid link"
 msgstr "अमान्य लिंक"
 
-#: src/locales.js:442
+#: src/locales.js:455
 msgid "Invalid name"
 msgstr "अमान्य नाम"
 
@@ -2359,11 +2363,11 @@ msgstr "अमान्य नाम"
 msgid "Invalid parameters"
 msgstr "अमान्य मापदण्ड"
 
-#: src/locales.js:434
+#: src/locales.js:447
 msgid "Invalid password, please try again"
 msgstr "अमान्य पासवर्ड, कृपया पुनः प्रयास करें"
 
-#: src/component/photo/edit/dialog.vue:294 src/model/thumb.js:272
+#: src/component/photo/edit/dialog.vue:298 src/model/thumb.js:272
 msgid "Invalid photo selected"
 msgstr "अमान्य फ़ोटो चयनित"
 
@@ -2371,7 +2375,7 @@ msgstr "अमान्य फ़ोटो चयनित"
 msgid "Invalid time"
 msgstr "अमान्य समय"
 
-#: src/locales.js:433
+#: src/locales.js:446
 msgid "Invalid verification code, please try again"
 msgstr "सत्यापन कोड अमान्य है, कृपया पुनः प्रयास करें"
 
@@ -2384,7 +2388,7 @@ msgstr "यह एक बार उपयोग होने वाला को
 msgid "Item"
 msgstr "मद"
 
-#: src/locales.js:247
+#: src/locales.js:260
 msgid "Items per page:"
 msgstr "प्रति पृष्ठ आइटम:"
 
@@ -2419,24 +2423,24 @@ msgstr "एलडीएपी/एडी"
 msgid "Label"
 msgstr "लेबल"
 
-#: src/locales.js:413
+#: src/locales.js:426
 msgid "Label not found"
 msgstr "लेबल नहीं मिला"
 
-#: src/locales.js:479
+#: src/locales.js:492
 msgid "Label saved"
 msgstr "लेबल सहेजा गया"
 
-#: src/component/cluster/node/overview.vue:63 src/app/routes.js:562
+#: src/component/cluster/node/overview.vue:63 src/app/routes.js:571
 #: src/component/lightbox/sidebar.vue:351 src/component/navigation.vue:436
 #: src/component/photo/batch-edit.vue:444
 #: src/component/photo/edit/dialog.vue:50
-#: src/component/photo/edit/dialog.vue:53 src/locales.js:352
-#: src/options/options.js:269 src/page/settings/general.vue:186
+#: src/component/photo/edit/dialog.vue:53 src/locales.js:365
+#: src/options/options.js:279 src/page/settings/general.vue:186
 msgid "Labels"
 msgstr "लेबल"
 
-#: src/component/label/clipboard.vue:131 src/locales.js:478
+#: src/component/label/clipboard.vue:131 src/locales.js:491
 msgid "Labels deleted"
 msgstr "लेबल हटा दिए गए"
 
@@ -2451,7 +2455,7 @@ msgid "Last Active"
 msgstr "अंतिम सक्रिय"
 
 #: src/page/admin/users.vue:202 src/page/admin/users.vue:312
-#: src/page/admin/users.vue:296 src/locales.js:362
+#: src/page/admin/users.vue:296 src/locales.js:375
 msgid "Last Login"
 msgstr "आखरी लॉगइन"
 
@@ -2464,7 +2468,7 @@ msgstr "अंतिम सिंक"
 msgid "Last Used"
 msgstr "अंतिम समय प्रयोग हुआ"
 
-#: src/locales.js:252 src/locales.js:320
+#: src/locales.js:265 src/locales.js:333
 msgid "Last page"
 msgstr "अंतिम पृष्ठ"
 
@@ -2496,11 +2500,11 @@ msgstr "कानूनी जानकारी"
 msgid "Lens"
 msgstr "लेंस"
 
-#: src/locales.js:415
+#: src/locales.js:428
 msgid "Lens not found"
 msgstr "लेंस नहीं मिला"
 
-#: src/app/routes.js:616 src/app/routes.js:632 src/app/routes.js:648
+#: src/app/routes.js:625 src/app/routes.js:641 src/app/routes.js:657
 #: src/component/navigation.vue:483 src/page/settings/general.vue:364
 msgid "Library"
 msgstr "पुस्तकालय"
@@ -2518,7 +2522,7 @@ msgstr "लाइसेंस"
 msgid "Like"
 msgstr "पसंद"
 
-#: src/options/options.js:456
+#: src/options/options.js:466
 msgid "Lime"
 msgstr "चूना"
 
@@ -2530,7 +2534,7 @@ msgstr "पहले %{n} फ़ाइलों को दिखाते हु
 msgid "Link"
 msgstr "संपर्क"
 
-#: src/component/album/toolbar.vue:65 src/component/photo/toolbar.vue:399
+#: src/component/album/toolbar.vue:75 src/component/photo/toolbar.vue:440
 msgid "List"
 msgstr "सूची"
 
@@ -2542,7 +2546,7 @@ msgstr "लिस्ट व्यू"
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
 #: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
-#: src/component/photo/view/mosaic.vue:67 src/options/options.js:356
+#: src/component/photo/view/mosaic.vue:67 src/options/options.js:366
 msgid "Live"
 msgstr "लाइव"
 
@@ -2554,15 +2558,15 @@ msgstr "लाइव तस्वीरें"
 msgid "Live Photos"
 msgstr "लाइव तस्वीरें"
 
-#: src/locales.js:334
+#: src/locales.js:347
 msgid "Load more"
 msgstr "और लोड करें"
 
-#: src/locales.js:229
+#: src/locales.js:242
 msgid "Loading items..."
 msgstr "आइटम लोड हो रहे हैं..।"
 
-#: src/locales.js:332
+#: src/locales.js:345
 msgid "Loading..."
 msgstr "लोड हो रहा है..।"
 
@@ -2570,7 +2574,7 @@ msgstr "लोड हो रहा है..।"
 msgid "Loading…"
 msgstr "लोड हो रहा है…"
 
-#: src/locales.js:368 src/options/auth.js:45 src/options/auth.js:51
+#: src/locales.js:381 src/options/auth.js:45 src/options/auth.js:51
 #: src/options/options.js:94 src/page/settings/general.vue:46
 msgid "Local"
 msgstr "स्थानीय"
@@ -2581,7 +2585,8 @@ msgid "Local Time"
 msgstr "स्थानीय समय"
 
 #: src/page/settings/account.vue:372 src/page/settings/account.vue:374
-#: src/common/util.js:995 src/component/album/edit/dialog.vue:38
+#: src/common/sort.js:35 src/common/util.js:995
+#: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
 #: src/component/photo/batch-edit.vue:596
@@ -2589,12 +2594,11 @@ msgstr "स्थानीय समय"
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
 #: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
-#: src/page/albums.vue:403 src/page/settings/account.vue:289
-#: src/page/settings/account.vue:291
+#: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "स्थान"
 
-#: src/common/map.js:131
+#: src/common/map.js:144
 msgid "Location Not Available"
 msgstr "स्थान उपलब्ध नहीं है"
 
@@ -2620,11 +2624,11 @@ msgstr "देशान्तर"
 msgid "Lost server connection"
 msgstr "सर्वर कनेक्शन खो गया"
 
-#: src/options/options.js:391
+#: src/options/options.js:401
 msgid "Low"
 msgstr "कम"
 
-#: src/options/options.js:450
+#: src/options/options.js:460
 msgid "Magenta"
 msgstr "मैजेंटा"
 
@@ -2632,7 +2636,7 @@ msgstr "मैजेंटा"
 msgid "Main Color"
 msgstr "मुखय रंग"
 
-#: src/options/options.js:492
+#: src/options/options.js:502
 msgid "Male"
 msgstr "पुरुष"
 
@@ -2655,11 +2659,11 @@ msgstr "नियमावली"
 msgid "Manual Upload"
 msgstr "मैनुअल अपलोड"
 
-#: src/common/map.js:134
+#: src/common/map.js:147
 msgid "Map"
 msgstr "नक्शा"
 
-#: src/common/map.js:135
+#: src/common/map.js:148
 msgid "Map Marker"
 msgstr "नक्शा चिह्नक"
 
@@ -2684,11 +2688,11 @@ msgid "Maximum number of accounts has been reached."
 msgstr "खातों की अधिकतम संख्या पहुँच गई है।"
 
 #: src/app/routes.js:399 src/component/navigation.vue:225
-#: src/options/options.js:262 src/page/settings/general.vue:126
+#: src/options/options.js:272 src/page/settings/general.vue:126
 msgid "Media"
 msgstr "मिडिया"
 
-#: src/options/options.js:285
+#: src/options/options.js:295
 msgid "Medium"
 msgstr "मध्यम"
 
@@ -2701,7 +2705,7 @@ msgid "Merge %{a} with %{b}?"
 msgstr "%{a} को %{b} के साथ मिलाएं?"
 
 #: src/page/cluster/activity.vue:129 src/page/admin/activity.vue:128
-#: src/locales.js:379
+#: src/locales.js:392
 msgid "Message"
 msgstr "संदेश"
 
@@ -2730,7 +2734,7 @@ msgid "Modified"
 msgstr "संशोधित"
 
 #: src/app/routes.js:333 src/component/navigation.vue:423
-#: src/options/options.js:268 src/page/settings/collections.vue:143
+#: src/options/options.js:278 src/page/settings/collections.vue:143
 #: src/page/settings/general.vue:171
 msgid "Moments"
 msgstr "लम्हें"
@@ -2741,7 +2745,7 @@ msgstr "एक रंग का"
 
 #: src/page/settings/account.vue:253 src/component/meta/datetime/dialog.vue:50
 #: src/component/photo/batch-edit.vue:217
-#: src/component/photo/edit/details.vue:67 src/component/photo/toolbar.vue:207
+#: src/component/photo/edit/details.vue:67 src/component/photo/toolbar.vue:238
 #: src/page/settings/account.vue:237
 msgid "Month"
 msgstr "महीना"
@@ -2750,12 +2754,12 @@ msgstr "महीना"
 msgid "More options"
 msgstr "अधिक विकल्प"
 
-#: src/component/album/toolbar.vue:66 src/component/photo/toolbar.vue:397
-#: src/component/photo/toolbar.vue:403
+#: src/component/album/toolbar.vue:76 src/component/photo/toolbar.vue:442
 msgid "Mosaic"
 msgstr "मौज़ेक"
 
-#: src/component/album/toolbar.vue:184 src/options/options.js:524
+#: src/common/sort.js:19 src/component/album/toolbar.vue:194
+#: src/options/options.js:534
 msgid "Most Relevant"
 msgstr "सबसे अधिक प्रासंगिक"
 
@@ -2763,7 +2767,7 @@ msgstr "सबसे अधिक प्रासंगिक"
 msgid "Move Files"
 msgstr "फ़ाइलें ले जाएँ"
 
-#: src/locales.js:476
+#: src/locales.js:489
 msgid "Moving files from %s"
 msgstr "%s से फाइल चल रही है"
 
@@ -2782,8 +2786,8 @@ msgstr "आवाज़ बंद करना"
 #: src/component/client/add/dialog.vue:61
 #: src/component/client/add/dialog.vue:62
 #: src/component/client/edit/dialog.vue:77
-#: src/component/client/edit/dialog.vue:78 src/common/util.js:991
-#: src/component/album/edit/dialog.vue:30
+#: src/component/client/edit/dialog.vue:78 src/common/sort.js:28
+#: src/common/util.js:991 src/component/album/edit/dialog.vue:30
 #: src/component/album/edit/dialog.vue:31
 #: src/component/input/chip-selector.vue:277
 #: src/component/label/edit/dialog.vue:30
@@ -2800,9 +2804,9 @@ msgstr "आवाज़ बंद करना"
 #: src/component/photo/edit/people.vue:51 src/component/photo/view/list.vue:43
 #: src/component/service/edit.vue:173 src/component/settings/apps.vue:118
 #: src/component/settings/apps.vue:282
-#: src/component/settings/connected-apps.vue:105 src/locales.js:346
-#: src/page/albums.vue:402 src/page/auth/login.vue:80
-#: src/page/people/new.vue:51 src/page/services.vue:179
+#: src/component/settings/connected-apps.vue:105 src/locales.js:359
+#: src/page/auth/login.vue:80 src/page/people/new.vue:51
+#: src/page/services.vue:179
 msgid "Name"
 msgstr "नाम"
 
@@ -2815,8 +2819,8 @@ msgstr "नाम बहुत लंबा"
 
 #: src/page/admin/users.vue:286 src/page/admin/users.vue:485
 #: src/component/client/edit/dialog.vue:440 src/page/admin/clients.vue:309
-#: src/page/admin/users.vue:429 src/options/options.js:428
-#: src/options/options.js:438 src/page/services.vue:253
+#: src/page/admin/users.vue:429 src/options/options.js:438
+#: src/options/options.js:448 src/page/services.vue:253
 msgid "Never"
 msgstr "कभी नहीँ"
 
@@ -2828,13 +2832,17 @@ msgstr "नई"
 msgid "New Password"
 msgstr "नया पासवर्ड"
 
-#: src/options/options.js:514 src/page/albums.vue:404
+#: src/common/sort.js:6 src/common/sort.js:32
+msgid "Newest"
+msgstr "नवीनतम"
+
+#: src/options/options.js:524
 msgid "Newest First"
 msgstr "नवीनतम पहले"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:127 src/component/pdf-viewer.vue:128
-#: src/locales.js:324
+#: src/locales.js:337
 msgid "Next"
 msgstr "अगला"
 
@@ -2842,19 +2850,19 @@ msgstr "अगला"
 msgid "Next Page"
 msgstr "अगला पृष्ठ"
 
-#: src/locales.js:271
+#: src/locales.js:284
 msgid "Next month"
 msgstr "अगले महीने"
 
-#: src/locales.js:249 src/locales.js:315
+#: src/locales.js:262 src/locales.js:328
 msgid "Next page"
 msgstr "अगला पृष्ठ"
 
-#: src/locales.js:283
+#: src/locales.js:296
 msgid "Next visual"
 msgstr "अगला दृश्य"
 
-#: src/locales.js:274
+#: src/locales.js:287
 msgid "Next year"
 msgstr "अगले साल"
 
@@ -2871,11 +2879,11 @@ msgstr "नहीं"
 msgid "No albums assigned"
 msgstr "कोई एल्बम असाइन नहीं किया गया"
 
-#: src/page/albums.vue:150 src/page/albums.vue:1112
+#: src/page/albums.vue:134 src/page/albums.vue:1125
 msgid "No albums found"
 msgstr "कोई एल्बम नहीं मिला"
 
-#: src/locales.js:437
+#: src/locales.js:450
 msgid "No albums selected"
 msgstr "कोई एल्बम नहीं चुना गया"
 
@@ -2883,17 +2891,17 @@ msgstr "कोई एल्बम नहीं चुना गया"
 msgid "No apps are connected to your account."
 msgstr "आपके खाते से कोई भी ऐप जुड़ा नहीं है।"
 
-#: src/locales.js:280
+#: src/locales.js:293
 msgid "No data available"
 msgstr "कोई डेटा मौजूद नहीं"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
 #: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
-#: src/locales.js:438
+#: src/locales.js:451
 msgid "No files available for download"
 msgstr "डाउनलोड के लिए कोई फाइल उपलब्ध नहीं है"
 
-#: src/locales.js:428
+#: src/locales.js:441
 msgid "No items selected"
 msgstr "कोई आइटम नहीं चुना गया"
 
@@ -2905,15 +2913,15 @@ msgstr "कोई लेबल निर्दिष्ट नहीं कि�
 msgid "No labels found"
 msgstr "कोई लेबल नहीं मिला"
 
-#: src/locales.js:436
+#: src/locales.js:449
 msgid "No labels selected"
 msgstr "कोई लेबल नहीं चुना गया"
 
-#: src/locales.js:228
+#: src/locales.js:241
 msgid "No matching records found"
 msgstr "कोई मेल खाता रिकॉर्ड नहीं मिला"
 
-#: src/locales.js:335
+#: src/locales.js:348
 msgid "No more"
 msgstr "अब और नहीं"
 
@@ -2925,8 +2933,8 @@ msgstr "कोई व्यक्ति नहीं मिला"
 
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
-#: src/page/album/photos.vue:24 src/page/album/photos.vue:627
-#: src/page/library/browse.vue:31 src/page/photos.vue:720
+#: src/page/album/photos.vue:24 src/page/album/photos.vue:625
+#: src/page/library/browse.vue:31 src/page/photos.vue:742
 #: src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "कोई चित्र नहीं मिला"
@@ -2976,11 +2984,11 @@ msgstr "इस इंस्टेंस पर कोई उपयोगकर�
 msgid "No warnings or error containing this keyword. Note that search is case-sensitive."
 msgstr "इस कीवर्ड से कोई चेतावनी या त्रुटि नहीं है। ध्यान दें कि खोज केस-संवेदी है।"
 
-#: src/locales.js:383
+#: src/locales.js:396
 msgid "Node"
 msgstr "नोड"
 
-#: src/locales.js:384
+#: src/locales.js:397
 msgid "Nodes"
 msgstr "नोड्स"
 
@@ -2990,7 +2998,7 @@ msgstr "नोड्स"
 msgid "Non-photographic and low-quality images require a review before they appear in search results."
 msgstr "गैर-फोटोग्राफिक और निम्न-गुणवत्ता वाली छवियों को खोज परिणामों में प्रदर्शित होने से पहले समीक्षा की आवश्यकता होती है।"
 
-#: src/options/auth.js:56 src/options/options.js:277 src/options/options.js:395
+#: src/options/auth.js:56 src/options/options.js:287 src/options/options.js:405
 msgid "None"
 msgstr "कोई नहीं"
 
@@ -2999,19 +3007,19 @@ msgstr "कोई नहीं"
 msgid "Not allowed"
 msgstr "अनुमति नहीं"
 
-#: src/locales.js:420
+#: src/locales.js:433
 msgid "Not available in public mode"
 msgstr "सार्वजनिक मोड में उपलब्ध नहीं है"
 
-#: src/locales.js:421
+#: src/locales.js:434
 msgid "Not available in read-only mode"
 msgstr "रीड ओनली मोड में उपलब्ध नहीं है"
 
-#: src/component/lightbox.vue:1173 src/locales.js:402
+#: src/component/lightbox.vue:1173 src/locales.js:415
 msgid "Not found"
 msgstr "नहीं मिला"
 
-#: src/locales.js:236
+#: src/locales.js:249
 msgid "Not sorted."
 msgstr "क्रमबद्ध नहीं।"
 
@@ -3050,15 +3058,15 @@ msgstr "यहां देखने के लिए अभी कुछ भी
 msgid "Nothing was found."
 msgstr "कुछ न मिला।"
 
-#: src/locales.js:224
+#: src/locales.js:237
 msgid "OK"
 msgstr "ठीक है"
 
-#: src/options/options.js:337
+#: src/options/options.js:347
 msgid "Offline"
 msgstr "ऑफलाइन"
 
-#: src/options/options.js:515 src/page/albums.vue:405
+#: src/options/options.js:525
 msgid "Oldest First"
 msgstr "सबसे पुराना पहले"
 
@@ -3070,19 +3078,19 @@ msgstr "विंडोज़ पर, कनेक्शन संवाद म�
 msgid "On-demand generation of thumbnails may cause high CPU and memory usage. It is not recommended for resource-constrained servers and NAS devices."
 msgstr "ऑन-डिमांड थंबनेल बनाने से CPU और मेमोरी का अधिक उपयोग हो सकता है। संसाधन-सीमित सर्वर और NAS डिवाइस के लिए इसकी अनुशंसा नहीं की जाती है।"
 
-#: src/options/options.js:434
+#: src/options/options.js:444
 msgid "Once a week"
 msgstr "सप्ताह मेँ एक बार"
 
-#: src/page/albums.vue:1114
+#: src/page/albums.vue:1127
 msgid "One album found"
 msgstr "एक एल्बम मिला"
 
-#: src/locales.js:460
+#: src/locales.js:473
 msgid "One entry added to %s"
 msgstr "एक प्रविष्टि %s में जोड़ी गई"
 
-#: src/locales.js:462
+#: src/locales.js:475
 msgid "One entry removed from %s"
 msgstr "%s से एक प्रविष्टि को हटाया गया"
 
@@ -3102,7 +3110,7 @@ msgstr "एक लेबल मिला"
 msgid "One person found"
 msgstr "एक व्यक्ति मिला"
 
-#: src/page/album/photos.vue:629 src/page/photos.vue:722
+#: src/page/album/photos.vue:627 src/page/photos.vue:744
 msgid "One picture found"
 msgstr "एक तस्वीर मिली"
 
@@ -3116,7 +3124,7 @@ msgstr "केवल स्थानीय रूप से प्रबंध�
 
 #: src/component/cluster/node/overview.vue:38
 #: src/component/cluster/node/overview.vue:44 src/page/cluster/nodes.vue:58
-#: src/locales.js:220 src/locales.js:345
+#: src/locales.js:233 src/locales.js:358
 msgid "Open"
 msgstr "खुला"
 
@@ -3128,7 +3136,7 @@ msgstr "डेस्कटॉप ब्राउज़र का उपयोग
 msgid "Open on Hover"
 msgstr "हॉवर करने पर खोलें"
 
-#: src/options/options.js:453
+#: src/options/options.js:463
 msgid "Orange"
 msgstr "संतरा"
 
@@ -3145,7 +3153,7 @@ msgid "Original"
 msgstr "मूल"
 
 #: src/component/photo/edit/files.vue:158 src/component/photo/edit/info.vue:60
-#: src/options/options.js:508
+#: src/options/options.js:518
 msgid "Original Name"
 msgstr "मूल नाम"
 
@@ -3154,17 +3162,17 @@ msgid "Original file names will be stored and indexed."
 msgstr "मूल फ़ाइल नाम संग्रहीत और अनुक्रमित किए जाएंगे।"
 
 #: src/component/navigation.vue:497 src/model/file.js:186
-#: src/options/options.js:480 src/page/library/browse.vue:7
+#: src/options/options.js:490 src/page/library/browse.vue:7
 #: src/page/settings/collections.vue:42 src/page/settings/content.vue:185
 #: src/page/settings/general.vue:379
 msgid "Originals"
 msgstr "मूल"
 
-#: src/locales.js:408
+#: src/locales.js:421
 msgid "Originals folder is empty"
 msgstr "मूल फ़ोल्डर खाली है"
 
-#: src/options/options.js:471 src/options/options.js:494
+#: src/options/options.js:481 src/options/options.js:504
 msgid "Other"
 msgstr "अन्य"
 
@@ -3173,11 +3181,11 @@ msgstr "अन्य"
 msgid "Our mission is to provide the most user- and privacy-friendly solution to keep your pictures organized and accessible."
 msgstr "हमारा मिशन आपके चित्रों को व्यवस्थित और सुलभ रखने के लिए सबसे अधिक उपयोगकर्ता- और गोपनीयता के अनुकूल समाधान प्रदान करना है।"
 
-#: src/options/options.js:322
+#: src/options/options.js:332
 msgid "Outdoor"
 msgstr "घर के बाहर"
 
-#: src/locales.js:309
+#: src/locales.js:322
 msgid "PM"
 msgstr "बजे"
 
@@ -3185,15 +3193,15 @@ msgstr "बजे"
 msgid "PNG Size Limit: %{n}px"
 msgstr "PNG आकार सीमा: %{n} px"
 
-#: src/locales.js:318
+#: src/locales.js:331
 msgid "Page {0}, Current page"
 msgstr "पृष्ठ {0}, वर्तमान पृष्ठ"
 
-#: src/component/photo/edit/files.vue:182 src/model/photo.js:1043
+#: src/component/photo/edit/files.vue:182 src/model/photo.js:1054
 msgid "Pages"
 msgstr "पृष्ठों"
 
-#: src/locales.js:314
+#: src/locales.js:327
 msgid "Pagination Navigation"
 msgstr "पृष्ठांकन नेविगेशन"
 
@@ -3223,7 +3231,7 @@ msgstr "कुछ चुनिंदा तस्वीरों का अं�
 msgid "Password"
 msgstr "कुंजिका"
 
-#: src/component/settings/password.vue:170 src/locales.js:468
+#: src/component/settings/password.vue:170 src/locales.js:481
 msgid "Password changed"
 msgstr "पासवर्ड बदला गया"
 
@@ -3231,7 +3239,7 @@ msgstr "पासवर्ड बदला गया"
 msgid "Pause"
 msgstr "रुकें"
 
-#: src/locales.js:424
+#: src/locales.js:437
 msgid "Payment required"
 msgstr "भुगतान आवश्यक है"
 
@@ -3239,10 +3247,10 @@ msgstr "भुगतान आवश्यक है"
 msgid "Pending"
 msgstr "लंबित"
 
-#: src/app/routes.js:577 src/app/routes.js:601
+#: src/app/routes.js:586 src/app/routes.js:610
 #: src/component/lightbox/sidebar.vue:178 src/component/navigation.vue:289
 #: src/component/navigation.vue:740 src/component/photo/edit/dialog.vue:59
-#: src/component/photo/edit/dialog.vue:62 src/options/options.js:264
+#: src/component/photo/edit/dialog.vue:62 src/options/options.js:274
 #: src/page/settings/general.vue:141
 msgid "People"
 msgstr "लोग"
@@ -3251,12 +3259,12 @@ msgstr "लोग"
 msgid "People you share a link with will be able to view public contents."
 msgstr "जिन लोगों के साथ आप लिंक साझा करते हैं, वे सार्वजनिक सामग्री देख पाएंगे।"
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:532
-#: src/locales.js:494
+#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
+#: src/locales.js:507
 msgid "Permanently deleted"
 msgstr "स्थायी रूप से हटा दिया गया"
 
-#: src/locales.js:423
+#: src/locales.js:436
 msgid "Permission denied"
 msgstr "अनुमति नहीं मिली"
 
@@ -3268,16 +3276,16 @@ msgstr "व्यक्ति"
 msgid "Person cover updated"
 msgstr "व्यक्ति कवर अपडेट किया गया"
 
-#: src/locales.js:483
+#: src/locales.js:496
 msgid "Person deleted"
 msgstr "व्यक्ति हटाया गया"
 
 #: src/component/photo/edit/people.vue:249
-#: src/component/photo/edit/people.vue:283 src/locales.js:418
+#: src/component/photo/edit/people.vue:283 src/locales.js:431
 msgid "Person not found"
 msgstr "व्यक्ति नहीं मिला"
 
-#: src/locales.js:482
+#: src/locales.js:495
 msgid "Person saved"
 msgstr "व्यक्ति बचाया"
 
@@ -3285,7 +3293,7 @@ msgstr "व्यक्ति बचाया"
 msgid "Personal"
 msgstr "निजी"
 
-#: src/model/photo.js:1530
+#: src/model/photo.js:1541
 msgid "Photo"
 msgstr "तस्वीर"
 
@@ -3306,11 +3314,11 @@ msgstr "तस्वीरें"
 msgid "Picture"
 msgstr "चित्र"
 
-#: src/options/options.js:519
+#: src/options/options.js:529
 msgid "Picture Title"
 msgstr "चित्र का शीर्षक"
 
-#: src/options/options.js:451
+#: src/options/options.js:461
 msgid "Pink"
 msgstr "गुलाबी"
 
@@ -3326,9 +3334,9 @@ msgstr "स्थान"
 msgid "Place & Time"
 msgstr "स्थान और समय"
 
-#: src/app/routes.js:476 src/app/routes.js:482 src/app/routes.js:488
-#: src/app/routes.js:503 src/component/navigation.vue:352
-#: src/component/navigation.vue:746 src/options/options.js:266
+#: src/app/routes.js:485 src/app/routes.js:491 src/app/routes.js:497
+#: src/app/routes.js:512 src/component/navigation.vue:352
+#: src/component/navigation.vue:746 src/options/options.js:276
 #: src/page/places.vue:7 src/page/settings/collections.vue:158
 #: src/page/settings/general.vue:424 src/page/settings/general.vue:508
 msgid "Places"
@@ -3354,7 +3362,7 @@ msgstr "कृपया कोई भी निजी, गैरकानून�
 msgid "Please don't upload photos containing offensive content."
 msgstr "कृपया आक्रामक सामग्री वाले फ़ोटो अपलोड न करें।"
 
-#: src/locales.js:422
+#: src/locales.js:435
 msgid "Please log in to your account"
 msgstr "कृपया अपने खाते लॉग इन करें"
 
@@ -3371,7 +3379,7 @@ msgid "Please wait…"
 msgstr "कृपया प्रतीक्षा करें…"
 
 #: src/component/cluster/node/groups.vue:150 src/options/admin.js:36
-#: src/locales.js:350 src/options/auth.js:16
+#: src/locales.js:363 src/options/auth.js:16
 msgid "Portal"
 msgstr "पोर्टल"
 
@@ -3413,7 +3421,7 @@ msgstr "छवियों का पूर्वावलोकन करें
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:115 src/component/pdf-viewer.vue:116
-#: src/locales.js:325
+#: src/locales.js:338
 msgid "Previous"
 msgstr "पहले का"
 
@@ -3421,19 +3429,19 @@ msgstr "पहले का"
 msgid "Previous Page"
 msgstr "पिछला पृष्ठ"
 
-#: src/locales.js:270
+#: src/locales.js:283
 msgid "Previous month"
 msgstr "पिछला महीना"
 
-#: src/locales.js:250 src/locales.js:316
+#: src/locales.js:263 src/locales.js:329
 msgid "Previous page"
 msgstr "पिछला पृष्ठ"
 
-#: src/locales.js:282
+#: src/locales.js:295
 msgid "Previous visual"
 msgstr "पिछला दृश्य"
 
-#: src/locales.js:273
+#: src/locales.js:286
 msgid "Previous year"
 msgstr "पिछला वर्ष"
 
@@ -3442,18 +3450,18 @@ msgstr "पिछला वर्ष"
 msgid "Primary"
 msgstr "मुख्य"
 
-#: src/app/routes.js:441 src/component/album/edit/dialog.vue:80
+#: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
 #: src/component/photo/batch-edit.vue:1564
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "निजी"
 
-#: src/locales.js:486
+#: src/locales.js:499
 msgid "Processing upload..."
 msgstr "अपलोड संसाधित किया जा रहा है..।"
 
-#: src/options/options.js:468
+#: src/options/options.js:478
 msgid "Product Feedback"
 msgstr "उत्पाद प्रतिक्रिया"
 
@@ -3461,7 +3469,7 @@ msgstr "उत्पाद प्रतिक्रिया"
 msgid "Projection"
 msgstr "प्रक्षेपण"
 
-#: src/options/options.js:449
+#: src/options/options.js:459
 msgid "Purple"
 msgstr "बैंगनी"
 
@@ -3473,7 +3481,7 @@ msgstr "गुणवत्ता फ़िल्टर"
 msgid "Quality Score"
 msgstr "गुणवत्ता स्कोर"
 
-#: src/locales.js:448
+#: src/locales.js:461
 msgid "Quota exceeded"
 msgstr "कोटा पूरा हो गया"
 
@@ -3488,11 +3496,11 @@ msgstr "कच्चा"
 msgid "Random"
 msgstr "बिना सोचे समझे"
 
-#: src/locales.js:329
+#: src/locales.js:342
 msgid "Rating {0} of {1}"
 msgstr "{1} में से {0} रेटिंग"
 
-#: src/common/util.js:953 src/options/options.js:352
+#: src/common/util.js:953 src/options/options.js:362
 msgid "Raw"
 msgstr "कच्चा"
 
@@ -3508,17 +3516,17 @@ msgstr "लोग मार्कर बनाने के लिए XMP मे
 msgid "Read-Only Mode"
 msgstr "पढ़ें- केवल मोड"
 
-#: src/component/album/toolbar.vue:183 src/options/options.js:516
-#: src/page/albums.vue:406
+#: src/common/sort.js:11 src/common/sort.js:36
+#: src/component/album/toolbar.vue:193 src/options/options.js:526
 msgid "Recently Added"
 msgstr "हाल ही में जोड़ा"
 
-#: src/options/options.js:517
+#: src/common/sort.js:15 src/options/options.js:527
 msgid "Recently Archived"
 msgstr "हाल ही में संग्रहीत"
 
-#: src/component/album/toolbar.vue:184 src/options/options.js:518
-#: src/page/albums.vue:407
+#: src/common/sort.js:12 src/common/sort.js:39
+#: src/component/album/toolbar.vue:194 src/options/options.js:528
 msgid "Recently Edited"
 msgstr "हाल ही में संपादित"
 
@@ -3535,7 +3543,7 @@ msgstr "मान्यता प्राप्त"
 msgid "Recovery Code"
 msgstr "पुनःप्राप्ति सांकेतिक अंक"
 
-#: src/options/options.js:452
+#: src/options/options.js:462
 msgid "Red"
 msgstr "लाल"
 
@@ -3553,14 +3561,14 @@ msgstr "इंटरफ़ेस एनिमेशन और मोशन इ�
 #: src/page/cluster/activity.vue:42 src/page/cluster/nodes.vue:26
 #: src/page/admin/activity.vue:42 src/page/admin/clients.vue:249
 #: src/page/admin/sessions.vue:336 src/page/admin/users.vue:342
-#: src/component/album/toolbar.vue:262 src/component/photo/toolbar.vue:439
-#: src/locales.js:343 src/page/albums.vue:488 src/page/labels.vue:270
+#: src/component/album/toolbar.vue:311 src/component/photo/toolbar.vue:481
+#: src/locales.js:356 src/page/albums.vue:472 src/page/labels.vue:270
 #: src/page/library/browse.vue:16 src/page/library/errors.vue:194
 #: src/page/people/new.vue:7 src/page/people/recognized.vue:35
 msgid "Refresh"
 msgstr "ताज़ा करना"
 
-#: src/app/routes.js:510 src/component/navigation.vue:330
+#: src/app/routes.js:519 src/component/navigation.vue:330
 #: src/component/navigation.vue:367
 msgid "Regions"
 msgstr "क्षेत्रों"
@@ -3569,7 +3577,7 @@ msgstr "क्षेत्रों"
 msgid "Register"
 msgstr "पंजीकरण करवाना"
 
-#: src/locales.js:449
+#: src/locales.js:462
 msgid "Registration disabled"
 msgstr "पंजीकरण अक्षम"
 
@@ -3598,7 +3606,7 @@ msgstr "रिमोट सिंक"
 msgid "Remove"
 msgstr "हटाना"
 
-#: src/component/photo/toolbar.vue:57
+#: src/component/photo/toolbar.vue:58
 msgid "Remove Location"
 msgstr "स्थान हटाएँ"
 
@@ -3618,15 +3626,15 @@ msgstr "सभी चयनित फ़ोटो से हटाएं"
 msgid "Remove imported files to save storage. Unsupported file types will never be deleted, they remain in their current location."
 msgstr "स्टोरेज को सेव करने के लिए इंपोर्टेड फाइल्स निकालें। असमर्थित फ़ाइल प्रकार कभी भी हटाए नहीं जाएंगे, वे अपने वर्तमान स्थान पर बने रहेंगे।"
 
-#: src/page/cluster/nodes.vue:108 src/locales.js:389
+#: src/page/cluster/nodes.vue:108 src/locales.js:402
 msgid "Remove the selected instance from the cluster registry?"
 msgstr "क्लस्टर रजिस्ट्री से चयनित इंस्टेंस को हटाएँ?"
 
-#: src/page/cluster/nodes.vue:270 src/locales.js:353
+#: src/page/cluster/nodes.vue:270 src/locales.js:366
 msgid "Removed"
 msgstr "निकाला गया"
 
-#: src/locales.js:475
+#: src/locales.js:488
 msgid "Removed %d files and %d photos"
 msgstr "%d फ़ाइलों और %d फ़ोटो को हटा दिया गया"
 
@@ -3635,7 +3643,7 @@ msgid "Removed %{name}"
 msgstr "%{name} हटाया गया"
 
 #: src/page/cluster/activity.vue:131 src/page/admin/activity.vue:130
-#: src/locales.js:380
+#: src/locales.js:393
 msgid "Repeated"
 msgstr "दोहराया गया"
 
@@ -3710,23 +3718,23 @@ msgstr "समीक्षा"
 #: src/page/admin/users.vue:301 src/component/client/add/dialog.vue:86
 #: src/component/client/edit/dialog.vue:100
 #: src/component/user/edit/dialog.vue:174 src/page/admin/clients.vue:213
-#: src/page/admin/users.vue:288 src/locales.js:363
+#: src/page/admin/users.vue:288 src/locales.js:376
 msgid "Role"
 msgstr "भूमिका"
 
-#: src/locales.js:364
+#: src/locales.js:377
 msgid "Roles"
 msgstr "भूमिकाएँ"
 
-#: src/component/cluster/node/overview.vue:81 src/locales.js:373
+#: src/component/cluster/node/overview.vue:81 src/locales.js:386
 msgid "Rotated"
 msgstr "घुमाया गया"
 
-#: src/locales.js:232
+#: src/locales.js:245
 msgid "Rows per page:"
 msgstr "प्रति पृष्ठ पंक्तियाँ:"
 
-#: src/options/options.js:316
+#: src/options/options.js:326
 msgid "Satellite"
 msgstr "उपग्रह"
 
@@ -3771,11 +3779,11 @@ msgstr "स्कैन"
 #: src/component/client/edit/dialog.vue:303 src/component/client/scope.vue:10
 #: src/page/admin/clients.vue:214 src/page/admin/sessions.vue:296
 #: src/component/settings/apps.vue:135 src/component/settings/apps.vue:284
-#: src/component/settings/connected-apps.vue:106 src/locales.js:366
+#: src/component/settings/connected-apps.vue:106 src/locales.js:379
 msgid "Scope"
 msgstr "दायरा"
 
-#: src/locales.js:367
+#: src/locales.js:380
 msgid "Scopes"
 msgstr "कार्यक्षेत्र"
 
@@ -3784,8 +3792,8 @@ msgstr "कार्यक्षेत्र"
 #: src/page/cluster/nodes.vue:13 src/page/admin/activity.vue:13
 #: src/page/admin/clients.vue:13 src/component/meta/location/dialog.vue:60
 #: src/component/navigation.vue:91 src/component/navigation.vue:728
-#: src/component/photo/toolbar.vue:32 src/locales.js:342
-#: src/options/options.js:260 src/page/albums.vue:19 src/page/labels.vue:15
+#: src/component/photo/toolbar.vue:32 src/locales.js:355
+#: src/options/options.js:270 src/page/albums.vue:19 src/page/labels.vue:15
 #: src/page/library/errors.vue:18 src/page/people/recognized.vue:14
 #: src/page/places.vue:22 src/page/services.vue:15
 #: src/page/settings/content.vue:117
@@ -3796,8 +3804,8 @@ msgstr "खोज"
 msgid "Search Filters"
 msgstr "खोज फ़िल्टर"
 
-#: src/component/album/toolbar.vue:16 src/component/album/toolbar.vue:17
-#: src/component/album/toolbar.vue:39
+#: src/component/album/toolbar.vue:17 src/component/album/toolbar.vue:18
+#: src/component/album/toolbar.vue:49
 msgid "Search This Album"
 msgstr ""
 
@@ -3825,7 +3833,7 @@ msgstr "सुरक्षा और पहुंच"
 msgid "Select"
 msgstr "चुनें"
 
-#: src/locales.js:310
+#: src/locales.js:323
 msgid "Select Time"
 msgstr "समय चुनें"
 
@@ -3833,23 +3841,23 @@ msgstr "समय चुनें"
 msgid "Select a source folder to import files…"
 msgstr "फ़ाइलें आयात करने के लिए स्रोत फ़ोल्डर चुनें…"
 
-#: src/locales.js:241
+#: src/locales.js:254
 msgid "Select all"
 msgstr "सभी चुनें"
 
-#: src/locales.js:264
+#: src/locales.js:277
 msgid "Select date"
 msgstr "तारीख़ चुनें"
 
-#: src/locales.js:261
+#: src/locales.js:274
 msgid "Select dates"
 msgstr "तिथियाँ चुनें"
 
-#: src/locales.js:242
+#: src/locales.js:255
 msgid "Select group"
 msgstr "समूह चुनें"
 
-#: src/locales.js:275
+#: src/locales.js:288
 msgid "Select month"
 msgstr "महीना चुनें"
 
@@ -3868,7 +3876,7 @@ msgstr "लेबल चुनें या बनाएँ"
 msgid "Select or drop files to upload…"
 msgstr "अपलोड करने के लिए फ़ाइलें चुनें या छोड़ें…"
 
-#: src/locales.js:240
+#: src/locales.js:253
 msgid "Select row"
 msgstr "पंक्ति चुनें"
 
@@ -3880,7 +3888,7 @@ msgstr "अपलोड करने के लिए फ़ाइलें च�
 msgid "Select the folder to be indexed…"
 msgstr "अनुक्रमित करने के लिए फ़ोल्डर का चयन करें…"
 
-#: src/locales.js:272
+#: src/locales.js:285
 msgid "Select year"
 msgstr "वर्ष चुनें"
 
@@ -3892,27 +3900,27 @@ msgstr "चयनित"
 msgid "Selection"
 msgstr "चयन"
 
-#: src/locales.js:459
+#: src/locales.js:472
 msgid "Selection added to %s"
 msgstr "चयन %s में जोड़ा गया"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:488
+#: src/component/photo/clipboard.vue:252 src/locales.js:501
 msgid "Selection approved"
 msgstr "चयन को संग्रहीत किया गया"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:489
+#: src/component/photo/clipboard.vue:283 src/locales.js:502
 msgid "Selection archived"
 msgstr "चयन को संग्रहीत किया गया"
 
-#: src/locales.js:491
+#: src/locales.js:504
 msgid "Selection marked as private"
 msgstr "चयन निजी के रूप में चिह्नित"
 
-#: src/locales.js:409
+#: src/locales.js:422
 msgid "Selection not found"
 msgstr "चयन नहीं मिला"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:490
+#: src/component/photo/clipboard.vue:319 src/locales.js:503
 msgid "Selection restored"
 msgstr "चयन बहाल"
 
@@ -3920,7 +3928,7 @@ msgstr "चयन बहाल"
 msgid "Sequential Name"
 msgstr "अनुक्रमिक नाम"
 
-#: src/options/admin.js:39 src/locales.js:385 src/options/auth.js:15
+#: src/options/admin.js:39 src/locales.js:398 src/options/auth.js:15
 msgid "Service"
 msgstr "सेवा"
 
@@ -3928,12 +3936,12 @@ msgstr "सेवा"
 msgid "Service URL"
 msgstr "सेवा URL"
 
-#: src/component/navigation.vue:569 src/locales.js:386
+#: src/component/navigation.vue:569 src/locales.js:399
 #: src/page/settings/general.vue:320
 msgid "Services"
 msgstr "सेवाएं"
 
-#: src/locales.js:369 src/model/session.js:83 src/options/auth.js:75
+#: src/locales.js:382 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
 msgid "Session"
 msgstr "सत्र"
@@ -3945,7 +3953,7 @@ msgstr "सत्र आईडी"
 
 #: src/page/admin.vue:67 src/component/navigation.vue:252
 #: src/component/navigation.vue:479 src/page/admin.vue:77
-#: src/page/admin/clients.vue:217 src/locales.js:370
+#: src/page/admin/clients.vue:217 src/locales.js:383
 msgid "Sessions"
 msgstr "सत्र"
 
@@ -3959,15 +3967,15 @@ msgstr "कवर छवि के रूप में सेट करें"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
-#: src/app/routes.js:206 src/app/routes.js:665 src/app/routes.js:677
-#: src/app/routes.js:689 src/app/routes.js:706 src/app/routes.js:718
-#: src/app/routes.js:738 src/component/navigation.vue:533
-#: src/component/navigation.vue:706 src/options/options.js:271
+#: src/app/routes.js:206 src/app/routes.js:674 src/app/routes.js:686
+#: src/app/routes.js:698 src/app/routes.js:715 src/app/routes.js:727
+#: src/app/routes.js:747 src/component/navigation.vue:533
+#: src/component/navigation.vue:706 src/options/options.js:281
 msgid "Settings"
 msgstr "समायोजन"
 
 #: src/page/settings/account.vue:558 src/page/settings/account.vue:587
-#: src/component/settings/passcode.vue:378 src/locales.js:467
+#: src/component/settings/passcode.vue:378 src/locales.js:480
 #: src/page/settings/account.vue:466 src/page/settings/account.vue:495
 msgid "Settings saved"
 msgstr "सेटिंग्स को सहेजा गया"
@@ -3978,11 +3986,11 @@ msgstr "सेट अप"
 
 #: src/page/cluster/activity.vue:36 src/page/cluster/activity.vue:127
 #: src/page/admin/activity.vue:36 src/page/admin/activity.vue:126
-#: src/locales.js:374
+#: src/locales.js:387
 msgid "Severity"
 msgstr "गंभीरता"
 
-#: src/component/album/clipboard.vue:24 src/component/album/toolbar.vue:281
+#: src/component/album/clipboard.vue:24 src/component/album/toolbar.vue:330
 #: src/component/photo/clipboard.vue:24 src/page/settings/general.vue:305
 msgid "Share"
 msgstr "शेयर"
@@ -3991,7 +3999,7 @@ msgstr "शेयर"
 msgid "Share %{s}"
 msgstr "%{s} साझा करें"
 
-#: src/options/options.js:509
+#: src/options/options.js:519
 msgid "Share Friendly"
 msgstr "मित्रतापूर्ण साझा करें"
 
@@ -4015,11 +4023,11 @@ msgstr "कैप्शन दिखाएं"
 msgid "Show Important Only"
 msgstr "केवल महत्वपूर्ण दिखाएँ"
 
-#: src/component/album/header.vue:11
+#: src/component/album/header.vue:10
 msgid "Show Less"
 msgstr ""
 
-#: src/component/album/header.vue:11
+#: src/component/album/header.vue:10
 msgid "Show More"
 msgstr ""
 
@@ -4113,7 +4121,7 @@ msgstr "साइन इन करें"
 msgid "Similar"
 msgstr "समान"
 
-#: src/component/cluster/node/overview.vue:36 src/locales.js:378
+#: src/component/cluster/node/overview.vue:36 src/locales.js:391
 msgid "Site URL"
 msgstr "साइट URL"
 
@@ -4126,7 +4134,7 @@ msgstr "आकार"
 msgid "Slideshow"
 msgstr "स्लाइड शो"
 
-#: src/options/options.js:289
+#: src/options/options.js:299
 msgid "Slow"
 msgstr "धीरे"
 
@@ -4155,19 +4163,20 @@ msgstr "कुछ एल्बम अपडेट नहीं किए जा 
 msgid "Some files could not be exported. Please try again."
 msgstr "कुछ फ़ाइलें निर्यात नहीं की जा सकीं। कृपया फिर से प्रयास करें।"
 
-#: src/component/client/edit/dialog.vue:162 src/component/lightbox.vue:1277
-#: src/component/settings/connected-apps.vue:115 src/locales.js:397
+#: src/component/client/edit/dialog.vue:162 src/common/download.js:56
+#: src/component/lightbox.vue:1277
+#: src/component/settings/connected-apps.vue:115 src/locales.js:410
 #: src/page/auth/consent.vue:216 src/page/auth/consent.vue:226
 msgid "Something went wrong, try again"
 msgstr "कुछ गलत हुआ है, दोबारा कोशिश करें"
 
-#: src/component/album/edit/dialog.vue:67 src/component/album/toolbar.vue:42
-#: src/component/photo/toolbar.vue:169 src/page/albums.vue:107
-#: src/page/settings/collections.vue:101
+#: src/common/sort.js:79 src/common/sort.js:81
+#: src/component/album/edit/dialog.vue:67 src/component/album/toolbar.vue:52
+#: src/component/sort/menu.vue:20 src/page/settings/collections.vue:101
 msgid "Sort Order"
 msgstr "क्रमबद्ध आदेश"
 
-#: src/locales.js:244
+#: src/locales.js:257
 msgid "Sort by"
 msgstr "इसके अनुसार क्रमबद्ध करें"
 
@@ -4183,11 +4192,11 @@ msgstr "फोटो संख्या के अनुसार क्रम�
 msgid "Sort by Relevance"
 msgstr "प्रासंगिकता के आधार पर क्रमबद्ध करें"
 
-#: src/locales.js:235
+#: src/locales.js:248
 msgid "Sorted ascending."
 msgstr "आरोही क्रम में क्रमबद्ध।"
 
-#: src/locales.js:234
+#: src/locales.js:247
 msgid "Sorted descending."
 msgstr "अवरोही क्रम में क्रमबद्ध।"
 
@@ -4246,7 +4255,7 @@ msgstr "कास्ट करना बंद करो"
 msgid "Storage"
 msgstr "भंडारण"
 
-#: src/options/options.js:304
+#: src/options/options.js:314
 msgid "Streets"
 msgstr "सड़कें"
 
@@ -4258,15 +4267,15 @@ msgstr "सड़कें"
 msgid "Subject"
 msgstr "विषय"
 
-#: src/locales.js:481
+#: src/locales.js:494
 msgid "Subject deleted"
 msgstr "विषय हटा दिया गया"
 
-#: src/locales.js:417
+#: src/locales.js:430
 msgid "Subject not found"
 msgstr "विषय नहीं मिला"
 
-#: src/locales.js:480
+#: src/locales.js:493
 msgid "Subject saved"
 msgstr "विषय सहेजा गया"
 
@@ -4274,7 +4283,7 @@ msgstr "विषय सहेजा गया"
 msgid "Successfully Connected"
 msgstr "सफलतापूर्वक कनेक्ट किया गया"
 
-#: src/component/settings/passcode.vue:363 src/locales.js:497
+#: src/component/settings/passcode.vue:363 src/locales.js:510
 msgid "Successfully activated"
 msgstr "सफलतापूर्वक सक्रिय किया गया"
 
@@ -4285,7 +4294,7 @@ msgstr "सफलतापूर्वक सक्रिय किया गय
 msgid "Successfully deleted"
 msgstr "सफलतापूर्वक हटा दिया गया"
 
-#: src/component/settings/passcode.vue:335 src/locales.js:496
+#: src/component/settings/passcode.vue:335 src/locales.js:509
 msgid "Successfully verified"
 msgstr "सफलतापूर्वक सत्यापित"
 
@@ -4321,11 +4330,11 @@ msgstr "कच्ची छवियों को सिंक करें"
 msgid "Taken"
 msgstr "लिया"
 
-#: src/options/options.js:458
+#: src/options/options.js:468
 msgid "Teal"
 msgstr "टील"
 
-#: src/options/options.js:328
+#: src/options/options.js:338
 msgid "Terrain"
 msgstr "इलाके"
 
@@ -4354,7 +4363,7 @@ msgstr "उदाहरण ने क्लस्टर क्रेडेंश
 msgid "The instance returned an unexpected redirect."
 msgstr "उदाहरण ने एक अप्रत्याशित रीडायरेक्ट लौटाया।"
 
-#: src/locales.js:444
+#: src/locales.js:457
 msgid "The wakeup interval is %s, but must be 1h or less"
 msgstr "वेकअप अंतराल %s है, लेकिन 1h या उससे कम होना चाहिए"
 
@@ -4362,7 +4371,7 @@ msgstr "वेकअप अंतराल %s है, लेकिन 1h या 
 msgid "Their format may not be supported, they haven't been converted to JPEG yet or there are duplicates."
 msgstr "उनके प्रारूप का समर्थन नहीं किया जा सकता है, वे अभी तक जेपीईजी में परिवर्तित नहीं हुए हैं या डुप्लिकेट हैं।"
 
-#: src/component/cluster/node/overview.vue:33 src/locales.js:351
+#: src/component/cluster/node/overview.vue:33 src/locales.js:364
 #: src/page/settings/general.vue:18
 msgid "Theme"
 msgstr "विषय"
@@ -4391,7 +4400,7 @@ msgid "This mounts the originals folder as a network drive and allows you to ope
 msgstr "यह मूल फ़ोल्डर को नेटवर्क ड्राइव के रूप में मापता है और आपको अपने कंप्यूटर या स्मार्टफोन से फ़ाइलों को खोलने, संपादित करने और हटाने की अनुमति देता है जैसे कि वे स्थानीय थे।"
 
 #: src/page/cluster/activity.vue:126 src/page/admin/activity.vue:125
-#: src/locales.js:376
+#: src/locales.js:389
 msgid "Time"
 msgstr "समय"
 
@@ -4405,8 +4414,8 @@ msgstr "समय क्षेत्र"
 msgid "Timeout"
 msgstr "समय समाप्त"
 
-#: src/common/util.js:1011 src/component/album/toolbar.vue:182
-#: src/component/photo/view/list.vue:34
+#: src/common/sort.js:7 src/common/util.js:1011
+#: src/component/album/toolbar.vue:192 src/component/photo/view/list.vue:34
 msgid "Title"
 msgstr "शीर्षक"
 
@@ -4449,15 +4458,15 @@ msgstr "किसी नए प्रमाणक ऐप या डिवाइ�
 msgid "To upgrade, you can either enter an activation code or click \"Register\" to sign up on our website:"
 msgstr "अपग्रेड करने के लिए, आप या तो एक सक्रियण कोड दर्ज कर सकते हैं या हमारी वेबसाइट पर साइन अप करने के लिए \"रजिस्टर\" पर क्लिक कर सकते हैं:"
 
-#: src/locales.js:290
+#: src/locales.js:303
 msgid "Today"
 msgstr "आज"
 
-#: src/locales.js:277
+#: src/locales.js:290
 msgid "Today, {0}"
 msgstr "आज, {0}"
 
-#: src/common/map.js:127
+#: src/common/map.js:140
 msgid "Toggle Attribution"
 msgstr "लेखन श्रेय चालू/बंद करें"
 
@@ -4465,7 +4474,8 @@ msgstr "लेखन श्रेय चालू/बंद करें"
 msgid "Toggle Thumbnails"
 msgstr "थंबनेल टॉगल करें"
 
-#: src/component/album/toolbar.vue:58 src/component/photo/toolbar.vue:63
+#: src/component/album/toolbar.vue:68 src/component/photo/toolbar.vue:67
+#: src/component/photo/toolbar.vue:68 src/component/photo/toolbar.vue:96
 msgid "Toggle View"
 msgstr "टॉगल दृश्य"
 
@@ -4482,17 +4492,17 @@ msgstr "टोकन सीमा"
 msgid "Too many files selected"
 msgstr "बहुत सारी फ़ाइलें चयनित"
 
-#: src/common/api.js:172 src/locales.js:446
+#: src/common/api.js:172 src/locales.js:459
 msgid "Too many requests"
 msgstr "बहुत अधिक अनुरोध"
 
-#: src/component/photo/toolbar.vue:467 src/page/library/errors.vue:204
+#: src/component/photo/toolbar.vue:509 src/page/library/errors.vue:204
 msgid "Troubleshooting"
 msgstr "समस्या निवारण"
 
 #: src/component/photo/view/cards.vue:12 src/component/photo/view/list.vue:12
 #: src/component/photo/view/list.vue:190 src/component/photo/view/mosaic.vue:12
-#: src/page/albums.vue:153 src/page/labels.vue:53
+#: src/page/albums.vue:137 src/page/labels.vue:53
 #: src/page/people/recognized.vue:58
 msgid "Try again using other filters or keywords."
 msgstr "अन्य फ़िल्टर या कीवर्ड का उपयोग करके फिर से प्रयास करें।"
@@ -4504,7 +4514,7 @@ msgstr "आपके खाते के लिए दो-कारक प्र
 #: src/component/photo/batch-edit.vue:357
 #: src/component/photo/edit/files.vue:166
 #: src/component/photo/edit/files.vue:443 src/component/photo/edit/info.vue:21
-#: src/component/service/edit.vue:213
+#: src/component/photo/toolbar.vue:141 src/component/service/edit.vue:213
 msgid "Type"
 msgstr "प्रकार"
 
@@ -4512,11 +4522,11 @@ msgstr "प्रकार"
 msgid "URL"
 msgstr "यूआरएल"
 
-#: src/component/album/toolbar.vue:358
+#: src/component/album/toolbar.vue:407
 msgid "Unable to delete"
 msgstr "हटाने में असमर्थ"
 
-#: src/locales.js:398
+#: src/locales.js:411
 msgid "Unable to do that"
 msgstr "ऐसा करने में असमर्थ"
 
@@ -4554,11 +4564,11 @@ msgstr "एक अलग पहचान"
 #: src/component/photo/edit/details.vue:46
 #: src/component/photo/edit/details.vue:68
 #: src/component/photo/edit/details.vue:89
-#: src/component/photo/edit/details.vue:438 src/component/photo/toolbar.vue:385
-#: src/model/album.js:178 src/model/photo.js:413 src/model/photo.js:952
-#: src/model/photo.js:977 src/model/photo.js:1000 src/model/photo.js:1007
-#: src/model/photo.js:1079 src/model/photo.js:1087 src/model/photo.js:1169
-#: src/model/photo.js:1191 src/model/photo.js:1228 src/model/photo.js:1258
+#: src/component/photo/edit/details.vue:438 src/component/photo/toolbar.vue:427
+#: src/model/album.js:178 src/model/photo.js:413 src/model/photo.js:963
+#: src/model/photo.js:988 src/model/photo.js:1011 src/model/photo.js:1018
+#: src/model/photo.js:1090 src/model/photo.js:1098 src/model/photo.js:1180
+#: src/model/photo.js:1202 src/model/photo.js:1239 src/model/photo.js:1269
 #: src/model/user.js:138 src/options/options.js:61 src/options/options.js:107
 #: src/options/options.js:125 src/options/options.js:142
 #: src/options/options.js:156 src/options/options.js:168
@@ -4572,7 +4582,7 @@ msgstr "अनजान"
 msgid "Unknown App"
 msgstr "अज्ञात ऐप"
 
-#: src/page/photos.vue:455
+#: src/page/photos.vue:437
 msgid "Unknown location"
 msgstr "अज्ञात स्थान"
 
@@ -4590,15 +4600,15 @@ msgstr "अवर्गीकृत"
 msgid "Unstack"
 msgstr "अनस्टैक"
 
-#: src/locales.js:405
+#: src/locales.js:418
 msgid "Unsupported"
 msgstr "असमर्थित"
 
-#: src/locales.js:407
+#: src/locales.js:420
 msgid "Unsupported format"
 msgstr "असमर्थित प्रारूप"
 
-#: src/locales.js:406
+#: src/locales.js:419
 msgid "Unsupported type"
 msgstr "असमर्थित प्रकार"
 
@@ -4607,15 +4617,15 @@ msgstr "असमर्थित प्रकार"
 msgid "Updated"
 msgstr "अपडेट किया गया"
 
-#: src/page/library/index.vue:247
+#: src/page/library/index.vue:250
 msgid "Updating faces"
 msgstr "चेहरे अपडेट करना"
 
-#: src/page/library/index.vue:253
+#: src/page/library/index.vue:256
 msgid "Updating index"
 msgstr "इंडेक्स अपडेट कर रहा है"
 
-#: src/page/library/index.vue:245
+#: src/page/library/index.vue:248
 msgid "Updating moments"
 msgstr "पल-पल का अपडेट"
 
@@ -4624,11 +4634,11 @@ msgstr "पल-पल का अपडेट"
 msgid "Updating picture…"
 msgstr "चित्र अपडेट किया जा रहा है…"
 
-#: src/page/library/index.vue:249
+#: src/page/library/index.vue:252
 msgid "Updating previews"
 msgstr "पूर्वावलोकन अपडेट करना"
 
-#: src/page/library/index.vue:243
+#: src/page/library/index.vue:246
 msgid "Updating stacks"
 msgstr "ढेर अद्यतन कर रहा है"
 
@@ -4645,10 +4655,10 @@ msgstr "उन्नत करना"
 msgid "Upgrade Now"
 msgstr "अभी अपग्रेड करें"
 
-#: src/component/album/toolbar.vue:291 src/component/navigation.vue:714
-#: src/component/photo/toolbar.vue:449 src/component/service/upload.vue:63
+#: src/component/album/toolbar.vue:340 src/component/navigation.vue:714
+#: src/component/photo/toolbar.vue:491 src/component/service/upload.vue:63
 #: src/component/upload/dialog.vue:132 src/component/upload/dialog.vue:196
-#: src/page/albums.vue:498 src/page/labels.vue:325
+#: src/page/albums.vue:482 src/page/labels.vue:325
 #: src/page/library/import.vue:71 src/page/services.vue:180
 #: src/page/settings/general.vue:215
 msgid "Upload"
@@ -4678,11 +4688,11 @@ msgid "Upload complete. Indexing…"
 msgstr "अपलोड पूरा हुआ। अनुक्रमण …"
 
 #: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:484
-#: src/component/upload/dialog.vue:531 src/locales.js:426
+#: src/component/upload/dialog.vue:531 src/locales.js:439
 msgid "Upload failed"
 msgstr "अपलोड विफल"
 
-#: src/locales.js:487
+#: src/locales.js:500
 msgid "Upload has been processed"
 msgstr "अपलोड संसाधित हो गया है"
 
@@ -4690,7 +4700,7 @@ msgstr "अपलोड संसाधित हो गया है"
 msgid "Upload local files"
 msgstr "स्थानीय फ़ाइलें अपलोड करें"
 
-#: src/locales.js:425
+#: src/locales.js:438
 msgid "Upload might be offensive"
 msgstr "अपलोड आपत्तिजनक हो सकता है"
 
@@ -4698,7 +4708,7 @@ msgstr "अपलोड आपत्तिजनक हो सकता है"
 msgid "Upload started"
 msgstr "अपलोड शुरू हो गया है"
 
-#: src/locales.js:427
+#: src/locales.js:440
 msgid "Upload to %s failed"
 msgstr "%s पर अपलोड विफल रहा"
 
@@ -4739,7 +4749,7 @@ msgstr "सहायता के लिए अपना पुनर्प्�
 #: src/component/cluster/node/overview.vue:77 src/model/cluster-instance.js:32
 #: src/page/admin/sessions.vue:140 src/page/admin/sessions.vue:296
 #: src/component/client/edit/dialog.vue:135 src/page/admin/sessions.vue:294
-#: src/locales.js:356 src/model/user.js:498 src/options/auth.js:9
+#: src/locales.js:369 src/model/user.js:529 src/options/auth.js:9
 msgid "User"
 msgstr "उपयोगकर्ता"
 
@@ -4751,7 +4761,7 @@ msgstr "उपयोगकर्ता गाइड"
 msgid "User Interface"
 msgstr "प्रयोक्ता इंटरफ़ेस"
 
-#: src/locales.js:412
+#: src/locales.js:425
 msgid "User not found"
 msgstr "उपयोगकर्ता नहीं मिला"
 
@@ -4761,7 +4771,7 @@ msgstr "उपयोगकर्ता नहीं मिला"
 #: src/page/admin/users.vue:299 src/component/client/edit/dialog.vue:302
 #: src/page/admin/users.vue:286 src/common/form.js:293
 #: src/component/service/add.vue:38 src/component/service/edit.vue:179
-#: src/locales.js:347
+#: src/locales.js:360
 msgid "Username"
 msgstr "उपयोगकर्ता नाम"
 
@@ -4769,14 +4779,14 @@ msgstr "उपयोगकर्ता नाम"
 msgid "Username may only contain ASCII characters"
 msgstr "उपयोगकर्ता नाम में केवल ASCII अक्षर हो सकते हैं।"
 
-#: src/component/navigation.vue:555 src/locales.js:357
+#: src/component/navigation.vue:555 src/locales.js:370
 msgid "Users"
 msgstr "उपयोगकर्ताओं"
 
 #: src/common/util.js:963 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
 #: src/component/photo/view/cards.vue:239
-#: src/component/photo/view/mosaic.vue:69 src/options/options.js:372
+#: src/component/photo/view/mosaic.vue:69 src/options/options.js:382
 msgid "Vector"
 msgstr "वेक्टर"
 
@@ -4792,11 +4802,11 @@ msgstr "सत्यापन कोड"
 msgid "Verified"
 msgstr "सत्यापित"
 
-#: src/locales.js:450
+#: src/locales.js:463
 msgid "Verified email required"
 msgstr "ईमेल सत्यापन आवश्यक है"
 
-#: src/component/cluster/node/overview.vue:29 src/locales.js:349
+#: src/component/cluster/node/overview.vue:29 src/locales.js:362
 msgid "Version"
 msgstr "संस्करण"
 
@@ -4806,11 +4816,12 @@ msgstr "संस्करण"
 #: src/component/photo/view/cards.vue:122
 #: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
-#: src/model/photo.js:1103 src/model/photo.js:1121 src/options/options.js:360
+#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:370
 msgid "Video"
 msgstr "वीडियो"
 
-#: src/component/album/toolbar.vue:183 src/options/options.js:522
+#: src/common/sort.js:10 src/component/album/toolbar.vue:193
+#: src/options/options.js:532
 msgid "Video Duration"
 msgstr "वीडियो अवधि"
 
@@ -4819,11 +4830,12 @@ msgid "Video Part"
 msgstr "वीडियो भाग"
 
 #: src/app/routes.js:413 src/component/navigation.vue:240
-#: src/options/options.js:263
+#: src/options/options.js:273
 msgid "Videos"
 msgstr "वीडियो"
 
-#: src/component/photo/toolbar.vue:150 src/component/photo/view/cards.vue:117
+#: src/component/photo/toolbar.vue:76 src/component/photo/toolbar.vue:200
+#: src/component/photo/view/cards.vue:117
 #: src/component/photo/view/mosaic.vue:72
 msgid "View"
 msgstr "राय"
@@ -4889,7 +4901,7 @@ msgstr "दृष्टि"
 msgid "Visitor"
 msgstr "आगंतुक"
 
-#: src/options/options.js:523
+#: src/common/sort.js:18 src/options/options.js:533
 msgid "Visual Similarity"
 msgstr "दृश्य समानता"
 
@@ -4902,7 +4914,7 @@ msgstr "चेतावनी"
 #: src/component/cluster/node/users.vue:155
 #: src/component/user/add/dialog.vue:146 src/component/user/edit/dialog.vue:295
 #: src/page/admin/users.vue:311 src/component/user/edit/dialog.vue:288
-#: src/page/admin/users.vue:295 src/locales.js:361
+#: src/page/admin/users.vue:295 src/locales.js:374
 msgid "Web Login"
 msgstr "वेब लॉगिन"
 
@@ -4911,7 +4923,7 @@ msgstr "वेब लॉगिन"
 #: src/component/user/add/dialog.vue:155 src/component/user/edit/dialog.vue:305
 #: src/page/admin/users.vue:313 src/component/user/edit/dialog.vue:298
 #: src/page/admin/users.vue:297 src/options/auth.js:90 src/options/auth.js:103
-#: src/options/options.js:504
+#: src/options/options.js:514
 msgid "WebDAV"
 msgstr "WebDAV"
 
@@ -4932,7 +4944,7 @@ msgstr "Microsoft के Windows Explorer या Apple के खोजक ज�
 msgid "Website"
 msgstr "वेबसाइट"
 
-#: src/options/options.js:462
+#: src/options/options.js:472
 msgid "White"
 msgstr "सफेद"
 
@@ -4942,12 +4954,12 @@ msgstr "कार्य विवरण"
 
 #: src/page/settings/account.vue:273 src/component/meta/datetime/dialog.vue:70
 #: src/component/photo/batch-edit.vue:236
-#: src/component/photo/edit/details.vue:88 src/component/photo/toolbar.vue:188
-#: src/page/albums.vue:66 src/page/settings/account.vue:257
+#: src/component/photo/edit/details.vue:88 src/component/photo/toolbar.vue:219
+#: src/page/albums.vue:70 src/page/settings/account.vue:257
 msgid "Year"
 msgstr "साल"
 
-#: src/options/options.js:455
+#: src/options/options.js:465
 msgid "Yellow"
 msgstr "पीला"
 
@@ -4961,7 +4973,7 @@ msgstr "पीला"
 #: src/component/photo/edit/files.vue:340 src/component/photo/edit/info.vue:152
 #: src/component/photo/edit/info.vue:166 src/component/photo/edit/info.vue:180
 #: src/component/photo/edit/info.vue:194 src/component/photo/edit/info.vue:208
-#: src/component/photo/toolbar.vue:285
+#: src/component/photo/toolbar.vue:316
 msgid "Yes"
 msgstr "हाँ"
 
@@ -5005,7 +5017,7 @@ msgstr "आप केवल एक आइटम का चयन कर सक�
 msgid "You may rescan your library to find additional faces."
 msgstr "अतिरिक्त चेहरों को खोजने के लिए आप अपनी लाइब्रेरी को फिर से स्कैन कर सकते हैं।"
 
-#: src/locales.js:445
+#: src/locales.js:458
 msgid "Your account could not be connected"
 msgstr "आपका खाता कनेक्ट नहीं किया जा सका"
 
@@ -5027,20 +5039,20 @@ msgstr "आपका ब्राउज़र आपसे कई डाउन�
 msgid "Your continued support helps us provide regular updates and remain independent, so we can fulfill our mission and protect your privacy."
 msgstr "आपका निरंतर समर्थन हमें नियमित अपडेट प्रदान करने और स्वतंत्र रहने में मदद करता है, इसलिए हम अपने मिशन को पूरा कर सकते हैं और आपकी गोपनीयता की रक्षा कर सकते हैं।"
 
-#: src/page/albums.vue:158
+#: src/page/albums.vue:142
 msgid "Your library is continuously analyzed to automatically create albums of special moments, trips, and places."
 msgstr "विशेष क्षणों, यात्राओं और स्थानों के स्वचालित रूप से एल्बम बनाने के लिए आपकी लाइब्रेरी का लगातार विश्लेषण किया जाता है।"
 
-#: src/locales.js:493
+#: src/locales.js:506
 msgid "Zip created in %d s"
 msgstr "%d s में बनाया गया ज़िप"
 
-#: src/common/map.js:137 src/component/pdf-viewer.vue:106
+#: src/common/map.js:150 src/component/pdf-viewer.vue:106
 #: src/component/pdf-viewer.vue:107
 msgid "Zoom In"
 msgstr "ज़ूम इन"
 
-#: src/common/map.js:138 src/component/pdf-viewer.vue:97
+#: src/common/map.js:151 src/component/pdf-viewer.vue:97
 #: src/component/pdf-viewer.vue:98
 msgid "Zoom Out"
 msgstr "दूर करें"
@@ -5070,7 +5082,7 @@ msgstr "उपलब्ध नहीं"
 msgid "optional"
 msgstr "वैकल्पिक"
 
-#: src/locales.js:304
+#: src/locales.js:317
 msgid "or"
 msgstr "या"
 
@@ -5078,35 +5090,35 @@ msgstr "या"
 msgid "remove failed: unknown album"
 msgstr "निकालें विफल: अज्ञात एल्बम"
 
-#: src/locales.js:256
+#: src/locales.js:269
 msgid "to"
 msgstr "सेवा"
 
-#: src/locales.js:295
+#: src/locales.js:308
 msgid "{0} appended action"
 msgstr "{0} जोड़ी गई कार्रवाई"
 
-#: src/locales.js:299
+#: src/locales.js:312
 msgid "{0} files"
 msgstr "{0} फ़ाइलें"
 
-#: src/locales.js:300
+#: src/locales.js:313
 msgid "{0} files ({1} in total)"
 msgstr "{0} फ़ाइलें (कुल {1})"
 
-#: src/locales.js:289
+#: src/locales.js:302
 msgid "{0} more"
 msgstr "{0} अधिक"
 
-#: src/locales.js:294
+#: src/locales.js:307
 msgid "{0} prepended action"
 msgstr "{0} पूर्वनिर्धारित कार्रवाई"
 
-#: src/locales.js:259
+#: src/locales.js:272
 msgid "{0} selected"
 msgstr "{0} चयनित"
 
-#: src/locales.js:253
+#: src/locales.js:266
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} में से {2}"
 

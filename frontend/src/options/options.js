@@ -196,23 +196,33 @@ export const FallbackLanguage = () => {
   return { text: "English", value: "en" };
 };
 
+// LocaleRegExp matches a primary language subtag of 2-3 ASCII letters and, if the next subtag has exactly 2 letters, a region.
+// Subtags are separated by any ASCII character other than a letter or digit.
+const LocaleRegExp = /^([a-z]{2,3})(?:$|[^a-z0-9\u0080-\uffff](?:([a-z]{2})(?![a-z0-9\u0080-\uffff]))?)/i;
+
+// ParseLocale returns the lowercase language and uppercase region of a locale, or null without a leading language subtag.
+// Further subtags, such as scripts or numeric regions, are ignored, so "es-419" and "zh-Hant-TW" keep their language.
+export const ParseLocale = (locale) => {
+  const m = typeof locale === "string" ? LocaleRegExp.exec(locale) : null;
+
+  if (!m) {
+    return null;
+  }
+
+  return { language: m[1].toLowerCase(), region: m[2] ? m[2].toUpperCase() : "" };
+};
+
 // Finds the best matching language by locale, or else the default language if offered, or else the first one.
 // Reads DefaultLocale directly, since SetDefaultLocale resolves its value through this function.
 export const FindLanguage = (locale) => {
-  if (!locale || locale.length < 2) {
-    locale = DefaultLocale;
-  }
-
-  let found;
-  const code = locale.substring(0, 2).toLowerCase();
+  const parsed = ParseLocale(locale || DefaultLocale);
   const languages = Languages();
 
-  if (locale.length > 4) {
-    const region = locale.substring(3, 5).toUpperCase();
-    const exact = `${code}_${region}`;
-    found = languages.findLast((l) => l.value === exact || l.value === code);
-  } else {
-    found = languages.findLast((l) => l.value === code);
+  let found;
+
+  if (parsed) {
+    const exact = parsed.region ? `${parsed.language}_${parsed.region}` : parsed.language;
+    found = languages.findLast((l) => l.value === exact || l.value === parsed.language);
   }
 
   if (found) {

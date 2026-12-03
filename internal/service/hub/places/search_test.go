@@ -1,9 +1,14 @@
 package places
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 func TestSearch(t *testing.T) {
@@ -56,5 +61,58 @@ func TestSearch(t *testing.T) {
 			assert.Equal(t, "Berlin", l[0].City)
 			assert.Equal(t, "de", l[0].Country)
 		}
+	})
+}
+
+func TestSearch_Locale(t *testing.T) {
+	var got []string
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = append(got, r.Header.Get("Accept-Language"))
+		_, _ = w.Write([]byte("[]"))
+	}))
+	defer server.Close()
+
+	prevUrls, prevRetries, prevDefault := SearchServiceUrls, Retries, DefaultLocale
+	t.Cleanup(func() {
+		SearchServiceUrls, Retries, DefaultLocale = prevUrls, prevRetries, prevDefault
+	})
+
+	SearchServiceUrls = []string{server.URL + "/v1/search"}
+	Retries = 1
+
+	search := func(t *testing.T, q, locale string) []string {
+		got = nil
+		_, err := Search(q, locale, 1)
+		require.NoError(t, err)
+		return got
+	}
+
+	t.Run("Default", func(t *testing.T) {
+		DefaultLocale = LocalLocale
+		assert.Equal(t, []string{"local"}, search(t, rnd.UUID(), ""))
+		assert.Equal(t, []string{"local"}, search(t, rnd.UUID(), "local"))
+		DefaultLocale = "de"
+		assert.Equal(t, []string{"de"}, search(t, rnd.UUID(), ""))
+		DefaultLocale = LocalLocale
+	})
+	t.Run("Explicit", func(t *testing.T) {
+		assert.Equal(t, []string{"en"}, search(t, rnd.UUID(), "en"))
+		assert.Equal(t, []string{"de"}, search(t, rnd.UUID(), "de"))
+		assert.Equal(t, []string{"pt-BR"}, search(t, rnd.UUID(), "pt_BR"))
+		assert.Equal(t, []string{"zh-TW"}, search(t, rnd.UUID(), "zh-tw"))
+	})
+	t.Run("Invalid", func(t *testing.T) {
+		DefaultLocale = LocalLocale
+		for _, s := range []string{"x", "e n", "../de", "en\r\nX: y", "und"} {
+			assert.Equal(t, []string{"local"}, search(t, rnd.UUID(), s), s)
+		}
+	})
+	t.Run("CacheKey", func(t *testing.T) {
+		q := rnd.UUID()
+		assert.Equal(t, []string{"de"}, search(t, q, "de"))
+		assert.Equal(t, []string{"en"}, search(t, q, "en"))
+		assert.Empty(t, search(t, q, "de"))
+		assert.Empty(t, search(t, q, "DE"))
 	})
 }

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { groupGeoFeatures, locale } from "common/map";
+import { groupGeoFeatures, labelLanguage, locale } from "common/map";
 
 // maplibreLocaleKeys returns the UI string keys that the installed MapLibre version defines.
 const maplibreLocaleKeys = () => {
@@ -121,5 +121,27 @@ describe("common/map.locale", () => {
       "NavigationControl.ZoomOut": "Zoom Out",
       "GeolocateControl.FindMyLocation": "Find My Location",
     });
+  });
+});
+
+describe("labelLanguage", () => {
+  it("should return the language subtag of regional locales", () => {
+    expect(labelLanguage("pt_BR")).toBe("pt");
+    expect(labelLanguage("zh_TW")).toBe("zh");
+    expect(labelLanguage("ckb_IQ")).toBe("ckb");
+    expect(labelLanguage("de-AT")).toBe("de");
+    expect(labelLanguage("PT_br")).toBe("pt");
+  });
+  it("should keep languages without a region", () => {
+    for (const l of ["en", "de", "ar", "he", "ku", "zh", "ja"]) {
+      expect(labelLanguage(l)).toBe(l);
+    }
+  });
+  it("should keep the part before the first dash otherwise", () => {
+    expect(labelLanguage("")).toBe("");
+    expect(labelLanguage("deutsch")).toBe("deutsch");
+    expect(labelLanguage("x-test")).toBe("x");
+    expect(labelLanguage(undefined)).toBe("");
+    expect(labelLanguage(null)).toBe("");
   });
 });

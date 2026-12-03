@@ -456,7 +456,7 @@ export default class Config {
     return this;
   }
 
-  // getLanguageLocale returns the ISO/IEC 15897 locale, e.g. "en" or "zh_TW" (minimum 2 letters).
+  // getLanguageLocale returns the ISO/IEC 15897 locale, e.g. "en", "zh_TW" or "ckb_IQ" (minimum 2 letters).
   // While loading or with a ?locale= override, it is copied to settings.ui.language, which the language picker binds to.
   getLanguageLocale() {
     const loading = this.loading();
@@ -466,7 +466,7 @@ export default class Config {
     // Override language locale with query parameter?
     if (window.location?.search) {
       const queryLocale = new URLSearchParams(window.location.search).get("locale");
-      if (queryLocale && queryLocale.length > 1 && queryLocale.length < 6) {
+      if (queryLocale && queryLocale.length > 1 && queryLocale.length < 7) {
         locale = options.FindLocale(queryLocale);
         mirror = true;
         this.storage.setItem(this.storageKey + ".locale", locale);
@@ -490,10 +490,11 @@ export default class Config {
     return locale;
   }
 
-  // getLanguageCode returns the ISO 639-1 language code (2 letters),
+  // getLanguageCode returns the ISO 639 language code of the current locale, e.g. "pt" for "pt_BR" or "ckb" for "ckb_IQ",
   // see https://www.loc.gov/standards/iso639-2/php/code_list.php.
   getLanguageCode() {
-    return this.getLanguageLocale().substring(0, 2);
+    const locale = this.getLanguageLocale();
+    return options.ParseLocale(locale)?.language ?? locale.substring(0, 2);
   }
 
   // getTimeZone returns the user time zone, or "Local" if none is set or the browser cannot resolve it.

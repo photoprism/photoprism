@@ -6,6 +6,7 @@ import * as maplibregl from "maplibre-gl";
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 
 import { $config } from "app/session";
+import { labelLanguage } from "common/map";
 
 maplibregl.setWorkerUrl(new URL(maplibreWorkerUrl, import.meta.url).toString());
 
@@ -141,7 +142,7 @@ maplibregl.Map.prototype.setLanguage = function (language, noAlt) {
 
 // autodetectLanguage selects the configured UI language for map labels.
 maplibregl.Map.prototype.autodetectLanguage = function (opt_fallback) {
-  this.setLanguage($config.values.settings.ui.language.split("-")[0] || opt_fallback || "native");
+  this.setLanguage(labelLanguage($config.values.settings.ui.language) || opt_fallback || "native");
 };
 
 export default maplibregl;

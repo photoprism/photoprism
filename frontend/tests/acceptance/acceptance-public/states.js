@@ -10,16 +10,16 @@ import AlbumDialog from "../page-model/dialog-album";
 import { helperBeforeFixture, helperBeforeEach, helperAfterEach } from "../page-model/helpers";
 
 fixture`Test states`
-.page`${testcafeconfig.url}`
-.beforeEach(async t => {
-  await helperBeforeEach(t);
-})
-.afterEach(async t => {
-  await helperAfterEach(t);
-})
-.before(async ctx => {
-  await helperBeforeFixture(ctx);
-});
+  .page`${testcafeconfig.url}`
+  .beforeEach(async t => {
+    await helperBeforeEach(t);
+  })
+  .afterEach(async t => {
+    await helperAfterEach(t);
+  })
+  .before(async ctx => {
+    await helperBeforeFixture(ctx);
+  });
 
 const menu = new Menu();
 const album = new Album();
@@ -118,7 +118,7 @@ test.meta("testID", "states-001").meta({ mode: "public" })("Common: Update state
   await t.click(albumdialog.dialogCancel);
 });
 
-test.meta("testID", "states-002").meta({ mode: "public" })("Common: Create, Edit, delete sharing link for state", async (t) => {
+test.meta("testID", "states-002").meta({ mode: "public" })("Common: Create, Edit, delete sharing link for state", async () => {
   await page.testCreateEditDeleteSharingLink("states");
 });
 
@@ -175,6 +175,6 @@ test.meta("testID", "states-003").meta({ mode: "public" })("Common: Create/delet
   await photo.checkPhotoVisibility(SecondPhotoUid, true);
 });
 
-test.meta("testID", "states-004").meta({ type: "short", mode: "public" })("Common: Set album cover from States Page", async (t) => {
+test.meta("testID", "states-004").meta({ type: "short", mode: "public" })("Common: Set album cover from States Page", async () => {
   await page.testSetAlbumCover("states");
 });

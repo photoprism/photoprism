@@ -12,10 +12,10 @@ import (
 	"github.com/photoprism/photoprism/pkg/clean"
 )
 
-// Search finds and returns matching locations based on the specified query string.
+// Search finds and returns matching locations based on the specified query string, in the specified locale
+// or the default places locale.
 func Search(q, locale string, count int) (results SearchResults, err error) {
 	q = clean.SearchString(q)
-	locale = clean.WebLocale(locale, "en")
 
 	if q == "" {
 		return results, ErrMissingQuery

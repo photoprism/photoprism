@@ -19,6 +19,10 @@ import (
 
 // GetVideo returns a video, optionally limited to a byte range for streaming.
 //
+// Video URLs are capability URLs: the preview token authorizes the request and the file hash
+// selects the video stream, so browsers and CDNs can cache responses without contacting the server.
+// See https://docs.photoprism.app/developer-guide/api/tokens/#why-they-differ.
+//
 //	@Summary		returns a video, optionally limited to a byte range for streaming
 //	@Description	For more information see:
 //	@Description	- https://docs.photoprism.app/developer-guide/api/thumbnails/#video-endpoint-uri

@@ -7,13 +7,21 @@ import (
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
 // libraryAccess is the permission set that distinguishes whole-library reach from shared access, used
 // by the scope gates that admit only an album a session owns or has a share for.
 var libraryAccess = acl.Permissions{acl.AccessAll, acl.AccessLibrary}
+
+// filterAlbumNeedsScope reports whether a search inside an album with a stored filter stays within the
+// session's own and shared pictures, which applies unless the session holds a share for the album.
+func filterAlbumNeedsScope(album entity.Album, sess *entity.Session) bool {
+	return sess != nil && album.AlbumFilter != "" && !sess.HasShare(album.AlbumUID)
+}
 
 // sessionAuditRole returns the role names an audit line should carry. A client session is decided by
 // the client role together with the user role, so both are named.
@@ -25,6 +33,12 @@ func sessionAuditRole(sess *entity.Session) string {
 	}
 
 	return sess.GetUserRole().String()
+}
+
+// auditSearchDenied records that the session was refused a search of the resource.
+func auditSearchDenied(sess *entity.Session, resource acl.Resource) {
+	clientIp := clean.IP(sess.IP(), entity.UnknownIP)
+	event.AuditErr([]string{clientIp, "session %s", "%s %s as %s", status.Denied}, sess.RefID, acl.ActionSearch.String(), string(resource), sessionAuditRole(sess))
 }
 
 // sessionGrantsPhotos reports whether the session is granted perm on photos, using the client and

@@ -151,6 +151,64 @@ describe("options/options", () => {
     expect(FindLanguage("zH-tW").text).toBe("繁體中文");
   });
 
+  it("should parse language and region subtags", () => {
+    expect(options.ParseLocale("pt_BR")).toEqual({ language: "pt", region: "BR" });
+    expect(options.ParseLocale("Pt-br.UTF-8")).toEqual({ language: "pt", region: "BR" });
+    expect(options.ParseLocale("CKB")).toEqual({ language: "ckb", region: "" });
+    expect(options.ParseLocale("ckb_iq")).toEqual({ language: "ckb", region: "IQ" });
+    expect(options.ParseLocale("kmr.UTF-8")).toEqual({ language: "kmr", region: "" });
+    expect(options.ParseLocale("zh+tw")).toEqual({ language: "zh", region: "TW" });
+    expect(options.ParseLocale("es-419")).toEqual({ language: "es", region: "" });
+    expect(options.ParseLocale("zh-Hant-TW")).toEqual({ language: "zh", region: "" });
+    expect(options.ParseLocale("ckb_IRQ")).toEqual({ language: "ckb", region: "" });
+    expect(options.ParseLocale("en_U1")).toEqual({ language: "en", region: "" });
+    expect(options.ParseLocale("en_U\u212a")).toEqual({ language: "en", region: "" });
+    expect(options.ParseLocale("en-US-x")).toEqual({ language: "en", region: "US" });
+    expect(options.ParseLocale("pt_BR1")).toEqual({ language: "pt", region: "" });
+    expect(options.ParseLocale("pt_BR\u00e9")).toEqual({ language: "pt", region: "" });
+    expect(options.ParseLocale("pt-BRA")).toEqual({ language: "pt", region: "" });
+  });
+
+  it("should not parse locales without a language subtag", () => {
+    for (const s of ["", "c", "ckbx", "deutsch", "ck1", "1ck", "../x", "e n", "_en", "é", "eñ", "\u212a", "de\u212a", "\u017fs", "en\u00a0US", null, undefined, 42, {}]) {
+      expect(options.ParseLocale(s)).toBeNull();
+    }
+  });
+
+  it("should resolve every offered language to itself", () => {
+    const languages = options.Languages();
+    expect(languages.length).toBeGreaterThan(40);
+    for (const l of languages) {
+      expect(FindLanguage(l.value).value).toBe(l.value);
+      expect(FindLanguage(l.value.toUpperCase()).value).toBe(l.value);
+      expect(FindLanguage(l.value.replace("_", "-")).value).toBe(l.value);
+      expect(FindLanguage(`${l.value}.UTF-8`).value).toBe(l.value);
+      expect(FindLocale(l.value)).toBe(l.value);
+    }
+    expect(FindLanguage("ku").rtl).toBe(true);
+    expect(FindLanguage("KU").value).toBe("ku");
+  });
+
+  it("should match the whole language subtag", () => {
+    expect(FindLanguage("fil").value).toBe("en");
+    expect(FindLanguage("fil_PH").value).toBe("en");
+    expect(FindLanguage("deu").value).toBe("en");
+    expect(FindLanguage("kok").value).toBe("en");
+    expect(FindLanguage("arn").value).toBe("en");
+    expect(FindLanguage("ckb").value).toBe("en");
+    expect(FindLanguage("es-419").value).toBe("es");
+    expect(FindLanguage("zh-Hant-TW").value).toBe("zh");
+    expect(FindLanguage("de.UTF-8").value).toBe("de");
+    expect(FindLanguage("pt_BR.UTF-8").value).toBe("pt_BR");
+  });
+
+  it("should return default for invalid locales", () => {
+    for (const s of ["ckbx", "deutsch", "1ck", "../x", "e n", "é"]) {
+      expect(FindLanguage(s).value).toBe("en");
+      expect(FindLocale(s)).toBe("en");
+    }
+  });
+
   it("should follow the default locale for unknown locales", () => {
     expect(FindLanguage("xx").value).toBe("en");
     SetDefaultLocale("de");
@@ -184,6 +242,27 @@ describe("options/options", () => {
       expect(FindLocale("de")).toBe("ar");
       expect(FindLanguage("").value).toBe("ar");
       expect(FindLanguage("fr-FR").value).toBe("fr");
+    });
+    it("should find offered three-letter languages", () => {
+      const sorani = { text: "کوردی", value: "ckb", rtl: true };
+      const soraniIraq = { text: "کوردی (عێراق)", value: "ckb_IQ", rtl: true };
+      window.__LOCALES__ = [english, sorani, soraniIraq, french];
+      expect(FindLanguage("ckb").value).toBe("ckb");
+      expect(FindLanguage("CKB").value).toBe("ckb");
+      expect(FindLanguage("ckb-iq").value).toBe("ckb_IQ");
+      expect(FindLanguage("ckb_IR").value).toBe("ckb");
+      expect(FindLanguage("ck").value).toBe("en");
+      expect(FindLanguage("ckbx").value).toBe("en");
+      expect(FindLocale("ckb_IQ")).toBe("ckb_IQ");
+      SetDefaultLocale("ckb");
+      expect(options.DefaultLocale).toBe("ckb");
+      expect(FindLanguage("xx").value).toBe("ckb");
+    });
+    it("should resolve empty input by the language of the default locale", () => {
+      SetDefaultLocale("pt_BR");
+      expect(options.DefaultLocale).toBe("pt_BR");
+      window.__LOCALES__ = [english, { text: "Português", value: "pt" }];
+      expect(FindLanguage("").value).toBe("pt");
     });
     it("should set the first offered locale as default if the default is not offered", () => {
       window.__LOCALES__ = [arabic, english];

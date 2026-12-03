@@ -9,7 +9,7 @@ The following 3rd-party software packages may be used by or distributed with
 PhotoPrism. Any information relevant to third-party vendors listed below are
 collected using common, reasonable means.
 
-Date generated: 2026-11-29
+Date generated: 2026-11-30
 
 ================================================================================
 
@@ -5306,8 +5306,8 @@ the full license text.
 --------------------------------------------------------------------------------
 
 Package: github.com/montanaflynn/stats
-Version: v0.14.0
-License: MIT (https://github.com/montanaflynn/stats/blob/v0.14.0/LICENSE)
+Version: v0.15.0
+License: MIT (https://github.com/montanaflynn/stats/blob/v0.15.0/LICENSE)
 
 The MIT License (MIT)
 

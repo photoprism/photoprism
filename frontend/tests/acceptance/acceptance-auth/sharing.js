@@ -153,6 +153,19 @@ test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view,
     .notOk()
     .expect(toolbar.albumBackAction.exists)
     .notOk();
+
+  await toolbar.openUrl("/s/2t6124pb6d/holiday");
+  await t.expect(toolbar.sharedAlbumToolbar.visible).ok().expect(toolbar.sortAction.exists).notOk();
+  await toolbar.openUrl("/s/garden/garden");
+  await t.expect(toolbar.sharedAlbumToolbar.visible).ok();
+
+  await menu.openPage("albums");
+  await toolbar.selectSort("added", { direction: "default" });
+  await t.expect(page.cardTitle.nth(0).innerText).eql("Garden");
+
+  await toolbar.selectSort("added");
+  await toolbar.expectSort("Sort Order: Recently Added ↑");
+  await t.expect(page.cardTitle.nth(0).innerText).eql("Holiday");
 });
 
 test.meta("testID", "sharing-002").meta({ type: "short", mode: "auth" })("Multi-Window: Verify visitor role has limited permissions", async (t) => {

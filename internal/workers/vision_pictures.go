@@ -3,10 +3,13 @@ package workers
 import (
 	"errors"
 
+	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/entity/sortby"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/pkg/clean"
 )
 
 // visionPageSize is the number of search results the vision workers read per query.
@@ -14,6 +17,7 @@ var visionPageSize = 10000
 
 // visionPicture holds the search result fields the vision workers need to process a picture.
 type visionPicture struct {
+	ID       uint
 	UID      string
 	FileRoot string
 	FileName string
@@ -77,6 +81,7 @@ func findVisionPictures(frm form.SearchPhotos, count int) (pictures []visionPict
 			seen[results[i].PhotoUID] = true
 
 			pictures = append(pictures, visionPicture{
+				ID:       results[i].ID,
 				UID:      results[i].PhotoUID,
 				FileRoot: results[i].FileRoot,
 				FileName: results[i].FileName,
@@ -94,4 +99,50 @@ func findVisionPictures(frm form.SearchPhotos, count int) (pictures []visionPict
 
 		offset += len(results)
 	}
+}
+
+// visionStatesPageSize is the number of pictures whose vision state the worker reads per query.
+var visionStatesPageSize = 1000
+
+// loadVisionPhoto loads a picture with the labels and details the vision worker needs.
+var loadVisionPhoto = query.PhotoByUID
+
+// findVisionStates reads the vision state of photos by ID.
+var findVisionStates = query.PhotoVisionStates
+
+// visionWork describes which models a vision run applies without force, and the source of its captions.
+type visionWork struct {
+	labels, captions, nsfw bool
+	captionSrc             entity.Src
+}
+
+// needed reports whether a picture may have work to do, so that it must be loaded. It mirrors the checks
+// that run after loading and returns true for a picture whose state is unknown.
+func (w visionWork) needed(state query.PhotoVisionState, found bool) bool {
+	if !found {
+		return true
+	}
+
+	return w.labels && !state.GeneratedLabels ||
+		w.captions && state.ShouldGenerateCaption(w.captionSrc) ||
+		w.nsfw && !state.PhotoPrivate
+}
+
+// visionPictureStates returns the vision state of the pictures, or nil if it cannot be read, in which case
+// every picture is loaded.
+func visionPictureStates(pictures []visionPicture) map[uint]query.PhotoVisionState {
+	ids := make([]uint, 0, len(pictures))
+
+	for _, picture := range pictures {
+		ids = append(ids, picture.ID)
+	}
+
+	states, err := findVisionStates(ids)
+
+	if err != nil {
+		log.Warnf("vision: %s (find pictures with nothing to do)", clean.Error(err))
+		return nil
+	}
+
+	return states
 }

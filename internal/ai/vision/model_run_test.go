@@ -339,6 +339,8 @@ func TestLocalNSFWScheduling(t *testing.T) {
 			model := NewNsfwModel(name)
 			assertShouldRun(t, model, RunOnIndex, true)
 			assertShouldRun(t, model, RunNewlyIndexed, false)
+			assertShouldRun(t, model, RunOnSchedule, false)
+			assertShouldRun(t, model, RunManual, true)
 			model.Run = RunOnSchedule
 			assertShouldRun(t, model, RunOnIndex, false)
 			assertShouldRun(t, model, RunOnSchedule, true)
@@ -347,6 +349,7 @@ func TestLocalNSFWScheduling(t *testing.T) {
 	t.Run("Custom", func(t *testing.T) {
 		model := &Model{Type: ModelTypeNsfw, Name: "custom", ONNX: &onnx.ModelInfo{}}
 		assertShouldRun(t, model, RunOnIndex, true)
+		assertShouldRun(t, model, RunOnSchedule, false)
 		model.Run = RunNever
 		assertShouldRun(t, model, RunOnIndex, false)
 	})
@@ -354,11 +357,41 @@ func TestLocalNSFWScheduling(t *testing.T) {
 		model := &Model{Type: ModelTypeNsfw, Name: "custom", Service: Service{Uri: "https://example.com", Method: "POST"}}
 		assertShouldRun(t, model, RunOnIndex, false)
 		assertShouldRun(t, model, RunNewlyIndexed, true)
+		assertShouldRun(t, model, RunOnSchedule, true)
 	})
 	t.Run("RegisteredName", func(t *testing.T) {
 		model := &Model{Type: ModelTypeNsfw, Name: string(nsfw.ModelFalconsai)}
 		assertShouldRun(t, model, RunOnIndex, true)
 	})
+}
+
+// TestLocalNSFWRunContexts verifies in which contexts the built-in NSFW detector runs for each run value.
+func TestLocalNSFWRunContexts(t *testing.T) {
+	cases := []struct {
+		run                                  RunType
+		onIndex, newlyIndexed, sched, manual bool
+	}{
+		{run: RunAuto, onIndex: true, manual: true},
+		{run: RunNever},
+		{run: RunManual, manual: true},
+		{run: RunOnIndex, onIndex: true, manual: true},
+		{run: RunNewlyIndexed, newlyIndexed: true, manual: true},
+		{run: RunOnDemand, newlyIndexed: true, sched: true, manual: true},
+		{run: RunOnSchedule, sched: true, manual: true},
+		{run: RunAlways, onIndex: true, newlyIndexed: true, sched: true, manual: true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.run, func(t *testing.T) {
+			model := NewNsfwModel(nsfw.DefaultModelName())
+			model.Run = tc.run
+			assertShouldRun(t, model, RunOnIndex, tc.onIndex)
+			assertShouldRun(t, model, RunNewlyIndexed, tc.newlyIndexed)
+			assertShouldRun(t, model, RunOnSchedule, tc.sched)
+			assertShouldRun(t, model, RunManual, tc.manual)
+			assertShouldRun(t, model, RunNever, false)
+		})
+	}
 }
 
 // TestAutomaticAlternativeLabels verifies automatic selection preserves background label scheduling.
