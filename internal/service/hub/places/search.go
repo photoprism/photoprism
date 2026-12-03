@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/photoprism/photoprism/pkg/clean"
+	httpclient "github.com/photoprism/photoprism/pkg/http/client"
 )
 
 // Search finds and returns matching locations based on the specified query string, in the specified locale
@@ -65,7 +66,11 @@ func Search(q, locale string, count int) (results SearchResults, err error) {
 	} else if r == nil {
 		err = fmt.Errorf("search request could not be performed")
 		return results, err
-	} else if r.StatusCode >= 400 {
+	}
+
+	defer httpclient.DrainAndClose(r)
+
+	if r.StatusCode >= 300 {
 		err = fmt.Errorf("search request failed with code %d", r.StatusCode)
 		return results, err
 	}

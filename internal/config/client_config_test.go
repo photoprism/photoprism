@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config/customize"
@@ -862,4 +863,49 @@ func TestConfig_Flags(t *testing.T) {
 	config.options.ReadOnly = readOnly
 	config.settings.UI.Scrollbar = scrollBar
 	config.options.Demo = demo
+}
+
+func TestConfig_ClientLanguageAlias(t *testing.T) {
+	c := NewTestConfig("config")
+
+	prev := c.Settings().UI.Language
+	t.Cleanup(func() { c.Settings().UI.Language = prev })
+
+	// language returns the UI language a client config or settings value sends to the browser.
+	language := func(t *testing.T, v any, path string) string {
+		t.Helper()
+		data, err := json.Marshal(v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return gjson.GetBytes(data, path).String()
+	}
+
+	t.Run("Instance", func(t *testing.T) {
+		for stored, want := range map[string]string{"ku": "ckb", "ku_IQ": "ckb_IQ", "de": "de"} {
+			c.Settings().UI.Language = stored
+			assert.Equal(t, want, language(t, c.ClientPublic(), "settings.ui.language"), stored)
+			assert.Equal(t, want, language(t, c.ClientShare(), "settings.ui.language"), stored)
+			assert.Equal(t, want, language(t, c.ClientUser(true), "settings.ui.language"), stored)
+			assert.Equal(t, stored, c.Settings().UI.Language)
+		}
+	})
+	t.Run("User", func(t *testing.T) {
+		c.Settings().UI.Language = "en"
+		prevMode := c.AuthMode()
+		c.SetAuthMode(AuthModePasswd)
+		t.Cleanup(func() { c.SetAuthMode(prevMode) })
+
+		sess := entity.SessionFixtures.Pointer("alice")
+		settings := sess.GetUser().Settings()
+		prevUser := settings.UILanguage
+		t.Cleanup(func() { settings.UILanguage = prevUser })
+
+		for stored, want := range map[string]string{"ku": "ckb", "ku_IQ": "ckb_IQ", "de": "de"} {
+			settings.UILanguage = stored
+			assert.Equal(t, want, language(t, c.ClientSession(sess), "settings.ui.language"), stored)
+			assert.Equal(t, want, language(t, c.SessionSettings(sess), "ui.language"), stored)
+			assert.Equal(t, "en", c.Settings().UI.Language)
+		}
+	})
 }

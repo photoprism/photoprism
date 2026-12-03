@@ -96,6 +96,7 @@ describe("Places map compatibility", () => {
       ["ar", "ar"],
       ["pt_BR", "pt"],
       ["zh_TW", "zh"],
+      ["ckb", "native"],
       ["", ""],
     ]) {
       const renderer = { style: {}, setLanguage: vi.fn(), on: vi.fn(), addControl: vi.fn(), off: vi.fn(), remove: vi.fn() };

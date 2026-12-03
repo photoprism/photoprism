@@ -63,13 +63,13 @@ describe("locales DateLocales", () => {
     expect(DateLocales("ckb_IQ")).toEqual({ ckb_IQ: "ckb-IQ" });
   });
   it("should keep the Vuetify defaults for other locales", () => {
-    for (const locale of ["en", "de", "ar", "ku", "zh", "", undefined, null, 12, "__proto__", "constructor"]) {
+    for (const locale of ["en", "de", "ar", "ckb", "ku", "zh", "", undefined, null, 12, "__proto__", "constructor"]) {
       expect(DateLocales(locale)).toEqual({});
       expect(Object.getPrototypeOf(DateLocales(locale))).toBe(Object.prototype);
     }
   });
   it("should format dates for every locale", () => {
-    for (const locale of ["en", "de", "ar", "pt_BR", "zh_TW"]) {
+    for (const locale of ["en", "de", "ar", "pt_BR", "zh_TW", "ckb", "ckb_IQ"]) {
       const adapter = dateAdapter(locale, { locale: DateLocales(locale) });
       expect(() => adapter.format(day, "fullDate")).not.toThrow();
       expect(adapter.getWeekdays()).toHaveLength(7);
@@ -82,6 +82,7 @@ describe("locales DateLocales", () => {
       expect(dateAdapter(locale, { locale: DateLocales(locale) }).locale).toBe(dateAdapter(locale).locale);
     }
     expect(dateAdapter("en").locale).toBe("en-US");
+    expect(dateAdapter("ckb", { locale: DateLocales("ckb") }).locale).toBe("ckb-IQ");
     expect(() => dateAdapter("pt_BR").format(day, "fullDate")).toThrow(RangeError);
   });
   it("should render a date input for regional locales", () => {

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	httpclient "github.com/photoprism/photoprism/pkg/http/client"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/http/safe"
 )
@@ -102,12 +103,10 @@ func GetRequest(reqUrl string, locale string) (r *http.Response, err error) {
 		req.Header.Set("X-Signature", fmt.Sprintf("%x", sha1.Sum([]byte(Key+reqUrl+Secret)))) //nolint:gosec // upstream expects SHA1
 	}
 
-	// Per-request client sharing the pooled transport. The client stays per
-	// request because Client.Timeout covers reading the response body and keeps
-	// running after Do returns, so the deadline must be scoped to this request;
-	// the connection pool lives in sharedTransport, so lookups still reuse warm
-	// connections.
-	client := &http.Client{Timeout: 60 * time.Second, Transport: sharedTransport}
+	// Per-request client on the pooled sharedTransport: Client.Timeout covers reading
+	// the response body after Do returns, so it must be scoped to this request.
+	// Redirect responses are returned to the caller rather than followed.
+	client := &http.Client{Timeout: 60 * time.Second, Transport: sharedTransport, CheckRedirect: httpclient.NoRedirect}
 
 	// Retry transient connection-level failures on this idempotent GET with a
 	// linear backoff.

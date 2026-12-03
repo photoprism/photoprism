@@ -1,6 +1,10 @@
 import { $gettext } from "common/gettext";
 import { ParseLocale } from "options/options";
 
+// tileLanguages maps UI language codes the map tiles have no name key for to the language that labels the map.
+// Central Kurdish uses the native names, since the tiles' "ku" names are mostly Kurmanji in Latin script.
+const tileLanguages = new Map([["ckb", "native"]]);
+
 let loading = null;
 let maplibregl = null;
 
@@ -128,7 +132,7 @@ export function labelLanguage(uiLocale) {
   const parsed = ParseLocale(uiLocale);
 
   if (parsed) {
-    return parsed.language;
+    return tileLanguages.get(parsed.language) ?? parsed.language;
   }
 
   return typeof uiLocale === "string" ? uiLocale.split("-")[0] : "";

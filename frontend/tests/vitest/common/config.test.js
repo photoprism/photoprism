@@ -458,6 +458,14 @@ describe("common/config", () => {
         expect(cfg.storage.getItem(cfg.storageKey + ".locale")).toBeFalsy();
       }
     });
+    it("should resolve the ku alias in the query locale", () => {
+      window.history.replaceState({}, "", "?locale=ku");
+      const cfg = localeConfig("public", "en");
+      expect(cfg.getLanguageLocale()).toBe("ckb");
+      expect(cfg.values.settings.ui.language).toBe("ckb");
+      expect(cfg.storage.getItem(cfg.storageKey + ".locale")).toBe("ckb");
+      expect(cfg.getLanguageCode()).toBe("ckb");
+    });
     it("should store and mirror the resolved query locale", () => {
       window.history.replaceState({}, "", "?locale=pt-br");
       const cfg = localeConfig("public", "de");
@@ -486,7 +494,9 @@ describe("common/config", () => {
       vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
       expect(localeConfig("user", "pt_BR").getLanguageCode()).toBe("pt");
       expect(localeConfig("user", "zh_TW").getLanguageCode()).toBe("zh");
-      expect(localeConfig("user", "ku").getLanguageCode()).toBe("ku");
+      expect(localeConfig("user", "ku").getLanguageCode()).toBe("ckb");
+      expect(localeConfig("user", "ku").getLanguageLocale()).toBe("ckb");
+      expect(localeConfig("user", "ku").isRtl()).toBe(true);
       expect(localeConfig("user", "fil").getLanguageCode()).toBe("en");
       const originalLocales = window.__LOCALES__;
       window.__LOCALES__ = [

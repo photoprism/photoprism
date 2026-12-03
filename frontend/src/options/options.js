@@ -212,6 +212,9 @@ export const ParseLocale = (locale) => {
   return { language: m[1].toLowerCase(), region: m[2] ? m[2].toUpperCase() : "" };
 };
 
+// LocaleAliases maps language subtags kept for existing settings to the code of the language they select.
+const LocaleAliases = new Map([["ku", "ckb"]]);
+
 // Finds the best matching language by locale, or else the default language if offered, or else the first one.
 // Reads DefaultLocale directly, since SetDefaultLocale resolves its value through this function.
 export const FindLanguage = (locale) => {
@@ -221,8 +224,9 @@ export const FindLanguage = (locale) => {
   let found;
 
   if (parsed) {
-    const exact = parsed.region ? `${parsed.language}_${parsed.region}` : parsed.language;
-    found = languages.findLast((l) => l.value === exact || l.value === parsed.language);
+    const language = LocaleAliases.get(parsed.language) ?? parsed.language;
+    const exact = parsed.region ? `${language}_${parsed.region}` : language;
+    found = languages.findLast((l) => l.value === exact || l.value === language);
   }
 
   if (found) {

@@ -1,6 +1,6 @@
 ## PhotoPrism — Customize Package
 
-**Last Updated:** October 23, 2026
+**Last Updated:** December 3, 2026
 
 ### Overview
 
@@ -29,6 +29,7 @@ The `customize` package defines user-facing configuration defaults for PhotoPris
 - `NewDefaultSettings()` seeds UI, search, maps, imports, indexing, templates, downloads, and features from the defaults in this package.  
 - `Settings.Load()` / `Save()` round-trip YAML configuration files.  
 - `Settings.Propagate()` ensures required defaults (language, timezone, start page, map style) remain populated after loading.
+- `UISettings.MarshalJSON` applies `clean.LocaleAlias` to `Language`, so client configs and settings responses send `ckb` for a stored `ku`; the stored YAML value is unchanged.
 
 ### Testing
 

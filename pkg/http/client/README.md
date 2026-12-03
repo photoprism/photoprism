@@ -1,17 +1,17 @@
 ## PhotoPrism — pkg/http/client
 
-**Last Updated:** July 18, 2026
+**Last Updated:** December 3, 2026
 
 ### Overview
 
-`pkg/http/client` provides bounded, opt-in retry helpers for outgoing HTTP requests. Its `Do` wrapper retries only the HTTP status codes a caller explicitly lists (typically `429 Too Many Requests`) using jittered exponential backoff, honors a `Retry-After` response header, and stays within the caller's `context` deadline. It is self-contained on the Go standard library so any package — including `pkg/*` — can use it without importing `internal/*`.
+`pkg/http/client` provides bounded, opt-in retry helpers for outgoing HTTP requests. Its `Do` wrapper retries only the HTTP status codes a caller explicitly lists (typically `429 Too Many Requests`) using jittered exponential backoff, honors a `Retry-After` response header, and stays within the caller's `context` deadline. `DrainAndClose` reads up to `MaxDrainBytes` (64 KiB) of what remains of a response body and closes it, so the transport can reuse the connection; the read is bounded in bytes, so the caller's client timeout or context deadline bounds how long it waits; the retry wrapper, the places client and the hub client use it. The package is self-contained on the Go standard library so any package — including `pkg/*` — can use it without importing `internal/*`.
 
 #### Goals
 
 - Retry transient, retryable HTTP status codes (e.g. `429`) with bounded exponential backoff and jitter, instead of failing on the first refusal.
 - Honor a `Retry-After` header when present, capped so a hostile or misconfigured endpoint cannot stall the caller.
 - Keep total elapsed time within the caller's `context` deadline.
-- Replay buffered request bodies safely across attempts and follow the `net/http` error convention (nil response on error, with any interim body already drained and closed).
+- Replay buffered request bodies safely across attempts and follow the `net/http` error convention (nil response on error, with any interim body already drained, up to `MaxDrainBytes`, and closed).
 
 #### Non-Goals
 
@@ -20,10 +20,12 @@
 
 ### Package Layout (Code Map)
 
-- Retry wrapper: `retry.go` — `Do`, `RetryPolicy`, and the `backoff` / `jitter` / `sleep` / `drainAndClose` helpers.
+- Retry wrapper: `retry.go` — `Do`, `RetryPolicy`, and the `backoff` / `jitter` / `sleep` helpers.
+- Response closing: `close.go` — `DrainAndClose`, `MaxDrainBytes`.
+- Redirect policy: `redirect.go` — `NoRedirect`, a `CheckRedirect` function that returns a redirect response to the caller instead of following it; the places, hub and vision clients use it.
 - `Retry-After` parsing: `retry_after.go` — `ParseRetryAfter` (both RFC 7231 forms: delta-seconds and HTTP-date).
 - Package doc & license header: `client.go`.
-- Tests: `retry_test.go`, `retry_after_test.go`.
+- Tests: `retry_test.go`, `retry_after_test.go`, `close_test.go`, `redirect_test.go`.
 
 ### Usage
 
@@ -65,7 +67,7 @@ Behavior notes:
 - **Opt-in only.** A status not in `RetryStatuses` (including other `>= 400`) is returned immediately as the final response.
 - **Retry-After.** When present and larger than the computed backoff, it is used instead — but capped at `MaxDelay`, so a longer requested pause is retried sooner and may fail through rather than blocking the caller.
 - **Deadline vs. status.** If the budget runs out **between** attempts, `Do` returns the last response with a nil error (the item surfaces as its real status, e.g. `429`). If the deadline fires **while a request is in flight**, `http.Client.Do` returns a `context.DeadlineExceeded` that `Do` passes through as `(nil, err)`.
-- **Error contract.** On a non-nil error the response is nil and any interim body has been drained and closed, so the caller never closes a body on the error path. On a nil error the caller owns closing `resp.Body`.
+- **Error contract.** On a non-nil error the response is nil and any interim body has been drained, up to `MaxDrainBytes`, and closed, so the caller never closes a body on the error path. On a nil error the caller owns closing `resp.Body`.
 
 The vision service client (`internal/ai/vision/api_client.go`) is the first consumer: it opts into `429` retries for its read-only inference `POST`s.
 

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/photoprism/photoprism/internal/form"
+	httpclient "github.com/photoprism/photoprism/pkg/http/client"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
@@ -56,14 +57,9 @@ func (c *Config) SendFeedback(frm form.Feedback) (err error) {
 	feedback.UserAgent = frm.UserAgent
 	feedback.ApiKey = c.Key
 
-	// Create new http.Client instance.
-	//
-	// NOTE: Timeout specifies a time limit for requests made by
-	// this Client. The timeout includes connection time, any
-	// redirects, and reading the response body. The timer remains
-	// running after Get, Head, Post, or Do return and will
-	// interrupt reading of the Response.Body.
-	client := &http.Client{Timeout: 60 * time.Second}
+	// Create a client whose timeout also covers reading the response body.
+	// Redirect responses are returned to the caller rather than followed.
+	client := &http.Client{Timeout: 60 * time.Second, CheckRedirect: httpclient.NoRedirect}
 
 	// Get feedback endpoint URL.
 	endpointUrl := GetFeedbackServiceURL(c.Key)
@@ -110,7 +106,11 @@ func (c *Config) SendFeedback(frm form.Feedback) (err error) {
 
 	if err != nil {
 		return requestError(err)
-	} else if r.StatusCode >= 400 {
+	}
+
+	defer httpclient.DrainAndClose(r)
+
+	if r.StatusCode >= 300 {
 		err = fmt.Errorf("request to %s failed (error %d)", GetServiceHost(), r.StatusCode)
 		return err
 	}

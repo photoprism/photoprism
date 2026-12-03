@@ -40,6 +40,15 @@ func TestNewManifest(t *testing.T) {
 		assert.Len(t, result.Categories, len(Categories))
 		assert.Len(t, result.Permissions, len(Permissions))
 	})
+	t.Run("LangAlias", func(t *testing.T) {
+		for locale, lang := range map[string]string{"ku": "ckb", "ku_IQ": "ckb-IQ", "ckb": "ckb", "ar": "ar"} {
+			d := c
+			d.DefaultLocale = locale
+			result := NewManifest(d)
+			assert.Equal(t, lang, result.Lang, locale)
+			assert.Equal(t, "rtl", result.Dir, locale)
+		}
+	})
 	t.Run("DefaultLang", func(t *testing.T) {
 		d := c
 		d.DefaultLocale = ""

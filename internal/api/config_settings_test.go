@@ -1,6 +1,7 @@
 package api
 
 import (
+	"fmt"
 	iofs "io/fs"
 	"net/http"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/pkg/authn"
@@ -71,6 +73,35 @@ func TestSaveSettings(t *testing.T) {
 		require.Equal(t, http.StatusOK, r.Code)
 		assert.Equal(t, "Europe/Berlin", conf.Settings().UI.TimeZone)
 		assert.Equal(t, "Europe/Berlin", gjson.Get(PerformRequest(app, "GET", "/api/v1/settings").Body.String(), "ui.timeZone").String())
+	})
+	t.Run("LanguageAlias", func(t *testing.T) {
+		app, router, conf := NewApiTest()
+		GetSettings(router)
+		SaveSettings(router)
+
+		lang, animate := conf.Settings().UI.Language, conf.Settings().Maps.Animate
+		t.Cleanup(func() {
+			r := PerformRequestWithBody(app, "POST", "/api/v1/settings", `{"ui":{"language":"`+lang+`"}}`)
+			assert.Equal(t, http.StatusOK, r.Code)
+		})
+
+		for stored, want := range map[string]string{"ku": "ckb", "ku_IQ": "ckb_IQ", "de": "de"} {
+			r := PerformRequestWithBody(app, "POST", "/api/v1/settings", `{"ui":{"language":"`+stored+`"}}`)
+			require.Equal(t, http.StatusOK, r.Code)
+			assert.Equal(t, want, gjson.Get(r.Body.String(), "ui.language").String(), stored)
+			assert.Equal(t, stored, conf.Settings().UI.Language)
+
+			// A save that does not include the language still returns the client code.
+			r = PerformRequestWithBody(app, "POST", "/api/v1/settings", fmt.Sprintf(`{"maps":{"animate":%d}}`, animate))
+			require.Equal(t, http.StatusOK, r.Code)
+			assert.Equal(t, want, gjson.Get(r.Body.String(), "ui.language").String(), stored)
+			assert.Equal(t, want, gjson.Get(PerformRequest(app, "GET", "/api/v1/settings").Body.String(), "ui.language").String(), stored)
+			assert.Equal(t, stored, conf.Settings().UI.Language)
+
+			saved := customize.NewDefaultSettings()
+			require.NoError(t, saved.Load(conf.SettingsYaml()))
+			assert.Equal(t, stored, saved.UI.Language)
+		}
 	})
 	t.Run("BadRequest", func(t *testing.T) {
 		app, router, _ := NewApiTest()

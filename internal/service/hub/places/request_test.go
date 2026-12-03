@@ -2,6 +2,7 @@ package places
 
 import (
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -186,4 +187,64 @@ func TestNewTransport(t *testing.T) {
 	if tr.IdleConnTimeout != 90*time.Second {
 		t.Fatalf("expected IdleConnTimeout 90s, got %s", tr.IdleConnTimeout)
 	}
+}
+
+// newConnCountServer starts a test server that answers with status and body and counts the connections it accepts.
+// The body is followed by whitespace that a JSON decoder leaves unread, so a reused connection shows it was drained.
+func newConnCountServer(t *testing.T, status int, body string) (*httptest.Server, *atomic.Int32) {
+	t.Helper()
+
+	conns := &atomic.Int32{}
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(body + strings.Repeat(" ", 16<<10)))
+	}))
+	server.Config.ConnState = func(_ net.Conn, state http.ConnState) {
+		if state == http.StateNew {
+			conns.Add(1)
+		}
+	}
+	server.Start()
+	t.Cleanup(server.Close)
+
+	prevRetries, prevDelay := Retries, RetryDelay
+	t.Cleanup(func() {
+		Retries, RetryDelay = prevRetries, prevDelay
+		clientCache.Flush()
+	})
+
+	Retries = 1
+	RetryDelay = 0
+	clientCache.Flush()
+
+	return server, conns
+}
+
+// newRedirectServer starts a test server that redirects every request to a second server and returns
+// its URL and the number of requests that reach the redirect target.
+func newRedirectServer(t *testing.T) (string, *atomic.Int32) {
+	t.Helper()
+
+	hits := &atomic.Int32{}
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		_, _ = w.Write([]byte(`{"id":"s2:47a85a63f"}`))
+	}))
+	t.Cleanup(target.Close)
+
+	server := httptest.NewServer(http.RedirectHandler(target.URL+"/target", http.StatusTemporaryRedirect))
+	t.Cleanup(server.Close)
+
+	prevRetries, prevDelay := Retries, RetryDelay
+	t.Cleanup(func() {
+		Retries, RetryDelay = prevRetries, prevDelay
+		clientCache.Flush()
+	})
+
+	Retries = 1
+	RetryDelay = 0
+	clientCache.Flush()
+
+	return server.URL, hits
 }
