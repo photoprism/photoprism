@@ -58,7 +58,11 @@ func LatLng(lat, lng float64, locale string) (result Location, err error) {
 	} else if r == nil {
 		err = fmt.Errorf("location request could not be performed")
 		return result, err
-	} else if r.StatusCode >= 400 {
+	}
+
+	defer closeResponse(r)
+
+	if r.StatusCode >= 400 {
 		err = fmt.Errorf("location request failed with code %d", r.StatusCode)
 		return result, err
 	}

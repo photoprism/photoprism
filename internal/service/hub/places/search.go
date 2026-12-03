@@ -65,7 +65,11 @@ func Search(q, locale string, count int) (results SearchResults, err error) {
 	} else if r == nil {
 		err = fmt.Errorf("search request could not be performed")
 		return results, err
-	} else if r.StatusCode >= 400 {
+	}
+
+	defer closeResponse(r)
+
+	if r.StatusCode >= 400 {
 		err = fmt.Errorf("search request failed with code %d", r.StatusCode)
 		return results, err
 	}

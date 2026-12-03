@@ -4,6 +4,7 @@ import (
 	"crypto/sha1" //nolint:gosec // required for upstream signature scheme
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -12,6 +13,9 @@ import (
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/http/safe"
 )
+
+// maxDrainBytes limits how much of an unread response body closeResponse reads before closing it.
+const maxDrainBytes = 64 << 10
 
 // sharedTransport is a connection-pooling transport reused across all geocoding
 // requests. The idle-connection pool lives in the transport, not the client, so
@@ -127,4 +131,15 @@ func GetRequest(reqUrl string, locale string) (r *http.Response, err error) {
 	}
 
 	return r, err
+}
+
+// closeResponse reads up to maxDrainBytes of what remains of a response body and closes it.
+// Reading the body to its end lets the transport return the connection to the pool.
+func closeResponse(r *http.Response) {
+	if r == nil || r.Body == nil {
+		return
+	}
+
+	_, _ = io.CopyN(io.Discard, r.Body, maxDrainBytes)
+	_ = r.Body.Close()
 }
