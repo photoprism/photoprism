@@ -134,7 +134,7 @@ func TestSearch_CloseResponse(t *testing.T) {
 
 		assert.Equal(t, int32(1), conns.Load())
 	})
-	for name, status := range map[string]int{"NotFound": http.StatusNotFound, "ServerError": http.StatusInternalServerError} {
+	for name, status := range map[string]int{"Redirect": http.StatusTemporaryRedirect, "NotFound": http.StatusNotFound, "ServerError": http.StatusInternalServerError} {
 		t.Run(name, func(t *testing.T) {
 			server, conns := newConnCountServer(t, status, `{"error":"failed"}`)
 			prevUrls := SearchServiceUrls
@@ -150,4 +150,16 @@ func TestSearch_CloseResponse(t *testing.T) {
 			assert.Equal(t, int32(1), conns.Load())
 		})
 	}
+}
+
+func TestSearch_Redirect(t *testing.T) {
+	serverUrl, hits := newRedirectServer(t)
+	prevUrls := SearchServiceUrls
+	t.Cleanup(func() { SearchServiceUrls = prevUrls })
+	SearchServiceUrls = []string{serverUrl + "/v1/search"}
+
+	_, err := Search("Berlin", "en", 1)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, fmt.Sprintf("failed with code %d", http.StatusTemporaryRedirect))
+	assert.Equal(t, int32(0), hits.Load())
 }

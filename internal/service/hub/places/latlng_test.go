@@ -92,7 +92,7 @@ func TestLatLng_CloseResponse(t *testing.T) {
 
 		assert.Equal(t, int32(1), conns.Load())
 	})
-	for name, status := range map[string]int{"NotFound": http.StatusNotFound, "ServerError": http.StatusInternalServerError} {
+	for name, status := range map[string]int{"Redirect": http.StatusTemporaryRedirect, "NotFound": http.StatusNotFound, "ServerError": http.StatusInternalServerError} {
 		t.Run(name, func(t *testing.T) {
 			server, conns := newConnCountServer(t, status, `{"error":"failed"}`)
 			prevUrls := ReverseServiceUrls
@@ -108,4 +108,16 @@ func TestLatLng_CloseResponse(t *testing.T) {
 			assert.Equal(t, int32(1), conns.Load())
 		})
 	}
+}
+
+func TestLatLng_Redirect(t *testing.T) {
+	serverUrl, hits := newRedirectServer(t)
+	prevUrls := ReverseServiceUrls
+	t.Cleanup(func() { ReverseServiceUrls = prevUrls })
+	ReverseServiceUrls = []string{serverUrl + "/v1/reverse"}
+
+	_, err := LatLng(48.137154, 11.576124, "en")
+	require.Error(t, err)
+	assert.ErrorContains(t, err, fmt.Sprintf("failed with code %d", http.StatusTemporaryRedirect))
+	assert.Equal(t, int32(0), hits.Load())
 }

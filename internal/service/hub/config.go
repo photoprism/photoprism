@@ -219,14 +219,9 @@ func (c *Config) ReSync(token string) (err error) {
 
 	c.Sanitize()
 
-	// Create new http.Client instance.
-	//
-	// NOTE: Timeout specifies a time limit for requests made by
-	// this Client. The timeout includes connection time, any
-	// redirects, and reading the response body. The timer remains
-	// running after Get, Head, Post, or Do return and will
-	// interrupt reading of the Response.Body.
-	client := &http.Client{Timeout: 60 * time.Second}
+	// Create a client whose timeout also covers reading the response body.
+	// Redirect responses are returned to the caller rather than followed.
+	client := &http.Client{Timeout: 60 * time.Second, CheckRedirect: httpclient.NoRedirect}
 
 	endpointUrl := GetServiceURL(c.Key)
 
@@ -287,7 +282,7 @@ func (c *Config) ReSync(token string) (err error) {
 
 	defer httpclient.DrainAndClose(r)
 
-	if r.StatusCode >= 400 {
+	if r.StatusCode >= 300 {
 		err = fmt.Errorf("failed to request key from %s (error %d)", GetServiceHost(), r.StatusCode)
 		return err
 	}

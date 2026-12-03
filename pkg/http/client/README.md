@@ -22,9 +22,10 @@
 
 - Retry wrapper: `retry.go` — `Do`, `RetryPolicy`, and the `backoff` / `jitter` / `sleep` helpers.
 - Response closing: `close.go` — `DrainAndClose`, `MaxDrainBytes`.
+- Redirect policy: `redirect.go` — `NoRedirect`, a `CheckRedirect` function that returns a redirect response to the caller instead of following it; the places, hub and vision clients use it.
 - `Retry-After` parsing: `retry_after.go` — `ParseRetryAfter` (both RFC 7231 forms: delta-seconds and HTTP-date).
 - Package doc & license header: `client.go`.
-- Tests: `retry_test.go`, `retry_after_test.go`, `close_test.go`.
+- Tests: `retry_test.go`, `retry_after_test.go`, `close_test.go`, `redirect_test.go`.
 
 ### Usage
 

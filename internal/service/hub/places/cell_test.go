@@ -86,7 +86,7 @@ func TestCell_CloseResponse(t *testing.T) {
 
 		assert.Equal(t, int32(1), conns.Load())
 	})
-	for name, status := range map[string]int{"NotFound": http.StatusNotFound, "ServerError": http.StatusInternalServerError} {
+	for name, status := range map[string]int{"Redirect": http.StatusTemporaryRedirect, "NotFound": http.StatusNotFound, "ServerError": http.StatusInternalServerError} {
 		t.Run(name, func(t *testing.T) {
 			server, conns := newConnCountServer(t, status, `{"error":"failed"}`)
 			prevUrls := LocationServiceUrls
@@ -102,4 +102,16 @@ func TestCell_CloseResponse(t *testing.T) {
 			assert.Equal(t, int32(1), conns.Load())
 		})
 	}
+}
+
+func TestCell_Redirect(t *testing.T) {
+	serverUrl, hits := newRedirectServer(t)
+	prevUrls := LocationServiceUrls
+	t.Cleanup(func() { LocationServiceUrls = prevUrls })
+	LocationServiceUrls = []string{serverUrl + "/v1/location/%s"}
+
+	_, err := Cell(s2.Token(48.137154, 11.576124), "en")
+	require.Error(t, err)
+	assert.ErrorContains(t, err, fmt.Sprintf("failed with code %d", http.StatusTemporaryRedirect))
+	assert.Equal(t, int32(0), hits.Load())
 }

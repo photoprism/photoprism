@@ -72,7 +72,7 @@ func Cell(id string, locale string) (result Location, err error) {
 
 	defer httpclient.DrainAndClose(r)
 
-	if r.StatusCode >= 400 {
+	if r.StatusCode >= 300 {
 		err = fmt.Errorf("location request failed with code %d", r.StatusCode)
 		return result, err
 	}

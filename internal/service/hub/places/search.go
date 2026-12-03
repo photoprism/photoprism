@@ -70,7 +70,7 @@ func Search(q, locale string, count int) (results SearchResults, err error) {
 
 	defer httpclient.DrainAndClose(r)
 
-	if r.StatusCode >= 400 {
+	if r.StatusCode >= 300 {
 		err = fmt.Errorf("search request failed with code %d", r.StatusCode)
 		return results, err
 	}

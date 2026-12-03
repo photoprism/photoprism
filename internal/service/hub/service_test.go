@@ -232,3 +232,28 @@ func newConnCountServer(t *testing.T, status int, body string) *atomic.Int32 {
 
 	return conns
 }
+
+// newRedirectServer starts a TLS test server as the hub endpoint that redirects every request to a second
+// server, and returns the number of requests that reach the redirect target.
+func newRedirectServer(t *testing.T) *atomic.Int32 {
+	t.Helper()
+
+	hits := &atomic.Int32{}
+	target := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	t.Cleanup(target.Close)
+
+	server := httptest.NewTLSServer(http.RedirectHandler(target.URL+"/target", http.StatusTemporaryRedirect))
+	t.Cleanup(server.Close)
+
+	prevTransport := http.DefaultTransport
+	t.Cleanup(restoreBaseURL(t))
+	t.Cleanup(func() { http.DefaultTransport = prevTransport })
+
+	http.DefaultTransport = server.Client().Transport
+	SetBaseURL(server.URL)
+
+	return hits
+}
