@@ -14,7 +14,7 @@
 - Prettier reflow is **not** part of `make fmt-js` / `eslint --fix`, so intentional newlines (multi-line method chains, vertical predicate lists) are preserved. Run `prettier --write <file>` explicitly when a full reflow is wanted; do not run it blanket across `src/` or `tests/`.
 - Prettier uses `printWidth: 160`, double quotes, semicolons, `trailingComma: "es5"`, and `proseWrap: "never"` (see `frontend/.prettierrc.json`). Do not hand-wrap long lines — let Prettier decide. CSS/SCSS use `tabWidth: 4`.
 - The repo-root `.editorconfig` covers indentation and newline style; don't override it locally.
-- Vue SFC block order is `<template>` → `<script>` → `<style>`; keep it consistent with existing components.
+- Vue SFC block order is `<template>` → `<script>`. Components have no `<style>` blocks, scoped or with `src`: put their rules in the matching domain style sheet under `frontend/src/css/` (e.g. `controls.css`, or a new file imported in `app.css` with `layer(vuetify-components)`), prefixed with the component's block class. A scoped rule moved there loses its attribute selector and its unlayered precedence, so compare the computed styles before and after.
 
 ## Frontend Dependencies & Pins
 
