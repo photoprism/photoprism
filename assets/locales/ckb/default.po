@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-15 05:43+0000\n"
-"PO-Revision-Date: 2026-10-16 06:08+0000\n"
+"PO-Revision-Date: 2026-12-03 11:36+0000\n"
 "Last-Translator: \n"
 "Language-Team: Kurdish <https://translate.photoprism.app/projects/photoprism/"
 "backend/ku/>\n"
@@ -12,15 +12,15 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.10.1\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #: messages.go:115
 msgid "Something went wrong, try again"
-msgstr ""
+msgstr "هەڵەیەک ڕوویدا، دووبارە هەوڵ بدە."
 
 #: messages.go:116
 msgid "Unable to do that"
-msgstr ""
+msgstr "ناتوانرێت ئەوە بکرێت"
 
 #: messages.go:117
 msgid "Changes could not be saved"
@@ -45,23 +45,23 @@ msgstr "دۆسیەکە نەدۆزرایەوە"
 
 #: messages.go:122
 msgid "File too large"
-msgstr ""
+msgstr "فایلەکە زۆر گەورەیە"
 
 #: messages.go:123
 msgid "Unsupported"
-msgstr ""
+msgstr "پشتگیری لێ ناکرێت"
 
 #: messages.go:124
 msgid "Unsupported type"
-msgstr ""
+msgstr "جۆری پشتگیری نەکراو"
 
 #: messages.go:125
 msgid "Unsupported format"
-msgstr ""
+msgstr "فۆرمات پشتگیری نەکراو"
 
 #: messages.go:126
 msgid "Originals folder is empty"
-msgstr ""
+msgstr "فۆڵدەری ئۆرجیناڵەکان بەتاڵە"
 
 #: messages.go:127
 msgid "Selection not found"
@@ -85,11 +85,11 @@ msgstr "پێناسەکە نەدۆزرایەوە"
 
 #: messages.go:132
 msgid "Camera not found"
-msgstr ""
+msgstr "کامێرا دۆزرایەوە"
 
 #: messages.go:133
 msgid "Lens not found"
-msgstr ""
+msgstr "لێنز دۆزرانەوە"
 
 #: messages.go:134
 msgid "Album not found"
@@ -125,7 +125,7 @@ msgstr "ئەلبومەکان سڕانەوە"
 
 #: messages.go:142
 msgid "Payment required"
-msgstr ""
+msgstr "پارەدان پێویستە"
 
 #: messages.go:143
 msgid "Upload might be offensive"
@@ -138,7 +138,7 @@ msgstr "بارکردنەکە سەرکەوتوو نەبوو"
 #: messages.go:145
 #, c-format
 msgid "Upload to %s failed"
-msgstr ""
+msgstr "بارکردن بۆ %s سەرکەوتوو نەبوو"
 
 #: messages.go:146
 msgid "No items selected"
@@ -158,11 +158,11 @@ msgstr "نەیتوانی پەیوەندی بگرێت، تکایە دووبارە
 
 #: messages.go:150
 msgid "Enter verification code"
-msgstr ""
+msgstr "کۆدی پشتڕاستکردنەوە بنووسە"
 
 #: messages.go:151
 msgid "Invalid verification code, please try again"
-msgstr ""
+msgstr "کۆدی پشتڕاستکردنەوە نادروستە، تکایە دووبارە هەوڵ بدە."
 
 #: messages.go:152
 msgid "Invalid password, please try again"
@@ -207,39 +207,39 @@ msgstr "تێپەرەوشە هەڵەیە، تکایە جارێکی تر هەوڵ�
 #: messages.go:162
 #, c-format
 msgid "The wakeup interval is %s, but must be 1h or less"
-msgstr ""
+msgstr "ماوەی بەئاگایی %s ـە، بەڵام دەبێت ١ کاتژمێر یان کەمتر بێت."
 
 #: messages.go:163
 msgid "Your account could not be connected"
-msgstr ""
+msgstr "حیسابەکەت نەتوانرا بەیەکەوە ببەسترێتەوە"
 
 #: messages.go:164
 msgid "Too many requests"
-msgstr ""
+msgstr "داواکاری زۆر"
 
 #: messages.go:165
 msgid "Insufficient storage"
-msgstr ""
+msgstr "کەمیی بیرگە"
 
 #: messages.go:166
 msgid "Quota exceeded"
-msgstr ""
+msgstr "کۆتاکە تێپەڕێنرا"
 
 #: messages.go:167
 msgid "Registration disabled"
-msgstr ""
+msgstr "تۆمارکردن ناچالاکە"
 
 #: messages.go:168
 msgid "Verified email required"
-msgstr ""
+msgstr "ئیمەیڵی پشتڕاستکراوە پێویستە"
 
 #: messages.go:169
 msgid "A migration is in progress"
-msgstr ""
+msgstr "کۆچکردنێک لە جێبەجێکردندایە"
 
 #: messages.go:170
 msgid "Folder name is too long"
-msgstr ""
+msgstr "ناوی فۆڵدەرەکە زۆر درێژە"
 
 #: messages.go:173
 msgid "Changes successfully saved"
@@ -392,7 +392,7 @@ msgstr "%d پەڕگە بارکرە بە %d چرکە"
 
 #: messages.go:207
 msgid "Processing upload..."
-msgstr ""
+msgstr "بارکردن..."
 
 #: messages.go:208
 msgid "Upload has been processed"
@@ -434,11 +434,11 @@ msgstr "%s دووبارە کۆگاکرایەوە"
 
 #: messages.go:217
 msgid "Successfully verified"
-msgstr ""
+msgstr "بە سەرکەوتوویی پشتڕاستکرایەوە"
 
 #: messages.go:218
 msgid "Successfully activated"
-msgstr ""
+msgstr "بە سەرکەوتوویی چالاک کرا"
 
 #~ msgid "Storage is full"
 #~ msgstr "Storage tije ye"
