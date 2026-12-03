@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -13,14 +14,25 @@ import (
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
-// trackedBody is a response body that records whether it was closed, so a test
+// trackedBody is a response body that records how much was read and whether it was closed, so a test
 // can assert Do drained and closed an interim response.
 type trackedBody struct {
+	r      io.Reader
+	read   int
 	closed bool
 }
 
-func (b *trackedBody) Read(p []byte) (int, error) { return 0, io.EOF }
-func (b *trackedBody) Close() error               { b.closed = true; return nil }
+func (b *trackedBody) Read(p []byte) (int, error) {
+	if b.r == nil {
+		return 0, io.EOF
+	}
+
+	n, err := b.r.Read(p)
+	b.read += n
+	return n, err
+}
+
+func (b *trackedBody) Close() error { b.closed = true; return nil }
 
 // stubTransport returns a canned status and body without touching the network,
 // so a canceled context affects only the backoff wait, not the request itself.
@@ -64,7 +76,7 @@ func TestDo(t *testing.T) {
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		drainAndClose(resp)
+		DrainAndClose(resp)
 		if resp.StatusCode != http.StatusOK {
 			t.Fatalf("expected 200, got %d", resp.StatusCode)
 		}
@@ -87,7 +99,7 @@ func TestDo(t *testing.T) {
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		drainAndClose(resp)
+		DrainAndClose(resp)
 		if resp.StatusCode != http.StatusOK {
 			t.Fatalf("expected 200, got %d", resp.StatusCode)
 		}
@@ -107,7 +119,7 @@ func TestDo(t *testing.T) {
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		drainAndClose(resp)
+		DrainAndClose(resp)
 		if resp.StatusCode != http.StatusBadRequest {
 			t.Fatalf("expected 400, got %d", resp.StatusCode)
 		}
@@ -127,7 +139,7 @@ func TestDo(t *testing.T) {
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		drainAndClose(resp)
+		DrainAndClose(resp)
 		if resp.StatusCode != http.StatusTooManyRequests {
 			t.Fatalf("expected 429, got %d", resp.StatusCode)
 		}
@@ -151,7 +163,7 @@ func TestDo(t *testing.T) {
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		drainAndClose(resp)
+		DrainAndClose(resp)
 		if resp.StatusCode != http.StatusOK {
 			t.Fatalf("expected 200, got %d", resp.StatusCode)
 		}
@@ -180,7 +192,7 @@ func TestDo(t *testing.T) {
 		if err != nil {
 			t.Fatalf("expected nil error on the budget-exhausted path, got %v", err)
 		}
-		drainAndClose(resp)
+		DrainAndClose(resp)
 		if resp == nil || resp.StatusCode != http.StatusTooManyRequests {
 			t.Fatalf("expected last 429 response, got %v", resp)
 		}
@@ -191,7 +203,7 @@ func TestDo(t *testing.T) {
 	t.Run("ContextCanceledDrainsAndErrors", func(t *testing.T) {
 		// The stub transport ignores the context, so cancellation only interrupts
 		// the backoff wait — exercising the drain-and-error path in Do.
-		body := &trackedBody{}
+		body := &trackedBody{r: strings.NewReader(strings.Repeat("x", MaxDrainBytes+100))}
 		c := &http.Client{Transport: &stubTransport{status: http.StatusTooManyRequests, body: body}}
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel()
@@ -208,8 +220,8 @@ func TestDo(t *testing.T) {
 		if resp != nil {
 			t.Fatalf("expected nil response on the error path, got %v", resp)
 		}
-		if !body.closed {
-			t.Fatal("expected the interim response body to be drained and closed")
+		if !body.closed || body.read != MaxDrainBytes {
+			t.Fatalf("expected the interim response body to be drained and closed, read %d bytes", body.read)
 		}
 	})
 }

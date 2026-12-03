@@ -9,6 +9,7 @@ import (
 
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/geo/s2"
+	httpclient "github.com/photoprism/photoprism/pkg/http/client"
 )
 
 // Cell returns location details based on the specified S2 cell ID.
@@ -69,7 +70,7 @@ func Cell(id string, locale string) (result Location, err error) {
 		return result, err
 	}
 
-	defer closeResponse(r)
+	defer httpclient.DrainAndClose(r)
 
 	if r.StatusCode >= 400 {
 		err = fmt.Errorf("location request failed with code %d", r.StatusCode)

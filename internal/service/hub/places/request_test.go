@@ -2,7 +2,6 @@ package places
 
 import (
 	"errors"
-	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -11,8 +10,6 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
-
-	"github.com/stretchr/testify/assert"
 )
 
 func TestGetRequest(t *testing.T) {
@@ -222,41 +219,4 @@ func newConnCountServer(t *testing.T, status int, body string) (*httptest.Server
 	clientCache.Flush()
 
 	return server, conns
-}
-
-// testBody records how many bytes were read from it and whether it was closed.
-type testBody struct {
-	r      io.Reader
-	read   int64
-	closed bool
-}
-
-func (b *testBody) Read(p []byte) (int, error) {
-	n, err := b.r.Read(p)
-	b.read += int64(n)
-	return n, err
-}
-
-func (b *testBody) Close() error {
-	b.closed = true
-	return nil
-}
-
-func TestCloseResponse(t *testing.T) {
-	t.Run("Drained", func(t *testing.T) {
-		body := &testBody{r: strings.NewReader("remaining")}
-		closeResponse(&http.Response{Body: body})
-		assert.Equal(t, int64(9), body.read)
-		assert.True(t, body.closed)
-	})
-	t.Run("Bounded", func(t *testing.T) {
-		body := &testBody{r: strings.NewReader(strings.Repeat("x", maxDrainBytes+100))}
-		closeResponse(&http.Response{Body: body})
-		assert.Equal(t, int64(maxDrainBytes), body.read)
-		assert.True(t, body.closed)
-	})
-	t.Run("Nil", func(t *testing.T) {
-		closeResponse(nil)
-		closeResponse(&http.Response{})
-	})
 }

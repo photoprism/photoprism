@@ -1,10 +1,10 @@
 ## PhotoPrism — pkg/http/client
 
-**Last Updated:** July 18, 2026
+**Last Updated:** December 3, 2026
 
 ### Overview
 
-`pkg/http/client` provides bounded, opt-in retry helpers for outgoing HTTP requests. Its `Do` wrapper retries only the HTTP status codes a caller explicitly lists (typically `429 Too Many Requests`) using jittered exponential backoff, honors a `Retry-After` response header, and stays within the caller's `context` deadline. It is self-contained on the Go standard library so any package — including `pkg/*` — can use it without importing `internal/*`.
+`pkg/http/client` provides bounded, opt-in retry helpers for outgoing HTTP requests. Its `Do` wrapper retries only the HTTP status codes a caller explicitly lists (typically `429 Too Many Requests`) using jittered exponential backoff, honors a `Retry-After` response header, and stays within the caller's `context` deadline. `DrainAndClose` reads up to `MaxDrainBytes` (64 KiB) of what remains of a response body and closes it, so the transport can reuse the connection; the read is bounded in bytes, so the caller's client timeout or context deadline bounds how long it waits; the retry wrapper, the places client and the hub client use it. The package is self-contained on the Go standard library so any package — including `pkg/*` — can use it without importing `internal/*`.
 
 #### Goals
 
@@ -20,10 +20,11 @@
 
 ### Package Layout (Code Map)
 
-- Retry wrapper: `retry.go` — `Do`, `RetryPolicy`, and the `backoff` / `jitter` / `sleep` / `drainAndClose` helpers.
+- Retry wrapper: `retry.go` — `Do`, `RetryPolicy`, and the `backoff` / `jitter` / `sleep` helpers.
+- Response closing: `close.go` — `DrainAndClose`, `MaxDrainBytes`.
 - `Retry-After` parsing: `retry_after.go` — `ParseRetryAfter` (both RFC 7231 forms: delta-seconds and HTTP-date).
 - Package doc & license header: `client.go`.
-- Tests: `retry_test.go`, `retry_after_test.go`.
+- Tests: `retry_test.go`, `retry_after_test.go`, `close_test.go`.
 
 ### Usage
 

@@ -2,7 +2,6 @@ package client
 
 import (
 	"context"
-	"io"
 	"math/rand"
 	"net/http"
 	"slices"
@@ -26,8 +25,8 @@ func (p RetryPolicy) shouldRetry(status int) bool {
 
 // Do runs newReq through client.Do with bounded exponential backoff for the
 // policy's retryable status codes. It rebuilds the request via newReq on every
-// attempt so a buffered body is replayed safely, and drains each non-final
-// response body before waiting so the connection returns to the pool. Only the
+// attempt so a buffered body is replayed safely, and drains up to MaxDrainBytes of
+// each non-final response body and closes it before waiting. Only the
 // caller-listed status codes are retried; connection-level errors are returned
 // as-is because the caller owns request idempotency.
 //
@@ -48,7 +47,7 @@ func Do(ctx context.Context, client *http.Client, newReq func() (*http.Request, 
 		}
 
 		if resp, err = client.Do(req); err != nil {
-			drainAndClose(resp)
+			DrainAndClose(resp)
 			return nil, err
 		}
 
@@ -66,7 +65,7 @@ func Do(ctx context.Context, client *http.Client, newReq func() (*http.Request, 
 		}
 
 		// A retry is due: free the connection during the wait.
-		drainAndClose(resp)
+		DrainAndClose(resp)
 
 		// Wait, honoring cancellation. A canceled context is terminal.
 		if waitErr := sleep(ctx, wait); waitErr != nil {
@@ -133,15 +132,4 @@ func sleep(ctx context.Context, d time.Duration) error {
 	case <-timer.C:
 		return nil
 	}
-}
-
-// drainAndClose discards and closes a response body so the underlying
-// connection can be returned to the pool for reuse.
-func drainAndClose(resp *http.Response) {
-	if resp == nil || resp.Body == nil {
-		return
-	}
-
-	_, _ = io.Copy(io.Discard, resp.Body)
-	_ = resp.Body.Close()
 }
