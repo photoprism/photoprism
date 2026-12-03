@@ -50,7 +50,7 @@ msgstr "%{n} GB de %{q} GB utilitzats"
 msgid "%{n} Selected"
 msgstr "%{n} Seleccionat"
 
-#: src/page/albums.vue:1116
+#: src/page/albums.vue:1129
 msgid "%{n} albums found"
 msgstr "%{n} àlbums trobats"
 
@@ -67,7 +67,7 @@ msgid "%{n} people found"
 msgstr "%{n} persones trobades"
 
 #: src/page/album/photos.vue:395 src/page/album/photos.vue:586
-#: src/page/photos.vue:529 src/page/photos.vue:724
+#: src/page/photos.vue:528 src/page/photos.vue:746
 msgid "%{n} pictures found"
 msgstr "S'han trobat %{n} imatges"
 
@@ -267,7 +267,7 @@ msgstr "Afegiu %{s}?"
 msgid "Add Account"
 msgstr "Afegeix un compte"
 
-#: src/page/albums.vue:49 src/page/albums.vue:165
+#: src/page/albums.vue:53 src/page/albums.vue:149
 msgid "Add Album"
 msgstr "Afegeix un àlbum"
 
@@ -298,7 +298,7 @@ msgstr "Afegir un títol"
 msgid "Add person?"
 msgstr "Vols afegir una persona?"
 
-#: src/page/albums.vue:248
+#: src/page/albums.vue:232
 msgid "Add pictures from search results by selecting them."
 msgstr "Afegiu imatges dels resultats de la cerca seleccionant-les."
 
@@ -372,7 +372,7 @@ msgstr "Després d'un mes"
 msgid "After one year"
 msgstr "Després d'un any"
 
-#: src/page/albums.vue:155
+#: src/page/albums.vue:139
 msgid "After selecting pictures from search results, you can add them to an album using the context menu."
 msgstr "Després de seleccionar imatges dels resultats de la cerca, podeu afegir-les a un àlbum mitjançant el menú contextual."
 
@@ -400,11 +400,11 @@ msgstr "Còpies de seguretat d'àlbums"
 msgid "Album contents cloned"
 msgstr "Contingut de l'àlbum clonat"
 
-#: src/locales.js:453 src/page/albums.vue:1202
+#: src/locales.js:453 src/page/albums.vue:1225
 msgid "Album created"
 msgstr "Àlbum creat"
 
-#: src/page/album/photos.vue:678
+#: src/page/album/photos.vue:687
 msgid "Album deleted"
 msgstr "Àlbum suprimit"
 
@@ -432,7 +432,7 @@ msgstr "Àlbums suprimits"
 msgid "All"
 msgstr "Tots"
 
-#: src/page/albums.vue:941
+#: src/page/albums.vue:931
 msgid "All %{n} albums loaded"
 msgstr "S'han carregat els %{n} àlbums"
 
@@ -444,32 +444,36 @@ msgstr "S'han carregat totes les %{n} etiquetes"
 msgid "All %{n} people loaded"
 msgstr "S'han carregat les totes les persones (%{n})"
 
-#: src/component/photo/toolbar.vue:367
+#: src/component/photo/toolbar.vue:405
 msgid "All Cameras"
 msgstr "Totes les càmeres"
 
-#: src/component/photo/toolbar.vue:370 src/page/albums.vue:343
-#: src/page/albums.vue:555
+#: src/component/photo/toolbar.vue:408 src/page/albums.vue:331
+#: src/page/albums.vue:539
 msgid "All Categories"
 msgstr "Totes les Categories"
 
-#: src/component/photo/toolbar.vue:369
+#: src/component/photo/toolbar.vue:407
 msgid "All Colors"
 msgstr "Tots els colors"
 
-#: src/component/photo/toolbar.vue:366
+#: src/component/photo/toolbar.vue:404
 msgid "All Countries"
 msgstr "Tots els Països"
 
-#: src/component/photo/toolbar.vue:368
+#: src/component/photo/toolbar.vue:406
 msgid "All Lenses"
 msgstr "Totes les lents"
 
-#: src/component/photo/toolbar.vue:371
+#: src/component/photo/toolbar.vue:459
+msgid "All Media"
+msgstr ""
+
+#: src/component/photo/toolbar.vue:409
 msgid "All Months"
 msgstr "Tots els mesos"
 
-#: src/component/photo/toolbar.vue:372 src/page/albums.vue:397
+#: src/component/photo/toolbar.vue:410 src/page/albums.vue:386
 msgid "All Years"
 msgstr "Tots els anys"
 
@@ -588,7 +592,7 @@ msgstr "Aprova i desa els canvis"
 msgid "Apps and Devices"
 msgstr "Aplicacions i dispositius"
 
-#: src/app/routes.js:458 src/component/navigation.vue:183
+#: src/app/routes.js:467 src/component/navigation.vue:183
 #: src/page/settings/general.vue:335
 msgctxt "Noun"
 msgid "Archive"
@@ -751,7 +755,7 @@ msgstr "Blau"
 msgid "Brown"
 msgstr "Marró"
 
-#: src/component/photo/edit/files.vue:115 src/component/photo/toolbar.vue:91
+#: src/component/photo/edit/files.vue:115 src/component/photo/toolbar.vue:124
 #: src/component/upload/dialog.vue:46
 msgid "Browse"
 msgstr "Navega"
@@ -788,7 +792,7 @@ msgstr "Calendari"
 
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
-#: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:129
+#: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
 #: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "Càmera"
@@ -805,12 +809,12 @@ msgstr "No s'ha trobat la càmera"
 msgid "Can't access your authenticator app or device?"
 msgstr "No podeu accedir a la vostra aplicació o dispositiu d'autenticació?"
 
-#: src/page/album/photos.vue:403 src/page/photos.vue:537
+#: src/page/album/photos.vue:403 src/page/photos.vue:536
 msgid "Can't load more, limit reached"
 msgstr "No es pot carregar més, s'ha arribat al límit"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1212 src/page/albums.vue:1228 src/page/labels.vue:642
+#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:642
 #: src/page/labels.vue:662 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
@@ -862,7 +866,7 @@ msgstr "No es pot copiar al porta-retalls"
 msgid "Caption"
 msgstr "Subtítol"
 
-#: src/component/photo/toolbar.vue:398 src/component/photo/toolbar.vue:404
+#: src/component/photo/toolbar.vue:438
 msgid "Cards"
 msgstr "Targetes"
 
@@ -874,8 +878,8 @@ msgstr "Diapositiva del carrusel {0} de {1}"
 msgid "Cast"
 msgstr "El repartiment"
 
-#: src/component/album/edit/dialog.vue:59 src/component/photo/toolbar.vue:260
-#: src/page/albums.vue:87
+#: src/component/album/edit/dialog.vue:59 src/component/photo/toolbar.vue:291
+#: src/page/albums.vue:91
 msgid "Category"
 msgstr "Categoria"
 
@@ -930,7 +934,7 @@ msgstr "No s'han pogut desar els canvis"
 #: src/component/photo/batch-edit.vue:1499
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
 #: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:452 src/page/albums.vue:1205 src/page/people/new.vue:814
+#: src/locales.js:452 src/page/albums.vue:1228 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -953,7 +957,7 @@ msgstr "Tria una instància per continuar:"
 msgid "Chroma"
 msgstr "Croma"
 
-#: src/page/library/index.vue:251
+#: src/page/library/index.vue:254
 msgid "Cleaning index and cache"
 msgstr "Neteja d'índex i memòria cau"
 
@@ -1003,7 +1007,7 @@ msgstr "Clients"
 #: src/component/photo/edit/details.vue:381
 #: src/component/photo/edit/details.vue:386
 #: src/component/photo/export/dialog.vue:19
-#: src/component/photo/export/dialog.vue:92 src/component/photo/toolbar.vue:94
+#: src/component/photo/export/dialog.vue:92 src/component/photo/toolbar.vue:127
 #: src/component/settings/apps.vue:91 src/component/settings/apps.vue:216
 #: src/component/settings/connected-apps.vue:65
 #: src/component/settings/passcode.vue:67
@@ -1036,7 +1040,7 @@ msgstr "Còdec"
 msgid "Collections"
 msgstr "Col·leccions"
 
-#: src/component/photo/toolbar.vue:240
+#: src/component/photo/toolbar.vue:271
 msgid "Color"
 msgstr "Color"
 
@@ -1100,12 +1104,12 @@ msgstr "Dades de contacte"
 msgid "Contact Us"
 msgstr "Contacta'ns"
 
-#: src/page/albums.vue:255 src/page/labels.vue:112
+#: src/page/albums.vue:239 src/page/labels.vue:112
 #: src/page/people/recognized.vue:140
 msgid "Contains %{n} pictures."
 msgstr "Conté %{n} imatges."
 
-#: src/page/albums.vue:252 src/page/labels.vue:109
+#: src/page/albums.vue:236 src/page/labels.vue:109
 #: src/page/people/recognized.vue:137
 msgid "Contains one picture."
 msgstr "Conté una imatge."
@@ -1131,7 +1135,7 @@ msgstr "Continua amb %{s}"
 msgid "Contributor"
 msgstr "Col·laborador"
 
-#: src/page/library/index.vue:261
+#: src/page/library/index.vue:264
 msgid "Converting"
 msgstr "Convertint"
 
@@ -1179,7 +1183,7 @@ msgid "Couldn't find anything."
 msgstr "No he pogut trobar res."
 
 #: src/page/settings/account.vue:382 src/component/photo/batch-edit.vue:293
-#: src/component/photo/edit/details.vue:160 src/component/photo/toolbar.vue:108
+#: src/component/photo/edit/details.vue:160 src/component/photo/toolbar.vue:158
 #: src/page/settings/account.vue:299
 msgid "Country"
 msgstr "País"
@@ -1210,7 +1214,7 @@ msgstr "Creeu còpies de seguretat d'índex en funció de la programació config
 msgid "Created"
 msgstr "Creat"
 
-#: src/page/library/index.vue:267
+#: src/page/library/index.vue:270
 msgid "Creating thumbnails for"
 msgstr "Creació de miniatures per a"
 
@@ -1270,7 +1274,7 @@ msgstr "Registres de depuració"
 #: src/page/admin/users.vue:448 src/page/admin/sessions.vue:371
 #: src/page/admin/users.vue:392 src/common/util.js:983
 #: src/component/photo/edit/info.vue:23 src/model/session.js:42
-#: src/model/user.js:365 src/options/auth.js:43 src/options/auth.js:44
+#: src/model/user.js:396 src/options/auth.js:43 src/options/auth.js:44
 #: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:256
 #: src/options/options.js:259 src/options/options.js:299
 #: src/options/options.js:383 src/options/themes.js:863
@@ -1302,11 +1306,11 @@ msgstr "Esborrar"
 msgid "Delete Album"
 msgstr "Suprimeix l'àlbum"
 
-#: src/component/photo/toolbar.vue:80 src/page/library/errors.vue:35
+#: src/component/photo/toolbar.vue:113 src/page/library/errors.vue:35
 msgid "Delete All"
 msgstr "Eliminar tots"
 
-#: src/component/photo/toolbar.vue:284 src/page/library/errors.vue:80
+#: src/component/photo/toolbar.vue:315 src/page/library/errors.vue:80
 msgid "Delete all?"
 msgstr "Vols suprimir-ho tot?"
 
@@ -1319,7 +1323,7 @@ msgid "Deny"
 msgstr "Negar"
 
 #: src/component/album/edit/dialog.vue:46
-#: src/component/photo/batch-edit.vue:155 src/page/albums.vue:244
+#: src/component/photo/batch-edit.vue:155 src/page/albums.vue:228
 msgid "Description"
 msgstr "Descripció"
 
@@ -1448,8 +1452,8 @@ msgstr "Descartar els canvis no desats?"
 msgid "Disconnect"
 msgstr "Desconnectar"
 
-#: src/app/routes.js:749 src/app/routes.js:756 src/app/routes.js:763
-#: src/app/routes.js:770
+#: src/app/routes.js:758 src/app/routes.js:765 src/app/routes.js:772
+#: src/app/routes.js:779
 msgid "Discover"
 msgstr "Descobreix"
 
@@ -1604,7 +1608,7 @@ msgstr "Editar Compte"
 msgid "Edit Client"
 msgstr "Edita client"
 
-#: src/component/photo/edit/dialog.vue:170
+#: src/component/photo/edit/dialog.vue:174
 msgid "Edit Photo"
 msgstr "Edita la foto"
 
@@ -1701,7 +1705,7 @@ msgstr "No s'ha trobat l'entitat"
 msgid "Error"
 msgstr "Error"
 
-#: src/app/routes.js:547 src/component/navigation.vue:511
+#: src/app/routes.js:556 src/component/navigation.vue:511
 msgid "Errors"
 msgstr "Errors"
 
@@ -1883,9 +1887,8 @@ msgstr "Ràpida"
 msgid "Favorite"
 msgstr "Favorit"
 
-#: src/app/routes.js:392 src/component/navigation.vue:316
-#: src/options/options.js:265 src/page/albums.vue:401
-#: src/page/settings/general.vue:96
+#: src/app/routes.js:392 src/common/sort.js:29 src/component/navigation.vue:316
+#: src/options/options.js:265 src/page/settings/general.vue:96
 msgid "Favorites"
 msgstr "Favorits"
 
@@ -1910,7 +1913,7 @@ msgstr "Femení"
 msgid "File"
 msgstr "Fitxer"
 
-#: src/app/routes.js:516
+#: src/app/routes.js:525
 msgid "File Browser"
 msgstr "Navegador de fitxers"
 
@@ -1918,13 +1921,13 @@ msgstr "Navegador de fitxers"
 msgid "File Conversion"
 msgstr "Conversió de fitxers"
 
-#: src/component/photo/batch-edit.vue:621
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
 #: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
 #: src/options/options.js:520
 msgid "File Name"
 msgstr "Nom de fitxer"
 
-#: src/options/options.js:521
+#: src/common/sort.js:9 src/options/options.js:521
 msgid "File Size"
 msgstr "Tamany arxiu"
 
@@ -1932,7 +1935,7 @@ msgstr "Tamany arxiu"
 msgid "File deleted"
 msgstr "S'ha suprimit el fitxer"
 
-#: src/locales.js:403
+#: src/common/download.js:56 src/locales.js:403
 msgid "File not found"
 msgstr "No s'ha trobat el fitxer"
 
@@ -2050,7 +2053,7 @@ msgstr "Genera visualitzacions prèvies"
 msgid "Generated"
 msgstr "Generat"
 
-#: src/component/photo/toolbar.vue:459
+#: src/component/photo/toolbar.vue:501
 msgid "Get Started"
 msgstr "Comença"
 
@@ -2116,7 +2119,7 @@ msgstr "Ajuda & Suport"
 msgid "Hidden"
 msgstr "Ocult"
 
-#: src/app/routes.js:531
+#: src/app/routes.js:540
 msgid "Hidden Files"
 msgstr "Fitxers ocults"
 
@@ -2201,7 +2204,7 @@ msgstr "Importació cancel·lada"
 msgid "Import completed in %d s"
 msgstr "Importació completada en %d s"
 
-#: src/page/library/import.vue:205
+#: src/page/library/import.vue:207
 msgid "Import failed"
 msgstr "La importació ha fallat"
 
@@ -2240,7 +2243,7 @@ msgstr "Augmenta la mida d'emmagatzematge o suprimeix fitxers per continuar."
 msgid "Index"
 msgstr "Índex"
 
-#: src/page/library/index.vue:230 src/page/library/index.vue:236
+#: src/page/library/index.vue:233 src/page/library/index.vue:239
 msgid "Indexing"
 msgstr "S'està indexant"
 
@@ -2252,7 +2255,7 @@ msgstr "S'ha cancel·lat la indexació"
 msgid "Indexing completed in %d s"
 msgstr "Indexació completada en %d s"
 
-#: src/page/library/index.vue:212
+#: src/page/library/index.vue:214
 msgid "Indexing failed"
 msgstr "S'ha produït un error en la indexació"
 
@@ -2354,7 +2357,7 @@ msgstr "Paràmetres no és vàlida"
 msgid "Invalid password, please try again"
 msgstr "La contrasenya no és vàlida, torneu-ho a provar"
 
-#: src/component/photo/edit/dialog.vue:294 src/model/thumb.js:272
+#: src/component/photo/edit/dialog.vue:298 src/model/thumb.js:272
 msgid "Invalid photo selected"
 msgstr "S'ha seleccionat una foto no vàlida"
 
@@ -2418,7 +2421,7 @@ msgstr "No s'ha trobat l'etiqueta"
 msgid "Label saved"
 msgstr "S'ha desat l'etiqueta"
 
-#: src/component/cluster/node/overview.vue:63 src/app/routes.js:562
+#: src/component/cluster/node/overview.vue:63 src/app/routes.js:571
 #: src/component/lightbox/sidebar.vue:351 src/component/navigation.vue:436
 #: src/component/photo/batch-edit.vue:444
 #: src/component/photo/edit/dialog.vue:50
@@ -2491,7 +2494,7 @@ msgstr "Lent"
 msgid "Lens not found"
 msgstr "Lent no trobada"
 
-#: src/app/routes.js:616 src/app/routes.js:632 src/app/routes.js:648
+#: src/app/routes.js:625 src/app/routes.js:641 src/app/routes.js:657
 #: src/component/navigation.vue:483 src/page/settings/general.vue:364
 msgid "Library"
 msgstr "Biblioteca"
@@ -2521,7 +2524,7 @@ msgstr "S'ha assolit el límit, mostrant els primers %{n} fitxers"
 msgid "Link"
 msgstr "Enllaç"
 
-#: src/component/photo/toolbar.vue:399
+#: src/component/photo/toolbar.vue:440
 msgid "List"
 msgstr "Llista"
 
@@ -2572,7 +2575,8 @@ msgid "Local Time"
 msgstr "Hora local"
 
 #: src/page/settings/account.vue:372 src/page/settings/account.vue:374
-#: src/common/util.js:995 src/component/album/edit/dialog.vue:38
+#: src/common/sort.js:35 src/common/util.js:995
+#: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
 #: src/component/photo/batch-edit.vue:596
@@ -2580,8 +2584,7 @@ msgstr "Hora local"
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
 #: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
-#: src/page/albums.vue:403 src/page/settings/account.vue:289
-#: src/page/settings/account.vue:291
+#: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "Ubicació"
 
@@ -2662,7 +2665,7 @@ msgstr "Estil de mapa"
 msgid "Maps"
 msgstr "Mapes"
 
-#: src/component/map.vue:109 src/page/places.vue:431 src/page/places.vue:436
+#: src/component/map.vue:109 src/page/places.vue:489 src/page/places.vue:494
 msgid "Maps are unavailable. Try another browser or device."
 msgstr "Els mapes no estan disponibles. Prova un altre navegador o dispositiu."
 
@@ -2732,7 +2735,7 @@ msgstr "Monocrom"
 
 #: src/page/settings/account.vue:253 src/component/meta/datetime/dialog.vue:50
 #: src/component/photo/batch-edit.vue:217
-#: src/component/photo/edit/details.vue:67 src/component/photo/toolbar.vue:207
+#: src/component/photo/edit/details.vue:67 src/component/photo/toolbar.vue:238
 #: src/page/settings/account.vue:237
 msgid "Month"
 msgstr "Mes"
@@ -2741,11 +2744,11 @@ msgstr "Mes"
 msgid "More options"
 msgstr "Més opcions"
 
-#: src/component/photo/toolbar.vue:397 src/component/photo/toolbar.vue:403
+#: src/component/photo/toolbar.vue:442
 msgid "Mosaic"
 msgstr "Mosaic"
 
-#: src/options/options.js:524
+#: src/common/sort.js:19 src/options/options.js:524
 msgid "Most Relevant"
 msgstr "El més rellevant"
 
@@ -2772,8 +2775,8 @@ msgstr "Silenciar"
 #: src/component/client/add/dialog.vue:61
 #: src/component/client/add/dialog.vue:62
 #: src/component/client/edit/dialog.vue:77
-#: src/component/client/edit/dialog.vue:78 src/common/util.js:991
-#: src/component/album/edit/dialog.vue:30
+#: src/component/client/edit/dialog.vue:78 src/common/sort.js:28
+#: src/common/util.js:991 src/component/album/edit/dialog.vue:30
 #: src/component/album/edit/dialog.vue:31
 #: src/component/input/chip-selector.vue:277
 #: src/component/label/edit/dialog.vue:30
@@ -2791,8 +2794,8 @@ msgstr "Silenciar"
 #: src/component/service/edit.vue:173 src/component/settings/apps.vue:118
 #: src/component/settings/apps.vue:282
 #: src/component/settings/connected-apps.vue:105 src/locales.js:346
-#: src/page/albums.vue:402 src/page/auth/login.vue:80
-#: src/page/people/new.vue:51 src/page/services.vue:179
+#: src/page/auth/login.vue:80 src/page/people/new.vue:51
+#: src/page/services.vue:179
 msgid "Name"
 msgstr "Nom"
 
@@ -2818,7 +2821,11 @@ msgstr "Nou"
 msgid "New Password"
 msgstr "Nova contrasenya"
 
-#: src/options/options.js:514 src/page/albums.vue:404
+#: src/common/sort.js:6 src/common/sort.js:32
+msgid "Newest"
+msgstr ""
+
+#: src/options/options.js:514
 msgid "Newest First"
 msgstr "El més nou primer"
 
@@ -2861,7 +2868,7 @@ msgstr "No"
 msgid "No albums assigned"
 msgstr "No hi ha àlbums assignats"
 
-#: src/page/albums.vue:150 src/page/albums.vue:1112
+#: src/page/albums.vue:134 src/page/albums.vue:1125
 msgid "No albums found"
 msgstr "No s'han trobat àlbums"
 
@@ -2916,7 +2923,7 @@ msgstr "No s'han trobat persones"
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
 #: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:720 src/page/places.vue:759 src/page/places.vue:885
+#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "No s'han trobat imatges"
 
@@ -3047,7 +3054,7 @@ msgstr "D'acord"
 msgid "Offline"
 msgstr "Offline"
 
-#: src/options/options.js:515 src/page/albums.vue:405
+#: src/options/options.js:515
 msgid "Oldest First"
 msgstr "El més vell primer"
 
@@ -3063,7 +3070,7 @@ msgstr "La generació de miniatures sota demanda pot provocar un ús elevat de l
 msgid "Once a week"
 msgstr "Una vegada per setmana"
 
-#: src/page/albums.vue:1114
+#: src/page/albums.vue:1127
 msgid "One album found"
 msgstr "S'ha trobat un àlbum"
 
@@ -3091,7 +3098,7 @@ msgstr "S'ha trobat una etiqueta"
 msgid "One person found"
 msgstr "S'ha trobat una persona"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:722
+#: src/page/album/photos.vue:584 src/page/photos.vue:744
 msgid "One picture found"
 msgstr "S'ha trobat una imatge"
 
@@ -3178,7 +3185,7 @@ msgstr "Límit de mida del PNG: %{n}px"
 msgid "Page {0}, Current page"
 msgstr "Pàgina {0}, pàgina actual"
 
-#: src/component/photo/edit/files.vue:182 src/model/photo.js:1043
+#: src/component/photo/edit/files.vue:182 src/model/photo.js:1054
 msgid "Pages"
 msgstr "Pàgines"
 
@@ -3228,7 +3235,7 @@ msgstr "Pagament requerit"
 msgid "Pending"
 msgstr "Pendent"
 
-#: src/app/routes.js:577 src/app/routes.js:601
+#: src/app/routes.js:586 src/app/routes.js:610
 #: src/component/lightbox/sidebar.vue:178 src/component/navigation.vue:289
 #: src/component/navigation.vue:740 src/component/photo/edit/dialog.vue:59
 #: src/component/photo/edit/dialog.vue:62 src/options/options.js:264
@@ -3240,7 +3247,7 @@ msgstr "Gent"
 msgid "People you share a link with will be able to view public contents."
 msgstr "Les persones amb qui comparteixis un enllaç podran veure contingut públic."
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:532
+#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
 #: src/locales.js:494
 msgid "Permanently deleted"
 msgstr "Esborrat permanentment"
@@ -3274,7 +3281,7 @@ msgstr "Persona salvada"
 msgid "Personal"
 msgstr "Personal"
 
-#: src/model/photo.js:1530
+#: src/model/photo.js:1541
 msgid "Photo"
 msgstr "Foto"
 
@@ -3315,8 +3322,8 @@ msgstr "Lloc"
 msgid "Place & Time"
 msgstr "Lloc i hora"
 
-#: src/app/routes.js:476 src/app/routes.js:482 src/app/routes.js:488
-#: src/app/routes.js:503 src/component/navigation.vue:352
+#: src/app/routes.js:485 src/app/routes.js:491 src/app/routes.js:497
+#: src/app/routes.js:512 src/component/navigation.vue:352
 #: src/component/navigation.vue:746 src/options/options.js:266
 #: src/page/places.vue:7 src/page/settings/collections.vue:158
 #: src/page/settings/general.vue:424 src/page/settings/general.vue:508
@@ -3431,7 +3438,7 @@ msgstr "Any anterior"
 msgid "Primary"
 msgstr "Primari"
 
-#: src/app/routes.js:441 src/component/album/edit/dialog.vue:80
+#: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
 #: src/component/photo/batch-edit.vue:1564
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
@@ -3497,15 +3504,15 @@ msgstr "Llegiu les regions de la cara i els noms dels metadades XMP per crear ma
 msgid "Read-Only Mode"
 msgstr "Mode de només lectura"
 
-#: src/options/options.js:516 src/page/albums.vue:406
+#: src/common/sort.js:11 src/common/sort.js:36 src/options/options.js:516
 msgid "Recently Added"
 msgstr "Recentment afegit"
 
-#: src/options/options.js:517
+#: src/common/sort.js:15 src/options/options.js:517
 msgid "Recently Archived"
 msgstr "Arxivat recentment"
 
-#: src/options/options.js:518 src/page/albums.vue:407
+#: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:518
 msgid "Recently Edited"
 msgstr "Editat recentment"
 
@@ -3540,14 +3547,14 @@ msgstr "Redueix les animacions de la interfície i els efectes de moviment."
 #: src/page/cluster/activity.vue:42 src/page/cluster/nodes.vue:26
 #: src/page/admin/activity.vue:42 src/page/admin/clients.vue:249
 #: src/page/admin/sessions.vue:336 src/page/admin/users.vue:342
-#: src/component/album/toolbar.vue:146 src/component/photo/toolbar.vue:439
-#: src/locales.js:343 src/page/albums.vue:488 src/page/labels.vue:270
+#: src/component/album/toolbar.vue:146 src/component/photo/toolbar.vue:481
+#: src/locales.js:343 src/page/albums.vue:472 src/page/labels.vue:270
 #: src/page/library/browse.vue:16 src/page/library/errors.vue:194
 #: src/page/people/new.vue:7 src/page/people/recognized.vue:35
 msgid "Refresh"
 msgstr "Actualitzar"
 
-#: src/app/routes.js:510 src/component/navigation.vue:330
+#: src/app/routes.js:519 src/component/navigation.vue:330
 #: src/component/navigation.vue:367
 msgid "Regions"
 msgstr "Regions"
@@ -3585,7 +3592,7 @@ msgstr "Sincronització remota"
 msgid "Remove"
 msgstr "Elimina"
 
-#: src/component/photo/toolbar.vue:57
+#: src/component/photo/toolbar.vue:58
 msgid "Remove Location"
 msgstr "Elimina la ubicació"
 
@@ -3941,9 +3948,9 @@ msgstr "Estableix com a imatge de portada"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
-#: src/app/routes.js:206 src/app/routes.js:665 src/app/routes.js:677
-#: src/app/routes.js:689 src/app/routes.js:706 src/app/routes.js:718
-#: src/app/routes.js:738 src/component/navigation.vue:533
+#: src/app/routes.js:206 src/app/routes.js:674 src/app/routes.js:686
+#: src/app/routes.js:698 src/app/routes.js:715 src/app/routes.js:727
+#: src/app/routes.js:747 src/component/navigation.vue:533
 #: src/component/navigation.vue:706 src/options/options.js:271
 msgid "Settings"
 msgstr "Configuració"
@@ -4129,14 +4136,16 @@ msgstr "No s'han pogut actualitzar alguns àlbums"
 msgid "Some files could not be exported. Please try again."
 msgstr "Alguns fitxers no s'han pogut exportar. Torni a provar."
 
-#: src/component/client/edit/dialog.vue:162 src/component/lightbox.vue:1277
+#: src/component/client/edit/dialog.vue:162 src/common/download.js:56
+#: src/component/lightbox.vue:1277
 #: src/component/settings/connected-apps.vue:115 src/locales.js:397
 #: src/page/auth/consent.vue:216 src/page/auth/consent.vue:226
 msgid "Something went wrong, try again"
 msgstr "S'ha produït un error, torna-ho a provar"
 
-#: src/component/album/edit/dialog.vue:67 src/component/photo/toolbar.vue:169
-#: src/page/albums.vue:107 src/page/settings/collections.vue:101
+#: src/common/sort.js:79 src/common/sort.js:81
+#: src/component/album/edit/dialog.vue:67 src/component/sort/menu.vue:20
+#: src/page/settings/collections.vue:101
 msgid "Sort Order"
 msgstr "Criteri d’ordenació"
 
@@ -4378,7 +4387,8 @@ msgstr "Zona horària"
 msgid "Timeout"
 msgstr "Delsa"
 
-#: src/common/util.js:1011 src/component/photo/view/list.vue:34
+#: src/common/sort.js:7 src/common/util.js:1011
+#: src/component/photo/view/list.vue:34
 msgid "Title"
 msgstr "Títol"
 
@@ -4437,7 +4447,8 @@ msgstr "Canvia l'atribució"
 msgid "Toggle Thumbnails"
 msgstr "Canvia les miniatures"
 
-#: src/component/album/toolbar.vue:23 src/component/photo/toolbar.vue:63
+#: src/component/album/toolbar.vue:23 src/component/photo/toolbar.vue:67
+#: src/component/photo/toolbar.vue:68 src/component/photo/toolbar.vue:96
 msgid "Toggle View"
 msgstr "Canvia la vista"
 
@@ -4458,13 +4469,13 @@ msgstr "S'han seleccionat massa fitxers"
 msgid "Too many requests"
 msgstr "Massa peticions"
 
-#: src/component/photo/toolbar.vue:467 src/page/library/errors.vue:204
+#: src/component/photo/toolbar.vue:509 src/page/library/errors.vue:204
 msgid "Troubleshooting"
 msgstr "Resolució de problemes"
 
 #: src/component/photo/view/cards.vue:12 src/component/photo/view/list.vue:12
 #: src/component/photo/view/list.vue:190 src/component/photo/view/mosaic.vue:12
-#: src/page/albums.vue:153 src/page/labels.vue:53
+#: src/page/albums.vue:137 src/page/labels.vue:53
 #: src/page/people/recognized.vue:58
 msgid "Try again using other filters or keywords."
 msgstr "Torna-ho a provar amb altres filtres o paraules clau."
@@ -4476,7 +4487,7 @@ msgstr "S'ha activat l'autenticació de dos factors per al vostre compte."
 #: src/component/photo/batch-edit.vue:357
 #: src/component/photo/edit/files.vue:166
 #: src/component/photo/edit/files.vue:443 src/component/photo/edit/info.vue:21
-#: src/component/service/edit.vue:213
+#: src/component/photo/toolbar.vue:141 src/component/service/edit.vue:213
 msgid "Type"
 msgstr "Tipus"
 
@@ -4526,11 +4537,11 @@ msgstr "ID únic"
 #: src/component/photo/edit/details.vue:46
 #: src/component/photo/edit/details.vue:68
 #: src/component/photo/edit/details.vue:89
-#: src/component/photo/edit/details.vue:438 src/component/photo/toolbar.vue:385
-#: src/model/album.js:178 src/model/photo.js:413 src/model/photo.js:952
-#: src/model/photo.js:977 src/model/photo.js:1000 src/model/photo.js:1007
-#: src/model/photo.js:1079 src/model/photo.js:1087 src/model/photo.js:1169
-#: src/model/photo.js:1191 src/model/photo.js:1228 src/model/photo.js:1258
+#: src/component/photo/edit/details.vue:438 src/component/photo/toolbar.vue:427
+#: src/model/album.js:178 src/model/photo.js:413 src/model/photo.js:963
+#: src/model/photo.js:988 src/model/photo.js:1011 src/model/photo.js:1018
+#: src/model/photo.js:1090 src/model/photo.js:1098 src/model/photo.js:1180
+#: src/model/photo.js:1202 src/model/photo.js:1239 src/model/photo.js:1269
 #: src/model/user.js:138 src/options/options.js:61 src/options/options.js:107
 #: src/options/options.js:125 src/options/options.js:142
 #: src/options/options.js:156 src/options/options.js:168
@@ -4544,7 +4555,7 @@ msgstr "Desconegut"
 msgid "Unknown App"
 msgstr "Aplicació desconeguda"
 
-#: src/page/photos.vue:455
+#: src/page/photos.vue:437
 msgid "Unknown location"
 msgstr "Ubicació desconeguda"
 
@@ -4579,15 +4590,15 @@ msgstr "Tipus no compatible"
 msgid "Updated"
 msgstr "Actualitzat"
 
-#: src/page/library/index.vue:247
+#: src/page/library/index.vue:250
 msgid "Updating faces"
 msgstr "Actualització de cares"
 
-#: src/page/library/index.vue:253
+#: src/page/library/index.vue:256
 msgid "Updating index"
 msgstr "S'està actualitzant l'índex"
 
-#: src/page/library/index.vue:245
+#: src/page/library/index.vue:248
 msgid "Updating moments"
 msgstr "Moments d'actualització"
 
@@ -4596,11 +4607,11 @@ msgstr "Moments d'actualització"
 msgid "Updating picture…"
 msgstr "S'està actualitzant la imatge..."
 
-#: src/page/library/index.vue:249
+#: src/page/library/index.vue:252
 msgid "Updating previews"
 msgstr "S'estan actualitzant les previsualitzacions"
 
-#: src/page/library/index.vue:243
+#: src/page/library/index.vue:246
 msgid "Updating stacks"
 msgstr "Actualització de les piles"
 
@@ -4618,9 +4629,9 @@ msgid "Upgrade Now"
 msgstr "Actualitza ara"
 
 #: src/component/album/toolbar.vue:175 src/component/navigation.vue:714
-#: src/component/photo/toolbar.vue:449 src/component/service/upload.vue:63
+#: src/component/photo/toolbar.vue:491 src/component/service/upload.vue:63
 #: src/component/upload/dialog.vue:132 src/component/upload/dialog.vue:196
-#: src/page/albums.vue:498 src/page/labels.vue:325
+#: src/page/albums.vue:482 src/page/labels.vue:325
 #: src/page/library/import.vue:71 src/page/services.vue:180
 #: src/page/settings/general.vue:215
 msgid "Upload"
@@ -4711,7 +4722,7 @@ msgstr "Utilitzeu el vostre codi de recuperació o poseu-vos en contacte amb un 
 #: src/component/cluster/node/overview.vue:77 src/model/cluster-instance.js:32
 #: src/page/admin/sessions.vue:140 src/page/admin/sessions.vue:296
 #: src/component/client/edit/dialog.vue:135 src/page/admin/sessions.vue:294
-#: src/locales.js:356 src/model/user.js:498 src/options/auth.js:9
+#: src/locales.js:356 src/model/user.js:529 src/options/auth.js:9
 msgid "User"
 msgstr "Usuari"
 
@@ -4778,11 +4789,11 @@ msgstr "Versió"
 #: src/component/photo/view/cards.vue:122
 #: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
-#: src/model/photo.js:1103 src/model/photo.js:1121 src/options/options.js:360
+#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:360
 msgid "Video"
 msgstr "Vídeo"
 
-#: src/options/options.js:522
+#: src/common/sort.js:10 src/options/options.js:522
 msgid "Video Duration"
 msgstr "Durada del vídeo"
 
@@ -4795,7 +4806,8 @@ msgstr "Part de vídeo"
 msgid "Videos"
 msgstr "Videos"
 
-#: src/component/photo/toolbar.vue:150 src/component/photo/view/cards.vue:117
+#: src/component/photo/toolbar.vue:76 src/component/photo/toolbar.vue:200
+#: src/component/photo/view/cards.vue:117
 #: src/component/photo/view/mosaic.vue:72
 msgid "View"
 msgstr "Veure"
@@ -4861,7 +4873,7 @@ msgstr "Visió"
 msgid "Visitor"
 msgstr "Visitant"
 
-#: src/options/options.js:523
+#: src/common/sort.js:18 src/options/options.js:523
 msgid "Visual Similarity"
 msgstr "Similitud visual"
 
@@ -4914,8 +4926,8 @@ msgstr "Detalls del treball"
 
 #: src/page/settings/account.vue:273 src/component/meta/datetime/dialog.vue:70
 #: src/component/photo/batch-edit.vue:236
-#: src/component/photo/edit/details.vue:88 src/component/photo/toolbar.vue:188
-#: src/page/albums.vue:66 src/page/settings/account.vue:257
+#: src/component/photo/edit/details.vue:88 src/component/photo/toolbar.vue:219
+#: src/page/albums.vue:70 src/page/settings/account.vue:257
 msgid "Year"
 msgstr "Any"
 
@@ -4933,7 +4945,7 @@ msgstr "Groc"
 #: src/component/photo/edit/files.vue:340 src/component/photo/edit/info.vue:152
 #: src/component/photo/edit/info.vue:166 src/component/photo/edit/info.vue:180
 #: src/component/photo/edit/info.vue:194 src/component/photo/edit/info.vue:208
-#: src/component/photo/toolbar.vue:285
+#: src/component/photo/toolbar.vue:316
 msgid "Yes"
 msgstr "Si"
 
@@ -4999,7 +5011,7 @@ msgstr "El vostre navegador us pot demanar que permeteu diverses descàrregues."
 msgid "Your continued support helps us provide regular updates and remain independent, so we can fulfill our mission and protect your privacy."
 msgstr "El vostre suport continuat ens ajuda a oferir actualitzacions periòdiques i a mantenir-nos independents, de manera que podem complir la nostra missió i protegir la vostra privadesa."
 
-#: src/page/albums.vue:158
+#: src/page/albums.vue:142
 msgid "Your library is continuously analyzed to automatically create albums of special moments, trips, and places."
 msgstr "La vostra biblioteca s'analitza contínuament per crear automàticament àlbums de moments, viatges i llocs especials."
 
