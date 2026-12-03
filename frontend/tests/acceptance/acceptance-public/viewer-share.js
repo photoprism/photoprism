@@ -11,6 +11,8 @@ const page = new Page();
 const photo = new Photo();
 const viewer = new PhotoViewer();
 const toolbar = new Toolbar();
+// viewControl is the view switch, a button per view or the View menu on small screens.
+const viewControl = Selector("button.action-view, button.action-view-cards");
 const lightbox = Selector(".p-lightbox__pswp");
 const menu = Selector(".action-menu--lightbox.v-overlay--active");
 const shareItem = menu.find(".action-share");
@@ -23,7 +25,7 @@ const browse = "/library/browse";
 const shareLink = "/s/jxoux5ub1e/british-columbia-canada";
 const admin = Role(testcafeconfig.url, async (t) => {
   await page.login("admin", "photoprism");
-  await t.expect(toolbar.cardsViewAction.exists).ok();
+  await t.expect(viewControl.exists).ok();
 });
 
 // installShareStubs records file handoffs and can delay or fail fetches made by Share.
@@ -31,7 +33,9 @@ const installShareStubs = ClientFunction(({ support = "yes", outcomes = [], dela
   const calls = [];
   const requests = [];
   let release;
-  const gate = hold ? new Promise((resolve) => { release = resolve; }) : Promise.resolve();
+  const gate = hold ? new Promise((resolve) => {
+    release = resolve;
+  }) : Promise.resolve();
   let previousFile;
   window.viewerShareTest = { calls, requests, release };
   Object.defineProperty(navigator, "canShare", {
@@ -102,9 +106,17 @@ const hevcSupport = { content: `
   };
 ` };
 
+// showCards selects the cards view, which small screens offer in the View menu.
+async function showCards(t) {
+  if (!(await toolbar.cardsViewAction.visible)) {
+    await t.click(Selector("button.action-view"));
+  }
+  await t.click(Selector(".action-view-cards"));
+}
+
 // openFixtureViewer uses real browser navigation and substitutes known media rows before opening the Lightbox.
 async function openFixtureViewer(t, fixtures) {
-  await t.click(toolbar.cardsViewAction);
+  await showCards(t);
   await toolbar.search("type:image");
   const results = [];
   for (const [index, [name, type, duration]] of fixtures.entries()) {
@@ -142,7 +154,7 @@ async function expectFile(t, name, type, count = 1) {
 test.meta({ mode: "auth", type: "short", testID: "viewer-share-001" })("Common: Share a JPEG on a phone", async (t) => {
   await t.resizeWindow(390, 844);
   await page.login("admin", "photoprism");
-  await t.expect(toolbar.cardsViewAction.exists).ok();
+  await t.expect(viewControl.exists).ok();
   await openFixtureViewer(t, [["beach.jpg", "image"]]);
   await t.expect(await installShareStubs()).ok();
   await openMenu(t);
@@ -290,7 +302,7 @@ test.meta({ mode: "auth", type: "short", testID: "viewer-share-006" })("Common: 
   await t.expect(calls[0].size).gt(0);
   await t.useRole(admin);
   await t.navigateTo(browse);
-  await t.expect(toolbar.cardsViewAction.exists).ok();
+  await t.expect(viewControl.exists).ok();
   await t.expect(await saveDownloadSetting(false)).eql(200);
   try {
     await t.navigateTo(browse);
@@ -310,7 +322,7 @@ test.meta({ mode: "auth", type: "short", testID: "viewer-share-006" })("Common: 
   } finally {
     await t.useRole(admin);
     await t.navigateTo(browse);
-    await t.expect(toolbar.cardsViewAction.exists).ok();
+    await t.expect(viewControl.exists).ok();
     await t.expect(await saveDownloadSetting(true)).eql(200);
   }
 });
