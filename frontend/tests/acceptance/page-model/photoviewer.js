@@ -559,7 +559,7 @@ export default class Page {
   // Used by tests that draw a marker for setup and want to undo before exit so the fixture stays clean.
   async removeLastUnnamedMarker() {
     await t.expect(this.sidebar.visible).ok();
-    if (await this.markersEditToggle.find('i.mdi-pencil-outline').exists) {
+    if (await this.markersEditToggle.find("i.mdi-pencil-outline").exists) {
       await this.startMarkersEdit();
       await t.expect(this.faceMarkerOverlay.visible).ok();
     }

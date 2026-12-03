@@ -1,5 +1,4 @@
 import { Selector, t } from "testcafe";
-import { getTopElement, logTime, logTimeEnd } from "./helpers";
 
 export default class Page {
   constructor() {

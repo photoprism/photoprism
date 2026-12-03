@@ -6,7 +6,7 @@ import Page from "../../page-model/page";
 import PhotoEdit from "../../page-model/photo-edit";
 import Settings from "../../page-model/settings";
 
-fixture`Test content settings`.page`${testcafeconfig.url}`.beforeEach(async (t) => {
+fixture`Test content settings`.page`${testcafeconfig.url}`.beforeEach(async () => {
   await page.login("admin", "photoprism");
 });
 

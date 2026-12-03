@@ -4,7 +4,6 @@ import Menu from "../page-model/menu";
 import Toolbar from "../page-model/toolbar";
 import Photo from "../page-model/photo";
 import PhotoViewer from "../page-model/photoviewer";
-import Page from "../page-model/page";
 import PhotoEdit from "../page-model/photo-edit";
 import Subject from "../page-model/subject";
 import Label from "../page-model/label";
@@ -13,22 +12,21 @@ import Notifies from "../page-model/notifications";
 import { helperBeforeFixture, helperBeforeEach, helperAfterEach } from "../page-model/helpers";
 
 fixture`Test Keyboard Shortcuts`
-.page`${testcafeconfig.url}`
-.beforeEach(async t => {
-  await helperBeforeEach(t);
-})
-.afterEach(async t => {
-  await helperAfterEach(t);
-})
-.before(async ctx => {
-  await helperBeforeFixture(ctx);
-});
+  .page`${testcafeconfig.url}`
+  .beforeEach(async t => {
+    await helperBeforeEach(t);
+  })
+  .afterEach(async t => {
+    await helperAfterEach(t);
+  })
+  .before(async ctx => {
+    await helperBeforeFixture(ctx);
+  });
 
 const menu = new Menu();
 const toolbar = new Toolbar();
 const photo = new Photo();
 const photoviewer = new PhotoViewer();
-const page = new Page();
 const photoEdit = new PhotoEdit();
 const subject = new Subject();
 const label = new Label();

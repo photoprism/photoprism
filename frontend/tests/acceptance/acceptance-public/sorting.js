@@ -1,4 +1,3 @@
-/* global fixture */
 import testcafeconfig from "../../testcafeconfig.json";
 import AlbumDialog from "../page-model/dialog-album";
 import { deleteCreatedAlbums, getAlbumUids, seedLegacySort } from "../page-model/helpers";

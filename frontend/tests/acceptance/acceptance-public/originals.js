@@ -9,16 +9,16 @@ import Originals from "../page-model/originals";
 import { helperBeforeFixture, helperBeforeEach, helperAfterEach } from "../page-model/helpers";
 
 fixture`Test files`
-.page`${testcafeconfig.url}`
-.beforeEach(async t => {
-  await helperBeforeEach(t);
-})
-.afterEach(async t => {
-  await helperAfterEach(t);
-})
-.before(async ctx => {
-  await helperBeforeFixture(ctx);
-});
+  .page`${testcafeconfig.url}`
+  .beforeEach(async t => {
+    await helperBeforeEach(t);
+  })
+  .afterEach(async t => {
+    await helperAfterEach(t);
+  })
+  .before(async ctx => {
+    await helperBeforeFixture(ctx);
+  });
 
 const menu = new Menu();
 const photo = new Photo();
@@ -93,7 +93,7 @@ test.meta("testID", "originals-002").meta({ type: "short", mode: "public" })(
   }
 );
 
-test.meta("testID", "originals-003").meta({ mode: "public" })("Common: Download available in originals", async (t) => {
+test.meta("testID", "originals-003").meta({ mode: "public" })("Common: Download available in originals", async () => {
   await menu.openPage("originals");
   const FirstFile = await originals.getNthFileUid(0);
   await originals.triggerHoverAction("is-file", "uid", FirstFile, "select");

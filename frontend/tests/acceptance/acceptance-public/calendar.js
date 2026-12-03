@@ -10,15 +10,15 @@ import AlbumDialog from "../page-model/dialog-album";
 import { helperBeforeFixture, helperBeforeEach, helperAfterEach } from "../page-model/helpers";
 
 fixture`Test calendar`.page`${testcafeconfig.url}`
-.beforeEach(async t => {
-  await helperBeforeEach(t);
-})
-.afterEach(async t => {
-  await helperAfterEach(t);
-})
-.before(async ctx => {
-  await helperBeforeFixture(ctx);
-});
+  .beforeEach(async t => {
+    await helperBeforeEach(t);
+  })
+  .afterEach(async t => {
+    await helperAfterEach(t);
+  })
+  .before(async ctx => {
+    await helperBeforeFixture(ctx);
+  });
 
 const menu = new Menu();
 const album = new Album();
@@ -117,7 +117,7 @@ test.meta("testID", "calendar-002").meta({ mode: "public" })("Common: Update cal
 
 test.meta("testID", "calendar-003").meta({ mode: "public" })(
   "Common: Create, Edit, delete sharing link for calendar",
-  async (t) => {
+  async () => {
     await page.testCreateEditDeleteSharingLink("calendar");
   }
 );
@@ -199,7 +199,7 @@ test.meta("testID", "calendar-005").meta({ type: "short", mode: "public" })(
 
 test.meta("testID", "calendar-006").meta({ type: "short", mode: "public" })(
   "Common: Set album cover from Calendar Page",
-  async (t) => {
+  async () => {
     await page.testSetAlbumCover("calendar");
   }
 );

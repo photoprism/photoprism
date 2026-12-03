@@ -1,4 +1,3 @@
-/* global fixture */
 import testcafeconfig from "../../testcafeconfig.json";
 import Menu from "../page-model/menu";
 import Page from "../page-model/page";

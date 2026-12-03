@@ -122,7 +122,7 @@ test.meta("testID", "moments-001").meta({ mode: "public" })("Common: Update mome
 
 test.meta("testID", "moments-002").meta({ mode: "public" })(
   "Common: Create, Edit, delete sharing link for moment",
-  async (t) => {
+  async () => {
     await page.testCreateEditDeleteSharingLink("moments");
   }
 );
@@ -204,7 +204,7 @@ test.meta("testID", "moments-004").meta({ type: "short", mode: "public" })(
 
 test.meta("testID", "moments-005").meta({ type: "short", mode: "public" })(
   "Common: Set album cover from Moments Page",
-  async (t) => {
+  async () => {
     await page.testSetAlbumCover("moments");
   }
 );
