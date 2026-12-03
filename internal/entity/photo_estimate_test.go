@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestPhoto_EstimateCountry(t *testing.T) {
@@ -118,6 +119,11 @@ func TestPhoto_EstimateCountry(t *testing.T) {
 }
 
 func TestPhoto_EstimateLocation(t *testing.T) {
+	t.Cleanup(func() {
+		require.NoError(t, UnscopedDb().Delete(&Country{}, "id = ?", "mx").Error)
+		require.NoError(t, UnscopedDb().Where("id like ? and id not in (?)", "mx%", "mx:VvfNBpFegSCr").Delete(&Place{}).Error)
+		require.NoError(t, UnscopedDb().Delete(&Cell{}, "place_id like ? and id <> ?", "mx%", CellFixtures.Get("mexico").ID).Error)
+	})
 	t.Run("HasLocation", func(t *testing.T) {
 		p := &Place{ID: "1000000001", PlaceCountry: "mx"}
 		m := Photo{

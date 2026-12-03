@@ -29,10 +29,10 @@ func createOIDCSubTestUser(t *testing.T, provider authn.ProviderType, authId str
 	require.NoError(t, user.Create())
 
 	t.Cleanup(func() {
-		assert.NoError(t, UnscopedDb().Delete(&Password{}, "uid = ?", user.UserUID).Error)
-		assert.NoError(t, UnscopedDb().Delete(&UserDetails{}, "user_uid = ?", user.UserUID).Error)
-		assert.NoError(t, UnscopedDb().Delete(&UserSettings{}, "user_uid = ?", user.UserUID).Error)
-		assert.NoError(t, UnscopedDb().Delete(&User{}, "user_uid = ?", user.UserUID).Error)
+		require.NoError(t, UnscopedDb().Delete(&Password{}, "uid = ?", user.UserUID).Error)
+		require.NoError(t, UnscopedDb().Delete(&UserDetails{}, "user_uid = ?", user.UserUID).Error)
+		require.NoError(t, UnscopedDb().Delete(&UserSettings{}, "user_uid = ?", user.UserUID).Error)
+		require.NoError(t, UnscopedDb().Delete(&User{}, "user_uid = ?", user.UserUID).Error)
 	})
 
 	return user

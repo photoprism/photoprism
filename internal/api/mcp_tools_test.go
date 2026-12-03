@@ -202,7 +202,7 @@ func TestServeMCP_ToolAuthorization(t *testing.T) {
 		prepareMCPTest(t)
 		ServeMCP(router)
 
-		token := AuthenticateAdmin(app, router)
+		token := AuthenticateAdmin(t, app, router)
 		sessionID := mcpInitSession(t, app, token)
 		w := mcpPost(app, callBody, token, sessionID)
 		require.Equal(t, http.StatusOK, w.Code)

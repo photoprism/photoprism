@@ -35,7 +35,7 @@ func approvedCode(t *testing.T, app *gin.Engine, router *gin.RouterGroup, conf *
 	t.Helper()
 
 	id := authorizeRequestID(t, app, testAuthorizeQuery(conf, client.ClientUID))
-	authToken := AuthenticateAdmin(app, router)
+	authToken := AuthenticateAdmin(t, app, router)
 
 	r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/oauth/consent/approve", `{"request":"`+id+`","scopes":["mcp"]}`, authToken)
 	require.Equal(t, http.StatusOK, r.Code, r.Body.String())
@@ -230,7 +230,7 @@ func TestOAuthAppRefresh(t *testing.T) {
 
 		other, err := entity.AddClient(entityAppForm("Other App"))
 		require.NoError(t, err)
-		t.Cleanup(func() { _ = other.Delete() })
+		t.Cleanup(func() { _ = other.Purge() })
 
 		r = postTokenForm(app, "/api/v1/oauth/token", url.Values{"grant_type": {"refresh_token"}, "client_id": {other.ClientUID}, "refresh_token": {refreshToken}}, "", "")
 		assert.Equal(t, http.StatusBadRequest, r.Code)
@@ -500,7 +500,7 @@ func TestOAuthAppToken_Rechecks(t *testing.T) {
 			q.Set("scope", "mcp photos")
 			return q
 		}())
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/oauth/consent/approve", `{"request":"`+id+`","scopes":["mcp","photos"]}`, authToken)
 		require.Equal(t, http.StatusOK, r.Code)
 		loc, err := url.Parse(gjson.Get(r.Body.String(), "redirectUri").String())
@@ -1466,7 +1466,7 @@ func TestOAuthAppToken_LastActive(t *testing.T) {
 		_, refreshToken := tokenPair(t, app, router, conf, client)
 		other, err := entity.AddClient(entityAppForm("Other App"))
 		require.NoError(t, err)
-		t.Cleanup(func() { _ = other.Delete() })
+		t.Cleanup(func() { _ = other.Purge() })
 		resetOther, readOther := clientLastActive(t, other.ClientUID)
 		reset()
 		resetOther()
@@ -1482,7 +1482,7 @@ func TestOAuthAppClientActive(t *testing.T) {
 	t.Run("Registered", func(t *testing.T) {
 		client, err := entity.AddClient(entityAppForm("Active App"))
 		require.NoError(t, err)
-		t.Cleanup(func() { _ = client.Delete() })
+		t.Cleanup(func() { _ = client.Purge() })
 		reset, read := clientLastActive(t, client.ClientUID)
 		reset()
 

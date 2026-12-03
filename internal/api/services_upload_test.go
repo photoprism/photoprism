@@ -292,7 +292,10 @@ func TestUploadToServiceReservedPaths(t *testing.T) {
 	app, router, conf := NewApiTest()
 	previous := conf.Options().OriginalsPath
 	conf.Options().OriginalsPath = filepath.Join(t.TempDir(), ".config", "originals")
-	t.Cleanup(func() { conf.Options().OriginalsPath = previous })
+	t.Cleanup(func() {
+		conf.Options().OriginalsPath = previous
+		_ = os.RemoveAll(filepath.Join(conf.OriginalsPath(), ".config"))
+	})
 	require.NoError(t, fs.MkdirAll(filepath.Join(conf.OriginalsPath(), ".config")))
 	require.NoError(t, os.WriteFile(filepath.Join(conf.OriginalsPath(), ".config/private.jpg"), []byte("control"), fs.ModeFile))
 	require.NoError(t, os.Symlink(filepath.Join(conf.OriginalsPath(), ".config/private.jpg"), filepath.Join(conf.OriginalsPath(), "alias.jpg")))

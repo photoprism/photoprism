@@ -234,7 +234,7 @@ func TestSetPhotoPrimary(t *testing.T) {
 	}
 	t.Run("Success", func(t *testing.T) {
 		assert.Equal(t, false, entity.FileFixturesExampleXMP.FilePrimary)
-		t.Cleanup(func() { assert.NoError(t, SetPhotoPrimary("ps6sg6be2lvl0yh0", "fs6sg6bw15bnlqdw")) })
+		t.Cleanup(func() { require.NoError(t, SetPhotoPrimary("ps6sg6be2lvl0yh0", "fs6sg6bw15bnlqdw")) })
 
 		require.NoError(t, SetPhotoPrimary("ps6sg6be2lvl0yh0", "fs6sg6bwhhbnlqdn"))
 		assert.Equal(t, []string{"fs6sg6bwhhbnlqdn"}, primaryFiles(t, "ps6sg6be2lvl0yh0"))
@@ -279,12 +279,19 @@ func TestSetPhotoPrimary(t *testing.T) {
 }
 
 func TestSetFileError(t *testing.T) {
-	assert.Equal(t, "", entity.FileFixturesExampleXMP.FileError)
+	file := entity.FileFixtures.Get("bridge3.jpg")
+	var actual entity.File
+	require.NoError(t, Db().Model(&entity.File{}).Where("id = ?", file.ID).First(&actual).Error)
+	assert.Equal(t, "", actual.FileError)
+	var expected entity.File
+	require.NoError(t, Db().Model(&entity.File{}).Where("id = ?", file.ID).First(&expected).Error)
 
-	SetFileError("fs6sg6bwhhbnlqdn", "errorFromTest")
-
-	// TODO How to assert
-	// assert.Equal(t, true, entity.FileFixturesExampleXMP.FilePrimary)
+	SetFileError(file.FileUID, "errorFromTest")
+	t.Cleanup(func() {
+		require.NoError(t, Db().Model(&entity.File{}).Where("id = ?", file.ID).UpdateColumns(entity.Values{"file_error": "", "photo_taken_at": expected.PhotoTakenAt, "time_index": expected.TimeIndex, "media_id": expected.MediaID}).Error)
+	})
+	require.NoError(t, Db().Model(&entity.File{}).Where("id = ?", file.ID).First(&actual).Error)
+	assert.Equal(t, "errorFromTest", actual.FileError)
 }
 
 func TestRenameFile(t *testing.T) {
@@ -325,7 +332,9 @@ func TestIndexedFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-
+	t.Cleanup(func() {
+		require.NoError(t, UnscopedDb().Delete(&entity.Duplicate{}, "1=1").Error)
+	})
 	t.Logf("indexed files: %#v", result)
 }
 

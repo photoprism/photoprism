@@ -116,6 +116,7 @@ func assertAlbumCover(t *testing.T, a entity.Album) {
 }
 
 func TestUpdateAlbumManualCovers(t *testing.T) {
+	cleanupTestAlbumFixtures(t)
 	album := autoCoverAlbum(t, entity.AlbumManual)
 
 	require.NoError(t, UpdateAlbumManualCovers())
@@ -125,6 +126,7 @@ func TestUpdateAlbumManualCovers(t *testing.T) {
 }
 
 func TestUpdateAlbumManualCoversFiltered(t *testing.T) {
+	cleanupTestAlbumFixtures(t)
 	var album entity.Album
 
 	assert.NoError(t, UpdateAlbumManualCovers())
@@ -282,6 +284,7 @@ func TestUpdateAlbumMonthCoversFiltered(t *testing.T) {
 }
 
 func TestUpdateAlbumCovers(t *testing.T) {
+	cleanupTestAlbumFixtures(t)
 	albums := []entity.Album{
 		autoCoverAlbum(t, entity.AlbumManual),
 		autoCoverAlbum(t, entity.AlbumFolder),
@@ -297,6 +300,7 @@ func TestUpdateAlbumCovers(t *testing.T) {
 }
 
 func TestUpdateLabelCovers(t *testing.T) {
+	cleanupTestLabelFixtures(t)
 	var labels entity.Labels
 	var label entity.Label
 	var candidates []string
@@ -330,6 +334,7 @@ func TestUpdateLabelCovers(t *testing.T) {
 }
 
 func TestUpdateLabelCovers_CategoryParent(t *testing.T) {
+	cleanupTestLabelFixtures(t)
 	// Two pictures that can be covers, the second with the higher photo id.
 	var photos []struct {
 		ID       uint
@@ -562,6 +567,7 @@ func coverThumb(t *testing.T, subjUID string) string {
 }
 
 func TestUpdateSubjectCovers(t *testing.T) {
+	cleanupTestSubjectFixtures(t)
 	t.Run("Success", func(t *testing.T) {
 		assert.NoError(t, UpdateSubjectCovers(false))
 		assert.NoError(t, UpdateSubjectCovers(true))
@@ -656,6 +662,9 @@ func TestUpdateSubjectCovers(t *testing.T) {
 }
 
 func TestUpdateCovers(t *testing.T) {
+	cleanupTestAlbumFixtures(t)
+	cleanupTestLabelFixtures(t)
+	cleanupTestSubjectFixtures(t)
 	// coversBusy.Store(true)
 	UpdateCoversAsync()
 	// Drain the async goroutine so it doesn't race the next test that
@@ -670,7 +679,7 @@ func TestUpdateCovers_NilDbReturnsCleanly(t *testing.T) {
 	// of panicking on a nil dialect lookup so a stray UpdateCoversAsync
 	// goroutine does not crash the process during shutdown.
 	prev := swapDbProvider(nil)
-	defer swapDbProvider(prev)
+	t.Cleanup(func() { swapDbProvider(prev) })
 
 	assert.NoError(t, UpdateCovers())
 }

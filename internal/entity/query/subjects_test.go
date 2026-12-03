@@ -62,6 +62,9 @@ func TestRemoveOrphanSubjects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		require.NoError(t, Db().Create(entity.SubjectFixtures.Pointer("dangling")).Error)
+	})
 
 	assert.Equal(t, int64(1), affected)
 }
@@ -315,4 +318,14 @@ func TestCreateMarkerSubjects_CaseVariants(t *testing.T) {
 	require.NotNil(t, b)
 	assert.NotEmpty(t, a.SubjUID)
 	assert.Equal(t, a.SubjUID, b.SubjUID)
+}
+
+// cleanupTestSubjectFixtures saves all the Subject fixtures to reset their testing values.
+func cleanupTestSubjectFixtures(t *testing.T) {
+	t.Helper()
+	t.Cleanup(func() {
+		for _, fs := range entity.SubjectFixtures {
+			require.NoError(t, UnscopedDb().Model(&fs).UpdateColumns(entity.Values{"thumb": fs.Thumb, "updated_at": fs.UpdatedAt}).Error)
+		}
+	})
 }

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
@@ -46,7 +47,10 @@ func TestUploadUserAvatar(t *testing.T) {
 		reqUrl := fmt.Sprintf("/api/v1/users/%s/avatar", adminUid)
 		UploadUserAvatar(router)
 
-		authToken := AuthenticateUser(app, router, "bob", "Bobbob123!")
+		authToken := AuthenticateUser(t, app, router, "bob", "Bobbob123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("bob")).Error)
+		})
 
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, reqUrl, `{}`, authToken)
 
@@ -61,7 +65,7 @@ func TestUploadUserAvatar(t *testing.T) {
 
 		reqUrl := fmt.Sprintf("/api/v1/users/%s/avatar", adminUid)
 		UploadUserAvatar(router)
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		apng, err := os.ReadFile("testdata/animated.png")
 		if err != nil {
@@ -91,7 +95,7 @@ func TestUploadUserAvatar(t *testing.T) {
 
 		reqUrl := fmt.Sprintf("/api/v1/users/%s/avatar", adminUid)
 		UploadUserAvatar(router)
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		tooLarge := bytes.Repeat([]byte("A"), 22*1024*1024)
 		body, ctype, err := buildMultipart(map[string][]byte{"avatar.jpg": tooLarge})

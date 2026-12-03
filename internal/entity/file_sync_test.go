@@ -35,6 +35,7 @@ func TestFirstOrCreateFileSync(t *testing.T) {
 		if result == nil {
 			t.Fatal("result must not be nil")
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(result).Error) })
 
 		if result.FileID != fileSync.FileID {
 			t.Errorf("FileID should be the same: %d %d", result.FileID, fileSync.FileID)
@@ -51,6 +52,7 @@ func TestFirstOrCreateFileSync(t *testing.T) {
 		if result == nil {
 			t.Fatal("result share must not be nil")
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(result).Error) })
 
 		if result.FileID != fileSync.FileID {
 			t.Errorf("FileID should be the same: %d %d", result.FileID, fileSync.FileID)
@@ -64,7 +66,7 @@ func TestFirstOrCreateFileSync(t *testing.T) {
 		name := "/" + strings.Repeat("n", RemoteNameMaxLen-5) + ".jpg"
 		require.Len(t, name, RemoteNameMaxLen)
 		t.Cleanup(func() {
-			assert.NoError(t, UnscopedDb().Delete(&FileSync{}, "service_id = ? AND remote_name = ?", 779, name).Error)
+			require.NoError(t, UnscopedDb().Delete(&FileSync{}, "service_id = ? AND remote_name = ?", 779, name).Error)
 		})
 
 		created := FirstOrCreateFileSync(NewFileSync(779, name))
@@ -119,7 +121,7 @@ func TestFileSync_RemoteNameMigration(t *testing.T) {
 
 	require.NoError(t, m.DropTable(fileSyncWidthTable))
 	require.NoError(t, m.CreateTable(&fileSyncWidthLegacy{}))
-	t.Cleanup(func() { assert.NoError(t, db.Migrator().DropTable(fileSyncWidthTable)) })
+	t.Cleanup(func() { require.NoError(t, db.Migrator().DropTable(fileSyncWidthTable)) })
 
 	short := fileSyncWidthLegacy{RemoteName: "/legacy/short.jpg", ServiceID: 7, Status: FileSyncNew}
 	require.NoError(t, db.Create(&short).Error)
@@ -198,6 +200,7 @@ func TestFileSync_Save(t *testing.T) {
 		initialDate := fileSync.UpdatedAt
 
 		err := fileSync.Save()
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(fileSync).Error) })
 
 		if err != nil {
 			t.Fatal(err)
@@ -237,7 +240,7 @@ func TestFileSyncLongNamePrefix(t *testing.T) {
 func TestResetFileSyncLongNames(t *testing.T) {
 	const serviceID, otherID = 4711, 4712
 	t.Cleanup(func() {
-		assert.NoError(t, UnscopedDb().Delete(&FileSync{}, "service_id IN (?)", []uint{serviceID, otherID}).Error)
+		require.NoError(t, UnscopedDb().Delete(&FileSync{}, "service_id IN (?)", []uint{serviceID, otherID}).Error)
 	})
 
 	current, previous := FileSyncLongNamePrefix("/current"), FileSyncLongNamePrefix("/previous")
@@ -276,10 +279,10 @@ func TestResetFileSyncUnportable(t *testing.T) {
 	}
 
 	t.Cleanup(func() {
-		assert.NoError(t, UnscopedDb().Delete(&FileSync{}, "service_id IN (?)", []uint{serviceID, otherID}).Error)
+		require.NoError(t, UnscopedDb().Delete(&FileSync{}, "service_id IN (?)", []uint{serviceID, otherID}).Error)
 
 		for _, f := range files {
-			assert.NoError(t, UnscopedDb().Unscoped().Delete(f).Error)
+			require.NoError(t, UnscopedDb().Unscoped().Delete(f).Error)
 		}
 	})
 
@@ -326,7 +329,7 @@ func TestFileSyncUploadName(t *testing.T) {
 
 func TestFailFileSyncUpload(t *testing.T) {
 	const serviceID = 4723
-	t.Cleanup(func() { assert.NoError(t, UnscopedDb().Delete(&FileSync{}, "service_id = ?", serviceID).Error) })
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&FileSync{}, "service_id = ?", serviceID).Error) })
 
 	// The first failure creates the placeholder, and later ones count the errors on it.
 	require.NoError(t, FailFileSyncUpload(serviceID, 7, "first"))
@@ -354,7 +357,7 @@ func TestFailFileSyncUpload(t *testing.T) {
 
 func TestClearFileSyncUpload(t *testing.T) {
 	const serviceID = 4724
-	t.Cleanup(func() { assert.NoError(t, UnscopedDb().Delete(&FileSync{}, "service_id = ?", serviceID).Error) })
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&FileSync{}, "service_id = ?", serviceID).Error) })
 
 	require.NoError(t, FailFileSyncUpload(serviceID, 8, "failed"))
 	require.NoError(t, FailFileSyncUpload(serviceID, 9, "failed"))
@@ -367,7 +370,7 @@ func TestClearFileSyncUpload(t *testing.T) {
 
 func TestCountFailedFileSyncUploads(t *testing.T) {
 	const serviceID = 4725
-	t.Cleanup(func() { assert.NoError(t, UnscopedDb().Delete(&FileSync{}, "service_id = ?", serviceID).Error) })
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&FileSync{}, "service_id = ?", serviceID).Error) })
 
 	count, err := CountFailedFileSyncUploads(serviceID)
 	require.NoError(t, err)
@@ -397,7 +400,7 @@ func TestCountFailedFileSyncUploads(t *testing.T) {
 
 	require.NoError(t, UnscopedDb().Model(&File{}).Where("id = ?", deleted.ID).UpdateColumn("deleted_at", Now()).Error)
 	t.Cleanup(func() {
-		assert.NoError(t, UnscopedDb().Model(&File{}).Where("id = ?", deleted.ID).UpdateColumn("deleted_at", nil).Error)
+		require.NoError(t, UnscopedDb().Model(&File{}).Where("id = ?", deleted.ID).UpdateColumn("deleted_at", nil).Error)
 	})
 	count, err = CountFailedFileSyncUploads(serviceID)
 	require.NoError(t, err)
@@ -407,7 +410,7 @@ func TestCountFailedFileSyncUploads(t *testing.T) {
 func TestRetryFileSyncUploads(t *testing.T) {
 	const serviceID, otherID = 4721, 4722
 	t.Cleanup(func() {
-		assert.NoError(t, UnscopedDb().Delete(&FileSync{}, "service_id IN (?)", []uint{serviceID, otherID}).Error)
+		require.NoError(t, UnscopedDb().Delete(&FileSync{}, "service_id IN (?)", []uint{serviceID, otherID}).Error)
 	})
 
 	status := func(t *testing.T, serviceID uint, name string) string {
@@ -451,8 +454,8 @@ func TestRetryFileSyncUploads_MissingFile(t *testing.T) {
 	missing := FileFixtures.Pointer("missing.jpg")
 	require.True(t, missing.FileMissing)
 	t.Cleanup(func() {
-		assert.NoError(t, UnscopedDb().Delete(&FileSync{}, "service_id = ?", serviceID).Error)
-		assert.NoError(t, UnscopedDb().Model(&File{}).Where("id = ?", missing.ID).UpdateColumn("file_missing", true).Error)
+		require.NoError(t, UnscopedDb().Delete(&FileSync{}, "service_id = ?", serviceID).Error)
+		require.NoError(t, UnscopedDb().Model(&File{}).Where("id = ?", missing.ID).UpdateColumn("file_missing", true).Error)
 	})
 
 	status := func() string {

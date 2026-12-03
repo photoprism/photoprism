@@ -25,6 +25,7 @@ func TestClusterUpdateNode_SiteUrl(t *testing.T) {
 	// Seed node
 	n := &reg.Node{Node: cluster.Node{Name: "pp-node-siteurl", Role: cluster.RoleInstance, UUID: rnd.UUIDv7()}}
 	assert.NoError(t, regy.Put(n))
+	t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 	n, err = regy.FindByName("pp-node-siteurl")
 	assert.NoError(t, err)
 

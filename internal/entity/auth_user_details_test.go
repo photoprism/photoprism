@@ -111,7 +111,6 @@ func TestUserDetails_Updates(t *testing.T) {
 func TestUserDetails_DisplayName(t *testing.T) {
 	t.Run("DrJohnDoe", func(t *testing.T) {
 		m := &User{
-			UserUID: "1234",
 			UserDetails: &UserDetails{
 				BirthYear:  1999,
 				BirthMonth: 3,

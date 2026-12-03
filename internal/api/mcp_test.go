@@ -211,9 +211,10 @@ func TestServeMCP(t *testing.T) {
 		prepareMCPTest(t)
 		ServeMCP(router)
 
-		authToken := AuthenticateUser(app, router, "gandalf", "Gandalf123!")
+		authToken := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
 		r := mcpPost(app, `{"jsonrpc":"2.0","id":1,"method":"initialize"}`, authToken, "")
 		assert.Equal(t, http.StatusForbidden, r.Code)
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error) })
 	})
 	t.Run("AdminAppPasswordWithoutMCPScope", func(t *testing.T) {
 		app, router, _ := NewApiTest()
@@ -230,6 +231,7 @@ func TestServeMCP(t *testing.T) {
 		if err != nil {
 			return
 		}
+		t.Cleanup(func() { sess.Delete() })
 
 		r := mcpPost(app, `{"jsonrpc":"2.0","id":1,"method":"initialize"}`, sess.AuthToken(), "")
 		assert.Equal(t, http.StatusForbidden, r.Code)
@@ -249,6 +251,7 @@ func TestServeMCP(t *testing.T) {
 		if err != nil {
 			return
 		}
+		t.Cleanup(func() { sess.Delete() })
 
 		initBody := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"qa","version":"1.0"}}}`
 		r := mcpPost(app, initBody, sess.AuthToken(), "")
@@ -334,7 +337,7 @@ func TestServeMCP(t *testing.T) {
 		prepareMCPTest(t)
 		ServeMCP(router)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		req, _ := http.NewRequest(http.MethodPost, "/api/v1/mcp", strings.NewReader(""))
 		header.SetAuthorization(req, authToken)
@@ -355,7 +358,7 @@ func TestServeMCP(t *testing.T) {
 			conf := prepareMCPTest(t)
 			ServeMCP(router)
 
-			authToken := AuthenticateAdmin(app, router)
+			authToken := AuthenticateAdmin(t, app, router)
 			conf.Options().Public = public
 
 			oversizedBody := strings.Repeat("a", int(MaxMCPRequestBytes)+1024)
@@ -400,10 +403,11 @@ func TestServeMCP(t *testing.T) {
 		assert.Equal(t, http.StatusUnauthorized, r.Code)
 		assert.Contains(t, r.Header().Get(header.WWWAuthenticate), `error="invalid_token"`)
 
-		authToken := AuthenticateUser(app, router, "gandalf", "Gandalf123!")
+		authToken := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
 		r = mcpPost(app, `{"jsonrpc":"2.0","id":1,"method":"initialize"}`, authToken, "")
 		assert.Equal(t, http.StatusForbidden, r.Code)
 		assert.Empty(t, r.Header().Get(header.WWWAuthenticate))
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error) })
 	})
 	t.Run("PublicModeWithAppsEnabled", func(t *testing.T) {
 		app, router, _ := NewApiTest()
@@ -427,7 +431,7 @@ func TestServeMCP(t *testing.T) {
 		prepareMCPTest(t)
 		ServeMCP(router)
 
-		adminToken := AuthenticateAdmin(app, router)
+		adminToken := AuthenticateAdmin(t, app, router)
 
 		alice := entity.FindUserByName("alice")
 		if alice == nil {
@@ -503,7 +507,7 @@ func TestServeMCP(t *testing.T) {
 		prepareMCPTest(t)
 		ServeMCP(router)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		// Initialize MCP session.
 		initBody := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test-client","version":"1.0"}}}`

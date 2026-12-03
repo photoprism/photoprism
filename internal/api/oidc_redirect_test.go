@@ -603,7 +603,10 @@ func TestOIDCRedirect_Flow(t *testing.T) {
 			AuthProvider: authn.ProviderOIDC.String(), AuthID: "sub00000002", CanLogin: true}))
 		created := entity.FindUserByName("oidc-provisioned")
 		require.NotNil(t, created)
-		t.Cleanup(func() { _ = entity.UnscopedDb().Delete(created).Error })
+		t.Cleanup(func() {
+			_ = entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ?", created.UserUID).Error
+			_ = entity.UnscopedDb().Delete(created).Error
+		})
 		require.Nil(t, entity.FindPassword(created.UserUID))
 
 		r := oidcLogin(t, app, "olivia")

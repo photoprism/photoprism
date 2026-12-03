@@ -149,6 +149,20 @@ func TestMarker_SetName(t *testing.T) {
 
 func TestMarker_SaveForm(t *testing.T) {
 	t.Run("FaGeAddNewNameToMarkerThenRenameMarker", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(FaceFixtures.Pointer("fa-gr")).Error)
+			require.NoError(t, UnscopedDb().Save(SubjectFixtures.Pointer("jane-doe")).Error)
+			require.NoError(t, UnscopedDb().Save(MarkerFixtures.Pointer("fa-gr-1")).Error)
+			require.NoError(t, UnscopedDb().Save(MarkerFixtures.Pointer("fa-gr-2")).Error)
+			require.NoError(t, UnscopedDb().Save(MarkerFixtures.Pointer("fa-gr-3")).Error)
+			require.NoError(t, UnscopedDb().Save(MarkerFixtures.Pointer("ma-ba-1")).Error)
+			p := PhotoFixtures.Get("19800101_000002_D640C559")
+			require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+			p = PhotoFixtures.Get("Photo03")
+			require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+			p = PhotoFixtures.Get("Photo27")
+			require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+		})
 		m := MarkerFixtures.Get("fa-gr-1")
 		m2 := MarkerFixtures.Get("fa-gr-2")
 		m3 := MarkerFixtures.Get("fa-gr-3")
@@ -209,6 +223,7 @@ func TestMarker_SaveForm(t *testing.T) {
 func TestUpdateOrCreateMarker(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		m := NewMarker(FileFixtures.Get("exampleFileName.jpg"), testArea, "ls6sg6b1wowuy3c3", SrcImage, MarkerLabel, 100, 65)
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 		assert.IsType(t, &Marker{}, m)
 		assert.Equal(t, "fs6sg6bw45bnlqdw", m.FileUID)
 		assert.Equal(t, "ls6sg6b1wowuy3c3", m.SubjUID)
@@ -258,7 +273,7 @@ func TestMarker_Updates(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		m := NewMarker(FileFixtures.Get("exampleFileName.jpg"), testArea, "ls6sg6b1wowuy3c4", SrcImage, MarkerLabel, 100, 65)
 		m, err := CreateMarkerIfNotExists(m)
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -283,7 +298,7 @@ func TestMarker_Update(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		m := NewMarker(FileFixtures.Get("exampleFileName.jpg"), testArea, "ls6sg6b1wowuy3c4", SrcImage, MarkerLabel, 100, 65)
 		m, err := CreateMarkerIfNotExists(m)
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -338,7 +353,7 @@ func TestMarker_Save(t *testing.T) {
 		m := NewMarker(FileFixtures.Get("exampleFileName.jpg"), testArea, "ls6sg6b1wowuy3c4", SrcImage, MarkerLabel, 100, 65)
 
 		m, err := CreateMarkerIfNotExists(m)
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -396,10 +411,33 @@ func TestMarker_ClearSubject(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-
+		cleanupRefreshSubjects(t, "dangling", "jane-doe", "joe-biden")
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(MarkerFixtures.Pointer("1000003-2")).Error)
+			require.NoError(t, Db().Save(FaceFixtures.Pointer("joe-biden")).Error)
+			require.NoError(t, Db().Save(FaceFixtures.Pointer("jane-doe")).Error)
+			p := PhotoFixtures.Get("Photo01")
+			require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+		})
 		assert.Empty(t, m.MarkerName)
 	})
 	t.Run("ActorOne", func(t *testing.T) {
+		cleanupRefreshSubjects(t, "dangling", "jane-doe", "joe-biden", "actor-1")
+		t.Cleanup(func() {
+			require.NoError(t, Db().Save(FaceFixtures.Pointer("actor-1")).Error)
+			require.NoError(t, Db().Save(FaceFixtures.Pointer("joe-biden")).Error)
+			require.NoError(t, Db().Save(FaceFixtures.Pointer("jane-doe")).Error)
+			require.NoError(t, Db().Save(MarkerFixtures.Pointer("actor-a-1")).Error)
+			require.NoError(t, Db().Save(MarkerFixtures.Pointer("actor-a-2")).Error)
+			require.NoError(t, Db().Save(MarkerFixtures.Pointer("actor-a-3")).Error)
+			require.NoError(t, Db().Save(MarkerFixtures.Pointer("actor-a-4")).Error)
+			p := PhotoFixtures.Get("Photo02")
+			require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+			p = PhotoFixtures.Get("Photo05")
+			require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+			p = PhotoFixtures.Get("Photo10")
+			require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+		})
 		m := MarkerFixtures.Get("actor-a-4")  // id 18
 		m2 := MarkerFixtures.Get("actor-a-3") // id 17
 		m3 := MarkerFixtures.Get("actor-a-2") // id 16
@@ -452,6 +490,11 @@ func TestMarker_ClearSubject(t *testing.T) {
 
 func TestMarker_ClearFace(t *testing.T) {
 	t.Run("Num1000003Two", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, Db().Save(MarkerFixtures.Pointer("1000003-2")).Error)
+			p := PhotoFixtures.Get("Photo04")
+			require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+		})
 		m := MarkerFixtures.Get("1000003-2")
 
 		assert.NotEmpty(t, m.FaceID)
@@ -671,6 +714,7 @@ func TestMarker_Subject(t *testing.T) {
 		if s := m.Subject(); s == nil {
 			t.Fatal("return value must not be nil")
 		} else {
+			t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(s).Error) })
 			assert.Equal(t, "Hans Mayer", s.SubjName)
 			assert.NotEmpty(t, s.SubjUID)
 		}
@@ -725,6 +769,7 @@ func TestMarker_GetFace(t *testing.T) {
 		if m.Face() == nil {
 			t.Fatal("return value must not be nil")
 		} else {
+			t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m.Face()).Error) })
 			assert.NotEmpty(t, m.Face().ID)
 		}
 	})
@@ -782,6 +827,11 @@ func TestMarker_RefreshPhotos(t *testing.T) {
 	if err := m.RefreshPhotos(); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		require.NoError(t, Db().Save(MarkerFixtures.Pointer("1000003-6")).Error)
+		p := PhotoFixtures.Get("Photo04")
+		require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+	})
 }
 
 func TestMarker_SurfaceRatio(t *testing.T) {

@@ -28,8 +28,8 @@ func newRenameTestUser(t *testing.T, name string, role acl.Role) *User {
 
 	require.NoError(t, m.Create())
 	t.Cleanup(func() {
-		assert.NoError(t, UnscopedDb().Delete(&Session{}, "user_uid = ?", m.UserUID).Error)
-		assert.NoError(t, UnscopedDb().Delete(&Client{}, "user_uid = ?", m.UserUID).Error)
+		require.NoError(t, UnscopedDb().Delete(&Session{}, "user_uid = ?", m.UserUID).Error)
+		require.NoError(t, UnscopedDb().Delete(&Client{}, "user_uid = ?", m.UserUID).Error)
 		deleteTestUser(t, m)
 	})
 
@@ -48,8 +48,8 @@ func newExistingTestUser(t *testing.T, name string, role acl.Role) *User {
 
 	require.NoError(t, Db().Create(m).Error)
 	t.Cleanup(func() {
-		assert.NoError(t, UnscopedDb().Delete(&Session{}, "user_uid = ?", m.UserUID).Error)
-		assert.NoError(t, UnscopedDb().Delete(&Client{}, "user_uid = ?", m.UserUID).Error)
+		require.NoError(t, UnscopedDb().Delete(&Session{}, "user_uid = ?", m.UserUID).Error)
+		require.NoError(t, UnscopedDb().Delete(&Client{}, "user_uid = ?", m.UserUID).Error)
 		deleteTestUser(t, m)
 	})
 
@@ -260,7 +260,7 @@ func TestUser_Rename(t *testing.T) {
 		client := newRenameTestClient(t, m, false)
 		deletedClient := newRenameTestClient(t, m, true)
 		other := newRenameTestClient(t, FindUserByName("alice"), false)
-		t.Cleanup(func() { assert.NoError(t, UnscopedDb().Delete(other).Error) })
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(other).Error) })
 
 		require.NoError(t, m.Rename("Rename-Success-New"))
 
@@ -616,7 +616,7 @@ func TestRenameSessionUser(t *testing.T) {
 	m := newRenameTestUser(t, "rename-sessions", acl.RoleAdmin)
 	sess := newRenameTestSession(t, m)
 	other := newRenameTestSession(t, FindUserByName("alice"))
-	t.Cleanup(func() { assert.NoError(t, UnscopedDb().Delete(&Session{}, "id = ?", other.ID).Error) })
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&Session{}, "id = ?", other.ID).Error) })
 
 	require.NoError(t, Db().Transaction(func(tx *gorm.DB) error {
 		return renameSessionUser(tx, m, m.UserName, "rename-sessions-new")
@@ -636,7 +636,7 @@ func TestRenameGrantUser(t *testing.T) {
 	require.NoError(t, grant.Create())
 	require.NoError(t, other.Create())
 	t.Cleanup(func() {
-		assert.NoError(t, UnscopedDb().Delete(&Grant{}, "grant_uid IN (?)", []string{grant.GrantUID, other.GrantUID}).Error)
+		require.NoError(t, UnscopedDb().Delete(&Grant{}, "grant_uid IN (?)", []string{grant.GrantUID, other.GrantUID}).Error)
 	})
 
 	require.NoError(t, Db().Transaction(func(tx *gorm.DB) error {

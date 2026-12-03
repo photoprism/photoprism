@@ -277,6 +277,7 @@ func TestClient_Create(t *testing.T) {
 		if err := m.Create(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, &m)
 	})
 	t.Run("AlreadyExists", func(t *testing.T) {
 		var m = ClientFixtures.Get("alice")
@@ -294,7 +295,7 @@ func TestClient_Save(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
-
+		cleanupTestClient(t, &m)
 		c = FindClientByUID("cs5cpu17n6gj2aaa")
 
 		if c == nil {
@@ -309,6 +310,7 @@ func TestClient_Delete(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, &m)
 
 		err := m.Delete()
 
@@ -319,6 +321,7 @@ func TestClient_Delete(t *testing.T) {
 		m := NewClient().SetName("pp-delete-secret")
 
 		require.NoError(t, m.Create())
+		cleanupTestClient(t, m)
 
 		secret, err := m.NewSecret()
 
@@ -463,6 +466,9 @@ func TestClient_Updates(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, Db().Model(&Client{}).Where("client_uid = ?", m.ClientUID).UpdateColumn("auth_scope", "").Error)
+		})
 
 		assert.Equal(t, "metrics", m.AuthScope)
 	})
@@ -474,12 +480,15 @@ func TestClient_NewSecret(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
-
+		cleanupTestClient(t, &m)
 		s, err := m.NewSecret()
 
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&Password{UID: m.ClientUID}).Error)
+		})
 		assert.True(t, m.VerifySecret(s))
 		assert.NotEmpty(t, s)
 	})
@@ -547,7 +556,7 @@ func TestClient_UpdateLastActive(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
-
+		cleanupTestClient(t, &m)
 		assert.Empty(t, m.LastActive)
 
 		c := m.UpdateLastActive(true)
@@ -758,6 +767,7 @@ func TestClient_SetFormValues(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, &m)
 
 		var values = form.Client{
 			ClientName:   "New Name",
@@ -782,6 +792,7 @@ func TestClient_SetFormValues(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, &m)
 
 		var values = form.Client{
 			ClientName:   "Annika",
@@ -806,6 +817,7 @@ func TestClient_SetFormValues(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, &m)
 
 		var values = form.Client{
 			ClientName:   "Friend",
@@ -831,6 +843,7 @@ func TestClient_SetFormValues(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, &m)
 
 		var values = form.Client{
 			ClientName:   "Friend",
@@ -862,6 +875,7 @@ func TestClient_SetFormValues_Role(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, &m)
 
 		// Apply role via form.
 		c := m.SetFormValues(form.Client{ClientRole: "portal"})
@@ -875,6 +889,7 @@ func TestClient_SetFormValues_Role(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, &m)
 
 		// Unknown role → default to client.
 		c := m.SetFormValues(form.Client{ClientRole: "superuser"})
@@ -900,6 +915,7 @@ func TestClient_SetFormValues_Role(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, m)
 		assert.True(t, m.HasRole(acl.RoleClient))
 
 		// Change to admin via form.
@@ -918,6 +934,7 @@ func TestClient_SetFormValues_AuthEnabledToggle(t *testing.T) {
 	if err := m.Save(); err != nil {
 		t.Fatal(err)
 	}
+	cleanupTestClient(t, m)
 
 	m.SetFormValues(form.Client{AuthEnabled: false})
 	assert.True(t, m.AuthEnabled, "SetFormValues should not disable when AuthEnabled=false")
@@ -936,6 +953,7 @@ func TestClient_SetFormValues_SetUser(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, m)
 
 		uid := UserFixtures.Pointer("friend").UserUID
 		c := m.SetFormValues(form.Client{UserUID: uid})
@@ -950,6 +968,7 @@ func TestClient_SetFormValues_SetUser(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, m)
 
 		c := m.SetFormValues(form.Client{UserName: "alice"})
 
@@ -966,6 +985,7 @@ func TestClient_SetFormValues_SetUser(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, m)
 
 		prevUID := m.UserUID
 		c := m.SetFormValues(form.Client{UserUID: "u0000000000000xx", UserName: "nonexistent"})
@@ -1008,6 +1028,7 @@ func TestClient_SetFormValues_DoesNotOverrideUID(t *testing.T) {
 	if err := m.Save(); err != nil {
 		t.Fatal(err)
 	}
+	cleanupTestClient(t, m)
 
 	// Attempt to override with a different id via form; should be ignored.
 	c := m.SetFormValues(form.Client{ClientID: "cs5cpu17n6gj9zzz", ClientName: "KeepUID2"})
@@ -1141,6 +1162,7 @@ func TestFindClientByNodeUUID(t *testing.T) {
 		if err := m.Create(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, m)
 
 		// Both lookups see the record while it is current.
 		assert.NotNil(t, FindClientByNodeUUID(uuid))
@@ -1196,6 +1218,7 @@ func TestFindClient(t *testing.T) {
 		if err := c.Create(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, c)
 
 		if err := c.Delete(); err != nil {
 			t.Fatal(err)
@@ -1226,6 +1249,7 @@ func TestClient_Restore(t *testing.T) {
 		if err := m.Create(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, m)
 
 		if err := m.Delete(); err != nil {
 			t.Fatal(err)
@@ -1254,6 +1278,7 @@ func TestClient_Restore(t *testing.T) {
 		m := NewClient().SetName("pp-restore-secret")
 
 		require.NoError(t, m.Create())
+		cleanupTestClient(t, m)
 
 		secret, err := m.NewSecret()
 
@@ -1285,6 +1310,7 @@ func TestClient_Restore(t *testing.T) {
 		if err := m.Create(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, m)
 
 		secret, err := m.NewSecret()
 		require.NoError(t, err)
@@ -1307,6 +1333,7 @@ func TestClient_DeleteSecret(t *testing.T) {
 		m := NewClient().SetName("pp-delete-secret-only")
 
 		require.NoError(t, m.Create())
+		cleanupTestClient(t, m)
 
 		_, err := m.NewSecret()
 
@@ -1320,6 +1347,7 @@ func TestClient_DeleteSecret(t *testing.T) {
 		m := NewClient().SetName("pp-delete-no-secret")
 
 		require.NoError(t, m.Create())
+		cleanupTestClient(t, m)
 		assert.NoError(t, m.DeleteSecret())
 	})
 	t.Run("InvalidUID", func(t *testing.T) {
@@ -1337,6 +1365,7 @@ func TestClient_Purge(t *testing.T) {
 		if err := m.Create(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, m)
 
 		if err := m.Delete(); err != nil {
 			t.Fatal(err)
@@ -1359,6 +1388,7 @@ func TestClient_Purge(t *testing.T) {
 		if err := m.Create(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, m)
 
 		// A purge does not require a prior delete.
 		assert.NoError(t, m.Purge())
@@ -1383,6 +1413,7 @@ func TestClient_RestoreConflict(t *testing.T) {
 		if err := original.Create(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, original)
 
 		if err := original.Delete(); err != nil {
 			t.Fatal(err)
@@ -1393,6 +1424,7 @@ func TestClient_RestoreConflict(t *testing.T) {
 		if err := replacement.Create(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, replacement)
 
 		assert.Equal(t, "client name", original.RestoreConflict())
 		assert.Error(t, original.Restore())
@@ -1417,6 +1449,7 @@ func TestClient_RestoreConflict(t *testing.T) {
 		if err := retired.Create(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, retired)
 
 		if err := retired.Delete(); err != nil {
 			t.Fatal(err)
@@ -1428,6 +1461,7 @@ func TestClient_RestoreConflict(t *testing.T) {
 		if err := live.Create(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, live)
 
 		assert.Equal(t, "node uuid", retired.RestoreConflict())
 		assert.Error(t, retired.Restore())
@@ -1443,7 +1477,7 @@ func TestClient_RestoreConflict(t *testing.T) {
 		if err := m.Create(); err != nil {
 			t.Fatal(err)
 		}
-
+		cleanupTestClient(t, m)
 		if err := m.Delete(); err != nil {
 			t.Fatal(err)
 		}
@@ -1467,6 +1501,7 @@ func TestClient_RestoreConflict(t *testing.T) {
 		if err := original.Create(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, original)
 
 		stale := FindClientByUID(original.ClientUID)
 
@@ -1479,6 +1514,7 @@ func TestClient_RestoreConflict(t *testing.T) {
 		if err := replacement.Create(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestClient(t, replacement)
 
 		if assert.NotNil(t, stale) {
 			assert.False(t, stale.Deleted(), "the copy in hand does not carry the mark")
@@ -1554,7 +1590,7 @@ func TestClient_Save_Disabled(t *testing.T) {
 	t.Run("AppClient", func(t *testing.T) {
 		client, err := AddClient(form.Client{ClientName: "Disabled App", AuthMethod: authn.MethodPKCE.String(), AuthScope: "mcp", RedirectURIs: []string{"https://claude.ai/cb"}})
 		require.NoError(t, err)
-		t.Cleanup(func() { _ = client.Delete() })
+		cleanupTestClient(t, client)
 
 		g := newTestGrant(t, client.ClientUID)
 		sess := newTestGrantSession(t, g)
@@ -1570,7 +1606,7 @@ func TestClient_Save_Disabled(t *testing.T) {
 	t.Run("EnabledAppClient", func(t *testing.T) {
 		client, err := AddClient(form.Client{ClientName: "Enabled App", AuthMethod: authn.MethodPKCE.String(), AuthScope: "mcp", RedirectURIs: []string{"https://claude.ai/cb"}})
 		require.NoError(t, err)
-		t.Cleanup(func() { _ = client.Delete() })
+		cleanupTestClient(t, client)
 
 		g := newTestGrant(t, client.ClientUID)
 		sess := newTestGrantSession(t, g)
@@ -1585,7 +1621,7 @@ func TestClient_Save_Disabled(t *testing.T) {
 		client := NewClient()
 		client.ClientUID = "cs5gfen1bgx00020"
 		require.NoError(t, client.Save())
-		t.Cleanup(func() { _ = client.Delete() })
+		cleanupTestClient(t, client)
 
 		ids := newClientSessions(t, client, 2, time.Date(2026, 10, 20, 10, 0, 0, 0, time.UTC))
 

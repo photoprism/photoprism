@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestFileShare_TableName(t *testing.T) {
@@ -28,6 +29,7 @@ func TestFirstOrCreateFileShare(t *testing.T) {
 		if result == nil {
 			t.Fatal("result share must not be nil")
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(result).Error) })
 
 		if result.FileID != fileShare.FileID {
 			t.Errorf("FileID should be the same: %d %d", result.FileID, fileShare.FileID)
@@ -44,7 +46,7 @@ func TestFirstOrCreateFileShare(t *testing.T) {
 		if result == nil {
 			t.Fatal("result share must not be nil")
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(result).Error) })
 		if result.FileID != fileShare.FileID {
 			t.Errorf("FileID should be the same: %d %d", result.FileID, fileShare.FileID)
 		}
@@ -99,6 +101,7 @@ func TestFileShare_Save(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(fileShare).Error) })
 		afterDate := fileShare.UpdatedAt
 
 		assert.True(t, afterDate.After(initialDate))

@@ -124,9 +124,9 @@ func TestUploadUserFiles_Multipart_SingleJPEG(t *testing.T) {
 	mutex.UserUploads.Store(false)
 	app, router, conf := NewApiTest()
 	// Limit allowed upload extensions to ensure text files get rejected in tests
-	conf.Options().UploadAllow = "jpg"
+	SetTestUploadAllow(t, "jpg")
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 	// Cleanup: remove token-specific upload dir after test
@@ -184,7 +184,7 @@ func TestUploadUserFiles_Multipart_SidecarAllowlist(t *testing.T) {
 		app, router, conf := NewApiTest()
 		SetTestUploadAllow(t, allow)
 		UploadUserFiles(router)
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		adminUid := entity.Admin.UserUID
 		uploadBase := filepath.Join(conf.UserStoragePath(adminUid), "upload")
@@ -235,9 +235,9 @@ func TestUploadUserFiles_Multipart_ZipExtract(t *testing.T) {
 	app, router, conf := NewApiTest()
 	// Allow archives and restrict allowed extensions to images
 	conf.Options().UploadArchives = true
-	conf.Options().UploadAllow = "jpg,png,zip"
+	SetTestUploadAllow(t, "jpg,png,zip")
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 
@@ -293,9 +293,9 @@ func TestUploadUserFiles_Multipart_ArchivesDisabled(t *testing.T) {
 	app, router, conf := NewApiTest()
 	// disallow archives while allowing the .zip extension in filter
 	conf.Options().UploadArchives = false
-	conf.Options().UploadAllow = "jpg,zip"
+	SetTestUploadAllow(t, "jpg,zip")
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 
@@ -337,12 +337,12 @@ func TestUploadUserFiles_Multipart_PerFileLimitExceeded(t *testing.T) {
 	app, router, conf := NewApiTest()
 	options := *conf.Options()
 	t.Cleanup(func() { *conf.Options() = options })
-	conf.Options().UploadAllow = "jpg"
+	SetTestUploadAllow(t, "jpg")
 	conf.Options().OriginalsLimit = 1 // 1 MiB per-file
 	conf.Options().UploadLimit = 10
 	conf.Options().UploadNSFW = true
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 	defer removeUploadDirsForToken(t, filepath.Join(conf.UserStoragePath(adminUid), "upload"), "size1")
@@ -369,10 +369,10 @@ func TestUploadUserFiles_Multipart_TotalLimitExceeded(t *testing.T) {
 	app, router, conf := NewApiTest()
 	options := *conf.Options()
 	t.Cleanup(func() { *conf.Options() = options })
-	conf.Options().UploadAllow = "jpg"
+	SetTestUploadAllow(t, "jpg")
 	conf.Options().UploadLimit = 1 // 1 MiB total
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 	defer removeUploadDirsForToken(t, filepath.Join(conf.UserStoragePath(adminUid), "upload"), "total")
@@ -406,10 +406,10 @@ func TestUploadUserFiles_Multipart_RequestTooLarge(t *testing.T) {
 	app, router, conf := NewApiTest()
 	options := *conf.Options()
 	t.Cleanup(func() { *conf.Options() = options })
-	conf.Options().UploadAllow = "jpg"
+	SetTestUploadAllow(t, "jpg")
 	conf.Options().UploadLimit = 1
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 	defer removeUploadDirsForToken(t, filepath.Join(conf.UserStoragePath(adminUid), "upload"), "toolarge")
@@ -437,12 +437,12 @@ func TestUploadUserFiles_Multipart_ZipPartialExtraction(t *testing.T) {
 	options := *conf.Options()
 	t.Cleanup(func() { *conf.Options() = options })
 	conf.Options().UploadArchives = true
-	conf.Options().UploadAllow = "jpg,zip"
+	SetTestUploadAllow(t, "jpg,zip")
 	conf.Options().UploadLimit = 1     // 1 MiB total
 	conf.Options().OriginalsLimit = 50 // 50 MiB per file
 	conf.Options().UploadNSFW = true   // skip nsfw scanning to speed up test
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 	defer removeUploadDirsForToken(t, filepath.Join(conf.UserStoragePath(adminUid), "upload"), "partial")
@@ -488,10 +488,10 @@ func TestUploadUserFiles_Multipart_ZipPartialExtraction(t *testing.T) {
 func TestUploadUserFiles_Multipart_ZipDeepNestingStress(t *testing.T) {
 	app, router, conf := NewApiTest()
 	conf.Options().UploadArchives = true
-	conf.Options().UploadAllow = "jpg,zip"
+	SetTestUploadAllow(t, "jpg,zip")
 	conf.Options().UploadNSFW = true
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 	defer removeUploadDirsForToken(t, filepath.Join(conf.UserStoragePath(adminUid), "upload"), "zipdeep")
@@ -535,10 +535,10 @@ func TestUploadUserFiles_Multipart_ZipDeepNestingStress(t *testing.T) {
 func TestUploadUserFiles_Multipart_ZipRejectsHiddenAndTraversal(t *testing.T) {
 	app, router, conf := NewApiTest()
 	conf.Options().UploadArchives = true
-	conf.Options().UploadAllow = "jpg,zip"
+	SetTestUploadAllow(t, "jpg,zip")
 	conf.Options().UploadNSFW = true // skip scanning
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 	defer removeUploadDirsForToken(t, filepath.Join(conf.UserStoragePath(adminUid), "upload"), "rejects")
@@ -602,10 +602,10 @@ func TestUploadUserFiles_Multipart_ZipRejectsHiddenAndTraversal(t *testing.T) {
 func TestUploadUserFiles_Multipart_ZipNestedDirectories(t *testing.T) {
 	app, router, conf := NewApiTest()
 	conf.Options().UploadArchives = true
-	conf.Options().UploadAllow = "jpg,zip"
+	SetTestUploadAllow(t, "jpg,zip")
 	conf.Options().UploadNSFW = true
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 	defer removeUploadDirsForToken(t, filepath.Join(conf.UserStoragePath(adminUid), "upload"), "zipnest")
@@ -671,10 +671,10 @@ func TestUploadUserFiles_Multipart_ZipNestedDirectories(t *testing.T) {
 func TestUploadUserFiles_Multipart_ZipImplicitDirectories(t *testing.T) {
 	app, router, conf := NewApiTest()
 	conf.Options().UploadArchives = true
-	conf.Options().UploadAllow = "jpg,zip"
+	SetTestUploadAllow(t, "jpg,zip")
 	conf.Options().UploadNSFW = true
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 	defer removeUploadDirsForToken(t, filepath.Join(conf.UserStoragePath(adminUid), "upload"), "zipimpl")
@@ -739,10 +739,10 @@ func TestUploadUserFiles_Multipart_ZipImplicitDirectories(t *testing.T) {
 func TestUploadUserFiles_Multipart_ZipAbsolutePathRejected(t *testing.T) {
 	app, router, conf := NewApiTest()
 	conf.Options().UploadArchives = true
-	conf.Options().UploadAllow = "jpg,zip"
+	SetTestUploadAllow(t, "jpg,zip")
 	conf.Options().UploadNSFW = true
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 	defer removeUploadDirsForToken(t, filepath.Join(conf.UserStoragePath(adminUid), "upload"), "zipabs")
@@ -780,9 +780,9 @@ func TestUploadUserFiles_Multipart_ZipAbsolutePathRejected(t *testing.T) {
 func TestUploadUserFiles_Multipart_SkippedEntryNames(t *testing.T) {
 	app, router, conf := NewApiTest()
 	conf.Options().UploadArchives = true
-	conf.Options().UploadAllow = "jpg,png,zip"
+	SetTestUploadAllow(t, "jpg,png,zip")
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 	uploadBase := filepath.Join(conf.UserStoragePath(adminUid), "upload")
@@ -883,11 +883,11 @@ func TestUploadUserFiles_Multipart_ZipBudget(t *testing.T) {
 	options := *conf.Options()
 	t.Cleanup(func() { *conf.Options() = options })
 	conf.Options().UploadArchives = true
-	conf.Options().UploadAllow = "jpg,zip"
+	SetTestUploadAllow(t, "jpg,zip")
 	conf.Options().UploadLimit = 1 // 1 MiB total
 	conf.Options().UploadNSFW = true
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 	uploadBase := filepath.Join(conf.UserStoragePath(adminUid), "upload")
@@ -975,10 +975,10 @@ func TestUploadUserFiles_Multipart_ZipIncompleteEntry(t *testing.T) {
 	options := *conf.Options()
 	t.Cleanup(func() { *conf.Options() = options })
 	conf.Options().UploadArchives = true
-	conf.Options().UploadAllow = "jpg,zip"
+	SetTestUploadAllow(t, "jpg,zip")
 	conf.Options().UploadNSFW = true
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 	uploadBase := filepath.Join(conf.UserStoragePath(adminUid), "upload")
@@ -1046,9 +1046,9 @@ func TestUploadUserFiles_Multipart_TokenTooLong(t *testing.T) {
 	options := *conf.Options()
 	t.Cleanup(func() { *conf.Options() = options })
 	conf.Options().StoragePath = t.TempDir()
-	conf.Options().UploadAllow = "jpg"
+	SetTestUploadAllow(t, "jpg")
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 	adminUid := entity.Admin.UserUID
 
 	body, ctype, err := buildMultipart(map[string][]byte{"small.jpg": NewTestJpeg(t, 161, 111)})

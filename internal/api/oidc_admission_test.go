@@ -59,22 +59,26 @@ func TestOIDCSessionEligible(t *testing.T) {
 	t.Run("AppPasswordUnrestricted", func(t *testing.T) {
 		sess, err := entity.AddClientSession("admission-app-any", conf.SessionMaxAge(), "*", authn.GrantPassword, user)
 		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, sess.Delete()) })
 		require.True(t, sess.IsApplication())
 		assert.False(t, OIDCSessionEligible(sess))
 	})
 	t.Run("AppPasswordRestricted", func(t *testing.T) {
 		sess, err := entity.AddClientSession("admission-app-photos", conf.SessionMaxAge(), "photos:read", authn.GrantPassword, user)
 		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, sess.Delete()) })
 		assert.False(t, OIDCSessionEligible(sess))
 	})
 	t.Run("ClientCredentials", func(t *testing.T) {
 		sess, err := entity.AddClientSession("admission-client", conf.SessionMaxAge(), "cluster", authn.GrantClientCredentials, nil)
 		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, sess.Delete()) })
 		assert.False(t, OIDCSessionEligible(sess))
 	})
 	t.Run("ClientCredentialsWithUser", func(t *testing.T) {
 		sess, err := entity.AddClientSession("admission-client-user", conf.SessionMaxAge(), "*", authn.GrantClientCredentials, user)
 		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, sess.Delete()) })
 		assert.False(t, OIDCSessionEligible(sess))
 	})
 	// Copies so the shared fixture users other tests read stay untouched.
@@ -113,6 +117,7 @@ func TestOIDCSessionEligible(t *testing.T) {
 		sess := entity.NewSession(conf.SessionMaxAge(), 0)
 		sess.SetProvider(authn.ProviderLink)
 		sess.SetUser(deleted)
+		t.Cleanup(func() { require.NoError(t, sess.Delete()) })
 
 		assert.False(t, OIDCSessionEligible(sess))
 	})

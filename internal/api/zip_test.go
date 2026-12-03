@@ -96,7 +96,7 @@ func TestZip(t *testing.T) {
 		require.NoFileExists(t, fileName)
 		require.NoError(t, os.MkdirAll(filepath.Dir(fileName), fs.ModeDir))
 		require.NoError(t, os.WriteFile(fileName, []byte("unreadable"), 0o000))
-		t.Cleanup(func() { _ = os.Remove(fileName) })
+		t.Cleanup(func() { _ = os.RemoveAll(photoprism.FileName(entity.RootOriginals, "Germany")) })
 
 		r := PerformRequestWithBody(app, "POST", "/api/v1/zip", `{"photos": ["ps6sg6be2lvl0y11"]}`)
 		assert.Equal(t, http.StatusInternalServerError, r.Code)

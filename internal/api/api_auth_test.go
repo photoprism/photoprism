@@ -124,6 +124,7 @@ func TestAuthAny_AppPasswordsDisabled(t *testing.T) {
 		t.Run(grant.String(), func(t *testing.T) {
 			sess, err := entity.AddClientSession("alice-app-"+grant.String(), conf.SessionMaxAge(), "*", grant, user)
 			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(sess).Error) })
 			require.True(t, sess.IsApplication())
 			token := sess.AuthToken()
 
@@ -158,6 +159,7 @@ func TestAuthAny_AppPasswordsDisabled(t *testing.T) {
 	t.Run("NonApplicationSessionUnaffected", func(t *testing.T) {
 		sess, err := entity.AddClientSession("alice-client-cred", conf.SessionMaxAge(), "*", authn.GrantClientCredentials, nil)
 		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(sess).Error) })
 		require.False(t, sess.IsApplication())
 		token := sess.AuthToken()
 
@@ -196,6 +198,7 @@ func TestAuthAny_AppPasswordWebLoginDisabled(t *testing.T) {
 
 	sess, err := entity.AddClientSession("bob-app-pw", conf.SessionMaxAge(), "*", authn.GrantPassword, user)
 	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(sess).Error) })
 	require.True(t, sess.IsApplication())
 	token := sess.AuthToken()
 
@@ -247,6 +250,7 @@ func TestAuthAny_AppPasswordDeactivated(t *testing.T) {
 
 	sess, err := entity.AddClientSession("bob-app-deact", conf.SessionMaxAge(), "*", authn.GrantPassword, user)
 	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(sess).Error) })
 	require.True(t, sess.IsApplication())
 	token := sess.AuthToken()
 
@@ -313,6 +317,7 @@ func TestAuthAny_AppPasswordOidcUserDisabled(t *testing.T) {
 	// involved. The DenyLogIn gate keys on the account's login state, not the grant type.
 	sess, err := entity.AddClientSession("bob-app-oidc-disabled", conf.SessionMaxAge(), "*", authn.GrantSession, user)
 	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(sess).Error) })
 	require.True(t, sess.IsApplication())
 	token := sess.AuthToken()
 
@@ -1054,7 +1059,9 @@ func TestAuthAccess(t *testing.T) {
 func TestAuthAccess_ScopeModifiers(t *testing.T) {
 	app, router, conf := NewApiTest()
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+	t.Cleanup(func() {
+		conf.SetAuthMode(config.AuthModePublic)
+	})
 
 	GetConfigOptions(router)
 	GetPhotoYaml(router)

@@ -31,6 +31,10 @@ func TestGetPhoto(t *testing.T) {
 
 		GetPhoto(router)
 		r := AuthenticatedRequest(app, "GET", "/api/v1/photos/ps6sg6be2lvl0yh7", "X3B6IU-hfeLG5-HpVxkT-ctCY3M")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("alice_app_password_full_access")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 		assert.Equal(t, http.StatusOK, r.Code)
 		val := gjson.Get(r.Body.String(), "Iso")
 		assert.Equal(t, "200", val.String())
@@ -42,6 +46,10 @@ func TestGetPhoto(t *testing.T) {
 
 		GetPhoto(router)
 		r := AuthenticatedRequest(app, "GET", "/api/v1/photos/ps6sg6be2lvl0yh7", "v2wS72-OkqEzm-MQ63Z2-TEhU0w")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("alice_app_password_webdav")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 		assert.Equal(t, http.StatusForbidden, r.Code)
 		val := gjson.Get(r.Body.String(), "error")
 		assert.Equal(t, "Permission denied", val.String())
@@ -53,6 +61,9 @@ func TestGetPhoto(t *testing.T) {
 
 		GetPhoto(router)
 		r := AuthenticatedRequest(app, "GET", "/api/v1/photos/ps6sg6be2lvl0yh7", "8e154d323800393faf5177ce7392116feebbf674e6c2d39e")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("access_token_full_access")).Error)
+		})
 		assert.Equal(t, http.StatusOK, r.Code)
 		val := gjson.Get(r.Body.String(), "Iso")
 		assert.Equal(t, "200", val.String())
@@ -80,7 +91,11 @@ func TestGetPhoto(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetPhoto(router)
-		sessId := AuthenticateUser(app, router, "gandalf", "Gandalf123!")
+		sessId := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("gandalf_app_password_full_access")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error)
+		})
 		// A private picture outside the guest's shared scope is reported as not found.
 		r := AuthenticatedRequest(app, "GET", "/api/v1/photos/ps6sg6be2lvl0y13", sessId)
 		assert.Equal(t, http.StatusNotFound, r.Code)
@@ -91,16 +106,27 @@ func TestGetPhoto(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetPhoto(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("alice_app_password_full_access")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 		r := AuthenticatedRequest(app, "GET", "/api/v1/photos/ps6sg6be2lvl0y13", sessId)
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
 }
 
 func TestUpdatePhoto(t *testing.T) {
+	cleanupTestPhotoCounts(t)
+	cleanupTestThumbnails(t)
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		UpdatePhoto(router)
+		cleanupKeywords(t, "label", "update", "updated01")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", 1000006).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo06")).Error)
+		})
 		r := PerformRequestWithBody(app, "PUT", "/api/v1/photos/ps6sg6be2lvl0y13", `{"Title": "Updated01", "Country": "de"}`)
 		val := gjson.Get(r.Body.String(), "Title")
 		assert.Equal(t, "Updated01", val.String())
@@ -128,6 +154,10 @@ func TestGetPhotoDownload(t *testing.T) {
 	t.Run("OriginalMissing", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		GetPhotoDownload(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.FileFixtures.Pointer("exampleFileName.jpg")).Error)
+			entity.RegenerateIndexForPhotoIDs([]uint{1000000})
+		})
 		r := PerformRequest(app, "GET", "/api/v1/photos/ps6sg6be2lvl0yh7/dl?t="+conf.DownloadToken())
 		assert.Equal(t, http.StatusNotFound, r.Code)
 	})
@@ -152,6 +182,11 @@ func TestLikePhoto(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		LikePhoto(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{PhotoID: 1000002}).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo02")).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Reaction{}, "uid = ?", entity.PhotoFixtures.Get("Photo02").PhotoUID).Error)
+		})
 		r := PerformRequest(app, "POST", "/api/v1/photos/ps6sg6be2lvl0yh9/like")
 		assert.Equal(t, http.StatusOK, r.Code)
 		GetPhoto(router)
@@ -173,7 +208,8 @@ func TestLikePhoto(t *testing.T) {
 		LikePhoto(router)
 		// A guest holds ActionReact and so passes the route ACL, but a picture outside its shared
 		// scope must be reported as not found rather than returning the (unredacted) photo record.
-		sessId := AuthenticateUser(app, router, "gandalf", "Gandalf123!")
+		sessId := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error) })
 		r := AuthenticatedRequest(app, "POST", "/api/v1/photos/ps6sg6be2lvl0y13/like", sessId)
 		assert.Equal(t, http.StatusNotFound, r.Code)
 	})
@@ -208,6 +244,7 @@ func TestLikePhoto(t *testing.T) {
 			var restored entity.Link
 			assert.NoError(t, entity.Db().Where("link_uid = ?", link.LinkUID).First(&restored).Error)
 			assert.Equal(t, link.LinkViews, restored.LinkViews)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Reaction{}, "uid = ?", "ps6sg6be2lvl0y21").Error)
 		})
 
 		// A guest with an album share receives the picture with identifying details redacted.
@@ -237,6 +274,9 @@ func TestLikePhoto(t *testing.T) {
 
 func TestDislikePhoto(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo01")).Error)
+		})
 		app, router, _ := NewApiTest()
 		DislikePhoto(router)
 		r := PerformRequest(app, "DELETE", "/api/v1/photos/ps6sg6be2lvl0yh8/like")
@@ -258,7 +298,8 @@ func TestDislikePhoto(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DislikePhoto(router)
-		sessId := AuthenticateUser(app, router, "gandalf", "Gandalf123!")
+		sessId := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error) })
 		r := AuthenticatedRequest(app, "DELETE", "/api/v1/photos/ps6sg6be2lvl0y13/like", sessId)
 		assert.Equal(t, http.StatusNotFound, r.Code)
 	})
@@ -266,6 +307,10 @@ func TestDislikePhoto(t *testing.T) {
 
 func TestPhotoPrimary(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.FileFixtures.Pointer("exampleXmpFile.xmp")).Error)
+			entity.RegenerateIndexForPhotoIDs([]uint{1000001})
+		})
 		app, router, _ := NewApiTest()
 		PhotoPrimary(router)
 		r := PerformRequest(app, "POST", "/api/v1/photos/ps6sg6be2lvl0yh8/files/fs6sg6bw45bn0003/primary")
@@ -316,6 +361,11 @@ func TestGetPhotoYaml(t *testing.T) {
 
 func TestApprovePhoto(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{PhotoID: 1000020}).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo20")).Error)
+		})
+		cleanupTestPhotoCounts(t)
 		app, router, _ := NewApiTest()
 		GetPhoto(router)
 		r3 := PerformRequest(app, "GET", "/api/v1/photos/ps6sg6bexxvl0y20")
@@ -379,6 +429,8 @@ func TestUpdatePhoto_TimeZone(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			cleanupKeywords(t, "updated")
+			cleanupTestPhotoCounts(t)
 			app, router, _ := NewApiTest()
 			UpdatePhoto(router)
 			local, _ := time.Parse(time.RFC3339, tc.local)
@@ -409,4 +461,22 @@ func TestUpdatePhoto_TimeZone(t *testing.T) {
 			}
 		})
 	}
+}
+
+// cleanupTestPhotoCounts resets PhotoCount to the value in the fixtures, must not be used within a t.Cleanup func
+func cleanupTestPhotoCounts(t *testing.T) {
+	t.Helper()
+	t.Cleanup(func() {
+		entity.WaitForAsyncJobs()
+		for _, fl := range entity.LabelFixtures {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.Label{}).Where("id = ?", fl.ID).Updates(entity.Values{"photo_count": fl.PhotoCount}).Error)
+		}
+		for _, fp := range entity.PlaceFixtures {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.Place{}).Where("id = ?", fp.ID).Updates(entity.Values{"photo_count": fp.PhotoCount}).Error)
+		}
+		for _, fs := range entity.SubjectFixtures {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.Subject{}).Where("subj_uid = ?", fs.SubjUID).Updates(entity.Values{"photo_count": fs.PhotoCount, "file_count": fs.FileCount}).Error)
+		}
+		entity.FlushLabelCache()
+	})
 }

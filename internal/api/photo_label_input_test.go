@@ -16,6 +16,7 @@ import (
 
 // TestPhotoLabelPartialAcceptance checks partial input and subsequent removal semantics.
 func TestPhotoLabelPartialAcceptance(t *testing.T) {
+	cleanupTestPhotoCounts(t)
 	app, router, conf := NewApiTest()
 	UpdatePhotoLabel(router)
 	RemovePhotoLabel(router)
@@ -122,6 +123,7 @@ func TestPhotoLabelUncertaintyBounds(t *testing.T) {
 
 // TestPhotoLabelExplicitUncertainty checks inclusive bounds and source transitions.
 func TestPhotoLabelExplicitUncertainty(t *testing.T) {
+	cleanupTestPhotoCounts(t)
 	app, router, conf := NewApiTest()
 	UpdatePhotoLabel(router)
 	mode := conf.AuthMode()

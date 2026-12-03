@@ -122,6 +122,8 @@ func TestLabel_Rename(t *testing.T) {
 
 // TestPhoto_SaveLabels_AssignmentWrites checks that metadata maintenance keeps saved label assignments read-only.
 func TestPhoto_SaveLabels_AssignmentWrites(t *testing.T) {
+	cleanupTestKeywordFixtures(t)
+	cleanupTestPhotoCounts(t)
 	WaitForAsyncJobs()
 	photo := NewPhoto(false)
 	require.NoError(t, photo.Save())
@@ -167,6 +169,7 @@ func TestPhoto_SaveLabels_AssignmentWrites(t *testing.T) {
 
 // TestPhoto_SaveLabels_RestoreOnError keeps loaded assignments available after a metadata write failure.
 func TestPhoto_SaveLabels_RestoreOnError(t *testing.T) {
+	cleanupTestKeywordFixtures(t)
 	WaitForAsyncJobs()
 	photo := NewPhoto(false)
 	require.NoError(t, photo.Save())

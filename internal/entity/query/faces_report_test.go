@@ -563,6 +563,7 @@ func TestSubjectReports_BirthdayAndPrivate(t *testing.T) {
 	subj := entity.NewSubject("Report Birthday Person", entity.SubjPerson, entity.SrcManual)
 	require.NotNil(t, subj)
 	require.NoError(t, subj.Create())
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(subj).Error) })
 
 	require.NoError(t, subj.Updates(entity.Values{"subj_birthday": born, "subj_private": true}))
 

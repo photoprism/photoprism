@@ -192,7 +192,10 @@ func TestSendAvcDownload(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		photo := entity.NewPhoto(false)
 		require.NoError(t, photo.Create())
-		t.Cleanup(func() { entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", photo.ID) })
+		t.Cleanup(func() {
+			entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", photo.ID)
+			entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", photo.ID)
+		})
 		w := send(live(photo.PhotoUID))
 		require.Equal(t, http.StatusOK, w.Code)
 		assert.Equal(t, `attachment; filename="live.mp4"`, w.Header().Get("Content-Disposition"))

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -135,6 +136,7 @@ func TestPhoto_Approve(t *testing.T) {
 		}
 
 		err := r.Approve()
+		cleanupTestPhotoCounts(t)
 
 		if err != nil {
 			t.Fatal(err)
@@ -157,6 +159,7 @@ func TestPhoto_Approve(t *testing.T) {
 		}
 
 		err := r.Approve()
+		cleanupTestPhotoCounts(t)
 
 		if err != nil {
 			t.Fatal(err)
@@ -1112,4 +1115,21 @@ func TestPhoto_MediaProjection_StackedEquirectangular(t *testing.T) {
 	}
 
 	assert.Equal(t, "", r.MediaProjection())
+}
+
+// cleanupTestPhotoCounts resets PhotoCount to the value in the fixtures, must not be used within a t.Cleanup func
+func cleanupTestPhotoCounts(t *testing.T) {
+	t.Helper()
+	t.Cleanup(func() {
+		entity.WaitForAsyncJobs()
+		for _, fl := range entity.LabelFixtures {
+			require.NoError(t, UnscopedDb().Model(&entity.Label{}).Where("id = ?", fl.ID).Updates(entity.Values{"photo_count": fl.PhotoCount}).Error)
+		}
+		for _, fp := range entity.PlaceFixtures {
+			require.NoError(t, UnscopedDb().Model(&entity.Place{}).Where("id = ?", fp.ID).Updates(entity.Values{"photo_count": fp.PhotoCount}).Error)
+		}
+		for _, fs := range entity.SubjectFixtures {
+			require.NoError(t, UnscopedDb().Model(&entity.Subject{}).Where("subj_uid = ?", fs.SubjUID).Updates(entity.Values{"photo_count": fs.PhotoCount, "file_count": fs.FileCount}).Error)
+		}
+	})
 }

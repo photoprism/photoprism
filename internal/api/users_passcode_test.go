@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/pquerna/otp/totp"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/config"
@@ -40,7 +41,7 @@ func TestCreateUserPasscode(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		CreateUserPasscode(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
 		f := form.Passcode{
 			Type:     "totp",
@@ -59,7 +60,7 @@ func TestCreateUserPasscode(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		CreateUserPasscode(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
 		f := form.Passcode{
 			Type:     "xxx",
@@ -78,7 +79,7 @@ func TestCreateUserPasscode(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		CreateUserPasscode(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
 		f := form.Passcode{
 			Type:     "totp",
@@ -97,7 +98,7 @@ func TestCreateUserPasscode(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		CreateUserPasscode(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
 		body := `{"Type":"totp","Password":"` + strings.Repeat("a", int(MaxAuthRequestBytes)) + `"}`
 		r := AuthenticatedRequestWithBody(app, "POST", "/api/v1/users/uqxetse3cy5eo9z2/passcode", body, sessId)
@@ -109,7 +110,11 @@ func TestCreateUserPasscode(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		CreateUserPasscode(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.PasscodeFixtures.Pointer("alice")).Error)
+		})
 
 		f := form.Passcode{
 			Type:     "totp",
@@ -138,7 +143,7 @@ func TestConfirmUserPasscode(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		ConfirmUserPasscode(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
 		f := form.Passcode{
 			Type:     "totp",
@@ -157,7 +162,10 @@ func TestConfirmUserPasscode(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		ConfirmUserPasscode(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 
 		f := form.Passcode{
 			Type:     "totp",
@@ -179,7 +187,10 @@ func TestActivateUserPasscode(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		ActivateUserPasscode(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 
 		f := form.Passcode{
 			Type:     "totp",
@@ -198,7 +209,10 @@ func TestActivateUserPasscode(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		ActivateUserPasscode(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 
 		f := form.Passcode{
 			Type:     "totp",
@@ -229,7 +243,10 @@ func TestDeactivateUserPasscode(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		DeactivateUserPasscode(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 
 		f := form.Passcode{
 			Type:     "totp",
@@ -251,7 +268,12 @@ func TestUserPasscode(t *testing.T) {
 	conf.SetAuthMode(config.AuthModePasswd)
 	defer conf.SetAuthMode(config.AuthModePublic)
 	CreateUserPasscode(router)
-	sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+	sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("alice")).Error)
+		require.NoError(t, entity.UnscopedDb().Save(entity.PasscodeFixtures.Pointer("alice")).Error)
+	})
 
 	f0 := form.Passcode{
 		Type:     "totp",

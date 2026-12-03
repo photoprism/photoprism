@@ -76,6 +76,9 @@ func TestCreateService(t *testing.T) {
 		assert.Equal(t, http.StatusBadRequest, r.Code)
 	})
 	t.Run("Success", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Service{}, "acc_name = ?", "Dummy-Webdav").Error)
+		})
 		app, router, _ := NewApiTest()
 		AddService(router)
 		r := PerformRequestWithBody(app, "POST", "/api/v1/services", `{"AccName": "CreateTest", "AccOwner": "Test", "AccUrl": "http://dummy-webdav/", "AccType": "webdav",
@@ -91,6 +94,9 @@ func TestCreateService(t *testing.T) {
 }
 
 func TestUpdateService(t *testing.T) {
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Service{}, "acc_name = ?", "CreateTestUpdated").Error)
+	})
 	app, router, _ := NewApiTest()
 	AddService(router)
 	r := PerformRequestWithBody(app, "POST", "/api/v1/services", `{"AccName": "CreateTest3", "AccOwner": "TestUpdate", "AccUrl": "http://dummy-webdav/", "AccType": "webdav",
@@ -200,6 +206,9 @@ func TestDeleteService(t *testing.T) {
 	assert.Equal(t, "/api/v1/services/"+id, r.Header().Get("Location"))
 
 	t.Run("Success", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Service{}, "acc_name = ?", "Dummy-Webdav").Error)
+		})
 		app, router, _ := NewApiTest()
 		DeleteService(router)
 		r := PerformRequest(app, "DELETE", "/api/v1/services/"+id)
@@ -213,6 +222,9 @@ func TestDeleteService(t *testing.T) {
 		assert.Equal(t, http.StatusNotFound, r2.Code)
 	})
 	t.Run("NotFound", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Service{}, "acc_name = ?", "Dummy-Webdav").Error)
+		})
 		app, router, _ := NewApiTest()
 		DeleteService(router)
 		r := PerformRequest(app, "DELETE", "/api/v1/services/xxx")

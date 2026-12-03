@@ -117,6 +117,12 @@ else
     DOCKER_COMPOSE=docker compose
 endif
 
+# Define a random number for shuffle testing, so it can be reported out and used for retesting manually.
+ifndef SHUFFLE_RAND_NUM
+	SHUFFLE_RAND_NUM := $(shell shuf -i 1-100000000000000 -n 1)
+	export SHUFFLE_RAND_NUM
+endif
+
 # Overview of the most commonly used targets, shown by "make help".
 # Keep this in sync when renaming or adding an important target; "make list" shows all of them.
 define HELP_TEXT
@@ -228,6 +234,10 @@ test-commands: run-test-commands
 test-photoprism: run-test-photoprism
 test-short:
 	+@bash scripts/test/time.sh $@ $(MAKE) -j1 dep-models run-test-short
+test-validate:
+	+@bash scripts/test/time.sh $@ $(MAKE) -j1 dep-models run-test-validate-setup run-test-validate; STATUS=$$?; \
+	$(MAKE) run-test-validate-cleanup; \
+	exit $$STATUS
 test-mariadb:
 	+@bash scripts/test/time.sh $@ $(MAKE) -j1 reset-mariadb-testdb run-test-mariadb
 test-postgres:
@@ -897,6 +907,22 @@ run-test-commands:
 run-test-photoprism:
 	$(info Running all Go tests in "/internal/photoprism"...)
 	$(GOTEST) -parallel 2 -count 1 -cpu 2 -tags="$(GOTEST_TAGS)" -timeout 20m ./internal/photoprism/...
+run-test-validate-setup:
+	$(info Preparing tests by adding call to ValidateFixtures)
+	@(cd internal/api && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!entity\.ValidateFixtures)/$$1\tentity\.ValidateFixtures(t)\n\t/gs' {} +)
+	@(cd internal/entity/query && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!entity\.ValidateFixtures)/$$1\tentity\.ValidateFixtures(t)\n\t/gs' {} +)
+	@(cd internal/entity/search && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!entity\.ValidateFixtures)/$$1\tentity\.ValidateFixtures(t)\n\t/gs' {} +)
+	@(cd internal/entity && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!ValidateFixtures)/$$1\tValidateFixtures(t)\n\t/gs' {} +)
+	@goimports -w -local "github.com/photoprism" internal
+run-test-validate:
+	$(info Running selected tests with faulty cleanup detection...)
+# Use -failfast as once an error is found, every test after that will fail with the same error.
+	PHOTOPRISM_TEST_CLEANUP=true $(GOTEST) -failfast -parallel 1 -count 2 -shuffle $(SHUFFLE_RAND_NUM) -cpu 1 -tags="slow,develop" -timeout 40m ./internal/api/... ./internal/entity/...
+run-test-validate-cleanup:
+	$(info use 'export SHUFFLE_RAND_NUM $(SHUFFLE_RAND_NUM)' to repeat this test)
+	$(info Cleaning tests by removing call to ValidateFixtures)
+	@(cd internal && find . -type f -name "*test.go" -exec perl -0777 -i -pe 's/\n\W(ValidateFixtures|entity\.ValidateFixtures)\(t\)\n/\n/gs' {} +)
+	@goimports -w -local "github.com/photoprism" internal
 test-parallel:
 	$(info Running all Go tests in parallel mode...)
 	$(GOTEST) -parallel 2 -count 1 -cpu 2 -tags="$(GOTEST_TAGS)" -timeout 20m ./pkg/... ./internal/... ./.../internal/...

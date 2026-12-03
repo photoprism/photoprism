@@ -5,14 +5,19 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/entity"
 )
 
 func TestGetFolderCover(t *testing.T) {
 	t.Run("NoCover", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		FolderCover(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("id = ?", 1000042).UpdateColumn("file_missing", false).Error)
+		})
 		r := PerformRequest(app, "GET", "/api/v1/folders/t/dqo63pn35k2d495z/"+conf.PreviewToken()+"/tile_500")
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
@@ -25,7 +30,7 @@ func TestGetFolderCover(t *testing.T) {
 	t.Run("InvalidToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 		FolderCover(router)
 		r := PerformRequest(app, "GET", "/api/v1/folders/t/dqo63pn35k2d495z/xxx/tile_500")
 		assert.Equal(t, http.StatusForbidden, r.Code)
@@ -33,6 +38,9 @@ func TestGetFolderCover(t *testing.T) {
 	t.Run("NotFound", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		FolderCover(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("id = ?", 1000020).UpdateColumn("file_missing", false).Error)
+		})
 		r := PerformRequest(app, "GET", "/api/v1/folders/t/dqo63pn2f87f02oi/"+conf.PreviewToken()+"/fit_7680")
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
@@ -41,6 +49,9 @@ func TestGetFolderCover(t *testing.T) {
 		SetTestThumbUncached(t, true)
 		CreateTestFolderCover(t, "dqo63pn35k2d495z", "1990/Photo16.jpg")
 		FolderCover(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("id = ?", 1000042).UpdateColumn("file_missing", false).Error)
+		})
 		small := PerformRequest(app, "GET", "/api/v1/folders/t/dqo63pn35k2d495z/"+conf.PreviewToken()+"/fit_720")
 		large := PerformRequest(app, "GET", "/api/v1/folders/t/dqo63pn35k2d495z/"+conf.PreviewToken()+"/fit_1920")
 		assert.Equal(t, http.StatusOK, large.Code)
@@ -53,6 +64,9 @@ func TestGetFolderCover(t *testing.T) {
 		SetTestThumbUncached(t, true)
 		CreateTestFolderCover(t, "dqo63pn35k2d495z", "1990/Photo16.jpg")
 		FolderCover(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("id = ?", 1000042).UpdateColumn("file_missing", false).Error)
+		})
 		// Repeated so that the cache hit is covered as well as the render path.
 		for i := 0; i < 2; i++ {
 			r := PerformRequest(app, "GET", "/api/v1/folders/t/dqo63pn35k2d495z/"+conf.PreviewToken()+"/tile_500?download=1&name=original")
@@ -73,6 +87,9 @@ func TestGetFolderCover(t *testing.T) {
 		SetTestThumbUncached(t, true)
 		original := CreateTestFolderCover(t, "dqo63pn35k2d495z", "1990/Photo16.jpg")
 		FolderCover(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("id = ?", 1000042).UpdateColumn("file_missing", false).Error)
+		})
 		r := PerformRequest(app, "GET", "/api/v1/folders/t/dqo63pn35k2d495z/"+conf.PreviewToken()+"/fit_15360")
 		assert.Equal(t, http.StatusOK, r.Code)
 		assert.Equal(t, "image/jpeg", r.Header().Get("Content-Type"))

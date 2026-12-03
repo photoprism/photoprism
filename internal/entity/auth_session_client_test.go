@@ -84,6 +84,9 @@ func TestNewClientSession_ReleasesTokensOnDelete(t *testing.T) {
 	if err := u.Save(); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		require.NoError(t, UnscopedDb().Delete(u).Error)
+	})
 
 	// Mint an app-password session for the user, as the OAuth token handler does.
 	appPw := NewClientSession("app-pw-client", unix.Day, "*", authn.GrantPassword, u)
@@ -127,6 +130,9 @@ func TestAddClientSession(t *testing.T) {
 		if sess == nil {
 			t.Fatal("session must not be nil")
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(sess).Error)
+		})
 
 		t.Logf("sess: %#v", sess)
 	})
@@ -144,6 +150,9 @@ func TestAddClientSession(t *testing.T) {
 		if sess == nil {
 			t.Fatal("session must not be nil")
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(sess).Error)
+		})
 
 		t.Logf("sess: %#v", sess)
 	})
@@ -157,7 +166,9 @@ func TestAddClientSession(t *testing.T) {
 
 		sess, err := AddClientSession("Preview Token Client", unix.Day, "*", authn.GrantPassword, u)
 		require.NoError(t, err)
-		t.Cleanup(func() { _ = sess.Delete() })
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(sess).Error)
+		})
 
 		assert.Equal(t, []string{sess.ID}, PreviewToken.Keys(u.PreviewToken))
 		require.NoError(t, sess.Delete())
@@ -175,6 +186,9 @@ func TestAddClientSession(t *testing.T) {
 		if sess == nil {
 			t.Fatal("session must not be nil")
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(sess).Error)
+		})
 
 		assert.Nil(t, sess.LoginAt)
 
@@ -196,6 +210,9 @@ func TestAddClientSession(t *testing.T) {
 		if sess.LoginAt == nil {
 			t.Fatal("login_at must be set when a client IP is present")
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(sess).Error)
+		})
 
 		var nullCount int64
 		if err := UnscopedDb().Table("auth_sessions").

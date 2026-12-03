@@ -176,6 +176,9 @@ func TestCreateSession(t *testing.T) {
 		CreateSession(router)
 
 		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", `{"username": "admin", "password": "photoprism"}`)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{ID: rnd.SessionID(gjson.Get(r.Body.String(), "access_token").String())}).Error)
+		})
 		// t.Logf("Response Body: %s", r.Body.String())
 		userName := gjson.Get(r.Body.String(), "user.Name").String()
 		assert.Equal(t, "admin", userName)
@@ -229,7 +232,7 @@ func TestCreateSession(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 
-		authToken := AuthenticateUser(app, router, "alice", "Alice123!")
+		authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/session", `{"token": "xxx"}`, authToken)
 		assert.Equal(t, http.StatusNotFound, r.Code)
@@ -256,6 +259,7 @@ func TestCreateSession(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
 			if prior == nil {
 				assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserShare{}, "user_uid = ? AND share_uid = ?", alice.UserUID, shareUID).Error)
 			} else {
@@ -275,9 +279,12 @@ func TestCreateSession(t *testing.T) {
 			alice.RefreshShares()
 		}
 
-		authToken := AuthenticateUser(app, router, "alice", "Alice123!")
+		authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/session", `{"token": "1jxf3jfn2k"}`, authToken)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{ID: rnd.SessionID(gjson.Get(r.Body.String(), "access_token").String())}).Error)
+		})
 		assert.Equal(t, http.StatusOK, r.Code)
 		share := entity.FindUserShare(entity.UserShare{UserUID: alice.UserUID, ShareUID: shareUID})
 		if assert.NotNil(t, share) {
@@ -290,6 +297,9 @@ func TestCreateSession(t *testing.T) {
 		CreateSession(router)
 
 		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", `{"username": "admin", "password": "photoprism", "token": "1jxf3jfn2k"}`)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{ID: rnd.SessionID(gjson.Get(r.Body.String(), "access_token").String())}).Error)
+		})
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
 	t.Run("PublicDemoForbidden", func(t *testing.T) {
@@ -332,6 +342,10 @@ func TestCreateSession(t *testing.T) {
 		CreateSession(router)
 
 		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", `{"username": "alice", "password": "Alice123!"}`)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{ID: rnd.SessionID(gjson.Get(r.Body.String(), "access_token").String())}).Error)
+		})
 		userEmail := gjson.Get(r.Body.String(), "user.Email")
 		userName := gjson.Get(r.Body.String(), "user.Name")
 		assert.Equal(t, "alice@example.com", userEmail.String())
@@ -346,6 +360,10 @@ func TestCreateSession(t *testing.T) {
 		CreateSession(router)
 
 		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", `{"username": "bob", "password": "Bobbob123!"}`)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("bob")).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{ID: rnd.SessionID(gjson.Get(r.Body.String(), "access_token").String())}).Error)
+		})
 		userEmail := gjson.Get(r.Body.String(), "user.Email")
 		userName := gjson.Get(r.Body.String(), "user.Name")
 		assert.Equal(t, "bob@example.com", userEmail.String())
@@ -409,6 +427,11 @@ func TestCreateSession(t *testing.T) {
 		CreateSession(router)
 
 		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", `{"username": "2fa", "password": "2fa-123!", "code": "0wg68oc6jgo54"}`)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("2fa")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.PasscodeFixtures.Pointer("2fa")).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{ID: rnd.SessionID(gjson.Get(r.Body.String(), "access_token").String())}).Error)
+		})
 
 		userEmail := gjson.Get(r.Body.String(), "user.Email")
 		userName := gjson.Get(r.Body.String(), "user.Name")
@@ -425,7 +448,7 @@ func TestGetSession(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetSession(router)
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		r := PerformRequest(app, http.MethodGet, "/api/v1/session/"+rnd.SessionID(authToken))
 		assert.Equal(t, http.StatusUnauthorized, r.Code)
@@ -436,7 +459,7 @@ func TestGetSession(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetSession(router)
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		t.Logf("Auth Token: %s", authToken)
 		r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/session", authToken)
@@ -452,7 +475,7 @@ func TestGetSession(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetSession(router)
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		t.Logf("Auth Token: %s", authToken)
 		r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/session/"+rnd.SessionID(authToken), authToken)
@@ -467,7 +490,7 @@ func TestGetSession(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetSession(router)
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		t.Logf("Auth Token: %s", authToken)
 		r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/sessions/"+rnd.SessionID(authToken), authToken)
@@ -485,7 +508,7 @@ func TestDeleteSession(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		r := AuthenticatedRequest(app, http.MethodDelete, "/api/v1/session/"+rnd.SessionID(authToken), "")
 		assert.Equal(t, http.StatusUnauthorized, r.Code)
@@ -496,7 +519,7 @@ func TestDeleteSession(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		r := AuthenticatedRequest(app, http.MethodDelete, "/api/v1/session", authToken)
 		assert.Equal(t, http.StatusOK, r.Code)
@@ -507,7 +530,7 @@ func TestDeleteSession(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		r := AuthenticatedRequest(app, http.MethodDelete, "/api/v1/session/"+rnd.SessionID(authToken), authToken)
 		assert.Equal(t, http.StatusOK, r.Code)
@@ -518,7 +541,7 @@ func TestDeleteSession(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		r := AuthenticatedRequest(app, http.MethodDelete, "/api/v1/sessions/"+rnd.SessionID(authToken), authToken)
 		assert.Equal(t, http.StatusOK, r.Code)
@@ -529,7 +552,7 @@ func TestDeleteSession(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		r := AuthenticatedRequest(app, http.MethodDelete, "/api/v1/session", authToken)
 		assert.Equal(t, http.StatusOK, r.Code)
@@ -551,9 +574,12 @@ func TestDeleteSession(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
-		authToken := AuthenticateUser(app, router, "alice", "Alice123!")
-
+		authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		r := AuthenticatedRequest(app, http.MethodDelete, "/api/v1/session/"+rnd.SessionID(authToken), authToken)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{ID: rnd.SessionID(gjson.Get(r.Body.String(), "access_token").String())}).Error)
+		})
 		t.Logf("Response Body: %s", r.Body.String())
 		id := gjson.Get(r.Body.String(), "session_id").String()
 		assert.Equal(t, rnd.SessionID(authToken), id)
@@ -565,7 +591,10 @@ func TestDeleteSession(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
-		bobToken := AuthenticateUser(app, router, "bob", "Bobbob123!")
+		bobToken := AuthenticateUser(t, app, router, "bob", "Bobbob123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("bob")).Error)
+		})
 		aliceToken := "69be27ac5ca305b394046a83f6fda18167ca3d3f2dbe7ac0" // #nosec G101 test token
 
 		r := AuthenticatedRequest(app, http.MethodDelete, "/api/v1/session/"+rnd.SessionID(aliceToken), bobToken)
@@ -577,7 +606,10 @@ func TestDeleteSession(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
-		aliceToken := AuthenticateUser(app, router, "alice", "Alice123!")
+		aliceToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 		bobToken := "69be27ac5ca305b394046a83f6fda18167ca3d3f2dbe7ac1" // #nosec G101 test token
 
 		r := AuthenticatedRequest(app, http.MethodDelete, "/api/v1/session/"+rnd.SessionID(bobToken), aliceToken)
@@ -589,7 +621,10 @@ func TestDeleteSession(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
-		authToken := AuthenticateUser(app, router, "alice", "Alice123!")
+		authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 		deleteToken := "638bffc9b86a8fda0d908ebee84a43930cb8d1e3507f4aa0" // #nosec G101 test token
 
 		r := AuthenticatedRequest(app, http.MethodDelete, "/api/v1/session/"+rnd.SessionID(deleteToken), authToken)

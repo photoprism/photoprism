@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
 )
@@ -156,5 +157,16 @@ func TestPhotoLabel(t *testing.T) {
 
 		assert.IsType(t, &entity.PhotoLabel{}, result)
 		assert.Equal(t, "record not found", err.Error())
+	})
+}
+
+// cleanupTestLabelFixtures saves all label fixtures
+func cleanupTestLabelFixtures(t *testing.T) {
+	t.Helper()
+	t.Cleanup(func() {
+		for _, fl := range entity.LabelFixtures {
+			require.NoError(t, UnscopedDb().Save(&fl).Error)
+		}
+		entity.FlushLabelCache()
 	})
 }

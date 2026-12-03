@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestAddDuplicate(t *testing.T) {
@@ -30,6 +31,7 @@ func TestAddDuplicate(t *testing.T) {
 		}
 
 		duplicate := &Duplicate{FileName: "foobar.jpg", FileRoot: RootOriginals}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(duplicate).Error) })
 
 		if err := duplicate.Find(); err != nil {
 			t.Fatal(err)

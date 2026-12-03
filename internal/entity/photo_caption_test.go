@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestPhoto_HasCaption(t *testing.T) {
@@ -80,6 +81,7 @@ func TestPhoto_GetCaption(t *testing.T) {
 }
 
 func TestPhoto_UpdateCaptionLabels(t *testing.T) {
+	cleanupTestLabelFixtures(t)
 	FirstOrCreateLabel(NewLabel("Food", 1))
 	FirstOrCreateLabel(NewLabel("Wine", 2))
 	FirstOrCreateLabel(&Label{LabelName: "Bar", LabelSlug: "bar", CustomSlug: "bar", DeletedAt: DeletedAtTime(*TimeStamp())})
@@ -91,6 +93,10 @@ func TestPhoto_UpdateCaptionLabels(t *testing.T) {
 		if err := photo.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&Details{}, "photo_id = ?", photo.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		p := FindPhoto(photo)
 
@@ -115,6 +121,10 @@ func TestPhoto_UpdateCaptionLabels(t *testing.T) {
 		if err := photo.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&Details{}, "photo_id = ?", photo.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		p := FindPhoto(photo)
 
@@ -139,6 +149,10 @@ func TestPhoto_UpdateCaptionLabels(t *testing.T) {
 		if err := photo.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&Details{}, "photo_id = ?", photo.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		p := FindPhoto(photo)
 
@@ -162,6 +176,10 @@ func TestPhoto_UpdateCaptionLabels(t *testing.T) {
 		if err := photo.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&Details{}, "photo_id = ?", photo.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		p := FindPhoto(photo)
 
