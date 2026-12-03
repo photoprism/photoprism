@@ -64,3 +64,21 @@ func TestConfig_ReSync_Redirect(t *testing.T) {
 	assert.ErrorContains(t, err, fmt.Sprintf("(error %d)", http.StatusTemporaryRedirect))
 	assert.Equal(t, int32(0), hits.Load())
 }
+
+func TestConfig_ReSync_SentOnce(t *testing.T) {
+	for name, key := range map[string]string{"Post": "", "Put": "f60f5b25d59c397989e3cd374f81cdd7710a4fca"} {
+		t.Run(name, func(t *testing.T) {
+			flaky := newFlakyServer(t, requestAttempts)
+			c := NewConfig("test", filepath.Join(t.TempDir(), "hub.yml"), "zqkunt22r0bewti9", "test", "PhotoPrism/Test", "test")
+			c.Key = key
+
+			err := c.ReSync("token")
+			require.Error(t, err)
+			assert.NotContains(t, err.Error(), "ContentLength")
+
+			bodies := flaky.Bodies()
+			require.Len(t, bodies, 1)
+			assert.Contains(t, bodies[0], `"ApiToken":"token"`)
+		})
+	}
+}
