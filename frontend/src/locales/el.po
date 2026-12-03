@@ -464,7 +464,7 @@ msgstr "Όλοι οι Φακοί"
 
 #: src/component/photo/toolbar.vue:459
 msgid "All Media"
-msgstr "Όλα τα μέσα ενημέρωσης"
+msgstr "Όλα τα μέσα"
 
 #: src/component/photo/toolbar.vue:409
 msgid "All Months"

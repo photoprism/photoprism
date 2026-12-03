@@ -467,7 +467,7 @@ msgstr "Всі об'єктиви"
 
 #: src/component/photo/toolbar.vue:459
 msgid "All Media"
-msgstr "Усі ЗМІ"
+msgstr "Усі медіа"
 
 #: src/component/photo/toolbar.vue:409
 msgid "All Months"

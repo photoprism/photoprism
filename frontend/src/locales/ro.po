@@ -467,7 +467,7 @@ msgstr "Toate lentilele"
 
 #: src/component/photo/toolbar.vue:459
 msgid "All Media"
-msgstr "Toate mijloacele de informare în masă"
+msgstr "Toate fișierele media"
 
 #: src/component/photo/toolbar.vue:409
 msgid "All Months"

@@ -467,7 +467,7 @@ msgstr "כל העדשות"
 
 #: src/component/photo/toolbar.vue:459
 msgid "All Media"
-msgstr "כל אמצעי התקשורת"
+msgstr "כל המדיה"
 
 #: src/component/photo/toolbar.vue:409
 msgid "All Months"
@@ -2823,7 +2823,7 @@ msgstr "סיסמה חדשה"
 
 #: src/common/sort.js:6 src/common/sort.js:32
 msgid "Newest"
-msgstr "החדש ביותר"
+msgstr "החדשים ביותר"
 
 #: src/options/options.js:514
 msgid "Newest First"

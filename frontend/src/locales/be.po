@@ -464,7 +464,7 @@ msgstr "Усе лінзы"
 
 #: src/component/photo/toolbar.vue:459
 msgid "All Media"
-msgstr "Усе СМІ"
+msgstr "Усе медыя"
 
 #: src/component/photo/toolbar.vue:409
 msgid "All Months"
@@ -2820,7 +2820,7 @@ msgstr "Новы пароль"
 
 #: src/common/sort.js:6 src/common/sort.js:32
 msgid "Newest"
-msgstr "Найноўшы"
+msgstr "Найноўшыя"
 
 #: src/options/options.js:514
 msgid "Newest First"

@@ -464,7 +464,7 @@ msgstr "Kõik läätsed"
 
 #: src/component/photo/toolbar.vue:459
 msgid "All Media"
-msgstr "Kõik meediakanalid"
+msgstr "Kogu meedia"
 
 #: src/component/photo/toolbar.vue:409
 msgid "All Months"

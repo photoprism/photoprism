@@ -467,7 +467,7 @@ msgstr "Visi objektyvai"
 
 #: src/component/photo/toolbar.vue:459
 msgid "All Media"
-msgstr "Visi žiniasklaidos šaltiniai"
+msgstr "Visa medija"
 
 #: src/component/photo/toolbar.vue:409
 msgid "All Months"

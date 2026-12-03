@@ -464,7 +464,7 @@ msgstr "Tất cả các ống kính"
 
 #: src/component/photo/toolbar.vue:459
 msgid "All Media"
-msgstr "Tất cả các phương tiện truyền thông"
+msgstr "Tất cả phương tiện"
 
 #: src/component/photo/toolbar.vue:409
 msgid "All Months"

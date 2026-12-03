@@ -2823,7 +2823,7 @@ msgstr "Nova contrasenya"
 
 #: src/common/sort.js:6 src/common/sort.js:32
 msgid "Newest"
-msgstr "El més nou"
+msgstr "Més recents"
 
 #: src/options/options.js:514
 msgid "Newest First"

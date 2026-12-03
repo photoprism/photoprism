@@ -2820,7 +2820,7 @@ msgstr "Pasfhocal Nua"
 
 #: src/common/sort.js:6 src/common/sort.js:32
 msgid "Newest"
-msgstr "Is nua"
+msgstr "Is nuaí"
 
 #: src/options/options.js:514
 msgid "Newest First"
