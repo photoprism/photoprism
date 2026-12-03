@@ -7,16 +7,16 @@ import Album from "../page-model/album";
 import { helperBeforeFixture, helperBeforeEach, helperAfterEach } from "../page-model/helpers";
 
 fixture`Test lightbox sidebar inline editing`
-.page`${testcafeconfig.url}`
-.beforeEach(async t => {
-  await helperBeforeEach(t);
-})
-.afterEach(async t => {
-  await helperAfterEach(t);
-})
-.before(async ctx => {
-  await helperBeforeFixture(ctx);
-});
+  .page`${testcafeconfig.url}`
+  .beforeEach(async t => {
+    await helperBeforeEach(t);
+  })
+  .afterEach(async t => {
+    await helperAfterEach(t);
+  })
+  .before(async ctx => {
+    await helperBeforeFixture(ctx);
+  });
 
 const photoviewer = new PhotoViewer();
 const menu = new Menu();
@@ -165,32 +165,6 @@ test.meta("testID", "sidebar-edit-003").meta({ mode: "public" })(
     const pickFromSelect = async (field, value) => {
       await t.click(field).click(optionWith(value));
     };
-
-    // Snapshot the initial values so the test can restore them on exit and other
-    // tests in this suite see a clean photo.
-    await photoviewer.openSidebarDialog("takenAt");
-    const initialYear = await dateTimeDialog.yearValue.innerText;
-    const initialMonth = await dateTimeDialog.monthValue.innerText;
-    const initialDay = await dateTimeDialog.dayValue.innerText;
-    const initialLocalTime = await dateTimeDialog.localTime.value;
-    const initialTimezone = await dateTimeDialog.timezoneValue.innerText;
-    await t.click(dateTimeDialog.cancel);
-    await t.expect(dateTimeDialog.root.exists).notOk({ timeout: 10000 });
-
-    await photoviewer.openSidebarDialog("camera");
-    const initialCamera = await cameraDialog.cameraValue.innerText;
-    const initialLens = await cameraDialog.lensValue.innerText;
-    const initialIso = await cameraDialog.iso.value;
-    const initialExposure = await cameraDialog.exposure.value;
-    const initialFnumber = await cameraDialog.fnumber.value;
-    const initialFocalLength = await cameraDialog.focalLength.value;
-    await t.click(cameraDialog.cancel);
-    await t.expect(cameraDialog.root.exists).notOk({ timeout: 5000 });
-
-    await photoviewer.openSidebarDialog("location");
-    const initialCoordinates = await locationDialog.coordinates.value;
-    await t.click(locationDialog.cancel);
-    await t.expect(locationDialog.root.exists).notOk({ timeout: 2000 });
 
     await photoviewer.openSidebarDialog("takenAt");
     await pickAutocomplete(dateTimeDialog.year, "2022");

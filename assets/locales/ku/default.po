@@ -16,11 +16,11 @@ msgstr ""
 
 #: messages.go:115
 msgid "Something went wrong, try again"
-msgstr "Tiştek xelet derket, dîsa biceribîne"
+msgstr ""
 
 #: messages.go:116
 msgid "Unable to do that"
-msgstr "Nikarin vê yekê bikin"
+msgstr ""
 
 #: messages.go:117
 msgid "Changes could not be saved"
@@ -45,23 +45,23 @@ msgstr "دۆسیەکە نەدۆزرایەوە"
 
 #: messages.go:122
 msgid "File too large"
-msgstr "Pelê pir mezin e"
+msgstr ""
 
 #: messages.go:123
 msgid "Unsupported"
-msgstr "Piştgirî nekirin"
+msgstr ""
 
 #: messages.go:124
 msgid "Unsupported type"
-msgstr "Cureyê ne piştgirî"
+msgstr ""
 
 #: messages.go:125
 msgid "Unsupported format"
-msgstr "Format nayê destek kirin"
+msgstr ""
 
 #: messages.go:126
 msgid "Originals folder is empty"
-msgstr "Peldanka orjînal vala ye"
+msgstr ""
 
 #: messages.go:127
 msgid "Selection not found"
@@ -85,11 +85,11 @@ msgstr "پێناسەکە نەدۆزرایەوە"
 
 #: messages.go:132
 msgid "Camera not found"
-msgstr "Kamera nehat dîtin"
+msgstr ""
 
 #: messages.go:133
 msgid "Lens not found"
-msgstr "Lens nehat dîtin"
+msgstr ""
 
 #: messages.go:134
 msgid "Album not found"
@@ -125,7 +125,7 @@ msgstr "ئەلبومەکان سڕانەوە"
 
 #: messages.go:142
 msgid "Payment required"
-msgstr "Pêdivî bi dravdanê heye"
+msgstr ""
 
 #: messages.go:143
 msgid "Upload might be offensive"
@@ -138,7 +138,7 @@ msgstr "بارکردنەکە سەرکەوتوو نەبوو"
 #: messages.go:145
 #, c-format
 msgid "Upload to %s failed"
-msgstr "Barkirina bo %s bi ser neket"
+msgstr ""
 
 #: messages.go:146
 msgid "No items selected"
@@ -158,11 +158,11 @@ msgstr "نەیتوانی پەیوەندی بگرێت، تکایە دووبارە
 
 #: messages.go:150
 msgid "Enter verification code"
-msgstr "Koda verastkirinê binivîse"
+msgstr ""
 
 #: messages.go:151
 msgid "Invalid verification code, please try again"
-msgstr "Koda verastkirinê nederbasdar e, ji kerema xwe dîsa biceribîne"
+msgstr ""
 
 #: messages.go:152
 msgid "Invalid password, please try again"
@@ -207,39 +207,39 @@ msgstr "تێپەرەوشە هەڵەیە، تکایە جارێکی تر هەوڵ�
 #: messages.go:162
 #, c-format
 msgid "The wakeup interval is %s, but must be 1h or less"
-msgstr "Navbera hişyarbûnê %s ye, lê divê 1h an kêmtir be"
+msgstr ""
 
 #: messages.go:163
 msgid "Your account could not be connected"
-msgstr "Hesabê te nehat girêdan"
+msgstr ""
 
 #: messages.go:164
 msgid "Too many requests"
-msgstr "Pir daxwazî"
+msgstr ""
 
 #: messages.go:165
 msgid "Insufficient storage"
-msgstr "Depo ne bes e"
+msgstr ""
 
 #: messages.go:166
 msgid "Quota exceeded"
-msgstr "Kota derbas kir"
+msgstr ""
 
 #: messages.go:167
 msgid "Registration disabled"
-msgstr "Qeydkirin neçalak e"
+msgstr ""
 
 #: messages.go:168
 msgid "Verified email required"
-msgstr "E-nameya piştrastkirî pêwîst e"
+msgstr ""
 
 #: messages.go:169
 msgid "A migration is in progress"
-msgstr "Koçberî di pêşveçûnê de ye"
+msgstr ""
 
 #: messages.go:170
 msgid "Folder name is too long"
-msgstr "Navê peldankê pir dirêj e"
+msgstr ""
 
 #: messages.go:173
 msgid "Changes successfully saved"
@@ -392,7 +392,7 @@ msgstr "%d پەڕگە بارکرە بە %d چرکە"
 
 #: messages.go:207
 msgid "Processing upload..."
-msgstr "Pêvajoya barkirinê..."
+msgstr ""
 
 #: messages.go:208
 msgid "Upload has been processed"
@@ -434,11 +434,11 @@ msgstr "%s دووبارە کۆگاکرایەوە"
 
 #: messages.go:217
 msgid "Successfully verified"
-msgstr "Bi serketî verast kirin"
+msgstr ""
 
 #: messages.go:218
 msgid "Successfully activated"
-msgstr "Bi serketî hate aktîfkirin"
+msgstr ""
 
 #~ msgid "Storage is full"
 #~ msgstr "Storage tije ye"

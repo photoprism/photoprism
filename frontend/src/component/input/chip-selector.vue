@@ -403,5 +403,3 @@ export default {
   },
 };
 </script>
-
-<style src="../../css/chip-selector.css"></style>

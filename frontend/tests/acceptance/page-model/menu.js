@@ -1,5 +1,4 @@
 import { Selector, t } from "testcafe";
-import { getTopElement, logTime, logTimeEnd } from "./helpers";
 
 export default class Page {
   constructor() {
@@ -22,7 +21,11 @@ export default class Page {
     }
   }
 
+  // openPage opens a library page through the navigation menu.
   async openPage(page) {
+    if (page === "video") {
+      page = "videos";
+    }
     await this.openNav();
     if (t.browser.platform === "mobile") {
       await t.wait(5000);
@@ -42,10 +45,8 @@ export default class Page {
         if (!(await Selector("div.v-list-group--open a.nav-browse").visible)) {
           await t.click(Selector("div.nav-browse .mdi-chevron-down"));
         }
-      } else if (page === "live" || page === "video") {
-        if (!(await Selector("div.v-list-group--open a.nav-media").visible)) {
-          await t.click(Selector("div.nav-media .mdi-chevron-down"));
-        }
+      } else if (page === "live" || page === "videos") {
+        await t.click(Selector("div.nav-video.v-list-group__header .v-list-item__append"));
       } else if (page === "states") {
         if (!(await Selector("div.v-list-group--open a.nav-places").visible)) {
           await t.click(Selector("div.nav-places .mdi-chevron-down"));

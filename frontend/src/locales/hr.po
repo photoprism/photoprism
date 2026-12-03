@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-10-23 09:04+0000\n"
+"PO-Revision-Date: 2026-12-03 07:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: hr\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
-"X-Generator: Weblate 2026.10.1\n"
+"X-Generator: Weblate 2026.11.2\n"
 "Generated-By: easygettext\n"
 
 #: src/locales.js:461
@@ -50,7 +50,7 @@ msgstr "Iskorišteno %{n} GB od %{q} GB"
 msgid "%{n} Selected"
 msgstr "%{n} odabrano"
 
-#: src/page/albums.vue:1116
+#: src/page/albums.vue:1129
 msgid "%{n} albums found"
 msgstr "Pronađeno je %{n} albuma"
 
@@ -67,7 +67,7 @@ msgid "%{n} people found"
 msgstr "Pronađeno je %{n} osoba"
 
 #: src/page/album/photos.vue:395 src/page/album/photos.vue:586
-#: src/page/photos.vue:529 src/page/photos.vue:724
+#: src/page/photos.vue:528 src/page/photos.vue:746
 msgid "%{n} pictures found"
 msgstr "Pronađeno je %{n} slika"
 
@@ -267,7 +267,7 @@ msgstr "Dodati %{s}?"
 msgid "Add Account"
 msgstr "Uredite korisnički račun"
 
-#: src/page/albums.vue:49 src/page/albums.vue:165
+#: src/page/albums.vue:53 src/page/albums.vue:149
 msgid "Add Album"
 msgstr "Dodaj album"
 
@@ -298,7 +298,7 @@ msgstr "Dodaj naslov"
 msgid "Add person?"
 msgstr "Dodati osobu?"
 
-#: src/page/albums.vue:248
+#: src/page/albums.vue:232
 msgid "Add pictures from search results by selecting them."
 msgstr "Dodajte slike iz rezultata pretraživanja tako da ih odaberete."
 
@@ -372,7 +372,7 @@ msgstr "Nakon mjesec dana"
 msgid "After one year"
 msgstr "Nakon godinu dana"
 
-#: src/page/albums.vue:155
+#: src/page/albums.vue:139
 msgid "After selecting pictures from search results, you can add them to an album using the context menu."
 msgstr "Nakon što odaberete slike iz rezultata pretraživanja, možete ih dodati u album pomoću kontekstnog izbornika."
 
@@ -400,11 +400,11 @@ msgstr "Sigurnosne kopije albuma"
 msgid "Album contents cloned"
 msgstr "Sadržaj albuma je kloniran"
 
-#: src/locales.js:453 src/page/albums.vue:1202
+#: src/locales.js:453 src/page/albums.vue:1225
 msgid "Album created"
 msgstr "Album stvoren"
 
-#: src/page/album/photos.vue:678
+#: src/page/album/photos.vue:687
 msgid "Album deleted"
 msgstr "Album je izbrisan"
 
@@ -432,7 +432,7 @@ msgstr "Albumi su izbrisani"
 msgid "All"
 msgstr "Sve"
 
-#: src/page/albums.vue:941
+#: src/page/albums.vue:931
 msgid "All %{n} albums loaded"
 msgstr "Učitano je svih %{n} albuma"
 
@@ -444,32 +444,36 @@ msgstr "Učitano je svih %{n} oznaka"
 msgid "All %{n} people loaded"
 msgstr "Učitano je svih %{n} osoba"
 
-#: src/component/photo/toolbar.vue:367
+#: src/component/photo/toolbar.vue:405
 msgid "All Cameras"
 msgstr "Sve kamere"
 
-#: src/component/photo/toolbar.vue:370 src/page/albums.vue:343
-#: src/page/albums.vue:555
+#: src/component/photo/toolbar.vue:408 src/page/albums.vue:331
+#: src/page/albums.vue:539
 msgid "All Categories"
 msgstr "Sve kategorije"
 
-#: src/component/photo/toolbar.vue:369
+#: src/component/photo/toolbar.vue:407
 msgid "All Colors"
 msgstr "Sve boje"
 
-#: src/component/photo/toolbar.vue:366
+#: src/component/photo/toolbar.vue:404
 msgid "All Countries"
 msgstr "Sve zemlje"
 
-#: src/component/photo/toolbar.vue:368
+#: src/component/photo/toolbar.vue:406
 msgid "All Lenses"
 msgstr "Svi objektivi"
 
-#: src/component/photo/toolbar.vue:371
+#: src/component/photo/toolbar.vue:459
+msgid "All Media"
+msgstr "Svi mediji"
+
+#: src/component/photo/toolbar.vue:409
 msgid "All Months"
 msgstr "Svi mjeseci"
 
-#: src/component/photo/toolbar.vue:372 src/page/albums.vue:397
+#: src/component/photo/toolbar.vue:410 src/page/albums.vue:386
 msgid "All Years"
 msgstr "Sve godine"
 
@@ -588,7 +592,7 @@ msgstr "Odobri i spremi promjene"
 msgid "Apps and Devices"
 msgstr "Aplikacije i uređaji"
 
-#: src/app/routes.js:458 src/component/navigation.vue:183
+#: src/app/routes.js:467 src/component/navigation.vue:183
 #: src/page/settings/general.vue:335
 msgctxt "Noun"
 msgid "Archive"
@@ -751,7 +755,7 @@ msgstr "Plava"
 msgid "Brown"
 msgstr "Smeđa"
 
-#: src/component/photo/edit/files.vue:115 src/component/photo/toolbar.vue:91
+#: src/component/photo/edit/files.vue:115 src/component/photo/toolbar.vue:124
 #: src/component/upload/dialog.vue:46
 msgid "Browse"
 msgstr "pretraživati"
@@ -788,7 +792,7 @@ msgstr "Kalendar"
 
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
-#: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:129
+#: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
 #: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "Fotoaparat"
@@ -805,12 +809,12 @@ msgstr "Kamera nije pronađena"
 msgid "Can't access your authenticator app or device?"
 msgstr "Ne možete pristupiti aplikaciji ili uređaju za autentifikaciju?"
 
-#: src/page/album/photos.vue:403 src/page/photos.vue:537
+#: src/page/album/photos.vue:403 src/page/photos.vue:536
 msgid "Can't load more, limit reached"
 msgstr "Nije moguće učitati više, dosegnuto je ograničenje"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1212 src/page/albums.vue:1228 src/page/labels.vue:642
+#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:642
 #: src/page/labels.vue:662 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
@@ -862,7 +866,7 @@ msgstr "Nije moguće kopirati u međuspremnik"
 msgid "Caption"
 msgstr "Naslov"
 
-#: src/component/photo/toolbar.vue:398 src/component/photo/toolbar.vue:404
+#: src/component/photo/toolbar.vue:438
 msgid "Cards"
 msgstr "Kartice"
 
@@ -874,8 +878,8 @@ msgstr "Tobogan karusela {0} od {1}"
 msgid "Cast"
 msgstr "Glumačka postava"
 
-#: src/component/album/edit/dialog.vue:59 src/component/photo/toolbar.vue:260
-#: src/page/albums.vue:87
+#: src/component/album/edit/dialog.vue:59 src/component/photo/toolbar.vue:291
+#: src/page/albums.vue:91
 msgid "Category"
 msgstr "Kategorija"
 
@@ -930,7 +934,7 @@ msgstr "Promjene se nisu mogle spremiti"
 #: src/component/photo/batch-edit.vue:1499
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
 #: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:452 src/page/albums.vue:1205 src/page/people/new.vue:814
+#: src/locales.js:452 src/page/albums.vue:1228 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -953,7 +957,7 @@ msgstr "Odaberite instancu za nastavak:"
 msgid "Chroma"
 msgstr "Chroma"
 
-#: src/page/library/index.vue:251
+#: src/page/library/index.vue:254
 msgid "Cleaning index and cache"
 msgstr "Čišćenje indeksa i predmemorije"
 
@@ -1003,7 +1007,7 @@ msgstr "Klijenti"
 #: src/component/photo/edit/details.vue:381
 #: src/component/photo/edit/details.vue:386
 #: src/component/photo/export/dialog.vue:19
-#: src/component/photo/export/dialog.vue:92 src/component/photo/toolbar.vue:94
+#: src/component/photo/export/dialog.vue:92 src/component/photo/toolbar.vue:127
 #: src/component/settings/apps.vue:91 src/component/settings/apps.vue:216
 #: src/component/settings/connected-apps.vue:65
 #: src/component/settings/passcode.vue:67
@@ -1036,7 +1040,7 @@ msgstr "kodek"
 msgid "Collections"
 msgstr "Zbirke"
 
-#: src/component/photo/toolbar.vue:240
+#: src/component/photo/toolbar.vue:271
 msgid "Color"
 msgstr "Boja"
 
@@ -1100,12 +1104,12 @@ msgstr "Kontaktirajte nas"
 msgid "Contact Us"
 msgstr "Kontaktirajte nas"
 
-#: src/page/albums.vue:255 src/page/labels.vue:112
+#: src/page/albums.vue:239 src/page/labels.vue:112
 #: src/page/people/recognized.vue:140
 msgid "Contains %{n} pictures."
 msgstr "Sadrži %{n} slika."
 
-#: src/page/albums.vue:252 src/page/labels.vue:109
+#: src/page/albums.vue:236 src/page/labels.vue:109
 #: src/page/people/recognized.vue:137
 msgid "Contains one picture."
 msgstr "Sadrži jednu sliku."
@@ -1131,7 +1135,7 @@ msgstr "Nastavite s %{s}"
 msgid "Contributor"
 msgstr "Suradnik"
 
-#: src/page/library/index.vue:261
+#: src/page/library/index.vue:264
 msgid "Converting"
 msgstr "Pretvaranje"
 
@@ -1179,7 +1183,7 @@ msgid "Couldn't find anything."
 msgstr "Nisam mogao pronaći ništa."
 
 #: src/page/settings/account.vue:382 src/component/photo/batch-edit.vue:293
-#: src/component/photo/edit/details.vue:160 src/component/photo/toolbar.vue:108
+#: src/component/photo/edit/details.vue:160 src/component/photo/toolbar.vue:158
 #: src/page/settings/account.vue:299
 msgid "Country"
 msgstr "Država"
@@ -1210,7 +1214,7 @@ msgstr "Stvorite sigurnosne kopije indeksa na temelju konfiguriranog rasporeda."
 msgid "Created"
 msgstr "Kreirano"
 
-#: src/page/library/index.vue:267
+#: src/page/library/index.vue:270
 msgid "Creating thumbnails for"
 msgstr "Izrada minijatura za"
 
@@ -1270,7 +1274,7 @@ msgstr "Zapisnici otklanjanja pogrešaka"
 #: src/page/admin/users.vue:448 src/page/admin/sessions.vue:371
 #: src/page/admin/users.vue:392 src/common/util.js:983
 #: src/component/photo/edit/info.vue:23 src/model/session.js:42
-#: src/model/user.js:365 src/options/auth.js:43 src/options/auth.js:44
+#: src/model/user.js:396 src/options/auth.js:43 src/options/auth.js:44
 #: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:256
 #: src/options/options.js:259 src/options/options.js:299
 #: src/options/options.js:383 src/options/themes.js:863
@@ -1302,11 +1306,11 @@ msgstr "Izbriši"
 msgid "Delete Album"
 msgstr "Izbriši album"
 
-#: src/component/photo/toolbar.vue:80 src/page/library/errors.vue:35
+#: src/component/photo/toolbar.vue:113 src/page/library/errors.vue:35
 msgid "Delete All"
 msgstr "Izbrisati sve"
 
-#: src/component/photo/toolbar.vue:284 src/page/library/errors.vue:80
+#: src/component/photo/toolbar.vue:315 src/page/library/errors.vue:80
 msgid "Delete all?"
 msgstr "Izbrisati sve?"
 
@@ -1319,7 +1323,7 @@ msgid "Deny"
 msgstr "Odbiti"
 
 #: src/component/album/edit/dialog.vue:46
-#: src/component/photo/batch-edit.vue:155 src/page/albums.vue:244
+#: src/component/photo/batch-edit.vue:155 src/page/albums.vue:228
 msgid "Description"
 msgstr "Opis"
 
@@ -1448,8 +1452,8 @@ msgstr "Odbaciti nepohranjene promjene?"
 msgid "Disconnect"
 msgstr "Odspojiti"
 
-#: src/app/routes.js:749 src/app/routes.js:756 src/app/routes.js:763
-#: src/app/routes.js:770
+#: src/app/routes.js:758 src/app/routes.js:765 src/app/routes.js:772
+#: src/app/routes.js:779
 msgid "Discover"
 msgstr "Otkrij"
 
@@ -1604,7 +1608,7 @@ msgstr "Uredite korisnički račun"
 msgid "Edit Client"
 msgstr "Uredi klijenta"
 
-#: src/component/photo/edit/dialog.vue:170
+#: src/component/photo/edit/dialog.vue:174
 msgid "Edit Photo"
 msgstr "Uredi fotografiju"
 
@@ -1701,7 +1705,7 @@ msgstr "Entitet nije pronađen"
 msgid "Error"
 msgstr "Greška"
 
-#: src/app/routes.js:547 src/component/navigation.vue:511
+#: src/app/routes.js:556 src/component/navigation.vue:511
 msgid "Errors"
 msgstr "Greške"
 
@@ -1883,9 +1887,8 @@ msgstr "brzo"
 msgid "Favorite"
 msgstr "Favorit"
 
-#: src/app/routes.js:392 src/component/navigation.vue:316
-#: src/options/options.js:265 src/page/albums.vue:401
-#: src/page/settings/general.vue:96
+#: src/app/routes.js:392 src/common/sort.js:29 src/component/navigation.vue:316
+#: src/options/options.js:265 src/page/settings/general.vue:96
 msgid "Favorites"
 msgstr "Favoriti"
 
@@ -1910,7 +1913,7 @@ msgstr "Žena"
 msgid "File"
 msgstr "Datoteka"
 
-#: src/app/routes.js:516
+#: src/app/routes.js:525
 msgid "File Browser"
 msgstr "Preglednik datoteka"
 
@@ -1918,13 +1921,13 @@ msgstr "Preglednik datoteka"
 msgid "File Conversion"
 msgstr "Pretvorba datoteke"
 
-#: src/component/photo/batch-edit.vue:621
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
 #: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
 #: src/options/options.js:520
 msgid "File Name"
 msgstr "Datoteka"
 
-#: src/options/options.js:521
+#: src/common/sort.js:9 src/options/options.js:521
 msgid "File Size"
 msgstr "Datoteka"
 
@@ -1932,7 +1935,7 @@ msgstr "Datoteka"
 msgid "File deleted"
 msgstr "Datoteka je izbrisana"
 
-#: src/locales.js:403
+#: src/common/download.js:56 src/locales.js:403
 msgid "File not found"
 msgstr "Datoteka nije pronađena"
 
@@ -2050,7 +2053,7 @@ msgstr "Generirajte preglede"
 msgid "Generated"
 msgstr "Generirano"
 
-#: src/component/photo/toolbar.vue:459
+#: src/component/photo/toolbar.vue:501
 msgid "Get Started"
 msgstr "Započnite"
 
@@ -2116,7 +2119,7 @@ msgstr "Pomoć i podrška"
 msgid "Hidden"
 msgstr "Skriveno"
 
-#: src/app/routes.js:531
+#: src/app/routes.js:540
 msgid "Hidden Files"
 msgstr "Skrivene datoteke"
 
@@ -2201,7 +2204,7 @@ msgstr "Uvoz je otkazan"
 msgid "Import completed in %d s"
 msgstr "Uvoz dovršen za %d s"
 
-#: src/page/library/import.vue:205
+#: src/page/library/import.vue:207
 msgid "Import failed"
 msgstr "Uvoz nije uspio"
 
@@ -2240,7 +2243,7 @@ msgstr "Povećajte veličinu pohrane ili izbrišite datoteke za nastavak."
 msgid "Index"
 msgstr "Početna"
 
-#: src/page/library/index.vue:230 src/page/library/index.vue:236
+#: src/page/library/index.vue:233 src/page/library/index.vue:239
 msgid "Indexing"
 msgstr "Indeksiranje"
 
@@ -2252,7 +2255,7 @@ msgstr "Indeksiranje je otkazano"
 msgid "Indexing completed in %d s"
 msgstr "Indeksiranje dovršeno za %d s"
 
-#: src/page/library/index.vue:212
+#: src/page/library/index.vue:214
 msgid "Indexing failed"
 msgstr "Indeksiranje nije uspjelo"
 
@@ -2354,7 +2357,7 @@ msgstr "Nevažeći datum"
 msgid "Invalid password, please try again"
 msgstr "Nevažeća lozinka, pokušajte ponovo"
 
-#: src/component/photo/edit/dialog.vue:294 src/model/thumb.js:272
+#: src/component/photo/edit/dialog.vue:298 src/model/thumb.js:272
 msgid "Invalid photo selected"
 msgstr "Odabrana je nevažeća fotografija"
 
@@ -2418,7 +2421,7 @@ msgstr "Oznaka nije pronađena"
 msgid "Label saved"
 msgstr "Oznaka je spremljena"
 
-#: src/component/cluster/node/overview.vue:63 src/app/routes.js:562
+#: src/component/cluster/node/overview.vue:63 src/app/routes.js:571
 #: src/component/lightbox/sidebar.vue:351 src/component/navigation.vue:436
 #: src/component/photo/batch-edit.vue:444
 #: src/component/photo/edit/dialog.vue:50
@@ -2491,7 +2494,7 @@ msgstr "Leće"
 msgid "Lens not found"
 msgstr "Leća nije pronađena"
 
-#: src/app/routes.js:616 src/app/routes.js:632 src/app/routes.js:648
+#: src/app/routes.js:625 src/app/routes.js:641 src/app/routes.js:657
 #: src/component/navigation.vue:483 src/page/settings/general.vue:364
 msgid "Library"
 msgstr "Zbirka"
@@ -2521,7 +2524,7 @@ msgstr "Dosegnuto je ograničenje, prikazuje prvih %{n} datoteka"
 msgid "Link"
 msgstr "Poveznica"
 
-#: src/component/photo/toolbar.vue:399
+#: src/component/photo/toolbar.vue:440
 msgid "List"
 msgstr "Popis"
 
@@ -2572,7 +2575,8 @@ msgid "Local Time"
 msgstr "Lokalno vrijeme"
 
 #: src/page/settings/account.vue:372 src/page/settings/account.vue:374
-#: src/common/util.js:995 src/component/album/edit/dialog.vue:38
+#: src/common/sort.js:35 src/common/util.js:995
+#: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
 #: src/component/photo/batch-edit.vue:596
@@ -2580,8 +2584,7 @@ msgstr "Lokalno vrijeme"
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
 #: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
-#: src/page/albums.vue:403 src/page/settings/account.vue:289
-#: src/page/settings/account.vue:291
+#: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "Lokacija"
 
@@ -2662,7 +2665,7 @@ msgstr "Stil karte"
 msgid "Maps"
 msgstr "Karte"
 
-#: src/component/map.vue:109 src/page/places.vue:431 src/page/places.vue:436
+#: src/component/map.vue:109 src/page/places.vue:489 src/page/places.vue:494
 msgid "Maps are unavailable. Try another browser or device."
 msgstr "Karte nisu dostupne. Pokušajte s drugim preglednikom ili uređajem."
 
@@ -2732,7 +2735,7 @@ msgstr "Jednobojna"
 
 #: src/page/settings/account.vue:253 src/component/meta/datetime/dialog.vue:50
 #: src/component/photo/batch-edit.vue:217
-#: src/component/photo/edit/details.vue:67 src/component/photo/toolbar.vue:207
+#: src/component/photo/edit/details.vue:67 src/component/photo/toolbar.vue:238
 #: src/page/settings/account.vue:237
 msgid "Month"
 msgstr "Mjesec"
@@ -2741,11 +2744,11 @@ msgstr "Mjesec"
 msgid "More options"
 msgstr "Više mogućnosti"
 
-#: src/component/photo/toolbar.vue:397 src/component/photo/toolbar.vue:403
+#: src/component/photo/toolbar.vue:442
 msgid "Mosaic"
 msgstr "Mozaik"
 
-#: src/options/options.js:524
+#: src/common/sort.js:19 src/options/options.js:524
 msgid "Most Relevant"
 msgstr "Najvažnije"
 
@@ -2772,8 +2775,8 @@ msgstr "Isključi zvuk"
 #: src/component/client/add/dialog.vue:61
 #: src/component/client/add/dialog.vue:62
 #: src/component/client/edit/dialog.vue:77
-#: src/component/client/edit/dialog.vue:78 src/common/util.js:991
-#: src/component/album/edit/dialog.vue:30
+#: src/component/client/edit/dialog.vue:78 src/common/sort.js:28
+#: src/common/util.js:991 src/component/album/edit/dialog.vue:30
 #: src/component/album/edit/dialog.vue:31
 #: src/component/input/chip-selector.vue:277
 #: src/component/label/edit/dialog.vue:30
@@ -2791,8 +2794,8 @@ msgstr "Isključi zvuk"
 #: src/component/service/edit.vue:173 src/component/settings/apps.vue:118
 #: src/component/settings/apps.vue:282
 #: src/component/settings/connected-apps.vue:105 src/locales.js:346
-#: src/page/albums.vue:402 src/page/auth/login.vue:80
-#: src/page/people/new.vue:51 src/page/services.vue:179
+#: src/page/auth/login.vue:80 src/page/people/new.vue:51
+#: src/page/services.vue:179
 msgid "Name"
 msgstr "Ime"
 
@@ -2818,7 +2821,11 @@ msgstr "Novi"
 msgid "New Password"
 msgstr "Nova lozinka"
 
-#: src/options/options.js:514 src/page/albums.vue:404
+#: src/common/sort.js:6 src/common/sort.js:32
+msgid "Newest"
+msgstr "Najnoviji"
+
+#: src/options/options.js:514
 msgid "Newest First"
 msgstr "Prvo najnovije"
 
@@ -2861,7 +2868,7 @@ msgstr "Ne"
 msgid "No albums assigned"
 msgstr "Nema dodijeljenih albuma"
 
-#: src/page/albums.vue:150 src/page/albums.vue:1112
+#: src/page/albums.vue:134 src/page/albums.vue:1125
 msgid "No albums found"
 msgstr "Nije pronađen nijedan album"
 
@@ -2916,7 +2923,7 @@ msgstr "Nisu pronađeni ljudi"
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
 #: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:720 src/page/places.vue:759 src/page/places.vue:885
+#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "Nema pronađenih slika"
 
@@ -3047,7 +3054,7 @@ msgstr "U REDU"
 msgid "Offline"
 msgstr "Offline"
 
-#: src/options/options.js:515 src/page/albums.vue:405
+#: src/options/options.js:515
 msgid "Oldest First"
 msgstr "Prvo najstariji"
 
@@ -3063,7 +3070,7 @@ msgstr "Generiranje minijatura na zahtjev može uzrokovati visoku upotrebu proce
 msgid "Once a week"
 msgstr "Jednom tjedno"
 
-#: src/page/albums.vue:1114
+#: src/page/albums.vue:1127
 msgid "One album found"
 msgstr "Pronađen jedan album"
 
@@ -3091,7 +3098,7 @@ msgstr "Pronađena je jedna oznaka"
 msgid "One person found"
 msgstr "Pronađena jedna osoba"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:722
+#: src/page/album/photos.vue:584 src/page/photos.vue:744
 msgid "One picture found"
 msgstr "Pronađena jedna slika"
 
@@ -3178,7 +3185,7 @@ msgstr "Ograničenje veličine PNG-a: %{n}px"
 msgid "Page {0}, Current page"
 msgstr "Stranica {0}, trenutna stranica"
 
-#: src/component/photo/edit/files.vue:182 src/model/photo.js:1043
+#: src/component/photo/edit/files.vue:182 src/model/photo.js:1054
 msgid "Pages"
 msgstr "Stranice"
 
@@ -3228,7 +3235,7 @@ msgstr "Potrebno je plaćanje"
 msgid "Pending"
 msgstr "U čeku"
 
-#: src/app/routes.js:577 src/app/routes.js:601
+#: src/app/routes.js:586 src/app/routes.js:610
 #: src/component/lightbox/sidebar.vue:178 src/component/navigation.vue:289
 #: src/component/navigation.vue:740 src/component/photo/edit/dialog.vue:59
 #: src/component/photo/edit/dialog.vue:62 src/options/options.js:264
@@ -3240,7 +3247,7 @@ msgstr "Ljudi"
 msgid "People you share a link with will be able to view public contents."
 msgstr "Osobe s kojima podijelite vezu moći će vidjeti javni sadržaj."
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:532
+#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
 #: src/locales.js:494
 msgid "Permanently deleted"
 msgstr "Trajno izbrisano"
@@ -3274,7 +3281,7 @@ msgstr "Osoba je spremljena"
 msgid "Personal"
 msgstr "Osobno"
 
-#: src/model/photo.js:1530
+#: src/model/photo.js:1541
 msgid "Photo"
 msgstr "Fotografija"
 
@@ -3315,8 +3322,8 @@ msgstr "Mjesto"
 msgid "Place & Time"
 msgstr "Mjesto i vrijeme"
 
-#: src/app/routes.js:476 src/app/routes.js:482 src/app/routes.js:488
-#: src/app/routes.js:503 src/component/navigation.vue:352
+#: src/app/routes.js:485 src/app/routes.js:491 src/app/routes.js:497
+#: src/app/routes.js:512 src/component/navigation.vue:352
 #: src/component/navigation.vue:746 src/options/options.js:266
 #: src/page/places.vue:7 src/page/settings/collections.vue:158
 #: src/page/settings/general.vue:424 src/page/settings/general.vue:508
@@ -3431,7 +3438,7 @@ msgstr "Prošla godina"
 msgid "Primary"
 msgstr "Glavni"
 
-#: src/app/routes.js:441 src/component/album/edit/dialog.vue:80
+#: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
 #: src/component/photo/batch-edit.vue:1564
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
@@ -3497,15 +3504,15 @@ msgstr "Očitajte regije lica i imena iz XMP metapodataka kako biste stvorili oz
 msgid "Read-Only Mode"
 msgstr "Način samo za čitanje"
 
-#: src/options/options.js:516 src/page/albums.vue:406
+#: src/common/sort.js:11 src/common/sort.js:36 src/options/options.js:516
 msgid "Recently Added"
 msgstr "Nedavno dodano"
 
-#: src/options/options.js:517
+#: src/common/sort.js:15 src/options/options.js:517
 msgid "Recently Archived"
 msgstr "Nedavno arhivirano"
 
-#: src/options/options.js:518 src/page/albums.vue:407
+#: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:518
 msgid "Recently Edited"
 msgstr "Nedavno uređeno"
 
@@ -3540,14 +3547,14 @@ msgstr "Smanjite animacije sučelja i efekte pokreta."
 #: src/page/cluster/activity.vue:42 src/page/cluster/nodes.vue:26
 #: src/page/admin/activity.vue:42 src/page/admin/clients.vue:249
 #: src/page/admin/sessions.vue:336 src/page/admin/users.vue:342
-#: src/component/album/toolbar.vue:146 src/component/photo/toolbar.vue:439
-#: src/locales.js:343 src/page/albums.vue:488 src/page/labels.vue:270
+#: src/component/album/toolbar.vue:146 src/component/photo/toolbar.vue:481
+#: src/locales.js:343 src/page/albums.vue:472 src/page/labels.vue:270
 #: src/page/library/browse.vue:16 src/page/library/errors.vue:194
 #: src/page/people/new.vue:7 src/page/people/recognized.vue:35
 msgid "Refresh"
 msgstr "Osvježiti"
 
-#: src/app/routes.js:510 src/component/navigation.vue:330
+#: src/app/routes.js:519 src/component/navigation.vue:330
 #: src/component/navigation.vue:367
 msgid "Regions"
 msgstr "regije"
@@ -3585,7 +3592,7 @@ msgstr "Daljinska sinkronizacija"
 msgid "Remove"
 msgstr "Ukloni"
 
-#: src/component/photo/toolbar.vue:57
+#: src/component/photo/toolbar.vue:58
 msgid "Remove Location"
 msgstr "Ukloni lokaciju"
 
@@ -3941,9 +3948,9 @@ msgstr "Postavi kao naslovnu sliku"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
-#: src/app/routes.js:206 src/app/routes.js:665 src/app/routes.js:677
-#: src/app/routes.js:689 src/app/routes.js:706 src/app/routes.js:718
-#: src/app/routes.js:738 src/component/navigation.vue:533
+#: src/app/routes.js:206 src/app/routes.js:674 src/app/routes.js:686
+#: src/app/routes.js:698 src/app/routes.js:715 src/app/routes.js:727
+#: src/app/routes.js:747 src/component/navigation.vue:533
 #: src/component/navigation.vue:706 src/options/options.js:271
 msgid "Settings"
 msgstr "Postavke"
@@ -4129,14 +4136,16 @@ msgstr "Neki albumi nisu mogli biti ažurirani"
 msgid "Some files could not be exported. Please try again."
 msgstr "Neke datoteke nisu mogle biti izvezene. Molimo pokušajte ponovno."
 
-#: src/component/client/edit/dialog.vue:162 src/component/lightbox.vue:1277
+#: src/component/client/edit/dialog.vue:162 src/common/download.js:56
+#: src/component/lightbox.vue:1277
 #: src/component/settings/connected-apps.vue:115 src/locales.js:397
 #: src/page/auth/consent.vue:216 src/page/auth/consent.vue:226
 msgid "Something went wrong, try again"
 msgstr "Nešto nije u redu, pokušajte ponovno"
 
-#: src/component/album/edit/dialog.vue:67 src/component/photo/toolbar.vue:169
-#: src/page/albums.vue:107 src/page/settings/collections.vue:101
+#: src/common/sort.js:79 src/common/sort.js:81
+#: src/component/album/edit/dialog.vue:67 src/component/sort/menu.vue:20
+#: src/page/settings/collections.vue:101
 msgid "Sort Order"
 msgstr "Redoslijed sortiranja"
 
@@ -4378,7 +4387,8 @@ msgstr "Vremenska zona"
 msgid "Timeout"
 msgstr "Pauza"
 
-#: src/common/util.js:1011 src/component/photo/view/list.vue:34
+#: src/common/sort.js:7 src/common/util.js:1011
+#: src/component/photo/view/list.vue:34
 msgid "Title"
 msgstr "Naslov"
 
@@ -4437,7 +4447,8 @@ msgstr "Pokaži/sakrij atribuciju"
 msgid "Toggle Thumbnails"
 msgstr "Prekini prikaz minijatura"
 
-#: src/component/album/toolbar.vue:23 src/component/photo/toolbar.vue:63
+#: src/component/album/toolbar.vue:23 src/component/photo/toolbar.vue:67
+#: src/component/photo/toolbar.vue:68 src/component/photo/toolbar.vue:96
 msgid "Toggle View"
 msgstr "Uključi/isključi prikaz"
 
@@ -4458,13 +4469,13 @@ msgstr "Odabrano je previše datoteka"
 msgid "Too many requests"
 msgstr "Previše zahtjeva"
 
-#: src/component/photo/toolbar.vue:467 src/page/library/errors.vue:204
+#: src/component/photo/toolbar.vue:509 src/page/library/errors.vue:204
 msgid "Troubleshooting"
 msgstr "Rješavanje problema"
 
 #: src/component/photo/view/cards.vue:12 src/component/photo/view/list.vue:12
 #: src/component/photo/view/list.vue:190 src/component/photo/view/mosaic.vue:12
-#: src/page/albums.vue:153 src/page/labels.vue:53
+#: src/page/albums.vue:137 src/page/labels.vue:53
 #: src/page/people/recognized.vue:58
 msgid "Try again using other filters or keywords."
 msgstr "Pokušajte ponovno pomoću drugih filtara ili ključnih riječi."
@@ -4476,7 +4487,7 @@ msgstr "Dvofaktorska autentifikacija je omogućena za vaš račun."
 #: src/component/photo/batch-edit.vue:357
 #: src/component/photo/edit/files.vue:166
 #: src/component/photo/edit/files.vue:443 src/component/photo/edit/info.vue:21
-#: src/component/service/edit.vue:213
+#: src/component/photo/toolbar.vue:141 src/component/service/edit.vue:213
 msgid "Type"
 msgstr "Vrsta"
 
@@ -4526,11 +4537,11 @@ msgstr "Jedinstveni ID"
 #: src/component/photo/edit/details.vue:46
 #: src/component/photo/edit/details.vue:68
 #: src/component/photo/edit/details.vue:89
-#: src/component/photo/edit/details.vue:438 src/component/photo/toolbar.vue:385
-#: src/model/album.js:178 src/model/photo.js:413 src/model/photo.js:952
-#: src/model/photo.js:977 src/model/photo.js:1000 src/model/photo.js:1007
-#: src/model/photo.js:1079 src/model/photo.js:1087 src/model/photo.js:1169
-#: src/model/photo.js:1191 src/model/photo.js:1228 src/model/photo.js:1258
+#: src/component/photo/edit/details.vue:438 src/component/photo/toolbar.vue:427
+#: src/model/album.js:178 src/model/photo.js:413 src/model/photo.js:963
+#: src/model/photo.js:988 src/model/photo.js:1011 src/model/photo.js:1018
+#: src/model/photo.js:1090 src/model/photo.js:1098 src/model/photo.js:1180
+#: src/model/photo.js:1202 src/model/photo.js:1239 src/model/photo.js:1269
 #: src/model/user.js:138 src/options/options.js:61 src/options/options.js:107
 #: src/options/options.js:125 src/options/options.js:142
 #: src/options/options.js:156 src/options/options.js:168
@@ -4544,7 +4555,7 @@ msgstr "Nepoznato"
 msgid "Unknown App"
 msgstr "Nepoznata aplikacija"
 
-#: src/page/photos.vue:455
+#: src/page/photos.vue:437
 msgid "Unknown location"
 msgstr "Nepoznata lokacija"
 
@@ -4579,15 +4590,15 @@ msgstr "Nepodržana vrsta"
 msgid "Updated"
 msgstr "Ažurirano"
 
-#: src/page/library/index.vue:247
+#: src/page/library/index.vue:250
 msgid "Updating faces"
 msgstr "Ažuriranje lica"
 
-#: src/page/library/index.vue:253
+#: src/page/library/index.vue:256
 msgid "Updating index"
 msgstr "Ažuriranje indeksa"
 
-#: src/page/library/index.vue:245
+#: src/page/library/index.vue:248
 msgid "Updating moments"
 msgstr "Trenuci ažuriranja"
 
@@ -4596,11 +4607,11 @@ msgstr "Trenuci ažuriranja"
 msgid "Updating picture…"
 msgstr "Ažuriranje pregleda"
 
-#: src/page/library/index.vue:249
+#: src/page/library/index.vue:252
 msgid "Updating previews"
 msgstr "Ažuriranje pregleda"
 
-#: src/page/library/index.vue:243
+#: src/page/library/index.vue:246
 msgid "Updating stacks"
 msgstr "Ažuriranje hrpa"
 
@@ -4618,9 +4629,9 @@ msgid "Upgrade Now"
 msgstr "Nadograditi sada"
 
 #: src/component/album/toolbar.vue:175 src/component/navigation.vue:714
-#: src/component/photo/toolbar.vue:449 src/component/service/upload.vue:63
+#: src/component/photo/toolbar.vue:491 src/component/service/upload.vue:63
 #: src/component/upload/dialog.vue:132 src/component/upload/dialog.vue:196
-#: src/page/albums.vue:498 src/page/labels.vue:325
+#: src/page/albums.vue:482 src/page/labels.vue:325
 #: src/page/library/import.vue:71 src/page/services.vue:180
 #: src/page/settings/general.vue:215
 msgid "Upload"
@@ -4711,7 +4722,7 @@ msgstr "Koristite svoj kod za oporavak ili kontaktirajte administratora za pomo�
 #: src/component/cluster/node/overview.vue:77 src/model/cluster-instance.js:32
 #: src/page/admin/sessions.vue:140 src/page/admin/sessions.vue:296
 #: src/component/client/edit/dialog.vue:135 src/page/admin/sessions.vue:294
-#: src/locales.js:356 src/model/user.js:498 src/options/auth.js:9
+#: src/locales.js:356 src/model/user.js:529 src/options/auth.js:9
 msgid "User"
 msgstr "Korisnik"
 
@@ -4778,11 +4789,11 @@ msgstr "Verzija"
 #: src/component/photo/view/cards.vue:122
 #: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
-#: src/model/photo.js:1103 src/model/photo.js:1121 src/options/options.js:360
+#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:360
 msgid "Video"
 msgstr "Video"
 
-#: src/options/options.js:522
+#: src/common/sort.js:10 src/options/options.js:522
 msgid "Video Duration"
 msgstr "Trajanje"
 
@@ -4795,7 +4806,8 @@ msgstr "Video dio"
 msgid "Videos"
 msgstr "Video"
 
-#: src/component/photo/toolbar.vue:150 src/component/photo/view/cards.vue:117
+#: src/component/photo/toolbar.vue:76 src/component/photo/toolbar.vue:200
+#: src/component/photo/view/cards.vue:117
 #: src/component/photo/view/mosaic.vue:72
 msgid "View"
 msgstr "Pregled"
@@ -4861,7 +4873,7 @@ msgstr "Vizija"
 msgid "Visitor"
 msgstr "Posjetitelj"
 
-#: src/options/options.js:523
+#: src/common/sort.js:18 src/options/options.js:523
 msgid "Visual Similarity"
 msgstr "Grupirajte po sličnosti"
 
@@ -4914,8 +4926,8 @@ msgstr "Detalji"
 
 #: src/page/settings/account.vue:273 src/component/meta/datetime/dialog.vue:70
 #: src/component/photo/batch-edit.vue:236
-#: src/component/photo/edit/details.vue:88 src/component/photo/toolbar.vue:188
-#: src/page/albums.vue:66 src/page/settings/account.vue:257
+#: src/component/photo/edit/details.vue:88 src/component/photo/toolbar.vue:219
+#: src/page/albums.vue:70 src/page/settings/account.vue:257
 msgid "Year"
 msgstr "Godina"
 
@@ -4933,7 +4945,7 @@ msgstr "Žuta boja"
 #: src/component/photo/edit/files.vue:340 src/component/photo/edit/info.vue:152
 #: src/component/photo/edit/info.vue:166 src/component/photo/edit/info.vue:180
 #: src/component/photo/edit/info.vue:194 src/component/photo/edit/info.vue:208
-#: src/component/photo/toolbar.vue:285
+#: src/component/photo/toolbar.vue:316
 msgid "Yes"
 msgstr "Da"
 
@@ -4999,7 +5011,7 @@ msgstr "Vaš preglednik može zatražiti da dopustite više preuzimanja."
 msgid "Your continued support helps us provide regular updates and remain independent, so we can fulfill our mission and protect your privacy."
 msgstr "Vaša stalna podrška pomaže nam pružiti redovita ažuriranja i usluge kao što su karte svijeta."
 
-#: src/page/albums.vue:158
+#: src/page/albums.vue:142
 msgid "Your library is continuously analyzed to automatically create albums of special moments, trips, and places."
 msgstr "Vaša se knjižnica kontinuirano analizira kako bi se automatski izradili albumi posebnih trenutaka, putovanja i mjesta."
 

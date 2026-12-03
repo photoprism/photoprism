@@ -52,7 +52,7 @@ import { passiveSupport } from "passive-events-support/src/utils";
 import * as themes from "options/themes";
 import Hls from "hls.js";
 import { createGettext, T } from "common/gettext";
-import { Locale } from "locales";
+import { VuetifyLocale } from "locales";
 import { aliases, mdi } from "vuetify/iconsets/mdi";
 import { VDateInput } from "vuetify/components/VDateInput";
 import { VFileUpload } from "vuetify/components/VFileUpload";
@@ -141,7 +141,7 @@ if (window.__PHOTOPRISM_SUPPORTS__ !== false) {
         themes: themes.All(),
         variations: themes.variations,
       },
-      locale: Locale(),
+      ...VuetifyLocale(),
     });
 
     // Use Vuetify.

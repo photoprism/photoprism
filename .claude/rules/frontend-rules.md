@@ -14,7 +14,7 @@
 - Prettier reflow is **not** part of `make fmt-js` / `eslint --fix`, so intentional newlines (multi-line method chains, vertical predicate lists) are preserved. Run `prettier --write <file>` explicitly when a full reflow is wanted; do not run it blanket across `src/` or `tests/`.
 - Prettier uses `printWidth: 160`, double quotes, semicolons, `trailingComma: "es5"`, and `proseWrap: "never"` (see `frontend/.prettierrc.json`). Do not hand-wrap long lines — let Prettier decide. CSS/SCSS use `tabWidth: 4`.
 - The repo-root `.editorconfig` covers indentation and newline style; don't override it locally.
-- Vue SFC block order is `<template>` → `<script>` → `<style>`; keep it consistent with existing components.
+- Vue SFC block order is `<template>` → `<script>`. Components have no `<style>` blocks, scoped or with `src`: put their rules in the matching domain style sheet under `frontend/src/css/` (e.g. `controls.css`, or a new file imported in `app.css` with `layer(vuetify-components)`), prefixed with the component's block class. A scoped rule moved there loses its attribute selector and its unlayered precedence, so compare the computed styles before and after.
 
 ## Frontend Dependencies & Pins
 
@@ -53,7 +53,7 @@
 - Prefer waits over sleeps; click only visible/enabled elements; use role/label/text selectors (not XPath).
 - Screenshots: small and reproducible — JPEG, visible viewport, deterministic `.local/screenshots/<case>/<step>__<viewport>.jpg` names, no large inline screenshots.
 - If `npx` fetches an MCP server at runtime, add `--yes` or preinstall to avoid prompts.
-- Playwright MCP is configured per developer and is deliberately absent from `.mcp.json.example`: its tool definitions cost roughly four times what the shared server does, charged to every session.
+- Playwright MCP is configured per developer and is deliberately absent from `.mcp.json.example`: its tool definitions cost roughly four times what the shared server does, charged to every session. `make claude-playwright` adds it for one checkout only (`claude mcp add playwright --scope local`, Chrome); restart Claude Code to load it.
 - Delegate to the `ui-tester` subagent for any flow with more than ~2 browser steps (login + navigate + assert, multi-step forms, regression sweeps). Brief it with the URL, credentials, exact steps, and the verdict format you want back; ask for a short report so raw snapshots and console dumps stay out of the parent context. Drive Playwright MCP inline only for one-shot checks (single navigate, single screenshot).
 
 ## Frontend Focus Management

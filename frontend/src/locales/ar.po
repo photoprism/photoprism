@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-10-23 09:04+0000\n"
+"PO-Revision-Date: 2026-12-03 07:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5;\n"
-"X-Generator: Weblate 2026.10.1\n"
+"X-Generator: Weblate 2026.11.2\n"
 "Generated-By: easygettext\n"
 
 #: src/locales.js:461
@@ -50,7 +50,7 @@ msgstr "%{n} جيجابايت من %{q} جيجابايت مستخدمة"
 msgid "%{n} Selected"
 msgstr "تم تحديد %{n}"
 
-#: src/page/albums.vue:1116
+#: src/page/albums.vue:1129
 msgid "%{n} albums found"
 msgstr "تم العثور على %{n} من الألبومات"
 
@@ -67,7 +67,7 @@ msgid "%{n} people found"
 msgstr "تم العثور على %{n} من الأشخاص"
 
 #: src/page/album/photos.vue:395 src/page/album/photos.vue:586
-#: src/page/photos.vue:529 src/page/photos.vue:724
+#: src/page/photos.vue:528 src/page/photos.vue:746
 msgid "%{n} pictures found"
 msgstr "تم العثور على %{n} من الصور"
 
@@ -267,7 +267,7 @@ msgstr "إضافة %{s}؟"
 msgid "Add Account"
 msgstr "إضافة حساب"
 
-#: src/page/albums.vue:49 src/page/albums.vue:165
+#: src/page/albums.vue:53 src/page/albums.vue:149
 msgid "Add Album"
 msgstr "أضف ألبوم"
 
@@ -298,7 +298,7 @@ msgstr "إضافة عنوان"
 msgid "Add person?"
 msgstr "إضافة شخص؟"
 
-#: src/page/albums.vue:248
+#: src/page/albums.vue:232
 msgid "Add pictures from search results by selecting them."
 msgstr "أضف الصور من نتائج البحث عن طريق تحديدها."
 
@@ -372,7 +372,7 @@ msgstr "بعد شهر واحد"
 msgid "After one year"
 msgstr "بعد سنة"
 
-#: src/page/albums.vue:155
+#: src/page/albums.vue:139
 msgid "After selecting pictures from search results, you can add them to an album using the context menu."
 msgstr "بعد تحديد الصور من نتائج البحث ، يمكنك إضافتها إلى ألبوم باستخدام قائمة السياق."
 
@@ -400,11 +400,11 @@ msgstr "النسخ الاحتياطية للألبوم"
 msgid "Album contents cloned"
 msgstr "تم نسخ محتويات الألبوم"
 
-#: src/locales.js:453 src/page/albums.vue:1202
+#: src/locales.js:453 src/page/albums.vue:1225
 msgid "Album created"
 msgstr "تم إنشاء الألبوم"
 
-#: src/page/album/photos.vue:678
+#: src/page/album/photos.vue:687
 msgid "Album deleted"
 msgstr "تم حذف الألبوم"
 
@@ -432,7 +432,7 @@ msgstr "تم حذف الألبومات"
 msgid "All"
 msgstr "الكل"
 
-#: src/page/albums.vue:941
+#: src/page/albums.vue:931
 msgid "All %{n} albums loaded"
 msgstr "تم تحميل كافة الألبومات الـ %{n}"
 
@@ -444,32 +444,36 @@ msgstr "تم تحميل كافة التسميات الـ %{n}"
 msgid "All %{n} people loaded"
 msgstr "تم تحميل جميع الأشخاص الـ %{n}"
 
-#: src/component/photo/toolbar.vue:367
+#: src/component/photo/toolbar.vue:405
 msgid "All Cameras"
 msgstr "جميع الكاميرات"
 
-#: src/component/photo/toolbar.vue:370 src/page/albums.vue:343
-#: src/page/albums.vue:555
+#: src/component/photo/toolbar.vue:408 src/page/albums.vue:331
+#: src/page/albums.vue:539
 msgid "All Categories"
 msgstr "جميع الفئات"
 
-#: src/component/photo/toolbar.vue:369
+#: src/component/photo/toolbar.vue:407
 msgid "All Colors"
 msgstr "جميع الالوان"
 
-#: src/component/photo/toolbar.vue:366
+#: src/component/photo/toolbar.vue:404
 msgid "All Countries"
 msgstr "كل البلدان"
 
-#: src/component/photo/toolbar.vue:368
+#: src/component/photo/toolbar.vue:406
 msgid "All Lenses"
 msgstr "جميع العدسات"
 
-#: src/component/photo/toolbar.vue:371
+#: src/component/photo/toolbar.vue:459
+msgid "All Media"
+msgstr "جميع الوسائط"
+
+#: src/component/photo/toolbar.vue:409
 msgid "All Months"
 msgstr "كل الشهور"
 
-#: src/component/photo/toolbar.vue:372 src/page/albums.vue:397
+#: src/component/photo/toolbar.vue:410 src/page/albums.vue:386
 msgid "All Years"
 msgstr "جميع السنوات"
 
@@ -588,7 +592,7 @@ msgstr "اعتماد التغييرات وحفظها"
 msgid "Apps and Devices"
 msgstr "التطبيقات والأجهزة"
 
-#: src/app/routes.js:458 src/component/navigation.vue:183
+#: src/app/routes.js:467 src/component/navigation.vue:183
 #: src/page/settings/general.vue:335
 msgctxt "Noun"
 msgid "Archive"
@@ -751,7 +755,7 @@ msgstr "أزرق"
 msgid "Brown"
 msgstr "بني"
 
-#: src/component/photo/edit/files.vue:115 src/component/photo/toolbar.vue:91
+#: src/component/photo/edit/files.vue:115 src/component/photo/toolbar.vue:124
 #: src/component/upload/dialog.vue:46
 msgid "Browse"
 msgstr "تصفح"
@@ -788,7 +792,7 @@ msgstr "تقويم"
 
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
-#: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:129
+#: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
 #: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "آلة تصوير"
@@ -805,12 +809,12 @@ msgstr "لم يتم العثور على الكاميرا"
 msgid "Can't access your authenticator app or device?"
 msgstr "لا يمكنك الوصول إلى تطبيق أو جهاز المصادقة الخاص بك؟"
 
-#: src/page/album/photos.vue:403 src/page/photos.vue:537
+#: src/page/album/photos.vue:403 src/page/photos.vue:536
 msgid "Can't load more, limit reached"
 msgstr "لا يمكن تحميل المزيد ، تم الوصول إلى الحد الأقصى"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1212 src/page/albums.vue:1228 src/page/labels.vue:642
+#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:642
 #: src/page/labels.vue:662 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
@@ -862,7 +866,7 @@ msgstr "لا يمكن النسخ إلى الحافظة"
 msgid "Caption"
 msgstr "التسمية التوضيحية"
 
-#: src/component/photo/toolbar.vue:398 src/component/photo/toolbar.vue:404
+#: src/component/photo/toolbar.vue:438
 msgid "Cards"
 msgstr "البطاقات"
 
@@ -874,8 +878,8 @@ msgstr "شريحة دائرية {0} من {1}"
 msgid "Cast"
 msgstr "طاقم العمل"
 
-#: src/component/album/edit/dialog.vue:59 src/component/photo/toolbar.vue:260
-#: src/page/albums.vue:87
+#: src/component/album/edit/dialog.vue:59 src/component/photo/toolbar.vue:291
+#: src/page/albums.vue:91
 msgid "Category"
 msgstr "فئة"
 
@@ -930,7 +934,7 @@ msgstr "لا يمكن حفظ التغييرات"
 #: src/component/photo/batch-edit.vue:1499
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
 #: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:452 src/page/albums.vue:1205 src/page/people/new.vue:814
+#: src/locales.js:452 src/page/albums.vue:1228 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -953,7 +957,7 @@ msgstr "اختر مثيلًا للمتابعة:"
 msgid "Chroma"
 msgstr "كروما"
 
-#: src/page/library/index.vue:251
+#: src/page/library/index.vue:254
 msgid "Cleaning index and cache"
 msgstr "تنظيف الفهرس وذاكرة التخزين المؤقت"
 
@@ -1003,7 +1007,7 @@ msgstr "العملاء"
 #: src/component/photo/edit/details.vue:381
 #: src/component/photo/edit/details.vue:386
 #: src/component/photo/export/dialog.vue:19
-#: src/component/photo/export/dialog.vue:92 src/component/photo/toolbar.vue:94
+#: src/component/photo/export/dialog.vue:92 src/component/photo/toolbar.vue:127
 #: src/component/settings/apps.vue:91 src/component/settings/apps.vue:216
 #: src/component/settings/connected-apps.vue:65
 #: src/component/settings/passcode.vue:67
@@ -1036,7 +1040,7 @@ msgstr "ترميز"
 msgid "Collections"
 msgstr "المجموعات"
 
-#: src/component/photo/toolbar.vue:240
+#: src/component/photo/toolbar.vue:271
 msgid "Color"
 msgstr "اللون"
 
@@ -1100,12 +1104,12 @@ msgstr "معلومات الاتصال"
 msgid "Contact Us"
 msgstr "اتصل بنا"
 
-#: src/page/albums.vue:255 src/page/labels.vue:112
+#: src/page/albums.vue:239 src/page/labels.vue:112
 #: src/page/people/recognized.vue:140
 msgid "Contains %{n} pictures."
 msgstr "يحتوي على %{n} صورة."
 
-#: src/page/albums.vue:252 src/page/labels.vue:109
+#: src/page/albums.vue:236 src/page/labels.vue:109
 #: src/page/people/recognized.vue:137
 msgid "Contains one picture."
 msgstr "يحتوي على صورة واحدة."
@@ -1131,7 +1135,7 @@ msgstr "المتابعة مع %{s}"
 msgid "Contributor"
 msgstr "مساهم"
 
-#: src/page/library/index.vue:261
+#: src/page/library/index.vue:264
 msgid "Converting"
 msgstr "التحويل"
 
@@ -1179,7 +1183,7 @@ msgid "Couldn't find anything."
 msgstr "لا يمكن العثور على أي شيء."
 
 #: src/page/settings/account.vue:382 src/component/photo/batch-edit.vue:293
-#: src/component/photo/edit/details.vue:160 src/component/photo/toolbar.vue:108
+#: src/component/photo/edit/details.vue:160 src/component/photo/toolbar.vue:158
 #: src/page/settings/account.vue:299
 msgid "Country"
 msgstr "دولة"
@@ -1210,7 +1214,7 @@ msgstr "إنشاء نسخ احتياطية للفهرس بناءً على الج
 msgid "Created"
 msgstr "تم إنشاءه"
 
-#: src/page/library/index.vue:267
+#: src/page/library/index.vue:270
 msgid "Creating thumbnails for"
 msgstr "إنشاء صور مصغرة لـ"
 
@@ -1270,7 +1274,7 @@ msgstr "سجلات التصحيح"
 #: src/page/admin/users.vue:448 src/page/admin/sessions.vue:371
 #: src/page/admin/users.vue:392 src/common/util.js:983
 #: src/component/photo/edit/info.vue:23 src/model/session.js:42
-#: src/model/user.js:365 src/options/auth.js:43 src/options/auth.js:44
+#: src/model/user.js:396 src/options/auth.js:43 src/options/auth.js:44
 #: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:256
 #: src/options/options.js:259 src/options/options.js:299
 #: src/options/options.js:383 src/options/themes.js:863
@@ -1302,11 +1306,11 @@ msgstr "حذف"
 msgid "Delete Album"
 msgstr "حذف الألبوم"
 
-#: src/component/photo/toolbar.vue:80 src/page/library/errors.vue:35
+#: src/component/photo/toolbar.vue:113 src/page/library/errors.vue:35
 msgid "Delete All"
 msgstr "حذف الكل"
 
-#: src/component/photo/toolbar.vue:284 src/page/library/errors.vue:80
+#: src/component/photo/toolbar.vue:315 src/page/library/errors.vue:80
 msgid "Delete all?"
 msgstr "حذف الكل؟"
 
@@ -1319,7 +1323,7 @@ msgid "Deny"
 msgstr "رفض"
 
 #: src/component/album/edit/dialog.vue:46
-#: src/component/photo/batch-edit.vue:155 src/page/albums.vue:244
+#: src/component/photo/batch-edit.vue:155 src/page/albums.vue:228
 msgid "Description"
 msgstr "الوصف"
 
@@ -1448,8 +1452,8 @@ msgstr "تجاهل التغييرات غير المحفوظة؟"
 msgid "Disconnect"
 msgstr "قطع الاتصال"
 
-#: src/app/routes.js:749 src/app/routes.js:756 src/app/routes.js:763
-#: src/app/routes.js:770
+#: src/app/routes.js:758 src/app/routes.js:765 src/app/routes.js:772
+#: src/app/routes.js:779
 msgid "Discover"
 msgstr "اكتشف"
 
@@ -1604,7 +1608,7 @@ msgstr "تعديل الحساب"
 msgid "Edit Client"
 msgstr "تعديل العميل"
 
-#: src/component/photo/edit/dialog.vue:170
+#: src/component/photo/edit/dialog.vue:174
 msgid "Edit Photo"
 msgstr "تعديل الصورة"
 
@@ -1701,7 +1705,7 @@ msgstr "الكيان غير موجود"
 msgid "Error"
 msgstr "خطأ"
 
-#: src/app/routes.js:547 src/component/navigation.vue:511
+#: src/app/routes.js:556 src/component/navigation.vue:511
 msgid "Errors"
 msgstr "أخطاء"
 
@@ -1883,9 +1887,8 @@ msgstr "سريع"
 msgid "Favorite"
 msgstr "مفضل"
 
-#: src/app/routes.js:392 src/component/navigation.vue:316
-#: src/options/options.js:265 src/page/albums.vue:401
-#: src/page/settings/general.vue:96
+#: src/app/routes.js:392 src/common/sort.js:29 src/component/navigation.vue:316
+#: src/options/options.js:265 src/page/settings/general.vue:96
 msgid "Favorites"
 msgstr "المفضلة"
 
@@ -1910,7 +1913,7 @@ msgstr "أنثى"
 msgid "File"
 msgstr "ملف"
 
-#: src/app/routes.js:516
+#: src/app/routes.js:525
 msgid "File Browser"
 msgstr "متصفح الملفات"
 
@@ -1918,13 +1921,13 @@ msgstr "متصفح الملفات"
 msgid "File Conversion"
 msgstr "تحويل الملف"
 
-#: src/component/photo/batch-edit.vue:621
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
 #: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
 #: src/options/options.js:520
 msgid "File Name"
 msgstr "اسم الملف"
 
-#: src/options/options.js:521
+#: src/common/sort.js:9 src/options/options.js:521
 msgid "File Size"
 msgstr "حجم الملف"
 
@@ -1932,7 +1935,7 @@ msgstr "حجم الملف"
 msgid "File deleted"
 msgstr "تم حذف الملف"
 
-#: src/locales.js:403
+#: src/common/download.js:56 src/locales.js:403
 msgid "File not found"
 msgstr "لم يتم العثور على الملف"
 
@@ -2050,7 +2053,7 @@ msgstr "إنشاء معاينات"
 msgid "Generated"
 msgstr "تم توليده"
 
-#: src/component/photo/toolbar.vue:459
+#: src/component/photo/toolbar.vue:501
 msgid "Get Started"
 msgstr "البدء"
 
@@ -2116,7 +2119,7 @@ msgstr "ساعد لدعم"
 msgid "Hidden"
 msgstr "مختفي"
 
-#: src/app/routes.js:531
+#: src/app/routes.js:540
 msgid "Hidden Files"
 msgstr "الملفات المخفية"
 
@@ -2201,7 +2204,7 @@ msgstr "تم إلغاء الاستيراد"
 msgid "Import completed in %d s"
 msgstr "اكتمل الاستيراد في %d ثانية"
 
-#: src/page/library/import.vue:205
+#: src/page/library/import.vue:207
 msgid "Import failed"
 msgstr "فشل الاستيراد"
 
@@ -2240,7 +2243,7 @@ msgstr "قم بزيادة حجم التخزين أو حذف الملفات لل�
 msgid "Index"
 msgstr "الفهرس"
 
-#: src/page/library/index.vue:230 src/page/library/index.vue:236
+#: src/page/library/index.vue:233 src/page/library/index.vue:239
 msgid "Indexing"
 msgstr "الفهرسة"
 
@@ -2252,7 +2255,7 @@ msgstr "تم إلغاء الفهرسة"
 msgid "Indexing completed in %d s"
 msgstr "اكتملت الفهرسة في %d ثانية"
 
-#: src/page/library/index.vue:212
+#: src/page/library/index.vue:214
 msgid "Indexing failed"
 msgstr "فشلت الفهرسة"
 
@@ -2354,7 +2357,7 @@ msgstr "معلمات غير صالحة"
 msgid "Invalid password, please try again"
 msgstr "كلمة السر غير مطابقة، يرجى المحاولة مرة أخرى"
 
-#: src/component/photo/edit/dialog.vue:294 src/model/thumb.js:272
+#: src/component/photo/edit/dialog.vue:298 src/model/thumb.js:272
 msgid "Invalid photo selected"
 msgstr "تم تحديد صورة غير صالحة"
 
@@ -2418,7 +2421,7 @@ msgstr "لا يمكن العثور على التصنيف"
 msgid "Label saved"
 msgstr "تم حفظ التصنيف"
 
-#: src/component/cluster/node/overview.vue:63 src/app/routes.js:562
+#: src/component/cluster/node/overview.vue:63 src/app/routes.js:571
 #: src/component/lightbox/sidebar.vue:351 src/component/navigation.vue:436
 #: src/component/photo/batch-edit.vue:444
 #: src/component/photo/edit/dialog.vue:50
@@ -2491,7 +2494,7 @@ msgstr "عدسة"
 msgid "Lens not found"
 msgstr "لم يتم العثور على العدسة"
 
-#: src/app/routes.js:616 src/app/routes.js:632 src/app/routes.js:648
+#: src/app/routes.js:625 src/app/routes.js:641 src/app/routes.js:657
 #: src/component/navigation.vue:483 src/page/settings/general.vue:364
 msgid "Library"
 msgstr "مكتبة"
@@ -2521,7 +2524,7 @@ msgstr "تم بلوغ الحد ، عرض أول %{n} ملف"
 msgid "Link"
 msgstr "ربط"
 
-#: src/component/photo/toolbar.vue:399
+#: src/component/photo/toolbar.vue:440
 msgid "List"
 msgstr "قائمة"
 
@@ -2572,7 +2575,8 @@ msgid "Local Time"
 msgstr "التوقيت المحلي"
 
 #: src/page/settings/account.vue:372 src/page/settings/account.vue:374
-#: src/common/util.js:995 src/component/album/edit/dialog.vue:38
+#: src/common/sort.js:35 src/common/util.js:995
+#: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
 #: src/component/photo/batch-edit.vue:596
@@ -2580,8 +2584,7 @@ msgstr "التوقيت المحلي"
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
 #: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
-#: src/page/albums.vue:403 src/page/settings/account.vue:289
-#: src/page/settings/account.vue:291
+#: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "موقع"
 
@@ -2662,7 +2665,7 @@ msgstr "نمط الخريطة"
 msgid "Maps"
 msgstr "الخرائط"
 
-#: src/component/map.vue:109 src/page/places.vue:431 src/page/places.vue:436
+#: src/component/map.vue:109 src/page/places.vue:489 src/page/places.vue:494
 msgid "Maps are unavailable. Try another browser or device."
 msgstr "الخرائط غير متوفرة. يرجى تجربة متصفح أو جهاز آخر."
 
@@ -2732,7 +2735,7 @@ msgstr "أحادي اللون"
 
 #: src/page/settings/account.vue:253 src/component/meta/datetime/dialog.vue:50
 #: src/component/photo/batch-edit.vue:217
-#: src/component/photo/edit/details.vue:67 src/component/photo/toolbar.vue:207
+#: src/component/photo/edit/details.vue:67 src/component/photo/toolbar.vue:238
 #: src/page/settings/account.vue:237
 msgid "Month"
 msgstr "شهر"
@@ -2741,11 +2744,11 @@ msgstr "شهر"
 msgid "More options"
 msgstr "مزيد من الخيارات"
 
-#: src/component/photo/toolbar.vue:397 src/component/photo/toolbar.vue:403
+#: src/component/photo/toolbar.vue:442
 msgid "Mosaic"
 msgstr "فسيفساء"
 
-#: src/options/options.js:524
+#: src/common/sort.js:19 src/options/options.js:524
 msgid "Most Relevant"
 msgstr "الأكثر صلة"
 
@@ -2772,8 +2775,8 @@ msgstr "صامت"
 #: src/component/client/add/dialog.vue:61
 #: src/component/client/add/dialog.vue:62
 #: src/component/client/edit/dialog.vue:77
-#: src/component/client/edit/dialog.vue:78 src/common/util.js:991
-#: src/component/album/edit/dialog.vue:30
+#: src/component/client/edit/dialog.vue:78 src/common/sort.js:28
+#: src/common/util.js:991 src/component/album/edit/dialog.vue:30
 #: src/component/album/edit/dialog.vue:31
 #: src/component/input/chip-selector.vue:277
 #: src/component/label/edit/dialog.vue:30
@@ -2791,8 +2794,8 @@ msgstr "صامت"
 #: src/component/service/edit.vue:173 src/component/settings/apps.vue:118
 #: src/component/settings/apps.vue:282
 #: src/component/settings/connected-apps.vue:105 src/locales.js:346
-#: src/page/albums.vue:402 src/page/auth/login.vue:80
-#: src/page/people/new.vue:51 src/page/services.vue:179
+#: src/page/auth/login.vue:80 src/page/people/new.vue:51
+#: src/page/services.vue:179
 msgid "Name"
 msgstr "اسم"
 
@@ -2818,7 +2821,11 @@ msgstr "جديد"
 msgid "New Password"
 msgstr "كلمة السر الجديدة"
 
-#: src/options/options.js:514 src/page/albums.vue:404
+#: src/common/sort.js:6 src/common/sort.js:32
+msgid "Newest"
+msgstr "الأحدث"
+
+#: src/options/options.js:514
 msgid "Newest First"
 msgstr "الاحدث اولا"
 
@@ -2861,7 +2868,7 @@ msgstr "رقم"
 msgid "No albums assigned"
 msgstr "لا توجد ألبومات مخصصة"
 
-#: src/page/albums.vue:150 src/page/albums.vue:1112
+#: src/page/albums.vue:134 src/page/albums.vue:1125
 msgid "No albums found"
 msgstr "لم يتم العثور على ألبومات"
 
@@ -2916,7 +2923,7 @@ msgstr "لم يتم العثور على أشخاص"
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
 #: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:720 src/page/places.vue:759 src/page/places.vue:885
+#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "لم يتم العثور على صور"
 
@@ -3047,7 +3054,7 @@ msgstr "موافق"
 msgid "Offline"
 msgstr "غير متصل على الانترنت"
 
-#: src/options/options.js:515 src/page/albums.vue:405
+#: src/options/options.js:515
 msgid "Oldest First"
 msgstr "الاقدم اولا"
 
@@ -3063,7 +3070,7 @@ msgstr "قد يؤدي إنشاء الصور المصغرة عند الطلب إ�
 msgid "Once a week"
 msgstr "مرة في الأسبوع"
 
-#: src/page/albums.vue:1114
+#: src/page/albums.vue:1127
 msgid "One album found"
 msgstr "تم العثور على ألبوم واحد"
 
@@ -3091,7 +3098,7 @@ msgstr "تم العثور على تسمية واحدة"
 msgid "One person found"
 msgstr "تم العثور على شخص واحد"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:722
+#: src/page/album/photos.vue:584 src/page/photos.vue:744
 msgid "One picture found"
 msgstr "تم العثور على صورة واحدة"
 
@@ -3178,7 +3185,7 @@ msgstr "حد حجم PNG: %{n} بكسل"
 msgid "Page {0}, Current page"
 msgstr "الصفحة {0}، الصفحة الحالية"
 
-#: src/component/photo/edit/files.vue:182 src/model/photo.js:1043
+#: src/component/photo/edit/files.vue:182 src/model/photo.js:1054
 msgid "Pages"
 msgstr "الصفحات"
 
@@ -3228,7 +3235,7 @@ msgstr "يلزم الدفع"
 msgid "Pending"
 msgstr "قيد الانتظار"
 
-#: src/app/routes.js:577 src/app/routes.js:601
+#: src/app/routes.js:586 src/app/routes.js:610
 #: src/component/lightbox/sidebar.vue:178 src/component/navigation.vue:289
 #: src/component/navigation.vue:740 src/component/photo/edit/dialog.vue:59
 #: src/component/photo/edit/dialog.vue:62 src/options/options.js:264
@@ -3240,7 +3247,7 @@ msgstr "الأشخاص"
 msgid "People you share a link with will be able to view public contents."
 msgstr "سيتمكن الأشخاص الذين تشارك الرابط معهم من عرض المحتويات العامة."
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:532
+#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
 #: src/locales.js:494
 msgid "Permanently deleted"
 msgstr "تم الحذف بشكل نهائي"
@@ -3274,7 +3281,7 @@ msgstr "تم حفظ الشخص"
 msgid "Personal"
 msgstr "شخصي"
 
-#: src/model/photo.js:1530
+#: src/model/photo.js:1541
 msgid "Photo"
 msgstr "صورة"
 
@@ -3315,8 +3322,8 @@ msgstr "مكان"
 msgid "Place & Time"
 msgstr "المكان والزمان"
 
-#: src/app/routes.js:476 src/app/routes.js:482 src/app/routes.js:488
-#: src/app/routes.js:503 src/component/navigation.vue:352
+#: src/app/routes.js:485 src/app/routes.js:491 src/app/routes.js:497
+#: src/app/routes.js:512 src/component/navigation.vue:352
 #: src/component/navigation.vue:746 src/options/options.js:266
 #: src/page/places.vue:7 src/page/settings/collections.vue:158
 #: src/page/settings/general.vue:424 src/page/settings/general.vue:508
@@ -3431,7 +3438,7 @@ msgstr "العام الماضي"
 msgid "Primary"
 msgstr "الأولية"
 
-#: src/app/routes.js:441 src/component/album/edit/dialog.vue:80
+#: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
 #: src/component/photo/batch-edit.vue:1564
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
@@ -3497,15 +3504,15 @@ msgstr "قراءة مناطق الوجه والأسماء من البيانات 
 msgid "Read-Only Mode"
 msgstr "وضع القراءة فقط"
 
-#: src/options/options.js:516 src/page/albums.vue:406
+#: src/common/sort.js:11 src/common/sort.js:36 src/options/options.js:516
 msgid "Recently Added"
 msgstr "أضيف حديثا"
 
-#: src/options/options.js:517
+#: src/common/sort.js:15 src/options/options.js:517
 msgid "Recently Archived"
 msgstr "مؤرشفة مؤخرا"
 
-#: src/options/options.js:518 src/page/albums.vue:407
+#: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:518
 msgid "Recently Edited"
 msgstr "تم تحريره مؤخرًا"
 
@@ -3540,14 +3547,14 @@ msgstr "قلل من الرسوم المتحركة وتأثيرات الحركة 
 #: src/page/cluster/activity.vue:42 src/page/cluster/nodes.vue:26
 #: src/page/admin/activity.vue:42 src/page/admin/clients.vue:249
 #: src/page/admin/sessions.vue:336 src/page/admin/users.vue:342
-#: src/component/album/toolbar.vue:146 src/component/photo/toolbar.vue:439
-#: src/locales.js:343 src/page/albums.vue:488 src/page/labels.vue:270
+#: src/component/album/toolbar.vue:146 src/component/photo/toolbar.vue:481
+#: src/locales.js:343 src/page/albums.vue:472 src/page/labels.vue:270
 #: src/page/library/browse.vue:16 src/page/library/errors.vue:194
 #: src/page/people/new.vue:7 src/page/people/recognized.vue:35
 msgid "Refresh"
 msgstr "تحديث"
 
-#: src/app/routes.js:510 src/component/navigation.vue:330
+#: src/app/routes.js:519 src/component/navigation.vue:330
 #: src/component/navigation.vue:367
 msgid "Regions"
 msgstr "المناطق"
@@ -3585,7 +3592,7 @@ msgstr "مزامنة عن بعد"
 msgid "Remove"
 msgstr "إزالة"
 
-#: src/component/photo/toolbar.vue:57
+#: src/component/photo/toolbar.vue:58
 msgid "Remove Location"
 msgstr "إزالة الموقع"
 
@@ -3941,9 +3948,9 @@ msgstr "تعيين كصورة غلاف"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
-#: src/app/routes.js:206 src/app/routes.js:665 src/app/routes.js:677
-#: src/app/routes.js:689 src/app/routes.js:706 src/app/routes.js:718
-#: src/app/routes.js:738 src/component/navigation.vue:533
+#: src/app/routes.js:206 src/app/routes.js:674 src/app/routes.js:686
+#: src/app/routes.js:698 src/app/routes.js:715 src/app/routes.js:727
+#: src/app/routes.js:747 src/component/navigation.vue:533
 #: src/component/navigation.vue:706 src/options/options.js:271
 msgid "Settings"
 msgstr "الإعدادات"
@@ -4129,14 +4136,16 @@ msgstr "تعذر تحديث بعض الألبومات"
 msgid "Some files could not be exported. Please try again."
 msgstr "تعذر تصدير بعض الملفات. يرجى المحاولة مرة أخرى."
 
-#: src/component/client/edit/dialog.vue:162 src/component/lightbox.vue:1277
+#: src/component/client/edit/dialog.vue:162 src/common/download.js:56
+#: src/component/lightbox.vue:1277
 #: src/component/settings/connected-apps.vue:115 src/locales.js:397
 #: src/page/auth/consent.vue:216 src/page/auth/consent.vue:226
 msgid "Something went wrong, try again"
 msgstr "حدث خطأ ما، حاول مرة أخرى"
 
-#: src/component/album/edit/dialog.vue:67 src/component/photo/toolbar.vue:169
-#: src/page/albums.vue:107 src/page/settings/collections.vue:101
+#: src/common/sort.js:79 src/common/sort.js:81
+#: src/component/album/edit/dialog.vue:67 src/component/sort/menu.vue:20
+#: src/page/settings/collections.vue:101
 msgid "Sort Order"
 msgstr "امر ترتيب"
 
@@ -4378,7 +4387,8 @@ msgstr "المنطقة الزمنية"
 msgid "Timeout"
 msgstr "نفذ الوقت"
 
-#: src/common/util.js:1011 src/component/photo/view/list.vue:34
+#: src/common/sort.js:7 src/common/util.js:1011
+#: src/component/photo/view/list.vue:34
 msgid "Title"
 msgstr "عنوان"
 
@@ -4437,7 +4447,8 @@ msgstr "إظهار/إخفاء الإسناد"
 msgid "Toggle Thumbnails"
 msgstr "تبديل عرض الصور المصغرة"
 
-#: src/component/album/toolbar.vue:23 src/component/photo/toolbar.vue:63
+#: src/component/album/toolbar.vue:23 src/component/photo/toolbar.vue:67
+#: src/component/photo/toolbar.vue:68 src/component/photo/toolbar.vue:96
 msgid "Toggle View"
 msgstr "نظرة قوية"
 
@@ -4458,13 +4469,13 @@ msgstr "تم تحديد عدد كبير جدًا من الملفات"
 msgid "Too many requests"
 msgstr "طلبات كثيرة جدا"
 
-#: src/component/photo/toolbar.vue:467 src/page/library/errors.vue:204
+#: src/component/photo/toolbar.vue:509 src/page/library/errors.vue:204
 msgid "Troubleshooting"
 msgstr "استكشاف الأخطاء وإصلاحها"
 
 #: src/component/photo/view/cards.vue:12 src/component/photo/view/list.vue:12
 #: src/component/photo/view/list.vue:190 src/component/photo/view/mosaic.vue:12
-#: src/page/albums.vue:153 src/page/labels.vue:53
+#: src/page/albums.vue:137 src/page/labels.vue:53
 #: src/page/people/recognized.vue:58
 msgid "Try again using other filters or keywords."
 msgstr "حاول مرة أخرى باستخدام عوامل تصفية أو كلمات رئيسية أخرى."
@@ -4476,7 +4487,7 @@ msgstr "لقد تم تفعيل المصادقة الثنائية لحسابك."
 #: src/component/photo/batch-edit.vue:357
 #: src/component/photo/edit/files.vue:166
 #: src/component/photo/edit/files.vue:443 src/component/photo/edit/info.vue:21
-#: src/component/service/edit.vue:213
+#: src/component/photo/toolbar.vue:141 src/component/service/edit.vue:213
 msgid "Type"
 msgstr "يكتب"
 
@@ -4526,11 +4537,11 @@ msgstr "معرف مميز"
 #: src/component/photo/edit/details.vue:46
 #: src/component/photo/edit/details.vue:68
 #: src/component/photo/edit/details.vue:89
-#: src/component/photo/edit/details.vue:438 src/component/photo/toolbar.vue:385
-#: src/model/album.js:178 src/model/photo.js:413 src/model/photo.js:952
-#: src/model/photo.js:977 src/model/photo.js:1000 src/model/photo.js:1007
-#: src/model/photo.js:1079 src/model/photo.js:1087 src/model/photo.js:1169
-#: src/model/photo.js:1191 src/model/photo.js:1228 src/model/photo.js:1258
+#: src/component/photo/edit/details.vue:438 src/component/photo/toolbar.vue:427
+#: src/model/album.js:178 src/model/photo.js:413 src/model/photo.js:963
+#: src/model/photo.js:988 src/model/photo.js:1011 src/model/photo.js:1018
+#: src/model/photo.js:1090 src/model/photo.js:1098 src/model/photo.js:1180
+#: src/model/photo.js:1202 src/model/photo.js:1239 src/model/photo.js:1269
 #: src/model/user.js:138 src/options/options.js:61 src/options/options.js:107
 #: src/options/options.js:125 src/options/options.js:142
 #: src/options/options.js:156 src/options/options.js:168
@@ -4544,7 +4555,7 @@ msgstr "غير معروف"
 msgid "Unknown App"
 msgstr "تطبيق غير معروف"
 
-#: src/page/photos.vue:455
+#: src/page/photos.vue:437
 msgid "Unknown location"
 msgstr "موقع غير معروف"
 
@@ -4579,15 +4590,15 @@ msgstr "نوع غير معتمد"
 msgid "Updated"
 msgstr "محدث"
 
-#: src/page/library/index.vue:247
+#: src/page/library/index.vue:250
 msgid "Updating faces"
 msgstr "تحديث الوجوه"
 
-#: src/page/library/index.vue:253
+#: src/page/library/index.vue:256
 msgid "Updating index"
 msgstr "تحديث الفهرس"
 
-#: src/page/library/index.vue:245
+#: src/page/library/index.vue:248
 msgid "Updating moments"
 msgstr "تحديث اللحظات"
 
@@ -4596,11 +4607,11 @@ msgstr "تحديث اللحظات"
 msgid "Updating picture…"
 msgstr "جاري تحديث الصورة …"
 
-#: src/page/library/index.vue:249
+#: src/page/library/index.vue:252
 msgid "Updating previews"
 msgstr "تحديث المعاينات"
 
-#: src/page/library/index.vue:243
+#: src/page/library/index.vue:246
 msgid "Updating stacks"
 msgstr "تحديث المداخن"
 
@@ -4618,9 +4629,9 @@ msgid "Upgrade Now"
 msgstr "تحديث الآن"
 
 #: src/component/album/toolbar.vue:175 src/component/navigation.vue:714
-#: src/component/photo/toolbar.vue:449 src/component/service/upload.vue:63
+#: src/component/photo/toolbar.vue:491 src/component/service/upload.vue:63
 #: src/component/upload/dialog.vue:132 src/component/upload/dialog.vue:196
-#: src/page/albums.vue:498 src/page/labels.vue:325
+#: src/page/albums.vue:482 src/page/labels.vue:325
 #: src/page/library/import.vue:71 src/page/services.vue:180
 #: src/page/settings/general.vue:215
 msgid "Upload"
@@ -4711,7 +4722,7 @@ msgstr "استخدم رمز الاسترداد الخاص بك أو اتصل ب�
 #: src/component/cluster/node/overview.vue:77 src/model/cluster-instance.js:32
 #: src/page/admin/sessions.vue:140 src/page/admin/sessions.vue:296
 #: src/component/client/edit/dialog.vue:135 src/page/admin/sessions.vue:294
-#: src/locales.js:356 src/model/user.js:498 src/options/auth.js:9
+#: src/locales.js:356 src/model/user.js:529 src/options/auth.js:9
 msgid "User"
 msgstr "المستخدم"
 
@@ -4778,11 +4789,11 @@ msgstr "الإصدار"
 #: src/component/photo/view/cards.vue:122
 #: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
-#: src/model/photo.js:1103 src/model/photo.js:1121 src/options/options.js:360
+#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:360
 msgid "Video"
 msgstr "فيديو"
 
-#: src/options/options.js:522
+#: src/common/sort.js:10 src/options/options.js:522
 msgid "Video Duration"
 msgstr "مدة الفيديو"
 
@@ -4795,7 +4806,8 @@ msgstr "جزء الفيديو"
 msgid "Videos"
 msgstr "أشرطة فيديو"
 
-#: src/component/photo/toolbar.vue:150 src/component/photo/view/cards.vue:117
+#: src/component/photo/toolbar.vue:76 src/component/photo/toolbar.vue:200
+#: src/component/photo/view/cards.vue:117
 #: src/component/photo/view/mosaic.vue:72
 msgid "View"
 msgstr "العرض"
@@ -4861,7 +4873,7 @@ msgstr "الرؤية"
 msgid "Visitor"
 msgstr "زائر"
 
-#: src/options/options.js:523
+#: src/common/sort.js:18 src/options/options.js:523
 msgid "Visual Similarity"
 msgstr "التشابه البصري"
 
@@ -4914,8 +4926,8 @@ msgstr "تفاصيل العمل"
 
 #: src/page/settings/account.vue:273 src/component/meta/datetime/dialog.vue:70
 #: src/component/photo/batch-edit.vue:236
-#: src/component/photo/edit/details.vue:88 src/component/photo/toolbar.vue:188
-#: src/page/albums.vue:66 src/page/settings/account.vue:257
+#: src/component/photo/edit/details.vue:88 src/component/photo/toolbar.vue:219
+#: src/page/albums.vue:70 src/page/settings/account.vue:257
 msgid "Year"
 msgstr "سنة"
 
@@ -4933,7 +4945,7 @@ msgstr "اصفر"
 #: src/component/photo/edit/files.vue:340 src/component/photo/edit/info.vue:152
 #: src/component/photo/edit/info.vue:166 src/component/photo/edit/info.vue:180
 #: src/component/photo/edit/info.vue:194 src/component/photo/edit/info.vue:208
-#: src/component/photo/toolbar.vue:285
+#: src/component/photo/toolbar.vue:316
 msgid "Yes"
 msgstr "نعم"
 
@@ -4999,7 +5011,7 @@ msgstr "قد يطلب منك متصفحك السماح بتنزيلات متعد
 msgid "Your continued support helps us provide regular updates and remain independent, so we can fulfill our mission and protect your privacy."
 msgstr "يساعدنا دعمك المستمر في توفير تحديثات منتظمة والبقاء مستقلين ، حتى نتمكن من تنفيذ مهمتنا وحماية خصوصيتك."
 
-#: src/page/albums.vue:158
+#: src/page/albums.vue:142
 msgid "Your library is continuously analyzed to automatically create albums of special moments, trips, and places."
 msgstr "يتم تحليل مكتبتك بشكل مستمر لإنشاء ألبومات اللحظات الخاصة والرحلات والأماكن تلقائيًا."
 

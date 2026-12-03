@@ -3,6 +3,36 @@ import testcafeconfig from "../../testcafeconfig.json";
 
 export const showLogs = process.env.SHOW_LOGS === "true";
 
+// seedLegacySort sets a saved oldest preference without a separate reverse value.
+export const seedLegacySort = ClientFunction((orderKey, reverseKey) => {
+  const prefix = `pp:${window.__CONFIG__?.storageNamespace || "root"}:`;
+  localStorage.setItem(prefix + orderKey, "oldest");
+  localStorage.removeItem(prefix + reverseKey);
+});
+
+// getAlbumUids returns the UIDs of all manual albums.
+export async function getAlbumUids(t) {
+  const response = await t.request({ url: `${testcafeconfig.api}albums?count=1000&type=album`, method: "get" });
+  await t.expect(response.status).eql(200);
+  return response.body.map((album) => album.UID);
+}
+
+// deleteCreatedAlbums removes the albums created since t.ctx.albumUids was set.
+export async function deleteCreatedAlbums(t) {
+  if (!t.ctx.albumUids) {
+    return;
+  }
+  const created = (await getAlbumUids(t)).filter((uid) => !t.ctx.albumUids.includes(uid));
+  if (created.length) {
+    const response = await t.request({
+      url: `${testcafeconfig.api}batch/albums/delete`,
+      method: "post",
+      body: { albums: created },
+    });
+    await t.expect(response.status).eql(200);
+  }
+}
+
 // getTopElement will return details on what is on top of a selector.
 // Useful when the standard output from testcafe warning is insufficient to identify the obstruction.
 export const getTopElement = ClientFunction((selectorFn) => {
@@ -35,10 +65,10 @@ export async function clickIfVisible(t, sel) {
 }
 
 export function logMessage(message) {
-    if (showLogs) {
-        const now = new Date();
-        console.log(now.toISOString() + " " + message);
-    }
+  if (showLogs) {
+    const now = new Date();
+    console.log(now.toISOString() + " " + message);
+  }
 }
 
 export function logTime(key) {
@@ -71,7 +101,7 @@ async function helperRequest(requestOptions) {
   
   let rOption = {
     method: requestOptions.method
-  }
+  };
 
   if (requestOptions.body) {
     rOption.body = requestOptions.body;
@@ -149,7 +179,7 @@ async function getAllAlbums(albums) {
   while (xCount === Limit) {
     searchApiResponse = await helperRequest({
       url: `${testcafeconfig.api}albums`,
-      method: 'get',
+      method: "get",
       params: {
         count: Limit,
         offset: xOffset
@@ -164,7 +194,7 @@ async function getAllAlbums(albums) {
           "uid": album.UID,
           "data": album,
           "photos": photos
-        }
+        };
         albums.push(rAlbum);
       }
     } else {
@@ -173,7 +203,7 @@ async function getAllAlbums(albums) {
       return msg;
     }
   }
-  return '';
+  return "";
 }
 
 // getAllLabels populates the passed in array with all the label details
@@ -188,7 +218,7 @@ async function getAllLabels(labels) {
   while (xCount === Limit) {
     searchApiResponse = await helperRequest({
       url: `${testcafeconfig.api}labels`,
-      method: 'get',
+      method: "get",
       params: {
         count: Limit,
         offset: xOffset,
@@ -202,7 +232,7 @@ async function getAllLabels(labels) {
         const rLabel = {
           "uid": label.UID,
           "data": label
-        }
+        };
         labels.push(rLabel);
       }
     } else {
@@ -211,7 +241,7 @@ async function getAllLabels(labels) {
       return msg;
     }
   }
-  return '';
+  return "";
 }
 
 // getAllPhotos populates the passed in array with all the photo details
@@ -229,7 +259,7 @@ async function getAllPhotos(photos) {
   while (xCount === Limit) {
     searchApiResponse = await helperRequest({
       url: `${testcafeconfig.api}photos`,
-      method: 'get',
+      method: "get",
       params: {
         count: Limit,
         offset: xOffset,
@@ -242,13 +272,13 @@ async function getAllPhotos(photos) {
       for (const photo of searchApiResponse.body) {
         const photoApiResponse = await helperRequest({
           url: `${testcafeconfig.api}photos/${photo.UID}`,
-          method: 'get'
+          method: "get"
         });
         if (photoApiResponse.status === 200) {
           const rPhoto = {
             "uid": photo.UID,
             "data": photoApiResponse.body
-          }          
+          };          
           photos.push(rPhoto);
         } else {
           const msg = "getAllPhotos query photo " + JSON.stringify(photoApiResponse);
@@ -268,7 +298,7 @@ async function getAllPhotos(photos) {
   while (xCount === Limit) {
     searchApiResponse = await helperRequest({
       url: `${testcafeconfig.api}photos`,
-      method: 'get',
+      method: "get",
       params: {
         count: Limit,
         offset: xOffset,
@@ -281,13 +311,13 @@ async function getAllPhotos(photos) {
       for (const photo of searchApiResponse.body) {
         const photoApiResponse = await helperRequest({
           url: `${testcafeconfig.api}photos/${photo.UID}`,
-          method: 'get'
+          method: "get"
         });
         if (photoApiResponse.status === 200) {
           const rPhoto = {
             "uid": photo.UID,
             "data": photoApiResponse.body
-          }          
+          };          
           photos.push(rPhoto);
         } else {
           const msg = "getAllPhotos query archived photo " + JSON.stringify(photoApiResponse);
@@ -301,7 +331,7 @@ async function getAllPhotos(photos) {
       return msg;
     }
   }
-  return '';
+  return "";
 }
 
 
@@ -314,19 +344,19 @@ export async function helperBeforeFixture(ctx) {
 
   // Snapshot all albums, and the photos in them
   let result = await getAllAlbums(snapshotAlbums);
-  if (result !== '') {
+  if (result !== "") {
     throw new Error(result);
   }
 
   // Snapshot all labels
   result = await getAllLabels(snapshotLabels);
-  if (result !== '') {
+  if (result !== "") {
     throw new Error(result);
   }
 
   // Snapshot all photos
   result = await getAllPhotos(snapshotPhotos);
-  if (result !== '') {
+  if (result !== "") {
     throw new Error(result);
   }
 
@@ -335,13 +365,13 @@ export async function helperBeforeFixture(ctx) {
     "snapshotAlbums": snapshotAlbums,
     "snapshotLabels": snapshotLabels,
     "snapshotPhotos": snapshotPhotos
-  }
+  };
 }
 
 export async function helperBeforeEach(t) {
   logMessage("helperBeforeEach");
 
-    let startTimestamp = new Date();
+  let startTimestamp = new Date();
   startTimestamp.setMilliseconds(0);
   let helperFailures = [];
 
@@ -352,14 +382,14 @@ export async function helperBeforeEach(t) {
     "removeAlbums": [],
     "removeLabels": [],
     "removePhotos": []
-  }
+  };
   await t.expect(helperFailures).eql([]);
 }
 
 // deepEqual attempts to determine if 2 json objects are different.
 function deepEqual(x, y) {
   const ignoreKeys = ["UpdatedAt", "EditedAt", "CheckedAt", "EstimatedAt", "IndexedAt", "ThumbSrc", "LabelSrc"]; // Ignore these keys as we are looking for real changes.
-  return x && y && typeof x === 'object' && typeof x === typeof y ? (
+  return x && y && typeof x === "object" && typeof x === typeof y ? (
     Object.keys(x).filter(key => !ignoreKeys.includes(key)).length === Object.keys(y).filter(key => !ignoreKeys.includes(key)).length &&
       Object.keys(x).every(key => {
         if (ignoreKeys.includes(key)) {
@@ -378,7 +408,7 @@ async function determineChangedAlbums(t) {
 
   // Snapshot all albums, and the photos in them
   const result = await getAllAlbums(currentAlbums);
-  if (result !== '') {
+  if (result !== "") {
     throw new Error(result);
   }
 
@@ -388,7 +418,7 @@ async function determineChangedAlbums(t) {
         const removeAlbum = {
           "name": "uid",
           "uid": currentAlbum.uid
-        }
+        };
         t.ctx.testChanges.removeAlbums.push(removeAlbum);
       }      
     } else {
@@ -412,7 +442,7 @@ async function determineChangedAlbums(t) {
       t.ctx.testChanges.revertAlbums.push(album);
     }
   }
-  return '';
+  return "";
 }
 
 // determineChangedLabels works out which labels have been changed since the beforeFixture was run.
@@ -422,7 +452,7 @@ async function determineChangedLabels(t) {
 
   // Snapshot all labels
   const result = await getAllLabels(currentLabels);
-  if (result !== '') {
+  if (result !== "") {
     throw new Error(result);
   }
 
@@ -431,12 +461,12 @@ async function determineChangedLabels(t) {
       if (!t.ctx.testChanges.removeLabels.some(rl => rl.uid === currentLabel.uid)) {
         const removeLabel = {
           "uid": currentLabel.uid
-        }
+        };
         t.ctx.testChanges.removeLabels.push(removeLabel);
       }      
     }
   }
-  return '';
+  return "";
 }
 
 // determineChangedPhotos works out which photos have been changed since the beforeFixture was run.
@@ -456,7 +486,7 @@ async function determineChangedPhotos(t) {
 
   // Snapshot all photos
   const result = await getAllPhotos(currentPhotos);
-  if (result !== '') {
+  if (result !== "") {
     throw new Error(result);
   }
 
@@ -479,7 +509,7 @@ async function determineChangedPhotos(t) {
       }
     }
   }
-  return '';
+  return "";
 }
 
 // This function will undo what the test has done (to the best of it's ability)
@@ -504,7 +534,7 @@ export async function helperAfterEach(t) {
       if (labels.length > 0) {
         const apiResponse = await t.request({
           url: `${testcafeconfig.api}batch/labels/delete`,
-          method: 'post',
+          method: "post",
           body: {
             "labels": labels
           }
@@ -545,7 +575,7 @@ export async function helperAfterEach(t) {
       // Get current photo status
       let apiResponse = await t.request({
         url: `${testcafeconfig.api}photos/${revertPhoto.uid}`,
-        method: 'get'
+        method: "get"
       });
       if (apiResponse.status !== 200 || apiResponse.status === null) { // Ignore Ok
         const msg = "helperAfterEach revert photo (1) " + JSON.stringify(apiResponse);
@@ -557,7 +587,7 @@ export async function helperAfterEach(t) {
         // Need to restore the photo
         const restoreResponse = await t.request({
           url: `${testcafeconfig.api}batch/photos/restore`,
-          method: 'post',
+          method: "post",
           body: {
             "photos": [ revertPhoto.uid ]
           }
@@ -572,7 +602,7 @@ export async function helperAfterEach(t) {
       // Revert the photo
       apiResponse = await t.request({
         url: `${testcafeconfig.api}photos/${revertPhoto.uid}`,
-        method: 'put',
+        method: "put",
         body: revertPhoto.data
       });
       if (apiResponse.status !== 200 || apiResponse.status === null) { // Ignore Ok
@@ -588,10 +618,10 @@ export async function helperAfterEach(t) {
         if (!exists) {
           let labelApiResponse = await t.request({
             url: `${testcafeconfig.api}photos/${revertPhoto.uid}/label/${label.LabelID}`,
-            method: 'put',
+            method: "put",
             body: {
-                "Uncertainty": 10, // Need to set Uncertainty < 100, and LabelSrc to manual so it gets soft deleted!
-                "LabelSrc": "manual"
+              "Uncertainty": 10, // Need to set Uncertainty < 100, and LabelSrc to manual so it gets soft deleted!
+              "LabelSrc": "manual"
             }
           });
           if (labelApiResponse.status !== 200 || labelApiResponse.status === null) { // Ignore Ok
@@ -601,7 +631,7 @@ export async function helperAfterEach(t) {
           }
           labelApiResponse = await t.request({
             url: `${testcafeconfig.api}photos/${revertPhoto.uid}/label/${label.LabelID}`,
-            method: 'delete'
+            method: "delete"
           });
           if ((labelApiResponse.status !== 200 && labelApiResponse.status !== 404) || labelApiResponse.status === null ) { // Ignore Ok and not found
             const msg = "helperAfterEach remove label from photo " + JSON.stringify(labelApiResponse);
@@ -616,17 +646,17 @@ export async function helperAfterEach(t) {
         if (!exists) {
           const labelApiResponse = await t.request({
             url: `${testcafeconfig.api}photos/${revertPhoto.uid}/label`,
-            method: 'post',
+            method: "post",
             body: {
-                "Description": label.Label.Description,
-                "Favorite": label.Label.Favorite,
-                "Name": label.Label.Name,
-                "Notes": label.Label.Notes,
-                "Priority": label.Label.Priority,
-                "Thumb": label.Label.Thumb,
-                // "ThumbSrc": label.Label.ThumbSrc,
-                "Uncertainty": label.Uncertainty,
-                "LabelSrc": "manual" // Reverted ThumbSrc will always be manual due to API.
+              "Description": label.Label.Description,
+              "Favorite": label.Label.Favorite,
+              "Name": label.Label.Name,
+              "Notes": label.Label.Notes,
+              "Priority": label.Label.Priority,
+              "Thumb": label.Label.Thumb,
+              // "ThumbSrc": label.Label.ThumbSrc,
+              "Uncertainty": label.Uncertainty,
+              "LabelSrc": "manual" // Reverted ThumbSrc will always be manual due to API.
             }
           });
           if (labelApiResponse.status !== 200 || labelApiResponse.status === null) { // Ignore Ok
@@ -638,16 +668,16 @@ export async function helperAfterEach(t) {
           let labelApiResponse;
           labelApiResponse = await t.request({
             url: `${testcafeconfig.api}photos/${revertPhoto.uid}/label/${label.LabelID}`,
-            method: 'put',
+            method: "put",
             body: {
-                "Description": label.Label.Description,
-                "Favorite": label.Label.Favorite,
-                "Name": label.Label.Name,
-                "Notes": label.Label.Notes,
-                "Priority": label.Label.Priority,
-                "Thumb": label.Label.Thumb,
-                // "ThumbSrc": label.Label.ThumbSrc,
-                "Uncertainty": label.Uncertainty // Although this doesn't match the previous number, it forces a manual label back into place.  All that can be done.
+              "Description": label.Label.Description,
+              "Favorite": label.Label.Favorite,
+              "Name": label.Label.Name,
+              "Notes": label.Label.Notes,
+              "Priority": label.Label.Priority,
+              "Thumb": label.Label.Thumb,
+              // "ThumbSrc": label.Label.ThumbSrc,
+              "Uncertainty": label.Uncertainty // Although this doesn't match the previous number, it forces a manual label back into place.  All that can be done.
             }
           });
           if (labelApiResponse.status !== 200 || labelApiResponse.status === null) { // Ignore Ok
@@ -665,7 +695,7 @@ export async function helperAfterEach(t) {
         if (!exists) {
           const albumApiResponse = await t.request({
             url: `${testcafeconfig.api}albums/${album.UID}/photos`,
-            method: 'delete',
+            method: "delete",
             body: {
               "photos": [ revertPhoto.uid ]
             }
@@ -692,7 +722,7 @@ export async function helperAfterEach(t) {
         if (!exists) {
           const albumApiResponse = await t.request({
             url: `${testcafeconfig.api}albums/${album.UID}/photos`,
-            method: 'post',
+            method: "post",
             body: {
               "photos": [ revertPhoto.uid ]
             }
@@ -712,7 +742,7 @@ export async function helperAfterEach(t) {
       // Loop through the files and markers to update as required
       // Invalidate any that shouldn't be there.
       for (const file of apiResponse.body.Files) {
-        const rFile = revertPhoto.data.Files.find(fileI => fileI.UID === file.UID)
+        const rFile = revertPhoto.data.Files.find(fileI => fileI.UID === file.UID);
         if (rFile) {
           for (const marker of file.Markers) {
             const rMarker = rFile.Markers.find(m => m.UID === marker.UID && m.FileUID === marker.FileUID);
@@ -721,14 +751,14 @@ export async function helperAfterEach(t) {
               // reset
               markerApiResponse = await t.request({
                 url: `${testcafeconfig.api}markers/${rMarker.UID}`,
-                method: 'put',
+                method: "put",
                 body: rMarker
               });
             } else {
               // inactivate
               markerApiResponse = await t.request({
                 url: `${testcafeconfig.api}markers/${marker.UID}`,
-                method: 'put',
+                method: "put",
                 body: {
                   "Invalid":true
                 }
@@ -747,15 +777,15 @@ export async function helperAfterEach(t) {
         }
       }
       for (const file of revertPhoto.data.Files) {
-        const cFile = apiResponse.body.Files.find(fileI => fileI.UID === file.UID)
+        const cFile = apiResponse.body.Files.find(fileI => fileI.UID === file.UID);
         if (cFile) {
           for (const marker of file.Markers) {
             // Restore the marker whether it is there or not.
             const markerApiResponse = await t.request({
-                url: `${testcafeconfig.api}markers/${marker.UID}`,
-                method: 'put',
-                body: marker
-              });
+              url: `${testcafeconfig.api}markers/${marker.UID}`,
+              method: "put",
+              body: marker
+            });
             if (markerApiResponse.status !== 200 || markerApiResponse.status === null) { // Ignore Ok
               const msg = "helperAfterEach sync markers (2)" + JSON.stringify(markerApiResponse);
               logMessage(msg);
@@ -771,15 +801,15 @@ export async function helperAfterEach(t) {
       }
 
       // Revert any changes to Primary file.
-      const originalPrimary = revertPhoto.data.Files.find((element) => element.Primary === true)
-      const currentPrimary = apiResponse.body.Files.find((element) => element.Primary === true)
+      const originalPrimary = revertPhoto.data.Files.find((element) => element.Primary === true);
+      const currentPrimary = apiResponse.body.Files.find((element) => element.Primary === true);
       if (originalPrimary && currentPrimary) {
-        const originalUID = originalPrimary.UID
-        const currentUID = currentPrimary.UID
+        const originalUID = originalPrimary.UID;
+        const currentUID = currentPrimary.UID;
         if (originalUID !== currentUID) {
           const primaryApiResponse = await t.request({
             url: `${testcafeconfig.api}photos/${revertPhoto.uid}/files/${originalUID}/primary`,
-            method: 'post'
+            method: "post"
           });
           if (primaryApiResponse.status !== 200 || primaryApiResponse.status === null) { // Ignore Ok
             const msg = "helperAfterEach revert photo primary " + JSON.stringify(primaryApiResponse);
@@ -792,7 +822,7 @@ export async function helperAfterEach(t) {
       // Do the photo again to try the Title again.
       apiResponse = await t.request({
         url: `${testcafeconfig.api}photos/${revertPhoto.uid}`,
-        method: 'put',
+        method: "put",
         body: revertPhoto.data
       });
       if (apiResponse.status !== 200 || apiResponse.status === null) { // Ignore Ok
@@ -804,7 +834,7 @@ export async function helperAfterEach(t) {
         // Need to archive the photo
         const archiveResponse = await t.request({
           url: `${testcafeconfig.api}batch/photos/archive`,
-          method: 'post',
+          method: "post",
           body: {
             "photos": [ revertPhoto.uid ]
           }
@@ -829,7 +859,7 @@ export async function helperAfterEach(t) {
       // Get current photo status
       let apiResponse = await t.request({
         url: `${testcafeconfig.api}photos/${removePhoto.uid}`,
-        method: 'get'
+        method: "get"
       });
       if (apiResponse.status !== 200 || apiResponse.status === null) { // Ignore Ok
         const msg = "helperAfterEach removePhoto get " + JSON.stringify(apiResponse);
@@ -842,16 +872,16 @@ export async function helperAfterEach(t) {
     }
   
     if (deletePhotos.length > 0) {
-        let apiResponse = await t.request({
-          url: `${testcafeconfig.api}batch/photos/archive`, // Can NOT use delete, as this will remove the associated file from the file system, which will break all subsequent test suite executions.
-          method: 'post',
-          body: { "photos": deletePhotos }
-        });
-        if (apiResponse.status !== 200 || apiResponse.status === null) { // Ignore Ok
-          const msg = "helperAfterEach removePhoto archive " + JSON.stringify(apiResponse);
-          logMessage(msg);
-          helperFailures.push(msg);
-        }
+      let apiResponse = await t.request({
+        url: `${testcafeconfig.api}batch/photos/archive`, // Can NOT use delete, as this will remove the associated file from the file system, which will break all subsequent test suite executions.
+        method: "post",
+        body: { "photos": deletePhotos }
+      });
+      if (apiResponse.status !== 200 || apiResponse.status === null) { // Ignore Ok
+        const msg = "helperAfterEach removePhoto archive " + JSON.stringify(apiResponse);
+        logMessage(msg);
+        helperFailures.push(msg);
+      }
     }
   } catch (e) {
     const errorText = e.errmsg || e.message || "An unknown error occurred";
@@ -867,13 +897,13 @@ export async function helperAfterEach(t) {
     for (let revertAlbum of t.ctx.testChanges.revertAlbums) {
       let apiResponse = await t.request({
         url: `${testcafeconfig.api}albums/${revertAlbum.uid}`,
-        method: 'put',
+        method: "put",
         body: revertAlbum.data
       });
       if (apiResponse.status === 404) {
         let apiPostResponse = await t.request({
           url: `${testcafeconfig.api}albums`,
-          method: 'post',
+          method: "post",
           body: revertAlbum.data
         });
 
@@ -887,7 +917,7 @@ export async function helperAfterEach(t) {
           // Updating the NEW album
           apiResponse = await t.request({
             url: `${testcafeconfig.api}albums/${revertAlbum.uid}`,
-            method: 'put',
+            method: "put",
             body: revertAlbum.data
           });
           if (apiResponse.status !== 200 || apiResponse.status === null) { // Ignore Ok
@@ -910,15 +940,14 @@ export async function helperAfterEach(t) {
 
       let photos = [];
       for (const photo of revertAlbum.photos) {
-        if (!albumPhotoApiResponse.body.find(ap => ap.UID === photo.UID))
-        {
+        if (!albumPhotoApiResponse.body.find(ap => ap.UID === photo.UID)) {
           photos.push(photo.UID);
         }
       }
       if (photos.length > 0){
         const photoApiResponse = await t.request({
           url: `${testcafeconfig.api}albums/${revertAlbum.uid}/photos`,
-          method: 'post',
+          method: "post",
           body: { "photos": photos }
         });
         if (photoApiResponse.status !== 200 || photoApiResponse.status === null) { // Ignore Ok
@@ -929,7 +958,7 @@ export async function helperAfterEach(t) {
       }
       apiResponse = await t.request({
         url: `${testcafeconfig.api}albums/${revertAlbum.uid}`,
-        method: 'get'
+        method: "get"
       });
       if (revertAlbum.data.Thumb !== apiResponse.body.Thumb) {
         // Try updating the album again in case the thumb was from a removed photo.
@@ -939,7 +968,7 @@ export async function helperAfterEach(t) {
 
         let apiResponse = await t.request({
           url: `${testcafeconfig.api}albums/${revertAlbum.uid}`,
-          method: 'put',
+          method: "put",
           body: revertAlbum.data
         });
         if (apiResponse.status !== 200 || apiResponse.status === null) { // Ignore Ok
@@ -962,7 +991,7 @@ export async function helperAfterEach(t) {
       if (removeAlbum.uid === "name") {
         listApiResponse = await t.request({
           url: `${testcafeconfig.api}albums`,
-          method: 'get',
+          method: "get",
           params: {
             count: 10,
             q: `${removeAlbum.name} type:album`
@@ -971,7 +1000,7 @@ export async function helperAfterEach(t) {
       } else {
         listApiResponse = await t.request({
           url: `${testcafeconfig.api}albums`,
-          method: 'get',
+          method: "get",
           params: {
             count: 10,
             q: `uid:${removeAlbum.uid}`
@@ -986,9 +1015,9 @@ export async function helperAfterEach(t) {
       for (const album of listApiResponse.body) {
         const apiResponse = await t.request({
           url: `${testcafeconfig.api}albums/${album.UID}`,
-          method: 'delete',
+          method: "delete",
           params: {
-              force: true
+            force: true
           }
         });
         if (apiResponse.status !== 200 || apiResponse.status === null && apiResponse.status !== 404) { // Ignore Ok and not found

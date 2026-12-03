@@ -119,4 +119,13 @@ export default defineConfig([
       // the `fmt-css` / `lint-css` npm scripts) to format stylesheets.
     },
   },
+  {
+    // TestCafe provides fixture as a global in acceptance tests; test is covered by the mocha globals.
+    files: ["tests/acceptance/**/*.js"],
+    languageOptions: {
+      globals: {
+        fixture: "readonly",
+      },
+    },
+  },
 ]);

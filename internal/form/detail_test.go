@@ -9,8 +9,7 @@ import (
 )
 
 // The detail tag of every field of the search forms. Adding a field fails these tests until the field is
-// classified: tag it with detail:"full" or detail:"people" if it matches data that redacted responses leave
-// out and that cannot be derived from the pictures, and list it here either way.
+// listed here with its detail tag, or with an empty value if it has none.
 var searchPhotosDetail = map[string]string{
 	"Query": "", "Scope": "", "Filter": "", "ID": "full", "UID": "", "Type": "", "Path": "", "Folder": "", "Name": "",
 	"Filename": "", "Original": "", "Title": "", "Caption": "", "Description": "", "Hash": "", "Primary": "",

@@ -22,7 +22,7 @@ import (
 //	@Tags		Places
 //	@Produce	json
 //	@Param		q		query		string	true	"Search query"
-//	@Param		locale	query		string	false	"Locale for results (default: en)"
+//	@Param		locale	query		string	false	"Locale for results (default: places locale, e.g. local)"
 //	@Param		count	query		int		false	"Maximum number of results (default: 10, max: 50)"
 //	@Success	200		{object}	places.SearchResults
 //	@Failure	400		{object}	i18n.Response

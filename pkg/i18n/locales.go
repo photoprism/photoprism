@@ -1,9 +1,13 @@
 package i18n
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/leonelquinteros/gotext"
+
+	"github.com/photoprism/photoprism/pkg/clean"
 )
 
 // Locale represents a language/region tag (e.g., "en", "pt_BR").
@@ -44,20 +48,33 @@ func SetDir(dir string) {
 	localeDir = dir
 }
 
-// SetLocale sets the current locale.
+// SetLocale sets the current locale to the first of ll_CC and ll that has a catalog directory, or else the default.
 func SetLocale(loc string) {
-	switch len(loc) {
-	case 2:
-		loc = strings.ToLower(loc[:2])
-		locale = Locale(loc)
-	case 5:
-		loc = strings.ToLower(loc[:2]) + "_" + strings.ToUpper(loc[3:5])
-		locale = Locale(loc)
-	default:
-		locale = Default
-	}
+	locale = catalogLocale(clean.Locale(loc, ""))
 
 	gotext.Configure(localeDir, string(locale), "default")
+}
+
+// catalogLocale returns the first of the normalized locale and its language subtag that has a catalog directory,
+// or Default otherwise. A matching directory that holds the catalog keeps gotext from retrying the first two letters.
+func catalogLocale(loc string) Locale {
+	if loc == "" {
+		return Default
+	}
+
+	candidates := []string{loc}
+
+	if lang, _, found := strings.Cut(loc, "_"); found {
+		candidates = append(candidates, lang)
+	}
+
+	for _, c := range candidates {
+		if info, err := os.Stat(filepath.Join(localeDir, c)); err == nil && info.IsDir() {
+			return Locale(c)
+		}
+	}
+
+	return Default
 }
 
 // Locale returns the string value of the locale.

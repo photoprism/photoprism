@@ -177,7 +177,7 @@ export default class Page {
   }
 
   async removeFace(index = 0) {
-    await t.click(this.removeMarker.nth(0));
+    await t.click(this.removeMarker.nth(index));
   }
 
   async goToPerson(index = 0) {

@@ -900,5 +900,3 @@ export default {
   },
 };
 </script>
-
-<style src="../css/pdf-viewer.css"></style>

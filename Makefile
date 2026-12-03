@@ -691,6 +691,16 @@ claude-skills:
 	else \
 	  echo "No specs/.claude/bin directory found, skipping."; \
 	fi
+claude-playwright:
+	@if ! command -v claude >/dev/null 2>&1; then \
+	  echo "Claude Code is not installed, run 'make claude' first."; \
+	  exit 1; \
+	elif claude mcp get playwright >/dev/null 2>&1; then \
+	  echo "Keeping the existing Playwright MCP server."; \
+	else \
+	  echo "Adding the Playwright MCP server for this checkout (restart Claude Code to load it)..."; \
+	  claude mcp add playwright --scope local -- npx --yes @playwright/mcp@latest --browser chrome; \
+	fi
 dep-go:
 	go build -v ./...
 dep-upgrade:
