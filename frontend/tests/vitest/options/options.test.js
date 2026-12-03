@@ -185,8 +185,8 @@ describe("options/options", () => {
       expect(FindLanguage(`${l.value}.UTF-8`).value).toBe(l.value);
       expect(FindLocale(l.value)).toBe(l.value);
     }
-    expect(FindLanguage("ku").rtl).toBe(true);
-    expect(FindLanguage("KU").value).toBe("ku");
+    expect(FindLanguage("ckb").rtl).toBe(true);
+    expect(FindLanguage("CKB").value).toBe("ckb");
   });
 
   it("should match the whole language subtag", () => {
@@ -195,11 +195,25 @@ describe("options/options", () => {
     expect(FindLanguage("deu").value).toBe("en");
     expect(FindLanguage("kok").value).toBe("en");
     expect(FindLanguage("arn").value).toBe("en");
-    expect(FindLanguage("ckb").value).toBe("en");
+    expect(FindLanguage("ckb_IQ").value).toBe("ckb");
     expect(FindLanguage("es-419").value).toBe("es");
     expect(FindLanguage("zh-Hant-TW").value).toBe("zh");
     expect(FindLanguage("de.UTF-8").value).toBe("de");
     expect(FindLanguage("pt_BR.UTF-8").value).toBe("pt_BR");
+  });
+
+  it("should resolve the ku alias to Central Kurdish", () => {
+    for (const s of ["ku", "KU", "ku_IQ", "ku-iq", "ku.UTF-8", "ckb", "ckb_IQ"]) {
+      expect(FindLanguage(s).value).toBe("ckb");
+      expect(FindLanguage(s).rtl).toBe(true);
+      expect(FindLocale(s)).toBe("ckb");
+    }
+    expect(FindLanguage("kur").value).toBe("en");
+    expect(FindLanguage("kmr").value).toBe("en");
+    expect(options.ParseLocale("ku_IQ")).toEqual({ language: "ku", region: "IQ" });
+    SetDefaultLocale("ku");
+    expect(options.DefaultLocale).toBe("ckb");
+    expect(FindLanguage("xx").value).toBe("ckb");
   });
 
   it("should return default for invalid locales", () => {

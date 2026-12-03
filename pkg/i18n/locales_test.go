@@ -111,6 +111,15 @@ func TestSetLocale_Messages(t *testing.T) {
 		SetLocale("fil_PH")
 		assert.Equal(t, "Something went wrong, try again", Msg(ErrUnexpected))
 	})
+	t.Run("Alias", func(t *testing.T) {
+		for _, s := range []string{"ku", "KU", "ku_IQ", "ku-iq", "ckb", "ckb_IQ"} {
+			SetLocale(s)
+			assert.Equal(t, Locale("ckb"), locale, s)
+			assert.Equal(t, "گۆڕانکاریەکان پاشەکەوت نەکراوە", Msg(ErrSaveFailed), s)
+		}
+		SetLocale("de")
+		assert.Equal(t, German, locale)
+	})
 	t.Run("ThreeLetters", func(t *testing.T) {
 		useLocaleDir(t, "ckb")
 		po := "msgid \"\"\nmsgstr \"\"\n\"Content-Type: text/plain; charset=UTF-8\\n\"\n\nmsgid \"Something went wrong, try again\"\nmsgstr \"ckb translation\"\n"

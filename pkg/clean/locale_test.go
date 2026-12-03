@@ -119,6 +119,7 @@ func TestTextDir(t *testing.T) {
 		assert.Equal(t, "rtl", TextDir("he", "en"))
 		assert.Equal(t, "rtl", TextDir("fa-IR", "en"))
 		assert.Equal(t, "rtl", TextDir("KU", "en"))
+		assert.Equal(t, "rtl", TextDir("ku_IQ", "en"))
 		assert.Equal(t, "rtl", TextDir("ckb", "en"))
 		assert.Equal(t, "rtl", TextDir("ckb_IQ", "en"))
 		assert.Equal(t, "rtl", TextDir("CKB-iq", "en"))
@@ -224,6 +225,20 @@ func TestIsAsciiLetters(t *testing.T) {
 	t.Run("Invalid", func(t *testing.T) {
 		for _, s := range []string{"@", "[", "`", "{", "a1", "a_", "ä", "\u212a"} {
 			assert.False(t, isAsciiLetters(s), s)
+		}
+	})
+}
+
+func TestLocaleAlias(t *testing.T) {
+	t.Run("Alias", func(t *testing.T) {
+		assert.Equal(t, "ckb", LocaleAlias("ku"))
+		assert.Equal(t, "ckb_IQ", LocaleAlias("ku_IQ"))
+		assert.Equal(t, "ckb-IQ", LocaleAlias("ku-IQ"))
+		assert.Equal(t, "ckb", LocaleAlias(Locale("KU.UTF-8", "")))
+	})
+	t.Run("Unchanged", func(t *testing.T) {
+		for _, s := range []string{"", "ckb", "ckb_IQ", "en", "de_AT", "pt-BR", "kmr", "kur", "kum", "local"} {
+			assert.Equal(t, s, LocaleAlias(s), s)
 		}
 	})
 }
