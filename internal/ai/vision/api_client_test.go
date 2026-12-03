@@ -837,11 +837,6 @@ func TestRedirectError(t *testing.T) {
 	})
 }
 
-// TestNoRedirect checks that the redirect policy returns the redirect response instead of following it.
-func TestNoRedirect(t *testing.T) {
-	assert.ErrorIs(t, noRedirect(nil, nil), http.ErrUseLastResponse)
-}
-
 // TestRedirectTarget checks that a redirect target is logged without its userinfo, query, and fragment.
 func TestRedirectTarget(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {

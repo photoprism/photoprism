@@ -10,6 +10,7 @@ import (
 
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/geo/s2"
+	httpclient "github.com/photoprism/photoprism/pkg/http/client"
 )
 
 // LatLng returns location details based on the specified latitude and longitude.
@@ -58,7 +59,11 @@ func LatLng(lat, lng float64, locale string) (result Location, err error) {
 	} else if r == nil {
 		err = fmt.Errorf("location request could not be performed")
 		return result, err
-	} else if r.StatusCode >= 400 {
+	}
+
+	defer httpclient.DrainAndClose(r)
+
+	if r.StatusCode >= 300 {
 		err = fmt.Errorf("location request failed with code %d", r.StatusCode)
 		return result, err
 	}

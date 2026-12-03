@@ -1,5 +1,5 @@
 /*
-Package client provides bounded retry helpers for outgoing HTTP requests.
+Package client provides bounded retry and response helpers for outgoing HTTP requests.
 
 Copyright (c) 2018 - 2026 PhotoPrism UG. All rights reserved.
 

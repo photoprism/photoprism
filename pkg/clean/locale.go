@@ -80,7 +80,28 @@ var rtlLocales = map[string]bool{
 	"ckb": true, // Central Kurdish (Sorani)
 	"fa":  true, // Persian
 	"he":  true, // Hebrew
-	"ku":  true, // Kurdish (Sorani)
+	"ku":  true, // Kurdish (Sorani), alias of ckb
+}
+
+// localeAliases maps language subtags that are kept for existing settings to the code of the language they select.
+var localeAliases = map[string]string{
+	"ku": "ckb", // Kurdish (Sorani) is Central Kurdish.
+}
+
+// LocaleAlias replaces the language subtag of a normalized locale with the code it is an alias of,
+// e.g. "ku" with "ckb" and "ku_IQ" with "ckb_IQ", and returns other locales unchanged.
+func LocaleAlias(locale string) string {
+	lang, region := locale, ""
+
+	if i := strings.IndexAny(locale, "_-"); i >= 0 {
+		lang, region = locale[:i], locale[i:]
+	}
+
+	if alias, ok := localeAliases[lang]; ok {
+		return alias + region
+	}
+
+	return locale
 }
 
 // TextDir returns the user interface text direction ("rtl" or "ltr") for the specified locale,

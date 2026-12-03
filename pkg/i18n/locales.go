@@ -49,8 +49,9 @@ func SetDir(dir string) {
 }
 
 // SetLocale sets the current locale to the first of ll_CC and ll that has a catalog directory, or else the default.
+// A language alias such as "ku" selects the catalog of the language it stands for.
 func SetLocale(loc string) {
-	locale = catalogLocale(clean.Locale(loc, ""))
+	locale = catalogLocale(clean.LocaleAlias(clean.Locale(loc, "")))
 
 	gotext.Configure(localeDir, string(locale), "default")
 }

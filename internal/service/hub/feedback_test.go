@@ -1,9 +1,13 @@
 package hub
 
 import (
+	"fmt"
+	"net/http"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/form"
 )
@@ -47,4 +51,44 @@ func TestSendFeedback(t *testing.T) {
 			assert.EqualError(t, sendErr, "unable to send feedback (service disabled)")
 		}
 	})
+}
+
+func TestSendFeedback_CloseResponse(t *testing.T) {
+	frm, err := form.NewFeedback(Feedback{Category: "Bug Report", Message: "I found a new bug", UserEmail: "test@example.com"})
+	require.NoError(t, err)
+
+	for name, status := range map[string]int{"Success": http.StatusOK, "Redirect": http.StatusTemporaryRedirect, "NotFound": http.StatusNotFound, "ServerError": http.StatusInternalServerError} {
+		t.Run(name, func(t *testing.T) {
+			conns := newConnCountServer(t, status, `{}`)
+			c := NewConfig("test", filepath.Join(t.TempDir(), "hub.yml"), "zqkunt22r0bewti9", "test", "PhotoPrism/Test", "test")
+			c.Key = "f60f5b25d59c397989e3cd374f81cdd7710a4fca"
+
+			for range 2 {
+				sendErr := c.SendFeedback(frm)
+
+				if status < 300 {
+					require.NoError(t, sendErr)
+				} else {
+					require.Error(t, sendErr)
+					assert.ErrorContains(t, sendErr, fmt.Sprintf("(error %d)", status))
+				}
+			}
+
+			assert.Equal(t, int32(1), conns.Load())
+		})
+	}
+}
+
+func TestSendFeedback_Redirect(t *testing.T) {
+	frm, err := form.NewFeedback(Feedback{Category: "Bug Report", Message: "I found a new bug", UserEmail: "test@example.com"})
+	require.NoError(t, err)
+
+	hits := newRedirectServer(t)
+	c := NewConfig("test", filepath.Join(t.TempDir(), "hub.yml"), "zqkunt22r0bewti9", "test", "PhotoPrism/Test", "test")
+	c.Key = "f60f5b25d59c397989e3cd374f81cdd7710a4fca"
+
+	sendErr := c.SendFeedback(frm)
+	require.Error(t, sendErr)
+	assert.ErrorContains(t, sendErr, fmt.Sprintf("(error %d)", http.StatusTemporaryRedirect))
+	assert.Equal(t, int32(0), hits.Load())
 }

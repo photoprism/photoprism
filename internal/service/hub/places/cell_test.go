@@ -1,9 +1,12 @@
 package places
 
 import (
+	"fmt"
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/pkg/geo/s2"
 )
@@ -64,4 +67,51 @@ func TestCell(t *testing.T) {
 		}
 		assert.Equal(t, true, l2.Cached)
 	})
+}
+
+func TestCell_CloseResponse(t *testing.T) {
+	ids := []string{s2.Token(48.137154, 11.576124), s2.Token(50.110924, 8.682127)}
+
+	t.Run("Success", func(t *testing.T) {
+		server, conns := newConnCountServer(t, http.StatusOK, `{"id":"s2:47a85a63f","place":{"label":"Test"}}`)
+		prevUrls := LocationServiceUrls
+		t.Cleanup(func() { LocationServiceUrls = prevUrls })
+		LocationServiceUrls = []string{server.URL + "/v1/location/%s"}
+
+		for _, id := range ids {
+			l, err := Cell(id, "en")
+			require.NoError(t, err)
+			assert.Equal(t, "s2:47a85a63f", l.ID)
+		}
+
+		assert.Equal(t, int32(1), conns.Load())
+	})
+	for name, status := range map[string]int{"Redirect": http.StatusTemporaryRedirect, "NotFound": http.StatusNotFound, "ServerError": http.StatusInternalServerError} {
+		t.Run(name, func(t *testing.T) {
+			server, conns := newConnCountServer(t, status, `{"error":"failed"}`)
+			prevUrls := LocationServiceUrls
+			t.Cleanup(func() { LocationServiceUrls = prevUrls })
+			LocationServiceUrls = []string{server.URL + "/v1/location/%s"}
+
+			for _, id := range ids {
+				_, err := Cell(id, "en")
+				require.Error(t, err)
+				assert.ErrorContains(t, err, fmt.Sprintf("failed with code %d", status))
+			}
+
+			assert.Equal(t, int32(1), conns.Load())
+		})
+	}
+}
+
+func TestCell_Redirect(t *testing.T) {
+	serverUrl, hits := newRedirectServer(t)
+	prevUrls := LocationServiceUrls
+	t.Cleanup(func() { LocationServiceUrls = prevUrls })
+	LocationServiceUrls = []string{serverUrl + "/v1/location/%s"}
+
+	_, err := Cell(s2.Token(48.137154, 11.576124), "en")
+	require.Error(t, err)
+	assert.ErrorContains(t, err, fmt.Sprintf("failed with code %d", http.StatusTemporaryRedirect))
+	assert.Equal(t, int32(0), hits.Load())
 }

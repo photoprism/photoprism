@@ -1,6 +1,7 @@
 package places
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -115,4 +116,50 @@ func TestSearch_Locale(t *testing.T) {
 		assert.Empty(t, search(t, q, "de"))
 		assert.Empty(t, search(t, q, "DE"))
 	})
+}
+
+func TestSearch_CloseResponse(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		server, conns := newConnCountServer(t, http.StatusOK, `[{"id":"s2:47a85a63f","name":"Berlin"}]`)
+		prevUrls := SearchServiceUrls
+		t.Cleanup(func() { SearchServiceUrls = prevUrls })
+		SearchServiceUrls = []string{server.URL + "/v1/search"}
+
+		for _, q := range []string{"Berlin", "Munich"} {
+			results, err := Search(q, "en", 1)
+			require.NoError(t, err)
+			require.Len(t, results, 1)
+			assert.Equal(t, "Berlin", results[0].Name)
+		}
+
+		assert.Equal(t, int32(1), conns.Load())
+	})
+	for name, status := range map[string]int{"Redirect": http.StatusTemporaryRedirect, "NotFound": http.StatusNotFound, "ServerError": http.StatusInternalServerError} {
+		t.Run(name, func(t *testing.T) {
+			server, conns := newConnCountServer(t, status, `{"error":"failed"}`)
+			prevUrls := SearchServiceUrls
+			t.Cleanup(func() { SearchServiceUrls = prevUrls })
+			SearchServiceUrls = []string{server.URL + "/v1/search"}
+
+			for _, q := range []string{"Berlin", "Munich"} {
+				_, err := Search(q, "en", 1)
+				require.Error(t, err)
+				assert.ErrorContains(t, err, fmt.Sprintf("failed with code %d", status))
+			}
+
+			assert.Equal(t, int32(1), conns.Load())
+		})
+	}
+}
+
+func TestSearch_Redirect(t *testing.T) {
+	serverUrl, hits := newRedirectServer(t)
+	prevUrls := SearchServiceUrls
+	t.Cleanup(func() { SearchServiceUrls = prevUrls })
+	SearchServiceUrls = []string{serverUrl + "/v1/search"}
+
+	_, err := Search("Berlin", "en", 1)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, fmt.Sprintf("failed with code %d", http.StatusTemporaryRedirect))
+	assert.Equal(t, int32(0), hits.Load())
 }

@@ -157,8 +157,8 @@ export let Options = [
     rtl: true,
   },
   {
-    text: "کوردی", // Kurdish
-    value: "ku",
+    text: "کوردی", // Central Kurdish (Sorani)
+    value: "ckb",
     rtl: true,
   },
   {

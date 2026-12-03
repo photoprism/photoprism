@@ -48,7 +48,7 @@ func PerformApiRequest(apiRequest *ApiRequest, uri, method, key string) (apiResp
 
 	// Create HTTP client and a factory that builds a fresh authenticated request
 	// per attempt, so a buffered payload is replayed safely when retrying a 429.
-	client := http.Client{Timeout: ServiceTimeout, CheckRedirect: noRedirect}
+	client := http.Client{Timeout: ServiceTimeout, CheckRedirect: httpclient.NoRedirect}
 	newReq := func() (*http.Request, error) {
 		req, reqErr := http.NewRequestWithContext(ctx, method, uri, bytes.NewReader(data))
 		if reqErr != nil {
@@ -184,11 +184,6 @@ func invalidUriError(format ApiFormat, cause error) error {
 	logServiceResponse(err, []byte(clean.UriQueriesRedacted(clean.UriRedactedText(cause.Error()))))
 
 	return err
-}
-
-// noRedirect returns the redirect response to the caller instead of following it.
-func noRedirect(*http.Request, []*http.Request) error {
-	return http.ErrUseLastResponse
 }
 
 // transportError returns the error for a request that received no response, and writes its cause

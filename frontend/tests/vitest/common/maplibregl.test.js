@@ -72,6 +72,7 @@ describe("MapLibre integration", () => {
         ["zh_TW", "zh"],
         ["de", "de"],
         ["ar", "ar"],
+        ["ckb", "native"],
         ["", "native"],
         [undefined, "native"],
       ]) {
