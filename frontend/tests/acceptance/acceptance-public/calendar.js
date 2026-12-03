@@ -192,7 +192,8 @@ test.meta("testID", "calendar-005").meta({ type: "short", mode: "public" })(
   "Common: Verify calendar sort options",
   async (t) => {
     await menu.openPage("calendar");
-    await album.checkSortOptions("calendar");
+    const options = await toolbar.getSortOptions();
+    await t.expect(options).eql(["Name", "Favorites", "Newest", "Location", "Recently Added"]);
   }
 );
 

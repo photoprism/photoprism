@@ -366,7 +366,8 @@ test.meta("testID", "albums-007").meta({ type: "short", mode: "public" })("Commo
 
 test.meta("testID", "albums-008").meta({ type: "short", mode: "public" })("Common: Verify album sort options", async (t) => {
   await menu.openPage("albums");
-  await album.checkSortOptions("album");
+  const options = await toolbar.getSortOptions();
+  await t.expect(options).eql(["Name", "Favorites", "Location", "Recently Added", "Recently Edited"]);
 });
 
 test.meta("testID", "albums-009").meta({ type: "short", mode: "public" })("Common: Set album cover from Albums Page", async (t) => {

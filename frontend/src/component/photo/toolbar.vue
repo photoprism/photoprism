@@ -50,15 +50,48 @@
               icon="mdi-tune"
               :label="$gettext('Search Filters')"
               :aria-expanded="expanded ? 'true' : 'false'"
+              class="action-search-filters"
               @click.stop="toggleExpansionPanel"
             ></p-input-action>
           </template>
-          <template v-if="filter.latlng" #append-inner>
-            <p-input-action icon="mdi-map-marker-off" :label="$gettext('Remove Location')" @click.stop="clearLocation"></p-input-action>
+          <template #append-inner>
+            <p-input-action v-if="filter.latlng" icon="mdi-map-marker-off" :label="$gettext('Remove Location')" @click.stop="clearLocation"></p-input-action>
+            <p-sort-menu :options="sortOptions" :model-value="filter" :disabled="loading || paginating" @update:model-value="onUpdate"></p-sort-menu>
           </template>
         </v-text-field>
 
+        <v-menu v-if="$vuetify.display.smAndDown" :open-on-hover="openOnHover" class="action-menu">
+          <template #activator="{ props }">
+            <v-btn
+              v-bind="props"
+              :title="$gettext('Toggle View')"
+              :aria-label="$gettext('Toggle View')"
+              :icon="settings.view === 'cards' ? 'mdi-view-column' : settings.view === 'list' ? 'mdi-view-list' : 'mdi-view-comfy'"
+              variant="plain"
+              rounded="pill"
+              border
+              class="action-view ms-1"
+            ></v-btn>
+          </template>
+          <v-list :aria-label="$gettext('View')" bg-color="navigation" density="compact" slim nav class="action-menu__list">
+            <v-list-item
+              v-for="item in viewOptions"
+              :key="item.value"
+              :title="item.text"
+              :prepend-icon="item.icon"
+              role="button"
+              :aria-pressed="settings.view === item.value"
+              :active="settings.view === item.value"
+              color="primary"
+              class="action-menu__item"
+              :class="'action-view-' + item.value"
+              @click="setView(item.value)"
+            ></v-list-item>
+          </v-list>
+        </v-menu>
+
         <v-btn-toggle
+          v-else
           :model-value="settings.view"
           :title="$gettext('Toggle View')"
           :density="$vuetify.display.smAndDown ? 'comfortable' : 'default'"
@@ -102,6 +135,23 @@
         <v-card v-show="expanded" flat color="secondary">
           <v-card-text class="dense">
             <v-row class="align-center" density="compact">
+              <v-col v-if="showMediaType" cols="12" sm="6" md="3" class="p-media-type-select">
+                <v-select
+                  :model-value="fixedMediaType || filter.type"
+                  :label="$gettext('Type')"
+                  :disabled="loading && !fixedMediaType"
+                  :readonly="!!fixedMediaType"
+                  :menu-props="{ maxHeight: 400 }"
+                  single-line
+                  hide-details
+                  variant="solo-filled"
+                  :density="density"
+                  :items="mediaOptions"
+                  item-title="text"
+                  item-value="value"
+                  @update:model-value="(v) => onUpdate({ type: v })"
+                ></v-select>
+              </v-col>
               <v-col cols="12" sm="6" md="3" class="p-countries-select">
                 <v-select
                   :model-value="filter.country"
@@ -158,25 +208,6 @@
                   @update:model-value="
                     (v) => {
                       setView(v);
-                    }
-                  "
-                >
-                </v-select>
-              </v-col>
-              <v-col cols="12" sm="6" md="3" class="p-time-select">
-                <v-select
-                  :model-value="filter.order"
-                  :label="$gettext('Sort Order')"
-                  :menu-props="{ maxHeight: 400 }"
-                  single-line
-                  variant="solo-filled"
-                  :density="density"
-                  :items="sortOptions"
-                  item-title="text"
-                  item-value="value"
-                  @update:model-value="
-                    (v) => {
-                      onUpdate({ order: v });
                     }
                   "
                 >
@@ -292,11 +323,14 @@
 </template>
 <script>
 import * as options from "options/options";
+import { fixedPhotoType, photoTypeOptions } from "common/photo-types";
 import $api from "common/api";
 import $notify from "common/notify";
 import links from "common/links";
 import Photo from "model/photo";
 import * as contexts from "options/contexts";
+
+import PSortMenu from "component/sort/menu.vue";
 
 import PActionMenu from "component/action/menu.vue";
 import PConfirmDialog from "component/confirm/dialog.vue";
@@ -304,10 +338,14 @@ import PConfirmDialog from "component/confirm/dialog.vue";
 export default {
   name: "PPhotoToolbar",
   components: {
+    PSortMenu,
     PActionMenu,
     PConfirmDialog,
   },
   props: {
+    loading: { type: Boolean, default: false },
+    paginating: { type: Boolean, default: false },
+    sortOptions: { type: Array, default: () => [] },
     context: {
       type: String,
       default: contexts.Photos,
@@ -377,6 +415,10 @@ export default {
     };
   },
   computed: {
+    // openOnHover reflects the current accessibility preference.
+    openOnHover() {
+      return this.$util.shouldOpenOnHover();
+    },
     density() {
       return this.$vuetify.display.smAndDown ? "compact" : "comfortable";
     },
@@ -391,30 +433,30 @@ export default {
     categoryOptions() {
       return this.all.categories.concat(this.config.categories);
     },
+    // viewOptions returns the enabled display modes and their icons.
     viewOptions() {
+      const views = [{ value: "cards", text: this.$gettext("Cards"), icon: "mdi-view-column" }];
       if (this.$config.getSettings()?.search?.listView) {
-        return [
-          { value: "mosaic", text: this.$gettext("Mosaic") },
-          { value: "cards", text: this.$gettext("Cards") },
-          { value: "list", text: this.$gettext("List") },
-        ];
-      } else {
-        return [
-          { value: "mosaic", text: this.$gettext("Mosaic") },
-          { value: "cards", text: this.$gettext("Cards") },
-        ];
+        views.push({ value: "list", text: this.$gettext("List"), icon: "mdi-view-list" });
       }
+      views.push({ value: "mosaic", text: this.$gettext("Mosaic"), icon: "mdi-view-comfy" });
+      return views;
     },
-    sortOptions() {
-      switch (this.context) {
-        case contexts.Archive:
-          return options.SortOrderOptions(["newest", "oldest", "added", "archived", "title", "name", "size", "duration"]);
-        case contexts.Hidden:
-        case contexts.Review:
-          return options.SortOrderOptions(["newest", "oldest", "added", "title", "name", "size", "duration"]);
-        default:
-          return options.SortOrderOptions(["newest", "oldest", "added", "edited", "title", "name", "size", "duration", "similar", "relevance"]);
+    // fixedMediaType identifies the media type enforced by the current page.
+    fixedMediaType() {
+      return fixedPhotoType(this.staticFilter, this.filter?.q);
+    },
+    // showMediaType shows the selector on filterable photo pages.
+    showMediaType() {
+      return !this.embedded && this.mediaOptions.length > 0;
+    },
+    // mediaOptions returns the supported translated media filter values.
+    mediaOptions() {
+      if (this.fixedMediaType) {
+        return options.PhotoTypes().filter((item) => item.value === this.fixedMediaType);
       }
+      const types = photoTypeOptions(this.staticFilter, this.filter?.q);
+      return types.length ? [{ value: "", text: this.$gettext("All Media") }, ...types] : [];
     },
   },
   methods: {

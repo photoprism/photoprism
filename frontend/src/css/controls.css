@@ -242,6 +242,26 @@ table td > .action-buttons {
     user-select: none;
 }
 
+.v-menu > .v-overlay__content > .v-list.action-menu__list > .action-menu__row {
+    padding-inline-end: 10px;
+    margin: 2px 0;
+    user-select: none;
+}
+
+/* Sort Menu */
+
+.v-menu.action-menu .p-sort-menu__list {
+    max-width: calc(100vw - 24px);
+}
+
+.v-list.p-sort-menu__list > .action-menu__row > .v-list-item {
+    margin: 0;
+}
+
+.p-sort-menu__list .action-menu__row .v-btn[aria-pressed="true"] {
+    background-color: rgba(var(--v-theme-primary), 0.18);
+}
+
 .v-menu.action-menu.action-menu--lightbox .action-menu__list {
     opacity: 0.9;
     background: #191a1c;

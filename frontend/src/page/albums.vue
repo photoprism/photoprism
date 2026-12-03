@@ -38,9 +38,13 @@
               icon="mdi-tune"
               :label="$gettext('Search Filters')"
               :aria-expanded="expanded ? 'true' : 'false'"
+              class="action-search-filters"
               @click.stop="toggleExpansionPanel"
             ></p-input-action>
             <v-icon v-else icon="mdi-magnify"></v-icon>
+          </template>
+          <template #append-inner>
+            <p-sort-menu :options="sortOptions" :model-value="filter" :disabled="loading || !listen" @update:model-value="updateQuery"></p-sort-menu>
           </template>
         </v-text-field>
 
@@ -60,7 +64,7 @@
           <v-card v-show="expanded" flat color="secondary">
             <v-card-text class="dense">
               <v-row density="compact">
-                <v-col cols="12" sm="4" class="p-year-select">
+                <v-col cols="12" sm="6" class="p-year-select">
                   <v-select
                     :model-value="filter.year"
                     :label="$gettext('Year')"
@@ -81,7 +85,7 @@
                   >
                   </v-select>
                 </v-col>
-                <v-col cols="12" sm="4" class="p-category-select">
+                <v-col cols="12" sm="6" class="p-category-select">
                   <v-select
                     :model-value="filter.category"
                     :label="$gettext('Category')"
@@ -96,26 +100,6 @@
                     @update:model-value="
                       (v) => {
                         updateQuery({ category: v });
-                      }
-                    "
-                  >
-                  </v-select>
-                </v-col>
-                <v-col cols="12" sm="4" class="p-sort-select">
-                  <v-select
-                    :model-value="filter.order"
-                    :label="$gettext('Sort Order')"
-                    :menu-props="{ maxHeight: 400 }"
-                    single-line
-                    hide-details
-                    variant="solo-filled"
-                    :density="density"
-                    :items="context === contexts.Album ? options.sorting : options.sorting.filter((item) => item.value !== 'edited')"
-                    item-title="text"
-                    item-value="value"
-                    @update:model-value="
-                      (v) => {
-                        updateQuery({ order: v });
                       }
                     "
                   >
@@ -298,6 +282,9 @@ import { ACTION_CREATED, ACTION_UPDATED, ACTION_DELETED } from "common/event";
 import * as options from "options/options";
 import * as contexts from "options/contexts";
 
+import { albumOptions, resolveSort, sortParams } from "common/sort";
+import PSortMenu from "component/sort/menu.vue";
+
 import PLoading from "component/loading.vue";
 import PActionMenu from "component/action/menu.vue";
 
@@ -310,6 +297,7 @@ const maxLiveRefetch = 50;
 export default {
   name: "PPageAlbums",
   components: {
+    PSortMenu,
     PLoading,
     PActionMenu,
   },
@@ -328,11 +316,11 @@ export default {
     },
   },
   expose: ["onShortCut"],
+  // data initializes the page filters and result state.
   data() {
     const query = this.$route.query;
     const routeName = this.$route.name;
-    const order = this.sortOrder();
-    const reverse = this.sortReverse();
+    const { order, reverse } = this.resolveSort();
     const q = query["q"] ? query["q"] : "";
     const category = query["category"] ? query["category"] : "";
     const year = query["year"] ? parseInt(query["year"]) : "";
@@ -366,6 +354,7 @@ export default {
       categories: categories,
       subscriptions: [],
       listen: false,
+      resultsRequest: null, // Identifies the request allowed to update results and loading state.
       dirty: false,
       results: [],
       loading: true,
@@ -396,20 +385,13 @@ export default {
       all: {
         years: [{ value: "", text: this.$gettext("All Years") }],
       },
-      options: {
-        sorting: [
-          { value: "favorites", text: this.$gettext("Favorites") },
-          { value: "name", text: this.$gettext("Name") },
-          { value: "place", text: this.$gettext("Location") },
-          { value: "newest", text: this.$gettext("Newest First") },
-          { value: "oldest", text: this.$gettext("Oldest First") },
-          { value: "added", text: this.$gettext("Recently Added") },
-          { value: "edited", text: this.$gettext("Recently Edited") },
-        ],
-      },
     };
   },
   computed: {
+    // sortOptions returns the entries available for this album type.
+    sortOptions() {
+      return albumOptions(this.staticFilter?.type);
+    },
     density() {
       return this.$vuetify.display.smAndDown ? "compact" : "comfortable";
     },
@@ -429,6 +411,7 @@ export default {
     },
   },
   watch: {
+    // $route restores filters and searches when the active route changes.
     $route() {
       if (!this.$view.isActive(this)) {
         return;
@@ -444,8 +427,7 @@ export default {
       this.filter.q = this.q;
       this.filter.category = query["category"] ? query["category"] : "";
       this.filter.year = query["year"] ? parseInt(query["year"]) : "";
-      this.filter.order = this.sortOrder();
-      this.filter.reverse = this.sortReverse();
+      Object.assign(this.filter, this.resolveSort());
 
       this.initRestoreState();
       this.search();
@@ -470,7 +452,9 @@ export default {
       this.ensureRestoreTarget();
     }
   },
+  // beforeUnmount persists scroll state and disconnects the album view.
   beforeUnmount() {
+    this.resultsRequest = null;
     this.persistRestoreState();
     for (let i = 0; i < this.subscriptions.length; i++) {
       this.$event.unsubscribe(this.subscriptions[i]);
@@ -565,23 +549,10 @@ export default {
     yearOptions() {
       return this.all.years.concat(options.IndexedYears());
     },
-    sortOrder() {
-      const typeName = this.staticFilter?.type;
-      const keyName = "albums.order." + typeName;
-      const queryParam = this.$route.query["order"];
-      const storeOrder = appStorage.getItem(keyName);
-
-      if (queryParam) {
-        appStorage.setItem(keyName, queryParam);
-        return queryParam;
-      } else if (storeOrder) {
-        return storeOrder;
-      }
-
-      return this.defaultOrder;
-    },
-    sortReverse() {
-      return !!this.$route?.query["reverse"] && this.$route.query["reverse"] === "true";
+    // resolveSort restores the preference independently for each album type.
+    resolveSort() {
+      const type = this.staticFilter?.type;
+      return resolveSort(this.$route.query, appStorage, { order: "albums.order." + type, reverse: "albums.reverse." + type }, albumOptions(type), this.defaultOrder);
     },
     searchCount() {
       if (this.restoring && this.restoreTargetCount > 0) {
@@ -681,6 +652,7 @@ export default {
         }
       }, 0);
     },
+    // ensureRestoreTarget loads another batch when restoring a scroll position.
     ensureRestoreTarget() {
       if (this.restorePending <= 0) {
         this.finishRestore();
@@ -692,9 +664,10 @@ export default {
         return;
       }
 
+      const request = this.resultsRequest;
       this.$nextTick(() => {
-        if (this.restorePending > 0) {
-          this.loadMore(true);
+        if (this.resultsRequest === request && this.restorePending > 0) {
+          this.loadMore();
         }
       });
     },
@@ -875,10 +848,19 @@ export default {
         }
       }
     },
+    // loadMoreIfShort fills the viewport after the current results request has finished.
+    loadMoreIfShort(request) {
+      this.$nextTick(() => {
+        if (this.resultsRequest === request && this.$root.$el.clientHeight <= window.document.documentElement.clientHeight + 300) {
+          this.loadMore();
+        }
+      });
+    },
+    // loadMore fetches the next batch with the active sort and fixed scope.
     loadMore(force = false) {
       const restoring = this.restorePending > 0;
 
-      if (!force && (this.scrollDisabled || this.$view.isHidden(this))) {
+      if (!force && (this.loading || this.scrollDisabled || this.$view.isHidden(this))) {
         return;
       }
 
@@ -927,8 +909,16 @@ export default {
 
       let shouldEnsureRestore = false;
 
-      Album.search(params)
+      let loadNext = false;
+      const request = Symbol();
+      this.resultsRequest = request;
+
+      Album.search(sortParams(params))
         .then((resp) => {
+          if (this.resultsRequest !== request) {
+            return;
+          }
+
           this.results = this.dirty || offset === 0 ? resp.models : this.results.concat(resp.models);
 
           this.scrollDisabled = resp.count < resp.limit;
@@ -943,11 +933,7 @@ export default {
           } else {
             this.page++;
 
-            this.$nextTick(() => {
-              if (this.$root.$el.clientHeight <= window.document.documentElement.clientHeight + 300) {
-                this.loadMore();
-              }
-            });
+            loadNext = true;
           }
 
           if (restoring) {
@@ -960,12 +946,24 @@ export default {
             }
           }
 
-          this.$nextTick(() => this.persistRestoreState());
+          this.$nextTick(() => {
+            if (this.resultsRequest === request) {
+              this.persistRestoreState();
+            }
+          });
         })
         .catch(() => {
+          if (this.resultsRequest !== request) {
+            return;
+          }
+
           this.scrollDisabled = false;
         })
         .finally(() => {
+          if (this.resultsRequest !== request) {
+            return;
+          }
+
           this.dirty = false;
           this.loading = false;
           this.listen = true;
@@ -974,6 +972,9 @@ export default {
             this.ensureRestoreTarget();
           } else if (!this.restoring) {
             this.finishRestore();
+          }
+          if (loadNext && !shouldEnsureRestore) {
+            this.loadMoreIfShort(request);
           }
         });
     },
@@ -997,6 +998,7 @@ export default {
         appStorage.setItem("albums." + key, this.settings[key]);
       }
     },
+    // updateFilter applies recognized filter values.
     updateFilter(props) {
       if (!props || typeof props !== "object" || props.target) {
         return;
@@ -1015,12 +1017,13 @@ export default {
         }
       }
     },
+    // updateQuery replaces the route with the current filter values.
     updateQuery(props) {
-      this.updateFilter(props);
-
       if (this.loading) {
         return false;
       }
+
+      this.updateFilter(props);
 
       const query = {
         view: this.settings.view,
@@ -1042,6 +1045,7 @@ export default {
 
       return true;
     },
+    // searchParams builds the request using the page filters and fixed scope.
     searchParams() {
       const params = {
         count: this.searchCount(),
@@ -1054,13 +1058,14 @@ export default {
         Object.assign(params, this.staticFilter);
       }
 
-      return params;
+      return sortParams(params);
     },
     reset() {
       this.results = [];
       this.resetRestoreState();
       this.$view.clearRestoreState(this.buildRestoreKey());
     },
+    // search replaces the result list for the active album filters.
     search() {
       /**
        * re-creating the last scroll-position should only ever happen when using
@@ -1093,8 +1098,16 @@ export default {
 
       let shouldEnsureRestore = false;
 
+      let loadNext = false;
+      const request = Symbol();
+      this.resultsRequest = request;
+
       Album.search(params)
         .then((resp) => {
+          if (this.resultsRequest !== request) {
+            return;
+          }
+
           // Hide search toolbar expansion panel when matching albums were found.
           if (this.offset === 0 && resp.count > 0) {
             this.hideExpansionPanel();
@@ -1116,11 +1129,7 @@ export default {
               this.$notify.info(this.$gettext("%{n} albums found", { n: this.results.length }));
             }
           } else {
-            this.$nextTick(() => {
-              if (this.$root.$el.clientHeight <= window.document.documentElement.clientHeight + 300) {
-                this.loadMore();
-              }
-            });
+            loadNext = true;
           }
 
           if (restoring) {
@@ -1135,18 +1144,32 @@ export default {
             this.finishRestore();
           }
 
-          this.$nextTick(() => this.persistRestoreState());
+          this.$nextTick(() => {
+            if (this.resultsRequest === request) {
+              this.persistRestoreState();
+            }
+          });
         })
         .catch(() => {
+          if (this.resultsRequest !== request) {
+            return;
+          }
+
           this.reset();
         })
         .finally(() => {
+          if (this.resultsRequest !== request) {
+            return;
+          }
+
           this.dirty = false;
           this.loading = false;
           this.listen = true;
 
           if (shouldEnsureRestore) {
             this.ensureRestoreTarget();
+          } else if (loadNext) {
+            this.loadMoreIfShort(request);
           }
         });
     },

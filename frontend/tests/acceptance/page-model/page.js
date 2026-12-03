@@ -1,4 +1,4 @@
-import { Selector, t } from "testcafe";
+import { ClientFunction, Selector, t } from "testcafe";
 import { RequestLogger } from "testcafe";
 import Menu from "./menu";
 import Album from "./album";
@@ -25,6 +25,12 @@ export default class Page {
   constructor() {
     this.selectOption = Selector('div[role="option"]', { timeout: 15000 });
     this.cardTitle = Selector("button.action-title-edit", { timeout: 7000 });
+    // cardTitleOrder returns the given card titles in the order the page shows them.
+    this.cardTitleOrder = ClientFunction((titles) =>
+      Array.from(document.querySelectorAll("button.action-title-edit"))
+        .map((title) => title.innerText.trim())
+        .filter((title) => titles.includes(title))
+    );
     this.cardDescription = Selector("button.meta-description", { timeout: 7000 });
     this.cardCaption = Selector("button.meta-caption", { timeout: 7000 });
     this.cardLocation = Selector("button.action-location", { timeout: 7000 });
@@ -70,6 +76,11 @@ export default class Page {
   async openAccount() {
     await t.hover(Selector("div.nav-user-avatar"));
     await t.click(Selector(".nav-user-menu__content .action-account"));
+  }
+
+  // cardTitleNotIn returns the card titles whose UID is not in the given list.
+  cardTitleNotIn(uids) {
+    return this.cardTitle.filter((title) => !uids.includes(title.getAttribute("data-uid")), { uids });
   }
 
   async clickCardTitleOfUID(uid) {

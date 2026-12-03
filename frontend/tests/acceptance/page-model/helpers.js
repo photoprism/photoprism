@@ -3,6 +3,36 @@ import testcafeconfig from "../../testcafeconfig.json";
 
 export const showLogs = process.env.SHOW_LOGS === "true";
 
+// seedLegacySort sets a saved oldest preference without a separate reverse value.
+export const seedLegacySort = ClientFunction((orderKey, reverseKey) => {
+  const prefix = `pp:${window.__CONFIG__?.storageNamespace || "root"}:`;
+  localStorage.setItem(prefix + orderKey, "oldest");
+  localStorage.removeItem(prefix + reverseKey);
+});
+
+// getAlbumUids returns the UIDs of all manual albums.
+export async function getAlbumUids(t) {
+  const response = await t.request({ url: `${testcafeconfig.api}albums?count=1000&type=album`, method: "get" });
+  await t.expect(response.status).eql(200);
+  return response.body.map((album) => album.UID);
+}
+
+// deleteCreatedAlbums removes the albums created since t.ctx.albumUids was set.
+export async function deleteCreatedAlbums(t) {
+  if (!t.ctx.albumUids) {
+    return;
+  }
+  const created = (await getAlbumUids(t)).filter((uid) => !t.ctx.albumUids.includes(uid));
+  if (created.length) {
+    const response = await t.request({
+      url: `${testcafeconfig.api}batch/albums/delete`,
+      method: "post",
+      body: { albums: created },
+    });
+    await t.expect(response.status).eql(200);
+  }
+}
+
 // getTopElement will return details on what is on top of a selector.
 // Useful when the standard output from testcafe warning is insufficient to identify the obstruction.
 export const getTopElement = ClientFunction((selectorFn) => {

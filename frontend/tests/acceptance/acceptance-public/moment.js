@@ -197,7 +197,8 @@ test.meta("testID", "moments-004").meta({ type: "short", mode: "public" })(
   "Common: Verify moment sort options",
   async (t) => {
     await menu.openPage("moments");
-    await album.checkSortOptions("moment");
+    const options = await toolbar.getSortOptions();
+    await t.expect(options).eql(["Name", "Favorites", "Newest", "Location", "Recently Added"]);
   }
 );
 

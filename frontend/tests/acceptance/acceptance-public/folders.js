@@ -192,7 +192,8 @@ test.meta("testID", "folders-005").meta({ type: "short", mode: "public" })(
   "Common: Verify folder sort options",
   async (t) => {
     await menu.openPage("folders");
-    await album.checkSortOptions("folder");
+    const options = await toolbar.getSortOptions();
+    await t.expect(options).eql(["Name", "Favorites", "Newest", "Location", "Recently Added"]);
   }
 );
 
