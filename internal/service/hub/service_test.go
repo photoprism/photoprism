@@ -3,8 +3,14 @@ package hub
 import (
 	"errors"
 	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -195,4 +201,34 @@ func TestRequestError_Requests(t *testing.T) {
 		require.Error(t, err)
 		assert.NotContains(t, err.Error(), "/v1/hello")
 	})
+}
+
+// newConnCountServer starts a TLS test server as the hub endpoint that answers with status and body and counts the
+// connections it accepts. The body is followed by whitespace a JSON decoder leaves unread.
+func newConnCountServer(t *testing.T, status int, body string) *atomic.Int32 {
+	t.Helper()
+
+	conns := &atomic.Int32{}
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(body + strings.Repeat(" ", 16<<10)))
+	}))
+	server.Config.ConnState = func(_ net.Conn, state http.ConnState) {
+		if state == http.StateNew {
+			conns.Add(1)
+		}
+	}
+	server.StartTLS()
+	t.Cleanup(server.Close)
+
+	prevTransport := http.DefaultTransport
+	t.Cleanup(restoreBaseURL(t))
+	t.Cleanup(func() { http.DefaultTransport = prevTransport })
+
+	http.DefaultTransport = server.Client().Transport
+	SetBaseURL(server.URL)
+
+	return conns
 }

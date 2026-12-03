@@ -22,6 +22,7 @@ import (
 	"github.com/photoprism/photoprism/internal/service/hub/places"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
+	httpclient "github.com/photoprism/photoprism/pkg/http/client"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
@@ -282,7 +283,11 @@ func (c *Config) ReSync(token string) (err error) {
 	// Ok?
 	if err != nil {
 		return requestError(err)
-	} else if r.StatusCode >= 400 {
+	}
+
+	defer httpclient.DrainAndClose(r)
+
+	if r.StatusCode >= 400 {
 		err = fmt.Errorf("failed to request key from %s (error %d)", GetServiceHost(), r.StatusCode)
 		return err
 	}
