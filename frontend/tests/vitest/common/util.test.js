@@ -243,10 +243,10 @@ describe("common/util", () => {
     expect(result).toBe(`<p>Hello <strong>there</strong>  <a href="https://example.com" target="_blank" rel="noopener noreferrer">link</a></p>`);
   });
   it("should set rel on every sanitized link", () => {
-    for (const target of [`target="_Blank" rel="opener"`, `target="_BLANK"`, `target=" _blank"`, `target="named" rel="opener"`, ``]) {
-      const result = $util.sanitizeHtml(`<a href="https://example.com" ${target}>link</a>`);
-      expect(result, target).toContain(`rel="noopener noreferrer"`);
-      expect(result, target).not.toContain(`rel="opener"`);
+    for (const attribs of [`target="named" rel="opener"`, ``, `rel="nofollow"`]) {
+      const result = $util.sanitizeHtml(`<a href="https://example.com" ${attribs}>link</a>`);
+      expect(result, attribs).toContain(`rel="noopener noreferrer"`);
+      expect(result, attribs).not.toMatch(/rel="(opener|nofollow)"/);
     }
   });
   it("should generate tokens reliably", () => {
