@@ -137,6 +137,11 @@ func TestCodeRedirectURL(t *testing.T) {
 		assert.NoError(t, err)
 		assert.NotContains(t, result, "state=")
 	})
+	t.Run("RemovesErrorParams", func(t *testing.T) {
+		result, err := CodeRedirectURL("https://app.example.com/cb?error=x&error_description=y&error_uri=https%3A%2F%2Fexample.com%2F&app=1", "abc", "xyz", "https://photos.example.com/")
+		assert.NoError(t, err)
+		assert.Equal(t, "https://app.example.com/cb?app=1&code=abc&iss=https%3A%2F%2Fphotos.example.com%2F&state=xyz", result)
+	})
 }
 
 func TestErrorRedirectURL(t *testing.T) {
@@ -152,5 +157,10 @@ func TestErrorRedirectURL(t *testing.T) {
 	t.Run("JavaScript", func(t *testing.T) {
 		_, err := ErrorRedirectURL("javascript:alert(document.domain)//", ErrCodeAccessDenied, "denied", "", "https://photos.example.com/")
 		assert.Error(t, err)
+	})
+	t.Run("RemovesCode", func(t *testing.T) {
+		result, err := ErrorRedirectURL("https://app.example.com/cb?code=stale&error_uri=https%3A%2F%2Fexample.com%2F&app=1", ErrCodeAccessDenied, "", "xyz", "https://photos.example.com/")
+		assert.NoError(t, err)
+		assert.Equal(t, "https://app.example.com/cb?app=1&error=access_denied&iss=https%3A%2F%2Fphotos.example.com%2F&state=xyz", result)
 	})
 }
