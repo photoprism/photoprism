@@ -32,6 +32,16 @@ func TestGetMomentsTime(t *testing.T) {
 		r := PerformRequest(app, http.MethodGet, "/api/v1/moments/time")
 		assert.Equal(t, http.StatusUnauthorized, r.Code)
 	})
+	t.Run("ExperimentalDisabled", func(t *testing.T) {
+		app, router, conf := NewApiTest()
+		experimental := conf.Options().Experimental
+		conf.Options().Experimental = false
+		t.Cleanup(func() { conf.Options().Experimental = experimental })
+		GetMomentsTime(router)
+
+		r := PerformRequest(app, http.MethodGet, "/api/v1/moments/time")
+		assert.Equal(t, http.StatusForbidden, r.Code)
+	})
 }
 
 // TestGetMomentsTime_Access checks that the counts reach only sessions that may see the library,

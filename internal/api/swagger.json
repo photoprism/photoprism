@@ -10149,6 +10149,8 @@
         },
         "/api/v1/moments/time": {
             "get": {
+                "deprecated": true,
+                "description": "Deprecated in its current form and available only with experimental features enabled.",
                 "operationId": "GetMomentsTime",
                 "produces": [
                     "application/json"
