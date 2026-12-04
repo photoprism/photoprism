@@ -914,7 +914,7 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.BoolFlag{
 			Name:    "https-proxy-insecure",
-			Usage:   "ignores invalid HTTPS certificates when using a proxy",
+			Usage:   "disables HTTPS certificate verification for most outgoing requests, including those that bypass the proxy, when an HTTPS proxy is set",
 			EnvVars: EnvVars("HTTPS_PROXY_INSECURE"),
 		}}, {
 		Flag: &cli.StringFlag{
