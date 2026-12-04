@@ -126,29 +126,25 @@
     background: rgba(var(--v-theme-secondary), var(--album-toolbar-opacity, 1)) !important;
 }
 
-.p-album-toolbar .v-toolbar__content {
-    padding-inline: 16px 8px;
+.p-album-toolbar .album-toolbar-actions .v-btn {
+    --album-action-size: var(--v-btn-height);
+
+    width: var(--album-action-size);
+    min-width: var(--album-action-size);
+    height: var(--album-action-size);
+    padding-inline: 0 !important;
 }
 
-.p-album-toolbar .v-btn--icon {
-    width: 40px;
-    min-width: 40px;
-    height: 40px;
-    color: inherit;
+.p-album-toolbar .v-toolbar--density-compact .album-toolbar-actions .v-btn {
+    --album-action-size: calc(var(--v-btn-height) + 12px);
 }
 
-.p-album-toolbar .v-btn .v-icon {
+.p-album-toolbar .album-toolbar-actions .v-btn .v-icon {
     font-size: 21px;
 }
 
-.p-album-toolbar .action-sort {
-    width: 48px;
-    min-width: 48px;
-}
-
-.p-album-toolbar .album-view-arrow {
-    margin-inline-start: 1px;
-    font-size: 12px !important;
+.p-album-toolbar .album-toolbar-actions .v-btn .v-icon + .v-icon {
+    font-size: 12px;
 }
 
 .album-back-link {
@@ -206,20 +202,6 @@
         -webkit-line-clamp: 3;
         overflow: hidden;
     }
-
-    .p-album-toolbar .v-toolbar__content {
-        padding-inline: 8px 4px;
-    }
-
-    .p-album-toolbar .v-btn--icon {
-        min-width: 36px;
-        width: 36px;
-    }
-
-    .p-album-toolbar .action-sort {
-        min-width: 44px;
-        width: 44px;
-    }
 }
 
 .v-main > .p-page .p-page__navigation.album-navigation--cover {
@@ -237,6 +219,12 @@
     display: flex;
     flex: 0 0 auto;
     align-items: center;
+    gap: 4px;
+}
+
+.p-album-toolbar .v-toolbar--density-compact .album-toolbar-actions {
+    /* Match Vuetify's inset for the last button in the compact photo toolbar. */
+    margin-inline-end: 4px;
 }
 
 .p-album-toolbar .album-toolbar--cover {
@@ -266,11 +254,6 @@
 .album-toolbar--cover .album-back-link {
     width: fit-content;
     min-height: 36px;
-    padding-inline: 6px 12px;
-}
-
-.album-search-field .v-field {
-    color: rgb(var(--v-theme-on-surface));
 }
 
 @media (prefers-reduced-motion: reduce) {

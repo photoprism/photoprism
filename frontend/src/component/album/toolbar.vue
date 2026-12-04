@@ -9,7 +9,15 @@
     @focusout="onSearchFocusOut"
     @submit.prevent="submitSearch"
   >
-    <v-toolbar ref="toolbar" flat :style="toolbarStyle" :class="{ 'album-toolbar--cover': !compact }" density="compact" class="page-toolbar">
+    <v-toolbar
+      ref="toolbar"
+      flat
+      :style="toolbarStyle"
+      :class="{ 'album-toolbar--cover': !compact }"
+      :density="$vuetify.display.smAndDown ? 'compact' : 'default'"
+      :height="$vuetify.display.smAndDown ? undefined : 48"
+      class="page-toolbar"
+    >
       <v-text-field
         v-if="canSearch && searchOpen"
         ref="search"
@@ -22,16 +30,15 @@
         single-line
         rounded="pill"
         variant="solo-filled"
-        bg-color="surface"
-        color="on-surface"
+        color="surface-variant"
         autocorrect="off"
         autocapitalize="none"
         density="compact"
-        class="input-search elevation-0 album-search-field"
+        class="input-search background-inherit elevation-0 album-search-field"
         @click:clear="clearSearch"
         @keydown.esc.stop.prevent="closeSearch"
       ></v-text-field>
-      <v-toolbar-title v-else :title="compact ? album.Title : undefined" class="page__title">
+      <v-toolbar-title v-else :title="compact ? album.Title : undefined" class="page__title ms-0">
         <span ref="breadcrumb" class="album-breadcrumb">
           <span v-if="compact" ref="breadcrumbLabel" class="album-breadcrumb-measure" aria-hidden="true">
             {{ T(collectionTitle) }}<v-icon size="small">{{ navIcon }}</v-icon><bdi>{{ $util.balanceBidi(album.Title) }}</bdi>
@@ -58,7 +65,7 @@
           <template #activator="{ props: menuProps }">
             <v-btn v-bind="menuProps" :title="$gettext('Toggle View')" :aria-label="$gettext('Toggle View')" class="action-album-view" icon>
               <v-icon>{{ settings.view === 'list' ? 'mdi-view-list' : settings.view === 'mosaic' ? 'mdi-view-comfy' : 'mdi-view-column' }}</v-icon>
-              <v-icon class="album-view-arrow" size="12">mdi-menu-down</v-icon>
+              <v-icon>mdi-menu-down</v-icon>
             </v-btn>
           </template>
           <v-list :class="{ 'album-overlay-menu': !compact }" density="compact">
@@ -68,7 +75,7 @@
           </v-list>
         </v-menu>
 
-        <p-action-menu :items="menuActions" button-class="ms-1" :list-class="compact ? '' : 'album-overlay-menu'"></p-action-menu>
+        <p-action-menu :items="menuActions" :list-class="compact ? '' : 'album-overlay-menu'"></p-action-menu>
       </div>
     </v-toolbar>
 

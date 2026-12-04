@@ -61,7 +61,9 @@ describe("album toolbar controls", () => {
     await wrapper.setData({ searchOpen: true });
     expect(wrapper.vm.toolbarStyle["--album-toolbar-opacity"]).toBe(0.5);
     expect(wrapper.find(".album-toolbar--cover").exists()).toBe(true);
-    expect(wrapper.findComponent({ name: "VTextField" }).props("bgColor")).toBe("surface");
+    const field = wrapper.findComponent({ name: "VTextField" });
+    expect(field.props()).toMatchObject({ variant: "solo-filled", color: "surface-variant", bgColor: undefined });
+    expect(field.classes()).toContain("background-inherit");
   });
   it("retains the selected view when sorting after a search", () => {
     const { replace } = mountToolbar();

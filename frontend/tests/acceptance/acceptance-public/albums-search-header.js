@@ -18,12 +18,24 @@ const notifies = new Notifies();
 const page = new Page();
 const toolbar = new Toolbar();
 
+// albumActionLayout reads the rendered sizes and gaps of the album toolbar actions.
+const albumActionLayout = ClientFunction(() => {
+  const buttons = Array.from(document.querySelectorAll(".album-toolbar-actions .v-btn"), (button) => button.getBoundingClientRect());
+  return {
+    sizes: buttons.map(({ width, height }) => [width, height]),
+    gaps: buttons.slice(1).map(({ left }, index) => left - buttons[index].right),
+  };
+});
+
 test.meta("testID", "albums-search-002").meta({ type: "short", mode: "public" })("Common: Sort by title and date within an album", async (t) => {
   const cat = "Albums / 2015";
   const tower = "Tower / Cilaos / 2015";
   const titles = page.cardTitle.filterVisible();
 
   await album.openCollection("albums", "Holiday");
+  const { sizes, gaps } = await albumActionLayout();
+  await t.expect(sizes.length).eql(4).expect(sizes.every(([width, height]) => width === sizes[0][0] && height === sizes[0][1])).ok();
+  await t.expect(gaps.every((gap) => gap > 0 && gap === gaps[0])).ok();
   await toolbar.selectSort("title", { direction: "default" });
   await toolbar.expectSort("Sort Order: Title ↓");
   await t.expect(titles.nth(0).innerText).eql(cat).expect(titles.nth(1).innerText).eql(tower);
