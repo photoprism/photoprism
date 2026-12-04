@@ -98,7 +98,7 @@ import { T } from "common/gettext";
 import $api from "common/api";
 import { $session } from "app/session";
 import { albumPhotoSort } from "common/album-view";
-import { photoOptions, sortParams } from "common/sort";
+import { albumPhotoOptions, sortParams } from "common/sort";
 
 import PActionMenu from "component/action/menu.vue";
 import PConfirmDialog from "component/confirm/dialog.vue";
@@ -180,9 +180,9 @@ export default {
     canSearch() {
       return $session.getUser()?.Role !== "visitor" && this.$config.allow("photos", "search");
     },
-    // sorting returns the shared photo sort options for the album route.
+    // sorting returns the photo sort options that albums can also save as their order.
     sorting() {
-      return photoOptions("album");
+      return albumPhotoOptions();
     },
     // currentSort reads the URL override without modifying the album.
     currentSort() {

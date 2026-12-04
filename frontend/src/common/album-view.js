@@ -1,8 +1,8 @@
-import { normalizeSort, photoOptions } from "common/sort";
+import { albumPhotoOptions, normalizeSort } from "common/sort";
 
 // albumPhotoSort resolves the URL override or the album's saved sort order.
 export function albumPhotoSort(query, saved) {
-  return normalizeSort(query.order || saved, query.order && query.reverse, photoOptions("album"), "newest");
+  return normalizeSort(query.order || saved, query.order && query.reverse, albumPhotoOptions(), "newest");
 }
 
 // albumCoverFrame returns the centered cover crop used when sampling the header.

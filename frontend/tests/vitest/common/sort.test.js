@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { albumOptions, photoOptions, normalizeSort, selectSort, sortReversed, sortLabel, photoSortKeys, resolveSort, sortParams } from "common/sort";
+import { AlbumSortOrder } from "options/options";
+import { albumOptions, albumPhotoOptions, photoOptions, normalizeSort, selectSort, sortReversed, sortLabel, photoSortKeys, resolveSort, sortParams } from "common/sort";
 
 // storage creates a browser-like store with string values.
 function storage(initial = {}) {
@@ -14,12 +15,17 @@ describe("sort options", () => {
   it.each(["review", "hidden"])("limits special options on %s", (route) => {
     expect(photoOptions(route).map((item) => item.value)).toEqual(["newest", "title", "name", "size", "duration", "added", "edited"]);
   });
-  it.each(["all", "album", "favorites", "videos", "live", "animated", "audio", "private", "unsorted", "media", "places_browse"])("keeps relevance and similarity on %s", (route) => {
+  it.each(["all", "favorites", "videos", "live", "animated", "audio", "private", "unsorted", "media", "places_browse"])("keeps relevance and similarity on %s", (route) => {
     expect(photoOptions(route)).toEqual(photos);
   });
   it("offers search and archive options on the matching pages", () => {
     expect(photos.map((item) => item.value)).toEqual(["newest", "title", "name", "size", "duration", "added", "edited", "similar", "relevance"]);
     expect(photoOptions("archive").map((item) => item.value)).toEqual(["newest", "title", "name", "size", "duration", "added", "edited", "archived"]);
+  });
+  it("offers the album sort orders for the pictures of an album", () => {
+    expect(albumPhotoOptions().map((item) => item.value)).toEqual(["newest", "title", "name", "size", "duration", "added", "relevance"]);
+    const saved = AlbumSortOrder().map((item) => (item.value === "oldest" ? "newest" : item.value));
+    expect([...new Set(saved)].sort()).toEqual(albumPhotoOptions().map((item) => item.value).sort());
   });
   it.each([
     ["album", ["name", "favorites", "place", "added", "edited"]],

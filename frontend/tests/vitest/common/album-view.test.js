@@ -8,8 +8,12 @@ describe("album view ordering", () => {
     expect(albumPhotoSort({ order: "unknown" })).toEqual({ order: "newest", reverse: false });
   });
 
-  it.each(["added", "edited", "relevance", "similar"])("normalizes the URL override for %s", (order) => {
+  it.each(["added", "relevance"])("normalizes the URL override for %s", (order) => {
     expect(albumPhotoSort({ order, reverse: "true" }, "oldest")).toEqual({ order, reverse: true });
+  });
+
+  it.each(["edited", "similar"])("ignores %s, which albums cannot save as their order", (order) => {
+    expect(albumPhotoSort({ order, reverse: "true" }, "oldest")).toEqual({ order: "newest", reverse: false });
   });
 });
 

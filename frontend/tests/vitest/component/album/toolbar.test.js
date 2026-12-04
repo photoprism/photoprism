@@ -26,7 +26,7 @@ function mountToolbar(role = "admin", q = "cat") {
 }
 
 describe("album toolbar controls", () => {
-  it.each(["size", "edited"])("keeps submitted search when selecting reversed %s order", async (order) => {
+  it.each(["size", "added"])("keeps submitted search when selecting reversed %s order", async (order) => {
     const { replace } = mountToolbar();
     const write = vi.spyOn(Storage.prototype, "setItem");
     await wrapper.findComponent(PSortMenu).vm.$emit("update:modelValue", { order, reverse: true });
@@ -62,7 +62,7 @@ describe("album toolbar controls", () => {
     mountToolbar();
     const menu = wrapper.findComponent(PSortMenu);
     expect(menu.props("options").map(({ value }) => value)).toEqual([
-      "newest", "title", "name", "size", "duration", "added", "edited", "similar", "relevance",
+      "newest", "title", "name", "size", "duration", "added", "relevance",
     ]);
     expect(menu.props("options")[0].text).toBe("Newest");
     expect(menu.props("listClass")).toBe("");

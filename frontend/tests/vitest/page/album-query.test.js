@@ -22,7 +22,7 @@ describe("album URL queries", () => {
     PAlbumPhotos.methods.updateQuery.call(stub, { q: "" });
     expect(stub.$router.replace).toHaveBeenLastCalledWith({ query: { order: "size", reverse: "true", view: "cards" } });
   });
-  it.each(["added", "edited", "relevance"])("requests the reversed album sort for %s", (order) => {
+  it.each(["added", "relevance"])("requests the reversed album sort for %s", (order) => {
     const stub = {
       ...queryStub(), model: { Order: "oldest" }, currentSort: PAlbumPhotos.methods.currentSort,
       $route: { query: { order, reverse: "true" } },
