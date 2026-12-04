@@ -33,7 +33,7 @@ describe("sort menu", () => {
     expect(menu.props("openOnHover")).toBe(true);
   });
   it("uses shared compact action menu styles and a single native tooltip", async () => {
-    const wrapper = mountMenu();
+    const wrapper = mountMenu({ listClass: "album-overlay-menu" });
     expect(wrapper.get(".action-sort").attributes("title")).toBe("Sort Order: Newest ↓");
     await wrapper.get(".action-sort").trigger("click");
     await flushPromises();
@@ -41,6 +41,7 @@ describe("sort menu", () => {
     expect(document.querySelector(".v-menu.action-menu")).not.toBeNull();
     const list = document.querySelector(".action-menu__list");
     expect(list.classList.contains("v-list--density-compact")).toBe(true);
+    expect(list.classList.contains("album-overlay-menu")).toBe(true);
     expect(list.getAttribute("aria-label")).toBe("Sort Order");
     const selected = list.querySelector('.v-list-item[data-sort="newest"]');
     const row = selected.closest(".action-menu__row");
@@ -83,16 +84,16 @@ describe("sort menu", () => {
     expect(wrapper.emitted("update:modelValue")).toEqual([[{ order: "oldest", reverse: false }]]);
     expect(wrapper.vm.open).toBe(false);
   });
-  it("uses arrow buttons without also toggling the containing row", async () => {
+  it.each([["size", "File Size"], ["edited", "Recently Edited"]])("uses the %s arrow without toggling its row", async (order, label) => {
     const wrapper = mountMenu();
     await wrapper.get(".action-sort").trigger("click");
     await flushPromises();
-    const arrow = document.querySelector('button[data-sort="size"][data-direction="reversed"]');
-    expect(arrow.getAttribute("aria-label")).toBe("Sort Order: File Size ↑");
+    const arrow = document.querySelector(`button[data-sort="${order}"][data-direction="reversed"]`);
+    expect(arrow.getAttribute("aria-label")).toBe(`Sort Order: ${label} ↑`);
     expect(arrow.closest(".v-list-item")).toBeNull();
     arrow.click();
     await flushPromises();
-    expect(wrapper.emitted("update:modelValue")).toEqual([[{ order: "size", reverse: true }]]);
+    expect(wrapper.emitted("update:modelValue")).toEqual([[{ order, reverse: true }]]);
   });
   it("does not emit when the active direction is selected", () => {
     const wrapper = mountMenu({ modelValue: { order: "added", reverse: false } });

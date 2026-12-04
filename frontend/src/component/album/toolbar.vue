@@ -47,21 +47,12 @@
 
       <div class="album-toolbar-actions">
         <v-btn v-if="canSearch && !searchOpen" icon="mdi-magnify" :title="$gettext('Search This Album')" :aria-label="$gettext('Search This Album')" class="action-album-search" @click="openSearch"></v-btn>
-        <v-menu>
-          <template #activator="{ props: menuProps }">
-            <v-btn v-bind="menuProps" icon :title="$gettext('Sort Order')" :aria-label="$gettext('Sort Order')" class="action-album-sort">
-              <v-icon>mdi-sort</v-icon><v-icon v-if="activeSortOption?.reversible" size="14">{{ sortDescending(activeSortOption) ? 'mdi-arrow-down' : 'mdi-arrow-up' }}</v-icon>
-            </v-btn>
-          </template>
-          <v-list :class="['album-sort-menu', { 'album-overlay-menu': !compact }]" density="compact">
-            <v-list-item v-for="item in sorting" :key="item.value" :active="isActiveSort(item)" :class="`action-album-sort-${item.value}`" @click="selectSort(item.value)">
-              <v-list-item-title>{{ item.text }}</v-list-item-title>
-              <template v-if="item.reversible" #append>
-                <v-icon size="small">{{ sortDescending(item) ? 'mdi-arrow-down' : 'mdi-arrow-up' }}</v-icon>
-              </template>
-            </v-list-item>
-          </v-list>
-        </v-menu>
+        <p-sort-menu
+          :options="sorting"
+          :model-value="currentSort"
+          :list-class="compact ? '' : 'album-overlay-menu'"
+          @update:model-value="updateSort"
+        ></p-sort-menu>
 
         <v-menu>
           <template #activator="{ props: menuProps }">
@@ -106,16 +97,19 @@ import download from "common/download";
 import { T } from "common/gettext";
 import $api from "common/api";
 import { $session } from "app/session";
-import { AlbumSortOptions, albumOrder, nextAlbumOrder } from "common/album-view";
+import { albumPhotoSort } from "common/album-view";
+import { photoOptions, sortParams } from "common/sort";
 
 import PActionMenu from "component/action/menu.vue";
 import PConfirmDialog from "component/confirm/dialog.vue";
+import PSortMenu from "component/sort/menu.vue";
 
 export default {
   name: "PAlbumToolbar",
   components: {
     PActionMenu,
     PConfirmDialog,
+    PSortMenu,
   },
   props: {
     compact: { type: Boolean, default: true },
@@ -186,22 +180,13 @@ export default {
     canSearch() {
       return $session.getUser()?.Role !== "visitor" && this.$config.allow("photos", "search");
     },
-    // sorting translates the temporary order menu labels.
+    // sorting returns the shared photo sort options for the album route.
     sorting() {
-      const labels = {
-        newest: this.$gettext("Date Taken"), title: this.$gettext("Title"), name: this.$gettext("File Name"),
-        size: this.$gettext("File Size"), duration: this.$gettext("Video Duration"), added: this.$gettext("Recently Added"),
-        edited: this.$gettext("Recently Edited"), relevance: this.$gettext("Most Relevant"),
-      };
-      return AlbumSortOptions.map((item) => ({ ...item, text: labels[item.value] }));
-    },
-    // activeSortOption supplies the direction shown beside the sort button.
-    activeSortOption() {
-      return this.sorting.find((item) => this.isActiveSort(item));
+      return photoOptions("album");
     },
     // currentSort reads the URL override without modifying the album.
     currentSort() {
-      return albumOrder(this.$route.query, this.album.Order);
+      return albumPhotoSort(this.$route.query, this.album.Order);
     },
   },
   watch: {
@@ -277,21 +262,9 @@ export default {
       this.searchText = this.filter.q || "";
       this.searchOpen = this.canSearch && !!this.filter.q;
     },
-    // isActiveSort groups the two date directions under a single menu item.
-    isActiveSort(item) {
-      return item.value === this.currentSort.order || (item.value === "newest" && this.currentSort.order === "oldest");
-    },
-    // sortDescending reports the direction represented by each menu arrow.
-    sortDescending(item) {
-      if (!this.isActiveSort(item)) {
-        return !!item.descending;
-      }
-      return item.value === "newest" ? this.currentSort.order === "newest" : !!item.descending !== this.currentSort.reverse;
-    },
-    // selectSort stores a temporary order in the URL while preserving submitted search.
-    selectSort(value) {
-      const next = nextAlbumOrder(value, this.currentSort);
-      this.$router.replace({ query: { ...this.$route.query, order: next.order, reverse: next.reverse ? "true" : undefined } });
+    // updateSort stores the temporary order in the URL while preserving submitted search.
+    updateSort({ order, reverse }) {
+      this.$router.replace({ query: sortParams({ ...this.$route.query, order, reverse: reverse ? "true" : undefined }) });
     },
     showExpansionPanel() {
       if (!this.expanded) {

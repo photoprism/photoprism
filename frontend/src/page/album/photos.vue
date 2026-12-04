@@ -77,7 +77,8 @@ import { ACTION_UPDATED, ACTION_DELETED, ACTION_ARCHIVED, ACTION_RESTORED } from
 import * as contexts from "options/contexts";
 import PAlbumToolbar from "component/album/toolbar.vue";
 import PAlbumHeader from "component/album/header.vue";
-import { albumCoverTone, albumOrder } from "common/album-view";
+import { albumCoverTone, albumPhotoSort } from "common/album-view";
+import { sortParams } from "common/sort";
 import PPhotoClipboard from "component/photo/clipboard.vue";
 import PPhotoViewCards from "component/photo/view/cards.vue";
 import PPhotoViewMosaic from "component/photo/view/mosaic.vue";
@@ -301,13 +302,9 @@ export default {
 
       return "cards";
     },
-    // sortOrder resolves the temporary URL order or the album default.
-    sortOrder() {
-      return albumOrder(this.$route.query, this.model?.Order).order;
-    },
-    // sortReverse permits reverse only for supported two-direction orders.
-    sortReverse() {
-      return albumOrder(this.$route.query, this.model?.Order).reverse;
+    // currentSort resolves the temporary URL order or the album default.
+    currentSort() {
+      return albumPhotoSort(this.$route.query, this.model?.Order);
     },
     openDate(index) {
       if (!this.canEdit) {
@@ -369,7 +366,7 @@ export default {
 
       if (showMerged) {
         this.$lightbox.openModels(Thumb.fromFiles([selected]), 0, this.model);
-      } else if (this.sortOrder() === "random") {
+      } else if (this.currentSort().order === "random") {
         this.$lightbox.openModels(Thumb.fromPhotos(this.results), index, this.model);
       } else {
         this.$lightbox.openView(this, index);
@@ -398,8 +395,7 @@ export default {
         offset: offset,
         s: this.uid,
         merged: true,
-        order: this.sortOrder(),
-        ...(this.sortReverse() ? { reverse: true } : {}),
+        ...this.currentSort(),
       };
 
       Object.assign(params, this.lastFilter);
@@ -408,10 +404,10 @@ export default {
         Object.assign(params, this.staticFilter);
       }
 
-      this.lastParams = params;
+      this.lastParams = sortParams(params);
 
       const generation = this.searchGeneration;
-      return Photo.search(params)
+      return Photo.search(this.lastParams)
         .then((response) => {
           if (generation !== this.searchGeneration) {
             return;
@@ -534,8 +530,7 @@ export default {
         offset: this.offset,
         s: this.uid,
         merged: true,
-        order: this.sortOrder(),
-        ...(this.sortReverse() ? { reverse: true } : {}),
+        ...this.currentSort(),
       };
 
       Object.assign(params, this.filter);
@@ -544,7 +539,7 @@ export default {
         Object.assign(params, this.staticFilter);
       }
 
-      return params;
+      return sortParams(params);
     },
     refresh(props) {
       this.updateSettings(props);
@@ -581,7 +576,7 @@ export default {
         return;
       }
 
-      const key = { ...this.filter, s: this.uid, order: this.sortOrder(), reverse: this.sortReverse() };
+      const key = { ...this.filter, s: this.uid, ...this.currentSort() };
       if (JSON.stringify(this.lastSearch) === JSON.stringify(key)) {
         // this.$nextTick(() => this.$emit("scrollRefresh"));
         return;

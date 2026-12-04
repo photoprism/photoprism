@@ -1,25 +1,15 @@
 import { describe, it, expect } from "vitest";
-import { AlbumSortOptions, albumOrder, nextAlbumOrder, albumCoverFrame, albumCoverTone, albumCollapseProgress } from "common/album-view";
+import { albumPhotoSort, albumCoverFrame, albumCoverTone, albumCollapseProgress } from "common/album-view";
 
 describe("album view ordering", () => {
-  it("uses saved ordering and normalizes URL directions", () => {
-    expect(albumOrder({}, "oldest")).toEqual({ order: "oldest", reverse: false });
-    expect(albumOrder({ order: "added", reverse: "true" })).toEqual({ order: "added", reverse: false });
-    expect(albumOrder({ order: "newest", reverse: "true" })).toEqual({ order: "newest", reverse: false });
-    expect(albumOrder({ order: "size", reverse: "true" })).toEqual({ order: "size", reverse: true });
-    expect(albumOrder({ order: "unknown" })).toEqual({ order: "newest", reverse: false });
+  it("uses the saved order without a URL override", () => {
+    expect(albumPhotoSort({}, "oldest")).toEqual({ order: "oldest", reverse: false });
+    expect(albumPhotoSort({ reverse: "true" }, "size")).toEqual({ order: "size", reverse: false });
+    expect(albumPhotoSort({ order: "unknown" })).toEqual({ order: "newest", reverse: false });
   });
-  it("uses separate date orders and reverses other two-direction options", () => {
-    expect(nextAlbumOrder("newest", { order: "newest" })).toEqual({ order: "oldest", reverse: false });
-    expect(nextAlbumOrder("newest", { order: "oldest" })).toEqual({ order: "newest", reverse: false });
-    for (const order of ["title", "name", "size", "duration"]) {
-      expect(nextAlbumOrder(order, { order, reverse: false })).toEqual({ order, reverse: true });
-      expect(nextAlbumOrder(order, { order, reverse: true })).toEqual({ order, reverse: false });
-    }
-    for (const order of ["added", "edited", "relevance"]) {
-      expect(nextAlbumOrder(order, { order, reverse: true })).toEqual({ order, reverse: false });
-      expect(AlbumSortOptions.find((item) => item.value === order).reversible).toBeUndefined();
-    }
+
+  it.each(["added", "edited", "relevance", "similar"])("normalizes the URL override for %s", (order) => {
+    expect(albumPhotoSort({ order, reverse: "true" }, "oldest")).toEqual({ order, reverse: true });
   });
 });
 
@@ -56,6 +46,18 @@ describe("album cover framing", () => {
     expect(albumCoverTone(darkDetail, brightDetail)).toMatchObject({
       "--album-cover-outline": 0,
       "--album-toolbar-outline": 1,
+    });
+  });
+  it.each([
+    [255, 255, 0],
+    [130, 159, 0],
+    [145, 160, 0],
+    [144, 160, 1],
+  ])("applies the outline thresholds for gray pixels %i and %i", (dark, light, outline) => {
+    const pixels = [dark, dark, dark, 255, light, light, light, 255];
+    expect(albumCoverTone(pixels)).toMatchObject({
+      "--album-cover-outline": outline,
+      "--album-toolbar-outline": outline,
     });
   });
   it("uses the fallback shade where the cover is unavailable", () => {

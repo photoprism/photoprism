@@ -17,7 +17,16 @@
         <v-icon v-if="active" :icon="arrowIcon(isReversed)" size="small"></v-icon>
       </v-btn>
     </template>
-    <v-list role="group" :aria-label="$gettext('Sort Order')" bg-color="navigation" density="compact" slim nav class="action-menu__list p-sort-menu__list">
+    <v-list
+      role="group"
+      :aria-label="$gettext('Sort Order')"
+      bg-color="navigation"
+      density="compact"
+      slim
+      nav
+      class="action-menu__list p-sort-menu__list"
+      :class="listClass"
+    >
       <div
         v-for="item in options"
         :key="item.value"
@@ -62,6 +71,7 @@ export default {
   props: {
     options: { type: Array, required: true },
     modelValue: { type: Object, required: true },
+    listClass: { type: String, default: "" },
     disabled: { type: Boolean, default: false },
   },
   emits: ["update:modelValue"],

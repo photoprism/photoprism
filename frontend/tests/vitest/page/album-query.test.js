@@ -22,6 +22,17 @@ describe("album URL queries", () => {
     PAlbumPhotos.methods.updateQuery.call(stub, { q: "" });
     expect(stub.$router.replace).toHaveBeenLastCalledWith({ query: { order: "size", reverse: "true", view: "cards" } });
   });
+  it.each(["added", "edited", "relevance"])("requests the reversed album sort for %s", (order) => {
+    const stub = {
+      ...queryStub(), model: { Order: "oldest" }, currentSort: PAlbumPhotos.methods.currentSort,
+      $route: { query: { order, reverse: "true" } },
+    };
+    expect(PAlbumPhotos.methods.searchParams.call(stub)).toMatchObject({ s: stub.uid, order, reverse: true });
+    stub.$route.query = {};
+    const saved = PAlbumPhotos.methods.searchParams.call(stub);
+    expect(saved.order).toBe("oldest");
+    expect(saved).not.toHaveProperty("reverse");
+  });
   it("opens the full album map without the active query or the clicked location", () => {
     const stub = { ...queryStub(), hasPlaces: true, canAccessLibrary: true, results: [{ CellID: "47a851" }] };
     PAlbumPhotos.methods.openLocation.call(stub, 0);
@@ -32,7 +43,7 @@ describe("album URL queries", () => {
     vi.spyOn(Photo, "search").mockImplementation(() => new Promise((resolve) => deferred.push(resolve)));
     const stub = {
       ...queryStub(), searchGeneration: 0, batchSize: 60, lightbox: { open: false }, results: [],
-      sortOrder: PAlbumPhotos.methods.sortOrder, sortReverse: PAlbumPhotos.methods.sortReverse,
+      currentSort: PAlbumPhotos.methods.currentSort,
       model: { Order: "newest" }, searchParams: PAlbumPhotos.methods.searchParams,
       $notify: { info: vi.fn(), warn: vi.fn() }, $gettext: (text) => text, hideExpansionPanel: vi.fn(),
       $nextTick: vi.fn(),

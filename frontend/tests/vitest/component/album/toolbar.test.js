@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { shallowMount, config } from "@vue/test-utils";
 import PAlbumToolbar from "component/album/toolbar.vue";
 import { $session } from "app/session";
+import PSortMenu from "component/sort/menu.vue";
 
 let wrapper;
 afterEach(() => {
@@ -25,12 +26,13 @@ function mountToolbar(role = "admin", q = "cat") {
 }
 
 describe("album toolbar controls", () => {
-  it("keeps submitted search when reversing the current order", () => {
+  it.each(["size", "edited"])("keeps submitted search when selecting reversed %s order", async (order) => {
     const { replace } = mountToolbar();
     const write = vi.spyOn(Storage.prototype, "setItem");
-    wrapper.vm.selectSort("size");
+    await wrapper.findComponent(PSortMenu).vm.$emit("update:modelValue", { order, reverse: true });
     expect(write).not.toHaveBeenCalled();
-    expect(replace).toHaveBeenCalledWith({ query: { q: "cat", order: "size", reverse: "true" } });
+    expect(wrapper.props("album").Order).toBe("newest");
+    expect(replace).toHaveBeenCalledWith({ query: { q: "cat", order, reverse: "true" } });
   });
   it("keeps the cover visible behind the open search field", async () => {
     mountToolbar();
@@ -52,8 +54,20 @@ describe("album toolbar controls", () => {
     wrapper.vm.setView("mosaic");
     expect(replace).toHaveBeenLastCalledWith({ query: { q: "cat", order: "size", view: "mosaic" } });
     wrapper.vm.$route.query.view = "mosaic";
-    wrapper.vm.selectSort("title");
-    expect(replace.mock.calls.at(-1)[0].query.view).toBe("mosaic");
+    wrapper.vm.$route.query.reverse = "true";
+    wrapper.findComponent(PSortMenu).vm.$emit("update:modelValue", { order: "title", reverse: false });
+    expect(replace).toHaveBeenLastCalledWith({ query: { q: "cat", order: "title", view: "mosaic" } });
+  });
+  it("offers shared photo sort options and styles the cover menu", async () => {
+    mountToolbar();
+    const menu = wrapper.findComponent(PSortMenu);
+    expect(menu.props("options").map(({ value }) => value)).toEqual([
+      "newest", "title", "name", "size", "duration", "added", "edited", "similar", "relevance",
+    ]);
+    expect(menu.props("options")[0].text).toBe("Newest");
+    expect(menu.props("listClass")).toBe("");
+    await wrapper.setProps({ compact: false });
+    expect(menu.props("listClass")).toBe("album-overlay-menu");
   });
   it("clears search without changing order and submits a draft", () => {
     const { updateQuery } = mountToolbar();
@@ -92,7 +106,7 @@ describe("album toolbar controls", () => {
     expect(wrapper.vm.searchOpen).toBe(false);
     expect(wrapper.find(".album-toolbar--cover").exists()).toBe(true);
     expect(wrapper.find(".album-search-field").exists()).toBe(false);
-    expect(wrapper.find(".action-album-sort").exists()).toBe(true);
+    expect(wrapper.findComponent(PSortMenu).exists()).toBe(true);
   });
   it("keeps search closed when a visitor opens an album with a query", () => {
     mountToolbar("visitor", "cat");

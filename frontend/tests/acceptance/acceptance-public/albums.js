@@ -394,6 +394,11 @@ test.meta("testID", "albums-search-003").meta({ type: "short", mode: "public" })
   await t.scrollBy(0, 700);
   await t.expect(toolbar.albumCoverToolbar.exists).notOk();
   await t.expect(toolbar.albumBackAction.visible).ok().expect(toolbar.compactAlbumTitle.withText("Images").visible).ok();
+  const compactToolbar = toolbar.sharedAlbumToolbar;
+  await t.expect(compactToolbar.find(".action-album-search").visible).ok();
+  await t.expect(compactToolbar.find(".action-sort").visible).ok();
+  await t.expect(compactToolbar.find(".action-album-view").visible).ok();
+  await t.expect(compactToolbar.find(".action-menu__btn").visible).ok();
 });
 
 test.meta("testID", "albums-search-005").meta({ type: "short", mode: "public" })("Common: Show the new cover after changing it in the photo viewer", async (t) => {

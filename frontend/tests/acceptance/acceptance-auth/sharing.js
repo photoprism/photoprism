@@ -84,14 +84,12 @@ test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view,
   await t.expect(album.headerTitle.withText("Christmas").visible).ok();
   await t.expect(toolbar.albumCoverToolbar.visible).ok().expect(toolbar.albumSortAction.visible).ok().expect(toolbar.albumSearchAction.exists).notOk();
 
-  await t.navigateTo(`/library/albums/${FirstAlbumUid}/view?q=private:true`);
-  await t.expect(album.headerTitle.withText("Christmas").visible).ok();
-  await photo.checkPhotoVisibility(publicPhoto, true);
-  await photo.checkPhotoVisibility(privatePhoto, false);
-
-  await t.navigateTo(`/library/albums/${FirstAlbumUid}/view?q=private:true%20uid:${privatePhoto}`);
-  await t.expect(album.headerTitle.withText("Christmas").visible).ok();
-  await t.expect(album.emptyResults.visible).ok().expect(photo.results.count).eql(0);
+  const forbiddenSearch = Selector(".p-notify__text").withText("Unable to do that");
+  for (const q of ["private:true", `private:true%20uid:${privatePhoto}`]) {
+    await t.navigateTo(`/library/albums/${FirstAlbumUid}/view?q=${q}`);
+    await t.expect(album.headerTitle.withText("Christmas").visible).ok();
+    await t.expect(forbiddenSearch.visible).ok().expect(photo.results.count).eql(0);
+  }
 
   await t.navigateTo(url);
 
@@ -155,7 +153,8 @@ test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view,
     .notOk();
 
   await toolbar.openUrl("/s/2t6124pb6d/holiday");
-  await t.expect(toolbar.sharedAlbumToolbar.visible).ok().expect(toolbar.sortAction.exists).notOk();
+  await t.expect(toolbar.sharedAlbumToolbar.visible).ok();
+  await t.expect(toolbar.albumSortAction.visible).ok().expect(toolbar.sortAction.count).eql(1);
   await toolbar.openUrl("/s/garden/garden");
   await t.expect(toolbar.sharedAlbumToolbar.visible).ok();
 

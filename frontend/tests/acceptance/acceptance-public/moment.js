@@ -209,7 +209,7 @@ test.meta("testID", "moments-005").meta({ type: "short", mode: "public" })(
   }
 );
 
-test.meta("testID", "albums-search-004").meta({ type: "short", mode: "public" })("Common: Limit title searches to the France 2017 moment", async (t) => {
+test.meta("testID", "moments-006").meta({ type: "short", mode: "public" })("Common: Limit title searches to the France 2017 moment", async (t) => {
   const bonifacio = "pqmxlr6ze5u9jjig";
   const outsidePhoto = "pqmxlr12pi8arvey";
 

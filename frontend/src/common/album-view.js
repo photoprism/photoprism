@@ -1,30 +1,8 @@
-// AlbumSortOptions defines temporary album ordering independently of saved album settings.
-export const AlbumSortOptions = [
-  { value: "newest", label: "Date Taken", reversible: true, descending: true },
-  { value: "title", label: "Title", reversible: true, descending: false },
-  { value: "name", label: "File Name", reversible: true, descending: false },
-  { value: "size", label: "File Size", reversible: true, descending: true },
-  { value: "duration", label: "Video Duration", reversible: true, descending: true },
-  { value: "added", label: "Recently Added" },
-  { value: "edited", label: "Recently Edited" },
-  { value: "relevance", label: "Most Relevant" },
-];
+import { normalizeSort, photoOptions } from "common/sort";
 
-// albumOrder normalizes URL ordering while keeping the saved order as the default.
-export function albumOrder(query, saved = "newest") {
-  const candidate = query.order || saved || "newest";
-  const order = candidate === "oldest" || AlbumSortOptions.some((item) => item.value === candidate) ? candidate : "newest";
-  const option = AlbumSortOptions.find((item) => item.value === order);
-  return { order, reverse: order !== "newest" && !!option?.reversible && query.reverse === "true" };
-}
-
-// nextAlbumOrder selects an order or reverses its active direction.
-export function nextAlbumOrder(value, current) {
-  if (value === "newest") {
-    return { order: current.order === "newest" ? "oldest" : "newest", reverse: false };
-  }
-  const option = AlbumSortOptions.find((item) => item.value === value);
-  return { order: value, reverse: !!option?.reversible && current.order === value && !current.reverse };
+// albumPhotoSort resolves the URL override or the album's saved sort order.
+export function albumPhotoSort(query, saved) {
+  return normalizeSort(query.order || saved, query.order && query.reverse, photoOptions("album"), "newest");
 }
 
 // albumCoverFrame returns the centered cover crop used when sampling the header.
@@ -46,12 +24,13 @@ function albumCoverLuminance(r, g, b) {
 }
 
 // albumCoverAppearance estimates the shade and whether bright detail needs a text outline.
-// The stylesheet scales the shade down for a subtle tint over the cover.
 function albumCoverAppearance(pixels) {
   const limit = 1.05 / 4.5 - 0.05;
   const channels = [0, 0, 0];
+  // Integer weights keep the outline thresholds exact for 8-bit pixels.
+  const brightnessScale = 10_000;
   let lightest = 0;
-  let darkest = 255;
+  let darkest = 255 * brightnessScale;
   if (!pixels.length) {
     return { shade: "0.54", outline: 0 };
   }
@@ -59,7 +38,7 @@ function albumCoverAppearance(pixels) {
     if (pixels[i + 3] < 255) {
       return { shade: "0.54", outline: 0 };
     }
-    const brightness = 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
+    const brightness = 2126 * pixels[i] + 7152 * pixels[i + 1] + 722 * pixels[i + 2];
     lightest = Math.max(lightest, brightness);
     darkest = Math.min(darkest, brightness);
     for (let channel = 0; channel < 3; channel++) {
@@ -67,7 +46,7 @@ function albumCoverAppearance(pixels) {
     }
   }
 
-  const outline = lightest >= 160 && lightest - darkest >= 16 ? 1 : 0;
+  const outline = lightest >= 160 * brightnessScale && lightest - darkest >= 16 * brightnessScale ? 1 : 0;
 
   // readable checks the brightest possible pixel after applying black shading.
   const readable = (opacity) => albumCoverLuminance(...channels.map((value) => value * (1 - opacity))) <= limit;

@@ -14,7 +14,7 @@ describe("sort options", () => {
   it.each(["review", "hidden"])("limits special options on %s", (route) => {
     expect(photoOptions(route).map((item) => item.value)).toEqual(["newest", "title", "name", "size", "duration", "added", "edited"]);
   });
-  it.each(["all", "favorites", "videos", "live", "animated", "audio", "private", "unsorted", "media", "places_browse"])("keeps relevance and similarity on %s", (route) => {
+  it.each(["all", "album", "favorites", "videos", "live", "animated", "audio", "private", "unsorted", "media", "places_browse"])("keeps relevance and similarity on %s", (route) => {
     expect(photoOptions(route)).toEqual(photos);
   });
   it("offers search and archive options on the matching pages", () => {

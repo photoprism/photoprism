@@ -17,6 +17,7 @@ export default class Page {
     this.year = Selector("div.p-year-select");
     this.searchFiltersAction = Selector(".input-search .action-search-filters");
     this.sharedAlbumToolbar = Selector(".p-album-toolbar");
+    this.albumSortAction = this.sharedAlbumToolbar.find("button.action-sort");
     this.search1 = Selector("div.input-search input");
     this.toolbarTitle = Selector("#p-navigation div.v-toolbar-title");
     this.toolbarSecondTitle = Selector("header.v-toolbar div.v-toolbar-title");
@@ -26,7 +27,6 @@ export default class Page {
     this.listViewAction = Selector("button.action-view-list");
     this.albumSearchAction = Selector(".action-album-search");
     this.albumSearchInput = Selector(".album-search-field input");
-    this.albumSortAction = Selector(".action-album-sort");
     this.albumViewAction = Selector(".action-album-view");
     this.albumCoverToolbar = Selector(".album-toolbar--cover");
     this.albumBackAction = Selector(".album-back-link");
@@ -41,17 +41,6 @@ export default class Page {
     }
     await t.typeText(this.albumSearchInput, query, { replace: true }).pressKey("enter");
     await notifies.waitForSearchToFinish(8000);
-  }
-
-  // albumSortOption returns the given album sort menu item.
-  albumSortOption(order) {
-    return Selector(`.action-album-sort-${order}`);
-  }
-
-  // sortAlbum selects an ordering for the current album.
-  async sortAlbum(order) {
-    await t.click(this.albumSortAction).click(this.albumSortOption(order));
-    await notifies.waitForPhotosToLoad(8000);
   }
 
   // openUrl follows a direct link to the fixture.

@@ -206,7 +206,7 @@ test.meta("testID", "folders-006").meta({ type: "short", mode: "public" })(
   }
 );
 
-test.meta("testID", "albums-search-001").meta({ type: "short", mode: "public" })("Common: Keep Images folder search scoped across reload and clear", async (t) => {
+test.meta("testID", "folders-007").meta({ type: "short", mode: "public" })("Common: Keep Images folder search scoped across reload and clear", async (t) => {
   const panorama = "ptgs0e1vf64jjs3k";
   const tower = "pqmxlr12pi8arvey";
   const outsidePhoto = "pqmxlr6ze5u9jjig";

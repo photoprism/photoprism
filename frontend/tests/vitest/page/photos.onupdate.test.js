@@ -318,27 +318,29 @@ describe("page/album/photos.vue onAlbumsUpdated", () => {
     expect(stub.loadMore).toHaveBeenCalledWith(true);
   });
 
-  it("updates the query when the album order changed", async () => {
+  it.each([
+    ["uses the changed saved order", {}],
+    ["preserves a temporary order", { order: "size", reverse: "true", q: "cat" }],
+  ])("%s when the saved order changes", async (_, query) => {
     const stub = newAlbumStub();
+    stub.$route.query = query;
     stub.model.find = vi.fn(() => {
       stub.model.Order = "newest";
       return Promise.resolve(stub.model);
     });
 
-    onAlbumsUpdated.call(stub, "albums.updated", { entities: ["album-1"] });
-    await Promise.resolve();
-
-    expect(stub.search).toHaveBeenCalledTimes(1);
-    expect(stub.updateQuery).not.toHaveBeenCalled();
-    expect(stub.loadMore).not.toHaveBeenCalled();
-  });
-
-  it("preserves a temporary order when the saved order changes", async () => {
-    const stub = newAlbumStub();
-    stub.$route.query = { order: "size", reverse: "true", q: "cat" };
-    stub.model.find = vi.fn(() => { stub.model.Order = "newest"; return Promise.resolve(stub.model); });
     await onAlbumsUpdated.call(stub, "albums.updated", { entities: ["album-1"] });
-    expect(stub.search).not.toHaveBeenCalled();
+
+    expect(stub.model.find).toHaveBeenCalledWith(stub.uid);
+    expect(stub.model.Order).toBe("newest");
+    expect(stub.updateQuery).not.toHaveBeenCalled();
+    if (query.order) {
+      expect(stub.search).not.toHaveBeenCalled();
+      expect(stub.loadMore).toHaveBeenCalledWith(true);
+    } else {
+      expect(stub.search).toHaveBeenCalledOnce();
+      expect(stub.loadMore).not.toHaveBeenCalled();
+    }
   });
 
   it("queues metadata changes while photos are loading", () => {
@@ -455,7 +457,7 @@ describe("page/album/photos.vue loadAlbum", () => {
 });
 
 describe("page/album/photos.vue search lifecycle", () => {
-  const { search, searchParams, loadMore, sortOrder, sortReverse } = PAlbumPhotos.methods;
+  const { search, searchParams, loadMore, currentSort } = PAlbumPhotos.methods;
 
   afterEach(() => vi.restoreAllMocks());
 
@@ -468,15 +470,15 @@ describe("page/album/photos.vue search lifecycle", () => {
       $route: { query: { order, reverse: "true" } },
       $view: { isHidden: () => false }, $notify: { warn: vi.fn(), info: vi.fn() },
       $gettext: (message) => message,
-      sortOrder, sortReverse, searchParams, reset: vi.fn(), hideExpansionPanel: vi.fn(),
+      currentSort, searchParams, reset: vi.fn(), hideExpansionPanel: vi.fn(),
     };
   }
 
-  it.each(["newest", "oldest"])("omits reverse when requesting Date Taken (%s)", async (order) => {
+  it.each([["newest", "oldest"], ["oldest", "newest"]])("normalizes reversed %s to %s without sending reverse", async (order, normalizedOrder) => {
     const stub = searchState(order);
     const request = vi.spyOn(Photo, "search").mockResolvedValue({ count: 0, models: [] });
     await search.call(stub);
-    expect(request.mock.calls[0][0]).toMatchObject({ s: stub.uid, q: "cat", order });
+    expect(request.mock.calls[0][0]).toMatchObject({ s: stub.uid, q: "cat", order: normalizedOrder });
     expect(request.mock.calls[0][0]).not.toHaveProperty("reverse");
     expect(stub.results).toEqual([]);
     expect(stub.searchFailed).toBe(false);
