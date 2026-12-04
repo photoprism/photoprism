@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-03 12:10+0000\n"
+"PO-Revision-Date: 2026-12-04 08:52+0000\n"
 "Last-Translator: \n"
 "Language-Team: Kurdish <https://translate.photoprism.app/projects/photoprism/frontend/ku/>\n"
 "Language: ckb\n"
@@ -876,7 +876,7 @@ msgstr "خلیسکێنەی کارۆسێل {0} لە {1}"
 
 #: src/component/lightbox.vue:139 src/component/lightbox.vue:140
 msgid "Cast"
-msgstr "ستاری ئەکتەران"
+msgstr "پەخشکردن"
 
 #: src/component/album/edit/dialog.vue:59 src/component/photo/toolbar.vue:291
 #: src/page/albums.vue:91
@@ -3122,7 +3122,7 @@ msgstr "لە کاتی بەکارهێنانی وێبگەڕی دێسکتۆپدا،
 
 #: src/page/settings/general.vue:449
 msgid "Open on Hover"
-msgstr "لەسەر مۆبایل: لەسەر مۆبایل: لەسەر مۆبایل: لەسەر مۆبایل: لەسەر مۆبایل: لەسەر"
+msgstr "کردنەوە بە دانانی نیشانە"
 
 #: src/options/options.js:453
 msgid "Orange"
@@ -4553,7 +4553,7 @@ msgstr "نەزانراو"
 
 #: src/page/auth/consent.vue:129
 msgid "Unknown App"
-msgstr "سەرنووس: ئەم بابەتە لەلایەن نووسەرەوە نەنووسراوە، بەڵکو لەلایەن سیستەمەوە"
+msgstr "ئەپی نەزانراو"
 
 #: src/page/photos.vue:437
 msgid "Unknown location"
