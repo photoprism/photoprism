@@ -257,3 +257,22 @@ func newRedirectServer(t *testing.T) *atomic.Int32 {
 
 	return hits
 }
+
+// newFlakyServer starts a TLS test server as the hub endpoint that, for as many requests as failures
+// specifies, closes the connection after reading the body, and returns it to read the received bodies.
+func newFlakyServer(t *testing.T, failures int) *flakyServer {
+	t.Helper()
+
+	flaky := &flakyServer{failures: failures}
+	server := httptest.NewTLSServer(flaky)
+	t.Cleanup(server.Close)
+
+	prevTransport := http.DefaultTransport
+	t.Cleanup(restoreBaseURL(t))
+	t.Cleanup(func() { http.DefaultTransport = prevTransport })
+
+	http.DefaultTransport = server.Client().Transport
+	SetBaseURL(server.URL)
+
+	return flaky
+}

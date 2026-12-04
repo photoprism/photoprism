@@ -92,3 +92,20 @@ func TestSendFeedback_Redirect(t *testing.T) {
 	assert.ErrorContains(t, sendErr, fmt.Sprintf("(error %d)", http.StatusTemporaryRedirect))
 	assert.Equal(t, int32(0), hits.Load())
 }
+
+func TestSendFeedback_SentOnce(t *testing.T) {
+	frm, err := form.NewFeedback(Feedback{Category: "Bug Report", Message: "I found a new bug", UserEmail: "test@example.com"})
+	require.NoError(t, err)
+
+	flaky := newFlakyServer(t, requestAttempts)
+	c := NewConfig("test", filepath.Join(t.TempDir(), "hub.yml"), "zqkunt22r0bewti9", "test", "PhotoPrism/Test", "test")
+	c.Key = "f60f5b25d59c397989e3cd374f81cdd7710a4fca"
+
+	sendErr := c.SendFeedback(frm)
+	require.Error(t, sendErr)
+	assert.NotContains(t, sendErr.Error(), "ContentLength")
+
+	bodies := flaky.Bodies()
+	require.Len(t, bodies, 1)
+	assert.Contains(t, bodies[0], "I found a new bug")
+}

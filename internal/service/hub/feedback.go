@@ -95,14 +95,7 @@ func (c *Config) SendFeedback(frm form.Feedback) (err error) {
 
 	var r *http.Response
 
-	for range 3 {
-		// #nosec G704 endpointUrl is validated with ValidateServiceURL.
-		r, err = client.Do(req)
-
-		if err == nil {
-			break
-		}
-	}
+	r, err = sendRequest(client, req)
 
 	if err != nil {
 		return requestError(err)

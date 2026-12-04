@@ -266,14 +266,7 @@ func (c *Config) ReSync(token string) (err error) {
 	var r *http.Response
 
 	// Send request.
-	for range 3 {
-		// #nosec G704 endpointUrl is validated with ValidateServiceURL.
-		r, err = client.Do(req)
-
-		if err == nil {
-			break
-		}
-	}
+	r, err = sendRequest(client, req)
 
 	// Ok?
 	if err != nil {
