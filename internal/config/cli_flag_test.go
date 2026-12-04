@@ -221,6 +221,40 @@ func TestCliFlag_DefaultSecret(t *testing.T) {
 	})
 }
 
+func TestCliFlag_DefaultUrl(t *testing.T) {
+	urlFlag := func(value string) CliFlag {
+		return CliFlag{Flag: &cli.StringFlag{Name: "url-default", Usage: "`URL`", Value: value}}
+	}
+	t.Run("Credentials", func(t *testing.T) {
+		result := urlFlag("http://proxyuser:DefaultUrlMarker@proxy.example.com:3128/?token=DefaultUrlToken&mode=x").Default()
+		assert.NotContains(t, result, "DefaultUrlMarker")
+		assert.NotContains(t, result, "DefaultUrlToken")
+		assert.Contains(t, result, "proxy.example.com:3128")
+		assert.Contains(t, result, "mode=x")
+	})
+	t.Run("Unchanged", func(t *testing.T) {
+		for _, value := range []string{"https://my.photoprism.app/", "http://localhost:11434/api/generate", "https://portal.${PHOTOPRISM_CLUSTER_DOMAIN}", "photoprism", ""} {
+			assert.Equal(t, value, urlFlag(value).Default())
+		}
+	})
+}
+
+func TestRedactedDefaultUrl(t *testing.T) {
+	t.Run("Credentials", func(t *testing.T) {
+		result := redactedDefaultUrl("https://user:RedactedDefaultMarker@vision.example.com/api?key=RedactedDefaultKey")
+		assert.NotContains(t, result, "RedactedDefaultMarker")
+		assert.NotContains(t, result, "RedactedDefaultKey")
+		assert.Contains(t, result, "vision.example.com/api")
+	})
+	t.Run("NoScheme", func(t *testing.T) {
+		assert.Equal(t, RedactedOptionMarker, redactedDefaultUrl("user:RedactedDefaultMarker@proxy.example.com:3128"))
+	})
+	t.Run("NotUrl", func(t *testing.T) {
+		assert.Equal(t, "localhost:2342", redactedDefaultUrl("localhost:2342"))
+		assert.Equal(t, "", redactedDefaultUrl(""))
+	})
+}
+
 func TestCliFlag_EnvVar(t *testing.T) {
 	hasDefault := CliFlag{
 		Flag: &cli.StringFlag{

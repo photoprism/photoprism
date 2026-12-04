@@ -7,6 +7,7 @@ import (
 
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/list"
 )
 
@@ -51,11 +52,10 @@ func (f CliFlags) ApplyDocDefaults() {
 	}
 }
 
-// Default returns the documented default value of the flag, never the
-// runtime value urfave/cli writes back into f.Value once an environment
-// variable or CLI argument has been applied. Secret flags collapse to
-// DocDefault (or "") regardless of any source-code default so generated
-// docs and config reports stay stable across deployments.
+// Default returns the documented default value of the flag, never the runtime value urfave/cli writes back
+// into f.Value once an environment variable or CLI argument has been applied. Secret flags collapse to
+// DocDefault (or ""), and a URL default has its credentials masked, so generated docs and config reports
+// stay stable across deployments and carry no credentials.
 func (f CliFlag) Default() string {
 	if f.Secret || f.DocDefault != "" {
 		return f.DocDefault
@@ -64,10 +64,20 @@ func (f CliFlag) Default() string {
 	text := f.Flag.GetDefaultText()
 
 	if unquoted, err := strconv.Unquote(text); err == nil {
-		return unquoted
+		text = unquoted
 	}
 
-	return text
+	return redactedDefaultUrl(text)
+}
+
+// redactedDefaultUrl masks the user info and credential parameters of URLs in a default, leaving the rest,
+// such as a placeholder that is not a valid URL, unchanged. User info without a scheme is masked as a whole.
+func redactedDefaultUrl(s string) string {
+	if strings.Contains(s, "@") && !strings.Contains(s, "://") {
+		return RedactedOptionMarker
+	}
+
+	return clean.UriRedactedText(s)
 }
 
 // Hidden checks if the flag is hidden.
