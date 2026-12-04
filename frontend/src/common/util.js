@@ -79,15 +79,8 @@ const sanitizeHtmlOptions = Object.freeze({
   allowProtocolRelative: false,
   parseStyleAttributes: false,
   transformTags: {
-    a: (tagName, attribs) => {
-      const nextAttribs = { ...attribs };
-
-      if (nextAttribs.target === "_blank") {
-        nextAttribs.rel = "noopener noreferrer";
-      }
-
-      return { tagName, attribs: nextAttribs };
-    },
+    // Links always get rel="noopener noreferrer", replacing a supplied value, whatever their target.
+    a: (tagName, attribs) => ({ tagName, attribs: { ...attribs, rel: "noopener noreferrer" } }),
   },
 });
 
