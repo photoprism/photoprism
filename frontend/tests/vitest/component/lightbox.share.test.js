@@ -9,7 +9,7 @@ import Thumb from "model/thumb";
 const slideHash = "a".repeat(40);
 
 // setup mounts the Lightbox with its real menu and confirmation components.
-async function setup(type = "image", name = "beach.jpg", canDownload = true) {
+async function setup(type = "image", name = "beach.jpg", canDownload = true, mime = "") {
   const notify = { error: vi.fn() };
   const wrapper = mount(Lightbox, {
     global: {
@@ -31,7 +31,7 @@ async function setup(type = "image", name = "beach.jpg", canDownload = true) {
       mocks: { $notify: notify, $util: Util },
     },
   });
-  const model = new Thumb({ UID: "ps6sg6be2lvl0yh7", Hash: slideHash, Type: type, OriginalName: name });
+  const model = new Thumb({ UID: "ps6sg6be2lvl0yh7", Hash: slideHash, Type: type, OriginalName: name, Mime: mime });
   const loadPhoto = vi.spyOn(model, "loadPhoto");
   await wrapper.setData({ visible: true, canDownload, model, menuElement: document.createElement("button") });
   const openMenu = async () => {
@@ -54,7 +54,7 @@ let wrapper;
 beforeEach(() => {
   share = vi.fn().mockResolvedValue(undefined);
   canShare = vi.fn().mockReturnValue(true);
-  fetchMedia = vi.fn().mockResolvedValue(mediaResponse("image/jpeg"));
+  fetchMedia = vi.fn().mockImplementation(async () => mediaResponse("image/jpeg"));
   vi.stubGlobal("isSecureContext", true);
   vi.stubGlobal("navigator", { canShare, share });
   vi.stubGlobal("fetch", fetchMedia);
@@ -77,6 +77,68 @@ describe("Lightbox share", () => {
     await wrapper.get(".action-share").trigger("click");
     expect(share).toHaveBeenCalledExactlyOnceWith({ files: [expect.objectContaining({ name: "beach.jpg", type: "image/jpeg", size: 5 })] });
     expect(wrapper.findComponent(ConfirmDialog).props("visible")).toBe(false);
+  });
+
+  it("preloads only a JPEG when opening the menu for a still GIF", async () => {
+    const ctx = await setup("image", "cat.gif", true, "image/gif");
+    wrapper = ctx.wrapper;
+    await ctx.openMenu();
+    expect(fetchMedia).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\/t\/[^/]+\/[^/]*\/fit_\d+\?filename=1$/), expect.any(Object));
+    expect(wrapper.vm.shareFile).toMatchObject({ name: "cat.jpg", type: "image/jpeg" });
+  });
+
+  it.each(["shareLoading", "shareInProgress"])("blocks a direct onShare call while %s is set", async (guard) => {
+    const ctx = await setup();
+    wrapper = ctx.wrapper;
+    await ctx.openMenu();
+    expect(wrapper.vm.shareFile).toBeInstanceOf(File);
+    expect(wrapper.vm.isCurrentShare(wrapper.vm.shareJob)).toBe(true);
+    await wrapper.setData({ [guard]: true });
+    await wrapper.vm.onShare();
+    expect(share).not.toHaveBeenCalled();
+  });
+
+  it("aborts share preparation and clears the job when onChange switches slides", async () => {
+    const ctx = await setup();
+    wrapper = ctx.wrapper;
+    await ctx.openMenu();
+    const { controller } = wrapper.vm.shareJob;
+    const next = new Thumb({ UID: "ps6sg6be2lvl0yh8", Type: "image", OriginalName: "next.jpg" });
+    await wrapper.setData({ index: 0, models: [wrapper.vm.model, next] });
+    await wrapper.setData({ lightbox: { pswp: { currIndex: 1 } } });
+    try {
+      wrapper.vm.onChange();
+      expect(wrapper.vm.model.UID).toBe(next.UID);
+      expect(controller.signal.aborted).toBe(true);
+      expect(wrapper.vm.shareJob).toBeNull();
+      expect(wrapper.vm.shareFile).toBeNull();
+    } finally {
+      await wrapper.setData({ lightbox: null });
+    }
+  });
+
+  it("resets a pending browser share and ignores its completion during the next share", async () => {
+    const ctx = await setup();
+    wrapper = ctx.wrapper;
+    const first = Promise.withResolvers();
+    const second = Promise.withResolvers();
+    share.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    await ctx.openMenu();
+    const firstShare = wrapper.vm.onShare();
+    expect(wrapper.vm.shareInProgress).toBe(true);
+    wrapper.vm.resetShare();
+    expect(wrapper.vm.shareInProgress).toBe(false);
+
+    wrapper.vm.prepareShare();
+    await flushPromises();
+    const secondShare = wrapper.vm.onShare();
+    expect(share).toHaveBeenCalledTimes(2);
+    first.resolve();
+    await firstShare;
+    expect(wrapper.vm.shareInProgress).toBe(true);
+    second.resolve();
+    await secondShare;
+    expect(wrapper.vm.shareInProgress).toBe(false);
   });
 
   it.each(["denied", "unsupported", "insecure", "mime refused"])("hides Share when %s", async (reason) => {

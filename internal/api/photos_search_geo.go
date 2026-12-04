@@ -73,7 +73,13 @@ func SearchGeo(router *gin.RouterGroup) {
 		}
 
 		// Find matching pictures.
-		photos, err := search.UserPhotosGeo(frm, s)
+		view := clean.Token(c.Param("format")) == "view"
+		var photos search.GeoResults
+		if view {
+			photos, err = search.UserPhotosGeoViewer(frm, s)
+		} else {
+			photos, err = search.UserPhotosGeo(frm, s)
+		}
 
 		// Ok?
 		if err != nil {
@@ -91,10 +97,9 @@ func SearchGeo(router *gin.RouterGroup) {
 		var resp []byte
 
 		// Render JSON response.
-		switch clean.Token(c.Param("format")) {
-		case "view":
+		if view {
 			resp, err = photos.ViewerJSON(SessionContentUri(s), conf.ApiUri(), SessionPreviewToken(s), SessionDownloadToken(s))
-		default:
+		} else {
 			resp, err = photos.GeoJSON()
 		}
 

@@ -3437,6 +3437,7 @@ export default {
       this.shareJob = null;
       this.shareFile = null;
       this.shareLoading = false;
+      this.shareInProgress = false;
       this.shareConfirm = false;
     },
     // onShare shares a prepared File immediately or waits for the current media request.
@@ -3484,7 +3485,9 @@ export default {
           }
         }
       } finally {
-        this.shareInProgress = false;
+        if (this.shareJob === job) {
+          this.shareInProgress = false;
+        }
       }
     },
     // onShareCancel lets the confirmation dialog consume Escape before clearing its guard.

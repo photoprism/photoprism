@@ -22,6 +22,7 @@ import (
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
 func TestThumbDownloadName(t *testing.T) {
@@ -230,6 +231,58 @@ func TestGetThumb_Download(t *testing.T) {
 		w := request(jpg.FileHash, "tile_500", "?download=1&name=file")
 		require.Equal(t, http.StatusOK, w.Code)
 		assert.Equal(t, `attachment; filename="IMG_1234_tile_500.jpg"`, w.Header().Get("Content-Disposition"))
+	})
+	t.Run("CachedFilename", func(t *testing.T) {
+		f := addFile(t, entity.RootOriginals, "thumb-download/indexed.jpg", "jpg", NewTestJpeg(t, 1600, 1198))
+		require.NoError(t, f.Update("OriginalName", "camera/upload.jpg"))
+		settings := conf.Settings()
+		previous := settings.Download.Name
+		t.Cleanup(func() { settings.Download.Name = previous })
+		settings.Download.Name = customize.DownloadNameFile
+
+		cold := request(f.FileHash, "fit_720", "?filename=1")
+		require.Equal(t, http.StatusOK, cold.Code)
+		assert.Equal(t, `attachment; filename="indexed_fit_720.jpg"`, cold.Header().Get("Content-Disposition"))
+		assert.Equal(t, header.CacheControlNoStore, cold.Header().Get(header.CacheControl))
+
+		cached, ok := get.ThumbCache().Get(CacheKey("thumbs", f.FileHash, "fit_720"))
+		require.True(t, ok)
+		require.NoError(t, os.Remove(photoprism.FileName(f.FileRoot, f.FileName)))
+		settings.Download.Name = customize.DownloadNameOriginal
+
+		for _, source := range []string{"Memory", "Disk"} {
+			t.Run(source, func(t *testing.T) {
+				if source == "Disk" {
+					get.ThumbCache().Flush()
+				}
+				w := request(f.FileHash, "fit_720", "?filename=1")
+				require.Equal(t, http.StatusOK, w.Code)
+				assert.Equal(t, "image/jpeg", w.Header().Get("Content-Type"))
+				assert.Equal(t, `attachment; filename="upload_fit_720.jpg"`, w.Header().Get("Content-Disposition"))
+				assert.Equal(t, header.CacheControlNoStore, w.Header().Get(header.CacheControl))
+				assert.Equal(t, cold.Body.Bytes(), w.Body.Bytes())
+				var indexed entity.File
+				require.NoError(t, entity.Db().First(&indexed, f.ID).Error)
+				assert.False(t, indexed.FileMissing)
+			})
+		}
+
+		const unindexedHash = "3cad9168fa6acc5c5c2965ddf6ec465ca42fd010"
+		get.ThumbCache().SetDefault(CacheKey("thumbs", unindexedHash, "fit_720"), cached)
+		w := request(unindexedHash, "fit_720", "?filename=1")
+		require.Equal(t, http.StatusOK, w.Code)
+		assert.Empty(t, w.Header().Get("Content-Disposition"))
+		assert.Equal(t, header.CacheControlNoStore, w.Header().Get(header.CacheControl))
+		assert.Equal(t, cold.Body.Bytes(), w.Body.Bytes())
+
+		const aliasHash = "3cad9168fa6acc5c5c2965ddf6ec465ca42fd011"
+		require.NoError(t, heic.Update("FileHash", aliasHash))
+		require.NoError(t, f.Update("FilePrimary", true))
+		get.ThumbCache().SetDefault(CacheKey("thumbs", aliasHash, "fit_720"), cached)
+		w = request(aliasHash, "fit_720", "?filename=1")
+		require.Equal(t, http.StatusOK, w.Code)
+		assert.Equal(t, `attachment; filename="upload_fit_720.jpg"`, w.Header().Get("Content-Disposition"))
+		assert.Equal(t, cold.Body.Bytes(), w.Body.Bytes())
 	})
 	t.Run("PngSource", func(t *testing.T) {
 		w := request(preview.FileHash, "fit_720", "?download=1&name=original")

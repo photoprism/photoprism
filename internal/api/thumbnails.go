@@ -20,6 +20,7 @@ import (
 	"github.com/photoprism/photoprism/internal/thumb/crop"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
 // GetThumb returns a thumbnail image matching the file hash, crop area, and type.
@@ -42,6 +43,7 @@ import (
 //	@Param			size			path	string	true	"thumbnail size; sizes above the server limit are reduced"	Enums(tile_50, tile_100, left_224, right_224, tile_224, tile_500, fit_720, tile_1080, fit_1280, fit_1600, fit_1920, fit_2048, fit_2560, fit_3840, fit_4096, fit_5120, fit_7680, fit_15360)
 //	@Param			download		query	string	false	"returns the thumbnail as an attachment named <stem>_<size> with the extension of the thumbnail, or after the crop size for a cropped thumbnail; placeholders then use 400, 404, or 500"
 //	@Param			name			query	string	false	"attachment name type (file, share, original)"
+//	@Param			filename		query	string	false	"set to 1 to request a download name for a non-cropped thumbnail while retaining normal preview cache lookup"
 //	@Router			/api/v1/t/{thumb}/{token}/{size} [get]
 func GetThumb(router *gin.RouterGroup) {
 	router.GET("/t/:thumb/:token/:size", func(c *gin.Context) {
@@ -103,6 +105,12 @@ func GetThumb(router *gin.RouterGroup) {
 			return
 		}
 
+		withName := !attachment && c.Query("filename") == "1"
+		if withName {
+			// The configured naming preference can change without changing the thumbnail.
+			c.Header(header.CacheControl, header.CacheControlNoStore)
+		}
+
 		if size.Uncached() && !conf.ThumbUncached() {
 			sizeName, size = thumb.Find(conf.ThumbSizePrecached())
 
@@ -126,7 +134,7 @@ func GetThumb(router *gin.RouterGroup) {
 		// That mapping only depends on the file, so the entry stays valid.
 		cacheKey := CacheKey("thumbs", fileHash, string(sizeName))
 
-		// Downloads are named from the indexed file, so they skip the cache.
+		// Explicit downloads resolve the original before serving a thumbnail.
 		if cacheData, ok := cache.Get(cacheKey); ok && !attachment {
 			log.Tracef("api: cache hit for %s [%s]", cacheKey, time.Since(start))
 
@@ -140,9 +148,7 @@ func GetThumb(router *gin.RouterGroup) {
 				return
 			}
 
-			// Add HTTP cache header.
-			AddImmutableCacheHeader(c)
-			c.File(cached.FileName)
+			sendCachedThumb(c, cached.FileName, fileHash, sizeName, withName)
 
 			return
 		}
@@ -150,11 +156,7 @@ func GetThumb(router *gin.RouterGroup) {
 		// Return existing thumbs straight away.
 		if !attachment {
 			if fileName, err := size.ResolvedName(fileHash, conf.ThumbCachePath()); err == nil {
-				// Add HTTP cache header.
-				AddImmutableCacheHeader(c)
-
-				// Return requested content.
-				c.File(fileName)
+				sendCachedThumb(c, fileName, fileHash, sizeName, withName)
 				return
 			}
 		}
@@ -167,12 +169,9 @@ func GetThumb(router *gin.RouterGroup) {
 			return
 		}
 
-		// Find supported preview image if media file is not a JPEG or PNG.
-		if f.NoJpeg() && f.NoPng() {
-			if f, err = query.FileByPhotoUID(f.PhotoUID); err != nil {
-				abortThumb(c, attachment, http.StatusNotFound, fileIconSvg)
-				return
-			}
+		if f, err = thumbPreviewFile(f); err != nil {
+			abortThumb(c, attachment, http.StatusNotFound, fileIconSvg)
+			return
 		}
 
 		// Return SVG icon as placeholder if file has errors.
@@ -239,15 +238,40 @@ func GetThumb(router *gin.RouterGroup) {
 		log.Debugf("cached %s [%s]", cacheKey, time.Since(start))
 
 		// Add HTTP cache header.
-		AddImmutableCacheHeader(c)
+		if !withName {
+			AddImmutableCacheHeader(c)
+		}
 
 		// Return requested content.
-		if attachment {
+		if attachment || withName {
 			c.FileAttachment(thumbName, thumbDownloadName(f, DownloadName(c), sizeName, thumbName))
 		} else {
 			c.File(thumbName)
 		}
 	})
+}
+
+// sendCachedThumb serves a cached thumbnail and optionally names it using index metadata alone.
+func sendCachedThumb(c *gin.Context, fileName, fileHash string, sizeName thumb.Name, withName bool) {
+	if !withName {
+		AddImmutableCacheHeader(c)
+	} else if f, err := query.FileByHash(fileHash); err == nil {
+		if f, err = thumbPreviewFile(f); err == nil && f.FileError == "" {
+			c.FileAttachment(fileName, thumbDownloadName(f, DownloadName(c), sizeName, fileName))
+			return
+		}
+	}
+
+	c.File(fileName)
+}
+
+// thumbPreviewFile selects the indexed preview for files other than JPEG and PNG.
+func thumbPreviewFile(f *entity.File) (*entity.File, error) {
+	if f.NoJpeg() && f.NoPng() {
+		return query.FileByPhotoUID(f.PhotoUID)
+	}
+
+	return f, nil
 }
 
 // abortThumb sends a placeholder icon, with the given status code only if the thumbnail was requested as a download.

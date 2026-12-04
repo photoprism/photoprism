@@ -18,10 +18,10 @@ export function viewerShareMedia(slide, { config, shortVideoDuration }) {
   const name = Util.stripBidiControls((slide.OriginalName || "").split(/[\\/]/).pop()).trim();
   const dot = name.lastIndexOf(".");
   const basename = (dot > 0 ? name.slice(0, dot) : name) || "photo";
-  const gif = slide.Type !== media.Live && (/\.gif$/i.test(name) || slide.Mime === "image/gif");
-  const animated = slide.Type === media.Animated || gif;
+  const animated = slide.Type === media.Animated;
 
   if (slide.Type === media.Video || animated) {
+    const gif = /\.gif$/i.test(name) || slide.Mime === "image/gif";
     const url = Util.videoFormatUrl(slide.Hash, media.FormatAvc);
     // Keep the fetch on the application origin when playback is served through a CDN.
     const path = config.videoUri && url.startsWith(config.videoUri + "/") ? config.apiUri + url.slice(config.videoUri.length) : url;
@@ -45,20 +45,43 @@ export function viewerShareMedia(slide, { config, shortVideoDuration }) {
   return {
     name: basename + ".jpg",
     type: "image/jpeg",
-    url: `${config.apiUri}/t/${slide.PreviewHash || slide.Hash}/${config.previewToken}/${size.size}`,
+    url: `${config.apiUri}/t/${slide.PreviewHash || slide.Hash}/${config.previewToken}/${size.size}?filename=1`,
     preload: true,
   };
+}
+
+// jpegAttachmentName reads the thumbnail server's attachment name and returns a safe JPEG basename.
+function jpegAttachmentName(disposition) {
+  if (!disposition) {
+    return "";
+  }
+
+  const encoded = disposition.match(/^attachment;\s*filename\*=UTF-8''([^;\s]+)$/i)?.[1];
+  let name = disposition.match(/^attachment;\s*filename="([^"]*)"$/i)?.[1] || "";
+  if (encoded) {
+    try {
+      // Gin encodes UTF-8 filenames with Go's QueryEscape.
+      name = decodeURIComponent(encoded.replace(/\+/g, " "));
+    } catch {
+      return "";
+    }
+  }
+
+  const basename = Util.stripBidiControls(name.split(/[\\/]/).pop()).replace(/[:*?"<>|]/g, "_").trim();
+  const stem = basename.replace(/\.[^.]*$/, "").replace(/^[.\s]+|[.\s]+$/g, "");
+  return stem ? stem + ".jpg" : "";
 }
 
 // loadViewerShareFile fetches and validates the rendition before building its share payload.
 export async function loadViewerShareFile(rendition, signal) {
   const response = await fetch(rendition.url, { signal });
-  if (!response.ok || response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== rendition.type) {
+  if (!response.ok || response.headers.has("X-Photoprism-Placeholder") || response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== rendition.type) {
     throw new Error("Invalid share rendition");
   }
   const blob = await response.blob();
   if (!blob.size) {
     throw new Error("Empty share rendition");
   }
-  return new File([blob], rendition.name, { type: rendition.type });
+  const name = rendition.type === "image/jpeg" ? jpegAttachmentName(response.headers.get("content-disposition")) : "";
+  return new File([blob], name || rendition.name, { type: rendition.type });
 }

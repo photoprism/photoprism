@@ -33,6 +33,11 @@ func UserPhotosViewerResults(frm form.SearchPhotos, sess *entity.Session, conten
 // URLs.
 func (m *Photo) ViewerResult(contentUri, apiUri, previewToken, downloadToken string) viewer.Result {
 	mediaHash, mediaCodec, mediaMime, width, height := m.MediaInfo()
+	var originalName string
+	if downloadToken != "" {
+		originalName = m.viewerOriginalName()
+	}
+
 	return viewer.Result{
 		UID:          m.PhotoUID,
 		Type:         m.PhotoType,
@@ -49,7 +54,7 @@ func (m *Photo) ViewerResult(contentUri, apiUri, previewToken, downloadToken str
 		Duration:     m.PhotoDuration,
 		Width:        width,
 		Height:       height,
-		OriginalName: m.viewerOriginalName(),
+		OriginalName: originalName,
 		Hash:         mediaHash,
 		Codec:        mediaCodec,
 		Mime:         mediaMime,
@@ -110,6 +115,11 @@ func (m PhotoResults) ViewerResults(contentUri, apiUri, previewToken, downloadTo
 // ViewerResult converts a geographic search hit into the viewer DTO, reusing
 // the thumbnail and download helpers so photos and map results stay aligned.
 func (m GeoResult) ViewerResult(contentUri, apiUri, previewToken, downloadToken string) viewer.Result {
+	var originalName string
+	if downloadToken != "" {
+		originalName = viewerFileName(m.OriginalName, m.FileName)
+	}
+
 	return viewer.Result{
 		UID:          m.PhotoUID,
 		Type:         m.PhotoType,
@@ -126,7 +136,7 @@ func (m GeoResult) ViewerResult(contentUri, apiUri, previewToken, downloadToken 
 		Duration:     m.PhotoDuration,
 		Width:        m.FileWidth,
 		Height:       m.FileHeight,
-		OriginalName: viewerFileName(m.OriginalName, m.FileName),
+		OriginalName: originalName,
 		Hash:         m.FileHash,
 		Codec:        m.FileCodec,
 		Mime:         m.FileMime,
