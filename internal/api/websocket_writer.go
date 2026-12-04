@@ -76,6 +76,7 @@ func wsRelease(connId string) {
 	delete(wsAuth.rid, connId)
 	delete(wsAuth.user, connId)
 	delete(wsAuth.client, connId)
+	delete(wsAuth.scope, connId)
 }
 
 // wsSessionClient returns the client a session authenticates and its role, using the same predicate
@@ -104,18 +105,50 @@ func wsSessionUser(s *entity.Session) entity.User {
 	return *u
 }
 
+// wsSessionScope returns the channels the session scope permits, or nil if the session has no scope.
+func wsSessionScope(s *entity.Session) wsScope {
+	if s == nil || !s.HasScope() {
+		return nil
+	}
+
+	attr := acl.ScopeAttr(s.AuthScope)
+	scope := make(wsScope, len(acl.ChannelScopes))
+
+	for channel, channelScope := range acl.ChannelScopes {
+		scope[channel] = channelScope.Permits(attr)
+	}
+
+	return scope
+}
+
+// Permits reports whether the scope permits events on the channel; a scope permits no channel it does not list.
+func (scope wsScope) Permits(channel acl.Resource) bool {
+	if scope == nil {
+		return true
+	}
+
+	return scope[channel]
+}
+
 // wsDelivery returns the event name a connection receives for the topic, and reports whether the
 // connection is authorized to receive it at all. A client session receives nothing, whatever its
 // account may subscribe to: clients and agents read through the REST API.
-func wsDelivery(topic, sid string, user entity.User, client wsClientRole) (ev string, ok bool) {
+func wsDelivery(topic, sid string, user entity.User, client wsClientRole, scope wsScope) (ev string, ok bool) {
 	ch := strings.Split(topic, ".")
 	ev = topic
+	channel := acl.Resource(ch[0])
 
 	if len(ch) == 4 {
 		ev = strings.Join(ch[2:4], ".")
+		channel = acl.Resource(ch[2])
 	}
 
 	if client.Present {
+		return ev, false
+	}
+
+	// Refuse channels the session scope excludes, as the REST endpoints serving the same data do.
+	if !scope.Permits(channel) {
 		return ev, false
 	}
 
@@ -163,8 +196,8 @@ func wsPayload(topic string, user entity.User, fields event.Data) event.Data {
 
 // wsOutgoing returns the event name and fields a connection receives for a message, and reports
 // whether it receives the message at all.
-func wsOutgoing(topic, sid string, user entity.User, client wsClientRole, fields event.Data) (ev string, data event.Data, ok bool) {
-	if ev, ok = wsDelivery(topic, sid, user, client); !ok {
+func wsOutgoing(topic, sid string, user entity.User, client wsClientRole, scope wsScope, fields event.Data) (ev string, data event.Data, ok bool) {
+	if ev, ok = wsDelivery(topic, sid, user, client, scope); !ok {
 		return ev, nil, false
 	}
 
@@ -222,6 +255,7 @@ func wsWriter(ws *websocket.Conn, writeMutex *sync.Mutex, connId string) {
 			// rid := wsAuth.rid[connId]  // Session RefID.
 			user := entity.UnknownUser      // User.
 			client := wsAuth.client[connId] // Client role, absent without a client.
+			scope := wsAuth.scope[connId]   // Channels the session scope permits, nil if unrestricted.
 
 			if hit, ok := wsAuth.user[connId]; ok {
 				user = hit
@@ -230,12 +264,12 @@ func wsWriter(ws *websocket.Conn, writeMutex *sync.Mutex, connId string) {
 			wsAuth.mutex.RUnlock()
 
 			// Send the message only to authorized recipients.
-			if ev, data, ok := wsOutgoing(msg.Topic(), sid, user, client, msg.Fields); ok {
+			if ev, data, ok := wsOutgoing(msg.Topic(), sid, user, client, scope, msg.Fields); ok {
 				wsSendMessage(ev, data, ws, writeMutex)
 			} else if !reported && client.Present {
 				// Report once per connection when the client role is what narrows it, so an
 				// integration that goes quiet has a reason to read.
-				if _, byAccount := wsDelivery(msg.Topic(), sid, user, wsClientRole{}); byAccount {
+				if _, byAccount := wsDelivery(msg.Topic(), sid, user, wsClientRole{}, scope); byAccount {
 					reported = true
 					log.Debugf("websocket: client role %s receives no %s", clean.LogQuote(client.Role.String()), clean.Log(msg.Topic()))
 				}

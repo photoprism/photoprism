@@ -27,6 +27,7 @@ func TestWsRelease(t *testing.T) {
 		wsAuth.rid[connId] = "rid"
 		wsAuth.user[connId] = deliveryUser(acl.RoleAdmin, "us6sg6bxpogaaba1")
 		wsAuth.client[connId] = wsClientRole{Role: acl.RoleInstance, Present: true}
+		wsAuth.scope[connId] = wsScope{acl.ChannelPhotos: false}
 		wsAuth.mutex.Unlock()
 
 		wsRelease(connId)
@@ -38,6 +39,7 @@ func TestWsRelease(t *testing.T) {
 		assert.NotContains(t, wsAuth.rid, connId)
 		assert.NotContains(t, wsAuth.user, connId)
 		assert.NotContains(t, wsAuth.client, connId)
+		assert.NotContains(t, wsAuth.scope, connId)
 	})
 	t.Run("UnknownConnection", func(t *testing.T) {
 		assert.NotPanics(t, func() { wsRelease("connection-never-opened") })
@@ -106,7 +108,7 @@ func TestWsDelivery(t *testing.T) {
 	t.Run("UserSessionReceivesItsChannels", func(t *testing.T) {
 		// A session with no client of its own is decided by the account role alone, which is what an
 		// ordinary browser login is.
-		ev, ok := wsDelivery("log.info", sessionID, admin, wsClientRole{})
+		ev, ok := wsDelivery("log.info", sessionID, admin, wsClientRole{}, nil)
 		assert.Equal(t, "log.info", ev)
 		assert.True(t, ok)
 	})
@@ -114,90 +116,166 @@ func TestWsDelivery(t *testing.T) {
 		// Clients and agents read through the REST API, so a client session receives no events at all -
 		// including under the admin role, which an operator assigns to lift a client's other limits.
 		for _, role := range []acl.Role{acl.RoleClient, acl.RoleAdmin, acl.RoleInstance, acl.RoleService, acl.RolePortal} {
-			_, ok := wsDelivery("log.info", sessionID, admin, wsClientRole{Role: role, Present: true})
+			_, ok := wsDelivery("log.info", sessionID, admin, wsClientRole{Role: role, Present: true}, nil)
 			assert.False(t, ok, "role %s", role)
 		}
 	})
 	t.Run("InstanceClientForAdminAccount", func(t *testing.T) {
 		for _, topic := range []string{"log.info", "log.error", "audit.log.info", "notify.info", "index.updated"} {
-			_, ok := wsDelivery(topic, sessionID, admin, wsClientRole{Role: acl.RoleInstance, Present: true})
+			_, ok := wsDelivery(topic, sessionID, admin, wsClientRole{Role: acl.RoleInstance, Present: true}, nil)
 			assert.False(t, ok, "topic %s", topic)
 		}
 	})
 	t.Run("ServiceClientForAdminAccount", func(t *testing.T) {
 		for _, topic := range []string{"log.info", "audit.log.info", "photos.updated"} {
-			_, ok := wsDelivery(topic, sessionID, admin, wsClientRole{Role: acl.RoleService, Present: true})
+			_, ok := wsDelivery(topic, sessionID, admin, wsClientRole{Role: acl.RoleService, Present: true}, nil)
 			assert.False(t, ok, "topic %s", topic)
 		}
 	})
 	t.Run("ClientWithAnUnlistedRole", func(t *testing.T) {
 		// A client role this edition does not list resolves to no role at all. The session still
 		// authenticates a client, which is what decides.
-		_, ok := wsDelivery("log.info", sessionID, admin, wsClientRole{Present: true})
+		_, ok := wsDelivery("log.info", sessionID, admin, wsClientRole{Present: true}, nil)
 		assert.False(t, ok)
 	})
 	t.Run("NarrowAccountLimitsItsOwnSession", func(t *testing.T) {
 		// A narrow account is held to its own role, with no client involved.
-		_, ok := wsDelivery("log.info", sessionID, guest, wsClientRole{})
+		_, ok := wsDelivery("log.info", sessionID, guest, wsClientRole{}, nil)
 		assert.False(t, ok)
 	})
 	t.Run("AddressedUserTopic", func(t *testing.T) {
-		ev, ok := wsDelivery("user."+userUID+".albums.updated", sessionID, guest, wsClientRole{})
+		ev, ok := wsDelivery("user."+userUID+".albums.updated", sessionID, guest, wsClientRole{}, nil)
 		assert.Equal(t, "albums.updated", ev)
 		assert.True(t, ok)
 	})
 	t.Run("AddressedUserTopicRefusedForInstanceClient", func(t *testing.T) {
-		ev, ok := wsDelivery("user."+userUID+".albums.updated", sessionID, guest, wsClientRole{Role: acl.RoleInstance, Present: true})
+		ev, ok := wsDelivery("user."+userUID+".albums.updated", sessionID, guest, wsClientRole{Role: acl.RoleInstance, Present: true}, nil)
 		assert.Equal(t, "albums.updated", ev)
 		assert.False(t, ok)
 	})
 	t.Run("AddressedUserTopicOfAnotherAccount", func(t *testing.T) {
-		_, ok := wsDelivery("user.us6sg6bxpogaaba2.albums.updated", sessionID, guest, wsClientRole{})
+		_, ok := wsDelivery("user.us6sg6bxpogaaba2.albums.updated", sessionID, guest, wsClientRole{}, nil)
 		assert.False(t, ok)
 	})
 	t.Run("AddressedSessionTopic", func(t *testing.T) {
-		ev, ok := wsDelivery("session."+sessionID+".albums.updated", sessionID, guest, wsClientRole{})
+		ev, ok := wsDelivery("session."+sessionID+".albums.updated", sessionID, guest, wsClientRole{}, nil)
 		assert.Equal(t, "albums.updated", ev)
 		assert.True(t, ok)
 	})
 	t.Run("AddressedSessionTopicRefusedForInstanceClient", func(t *testing.T) {
-		_, ok := wsDelivery("session."+sessionID+".albums.updated", sessionID, guest, wsClientRole{Role: acl.RoleInstance, Present: true})
+		_, ok := wsDelivery("session."+sessionID+".albums.updated", sessionID, guest, wsClientRole{Role: acl.RoleInstance, Present: true}, nil)
 		assert.False(t, ok)
 	})
 	t.Run("AddressedSessionTopicOfAnotherSession", func(t *testing.T) {
-		_, ok := wsDelivery("session.othersessionid.albums.updated", sessionID, guest, wsClientRole{})
+		_, ok := wsDelivery("session.othersessionid.albums.updated", sessionID, guest, wsClientRole{}, nil)
 		assert.False(t, ok)
 	})
 	t.Run("FourPartTopicFromTheChannelTable", func(t *testing.T) {
 		// An admin reaches a four-part topic through the channel in its third segment, without the
 		// address matching.
-		ev, ok := wsDelivery("user.us6sg6bxpogaaba2.albums.updated", sessionID, admin, wsClientRole{})
+		ev, ok := wsDelivery("user.us6sg6bxpogaaba2.albums.updated", sessionID, admin, wsClientRole{}, nil)
 		assert.Equal(t, "albums.updated", ev)
 		assert.True(t, ok)
 	})
 	t.Run("FourPartTopicRefusedForInstanceClientOfAdminAccount", func(t *testing.T) {
 		// The account reaches the channel named in the third segment, which is the arm a client session
 		// would otherwise be delivered through.
-		_, ok := wsDelivery("user.us6sg6bxpogaaba2.albums.updated", sessionID, admin, wsClientRole{Role: acl.RoleInstance, Present: true})
+		_, ok := wsDelivery("user.us6sg6bxpogaaba2.albums.updated", sessionID, admin, wsClientRole{Role: acl.RoleInstance, Present: true}, nil)
 		assert.False(t, ok)
 	})
 	t.Run("ThreePartTopicDelivered", func(t *testing.T) {
 		// The level-tagged audit topics Pro and Portal forward take the same arm as a two-part topic.
-		ev, ok := wsDelivery("audit.log.info", sessionID, admin, wsClientRole{})
+		ev, ok := wsDelivery("audit.log.info", sessionID, admin, wsClientRole{}, nil)
 		assert.Equal(t, "audit.log.info", ev)
 		assert.True(t, ok)
 	})
 	t.Run("UnknownTopicShape", func(t *testing.T) {
 		for _, topic := range []string{"", "log", "user.uid.albums.updated.extra"} {
-			_, ok := wsDelivery(topic, sessionID, admin, wsClientRole{})
+			_, ok := wsDelivery(topic, sessionID, admin, wsClientRole{}, nil)
 			assert.False(t, ok, "topic %q", topic)
 		}
 	})
 	t.Run("UnknownUserReceivesNothing", func(t *testing.T) {
 		for _, topic := range []string{"log.info", "photos.updated", "user." + userUID + ".albums.updated"} {
-			_, ok := wsDelivery(topic, sessionID, entity.UnknownUser, wsClientRole{})
+			_, ok := wsDelivery(topic, sessionID, entity.UnknownUser, wsClientRole{}, nil)
 			assert.False(t, ok, "topic %s", topic)
 		}
+	})
+	t.Run("ScopeRestrictsChannels", func(t *testing.T) {
+		scope := wsSessionScope(&entity.Session{AuthScope: "cluster config passcode password sessions settings users"})
+		for _, topic := range []string{"config.updated", "audit.log.info", "notify.info", "count.photos", "user." + userUID + ".notify.info"} {
+			_, ok := wsDelivery(topic, sessionID, admin, wsClientRole{}, scope)
+			assert.True(t, ok, "topic %s", topic)
+		}
+		for _, topic := range []string{"photos.updated", "albums.created", "labels.updated", "subjects.updated", "countries.created", "index.indexing", "import.file", "upload.saved", "log.info", "sync.completed", "user." + userUID + ".albums.updated", "custom.topic", "user." + userUID + ".custom.updated"} {
+			_, ok := wsDelivery(topic, sessionID, admin, wsClientRole{}, scope)
+			assert.False(t, ok, "topic %s", topic)
+		}
+	})
+	t.Run("ScopeChecksAction", func(t *testing.T) {
+		_, ok := wsDelivery("audit.log.info", sessionID, admin, wsClientRole{}, wsSessionScope(&entity.Session{AuthScope: "read sessions"}))
+		assert.False(t, ok)
+	})
+	t.Run("ScopeKeepsRoleCheck", func(t *testing.T) {
+		_, ok := wsDelivery("log.info", sessionID, guest, wsClientRole{}, wsSessionScope(&entity.Session{AuthScope: "logs"}))
+		assert.False(t, ok)
+	})
+}
+
+func TestWsSessionScope(t *testing.T) {
+	t.Run("Unrestricted", func(t *testing.T) {
+		assert.Nil(t, wsSessionScope(nil))
+		assert.Nil(t, wsSessionScope(&entity.Session{}))
+		assert.Nil(t, wsSessionScope(&entity.Session{AuthScope: "*"}))
+	})
+	t.Run("ResourceList", func(t *testing.T) {
+		scope := wsSessionScope(&entity.Session{AuthScope: "cluster config passcode password sessions settings users"})
+		require.Len(t, scope, len(acl.ChannelScopes))
+		assert.True(t, scope[acl.ChannelConfig])
+		assert.True(t, scope[acl.ChannelAudit])
+		assert.False(t, scope[acl.ChannelPhotos])
+		assert.False(t, scope[acl.ChannelIndex])
+		assert.False(t, scope[acl.ChannelUpload])
+		assert.False(t, scope[acl.ChannelLog])
+	})
+	t.Run("Read", func(t *testing.T) {
+		scope := wsSessionScope(&entity.Session{AuthScope: "read"})
+		require.Len(t, scope, len(acl.ChannelScopes))
+		for channel, permitted := range scope {
+			assert.Equal(t, channel != acl.ChannelAudit, permitted, "channel %s", channel)
+		}
+	})
+	t.Run("ReadResource", func(t *testing.T) {
+		scope := wsSessionScope(&entity.Session{AuthScope: "read photos"})
+		assert.True(t, scope[acl.ChannelPhotos])
+		assert.True(t, scope[acl.ChannelIndex])
+		assert.False(t, scope[acl.ChannelAlbums])
+	})
+	t.Run("WriteResource", func(t *testing.T) {
+		scope := wsSessionScope(&entity.Session{AuthScope: "write photos"})
+		assert.False(t, scope[acl.ChannelPhotos])
+		assert.False(t, scope[acl.ChannelIndex])
+	})
+}
+
+func TestWsScope_Permits(t *testing.T) {
+	t.Run("Nil", func(t *testing.T) {
+		assert.True(t, wsScope(nil).Permits(acl.ChannelPhotos))
+	})
+	t.Run("Restricted", func(t *testing.T) {
+		scope := wsScope{acl.ChannelPhotos: false, acl.ChannelConfig: true}
+		assert.False(t, scope.Permits(acl.ChannelPhotos))
+		assert.True(t, scope.Permits(acl.ChannelConfig))
+	})
+	t.Run("EveryScope", func(t *testing.T) {
+		scope := wsSessionScope(&entity.Session{AuthScope: "settings"})
+		assert.True(t, scope.Permits(acl.ChannelNotify))
+		assert.True(t, scope.Permits(acl.ChannelCount))
+	})
+	t.Run("NotListed", func(t *testing.T) {
+		scope := wsSessionScope(&entity.Session{AuthScope: "settings"})
+		assert.False(t, scope.Permits(acl.Resource("custom")))
+		assert.True(t, wsScope(nil).Permits(acl.Resource("custom")))
 	})
 }
 
@@ -233,34 +311,34 @@ func TestWsOutgoing(t *testing.T) {
 	admin := deliveryUser(acl.RoleAdmin, "us6sg6bxpogaaba1")
 	guest := deliveryUser(acl.RoleGuest, "us6sg6bxpogaaba2")
 	t.Run("AdminReceivesFields", func(t *testing.T) {
-		ev, data, ok := wsOutgoing("index.indexing", "sid", admin, wsClientRole{}, fields)
+		ev, data, ok := wsOutgoing("index.indexing", "sid", admin, wsClientRole{}, nil, fields)
 
 		assert.True(t, ok)
 		assert.Equal(t, "index.indexing", ev)
 		assert.Equal(t, fields, data)
 	})
 	t.Run("AddressedEventWithoutProgressFields", func(t *testing.T) {
-		ev, data, ok := wsOutgoing("user.us6sg6bxpogaaba2.index.indexing", "sid", guest, wsClientRole{}, fields)
+		ev, data, ok := wsOutgoing("user.us6sg6bxpogaaba2.index.indexing", "sid", guest, wsClientRole{}, nil, fields)
 
 		assert.True(t, ok)
 		assert.Equal(t, "index.indexing", ev)
 		assert.Empty(t, data)
 	})
 	t.Run("AddressedEventKeepsOtherFields", func(t *testing.T) {
-		ev, data, ok := wsOutgoing("user.us6sg6bxpogaaba2.albums.updated", "sid", guest, wsClientRole{}, fields)
+		ev, data, ok := wsOutgoing("user.us6sg6bxpogaaba2.albums.updated", "sid", guest, wsClientRole{}, nil, fields)
 
 		assert.True(t, ok)
 		assert.Equal(t, "albums.updated", ev)
 		assert.Equal(t, fields, data)
 	})
 	t.Run("NotDelivered", func(t *testing.T) {
-		_, data, ok := wsOutgoing("log.info", "sid", guest, wsClientRole{}, fields)
+		_, data, ok := wsOutgoing("log.info", "sid", guest, wsClientRole{}, nil, fields)
 
 		assert.False(t, ok)
 		assert.Nil(t, data)
 	})
 	t.Run("ClientSession", func(t *testing.T) {
-		_, data, ok := wsOutgoing("index.indexing", "sid", admin, wsClientRole{Role: acl.RoleClient, Present: true}, fields)
+		_, data, ok := wsOutgoing("index.indexing", "sid", admin, wsClientRole{Role: acl.RoleClient, Present: true}, nil, fields)
 
 		assert.False(t, ok)
 		assert.Nil(t, data)
