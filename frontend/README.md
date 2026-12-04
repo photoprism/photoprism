@@ -1,6 +1,6 @@
 # PhotoPrism Frontend
 
-**Last Updated:** November 29, 2026
+**Last Updated:** December 04, 2026
 
 The Vue 3 + Vuetify 4 web UI for PhotoPrism. Built with Vite, tested with Vitest, and served by the Go backend from `assets/static/build/`.
 
@@ -52,14 +52,14 @@ Run these commands from the repository root unless noted otherwise. Bare `npm ru
 
 ## Dependency Pinning Policy
 
-**Pins are intentional.** When a version is locked without a caret (e.g., `"axios": "1.21.1"`), it is intentional. Before adjusting any pin, check the table below, the inline `//` comments at the top of `package.json`, and the git log (`git log -p -S "<pkg>" -- frontend/package.json` from the repository root).
+**Pins are intentional.** When a version is locked without a caret (e.g., `"axios": "1.22.0"`), it is intentional. Before adjusting any pin, check the table below, the inline `//` comments at the top of `package.json`, and the git log (`git log -p -S "<pkg>" -- frontend/package.json` from the repository root).
 
 ### Currently Pinned Packages
 
 | Package   | Pin      | Reason                                                                                                                                                                                                                                                                                                                         |
 |-----------|----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `vuetify` | `4.3.5`  | Check the photo edit dialog's Country and Time Zone autocompletes in Chrome before bumping: menus must stay open and filter as you type. The Vuetify 3 appearance depends on the files named in the `//vuetify` entry in `package.json` and [Production Build](#production-build). `@vuetify/v0` is held by the lockfile only. |
-| `axios`   | `1.21.1` | Keep an exact version so transport updates receive explicit review and validation. Check request cancellation, authentication, redirects, and error handling when upgrading; `src/common/api.js` handles canceled navigation requests through its error interceptor.                                                           |
+| `vuetify` | `4.3.6`  | Check the photo edit dialog's Country and Time Zone autocompletes in Chrome before bumping: menus must stay open and filter as you type. The Vuetify 3 appearance depends on the files named in the `//vuetify` entry in `package.json` and [Production Build](#production-build). `@vuetify/v0` is held by the lockfile only. |
+| `axios`   | `1.22.0` | Keep an exact version so transport updates receive explicit review and validation. Check request cancellation, authentication, redirects, and error handling when upgrading; `src/common/api.js` handles canceled navigation requests through its error interceptor.                                                           |
 
 ### Override Layer (Transitive Pins)
 
@@ -79,9 +79,10 @@ Retire an override only when upstream dependency ranges select an acceptable ver
 
 These packages need a separate compatibility evaluation; a newer major is not evidence that it is safe to update automatically.
 
-| Package    | Target | Required Evaluation                                                                                                                                                                                                                                                         |
-|------------|--------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `sockette` | any    | `src/common/websocket.js` raises `timeout` on the options object Sockette received, so the next reconnect waits longer after a rate-limited event. Confirm that a new version still reads `opts.timeout` when it schedules a reconnect, since the unit test mocks Sockette. |
+| Package    | Target | Required Evaluation                                                                                                                                                                                                                                                                                                                                                              |
+|------------|--------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `sockette` | any    | `src/common/websocket.js` raises `timeout` on the options object Sockette received, so the next reconnect waits longer after a rate-limited event. Confirm that a new version still reads `opts.timeout` when it schedules a reconnect, since the unit test mocks Sockette.                                                                                                      |
+| `cssnano`  | `10.x` | Migrate the preset-array options to `browserslist`, `options` and `disable`. Its consolidated merge transform changes longhand and duplicate handling even with rule merging disabled; compare effective declarations and browser rendering before replacing the reviewed 9.x output. Preserve `convertToIs: false` and map `mergeRules: false` to `options.merge.rules: false`. |
 
 ## Lint Toolchain
 
