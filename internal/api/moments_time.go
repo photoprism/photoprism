@@ -31,7 +31,10 @@ func GetMomentsTime(router *gin.RouterGroup) {
 
 		conf := get.Config()
 
-		result, err := query.MomentsTime(1, conf.Settings().Features.Private)
+		// Leave out private pictures if the feature is enabled or the session may not see them.
+		public := conf.Settings().Features.Private || s.Denies(acl.ResourcePhotos, acl.AccessPrivate)
+
+		result, err := query.MomentsTime(1, public)
 
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": txt.UpperFirst(err.Error())})
