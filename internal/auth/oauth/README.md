@@ -2,7 +2,7 @@
 
 **Last Updated:** December 4, 2026
 
-Package `oauth` implements the protocol side of the OAuth 2.1 authorization code flow with PKCE that lets users connect apps and remote MCP clients to an instance. API handlers stay thin and call it; `internal/entity` provides the storage. The Portal's cluster OIDC provider is separate and keeps its own code.
+Package `oauth` implements the protocol side of the OAuth 2.1 authorization code flow with PKCE that lets users connect apps and remote MCP clients to an instance. API handlers stay thin and call it; `internal/entity` provides the storage. The Portal's cluster OIDC provider is separate and keeps its own code and likewise removes the other response type's parameters from the registered URI.
 
 ### Building Blocks
 
