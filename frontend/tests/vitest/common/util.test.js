@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import "../fixtures";
 import $util from "common/util";
 import { tokenRegexp, tokenLength } from "common/util";
@@ -512,6 +512,27 @@ describe("common/util", () => {
     it("returns 0 when no settings or animation value is available", () => {
       expect($util.mapAnimateDuration(undefined)).toBe(0);
       expect($util.mapAnimateDuration({})).toBe(0);
+    });
+  });
+  describe("openExternalUrl", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+    it("opens the URL in a new tab without opener or referrer", () => {
+      const focus = vi.fn();
+      const open = vi.spyOn(window, "open").mockReturnValue({ focus });
+      $util.openExternalUrl("https://example.com/legal");
+      expect(open).toHaveBeenCalledWith("https://example.com/legal", "_blank", "noopener,noreferrer");
+      expect(focus).toHaveBeenCalled();
+    });
+    it("ignores a blocked popup", () => {
+      vi.spyOn(window, "open").mockReturnValue(null);
+      expect(() => $util.openExternalUrl("https://example.com/legal")).not.toThrow();
+    });
+    it("ignores an empty URL", () => {
+      const open = vi.spyOn(window, "open");
+      $util.openExternalUrl("");
+      expect(open).not.toHaveBeenCalled();
     });
   });
 });
