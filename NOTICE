@@ -2361,8 +2361,8 @@ SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/goccy/go-json
-Version: v0.10.6
-License: MIT (https://github.com/goccy/go-json/blob/v0.10.6/LICENSE)
+Version: v0.12.0
+License: MIT (https://github.com/goccy/go-json/blob/v0.12.0/LICENSE)
 
 MIT License
 
