@@ -1,9 +1,11 @@
-import { ClientFunction, RequestMock, Selector } from "testcafe";
+import { randomBytes } from "node:crypto";
+import { ClientFunction, RequestMock } from "testcafe";
 import testcafeconfig from "../../testcafeconfig.json";
 import Album from "../page-model/album";
+import Notifies from "../page-model/notifications";
 import Page from "../page-model/page";
 import Toolbar from "../page-model/toolbar";
-import { helperBeforeFixture, helperBeforeEach, helperAfterEach } from "../page-model/helpers";
+import { createCoverFixture, helperBeforeFixture, helperBeforeEach, helperAfterEach } from "../page-model/helpers";
 
 fixture`Test album search header`
   .page`${testcafeconfig.url}`
@@ -12,6 +14,7 @@ fixture`Test album search header`
   .afterEach(helperAfterEach);
 
 const album = new Album();
+const notifies = new Notifies();
 const page = new Page();
 const toolbar = new Toolbar();
 
@@ -35,7 +38,20 @@ test.meta("testID", "albums-search-002").meta({ type: "short", mode: "public" })
   await t.expect(titles.nth(0).innerText).eql(tower).expect(titles.nth(1).innerText).eql(cat);
 });
 
-fixture`Test album cover contrast`.page`${testcafeconfig.url}`;
+fixture`Test album cover contrast`
+  .page`${testcafeconfig.url}`
+  .before(helperBeforeFixture)
+  .beforeEach(helperBeforeEach)
+  .afterEach(async (t) => {
+    try {
+      if (t.ctx.coverViewport) {
+        const { width, height } = t.ctx.coverViewport;
+        await t.resizeWindow(width, height);
+      }
+    } finally {
+      await helperAfterEach(t);
+    }
+  });
 
 // coverStyleNumber reads a numeric CSS property from a cover region.
 const coverStyleNumber = ClientFunction((selector, property) =>
@@ -51,28 +67,54 @@ const scrimDeficit = ClientFunction((selector, shadeProperty) => {
   return Number(getComputedStyle(element).getPropertyValue(shadeProperty)) - alpha * Number(scrim.opacity);
 });
 
-const albumHeader = Selector(".p-album-header");
-const coverToolbar = toolbar.albumCoverToolbar;
+// openMockCover opens a scrollable album with a fresh thumbnail URL for each test.
+async function openMockCover(t, fill) {
+  const hash = randomBytes(20).toString("hex");
+  const photoUids = ["pqmxlr13cfrqetk8", "pqmxlr12pi8arvey", "pqmxlr23mv73aj2f", "pqmxlr214fgxt1as", "pqmxlr21zjj8qdq6", "pqmxlr2336sct5nc"];
+  const uid = await createCoverFixture(t, `Album Contrast ${Date.now()}`, photoUids, hash);
+  const cover = RequestMock()
+    .onRequestTo(new RegExp(`/t/${hash}/[^/]+/fit_1280(?:\\?|$)`))
+    .respond(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="${fill}"/></svg>`,
+      200,
+      { "content-type": "image/svg+xml", "cache-control": "no-store" }
+    );
+  t.ctx.coverViewport = await t.eval(() => ({ width: window.innerWidth, height: window.innerHeight }));
+  await t.resizeWindow(900, 550);
+  await t.addRequestHooks(cover);
+  await toolbar.openUrl(`/library/albums/${uid}/view?view=cards`);
+  await notifies.waitForPhotosToLoad(8000);
+  await t.expect(album.headerCover.getAttribute("src")).contains(`/t/${hash}/`).expect(album.headerCover.loaded).ok();
+  await t.expect(page.cardTitle.count).eql(photoUids.length);
+}
+
+// scrollToCoverMidpoint moves the toolbar halfway through its cover transition.
+async function scrollToCoverMidpoint(t) {
+  await t.eval(() => {
+    const headerBottom = document.querySelector(".p-album-header").getBoundingClientRect().bottom;
+    const toolbarHeight = document.querySelector(".album-toolbar--cover").offsetHeight;
+    // The toolbar sticks to the viewport top once the app bar scrolls away.
+    document.scrollingElement.scrollTop += Math.round(headerBottom - toolbarHeight - 150);
+  });
+  await t.expect(coverStyleNumber(".album-toolbar--cover", "--album-toolbar-opacity")).within(0.35, 0.65);
+}
 
 test.meta("testID", "albums-search-006").meta({ type: "short", mode: "public" })("Common: Apply the sampled scrims to a bright cover throughout collapse", async (t) => {
-  const brightCover = RequestMock()
-    .onRequestTo(/\/fit_1280(?:\?|$)/)
-    .respond(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#f5f5f5"/></svg>',
-      200,
-      { "content-type": "image/svg+xml" }
-    );
-  await t.addRequestHooks(brightCover);
-  await album.openCollection("folders", "Images");
-  await t.expect(album.headerCover.loaded).ok();
+  await openMockCover(t, "#f5f5f5");
   await t.expect(coverStyleNumber(".p-album-header", "--album-cover-shade")).eql(0.52);
   await t.expect(coverStyleNumber(".album-toolbar--cover", "--album-toolbar-shade")).eql(0.52);
   await t.expect(scrimDeficit(".album-header-copy", "--album-cover-shade")).lte(0, "Caption must apply its full sampled shade");
   await t.expect(scrimDeficit(".album-toolbar--cover", "--album-toolbar-shade")).lte(0, "Toolbar must apply its full sampled shade");
 
-  const headerBottom = (await albumHeader.boundingClientRect).bottom;
-  const toolbarBottom = (await coverToolbar.boundingClientRect).bottom;
-  await t.scrollBy(0, Math.round(headerBottom - toolbarBottom - 150));
-  await t.expect(coverStyleNumber(".album-toolbar--cover", "--album-toolbar-opacity")).within(0.35, 0.65);
+  await scrollToCoverMidpoint(t);
   await t.expect(scrimDeficit(".album-toolbar--cover", "--album-toolbar-shade")).lte(0, "Toolbar shade must persist during collapse");
+});
+
+test.meta("testID", "albums-search-007").meta({ type: "short", mode: "public" })("Common: Apply the default toolbar scrim when a dark cover collapses", async (t) => {
+  await openMockCover(t, "#222");
+  await t.expect(coverStyleNumber(".album-toolbar--cover", "--album-toolbar-shade")).eql(0);
+
+  await scrollToCoverMidpoint(t);
+  await t.expect(coverStyleNumber(".album-toolbar--cover", "--album-toolbar-shade")).eql(0.54);
+  await t.expect(scrimDeficit(".album-toolbar--cover", "--album-toolbar-shade")).lte(0, "Toolbar must apply the default scrim during collapse");
 });

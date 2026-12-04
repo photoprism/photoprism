@@ -34,6 +34,20 @@ describe("album toolbar controls", () => {
     expect(wrapper.props("album").Order).toBe("newest");
     expect(replace).toHaveBeenCalledWith({ query: { q: "cat", order, reverse: "true" } });
   });
+  it.each([
+    [0, "0.2", "0.2"],
+    [0.5, "0.2", "0.54"],
+    [0.5, "0.7", "0.7"],
+    [0.5, undefined, "0.54"],
+    [0.5, "invalid", "0.54"],
+    [1, "0.2", "0.2"],
+  ])("applies the toolbar shade at %s collapse with sample %s", async (collapseProgress, shade, expected) => {
+    mountToolbar();
+    const coverStyle = shade === undefined ? {} : { "--album-toolbar-shade": shade };
+    await wrapper.setProps({ compact: collapseProgress === 1, collapseProgress, coverStyle });
+    expect(wrapper.vm.toolbarStyle["--album-toolbar-shade"]).toBe(expected);
+    expect(wrapper.vm.toolbarStyle["--album-toolbar-opacity"]).toBe(collapseProgress);
+  });
   it("keeps the cover visible behind the open search field", async () => {
     mountToolbar();
     await wrapper.setData({ searchOpen: false });
@@ -43,7 +57,7 @@ describe("album toolbar controls", () => {
     expect(wrapper.vm.toolbarStyle["--album-toolbar-shade"]).toBe("0.2");
     await wrapper.setProps({ collapseProgress: 0.5 });
     expect(wrapper.vm.toolbarStyle["--album-toolbar-opacity"]).toBe(0.5);
-    expect(wrapper.vm.toolbarStyle["--album-toolbar-shade"]).toBe("0.2");
+    expect(wrapper.vm.toolbarStyle["--album-toolbar-shade"]).toBe("0.54");
     await wrapper.setData({ searchOpen: true });
     expect(wrapper.vm.toolbarStyle["--album-toolbar-opacity"]).toBe(0.5);
     expect(wrapper.find(".album-toolbar--cover").exists()).toBe(true);

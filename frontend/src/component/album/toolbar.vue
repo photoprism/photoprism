@@ -169,12 +169,17 @@ export default {
     };
   },
   computed: {
-    // toolbarStyle blends the cover controls into the normal PhotoPrism toolbar on scroll.
+    // toolbarStyle keeps controls readable as the cover moves behind them.
     toolbarStyle() {
-      return {
+      const style = {
         ...this.coverStyle,
         "--album-toolbar-opacity": this.collapseProgress,
       };
+      if (this.collapseProgress > 0 && this.collapseProgress < 1) {
+        const shade = Number(style["--album-toolbar-shade"]);
+        style["--album-toolbar-shade"] = String(Number.isFinite(shade) ? Math.max(0.54, shade) : 0.54);
+      }
+      return style;
     },
     // canSearch reports whether the current session can use album search controls.
     canSearch() {
