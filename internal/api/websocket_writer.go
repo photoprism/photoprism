@@ -9,6 +9,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -181,10 +182,72 @@ var wsActivityChannels = map[acl.Resource]bool{
 	acl.ChannelUpload: true,
 }
 
+// wsUsageConfigs holds the client config of the last config.updated event for each role whose usage
+// figures it restricts, so a restricted copy is normally built once per event and role.
+var wsUsageConfigs = struct {
+	sync.Mutex
+	src    *config.ClientConfig
+	byRole map[acl.Role]*config.ClientConfig
+}{}
+
+// wsConfigPayload returns the fields of a config event with the usage figures the role may see. A config
+// it cannot read is withheld from roles whose usage figures are restricted.
+func wsConfigPayload(role acl.Role, fields event.Data) event.Data {
+	grants := acl.Grants{
+		acl.ResourceUsers:  acl.Rules[acl.ResourceUsers][role],
+		acl.ResourcePhotos: acl.Rules[acl.ResourcePhotos][role],
+	}
+
+	// A sample with every figure set shows whether the role's grants restrict any of them.
+	sample := config.Usage{FilesTotal: 1, UsersUsedPct: 1}
+
+	if sample.ForGrants(grants) == sample {
+		return fields
+	}
+
+	cfg, ok := fields["config"].(*config.ClientConfig)
+
+	if _, found := fields["config"]; found && (!ok || cfg == nil) {
+		return event.Data{}
+	} else if !found {
+		return fields
+	}
+
+	usage := cfg.Usage.ForGrants(grants)
+
+	if usage == cfg.Usage {
+		return fields
+	}
+
+	wsUsageConfigs.Lock()
+	defer wsUsageConfigs.Unlock()
+
+	if wsUsageConfigs.src != cfg {
+		wsUsageConfigs.src = cfg
+		wsUsageConfigs.byRole = make(map[acl.Role]*config.ClientConfig)
+	}
+
+	restricted, found := wsUsageConfigs.byRole[role]
+
+	if !found {
+		copied := *cfg
+		copied.Usage = usage
+		restricted = &copied
+		wsUsageConfigs.byRole[role] = restricted
+	}
+
+	return event.Data{"config": restricted}
+}
+
 // wsPayload returns the fields a recipient receives with the event. Progress events keep their fields
 // only for roles with access to all files; other recipients receive the event name alone.
 func wsPayload(topic string, user entity.User, fields event.Data) event.Data {
 	ch := strings.Split(topic, ".")
+
+	if acl.ChannelConfig.Equal(ch[0]) || len(ch) == 4 && acl.ChannelConfig.Equal(ch[2]) {
+		return wsConfigPayload(user.AclRole(), fields)
+	}
+
 	progress := wsActivityChannels[acl.Resource(ch[0])] || len(ch) == 4 && wsActivityChannels[acl.Resource(ch[2])]
 
 	if !progress || acl.Rules.Allow(acl.ResourceFiles, user.AclRole(), acl.AccessAll) {
