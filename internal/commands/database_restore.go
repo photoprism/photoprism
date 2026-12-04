@@ -13,7 +13,13 @@ const databaseRestoreDescription = `A custom filename for the backup (or - to re
 If nothing else is specified, the most recent backup in the database backup path is restored.
 A relative filename is read from the path specified with --path, if any.
 
-A backup can only be restored into the same kind of database it was created from.`
+A backup can only be restored into the same kind of database it was created from.
+
+A database restore brings back the accounts, passwords, 2FA keys, sessions, app passwords, client credentials,
+and app connections stored in the backup. Anything revoked or changed since then must be revoked or changed again,
+for example with "photoprism auth reset", which ends all sessions, app passwords, and app connections, or with
+"photoprism auth rm", "photoprism clients mod --regenerate", "photoprism passwd" (which also ends the user's app
+connections), and "photoprism users mod". A single app connection can be removed in the web interface.`
 
 // DatabaseRestoreCommand configures the command name, flags, and action.
 var DatabaseRestoreCommand = &cli.Command{
