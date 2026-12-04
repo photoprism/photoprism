@@ -16,7 +16,7 @@ import (
 // TestConfig_ClientConfigThumbLimit checks the serving limit in all client configurations.
 func TestConfig_ClientConfigThumbLimit(t *testing.T) {
 	c := NewMinimalTestConfigWithDb("client-thumb-limit", t.TempDir())
-	c.options.ThumbSize = 1920
+	c.options.ThumbSize = 1280
 	c.options.ThumbSizeUncached = 7680
 
 	for _, tc := range []struct {
@@ -24,18 +24,40 @@ func TestConfig_ClientConfigThumbLimit(t *testing.T) {
 		uncached bool
 		want     int
 	}{
-		{"CachedOnly", false, 1920},
+		{"CachedOnly", false, 1280},
 		{"OnDemand", true, 7680},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c.options.ThumbUncached = tc.uncached
-			for _, cfg := range []*ClientConfig{c.ClientPublic(), c.ClientShare(), c.ClientUser(true)} {
-				assert.Equal(t, tc.want, cfg.ThumbLimit)
-				data, err := json.Marshal(cfg)
-				assert.NoError(t, err)
-				var values map[string]any
-				assert.NoError(t, json.Unmarshal(data, &values))
-				assert.Equal(t, float64(tc.want), values["thumbLimit"])
+			c.options.Public = false
+			c.options.AuthMode = AuthModePublic
+			publicMode := c.ClientPublic()
+			assert.True(t, publicMode.Public)
+			c.options.AuthMode = AuthModePasswd
+			login := c.ClientPublic()
+			assert.False(t, login.Public)
+			for _, cfg := range []struct {
+				name     string
+				value    *ClientConfig
+				precache int
+			}{
+				{"PublicMode", publicMode, 0},
+				{"Login", login, 0},
+				{"Share", c.ClientShare(), 1280},
+				{"User", c.ClientUser(true), 1280},
+			} {
+				t.Run(cfg.name, func(t *testing.T) {
+					assert.Equal(t, tc.want, cfg.value.ThumbLimit)
+					assert.Equal(t, cfg.precache, cfg.value.ThumbPrecacheLimit)
+					data, err := json.Marshal(cfg.value)
+					assert.NoError(t, err)
+					assert.Equal(t, int64(tc.want), gjson.GetBytes(data, "thumbLimit").Int())
+					precache := gjson.GetBytes(data, "thumbPrecacheLimit")
+					assert.Equal(t, cfg.precache != 0, precache.Exists())
+					if cfg.precache != 0 {
+						assert.Equal(t, int64(cfg.precache), precache.Int())
+					}
+				})
 			}
 		})
 	}

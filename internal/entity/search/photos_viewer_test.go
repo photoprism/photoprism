@@ -2,10 +2,12 @@ package search
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search/viewer"
@@ -34,6 +36,7 @@ func TestPhoto_ViewerResult(t *testing.T) {
 		FileHash:      imgHash,
 		FileWidth:     800,
 		FileHeight:    600,
+		OriginalName:  "camera/sunset.mov",
 		Files: []entity.File{
 			{
 				FileVideo:      true,
@@ -62,6 +65,7 @@ func TestPhoto_ViewerResult(t *testing.T) {
 	assert.True(t, result.Playable)
 	assert.Equal(t, 5*time.Second, result.Duration)
 	assert.Equal(t, videoHash, result.Hash)
+	assert.Equal(t, imgHash, result.PreviewHash)
 	assert.Equal(t, "avc1", result.Codec)
 	assert.Equal(t, header.ContentTypeMp4AvcMain, result.Mime)
 	assert.Equal(t, 1920, result.Width)
@@ -71,6 +75,8 @@ func TestPhoto_ViewerResult(t *testing.T) {
 		assert.NotNil(t, result.Thumbs.Fit720)
 	}
 	assert.Equal(t, "/api/v1/dl/img-hash?t=download-token", result.DownloadUrl)
+	assert.Equal(t, "sunset.mov", result.OriginalName)
+	assert.Empty(t, photo.ViewerResult("/content", "/api/v1", "preview-token", "").OriginalName)
 }
 
 // TestPhoto_ViewerResult_FisheyeRaw checks that the frame, projection, and thumbnails agree.
@@ -157,6 +163,7 @@ func TestGeoResult_ViewerResult(t *testing.T) {
 		PhotoFavorite: false,
 		PhotoDuration: 0,
 		FileHash:      "img-hash",
+		OriginalName:  "camera/mountains.jpg",
 		FileCodec:     "jpeg",
 		FileMime:      header.ContentTypeJpeg,
 		FileWidth:     1024,
@@ -166,6 +173,9 @@ func TestGeoResult_ViewerResult(t *testing.T) {
 	result := geo.ViewerResult("/content", "/api", "preview", "download")
 
 	assert.Equal(t, uid, result.UID)
+	assert.Equal(t, "mountains.jpg", result.OriginalName)
+	assert.Empty(t, geo.ViewerResult("/content", "/api", "preview", "").OriginalName)
+	assert.Equal(t, geo.FileHash, result.PreviewHash)
 	assert.Equal(t, entity.MediaImage, result.Type)
 	assert.Equal(t, "Mountains", result.Title)
 	assert.Equal(t, "Snow peaks", result.Caption)
@@ -227,5 +237,77 @@ func TestPhotosViewerResults(t *testing.T) {
 	if assert.NotEmpty(t, results) {
 		assert.Equal(t, fixture.PhotoUID, results[0].UID)
 		assert.NotNil(t, results[0].Thumbs)
+		assert.NotEmpty(t, results[0].PreviewHash)
+		assert.Equal(t, "exampleFileNameOriginal.jpg", results[0].OriginalName)
 	}
+
+	results, _, err = PhotosViewerResults(form, "/content", "/api", "preview", "")
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	assert.Empty(t, results[0].OriginalName)
+}
+
+// TestPhotosColsView checks that only the viewer selects the additional file metadata.
+func TestPhotosColsView(t *testing.T) {
+	for _, column := range []string{
+		"files.file_root", "files.file_type", "files.file_sidecar", "files.file_missing",
+		"files.file_duration", "files.file_frames", "files.file_name", "files.original_name",
+	} {
+		assert.NotContains(t, strings.Split(GeoCols, ", "), column)
+		assert.Contains(t, strings.Split(PhotosColsView, ", "), column)
+	}
+}
+
+// TestViewerFileName checks basename selection with uploaded and indexed paths.
+func TestViewerFileName(t *testing.T) {
+	for _, tc := range []struct{ name, original, indexed, want string }{
+		{"Original", "camera/upload.jpg", "2024/indexed.jpg", "upload.jpg"},
+		{"Indexed", "", "2024/indexed.jpg", "indexed.jpg"},
+		{"Empty", "", "", ""},
+		{"Windows", `C:\photos\upload.jpg`, "", "upload.jpg"},
+		{"Traversal", "../../private/upload.jpg", "", "upload.jpg"},
+		{"ParentComponent", "camera/..", "2024/indexed.jpg", "indexed.jpg"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, viewerFileName(tc.original, tc.indexed))
+		})
+	}
+}
+
+// TestViewerOriginalName checks that viewer basenames prefer the relevant original file.
+func TestViewerOriginalName(t *testing.T) {
+	photo := Photo{
+		PhotoType:    entity.MediaLive,
+		FileName:     "previews/IMG_0003.heic.jpg",
+		OriginalName: "",
+		Files: []entity.File{
+			{FileRoot: entity.RootOriginals, FileName: "private/clip.mov", MediaType: entity.MediaVideo},
+			{FileRoot: entity.RootOriginals, FileName: "camera/still.heic", OriginalName: `Phone\IMG_0003.heic`, MediaType: entity.MediaImage},
+		},
+	}
+	t.Run("LiveOriginal", func(t *testing.T) {
+		assert.Equal(t, "IMG_0003.heic", photo.viewerOriginalName())
+	})
+	t.Run("UnavailableOriginal", func(t *testing.T) {
+		original := photo.Files[1]
+		for _, f := range []entity.File{
+			{FileRoot: entity.RootSidecar},
+			{FileRoot: entity.RootOriginals, FileSidecar: true},
+			{FileRoot: entity.RootOriginals, FileMissing: true},
+		} {
+			photo.Files[1] = original
+			photo.Files[1].FileRoot = f.FileRoot
+			photo.Files[1].FileSidecar = f.FileSidecar
+			photo.Files[1].FileMissing = f.FileMissing
+			assert.Equal(t, "IMG_0003.heic.jpg", photo.viewerOriginalName(), f)
+		}
+		photo.Files[1] = original
+	})
+	t.Run("AnimatedFrames", func(t *testing.T) {
+		animated := Photo{PhotoType: entity.MediaAnimated, FileName: "preview.jpg", Files: []entity.File{
+			{FileRoot: entity.RootOriginals, MediaType: entity.MediaImage, FileName: "other.png", FileFrames: 1},
+			{FileRoot: entity.RootOriginals, MediaType: entity.MediaImage, FileName: "camera/loop.png", FileFrames: 2},
+		}}
+		assert.Equal(t, "loop.png", animated.viewerOriginalName())
+	})
 }

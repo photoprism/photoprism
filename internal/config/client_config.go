@@ -86,8 +86,6 @@ type ClientConfig struct {
 	Cameras          entity.Cameras      `json:"cameras"`
 	Lenses           entity.Lenses       `json:"lenses"`
 	Countries        entity.Countries    `json:"countries"`
-	Thumbs           ThumbSizes          `json:"thumbs"`
-	ThumbLimit       int                 `json:"thumbLimit"`
 	Tier             int                 `json:"tier"`
 	Membership       string              `json:"membership"`
 	Customer         string              `json:"customer"`
@@ -105,6 +103,10 @@ type ClientConfig struct {
 	ACL              acl.Grants          `json:"acl,omitempty"`
 	McpRoles         []string            `json:"mcpRoles,omitempty"`
 	Ext              Values              `json:"ext"`
+
+	Thumbs             ThumbSizes `json:"thumbs"`
+	ThumbLimit         int        `json:"thumbLimit"`
+	ThumbPrecacheLimit int        `json:"thumbPrecacheLimit,omitempty"`
 }
 
 // ApplyACL updates the client config values based on the ACL and Role provided.
@@ -266,6 +268,7 @@ func (c *Config) ClientPublic() *ClientConfig {
 		// Tokens are otherwise assigned per session, so public mode sets them here.
 		cfg.PreviewToken = entity.TokenPublic
 		cfg.DownloadToken = entity.TokenPublic
+		cfg.ThumbPrecacheLimit = 0
 
 		return cfg
 	}
@@ -371,6 +374,8 @@ func (c *Config) ClientShare() *ClientConfig {
 	a := c.ClientAssets()
 
 	cfg := &ClientConfig{
+		ThumbPrecacheLimit: c.ThumbSizePrecached(),
+
 		Settings: c.ShareSettings(),
 		ACL:      acl.Rules.Grants(acl.RoleVisitor),
 		Disable: ClientDisable{
@@ -477,6 +482,8 @@ func (c *Config) ClientUser(withSettings bool) *ClientConfig {
 	}
 
 	cfg := &ClientConfig{
+		ThumbPrecacheLimit: c.ThumbSizePrecached(),
+
 		Settings: s,
 		Disable: ClientDisable{
 			Settings:       c.DisableSettings(),

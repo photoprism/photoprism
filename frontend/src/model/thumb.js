@@ -1,5 +1,6 @@
 import Model from "model.js";
 import Photo from "model/photo";
+import * as media from "common/media";
 import $api from "common/api";
 import $util from "common/util";
 import { $config } from "app/session.js";
@@ -38,6 +39,8 @@ export class Thumb extends Model {
       Mime: "",
       Thumbs: {},
       DownloadUrl: "",
+      OriginalName: "",
+      PreviewHash: "",
     };
   }
 
@@ -339,8 +342,13 @@ export class Thumb extends Model {
       mime = photo.videoContentType();
     }
 
+    const original = photo.Type === media.Live
+      ? photo.Files?.find((f) => f.Root === "/" && !f.Missing && !f.Sidecar && (f.MediaType === media.Image || f.MediaType === media.Live)) || photo.primaryFile()
+      : file;
     const result = {
       UID: photo.UID,
+      OriginalName: original?.OriginalName || original?.Name || photo.OriginalName || photo.FileName || "",
+      PreviewHash: photo.fileHash(),
       Type: photo.Type,
       Title: photo.Title,
       Caption: photo.Caption,
@@ -404,6 +412,8 @@ export class Thumb extends Model {
       Mime: file.Mime,
       Thumbs: {},
       DownloadUrl: this.downloadUrl(file),
+      OriginalName: file.OriginalName || file.Name || "",
+      PreviewHash: file.Hash,
     };
 
     for (let i = 0; i < thumbs.length; i++) {

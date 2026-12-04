@@ -1,0 +1,260 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
+import Lightbox from "component/lightbox.vue";
+import Menu from "component/lightbox/menu.vue";
+import ConfirmDialog from "component/confirm/dialog.vue";
+import Util from "common/util";
+import Thumb from "model/thumb";
+
+const slideHash = "a".repeat(40);
+
+// setup mounts the Lightbox with its real menu and confirmation components.
+async function setup(type = "image", name = "beach.jpg", canDownload = true, mime = "") {
+  const notify = { error: vi.fn() };
+  const wrapper = mount(Lightbox, {
+    global: {
+      stubs: {
+        "v-dialog": { props: ["modelValue"], template: '<div v-if="modelValue"><slot /></div>' },
+        "v-menu": { props: ["modelValue"], template: '<div v-if="modelValue"><slot /></div>' },
+        "v-list-item": { props: ["disabled", "title"], template: '<button :disabled="disabled">{{ title }}</button>' },
+        "v-progress-linear": true,
+        "v-list": { template: "<div><slot /></div>" },
+        "v-card": { template: "<div><slot /></div>" },
+        "v-card-title": { template: "<div><slot /></div>" },
+        "v-card-actions": { template: "<div><slot /></div>" },
+        "v-icon": true,
+        "v-btn": { template: "<button><slot /></button>" },
+        "p-photo-export-dialog": true,
+        "p-meta-face-markers": true,
+        "p-pdf-viewer": true,
+      },
+      mocks: { $notify: notify, $util: Util },
+    },
+  });
+  const model = new Thumb({ UID: "ps6sg6be2lvl0yh7", Hash: slideHash, Type: type, OriginalName: name, Mime: mime });
+  const loadPhoto = vi.spyOn(model, "loadPhoto");
+  await wrapper.setData({ visible: true, canDownload, model, menuElement: document.createElement("button") });
+  const openMenu = async () => {
+    wrapper.findComponent(Menu).vm.show();
+    await flushPromises();
+  };
+  return { wrapper, notify, openMenu, loadPhoto };
+}
+
+// mediaResponse creates a minimal rendition with the requested MIME type.
+function mediaResponse(type, status = 200) {
+  return new Response("media", { status, headers: { "content-type": type } });
+}
+
+let share;
+let canShare;
+let fetchMedia;
+let wrapper;
+
+beforeEach(() => {
+  share = vi.fn().mockResolvedValue(undefined);
+  canShare = vi.fn().mockReturnValue(true);
+  fetchMedia = vi.fn().mockImplementation(async () => mediaResponse("image/jpeg"));
+  vi.stubGlobal("isSecureContext", true);
+  vi.stubGlobal("navigator", { canShare, share });
+  vi.stubGlobal("fetch", fetchMedia);
+});
+
+afterEach(() => {
+  wrapper?.unmount();
+  wrapper = null;
+  vi.unstubAllGlobals();
+});
+
+describe("Lightbox share", () => {
+  it("preloads the photo and shares the cached File next to Download", async () => {
+    const ctx = await setup();
+    wrapper = ctx.wrapper;
+    await ctx.openMenu();
+    expect(fetchMedia).toHaveBeenCalledTimes(1);
+    expect(ctx.loadPhoto).not.toHaveBeenCalled();
+    expect(wrapper.get(".action-download").element.nextElementSibling).toBe(wrapper.get(".action-share").element);
+    await wrapper.get(".action-share").trigger("click");
+    expect(share).toHaveBeenCalledExactlyOnceWith({ files: [expect.objectContaining({ name: "beach.jpg", type: "image/jpeg", size: 5 })] });
+    expect(wrapper.findComponent(ConfirmDialog).props("visible")).toBe(false);
+  });
+
+  it("preloads only a JPEG when opening the menu for a still GIF", async () => {
+    const ctx = await setup("image", "cat.gif", true, "image/gif");
+    wrapper = ctx.wrapper;
+    await ctx.openMenu();
+    expect(fetchMedia).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\/t\/[^/]+\/[^/]*\/fit_\d+\?filename=1$/), expect.any(Object));
+    expect(wrapper.vm.shareFile).toMatchObject({ name: "cat.jpg", type: "image/jpeg" });
+  });
+
+  it.each(["shareLoading", "shareInProgress"])("blocks a direct onShare call while %s is set", async (guard) => {
+    const ctx = await setup();
+    wrapper = ctx.wrapper;
+    await ctx.openMenu();
+    expect(wrapper.vm.shareFile).toBeInstanceOf(File);
+    expect(wrapper.vm.isCurrentShare(wrapper.vm.shareJob)).toBe(true);
+    await wrapper.setData({ [guard]: true });
+    await wrapper.vm.onShare();
+    expect(share).not.toHaveBeenCalled();
+  });
+
+  it("aborts share preparation and clears the job when onChange switches slides", async () => {
+    const ctx = await setup();
+    wrapper = ctx.wrapper;
+    await ctx.openMenu();
+    const { controller } = wrapper.vm.shareJob;
+    const next = new Thumb({ UID: "ps6sg6be2lvl0yh8", Type: "image", OriginalName: "next.jpg" });
+    await wrapper.setData({ index: 0, models: [wrapper.vm.model, next] });
+    await wrapper.setData({ lightbox: { pswp: { currIndex: 1 } } });
+    try {
+      wrapper.vm.onChange();
+      expect(wrapper.vm.model.UID).toBe(next.UID);
+      expect(controller.signal.aborted).toBe(true);
+      expect(wrapper.vm.shareJob).toBeNull();
+      expect(wrapper.vm.shareFile).toBeNull();
+    } finally {
+      await wrapper.setData({ lightbox: null });
+    }
+  });
+
+  it("resets a pending browser share and ignores its completion during the next share", async () => {
+    const ctx = await setup();
+    wrapper = ctx.wrapper;
+    const first = Promise.withResolvers();
+    const second = Promise.withResolvers();
+    share.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    await ctx.openMenu();
+    const firstShare = wrapper.vm.onShare();
+    expect(wrapper.vm.shareInProgress).toBe(true);
+    wrapper.vm.resetShare();
+    expect(wrapper.vm.shareInProgress).toBe(false);
+
+    wrapper.vm.prepareShare();
+    await flushPromises();
+    const secondShare = wrapper.vm.onShare();
+    expect(share).toHaveBeenCalledTimes(2);
+    first.resolve();
+    await firstShare;
+    expect(wrapper.vm.shareInProgress).toBe(true);
+    second.resolve();
+    await secondShare;
+    expect(wrapper.vm.shareInProgress).toBe(false);
+  });
+
+  it.each(["denied", "unsupported", "insecure", "mime refused"])("hides Share when %s", async (reason) => {
+    if (reason === "unsupported") {
+      vi.stubGlobal("navigator", { share });
+    } else if (reason === "insecure") {
+      vi.stubGlobal("isSecureContext", false);
+    } else if (reason === "mime refused") {
+      canShare.mockReturnValue(false);
+    }
+    const ctx = await setup("image", "beach.jpg", reason !== "denied");
+    wrapper = ctx.wrapper;
+    await ctx.openMenu();
+    expect(wrapper.find(".action-share").exists()).toBe(false);
+    expect(wrapper.find(".action-download").exists()).toBe(reason !== "denied");
+    expect(fetchMedia).not.toHaveBeenCalled();
+  });
+
+  it("loads a video on selection, blocks duplicate clicks, and confirms with the same File", async () => {
+    const ctx = await setup("video", "holiday.mov");
+    wrapper = ctx.wrapper;
+    let finish;
+    fetchMedia.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    share.mockRejectedValueOnce(new DOMException("Activation expired", "NotAllowedError"));
+    await ctx.openMenu();
+    expect(fetchMedia).not.toHaveBeenCalled();
+    await wrapper.get(".action-share").trigger("click");
+    await wrapper.get(".action-share").trigger("click");
+    expect(wrapper.find(".p-lightbox-share-progress").exists()).toBe(true);
+    expect(wrapper.get(".action-share").attributes("disabled")).toBeDefined();
+    finish(mediaResponse("video/mp4"));
+    await flushPromises();
+    expect(wrapper.find(".p-lightbox-share-progress").exists()).toBe(false);
+    expect(share).toHaveBeenCalledTimes(1);
+    const dialog = wrapper.findComponent(ConfirmDialog);
+    expect(dialog.props("visible")).toBe(true);
+    await dialog.get(".action-confirm").trigger("click");
+    expect(share).toHaveBeenCalledTimes(2);
+    expect(share.mock.calls[0][0].files[0]).toBe(share.mock.calls[1][0].files[0]);
+    expect(fetchMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it("allows another share after dismissing the share sheet or confirmation dialog", async () => {
+    const ctx = await setup();
+    wrapper = ctx.wrapper;
+    share.mockRejectedValueOnce(new DOMException("Dismissed", "AbortError"));
+    share.mockRejectedValueOnce(new DOMException("Expired", "NotAllowedError"));
+    await ctx.openMenu();
+    await wrapper.get(".action-share").trigger("click");
+    await flushPromises();
+    expect(ctx.notify.error).not.toHaveBeenCalled();
+    await wrapper.get(".action-share").trigger("click");
+    await flushPromises();
+    const dialog = wrapper.findComponent(ConfirmDialog);
+    await dialog.get(".action-cancel").trigger("click");
+    await flushPromises();
+    expect(share).toHaveBeenCalledTimes(2);
+    expect(dialog.props("visible")).toBe(false);
+    expect(wrapper.get(".action-share").attributes("disabled")).toBeUndefined();
+    expect(wrapper.vm.model.Hash).toBe(slideHash);
+    expect(ctx.notify.error).not.toHaveBeenCalled();
+  });
+
+  it("notifies on failed media requests and lets the user retry", async () => {
+    const ctx = await setup();
+    wrapper = ctx.wrapper;
+    fetchMedia.mockResolvedValueOnce(mediaResponse("image/jpeg", 500));
+    await ctx.openMenu();
+    await wrapper.get(".action-share").trigger("click");
+    await flushPromises();
+    expect(ctx.notify.error).toHaveBeenCalledWith("Failed to share file");
+    expect(share).not.toHaveBeenCalled();
+    await wrapper.get(".action-share").trigger("click");
+    await flushPromises();
+    expect(share).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports failure when the fresh confirmation gesture is refused", async () => {
+    const ctx = await setup();
+    wrapper = ctx.wrapper;
+    share.mockRejectedValue(new DOMException("Activation expired", "NotAllowedError"));
+    await ctx.openMenu();
+    await wrapper.get(".action-share").trigger("click");
+    const dialog = wrapper.findComponent(ConfirmDialog);
+    await dialog.get(".action-confirm").trigger("click");
+    await flushPromises();
+    expect(share).toHaveBeenCalledTimes(2);
+    expect(dialog.props("visible")).toBe(false);
+    expect(ctx.notify.error).toHaveBeenCalledOnce();
+    expect(fetchMedia).toHaveBeenCalledOnce();
+  });
+
+  it("removes the action if the browser refuses the loaded File", async () => {
+    const ctx = await setup();
+    wrapper = ctx.wrapper;
+    canShare.mockImplementation(({ files }) => files[0].size === 0);
+    await ctx.openMenu();
+    expect(fetchMedia).toHaveBeenCalledOnce();
+    expect(wrapper.find(".action-share").exists()).toBe(false);
+    expect(share).not.toHaveBeenCalled();
+  });
+
+  it("invalidates a pending File and suppresses notification when the viewer closes", async () => {
+    const ctx = await setup();
+    wrapper = ctx.wrapper;
+    let finish;
+    fetchMedia.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    await ctx.openMenu();
+    await wrapper.get(".action-share").trigger("click");
+    const { signal } = fetchMedia.mock.calls[0][1];
+    await wrapper.setData({ visible: false });
+    expect(signal.aborted).toBe(true);
+    finish(mediaResponse("image/jpeg"));
+    await flushPromises();
+    expect(share).not.toHaveBeenCalled();
+    expect(ctx.notify.error).not.toHaveBeenCalled();
+    expect(wrapper.vm.shareFile).toBeNull();
+  });
+});

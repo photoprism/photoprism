@@ -10,7 +10,7 @@
     >
       <v-list slim nav density="compact" class="action-menu__list">
         <v-list-item
-          v-for="action in actions"
+          v-for="action in displayedActions"
           :key="action.name"
           :value="action.name"
           :prepend-icon="action.icon"
@@ -20,7 +20,7 @@
           :href="action.href ? action.href : undefined"
           :link="true"
           :target="action.target ? '_blank' : '_self'"
-          :disabled="action.disabled"
+          :disabled="action.name === 'share' ? shareDisabled : action.disabled"
           :nav="true"
           class="action-menu__item"
           @click="action.click"
@@ -41,6 +41,8 @@ export default {
       type: Function,
       default: () => [],
     },
+    shareDisabled: { type: Boolean, default: false },
+    shareFileAccepted: { type: Boolean, default: true },
     activator: {
       type: HTMLElement,
       default: null,
@@ -59,6 +61,10 @@ export default {
     };
   },
   computed: {
+    // displayedActions hides Share if the browser refuses the loaded File.
+    displayedActions() {
+      return this.shareFileAccepted ? this.actions : this.actions.filter((action) => action.name !== "share");
+    },
     // openOnHover reactively reflects the user's menu open-on-hover preference so a settings
     // change applies without a page reload (persistent menus keep no mount-time snapshot).
     openOnHover() {
@@ -66,11 +72,13 @@ export default {
     },
   },
   methods: {
+    // show opens the action menu for the current slide.
     show() {
       this.actions = this.items().filter((action) => action.visible);
       this.visible = true;
       this.$emit("show");
     },
+    // hide closes the action menu.
     hide() {
       this.actions = [];
       this.visible = false;

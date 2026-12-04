@@ -2,6 +2,8 @@ package search
 
 import (
 	"encoding/json"
+	"path"
+	"strings"
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search/viewer"
@@ -31,6 +33,11 @@ func UserPhotosViewerResults(frm form.SearchPhotos, sess *entity.Session, conten
 // URLs.
 func (m *Photo) ViewerResult(contentUri, apiUri, previewToken, downloadToken string) viewer.Result {
 	mediaHash, mediaCodec, mediaMime, width, height := m.MediaInfo()
+	var originalName string
+	if downloadToken != "" {
+		originalName = m.viewerOriginalName()
+	}
+
 	return viewer.Result{
 		UID:          m.PhotoUID,
 		Type:         m.PhotoType,
@@ -47,12 +54,46 @@ func (m *Photo) ViewerResult(contentUri, apiUri, previewToken, downloadToken str
 		Duration:     m.PhotoDuration,
 		Width:        width,
 		Height:       height,
+		OriginalName: originalName,
 		Hash:         mediaHash,
 		Codec:        mediaCodec,
 		Mime:         mediaMime,
 		Thumbs:       thumb.ViewerThumbs(m.FileWidth, m.FileHeight, m.FileHash, contentUri, previewToken),
+		PreviewHash:  m.FileHash,
 		DownloadUrl:  viewer.DownloadUrl(m.FileHash, apiUri, downloadToken),
 	}
+}
+
+// viewerOriginalName selects the basename of a matching original in the scoped photo stack.
+func (m *Photo) viewerOriginalName() string {
+	for _, f := range m.Files {
+		if f.FileRoot != entity.RootOriginals || f.FileMissing || f.FileSidecar {
+			continue
+		}
+
+		switch {
+		case f.MediaType == m.PhotoType,
+			m.PhotoType == entity.MediaLive && f.MediaType == entity.MediaImage,
+			m.PhotoType == entity.MediaAnimated && (f.FileType == "gif" || f.FileFrames > 1 || f.FileDuration > 0):
+			if name := viewerFileName(f.OriginalName, f.FileName); name != "" {
+				return name
+			}
+		}
+	}
+
+	return viewerFileName(m.OriginalName, m.FileName)
+}
+
+// viewerFileName returns the uploaded or indexed filename without its directory.
+func viewerFileName(original, indexed string) string {
+	for _, name := range []string{original, indexed} {
+		base := path.Base(strings.ReplaceAll(name, "\\", "/"))
+		if base != "." && base != ".." && base != "/" {
+			return base
+		}
+	}
+
+	return ""
 }
 
 // ViewerJSON marshals the current result set to the viewer JSON structure.
@@ -74,6 +115,11 @@ func (m PhotoResults) ViewerResults(contentUri, apiUri, previewToken, downloadTo
 // ViewerResult converts a geographic search hit into the viewer DTO, reusing
 // the thumbnail and download helpers so photos and map results stay aligned.
 func (m GeoResult) ViewerResult(contentUri, apiUri, previewToken, downloadToken string) viewer.Result {
+	var originalName string
+	if downloadToken != "" {
+		originalName = viewerFileName(m.OriginalName, m.FileName)
+	}
+
 	return viewer.Result{
 		UID:          m.PhotoUID,
 		Type:         m.PhotoType,
@@ -90,10 +136,12 @@ func (m GeoResult) ViewerResult(contentUri, apiUri, previewToken, downloadToken 
 		Duration:     m.PhotoDuration,
 		Width:        m.FileWidth,
 		Height:       m.FileHeight,
+		OriginalName: originalName,
 		Hash:         m.FileHash,
 		Codec:        m.FileCodec,
 		Mime:         m.FileMime,
 		Thumbs:       thumb.ViewerThumbs(m.FileWidth, m.FileHeight, m.FileHash, contentUri, previewToken),
+		PreviewHash:  m.FileHash,
 		DownloadUrl:  viewer.DownloadUrl(m.FileHash, apiUri, downloadToken),
 	}
 }
