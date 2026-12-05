@@ -145,6 +145,7 @@ Workspace Tools (run in a newly built or recreated development container):
   gh                       Install or update the GitHub CLI
   claude                   Install or update Claude Code and link its skills
   codex                    Install or update the Codex CLI and link its skills
+  agy                      Install or update the optional Antigravity CLI
 
 Build:
   build                    Build the "photoprism" binary in develop mode
@@ -526,6 +527,30 @@ tools-mcp:
 	  cp -- ".mcp.json.example" ".mcp.json"; \
 	  echo "Copied .mcp.json from .mcp.json.example (remove it to opt out)."; \
 	fi
+agy: dep-agy agy-settings agy-version
+agy-version:
+	@echo "🪐 Installed Antigravity CLI $$("$(HOME)/.local/bin/agy" --version)."
+dep-agy:
+	@[ -n "$(HOME)" ] && [ "$(HOME)" != "/" ] && install -d -m 755 -- "$(HOME)/.local/bin" || true
+	@if [ -x "$(HOME)/.local/bin/agy" ]; then \
+	  echo "Updating Antigravity CLI..."; \
+	  "$(HOME)/.local/bin/agy" update; \
+	else \
+	  echo "Installing Antigravity CLI..."; \
+	  curl -fsSL https://antigravity.google/cli/install.sh | bash; \
+	fi
+agy-settings:
+	@settings="$(HOME)/.gemini/antigravity-cli/settings.json"; \
+	mkdir -p -- "$$(dirname -- "$$settings")" && \
+	{ [ -s "$$settings" ] || echo '{}' > "$$settings"; } && \
+	tmp="$$(mktemp -- "$$settings.XXXXXX")" && \
+	if jq '.enableTelemetry = false | .showFeedbackSurvey = false' "$$settings" > "$$tmp"; then \
+	  mv -f -- "$$tmp" "$$settings"; \
+	  echo "Disabled telemetry and feedback surveys in $$settings."; \
+	else \
+	  rm -f -- "$$tmp"; exit 1; \
+	fi
+	@echo "If you sign in with a Google account, also turn off \"Enable Telemetry\" with /config in agy."
 codex: dep-codex codex-version codex-skills
 codex-version:
 	@echo "🤖 Installed $$(codex --version)."
