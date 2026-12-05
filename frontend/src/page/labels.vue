@@ -165,6 +165,7 @@ export default {
     const query = this.$route.query;
     const routeName = this.$route.name;
     const order = this.sortOrder();
+    const reverse = this.sortReverse();
     const q = query["q"] ? query["q"] : "";
     const all = query["all"] ? query["all"] : "";
     const settings = {};
@@ -191,7 +192,7 @@ export default {
       page: 0,
       selection: [],
       settings: settings,
-      filter: { q, order, all },
+      filter: { q, order, all, reverse },
       lastFilter: {},
       routeName: routeName,
       input: new Input(),
@@ -227,6 +228,7 @@ export default {
       this.lastFilter = {};
       this.filter.q = query["q"] ? query["q"] : "";
       this.filter.order = this.sortOrder();
+      this.filter.reverse = this.sortReverse();
       this.filter.all = query["all"] ? query["all"] : "";
 
       this.initRestoreState();
@@ -379,8 +381,9 @@ export default {
 
       return this.defaultOrder;
     },
+    // sortReverse returns "true" when the URL asks for the reverse order, and "" otherwise, like the all filter.
     sortReverse() {
-      return !!this.$route?.query["reverse"] && this.$route.query["reverse"] === "true";
+      return this.$route?.query["reverse"] === "true" ? "true" : "";
     },
     searchCount() {
       if (this.restoring && this.restoreTargetCount > 0) {
