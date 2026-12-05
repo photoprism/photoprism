@@ -241,6 +241,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 
 // LogIn performs authentication checks against the specified login form.
 // If the credentials are valid, an invalid share token is not redeemed and counts as a failed login request.
+// A session that already has an account or shares gets a new token and ID once the credentials are accepted.
 func (m *Session) LogIn(frm form.Login, c *gin.Context) (err error) {
 	if c != nil {
 		m.SetContext(c)
@@ -252,9 +253,7 @@ func (m *Session) LogIn(frm form.Login, c *gin.Context) (err error) {
 
 	// Log in with username and password?
 	if frm.HasCredentials() {
-		if m.IsRegistered() {
-			m.Regenerate()
-		}
+		rotate := m.HasUser() || m.HasShares()
 
 		user, provider, method, err = Auth(frm, m, c)
 
@@ -263,6 +262,11 @@ func (m *Session) LogIn(frm form.Login, c *gin.Context) (err error) {
 
 		if err != nil {
 			return err
+		}
+
+		// Rotate before SetUser, which registers the account's preview token under the session ID.
+		if rotate {
+			m.Regenerate()
 		}
 
 		m.SetUser(user)

@@ -97,8 +97,8 @@ func CreateSession(router *gin.RouterGroup) {
 		var isNew bool
 		var err error
 
-		// Find existing session, if any.
-		if s := Session(clientIp, AuthToken(c)); sessionReusable(s) {
+		// Find existing session, if any. A client session is not continued by a sign-in with credentials.
+		if s := Session(clientIp, AuthToken(c)); sessionReusable(s) && (!s.IsClient() || !frm.HasCredentials()) {
 			// Update existing session.
 			sess = s
 		} else {
