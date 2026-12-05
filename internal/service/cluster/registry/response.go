@@ -1,6 +1,7 @@
 package registry
 
 import (
+	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/service/cluster"
 )
@@ -14,10 +15,10 @@ type NodeOpts struct {
 }
 
 // NodeOptsForSession returns the default exposure policy for a session.
-// Admin users see the OAuth client identifier, AdvertiseUrl, DB metadata, and group-based
-// access rules; others get a redacted view.
+// Sessions of admin users that are granted full cluster access see the OAuth client identifier,
+// AdvertiseUrl, DB metadata, and group-based access rules; others get a redacted view.
 func NodeOptsForSession(s *entity.Session) NodeOpts {
-	if s != nil && s.GetUser() != nil && s.GetUser().IsAdmin() {
+	if s != nil && s.GetUser() != nil && s.GetUser().IsAdmin() && s.GrantsAll(acl.ResourceCluster, acl.Permissions{acl.AccessAll, acl.ActionManage}) {
 		return NodeOpts{IncludeClientID: true, IncludeAdvertiseUrl: true, IncludeDatabase: true, IncludeAccessRules: true}
 	}
 
