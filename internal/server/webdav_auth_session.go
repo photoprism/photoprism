@@ -90,7 +90,8 @@ func WebDAVSessionPermits(sess *entity.Session, method string) bool {
 	return !sess.IsClient() && !sess.HasScope() || sess.ValidateScope(acl.ResourceWebDAV, perms)
 }
 
-// WebDAVRequestPermits includes target-only property probes in upload scope.
+// WebDAVRequestPermits refuses write methods to a client that cannot be confined to a base folder and includes
+// target-only property probes in upload scope.
 func WebDAVRequestPermits(sess *entity.Session, r *http.Request) bool {
 	if r == nil {
 		return false
