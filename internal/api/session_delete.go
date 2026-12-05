@@ -68,7 +68,7 @@ func DeleteSession(router *gin.RouterGroup) {
 				role = s.GetClientRole()
 			}
 
-			if !s.HasUser() || !s.Grants(acl.ResourceSessions, acl.AccessAll) || !s.Grants(acl.ResourceSessions, acl.ActionManage) {
+			if !s.HasUser() || !s.GrantsAll(acl.ResourceSessions, acl.Permissions{acl.AccessAll, acl.ActionManage}) {
 				event.AuditErr([]string{clientIp, "session %s", "delete %s as %s", status.Denied}, s.RefID, acl.ResourceSessions.String(), role)
 				Abort(c, http.StatusForbidden, i18n.ErrForbidden)
 				return

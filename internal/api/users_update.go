@@ -53,7 +53,7 @@ func UpdateUser(router *gin.RouterGroup) {
 		isClusterJWT := s.GrantType == authn.GrantJwtBearer.String() && s.ValidateScope(acl.ResourceUsers, acl.Permissions{acl.ActionManage})
 
 		// Check whether the session may manage all user accounts.
-		isAdmin := isClusterJWT || s.Grants(acl.ResourceUsers, acl.AccessAll) && s.Grants(acl.ResourceUsers, acl.ActionManage)
+		isAdmin := isClusterJWT || s.GrantsAll(acl.ResourceUsers, acl.Permissions{acl.AccessAll, acl.ActionManage})
 		uid := clean.UID(c.Param("uid"))
 
 		// Client sessions need permission to manage user accounts, and sessions that do not manage all accounts

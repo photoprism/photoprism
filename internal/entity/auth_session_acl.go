@@ -34,6 +34,22 @@ func (m *Session) GrantsAny(resource acl.Resource, perms acl.Permissions) bool {
 	return false
 }
 
+// GrantsAll reports whether the session is granted every one of the perms on the resource, and false for none.
+// A nil session is internal or CLI use and is granted every non-empty list, as in Grants.
+func (m *Session) GrantsAll(resource acl.Resource, perms acl.Permissions) bool {
+	if len(perms) == 0 {
+		return false
+	}
+
+	for i := range perms {
+		if !m.Grants(resource, perms[i]) {
+			return false
+		}
+	}
+
+	return true
+}
+
 // Denies reports whether the session is not granted perm on the resource.
 func (m *Session) Denies(resource acl.Resource, perm acl.Permission) bool {
 	return !m.Grants(resource, perm)

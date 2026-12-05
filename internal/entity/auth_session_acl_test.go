@@ -89,6 +89,33 @@ func TestSession_GrantsAny(t *testing.T) {
 	})
 }
 
+func TestSession_GrantsAll(t *testing.T) {
+	t.Run("NilTrue", func(t *testing.T) {
+		var s *Session
+		assert.True(t, s.GrantsAll(acl.ResourceUsers, acl.Permissions{acl.AccessAll, acl.ActionManage}))
+	})
+	t.Run("Empty", func(t *testing.T) {
+		var s *Session
+		assert.False(t, s.GrantsAll(acl.ResourceUsers, acl.Permissions{}))
+		assert.False(t, mixedPrincipalSession().GrantsAll(acl.ResourcePhotos, nil))
+	})
+	t.Run("AdminAccount", func(t *testing.T) {
+		s := &Session{}
+		s.SetUser(UserFixtures.Pointer("alice"))
+		assert.True(t, s.GrantsAll(acl.ResourcePhotos, acl.Permissions{acl.AccessAll, acl.ActionManage, acl.ActionDownload}))
+	})
+	t.Run("MixedPrincipal", func(t *testing.T) {
+		// The client role limits a client acting for an admin, so one missing permission fails the check.
+		s := mixedPrincipalSession()
+		assert.True(t, s.GrantsAll(acl.ResourcePhotos, acl.Permissions{acl.AccessShared, acl.ActionView}))
+		assert.False(t, s.GrantsAll(acl.ResourcePhotos, acl.Permissions{acl.AccessShared, acl.AccessAll}))
+	})
+	t.Run("BroadClientNarrowUser", func(t *testing.T) {
+		// The account's role limits a full-access client as well.
+		assert.False(t, broadClientNarrowUserSession().GrantsAll(acl.ResourcePhotos, acl.Permissions{acl.AccessAll, acl.ActionManage}))
+	})
+}
+
 func TestSession_Denies(t *testing.T) {
 	t.Run("MixedPrincipal", func(t *testing.T) {
 		s := mixedPrincipalSession()

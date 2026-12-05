@@ -52,7 +52,7 @@ func UploadUserAvatar(router *gin.RouterGroup) {
 		}
 
 		// Check whether the session may manage all user accounts.
-		isAdmin := s.Grants(acl.ResourceUsers, acl.AccessAll) && s.Grants(acl.ResourceUsers, acl.ActionManage)
+		isAdmin := s.GrantsAll(acl.ResourceUsers, acl.Permissions{acl.AccessAll, acl.ActionManage})
 		uid := clean.UID(c.Param("uid"))
 
 		// Non-admin users may only change their own avatar.
