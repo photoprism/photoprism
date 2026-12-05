@@ -158,6 +158,20 @@ func TestACL_ResourceClients(t *testing.T) {
 	})
 }
 
+// TestACL_ResourceSettings checks that the client role may only view settings, while the portal role manages them.
+func TestACL_ResourceSettings(t *testing.T) {
+	t.Run("Client", func(t *testing.T) {
+		assert.True(t, Rules.Allow(ResourceSettings, RoleClient, ActionView))
+		assert.True(t, Rules.DenyAll(ResourceSettings, RoleClient, Permissions{ActionUpdate, ActionManage}))
+	})
+	t.Run("Portal", func(t *testing.T) {
+		assert.True(t, Rules.AllowAll(ResourceSettings, RolePortal, Permissions{ActionView, ActionUpdate, ActionManage}))
+	})
+	t.Run("Admin", func(t *testing.T) {
+		assert.True(t, Rules.AllowAll(ResourceSettings, RoleAdmin, Permissions{ActionView, ActionUpdate, ActionManage}))
+	})
+}
+
 func TestACL_ResourceMCP(t *testing.T) {
 	t.Run("AdminActionView", func(t *testing.T) {
 		assert.True(t, Rules.Allow(ResourceMCP, RoleAdmin, ActionView))

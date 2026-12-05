@@ -80,7 +80,7 @@ var Rules = ACL{
 		RoleGuest:   GrantViewUpdateOwn,
 		RoleVisitor: GrantViewOwn,
 		RolePortal:  GrantFullAccess,
-		RoleClient:  GrantViewUpdateOwn,
+		RoleClient:  GrantViewOwn,
 	},
 	ResourceServices: Roles{
 		RoleAdmin:  GrantFullAccess,
