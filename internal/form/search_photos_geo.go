@@ -50,7 +50,7 @@ type SearchPhotosGeo struct {
 	Public      bool      `form:"public" notes:"Excludes private content"`
 	Private     bool      `form:"private" notes:"Finds private content only (except when public:true)" detail:"full"`
 	Review      bool      `form:"review" notes:"Finds content in review" detail:"full"`
-	Quality     int       `form:"quality" notes:"Minimum quality score (1-7)"` // Untagged: handlers set it as the review gate.
+	Quality     int       `form:"quality" notes:"Minimum quality score (1-7)"` // Minimum quality score
 	Face        string    `form:"face" notes:"Find pictures with a specific face ID, you can also specify yes, no, new, or a face type" detail:"people"`
 	Faces       string    `form:"faces" example:"faces:yes faces:3" notes:"Minimum number of detected faces (yes means 1)"` // Find or exclude faces if detected.
 	Near        string    `form:"near" example:"near:pqbcf5j446s0futy" notes:"Finds nearby pictures (UID)"`
