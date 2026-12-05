@@ -237,6 +237,30 @@ func TestSession_Regenerate(t *testing.T) {
 		finalID := m.ID
 		assert.NotEqual(t, initialID, finalID)
 	})
+	t.Run("Stored", func(t *testing.T) {
+		// The previous ID leaves the session cache, the preview token registry, and the database.
+		m := NewSession(unix.Day, unix.Hour).SetPreviewToken("")
+		require.NoError(t, m.Create())
+		oldID := m.ID
+		preview := m.PreviewToken
+		cached, err := FindSession(oldID)
+		require.NoError(t, err)
+		require.Equal(t, oldID, cached.ID)
+		_, found := sessionCache.Get(oldID)
+		require.True(t, found)
+		require.Equal(t, preview, PreviewToken.Get(oldID))
+
+		m.Regenerate()
+		t.Cleanup(func() { _ = m.Delete() })
+		require.NotEqual(t, oldID, m.ID)
+
+		_, found = sessionCache.Get(oldID)
+		assert.False(t, found)
+		assert.Empty(t, PreviewToken.Get(oldID))
+		assert.Empty(t, PreviewToken.Keys(preview))
+		_, err = FindSession(oldID)
+		assert.Error(t, err)
+	})
 }
 
 func TestSession_AuthToken(t *testing.T) {
