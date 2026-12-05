@@ -13,6 +13,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/pkg/authn"
 )
 
 // setDownloadSettings sets the download and export settings for the test and restores them afterwards.
@@ -255,5 +256,36 @@ func TestDownloadSettings(t *testing.T) {
 
 		setDownloadSettings(t, false, false, false)
 		assert.Equal(t, http.StatusForbidden, PerformRequest(app, http.MethodGet, signedPath).Code)
+	})
+}
+
+// TestExportEligible_ClientConfig checks that the download endpoints and the client config decide Export alike.
+// A client bound to an account is left out: its client config follows the account role alone.
+func TestExportEligible_ClientConfig(t *testing.T) {
+	// Public mode is exempt from the download settings and returns the global settings to every session.
+	conf := get.Config()
+	conf.SetAuthMode(config.AuthModePasswd)
+	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+	setDownloadSettings(t, false, false, true)
+
+	check := func(t *testing.T, sess *entity.Session) {
+		t.Helper()
+		assert.Equal(t, conf.SessionSettings(sess).Features.Export, exportEligible(sess), "scope %q", sess.AuthScope)
+	}
+
+	t.Run("Accounts", func(t *testing.T) {
+		for _, name := range []string{"alice", "bob", "visitor"} {
+			check(t, fixtureSession(t, name))
+		}
+	})
+	t.Run("ClientsWithoutAccount", func(t *testing.T) {
+		for _, scope := range []string{"*", "photos", "photos read", "files", "read", "* photos:false", "webdav"} {
+			sess := entity.NewClientSession("Export Rule Test", 3600, scope, authn.GrantClientCredentials, nil)
+			check(t, sess)
+		}
+	})
+	t.Run("ExportDisabled", func(t *testing.T) {
+		setDownloadSettings(t, false, false, false)
+		check(t, fixtureSession(t, "alice"))
 	})
 }

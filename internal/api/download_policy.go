@@ -27,9 +27,9 @@ func downloadRefused(c *gin.Context, sess *entity.Session) bool {
 func exportEligible(sess *entity.Session) bool {
 	if sess == nil || !get.Config().Settings().Features.Export {
 		return false
-	} else if !sess.GrantsAll(acl.ResourcePhotos, acl.Permissions{acl.AccessAll, acl.ActionDownload}) {
+	} else if !sess.GrantsAll(acl.ResourcePhotos, acl.ExportPermissions) {
 		return false
 	}
 
-	return sess.NoScope() || acl.ScopeAttr(sess.Scope()).Contains(acl.ResourcePhotos.String())
+	return acl.ScopePermitsExport(sess.Scope())
 }
