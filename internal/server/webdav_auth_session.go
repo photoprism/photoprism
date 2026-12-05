@@ -8,6 +8,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -55,6 +56,14 @@ func WebDAVAuthSession(c *gin.Context, authToken string) (sess *entity.Session, 
 	if sess.ClientDisabled() {
 		event.AuditErr([]string{header.ClientIP(c), "webdav", "session %s", "client disabled", status.Denied}, sess.RefID)
 		return nil, nil, sid, false
+	}
+
+	// Refuse a login session whose account may not sign in, as the API does; client sessions follow the WebDAV setting.
+	if !sess.IsClient() && !get.Config().Public() {
+		if u := sess.GetUser(); u.IsRegistered() && u.DenyLogIn() {
+			event.AuditErr([]string{header.ClientIP(c), "webdav", "session %s", "login denied", status.Denied}, sess.RefID)
+			return nil, nil, sid, false
+		}
 	}
 
 	// Retain credential permissions when reusing the authenticated account.

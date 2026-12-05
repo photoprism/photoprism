@@ -210,8 +210,13 @@ func downloadNotAdmitted(c *gin.Context, sess *entity.Session) bool {
 
 	u := sess.GetUser()
 
-	// A client session additionally requires an owner that permits client access, as AuthAny requires.
-	return u.IsUnknown() || u.IsDisabled() || sess.IsClient() && u.DenyClientAccess()
+	// Sessions without an account were admitted above. A client session of an account requires an owner that
+	// permits client access, and any other session an account that may sign in.
+	if sess.IsClient() {
+		return u.IsUnknown() || u.IsDisabled() || u.DenyClientAccess()
+	}
+
+	return u.IsUnknown() || u.IsDisabled() || u.IsRegistered() && u.DenyLogIn()
 }
 
 // InvalidDownloadToken checks if the request is not authorized to download any of the resources. It is a

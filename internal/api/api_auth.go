@@ -198,8 +198,9 @@ func authorizeSession(clientIp string, s *entity.Session, resource acl.Resource,
 	// Perform a regular ACL authorization check based on the user role.
 	u := s.GetUser()
 
-	// Reject requests from unknown or disabled users, and app tokens of users who may not sign in.
-	if u.IsUnknown() || u.IsDisabled() || s.IsOAuthApp() && u.DenyLogIn() {
+	// Reject requests from unknown or disabled users, and app tokens of users who may not sign in. Outside public
+	// mode, any other session of an account requires an account that may sign in.
+	if u.IsUnknown() || u.IsDisabled() || (s.IsOAuthApp() || u.IsRegistered() && !get.Config().Public()) && u.DenyLogIn() {
 		event.AuditWarn([]string{clientIp, "session %s", "%s %s as unauthorized user", status.Denied}, s.RefID, perms.String(), string(resource))
 		return entity.SessionStatusUnauthorized()
 	}
