@@ -8,6 +8,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
@@ -374,4 +375,27 @@ func (m *Details) SetSoftware(data, src string) {
 
 	m.Software = val
 	m.SoftwareSrc = src
+}
+
+// Form returns the details as photo form values. The result carries no photo ID, so callers set it when the
+// form should apply the details to a photo.
+func (m *Details) Form() form.Details {
+	if m == nil {
+		return form.Details{}
+	}
+
+	return form.Details{
+		Keywords:     m.Keywords,
+		KeywordsSrc:  m.KeywordsSrc,
+		Notes:        m.Notes,
+		NotesSrc:     m.NotesSrc,
+		Subject:      m.Subject,
+		SubjectSrc:   m.SubjectSrc,
+		Artist:       m.Artist,
+		ArtistSrc:    m.ArtistSrc,
+		Copyright:    m.Copyright,
+		CopyrightSrc: m.CopyrightSrc,
+		License:      m.License,
+		LicenseSrc:   m.LicenseSrc,
+	}
 }
