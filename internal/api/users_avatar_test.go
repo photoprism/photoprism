@@ -9,9 +9,12 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
@@ -108,4 +111,78 @@ func TestUploadUserAvatar(t *testing.T) {
 
 		assert.Equal(t, http.StatusRequestEntityTooLarge, w.Code)
 	})
+}
+
+// TestUploadUserAvatar_Credentials checks which client sessions may change the avatar of an account.
+func TestUploadUserAvatar_Credentials(t *testing.T) {
+	app, router, conf := NewApiTest()
+	conf.SetAuthMode(config.AuthModePasswd)
+	defer conf.SetAuthMode(config.AuthModePublic)
+	UploadUserAvatar(router)
+
+	jpg, err := os.ReadFile("testdata/face_160x160.jpg")
+	require.NoError(t, err)
+
+	// upload sends the avatar for the account with the specified token and returns the response status.
+	upload := func(uid, token string) int {
+		body, ctype, buildErr := buildMultipart(map[string][]byte{"avatar.jpg": jpg})
+		require.NoError(t, buildErr)
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/users/"+uid+"/avatar", body)
+		req.Header.Set("Content-Type", ctype)
+		header.SetAuthorization(req, token)
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, req)
+		return w.Code
+	}
+
+	t.Run("AppPasswordOwnAccount", func(t *testing.T) {
+		owner := newUpdateTestUser(t, acl.RoleAdmin, true)
+		sess := newUpdateTestAppPassword(t, owner, "*")
+
+		assert.Equal(t, http.StatusOK, upload(owner.UserUID, sess.AuthToken()))
+		assert.NotEmpty(t, entity.FindUserByUID(owner.UserUID).Thumb)
+	})
+	t.Run("ClientWithoutAccount", func(t *testing.T) {
+		other := newUpdateTestUser(t, acl.RoleAdmin, false)
+
+		// An admin role without access to all accounts may not change the avatar of another account.
+		sess := newUpdateTestClientSession(t, acl.RoleAdmin, nil, "*")
+		assert.Equal(t, http.StatusForbidden, upload(other.UserUID, sess.AuthToken()))
+		assert.Empty(t, entity.FindUserByUID(other.UserUID).Thumb)
+
+		// The portal role manages all accounts.
+		sess = newUpdateTestClientSession(t, acl.RolePortal, nil, "*")
+		assert.Equal(t, http.StatusOK, upload(other.UserUID, sess.AuthToken()))
+		assert.NotEmpty(t, entity.FindUserByUID(other.UserUID).Thumb)
+	})
+}
+
+// TestUploadUserAvatar_ClusterJWT checks that a Portal cluster JWT with the users scope changes the avatar of an account.
+func TestUploadUserAvatar_ClusterJWT(t *testing.T) {
+	fx := newPortalJWTFixture(t, "users-avatar-manage")
+	fx.nodeConf.Options().JWTScope = "cluster users"
+	get.SetConfig(fx.nodeConf)
+
+	other := newUpdateTestUser(t, acl.RoleAdmin, false)
+
+	app, router, _ := NewApiTest()
+	UploadUserAvatar(router)
+
+	spec := fx.defaultClaimsSpec()
+	spec.Scope = []string{"cluster", "users"}
+	token := fx.issue(t, spec)
+
+	jpg, err := os.ReadFile("testdata/face_160x160.jpg")
+	require.NoError(t, err)
+	body, ctype, err := buildMultipart(map[string][]byte{"avatar.jpg": jpg})
+	require.NoError(t, err)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/users/"+other.UserUID+"/avatar", body)
+	req.Header.Set("Content-Type", ctype)
+	header.SetAuthorization(req, token)
+	w := httptest.NewRecorder()
+	app.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	assert.NotEmpty(t, entity.FindUserByUID(other.UserUID).Thumb)
 }
