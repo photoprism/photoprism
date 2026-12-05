@@ -7455,6 +7455,12 @@
                         "in": "query",
                         "name": "q",
                         "type": "string"
+                    },
+                    {
+                        "description": "reverses the sort order",
+                        "in": "query",
+                        "name": "reverse",
+                        "type": "boolean"
                     }
                 ],
                 "produces": [
@@ -8516,6 +8522,12 @@
                         "type": "string"
                     },
                     {
+                        "description": "reverses the sort order",
+                        "in": "query",
+                        "name": "reverse",
+                        "type": "boolean"
+                    },
+                    {
                         "description": "show hidden",
                         "enum": [
                             "yes",
@@ -9404,6 +9416,22 @@
                         "in": "query",
                         "name": "q",
                         "type": "string"
+                    },
+                    {
+                        "description": "sort order",
+                        "enum": [
+                            "slug",
+                            "count"
+                        ],
+                        "in": "query",
+                        "name": "order",
+                        "type": "string"
+                    },
+                    {
+                        "description": "reverses the sort order",
+                        "in": "query",
+                        "name": "reverse",
+                        "type": "boolean"
                     }
                 ],
                 "produces": [
@@ -9726,6 +9754,12 @@
                         "in": "query",
                         "name": "q",
                         "type": "string"
+                    },
+                    {
+                        "description": "reverses the sort order",
+                        "in": "query",
+                        "name": "reverse",
+                        "type": "boolean"
                     }
                 ],
                 "produces": [
@@ -10943,6 +10977,12 @@
                         "type": "string"
                     },
                     {
+                        "description": "reverses the sort order",
+                        "in": "query",
+                        "name": "reverse",
+                        "type": "boolean"
+                    },
+                    {
                         "description": "groups consecutive files that belong to the same photo",
                         "in": "query",
                         "name": "merged",
@@ -11092,6 +11132,12 @@
                         "in": "query",
                         "name": "order",
                         "type": "string"
+                    },
+                    {
+                        "description": "reverses the sort order",
+                        "in": "query",
+                        "name": "reverse",
+                        "type": "boolean"
                     },
                     {
                         "description": "groups consecutive files that belong to the same photo",
@@ -13352,6 +13398,12 @@
                         "type": "string"
                     },
                     {
+                        "description": "reverses the sort order",
+                        "in": "query",
+                        "name": "reverse",
+                        "type": "boolean"
+                    },
+                    {
                         "description": "show hidden",
                         "enum": [
                             "yes",
@@ -14511,6 +14563,12 @@
                         "in": "query",
                         "name": "q",
                         "type": "string"
+                    },
+                    {
+                        "description": "reverses the sort order",
+                        "in": "query",
+                        "name": "reverse",
+                        "type": "boolean"
                     }
                 ],
                 "produces": [

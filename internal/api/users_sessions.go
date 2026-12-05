@@ -26,6 +26,7 @@ import (
 //	@Param		count		query		int		true	"maximum number of results"	minimum(1)	maximum(100000)
 //	@Param		offset		query		int		false	"result offset"				minimum(0)
 //	@Param		q			query		string	false	"filter by username or client name"
+//	@Param		reverse		query		bool	false	"reverses the sort order"
 //	@Success	200			{object}	entity.Sessions
 //	@Failure	401,403,429	{object}	i18n.Response
 //	@Router		/api/v1/users/{uid}/sessions [get]

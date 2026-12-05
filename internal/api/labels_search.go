@@ -28,6 +28,8 @@ import (
 //	@Param		offset			query		int		false	"search result offset"		minimum(0)	maximum(100000)
 //	@Param		all				query		bool	false	"show all"
 //	@Param		q				query		string	false	"search query"
+//	@Param		order			query		string	false	"sort order"	Enums(slug, count)
+//	@Param		reverse			query		bool	false	"reverses the sort order"
 //	@Router		/api/v1/labels  [get]
 func SearchLabels(router *gin.RouterGroup) {
 	router.GET("/labels", func(c *gin.Context) {
