@@ -58,7 +58,7 @@ func UpdateUser(router *gin.RouterGroup) {
 
 		// Client sessions need permission to manage user accounts, and sessions that do not manage all accounts
 		// may only update their own.
-		if s.IsClient() && !isClusterJWT && s.DeniesAll(acl.ResourceUsers, acl.Permissions{acl.ActionManage, acl.ActionManageOwn}) || !isAdmin && s.GetUser().UserUID != uid {
+		if (s.IsClient() && !isClusterJWT && s.DeniesAll(acl.ResourceUsers, acl.Permissions{acl.ActionManage, acl.ActionManageOwn})) || (!isAdmin && s.GetUser().UserUID != uid) {
 			event.AuditErr([]string{ClientIP(c), "session %s", "users", clean.Log(uid), "update", status.Denied}, s.RefID)
 			AbortForbidden(c)
 			return
