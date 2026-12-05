@@ -52,6 +52,9 @@ const frontendLoginUri = (frontendUri) => {
 // schemeUriRegExp matches a leading URI scheme ("https:", "data:") so absolute references are left untouched.
 const schemeUriRegExp = /^[a-z][a-z0-9+.-]*:/i;
 
+// Date locales by language code, used when the browser cannot format dates in that language.
+const dateLocaleFallbacks = new Map([["ckb", "ar"]]);
+
 export default class Config {
   /**
    * @param {Storage} storage
@@ -495,6 +498,23 @@ export default class Config {
   getLanguageCode() {
     const locale = this.getLanguageLocale();
     return options.ParseLocale(locale)?.language ?? locale.substring(0, 2);
+  }
+
+  // getDateLocale returns the locale for formatting dates: the language code, or its fallback if the browser
+  // cannot format dates in that language.
+  getDateLocale() {
+    const code = this.getLanguageCode();
+    const fallback = dateLocaleFallbacks.get(code);
+
+    try {
+      if (fallback && Intl.DateTimeFormat.supportedLocalesOf([code]).length === 0) {
+        return fallback;
+      }
+    } catch {
+      // A failed probe keeps the language code.
+    }
+
+    return code;
   }
 
   // getTimeZone returns the user time zone, or "Local" if none is set or the browser cannot resolve it.

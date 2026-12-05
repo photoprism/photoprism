@@ -490,6 +490,34 @@ describe("common/config", () => {
         window.__LOCALES__ = originalLocales;
       }
     });
+    it("should format dates in the fallback locale if the browser has no date formats for the language", () => {
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
+      const supported = vi.spyOn(Intl.DateTimeFormat, "supportedLocalesOf").mockImplementation((locales) => locales.filter((l) => !["ckb", "ku"].includes(l)));
+      expect(localeConfig("user", "ckb").getDateLocale()).toBe("ar");
+      expect(localeConfig("user", "ku").getDateLocale()).toBe("ar");
+      for (const [language, code] of [["en", "en"], ["de", "de"], ["ar", "ar"], ["fa", "fa"], ["pt_BR", "pt"], ["zh_TW", "zh"]]) {
+        expect(localeConfig("user", language).getDateLocale()).toBe(code);
+      }
+      expect(supported).toHaveBeenCalledWith(["ckb"]);
+    });
+    it("should format dates in a language without a fallback even if the browser cannot format it", () => {
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
+      vi.spyOn(Intl.DateTimeFormat, "supportedLocalesOf").mockReturnValue([]);
+      expect(localeConfig("user", "de").getDateLocale()).toBe("de");
+      expect(localeConfig("user", "pt_BR").getDateLocale()).toBe("pt");
+    });
+    it("should format dates in the language if the browser has date formats for it", () => {
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
+      vi.spyOn(Intl.DateTimeFormat, "supportedLocalesOf").mockImplementation((locales) => locales);
+      expect(localeConfig("user", "ckb").getDateLocale()).toBe("ckb");
+    });
+    it("should format dates in the language if the browser cannot check its date formats", () => {
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
+      vi.spyOn(Intl.DateTimeFormat, "supportedLocalesOf").mockImplementation(() => {
+        throw new RangeError("invalid");
+      });
+      expect(localeConfig("user", "ckb").getDateLocale()).toBe("ckb");
+    });
     it("should return the language code of the locale", () => {
       vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
       expect(localeConfig("user", "pt_BR").getLanguageCode()).toBe("pt");
