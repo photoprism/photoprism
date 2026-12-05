@@ -94,6 +94,8 @@ func WebDAVSessionPermits(sess *entity.Session, method string) bool {
 func WebDAVRequestPermits(sess *entity.Session, r *http.Request) bool {
 	if r == nil {
 		return false
+	} else if WebDAVWriteMethod(r.Method) && webDAVClientUnconfined(sess) {
+		return false
 	}
 
 	if WebDAVSessionPermits(sess, r.Method) {
@@ -104,4 +106,10 @@ func WebDAVRequestPermits(sess *entity.Session, r *http.Request) bool {
 
 	return r.Method == header.MethodPropfind && len(depth) == 1 && depth[0] == "0" &&
 		WebDAVSessionPermits(sess, header.MethodPut)
+}
+
+// webDAVClientUnconfined reports whether a client session has a role that confines an account to its base folder,
+// but belongs to an account without one, so that its writes cannot be confined.
+func webDAVClientUnconfined(sess *entity.Session) bool {
+	return sess != nil && sess.IsClient() && sess.GetClientRole() == acl.RoleContributor && sess.GetUser().GetBasePath() == ""
 }
