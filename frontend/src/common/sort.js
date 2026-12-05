@@ -41,6 +41,15 @@ export function albumOptions(type) {
   return items;
 }
 
+// labelOptions returns the sort menu entries for labels.
+export function labelOptions() {
+  return [
+    { value: "relevance", text: $gettext("Most Relevant"), icon: "mdi-bullseye-arrow" },
+    { value: "slug", text: $gettext("Name"), icon: "mdi-format-letter-case" },
+    { value: "count", text: $gettext("Photo Count"), icon: "mdi-image-multiple-outline" },
+  ];
+}
+
 // normalizeSort maps stored and URL sort values to an available menu option.
 export function normalizeSort(order, reverse, items, defaultOrder) {
   reverse = reverse === true || reverse === "true";

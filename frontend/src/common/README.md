@@ -1,10 +1,10 @@
 ## View Helper Guidelines
 
-**Last Updated:** December 2, 2026
+**Last Updated:** December 5, 2026
 
 ### Sorting & Media Filters
 
-`sort.js` defines the shared sort choices, direction changes, and URL parameter handling for photo pages and album overviews. A URL order takes precedence over the saved preference for the current photo page or album type. Newest uses `newest` and `oldest` directly; on album pages it sorts by the album's own date, with albums without a year last. Folders have both Newest, which uses the folder's indexed date, and Recently Added, which uses album creation order like Recently Added on photo pages. Every option in the sort menu (`component/sort/menu.vue`) can be reversed: a downward arrow selects the order its label describes, e.g. Newest or Title from A to Z, and an upward arrow its reverse.
+`sort.js` defines the shared sort choices, direction changes, and URL parameter handling for photo pages, album overviews, and the labels page. A URL order takes precedence over the saved preference for the current photo page, album type, or labels page, and an order that is not in the sort menu falls back to the page default, which is then saved. Labels sort by relevance, name, or photo count, each reversible. Newest uses `newest` and `oldest` directly; on album pages it sorts by the album's own date, with albums without a year last. Folders have both Newest, which uses the folder's indexed date, and Recently Added, which uses album creation order like Recently Added on photo pages. Every option in the sort menu (`component/sort/menu.vue`) can be reversed: a downward arrow selects the order its label describes, e.g. Newest or Title from A to Z, and an upward arrow its reverse.
 
 `photo-types.js` scopes the toolbar's media choices and validates the URL type against them. The toolbar displays a read-only value when a page or named search fixes the media type. The value comes from that scope and does not add a type filter to the URL.
 

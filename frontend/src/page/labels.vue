@@ -30,7 +30,11 @@
               updateQuery({ q: '' });
             }
           "
-        ></v-text-field>
+        >
+          <template #append-inner>
+            <p-sort-menu :options="sortOptions" :model-value="filter" :disabled="loading || !listen" @update:model-value="updateQuery"></p-sort-menu>
+          </template>
+        </v-text-field>
 
         <p-action-menu :items="menuActions" button-class="ms-1"></p-action-menu>
       </v-toolbar>
@@ -137,6 +141,8 @@ import { ACTION_CREATED, ACTION_UPDATED, ACTION_DELETED } from "common/event";
 
 import PLoading from "component/loading.vue";
 import PActionMenu from "component/action/menu.vue";
+import PSortMenu from "component/sort/menu.vue";
+import { labelOptions, resolveSort, sortParams } from "common/sort";
 
 const appStorage = getAppStorage();
 
@@ -149,6 +155,7 @@ export default {
   components: {
     PLoading,
     PActionMenu,
+    PSortMenu,
   },
   props: {
     staticFilter: {
@@ -162,12 +169,10 @@ export default {
   },
   expose: ["onShortCut"],
   data() {
-    const query = this.$route.query;
     const routeName = this.$route.name;
-    const order = this.sortOrder();
-    const reverse = this.sortReverse();
-    const q = query["q"] ? query["q"] : "";
-    const all = query["all"] ? query["all"] : "";
+    const { order, reverse } = this.resolveSort();
+    const q = this.queryParam("q");
+    const all = this.queryParam("all");
     const settings = {};
 
     const features = this.$config.getSettings().features;
@@ -210,6 +215,10 @@ export default {
     };
   },
   computed: {
+    // sortOptions returns the entries of the sort menu.
+    sortOptions() {
+      return labelOptions();
+    },
     density() {
       return this.$vuetify.display.smAndDown ? "compact" : "comfortable";
     },
@@ -222,14 +231,11 @@ export default {
 
       this.$view.focus(this.$refs?.page);
 
-      const query = this.$route.query;
-
       this.routeName = this.$route.name;
       this.lastFilter = {};
-      this.filter.q = query["q"] ? query["q"] : "";
-      this.filter.order = this.sortOrder();
-      this.filter.reverse = this.sortReverse();
-      this.filter.all = query["all"] ? query["all"] : "";
+      this.filter.q = this.queryParam("q");
+      this.filter.all = this.queryParam("all");
+      Object.assign(this.filter, this.resolveSort());
 
       this.initRestoreState();
       this.search();
@@ -295,33 +301,6 @@ export default {
           },
         },
         {
-          name: "sort-by-relevance",
-          icon: "mdi-star",
-          text: this.$gettext("Sort by Relevance"),
-          visible: this.filter?.order !== "relevance",
-          click: () => {
-            this.updateQuery({ order: "relevance" });
-          },
-        },
-        {
-          name: "sort-by-name",
-          icon: "mdi-sort-alphabetical-descending-variant",
-          text: this.$gettext("Sort by Name (A–Z)"),
-          visible: this.filter?.order !== "slug",
-          click: () => {
-            this.updateQuery({ order: "slug" });
-          },
-        },
-        {
-          name: "sort-by-count",
-          icon: "mdi-sort-numeric-descending-variant",
-          text: this.$gettext("Sort by Photo Count"),
-          visible: this.filter?.order !== "count",
-          click: () => {
-            this.updateQuery({ order: "count" });
-          },
-        },
-        {
           name: "upload",
           icon: "mdi-cloud-upload",
           text: this.$gettext("Upload") + "…",
@@ -367,23 +346,14 @@ export default {
       this.model = label;
       this.dialog.edit = true;
     },
-    sortOrder() {
-      const keyName = "labels.order";
-      const queryParam = this.$route.query["order"];
-      const storedOrder = appStorage.getItem(keyName);
-
-      if (queryParam) {
-        appStorage.setItem(keyName, queryParam);
-        return queryParam;
-      } else if (storedOrder) {
-        return storedOrder;
-      }
-
-      return this.defaultOrder;
+    // resolveSort restores and remembers the sort order, and accepts only the orders of the sort menu.
+    resolveSort() {
+      return resolveSort(this.$route.query, appStorage, { order: "labels.order", reverse: "labels.reverse" }, labelOptions(), this.defaultOrder);
     },
-    // sortReverse returns "true" when the URL asks for the reverse order, and "" otherwise, like the all filter.
-    sortReverse() {
-      return this.$route?.query["reverse"] === "true" ? "true" : "";
+    // queryParam returns a string parameter of the URL, or an empty string for a missing or repeated parameter.
+    queryParam(name) {
+      const value = this.$route.query[name];
+      return typeof value === "string" ? value : "";
     },
     searchCount() {
       if (this.restoring && this.restoreTargetCount > 0) {
@@ -734,7 +704,7 @@ export default {
 
       let shouldEnsureRestore = false;
 
-      Label.search(params)
+      Label.search(sortParams(params))
         .then((resp) => {
           this.results = this.dirty || offset === 0 ? resp.models : this.results.concat(resp.models);
 
@@ -861,7 +831,7 @@ export default {
         Object.assign(params, this.staticFilter);
       }
 
-      return params;
+      return sortParams(params);
     },
     refresh(props) {
       this.updateSettings(props);
