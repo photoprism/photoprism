@@ -229,6 +229,37 @@ describe("common/util", () => {
     const result = $util.encodeHTML("Alice & Bob > < 'Carol'");
     expect(result).toBe("Alice &amp; Bob &gt; &lt; &apos;Carol&apos;");
   });
+  it("should end a link before escaped markup", () => {
+    expect($util.encodeHTML(`raw <a href="https://example.org/raw">raw anchor</a>`)).toBe(
+      `raw &lt;a href=&quot;<a href="https://example.org/raw" target="_blank" rel="noopener noreferrer" dir="ltr">https://example.org/raw</a>&quot;&gt;raw anchor&lt;/a&gt;`
+    );
+    expect($util.encodeHTML(`see https://example.org/a<b`)).toBe(
+      `see <a href="https://example.org/a" target="_blank" rel="noopener noreferrer" dir="ltr">https://example.org/a</a>&lt;b`
+    );
+    expect($util.encodeHTML(`<https://example.org/a>`)).toBe(
+      `&lt;<a href="https://example.org/a" target="_blank" rel="noopener noreferrer" dir="ltr">https://example.org/a</a>&gt;`
+    );
+  });
+  it.each([
+    ["https://example.org", "https://example.org"],
+    ["https://example.org/a/b-c_d.html", "https://example.org/a/b-c_d.html"],
+    ["https://example.org/a&b", "https://example.org/a&amp;b"],
+    ["https://example.org/a;b=1", "https://example.org/a;b=1"],
+    ["https://example.org/a#top", "https://example.org/a#top"],
+    ["https://example.org/(a)", "https://example.org/(a)"],
+    ["https://en.wikipedia.org/wiki/Ender's_Game", "https://en.wikipedia.org/wiki/Ender&apos;s_Game"],
+    ["https://example.org/a.", "https://example.org/a."],
+  ])("should link %s as before", (url, text) => {
+    const href = text.replace(/&amp;/g, "&");
+    expect($util.encodeHTML(`go to ${url}, then`)).toBe(
+      `go to <a href="${href}" target="_blank" rel="noopener noreferrer" dir="ltr">${text}</a>, then`
+    );
+  });
+  it("should strip the query of a link as before", () => {
+    expect($util.encodeHTML("see https://example.org/a?x=1&y=2 now")).toBe(
+      `see <a href="https://example.org/a" target="_blank" rel="noopener noreferrer" dir="ltr">https://example.org/a</a> now`
+    );
+  });
   it("should encode link", () => {
     const result = $util.encodeHTML("Try this: https://photoswipe.com/options/?foo=bar&bar=baz. It's a link!");
     expect(result).toBe(

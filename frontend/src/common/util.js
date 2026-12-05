@@ -438,7 +438,8 @@ export default class $util {
 
   // encodeHTML escapes HTML and links plain URLs.
   static encodeHTML(text) {
-    const linkRegex = /(https?:\/\/)[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&;/=]*)/g;
+    // The path accepts "&" only in "&amp;" and "&apos;", so a link ends before an escaped double quote or angle bracket.
+    const linkRegex = /(https?:\/\/)[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b((?:[-a-zA-Z0-9()@:%_+.~#?;/=]|&amp;|&apos;)*)/g;
 
     function linkFunc(matched) {
       if (!matched) {
