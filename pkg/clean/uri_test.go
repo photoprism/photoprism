@@ -342,3 +342,19 @@ func TestUriDelimiter(t *testing.T) {
 		}
 	})
 }
+
+func TestUriVariants(t *testing.T) {
+	t.Run("TrailingSlash", func(t *testing.T) {
+		assert.Equal(t, []string{"https://portal.example.com", "https://portal.example.com/"}, UriVariants("https://portal.example.com/"))
+	})
+	t.Run("NoTrailingSlash", func(t *testing.T) {
+		assert.Equal(t, []string{"https://portal.example.com/oidc", "https://portal.example.com/oidc/"}, UriVariants(" https://portal.example.com/oidc "))
+	})
+	t.Run("Empty", func(t *testing.T) {
+		assert.Nil(t, UriVariants(""))
+		assert.Nil(t, UriVariants("/"))
+	})
+	t.Run("Invalid", func(t *testing.T) {
+		assert.Nil(t, UriVariants("https://portal.example.com/../x"))
+	})
+}
