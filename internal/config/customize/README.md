@@ -14,7 +14,7 @@ The `customize` package defines user-facing configuration defaults for PhotoPris
 
 ### Environment Overrides
 
-- Set `PHOTOPRISM_DISABLE_FEATURES` to disable specific features at startup.  
+- Set `PHOTOPRISM_DISABLE_FEATURES` to turn specific features off by default. It applies to features that `settings.yml` does not store yet; a stored value takes precedence.  
 - The value may be comma- or space-separated (case-insensitive); hyphens/underscores are ignored.  
 - Tokens are inflected so singular/plural variants match (for example, `albums`, `album`, or `Album` all disable the Albums flag).
 
