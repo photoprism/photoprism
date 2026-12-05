@@ -63,11 +63,11 @@ func Labels(frm form.SearchLabels) (results []Label, err error) {
 	// Set sort order.
 	switch frm.Order {
 	case sortby.Slug:
-		s = s.Order("custom_slug ASC, labels.photo_count DESC")
+		s = s.Order(OrderExpr("custom_slug ASC, labels.photo_count DESC", frm.Reverse))
 	case sortby.Count:
-		s = s.Order("labels.photo_count DESC, custom_slug ASC")
+		s = s.Order(OrderExpr("labels.photo_count DESC, custom_slug ASC", frm.Reverse))
 	default:
-		s = s.Order("labels.label_favorite DESC, labels.label_priority DESC, labels.photo_count DESC, custom_slug ASC")
+		s = s.Order(OrderExpr("labels.label_favorite DESC, labels.label_priority DESC, labels.photo_count DESC, custom_slug ASC", frm.Reverse))
 	}
 
 	if frm.UID != "" {
