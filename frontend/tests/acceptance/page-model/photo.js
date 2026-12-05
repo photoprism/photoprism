@@ -4,6 +4,10 @@ import Notifies from "../page-model/notifications";
 const notifies = new Notifies();
 
 export default class Page {
+  constructor() {
+    this.results = Selector("div.is-photo");
+  }
+
   async getNthPhotoUid(type, nth) {
     if (type === "all") {
       const NthPhoto = await Selector("div.is-photo").nth(nth).getAttribute("data-uid");

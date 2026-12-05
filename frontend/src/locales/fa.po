@@ -14,23 +14,23 @@ msgstr ""
 "X-Generator: Weblate 2026.11.2\n"
 "Generated-By: easygettext\n"
 
-#: src/locales.js:461
+#: src/locales.js:474
 msgid "%d entries added to %s"
 msgstr "%d مورد به %s اضافه شد"
 
-#: src/locales.js:463
+#: src/locales.js:476
 msgid "%d entries removed from %s"
 msgstr "%d مورد از %s حذف شد"
 
-#: src/locales.js:485
+#: src/locales.js:498
 msgid "%d files uploaded in %d s"
 msgstr "%d فایل در %d ثانیه آپلود شد"
 
-#: src/locales.js:401
+#: src/locales.js:414
 msgid "%s already exists"
 msgstr "%s از قبل وجود دارد"
 
-#: src/locales.js:495
+#: src/locales.js:508
 msgid "%s has been restored"
 msgstr "%s بازیابی شده است"
 
@@ -66,7 +66,7 @@ msgstr "%{n} برچسب پیدا شد"
 msgid "%{n} people found"
 msgstr "%{n} نفر پیدا شد"
 
-#: src/page/album/photos.vue:395 src/page/album/photos.vue:586
+#: src/page/album/photos.vue:427 src/page/album/photos.vue:629
 #: src/page/photos.vue:528 src/page/photos.vue:746
 msgid "%{n} pictures found"
 msgstr "%{n} عکس پیدا شد"
@@ -83,11 +83,11 @@ msgstr "%{s} خیلی طولانی است"
 msgid "%{s} is too short"
 msgstr "%{s} خیلی کوتاه است"
 
-#: src/options/options.js:429
+#: src/options/options.js:439
 msgid "1 hour"
 msgstr "1 ساعت"
 
-#: src/options/options.js:431
+#: src/options/options.js:441
 msgid "12 hours"
 msgstr "12 ساعت"
 
@@ -110,7 +110,7 @@ msgstr "2FA"
 msgid "3rd-party software packages"
 msgstr "بسته‌های نرم‌افزاری شخص ثالث"
 
-#: src/options/options.js:430
+#: src/options/options.js:440
 msgid "4 hours"
 msgstr "4 ساعت"
 
@@ -118,7 +118,7 @@ msgstr "4 ساعت"
 msgid "A click will copy it to your clipboard."
 msgstr "یک کلیک آن را در کلیپ بورد شما کپی می کند."
 
-#: src/locales.js:451
+#: src/locales.js:464
 msgid "A migration is in progress"
 msgstr "یک مهاجرت در حال انجام است"
 
@@ -126,7 +126,7 @@ msgstr "یک مهاجرت در حال انجام است"
 msgid "A new version of %{s} is available:"
 msgstr "نسخه جدیدی از %{s} موجود است:"
 
-#: src/locales.js:308
+#: src/locales.js:321
 msgid "AM"
 msgstr "AM"
 
@@ -172,7 +172,7 @@ msgstr "دسترسی‌پذیری"
 #: src/component/navigation.vue:578 src/component/user/edit/dialog.vue:26
 #: src/component/auth/menu.vue:14 src/component/navigation.vue:698
 #: src/component/navigation.vue:887 src/component/service/upload.vue:25
-#: src/locales.js:358 src/model/service.js:86 src/model/user.js:152
+#: src/locales.js:371 src/model/service.js:86 src/model/user.js:152
 #: src/page/settings.vue:112 src/page/settings/general.vue:409
 msgid "Account"
 msgstr "حساب کاربری"
@@ -182,16 +182,16 @@ msgid "Account Group Mappings"
 msgstr "مپینگ‌های گروه حساب"
 
 #: src/component/user/add/dialog.vue:292 src/component/user/add/dialog.vue:306
-#: src/component/service/add.vue:137 src/locales.js:464
+#: src/component/service/add.vue:137 src/locales.js:477
 msgid "Account created"
 msgstr "حساب کاربری ایجاد شد"
 
 #: src/component/user/remove/dialog.vue:63 src/component/service/remove.vue:74
-#: src/locales.js:466
+#: src/locales.js:479
 msgid "Account deleted"
 msgstr "حساب کاربری حذف شد"
 
-#: src/locales.js:411
+#: src/locales.js:424
 msgid "Account not found"
 msgstr "حساب کاربری پیدا نشد"
 
@@ -199,7 +199,7 @@ msgstr "حساب کاربری پیدا نشد"
 msgid "Account restored"
 msgstr "حساب بازیابی شد"
 
-#: src/locales.js:465
+#: src/locales.js:478
 msgid "Account saved"
 msgstr "حساب کاربری ذخیره شد"
 
@@ -207,7 +207,7 @@ msgstr "حساب کاربری ذخیره شد"
 #: src/component/navigation.vue:196 src/component/navigation.vue:461
 #: src/page/cluster/nodes.vue:92 src/component/client/edit/dialog.vue:56
 #: src/page/admin/clients.vue:85 src/page/admin/clients.vue:218
-#: src/locales.js:359
+#: src/locales.js:372
 msgid "Accounts"
 msgstr "حساب ها"
 
@@ -229,15 +229,15 @@ msgstr "اقدامات"
 msgid "Activate"
 msgstr "فعال کنید"
 
-#: src/locales.js:237
+#: src/locales.js:250
 msgid "Activate to remove sorting."
 msgstr "برای حذف مرتب سازی فعال کنید."
 
-#: src/locales.js:239
+#: src/locales.js:252
 msgid "Activate to sort ascending."
 msgstr "برای مرتب سازی صعودی فعال کنید."
 
-#: src/locales.js:238
+#: src/locales.js:251
 msgid "Activate to sort descending."
 msgstr "برای مرتب سازی نزولی فعال کنید."
 
@@ -246,7 +246,7 @@ msgid "Activation Code"
 msgstr "کد فعال سازی"
 
 #: src/component/navigation.vue:280 src/component/navigation.vue:431
-#: src/page/admin.vue:88 src/locales.js:375
+#: src/page/admin.vue:88 src/locales.js:388
 msgid "Activity"
 msgstr "فعالیت"
 
@@ -348,15 +348,15 @@ msgstr "مدیر"
 msgid "Advanced"
 msgstr "پیشرفته"
 
-#: src/options/options.js:439
+#: src/options/options.js:449
 msgid "After 1 day"
 msgstr "بعد از 1 روز"
 
-#: src/options/options.js:440
+#: src/options/options.js:450
 msgid "After 3 days"
 msgstr "بعد از 3 روز"
 
-#: src/options/options.js:441
+#: src/options/options.js:451
 msgid "After 7 days"
 msgstr "بعد از 7 روز"
 
@@ -364,11 +364,11 @@ msgstr "بعد از 7 روز"
 msgid "After entering your password for confirmation, you can set up two-factor authentication with a compatible authenticator app or device:"
 msgstr "پس از وارد کردن رمز عبور خود برای تأیید، می توانید احراز هویت دو مرحله ای را با یک برنامه یا دستگاه تأیید کننده سازگار تنظیم کنید:"
 
-#: src/options/options.js:443
+#: src/options/options.js:453
 msgid "After one month"
 msgstr "بعد از یک ماه"
 
-#: src/options/options.js:445
+#: src/options/options.js:455
 msgid "After one year"
 msgstr "بعد از یک سال"
 
@@ -376,11 +376,11 @@ msgstr "بعد از یک سال"
 msgid "After selecting pictures from search results, you can add them to an album using the context menu."
 msgstr "پس از انتخاب تصاویر از نتایج جستجو، می توانید آنها را با استفاده از منوی زمینه به آلبوم اضافه کنید."
 
-#: src/options/options.js:444
+#: src/options/options.js:454
 msgid "After two months"
 msgstr "بعد از دو ماه"
 
-#: src/options/options.js:442
+#: src/options/options.js:452
 msgid "After two weeks"
 msgstr "بعد از دو هفته"
 
@@ -388,7 +388,7 @@ msgstr "بعد از دو هفته"
 msgid "Album"
 msgstr "آلبوم"
 
-#: src/locales.js:455
+#: src/locales.js:468
 msgid "Album %s deleted"
 msgstr "آلبوم %s حذف شد"
 
@@ -396,39 +396,39 @@ msgstr "آلبوم %s حذف شد"
 msgid "Album Backups"
 msgstr "پشتیبان گیری از آلبوم"
 
-#: src/locales.js:456
+#: src/locales.js:469
 msgid "Album contents cloned"
 msgstr "محتویات آلبوم کلون شد"
 
-#: src/locales.js:453 src/page/albums.vue:1225
+#: src/locales.js:466 src/page/albums.vue:1225
 msgid "Album created"
 msgstr "آلبوم ایجاد شد"
 
-#: src/page/album/photos.vue:687
+#: src/page/album/photos.vue:747
 msgid "Album deleted"
 msgstr "آلبوم حذف شد"
 
-#: src/locales.js:416
+#: src/locales.js:429
 msgid "Album not found"
 msgstr "آلبوم پیدا نشد"
 
-#: src/locales.js:454
+#: src/locales.js:467
 msgid "Album saved"
 msgstr "آلبوم ذخیره شد"
 
-#: src/app/routes.js:346 src/component/album/toolbar.vue:118
+#: src/app/routes.js:346 src/component/album/toolbar.vue:165
 #: src/component/lightbox/sidebar.vue:286 src/component/navigation.vue:197
 #: src/component/navigation.vue:734 src/component/photo/batch-edit.vue:428
-#: src/component/photo/edit/info.vue:107 src/options/options.js:261
+#: src/component/photo/edit/info.vue:107 src/options/options.js:271
 #: src/page/settings/collections.vue:113 src/page/settings/general.vue:81
 msgid "Albums"
 msgstr "آلبوم ها"
 
-#: src/component/album/clipboard.vue:194 src/locales.js:492
+#: src/component/album/clipboard.vue:194 src/locales.js:505
 msgid "Albums deleted"
 msgstr "آلبوم ها حذف شدند"
 
-#: src/locales.js:248
+#: src/locales.js:261
 msgid "All"
 msgstr "همه"
 
@@ -552,7 +552,7 @@ msgstr "ارتفاع (M)"
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
 #: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
-#: src/component/photo/view/mosaic.vue:68 src/options/options.js:368
+#: src/component/photo/view/mosaic.vue:68 src/options/options.js:378
 msgid "Animated"
 msgstr "متحرک"
 
@@ -569,11 +569,11 @@ msgid "Any private photos and videos remain private and won't be shared."
 msgstr "هر عکس و فیلم خصوصی خصوصی باقی می ماند و به اشتراک گذاشته نمی شود."
 
 #: src/page/admin/sessions.vue:134 src/component/cluster/node/overview.vue:23
-#: src/page/admin/sessions.vue:174 src/locales.js:381 src/options/auth.js:49
+#: src/page/admin/sessions.vue:174 src/locales.js:394 src/options/auth.js:49
 msgid "Application"
 msgstr "کاربرد"
 
-#: src/locales.js:382
+#: src/locales.js:395
 msgid "Applications"
 msgstr "کاربردها"
 
@@ -624,7 +624,7 @@ msgstr "آیا مطمئن هستید که می خواهید این برچسب ه
 msgid "Are you sure you want to delete this account?"
 msgstr "آیا مطمئن هستید که می خواهید این حساب را حذف کنید؟"
 
-#: src/component/album/toolbar.vue:56
+#: src/component/album/toolbar.vue:95
 msgid "Are you sure you want to delete this album?"
 msgstr "آیا از حذف این آلبوم مطمئن هستید؟"
 
@@ -653,12 +653,12 @@ msgstr "هنرمند"
 msgid "Aspect Ratio"
 msgstr "نسبت ابعاد"
 
-#: src/locales.js:365
+#: src/locales.js:378
 msgid "Attributes"
 msgstr "ویژگی‌ها"
 
 #: src/app/routes.js:420 src/common/util.js:959
-#: src/component/navigation.vue:254 src/options/options.js:364
+#: src/component/navigation.vue:254 src/options/options.js:374
 msgid "Audio"
 msgstr "صوتی"
 
@@ -673,7 +673,7 @@ msgstr "صوتی"
 #: src/page/admin/sessions.vue:154 src/page/admin/sessions.vue:297
 #: src/page/admin/users.vue:306 src/component/user/edit/dialog.vue:192
 #: src/page/admin/sessions.vue:295 src/page/admin/users.vue:290
-#: src/locales.js:360
+#: src/locales.js:373
 msgid "Authentication"
 msgstr "احراز هویت"
 
@@ -698,7 +698,7 @@ msgstr "بازگشت به بالا"
 msgid "Backup"
 msgstr "پشتیبان گیری"
 
-#: src/locales.js:219
+#: src/locales.js:232
 msgid "Badge"
 msgstr "نشان"
 
@@ -743,15 +743,15 @@ msgstr "بود"
 msgid "Birth Date"
 msgstr "تاریخ تولد"
 
-#: src/options/options.js:464
+#: src/options/options.js:474
 msgid "Black"
 msgstr "سیاه"
 
-#: src/options/options.js:460
+#: src/options/options.js:470
 msgid "Blue"
 msgstr "آبی"
 
-#: src/options/options.js:461
+#: src/options/options.js:471
 msgid "Brown"
 msgstr "قهوه ای"
 
@@ -760,7 +760,7 @@ msgstr "قهوه ای"
 msgid "Browse"
 msgstr "مرور کردن"
 
-#: src/locales.js:305
+#: src/locales.js:318
 msgid "Browse Files"
 msgstr "مرور فایل ها"
 
@@ -768,11 +768,11 @@ msgstr "مرور فایل ها"
 msgid "Browse Pictures"
 msgstr "مرور تصاویر"
 
-#: src/options/options.js:470
+#: src/options/options.js:480
 msgid "Bug Report"
 msgstr "گزارش اشکال"
 
-#: src/locales.js:443
+#: src/locales.js:456
 msgid "Busy, please try again later"
 msgstr "مشغول است، لطفاً بعداً دوباره امتحان کنید"
 
@@ -785,7 +785,7 @@ msgid "By using the software and services we provide, you agree to our terms of 
 msgstr "با استفاده از نرم‌افزار و خدماتی که ما ارائه می‌کنیم، با شرایط خدمات، خط‌مشی رازداری و آیین‌نامه رفتار ما موافقت می‌کنید."
 
 #: src/app/routes.js:359 src/component/navigation.vue:396
-#: src/options/options.js:267 src/page/settings/collections.vue:173
+#: src/options/options.js:277 src/page/settings/collections.vue:173
 #: src/page/settings/general.vue:156
 msgid "Calendar"
 msgstr "تقویم"
@@ -801,7 +801,7 @@ msgstr "دوربین"
 msgid "Camera Serial"
 msgstr "سریال دوربین"
 
-#: src/locales.js:414
+#: src/locales.js:427
 msgid "Camera not found"
 msgstr "دوربین پیدا نشد"
 
@@ -809,7 +809,7 @@ msgstr "دوربین پیدا نشد"
 msgid "Can't access your authenticator app or device?"
 msgstr "نمی توانید به برنامه یا دستگاه احراز هویت خود دسترسی پیدا کنید؟"
 
-#: src/page/album/photos.vue:403 src/page/photos.vue:536
+#: src/page/album/photos.vue:435 src/page/photos.vue:536
 msgid "Can't load more, limit reached"
 msgstr "نمی تواند بار بیشتری بارگیری کند ، محدود شود"
 
@@ -847,7 +847,7 @@ msgstr "موارد بیشتری را انتخاب نمی کند"
 #: src/component/service/upload.vue:57 src/component/settings/apps.vue:157
 #: src/component/settings/passcode.vue:107
 #: src/component/settings/passcode.vue:148
-#: src/component/settings/password.vue:91 src/locales.js:225
+#: src/component/settings/password.vue:91 src/locales.js:238
 #: src/page/auth/login.vue:133 src/page/connect.vue:36
 #: src/page/library/import.vue:61 src/page/library/index.vue:61
 msgid "Cancel"
@@ -866,11 +866,11 @@ msgstr "نمی توان در کلیپ بورد کپی کرد"
 msgid "Caption"
 msgstr "عنوان"
 
-#: src/component/photo/toolbar.vue:438
+#: src/component/album/toolbar.vue:74 src/component/photo/toolbar.vue:438
 msgid "Cards"
 msgstr "کارت ها"
 
-#: src/locales.js:285
+#: src/locales.js:298
 msgid "Carousel slide {0} of {1}"
 msgstr "اسلاید چرخ فلک {0} از {1}"
 
@@ -916,7 +916,7 @@ msgstr "تغییر پرچم خصوصی"
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
 #: src/component/photo/batch-edit.vue:1467
-#: src/component/photo/edit/details.vue:670 src/locales.js:399
+#: src/component/photo/edit/details.vue:670 src/locales.js:412
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
 msgstr "تغییرات را نمی توان ذخیره کرد"
@@ -934,7 +934,7 @@ msgstr "تغییرات را نمی توان ذخیره کرد"
 #: src/component/photo/batch-edit.vue:1499
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
 #: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:452 src/page/albums.vue:1228 src/page/people/new.vue:814
+#: src/locales.js:465 src/page/albums.vue:1228 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -971,7 +971,11 @@ msgstr "پاک کردن"
 msgid "Clear"
 msgstr "شفاف"
 
-#: src/locales.js:293
+#: src/page/album/photos.vue:25
+msgid "Clear Search"
+msgstr ""
+
+#: src/locales.js:306
 msgid "Clear {0}"
 msgstr "پاک کردن {0}"
 
@@ -1015,7 +1019,7 @@ msgstr "کلاینت‌ها"
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
 #: src/component/share/dialog.vue:114 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:119
-#: src/locales.js:221 src/page/library/errors.vue:105
+#: src/locales.js:234 src/page/library/errors.vue:105
 msgid "Close"
 msgstr "نزدیک"
 
@@ -1154,7 +1158,7 @@ msgstr "کپی 🀄"
 msgid "Copy the new client secret and keep it in a safe place, as you will not be able to see it again:"
 msgstr "کلید مخفی جدید را کپی کرده و آن را در مکانی امن نگه دارید، زیرا دیگر قادر به مشاهده آن نخواهید بود:"
 
-#: src/locales.js:477
+#: src/locales.js:490
 msgid "Copying files from %s"
 msgstr "کپی کردن فایل ها از %s"
 
@@ -1166,11 +1170,11 @@ msgstr "کپی کردن فایل ها از %s"
 msgid "Copyright"
 msgstr "حق چاپ"
 
-#: src/locales.js:400
+#: src/locales.js:413
 msgid "Could not be deleted"
 msgstr "نمی توان حذف کرد"
 
-#: src/locales.js:431
+#: src/locales.js:444
 msgid "Could not connect, please try again"
 msgstr "اتصال برقرار نشد، لطفاً دوباره امتحان کنید"
 
@@ -1218,7 +1222,7 @@ msgstr "ایجاد شده"
 msgid "Creating thumbnails for"
 msgstr "ایجاد تصاویر کوچک برای"
 
-#: src/options/options.js:507
+#: src/options/options.js:517
 msgid "Current Name"
 msgstr "نام کنونی"
 
@@ -1231,15 +1235,15 @@ msgstr "رمز عبور فعلی"
 msgid "Custom"
 msgstr "سفارشی"
 
-#: src/options/options.js:459
+#: src/options/options.js:469
 msgid "Cyan"
 msgstr "فیروزه ای"
 
-#: src/options/options.js:432
+#: src/options/options.js:442
 msgid "Daily"
 msgstr "روزانه"
 
-#: src/component/cluster/node/overview.vue:74 src/locales.js:354
+#: src/component/cluster/node/overview.vue:74 src/locales.js:367
 msgid "Database"
 msgstr "پایگاه داده"
 
@@ -1247,13 +1251,17 @@ msgstr "پایگاه داده"
 msgid "Database Backups"
 msgstr "پشتیبان گیری از پایگاه داده"
 
-#: src/locales.js:355
+#: src/locales.js:368
 msgid "Databases"
 msgstr "پایگاه‌های داده"
 
 #: src/component/photo/batch-edit.vue:194
 msgid "Date & Time"
 msgstr "تاریخ و زمان"
+
+#: src/component/album/toolbar.vue:192
+msgid "Date Taken"
+msgstr ""
 
 #: src/page/settings/account.vue:233 src/component/meta/datetime/dialog.vue:30
 #: src/component/photo/batch-edit.vue:198
@@ -1275,9 +1283,9 @@ msgstr "گزارش‌های اشکال زدایی"
 #: src/page/admin/users.vue:392 src/common/util.js:983
 #: src/component/photo/edit/info.vue:23 src/model/session.js:42
 #: src/model/user.js:396 src/options/auth.js:43 src/options/auth.js:44
-#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:256
-#: src/options/options.js:259 src/options/options.js:299
-#: src/options/options.js:383 src/options/themes.js:863
+#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:266
+#: src/options/options.js:269 src/options/options.js:309
+#: src/options/options.js:393 src/options/themes.js:863
 msgid "Default"
 msgstr "پیشفرض"
 
@@ -1292,17 +1300,17 @@ msgstr "پوشه پیشفرض"
 #: src/page/cluster/nodes.vue:109 src/page/admin/clients.vue:98
 #: src/page/admin/clients.vue:150 src/page/admin/users.vue:147
 #: src/component/album/clipboard.vue:68
-#: src/component/album/delete/dialog.vue:22 src/component/album/toolbar.vue:57
+#: src/component/album/delete/dialog.vue:22 src/component/album/toolbar.vue:96
 #: src/component/file/delete/dialog.vue:22 src/component/label/clipboard.vue:34
 #: src/component/label/delete/dialog.vue:22
 #: src/component/photo/clipboard.vue:132 src/component/photo/edit/files.vue:103
 #: src/component/service/remove.vue:22 src/component/settings/apps.vue:198
-#: src/component/share/dialog.vue:86 src/locales.js:344
+#: src/component/share/dialog.vue:86 src/locales.js:357
 #: src/page/services.vue:67 src/page/settings/general.vue:350
 msgid "Delete"
 msgstr "حذف"
 
-#: src/component/album/toolbar.vue:195
+#: src/component/album/toolbar.vue:360
 msgid "Delete Album"
 msgstr "حذف آلبوم"
 
@@ -1367,7 +1375,7 @@ msgstr "غیرفعال کردن ffmpeg"
 msgid "Disable Faces"
 msgstr "غیرفعال کردن چهره‌ها"
 
-#: src/common/map.js:133
+#: src/common/map.js:146
 msgid "Disable Globe"
 msgstr "غیرفعال کردن گوی زمینی"
 
@@ -1387,7 +1395,7 @@ msgstr "غیرفعال کردن مکان ها"
 msgid "Disable RawTherapee"
 msgstr "غیرفعال کردن Rawtherapee"
 
-#: src/common/map.js:140
+#: src/common/map.js:153
 msgid "Disable Terrain"
 msgstr "غیرفعال کردن زمین"
 
@@ -1457,7 +1465,7 @@ msgstr "قطع اتصال"
 msgid "Discover"
 msgstr "کشف"
 
-#: src/locales.js:222
+#: src/locales.js:235
 msgid "Dismiss"
 msgstr "رد کردن"
 
@@ -1470,7 +1478,7 @@ msgstr "رد کردن"
 #: src/component/user/edit/dialog.vue:96 src/component/user/edit/dialog.vue:97
 #: src/page/admin/users.vue:300 src/page/settings/account.vue:76
 #: src/page/settings/account.vue:78 src/page/admin/users.vue:287
-#: src/locales.js:348 src/page/settings/account.vue:64
+#: src/locales.js:361 src/page/settings/account.vue:64
 #: src/page/settings/account.vue:66
 msgid "Display Name"
 msgstr "نام نمایشی"
@@ -1487,7 +1495,7 @@ msgstr "نمایش عناوین تصاویر در نتایج جستجو"
 #: src/component/photo/view/cards.vue:115
 #: src/component/photo/view/cards.vue:239
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
-#: src/options/options.js:376
+#: src/options/options.js:386
 msgid "Document"
 msgstr "سند"
 
@@ -1518,7 +1526,7 @@ msgstr "انجام شده"
 msgid "Done."
 msgstr "انجام شده است."
 
-#: src/component/album/clipboard.vue:46 src/component/album/toolbar.vue:185
+#: src/component/album/clipboard.vue:46 src/component/album/toolbar.vue:350
 #: src/component/file/clipboard.vue:24 src/component/label/clipboard.vue:21
 #: src/component/lightbox.vue:1820 src/component/people/clipboard.vue:23
 #: src/component/photo/clipboard.vue:84 src/component/photo/edit/files.vue:67
@@ -1539,7 +1547,7 @@ msgstr "بارگیری پرونده های از راه دور"
 msgid "Download starts after transcoding."
 msgstr "دانلود پس از تبدیل شروع می‌شود."
 
-#: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:234
+#: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:401
 #: src/component/file/clipboard.vue:138 src/component/label/clipboard.vue:149
 #: src/component/lightbox.vue:3372 src/component/people/clipboard.vue:125
 #: src/component/photo/clipboard.vue:403 src/component/photo/clipboard.vue:421
@@ -1549,15 +1557,15 @@ msgstr "دانلود پس از تبدیل شروع می‌شود."
 msgid "Downloading…"
 msgstr "درحال دانلود…"
 
-#: src/locales.js:303
+#: src/locales.js:316
 msgid "Drag and drop files here"
 msgstr "فایل ها را در اینجا بکشید و رها کنید"
 
-#: src/common/map.js:136
+#: src/common/map.js:149
 msgid "Drag to rotate the map, click to reset north"
 msgstr "برای چرخاندن نقشه آن را بکشید، برای ریست کردن جهت شمال کلیک کنید."
 
-#: src/component/cluster/node/overview.vue:79 src/locales.js:371
+#: src/component/cluster/node/overview.vue:79 src/locales.js:384
 msgid "Driver"
 msgstr "راننده"
 
@@ -1580,7 +1588,7 @@ msgstr "محدودیت اندازه پویا: %{n}px"
 #: src/page/admin/users.vue:94 src/component/cluster/node/users.vue:85
 #: src/page/admin/users.vue:162 src/page/cluster/nodes.vue:53
 #: src/page/admin/clients.vue:110 src/page/admin/users.vue:159
-#: src/component/album/clipboard.vue:35 src/component/album/toolbar.vue:156
+#: src/component/album/clipboard.vue:35 src/component/album/toolbar.vue:321
 #: src/component/lightbox.vue:1713 src/component/lightbox.vue:1714
 #: src/component/lightbox/sidebar.vue:111
 #: src/component/lightbox/sidebar.vue:132
@@ -1628,11 +1636,11 @@ msgstr "ویرایش شده"
 msgid "Email"
 msgstr "پست الکترونیک"
 
-#: src/common/map.js:132
+#: src/common/map.js:145
 msgid "Enable Globe"
 msgstr "کره را فعال کنید"
 
-#: src/common/map.js:139
+#: src/common/map.js:152
 msgid "Enable Terrain"
 msgstr "نمای زمین را فعال کنید"
 
@@ -1668,15 +1676,15 @@ msgstr "فعال کردن RAW converter presets  . ممکن است عملکرد 
 msgid "Enabling two-factor authentication means that you will need a randomly generated verification code to log in, so even if someone gains access to your password, they will not be able to access your account."
 msgstr "فعال کردن احراز هویت دو مرحله‌ای به این معنی است که برای ورود به سیستم به یک کد تأیید تصادفی تولید شده نیاز دارید، بنابراین حتی اگر شخصی به رمز عبور شما دسترسی پیدا کند، نمی‌تواند به حساب شما دسترسی پیدا کند."
 
-#: src/locales.js:372
+#: src/locales.js:385
 msgid "Engine"
 msgstr "موتور"
 
-#: src/locales.js:265 src/locales.js:267
+#: src/locales.js:278 src/locales.js:280
 msgid "Enter date"
 msgstr "تاریخ را وارد کنید"
 
-#: src/locales.js:262
+#: src/locales.js:275
 msgid "Enter dates"
 msgstr "تاریخ ها را وارد کنید"
 
@@ -1688,7 +1696,7 @@ msgstr "نام کالا را وارد کنید..."
 msgid "Enter the code generated by your authenticator app:"
 msgstr "کد ایجاد شده توسط برنامه احراز هویت خود را وارد کنید:"
 
-#: src/common/api.js:170 src/locales.js:296 src/locales.js:432
+#: src/common/api.js:170 src/locales.js:309 src/locales.js:445
 msgid "Enter verification code"
 msgstr "کد تایید را وارد کنید"
 
@@ -1696,7 +1704,7 @@ msgstr "کد تایید را وارد کنید"
 msgid "Enter your password to confirm the action and continue:"
 msgstr "رمز عبور خود را برای تایید عمل وارد کنید و ادامه دهید:"
 
-#: src/locales.js:410
+#: src/locales.js:423
 msgid "Entity not found"
 msgstr "موجودیت پیدا نشد"
 
@@ -1721,7 +1729,7 @@ msgstr "تخمین مکان ها"
 msgid "Estimate the approximate location of pictures without GPS coordinates."
 msgstr "مکان تقریبی تصاویر را بدون مختصات GPS تخمین بزنید."
 
-#: src/options/options.js:433
+#: src/options/options.js:443
 msgid "Every two days"
 msgstr "هر دو روز"
 
@@ -1733,7 +1741,7 @@ msgstr "حذف پنهان"
 msgid "ExifTool is required for full support of XMP metadata, videos and Live Photos."
 msgstr "استخراج فراداده با ExifTool برای پشتیبانی کامل از ویدیو، عکس زنده و XMP مورد نیاز است."
 
-#: src/common/map.js:129
+#: src/common/map.js:142
 msgid "Exit Fullscreen"
 msgstr "خروج از نمای تمام‌صفحه"
 
@@ -1786,7 +1794,7 @@ msgstr "FPS"
 msgid "Face"
 msgstr "صورت"
 
-#: src/locales.js:419
+#: src/locales.js:432
 msgid "Face not found"
 msgstr "صورت پیدا نشد"
 
@@ -1798,11 +1806,11 @@ msgstr "صورت ها"
 msgid "Failed"
 msgstr "ناموفق"
 
-#: src/locales.js:429
+#: src/locales.js:442
 msgid "Failed creating file, please check permissions"
 msgstr "فایل ایجاد نشد، لطفا مجوزها را بررسی کنید"
 
-#: src/locales.js:430
+#: src/locales.js:443
 msgid "Failed creating folder, please check permissions"
 msgstr "پوشه ایجاد نشد، لطفا مجوزها را بررسی کنید"
 
@@ -1814,7 +1822,7 @@ msgstr "پیوند حذف نشد"
 msgid "Failed to connect account."
 msgstr "اتصال حساب انجام نشد."
 
-#: src/locales.js:439
+#: src/locales.js:452
 msgid "Failed to create zip file"
 msgstr "فایل فشرده ایجاد نشد"
 
@@ -1875,7 +1883,7 @@ msgstr "پیوند به روز نشد"
 msgid "Family Name"
 msgstr "خانواده"
 
-#: src/options/options.js:281
+#: src/options/options.js:291
 msgid "Fast"
 msgstr "سریع"
 
@@ -1888,15 +1896,15 @@ msgid "Favorite"
 msgstr "موردعلاقه"
 
 #: src/app/routes.js:392 src/common/sort.js:29 src/component/navigation.vue:316
-#: src/options/options.js:265 src/page/settings/general.vue:96
+#: src/options/options.js:275 src/page/settings/general.vue:96
 msgid "Favorites"
 msgstr "موارد دلخواه"
 
-#: src/options/options.js:469
+#: src/options/options.js:479
 msgid "Feature Request"
 msgstr "درخواست ویژگی"
 
-#: src/locales.js:435
+#: src/locales.js:448
 msgid "Feature disabled"
 msgstr "ویژگی غیرفعال است"
 
@@ -1904,7 +1912,7 @@ msgstr "ویژگی غیرفعال است"
 msgid "Features"
 msgstr "ویژگی‌ها"
 
-#: src/options/options.js:493
+#: src/options/options.js:503
 msgid "Female"
 msgstr "زن"
 
@@ -1921,33 +1929,35 @@ msgstr "مرورگر فایل"
 msgid "File Conversion"
 msgstr "تبدیل فایل"
 
-#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
+#: src/common/sort.js:8 src/component/album/toolbar.vue:192
+#: src/component/photo/batch-edit.vue:621
 #: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
-#: src/options/options.js:520
+#: src/options/options.js:530
 msgid "File Name"
 msgstr "نام فایل"
 
-#: src/common/sort.js:9 src/options/options.js:521
+#: src/common/sort.js:9 src/component/album/toolbar.vue:193
+#: src/options/options.js:531
 msgid "File Size"
 msgstr "فایل"
 
-#: src/locales.js:458
+#: src/locales.js:471
 msgid "File deleted"
 msgstr "فایل حذف شد"
 
-#: src/common/download.js:56 src/locales.js:403
+#: src/common/download.js:56 src/locales.js:416
 msgid "File not found"
 msgstr "فایل پیدا نشد"
 
-#: src/locales.js:457
+#: src/locales.js:470
 msgid "File removed from stack"
 msgstr "فایل از پشته حذف شد"
 
-#: src/locales.js:404
+#: src/locales.js:417
 msgid "File too large"
 msgstr "فایل خیلی بزرگ است"
 
-#: src/locales.js:484
+#: src/locales.js:497
 msgid "File uploaded"
 msgstr "فایل بارگذاری شد"
 
@@ -1965,11 +1975,11 @@ msgstr "فایل ها"
 msgid "Files with sequential names like 'IMG_1234 (2)' and 'IMG_1234 (3)' belong to the same picture."
 msgstr "فایل‌هایی با نام‌های متوالی مانند «IMG_1234 (2)» و «IMG_1234 (3)» متعلق به یک تصویر هستند."
 
-#: src/common/map.js:130
+#: src/common/map.js:143
 msgid "Find My Location"
 msgstr "موقعیت من را پیدا کن"
 
-#: src/locales.js:251 src/locales.js:319
+#: src/locales.js:264 src/locales.js:332
 msgid "First page"
 msgstr "صفحه اول"
 
@@ -1998,7 +2008,7 @@ msgid "Folder is empty"
 msgstr "پوشه خالی است"
 
 #: src/app/routes.js:372 src/component/navigation.vue:463
-#: src/options/options.js:270 src/page/settings/collections.vue:128
+#: src/options/options.js:280 src/page/settings/collections.vue:128
 #: src/page/settings/general.vue:111
 msgid "Folders"
 msgstr "پوشه ها"
@@ -2032,7 +2042,7 @@ msgstr "پیش‌نمایش اندازه کامل"
 msgid "Full-Size Preview (First Page)"
 msgstr "پیش‌نمایش اندازه کامل (صفحه اول)"
 
-#: src/common/map.js:128 src/component/lightbox.vue:1659
+#: src/common/map.js:141 src/component/lightbox.vue:1659
 #: src/component/lightbox.vue:1660
 msgid "Fullscreen"
 msgstr "تمام صفحه"
@@ -2078,19 +2088,19 @@ msgstr "به صفحه برو"
 msgid "Go to Page %{n}"
 msgstr "به صفحهٔ %{n} بروید"
 
-#: src/locales.js:317
+#: src/locales.js:330
 msgid "Go to page {0}"
 msgstr "رفتن به صفحه {0}"
 
-#: src/options/options.js:454
+#: src/options/options.js:464
 msgid "Gold"
 msgstr "طلا"
 
-#: src/options/options.js:457
+#: src/options/options.js:467
 msgid "Green"
 msgstr "سبز"
 
-#: src/options/options.js:463
+#: src/options/options.js:473
 msgid "Grey"
 msgstr "خاکستری"
 
@@ -2155,7 +2165,7 @@ msgstr "موارد خصوصی را از نماهای سراسری پنهان ک�
 msgid "Hide the permanent scrollbar shown by some desktop browsers."
 msgstr "میله‌ی پیمایش دائمی را که در برخی مرورگرهای دسکتاپ نمایش داده می‌شود، پنهان کنید."
 
-#: src/options/options.js:387
+#: src/options/options.js:397
 msgid "High"
 msgstr "بالا"
 
@@ -2163,12 +2173,12 @@ msgstr "بالا"
 msgid "High Dynamic Range (HDR)"
 msgstr "محدوده دینامیکی بالا (HDR)"
 
-#: src/options/options.js:310
+#: src/options/options.js:320
 msgid "Hybrid"
 msgstr "ترکیبی"
 
 #: src/page/cluster/activity.vue:128 src/page/admin/activity.vue:127
-#: src/locales.js:377
+#: src/locales.js:390
 msgid "IP Address"
 msgstr "آدرس آی‌پی"
 
@@ -2179,7 +2189,7 @@ msgstr "اگر دسترسی به برنامه یا دستگاه احراز هو�
 #: src/common/util.js:951 src/common/util.js:993
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:246 src/model/file.js:205
-#: src/options/options.js:348
+#: src/options/options.js:358
 msgid "Image"
 msgstr "تصویر"
 
@@ -2196,11 +2206,11 @@ msgstr "وارد کردن"
 msgid "Import Faces from XMP"
 msgstr "وارد کردن چهره‌ها از XMP"
 
-#: src/locales.js:470
+#: src/locales.js:483
 msgid "Import canceled"
 msgstr "وارد کردن لغو شد"
 
-#: src/locales.js:469
+#: src/locales.js:482
 msgid "Import completed in %d s"
 msgstr "وارد کردن در %d ثانیه تکمیل شد"
 
@@ -2247,11 +2257,11 @@ msgstr "نمایه"
 msgid "Indexing"
 msgstr "نمایه سازی"
 
-#: src/locales.js:474
+#: src/locales.js:487
 msgid "Indexing canceled"
 msgstr "نمایه سازی لغو شد"
 
-#: src/locales.js:471
+#: src/locales.js:484
 msgid "Indexing completed in %d s"
 msgstr "نمایه سازی در %d ثانیه تکمیل شد"
 
@@ -2259,7 +2269,7 @@ msgstr "نمایه سازی در %d ثانیه تکمیل شد"
 msgid "Indexing failed"
 msgstr "نمایه سازی انجام نشد"
 
-#: src/locales.js:473
+#: src/locales.js:486
 msgid "Indexing files in %s"
 msgstr "نمایه سازی فایل ها در %s"
 
@@ -2267,7 +2277,7 @@ msgstr "نمایه سازی فایل ها در %s"
 msgid "Indexing media and sidecar files…"
 msgstr "نمایه سازی رسانه و فایل های جانبی…"
 
-#: src/locales.js:472
+#: src/locales.js:485
 msgid "Indexing originals..."
 msgstr "نمایه سازی نسخه های اصلی ..."
 
@@ -2281,7 +2291,7 @@ msgid "Inherit"
 msgstr "میراث بری"
 
 #: src/component/cluster/node/groups.vue:146 src/options/admin.js:37
-#: src/options/admin.js:38 src/locales.js:387 src/options/auth.js:14
+#: src/options/admin.js:38 src/locales.js:400 src/options/auth.js:14
 msgid "Instance"
 msgstr "نمونه"
 
@@ -2295,11 +2305,11 @@ msgstr "دستگاه قابل دسترسی نیست. پس از بازگشت به
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
-#: src/app/routes.js:261 src/locales.js:388
+#: src/app/routes.js:261 src/locales.js:401
 msgid "Instances"
 msgstr "موارد"
 
-#: src/locales.js:447
+#: src/locales.js:460
 msgid "Insufficient storage"
 msgstr "ذخیره سازی ناکافی"
 
@@ -2331,7 +2341,7 @@ msgstr "آدرس نامعتبر است"
 msgid "Invalid country"
 msgstr "کشور نامعتبر"
 
-#: src/locales.js:440
+#: src/locales.js:453
 msgid "Invalid credentials"
 msgstr "گواهی نامه نامعتبر"
 
@@ -2340,11 +2350,11 @@ msgstr "گواهی نامه نامعتبر"
 msgid "Invalid date"
 msgstr "تاریخ نامعتبر است"
 
-#: src/component/share/dialog.vue:205 src/locales.js:441
+#: src/component/share/dialog.vue:205 src/locales.js:454
 msgid "Invalid link"
 msgstr "لینک نامعتبر"
 
-#: src/locales.js:442
+#: src/locales.js:455
 msgid "Invalid name"
 msgstr "نام نامعتبر"
 
@@ -2353,7 +2363,7 @@ msgstr "نام نامعتبر"
 msgid "Invalid parameters"
 msgstr "پارامترهای نامعتبر"
 
-#: src/locales.js:434
+#: src/locales.js:447
 msgid "Invalid password, please try again"
 msgstr "رمز عبور نامعتبر است، لطفا دوباره امتحان کنید"
 
@@ -2365,7 +2375,7 @@ msgstr "عکس نامعتبر انتخاب شد"
 msgid "Invalid time"
 msgstr "زمان نامعتبر"
 
-#: src/locales.js:433
+#: src/locales.js:446
 msgid "Invalid verification code, please try again"
 msgstr "کد تأیید نامعتبر است، لطفاً دوباره امتحان کنید"
 
@@ -2378,7 +2388,7 @@ msgstr "این یک کد یکبار مصرف است که هنگام استفاد
 msgid "Item"
 msgstr "مورد"
 
-#: src/locales.js:247
+#: src/locales.js:260
 msgid "Items per page:"
 msgstr "موارد در هر صفحه:"
 
@@ -2413,11 +2423,11 @@ msgstr "LDAP/AD"
 msgid "Label"
 msgstr "برچسب"
 
-#: src/locales.js:413
+#: src/locales.js:426
 msgid "Label not found"
 msgstr "برچسب پیدا نشد"
 
-#: src/locales.js:479
+#: src/locales.js:492
 msgid "Label saved"
 msgstr "برچسب ذخیره شد"
 
@@ -2425,12 +2435,12 @@ msgstr "برچسب ذخیره شد"
 #: src/component/lightbox/sidebar.vue:351 src/component/navigation.vue:436
 #: src/component/photo/batch-edit.vue:444
 #: src/component/photo/edit/dialog.vue:50
-#: src/component/photo/edit/dialog.vue:53 src/locales.js:352
-#: src/options/options.js:269 src/page/settings/general.vue:186
+#: src/component/photo/edit/dialog.vue:53 src/locales.js:365
+#: src/options/options.js:279 src/page/settings/general.vue:186
 msgid "Labels"
 msgstr "برچسب ها"
 
-#: src/component/label/clipboard.vue:131 src/locales.js:478
+#: src/component/label/clipboard.vue:131 src/locales.js:491
 msgid "Labels deleted"
 msgstr "برچسب ها حذف شدند"
 
@@ -2445,7 +2455,7 @@ msgid "Last Active"
 msgstr "آخرین فعالیت"
 
 #: src/page/admin/users.vue:202 src/page/admin/users.vue:312
-#: src/page/admin/users.vue:296 src/locales.js:362
+#: src/page/admin/users.vue:296 src/locales.js:375
 msgid "Last Login"
 msgstr "آخرین ورود"
 
@@ -2458,7 +2468,7 @@ msgstr "آخرین همگام سازی"
 msgid "Last Used"
 msgstr "آخرین استفاده"
 
-#: src/locales.js:252 src/locales.js:320
+#: src/locales.js:265 src/locales.js:333
 msgid "Last page"
 msgstr "صفحه آخر"
 
@@ -2490,7 +2500,7 @@ msgstr "اطلاعات حقوقی"
 msgid "Lens"
 msgstr "لنز"
 
-#: src/locales.js:415
+#: src/locales.js:428
 msgid "Lens not found"
 msgstr "لنز یافت نشد"
 
@@ -2512,7 +2522,7 @@ msgstr "مجوز"
 msgid "Like"
 msgstr "پسندیدن"
 
-#: src/options/options.js:456
+#: src/options/options.js:466
 msgid "Lime"
 msgstr "اهک"
 
@@ -2524,7 +2534,7 @@ msgstr "به حد مجاز رسیده است، اولین %{n} فایل را ن�
 msgid "Link"
 msgstr "لینک"
 
-#: src/component/photo/toolbar.vue:440
+#: src/component/album/toolbar.vue:75 src/component/photo/toolbar.vue:440
 msgid "List"
 msgstr "لیست"
 
@@ -2536,7 +2546,7 @@ msgstr "نمایش لیست"
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
 #: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
-#: src/component/photo/view/mosaic.vue:67 src/options/options.js:356
+#: src/component/photo/view/mosaic.vue:67 src/options/options.js:366
 msgid "Live"
 msgstr "زنده"
 
@@ -2548,15 +2558,15 @@ msgstr "عکس زنده"
 msgid "Live Photos"
 msgstr "تصاویر"
 
-#: src/locales.js:334
+#: src/locales.js:347
 msgid "Load more"
 msgstr "بیشتر بارگیری کنید"
 
-#: src/locales.js:229
+#: src/locales.js:242
 msgid "Loading items..."
 msgstr "در حال بارگیری موارد..."
 
-#: src/locales.js:332
+#: src/locales.js:345
 msgid "Loading..."
 msgstr "در حال بارگیری..."
 
@@ -2564,7 +2574,7 @@ msgstr "در حال بارگیری..."
 msgid "Loading…"
 msgstr "در حال بارگذاری…"
 
-#: src/locales.js:368 src/options/auth.js:45 src/options/auth.js:51
+#: src/locales.js:381 src/options/auth.js:45 src/options/auth.js:51
 #: src/options/options.js:94 src/page/settings/general.vue:46
 msgid "Local"
 msgstr "محلی"
@@ -2588,7 +2598,7 @@ msgstr "زمان محلی"
 msgid "Location"
 msgstr "محل"
 
-#: src/common/map.js:131
+#: src/common/map.js:144
 msgid "Location Not Available"
 msgstr "مکان در دسترس نیست"
 
@@ -2614,11 +2624,11 @@ msgstr "طول جغرافیایی"
 msgid "Lost server connection"
 msgstr "اتصال سرور از دست رفته"
 
-#: src/options/options.js:391
+#: src/options/options.js:401
 msgid "Low"
 msgstr "کم"
 
-#: src/options/options.js:450
+#: src/options/options.js:460
 msgid "Magenta"
 msgstr "ارغوانی"
 
@@ -2626,7 +2636,7 @@ msgstr "ارغوانی"
 msgid "Main Color"
 msgstr "رنگ اصلی"
 
-#: src/options/options.js:492
+#: src/options/options.js:502
 msgid "Male"
 msgstr "نر"
 
@@ -2649,11 +2659,11 @@ msgstr "دستی"
 msgid "Manual Upload"
 msgstr "آپلود دستی"
 
-#: src/common/map.js:134
+#: src/common/map.js:147
 msgid "Map"
 msgstr "نقشه"
 
-#: src/common/map.js:135
+#: src/common/map.js:148
 msgid "Map Marker"
 msgstr "نشانگر نقشه"
 
@@ -2678,11 +2688,11 @@ msgid "Maximum number of accounts has been reached."
 msgstr "به حداکثر تعداد حساب ها رسیده است."
 
 #: src/app/routes.js:399 src/component/navigation.vue:225
-#: src/options/options.js:262 src/page/settings/general.vue:126
+#: src/options/options.js:272 src/page/settings/general.vue:126
 msgid "Media"
 msgstr "رسانه ها"
 
-#: src/options/options.js:285
+#: src/options/options.js:295
 msgid "Medium"
 msgstr "متوسط"
 
@@ -2695,7 +2705,7 @@ msgid "Merge %{a} with %{b}?"
 msgstr "%{a} با %{b} ادغام شود؟"
 
 #: src/page/cluster/activity.vue:129 src/page/admin/activity.vue:128
-#: src/locales.js:379
+#: src/locales.js:392
 msgid "Message"
 msgstr "پیام"
 
@@ -2724,7 +2734,7 @@ msgid "Modified"
 msgstr "اصلاح‌شده"
 
 #: src/app/routes.js:333 src/component/navigation.vue:423
-#: src/options/options.js:268 src/page/settings/collections.vue:143
+#: src/options/options.js:278 src/page/settings/collections.vue:143
 #: src/page/settings/general.vue:171
 msgid "Moments"
 msgstr "لحظه ها"
@@ -2744,11 +2754,12 @@ msgstr "ماه"
 msgid "More options"
 msgstr "گزینه های بیشتر"
 
-#: src/component/photo/toolbar.vue:442
+#: src/component/album/toolbar.vue:76 src/component/photo/toolbar.vue:442
 msgid "Mosaic"
 msgstr "موزائیک"
 
-#: src/common/sort.js:19 src/options/options.js:524
+#: src/common/sort.js:19 src/component/album/toolbar.vue:194
+#: src/options/options.js:534
 msgid "Most Relevant"
 msgstr "بسیار مرتبط"
 
@@ -2756,7 +2767,7 @@ msgstr "بسیار مرتبط"
 msgid "Move Files"
 msgstr "جابجایی فایل ها"
 
-#: src/locales.js:476
+#: src/locales.js:489
 msgid "Moving files from %s"
 msgstr "انتقال فایل ها از %s"
 
@@ -2793,7 +2804,7 @@ msgstr "بی صدا"
 #: src/component/photo/edit/people.vue:51 src/component/photo/view/list.vue:43
 #: src/component/service/edit.vue:173 src/component/settings/apps.vue:118
 #: src/component/settings/apps.vue:282
-#: src/component/settings/connected-apps.vue:105 src/locales.js:346
+#: src/component/settings/connected-apps.vue:105 src/locales.js:359
 #: src/page/auth/login.vue:80 src/page/people/new.vue:51
 #: src/page/services.vue:179
 msgid "Name"
@@ -2808,8 +2819,8 @@ msgstr "نام خیلی طولانی است"
 
 #: src/page/admin/users.vue:286 src/page/admin/users.vue:485
 #: src/component/client/edit/dialog.vue:440 src/page/admin/clients.vue:309
-#: src/page/admin/users.vue:429 src/options/options.js:428
-#: src/options/options.js:438 src/page/services.vue:253
+#: src/page/admin/users.vue:429 src/options/options.js:438
+#: src/options/options.js:448 src/page/services.vue:253
 msgid "Never"
 msgstr "هرگز"
 
@@ -2825,13 +2836,13 @@ msgstr "رمزعبور جدید"
 msgid "Newest"
 msgstr "جدیدترین"
 
-#: src/options/options.js:514
+#: src/options/options.js:524
 msgid "Newest First"
 msgstr "اول جدیدترین ها"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:127 src/component/pdf-viewer.vue:128
-#: src/locales.js:324
+#: src/locales.js:337
 msgid "Next"
 msgstr "بعدی"
 
@@ -2839,19 +2850,19 @@ msgstr "بعدی"
 msgid "Next Page"
 msgstr "صفحه بعد"
 
-#: src/locales.js:271
+#: src/locales.js:284
 msgid "Next month"
 msgstr "ماه آینده"
 
-#: src/locales.js:249 src/locales.js:315
+#: src/locales.js:262 src/locales.js:328
 msgid "Next page"
 msgstr "صفحه بعدی"
 
-#: src/locales.js:283
+#: src/locales.js:296
 msgid "Next visual"
 msgstr "تصویری بعدی"
 
-#: src/locales.js:274
+#: src/locales.js:287
 msgid "Next year"
 msgstr "سال آینده"
 
@@ -2872,7 +2883,7 @@ msgstr "هیچ آلبومی اختصاص داده نشده است"
 msgid "No albums found"
 msgstr "هیچ آلبومی پیدا نشد"
 
-#: src/locales.js:437
+#: src/locales.js:450
 msgid "No albums selected"
 msgstr "هیچ آلبومی انتخاب نشده است"
 
@@ -2880,17 +2891,17 @@ msgstr "هیچ آلبومی انتخاب نشده است"
 msgid "No apps are connected to your account."
 msgstr "هیچ اپلیکیشنی به حساب کاربری شما متصل نیست."
 
-#: src/locales.js:280
+#: src/locales.js:293
 msgid "No data available"
 msgstr "هیچ داده ای در دسترس نیست"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
 #: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
-#: src/locales.js:438
+#: src/locales.js:451
 msgid "No files available for download"
 msgstr "هیچ فایلی برای دانلود موجود نیست"
 
-#: src/locales.js:428
+#: src/locales.js:441
 msgid "No items selected"
 msgstr "هیچ موردی انتخاب نشده است"
 
@@ -2902,15 +2913,15 @@ msgstr "هیچ برچسبی اختصاص داده نشده است"
 msgid "No labels found"
 msgstr "هیچ برچسبی پیدا نشد"
 
-#: src/locales.js:436
+#: src/locales.js:449
 msgid "No labels selected"
 msgstr "هیچ برچسبی انتخاب نشده است"
 
-#: src/locales.js:228
+#: src/locales.js:241
 msgid "No matching records found"
 msgstr "هیچ رکورد منطبقی یافت نشد"
 
-#: src/locales.js:335
+#: src/locales.js:348
 msgid "No more"
 msgstr "دیگر نه"
 
@@ -2922,8 +2933,9 @@ msgstr "هیچ فردی پیدا نشد"
 
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
-#: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
+#: src/page/album/photos.vue:24 src/page/album/photos.vue:625
+#: src/page/library/browse.vue:31 src/page/photos.vue:742
+#: src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "هیچ تصویری پیدا نشد"
 
@@ -2972,11 +2984,11 @@ msgstr "در این نمونه هیچ کاربری وجود ندارد."
 msgid "No warnings or error containing this keyword. Note that search is case-sensitive."
 msgstr "هیچ هشدار یا خطایی حاوی این کلمه کلیدی نیست. توجه داشته باشید که جستجو به حروف کوچک و بزرگ حساس است."
 
-#: src/locales.js:383
+#: src/locales.js:396
 msgid "Node"
 msgstr "گره"
 
-#: src/locales.js:384
+#: src/locales.js:397
 msgid "Nodes"
 msgstr "گره‌ها"
 
@@ -2986,7 +2998,7 @@ msgstr "گره‌ها"
 msgid "Non-photographic and low-quality images require a review before they appear in search results."
 msgstr "تصاویر غیرعکاسی و با کیفیت پایین قبل از اینکه در نتایج جستجو ظاهر شوند نیاز به بررسی دارند."
 
-#: src/options/auth.js:56 src/options/options.js:277 src/options/options.js:395
+#: src/options/auth.js:56 src/options/options.js:287 src/options/options.js:405
 msgid "None"
 msgstr "هیچ یک"
 
@@ -2995,19 +3007,19 @@ msgstr "هیچ یک"
 msgid "Not allowed"
 msgstr "مجاز نیست"
 
-#: src/locales.js:420
+#: src/locales.js:433
 msgid "Not available in public mode"
 msgstr "در حالت عمومی در دسترس نیست"
 
-#: src/locales.js:421
+#: src/locales.js:434
 msgid "Not available in read-only mode"
 msgstr "در حالت فقط خواندنی در دسترس نیست"
 
-#: src/component/lightbox.vue:1173 src/locales.js:402
+#: src/component/lightbox.vue:1173 src/locales.js:415
 msgid "Not found"
 msgstr "پیدا نشد"
 
-#: src/locales.js:236
+#: src/locales.js:249
 msgid "Not sorted."
 msgstr "مرتب نشده است."
 
@@ -3046,15 +3058,15 @@ msgstr "هنوز چیزی برای دیدن اینجا وجود ندارد."
 msgid "Nothing was found."
 msgstr "چیزی پیدا نشد."
 
-#: src/locales.js:224
+#: src/locales.js:237
 msgid "OK"
 msgstr "باشه"
 
-#: src/options/options.js:337
+#: src/options/options.js:347
 msgid "Offline"
 msgstr "آفلاین"
 
-#: src/options/options.js:515
+#: src/options/options.js:525
 msgid "Oldest First"
 msgstr "اول قدیمی‌تر ها"
 
@@ -3066,7 +3078,7 @@ msgstr "در ویندوز، منبع زیر را در گفتگوی اتصال و
 msgid "On-demand generation of thumbnails may cause high CPU and memory usage. It is not recommended for resource-constrained servers and NAS devices."
 msgstr "تولید تصاویر بندانگشتی بر اساس تقاضا ممکن است باعث مصرف بالای CPU و حافظه شود. برای سرورهای دارای محدودیت منابع و دستگاه های NAS توصیه نمی شود."
 
-#: src/options/options.js:434
+#: src/options/options.js:444
 msgid "Once a week"
 msgstr "یک بار در هفته"
 
@@ -3074,11 +3086,11 @@ msgstr "یک بار در هفته"
 msgid "One album found"
 msgstr "یک آلبوم پیدا شد"
 
-#: src/locales.js:460
+#: src/locales.js:473
 msgid "One entry added to %s"
 msgstr "یک مورد به %s اضافه شد"
 
-#: src/locales.js:462
+#: src/locales.js:475
 msgid "One entry removed from %s"
 msgstr "یک مورد از %s حذف شد"
 
@@ -3098,7 +3110,7 @@ msgstr "یک برچسب پیدا شد"
 msgid "One person found"
 msgstr "یک شخص پیدا شد"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:744
+#: src/page/album/photos.vue:627 src/page/photos.vue:744
 msgid "One picture found"
 msgstr "یک تصویر پیدا شد"
 
@@ -3112,7 +3124,7 @@ msgstr "فقط حساب های مدیریت شده محلی را می توان �
 
 #: src/component/cluster/node/overview.vue:38
 #: src/component/cluster/node/overview.vue:44 src/page/cluster/nodes.vue:58
-#: src/locales.js:220 src/locales.js:345
+#: src/locales.js:233 src/locales.js:358
 msgid "Open"
 msgstr "باز کن"
 
@@ -3124,7 +3136,7 @@ msgstr "در مرورگر دسکتاپ، منوها هنگام hover کردن ب
 msgid "Open on Hover"
 msgstr "با hover باز شود"
 
-#: src/options/options.js:453
+#: src/options/options.js:463
 msgid "Orange"
 msgstr "نارنجی"
 
@@ -3141,7 +3153,7 @@ msgid "Original"
 msgstr "اصلی"
 
 #: src/component/photo/edit/files.vue:158 src/component/photo/edit/info.vue:60
-#: src/options/options.js:508
+#: src/options/options.js:518
 msgid "Original Name"
 msgstr "اسم اصلی"
 
@@ -3150,17 +3162,17 @@ msgid "Original file names will be stored and indexed."
 msgstr "نام فایل های اصلی ذخیره و نمایه می شود."
 
 #: src/component/navigation.vue:497 src/model/file.js:186
-#: src/options/options.js:480 src/page/library/browse.vue:7
+#: src/options/options.js:490 src/page/library/browse.vue:7
 #: src/page/settings/collections.vue:42 src/page/settings/content.vue:185
 #: src/page/settings/general.vue:379
 msgid "Originals"
 msgstr "اصلی ها"
 
-#: src/locales.js:408
+#: src/locales.js:421
 msgid "Originals folder is empty"
 msgstr "پوشه اصلی خالی است"
 
-#: src/options/options.js:471 src/options/options.js:494
+#: src/options/options.js:481 src/options/options.js:504
 msgid "Other"
 msgstr "دیگر"
 
@@ -3169,11 +3181,11 @@ msgstr "دیگر"
 msgid "Our mission is to provide the most user- and privacy-friendly solution to keep your pictures organized and accessible."
 msgstr "ماموریت ما ارائه کاربرپسندترین راه حل برای حفظ حریم خصوصی برای سازماندهی و در دسترس نگه داشتن تصاویر شماست."
 
-#: src/options/options.js:322
+#: src/options/options.js:332
 msgid "Outdoor"
 msgstr "بیرون"
 
-#: src/locales.js:309
+#: src/locales.js:322
 msgid "PM"
 msgstr "PM"
 
@@ -3181,7 +3193,7 @@ msgstr "PM"
 msgid "PNG Size Limit: %{n}px"
 msgstr "محدودیت اندازه PNG: %{n}px"
 
-#: src/locales.js:318
+#: src/locales.js:331
 msgid "Page {0}, Current page"
 msgstr "صفحه {0}، صفحه فعلی"
 
@@ -3189,7 +3201,7 @@ msgstr "صفحه {0}، صفحه فعلی"
 msgid "Pages"
 msgstr "صفحات"
 
-#: src/locales.js:314
+#: src/locales.js:327
 msgid "Pagination Navigation"
 msgstr "پیمایش صفحه بندی"
 
@@ -3219,7 +3231,7 @@ msgstr "بخشی از عکس‌های منتخب"
 msgid "Password"
 msgstr "رمزعبور"
 
-#: src/component/settings/password.vue:170 src/locales.js:468
+#: src/component/settings/password.vue:170 src/locales.js:481
 msgid "Password changed"
 msgstr "رمز عبور تغییر کرد"
 
@@ -3227,7 +3239,7 @@ msgstr "رمز عبور تغییر کرد"
 msgid "Pause"
 msgstr "مکث"
 
-#: src/locales.js:424
+#: src/locales.js:437
 msgid "Payment required"
 msgstr "پرداخت لازم است"
 
@@ -3238,7 +3250,7 @@ msgstr "در انتظار"
 #: src/app/routes.js:586 src/app/routes.js:610
 #: src/component/lightbox/sidebar.vue:178 src/component/navigation.vue:289
 #: src/component/navigation.vue:740 src/component/photo/edit/dialog.vue:59
-#: src/component/photo/edit/dialog.vue:62 src/options/options.js:264
+#: src/component/photo/edit/dialog.vue:62 src/options/options.js:274
 #: src/page/settings/general.vue:141
 msgid "People"
 msgstr "مردم"
@@ -3248,11 +3260,11 @@ msgid "People you share a link with will be able to view public contents."
 msgstr "افرادی که لینکی را با آنها به اشتراک می گذارید می توانند محتوای عمومی را مشاهده کنند."
 
 #: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
-#: src/locales.js:494
+#: src/locales.js:507
 msgid "Permanently deleted"
 msgstr "برای همیشه حذف شد"
 
-#: src/locales.js:423
+#: src/locales.js:436
 msgid "Permission denied"
 msgstr "اجازه رد شد"
 
@@ -3264,16 +3276,16 @@ msgstr "شخص"
 msgid "Person cover updated"
 msgstr "جلد شخص به‌روزرسانی شد"
 
-#: src/locales.js:483
+#: src/locales.js:496
 msgid "Person deleted"
 msgstr "فرد حذف شد"
 
 #: src/component/photo/edit/people.vue:249
-#: src/component/photo/edit/people.vue:283 src/locales.js:418
+#: src/component/photo/edit/people.vue:283 src/locales.js:431
 msgid "Person not found"
 msgstr "فرد پیدا نشد"
 
-#: src/locales.js:482
+#: src/locales.js:495
 msgid "Person saved"
 msgstr "فرد ذخیره شد"
 
@@ -3302,11 +3314,11 @@ msgstr "تصاویر"
 msgid "Picture"
 msgstr "تصویر"
 
-#: src/options/options.js:519
+#: src/options/options.js:529
 msgid "Picture Title"
 msgstr "عنوان تصویر"
 
-#: src/options/options.js:451
+#: src/options/options.js:461
 msgid "Pink"
 msgstr "صورتی"
 
@@ -3324,7 +3336,7 @@ msgstr "مکان و زمان"
 
 #: src/app/routes.js:485 src/app/routes.js:491 src/app/routes.js:497
 #: src/app/routes.js:512 src/component/navigation.vue:352
-#: src/component/navigation.vue:746 src/options/options.js:266
+#: src/component/navigation.vue:746 src/options/options.js:276
 #: src/page/places.vue:7 src/page/settings/collections.vue:158
 #: src/page/settings/general.vue:424 src/page/settings/general.vue:508
 msgid "Places"
@@ -3350,7 +3362,7 @@ msgstr "لطفا هیچ عکس خصوصی، غیرقانونی یا توهین �
 msgid "Please don't upload photos containing offensive content."
 msgstr "لطفا عکس های حاوی محتوای توهین آمیز آپلود نکنید."
 
-#: src/locales.js:422
+#: src/locales.js:435
 msgid "Please log in to your account"
 msgstr "لطفاً به حساب کاربری خود وارد شوید"
 
@@ -3367,7 +3379,7 @@ msgid "Please wait…"
 msgstr "لطفا صبر کنید…"
 
 #: src/component/cluster/node/groups.vue:150 src/options/admin.js:36
-#: src/locales.js:350 src/options/auth.js:16
+#: src/locales.js:363 src/options/auth.js:16
 msgid "Portal"
 msgstr "پورتال"
 
@@ -3409,7 +3421,7 @@ msgstr "پیش نمایش تصاویر"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:115 src/component/pdf-viewer.vue:116
-#: src/locales.js:325
+#: src/locales.js:338
 msgid "Previous"
 msgstr "قبلی"
 
@@ -3417,19 +3429,19 @@ msgstr "قبلی"
 msgid "Previous Page"
 msgstr "صفحه قبلی"
 
-#: src/locales.js:270
+#: src/locales.js:283
 msgid "Previous month"
 msgstr "ماه گذشته"
 
-#: src/locales.js:250 src/locales.js:316
+#: src/locales.js:263 src/locales.js:329
 msgid "Previous page"
 msgstr "صفحه قبلی"
 
-#: src/locales.js:282
+#: src/locales.js:295
 msgid "Previous visual"
 msgstr "تصویری قبلی"
 
-#: src/locales.js:273
+#: src/locales.js:286
 msgid "Previous year"
 msgstr "سال گذشته"
 
@@ -3445,11 +3457,11 @@ msgstr "اولیه"
 msgid "Private"
 msgstr "خصوصی"
 
-#: src/locales.js:486
+#: src/locales.js:499
 msgid "Processing upload..."
 msgstr "در حال بارگذاری..."
 
-#: src/options/options.js:468
+#: src/options/options.js:478
 msgid "Product Feedback"
 msgstr "بازخورد محصول"
 
@@ -3457,7 +3469,7 @@ msgstr "بازخورد محصول"
 msgid "Projection"
 msgstr "طرح ها"
 
-#: src/options/options.js:449
+#: src/options/options.js:459
 msgid "Purple"
 msgstr "بنفش"
 
@@ -3469,7 +3481,7 @@ msgstr "فیلتر کیفیت"
 msgid "Quality Score"
 msgstr "امتیاز کیفیت"
 
-#: src/locales.js:448
+#: src/locales.js:461
 msgid "Quota exceeded"
 msgstr "از سهمیه فراتر رفت"
 
@@ -3484,11 +3496,11 @@ msgstr "خام"
 msgid "Random"
 msgstr "تصادفی"
 
-#: src/locales.js:329
+#: src/locales.js:342
 msgid "Rating {0} of {1}"
 msgstr "رتبه بندی {0} از {1}"
 
-#: src/common/util.js:953 src/options/options.js:352
+#: src/common/util.js:953 src/options/options.js:362
 msgid "Raw"
 msgstr "خام"
 
@@ -3504,15 +3516,17 @@ msgstr "منطقه‌های صورت و نام‌ها را از متادادای
 msgid "Read-Only Mode"
 msgstr "حالت فقط خواندنی"
 
-#: src/common/sort.js:11 src/common/sort.js:36 src/options/options.js:516
+#: src/common/sort.js:11 src/common/sort.js:36
+#: src/component/album/toolbar.vue:193 src/options/options.js:526
 msgid "Recently Added"
 msgstr "به تازگی اضافه شده"
 
-#: src/common/sort.js:15 src/options/options.js:517
+#: src/common/sort.js:15 src/options/options.js:527
 msgid "Recently Archived"
 msgstr "اخیراً بایگانی شده است"
 
-#: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:518
+#: src/common/sort.js:12 src/common/sort.js:39
+#: src/component/album/toolbar.vue:194 src/options/options.js:528
 msgid "Recently Edited"
 msgstr "به تازگی ویرایش شده است"
 
@@ -3529,7 +3543,7 @@ msgstr "شناسایی شده"
 msgid "Recovery Code"
 msgstr "کد بازیابی"
 
-#: src/options/options.js:452
+#: src/options/options.js:462
 msgid "Red"
 msgstr "قرمز"
 
@@ -3547,8 +3561,8 @@ msgstr "انیمیشن‌های رابط و جلوه‌های حرکتی را ک
 #: src/page/cluster/activity.vue:42 src/page/cluster/nodes.vue:26
 #: src/page/admin/activity.vue:42 src/page/admin/clients.vue:249
 #: src/page/admin/sessions.vue:336 src/page/admin/users.vue:342
-#: src/component/album/toolbar.vue:146 src/component/photo/toolbar.vue:481
-#: src/locales.js:343 src/page/albums.vue:472 src/page/labels.vue:270
+#: src/component/album/toolbar.vue:311 src/component/photo/toolbar.vue:481
+#: src/locales.js:356 src/page/albums.vue:472 src/page/labels.vue:270
 #: src/page/library/browse.vue:16 src/page/library/errors.vue:194
 #: src/page/people/new.vue:7 src/page/people/recognized.vue:35
 msgid "Refresh"
@@ -3563,7 +3577,7 @@ msgstr "مناطق"
 msgid "Register"
 msgstr "ثبت نام"
 
-#: src/locales.js:449
+#: src/locales.js:462
 msgid "Registration disabled"
 msgstr "ثبت نام غیرفعال شد"
 
@@ -3612,15 +3626,15 @@ msgstr "از همه عکس‌های انتخاب‌شده حذف کنید"
 msgid "Remove imported files to save storage. Unsupported file types will never be deleted, they remain in their current location."
 msgstr "برای صرفه جویی در فضای ذخیره سازی، فایل های وارد شده را حذف کنید. انواع فایل های پشتیبانی نشده هرگز حذف نمی شوند، آنها در مکان فعلی خود باقی می مانند."
 
-#: src/page/cluster/nodes.vue:108 src/locales.js:389
+#: src/page/cluster/nodes.vue:108 src/locales.js:402
 msgid "Remove the selected instance from the cluster registry?"
 msgstr "نمونه انتخاب شده از رجیستری خوشه حذف شود؟"
 
-#: src/page/cluster/nodes.vue:270 src/locales.js:353
+#: src/page/cluster/nodes.vue:270 src/locales.js:366
 msgid "Removed"
 msgstr "حذف شد"
 
-#: src/locales.js:475
+#: src/locales.js:488
 msgid "Removed %d files and %d photos"
 msgstr "%d فایل و %d عکس حذف شد"
 
@@ -3629,7 +3643,7 @@ msgid "Removed %{name}"
 msgstr "%{name} حذف شد"
 
 #: src/page/cluster/activity.vue:131 src/page/admin/activity.vue:130
-#: src/locales.js:380
+#: src/locales.js:393
 msgid "Repeated"
 msgstr "تکرار شده"
 
@@ -3704,23 +3718,23 @@ msgstr "بازبینی"
 #: src/page/admin/users.vue:301 src/component/client/add/dialog.vue:86
 #: src/component/client/edit/dialog.vue:100
 #: src/component/user/edit/dialog.vue:174 src/page/admin/clients.vue:213
-#: src/page/admin/users.vue:288 src/locales.js:363
+#: src/page/admin/users.vue:288 src/locales.js:376
 msgid "Role"
 msgstr "نقش"
 
-#: src/locales.js:364
+#: src/locales.js:377
 msgid "Roles"
 msgstr "نقش‌ها"
 
-#: src/component/cluster/node/overview.vue:81 src/locales.js:373
+#: src/component/cluster/node/overview.vue:81 src/locales.js:386
 msgid "Rotated"
 msgstr "چرخانده شده"
 
-#: src/locales.js:232
+#: src/locales.js:245
 msgid "Rows per page:"
 msgstr "ردیف در هر صفحه:"
 
-#: src/options/options.js:316
+#: src/options/options.js:326
 msgid "Satellite"
 msgstr "ماهواره"
 
@@ -3765,11 +3779,11 @@ msgstr "اسکن ها"
 #: src/component/client/edit/dialog.vue:303 src/component/client/scope.vue:10
 #: src/page/admin/clients.vue:214 src/page/admin/sessions.vue:296
 #: src/component/settings/apps.vue:135 src/component/settings/apps.vue:284
-#: src/component/settings/connected-apps.vue:106 src/locales.js:366
+#: src/component/settings/connected-apps.vue:106 src/locales.js:379
 msgid "Scope"
 msgstr "محدوده"
 
-#: src/locales.js:367
+#: src/locales.js:380
 msgid "Scopes"
 msgstr "محدوده‌ها"
 
@@ -3778,8 +3792,8 @@ msgstr "محدوده‌ها"
 #: src/page/cluster/nodes.vue:13 src/page/admin/activity.vue:13
 #: src/page/admin/clients.vue:13 src/component/meta/location/dialog.vue:60
 #: src/component/navigation.vue:91 src/component/navigation.vue:728
-#: src/component/photo/toolbar.vue:32 src/locales.js:342
-#: src/options/options.js:260 src/page/albums.vue:19 src/page/labels.vue:15
+#: src/component/photo/toolbar.vue:32 src/locales.js:355
+#: src/options/options.js:270 src/page/albums.vue:19 src/page/labels.vue:15
 #: src/page/library/errors.vue:18 src/page/people/recognized.vue:14
 #: src/page/places.vue:22 src/page/services.vue:15
 #: src/page/settings/content.vue:117
@@ -3789,6 +3803,11 @@ msgstr "جستجو"
 #: src/component/photo/toolbar.vue:51 src/page/albums.vue:39
 msgid "Search Filters"
 msgstr "فیلترهای جستجو"
+
+#: src/component/album/toolbar.vue:17 src/component/album/toolbar.vue:18
+#: src/component/album/toolbar.vue:49
+msgid "Search This Album"
+msgstr ""
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos"
@@ -3814,7 +3833,7 @@ msgstr "امنیت و دسترسی"
 msgid "Select"
 msgstr "انتخاب"
 
-#: src/locales.js:310
+#: src/locales.js:323
 msgid "Select Time"
 msgstr "زمان را انتخاب کنید"
 
@@ -3822,23 +3841,23 @@ msgstr "زمان را انتخاب کنید"
 msgid "Select a source folder to import files…"
 msgstr "یک پوشه منبع را برای وارد کردن فایل‌ها انتخاب کنید…"
 
-#: src/locales.js:241
+#: src/locales.js:254
 msgid "Select all"
 msgstr "انتخاب همه"
 
-#: src/locales.js:264
+#: src/locales.js:277
 msgid "Select date"
 msgstr "تاریخ را انتخاب کنید"
 
-#: src/locales.js:261
+#: src/locales.js:274
 msgid "Select dates"
 msgstr "تاریخ ها را انتخاب کنید"
 
-#: src/locales.js:242
+#: src/locales.js:255
 msgid "Select group"
 msgstr "گروه را انتخاب کنید"
 
-#: src/locales.js:275
+#: src/locales.js:288
 msgid "Select month"
 msgstr "ماه را انتخاب کنید"
 
@@ -3857,7 +3876,7 @@ msgstr "انتخاب یا ایجاد برچسب‌ها"
 msgid "Select or drop files to upload…"
 msgstr "برای بارگذاری، فایل‌ها را انتخاب یا رها کنید…"
 
-#: src/locales.js:240
+#: src/locales.js:253
 msgid "Select row"
 msgstr "انتخاب سطر"
 
@@ -3869,7 +3888,7 @@ msgstr "انتخاب فایل برای آپلود…"
 msgid "Select the folder to be indexed…"
 msgstr "پوشه مورد نظر برای ایندکس شدن را انتخاب کنید…"
 
-#: src/locales.js:272
+#: src/locales.js:285
 msgid "Select year"
 msgstr "سال را انتخاب کنید"
 
@@ -3881,27 +3900,27 @@ msgstr "انتخاب‌شده"
 msgid "Selection"
 msgstr "انتخاب"
 
-#: src/locales.js:459
+#: src/locales.js:472
 msgid "Selection added to %s"
 msgstr "مورد انتخابی به %s اضافه شد"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:488
+#: src/component/photo/clipboard.vue:252 src/locales.js:501
 msgid "Selection approved"
 msgstr "انتخاب تایید شد"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:489
+#: src/component/photo/clipboard.vue:283 src/locales.js:502
 msgid "Selection archived"
 msgstr "انتخاب بایگانی شد"
 
-#: src/locales.js:491
+#: src/locales.js:504
 msgid "Selection marked as private"
 msgstr "مورد انتخابی به‌عنوان خصوصی علامت‌گذاری شد"
 
-#: src/locales.js:409
+#: src/locales.js:422
 msgid "Selection not found"
 msgstr "انتخاب پیدا نشد"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:490
+#: src/component/photo/clipboard.vue:319 src/locales.js:503
 msgid "Selection restored"
 msgstr "انتخاب بازگردانده شد"
 
@@ -3909,7 +3928,7 @@ msgstr "انتخاب بازگردانده شد"
 msgid "Sequential Name"
 msgstr "نام ترتیبی"
 
-#: src/options/admin.js:39 src/locales.js:385 src/options/auth.js:15
+#: src/options/admin.js:39 src/locales.js:398 src/options/auth.js:15
 msgid "Service"
 msgstr "خدمات"
 
@@ -3917,12 +3936,12 @@ msgstr "خدمات"
 msgid "Service URL"
 msgstr "URL سرویس"
 
-#: src/component/navigation.vue:569 src/locales.js:386
+#: src/component/navigation.vue:569 src/locales.js:399
 #: src/page/settings/general.vue:320
 msgid "Services"
 msgstr "URL سرویس"
 
-#: src/locales.js:369 src/model/session.js:83 src/options/auth.js:75
+#: src/locales.js:382 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
 msgid "Session"
 msgstr "جلسه"
@@ -3934,7 +3953,7 @@ msgstr "شناسه جلسه"
 
 #: src/page/admin.vue:67 src/component/navigation.vue:252
 #: src/component/navigation.vue:479 src/page/admin.vue:77
-#: src/page/admin/clients.vue:217 src/locales.js:370
+#: src/page/admin/clients.vue:217 src/locales.js:383
 msgid "Sessions"
 msgstr "جلسات"
 
@@ -3951,12 +3970,12 @@ msgstr "تنظیم به عنوان تصویر جلد"
 #: src/app/routes.js:206 src/app/routes.js:674 src/app/routes.js:686
 #: src/app/routes.js:698 src/app/routes.js:715 src/app/routes.js:727
 #: src/app/routes.js:747 src/component/navigation.vue:533
-#: src/component/navigation.vue:706 src/options/options.js:271
+#: src/component/navigation.vue:706 src/options/options.js:281
 msgid "Settings"
 msgstr "تنظیمات"
 
 #: src/page/settings/account.vue:558 src/page/settings/account.vue:587
-#: src/component/settings/passcode.vue:378 src/locales.js:467
+#: src/component/settings/passcode.vue:378 src/locales.js:480
 #: src/page/settings/account.vue:466 src/page/settings/account.vue:495
 msgid "Settings saved"
 msgstr "تنظیمات ذخیره شد"
@@ -3967,11 +3986,11 @@ msgstr "راه اندازی"
 
 #: src/page/cluster/activity.vue:36 src/page/cluster/activity.vue:127
 #: src/page/admin/activity.vue:36 src/page/admin/activity.vue:126
-#: src/locales.js:374
+#: src/locales.js:387
 msgid "Severity"
 msgstr "شدت"
 
-#: src/component/album/clipboard.vue:24 src/component/album/toolbar.vue:165
+#: src/component/album/clipboard.vue:24 src/component/album/toolbar.vue:330
 #: src/component/photo/clipboard.vue:24 src/page/settings/general.vue:305
 msgid "Share"
 msgstr "اشتراک گذاری"
@@ -3980,7 +3999,7 @@ msgstr "اشتراک گذاری"
 msgid "Share %{s}"
 msgstr "اشتراک گذاری %{s}"
 
-#: src/options/options.js:509
+#: src/options/options.js:519
 msgid "Share Friendly"
 msgstr "اشتراک‌گذاری دوستانه"
 
@@ -4003,6 +4022,14 @@ msgstr "نمایش شرح‌ها"
 #: src/page/labels.vue:289
 msgid "Show Important Only"
 msgstr "فقط موارد مهم را نمایش بده"
+
+#: src/component/album/header.vue:10
+msgid "Show Less"
+msgstr ""
+
+#: src/component/album/header.vue:10
+msgid "Show More"
+msgstr ""
 
 #: src/component/user/add/dialog.vue:59 src/component/user/add/dialog.vue:65
 #: src/component/service/add.vue:59 src/component/service/edit.vue:193
@@ -4094,7 +4121,7 @@ msgstr "ورود"
 msgid "Similar"
 msgstr "مشابه"
 
-#: src/component/cluster/node/overview.vue:36 src/locales.js:378
+#: src/component/cluster/node/overview.vue:36 src/locales.js:391
 msgid "Site URL"
 msgstr "آدرس سایت"
 
@@ -4107,7 +4134,7 @@ msgstr "سایز"
 msgid "Slideshow"
 msgstr "نمایش اسلاید"
 
-#: src/options/options.js:289
+#: src/options/options.js:299
 msgid "Slow"
 msgstr "آهسته"
 
@@ -4138,18 +4165,18 @@ msgstr "برخی فایل‌ها قابل صادر شدن نبودند. لطفا
 
 #: src/component/client/edit/dialog.vue:162 src/common/download.js:56
 #: src/component/lightbox.vue:1277
-#: src/component/settings/connected-apps.vue:115 src/locales.js:397
+#: src/component/settings/connected-apps.vue:115 src/locales.js:410
 #: src/page/auth/consent.vue:216 src/page/auth/consent.vue:226
 msgid "Something went wrong, try again"
 msgstr "یه چیزی اشتباه شد دوباره تلاش کن"
 
 #: src/common/sort.js:79 src/common/sort.js:81
-#: src/component/album/edit/dialog.vue:67 src/component/sort/menu.vue:20
-#: src/page/settings/collections.vue:101
+#: src/component/album/edit/dialog.vue:67 src/component/album/toolbar.vue:52
+#: src/component/sort/menu.vue:20 src/page/settings/collections.vue:101
 msgid "Sort Order"
 msgstr "ترتیب مرتب سازی"
 
-#: src/locales.js:244
+#: src/locales.js:257
 msgid "Sort by"
 msgstr "مرتب سازی بر اساس"
 
@@ -4165,11 +4192,11 @@ msgstr "مرتب سازی بر اساس تعداد عکس"
 msgid "Sort by Relevance"
 msgstr "مرتب سازی بر اساس مرتبط بودن"
 
-#: src/locales.js:235
+#: src/locales.js:248
 msgid "Sorted ascending."
 msgstr "صعودی مرتب شد."
 
-#: src/locales.js:234
+#: src/locales.js:247
 msgid "Sorted descending."
 msgstr "به صورت نزولی مرتب شد."
 
@@ -4228,7 +4255,7 @@ msgstr "پایان انتخاب بازیگر"
 msgid "Storage"
 msgstr "ذخیره سازی"
 
-#: src/options/options.js:304
+#: src/options/options.js:314
 msgid "Streets"
 msgstr "خیابان ها"
 
@@ -4240,15 +4267,15 @@ msgstr "خیابان ها"
 msgid "Subject"
 msgstr "موضوع"
 
-#: src/locales.js:481
+#: src/locales.js:494
 msgid "Subject deleted"
 msgstr "موضوع حذف شد"
 
-#: src/locales.js:417
+#: src/locales.js:430
 msgid "Subject not found"
 msgstr "موضوع پیدا نشد"
 
-#: src/locales.js:480
+#: src/locales.js:493
 msgid "Subject saved"
 msgstr "موضوع ذخیره شد"
 
@@ -4256,7 +4283,7 @@ msgstr "موضوع ذخیره شد"
 msgid "Successfully Connected"
 msgstr "با موفقیت وصل شد"
 
-#: src/component/settings/passcode.vue:363 src/locales.js:497
+#: src/component/settings/passcode.vue:363 src/locales.js:510
 msgid "Successfully activated"
 msgstr "با موفقیت فعال شد"
 
@@ -4267,7 +4294,7 @@ msgstr "با موفقیت فعال شد"
 msgid "Successfully deleted"
 msgstr "با موفقیت حذف شد"
 
-#: src/component/settings/passcode.vue:335 src/locales.js:496
+#: src/component/settings/passcode.vue:335 src/locales.js:509
 msgid "Successfully verified"
 msgstr "با موفقیت تأیید شد"
 
@@ -4303,11 +4330,11 @@ msgstr "همگام سازی فایل های خام و ویدیویی"
 msgid "Taken"
 msgstr "گرفته شده"
 
-#: src/options/options.js:458
+#: src/options/options.js:468
 msgid "Teal"
 msgstr "آبی رنگ"
 
-#: src/options/options.js:328
+#: src/options/options.js:338
 msgid "Terrain"
 msgstr "زمین"
 
@@ -4336,7 +4363,7 @@ msgstr "اینstance اعتبارنامه‌های خوشه را رد کرد."
 msgid "The instance returned an unexpected redirect."
 msgstr "اینstance یک redirect غیرمنتظره بازگرداند."
 
-#: src/locales.js:444
+#: src/locales.js:457
 msgid "The wakeup interval is %s, but must be 1h or less"
 msgstr "فاصله بیداری %s است، اما باید 1 ساعت یا کمتر باشد"
 
@@ -4344,7 +4371,7 @@ msgstr "فاصله بیداری %s است، اما باید 1 ساعت یا کم
 msgid "Their format may not be supported, they haven't been converted to JPEG yet or there are duplicates."
 msgstr "ممکن است فرمت آنها پشتیبانی نشود، هنوز به JPEG تبدیل نشده اند یا موارد تکراری وجود دارد."
 
-#: src/component/cluster/node/overview.vue:33 src/locales.js:351
+#: src/component/cluster/node/overview.vue:33 src/locales.js:364
 #: src/page/settings/general.vue:18
 msgid "Theme"
 msgstr "قالب"
@@ -4373,7 +4400,7 @@ msgid "This mounts the originals folder as a network drive and allows you to ope
 msgstr "این پوشه اصلی را به عنوان درایو شبکه نصب می کند و به شما امکان می دهد فایل ها را از رایانه یا تلفن هوشمند خود باز، ویرایش و حذف کنید، گویی محلی هستند."
 
 #: src/page/cluster/activity.vue:126 src/page/admin/activity.vue:125
-#: src/locales.js:376
+#: src/locales.js:389
 msgid "Time"
 msgstr "زمان"
 
@@ -4388,7 +4415,7 @@ msgid "Timeout"
 msgstr "تایم اوت"
 
 #: src/common/sort.js:7 src/common/util.js:1011
-#: src/component/photo/view/list.vue:34
+#: src/component/album/toolbar.vue:192 src/component/photo/view/list.vue:34
 msgid "Title"
 msgstr "عنوان"
 
@@ -4431,15 +4458,15 @@ msgstr "برای جابه‌جایی به یک برنامه یا دستگاه ا
 msgid "To upgrade, you can either enter an activation code or click \"Register\" to sign up on our website:"
 msgstr "برای ارتقا، می‌توانید کد فعال‌سازی را وارد کنید یا روی «ثبت‌نام» کلیک کنید تا در وب‌سایت ما ثبت‌نام کنید:"
 
-#: src/locales.js:290
+#: src/locales.js:303
 msgid "Today"
 msgstr "امروز"
 
-#: src/locales.js:277
+#: src/locales.js:290
 msgid "Today, {0}"
 msgstr "امروز، {0}"
 
-#: src/common/map.js:127
+#: src/common/map.js:140
 msgid "Toggle Attribution"
 msgstr "نمایش/پنهان کردن انتساب"
 
@@ -4447,7 +4474,7 @@ msgstr "نمایش/پنهان کردن انتساب"
 msgid "Toggle Thumbnails"
 msgstr "فعال/غیرفعال کردن پیش‌نمایش‌ها"
 
-#: src/component/album/toolbar.vue:23 src/component/photo/toolbar.vue:67
+#: src/component/album/toolbar.vue:68 src/component/photo/toolbar.vue:67
 #: src/component/photo/toolbar.vue:68 src/component/photo/toolbar.vue:96
 msgid "Toggle View"
 msgstr "تغییر حالت نمایش"
@@ -4465,7 +4492,7 @@ msgstr "محدودیت توکن"
 msgid "Too many files selected"
 msgstr "تعداد زیادی فایل انتخاب شده است"
 
-#: src/common/api.js:172 src/locales.js:446
+#: src/common/api.js:172 src/locales.js:459
 msgid "Too many requests"
 msgstr "درخواست های خیلی زیاد"
 
@@ -4495,11 +4522,11 @@ msgstr "نوع"
 msgid "URL"
 msgstr "URL"
 
-#: src/component/album/toolbar.vue:240
+#: src/component/album/toolbar.vue:407
 msgid "Unable to delete"
 msgstr "قابل حذف نیست"
 
-#: src/locales.js:398
+#: src/locales.js:411
 msgid "Unable to do that"
 msgstr "نمی‌توانم این کار را انجام دهم"
 
@@ -4573,15 +4600,15 @@ msgstr "مرتب نشده است"
 msgid "Unstack"
 msgstr "باز کردن پشته"
 
-#: src/locales.js:405
+#: src/locales.js:418
 msgid "Unsupported"
 msgstr "پشتیبانی نمی شود"
 
-#: src/locales.js:407
+#: src/locales.js:420
 msgid "Unsupported format"
 msgstr "فرمت پشتیبانی‌نشده"
 
-#: src/locales.js:406
+#: src/locales.js:419
 msgid "Unsupported type"
 msgstr "نوع پشتیبانی نشده"
 
@@ -4628,7 +4655,7 @@ msgstr "ارتقا دهید"
 msgid "Upgrade Now"
 msgstr "اکنون ارتقا دهید"
 
-#: src/component/album/toolbar.vue:175 src/component/navigation.vue:714
+#: src/component/album/toolbar.vue:340 src/component/navigation.vue:714
 #: src/component/photo/toolbar.vue:491 src/component/service/upload.vue:63
 #: src/component/upload/dialog.vue:132 src/component/upload/dialog.vue:196
 #: src/page/albums.vue:482 src/page/labels.vue:325
@@ -4661,11 +4688,11 @@ msgid "Upload complete. Indexing…"
 msgstr "آپلود کامل شد. در حال نمایه سازی…"
 
 #: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:484
-#: src/component/upload/dialog.vue:531 src/locales.js:426
+#: src/component/upload/dialog.vue:531 src/locales.js:439
 msgid "Upload failed"
 msgstr "آپلود انجام نشد"
 
-#: src/locales.js:487
+#: src/locales.js:500
 msgid "Upload has been processed"
 msgstr "بارگذاری انجام شد"
 
@@ -4673,7 +4700,7 @@ msgstr "بارگذاری انجام شد"
 msgid "Upload local files"
 msgstr "فایل های محلی را آپلود کنید"
 
-#: src/locales.js:425
+#: src/locales.js:438
 msgid "Upload might be offensive"
 msgstr "آپلود ممکن است توهین آمیز باشد"
 
@@ -4681,7 +4708,7 @@ msgstr "آپلود ممکن است توهین آمیز باشد"
 msgid "Upload started"
 msgstr "آپلود شروع شد"
 
-#: src/locales.js:427
+#: src/locales.js:440
 msgid "Upload to %s failed"
 msgstr "آپلود به %s ناموفق بود"
 
@@ -4722,7 +4749,7 @@ msgstr "از کد بازیابی خود استفاده کنید یا برای ر
 #: src/component/cluster/node/overview.vue:77 src/model/cluster-instance.js:32
 #: src/page/admin/sessions.vue:140 src/page/admin/sessions.vue:296
 #: src/component/client/edit/dialog.vue:135 src/page/admin/sessions.vue:294
-#: src/locales.js:356 src/model/user.js:529 src/options/auth.js:9
+#: src/locales.js:369 src/model/user.js:529 src/options/auth.js:9
 msgid "User"
 msgstr "کاربر"
 
@@ -4734,7 +4761,7 @@ msgstr "راهنمای کاربر"
 msgid "User Interface"
 msgstr "رابط کاربری"
 
-#: src/locales.js:412
+#: src/locales.js:425
 msgid "User not found"
 msgstr "کاربر پیدا نشد"
 
@@ -4744,7 +4771,7 @@ msgstr "کاربر پیدا نشد"
 #: src/page/admin/users.vue:299 src/component/client/edit/dialog.vue:302
 #: src/page/admin/users.vue:286 src/common/form.js:293
 #: src/component/service/add.vue:38 src/component/service/edit.vue:179
-#: src/locales.js:347
+#: src/locales.js:360
 msgid "Username"
 msgstr "نام کاربری"
 
@@ -4752,14 +4779,14 @@ msgstr "نام کاربری"
 msgid "Username may only contain ASCII characters"
 msgstr "نام کاربری فقط می‌تواند شامل کاراکترهای ASCII باشد."
 
-#: src/component/navigation.vue:555 src/locales.js:357
+#: src/component/navigation.vue:555 src/locales.js:370
 msgid "Users"
 msgstr "کاربران"
 
 #: src/common/util.js:963 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
 #: src/component/photo/view/cards.vue:239
-#: src/component/photo/view/mosaic.vue:69 src/options/options.js:372
+#: src/component/photo/view/mosaic.vue:69 src/options/options.js:382
 msgid "Vector"
 msgstr "بردار"
 
@@ -4775,11 +4802,11 @@ msgstr "کد تایید"
 msgid "Verified"
 msgstr "تایید شده است"
 
-#: src/locales.js:450
+#: src/locales.js:463
 msgid "Verified email required"
 msgstr "ایمیل تایید شده الزامی است"
 
-#: src/component/cluster/node/overview.vue:29 src/locales.js:349
+#: src/component/cluster/node/overview.vue:29 src/locales.js:362
 msgid "Version"
 msgstr "نسخه"
 
@@ -4789,11 +4816,12 @@ msgstr "نسخه"
 #: src/component/photo/view/cards.vue:122
 #: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
-#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:360
+#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:370
 msgid "Video"
 msgstr "ویدیو"
 
-#: src/common/sort.js:10 src/options/options.js:522
+#: src/common/sort.js:10 src/component/album/toolbar.vue:193
+#: src/options/options.js:532
 msgid "Video Duration"
 msgstr "مدت"
 
@@ -4802,7 +4830,7 @@ msgid "Video Part"
 msgstr "بخش ویدیو"
 
 #: src/app/routes.js:413 src/component/navigation.vue:240
-#: src/options/options.js:263
+#: src/options/options.js:273
 msgid "Videos"
 msgstr "ویدیو ها"
 
@@ -4873,7 +4901,7 @@ msgstr "چشم انداز"
 msgid "Visitor"
 msgstr "بازدید کننده"
 
-#: src/common/sort.js:18 src/options/options.js:523
+#: src/common/sort.js:18 src/options/options.js:533
 msgid "Visual Similarity"
 msgstr "گروه بندی بر اساس شباهت"
 
@@ -4886,7 +4914,7 @@ msgstr "هشدار"
 #: src/component/cluster/node/users.vue:155
 #: src/component/user/add/dialog.vue:146 src/component/user/edit/dialog.vue:295
 #: src/page/admin/users.vue:311 src/component/user/edit/dialog.vue:288
-#: src/page/admin/users.vue:295 src/locales.js:361
+#: src/page/admin/users.vue:295 src/locales.js:374
 msgid "Web Login"
 msgstr "ورود به وب"
 
@@ -4895,7 +4923,7 @@ msgstr "ورود به وب"
 #: src/component/user/add/dialog.vue:155 src/component/user/edit/dialog.vue:305
 #: src/page/admin/users.vue:313 src/component/user/edit/dialog.vue:298
 #: src/page/admin/users.vue:297 src/options/auth.js:90 src/options/auth.js:103
-#: src/options/options.js:504
+#: src/options/options.js:514
 msgid "WebDAV"
 msgstr "WebDAV"
 
@@ -4916,7 +4944,7 @@ msgstr "کلاینت های WebDAV، مانند Windows Explorer مایکروس�
 msgid "Website"
 msgstr "سایت اینترنتی"
 
-#: src/options/options.js:462
+#: src/options/options.js:472
 msgid "White"
 msgstr "سفید"
 
@@ -4931,7 +4959,7 @@ msgstr "جزئیات"
 msgid "Year"
 msgstr "سال"
 
-#: src/options/options.js:455
+#: src/options/options.js:465
 msgid "Yellow"
 msgstr "زرد"
 
@@ -4989,7 +5017,7 @@ msgstr "شما فقط می توانید یک مورد را انتخاب کنید
 msgid "You may rescan your library to find additional faces."
 msgstr "می‌توانید کتابخانه خود را مجدداً اسکن کنید تا چهره‌های دیگری را پیدا کنید."
 
-#: src/locales.js:445
+#: src/locales.js:458
 msgid "Your account could not be connected"
 msgstr "حساب شما متصل نشد"
 
@@ -5015,16 +5043,16 @@ msgstr "پشتیبانی مستمر شما به ما کمک می‌کند تا �
 msgid "Your library is continuously analyzed to automatically create albums of special moments, trips, and places."
 msgstr "کتابخانه شما به طور مداوم تجزیه و تحلیل می شود تا به طور خودکار آلبوم هایی از لحظات، سفرها و مکان های خاص ایجاد شود."
 
-#: src/locales.js:493
+#: src/locales.js:506
 msgid "Zip created in %d s"
 msgstr "فایل فشرده در %d ثانیه ایجاد شد"
 
-#: src/common/map.js:137 src/component/pdf-viewer.vue:106
+#: src/common/map.js:150 src/component/pdf-viewer.vue:106
 #: src/component/pdf-viewer.vue:107
 msgid "Zoom In"
 msgstr "زوم به داخل"
 
-#: src/common/map.js:138 src/component/pdf-viewer.vue:97
+#: src/common/map.js:151 src/component/pdf-viewer.vue:97
 #: src/component/pdf-viewer.vue:98
 msgid "Zoom Out"
 msgstr "نزدیکی‌زدایی"
@@ -5054,7 +5082,7 @@ msgstr "در دسترس نیست"
 msgid "optional"
 msgstr "اختیاری"
 
-#: src/locales.js:304
+#: src/locales.js:317
 msgid "or"
 msgstr "یا"
 
@@ -5062,35 +5090,35 @@ msgstr "یا"
 msgid "remove failed: unknown album"
 msgstr "حذف نشد: آلبوم ناشناخته"
 
-#: src/locales.js:256
+#: src/locales.js:269
 msgid "to"
 msgstr "به"
 
-#: src/locales.js:295
+#: src/locales.js:308
 msgid "{0} appended action"
 msgstr "{0} اقدام اضافه کرد"
 
-#: src/locales.js:299
+#: src/locales.js:312
 msgid "{0} files"
 msgstr "{0} فایل"
 
-#: src/locales.js:300
+#: src/locales.js:313
 msgid "{0} files ({1} in total)"
 msgstr "{0} فایل (در مجموع {1})"
 
-#: src/locales.js:289
+#: src/locales.js:302
 msgid "{0} more"
 msgstr "{0} بیشتر"
 
-#: src/locales.js:294
+#: src/locales.js:307
 msgid "{0} prepended action"
 msgstr "{0} اقدام از پیش تعیین شده"
 
-#: src/locales.js:259
+#: src/locales.js:272
 msgid "{0} selected"
 msgstr "{0} انتخاب شد"
 
-#: src/locales.js:253
+#: src/locales.js:266
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} از {2}"
 

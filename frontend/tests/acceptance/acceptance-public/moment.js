@@ -68,8 +68,8 @@ test.meta("testID", "moments-001").meta({ mode: "public" })("Common: Update mome
 
   await album.openNthAlbum(0);
 
-  await t.expect(toolbar.toolbarSecondTitle.innerText).contains("Winter");
-  await t.expect(toolbar.toolbarDescription.innerText).contains("We went to ski");
+  await t.expect(album.headerTitle.innerText).contains("Winter");
+  await t.expect(album.headerDescription.innerText).contains("We went to ski");
 
   await menu.openPage("moments");
   if (t.browser.platform === "mobile") {
@@ -208,3 +208,19 @@ test.meta("testID", "moments-005").meta({ type: "short", mode: "public" })(
     await page.testSetAlbumCover("moments");
   }
 );
+
+test.meta("testID", "moments-006").meta({ type: "short", mode: "public" })("Common: Limit title searches to the France 2017 moment", async (t) => {
+  const bonifacio = "pqmxlr6ze5u9jjig";
+  const outsidePhoto = "pqmxlr12pi8arvey";
+
+  await menu.openPage("browse");
+  await toolbar.search("title:Tower*");
+  await photo.checkPhotoVisibility(outsidePhoto, true);
+
+  await album.openCollection("moments", "France 2017");
+  await toolbar.searchAlbum("title:Bonifacio*");
+  await photo.checkPhotoVisibility(bonifacio, true);
+  await toolbar.searchAlbum("title:Tower*");
+  await t.expect(album.emptyResults.visible).ok();
+  await photo.checkPhotoVisibility(outsidePhoto, false);
+});

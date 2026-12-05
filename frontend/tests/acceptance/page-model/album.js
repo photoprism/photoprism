@@ -1,8 +1,33 @@
 import { Selector, t } from "testcafe";
+import Menu from "./menu";
+import Notifies from "./notifications";
+import Toolbar from "./toolbar";
+
+const menu = new Menu();
+const notifies = new Notifies();
+const toolbar = new Toolbar();
 
 export default class Page {
   constructor() {
     this.search = Selector(".input-search input");
+    this.headerTitle = Selector(".p-album-header h1");
+    this.headerCover = Selector(".album-header-image").addCustomDOMProperties({
+      loaded: (image) => image.complete && image.naturalWidth > 0,
+    });
+    this.headerDescription = Selector(".album-header-description").addCustomDOMProperties({
+      clipped: (description) => description.scrollHeight > description.clientHeight,
+    });
+    this.headerMoreAction = Selector(".album-header-more");
+    this.emptyResults = Selector(".album-empty-state");
+    this.clearSearchAction = Selector(".action-album-clear-search");
+  }
+
+  // openCollection navigates to an album by title and waits for its photos.
+  async openCollection(page, title) {
+    await menu.openPage(page);
+    await toolbar.search(title);
+    await this.openAlbumWithUid(await this.getAlbumUidByTitle(title));
+    await notifies.waitForPhotosToLoad(8000);
   }
 
   async getNthAlbumUid(type, nth) {

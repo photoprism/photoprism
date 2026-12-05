@@ -14,23 +14,23 @@ msgstr ""
 "X-Generator: Weblate 2026.11.2\n"
 "Generated-By: easygettext\n"
 
-#: src/locales.js:461
+#: src/locales.js:474
 msgid "%d entries added to %s"
 msgstr "%d girişleri %s'e eklendi"
 
-#: src/locales.js:463
+#: src/locales.js:476
 msgid "%d entries removed from %s"
 msgstr "%d girişleri %s'den kaldırıldı"
 
-#: src/locales.js:485
+#: src/locales.js:498
 msgid "%d files uploaded in %d s"
 msgstr "%d dosyalar %d s içinde yüklendi"
 
-#: src/locales.js:401
+#: src/locales.js:414
 msgid "%s already exists"
 msgstr "%s zaten var"
 
-#: src/locales.js:495
+#: src/locales.js:508
 msgid "%s has been restored"
 msgstr "%s geri yüklendi"
 
@@ -66,7 +66,7 @@ msgstr "%{n} etiket bulundu"
 msgid "%{n} people found"
 msgstr "%{n} kişi bulundu"
 
-#: src/page/album/photos.vue:395 src/page/album/photos.vue:586
+#: src/page/album/photos.vue:427 src/page/album/photos.vue:629
 #: src/page/photos.vue:528 src/page/photos.vue:746
 msgid "%{n} pictures found"
 msgstr "%{n} resim bulundu"
@@ -83,11 +83,11 @@ msgstr "%{s} çok uzun"
 msgid "%{s} is too short"
 msgstr "%{s} çok kısa"
 
-#: src/options/options.js:429
+#: src/options/options.js:439
 msgid "1 hour"
 msgstr "1 saat"
 
-#: src/options/options.js:431
+#: src/options/options.js:441
 msgid "12 hours"
 msgstr "12 saat"
 
@@ -110,7 +110,7 @@ msgstr "2FA"
 msgid "3rd-party software packages"
 msgstr "Üçüncü taraf yazılım paketleri"
 
-#: src/options/options.js:430
+#: src/options/options.js:440
 msgid "4 hours"
 msgstr "4 saat"
 
@@ -118,7 +118,7 @@ msgstr "4 saat"
 msgid "A click will copy it to your clipboard."
 msgstr "Tıklayarak panoya kopyalayabilirsiniz."
 
-#: src/locales.js:451
+#: src/locales.js:464
 msgid "A migration is in progress"
 msgstr "Bir taşıma işlemi devam ediyor"
 
@@ -126,7 +126,7 @@ msgstr "Bir taşıma işlemi devam ediyor"
 msgid "A new version of %{s} is available:"
 msgstr "Yeni bir %{s} sürümü mevcuttur:"
 
-#: src/locales.js:308
+#: src/locales.js:321
 msgid "AM"
 msgstr "AM"
 
@@ -172,7 +172,7 @@ msgstr "Erişilebilirlik"
 #: src/component/navigation.vue:578 src/component/user/edit/dialog.vue:26
 #: src/component/auth/menu.vue:14 src/component/navigation.vue:698
 #: src/component/navigation.vue:887 src/component/service/upload.vue:25
-#: src/locales.js:358 src/model/service.js:86 src/model/user.js:152
+#: src/locales.js:371 src/model/service.js:86 src/model/user.js:152
 #: src/page/settings.vue:112 src/page/settings/general.vue:409
 msgid "Account"
 msgstr "Hesap"
@@ -182,16 +182,16 @@ msgid "Account Group Mappings"
 msgstr "Hesap Grubu Eşlemeleri"
 
 #: src/component/user/add/dialog.vue:292 src/component/user/add/dialog.vue:306
-#: src/component/service/add.vue:137 src/locales.js:464
+#: src/component/service/add.vue:137 src/locales.js:477
 msgid "Account created"
 msgstr "Hesap eklendi"
 
 #: src/component/user/remove/dialog.vue:63 src/component/service/remove.vue:74
-#: src/locales.js:466
+#: src/locales.js:479
 msgid "Account deleted"
 msgstr "Hesap silindi"
 
-#: src/locales.js:411
+#: src/locales.js:424
 msgid "Account not found"
 msgstr "Hesap bulunamadı"
 
@@ -199,7 +199,7 @@ msgstr "Hesap bulunamadı"
 msgid "Account restored"
 msgstr "Hesap geri yüklendi"
 
-#: src/locales.js:465
+#: src/locales.js:478
 msgid "Account saved"
 msgstr "Hesap kaydedildi"
 
@@ -207,7 +207,7 @@ msgstr "Hesap kaydedildi"
 #: src/component/navigation.vue:196 src/component/navigation.vue:461
 #: src/page/cluster/nodes.vue:92 src/component/client/edit/dialog.vue:56
 #: src/page/admin/clients.vue:85 src/page/admin/clients.vue:218
-#: src/locales.js:359
+#: src/locales.js:372
 msgid "Accounts"
 msgstr "Hesaplar"
 
@@ -229,15 +229,15 @@ msgstr "Aksiyonlar"
 msgid "Activate"
 msgstr "Etkinleştir"
 
-#: src/locales.js:237
+#: src/locales.js:250
 msgid "Activate to remove sorting."
 msgstr "Sıralamayı kaldırmak için etkinleştirin."
 
-#: src/locales.js:239
+#: src/locales.js:252
 msgid "Activate to sort ascending."
 msgstr "Artan şekilde sıralamak için etkinleştirin."
 
-#: src/locales.js:238
+#: src/locales.js:251
 msgid "Activate to sort descending."
 msgstr "Azalan şekilde sıralamak için etkinleştirin."
 
@@ -246,7 +246,7 @@ msgid "Activation Code"
 msgstr "Aktivasyon Kodu"
 
 #: src/component/navigation.vue:280 src/component/navigation.vue:431
-#: src/page/admin.vue:88 src/locales.js:375
+#: src/page/admin.vue:88 src/locales.js:388
 msgid "Activity"
 msgstr "Etkinlik"
 
@@ -348,15 +348,15 @@ msgstr "Yönetici"
 msgid "Advanced"
 msgstr "Gelişmiş"
 
-#: src/options/options.js:439
+#: src/options/options.js:449
 msgid "After 1 day"
 msgstr "1 gün sonra"
 
-#: src/options/options.js:440
+#: src/options/options.js:450
 msgid "After 3 days"
 msgstr "3 gün sonra"
 
-#: src/options/options.js:441
+#: src/options/options.js:451
 msgid "After 7 days"
 msgstr "7 gün sonra"
 
@@ -364,11 +364,11 @@ msgstr "7 gün sonra"
 msgid "After entering your password for confirmation, you can set up two-factor authentication with a compatible authenticator app or device:"
 msgstr "Onay için şifrenizi girdikten sonra, uyumlu bir kimlik doğrulama uygulaması veya cihazıyla iki faktörlü kimlik doğrulamayı ayarlayabilirsiniz:"
 
-#: src/options/options.js:443
+#: src/options/options.js:453
 msgid "After one month"
 msgstr "Bir ay sonra"
 
-#: src/options/options.js:445
+#: src/options/options.js:455
 msgid "After one year"
 msgstr "Bir yıl sonra"
 
@@ -376,11 +376,11 @@ msgstr "Bir yıl sonra"
 msgid "After selecting pictures from search results, you can add them to an album using the context menu."
 msgstr "Arama sonuçlarından resimleri seçtikten sonra, içerik menüsünü kullanarak bunları bir albüme ekleyebilirsiniz."
 
-#: src/options/options.js:444
+#: src/options/options.js:454
 msgid "After two months"
 msgstr "İki ay sonra"
 
-#: src/options/options.js:442
+#: src/options/options.js:452
 msgid "After two weeks"
 msgstr "İki hafta sonra"
 
@@ -388,7 +388,7 @@ msgstr "İki hafta sonra"
 msgid "Album"
 msgstr "Albüm"
 
-#: src/locales.js:455
+#: src/locales.js:468
 msgid "Album %s deleted"
 msgstr "Albüm %s silindi"
 
@@ -396,39 +396,39 @@ msgstr "Albüm %s silindi"
 msgid "Album Backups"
 msgstr "Albüm Yedekleri"
 
-#: src/locales.js:456
+#: src/locales.js:469
 msgid "Album contents cloned"
 msgstr "Albüm içeriği klonlandı"
 
-#: src/locales.js:453 src/page/albums.vue:1225
+#: src/locales.js:466 src/page/albums.vue:1225
 msgid "Album created"
 msgstr "Albüm oluşturuldu"
 
-#: src/page/album/photos.vue:687
+#: src/page/album/photos.vue:747
 msgid "Album deleted"
 msgstr "Albüm silindi"
 
-#: src/locales.js:416
+#: src/locales.js:429
 msgid "Album not found"
 msgstr "Albüm bulunamadı"
 
-#: src/locales.js:454
+#: src/locales.js:467
 msgid "Album saved"
 msgstr "Albüm kaydedildi"
 
-#: src/app/routes.js:346 src/component/album/toolbar.vue:118
+#: src/app/routes.js:346 src/component/album/toolbar.vue:165
 #: src/component/lightbox/sidebar.vue:286 src/component/navigation.vue:197
 #: src/component/navigation.vue:734 src/component/photo/batch-edit.vue:428
-#: src/component/photo/edit/info.vue:107 src/options/options.js:261
+#: src/component/photo/edit/info.vue:107 src/options/options.js:271
 #: src/page/settings/collections.vue:113 src/page/settings/general.vue:81
 msgid "Albums"
 msgstr "Albümler"
 
-#: src/component/album/clipboard.vue:194 src/locales.js:492
+#: src/component/album/clipboard.vue:194 src/locales.js:505
 msgid "Albums deleted"
 msgstr "Albümler silindi"
 
-#: src/locales.js:248
+#: src/locales.js:261
 msgid "All"
 msgstr "Tümü"
 
@@ -552,7 +552,7 @@ msgstr "Rakım (m)"
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
 #: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
-#: src/component/photo/view/mosaic.vue:68 src/options/options.js:368
+#: src/component/photo/view/mosaic.vue:68 src/options/options.js:378
 msgid "Animated"
 msgstr "Hareketli"
 
@@ -569,11 +569,11 @@ msgid "Any private photos and videos remain private and won't be shared."
 msgstr "Özel fotoğraflar ve videolar gizli kalır ve paylaşılmaz."
 
 #: src/page/admin/sessions.vue:134 src/component/cluster/node/overview.vue:23
-#: src/page/admin/sessions.vue:174 src/locales.js:381 src/options/auth.js:49
+#: src/page/admin/sessions.vue:174 src/locales.js:394 src/options/auth.js:49
 msgid "Application"
 msgstr "Uygulama"
 
-#: src/locales.js:382
+#: src/locales.js:395
 msgid "Applications"
 msgstr "Uygulamalar"
 
@@ -624,7 +624,7 @@ msgstr "Bu etiketleri silmek istediğinizden emin misiniz?"
 msgid "Are you sure you want to delete this account?"
 msgstr "Bu hesabı silmek istediğinizden emin misiniz?"
 
-#: src/component/album/toolbar.vue:56
+#: src/component/album/toolbar.vue:95
 msgid "Are you sure you want to delete this album?"
 msgstr "Bu albümü silmek istediğinizden emin misiniz?"
 
@@ -653,12 +653,12 @@ msgstr "Sanatçı"
 msgid "Aspect Ratio"
 msgstr "En Boy Oranı"
 
-#: src/locales.js:365
+#: src/locales.js:378
 msgid "Attributes"
 msgstr "Nitelikler"
 
 #: src/app/routes.js:420 src/common/util.js:959
-#: src/component/navigation.vue:254 src/options/options.js:364
+#: src/component/navigation.vue:254 src/options/options.js:374
 msgid "Audio"
 msgstr "Ses"
 
@@ -673,7 +673,7 @@ msgstr "Ses"
 #: src/page/admin/sessions.vue:154 src/page/admin/sessions.vue:297
 #: src/page/admin/users.vue:306 src/component/user/edit/dialog.vue:192
 #: src/page/admin/sessions.vue:295 src/page/admin/users.vue:290
-#: src/locales.js:360
+#: src/locales.js:373
 msgid "Authentication"
 msgstr "Kimlik Doğrulama"
 
@@ -698,7 +698,7 @@ msgstr "Başa dön"
 msgid "Backup"
 msgstr "Yedekleme"
 
-#: src/locales.js:219
+#: src/locales.js:232
 msgid "Badge"
 msgstr "Rozet"
 
@@ -743,15 +743,15 @@ msgstr "Özgeçmiş"
 msgid "Birth Date"
 msgstr "Doğum Tarihi"
 
-#: src/options/options.js:464
+#: src/options/options.js:474
 msgid "Black"
 msgstr "Siyah"
 
-#: src/options/options.js:460
+#: src/options/options.js:470
 msgid "Blue"
 msgstr "Mavi"
 
-#: src/options/options.js:461
+#: src/options/options.js:471
 msgid "Brown"
 msgstr "Kahverengi"
 
@@ -760,7 +760,7 @@ msgstr "Kahverengi"
 msgid "Browse"
 msgstr "Gözat"
 
-#: src/locales.js:305
+#: src/locales.js:318
 msgid "Browse Files"
 msgstr "Dosyalara Gözat"
 
@@ -768,11 +768,11 @@ msgstr "Dosyalara Gözat"
 msgid "Browse Pictures"
 msgstr "Resimlere Gözat"
 
-#: src/options/options.js:470
+#: src/options/options.js:480
 msgid "Bug Report"
 msgstr "Hata raporu"
 
-#: src/locales.js:443
+#: src/locales.js:456
 msgid "Busy, please try again later"
 msgstr "Meşgul, lütfen daha sonra tekrar deneyin"
 
@@ -785,7 +785,7 @@ msgid "By using the software and services we provide, you agree to our terms of 
 msgstr "Sağladığımız yazılım ve hizmetleri kullanarak hizmet şartlarımızı, gizlilik politikamızı ve davranış kurallarımızı kabul etmiş olursunuz."
 
 #: src/app/routes.js:359 src/component/navigation.vue:396
-#: src/options/options.js:267 src/page/settings/collections.vue:173
+#: src/options/options.js:277 src/page/settings/collections.vue:173
 #: src/page/settings/general.vue:156
 msgid "Calendar"
 msgstr "Takvim"
@@ -801,7 +801,7 @@ msgstr "Kamera"
 msgid "Camera Serial"
 msgstr "Kamera Seri Numarası"
 
-#: src/locales.js:414
+#: src/locales.js:427
 msgid "Camera not found"
 msgstr "Kamera bulunamadı"
 
@@ -809,7 +809,7 @@ msgstr "Kamera bulunamadı"
 msgid "Can't access your authenticator app or device?"
 msgstr "Kimlik doğrulayıcı uygulamanıza veya cihazınıza erişemiyor musunuz?"
 
-#: src/page/album/photos.vue:403 src/page/photos.vue:536
+#: src/page/album/photos.vue:435 src/page/photos.vue:536
 msgid "Can't load more, limit reached"
 msgstr "Daha fazla yüklenemiyor, sınıra ulaşıldı"
 
@@ -847,7 +847,7 @@ msgstr "Daha fazla öğe seçilemiyor"
 #: src/component/service/upload.vue:57 src/component/settings/apps.vue:157
 #: src/component/settings/passcode.vue:107
 #: src/component/settings/passcode.vue:148
-#: src/component/settings/password.vue:91 src/locales.js:225
+#: src/component/settings/password.vue:91 src/locales.js:238
 #: src/page/auth/login.vue:133 src/page/connect.vue:36
 #: src/page/library/import.vue:61 src/page/library/index.vue:61
 msgid "Cancel"
@@ -866,11 +866,11 @@ msgstr "Panoya kopyalanamıyor"
 msgid "Caption"
 msgstr "Başlık"
 
-#: src/component/photo/toolbar.vue:438
+#: src/component/album/toolbar.vue:74 src/component/photo/toolbar.vue:438
 msgid "Cards"
 msgstr "Kartlar"
 
-#: src/locales.js:285
+#: src/locales.js:298
 msgid "Carousel slide {0} of {1}"
 msgstr "{1}'in {0} kaydırmalı slayt"
 
@@ -916,7 +916,7 @@ msgstr "Özel işaretini değiştir"
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
 #: src/component/photo/batch-edit.vue:1467
-#: src/component/photo/edit/details.vue:670 src/locales.js:399
+#: src/component/photo/edit/details.vue:670 src/locales.js:412
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
 msgstr "Değişiklikler kaydedilemedi"
@@ -934,7 +934,7 @@ msgstr "Değişiklikler kaydedilemedi"
 #: src/component/photo/batch-edit.vue:1499
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
 #: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:452 src/page/albums.vue:1228 src/page/people/new.vue:814
+#: src/locales.js:465 src/page/albums.vue:1228 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -971,7 +971,11 @@ msgstr "Temizleme"
 msgid "Clear"
 msgstr "Temiz"
 
-#: src/locales.js:293
+#: src/page/album/photos.vue:25
+msgid "Clear Search"
+msgstr ""
+
+#: src/locales.js:306
 msgid "Clear {0}"
 msgstr "Temizle {0}"
 
@@ -1015,7 +1019,7 @@ msgstr "İstemciler"
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
 #: src/component/share/dialog.vue:114 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:119
-#: src/locales.js:221 src/page/library/errors.vue:105
+#: src/locales.js:234 src/page/library/errors.vue:105
 msgid "Close"
 msgstr "Kapat"
 
@@ -1154,7 +1158,7 @@ msgstr "Kopyala"
 msgid "Copy the new client secret and keep it in a safe place, as you will not be able to see it again:"
 msgstr "Yeni istemci gizli anahtarını kopyalayın ve güvenli bir yerde saklayın; çünkü bunu bir daha göremeyeceksiniz:"
 
-#: src/locales.js:477
+#: src/locales.js:490
 msgid "Copying files from %s"
 msgstr "Dosyaları %s'dan kopyalama"
 
@@ -1166,11 +1170,11 @@ msgstr "Dosyaları %s'dan kopyalama"
 msgid "Copyright"
 msgstr "Telif hakkı"
 
-#: src/locales.js:400
+#: src/locales.js:413
 msgid "Could not be deleted"
 msgstr "Silinemedi"
 
-#: src/locales.js:431
+#: src/locales.js:444
 msgid "Could not connect, please try again"
 msgstr "Bağlanılamadı, lütfen tekrar deneyin"
 
@@ -1218,7 +1222,7 @@ msgstr "Oluşturuldu"
 msgid "Creating thumbnails for"
 msgstr "Önizlemeler üretiliyor"
 
-#: src/options/options.js:507
+#: src/options/options.js:517
 msgid "Current Name"
 msgstr "Mevcut Adı"
 
@@ -1231,15 +1235,15 @@ msgstr "Mevcut Şifre"
 msgid "Custom"
 msgstr "Özel"
 
-#: src/options/options.js:459
+#: src/options/options.js:469
 msgid "Cyan"
 msgstr "Camgöbeği"
 
-#: src/options/options.js:432
+#: src/options/options.js:442
 msgid "Daily"
 msgstr "Günlük"
 
-#: src/component/cluster/node/overview.vue:74 src/locales.js:354
+#: src/component/cluster/node/overview.vue:74 src/locales.js:367
 msgid "Database"
 msgstr "Veritabanı"
 
@@ -1247,13 +1251,17 @@ msgstr "Veritabanı"
 msgid "Database Backups"
 msgstr "Veritabanı Yedekleri"
 
-#: src/locales.js:355
+#: src/locales.js:368
 msgid "Databases"
 msgstr "Veritabanları"
 
 #: src/component/photo/batch-edit.vue:194
 msgid "Date & Time"
 msgstr "Tarih ve Saat"
+
+#: src/component/album/toolbar.vue:192
+msgid "Date Taken"
+msgstr ""
 
 #: src/page/settings/account.vue:233 src/component/meta/datetime/dialog.vue:30
 #: src/component/photo/batch-edit.vue:198
@@ -1275,9 +1283,9 @@ msgstr "Hata Kayıtları"
 #: src/page/admin/users.vue:392 src/common/util.js:983
 #: src/component/photo/edit/info.vue:23 src/model/session.js:42
 #: src/model/user.js:396 src/options/auth.js:43 src/options/auth.js:44
-#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:256
-#: src/options/options.js:259 src/options/options.js:299
-#: src/options/options.js:383 src/options/themes.js:863
+#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:266
+#: src/options/options.js:269 src/options/options.js:309
+#: src/options/options.js:393 src/options/themes.js:863
 msgid "Default"
 msgstr "Varsayılan"
 
@@ -1292,17 +1300,17 @@ msgstr "Varsayılan Klasör"
 #: src/page/cluster/nodes.vue:109 src/page/admin/clients.vue:98
 #: src/page/admin/clients.vue:150 src/page/admin/users.vue:147
 #: src/component/album/clipboard.vue:68
-#: src/component/album/delete/dialog.vue:22 src/component/album/toolbar.vue:57
+#: src/component/album/delete/dialog.vue:22 src/component/album/toolbar.vue:96
 #: src/component/file/delete/dialog.vue:22 src/component/label/clipboard.vue:34
 #: src/component/label/delete/dialog.vue:22
 #: src/component/photo/clipboard.vue:132 src/component/photo/edit/files.vue:103
 #: src/component/service/remove.vue:22 src/component/settings/apps.vue:198
-#: src/component/share/dialog.vue:86 src/locales.js:344
+#: src/component/share/dialog.vue:86 src/locales.js:357
 #: src/page/services.vue:67 src/page/settings/general.vue:350
 msgid "Delete"
 msgstr "Sil"
 
-#: src/component/album/toolbar.vue:195
+#: src/component/album/toolbar.vue:360
 msgid "Delete Album"
 msgstr "Albüm Sil"
 
@@ -1367,7 +1375,7 @@ msgstr "FFmpeg'i devre dışı bırak"
 msgid "Disable Faces"
 msgstr "Yüzleri Devre Dışı Bırak"
 
-#: src/common/map.js:133
+#: src/common/map.js:146
 msgid "Disable Globe"
 msgstr "Globe'u devre dışı bırak"
 
@@ -1387,7 +1395,7 @@ msgstr "Yerleri devre dışı bırak"
 msgid "Disable RawTherapee"
 msgstr "RawTherapee'yi devre dışı bırak"
 
-#: src/common/map.js:140
+#: src/common/map.js:153
 msgid "Disable Terrain"
 msgstr "Arazi Özelliğini Devre Dışı Bırak"
 
@@ -1457,7 +1465,7 @@ msgstr "Bağlantıyı kes"
 msgid "Discover"
 msgstr "Keşfetmek"
 
-#: src/locales.js:222
+#: src/locales.js:235
 msgid "Dismiss"
 msgstr "Göz ardı et"
 
@@ -1470,7 +1478,7 @@ msgstr "Göz ardı et"
 #: src/component/user/edit/dialog.vue:96 src/component/user/edit/dialog.vue:97
 #: src/page/admin/users.vue:300 src/page/settings/account.vue:76
 #: src/page/settings/account.vue:78 src/page/admin/users.vue:287
-#: src/locales.js:348 src/page/settings/account.vue:64
+#: src/locales.js:361 src/page/settings/account.vue:64
 #: src/page/settings/account.vue:66
 msgid "Display Name"
 msgstr "Ekran adı"
@@ -1487,7 +1495,7 @@ msgstr "Arama sonuçlarında resim başlıklarını görüntüleyin."
 #: src/component/photo/view/cards.vue:115
 #: src/component/photo/view/cards.vue:239
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
-#: src/options/options.js:376
+#: src/options/options.js:386
 msgid "Document"
 msgstr "Belge"
 
@@ -1518,7 +1526,7 @@ msgstr "Tamamlandı"
 msgid "Done."
 msgstr "Tamamlandı."
 
-#: src/component/album/clipboard.vue:46 src/component/album/toolbar.vue:185
+#: src/component/album/clipboard.vue:46 src/component/album/toolbar.vue:350
 #: src/component/file/clipboard.vue:24 src/component/label/clipboard.vue:21
 #: src/component/lightbox.vue:1820 src/component/people/clipboard.vue:23
 #: src/component/photo/clipboard.vue:84 src/component/photo/edit/files.vue:67
@@ -1539,7 +1547,7 @@ msgstr "Uzak dosyaları indir"
 msgid "Download starts after transcoding."
 msgstr "İndirme işlemi, kod dönüştürme tamamlandıktan sonra başlar."
 
-#: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:234
+#: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:401
 #: src/component/file/clipboard.vue:138 src/component/label/clipboard.vue:149
 #: src/component/lightbox.vue:3372 src/component/people/clipboard.vue:125
 #: src/component/photo/clipboard.vue:403 src/component/photo/clipboard.vue:421
@@ -1549,15 +1557,15 @@ msgstr "İndirme işlemi, kod dönüştürme tamamlandıktan sonra başlar."
 msgid "Downloading…"
 msgstr "İndiriliyor…"
 
-#: src/locales.js:303
+#: src/locales.js:316
 msgid "Drag and drop files here"
 msgstr "Dosyaları buraya sürükleyip bırakın"
 
-#: src/common/map.js:136
+#: src/common/map.js:149
 msgid "Drag to rotate the map, click to reset north"
 msgstr "Haritayı döndürmek için sürükleyin, kuzeyi yeniden ayarlamak için tıklayın"
 
-#: src/component/cluster/node/overview.vue:79 src/locales.js:371
+#: src/component/cluster/node/overview.vue:79 src/locales.js:384
 msgid "Driver"
 msgstr "Sürücü"
 
@@ -1580,7 +1588,7 @@ msgstr "Dinamik Boyut Sınırı: %{n}px"
 #: src/page/admin/users.vue:94 src/component/cluster/node/users.vue:85
 #: src/page/admin/users.vue:162 src/page/cluster/nodes.vue:53
 #: src/page/admin/clients.vue:110 src/page/admin/users.vue:159
-#: src/component/album/clipboard.vue:35 src/component/album/toolbar.vue:156
+#: src/component/album/clipboard.vue:35 src/component/album/toolbar.vue:321
 #: src/component/lightbox.vue:1713 src/component/lightbox.vue:1714
 #: src/component/lightbox/sidebar.vue:111
 #: src/component/lightbox/sidebar.vue:132
@@ -1628,11 +1636,11 @@ msgstr "Düzenlendi"
 msgid "Email"
 msgstr "E-posta"
 
-#: src/common/map.js:132
+#: src/common/map.js:145
 msgid "Enable Globe"
 msgstr "Globe'u etkinleştir"
 
-#: src/common/map.js:139
+#: src/common/map.js:152
 msgid "Enable Terrain"
 msgstr "Arazi Özelliğini Etkinleştir"
 
@@ -1668,15 +1676,15 @@ msgstr "RAW dönüştürücü ön ayarlarını etkinleştirir. Performansı azal
 msgid "Enabling two-factor authentication means that you will need a randomly generated verification code to log in, so even if someone gains access to your password, they will not be able to access your account."
 msgstr "İki faktörlü kimlik doğrulamayı etkinleştirmek, oturum açmak için rastgele oluşturulmuş bir doğrulama koduna ihtiyacınız olacağı anlamına gelir; dolayısıyla birisi şifrenize erişse bile hesabınıza erişemez."
 
-#: src/locales.js:372
+#: src/locales.js:385
 msgid "Engine"
 msgstr "Motor"
 
-#: src/locales.js:265 src/locales.js:267
+#: src/locales.js:278 src/locales.js:280
 msgid "Enter date"
 msgstr "Tarih girin"
 
-#: src/locales.js:262
+#: src/locales.js:275
 msgid "Enter dates"
 msgstr "Tarihleri girin"
 
@@ -1688,7 +1696,7 @@ msgstr "Ürün adını girin..."
 msgid "Enter the code generated by your authenticator app:"
 msgstr "Kimlik doğrulayıcı uygulamanız tarafından oluşturulan kodu girin:"
 
-#: src/common/api.js:170 src/locales.js:296 src/locales.js:432
+#: src/common/api.js:170 src/locales.js:309 src/locales.js:445
 msgid "Enter verification code"
 msgstr "Doğrulama kodunu giriniz"
 
@@ -1696,7 +1704,7 @@ msgstr "Doğrulama kodunu giriniz"
 msgid "Enter your password to confirm the action and continue:"
 msgstr "İşlemi onaylamak ve devam etmek için şifrenizi girin:"
 
-#: src/locales.js:410
+#: src/locales.js:423
 msgid "Entity not found"
 msgstr "Varlık bulunamadı"
 
@@ -1721,7 +1729,7 @@ msgstr "Tahmini Konumlar"
 msgid "Estimate the approximate location of pictures without GPS coordinates."
 msgstr "GPS koordinatları olmadan resimlerin yaklaşık konumunu tahmin edin."
 
-#: src/options/options.js:433
+#: src/options/options.js:443
 msgid "Every two days"
 msgstr "İki günde bir"
 
@@ -1733,7 +1741,7 @@ msgstr "Gizlenenleri hariç tut"
 msgid "ExifTool is required for full support of XMP metadata, videos and Live Photos."
 msgstr "XMP meta verileri, videolar ve Canlı Fotoğraflar için tam destek için ExifTool gereklidir."
 
-#: src/common/map.js:129
+#: src/common/map.js:142
 msgid "Exit Fullscreen"
 msgstr "Tam Ekran Modundan Çık"
 
@@ -1786,7 +1794,7 @@ msgstr "FPS"
 msgid "Face"
 msgstr "Yüz"
 
-#: src/locales.js:419
+#: src/locales.js:432
 msgid "Face not found"
 msgstr "Yüz bulunamadı"
 
@@ -1798,11 +1806,11 @@ msgstr "Yüzler"
 msgid "Failed"
 msgstr "Başarısız"
 
-#: src/locales.js:429
+#: src/locales.js:442
 msgid "Failed creating file, please check permissions"
 msgstr "Dosya oluşturulamadı, lütfen izinleri kontrol edin"
 
-#: src/locales.js:430
+#: src/locales.js:443
 msgid "Failed creating folder, please check permissions"
 msgstr "Klasör oluşturulamadı, lütfen izinleri kontrol edin"
 
@@ -1814,7 +1822,7 @@ msgstr "Bağlantı kaldırılamadı"
 msgid "Failed to connect account."
 msgstr "Hesap bağlanamadı."
 
-#: src/locales.js:439
+#: src/locales.js:452
 msgid "Failed to create zip file"
 msgstr "Zip dosyası oluşturulamadı"
 
@@ -1875,7 +1883,7 @@ msgstr "Bağlantı güncellenemedi"
 msgid "Family Name"
 msgstr "Soyadı"
 
-#: src/options/options.js:281
+#: src/options/options.js:291
 msgid "Fast"
 msgstr "Hızlı"
 
@@ -1888,15 +1896,15 @@ msgid "Favorite"
 msgstr "Favori"
 
 #: src/app/routes.js:392 src/common/sort.js:29 src/component/navigation.vue:316
-#: src/options/options.js:265 src/page/settings/general.vue:96
+#: src/options/options.js:275 src/page/settings/general.vue:96
 msgid "Favorites"
 msgstr "Favoriler"
 
-#: src/options/options.js:469
+#: src/options/options.js:479
 msgid "Feature Request"
 msgstr "Özellik isteği"
 
-#: src/locales.js:435
+#: src/locales.js:448
 msgid "Feature disabled"
 msgstr "Özellik devre dışı"
 
@@ -1904,7 +1912,7 @@ msgstr "Özellik devre dışı"
 msgid "Features"
 msgstr "Özellikler"
 
-#: src/options/options.js:493
+#: src/options/options.js:503
 msgid "Female"
 msgstr "Kadın"
 
@@ -1921,33 +1929,35 @@ msgstr "Dosya tarayıcısı"
 msgid "File Conversion"
 msgstr "Dosya Dönüştürme"
 
-#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
+#: src/common/sort.js:8 src/component/album/toolbar.vue:192
+#: src/component/photo/batch-edit.vue:621
 #: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
-#: src/options/options.js:520
+#: src/options/options.js:530
 msgid "File Name"
 msgstr "Dosya Adı"
 
-#: src/common/sort.js:9 src/options/options.js:521
+#: src/common/sort.js:9 src/component/album/toolbar.vue:193
+#: src/options/options.js:531
 msgid "File Size"
 msgstr "Dosya Boyutu"
 
-#: src/locales.js:458
+#: src/locales.js:471
 msgid "File deleted"
 msgstr "Silinmiş dosya"
 
-#: src/common/download.js:56 src/locales.js:403
+#: src/common/download.js:56 src/locales.js:416
 msgid "File not found"
 msgstr "Dosya bulunamadı"
 
-#: src/locales.js:457
+#: src/locales.js:470
 msgid "File removed from stack"
 msgstr "Dosya yığından kaldırıldı"
 
-#: src/locales.js:404
+#: src/locales.js:417
 msgid "File too large"
 msgstr "Dosya çok büyük"
 
-#: src/locales.js:484
+#: src/locales.js:497
 msgid "File uploaded"
 msgstr "Dosya yüklendi"
 
@@ -1965,11 +1975,11 @@ msgstr "Dosyalar"
 msgid "Files with sequential names like 'IMG_1234 (2)' and 'IMG_1234 (3)' belong to the same picture."
 msgstr "'IMG_1234 (2)' ve 'IMG_1234 (3)' gibi sıralı adlara sahip dosyalar aynı resme aittir."
 
-#: src/common/map.js:130
+#: src/common/map.js:143
 msgid "Find My Location"
 msgstr "Konumumu Bul"
 
-#: src/locales.js:251 src/locales.js:319
+#: src/locales.js:264 src/locales.js:332
 msgid "First page"
 msgstr "İlk sayfa"
 
@@ -1998,7 +2008,7 @@ msgid "Folder is empty"
 msgstr "Klasör boş"
 
 #: src/app/routes.js:372 src/component/navigation.vue:463
-#: src/options/options.js:270 src/page/settings/collections.vue:128
+#: src/options/options.js:280 src/page/settings/collections.vue:128
 #: src/page/settings/general.vue:111
 msgid "Folders"
 msgstr "Klasörler"
@@ -2032,7 +2042,7 @@ msgstr "Tam Boyutlu Önizleme"
 msgid "Full-Size Preview (First Page)"
 msgstr "Tam Boyutlu Önizleme (İlk Sayfa)"
 
-#: src/common/map.js:128 src/component/lightbox.vue:1659
+#: src/common/map.js:141 src/component/lightbox.vue:1659
 #: src/component/lightbox.vue:1660
 msgid "Fullscreen"
 msgstr "Tam ekran"
@@ -2078,19 +2088,19 @@ msgstr "Sayfaya Git"
 msgid "Go to Page %{n}"
 msgstr "%{n} sayfasına git"
 
-#: src/locales.js:317
+#: src/locales.js:330
 msgid "Go to page {0}"
 msgstr "{0}. sayfaya gidin"
 
-#: src/options/options.js:454
+#: src/options/options.js:464
 msgid "Gold"
 msgstr "Altın"
 
-#: src/options/options.js:457
+#: src/options/options.js:467
 msgid "Green"
 msgstr "Yeşil"
 
-#: src/options/options.js:463
+#: src/options/options.js:473
 msgid "Grey"
 msgstr "Gri"
 
@@ -2155,7 +2165,7 @@ msgstr "Özel öğeleri genel görünümlerden gizlerken Özel bölümünde eri�
 msgid "Hide the permanent scrollbar shown by some desktop browsers."
 msgstr "Bazı masaüstü tarayıcılarında görüntülenen sabit kaydırma çubuğunu gizleyin."
 
-#: src/options/options.js:387
+#: src/options/options.js:397
 msgid "High"
 msgstr "Yüksek"
 
@@ -2163,12 +2173,12 @@ msgstr "Yüksek"
 msgid "High Dynamic Range (HDR)"
 msgstr "Yüksek Dinamik Aralık (HDR)"
 
-#: src/options/options.js:310
+#: src/options/options.js:320
 msgid "Hybrid"
 msgstr "Hibrit"
 
 #: src/page/cluster/activity.vue:128 src/page/admin/activity.vue:127
-#: src/locales.js:377
+#: src/locales.js:390
 msgid "IP Address"
 msgstr "IP Adresi"
 
@@ -2179,7 +2189,7 @@ msgstr "Kimlik doğrulayıcı uygulamanıza veya cihazınıza erişiminizi kaybe
 #: src/common/util.js:951 src/common/util.js:993
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:246 src/model/file.js:205
-#: src/options/options.js:348
+#: src/options/options.js:358
 msgid "Image"
 msgstr "Resim"
 
@@ -2196,11 +2206,11 @@ msgstr "İçe aktarmak"
 msgid "Import Faces from XMP"
 msgstr "XMP'den Yüzleri İçe Aktar"
 
-#: src/locales.js:470
+#: src/locales.js:483
 msgid "Import canceled"
 msgstr "İçe aktarma iptal edildi"
 
-#: src/locales.js:469
+#: src/locales.js:482
 msgid "Import completed in %d s"
 msgstr "İçe aktarma %d s içinde tamamlandı"
 
@@ -2247,11 +2257,11 @@ msgstr "İndeks"
 msgid "Indexing"
 msgstr "Indeksleniyor"
 
-#: src/locales.js:474
+#: src/locales.js:487
 msgid "Indexing canceled"
 msgstr "İndeksleme iptal edildi"
 
-#: src/locales.js:471
+#: src/locales.js:484
 msgid "Indexing completed in %d s"
 msgstr "İndeksleme %d s içinde tamamlandı"
 
@@ -2259,7 +2269,7 @@ msgstr "İndeksleme %d s içinde tamamlandı"
 msgid "Indexing failed"
 msgstr "İndeksleme başarısız"
 
-#: src/locales.js:473
+#: src/locales.js:486
 msgid "Indexing files in %s"
 msgstr "%s dosya yüklendi"
 
@@ -2267,7 +2277,7 @@ msgstr "%s dosya yüklendi"
 msgid "Indexing media and sidecar files…"
 msgstr "Medya ve yardımcı dosyalar indeksleniyor…"
 
-#: src/locales.js:472
+#: src/locales.js:485
 msgid "Indexing originals..."
 msgstr "Orijinalleri dizinliyor..."
 
@@ -2281,7 +2291,7 @@ msgid "Inherit"
 msgstr "Devral"
 
 #: src/component/cluster/node/groups.vue:146 src/options/admin.js:37
-#: src/options/admin.js:38 src/locales.js:387 src/options/auth.js:14
+#: src/options/admin.js:38 src/locales.js:400 src/options/auth.js:14
 msgid "Instance"
 msgstr "Örnek"
 
@@ -2295,11 +2305,11 @@ msgstr "Sunucuya ulaşılamıyor. Çevrimiçi olduğunda lütfen tekrar deneyin.
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
-#: src/app/routes.js:261 src/locales.js:388
+#: src/app/routes.js:261 src/locales.js:401
 msgid "Instances"
 msgstr "Örnekler"
 
-#: src/locales.js:447
+#: src/locales.js:460
 msgid "Insufficient storage"
 msgstr "Yetersiz depolama"
 
@@ -2331,7 +2341,7 @@ msgstr "Geçersiz adres"
 msgid "Invalid country"
 msgstr "Geçersiz ülke"
 
-#: src/locales.js:440
+#: src/locales.js:453
 msgid "Invalid credentials"
 msgstr "Geçersiz kimlik bilgileri"
 
@@ -2340,11 +2350,11 @@ msgstr "Geçersiz kimlik bilgileri"
 msgid "Invalid date"
 msgstr "Geçersiz tarih"
 
-#: src/component/share/dialog.vue:205 src/locales.js:441
+#: src/component/share/dialog.vue:205 src/locales.js:454
 msgid "Invalid link"
 msgstr "Geçersiz link"
 
-#: src/locales.js:442
+#: src/locales.js:455
 msgid "Invalid name"
 msgstr "Geçersiz isim"
 
@@ -2353,7 +2363,7 @@ msgstr "Geçersiz isim"
 msgid "Invalid parameters"
 msgstr "Geçersiz parametreler"
 
-#: src/locales.js:434
+#: src/locales.js:447
 msgid "Invalid password, please try again"
 msgstr "Geçersiz şifre, lütfen tekrar deneyin"
 
@@ -2365,7 +2375,7 @@ msgstr "Geçersiz fotoğraf seçildi"
 msgid "Invalid time"
 msgstr "Geçersiz zaman"
 
-#: src/locales.js:433
+#: src/locales.js:446
 msgid "Invalid verification code, please try again"
 msgstr "Geçersiz doğrulama kodu, lütfen tekrar deneyin"
 
@@ -2378,7 +2388,7 @@ msgstr "Bu, kullandığınızda hesabınız için 2FA'yı devre dışı bırakac
 msgid "Item"
 msgstr "Öğe"
 
-#: src/locales.js:247
+#: src/locales.js:260
 msgid "Items per page:"
 msgstr "Sayfa başına öğe:"
 
@@ -2413,11 +2423,11 @@ msgstr "LDAP/AD"
 msgid "Label"
 msgstr "Etiket"
 
-#: src/locales.js:413
+#: src/locales.js:426
 msgid "Label not found"
 msgstr "Etiket bulunamadı"
 
-#: src/locales.js:479
+#: src/locales.js:492
 msgid "Label saved"
 msgstr "Etiket kaydedildi"
 
@@ -2425,12 +2435,12 @@ msgstr "Etiket kaydedildi"
 #: src/component/lightbox/sidebar.vue:351 src/component/navigation.vue:436
 #: src/component/photo/batch-edit.vue:444
 #: src/component/photo/edit/dialog.vue:50
-#: src/component/photo/edit/dialog.vue:53 src/locales.js:352
-#: src/options/options.js:269 src/page/settings/general.vue:186
+#: src/component/photo/edit/dialog.vue:53 src/locales.js:365
+#: src/options/options.js:279 src/page/settings/general.vue:186
 msgid "Labels"
 msgstr "Etiketler"
 
-#: src/component/label/clipboard.vue:131 src/locales.js:478
+#: src/component/label/clipboard.vue:131 src/locales.js:491
 msgid "Labels deleted"
 msgstr "Etiketler silindi"
 
@@ -2445,7 +2455,7 @@ msgid "Last Active"
 msgstr "Son Aktif"
 
 #: src/page/admin/users.vue:202 src/page/admin/users.vue:312
-#: src/page/admin/users.vue:296 src/locales.js:362
+#: src/page/admin/users.vue:296 src/locales.js:375
 msgid "Last Login"
 msgstr "Son Giriş"
 
@@ -2458,7 +2468,7 @@ msgstr "Son Senkronizasyon"
 msgid "Last Used"
 msgstr "Son kullanılan"
 
-#: src/locales.js:252 src/locales.js:320
+#: src/locales.js:265 src/locales.js:333
 msgid "Last page"
 msgstr "Son sayfa"
 
@@ -2490,7 +2500,7 @@ msgstr "Yasal Bilgiler"
 msgid "Lens"
 msgstr "Lens"
 
-#: src/locales.js:415
+#: src/locales.js:428
 msgid "Lens not found"
 msgstr "Lens bulunamadı"
 
@@ -2512,7 +2522,7 @@ msgstr "Lisans"
 msgid "Like"
 msgstr "Sevmek"
 
-#: src/options/options.js:456
+#: src/options/options.js:466
 msgid "Lime"
 msgstr "Lime yeşili"
 
@@ -2524,7 +2534,7 @@ msgstr "Sınıra ulaşıldı, ilk %{n} dosya gösteriliyor"
 msgid "Link"
 msgstr "Link"
 
-#: src/component/photo/toolbar.vue:440
+#: src/component/album/toolbar.vue:75 src/component/photo/toolbar.vue:440
 msgid "List"
 msgstr "Liste"
 
@@ -2536,7 +2546,7 @@ msgstr "Liste Görünümü"
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
 #: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
-#: src/component/photo/view/mosaic.vue:67 src/options/options.js:356
+#: src/component/photo/view/mosaic.vue:67 src/options/options.js:366
 msgid "Live"
 msgstr "Canlı"
 
@@ -2548,15 +2558,15 @@ msgstr "Live Photo"
 msgid "Live Photos"
 msgstr "Canlı Fotoğraflar"
 
-#: src/locales.js:334
+#: src/locales.js:347
 msgid "Load more"
 msgstr "Daha fazla yükle"
 
-#: src/locales.js:229
+#: src/locales.js:242
 msgid "Loading items..."
 msgstr "Öğeler yükleniyor..."
 
-#: src/locales.js:332
+#: src/locales.js:345
 msgid "Loading..."
 msgstr "Yükleniyor..."
 
@@ -2564,7 +2574,7 @@ msgstr "Yükleniyor..."
 msgid "Loading…"
 msgstr "Yükleniyor…"
 
-#: src/locales.js:368 src/options/auth.js:45 src/options/auth.js:51
+#: src/locales.js:381 src/options/auth.js:45 src/options/auth.js:51
 #: src/options/options.js:94 src/page/settings/general.vue:46
 msgid "Local"
 msgstr "Yerel"
@@ -2588,7 +2598,7 @@ msgstr "Yerel Saat"
 msgid "Location"
 msgstr "Konum"
 
-#: src/common/map.js:131
+#: src/common/map.js:144
 msgid "Location Not Available"
 msgstr "Konum Bilgisi Yok"
 
@@ -2614,11 +2624,11 @@ msgstr "Boylam"
 msgid "Lost server connection"
 msgstr "Kayıp sunucu bağlantısı"
 
-#: src/options/options.js:391
+#: src/options/options.js:401
 msgid "Low"
 msgstr "Düşük"
 
-#: src/options/options.js:450
+#: src/options/options.js:460
 msgid "Magenta"
 msgstr "Magenta"
 
@@ -2626,7 +2636,7 @@ msgstr "Magenta"
 msgid "Main Color"
 msgstr "Ana renk"
 
-#: src/options/options.js:492
+#: src/options/options.js:502
 msgid "Male"
 msgstr "Erkek"
 
@@ -2649,11 +2659,11 @@ msgstr "El Kitabı"
 msgid "Manual Upload"
 msgstr "Manuel Yükleme"
 
-#: src/common/map.js:134
+#: src/common/map.js:147
 msgid "Map"
 msgstr "Harita"
 
-#: src/common/map.js:135
+#: src/common/map.js:148
 msgid "Map Marker"
 msgstr "Harita İşareti"
 
@@ -2678,11 +2688,11 @@ msgid "Maximum number of accounts has been reached."
 msgstr "Maksimum hesap sayısına ulaşıldı."
 
 #: src/app/routes.js:399 src/component/navigation.vue:225
-#: src/options/options.js:262 src/page/settings/general.vue:126
+#: src/options/options.js:272 src/page/settings/general.vue:126
 msgid "Media"
 msgstr "Medya"
 
-#: src/options/options.js:285
+#: src/options/options.js:295
 msgid "Medium"
 msgstr "Orta"
 
@@ -2695,7 +2705,7 @@ msgid "Merge %{a} with %{b}?"
 msgstr "%{a} ile %{b} birleştirilsin mi?"
 
 #: src/page/cluster/activity.vue:129 src/page/admin/activity.vue:128
-#: src/locales.js:379
+#: src/locales.js:392
 msgid "Message"
 msgstr "Mesaj"
 
@@ -2724,7 +2734,7 @@ msgid "Modified"
 msgstr "Değiştirildi"
 
 #: src/app/routes.js:333 src/component/navigation.vue:423
-#: src/options/options.js:268 src/page/settings/collections.vue:143
+#: src/options/options.js:278 src/page/settings/collections.vue:143
 #: src/page/settings/general.vue:171
 msgid "Moments"
 msgstr "Anlar"
@@ -2744,11 +2754,12 @@ msgstr "Ay"
 msgid "More options"
 msgstr "Daha fazla seçenek"
 
-#: src/component/photo/toolbar.vue:442
+#: src/component/album/toolbar.vue:76 src/component/photo/toolbar.vue:442
 msgid "Mosaic"
 msgstr "Mozaik"
 
-#: src/common/sort.js:19 src/options/options.js:524
+#: src/common/sort.js:19 src/component/album/toolbar.vue:194
+#: src/options/options.js:534
 msgid "Most Relevant"
 msgstr "En Alakalı"
 
@@ -2756,7 +2767,7 @@ msgstr "En Alakalı"
 msgid "Move Files"
 msgstr "Dosyaları Taşı"
 
-#: src/locales.js:476
+#: src/locales.js:489
 msgid "Moving files from %s"
 msgstr "Dosyaları %s'dan taşıma"
 
@@ -2793,7 +2804,7 @@ msgstr "Sessiz"
 #: src/component/photo/edit/people.vue:51 src/component/photo/view/list.vue:43
 #: src/component/service/edit.vue:173 src/component/settings/apps.vue:118
 #: src/component/settings/apps.vue:282
-#: src/component/settings/connected-apps.vue:105 src/locales.js:346
+#: src/component/settings/connected-apps.vue:105 src/locales.js:359
 #: src/page/auth/login.vue:80 src/page/people/new.vue:51
 #: src/page/services.vue:179
 msgid "Name"
@@ -2808,8 +2819,8 @@ msgstr "İsim çok uzun"
 
 #: src/page/admin/users.vue:286 src/page/admin/users.vue:485
 #: src/component/client/edit/dialog.vue:440 src/page/admin/clients.vue:309
-#: src/page/admin/users.vue:429 src/options/options.js:428
-#: src/options/options.js:438 src/page/services.vue:253
+#: src/page/admin/users.vue:429 src/options/options.js:438
+#: src/options/options.js:448 src/page/services.vue:253
 msgid "Never"
 msgstr "Asla"
 
@@ -2825,13 +2836,13 @@ msgstr "Yeni Şifre"
 msgid "Newest"
 msgstr "En yeni"
 
-#: src/options/options.js:514
+#: src/options/options.js:524
 msgid "Newest First"
 msgstr "Yeniden Eskiye"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:127 src/component/pdf-viewer.vue:128
-#: src/locales.js:324
+#: src/locales.js:337
 msgid "Next"
 msgstr "Sonraki"
 
@@ -2839,19 +2850,19 @@ msgstr "Sonraki"
 msgid "Next Page"
 msgstr "Sonraki Sayfa"
 
-#: src/locales.js:271
+#: src/locales.js:284
 msgid "Next month"
 msgstr "Gelecek ay"
 
-#: src/locales.js:249 src/locales.js:315
+#: src/locales.js:262 src/locales.js:328
 msgid "Next page"
 msgstr "Sonraki sayfa"
 
-#: src/locales.js:283
+#: src/locales.js:296
 msgid "Next visual"
 msgstr "Sonraki görsel"
 
-#: src/locales.js:274
+#: src/locales.js:287
 msgid "Next year"
 msgstr "Gelecek yıl"
 
@@ -2872,7 +2883,7 @@ msgstr "Atanmış albüm yok"
 msgid "No albums found"
 msgstr "Hiç albüm bulunamadı"
 
-#: src/locales.js:437
+#: src/locales.js:450
 msgid "No albums selected"
 msgstr "Seçili albüm yok"
 
@@ -2880,17 +2891,17 @@ msgstr "Seçili albüm yok"
 msgid "No apps are connected to your account."
 msgstr "Hesabınıza bağlı hiçbir uygulama yok."
 
-#: src/locales.js:280
+#: src/locales.js:293
 msgid "No data available"
 msgstr "Veri mevcut değil"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
 #: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
-#: src/locales.js:438
+#: src/locales.js:451
 msgid "No files available for download"
 msgstr "İndirilebilecek dosya yok"
 
-#: src/locales.js:428
+#: src/locales.js:441
 msgid "No items selected"
 msgstr "Seçili öğe yok"
 
@@ -2902,15 +2913,15 @@ msgstr "Atanmış etiket yok"
 msgid "No labels found"
 msgstr "Etiket bulunamadı"
 
-#: src/locales.js:436
+#: src/locales.js:449
 msgid "No labels selected"
 msgstr "Seçili etiket yok"
 
-#: src/locales.js:228
+#: src/locales.js:241
 msgid "No matching records found"
 msgstr "Eşleşen kayıt bulunamadı"
 
-#: src/locales.js:335
+#: src/locales.js:348
 msgid "No more"
 msgstr "Artık yok"
 
@@ -2922,8 +2933,9 @@ msgstr "Hiç kimse bulunamadı"
 
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
-#: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
+#: src/page/album/photos.vue:24 src/page/album/photos.vue:625
+#: src/page/library/browse.vue:31 src/page/photos.vue:742
+#: src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "Resim bulunamadı"
 
@@ -2972,11 +2984,11 @@ msgstr "Bu sunucuda kullanıcı yok."
 msgid "No warnings or error containing this keyword. Note that search is case-sensitive."
 msgstr "Bu anahtar kelimeyi içeren uyarı veya hata yok. Aramanın büyük/küçük harfe duyarlı olduğunu unutmayın."
 
-#: src/locales.js:383
+#: src/locales.js:396
 msgid "Node"
 msgstr "Düğüm"
 
-#: src/locales.js:384
+#: src/locales.js:397
 msgid "Nodes"
 msgstr "Düğümler"
 
@@ -2986,7 +2998,7 @@ msgstr "Düğümler"
 msgid "Non-photographic and low-quality images require a review before they appear in search results."
 msgstr "Fotoğrafik olmayan ve düşük kaliteli görüntülerin arama sonuçlarında görünmeden önce incelenmesi gerekmektedir."
 
-#: src/options/auth.js:56 src/options/options.js:277 src/options/options.js:395
+#: src/options/auth.js:56 src/options/options.js:287 src/options/options.js:405
 msgid "None"
 msgstr "Hiçbiri"
 
@@ -2995,19 +3007,19 @@ msgstr "Hiçbiri"
 msgid "Not allowed"
 msgstr "İzin verilmez"
 
-#: src/locales.js:420
+#: src/locales.js:433
 msgid "Not available in public mode"
 msgstr "Genel modda mevcut değil"
 
-#: src/locales.js:421
+#: src/locales.js:434
 msgid "Not available in read-only mode"
 msgstr "Salt okunur modda kullanılamaz"
 
-#: src/component/lightbox.vue:1173 src/locales.js:402
+#: src/component/lightbox.vue:1173 src/locales.js:415
 msgid "Not found"
 msgstr "Bulunamadı"
 
-#: src/locales.js:236
+#: src/locales.js:249
 msgid "Not sorted."
 msgstr "Sıralanmamış."
 
@@ -3046,15 +3058,15 @@ msgstr "Henüz görecek bir şey yok."
 msgid "Nothing was found."
 msgstr "Hiçbir şey bulunamadı."
 
-#: src/locales.js:224
+#: src/locales.js:237
 msgid "OK"
 msgstr "TAMAM"
 
-#: src/options/options.js:337
+#: src/options/options.js:347
 msgid "Offline"
 msgstr "Çevrimdışı"
 
-#: src/options/options.js:515
+#: src/options/options.js:525
 msgid "Oldest First"
 msgstr "Eskiden Yeniye"
 
@@ -3066,7 +3078,7 @@ msgstr "Windows'ta, bağlantı iletişim kutusuna aşağıdaki kaynağı girin:"
 msgid "On-demand generation of thumbnails may cause high CPU and memory usage. It is not recommended for resource-constrained servers and NAS devices."
 msgstr "Küçük resimlerin isteğe bağlı olarak oluşturulması yüksek CPU ve bellek kullanımına neden olabilir. Kaynakları kısıtlı sunucular ve NAS cihazları için önerilmez."
 
-#: src/options/options.js:434
+#: src/options/options.js:444
 msgid "Once a week"
 msgstr "Haftada bir"
 
@@ -3074,11 +3086,11 @@ msgstr "Haftada bir"
 msgid "One album found"
 msgstr "Bir albüm bulundu"
 
-#: src/locales.js:460
+#: src/locales.js:473
 msgid "One entry added to %s"
 msgstr "Bir giriş %s'a eklendi"
 
-#: src/locales.js:462
+#: src/locales.js:475
 msgid "One entry removed from %s"
 msgstr "Bir giriş %s'dan kaldırıldı"
 
@@ -3098,7 +3110,7 @@ msgstr "Bir etiket bulundu"
 msgid "One person found"
 msgstr "Bir kişi bulundu"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:744
+#: src/page/album/photos.vue:627 src/page/photos.vue:744
 msgid "One picture found"
 msgstr "Bir resim bulundu"
 
@@ -3112,7 +3124,7 @@ msgstr "2FA ile kimlik doğrulama için yalnızca yerel olarak yönetilen hesapl
 
 #: src/component/cluster/node/overview.vue:38
 #: src/component/cluster/node/overview.vue:44 src/page/cluster/nodes.vue:58
-#: src/locales.js:220 src/locales.js:345
+#: src/locales.js:233 src/locales.js:358
 msgid "Open"
 msgstr "Açık"
 
@@ -3124,7 +3136,7 @@ msgstr "Masaüstü tarayıcısı kullanılırken, menüleri tıklama yerine fare
 msgid "Open on Hover"
 msgstr "Fareyle Üzerine Gelindiğinde Aç"
 
-#: src/options/options.js:453
+#: src/options/options.js:463
 msgid "Orange"
 msgstr "Turuncu"
 
@@ -3141,7 +3153,7 @@ msgid "Original"
 msgstr "Orijinal"
 
 #: src/component/photo/edit/files.vue:158 src/component/photo/edit/info.vue:60
-#: src/options/options.js:508
+#: src/options/options.js:518
 msgid "Original Name"
 msgstr "Orijinal Adı"
 
@@ -3150,17 +3162,17 @@ msgid "Original file names will be stored and indexed."
 msgstr "Orijinal dosya adları saklanacak ve indekslenecektir."
 
 #: src/component/navigation.vue:497 src/model/file.js:186
-#: src/options/options.js:480 src/page/library/browse.vue:7
+#: src/options/options.js:490 src/page/library/browse.vue:7
 #: src/page/settings/collections.vue:42 src/page/settings/content.vue:185
 #: src/page/settings/general.vue:379
 msgid "Originals"
 msgstr "Orijinaller"
 
-#: src/locales.js:408
+#: src/locales.js:421
 msgid "Originals folder is empty"
 msgstr "Orijinaller klasörü boş"
 
-#: src/options/options.js:471 src/options/options.js:494
+#: src/options/options.js:481 src/options/options.js:504
 msgid "Other"
 msgstr "Diğer"
 
@@ -3169,11 +3181,11 @@ msgstr "Diğer"
 msgid "Our mission is to provide the most user- and privacy-friendly solution to keep your pictures organized and accessible."
 msgstr "Misyonumuz, resimlerinizi düzenli ve erişilebilir tutmak için en kullanıcı ve gizlilik dostu çözümü sunmaktır."
 
-#: src/options/options.js:322
+#: src/options/options.js:332
 msgid "Outdoor"
 msgstr "Dış mekan"
 
-#: src/locales.js:309
+#: src/locales.js:322
 msgid "PM"
 msgstr "PM"
 
@@ -3181,7 +3193,7 @@ msgstr "PM"
 msgid "PNG Size Limit: %{n}px"
 msgstr "PNG Boyut Sınırı: %{n}px"
 
-#: src/locales.js:318
+#: src/locales.js:331
 msgid "Page {0}, Current page"
 msgstr "Sayfa {0}, Mevcut sayfa"
 
@@ -3189,7 +3201,7 @@ msgstr "Sayfa {0}, Mevcut sayfa"
 msgid "Pages"
 msgstr "Sayfalar"
 
-#: src/locales.js:314
+#: src/locales.js:327
 msgid "Pagination Navigation"
 msgstr "Sayfalandırma Navigasyonu"
 
@@ -3219,7 +3231,7 @@ msgstr "Seçilmiş bazı fotoğrafların bir kısmı"
 msgid "Password"
 msgstr "Şifre"
 
-#: src/component/settings/password.vue:170 src/locales.js:468
+#: src/component/settings/password.vue:170 src/locales.js:481
 msgid "Password changed"
 msgstr "Şifre Değiştirildi"
 
@@ -3227,7 +3239,7 @@ msgstr "Şifre Değiştirildi"
 msgid "Pause"
 msgstr "Duraklat"
 
-#: src/locales.js:424
+#: src/locales.js:437
 msgid "Payment required"
 msgstr "Ödeme gereklidir"
 
@@ -3238,7 +3250,7 @@ msgstr "Beklemede"
 #: src/app/routes.js:586 src/app/routes.js:610
 #: src/component/lightbox/sidebar.vue:178 src/component/navigation.vue:289
 #: src/component/navigation.vue:740 src/component/photo/edit/dialog.vue:59
-#: src/component/photo/edit/dialog.vue:62 src/options/options.js:264
+#: src/component/photo/edit/dialog.vue:62 src/options/options.js:274
 #: src/page/settings/general.vue:141
 msgid "People"
 msgstr "Kişi"
@@ -3248,11 +3260,11 @@ msgid "People you share a link with will be able to view public contents."
 msgstr "Bağlantı paylaştığınız kişiler herkese açık içerikleri görüntüleyebilecektir."
 
 #: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
-#: src/locales.js:494
+#: src/locales.js:507
 msgid "Permanently deleted"
 msgstr "Kalıcı olarak silindi"
 
-#: src/locales.js:423
+#: src/locales.js:436
 msgid "Permission denied"
 msgstr "İzin reddedildi"
 
@@ -3264,16 +3276,16 @@ msgstr "Kişi"
 msgid "Person cover updated"
 msgstr "Kişi kapağı güncellendi"
 
-#: src/locales.js:483
+#: src/locales.js:496
 msgid "Person deleted"
 msgstr "Kişi silindi"
 
 #: src/component/photo/edit/people.vue:249
-#: src/component/photo/edit/people.vue:283 src/locales.js:418
+#: src/component/photo/edit/people.vue:283 src/locales.js:431
 msgid "Person not found"
 msgstr "Kişi bulunamadı"
 
-#: src/locales.js:482
+#: src/locales.js:495
 msgid "Person saved"
 msgstr "Kurtarılan kişi"
 
@@ -3302,11 +3314,11 @@ msgstr "Fotoğraflar"
 msgid "Picture"
 msgstr "Resim"
 
-#: src/options/options.js:519
+#: src/options/options.js:529
 msgid "Picture Title"
 msgstr "Resim Başlığı"
 
-#: src/options/options.js:451
+#: src/options/options.js:461
 msgid "Pink"
 msgstr "Pembe"
 
@@ -3324,7 +3336,7 @@ msgstr "Yer ve Zaman"
 
 #: src/app/routes.js:485 src/app/routes.js:491 src/app/routes.js:497
 #: src/app/routes.js:512 src/component/navigation.vue:352
-#: src/component/navigation.vue:746 src/options/options.js:266
+#: src/component/navigation.vue:746 src/options/options.js:276
 #: src/page/places.vue:7 src/page/settings/collections.vue:158
 #: src/page/settings/general.vue:424 src/page/settings/general.vue:508
 msgid "Places"
@@ -3350,7 +3362,7 @@ msgstr "Lütfen özel, yasa dışı veya saldırgan resimler yüklemeyin."
 msgid "Please don't upload photos containing offensive content."
 msgstr "Lütfen saldırgan içerik barındıran fotoğraflar yüklemeyin."
 
-#: src/locales.js:422
+#: src/locales.js:435
 msgid "Please log in to your account"
 msgstr "Lütfen hesabınıza giriş yapın"
 
@@ -3367,7 +3379,7 @@ msgid "Please wait…"
 msgstr "Lütfen bekleyin…"
 
 #: src/component/cluster/node/groups.vue:150 src/options/admin.js:36
-#: src/locales.js:350 src/options/auth.js:16
+#: src/locales.js:363 src/options/auth.js:16
 msgid "Portal"
 msgstr "Portal"
 
@@ -3409,7 +3421,7 @@ msgstr "Önizleme Görüntüleri"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:115 src/component/pdf-viewer.vue:116
-#: src/locales.js:325
+#: src/locales.js:338
 msgid "Previous"
 msgstr "Önceki"
 
@@ -3417,19 +3429,19 @@ msgstr "Önceki"
 msgid "Previous Page"
 msgstr "Önceki sayfa"
 
-#: src/locales.js:270
+#: src/locales.js:283
 msgid "Previous month"
 msgstr "Geçen ay"
 
-#: src/locales.js:250 src/locales.js:316
+#: src/locales.js:263 src/locales.js:329
 msgid "Previous page"
 msgstr "Önceki sayfa"
 
-#: src/locales.js:282
+#: src/locales.js:295
 msgid "Previous visual"
 msgstr "Önceki görsel"
 
-#: src/locales.js:273
+#: src/locales.js:286
 msgid "Previous year"
 msgstr "Geçen yıl"
 
@@ -3445,11 +3457,11 @@ msgstr "Birincil"
 msgid "Private"
 msgstr "Özel"
 
-#: src/locales.js:486
+#: src/locales.js:499
 msgid "Processing upload..."
 msgstr "Yükleme işlemi..."
 
-#: src/options/options.js:468
+#: src/options/options.js:478
 msgid "Product Feedback"
 msgstr "Ürün Geri Bildirimi"
 
@@ -3457,7 +3469,7 @@ msgstr "Ürün Geri Bildirimi"
 msgid "Projection"
 msgstr "Projeksiyon"
 
-#: src/options/options.js:449
+#: src/options/options.js:459
 msgid "Purple"
 msgstr "Mor"
 
@@ -3469,7 +3481,7 @@ msgstr "Kalite Filtresi"
 msgid "Quality Score"
 msgstr "Kalite Puanı"
 
-#: src/locales.js:448
+#: src/locales.js:461
 msgid "Quota exceeded"
 msgstr "Kota aşıldı"
 
@@ -3484,11 +3496,11 @@ msgstr "RAW"
 msgid "Random"
 msgstr "Rastgele"
 
-#: src/locales.js:329
+#: src/locales.js:342
 msgid "Rating {0} of {1}"
 msgstr "Değerlendirme {1}'in {0}'ı"
 
-#: src/common/util.js:953 src/options/options.js:352
+#: src/common/util.js:953 src/options/options.js:362
 msgid "Raw"
 msgstr "Raw"
 
@@ -3504,15 +3516,17 @@ msgstr "XMP meta verilerinden yüz bölgelerini ve isimleri okuyarak kişi işar
 msgid "Read-Only Mode"
 msgstr "Salt Okunur Modu"
 
-#: src/common/sort.js:11 src/common/sort.js:36 src/options/options.js:516
+#: src/common/sort.js:11 src/common/sort.js:36
+#: src/component/album/toolbar.vue:193 src/options/options.js:526
 msgid "Recently Added"
 msgstr "Son Eklenenler"
 
-#: src/common/sort.js:15 src/options/options.js:517
+#: src/common/sort.js:15 src/options/options.js:527
 msgid "Recently Archived"
 msgstr "Yakın Zamanda Arşivlendi"
 
-#: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:518
+#: src/common/sort.js:12 src/common/sort.js:39
+#: src/component/album/toolbar.vue:194 src/options/options.js:528
 msgid "Recently Edited"
 msgstr "Son zamanlarda Düzenlendi"
 
@@ -3529,7 +3543,7 @@ msgstr "Tanımlanmış"
 msgid "Recovery Code"
 msgstr "Kurtarma Kodu"
 
-#: src/options/options.js:452
+#: src/options/options.js:462
 msgid "Red"
 msgstr "Kırmızı"
 
@@ -3547,8 +3561,8 @@ msgstr "Arayüz animasyonlarını ve hareket efektlerini azaltın."
 #: src/page/cluster/activity.vue:42 src/page/cluster/nodes.vue:26
 #: src/page/admin/activity.vue:42 src/page/admin/clients.vue:249
 #: src/page/admin/sessions.vue:336 src/page/admin/users.vue:342
-#: src/component/album/toolbar.vue:146 src/component/photo/toolbar.vue:481
-#: src/locales.js:343 src/page/albums.vue:472 src/page/labels.vue:270
+#: src/component/album/toolbar.vue:311 src/component/photo/toolbar.vue:481
+#: src/locales.js:356 src/page/albums.vue:472 src/page/labels.vue:270
 #: src/page/library/browse.vue:16 src/page/library/errors.vue:194
 #: src/page/people/new.vue:7 src/page/people/recognized.vue:35
 msgid "Refresh"
@@ -3563,7 +3577,7 @@ msgstr "Bölgeler"
 msgid "Register"
 msgstr "Kayıt Olun"
 
-#: src/locales.js:449
+#: src/locales.js:462
 msgid "Registration disabled"
 msgstr "Kayıt devre dışı bırakıldı"
 
@@ -3612,15 +3626,15 @@ msgstr "Seçilen tüm fotoğraflardan kaldır"
 msgid "Remove imported files to save storage. Unsupported file types will never be deleted, they remain in their current location."
 msgstr "Depolama alanından tasarruf etmek için içe aktarılan dosyaları kaldırın. Desteklenmeyen dosya türleri asla silinmez, mevcut konumlarında kalırlar."
 
-#: src/page/cluster/nodes.vue:108 src/locales.js:389
+#: src/page/cluster/nodes.vue:108 src/locales.js:402
 msgid "Remove the selected instance from the cluster registry?"
 msgstr "Seçili örneği küme kayıt defterinden kaldırayım mı?"
 
-#: src/page/cluster/nodes.vue:270 src/locales.js:353
+#: src/page/cluster/nodes.vue:270 src/locales.js:366
 msgid "Removed"
 msgstr "Kaldırıldı"
 
-#: src/locales.js:475
+#: src/locales.js:488
 msgid "Removed %d files and %d photos"
 msgstr "%d dosya ve %d fotoğraf kaldırıldı"
 
@@ -3629,7 +3643,7 @@ msgid "Removed %{name}"
 msgstr "%{name} kaldırıldı"
 
 #: src/page/cluster/activity.vue:131 src/page/admin/activity.vue:130
-#: src/locales.js:380
+#: src/locales.js:393
 msgid "Repeated"
 msgstr "Tekrarlanan"
 
@@ -3704,23 +3718,23 @@ msgstr "İnceleme"
 #: src/page/admin/users.vue:301 src/component/client/add/dialog.vue:86
 #: src/component/client/edit/dialog.vue:100
 #: src/component/user/edit/dialog.vue:174 src/page/admin/clients.vue:213
-#: src/page/admin/users.vue:288 src/locales.js:363
+#: src/page/admin/users.vue:288 src/locales.js:376
 msgid "Role"
 msgstr "Rol"
 
-#: src/locales.js:364
+#: src/locales.js:377
 msgid "Roles"
 msgstr "Roller"
 
-#: src/component/cluster/node/overview.vue:81 src/locales.js:373
+#: src/component/cluster/node/overview.vue:81 src/locales.js:386
 msgid "Rotated"
 msgstr "Döndürülmüş"
 
-#: src/locales.js:232
+#: src/locales.js:245
 msgid "Rows per page:"
 msgstr "Sayfa başına satır sayısı:"
 
-#: src/options/options.js:316
+#: src/options/options.js:326
 msgid "Satellite"
 msgstr "Uydu"
 
@@ -3765,11 +3779,11 @@ msgstr "Taramalar"
 #: src/component/client/edit/dialog.vue:303 src/component/client/scope.vue:10
 #: src/page/admin/clients.vue:214 src/page/admin/sessions.vue:296
 #: src/component/settings/apps.vue:135 src/component/settings/apps.vue:284
-#: src/component/settings/connected-apps.vue:106 src/locales.js:366
+#: src/component/settings/connected-apps.vue:106 src/locales.js:379
 msgid "Scope"
 msgstr "Kapsam"
 
-#: src/locales.js:367
+#: src/locales.js:380
 msgid "Scopes"
 msgstr "Dürbünler"
 
@@ -3778,8 +3792,8 @@ msgstr "Dürbünler"
 #: src/page/cluster/nodes.vue:13 src/page/admin/activity.vue:13
 #: src/page/admin/clients.vue:13 src/component/meta/location/dialog.vue:60
 #: src/component/navigation.vue:91 src/component/navigation.vue:728
-#: src/component/photo/toolbar.vue:32 src/locales.js:342
-#: src/options/options.js:260 src/page/albums.vue:19 src/page/labels.vue:15
+#: src/component/photo/toolbar.vue:32 src/locales.js:355
+#: src/options/options.js:270 src/page/albums.vue:19 src/page/labels.vue:15
 #: src/page/library/errors.vue:18 src/page/people/recognized.vue:14
 #: src/page/places.vue:22 src/page/services.vue:15
 #: src/page/settings/content.vue:117
@@ -3789,6 +3803,11 @@ msgstr "Arama"
 #: src/component/photo/toolbar.vue:51 src/page/albums.vue:39
 msgid "Search Filters"
 msgstr "Arama Filtreleri"
+
+#: src/component/album/toolbar.vue:17 src/component/album/toolbar.vue:18
+#: src/component/album/toolbar.vue:49
+msgid "Search This Album"
+msgstr ""
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos"
@@ -3814,7 +3833,7 @@ msgstr "Güvenlik ve Erişim"
 msgid "Select"
 msgstr "Seç"
 
-#: src/locales.js:310
+#: src/locales.js:323
 msgid "Select Time"
 msgstr "Zaman Seçiniz"
 
@@ -3822,23 +3841,23 @@ msgstr "Zaman Seçiniz"
 msgid "Select a source folder to import files…"
 msgstr "Dosyaları içe aktarmak için bir kaynak klasör seçin…"
 
-#: src/locales.js:241
+#: src/locales.js:254
 msgid "Select all"
 msgstr "Tümünü seç"
 
-#: src/locales.js:264
+#: src/locales.js:277
 msgid "Select date"
 msgstr "Tarih seçiniz"
 
-#: src/locales.js:261
+#: src/locales.js:274
 msgid "Select dates"
 msgstr "Tarihleri seçin"
 
-#: src/locales.js:242
+#: src/locales.js:255
 msgid "Select group"
 msgstr "Grubu seçin"
 
-#: src/locales.js:275
+#: src/locales.js:288
 msgid "Select month"
 msgstr "Ay seçin"
 
@@ -3857,7 +3876,7 @@ msgstr "Etiket seçme veya oluşturma"
 msgid "Select or drop files to upload…"
 msgstr "Yüklenecek dosyaları seçin veya bırakın…"
 
-#: src/locales.js:240
+#: src/locales.js:253
 msgid "Select row"
 msgstr "Satırı seç"
 
@@ -3869,7 +3888,7 @@ msgstr "Yüklenecek dosyaları seçin…"
 msgid "Select the folder to be indexed…"
 msgstr "Dizine eklenecek klasörü seçin…"
 
-#: src/locales.js:272
+#: src/locales.js:285
 msgid "Select year"
 msgstr "Yılı seçin"
 
@@ -3881,27 +3900,27 @@ msgstr "Seçildi"
 msgid "Selection"
 msgstr "Seçim"
 
-#: src/locales.js:459
+#: src/locales.js:472
 msgid "Selection added to %s"
 msgstr "Seçim %s'a eklendi"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:488
+#: src/component/photo/clipboard.vue:252 src/locales.js:501
 msgid "Selection approved"
 msgstr "Seçim onaylandı"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:489
+#: src/component/photo/clipboard.vue:283 src/locales.js:502
 msgid "Selection archived"
 msgstr "Seçim arşivlendi"
 
-#: src/locales.js:491
+#: src/locales.js:504
 msgid "Selection marked as private"
 msgstr "Özel olarak işaretlenmiş seçim"
 
-#: src/locales.js:409
+#: src/locales.js:422
 msgid "Selection not found"
 msgstr "Seçim bulunamadı"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:490
+#: src/component/photo/clipboard.vue:319 src/locales.js:503
 msgid "Selection restored"
 msgstr "Seçim geri yüklendi"
 
@@ -3909,7 +3928,7 @@ msgstr "Seçim geri yüklendi"
 msgid "Sequential Name"
 msgstr "Sıralı İsim"
 
-#: src/options/admin.js:39 src/locales.js:385 src/options/auth.js:15
+#: src/options/admin.js:39 src/locales.js:398 src/options/auth.js:15
 msgid "Service"
 msgstr "Hizmet"
 
@@ -3917,12 +3936,12 @@ msgstr "Hizmet"
 msgid "Service URL"
 msgstr "Hizmet URL'si"
 
-#: src/component/navigation.vue:569 src/locales.js:386
+#: src/component/navigation.vue:569 src/locales.js:399
 #: src/page/settings/general.vue:320
 msgid "Services"
 msgstr "Hizmetler"
 
-#: src/locales.js:369 src/model/session.js:83 src/options/auth.js:75
+#: src/locales.js:382 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
 msgid "Session"
 msgstr "Oturum"
@@ -3934,7 +3953,7 @@ msgstr "Oturum Kimliği"
 
 #: src/page/admin.vue:67 src/component/navigation.vue:252
 #: src/component/navigation.vue:479 src/page/admin.vue:77
-#: src/page/admin/clients.vue:217 src/locales.js:370
+#: src/page/admin/clients.vue:217 src/locales.js:383
 msgid "Sessions"
 msgstr "Oturumlar"
 
@@ -3951,12 +3970,12 @@ msgstr "Kapak Resmi Olarak Ayarla"
 #: src/app/routes.js:206 src/app/routes.js:674 src/app/routes.js:686
 #: src/app/routes.js:698 src/app/routes.js:715 src/app/routes.js:727
 #: src/app/routes.js:747 src/component/navigation.vue:533
-#: src/component/navigation.vue:706 src/options/options.js:271
+#: src/component/navigation.vue:706 src/options/options.js:281
 msgid "Settings"
 msgstr "Ayarlar"
 
 #: src/page/settings/account.vue:558 src/page/settings/account.vue:587
-#: src/component/settings/passcode.vue:378 src/locales.js:467
+#: src/component/settings/passcode.vue:378 src/locales.js:480
 #: src/page/settings/account.vue:466 src/page/settings/account.vue:495
 msgid "Settings saved"
 msgstr "Ayarlar kaydedildi"
@@ -3967,11 +3986,11 @@ msgstr "Kurulum"
 
 #: src/page/cluster/activity.vue:36 src/page/cluster/activity.vue:127
 #: src/page/admin/activity.vue:36 src/page/admin/activity.vue:126
-#: src/locales.js:374
+#: src/locales.js:387
 msgid "Severity"
 msgstr "Ciddiyet"
 
-#: src/component/album/clipboard.vue:24 src/component/album/toolbar.vue:165
+#: src/component/album/clipboard.vue:24 src/component/album/toolbar.vue:330
 #: src/component/photo/clipboard.vue:24 src/page/settings/general.vue:305
 msgid "Share"
 msgstr "Paylaş"
@@ -3980,7 +3999,7 @@ msgstr "Paylaş"
 msgid "Share %{s}"
 msgstr "Paylaş %{s}"
 
-#: src/options/options.js:509
+#: src/options/options.js:519
 msgid "Share Friendly"
 msgstr "Paylaşmaya Uygun"
 
@@ -4003,6 +4022,14 @@ msgstr "Başlıkları Göster"
 #: src/page/labels.vue:289
 msgid "Show Important Only"
 msgstr "Yalnızca Önemli Göster"
+
+#: src/component/album/header.vue:10
+msgid "Show Less"
+msgstr ""
+
+#: src/component/album/header.vue:10
+msgid "Show More"
+msgstr ""
 
 #: src/component/user/add/dialog.vue:59 src/component/user/add/dialog.vue:65
 #: src/component/service/add.vue:59 src/component/service/edit.vue:193
@@ -4094,7 +4121,7 @@ msgstr "Giriş Yap"
 msgid "Similar"
 msgstr "Benzer"
 
-#: src/component/cluster/node/overview.vue:36 src/locales.js:378
+#: src/component/cluster/node/overview.vue:36 src/locales.js:391
 msgid "Site URL"
 msgstr "Site URL'si"
 
@@ -4107,7 +4134,7 @@ msgstr "Boyut"
 msgid "Slideshow"
 msgstr "Slayt gösterisi"
 
-#: src/options/options.js:289
+#: src/options/options.js:299
 msgid "Slow"
 msgstr "Yavaş"
 
@@ -4138,18 +4165,18 @@ msgstr "Bazı dosyalar dışa aktarılamadı. Lütfen tekrar deneyin."
 
 #: src/component/client/edit/dialog.vue:162 src/common/download.js:56
 #: src/component/lightbox.vue:1277
-#: src/component/settings/connected-apps.vue:115 src/locales.js:397
+#: src/component/settings/connected-apps.vue:115 src/locales.js:410
 #: src/page/auth/consent.vue:216 src/page/auth/consent.vue:226
 msgid "Something went wrong, try again"
 msgstr "Bir şeyler ters gitti, tekrar deneyin"
 
 #: src/common/sort.js:79 src/common/sort.js:81
-#: src/component/album/edit/dialog.vue:67 src/component/sort/menu.vue:20
-#: src/page/settings/collections.vue:101
+#: src/component/album/edit/dialog.vue:67 src/component/album/toolbar.vue:52
+#: src/component/sort/menu.vue:20 src/page/settings/collections.vue:101
 msgid "Sort Order"
 msgstr "Sıralama düzeni"
 
-#: src/locales.js:244
+#: src/locales.js:257
 msgid "Sort by"
 msgstr "Göre sırala"
 
@@ -4165,11 +4192,11 @@ msgstr "Fotoğraf Sayısına Göre Sırala"
 msgid "Sort by Relevance"
 msgstr "Alaka Düzeyine Göre Sırala"
 
-#: src/locales.js:235
+#: src/locales.js:248
 msgid "Sorted ascending."
 msgstr "Artan şekilde sıralanmıştır."
 
-#: src/locales.js:234
+#: src/locales.js:247
 msgid "Sorted descending."
 msgstr "Azalan şekilde sıralandı."
 
@@ -4228,7 +4255,7 @@ msgstr "Dökümü Durdur"
 msgid "Storage"
 msgstr "Depolama"
 
-#: src/options/options.js:304
+#: src/options/options.js:314
 msgid "Streets"
 msgstr "Sokaklar"
 
@@ -4240,15 +4267,15 @@ msgstr "Sokaklar"
 msgid "Subject"
 msgstr "Konu"
 
-#: src/locales.js:481
+#: src/locales.js:494
 msgid "Subject deleted"
 msgstr "Konu silindi"
 
-#: src/locales.js:417
+#: src/locales.js:430
 msgid "Subject not found"
 msgstr "Özne bulunamadı"
 
-#: src/locales.js:480
+#: src/locales.js:493
 msgid "Subject saved"
 msgstr "Konu kaydedildi"
 
@@ -4256,7 +4283,7 @@ msgstr "Konu kaydedildi"
 msgid "Successfully Connected"
 msgstr "Başarıyla Bağlandı"
 
-#: src/component/settings/passcode.vue:363 src/locales.js:497
+#: src/component/settings/passcode.vue:363 src/locales.js:510
 msgid "Successfully activated"
 msgstr "Başarıyla etkinleştirildi"
 
@@ -4267,7 +4294,7 @@ msgstr "Başarıyla etkinleştirildi"
 msgid "Successfully deleted"
 msgstr "Başarıyla silindi"
 
-#: src/component/settings/passcode.vue:335 src/locales.js:496
+#: src/component/settings/passcode.vue:335 src/locales.js:509
 msgid "Successfully verified"
 msgstr "Başarıyla doğrulandı"
 
@@ -4303,11 +4330,11 @@ msgstr "Ham ve video dosyalarını senkronize edin"
 msgid "Taken"
 msgstr "Alınmış"
 
-#: src/options/options.js:458
+#: src/options/options.js:468
 msgid "Teal"
 msgstr "Turkuaz"
 
-#: src/options/options.js:328
+#: src/options/options.js:338
 msgid "Terrain"
 msgstr "Arazi"
 
@@ -4336,7 +4363,7 @@ msgstr "Sunucu, küme kimlik bilgilerini reddetti."
 msgid "The instance returned an unexpected redirect."
 msgstr "Örnek, beklenmedik bir yönlendirme döndürdü."
 
-#: src/locales.js:444
+#: src/locales.js:457
 msgid "The wakeup interval is %s, but must be 1h or less"
 msgstr "Uyandırma aralığı %s'dır, ancak 1 saat veya daha az olmalıdır"
 
@@ -4344,7 +4371,7 @@ msgstr "Uyandırma aralığı %s'dır, ancak 1 saat veya daha az olmalıdır"
 msgid "Their format may not be supported, they haven't been converted to JPEG yet or there are duplicates."
 msgstr "Formatları desteklenmiyor olabilir, henüz JPEG'e dönüştürülmemiş olabilirler veya kopyaları mevcut olabilir."
 
-#: src/component/cluster/node/overview.vue:33 src/locales.js:351
+#: src/component/cluster/node/overview.vue:33 src/locales.js:364
 #: src/page/settings/general.vue:18
 msgid "Theme"
 msgstr "Tema"
@@ -4373,7 +4400,7 @@ msgid "This mounts the originals folder as a network drive and allows you to ope
 msgstr "Bu, orijinaller klasörünü bir ağ sürücüsü olarak bağlar ve dosyaları bilgisayarınızdan veya akıllı telefonunuzdan yerelmiş gibi açmanıza, düzenlemenize ve silmenize olanak tanır."
 
 #: src/page/cluster/activity.vue:126 src/page/admin/activity.vue:125
-#: src/locales.js:376
+#: src/locales.js:389
 msgid "Time"
 msgstr "Zaman"
 
@@ -4388,7 +4415,7 @@ msgid "Timeout"
 msgstr "Zaman aşımı"
 
 #: src/common/sort.js:7 src/common/util.js:1011
-#: src/component/photo/view/list.vue:34
+#: src/component/album/toolbar.vue:192 src/component/photo/view/list.vue:34
 msgid "Title"
 msgstr "Başlık"
 
@@ -4431,15 +4458,15 @@ msgstr "Yeni bir kimlik doğrulama uygulamasına veya cihazına geçmek için ö
 msgid "To upgrade, you can either enter an activation code or click \"Register\" to sign up on our website:"
 msgstr "Yükseltme yapmak için bir aktivasyon kodu girebilir veya web sitemize kaydolmak için \"Kaydol\" düğmesine tıklayabilirsiniz:"
 
-#: src/locales.js:290
+#: src/locales.js:303
 msgid "Today"
 msgstr "Bugün"
 
-#: src/locales.js:277
+#: src/locales.js:290
 msgid "Today, {0}"
 msgstr "Bugün, {0}"
 
-#: src/common/map.js:127
+#: src/common/map.js:140
 msgid "Toggle Attribution"
 msgstr "Kaynak Gösterme Seçeneğini Aç/Kapat"
 
@@ -4447,7 +4474,7 @@ msgstr "Kaynak Gösterme Seçeneğini Aç/Kapat"
 msgid "Toggle Thumbnails"
 msgstr "Küçük Resimleri Göster/Gizle"
 
-#: src/component/album/toolbar.vue:23 src/component/photo/toolbar.vue:67
+#: src/component/album/toolbar.vue:68 src/component/photo/toolbar.vue:67
 #: src/component/photo/toolbar.vue:68 src/component/photo/toolbar.vue:96
 msgid "Toggle View"
 msgstr "Görünümü Değiştir"
@@ -4465,7 +4492,7 @@ msgstr "Jeton Sınırı"
 msgid "Too many files selected"
 msgstr "Çok fazla dosya seçildi"
 
-#: src/common/api.js:172 src/locales.js:446
+#: src/common/api.js:172 src/locales.js:459
 msgid "Too many requests"
 msgstr "Çok fazla istek var"
 
@@ -4495,11 +4522,11 @@ msgstr "Tip"
 msgid "URL"
 msgstr "URL"
 
-#: src/component/album/toolbar.vue:240
+#: src/component/album/toolbar.vue:407
 msgid "Unable to delete"
 msgstr "Silinemiyor"
 
-#: src/locales.js:398
+#: src/locales.js:411
 msgid "Unable to do that"
 msgstr "Bunu yapamıyorum"
 
@@ -4573,15 +4600,15 @@ msgstr "Sıralanmamış"
 msgid "Unstack"
 msgstr "Yığından çıkar"
 
-#: src/locales.js:405
+#: src/locales.js:418
 msgid "Unsupported"
 msgstr "Desteklenmiyor"
 
-#: src/locales.js:407
+#: src/locales.js:420
 msgid "Unsupported format"
 msgstr "Desteklenmeyen format"
 
-#: src/locales.js:406
+#: src/locales.js:419
 msgid "Unsupported type"
 msgstr "Desteklenmeyen tür"
 
@@ -4628,7 +4655,7 @@ msgstr "Yükseltme"
 msgid "Upgrade Now"
 msgstr "Şimdi Yükselt"
 
-#: src/component/album/toolbar.vue:175 src/component/navigation.vue:714
+#: src/component/album/toolbar.vue:340 src/component/navigation.vue:714
 #: src/component/photo/toolbar.vue:491 src/component/service/upload.vue:63
 #: src/component/upload/dialog.vue:132 src/component/upload/dialog.vue:196
 #: src/page/albums.vue:482 src/page/labels.vue:325
@@ -4661,11 +4688,11 @@ msgid "Upload complete. Indexing…"
 msgstr "Yükleme tamamlandı. İndeksleniyor.."
 
 #: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:484
-#: src/component/upload/dialog.vue:531 src/locales.js:426
+#: src/component/upload/dialog.vue:531 src/locales.js:439
 msgid "Upload failed"
 msgstr "Yükleme başarısız"
 
-#: src/locales.js:487
+#: src/locales.js:500
 msgid "Upload has been processed"
 msgstr "Yükleme işlemi tamamlandı"
 
@@ -4673,7 +4700,7 @@ msgstr "Yükleme işlemi tamamlandı"
 msgid "Upload local files"
 msgstr "Yerel dosyaları yükleme"
 
-#: src/locales.js:425
+#: src/locales.js:438
 msgid "Upload might be offensive"
 msgstr "Yükleme rahatsız edici olabilir"
 
@@ -4681,7 +4708,7 @@ msgstr "Yükleme rahatsız edici olabilir"
 msgid "Upload started"
 msgstr "Yükleme başladı"
 
-#: src/locales.js:427
+#: src/locales.js:440
 msgid "Upload to %s failed"
 msgstr "%s adresine yükleme başarısız oldu."
 
@@ -4722,7 +4749,7 @@ msgstr "Kurtarma kodunuzu kullanın veya yardım için bir yöneticiye başvurun
 #: src/component/cluster/node/overview.vue:77 src/model/cluster-instance.js:32
 #: src/page/admin/sessions.vue:140 src/page/admin/sessions.vue:296
 #: src/component/client/edit/dialog.vue:135 src/page/admin/sessions.vue:294
-#: src/locales.js:356 src/model/user.js:529 src/options/auth.js:9
+#: src/locales.js:369 src/model/user.js:529 src/options/auth.js:9
 msgid "User"
 msgstr "Kullanıcı"
 
@@ -4734,7 +4761,7 @@ msgstr "Kullanıcı rehberi"
 msgid "User Interface"
 msgstr "Kullanıcı arayüzü"
 
-#: src/locales.js:412
+#: src/locales.js:425
 msgid "User not found"
 msgstr "Kullanıcı bulunamadı"
 
@@ -4744,7 +4771,7 @@ msgstr "Kullanıcı bulunamadı"
 #: src/page/admin/users.vue:299 src/component/client/edit/dialog.vue:302
 #: src/page/admin/users.vue:286 src/common/form.js:293
 #: src/component/service/add.vue:38 src/component/service/edit.vue:179
-#: src/locales.js:347
+#: src/locales.js:360
 msgid "Username"
 msgstr "Kullanıcı Adı"
 
@@ -4752,14 +4779,14 @@ msgstr "Kullanıcı Adı"
 msgid "Username may only contain ASCII characters"
 msgstr "Kullanıcı adı yalnızca ASCII karakterleri içerebilir"
 
-#: src/component/navigation.vue:555 src/locales.js:357
+#: src/component/navigation.vue:555 src/locales.js:370
 msgid "Users"
 msgstr "Kullanıcılar"
 
 #: src/common/util.js:963 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
 #: src/component/photo/view/cards.vue:239
-#: src/component/photo/view/mosaic.vue:69 src/options/options.js:372
+#: src/component/photo/view/mosaic.vue:69 src/options/options.js:382
 msgid "Vector"
 msgstr "Vektör"
 
@@ -4775,11 +4802,11 @@ msgstr "Doğrulama kodu"
 msgid "Verified"
 msgstr "Doğrulanmış"
 
-#: src/locales.js:450
+#: src/locales.js:463
 msgid "Verified email required"
 msgstr "Doğrulanmış e-posta adresi gereklidir."
 
-#: src/component/cluster/node/overview.vue:29 src/locales.js:349
+#: src/component/cluster/node/overview.vue:29 src/locales.js:362
 msgid "Version"
 msgstr "Versiyon"
 
@@ -4789,11 +4816,12 @@ msgstr "Versiyon"
 #: src/component/photo/view/cards.vue:122
 #: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
-#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:360
+#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:370
 msgid "Video"
 msgstr "Video"
 
-#: src/common/sort.js:10 src/options/options.js:522
+#: src/common/sort.js:10 src/component/album/toolbar.vue:193
+#: src/options/options.js:532
 msgid "Video Duration"
 msgstr "Video Süresi"
 
@@ -4802,7 +4830,7 @@ msgid "Video Part"
 msgstr "Video Bölümü"
 
 #: src/app/routes.js:413 src/component/navigation.vue:240
-#: src/options/options.js:263
+#: src/options/options.js:273
 msgid "Videos"
 msgstr "Videolar"
 
@@ -4873,7 +4901,7 @@ msgstr "Vizyon"
 msgid "Visitor"
 msgstr "Ziyaretçi"
 
-#: src/common/sort.js:18 src/options/options.js:523
+#: src/common/sort.js:18 src/options/options.js:533
 msgid "Visual Similarity"
 msgstr "Görsel Benzerlik"
 
@@ -4886,7 +4914,7 @@ msgstr "Uyarı"
 #: src/component/cluster/node/users.vue:155
 #: src/component/user/add/dialog.vue:146 src/component/user/edit/dialog.vue:295
 #: src/page/admin/users.vue:311 src/component/user/edit/dialog.vue:288
-#: src/page/admin/users.vue:295 src/locales.js:361
+#: src/page/admin/users.vue:295 src/locales.js:374
 msgid "Web Login"
 msgstr "Web Girişi"
 
@@ -4895,7 +4923,7 @@ msgstr "Web Girişi"
 #: src/component/user/add/dialog.vue:155 src/component/user/edit/dialog.vue:305
 #: src/page/admin/users.vue:313 src/component/user/edit/dialog.vue:298
 #: src/page/admin/users.vue:297 src/options/auth.js:90 src/options/auth.js:103
-#: src/options/options.js:504
+#: src/options/options.js:514
 msgid "WebDAV"
 msgstr "WebDAV"
 
@@ -4916,7 +4944,7 @@ msgstr "Microsoft'un Windows Gezgini veya Apple'ın Finder'ı gibi WebDAV istemc
 msgid "Website"
 msgstr "Website"
 
-#: src/options/options.js:462
+#: src/options/options.js:472
 msgid "White"
 msgstr "Beyaz"
 
@@ -4931,7 +4959,7 @@ msgstr "İş Detayları"
 msgid "Year"
 msgstr "Yıl"
 
-#: src/options/options.js:455
+#: src/options/options.js:465
 msgid "Yellow"
 msgstr "Sarı"
 
@@ -4989,7 +5017,7 @@ msgstr "Yalnızca bir öğe seçebilirsiniz"
 msgid "You may rescan your library to find additional faces."
 msgstr "Başka yüzler bulmak için kütüphanenizi yeniden tarayabilirsiniz."
 
-#: src/locales.js:445
+#: src/locales.js:458
 msgid "Your account could not be connected"
 msgstr "Hesabınız bağlanamadı"
 
@@ -5015,16 +5043,16 @@ msgstr "Devam eden desteğiniz düzenli güncellemeler sağlamamıza ve bağıms
 msgid "Your library is continuously analyzed to automatically create albums of special moments, trips, and places."
 msgstr "Özel anların, gezilerin ve yerlerin albümlerini otomatik olarak oluşturmak için kitaplığınız sürekli olarak analiz edilir."
 
-#: src/locales.js:493
+#: src/locales.js:506
 msgid "Zip created in %d s"
 msgstr "Zip %d s içinde oluşturuldu"
 
-#: src/common/map.js:137 src/component/pdf-viewer.vue:106
+#: src/common/map.js:150 src/component/pdf-viewer.vue:106
 #: src/component/pdf-viewer.vue:107
 msgid "Zoom In"
 msgstr "Yakınlaştır"
 
-#: src/common/map.js:138 src/component/pdf-viewer.vue:97
+#: src/common/map.js:151 src/component/pdf-viewer.vue:97
 #: src/component/pdf-viewer.vue:98
 msgid "Zoom Out"
 msgstr "Uzaklaştır"
@@ -5054,7 +5082,7 @@ msgstr "mevcut değil"
 msgid "optional"
 msgstr "isteğe bağlı"
 
-#: src/locales.js:304
+#: src/locales.js:317
 msgid "or"
 msgstr "veya"
 
@@ -5062,35 +5090,35 @@ msgstr "veya"
 msgid "remove failed: unknown album"
 msgstr "kaldırma başarısız: bilinmeyen albüm"
 
-#: src/locales.js:256
+#: src/locales.js:269
 msgid "to"
 msgstr "için"
 
-#: src/locales.js:295
+#: src/locales.js:308
 msgid "{0} appended action"
 msgstr "{0} eklenmiş eylem"
 
-#: src/locales.js:299
+#: src/locales.js:312
 msgid "{0} files"
 msgstr "{0} dosya"
 
-#: src/locales.js:300
+#: src/locales.js:313
 msgid "{0} files ({1} in total)"
 msgstr "{0} dosya (toplamda {1})"
 
-#: src/locales.js:289
+#: src/locales.js:302
 msgid "{0} more"
 msgstr "{0} daha fazla"
 
-#: src/locales.js:294
+#: src/locales.js:307
 msgid "{0} prepended action"
 msgstr "{0} önceden eklenmiş eylem"
 
-#: src/locales.js:259
+#: src/locales.js:272
 msgid "{0} selected"
 msgstr "{0} seçildi"
 
-#: src/locales.js:253
+#: src/locales.js:266
 msgid "{0}-{1} of {2}"
 msgstr "{2} içinden {0}-{1}"
 

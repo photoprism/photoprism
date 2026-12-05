@@ -32,6 +32,8 @@ const photoedit = new PhotoEdit();
 const album = new Album();
 const label = new Label();
 const subject = new Subject();
+const calendarTitle = "April 2012";
+const calendarPath = "/library/calendar/aqzuej1klvuno4ib/april-2012";
 
 //TODO add test for list view again as soon as we have the new menu implemented
 test.meta("testID", "photos-archive-private-001").meta({ type: "short", mode: "public" })(
@@ -267,9 +269,8 @@ test.meta("testID", "photos-archive-private-003").meta({ mode: "public" })(
       await menu.openPage("video");
       const Video = await photo.getNthPhotoUid("all", 0);
       await photo.triggerHoverAction("uid", Video, "select");
-      await menu.openPage("calendar");
-      await toolbar.search("January 2017");
-      await album.openNthAlbum(0);
+      await album.openCollection("calendar", calendarTitle);
+      await t.expect(photo.results.count).gte(2);
       const CalendarPhoto = await photo.getNthPhotoUid("all", 0);
       await photo.triggerHoverAction("uid", CalendarPhoto, "select");
       await menu.openPage("moments");
@@ -324,7 +325,9 @@ test.meta("testID", "photos-archive-private-003").meta({ mode: "public" })(
       await photo.checkPhotoVisibility(PrivatePhoto, false);
       await menu.openPage("video");
       await photo.checkPhotoVisibility(Video, false);
-      await t.navigateTo("/library/calendar/aqmxlr71p6zo22dk/january-2017");
+      await t.navigateTo(calendarPath);
+      await t.expect(album.headerTitle.withExactText(calendarTitle).visible).ok();
+      await t.expect(photo.results.count).gt(0);
       await photo.checkPhotoVisibility(CalendarPhoto, false);
       await menu.openPage("moments");
       await album.openNthAlbum(0);
@@ -406,9 +409,8 @@ test.meta("testID", "photos-archive-private-004").meta({ type: "short", mode: "p
       await album.openNthAlbum(0);
       const AlbumPhoto = await photo.getNthPhotoUid("all", 0);
       await photo.triggerHoverAction("uid", AlbumPhoto, "select");
-      await menu.openPage("calendar");
-      await toolbar.search("January 2017");
-      await album.openNthAlbum(0);
+      await album.openCollection("calendar", calendarTitle);
+      await t.expect(photo.results.count).gte(2);
       const CalendarPhoto = await photo.getNthPhotoUid("all", 0);
       await photo.triggerHoverAction("uid", CalendarPhoto, "select");
       await menu.openPage("moments");
@@ -463,7 +465,9 @@ test.meta("testID", "photos-archive-private-004").meta({ type: "short", mode: "p
       await t.navigateTo("/library/albums?q=Holiday");
       await album.openNthAlbum(0);
       await photo.checkPhotoVisibility(AlbumPhoto, true);
-      await t.navigateTo("/library/calendar/aqmxlr71p6zo22dk/january-2017");
+      await t.navigateTo(calendarPath);
+      await t.expect(album.headerTitle.withExactText(calendarTitle).visible).ok();
+      await t.expect(photo.results.count).gt(0);
       await photo.checkPhotoVisibility(CalendarPhoto, false);
       await menu.openPage("moments");
       await album.openNthAlbum(0);
@@ -526,7 +530,7 @@ test.meta("testID", "photos-archive-private-004").meta({ type: "short", mode: "p
       await t.navigateTo("/library/albums?q=Holiday");
       await album.openNthAlbum(0);
       await photo.checkPhotoVisibility(AlbumPhoto, true);
-      await t.navigateTo("/library/calendar/aqmxlr71p6zo22dk/january-2017");
+      await t.navigateTo(calendarPath);
       await photo.checkPhotoVisibility(CalendarPhoto, true);
       await menu.openPage("moments");
       await album.openNthAlbum(0);

@@ -10,7 +10,7 @@ import Page from "../page-model/page";
 import AlbumDialog from "../page-model/dialog-album";
 import PhotoEdit from "../page-model/photo-edit";
 import Notifies from "../page-model/notifications";
-import { helperBeforeFixture, helperBeforeEach, helperAfterEach, logTime, logTimeEnd } from "../page-model/helpers";
+import { createCoverFixture, helperBeforeFixture, helperBeforeEach, helperAfterEach, logTime, logTimeEnd } from "../page-model/helpers";
 
 fixture`Test albums`
   .page`${testcafeconfig.url}`
@@ -371,4 +371,50 @@ test.meta("testID", "albums-008").meta({ type: "short", mode: "public" })("Commo
 
 test.meta("testID", "albums-009").meta({ type: "short", mode: "public" })("Common: Set album cover from Albums Page", async () => {
   await page.testSetAlbumCover("albums");
+});
+
+const headerPhotoUids = ["pqmxlr23mv73aj2f", "pqmxlr12pi8arvey"];
+const initialHeaderCover = "034df4b8198eed40096e35d11a6eb8ac6f7f9773";
+
+test.meta("testID", "albums-search-003").meta({ type: "short", mode: "public" })("Common: Expand an album description and keep compact navigation usable", async (t) => {
+  const uid = await createCoverFixture(t, `Album Header ${Date.now()}`, headerPhotoUids, initialHeaderCover);
+
+  await menu.openPage("albums");
+  await album.openAlbumWithUid(uid);
+  await notifies.waitForPhotosToLoad(8000);
+  await toolbar.triggerToolbarAction("edit");
+  await t.typeText(albumdialog.description, "A long album description for the expanded header. ".repeat(45), { replace: true, paste: true });
+  await t.click(albumdialog.dialogSave);
+  await t.expect(album.headerDescription.clipped).ok();
+  await t.click(album.headerMoreAction).expect(album.headerDescription.clipped).notOk();
+  await t.click(album.headerMoreAction).expect(album.headerDescription.clipped).ok();
+
+  await album.openCollection("folders", "Images");
+  await t.expect(toolbar.albumCoverToolbar.visible).ok();
+  await t.scrollBy(0, 700);
+  await t.expect(toolbar.albumCoverToolbar.exists).notOk();
+  await t.expect(toolbar.albumBackAction.visible).ok().expect(toolbar.compactAlbumTitle.withText("Images").visible).ok();
+  const compactToolbar = toolbar.sharedAlbumToolbar;
+  await t.expect(compactToolbar.find(".action-album-search").visible).ok();
+  await t.expect(compactToolbar.find(".action-sort").visible).ok();
+  await t.expect(compactToolbar.find(".action-album-view").visible).ok();
+  await t.expect(compactToolbar.find(".action-menu__btn").visible).ok();
+});
+
+test.meta("testID", "albums-search-005").meta({ type: "short", mode: "public" })("Common: Show the new cover after changing it in the photo viewer", async (t) => {
+  const nextCover = "d6b4bae772d416d26ad2f13caa35ea06ac58792a";
+  const uid = await createCoverFixture(t, `Album Cover ${Date.now()}`, headerPhotoUids, initialHeaderCover);
+
+  await menu.openPage("albums");
+  await album.openAlbumWithUid(uid);
+  await notifies.waitForPhotosToLoad(8000);
+  await t.expect(album.headerCover.getAttribute("src")).contains(`/t/${initialHeaderCover}/`);
+  await t.expect(album.headerCover.loaded).ok();
+
+  await photoviewer.openPhotoViewer("uid", headerPhotoUids[1]);
+  await photoviewer.triggerPhotoViewerAction("cover");
+  await notifies.waitForSpecficEvent("Changes successfully saved", 8000);
+  await photoviewer.triggerPhotoViewerAction("close-button");
+  await t.expect(album.headerCover.getAttribute("src")).contains(`/t/${nextCover}/`);
+  await t.expect(album.headerCover.loaded).ok();
 });

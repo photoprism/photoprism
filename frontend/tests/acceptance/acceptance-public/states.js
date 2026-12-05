@@ -68,8 +68,8 @@ test.meta("testID", "states-001").meta({ mode: "public" })("Common: Update state
 
   await album.openNthAlbum(0);
 
-  await t.expect(toolbar.toolbarSecondTitle.innerText).contains("Wonderland");
-  await t.expect(toolbar.toolbarDescription.innerText).contains("We love earth");
+  await t.expect(album.headerTitle.innerText).contains("Wonderland");
+  await t.expect(album.headerDescription.innerText).contains("We love earth");
 
   await menu.openPage("states");
   if (t.browser.platform === "mobile") {
@@ -177,4 +177,22 @@ test.meta("testID", "states-003").meta({ mode: "public" })("Common: Create/delet
 
 test.meta("testID", "states-004").meta({ type: "short", mode: "public" })("Common: Set album cover from States Page", async () => {
   await page.testSetAlbumCover("states");
+});
+
+test.meta("testID", "states-005").meta({ type: "short", mode: "public" })("Common: Limit title searches to British Columbia", async (t) => {
+  const insidePhoto = "pqnah1f65tdjn6pz";
+  const outsidePhoto = "pqmxlr12pi8arvey";
+
+  await menu.openPage("browse");
+  await toolbar.search("title:Tower*");
+  await photo.checkPhotoVisibility(outsidePhoto, true);
+
+  await album.openCollection("states", "British Columbia");
+  await toolbar.searchAlbum("title:Cape*");
+  await photo.checkPhotoVisibility(insidePhoto, true);
+
+  await toolbar.searchAlbum("title:Tower*");
+  await t.expect(album.emptyResults.visible).ok().expect(photo.results.count).eql(0);
+  await t.click(album.clearSearchAction);
+  await photo.checkPhotoVisibility(insidePhoto, true);
 });

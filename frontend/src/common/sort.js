@@ -22,6 +22,12 @@ export function photoOptions(route) {
   return items;
 }
 
+// albumPhotoOptions returns the sort menu entries for the pictures of an album, matching the album sort orders.
+export function albumPhotoOptions() {
+  const orders = ["newest", "title", "name", "size", "duration", "added", "relevance"];
+  return photoOptions("album").filter((item) => orders.includes(item.value));
+}
+
 // albumOptions returns the sort menu entries for an album type.
 export function albumOptions(type) {
   const items = [

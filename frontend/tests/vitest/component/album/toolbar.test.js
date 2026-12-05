@@ -1,0 +1,141 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { shallowMount, config } from "@vue/test-utils";
+import PAlbumToolbar from "component/album/toolbar.vue";
+import { $session } from "app/session";
+import PSortMenu from "component/sort/menu.vue";
+
+let wrapper;
+afterEach(() => {
+  wrapper?.unmount();
+  vi.restoreAllMocks();
+});
+
+// mountToolbar supplies the session and route state used by album controls.
+function mountToolbar(role = "admin", q = "cat") {
+  vi.spyOn($session, "getUser").mockReturnValue({ Role: role });
+  const updateQuery = vi.fn();
+  const replace = vi.fn();
+  wrapper = shallowMount(PAlbumToolbar, {
+    props: { album: { UID: "as6sg6bxpogaaba8", Title: "Album", Order: "newest", getId: () => "as6sg6bxpogaaba8" }, filter: { q }, settings: { view: "cards" }, updateQuery },
+    global: { renderStubDefaultSlot: true, stubs: { VMenu: { template: '<div><slot name="activator" :props="{}" /><slot /></div>' } }, mocks: {
+      $config: { ...config.global.mocks.$config, albumCategories: () => [] },
+      $route: { query: { q: "cat", order: "size" }, meta: {} }, $router: { replace },
+    } },
+  });
+  return { updateQuery, replace };
+}
+
+describe("album toolbar controls", () => {
+  it.each(["size", "added"])("keeps submitted search when selecting reversed %s order", async (order) => {
+    const { replace } = mountToolbar();
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    await wrapper.findComponent(PSortMenu).vm.$emit("update:modelValue", { order, reverse: true });
+    expect(write).not.toHaveBeenCalled();
+    expect(wrapper.props("album").Order).toBe("newest");
+    expect(replace).toHaveBeenCalledWith({ query: { q: "cat", order, reverse: "true" } });
+  });
+  it.each([
+    [0, "0.2", "0.2"],
+    [0.5, "0.2", "0.54"],
+    [0.5, "0.7", "0.7"],
+    [0.5, undefined, "0.54"],
+    [0.5, "invalid", "0.54"],
+    [1, "0.2", "0.2"],
+  ])("applies the toolbar shade at %s collapse with sample %s", async (collapseProgress, shade, expected) => {
+    mountToolbar();
+    const coverStyle = shade === undefined ? {} : { "--album-toolbar-shade": shade };
+    await wrapper.setProps({ compact: collapseProgress === 1, collapseProgress, coverStyle });
+    expect(wrapper.vm.toolbarStyle["--album-toolbar-shade"]).toBe(expected);
+    expect(wrapper.vm.toolbarStyle["--album-toolbar-opacity"]).toBe(collapseProgress);
+  });
+  it("keeps the cover visible behind the open search field", async () => {
+    mountToolbar();
+    await wrapper.setData({ searchOpen: false });
+    await wrapper.setProps({ compact: false, collapseProgress: 0, coverStyle: { "--album-cover-ink": "#fff", "--album-toolbar-shade": "0.2" } });
+    expect(wrapper.vm.toolbarStyle["--album-toolbar-opacity"]).toBe(0);
+    expect(wrapper.vm.toolbarStyle["--album-cover-ink"]).toBe("#fff");
+    expect(wrapper.vm.toolbarStyle["--album-toolbar-shade"]).toBe("0.2");
+    await wrapper.setProps({ collapseProgress: 0.5 });
+    expect(wrapper.vm.toolbarStyle["--album-toolbar-opacity"]).toBe(0.5);
+    expect(wrapper.vm.toolbarStyle["--album-toolbar-shade"]).toBe("0.54");
+    await wrapper.setData({ searchOpen: true });
+    expect(wrapper.vm.toolbarStyle["--album-toolbar-opacity"]).toBe(0.5);
+    expect(wrapper.find(".album-toolbar--cover").exists()).toBe(true);
+    const field = wrapper.findComponent({ name: "VTextField" });
+    expect(field.props()).toMatchObject({ variant: "solo-filled", color: "surface-variant", bgColor: undefined });
+    expect(field.classes()).toContain("background-inherit");
+  });
+  it("retains the selected view when sorting after a search", () => {
+    const { replace } = mountToolbar();
+    wrapper.vm.setView("mosaic");
+    expect(replace).toHaveBeenLastCalledWith({ query: { q: "cat", order: "size", view: "mosaic" } });
+    wrapper.vm.$route.query.view = "mosaic";
+    wrapper.vm.$route.query.reverse = "true";
+    wrapper.findComponent(PSortMenu).vm.$emit("update:modelValue", { order: "title", reverse: false });
+    expect(replace).toHaveBeenLastCalledWith({ query: { q: "cat", order: "title", view: "mosaic" } });
+  });
+  it("offers shared photo sort options and styles the cover menu", async () => {
+    mountToolbar();
+    const menu = wrapper.findComponent(PSortMenu);
+    expect(menu.props("options").map(({ value }) => value)).toEqual([
+      "newest", "title", "name", "size", "duration", "added", "relevance",
+    ]);
+    expect(menu.props("options")[0].text).toBe("Newest");
+    expect(menu.props("listClass")).toBe("");
+    await wrapper.setProps({ compact: false });
+    expect(menu.props("listClass")).toBe("album-overlay-menu");
+  });
+  it("clears search without changing order and submits a draft", () => {
+    const { updateQuery } = mountToolbar();
+    wrapper.vm.clearSearch();
+    expect(updateQuery).toHaveBeenLastCalledWith({ q: "" });
+    wrapper.vm.searchText = "zebra";
+    wrapper.vm.submitSearch();
+    expect(updateQuery).toHaveBeenLastCalledWith({ q: "zebra" });
+  });
+  it("restores the album toolbar when focus leaves an unsubmitted search", async () => {
+    const { updateQuery } = mountToolbar();
+    await wrapper.setProps({ filter: { q: "" }, compact: false, collapseProgress: 0 });
+    await wrapper.setData({ searchOpen: true, searchText: "zebra" });
+    await wrapper.find(".album-search-field").trigger("focusout");
+    expect(wrapper.find(".album-search-field").exists()).toBe(false);
+    expect(wrapper.find(".action-album-search").exists()).toBe(true);
+    expect(wrapper.vm.searchText).toBe("");
+    expect(updateQuery).not.toHaveBeenCalled();
+  });
+  it("keeps the submitted search visible when focus leaves the field", async () => {
+    const { updateQuery } = mountToolbar();
+    await wrapper.setData({ searchText: "unsubmitted" });
+    await wrapper.find(".album-search-field").trigger("focusout");
+    expect(wrapper.find(".album-search-field").exists()).toBe(true);
+    expect(wrapper.vm.searchText).toBe("cat");
+    expect(updateQuery).not.toHaveBeenCalled();
+  });
+  it("allows a guest to search and hides search for a share-link visitor", async () => {
+    mountToolbar("guest", "");
+    expect(wrapper.find(".action-album-search").exists()).toBe(true);
+    wrapper.unmount();
+    vi.restoreAllMocks();
+    mountToolbar("visitor", "");
+    expect(wrapper.find(".action-album-search").exists()).toBe(false);
+    await wrapper.setProps({ filter: { q: "cat" }, compact: false });
+    expect(wrapper.vm.searchOpen).toBe(false);
+    expect(wrapper.find(".album-toolbar--cover").exists()).toBe(true);
+    expect(wrapper.find(".album-search-field").exists()).toBe(false);
+    expect(wrapper.findComponent(PSortMenu).exists()).toBe(true);
+  });
+  it("keeps search closed when a visitor opens an album with a query", () => {
+    mountToolbar("visitor", "cat");
+    expect(wrapper.vm.searchOpen).toBe(false);
+    expect(wrapper.find(".album-search-field").exists()).toBe(false);
+  });
+  it("measures how much space the compact breadcrumb has", () => {
+    mountToolbar();
+    const state = { $refs: { breadcrumb: { clientWidth: 100 }, breadcrumbLabel: { scrollWidth: 120 } } };
+    PAlbumToolbar.methods.measureBreadcrumb.call(state);
+    expect(state.narrowBreadcrumb).toBe(true);
+    state.$refs.breadcrumb.clientWidth = 150;
+    PAlbumToolbar.methods.measureBreadcrumb.call(state);
+    expect(state.narrowBreadcrumb).toBe(false);
+  });
+});

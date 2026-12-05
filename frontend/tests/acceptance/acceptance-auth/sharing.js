@@ -25,6 +25,8 @@ const photo = new Photo();
 const places = new Places();
 
 test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view, delete shared albums", async (t) => {
+  const privatePhoto = "pqmxlr7188hz4bih";
+  const publicPhoto = "pqmxlr13cfrqetk8";
   await page.login("admin", "photoprism");
   await menu.openPage("albums");
   const FirstAlbumUid = await album.getNthAlbumUid("all", 0);
@@ -44,8 +46,11 @@ test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view,
   await t.click(sharedialog.dialogClose);
   await contextmenu.clearSelection();
   await album.openAlbumWithUid(FirstAlbumUid);
+  await t.expect(toolbar.albumSearchAction.visible).ok();
   const photoCount = await photo.getPhotoCount("all");
   await t.expect(photoCount).eql(2);
+  await photo.checkPhotoVisibility(privatePhoto, true);
+  await photo.checkPhotoVisibility(publicPhoto, true);
   await menu.openPage("folders");
   const FirstFolderUid = await album.getNthAlbumUid("all", 0);
   await album.triggerHoverAction("uid", FirstFolderUid, "select");
@@ -59,10 +64,9 @@ test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view,
     .click(sharedialog.dialogClose);
   await contextmenu.clearSelection();
   await t.navigateTo(url);
+  await t.expect(album.headerTitle.withText("Christmas").visible).ok();
 
-  await t.expect(toolbar.toolbarSecondTitle.withText("Christmas").visible).ok();
-
-  await t.click(Selector("div.v-toolbar-title a").withText("Albums"));
+  await t.click(toolbar.albumBackAction);
   const AlbumCount = await album.getAlbumCount("all");
 
   await t.expect(AlbumCount).eql(3);
@@ -74,14 +78,26 @@ test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view,
 
   await t.useRole(Role.anonymous());
   await t.navigateTo(url);
+  await t.expect(album.headerTitle.withText("Christmas").visible).ok();
+  await t.expect(album.headerCover.loaded).ok();
+  await t.navigateTo(`/library/albums/${FirstAlbumUid}/view?q=title:San%20Diego`);
+  await t.expect(album.headerTitle.withText("Christmas").visible).ok();
+  await t.expect(toolbar.albumCoverToolbar.visible).ok().expect(toolbar.albumSortAction.visible).ok().expect(toolbar.albumSearchAction.exists).notOk();
 
-  await t.expect(toolbar.toolbarSecondTitle.withText("Christmas").visible).ok();
+  const forbiddenSearch = Selector(".p-notify__text").withText("Unable to do that");
+  for (const q of ["private:true", `private:true%20uid:${privatePhoto}`]) {
+    await t.navigateTo(`/library/albums/${FirstAlbumUid}/view?q=${q}`);
+    await t.expect(album.headerTitle.withText("Christmas").visible).ok();
+    await t.expect(forbiddenSearch.visible).ok().expect(photo.results.count).eql(0);
+  }
+
+  await t.navigateTo(url);
 
   const photoCountShared = await photo.getPhotoCount("all");
   //don't show private photo
   await t.expect(photoCountShared).eql(1);
 
-  await t.click(Selector("div.v-toolbar-title a").withText("Albums"));
+  await t.click(toolbar.albumBackAction);
   const AlbumCountAnonymous = await Selector("div.result.is-album").count;
 
   await t.expect(AlbumCountAnonymous).eql(1);
@@ -131,13 +147,14 @@ test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view,
   await t
     .expect(Selector(".input-username input").visible)
     .ok()
-    .expect(toolbar.toolbarSecondTitle.withText("Christmas").exists)
+    .expect(album.headerTitle.withText("Christmas").exists)
     .notOk()
-    .expect(toolbar.toolbarSecondTitle.withText("Albums").exists)
+    .expect(toolbar.albumBackAction.exists)
     .notOk();
 
   await toolbar.openUrl("/s/2t6124pb6d/holiday");
-  await t.expect(toolbar.sharedAlbumToolbar.visible).ok().expect(toolbar.sortAction.exists).notOk();
+  await t.expect(toolbar.sharedAlbumToolbar.visible).ok();
+  await t.expect(toolbar.albumSortAction.visible).ok().expect(toolbar.sortAction.count).eql(1);
   await toolbar.openUrl("/s/garden/garden");
   await t.expect(toolbar.sharedAlbumToolbar.visible).ok();
 
@@ -152,7 +169,7 @@ test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view,
 
 test.meta("testID", "sharing-002").meta({ type: "short", mode: "auth" })("Multi-Window: Verify visitor role has limited permissions", async (t) => {
   await t.navigateTo("http://localhost:2343/s/jxoux5ub1e/british-columbia-canada");
-  await t.expect(toolbar.toolbarSecondTitle.withText("British Columbia").visible).ok();
+  await t.expect(album.headerTitle.withText("British Columbia").visible).ok();
 
   await toolbar.checkToolbarActionAvailability("edit", false);
   await toolbar.checkToolbarActionAvailability("share", false);
@@ -215,7 +232,7 @@ test.meta("testID", "sharing-002").meta({ type: "short", mode: "auth" })("Multi-
 test.meta("testID", "sharing-003").meta({ type: "short", mode: "auth" })("Common: Lightbox sidebar shows only restricted metadata on share links", async (t) => {
   await t.useRole(Role.anonymous());
   await t.navigateTo("http://localhost:2343/s/2t6124pb6d/holiday");
-  await t.expect(toolbar.toolbarSecondTitle.withText("Holiday").visible).ok();
+  await t.expect(album.headerTitle.withText("Holiday").visible).ok();
 
   // The album's fully-populated photo, so every "must not be visible" assertion below has real
   // data to withhold. Anchored by title: editions differ in both UID and photo order.
