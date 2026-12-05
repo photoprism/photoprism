@@ -194,7 +194,7 @@ func GetPhotoDownload(router *gin.RouterGroup) {
 		if !valid && DownloadRateLimited(c) {
 			limiter.AbortJSON(c)
 			return
-		} else if !valid {
+		} else if !valid || downloadRefused(c, sess) {
 			c.Data(http.StatusForbidden, "image/svg+xml", brokenIconSvg)
 			return
 		}

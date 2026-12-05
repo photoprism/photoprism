@@ -127,7 +127,7 @@ func previewOutOfScope(sess *entity.Session, resources acl.Resources) bool {
 // call InvalidDownloadToken and DownloadSession separately.
 func AuthDownload(c *gin.Context, resources acl.Resources) (sess *entity.Session, valid bool) {
 	if sess = DownloadSession(c); sess != nil {
-		if downloadNotAdmitted(c, sess) {
+		if downloadNotAdmitted(c, sess) || downloadRoleDenied(c, sess, resources) {
 			event.AuditWarn([]string{ClientIP(c), "session %s", "download %s", status.Denied}, sess.RefID, resources.String())
 			return nil, false
 		}
@@ -163,6 +163,22 @@ func downloadOutOfScope(c *gin.Context, sess *entity.Session, resources acl.Reso
 
 	for _, resource := range resources {
 		if sess.ValidateScope(resource, acl.Permissions{acl.ActionDownload}) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// downloadRoleDenied reports whether the session is granted the download permission on none of the resources,
+// evaluating the client role and the account's role. A session pre-authorized by its request header is exempt.
+func downloadRoleDenied(c *gin.Context, sess *entity.Session, resources acl.Resources) bool {
+	if headerAuthorizedDownload(c) {
+		return false
+	}
+
+	for _, resource := range resources {
+		if sess.Grants(resource, acl.ActionDownload) {
 			return false
 		}
 	}
