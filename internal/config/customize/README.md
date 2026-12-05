@@ -20,7 +20,7 @@ The `customize` package defines user-facing configuration defaults for PhotoPris
 
 ### Per-Role & Per-Scope Gating
 
-- `Settings.ApplyACL(rules, role)` and `Settings.ApplyScope(scope)` filter selected feature flags for each session. Export requires both `photos.access_all` and `photos.download` grants and the `photos` scope, and the frontend's `canExport(config)` reads the resulting `features.export` flag. The downloads the dialog starts are authorized by the download and thumbnail endpoints like any other.
+- `Settings.ApplyACL(rules, role)` and `Settings.ApplyScope(scope)` filter selected feature flags for each session. Export requires both `photos.access_all` and `photos.download` grants and the `photos` scope, and the frontend's `canExport(config)` reads the resulting `features.export` flag. The downloads the dialog starts are authorized by the download and thumbnail endpoints like any other. While downloads are disabled, the single-file download endpoints still serve sessions that may export (`exportEligible` in `internal/api/download_policy.go`); turn Export off as well to stop them.
 - The `Account` and `AppPasswords` flags require permission (and scope) to update the password (`ResourcePassword`/`ActionUpdate`), so a share-token visitor without an account does not see the account or app-password affordances.
 - This per-session gating shapes only the client config the Web UI reads; server-side enforcement of disabled app passwords uses the global `AppPasswords` flag via `Config.DisableAppPasswords()`.
 
