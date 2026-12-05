@@ -1,3 +1,4 @@
+import { Selector } from "testcafe";
 import testcafeconfig from "../../testcafeconfig.json";
 import AlbumDialog from "../page-model/dialog-album";
 import { deleteCreatedAlbums, getAlbumUids, seedLegacySort } from "../page-model/helpers";
@@ -14,6 +15,29 @@ const toolbar = new Toolbar();
 const photoSearch = "name:albums-002*";
 const fixtureAlbums = ["Christmas", "Garden", "Holiday"];
 const fixtureMoments = ["Nature & Landscape", "France 2017", "Greece 2019"];
+const labelTitle = Selector("div.is-label .meta-title", { timeout: 7000 });
+const labelSorts = [
+  ["slug", "Name", "Beach"],
+  ["count", "Photo Count", "People"],
+  ["relevance", "Most Relevant", "Cat"],
+];
+
+// labelNames returns the names of the labels the API lists for an order and direction.
+async function labelNames(t, order, reverse) {
+  const response = await t.request({ url: `${testcafeconfig.api}labels?count=60&order=${order}${reverse ? "&reverse=true" : ""}`, method: "get" });
+  await t.expect(response.status).eql(200).expect(response.body.length).gt(0);
+  return response.body.map((label) => label.Name);
+}
+
+// visibleLabelNames returns the names of the label cards in page order.
+async function visibleLabelNames() {
+  const names = [];
+  const count = await labelTitle.count;
+  for (let index = 0; index < count; index++) {
+    names.push(await labelTitle.nth(index).innerText);
+  }
+  return names;
+}
 
 fixture`Test photo and album sorting`.page`${testcafeconfig.url}`;
 
@@ -307,5 +331,59 @@ test.meta("testID", "sorting-014").meta({ type: "short", mode: "public" })(
     await t.pressKey("enter").expect(toolbar.sortMenu.exists).notOk();
     await toolbar.expectSort("Sort Order: Newest ↑");
     await t.expect(page.cardTitle.nth(0).innerText).eql("San Diego / United States / 2015").expect(toolbar.sortMenu.exists).notOk();
+  }
+);
+
+test.meta("testID", "sorting-015").meta({ type: "short", mode: "public" })(
+  "Common: Sort labels by every option in both directions",
+  async (t) => {
+    await toolbar.openUrl("/library/labels?order=relevance");
+    await t.expect(await toolbar.getSortOptions()).eql(["Most Relevant", "Name", "Photo Count"]);
+
+    for (const [order, label, first] of labelSorts) {
+      const forward = await labelNames(t, order, false);
+      const reversed = await labelNames(t, order, true);
+      await t.expect(forward[0]).eql(first).expect(reversed).notEql(forward);
+
+      await toolbar.selectSort(order, { direction: "default" });
+      await toolbar.expectSort(`Sort Order: ${label} \u2193`);
+      await t.expect(labelTitle.nth(0).innerText).eql(forward[0]).expect(labelTitle.count).eql(forward.length);
+      await t.expect(await visibleLabelNames()).eql(forward);
+
+      await toolbar.selectSort(order, { direction: "reversed" });
+      await toolbar.expectSort(`Sort Order: ${label} \u2191`);
+      await t.expect(labelTitle.nth(0).innerText).eql(reversed[0]).expect(labelTitle.count).eql(reversed.length);
+      await t.expect(await visibleLabelNames()).eql(reversed);
+    }
+  }
+);
+
+test.meta("testID", "sorting-016").meta({ type: "short", mode: "public" })(
+  "Common: Keep the labels sort after a reload and offer it only in the sort menu",
+  async (t) => {
+    await toolbar.openUrl("/library/labels?order=relevance");
+    const expected = (await labelNames(t, "count", true))[0];
+
+    await toolbar.selectSort("count", { direction: "reversed" });
+    await toolbar.expectSort("Sort Order: Photo Count \u2191");
+    await t.expect(labelTitle.nth(0).innerText).eql(expected);
+
+    await t.eval(() => location.reload());
+    await toolbar.expectSort("Sort Order: Photo Count \u2191");
+    await t.expect(labelTitle.nth(0).innerText).eql(expected);
+
+    await menu.openPage("browse");
+    await menu.openPage("labels");
+    await toolbar.expectSort("Sort Order: Photo Count \u2191");
+    await t.expect(labelTitle.nth(0).innerText).eql(expected);
+
+    // Waits for the open menu and its permanent entry, so the missing entries are checked in the open menu.
+    await t.hover(Selector("button.action-menu__btn")).expect(Selector(".action-docs").visible).ok();
+    for (const action of ["sort-by-relevance", "sort-by-name", "sort-by-count"]) {
+      await toolbar.checkToolbarActionAvailability(action, false);
+    }
+
+    await toolbar.selectSort("relevance", { direction: "default" });
+    await toolbar.expectSort("Sort Order: Most Relevant \u2193");
   }
 );
