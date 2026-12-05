@@ -12,10 +12,10 @@ import (
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
-// LabelsPublicOnly reports whether the session may see public labels only, because its user role may not see
-// private content; this includes sessions without a user, such as API clients.
+// LabelsPublicOnly reports whether the session may see public labels only, because it has no account or is not
+// granted private access to labels, which for a client session includes its client role.
 func LabelsPublicOnly(sess *entity.Session) bool {
-	return sess != nil && acl.Rules.Deny(acl.ResourceLabels, sess.GetUserRole(), acl.AccessPrivate)
+	return sess != nil && (sess.NoUser() || sess.Denies(acl.ResourceLabels, acl.AccessPrivate))
 }
 
 // UserLabels searches labels like Labels and returns only public labels if LabelsPublicOnly applies to the session.
