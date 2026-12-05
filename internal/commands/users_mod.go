@@ -95,6 +95,8 @@ func usersModAction(ctx *cli.Context) error {
 				return err
 			}
 
+			// Revoke login sessions, but not app passwords or client access tokens.
+			m.RevokeDerivedSessions(nil)
 			log.Warnf("password has been changed")
 		}
 

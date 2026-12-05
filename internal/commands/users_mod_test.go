@@ -59,6 +59,34 @@ func TestUsersModCommand(t *testing.T) {
 		_, err = entity.FindSession(app.ID)
 		assert.NoError(t, err)
 	})
+	t.Run("RevokeSessionsAfterPasswordChange", func(t *testing.T) {
+		// A new password ends the account's login sessions and keeps its app passwords.
+		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "mod-password"})
+		require.NoError(t, err)
+
+		m := entity.FindUserByName("mod-password")
+		require.NotNil(t, m)
+		t.Cleanup(func() {
+			m.RevokeSessions(nil, authn.RevokeAllSessions)
+			assert.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid = ?", m.UserUID).Error)
+			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID).Error)
+			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID).Error)
+			assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", m.UserUID).Error)
+		})
+
+		login := entity.NewSession(unix.Day, 0).SetUser(m)
+		require.NoError(t, login.Create())
+		app, err := entity.AddClientSession("Mod Password Test", unix.Day, "*", authn.GrantPassword, m)
+		require.NoError(t, err)
+
+		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--password=changed1234", "mod-password"})
+		require.NoError(t, err)
+
+		_, err = entity.FindSession(login.ID)
+		assert.Error(t, err)
+		_, err = entity.FindSession(app.ID)
+		assert.NoError(t, err)
+	})
 	t.Run("AdoptOidcIdentityWithIssuer", func(t *testing.T) {
 		// Create a fresh local account, then adopt it into an OIDC identity with a
 		// pinned issuer — the documented reconcile path for a pre-existing account.
