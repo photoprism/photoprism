@@ -18,6 +18,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -128,15 +129,15 @@ func TestAuthAny_UserBoundClientOwnerGone(t *testing.T) {
 
 func TestSessionReusable(t *testing.T) {
 	t.Run("Nil", func(t *testing.T) {
-		assert.False(t, sessionReusable(nil))
+		assert.False(t, sessionReusable(nil, form.Login{}))
 	})
 	t.Run("ClientWithoutSessionScope", func(t *testing.T) {
 		_, sess := newOwnedClientSession(t, "metrics")
-		assert.False(t, sessionReusable(sess))
+		assert.False(t, sessionReusable(sess, form.Login{}))
 	})
 	t.Run("ClientWithSessionScope", func(t *testing.T) {
 		_, sess := newOwnedClientSession(t, "*")
-		assert.True(t, sessionReusable(sess))
+		assert.True(t, sessionReusable(sess, form.Login{}))
 	})
 	t.Run("AppPasswordOfDeniedOwner", func(t *testing.T) {
 		owner := *entity.UserFixtures.Pointer("bob")
@@ -146,20 +147,20 @@ func TestSessionReusable(t *testing.T) {
 		t.Cleanup(func() { _ = sess.Delete() })
 		require.True(t, sess.IsApplication())
 
-		assert.False(t, sessionReusable(sess))
+		assert.False(t, sessionReusable(sess, form.Login{}))
 	})
 	t.Run("ClientDisabled", func(t *testing.T) {
 		_, sess := newOwnedClientSession(t, "*")
-		require.True(t, sessionReusable(sess))
+		require.True(t, sessionReusable(sess, form.Login{}))
 		require.NoError(t, disableStoredClient(sess.ClientUID))
-		assert.False(t, sessionReusable(sess))
+		assert.False(t, sessionReusable(sess, form.Login{}))
 	})
 	t.Run("UserSession", func(t *testing.T) {
 		sess := entity.NewSession(3600, 0).SetUser(entity.UserFixtures.Pointer("alice"))
 		require.NoError(t, sess.Save())
 		t.Cleanup(func() { _ = sess.Delete() })
 
-		assert.True(t, sessionReusable(sess))
+		assert.True(t, sessionReusable(sess, form.Login{}))
 	})
 	t.Run("ExpiredAccount", func(t *testing.T) {
 		u := *entity.UserFixtures.Pointer("bob")
@@ -169,14 +170,14 @@ func TestSessionReusable(t *testing.T) {
 		require.NoError(t, sess.Save())
 		t.Cleanup(func() { _ = sess.Delete() })
 
-		assert.False(t, sessionReusable(sess))
+		assert.False(t, sessionReusable(sess, form.Login{}))
 	})
 	t.Run("VisitorSession", func(t *testing.T) {
 		sess := entity.NewSession(3600, 0).SetUser(&entity.Visitor)
 		require.NoError(t, sess.Save())
 		t.Cleanup(func() { _ = sess.Delete() })
 
-		assert.True(t, sessionReusable(sess))
+		assert.True(t, sessionReusable(sess, form.Login{}))
 	})
 	t.Run("UnresolvedAccount", func(t *testing.T) {
 		sess := entity.NewSession(3600, 0)
@@ -185,15 +186,59 @@ func TestSessionReusable(t *testing.T) {
 		require.NoError(t, sess.Save())
 		t.Cleanup(func() { _ = sess.Delete() })
 
-		assert.False(t, sessionReusable(sess))
+		assert.False(t, sessionReusable(sess, form.Login{}))
 	})
 	t.Run("RemovedRow", func(t *testing.T) {
 		sess := entity.NewSession(3600, 0).SetUser(entity.UserFixtures.Pointer("alice"))
 		require.NoError(t, sess.Save())
 		require.NoError(t, entity.UnscopedDb().Exec("DELETE FROM auth_sessions WHERE id = ?", sess.ID).Error)
 
-		assert.False(t, sessionReusable(sess))
+		assert.False(t, sessionReusable(sess, form.Login{}))
 	})
+	t.Run("LoginForm", testSessionReusableLoginForm)
+}
+
+// testSessionReusableLoginForm checks that a client session is continued only to redeem a share token, while
+// visitor and account sessions are continued for a sign-in with credentials as well.
+func testSessionReusableLoginForm(t *testing.T) {
+	credentials := form.Login{Username: "alice", Password: "Alice123!"}
+	shareToken := form.Login{Token: "1jxf3jfn2k"}
+
+	_, client := newOwnedClientSession(t, "*")
+
+	appPassword, err := entity.AddClientSession("reuse-form-app", 3600, "*", authn.GrantPassword, entity.UserFixtures.Pointer("alice"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = appPassword.Delete() })
+
+	visitor := entity.NewSession(3600, 0).SetUser(&entity.Visitor)
+	require.NoError(t, visitor.Save())
+	t.Cleanup(func() { _ = visitor.Delete() })
+
+	account := entity.NewSession(3600, 0).SetUser(entity.UserFixtures.Pointer("alice"))
+	require.NoError(t, account.Save())
+	t.Cleanup(func() { _ = account.Delete() })
+
+	cases := []struct {
+		name string
+		sess *entity.Session
+		frm  form.Login
+		want bool
+	}{
+		{"ClientCredentials", client, credentials, false},
+		{"ClientShareToken", client, shareToken, true},
+		{"AppPasswordCredentials", appPassword, credentials, false},
+		{"AppPasswordShareToken", appPassword, shareToken, true},
+		{"VisitorCredentials", visitor, credentials, true},
+		{"VisitorShareToken", visitor, shareToken, true},
+		{"AccountCredentials", account, credentials, true},
+		{"AccountShareToken", account, shareToken, true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, sessionReusable(tc.sess, tc.frm))
+		})
+	}
 }
 
 func TestAuthorizeSession(t *testing.T) {
@@ -261,11 +306,11 @@ func TestAuthAny_UserBoundClientDeactivatedOwner(t *testing.T) {
 	downloadToken := gjson.GetBytes(cfg.Body.Bytes(), "downloadToken").String()
 	require.NotEmpty(t, downloadToken)
 	require.Equal(t, http.StatusOK, PerformRequest(app, http.MethodGet, "/api/v1/photos/"+uid+"/dl?t="+downloadToken).Code)
-	require.True(t, sessionReusable(sess))
+	require.True(t, sessionReusable(sess, form.Login{}))
 
 	require.NoError(t, user.SetProvider(authn.ProviderNone).Save())
 
-	assert.False(t, sessionReusable(sess))
+	assert.False(t, sessionReusable(sess, form.Login{}))
 	assert.Equal(t, http.StatusUnauthorized, AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/session", `{}`, token).Code)
 	assert.Equal(t, http.StatusForbidden, PerformRequest(app, http.MethodGet, "/api/v1/photos/"+uid+"/dl?t="+downloadToken).Code)
 }
@@ -339,11 +384,11 @@ func TestSessionReusable_OwnerScope(t *testing.T) {
 
 	t.Run("OwnerReadSucceeds", func(t *testing.T) {
 		s := loadOwnedClientSession(t, 1)
-		assert.False(t, sessionReusable(s))
+		assert.False(t, sessionReusable(s, form.Login{}))
 	})
 	t.Run("OwnerReadFails", func(t *testing.T) {
 		s := loadOwnedClientSession(t, 2)
-		assert.False(t, sessionReusable(s))
+		assert.False(t, sessionReusable(s, form.Login{}))
 	})
 	t.Run("AppPasswordOwnerReadFails", func(t *testing.T) {
 		sess, err := entity.AddClientSession("reuse-app-password", 3600, "*", authn.GrantPassword, entity.UserFixtures.Pointer("bob"))
@@ -355,6 +400,6 @@ func TestSessionReusable_OwnerScope(t *testing.T) {
 		failOwnerReads(t, 100)
 		s, err := entity.FindAnySession(sess.ID)
 		require.NoError(t, err)
-		assert.False(t, sessionReusable(s))
+		assert.False(t, sessionReusable(s, form.Login{}))
 	})
 }

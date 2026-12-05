@@ -97,8 +97,8 @@ func CreateSession(router *gin.RouterGroup) {
 		var isNew bool
 		var err error
 
-		// Find existing session, if any. A client session is not continued by a sign-in with credentials.
-		if s := Session(clientIp, AuthToken(c)); sessionReusable(s) && (!s.IsClient() || !frm.HasCredentials()) {
+		// Find existing session, if any.
+		if s := Session(clientIp, AuthToken(c)); sessionReusable(s, frm) {
 			// Update existing session.
 			sess = s
 		} else {
@@ -177,10 +177,12 @@ func CreateSession(router *gin.RouterGroup) {
 
 // sessionReusable reports whether sign-in may continue an existing session: its row must still exist, a registered
 // account must be allowed to sign in, and a client session needs an enabled client, a scope that includes creating
-// sessions, and an owner that admits it.
-func sessionReusable(s *entity.Session) bool {
+// sessions, and an owner that admits it. A client session is never continued by a sign-in with credentials.
+func sessionReusable(s *entity.Session, frm form.Login) bool {
 	switch {
 	case s == nil || s.VerifyStored() != nil || s.ClientDisabled():
+		return false
+	case s.IsClient() && frm.HasCredentials():
 		return false
 	case !s.IsClient():
 		u := s.GetUser()
