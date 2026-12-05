@@ -13,6 +13,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/pkg/authn"
 )
 
 // captureAuditLog replaces the audit logger for the duration of a test.
@@ -132,6 +133,29 @@ func TestUserEmailChangeAllowed(t *testing.T) {
 	t.Run("Guest", func(t *testing.T) {
 		guest := &entity.User{UserUID: "uqxc08w3d0ej2283", UserName: "guest-test", UserRole: acl.RoleGuest.String()}
 		assert.False(t, userEmailChangeAllowed(sessionFor(guest), false))
+	})
+	t.Run("SuperAdminClient", func(t *testing.T) {
+		super := &entity.User{UserUID: "uqxetse3cy5eo9z2", UserName: "super-test", UserRole: acl.RoleAdmin.String(), SuperAdmin: true}
+		s := &entity.Session{AuthProvider: authn.ProviderClient.String()}
+		s.SetUser(super)
+		require.True(t, s.IsClient())
+		assert.False(t, userEmailChangeAllowed(s, false))
+	})
+	t.Run("PortalClientWithoutAccount", func(t *testing.T) {
+		s := &entity.Session{AuthProvider: authn.ProviderAccessToken.String(), AuthMethod: authn.MethodJWT.String(), AuthIssuer: "portal:test"}
+		require.Equal(t, acl.RolePortal, s.GetClientRole())
+		assert.True(t, userEmailChangeAllowed(s, false))
+	})
+	t.Run("AdminClientWithoutAccount", func(t *testing.T) {
+		// The admin role manages only its own account in CE, which a client without an account does not have.
+		s := &entity.Session{AuthProvider: authn.ProviderAccessToken.String(), AuthMethod: authn.MethodJWT.String(), AuthIssuer: "admin:test"}
+		require.Equal(t, acl.RoleAdmin, s.GetClientRole())
+		assert.False(t, userEmailChangeAllowed(s, false))
+	})
+	t.Run("ClientWithoutAccount", func(t *testing.T) {
+		s := &entity.Session{AuthProvider: authn.ProviderClient.String()}
+		require.Equal(t, acl.RoleClient, s.GetClientRole())
+		assert.False(t, userEmailChangeAllowed(s, false))
 	})
 	t.Run("ClusterJWT", func(t *testing.T) {
 		assert.True(t, userEmailChangeAllowed(&entity.Session{}, true))

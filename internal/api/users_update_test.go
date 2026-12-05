@@ -359,6 +359,30 @@ func TestUpdateUser_ClusterJWT(t *testing.T) {
 		assert.Equal(t, "Synced By Portal", updated.DisplayName)
 		assert.Equal(t, acl.RoleGuest.String(), updated.UserRole, "role stays unchanged when the form omits it")
 	})
+	t.Run("SiteUrlIssuer", func(t *testing.T) {
+		// The client role of a token issued under another accepted name than portal:<uuid> is client.
+		fx := newPortalJWTFixture(t, "users-update-issuer")
+		fx.nodeConf.Options().JWTScope = "cluster users"
+		get.SetConfig(fx.nodeConf)
+
+		target := newUpdateTestUser(t, acl.RoleGuest, false)
+
+		app, router, _ := NewApiTest()
+		UpdateUser(router)
+
+		spec := fx.defaultClaimsSpec()
+		spec.Scope = []string{"cluster", "users"}
+		spec.Issuer = strings.TrimRight(fx.nodeConf.SiteUrl(), "/")
+		token := fx.issue(t, spec)
+
+		r := AuthenticatedRequestWithBody(app, "PUT", "/api/v1/users/"+target.UserUID, `{"DisplayName":"Synced By Portal","WebDAV":true}`, token)
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+
+		updated := entity.FindUserByUID(target.UserUID)
+		require.NotNil(t, updated)
+		assert.Equal(t, "Synced By Portal", updated.DisplayName)
+		assert.True(t, updated.WebDAV)
+	})
 	t.Run("WithoutUsersScopeDenied", func(t *testing.T) {
 		fx := newPortalJWTFixture(t, "users-update-deny")
 		fx.nodeConf.Options().JWTScope = "cluster users"
