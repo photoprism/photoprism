@@ -9420,6 +9420,7 @@
                     {
                         "description": "sort order",
                         "enum": [
+                            "relevance",
                             "slug",
                             "count"
                         ],
@@ -10964,10 +10965,15 @@
                             "name",
                             "title",
                             "added",
+                            "imported",
                             "edited",
+                            "updated",
+                            "updated_at",
+                            "archived",
                             "newest",
                             "oldest",
                             "size",
+                            "similar",
                             "random",
                             "duration",
                             "relevance"
@@ -10977,7 +10983,7 @@
                         "type": "string"
                     },
                     {
-                        "description": "reverses the sort order",
+                        "description": "reverses the sort order, except for random",
                         "in": "query",
                         "name": "reverse",
                         "type": "boolean"
@@ -11121,10 +11127,15 @@
                             "name",
                             "title",
                             "added",
+                            "imported",
                             "edited",
+                            "updated",
+                            "updated_at",
+                            "archived",
                             "newest",
                             "oldest",
                             "size",
+                            "similar",
                             "random",
                             "duration",
                             "relevance"
@@ -11134,7 +11145,7 @@
                         "type": "string"
                     },
                     {
-                        "description": "reverses the sort order",
+                        "description": "reverses the sort order, except for random",
                         "in": "query",
                         "name": "reverse",
                         "type": "boolean"
