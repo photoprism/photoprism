@@ -86,6 +86,7 @@ type User struct {
 	CreatedAt    time.Time     `json:"CreatedAt" yaml:"-"`
 	UpdatedAt    time.Time     `json:"UpdatedAt" yaml:"-"`
 	DeletedAt    DeletedAt     `gorm:"index" json:"DeletedAt,omitzero" yaml:"-"`
+	cliRevoke    bool
 }
 
 // TableName returns the entity table name.

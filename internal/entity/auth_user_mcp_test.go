@@ -117,6 +117,7 @@ func TestUser_SetValuesFromCliMCP(t *testing.T) {
 		t.Cleanup(func() { _ = sess.Delete() })
 
 		require.NoError(t, m.SetValuesFromCli(newContext(t, "--mcp=false")))
+		m.RevokeSessionsFromCli()
 		assert.Equal(t, -1, m.MCP)
 		assert.Error(t, UnscopedDb().First(&Session{}, "id = ?", sess.ID).Error)
 	})
