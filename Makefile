@@ -139,6 +139,13 @@ Dependencies (run in the development container):
   upgrade                  Upgrade the Go and NPM dependencies
   tidy                     Add missing and remove unused Go modules
 
+Workspace Tools (run in a newly built or recreated development container):
+  tools                    Upgrade the system packages, configure MCP, and install the tools below
+  apt-upgrade              Upgrade the system packages, including Chrome and Node.js
+  gh                       Install or update the GitHub CLI
+  claude                   Install or update Claude Code and link its skills
+  codex                    Install or update the Codex CLI and link its skills
+
 Build:
   build                    Build the "photoprism" binary in develop mode
   build-all                Build the backend and the frontend
@@ -494,7 +501,18 @@ npm-update:
 	npm update --save --package-lock --ignore-scripts --no-audit --no-fund --no-update-notifier
 npm-audit:
 	npm audit --ignore-scripts --no-fund --no-update-notifier
-tools: tools-mcp gh claude codex
+apt-upgrade:
+	@if [ ! -e /.dockerenv ] || ! command -v apt-get >/dev/null 2>&1; then \
+	  echo "Not in an apt-based container, skipping system upgrade."; \
+	else \
+	  echo "Upgrading system packages..."; \
+	  SUDO=""; [ "$$(id -u)" -eq 0 ] || SUDO="sudo"; \
+	  $$SUDO apt-get update && \
+	  $$SUDO env DEBIAN_FRONTEND=noninteractive apt-get -y -o Dpkg::Options::=--force-confold dist-upgrade && \
+	  $$SUDO apt-get -y autoremove; \
+	fi
+tools: apt-upgrade
+	@$(MAKE) tools-mcp gh claude codex
 tools-mcp:
 	@if [ -e ".mcp.json" ]; then \
 	  echo "Keeping the existing .mcp.json."; \
