@@ -227,3 +227,32 @@ func TestACL_Resources(t *testing.T) {
 		assert.Len(t, result, len(ResourceNames)-1)
 	})
 }
+
+// TestACL_ViewImpliesDownload checks that every role that may view or search photos or files may also download them,
+// since the download endpoints authorize by visibility and scope.
+func TestACL_ViewImpliesDownload(t *testing.T) {
+	roles := Roles{RoleVisitor: GrantNone, RoleDefault: GrantNone}
+
+	for _, m := range []RoleStrings{UserRoles, ClientRoles} {
+		for _, role := range m {
+			roles[role] = GrantNone
+		}
+	}
+
+	checked := 0
+
+	for _, resource := range []Resource{ResourcePhotos, ResourceFiles} {
+		for role := range Rules[resource] {
+			roles[role] = GrantNone
+		}
+
+		for role := range roles {
+			if Rules.AllowAny(resource, role, Permissions{ActionView, ActionSearch}) {
+				checked++
+				assert.True(t, Rules.Allow(resource, role, ActionDownload), "%s %s", resource, role)
+			}
+		}
+	}
+
+	assert.NotZero(t, checked)
+}
