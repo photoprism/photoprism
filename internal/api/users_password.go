@@ -56,8 +56,8 @@ func UpdateUserPassword(router *gin.RouterGroup) {
 			return
 		}
 
-		// Check whether the role can manage all user accounts.
-		isAdmin := acl.Rules.AllowAll(acl.ResourceUsers, s.GetUserRole(), acl.Permissions{acl.AccessAll, acl.ActionManage})
+		// Check whether the session has an account and may manage all user accounts.
+		isAdmin := s.HasUser() && s.Grants(acl.ResourceUsers, acl.AccessAll) && s.Grants(acl.ResourceUsers, acl.ActionManage)
 		isSuperAdmin := isAdmin && s.GetUser().IsSuperAdmin()
 		uid := clean.UID(c.Param("uid"))
 
