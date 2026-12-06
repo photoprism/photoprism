@@ -1,11 +1,14 @@
 package vision
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"gopkg.in/yaml.v2"
 
 	"github.com/photoprism/photoprism/internal/ai/classify"
 	"github.com/photoprism/photoprism/internal/ai/face"
@@ -1165,6 +1168,29 @@ func resolvedNSFWThresholdFor(model *nsfw.Model, context nsfwThresholdContext) f
 	}
 
 	return model.DefaultThreshold()
+}
+
+// ReusableFor reports whether the model can stay in place of other: both have the same saved
+// configuration, and this one has no recorded load error, so it keeps the sessions it loaded.
+// Process-wide inputs such as the models path, the execution provider and the artifact are not compared.
+func (m *Model) ReusableFor(other *Model) bool {
+	if m == nil || other == nil {
+		return false
+	}
+
+	// The loaders write the load error and, for custom models, exported fields under this lock.
+	modelMutex.Lock()
+	failed := m.classifyErr != nil || m.nsfwErr != nil
+	current, err := yaml.Marshal(m)
+	modelMutex.Unlock()
+
+	if failed || err != nil {
+		return false
+	}
+
+	wanted, err := yaml.Marshal(other)
+
+	return err == nil && bytes.Equal(current, wanted)
 }
 
 // Clone returns a copy of the model with its own lazily derived state. Nil receivers return nil.
