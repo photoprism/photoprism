@@ -279,19 +279,7 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 
 // webDAVAccountPermits reports whether the account's role grants the WebDAV permissions the request method needs.
 func webDAVAccountPermits(user *entity.User, method string) bool {
-	if user == nil {
-		return false
-	}
-
-	role := user.AclRole()
-
-	for _, perm := range WebDAVMethodPermissions(method) {
-		if !acl.Rules.Allow(acl.ResourceWebDAV, role, perm) {
-			return false
-		}
-	}
-
-	return true
+	return user != nil && WebDAVRolePermits(acl.ResourceWebDAV, user.AclRole(), method)
 }
 
 // webDAVAbortMethodDenied logs and answers a request whose method the authenticated account may not use.
