@@ -435,6 +435,70 @@ func TestONNXEngineDetectConcurrent(t *testing.T) {
 			t.Fatal("detection waited for another reader")
 		}
 	})
+	t.Run("GPURunsLimited", func(t *testing.T) {
+		// A run on a GPU waits while the test holds every run slot of the session.
+		engine := newTestONNXEngine(t, 1)
+		fileName := filepath.Join("testdata", "1.jpg")
+		require.Equal(t, onnx.ProviderCPU, engine.provider)
+		// A run on the CPU, timed first, sets how long a run that does not wait would take.
+		started := time.Now()
+		require.NoError(t, func() error { _, detectErr := engine.Detect(fileName, 20); return detectErr }())
+		grace := max(200*time.Millisecond, 5*time.Since(started))
+
+		engine.provider = onnx.ProviderCUDA
+
+		release := holdGPURuns(&engine.runLimit)
+		done := make(chan error, 1)
+		go func() { done <- func() error { _, detectErr := engine.Detect(fileName, 20); return detectErr }() }()
+
+		select {
+		case runErr := <-done:
+			release()
+			t.Fatalf("run did not wait for a free run slot: %v", runErr)
+		case <-time.After(grace):
+		}
+
+		release()
+
+		select {
+		case runErr := <-done:
+			assert.NoError(t, runErr)
+		case <-time.After(30 * time.Second):
+			t.Fatal("run did not start once the run slots were released")
+		}
+
+		// The run gave its slot back, so every slot can be taken again.
+		reacquired := make(chan struct{})
+		go func() {
+			holdGPURuns(&engine.runLimit)()
+			close(reacquired)
+		}()
+
+		select {
+		case <-reacquired:
+		case <-time.After(10 * time.Second):
+			t.Fatal("run did not release its slot")
+		}
+	})
+	t.Run("CPURunsUnlimited", func(t *testing.T) {
+		// A run on the CPU does not wait for the GPU run slots.
+		engine := newTestONNXEngine(t, 1)
+		fileName := filepath.Join("testdata", "1.jpg")
+		require.Equal(t, onnx.ProviderCPU, engine.provider)
+		release := holdGPURuns(&engine.runLimit)
+		done := make(chan error, 1)
+		go func() { done <- func() error { _, detectErr := engine.Detect(fileName, 20); return detectErr }() }()
+
+		select {
+		case runErr := <-done:
+			release()
+			assert.NoError(t, runErr)
+		case <-time.After(30 * time.Second):
+			release()
+			<-done
+			t.Fatal("cpu run waited for the gpu run slots")
+		}
+	})
 	t.Run("CloseWaitsForRuns", func(t *testing.T) {
 		// A run in progress holds the read lock, so Close must not destroy the session before it ends.
 		engine := newTestONNXEngine(t, 1)

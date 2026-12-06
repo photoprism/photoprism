@@ -38,6 +38,9 @@ type Model struct {
 	scales            [onnx.Channels]float32
 	closed            bool
 	mutex             sync.RWMutex
+	// sessionProvider is the provider the session was loaded with, which differs from provider after a fall back.
+	sessionProvider onnx.Provider
+	runLimit        onnx.RunLimit
 }
 
 // Settings contains the artifact, preprocessing, and output semantics for a detector.
@@ -212,13 +215,18 @@ func (m *Model) infer(data []byte) (float32, error) {
 		}
 	}()
 	outputs := []onnxruntime.Value{nil}
-	// Runs share the read lock and run concurrently, while Close and loading take the write lock.
+	// Runs share the read lock and run concurrently, a few at a time on a GPU, while Close and
+	// loading take the write lock.
 	m.mutex.RLock()
 	if m.session == nil {
 		m.mutex.RUnlock()
 		return 0, fmt.Errorf("nsfw: model was closed while running")
 	}
-	err = m.session.Run([]onnxruntime.Value{inputTensor}, outputs)
+	err = func() error {
+		release := m.runLimit.Acquire(m.sessionProvider)
+		defer release()
+		return m.session.Run([]onnxruntime.Value{inputTensor}, outputs)
+	}()
 	m.mutex.RUnlock()
 	defer func() {
 		if outputs[0] != nil {
@@ -368,6 +376,7 @@ func (m *Model) loadModel() error {
 	m.mean = m.meta.Input.Normalization.Mean
 	m.scales = m.meta.Input.Normalization.Scales()
 	m.session = session
+	m.sessionProvider = sessionConfig.Provider
 	log.Infof("nsfw: loading %s on the %s with ONNX Runtime", clean.Log(string(m.name)), sessionConfig.Provider)
 	return nil
 }

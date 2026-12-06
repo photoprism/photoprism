@@ -28,6 +28,7 @@ type onnxEmbedder struct {
 	dims       int
 	provider   onnx.Provider
 	mutex      sync.RWMutex
+	runLimit   onnx.RunLimit
 }
 
 // NewONNXEmbedder loads an ONNX face embedding model and returns it as an Embedder.
@@ -237,8 +238,8 @@ func (e *onnxEmbedder) Run(img image.Image) Embeddings {
 		}
 	}()
 
-	// Runs share the read lock and may overlap, since the tensors belong to this call, while
-	// Close takes the write lock, so a session is never destroyed during a run.
+	// Runs share the read lock and may overlap, a few at a time on a GPU, since the tensors belong
+	// to this call, while Close takes the write lock, so a session is never destroyed during a run.
 	e.mutex.RLock()
 
 	if e.session == nil {
@@ -248,7 +249,11 @@ func (e *onnxEmbedder) Run(img image.Image) Embeddings {
 		return nil
 	}
 
-	err = e.session.Run([]onnxruntime.Value{inputTensor}, []onnxruntime.Value{outputTensor})
+	err = func() error {
+		release := e.runLimit.Acquire(e.provider)
+		defer release()
+		return e.session.Run([]onnxruntime.Value{inputTensor}, []onnxruntime.Value{outputTensor})
+	}()
 	e.mutex.RUnlock()
 
 	if err != nil {

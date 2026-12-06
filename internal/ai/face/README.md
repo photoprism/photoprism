@@ -25,7 +25,7 @@ Detection runs on ONNX Runtime. The detectors this build can run are registered 
 
 **SCRFD is never bundled, mirrored, or redistributed.** Its weights are separately licensed, so `download-scrfd.sh` refuses without `INSIGHTFACE_ACCEPT_LICENSE=1`, prints the required notice, and fetches the publisher's own `det_500m.onnx` from an official InsightFace release at a pinned checksum. The registry names that artifact; `Detector.Legacy` lists the names an earlier install wrote, and `Detector.InstalledPath` falls back to them so a copy an operator already holds keeps working.
 
-The detector consumes 720 px thumbnails (model input 640 px), schedules work on the meta/vision workers, and defaults to the available CPUs divided by the number of indexing workers (minimum 1 thread). The indexing workers detect concurrently on one session and share its thread pool.
+The detector consumes 720 px thumbnails (model input 640 px), schedules work on the meta/vision workers, and defaults to the available CPUs divided by the number of indexing workers (minimum 1 thread). The indexing workers detect concurrently on one session and share its thread pool; on a GPU, at most four detections of a session run at once.
 
 **Preprocessing is per detector and cannot be crossed.** YuNet consumes raw 0-255 BGR, SCRFD normalized RGB, and neither is derivable from an ONNX graph. `DetectorForFile` keys it off the artifact the path names, because applying the other detector's channel order does not fail — it quietly detects worse.
 

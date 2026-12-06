@@ -91,6 +91,7 @@ type onnxEngine struct {
 	nmsThreshold   float32
 	provider       onnx.Provider
 	sessionMu      sync.RWMutex
+	runLimit       onnx.RunLimit
 	centerMu       sync.Mutex
 	centerCache    map[anchorCacheKey][]float32
 }
@@ -338,8 +339,9 @@ func (o *onnxEngine) Detect(fileName string, minSize int) (Faces, error) {
 	inputs := []onnxruntime.Value{tensor}
 	outputs := make([]onnxruntime.Value, len(o.outputNames))
 
-	// Detections share the read lock and run concurrently, while Close takes the write lock,
-	// so a session is never destroyed during a run and the nil check reports a closed one.
+	// Detections share the read lock and run concurrently, a few at a time on a GPU, while Close
+	// takes the write lock, so a session is never destroyed during a run and the nil check
+	// reports a closed one.
 	o.sessionMu.RLock()
 
 	if o.session == nil {
@@ -347,7 +349,11 @@ func (o *onnxEngine) Detect(fileName string, minSize int) (Faces, error) {
 		return Faces{}, fmt.Errorf("faces: detector was closed while detecting")
 	}
 
-	err = o.session.Run(inputs, outputs)
+	err = func() error {
+		release := o.runLimit.Acquire(o.provider)
+		defer release()
+		return o.session.Run(inputs, outputs)
+	}()
 	o.sessionMu.RUnlock()
 
 	if err != nil {

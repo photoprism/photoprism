@@ -45,6 +45,21 @@ func concurrentTestImages(t *testing.T) [][]byte {
 	return images
 }
 
+// holdGPURuns takes every GPU run slot of l and returns the function that releases them.
+func holdGPURuns(l *onnx.RunLimit) func() {
+	releases := make([]func(), 0, onnx.GPURunsPerSession)
+
+	for range onnx.GPURunsPerSession {
+		releases = append(releases, l.Acquire(onnx.ProviderCUDA))
+	}
+
+	return func() {
+		for _, release := range releases {
+			release()
+		}
+	}
+}
+
 func TestModelConcurrentRuns(t *testing.T) {
 	images := concurrentTestImages(t)
 
@@ -106,6 +121,72 @@ func TestModelConcurrentRuns(t *testing.T) {
 			model.mutex.RUnlock()
 			<-done
 			t.Fatal("run waited for another reader")
+		}
+	})
+	t.Run("GPURunsLimited", func(t *testing.T) {
+		// A run on a GPU waits while the test holds every run slot of the session.
+		model := requireDefaultModel(t)
+		t.Cleanup(func() { _ = model.Close() })
+		require.Equal(t, onnx.ProviderCPU, model.sessionProvider)
+		// A run on the CPU, timed first, sets how long a run that does not wait would take.
+		started := time.Now()
+		require.NoError(t, func() error { _, runErr := model.Run(images[0], 0.75); return runErr }())
+		grace := max(200*time.Millisecond, 5*time.Since(started))
+
+		model.mutex.Lock()
+		model.sessionProvider = onnx.ProviderCUDA
+		model.mutex.Unlock()
+
+		release := holdGPURuns(&model.runLimit)
+		done := make(chan error, 1)
+		go func() { done <- func() error { _, runErr := model.Run(images[0], 0.75); return runErr }() }()
+
+		select {
+		case runErr := <-done:
+			release()
+			t.Fatalf("run did not wait for a free run slot: %v", runErr)
+		case <-time.After(grace):
+		}
+
+		release()
+
+		select {
+		case runErr := <-done:
+			assert.NoError(t, runErr)
+		case <-time.After(30 * time.Second):
+			t.Fatal("run did not start once the run slots were released")
+		}
+
+		// The run gave its slot back, so every slot can be taken again.
+		reacquired := make(chan struct{})
+		go func() {
+			holdGPURuns(&model.runLimit)()
+			close(reacquired)
+		}()
+
+		select {
+		case <-reacquired:
+		case <-time.After(10 * time.Second):
+			t.Fatal("run did not release its slot")
+		}
+	})
+	t.Run("CPURunsUnlimited", func(t *testing.T) {
+		// A run on the CPU does not wait for the GPU run slots.
+		model := requireDefaultModel(t)
+		t.Cleanup(func() { _ = model.Close() })
+		require.Equal(t, onnx.ProviderCPU, model.sessionProvider)
+		release := holdGPURuns(&model.runLimit)
+		done := make(chan error, 1)
+		go func() { done <- func() error { _, runErr := model.Run(images[0], 0.75); return runErr }() }()
+
+		select {
+		case runErr := <-done:
+			release()
+			assert.NoError(t, runErr)
+		case <-time.After(30 * time.Second):
+			release()
+			<-done
+			t.Fatal("cpu run waited for the gpu run slots")
 		}
 	})
 	t.Run("CloseWhileRunning", func(t *testing.T) {
@@ -185,5 +266,29 @@ func TestModelConcurrentRuns(t *testing.T) {
 
 		_, err = model.Run(images[0], 0.75)
 		assert.ErrorContains(t, err, "model is closed")
+	})
+}
+
+func TestModelSessionProvider(t *testing.T) {
+	t.Run("CPU", func(t *testing.T) {
+		model := requireDefaultModel(t)
+		t.Cleanup(func() { _ = model.Close() })
+		assert.Equal(t, onnx.ProviderCPU, model.sessionProvider)
+	})
+	t.Run("AppliedProvider", func(t *testing.T) {
+		// The run limit follows the provider the session was loaded with, which is the CPU after a fall back.
+		model := NewRegisteredModel(testModelsPath, DefaultModelName(), onnx.ProviderCUDA, false)
+		if model == nil || !fs.FileExists(model.modelPath) {
+			t.Skip("nsfw: default ONNX model is not installed")
+		}
+		require.NoError(t, model.Init())
+		t.Cleanup(func() { _ = model.Close() })
+
+		applied, err := onnx.NewSessionConfig(onnx.SessionSettings{Provider: onnx.ProviderCUDA})
+		require.NoError(t, err)
+		t.Cleanup(applied.Destroy)
+
+		assert.Equal(t, onnx.ProviderCUDA, model.Provider())
+		assert.Equal(t, applied.Provider, model.sessionProvider)
 	})
 }
