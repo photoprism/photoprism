@@ -127,22 +127,9 @@ func ConvertToPhotoForm(photo *entity.Photo, v *PhotosForm) (*form.Photo, error)
 		photoForm.PhotoPanorama = v.PhotoPanorama.Value
 	}
 
-	// Details fields - preserve existing values, only update changed ones
-	currentDetails := photo.GetDetails()
-	if currentDetails != nil {
-		// Start with current values to preserve unchanged fields
-		photoForm.Details.Subject = currentDetails.Subject
-		photoForm.Details.SubjectSrc = currentDetails.SubjectSrc
-		photoForm.Details.Artist = currentDetails.Artist
-		photoForm.Details.ArtistSrc = currentDetails.ArtistSrc
-		photoForm.Details.Copyright = currentDetails.Copyright
-		photoForm.Details.CopyrightSrc = currentDetails.CopyrightSrc
-		photoForm.Details.License = currentDetails.License
-		photoForm.Details.LicenseSrc = currentDetails.LicenseSrc
-		photoForm.Details.Keywords = currentDetails.Keywords
-		photoForm.Details.KeywordsSrc = currentDetails.KeywordsSrc
-		photoForm.Details.Notes = currentDetails.Notes
-		photoForm.Details.NotesSrc = currentDetails.NotesSrc
+	// Start from the stored details, so that only the fields the batch changes are updated.
+	if currentDetails := photo.GetDetails(); currentDetails != nil {
+		photoForm.Details = currentDetails.Form()
 	}
 
 	switch v.DetailsSubject.Action {
