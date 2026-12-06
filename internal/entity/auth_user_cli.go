@@ -126,8 +126,16 @@ func (m *User) SetValuesFromCli(ctx *cli.Context) error {
 	return nil
 }
 
-// RevokeSessionsFromCli revokes the sessions of the saved account after a privilege level change set from CLI
-// flags, except for app passwords and client access tokens.
+// RevokeSessionsAfterCliSave marks the account so that RevokeSessionsFromCli revokes its sessions once it is saved,
+// e.g. after a password change; a privilege level change set from CLI flags marks it as well.
+func (m *User) RevokeSessionsAfterCliSave() {
+	if m != nil {
+		m.cliRevoke = true
+	}
+}
+
+// RevokeSessionsFromCli revokes the sessions of the account after a privilege level change set from CLI flags or a
+// call to RevokeSessionsAfterCliSave, except for app passwords and client access tokens.
 func (m *User) RevokeSessionsFromCli() {
 	if m == nil || !m.cliRevoke {
 		return

@@ -1,10 +1,12 @@
 package commands
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/authn"
@@ -84,6 +86,34 @@ func TestUsersModCommand(t *testing.T) {
 
 		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--password=changed1234", "mod-password"})
 		require.NoError(t, err)
+
+		_, err = entity.FindSession(login.ID)
+		assert.Error(t, err)
+		_, err = entity.FindSession(app.ID)
+		assert.NoError(t, err)
+	})
+	t.Run("RevokeSessionsWhenSaveFails", func(t *testing.T) {
+		// A new password is stored before the account is saved, so its sessions end also when the save fails.
+		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "mod-savefail"})
+		require.NoError(t, err)
+		deleteUserAfterTest(t, "mod-savefail")
+
+		m := entity.FindUserByName("mod-savefail")
+		require.NotNil(t, m)
+		t.Cleanup(func() { m.RevokeSessions(nil, authn.RevokeAllSessions) })
+
+		login := entity.NewSession(unix.Day, 0).SetUser(m)
+		require.NoError(t, login.Create())
+		app, err := entity.AddClientSession("Mod Save Fails Test", unix.Day, "*", authn.GrantPassword, m)
+		require.NoError(t, err)
+
+		const table = "test_mod_save_fails"
+		entity.UserRenameHandlers[table] = func(*gorm.DB, *entity.User, string, string) error { return errors.New("rename failed") }
+		t.Cleanup(func() { delete(entity.UserRenameHandlers, table) })
+
+		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--password=changed1234", "--username=mod-savefail-new", "mod-savefail"})
+		require.Error(t, err)
+		assert.True(t, entity.FindPassword(m.UserUID).Valid("changed1234"))
 
 		_, err = entity.FindSession(login.ID)
 		assert.Error(t, err)
