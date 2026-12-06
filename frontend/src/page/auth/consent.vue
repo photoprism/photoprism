@@ -166,7 +166,7 @@ export default {
     scopeLabel(scope) {
       const labels = {
         mcp: this.$gettext("Use PhotoPrism tools in this app"),
-        photos: this.$gettext("Search and view your photos"),
+        photos: this.$gettext("Search and view your photos, including their labels and people"),
         videos: this.$gettext("Search and view your videos"),
         albums: this.$gettext("View your albums"),
         favorites: this.$gettext("View your favorites"),

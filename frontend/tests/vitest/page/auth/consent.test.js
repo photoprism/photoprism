@@ -57,6 +57,14 @@ describe("page/auth/consent", () => {
     expect(wrapper.vm.canApprove).toBe(true);
   });
 
+  it("describes the photos scope with the labels and people of the pictures", () => {
+    const { wrapper } = mountConsent();
+
+    expect(wrapper.vm.scopeLabel({ name: "photos", available: true })).toBe("Search and view your photos, including their labels and people");
+    expect(wrapper.vm.scopeLabel({ name: "labels", available: true })).toBe("View your labels");
+    expect(wrapper.vm.scopeLabel({ name: "people", available: false })).toBe("View people (not available)");
+  });
+
   it("approves the selected scopes and follows the redirect", async () => {
     Mock.onPost("api/v1/oauth/consent").reply(200, consentResponse);
     Mock.onPost("api/v1/oauth/consent/approve", { request: "abc123", scopes: ["mcp"] }).reply(200, {
