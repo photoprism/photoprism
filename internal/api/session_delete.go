@@ -62,13 +62,9 @@ func DeleteSession(router *gin.RouterGroup) {
 		// Only sessions with an account that may manage all sessions can delete sessions by ref ID.
 		if rnd.IsRefID(id) {
 			// Name the client role in the audit log for a client session, since its grants are checked as well.
-			role := s.GetUserRole()
+			role := s.LogRole()
 
-			if s.IsClient() {
-				role = s.GetClientRole()
-			}
-
-			if !s.HasUser() || !s.GrantsAll(acl.ResourceSessions, acl.Permissions{acl.AccessAll, acl.ActionManage}) {
+			if !s.HasUser() || !s.GrantsAll(acl.ResourceSessions, acl.ManageAllPermissions) {
 				event.AuditErr([]string{clientIp, "session %s", "delete %s as %s", status.Denied}, s.RefID, acl.ResourceSessions.String(), role)
 				Abort(c, http.StatusForbidden, i18n.ErrForbidden)
 				return

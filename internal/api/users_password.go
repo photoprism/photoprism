@@ -57,7 +57,7 @@ func UpdateUserPassword(router *gin.RouterGroup) {
 		}
 
 		// Check whether the session has an account and may manage all user accounts.
-		isAdmin := s.HasUser() && s.GrantsAll(acl.ResourceUsers, acl.Permissions{acl.AccessAll, acl.ActionManage})
+		isAdmin := s.HasUser() && s.GrantsAll(acl.ResourceUsers, acl.ManageAllPermissions)
 		isSuperAdmin := isAdmin && s.GetUser().IsSuperAdmin()
 		uid := clean.UID(c.Param("uid"))
 

@@ -20,7 +20,7 @@ func userEmailChangeAllowed(s *entity.Session, isClusterJWT bool) bool {
 	case isClusterJWT:
 		return true
 	case s.NoUser():
-		return s.GrantsAll(acl.ResourceUsers, acl.Permissions{acl.AccessAll, acl.ActionManage})
+		return s.GrantsAll(acl.ResourceUsers, acl.ManageAllPermissions)
 	case s.GetUser().IsSuperAdmin():
 		return s.GrantsAny(acl.ResourceUsers, acl.Permissions{acl.ActionManage, acl.ActionUpdate})
 	default:

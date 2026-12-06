@@ -10,9 +10,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/tidwall/gjson"
 
+	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -303,5 +305,30 @@ func TestOAuthRevoke(t *testing.T) {
 		t.Logf("Header: %s", revokeResp.Header())
 		t.Logf("BODY: %s", revokeResp.Body.String())
 		assert.Equal(t, http.StatusOK, revokeResp.Code)
+	})
+}
+
+func TestRevokeActor(t *testing.T) {
+	t.Run("Client", func(t *testing.T) {
+		s := entity.SessionFixtures.Pointer("client_metrics")
+		role, actor := revokeActor(s)
+		assert.Equal(t, s.GetClientRole(), role)
+		assert.Equal(t, "client "+clean.LogQuote(s.GetClientInfo()), actor)
+	})
+	t.Run("ClientWithAccount", func(t *testing.T) {
+		s := entity.SessionFixtures.Pointer("alice_token")
+		role, actor := revokeActor(s)
+		assert.Equal(t, s.GetClientRole(), role)
+		assert.Equal(t, "client "+clean.LogQuote(s.GetClientInfo()), actor)
+	})
+	t.Run("User", func(t *testing.T) {
+		role, actor := revokeActor(entity.SessionFixtures.Pointer("alice"))
+		assert.Equal(t, acl.RoleAdmin, role)
+		assert.Equal(t, "user 'alice'", actor)
+	})
+	t.Run("Unknown", func(t *testing.T) {
+		role, actor := revokeActor(entity.NewSession(3600, 0))
+		assert.Equal(t, acl.RoleNone, role)
+		assert.Equal(t, "unknown "+acl.RoleNone.String(), actor)
 	})
 }
