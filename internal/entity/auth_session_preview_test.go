@@ -176,6 +176,16 @@ func TestUser_RevokeSessions_PreviewToken(t *testing.T) {
 
 		assert.Equal(t, u.PreviewToken, PreviewToken.Get(app.ID))
 	})
+	t.Run("WebLoginDisabledKeepsPreviewToken", func(t *testing.T) {
+		u := newPreviewTestUser(t, "preview-revoke-nologin")
+		app := newPreviewTestSession(t, u, authn.ProviderApplication)
+
+		u.CanLogin = false
+		u.RevokeDerivedSessions(nil)
+
+		assert.Equal(t, u.PreviewToken, PreviewToken.Get(app.ID))
+		assert.False(t, InvalidPreviewToken(u.PreviewToken))
+	})
 }
 
 func TestUser_releasePreviewTokens(t *testing.T) {
