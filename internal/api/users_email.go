@@ -10,12 +10,12 @@ import (
 	"github.com/photoprism/photoprism/pkg/clean"
 )
 
-// userEmailChangeAllowed checks if the session may change account email addresses: the cluster service principal,
-// a session without an account that manages all accounts, or an account session granted to manage user accounts,
-// or to update them for a super admin.
-func userEmailChangeAllowed(s *entity.Session, isClusterJWT bool) bool {
+// userEmailChangeAllowed checks if the session may change account email addresses: only in an update that may change
+// admin-level fields (byAdmin), and for the cluster service principal, a session without an account that manages
+// all accounts, or an account session granted to manage user accounts, or to update them for a super admin.
+func userEmailChangeAllowed(s *entity.Session, isClusterJWT, byAdmin bool) bool {
 	switch {
-	case s == nil:
+	case s == nil || !byAdmin:
 		return false
 	case isClusterJWT:
 		return true

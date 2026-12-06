@@ -156,8 +156,14 @@ func UpdateUser(router *gin.RouterGroup) {
 
 		previousEmail, wasDeleted := m.UserEmail, m.IsDeleted()
 
-		// Only sessions that may manage user accounts can change email addresses.
-		if !userEmailChangeAllowed(s, isClusterJWT) {
+		// Admin-level fields require a session that manages all accounts without an account of its own, or an admin
+		// account and a session granted to update accounts. Super-admin-level fields also require a super admin account
+		// or the cluster JWT, which u.IsSuperAdmin() cannot reflect.
+		byAdmin := userUpdateByAdmin(s, isClusterJWT, isAdmin)
+
+		// Only sessions that may manage user accounts can change email addresses; a refused change is logged and never
+		// saved.
+		if !userEmailChangeAllowed(s, isClusterJWT, byAdmin) {
 			if email := f.Email(); email != "" && email != m.UserEmail {
 				event.AuditWarn([]string{ClientIP(c), "session %s", "users", "%s", "change email", status.Denied}, s.RefID, clean.LogQuote(m.UserName))
 			}
@@ -165,11 +171,7 @@ func UpdateUser(router *gin.RouterGroup) {
 			f.UserEmail = ""
 		}
 
-		// Persist form values. Admin-level fields require a session that manages all accounts without an
-		// account of its own, or an admin account and a session granted to update accounts. Super-admin-level
-		// fields also require a super admin account or the cluster JWT, which u.IsSuperAdmin() cannot reflect.
-		byAdmin := isClusterJWT || isAdmin && s.NoUser() || u.IsAdmin() && s.GrantsAny(acl.ResourceUsers, acl.Permissions{acl.ActionManage, acl.ActionUpdate})
-
+		// Persist form values.
 		if err = m.SaveForm(f, u, byAdmin, isClusterJWT); err != nil {
 			event.AuditErr([]string{ClientIP(c), "session %s", "users", "%s", "update", status.Error(err)}, s.RefID, clean.LogQuote(m.UserName))
 			AbortSaveFailed(c)
@@ -207,4 +209,19 @@ func UpdateUser(router *gin.RouterGroup) {
 
 		c.JSON(http.StatusOK, m)
 	})
+}
+
+// userUpdateByAdmin checks if a user update may change admin-level fields: the cluster service principal, a session
+// without an account that manages all accounts, or an admin account with a session granted to manage or update accounts.
+func userUpdateByAdmin(s *entity.Session, isClusterJWT, isAdmin bool) bool {
+	switch {
+	case s == nil:
+		return false
+	case isClusterJWT:
+		return true
+	case isAdmin && s.NoUser():
+		return true
+	default:
+		return s.GetUser().IsAdmin() && s.GrantsAny(acl.ResourceUsers, acl.Permissions{acl.ActionManage, acl.ActionUpdate})
+	}
 }
