@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"path/filepath"
 	"time"
@@ -100,14 +101,14 @@ func FolderCover(router *gin.RouterGroup) {
 
 		var thumbnail string
 
-		if conf.ThumbUncached() {
-			thumbnail, err = thumb.FromFile(fileName, f.FileHash, conf.ThumbCachePath(), size.Width, size.Height, f.FileOrientation, size.Options...)
-		} else {
-			thumbnail, err = thumb.FromCache(fileName, f.FileHash, conf.ThumbCachePath(), size.Width, size.Height, size.Options...)
-		}
+		thumbnail, err = thumbFile(conf, conf.ThumbUncached(), fileName, f.FileHash, size, f.FileOrientation)
 
 		if err != nil {
-			log.Errorf("%s: %s in %s", folderCover, clean.Error(err), clean.Log(f.FileName))
+			if errors.Is(err, thumb.ErrNotCached) {
+				log.Debugf("%s: %s in %s", folderCover, clean.Error(err), clean.Log(f.FileName))
+			} else {
+				log.Errorf("%s: %s in %s", folderCover, clean.Error(err), clean.Log(f.FileName))
+			}
 			c.Data(http.StatusOK, "image/svg+xml", folderIconSvg)
 			return
 		} else if thumbnail == "" {

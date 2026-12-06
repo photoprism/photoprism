@@ -48,13 +48,6 @@ func SharePreview(router *gin.RouterGroup) {
 		}
 
 		thumbPath := path.Join(conf.ThumbCachePath(), "share")
-
-		if err := fs.MkdirAll(thumbPath); err != nil {
-			log.Errorf("share: %s (create preview path)", clean.Error(err))
-			c.Redirect(http.StatusTemporaryRedirect, conf.SitePreview())
-			return
-		}
-
 		previewFilename := filepath.Join(thumbPath, shared+fs.ExtJpeg)
 
 		expires := entity.Now().Add(-1 * time.Hour)
@@ -74,6 +67,19 @@ func SharePreview(router *gin.RouterGroup) {
 			return
 		} else if err := os.Remove(previewFilename); err != nil {
 			log.Errorf("share: could not remove old preview of %s", clean.Log(shared))
+			c.Redirect(http.StatusTemporaryRedirect, conf.SitePreview())
+			return
+		}
+
+		// Without sufficient storage, nothing is written to the cache and the default preview is used.
+		if conf.InsufficientStorage() {
+			log.Debugf("share: preview for %s not created, insufficient storage", clean.Log(shared))
+			c.Redirect(http.StatusTemporaryRedirect, conf.SitePreview())
+			return
+		}
+
+		if err := fs.MkdirAll(thumbPath); err != nil {
+			log.Errorf("share: %s (create preview path)", clean.Error(err))
 			c.Redirect(http.StatusTemporaryRedirect, conf.SitePreview())
 			return
 		}

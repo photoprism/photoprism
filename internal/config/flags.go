@@ -269,7 +269,7 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.Float64Flag{
 			Name:    "storage-free",
-			Usage:   "minimum free storage in `PERCENT` required for indexing, importing, and uploads (1-99; -1 to disable)",
+			Usage:   "minimum free storage in `PERCENT` required for indexing, importing, uploads, and on-demand thumbnails (1-99; -1 to disable)",
 			Value:   DefaultStorageFree,
 			EnvVars: EnvVars("STORAGE_FREE"),
 		}}, {
@@ -423,7 +423,7 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.Uint64Flag{
 			Name:    "files-quota",
-			Usage:   "maximum total size of all indexed files in `GB` (0 for unlimited)",
+			Usage:   "maximum total size of all indexed files in `GB`, above which indexing, imports, uploads, and on-demand thumbnails stop (0 for unlimited)",
 			EnvVars: EnvVars("FILES_QUOTA"),
 		}}, {
 		Flag: &cli.PathFlag{
