@@ -20,6 +20,11 @@ export class Settings extends Model {
       values.maps.style = "";
     }
 
+    // A saved "videos" start page opens Media and is stored as such with the next change to a UI setting.
+    if (values.ui?.startPage === "videos") {
+      values.ui.startPage = "media";
+    }
+
     super.setValues(values, scalarOnly);
 
     return this;

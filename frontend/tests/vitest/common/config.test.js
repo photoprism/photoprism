@@ -430,7 +430,7 @@ describe("common/config", () => {
       ["browse", {}, "browse"],
       ["albums", { albums: true }, "albums"],
       ["media", { videos: true }, "media"],
-      ["videos", { videos: true }, "videos"],
+      ["videos", { videos: true }, "media"],
       ["people", { people: true, edit: true }, "people"],
       ["favorites", { favorites: true }, "favorites"],
       ["places", { places: true }, "places"],
