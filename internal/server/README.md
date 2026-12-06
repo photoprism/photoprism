@@ -59,7 +59,7 @@
   - Global `ReadTimeout` / `WriteTimeout` remain disabled to avoid breaking large transfers.
 - WebDAV response behavior:
   - Successful Basic and token authentication uses the entity-owned one-minute user cache. Account saves invalidate that user's WebDAV and general session entries together; other users stay cached. Path edits retain the normal privilege-change and session-revocation policy. Authentication snapshots the cache generation before lookup and skips stale cache writes after an intervening invalidation, without interrupting in-flight requests.
-  - Edition COPY/MOVE handlers validate destinations with `WebDAVDestinationStatus` before serving the operation. Collection prefixes and configured account paths apply to URL-decoded, canonical destinations; source-path and role checks remain in the edition handlers.
+  - Edition COPY/MOVE handlers validate destinations with `WebDAVDestinationStatus` before serving the operation. Collection prefixes and configured account paths apply to URL-decoded, canonical destinations; source-path and role checks remain in the edition handlers, which check the method against the role with `WebDAVRolePermits`.
   - Built-in security middleware skips browser-document headers (`Content-Security-Policy`, `X-Frame-Options`) on `/originals` and `/import` paths.
   - PROPFIND `207 Multi-Status` responses normalize XML media type to `application/xml; charset=utf-8`.
   - Request errors go to the console-only system log (`event.System*`), not the browser log stream, since `x/net/webdav` embeds absolute server paths in its messages. A `MKCOL` on an existing collection is a benign sync-client probe: it returns 405 and is logged at debug rather than as an error.
