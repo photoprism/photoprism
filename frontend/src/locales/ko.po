@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-06 05:28+0000\n"
+"PO-Revision-Date: 2026-12-06 13:09+0000\n"
 "Last-Translator: \n"
 "Language-Team: Korean <https://translate.photoprism.app/projects/photoprism/frontend/ko/>\n"
 "Language: ko\n"
@@ -3797,7 +3797,7 @@ msgstr "검색 필터"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr ""
+msgstr "사진과 동영상을 검색하고 확인하며, 여기에 포함된 태그, 인물, 위치 및 파일 이름도 함께 확인할 수 있습니다."
 
 #: src/page/discover.vue:13
 msgid "Season"
@@ -4830,7 +4830,7 @@ msgstr "내 추억 보기"
 
 #: src/page/auth/consent.vue:174
 msgid "View your place albums and exact coordinates"
-msgstr ""
+msgstr "장소 앨범과 정확한 좌표를 확인하세요"
 
 #: src/model/cluster-instance.js:36 src/options/auth.js:10
 msgid "Viewer"

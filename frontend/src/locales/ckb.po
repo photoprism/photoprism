@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-06 05:28+0000\n"
+"PO-Revision-Date: 2026-12-06 13:09+0000\n"
 "Last-Translator: \n"
 "Language-Team: Kurdish <https://translate.photoprism.app/projects/photoprism/frontend/ku/>\n"
 "Language: ckb\n"
@@ -3797,7 +3797,7 @@ msgstr "پارێزەرەکانی گەڕان"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr ""
+msgstr "وێنە و ڤیدیۆکانت بگەڕێ و بیانبینە، لەگەڵ تاگەکان، کەسەکان، شوێنەکان و ناوی فایلەکانیان."
 
 #: src/page/discover.vue:13
 msgid "Season"
@@ -4830,7 +4830,7 @@ msgstr "سەیری ساتەکانت بکە"
 
 #: src/page/auth/consent.vue:174
 msgid "View your place albums and exact coordinates"
-msgstr ""
+msgstr "سەیری ئەلبومەکانی شوێنەکەت و هەماهەنگییە وردەکانی بکە"
 
 #: src/model/cluster-instance.js:36 src/options/auth.js:10
 msgid "Viewer"

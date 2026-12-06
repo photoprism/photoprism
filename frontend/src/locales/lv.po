@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-06 05:28+0000\n"
+"PO-Revision-Date: 2026-12-06 13:09+0000\n"
 "Last-Translator: \n"
 "Language-Team: none\n"
 "Language: lv\n"
@@ -3793,7 +3793,7 @@ msgstr "Meklēšanas filtri"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr ""
+msgstr "Meklējiet un apskatiet savas fotogrāfijas un videoklipus, tostarp to atzīmes, cilvēkus, atrašanās vietas un failu nosaukumus"
 
 #: src/page/discover.vue:13
 msgid "Season"
@@ -4826,7 +4826,7 @@ msgstr "Apskatiet savus mirkļus"
 
 #: src/page/auth/consent.vue:174
 msgid "View your place albums and exact coordinates"
-msgstr ""
+msgstr "Apskatiet savus vietu albumus un precīzās koordinātes"
 
 #: src/model/cluster-instance.js:36 src/options/auth.js:10
 msgid "Viewer"

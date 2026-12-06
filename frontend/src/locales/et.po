@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-06 05:28+0000\n"
+"PO-Revision-Date: 2026-12-06 13:09+0000\n"
 "Last-Translator: \n"
 "Language: et\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -3794,7 +3794,7 @@ msgstr "Otsingufiltrid"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr ""
+msgstr "Otsi ja vaata oma fotosid ja videoid, sealhulgas nende sildid, inimesed, asukohad ja failinimed"
 
 #: src/page/discover.vue:13
 msgid "Season"
@@ -4827,7 +4827,7 @@ msgstr "Vaata oma hetki"
 
 #: src/page/auth/consent.vue:174
 msgid "View your place albums and exact coordinates"
-msgstr ""
+msgstr "Vaata oma asukoha albumeid ja täpseid koordinaate"
 
 #: src/model/cluster-instance.js:36 src/options/auth.js:10
 msgid "Viewer"
