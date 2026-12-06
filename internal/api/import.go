@@ -139,9 +139,14 @@ func StartImport(router *gin.RouterGroup) {
 		}
 
 		// Add imported files to albums if allowed.
-		if len(frm.Albums) > 0 && uploadAlbumsAllowed(s) {
+		switch {
+		case len(frm.Albums) == 0:
+			// Do nothing.
+		case albumChangesAllowed(s):
 			opt.Albums = uploadAlbums(c, s, frm.Albums)
 			log.Debugf("import: adding files to album %s", clean.Log(txt.JoinAnd(opt.Albums)))
+		default:
+			auditAlbumChangesSkipped(c, s, "import files")
 		}
 
 		// Set user UID if known.

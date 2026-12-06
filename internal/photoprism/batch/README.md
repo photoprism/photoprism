@@ -1,6 +1,6 @@
 ## PhotoPrism — Batch Edit Package
 
-**Last Updated:** October 26, 2026
+**Last Updated:** December 6, 2026
 
 ### Overview
 
@@ -33,7 +33,8 @@ The `internal/photoprism/batch` package implements the form schema (`PhotosForm`
 ### Architecture & Request Flows
 
 1. The router registers `BatchPhotosEdit` (`internal/api/batch_photos_edit.go`) under `/api/v1/batch/photos/edit`.
-2. The handler authenticates via `Auth(..., acl.ResourcePhotos, acl.ActionUpdate)` before accepting JSON payloads shaped like `batch.PhotosRequest { photos: [], values: {} }`.
+2. The handler authenticates via `AuthAccess(..., acl.ResourcePhotos, acl.ActionUpdate, acl.Permissions{acl.AccessAll})` before accepting JSON payloads shaped like `batch.PhotosRequest { photos: [], values: {} }`.
+   Album changes in `values.Albums` follow the same rule as uploads and imports (`albumChangesAllowed`): the session needs a user account, and permission and scope to create or upload to albums. Otherwise the handler drops the album changes with an audit warning and saves the other values.
 3. The handler always reuses the ordered `search.BatchPhotos` results when serializing the `models` array so every response mirrors the original selection and exposes the full `search.Photo` schema (thumbnail hashes, files, etc.) required by the lightbox.
 4. After persisting updates, the handler issues a follow-up `query.PhotoPreloadByUIDs` call so `batch.PrepareAndSavePhotos` gets hydrated entities for album/label mutations without disrupting the frontend-facing payload.
 5. `batch.PrepareAndSavePhotos` iterates over the preloaded entities, applies requested album/label changes, builds `PhotoSaveRequest` instances via `batch.NewPhotoSaveRequest`, and persists the updates before returning a summary (requests, results, updated count, `MutationStats`) to the API layer.
@@ -128,7 +129,7 @@ The SPA consumes the endpoint through a dedicated REST model, dialog component, 
 
 ### Gating & Configuration
 
-- ACL: only sessions allowed to `update` the `photos` resource may call this endpoint. That includes administrators and contributors with write access; read-only tokens fail early.
+- ACL: only sessions allowed to `update` the `photos` resource with `access_all` may call this endpoint; read-only tokens fail early. Album changes additionally require `albumChangesAllowed`, and any other caller of `PrepareAndSavePhotos` must drop `values.Albums` itself unless the rule holds, since the package takes no session.
 - Selection limits: `search.BatchPhotos` caps the request using `form.SearchPhotos.MaxResults` (default 5,000) to prevent runaway updates, and the ordered list returned there is reused verbatim for the API response so we avoid desynchronizing the frontend selection.
 - Workers: clearing `CheckedAt` ensures the metadata worker (`internal/workers/meta`) and downstream indexers revisit the files within the configured worker interval (default 10–20 minutes).
 - Environment flags: standard safety toggles (`PHOTOPRISM_READONLY`, maintenance mode, etc.) still apply because the handler runs in the main API process.
