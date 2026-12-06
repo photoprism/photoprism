@@ -11,23 +11,23 @@ msgstr ""
 "X-Generator: Weblate 2026.11.2\n"
 "Generated-By: easygettext\n"
 
-#: src/locales.js:461
+#: src/locales.js:485
 msgid "%d entries added to %s"
 msgstr "%d merkintöjä lisätty %s"
 
-#: src/locales.js:463
+#: src/locales.js:487
 msgid "%d entries removed from %s"
 msgstr "%d merkinnät poistettu %s"
 
-#: src/locales.js:485
+#: src/locales.js:509
 msgid "%d files uploaded in %d s"
 msgstr "%d tiedostoa ladattu %d s aikana"
 
-#: src/locales.js:401
+#: src/locales.js:425
 msgid "%s already exists"
 msgstr "%s on jo olemassa"
 
-#: src/locales.js:495
+#: src/locales.js:519
 msgid "%s has been restored"
 msgstr "%s on palautettu"
 
@@ -55,7 +55,7 @@ msgstr "%{n} albumia löydetty"
 msgid "%{n} folders found"
 msgstr "%{n} kansiota löydetty"
 
-#: src/page/labels.vue:941
+#: src/page/labels.vue:914
 msgid "%{n} labels found"
 msgstr "%{n} tunnistetta löydetty"
 
@@ -80,11 +80,11 @@ msgstr "%{s} on liian pitkä"
 msgid "%{s} is too short"
 msgstr "%{s} on liian lyhyt"
 
-#: src/options/options.js:429
+#: src/options/options.js:443
 msgid "1 hour"
 msgstr "1 tunti"
 
-#: src/options/options.js:431
+#: src/options/options.js:445
 msgid "12 hours"
 msgstr "12 tuntia"
 
@@ -107,7 +107,7 @@ msgstr "2FA"
 msgid "3rd-party software packages"
 msgstr "Kolmannen osapuolen ohjelmistopaketit"
 
-#: src/options/options.js:430
+#: src/options/options.js:444
 msgid "4 hours"
 msgstr "4 tuntia"
 
@@ -115,7 +115,7 @@ msgstr "4 tuntia"
 msgid "A click will copy it to your clipboard."
 msgstr "Napsauttamalla sitä voit kopioida sen leikepöydälle."
 
-#: src/locales.js:451
+#: src/locales.js:475
 msgid "A migration is in progress"
 msgstr "Siirto on käynnissä"
 
@@ -123,7 +123,7 @@ msgstr "Siirto on käynnissä"
 msgid "A new version of %{s} is available:"
 msgstr "Uusi versio %{s}:stä on saatavilla:"
 
-#: src/locales.js:308
+#: src/locales.js:332
 msgid "AM"
 msgstr "AM"
 
@@ -169,7 +169,7 @@ msgstr "Esteettömyys"
 #: src/component/navigation.vue:578 src/component/user/edit/dialog.vue:26
 #: src/component/auth/menu.vue:14 src/component/navigation.vue:698
 #: src/component/navigation.vue:887 src/component/service/upload.vue:25
-#: src/locales.js:358 src/model/service.js:86 src/model/user.js:152
+#: src/locales.js:382 src/model/service.js:86 src/model/user.js:152
 #: src/page/settings.vue:112 src/page/settings/general.vue:409
 msgid "Account"
 msgstr "Tili"
@@ -179,16 +179,16 @@ msgid "Account Group Mappings"
 msgstr "Tiliryhmien vastaavuudet"
 
 #: src/component/user/add/dialog.vue:292 src/component/user/add/dialog.vue:306
-#: src/component/service/add.vue:137 src/locales.js:464
+#: src/component/service/add.vue:137 src/locales.js:488
 msgid "Account created"
 msgstr "Tili luotu"
 
 #: src/component/user/remove/dialog.vue:63 src/component/service/remove.vue:74
-#: src/locales.js:466
+#: src/locales.js:490
 msgid "Account deleted"
 msgstr "Tili poistettu"
 
-#: src/locales.js:411
+#: src/locales.js:435
 msgid "Account not found"
 msgstr "Tiliä ei löydy"
 
@@ -196,7 +196,7 @@ msgstr "Tiliä ei löydy"
 msgid "Account restored"
 msgstr "Tili palautettu"
 
-#: src/locales.js:465
+#: src/locales.js:489
 msgid "Account saved"
 msgstr "Tallennettu tili"
 
@@ -204,7 +204,7 @@ msgstr "Tallennettu tili"
 #: src/component/navigation.vue:196 src/component/navigation.vue:461
 #: src/page/cluster/nodes.vue:92 src/component/client/edit/dialog.vue:56
 #: src/page/admin/clients.vue:85 src/page/admin/clients.vue:218
-#: src/locales.js:359
+#: src/locales.js:383
 msgid "Accounts"
 msgstr "Tilit"
 
@@ -226,15 +226,15 @@ msgstr "Toiminnot"
 msgid "Activate"
 msgstr "Aktivoi"
 
-#: src/locales.js:237
+#: src/locales.js:261
 msgid "Activate to remove sorting."
 msgstr "Aktivoi lajittelun poistamiseksi."
 
-#: src/locales.js:239
+#: src/locales.js:263
 msgid "Activate to sort ascending."
 msgstr "Aktivoi lajittelu nousevaan suuntaan."
 
-#: src/locales.js:238
+#: src/locales.js:262
 msgid "Activate to sort descending."
 msgstr "Aktivoi lajittelemaan alenevasti."
 
@@ -243,7 +243,7 @@ msgid "Activation Code"
 msgstr "Aktivointikoodi"
 
 #: src/component/navigation.vue:280 src/component/navigation.vue:431
-#: src/page/admin.vue:88 src/locales.js:375
+#: src/page/admin.vue:88 src/locales.js:399
 msgid "Activity"
 msgstr "Toiminta"
 
@@ -337,7 +337,7 @@ msgid "Adjust Location"
 msgstr "Säädä sijaintia"
 
 #: src/model/cluster-instance.js:28 src/options/admin.js:35
-#: src/common/util.js:1021 src/options/auth.js:6
+#: src/common/util.js:1015 src/options/auth.js:6
 msgid "Admin"
 msgstr "Admin"
 
@@ -345,15 +345,15 @@ msgstr "Admin"
 msgid "Advanced"
 msgstr "Lisäasetukset"
 
-#: src/options/options.js:439
+#: src/options/options.js:453
 msgid "After 1 day"
 msgstr "1 päivän kuluttua"
 
-#: src/options/options.js:440
+#: src/options/options.js:454
 msgid "After 3 days"
 msgstr "3 päivän kuluttua"
 
-#: src/options/options.js:441
+#: src/options/options.js:455
 msgid "After 7 days"
 msgstr "7 päivän kuluttua"
 
@@ -361,11 +361,11 @@ msgstr "7 päivän kuluttua"
 msgid "After entering your password for confirmation, you can set up two-factor authentication with a compatible authenticator app or device:"
 msgstr "Kun olet antanut salasanasi vahvistusta varten, voit määrittää kaksivaiheisen todennuksen yhteensopivalla todennussovelluksella tai -laitteella:"
 
-#: src/options/options.js:443
+#: src/options/options.js:457
 msgid "After one month"
 msgstr "Yhden kuukauden kuluttua"
 
-#: src/options/options.js:445
+#: src/options/options.js:459
 msgid "After one year"
 msgstr "Vuoden kuluttua"
 
@@ -373,11 +373,11 @@ msgstr "Vuoden kuluttua"
 msgid "After selecting pictures from search results, you can add them to an album using the context menu."
 msgstr "Kun olet valinnut kuvia hakutuloksista, voit lisätä ne albumiin kontekstivalikon avulla."
 
-#: src/options/options.js:444
+#: src/options/options.js:458
 msgid "After two months"
 msgstr "Kahden kuukauden kuluttua"
 
-#: src/options/options.js:442
+#: src/options/options.js:456
 msgid "After two weeks"
 msgstr "Kahden viikon kuluttua"
 
@@ -385,7 +385,7 @@ msgstr "Kahden viikon kuluttua"
 msgid "Album"
 msgstr "Albumi"
 
-#: src/locales.js:455
+#: src/locales.js:479
 msgid "Album %s deleted"
 msgstr "Albumi %s poistettu"
 
@@ -393,11 +393,11 @@ msgstr "Albumi %s poistettu"
 msgid "Album Backups"
 msgstr "Albumin varmuuskopiot"
 
-#: src/locales.js:456
+#: src/locales.js:480
 msgid "Album contents cloned"
 msgstr "Albumin sisältö kloonattu"
 
-#: src/locales.js:453 src/page/albums.vue:1225
+#: src/locales.js:477 src/page/albums.vue:1225
 msgid "Album created"
 msgstr "Albumi luotu"
 
@@ -405,27 +405,27 @@ msgstr "Albumi luotu"
 msgid "Album deleted"
 msgstr "Albumi poistettu"
 
-#: src/locales.js:416
+#: src/locales.js:440
 msgid "Album not found"
 msgstr "Albumia ei löydy"
 
-#: src/locales.js:454
+#: src/locales.js:478
 msgid "Album saved"
 msgstr "Albumi tallennettu"
 
 #: src/app/routes.js:346 src/component/album/toolbar.vue:118
 #: src/component/lightbox/sidebar.vue:286 src/component/navigation.vue:197
 #: src/component/navigation.vue:734 src/component/photo/batch-edit.vue:428
-#: src/component/photo/edit/info.vue:107 src/options/options.js:261
+#: src/component/photo/edit/info.vue:107 src/options/options.js:275
 #: src/page/settings/collections.vue:113 src/page/settings/general.vue:81
 msgid "Albums"
 msgstr "Albumit"
 
-#: src/component/album/clipboard.vue:194 src/locales.js:492
+#: src/component/album/clipboard.vue:194 src/locales.js:516
 msgid "Albums deleted"
 msgstr "Albumit poistettu"
 
-#: src/locales.js:248
+#: src/locales.js:272
 msgid "All"
 msgstr "Kaikki"
 
@@ -433,7 +433,7 @@ msgstr "Kaikki"
 msgid "All %{n} albums loaded"
 msgstr "Kaikki %{n} albumia ladattu"
 
-#: src/page/labels.vue:745
+#: src/page/labels.vue:718
 msgid "All %{n} labels loaded"
 msgstr "Kaikki %{n} tunnistetta ladattu"
 
@@ -543,13 +543,13 @@ msgstr "Korkeus"
 msgid "Altitude (m)"
 msgstr "Korkeus (m)"
 
-#: src/app/routes.js:427 src/common/util.js:961
+#: src/app/routes.js:427 src/common/util.js:955
 #: src/component/photo/batch-edit.vue:68 src/component/photo/batch-edit.vue:127
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
 #: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
-#: src/component/photo/view/mosaic.vue:68 src/options/options.js:368
+#: src/component/photo/view/mosaic.vue:68 src/options/options.js:382
 msgid "Animated"
 msgstr "Animoitu"
 
@@ -566,11 +566,11 @@ msgid "Any private photos and videos remain private and won't be shared."
 msgstr "Kaikki yksityiset kuvat ja videot pysyvät yksityisinä, eikä niitä jaeta."
 
 #: src/page/admin/sessions.vue:134 src/component/cluster/node/overview.vue:23
-#: src/page/admin/sessions.vue:174 src/locales.js:381 src/options/auth.js:49
+#: src/page/admin/sessions.vue:174 src/locales.js:405 src/options/auth.js:49
 msgid "Application"
 msgstr "Hakemus"
 
-#: src/locales.js:382
+#: src/locales.js:406
 msgid "Applications"
 msgstr "Sovellukset"
 
@@ -650,12 +650,12 @@ msgstr "Tekijä"
 msgid "Aspect Ratio"
 msgstr "Kuvasuhde"
 
-#: src/locales.js:365
+#: src/locales.js:389
 msgid "Attributes"
 msgstr "Attribuutit"
 
-#: src/app/routes.js:420 src/common/util.js:959
-#: src/component/navigation.vue:254 src/options/options.js:364
+#: src/app/routes.js:420 src/common/util.js:953
+#: src/component/navigation.vue:254 src/options/options.js:378
 msgid "Audio"
 msgstr "Audio"
 
@@ -670,11 +670,11 @@ msgstr "Audio"
 #: src/page/admin/sessions.vue:154 src/page/admin/sessions.vue:297
 #: src/page/admin/users.vue:306 src/component/user/edit/dialog.vue:192
 #: src/page/admin/sessions.vue:295 src/page/admin/users.vue:290
-#: src/locales.js:360
+#: src/locales.js:384
 msgid "Authentication"
 msgstr "Tunnistus"
 
-#: src/common/util.js:981
+#: src/common/util.js:975
 msgid "Auto"
 msgstr "Auto"
 
@@ -695,7 +695,7 @@ msgstr "Takaisin alkuun"
 msgid "Backup"
 msgstr "Varmuuskopiointi"
 
-#: src/locales.js:219
+#: src/locales.js:243
 msgid "Badge"
 msgstr "Merkki"
 
@@ -708,7 +708,7 @@ msgstr "Merkki"
 msgid "Base Path"
 msgstr "Peruspolku"
 
-#: src/common/util.js:1015
+#: src/common/util.js:1009
 msgid "Batch"
 msgstr "Erä"
 
@@ -740,15 +740,15 @@ msgstr "Biografia"
 msgid "Birth Date"
 msgstr "Syntymäaika"
 
-#: src/options/options.js:464
+#: src/options/options.js:478
 msgid "Black"
 msgstr "Musta"
 
-#: src/options/options.js:460
+#: src/options/options.js:474
 msgid "Blue"
 msgstr "Sininen"
 
-#: src/options/options.js:461
+#: src/options/options.js:475
 msgid "Brown"
 msgstr "Ruskea"
 
@@ -757,7 +757,7 @@ msgstr "Ruskea"
 msgid "Browse"
 msgstr "Selaa"
 
-#: src/locales.js:305
+#: src/locales.js:329
 msgid "Browse Files"
 msgstr "Selaa tiedostoja"
 
@@ -765,11 +765,11 @@ msgstr "Selaa tiedostoja"
 msgid "Browse Pictures"
 msgstr "Selaa kuvia"
 
-#: src/options/options.js:470
+#: src/options/options.js:484
 msgid "Bug Report"
 msgstr "Ilmoita virheestä"
 
-#: src/locales.js:443
+#: src/locales.js:467
 msgid "Busy, please try again later"
 msgstr "Varattu, yritä myöhemmin uudelleen"
 
@@ -782,7 +782,7 @@ msgid "By using the software and services we provide, you agree to our terms of 
 msgstr "Käyttämällä tarjoamiamme ohjelmistoja ja palveluita hyväksyt käyttöehtomme, tietosuojakäytäntömme ja käytännesääntömme."
 
 #: src/app/routes.js:359 src/component/navigation.vue:396
-#: src/options/options.js:267 src/page/settings/collections.vue:173
+#: src/options/options.js:281 src/page/settings/collections.vue:173
 #: src/page/settings/general.vue:156
 msgid "Calendar"
 msgstr "Kalenteri"
@@ -798,7 +798,7 @@ msgstr "Kamera"
 msgid "Camera Serial"
 msgstr "Kameran sarjanumero"
 
-#: src/locales.js:414
+#: src/locales.js:438
 msgid "Camera not found"
 msgstr "Kameraa ei löydy"
 
@@ -811,8 +811,8 @@ msgid "Can't load more, limit reached"
 msgstr "Ei voi ladata enempää, raja saavutettu"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:642
-#: src/page/labels.vue:662 src/page/library/browse.vue:331
+#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
 #: src/page/people/recognized.vue:526
@@ -844,17 +844,17 @@ msgstr "Ei voi valita enempää kohteita"
 #: src/component/service/upload.vue:57 src/component/settings/apps.vue:157
 #: src/component/settings/passcode.vue:107
 #: src/component/settings/passcode.vue:148
-#: src/component/settings/password.vue:91 src/locales.js:225
+#: src/component/settings/password.vue:91 src/locales.js:249
 #: src/page/auth/login.vue:133 src/page/connect.vue:36
 #: src/page/library/import.vue:61 src/page/library/index.vue:61
 msgid "Cancel"
 msgstr "Peruuta"
 
-#: src/common/util.js:1199 src/common/util.js:1206
+#: src/common/util.js:1193 src/common/util.js:1200
 msgid "Cannot copy to clipboard"
 msgstr "Ei voi kopioida leikepöydälle"
 
-#: src/common/util.js:1003 src/component/lightbox/sidebar.vue:808
+#: src/common/util.js:997 src/component/lightbox/sidebar.vue:808
 #: src/component/photo/batch-edit.vue:175
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
@@ -867,7 +867,7 @@ msgstr "Kuvateksti"
 msgid "Cards"
 msgstr "Kortit"
 
-#: src/locales.js:285
+#: src/locales.js:309
 msgid "Carousel slide {0} of {1}"
 msgstr "Karusellin slide {0} of {1}"
 
@@ -913,7 +913,7 @@ msgstr "Muuta yksityisyyden tilaa"
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
 #: src/component/photo/batch-edit.vue:1467
-#: src/component/photo/edit/details.vue:670 src/locales.js:399
+#: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
 msgstr "Muutoksia ei voitu tallentaa"
@@ -931,7 +931,7 @@ msgstr "Muutoksia ei voitu tallentaa"
 #: src/component/photo/batch-edit.vue:1499
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
 #: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:452 src/page/albums.vue:1228 src/page/people/new.vue:814
+#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -968,7 +968,7 @@ msgstr "Siivous"
 msgid "Clear"
 msgstr "Kirkas"
 
-#: src/locales.js:293
+#: src/locales.js:317
 msgid "Clear {0}"
 msgstr "Tyhjennä {0}"
 
@@ -1012,7 +1012,7 @@ msgstr "Asiakkaat"
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
 #: src/component/share/dialog.vue:114 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:119
-#: src/locales.js:221 src/page/library/errors.vue:105
+#: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
 msgstr "Sulje"
 
@@ -1101,12 +1101,12 @@ msgstr "Ota yhteyttä"
 msgid "Contact Us"
 msgstr "Ota yhteyttä"
 
-#: src/page/albums.vue:239 src/page/labels.vue:112
+#: src/page/albums.vue:239 src/page/labels.vue:116
 #: src/page/people/recognized.vue:140
 msgid "Contains %{n} pictures."
 msgstr "Sisältää %{n} kuvaa."
 
-#: src/page/albums.vue:236 src/page/labels.vue:109
+#: src/page/albums.vue:236 src/page/labels.vue:113
 #: src/page/people/recognized.vue:137
 msgid "Contains one picture."
 msgstr "Sisältää yhden kuvan."
@@ -1136,7 +1136,7 @@ msgstr "Avustaja"
 msgid "Converting"
 msgstr "Muunnetaan"
 
-#: src/common/util.js:1192
+#: src/common/util.js:1186
 msgid "Copied to clipboard"
 msgstr "Kopioitu leikepöydälle"
 
@@ -1151,7 +1151,7 @@ msgstr "Kopio"
 msgid "Copy the new client secret and keep it in a safe place, as you will not be able to see it again:"
 msgstr "Kopioi uusi asiakassalaisuus ja säilytä se turvallisessa paikassa, sillä et voi enää nähdä sitä:"
 
-#: src/locales.js:477
+#: src/locales.js:501
 msgid "Copying files from %s"
 msgstr "Tiedostojen kopiointi %s"
 
@@ -1163,11 +1163,11 @@ msgstr "Tiedostojen kopiointi %s"
 msgid "Copyright"
 msgstr "Tekijänoikeus"
 
-#: src/locales.js:400
+#: src/locales.js:424
 msgid "Could not be deleted"
 msgstr "Ei voitu poistaa"
 
-#: src/locales.js:431
+#: src/locales.js:455
 msgid "Could not connect, please try again"
 msgstr "Yhteyttä ei saatu muodostettua, yritä uudelleen"
 
@@ -1215,7 +1215,7 @@ msgstr "Luotu"
 msgid "Creating thumbnails for"
 msgstr "Luodaan pikkukuvia kohteelle"
 
-#: src/options/options.js:507
+#: src/options/options.js:521
 msgid "Current Name"
 msgstr "Nykyinen nimi"
 
@@ -1228,15 +1228,15 @@ msgstr "Nykyinen salasana"
 msgid "Custom"
 msgstr "Custom"
 
-#: src/options/options.js:459
+#: src/options/options.js:473
 msgid "Cyan"
 msgstr "Syaani"
 
-#: src/options/options.js:432
+#: src/options/options.js:446
 msgid "Daily"
 msgstr "Päivittäin"
 
-#: src/component/cluster/node/overview.vue:74 src/locales.js:354
+#: src/component/cluster/node/overview.vue:74 src/locales.js:378
 msgid "Database"
 msgstr "Tietokanta"
 
@@ -1244,7 +1244,7 @@ msgstr "Tietokanta"
 msgid "Database Backups"
 msgstr "Tietokannan varmuuskopiot"
 
-#: src/locales.js:355
+#: src/locales.js:379
 msgid "Databases"
 msgstr "Tietokannat"
 
@@ -1269,12 +1269,12 @@ msgstr "Vianmäärityslokit"
 #: src/page/admin/sessions.vue:258 src/page/admin/users.vue:249
 #: src/page/admin/groups.vue:35 src/page/admin/sessions.vue:373
 #: src/page/admin/users.vue:448 src/page/admin/sessions.vue:371
-#: src/page/admin/users.vue:392 src/common/util.js:983
+#: src/page/admin/users.vue:392 src/common/util.js:977
 #: src/component/photo/edit/info.vue:23 src/model/session.js:42
 #: src/model/user.js:396 src/options/auth.js:43 src/options/auth.js:44
-#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:256
-#: src/options/options.js:259 src/options/options.js:299
-#: src/options/options.js:383 src/options/themes.js:863
+#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:270
+#: src/options/options.js:273 src/options/options.js:313
+#: src/options/options.js:397 src/options/themes.js:863
 msgid "Default"
 msgstr "Oletus"
 
@@ -1294,7 +1294,7 @@ msgstr "Oletuskansio"
 #: src/component/label/delete/dialog.vue:22
 #: src/component/photo/clipboard.vue:132 src/component/photo/edit/files.vue:103
 #: src/component/service/remove.vue:22 src/component/settings/apps.vue:198
-#: src/component/share/dialog.vue:86 src/locales.js:344
+#: src/component/share/dialog.vue:86 src/locales.js:368
 #: src/page/services.vue:67 src/page/settings/general.vue:350
 msgid "Delete"
 msgstr "Poista"
@@ -1364,7 +1364,7 @@ msgstr "Poista FFmpeg käytöstä"
 msgid "Disable Faces"
 msgstr "Poista kasvot käytöstä"
 
-#: src/common/map.js:133
+#: src/common/map.js:150
 msgid "Disable Globe"
 msgstr "Poista Globe käytöstä"
 
@@ -1384,7 +1384,7 @@ msgstr "Poista paikat käytöstä"
 msgid "Disable RawTherapee"
 msgstr "Poista RawTherapee käytöstä"
 
-#: src/common/map.js:140
+#: src/common/map.js:157
 msgid "Disable Terrain"
 msgstr "Poista maasto käytöstä"
 
@@ -1454,7 +1454,7 @@ msgstr "Katkaise yhteys"
 msgid "Discover"
 msgstr "Tutustu"
 
-#: src/locales.js:222
+#: src/locales.js:246
 msgid "Dismiss"
 msgstr "Vapauttakaa"
 
@@ -1467,7 +1467,7 @@ msgstr "Vapauttakaa"
 #: src/component/user/edit/dialog.vue:96 src/component/user/edit/dialog.vue:97
 #: src/page/admin/users.vue:300 src/page/settings/account.vue:76
 #: src/page/settings/account.vue:78 src/page/admin/users.vue:287
-#: src/locales.js:348 src/page/settings/account.vue:64
+#: src/locales.js:372 src/page/settings/account.vue:64
 #: src/page/settings/account.vue:66
 msgid "Display Name"
 msgstr "Näytön nimi"
@@ -1480,11 +1480,11 @@ msgstr "Näytä kuvatekstit hakutuloksissa."
 msgid "Display picture titles in search results."
 msgstr "Näytä kuvien otsikot hakutuloksissa."
 
-#: src/common/util.js:965 src/component/photo/export/dialog.vue:273
+#: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
 #: src/component/photo/view/cards.vue:239
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
-#: src/options/options.js:376
+#: src/options/options.js:390
 msgid "Document"
 msgstr "Asiakirja"
 
@@ -1546,15 +1546,15 @@ msgstr "Lataus alkaa koodauksen jälkeen."
 msgid "Downloading…"
 msgstr "Ladataan…"
 
-#: src/locales.js:303
+#: src/locales.js:327
 msgid "Drag and drop files here"
 msgstr "Vedä ja pudota tiedostot tänne"
 
-#: src/common/map.js:136
+#: src/common/map.js:153
 msgid "Drag to rotate the map, click to reset north"
 msgstr "Vedä karttaa kiertääksesi sitä, napsauta palauttaaksesi pohjoisen suunnan"
 
-#: src/component/cluster/node/overview.vue:79 src/locales.js:371
+#: src/component/cluster/node/overview.vue:79 src/locales.js:395
 msgid "Driver"
 msgstr "Kuljettaja"
 
@@ -1625,11 +1625,11 @@ msgstr "Muokattu"
 msgid "Email"
 msgstr "Sähköposti"
 
-#: src/common/map.js:132
+#: src/common/map.js:149
 msgid "Enable Globe"
 msgstr "Ota Globe käyttöön"
 
-#: src/common/map.js:139
+#: src/common/map.js:156
 msgid "Enable Terrain"
 msgstr "Ota maasto käyttöön"
 
@@ -1665,15 +1665,15 @@ msgstr "Ottaa käyttöön RAW-muuntimen esiasetukset. Saattaa heikentää suorit
 msgid "Enabling two-factor authentication means that you will need a randomly generated verification code to log in, so even if someone gains access to your password, they will not be able to access your account."
 msgstr "Kaksivaiheisen todennuksen ottaminen käyttöön tarkoittaa, että tarvitset satunnaisesti luodun vahvistuskoodin kirjautuaksesi sisään, joten vaikka joku pääsisikin käsiksi salasanaasi, hän ei pääse tilillesi."
 
-#: src/locales.js:372
+#: src/locales.js:396
 msgid "Engine"
 msgstr "Moottori"
 
-#: src/locales.js:265 src/locales.js:267
+#: src/locales.js:289 src/locales.js:291
 msgid "Enter date"
 msgstr "Syötä päivämäärä"
 
-#: src/locales.js:262
+#: src/locales.js:286
 msgid "Enter dates"
 msgstr "Syötä päivämäärät"
 
@@ -1685,7 +1685,7 @@ msgstr "Kirjoita kohteen nimi..."
 msgid "Enter the code generated by your authenticator app:"
 msgstr "Kirjoita tunnistautumissovelluksen luoma koodi:"
 
-#: src/common/api.js:170 src/locales.js:296 src/locales.js:432
+#: src/common/api.js:170 src/locales.js:320 src/locales.js:456
 msgid "Enter verification code"
 msgstr "syötä vahvistus koodi"
 
@@ -1693,7 +1693,7 @@ msgstr "syötä vahvistus koodi"
 msgid "Enter your password to confirm the action and continue:"
 msgstr "Vahvista toiminto antamalla salasanasi ja jatka:"
 
-#: src/locales.js:410
+#: src/locales.js:434
 msgid "Entity not found"
 msgstr "Entiteettiä ei löydy"
 
@@ -1706,7 +1706,7 @@ msgstr "Virhe"
 msgid "Errors"
 msgstr "Virheet"
 
-#: src/common/util.js:985
+#: src/common/util.js:979
 msgid "Estimate"
 msgstr "Arvio"
 
@@ -1718,7 +1718,7 @@ msgstr "Arvioitu sijainnit"
 msgid "Estimate the approximate location of pictures without GPS coordinates."
 msgstr "Arvioi kuvien likimääräinen sijainti ilman GPS-koordinaatteja."
 
-#: src/options/options.js:433
+#: src/options/options.js:447
 msgid "Every two days"
 msgstr "Joka toinen päivä"
 
@@ -1730,7 +1730,7 @@ msgstr "Sulje pois piilotetut kohteet"
 msgid "ExifTool is required for full support of XMP metadata, videos and Live Photos."
 msgstr "Metatietojen poiminta ExifToolilla vaaditaan täydellistä Video-, Live Photo- ja XMP-tukea varten."
 
-#: src/common/map.js:129
+#: src/common/map.js:146
 msgid "Exit Fullscreen"
 msgstr "Poistu koko näytön tilasta"
 
@@ -1783,7 +1783,7 @@ msgstr "Ruutunopeus (FPS)"
 msgid "Face"
 msgstr "Kasvot"
 
-#: src/locales.js:419
+#: src/locales.js:443
 msgid "Face not found"
 msgstr "Kasvoja ei löydy"
 
@@ -1795,11 +1795,11 @@ msgstr "Kasvot"
 msgid "Failed"
 msgstr "Epäonnistui"
 
-#: src/locales.js:429
+#: src/locales.js:453
 msgid "Failed creating file, please check permissions"
 msgstr "Tiedoston luominen epäonnistui, tarkista käyttöoikeudet"
 
-#: src/locales.js:430
+#: src/locales.js:454
 msgid "Failed creating folder, please check permissions"
 msgstr "Kansion luominen epäonnistui, tarkista käyttöoikeudet"
 
@@ -1811,7 +1811,7 @@ msgstr "Linkin poistaminen epäonnistui"
 msgid "Failed to connect account."
 msgstr "Tilin yhdistäminen epäonnistui."
 
-#: src/locales.js:439
+#: src/locales.js:463
 msgid "Failed to create zip file"
 msgstr "Zip-tiedoston luominen epäonnistui"
 
@@ -1872,7 +1872,7 @@ msgstr "Linkin päivittäminen epäonnistui"
 msgid "Family Name"
 msgstr "Sukunimi"
 
-#: src/options/options.js:281
+#: src/options/options.js:295
 msgid "Fast"
 msgstr "Nopea"
 
@@ -1885,15 +1885,15 @@ msgid "Favorite"
 msgstr "Suosikki"
 
 #: src/app/routes.js:392 src/common/sort.js:29 src/component/navigation.vue:316
-#: src/options/options.js:265 src/page/settings/general.vue:96
+#: src/options/options.js:279 src/page/settings/general.vue:96
 msgid "Favorites"
 msgstr "Suosikit"
 
-#: src/options/options.js:469
+#: src/options/options.js:483
 msgid "Feature Request"
 msgstr "Ominaisuuspyyntö"
 
-#: src/locales.js:435
+#: src/locales.js:459
 msgid "Feature disabled"
 msgstr "Ominaisuus poistettu käytöstä"
 
@@ -1901,11 +1901,11 @@ msgstr "Ominaisuus poistettu käytöstä"
 msgid "Features"
 msgstr "Ominaisuudet"
 
-#: src/options/options.js:493
+#: src/options/options.js:507
 msgid "Female"
 msgstr "Nainen"
 
-#: src/common/util.js:987 src/component/lightbox/sidebar.vue:1106
+#: src/common/util.js:981 src/component/lightbox/sidebar.vue:1106
 #: src/component/photo/edit/info.vue:94 src/model/file.js:278
 msgid "File"
 msgstr "Tiedosto"
@@ -1920,31 +1920,31 @@ msgstr "Tiedoston muuntaminen"
 
 #: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
 #: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
-#: src/options/options.js:520
+#: src/options/options.js:534
 msgid "File Name"
 msgstr "Tiedoston nimi"
 
-#: src/common/sort.js:9 src/options/options.js:521
+#: src/common/sort.js:9 src/options/options.js:535
 msgid "File Size"
 msgstr "Tiedosto"
 
-#: src/locales.js:458
+#: src/locales.js:482
 msgid "File deleted"
 msgstr "Tiedosto poistettu"
 
-#: src/common/download.js:56 src/locales.js:403
+#: src/common/download.js:56 src/locales.js:427
 msgid "File not found"
 msgstr "Tiedostoa ei löydy"
 
-#: src/locales.js:457
+#: src/locales.js:481
 msgid "File removed from stack"
 msgstr "Tiedosto poistettu pinosta"
 
-#: src/locales.js:404
+#: src/locales.js:428
 msgid "File too large"
 msgstr "Tiedosto liian suuri"
 
-#: src/locales.js:484
+#: src/locales.js:508
 msgid "File uploaded"
 msgstr "Ladattu tiedosto"
 
@@ -1962,11 +1962,11 @@ msgstr "Tiedostot"
 msgid "Files with sequential names like 'IMG_1234 (2)' and 'IMG_1234 (3)' belong to the same picture."
 msgstr "Tiedostot, joilla on peräkkäiset nimet, kuten 'IMG_1234 (2)' ja 'IMG_1234 (3)', kuuluvat samaan kuvaan."
 
-#: src/common/map.js:130
+#: src/common/map.js:147
 msgid "Find My Location"
 msgstr "Etsi sijaintini"
 
-#: src/locales.js:251 src/locales.js:319
+#: src/locales.js:275 src/locales.js:343
 msgid "First page"
 msgstr "Ensimmäinen sivu"
 
@@ -1995,7 +1995,7 @@ msgid "Folder is empty"
 msgstr "Kansio on tyhjä"
 
 #: src/app/routes.js:372 src/component/navigation.vue:463
-#: src/options/options.js:270 src/page/settings/collections.vue:128
+#: src/options/options.js:284 src/page/settings/collections.vue:128
 #: src/page/settings/general.vue:111
 msgid "Folders"
 msgstr "Kansiot"
@@ -2029,7 +2029,7 @@ msgstr "Täysikokoinen esikatselu"
 msgid "Full-Size Preview (First Page)"
 msgstr "Täysikokoinen esikatselu (ensimmäinen sivu)"
 
-#: src/common/map.js:128 src/component/lightbox.vue:1659
+#: src/common/map.js:145 src/component/lightbox.vue:1659
 #: src/component/lightbox.vue:1660
 msgid "Fullscreen"
 msgstr "Koko näyttö"
@@ -2075,19 +2075,19 @@ msgstr "Siirry sivulle"
 msgid "Go to Page %{n}"
 msgstr "Siirry sivulle %{n}"
 
-#: src/locales.js:317
+#: src/locales.js:341
 msgid "Go to page {0}"
 msgstr "Siirry sivulle {0}"
 
-#: src/options/options.js:454
+#: src/options/options.js:468
 msgid "Gold"
 msgstr "Kulta"
 
-#: src/options/options.js:457
+#: src/options/options.js:471
 msgid "Green"
 msgstr "Vihreä"
 
-#: src/options/options.js:463
+#: src/options/options.js:477
 msgid "Grey"
 msgstr "Harmaa"
 
@@ -2152,7 +2152,7 @@ msgstr "Piilota yksityiset kohteet globaaleista näkymistä, mutta pidä ne saat
 msgid "Hide the permanent scrollbar shown by some desktop browsers."
 msgstr "Piilota joidenkin työpöytäselaimien näyttämä pysyvä vierityspalkki."
 
-#: src/options/options.js:387
+#: src/options/options.js:401
 msgid "High"
 msgstr "Korkea"
 
@@ -2160,12 +2160,12 @@ msgstr "Korkea"
 msgid "High Dynamic Range (HDR)"
 msgstr "Korkea dynaaminen alue (HDR)"
 
-#: src/options/options.js:310
+#: src/options/options.js:324
 msgid "Hybrid"
 msgstr "Hybridi"
 
 #: src/page/cluster/activity.vue:128 src/page/admin/activity.vue:127
-#: src/locales.js:377
+#: src/locales.js:401
 msgid "IP Address"
 msgstr "IP-osoite"
 
@@ -2173,10 +2173,10 @@ msgstr "IP-osoite"
 msgid "If you lose access to your authenticator app or device, you can use your recovery code to regain access to your account."
 msgstr "Jos menetät käyttöoikeuden todennussovellukseen tai -laitteeseen, voit palauttaa tilisi käyttöoikeuden palautuskoodillasi."
 
-#: src/common/util.js:951 src/common/util.js:993
+#: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:246 src/model/file.js:205
-#: src/options/options.js:348
+#: src/options/options.js:362
 msgid "Image"
 msgstr "Kuva"
 
@@ -2193,11 +2193,11 @@ msgstr "Tuo"
 msgid "Import Faces from XMP"
 msgstr "Tuo kasvot XMP-tiedostosta"
 
-#: src/locales.js:470
+#: src/locales.js:494
 msgid "Import canceled"
 msgstr "Tuonti peruutettu"
 
-#: src/locales.js:469
+#: src/locales.js:493
 msgid "Import completed in %d s"
 msgstr "Tuonti valmis %d s"
 
@@ -2218,7 +2218,7 @@ msgid "Importing files to originals…"
 msgstr "Tuodaan tiedostoja alkuperäisiin…"
 
 #: src/component/photo/view/cards.vue:14 src/component/photo/view/list.vue:14
-#: src/component/photo/view/mosaic.vue:14 src/page/labels.vue:54
+#: src/component/photo/view/mosaic.vue:14 src/page/labels.vue:58
 #: src/page/library/browse.vue:35
 msgid "In case pictures you expect are missing, please rescan your library and wait until indexing has been completed."
 msgstr "Jos odottamasi kuvat puuttuvat, skannaa kirjastosi uudelleen ja odota, kunnes indeksointi on valmis."
@@ -2244,11 +2244,11 @@ msgstr "Indeksi"
 msgid "Indexing"
 msgstr "Indeksointi"
 
-#: src/locales.js:474
+#: src/locales.js:498
 msgid "Indexing canceled"
 msgstr "Indeksointi peruutettu"
 
-#: src/locales.js:471
+#: src/locales.js:495
 msgid "Indexing completed in %d s"
 msgstr "Indeksointi valmis %d s"
 
@@ -2256,7 +2256,7 @@ msgstr "Indeksointi valmis %d s"
 msgid "Indexing failed"
 msgstr "Indeksointi epäonnistui"
 
-#: src/locales.js:473
+#: src/locales.js:497
 msgid "Indexing files in %s"
 msgstr "Tiedostojen indeksointi osoitteessa %s"
 
@@ -2264,7 +2264,7 @@ msgstr "Tiedostojen indeksointi osoitteessa %s"
 msgid "Indexing media and sidecar files…"
 msgstr "Indeksoidaan media- ja sivutiedostoja…"
 
-#: src/locales.js:472
+#: src/locales.js:496
 msgid "Indexing originals..."
 msgstr "Alkuperäiskappaleiden indeksointi..."
 
@@ -2278,7 +2278,7 @@ msgid "Inherit"
 msgstr "Periytyä"
 
 #: src/component/cluster/node/groups.vue:146 src/options/admin.js:37
-#: src/options/admin.js:38 src/locales.js:387 src/options/auth.js:14
+#: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
 msgstr "Instanssi"
 
@@ -2292,11 +2292,11 @@ msgstr "Palvelinta ei tavoiteta. Yritä uudelleen, kun se on jälleen käytettä
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
-#: src/app/routes.js:261 src/locales.js:388
+#: src/app/routes.js:261 src/locales.js:412
 msgid "Instances"
 msgstr "Instanssit"
 
-#: src/locales.js:447
+#: src/locales.js:471
 msgid "Insufficient storage"
 msgstr "Riittämätön varastointi"
 
@@ -2328,7 +2328,7 @@ msgstr "Virheellinen osoite"
 msgid "Invalid country"
 msgstr "Virheellinen maa"
 
-#: src/locales.js:440
+#: src/locales.js:464
 msgid "Invalid credentials"
 msgstr "Virheelliset valtakirjat"
 
@@ -2337,11 +2337,11 @@ msgstr "Virheelliset valtakirjat"
 msgid "Invalid date"
 msgstr "Virheellinen päivämäärä"
 
-#: src/component/share/dialog.vue:205 src/locales.js:441
+#: src/component/share/dialog.vue:205 src/locales.js:465
 msgid "Invalid link"
 msgstr "Virheellinen linkki"
 
-#: src/locales.js:442
+#: src/locales.js:466
 msgid "Invalid name"
 msgstr "Virheellinen nimi"
 
@@ -2350,7 +2350,7 @@ msgstr "Virheellinen nimi"
 msgid "Invalid parameters"
 msgstr "Virheellinen päivämäärä"
 
-#: src/locales.js:434
+#: src/locales.js:458
 msgid "Invalid password, please try again"
 msgstr "Väärä salasana, yritä uudelleen"
 
@@ -2362,7 +2362,7 @@ msgstr "Virheellinen kuva valittu"
 msgid "Invalid time"
 msgstr "Virheellinen aika"
 
-#: src/locales.js:433
+#: src/locales.js:457
 msgid "Invalid verification code, please try again"
 msgstr "Virheellinen vahvistuskoodi, yritä uudelleen"
 
@@ -2375,7 +2375,7 @@ msgstr "Se on kertakäyttöinen koodi, joka poistaa 2FA:n käytöstä tililtäsi
 msgid "Item"
 msgstr "Kohde"
 
-#: src/locales.js:247
+#: src/locales.js:271
 msgid "Items per page:"
 msgstr "Kohteita per sivu:"
 
@@ -2391,7 +2391,7 @@ msgstr "JPEG-kokorajoitus: %{n}px"
 msgid "JPEGs and thumbnails are automatically rendered as needed."
 msgstr "JPEG-tiedostot ja pikkukuvat renderöidään automaattisesti tarpeen mukaan."
 
-#: src/common/util.js:1005
+#: src/common/util.js:999
 msgid "Keyword"
 msgstr "Avainsana"
 
@@ -2410,11 +2410,11 @@ msgstr "LDAP/AD"
 msgid "Label"
 msgstr "Tunniste"
 
-#: src/locales.js:413
+#: src/locales.js:437
 msgid "Label not found"
 msgstr "Tarraa ei löydy"
 
-#: src/locales.js:479
+#: src/locales.js:503
 msgid "Label saved"
 msgstr "Tarra tallennettu"
 
@@ -2422,12 +2422,12 @@ msgstr "Tarra tallennettu"
 #: src/component/lightbox/sidebar.vue:351 src/component/navigation.vue:436
 #: src/component/photo/batch-edit.vue:444
 #: src/component/photo/edit/dialog.vue:50
-#: src/component/photo/edit/dialog.vue:53 src/locales.js:352
-#: src/options/options.js:269 src/page/settings/general.vue:186
+#: src/component/photo/edit/dialog.vue:53 src/locales.js:376
+#: src/options/options.js:283 src/page/settings/general.vue:186
 msgid "Labels"
 msgstr "Tunnisteet"
 
-#: src/component/label/clipboard.vue:131 src/locales.js:478
+#: src/component/label/clipboard.vue:131 src/locales.js:502
 msgid "Labels deleted"
 msgstr "Tunnisteet poistettu"
 
@@ -2442,7 +2442,7 @@ msgid "Last Active"
 msgstr "Viimeisin aktiivinen"
 
 #: src/page/admin/users.vue:202 src/page/admin/users.vue:312
-#: src/page/admin/users.vue:296 src/locales.js:362
+#: src/page/admin/users.vue:296 src/locales.js:386
 msgid "Last Login"
 msgstr "Viimeisin kirjautuminen"
 
@@ -2455,7 +2455,7 @@ msgstr "Viimeisin synkronointi"
 msgid "Last Used"
 msgstr "Viimeksi käytetty"
 
-#: src/locales.js:252 src/locales.js:320
+#: src/locales.js:276 src/locales.js:344
 msgid "Last page"
 msgstr "Viimeinen sivu"
 
@@ -2465,7 +2465,7 @@ msgstr "Leveysaste"
 
 #: src/page/admin/sessions.vue:347 src/page/admin/users.vue:422
 #: src/page/admin/clients.vue:258 src/page/admin/sessions.vue:345
-#: src/page/admin/users.vue:351 src/page/labels.vue:335
+#: src/page/admin/users.vue:351 src/page/labels.vue:316
 #: src/page/services.vue:239
 msgid "Learn More"
 msgstr "Lue lisää"
@@ -2487,7 +2487,7 @@ msgstr "Oikeudelliset tiedot"
 msgid "Lens"
 msgstr "Objektiivi"
 
-#: src/locales.js:415
+#: src/locales.js:439
 msgid "Lens not found"
 msgstr "Objektiivia ei löydy"
 
@@ -2509,7 +2509,7 @@ msgstr "Lisenssi"
 msgid "Like"
 msgstr "Tykkää"
 
-#: src/options/options.js:456
+#: src/options/options.js:470
 msgid "Lime"
 msgstr "Lime"
 
@@ -2529,11 +2529,11 @@ msgstr "Luettelo"
 msgid "List View"
 msgstr "Luettelonäkymä"
 
-#: src/common/util.js:955 src/component/photo/batch-edit.vue:65
+#: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
 #: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
-#: src/component/photo/view/mosaic.vue:67 src/options/options.js:356
+#: src/component/photo/view/mosaic.vue:67 src/options/options.js:370
 msgid "Live"
 msgstr "Live Photo -kuva"
 
@@ -2545,15 +2545,15 @@ msgstr "Live Photo"
 msgid "Live Photos"
 msgstr "Kuvat"
 
-#: src/locales.js:334
+#: src/locales.js:358
 msgid "Load more"
 msgstr "Lataa lisää"
 
-#: src/locales.js:229
+#: src/locales.js:253
 msgid "Loading items..."
 msgstr "Ladataan kohteita..."
 
-#: src/locales.js:332
+#: src/locales.js:356
 msgid "Loading..."
 msgstr "Ladataan..."
 
@@ -2561,7 +2561,7 @@ msgstr "Ladataan..."
 msgid "Loading…"
 msgstr "Ladataan…"
 
-#: src/locales.js:368 src/options/auth.js:45 src/options/auth.js:51
+#: src/locales.js:392 src/options/auth.js:45 src/options/auth.js:51
 #: src/options/options.js:94 src/page/settings/general.vue:46
 msgid "Local"
 msgstr "Paikallinen"
@@ -2572,7 +2572,7 @@ msgid "Local Time"
 msgstr "Paikallinen aika"
 
 #: src/page/settings/account.vue:372 src/page/settings/account.vue:374
-#: src/common/sort.js:35 src/common/util.js:995
+#: src/common/sort.js:35 src/common/util.js:989
 #: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
@@ -2585,7 +2585,7 @@ msgstr "Paikallinen aika"
 msgid "Location"
 msgstr "Sijainti"
 
-#: src/common/map.js:131
+#: src/common/map.js:148
 msgid "Location Not Available"
 msgstr "Sijaintia ei ole saatavilla"
 
@@ -2611,11 +2611,11 @@ msgstr "Pituusaste"
 msgid "Lost server connection"
 msgstr "Palvelinyhteys katkesi"
 
-#: src/options/options.js:391
+#: src/options/options.js:405
 msgid "Low"
 msgstr "Matala"
 
-#: src/options/options.js:450
+#: src/options/options.js:464
 msgid "Magenta"
 msgstr "Magenta"
 
@@ -2623,7 +2623,7 @@ msgstr "Magenta"
 msgid "Main Color"
 msgstr "Pääväri"
 
-#: src/options/options.js:492
+#: src/options/options.js:506
 msgid "Male"
 msgstr "Mies"
 
@@ -2638,7 +2638,7 @@ msgstr "Hallitse tiliä"
 msgid "Manager"
 msgstr "Johtaja"
 
-#: src/common/util.js:1017
+#: src/common/util.js:1011
 msgid "Manual"
 msgstr "Manuaalinen"
 
@@ -2646,11 +2646,11 @@ msgstr "Manuaalinen"
 msgid "Manual Upload"
 msgstr "Manuaalinen lataus"
 
-#: src/common/map.js:134
+#: src/common/map.js:151
 msgid "Map"
 msgstr "Kartta"
 
-#: src/common/map.js:135
+#: src/common/map.js:152
 msgid "Map Marker"
 msgstr "Karttamerkki"
 
@@ -2666,7 +2666,7 @@ msgstr "Kartat"
 msgid "Maps are unavailable. Try another browser or device."
 msgstr "Kartat eivät ole käytettävissä. Kokeile toista selainta tai laitetta."
 
-#: src/common/util.js:997 src/model/marker.js:132
+#: src/common/util.js:991 src/model/marker.js:132
 msgid "Marker"
 msgstr "Merkki"
 
@@ -2675,11 +2675,11 @@ msgid "Maximum number of accounts has been reached."
 msgstr "Tilien enimmäismäärä on saavutettu."
 
 #: src/app/routes.js:399 src/component/navigation.vue:225
-#: src/options/options.js:262 src/page/settings/general.vue:126
+#: src/options/options.js:276 src/page/settings/general.vue:126
 msgid "Media"
 msgstr "Media"
 
-#: src/options/options.js:285
+#: src/options/options.js:299
 msgid "Medium"
 msgstr "Keskikokoinen"
 
@@ -2692,11 +2692,11 @@ msgid "Merge %{a} with %{b}?"
 msgstr "Yhdistetäänkö %{a} ja %{b}?"
 
 #: src/page/cluster/activity.vue:129 src/page/admin/activity.vue:128
-#: src/locales.js:379
+#: src/locales.js:403
 msgid "Message"
 msgstr "Viesti"
 
-#: src/common/util.js:1007
+#: src/common/util.js:1001
 msgid "Metadata"
 msgstr "Metatiedot"
 
@@ -2716,12 +2716,12 @@ msgstr "Puuttuva"
 msgid "Missing or invalid configuration"
 msgstr "Puuttuva tai virheellinen konfiguraatio"
 
-#: src/common/util.js:989
+#: src/common/util.js:983
 msgid "Modified"
 msgstr "Muokattu"
 
 #: src/app/routes.js:333 src/component/navigation.vue:423
-#: src/options/options.js:268 src/page/settings/collections.vue:143
+#: src/options/options.js:282 src/page/settings/collections.vue:143
 #: src/page/settings/general.vue:171
 msgid "Moments"
 msgstr "Hetket"
@@ -2745,7 +2745,7 @@ msgstr "Lisää vaihtoehtoja"
 msgid "Mosaic"
 msgstr "Mosaiikki"
 
-#: src/common/sort.js:19 src/options/options.js:524
+#: src/common/sort.js:19 src/common/sort.js:47 src/options/options.js:538
 msgid "Most Relevant"
 msgstr "Tärkein"
 
@@ -2753,7 +2753,7 @@ msgstr "Tärkein"
 msgid "Move Files"
 msgstr "Siirrä tiedostoja"
 
-#: src/locales.js:476
+#: src/locales.js:500
 msgid "Moving files from %s"
 msgstr "Tiedostojen siirtäminen %s"
 
@@ -2773,7 +2773,8 @@ msgstr "Mykistä"
 #: src/component/client/add/dialog.vue:62
 #: src/component/client/edit/dialog.vue:77
 #: src/component/client/edit/dialog.vue:78 src/common/sort.js:28
-#: src/common/util.js:991 src/component/album/edit/dialog.vue:30
+#: src/common/sort.js:48 src/common/util.js:985
+#: src/component/album/edit/dialog.vue:30
 #: src/component/album/edit/dialog.vue:31
 #: src/component/input/chip-selector.vue:277
 #: src/component/label/edit/dialog.vue:30
@@ -2790,7 +2791,7 @@ msgstr "Mykistä"
 #: src/component/photo/edit/people.vue:51 src/component/photo/view/list.vue:43
 #: src/component/service/edit.vue:173 src/component/settings/apps.vue:118
 #: src/component/settings/apps.vue:282
-#: src/component/settings/connected-apps.vue:105 src/locales.js:346
+#: src/component/settings/connected-apps.vue:105 src/locales.js:370
 #: src/page/auth/login.vue:80 src/page/people/new.vue:51
 #: src/page/services.vue:179
 msgid "Name"
@@ -2805,8 +2806,8 @@ msgstr "Nimi liian pitkä"
 
 #: src/page/admin/users.vue:286 src/page/admin/users.vue:485
 #: src/component/client/edit/dialog.vue:440 src/page/admin/clients.vue:309
-#: src/page/admin/users.vue:429 src/options/options.js:428
-#: src/options/options.js:438 src/page/services.vue:253
+#: src/page/admin/users.vue:429 src/options/options.js:442
+#: src/options/options.js:452 src/page/services.vue:253
 msgid "Never"
 msgstr "Ei koskaan"
 
@@ -2822,13 +2823,13 @@ msgstr "Uusi salasana"
 msgid "Newest"
 msgstr "Uusimmat"
 
-#: src/options/options.js:514
+#: src/options/options.js:528
 msgid "Newest First"
 msgstr "Uusin ensin"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:127 src/component/pdf-viewer.vue:128
-#: src/locales.js:324
+#: src/locales.js:348
 msgid "Next"
 msgstr "Seuraava"
 
@@ -2836,19 +2837,19 @@ msgstr "Seuraava"
 msgid "Next Page"
 msgstr "Seuraava sivu"
 
-#: src/locales.js:271
+#: src/locales.js:295
 msgid "Next month"
 msgstr "Ensi kuussa"
 
-#: src/locales.js:249 src/locales.js:315
+#: src/locales.js:273 src/locales.js:339
 msgid "Next page"
 msgstr "Seuraava sivu"
 
-#: src/locales.js:283
+#: src/locales.js:307
 msgid "Next visual"
 msgstr "Seuraava kuva"
 
-#: src/locales.js:274
+#: src/locales.js:298
 msgid "Next year"
 msgstr "Ensi vuonna"
 
@@ -2869,7 +2870,7 @@ msgstr "Ei määritettyjä albumeita"
 msgid "No albums found"
 msgstr "Albumeja ei löytynyt"
 
-#: src/locales.js:437
+#: src/locales.js:461
 msgid "No albums selected"
 msgstr "Ei valittuja albumeita"
 
@@ -2877,17 +2878,17 @@ msgstr "Ei valittuja albumeita"
 msgid "No apps are connected to your account."
 msgstr "Tiliisi ei ole liitetty yhtään sovellusta."
 
-#: src/locales.js:280
+#: src/locales.js:304
 msgid "No data available"
 msgstr "Tietoja ei ole saatavilla"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
 #: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
-#: src/locales.js:438
+#: src/locales.js:462
 msgid "No files available for download"
 msgstr "Tiedostoja ei ole ladattavissa"
 
-#: src/locales.js:428
+#: src/locales.js:452
 msgid "No items selected"
 msgstr "Kohdetta ei ole valittu"
 
@@ -2895,19 +2896,19 @@ msgstr "Kohdetta ei ole valittu"
 msgid "No labels assigned"
 msgstr "Merkintöjä ei ole annettu"
 
-#: src/page/labels.vue:50 src/page/labels.vue:937
+#: src/page/labels.vue:54 src/page/labels.vue:910
 msgid "No labels found"
 msgstr "Tunnisteita ei löytynyt"
 
-#: src/locales.js:436
+#: src/locales.js:460
 msgid "No labels selected"
 msgstr "Ei valittuja tarroja"
 
-#: src/locales.js:228
+#: src/locales.js:252
 msgid "No matching records found"
 msgstr "Vastaavia tietueita ei löytynyt"
 
-#: src/locales.js:335
+#: src/locales.js:359
 msgid "No more"
 msgstr "Ei enää"
 
@@ -2969,11 +2970,11 @@ msgstr "Tällä instanssilla ei ole käyttäjiä."
 msgid "No warnings or error containing this keyword. Note that search is case-sensitive."
 msgstr "Ei varoituksia tai virheitä, jotka sisältävät tämän avainsanan. Huomaa, että haussa kirjainkoolla on merkitystä."
 
-#: src/locales.js:383
+#: src/locales.js:407
 msgid "Node"
 msgstr "Solmu"
 
-#: src/locales.js:384
+#: src/locales.js:408
 msgid "Nodes"
 msgstr "Solmut"
 
@@ -2983,7 +2984,7 @@ msgstr "Solmut"
 msgid "Non-photographic and low-quality images require a review before they appear in search results."
 msgstr "Muut kuin valokuvat ja heikkolaatuiset kuvat edellyttävät tarkistusta, ennen kuin ne näkyvät hakutuloksissa."
 
-#: src/options/auth.js:56 src/options/options.js:277 src/options/options.js:395
+#: src/options/auth.js:56 src/options/options.js:291 src/options/options.js:409
 msgid "None"
 msgstr "Ei mitään"
 
@@ -2992,19 +2993,19 @@ msgstr "Ei mitään"
 msgid "Not allowed"
 msgstr "Ei sallittu"
 
-#: src/locales.js:420
+#: src/locales.js:444
 msgid "Not available in public mode"
 msgstr "Ei käytettävissä julkisessa tilassa"
 
-#: src/locales.js:421
+#: src/locales.js:445
 msgid "Not available in read-only mode"
 msgstr "Ei käytettävissä vain luku-tilassa"
 
-#: src/component/lightbox.vue:1173 src/locales.js:402
+#: src/component/lightbox.vue:1173 src/locales.js:426
 msgid "Not found"
 msgstr "Ei löytynyt"
 
-#: src/locales.js:236
+#: src/locales.js:260
 msgid "Not sorted."
 msgstr "Ei lajiteltu."
 
@@ -3043,15 +3044,15 @@ msgstr "Täällä ei ole vielä mitään nähtävää. Ole kärsivällinen."
 msgid "Nothing was found."
 msgstr "Mitään ei löytynyt."
 
-#: src/locales.js:224
+#: src/locales.js:248
 msgid "OK"
 msgstr "OK"
 
-#: src/options/options.js:337
+#: src/options/options.js:351
 msgid "Offline"
 msgstr "Offline-tilassa"
 
-#: src/options/options.js:515
+#: src/options/options.js:529
 msgid "Oldest First"
 msgstr "Vanhin ensin"
 
@@ -3063,7 +3064,7 @@ msgstr "Kirjoita Windowsissa seuraava resurssi yhteysvalintaikkunaan:"
 msgid "On-demand generation of thumbnails may cause high CPU and memory usage. It is not recommended for resource-constrained servers and NAS devices."
 msgstr "Pienoiskuvien luominen tilauksesta voi aiheuttaa suurta suorittimen ja muistin käyttöä. Sitä ei suositella resurssirajoitteisille palvelimille ja NAS-laitteille."
 
-#: src/options/options.js:434
+#: src/options/options.js:448
 msgid "Once a week"
 msgstr "Kerran viikossa"
 
@@ -3071,11 +3072,11 @@ msgstr "Kerran viikossa"
 msgid "One album found"
 msgstr "Yksi albumi löytyi"
 
-#: src/locales.js:460
+#: src/locales.js:484
 msgid "One entry added to %s"
 msgstr "Yksi merkintä lisätty kohtaan %s"
 
-#: src/locales.js:462
+#: src/locales.js:486
 msgid "One entry removed from %s"
 msgstr "Yksi merkintä poistettu kohdasta %s"
 
@@ -3087,7 +3088,7 @@ msgstr "Yksi tiedosto löytyi"
 msgid "One folder found"
 msgstr "Yksi kansio löytyi"
 
-#: src/page/labels.vue:939
+#: src/page/labels.vue:912
 msgid "One label found"
 msgstr "Yksi tunniste löytyi"
 
@@ -3109,7 +3110,7 @@ msgstr "Vain paikallisesti hallinnoidut tilit voidaan määrittää 2FA-todennus
 
 #: src/component/cluster/node/overview.vue:38
 #: src/component/cluster/node/overview.vue:44 src/page/cluster/nodes.vue:58
-#: src/locales.js:220 src/locales.js:345
+#: src/locales.js:244 src/locales.js:369
 msgid "Open"
 msgstr "Avaa"
 
@@ -3121,7 +3122,7 @@ msgstr "Avaa valikot hiiren osoittamisen yhteydessä klikkauksen sijaan, kun kä
 msgid "Open on Hover"
 msgstr "Avaa hiiren osoittamalla"
 
-#: src/options/options.js:453
+#: src/options/options.js:467
 msgid "Orange"
 msgstr "Oranssi"
 
@@ -3138,7 +3139,7 @@ msgid "Original"
 msgstr "Alkuperäinen"
 
 #: src/component/photo/edit/files.vue:158 src/component/photo/edit/info.vue:60
-#: src/options/options.js:508
+#: src/options/options.js:522
 msgid "Original Name"
 msgstr "Alkuperäinen nimi"
 
@@ -3147,17 +3148,17 @@ msgid "Original file names will be stored and indexed."
 msgstr "Alkuperäiset tiedostonimet tallennetaan ja indeksoidaan."
 
 #: src/component/navigation.vue:497 src/model/file.js:186
-#: src/options/options.js:480 src/page/library/browse.vue:7
+#: src/options/options.js:494 src/page/library/browse.vue:7
 #: src/page/settings/collections.vue:42 src/page/settings/content.vue:185
 #: src/page/settings/general.vue:379
 msgid "Originals"
 msgstr "Alkuperäiset"
 
-#: src/locales.js:408
+#: src/locales.js:432
 msgid "Originals folder is empty"
 msgstr "Originaalit-kansio on tyhjä"
 
-#: src/options/options.js:471 src/options/options.js:494
+#: src/options/options.js:485 src/options/options.js:508
 msgid "Other"
 msgstr "Muut"
 
@@ -3166,11 +3167,11 @@ msgstr "Muut"
 msgid "Our mission is to provide the most user- and privacy-friendly solution to keep your pictures organized and accessible."
 msgstr "Tehtävämme on tarjota käyttäjä- ja yksityisyydensuojaystävällisin ratkaisu, jonka avulla kuvasi pysyvät järjestyksessä ja saatavilla."
 
-#: src/options/options.js:322
+#: src/options/options.js:336
 msgid "Outdoor"
 msgstr "Ulkona"
 
-#: src/locales.js:309
+#: src/locales.js:333
 msgid "PM"
 msgstr "PM"
 
@@ -3178,7 +3179,7 @@ msgstr "PM"
 msgid "PNG Size Limit: %{n}px"
 msgstr "PNG-kokorajoitus: %{n}px"
 
-#: src/locales.js:318
+#: src/locales.js:342
 msgid "Page {0}, Current page"
 msgstr "Sivu {0}, Nykyinen sivu"
 
@@ -3186,7 +3187,7 @@ msgstr "Sivu {0}, Nykyinen sivu"
 msgid "Pages"
 msgstr "Sivut"
 
-#: src/locales.js:314
+#: src/locales.js:338
 msgid "Pagination Navigation"
 msgstr "Sivukohtainen navigointi"
 
@@ -3216,7 +3217,7 @@ msgstr "Osa joistakin valituista valokuvista"
 msgid "Password"
 msgstr "Salasana"
 
-#: src/component/settings/password.vue:170 src/locales.js:468
+#: src/component/settings/password.vue:170 src/locales.js:492
 msgid "Password changed"
 msgstr "Salasana vaihdettu"
 
@@ -3224,7 +3225,7 @@ msgstr "Salasana vaihdettu"
 msgid "Pause"
 msgstr "Tauko"
 
-#: src/locales.js:424
+#: src/locales.js:448
 msgid "Payment required"
 msgstr "Maksu vaaditaan"
 
@@ -3235,7 +3236,7 @@ msgstr "Käsiteltävänä"
 #: src/app/routes.js:586 src/app/routes.js:610
 #: src/component/lightbox/sidebar.vue:178 src/component/navigation.vue:289
 #: src/component/navigation.vue:740 src/component/photo/edit/dialog.vue:59
-#: src/component/photo/edit/dialog.vue:62 src/options/options.js:264
+#: src/component/photo/edit/dialog.vue:62 src/options/options.js:278
 #: src/page/settings/general.vue:141
 msgid "People"
 msgstr "Ihmiset"
@@ -3245,11 +3246,11 @@ msgid "People you share a link with will be able to view public contents."
 msgstr "Ihmiset, joille jaat linkin, voivat tarkastella julkista sisältöä."
 
 #: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
-#: src/locales.js:494
+#: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "Poistettu pysyvästi"
 
-#: src/locales.js:423
+#: src/locales.js:447
 msgid "Permission denied"
 msgstr "Lupa evätty"
 
@@ -3261,16 +3262,16 @@ msgstr "Henkilö"
 msgid "Person cover updated"
 msgstr "Henkilön kansi päivitetty"
 
-#: src/locales.js:483
+#: src/locales.js:507
 msgid "Person deleted"
 msgstr "Henkilö poistettu"
 
 #: src/component/photo/edit/people.vue:249
-#: src/component/photo/edit/people.vue:283 src/locales.js:418
+#: src/component/photo/edit/people.vue:283 src/locales.js:442
 msgid "Person not found"
 msgstr "Henkilöä ei löydy"
 
-#: src/locales.js:482
+#: src/locales.js:506
 msgid "Person saved"
 msgstr "Tallennettu henkilö"
 
@@ -3281,6 +3282,10 @@ msgstr "Henkilökohtainen"
 #: src/model/photo.js:1541
 msgid "Photo"
 msgstr "Kuva"
+
+#: src/common/sort.js:49
+msgid "Photo Count"
+msgstr ""
 
 #: src/page/about/about.vue:83 src/page/about/about.vue:65
 msgid "PhotoPrism is 100% self-funded and independent."
@@ -3299,11 +3304,11 @@ msgstr "Kuvat"
 msgid "Picture"
 msgstr "Kuva"
 
-#: src/options/options.js:519
+#: src/options/options.js:533
 msgid "Picture Title"
 msgstr "Kuvan nimi"
 
-#: src/options/options.js:451
+#: src/options/options.js:465
 msgid "Pink"
 msgstr "Vaaleanpunainen"
 
@@ -3321,7 +3326,7 @@ msgstr "Paikka ja aika"
 
 #: src/app/routes.js:485 src/app/routes.js:491 src/app/routes.js:497
 #: src/app/routes.js:512 src/component/navigation.vue:352
-#: src/component/navigation.vue:746 src/options/options.js:266
+#: src/component/navigation.vue:746 src/options/options.js:280
 #: src/page/places.vue:7 src/page/settings/collections.vue:158
 #: src/page/settings/general.vue:424 src/page/settings/general.vue:508
 msgid "Places"
@@ -3347,7 +3352,7 @@ msgstr "Älä lataa yksityisiä, laittomia tai loukkaavia kuvia."
 msgid "Please don't upload photos containing offensive content."
 msgstr "Älä lataa kuvia, jotka sisältävät loukkaavaa sisältöä."
 
-#: src/locales.js:422
+#: src/locales.js:446
 msgid "Please log in to your account"
 msgstr "Kirjaudu sisään tilillesi"
 
@@ -3364,7 +3369,7 @@ msgid "Please wait…"
 msgstr "Odota…"
 
 #: src/component/cluster/node/groups.vue:150 src/options/admin.js:36
-#: src/locales.js:350 src/options/auth.js:16
+#: src/locales.js:374 src/options/auth.js:16
 msgid "Portal"
 msgstr "Portaali"
 
@@ -3406,7 +3411,7 @@ msgstr "Esikatselukuvat"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:115 src/component/pdf-viewer.vue:116
-#: src/locales.js:325
+#: src/locales.js:349
 msgid "Previous"
 msgstr "Edellinen"
 
@@ -3414,19 +3419,19 @@ msgstr "Edellinen"
 msgid "Previous Page"
 msgstr "Edellinen sivu"
 
-#: src/locales.js:270
+#: src/locales.js:294
 msgid "Previous month"
 msgstr "Edellinen kuukausi"
 
-#: src/locales.js:250 src/locales.js:316
+#: src/locales.js:274 src/locales.js:340
 msgid "Previous page"
 msgstr "Edellinen sivu"
 
-#: src/locales.js:282
+#: src/locales.js:306
 msgid "Previous visual"
 msgstr "Edellinen kuva"
 
-#: src/locales.js:273
+#: src/locales.js:297
 msgid "Previous year"
 msgstr "Edellinen vuosi"
 
@@ -3442,11 +3447,11 @@ msgstr "Ensisijainen"
 msgid "Private"
 msgstr "Yksityinen"
 
-#: src/locales.js:486
+#: src/locales.js:510
 msgid "Processing upload..."
 msgstr "Käsittelen latausta..."
 
-#: src/options/options.js:468
+#: src/options/options.js:482
 msgid "Product Feedback"
 msgstr "Tuotepalaute"
 
@@ -3454,7 +3459,7 @@ msgstr "Tuotepalaute"
 msgid "Projection"
 msgstr "Projektio"
 
-#: src/options/options.js:449
+#: src/options/options.js:463
 msgid "Purple"
 msgstr "Violetti"
 
@@ -3466,7 +3471,7 @@ msgstr "Laatusuodatin"
 msgid "Quality Score"
 msgstr "Laatupisteet"
 
-#: src/locales.js:448
+#: src/locales.js:472
 msgid "Quota exceeded"
 msgstr "Kiintiö ylitetty"
 
@@ -3481,11 +3486,11 @@ msgstr "RAW"
 msgid "Random"
 msgstr "Satunnainen"
 
-#: src/locales.js:329
+#: src/locales.js:353
 msgid "Rating {0} of {1}"
 msgstr "Luokitus {0} {1}"
 
-#: src/common/util.js:953 src/options/options.js:352
+#: src/common/util.js:947 src/options/options.js:366
 msgid "Raw"
 msgstr "Raaka"
 
@@ -3501,15 +3506,15 @@ msgstr "Lue kasvojen alueet ja nimet XMP-metatiedoista henkilömerkintöjen luom
 msgid "Read-Only Mode"
 msgstr "Vain luku -tila"
 
-#: src/common/sort.js:11 src/common/sort.js:36 src/options/options.js:516
+#: src/common/sort.js:11 src/common/sort.js:36 src/options/options.js:530
 msgid "Recently Added"
 msgstr "Äskettäin lisätty"
 
-#: src/common/sort.js:15 src/options/options.js:517
+#: src/common/sort.js:15 src/options/options.js:531
 msgid "Recently Archived"
 msgstr "Äskettäin arkistoitu"
 
-#: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:518
+#: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:532
 msgid "Recently Edited"
 msgstr "Äskettäin muokattu"
 
@@ -3526,7 +3531,7 @@ msgstr "Tunnistettu"
 msgid "Recovery Code"
 msgstr "Elvytyskoodi"
 
-#: src/options/options.js:452
+#: src/options/options.js:466
 msgid "Red"
 msgstr "Punainen"
 
@@ -3545,7 +3550,7 @@ msgstr "Vähennä käyttöliittymän animaatioita ja liikeefektejä."
 #: src/page/admin/activity.vue:42 src/page/admin/clients.vue:249
 #: src/page/admin/sessions.vue:336 src/page/admin/users.vue:342
 #: src/component/album/toolbar.vue:146 src/component/photo/toolbar.vue:481
-#: src/locales.js:343 src/page/albums.vue:472 src/page/labels.vue:270
+#: src/locales.js:367 src/page/albums.vue:472 src/page/labels.vue:278
 #: src/page/library/browse.vue:16 src/page/library/errors.vue:194
 #: src/page/people/new.vue:7 src/page/people/recognized.vue:35
 msgid "Refresh"
@@ -3560,7 +3565,7 @@ msgstr "Alueet"
 msgid "Register"
 msgstr "Rekisteröi"
 
-#: src/locales.js:449
+#: src/locales.js:473
 msgid "Registration disabled"
 msgstr "Rekisteröinti poistettu käytöstä"
 
@@ -3609,15 +3614,15 @@ msgstr "Poista kaikista valituista valokuvista"
 msgid "Remove imported files to save storage. Unsupported file types will never be deleted, they remain in their current location."
 msgstr "Poista tuodut tiedostot tallennustilan säästämiseksi. Ei-tuettuja tiedostotyyppejä ei koskaan poisteta, vaan ne säilyvät nykyisessä sijainnissaan."
 
-#: src/page/cluster/nodes.vue:108 src/locales.js:389
+#: src/page/cluster/nodes.vue:108 src/locales.js:413
 msgid "Remove the selected instance from the cluster registry?"
 msgstr "Poista valittu instanssi klusterirekisteristä?"
 
-#: src/page/cluster/nodes.vue:270 src/locales.js:353
+#: src/page/cluster/nodes.vue:270 src/locales.js:377
 msgid "Removed"
 msgstr "Poistettu"
 
-#: src/locales.js:475
+#: src/locales.js:499
 msgid "Removed %d files and %d photos"
 msgstr "Poistettiin %d tiedostoa ja %d valokuvaa"
 
@@ -3626,7 +3631,7 @@ msgid "Removed %{name}"
 msgstr "Poistettu %{name}"
 
 #: src/page/cluster/activity.vue:131 src/page/admin/activity.vue:130
-#: src/locales.js:380
+#: src/locales.js:404
 msgid "Repeated"
 msgstr "Toistuva"
 
@@ -3701,23 +3706,23 @@ msgstr "Arvostelu"
 #: src/page/admin/users.vue:301 src/component/client/add/dialog.vue:86
 #: src/component/client/edit/dialog.vue:100
 #: src/component/user/edit/dialog.vue:174 src/page/admin/clients.vue:213
-#: src/page/admin/users.vue:288 src/locales.js:363
+#: src/page/admin/users.vue:288 src/locales.js:387
 msgid "Role"
 msgstr "Rooli"
 
-#: src/locales.js:364
+#: src/locales.js:388
 msgid "Roles"
 msgstr "Roolit"
 
-#: src/component/cluster/node/overview.vue:81 src/locales.js:373
+#: src/component/cluster/node/overview.vue:81 src/locales.js:397
 msgid "Rotated"
 msgstr "Käännetty"
 
-#: src/locales.js:232
+#: src/locales.js:256
 msgid "Rows per page:"
 msgstr "Rivit per sivu:"
 
-#: src/options/options.js:316
+#: src/options/options.js:330
 msgid "Satellite"
 msgstr "Satelliitti"
 
@@ -3762,11 +3767,11 @@ msgstr "Skannaukset"
 #: src/component/client/edit/dialog.vue:303 src/component/client/scope.vue:10
 #: src/page/admin/clients.vue:214 src/page/admin/sessions.vue:296
 #: src/component/settings/apps.vue:135 src/component/settings/apps.vue:284
-#: src/component/settings/connected-apps.vue:106 src/locales.js:366
+#: src/component/settings/connected-apps.vue:106 src/locales.js:390
 msgid "Scope"
 msgstr "Laajuus"
 
-#: src/locales.js:367
+#: src/locales.js:391
 msgid "Scopes"
 msgstr "Laajuusalueet"
 
@@ -3775,8 +3780,8 @@ msgstr "Laajuusalueet"
 #: src/page/cluster/nodes.vue:13 src/page/admin/activity.vue:13
 #: src/page/admin/clients.vue:13 src/component/meta/location/dialog.vue:60
 #: src/component/navigation.vue:91 src/component/navigation.vue:728
-#: src/component/photo/toolbar.vue:32 src/locales.js:342
-#: src/options/options.js:260 src/page/albums.vue:19 src/page/labels.vue:15
+#: src/component/photo/toolbar.vue:32 src/locales.js:366
+#: src/options/options.js:274 src/page/albums.vue:19 src/page/labels.vue:15
 #: src/page/library/errors.vue:18 src/page/people/recognized.vue:14
 #: src/page/places.vue:22 src/page/services.vue:15
 #: src/page/settings/content.vue:117
@@ -3811,7 +3816,7 @@ msgstr "Turvallisuus ja pääsy"
 msgid "Select"
 msgstr "Valitse"
 
-#: src/locales.js:310
+#: src/locales.js:334
 msgid "Select Time"
 msgstr "Valitse aika"
 
@@ -3819,23 +3824,23 @@ msgstr "Valitse aika"
 msgid "Select a source folder to import files…"
 msgstr "Valitse lähdekansio tiedostojen tuontia varten…"
 
-#: src/locales.js:241
+#: src/locales.js:265
 msgid "Select all"
 msgstr "Valitse kaikki"
 
-#: src/locales.js:264
+#: src/locales.js:288
 msgid "Select date"
 msgstr "Valitse päivämäärä"
 
-#: src/locales.js:261
+#: src/locales.js:285
 msgid "Select dates"
 msgstr "Valitse päivämäärät"
 
-#: src/locales.js:242
+#: src/locales.js:266
 msgid "Select group"
 msgstr "Valitse ryhmä"
 
-#: src/locales.js:275
+#: src/locales.js:299
 msgid "Select month"
 msgstr "Valitse kuukausi"
 
@@ -3854,7 +3859,7 @@ msgstr "Valitse tai luo tarroja"
 msgid "Select or drop files to upload…"
 msgstr "Valitse tai pudota ladattavat tiedostot…"
 
-#: src/locales.js:240
+#: src/locales.js:264
 msgid "Select row"
 msgstr "Valitse rivi"
 
@@ -3866,7 +3871,7 @@ msgstr "Valitse ladattavat tiedostot…"
 msgid "Select the folder to be indexed…"
 msgstr "Valitse indeksoitava kansio…"
 
-#: src/locales.js:272
+#: src/locales.js:296
 msgid "Select year"
 msgstr "Valitse vuosi"
 
@@ -3878,27 +3883,27 @@ msgstr "Valittu"
 msgid "Selection"
 msgstr "Valinta"
 
-#: src/locales.js:459
+#: src/locales.js:483
 msgid "Selection added to %s"
 msgstr "Valinta lisätty %s"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:488
+#: src/component/photo/clipboard.vue:252 src/locales.js:512
 msgid "Selection approved"
 msgstr "Valinta hyväksytty"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:489
+#: src/component/photo/clipboard.vue:283 src/locales.js:513
 msgid "Selection archived"
 msgstr "Valinta arkistoitu"
 
-#: src/locales.js:491
+#: src/locales.js:515
 msgid "Selection marked as private"
 msgstr "Valinta merkitty yksityiseksi"
 
-#: src/locales.js:409
+#: src/locales.js:433
 msgid "Selection not found"
 msgstr "Valintaa ei löydy"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:490
+#: src/component/photo/clipboard.vue:319 src/locales.js:514
 msgid "Selection restored"
 msgstr "Valinta palautettu"
 
@@ -3906,7 +3911,7 @@ msgstr "Valinta palautettu"
 msgid "Sequential Name"
 msgstr "Peräkkäinen nimi"
 
-#: src/options/admin.js:39 src/locales.js:385 src/options/auth.js:15
+#: src/options/admin.js:39 src/locales.js:409 src/options/auth.js:15
 msgid "Service"
 msgstr "Palvelu"
 
@@ -3914,12 +3919,12 @@ msgstr "Palvelu"
 msgid "Service URL"
 msgstr "Palvelun URL-osoite"
 
-#: src/component/navigation.vue:569 src/locales.js:386
+#: src/component/navigation.vue:569 src/locales.js:410
 #: src/page/settings/general.vue:320
 msgid "Services"
 msgstr "Palvelun URL-osoite"
 
-#: src/locales.js:369 src/model/session.js:83 src/options/auth.js:75
+#: src/locales.js:393 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
 msgid "Session"
 msgstr "Istunto"
@@ -3931,7 +3936,7 @@ msgstr "Istunnon ID"
 
 #: src/page/admin.vue:67 src/component/navigation.vue:252
 #: src/component/navigation.vue:479 src/page/admin.vue:77
-#: src/page/admin/clients.vue:217 src/locales.js:370
+#: src/page/admin/clients.vue:217 src/locales.js:394
 msgid "Sessions"
 msgstr "Istunnot"
 
@@ -3948,12 +3953,12 @@ msgstr "Aseta kansikuvaksi"
 #: src/app/routes.js:206 src/app/routes.js:674 src/app/routes.js:686
 #: src/app/routes.js:698 src/app/routes.js:715 src/app/routes.js:727
 #: src/app/routes.js:747 src/component/navigation.vue:533
-#: src/component/navigation.vue:706 src/options/options.js:271
+#: src/component/navigation.vue:706 src/options/options.js:285
 msgid "Settings"
 msgstr "Asetukset"
 
 #: src/page/settings/account.vue:558 src/page/settings/account.vue:587
-#: src/component/settings/passcode.vue:378 src/locales.js:467
+#: src/component/settings/passcode.vue:378 src/locales.js:491
 #: src/page/settings/account.vue:466 src/page/settings/account.vue:495
 msgid "Settings saved"
 msgstr "Asetukset tallennettu"
@@ -3964,7 +3969,7 @@ msgstr "Määritä"
 
 #: src/page/cluster/activity.vue:36 src/page/cluster/activity.vue:127
 #: src/page/admin/activity.vue:36 src/page/admin/activity.vue:126
-#: src/locales.js:374
+#: src/locales.js:398
 msgid "Severity"
 msgstr "Vakavuusaste"
 
@@ -3977,7 +3982,7 @@ msgstr "Jaa"
 msgid "Share %{s}"
 msgstr "Jaa %{s}"
 
-#: src/options/options.js:509
+#: src/options/options.js:523
 msgid "Share Friendly"
 msgstr "Jaa helposti"
 
@@ -3985,7 +3990,7 @@ msgstr "Jaa helposti"
 msgid "Show"
 msgstr "Näytä"
 
-#: src/page/labels.vue:120 src/page/labels.vue:280
+#: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
 msgstr "Näytä kaikki tarrat"
 
@@ -3997,7 +4002,7 @@ msgstr "Näytä kuvateksti"
 msgid "Show Captions"
 msgstr "Näytä kuvatekstit"
 
-#: src/page/labels.vue:289
+#: src/page/labels.vue:297
 msgid "Show Important Only"
 msgstr "Näytä vain tärkeä"
 
@@ -4069,7 +4074,7 @@ msgstr "Avaa Media-osio, jotta voit selata videoita, live-kuvia ja animaatioita.
 msgid "Show the Places view with interactive maps so you can browse photos by location."
 msgstr "Näytä Paikat-näkymä interaktiivisilla kartoilla, jotta voit selata kuvia sijainnin mukaan."
 
-#: src/common/util.js:967 src/model/file.js:201
+#: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
 msgid "Sidecar"
 msgstr "Sidecar-tiedosto"
@@ -4091,7 +4096,7 @@ msgstr "Kirjaudu sisään"
 msgid "Similar"
 msgstr "Samanlainen"
 
-#: src/component/cluster/node/overview.vue:36 src/locales.js:378
+#: src/component/cluster/node/overview.vue:36 src/locales.js:402
 msgid "Site URL"
 msgstr "Sivuston URL-osoite"
 
@@ -4104,7 +4109,7 @@ msgstr "Koko"
 msgid "Slideshow"
 msgstr "Diaesitys"
 
-#: src/options/options.js:289
+#: src/options/options.js:303
 msgid "Slow"
 msgstr "Hidas"
 
@@ -4135,38 +4140,26 @@ msgstr "Joitakin tiedostoja ei voitu viedä. Yritä uudelleen."
 
 #: src/component/client/edit/dialog.vue:162 src/common/download.js:56
 #: src/component/lightbox.vue:1277
-#: src/component/settings/connected-apps.vue:115 src/locales.js:397
+#: src/component/settings/connected-apps.vue:115 src/locales.js:421
 #: src/page/auth/consent.vue:216 src/page/auth/consent.vue:226
 msgid "Something went wrong, try again"
 msgstr "Jokin meni pieleen, yritä uudelleen"
 
-#: src/common/sort.js:79 src/common/sort.js:81
+#: src/common/sort.js:88 src/common/sort.js:90
 #: src/component/album/edit/dialog.vue:67 src/component/sort/menu.vue:20
 #: src/page/settings/collections.vue:101
 msgid "Sort Order"
 msgstr "Lajittelujärjestys"
 
-#: src/locales.js:244
+#: src/locales.js:268
 msgid "Sort by"
 msgstr "Lajittelu"
 
-#: src/page/labels.vue:307
-msgid "Sort by Name (A–Z)"
-msgstr "Lajittelu nimen mukaan (A-Z)"
-
-#: src/page/labels.vue:316
-msgid "Sort by Photo Count"
-msgstr "Lajittele valokuvien lukumäärän mukaan"
-
-#: src/page/labels.vue:298
-msgid "Sort by Relevance"
-msgstr "Lajittele merkityksellisyyden mukaan"
-
-#: src/locales.js:235
+#: src/locales.js:259
 msgid "Sorted ascending."
 msgstr "Lajittelu nousevaan suuntaan."
 
-#: src/locales.js:234
+#: src/locales.js:258
 msgid "Sorted descending."
 msgstr "Lajittelu laskeva."
 
@@ -4225,11 +4218,11 @@ msgstr "Lopeta valaminen"
 msgid "Storage"
 msgstr "Tallennus"
 
-#: src/options/options.js:304
+#: src/options/options.js:318
 msgid "Streets"
 msgstr "Kadut"
 
-#: src/common/util.js:1009 src/component/lightbox/sidebar.vue:821
+#: src/common/util.js:1003 src/component/lightbox/sidebar.vue:821
 #: src/component/photo/batch-edit.vue:337
 #: src/component/photo/batch-edit.vue:340
 #: src/component/photo/edit/details.vue:292
@@ -4237,15 +4230,15 @@ msgstr "Kadut"
 msgid "Subject"
 msgstr "Aihe"
 
-#: src/locales.js:481
+#: src/locales.js:505
 msgid "Subject deleted"
 msgstr "Aihe poistettu"
 
-#: src/locales.js:417
+#: src/locales.js:441
 msgid "Subject not found"
 msgstr "Aihetta ei löydy"
 
-#: src/locales.js:480
+#: src/locales.js:504
 msgid "Subject saved"
 msgstr "Aihe tallennettu"
 
@@ -4253,7 +4246,7 @@ msgstr "Aihe tallennettu"
 msgid "Successfully Connected"
 msgstr "Onnistuneesti yhdistetty"
 
-#: src/component/settings/passcode.vue:363 src/locales.js:497
+#: src/component/settings/passcode.vue:363 src/locales.js:521
 msgid "Successfully activated"
 msgstr "Aktivointi onnistui"
 
@@ -4264,7 +4257,7 @@ msgstr "Aktivointi onnistui"
 msgid "Successfully deleted"
 msgstr "Poistettu onnistuneesti"
 
-#: src/component/settings/passcode.vue:335 src/locales.js:496
+#: src/component/settings/passcode.vue:335 src/locales.js:520
 msgid "Successfully verified"
 msgstr "Vahvistettu onnistuneesti"
 
@@ -4300,11 +4293,11 @@ msgstr "Synkronoi raaka- ja videotiedostot"
 msgid "Taken"
 msgstr "Otettu"
 
-#: src/options/options.js:458
+#: src/options/options.js:472
 msgid "Teal"
 msgstr "Sinivihreä"
 
-#: src/options/options.js:328
+#: src/options/options.js:342
 msgid "Terrain"
 msgstr "Maasto"
 
@@ -4333,7 +4326,7 @@ msgstr "Instanssi hylkäsi klusterin tunnistetiedot."
 msgid "The instance returned an unexpected redirect."
 msgstr "Instanssi palautti odottamattoman uudelleenohjauksen."
 
-#: src/locales.js:444
+#: src/locales.js:468
 msgid "The wakeup interval is %s, but must be 1h or less"
 msgstr "Heräämisväli on %s, mutta sen on oltava enintään 1h"
 
@@ -4341,7 +4334,7 @@ msgstr "Heräämisväli on %s, mutta sen on oltava enintään 1h"
 msgid "Their format may not be supported, they haven't been converted to JPEG yet or there are duplicates."
 msgstr "Niiden muotoa ei ehkä tueta, niitä ei ole vielä muunnettu JPEG-muotoon tai niissä on kaksoiskappaleita."
 
-#: src/component/cluster/node/overview.vue:33 src/locales.js:351
+#: src/component/cluster/node/overview.vue:33 src/locales.js:375
 #: src/page/settings/general.vue:18
 msgid "Theme"
 msgstr "Teema"
@@ -4370,7 +4363,7 @@ msgid "This mounts the originals folder as a network drive and allows you to ope
 msgstr "Tämä liittää alkuperäiskansion verkkoasemaksi ja antaa sinun avata, muokata ja poistaa tiedostoja tietokoneeltasi tai älypuhelimelta ikään kuin ne olisivat paikallisia."
 
 #: src/page/cluster/activity.vue:126 src/page/admin/activity.vue:125
-#: src/locales.js:376
+#: src/locales.js:400
 msgid "Time"
 msgstr "Aika"
 
@@ -4384,7 +4377,7 @@ msgstr "Aikavyöhyke"
 msgid "Timeout"
 msgstr "Aikakatkaisu"
 
-#: src/common/sort.js:7 src/common/util.js:1011
+#: src/common/sort.js:7 src/common/util.js:1005
 #: src/component/photo/view/list.vue:34
 msgid "Title"
 msgstr "Otsikko"
@@ -4428,15 +4421,15 @@ msgstr "Jos haluat vaihtaa uuteen todennussovellukseen tai -laitteeseen, deaktiv
 msgid "To upgrade, you can either enter an activation code or click \"Register\" to sign up on our website:"
 msgstr "Päivittääksesi voit joko syöttää aktivointikoodin tai rekisteröityä verkkosivustollamme klikkaamalla \"Rekisteröidy\":"
 
-#: src/locales.js:290
+#: src/locales.js:314
 msgid "Today"
 msgstr "Tänään"
 
-#: src/locales.js:277
+#: src/locales.js:301
 msgid "Today, {0}"
 msgstr "Tänään, {0}"
 
-#: src/common/map.js:127
+#: src/common/map.js:144
 msgid "Toggle Attribution"
 msgstr "Näytä/piilota lähdeviite"
 
@@ -4462,7 +4455,7 @@ msgstr "Token-raja"
 msgid "Too many files selected"
 msgstr "Liian monta tiedostoa valittu"
 
-#: src/common/api.js:172 src/locales.js:446
+#: src/common/api.js:172 src/locales.js:470
 msgid "Too many requests"
 msgstr "Liian monta pyyntöä"
 
@@ -4472,7 +4465,7 @@ msgstr "Vianmääritys"
 
 #: src/component/photo/view/cards.vue:12 src/component/photo/view/list.vue:12
 #: src/component/photo/view/list.vue:190 src/component/photo/view/mosaic.vue:12
-#: src/page/albums.vue:137 src/page/labels.vue:53
+#: src/page/albums.vue:137 src/page/labels.vue:57
 #: src/page/people/recognized.vue:58
 msgid "Try again using other filters or keywords."
 msgstr "Yritä uudelleen käyttämällä muita suodattimia tai avainsanoja."
@@ -4496,7 +4489,7 @@ msgstr "URL-osoite"
 msgid "Unable to delete"
 msgstr "Poistaminen ei onnistu"
 
-#: src/locales.js:398
+#: src/locales.js:422
 msgid "Unable to do that"
 msgstr "En pysty siihen"
 
@@ -4522,7 +4515,7 @@ msgstr "Yksilöllinen tunnus"
 
 #: src/model/cluster-node.js:47 src/page/settings/account.vue:234
 #: src/page/settings/account.vue:254 src/page/settings/account.vue:274
-#: src/common/util.js:724 src/component/lightbox/sidebar.vue:120
+#: src/common/util.js:718 src/component/lightbox/sidebar.vue:120
 #: src/component/lightbox/sidebar.vue:279
 #: src/component/lightbox/sidebar.vue:702
 #: src/component/lightbox/sidebar.vue:714
@@ -4570,15 +4563,15 @@ msgstr "Lajittelematon"
 msgid "Unstack"
 msgstr "Pura pino"
 
-#: src/locales.js:405
+#: src/locales.js:429
 msgid "Unsupported"
 msgstr "Ei tuettu"
 
-#: src/locales.js:407
+#: src/locales.js:431
 msgid "Unsupported format"
 msgstr "Ei tuettu muoto"
 
-#: src/locales.js:406
+#: src/locales.js:430
 msgid "Unsupported type"
 msgstr "Tyyppiä ei tueta"
 
@@ -4628,7 +4621,7 @@ msgstr "Päivitä nyt"
 #: src/component/album/toolbar.vue:175 src/component/navigation.vue:714
 #: src/component/photo/toolbar.vue:491 src/component/service/upload.vue:63
 #: src/component/upload/dialog.vue:132 src/component/upload/dialog.vue:196
-#: src/page/albums.vue:482 src/page/labels.vue:325
+#: src/page/albums.vue:482 src/page/labels.vue:306
 #: src/page/library/import.vue:71 src/page/services.vue:180
 #: src/page/settings/general.vue:215
 msgid "Upload"
@@ -4658,11 +4651,11 @@ msgid "Upload complete. Indexing…"
 msgstr "Lähetys valmis. Indeksoidaan…"
 
 #: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:484
-#: src/component/upload/dialog.vue:531 src/locales.js:426
+#: src/component/upload/dialog.vue:531 src/locales.js:450
 msgid "Upload failed"
 msgstr "Lähetys epäonnistui"
 
-#: src/locales.js:487
+#: src/locales.js:511
 msgid "Upload has been processed"
 msgstr "Lataus on käsitelty"
 
@@ -4670,7 +4663,7 @@ msgstr "Lataus on käsitelty"
 msgid "Upload local files"
 msgstr "Lähetä paikallisia tiedostoja"
 
-#: src/locales.js:425
+#: src/locales.js:449
 msgid "Upload might be offensive"
 msgstr "Upload saattaa olla loukkaava"
 
@@ -4678,7 +4671,7 @@ msgstr "Upload saattaa olla loukkaava"
 msgid "Upload started"
 msgstr "Lataus aloitettu"
 
-#: src/locales.js:427
+#: src/locales.js:451
 msgid "Upload to %s failed"
 msgstr "Lataus kohteeseen %s epäonnistui"
 
@@ -4719,7 +4712,7 @@ msgstr "Käytä palautuskoodia tai pyydä apua järjestelmänvalvojalta."
 #: src/component/cluster/node/overview.vue:77 src/model/cluster-instance.js:32
 #: src/page/admin/sessions.vue:140 src/page/admin/sessions.vue:296
 #: src/component/client/edit/dialog.vue:135 src/page/admin/sessions.vue:294
-#: src/locales.js:356 src/model/user.js:529 src/options/auth.js:9
+#: src/locales.js:380 src/model/user.js:529 src/options/auth.js:9
 msgid "User"
 msgstr "Käyttäjä"
 
@@ -4731,7 +4724,7 @@ msgstr "Käyttöopas"
 msgid "User Interface"
 msgstr "Käyttöliittymä"
 
-#: src/locales.js:412
+#: src/locales.js:436
 msgid "User not found"
 msgstr "Käyttäjää ei löydy"
 
@@ -4741,7 +4734,7 @@ msgstr "Käyttäjää ei löydy"
 #: src/page/admin/users.vue:299 src/component/client/edit/dialog.vue:302
 #: src/page/admin/users.vue:286 src/common/form.js:293
 #: src/component/service/add.vue:38 src/component/service/edit.vue:179
-#: src/locales.js:347
+#: src/locales.js:371
 msgid "Username"
 msgstr "Käyttäjätunnus"
 
@@ -4749,14 +4742,14 @@ msgstr "Käyttäjätunnus"
 msgid "Username may only contain ASCII characters"
 msgstr "Käyttäjätunnus saa sisältää vain ASCII-merkkejä"
 
-#: src/component/navigation.vue:555 src/locales.js:357
+#: src/component/navigation.vue:555 src/locales.js:381
 msgid "Users"
 msgstr "Käyttäjät"
 
-#: src/common/util.js:963 src/component/photo/export/dialog.vue:273
+#: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
 #: src/component/photo/view/cards.vue:239
-#: src/component/photo/view/mosaic.vue:69 src/options/options.js:372
+#: src/component/photo/view/mosaic.vue:69 src/options/options.js:386
 msgid "Vector"
 msgstr "Vektori"
 
@@ -4772,25 +4765,25 @@ msgstr "Vahvistuskoodi"
 msgid "Verified"
 msgstr "Vahvistettu"
 
-#: src/locales.js:450
+#: src/locales.js:474
 msgid "Verified email required"
 msgstr "Vahvistettu sähköpostiosoite vaaditaan"
 
-#: src/component/cluster/node/overview.vue:29 src/locales.js:349
+#: src/component/cluster/node/overview.vue:29 src/locales.js:373
 msgid "Version"
 msgstr "Versio"
 
-#: src/common/util.js:957 src/component/photo/batch-edit.vue:69
+#: src/common/util.js:951 src/component/photo/batch-edit.vue:69
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
 #: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
-#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:360
+#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:374
 msgid "Video"
 msgstr "Video"
 
-#: src/common/sort.js:10 src/options/options.js:522
+#: src/common/sort.js:10 src/options/options.js:536
 msgid "Video Duration"
 msgstr "Kesto"
 
@@ -4799,7 +4792,7 @@ msgid "Video Part"
 msgstr "Videon osa"
 
 #: src/app/routes.js:413 src/component/navigation.vue:240
-#: src/options/options.js:263
+#: src/options/options.js:277
 msgid "Videos"
 msgstr "Videot"
 
@@ -4861,7 +4854,7 @@ msgstr "Tarkastele paikkojasi"
 msgid "Viewer"
 msgstr "Katseluohjelma"
 
-#: src/common/util.js:1019
+#: src/common/util.js:1013
 msgid "Vision"
 msgstr "Visio"
 
@@ -4870,7 +4863,7 @@ msgstr "Visio"
 msgid "Visitor"
 msgstr "Vierailija"
 
-#: src/common/sort.js:18 src/options/options.js:523
+#: src/common/sort.js:18 src/options/options.js:537
 msgid "Visual Similarity"
 msgstr "Ryhmittele samankaltaisuuden mukaan"
 
@@ -4883,7 +4876,7 @@ msgstr "Varoitus"
 #: src/component/cluster/node/users.vue:155
 #: src/component/user/add/dialog.vue:146 src/component/user/edit/dialog.vue:295
 #: src/page/admin/users.vue:311 src/component/user/edit/dialog.vue:288
-#: src/page/admin/users.vue:295 src/locales.js:361
+#: src/page/admin/users.vue:295 src/locales.js:385
 msgid "Web Login"
 msgstr "Web-kirjautuminen"
 
@@ -4892,7 +4885,7 @@ msgstr "Web-kirjautuminen"
 #: src/component/user/add/dialog.vue:155 src/component/user/edit/dialog.vue:305
 #: src/page/admin/users.vue:313 src/component/user/edit/dialog.vue:298
 #: src/page/admin/users.vue:297 src/options/auth.js:90 src/options/auth.js:103
-#: src/options/options.js:504
+#: src/options/options.js:518
 msgid "WebDAV"
 msgstr "WebDAV"
 
@@ -4913,7 +4906,7 @@ msgstr "WebDAV-ohjelmat, kuten Microsoftin Windows Explorer tai Applen Finder, v
 msgid "Website"
 msgstr "Verkkosivusto"
 
-#: src/options/options.js:462
+#: src/options/options.js:476
 msgid "White"
 msgstr "Valkoinen"
 
@@ -4928,7 +4921,7 @@ msgstr "Tarkemmat tiedot"
 msgid "Year"
 msgstr "Vuosi"
 
-#: src/options/options.js:455
+#: src/options/options.js:469
 msgid "Yellow"
 msgstr "Keltainen"
 
@@ -4986,7 +4979,7 @@ msgstr "Voit valita vain yhden kohteen"
 msgid "You may rescan your library to find additional faces."
 msgstr "Voit skannata kirjastosi uudelleen löytääksesi lisää kasvoja."
 
-#: src/locales.js:445
+#: src/locales.js:469
 msgid "Your account could not be connected"
 msgstr "Tiliäsi ei voitu yhdistää"
 
@@ -5012,16 +5005,16 @@ msgstr "Jatkuva tukesi auttaa meitä tarjoamaan säännöllisiä päivityksiä j
 msgid "Your library is continuously analyzed to automatically create albums of special moments, trips, and places."
 msgstr "Kirjastoasi analysoidaan jatkuvasti ja luodaan automaattisesti albumeita erityisistä hetkistä, matkoista ja paikoista."
 
-#: src/locales.js:493
+#: src/locales.js:517
 msgid "Zip created in %d s"
 msgstr "Zip luotu %d s"
 
-#: src/common/map.js:137 src/component/pdf-viewer.vue:106
+#: src/common/map.js:154 src/component/pdf-viewer.vue:106
 #: src/component/pdf-viewer.vue:107
 msgid "Zoom In"
 msgstr "Lähentää"
 
-#: src/common/map.js:138 src/component/pdf-viewer.vue:97
+#: src/common/map.js:155 src/component/pdf-viewer.vue:97
 #: src/component/pdf-viewer.vue:98
 msgid "Zoom Out"
 msgstr "Pienennä näkymää"
@@ -5051,7 +5044,7 @@ msgstr "ei saatavilla"
 msgid "optional"
 msgstr "valinnainen"
 
-#: src/locales.js:304
+#: src/locales.js:328
 msgid "or"
 msgstr "tai"
 
@@ -5059,37 +5052,46 @@ msgstr "tai"
 msgid "remove failed: unknown album"
 msgstr "poistaminen epäonnistui: tuntematon albumi"
 
-#: src/locales.js:256
+#: src/locales.js:280
 msgid "to"
 msgstr "kohde"
 
-#: src/locales.js:295
+#: src/locales.js:319
 msgid "{0} appended action"
 msgstr "{0} liitetty toiminta"
 
-#: src/locales.js:299
+#: src/locales.js:323
 msgid "{0} files"
 msgstr "{0} tiedostot"
 
-#: src/locales.js:300
+#: src/locales.js:324
 msgid "{0} files ({1} in total)"
 msgstr "{0} tiedostoja ({1} yhteensä)"
 
-#: src/locales.js:289
+#: src/locales.js:313
 msgid "{0} more"
 msgstr "{0} lisää"
 
-#: src/locales.js:294
+#: src/locales.js:318
 msgid "{0} prepended action"
 msgstr "{0} prepended action"
 
-#: src/locales.js:259
+#: src/locales.js:283
 msgid "{0} selected"
 msgstr "{0} valittu"
 
-#: src/locales.js:253
+#: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} of {2}"
+
+#~ msgid "Sort by Name (A–Z)"
+#~ msgstr "Lajittelu nimen mukaan (A-Z)"
+
+#~ msgid "Sort by Photo Count"
+#~ msgstr "Lajittele valokuvien lukumäärän mukaan"
+
+#~ msgid "Sort by Relevance"
+#~ msgstr "Lajittele merkityksellisyyden mukaan"
 
 #~ msgid "Time UTC"
 #~ msgstr "Aika UTC-muodossa"
