@@ -57,10 +57,18 @@ func TestWebDAVAuthSession_WebLoginDisabled(t *testing.T) {
 
 	require.True(t, authenticates(login.AuthToken()))
 	require.True(t, authenticates(app.AuthToken()))
+	before := *m
 
 	m.CanLogin = false
 	require.NoError(t, m.Save())
 
 	assert.False(t, authenticates(login.AuthToken()))
 	assert.True(t, authenticates(app.AuthToken()))
+
+	// A cached WebDAV account, as it was before the change, does not let the login session through.
+	loginSid := rnd.SessionID(login.AuthToken())
+	entity.CacheWebDAVUser(loginSid, &before, entity.CurrentAuthCacheGeneration())
+	t.Cleanup(func() { entity.FlushUserSessionCache(m.UserUID) })
+	require.NotNil(t, entity.CachedWebDAVUser(loginSid))
+	assert.False(t, authenticates(login.AuthToken()))
 }
