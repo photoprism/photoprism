@@ -4,8 +4,10 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/oauth"
 )
 
 func TestToolAccess_Scopes(t *testing.T) {
@@ -59,12 +61,24 @@ func TestLibraryScopes(t *testing.T) {
 		toolAccessMu.Unlock()
 	})
 
+	// The consent page has a label for each of these scopes (scopeLabel in frontend/src/page/auth/consent.vue, pinned
+	// by frontend/tests/vitest/page/auth/consent.test.js), so change both lists together.
 	expected := map[string]struct{}{}
 	for _, scope := range []string{"mcp", "photos", "albums", "folders", "moments", "calendar", "places", "people", "labels"} {
 		expected[scope] = struct{}{}
 	}
 
 	assert.Equal(t, expected, libraryScopes())
+}
+
+// TestScopeUsed_AppScopes checks that apps can request every scope the library tools declare.
+func TestScopeUsed_AppScopes(t *testing.T) {
+	used := usedScopes()
+	require.NotEmpty(t, used)
+
+	for scope := range used {
+		assert.Contains(t, oauth.AppScopes, scope)
+	}
 }
 
 func TestDeclaredScopes(t *testing.T) {
