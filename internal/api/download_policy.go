@@ -13,7 +13,7 @@ import (
 func downloadRefused(c *gin.Context, sess *entity.Session) bool {
 	conf := get.Config()
 
-	if s := conf.Settings(); s.Features.Download && !s.Download.Disabled {
+	if conf.Settings().DownloadEnabled() {
 		return false
 	} else if conf.Public() || headerAuthorizedDownload(c) {
 		return false

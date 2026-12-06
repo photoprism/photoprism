@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 )
@@ -153,4 +154,27 @@ func TestSettings_ApplyACL_Export(t *testing.T) {
 			assert.False(t, s.ApplyACL(rules, tc.role).Features.Export)
 		})
 	}
+}
+
+func TestSettings_ApplyACL_Download(t *testing.T) {
+	t.Run("Enabled", func(t *testing.T) {
+		s := NewDefaultSettings()
+		assert.True(t, s.ApplyACL(acl.Rules, acl.RoleAdmin).Features.Download)
+	})
+	t.Run("DownloadDisabled", func(t *testing.T) {
+		s := NewDefaultSettings()
+		s.Download.Disabled = true
+		require.True(t, s.Features.Download)
+		assert.False(t, s.ApplyACL(acl.Rules, acl.RoleAdmin).Features.Download)
+	})
+	t.Run("FeatureDisabled", func(t *testing.T) {
+		s := NewDefaultSettings()
+		s.Features.Download = false
+		require.False(t, s.Download.Disabled)
+		assert.False(t, s.ApplyACL(acl.Rules, acl.RoleAdmin).Features.Download)
+	})
+	t.Run("RoleDenied", func(t *testing.T) {
+		s := NewDefaultSettings()
+		assert.False(t, s.ApplyACL(acl.Rules, acl.RoleNone).Features.Download)
+	})
 }
