@@ -17,22 +17,20 @@ var errServiceHostNotAllowed = errors.New("service host is not allowed by servic
 // maxRedirects is the number of requests after which a service client stops following redirects.
 const maxRedirects = 10
 
-// metadataAddrs lists the instance metadata and credential endpoints of cloud platforms: 169.254.169.254 (AWS,
-// Azure, Google Cloud, Oracle and others), 169.254.170.2 and 169.254.170.23 (AWS ECS and EKS), fd00:ec2::254 and
-// fd00:ec2::23 (AWS), fd20:ce::254 (Google Cloud), fe80::a9fe:a9fe (OpenStack), 169.254.42.42 and fd00:42::42
-// (Scaleway), 169.254.0.23 (Tencent Cloud), and 100.100.100.200 (Alibaba Cloud).
+// metadataAddrs lists the instance metadata, credential and host agent endpoints of cloud platforms.
 var metadataAddrs = map[netip.Addr]struct{}{
-	netip.MustParseAddr("169.254.169.254"): {},
-	netip.MustParseAddr("169.254.170.2"):   {},
-	netip.MustParseAddr("169.254.170.23"):  {},
-	netip.MustParseAddr("fd00:ec2::254"):   {},
-	netip.MustParseAddr("fd00:ec2::23"):    {},
-	netip.MustParseAddr("fd20:ce::254"):    {},
-	netip.MustParseAddr("fe80::a9fe:a9fe"): {},
-	netip.MustParseAddr("169.254.42.42"):   {},
-	netip.MustParseAddr("fd00:42::42"):     {},
-	netip.MustParseAddr("169.254.0.23"):    {},
-	netip.MustParseAddr("100.100.100.200"): {},
+	netip.MustParseAddr("169.254.169.254"): {}, // AWS, Azure, Google Cloud, Oracle and others
+	netip.MustParseAddr("169.254.170.2"):   {}, // AWS ECS
+	netip.MustParseAddr("169.254.170.23"):  {}, // AWS EKS
+	netip.MustParseAddr("fd00:ec2::254"):   {}, // AWS
+	netip.MustParseAddr("fd00:ec2::23"):    {}, // AWS EKS
+	netip.MustParseAddr("168.63.129.16"):   {}, // Azure WireServer
+	netip.MustParseAddr("fd20:ce::254"):    {}, // Google Cloud
+	netip.MustParseAddr("fe80::a9fe:a9fe"): {}, // OpenStack
+	netip.MustParseAddr("169.254.42.42"):   {}, // Scaleway
+	netip.MustParseAddr("fd00:42::42"):     {}, // Scaleway
+	netip.MustParseAddr("169.254.0.23"):    {}, // Tencent Cloud
+	netip.MustParseAddr("100.100.100.200"): {}, // Alibaba Cloud
 }
 
 // dialContext opens the connections of service clients; tests may replace it.
