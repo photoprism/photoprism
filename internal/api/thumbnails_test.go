@@ -268,6 +268,23 @@ func TestGetThumb_CacheFolders(t *testing.T) {
 			assert.Empty(t, entries)
 		}
 	})
+	t.Run("UnknownCropHash", func(t *testing.T) {
+		cachePath := setTestCachePath(t)
+
+		// A crop of a hash without cached thumbnails gets the placeholder and leaves the cache unchanged.
+		for _, hash := range []string{"fffe9168fa6acc5c5c2965ddf6ec465ca42fd818-016014058037", "eeee9168fa6acc5c5c2965ddf6ec465ca42fd818-0c80c8190190"} {
+			r := request(t, hash, "tile_160")
+			assert.Equal(t, http.StatusOK, r.Code)
+			assert.Equal(t, "image/svg+xml", r.Header().Get("Content-Type"))
+			assert.Equal(t, brokenIconSvg, r.Body.Bytes())
+		}
+
+		entries, err := os.ReadDir(cachePath)
+		if !os.IsNotExist(err) {
+			require.NoError(t, err)
+			assert.Empty(t, entries)
+		}
+	})
 	t.Run("FirstThumbnail", func(t *testing.T) {
 		// Thumbnails are generated on request, so the cache folders of the hash do not exist yet.
 		CreateTestFileOriginal(t, fileHash)
