@@ -1,6 +1,6 @@
 ## ONNX Model Description
 
-**Last Updated:** October 12, 2026
+**Last Updated:** December 6, 2026
 
 ### Overview
 
@@ -56,6 +56,10 @@ Official ONNX Runtime builds for Linux and macOS include Microsoft's telemetry c
 `TestTelemetryDisabled` runs the test binary again with `ORT_DISABLE_TELEMETRY=0` and a temporary `XDG_CACHE_HOME`, loads a model, and checks that the variable was replaced and that the runtime wrote nothing to that directory. A runtime built without telemetry writes nothing there either, so only the first check is meaningful with such a build.
 
 The `github.com/yalue/onnxruntime_go` binding requests the exact C API version of the headers it vendors, so it fails to initialize against an older shared library. Bumping that module therefore requires a matching `ONNX_DEFAULT_VERSION` and checksum update in `scripts/dist/install-onnx.sh`, plus a rebuild of the base images that ship `libonnxruntime.so`.
+
+#### Thread Pools
+
+`newBaseSessionOptions` builds the options of every inference and graph-inspection session, including the CPU fall back, and sets `session.intra_op.allow_spinning` and `session.inter_op.allow_spinning` to `0`. Idle pool threads then wait without spinning between runs, so a session uses no CPU while it is not running inference. The setting only changes how idle threads wait, not how work is divided, so results are the same. The thread counts themselves come from the callers' `SessionSettings`. `Metadata` reads the model metadata through a short-lived session with the runtime's default options, which runs no inference.
 
 #### CUDA Library Installation
 
