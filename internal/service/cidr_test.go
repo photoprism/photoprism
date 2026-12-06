@@ -212,6 +212,15 @@ func TestNewHTTPClient_Peer(t *testing.T) {
 	})
 }
 
+// testAddr is a net.Addr that returns its value as the address string.
+type testAddr string
+
+// Network returns the network name of the test address.
+func (a testAddr) Network() string { return "test" }
+
+// String returns the test address.
+func (a testAddr) String() string { return string(a) }
+
 func TestPeerIP(t *testing.T) {
 	t.Run("TCPAddrWithZone", func(t *testing.T) {
 		assert.Equal(t, "fe80::1", peerIP(&net.TCPAddr{IP: net.ParseIP("fe80::1"), Port: 80, Zone: "eth0"}).String())
@@ -223,6 +232,15 @@ func TestPeerIP(t *testing.T) {
 	})
 	t.Run("OtherAddrMetadata", func(t *testing.T) {
 		assert.True(t, isMetadataAddr(peerIP(&net.UDPAddr{IP: net.ParseIP("fd00:ec2::254"), Port: 80, Zone: "eth0"})))
+	})
+	t.Run("OtherAddrMapped", func(t *testing.T) {
+		ip := peerIP(testAddr("[::ffff:169.254.169.254]:80"))
+		assert.Len(t, ip, net.IPv4len)
+		assert.Equal(t, "169.254.169.254", ip.String())
+		assert.False(t, IPAllowed(ip, nil))
+	})
+	t.Run("OtherAddrWithoutPort", func(t *testing.T) {
+		assert.Equal(t, "fe80::1", peerIP(&net.IPAddr{IP: net.ParseIP("fe80::1"), Zone: "eth0"}).String())
 	})
 	t.Run("Invalid", func(t *testing.T) {
 		assert.Nil(t, peerIP(&net.UnixAddr{Name: "/tmp/socket", Net: "unix"}))

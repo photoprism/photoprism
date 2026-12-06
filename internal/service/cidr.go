@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/photoprism/photoprism/pkg/http/client"
+	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
 var errServiceHostNotAllowed = errors.New("service host is not allowed by services-cidr")
@@ -177,8 +178,8 @@ func peerIP(addr net.Addr) net.IP {
 		return tcp.IP
 	} else if addr == nil {
 		return nil
-	} else if addrPort, err := netip.ParseAddrPort(addr.String()); err == nil {
-		return addrPort.Addr().AsSlice()
+	} else if ip, err := header.ParseAddr(addr.String()); err == nil {
+		return ip.AsSlice()
 	}
 
 	return nil
