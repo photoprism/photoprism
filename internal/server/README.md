@@ -1,6 +1,6 @@
 ## PhotoPrism — HTTP Server
 
-**Last Updated:** September 30, 2026
+**Last Updated:** December 6, 2026
 
 ### Overview
 
@@ -109,7 +109,7 @@ both download and update. OPTIONS requires WebDAV admission without a read/write
 Core and edition handlers share `WebDAVMethodPermissions`; `WebDAVRequestPermits` handles request-level probe admission
 and refuses write methods to a `contributor`-role client whose account has no base folder. Existing account eligibility, edition filesystem
 permissions, and path checks remain mandatory.
-Ordinary Basic passwords retain their account authentication and cache behavior.
+Basic account passwords carry no credential scope: each request, including one served from the account cache, applies the account role's WebDAV grants for its method, and a method the role does not grant returns 403 without an authentication challenge.
 
 ### WebDAV Path Policy
 
