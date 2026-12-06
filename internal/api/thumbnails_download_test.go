@@ -284,6 +284,7 @@ func TestGetThumb_Download(t *testing.T) {
 		assert.True(t, found.FileMissing)
 	})
 	t.Run("Crop", func(t *testing.T) {
+		setTestMarkerCrop(t, jpg.FileHash+"-016014058037")
 		w := request(jpg.FileHash+"-016014058037", "tile_160", "?download=1")
 		require.Equal(t, http.StatusOK, w.Code)
 		assert.Equal(t, `attachment; filename="tile_160.jpg"`, w.Header().Get("Content-Disposition"))

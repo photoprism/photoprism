@@ -300,6 +300,7 @@ func TestGetThumb_CacheFolders(t *testing.T) {
 		}
 
 		// A crop is cut from a cached fit thumbnail and stored next to it.
+		setTestMarkerCrop(t, fileHash+"-016014058037")
 		require.Equal(t, "image/jpeg", request(t, fileHash+"-016014058037", "tile_160").Header().Get("Content-Type"))
 		crops, err := filepath.Glob(filepath.Join(cachePath, "2", "c", "a", fileHash+"_160x160_crop_016014058037*"))
 		require.NoError(t, err)

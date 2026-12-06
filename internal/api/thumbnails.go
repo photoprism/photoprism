@@ -69,7 +69,18 @@ func GetThumb(router *gin.RouterGroup) {
 				return
 			}
 
-			fileName, err := crop.FromRequest(fileHash, cropArea, cropSize, conf.ThumbCachePath())
+			// Serve a cached crop as is; render one only if a thumb source holds its exact name.
+			fileName, err := crop.FromCache(fileHash, cropArea, cropSize, conf.ThumbCachePath())
+
+			if err != nil {
+				if name := fileHash + "-" + cropArea; clean.ThumbCrop(name) != name || !query.CropThumbExists(name) {
+					log.Debugf("%s: crop %s not found", logPrefix, clean.Log(name))
+					abortThumb(c, attachment, http.StatusNotFound, brokenIconSvg)
+					return
+				}
+
+				fileName, err = crop.FromRequest(fileHash, cropArea, cropSize, conf.ThumbCachePath())
+			}
 
 			if err != nil {
 				log.Warnf("%s: %s in %s", logPrefix, clean.Error(err), thumbLogName(fileHash))
