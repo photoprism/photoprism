@@ -136,19 +136,31 @@ func TestNewHTTPClient(t *testing.T) {
 	})
 }
 
-func TestIsMetadataAddr(t *testing.T) {
+func TestIPAllowed_Metadata(t *testing.T) {
 	t.Run("Metadata", func(t *testing.T) {
-		assert.True(t, isMetadataAddr(net.ParseIP("169.254.169.254")))
-		assert.True(t, isMetadataAddr(net.ParseIP("::ffff:169.254.169.254")))
-		assert.True(t, isMetadataAddr(net.ParseIP("fd00:ec2::254")))
-		assert.True(t, isMetadataAddr(net.ParseIP("168.63.129.16")))
-		assert.True(t, isMetadataAddr(net.ParseIP("fd00:c1::a9fe:a9fe")))
-		assert.True(t, isMetadataAddr(net.ParseIP("fd00:a9fe:a9fe::1")))
+		for _, ip := range []string{"169.254.169.254", "::ffff:169.254.169.254", "fd00:ec2::254", "168.63.129.16", "100.100.100.200", "fd00:c1::a9fe:a9fe", "fd00:a9fe:a9fe::1"} {
+			require.NotNil(t, net.ParseIP(ip), ip)
+			assert.False(t, IPAllowed(net.ParseIP(ip), nil), ip)
+		}
+	})
+	t.Run("Translated", func(t *testing.T) {
+		// NAT64 and 6to4 forms of metadata addresses.
+		for _, ip := range []string{"64:ff9b::a83f:8110", "64:ff9b::6464:64c8", "2002:a83f:8110::1", "2002:6464:64c8::", "64:ff9b::a9fe:a9fe"} {
+			require.NotNil(t, net.ParseIP(ip), ip)
+			assert.False(t, IPAllowed(net.ParseIP(ip), nil), ip)
+		}
+
+		cidrs, err := ParseCIDRs("64:ff9b::/96, 2002::/16")
+		require.NoError(t, err)
+		assert.False(t, IPAllowed(net.ParseIP("64:ff9b::a83f:8110"), cidrs))
+		assert.True(t, IPAllowed(net.ParseIP("64:ff9b::808:808"), cidrs))
 	})
 	t.Run("Other", func(t *testing.T) {
-		assert.False(t, isMetadataAddr(net.ParseIP("169.254.169.253")))
-		assert.False(t, isMetadataAddr(net.ParseIP("192.168.1.10")))
-		assert.False(t, isMetadataAddr(nil))
+		for _, ip := range []string{"169.254.169.253", "192.168.1.10", "64:ff9b::808:808", "2002:808:808::1"} {
+			require.NotNil(t, net.ParseIP(ip), ip)
+			assert.True(t, IPAllowed(net.ParseIP(ip), nil), ip)
+		}
+		assert.False(t, IPAllowed(nil, nil))
 	})
 }
 
@@ -231,7 +243,9 @@ func TestPeerIP(t *testing.T) {
 		assert.Equal(t, "fe80::1", peerIP(addr).String())
 	})
 	t.Run("OtherAddrMetadata", func(t *testing.T) {
-		assert.True(t, isMetadataAddr(peerIP(&net.UDPAddr{IP: net.ParseIP("fd00:ec2::254"), Port: 80, Zone: "eth0"})))
+		ip := peerIP(&net.UDPAddr{IP: net.ParseIP("fd00:ec2::254"), Port: 80, Zone: "eth0"})
+		assert.Equal(t, "fd00:ec2::254", ip.String())
+		assert.False(t, IPAllowed(ip, nil))
 	})
 	t.Run("OtherAddrMapped", func(t *testing.T) {
 		ip := peerIP(testAddr("[::ffff:169.254.169.254]:80"))

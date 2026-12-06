@@ -50,10 +50,14 @@ func isPrivateOrDisallowedIP(ip net.IP) bool {
 	return disallowedAddr(addr)
 }
 
-// disallowedAddr reports whether addr is not a public unicast address, including an IPv4 address
-// embedded in a NAT64 or 6to4 address.
+// disallowedAddr reports whether addr is not a public unicast address or is a cloud metadata address, including an
+// IPv4 address embedded in a NAT64 or 6to4 address.
 func disallowedAddr(addr netip.Addr) bool {
 	addr = addr.WithZone("").Unmap()
+
+	if IsMetadataAddr(addr) {
+		return true
+	}
 
 	if !addr.IsValid() || addr.IsUnspecified() || addr.IsLoopback() || addr.IsMulticast() ||
 		addr.IsLinkLocalUnicast() || addr.IsLinkLocalMulticast() || addr.IsInterfaceLocalMulticast() ||

@@ -13,43 +13,13 @@ import (
 
 	"github.com/photoprism/photoprism/pkg/http/client"
 	"github.com/photoprism/photoprism/pkg/http/header"
+	"github.com/photoprism/photoprism/pkg/http/safe"
 )
 
 var errServiceHostNotAllowed = errors.New("service host is not allowed by services-cidr")
 
-// metadataAddrs lists the instance metadata, credential and host agent endpoints of cloud platforms.
-var metadataAddrs = map[netip.Addr]struct{}{
-	netip.MustParseAddr("169.254.169.254"):    {}, // AWS, Azure, Google Cloud, Oracle and others
-	netip.MustParseAddr("169.254.170.2"):      {}, // AWS ECS
-	netip.MustParseAddr("169.254.170.23"):     {}, // AWS EKS
-	netip.MustParseAddr("fd00:ec2::254"):      {}, // AWS
-	netip.MustParseAddr("fd00:ec2::23"):       {}, // AWS EKS
-	netip.MustParseAddr("168.63.129.16"):      {}, // Azure WireServer
-	netip.MustParseAddr("fd20:ce::254"):       {}, // Google Cloud
-	netip.MustParseAddr("fe80::a9fe:a9fe"):    {}, // OpenStack
-	netip.MustParseAddr("169.254.42.42"):      {}, // Scaleway
-	netip.MustParseAddr("fd00:42::42"):        {}, // Scaleway
-	netip.MustParseAddr("169.254.0.23"):       {}, // Tencent Cloud
-	netip.MustParseAddr("100.100.100.200"):    {}, // Alibaba Cloud
-	netip.MustParseAddr("fd00:c1::a9fe:a9fe"): {}, // Oracle Cloud
-	netip.MustParseAddr("fd00:a9fe:a9fe::1"):  {}, // Akamai (Linode)
-}
-
 // dialContext opens the connections of service clients; tests may replace it.
 var dialContext = (&net.Dialer{}).DialContext
-
-// isMetadataAddr reports whether ip is a cloud metadata address, also in its IPv4-mapped IPv6 form.
-func isMetadataAddr(ip net.IP) bool {
-	addr, ok := netip.AddrFromSlice(ip)
-
-	if !ok {
-		return false
-	}
-
-	_, found := metadataAddrs[addr.Unmap()]
-
-	return found
-}
 
 // ParseCIDRs parses comma-separated CIDR ranges and IPs.
 func ParseCIDRs(raw string) (result []*net.IPNet, err error) {
@@ -100,7 +70,9 @@ func singleIPNet(ip net.IP) *net.IPNet {
 
 // IPAllowed reports whether an IP is allowed by the configured CIDR rules; cloud metadata addresses never are.
 func IPAllowed(ip net.IP, cidrs []*net.IPNet) bool {
-	if ip == nil || ip.IsUnspecified() || isMetadataAddr(ip) {
+	if ip == nil || ip.IsUnspecified() {
+		return false
+	} else if addr, ok := netip.AddrFromSlice(ip); ok && safe.IsMetadataAddr(addr) {
 		return false
 	}
 
