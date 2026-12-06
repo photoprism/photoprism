@@ -38,7 +38,7 @@ When the shortcut is active, the labels-path checks can promote a photo to priva
 
 ### How It Works
 
-- **Model Loading** — Verifies the artifact checksum and graph shape before creating one shared ONNX Runtime session.
+- **Model Loading** — Verifies the artifact checksum and graph shape before creating one shared ONNX Runtime session. Runs share it concurrently; on a GPU, at most four runs execute at once.
 - **Input Preparation** — Applies the registered input size, RGB/BGR order, normalization, interpolation, and resize convention. JPEG, PNG, GIF, BMP, TIFF, and WebP decode directly; upload screening creates a request-scoped JPEG preview for other visual media.
 - **Inference & Output** — Validates the output width and rejects non-finite values. Binary logits use softmax or sigmoid, while Freepik uses the complement of its neutral class.
 - **Decision** — Compares the reduced unsafe probability with the explicit operator threshold or the selected model's default. The comparison never uses argmax.
