@@ -83,11 +83,11 @@ msgstr "%{s} est trop long"
 msgid "%{s} is too short"
 msgstr "%{s} est trop court"
 
-#: src/options/options.js:443
+#: src/options/options.js:442
 msgid "1 hour"
 msgstr "1 heure"
 
-#: src/options/options.js:445
+#: src/options/options.js:444
 msgid "12 hours"
 msgstr "12 heures"
 
@@ -110,7 +110,7 @@ msgstr "2FA"
 msgid "3rd-party software packages"
 msgstr "logiciels tiers"
 
-#: src/options/options.js:444
+#: src/options/options.js:443
 msgid "4 hours"
 msgstr "4 heures"
 
@@ -348,15 +348,15 @@ msgstr "Administrateur"
 msgid "Advanced"
 msgstr "Avancé"
 
-#: src/options/options.js:453
+#: src/options/options.js:452
 msgid "After 1 day"
 msgstr "Après 1 jour"
 
-#: src/options/options.js:454
+#: src/options/options.js:453
 msgid "After 3 days"
 msgstr "Après 3 jours"
 
-#: src/options/options.js:455
+#: src/options/options.js:454
 msgid "After 7 days"
 msgstr "Après 7 jours"
 
@@ -364,11 +364,11 @@ msgstr "Après 7 jours"
 msgid "After entering your password for confirmation, you can set up two-factor authentication with a compatible authenticator app or device:"
 msgstr "Après avoir saisi votre mot de passe pour confirmation, vous pourrez configurer l'authentification à deux facteurs à l'aide d'une application ou d'un dispositif d'authentification compatible :"
 
-#: src/options/options.js:457
+#: src/options/options.js:456
 msgid "After one month"
 msgstr "Après un mois"
 
-#: src/options/options.js:459
+#: src/options/options.js:458
 msgid "After one year"
 msgstr "Après un an"
 
@@ -376,11 +376,11 @@ msgstr "Après un an"
 msgid "After selecting pictures from search results, you can add them to an album using the context menu."
 msgstr "Après avoir sélectionné des images dans les résultats de recherche, vous pouvez les ajouter à un album à l'aide du menu contextuel."
 
-#: src/options/options.js:458
+#: src/options/options.js:457
 msgid "After two months"
 msgstr "Après 2 mois"
 
-#: src/options/options.js:456
+#: src/options/options.js:455
 msgid "After two weeks"
 msgstr "Après 2 semaines"
 
@@ -552,7 +552,7 @@ msgstr "Altitude (m)"
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
 #: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
-#: src/component/photo/view/mosaic.vue:68 src/options/options.js:382
+#: src/component/photo/view/mosaic.vue:68 src/options/options.js:381
 msgid "Animated"
 msgstr "Animé"
 
@@ -658,7 +658,7 @@ msgid "Attributes"
 msgstr "Attributs"
 
 #: src/app/routes.js:420 src/common/util.js:953
-#: src/component/navigation.vue:254 src/options/options.js:378
+#: src/component/navigation.vue:254 src/options/options.js:377
 msgid "Audio"
 msgstr "Audio"
 
@@ -743,15 +743,15 @@ msgstr "Biographie"
 msgid "Birth Date"
 msgstr "Date de naissance"
 
-#: src/options/options.js:478
+#: src/options/options.js:477
 msgid "Black"
 msgstr "Noir"
 
-#: src/options/options.js:474
+#: src/options/options.js:473
 msgid "Blue"
 msgstr "Bleu"
 
-#: src/options/options.js:475
+#: src/options/options.js:474
 msgid "Brown"
 msgstr "Marron"
 
@@ -768,7 +768,7 @@ msgstr "Parcourir les fichiers"
 msgid "Browse Pictures"
 msgstr "Parcourir les images"
 
-#: src/options/options.js:484
+#: src/options/options.js:483
 msgid "Bug Report"
 msgstr "Signaler une erreur"
 
@@ -785,7 +785,7 @@ msgid "By using the software and services we provide, you agree to our terms of 
 msgstr "En utilisant le logiciel et les services que nous fournissons, vous acceptez nos conditions d'utilisation, notre politique de confidentialité et notre code de conduite."
 
 #: src/app/routes.js:359 src/component/navigation.vue:396
-#: src/options/options.js:281 src/page/settings/collections.vue:173
+#: src/options/options.js:280 src/page/settings/collections.vue:173
 #: src/page/settings/general.vue:156
 msgid "Calendar"
 msgstr "Calendrier"
@@ -915,7 +915,7 @@ msgstr "Modifier le statut privé"
 #: src/component/label/edit/dialog.vue:109
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
-#: src/component/photo/batch-edit.vue:1467
+#: src/component/photo/batch-edit.vue:1471
 #: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
@@ -931,7 +931,7 @@ msgstr "Les modifications n'ont pu être sauvegardées"
 #: src/component/user/edit/dialog.vue:459
 #: src/component/album/edit/dialog.vue:177
 #: src/component/label/edit/dialog.vue:115 src/component/lightbox.vue:3278
-#: src/component/photo/batch-edit.vue:1499
+#: src/component/photo/batch-edit.vue:1503
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
 #: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
 #: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
@@ -967,7 +967,7 @@ msgstr "Nettoyage"
 
 #: src/component/meta/location/input.vue:49
 #: src/component/meta/location/input.vue:67
-#: src/component/photo/batch-edit.vue:1190
+#: src/component/photo/batch-edit.vue:1194
 msgid "Clear"
 msgstr "Effacer"
 
@@ -1014,7 +1014,7 @@ msgstr "Clients"
 #: src/component/settings/passcode.vue:204
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
 #: src/component/share/dialog.vue:114 src/component/update.vue:25
-#: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:119
+#: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:120
 #: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
 msgstr "Fermer"
@@ -1218,7 +1218,7 @@ msgstr "Créé"
 msgid "Creating thumbnails for"
 msgstr "Création des miniatures pour"
 
-#: src/options/options.js:521
+#: src/options/options.js:520
 msgid "Current Name"
 msgstr "Nom actuel"
 
@@ -1231,11 +1231,11 @@ msgstr "Mot de passe actuel"
 msgid "Custom"
 msgstr "Sur mesure"
 
-#: src/options/options.js:473
+#: src/options/options.js:472
 msgid "Cyan"
 msgstr "Cyan"
 
-#: src/options/options.js:446
+#: src/options/options.js:445
 msgid "Daily"
 msgstr "Quotidien"
 
@@ -1276,8 +1276,8 @@ msgstr "Journaux de débogage"
 #: src/component/photo/edit/info.vue:23 src/model/session.js:42
 #: src/model/user.js:396 src/options/auth.js:43 src/options/auth.js:44
 #: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:270
-#: src/options/options.js:273 src/options/options.js:313
-#: src/options/options.js:397 src/options/themes.js:863
+#: src/options/options.js:273 src/options/options.js:312
+#: src/options/options.js:396 src/options/themes.js:863
 msgid "Default"
 msgstr "Valeur par défaut"
 
@@ -1487,7 +1487,7 @@ msgstr "Afficher les titres des images dans les résultats de recherche."
 #: src/component/photo/view/cards.vue:115
 #: src/component/photo/view/cards.vue:239
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
-#: src/options/options.js:390
+#: src/options/options.js:389
 msgid "Document"
 msgstr "Document"
 
@@ -1721,7 +1721,7 @@ msgstr "Reconnaissance de lieux"
 msgid "Estimate the approximate location of pictures without GPS coordinates."
 msgstr "Tente de reconnaître le lieu où une photo dépourvue de géolocalisation a été prise."
 
-#: src/options/options.js:447
+#: src/options/options.js:446
 msgid "Every two days"
 msgstr "Tous les deux jours"
 
@@ -1850,7 +1850,7 @@ msgstr "Le redémarrage du serveur a échoué"
 #: src/component/lightbox/sidebar.vue:2168
 #: src/component/lightbox/sidebar.vue:2191
 #: src/component/lightbox/sidebar.vue:2221
-#: src/component/photo/batch-edit.vue:1506
+#: src/component/photo/batch-edit.vue:1510
 msgid "Failed to save changes"
 msgstr "L'enregistrement des modifications a échoué"
 
@@ -1875,24 +1875,24 @@ msgstr "Échec de la mise à jour du lien"
 msgid "Family Name"
 msgstr "Nom de famille"
 
-#: src/options/options.js:295
+#: src/options/options.js:294
 msgid "Fast"
 msgstr "Rapide"
 
 #: src/component/album/edit/dialog.vue:77
 #: src/component/label/edit/dialog.vue:37
 #: src/component/people/edit/dialog.vue:52
-#: src/component/photo/batch-edit.vue:1563
+#: src/component/photo/batch-edit.vue:1567
 #: src/component/photo/edit/info.vue:159
 msgid "Favorite"
 msgstr "Favori"
 
 #: src/app/routes.js:392 src/common/sort.js:29 src/component/navigation.vue:316
-#: src/options/options.js:279 src/page/settings/general.vue:96
+#: src/options/options.js:278 src/page/settings/general.vue:96
 msgid "Favorites"
 msgstr "Favoris"
 
-#: src/options/options.js:483
+#: src/options/options.js:482
 msgid "Feature Request"
 msgstr "Demander une fonctionnalité"
 
@@ -1904,7 +1904,7 @@ msgstr "Fonctionnalité désactivée"
 msgid "Features"
 msgstr "Fonctionnalités"
 
-#: src/options/options.js:507
+#: src/options/options.js:506
 msgid "Female"
 msgstr "Femme"
 
@@ -1923,11 +1923,11 @@ msgstr "Conversion de fichiers"
 
 #: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
 #: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
-#: src/options/options.js:534
+#: src/options/options.js:533
 msgid "File Name"
 msgstr "Nom du fichier"
 
-#: src/common/sort.js:9 src/options/options.js:535
+#: src/common/sort.js:9 src/options/options.js:534
 msgid "File Size"
 msgstr "Taille du fichier"
 
@@ -1998,7 +1998,7 @@ msgid "Folder is empty"
 msgstr "Le dossier est vide"
 
 #: src/app/routes.js:372 src/component/navigation.vue:463
-#: src/options/options.js:284 src/page/settings/collections.vue:128
+#: src/options/options.js:283 src/page/settings/collections.vue:128
 #: src/page/settings/general.vue:111
 msgid "Folders"
 msgstr "Dossiers"
@@ -2082,15 +2082,15 @@ msgstr "Aller à la page %{n}"
 msgid "Go to page {0}"
 msgstr "Aller à la page {0}"
 
-#: src/options/options.js:468
+#: src/options/options.js:467
 msgid "Gold"
 msgstr "Or"
 
-#: src/options/options.js:471
+#: src/options/options.js:470
 msgid "Green"
 msgstr "Vert"
 
-#: src/options/options.js:477
+#: src/options/options.js:476
 msgid "Grey"
 msgstr "Gris"
 
@@ -2155,7 +2155,7 @@ msgstr "Masquer les contenus privés dans les vues globales tout en les laissant
 msgid "Hide the permanent scrollbar shown by some desktop browsers."
 msgstr "Masquer la barre de défilement permanente affichée par certains navigateurs de bureau."
 
-#: src/options/options.js:401
+#: src/options/options.js:400
 msgid "High"
 msgstr "Élevé"
 
@@ -2163,7 +2163,7 @@ msgstr "Élevé"
 msgid "High Dynamic Range (HDR)"
 msgstr "Gamme dynamique élevée (HDR)"
 
-#: src/options/options.js:324
+#: src/options/options.js:323
 msgid "Hybrid"
 msgstr "Hybride"
 
@@ -2179,7 +2179,7 @@ msgstr "En cas de perte d'accès à votre application ou votre appareil d'authen
 #: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:246 src/model/file.js:205
-#: src/options/options.js:362
+#: src/options/options.js:361
 msgid "Image"
 msgstr "Image"
 
@@ -2426,7 +2426,7 @@ msgstr "Étiquette sauvegardée"
 #: src/component/photo/batch-edit.vue:444
 #: src/component/photo/edit/dialog.vue:50
 #: src/component/photo/edit/dialog.vue:53 src/locales.js:376
-#: src/options/options.js:283 src/page/settings/general.vue:186
+#: src/options/options.js:282 src/page/settings/general.vue:186
 msgid "Labels"
 msgstr "Étiquettes"
 
@@ -2512,7 +2512,7 @@ msgstr "Licence"
 msgid "Like"
 msgstr "Préféré"
 
-#: src/options/options.js:470
+#: src/options/options.js:469
 msgid "Lime"
 msgstr "Citron"
 
@@ -2536,7 +2536,7 @@ msgstr "Vue en liste"
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
 #: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
-#: src/component/photo/view/mosaic.vue:67 src/options/options.js:370
+#: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
 msgstr "Live"
 
@@ -2614,11 +2614,11 @@ msgstr "Longitude"
 msgid "Lost server connection"
 msgstr "Connexion au serveur perdue"
 
-#: src/options/options.js:405
+#: src/options/options.js:404
 msgid "Low"
 msgstr "Basse"
 
-#: src/options/options.js:464
+#: src/options/options.js:463
 msgid "Magenta"
 msgstr "Magenta"
 
@@ -2626,7 +2626,7 @@ msgstr "Magenta"
 msgid "Main Color"
 msgstr "Couleur principale"
 
-#: src/options/options.js:506
+#: src/options/options.js:505
 msgid "Male"
 msgstr "Homme"
 
@@ -2682,7 +2682,7 @@ msgstr "Le nombre maximum de comptes a été atteint."
 msgid "Media"
 msgstr "Les médias"
 
-#: src/options/options.js:299
+#: src/options/options.js:298
 msgid "Medium"
 msgstr "Moyen"
 
@@ -2724,7 +2724,7 @@ msgid "Modified"
 msgstr "Modifié"
 
 #: src/app/routes.js:333 src/component/navigation.vue:423
-#: src/options/options.js:282 src/page/settings/collections.vue:143
+#: src/options/options.js:281 src/page/settings/collections.vue:143
 #: src/page/settings/general.vue:171
 msgid "Moments"
 msgstr "Moments"
@@ -2748,7 +2748,7 @@ msgstr "Plus d'options"
 msgid "Mosaic"
 msgstr "Mosaïque"
 
-#: src/common/sort.js:19 src/common/sort.js:47 src/options/options.js:538
+#: src/common/sort.js:19 src/common/sort.js:47 src/options/options.js:537
 msgid "Most Relevant"
 msgstr "Le plus pertinent"
 
@@ -2809,8 +2809,8 @@ msgstr "Nom trop long"
 
 #: src/page/admin/users.vue:286 src/page/admin/users.vue:485
 #: src/component/client/edit/dialog.vue:440 src/page/admin/clients.vue:309
-#: src/page/admin/users.vue:429 src/options/options.js:442
-#: src/options/options.js:452 src/page/services.vue:253
+#: src/page/admin/users.vue:429 src/options/options.js:441
+#: src/options/options.js:451 src/page/services.vue:253
 msgid "Never"
 msgstr "Jamais"
 
@@ -2826,7 +2826,7 @@ msgstr "Nouveau mot de passe"
 msgid "Newest"
 msgstr "Les plus récents"
 
-#: src/options/options.js:528
+#: src/options/options.js:527
 msgid "Newest First"
 msgstr "La plus récente d'abord"
 
@@ -2858,7 +2858,7 @@ msgstr "L'année prochaine"
 
 #: src/component/people/merge/dialog.vue:19
 #: src/component/photo/archive/dialog.vue:19
-#: src/component/photo/batch-edit.vue:1135
+#: src/component/photo/batch-edit.vue:1139
 #: src/component/photo/edit/info.vue:152 src/component/photo/edit/info.vue:166
 #: src/component/photo/edit/info.vue:180 src/component/photo/edit/info.vue:194
 #: src/component/photo/edit/info.vue:208
@@ -2983,11 +2983,11 @@ msgstr "Nœuds"
 
 #: src/component/photo/view/cards.vue:16 src/component/photo/view/list.vue:16
 #: src/component/photo/view/list.vue:193 src/component/photo/view/mosaic.vue:16
-#: src/component/upload/dialog.vue:111
+#: src/component/upload/dialog.vue:112
 msgid "Non-photographic and low-quality images require a review before they appear in search results."
 msgstr "Les images non photographiques ou de mauvaise qualité doivent faire l'objet d'un examen avant d'apparaître dans les résultats de recherche."
 
-#: src/options/auth.js:56 src/options/options.js:291 src/options/options.js:409
+#: src/options/auth.js:56 src/options/options.js:290 src/options/options.js:408
 msgid "None"
 msgstr "Aucun"
 
@@ -3051,11 +3051,11 @@ msgstr "Rien n'a été trouvé."
 msgid "OK"
 msgstr "OK"
 
-#: src/options/options.js:351
+#: src/options/options.js:350
 msgid "Offline"
 msgstr "Hors-ligne"
 
-#: src/options/options.js:529
+#: src/options/options.js:528
 msgid "Oldest First"
 msgstr "La plus ancienne d'abord"
 
@@ -3067,7 +3067,7 @@ msgstr "Sous Windows, saisissez la ressource suivante dans la boîte de dialogue
 msgid "On-demand generation of thumbnails may cause high CPU and memory usage. It is not recommended for resource-constrained servers and NAS devices."
 msgstr "La génération de vignettes à la demande peut entraîner une charge élevée du processeur et de la mémoire. Elle est déconseillée en cas de serveurs ou d'appareils NAS aux ressources limitées."
 
-#: src/options/options.js:448
+#: src/options/options.js:447
 msgid "Once a week"
 msgstr "Une fois par semaine"
 
@@ -3125,7 +3125,7 @@ msgstr "Ouvrir les menus au passage de la souris plutôt qu'au clic en cas d'uti
 msgid "Open on Hover"
 msgstr "Ouvrir au passage de la souris"
 
-#: src/options/options.js:467
+#: src/options/options.js:466
 msgid "Orange"
 msgstr "Orange"
 
@@ -3142,7 +3142,7 @@ msgid "Original"
 msgstr "Original"
 
 #: src/component/photo/edit/files.vue:158 src/component/photo/edit/info.vue:60
-#: src/options/options.js:522
+#: src/options/options.js:521
 msgid "Original Name"
 msgstr "Nom original"
 
@@ -3151,7 +3151,7 @@ msgid "Original file names will be stored and indexed."
 msgstr "Les noms des fichier originaux seront sauvegardés et indexés."
 
 #: src/component/navigation.vue:497 src/model/file.js:186
-#: src/options/options.js:494 src/page/library/browse.vue:7
+#: src/options/options.js:493 src/page/library/browse.vue:7
 #: src/page/settings/collections.vue:42 src/page/settings/content.vue:185
 #: src/page/settings/general.vue:379
 msgid "Originals"
@@ -3161,7 +3161,7 @@ msgstr "Originaux"
 msgid "Originals folder is empty"
 msgstr "Le dossier des originaux est vide"
 
-#: src/options/options.js:485 src/options/options.js:508
+#: src/options/options.js:484 src/options/options.js:507
 msgid "Other"
 msgstr "Autre"
 
@@ -3170,7 +3170,7 @@ msgstr "Autre"
 msgid "Our mission is to provide the most user- and privacy-friendly solution to keep your pictures organized and accessible."
 msgstr "Notre mission est de fournir la solution la plus conviviale et la plus respectueuse de la vie privée pour que vos photos soient organisées et accessibles."
 
-#: src/options/options.js:336
+#: src/options/options.js:335
 msgid "Outdoor"
 msgstr "Extérieur"
 
@@ -3194,7 +3194,7 @@ msgstr "Pages"
 msgid "Pagination Navigation"
 msgstr "Navigation par pagination"
 
-#: src/component/photo/batch-edit.vue:1565
+#: src/component/photo/batch-edit.vue:1569
 #: src/component/photo/edit/info.vue:201
 msgid "Panorama"
 msgstr "Panorama"
@@ -3239,7 +3239,7 @@ msgstr "En attente"
 #: src/app/routes.js:586 src/app/routes.js:610
 #: src/component/lightbox/sidebar.vue:178 src/component/navigation.vue:289
 #: src/component/navigation.vue:740 src/component/photo/edit/dialog.vue:59
-#: src/component/photo/edit/dialog.vue:62 src/options/options.js:278
+#: src/component/photo/edit/dialog.vue:62 src/options/options.js:277
 #: src/page/settings/general.vue:141
 msgid "People"
 msgstr "Personnes"
@@ -3307,11 +3307,11 @@ msgstr "Photos"
 msgid "Picture"
 msgstr "Image"
 
-#: src/options/options.js:533
+#: src/options/options.js:532
 msgid "Picture Title"
 msgstr "Titre de l'image"
 
-#: src/options/options.js:465
+#: src/options/options.js:464
 msgid "Pink"
 msgstr "Rose"
 
@@ -3329,7 +3329,7 @@ msgstr "Unité de lieu et de temps"
 
 #: src/app/routes.js:485 src/app/routes.js:491 src/app/routes.js:497
 #: src/app/routes.js:512 src/component/navigation.vue:352
-#: src/component/navigation.vue:746 src/options/options.js:280
+#: src/component/navigation.vue:746 src/options/options.js:279
 #: src/page/places.vue:7 src/page/settings/collections.vue:158
 #: src/page/settings/general.vue:424 src/page/settings/general.vue:508
 msgid "Places"
@@ -3347,11 +3347,11 @@ msgstr "Veuillez confirmer votre nouveau mot de passe."
 msgid "Please copy the following randomly generated app password and keep it in a safe place, as you will not be able to see it again:"
 msgstr "Veuillez copier le mot de passe suivant, généré de manière aléatoire, et le conserver dans un endroit sûr, car vous ne pourrez plus le voir :"
 
-#: src/component/upload/dialog.vue:104
+#: src/component/upload/dialog.vue:105
 msgid "Please do not upload any private, unlawful or offensive pictures."
 msgstr "Attention à ne pas charger d'image à caractère privé, illégal ou offensant."
 
-#: src/component/upload/dialog.vue:107
+#: src/component/upload/dialog.vue:108
 msgid "Please don't upload photos containing offensive content."
 msgstr "Veuillez ne pas envoyer de photos choquantes."
 
@@ -3384,7 +3384,7 @@ msgstr "Portrait"
 msgid "Preserve filenames"
 msgstr "Conserver les noms de fichiers"
 
-#: src/component/photo/album/dialog.vue:45 src/component/upload/dialog.vue:75
+#: src/component/photo/album/dialog.vue:45 src/component/upload/dialog.vue:76
 msgid "Press enter to create a new album."
 msgstr "Appuyer sur la touche entrée pour créer un nouvel album."
 
@@ -3445,7 +3445,7 @@ msgstr "Primaire"
 
 #: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
-#: src/component/photo/batch-edit.vue:1564
+#: src/component/photo/batch-edit.vue:1568
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "Privée"
@@ -3454,7 +3454,7 @@ msgstr "Privée"
 msgid "Processing upload..."
 msgstr "Chargement en cours…"
 
-#: src/options/options.js:482
+#: src/options/options.js:481
 msgid "Product Feedback"
 msgstr "Commentaires sur le produit"
 
@@ -3462,7 +3462,7 @@ msgstr "Commentaires sur le produit"
 msgid "Projection"
 msgstr "Projection"
 
-#: src/options/options.js:463
+#: src/options/options.js:462
 msgid "Purple"
 msgstr "Violet"
 
@@ -3493,7 +3493,7 @@ msgstr "Aléatoire"
 msgid "Rating {0} of {1}"
 msgstr "Évaluation {0} sur {1}"
 
-#: src/common/util.js:947 src/options/options.js:366
+#: src/common/util.js:947 src/options/options.js:365
 msgid "Raw"
 msgstr "Brut"
 
@@ -3509,15 +3509,15 @@ msgstr "Lire les zones du visage et les noms à partir des métadonnées XMP pou
 msgid "Read-Only Mode"
 msgstr "Accès en lecture seule"
 
-#: src/common/sort.js:11 src/common/sort.js:36 src/options/options.js:530
+#: src/common/sort.js:11 src/common/sort.js:36 src/options/options.js:529
 msgid "Recently Added"
 msgstr "Ajoutées récemment"
 
-#: src/common/sort.js:15 src/options/options.js:531
+#: src/common/sort.js:15 src/options/options.js:530
 msgid "Recently Archived"
 msgstr "Archivées récemment"
 
-#: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:532
+#: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:531
 msgid "Recently Edited"
 msgstr "Modifiées récemment"
 
@@ -3534,7 +3534,7 @@ msgstr "Reconnues"
 msgid "Recovery Code"
 msgstr "Code de récupération"
 
-#: src/options/options.js:466
+#: src/options/options.js:465
 msgid "Red"
 msgstr "Rouge"
 
@@ -3678,7 +3678,7 @@ msgid "Restored"
 msgstr "Restauré"
 
 #: src/component/photo/export/dialog.vue:29
-#: src/component/photo/export/dialog.vue:41 src/component/upload/dialog.vue:122
+#: src/component/photo/export/dialog.vue:41 src/component/upload/dialog.vue:123
 msgid "Retry"
 msgstr "Réessayer"
 
@@ -3725,7 +3725,7 @@ msgstr "Rotation effectuée"
 msgid "Rows per page:"
 msgstr "Lignes par page :"
 
-#: src/options/options.js:330
+#: src/options/options.js:329
 msgid "Satellite"
 msgstr "Satellite"
 
@@ -3752,7 +3752,7 @@ msgstr "Sauvegarder"
 msgid "Save changes"
 msgstr "Enregistrer les modifications"
 
-#: src/component/photo/batch-edit.vue:1562
+#: src/component/photo/batch-edit.vue:1566
 #: src/component/photo/edit/info.vue:187
 msgid "Scan"
 msgstr "Numérisée"
@@ -3796,12 +3796,8 @@ msgid "Search Filters"
 msgstr "Filtres de recherche"
 
 #: src/page/auth/consent.vue:169
-msgid "Search and view your photos"
-msgstr "Rechercher et afficher vos photos"
-
-#: src/page/auth/consent.vue:170
-msgid "Search and view your videos"
-msgstr "Rechercher et afficher vos vidéos"
+msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
+msgstr ""
 
 #: src/page/discover.vue:13
 msgid "Season"
@@ -3849,7 +3845,7 @@ msgstr "Choisissez un mois"
 
 #: src/component/lightbox/sidebar.vue:328
 #: src/component/photo/album/dialog.vue:38
-#: src/component/photo/batch-edit.vue:433 src/component/upload/dialog.vue:59
+#: src/component/photo/batch-edit.vue:433 src/component/upload/dialog.vue:60
 msgid "Select or create albums"
 msgstr "Sélectionner ou créer des albums"
 
@@ -3956,7 +3952,7 @@ msgstr "Définir comme image de couverture"
 #: src/app/routes.js:206 src/app/routes.js:674 src/app/routes.js:686
 #: src/app/routes.js:698 src/app/routes.js:715 src/app/routes.js:727
 #: src/app/routes.js:747 src/component/navigation.vue:533
-#: src/component/navigation.vue:706 src/options/options.js:285
+#: src/component/navigation.vue:706 src/options/options.js:284
 msgid "Settings"
 msgstr "Paramètres"
 
@@ -3985,7 +3981,7 @@ msgstr "Partager"
 msgid "Share %{s}"
 msgstr "Partager %{s}"
 
-#: src/options/options.js:523
+#: src/options/options.js:522
 msgid "Share Friendly"
 msgstr "Facile à partager"
 
@@ -4112,7 +4108,7 @@ msgstr "Taille"
 msgid "Slideshow"
 msgstr "Diaporama"
 
-#: src/options/options.js:303
+#: src/options/options.js:302
 msgid "Slow"
 msgstr "Lent"
 
@@ -4144,7 +4140,7 @@ msgstr "Certains fichiers n'ont pas pu être exportés. Veuillez réessayer."
 #: src/component/client/edit/dialog.vue:162 src/common/download.js:56
 #: src/component/lightbox.vue:1277
 #: src/component/settings/connected-apps.vue:115 src/locales.js:421
-#: src/page/auth/consent.vue:216 src/page/auth/consent.vue:226
+#: src/page/auth/consent.vue:211 src/page/auth/consent.vue:221
 msgid "Something went wrong, try again"
 msgstr "Quelque chose s'est mal passé, réessayez"
 
@@ -4221,7 +4217,7 @@ msgstr "Arrête de lancer"
 msgid "Storage"
 msgstr "Stockage"
 
-#: src/options/options.js:318
+#: src/options/options.js:317
 msgid "Streets"
 msgstr "Rues"
 
@@ -4296,11 +4292,11 @@ msgstr "Synchroniser les fichiers raw et les vidéos"
 msgid "Taken"
 msgstr "Prise"
 
-#: src/options/options.js:472
+#: src/options/options.js:471
 msgid "Teal"
 msgstr "Sarcelle"
 
-#: src/options/options.js:342
+#: src/options/options.js:341
 msgid "Terrain"
 msgstr "Terrain"
 
@@ -4454,7 +4450,7 @@ msgstr "Jeton"
 msgid "Token Limit"
 msgstr "Limite de jetons"
 
-#: src/component/upload/dialog.vue:403
+#: src/component/upload/dialog.vue:410
 msgid "Too many files selected"
 msgstr "Trop de fichiers sélectionnés"
 
@@ -4507,7 +4503,7 @@ msgstr "Non autorisé"
 #: src/component/lightbox/sidebar/toolbar.vue:11
 #: src/component/meta/location/input.vue:40
 #: src/component/meta/location/input.vue:58
-#: src/component/photo/batch-edit.vue:1190
+#: src/component/photo/batch-edit.vue:1194
 #: src/component/photo/edit/people.vue:43
 msgid "Undo"
 msgstr "Annuler"
@@ -4623,7 +4619,7 @@ msgstr "Mettre à niveau maintenant"
 
 #: src/component/album/toolbar.vue:175 src/component/navigation.vue:714
 #: src/component/photo/toolbar.vue:491 src/component/service/upload.vue:63
-#: src/component/upload/dialog.vue:132 src/component/upload/dialog.vue:196
+#: src/component/upload/dialog.vue:133 src/component/upload/dialog.vue:197
 #: src/page/albums.vue:482 src/page/labels.vue:306
 #: src/page/library/import.vue:71 src/page/services.vue:180
 #: src/page/settings/general.vue:215
@@ -4645,7 +4641,7 @@ msgstr "Chemin d'accès"
 msgid "Upload YAML sidecar files"
 msgstr "Charger les fichiers side-car YAML"
 
-#: src/component/upload/dialog.vue:514
+#: src/component/upload/dialog.vue:521
 msgid "Upload complete"
 msgstr "Chargement terminé"
 
@@ -4653,8 +4649,8 @@ msgstr "Chargement terminé"
 msgid "Upload complete. Indexing…"
 msgstr "Chargement terminé. Indexation en cours…"
 
-#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:484
-#: src/component/upload/dialog.vue:531 src/locales.js:450
+#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:491
+#: src/component/upload/dialog.vue:538 src/locales.js:450
 msgid "Upload failed"
 msgstr "Échec du chargement"
 
@@ -4682,8 +4678,8 @@ msgstr "Échec du chargement sur %s"
 msgid "Uploading %{n} of %{t}…"
 msgstr "Chargement de %{n} sur %{t}…"
 
-#: src/component/upload/dialog.vue:280 src/component/upload/dialog.vue:288
-#: src/component/upload/dialog.vue:436
+#: src/component/upload/dialog.vue:287 src/component/upload/dialog.vue:295
+#: src/component/upload/dialog.vue:443
 msgid "Uploading photos…"
 msgstr "Chargement des photos en cours…"
 
@@ -4691,7 +4687,7 @@ msgstr "Chargement des photos en cours…"
 msgid "Uploading…"
 msgstr "Téléchargement…"
 
-#: src/component/upload/dialog.vue:108
+#: src/component/upload/dialog.vue:109
 msgid "Uploads that may contain such images will be rejected automatically."
 msgstr "Les fichiers chargés qui contiendraient de telles images seront automatiquement rejetés."
 
@@ -4752,7 +4748,7 @@ msgstr "Utilisateurs"
 #: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
 #: src/component/photo/view/cards.vue:239
-#: src/component/photo/view/mosaic.vue:69 src/options/options.js:386
+#: src/component/photo/view/mosaic.vue:69 src/options/options.js:385
 msgid "Vector"
 msgstr "Vectoriel"
 
@@ -4782,11 +4778,11 @@ msgstr "Version"
 #: src/component/photo/view/cards.vue:122
 #: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
-#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:374
+#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:373
 msgid "Video"
 msgstr "Vidéo"
 
-#: src/common/sort.js:10 src/options/options.js:536
+#: src/common/sort.js:10 src/options/options.js:535
 msgid "Video Duration"
 msgstr "Durée de la vidéo"
 
@@ -4795,7 +4791,6 @@ msgid "Video Part"
 msgstr "Partie vidéo"
 
 #: src/app/routes.js:413 src/component/navigation.vue:240
-#: src/options/options.js:277
 msgid "Videos"
 msgstr "Vidéos"
 
@@ -4805,15 +4800,7 @@ msgstr "Vidéos"
 msgid "View"
 msgstr "Voir"
 
-#: src/page/auth/consent.vue:179
-msgid "View cameras"
-msgstr "Afficher les appareils photo"
-
-#: src/page/auth/consent.vue:180
-msgid "View lenses"
-msgstr "Afficher les objectifs"
-
-#: src/page/auth/consent.vue:178
+#: src/page/auth/consent.vue:176
 msgid "View people"
 msgstr "Afficher les personnes"
 
@@ -4821,37 +4808,29 @@ msgstr "Afficher les personnes"
 msgid "View search results as a list."
 msgstr "Afficher les résultats de la recherche sous forme de liste."
 
-#: src/page/auth/consent.vue:171
+#: src/page/auth/consent.vue:170
 msgid "View your albums"
 msgstr "Afficher vos albums"
 
-#: src/page/auth/consent.vue:174
+#: src/page/auth/consent.vue:172
 msgid "View your calendar"
 msgstr "Afficher votre calendrier"
 
-#: src/page/auth/consent.vue:172
-msgid "View your favorites"
-msgstr "Afficher vos favoris"
-
-#: src/page/auth/consent.vue:181
-msgid "View your files"
-msgstr "Afficher vos fichiers"
-
-#: src/page/auth/consent.vue:175
+#: src/page/auth/consent.vue:173
 msgid "View your folders"
 msgstr "Afficher vos dossiers"
 
-#: src/page/auth/consent.vue:177
+#: src/page/auth/consent.vue:175
 msgid "View your labels"
 msgstr "Afficher vos étiquettes"
 
-#: src/page/auth/consent.vue:173
+#: src/page/auth/consent.vue:171
 msgid "View your moments"
 msgstr "Afficher vos moments"
 
-#: src/page/auth/consent.vue:176
-msgid "View your places"
-msgstr "Afficher vos lieux"
+#: src/page/auth/consent.vue:174
+msgid "View your place albums and exact coordinates"
+msgstr ""
 
 #: src/model/cluster-instance.js:36 src/options/auth.js:10
 msgid "Viewer"
@@ -4866,7 +4845,7 @@ msgstr "Vision"
 msgid "Visitor"
 msgstr "Visiteur"
 
-#: src/common/sort.js:18 src/options/options.js:537
+#: src/common/sort.js:18 src/options/options.js:536
 msgid "Visual Similarity"
 msgstr "Similitude visuelle"
 
@@ -4888,7 +4867,7 @@ msgstr "Connexion Web"
 #: src/component/user/add/dialog.vue:155 src/component/user/edit/dialog.vue:305
 #: src/page/admin/users.vue:313 src/component/user/edit/dialog.vue:298
 #: src/page/admin/users.vue:297 src/options/auth.js:90 src/options/auth.js:103
-#: src/options/options.js:518
+#: src/options/options.js:517
 msgid "WebDAV"
 msgstr "WebDAV"
 
@@ -4909,7 +4888,7 @@ msgstr "Les clients WebDAV, comme par exemple Windows Explorer de Microsoft ou l
 msgid "Website"
 msgstr "Site web"
 
-#: src/options/options.js:476
+#: src/options/options.js:475
 msgid "White"
 msgstr "Blanc"
 
@@ -4924,13 +4903,13 @@ msgstr "Détails sur le poste"
 msgid "Year"
 msgstr "Année"
 
-#: src/options/options.js:469
+#: src/options/options.js:468
 msgid "Yellow"
 msgstr "Jaune"
 
 #: src/component/confirm/dialog.vue:26 src/component/people/merge/dialog.vue:22
 #: src/component/photo/archive/dialog.vue:22
-#: src/component/photo/batch-edit.vue:1134
+#: src/component/photo/batch-edit.vue:1138
 #: src/component/photo/clipboard.vue:156 src/component/photo/edit/files.vue:197
 #: src/component/photo/edit/files.vue:229
 #: src/component/photo/edit/files.vue:237
@@ -4959,7 +4938,7 @@ msgstr "Vous ne pouvez télécharger qu'une seule étiquette"
 msgid "You can search for a location or move the marker on the map to change the position:"
 msgstr "Vous pouvez rechercher un lieu ou déplacer le marqueur sur la carte pour changer de position :"
 
-#: src/component/upload/dialog.vue:103
+#: src/component/upload/dialog.vue:104
 msgid "You can upload up to %{n} files for test purposes."
 msgstr "Vous pouvez déposer jusqu'à %{n} fichiers à des fins de test."
 
@@ -5039,7 +5018,7 @@ msgstr "en"
 msgid "mixed"
 msgstr "mélangé"
 
-#: src/page/auth/consent.vue:186
+#: src/page/auth/consent.vue:181
 msgid "not available"
 msgstr "non disponible"
 
@@ -5086,6 +5065,27 @@ msgstr "{0} sélectionnée(s)"
 #: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} de {2}"
+
+#~ msgid "Search and view your photos"
+#~ msgstr "Rechercher et afficher vos photos"
+
+#~ msgid "Search and view your videos"
+#~ msgstr "Rechercher et afficher vos vidéos"
+
+#~ msgid "View cameras"
+#~ msgstr "Afficher les appareils photo"
+
+#~ msgid "View lenses"
+#~ msgstr "Afficher les objectifs"
+
+#~ msgid "View your favorites"
+#~ msgstr "Afficher vos favoris"
+
+#~ msgid "View your files"
+#~ msgstr "Afficher vos fichiers"
+
+#~ msgid "View your places"
+#~ msgstr "Afficher vos lieux"
 
 #~ msgid "Sort by Name (A–Z)"
 #~ msgstr "Trier selon le nom (A-Z)"
