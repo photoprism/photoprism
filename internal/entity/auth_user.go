@@ -732,7 +732,7 @@ func (m *User) ValidHandle() bool {
 // RequiresBasePath reports whether the user may only access files in their own base path, so that
 // access requires one.
 func (m *User) RequiresBasePath() bool {
-	return m.HasRole(acl.RoleContributor)
+	return m.AclRole().RequiresBasePath()
 }
 
 // GetBasePath returns the user's relative base path. A default resolved from a username without a

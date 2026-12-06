@@ -4024,7 +4024,7 @@ func TestUser_RequiresBasePath(t *testing.T) {
 		assert.True(t, (&User{UserName: "jane", UserRole: acl.RoleContributor.String()}).RequiresBasePath())
 	})
 	t.Run("OtherRoles", func(t *testing.T) {
-		for _, role := range []acl.Role{acl.RoleAdmin, acl.RoleUser, acl.RoleGuest, acl.RoleNone} {
+		for _, role := range []acl.Role{acl.RoleAdmin, acl.RoleManager, acl.RoleUser, acl.RoleViewer, acl.RoleGuest, acl.RoleNone} {
 			assert.False(t, (&User{UserName: "jane", UserRole: role.String()}).RequiresBasePath(), role.String())
 		}
 	})
