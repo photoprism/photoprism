@@ -27,7 +27,8 @@ func captureAuditLog(t *testing.T) *test.Hook {
 	return hook
 }
 
-// deleteUserAfterTest removes the account with the given name, including its details and settings, after the test.
+// deleteUserAfterTest removes the account with the given name, its password, details and settings after the test.
+// Callers that create sessions revoke them in a cleanup registered after this one.
 func deleteUserAfterTest(t *testing.T, name string) {
 	t.Cleanup(func() {
 		if m := entity.FindUserByName(name); m != nil {

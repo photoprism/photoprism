@@ -41,15 +41,10 @@ func TestUsersModCommand(t *testing.T) {
 		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "mod-revoke"})
 		require.NoError(t, err)
 
+		deleteUserAfterTest(t, "mod-revoke")
 		m := entity.FindUserByName("mod-revoke")
 		require.NotNil(t, m)
-		t.Cleanup(func() {
-			m.RevokeSessions(nil, authn.RevokeAllSessions)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid = ?", m.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", m.UserUID).Error)
-		})
+		t.Cleanup(func() { m.RevokeSessions(nil, authn.RevokeAllSessions) })
 
 		login := entity.NewSession(unix.Day, 0).SetUser(m)
 		require.NoError(t, login.Create())
@@ -69,15 +64,10 @@ func TestUsersModCommand(t *testing.T) {
 		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "mod-password"})
 		require.NoError(t, err)
 
+		deleteUserAfterTest(t, "mod-password")
 		m := entity.FindUserByName("mod-password")
 		require.NotNil(t, m)
-		t.Cleanup(func() {
-			m.RevokeSessions(nil, authn.RevokeAllSessions)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid = ?", m.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", m.UserUID).Error)
-		})
+		t.Cleanup(func() { m.RevokeSessions(nil, authn.RevokeAllSessions) })
 
 		login := entity.NewSession(unix.Day, 0).SetUser(m)
 		require.NoError(t, login.Create())
@@ -125,6 +115,7 @@ func TestUsersModCommand(t *testing.T) {
 		// pinned issuer — the documented reconcile path for a pre-existing account.
 		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--name=Adopt Me", "--email=adopt@example.com", "--password=test1234", "--role=admin", "adoptme"})
 		require.NoError(t, err)
+		deleteUserAfterTest(t, "adoptme")
 
 		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--auth=oidc", "--auth-id=us9k2lqd8m3n7abc", "--auth-issuer=https://portal.example.com/", "adoptme"})
 		require.NoError(t, err)
@@ -141,16 +132,11 @@ func TestUsersModCommand(t *testing.T) {
 		for _, name := range []string{"takeover-holder", "takeover-taker"} {
 			_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", name})
 			require.NoError(t, err)
+			deleteUserAfterTest(t, name)
 
 			m := entity.FindUserByName(name)
 			require.NotNil(t, m)
-			t.Cleanup(func() {
-				m.RevokeSessions(nil, authn.RevokeAllSessions)
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid = ?", m.UserUID).Error)
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID).Error)
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID).Error)
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", m.UserUID).Error)
-			})
+			t.Cleanup(func() { m.RevokeSessions(nil, authn.RevokeAllSessions) })
 		}
 
 		_, err := RunWithTestContext(UsersModCommand, []string{"mod", "--auth=oidc", "--auth-id=" + sub, "takeover-holder"})
@@ -171,14 +157,8 @@ func TestUsersModCommand(t *testing.T) {
 		for _, name := range []string{"sharedmail1", "sharedmail2"} {
 			_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--email=shared@example.com", "--password=test1234", "--role=guest", name})
 			require.NoError(t, err)
-
-			m := entity.FindUserByName(name)
-			require.NotNil(t, m)
-			t.Cleanup(func() {
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID).Error)
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID).Error)
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", m.UserUID).Error)
-			})
+			deleteUserAfterTest(t, name)
+			require.NotNil(t, entity.FindUserByName(name))
 		}
 
 		_, err := RunWithTestContext(UsersModCommand, []string{"mod", "--role=admin", "sharedmail1"})
