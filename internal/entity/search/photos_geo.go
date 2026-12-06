@@ -214,7 +214,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		}
 
 		// Limit results for external users.
-		if frm.Scope == "" && sess.DeniesAll(acl.ResourcePlaces, acl.Permissions{acl.AccessAll, acl.AccessLibrary}) {
+		if (frm.Scope == "" || filterAlbumNeedsScope(album, sess)) && sess.DeniesAll(acl.ResourcePlaces, acl.Permissions{acl.AccessAll, acl.AccessLibrary}) {
 			sharedAlbums := "photos.photo_uid IN (SELECT photo_uid FROM photos_albums WHERE hidden = FALSE AND missing = FALSE AND album_uid IN (?)) OR "
 
 			if sess.IsVisitor() || sess.NotRegistered() {
@@ -234,6 +234,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 
 	// Sort results by time, unless the "Near" filter is used together with "nearLat" and "nearLng".
 	if frm.Near == "" || nearLat == 0 || nearLng == 0 {
+		// The UTC taken_at keeps the chronological order of pictures with known time zones across zones.
 		s = s.Order("taken_at, photos.photo_uid")
 	} else {
 		// Sort by distance to the picture referenced by "near", placing it first. Its position
@@ -711,8 +712,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 // searchGeoWords maps a shortcut term in frm.Query to its filter and matches the remaining words
 // against the keywords index and label names.
 func searchGeoWords(s *gorm.DB, frm *form.SearchPhotosGeo) *gorm.DB {
-	// Set search filters based on search terms. Shortcut terms may only set filters whose values the
-	// results show, or that are derived from the pictures, since they also apply to limited searches.
+	// Set search filters based on search terms. Shortcut terms only set filters without a detail tag.
 	if terms := txt.SearchTerms(frm.Query); frm.Query != "" && len(terms) == 0 {
 		if frm.Title == "" && frm.Caption == "" && frm.Description == "" {
 			frm.Description = fmt.Sprintf("%s*", strings.Trim(frm.Query, "%*"))

@@ -13,16 +13,16 @@ import Notifies from "../page-model/notifications";
 import { helperBeforeFixture, helperBeforeEach, helperAfterEach, logTime, logTimeEnd } from "../page-model/helpers";
 
 fixture`Test albums`
-.page`${testcafeconfig.url}`
-.beforeEach(async t => {
-  await helperBeforeEach(t);
-})
-.afterEach(async t => {
-  await helperAfterEach(t);
-})
-.before(async ctx => {
-  await helperBeforeFixture(ctx);
-});
+  .page`${testcafeconfig.url}`
+  .beforeEach(async t => {
+    await helperBeforeEach(t);
+  })
+  .afterEach(async t => {
+    await helperAfterEach(t);
+  })
+  .before(async ctx => {
+    await helperBeforeFixture(ctx);
+  });
 
 const menu = new Menu();
 const album = new Album();
@@ -172,7 +172,7 @@ test.meta("testID", "albums-004").meta({ type: "short", mode: "public" })("Commo
 
   // Verify photos are not in any albums initially
   await page.clickCardTitleOfUID(FirstPhotoUid);
-  logTime('infoTab');
+  logTime("infoTab");
   await t
     .click(photoedit.infoTab)
     .expect(Selector("td").withText("Favorite").visible) // make sure the UI is there
@@ -185,7 +185,7 @@ test.meta("testID", "albums-004").meta({ type: "short", mode: "public" })("Commo
     .notOk()
     .click(photoedit.dialogClose);
 
-  logTimeEnd('infoTab');
+  logTimeEnd("infoTab");
   // Select both photos and add to multiple albums simultaneously
   await photo.selectPhotoFromUID(SecondPhotoUid);
   await photoviewer.openPhotoViewer("uid", FirstPhotoUid);
@@ -327,8 +327,7 @@ test.meta("testID", "albums-005").meta({ mode: "public" })("Common: Use album se
   const AlbumCount = await album.getAlbumCount("all");
   await t.expect(AlbumCount).eql(1);
 
-  if (t.browser.platform === "mobile") {
-  } else {
+  if (t.browser.platform !== "mobile") {
     await toolbar.setFilter("category", "All Categories");
   }
 
@@ -360,15 +359,16 @@ test.meta("testID", "albums-006").meta({ mode: "public" })("Common: Test album a
     .ok();
 });
 
-test.meta("testID", "albums-007").meta({ type: "short", mode: "public" })("Common: Create, Edit, delete sharing link", async (t) => {
+test.meta("testID", "albums-007").meta({ type: "short", mode: "public" })("Common: Create, Edit, delete sharing link", async () => {
   await page.testCreateEditDeleteSharingLink("albums");
 });
 
 test.meta("testID", "albums-008").meta({ type: "short", mode: "public" })("Common: Verify album sort options", async (t) => {
   await menu.openPage("albums");
-  await album.checkSortOptions("album");
+  const options = await toolbar.getSortOptions();
+  await t.expect(options).eql(["Name", "Favorites", "Location", "Recently Added", "Recently Edited"]);
 });
 
-test.meta("testID", "albums-009").meta({ type: "short", mode: "public" })("Common: Set album cover from Albums Page", async (t) => {
+test.meta("testID", "albums-009").meta({ type: "short", mode: "public" })("Common: Set album cover from Albums Page", async () => {
   await page.testSetAlbumCover("albums");
 });

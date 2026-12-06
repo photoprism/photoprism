@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/sirupsen/logrus"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
@@ -54,4 +55,19 @@ func TestAppendWebsocketTopics(t *testing.T) {
 	require.Len(t, WebsocketTopics, len(original)+2)
 	require.Contains(t, WebsocketTopics, "audit.log.*")
 	require.Contains(t, WebsocketTopics, "custom.topic")
+}
+
+func TestWebsocketTopicsScoped(t *testing.T) {
+	// A session with a scope receives no channel acl.ChannelScopes does not list, so every forwarded
+	// channel must be listed; addressed user and session topics are checked by their third segment.
+	for _, topic := range WebsocketTopics {
+		ch := strings.Split(topic, ".")
+
+		if len(ch) == 4 && (acl.ChannelUser.Equal(ch[0]) || acl.ChannelSession.Equal(ch[0])) {
+			continue
+		}
+
+		_, listed := acl.ChannelScopes[acl.Resource(ch[0])]
+		assert.True(t, listed, "websocket topic %q is not listed in acl.ChannelScopes", topic)
+	}
 }

@@ -106,20 +106,36 @@ func RedirectURL(redirectURI string, params url.Values) (string, error) {
 	return u.String(), nil
 }
 
-// CodeRedirectURL returns the redirect URL that passes an authorization code to the client (RFC 9207).
+// CodeRedirectURL returns the redirect URL that passes an authorization code to the client (RFC 9207),
+// removing any error parameters the registered redirect URI has.
 func CodeRedirectURL(redirectURI, code, state, issuer string) (string, error) {
 	if code == "" || issuer == "" {
 		return "", errors.New("oauth: code and issuer required")
 	}
 
-	return RedirectURL(redirectURI, url.Values{"code": {code}, "state": {state}, "iss": {issuer}})
+	return RedirectURL(redirectURI, url.Values{
+		"code":              {code},
+		"state":             {state},
+		"iss":               {issuer},
+		"error":             {""},
+		"error_description": {""},
+		"error_uri":         {""},
+	})
 }
 
-// ErrorRedirectURL returns the redirect URL that passes an error to the client (RFC 9207).
+// ErrorRedirectURL returns the redirect URL that passes an error to the client (RFC 9207), removing any
+// code and error URI the registered redirect URI has.
 func ErrorRedirectURL(redirectURI, errCode, description, state, issuer string) (string, error) {
 	if errCode == "" || issuer == "" {
 		return "", errors.New("oauth: error code and issuer required")
 	}
 
-	return RedirectURL(redirectURI, url.Values{"error": {errCode}, "error_description": {description}, "state": {state}, "iss": {issuer}})
+	return RedirectURL(redirectURI, url.Values{
+		"error":             {errCode},
+		"error_description": {description},
+		"state":             {state},
+		"iss":               {issuer},
+		"code":              {""},
+		"error_uri":         {""},
+	})
 }

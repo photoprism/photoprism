@@ -52,6 +52,9 @@ const frontendLoginUri = (frontendUri) => {
 // schemeUriRegExp matches a leading URI scheme ("https:", "data:") so absolute references are left untouched.
 const schemeUriRegExp = /^[a-z][a-z0-9+.-]*:/i;
 
+// Date locales by language code, used when the browser cannot format dates in that language.
+const dateLocaleFallbacks = new Map([["ckb", "ar"]]);
+
 export default class Config {
   /**
    * @param {Storage} storage
@@ -456,7 +459,7 @@ export default class Config {
     return this;
   }
 
-  // getLanguageLocale returns the ISO/IEC 15897 locale, e.g. "en" or "zh_TW" (minimum 2 letters).
+  // getLanguageLocale returns the ISO/IEC 15897 locale, e.g. "en", "zh_TW" or "ckb_IQ" (minimum 2 letters).
   // While loading or with a ?locale= override, it is copied to settings.ui.language, which the language picker binds to.
   getLanguageLocale() {
     const loading = this.loading();
@@ -466,7 +469,7 @@ export default class Config {
     // Override language locale with query parameter?
     if (window.location?.search) {
       const queryLocale = new URLSearchParams(window.location.search).get("locale");
-      if (queryLocale && queryLocale.length > 1 && queryLocale.length < 6) {
+      if (queryLocale && queryLocale.length > 1 && queryLocale.length < 7) {
         locale = options.FindLocale(queryLocale);
         mirror = true;
         this.storage.setItem(this.storageKey + ".locale", locale);
@@ -490,10 +493,28 @@ export default class Config {
     return locale;
   }
 
-  // getLanguageCode returns the ISO 639-1 language code (2 letters),
+  // getLanguageCode returns the ISO 639 language code of the current locale, e.g. "pt" for "pt_BR" or "ckb" for "ckb_IQ",
   // see https://www.loc.gov/standards/iso639-2/php/code_list.php.
   getLanguageCode() {
-    return this.getLanguageLocale().substring(0, 2);
+    const locale = this.getLanguageLocale();
+    return options.ParseLocale(locale)?.language ?? locale.substring(0, 2);
+  }
+
+  // getDateLocale returns the locale for formatting dates: the language code, or its fallback if the browser
+  // cannot format dates in that language.
+  getDateLocale() {
+    const code = this.getLanguageCode();
+    const fallback = dateLocaleFallbacks.get(code);
+
+    try {
+      if (fallback && Intl.DateTimeFormat.supportedLocalesOf([code]).length === 0) {
+        return fallback;
+      }
+    } catch {
+      // A failed probe keeps the language code.
+    }
+
+    return code;
   }
 
   // getTimeZone returns the user time zone, or "Local" if none is set or the browser cannot resolve it.
@@ -657,10 +678,9 @@ export default class Config {
             return defaultRoute;
           case "albums":
             return features.albums ? startPage : defaultRoute;
-          case "photos":
-            return features.albums ? startPage : defaultRoute;
+          case "media":
           case "videos":
-            return features.library ? startPage : defaultRoute;
+            return features.videos ? startPage : defaultRoute;
           case "people":
             return features.people && features.edit ? startPage : defaultRoute;
           case "favorites":

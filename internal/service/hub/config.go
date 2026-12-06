@@ -22,6 +22,7 @@ import (
 	"github.com/photoprism/photoprism/internal/service/hub/places"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
+	httpclient "github.com/photoprism/photoprism/pkg/http/client"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
@@ -218,14 +219,9 @@ func (c *Config) ReSync(token string) (err error) {
 
 	c.Sanitize()
 
-	// Create new http.Client instance.
-	//
-	// NOTE: Timeout specifies a time limit for requests made by
-	// this Client. The timeout includes connection time, any
-	// redirects, and reading the response body. The timer remains
-	// running after Get, Head, Post, or Do return and will
-	// interrupt reading of the Response.Body.
-	client := &http.Client{Timeout: 60 * time.Second}
+	// Create a client whose timeout also covers reading the response body.
+	// Redirect responses are returned to the caller rather than followed.
+	client := &http.Client{Timeout: 60 * time.Second, CheckRedirect: httpclient.NoRedirect}
 
 	endpointUrl := GetServiceURL(c.Key)
 
@@ -270,19 +266,16 @@ func (c *Config) ReSync(token string) (err error) {
 	var r *http.Response
 
 	// Send request.
-	for range 3 {
-		// #nosec G704 endpointUrl is validated with ValidateServiceURL.
-		r, err = client.Do(req)
-
-		if err == nil {
-			break
-		}
-	}
+	r, err = sendRequest(client, req)
 
 	// Ok?
 	if err != nil {
 		return requestError(err)
-	} else if r.StatusCode >= 400 {
+	}
+
+	defer httpclient.DrainAndClose(r)
+
+	if r.StatusCode >= 300 {
 		err = fmt.Errorf("failed to request key from %s (error %d)", GetServiceHost(), r.StatusCode)
 		return err
 	}

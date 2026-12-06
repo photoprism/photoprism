@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -36,6 +37,21 @@ func TestSafeDownload_TooLarge(t *testing.T) {
 	dest := filepath.Join(dir, "big.bin")
 	if err := Download(dest, ts.URL, &Options{Timeout: 5 * time.Second, MaxSizeBytes: 1024, AllowPrivate: true}); err == nil {
 		t.Fatalf("expected ErrSizeExceeded")
+	}
+}
+
+func TestSafeDownload_HeadersTooLarge(t *testing.T) {
+	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Padding", strings.Repeat("x", 131072))
+		_, _ = io.WriteString(w, "hello")
+	})
+	dest := filepath.Join(t.TempDir(), "headers.txt")
+	err := Download(dest, ts.URL, &Options{Timeout: 5 * time.Second, AllowPrivate: true})
+	if err == nil || !strings.Contains(err.Error(), "headers exceeded") {
+		t.Fatalf("expected header limit error, got %v", err)
+	}
+	if _, statErr := os.Stat(dest); !os.IsNotExist(statErr) {
+		t.Fatalf("expected no destination file, got %v", statErr)
 	}
 }
 

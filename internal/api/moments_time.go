@@ -11,9 +11,12 @@ import (
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
-// GetMomentsTime returns monthly albums as JSON.
+// GetMomentsTime returns monthly albums as JSON. It is deprecated in its current form and available only with
+// experimental features enabled; a future release may replace it with a properly supported timeline endpoint.
 //
-//	@Summary	returns monthly albums as JSON
+//	@Summary		returns monthly albums as JSON
+//	@Description	Deprecated in its current form and available only with experimental features enabled.
+//	@Deprecated
 //	@Id			GetMomentsTime
 //	@Tags		Albums
 //	@Produce	json
@@ -31,7 +34,15 @@ func GetMomentsTime(router *gin.RouterGroup) {
 
 		conf := get.Config()
 
-		result, err := query.MomentsTime(1, conf.Settings().Features.Private)
+		if !conf.Experimental() {
+			AbortFeatureDisabled(c)
+			return
+		}
+
+		// Leave out private pictures if the feature is enabled or the session may not see them.
+		public := conf.Settings().Features.Private || s.Denies(acl.ResourcePhotos, acl.AccessPrivate)
+
+		result, err := query.MomentsTime(1, public)
 
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": txt.UpperFirst(err.Error())})

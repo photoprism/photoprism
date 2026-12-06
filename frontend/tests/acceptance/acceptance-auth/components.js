@@ -1,13 +1,11 @@
 import { Selector } from "testcafe";
 import testcafeconfig from "../../testcafeconfig.json";
 import Toolbar from "../page-model/toolbar";
-import Menu from "../page-model/menu";
 import Page from "../page-model/page";
 
 fixture`Test components`.page`${testcafeconfig.url}`;
 
 const toolbar = new Toolbar();
-const menu = new Menu();
 const page = new Page();
 
 test.meta("testID", "components-001").meta({ mode: "auth" })("Common: Mobile Toolbar", async (t) => {

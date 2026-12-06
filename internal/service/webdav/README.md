@@ -1,6 +1,6 @@
 ## PhotoPrism — WebDAV Service Client
 
-**Last Updated:** October 16, 2026
+**Last Updated:** December 6, 2026
 
 ### Overview
 
@@ -8,7 +8,7 @@
 
 ### Main Responsibilities
 
-- Validate remote endpoints against `services-cidr` before opening outbound connections.
+- Validate remote endpoints and every connected peer against `services-cidr`; cloud metadata and host agent addresses are always refused, and redirects are checked the same way and stop after 10 requests.
 - Normalize remote paths and expose them as `pkg/fs.FileInfo` values.
 - Support uploads, downloads, deletes, and remote directory creation.
 - Enumerate remote directories for service folder browsing and sync refresh jobs.

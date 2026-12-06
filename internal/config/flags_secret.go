@@ -2,6 +2,7 @@ package config
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -44,4 +45,23 @@ func FlagsWithoutSecret(flags CliFlags, exceptions ...string) (missing []string,
 	}
 
 	return missing, matched
+}
+
+// FlagsWithCredentialDefaults returns the names of flags whose compiled default text carries credentials: a
+// secret flag whose default is neither empty nor its DocDefault, or a default that redactedDefaultUrl changes.
+// The --help printer shows this text as it is, so the default itself must carry none.
+func FlagsWithCredentialDefaults(flags CliFlags) (names []string) {
+	for _, f := range flags {
+		text := f.Flag.GetDefaultText()
+
+		if unquoted, err := strconv.Unquote(text); err == nil {
+			text = unquoted
+		}
+
+		if f.Secret && text != "" && text != f.DocDefault || redactedDefaultUrl(text) != text {
+			names = append(names, f.Name())
+		}
+	}
+
+	return names
 }

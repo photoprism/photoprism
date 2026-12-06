@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-10-23 09:04+0000\n"
+"PO-Revision-Date: 2026-12-06 05:28+0000\n"
 "Last-Translator: \n"
 "Language-Team: Japanese <https://translate.photoprism.app/projects/photoprism/frontend/ja/>\n"
 "Language: ja\n"
@@ -11,26 +11,26 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.10.1\n"
+"X-Generator: Weblate 2026.12.1\n"
 "Generated-By: easygettext\n"
 
-#: src/locales.js:461
+#: src/locales.js:485
 msgid "%d entries added to %s"
 msgstr "%d 件の項目が %s に追加されました"
 
-#: src/locales.js:463
+#: src/locales.js:487
 msgid "%d entries removed from %s"
 msgstr "%d 件の項目が %s から削除されました"
 
-#: src/locales.js:485
+#: src/locales.js:509
 msgid "%d files uploaded in %d s"
 msgstr "%d 件のファイルを %d 秒でアップロードしました"
 
-#: src/locales.js:401
+#: src/locales.js:425
 msgid "%s already exists"
 msgstr "%s は既に存在します"
 
-#: src/locales.js:495
+#: src/locales.js:519
 msgid "%s has been restored"
 msgstr "%s が復元されました"
 
@@ -50,7 +50,7 @@ msgstr "%{q} GB 中 %{n} GB を使用"
 msgid "%{n} Selected"
 msgstr "%{n} 個選択済み"
 
-#: src/page/albums.vue:1116
+#: src/page/albums.vue:1129
 msgid "%{n} albums found"
 msgstr "%{n} 件のアルバムが見つかりました"
 
@@ -58,7 +58,7 @@ msgstr "%{n} 件のアルバムが見つかりました"
 msgid "%{n} folders found"
 msgstr "%{n} 個のフォルダが見つかりました"
 
-#: src/page/labels.vue:941
+#: src/page/labels.vue:914
 msgid "%{n} labels found"
 msgstr "%{n} 個のラベルが見つかりました"
 
@@ -67,7 +67,7 @@ msgid "%{n} people found"
 msgstr "%{n} 人が見つかりました"
 
 #: src/page/album/photos.vue:395 src/page/album/photos.vue:586
-#: src/page/photos.vue:529 src/page/photos.vue:724
+#: src/page/photos.vue:528 src/page/photos.vue:746
 msgid "%{n} pictures found"
 msgstr "%{n} 枚の写真が見つかりました"
 
@@ -83,11 +83,11 @@ msgstr "%{s} は長すぎます"
 msgid "%{s} is too short"
 msgstr "%{s} は短すぎます"
 
-#: src/options/options.js:429
+#: src/options/options.js:443
 msgid "1 hour"
 msgstr "1 時間"
 
-#: src/options/options.js:431
+#: src/options/options.js:445
 msgid "12 hours"
 msgstr "12 時間"
 
@@ -110,7 +110,7 @@ msgstr "2FA"
 msgid "3rd-party software packages"
 msgstr "サードパーティ製ソフトウェアパッケージ"
 
-#: src/options/options.js:430
+#: src/options/options.js:444
 msgid "4 hours"
 msgstr "4 時間"
 
@@ -118,7 +118,7 @@ msgstr "4 時間"
 msgid "A click will copy it to your clipboard."
 msgstr "クリックするとクリップボードにコピーされます。"
 
-#: src/locales.js:451
+#: src/locales.js:475
 msgid "A migration is in progress"
 msgstr "移行作業が進行中だ"
 
@@ -126,7 +126,7 @@ msgstr "移行作業が進行中だ"
 msgid "A new version of %{s} is available:"
 msgstr "新しいバージョン %{s} が利用可能です:"
 
-#: src/locales.js:308
+#: src/locales.js:332
 msgid "AM"
 msgstr "AM"
 
@@ -172,7 +172,7 @@ msgstr "アクセシビリティ"
 #: src/component/navigation.vue:578 src/component/user/edit/dialog.vue:26
 #: src/component/auth/menu.vue:14 src/component/navigation.vue:698
 #: src/component/navigation.vue:887 src/component/service/upload.vue:25
-#: src/locales.js:358 src/model/service.js:86 src/model/user.js:152
+#: src/locales.js:382 src/model/service.js:86 src/model/user.js:152
 #: src/page/settings.vue:112 src/page/settings/general.vue:409
 msgid "Account"
 msgstr "アカウント"
@@ -182,16 +182,16 @@ msgid "Account Group Mappings"
 msgstr "アカウントグループのマッピング"
 
 #: src/component/user/add/dialog.vue:292 src/component/user/add/dialog.vue:306
-#: src/component/service/add.vue:137 src/locales.js:464
+#: src/component/service/add.vue:137 src/locales.js:488
 msgid "Account created"
 msgstr "アカウントが作成されました"
 
 #: src/component/user/remove/dialog.vue:63 src/component/service/remove.vue:74
-#: src/locales.js:466
+#: src/locales.js:490
 msgid "Account deleted"
 msgstr "アカウントが削除されました"
 
-#: src/locales.js:411
+#: src/locales.js:435
 msgid "Account not found"
 msgstr "アカウントが存在しません"
 
@@ -199,7 +199,7 @@ msgstr "アカウントが存在しません"
 msgid "Account restored"
 msgstr "アカウントが復元されました"
 
-#: src/locales.js:465
+#: src/locales.js:489
 msgid "Account saved"
 msgstr "アカウントが保存されました"
 
@@ -207,7 +207,7 @@ msgstr "アカウントが保存されました"
 #: src/component/navigation.vue:196 src/component/navigation.vue:461
 #: src/page/cluster/nodes.vue:92 src/component/client/edit/dialog.vue:56
 #: src/page/admin/clients.vue:85 src/page/admin/clients.vue:218
-#: src/locales.js:359
+#: src/locales.js:383
 msgid "Accounts"
 msgstr "アカウント"
 
@@ -229,15 +229,15 @@ msgstr "アクション"
 msgid "Activate"
 msgstr "アクティベート"
 
-#: src/locales.js:237
+#: src/locales.js:261
 msgid "Activate to remove sorting."
 msgstr "並び替えを解除する。"
 
-#: src/locales.js:239
+#: src/locales.js:263
 msgid "Activate to sort ascending."
 msgstr "昇順に並び替える。"
 
-#: src/locales.js:238
+#: src/locales.js:262
 msgid "Activate to sort descending."
 msgstr "降順に並び替える。"
 
@@ -246,7 +246,7 @@ msgid "Activation Code"
 msgstr "アクティベーションコード"
 
 #: src/component/navigation.vue:280 src/component/navigation.vue:431
-#: src/page/admin.vue:88 src/locales.js:375
+#: src/page/admin.vue:88 src/locales.js:399
 msgid "Activity"
 msgstr "アクティビティ"
 
@@ -267,7 +267,7 @@ msgstr "%{s} を追加しますか？"
 msgid "Add Account"
 msgstr "アカウントを追加"
 
-#: src/page/albums.vue:49 src/page/albums.vue:165
+#: src/page/albums.vue:53 src/page/albums.vue:149
 msgid "Add Album"
 msgstr "アルバムを追加"
 
@@ -298,7 +298,7 @@ msgstr "タイトルを追加する"
 msgid "Add person?"
 msgstr "人を加えるか？"
 
-#: src/page/albums.vue:248
+#: src/page/albums.vue:232
 msgid "Add pictures from search results by selecting them."
 msgstr "検索結果から写真を選択して追加することができます。"
 
@@ -340,7 +340,7 @@ msgid "Adjust Location"
 msgstr "場所を調整する"
 
 #: src/model/cluster-instance.js:28 src/options/admin.js:35
-#: src/common/util.js:1021 src/options/auth.js:6
+#: src/common/util.js:1015 src/options/auth.js:6
 msgid "Admin"
 msgstr "管理者"
 
@@ -348,15 +348,15 @@ msgstr "管理者"
 msgid "Advanced"
 msgstr "高度"
 
-#: src/options/options.js:439
+#: src/options/options.js:453
 msgid "After 1 day"
 msgstr "1 日後"
 
-#: src/options/options.js:440
+#: src/options/options.js:454
 msgid "After 3 days"
 msgstr "3 日後"
 
-#: src/options/options.js:441
+#: src/options/options.js:455
 msgid "After 7 days"
 msgstr "1 週間後"
 
@@ -364,23 +364,23 @@ msgstr "1 週間後"
 msgid "After entering your password for confirmation, you can set up two-factor authentication with a compatible authenticator app or device:"
 msgstr "確認のためにパスワードを入力した後、互換性のある認証アプリまたはデバイスを使用して2要素認証を設定できます:"
 
-#: src/options/options.js:443
+#: src/options/options.js:457
 msgid "After one month"
 msgstr "1 ヶ月後"
 
-#: src/options/options.js:445
+#: src/options/options.js:459
 msgid "After one year"
 msgstr "1 年後"
 
-#: src/page/albums.vue:155
+#: src/page/albums.vue:139
 msgid "After selecting pictures from search results, you can add them to an album using the context menu."
 msgstr "検索結果から写真を選択した後、コンテキストメニューでアルバムに追加することができます。"
 
-#: src/options/options.js:444
+#: src/options/options.js:458
 msgid "After two months"
 msgstr "2 ヶ月後"
 
-#: src/options/options.js:442
+#: src/options/options.js:456
 msgid "After two weeks"
 msgstr "2 週間後"
 
@@ -388,7 +388,7 @@ msgstr "2 週間後"
 msgid "Album"
 msgstr "アルバム"
 
-#: src/locales.js:455
+#: src/locales.js:479
 msgid "Album %s deleted"
 msgstr "アルバム %s が削除されました"
 
@@ -396,47 +396,47 @@ msgstr "アルバム %s が削除されました"
 msgid "Album Backups"
 msgstr "アルバムのバックアップ"
 
-#: src/locales.js:456
+#: src/locales.js:480
 msgid "Album contents cloned"
 msgstr "アルバムの内容が複製されました"
 
-#: src/locales.js:453 src/page/albums.vue:1202
+#: src/locales.js:477 src/page/albums.vue:1225
 msgid "Album created"
 msgstr "アルバムが作成されました"
 
-#: src/page/album/photos.vue:678
+#: src/page/album/photos.vue:687
 msgid "Album deleted"
 msgstr "アルバム削除"
 
-#: src/locales.js:416
+#: src/locales.js:440
 msgid "Album not found"
 msgstr "アルバムが存在しません"
 
-#: src/locales.js:454
+#: src/locales.js:478
 msgid "Album saved"
 msgstr "アルバムが保存されました"
 
 #: src/app/routes.js:346 src/component/album/toolbar.vue:118
 #: src/component/lightbox/sidebar.vue:286 src/component/navigation.vue:197
 #: src/component/navigation.vue:734 src/component/photo/batch-edit.vue:428
-#: src/component/photo/edit/info.vue:107 src/options/options.js:261
+#: src/component/photo/edit/info.vue:107 src/options/options.js:275
 #: src/page/settings/collections.vue:113 src/page/settings/general.vue:81
 msgid "Albums"
 msgstr "アルバム"
 
-#: src/component/album/clipboard.vue:194 src/locales.js:492
+#: src/component/album/clipboard.vue:194 src/locales.js:516
 msgid "Albums deleted"
 msgstr "アルバムが削除されました"
 
-#: src/locales.js:248
+#: src/locales.js:272
 msgid "All"
 msgstr "すべて"
 
-#: src/page/albums.vue:941
+#: src/page/albums.vue:931
 msgid "All %{n} albums loaded"
 msgstr "%{n} 個のアルバムをすべて読み込みました"
 
-#: src/page/labels.vue:745
+#: src/page/labels.vue:718
 msgid "All %{n} labels loaded"
 msgstr "%{n} 個のラベルをすべて読み込みました"
 
@@ -444,32 +444,36 @@ msgstr "%{n} 個のラベルをすべて読み込みました"
 msgid "All %{n} people loaded"
 msgstr "%{n} 人をすべて読み込みました"
 
-#: src/component/photo/toolbar.vue:367
+#: src/component/photo/toolbar.vue:405
 msgid "All Cameras"
 msgstr "すべてのカメラ"
 
-#: src/component/photo/toolbar.vue:370 src/page/albums.vue:343
-#: src/page/albums.vue:555
+#: src/component/photo/toolbar.vue:408 src/page/albums.vue:331
+#: src/page/albums.vue:539
 msgid "All Categories"
 msgstr "すべてのカテゴリ"
 
-#: src/component/photo/toolbar.vue:369
+#: src/component/photo/toolbar.vue:407
 msgid "All Colors"
 msgstr "すべての色"
 
-#: src/component/photo/toolbar.vue:366
+#: src/component/photo/toolbar.vue:404
 msgid "All Countries"
 msgstr "すべての国"
 
-#: src/component/photo/toolbar.vue:368
+#: src/component/photo/toolbar.vue:406
 msgid "All Lenses"
 msgstr "すべてのレンズ"
 
-#: src/component/photo/toolbar.vue:371
+#: src/component/photo/toolbar.vue:459
+msgid "All Media"
+msgstr "すべてのメディア"
+
+#: src/component/photo/toolbar.vue:409
 msgid "All Months"
 msgstr "すべての月"
 
-#: src/component/photo/toolbar.vue:372 src/page/albums.vue:397
+#: src/component/photo/toolbar.vue:410 src/page/albums.vue:386
 msgid "All Years"
 msgstr "すべての年"
 
@@ -542,13 +546,13 @@ msgstr "高度"
 msgid "Altitude (m)"
 msgstr "高度 (m)"
 
-#: src/app/routes.js:427 src/common/util.js:961
+#: src/app/routes.js:427 src/common/util.js:955
 #: src/component/photo/batch-edit.vue:68 src/component/photo/batch-edit.vue:127
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
 #: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
-#: src/component/photo/view/mosaic.vue:68 src/options/options.js:368
+#: src/component/photo/view/mosaic.vue:68 src/options/options.js:382
 msgid "Animated"
 msgstr "アニメーション"
 
@@ -565,11 +569,11 @@ msgid "Any private photos and videos remain private and won't be shared."
 msgstr "すべてのプライベートな写真や動画はプライベートのまま保管され、共有されることはありません。"
 
 #: src/page/admin/sessions.vue:134 src/component/cluster/node/overview.vue:23
-#: src/page/admin/sessions.vue:174 src/locales.js:381 src/options/auth.js:49
+#: src/page/admin/sessions.vue:174 src/locales.js:405 src/options/auth.js:49
 msgid "Application"
 msgstr "アプリケーション"
 
-#: src/locales.js:382
+#: src/locales.js:406
 msgid "Applications"
 msgstr "アプリケーション"
 
@@ -588,7 +592,7 @@ msgstr "変更を承認して保存する"
 msgid "Apps and Devices"
 msgstr "アプリとデバイス"
 
-#: src/app/routes.js:458 src/component/navigation.vue:183
+#: src/app/routes.js:467 src/component/navigation.vue:183
 #: src/page/settings/general.vue:335
 msgctxt "Noun"
 msgid "Archive"
@@ -649,12 +653,12 @@ msgstr "アーティスト"
 msgid "Aspect Ratio"
 msgstr "アスペクト比"
 
-#: src/locales.js:365
+#: src/locales.js:389
 msgid "Attributes"
 msgstr "属性"
 
-#: src/app/routes.js:420 src/common/util.js:959
-#: src/component/navigation.vue:254 src/options/options.js:364
+#: src/app/routes.js:420 src/common/util.js:953
+#: src/component/navigation.vue:254 src/options/options.js:378
 msgid "Audio"
 msgstr "オーディオ"
 
@@ -669,11 +673,11 @@ msgstr "オーディオ"
 #: src/page/admin/sessions.vue:154 src/page/admin/sessions.vue:297
 #: src/page/admin/users.vue:306 src/component/user/edit/dialog.vue:192
 #: src/page/admin/sessions.vue:295 src/page/admin/users.vue:290
-#: src/locales.js:360
+#: src/locales.js:384
 msgid "Authentication"
 msgstr "認証"
 
-#: src/common/util.js:981
+#: src/common/util.js:975
 msgid "Auto"
 msgstr "自動"
 
@@ -694,7 +698,7 @@ msgstr "トップに戻る"
 msgid "Backup"
 msgstr "バックアップ"
 
-#: src/locales.js:219
+#: src/locales.js:243
 msgid "Badge"
 msgstr "バッジ"
 
@@ -707,7 +711,7 @@ msgstr "バッジ"
 msgid "Base Path"
 msgstr "ベースパス"
 
-#: src/common/util.js:1015
+#: src/common/util.js:1009
 msgid "Batch"
 msgstr "バッチ"
 
@@ -739,24 +743,24 @@ msgstr "自己紹介"
 msgid "Birth Date"
 msgstr "生年月日"
 
-#: src/options/options.js:464
+#: src/options/options.js:478
 msgid "Black"
 msgstr "黒"
 
-#: src/options/options.js:460
+#: src/options/options.js:474
 msgid "Blue"
 msgstr "青"
 
-#: src/options/options.js:461
+#: src/options/options.js:475
 msgid "Brown"
 msgstr "茶"
 
-#: src/component/photo/edit/files.vue:115 src/component/photo/toolbar.vue:91
+#: src/component/photo/edit/files.vue:115 src/component/photo/toolbar.vue:124
 #: src/component/upload/dialog.vue:46
 msgid "Browse"
 msgstr "ブラウズ"
 
-#: src/locales.js:305
+#: src/locales.js:329
 msgid "Browse Files"
 msgstr "ファイルを参照"
 
@@ -764,11 +768,11 @@ msgstr "ファイルを参照"
 msgid "Browse Pictures"
 msgstr "写真を見る"
 
-#: src/options/options.js:470
+#: src/options/options.js:484
 msgid "Bug Report"
 msgstr "バグ報告"
 
-#: src/locales.js:443
+#: src/locales.js:467
 msgid "Busy, please try again later"
 msgstr "他の処理中です。後で再試行してください"
 
@@ -781,14 +785,14 @@ msgid "By using the software and services we provide, you agree to our terms of 
 msgstr "当社が提供するソフトウェアおよびサービスを利用することにより、お客様は当社の利用規約、プライバシーポリシー、および行動規範に同意したものとみなされます。"
 
 #: src/app/routes.js:359 src/component/navigation.vue:396
-#: src/options/options.js:267 src/page/settings/collections.vue:173
+#: src/options/options.js:281 src/page/settings/collections.vue:173
 #: src/page/settings/general.vue:156
 msgid "Calendar"
 msgstr "カレンダー"
 
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
-#: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:129
+#: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
 #: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "カメラ"
@@ -797,7 +801,7 @@ msgstr "カメラ"
 msgid "Camera Serial"
 msgstr "カメラのシリアル"
 
-#: src/locales.js:414
+#: src/locales.js:438
 msgid "Camera not found"
 msgstr "カメラが見つかりません"
 
@@ -805,13 +809,13 @@ msgstr "カメラが見つかりません"
 msgid "Can't access your authenticator app or device?"
 msgstr "認証アプリやデバイスにアクセスできませんか？"
 
-#: src/page/album/photos.vue:403 src/page/photos.vue:537
+#: src/page/album/photos.vue:403 src/page/photos.vue:536
 msgid "Can't load more, limit reached"
 msgstr "制限に達したため、これ以上読み込めません"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1212 src/page/albums.vue:1228 src/page/labels.vue:642
-#: src/page/labels.vue:662 src/page/library/browse.vue:331
+#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
 #: src/page/people/recognized.vue:526
@@ -843,17 +847,17 @@ msgstr "これ以上項目を選択することはできません"
 #: src/component/service/upload.vue:57 src/component/settings/apps.vue:157
 #: src/component/settings/passcode.vue:107
 #: src/component/settings/passcode.vue:148
-#: src/component/settings/password.vue:91 src/locales.js:225
+#: src/component/settings/password.vue:91 src/locales.js:249
 #: src/page/auth/login.vue:133 src/page/connect.vue:36
 #: src/page/library/import.vue:61 src/page/library/index.vue:61
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: src/common/util.js:1199 src/common/util.js:1206
+#: src/common/util.js:1193 src/common/util.js:1200
 msgid "Cannot copy to clipboard"
 msgstr "クリップボードにコピーできない"
 
-#: src/common/util.js:1003 src/component/lightbox/sidebar.vue:808
+#: src/common/util.js:997 src/component/lightbox/sidebar.vue:808
 #: src/component/photo/batch-edit.vue:175
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
@@ -862,11 +866,11 @@ msgstr "クリップボードにコピーできない"
 msgid "Caption"
 msgstr "キャプション"
 
-#: src/component/photo/toolbar.vue:398 src/component/photo/toolbar.vue:404
+#: src/component/photo/toolbar.vue:438
 msgid "Cards"
 msgstr "カード"
 
-#: src/locales.js:285
+#: src/locales.js:309
 msgid "Carousel slide {0} of {1}"
 msgstr "カルーセルスライド {1} 中の {0}"
 
@@ -874,8 +878,8 @@ msgstr "カルーセルスライド {1} 中の {0}"
 msgid "Cast"
 msgstr "キャスト"
 
-#: src/component/album/edit/dialog.vue:59 src/component/photo/toolbar.vue:260
-#: src/page/albums.vue:87
+#: src/component/album/edit/dialog.vue:59 src/component/photo/toolbar.vue:291
+#: src/page/albums.vue:91
 msgid "Category"
 msgstr "カテゴリ"
 
@@ -912,7 +916,7 @@ msgstr "プライベート状態を変更"
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
 #: src/component/photo/batch-edit.vue:1467
-#: src/component/photo/edit/details.vue:670 src/locales.js:399
+#: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
 msgstr "変更を保存できませんでした"
@@ -930,7 +934,7 @@ msgstr "変更を保存できませんでした"
 #: src/component/photo/batch-edit.vue:1499
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
 #: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:452 src/page/albums.vue:1205 src/page/people/new.vue:814
+#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -953,7 +957,7 @@ msgstr "続行するインスタンスを選択してください："
 msgid "Chroma"
 msgstr "彩度"
 
-#: src/page/library/index.vue:251
+#: src/page/library/index.vue:254
 msgid "Cleaning index and cache"
 msgstr "インデックスとキャッシュのクリーニング"
 
@@ -967,7 +971,7 @@ msgstr "クリーンアップ"
 msgid "Clear"
 msgstr "クリア"
 
-#: src/locales.js:293
+#: src/locales.js:317
 msgid "Clear {0}"
 msgstr "{0} をクリア"
 
@@ -1003,7 +1007,7 @@ msgstr "クライアント"
 #: src/component/photo/edit/details.vue:381
 #: src/component/photo/edit/details.vue:386
 #: src/component/photo/export/dialog.vue:19
-#: src/component/photo/export/dialog.vue:92 src/component/photo/toolbar.vue:94
+#: src/component/photo/export/dialog.vue:92 src/component/photo/toolbar.vue:127
 #: src/component/settings/apps.vue:91 src/component/settings/apps.vue:216
 #: src/component/settings/connected-apps.vue:65
 #: src/component/settings/passcode.vue:67
@@ -1011,7 +1015,7 @@ msgstr "クライアント"
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
 #: src/component/share/dialog.vue:114 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:119
-#: src/locales.js:221 src/page/library/errors.vue:105
+#: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
 msgstr "閉じる"
 
@@ -1036,7 +1040,7 @@ msgstr "コーデック"
 msgid "Collections"
 msgstr "コレクション"
 
-#: src/component/photo/toolbar.vue:240
+#: src/component/photo/toolbar.vue:271
 msgid "Color"
 msgstr "色"
 
@@ -1100,12 +1104,12 @@ msgstr "お問い合わせ詳細"
 msgid "Contact Us"
 msgstr "お問い合わせ"
 
-#: src/page/albums.vue:255 src/page/labels.vue:112
+#: src/page/albums.vue:239 src/page/labels.vue:116
 #: src/page/people/recognized.vue:140
 msgid "Contains %{n} pictures."
 msgstr "%{n} 枚の写真が含まれています。"
 
-#: src/page/albums.vue:252 src/page/labels.vue:109
+#: src/page/albums.vue:236 src/page/labels.vue:113
 #: src/page/people/recognized.vue:137
 msgid "Contains one picture."
 msgstr "1 枚の写真が含まれています。"
@@ -1131,11 +1135,11 @@ msgstr "プロバイダー %{s} で続行"
 msgid "Contributor"
 msgstr "貢献者"
 
-#: src/page/library/index.vue:261
+#: src/page/library/index.vue:264
 msgid "Converting"
 msgstr "変換しています"
 
-#: src/common/util.js:1192
+#: src/common/util.js:1186
 msgid "Copied to clipboard"
 msgstr "クリップボードにコピーしました"
 
@@ -1150,7 +1154,7 @@ msgstr "コピー"
 msgid "Copy the new client secret and keep it in a safe place, as you will not be able to see it again:"
 msgstr "新しいクライアントシークレットをコピーして、安全な場所に保管してください。後から再度確認することはできません："
 
-#: src/locales.js:477
+#: src/locales.js:501
 msgid "Copying files from %s"
 msgstr "%s からファイルをコピーしています"
 
@@ -1162,11 +1166,11 @@ msgstr "%s からファイルをコピーしています"
 msgid "Copyright"
 msgstr "著作権"
 
-#: src/locales.js:400
+#: src/locales.js:424
 msgid "Could not be deleted"
 msgstr "削除できませんでした"
 
-#: src/locales.js:431
+#: src/locales.js:455
 msgid "Could not connect, please try again"
 msgstr "接続できませんでした。もう一度お試しください"
 
@@ -1179,7 +1183,7 @@ msgid "Couldn't find anything."
 msgstr "何も見つかりませんでした。"
 
 #: src/page/settings/account.vue:382 src/component/photo/batch-edit.vue:293
-#: src/component/photo/edit/details.vue:160 src/component/photo/toolbar.vue:108
+#: src/component/photo/edit/details.vue:160 src/component/photo/toolbar.vue:158
 #: src/page/settings/account.vue:299
 msgid "Country"
 msgstr "国"
@@ -1210,11 +1214,11 @@ msgstr "設定されたスケジュールに基づいて通常のバックアッ
 msgid "Created"
 msgstr "作成日時"
 
-#: src/page/library/index.vue:267
+#: src/page/library/index.vue:270
 msgid "Creating thumbnails for"
 msgstr "次の項目のサムネイルを作成しています"
 
-#: src/options/options.js:507
+#: src/options/options.js:521
 msgid "Current Name"
 msgstr "現在の名前"
 
@@ -1227,15 +1231,15 @@ msgstr "現在のパスワード"
 msgid "Custom"
 msgstr "カスタム"
 
-#: src/options/options.js:459
+#: src/options/options.js:473
 msgid "Cyan"
 msgstr "シアン"
 
-#: src/options/options.js:432
+#: src/options/options.js:446
 msgid "Daily"
 msgstr "毎日"
 
-#: src/component/cluster/node/overview.vue:74 src/locales.js:354
+#: src/component/cluster/node/overview.vue:74 src/locales.js:378
 msgid "Database"
 msgstr "データベース"
 
@@ -1243,7 +1247,7 @@ msgstr "データベース"
 msgid "Database Backups"
 msgstr "データベースのバックアップ"
 
-#: src/locales.js:355
+#: src/locales.js:379
 msgid "Databases"
 msgstr "データベース"
 
@@ -1268,12 +1272,12 @@ msgstr "デバッグログ"
 #: src/page/admin/sessions.vue:258 src/page/admin/users.vue:249
 #: src/page/admin/groups.vue:35 src/page/admin/sessions.vue:373
 #: src/page/admin/users.vue:448 src/page/admin/sessions.vue:371
-#: src/page/admin/users.vue:392 src/common/util.js:983
+#: src/page/admin/users.vue:392 src/common/util.js:977
 #: src/component/photo/edit/info.vue:23 src/model/session.js:42
-#: src/model/user.js:365 src/options/auth.js:43 src/options/auth.js:44
-#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:256
-#: src/options/options.js:259 src/options/options.js:299
-#: src/options/options.js:383 src/options/themes.js:863
+#: src/model/user.js:396 src/options/auth.js:43 src/options/auth.js:44
+#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:270
+#: src/options/options.js:273 src/options/options.js:313
+#: src/options/options.js:397 src/options/themes.js:863
 msgid "Default"
 msgstr "既定"
 
@@ -1293,7 +1297,7 @@ msgstr "既定のフォルダ"
 #: src/component/label/delete/dialog.vue:22
 #: src/component/photo/clipboard.vue:132 src/component/photo/edit/files.vue:103
 #: src/component/service/remove.vue:22 src/component/settings/apps.vue:198
-#: src/component/share/dialog.vue:86 src/locales.js:344
+#: src/component/share/dialog.vue:86 src/locales.js:368
 #: src/page/services.vue:67 src/page/settings/general.vue:350
 msgid "Delete"
 msgstr "削除"
@@ -1302,11 +1306,11 @@ msgstr "削除"
 msgid "Delete Album"
 msgstr "アルバムを削除する"
 
-#: src/component/photo/toolbar.vue:80 src/page/library/errors.vue:35
+#: src/component/photo/toolbar.vue:113 src/page/library/errors.vue:35
 msgid "Delete All"
 msgstr "すべて削除"
 
-#: src/component/photo/toolbar.vue:284 src/page/library/errors.vue:80
+#: src/component/photo/toolbar.vue:315 src/page/library/errors.vue:80
 msgid "Delete all?"
 msgstr "すべて削除しますか？"
 
@@ -1319,7 +1323,7 @@ msgid "Deny"
 msgstr "拒否する"
 
 #: src/component/album/edit/dialog.vue:46
-#: src/component/photo/batch-edit.vue:155 src/page/albums.vue:244
+#: src/component/photo/batch-edit.vue:155 src/page/albums.vue:228
 msgid "Description"
 msgstr "概要"
 
@@ -1363,7 +1367,7 @@ msgstr "FFmpeg を無効化"
 msgid "Disable Faces"
 msgstr "顔を無効にする"
 
-#: src/common/map.js:133
+#: src/common/map.js:150
 msgid "Disable Globe"
 msgstr "Globeを無効にする"
 
@@ -1383,7 +1387,7 @@ msgstr "場所を無効化"
 msgid "Disable RawTherapee"
 msgstr "RawTherapee を無効化"
 
-#: src/common/map.js:140
+#: src/common/map.js:157
 msgid "Disable Terrain"
 msgstr "地形を無効にする"
 
@@ -1448,12 +1452,12 @@ msgstr "未保存の変更を破棄するか？"
 msgid "Disconnect"
 msgstr "切断"
 
-#: src/app/routes.js:749 src/app/routes.js:756 src/app/routes.js:763
-#: src/app/routes.js:770
+#: src/app/routes.js:758 src/app/routes.js:765 src/app/routes.js:772
+#: src/app/routes.js:779
 msgid "Discover"
 msgstr "発見"
 
-#: src/locales.js:222
+#: src/locales.js:246
 msgid "Dismiss"
 msgstr "解任する"
 
@@ -1466,7 +1470,7 @@ msgstr "解任する"
 #: src/component/user/edit/dialog.vue:96 src/component/user/edit/dialog.vue:97
 #: src/page/admin/users.vue:300 src/page/settings/account.vue:76
 #: src/page/settings/account.vue:78 src/page/admin/users.vue:287
-#: src/locales.js:348 src/page/settings/account.vue:64
+#: src/locales.js:372 src/page/settings/account.vue:64
 #: src/page/settings/account.vue:66
 msgid "Display Name"
 msgstr "表示名"
@@ -1479,11 +1483,11 @@ msgstr "検索結果に画像のキャプションを表示する。"
 msgid "Display picture titles in search results."
 msgstr "検索結果に画像のタイトルを表示する。"
 
-#: src/common/util.js:965 src/component/photo/export/dialog.vue:273
+#: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
 #: src/component/photo/view/cards.vue:239
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
-#: src/options/options.js:376
+#: src/options/options.js:390
 msgid "Document"
 msgstr "ドキュメント"
 
@@ -1545,15 +1549,15 @@ msgstr "トランスコード完了後にダウンロードが開始されます
 msgid "Downloading…"
 msgstr "ダウンロードしています…"
 
-#: src/locales.js:303
+#: src/locales.js:327
 msgid "Drag and drop files here"
 msgstr "ここにファイルをドラッグ＆ドロップしてください"
 
-#: src/common/map.js:136
+#: src/common/map.js:153
 msgid "Drag to rotate the map, click to reset north"
 msgstr "ドラッグして地図を回転させ、クリックして北を元に戻す"
 
-#: src/component/cluster/node/overview.vue:79 src/locales.js:371
+#: src/component/cluster/node/overview.vue:79 src/locales.js:395
 msgid "Driver"
 msgstr "ドライバー"
 
@@ -1604,7 +1608,7 @@ msgstr "アカウントを編集"
 msgid "Edit Client"
 msgstr "クライアントを編集"
 
-#: src/component/photo/edit/dialog.vue:170
+#: src/component/photo/edit/dialog.vue:174
 msgid "Edit Photo"
 msgstr "写真を編集"
 
@@ -1624,11 +1628,11 @@ msgstr "編集済み"
 msgid "Email"
 msgstr "メールアドレス"
 
-#: src/common/map.js:132
+#: src/common/map.js:149
 msgid "Enable Globe"
 msgstr "Globeを有効にする"
 
-#: src/common/map.js:139
+#: src/common/map.js:156
 msgid "Enable Terrain"
 msgstr "地形を有効にする"
 
@@ -1664,15 +1668,15 @@ msgstr "RAW 現像機のプリセットを有効にします。パフォーマ�
 msgid "Enabling two-factor authentication means that you will need a randomly generated verification code to log in, so even if someone gains access to your password, they will not be able to access your account."
 msgstr "2要素認証を有効にすると、ログイン時にランダムに生成された確認コードが必要になるため、誰かがパスワードを使っても、アカウントにアクセスできなくなります。"
 
-#: src/locales.js:372
+#: src/locales.js:396
 msgid "Engine"
 msgstr "エンジン"
 
-#: src/locales.js:265 src/locales.js:267
+#: src/locales.js:289 src/locales.js:291
 msgid "Enter date"
 msgstr "日付入力"
 
-#: src/locales.js:262
+#: src/locales.js:286
 msgid "Enter dates"
 msgstr "日付入力"
 
@@ -1684,7 +1688,7 @@ msgstr "アイテム名を入力する"
 msgid "Enter the code generated by your authenticator app:"
 msgstr "認証アプリが生成したコードを入力してください:"
 
-#: src/common/api.js:170 src/locales.js:296 src/locales.js:432
+#: src/common/api.js:170 src/locales.js:320 src/locales.js:456
 msgid "Enter verification code"
 msgstr "認証コードを入力してください"
 
@@ -1692,7 +1696,7 @@ msgstr "認証コードを入力してください"
 msgid "Enter your password to confirm the action and continue:"
 msgstr "パスワードを入力して操作を確認し、続行します:"
 
-#: src/locales.js:410
+#: src/locales.js:434
 msgid "Entity not found"
 msgstr "エンティティが見つかりません"
 
@@ -1701,11 +1705,11 @@ msgstr "エンティティが見つかりません"
 msgid "Error"
 msgstr "エラー"
 
-#: src/app/routes.js:547 src/component/navigation.vue:511
+#: src/app/routes.js:556 src/component/navigation.vue:511
 msgid "Errors"
 msgstr "エラー"
 
-#: src/common/util.js:985
+#: src/common/util.js:979
 msgid "Estimate"
 msgstr "推定"
 
@@ -1717,7 +1721,7 @@ msgstr "推定位置"
 msgid "Estimate the approximate location of pictures without GPS coordinates."
 msgstr "GPS 座標なしで写真のおおよその位置を推定します。"
 
-#: src/options/options.js:433
+#: src/options/options.js:447
 msgid "Every two days"
 msgstr "2 日毎"
 
@@ -1729,7 +1733,7 @@ msgstr "隠された項目を除外"
 msgid "ExifTool is required for full support of XMP metadata, videos and Live Photos."
 msgstr "ビデオ、ライブフォト、XMP を完全にサポートするには、ExifTool が必要です。"
 
-#: src/common/map.js:129
+#: src/common/map.js:146
 msgid "Exit Fullscreen"
 msgstr "全画面表示を終了する"
 
@@ -1782,7 +1786,7 @@ msgstr "FPS"
 msgid "Face"
 msgstr "顔"
 
-#: src/locales.js:419
+#: src/locales.js:443
 msgid "Face not found"
 msgstr "顔を検出できませんでした"
 
@@ -1794,11 +1798,11 @@ msgstr "顔"
 msgid "Failed"
 msgstr "失敗"
 
-#: src/locales.js:429
+#: src/locales.js:453
 msgid "Failed creating file, please check permissions"
 msgstr "ファイルの作成に失敗しました。権限を確認してください"
 
-#: src/locales.js:430
+#: src/locales.js:454
 msgid "Failed creating folder, please check permissions"
 msgstr "フォルダの作成に失敗しました。権限を確認してください"
 
@@ -1810,7 +1814,7 @@ msgstr "リンクを削除できませんでした"
 msgid "Failed to connect account."
 msgstr "アカウントの接続に失敗しました。"
 
-#: src/locales.js:439
+#: src/locales.js:463
 msgid "Failed to create zip file"
 msgstr "zip ファイルの作成に失敗しました"
 
@@ -1871,7 +1875,7 @@ msgstr "リンクを更新できませんでした"
 msgid "Family Name"
 msgstr "姓"
 
-#: src/options/options.js:281
+#: src/options/options.js:295
 msgid "Fast"
 msgstr "高速"
 
@@ -1883,17 +1887,16 @@ msgstr "高速"
 msgid "Favorite"
 msgstr "お気に入り"
 
-#: src/app/routes.js:392 src/component/navigation.vue:316
-#: src/options/options.js:265 src/page/albums.vue:401
-#: src/page/settings/general.vue:96
+#: src/app/routes.js:392 src/common/sort.js:29 src/component/navigation.vue:316
+#: src/options/options.js:279 src/page/settings/general.vue:96
 msgid "Favorites"
 msgstr "お気に入り"
 
-#: src/options/options.js:469
+#: src/options/options.js:483
 msgid "Feature Request"
 msgstr "機能のリクエスト"
 
-#: src/locales.js:435
+#: src/locales.js:459
 msgid "Feature disabled"
 msgstr "機能が無効になりました"
 
@@ -1901,16 +1904,16 @@ msgstr "機能が無効になりました"
 msgid "Features"
 msgstr "特徴"
 
-#: src/options/options.js:493
+#: src/options/options.js:507
 msgid "Female"
 msgstr "女性"
 
-#: src/common/util.js:987 src/component/lightbox/sidebar.vue:1106
+#: src/common/util.js:981 src/component/lightbox/sidebar.vue:1106
 #: src/component/photo/edit/info.vue:94 src/model/file.js:278
 msgid "File"
 msgstr "ファイル"
 
-#: src/app/routes.js:516
+#: src/app/routes.js:525
 msgid "File Browser"
 msgstr "ファイルブラウザ"
 
@@ -1918,33 +1921,33 @@ msgstr "ファイルブラウザ"
 msgid "File Conversion"
 msgstr "ファイル変換"
 
-#: src/component/photo/batch-edit.vue:621
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
 #: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
-#: src/options/options.js:520
+#: src/options/options.js:534
 msgid "File Name"
 msgstr "ファイル名"
 
-#: src/options/options.js:521
+#: src/common/sort.js:9 src/options/options.js:535
 msgid "File Size"
 msgstr "ファイルサイズ"
 
-#: src/locales.js:458
+#: src/locales.js:482
 msgid "File deleted"
 msgstr "ファイルが削除されました"
 
-#: src/locales.js:403
+#: src/common/download.js:56 src/locales.js:427
 msgid "File not found"
 msgstr "ファイルが見つかりませんでした"
 
-#: src/locales.js:457
+#: src/locales.js:481
 msgid "File removed from stack"
 msgstr "スタックからファイルが削除されました"
 
-#: src/locales.js:404
+#: src/locales.js:428
 msgid "File too large"
 msgstr "ファイルが大きすぎます"
 
-#: src/locales.js:484
+#: src/locales.js:508
 msgid "File uploaded"
 msgstr "ファイルがアップロードされました"
 
@@ -1962,11 +1965,11 @@ msgstr "ファイル"
 msgid "Files with sequential names like 'IMG_1234 (2)' and 'IMG_1234 (3)' belong to the same picture."
 msgstr "「IMG_1234 (2)」や「IMG_1234 (3)」のような連名のファイルは同じ写真として扱います。"
 
-#: src/common/map.js:130
+#: src/common/map.js:147
 msgid "Find My Location"
 msgstr "現在地を表示"
 
-#: src/locales.js:251 src/locales.js:319
+#: src/locales.js:275 src/locales.js:343
 msgid "First page"
 msgstr "最初のページ"
 
@@ -1995,7 +1998,7 @@ msgid "Folder is empty"
 msgstr "フォルダは空です"
 
 #: src/app/routes.js:372 src/component/navigation.vue:463
-#: src/options/options.js:270 src/page/settings/collections.vue:128
+#: src/options/options.js:284 src/page/settings/collections.vue:128
 #: src/page/settings/general.vue:111
 msgid "Folders"
 msgstr "フォルダ"
@@ -2029,7 +2032,7 @@ msgstr "フルサイズのプレビュー"
 msgid "Full-Size Preview (First Page)"
 msgstr "フルサイズのプレビュー（最初のページ）"
 
-#: src/common/map.js:128 src/component/lightbox.vue:1659
+#: src/common/map.js:145 src/component/lightbox.vue:1659
 #: src/component/lightbox.vue:1660
 msgid "Fullscreen"
 msgstr "全画面"
@@ -2050,7 +2053,7 @@ msgstr "プレビューを生成"
 msgid "Generated"
 msgstr "生成済み"
 
-#: src/component/photo/toolbar.vue:459
+#: src/component/photo/toolbar.vue:501
 msgid "Get Started"
 msgstr "始める"
 
@@ -2075,19 +2078,19 @@ msgstr "ページへ移動"
 msgid "Go to Page %{n}"
 msgstr "%{n}ページへ移動"
 
-#: src/locales.js:317
+#: src/locales.js:341
 msgid "Go to page {0}"
 msgstr "ページ {0} に移動"
 
-#: src/options/options.js:454
+#: src/options/options.js:468
 msgid "Gold"
 msgstr "金"
 
-#: src/options/options.js:457
+#: src/options/options.js:471
 msgid "Green"
 msgstr "緑"
 
-#: src/options/options.js:463
+#: src/options/options.js:477
 msgid "Grey"
 msgstr "グレー"
 
@@ -2116,7 +2119,7 @@ msgstr "ヘルプ＆サポート"
 msgid "Hidden"
 msgstr "隠し項目"
 
-#: src/app/routes.js:531
+#: src/app/routes.js:540
 msgid "Hidden Files"
 msgstr "隠しファイル"
 
@@ -2152,7 +2155,7 @@ msgstr "グローバルビューからプライベートアイテムを非表示
 msgid "Hide the permanent scrollbar shown by some desktop browsers."
 msgstr "一部のデスクトップブラウザに表示される固定スクロールバーを非表示にする。"
 
-#: src/options/options.js:387
+#: src/options/options.js:401
 msgid "High"
 msgstr "高"
 
@@ -2160,12 +2163,12 @@ msgstr "高"
 msgid "High Dynamic Range (HDR)"
 msgstr "ハイダイナミックレンジ（HDR）"
 
-#: src/options/options.js:310
+#: src/options/options.js:324
 msgid "Hybrid"
 msgstr "ハイブリッド"
 
 #: src/page/cluster/activity.vue:128 src/page/admin/activity.vue:127
-#: src/locales.js:377
+#: src/locales.js:401
 msgid "IP Address"
 msgstr "IPアドレス"
 
@@ -2173,10 +2176,10 @@ msgstr "IPアドレス"
 msgid "If you lose access to your authenticator app or device, you can use your recovery code to regain access to your account."
 msgstr "認証アプリまたはデバイスにアクセスできなくなった場合は、回復コードを使用してアカウントに再度アクセスできます。"
 
-#: src/common/util.js:951 src/common/util.js:993
+#: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:246 src/model/file.js:205
-#: src/options/options.js:348
+#: src/options/options.js:362
 msgid "Image"
 msgstr "写真"
 
@@ -2193,15 +2196,15 @@ msgstr "インポート"
 msgid "Import Faces from XMP"
 msgstr "XMPから顔をインポートする"
 
-#: src/locales.js:470
+#: src/locales.js:494
 msgid "Import canceled"
 msgstr "インポートが取り消されました"
 
-#: src/locales.js:469
+#: src/locales.js:493
 msgid "Import completed in %d s"
 msgstr "インポートが %d 秒で完了しました"
 
-#: src/page/library/import.vue:205
+#: src/page/library/import.vue:207
 msgid "Import failed"
 msgstr "インポートに失敗しました"
 
@@ -2218,7 +2221,7 @@ msgid "Importing files to originals…"
 msgstr "originals にファイルをインポートしています…"
 
 #: src/component/photo/view/cards.vue:14 src/component/photo/view/list.vue:14
-#: src/component/photo/view/mosaic.vue:14 src/page/labels.vue:54
+#: src/component/photo/view/mosaic.vue:14 src/page/labels.vue:58
 #: src/page/library/browse.vue:35
 msgid "In case pictures you expect are missing, please rescan your library and wait until indexing has been completed."
 msgstr "探している写真が見つからない場合は、ライブラリーを再スキャンし、インデックス作成が完了するまでお待ちください。"
@@ -2240,23 +2243,23 @@ msgstr "続行するには、ストレージサイズを増やすか、ファイ
 msgid "Index"
 msgstr "インデックス"
 
-#: src/page/library/index.vue:230 src/page/library/index.vue:236
+#: src/page/library/index.vue:233 src/page/library/index.vue:239
 msgid "Indexing"
 msgstr "インデックス中です"
 
-#: src/locales.js:474
+#: src/locales.js:498
 msgid "Indexing canceled"
 msgstr "インデックスが取り消されました"
 
-#: src/locales.js:471
+#: src/locales.js:495
 msgid "Indexing completed in %d s"
 msgstr "インデックスが %d 秒で完了しました"
 
-#: src/page/library/index.vue:212
+#: src/page/library/index.vue:214
 msgid "Indexing failed"
 msgstr "インデックスに失敗しました"
 
-#: src/locales.js:473
+#: src/locales.js:497
 msgid "Indexing files in %s"
 msgstr "%s 内のファイルをインデックスしています"
 
@@ -2264,7 +2267,7 @@ msgstr "%s 内のファイルをインデックスしています"
 msgid "Indexing media and sidecar files…"
 msgstr "メディアとサイドカーファイルをインデックスしています…"
 
-#: src/locales.js:472
+#: src/locales.js:496
 msgid "Indexing originals..."
 msgstr "originals をインデックスしています..."
 
@@ -2278,7 +2281,7 @@ msgid "Inherit"
 msgstr "継承する"
 
 #: src/component/cluster/node/groups.vue:146 src/options/admin.js:37
-#: src/options/admin.js:38 src/locales.js:387 src/options/auth.js:14
+#: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
 msgstr "インスタンス"
 
@@ -2292,11 +2295,11 @@ msgstr "インスタンスに接続できない。オンラインに戻ったら
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
-#: src/app/routes.js:261 src/locales.js:388
+#: src/app/routes.js:261 src/locales.js:412
 msgid "Instances"
 msgstr "インスタンス"
 
-#: src/locales.js:447
+#: src/locales.js:471
 msgid "Insufficient storage"
 msgstr "ストレージが不足しています"
 
@@ -2328,7 +2331,7 @@ msgstr "無効なアドレス"
 msgid "Invalid country"
 msgstr "無効な国"
 
-#: src/locales.js:440
+#: src/locales.js:464
 msgid "Invalid credentials"
 msgstr "正しくない認証情報です"
 
@@ -2337,11 +2340,11 @@ msgstr "正しくない認証情報です"
 msgid "Invalid date"
 msgstr "無効な日付"
 
-#: src/component/share/dialog.vue:205 src/locales.js:441
+#: src/component/share/dialog.vue:205 src/locales.js:465
 msgid "Invalid link"
 msgstr "正しくないリンクです"
 
-#: src/locales.js:442
+#: src/locales.js:466
 msgid "Invalid name"
 msgstr "無効な名前です"
 
@@ -2350,11 +2353,11 @@ msgstr "無効な名前です"
 msgid "Invalid parameters"
 msgstr "無効なパラメータ"
 
-#: src/locales.js:434
+#: src/locales.js:458
 msgid "Invalid password, please try again"
 msgstr "不正なパスワードです。もう一度お試しください"
 
-#: src/component/photo/edit/dialog.vue:294 src/model/thumb.js:272
+#: src/component/photo/edit/dialog.vue:298 src/model/thumb.js:272
 msgid "Invalid photo selected"
 msgstr "無効な写真が選択されました"
 
@@ -2362,7 +2365,7 @@ msgstr "無効な写真が選択されました"
 msgid "Invalid time"
 msgstr "無効な時間"
 
-#: src/locales.js:433
+#: src/locales.js:457
 msgid "Invalid verification code, please try again"
 msgstr "認証コードが無効です。もう一度お試しください"
 
@@ -2375,7 +2378,7 @@ msgstr "これは1回のみ使えるコードであり、使用するとアカ�
 msgid "Item"
 msgstr "項目"
 
-#: src/locales.js:247
+#: src/locales.js:271
 msgid "Items per page:"
 msgstr "ページごとの項目:"
 
@@ -2391,7 +2394,7 @@ msgstr "JPEG サイズの制限: %{n} px"
 msgid "JPEGs and thumbnails are automatically rendered as needed."
 msgstr "JPEG とサムネイルは必要な場合に自動的に生成されます。"
 
-#: src/common/util.js:1005
+#: src/common/util.js:999
 msgid "Keyword"
 msgstr "キーワード"
 
@@ -2410,24 +2413,24 @@ msgstr "LDAP/AD"
 msgid "Label"
 msgstr "ラベル"
 
-#: src/locales.js:413
+#: src/locales.js:437
 msgid "Label not found"
 msgstr "ラベルが存在しません"
 
-#: src/locales.js:479
+#: src/locales.js:503
 msgid "Label saved"
 msgstr "ラベルが保存されました"
 
-#: src/component/cluster/node/overview.vue:63 src/app/routes.js:562
+#: src/component/cluster/node/overview.vue:63 src/app/routes.js:571
 #: src/component/lightbox/sidebar.vue:351 src/component/navigation.vue:436
 #: src/component/photo/batch-edit.vue:444
 #: src/component/photo/edit/dialog.vue:50
-#: src/component/photo/edit/dialog.vue:53 src/locales.js:352
-#: src/options/options.js:269 src/page/settings/general.vue:186
+#: src/component/photo/edit/dialog.vue:53 src/locales.js:376
+#: src/options/options.js:283 src/page/settings/general.vue:186
 msgid "Labels"
 msgstr "ラベル"
 
-#: src/component/label/clipboard.vue:131 src/locales.js:478
+#: src/component/label/clipboard.vue:131 src/locales.js:502
 msgid "Labels deleted"
 msgstr "ラベルが削除されました"
 
@@ -2442,7 +2445,7 @@ msgid "Last Active"
 msgstr "最終アクティブ"
 
 #: src/page/admin/users.vue:202 src/page/admin/users.vue:312
-#: src/page/admin/users.vue:296 src/locales.js:362
+#: src/page/admin/users.vue:296 src/locales.js:386
 msgid "Last Login"
 msgstr "最終ログイン"
 
@@ -2455,7 +2458,7 @@ msgstr "最終同期"
 msgid "Last Used"
 msgstr "最終利用"
 
-#: src/locales.js:252 src/locales.js:320
+#: src/locales.js:276 src/locales.js:344
 msgid "Last page"
 msgstr "最終ページ"
 
@@ -2465,7 +2468,7 @@ msgstr "緯度"
 
 #: src/page/admin/sessions.vue:347 src/page/admin/users.vue:422
 #: src/page/admin/clients.vue:258 src/page/admin/sessions.vue:345
-#: src/page/admin/users.vue:351 src/page/labels.vue:335
+#: src/page/admin/users.vue:351 src/page/labels.vue:316
 #: src/page/services.vue:239
 msgid "Learn More"
 msgstr "詳細はこちら"
@@ -2487,11 +2490,11 @@ msgstr "法的情報"
 msgid "Lens"
 msgstr "レンズ"
 
-#: src/locales.js:415
+#: src/locales.js:439
 msgid "Lens not found"
 msgstr "レンズが見つからない"
 
-#: src/app/routes.js:616 src/app/routes.js:632 src/app/routes.js:648
+#: src/app/routes.js:625 src/app/routes.js:641 src/app/routes.js:657
 #: src/component/navigation.vue:483 src/page/settings/general.vue:364
 msgid "Library"
 msgstr "ライブラリ"
@@ -2509,7 +2512,7 @@ msgstr "ライセンス"
 msgid "Like"
 msgstr "お気に入り"
 
-#: src/options/options.js:456
+#: src/options/options.js:470
 msgid "Lime"
 msgstr "黄緑"
 
@@ -2521,7 +2524,7 @@ msgstr "制限に達しました。最初の %{n} 個のファイルを表示し
 msgid "Link"
 msgstr "リンク"
 
-#: src/component/photo/toolbar.vue:399
+#: src/component/photo/toolbar.vue:440
 msgid "List"
 msgstr "リスト"
 
@@ -2529,11 +2532,11 @@ msgstr "リスト"
 msgid "List View"
 msgstr "リスト表示"
 
-#: src/common/util.js:955 src/component/photo/batch-edit.vue:65
+#: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
 #: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
-#: src/component/photo/view/mosaic.vue:67 src/options/options.js:356
+#: src/component/photo/view/mosaic.vue:67 src/options/options.js:370
 msgid "Live"
 msgstr "ライブ"
 
@@ -2545,15 +2548,15 @@ msgstr "ライブ写真"
 msgid "Live Photos"
 msgstr "ライブ写真"
 
-#: src/locales.js:334
+#: src/locales.js:358
 msgid "Load more"
 msgstr "もっと読み込む"
 
-#: src/locales.js:229
+#: src/locales.js:253
 msgid "Loading items..."
 msgstr "項目を読み込んでいます..."
 
-#: src/locales.js:332
+#: src/locales.js:356
 msgid "Loading..."
 msgstr "読み込み中..."
 
@@ -2561,7 +2564,7 @@ msgstr "読み込み中..."
 msgid "Loading…"
 msgstr "読み込み中…"
 
-#: src/locales.js:368 src/options/auth.js:45 src/options/auth.js:51
+#: src/locales.js:392 src/options/auth.js:45 src/options/auth.js:51
 #: src/options/options.js:94 src/page/settings/general.vue:46
 msgid "Local"
 msgstr "ローカル"
@@ -2572,7 +2575,8 @@ msgid "Local Time"
 msgstr "現地時間"
 
 #: src/page/settings/account.vue:372 src/page/settings/account.vue:374
-#: src/common/util.js:995 src/component/album/edit/dialog.vue:38
+#: src/common/sort.js:35 src/common/util.js:989
+#: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
 #: src/component/photo/batch-edit.vue:596
@@ -2580,12 +2584,11 @@ msgstr "現地時間"
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
 #: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
-#: src/page/albums.vue:403 src/page/settings/account.vue:289
-#: src/page/settings/account.vue:291
+#: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "場所"
 
-#: src/common/map.js:131
+#: src/common/map.js:148
 msgid "Location Not Available"
 msgstr "場所：不明"
 
@@ -2611,11 +2614,11 @@ msgstr "経度"
 msgid "Lost server connection"
 msgstr "サーバー接続が失われた"
 
-#: src/options/options.js:391
+#: src/options/options.js:405
 msgid "Low"
 msgstr "低"
 
-#: src/options/options.js:450
+#: src/options/options.js:464
 msgid "Magenta"
 msgstr "マゼンタ"
 
@@ -2623,7 +2626,7 @@ msgstr "マゼンタ"
 msgid "Main Color"
 msgstr "メインカラー"
 
-#: src/options/options.js:492
+#: src/options/options.js:506
 msgid "Male"
 msgstr "男性"
 
@@ -2638,7 +2641,7 @@ msgstr "アカウント管理"
 msgid "Manager"
 msgstr "マネージャー"
 
-#: src/common/util.js:1017
+#: src/common/util.js:1011
 msgid "Manual"
 msgstr "マニュアル"
 
@@ -2646,11 +2649,11 @@ msgstr "マニュアル"
 msgid "Manual Upload"
 msgstr "手動アップロード"
 
-#: src/common/map.js:134
+#: src/common/map.js:151
 msgid "Map"
 msgstr "地図"
 
-#: src/common/map.js:135
+#: src/common/map.js:152
 msgid "Map Marker"
 msgstr "地図上のマーカー"
 
@@ -2662,11 +2665,11 @@ msgstr "地図のスタイル"
 msgid "Maps"
 msgstr "地図"
 
-#: src/component/map.vue:109 src/page/places.vue:431 src/page/places.vue:436
+#: src/component/map.vue:109 src/page/places.vue:489 src/page/places.vue:494
 msgid "Maps are unavailable. Try another browser or device."
 msgstr "地図は利用できない。別のブラウザや端末を試してみてほしい。"
 
-#: src/common/util.js:997 src/model/marker.js:132
+#: src/common/util.js:991 src/model/marker.js:132
 msgid "Marker"
 msgstr "マーカー"
 
@@ -2675,11 +2678,11 @@ msgid "Maximum number of accounts has been reached."
 msgstr "アカウント数が上限に達しました。"
 
 #: src/app/routes.js:399 src/component/navigation.vue:225
-#: src/options/options.js:262 src/page/settings/general.vue:126
+#: src/options/options.js:276 src/page/settings/general.vue:126
 msgid "Media"
 msgstr "メディア"
 
-#: src/options/options.js:285
+#: src/options/options.js:299
 msgid "Medium"
 msgstr "中"
 
@@ -2692,11 +2695,11 @@ msgid "Merge %{a} with %{b}?"
 msgstr "%{a} を %{b} に統合しますか？"
 
 #: src/page/cluster/activity.vue:129 src/page/admin/activity.vue:128
-#: src/locales.js:379
+#: src/locales.js:403
 msgid "Message"
 msgstr "メッセージ"
 
-#: src/common/util.js:1007
+#: src/common/util.js:1001
 msgid "Metadata"
 msgstr "メタデータ"
 
@@ -2716,12 +2719,12 @@ msgstr "紛失"
 msgid "Missing or invalid configuration"
 msgstr "設定が見つからない、もしくは無効です"
 
-#: src/common/util.js:989
+#: src/common/util.js:983
 msgid "Modified"
 msgstr "変更日時"
 
 #: src/app/routes.js:333 src/component/navigation.vue:423
-#: src/options/options.js:268 src/page/settings/collections.vue:143
+#: src/options/options.js:282 src/page/settings/collections.vue:143
 #: src/page/settings/general.vue:171
 msgid "Moments"
 msgstr "モーメント"
@@ -2732,7 +2735,7 @@ msgstr "モノクロ"
 
 #: src/page/settings/account.vue:253 src/component/meta/datetime/dialog.vue:50
 #: src/component/photo/batch-edit.vue:217
-#: src/component/photo/edit/details.vue:67 src/component/photo/toolbar.vue:207
+#: src/component/photo/edit/details.vue:67 src/component/photo/toolbar.vue:238
 #: src/page/settings/account.vue:237
 msgid "Month"
 msgstr "月"
@@ -2741,11 +2744,11 @@ msgstr "月"
 msgid "More options"
 msgstr "その他のオプション"
 
-#: src/component/photo/toolbar.vue:397 src/component/photo/toolbar.vue:403
+#: src/component/photo/toolbar.vue:442
 msgid "Mosaic"
 msgstr "モザイク"
 
-#: src/options/options.js:524
+#: src/common/sort.js:19 src/common/sort.js:47 src/options/options.js:538
 msgid "Most Relevant"
 msgstr "最も関連性が高い"
 
@@ -2753,7 +2756,7 @@ msgstr "最も関連性が高い"
 msgid "Move Files"
 msgstr "ファイルを移動"
 
-#: src/locales.js:476
+#: src/locales.js:500
 msgid "Moving files from %s"
 msgstr "%s からファイルを移動しています"
 
@@ -2772,7 +2775,8 @@ msgstr "ミュート"
 #: src/component/client/add/dialog.vue:61
 #: src/component/client/add/dialog.vue:62
 #: src/component/client/edit/dialog.vue:77
-#: src/component/client/edit/dialog.vue:78 src/common/util.js:991
+#: src/component/client/edit/dialog.vue:78 src/common/sort.js:28
+#: src/common/sort.js:48 src/common/util.js:985
 #: src/component/album/edit/dialog.vue:30
 #: src/component/album/edit/dialog.vue:31
 #: src/component/input/chip-selector.vue:277
@@ -2790,9 +2794,9 @@ msgstr "ミュート"
 #: src/component/photo/edit/people.vue:51 src/component/photo/view/list.vue:43
 #: src/component/service/edit.vue:173 src/component/settings/apps.vue:118
 #: src/component/settings/apps.vue:282
-#: src/component/settings/connected-apps.vue:105 src/locales.js:346
-#: src/page/albums.vue:402 src/page/auth/login.vue:80
-#: src/page/people/new.vue:51 src/page/services.vue:179
+#: src/component/settings/connected-apps.vue:105 src/locales.js:370
+#: src/page/auth/login.vue:80 src/page/people/new.vue:51
+#: src/page/services.vue:179
 msgid "Name"
 msgstr "名前"
 
@@ -2805,8 +2809,8 @@ msgstr "名前が長すぎます"
 
 #: src/page/admin/users.vue:286 src/page/admin/users.vue:485
 #: src/component/client/edit/dialog.vue:440 src/page/admin/clients.vue:309
-#: src/page/admin/users.vue:429 src/options/options.js:428
-#: src/options/options.js:438 src/page/services.vue:253
+#: src/page/admin/users.vue:429 src/options/options.js:442
+#: src/options/options.js:452 src/page/services.vue:253
 msgid "Never"
 msgstr "なし"
 
@@ -2818,13 +2822,17 @@ msgstr "新規"
 msgid "New Password"
 msgstr "新しいパスワード"
 
-#: src/options/options.js:514 src/page/albums.vue:404
+#: src/common/sort.js:6 src/common/sort.js:32
+msgid "Newest"
+msgstr "最新"
+
+#: src/options/options.js:528
 msgid "Newest First"
 msgstr "新しい順"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:127 src/component/pdf-viewer.vue:128
-#: src/locales.js:324
+#: src/locales.js:348
 msgid "Next"
 msgstr "次"
 
@@ -2832,19 +2840,19 @@ msgstr "次"
 msgid "Next Page"
 msgstr "次のページ"
 
-#: src/locales.js:271
+#: src/locales.js:295
 msgid "Next month"
 msgstr "来月"
 
-#: src/locales.js:249 src/locales.js:315
+#: src/locales.js:273 src/locales.js:339
 msgid "Next page"
 msgstr "次のページ"
 
-#: src/locales.js:283
+#: src/locales.js:307
 msgid "Next visual"
 msgstr "次のビジュアル"
 
-#: src/locales.js:274
+#: src/locales.js:298
 msgid "Next year"
 msgstr "来年"
 
@@ -2861,11 +2869,11 @@ msgstr "いいえ"
 msgid "No albums assigned"
 msgstr "アルバムの指定はない"
 
-#: src/page/albums.vue:150 src/page/albums.vue:1112
+#: src/page/albums.vue:134 src/page/albums.vue:1125
 msgid "No albums found"
 msgstr "アルバムが見つかりませんでした"
 
-#: src/locales.js:437
+#: src/locales.js:461
 msgid "No albums selected"
 msgstr "アルバムが選択されていません"
 
@@ -2873,17 +2881,17 @@ msgstr "アルバムが選択されていません"
 msgid "No apps are connected to your account."
 msgstr "アカウントに接続されているアプリはない。"
 
-#: src/locales.js:280
+#: src/locales.js:304
 msgid "No data available"
 msgstr "データが見つかりませんでした"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
 #: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
-#: src/locales.js:438
+#: src/locales.js:462
 msgid "No files available for download"
 msgstr "ダウンロードできるファイルはありません"
 
-#: src/locales.js:428
+#: src/locales.js:452
 msgid "No items selected"
 msgstr "項目が選択されていません"
 
@@ -2891,19 +2899,19 @@ msgstr "項目が選択されていません"
 msgid "No labels assigned"
 msgstr "ラベルは貼られていない"
 
-#: src/page/labels.vue:50 src/page/labels.vue:937
+#: src/page/labels.vue:54 src/page/labels.vue:910
 msgid "No labels found"
 msgstr "ラベルが見つかりませんでした"
 
-#: src/locales.js:436
+#: src/locales.js:460
 msgid "No labels selected"
 msgstr "ラベルが選択されていません"
 
-#: src/locales.js:228
+#: src/locales.js:252
 msgid "No matching records found"
 msgstr "該当する記録が見つかりませんでした"
 
-#: src/locales.js:335
+#: src/locales.js:359
 msgid "No more"
 msgstr "これ以上ありません"
 
@@ -2916,7 +2924,7 @@ msgstr "人が見つかりませんでした"
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
 #: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:720 src/page/places.vue:759 src/page/places.vue:885
+#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "写真はありません"
 
@@ -2965,11 +2973,11 @@ msgstr "このインスタンスにはユーザーはいない。"
 msgid "No warnings or error containing this keyword. Note that search is case-sensitive."
 msgstr "このキーワードを含む警告やエラーが見つかりませんでした。この検索では大文字と小文字は区別されます。"
 
-#: src/locales.js:383
+#: src/locales.js:407
 msgid "Node"
 msgstr "ノード"
 
-#: src/locales.js:384
+#: src/locales.js:408
 msgid "Nodes"
 msgstr "ノード"
 
@@ -2979,7 +2987,7 @@ msgstr "ノード"
 msgid "Non-photographic and low-quality images require a review before they appear in search results."
 msgstr "写真ではないものや、低品質な画像は検索結果に表示される前にレビューが必要です。"
 
-#: src/options/auth.js:56 src/options/options.js:277 src/options/options.js:395
+#: src/options/auth.js:56 src/options/options.js:291 src/options/options.js:409
 msgid "None"
 msgstr "なし"
 
@@ -2988,19 +2996,19 @@ msgstr "なし"
 msgid "Not allowed"
 msgstr "許可されていません"
 
-#: src/locales.js:420
+#: src/locales.js:444
 msgid "Not available in public mode"
 msgstr "公開モードでは利用できません"
 
-#: src/locales.js:421
+#: src/locales.js:445
 msgid "Not available in read-only mode"
 msgstr "読み込み専用モードでは利用できません"
 
-#: src/component/lightbox.vue:1173 src/locales.js:402
+#: src/component/lightbox.vue:1173 src/locales.js:426
 msgid "Not found"
 msgstr "見つかりませんでした"
 
-#: src/locales.js:236
+#: src/locales.js:260
 msgid "Not sorted."
 msgstr "並び替えられていません。"
 
@@ -3039,15 +3047,15 @@ msgstr "まだ何もありません。"
 msgid "Nothing was found."
 msgstr "何も見つかりませんでした。"
 
-#: src/locales.js:224
+#: src/locales.js:248
 msgid "OK"
 msgstr "OK"
 
-#: src/options/options.js:337
+#: src/options/options.js:351
 msgid "Offline"
 msgstr "オフライン"
 
-#: src/options/options.js:515 src/page/albums.vue:405
+#: src/options/options.js:529
 msgid "Oldest First"
 msgstr "古い順"
 
@@ -3059,19 +3067,19 @@ msgstr "Windowsの場合、接続ダイアログに以下の内容を入力し�
 msgid "On-demand generation of thumbnails may cause high CPU and memory usage. It is not recommended for resource-constrained servers and NAS devices."
 msgstr "サムネイルのオンデマンド生成は、CPU とメモリの使用率が高くなる可能性があります。リソースに制限のあるサーバーや NAS デバイスには推奨されません。"
 
-#: src/options/options.js:434
+#: src/options/options.js:448
 msgid "Once a week"
 msgstr "1週間に1度"
 
-#: src/page/albums.vue:1114
+#: src/page/albums.vue:1127
 msgid "One album found"
 msgstr "1 つのアルバムが見つかりました"
 
-#: src/locales.js:460
+#: src/locales.js:484
 msgid "One entry added to %s"
 msgstr "1 件の項目が %s に追加されました"
 
-#: src/locales.js:462
+#: src/locales.js:486
 msgid "One entry removed from %s"
 msgstr "1 件の項目が %s から削除されました"
 
@@ -3083,7 +3091,7 @@ msgstr "1 個のファイルが見つかりました"
 msgid "One folder found"
 msgstr "1 個のフォルダが見つかりました"
 
-#: src/page/labels.vue:939
+#: src/page/labels.vue:912
 msgid "One label found"
 msgstr "1 個のラベルが見つかりました"
 
@@ -3091,7 +3099,7 @@ msgstr "1 個のラベルが見つかりました"
 msgid "One person found"
 msgstr "1 人が見つかりました"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:722
+#: src/page/album/photos.vue:584 src/page/photos.vue:744
 msgid "One picture found"
 msgstr "1 枚の写真が見つかりました"
 
@@ -3105,7 +3113,7 @@ msgstr "2FA による認証を設定できるのは、ローカルで管理さ�
 
 #: src/component/cluster/node/overview.vue:38
 #: src/component/cluster/node/overview.vue:44 src/page/cluster/nodes.vue:58
-#: src/locales.js:220 src/locales.js:345
+#: src/locales.js:244 src/locales.js:369
 msgid "Open"
 msgstr "オープン"
 
@@ -3117,7 +3125,7 @@ msgstr "デスクトップブラウザを使用する場合、クリックでは
 msgid "Open on Hover"
 msgstr "ホバー時に開く"
 
-#: src/options/options.js:453
+#: src/options/options.js:467
 msgid "Orange"
 msgstr "オレンジ"
 
@@ -3134,7 +3142,7 @@ msgid "Original"
 msgstr "オリジナル"
 
 #: src/component/photo/edit/files.vue:158 src/component/photo/edit/info.vue:60
-#: src/options/options.js:508
+#: src/options/options.js:522
 msgid "Original Name"
 msgstr "オリジナル名"
 
@@ -3143,17 +3151,17 @@ msgid "Original file names will be stored and indexed."
 msgstr "オリジナルのファイル名は保存され、インデックスされます。"
 
 #: src/component/navigation.vue:497 src/model/file.js:186
-#: src/options/options.js:480 src/page/library/browse.vue:7
+#: src/options/options.js:494 src/page/library/browse.vue:7
 #: src/page/settings/collections.vue:42 src/page/settings/content.vue:185
 #: src/page/settings/general.vue:379
 msgid "Originals"
 msgstr "オリジナル"
 
-#: src/locales.js:408
+#: src/locales.js:432
 msgid "Originals folder is empty"
 msgstr "Originals フォルダーは空です"
 
-#: src/options/options.js:471 src/options/options.js:494
+#: src/options/options.js:485 src/options/options.js:508
 msgid "Other"
 msgstr "他"
 
@@ -3162,11 +3170,11 @@ msgstr "他"
 msgid "Our mission is to provide the most user- and privacy-friendly solution to keep your pictures organized and accessible."
 msgstr "私たちのミッションは、プライバシーに配慮してあなたの写真を整理し、容易にアクセスするための最もユーザーフレンドリーなソリューションを提供することです。"
 
-#: src/options/options.js:322
+#: src/options/options.js:336
 msgid "Outdoor"
 msgstr "アウトドア"
 
-#: src/locales.js:309
+#: src/locales.js:333
 msgid "PM"
 msgstr "PM"
 
@@ -3174,15 +3182,15 @@ msgstr "PM"
 msgid "PNG Size Limit: %{n}px"
 msgstr "PNG サイズ制限: %{n} px"
 
-#: src/locales.js:318
+#: src/locales.js:342
 msgid "Page {0}, Current page"
 msgstr "ページ {0}、現在のページ"
 
-#: src/component/photo/edit/files.vue:182 src/model/photo.js:1043
+#: src/component/photo/edit/files.vue:182 src/model/photo.js:1054
 msgid "Pages"
 msgstr "ページ"
 
-#: src/locales.js:314
+#: src/locales.js:338
 msgid "Pagination Navigation"
 msgstr "ページネーション・ナビゲーション"
 
@@ -3212,7 +3220,7 @@ msgstr "写真の一部"
 msgid "Password"
 msgstr "パスワード"
 
-#: src/component/settings/password.vue:170 src/locales.js:468
+#: src/component/settings/password.vue:170 src/locales.js:492
 msgid "Password changed"
 msgstr "パスワードが変更されました"
 
@@ -3220,7 +3228,7 @@ msgstr "パスワードが変更されました"
 msgid "Pause"
 msgstr "一時停止"
 
-#: src/locales.js:424
+#: src/locales.js:448
 msgid "Payment required"
 msgstr "支払いが必要だ"
 
@@ -3228,10 +3236,10 @@ msgstr "支払いが必要だ"
 msgid "Pending"
 msgstr "待機中"
 
-#: src/app/routes.js:577 src/app/routes.js:601
+#: src/app/routes.js:586 src/app/routes.js:610
 #: src/component/lightbox/sidebar.vue:178 src/component/navigation.vue:289
 #: src/component/navigation.vue:740 src/component/photo/edit/dialog.vue:59
-#: src/component/photo/edit/dialog.vue:62 src/options/options.js:264
+#: src/component/photo/edit/dialog.vue:62 src/options/options.js:278
 #: src/page/settings/general.vue:141
 msgid "People"
 msgstr "人"
@@ -3240,12 +3248,12 @@ msgstr "人"
 msgid "People you share a link with will be able to view public contents."
 msgstr "あなたがリンクを共有した人だけが公開された内容を閲覧できます。"
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:532
-#: src/locales.js:494
+#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
+#: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "完全に削除されました"
 
-#: src/locales.js:423
+#: src/locales.js:447
 msgid "Permission denied"
 msgstr "アクセスが拒否されました"
 
@@ -3257,16 +3265,16 @@ msgstr "人物"
 msgid "Person cover updated"
 msgstr "人物カバーが更新された"
 
-#: src/locales.js:483
+#: src/locales.js:507
 msgid "Person deleted"
 msgstr "人を削除しました"
 
 #: src/component/photo/edit/people.vue:249
-#: src/component/photo/edit/people.vue:283 src/locales.js:418
+#: src/component/photo/edit/people.vue:283 src/locales.js:442
 msgid "Person not found"
 msgstr "人が見つかりません"
 
-#: src/locales.js:482
+#: src/locales.js:506
 msgid "Person saved"
 msgstr "保存された人"
 
@@ -3274,9 +3282,13 @@ msgstr "保存された人"
 msgid "Personal"
 msgstr "個人"
 
-#: src/model/photo.js:1530
+#: src/model/photo.js:1541
 msgid "Photo"
 msgstr "写真"
+
+#: src/common/sort.js:49
+msgid "Photo Count"
+msgstr "写真の枚数"
 
 #: src/page/about/about.vue:83 src/page/about/about.vue:65
 msgid "PhotoPrism is 100% self-funded and independent."
@@ -3295,11 +3307,11 @@ msgstr "写真"
 msgid "Picture"
 msgstr "写真"
 
-#: src/options/options.js:519
+#: src/options/options.js:533
 msgid "Picture Title"
 msgstr "写真タイトル"
 
-#: src/options/options.js:451
+#: src/options/options.js:465
 msgid "Pink"
 msgstr "ピンク"
 
@@ -3315,9 +3327,9 @@ msgstr "場所"
 msgid "Place & Time"
 msgstr "場所と時間"
 
-#: src/app/routes.js:476 src/app/routes.js:482 src/app/routes.js:488
-#: src/app/routes.js:503 src/component/navigation.vue:352
-#: src/component/navigation.vue:746 src/options/options.js:266
+#: src/app/routes.js:485 src/app/routes.js:491 src/app/routes.js:497
+#: src/app/routes.js:512 src/component/navigation.vue:352
+#: src/component/navigation.vue:746 src/options/options.js:280
 #: src/page/places.vue:7 src/page/settings/collections.vue:158
 #: src/page/settings/general.vue:424 src/page/settings/general.vue:508
 msgid "Places"
@@ -3343,7 +3355,7 @@ msgstr "私的、違法、不快な写真はアップロードしないでくだ
 msgid "Please don't upload photos containing offensive content."
 msgstr "過激な内容を含む写真はアップロードしないでください。"
 
-#: src/locales.js:422
+#: src/locales.js:446
 msgid "Please log in to your account"
 msgstr "アカウントにログインしてください"
 
@@ -3360,7 +3372,7 @@ msgid "Please wait…"
 msgstr "お待ちください…"
 
 #: src/component/cluster/node/groups.vue:150 src/options/admin.js:36
-#: src/locales.js:350 src/options/auth.js:16
+#: src/locales.js:374 src/options/auth.js:16
 msgid "Portal"
 msgstr "ポータル"
 
@@ -3402,7 +3414,7 @@ msgstr "プレビュー画像"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:115 src/component/pdf-viewer.vue:116
-#: src/locales.js:325
+#: src/locales.js:349
 msgid "Previous"
 msgstr "前へ"
 
@@ -3410,19 +3422,19 @@ msgstr "前へ"
 msgid "Previous Page"
 msgstr "前のページ"
 
-#: src/locales.js:270
+#: src/locales.js:294
 msgid "Previous month"
 msgstr "前月"
 
-#: src/locales.js:250 src/locales.js:316
+#: src/locales.js:274 src/locales.js:340
 msgid "Previous page"
 msgstr "前のページ"
 
-#: src/locales.js:282
+#: src/locales.js:306
 msgid "Previous visual"
 msgstr "以前のビジュアル"
 
-#: src/locales.js:273
+#: src/locales.js:297
 msgid "Previous year"
 msgstr "前年"
 
@@ -3431,18 +3443,18 @@ msgstr "前年"
 msgid "Primary"
 msgstr "プライマリ"
 
-#: src/app/routes.js:441 src/component/album/edit/dialog.vue:80
+#: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
 #: src/component/photo/batch-edit.vue:1564
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "プライベート"
 
-#: src/locales.js:486
+#: src/locales.js:510
 msgid "Processing upload..."
 msgstr "アップロードの処理..."
 
-#: src/options/options.js:468
+#: src/options/options.js:482
 msgid "Product Feedback"
 msgstr "製品フィードバック"
 
@@ -3450,7 +3462,7 @@ msgstr "製品フィードバック"
 msgid "Projection"
 msgstr "投影"
 
-#: src/options/options.js:449
+#: src/options/options.js:463
 msgid "Purple"
 msgstr "紫"
 
@@ -3462,7 +3474,7 @@ msgstr "品質フィルター"
 msgid "Quality Score"
 msgstr "品質スコア"
 
-#: src/locales.js:448
+#: src/locales.js:472
 msgid "Quota exceeded"
 msgstr "ノルマ超過"
 
@@ -3477,11 +3489,11 @@ msgstr "RAW"
 msgid "Random"
 msgstr "ランダム"
 
-#: src/locales.js:329
+#: src/locales.js:353
 msgid "Rating {0} of {1}"
 msgstr "{1} 中 {0} の評価"
 
-#: src/common/util.js:953 src/options/options.js:352
+#: src/common/util.js:947 src/options/options.js:366
 msgid "Raw"
 msgstr "Raw"
 
@@ -3497,15 +3509,15 @@ msgstr "XMPメタデータから顔の領域と名前を読み取り、人物マ
 msgid "Read-Only Mode"
 msgstr "読み込み専用モード"
 
-#: src/options/options.js:516 src/page/albums.vue:406
+#: src/common/sort.js:11 src/common/sort.js:36 src/options/options.js:530
 msgid "Recently Added"
 msgstr "最近追加"
 
-#: src/options/options.js:517
+#: src/common/sort.js:15 src/options/options.js:531
 msgid "Recently Archived"
 msgstr "最近アーカイブ"
 
-#: src/options/options.js:518 src/page/albums.vue:407
+#: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:532
 msgid "Recently Edited"
 msgstr "最近編集"
 
@@ -3522,7 +3534,7 @@ msgstr "認識済み"
 msgid "Recovery Code"
 msgstr "リカバリーコード"
 
-#: src/options/options.js:452
+#: src/options/options.js:466
 msgid "Red"
 msgstr "赤"
 
@@ -3540,14 +3552,14 @@ msgstr "インターフェースのアニメーションや動きの効果を減
 #: src/page/cluster/activity.vue:42 src/page/cluster/nodes.vue:26
 #: src/page/admin/activity.vue:42 src/page/admin/clients.vue:249
 #: src/page/admin/sessions.vue:336 src/page/admin/users.vue:342
-#: src/component/album/toolbar.vue:146 src/component/photo/toolbar.vue:439
-#: src/locales.js:343 src/page/albums.vue:488 src/page/labels.vue:270
+#: src/component/album/toolbar.vue:146 src/component/photo/toolbar.vue:481
+#: src/locales.js:367 src/page/albums.vue:472 src/page/labels.vue:278
 #: src/page/library/browse.vue:16 src/page/library/errors.vue:194
 #: src/page/people/new.vue:7 src/page/people/recognized.vue:35
 msgid "Refresh"
 msgstr "リフレッシュ"
 
-#: src/app/routes.js:510 src/component/navigation.vue:330
+#: src/app/routes.js:519 src/component/navigation.vue:330
 #: src/component/navigation.vue:367
 msgid "Regions"
 msgstr "地域"
@@ -3556,7 +3568,7 @@ msgstr "地域"
 msgid "Register"
 msgstr "登録"
 
-#: src/locales.js:449
+#: src/locales.js:473
 msgid "Registration disabled"
 msgstr "登録は無効になっています"
 
@@ -3585,7 +3597,7 @@ msgstr "リモート同期"
 msgid "Remove"
 msgstr "削除"
 
-#: src/component/photo/toolbar.vue:57
+#: src/component/photo/toolbar.vue:58
 msgid "Remove Location"
 msgstr "場所を削除する"
 
@@ -3605,15 +3617,15 @@ msgstr "選択したすべての写真から削除する"
 msgid "Remove imported files to save storage. Unsupported file types will never be deleted, they remain in their current location."
 msgstr "インポートされたファイルを削除してストレージを節約します。対応していない形式のファイルは削除されることなく、現在の場所に残ります。"
 
-#: src/page/cluster/nodes.vue:108 src/locales.js:389
+#: src/page/cluster/nodes.vue:108 src/locales.js:413
 msgid "Remove the selected instance from the cluster registry?"
 msgstr "選択したインスタンスをクラスタ・レジストリから削除するか？"
 
-#: src/page/cluster/nodes.vue:270 src/locales.js:353
+#: src/page/cluster/nodes.vue:270 src/locales.js:377
 msgid "Removed"
 msgstr "削除"
 
-#: src/locales.js:475
+#: src/locales.js:499
 msgid "Removed %d files and %d photos"
 msgstr "%d 件のファイルと %d 件の写真が削除されました"
 
@@ -3622,7 +3634,7 @@ msgid "Removed %{name}"
 msgstr "%{name} を削除した"
 
 #: src/page/cluster/activity.vue:131 src/page/admin/activity.vue:130
-#: src/locales.js:380
+#: src/locales.js:404
 msgid "Repeated"
 msgstr "繰り返し"
 
@@ -3697,23 +3709,23 @@ msgstr "レビュー"
 #: src/page/admin/users.vue:301 src/component/client/add/dialog.vue:86
 #: src/component/client/edit/dialog.vue:100
 #: src/component/user/edit/dialog.vue:174 src/page/admin/clients.vue:213
-#: src/page/admin/users.vue:288 src/locales.js:363
+#: src/page/admin/users.vue:288 src/locales.js:387
 msgid "Role"
 msgstr "役割"
 
-#: src/locales.js:364
+#: src/locales.js:388
 msgid "Roles"
 msgstr "役割"
 
-#: src/component/cluster/node/overview.vue:81 src/locales.js:373
+#: src/component/cluster/node/overview.vue:81 src/locales.js:397
 msgid "Rotated"
 msgstr "回転"
 
-#: src/locales.js:232
+#: src/locales.js:256
 msgid "Rows per page:"
 msgstr "ページあたりの行数:"
 
-#: src/options/options.js:316
+#: src/options/options.js:330
 msgid "Satellite"
 msgstr "衛星"
 
@@ -3758,11 +3770,11 @@ msgstr "スキャン"
 #: src/component/client/edit/dialog.vue:303 src/component/client/scope.vue:10
 #: src/page/admin/clients.vue:214 src/page/admin/sessions.vue:296
 #: src/component/settings/apps.vue:135 src/component/settings/apps.vue:284
-#: src/component/settings/connected-apps.vue:106 src/locales.js:366
+#: src/component/settings/connected-apps.vue:106 src/locales.js:390
 msgid "Scope"
 msgstr "スコープ"
 
-#: src/locales.js:367
+#: src/locales.js:391
 msgid "Scopes"
 msgstr "スコープ"
 
@@ -3771,8 +3783,8 @@ msgstr "スコープ"
 #: src/page/cluster/nodes.vue:13 src/page/admin/activity.vue:13
 #: src/page/admin/clients.vue:13 src/component/meta/location/dialog.vue:60
 #: src/component/navigation.vue:91 src/component/navigation.vue:728
-#: src/component/photo/toolbar.vue:32 src/locales.js:342
-#: src/options/options.js:260 src/page/albums.vue:19 src/page/labels.vue:15
+#: src/component/photo/toolbar.vue:32 src/locales.js:366
+#: src/options/options.js:274 src/page/albums.vue:19 src/page/labels.vue:15
 #: src/page/library/errors.vue:18 src/page/people/recognized.vue:14
 #: src/page/places.vue:22 src/page/services.vue:15
 #: src/page/settings/content.vue:117
@@ -3807,7 +3819,7 @@ msgstr "セキュリティとアクセス"
 msgid "Select"
 msgstr "選択"
 
-#: src/locales.js:310
+#: src/locales.js:334
 msgid "Select Time"
 msgstr "時刻選択"
 
@@ -3815,23 +3827,23 @@ msgstr "時刻選択"
 msgid "Select a source folder to import files…"
 msgstr "ファイルをインポートする元フォルダーを選択する…"
 
-#: src/locales.js:241
+#: src/locales.js:265
 msgid "Select all"
 msgstr "すべて選択"
 
-#: src/locales.js:264
+#: src/locales.js:288
 msgid "Select date"
 msgstr "日付選択"
 
-#: src/locales.js:261
+#: src/locales.js:285
 msgid "Select dates"
 msgstr "日付選択"
 
-#: src/locales.js:242
+#: src/locales.js:266
 msgid "Select group"
 msgstr "グループを選択する"
 
-#: src/locales.js:275
+#: src/locales.js:299
 msgid "Select month"
 msgstr "月を選択"
 
@@ -3850,7 +3862,7 @@ msgstr "ラベルを選択または作成する"
 msgid "Select or drop files to upload…"
 msgstr "ファイルを選択またはドロップしてアップロードする"
 
-#: src/locales.js:240
+#: src/locales.js:264
 msgid "Select row"
 msgstr "行を選択する"
 
@@ -3862,7 +3874,7 @@ msgstr "アップロードするファイルを選択する…"
 msgid "Select the folder to be indexed…"
 msgstr "インデックスするフォルダを選択する…"
 
-#: src/locales.js:272
+#: src/locales.js:296
 msgid "Select year"
 msgstr "年を選択"
 
@@ -3874,27 +3886,27 @@ msgstr "選択済み"
 msgid "Selection"
 msgstr "セレクション"
 
-#: src/locales.js:459
+#: src/locales.js:483
 msgid "Selection added to %s"
 msgstr "選択した項目が %s に追加されました"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:488
+#: src/component/photo/clipboard.vue:252 src/locales.js:512
 msgid "Selection approved"
 msgstr "選択した項目が承認されました"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:489
+#: src/component/photo/clipboard.vue:283 src/locales.js:513
 msgid "Selection archived"
 msgstr "選択した項目がアーカイブされました"
 
-#: src/locales.js:491
+#: src/locales.js:515
 msgid "Selection marked as private"
 msgstr "選択した項目がプライベートに設定されました"
 
-#: src/locales.js:409
+#: src/locales.js:433
 msgid "Selection not found"
 msgstr "選択した項目は存在しません"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:490
+#: src/component/photo/clipboard.vue:319 src/locales.js:514
 msgid "Selection restored"
 msgstr "選択した項目が復元されました"
 
@@ -3902,7 +3914,7 @@ msgstr "選択した項目が復元されました"
 msgid "Sequential Name"
 msgstr "連名"
 
-#: src/options/admin.js:39 src/locales.js:385 src/options/auth.js:15
+#: src/options/admin.js:39 src/locales.js:409 src/options/auth.js:15
 msgid "Service"
 msgstr "サービス"
 
@@ -3910,12 +3922,12 @@ msgstr "サービス"
 msgid "Service URL"
 msgstr "サービス URL"
 
-#: src/component/navigation.vue:569 src/locales.js:386
+#: src/component/navigation.vue:569 src/locales.js:410
 #: src/page/settings/general.vue:320
 msgid "Services"
 msgstr "サービス"
 
-#: src/locales.js:369 src/model/session.js:83 src/options/auth.js:75
+#: src/locales.js:393 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
 msgid "Session"
 msgstr "セッション"
@@ -3927,7 +3939,7 @@ msgstr "セッション ID"
 
 #: src/page/admin.vue:67 src/component/navigation.vue:252
 #: src/component/navigation.vue:479 src/page/admin.vue:77
-#: src/page/admin/clients.vue:217 src/locales.js:370
+#: src/page/admin/clients.vue:217 src/locales.js:394
 msgid "Sessions"
 msgstr "セッション"
 
@@ -3941,15 +3953,15 @@ msgstr "表紙画像に設定する"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
-#: src/app/routes.js:206 src/app/routes.js:665 src/app/routes.js:677
-#: src/app/routes.js:689 src/app/routes.js:706 src/app/routes.js:718
-#: src/app/routes.js:738 src/component/navigation.vue:533
-#: src/component/navigation.vue:706 src/options/options.js:271
+#: src/app/routes.js:206 src/app/routes.js:674 src/app/routes.js:686
+#: src/app/routes.js:698 src/app/routes.js:715 src/app/routes.js:727
+#: src/app/routes.js:747 src/component/navigation.vue:533
+#: src/component/navigation.vue:706 src/options/options.js:285
 msgid "Settings"
 msgstr "設定"
 
 #: src/page/settings/account.vue:558 src/page/settings/account.vue:587
-#: src/component/settings/passcode.vue:378 src/locales.js:467
+#: src/component/settings/passcode.vue:378 src/locales.js:491
 #: src/page/settings/account.vue:466 src/page/settings/account.vue:495
 msgid "Settings saved"
 msgstr "設定が保存されました"
@@ -3960,7 +3972,7 @@ msgstr "セットアップ"
 
 #: src/page/cluster/activity.vue:36 src/page/cluster/activity.vue:127
 #: src/page/admin/activity.vue:36 src/page/admin/activity.vue:126
-#: src/locales.js:374
+#: src/locales.js:398
 msgid "Severity"
 msgstr "重大性"
 
@@ -3973,7 +3985,7 @@ msgstr "共有"
 msgid "Share %{s}"
 msgstr "%{s} を共有"
 
-#: src/options/options.js:509
+#: src/options/options.js:523
 msgid "Share Friendly"
 msgstr "シェアしやすい"
 
@@ -3981,7 +3993,7 @@ msgstr "シェアしやすい"
 msgid "Show"
 msgstr "表示"
 
-#: src/page/labels.vue:120 src/page/labels.vue:280
+#: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
 msgstr "すべてのラベルを表示する"
 
@@ -3993,7 +4005,7 @@ msgstr "キャプションを表示する"
 msgid "Show Captions"
 msgstr "キャプションを表示"
 
-#: src/page/labels.vue:289
+#: src/page/labels.vue:297
 msgid "Show Important Only"
 msgstr "重要なものだけを表示する"
 
@@ -4065,7 +4077,7 @@ msgstr "「メディア」セクションを表示して、動画、ライブフ
 msgid "Show the Places view with interactive maps so you can browse photos by location."
 msgstr "場所]ビューをインタラクティブな地図で表示し、場所ごとに写真をブラウズできる。"
 
-#: src/common/util.js:967 src/model/file.js:201
+#: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
 msgid "Sidecar"
 msgstr "サイドカー"
@@ -4087,7 +4099,7 @@ msgstr "サインイン"
 msgid "Similar"
 msgstr "似ている項目"
 
-#: src/component/cluster/node/overview.vue:36 src/locales.js:378
+#: src/component/cluster/node/overview.vue:36 src/locales.js:402
 msgid "Site URL"
 msgstr "サイトURL"
 
@@ -4100,7 +4112,7 @@ msgstr "サイズ"
 msgid "Slideshow"
 msgstr "スライドショー"
 
-#: src/options/options.js:289
+#: src/options/options.js:303
 msgid "Slow"
 msgstr "低速"
 
@@ -4129,38 +4141,28 @@ msgstr "一部のアルバムが更新できなかった"
 msgid "Some files could not be exported. Please try again."
 msgstr "一部のファイルをエクスポートできませんでした。もう一度お試しください。"
 
-#: src/component/client/edit/dialog.vue:162 src/component/lightbox.vue:1277
-#: src/component/settings/connected-apps.vue:115 src/locales.js:397
+#: src/component/client/edit/dialog.vue:162 src/common/download.js:56
+#: src/component/lightbox.vue:1277
+#: src/component/settings/connected-apps.vue:115 src/locales.js:421
 #: src/page/auth/consent.vue:216 src/page/auth/consent.vue:226
 msgid "Something went wrong, try again"
 msgstr "何かが間違っています。もう一度やり直してください"
 
-#: src/component/album/edit/dialog.vue:67 src/component/photo/toolbar.vue:169
-#: src/page/albums.vue:107 src/page/settings/collections.vue:101
+#: src/common/sort.js:88 src/common/sort.js:90
+#: src/component/album/edit/dialog.vue:67 src/component/sort/menu.vue:20
+#: src/page/settings/collections.vue:101
 msgid "Sort Order"
 msgstr "並び替え順"
 
-#: src/locales.js:244
+#: src/locales.js:268
 msgid "Sort by"
 msgstr "並び替え"
 
-#: src/page/labels.vue:307
-msgid "Sort by Name (A–Z)"
-msgstr "名前順（A-Z）"
-
-#: src/page/labels.vue:316
-msgid "Sort by Photo Count"
-msgstr "写真の枚数で並べ替える"
-
-#: src/page/labels.vue:298
-msgid "Sort by Relevance"
-msgstr "関連性でソートする"
-
-#: src/locales.js:235
+#: src/locales.js:259
 msgid "Sorted ascending."
 msgstr "昇順にソートされています。"
 
-#: src/locales.js:234
+#: src/locales.js:258
 msgid "Sorted descending."
 msgstr "降順にソートされています。"
 
@@ -4219,11 +4221,11 @@ msgstr "キャスティングを止める"
 msgid "Storage"
 msgstr "ストレージ"
 
-#: src/options/options.js:304
+#: src/options/options.js:318
 msgid "Streets"
 msgstr "市街"
 
-#: src/common/util.js:1009 src/component/lightbox/sidebar.vue:821
+#: src/common/util.js:1003 src/component/lightbox/sidebar.vue:821
 #: src/component/photo/batch-edit.vue:337
 #: src/component/photo/batch-edit.vue:340
 #: src/component/photo/edit/details.vue:292
@@ -4231,15 +4233,15 @@ msgstr "市街"
 msgid "Subject"
 msgstr "件名"
 
-#: src/locales.js:481
+#: src/locales.js:505
 msgid "Subject deleted"
 msgstr "件名を削除しました"
 
-#: src/locales.js:417
+#: src/locales.js:441
 msgid "Subject not found"
 msgstr "件名が見つかりません"
 
-#: src/locales.js:480
+#: src/locales.js:504
 msgid "Subject saved"
 msgstr "保存対象"
 
@@ -4247,7 +4249,7 @@ msgstr "保存対象"
 msgid "Successfully Connected"
 msgstr "接続に成功しました"
 
-#: src/component/settings/passcode.vue:363 src/locales.js:497
+#: src/component/settings/passcode.vue:363 src/locales.js:521
 msgid "Successfully activated"
 msgstr "正常に有効化されました"
 
@@ -4258,7 +4260,7 @@ msgstr "正常に有効化されました"
 msgid "Successfully deleted"
 msgstr "削除に成功しました"
 
-#: src/component/settings/passcode.vue:335 src/locales.js:496
+#: src/component/settings/passcode.vue:335 src/locales.js:520
 msgid "Successfully verified"
 msgstr "検証に成功しました"
 
@@ -4294,11 +4296,11 @@ msgstr "Raw ファイルや動画ファイルを同期"
 msgid "Taken"
 msgstr "撮影日"
 
-#: src/options/options.js:458
+#: src/options/options.js:472
 msgid "Teal"
 msgstr "青緑"
 
-#: src/options/options.js:328
+#: src/options/options.js:342
 msgid "Terrain"
 msgstr "地形"
 
@@ -4327,7 +4329,7 @@ msgstr "インスタンスはクラスタの認証情報を拒否した。"
 msgid "The instance returned an unexpected redirect."
 msgstr "インスタンスが予期しないリダイレクトを返した。"
 
-#: src/locales.js:444
+#: src/locales.js:468
 msgid "The wakeup interval is %s, but must be 1h or less"
 msgstr "ウェイクアップ間隔は %s ですが、1時間以内で指定する必要があります"
 
@@ -4335,7 +4337,7 @@ msgstr "ウェイクアップ間隔は %s ですが、1時間以内で指定す�
 msgid "Their format may not be supported, they haven't been converted to JPEG yet or there are duplicates."
 msgstr "それらの形式がサポートされていないか、まだ JPEG に変換されていないか、重複している可能性があります。"
 
-#: src/component/cluster/node/overview.vue:33 src/locales.js:351
+#: src/component/cluster/node/overview.vue:33 src/locales.js:375
 #: src/page/settings/general.vue:18
 msgid "Theme"
 msgstr "テーマ"
@@ -4364,7 +4366,7 @@ msgid "This mounts the originals folder as a network drive and allows you to ope
 msgstr "オリジナルフォルダをネットワークドライブとしてマウントし、あなたのコンピュータまたはスマートフォンからまるでローカルのようにファイルを開き、編集、削除できるようにします。"
 
 #: src/page/cluster/activity.vue:126 src/page/admin/activity.vue:125
-#: src/locales.js:376
+#: src/locales.js:400
 msgid "Time"
 msgstr "時間"
 
@@ -4378,7 +4380,8 @@ msgstr "タイムゾーン"
 msgid "Timeout"
 msgstr "タイムアウト"
 
-#: src/common/util.js:1011 src/component/photo/view/list.vue:34
+#: src/common/sort.js:7 src/common/util.js:1005
+#: src/component/photo/view/list.vue:34
 msgid "Title"
 msgstr "タイトル"
 
@@ -4421,15 +4424,15 @@ msgstr "新しい認証アプリまたはデバイスに切り替えるには、
 msgid "To upgrade, you can either enter an activation code or click \"Register\" to sign up on our website:"
 msgstr "アップグレードするには、アクティベーションコードを入力するか、「登録」をクリックして当社ウェブサイトからサインアップしてください:"
 
-#: src/locales.js:290
+#: src/locales.js:314
 msgid "Today"
 msgstr "今日"
 
-#: src/locales.js:277
+#: src/locales.js:301
 msgid "Today, {0}"
 msgstr "今日、{0}"
 
-#: src/common/map.js:127
+#: src/common/map.js:144
 msgid "Toggle Attribution"
 msgstr "出典表示の切り替え"
 
@@ -4437,7 +4440,8 @@ msgstr "出典表示の切り替え"
 msgid "Toggle Thumbnails"
 msgstr "サムネイルの表示/非表示を切り替える"
 
-#: src/component/album/toolbar.vue:23 src/component/photo/toolbar.vue:63
+#: src/component/album/toolbar.vue:23 src/component/photo/toolbar.vue:67
+#: src/component/photo/toolbar.vue:68 src/component/photo/toolbar.vue:96
 msgid "Toggle View"
 msgstr "表示切り替え"
 
@@ -4454,17 +4458,17 @@ msgstr "トークンの上限"
 msgid "Too many files selected"
 msgstr "選択されたファイルが多すぎます"
 
-#: src/common/api.js:172 src/locales.js:446
+#: src/common/api.js:172 src/locales.js:470
 msgid "Too many requests"
 msgstr "リクエストが多すぎます"
 
-#: src/component/photo/toolbar.vue:467 src/page/library/errors.vue:204
+#: src/component/photo/toolbar.vue:509 src/page/library/errors.vue:204
 msgid "Troubleshooting"
 msgstr "トラブルシューティング"
 
 #: src/component/photo/view/cards.vue:12 src/component/photo/view/list.vue:12
 #: src/component/photo/view/list.vue:190 src/component/photo/view/mosaic.vue:12
-#: src/page/albums.vue:153 src/page/labels.vue:53
+#: src/page/albums.vue:137 src/page/labels.vue:57
 #: src/page/people/recognized.vue:58
 msgid "Try again using other filters or keywords."
 msgstr "他のフィルターまたはキーワードで試してみてください。"
@@ -4476,7 +4480,7 @@ msgstr "あなたのアカウントでは2要素認証が有効になってい�
 #: src/component/photo/batch-edit.vue:357
 #: src/component/photo/edit/files.vue:166
 #: src/component/photo/edit/files.vue:443 src/component/photo/edit/info.vue:21
-#: src/component/service/edit.vue:213
+#: src/component/photo/toolbar.vue:141 src/component/service/edit.vue:213
 msgid "Type"
 msgstr "種類"
 
@@ -4488,7 +4492,7 @@ msgstr "URL"
 msgid "Unable to delete"
 msgstr "削除できない"
 
-#: src/locales.js:398
+#: src/locales.js:422
 msgid "Unable to do that"
 msgstr "その操作はできません"
 
@@ -4514,7 +4518,7 @@ msgstr "一意の ID"
 
 #: src/model/cluster-node.js:47 src/page/settings/account.vue:234
 #: src/page/settings/account.vue:254 src/page/settings/account.vue:274
-#: src/common/util.js:724 src/component/lightbox/sidebar.vue:120
+#: src/common/util.js:718 src/component/lightbox/sidebar.vue:120
 #: src/component/lightbox/sidebar.vue:279
 #: src/component/lightbox/sidebar.vue:702
 #: src/component/lightbox/sidebar.vue:714
@@ -4526,11 +4530,11 @@ msgstr "一意の ID"
 #: src/component/photo/edit/details.vue:46
 #: src/component/photo/edit/details.vue:68
 #: src/component/photo/edit/details.vue:89
-#: src/component/photo/edit/details.vue:438 src/component/photo/toolbar.vue:385
-#: src/model/album.js:178 src/model/photo.js:413 src/model/photo.js:952
-#: src/model/photo.js:977 src/model/photo.js:1000 src/model/photo.js:1007
-#: src/model/photo.js:1079 src/model/photo.js:1087 src/model/photo.js:1169
-#: src/model/photo.js:1191 src/model/photo.js:1228 src/model/photo.js:1258
+#: src/component/photo/edit/details.vue:438 src/component/photo/toolbar.vue:427
+#: src/model/album.js:178 src/model/photo.js:413 src/model/photo.js:963
+#: src/model/photo.js:988 src/model/photo.js:1011 src/model/photo.js:1018
+#: src/model/photo.js:1090 src/model/photo.js:1098 src/model/photo.js:1180
+#: src/model/photo.js:1202 src/model/photo.js:1239 src/model/photo.js:1269
 #: src/model/user.js:138 src/options/options.js:61 src/options/options.js:107
 #: src/options/options.js:125 src/options/options.js:142
 #: src/options/options.js:156 src/options/options.js:168
@@ -4544,7 +4548,7 @@ msgstr "不明"
 msgid "Unknown App"
 msgstr "不明なアプリ"
 
-#: src/page/photos.vue:455
+#: src/page/photos.vue:437
 msgid "Unknown location"
 msgstr "不明な場所"
 
@@ -4562,15 +4566,15 @@ msgstr "未分類"
 msgid "Unstack"
 msgstr "スタック解除"
 
-#: src/locales.js:405
+#: src/locales.js:429
 msgid "Unsupported"
 msgstr "サポートされていません"
 
-#: src/locales.js:407
+#: src/locales.js:431
 msgid "Unsupported format"
 msgstr "非対応のフォーマットです"
 
-#: src/locales.js:406
+#: src/locales.js:430
 msgid "Unsupported type"
 msgstr "サポートされていない形式です"
 
@@ -4579,15 +4583,15 @@ msgstr "サポートされていない形式です"
 msgid "Updated"
 msgstr "更新日"
 
-#: src/page/library/index.vue:247
+#: src/page/library/index.vue:250
 msgid "Updating faces"
 msgstr "顔を更新しています"
 
-#: src/page/library/index.vue:253
+#: src/page/library/index.vue:256
 msgid "Updating index"
 msgstr "インデックスを更新しています"
 
-#: src/page/library/index.vue:245
+#: src/page/library/index.vue:248
 msgid "Updating moments"
 msgstr "モーメントを更新しています"
 
@@ -4596,11 +4600,11 @@ msgstr "モーメントを更新しています"
 msgid "Updating picture…"
 msgstr "写真を更新しています…"
 
-#: src/page/library/index.vue:249
+#: src/page/library/index.vue:252
 msgid "Updating previews"
 msgstr "プレビューを更新しています"
 
-#: src/page/library/index.vue:243
+#: src/page/library/index.vue:246
 msgid "Updating stacks"
 msgstr "スタックを更新しています"
 
@@ -4618,9 +4622,9 @@ msgid "Upgrade Now"
 msgstr "今すぐアップグレード"
 
 #: src/component/album/toolbar.vue:175 src/component/navigation.vue:714
-#: src/component/photo/toolbar.vue:449 src/component/service/upload.vue:63
+#: src/component/photo/toolbar.vue:491 src/component/service/upload.vue:63
 #: src/component/upload/dialog.vue:132 src/component/upload/dialog.vue:196
-#: src/page/albums.vue:498 src/page/labels.vue:325
+#: src/page/albums.vue:482 src/page/labels.vue:306
 #: src/page/library/import.vue:71 src/page/services.vue:180
 #: src/page/settings/general.vue:215
 msgid "Upload"
@@ -4650,11 +4654,11 @@ msgid "Upload complete. Indexing…"
 msgstr "アップロードが完了しました。インデックスしています…"
 
 #: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:484
-#: src/component/upload/dialog.vue:531 src/locales.js:426
+#: src/component/upload/dialog.vue:531 src/locales.js:450
 msgid "Upload failed"
 msgstr "アップロードに失敗しました"
 
-#: src/locales.js:487
+#: src/locales.js:511
 msgid "Upload has been processed"
 msgstr "アップロードが完了しました"
 
@@ -4662,7 +4666,7 @@ msgstr "アップロードが完了しました"
 msgid "Upload local files"
 msgstr "ローカルファイルをアップロード"
 
-#: src/locales.js:425
+#: src/locales.js:449
 msgid "Upload might be offensive"
 msgstr "アップロードされた項目に過激なものが含まれている可能性があります"
 
@@ -4670,7 +4674,7 @@ msgstr "アップロードされた項目に過激なものが含まれている
 msgid "Upload started"
 msgstr "アップロードが開始されました"
 
-#: src/locales.js:427
+#: src/locales.js:451
 msgid "Upload to %s failed"
 msgstr "%sへのアップロードに失敗しました"
 
@@ -4711,7 +4715,7 @@ msgstr "リカバリーコードを使用するか、管理者に問い合わせ
 #: src/component/cluster/node/overview.vue:77 src/model/cluster-instance.js:32
 #: src/page/admin/sessions.vue:140 src/page/admin/sessions.vue:296
 #: src/component/client/edit/dialog.vue:135 src/page/admin/sessions.vue:294
-#: src/locales.js:356 src/model/user.js:498 src/options/auth.js:9
+#: src/locales.js:380 src/model/user.js:529 src/options/auth.js:9
 msgid "User"
 msgstr "ユーザー"
 
@@ -4723,7 +4727,7 @@ msgstr "ユーザーガイド"
 msgid "User Interface"
 msgstr "ユーザーインターフェース"
 
-#: src/locales.js:412
+#: src/locales.js:436
 msgid "User not found"
 msgstr "ユーザーが存在しません"
 
@@ -4733,7 +4737,7 @@ msgstr "ユーザーが存在しません"
 #: src/page/admin/users.vue:299 src/component/client/edit/dialog.vue:302
 #: src/page/admin/users.vue:286 src/common/form.js:293
 #: src/component/service/add.vue:38 src/component/service/edit.vue:179
-#: src/locales.js:347
+#: src/locales.js:371
 msgid "Username"
 msgstr "ユーザー名"
 
@@ -4741,14 +4745,14 @@ msgstr "ユーザー名"
 msgid "Username may only contain ASCII characters"
 msgstr "ユーザー名にはASCII文字のみ使用できる"
 
-#: src/component/navigation.vue:555 src/locales.js:357
+#: src/component/navigation.vue:555 src/locales.js:381
 msgid "Users"
 msgstr "ユーザー"
 
-#: src/common/util.js:963 src/component/photo/export/dialog.vue:273
+#: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
 #: src/component/photo/view/cards.vue:239
-#: src/component/photo/view/mosaic.vue:69 src/options/options.js:372
+#: src/component/photo/view/mosaic.vue:69 src/options/options.js:386
 msgid "Vector"
 msgstr "ベクター"
 
@@ -4764,25 +4768,25 @@ msgstr "検証コード"
 msgid "Verified"
 msgstr "承認済み"
 
-#: src/locales.js:450
+#: src/locales.js:474
 msgid "Verified email required"
 msgstr "認証済みメールアドレスが必要です"
 
-#: src/component/cluster/node/overview.vue:29 src/locales.js:349
+#: src/component/cluster/node/overview.vue:29 src/locales.js:373
 msgid "Version"
 msgstr "バージョン"
 
-#: src/common/util.js:957 src/component/photo/batch-edit.vue:69
+#: src/common/util.js:951 src/component/photo/batch-edit.vue:69
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
 #: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
-#: src/model/photo.js:1103 src/model/photo.js:1121 src/options/options.js:360
+#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:374
 msgid "Video"
 msgstr "動画"
 
-#: src/options/options.js:522
+#: src/common/sort.js:10 src/options/options.js:536
 msgid "Video Duration"
 msgstr "動画の長さ"
 
@@ -4791,11 +4795,12 @@ msgid "Video Part"
 msgstr "動画パート"
 
 #: src/app/routes.js:413 src/component/navigation.vue:240
-#: src/options/options.js:263
+#: src/options/options.js:277
 msgid "Videos"
 msgstr "動画"
 
-#: src/component/photo/toolbar.vue:150 src/component/photo/view/cards.vue:117
+#: src/component/photo/toolbar.vue:76 src/component/photo/toolbar.vue:200
+#: src/component/photo/view/cards.vue:117
 #: src/component/photo/view/mosaic.vue:72
 msgid "View"
 msgstr "表示"
@@ -4852,7 +4857,7 @@ msgstr "自分の場所を確認する"
 msgid "Viewer"
 msgstr "ビューア"
 
-#: src/common/util.js:1019
+#: src/common/util.js:1013
 msgid "Vision"
 msgstr "ビジョン"
 
@@ -4861,7 +4866,7 @@ msgstr "ビジョン"
 msgid "Visitor"
 msgstr "ビジター"
 
-#: src/options/options.js:523
+#: src/common/sort.js:18 src/options/options.js:537
 msgid "Visual Similarity"
 msgstr "視覚的類似性"
 
@@ -4874,7 +4879,7 @@ msgstr "警告"
 #: src/component/cluster/node/users.vue:155
 #: src/component/user/add/dialog.vue:146 src/component/user/edit/dialog.vue:295
 #: src/page/admin/users.vue:311 src/component/user/edit/dialog.vue:288
-#: src/page/admin/users.vue:295 src/locales.js:361
+#: src/page/admin/users.vue:295 src/locales.js:385
 msgid "Web Login"
 msgstr "ウェブログイン"
 
@@ -4883,7 +4888,7 @@ msgstr "ウェブログイン"
 #: src/component/user/add/dialog.vue:155 src/component/user/edit/dialog.vue:305
 #: src/page/admin/users.vue:313 src/component/user/edit/dialog.vue:298
 #: src/page/admin/users.vue:297 src/options/auth.js:90 src/options/auth.js:103
-#: src/options/options.js:504
+#: src/options/options.js:518
 msgid "WebDAV"
 msgstr "WebDAV"
 
@@ -4904,7 +4909,7 @@ msgstr "Microsoft Windows エクスプローラや Apple Finder のような Web
 msgid "Website"
 msgstr "ウェブサイト"
 
-#: src/options/options.js:462
+#: src/options/options.js:476
 msgid "White"
 msgstr "白"
 
@@ -4914,12 +4919,12 @@ msgstr "業務内容"
 
 #: src/page/settings/account.vue:273 src/component/meta/datetime/dialog.vue:70
 #: src/component/photo/batch-edit.vue:236
-#: src/component/photo/edit/details.vue:88 src/component/photo/toolbar.vue:188
-#: src/page/albums.vue:66 src/page/settings/account.vue:257
+#: src/component/photo/edit/details.vue:88 src/component/photo/toolbar.vue:219
+#: src/page/albums.vue:70 src/page/settings/account.vue:257
 msgid "Year"
 msgstr "年"
 
-#: src/options/options.js:455
+#: src/options/options.js:469
 msgid "Yellow"
 msgstr "黄"
 
@@ -4933,7 +4938,7 @@ msgstr "黄"
 #: src/component/photo/edit/files.vue:340 src/component/photo/edit/info.vue:152
 #: src/component/photo/edit/info.vue:166 src/component/photo/edit/info.vue:180
 #: src/component/photo/edit/info.vue:194 src/component/photo/edit/info.vue:208
-#: src/component/photo/toolbar.vue:285
+#: src/component/photo/toolbar.vue:316
 msgid "Yes"
 msgstr "はい"
 
@@ -4977,7 +4982,7 @@ msgstr "1 件だけ選択してください"
 msgid "You may rescan your library to find additional faces."
 msgstr "さらに顔を見つけるには、ライブラリを再スキャンしてください。"
 
-#: src/locales.js:445
+#: src/locales.js:469
 msgid "Your account could not be connected"
 msgstr "アカウントに接続できませんでした"
 
@@ -4999,20 +5004,20 @@ msgstr "ブラウザーで複数のダウンロードを許可するよう求め
 msgid "Your continued support helps us provide regular updates and remain independent, so we can fulfill our mission and protect your privacy."
 msgstr "皆様の継続的なご支援により、私たちは定期的なアップデートを提供し、独立性を保ち、使命を果たし、お客様のプライバシーを保護することができます。"
 
-#: src/page/albums.vue:158
+#: src/page/albums.vue:142
 msgid "Your library is continuously analyzed to automatically create albums of special moments, trips, and places."
 msgstr "あなたのライブラリは継続的に分析され、特別な瞬間、旅行、場所を記録したアルバムを自動的に作成します。"
 
-#: src/locales.js:493
+#: src/locales.js:517
 msgid "Zip created in %d s"
 msgstr "%d 秒で zip ファイルを作成しました"
 
-#: src/common/map.js:137 src/component/pdf-viewer.vue:106
+#: src/common/map.js:154 src/component/pdf-viewer.vue:106
 #: src/component/pdf-viewer.vue:107
 msgid "Zoom In"
 msgstr "拡大"
 
-#: src/common/map.js:138 src/component/pdf-viewer.vue:97
+#: src/common/map.js:155 src/component/pdf-viewer.vue:97
 #: src/component/pdf-viewer.vue:98
 msgid "Zoom Out"
 msgstr "ズームアウト"
@@ -5042,7 +5047,7 @@ msgstr "利用不可"
 msgid "optional"
 msgstr "任意"
 
-#: src/locales.js:304
+#: src/locales.js:328
 msgid "or"
 msgstr "または"
 
@@ -5050,37 +5055,46 @@ msgstr "または"
 msgid "remove failed: unknown album"
 msgstr "削除に失敗しました: 不明なアルバムです"
 
-#: src/locales.js:256
+#: src/locales.js:280
 msgid "to"
 msgstr "対象"
 
-#: src/locales.js:295
+#: src/locales.js:319
 msgid "{0} appended action"
 msgstr "{0} 後アクション"
 
-#: src/locales.js:299
+#: src/locales.js:323
 msgid "{0} files"
 msgstr "{0} ファイル"
 
-#: src/locales.js:300
+#: src/locales.js:324
 msgid "{0} files ({1} in total)"
 msgstr "{0} 件のファイル（合計 {1} 件）"
 
-#: src/locales.js:289
+#: src/locales.js:313
 msgid "{0} more"
 msgstr "{0} 以上"
 
-#: src/locales.js:294
+#: src/locales.js:318
 msgid "{0} prepended action"
 msgstr "{0} 前アクション"
 
-#: src/locales.js:259
+#: src/locales.js:283
 msgid "{0} selected"
 msgstr "{0} 件選択済み"
 
-#: src/locales.js:253
+#: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{2} 件中 {0}-{1}"
+
+#~ msgid "Sort by Name (A–Z)"
+#~ msgstr "名前順（A-Z）"
+
+#~ msgid "Sort by Photo Count"
+#~ msgstr "写真の枚数で並べ替える"
+
+#~ msgid "Sort by Relevance"
+#~ msgstr "関連性でソートする"
 
 #~ msgid "Time UTC"
 #~ msgstr "UTC 時間"

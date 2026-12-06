@@ -196,23 +196,37 @@ export const FallbackLanguage = () => {
   return { text: "English", value: "en" };
 };
 
+// LocaleRegExp matches a primary language subtag of 2-3 ASCII letters and, if the next subtag has exactly 2 letters, a region.
+// Subtags are separated by any ASCII character other than a letter or digit.
+const LocaleRegExp = /^([a-z]{2,3})(?:$|[^a-z0-9\u0080-\uffff](?:([a-z]{2})(?![a-z0-9\u0080-\uffff]))?)/i;
+
+// ParseLocale returns the lowercase language and uppercase region of a locale, or null without a leading language subtag.
+// Further subtags, such as scripts or numeric regions, are ignored, so "es-419" and "zh-Hant-TW" keep their language.
+export const ParseLocale = (locale) => {
+  const m = typeof locale === "string" ? LocaleRegExp.exec(locale) : null;
+
+  if (!m) {
+    return null;
+  }
+
+  return { language: m[1].toLowerCase(), region: m[2] ? m[2].toUpperCase() : "" };
+};
+
+// LocaleAliases maps language subtags kept for existing settings to the code of the language they select.
+const LocaleAliases = new Map([["ku", "ckb"]]);
+
 // Finds the best matching language by locale, or else the default language if offered, or else the first one.
 // Reads DefaultLocale directly, since SetDefaultLocale resolves its value through this function.
 export const FindLanguage = (locale) => {
-  if (!locale || locale.length < 2) {
-    locale = DefaultLocale;
-  }
-
-  let found;
-  const code = locale.substring(0, 2).toLowerCase();
+  const parsed = ParseLocale(locale || DefaultLocale);
   const languages = Languages();
 
-  if (locale.length > 4) {
-    const region = locale.substring(3, 5).toUpperCase();
-    const exact = `${code}_${region}`;
-    found = languages.findLast((l) => l.value === exact || l.value === code);
-  } else {
-    found = languages.findLast((l) => l.value === code);
+  let found;
+
+  if (parsed) {
+    const language = LocaleAliases.get(parsed.language) ?? parsed.language;
+    const exact = parsed.region ? `${language}_${parsed.region}` : language;
+    found = languages.findLast((l) => l.value === exact || l.value === language);
   }
 
   if (found) {
@@ -260,7 +274,6 @@ export const StartPages = (features, isPortal) => {
     { value: "browse", text: $gettext("Search"), props: { disabled: !features?.library } },
     { value: "albums", text: $gettext("Albums"), props: { disabled: !features?.albums } },
     { value: "media", text: $gettext("Media"), props: { disabled: !features?.videos } },
-    { value: "videos", text: $gettext("Videos"), props: { disabled: !features?.videos } },
     { value: "people", text: $gettext("People"), props: { disabled: !(features?.people && features?.edit) } },
     { value: "favorites", text: $gettext("Favorites"), props: { disabled: !features?.favorites } },
     { value: "places", text: $gettext("Places"), props: { disabled: !features?.places } },

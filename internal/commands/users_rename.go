@@ -45,6 +45,7 @@ func SaveUserRename(ctx *cli.Context, conf *config.Config, m *entity.User, oldNa
 	}
 
 	m.DetachAuthIDFromCli(ctx)
+	m.RevokeSessionsFromCli()
 
 	if m.UserName != oldName {
 		log.Infof("user %s has been renamed from %s", clean.LogQuote(m.UserName), clean.LogQuote(oldName))

@@ -54,7 +54,7 @@ type ApiRequest struct {
 	Context        *ApiRequestContext `form:"context" yaml:"Context,omitempty" json:"context,omitempty"`
 	Stream         bool               `form:"stream" yaml:"Stream,omitempty" json:"stream"`
 	Images         Files              `form:"images" yaml:"Images,omitempty" json:"images,omitempty"`
-	Schema         json.RawMessage    `form:"schema" yaml:"Schema,omitempty" json:"schema,omitempty"`
+	Schema         json.RawMessage    `form:"schema" yaml:"Schema,omitempty" json:"schema,omitempty" swaggertype:"array,integer"`
 	Normalize      NormalizeType      `form:"-" yaml:"-" json:"-"`
 	ResponseFormat ApiFormat          `form:"-" yaml:"-" json:"-"`
 	Engine         string             `form:"-" yaml:"-" json:"-"`

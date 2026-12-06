@@ -9,9 +9,13 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/dsn"
+	"github.com/photoprism/photoprism/pkg/time/unix"
 )
 
 func TestUsersModCommand(t *testing.T) {
+	t.Run("Description", func(t *testing.T) {
+		assert.Equal(t, UsersModDescription, UsersModCommand.Description)
+	})
 	t.Run("ModNotExistingUser", func(t *testing.T) {
 		// Run command with test context.
 		output, err := RunWithTestContext(UsersModCommand, []string{"mod", "--name=New", "--email=new@test.de", "uqxqg7i1kperxxx0"})
@@ -29,6 +33,62 @@ func TestUsersModCommand(t *testing.T) {
 
 		assert.Equal(t, 1, ExitCode(err))
 		assert.True(t, entity.FindUserByName("deleted").IsDeleted())
+	})
+	t.Run("RevokeSessionsAfterSave", func(t *testing.T) {
+		// A privilege level change ends the account's login sessions and keeps its app passwords.
+		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "mod-revoke"})
+		require.NoError(t, err)
+
+		m := entity.FindUserByName("mod-revoke")
+		require.NotNil(t, m)
+		t.Cleanup(func() {
+			m.RevokeSessions(nil, authn.RevokeAllSessions)
+			assert.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid = ?", m.UserUID).Error)
+			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID).Error)
+			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID).Error)
+			assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", m.UserUID).Error)
+		})
+
+		login := entity.NewSession(unix.Day, 0).SetUser(m)
+		require.NoError(t, login.Create())
+		app, err := entity.AddClientSession("Mod Revoke Test", unix.Day, "*", authn.GrantPassword, m)
+		require.NoError(t, err)
+
+		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--no-login", "mod-revoke"})
+		require.NoError(t, err)
+
+		_, err = entity.FindSession(login.ID)
+		assert.Error(t, err)
+		_, err = entity.FindSession(app.ID)
+		assert.NoError(t, err)
+	})
+	t.Run("RevokeSessionsAfterPasswordChange", func(t *testing.T) {
+		// A new password ends the account's login sessions and keeps its app passwords.
+		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "mod-password"})
+		require.NoError(t, err)
+
+		m := entity.FindUserByName("mod-password")
+		require.NotNil(t, m)
+		t.Cleanup(func() {
+			m.RevokeSessions(nil, authn.RevokeAllSessions)
+			assert.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid = ?", m.UserUID).Error)
+			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID).Error)
+			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID).Error)
+			assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", m.UserUID).Error)
+		})
+
+		login := entity.NewSession(unix.Day, 0).SetUser(m)
+		require.NoError(t, login.Create())
+		app, err := entity.AddClientSession("Mod Password Test", unix.Day, "*", authn.GrantPassword, m)
+		require.NoError(t, err)
+
+		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--password=changed1234", "mod-password"})
+		require.NoError(t, err)
+
+		_, err = entity.FindSession(login.ID)
+		assert.Error(t, err)
+		_, err = entity.FindSession(app.ID)
+		assert.NoError(t, err)
 	})
 	t.Run("AdoptOidcIdentityWithIssuer", func(t *testing.T) {
 		// Create a fresh local account, then adopt it into an OIDC identity with a

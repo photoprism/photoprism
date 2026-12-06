@@ -159,7 +159,9 @@ func TestLibraryServerDeclarations(t *testing.T) {
 		require.True(t, ok, tool.Name)
 		assert.Contains(t, []acl.Permission{acl.ActionView, acl.ActionSearch, acl.ActionDownload}, access.Action, tool.Name)
 		assert.Equal(t, access.Static, slices.Contains(ToolNames, tool.Name), tool.Name)
-		assert.Contains(t, oauth.AppScopes, access.TokenScope(), tool.Name)
+		for _, scope := range access.Scopes() {
+			assert.Contains(t, oauth.AppScopes, scope, tool.Name)
+		}
 		require.NotNil(t, tool.Annotations, tool.Name)
 		assert.True(t, tool.Annotations.ReadOnlyHint, tool.Name)
 	}

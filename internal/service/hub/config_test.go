@@ -1,9 +1,13 @@
 package hub
 
 import (
+	"fmt"
+	"net/http"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestConfig_MapKey(t *testing.T) {
@@ -27,4 +31,54 @@ func TestConfig_Sponsor(t *testing.T) {
 		assert.False(t, c.Sponsor())
 		c.Session = ""
 	})
+}
+
+func TestConfig_ReSync_CloseResponse(t *testing.T) {
+	for name, status := range map[string]int{"Success": http.StatusOK, "Redirect": http.StatusTemporaryRedirect, "NotFound": http.StatusNotFound, "ServerError": http.StatusInternalServerError} {
+		t.Run(name, func(t *testing.T) {
+			conns := newConnCountServer(t, status, `{"session":""}`)
+			c := NewConfig("test", filepath.Join(t.TempDir(), "hub.yml"), "zqkunt22r0bewti9", "test", "PhotoPrism/Test", "test")
+
+			for range 2 {
+				err := c.ReSync("")
+
+				if status < 300 {
+					require.NoError(t, err)
+				} else {
+					require.Error(t, err)
+					assert.ErrorContains(t, err, fmt.Sprintf("(error %d)", status))
+				}
+			}
+
+			assert.Equal(t, int32(1), conns.Load())
+		})
+	}
+}
+
+func TestConfig_ReSync_Redirect(t *testing.T) {
+	hits := newRedirectServer(t)
+	c := NewConfig("test", filepath.Join(t.TempDir(), "hub.yml"), "zqkunt22r0bewti9", "test", "PhotoPrism/Test", "test")
+
+	err := c.ReSync("")
+	require.Error(t, err)
+	assert.ErrorContains(t, err, fmt.Sprintf("(error %d)", http.StatusTemporaryRedirect))
+	assert.Equal(t, int32(0), hits.Load())
+}
+
+func TestConfig_ReSync_SentOnce(t *testing.T) {
+	for name, key := range map[string]string{"Post": "", "Put": "f60f5b25d59c397989e3cd374f81cdd7710a4fca"} {
+		t.Run(name, func(t *testing.T) {
+			flaky := newFlakyServer(t, requestAttempts)
+			c := NewConfig("test", filepath.Join(t.TempDir(), "hub.yml"), "zqkunt22r0bewti9", "test", "PhotoPrism/Test", "test")
+			c.Key = key
+
+			err := c.ReSync("token")
+			require.Error(t, err)
+			assert.NotContains(t, err.Error(), "ContentLength")
+
+			bodies := flaky.Bodies()
+			require.Len(t, bodies, 1)
+			assert.Contains(t, bodies[0], `"ApiToken":"token"`)
+		})
+	}
 }

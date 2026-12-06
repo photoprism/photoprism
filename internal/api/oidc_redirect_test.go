@@ -16,6 +16,7 @@ import (
 	logtest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/zitadel/oidc/v3/pkg/oidc"
 	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
@@ -26,6 +27,7 @@ import (
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/authn"
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -43,6 +45,27 @@ func TestOidcTimeZone(t *testing.T) {
 			assert.Equal(t, "", oidcTimeZone(zone), "%q", zone)
 		}
 	})
+}
+
+// TestOidcLocale checks how locale claims from the identity provider are normalized for the user settings.
+func TestOidcLocale(t *testing.T) {
+	cases := map[string]string{
+		`{}`:                   "de",
+		`{"locale":""}`:        "de",
+		`{"locale":"zz"}`:      "de",
+		`{"locale":"und"}`:     "de",
+		`{"locale":"pt-BR"}`:   "pt_BR",
+		`{"locale":"deu"}`:     "de",
+		`{"locale":"fil-PH"}`:  "fil_PH",
+		`{"locale":"ckb"}`:     "ckb",
+		`{"locale":"zh-Hant"}`: "de",
+	}
+
+	for claims, expected := range cases {
+		var userInfo oidc.UserInfo
+		require.NoError(t, json.Unmarshal([]byte(claims), &userInfo), claims)
+		assert.Equal(t, expected, clean.Locale(userInfo.Locale.String(), "de"), claims)
+	}
 }
 
 func TestOidcReconcileHint(t *testing.T) {

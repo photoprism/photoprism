@@ -1,6 +1,5 @@
 import { Selector } from "testcafe";
 import testcafeconfig from "../../testcafeconfig.json";
-import { ClientFunction } from "testcafe";
 import Menu from "../page-model/menu";
 import Toolbar from "../page-model/toolbar";
 import ContextMenu from "../page-model/context-menu";
@@ -8,20 +7,19 @@ import Photo from "../page-model/photo";
 import PhotoViewer from "../page-model/photoviewer";
 import Page from "../page-model/page";
 import PhotoEdit from "../page-model/photo-edit";
-import Notifies from "../page-model/notifications";
 import { helperBeforeFixture, helperBeforeEach, helperAfterEach } from "../page-model/helpers";
 
 fixture`Test batch edit`
-.page`${testcafeconfig.url}`
-.beforeEach(async t => {
-  await helperBeforeEach(t);
-})
-.afterEach(async t => {
-  await helperAfterEach(t);
-})
-.before(async ctx => {
-  await helperBeforeFixture(ctx);
-});
+  .page`${testcafeconfig.url}`
+  .beforeEach(async t => {
+    await helperBeforeEach(t);
+  })
+  .afterEach(async t => {
+    await helperAfterEach(t);
+  })
+  .before(async ctx => {
+    await helperBeforeFixture(ctx);
+  });
 
 const menu = new Menu();
 const toolbar = new Toolbar();
@@ -30,7 +28,6 @@ const photo = new Photo();
 const photoviewer = new PhotoViewer();
 const page = new Page();
 const photoedit = new PhotoEdit();
-const notifies = new Notifies();
 
 test.meta("testID", "batch-001").meta({ mode: "public" })("Common: Test batch dialog selection and lightbox", async (t) => {
   await menu.openPage("browse");

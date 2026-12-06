@@ -2,32 +2,32 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-10-23 09:04+0000\n"
+"PO-Revision-Date: 2026-12-06 05:28+0000\n"
 "Last-Translator: \n"
 "Language: af\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.10.1\n"
+"X-Generator: Weblate 2026.12.1\n"
 "Generated-By: easygettext\n"
 
-#: src/locales.js:461
+#: src/locales.js:485
 msgid "%d entries added to %s"
 msgstr "%d inskrywings by %s gevoeg"
 
-#: src/locales.js:463
+#: src/locales.js:487
 msgid "%d entries removed from %s"
 msgstr "%d inskrywings verwyder uit %s"
 
-#: src/locales.js:485
+#: src/locales.js:509
 msgid "%d files uploaded in %d s"
 msgstr "%d lêers opgelaai in %d s"
 
-#: src/locales.js:401
+#: src/locales.js:425
 msgid "%s already exists"
 msgstr "%s bestaan reeds"
 
-#: src/locales.js:495
+#: src/locales.js:519
 msgid "%s has been restored"
 msgstr "%s geherstel"
 
@@ -47,7 +47,7 @@ msgstr "%{n} GB van %{q} GB gebruik"
 msgid "%{n} Selected"
 msgstr "%{n} Geselekteer"
 
-#: src/page/albums.vue:1116
+#: src/page/albums.vue:1129
 msgid "%{n} albums found"
 msgstr "%{n} albums gevind"
 
@@ -55,7 +55,7 @@ msgstr "%{n} albums gevind"
 msgid "%{n} folders found"
 msgstr "%{n} vouers gevind"
 
-#: src/page/labels.vue:941
+#: src/page/labels.vue:914
 msgid "%{n} labels found"
 msgstr "%{n} etikette gevind"
 
@@ -64,7 +64,7 @@ msgid "%{n} people found"
 msgstr "%{n} mense gevind"
 
 #: src/page/album/photos.vue:395 src/page/album/photos.vue:586
-#: src/page/photos.vue:529 src/page/photos.vue:724
+#: src/page/photos.vue:528 src/page/photos.vue:746
 msgid "%{n} pictures found"
 msgstr "%{n} fotos gevind"
 
@@ -80,11 +80,11 @@ msgstr "%{s} is te lank"
 msgid "%{s} is too short"
 msgstr "%{s} is te kort"
 
-#: src/options/options.js:429
+#: src/options/options.js:443
 msgid "1 hour"
 msgstr "1 uur"
 
-#: src/options/options.js:431
+#: src/options/options.js:445
 msgid "12 hours"
 msgstr "12 ure"
 
@@ -107,7 +107,7 @@ msgstr "2FA"
 msgid "3rd-party software packages"
 msgstr "Derdeparty sagtewarepakkette"
 
-#: src/options/options.js:430
+#: src/options/options.js:444
 msgid "4 hours"
 msgstr "4 ure"
 
@@ -115,7 +115,7 @@ msgstr "4 ure"
 msgid "A click will copy it to your clipboard."
 msgstr "'n Klik sal dit na jou knipbord kopieer."
 
-#: src/locales.js:451
+#: src/locales.js:475
 msgid "A migration is in progress"
 msgstr "'n migrasie is aan die gang"
 
@@ -123,7 +123,7 @@ msgstr "'n migrasie is aan die gang"
 msgid "A new version of %{s} is available:"
 msgstr "'n Nuwe weergawe van %{s} is beskikbaar:"
 
-#: src/locales.js:308
+#: src/locales.js:332
 msgid "AM"
 msgstr "AM"
 
@@ -169,7 +169,7 @@ msgstr "Toeganklikheid"
 #: src/component/navigation.vue:578 src/component/user/edit/dialog.vue:26
 #: src/component/auth/menu.vue:14 src/component/navigation.vue:698
 #: src/component/navigation.vue:887 src/component/service/upload.vue:25
-#: src/locales.js:358 src/model/service.js:86 src/model/user.js:152
+#: src/locales.js:382 src/model/service.js:86 src/model/user.js:152
 #: src/page/settings.vue:112 src/page/settings/general.vue:409
 msgid "Account"
 msgstr "Rekening"
@@ -179,16 +179,16 @@ msgid "Account Group Mappings"
 msgstr "Rekeninggroeptoewysings"
 
 #: src/component/user/add/dialog.vue:292 src/component/user/add/dialog.vue:306
-#: src/component/service/add.vue:137 src/locales.js:464
+#: src/component/service/add.vue:137 src/locales.js:488
 msgid "Account created"
 msgstr "Rekening geskep"
 
 #: src/component/user/remove/dialog.vue:63 src/component/service/remove.vue:74
-#: src/locales.js:466
+#: src/locales.js:490
 msgid "Account deleted"
 msgstr "Rekening is uitgevee"
 
-#: src/locales.js:411
+#: src/locales.js:435
 msgid "Account not found"
 msgstr "Rekening nie gevind nie"
 
@@ -196,7 +196,7 @@ msgstr "Rekening nie gevind nie"
 msgid "Account restored"
 msgstr "Rekening is teruggestel"
 
-#: src/locales.js:465
+#: src/locales.js:489
 msgid "Account saved"
 msgstr "Rekening gestoor"
 
@@ -204,7 +204,7 @@ msgstr "Rekening gestoor"
 #: src/component/navigation.vue:196 src/component/navigation.vue:461
 #: src/page/cluster/nodes.vue:92 src/component/client/edit/dialog.vue:56
 #: src/page/admin/clients.vue:85 src/page/admin/clients.vue:218
-#: src/locales.js:359
+#: src/locales.js:383
 msgid "Accounts"
 msgstr "Rekeninge"
 
@@ -226,15 +226,15 @@ msgstr "Aksies"
 msgid "Activate"
 msgstr "Aktiveer"
 
-#: src/locales.js:237
+#: src/locales.js:261
 msgid "Activate to remove sorting."
 msgstr "Aktiveer om sortering te verwyder."
 
-#: src/locales.js:239
+#: src/locales.js:263
 msgid "Activate to sort ascending."
 msgstr "Aktiveer om stygend te sorteer."
 
-#: src/locales.js:238
+#: src/locales.js:262
 msgid "Activate to sort descending."
 msgstr "Aktiveer om dalend te sorteer."
 
@@ -243,7 +243,7 @@ msgid "Activation Code"
 msgstr "Aktiverings kode"
 
 #: src/component/navigation.vue:280 src/component/navigation.vue:431
-#: src/page/admin.vue:88 src/locales.js:375
+#: src/page/admin.vue:88 src/locales.js:399
 msgid "Activity"
 msgstr "Aktiwiteit"
 
@@ -264,7 +264,7 @@ msgstr "Voeg %{s} by?"
 msgid "Add Account"
 msgstr "Voeg rekening"
 
-#: src/page/albums.vue:49 src/page/albums.vue:165
+#: src/page/albums.vue:53 src/page/albums.vue:149
 msgid "Add Album"
 msgstr "Voeg album by"
 
@@ -295,7 +295,7 @@ msgstr "Voeg 'n titel by"
 msgid "Add person?"
 msgstr "Voeg persoon by?"
 
-#: src/page/albums.vue:248
+#: src/page/albums.vue:232
 msgid "Add pictures from search results by selecting them."
 msgstr "Voeg fotos by die soekresultate deur dit te kies."
 
@@ -337,7 +337,7 @@ msgid "Adjust Location"
 msgstr "Pas Ligging aan"
 
 #: src/model/cluster-instance.js:28 src/options/admin.js:35
-#: src/common/util.js:1021 src/options/auth.js:6
+#: src/common/util.js:1015 src/options/auth.js:6
 msgid "Admin"
 msgstr "admin"
 
@@ -345,15 +345,15 @@ msgstr "admin"
 msgid "Advanced"
 msgstr "Gevorderd"
 
-#: src/options/options.js:439
+#: src/options/options.js:453
 msgid "After 1 day"
 msgstr "Na 1 dag"
 
-#: src/options/options.js:440
+#: src/options/options.js:454
 msgid "After 3 days"
 msgstr "Na 3 dae"
 
-#: src/options/options.js:441
+#: src/options/options.js:455
 msgid "After 7 days"
 msgstr "Na 7 dae"
 
@@ -361,23 +361,23 @@ msgstr "Na 7 dae"
 msgid "After entering your password for confirmation, you can set up two-factor authentication with a compatible authenticator app or device:"
 msgstr "Nadat u u wagwoord ingevoer het vir bevestiging, kan u twee-faktor-verifikasie met 'n versoenbare verifikasie-toepassing of -toestel opstel:"
 
-#: src/options/options.js:443
+#: src/options/options.js:457
 msgid "After one month"
 msgstr "Na een maand"
 
-#: src/options/options.js:445
+#: src/options/options.js:459
 msgid "After one year"
 msgstr "Na een jaar"
 
-#: src/page/albums.vue:155
+#: src/page/albums.vue:139
 msgid "After selecting pictures from search results, you can add them to an album using the context menu."
 msgstr "Nadat u fotos uit soekresultate gekies het, kan u dit aan 'n album voeg deur die kontekskieslys te gebruik."
 
-#: src/options/options.js:444
+#: src/options/options.js:458
 msgid "After two months"
 msgstr "Na twee maande"
 
-#: src/options/options.js:442
+#: src/options/options.js:456
 msgid "After two weeks"
 msgstr "Na twee weke"
 
@@ -385,7 +385,7 @@ msgstr "Na twee weke"
 msgid "Album"
 msgstr "Album"
 
-#: src/locales.js:455
+#: src/locales.js:479
 msgid "Album %s deleted"
 msgstr "Album %s uitgevee"
 
@@ -393,47 +393,47 @@ msgstr "Album %s uitgevee"
 msgid "Album Backups"
 msgstr "Album Rugsteun"
 
-#: src/locales.js:456
+#: src/locales.js:480
 msgid "Album contents cloned"
 msgstr "Albuminhoud gekloon"
 
-#: src/locales.js:453 src/page/albums.vue:1202
+#: src/locales.js:477 src/page/albums.vue:1225
 msgid "Album created"
 msgstr "Album geskep"
 
-#: src/page/album/photos.vue:678
+#: src/page/album/photos.vue:687
 msgid "Album deleted"
 msgstr "Album uitgevee"
 
-#: src/locales.js:416
+#: src/locales.js:440
 msgid "Album not found"
 msgstr "Album nie gevind nie"
 
-#: src/locales.js:454
+#: src/locales.js:478
 msgid "Album saved"
 msgstr "Album gestoor"
 
 #: src/app/routes.js:346 src/component/album/toolbar.vue:118
 #: src/component/lightbox/sidebar.vue:286 src/component/navigation.vue:197
 #: src/component/navigation.vue:734 src/component/photo/batch-edit.vue:428
-#: src/component/photo/edit/info.vue:107 src/options/options.js:261
+#: src/component/photo/edit/info.vue:107 src/options/options.js:275
 #: src/page/settings/collections.vue:113 src/page/settings/general.vue:81
 msgid "Albums"
 msgstr "Albums"
 
-#: src/component/album/clipboard.vue:194 src/locales.js:492
+#: src/component/album/clipboard.vue:194 src/locales.js:516
 msgid "Albums deleted"
 msgstr "Albums uitgevee"
 
-#: src/locales.js:248
+#: src/locales.js:272
 msgid "All"
 msgstr "Almal"
 
-#: src/page/albums.vue:941
+#: src/page/albums.vue:931
 msgid "All %{n} albums loaded"
 msgstr "Alle %{n} albums gelaai"
 
-#: src/page/labels.vue:745
+#: src/page/labels.vue:718
 msgid "All %{n} labels loaded"
 msgstr "Alle %{n} etikette is gelaai"
 
@@ -441,32 +441,36 @@ msgstr "Alle %{n} etikette is gelaai"
 msgid "All %{n} people loaded"
 msgstr "Alle %{n} mense is gelaai"
 
-#: src/component/photo/toolbar.vue:367
+#: src/component/photo/toolbar.vue:405
 msgid "All Cameras"
 msgstr "Alle kameras"
 
-#: src/component/photo/toolbar.vue:370 src/page/albums.vue:343
-#: src/page/albums.vue:555
+#: src/component/photo/toolbar.vue:408 src/page/albums.vue:331
+#: src/page/albums.vue:539
 msgid "All Categories"
 msgstr "Alle kategorieë"
 
-#: src/component/photo/toolbar.vue:369
+#: src/component/photo/toolbar.vue:407
 msgid "All Colors"
 msgstr "Alle kleure"
 
-#: src/component/photo/toolbar.vue:366
+#: src/component/photo/toolbar.vue:404
 msgid "All Countries"
 msgstr "Alle lande"
 
-#: src/component/photo/toolbar.vue:368
+#: src/component/photo/toolbar.vue:406
 msgid "All Lenses"
 msgstr "Alle lense"
 
-#: src/component/photo/toolbar.vue:371
+#: src/component/photo/toolbar.vue:459
+msgid "All Media"
+msgstr "Alle media"
+
+#: src/component/photo/toolbar.vue:409
 msgid "All Months"
 msgstr "Alle Maande"
 
-#: src/component/photo/toolbar.vue:372 src/page/albums.vue:397
+#: src/component/photo/toolbar.vue:410 src/page/albums.vue:386
 msgid "All Years"
 msgstr "Alle Jare"
 
@@ -539,13 +543,13 @@ msgstr "Hoogte"
 msgid "Altitude (m)"
 msgstr "Hoogte (m)"
 
-#: src/app/routes.js:427 src/common/util.js:961
+#: src/app/routes.js:427 src/common/util.js:955
 #: src/component/photo/batch-edit.vue:68 src/component/photo/batch-edit.vue:127
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
 #: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
-#: src/component/photo/view/mosaic.vue:68 src/options/options.js:368
+#: src/component/photo/view/mosaic.vue:68 src/options/options.js:382
 msgid "Animated"
 msgstr "Geanimeerde"
 
@@ -562,11 +566,11 @@ msgid "Any private photos and videos remain private and won't be shared."
 msgstr "Enige privaat foto's en video's bly privaat en sal nie gedeel word nie."
 
 #: src/page/admin/sessions.vue:134 src/component/cluster/node/overview.vue:23
-#: src/page/admin/sessions.vue:174 src/locales.js:381 src/options/auth.js:49
+#: src/page/admin/sessions.vue:174 src/locales.js:405 src/options/auth.js:49
 msgid "Application"
 msgstr "Toepassing"
 
-#: src/locales.js:382
+#: src/locales.js:406
 msgid "Applications"
 msgstr "Toepassings"
 
@@ -585,7 +589,7 @@ msgstr "Keur veranderinge goed en stoor dit"
 msgid "Apps and Devices"
 msgstr "Toepassings en toestelle"
 
-#: src/app/routes.js:458 src/component/navigation.vue:183
+#: src/app/routes.js:467 src/component/navigation.vue:183
 #: src/page/settings/general.vue:335
 msgctxt "Noun"
 msgid "Archive"
@@ -646,12 +650,12 @@ msgstr "Kunstenaar"
 msgid "Aspect Ratio"
 msgstr "Aspekverhouding"
 
-#: src/locales.js:365
+#: src/locales.js:389
 msgid "Attributes"
 msgstr "Eienskappe"
 
-#: src/app/routes.js:420 src/common/util.js:959
-#: src/component/navigation.vue:254 src/options/options.js:364
+#: src/app/routes.js:420 src/common/util.js:953
+#: src/component/navigation.vue:254 src/options/options.js:378
 msgid "Audio"
 msgstr "Oudio"
 
@@ -666,11 +670,11 @@ msgstr "Oudio"
 #: src/page/admin/sessions.vue:154 src/page/admin/sessions.vue:297
 #: src/page/admin/users.vue:306 src/component/user/edit/dialog.vue:192
 #: src/page/admin/sessions.vue:295 src/page/admin/users.vue:290
-#: src/locales.js:360
+#: src/locales.js:384
 msgid "Authentication"
 msgstr "Stawing"
 
-#: src/common/util.js:981
+#: src/common/util.js:975
 msgid "Auto"
 msgstr "Outo"
 
@@ -691,7 +695,7 @@ msgstr "Terug na bo"
 msgid "Backup"
 msgstr "Ondersteuning"
 
-#: src/locales.js:219
+#: src/locales.js:243
 msgid "Badge"
 msgstr "Kenteken"
 
@@ -704,7 +708,7 @@ msgstr "Kenteken"
 msgid "Base Path"
 msgstr "Basispad"
 
-#: src/common/util.js:1015
+#: src/common/util.js:1009
 msgid "Batch"
 msgstr "Groep"
 
@@ -736,24 +740,24 @@ msgstr "Bio"
 msgid "Birth Date"
 msgstr "Geboortedatum"
 
-#: src/options/options.js:464
+#: src/options/options.js:478
 msgid "Black"
 msgstr "Swart"
 
-#: src/options/options.js:460
+#: src/options/options.js:474
 msgid "Blue"
 msgstr "Blou"
 
-#: src/options/options.js:461
+#: src/options/options.js:475
 msgid "Brown"
 msgstr "Bruin"
 
-#: src/component/photo/edit/files.vue:115 src/component/photo/toolbar.vue:91
+#: src/component/photo/edit/files.vue:115 src/component/photo/toolbar.vue:124
 #: src/component/upload/dialog.vue:46
 msgid "Browse"
 msgstr "Snuffel"
 
-#: src/locales.js:305
+#: src/locales.js:329
 msgid "Browse Files"
 msgstr "Blaai deur lêers"
 
@@ -761,11 +765,11 @@ msgstr "Blaai deur lêers"
 msgid "Browse Pictures"
 msgstr "Blaai deur prente"
 
-#: src/options/options.js:470
+#: src/options/options.js:484
 msgid "Bug Report"
 msgstr "Fout verslag"
 
-#: src/locales.js:443
+#: src/locales.js:467
 msgid "Busy, please try again later"
 msgstr "Besig, probeer asseblief later weer"
 
@@ -778,14 +782,14 @@ msgid "By using the software and services we provide, you agree to our terms of 
 msgstr "Deur die sagteware en dienste wat ons verskaf te gebruik, stem jy in tot ons diensbepalings, privaatheidsbeleid en gedragskode."
 
 #: src/app/routes.js:359 src/component/navigation.vue:396
-#: src/options/options.js:267 src/page/settings/collections.vue:173
+#: src/options/options.js:281 src/page/settings/collections.vue:173
 #: src/page/settings/general.vue:156
 msgid "Calendar"
 msgstr "Kalender"
 
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
-#: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:129
+#: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
 #: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "Kamera"
@@ -794,7 +798,7 @@ msgstr "Kamera"
 msgid "Camera Serial"
 msgstr "Kamerareeks"
 
-#: src/locales.js:414
+#: src/locales.js:438
 msgid "Camera not found"
 msgstr "Kamera nie gevind nie"
 
@@ -802,13 +806,13 @@ msgstr "Kamera nie gevind nie"
 msgid "Can't access your authenticator app or device?"
 msgstr "Kan jy nie toegang tot jou verifikasieprogram of toestel kry nie?"
 
-#: src/page/album/photos.vue:403 src/page/photos.vue:537
+#: src/page/album/photos.vue:403 src/page/photos.vue:536
 msgid "Can't load more, limit reached"
 msgstr "Kan nie meer laai nie, limiet bereik"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1212 src/page/albums.vue:1228 src/page/labels.vue:642
-#: src/page/labels.vue:662 src/page/library/browse.vue:331
+#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
 #: src/page/people/recognized.vue:526
@@ -840,17 +844,17 @@ msgstr "Kan nie meer items kies nie"
 #: src/component/service/upload.vue:57 src/component/settings/apps.vue:157
 #: src/component/settings/passcode.vue:107
 #: src/component/settings/passcode.vue:148
-#: src/component/settings/password.vue:91 src/locales.js:225
+#: src/component/settings/password.vue:91 src/locales.js:249
 #: src/page/auth/login.vue:133 src/page/connect.vue:36
 #: src/page/library/import.vue:61 src/page/library/index.vue:61
 msgid "Cancel"
 msgstr "Kanselleer"
 
-#: src/common/util.js:1199 src/common/util.js:1206
+#: src/common/util.js:1193 src/common/util.js:1200
 msgid "Cannot copy to clipboard"
 msgstr "Kan nie na knipbord kopieer nie"
 
-#: src/common/util.js:1003 src/component/lightbox/sidebar.vue:808
+#: src/common/util.js:997 src/component/lightbox/sidebar.vue:808
 #: src/component/photo/batch-edit.vue:175
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
@@ -859,11 +863,11 @@ msgstr "Kan nie na knipbord kopieer nie"
 msgid "Caption"
 msgstr "Byskrif"
 
-#: src/component/photo/toolbar.vue:398 src/component/photo/toolbar.vue:404
+#: src/component/photo/toolbar.vue:438
 msgid "Cards"
 msgstr "Kaarte"
 
-#: src/locales.js:285
+#: src/locales.js:309
 msgid "Carousel slide {0} of {1}"
 msgstr "Karrouselskyfie {0} van {1}"
 
@@ -871,8 +875,8 @@ msgstr "Karrouselskyfie {0} van {1}"
 msgid "Cast"
 msgstr "Spelerspan"
 
-#: src/component/album/edit/dialog.vue:59 src/component/photo/toolbar.vue:260
-#: src/page/albums.vue:87
+#: src/component/album/edit/dialog.vue:59 src/component/photo/toolbar.vue:291
+#: src/page/albums.vue:91
 msgid "Category"
 msgstr "Kategorie"
 
@@ -909,7 +913,7 @@ msgstr "Verander privaat vlag"
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
 #: src/component/photo/batch-edit.vue:1467
-#: src/component/photo/edit/details.vue:670 src/locales.js:399
+#: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
 msgstr "Veranderinge kon nie gestoor word nie"
@@ -927,7 +931,7 @@ msgstr "Veranderinge kon nie gestoor word nie"
 #: src/component/photo/batch-edit.vue:1499
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
 #: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:452 src/page/albums.vue:1205 src/page/people/new.vue:814
+#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -950,7 +954,7 @@ msgstr "Kies 'n instansie om voort te gaan:"
 msgid "Chroma"
 msgstr "Chroma"
 
-#: src/page/library/index.vue:251
+#: src/page/library/index.vue:254
 msgid "Cleaning index and cache"
 msgstr "Skoonmaak indeks en kas"
 
@@ -964,7 +968,7 @@ msgstr "Maak skoon"
 msgid "Clear"
 msgstr "Klaar"
 
-#: src/locales.js:293
+#: src/locales.js:317
 msgid "Clear {0}"
 msgstr "Vee {0} uit"
 
@@ -1000,7 +1004,7 @@ msgstr "Kliënte"
 #: src/component/photo/edit/details.vue:381
 #: src/component/photo/edit/details.vue:386
 #: src/component/photo/export/dialog.vue:19
-#: src/component/photo/export/dialog.vue:92 src/component/photo/toolbar.vue:94
+#: src/component/photo/export/dialog.vue:92 src/component/photo/toolbar.vue:127
 #: src/component/settings/apps.vue:91 src/component/settings/apps.vue:216
 #: src/component/settings/connected-apps.vue:65
 #: src/component/settings/passcode.vue:67
@@ -1008,7 +1012,7 @@ msgstr "Kliënte"
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
 #: src/component/share/dialog.vue:114 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:119
-#: src/locales.js:221 src/page/library/errors.vue:105
+#: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
 msgstr "Naby"
 
@@ -1033,7 +1037,7 @@ msgstr "Kodek"
 msgid "Collections"
 msgstr "Versamelings"
 
-#: src/component/photo/toolbar.vue:240
+#: src/component/photo/toolbar.vue:271
 msgid "Color"
 msgstr "Kleur"
 
@@ -1097,12 +1101,12 @@ msgstr "Kontakbesonderhede"
 msgid "Contact Us"
 msgstr "Kontak Ons"
 
-#: src/page/albums.vue:255 src/page/labels.vue:112
+#: src/page/albums.vue:239 src/page/labels.vue:116
 #: src/page/people/recognized.vue:140
 msgid "Contains %{n} pictures."
 msgstr "Bevat %{n} fotos."
 
-#: src/page/albums.vue:252 src/page/labels.vue:109
+#: src/page/albums.vue:236 src/page/labels.vue:113
 #: src/page/people/recognized.vue:137
 msgid "Contains one picture."
 msgstr "Bevat een foto."
@@ -1128,11 +1132,11 @@ msgstr "Gaan voort met %{s}"
 msgid "Contributor"
 msgstr "Bydraer"
 
-#: src/page/library/index.vue:261
+#: src/page/library/index.vue:264
 msgid "Converting"
 msgstr "Omskakeling"
 
-#: src/common/util.js:1192
+#: src/common/util.js:1186
 msgid "Copied to clipboard"
 msgstr "Gekopieer na knipbord"
 
@@ -1147,7 +1151,7 @@ msgstr "Kopieer"
 msgid "Copy the new client secret and keep it in a safe place, as you will not be able to see it again:"
 msgstr "Kopieer die nuwe kliëntgeheim en bêre dit op 'n veilige plek, want jy sal dit nie weer kan sien nie:"
 
-#: src/locales.js:477
+#: src/locales.js:501
 msgid "Copying files from %s"
 msgstr "Kopieer lêers van %s"
 
@@ -1159,11 +1163,11 @@ msgstr "Kopieer lêers van %s"
 msgid "Copyright"
 msgstr "Kopiereg"
 
-#: src/locales.js:400
+#: src/locales.js:424
 msgid "Could not be deleted"
 msgstr "Kan nie verwyder word nie"
 
-#: src/locales.js:431
+#: src/locales.js:455
 msgid "Could not connect, please try again"
 msgstr "Kon nie koppel nie, probeer asseblief weer"
 
@@ -1176,7 +1180,7 @@ msgid "Couldn't find anything."
 msgstr "Kon niks kry nie."
 
 #: src/page/settings/account.vue:382 src/component/photo/batch-edit.vue:293
-#: src/component/photo/edit/details.vue:160 src/component/photo/toolbar.vue:108
+#: src/component/photo/edit/details.vue:160 src/component/photo/toolbar.vue:158
 #: src/page/settings/account.vue:299
 msgid "Country"
 msgstr "Land"
@@ -1207,11 +1211,11 @@ msgstr "Skep indeks rugsteun gebaseer op die gekonfigureerde skedule."
 msgid "Created"
 msgstr "Geskep"
 
-#: src/page/library/index.vue:267
+#: src/page/library/index.vue:270
 msgid "Creating thumbnails for"
 msgstr "Skep duimnaels vir"
 
-#: src/options/options.js:507
+#: src/options/options.js:521
 msgid "Current Name"
 msgstr "Huidiglike naam"
 
@@ -1224,15 +1228,15 @@ msgstr "huidige Sleutelwoord"
 msgid "Custom"
 msgstr "Pasgemaak"
 
-#: src/options/options.js:459
+#: src/options/options.js:473
 msgid "Cyan"
 msgstr "Siaan"
 
-#: src/options/options.js:432
+#: src/options/options.js:446
 msgid "Daily"
 msgstr "Daagliks"
 
-#: src/component/cluster/node/overview.vue:74 src/locales.js:354
+#: src/component/cluster/node/overview.vue:74 src/locales.js:378
 msgid "Database"
 msgstr "Databasis"
 
@@ -1240,7 +1244,7 @@ msgstr "Databasis"
 msgid "Database Backups"
 msgstr "Rugsteun van databasis"
 
-#: src/locales.js:355
+#: src/locales.js:379
 msgid "Databases"
 msgstr "Databasisse"
 
@@ -1265,12 +1269,12 @@ msgstr "Ontfout logs"
 #: src/page/admin/sessions.vue:258 src/page/admin/users.vue:249
 #: src/page/admin/groups.vue:35 src/page/admin/sessions.vue:373
 #: src/page/admin/users.vue:448 src/page/admin/sessions.vue:371
-#: src/page/admin/users.vue:392 src/common/util.js:983
+#: src/page/admin/users.vue:392 src/common/util.js:977
 #: src/component/photo/edit/info.vue:23 src/model/session.js:42
-#: src/model/user.js:365 src/options/auth.js:43 src/options/auth.js:44
-#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:256
-#: src/options/options.js:259 src/options/options.js:299
-#: src/options/options.js:383 src/options/themes.js:863
+#: src/model/user.js:396 src/options/auth.js:43 src/options/auth.js:44
+#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:270
+#: src/options/options.js:273 src/options/options.js:313
+#: src/options/options.js:397 src/options/themes.js:863
 msgid "Default"
 msgstr "Verstek"
 
@@ -1290,7 +1294,7 @@ msgstr "Verstek gids"
 #: src/component/label/delete/dialog.vue:22
 #: src/component/photo/clipboard.vue:132 src/component/photo/edit/files.vue:103
 #: src/component/service/remove.vue:22 src/component/settings/apps.vue:198
-#: src/component/share/dialog.vue:86 src/locales.js:344
+#: src/component/share/dialog.vue:86 src/locales.js:368
 #: src/page/services.vue:67 src/page/settings/general.vue:350
 msgid "Delete"
 msgstr "Vee uit"
@@ -1299,11 +1303,11 @@ msgstr "Vee uit"
 msgid "Delete Album"
 msgstr "Vee Album Uit"
 
-#: src/component/photo/toolbar.vue:80 src/page/library/errors.vue:35
+#: src/component/photo/toolbar.vue:113 src/page/library/errors.vue:35
 msgid "Delete All"
 msgstr "Vee alles uit"
 
-#: src/component/photo/toolbar.vue:284 src/page/library/errors.vue:80
+#: src/component/photo/toolbar.vue:315 src/page/library/errors.vue:80
 msgid "Delete all?"
 msgstr "Vee alles uit?"
 
@@ -1316,7 +1320,7 @@ msgid "Deny"
 msgstr "Weier"
 
 #: src/component/album/edit/dialog.vue:46
-#: src/component/photo/batch-edit.vue:155 src/page/albums.vue:244
+#: src/component/photo/batch-edit.vue:155 src/page/albums.vue:228
 msgid "Description"
 msgstr "Beskrywing"
 
@@ -1360,7 +1364,7 @@ msgstr "Deaktiveer FFmpeg"
 msgid "Disable Faces"
 msgstr "Deaktiveer Gesigte"
 
-#: src/common/map.js:133
+#: src/common/map.js:150
 msgid "Disable Globe"
 msgstr "Skakel Globe uit"
 
@@ -1380,7 +1384,7 @@ msgstr "Deaktiveer Plekke"
 msgid "Disable RawTherapee"
 msgstr "Deaktiveer RawTherapee"
 
-#: src/common/map.js:140
+#: src/common/map.js:157
 msgid "Disable Terrain"
 msgstr "Skakel terrein uit"
 
@@ -1445,12 +1449,12 @@ msgstr "Verwerp ongespaarde veranderinge?"
 msgid "Disconnect"
 msgstr "Ontkoppel"
 
-#: src/app/routes.js:749 src/app/routes.js:756 src/app/routes.js:763
-#: src/app/routes.js:770
+#: src/app/routes.js:758 src/app/routes.js:765 src/app/routes.js:772
+#: src/app/routes.js:779
 msgid "Discover"
 msgstr "Ontdek"
 
-#: src/locales.js:222
+#: src/locales.js:246
 msgid "Dismiss"
 msgstr "Verwerp"
 
@@ -1463,7 +1467,7 @@ msgstr "Verwerp"
 #: src/component/user/edit/dialog.vue:96 src/component/user/edit/dialog.vue:97
 #: src/page/admin/users.vue:300 src/page/settings/account.vue:76
 #: src/page/settings/account.vue:78 src/page/admin/users.vue:287
-#: src/locales.js:348 src/page/settings/account.vue:64
+#: src/locales.js:372 src/page/settings/account.vue:64
 #: src/page/settings/account.vue:66
 msgid "Display Name"
 msgstr "Vertoon Naam"
@@ -1476,11 +1480,11 @@ msgstr "Wys prentbyskrifte in soekresultate."
 msgid "Display picture titles in search results."
 msgstr "Wys prenttitels in soekresultate."
 
-#: src/common/util.js:965 src/component/photo/export/dialog.vue:273
+#: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
 #: src/component/photo/view/cards.vue:239
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
-#: src/options/options.js:376
+#: src/options/options.js:390
 msgid "Document"
 msgstr "Dokument"
 
@@ -1542,15 +1546,15 @@ msgstr "Aflaai begin na transkodering."
 msgid "Downloading…"
 msgstr "Laai tans af …"
 
-#: src/locales.js:303
+#: src/locales.js:327
 msgid "Drag and drop files here"
 msgstr "Sleep en los lêers hier"
 
-#: src/common/map.js:136
+#: src/common/map.js:153
 msgid "Drag to rotate the map, click to reset north"
 msgstr "Sleep om die kaart te draai, klik om noord te herstel"
 
-#: src/component/cluster/node/overview.vue:79 src/locales.js:371
+#: src/component/cluster/node/overview.vue:79 src/locales.js:395
 msgid "Driver"
 msgstr "Bestuurder"
 
@@ -1601,7 +1605,7 @@ msgstr "Redigeer rekening"
 msgid "Edit Client"
 msgstr "Redigeer kliënt"
 
-#: src/component/photo/edit/dialog.vue:170
+#: src/component/photo/edit/dialog.vue:174
 msgid "Edit Photo"
 msgstr "Redigeer foto"
 
@@ -1621,11 +1625,11 @@ msgstr "Geredigeer"
 msgid "Email"
 msgstr "E-pos"
 
-#: src/common/map.js:132
+#: src/common/map.js:149
 msgid "Enable Globe"
 msgstr "Aktiveer Globe"
 
-#: src/common/map.js:139
+#: src/common/map.js:156
 msgid "Enable Terrain"
 msgstr "Aktiveer terrein"
 
@@ -1661,15 +1665,15 @@ msgstr "Aktiveer RAW-omskakelaarvoorinstellings. Kan prestasie verminder."
 msgid "Enabling two-factor authentication means that you will need a randomly generated verification code to log in, so even if someone gains access to your password, they will not be able to access your account."
 msgstr "Om tweefaktor-verifikasie te aktiveer beteken dat jy 'n lukraak gegenereerde verifikasiekode sal benodig om aan te meld, so selfs al kry iemand toegang tot jou wagwoord, sal hulle nie toegang tot jou rekening kan kry nie."
 
-#: src/locales.js:372
+#: src/locales.js:396
 msgid "Engine"
 msgstr "Enjin"
 
-#: src/locales.js:265 src/locales.js:267
+#: src/locales.js:289 src/locales.js:291
 msgid "Enter date"
 msgstr "Voer datum in"
 
-#: src/locales.js:262
+#: src/locales.js:286
 msgid "Enter dates"
 msgstr "Voer datums in"
 
@@ -1681,7 +1685,7 @@ msgstr "Voer itemnaam in..."
 msgid "Enter the code generated by your authenticator app:"
 msgstr "Voer die kode in wat deur jou authenticator-toepassing gegenereer word:"
 
-#: src/common/api.js:170 src/locales.js:296 src/locales.js:432
+#: src/common/api.js:170 src/locales.js:320 src/locales.js:456
 msgid "Enter verification code"
 msgstr "Tik verifikasiekode"
 
@@ -1689,7 +1693,7 @@ msgstr "Tik verifikasiekode"
 msgid "Enter your password to confirm the action and continue:"
 msgstr "Voer jou wagwoord in om die handeling te bevestig en gaan voort:"
 
-#: src/locales.js:410
+#: src/locales.js:434
 msgid "Entity not found"
 msgstr "Entiteit nie gevind nie"
 
@@ -1698,11 +1702,11 @@ msgstr "Entiteit nie gevind nie"
 msgid "Error"
 msgstr "Fout"
 
-#: src/app/routes.js:547 src/component/navigation.vue:511
+#: src/app/routes.js:556 src/component/navigation.vue:511
 msgid "Errors"
 msgstr "Foute"
 
-#: src/common/util.js:985
+#: src/common/util.js:979
 msgid "Estimate"
 msgstr "Skat"
 
@@ -1714,7 +1718,7 @@ msgstr "Skat liggings"
 msgid "Estimate the approximate location of pictures without GPS coordinates."
 msgstr "Skat die benaderde ligging van prente sonder GPS-koördinate."
 
-#: src/options/options.js:433
+#: src/options/options.js:447
 msgid "Every two days"
 msgstr "Elke twee dae"
 
@@ -1726,7 +1730,7 @@ msgstr "Sluit versteekte uit"
 msgid "ExifTool is required for full support of XMP metadata, videos and Live Photos."
 msgstr "Metadata-onttrekking met ExifTool word vereis vir volledige video-, regstreekse foto- en XMP-ondersteuning."
 
-#: src/common/map.js:129
+#: src/common/map.js:146
 msgid "Exit Fullscreen"
 msgstr "Voltooi volskerm"
 
@@ -1779,7 +1783,7 @@ msgstr "FPS"
 msgid "Face"
 msgstr "Gesig"
 
-#: src/locales.js:419
+#: src/locales.js:443
 msgid "Face not found"
 msgstr "Gesig nie gevind nie"
 
@@ -1791,11 +1795,11 @@ msgstr "Gesigte"
 msgid "Failed"
 msgstr "Misluk"
 
-#: src/locales.js:429
+#: src/locales.js:453
 msgid "Failed creating file, please check permissions"
 msgstr "Kon nie lêer skep nie. Gaan asseblief toestemmings na"
 
-#: src/locales.js:430
+#: src/locales.js:454
 msgid "Failed creating folder, please check permissions"
 msgstr "Kon nie vouer skep nie. Gaan asseblief toestemmings na"
 
@@ -1807,7 +1811,7 @@ msgstr "Kon nie skakel verwyder nie"
 msgid "Failed to connect account."
 msgstr "Kon nie rekening koppel nie."
 
-#: src/locales.js:439
+#: src/locales.js:463
 msgid "Failed to create zip file"
 msgstr "Kon nie zip-lêer skep nie"
 
@@ -1868,7 +1872,7 @@ msgstr "Kon nie skakel opdateer nie"
 msgid "Family Name"
 msgstr "Van"
 
-#: src/options/options.js:281
+#: src/options/options.js:295
 msgid "Fast"
 msgstr "Vinnig"
 
@@ -1880,17 +1884,16 @@ msgstr "Vinnig"
 msgid "Favorite"
 msgstr "Gunsteling"
 
-#: src/app/routes.js:392 src/component/navigation.vue:316
-#: src/options/options.js:265 src/page/albums.vue:401
-#: src/page/settings/general.vue:96
+#: src/app/routes.js:392 src/common/sort.js:29 src/component/navigation.vue:316
+#: src/options/options.js:279 src/page/settings/general.vue:96
 msgid "Favorites"
 msgstr "Gunstelinge"
 
-#: src/options/options.js:469
+#: src/options/options.js:483
 msgid "Feature Request"
 msgstr "Kenmerkversoek"
 
-#: src/locales.js:435
+#: src/locales.js:459
 msgid "Feature disabled"
 msgstr "Eienskap gedeaktiveer"
 
@@ -1898,16 +1901,16 @@ msgstr "Eienskap gedeaktiveer"
 msgid "Features"
 msgstr "Kenmerke"
 
-#: src/options/options.js:493
+#: src/options/options.js:507
 msgid "Female"
 msgstr "Vroulik"
 
-#: src/common/util.js:987 src/component/lightbox/sidebar.vue:1106
+#: src/common/util.js:981 src/component/lightbox/sidebar.vue:1106
 #: src/component/photo/edit/info.vue:94 src/model/file.js:278
 msgid "File"
 msgstr "lêer"
 
-#: src/app/routes.js:516
+#: src/app/routes.js:525
 msgid "File Browser"
 msgstr "Lêerblaaier"
 
@@ -1915,33 +1918,33 @@ msgstr "Lêerblaaier"
 msgid "File Conversion"
 msgstr "Lêer-omskakeling"
 
-#: src/component/photo/batch-edit.vue:621
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
 #: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
-#: src/options/options.js:520
+#: src/options/options.js:534
 msgid "File Name"
 msgstr "Lêernaam"
 
-#: src/options/options.js:521
+#: src/common/sort.js:9 src/options/options.js:535
 msgid "File Size"
 msgstr "Lêergrootte"
 
-#: src/locales.js:458
+#: src/locales.js:482
 msgid "File deleted"
 msgstr "Lêer uitgevee"
 
-#: src/locales.js:403
+#: src/common/download.js:56 src/locales.js:427
 msgid "File not found"
 msgstr "Lêer nie gevind nie"
 
-#: src/locales.js:457
+#: src/locales.js:481
 msgid "File removed from stack"
 msgstr "Lêer verwyder uit stapel"
 
-#: src/locales.js:404
+#: src/locales.js:428
 msgid "File too large"
 msgstr "Lêer te groot"
 
-#: src/locales.js:484
+#: src/locales.js:508
 msgid "File uploaded"
 msgstr "Lêer opgelaai"
 
@@ -1959,11 +1962,11 @@ msgstr "Lêers"
 msgid "Files with sequential names like 'IMG_1234 (2)' and 'IMG_1234 (3)' belong to the same picture."
 msgstr "Lêers met opeenvolgende name soos 'IMG_1234 (2)' en 'IMG_1234 (3)' behoort aan dieselfde prent."
 
-#: src/common/map.js:130
+#: src/common/map.js:147
 msgid "Find My Location"
 msgstr "Vind my ligging"
 
-#: src/locales.js:251 src/locales.js:319
+#: src/locales.js:275 src/locales.js:343
 msgid "First page"
 msgstr "Eerste bladsy"
 
@@ -1992,7 +1995,7 @@ msgid "Folder is empty"
 msgstr "Voer is leeg"
 
 #: src/app/routes.js:372 src/component/navigation.vue:463
-#: src/options/options.js:270 src/page/settings/collections.vue:128
+#: src/options/options.js:284 src/page/settings/collections.vue:128
 #: src/page/settings/general.vue:111
 msgid "Folders"
 msgstr "Dopsies"
@@ -2026,7 +2029,7 @@ msgstr "Volformaat-voorskou"
 msgid "Full-Size Preview (First Page)"
 msgstr "Volformaat-voorskou (Eerste bladsy)"
 
-#: src/common/map.js:128 src/component/lightbox.vue:1659
+#: src/common/map.js:145 src/component/lightbox.vue:1659
 #: src/component/lightbox.vue:1660
 msgid "Fullscreen"
 msgstr "Volskerm"
@@ -2047,7 +2050,7 @@ msgstr "Genereer voorskoue"
 msgid "Generated"
 msgstr "Gegenereer"
 
-#: src/component/photo/toolbar.vue:459
+#: src/component/photo/toolbar.vue:501
 msgid "Get Started"
 msgstr "Begin"
 
@@ -2072,19 +2075,19 @@ msgstr "Gaan na bladsy"
 msgid "Go to Page %{n}"
 msgstr "Gaan na bladsy %{n}"
 
-#: src/locales.js:317
+#: src/locales.js:341
 msgid "Go to page {0}"
 msgstr "Gaan na bladsy {0}"
 
-#: src/options/options.js:454
+#: src/options/options.js:468
 msgid "Gold"
 msgstr "Goud"
 
-#: src/options/options.js:457
+#: src/options/options.js:471
 msgid "Green"
 msgstr "Groen"
 
-#: src/options/options.js:463
+#: src/options/options.js:477
 msgid "Grey"
 msgstr "Grys"
 
@@ -2113,7 +2116,7 @@ msgstr "Hulp en ondersteuning"
 msgid "Hidden"
 msgstr "Versteek"
 
-#: src/app/routes.js:531
+#: src/app/routes.js:540
 msgid "Hidden Files"
 msgstr "Versteekte lêers"
 
@@ -2149,7 +2152,7 @@ msgstr "Versteek private items van globale aansigte terwyl hulle toeganklik bly 
 msgid "Hide the permanent scrollbar shown by some desktop browsers."
 msgstr "Verberg die permanente skroefbalk wat deur sommige lessenaarblaaiers gewys word."
 
-#: src/options/options.js:387
+#: src/options/options.js:401
 msgid "High"
 msgstr "Hoog"
 
@@ -2157,12 +2160,12 @@ msgstr "Hoog"
 msgid "High Dynamic Range (HDR)"
 msgstr "Hoë Dinamiese Omvang (HDR)"
 
-#: src/options/options.js:310
+#: src/options/options.js:324
 msgid "Hybrid"
 msgstr "Hibried"
 
 #: src/page/cluster/activity.vue:128 src/page/admin/activity.vue:127
-#: src/locales.js:377
+#: src/locales.js:401
 msgid "IP Address"
 msgstr "IP-adres"
 
@@ -2170,10 +2173,10 @@ msgstr "IP-adres"
 msgid "If you lose access to your authenticator app or device, you can use your recovery code to regain access to your account."
 msgstr "As jy toegang tot jou staafprogram of toestel verloor, kan jy jou terugstellingkode gebruik om weer toegang tot jou rekening te kry."
 
-#: src/common/util.js:951 src/common/util.js:993
+#: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:246 src/model/file.js:205
-#: src/options/options.js:348
+#: src/options/options.js:362
 msgid "Image"
 msgstr "Beeld"
 
@@ -2190,15 +2193,15 @@ msgstr "Invoer"
 msgid "Import Faces from XMP"
 msgstr "Voer gesigte vanaf XMP in"
 
-#: src/locales.js:470
+#: src/locales.js:494
 msgid "Import canceled"
 msgstr "Invoer is gekanselleer"
 
-#: src/locales.js:469
+#: src/locales.js:493
 msgid "Import completed in %d s"
 msgstr "Invoer voltooi in %d s"
 
-#: src/page/library/import.vue:205
+#: src/page/library/import.vue:207
 msgid "Import failed"
 msgstr "Invoer het misluk"
 
@@ -2215,7 +2218,7 @@ msgid "Importing files to originals…"
 msgstr "Voer tans lêers na oorspronklikes in …"
 
 #: src/component/photo/view/cards.vue:14 src/component/photo/view/list.vue:14
-#: src/component/photo/view/mosaic.vue:14 src/page/labels.vue:54
+#: src/component/photo/view/mosaic.vue:14 src/page/labels.vue:58
 #: src/page/library/browse.vue:35
 msgid "In case pictures you expect are missing, please rescan your library and wait until indexing has been completed."
 msgstr "Indien prente wat jy verwag ontbreek, skandeer asseblief jou biblioteek en wag totdat indeksering voltooi is."
@@ -2237,23 +2240,23 @@ msgstr "Vergroot stoorgrootte of vee lêers uit om voort te gaan."
 msgid "Index"
 msgstr "Indeks"
 
-#: src/page/library/index.vue:230 src/page/library/index.vue:236
+#: src/page/library/index.vue:233 src/page/library/index.vue:239
 msgid "Indexing"
 msgstr "Indeksering"
 
-#: src/locales.js:474
+#: src/locales.js:498
 msgid "Indexing canceled"
 msgstr "Indeksering gekanselleer"
 
-#: src/locales.js:471
+#: src/locales.js:495
 msgid "Indexing completed in %d s"
 msgstr "inhoudsopgawe voltooi in %d s"
 
-#: src/page/library/index.vue:212
+#: src/page/library/index.vue:214
 msgid "Indexing failed"
 msgstr "Kon nie indekseer nie"
 
-#: src/locales.js:473
+#: src/locales.js:497
 msgid "Indexing files in %s"
 msgstr "Indekseer lêers in %s"
 
@@ -2261,7 +2264,7 @@ msgstr "Indekseer lêers in %s"
 msgid "Indexing media and sidecar files…"
 msgstr "Indekseer tans media- en syspanlêers …"
 
-#: src/locales.js:472
+#: src/locales.js:496
 msgid "Indexing originals..."
 msgstr "Indekseer van oorspronklikes …"
 
@@ -2275,7 +2278,7 @@ msgid "Inherit"
 msgstr "Vererf"
 
 #: src/component/cluster/node/groups.vue:146 src/options/admin.js:37
-#: src/options/admin.js:38 src/locales.js:387 src/options/auth.js:14
+#: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
 msgstr "Instansie"
 
@@ -2289,11 +2292,11 @@ msgstr "Instantansie onbereikbaar. Probeer weer sodra dit weer aanlyn is."
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
-#: src/app/routes.js:261 src/locales.js:388
+#: src/app/routes.js:261 src/locales.js:412
 msgid "Instances"
 msgstr "Instansies"
 
-#: src/locales.js:447
+#: src/locales.js:471
 msgid "Insufficient storage"
 msgstr "Onvoldoende berging"
 
@@ -2325,7 +2328,7 @@ msgstr "Ongeldige adres"
 msgid "Invalid country"
 msgstr "Ongeldige land"
 
-#: src/locales.js:440
+#: src/locales.js:464
 msgid "Invalid credentials"
 msgstr "Ongeldige magtiging"
 
@@ -2334,11 +2337,11 @@ msgstr "Ongeldige magtiging"
 msgid "Invalid date"
 msgstr "Ongeldige datum"
 
-#: src/component/share/dialog.vue:205 src/locales.js:441
+#: src/component/share/dialog.vue:205 src/locales.js:465
 msgid "Invalid link"
 msgstr "Ongeldige skakel"
 
-#: src/locales.js:442
+#: src/locales.js:466
 msgid "Invalid name"
 msgstr "Ongeldige naam"
 
@@ -2347,11 +2350,11 @@ msgstr "Ongeldige naam"
 msgid "Invalid parameters"
 msgstr "Ongeldige parameters"
 
-#: src/locales.js:434
+#: src/locales.js:458
 msgid "Invalid password, please try again"
 msgstr "Ongeldige wagwoord, probeer asseblief weer"
 
-#: src/component/photo/edit/dialog.vue:294 src/model/thumb.js:272
+#: src/component/photo/edit/dialog.vue:298 src/model/thumb.js:272
 msgid "Invalid photo selected"
 msgstr "Ongeldige foto gekies"
 
@@ -2359,7 +2362,7 @@ msgstr "Ongeldige foto gekies"
 msgid "Invalid time"
 msgstr "Ongeldige tyd"
 
-#: src/locales.js:433
+#: src/locales.js:457
 msgid "Invalid verification code, please try again"
 msgstr "Ongeldige verifikasiekode, probeer asseblief weer"
 
@@ -2372,7 +2375,7 @@ msgstr "Dit is 'n eenmalige gebruikskode wat 2FA vir jou rekening sal deaktiveer
 msgid "Item"
 msgstr "Item"
 
-#: src/locales.js:247
+#: src/locales.js:271
 msgid "Items per page:"
 msgstr "Items per bladsy:"
 
@@ -2388,7 +2391,7 @@ msgstr "JPEG-groottelimiet: %{n}px"
 msgid "JPEGs and thumbnails are automatically rendered as needed."
 msgstr "JPEG's en duimnaels word outomaties weergegee soos nodig."
 
-#: src/common/util.js:1005
+#: src/common/util.js:999
 msgid "Keyword"
 msgstr "Sleutelwoord"
 
@@ -2407,24 +2410,24 @@ msgstr "LDAP/AD"
 msgid "Label"
 msgstr "Etiket"
 
-#: src/locales.js:413
+#: src/locales.js:437
 msgid "Label not found"
 msgstr "Merker nie gevind nie"
 
-#: src/locales.js:479
+#: src/locales.js:503
 msgid "Label saved"
 msgstr "Merkers gestoor"
 
-#: src/component/cluster/node/overview.vue:63 src/app/routes.js:562
+#: src/component/cluster/node/overview.vue:63 src/app/routes.js:571
 #: src/component/lightbox/sidebar.vue:351 src/component/navigation.vue:436
 #: src/component/photo/batch-edit.vue:444
 #: src/component/photo/edit/dialog.vue:50
-#: src/component/photo/edit/dialog.vue:53 src/locales.js:352
-#: src/options/options.js:269 src/page/settings/general.vue:186
+#: src/component/photo/edit/dialog.vue:53 src/locales.js:376
+#: src/options/options.js:283 src/page/settings/general.vue:186
 msgid "Labels"
 msgstr "Etikette"
 
-#: src/component/label/clipboard.vue:131 src/locales.js:478
+#: src/component/label/clipboard.vue:131 src/locales.js:502
 msgid "Labels deleted"
 msgstr "Merkers uitgevee"
 
@@ -2439,7 +2442,7 @@ msgid "Last Active"
 msgstr "Laas aktief"
 
 #: src/page/admin/users.vue:202 src/page/admin/users.vue:312
-#: src/page/admin/users.vue:296 src/locales.js:362
+#: src/page/admin/users.vue:296 src/locales.js:386
 msgid "Last Login"
 msgstr "Laaste aanmelding"
 
@@ -2452,7 +2455,7 @@ msgstr "Laaste sinkronisering"
 msgid "Last Used"
 msgstr "Laaste gebruik"
 
-#: src/locales.js:252 src/locales.js:320
+#: src/locales.js:276 src/locales.js:344
 msgid "Last page"
 msgstr "Laaste bladsy"
 
@@ -2462,7 +2465,7 @@ msgstr "Breedtegraad"
 
 #: src/page/admin/sessions.vue:347 src/page/admin/users.vue:422
 #: src/page/admin/clients.vue:258 src/page/admin/sessions.vue:345
-#: src/page/admin/users.vue:351 src/page/labels.vue:335
+#: src/page/admin/users.vue:351 src/page/labels.vue:316
 #: src/page/services.vue:239
 msgid "Learn More"
 msgstr "Kom meer te wete"
@@ -2484,11 +2487,11 @@ msgstr "Regsinligting"
 msgid "Lens"
 msgstr "Lens"
 
-#: src/locales.js:415
+#: src/locales.js:439
 msgid "Lens not found"
 msgstr "Lens nie gevind nie"
 
-#: src/app/routes.js:616 src/app/routes.js:632 src/app/routes.js:648
+#: src/app/routes.js:625 src/app/routes.js:641 src/app/routes.js:657
 #: src/component/navigation.vue:483 src/page/settings/general.vue:364
 msgid "Library"
 msgstr "Biblioteek"
@@ -2506,7 +2509,7 @@ msgstr "Lisensie"
 msgid "Like"
 msgstr "Soos"
 
-#: src/options/options.js:456
+#: src/options/options.js:470
 msgid "Lime"
 msgstr "Lemmetjie"
 
@@ -2518,7 +2521,7 @@ msgstr "Limiet bereik, wys eerste %{n} lêers"
 msgid "Link"
 msgstr "Skakel"
 
-#: src/component/photo/toolbar.vue:399
+#: src/component/photo/toolbar.vue:440
 msgid "List"
 msgstr "Lys"
 
@@ -2526,11 +2529,11 @@ msgstr "Lys"
 msgid "List View"
 msgstr "Lys Aansig"
 
-#: src/common/util.js:955 src/component/photo/batch-edit.vue:65
+#: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
 #: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
-#: src/component/photo/view/mosaic.vue:67 src/options/options.js:356
+#: src/component/photo/view/mosaic.vue:67 src/options/options.js:370
 msgid "Live"
 msgstr "Leef"
 
@@ -2542,15 +2545,15 @@ msgstr "Lewende foto"
 msgid "Live Photos"
 msgstr "Regstreekse Foto's"
 
-#: src/locales.js:334
+#: src/locales.js:358
 msgid "Load more"
 msgstr "Laai meer"
 
-#: src/locales.js:229
+#: src/locales.js:253
 msgid "Loading items..."
 msgstr "Laai tans items..."
 
-#: src/locales.js:332
+#: src/locales.js:356
 msgid "Loading..."
 msgstr "Laai tans..."
 
@@ -2558,7 +2561,7 @@ msgstr "Laai tans..."
 msgid "Loading…"
 msgstr "Laai…"
 
-#: src/locales.js:368 src/options/auth.js:45 src/options/auth.js:51
+#: src/locales.js:392 src/options/auth.js:45 src/options/auth.js:51
 #: src/options/options.js:94 src/page/settings/general.vue:46
 msgid "Local"
 msgstr "Plaaslik"
@@ -2569,7 +2572,8 @@ msgid "Local Time"
 msgstr "Plaaslike tyd"
 
 #: src/page/settings/account.vue:372 src/page/settings/account.vue:374
-#: src/common/util.js:995 src/component/album/edit/dialog.vue:38
+#: src/common/sort.js:35 src/common/util.js:989
+#: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
 #: src/component/photo/batch-edit.vue:596
@@ -2577,12 +2581,11 @@ msgstr "Plaaslike tyd"
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
 #: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
-#: src/page/albums.vue:403 src/page/settings/account.vue:289
-#: src/page/settings/account.vue:291
+#: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "Ligging"
 
-#: src/common/map.js:131
+#: src/common/map.js:148
 msgid "Location Not Available"
 msgstr "Posisie nie beskikbaar nie"
 
@@ -2608,11 +2611,11 @@ msgstr "Lengtegraad"
 msgid "Lost server connection"
 msgstr "Verlore bedienerverbinding"
 
-#: src/options/options.js:391
+#: src/options/options.js:405
 msgid "Low"
 msgstr "Laag"
 
-#: src/options/options.js:450
+#: src/options/options.js:464
 msgid "Magenta"
 msgstr "Magenta"
 
@@ -2620,7 +2623,7 @@ msgstr "Magenta"
 msgid "Main Color"
 msgstr "Hoofkleur"
 
-#: src/options/options.js:492
+#: src/options/options.js:506
 msgid "Male"
 msgstr "Manlik"
 
@@ -2635,7 +2638,7 @@ msgstr "Bestuur rekening"
 msgid "Manager"
 msgstr "Bestuurder"
 
-#: src/common/util.js:1017
+#: src/common/util.js:1011
 msgid "Manual"
 msgstr "Handleiding"
 
@@ -2643,11 +2646,11 @@ msgstr "Handleiding"
 msgid "Manual Upload"
 msgstr "Handmatige oplaai"
 
-#: src/common/map.js:134
+#: src/common/map.js:151
 msgid "Map"
 msgstr "Kaart"
 
-#: src/common/map.js:135
+#: src/common/map.js:152
 msgid "Map Marker"
 msgstr "Kaartmerker"
 
@@ -2659,11 +2662,11 @@ msgstr "Kaartstyl"
 msgid "Maps"
 msgstr "Kaarte"
 
-#: src/component/map.vue:109 src/page/places.vue:431 src/page/places.vue:436
+#: src/component/map.vue:109 src/page/places.vue:489 src/page/places.vue:494
 msgid "Maps are unavailable. Try another browser or device."
 msgstr "Kaarte is nie beskikbaar nie. Probeer 'n ander blaaier of toestel."
 
-#: src/common/util.js:997 src/model/marker.js:132
+#: src/common/util.js:991 src/model/marker.js:132
 msgid "Marker"
 msgstr "Merker"
 
@@ -2672,11 +2675,11 @@ msgid "Maximum number of accounts has been reached."
 msgstr "Maksimum aantal rekeninge is bereik."
 
 #: src/app/routes.js:399 src/component/navigation.vue:225
-#: src/options/options.js:262 src/page/settings/general.vue:126
+#: src/options/options.js:276 src/page/settings/general.vue:126
 msgid "Media"
 msgstr "Media"
 
-#: src/options/options.js:285
+#: src/options/options.js:299
 msgid "Medium"
 msgstr "Medium"
 
@@ -2689,11 +2692,11 @@ msgid "Merge %{a} with %{b}?"
 msgstr "Voeg %{a} saam met %{b}?"
 
 #: src/page/cluster/activity.vue:129 src/page/admin/activity.vue:128
-#: src/locales.js:379
+#: src/locales.js:403
 msgid "Message"
 msgstr "Boodskap"
 
-#: src/common/util.js:1007
+#: src/common/util.js:1001
 msgid "Metadata"
 msgstr "Metadata"
 
@@ -2713,12 +2716,12 @@ msgstr "Vermis"
 msgid "Missing or invalid configuration"
 msgstr "Ontbrekende of ongeldige opstelling"
 
-#: src/common/util.js:989
+#: src/common/util.js:983
 msgid "Modified"
 msgstr "Gewysig"
 
 #: src/app/routes.js:333 src/component/navigation.vue:423
-#: src/options/options.js:268 src/page/settings/collections.vue:143
+#: src/options/options.js:282 src/page/settings/collections.vue:143
 #: src/page/settings/general.vue:171
 msgid "Moments"
 msgstr "Oomblikke"
@@ -2729,7 +2732,7 @@ msgstr "Monochroom"
 
 #: src/page/settings/account.vue:253 src/component/meta/datetime/dialog.vue:50
 #: src/component/photo/batch-edit.vue:217
-#: src/component/photo/edit/details.vue:67 src/component/photo/toolbar.vue:207
+#: src/component/photo/edit/details.vue:67 src/component/photo/toolbar.vue:238
 #: src/page/settings/account.vue:237
 msgid "Month"
 msgstr "Maand"
@@ -2738,11 +2741,11 @@ msgstr "Maand"
 msgid "More options"
 msgstr "Meer opsies"
 
-#: src/component/photo/toolbar.vue:397 src/component/photo/toolbar.vue:403
+#: src/component/photo/toolbar.vue:442
 msgid "Mosaic"
 msgstr "Mosaïek"
 
-#: src/options/options.js:524
+#: src/common/sort.js:19 src/common/sort.js:47 src/options/options.js:538
 msgid "Most Relevant"
 msgstr "Mees Relevant"
 
@@ -2750,7 +2753,7 @@ msgstr "Mees Relevant"
 msgid "Move Files"
 msgstr "Skuif lêers"
 
-#: src/locales.js:476
+#: src/locales.js:500
 msgid "Moving files from %s"
 msgstr "Skuif lêers van %s af"
 
@@ -2769,7 +2772,8 @@ msgstr "Demp"
 #: src/component/client/add/dialog.vue:61
 #: src/component/client/add/dialog.vue:62
 #: src/component/client/edit/dialog.vue:77
-#: src/component/client/edit/dialog.vue:78 src/common/util.js:991
+#: src/component/client/edit/dialog.vue:78 src/common/sort.js:28
+#: src/common/sort.js:48 src/common/util.js:985
 #: src/component/album/edit/dialog.vue:30
 #: src/component/album/edit/dialog.vue:31
 #: src/component/input/chip-selector.vue:277
@@ -2787,9 +2791,9 @@ msgstr "Demp"
 #: src/component/photo/edit/people.vue:51 src/component/photo/view/list.vue:43
 #: src/component/service/edit.vue:173 src/component/settings/apps.vue:118
 #: src/component/settings/apps.vue:282
-#: src/component/settings/connected-apps.vue:105 src/locales.js:346
-#: src/page/albums.vue:402 src/page/auth/login.vue:80
-#: src/page/people/new.vue:51 src/page/services.vue:179
+#: src/component/settings/connected-apps.vue:105 src/locales.js:370
+#: src/page/auth/login.vue:80 src/page/people/new.vue:51
+#: src/page/services.vue:179
 msgid "Name"
 msgstr "Naam"
 
@@ -2802,8 +2806,8 @@ msgstr "Naam te lank"
 
 #: src/page/admin/users.vue:286 src/page/admin/users.vue:485
 #: src/component/client/edit/dialog.vue:440 src/page/admin/clients.vue:309
-#: src/page/admin/users.vue:429 src/options/options.js:428
-#: src/options/options.js:438 src/page/services.vue:253
+#: src/page/admin/users.vue:429 src/options/options.js:442
+#: src/options/options.js:452 src/page/services.vue:253
 msgid "Never"
 msgstr "Nooit nie"
 
@@ -2815,13 +2819,17 @@ msgstr "Nuut"
 msgid "New Password"
 msgstr "Nuwe Wagwoord"
 
-#: src/options/options.js:514 src/page/albums.vue:404
+#: src/common/sort.js:6 src/common/sort.js:32
+msgid "Newest"
+msgstr "Nuutste"
+
+#: src/options/options.js:528
 msgid "Newest First"
 msgstr "Nuutste Eerste"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:127 src/component/pdf-viewer.vue:128
-#: src/locales.js:324
+#: src/locales.js:348
 msgid "Next"
 msgstr "Volgende"
 
@@ -2829,19 +2837,19 @@ msgstr "Volgende"
 msgid "Next Page"
 msgstr "Volgende bladsy"
 
-#: src/locales.js:271
+#: src/locales.js:295
 msgid "Next month"
 msgstr "Volgende maand"
 
-#: src/locales.js:249 src/locales.js:315
+#: src/locales.js:273 src/locales.js:339
 msgid "Next page"
 msgstr "Volgende bladsy"
 
-#: src/locales.js:283
+#: src/locales.js:307
 msgid "Next visual"
 msgstr "Volgende visuele"
 
-#: src/locales.js:274
+#: src/locales.js:298
 msgid "Next year"
 msgstr "Volgende jaar"
 
@@ -2858,11 +2866,11 @@ msgstr "Geen"
 msgid "No albums assigned"
 msgstr "Geen albums toegeken nie"
 
-#: src/page/albums.vue:150 src/page/albums.vue:1112
+#: src/page/albums.vue:134 src/page/albums.vue:1125
 msgid "No albums found"
 msgstr "Geen albums gevind nie"
 
-#: src/locales.js:437
+#: src/locales.js:461
 msgid "No albums selected"
 msgstr "Geen albums geselekteer nie"
 
@@ -2870,17 +2878,17 @@ msgstr "Geen albums geselekteer nie"
 msgid "No apps are connected to your account."
 msgstr "Geen programme is aan jou rekening gekoppel nie."
 
-#: src/locales.js:280
+#: src/locales.js:304
 msgid "No data available"
 msgstr "Geen data beskikbaar nie"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
 #: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
-#: src/locales.js:438
+#: src/locales.js:462
 msgid "No files available for download"
 msgstr "Geen lêers beskikbaar vir aflaai nie"
 
-#: src/locales.js:428
+#: src/locales.js:452
 msgid "No items selected"
 msgstr "Geen items gekies nie"
 
@@ -2888,19 +2896,19 @@ msgstr "Geen items gekies nie"
 msgid "No labels assigned"
 msgstr "Geen etikette toegeken nie"
 
-#: src/page/labels.vue:50 src/page/labels.vue:937
+#: src/page/labels.vue:54 src/page/labels.vue:910
 msgid "No labels found"
 msgstr "Geen etikette gevind nie"
 
-#: src/locales.js:436
+#: src/locales.js:460
 msgid "No labels selected"
 msgstr "Geen merker geselekteer"
 
-#: src/locales.js:228
+#: src/locales.js:252
 msgid "No matching records found"
 msgstr "Geen ooreenstemmende rekords gevind nie"
 
-#: src/locales.js:335
+#: src/locales.js:359
 msgid "No more"
 msgstr "Nie meer nie"
 
@@ -2913,7 +2921,7 @@ msgstr "Geen mense gevind nie"
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
 #: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:720 src/page/places.vue:759 src/page/places.vue:885
+#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "Geen foto's gevind nie"
 
@@ -2962,11 +2970,11 @@ msgstr "Geen gebruikers op hierdie instansie nie."
 msgid "No warnings or error containing this keyword. Note that search is case-sensitive."
 msgstr "Geen waarskuwings of foute wat hierdie sleutelwoord bevat nie. Let daarop dat soektog hooflettergevoelig is."
 
-#: src/locales.js:383
+#: src/locales.js:407
 msgid "Node"
 msgstr "Node"
 
-#: src/locales.js:384
+#: src/locales.js:408
 msgid "Nodes"
 msgstr "Knooppunte"
 
@@ -2976,7 +2984,7 @@ msgstr "Knooppunte"
 msgid "Non-photographic and low-quality images require a review before they appear in search results."
 msgstr "Nie-fotografiese en lae kwaliteit prente vereis 'n hersiening voordat dit in soekresultate verskyn."
 
-#: src/options/auth.js:56 src/options/options.js:277 src/options/options.js:395
+#: src/options/auth.js:56 src/options/options.js:291 src/options/options.js:409
 msgid "None"
 msgstr "Geen"
 
@@ -2985,19 +2993,19 @@ msgstr "Geen"
 msgid "Not allowed"
 msgstr "Nie toegelaat nie"
 
-#: src/locales.js:420
+#: src/locales.js:444
 msgid "Not available in public mode"
 msgstr "Nie beskikbaar in publieke modus nie"
 
-#: src/locales.js:421
+#: src/locales.js:445
 msgid "Not available in read-only mode"
 msgstr "Nie beskikbaar in leesalleen modus nie"
 
-#: src/component/lightbox.vue:1173 src/locales.js:402
+#: src/component/lightbox.vue:1173 src/locales.js:426
 msgid "Not found"
 msgstr "Nie gevind"
 
-#: src/locales.js:236
+#: src/locales.js:260
 msgid "Not sorted."
 msgstr "Nie gesorteer nie."
 
@@ -3036,15 +3044,15 @@ msgstr "Nog niks om hier te sien nie."
 msgid "Nothing was found."
 msgstr "Niks is gevind nie."
 
-#: src/locales.js:224
+#: src/locales.js:248
 msgid "OK"
 msgstr "OK"
 
-#: src/options/options.js:337
+#: src/options/options.js:351
 msgid "Offline"
 msgstr "Vanlyn"
 
-#: src/options/options.js:515 src/page/albums.vue:405
+#: src/options/options.js:529
 msgid "Oldest First"
 msgstr "Oudste Eerste"
 
@@ -3056,19 +3064,19 @@ msgstr "Op Windows, voer die volgende hulpbron in die verbindingsdialoog in:"
 msgid "On-demand generation of thumbnails may cause high CPU and memory usage. It is not recommended for resource-constrained servers and NAS devices."
 msgstr "Op-aanvraag generering van duimnaels kan hoë SVE en geheuegebruik veroorsaak. Dit word nie aanbeveel vir hulpbronbeperkte bedieners en NAS-toestelle nie."
 
-#: src/options/options.js:434
+#: src/options/options.js:448
 msgid "Once a week"
 msgstr "Een keer 'n week"
 
-#: src/page/albums.vue:1114
+#: src/page/albums.vue:1127
 msgid "One album found"
 msgstr "Een album gevind"
 
-#: src/locales.js:460
+#: src/locales.js:484
 msgid "One entry added to %s"
 msgstr "Een inskrywing bygevoeg na %s"
 
-#: src/locales.js:462
+#: src/locales.js:486
 msgid "One entry removed from %s"
 msgstr "Een inskrywing verwyder uit %s"
 
@@ -3080,7 +3088,7 @@ msgstr "Een lêer gevind"
 msgid "One folder found"
 msgstr "Een vouer gevind"
 
-#: src/page/labels.vue:939
+#: src/page/labels.vue:912
 msgid "One label found"
 msgstr "Een etiket gevind"
 
@@ -3088,7 +3096,7 @@ msgstr "Een etiket gevind"
 msgid "One person found"
 msgstr "Een persoon gevind"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:722
+#: src/page/album/photos.vue:584 src/page/photos.vue:744
 msgid "One picture found"
 msgstr "Een foto gevind"
 
@@ -3102,7 +3110,7 @@ msgstr "Slegs plaaslik bestuurde rekeninge kan opgestel word vir stawing met 2FA
 
 #: src/component/cluster/node/overview.vue:38
 #: src/component/cluster/node/overview.vue:44 src/page/cluster/nodes.vue:58
-#: src/locales.js:220 src/locales.js:345
+#: src/locales.js:244 src/locales.js:369
 msgid "Open"
 msgstr "Maak oop"
 
@@ -3114,7 +3122,7 @@ msgstr "Maak menues oop wanneer jy met die muis oor hulle beweeg, in plaas van w
 msgid "Open on Hover"
 msgstr "Open by muisaanwyser"
 
-#: src/options/options.js:453
+#: src/options/options.js:467
 msgid "Orange"
 msgstr "Oranje"
 
@@ -3131,7 +3139,7 @@ msgid "Original"
 msgstr "Oorspronklik"
 
 #: src/component/photo/edit/files.vue:158 src/component/photo/edit/info.vue:60
-#: src/options/options.js:508
+#: src/options/options.js:522
 msgid "Original Name"
 msgstr "Oorspronklike naam"
 
@@ -3140,17 +3148,17 @@ msgid "Original file names will be stored and indexed."
 msgstr "Oorspronklike lêername sal gestoor en geïndekseer word."
 
 #: src/component/navigation.vue:497 src/model/file.js:186
-#: src/options/options.js:480 src/page/library/browse.vue:7
+#: src/options/options.js:494 src/page/library/browse.vue:7
 #: src/page/settings/collections.vue:42 src/page/settings/content.vue:185
 #: src/page/settings/general.vue:379
 msgid "Originals"
 msgstr "Oorspronklikes"
 
-#: src/locales.js:408
+#: src/locales.js:432
 msgid "Originals folder is empty"
 msgstr "Oorspronklike omslag is leeg"
 
-#: src/options/options.js:471 src/options/options.js:494
+#: src/options/options.js:485 src/options/options.js:508
 msgid "Other"
 msgstr "Ander"
 
@@ -3159,11 +3167,11 @@ msgstr "Ander"
 msgid "Our mission is to provide the most user- and privacy-friendly solution to keep your pictures organized and accessible."
 msgstr "Ons missie is om die mees gebruikers- en privaatheidsvriendelike oplossing te bied om jou foto's georganiseer en toeganklik te hou."
 
-#: src/options/options.js:322
+#: src/options/options.js:336
 msgid "Outdoor"
 msgstr "Buitelug"
 
-#: src/locales.js:309
+#: src/locales.js:333
 msgid "PM"
 msgstr "PM"
 
@@ -3171,15 +3179,15 @@ msgstr "PM"
 msgid "PNG Size Limit: %{n}px"
 msgstr "PNG-groottelimiet: %{n}px"
 
-#: src/locales.js:318
+#: src/locales.js:342
 msgid "Page {0}, Current page"
 msgstr "Bladsy {0}, Huidige bladsy"
 
-#: src/component/photo/edit/files.vue:182 src/model/photo.js:1043
+#: src/component/photo/edit/files.vue:182 src/model/photo.js:1054
 msgid "Pages"
 msgstr "Bladsye"
 
-#: src/locales.js:314
+#: src/locales.js:338
 msgid "Pagination Navigation"
 msgstr "Paginering navigasie"
 
@@ -3209,7 +3217,7 @@ msgstr "Deel van 'n paar geselekteerde foto's"
 msgid "Password"
 msgstr "Wagwoord"
 
-#: src/component/settings/password.vue:170 src/locales.js:468
+#: src/component/settings/password.vue:170 src/locales.js:492
 msgid "Password changed"
 msgstr "Wagwoord verander"
 
@@ -3217,7 +3225,7 @@ msgstr "Wagwoord verander"
 msgid "Pause"
 msgstr "Pouse"
 
-#: src/locales.js:424
+#: src/locales.js:448
 msgid "Payment required"
 msgstr "Betaling vereis"
 
@@ -3225,10 +3233,10 @@ msgstr "Betaling vereis"
 msgid "Pending"
 msgstr "Wag"
 
-#: src/app/routes.js:577 src/app/routes.js:601
+#: src/app/routes.js:586 src/app/routes.js:610
 #: src/component/lightbox/sidebar.vue:178 src/component/navigation.vue:289
 #: src/component/navigation.vue:740 src/component/photo/edit/dialog.vue:59
-#: src/component/photo/edit/dialog.vue:62 src/options/options.js:264
+#: src/component/photo/edit/dialog.vue:62 src/options/options.js:278
 #: src/page/settings/general.vue:141
 msgid "People"
 msgstr "Mense"
@@ -3237,12 +3245,12 @@ msgstr "Mense"
 msgid "People you share a link with will be able to view public contents."
 msgstr "Mense met wie jy 'n skakel deel, sal publieke inhoud kan bekyk."
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:532
-#: src/locales.js:494
+#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
+#: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "Permanent uitgevee"
 
-#: src/locales.js:423
+#: src/locales.js:447
 msgid "Permission denied"
 msgstr "Toegang geweier"
 
@@ -3254,16 +3262,16 @@ msgstr "Persoon"
 msgid "Person cover updated"
 msgstr "Persoonsdekking opgedateer"
 
-#: src/locales.js:483
+#: src/locales.js:507
 msgid "Person deleted"
 msgstr "Persoon is uitgevee"
 
 #: src/component/photo/edit/people.vue:249
-#: src/component/photo/edit/people.vue:283 src/locales.js:418
+#: src/component/photo/edit/people.vue:283 src/locales.js:442
 msgid "Person not found"
 msgstr "Persoon nie gevind nie"
 
-#: src/locales.js:482
+#: src/locales.js:506
 msgid "Person saved"
 msgstr "Persoon gestoor"
 
@@ -3271,9 +3279,13 @@ msgstr "Persoon gestoor"
 msgid "Personal"
 msgstr "Persoonlik"
 
-#: src/model/photo.js:1530
+#: src/model/photo.js:1541
 msgid "Photo"
 msgstr "Foto"
+
+#: src/common/sort.js:49
+msgid "Photo Count"
+msgstr "Fototelling"
 
 #: src/page/about/about.vue:83 src/page/about/about.vue:65
 msgid "PhotoPrism is 100% self-funded and independent."
@@ -3292,11 +3304,11 @@ msgstr "Foto's"
 msgid "Picture"
 msgstr "Prentjie"
 
-#: src/options/options.js:519
+#: src/options/options.js:533
 msgid "Picture Title"
 msgstr "Foto titel"
 
-#: src/options/options.js:451
+#: src/options/options.js:465
 msgid "Pink"
 msgstr "Pienk"
 
@@ -3312,9 +3324,9 @@ msgstr "Plek"
 msgid "Place & Time"
 msgstr "Plek & Tyd"
 
-#: src/app/routes.js:476 src/app/routes.js:482 src/app/routes.js:488
-#: src/app/routes.js:503 src/component/navigation.vue:352
-#: src/component/navigation.vue:746 src/options/options.js:266
+#: src/app/routes.js:485 src/app/routes.js:491 src/app/routes.js:497
+#: src/app/routes.js:512 src/component/navigation.vue:352
+#: src/component/navigation.vue:746 src/options/options.js:280
 #: src/page/places.vue:7 src/page/settings/collections.vue:158
 #: src/page/settings/general.vue:424 src/page/settings/general.vue:508
 msgid "Places"
@@ -3340,7 +3352,7 @@ msgstr "Moet asseblief geen privaat, onwettige of aanstootlike foto's oplaai nie
 msgid "Please don't upload photos containing offensive content."
 msgstr "Moet asseblief nie foto's oplaai wat aanstootlike inhoud bevat nie."
 
-#: src/locales.js:422
+#: src/locales.js:446
 msgid "Please log in to your account"
 msgstr "Teken asseblief in op jou rekening"
 
@@ -3357,7 +3369,7 @@ msgid "Please wait…"
 msgstr "Wag asseblief…"
 
 #: src/component/cluster/node/groups.vue:150 src/options/admin.js:36
-#: src/locales.js:350 src/options/auth.js:16
+#: src/locales.js:374 src/options/auth.js:16
 msgid "Portal"
 msgstr "Portaal"
 
@@ -3399,7 +3411,7 @@ msgstr "Voorskou prente"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:115 src/component/pdf-viewer.vue:116
-#: src/locales.js:325
+#: src/locales.js:349
 msgid "Previous"
 msgstr "Vorige"
 
@@ -3407,19 +3419,19 @@ msgstr "Vorige"
 msgid "Previous Page"
 msgstr "Vorige bladsy"
 
-#: src/locales.js:270
+#: src/locales.js:294
 msgid "Previous month"
 msgstr "Vorige maand"
 
-#: src/locales.js:250 src/locales.js:316
+#: src/locales.js:274 src/locales.js:340
 msgid "Previous page"
 msgstr "Vorige bladsy"
 
-#: src/locales.js:282
+#: src/locales.js:306
 msgid "Previous visual"
 msgstr "Vorige visuele"
 
-#: src/locales.js:273
+#: src/locales.js:297
 msgid "Previous year"
 msgstr "Vorige jaar"
 
@@ -3428,18 +3440,18 @@ msgstr "Vorige jaar"
 msgid "Primary"
 msgstr "Primêr"
 
-#: src/app/routes.js:441 src/component/album/edit/dialog.vue:80
+#: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
 #: src/component/photo/batch-edit.vue:1564
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "Privaat"
 
-#: src/locales.js:486
+#: src/locales.js:510
 msgid "Processing upload..."
 msgstr "Verwerk oplegging..."
 
-#: src/options/options.js:468
+#: src/options/options.js:482
 msgid "Product Feedback"
 msgstr "Produkterugvoer"
 
@@ -3447,7 +3459,7 @@ msgstr "Produkterugvoer"
 msgid "Projection"
 msgstr "Projeksie"
 
-#: src/options/options.js:449
+#: src/options/options.js:463
 msgid "Purple"
 msgstr "Pers"
 
@@ -3459,7 +3471,7 @@ msgstr "Kwaliteit filter"
 msgid "Quality Score"
 msgstr "Gehaltetelling"
 
-#: src/locales.js:448
+#: src/locales.js:472
 msgid "Quota exceeded"
 msgstr "Kwota oorskry"
 
@@ -3474,11 +3486,11 @@ msgstr "RAW"
 msgid "Random"
 msgstr "Willekeurig"
 
-#: src/locales.js:329
+#: src/locales.js:353
 msgid "Rating {0} of {1}"
 msgstr "Gradering {0} van {1}"
 
-#: src/common/util.js:953 src/options/options.js:352
+#: src/common/util.js:947 src/options/options.js:366
 msgid "Raw"
 msgstr "Rou"
 
@@ -3494,15 +3506,15 @@ msgstr "Lees gesigstreke en name uit XMP-metagegewens om persoonmerkers te skep.
 msgid "Read-Only Mode"
 msgstr "Leesalleen-modus"
 
-#: src/options/options.js:516 src/page/albums.vue:406
+#: src/common/sort.js:11 src/common/sort.js:36 src/options/options.js:530
 msgid "Recently Added"
 msgstr "Onlangs bygevoeg"
 
-#: src/options/options.js:517
+#: src/common/sort.js:15 src/options/options.js:531
 msgid "Recently Archived"
 msgstr "Onlangs geargiveer"
 
-#: src/options/options.js:518 src/page/albums.vue:407
+#: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:532
 msgid "Recently Edited"
 msgstr "Onlangs geredigeer"
 
@@ -3519,7 +3531,7 @@ msgstr "Herken"
 msgid "Recovery Code"
 msgstr "Herstel kode"
 
-#: src/options/options.js:452
+#: src/options/options.js:466
 msgid "Red"
 msgstr "Rooi"
 
@@ -3537,14 +3549,14 @@ msgstr "Verminder koppelvlak-animasies en bewegings-effekte."
 #: src/page/cluster/activity.vue:42 src/page/cluster/nodes.vue:26
 #: src/page/admin/activity.vue:42 src/page/admin/clients.vue:249
 #: src/page/admin/sessions.vue:336 src/page/admin/users.vue:342
-#: src/component/album/toolbar.vue:146 src/component/photo/toolbar.vue:439
-#: src/locales.js:343 src/page/albums.vue:488 src/page/labels.vue:270
+#: src/component/album/toolbar.vue:146 src/component/photo/toolbar.vue:481
+#: src/locales.js:367 src/page/albums.vue:472 src/page/labels.vue:278
 #: src/page/library/browse.vue:16 src/page/library/errors.vue:194
 #: src/page/people/new.vue:7 src/page/people/recognized.vue:35
 msgid "Refresh"
 msgstr "Verfris"
 
-#: src/app/routes.js:510 src/component/navigation.vue:330
+#: src/app/routes.js:519 src/component/navigation.vue:330
 #: src/component/navigation.vue:367
 msgid "Regions"
 msgstr "Streke"
@@ -3553,7 +3565,7 @@ msgstr "Streke"
 msgid "Register"
 msgstr "Registreer"
 
-#: src/locales.js:449
+#: src/locales.js:473
 msgid "Registration disabled"
 msgstr "Registrasie gedeaktiveer"
 
@@ -3582,7 +3594,7 @@ msgstr "Afstandsinkronisering"
 msgid "Remove"
 msgstr "Verwyder"
 
-#: src/component/photo/toolbar.vue:57
+#: src/component/photo/toolbar.vue:58
 msgid "Remove Location"
 msgstr "Verwyder ligging"
 
@@ -3602,15 +3614,15 @@ msgstr "Verwyder van alle gekose foto's"
 msgid "Remove imported files to save storage. Unsupported file types will never be deleted, they remain in their current location."
 msgstr "Verwyder ingevoerde lêers om berging te bespaar. Nie-ondersteunde lêertipes sal nooit uitgevee word nie, hulle bly in hul huidige ligging."
 
-#: src/page/cluster/nodes.vue:108 src/locales.js:389
+#: src/page/cluster/nodes.vue:108 src/locales.js:413
 msgid "Remove the selected instance from the cluster registry?"
 msgstr "Verwyder die gekose instansie uit die klusterregister?"
 
-#: src/page/cluster/nodes.vue:270 src/locales.js:353
+#: src/page/cluster/nodes.vue:270 src/locales.js:377
 msgid "Removed"
 msgstr "Verwyder"
 
-#: src/locales.js:475
+#: src/locales.js:499
 msgid "Removed %d files and %d photos"
 msgstr "%d lêers en %d foto's verwyder"
 
@@ -3619,7 +3631,7 @@ msgid "Removed %{name}"
 msgstr "Verwyder %{name}"
 
 #: src/page/cluster/activity.vue:131 src/page/admin/activity.vue:130
-#: src/locales.js:380
+#: src/locales.js:404
 msgid "Repeated"
 msgstr "Herhaal"
 
@@ -3694,23 +3706,23 @@ msgstr "Resensie"
 #: src/page/admin/users.vue:301 src/component/client/add/dialog.vue:86
 #: src/component/client/edit/dialog.vue:100
 #: src/component/user/edit/dialog.vue:174 src/page/admin/clients.vue:213
-#: src/page/admin/users.vue:288 src/locales.js:363
+#: src/page/admin/users.vue:288 src/locales.js:387
 msgid "Role"
 msgstr "Rol"
 
-#: src/locales.js:364
+#: src/locales.js:388
 msgid "Roles"
 msgstr "Rolle"
 
-#: src/component/cluster/node/overview.vue:81 src/locales.js:373
+#: src/component/cluster/node/overview.vue:81 src/locales.js:397
 msgid "Rotated"
 msgstr "Gedraai"
 
-#: src/locales.js:232
+#: src/locales.js:256
 msgid "Rows per page:"
 msgstr "Rye per bladsy:"
 
-#: src/options/options.js:316
+#: src/options/options.js:330
 msgid "Satellite"
 msgstr "Satelliet"
 
@@ -3755,11 +3767,11 @@ msgstr "Skanderings"
 #: src/component/client/edit/dialog.vue:303 src/component/client/scope.vue:10
 #: src/page/admin/clients.vue:214 src/page/admin/sessions.vue:296
 #: src/component/settings/apps.vue:135 src/component/settings/apps.vue:284
-#: src/component/settings/connected-apps.vue:106 src/locales.js:366
+#: src/component/settings/connected-apps.vue:106 src/locales.js:390
 msgid "Scope"
 msgstr "Omvang"
 
-#: src/locales.js:367
+#: src/locales.js:391
 msgid "Scopes"
 msgstr "Omvangsgebiede"
 
@@ -3768,8 +3780,8 @@ msgstr "Omvangsgebiede"
 #: src/page/cluster/nodes.vue:13 src/page/admin/activity.vue:13
 #: src/page/admin/clients.vue:13 src/component/meta/location/dialog.vue:60
 #: src/component/navigation.vue:91 src/component/navigation.vue:728
-#: src/component/photo/toolbar.vue:32 src/locales.js:342
-#: src/options/options.js:260 src/page/albums.vue:19 src/page/labels.vue:15
+#: src/component/photo/toolbar.vue:32 src/locales.js:366
+#: src/options/options.js:274 src/page/albums.vue:19 src/page/labels.vue:15
 #: src/page/library/errors.vue:18 src/page/people/recognized.vue:14
 #: src/page/places.vue:22 src/page/services.vue:15
 #: src/page/settings/content.vue:117
@@ -3804,7 +3816,7 @@ msgstr "Sekuriteit en toegang"
 msgid "Select"
 msgstr "Kies"
 
-#: src/locales.js:310
+#: src/locales.js:334
 msgid "Select Time"
 msgstr "Kies Tyd"
 
@@ -3812,23 +3824,23 @@ msgstr "Kies Tyd"
 msgid "Select a source folder to import files…"
 msgstr "Kies 'n bronvouer om lêers in te voer…"
 
-#: src/locales.js:241
+#: src/locales.js:265
 msgid "Select all"
 msgstr "Kies alles"
 
-#: src/locales.js:264
+#: src/locales.js:288
 msgid "Select date"
 msgstr "Kies datum"
 
-#: src/locales.js:261
+#: src/locales.js:285
 msgid "Select dates"
 msgstr "Kies datums"
 
-#: src/locales.js:242
+#: src/locales.js:266
 msgid "Select group"
 msgstr "Kies groep"
 
-#: src/locales.js:275
+#: src/locales.js:299
 msgid "Select month"
 msgstr "Kies maand"
 
@@ -3847,7 +3859,7 @@ msgstr "Kies of skep etikette"
 msgid "Select or drop files to upload…"
 msgstr "Kies of sleep lêers om op te laai…"
 
-#: src/locales.js:240
+#: src/locales.js:264
 msgid "Select row"
 msgstr "Kies ry"
 
@@ -3859,7 +3871,7 @@ msgstr "Kies die lêers om op te laai…"
 msgid "Select the folder to be indexed…"
 msgstr "Kies die vouer om te indekseer…"
 
-#: src/locales.js:272
+#: src/locales.js:296
 msgid "Select year"
 msgstr "Kies jaar"
 
@@ -3871,27 +3883,27 @@ msgstr "Gekies"
 msgid "Selection"
 msgstr "Seleksie"
 
-#: src/locales.js:459
+#: src/locales.js:483
 msgid "Selection added to %s"
 msgstr "Seleksie bygevoeg na %s"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:488
+#: src/component/photo/clipboard.vue:252 src/locales.js:512
 msgid "Selection approved"
 msgstr "Seleksie goedgekeur"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:489
+#: src/component/photo/clipboard.vue:283 src/locales.js:513
 msgid "Selection archived"
 msgstr "Seleksie geargiveer"
 
-#: src/locales.js:491
+#: src/locales.js:515
 msgid "Selection marked as private"
 msgstr "Seleksie gemerk as privaat"
 
-#: src/locales.js:409
+#: src/locales.js:433
 msgid "Selection not found"
 msgstr "Seleksie nie gevind nie"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:490
+#: src/component/photo/clipboard.vue:319 src/locales.js:514
 msgid "Selection restored"
 msgstr "Seleksie herstel"
 
@@ -3899,7 +3911,7 @@ msgstr "Seleksie herstel"
 msgid "Sequential Name"
 msgstr "Opeenvolgende naam"
 
-#: src/options/admin.js:39 src/locales.js:385 src/options/auth.js:15
+#: src/options/admin.js:39 src/locales.js:409 src/options/auth.js:15
 msgid "Service"
 msgstr "Diens"
 
@@ -3907,12 +3919,12 @@ msgstr "Diens"
 msgid "Service URL"
 msgstr "Diens-URL"
 
-#: src/component/navigation.vue:569 src/locales.js:386
+#: src/component/navigation.vue:569 src/locales.js:410
 #: src/page/settings/general.vue:320
 msgid "Services"
 msgstr "Dienste"
 
-#: src/locales.js:369 src/model/session.js:83 src/options/auth.js:75
+#: src/locales.js:393 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
 msgid "Session"
 msgstr "Sessie"
@@ -3924,7 +3936,7 @@ msgstr "Sessie ID"
 
 #: src/page/admin.vue:67 src/component/navigation.vue:252
 #: src/component/navigation.vue:479 src/page/admin.vue:77
-#: src/page/admin/clients.vue:217 src/locales.js:370
+#: src/page/admin/clients.vue:217 src/locales.js:394
 msgid "Sessions"
 msgstr "Sessies"
 
@@ -3938,15 +3950,15 @@ msgstr "Stel as Omslagbeeld"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
-#: src/app/routes.js:206 src/app/routes.js:665 src/app/routes.js:677
-#: src/app/routes.js:689 src/app/routes.js:706 src/app/routes.js:718
-#: src/app/routes.js:738 src/component/navigation.vue:533
-#: src/component/navigation.vue:706 src/options/options.js:271
+#: src/app/routes.js:206 src/app/routes.js:674 src/app/routes.js:686
+#: src/app/routes.js:698 src/app/routes.js:715 src/app/routes.js:727
+#: src/app/routes.js:747 src/component/navigation.vue:533
+#: src/component/navigation.vue:706 src/options/options.js:285
 msgid "Settings"
 msgstr "Instellings"
 
 #: src/page/settings/account.vue:558 src/page/settings/account.vue:587
-#: src/component/settings/passcode.vue:378 src/locales.js:467
+#: src/component/settings/passcode.vue:378 src/locales.js:491
 #: src/page/settings/account.vue:466 src/page/settings/account.vue:495
 msgid "Settings saved"
 msgstr "Stellings gestoor"
@@ -3957,7 +3969,7 @@ msgstr "Stel op"
 
 #: src/page/cluster/activity.vue:36 src/page/cluster/activity.vue:127
 #: src/page/admin/activity.vue:36 src/page/admin/activity.vue:126
-#: src/locales.js:374
+#: src/locales.js:398
 msgid "Severity"
 msgstr "Ernstigheid"
 
@@ -3970,7 +3982,7 @@ msgstr "Deel"
 msgid "Share %{s}"
 msgstr "Deel %{s}"
 
-#: src/options/options.js:509
+#: src/options/options.js:523
 msgid "Share Friendly"
 msgstr "Deel vriendelik"
 
@@ -3978,7 +3990,7 @@ msgstr "Deel vriendelik"
 msgid "Show"
 msgstr "Wys"
 
-#: src/page/labels.vue:120 src/page/labels.vue:280
+#: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
 msgstr "Wys alle etikette"
 
@@ -3990,7 +4002,7 @@ msgstr "Wys onderskrif"
 msgid "Show Captions"
 msgstr "Wys onderskrifte"
 
-#: src/page/labels.vue:289
+#: src/page/labels.vue:297
 msgid "Show Important Only"
 msgstr "Wys slegs belangrike"
 
@@ -4062,7 +4074,7 @@ msgstr "Wys die Media-afdeling om video's, lewende foto's en animasies te blaai.
 msgid "Show the Places view with interactive maps so you can browse photos by location."
 msgstr "Wys die Plekke-aansig met interaktiewe kaarte sodat jy foto's volgens ligging kan blaai."
 
-#: src/common/util.js:967 src/model/file.js:201
+#: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
 msgid "Sidecar"
 msgstr "Syspan"
@@ -4084,7 +4096,7 @@ msgstr "Meld aan"
 msgid "Similar"
 msgstr "Soortgelyk"
 
-#: src/component/cluster/node/overview.vue:36 src/locales.js:378
+#: src/component/cluster/node/overview.vue:36 src/locales.js:402
 msgid "Site URL"
 msgstr "Webwerf-URL"
 
@@ -4097,7 +4109,7 @@ msgstr "Grootte"
 msgid "Slideshow"
 msgstr "Skyfievertoning"
 
-#: src/options/options.js:289
+#: src/options/options.js:303
 msgid "Slow"
 msgstr "Stadig"
 
@@ -4126,38 +4138,28 @@ msgstr "Sommige albums kon nie opgedateer word nie"
 msgid "Some files could not be exported. Please try again."
 msgstr "Sommige lêers kon nie uitgevoer word nie. Probeer asseblief weer."
 
-#: src/component/client/edit/dialog.vue:162 src/component/lightbox.vue:1277
-#: src/component/settings/connected-apps.vue:115 src/locales.js:397
+#: src/component/client/edit/dialog.vue:162 src/common/download.js:56
+#: src/component/lightbox.vue:1277
+#: src/component/settings/connected-apps.vue:115 src/locales.js:421
 #: src/page/auth/consent.vue:216 src/page/auth/consent.vue:226
 msgid "Something went wrong, try again"
 msgstr "Iets het verkeerd geloop, probeer weer"
 
-#: src/component/album/edit/dialog.vue:67 src/component/photo/toolbar.vue:169
-#: src/page/albums.vue:107 src/page/settings/collections.vue:101
+#: src/common/sort.js:88 src/common/sort.js:90
+#: src/component/album/edit/dialog.vue:67 src/component/sort/menu.vue:20
+#: src/page/settings/collections.vue:101
 msgid "Sort Order"
 msgstr "Sorteervolgorde"
 
-#: src/locales.js:244
+#: src/locales.js:268
 msgid "Sort by"
 msgstr "Sorteer volgens"
 
-#: src/page/labels.vue:307
-msgid "Sort by Name (A–Z)"
-msgstr "Sorteer volgens naam (A–Z)"
-
-#: src/page/labels.vue:316
-msgid "Sort by Photo Count"
-msgstr "Sorteer volgens fototelling"
-
-#: src/page/labels.vue:298
-msgid "Sort by Relevance"
-msgstr "Sorteer volgens relevansie"
-
-#: src/locales.js:235
+#: src/locales.js:259
 msgid "Sorted ascending."
 msgstr "Oplopend gesorteer."
 
-#: src/locales.js:234
+#: src/locales.js:258
 msgid "Sorted descending."
 msgstr "Aflopend gesorteer."
 
@@ -4216,11 +4218,11 @@ msgstr "Hou op met toewysing"
 msgid "Storage"
 msgstr "Berging"
 
-#: src/options/options.js:304
+#: src/options/options.js:318
 msgid "Streets"
 msgstr "Strate"
 
-#: src/common/util.js:1009 src/component/lightbox/sidebar.vue:821
+#: src/common/util.js:1003 src/component/lightbox/sidebar.vue:821
 #: src/component/photo/batch-edit.vue:337
 #: src/component/photo/batch-edit.vue:340
 #: src/component/photo/edit/details.vue:292
@@ -4228,15 +4230,15 @@ msgstr "Strate"
 msgid "Subject"
 msgstr "Onderwerp"
 
-#: src/locales.js:481
+#: src/locales.js:505
 msgid "Subject deleted"
 msgstr "Onderwerp uitgevee"
 
-#: src/locales.js:417
+#: src/locales.js:441
 msgid "Subject not found"
 msgstr "Onderwerp nie gevind nie"
 
-#: src/locales.js:480
+#: src/locales.js:504
 msgid "Subject saved"
 msgstr "Onderwerp gestoor"
 
@@ -4244,7 +4246,7 @@ msgstr "Onderwerp gestoor"
 msgid "Successfully Connected"
 msgstr "Suksesvol gekoppel"
 
-#: src/component/settings/passcode.vue:363 src/locales.js:497
+#: src/component/settings/passcode.vue:363 src/locales.js:521
 msgid "Successfully activated"
 msgstr "Suksesvol geaktiveer"
 
@@ -4255,7 +4257,7 @@ msgstr "Suksesvol geaktiveer"
 msgid "Successfully deleted"
 msgstr "Suksesvol uitgevee"
 
-#: src/component/settings/passcode.vue:335 src/locales.js:496
+#: src/component/settings/passcode.vue:335 src/locales.js:520
 msgid "Successfully verified"
 msgstr "Suksesvol geverifieer"
 
@@ -4291,11 +4293,11 @@ msgstr "Sinkroniseer rou- en videolêers"
 msgid "Taken"
 msgstr "Geneem"
 
-#: src/options/options.js:458
+#: src/options/options.js:472
 msgid "Teal"
 msgstr "Blauwgroen"
 
-#: src/options/options.js:328
+#: src/options/options.js:342
 msgid "Terrain"
 msgstr "Terrein"
 
@@ -4324,7 +4326,7 @@ msgstr "Die instansie het die klaster-aanmeldbewyse verwerp."
 msgid "The instance returned an unexpected redirect."
 msgstr "Die instansie het 'n onverwagte omleiding teruggestuur."
 
-#: src/locales.js:444
+#: src/locales.js:468
 msgid "The wakeup interval is %s, but must be 1h or less"
 msgstr "Die opwek tydperk is %s, maar moet 1 uur of minder wees"
 
@@ -4332,7 +4334,7 @@ msgstr "Die opwek tydperk is %s, maar moet 1 uur of minder wees"
 msgid "Their format may not be supported, they haven't been converted to JPEG yet or there are duplicates."
 msgstr "Hulle formaat word dalk nie ondersteun nie, hulle is nog nie na JPEG omgeskakel nie of daar is duplikate."
 
-#: src/component/cluster/node/overview.vue:33 src/locales.js:351
+#: src/component/cluster/node/overview.vue:33 src/locales.js:375
 #: src/page/settings/general.vue:18
 msgid "Theme"
 msgstr "Tema"
@@ -4361,7 +4363,7 @@ msgid "This mounts the originals folder as a network drive and allows you to ope
 msgstr "Dit plaas die oorspronklike lêergids as 'n netwerkaandrywer en laat jou toe om lêers van jou rekenaar of slimfoon oop te maak, te redigeer en uit te vee asof dit plaaslik is."
 
 #: src/page/cluster/activity.vue:126 src/page/admin/activity.vue:125
-#: src/locales.js:376
+#: src/locales.js:400
 msgid "Time"
 msgstr "Tyd"
 
@@ -4375,7 +4377,8 @@ msgstr "Tydsone"
 msgid "Timeout"
 msgstr "Uitteltyd"
 
-#: src/common/util.js:1011 src/component/photo/view/list.vue:34
+#: src/common/sort.js:7 src/common/util.js:1005
+#: src/component/photo/view/list.vue:34
 msgid "Title"
 msgstr "Titel"
 
@@ -4418,15 +4421,15 @@ msgstr "Om oor te skakel na 'n nuwe authenticator-toepassing of -toestel, deakti
 msgid "To upgrade, you can either enter an activation code or click \"Register\" to sign up on our website:"
 msgstr "Om op te gradeer, kan jy óf 'n aktiveringskode invoer óf \"Registreer\" klik om op ons webwerf aan te meld:"
 
-#: src/locales.js:290
+#: src/locales.js:314
 msgid "Today"
 msgstr "Vandag"
 
-#: src/locales.js:277
+#: src/locales.js:301
 msgid "Today, {0}"
 msgstr "Vandag, {0}"
 
-#: src/common/map.js:127
+#: src/common/map.js:144
 msgid "Toggle Attribution"
 msgstr "Skakel toeskrywing aan of af"
 
@@ -4434,7 +4437,8 @@ msgstr "Skakel toeskrywing aan of af"
 msgid "Toggle Thumbnails"
 msgstr "Skakel miniatuurbeelde aan/af"
 
-#: src/component/album/toolbar.vue:23 src/component/photo/toolbar.vue:63
+#: src/component/album/toolbar.vue:23 src/component/photo/toolbar.vue:67
+#: src/component/photo/toolbar.vue:68 src/component/photo/toolbar.vue:96
 msgid "Toggle View"
 msgstr "Wissel aansig"
 
@@ -4451,17 +4455,17 @@ msgstr "Tokenlimiet"
 msgid "Too many files selected"
 msgstr "Te veel lêers gekies"
 
-#: src/common/api.js:172 src/locales.js:446
+#: src/common/api.js:172 src/locales.js:470
 msgid "Too many requests"
 msgstr "Te veel versoeke"
 
-#: src/component/photo/toolbar.vue:467 src/page/library/errors.vue:204
+#: src/component/photo/toolbar.vue:509 src/page/library/errors.vue:204
 msgid "Troubleshooting"
 msgstr "Probleemoplossing"
 
 #: src/component/photo/view/cards.vue:12 src/component/photo/view/list.vue:12
 #: src/component/photo/view/list.vue:190 src/component/photo/view/mosaic.vue:12
-#: src/page/albums.vue:153 src/page/labels.vue:53
+#: src/page/albums.vue:137 src/page/labels.vue:57
 #: src/page/people/recognized.vue:58
 msgid "Try again using other filters or keywords."
 msgstr "Probeer weer met ander filters of sleutelwoorde."
@@ -4473,7 +4477,7 @@ msgstr "Twee-faktor-stawing is vir jou rekening geaktiveer."
 #: src/component/photo/batch-edit.vue:357
 #: src/component/photo/edit/files.vue:166
 #: src/component/photo/edit/files.vue:443 src/component/photo/edit/info.vue:21
-#: src/component/service/edit.vue:213
+#: src/component/photo/toolbar.vue:141 src/component/service/edit.vue:213
 msgid "Type"
 msgstr "Tik"
 
@@ -4485,7 +4489,7 @@ msgstr "URL"
 msgid "Unable to delete"
 msgstr "Kan nie verwyder nie"
 
-#: src/locales.js:398
+#: src/locales.js:422
 msgid "Unable to do that"
 msgstr "Kan dit nie doen nie"
 
@@ -4511,7 +4515,7 @@ msgstr "Unieke ID"
 
 #: src/model/cluster-node.js:47 src/page/settings/account.vue:234
 #: src/page/settings/account.vue:254 src/page/settings/account.vue:274
-#: src/common/util.js:724 src/component/lightbox/sidebar.vue:120
+#: src/common/util.js:718 src/component/lightbox/sidebar.vue:120
 #: src/component/lightbox/sidebar.vue:279
 #: src/component/lightbox/sidebar.vue:702
 #: src/component/lightbox/sidebar.vue:714
@@ -4523,11 +4527,11 @@ msgstr "Unieke ID"
 #: src/component/photo/edit/details.vue:46
 #: src/component/photo/edit/details.vue:68
 #: src/component/photo/edit/details.vue:89
-#: src/component/photo/edit/details.vue:438 src/component/photo/toolbar.vue:385
-#: src/model/album.js:178 src/model/photo.js:413 src/model/photo.js:952
-#: src/model/photo.js:977 src/model/photo.js:1000 src/model/photo.js:1007
-#: src/model/photo.js:1079 src/model/photo.js:1087 src/model/photo.js:1169
-#: src/model/photo.js:1191 src/model/photo.js:1228 src/model/photo.js:1258
+#: src/component/photo/edit/details.vue:438 src/component/photo/toolbar.vue:427
+#: src/model/album.js:178 src/model/photo.js:413 src/model/photo.js:963
+#: src/model/photo.js:988 src/model/photo.js:1011 src/model/photo.js:1018
+#: src/model/photo.js:1090 src/model/photo.js:1098 src/model/photo.js:1180
+#: src/model/photo.js:1202 src/model/photo.js:1239 src/model/photo.js:1269
 #: src/model/user.js:138 src/options/options.js:61 src/options/options.js:107
 #: src/options/options.js:125 src/options/options.js:142
 #: src/options/options.js:156 src/options/options.js:168
@@ -4541,7 +4545,7 @@ msgstr "Onbekend"
 msgid "Unknown App"
 msgstr "Onbekende app"
 
-#: src/page/photos.vue:455
+#: src/page/photos.vue:437
 msgid "Unknown location"
 msgstr "Onbekende ligging"
 
@@ -4559,15 +4563,15 @@ msgstr "Ongesorteer"
 msgid "Unstack"
 msgstr "Ontstapel"
 
-#: src/locales.js:405
+#: src/locales.js:429
 msgid "Unsupported"
 msgstr "Ongesteun"
 
-#: src/locales.js:407
+#: src/locales.js:431
 msgid "Unsupported format"
 msgstr "Ongesteunde formaat"
 
-#: src/locales.js:406
+#: src/locales.js:430
 msgid "Unsupported type"
 msgstr "Ongesteunde tipe"
 
@@ -4576,15 +4580,15 @@ msgstr "Ongesteunde tipe"
 msgid "Updated"
 msgstr "Opgedateer"
 
-#: src/page/library/index.vue:247
+#: src/page/library/index.vue:250
 msgid "Updating faces"
 msgstr "Dateer tans gesigte op"
 
-#: src/page/library/index.vue:253
+#: src/page/library/index.vue:256
 msgid "Updating index"
 msgstr "Dateer indeks op"
 
-#: src/page/library/index.vue:245
+#: src/page/library/index.vue:248
 msgid "Updating moments"
 msgstr "Dateer tans oomblikke op"
 
@@ -4593,11 +4597,11 @@ msgstr "Dateer tans oomblikke op"
 msgid "Updating picture…"
 msgstr "Dateer tans prent op …"
 
-#: src/page/library/index.vue:249
+#: src/page/library/index.vue:252
 msgid "Updating previews"
 msgstr "Opdatering van voorskoue"
 
-#: src/page/library/index.vue:243
+#: src/page/library/index.vue:246
 msgid "Updating stacks"
 msgstr "Dateer stapels op"
 
@@ -4615,9 +4619,9 @@ msgid "Upgrade Now"
 msgstr "Gradeer nou op"
 
 #: src/component/album/toolbar.vue:175 src/component/navigation.vue:714
-#: src/component/photo/toolbar.vue:449 src/component/service/upload.vue:63
+#: src/component/photo/toolbar.vue:491 src/component/service/upload.vue:63
 #: src/component/upload/dialog.vue:132 src/component/upload/dialog.vue:196
-#: src/page/albums.vue:498 src/page/labels.vue:325
+#: src/page/albums.vue:482 src/page/labels.vue:306
 #: src/page/library/import.vue:71 src/page/services.vue:180
 #: src/page/settings/general.vue:215
 msgid "Upload"
@@ -4647,11 +4651,11 @@ msgid "Upload complete. Indexing…"
 msgstr "Oplaai voltooi. Indekseer tans …"
 
 #: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:484
-#: src/component/upload/dialog.vue:531 src/locales.js:426
+#: src/component/upload/dialog.vue:531 src/locales.js:450
 msgid "Upload failed"
 msgstr "Oplegging misluk"
 
-#: src/locales.js:487
+#: src/locales.js:511
 msgid "Upload has been processed"
 msgstr "Oplegging geprosesseer"
 
@@ -4659,7 +4663,7 @@ msgstr "Oplegging geprosesseer"
 msgid "Upload local files"
 msgstr "Laai plaaslike lêers op"
 
-#: src/locales.js:425
+#: src/locales.js:449
 msgid "Upload might be offensive"
 msgstr "Oplegging mag aanstoot gee"
 
@@ -4667,7 +4671,7 @@ msgstr "Oplegging mag aanstoot gee"
 msgid "Upload started"
 msgstr "Oplaai het begin"
 
-#: src/locales.js:427
+#: src/locales.js:451
 msgid "Upload to %s failed"
 msgstr "Oplaai na %s het misluk"
 
@@ -4708,7 +4712,7 @@ msgstr "Gebruik jou herstelkode of kontak 'n administrateur vir hulp."
 #: src/component/cluster/node/overview.vue:77 src/model/cluster-instance.js:32
 #: src/page/admin/sessions.vue:140 src/page/admin/sessions.vue:296
 #: src/component/client/edit/dialog.vue:135 src/page/admin/sessions.vue:294
-#: src/locales.js:356 src/model/user.js:498 src/options/auth.js:9
+#: src/locales.js:380 src/model/user.js:529 src/options/auth.js:9
 msgid "User"
 msgstr "Gebruiker"
 
@@ -4720,7 +4724,7 @@ msgstr "Handleiding"
 msgid "User Interface"
 msgstr "Gebruikerskoppelvlak"
 
-#: src/locales.js:412
+#: src/locales.js:436
 msgid "User not found"
 msgstr "Verbruiker nie gevind nie"
 
@@ -4730,7 +4734,7 @@ msgstr "Verbruiker nie gevind nie"
 #: src/page/admin/users.vue:299 src/component/client/edit/dialog.vue:302
 #: src/page/admin/users.vue:286 src/common/form.js:293
 #: src/component/service/add.vue:38 src/component/service/edit.vue:179
-#: src/locales.js:347
+#: src/locales.js:371
 msgid "Username"
 msgstr "Gebruikersnaam"
 
@@ -4738,14 +4742,14 @@ msgstr "Gebruikersnaam"
 msgid "Username may only contain ASCII characters"
 msgstr "Gebruikersnaam mag slegs ASCII-karakters bevat."
 
-#: src/component/navigation.vue:555 src/locales.js:357
+#: src/component/navigation.vue:555 src/locales.js:381
 msgid "Users"
 msgstr "Gebruikers"
 
-#: src/common/util.js:963 src/component/photo/export/dialog.vue:273
+#: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
 #: src/component/photo/view/cards.vue:239
-#: src/component/photo/view/mosaic.vue:69 src/options/options.js:372
+#: src/component/photo/view/mosaic.vue:69 src/options/options.js:386
 msgid "Vector"
 msgstr "Vektor"
 
@@ -4761,25 +4765,25 @@ msgstr "Verifikasie kode"
 msgid "Verified"
 msgstr "Geverifieer"
 
-#: src/locales.js:450
+#: src/locales.js:474
 msgid "Verified email required"
 msgstr "Geverifieerde e-posadres word vereis"
 
-#: src/component/cluster/node/overview.vue:29 src/locales.js:349
+#: src/component/cluster/node/overview.vue:29 src/locales.js:373
 msgid "Version"
 msgstr "Weergawe"
 
-#: src/common/util.js:957 src/component/photo/batch-edit.vue:69
+#: src/common/util.js:951 src/component/photo/batch-edit.vue:69
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
 #: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
-#: src/model/photo.js:1103 src/model/photo.js:1121 src/options/options.js:360
+#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:374
 msgid "Video"
 msgstr "Video"
 
-#: src/options/options.js:522
+#: src/common/sort.js:10 src/options/options.js:536
 msgid "Video Duration"
 msgstr "Video Duur"
 
@@ -4788,11 +4792,12 @@ msgid "Video Part"
 msgstr "Video-deel"
 
 #: src/app/routes.js:413 src/component/navigation.vue:240
-#: src/options/options.js:263
+#: src/options/options.js:277
 msgid "Videos"
 msgstr "Video's"
 
-#: src/component/photo/toolbar.vue:150 src/component/photo/view/cards.vue:117
+#: src/component/photo/toolbar.vue:76 src/component/photo/toolbar.vue:200
+#: src/component/photo/view/cards.vue:117
 #: src/component/photo/view/mosaic.vue:72
 msgid "View"
 msgstr "Beskou"
@@ -4849,7 +4854,7 @@ msgstr "Beskou jou plekke"
 msgid "Viewer"
 msgstr "Kyker"
 
-#: src/common/util.js:1019
+#: src/common/util.js:1013
 msgid "Vision"
 msgstr "Visie"
 
@@ -4858,7 +4863,7 @@ msgstr "Visie"
 msgid "Visitor"
 msgstr "Besoeker"
 
-#: src/options/options.js:523
+#: src/common/sort.js:18 src/options/options.js:537
 msgid "Visual Similarity"
 msgstr "Visuele ooreenkoms"
 
@@ -4871,7 +4876,7 @@ msgstr "Waarskuwing"
 #: src/component/cluster/node/users.vue:155
 #: src/component/user/add/dialog.vue:146 src/component/user/edit/dialog.vue:295
 #: src/page/admin/users.vue:311 src/component/user/edit/dialog.vue:288
-#: src/page/admin/users.vue:295 src/locales.js:361
+#: src/page/admin/users.vue:295 src/locales.js:385
 msgid "Web Login"
 msgstr "Web aanmeld"
 
@@ -4880,7 +4885,7 @@ msgstr "Web aanmeld"
 #: src/component/user/add/dialog.vue:155 src/component/user/edit/dialog.vue:305
 #: src/page/admin/users.vue:313 src/component/user/edit/dialog.vue:298
 #: src/page/admin/users.vue:297 src/options/auth.js:90 src/options/auth.js:103
-#: src/options/options.js:504
+#: src/options/options.js:518
 msgid "WebDAV"
 msgstr "WebDAV"
 
@@ -4901,7 +4906,7 @@ msgstr "WebDAV-kliënte, soos Microsoft se Windows Explorer of Apple's Finder, k
 msgid "Website"
 msgstr "Webwerf"
 
-#: src/options/options.js:462
+#: src/options/options.js:476
 msgid "White"
 msgstr "Wit"
 
@@ -4911,12 +4916,12 @@ msgstr "Werkbesonderhede"
 
 #: src/page/settings/account.vue:273 src/component/meta/datetime/dialog.vue:70
 #: src/component/photo/batch-edit.vue:236
-#: src/component/photo/edit/details.vue:88 src/component/photo/toolbar.vue:188
-#: src/page/albums.vue:66 src/page/settings/account.vue:257
+#: src/component/photo/edit/details.vue:88 src/component/photo/toolbar.vue:219
+#: src/page/albums.vue:70 src/page/settings/account.vue:257
 msgid "Year"
 msgstr "Jaar"
 
-#: src/options/options.js:455
+#: src/options/options.js:469
 msgid "Yellow"
 msgstr "Geel"
 
@@ -4930,7 +4935,7 @@ msgstr "Geel"
 #: src/component/photo/edit/files.vue:340 src/component/photo/edit/info.vue:152
 #: src/component/photo/edit/info.vue:166 src/component/photo/edit/info.vue:180
 #: src/component/photo/edit/info.vue:194 src/component/photo/edit/info.vue:208
-#: src/component/photo/toolbar.vue:285
+#: src/component/photo/toolbar.vue:316
 msgid "Yes"
 msgstr "Ja"
 
@@ -4974,7 +4979,7 @@ msgstr "Jy mag net een item kies"
 msgid "You may rescan your library to find additional faces."
 msgstr "Jy kan jou biblioteek herskandeer om bykomende gesigte te vind."
 
-#: src/locales.js:445
+#: src/locales.js:469
 msgid "Your account could not be connected"
 msgstr "Jou rekening kon nie gekoppel word nie"
 
@@ -4996,20 +5001,20 @@ msgstr "Jou blaaier mag jou vra om verskeie aflaaie toe te laat."
 msgid "Your continued support helps us provide regular updates and remain independent, so we can fulfill our mission and protect your privacy."
 msgstr "Jou volgehoue ondersteuning help ons om gereelde opdaterings te verskaf en onafhanklik te bly, sodat ons ons missie kan vervul en jou privaatheid kan beskerm."
 
-#: src/page/albums.vue:158
+#: src/page/albums.vue:142
 msgid "Your library is continuously analyzed to automatically create albums of special moments, trips, and places."
 msgstr "Jou biblioteek word voortdurend ontleed om outomaties albums van spesiale oomblikke, reise en plekke te skep."
 
-#: src/locales.js:493
+#: src/locales.js:517
 msgid "Zip created in %d s"
 msgstr "Zip geskep in %d s"
 
-#: src/common/map.js:137 src/component/pdf-viewer.vue:106
+#: src/common/map.js:154 src/component/pdf-viewer.vue:106
 #: src/component/pdf-viewer.vue:107
 msgid "Zoom In"
 msgstr "Zoom in"
 
-#: src/common/map.js:138 src/component/pdf-viewer.vue:97
+#: src/common/map.js:155 src/component/pdf-viewer.vue:97
 #: src/component/pdf-viewer.vue:98
 msgid "Zoom Out"
 msgstr "Uitzoom"
@@ -5039,7 +5044,7 @@ msgstr "Nie beskikbaar nie"
 msgid "optional"
 msgstr "opsioneel"
 
-#: src/locales.js:304
+#: src/locales.js:328
 msgid "or"
 msgstr "of"
 
@@ -5047,37 +5052,46 @@ msgstr "of"
 msgid "remove failed: unknown album"
 msgstr "verwyder misluk: onbekende album"
 
-#: src/locales.js:256
+#: src/locales.js:280
 msgid "to"
 msgstr "aan"
 
-#: src/locales.js:295
+#: src/locales.js:319
 msgid "{0} appended action"
 msgstr "{0} aangehegte handeling"
 
-#: src/locales.js:299
+#: src/locales.js:323
 msgid "{0} files"
 msgstr "{0} lêers"
 
-#: src/locales.js:300
+#: src/locales.js:324
 msgid "{0} files ({1} in total)"
 msgstr "{0} lêers ({1} in totaal)"
 
-#: src/locales.js:289
+#: src/locales.js:313
 msgid "{0} more"
 msgstr "{0} meer"
 
-#: src/locales.js:294
+#: src/locales.js:318
 msgid "{0} prepended action"
 msgstr "{0} voorgeskrewe handeling"
 
-#: src/locales.js:259
+#: src/locales.js:283
 msgid "{0} selected"
 msgstr "{0} gekies"
 
-#: src/locales.js:253
+#: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} van {2}"
+
+#~ msgid "Sort by Name (A–Z)"
+#~ msgstr "Sorteer volgens naam (A–Z)"
+
+#~ msgid "Sort by Photo Count"
+#~ msgstr "Sorteer volgens fototelling"
+
+#~ msgid "Sort by Relevance"
+#~ msgstr "Sorteer volgens relevansie"
 
 #~ msgid "Time UTC"
 #~ msgstr "Tyd UTC"

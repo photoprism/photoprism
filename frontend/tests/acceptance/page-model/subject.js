@@ -12,7 +12,7 @@ export default class Page {
   async addNameToFace(id, name) {
     await t.typeText(Selector("div[data-id=" + id + "] div.input-name input:not([type='hidden'])"), name).pressKey("enter");
     if (await Selector("div.p-confirm-dialog").visible) {
-      await t.click(Selector("div.p-confirm-dialog button.action-confirm"))
+      await t.click(Selector("div.p-confirm-dialog button.action-confirm"));
     }
   }
 

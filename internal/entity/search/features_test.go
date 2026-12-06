@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
@@ -119,6 +120,21 @@ func TestLabelsPublicOnly(t *testing.T) {
 	assert.False(t, LabelsPublicOnly(entity.SessionFixtures.Pointer("alice")))
 	assert.True(t, LabelsPublicOnly(guest))
 	assert.True(t, LabelsPublicOnly(&entity.Session{AuthProvider: authn.ProviderClient.String()}))
+
+	// clientOf returns a client session with the role, bound to the account if it is not nil.
+	clientOf := func(role acl.Role, user *entity.User) *entity.Session {
+		s := &entity.Session{AuthProvider: authn.ProviderAccessToken.String(), AuthMethod: authn.MethodJWT.String(), AuthIssuer: role.String() + ":test"}
+		if user != nil {
+			s.SetUser(user)
+		}
+		require.Equal(t, role, s.GetClientRole())
+		return s
+	}
+
+	// A client role without private access limits a client of an admin to public labels.
+	assert.True(t, LabelsPublicOnly(clientOf(acl.RoleInstance, entity.UserFixtures.Pointer("alice"))))
+	assert.False(t, LabelsPublicOnly(clientOf(acl.RoleAdmin, entity.UserFixtures.Pointer("alice"))))
+	assert.True(t, LabelsPublicOnly(clientOf(acl.RolePortal, nil)))
 }
 
 func TestAlbumTypeResource(t *testing.T) {

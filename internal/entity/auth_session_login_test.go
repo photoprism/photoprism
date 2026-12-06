@@ -779,22 +779,35 @@ func TestSessionLogIn_PreviewToken(t *testing.T) {
 	loginTokens := func(m *Session) float64 {
 		return limiter.Login.IP(m.IP()).Tokens()
 	}
+	// storedSession reports whether a session row with the ID exists.
+	storedSession := func(t *testing.T, id string) bool {
+		var n int64
+		require.NoError(t, UnscopedDb().Model(&Session{}).Where("id = ?", id).Count(&n).Error)
+		return n > 0
+	}
 
 	t.Run("ContinuedInvalidPassword", func(t *testing.T) {
+		// A failed sign-in keeps the continued session, its ID and its preview token.
 		u := newUser(t, "login-token-a")
 		m := newStoredSession(t, u)
+		id := m.ID
 
 		assert.Error(t, logIn(m, form.Login{Username: u.UserName, Password: "wrong-password"}))
-		assert.False(t, PreviewToken.Has(m.ID))
-		assert.True(t, InvalidPreviewToken(u.PreviewToken))
+		assert.Equal(t, id, m.ID)
+		assert.True(t, storedSession(t, id))
+		assert.True(t, PreviewToken.Has(m.ID))
+		assert.False(t, InvalidPreviewToken(u.PreviewToken))
 	})
 	t.Run("ContinuedPasscodeRequired", func(t *testing.T) {
 		u := FindUserByName("jane")
 		require.NotNil(t, u)
 		m := newStoredSession(t, u)
 
+		id := m.ID
+
 		assert.ErrorIs(t, logIn(m, form.Login{Username: "jane", Password: "Jane123!"}), authn.ErrPasscodeRequired)
-		assert.False(t, PreviewToken.Has(m.ID))
+		assert.Equal(t, id, m.ID)
+		assert.True(t, PreviewToken.Has(m.ID))
 	})
 	t.Run("ContinuedInvalidShareToken", func(t *testing.T) {
 		u := newUser(t, "login-token-b")
@@ -858,10 +871,48 @@ func TestSessionLogIn_PreviewToken(t *testing.T) {
 		require.NotEmpty(t, visitorToken)
 		require.False(t, InvalidPreviewToken(visitorToken))
 
+		id, token := m.ID, m.AuthToken()
+
 		require.NoError(t, logIn(m, form.Login{Username: u.UserName, Password: password}))
 		assert.Equal(t, u.UserUID, m.UserUID)
 		assert.Equal(t, u.PreviewToken, PreviewToken.Get(m.ID))
 		assert.True(t, InvalidPreviewToken(visitorToken))
+
+		// The session gets a new token and ID, keeps its shares, and the previous ID is gone.
+		assert.NotEqual(t, id, m.ID)
+		assert.NotEqual(t, token, m.AuthToken())
+		assert.True(t, m.GetData().HasShare(link.ShareUID))
+		assert.False(t, storedSession(t, id))
+	})
+	t.Run("VisitorInvalidPassword", func(t *testing.T) {
+		// A failed sign-in keeps the visitor session and its shares.
+		u := newUser(t, "login-token-m")
+		link := newTestLink(t, 0)
+		m := NewSession(unix.Day, unix.Hour*6)
+		m.SetClientIP(clientIp)
+
+		require.NoError(t, logIn(m, form.Login{Token: link.LinkToken}))
+		require.NoError(t, m.Save())
+		t.Cleanup(func() { _ = m.Delete() })
+		id, token := m.ID, m.AuthToken()
+
+		assert.Error(t, logIn(m, form.Login{Username: u.UserName, Password: "wrong-password"}))
+		assert.Equal(t, id, m.ID)
+		assert.Equal(t, token, m.AuthToken())
+		assert.True(t, m.IsVisitor())
+		assert.True(t, m.HasShare(link.ShareUID))
+		assert.True(t, storedSession(t, id))
+	})
+	t.Run("NewSessionKeepsId", func(t *testing.T) {
+		// A new session has no row to replace, so it keeps the ID it was created with.
+		u := newUser(t, "login-token-n")
+		m := NewSession(unix.Day, unix.Hour*6)
+		m.SetClientIP(clientIp)
+		id := m.ID
+
+		require.NoError(t, logIn(m, form.Login{Username: u.UserName, Password: password}))
+		assert.Equal(t, id, m.ID)
+		assert.Equal(t, u.PreviewToken, PreviewToken.Get(m.ID))
 	})
 	t.Run("ContinuedOtherAccount", func(t *testing.T) {
 		u := newUser(t, "login-token-g")
@@ -889,9 +940,11 @@ func TestSessionLogIn_PreviewToken(t *testing.T) {
 		u := newUser(t, "login-token-d")
 		newStoredSession(t, u)
 		m := newStoredSession(t, u)
+		id := m.ID
 
 		assert.Error(t, logIn(m, form.Login{Username: u.UserName, Password: "wrong-password"}))
-		assert.False(t, PreviewToken.Has(m.ID))
+		assert.Equal(t, id, m.ID)
+		assert.True(t, PreviewToken.Has(m.ID))
 		assert.False(t, InvalidPreviewToken(u.PreviewToken))
 	})
 	t.Run("StoredInvalidShareToken", func(t *testing.T) {

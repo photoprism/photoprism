@@ -32,3 +32,21 @@ func TestSearchUsers_ParseQueryString(t *testing.T) {
 	assert.Equal(t, "john doe", form.Query)
 	assert.Equal(t, "John", form.Name)
 }
+
+func TestSearchUsers_Auth(t *testing.T) {
+	t.Run("Sanitized", func(t *testing.T) {
+		assert.Equal(t, "us9k2lqd8m3n7abc", (&SearchUsers{AuthID: " us9k2lqd8m3n7abc\x00"}).Auth())
+	})
+	t.Run("Empty", func(t *testing.T) {
+		assert.Equal(t, "", (&SearchUsers{}).Auth())
+	})
+}
+
+func TestSearchUsers_Issuer(t *testing.T) {
+	t.Run("Sanitized", func(t *testing.T) {
+		assert.Equal(t, "https://portal.example.com/", (&SearchUsers{AuthIssuer: " https://portal.example.com/ "}).Issuer())
+	})
+	t.Run("Invalid", func(t *testing.T) {
+		assert.Equal(t, "", (&SearchUsers{AuthIssuer: "https://portal.example.com/../x"}).Issuer())
+	})
+}

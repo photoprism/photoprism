@@ -14,9 +14,10 @@ import (
 
 // UsersModCommand configures the command name, flags, and action.
 var UsersModCommand = &cli.Command{
-	Name:      "mod",
-	Usage:     "Changes user account settings",
-	ArgsUsage: "[username]",
+	Name:        "mod",
+	Usage:       "Changes user account settings",
+	Description: UsersModDescription,
+	ArgsUsage:   "[username]",
 	Flags: append(UserFlags, &cli.BoolFlag{
 		Name:  "disable-2fa",
 		Usage: UserDisable2FA,
@@ -95,6 +96,8 @@ func usersModAction(ctx *cli.Context) error {
 				return err
 			}
 
+			// Revoke login sessions and connected apps, but not app passwords or client access tokens.
+			m.RevokeDerivedSessions(nil)
 			log.Warnf("password has been changed")
 		}
 

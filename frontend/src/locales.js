@@ -1,17 +1,41 @@
 import { $config } from "app/session";
 import { $gettext, T } from "common/gettext";
 import { en as vuetifyEn } from "vuetify/locale";
+import { ParseLocale } from "options/options";
 
-// Returns the id and messages of the current locale.
-export const Locale = () => {
-  const locale = $config.getLanguageLocale();
-  const isRTL = $config.isRtl();
+// Locale returns the id, messages and right-to-left flag of the specified locale, or the current one by default.
+export const Locale = (locale = $config.getLanguageLocale()) => {
+  const isRTL = $config.isRtl(locale);
 
   return {
     locale: locale,
     fallback: locale,
     rtl: { [locale]: isRTL },
     messages: { [locale]: Messages(T) },
+  };
+};
+
+// DateLocales maps a locale to the BCP 47 tag of the Vuetify date adapter: to the date locale if it is in another
+// language, otherwise a regional locale to its tag, e.g. "pt_BR" to "pt-BR". Others keep Vuetify's defaults.
+export const DateLocales = (locale, dateLocale) => {
+  const parsed = ParseLocale(locale);
+
+  if (parsed && dateLocale && dateLocale !== parsed.language) {
+    return { [locale]: dateLocale };
+  }
+
+  return parsed?.region ? { [locale]: `${parsed.language}-${parsed.region}` } : {};
+};
+
+// VuetifyLocale returns the locale and date options for Vuetify, resolved from one locale value. Without a value,
+// it uses the current locale and its date locale.
+export const VuetifyLocale = (locale) => {
+  const dateLocale = locale === undefined ? $config.getDateLocale() : undefined;
+  locale = locale ?? $config.getLanguageLocale();
+
+  return {
+    locale: Locale(locale),
+    date: { locale: DateLocales(locale, dateLocale) },
   };
 };
 
@@ -144,8 +168,8 @@ export let Options = [
     rtl: true,
   },
   {
-    text: "کوردی", // Kurdish
-    value: "ku",
+    text: "کوردی", // Central Kurdish (Sorani)
+    value: "ckb",
     rtl: true,
   },
   {

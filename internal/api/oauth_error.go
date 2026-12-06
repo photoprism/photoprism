@@ -85,10 +85,10 @@ func oauthErrorMessage(description string) string {
 	return s
 }
 
-// RedirectOAuthError sends the browser back to a validated redirect_uri with the
-// standard error, error_description, and echoed state (RFC 6749 §4.1.2.1). Callers
-// MUST have validated redirectURI first; an unparseable URI falls back to
-// RenderOAuthError rather than being followed.
+// RedirectOAuthError sends the browser back to a validated redirect_uri with the standard error,
+// error_description, and echoed state (RFC 6749 §4.1.2.1), removing a registered code or error URI, and a
+// registered state or description it has no value for. Callers MUST have validated redirectURI first; an
+// unparseable URI falls back to RenderOAuthError rather than being followed.
 func RedirectOAuthError(c *gin.Context, redirectURI, state, errCode, errDescription string) {
 	if c == nil {
 		return
@@ -102,12 +102,21 @@ func RedirectOAuthError(c *gin.Context, redirectURI, state, errCode, errDescript
 
 	q := u.Query()
 	q.Set("error", errCode)
+	q.Del("code")
+	q.Del("error_uri")
+
 	if errDescription != "" {
 		q.Set("error_description", errDescription)
+	} else {
+		q.Del("error_description")
 	}
+
 	if state != "" {
 		q.Set("state", state)
+	} else {
+		q.Del("state")
 	}
+
 	u.RawQuery = q.Encode()
 
 	c.Header(header.CacheControl, header.CacheControlNoStore)

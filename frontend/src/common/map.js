@@ -1,4 +1,9 @@
 import { $gettext } from "common/gettext";
+import { ParseLocale } from "options/options";
+
+// tileLanguages maps UI language codes the map tiles have no name key for to the language that labels the map.
+// Central Kurdish uses the native names, since the tiles' "ku" names are mostly Kurmanji in Latin script.
+const tileLanguages = new Map([["ckb", "native"]]);
 
 let loading = null;
 let maplibregl = null;
@@ -119,6 +124,18 @@ export function groupGeoFeatures(features, project, tolerance = stackTolerancePx
   }
 
   return groups;
+}
+
+// labelLanguage returns the language subtag of a UI locale for map labels, e.g. "pt" for "pt_BR".
+// Input without a language subtag keeps its part before the first "-".
+export function labelLanguage(uiLocale) {
+  const parsed = ParseLocale(uiLocale);
+
+  if (parsed) {
+    return tileLanguages.get(parsed.language) ?? parsed.language;
+  }
+
+  return typeof uiLocale === "string" ? uiLocale.split("-")[0] : "";
 }
 
 // locale returns translated labels for the map controls, passed as the locale option of a new map.

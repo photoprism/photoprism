@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: photoprism\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-10-23 09:04+0000\n"
+"PO-Revision-Date: 2026-12-06 05:28+0000\n"
 "Last-Translator: \n"
 "Language-Team: Hungarian <https://translate.photoprism.app/projects/photoprism/frontend/hu/>\n"
 "Language: hu\n"
@@ -11,25 +11,25 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.10.1\n"
+"X-Generator: Weblate 2026.12.1\n"
 
-#: src/locales.js:461
+#: src/locales.js:485
 msgid "%d entries added to %s"
 msgstr "%d bejegyzés hozzáadva a következőhöz: %s"
 
-#: src/locales.js:463
+#: src/locales.js:487
 msgid "%d entries removed from %s"
 msgstr "%d bejegyzés eltávolítva innen: %s"
 
-#: src/locales.js:485
+#: src/locales.js:509
 msgid "%d files uploaded in %d s"
 msgstr "%d fájl feltöltve %d másodperc alatt"
 
-#: src/locales.js:401
+#: src/locales.js:425
 msgid "%s already exists"
 msgstr "%s már létezik"
 
-#: src/locales.js:495
+#: src/locales.js:519
 msgid "%s has been restored"
 msgstr "%s visszaállítva"
 
@@ -49,7 +49,7 @@ msgstr "%{n} GB %{q} GB használt"
 msgid "%{n} Selected"
 msgstr "%{n} Kiválasztva"
 
-#: src/page/albums.vue:1116
+#: src/page/albums.vue:1129
 msgid "%{n} albums found"
 msgstr "%{n} album találat"
 
@@ -57,7 +57,7 @@ msgstr "%{n} album találat"
 msgid "%{n} folders found"
 msgstr "%{n} mappa találat"
 
-#: src/page/labels.vue:941
+#: src/page/labels.vue:914
 msgid "%{n} labels found"
 msgstr "%{n} címke találat"
 
@@ -66,7 +66,7 @@ msgid "%{n} people found"
 msgstr "%{n} ember találat"
 
 #: src/page/album/photos.vue:395 src/page/album/photos.vue:586
-#: src/page/photos.vue:529 src/page/photos.vue:724
+#: src/page/photos.vue:528 src/page/photos.vue:746
 msgid "%{n} pictures found"
 msgstr "%{n} kép találat"
 
@@ -82,11 +82,11 @@ msgstr "%{s} túl hosszú"
 msgid "%{s} is too short"
 msgstr "%{s} túl rövid"
 
-#: src/options/options.js:429
+#: src/options/options.js:443
 msgid "1 hour"
 msgstr "1 óra"
 
-#: src/options/options.js:431
+#: src/options/options.js:445
 msgid "12 hours"
 msgstr "12 óra"
 
@@ -109,7 +109,7 @@ msgstr "2FA"
 msgid "3rd-party software packages"
 msgstr "Harmadik féltől származó szoftvercsomagok"
 
-#: src/options/options.js:430
+#: src/options/options.js:444
 msgid "4 hours"
 msgstr "4 óra"
 
@@ -117,7 +117,7 @@ msgstr "4 óra"
 msgid "A click will copy it to your clipboard."
 msgstr "A kattintás egy másolatot helyez a vágólapra."
 
-#: src/locales.js:451
+#: src/locales.js:475
 msgid "A migration is in progress"
 msgstr "A migráció jelenleg is zajlik"
 
@@ -125,7 +125,7 @@ msgstr "A migráció jelenleg is zajlik"
 msgid "A new version of %{s} is available:"
 msgstr "A %{s} új verziója elérhető:"
 
-#: src/locales.js:308
+#: src/locales.js:332
 msgid "AM"
 msgstr "AM"
 
@@ -171,7 +171,7 @@ msgstr "Akadálymentesség"
 #: src/component/navigation.vue:578 src/component/user/edit/dialog.vue:26
 #: src/component/auth/menu.vue:14 src/component/navigation.vue:698
 #: src/component/navigation.vue:887 src/component/service/upload.vue:25
-#: src/locales.js:358 src/model/service.js:86 src/model/user.js:152
+#: src/locales.js:382 src/model/service.js:86 src/model/user.js:152
 #: src/page/settings.vue:112 src/page/settings/general.vue:409
 msgid "Account"
 msgstr "Fiók"
@@ -181,16 +181,16 @@ msgid "Account Group Mappings"
 msgstr "Fiókcsoport-hozzárendelések"
 
 #: src/component/user/add/dialog.vue:292 src/component/user/add/dialog.vue:306
-#: src/component/service/add.vue:137 src/locales.js:464
+#: src/component/service/add.vue:137 src/locales.js:488
 msgid "Account created"
 msgstr "Fiók létrehozva"
 
 #: src/component/user/remove/dialog.vue:63 src/component/service/remove.vue:74
-#: src/locales.js:466
+#: src/locales.js:490
 msgid "Account deleted"
 msgstr "Fiók törölve"
 
-#: src/locales.js:411
+#: src/locales.js:435
 msgid "Account not found"
 msgstr "Fiók nem található"
 
@@ -198,7 +198,7 @@ msgstr "Fiók nem található"
 msgid "Account restored"
 msgstr "Fiók visszaállítva"
 
-#: src/locales.js:465
+#: src/locales.js:489
 msgid "Account saved"
 msgstr "Fiók mentve"
 
@@ -206,7 +206,7 @@ msgstr "Fiók mentve"
 #: src/component/navigation.vue:196 src/component/navigation.vue:461
 #: src/page/cluster/nodes.vue:92 src/component/client/edit/dialog.vue:56
 #: src/page/admin/clients.vue:85 src/page/admin/clients.vue:218
-#: src/locales.js:359
+#: src/locales.js:383
 msgid "Accounts"
 msgstr "Fiókok"
 
@@ -228,15 +228,15 @@ msgstr "Műveletek"
 msgid "Activate"
 msgstr "Aktiválja a  címet."
 
-#: src/locales.js:237
+#: src/locales.js:261
 msgid "Activate to remove sorting."
 msgstr "Aktiválja a szortírozás megszüntetéséhez."
 
-#: src/locales.js:239
+#: src/locales.js:263
 msgid "Activate to sort ascending."
 msgstr "Aktiválja a növekvő rendezéshez."
 
-#: src/locales.js:238
+#: src/locales.js:262
 msgid "Activate to sort descending."
 msgstr "Aktiválja a csökkenő rendezéshez."
 
@@ -245,7 +245,7 @@ msgid "Activation Code"
 msgstr "Aktiválási kód"
 
 #: src/component/navigation.vue:280 src/component/navigation.vue:431
-#: src/page/admin.vue:88 src/locales.js:375
+#: src/page/admin.vue:88 src/locales.js:399
 msgid "Activity"
 msgstr "Tevékenység"
 
@@ -266,7 +266,7 @@ msgstr "Add %{s}?"
 msgid "Add Account"
 msgstr "Fiók hozzáadása"
 
-#: src/page/albums.vue:49 src/page/albums.vue:165
+#: src/page/albums.vue:53 src/page/albums.vue:149
 msgid "Add Album"
 msgstr "Album hozzáadása"
 
@@ -297,7 +297,7 @@ msgstr "Cím hozzáadása"
 msgid "Add person?"
 msgstr "Személyt hozzáadni?"
 
-#: src/page/albums.vue:248
+#: src/page/albums.vue:232
 msgid "Add pictures from search results by selecting them."
 msgstr "Képek hozzáadása a találok közül kiválasztás segítéségével."
 
@@ -339,7 +339,7 @@ msgid "Adjust Location"
 msgstr "Helyszín beállítása"
 
 #: src/model/cluster-instance.js:28 src/options/admin.js:35
-#: src/common/util.js:1021 src/options/auth.js:6
+#: src/common/util.js:1015 src/options/auth.js:6
 msgid "Admin"
 msgstr "Admin"
 
@@ -347,15 +347,15 @@ msgstr "Admin"
 msgid "Advanced"
 msgstr "Haladó"
 
-#: src/options/options.js:439
+#: src/options/options.js:453
 msgid "After 1 day"
 msgstr "Egy nap után"
 
-#: src/options/options.js:440
+#: src/options/options.js:454
 msgid "After 3 days"
 msgstr "Három nap után"
 
-#: src/options/options.js:441
+#: src/options/options.js:455
 msgid "After 7 days"
 msgstr "Hét nap után"
 
@@ -363,23 +363,23 @@ msgstr "Hét nap után"
 msgid "After entering your password for confirmation, you can set up two-factor authentication with a compatible authenticator app or device:"
 msgstr "Miután megerősítésképpen megadta jelszavát, beállíthat kétfaktoros hitelesítést egy kompatibilis hitelesítő alkalmazással vagy eszközzel:"
 
-#: src/options/options.js:443
+#: src/options/options.js:457
 msgid "After one month"
 msgstr "Egy hónap után"
 
-#: src/options/options.js:445
+#: src/options/options.js:459
 msgid "After one year"
 msgstr "Egy év után"
 
-#: src/page/albums.vue:155
+#: src/page/albums.vue:139
 msgid "After selecting pictures from search results, you can add them to an album using the context menu."
 msgstr "A találokból kiválasztott képeket, tetszőleges albumhoz adni a menü segítségével lehet."
 
-#: src/options/options.js:444
+#: src/options/options.js:458
 msgid "After two months"
 msgstr "Két hónap után"
 
-#: src/options/options.js:442
+#: src/options/options.js:456
 msgid "After two weeks"
 msgstr "Két hét után"
 
@@ -387,7 +387,7 @@ msgstr "Két hét után"
 msgid "Album"
 msgstr "Album"
 
-#: src/locales.js:455
+#: src/locales.js:479
 msgid "Album %s deleted"
 msgstr "%s album törölve"
 
@@ -395,47 +395,47 @@ msgstr "%s album törölve"
 msgid "Album Backups"
 msgstr "Album biztonsági mentések"
 
-#: src/locales.js:456
+#: src/locales.js:480
 msgid "Album contents cloned"
 msgstr "Album tartalma klónozva"
 
-#: src/locales.js:453 src/page/albums.vue:1202
+#: src/locales.js:477 src/page/albums.vue:1225
 msgid "Album created"
 msgstr "Album létrehozva"
 
-#: src/page/album/photos.vue:678
+#: src/page/album/photos.vue:687
 msgid "Album deleted"
 msgstr "Album törölve"
 
-#: src/locales.js:416
+#: src/locales.js:440
 msgid "Album not found"
 msgstr "Album nem található"
 
-#: src/locales.js:454
+#: src/locales.js:478
 msgid "Album saved"
 msgstr "Album mentve"
 
 #: src/app/routes.js:346 src/component/album/toolbar.vue:118
 #: src/component/lightbox/sidebar.vue:286 src/component/navigation.vue:197
 #: src/component/navigation.vue:734 src/component/photo/batch-edit.vue:428
-#: src/component/photo/edit/info.vue:107 src/options/options.js:261
+#: src/component/photo/edit/info.vue:107 src/options/options.js:275
 #: src/page/settings/collections.vue:113 src/page/settings/general.vue:81
 msgid "Albums"
 msgstr "Albumok"
 
-#: src/component/album/clipboard.vue:194 src/locales.js:492
+#: src/component/album/clipboard.vue:194 src/locales.js:516
 msgid "Albums deleted"
 msgstr "Albumok törölve"
 
-#: src/locales.js:248
+#: src/locales.js:272
 msgid "All"
 msgstr "Minden"
 
-#: src/page/albums.vue:941
+#: src/page/albums.vue:931
 msgid "All %{n} albums loaded"
 msgstr "Összesen %{n} album betöltve"
 
-#: src/page/labels.vue:745
+#: src/page/labels.vue:718
 msgid "All %{n} labels loaded"
 msgstr "Összesen %{n} címke betöltve"
 
@@ -443,32 +443,36 @@ msgstr "Összesen %{n} címke betöltve"
 msgid "All %{n} people loaded"
 msgstr "Összesen %{n} ember betöltve"
 
-#: src/component/photo/toolbar.vue:367
+#: src/component/photo/toolbar.vue:405
 msgid "All Cameras"
 msgstr "Összes kamera"
 
-#: src/component/photo/toolbar.vue:370 src/page/albums.vue:343
-#: src/page/albums.vue:555
+#: src/component/photo/toolbar.vue:408 src/page/albums.vue:331
+#: src/page/albums.vue:539
 msgid "All Categories"
 msgstr "Összes kategória"
 
-#: src/component/photo/toolbar.vue:369
+#: src/component/photo/toolbar.vue:407
 msgid "All Colors"
 msgstr "Összes szín"
 
-#: src/component/photo/toolbar.vue:366
+#: src/component/photo/toolbar.vue:404
 msgid "All Countries"
 msgstr "Összes ország"
 
-#: src/component/photo/toolbar.vue:368
+#: src/component/photo/toolbar.vue:406
 msgid "All Lenses"
 msgstr "Összes lencse"
 
-#: src/component/photo/toolbar.vue:371
+#: src/component/photo/toolbar.vue:459
+msgid "All Media"
+msgstr "Minden média"
+
+#: src/component/photo/toolbar.vue:409
 msgid "All Months"
 msgstr "Összes hónap"
 
-#: src/component/photo/toolbar.vue:372 src/page/albums.vue:397
+#: src/component/photo/toolbar.vue:410 src/page/albums.vue:386
 msgid "All Years"
 msgstr "Összes év"
 
@@ -541,13 +545,13 @@ msgstr "Magasság"
 msgid "Altitude (m)"
 msgstr "Magasság (m)"
 
-#: src/app/routes.js:427 src/common/util.js:961
+#: src/app/routes.js:427 src/common/util.js:955
 #: src/component/photo/batch-edit.vue:68 src/component/photo/batch-edit.vue:127
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
 #: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
-#: src/component/photo/view/mosaic.vue:68 src/options/options.js:368
+#: src/component/photo/view/mosaic.vue:68 src/options/options.js:382
 msgid "Animated"
 msgstr "Mozgó"
 
@@ -564,11 +568,11 @@ msgid "Any private photos and videos remain private and won't be shared."
 msgstr "Bármilyen privát fotó és videó privát marad és nem kerül megosztásra."
 
 #: src/page/admin/sessions.vue:134 src/component/cluster/node/overview.vue:23
-#: src/page/admin/sessions.vue:174 src/locales.js:381 src/options/auth.js:49
+#: src/page/admin/sessions.vue:174 src/locales.js:405 src/options/auth.js:49
 msgid "Application"
 msgstr "Alkalmazás"
 
-#: src/locales.js:382
+#: src/locales.js:406
 msgid "Applications"
 msgstr "Alkalmazások"
 
@@ -587,7 +591,7 @@ msgstr "A változtatások jóváhagyása és mentése"
 msgid "Apps and Devices"
 msgstr "Alkalmazások és eszközök"
 
-#: src/app/routes.js:458 src/component/navigation.vue:183
+#: src/app/routes.js:467 src/component/navigation.vue:183
 #: src/page/settings/general.vue:335
 msgctxt "Noun"
 msgid "Archive"
@@ -648,12 +652,12 @@ msgstr "Művész"
 msgid "Aspect Ratio"
 msgstr "Képarány"
 
-#: src/locales.js:365
+#: src/locales.js:389
 msgid "Attributes"
 msgstr "Attribútumok"
 
-#: src/app/routes.js:420 src/common/util.js:959
-#: src/component/navigation.vue:254 src/options/options.js:364
+#: src/app/routes.js:420 src/common/util.js:953
+#: src/component/navigation.vue:254 src/options/options.js:378
 msgid "Audio"
 msgstr "Audio"
 
@@ -668,11 +672,11 @@ msgstr "Audio"
 #: src/page/admin/sessions.vue:154 src/page/admin/sessions.vue:297
 #: src/page/admin/users.vue:306 src/component/user/edit/dialog.vue:192
 #: src/page/admin/sessions.vue:295 src/page/admin/users.vue:290
-#: src/locales.js:360
+#: src/locales.js:384
 msgid "Authentication"
 msgstr "Hitelesítés"
 
-#: src/common/util.js:981
+#: src/common/util.js:975
 msgid "Auto"
 msgstr "Auto"
 
@@ -693,7 +697,7 @@ msgstr "Vissza a tetejére"
 msgid "Backup"
 msgstr "Biztonsági mentés"
 
-#: src/locales.js:219
+#: src/locales.js:243
 msgid "Badge"
 msgstr "Jelvény"
 
@@ -706,7 +710,7 @@ msgstr "Jelvény"
 msgid "Base Path"
 msgstr "Bázis útvonal"
 
-#: src/common/util.js:1015
+#: src/common/util.js:1009
 msgid "Batch"
 msgstr "Batch"
 
@@ -738,24 +742,24 @@ msgstr "Bio"
 msgid "Birth Date"
 msgstr "Születési dátum"
 
-#: src/options/options.js:464
+#: src/options/options.js:478
 msgid "Black"
 msgstr "Fekete"
 
-#: src/options/options.js:460
+#: src/options/options.js:474
 msgid "Blue"
 msgstr "Kék"
 
-#: src/options/options.js:461
+#: src/options/options.js:475
 msgid "Brown"
 msgstr "Barna"
 
-#: src/component/photo/edit/files.vue:115 src/component/photo/toolbar.vue:91
+#: src/component/photo/edit/files.vue:115 src/component/photo/toolbar.vue:124
 #: src/component/upload/dialog.vue:46
 msgid "Browse"
 msgstr "Böngésszen a  oldalon."
 
-#: src/locales.js:305
+#: src/locales.js:329
 msgid "Browse Files"
 msgstr "Fájlok böngészése"
 
@@ -763,11 +767,11 @@ msgstr "Fájlok böngészése"
 msgid "Browse Pictures"
 msgstr "Képek böngészése"
 
-#: src/options/options.js:470
+#: src/options/options.js:484
 msgid "Bug Report"
 msgstr "Hibajelentés"
 
-#: src/locales.js:443
+#: src/locales.js:467
 msgid "Busy, please try again later"
 msgstr "Foglalt, kérjük, próbálja meg később újra"
 
@@ -780,14 +784,14 @@ msgid "By using the software and services we provide, you agree to our terms of 
 msgstr "Az általunk biztosított szoftver és szolgáltatások használatával Ön elfogadja szolgáltatási feltételeinket, adatvédelmi szabályzatunkat és magatartási kódexünket."
 
 #: src/app/routes.js:359 src/component/navigation.vue:396
-#: src/options/options.js:267 src/page/settings/collections.vue:173
+#: src/options/options.js:281 src/page/settings/collections.vue:173
 #: src/page/settings/general.vue:156
 msgid "Calendar"
 msgstr "Naptár"
 
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
-#: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:129
+#: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
 #: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "Kamera"
@@ -796,7 +800,7 @@ msgstr "Kamera"
 msgid "Camera Serial"
 msgstr "Kamera sorozat"
 
-#: src/locales.js:414
+#: src/locales.js:438
 msgid "Camera not found"
 msgstr "A kamera nem található"
 
@@ -804,13 +808,13 @@ msgstr "A kamera nem található"
 msgid "Can't access your authenticator app or device?"
 msgstr "Nem tud hozzáférni az autentikátor alkalmazásához vagy eszközéhez?"
 
-#: src/page/album/photos.vue:403 src/page/photos.vue:537
+#: src/page/album/photos.vue:403 src/page/photos.vue:536
 msgid "Can't load more, limit reached"
 msgstr "Nem tölthet be többet, elérte a korlátot"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1212 src/page/albums.vue:1228 src/page/labels.vue:642
-#: src/page/labels.vue:662 src/page/library/browse.vue:331
+#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
 #: src/page/people/recognized.vue:526
@@ -842,17 +846,17 @@ msgstr "Nem lehet több elemet kiválasztani"
 #: src/component/service/upload.vue:57 src/component/settings/apps.vue:157
 #: src/component/settings/passcode.vue:107
 #: src/component/settings/passcode.vue:148
-#: src/component/settings/password.vue:91 src/locales.js:225
+#: src/component/settings/password.vue:91 src/locales.js:249
 #: src/page/auth/login.vue:133 src/page/connect.vue:36
 #: src/page/library/import.vue:61 src/page/library/index.vue:61
 msgid "Cancel"
 msgstr "Mégsem"
 
-#: src/common/util.js:1199 src/common/util.js:1206
+#: src/common/util.js:1193 src/common/util.js:1200
 msgid "Cannot copy to clipboard"
 msgstr "Nem lehet a vágólapra másolni"
 
-#: src/common/util.js:1003 src/component/lightbox/sidebar.vue:808
+#: src/common/util.js:997 src/component/lightbox/sidebar.vue:808
 #: src/component/photo/batch-edit.vue:175
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
@@ -861,11 +865,11 @@ msgstr "Nem lehet a vágólapra másolni"
 msgid "Caption"
 msgstr "Felirat"
 
-#: src/component/photo/toolbar.vue:398 src/component/photo/toolbar.vue:404
+#: src/component/photo/toolbar.vue:438
 msgid "Cards"
 msgstr "Kártyák"
 
-#: src/locales.js:285
+#: src/locales.js:309
 msgid "Carousel slide {0} of {1}"
 msgstr "Körhinta {0} a {1}-től"
 
@@ -873,8 +877,8 @@ msgstr "Körhinta {0} a {1}-től"
 msgid "Cast"
 msgstr "Szereplők"
 
-#: src/component/album/edit/dialog.vue:59 src/component/photo/toolbar.vue:260
-#: src/page/albums.vue:87
+#: src/component/album/edit/dialog.vue:59 src/component/photo/toolbar.vue:291
+#: src/page/albums.vue:91
 msgid "Category"
 msgstr "Kategória"
 
@@ -911,7 +915,7 @@ msgstr "Privát fotóként jelölés"
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
 #: src/component/photo/batch-edit.vue:1467
-#: src/component/photo/edit/details.vue:670 src/locales.js:399
+#: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
 msgstr "Módosításokat nem sikerült menteni"
@@ -929,7 +933,7 @@ msgstr "Módosításokat nem sikerült menteni"
 #: src/component/photo/batch-edit.vue:1499
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
 #: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:452 src/page/albums.vue:1205 src/page/people/new.vue:814
+#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -952,7 +956,7 @@ msgstr "Válasszon egy példányt a folytatáshoz:"
 msgid "Chroma"
 msgstr "Chroma"
 
-#: src/page/library/index.vue:251
+#: src/page/library/index.vue:254
 msgid "Cleaning index and cache"
 msgstr "Index és gyorsítótár tisztítása"
 
@@ -966,7 +970,7 @@ msgstr "Tisztítás"
 msgid "Clear"
 msgstr "Tiszta"
 
-#: src/locales.js:293
+#: src/locales.js:317
 msgid "Clear {0}"
 msgstr "Clear {0}"
 
@@ -1002,7 +1006,7 @@ msgstr "Ügyfelek"
 #: src/component/photo/edit/details.vue:381
 #: src/component/photo/edit/details.vue:386
 #: src/component/photo/export/dialog.vue:19
-#: src/component/photo/export/dialog.vue:92 src/component/photo/toolbar.vue:94
+#: src/component/photo/export/dialog.vue:92 src/component/photo/toolbar.vue:127
 #: src/component/settings/apps.vue:91 src/component/settings/apps.vue:216
 #: src/component/settings/connected-apps.vue:65
 #: src/component/settings/passcode.vue:67
@@ -1010,7 +1014,7 @@ msgstr "Ügyfelek"
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
 #: src/component/share/dialog.vue:114 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:119
-#: src/locales.js:221 src/page/library/errors.vue:105
+#: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
 msgstr "Bezárás"
 
@@ -1035,7 +1039,7 @@ msgstr "Codec"
 msgid "Collections"
 msgstr "Gyűjtemények"
 
-#: src/component/photo/toolbar.vue:240
+#: src/component/photo/toolbar.vue:271
 msgid "Color"
 msgstr "Szín"
 
@@ -1099,12 +1103,12 @@ msgstr "Elérhetőségek"
 msgid "Contact Us"
 msgstr "Lépjen kapcsolatba velünk"
 
-#: src/page/albums.vue:255 src/page/labels.vue:112
+#: src/page/albums.vue:239 src/page/labels.vue:116
 #: src/page/people/recognized.vue:140
 msgid "Contains %{n} pictures."
 msgstr "%{n} képet tartalmaz."
 
-#: src/page/albums.vue:252 src/page/labels.vue:109
+#: src/page/albums.vue:236 src/page/labels.vue:113
 #: src/page/people/recognized.vue:137
 msgid "Contains one picture."
 msgstr "Egy képet tartalmaz."
@@ -1130,11 +1134,11 @@ msgstr "Folytassa a %{s}"
 msgid "Contributor"
 msgstr "Hozzájáruló"
 
-#: src/page/library/index.vue:261
+#: src/page/library/index.vue:264
 msgid "Converting"
 msgstr "Konvertálás"
 
-#: src/common/util.js:1192
+#: src/common/util.js:1186
 msgid "Copied to clipboard"
 msgstr "Vágólapra másolva"
 
@@ -1149,7 +1153,7 @@ msgstr "Másolat"
 msgid "Copy the new client secret and keep it in a safe place, as you will not be able to see it again:"
 msgstr "Másolja ki az új ügyfél-titkot, és őrizze meg biztonságos helyen, mivel később már nem fogja tudni megtekinteni:"
 
-#: src/locales.js:477
+#: src/locales.js:501
 msgid "Copying files from %s"
 msgstr "Fájlok másolása innen: %s"
 
@@ -1161,11 +1165,11 @@ msgstr "Fájlok másolása innen: %s"
 msgid "Copyright"
 msgstr "Szerzői jog"
 
-#: src/locales.js:400
+#: src/locales.js:424
 msgid "Could not be deleted"
 msgstr "Nem sikerült törölni"
 
-#: src/locales.js:431
+#: src/locales.js:455
 msgid "Could not connect, please try again"
 msgstr "Nem sikerült csatlakozni, próbálja újra"
 
@@ -1178,7 +1182,7 @@ msgid "Couldn't find anything."
 msgstr "Nem találtunk semmit."
 
 #: src/page/settings/account.vue:382 src/component/photo/batch-edit.vue:293
-#: src/component/photo/edit/details.vue:160 src/component/photo/toolbar.vue:108
+#: src/component/photo/edit/details.vue:160 src/component/photo/toolbar.vue:158
 #: src/page/settings/account.vue:299
 msgid "Country"
 msgstr "Ország"
@@ -1209,11 +1213,11 @@ msgstr "Index biztonsági mentések létrehozása a konfigurált ütemezés alap
 msgid "Created"
 msgstr "Létrehozva"
 
-#: src/page/library/index.vue:267
+#: src/page/library/index.vue:270
 msgid "Creating thumbnails for"
 msgstr "Miniatűrök létrehozása a következőhöz"
 
-#: src/options/options.js:507
+#: src/options/options.js:521
 msgid "Current Name"
 msgstr "Jelenlegi név"
 
@@ -1226,15 +1230,15 @@ msgstr "Jelenlegi jelszó"
 msgid "Custom"
 msgstr "Custom"
 
-#: src/options/options.js:459
+#: src/options/options.js:473
 msgid "Cyan"
 msgstr "Cián"
 
-#: src/options/options.js:432
+#: src/options/options.js:446
 msgid "Daily"
 msgstr "Napi"
 
-#: src/component/cluster/node/overview.vue:74 src/locales.js:354
+#: src/component/cluster/node/overview.vue:74 src/locales.js:378
 msgid "Database"
 msgstr "Adatbázis"
 
@@ -1242,7 +1246,7 @@ msgstr "Adatbázis"
 msgid "Database Backups"
 msgstr "Adatbázis biztonsági mentések"
 
-#: src/locales.js:355
+#: src/locales.js:379
 msgid "Databases"
 msgstr "Adatbázisok"
 
@@ -1267,12 +1271,12 @@ msgstr "Hibakeresési naplók"
 #: src/page/admin/sessions.vue:258 src/page/admin/users.vue:249
 #: src/page/admin/groups.vue:35 src/page/admin/sessions.vue:373
 #: src/page/admin/users.vue:448 src/page/admin/sessions.vue:371
-#: src/page/admin/users.vue:392 src/common/util.js:983
+#: src/page/admin/users.vue:392 src/common/util.js:977
 #: src/component/photo/edit/info.vue:23 src/model/session.js:42
-#: src/model/user.js:365 src/options/auth.js:43 src/options/auth.js:44
-#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:256
-#: src/options/options.js:259 src/options/options.js:299
-#: src/options/options.js:383 src/options/themes.js:863
+#: src/model/user.js:396 src/options/auth.js:43 src/options/auth.js:44
+#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:270
+#: src/options/options.js:273 src/options/options.js:313
+#: src/options/options.js:397 src/options/themes.js:863
 msgid "Default"
 msgstr "Alapértelmezett"
 
@@ -1292,7 +1296,7 @@ msgstr "Alapértelmezett mappa"
 #: src/component/label/delete/dialog.vue:22
 #: src/component/photo/clipboard.vue:132 src/component/photo/edit/files.vue:103
 #: src/component/service/remove.vue:22 src/component/settings/apps.vue:198
-#: src/component/share/dialog.vue:86 src/locales.js:344
+#: src/component/share/dialog.vue:86 src/locales.js:368
 #: src/page/services.vue:67 src/page/settings/general.vue:350
 msgid "Delete"
 msgstr "Törlés"
@@ -1301,11 +1305,11 @@ msgstr "Törlés"
 msgid "Delete Album"
 msgstr "Album törlése"
 
-#: src/component/photo/toolbar.vue:80 src/page/library/errors.vue:35
+#: src/component/photo/toolbar.vue:113 src/page/library/errors.vue:35
 msgid "Delete All"
 msgstr "Mindent törölni"
 
-#: src/component/photo/toolbar.vue:284 src/page/library/errors.vue:80
+#: src/component/photo/toolbar.vue:315 src/page/library/errors.vue:80
 msgid "Delete all?"
 msgstr "Mindent törölni?"
 
@@ -1318,7 +1322,7 @@ msgid "Deny"
 msgstr "Elutasítás"
 
 #: src/component/album/edit/dialog.vue:46
-#: src/component/photo/batch-edit.vue:155 src/page/albums.vue:244
+#: src/component/photo/batch-edit.vue:155 src/page/albums.vue:228
 msgid "Description"
 msgstr "Leírás"
 
@@ -1362,7 +1366,7 @@ msgstr "Az FFmpeg letiltása"
 msgid "Disable Faces"
 msgstr "Arcok letiltása"
 
-#: src/common/map.js:133
+#: src/common/map.js:150
 msgid "Disable Globe"
 msgstr "A Globe letiltása"
 
@@ -1382,7 +1386,7 @@ msgstr "Helyek letiltása"
 msgid "Disable RawTherapee"
 msgstr "A RawTherapee letiltása"
 
-#: src/common/map.js:140
+#: src/common/map.js:157
 msgid "Disable Terrain"
 msgstr "A terep letiltása"
 
@@ -1447,12 +1451,12 @@ msgstr "A nem mentett módosítások elvetése?"
 msgid "Disconnect"
 msgstr "Kapcsolat bontása"
 
-#: src/app/routes.js:749 src/app/routes.js:756 src/app/routes.js:763
-#: src/app/routes.js:770
+#: src/app/routes.js:758 src/app/routes.js:765 src/app/routes.js:772
+#: src/app/routes.js:779
 msgid "Discover"
 msgstr "Felfedez"
 
-#: src/locales.js:222
+#: src/locales.js:246
 msgid "Dismiss"
 msgstr "Elutasíthatod"
 
@@ -1465,7 +1469,7 @@ msgstr "Elutasíthatod"
 #: src/component/user/edit/dialog.vue:96 src/component/user/edit/dialog.vue:97
 #: src/page/admin/users.vue:300 src/page/settings/account.vue:76
 #: src/page/settings/account.vue:78 src/page/admin/users.vue:287
-#: src/locales.js:348 src/page/settings/account.vue:64
+#: src/locales.js:372 src/page/settings/account.vue:64
 #: src/page/settings/account.vue:66
 msgid "Display Name"
 msgstr "Megjelenített név"
@@ -1478,11 +1482,11 @@ msgstr "Képaláírások megjelenítése a keresési eredményekben."
 msgid "Display picture titles in search results."
 msgstr "Képcímek megjelenítése a keresési eredményekben."
 
-#: src/common/util.js:965 src/component/photo/export/dialog.vue:273
+#: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
 #: src/component/photo/view/cards.vue:239
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
-#: src/options/options.js:376
+#: src/options/options.js:390
 msgid "Document"
 msgstr "Dokumentum"
 
@@ -1544,15 +1548,15 @@ msgstr "A letöltés az átkódolás után kezdődik."
 msgid "Downloading…"
 msgstr "Letöltés…"
 
-#: src/locales.js:303
+#: src/locales.js:327
 msgid "Drag and drop files here"
 msgstr "Húzza ide a fájlokat"
 
-#: src/common/map.js:136
+#: src/common/map.js:153
 msgid "Drag to rotate the map, click to reset north"
 msgstr "Húzással forgathatja a térképet, kattintással állíthatja vissza az észak irányát"
 
-#: src/component/cluster/node/overview.vue:79 src/locales.js:371
+#: src/component/cluster/node/overview.vue:79 src/locales.js:395
 msgid "Driver"
 msgstr "Vezető"
 
@@ -1603,7 +1607,7 @@ msgstr "Fiók szerkesztése"
 msgid "Edit Client"
 msgstr "Ügyfél szerkesztése"
 
-#: src/component/photo/edit/dialog.vue:170
+#: src/component/photo/edit/dialog.vue:174
 msgid "Edit Photo"
 msgstr "Fénykép szerkesztése"
 
@@ -1623,11 +1627,11 @@ msgstr "Szerkesztette"
 msgid "Email"
 msgstr "E-mail"
 
-#: src/common/map.js:132
+#: src/common/map.js:149
 msgid "Enable Globe"
 msgstr "Globe engedélyezése"
 
-#: src/common/map.js:139
+#: src/common/map.js:156
 msgid "Enable Terrain"
 msgstr "Terep engedélyezése"
 
@@ -1663,15 +1667,15 @@ msgstr "Engedélyezi a RAW konverter előbeállításait. Csökkentheti a teljes
 msgid "Enabling two-factor authentication means that you will need a randomly generated verification code to log in, so even if someone gains access to your password, they will not be able to access your account."
 msgstr "A kéttényezős hitelesítés engedélyezése azt jelenti, hogy a bejelentkezéshez véletlenszerűen generált ellenőrző kódra lesz szüksége, így még ha valaki hozzáfér a jelszavához, nem férhet hozzá fiókjához."
 
-#: src/locales.js:372
+#: src/locales.js:396
 msgid "Engine"
 msgstr "Motor"
 
-#: src/locales.js:265 src/locales.js:267
+#: src/locales.js:289 src/locales.js:291
 msgid "Enter date"
 msgstr "Adja meg a dátumot"
 
-#: src/locales.js:262
+#: src/locales.js:286
 msgid "Enter dates"
 msgstr "Adja meg a dátumokat"
 
@@ -1683,7 +1687,7 @@ msgstr "Adja meg a tétel nevét..."
 msgid "Enter the code generated by your authenticator app:"
 msgstr "Írja be a hitelesítési alkalmazás által generált kódot:"
 
-#: src/common/api.js:170 src/locales.js:296 src/locales.js:432
+#: src/common/api.js:170 src/locales.js:320 src/locales.js:456
 msgid "Enter verification code"
 msgstr "Adja meg a megerősítő kódot"
 
@@ -1691,7 +1695,7 @@ msgstr "Adja meg a megerősítő kódot"
 msgid "Enter your password to confirm the action and continue:"
 msgstr "Adja meg jelszavát a művelet megerősítéséhez, és folytassa:"
 
-#: src/locales.js:410
+#: src/locales.js:434
 msgid "Entity not found"
 msgstr "Entitás nem található"
 
@@ -1700,11 +1704,11 @@ msgstr "Entitás nem található"
 msgid "Error"
 msgstr "Hiba"
 
-#: src/app/routes.js:547 src/component/navigation.vue:511
+#: src/app/routes.js:556 src/component/navigation.vue:511
 msgid "Errors"
 msgstr "Hibák"
 
-#: src/common/util.js:985
+#: src/common/util.js:979
 msgid "Estimate"
 msgstr "Becslés"
 
@@ -1716,7 +1720,7 @@ msgstr "Becsült helyszínek"
 msgid "Estimate the approximate location of pictures without GPS coordinates."
 msgstr "A képek hozzávetőleges helyének becslése GPS-koordináták nélkül."
 
-#: src/options/options.js:433
+#: src/options/options.js:447
 msgid "Every two days"
 msgstr "Kétnaponta"
 
@@ -1728,7 +1732,7 @@ msgstr "Rejtett kizárás"
 msgid "ExifTool is required for full support of XMP metadata, videos and Live Photos."
 msgstr "Az ExifTool segítségével történő metaadat-kivonatolás szükséges a teljes videó-, élőfotó- és XMP-támogatáshoz."
 
-#: src/common/map.js:129
+#: src/common/map.js:146
 msgid "Exit Fullscreen"
 msgstr "Teljes képernyős módból kilépés"
 
@@ -1781,7 +1785,7 @@ msgstr "FPS"
 msgid "Face"
 msgstr "Arc"
 
-#: src/locales.js:419
+#: src/locales.js:443
 msgid "Face not found"
 msgstr "Arc nem található"
 
@@ -1793,11 +1797,11 @@ msgstr "Arcok"
 msgid "Failed"
 msgstr "Sikertelen"
 
-#: src/locales.js:429
+#: src/locales.js:453
 msgid "Failed creating file, please check permissions"
 msgstr "Sikertelen fájl létrehozása, kérjük ellenőrizze a jogosultságokat"
 
-#: src/locales.js:430
+#: src/locales.js:454
 msgid "Failed creating folder, please check permissions"
 msgstr "Mappa létrehozása sikertelen, kérjük, ellenőrizze a jogosultságokat"
 
@@ -1809,7 +1813,7 @@ msgstr "Nem sikerült eltávolítani a linket"
 msgid "Failed to connect account."
 msgstr "Nem sikerült csatlakoztatni a fiókot."
 
-#: src/locales.js:439
+#: src/locales.js:463
 msgid "Failed to create zip file"
 msgstr "Nem sikerült létrehozni a zip fájlt"
 
@@ -1870,7 +1874,7 @@ msgstr "Nem sikerült frissíteni a linket"
 msgid "Family Name"
 msgstr "Családnév"
 
-#: src/options/options.js:281
+#: src/options/options.js:295
 msgid "Fast"
 msgstr "Gyors"
 
@@ -1882,17 +1886,16 @@ msgstr "Gyors"
 msgid "Favorite"
 msgstr "Kedvenc"
 
-#: src/app/routes.js:392 src/component/navigation.vue:316
-#: src/options/options.js:265 src/page/albums.vue:401
-#: src/page/settings/general.vue:96
+#: src/app/routes.js:392 src/common/sort.js:29 src/component/navigation.vue:316
+#: src/options/options.js:279 src/page/settings/general.vue:96
 msgid "Favorites"
 msgstr "Kedvencek"
 
-#: src/options/options.js:469
+#: src/options/options.js:483
 msgid "Feature Request"
 msgstr "Funkciókérés"
 
-#: src/locales.js:435
+#: src/locales.js:459
 msgid "Feature disabled"
 msgstr "Funkció letiltva"
 
@@ -1900,16 +1903,16 @@ msgstr "Funkció letiltva"
 msgid "Features"
 msgstr "Jellemzők"
 
-#: src/options/options.js:493
+#: src/options/options.js:507
 msgid "Female"
 msgstr "Női"
 
-#: src/common/util.js:987 src/component/lightbox/sidebar.vue:1106
+#: src/common/util.js:981 src/component/lightbox/sidebar.vue:1106
 #: src/component/photo/edit/info.vue:94 src/model/file.js:278
 msgid "File"
 msgstr "Fájl"
 
-#: src/app/routes.js:516
+#: src/app/routes.js:525
 msgid "File Browser"
 msgstr "Fájl böngésző"
 
@@ -1917,33 +1920,33 @@ msgstr "Fájl böngésző"
 msgid "File Conversion"
 msgstr "Fájl átalakítás"
 
-#: src/component/photo/batch-edit.vue:621
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
 #: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
-#: src/options/options.js:520
+#: src/options/options.js:534
 msgid "File Name"
 msgstr "Fájlnév"
 
-#: src/options/options.js:521
+#: src/common/sort.js:9 src/options/options.js:535
 msgid "File Size"
 msgstr "Fájl méret"
 
-#: src/locales.js:458
+#: src/locales.js:482
 msgid "File deleted"
 msgstr "Fájl törölve"
 
-#: src/locales.js:403
+#: src/common/download.js:56 src/locales.js:427
 msgid "File not found"
 msgstr "Fájl nem található"
 
-#: src/locales.js:457
+#: src/locales.js:481
 msgid "File removed from stack"
 msgstr "Fájl eltávolítva a halomból"
 
-#: src/locales.js:404
+#: src/locales.js:428
 msgid "File too large"
 msgstr "Túl nagy fájl"
 
-#: src/locales.js:484
+#: src/locales.js:508
 msgid "File uploaded"
 msgstr "Fájl feltöltve"
 
@@ -1961,11 +1964,11 @@ msgstr "Fájlok"
 msgid "Files with sequential names like 'IMG_1234 (2)' and 'IMG_1234 (3)' belong to the same picture."
 msgstr "Az olyan szekvenciális nevű fájlok, mint az „IMG_1234 (2)” és „IMG_1234 (3)”, ugyanahhoz a képhez tartoznak."
 
-#: src/common/map.js:130
+#: src/common/map.js:147
 msgid "Find My Location"
 msgstr "Helyem megkeresése"
 
-#: src/locales.js:251 src/locales.js:319
+#: src/locales.js:275 src/locales.js:343
 msgid "First page"
 msgstr "Első oldal"
 
@@ -1994,7 +1997,7 @@ msgid "Folder is empty"
 msgstr "A mappa üres"
 
 #: src/app/routes.js:372 src/component/navigation.vue:463
-#: src/options/options.js:270 src/page/settings/collections.vue:128
+#: src/options/options.js:284 src/page/settings/collections.vue:128
 #: src/page/settings/general.vue:111
 msgid "Folders"
 msgstr "Mappák"
@@ -2028,7 +2031,7 @@ msgstr "Teljes méretű előnézet"
 msgid "Full-Size Preview (First Page)"
 msgstr "Teljes méretű előnézet (első oldal)"
 
-#: src/common/map.js:128 src/component/lightbox.vue:1659
+#: src/common/map.js:145 src/component/lightbox.vue:1659
 #: src/component/lightbox.vue:1660
 msgid "Fullscreen"
 msgstr "Teljes képernyő"
@@ -2049,7 +2052,7 @@ msgstr "Előnézetek generálása"
 msgid "Generated"
 msgstr "Generált"
 
-#: src/component/photo/toolbar.vue:459
+#: src/component/photo/toolbar.vue:501
 msgid "Get Started"
 msgstr "Kezdje el"
 
@@ -2074,19 +2077,19 @@ msgstr "Ugrás az oldalra"
 msgid "Go to Page %{n}"
 msgstr "Ugrás a %{n} oldalra"
 
-#: src/locales.js:317
+#: src/locales.js:341
 msgid "Go to page {0}"
 msgstr "Menj az oldalra {0}"
 
-#: src/options/options.js:454
+#: src/options/options.js:468
 msgid "Gold"
 msgstr "Arany"
 
-#: src/options/options.js:457
+#: src/options/options.js:471
 msgid "Green"
 msgstr "Zöld"
 
-#: src/options/options.js:463
+#: src/options/options.js:477
 msgid "Grey"
 msgstr "Szürke"
 
@@ -2115,7 +2118,7 @@ msgstr "Segítség & Támogatás"
 msgid "Hidden"
 msgstr "Rejtett"
 
-#: src/app/routes.js:531
+#: src/app/routes.js:540
 msgid "Hidden Files"
 msgstr "Rejtett fájlok"
 
@@ -2151,7 +2154,7 @@ msgstr "A privát elemek elrejtése a globális nézetekből, miközben a Privá
 msgid "Hide the permanent scrollbar shown by some desktop browsers."
 msgstr "Elrejti az egyes asztali böngészők által megjelenített állandó görgetősávot."
 
-#: src/options/options.js:387
+#: src/options/options.js:401
 msgid "High"
 msgstr "Magas"
 
@@ -2159,12 +2162,12 @@ msgstr "Magas"
 msgid "High Dynamic Range (HDR)"
 msgstr "Nagy dinamikatartomány (HDR)"
 
-#: src/options/options.js:310
+#: src/options/options.js:324
 msgid "Hybrid"
 msgstr "Hibrid"
 
 #: src/page/cluster/activity.vue:128 src/page/admin/activity.vue:127
-#: src/locales.js:377
+#: src/locales.js:401
 msgid "IP Address"
 msgstr "IP-cím"
 
@@ -2172,10 +2175,10 @@ msgstr "IP-cím"
 msgid "If you lose access to your authenticator app or device, you can use your recovery code to regain access to your account."
 msgstr "Ha elveszíti hozzáférését hitelesítő alkalmazásához vagy eszközéhez, a helyreállítási kód segítségével visszaszerezheti a hozzáférést fiókjához."
 
-#: src/common/util.js:951 src/common/util.js:993
+#: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:246 src/model/file.js:205
-#: src/options/options.js:348
+#: src/options/options.js:362
 msgid "Image"
 msgstr "Kép"
 
@@ -2192,15 +2195,15 @@ msgstr "Importálás"
 msgid "Import Faces from XMP"
 msgstr "Arcok importálása XMP-ből"
 
-#: src/locales.js:470
+#: src/locales.js:494
 msgid "Import canceled"
 msgstr "Importálás megszakítva"
 
-#: src/locales.js:469
+#: src/locales.js:493
 msgid "Import completed in %d s"
 msgstr "Importálás %d másodperc alatt befejeződött"
 
-#: src/page/library/import.vue:205
+#: src/page/library/import.vue:207
 msgid "Import failed"
 msgstr "Az importálás sikertelen"
 
@@ -2217,7 +2220,7 @@ msgid "Importing files to originals…"
 msgstr "Fájlok importálása eredetibe…"
 
 #: src/component/photo/view/cards.vue:14 src/component/photo/view/list.vue:14
-#: src/component/photo/view/mosaic.vue:14 src/page/labels.vue:54
+#: src/component/photo/view/mosaic.vue:14 src/page/labels.vue:58
 #: src/page/library/browse.vue:35
 msgid "In case pictures you expect are missing, please rescan your library and wait until indexing has been completed."
 msgstr "Ha hiányoznak a várt képek, kérjük, ellenőrizze újra a könyvtárát, és várja meg, amíg az indexelés befejeződik."
@@ -2239,23 +2242,23 @@ msgstr "A folytatáshoz növelje a tároló méretét vagy törölje a fájlokat
 msgid "Index"
 msgstr "Index"
 
-#: src/page/library/index.vue:230 src/page/library/index.vue:236
+#: src/page/library/index.vue:233 src/page/library/index.vue:239
 msgid "Indexing"
 msgstr "Indexelés"
 
-#: src/locales.js:474
+#: src/locales.js:498
 msgid "Indexing canceled"
 msgstr "Indexelés megszakítva"
 
-#: src/locales.js:471
+#: src/locales.js:495
 msgid "Indexing completed in %d s"
 msgstr "Indexelés %d másodperc alatt befejeződött"
 
-#: src/page/library/index.vue:212
+#: src/page/library/index.vue:214
 msgid "Indexing failed"
 msgstr "Az indexelés nem sikerült"
 
-#: src/locales.js:473
+#: src/locales.js:497
 msgid "Indexing files in %s"
 msgstr "Fájlok indexelése itt: %s"
 
@@ -2263,7 +2266,7 @@ msgstr "Fájlok indexelése itt: %s"
 msgid "Indexing media and sidecar files…"
 msgstr "Média- és oldalsó fájlok indexelése…"
 
-#: src/locales.js:472
+#: src/locales.js:496
 msgid "Indexing originals..."
 msgstr "Eredeti dokumentumok indexelése..."
 
@@ -2277,7 +2280,7 @@ msgid "Inherit"
 msgstr "Örököl"
 
 #: src/component/cluster/node/groups.vue:146 src/options/admin.js:37
-#: src/options/admin.js:38 src/locales.js:387 src/options/auth.js:14
+#: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
 msgstr "Példa"
 
@@ -2291,11 +2294,11 @@ msgstr "Az példány nem érhető el. Kérjük, próbálja meg újra, miután ú
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
-#: src/app/routes.js:261 src/locales.js:388
+#: src/app/routes.js:261 src/locales.js:412
 msgid "Instances"
 msgstr "Instances"
 
-#: src/locales.js:447
+#: src/locales.js:471
 msgid "Insufficient storage"
 msgstr "Elégtelen tárolás"
 
@@ -2327,7 +2330,7 @@ msgstr "Érvénytelen cím"
 msgid "Invalid country"
 msgstr "Érvénytelen ország"
 
-#: src/locales.js:440
+#: src/locales.js:464
 msgid "Invalid credentials"
 msgstr "Érvénytelen belépési adatok"
 
@@ -2336,11 +2339,11 @@ msgstr "Érvénytelen belépési adatok"
 msgid "Invalid date"
 msgstr "Érvénytelen dátum"
 
-#: src/component/share/dialog.vue:205 src/locales.js:441
+#: src/component/share/dialog.vue:205 src/locales.js:465
 msgid "Invalid link"
 msgstr "Érvénytelen hivatkozás"
 
-#: src/locales.js:442
+#: src/locales.js:466
 msgid "Invalid name"
 msgstr "Érvénytelen név"
 
@@ -2349,11 +2352,11 @@ msgstr "Érvénytelen név"
 msgid "Invalid parameters"
 msgstr "Érvénytelen paraméterek"
 
-#: src/locales.js:434
+#: src/locales.js:458
 msgid "Invalid password, please try again"
 msgstr "Érvénytelen jelszó, próbálkozzon újra"
 
-#: src/component/photo/edit/dialog.vue:294 src/model/thumb.js:272
+#: src/component/photo/edit/dialog.vue:298 src/model/thumb.js:272
 msgid "Invalid photo selected"
 msgstr "Érvénytelen fénykép kiválasztva"
 
@@ -2361,7 +2364,7 @@ msgstr "Érvénytelen fénykép kiválasztva"
 msgid "Invalid time"
 msgstr "Érvénytelen idő"
 
-#: src/locales.js:433
+#: src/locales.js:457
 msgid "Invalid verification code, please try again"
 msgstr "Érvénytelen ellenőrző kód. Kérjük, próbálja újra"
 
@@ -2374,7 +2377,7 @@ msgstr "Ez egy egyszer használatos kód, amely letiltja a 2FA-t a fiókjában, 
 msgid "Item"
 msgstr "Tétel"
 
-#: src/locales.js:247
+#: src/locales.js:271
 msgid "Items per page:"
 msgstr "Tételek oldalanként:"
 
@@ -2390,7 +2393,7 @@ msgstr "JPEG méretkorlát: %{n}px"
 msgid "JPEGs and thumbnails are automatically rendered as needed."
 msgstr "A JPEG-fájlok és miniatűrök szükség szerint automatikusan megjelennek."
 
-#: src/common/util.js:1005
+#: src/common/util.js:999
 msgid "Keyword"
 msgstr "Kulcsszó"
 
@@ -2409,24 +2412,24 @@ msgstr "LDAP/AD"
 msgid "Label"
 msgstr "Címke"
 
-#: src/locales.js:413
+#: src/locales.js:437
 msgid "Label not found"
 msgstr "Címke nem található"
 
-#: src/locales.js:479
+#: src/locales.js:503
 msgid "Label saved"
 msgstr "Címkék mentve"
 
-#: src/component/cluster/node/overview.vue:63 src/app/routes.js:562
+#: src/component/cluster/node/overview.vue:63 src/app/routes.js:571
 #: src/component/lightbox/sidebar.vue:351 src/component/navigation.vue:436
 #: src/component/photo/batch-edit.vue:444
 #: src/component/photo/edit/dialog.vue:50
-#: src/component/photo/edit/dialog.vue:53 src/locales.js:352
-#: src/options/options.js:269 src/page/settings/general.vue:186
+#: src/component/photo/edit/dialog.vue:53 src/locales.js:376
+#: src/options/options.js:283 src/page/settings/general.vue:186
 msgid "Labels"
 msgstr "Címkék"
 
-#: src/component/label/clipboard.vue:131 src/locales.js:478
+#: src/component/label/clipboard.vue:131 src/locales.js:502
 msgid "Labels deleted"
 msgstr "Címkék törölve"
 
@@ -2441,7 +2444,7 @@ msgid "Last Active"
 msgstr "Utolsó aktív"
 
 #: src/page/admin/users.vue:202 src/page/admin/users.vue:312
-#: src/page/admin/users.vue:296 src/locales.js:362
+#: src/page/admin/users.vue:296 src/locales.js:386
 msgid "Last Login"
 msgstr "Utolsó bejelentkezés"
 
@@ -2454,7 +2457,7 @@ msgstr "Utolsó szinkronizálás"
 msgid "Last Used"
 msgstr "Utoljára használt"
 
-#: src/locales.js:252 src/locales.js:320
+#: src/locales.js:276 src/locales.js:344
 msgid "Last page"
 msgstr "Utolsó oldal"
 
@@ -2464,7 +2467,7 @@ msgstr "Szélességi kör"
 
 #: src/page/admin/sessions.vue:347 src/page/admin/users.vue:422
 #: src/page/admin/clients.vue:258 src/page/admin/sessions.vue:345
-#: src/page/admin/users.vue:351 src/page/labels.vue:335
+#: src/page/admin/users.vue:351 src/page/labels.vue:316
 #: src/page/services.vue:239
 msgid "Learn More"
 msgstr "Tudjon meg többet"
@@ -2486,11 +2489,11 @@ msgstr "Jogi információk"
 msgid "Lens"
 msgstr "Lencse"
 
-#: src/locales.js:415
+#: src/locales.js:439
 msgid "Lens not found"
 msgstr "A lencse nem található"
 
-#: src/app/routes.js:616 src/app/routes.js:632 src/app/routes.js:648
+#: src/app/routes.js:625 src/app/routes.js:641 src/app/routes.js:657
 #: src/component/navigation.vue:483 src/page/settings/general.vue:364
 msgid "Library"
 msgstr "Könyvtár"
@@ -2508,7 +2511,7 @@ msgstr "Engedély"
 msgid "Like"
 msgstr "Kedvelés"
 
-#: src/options/options.js:456
+#: src/options/options.js:470
 msgid "Lime"
 msgstr "Mész"
 
@@ -2520,7 +2523,7 @@ msgstr "Elérte a korlátot, az első %{n} fájl látható"
 msgid "Link"
 msgstr "Link"
 
-#: src/component/photo/toolbar.vue:399
+#: src/component/photo/toolbar.vue:440
 msgid "List"
 msgstr "Lista"
 
@@ -2528,11 +2531,11 @@ msgstr "Lista"
 msgid "List View"
 msgstr "Lista nézet"
 
-#: src/common/util.js:955 src/component/photo/batch-edit.vue:65
+#: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
 #: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
-#: src/component/photo/view/mosaic.vue:67 src/options/options.js:356
+#: src/component/photo/view/mosaic.vue:67 src/options/options.js:370
 msgid "Live"
 msgstr "Élő"
 
@@ -2544,15 +2547,15 @@ msgstr "Élő fotó"
 msgid "Live Photos"
 msgstr "Fényképek"
 
-#: src/locales.js:334
+#: src/locales.js:358
 msgid "Load more"
 msgstr "Töltsön többet"
 
-#: src/locales.js:229
+#: src/locales.js:253
 msgid "Loading items..."
 msgstr "Tételek betöltése..."
 
-#: src/locales.js:332
+#: src/locales.js:356
 msgid "Loading..."
 msgstr "Betöltés..."
 
@@ -2560,7 +2563,7 @@ msgstr "Betöltés..."
 msgid "Loading…"
 msgstr "Betöltés…"
 
-#: src/locales.js:368 src/options/auth.js:45 src/options/auth.js:51
+#: src/locales.js:392 src/options/auth.js:45 src/options/auth.js:51
 #: src/options/options.js:94 src/page/settings/general.vue:46
 msgid "Local"
 msgstr "Helyi"
@@ -2571,7 +2574,8 @@ msgid "Local Time"
 msgstr "Helyi idő"
 
 #: src/page/settings/account.vue:372 src/page/settings/account.vue:374
-#: src/common/util.js:995 src/component/album/edit/dialog.vue:38
+#: src/common/sort.js:35 src/common/util.js:989
+#: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
 #: src/component/photo/batch-edit.vue:596
@@ -2579,12 +2583,11 @@ msgstr "Helyi idő"
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
 #: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
-#: src/page/albums.vue:403 src/page/settings/account.vue:289
-#: src/page/settings/account.vue:291
+#: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "Elhelyezkedés"
 
-#: src/common/map.js:131
+#: src/common/map.js:148
 msgid "Location Not Available"
 msgstr "Helyszín nem elérhető"
 
@@ -2610,11 +2613,11 @@ msgstr "Hosszúság"
 msgid "Lost server connection"
 msgstr "Elveszett szerverkapcsolat"
 
-#: src/options/options.js:391
+#: src/options/options.js:405
 msgid "Low"
 msgstr "Alacsony"
 
-#: src/options/options.js:450
+#: src/options/options.js:464
 msgid "Magenta"
 msgstr "Bíborvörös"
 
@@ -2622,7 +2625,7 @@ msgstr "Bíborvörös"
 msgid "Main Color"
 msgstr "Fő szín"
 
-#: src/options/options.js:492
+#: src/options/options.js:506
 msgid "Male"
 msgstr "Férfi"
 
@@ -2637,7 +2640,7 @@ msgstr "Számla kezelése"
 msgid "Manager"
 msgstr "Menedzser"
 
-#: src/common/util.js:1017
+#: src/common/util.js:1011
 msgid "Manual"
 msgstr "Kézi"
 
@@ -2645,11 +2648,11 @@ msgstr "Kézi"
 msgid "Manual Upload"
 msgstr "Kézi feltöltés"
 
-#: src/common/map.js:134
+#: src/common/map.js:151
 msgid "Map"
 msgstr "Térkép"
 
-#: src/common/map.js:135
+#: src/common/map.js:152
 msgid "Map Marker"
 msgstr "Térképjelölő"
 
@@ -2661,11 +2664,11 @@ msgstr "Térképstílus"
 msgid "Maps"
 msgstr "Térképek"
 
-#: src/component/map.vue:109 src/page/places.vue:431 src/page/places.vue:436
+#: src/component/map.vue:109 src/page/places.vue:489 src/page/places.vue:494
 msgid "Maps are unavailable. Try another browser or device."
 msgstr "A térképek nem érhetők el. Próbálja meg egy másik böngészővel vagy eszközzel!"
 
-#: src/common/util.js:997 src/model/marker.js:132
+#: src/common/util.js:991 src/model/marker.js:132
 msgid "Marker"
 msgstr "Jelző"
 
@@ -2674,11 +2677,11 @@ msgid "Maximum number of accounts has been reached."
 msgstr "A számlák maximális száma elérte a határt."
 
 #: src/app/routes.js:399 src/component/navigation.vue:225
-#: src/options/options.js:262 src/page/settings/general.vue:126
+#: src/options/options.js:276 src/page/settings/general.vue:126
 msgid "Media"
 msgstr "Média"
 
-#: src/options/options.js:285
+#: src/options/options.js:299
 msgid "Medium"
 msgstr "Közepes"
 
@@ -2691,11 +2694,11 @@ msgid "Merge %{a} with %{b}?"
 msgstr "Összevonja %{a}-t a %{b}-val?"
 
 #: src/page/cluster/activity.vue:129 src/page/admin/activity.vue:128
-#: src/locales.js:379
+#: src/locales.js:403
 msgid "Message"
 msgstr "Üzenet"
 
-#: src/common/util.js:1007
+#: src/common/util.js:1001
 msgid "Metadata"
 msgstr "Metaadatok"
 
@@ -2715,12 +2718,12 @@ msgstr "Hiányzó"
 msgid "Missing or invalid configuration"
 msgstr "Hiányzó vagy érvénytelen konfiguráció"
 
-#: src/common/util.js:989
+#: src/common/util.js:983
 msgid "Modified"
 msgstr "Módosított"
 
 #: src/app/routes.js:333 src/component/navigation.vue:423
-#: src/options/options.js:268 src/page/settings/collections.vue:143
+#: src/options/options.js:282 src/page/settings/collections.vue:143
 #: src/page/settings/general.vue:171
 msgid "Moments"
 msgstr "Pillanatok"
@@ -2731,7 +2734,7 @@ msgstr "Monokróm"
 
 #: src/page/settings/account.vue:253 src/component/meta/datetime/dialog.vue:50
 #: src/component/photo/batch-edit.vue:217
-#: src/component/photo/edit/details.vue:67 src/component/photo/toolbar.vue:207
+#: src/component/photo/edit/details.vue:67 src/component/photo/toolbar.vue:238
 #: src/page/settings/account.vue:237
 msgid "Month"
 msgstr "Hónap"
@@ -2740,11 +2743,11 @@ msgstr "Hónap"
 msgid "More options"
 msgstr "További lehetőségek"
 
-#: src/component/photo/toolbar.vue:397 src/component/photo/toolbar.vue:403
+#: src/component/photo/toolbar.vue:442
 msgid "Mosaic"
 msgstr "Mozaik"
 
-#: src/options/options.js:524
+#: src/common/sort.js:19 src/common/sort.js:47 src/options/options.js:538
 msgid "Most Relevant"
 msgstr "Legrelevánsabb"
 
@@ -2752,7 +2755,7 @@ msgstr "Legrelevánsabb"
 msgid "Move Files"
 msgstr "Fájlok áthelyezése"
 
-#: src/locales.js:476
+#: src/locales.js:500
 msgid "Moving files from %s"
 msgstr "Fájlok áthelyezése innen: %s"
 
@@ -2771,7 +2774,8 @@ msgstr "Mute"
 #: src/component/client/add/dialog.vue:61
 #: src/component/client/add/dialog.vue:62
 #: src/component/client/edit/dialog.vue:77
-#: src/component/client/edit/dialog.vue:78 src/common/util.js:991
+#: src/component/client/edit/dialog.vue:78 src/common/sort.js:28
+#: src/common/sort.js:48 src/common/util.js:985
 #: src/component/album/edit/dialog.vue:30
 #: src/component/album/edit/dialog.vue:31
 #: src/component/input/chip-selector.vue:277
@@ -2789,9 +2793,9 @@ msgstr "Mute"
 #: src/component/photo/edit/people.vue:51 src/component/photo/view/list.vue:43
 #: src/component/service/edit.vue:173 src/component/settings/apps.vue:118
 #: src/component/settings/apps.vue:282
-#: src/component/settings/connected-apps.vue:105 src/locales.js:346
-#: src/page/albums.vue:402 src/page/auth/login.vue:80
-#: src/page/people/new.vue:51 src/page/services.vue:179
+#: src/component/settings/connected-apps.vue:105 src/locales.js:370
+#: src/page/auth/login.vue:80 src/page/people/new.vue:51
+#: src/page/services.vue:179
 msgid "Name"
 msgstr "Név"
 
@@ -2804,8 +2808,8 @@ msgstr "A név túl hosszú"
 
 #: src/page/admin/users.vue:286 src/page/admin/users.vue:485
 #: src/component/client/edit/dialog.vue:440 src/page/admin/clients.vue:309
-#: src/page/admin/users.vue:429 src/options/options.js:428
-#: src/options/options.js:438 src/page/services.vue:253
+#: src/page/admin/users.vue:429 src/options/options.js:442
+#: src/options/options.js:452 src/page/services.vue:253
 msgid "Never"
 msgstr "Soha"
 
@@ -2817,13 +2821,17 @@ msgstr "Új"
 msgid "New Password"
 msgstr "Új jelszó"
 
-#: src/options/options.js:514 src/page/albums.vue:404
+#: src/common/sort.js:6 src/common/sort.js:32
+msgid "Newest"
+msgstr "Legújabb"
+
+#: src/options/options.js:528
 msgid "Newest First"
 msgstr "Először a legújabb"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:127 src/component/pdf-viewer.vue:128
-#: src/locales.js:324
+#: src/locales.js:348
 msgid "Next"
 msgstr "Következő"
 
@@ -2831,19 +2839,19 @@ msgstr "Következő"
 msgid "Next Page"
 msgstr "Következő oldal"
 
-#: src/locales.js:271
+#: src/locales.js:295
 msgid "Next month"
 msgstr "Jövő hónapban"
 
-#: src/locales.js:249 src/locales.js:315
+#: src/locales.js:273 src/locales.js:339
 msgid "Next page"
 msgstr "Következő oldal"
 
-#: src/locales.js:283
+#: src/locales.js:307
 msgid "Next visual"
 msgstr "Következő vizuális"
 
-#: src/locales.js:274
+#: src/locales.js:298
 msgid "Next year"
 msgstr "Jövőre"
 
@@ -2860,11 +2868,11 @@ msgstr "Nem"
 msgid "No albums assigned"
 msgstr "Nincsenek hozzárendelt albumok"
 
-#: src/page/albums.vue:150 src/page/albums.vue:1112
+#: src/page/albums.vue:134 src/page/albums.vue:1125
 msgid "No albums found"
 msgstr "Nem találhatók albumok"
 
-#: src/locales.js:437
+#: src/locales.js:461
 msgid "No albums selected"
 msgstr "Nincsenek kiválasztott albumok"
 
@@ -2872,17 +2880,17 @@ msgstr "Nincsenek kiválasztott albumok"
 msgid "No apps are connected to your account."
 msgstr "A fiókodhoz nincs csatlakoztatva egyetlen alkalmazás sem."
 
-#: src/locales.js:280
+#: src/locales.js:304
 msgid "No data available"
 msgstr "Nincs adat"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
 #: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
-#: src/locales.js:438
+#: src/locales.js:462
 msgid "No files available for download"
 msgstr "Nincsenek letölthető fájlok"
 
-#: src/locales.js:428
+#: src/locales.js:452
 msgid "No items selected"
 msgstr "Nincsenek kiválasztva elemek"
 
@@ -2890,19 +2898,19 @@ msgstr "Nincsenek kiválasztva elemek"
 msgid "No labels assigned"
 msgstr "Nincsenek hozzárendelt címkék"
 
-#: src/page/labels.vue:50 src/page/labels.vue:937
+#: src/page/labels.vue:54 src/page/labels.vue:910
 msgid "No labels found"
 msgstr "Nem találhatók címkék"
 
-#: src/locales.js:436
+#: src/locales.js:460
 msgid "No labels selected"
 msgstr "Nincsenek kiválasztva címkék"
 
-#: src/locales.js:228
+#: src/locales.js:252
 msgid "No matching records found"
 msgstr "Nem találtunk megfelelő rekordokat"
 
-#: src/locales.js:335
+#: src/locales.js:359
 msgid "No more"
 msgstr "Nem több"
 
@@ -2915,7 +2923,7 @@ msgstr "Nem találhatók személyek"
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
 #: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:720 src/page/places.vue:759 src/page/places.vue:885
+#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "Nem találhatók képek"
 
@@ -2964,11 +2972,11 @@ msgstr "Nincs felhasználó ezen az instancián."
 msgid "No warnings or error containing this keyword. Note that search is case-sensitive."
 msgstr "Nincsenek figyelmeztetések vagy hibák, amelyek ezt a kulcsszót tartalmazzák. Vegye figyelembe, hogy a keresés megkülönbözteti a kis- és nagybetűket."
 
-#: src/locales.js:383
+#: src/locales.js:407
 msgid "Node"
 msgstr "Node"
 
-#: src/locales.js:384
+#: src/locales.js:408
 msgid "Nodes"
 msgstr "Csomópontok"
 
@@ -2978,7 +2986,7 @@ msgstr "Csomópontok"
 msgid "Non-photographic and low-quality images require a review before they appear in search results."
 msgstr "A rossz minőségű képek ellenörzésre kerülnek, mielőtt megjelennének a keresési eredmények között."
 
-#: src/options/auth.js:56 src/options/options.js:277 src/options/options.js:395
+#: src/options/auth.js:56 src/options/options.js:291 src/options/options.js:409
 msgid "None"
 msgstr "Egyik sem"
 
@@ -2987,19 +2995,19 @@ msgstr "Egyik sem"
 msgid "Not allowed"
 msgstr "Nem megengedett"
 
-#: src/locales.js:420
+#: src/locales.js:444
 msgid "Not available in public mode"
 msgstr "Nyilvános módban nem elérhető"
 
-#: src/locales.js:421
+#: src/locales.js:445
 msgid "Not available in read-only mode"
 msgstr "nem érhető el csak olvasható módban"
 
-#: src/component/lightbox.vue:1173 src/locales.js:402
+#: src/component/lightbox.vue:1173 src/locales.js:426
 msgid "Not found"
 msgstr "Nem található"
 
-#: src/locales.js:236
+#: src/locales.js:260
 msgid "Not sorted."
 msgstr "Nem rendezett."
 
@@ -3038,15 +3046,15 @@ msgstr "Itt még nincs látnivaló. Legyél türelmes."
 msgid "Nothing was found."
 msgstr "Semmit sem találtak."
 
-#: src/locales.js:224
+#: src/locales.js:248
 msgid "OK"
 msgstr "OK"
 
-#: src/options/options.js:337
+#: src/options/options.js:351
 msgid "Offline"
 msgstr "Offline"
 
-#: src/options/options.js:515 src/page/albums.vue:405
+#: src/options/options.js:529
 msgid "Oldest First"
 msgstr "Először a legidősebb"
 
@@ -3058,19 +3066,19 @@ msgstr "Windows alatt adja meg a következő erőforrást a kapcsolat párbeszé
 msgid "On-demand generation of thumbnails may cause high CPU and memory usage. It is not recommended for resource-constrained servers and NAS devices."
 msgstr "A miniatűrök igény szerinti generálása magas CPU- és memóriahasználatot okozhat. Erőforrás-korlátozott szerverek és NAS-eszközök esetében nem ajánlott."
 
-#: src/options/options.js:434
+#: src/options/options.js:448
 msgid "Once a week"
 msgstr "Hetente egyszer"
 
-#: src/page/albums.vue:1114
+#: src/page/albums.vue:1127
 msgid "One album found"
 msgstr "Egy albumot találtunk"
 
-#: src/locales.js:460
+#: src/locales.js:484
 msgid "One entry added to %s"
 msgstr "Egy bejegyzés hozzáadva a következőhöz: %s"
 
-#: src/locales.js:462
+#: src/locales.js:486
 msgid "One entry removed from %s"
 msgstr "Egy bejegyzés eltávolítva innen: %s"
 
@@ -3082,7 +3090,7 @@ msgstr "Egy fájl található"
 msgid "One folder found"
 msgstr "Egy mappa található"
 
-#: src/page/labels.vue:939
+#: src/page/labels.vue:912
 msgid "One label found"
 msgstr "Egy címkét találtunk"
 
@@ -3090,7 +3098,7 @@ msgstr "Egy címkét találtunk"
 msgid "One person found"
 msgstr "Egy személyt találtak"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:722
+#: src/page/album/photos.vue:584 src/page/photos.vue:744
 msgid "One picture found"
 msgstr "Egy kép található"
 
@@ -3104,7 +3112,7 @@ msgstr "Csak helyileg kezelt fiókok állíthatók be a 2FA-val történő hitel
 
 #: src/component/cluster/node/overview.vue:38
 #: src/component/cluster/node/overview.vue:44 src/page/cluster/nodes.vue:58
-#: src/locales.js:220 src/locales.js:345
+#: src/locales.js:244 src/locales.js:369
 msgid "Open"
 msgstr "Nyissa meg a  címet."
 
@@ -3116,7 +3124,7 @@ msgstr "Asztali böngésző használata esetén a menüket kattintás helyett eg
 msgid "Open on Hover"
 msgstr "Megnyitás egérmutatóval"
 
-#: src/options/options.js:453
+#: src/options/options.js:467
 msgid "Orange"
 msgstr "Narancssárga"
 
@@ -3133,7 +3141,7 @@ msgid "Original"
 msgstr "Eredeti"
 
 #: src/component/photo/edit/files.vue:158 src/component/photo/edit/info.vue:60
-#: src/options/options.js:508
+#: src/options/options.js:522
 msgid "Original Name"
 msgstr "Eredeti Név"
 
@@ -3142,17 +3150,17 @@ msgid "Original file names will be stored and indexed."
 msgstr "Az eredeti fájlneveket a rendszer tárolja és indexeli."
 
 #: src/component/navigation.vue:497 src/model/file.js:186
-#: src/options/options.js:480 src/page/library/browse.vue:7
+#: src/options/options.js:494 src/page/library/browse.vue:7
 #: src/page/settings/collections.vue:42 src/page/settings/content.vue:185
 #: src/page/settings/general.vue:379
 msgid "Originals"
 msgstr "Eredetiek"
 
-#: src/locales.js:408
+#: src/locales.js:432
 msgid "Originals folder is empty"
 msgstr "Az „Originals” mappa üres"
 
-#: src/options/options.js:471 src/options/options.js:494
+#: src/options/options.js:485 src/options/options.js:508
 msgid "Other"
 msgstr "Egyéb"
 
@@ -3161,11 +3169,11 @@ msgstr "Egyéb"
 msgid "Our mission is to provide the most user- and privacy-friendly solution to keep your pictures organized and accessible."
 msgstr "Küldetésünk, hogy a legfelhasználó- és adatvédelmi szempontból legkedvezőbb megoldást nyújtsuk képeinek rendszerezésére és elérhetőségére."
 
-#: src/options/options.js:322
+#: src/options/options.js:336
 msgid "Outdoor"
 msgstr "Szabadtéri"
 
-#: src/locales.js:309
+#: src/locales.js:333
 msgid "PM"
 msgstr "PM"
 
@@ -3173,15 +3181,15 @@ msgstr "PM"
 msgid "PNG Size Limit: %{n}px"
 msgstr "PNG méretkorlát: %{n}px"
 
-#: src/locales.js:318
+#: src/locales.js:342
 msgid "Page {0}, Current page"
 msgstr "Oldal {0}, Jelenlegi oldal"
 
-#: src/component/photo/edit/files.vue:182 src/model/photo.js:1043
+#: src/component/photo/edit/files.vue:182 src/model/photo.js:1054
 msgid "Pages"
 msgstr "Oldalak"
 
-#: src/locales.js:314
+#: src/locales.js:338
 msgid "Pagination Navigation"
 msgstr "Oldalszámozás Navigáció"
 
@@ -3211,7 +3219,7 @@ msgstr "Néhány kiválasztott fotó egy része"
 msgid "Password"
 msgstr "Jelszó"
 
-#: src/component/settings/password.vue:170 src/locales.js:468
+#: src/component/settings/password.vue:170 src/locales.js:492
 msgid "Password changed"
 msgstr "A jelszó megváltozott"
 
@@ -3219,7 +3227,7 @@ msgstr "A jelszó megváltozott"
 msgid "Pause"
 msgstr "Szünet"
 
-#: src/locales.js:424
+#: src/locales.js:448
 msgid "Payment required"
 msgstr "Fizetés szükséges"
 
@@ -3227,10 +3235,10 @@ msgstr "Fizetés szükséges"
 msgid "Pending"
 msgstr "Függőben"
 
-#: src/app/routes.js:577 src/app/routes.js:601
+#: src/app/routes.js:586 src/app/routes.js:610
 #: src/component/lightbox/sidebar.vue:178 src/component/navigation.vue:289
 #: src/component/navigation.vue:740 src/component/photo/edit/dialog.vue:59
-#: src/component/photo/edit/dialog.vue:62 src/options/options.js:264
+#: src/component/photo/edit/dialog.vue:62 src/options/options.js:278
 #: src/page/settings/general.vue:141
 msgid "People"
 msgstr "Személyek"
@@ -3239,12 +3247,12 @@ msgstr "Személyek"
 msgid "People you share a link with will be able to view public contents."
 msgstr "Azok, akikkel megoszt egy linket, nyilvános tartalmakat tekinthetnek meg."
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:532
-#: src/locales.js:494
+#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
+#: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "Véglegesen törölve"
 
-#: src/locales.js:423
+#: src/locales.js:447
 msgid "Permission denied"
 msgstr "Engedély megtagadva"
 
@@ -3256,16 +3264,16 @@ msgstr "Személy"
 msgid "Person cover updated"
 msgstr "Személyi fedezet frissítve"
 
-#: src/locales.js:483
+#: src/locales.js:507
 msgid "Person deleted"
 msgstr "Személy törölve"
 
 #: src/component/photo/edit/people.vue:249
-#: src/component/photo/edit/people.vue:283 src/locales.js:418
+#: src/component/photo/edit/people.vue:283 src/locales.js:442
 msgid "Person not found"
 msgstr "Személy nem található"
 
-#: src/locales.js:482
+#: src/locales.js:506
 msgid "Person saved"
 msgstr "Személy mentve"
 
@@ -3273,9 +3281,13 @@ msgstr "Személy mentve"
 msgid "Personal"
 msgstr "Személyes"
 
-#: src/model/photo.js:1530
+#: src/model/photo.js:1541
 msgid "Photo"
 msgstr "Fénykép"
+
+#: src/common/sort.js:49
+msgid "Photo Count"
+msgstr "Fotók száma"
 
 #: src/page/about/about.vue:83 src/page/about/about.vue:65
 msgid "PhotoPrism is 100% self-funded and independent."
@@ -3294,11 +3306,11 @@ msgstr "Fényképek"
 msgid "Picture"
 msgstr "Kép"
 
-#: src/options/options.js:519
+#: src/options/options.js:533
 msgid "Picture Title"
 msgstr "Kép címe"
 
-#: src/options/options.js:451
+#: src/options/options.js:465
 msgid "Pink"
 msgstr "Rózsaszín"
 
@@ -3314,9 +3326,9 @@ msgstr "Hely"
 msgid "Place & Time"
 msgstr "Hely és idő"
 
-#: src/app/routes.js:476 src/app/routes.js:482 src/app/routes.js:488
-#: src/app/routes.js:503 src/component/navigation.vue:352
-#: src/component/navigation.vue:746 src/options/options.js:266
+#: src/app/routes.js:485 src/app/routes.js:491 src/app/routes.js:497
+#: src/app/routes.js:512 src/component/navigation.vue:352
+#: src/component/navigation.vue:746 src/options/options.js:280
 #: src/page/places.vue:7 src/page/settings/collections.vue:158
 #: src/page/settings/general.vue:424 src/page/settings/general.vue:508
 msgid "Places"
@@ -3342,7 +3354,7 @@ msgstr "Kérjük, ne töltsön fel magánjellegű, jogellenes vagy sértő képe
 msgid "Please don't upload photos containing offensive content."
 msgstr "Kérjük, ne töltsön fel sértő tartalmat tartalmazó fotókat."
 
-#: src/locales.js:422
+#: src/locales.js:446
 msgid "Please log in to your account"
 msgstr "Kérjük, jelentkezzen be fiókjába"
 
@@ -3359,7 +3371,7 @@ msgid "Please wait…"
 msgstr "Kérjük, várjon…"
 
 #: src/component/cluster/node/groups.vue:150 src/options/admin.js:36
-#: src/locales.js:350 src/options/auth.js:16
+#: src/locales.js:374 src/options/auth.js:16
 msgid "Portal"
 msgstr "Portál"
 
@@ -3401,7 +3413,7 @@ msgstr "Képek előnézete"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:115 src/component/pdf-viewer.vue:116
-#: src/locales.js:325
+#: src/locales.js:349
 msgid "Previous"
 msgstr "Előző"
 
@@ -3409,19 +3421,19 @@ msgstr "Előző"
 msgid "Previous Page"
 msgstr "Előző oldal"
 
-#: src/locales.js:270
+#: src/locales.js:294
 msgid "Previous month"
 msgstr "Előző hónap"
 
-#: src/locales.js:250 src/locales.js:316
+#: src/locales.js:274 src/locales.js:340
 msgid "Previous page"
 msgstr "Előző oldal"
 
-#: src/locales.js:282
+#: src/locales.js:306
 msgid "Previous visual"
 msgstr "Előző kép"
 
-#: src/locales.js:273
+#: src/locales.js:297
 msgid "Previous year"
 msgstr "Előző év"
 
@@ -3430,18 +3442,18 @@ msgstr "Előző év"
 msgid "Primary"
 msgstr "Elsődleges"
 
-#: src/app/routes.js:441 src/component/album/edit/dialog.vue:80
+#: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
 #: src/component/photo/batch-edit.vue:1564
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "Privát"
 
-#: src/locales.js:486
+#: src/locales.js:510
 msgid "Processing upload..."
 msgstr "Feltöltés feldolgozása..."
 
-#: src/options/options.js:468
+#: src/options/options.js:482
 msgid "Product Feedback"
 msgstr "Termék visszajelzés"
 
@@ -3449,7 +3461,7 @@ msgstr "Termék visszajelzés"
 msgid "Projection"
 msgstr "Kivetítés"
 
-#: src/options/options.js:449
+#: src/options/options.js:463
 msgid "Purple"
 msgstr "Lila"
 
@@ -3461,7 +3473,7 @@ msgstr "Minőségi szűrő"
 msgid "Quality Score"
 msgstr "Minőségi mutató"
 
-#: src/locales.js:448
+#: src/locales.js:472
 msgid "Quota exceeded"
 msgstr "A kvóta túllépése"
 
@@ -3476,11 +3488,11 @@ msgstr "NYERS"
 msgid "Random"
 msgstr "Véletlen"
 
-#: src/locales.js:329
+#: src/locales.js:353
 msgid "Rating {0} of {1}"
 msgstr "A {0} minősítés {1}"
 
-#: src/common/util.js:953 src/options/options.js:352
+#: src/common/util.js:947 src/options/options.js:366
 msgid "Raw"
 msgstr "Nyers"
 
@@ -3496,15 +3508,15 @@ msgstr "Az XMP-metadatokból kiolvassa az arcok területeit és a neveket, hogy 
 msgid "Read-Only Mode"
 msgstr "Csak olvasható mód"
 
-#: src/options/options.js:516 src/page/albums.vue:406
+#: src/common/sort.js:11 src/common/sort.js:36 src/options/options.js:530
 msgid "Recently Added"
 msgstr "Nemrég hozzáadott"
 
-#: src/options/options.js:517
+#: src/common/sort.js:15 src/options/options.js:531
 msgid "Recently Archived"
 msgstr "Nemrégiben archiválva"
 
-#: src/options/options.js:518 src/page/albums.vue:407
+#: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:532
 msgid "Recently Edited"
 msgstr "Nemrég szerkesztve"
 
@@ -3521,7 +3533,7 @@ msgstr "Elismert"
 msgid "Recovery Code"
 msgstr "Helyreállítási kód"
 
-#: src/options/options.js:452
+#: src/options/options.js:466
 msgid "Red"
 msgstr "Piros"
 
@@ -3539,14 +3551,14 @@ msgstr "Csökkentse az interfész animációit és mozgáshatásait."
 #: src/page/cluster/activity.vue:42 src/page/cluster/nodes.vue:26
 #: src/page/admin/activity.vue:42 src/page/admin/clients.vue:249
 #: src/page/admin/sessions.vue:336 src/page/admin/users.vue:342
-#: src/component/album/toolbar.vue:146 src/component/photo/toolbar.vue:439
-#: src/locales.js:343 src/page/albums.vue:488 src/page/labels.vue:270
+#: src/component/album/toolbar.vue:146 src/component/photo/toolbar.vue:481
+#: src/locales.js:367 src/page/albums.vue:472 src/page/labels.vue:278
 #: src/page/library/browse.vue:16 src/page/library/errors.vue:194
 #: src/page/people/new.vue:7 src/page/people/recognized.vue:35
 msgid "Refresh"
 msgstr "Frissítés"
 
-#: src/app/routes.js:510 src/component/navigation.vue:330
+#: src/app/routes.js:519 src/component/navigation.vue:330
 #: src/component/navigation.vue:367
 msgid "Regions"
 msgstr "Régiók"
@@ -3555,7 +3567,7 @@ msgstr "Régiók"
 msgid "Register"
 msgstr "Regisztráció"
 
-#: src/locales.js:449
+#: src/locales.js:473
 msgid "Registration disabled"
 msgstr "Regisztráció letiltva"
 
@@ -3584,7 +3596,7 @@ msgstr "Távoli szinkronizálás"
 msgid "Remove"
 msgstr "Távolítsa el"
 
-#: src/component/photo/toolbar.vue:57
+#: src/component/photo/toolbar.vue:58
 msgid "Remove Location"
 msgstr "Hely eltávolítása"
 
@@ -3604,15 +3616,15 @@ msgstr "Eltávolítás az összes kiválasztott fotóról"
 msgid "Remove imported files to save storage. Unsupported file types will never be deleted, they remain in their current location."
 msgstr "Távolítsa el az importált fájlokat a tárhely megtakarításához. A nem támogatott fájltípusok soha nem törlődnek, a jelenlegi helyükön maradnak."
 
-#: src/page/cluster/nodes.vue:108 src/locales.js:389
+#: src/page/cluster/nodes.vue:108 src/locales.js:413
 msgid "Remove the selected instance from the cluster registry?"
 msgstr "A kiválasztott példány eltávolítása a fürtregiszterből?"
 
-#: src/page/cluster/nodes.vue:270 src/locales.js:353
+#: src/page/cluster/nodes.vue:270 src/locales.js:377
 msgid "Removed"
 msgstr "Eltávolított"
 
-#: src/locales.js:475
+#: src/locales.js:499
 msgid "Removed %d files and %d photos"
 msgstr "%d fájl és %d fénykép eltávolítva"
 
@@ -3621,7 +3633,7 @@ msgid "Removed %{name}"
 msgstr "A %{name} eltávolítva"
 
 #: src/page/cluster/activity.vue:131 src/page/admin/activity.vue:130
-#: src/locales.js:380
+#: src/locales.js:404
 msgid "Repeated"
 msgstr "Ismételt"
 
@@ -3696,23 +3708,23 @@ msgstr "Felülvizsgálat"
 #: src/page/admin/users.vue:301 src/component/client/add/dialog.vue:86
 #: src/component/client/edit/dialog.vue:100
 #: src/component/user/edit/dialog.vue:174 src/page/admin/clients.vue:213
-#: src/page/admin/users.vue:288 src/locales.js:363
+#: src/page/admin/users.vue:288 src/locales.js:387
 msgid "Role"
 msgstr "Szerepvállalás"
 
-#: src/locales.js:364
+#: src/locales.js:388
 msgid "Roles"
 msgstr "Szerepek"
 
-#: src/component/cluster/node/overview.vue:81 src/locales.js:373
+#: src/component/cluster/node/overview.vue:81 src/locales.js:397
 msgid "Rotated"
 msgstr "Forgatott"
 
-#: src/locales.js:232
+#: src/locales.js:256
 msgid "Rows per page:"
 msgstr "Sorok oldalanként:"
 
-#: src/options/options.js:316
+#: src/options/options.js:330
 msgid "Satellite"
 msgstr "Műholdas"
 
@@ -3757,11 +3769,11 @@ msgstr "Szkennel"
 #: src/component/client/edit/dialog.vue:303 src/component/client/scope.vue:10
 #: src/page/admin/clients.vue:214 src/page/admin/sessions.vue:296
 #: src/component/settings/apps.vue:135 src/component/settings/apps.vue:284
-#: src/component/settings/connected-apps.vue:106 src/locales.js:366
+#: src/component/settings/connected-apps.vue:106 src/locales.js:390
 msgid "Scope"
 msgstr "Terjedelem"
 
-#: src/locales.js:367
+#: src/locales.js:391
 msgid "Scopes"
 msgstr "Területek"
 
@@ -3770,8 +3782,8 @@ msgstr "Területek"
 #: src/page/cluster/nodes.vue:13 src/page/admin/activity.vue:13
 #: src/page/admin/clients.vue:13 src/component/meta/location/dialog.vue:60
 #: src/component/navigation.vue:91 src/component/navigation.vue:728
-#: src/component/photo/toolbar.vue:32 src/locales.js:342
-#: src/options/options.js:260 src/page/albums.vue:19 src/page/labels.vue:15
+#: src/component/photo/toolbar.vue:32 src/locales.js:366
+#: src/options/options.js:274 src/page/albums.vue:19 src/page/labels.vue:15
 #: src/page/library/errors.vue:18 src/page/people/recognized.vue:14
 #: src/page/places.vue:22 src/page/services.vue:15
 #: src/page/settings/content.vue:117
@@ -3806,7 +3818,7 @@ msgstr "Biztonság és hozzáférés"
 msgid "Select"
 msgstr "Kiválasztás"
 
-#: src/locales.js:310
+#: src/locales.js:334
 msgid "Select Time"
 msgstr "Idő kiválasztása"
 
@@ -3814,23 +3826,23 @@ msgstr "Idő kiválasztása"
 msgid "Select a source folder to import files…"
 msgstr "Válassza ki a forrásmappát a fájlok importálásához…"
 
-#: src/locales.js:241
+#: src/locales.js:265
 msgid "Select all"
 msgstr "Összes kijelölése"
 
-#: src/locales.js:264
+#: src/locales.js:288
 msgid "Select date"
 msgstr "Válassza ki a dátumot"
 
-#: src/locales.js:261
+#: src/locales.js:285
 msgid "Select dates"
 msgstr "Válassza ki a dátumokat"
 
-#: src/locales.js:242
+#: src/locales.js:266
 msgid "Select group"
 msgstr "Csoport kiválasztása"
 
-#: src/locales.js:275
+#: src/locales.js:299
 msgid "Select month"
 msgstr "Hónap kiválasztása"
 
@@ -3849,7 +3861,7 @@ msgstr "Címkék kiválasztása vagy létrehozása"
 msgid "Select or drop files to upload…"
 msgstr "Válassza ki vagy tegye le a fájlokat a feltöltéshez…"
 
-#: src/locales.js:240
+#: src/locales.js:264
 msgid "Select row"
 msgstr "Sor kiválasztása"
 
@@ -3861,7 +3873,7 @@ msgstr "Válassza ki a feltölteni kívánt fájlokat…"
 msgid "Select the folder to be indexed…"
 msgstr "Válassza ki az indexelendő mappát…"
 
-#: src/locales.js:272
+#: src/locales.js:296
 msgid "Select year"
 msgstr "Válasszon évet"
 
@@ -3873,27 +3885,27 @@ msgstr "Kiválasztott"
 msgid "Selection"
 msgstr "Kiválasztás"
 
-#: src/locales.js:459
+#: src/locales.js:483
 msgid "Selection added to %s"
 msgstr "Választék hozzáadva a következőhöz: %s"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:488
+#: src/component/photo/clipboard.vue:252 src/locales.js:512
 msgid "Selection approved"
 msgstr "Kiválasztás jóváhagyva"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:489
+#: src/component/photo/clipboard.vue:283 src/locales.js:513
 msgid "Selection archived"
 msgstr "A kijelölés archiválva"
 
-#: src/locales.js:491
+#: src/locales.js:515
 msgid "Selection marked as private"
 msgstr "A kijelölés privátként megjelölve"
 
-#: src/locales.js:409
+#: src/locales.js:433
 msgid "Selection not found"
 msgstr "Kiválasztás nem található"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:490
+#: src/component/photo/clipboard.vue:319 src/locales.js:514
 msgid "Selection restored"
 msgstr "Kiválasztás visszaállítva"
 
@@ -3901,7 +3913,7 @@ msgstr "Kiválasztás visszaállítva"
 msgid "Sequential Name"
 msgstr "Sorozati név"
 
-#: src/options/admin.js:39 src/locales.js:385 src/options/auth.js:15
+#: src/options/admin.js:39 src/locales.js:409 src/options/auth.js:15
 msgid "Service"
 msgstr "Szolgáltatás"
 
@@ -3909,12 +3921,12 @@ msgstr "Szolgáltatás"
 msgid "Service URL"
 msgstr "Szolgáltatás URL-je"
 
-#: src/component/navigation.vue:569 src/locales.js:386
+#: src/component/navigation.vue:569 src/locales.js:410
 #: src/page/settings/general.vue:320
 msgid "Services"
 msgstr "Szolgáltatások"
 
-#: src/locales.js:369 src/model/session.js:83 src/options/auth.js:75
+#: src/locales.js:393 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
 msgid "Session"
 msgstr "Ülés"
@@ -3926,7 +3938,7 @@ msgstr "Munkamenet azonosítója"
 
 #: src/page/admin.vue:67 src/component/navigation.vue:252
 #: src/component/navigation.vue:479 src/page/admin.vue:77
-#: src/page/admin/clients.vue:217 src/locales.js:370
+#: src/page/admin/clients.vue:217 src/locales.js:394
 msgid "Sessions"
 msgstr "Ülések"
 
@@ -3940,15 +3952,15 @@ msgstr "Beállítás borítóképként"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
-#: src/app/routes.js:206 src/app/routes.js:665 src/app/routes.js:677
-#: src/app/routes.js:689 src/app/routes.js:706 src/app/routes.js:718
-#: src/app/routes.js:738 src/component/navigation.vue:533
-#: src/component/navigation.vue:706 src/options/options.js:271
+#: src/app/routes.js:206 src/app/routes.js:674 src/app/routes.js:686
+#: src/app/routes.js:698 src/app/routes.js:715 src/app/routes.js:727
+#: src/app/routes.js:747 src/component/navigation.vue:533
+#: src/component/navigation.vue:706 src/options/options.js:285
 msgid "Settings"
 msgstr "Beállítások"
 
 #: src/page/settings/account.vue:558 src/page/settings/account.vue:587
-#: src/component/settings/passcode.vue:378 src/locales.js:467
+#: src/component/settings/passcode.vue:378 src/locales.js:491
 #: src/page/settings/account.vue:466 src/page/settings/account.vue:495
 msgid "Settings saved"
 msgstr "Beállítások elmentve"
@@ -3959,7 +3971,7 @@ msgstr "Beállít"
 
 #: src/page/cluster/activity.vue:36 src/page/cluster/activity.vue:127
 #: src/page/admin/activity.vue:36 src/page/admin/activity.vue:126
-#: src/locales.js:374
+#: src/locales.js:398
 msgid "Severity"
 msgstr "Súlyosság"
 
@@ -3972,7 +3984,7 @@ msgstr "Megosztás"
 msgid "Share %{s}"
 msgstr "%{s} megosztása"
 
-#: src/options/options.js:509
+#: src/options/options.js:523
 msgid "Share Friendly"
 msgstr "Megosztásbarát"
 
@@ -3980,7 +3992,7 @@ msgstr "Megosztásbarát"
 msgid "Show"
 msgstr "Előadás"
 
-#: src/page/labels.vue:120 src/page/labels.vue:280
+#: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
 msgstr "Minden címke megjelenítése"
 
@@ -3992,7 +4004,7 @@ msgstr "Felirat megjelenítése"
 msgid "Show Captions"
 msgstr "Feliratok megjelenítése"
 
-#: src/page/labels.vue:289
+#: src/page/labels.vue:297
 msgid "Show Important Only"
 msgstr "Csak a fontosak megjelenítése"
 
@@ -4064,7 +4076,7 @@ msgstr "Nyissa meg a „Média” részt a videók, élő fotók és animációk
 msgid "Show the Places view with interactive maps so you can browse photos by location."
 msgstr "Mutassa meg a Helyek nézetet interaktív térképekkel, hogy a fényképeket hely szerint böngészhesse."
 
-#: src/common/util.js:967 src/model/file.js:201
+#: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
 msgid "Sidecar"
 msgstr "Oldalkocsi"
@@ -4086,7 +4098,7 @@ msgstr "Bejelentkezés"
 msgid "Similar"
 msgstr "Hasonló"
 
-#: src/component/cluster/node/overview.vue:36 src/locales.js:378
+#: src/component/cluster/node/overview.vue:36 src/locales.js:402
 msgid "Site URL"
 msgstr "Webhely URL címe"
 
@@ -4099,7 +4111,7 @@ msgstr "Méret"
 msgid "Slideshow"
 msgstr "Diavetítés"
 
-#: src/options/options.js:289
+#: src/options/options.js:303
 msgid "Slow"
 msgstr "Lassú"
 
@@ -4128,38 +4140,28 @@ msgstr "Néhány albumot nem lehetett frissíteni"
 msgid "Some files could not be exported. Please try again."
 msgstr "Néhány fájlt nem sikerült exportálni. Kérjük, próbálja meg újra."
 
-#: src/component/client/edit/dialog.vue:162 src/component/lightbox.vue:1277
-#: src/component/settings/connected-apps.vue:115 src/locales.js:397
+#: src/component/client/edit/dialog.vue:162 src/common/download.js:56
+#: src/component/lightbox.vue:1277
+#: src/component/settings/connected-apps.vue:115 src/locales.js:421
 #: src/page/auth/consent.vue:216 src/page/auth/consent.vue:226
 msgid "Something went wrong, try again"
 msgstr "Valami rosszul ment, próbálja újra"
 
-#: src/component/album/edit/dialog.vue:67 src/component/photo/toolbar.vue:169
-#: src/page/albums.vue:107 src/page/settings/collections.vue:101
+#: src/common/sort.js:88 src/common/sort.js:90
+#: src/component/album/edit/dialog.vue:67 src/component/sort/menu.vue:20
+#: src/page/settings/collections.vue:101
 msgid "Sort Order"
 msgstr "Sorrend"
 
-#: src/locales.js:244
+#: src/locales.js:268
 msgid "Sort by"
 msgstr "Rendezés"
 
-#: src/page/labels.vue:307
-msgid "Sort by Name (A–Z)"
-msgstr "Rendezés név szerint (A-Z)"
-
-#: src/page/labels.vue:316
-msgid "Sort by Photo Count"
-msgstr "Rendezés fotók száma szerint"
-
-#: src/page/labels.vue:298
-msgid "Sort by Relevance"
-msgstr "Rendezés relevancia szerint"
-
-#: src/locales.js:235
+#: src/locales.js:259
 msgid "Sorted ascending."
 msgstr "Növekvő sorrendben."
 
-#: src/locales.js:234
+#: src/locales.js:258
 msgid "Sorted descending."
 msgstr "Csökkenő sorrendben."
 
@@ -4218,11 +4220,11 @@ msgstr "Vess véget a szereposztásnak"
 msgid "Storage"
 msgstr "Tárhely"
 
-#: src/options/options.js:304
+#: src/options/options.js:318
 msgid "Streets"
 msgstr "Utcák"
 
-#: src/common/util.js:1009 src/component/lightbox/sidebar.vue:821
+#: src/common/util.js:1003 src/component/lightbox/sidebar.vue:821
 #: src/component/photo/batch-edit.vue:337
 #: src/component/photo/batch-edit.vue:340
 #: src/component/photo/edit/details.vue:292
@@ -4230,15 +4232,15 @@ msgstr "Utcák"
 msgid "Subject"
 msgstr "Tárgy"
 
-#: src/locales.js:481
+#: src/locales.js:505
 msgid "Subject deleted"
 msgstr "Tárgy törölve"
 
-#: src/locales.js:417
+#: src/locales.js:441
 msgid "Subject not found"
 msgstr "Tárgy nem található"
 
-#: src/locales.js:480
+#: src/locales.js:504
 msgid "Subject saved"
 msgstr "Tárgy mentve"
 
@@ -4246,7 +4248,7 @@ msgstr "Tárgy mentve"
 msgid "Successfully Connected"
 msgstr "Sikeresen csatlakoztatva"
 
-#: src/component/settings/passcode.vue:363 src/locales.js:497
+#: src/component/settings/passcode.vue:363 src/locales.js:521
 msgid "Successfully activated"
 msgstr "Sikeres aktiválás"
 
@@ -4257,7 +4259,7 @@ msgstr "Sikeres aktiválás"
 msgid "Successfully deleted"
 msgstr "Sikeresen törölve"
 
-#: src/component/settings/passcode.vue:335 src/locales.js:496
+#: src/component/settings/passcode.vue:335 src/locales.js:520
 msgid "Successfully verified"
 msgstr "Sikeresen ellenőrizve"
 
@@ -4293,11 +4295,11 @@ msgstr "Nyers és videofájlok szinkronizálása"
 msgid "Taken"
 msgstr "Felvett"
 
-#: src/options/options.js:458
+#: src/options/options.js:472
 msgid "Teal"
 msgstr "A zöldeskék"
 
-#: src/options/options.js:328
+#: src/options/options.js:342
 msgid "Terrain"
 msgstr "Terep"
 
@@ -4326,7 +4328,7 @@ msgstr "Az példány elutasította a klaszter hitelesítő adatait."
 msgid "The instance returned an unexpected redirect."
 msgstr "Az alkalmazás váratlan átirányítást hajtott végre."
 
-#: src/locales.js:444
+#: src/locales.js:468
 msgid "The wakeup interval is %s, but must be 1h or less"
 msgstr "Az ébresztési időköz %s, de legfeljebb 1 óra lehet"
 
@@ -4334,7 +4336,7 @@ msgstr "Az ébresztési időköz %s, de legfeljebb 1 óra lehet"
 msgid "Their format may not be supported, they haven't been converted to JPEG yet or there are duplicates."
 msgstr "Előfordulhat, hogy a formátumuk nem támogatott, még nem konvertálták JPEG formátumba, vagy ismétlődők vannak."
 
-#: src/component/cluster/node/overview.vue:33 src/locales.js:351
+#: src/component/cluster/node/overview.vue:33 src/locales.js:375
 #: src/page/settings/general.vue:18
 msgid "Theme"
 msgstr "Téma"
@@ -4363,7 +4365,7 @@ msgid "This mounts the originals folder as a network drive and allows you to ope
 msgstr "Ez hálózati meghajtóként csatlakoztatja az eredeti mappát, és lehetővé teszi a fájlok megnyitását, szerkesztését és törlését számítógépéről vagy okostelefonjáról, mintha azok helyi lennének."
 
 #: src/page/cluster/activity.vue:126 src/page/admin/activity.vue:125
-#: src/locales.js:376
+#: src/locales.js:400
 msgid "Time"
 msgstr "Idő"
 
@@ -4377,7 +4379,8 @@ msgstr "Időzóna"
 msgid "Timeout"
 msgstr "Időtúllépés"
 
-#: src/common/util.js:1011 src/component/photo/view/list.vue:34
+#: src/common/sort.js:7 src/common/util.js:1005
+#: src/component/photo/view/list.vue:34
 msgid "Title"
 msgstr "Cím"
 
@@ -4420,15 +4423,15 @@ msgstr "Ha új hitelesítő alkalmazásra vagy eszközre szeretne váltani, elő
 msgid "To upgrade, you can either enter an activation code or click \"Register\" to sign up on our website:"
 msgstr "A frissítéshez vagy megadhat egy aktiváló kódot, vagy a \"Regisztráció\" gombra kattintva regisztrálhat a weboldalunkon:"
 
-#: src/locales.js:290
+#: src/locales.js:314
 msgid "Today"
 msgstr "Ma"
 
-#: src/locales.js:277
+#: src/locales.js:301
 msgid "Today, {0}"
 msgstr "Ma, {0}"
 
-#: src/common/map.js:127
+#: src/common/map.js:144
 msgid "Toggle Attribution"
 msgstr "A szerzői jelölés be- és kikapcsolása"
 
@@ -4436,7 +4439,8 @@ msgstr "A szerzői jelölés be- és kikapcsolása"
 msgid "Toggle Thumbnails"
 msgstr "Képek megjelenítése/elrejtése"
 
-#: src/component/album/toolbar.vue:23 src/component/photo/toolbar.vue:63
+#: src/component/album/toolbar.vue:23 src/component/photo/toolbar.vue:67
+#: src/component/photo/toolbar.vue:68 src/component/photo/toolbar.vue:96
 msgid "Toggle View"
 msgstr "Nézet váltása"
 
@@ -4453,17 +4457,17 @@ msgstr "Token-korlát"
 msgid "Too many files selected"
 msgstr "Túl sok fájl van kiválasztva"
 
-#: src/common/api.js:172 src/locales.js:446
+#: src/common/api.js:172 src/locales.js:470
 msgid "Too many requests"
 msgstr "Túl sok kérés"
 
-#: src/component/photo/toolbar.vue:467 src/page/library/errors.vue:204
+#: src/component/photo/toolbar.vue:509 src/page/library/errors.vue:204
 msgid "Troubleshooting"
 msgstr "Hibaelhárítás"
 
 #: src/component/photo/view/cards.vue:12 src/component/photo/view/list.vue:12
 #: src/component/photo/view/list.vue:190 src/component/photo/view/mosaic.vue:12
-#: src/page/albums.vue:153 src/page/labels.vue:53
+#: src/page/albums.vue:137 src/page/labels.vue:57
 #: src/page/people/recognized.vue:58
 msgid "Try again using other filters or keywords."
 msgstr "Próbálja újra más szűrők vagy kulcsszavak használatával."
@@ -4475,7 +4479,7 @@ msgstr "A kétlépcsős hitelesítés engedélyezve van fiókjában."
 #: src/component/photo/batch-edit.vue:357
 #: src/component/photo/edit/files.vue:166
 #: src/component/photo/edit/files.vue:443 src/component/photo/edit/info.vue:21
-#: src/component/service/edit.vue:213
+#: src/component/photo/toolbar.vue:141 src/component/service/edit.vue:213
 msgid "Type"
 msgstr "Típus"
 
@@ -4487,7 +4491,7 @@ msgstr "URL"
 msgid "Unable to delete"
 msgstr "Törlés nem lehetséges"
 
-#: src/locales.js:398
+#: src/locales.js:422
 msgid "Unable to do that"
 msgstr "Ezt nem tudom megtenni"
 
@@ -4513,7 +4517,7 @@ msgstr "Egyéni azonosító"
 
 #: src/model/cluster-node.js:47 src/page/settings/account.vue:234
 #: src/page/settings/account.vue:254 src/page/settings/account.vue:274
-#: src/common/util.js:724 src/component/lightbox/sidebar.vue:120
+#: src/common/util.js:718 src/component/lightbox/sidebar.vue:120
 #: src/component/lightbox/sidebar.vue:279
 #: src/component/lightbox/sidebar.vue:702
 #: src/component/lightbox/sidebar.vue:714
@@ -4525,11 +4529,11 @@ msgstr "Egyéni azonosító"
 #: src/component/photo/edit/details.vue:46
 #: src/component/photo/edit/details.vue:68
 #: src/component/photo/edit/details.vue:89
-#: src/component/photo/edit/details.vue:438 src/component/photo/toolbar.vue:385
-#: src/model/album.js:178 src/model/photo.js:413 src/model/photo.js:952
-#: src/model/photo.js:977 src/model/photo.js:1000 src/model/photo.js:1007
-#: src/model/photo.js:1079 src/model/photo.js:1087 src/model/photo.js:1169
-#: src/model/photo.js:1191 src/model/photo.js:1228 src/model/photo.js:1258
+#: src/component/photo/edit/details.vue:438 src/component/photo/toolbar.vue:427
+#: src/model/album.js:178 src/model/photo.js:413 src/model/photo.js:963
+#: src/model/photo.js:988 src/model/photo.js:1011 src/model/photo.js:1018
+#: src/model/photo.js:1090 src/model/photo.js:1098 src/model/photo.js:1180
+#: src/model/photo.js:1202 src/model/photo.js:1239 src/model/photo.js:1269
 #: src/model/user.js:138 src/options/options.js:61 src/options/options.js:107
 #: src/options/options.js:125 src/options/options.js:142
 #: src/options/options.js:156 src/options/options.js:168
@@ -4543,7 +4547,7 @@ msgstr "Ismeretlen"
 msgid "Unknown App"
 msgstr "Ismeretlen alkalmazás"
 
-#: src/page/photos.vue:455
+#: src/page/photos.vue:437
 msgid "Unknown location"
 msgstr "Ismeretlen helyszín"
 
@@ -4561,15 +4565,15 @@ msgstr "Rendezés nélkül"
 msgid "Unstack"
 msgstr "Bontsa ki"
 
-#: src/locales.js:405
+#: src/locales.js:429
 msgid "Unsupported"
 msgstr "Nem támogatott"
 
-#: src/locales.js:407
+#: src/locales.js:431
 msgid "Unsupported format"
 msgstr "Nem támogatott formátum"
 
-#: src/locales.js:406
+#: src/locales.js:430
 msgid "Unsupported type"
 msgstr "Nem támogatott típus"
 
@@ -4578,15 +4582,15 @@ msgstr "Nem támogatott típus"
 msgid "Updated"
 msgstr "Frissítve"
 
-#: src/page/library/index.vue:247
+#: src/page/library/index.vue:250
 msgid "Updating faces"
 msgstr "Arcok frissítése"
 
-#: src/page/library/index.vue:253
+#: src/page/library/index.vue:256
 msgid "Updating index"
 msgstr "Index frissítése"
 
-#: src/page/library/index.vue:245
+#: src/page/library/index.vue:248
 msgid "Updating moments"
 msgstr "Frissítő pillanatok"
 
@@ -4595,11 +4599,11 @@ msgstr "Frissítő pillanatok"
 msgid "Updating picture…"
 msgstr "Kép frissítése…"
 
-#: src/page/library/index.vue:249
+#: src/page/library/index.vue:252
 msgid "Updating previews"
 msgstr "Előnézetek frissítése"
 
-#: src/page/library/index.vue:243
+#: src/page/library/index.vue:246
 msgid "Updating stacks"
 msgstr "Csoportosítások frissítése"
 
@@ -4617,9 +4621,9 @@ msgid "Upgrade Now"
 msgstr "Frissítés most"
 
 #: src/component/album/toolbar.vue:175 src/component/navigation.vue:714
-#: src/component/photo/toolbar.vue:449 src/component/service/upload.vue:63
+#: src/component/photo/toolbar.vue:491 src/component/service/upload.vue:63
 #: src/component/upload/dialog.vue:132 src/component/upload/dialog.vue:196
-#: src/page/albums.vue:498 src/page/labels.vue:325
+#: src/page/albums.vue:482 src/page/labels.vue:306
 #: src/page/library/import.vue:71 src/page/services.vue:180
 #: src/page/settings/general.vue:215
 msgid "Upload"
@@ -4649,11 +4653,11 @@ msgid "Upload complete. Indexing…"
 msgstr "Feltöltés kész. Indexelés…"
 
 #: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:484
-#: src/component/upload/dialog.vue:531 src/locales.js:426
+#: src/component/upload/dialog.vue:531 src/locales.js:450
 msgid "Upload failed"
 msgstr "Feltöltés sikertelen"
 
-#: src/locales.js:487
+#: src/locales.js:511
 msgid "Upload has been processed"
 msgstr "Feltöltött fájlok feldolgozva"
 
@@ -4661,7 +4665,7 @@ msgstr "Feltöltött fájlok feldolgozva"
 msgid "Upload local files"
 msgstr "Helyi fájlok feltöltése"
 
-#: src/locales.js:425
+#: src/locales.js:449
 msgid "Upload might be offensive"
 msgstr "A feltöltött fájl sértő lehet"
 
@@ -4669,7 +4673,7 @@ msgstr "A feltöltött fájl sértő lehet"
 msgid "Upload started"
 msgstr "Feltöltés elkezdve"
 
-#: src/locales.js:427
+#: src/locales.js:451
 msgid "Upload to %s failed"
 msgstr "Feltöltés ide: %s sikertelen"
 
@@ -4710,7 +4714,7 @@ msgstr "Használja a helyreállítási kódot, vagy forduljon a rendszergazdáho
 #: src/component/cluster/node/overview.vue:77 src/model/cluster-instance.js:32
 #: src/page/admin/sessions.vue:140 src/page/admin/sessions.vue:296
 #: src/component/client/edit/dialog.vue:135 src/page/admin/sessions.vue:294
-#: src/locales.js:356 src/model/user.js:498 src/options/auth.js:9
+#: src/locales.js:380 src/model/user.js:529 src/options/auth.js:9
 msgid "User"
 msgstr "Felhasználó"
 
@@ -4722,7 +4726,7 @@ msgstr "Felhasználói útmutató"
 msgid "User Interface"
 msgstr "Felhasználói felület"
 
-#: src/locales.js:412
+#: src/locales.js:436
 msgid "User not found"
 msgstr "Felhasználó nem található"
 
@@ -4732,7 +4736,7 @@ msgstr "Felhasználó nem található"
 #: src/page/admin/users.vue:299 src/component/client/edit/dialog.vue:302
 #: src/page/admin/users.vue:286 src/common/form.js:293
 #: src/component/service/add.vue:38 src/component/service/edit.vue:179
-#: src/locales.js:347
+#: src/locales.js:371
 msgid "Username"
 msgstr "Felhasználónév"
 
@@ -4740,14 +4744,14 @@ msgstr "Felhasználónév"
 msgid "Username may only contain ASCII characters"
 msgstr "A felhasználónév kizárólag ASCII karaktereket tartalmazhat"
 
-#: src/component/navigation.vue:555 src/locales.js:357
+#: src/component/navigation.vue:555 src/locales.js:381
 msgid "Users"
 msgstr "Felhasználók"
 
-#: src/common/util.js:963 src/component/photo/export/dialog.vue:273
+#: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
 #: src/component/photo/view/cards.vue:239
-#: src/component/photo/view/mosaic.vue:69 src/options/options.js:372
+#: src/component/photo/view/mosaic.vue:69 src/options/options.js:386
 msgid "Vector"
 msgstr "Vektor"
 
@@ -4763,25 +4767,25 @@ msgstr "Ellenőrző kód"
 msgid "Verified"
 msgstr "Ellenőrzött"
 
-#: src/locales.js:450
+#: src/locales.js:474
 msgid "Verified email required"
 msgstr "Ellenőrzött e-mail cím szükséges"
 
-#: src/component/cluster/node/overview.vue:29 src/locales.js:349
+#: src/component/cluster/node/overview.vue:29 src/locales.js:373
 msgid "Version"
 msgstr "Verzió"
 
-#: src/common/util.js:957 src/component/photo/batch-edit.vue:69
+#: src/common/util.js:951 src/component/photo/batch-edit.vue:69
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
 #: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
-#: src/model/photo.js:1103 src/model/photo.js:1121 src/options/options.js:360
+#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:374
 msgid "Video"
 msgstr "Videó"
 
-#: src/options/options.js:522
+#: src/common/sort.js:10 src/options/options.js:536
 msgid "Video Duration"
 msgstr "Időtartam"
 
@@ -4790,11 +4794,12 @@ msgid "Video Part"
 msgstr "Videó rész"
 
 #: src/app/routes.js:413 src/component/navigation.vue:240
-#: src/options/options.js:263
+#: src/options/options.js:277
 msgid "Videos"
 msgstr "Videók"
 
-#: src/component/photo/toolbar.vue:150 src/component/photo/view/cards.vue:117
+#: src/component/photo/toolbar.vue:76 src/component/photo/toolbar.vue:200
+#: src/component/photo/view/cards.vue:117
 #: src/component/photo/view/mosaic.vue:72
 msgid "View"
 msgstr "Kilátás"
@@ -4851,7 +4856,7 @@ msgstr "Helyeid megtekintése"
 msgid "Viewer"
 msgstr "Viewer"
 
-#: src/common/util.js:1019
+#: src/common/util.js:1013
 msgid "Vision"
 msgstr "Vision"
 
@@ -4860,7 +4865,7 @@ msgstr "Vision"
 msgid "Visitor"
 msgstr "Látogató"
 
-#: src/options/options.js:523
+#: src/common/sort.js:18 src/options/options.js:537
 msgid "Visual Similarity"
 msgstr "Csoportosítás hasonlóság szerint"
 
@@ -4873,7 +4878,7 @@ msgstr "Figyelmeztetés"
 #: src/component/cluster/node/users.vue:155
 #: src/component/user/add/dialog.vue:146 src/component/user/edit/dialog.vue:295
 #: src/page/admin/users.vue:311 src/component/user/edit/dialog.vue:288
-#: src/page/admin/users.vue:295 src/locales.js:361
+#: src/page/admin/users.vue:295 src/locales.js:385
 msgid "Web Login"
 msgstr "Webes bejelentkezés"
 
@@ -4882,7 +4887,7 @@ msgstr "Webes bejelentkezés"
 #: src/component/user/add/dialog.vue:155 src/component/user/edit/dialog.vue:305
 #: src/page/admin/users.vue:313 src/component/user/edit/dialog.vue:298
 #: src/page/admin/users.vue:297 src/options/auth.js:90 src/options/auth.js:103
-#: src/options/options.js:504
+#: src/options/options.js:518
 msgid "WebDAV"
 msgstr "WebDAV"
 
@@ -4903,7 +4908,7 @@ msgstr "A WebDAV-kliensek, mint például a Microsoft Windows Intézője vagy az
 msgid "Website"
 msgstr "Weboldal"
 
-#: src/options/options.js:462
+#: src/options/options.js:476
 msgid "White"
 msgstr "Fehér"
 
@@ -4913,12 +4918,12 @@ msgstr "Részletek"
 
 #: src/page/settings/account.vue:273 src/component/meta/datetime/dialog.vue:70
 #: src/component/photo/batch-edit.vue:236
-#: src/component/photo/edit/details.vue:88 src/component/photo/toolbar.vue:188
-#: src/page/albums.vue:66 src/page/settings/account.vue:257
+#: src/component/photo/edit/details.vue:88 src/component/photo/toolbar.vue:219
+#: src/page/albums.vue:70 src/page/settings/account.vue:257
 msgid "Year"
 msgstr "Év"
 
-#: src/options/options.js:455
+#: src/options/options.js:469
 msgid "Yellow"
 msgstr "Sárga"
 
@@ -4932,7 +4937,7 @@ msgstr "Sárga"
 #: src/component/photo/edit/files.vue:340 src/component/photo/edit/info.vue:152
 #: src/component/photo/edit/info.vue:166 src/component/photo/edit/info.vue:180
 #: src/component/photo/edit/info.vue:194 src/component/photo/edit/info.vue:208
-#: src/component/photo/toolbar.vue:285
+#: src/component/photo/toolbar.vue:316
 msgid "Yes"
 msgstr "Igen"
 
@@ -4976,7 +4981,7 @@ msgstr "Csak egy elemet választhat ki"
 msgid "You may rescan your library to find additional faces."
 msgstr "Újra beolvashatja könyvtárát, hogy további arcokat találjon."
 
-#: src/locales.js:445
+#: src/locales.js:469
 msgid "Your account could not be connected"
 msgstr "A fiókját nem lehetett csatlakoztatni"
 
@@ -4998,20 +5003,20 @@ msgstr "Előfordulhat, hogy a böngésződ megkérdezi, engedélyezed-e a többs
 msgid "Your continued support helps us provide regular updates and remain independent, so we can fulfill our mission and protect your privacy."
 msgstr "Folyamatos támogatása segít nekünk olyan szolgáltatásokat nyújtani, mint a műholdas térképek és új funkciók fejlesztése."
 
-#: src/page/albums.vue:158
+#: src/page/albums.vue:142
 msgid "Your library is continuously analyzed to automatically create albums of special moments, trips, and places."
 msgstr "Könyvtárát folyamatosan elemzi a rendszer, hogy automatikusan létrehozza a különleges pillanatokat, utazásokat és helyeket tartalmazó albumokat."
 
-#: src/locales.js:493
+#: src/locales.js:517
 msgid "Zip created in %d s"
 msgstr "A tömörített fájl létrejött %d másodperc alatt"
 
-#: src/common/map.js:137 src/component/pdf-viewer.vue:106
+#: src/common/map.js:154 src/component/pdf-viewer.vue:106
 #: src/component/pdf-viewer.vue:107
 msgid "Zoom In"
 msgstr "Nagyítás"
 
-#: src/common/map.js:138 src/component/pdf-viewer.vue:97
+#: src/common/map.js:155 src/component/pdf-viewer.vue:97
 #: src/component/pdf-viewer.vue:98
 msgid "Zoom Out"
 msgstr "Kicsinyítés"
@@ -5041,7 +5046,7 @@ msgstr "nem elérhető"
 msgid "optional"
 msgstr "opcionális"
 
-#: src/locales.js:304
+#: src/locales.js:328
 msgid "or"
 msgstr "vagy"
 
@@ -5049,37 +5054,46 @@ msgstr "vagy"
 msgid "remove failed: unknown album"
 msgstr "eltávolítás sikertelen: ismeretlen album"
 
-#: src/locales.js:256
+#: src/locales.js:280
 msgid "to"
 msgstr "nak nek"
 
-#: src/locales.js:295
+#: src/locales.js:319
 msgid "{0} appended action"
 msgstr "{0} appended action"
 
-#: src/locales.js:299
+#: src/locales.js:323
 msgid "{0} files"
 msgstr "{0} fájlok"
 
-#: src/locales.js:300
+#: src/locales.js:324
 msgid "{0} files ({1} in total)"
 msgstr "{0} fájlok ({1} összesen)"
 
-#: src/locales.js:289
+#: src/locales.js:313
 msgid "{0} more"
 msgstr "{0} még"
 
-#: src/locales.js:294
+#: src/locales.js:318
 msgid "{0} prepended action"
 msgstr "{0} prepended action"
 
-#: src/locales.js:259
+#: src/locales.js:283
 msgid "{0} selected"
 msgstr "{0} kiválasztott"
 
-#: src/locales.js:253
+#: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} of {2}"
+
+#~ msgid "Sort by Name (A–Z)"
+#~ msgstr "Rendezés név szerint (A-Z)"
+
+#~ msgid "Sort by Photo Count"
+#~ msgstr "Rendezés fotók száma szerint"
+
+#~ msgid "Sort by Relevance"
+#~ msgstr "Rendezés relevancia szerint"
 
 #~ msgid "Time UTC"
 #~ msgstr "Idő UTC"

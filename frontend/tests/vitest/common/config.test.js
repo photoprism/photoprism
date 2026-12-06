@@ -385,6 +385,70 @@ describe("common/config", () => {
     expect(cfg.getDefaultRoute()).toBe("browse");
   });
 
+  describe("getDefaultRoute with a start page", () => {
+    // startPageConfig returns a config for a user who may update settings, with the start page, features, and ACL.
+    const startPageConfig = (startPage, features = {}, acl = {}) => {
+      const cfg = createTestConfig();
+      const settings = JSON.parse(JSON.stringify(cfg.getSettings()));
+      settings.ui = { ...settings.ui, startPage };
+      settings.features = { ...settings.features, search: true, ...features };
+      cfg.set("settings", settings);
+      cfg.set("acl", {
+        photos: { full_access: false, access_library: true },
+        albums: { full_access: false, view: true },
+        settings: { full_access: false, update: true },
+        ...acl,
+      });
+      return cfg;
+    };
+
+    it.each([
+      ["browse", {}, "browse"],
+      ["albums", { albums: true }, "albums"],
+      ["media", { videos: true }, "media"],
+      ["videos", { videos: true }, "videos"],
+      ["people", { people: true, edit: true }, "people"],
+      ["favorites", { favorites: true }, "favorites"],
+      ["places", { places: true }, "places"],
+      ["calendar", { calendar: true }, "calendar"],
+      ["moments", { moments: true }, "moments"],
+      ["labels", { labels: true }, "labels"],
+      ["folders", { folders: true }, "folders"],
+      ["settings", { settings: true }, "settings"],
+    ])("opens the %s start page when its feature is enabled", (startPage, features, route) => {
+      expect(startPageConfig(startPage, features).getDefaultRoute()).toBe(route);
+    });
+
+    it.each([
+      ["albums", { albums: false }],
+      ["media", { videos: false }],
+      ["videos", { videos: false, library: true }],
+      ["people", { people: true, edit: false }],
+      ["favorites", { favorites: false }],
+      ["places", { places: false }],
+      ["calendar", { calendar: false }],
+      ["moments", { moments: false }],
+      ["labels", { labels: false }],
+      ["folders", { folders: false }],
+    ])("falls back to the default route for %s when its feature is disabled", (startPage, features) => {
+      expect(startPageConfig(startPage, features).getDefaultRoute()).toBe("browse");
+    });
+
+    it("ignores the start page if the session may not update settings", () => {
+      expect(startPageConfig("media", { videos: true }, { settings: { full_access: false, update: false } }).getDefaultRoute()).toBe("browse");
+    });
+
+    it("opens the start page instead of albums for a session without library access", () => {
+      const acl = { photos: { full_access: false, access_library: false } };
+      expect(startPageConfig("default", { videos: true, albums: true }, acl).getDefaultRoute()).toBe("albums");
+      expect(startPageConfig("media", { videos: true, albums: true }, acl).getDefaultRoute()).toBe("media");
+    });
+
+    it("falls back to the default route for an unknown start page", () => {
+      expect(startPageConfig("photos", { albums: true }).getDefaultRoute()).toBe("browse");
+    });
+  });
+
   it("should return language locale", () => {
     const cfg = new Config(new StorageShim(), Object.assign({}, window.__CONFIG__));
     expect(cfg.getLanguageLocale()).toBe("en");
@@ -458,12 +522,84 @@ describe("common/config", () => {
         expect(cfg.storage.getItem(cfg.storageKey + ".locale")).toBeFalsy();
       }
     });
+    it("should resolve the ku alias in the query locale", () => {
+      window.history.replaceState({}, "", "?locale=ku");
+      const cfg = localeConfig("public", "en");
+      expect(cfg.getLanguageLocale()).toBe("ckb");
+      expect(cfg.values.settings.ui.language).toBe("ckb");
+      expect(cfg.storage.getItem(cfg.storageKey + ".locale")).toBe("ckb");
+      expect(cfg.getLanguageCode()).toBe("ckb");
+    });
     it("should store and mirror the resolved query locale", () => {
       window.history.replaceState({}, "", "?locale=pt-br");
       const cfg = localeConfig("public", "de");
       expect(cfg.getLanguageLocale()).toBe("pt_BR");
       expect(cfg.values.settings.ui.language).toBe("pt_BR");
       expect(cfg.storage.getItem(cfg.storageKey + ".locale")).toBe("pt_BR");
+    });
+    it("should accept a six-character query locale", () => {
+      const originalLocales = window.__LOCALES__;
+      window.__LOCALES__ = [
+        { text: "English", value: "en" },
+        { text: "کوردی", value: "ckb", rtl: true },
+        { text: "کوردی (عێراق)", value: "ckb_IQ", rtl: true },
+      ];
+      try {
+        window.history.replaceState({}, "", "?locale=ckb-iq");
+        const cfg = localeConfig("public", "en");
+        expect(cfg.getLanguageLocale()).toBe("ckb_IQ");
+        expect(cfg.getLanguageCode()).toBe("ckb");
+        expect(cfg.storage.getItem(cfg.storageKey + ".locale")).toBe("ckb_IQ");
+      } finally {
+        window.__LOCALES__ = originalLocales;
+      }
+    });
+    it("should format dates in the fallback locale if the browser has no date formats for the language", () => {
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
+      const supported = vi.spyOn(Intl.DateTimeFormat, "supportedLocalesOf").mockImplementation((locales) => locales.filter((l) => !["ckb", "ku"].includes(l)));
+      expect(localeConfig("user", "ckb").getDateLocale()).toBe("ar");
+      expect(localeConfig("user", "ku").getDateLocale()).toBe("ar");
+      for (const [language, code] of [["en", "en"], ["de", "de"], ["ar", "ar"], ["fa", "fa"], ["pt_BR", "pt"], ["zh_TW", "zh"]]) {
+        expect(localeConfig("user", language).getDateLocale()).toBe(code);
+      }
+      expect(supported).toHaveBeenCalledWith(["ckb"]);
+    });
+    it("should format dates in a language without a fallback even if the browser cannot format it", () => {
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
+      vi.spyOn(Intl.DateTimeFormat, "supportedLocalesOf").mockReturnValue([]);
+      expect(localeConfig("user", "de").getDateLocale()).toBe("de");
+      expect(localeConfig("user", "pt_BR").getDateLocale()).toBe("pt");
+    });
+    it("should format dates in the language if the browser has date formats for it", () => {
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
+      vi.spyOn(Intl.DateTimeFormat, "supportedLocalesOf").mockImplementation((locales) => locales);
+      expect(localeConfig("user", "ckb").getDateLocale()).toBe("ckb");
+    });
+    it("should format dates in the language if the browser cannot check its date formats", () => {
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
+      vi.spyOn(Intl.DateTimeFormat, "supportedLocalesOf").mockImplementation(() => {
+        throw new RangeError("invalid");
+      });
+      expect(localeConfig("user", "ckb").getDateLocale()).toBe("ckb");
+    });
+    it("should return the language code of the locale", () => {
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
+      expect(localeConfig("user", "pt_BR").getLanguageCode()).toBe("pt");
+      expect(localeConfig("user", "zh_TW").getLanguageCode()).toBe("zh");
+      expect(localeConfig("user", "ku").getLanguageCode()).toBe("ckb");
+      expect(localeConfig("user", "ku").getLanguageLocale()).toBe("ckb");
+      expect(localeConfig("user", "ku").isRtl()).toBe(true);
+      expect(localeConfig("user", "fil").getLanguageCode()).toBe("en");
+      const originalLocales = window.__LOCALES__;
+      window.__LOCALES__ = [
+        { text: "English", value: "en" },
+        { text: "کوردی (عێراق)", value: "ckb_IQ", rtl: true },
+      ];
+      try {
+        expect(localeConfig("user", "ckb_IQ").getLanguageCode()).toBe("ckb");
+      } finally {
+        window.__LOCALES__ = originalLocales;
+      }
     });
     it("should return the browser language without settings", () => {
       vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");

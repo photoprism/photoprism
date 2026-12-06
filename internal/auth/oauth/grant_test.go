@@ -51,6 +51,18 @@ func failGrantReads(t *testing.T) {
 	t.Cleanup(func() { _ = entity.Db().Callback().Query().Remove(name) })
 }
 
+// failGrantScans makes scans of the grants table fail until the test ends.
+func failGrantScans(t *testing.T) {
+	t.Helper()
+	name := "test:fail_grant_scans_" + rnd.Base36(8)
+	require.NoError(t, entity.Db().Callback().Row().Before("gorm:row").Register(name, func(db *gorm.DB) {
+		if db.Statement.Table == (entity.Grant{}).TableName() {
+			_ = db.AddError(errors.New("grant lookup failed"))
+		}
+	}))
+	t.Cleanup(func() { _ = entity.Db().Callback().Row().Remove(name) })
+}
+
 // refreshGrantOf returns the grant of a refresh token found with FindRefreshGrant, or nil.
 func refreshGrantOf(raw string) *entity.Grant {
 	m, _ := FindRefreshGrant(raw)

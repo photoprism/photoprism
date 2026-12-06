@@ -64,12 +64,14 @@ func wsReader(ws *websocket.Conn, writeMutex *sync.Mutex, connId string, conf *c
 				// Resolve both principals before taking the lock, since either may query the database.
 				user := wsSessionUser(s)
 				client := wsSessionClient(s)
+				scope := wsSessionScope(s)
 
 				wsAuth.mutex.Lock()
 				wsAuth.sid[connId] = s.ID
 				wsAuth.rid[connId] = s.RefID
 				wsAuth.user[connId] = user
 				wsAuth.client[connId] = client
+				wsAuth.scope[connId] = scope
 				wsAuth.mutex.Unlock()
 
 				// Send the session config only if the session may view it, as GET /api/v1/config does.

@@ -145,6 +145,14 @@ Dependencies (run in the development container):
   upgrade                  Upgrade the Go and NPM dependencies
   tidy                     Add missing and remove unused Go modules
 
+Workspace Tools (run in a newly built or recreated development container):
+  tools                    Upgrade the system packages, configure MCP, and install the tools below
+  apt-upgrade              Upgrade the system packages, including Chrome and Node.js
+  gh                       Install or update the GitHub CLI
+  claude                   Install or update Claude Code and link its skills
+  codex                    Install or update the Codex CLI and link its skills
+  agy                      Install or update the optional Antigravity CLI
+
 Build:
   build                    Build the "photoprism" binary in develop mode
   build-all                Build the backend and the frontend
@@ -504,7 +512,18 @@ npm-update:
 	npm update --save --package-lock --ignore-scripts --no-audit --no-fund --no-update-notifier
 npm-audit:
 	npm audit --ignore-scripts --no-fund --no-update-notifier
-tools: tools-mcp gh claude codex
+apt-upgrade:
+	@if [ ! -e /.dockerenv ] || ! command -v apt-get >/dev/null 2>&1; then \
+	  echo "Not in an apt-based container, skipping system upgrade."; \
+	else \
+	  echo "Upgrading system packages..."; \
+	  SUDO=""; [ "$$(id -u)" -eq 0 ] || SUDO="sudo"; \
+	  $$SUDO apt-get update && \
+	  $$SUDO env DEBIAN_FRONTEND=noninteractive apt-get -y -o Dpkg::Options::=--force-confold dist-upgrade && \
+	  $$SUDO apt-get -y autoremove; \
+	fi
+tools: apt-upgrade
+	@$(MAKE) tools-mcp gh claude codex
 tools-mcp:
 	@if [ -e ".mcp.json" ]; then \
 	  echo "Keeping the existing .mcp.json."; \
@@ -518,6 +537,30 @@ tools-mcp:
 	  cp -- ".mcp.json.example" ".mcp.json"; \
 	  echo "Copied .mcp.json from .mcp.json.example (remove it to opt out)."; \
 	fi
+agy: dep-agy agy-settings agy-version
+agy-version:
+	@echo "🪐 Installed Antigravity CLI $$("$(HOME)/.local/bin/agy" --version)."
+dep-agy:
+	@[ -n "$(HOME)" ] && [ "$(HOME)" != "/" ] && install -d -m 755 -- "$(HOME)/.local/bin" || true
+	@if [ -x "$(HOME)/.local/bin/agy" ]; then \
+	  echo "Updating Antigravity CLI..."; \
+	  "$(HOME)/.local/bin/agy" update; \
+	else \
+	  echo "Installing Antigravity CLI..."; \
+	  curl -fsSL https://antigravity.google/cli/install.sh | bash; \
+	fi
+agy-settings:
+	@settings="$(HOME)/.gemini/antigravity-cli/settings.json"; \
+	mkdir -p -- "$$(dirname -- "$$settings")" && \
+	{ [ -s "$$settings" ] || echo '{}' > "$$settings"; } && \
+	tmp="$$(mktemp -- "$$settings.XXXXXX")" && \
+	if jq '.enableTelemetry = false | .showFeedbackSurvey = false' "$$settings" > "$$tmp"; then \
+	  mv -f -- "$$tmp" "$$settings"; \
+	  echo "Disabled telemetry and feedback surveys in $$settings."; \
+	else \
+	  rm -f -- "$$tmp"; exit 1; \
+	fi
+	@echo "If you sign in with a Google account, also turn off \"Enable Telemetry\" with /config in agy."
 codex: dep-codex codex-version codex-skills
 codex-version:
 	@echo "🤖 Installed $$(codex --version)."
@@ -700,6 +743,16 @@ claude-skills:
 	  done; \
 	else \
 	  echo "No specs/.claude/bin directory found, skipping."; \
+	fi
+claude-playwright:
+	@if ! command -v claude >/dev/null 2>&1; then \
+	  echo "Claude Code is not installed, run 'make claude' first."; \
+	  exit 1; \
+	elif claude mcp get playwright >/dev/null 2>&1; then \
+	  echo "Keeping the existing Playwright MCP server."; \
+	else \
+	  echo "Adding the Playwright MCP server for this checkout (restart Claude Code to load it)..."; \
+	  claude mcp add playwright --scope local -- npx --yes @playwright/mcp@latest --browser chrome; \
 	fi
 dep-go:
 	go build -v ./...

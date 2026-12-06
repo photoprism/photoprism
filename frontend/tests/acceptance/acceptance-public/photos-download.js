@@ -52,7 +52,7 @@ test.meta("testID", "photos-download-001").meta({ type: "short", mode: "public" 
 
 test.meta("testID", "photos-download-002").meta({ type: "short", mode: "public" })(
   "Common: Test download video from context menu",
-  async (t) => {
+  async () => {
     await toolbar.search("name:Mohn.mp4");
     const PhotoUid = await photo.getNthPhotoUid("all", 0);
     await photo.triggerHoverAction("uid", PhotoUid, "select");
@@ -72,7 +72,7 @@ test.meta("testID", "photos-download-002").meta({ type: "short", mode: "public" 
 
 test.meta("testID", "photos-download-003").meta({ mode: "public" })(
   "Common: Test download multiple jpg files from context menu",
-  async (t) => {
+  async () => {
     await toolbar.search("name:panorama_2.jpg");
     const PhotoUid = await photo.getNthPhotoUid("all", 0);
     await photo.triggerHoverAction("uid", PhotoUid, "select");

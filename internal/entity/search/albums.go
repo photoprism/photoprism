@@ -119,30 +119,28 @@ func UserAlbums(frm form.SearchAlbums, sess *entity.Session) (results AlbumResul
 		switch frm.Type {
 		case entity.AlbumManual, entity.AlbumState:
 			s = s.Order(OrderExpr("albums.album_uid DESC", frm.Reverse))
-		case entity.AlbumMoment:
-			s = s.Order(OrderExpr("has_year, albums.album_year DESC, albums.album_month DESC, albums.album_day DESC, albums.album_title, albums.album_uid DESC", frm.Reverse))
 		default:
-			s = s.Order(OrderExpr("albums.album_year DESC, albums.album_month DESC, albums.album_day DESC, albums.album_title, albums.album_uid DESC", frm.Reverse))
+			// Albums without a year stay last in both directions.
+			s = s.Order("has_year DESC").Order(OrderExpr("albums.album_year DESC, albums.album_month DESC, albums.album_day DESC, albums.album_title, albums.album_uid DESC", frm.Reverse))
 		}
 	case sortby.Oldest:
 		switch frm.Type {
 		case entity.AlbumManual, entity.AlbumState:
 			s = s.Order(OrderExpr("albums.album_uid ASC", frm.Reverse))
-		case entity.AlbumMoment:
-			s = s.Order(OrderExpr("has_year, albums.album_year ASC, albums.album_month ASC, albums.album_day ASC, albums.album_title, albums.album_uid ASC", frm.Reverse))
 		default:
-			s = s.Order(OrderExpr("albums.album_year ASC, albums.album_month ASC, albums.album_day ASC, albums.album_title, albums.album_uid ASC", frm.Reverse))
+			s = s.Order("has_year DESC").Order(OrderExpr("albums.album_year ASC, albums.album_month ASC, albums.album_day ASC, albums.album_title, albums.album_uid ASC", frm.Reverse))
 		}
 	case sortby.Added:
 		s = s.Order(OrderExpr("albums.album_uid DESC", frm.Reverse))
 	case sortby.Edited:
 		s = s.Order(OrderExpr("albums.updated_at DESC, albums.album_uid DESC", frm.Reverse))
 	case sortby.Place:
-		s = s.Order(OrderExpr("no_location, albums.album_location, has_year, albums.album_year DESC, albums.album_month ASC, albums.album_day ASC, albums.album_title, albums.album_uid DESC", frm.Reverse))
+		// Albums without a location stay last in both directions.
+		s = s.Order("no_location").Order(OrderExpr("albums.album_location ASC, has_year, albums.album_year DESC, albums.album_month ASC, albums.album_day ASC, albums.album_title, albums.album_uid DESC", frm.Reverse))
 	case sortby.Path:
-		s = s.Order(OrderExpr("albums.album_path, albums.album_uid DESC", frm.Reverse))
+		s = s.Order(OrderExpr("albums.album_path ASC, albums.album_uid DESC", frm.Reverse))
 	case sortby.Category:
-		s = s.Order(OrderExpr("albums.album_category, albums.album_title, albums.album_uid DESC", frm.Reverse))
+		s = s.Order(OrderExpr("albums.album_category ASC, albums.album_title ASC, albums.album_uid DESC", frm.Reverse))
 	case sortby.Slug:
 		s = s.Order(OrderExpr("albums.album_slug ASC, albums.album_uid DESC", frm.Reverse))
 	case sortby.Favorites:

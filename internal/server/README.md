@@ -1,6 +1,6 @@
 ## PhotoPrism — HTTP Server
 
-**Last Updated:** September 30, 2026
+**Last Updated:** December 6, 2026
 
 ### Overview
 
@@ -106,10 +106,10 @@ account base nor upload path is configured, only the mount root may be probed. B
 depths still require view; target-only probes expose properties, not file contents or children. PUT, MKCOL, and MOVE require
 upload; DELETE requires delete; PROPPATCH, LOCK, and UNLOCK require update. COPY requires
 both download and update. OPTIONS requires WebDAV admission without a read/write action.
-Core and edition handlers share `WebDAVMethodPermissions`; request-level probe admission
-is handled by `WebDAVRequestPermits`. Existing account eligibility, edition filesystem
+Core and edition handlers share `WebDAVMethodPermissions`; `WebDAVRequestPermits` handles request-level probe admission
+and refuses write methods to a `contributor`-role client whose account has no base folder. Existing account eligibility, edition filesystem
 permissions, and path checks remain mandatory.
-Ordinary Basic passwords retain their account authentication and cache behavior.
+Basic account passwords carry no credential scope: each request, including one served from the account cache, applies the account role's WebDAV grants for its method, and a method the role does not grant returns 403 without an authentication challenge.
 
 ### WebDAV Path Policy
 

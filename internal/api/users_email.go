@@ -10,16 +10,22 @@ import (
 	"github.com/photoprism/photoprism/pkg/clean"
 )
 
-// userEmailChangeAllowed checks if the session may change account email addresses, which requires a super admin,
-// the cluster service principal, or a role that may manage user accounts.
+// userEmailChangeAllowed checks if the session may change account email addresses: the cluster service principal,
+// a session without an account that manages all accounts, or an account session granted to manage user accounts,
+// or to update them for a super admin.
 func userEmailChangeAllowed(s *entity.Session, isClusterJWT bool) bool {
-	if s == nil {
+	switch {
+	case s == nil:
 		return false
-	} else if isClusterJWT || s.GetUser().IsSuperAdmin() {
+	case isClusterJWT:
 		return true
+	case s.NoUser():
+		return s.GrantsAll(acl.ResourceUsers, acl.Permissions{acl.AccessAll, acl.ActionManage})
+	case s.GetUser().IsSuperAdmin():
+		return s.GrantsAny(acl.ResourceUsers, acl.Permissions{acl.ActionManage, acl.ActionUpdate})
+	default:
+		return s.GrantsAny(acl.ResourceUsers, acl.Permissions{acl.ActionManage, acl.ActionManageOwn})
 	}
-
-	return acl.Rules.AllowAny(acl.ResourceUsers, s.GetUserRole(), acl.Permissions{acl.ActionManage, acl.ActionManageOwn})
 }
 
 // AuditSharedEmail adds an audit log entry if other accounts hold the email address of the account:

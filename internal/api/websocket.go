@@ -41,6 +41,9 @@ type wsClientRole struct {
 	Present bool
 }
 
+// wsScope holds whether a session scope permits each channel in acl.ChannelScopes; nil permits all channels.
+type wsScope map[acl.Resource]bool
+
 // wsAuth maps connection IDs to the principals of a session and its session IDs. Roles are stored as
 // resolved values, so the delivery loop holds no entity another request may be mutating.
 var wsAuth = struct {
@@ -48,12 +51,14 @@ var wsAuth = struct {
 	rid    map[string]string
 	user   map[string]entity.User
 	client map[string]wsClientRole
+	scope  map[string]wsScope
 	mutex  sync.RWMutex
 }{
 	sid:    make(map[string]string),
 	rid:    make(map[string]string),
 	user:   make(map[string]entity.User),
 	client: make(map[string]wsClientRole),
+	scope:  make(map[string]wsScope),
 }
 
 // wsConnection upgrades the HTTP server connection to the WebSocket protocol.

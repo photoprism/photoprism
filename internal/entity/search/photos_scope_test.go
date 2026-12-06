@@ -2,6 +2,7 @@ package search
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -610,4 +611,69 @@ func TestUserPhotosGeo_BasePath(t *testing.T) {
 	}
 
 	assert.ElementsMatch(t, []string{inPath.PhotoUID, inSubfolder.PhotoUID}, visible)
+}
+
+// scopeShareLink creates a share link for the album, removes it when the test ends, and returns its token.
+func scopeShareLink(t *testing.T, albumUid string) string {
+	t.Helper()
+
+	link := entity.NewLink(albumUid, false, false)
+	require.NoError(t, link.Save())
+	t.Cleanup(func() { _ = link.Delete() })
+
+	return link.LinkToken
+}
+
+// TestFilterAlbumNeedsScope checks which album searches keep the session's own scope.
+func TestFilterAlbumNeedsScope(t *testing.T) {
+	filter := allowedFilterAlbum(t, "Needs Scope "+rnd.Base36(6), entity.AlbumMoment, "path:2019 public:true")
+	manual := entity.Album{AlbumUID: rnd.GenerateUID(entity.AlbumUID)}
+	shared := scopeVisitorWithShares(scopeShareLink(t, filter.AlbumUID))
+
+	assert.True(t, filterAlbumNeedsScope(*filter, scopeSession("guest")))
+	assert.True(t, filterAlbumNeedsScope(*filter, scopeSession("alice")))
+	assert.False(t, filterAlbumNeedsScope(manual, scopeSession("guest")))
+	assert.False(t, filterAlbumNeedsScope(*filter, shared))
+	assert.False(t, filterAlbumNeedsScope(*filter, nil))
+}
+
+// TestUserPhotos_FilterAlbumOwner checks that an owner without library-wide access searches its album with a
+// stored filter within its own and shared pictures, and that other album searches return every match.
+func TestUserPhotos_FilterAlbumOwner(t *testing.T) {
+	dir := "zz-owner-" + rnd.Base36(6)
+	guest := entity.UserFixtures.Pointer("guest")
+	own := allowedFilterPhoto(t, dir, "own", "Own", time.Date(2019, 7, 1, 12, 0, 0, 0, time.UTC))
+	other := allowedFilterPhoto(t, dir, "other", "Other", time.Date(2019, 7, 2, 12, 0, 0, 0, time.UTC))
+	require.NoError(t, entity.Db().Model(own).UpdateColumn("created_by", guest.UserUID).Error)
+
+	filter := allowedFilterAlbum(t, "Owner Filter "+rnd.Base36(6), entity.AlbumMoment, "path:"+dir+" public:true")
+	manual := allowedFilterAlbum(t, "Owner Manual "+rnd.Base36(6), entity.AlbumManual, "", own, other)
+	require.NoError(t, entity.Db().Model(&entity.Album{}).Where("album_uid IN (?)", []string{filter.AlbumUID, manual.AlbumUID}).
+		UpdateColumn("created_by", guest.UserUID).Error)
+	entity.FlushAlbumCache()
+
+	visitor := scopeVisitorWithShares(scopeShareLink(t, filter.AlbumUID))
+	both := []string{own.PhotoUID, other.PhotoUID}
+
+	for _, c := range []struct {
+		name  string
+		sess  *entity.Session
+		scope string
+		want  []string
+	}{
+		{"OwnerFilterAlbum", scopeSession("guest"), filter.AlbumUID, []string{own.PhotoUID}},
+		{"OwnerManualAlbum", scopeSession("guest"), manual.AlbumUID, both},
+		{"OwnerUnscoped", scopeSession("guest"), "", []string{own.PhotoUID}},
+		{"AdminFilterAlbum", scopeSession("alice"), filter.AlbumUID, both},
+		{"VisitorSharedFilterAlbum", visitor, filter.AlbumUID, both},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			photos, _, err := UserPhotos(form.SearchPhotos{Scope: c.scope, Path: dir, Count: 10}, c.sess)
+			require.NoError(t, err)
+			assert.ElementsMatch(t, c.want, allowedFilterUIDs(photos))
+			geo, err := UserPhotosGeo(form.SearchPhotosGeo{Scope: c.scope, Path: dir, Count: 10}, c.sess)
+			require.NoError(t, err)
+			assert.ElementsMatch(t, c.want, geoUIDs(geo))
+		})
+	}
 }

@@ -10,15 +10,15 @@ import AlbumDialog from "../page-model/dialog-album";
 import { helperBeforeFixture, helperBeforeEach, helperAfterEach } from "../page-model/helpers";
 
 fixture`Test folders`.page`${testcafeconfig.url}`
-.beforeEach(async t => {
-  await helperBeforeEach(t);
-})
-.afterEach(async t => {
-  await helperAfterEach(t);
-})
-.before(async ctx => {
-  await helperBeforeFixture(ctx);
-});
+  .beforeEach(async t => {
+    await helperBeforeEach(t);
+  })
+  .afterEach(async t => {
+    await helperAfterEach(t);
+  })
+  .before(async ctx => {
+    await helperBeforeFixture(ctx);
+  });
 
 const menu = new Menu();
 const album = new Album();
@@ -133,7 +133,7 @@ test.meta("testID", "folders-002").meta({ mode: "public" })("Common: Update fold
   await t.click(albumdialog.dialogCancel);
 });
 
-test.meta("testID", "folders-003").meta({ mode: "public" })("Common: Create, Edit, delete sharing link", async (t) => {
+test.meta("testID", "folders-003").meta({ mode: "public" })("Common: Create, Edit, delete sharing link", async () => {
   await page.testCreateEditDeleteSharingLink("folders");
 });
 
@@ -192,13 +192,14 @@ test.meta("testID", "folders-005").meta({ type: "short", mode: "public" })(
   "Common: Verify folder sort options",
   async (t) => {
     await menu.openPage("folders");
-    await album.checkSortOptions("folder");
+    const options = await toolbar.getSortOptions();
+    await t.expect(options).eql(["Name", "Favorites", "Newest", "Location", "Recently Added"]);
   }
 );
 
 test.meta("testID", "folders-006").meta({ type: "short", mode: "public" })(
   "Common: Set album cover from Folders Page",
-  async (t) => {
+  async () => {
     await page.testSetAlbumCover("folders");
   }
 );

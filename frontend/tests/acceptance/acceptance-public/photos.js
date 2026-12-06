@@ -10,22 +10,21 @@ import Page from "../page-model/page";
 import PhotoEdit from "../page-model/photo-edit";
 import Notify from "../page-model/notifications";
 
-import { helperBeforeFixture, helperBeforeEach, helperAfterEach, logTime, logTimeEnd, logMessage } from "../page-model/helpers";
+import { helperBeforeFixture, helperBeforeEach, helperAfterEach } from "../page-model/helpers";
 
-const scroll = ClientFunction((x, y) => window.scrollTo(x, y));
 const getcurrentPosition = ClientFunction(() => window.scrollY);
 
 fixture`Test photos`
-.page`${testcafeconfig.url}`
-.beforeEach(async t => {
-  await helperBeforeEach(t);
-})
-.afterEach(async t => {
-  await helperAfterEach(t);
-})
-.before(async ctx => {
-  await helperBeforeFixture(ctx);
-});
+  .page`${testcafeconfig.url}`
+  .beforeEach(async t => {
+    await helperBeforeEach(t);
+  })
+  .afterEach(async t => {
+    await helperAfterEach(t);
+  })
+  .before(async ctx => {
+    await helperBeforeFixture(ctx);
+  });
 
 const menu = new Menu();
 const toolbar = new Toolbar();
@@ -421,7 +420,7 @@ test.meta("testID", "photos-010").meta({ mode: "public" })("Common: Set location
   //search
   await t
     .typeText(photoedit.locationSearch, "Brandenburger Tor Berlin")
-    .click(Selector('div.v-autocomplete__content').find('i.mdi-map-marker'));
+    .click(Selector("div.v-autocomplete__content").find("i.mdi-map-marker"));
   const Coordinates = await photoedit.locationInput.value;
   await t.expect(Coordinates).eql("52.5162546, 13.3777166");
   await t.expect(photoedit.locationMarker.visible).ok();
@@ -439,8 +438,8 @@ test.meta("testID", "photos-010").meta({ mode: "public" })("Common: Set location
   await t.expect(photoedit.locationMarker.visible).ok();
   await t.click(photoedit.locationConfirm); // use ok on the following to avoid excessive wait time.
 
-  await t.expect(photoedit.altitude.withAttribute('value', "0").visible).ok(); // These will continue when the value appears
-  await t.expect(photoedit.coordinates.withAttribute('value', "52.5162546, 13.3777166").visible).ok();
+  await t.expect(photoedit.altitude.withAttribute("value", "0").visible).ok(); // These will continue when the value appears
+  await t.expect(photoedit.coordinates.withAttribute("value", "52.5162546, 13.3777166").visible).ok();
   await t.expect(photoedit.countryValue.withExactText("Germany").visible).ok();
   await t.click(photoedit.detailsApply);
   await t.click(photoedit.detailsClose);
@@ -464,5 +463,5 @@ test.meta("testID", "photos-010").meta({ mode: "public" })("Common: Set location
   await t.expect(Math.abs(latAfter - 52.534636098259455)).lte(1e-6);
   await t.expect(Math.abs(lngAfter - 13.332140504419073)).lte(1e-6);
   await t.click(photoedit.locationCancel); // use ok on the following to avoid excessive wait time.
-  await t.expect(photoedit.coordinates.withAttribute('value', "52.5162546, 13.3777166").visible).ok(); // This will exit when the value appears
+  await t.expect(photoedit.coordinates.withAttribute("value", "52.5162546, 13.3777166").visible).ok(); // This will exit when the value appears
 });

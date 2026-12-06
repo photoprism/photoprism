@@ -59,15 +59,22 @@ func DeleteSession(router *gin.RouterGroup) {
 		// Get client IP and auth token from request headers.
 		clientIp := ClientIP(c)
 
-		// Only full session managers may delete sessions by ref ID.
+		// Only sessions with an account that may manage all sessions can delete sessions by ref ID.
 		if rnd.IsRefID(id) {
-			if !acl.Rules.AllowAll(acl.ResourceSessions, s.GetUserRole(), acl.Permissions{acl.AccessAll, acl.ActionManage}) {
-				event.AuditErr([]string{clientIp, "session %s", "delete %s as %s", status.Denied}, s.RefID, acl.ResourceSessions.String(), s.GetUserRole())
+			// Name the client role in the audit log for a client session, since its grants are checked as well.
+			role := s.GetUserRole()
+
+			if s.IsClient() {
+				role = s.GetClientRole()
+			}
+
+			if !s.HasUser() || !s.GrantsAll(acl.ResourceSessions, acl.Permissions{acl.AccessAll, acl.ActionManage}) {
+				event.AuditErr([]string{clientIp, "session %s", "delete %s as %s", status.Denied}, s.RefID, acl.ResourceSessions.String(), role)
 				Abort(c, http.StatusForbidden, i18n.ErrForbidden)
 				return
 			}
 
-			event.AuditInfo([]string{clientIp, "session %s", "delete %s as %s", status.Granted}, s.RefID, acl.ResourceSessions.String(), s.GetUserRole())
+			event.AuditInfo([]string{clientIp, "session %s", "delete %s as %s", status.Granted}, s.RefID, acl.ResourceSessions.String(), role)
 
 			if s = entity.FindSessionByRefID(id); s == nil {
 				Abort(c, http.StatusNotFound, i18n.ErrNotFound)

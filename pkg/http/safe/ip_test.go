@@ -87,7 +87,13 @@ func TestDialControl(t *testing.T) {
 
 func TestNewTransport(t *testing.T) {
 	t.Run("AllowPrivate", func(t *testing.T) {
-		assert.Same(t, http.DefaultTransport, newTransport(true))
+		base := http.DefaultTransport.(*http.Transport)
+		transport, ok := newTransport(true).(*http.Transport)
+		require.True(t, ok)
+		assert.NotSame(t, http.DefaultTransport, transport)
+		assert.True(t, transport.DisableKeepAlives)
+		assert.Equal(t, maxResponseHeaderBytes, transport.MaxResponseHeaderBytes)
+		assert.Equal(t, base.TLSClientConfig, transport.TLSClientConfig)
 	})
 	t.Run("Guarded", func(t *testing.T) {
 		base := http.DefaultTransport.(*http.Transport)
@@ -97,6 +103,7 @@ func TestNewTransport(t *testing.T) {
 		assert.NotNil(t, transport.Proxy)
 		assert.NotSame(t, http.DefaultTransport, transport)
 		assert.True(t, transport.DisableKeepAlives)
+		assert.Equal(t, maxResponseHeaderBytes, transport.MaxResponseHeaderBytes)
 		assert.Nil(t, transport.DialTLSContext)
 		assert.Equal(t, base.TLSHandshakeTimeout, transport.TLSHandshakeTimeout)
 		assert.Equal(t, base.IdleConnTimeout, transport.IdleConnTimeout)

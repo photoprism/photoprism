@@ -16,6 +16,13 @@ import { $config } from "app/session";
 import Util from "common/util";
 import { mockGettext, mockPgettext } from "./helpers/gettext";
 
+// Keep the shared session offline so socket callbacks cannot outlive the test document.
+vi.mock("sockette", () => ({
+  default: class {
+    send() {}
+  },
+}));
+
 $config.setValues(clientConfig);
 
 // Make config available in browser environment

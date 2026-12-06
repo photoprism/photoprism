@@ -319,14 +319,6 @@ func discardUpload(s *entity.Session, token string) {
 // MaxUploadAlbums is the number of distinct albums an upload or import may add its files to.
 const MaxUploadAlbums = 100
 
-// uploadAlbumsAllowed reports whether the session may add the files it uploads or imports to albums, which
-// requires a user account, and permission and scope to create or upload to albums.
-func uploadAlbumsAllowed(s *entity.Session) bool {
-	perms := acl.Permissions{acl.ActionCreate, acl.ActionUpload}
-
-	return s != nil && s.GetUser().IsRegistered() && s.GrantsAny(acl.ResourceAlbums, perms) && s.ValidateScope(acl.ResourceAlbums, perms)
-}
-
 // uploadAlbums returns the albums that files the session uploads or imports may be added to, without
 // duplicates and at most MaxUploadAlbums: titles, which resolve among the user's own albums or create a
 // new one, and the UIDs of regular albums the session can see.
@@ -536,9 +528,14 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 		opt := photoprism.ImportOptionsUpload(uploadPath, destFolder)
 
 		// Add imported files to albums if allowed.
-		if len(frm.Albums) > 0 && uploadAlbumsAllowed(s) {
+		switch {
+		case len(frm.Albums) == 0:
+			// Do nothing.
+		case albumChangesAllowed(s):
 			opt.Albums = uploadAlbums(c, s, frm.Albums)
 			log.Debugf("upload: adding files to album %s", clean.Log(txt.JoinAnd(opt.Albums)))
+		default:
+			auditAlbumChangesSkipped(c, s, "upload files")
 		}
 
 		// Set user UID if known.

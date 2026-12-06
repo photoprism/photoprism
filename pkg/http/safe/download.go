@@ -171,13 +171,9 @@ func checkRedirect(allowPrivate bool) func(req *http.Request, via []*http.Reques
 	}
 }
 
-// newTransport returns the default transport or, when private networks are disallowed, a copy of it
-// without keep-alives that refuses a connection to a disallowed address before it is opened.
+// newTransport returns a copy of the default transport without keep-alives that limits the response headers
+// and, when private networks are disallowed, refuses a connection to a disallowed address before it is opened.
 func newTransport(allowPrivate bool) http.RoundTripper {
-	if allowPrivate {
-		return http.DefaultTransport
-	}
-
 	base, ok := http.DefaultTransport.(*http.Transport)
 
 	if !ok {
@@ -186,6 +182,12 @@ func newTransport(allowPrivate bool) http.RoundTripper {
 
 	transport := base.Clone()
 	transport.DisableKeepAlives = true
+	transport.MaxResponseHeaderBytes = maxResponseHeaderBytes
+
+	if allowPrivate {
+		return transport
+	}
+
 	transport.DialTLS = nil //nolint:staticcheck // SA1019: a deprecated dialer that is still used if set
 	transport.DialTLSContext = nil
 	dialer := &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second, Control: dialControlFunc}

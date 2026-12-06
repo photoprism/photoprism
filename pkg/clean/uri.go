@@ -67,6 +67,18 @@ func Uri(s string) string {
 	}
 }
 
+// UriVariants returns the sanitized URI without and with a trailing slash, so a URI such as an OIDC issuer
+// matches however it was stored. It returns nil for an empty or invalid URI.
+func UriVariants(s string) []string {
+	uri := strings.TrimRight(Uri(s), "/")
+
+	if uri == "" {
+		return nil
+	}
+
+	return []string{uri, uri + "/"}
+}
+
 // UriRedacted removes the credentials a URI carries, in the userinfo and in a query parameter,
 // while preserving its other components. A service endpoint commonly authenticates through a
 // query parameter rather than through the userinfo, so removing only the latter would leave a

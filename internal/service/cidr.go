@@ -6,12 +6,48 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 	"time"
 )
 
 var errServiceHostNotAllowed = errors.New("service host is not allowed by services-cidr")
+
+// maxRedirects is the number of requests after which a service client stops following redirects.
+const maxRedirects = 10
+
+// metadataAddrs lists the instance metadata, credential and host agent endpoints of cloud platforms.
+var metadataAddrs = map[netip.Addr]struct{}{
+	netip.MustParseAddr("169.254.169.254"): {}, // AWS, Azure, Google Cloud, Oracle and others
+	netip.MustParseAddr("169.254.170.2"):   {}, // AWS ECS
+	netip.MustParseAddr("169.254.170.23"):  {}, // AWS EKS
+	netip.MustParseAddr("fd00:ec2::254"):   {}, // AWS
+	netip.MustParseAddr("fd00:ec2::23"):    {}, // AWS EKS
+	netip.MustParseAddr("168.63.129.16"):   {}, // Azure WireServer
+	netip.MustParseAddr("fd20:ce::254"):    {}, // Google Cloud
+	netip.MustParseAddr("fe80::a9fe:a9fe"): {}, // OpenStack
+	netip.MustParseAddr("169.254.42.42"):   {}, // Scaleway
+	netip.MustParseAddr("fd00:42::42"):     {}, // Scaleway
+	netip.MustParseAddr("169.254.0.23"):    {}, // Tencent Cloud
+	netip.MustParseAddr("100.100.100.200"): {}, // Alibaba Cloud
+}
+
+// dialContext opens the connections of service clients; tests may replace it.
+var dialContext = (&net.Dialer{}).DialContext
+
+// isMetadataAddr reports whether ip is a cloud metadata address, also in its IPv4-mapped IPv6 form.
+func isMetadataAddr(ip net.IP) bool {
+	addr, ok := netip.AddrFromSlice(ip)
+
+	if !ok {
+		return false
+	}
+
+	_, found := metadataAddrs[addr.Unmap()]
+
+	return found
+}
 
 // ParseCIDRs parses comma-separated CIDR ranges and IPs.
 func ParseCIDRs(raw string) (result []*net.IPNet, err error) {
@@ -60,9 +96,9 @@ func singleIPNet(ip net.IP) *net.IPNet {
 	return nil
 }
 
-// IPAllowed reports whether an IP is allowed by the configured CIDR rules.
+// IPAllowed reports whether an IP is allowed by the configured CIDR rules; cloud metadata addresses never are.
 func IPAllowed(ip net.IP, cidrs []*net.IPNet) bool {
-	if ip == nil || ip.IsUnspecified() {
+	if ip == nil || ip.IsUnspecified() || isMetadataAddr(ip) {
 		return false
 	}
 
@@ -130,24 +166,37 @@ func ValidateURLHost(u *url.URL, cidrs []*net.IPNet, timeout time.Duration) erro
 	return errServiceHostNotAllowed
 }
 
-// NewHTTPClient creates an outbound HTTP client with optional CIDR restrictions.
-func NewHTTPClient(timeout time.Duration, cidrs []*net.IPNet) *http.Client {
-	dialer := &net.Dialer{}
+// peerIP returns the IP address of a connection peer without its zone, or nil if there is none.
+func peerIP(addr net.Addr) net.IP {
+	if tcp, ok := addr.(*net.TCPAddr); ok {
+		if tcp == nil {
+			return nil
+		}
 
+		return tcp.IP
+	} else if addr == nil {
+		return nil
+	} else if addrPort, err := netip.ParseAddrPort(addr.String()); err == nil {
+		return addrPort.Addr().AsSlice()
+	}
+
+	return nil
+}
+
+// NewHTTPClient creates an outbound HTTP client with optional CIDR restrictions and a redirect limit.
+func NewHTTPClient(timeout time.Duration, cidrs []*net.IPNet) *http.Client {
 	return &http.Client{
 		Timeout: timeout,
 		Transport: &http.Transport{
 			Proxy: http.ProxyFromEnvironment,
 			DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-				conn, err := dialer.DialContext(ctx, network, addr)
+				conn, err := dialContext(ctx, network, addr)
 
 				if err != nil {
 					return nil, err
 				}
 
-				host, _, splitErr := net.SplitHostPort(conn.RemoteAddr().String())
-
-				if splitErr != nil || !IPAllowed(net.ParseIP(host), cidrs) {
+				if !IPAllowed(peerIP(conn.RemoteAddr()), cidrs) {
 					_ = conn.Close()
 					return nil, errServiceHostNotAllowed
 				}
@@ -156,6 +205,10 @@ func NewHTTPClient(timeout time.Duration, cidrs []*net.IPNet) *http.Client {
 			},
 		},
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= maxRedirects {
+				return fmt.Errorf("stopped after %d redirects", maxRedirects)
+			}
+
 			return ValidateURLHost(req.URL, cidrs, 5*time.Second)
 		},
 	}

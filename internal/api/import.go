@@ -93,8 +93,8 @@ func StartImport(router *gin.RouterGroup) {
 			srcFolder = clean.UserPath(frm.Path)
 		}
 
-		// Importing files requires permission to manage them.
-		if acl.Rules.Deny(acl.ResourceFiles, s.GetUserRole(), acl.ActionManage) {
+		// Importing files requires a session with an account that may manage them.
+		if s.NoUser() || s.Denies(acl.ResourceFiles, acl.ActionManage) {
 			event.AuditErr([]string{ClientIP(c), "session %s", "import files from %s as %s", status.Denied}, s.RefID, clean.Log(srcFolder), s.GetUserRole().String())
 			AbortForbidden(c)
 			return
@@ -139,9 +139,14 @@ func StartImport(router *gin.RouterGroup) {
 		}
 
 		// Add imported files to albums if allowed.
-		if len(frm.Albums) > 0 && uploadAlbumsAllowed(s) {
+		switch {
+		case len(frm.Albums) == 0:
+			// Do nothing.
+		case albumChangesAllowed(s):
 			opt.Albums = uploadAlbums(c, s, frm.Albums)
 			log.Debugf("import: adding files to album %s", clean.Log(txt.JoinAnd(opt.Albums)))
+		default:
+			auditAlbumChangesSkipped(c, s, "import files")
 		}
 
 		// Set user UID if known.

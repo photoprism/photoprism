@@ -7,6 +7,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/sortby"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/txt"
@@ -54,6 +55,12 @@ func Users(frm form.SearchUsers) (result entity.Users, err error) {
 		stmt = stmt.Where(clean.SqlLikeAny(entity.DbDialect(), false, "user_name", "user_email", "display_name"), like, like, like)
 	} else {
 		stmt = stmt.Where("id > 0")
+	}
+
+	// Find accounts linked to an OIDC subject of the issuer, or of no recorded issuer.
+	if authID := frm.Auth(); authID != "" {
+		issuers := append([]string{""}, clean.UriVariants(frm.Issuer())...)
+		stmt = stmt.Where("auth_provider = ? AND auth_id = ? AND auth_issuer IN (?)", authn.ProviderOIDC.String(), authID, issuers)
 	}
 
 	// Find deleted user accounts?

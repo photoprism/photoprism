@@ -10,7 +10,8 @@ import (
 // DefaultScope is requested when an authorization request has no scope, and included in every request.
 var DefaultScope = acl.ResourceMCP.String()
 
-// AppScopes lists the scopes that apps can request: the MCP endpoint and the library resources its tools read.
+// AppScopes lists the scopes that apps can request: the MCP endpoint and the library resources; the consent page
+// offers only those that an MCP tool declares.
 var AppScopes = []string{
 	acl.ResourceMCP.String(),
 	acl.ResourcePhotos.String(),

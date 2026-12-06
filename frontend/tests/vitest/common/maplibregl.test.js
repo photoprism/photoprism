@@ -60,4 +60,38 @@ describe("MapLibre integration", () => {
     map.setStyle(style);
     expect(map.listener).toBeNull();
   });
+
+  it("detects the label language from the UI locale", async () => {
+    const { default: maps } = await import("common/maplibregl");
+    const { $config } = await import("app/session");
+    const ui = $config.values.settings.ui;
+    const previous = ui.language;
+    try {
+      for (const [language, expected] of [
+        ["pt_BR", "pt"],
+        ["zh_TW", "zh"],
+        ["de", "de"],
+        ["ar", "ar"],
+        ["ckb", "native"],
+        ["", "native"],
+        [undefined, "native"],
+      ]) {
+        ui.language = language;
+        const map = new maps.Map();
+        map.setStyle(style);
+        map.autodetectLanguage();
+        expect(map.languageOptions.language).toBe(expected);
+      }
+      ui.language = "";
+      const map = new maps.Map();
+      map.setStyle(style);
+      map.autodetectLanguage("en");
+      expect(map.languageOptions.language).toBe("en");
+      ui.language = "de";
+      map.autodetectLanguage("en");
+      expect(map.languageOptions.language).toBe("de");
+    } finally {
+      ui.language = previous;
+    }
+  });
 });

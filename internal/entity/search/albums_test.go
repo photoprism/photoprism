@@ -434,10 +434,10 @@ func TestAlbums(t *testing.T) {
 	})
 	t.Run("MomentSortByNewest", func(t *testing.T) {
 		f := form.SearchAlbums{
-			Type:   entity.AlbumMoment,
-			Count:  100,
-			Offset: 3, // Album Fixture cows requires 3 instead of 2
-			Order:  "newest",
+			Type:    entity.AlbumMoment,
+			Count:   100,
+			Order:   "newest",
+			Reverse: false,
 		}
 
 		result, err := Albums(f)
@@ -446,14 +446,12 @@ func TestAlbums(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		require.Greater(t, len(result), 1)
-		assert.GreaterOrEqual(t, result[0].AlbumYear, result[1].AlbumYear)
+		assertAlbumYears(t, result, false, true)
 	})
 	t.Run("MomentSortByNewestReverse", func(t *testing.T) {
 		f := form.SearchAlbums{
 			Type:    entity.AlbumMoment,
 			Count:   100,
-			Offset:  2,
 			Order:   "newest",
 			Reverse: true,
 		}
@@ -464,14 +462,14 @@ func TestAlbums(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		assert.GreaterOrEqual(t, result[1].AlbumYear, result[0].AlbumYear)
+		assertAlbumYears(t, result, true, true)
 	})
 	t.Run("FolderSortByNewest", func(t *testing.T) {
 		f := form.SearchAlbums{
-			Type:   entity.AlbumFolder,
-			Count:  100,
-			Offset: 0,
-			Order:  "newest",
+			Type:    entity.AlbumFolder,
+			Count:   100,
+			Order:   "newest",
+			Reverse: false,
 		}
 
 		result, err := Albums(f)
@@ -480,13 +478,12 @@ func TestAlbums(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		assert.GreaterOrEqual(t, result[0].AlbumYear, result[1].AlbumYear)
+		assertAlbumYears(t, result, false, false)
 	})
 	t.Run("FolderSortByNewestReverse", func(t *testing.T) {
 		f := form.SearchAlbums{
 			Type:    entity.AlbumFolder,
 			Count:   100,
-			Offset:  0,
 			Order:   "newest",
 			Reverse: true,
 		}
@@ -497,7 +494,7 @@ func TestAlbums(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		assert.GreaterOrEqual(t, result[1].AlbumYear, result[0].AlbumYear)
+		assertAlbumYears(t, result, true, false)
 	})
 	t.Run("AlbumSortByOldest", func(t *testing.T) {
 		f := form.SearchAlbums{
@@ -534,10 +531,10 @@ func TestAlbums(t *testing.T) {
 	})
 	t.Run("MomentSortByOldest", func(t *testing.T) {
 		f := form.SearchAlbums{
-			Type:   entity.AlbumMoment,
-			Count:  100,
-			Offset: 2,
-			Order:  "oldest",
+			Type:    entity.AlbumMoment,
+			Count:   100,
+			Order:   "oldest",
+			Reverse: false,
 		}
 
 		result, err := Albums(f)
@@ -546,13 +543,12 @@ func TestAlbums(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		assert.GreaterOrEqual(t, result[1].AlbumYear, result[0].AlbumYear)
+		assertAlbumYears(t, result, true, true)
 	})
 	t.Run("MomentSortByOldestReverse", func(t *testing.T) {
 		f := form.SearchAlbums{
 			Type:    entity.AlbumMoment,
 			Count:   100,
-			Offset:  3,
 			Order:   "oldest",
 			Reverse: true,
 		}
@@ -563,15 +559,14 @@ func TestAlbums(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		require.Greater(t, len(result), 1)
-		assert.GreaterOrEqual(t, result[0].AlbumYear, result[1].AlbumYear)
+		assertAlbumYears(t, result, false, true)
 	})
 	t.Run("FolderSortByOldest", func(t *testing.T) {
 		f := form.SearchAlbums{
-			Type:   entity.AlbumFolder,
-			Count:  100,
-			Offset: 0,
-			Order:  "oldest",
+			Type:    entity.AlbumFolder,
+			Count:   100,
+			Order:   "oldest",
+			Reverse: false,
 		}
 
 		result, err := Albums(f)
@@ -580,13 +575,12 @@ func TestAlbums(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		assert.GreaterOrEqual(t, result[1].AlbumYear, result[0].AlbumYear)
+		assertAlbumYears(t, result, true, false)
 	})
 	t.Run("FolderSortByOldestReverse", func(t *testing.T) {
 		f := form.SearchAlbums{
 			Type:    entity.AlbumFolder,
 			Count:   100,
-			Offset:  0,
 			Order:   "oldest",
 			Reverse: true,
 		}
@@ -597,7 +591,33 @@ func TestAlbums(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		assert.GreaterOrEqual(t, result[0].AlbumYear, result[1].AlbumYear)
+		assertAlbumYears(t, result, false, false)
+	})
+	t.Run("FolderSortByDateWithoutYear", func(t *testing.T) {
+		dated, err := Albums(form.SearchAlbums{Type: entity.AlbumFolder, Count: 1, Order: "newest"})
+		require.NoError(t, err)
+		require.Len(t, dated, 1)
+		folder := dated[0]
+		require.NotZero(t, folder.AlbumYear)
+
+		// Clear the year of an existing folder, since folders are listed only if they contain pictures.
+		require.NoError(t, entity.Db().Model(&entity.Album{}).Where("album_uid = ?", folder.AlbumUID).UpdateColumn("album_year", 0).Error)
+		t.Cleanup(func() {
+			_ = entity.Db().Model(&entity.Album{}).Where("album_uid = ?", folder.AlbumUID).UpdateColumn("album_year", folder.AlbumYear).Error
+		})
+
+		for _, order := range []string{"newest", "oldest"} {
+			for _, reverse := range []bool{false, true} {
+				result, err := Albums(form.SearchAlbums{Type: entity.AlbumFolder, Count: 100, Order: order, Reverse: reverse})
+
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				assertAlbumYears(t, result, (order == "oldest") != reverse, true)
+				assert.Equal(t, folder.AlbumUID, result[len(result)-1].AlbumUID, "order=%s reverse=%v", order, reverse)
+			}
+		}
 	})
 	t.Run("MomentSortByEdited", func(t *testing.T) {
 		f := form.SearchAlbums{
@@ -648,6 +668,32 @@ func TestAlbums(t *testing.T) {
 
 		assert.Equal(t, "Favorite Park", result[0].AlbumLocation)
 		assert.Equal(t, "France", result[1].AlbumLocation)
+	})
+	t.Run("MomentSortByPlaceReverse", func(t *testing.T) {
+		f := form.SearchAlbums{
+			Type:    entity.AlbumMoment,
+			Count:   100,
+			Offset:  0,
+			Order:   "place",
+			Reverse: true,
+		}
+
+		result, err := Albums(f)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		require.Greater(t, len(result), 2)
+		assert.NotEmpty(t, result[0].AlbumLocation)
+		assert.Empty(t, result[len(result)-1].AlbumLocation)
+
+		// Locations are in reverse order, and albums without a location stay last.
+		for i := 1; i < len(result); i++ {
+			if result[i].AlbumLocation != "" {
+				assert.GreaterOrEqual(t, result[i-1].AlbumLocation, result[i].AlbumLocation, result[i].AlbumTitle)
+			}
+		}
 	})
 	t.Run("FolderSortByPath", func(t *testing.T) {
 		f := form.SearchAlbums{
@@ -849,4 +895,32 @@ func TestUserAlbums_FolderCaseInsensitivePath(t *testing.T) {
 	}
 
 	assert.True(t, found, "folder with uppercase album_path must be found by a lowercased query")
+}
+
+// assertAlbumYears checks that albums are sorted by year in the given direction, with those without a year last.
+func assertAlbumYears(t *testing.T, result AlbumResults, ascending, undated bool) {
+	t.Helper()
+
+	require.Greater(t, len(result), 2)
+	assert.NotZero(t, result[0].AlbumYear)
+
+	if undated {
+		assert.Zero(t, result[len(result)-1].AlbumYear)
+	}
+
+	for i := 1; i < len(result); i++ {
+		prev, year := result[i-1].AlbumYear, result[i].AlbumYear
+
+		if year == 0 {
+			continue
+		}
+
+		assert.NotZero(t, prev, "album %s without a year before %s", result[i-1].AlbumUID, result[i].AlbumUID)
+
+		if ascending {
+			assert.LessOrEqual(t, prev, year)
+		} else {
+			assert.GreaterOrEqual(t, prev, year)
+		}
+	}
 }

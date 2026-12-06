@@ -111,6 +111,9 @@ func TestSettings_ApplyACL(t *testing.T) {
 		// password, which the client role does not have.
 		assert.Equal(t, r.Features.Account, r.Features.AppPasswords)
 		assert.False(t, r.Features.AppPasswords)
+
+		// The client role may view settings, but not change them.
+		assert.False(t, r.Features.Settings)
 	})
 }
 

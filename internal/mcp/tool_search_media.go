@@ -41,7 +41,7 @@ const (
 const personUID = byte('j')
 
 // searchMediaAccess is the declaration of search_media.
-var searchMediaAccess = ToolAccess{Resource: acl.ResourcePhotos, Action: acl.ActionSearch}
+var searchMediaAccess = ToolAccess{Resource: acl.ResourcePhotos, Action: acl.ActionSearch, Details: mediaDetailScopes()}
 
 // SearchMediaInput defines the inputs of the search_media tool.
 type SearchMediaInput struct {

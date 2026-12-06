@@ -28,6 +28,12 @@ import (
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
+// Order strings of the newest and oldest photo search orders; time_index ends with the media ID.
+const (
+	orderNewest = "files.time_index"
+	orderOldest = "files.photo_taken_at ASC, files.media_id"
+)
+
 // PhotosColsAll contains all supported result column names.
 var PhotosColsAll = SelectString(Photo{}, []string{"*"})
 
@@ -240,9 +246,9 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 			frm.Hidden = false
 		}
 
-		// Visitors and other restricted users can only access shared content. A non-empty Scope
-		// bypasses the personal ScopePhotosForSession filter below, so it is gated here instead: a
-		// session without whole-library reach may scope only to an album it owns or has shared.
+		// An album scope replaces the personal scope below and is gated here: a session without whole-library
+		// reach may scope only to an album it owns or has shared, and searches its own album with a stored
+		// filter within its own and shared pictures.
 		if frm.Scope != "" && !album.SharedWithSession(sess) && (sess.DeniesAll(acl.ResourcePhotos, libraryAccess) || sess.NotRegistered()) ||
 			frm.Scope == "" && sess.Denies(acl.ResourcePhotos, acl.ActionSearch) {
 			auditSearchDenied(sess, acl.ResourcePhotos)
@@ -250,7 +256,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		}
 
 		// Limit results to the content this session may access.
-		if frm.Scope == "" {
+		if frm.Scope == "" || filterAlbumNeedsScope(album, sess) {
 			s = ScopePhotosForSession(s, sess)
 		}
 	}
@@ -278,9 +284,18 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 	case sortby.Size:
 		s = s.Order(OrderExpr("files.file_size DESC, files.time_index", frm.Reverse))
 	case sortby.Newest:
-		s = s.Order(OrderExpr("files.time_index", frm.Reverse))
+		// Reversing switches to the other date order, so the primary file stays first within each photo.
+		if frm.Reverse {
+			s = s.Order(orderOldest)
+		} else {
+			s = s.Order(orderNewest)
+		}
 	case sortby.Oldest:
-		s = s.Order(OrderExpr("files.photo_taken_at ASC, files.media_id", frm.Reverse))
+		if frm.Reverse {
+			s = s.Order(orderNewest)
+		} else {
+			s = s.Order(orderOldest)
+		}
 	case sortby.Similar:
 		s = s.Where("files.file_diff > 0")
 		s = s.Order(OrderExpr("photos.photo_color ASC, photos.cell_id ASC, files.file_diff, files.photo_id, files.time_index", frm.Reverse))
@@ -291,7 +306,13 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 	case sortby.Random:
 		s = s.Order(clause.OrderBy{Expression: sortby.RandomExpr(entity.DbDialect())})
 	case sortby.Default, sortby.Imported, sortby.Added:
-		s = s.Order(OrderExpr("files.media_id", frm.Reverse))
+		// The media ID starts with an inverted photo ID, so the reverse order sorts by photo ID and keeps the
+		// primary file first within each photo.
+		if frm.Reverse {
+			s = s.Order("files.photo_id ASC, files.media_id")
+		} else {
+			s = s.Order("files.media_id")
+		}
 	default:
 		return PhotoResults{}, 0, ErrBadSortOrder
 	}
@@ -861,8 +882,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 // searchPhotoWords maps a shortcut term in frm.Query to its filter and matches the remaining words
 // against the keywords index and label names.
 func searchPhotoWords(s *gorm.DB, frm *form.SearchPhotos) *gorm.DB {
-	// Set search filters based on search terms. Shortcut terms may only set filters whose values the
-	// results show, or that are derived from the pictures, since they also apply to limited searches.
+	// Set search filters based on search terms. Shortcut terms only set filters without a detail tag.
 	if terms := txt.SearchTerms(frm.Query); frm.Query != "" && len(terms) == 0 {
 		if frm.Title == "" && frm.Caption == "" && frm.Description == "" {
 			frm.Description = fmt.Sprintf("%s*", strings.Trim(frm.Query, "%*"))

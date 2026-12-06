@@ -10,8 +10,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 
+	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/i18n"
 )
 
@@ -147,6 +149,169 @@ func TestUpdatePhoto(t *testing.T) {
 		val := gjson.Get(r.Body.String(), "error")
 		assert.Equal(t, i18n.Msg(i18n.ErrEntityNotFound), val.String())
 		assert.Equal(t, http.StatusNotFound, r.Code)
+	})
+}
+
+// storedDetails returns the details row of a photo and restores it when the test ends.
+func storedDetails(t *testing.T, photoID uint) func() entity.Details {
+	t.Helper()
+
+	load := func() (result entity.Details) {
+		require.NoError(t, entity.UnscopedDb().Where("photo_id = ?", photoID).First(&result).Error)
+		return result
+	}
+
+	initial := load()
+
+	t.Cleanup(func() {
+		restore := initial
+		assert.NoError(t, entity.UnscopedDb().Save(&restore).Error)
+	})
+
+	return load
+}
+
+func TestUpdatePhoto_Details(t *testing.T) {
+	const uid, otherUid = "pqkm36fjqvset8uy", "pqkm36fjqvset9uy"
+	const photoID, otherID = 1000057, 1000058
+
+	t.Run("WithoutPhotoID", func(t *testing.T) {
+		details := storedDetails(t, photoID)
+		before := details()
+
+		app, router, _ := NewApiTest()
+		UpdatePhoto(router)
+		r := PerformRequestWithBody(app, "PUT", "/api/v1/photos/"+uid, `{"Details":{"Notes":"Changed Notes","NotesSrc":"manual"}}`)
+		assert.Equal(t, http.StatusOK, r.Code)
+
+		after := details()
+		assert.Equal(t, "Changed Notes", after.Notes)
+		assert.Equal(t, entity.SrcManual, after.NotesSrc)
+		assert.Equal(t, "Changed Notes", gjson.Get(r.Body.String(), "Details.Notes").String())
+
+		// Fields the request does not send keep their values; saved keywords are normalized.
+		after.Notes, after.NotesSrc, after.Keywords, after.UpdatedAt = before.Notes, before.NotesSrc, before.Keywords, before.UpdatedAt
+		assert.Equal(t, before, after)
+	})
+	t.Run("WithPhotoID", func(t *testing.T) {
+		details := storedDetails(t, photoID)
+		before := details()
+
+		app, router, _ := NewApiTest()
+		UpdatePhoto(router)
+		r := PerformRequestWithBody(app, "PUT", "/api/v1/photos/"+uid, `{"Details":{"PhotoID":1000057,"Notes":"Other Notes","NotesSrc":"manual"}}`)
+		assert.Equal(t, http.StatusOK, r.Code)
+
+		after := details()
+		assert.Equal(t, "Other Notes", after.Notes)
+		assert.Equal(t, before.Subject, after.Subject)
+		assert.Equal(t, before.Artist, after.Artist)
+	})
+	t.Run("FullDetails", func(t *testing.T) {
+		details := storedDetails(t, photoID)
+		before := details()
+
+		app, router, _ := NewApiTest()
+		UpdatePhoto(router)
+		body, err := json.Marshal(map[string]any{"Details": map[string]any{
+			"PhotoID": photoID, "Keywords": before.Keywords, "KeywordsSrc": before.KeywordsSrc, "Notes": "Full Notes", "NotesSrc": "manual",
+			"Subject": "Full Subject", "SubjectSrc": "manual", "Artist": before.Artist, "ArtistSrc": before.ArtistSrc,
+			"Copyright": before.Copyright, "CopyrightSrc": before.CopyrightSrc, "License": before.License, "LicenseSrc": before.LicenseSrc,
+		}})
+		require.NoError(t, err)
+		r := PerformRequestWithBody(app, "PUT", "/api/v1/photos/"+uid, string(body))
+		assert.Equal(t, http.StatusOK, r.Code)
+
+		after := details()
+		assert.Equal(t, "Full Notes", after.Notes)
+		assert.Equal(t, "Full Subject", after.Subject)
+		assert.Equal(t, before.Artist, after.Artist)
+	})
+	t.Run("OtherPhotoID", func(t *testing.T) {
+		details := storedDetails(t, photoID)
+		otherDetails := storedDetails(t, otherID)
+		before, otherBefore := details(), otherDetails()
+
+		app, router, _ := NewApiTest()
+		UpdatePhoto(router)
+		r := PerformRequestWithBody(app, "PUT", "/api/v1/photos/"+uid, `{"Details":{"PhotoID":1000058,"Notes":"Foreign Notes","NotesSrc":"manual"}}`)
+		assert.Equal(t, http.StatusOK, r.Code)
+
+		assert.Equal(t, before.Notes, details().Notes)
+		assert.Equal(t, before.NotesSrc, details().NotesSrc)
+		assert.Equal(t, otherBefore.Notes, otherDetails().Notes)
+
+		r = PerformRequestWithBody(app, "PUT", "/api/v1/photos/"+otherUid, `{"Details":{"PhotoID":1000057,"Notes":"Foreign Notes","NotesSrc":"manual"}}`)
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, before.Notes, details().Notes)
+		assert.Equal(t, otherBefore.Notes, otherDetails().Notes)
+	})
+	t.Run("RestrictedSessions", func(t *testing.T) {
+		details := storedDetails(t, photoID)
+		otherDetails := storedDetails(t, otherID)
+		before, otherBefore := details(), otherDetails()
+
+		app, router, conf := NewApiTest()
+		UpdatePhoto(router)
+
+		prevAuthMode := conf.AuthMode()
+		conf.SetAuthMode(config.AuthModePasswd)
+		t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
+
+		update := `{"Details":{"Notes":"Credential Notes","NotesSrc":"manual"}}`
+
+		// A credential that may read pictures is refused, and nothing changes.
+		r := AuthenticatedRequestWithBody(app, http.MethodPut, "/api/v1/photos/"+uid, update, clientCredentialToken(t, conf, acl.RoleClient.String(), "read", nil))
+		assert.Equal(t, http.StatusForbidden, r.Code)
+		assert.Equal(t, before.Notes, details().Notes)
+
+		// A credential acting for an account that cannot update pictures is refused, and nothing changes.
+		guest := clientCredentialToken(t, conf, acl.RoleClient.String(), "*", entity.UserFixtures.Pointer("guest"))
+		r = AuthenticatedRequestWithBody(app, http.MethodPut, "/api/v1/photos/"+uid, update, guest)
+		assert.NotEqual(t, http.StatusOK, r.Code)
+		assert.Equal(t, before.Notes, details().Notes)
+
+		// A credential that may write pictures changes only the details of the picture in the path, and
+		// the response withholds them.
+		r = AuthenticatedRequestWithBody(app, http.MethodPut, "/api/v1/photos/"+uid, update, clientCredentialToken(t, conf, acl.RoleClient.String(), "write photos", nil))
+		require.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, "null", gjson.Get(r.Body.String(), "Details").Raw)
+		assert.Equal(t, "Credential Notes", details().Notes)
+		assert.Equal(t, before.Subject, details().Subject)
+		assert.Equal(t, otherBefore.Notes, otherDetails().Notes)
+	})
+	t.Run("WithoutDetails", func(t *testing.T) {
+		details := storedDetails(t, photoID)
+		before := details()
+
+		app, router, _ := NewApiTest()
+		UpdatePhoto(router)
+		r := PerformRequestWithBody(app, "PUT", "/api/v1/photos/"+uid, `{"Favorite": true}`)
+		assert.Equal(t, http.StatusOK, r.Code)
+
+		after := details()
+		after.UpdatedAt = before.UpdatedAt
+		assert.Equal(t, before, after)
+	})
+}
+
+func TestAssignDetailsPhotoID(t *testing.T) {
+	stored := form.Details{Notes: "stored"}
+
+	t.Run("Changed", func(t *testing.T) {
+		frm := form.Photo{Details: form.Details{Notes: "changed"}}
+		assignDetailsPhotoID(&frm, stored, 7)
+		assert.Equal(t, uint(7), frm.Details.PhotoID)
+	})
+	t.Run("Unchanged", func(t *testing.T) {
+		frm := form.Photo{Details: stored}
+		assignDetailsPhotoID(&frm, stored, 7)
+		assert.Equal(t, uint(0), frm.Details.PhotoID)
+	})
+	t.Run("OtherPhotoID", func(t *testing.T) {
+		frm := form.Photo{Details: form.Details{PhotoID: 8, Notes: "changed"}}
+		assignDetailsPhotoID(&frm, stored, 7)
+		assert.Equal(t, uint(8), frm.Details.PhotoID)
 	})
 }
 

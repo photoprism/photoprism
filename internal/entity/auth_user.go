@@ -86,6 +86,7 @@ type User struct {
 	CreatedAt    time.Time     `json:"CreatedAt" yaml:"-"`
 	UpdatedAt    time.Time     `json:"UpdatedAt" yaml:"-"`
 	DeletedAt    DeletedAt     `gorm:"index" json:"DeletedAt,omitzero" yaml:"-"`
+	cliRevoke    bool
 }
 
 // TableName returns the entity table name.
@@ -1900,9 +1901,9 @@ func (m *User) PrivilegeLevelChange(frm form.User) bool {
 
 // SaveForm updates the entity using form data and stores it in the database.
 // Privilege-level fields (role, login, WebDAV, MCP, paths) are applied only when byAdmin;
-// the most sensitive ones (super-admin status, auth provider/method such as 2FA,
-// external identity) also require bySuperAdmin. The caller passes both explicitly so a
-// user-less cluster service principal can act despite failing u.IsAdmin()/IsSuperAdmin().
+// the most sensitive ones (super-admin status, auth provider/method such as 2FA, external
+// identity) also require a super admin u or bySuperAdmin. The caller decides both, since
+// a principal without an account fails u.IsAdmin() and u.IsSuperAdmin().
 func (m *User) SaveForm(frm form.User, u *User, byAdmin, bySuperAdmin bool) error {
 	if m.UserName == "" || m.IsSystemOrInvalid() {
 		return fmt.Errorf("system users cannot be modified")

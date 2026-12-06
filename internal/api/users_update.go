@@ -38,8 +38,8 @@ func UpdateUser(router *gin.RouterGroup) {
 			return
 		}
 
-		// Require user management or own-account update access.
-		s := AuthAny(c, acl.ResourceUsers, acl.Permissions{acl.ActionManage, acl.AccessOwn, acl.ActionUpdate, acl.ActionUpdateOwn})
+		// Require permission to manage or update user accounts.
+		s := AuthAny(c, acl.ResourceUsers, acl.Permissions{acl.ActionManage, acl.ActionUpdate, acl.ActionUpdateOwn})
 
 		if s.Abort(c) {
 			return
@@ -52,12 +52,13 @@ func UpdateUser(router *gin.RouterGroup) {
 		// service token can never satisfy).
 		isClusterJWT := s.GrantType == authn.GrantJwtBearer.String() && s.ValidateScope(acl.ResourceUsers, acl.Permissions{acl.ActionManage})
 
-		// Check whether the role can manage all user accounts.
-		isAdmin := isClusterJWT || acl.Rules.AllowAll(acl.ResourceUsers, s.GetUserRole(), acl.Permissions{acl.AccessAll, acl.ActionManage})
+		// Check whether the session may manage all user accounts.
+		isAdmin := isClusterJWT || s.GrantsAll(acl.ResourceUsers, acl.Permissions{acl.AccessAll, acl.ActionManage})
 		uid := clean.UID(c.Param("uid"))
 
-		// Non-admin users may only update their own profile.
-		if !isAdmin && s.GetUser().UserUID != uid {
+		// Client sessions need permission to manage user accounts, and sessions that do not manage all accounts
+		// may only update their own.
+		if (s.IsClient() && !isClusterJWT && s.DeniesAll(acl.ResourceUsers, acl.Permissions{acl.ActionManage, acl.ActionManageOwn})) || (!isAdmin && s.GetUser().UserUID != uid) {
 			event.AuditErr([]string{ClientIP(c), "session %s", "users", clean.Log(uid), "update", status.Denied}, s.RefID)
 			AbortForbidden(c)
 			return
@@ -153,12 +154,9 @@ func UpdateUser(router *gin.RouterGroup) {
 			}
 		}
 
-		// Persist form values. The cluster JWT is a user-less principal that
-		// u.IsAdmin()/u.IsSuperAdmin() reject, so authorize it explicitly for both admin and
-		// super-admin-level changes (else its role, login, and 2FA edits are silently dropped).
 		previousEmail, wasDeleted := m.UserEmail, m.IsDeleted()
 
-		// Only roles that may manage user accounts can change email addresses.
+		// Only sessions that may manage user accounts can change email addresses.
 		if !userEmailChangeAllowed(s, isClusterJWT) {
 			if email := f.Email(); email != "" && email != m.UserEmail {
 				event.AuditWarn([]string{ClientIP(c), "session %s", "users", "%s", "change email", status.Denied}, s.RefID, clean.LogQuote(m.UserName))
@@ -167,7 +165,12 @@ func UpdateUser(router *gin.RouterGroup) {
 			f.UserEmail = ""
 		}
 
-		if err = m.SaveForm(f, u, u.IsAdmin() || isClusterJWT, isClusterJWT); err != nil {
+		// Persist form values. Admin-level fields require a session that manages all accounts without an
+		// account of its own, or an admin account and a session granted to update accounts. Super-admin-level
+		// fields also require a super admin account or the cluster JWT, which u.IsSuperAdmin() cannot reflect.
+		byAdmin := isClusterJWT || isAdmin && s.NoUser() || u.IsAdmin() && s.GrantsAny(acl.ResourceUsers, acl.Permissions{acl.ActionManage, acl.ActionUpdate})
+
+		if err = m.SaveForm(f, u, byAdmin, isClusterJWT); err != nil {
 			event.AuditErr([]string{ClientIP(c), "session %s", "users", "%s", "update", status.Error(err)}, s.RefID, clean.LogQuote(m.UserName))
 			AbortSaveFailed(c)
 			return

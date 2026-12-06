@@ -13,7 +13,7 @@ vi.mock("app/session", () => ({
   $config: { disconnected: { value: false } },
 }));
 
-// The setup file already loaded the module with the real Sockette, so it is imported again here.
+// Reload the module with this test's Sockette mock to capture its options.
 let nextReconnectTimeout, reconnectTimeout, maxReconnectTimeout;
 
 beforeAll(async () => {

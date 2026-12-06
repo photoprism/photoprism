@@ -43,7 +43,7 @@ func NewManifest(c Config) (m *Manifest) {
 		Name:            c.Name,
 		ShortName:       txt.Clip(c.Name, 32),
 		Description:     c.Description,
-		Lang:            clean.WebLocale(c.DefaultLocale, "en"),
+		Lang:            clean.LocaleAlias(clean.WebLocale(c.DefaultLocale, "en")),
 		Dir:             clean.TextDir(c.DefaultLocale, "en"),
 		Categories:      Categories,
 		Developer:       PhotoPrism,

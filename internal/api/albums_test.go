@@ -9,6 +9,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/mutex"
 
 	"github.com/stretchr/testify/assert"
@@ -97,6 +98,23 @@ func TestUpdateAlbum(t *testing.T) {
 		val2 := gjson.Get(r.Body.String(), "Favorite")
 		assert.Equal(t, "false", val2.String())
 		assert.Equal(t, http.StatusOK, r.Code)
+	})
+	t.Run("PublishesEvent", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		UpdateAlbum(router)
+
+		sub := event.Subscribe("albums.updated")
+		t.Cleanup(func() { event.Unsubscribe(sub) })
+
+		r := PerformRequestWithBody(app, "PUT", "/api/v1/albums/"+uid, `{"Description": "Event"}`)
+		require.Equal(t, http.StatusOK, r.Code)
+
+		select {
+		case msg := <-sub.Receiver:
+			assert.Equal(t, event.Data{"entities": []string{uid}}, msg.Fields)
+		case <-time.After(2 * time.Second):
+			t.Fatal("expected an albums.updated event")
+		}
 	})
 	t.Run("TypeIgnored", func(t *testing.T) {
 		app, router, _ := NewApiTest()

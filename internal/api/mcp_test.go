@@ -186,6 +186,45 @@ func TestServeMCP(t *testing.T) {
 		assert.NotContains(t, body, `"name":"--help"`)
 		assert.NotContains(t, body, "not available")
 	})
+	t.Run("CrossOriginRefused", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		conf := prepareMCPTest(t)
+		conf.Options().Public = true
+		ServeMCP(router)
+
+		initBody := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test-client","version":"1.0"}}}`
+
+		cases := []struct {
+			name     string
+			fetch    string
+			origin   string
+			expected int
+		}{
+			{name: "CrossSite", fetch: "cross-site", origin: "https://example.com", expected: http.StatusForbidden},
+			{name: "ForeignOrigin", origin: "https://example.com", expected: http.StatusForbidden},
+			{name: "SameOrigin", fetch: "same-origin", expected: http.StatusOK},
+			{name: "NoBrowserHeaders", expected: http.StatusOK},
+		}
+
+		for _, tc := range cases {
+			req, _ := http.NewRequest(http.MethodPost, "/api/v1/mcp", strings.NewReader(initBody))
+			req.Host = "localhost:2342"
+			req.Header.Set(header.ContentType, header.ContentTypeJson)
+			req.Header.Set(header.Accept, header.ContentTypeJson+", "+header.ContentTypeEventStream)
+
+			if tc.fetch != "" {
+				req.Header.Set("Sec-Fetch-Site", tc.fetch)
+			}
+
+			if tc.origin != "" {
+				req.Header.Set("Origin", tc.origin)
+			}
+
+			w := httptest.NewRecorder()
+			app.ServeHTTP(w, req)
+			assert.Equal(t, tc.expected, w.Code, tc.name)
+		}
+	})
 	t.Run("DisabledViaConfig", func(t *testing.T) {
 		// When DisableMCP is set, ServeMCP must skip route registration so
 		// the endpoint responds with the standard 404 — mirroring how the

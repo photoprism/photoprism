@@ -122,7 +122,7 @@ test.meta("testID", "moments-001").meta({ mode: "public" })("Common: Update mome
 
 test.meta("testID", "moments-002").meta({ mode: "public" })(
   "Common: Create, Edit, delete sharing link for moment",
-  async (t) => {
+  async () => {
     await page.testCreateEditDeleteSharingLink("moments");
   }
 );
@@ -197,13 +197,14 @@ test.meta("testID", "moments-004").meta({ type: "short", mode: "public" })(
   "Common: Verify moment sort options",
   async (t) => {
     await menu.openPage("moments");
-    await album.checkSortOptions("moment");
+    const options = await toolbar.getSortOptions();
+    await t.expect(options).eql(["Name", "Favorites", "Newest", "Location", "Recently Added"]);
   }
 );
 
 test.meta("testID", "moments-005").meta({ type: "short", mode: "public" })(
   "Common: Set album cover from Moments Page",
-  async (t) => {
+  async () => {
     await page.testSetAlbumCover("moments");
   }
 );

@@ -5,7 +5,13 @@ import Places from "page/places.vue";
 import * as maps from "common/map";
 import api from "common/api";
 
-vi.mock("common/map", () => ({ supportsWebGL2: vi.fn(), load: vi.fn(), groupGeoFeatures: vi.fn(), locale: vi.fn(() => ({})) }));
+vi.mock("common/map", async (importOriginal) => ({
+  supportsWebGL2: vi.fn(),
+  load: vi.fn(),
+  groupGeoFeatures: vi.fn(),
+  locale: vi.fn(() => ({})),
+  labelLanguage: (await importOriginal()).labelLanguage,
+}));
 vi.mock("common/api", () => ({ default: { get: vi.fn() } }));
 vi.mock("page/photos.vue", () => ({ default: { template: "<div />" } }));
 
@@ -20,7 +26,7 @@ afterEach(() => {
 });
 
 // mountPlaces isolates the renderer while preserving the page's mounted error handling.
-function mountPlaces() {
+function mountPlaces(language = "en") {
   return shallowMount(Places, {
     global: {
       renderStubDefaultSlot: true,
@@ -30,7 +36,7 @@ function mountPlaces() {
         $config: {
           getSettings: () => ({ features: {}, maps: { style: "default" } }),
           load: () => Promise.resolve(),
-          values: { settings: { maps: { style: "default" }, ui: { language: "en" } } },
+          values: { settings: { maps: { style: "default" }, ui: { language } } },
           isRtl: () => false, featExperimental: () => false, has: () => false, feature: () => true, allow: () => true, aclClasses: () => "",
         },
       },
@@ -82,6 +88,32 @@ describe("Places map compatibility", () => {
     wrapper.vm.renderPhotoMarker(feature, "public", {}, wrapper.vm.map);
     expect(isProxy(wrapper.vm.markers[1])).toBe(false);
     expect(marker.addTo).toHaveBeenCalledWith(renderer);
+  });
+  it("labels the map in the language of the UI locale", async () => {
+    for (const [language, expected] of [
+      ["en", "en"],
+      ["de", "de"],
+      ["ar", "ar"],
+      ["pt_BR", "pt"],
+      ["zh_TW", "zh"],
+      ["ckb", "native"],
+      ["", ""],
+    ]) {
+      const renderer = { style: {}, setLanguage: vi.fn(), on: vi.fn(), addControl: vi.fn(), off: vi.fn(), remove: vi.fn() };
+      const control = vi.fn();
+      maps.load.mockResolvedValueOnce({
+        Map: vi.fn(function () {
+          return renderer;
+        }),
+        NavigationControl: control, TerrainControl: control, GlobeControl: control, FullscreenControl: control, GeolocateControl: control, ScaleControl: control,
+      });
+      wrapper = mountPlaces(language);
+      await flushPromises();
+      expect(wrapper.vm.mapError).toBe(false);
+      expect(renderer.setLanguage).toHaveBeenCalledWith(expected);
+      wrapper.unmount();
+      wrapper = null;
+    }
   });
 
   it("always releases the busy state when a style cannot be rendered", () => {

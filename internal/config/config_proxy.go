@@ -15,7 +15,8 @@ func (c *Config) HttpsProxy() string {
 	return ""
 }
 
-// HttpsProxyInsecure checks if invalid TLS certificates should be ignored when using the configured HTTPS proxy.
+// HttpsProxyInsecure reports whether HTTPS certificate verification is disabled for requests through the
+// default transport, proxied or not, which requires an HTTPS proxy.
 func (c *Config) HttpsProxyInsecure() bool {
 	if c.HttpsProxy() == "" {
 		return false

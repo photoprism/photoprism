@@ -3,6 +3,7 @@ package webdav
 import (
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -18,6 +19,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/service"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -544,6 +546,57 @@ func TestClient_OperationTimeouts(t *testing.T) {
 		err := client.Delete("/slow.txt")
 		require.Error(t, err)
 		assert.True(t, strings.Contains(err.Error(), "Client.Timeout") || strings.Contains(err.Error(), "context deadline exceeded"))
+	})
+}
+
+func TestNewTransferHTTPClient(t *testing.T) {
+	var redirectUrl string
+
+	// The redirect target has no listener, so only the redirect check reports it as refused.
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/redirect" {
+			http.Redirect(w, r, redirectUrl, http.StatusFound)
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+
+	_, port, err := net.SplitHostPort(server.Listener.Addr().String())
+	require.NoError(t, err)
+	redirectUrl = "http://127.0.0.2:" + port + "/target"
+
+	t.Run("PeerAllowed", func(t *testing.T) {
+		cidrs, err := service.ParseCIDRs("127.0.0.0/8")
+		require.NoError(t, err)
+
+		resp, err := newTransferHTTPClient(cidrs).Get(server.URL)
+		require.NoError(t, err)
+		_ = resp.Body.Close()
+		assert.Equal(t, http.StatusNoContent, resp.StatusCode)
+	})
+	t.Run("PeerRefused", func(t *testing.T) {
+		cidrs, err := service.ParseCIDRs("198.51.100.0/24")
+		require.NoError(t, err)
+
+		resp, err := newTransferHTTPClient(cidrs).Get(server.URL)
+		if resp != nil {
+			_ = resp.Body.Close()
+		}
+		require.Error(t, err)
+		assert.ErrorContains(t, err, "services-cidr")
+	})
+	t.Run("RedirectRefused", func(t *testing.T) {
+		cidrs, err := service.ParseCIDRs("127.0.0.1")
+		require.NoError(t, err)
+
+		resp, err := newTransferHTTPClient(cidrs).Get(server.URL + "/redirect")
+		if resp != nil {
+			_ = resp.Body.Close()
+		}
+		require.Error(t, err)
+		assert.ErrorContains(t, err, "services-cidr")
 	})
 }
 

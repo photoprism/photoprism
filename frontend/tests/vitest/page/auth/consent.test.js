@@ -57,6 +57,24 @@ describe("page/auth/consent", () => {
     expect(wrapper.vm.canApprove).toBe(true);
   });
 
+  it("describes the photos scope with videos, labels, people, locations, and file names", () => {
+    const { wrapper } = mountConsent();
+
+    expect(wrapper.vm.scopeLabel({ name: "photos", available: true })).toBe(
+      "Search and view your photos and videos, including their labels, people, locations, and file names"
+    );
+    expect(wrapper.vm.scopeLabel({ name: "places", available: true })).toBe("View your place albums and exact coordinates");
+    // Every scope an MCP tool declares has a label; the list mirrors TestScopeUsed in internal/mcp.
+    for (const name of ["mcp", "photos", "albums", "folders", "moments", "calendar", "places", "labels", "people"]) {
+      expect(wrapper.vm.scopeLabel({ name, available: true })).not.toBe(name);
+    }
+
+    // Scopes that no MCP tool declares are not offered and have no label of their own.
+    expect(wrapper.vm.scopeLabel({ name: "videos", available: true })).toBe("videos");
+    expect(wrapper.vm.scopeLabel({ name: "labels", available: true })).toBe("View your labels");
+    expect(wrapper.vm.scopeLabel({ name: "people", available: false })).toBe("View people (not available)");
+  });
+
   it("approves the selected scopes and follows the redirect", async () => {
     Mock.onPost("api/v1/oauth/consent").reply(200, consentResponse);
     Mock.onPost("api/v1/oauth/consent/approve", { request: "abc123", scopes: ["mcp"] }).reply(200, {

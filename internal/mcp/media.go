@@ -93,6 +93,18 @@ type photoRef struct {
 	UID     string
 }
 
+// mediaDetailScopes returns the scopes, separated by spaces, that change the details of media: people for private
+// and hidden people, the scopes of the collection types the media belong to, and any extra resources.
+func mediaDetailScopes(extra ...acl.Resource) string {
+	scopes := append([]string{acl.ResourcePeople.String()}, strings.Fields(collectionTypeScopes())...)
+
+	for _, r := range extra {
+		scopes = appendUnique(scopes, r.String())
+	}
+
+	return strings.Join(scopes, " ")
+}
+
 // addMediaDetails adds the full detail fields to the media of the search result rows, in the same order. The
 // labels, people, and collections are loaded with one query per kind and filtered by the rules of their own
 // resources (search.LabelsPublicOnly, search.UserSubjects, search.UserAlbums), so the session gets only those it may see.
