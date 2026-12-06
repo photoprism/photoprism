@@ -9,7 +9,7 @@ The following 3rd-party software packages may be used by or distributed with
 PhotoPrism. Any information relevant to third-party vendors listed below are
 collected using common, reasonable means.
 
-Date generated: 2026-12-04
+Date generated: 2026-12-06
 
 ================================================================================
 
@@ -6965,8 +6965,8 @@ SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/tidwall/gjson
-Version: v1.21.0
-License: MIT (https://github.com/tidwall/gjson/blob/v1.21.0/LICENSE)
+Version: v1.21.2
+License: MIT (https://github.com/tidwall/gjson/blob/v1.21.2/LICENSE)
 
 The MIT License (MIT)
 
@@ -7019,8 +7019,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/tidwall/pretty
-Version: v1.3.0
-License: MIT (https://github.com/tidwall/pretty/blob/v1.3.0/LICENSE)
+Version: v1.3.1
+License: MIT (https://github.com/tidwall/pretty/blob/v1.3.1/LICENSE)
 
 The MIT License (MIT)
 
@@ -9269,8 +9269,8 @@ License: Apache-2.0 (https://github.com/go4org/go4/blob/a5071408f32f/LICENSE)
 --------------------------------------------------------------------------------
 
 Package: golang.org/x/crypto
-Version: v0.59.0
-License: BSD-3-Clause (https://cs.opensource.google/go/x/crypto/+/v0.59.0:LICENSE)
+Version: v0.60.0
+License: BSD-3-Clause (https://cs.opensource.google/go/x/crypto/+/v0.60.0:LICENSE)
 
 Copyright 2009 The Go Authors.
 
