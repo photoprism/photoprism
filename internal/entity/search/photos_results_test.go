@@ -1131,5 +1131,7 @@ func cleanupTestPhotoCounts(t *testing.T) {
 		for _, fs := range entity.SubjectFixtures {
 			require.NoError(t, UnscopedDb().Model(&entity.Subject{}).Where("subj_uid = ?", fs.SubjUID).Updates(entity.Values{"photo_count": fs.PhotoCount, "file_count": fs.FileCount}).Error)
 		}
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Label{}).Where("id = 1").Updates(entity.Values{"photo_count": -1}).Error)
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Place{}).Where("id = ?", "zz").Updates(entity.Values{"photo_count": -1}).Error)
 	})
 }
