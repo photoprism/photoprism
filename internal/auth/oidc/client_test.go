@@ -14,6 +14,7 @@ import (
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/zitadel/oidc/v3/pkg/oidc"
 
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/pkg/authn"
@@ -123,6 +124,55 @@ func TestNewClient(t *testing.T) {
 		assert.Error(t, err)
 		assert.Nil(t, client)
 	})
+}
+
+func TestNewClient_IssuerExact(t *testing.T) {
+	// newProvider returns a local provider whose discovery document publishes the issuer with or without a trailing slash.
+	newProvider := func(t *testing.T, slash bool) *httptest.Server {
+		var srv *httptest.Server
+		srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/.well-known/openid-configuration" {
+				http.NotFound(w, r)
+				return
+			}
+			issuer := srv.URL
+			if slash {
+				issuer += "/"
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"issuer":"` + issuer + `","authorization_endpoint":"` + srv.URL + `/authorize","token_endpoint":"` + srv.URL + `/token","userinfo_endpoint":"` + srv.URL + `/userinfo","jwks_uri":"` + srv.URL + `/keys"}`))
+		}))
+		t.Cleanup(srv.Close)
+		return srv
+	}
+
+	for name, tc := range map[string]struct {
+		published, configured bool
+		ok                    bool
+	}{
+		"WithSlash":         {published: true, configured: true, ok: true},
+		"WithoutSlash":      {published: false, configured: false, ok: true},
+		"ConfiguredSlash":   {published: false, configured: true, ok: false},
+		"ConfiguredNoSlash": {published: true, configured: false, ok: false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := newProvider(t, tc.published)
+			raw := srv.URL
+			if tc.configured {
+				raw += "/"
+			}
+			uri, err := url.Parse(raw)
+			require.NoError(t, err)
+			client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "", "https://app.localssl.dev/", true)
+			if tc.ok {
+				require.NoError(t, err)
+				assert.Equal(t, raw, client.Issuer())
+			} else {
+				assert.ErrorIs(t, err, oidc.ErrIssuerInvalid)
+				assert.Nil(t, client)
+			}
+		})
+	}
 }
 
 func TestNewClient_LogsInvalidPrompt(t *testing.T) {
