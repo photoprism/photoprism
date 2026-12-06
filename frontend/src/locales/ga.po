@@ -3285,7 +3285,7 @@ msgstr "Grianghraf"
 
 #: src/common/sort.js:49
 msgid "Photo Count"
-msgstr "Comhaireamh na nGrianghraf"
+msgstr "Líon na nGrianghraf"
 
 #: src/page/about/about.vue:83 src/page/about/about.vue:65
 msgid "PhotoPrism is 100% self-funded and independent."
