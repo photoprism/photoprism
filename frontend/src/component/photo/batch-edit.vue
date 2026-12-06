@@ -748,13 +748,9 @@ export default {
     canViewLabels() {
       return this.$config.feature("labels") && this.$config.allow("labels", "search");
     },
-    // canViewAlbums mirrors canViewLabels for the Albums section.
-    canViewAlbums() {
-      return this.$config.feature("albums") && this.$config.allow("albums", "search");
-    },
     // canChangeAlbums gates the Albums section on the permission the server checks before it changes albums.
     canChangeAlbums() {
-      return this.canViewAlbums && (this.$config.allow("albums", "create") || this.$config.allow("albums", "upload"));
+      return this.$config.allowAlbumChanges();
     },
     // Suggestions surfaced in the labels chip-selector dropdown — the
     // cached label list with anything already in labelItems filtered

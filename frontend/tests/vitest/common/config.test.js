@@ -305,6 +305,30 @@ describe("common/config", () => {
     expect(cfg.featOAuthApps()).toBe(false);
   });
 
+  describe("allowAlbumChanges", () => {
+    const albumConfig = (features, albums) => {
+      const cfg = createTestConfig();
+      const settings = JSON.parse(JSON.stringify(cfg.getSettings()));
+      settings.features = { ...settings.features, ...features };
+      cfg.set("settings", settings);
+      cfg.set("acl", { albums });
+      return cfg;
+    };
+
+    it("allows changes with search and create or upload", () => {
+      expect(albumConfig({ albums: true }, { search: true, create: true }).allowAlbumChanges()).toBe(true);
+      expect(albumConfig({ albums: true }, { search: true, upload: true }).allowAlbumChanges()).toBe(true);
+      expect(albumConfig({ albums: true }, { full_access: true }).allowAlbumChanges()).toBe(true);
+    });
+
+    it("refuses changes without the feature, search, or a change permission", () => {
+      expect(albumConfig({ albums: false }, { full_access: true }).allowAlbumChanges()).toBe(false);
+      expect(albumConfig({ albums: true }, { create: true, upload: true }).allowAlbumChanges()).toBe(false);
+      expect(albumConfig({ albums: true }, { search: true, update: true, manage: true }).allowAlbumChanges()).toBe(false);
+      expect(albumConfig({ albums: true }, undefined).allowAlbumChanges()).toBe(false);
+    });
+  });
+
   it("returns albums when library access is restricted", () => {
     const cfg = createTestConfig();
     const settings = JSON.parse(JSON.stringify(cfg.getSettings()));

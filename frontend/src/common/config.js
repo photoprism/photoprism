@@ -383,6 +383,11 @@ export default class Config {
     return false;
   }
 
+  // allowAlbumChanges checks whether albums are enabled and the current user may find albums and change their pictures.
+  allowAlbumChanges() {
+    return this.feature("albums") && this.allow("albums", "search") && this.allowAny("albums", ["create", "upload"]);
+  }
+
   // deny checks whether the current user must be denied access to the specified resource.
   deny(resource, perm) {
     return !this.allow(resource, perm);

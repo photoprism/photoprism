@@ -201,11 +201,7 @@ export default {
     },
     // canChangeAlbums shows the album field if the session's features and grants permit adding uploads to albums.
     canChangeAlbums() {
-      return (
-        this.$config.feature("albums") &&
-        this.$config.allow("albums", "search") &&
-        (this.$config.allow("albums", "create") || this.$config.allow("albums", "upload"))
-      );
+      return this.$config.allowAlbumChanges();
     },
   },
   watch: {

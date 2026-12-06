@@ -7,6 +7,7 @@ import { Batch } from "model/batch";
 import Thumb from "model/thumb";
 import { Deleted, Mixed } from "options/options";
 import typeaheadCache from "common/typeahead-cache";
+import Config from "common/config";
 
 // Mock the models and dependencies
 vi.mock("model/batch");
@@ -37,6 +38,10 @@ describe("component/photo/batch-edit", () => {
           $config: {
             feature,
             allow,
+            allowAny(resource, perms) {
+              return perms.some((perm) => this.allow(resource, perm));
+            },
+            allowAlbumChanges: Config.prototype.allowAlbumChanges,
             get: () => false,
             getSettings: () => ({ features: {} }),
             deny: () => false,
@@ -332,10 +337,9 @@ describe("component/photo/batch-edit", () => {
       expect(titles).toEqual(["alpha", "Zebra"]);
     });
 
-    // canViewLabels / canViewAlbums gate the Labels and Albums sections
-    // on the deployment's feature flags + the session's resource grants.
-    // Mirrors the lightbox/sidebar.vue pattern so the dialog and the sidebar
-    // appear/disappear together.
+    // canViewLabels gates the Labels section on the deployment's feature flag
+    // and the session's grant, as lightbox/sidebar.vue does; canChangeAlbums
+    // gates the Albums section through $config.allowAlbumChanges().
     it("canViewLabels is true when feature and ACL both admit", () => {
       const w = mountWithConfig({
         feature: (n) => (n === "labels" ? true : true),
@@ -363,21 +367,12 @@ describe("component/photo/batch-edit", () => {
       w.unmount();
     });
 
-    it("canViewAlbums is false when feature albums is disabled", () => {
+    it("canChangeAlbums is false when feature albums is disabled", () => {
       const w = mountWithConfig({
         feature: (n) => (n === "albums" ? false : true),
         allow: () => true,
       });
-      expect(w.vm.canViewAlbums).toBe(false);
-      w.unmount();
-    });
-
-    it("canViewAlbums is false when ACL denies albums:search", () => {
-      const w = mountWithConfig({
-        feature: () => true,
-        allow: (r, p) => !(r === "albums" && p === "search"),
-      });
-      expect(w.vm.canViewAlbums).toBe(false);
+      expect(w.vm.canChangeAlbums).toBe(false);
       w.unmount();
     });
 
@@ -395,12 +390,11 @@ describe("component/photo/batch-edit", () => {
         feature: () => true,
         allow: (r, p) => !(r === "albums" && (p === "create" || p === "upload")),
       });
-      expect(w.vm.canViewAlbums).toBe(true);
       expect(w.vm.canChangeAlbums).toBe(false);
       w.unmount();
     });
 
-    it("canChangeAlbums is false when canViewAlbums is false", () => {
+    it("canChangeAlbums is false when ACL denies albums:search", () => {
       const w = mountWithConfig({ feature: () => true, allow: (r, p) => !(r === "albums" && p === "search") });
       expect(w.vm.canChangeAlbums).toBe(false);
       w.unmount();

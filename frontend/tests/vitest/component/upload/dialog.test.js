@@ -9,6 +9,7 @@ import $api from "common/api";
 import $notify from "common/notify";
 import Util from "common/util";
 import Album from "model/album";
+import Config from "common/config";
 
 // VFileUploadItem calls URL.createObjectURL to build preview src URLs; jsdom does not implement it.
 if (typeof URL.createObjectURL === "undefined") {
@@ -62,6 +63,10 @@ function buildConfigMock(overrides = {}) {
     }),
     feature: vi.fn((name) => name === "albums"),
     allow: vi.fn(() => true),
+    allowAny(resource, perms) {
+      return perms.some((perm) => this.allow(resource, perm));
+    },
+    allowAlbumChanges: Config.prototype.allowAlbumChanges,
     filesQuotaReached: vi.fn(() => false),
     storageLow: vi.fn(() => false),
     insufficientStorage: vi.fn(() => false),
