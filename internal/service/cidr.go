@@ -19,18 +19,20 @@ const maxRedirects = 10
 
 // metadataAddrs lists the instance metadata, credential and host agent endpoints of cloud platforms.
 var metadataAddrs = map[netip.Addr]struct{}{
-	netip.MustParseAddr("169.254.169.254"): {}, // AWS, Azure, Google Cloud, Oracle and others
-	netip.MustParseAddr("169.254.170.2"):   {}, // AWS ECS
-	netip.MustParseAddr("169.254.170.23"):  {}, // AWS EKS
-	netip.MustParseAddr("fd00:ec2::254"):   {}, // AWS
-	netip.MustParseAddr("fd00:ec2::23"):    {}, // AWS EKS
-	netip.MustParseAddr("168.63.129.16"):   {}, // Azure WireServer
-	netip.MustParseAddr("fd20:ce::254"):    {}, // Google Cloud
-	netip.MustParseAddr("fe80::a9fe:a9fe"): {}, // OpenStack
-	netip.MustParseAddr("169.254.42.42"):   {}, // Scaleway
-	netip.MustParseAddr("fd00:42::42"):     {}, // Scaleway
-	netip.MustParseAddr("169.254.0.23"):    {}, // Tencent Cloud
-	netip.MustParseAddr("100.100.100.200"): {}, // Alibaba Cloud
+	netip.MustParseAddr("169.254.169.254"):    {}, // AWS, Azure, Google Cloud, Oracle and others
+	netip.MustParseAddr("169.254.170.2"):      {}, // AWS ECS
+	netip.MustParseAddr("169.254.170.23"):     {}, // AWS EKS
+	netip.MustParseAddr("fd00:ec2::254"):      {}, // AWS
+	netip.MustParseAddr("fd00:ec2::23"):       {}, // AWS EKS
+	netip.MustParseAddr("168.63.129.16"):      {}, // Azure WireServer
+	netip.MustParseAddr("fd20:ce::254"):       {}, // Google Cloud
+	netip.MustParseAddr("fe80::a9fe:a9fe"):    {}, // OpenStack
+	netip.MustParseAddr("169.254.42.42"):      {}, // Scaleway
+	netip.MustParseAddr("fd00:42::42"):        {}, // Scaleway
+	netip.MustParseAddr("169.254.0.23"):       {}, // Tencent Cloud
+	netip.MustParseAddr("100.100.100.200"):    {}, // Alibaba Cloud
+	netip.MustParseAddr("fd00:c1::a9fe:a9fe"): {}, // Oracle Cloud
+	netip.MustParseAddr("fd00:a9fe:a9fe::1"):  {}, // Akamai (Linode)
 }
 
 // dialContext opens the connections of service clients; tests may replace it.

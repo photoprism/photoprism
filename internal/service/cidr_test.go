@@ -47,7 +47,7 @@ func TestIPAllowed(t *testing.T) {
 		cidrs, err := ParseCIDRs("169.254.0.0/16, 100.100.100.0/24, 168.63.129.0/24, fd00::/8, fd20::/16")
 		require.NoError(t, err)
 
-		for _, ip := range []string{"169.254.169.254", "169.254.170.2", "169.254.170.23", "fd00:ec2::254", "fd00:ec2::23", "fd20:ce::254", "fe80::a9fe:a9fe", "168.63.129.16", "169.254.42.42", "fd00:42::42", "169.254.0.23", "100.100.100.200", "::ffff:169.254.169.254"} {
+		for _, ip := range []string{"169.254.169.254", "169.254.170.2", "169.254.170.23", "fd00:ec2::254", "fd00:ec2::23", "fd20:ce::254", "fe80::a9fe:a9fe", "168.63.129.16", "169.254.42.42", "fd00:42::42", "169.254.0.23", "100.100.100.200", "fd00:c1::a9fe:a9fe", "fd00:a9fe:a9fe::1", "::ffff:169.254.169.254"} {
 			assert.False(t, IPAllowed(net.ParseIP(ip), nil), ip)
 			assert.False(t, IPAllowed(net.ParseIP(ip), cidrs), ip)
 		}
@@ -140,6 +140,8 @@ func TestIsMetadataAddr(t *testing.T) {
 		assert.True(t, isMetadataAddr(net.ParseIP("::ffff:169.254.169.254")))
 		assert.True(t, isMetadataAddr(net.ParseIP("fd00:ec2::254")))
 		assert.True(t, isMetadataAddr(net.ParseIP("168.63.129.16")))
+		assert.True(t, isMetadataAddr(net.ParseIP("fd00:c1::a9fe:a9fe")))
+		assert.True(t, isMetadataAddr(net.ParseIP("fd00:a9fe:a9fe::1")))
 	})
 	t.Run("Other", func(t *testing.T) {
 		assert.False(t, isMetadataAddr(net.ParseIP("169.254.169.253")))
@@ -150,7 +152,7 @@ func TestIsMetadataAddr(t *testing.T) {
 
 func TestValidateURLHost_Metadata(t *testing.T) {
 	t.Run("Literal", func(t *testing.T) {
-		for _, raw := range []string{"http://169.254.169.254/latest/", "http://[fd00:ec2::254]/", "http://100.100.100.200/", "http://168.63.129.16/"} {
+		for _, raw := range []string{"http://169.254.169.254/latest/", "http://[fd00:ec2::254]/", "http://100.100.100.200/", "http://168.63.129.16/", "http://[fd00:c1::a9fe:a9fe]/", "http://[fd00:a9fe:a9fe::1]/"} {
 			u, err := url.Parse(raw)
 			require.NoError(t, err)
 			assert.ErrorIs(t, ValidateURLHost(u, nil, time.Second), errServiceHostNotAllowed, raw)
