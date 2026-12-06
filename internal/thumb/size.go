@@ -94,12 +94,12 @@ func (s Size) Create(img image.Image, fileName string) (image.Image, error) {
 	return Create(img, fileName, s.Width, s.Height, s.Options...)
 }
 
-// FileName returns the file name of the thumbnail for the matching size.
+// FileName returns the file name of the thumbnail for the matching size and creates its folder if needed.
 func (s Size) FileName(hash, thumbPath string) (string, error) {
 	return FileName(hash, thumbPath, s.Width, s.Height, s.Options...)
 }
 
-// ResolvedName returns the file name of the thumbnail for the matching size with all symlinks resolved.
+// ResolvedName returns the file name of an existing thumbnail for the matching size with all symlinks resolved.
 func (s Size) ResolvedName(hash, thumbPath string) (string, error) {
 	return ResolvedName(hash, thumbPath, s.Width, s.Height, s.Options...)
 }
