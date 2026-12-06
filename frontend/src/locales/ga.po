@@ -3794,7 +3794,7 @@ msgstr "Scagairí Cuardaigh"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr "Cuardaigh agus féach ar do ghrianghraif agus ar do fhíseáin, lena n-áirítear a lipéid, daoine, suíomhanna, agus ainmneacha comhaid."
+msgstr "Cuardaigh agus féach ar do ghrianghraif agus ar do fhíseáin, lena n-áirítear a lipéid, daoine, suíomhanna, agus ainmneacha comhaid"
 
 #: src/page/discover.vue:13
 msgid "Season"

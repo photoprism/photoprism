@@ -3796,7 +3796,7 @@ msgstr "Keresési szűrők"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr "Keresd meg és nézd meg a fényképeidet és videóidat, beleértve a címkéiket, a rajtuk szereplő személyeket, a helyszíneket és a fájlneveket is"
+msgstr "Fényképek és videók keresése és megtekintése, beleértve a címkéket, személyeket, helyeket és fájlneveket"
 
 #: src/page/discover.vue:13
 msgid "Season"
@@ -4829,7 +4829,7 @@ msgstr "Tekintsd meg a pillanataidat"
 
 #: src/page/auth/consent.vue:174
 msgid "View your place albums and exact coordinates"
-msgstr "Tekintse meg helyalbumait és a pontos koordinátákat"
+msgstr "A helyalbumok és a pontos koordináták megtekintése"
 
 #: src/model/cluster-instance.js:36 src/options/auth.js:10
 msgid "Viewer"

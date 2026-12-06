@@ -3794,7 +3794,7 @@ msgstr "Bilaketa-iragazkiak"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr "Bilatu eta ikusi zure argazki eta bideoak, haien etiketak, pertsonak, kokalekuak eta fitxategi-izenak barne."
+msgstr "Bilatu eta ikusi zure argazki eta bideoak, haien etiketak, pertsonak, kokalekuak eta fitxategi-izenak barne"
 
 #: src/page/discover.vue:13
 msgid "Season"

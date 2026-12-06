@@ -4830,7 +4830,7 @@ msgstr "Bekijk je momenten"
 
 #: src/page/auth/consent.vue:174
 msgid "View your place albums and exact coordinates"
-msgstr "Bekijk je fotoalbums van die plek en de exacte coördinaten"
+msgstr "Bekijk je plaatsalbums en de exacte coördinaten"
 
 #: src/model/cluster-instance.js:36 src/options/auth.js:10
 msgid "Viewer"

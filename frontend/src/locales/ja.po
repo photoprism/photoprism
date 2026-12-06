@@ -3797,7 +3797,7 @@ msgstr "検索フィルター"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr "写真や動画を検索・表示し、タグ、人物、場所、ファイル名などを確認できる"
+msgstr "写真と動画を、タグ・人物・場所・ファイル名を含めて検索・表示する"
 
 #: src/page/discover.vue:13
 msgid "Season"

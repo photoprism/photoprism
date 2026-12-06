@@ -3797,7 +3797,7 @@ msgstr "پارێزەرەکانی گەڕان"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr "وێنە و ڤیدیۆکانت بگەڕێ و بیانبینە، لەگەڵ تاگەکان، کەسەکان، شوێنەکان و ناوی فایلەکانیان."
+msgstr "وێنە و ڤیدیۆکانت بگەڕێ و بیانبینە، لەگەڵ تاگەکان، کەسەکان، شوێنەکان و ناوی فایلەکانیان"
 
 #: src/page/discover.vue:13
 msgid "Season"

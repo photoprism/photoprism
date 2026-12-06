@@ -3794,7 +3794,7 @@ msgstr "Soekfilters"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr "Soek en besigtig jou foto's en video's, insluitend hul etikette, mense, plekke en lêernaam"
+msgstr "Soek en besigtig jou foto's en video's, insluitend hul etikette, mense, plekke en lêername"
 
 #: src/page/discover.vue:13
 msgid "Season"

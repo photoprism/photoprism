@@ -4830,7 +4830,7 @@ msgstr "Разгледайте вашите моменти"
 
 #: src/page/auth/consent.vue:174
 msgid "View your place albums and exact coordinates"
-msgstr "Прегледайте албумите с местата, които сте посетили, и точните координати"
+msgstr "Преглед на албумите с места и точните координати"
 
 #: src/model/cluster-instance.js:36 src/options/auth.js:10
 msgid "Viewer"

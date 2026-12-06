@@ -3794,7 +3794,7 @@ msgstr "Фільтры пошуку"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr "Шукайце і праглядайце свае фатаграфіі і відэа, уключаючы іх тэгі, людзей, месцы і назвы файлаў."
+msgstr "Шукайце і праглядайце свае фатаграфіі і відэа, уключаючы іх тэгі, людзей, месцы і назвы файлаў"
 
 #: src/page/discover.vue:13
 msgid "Season"
