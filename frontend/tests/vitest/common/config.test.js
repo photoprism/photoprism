@@ -442,6 +442,8 @@ describe("common/config", () => {
       const acl = { photos: { full_access: false, access_library: false } };
       expect(startPageConfig("default", { videos: true, albums: true }, acl).getDefaultRoute()).toBe("albums");
       expect(startPageConfig("media", { videos: true, albums: true }, acl).getDefaultRoute()).toBe("media");
+      expect(startPageConfig("browse", { search: true, albums: true }, acl).getDefaultRoute()).toBe("browse");
+      expect(startPageConfig("browse", { search: false, albums: true }, acl).getDefaultRoute()).toBe("albums");
     });
 
     it("falls back to the default route for an unknown start page", () => {

@@ -675,7 +675,7 @@ export default class Config {
       if (features && typeof features === "object" && startPage && typeof startPage === "string") {
         switch (startPage) {
           case "browse":
-            return defaultRoute;
+            return features.search ? startPage : defaultRoute;
           case "albums":
             return features.albums ? startPage : defaultRoute;
           case "media":

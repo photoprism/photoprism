@@ -356,6 +356,13 @@ describe("options/options", () => {
     expect(pages[pages.length - 1].props.disabled).toBe(true);
   });
 
+  it("should enable the search start page when search is available", () => {
+    const search = (features) => StartPages(features).find((p) => p.value === "browse");
+    expect(search({ search: true, library: false }).props.disabled).toBe(false);
+    expect(search({ search: false, library: true }).props.disabled).toBe(true);
+    expect(search({}).props.disabled).toBe(true);
+  });
+
   it("should return animation options", () => {
     expect(MapsAnimate()[1].value).toBe(2500);
   });

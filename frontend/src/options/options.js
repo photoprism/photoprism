@@ -271,7 +271,7 @@ export const StartPages = (features, isPortal) => {
   }
   return [
     { value: "default", text: $gettext("Default"), visible: true },
-    { value: "browse", text: $gettext("Search"), props: { disabled: !features?.library } },
+    { value: "browse", text: $gettext("Search"), props: { disabled: !features?.search } },
     { value: "albums", text: $gettext("Albums"), props: { disabled: !features?.albums } },
     { value: "media", text: $gettext("Media"), props: { disabled: !features?.videos } },
     { value: "people", text: $gettext("People"), props: { disabled: !(features?.people && features?.edit) } },
