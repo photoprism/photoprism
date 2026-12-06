@@ -1664,3 +1664,11 @@ func TestSession_LogRole(t *testing.T) {
 		assert.NotEqual(t, acl.RoleNone, m.LogRole())
 	})
 }
+
+func TestSession_SetAuthID_Issuer(t *testing.T) {
+	for _, issuer := range []string{"https://keycloak.localssl.dev/realms/master", "https://accounts.google.com", "https://portal.photoprism.berlin/"} {
+		m := &Session{}
+		m.SetAuthID("sub", issuer)
+		assert.Equal(t, issuer, m.AuthIssuer)
+	}
+}

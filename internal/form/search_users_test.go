@@ -49,4 +49,9 @@ func TestSearchUsers_Issuer(t *testing.T) {
 	t.Run("Invalid", func(t *testing.T) {
 		assert.Equal(t, "", (&SearchUsers{AuthIssuer: "https://portal.example.com/../x"}).Issuer())
 	})
+	t.Run("TrailingSlashKept", func(t *testing.T) {
+		for _, issuer := range []string{"https://keycloak.localssl.dev/realms/master", "https://accounts.google.com", "https://portal.photoprism.berlin/"} {
+			assert.Equal(t, issuer, (&SearchUsers{AuthIssuer: issuer}).Issuer())
+		}
+	})
 }

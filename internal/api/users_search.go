@@ -13,7 +13,8 @@ import (
 )
 
 // RespondSearchUsers binds the user search query, finds the matching accounts and sends them with the
-// pagination headers. An auth_id filter matches accounts of the configured OIDC issuer or of no recorded issuer.
+// pagination headers. An auth_id filter matches accounts of exactly the configured OIDC issuer or of no recorded
+// issuer, and of any issuer if none is configured.
 // Callers authorize the request and pass the session they authorized.
 func RespondSearchUsers(c *gin.Context, s *entity.Session) {
 	if s == nil {

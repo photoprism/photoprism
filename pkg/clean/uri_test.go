@@ -8,6 +8,11 @@ import (
 )
 
 func TestUri(t *testing.T) {
+	t.Run("IssuerTrailingSlash", func(t *testing.T) {
+		for _, issuer := range []string{"https://keycloak.localssl.dev/realms/master", "https://accounts.google.com", "https://portal.photoprism.berlin/"} {
+			assert.Equal(t, issuer, Uri(issuer))
+		}
+	})
 	t.Run("Valid", func(t *testing.T) {
 		result := Uri("https://docs.photoprism.app/getting-started/config-options/#file-converters")
 		assert.Equal(t, "https://docs.photoprism.app/getting-started/config-options/#file-converters", result)
@@ -340,21 +345,5 @@ func TestUriDelimiter(t *testing.T) {
 		for _, r := range "a:/@?=&'()\v\u0085\u00a0\u2028\u3000" {
 			assert.False(t, UriDelimiter(r), "%U", r)
 		}
-	})
-}
-
-func TestUriVariants(t *testing.T) {
-	t.Run("TrailingSlash", func(t *testing.T) {
-		assert.Equal(t, []string{"https://portal.example.com", "https://portal.example.com/"}, UriVariants("https://portal.example.com/"))
-	})
-	t.Run("NoTrailingSlash", func(t *testing.T) {
-		assert.Equal(t, []string{"https://portal.example.com/oidc", "https://portal.example.com/oidc/"}, UriVariants(" https://portal.example.com/oidc "))
-	})
-	t.Run("Empty", func(t *testing.T) {
-		assert.Nil(t, UriVariants(""))
-		assert.Nil(t, UriVariants("/"))
-	})
-	t.Run("Invalid", func(t *testing.T) {
-		assert.Nil(t, UriVariants("https://portal.example.com/../x"))
 	})
 }

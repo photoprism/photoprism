@@ -125,6 +125,16 @@ func OidcUser(userInfo *oidc.UserInfo, issuer, userName string) User {
 	}
 }
 
+// WhereAuthIssuer limits a query on accounts to those of the OIDC issuer or of no recorded issuer, comparing the
+// issuer exactly as OIDC requires; without an issuer, accounts of every issuer match.
+func WhereAuthIssuer(stmt *gorm.DB, issuer string) *gorm.DB {
+	if issuer == "" {
+		return stmt
+	}
+
+	return stmt.Where("(auth_issuer = '' OR auth_issuer = ?)", issuer)
+}
+
 // FindUser returns the matching user or nil if it was not found.
 func FindUser(find User) *User {
 	m := &User{}
@@ -138,11 +148,7 @@ func FindUser(find User) *User {
 	} else if find.HasUID() {
 		stmt = stmt.Where("user_uid = ?", find.UserUID)
 	} else if authn.ProviderOIDC.Equal(find.AuthProvider) && find.AuthID != "" {
-		if find.AuthIssuer == "" {
-			stmt = stmt.Where("auth_provider = ? AND auth_id = ?", find.AuthProvider, find.AuthID)
-		} else {
-			stmt = stmt.Where("auth_provider = ? AND (auth_issuer = '' OR auth_issuer = ?) AND auth_id = ?", find.AuthProvider, find.AuthIssuer, find.AuthID)
-		}
+		stmt = WhereAuthIssuer(stmt.Where("auth_provider = ? AND auth_id = ?", find.AuthProvider, find.AuthID), find.AuthIssuer)
 	} else if find.AuthProvider != "" && find.AuthID != "" && find.UserName != "" {
 		stmt = stmt.Where("auth_provider = ? AND auth_id = ? OR user_name = ?", find.AuthProvider, find.AuthID, find.UserName)
 	} else if find.UserName != "" {
@@ -895,11 +901,7 @@ func FindAuthIDHolders(provider, authId, issuer, uid string) (holders Users, err
 		return holders, nil
 	}
 
-	stmt := UnscopedDb().Where("user_uid <> ? AND auth_provider = ? AND auth_id = ?", uid, provider, authId)
-
-	if issuer != "" {
-		stmt = stmt.Where("(auth_issuer = '' OR auth_issuer = ?)", issuer)
-	}
+	stmt := WhereAuthIssuer(UnscopedDb().Where("user_uid <> ? AND auth_provider = ? AND auth_id = ?", uid, provider, authId), issuer)
 
 	err = stmt.Find(&holders).Error
 
