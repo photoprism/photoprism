@@ -13,7 +13,7 @@ func TestToolAccess_Scopes(t *testing.T) {
 		assert.Equal(t, []string{"mcp", "labels"}, ToolAccess{Resource: acl.ResourceLabels, Action: acl.ActionSearch}.Scopes())
 	})
 	t.Run("Details", func(t *testing.T) {
-		access := ToolAccess{Resource: acl.ResourcePhotos, Action: acl.ActionView, Details: "people  places"}
+		access := ToolAccess{Resource: acl.ResourcePhotos, Action: acl.ActionView, Details: []string{"people", "places"}}
 		assert.Equal(t, []string{"mcp", "photos", "people", "places"}, access.Scopes())
 	})
 	t.Run("Static", func(t *testing.T) {
@@ -22,15 +22,15 @@ func TestToolAccess_Scopes(t *testing.T) {
 }
 
 func TestCollectionTypeScopes(t *testing.T) {
-	assert.Equal(t, "albums folders moments calendar places", collectionTypeScopes())
+	assert.Equal(t, []string{"albums", "folders", "moments", "calendar", "places"}, collectionTypeScopes())
 }
 
 func TestMediaDetailScopes(t *testing.T) {
 	t.Run("Default", func(t *testing.T) {
-		assert.Equal(t, "people albums folders moments calendar places", mediaDetailScopes())
+		assert.Equal(t, []string{"people", "albums", "folders", "moments", "calendar", "places"}, mediaDetailScopes())
 	})
 	t.Run("Extra", func(t *testing.T) {
-		assert.Equal(t, "people albums folders moments calendar places labels", mediaDetailScopes(acl.ResourcePlaces, acl.ResourceLabels))
+		assert.Equal(t, []string{"people", "albums", "folders", "moments", "calendar", "places", "labels"}, mediaDetailScopes(acl.ResourcePlaces, acl.ResourceLabels))
 	})
 }
 
@@ -70,7 +70,7 @@ func TestLibraryScopes(t *testing.T) {
 func TestDeclaredScopes(t *testing.T) {
 	const name = "test_declared_scopes_videos"
 
-	declareTool(name, ToolAccess{Resource: acl.ResourceVideos, Action: acl.ActionSearch, Details: "favorites"})
+	declareTool(name, ToolAccess{Resource: acl.ResourceVideos, Action: acl.ActionSearch, Details: []string{"favorites"}})
 	t.Cleanup(func() {
 		toolAccessMu.Lock()
 		delete(toolAccess, name)

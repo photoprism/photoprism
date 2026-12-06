@@ -8,6 +8,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/pkg/list"
 )
 
 // takenAtLocalLayout is the layout of local times, which carry no time zone.
@@ -93,16 +94,16 @@ type photoRef struct {
 	UID     string
 }
 
-// mediaDetailScopes returns the scopes, separated by spaces, that change the details of media: people for private
-// and hidden people, the scopes of the collection types the media belong to, and any extra resources.
-func mediaDetailScopes(extra ...acl.Resource) string {
-	scopes := append([]string{acl.ResourcePeople.String()}, strings.Fields(collectionTypeScopes())...)
+// mediaDetailScopes returns the scopes that change the details of media: people for private and hidden people,
+// the scopes of the collection types the media belong to, and any extra resources.
+func mediaDetailScopes(extra ...acl.Resource) []string {
+	scopes := append([]string{acl.ResourcePeople.String()}, collectionTypeScopes()...)
 
 	for _, r := range extra {
-		scopes = appendUnique(scopes, r.String())
+		scopes = list.Add(scopes, r.String())
 	}
 
-	return strings.Join(scopes, " ")
+	return scopes
 }
 
 // addMediaDetails adds the full detail fields to the media of the search result rows, in the same order. The
