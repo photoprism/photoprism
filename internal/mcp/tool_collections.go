@@ -19,9 +19,20 @@ import (
 
 // Declarations of the collection tools.
 var (
-	listCollectionsAccess = ToolAccess{Resource: acl.ResourceAlbums, Action: acl.ActionSearch}
-	getCollectionAccess   = ToolAccess{Resource: acl.ResourceAlbums, Action: acl.ActionView}
+	listCollectionsAccess = ToolAccess{Resource: acl.ResourceAlbums, Action: acl.ActionSearch, Details: collectionTypeScopes()}
+	getCollectionAccess   = ToolAccess{Resource: acl.ResourceAlbums, Action: acl.ActionView, Details: collectionTypeScopes()}
 )
+
+// collectionTypeScopes returns the token scopes of the collection types, separated by spaces.
+func collectionTypeScopes() string {
+	scopes := make([]string, 0, len(collectionTypes))
+
+	for _, t := range collectionTypes {
+		scopes = appendUnique(scopes, search.AlbumTypeResource(t).String())
+	}
+
+	return strings.Join(scopes, " ")
+}
 
 // collectionTypes lists the collection types in the order list_collections returns them with type all.
 var collectionTypes = []string{entity.AlbumManual, entity.AlbumFolder, entity.AlbumMoment, entity.AlbumMonth, entity.AlbumState}

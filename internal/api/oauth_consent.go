@@ -12,6 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/mcp"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/authn"
@@ -78,8 +79,11 @@ func OAuthConsent(router *gin.RouterGroup) {
 		usable := oauthConsentUsableScopes(s, user, requested)
 		scopes := make([]OAuthConsentScope, 0, len(requested))
 
+		// Scopes that no MCP tool declares are not offered, as they would not change what the app receives.
 		for _, name := range requested {
-			scopes = append(scopes, OAuthConsentScope{Name: name, Available: slices.Contains(usable, name)})
+			if mcp.ScopeUsed(name) {
+				scopes = append(scopes, OAuthConsentScope{Name: name, Available: slices.Contains(usable, name)})
+			}
 		}
 
 		event.AuditInfo([]string{ClientIP(c), "session %s", "oauth2", "client %s", "view consent", status.Succeeded}, s.RefID, clean.Log(m.ClientID))
@@ -210,8 +214,8 @@ func OAuthConsentDeny(router *gin.RouterGroup) {
 	})
 }
 
-// oauthConsentUsableScopes returns the requested scopes that the account's role, and the scope of the session
-// if it has one, allow to use; none if the MCP scope is not usable or the account may not use MCP.
+// oauthConsentUsableScopes returns the requested scopes that an MCP tool declares and that the account's role, and the
+// scope of the session if it has one, allow to use; none if the MCP scope is not usable or the account may not use MCP.
 func oauthConsentUsableScopes(s *entity.Session, user *entity.User, requested []string) []string {
 	result := []string{}
 
@@ -220,7 +224,9 @@ func oauthConsentUsableScopes(s *entity.Session, user *entity.User, requested []
 	}
 
 	for _, name := range oauth.UsableScopes(requested, user.AclRole()) {
-		if s.NoScope() || s.ValidateScope(acl.Resource(name), acl.Permissions{acl.ActionView}) {
+		if !mcp.ScopeUsed(name) {
+			continue
+		} else if s.NoScope() || s.ValidateScope(acl.Resource(name), acl.Permissions{acl.ActionView}) {
 			result = append(result, name)
 		}
 	}

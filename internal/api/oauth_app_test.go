@@ -496,6 +496,31 @@ func TestOAuthConsentScopes(t *testing.T) {
 	})
 }
 
+// TestOAuthConsentScopesWithoutTool checks that requested scopes no MCP tool reads are neither offered nor
+// approved, while the request itself stays valid.
+func TestOAuthConsentScopesWithoutTool(t *testing.T) {
+	app, _, conf, client := prepareAppFlowTest(t, "mcp photos videos files")
+	q := testAuthorizeQuery(conf, client.ClientUID)
+	q.Set("scope", "mcp photos videos files")
+	id := authorizeRequestID(t, app, q)
+	authToken := newConsentSession(t, newConsentUser(t, "consent-unused-scopes", "", true), "")
+
+	r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/oauth/consent", `{"request":"`+id+`"}`, authToken)
+	require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+	assert.Equal(t, `[{"name":"mcp","available":true},{"name":"photos","available":true}]`, gjson.Get(r.Body.String(), "scopes").Raw)
+
+	r = AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/oauth/consent/approve", `{"request":"`+id+`","scopes":["mcp","photos","videos"]}`, authToken)
+	assert.Equal(t, http.StatusForbidden, r.Code)
+
+	r = AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/oauth/consent/approve", `{"request":"`+id+`","scopes":["mcp","photos"]}`, authToken)
+	require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+	loc, err := url.Parse(gjson.Get(r.Body.String(), "redirectUri").String())
+	require.NoError(t, err)
+	code, err := oauth.RedeemCode(loc.Query().Get("code"), client.ClientUID, testAppCallback, testAppVerifier)
+	require.NoError(t, err)
+	assert.Equal(t, "mcp photos", code.Scope)
+}
+
 func TestOAuthConsentRequest(t *testing.T) {
 	t.Run("LoginDisabled", func(t *testing.T) {
 		app, _, conf, client := prepareAppFlowTest(t, "mcp")
@@ -578,6 +603,9 @@ func TestOAuthConsentUsableScopes(t *testing.T) {
 		assert.Equal(t, []string{"mcp", "photos"}, oauthConsentUsableScopes(&entity.Session{}, &u, []string{"mcp", "photos"}))
 		u.MCP = -1
 		assert.Empty(t, oauthConsentUsableScopes(&entity.Session{}, &u, []string{"mcp", "photos"}))
+	})
+	t.Run("ScopesWithoutTool", func(t *testing.T) {
+		assert.Equal(t, []string{"mcp", "photos"}, oauthConsentUsableScopes(&entity.Session{}, admin, []string{"mcp", "photos", "videos", "favorites", "cameras", "lenses", "files"}))
 	})
 	t.Run("Nil", func(t *testing.T) {
 		assert.Empty(t, oauthConsentUsableScopes(nil, admin, []string{"mcp"}))

@@ -1,6 +1,6 @@
 ## OAuth Authorization Code Flow for Apps
 
-**Last Updated:** December 4, 2026
+**Last Updated:** December 6, 2026
 
 Package `oauth` implements the protocol side of the OAuth 2.1 authorization code flow with PKCE that lets users connect apps and remote MCP clients to an instance. API handlers stay thin and call it; `internal/entity` provides the storage. The Portal's cluster OIDC provider is separate and keeps its own code and likewise removes the other response type's parameters from the registered URI.
 
@@ -13,7 +13,7 @@ Package `oauth` implements the protocol side of the OAuth 2.1 authorization code
 | `redirect.go`    | `ValidRedirectURI`, `MatchRedirectURI` (exact match; any port for HTTP loopback URIs) and the response URL builders, which always add `iss` (RFC 9207).                                                                                                                                                                   |
 | `client.go`      | `FindClient` returns an enabled, undeleted app client, read through the client cache, or a client metadata document `--oauth-apps` allows; `ClientOrigin` the origin shown on the consent page.                                                                                                                           |
 | `metadata.go`    | `FindMetadataClient` fetches client metadata documents with `safe.Fetch` (no private addresses, no redirects, 16 KiB, 5 s) once the caller allows the fetch, `ParseClientMetadata` validates them, and a bounded cache keeps them for their `max-age` (5 minutes to 24 hours), longer while a document cannot be fetched. |
-| `scope.go`       | `AppScopes` (`mcp` and the library resources MCP tools read), `ValidateScopes` (always adds `mcp`), `ScopeUsable`/`UsableScopes` (ACL rules per role; nothing is usable without `mcp`).                                                                                                                                   |
+| `scope.go`       | `AppScopes` (`mcp` and the library resources apps may request; consent offers only those an MCP tool declares), `ValidateScopes` (always adds `mcp`), `ScopeUsable`/`UsableScopes` (ACL rules per role; nothing is usable without `mcp`).                                                                                                                                   |
 | `request.go`     | `NewRequest`, `FindRequest`, `CompleteRequest` (turns an approved request into a code once, valid for one minute) and `DenyRequest` for pending requests, valid for 15 minutes (`RequestTTL`).                                                                                                                            |
 | `grant.go`       | `NewGrant`, `NewAccessToken` (one-hour sessions with the MCP endpoint as audience), `FindRefreshGrant` (the grant or the reason it cannot be used), `VerifyRefreshToken` and `RefreshGrant` (rotation; reuse revokes the grant), `RevokeRefreshToken` and `PurgeIdleGrants` (90 days without use).                        |
 | `errors.go`      | OAuth error codes, `ErrInvalidGrant` with the reasons that wrap it (`ErrInvalidToken`, `ErrTokenExpired`, `ErrGrantNotFound`, `ErrRefreshTokenReused`), and `ErrSigningKey`.                                                                                                                                              |

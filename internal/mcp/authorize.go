@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"fmt"
+	"strings"
 	"sync"
 
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -30,6 +31,13 @@ type ToolAccess struct {
 	Scope string
 	// Static marks reference data that the public and stdio servers may offer.
 	Static bool
+	// Details lists further scopes, separated by spaces, that change what the tool returns.
+	Details string
+}
+
+// Scopes returns the token scopes that decide whether and what the tool answers.
+func (a ToolAccess) Scopes() []string {
+	return append(a.TokenScopes(), strings.Fields(a.Details)...)
 }
 
 // TokenScope returns the token scope the call needs besides mcp.

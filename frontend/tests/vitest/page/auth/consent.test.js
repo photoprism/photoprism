@@ -57,10 +57,12 @@ describe("page/auth/consent", () => {
     expect(wrapper.vm.canApprove).toBe(true);
   });
 
-  it("describes the photos scope with the labels and people of the pictures", () => {
+  it("describes the photos scope with videos, labels, people, and file names", () => {
     const { wrapper } = mountConsent();
 
-    expect(wrapper.vm.scopeLabel({ name: "photos", available: true })).toBe("Search and view your photos, including their labels and people");
+    expect(wrapper.vm.scopeLabel({ name: "photos", available: true })).toBe(
+      "Search and view your photos and videos, including their labels, people, and file names"
+    );
     expect(wrapper.vm.scopeLabel({ name: "labels", available: true })).toBe("View your labels");
     expect(wrapper.vm.scopeLabel({ name: "people", available: false })).toBe("View people (not available)");
   });
