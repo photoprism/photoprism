@@ -1,6 +1,7 @@
 package classify
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -9,6 +10,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	onnxruntime "github.com/yalue/onnxruntime_go"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -264,6 +267,7 @@ func TestModelSessionProvider(t *testing.T) {
 		model := requireRegisteredModel(t, DefaultModelName())
 		t.Cleanup(func() { _ = model.Close() })
 		assert.Equal(t, onnx.ProviderCPU, model.sessionProvider)
+		assert.Nil(t, model.cpuFallback)
 	})
 	t.Run("AppliedProvider", func(t *testing.T) {
 		// The run limit follows the provider the session was loaded with, which is the CPU after a fall back.
@@ -281,5 +285,105 @@ func TestModelSessionProvider(t *testing.T) {
 
 		assert.Equal(t, onnx.ProviderCUDA, model.Provider())
 		assert.Equal(t, applied.Provider, model.sessionProvider)
+		assert.Equal(t, applied.Provider != onnx.ProviderCPU, model.cpuFallback != nil)
+
+		if model.cpuFallback != nil {
+			expected := onnx.SessionSettings{Provider: onnx.ProviderCPU, IntraOpThreads: max(runtime.NumCPU()/2, 1), InterOpThreads: 1}
+			assert.Equal(t, expected, model.cpuFallback.Settings())
+			assert.Same(t, model.meta, model.cpuFallback.Info())
+		}
+	})
+}
+
+func TestModelCPUFallback(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping ONNX model integration test in short mode")
+	}
+
+	images := concurrentTestImages(t)
+	oom := errors.New("error running network: CUDA failure 2: out of memory ; GPU=0")
+
+	// useFallback labels a CPU-loaded model as GPU and gives it a CPU fallback whose GPU run fails for lack of memory.
+	useFallback := func(t *testing.T, model *Model) *onnx.CPUFallback {
+		t.Helper()
+		fallback := onnx.NewCPUFallback(model.modelPath, model.meta, []string{model.meta.Input.Name}, []string{model.meta.Output.Name}, onnx.SessionSettings{IntraOpThreads: 1, InterOpThreads: 1})
+		fallback.SetGPURun(func(_, _ []onnxruntime.Value) error { return oom })
+		model.mutex.Lock()
+		model.sessionProvider = onnx.ProviderCUDA
+		model.cpuFallback = fallback
+		model.mutex.Unlock()
+		return fallback
+	}
+
+	t.Run("SameResults", func(t *testing.T) {
+		model := requireRegisteredModel(t, DefaultModelName())
+		t.Cleanup(func() { _ = model.Close() })
+
+		expected := make([]Labels, len(images))
+		for i, data := range images {
+			result, err := model.Run(data, 10)
+			require.NoError(t, err)
+			expected[i] = result
+		}
+
+		fallback := useFallback(t, model)
+		for i, data := range images {
+			result, err := model.Run(data, 10)
+			require.NoError(t, err)
+			assert.Equal(t, expected[i], result, "image %d", i)
+		}
+		assert.True(t, fallback.Loaded())
+	})
+	t.Run("CloseWithFallbacksInFlight", func(t *testing.T) {
+		model := requireRegisteredModel(t, DefaultModelName())
+		t.Cleanup(func() { _ = model.Close() })
+		fallback := useFallback(t, model)
+
+		var wg sync.WaitGroup
+		stop := make(chan struct{})
+		started := make(chan struct{}, 8)
+		errs := make(chan error, 1024)
+		for i := 0; i < 8; i++ {
+			wg.Add(1)
+			go func(i int) {
+				defer wg.Done()
+				for j := 0; ; j++ {
+					select {
+					case <-stop:
+						return
+					default:
+					}
+					_, err := model.Run(images[(i+j)%len(images)], 10)
+					if j == 0 {
+						started <- struct{}{}
+					}
+					if err != nil {
+						select {
+						case errs <- err:
+						default:
+						}
+					}
+				}
+			}(i)
+		}
+
+		for i := 0; i < 8; i++ {
+			<-started
+		}
+
+		require.True(t, fallback.Loaded())
+		err := model.Close()
+		close(stop)
+		wg.Wait()
+		require.NoError(t, err)
+		close(errs)
+
+		for runErr := range errs {
+			assert.ErrorContains(t, runErr, "closed")
+		}
+
+		assert.False(t, fallback.Loaded())
+		_, err = model.Run(images[0], 10)
+		assert.ErrorContains(t, err, "model is closed")
 	})
 }

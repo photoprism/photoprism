@@ -18,17 +18,18 @@ import (
 // values are copied out of the model description so the inner loop stays free of pointer
 // hops and of the division that a standard deviation would otherwise cost per pixel.
 type onnxEmbedder struct {
-	session    *onnxruntime.DynamicAdvancedSession
-	model      *EmbeddingModel
-	colorOrder onnx.ColorOrder
-	mean       [onnx.Channels]float32
-	scales     [onnx.Channels]float32
-	width      int
-	height     int
-	dims       int
-	provider   onnx.Provider
-	mutex      sync.RWMutex
-	runLimit   onnx.RunLimit
+	session     *onnxruntime.DynamicAdvancedSession
+	model       *EmbeddingModel
+	colorOrder  onnx.ColorOrder
+	mean        [onnx.Channels]float32
+	scales      [onnx.Channels]float32
+	width       int
+	height      int
+	dims        int
+	provider    onnx.Provider
+	mutex       sync.RWMutex
+	runLimit    onnx.RunLimit
+	cpuFallback *onnx.CPUFallback
 }
 
 // NewONNXEmbedder loads an ONNX face embedding model and returns it as an Embedder.
@@ -68,11 +69,13 @@ func NewONNXEmbedder(settings EmbedderSettings) (Embedder, error) {
 		threads = max(runtime.NumCPU()/2, 1)
 	}
 
-	sessionConf, err := onnx.NewSessionConfig(onnx.SessionSettings{
+	sessionSettings := onnx.SessionSettings{
 		Provider:       settings.Provider,
 		IntraOpThreads: threads,
 		InterOpThreads: InterOpThreads,
-	})
+	}
+
+	sessionConf, err := onnx.NewSessionConfig(sessionSettings)
 
 	if err != nil {
 		return nil, fmt.Errorf("faces: %w", err)
@@ -121,7 +124,7 @@ func NewONNXEmbedder(settings EmbedderSettings) (Embedder, error) {
 
 	log.Infof("faces: loading %s on the %s", clean.Log(m.Name), sessionConf.Provider)
 
-	return &onnxEmbedder{
+	embedder := &onnxEmbedder{
 		session:    session,
 		model:      m,
 		colorOrder: m.ONNX.Input.ColorOrder,
@@ -131,7 +134,13 @@ func NewONNXEmbedder(settings EmbedderSettings) (Embedder, error) {
 		height:     height,
 		dims:       dims,
 		provider:   sessionConf.Provider,
-	}, nil
+	}
+
+	if sessionConf.Provider != onnx.ProviderCPU {
+		embedder.cpuFallback = onnx.NewCPUFallback(settings.ModelPath, m.ONNX, []string{graph.Input.Name}, []string{graph.Output.Name}, sessionSettings)
+	}
+
+	return embedder, nil
 }
 
 // embedderInputSize returns the crop size the model expects, preferring the graph's own
@@ -192,6 +201,9 @@ func (e *onnxEmbedder) Close() error {
 		return nil
 	}
 
+	e.cpuFallback.Destroy()
+	e.cpuFallback = nil
+
 	err := e.session.Destroy()
 	e.session = nil
 
@@ -240,6 +252,7 @@ func (e *onnxEmbedder) Run(img image.Image) Embeddings {
 
 	// Runs share the read lock and may overlap, a few at a time on a GPU, since the tensors belong
 	// to this call, while Close takes the write lock, so a session is never destroyed during a run.
+	// A GPU run the device has no memory for runs on the CPU fallback.
 	e.mutex.RLock()
 
 	if e.session == nil {
@@ -252,7 +265,7 @@ func (e *onnxEmbedder) Run(img image.Image) Embeddings {
 	err = func() error {
 		release := e.runLimit.Acquire(e.provider)
 		defer release()
-		return e.session.Run([]onnxruntime.Value{inputTensor}, []onnxruntime.Value{outputTensor})
+		return e.cpuFallback.Run(e.session, []onnxruntime.Value{inputTensor}, []onnxruntime.Value{outputTensor})
 	}()
 	e.mutex.RUnlock()
 

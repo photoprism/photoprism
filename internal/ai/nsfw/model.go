@@ -41,6 +41,7 @@ type Model struct {
 	// sessionProvider is the provider the session was loaded with, which differs from provider after a fall back.
 	sessionProvider onnx.Provider
 	runLimit        onnx.RunLimit
+	cpuFallback     *onnx.CPUFallback
 }
 
 // Settings contains the artifact, preprocessing, and output semantics for a detector.
@@ -114,6 +115,8 @@ func (m *Model) Close() error {
 	if m.session == nil {
 		return nil
 	}
+	m.cpuFallback.Destroy()
+	m.cpuFallback = nil
 	err := m.session.Destroy()
 	m.session = nil
 	return err
@@ -216,7 +219,7 @@ func (m *Model) infer(data []byte) (float32, error) {
 	}()
 	outputs := []onnxruntime.Value{nil}
 	// Runs share the read lock and run concurrently, a few at a time on a GPU, while Close and
-	// loading take the write lock.
+	// loading take the write lock. A GPU run the device has no memory for runs on the CPU fallback.
 	m.mutex.RLock()
 	if m.session == nil {
 		m.mutex.RUnlock()
@@ -225,7 +228,7 @@ func (m *Model) infer(data []byte) (float32, error) {
 	err = func() error {
 		release := m.runLimit.Acquire(m.sessionProvider)
 		defer release()
-		return m.session.Run([]onnxruntime.Value{inputTensor}, outputs)
+		return m.cpuFallback.Run(m.session, []onnxruntime.Value{inputTensor}, outputs)
 	}()
 	m.mutex.RUnlock()
 	defer func() {
@@ -327,11 +330,12 @@ func (m *Model) loadModel() error {
 	if err := onnx.EnsureRuntime(""); err != nil {
 		return fmt.Errorf("nsfw: %w", err)
 	}
-	sessionConfig, err := onnx.NewSessionConfig(onnx.SessionSettings{
+	settings := onnx.SessionSettings{
 		Provider:       m.provider,
 		IntraOpThreads: max(runtime.NumCPU()/2, 1),
 		InterOpThreads: 1,
-	})
+	}
+	sessionConfig, err := onnx.NewSessionConfig(settings)
 	if err != nil {
 		return fmt.Errorf("nsfw: %w", err)
 	}
@@ -377,6 +381,9 @@ func (m *Model) loadModel() error {
 	m.scales = m.meta.Input.Normalization.Scales()
 	m.session = session
 	m.sessionProvider = sessionConfig.Provider
+	if sessionConfig.Provider != onnx.ProviderCPU {
+		m.cpuFallback = onnx.NewCPUFallback(m.modelPath, m.meta, []string{m.meta.Input.Name}, []string{m.meta.Output.Name}, settings)
+	}
 	log.Infof("nsfw: loading %s on the %s with ONNX Runtime", clean.Log(string(m.name)), sessionConfig.Provider)
 	return nil
 }

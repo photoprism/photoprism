@@ -92,6 +92,7 @@ type onnxEngine struct {
 	provider       onnx.Provider
 	sessionMu      sync.RWMutex
 	runLimit       onnx.RunLimit
+	cpuFallback    *onnx.CPUFallback
 	centerMu       sync.Mutex
 	centerCache    map[anchorCacheKey][]float32
 }
@@ -154,11 +155,13 @@ func NewONNXEngine(opts ONNXOptions) (DetectionEngine, error) {
 		threads = max(runtime.NumCPU()/2, 1)
 	}
 
-	sessionConf, err := onnx.NewSessionConfig(onnx.SessionSettings{
+	settings := onnx.SessionSettings{
 		Provider:       opts.Provider,
 		IntraOpThreads: threads,
 		InterOpThreads: InterOpThreads,
-	})
+	}
+
+	sessionConf, err := onnx.NewSessionConfig(settings)
 	if err != nil {
 		return nil, fmt.Errorf("faces: %w", err)
 	}
@@ -235,6 +238,11 @@ func NewONNXEngine(opts ONNXOptions) (DetectionEngine, error) {
 		centerCache:    make(map[anchorCacheKey][]float32),
 	}
 
+	// The detector accepts another export at load, so its fallback does not verify the checksum either.
+	if sessionConf.Provider != onnx.ProviderCPU {
+		engine.cpuFallback = onnx.NewCPUFallback(opts.ModelPath, nil, []string{inputName}, outputNames, settings)
+	}
+
 	return engine, nil
 }
 
@@ -301,6 +309,9 @@ func (o *onnxEngine) Close() error {
 		return nil
 	}
 
+	o.cpuFallback.Destroy()
+	o.cpuFallback = nil
+
 	err := o.session.Destroy()
 	o.session = nil
 
@@ -341,7 +352,7 @@ func (o *onnxEngine) Detect(fileName string, minSize int) (Faces, error) {
 
 	// Detections share the read lock and run concurrently, a few at a time on a GPU, while Close
 	// takes the write lock, so a session is never destroyed during a run and the nil check
-	// reports a closed one.
+	// reports a closed one. A GPU run the device has no memory for runs on the CPU fallback.
 	o.sessionMu.RLock()
 
 	if o.session == nil {
@@ -352,7 +363,7 @@ func (o *onnxEngine) Detect(fileName string, minSize int) (Faces, error) {
 	err = func() error {
 		release := o.runLimit.Acquire(o.provider)
 		defer release()
-		return o.session.Run(inputs, outputs)
+		return o.cpuFallback.Run(o.session, inputs, outputs)
 	}()
 	o.sessionMu.RUnlock()
 
