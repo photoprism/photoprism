@@ -57,12 +57,13 @@ describe("page/auth/consent", () => {
     expect(wrapper.vm.canApprove).toBe(true);
   });
 
-  it("describes the photos scope with videos, labels, people, and file names", () => {
+  it("describes the photos scope with videos, labels, people, locations, and file names", () => {
     const { wrapper } = mountConsent();
 
     expect(wrapper.vm.scopeLabel({ name: "photos", available: true })).toBe(
-      "Search and view your photos and videos, including their labels, people, and file names"
+      "Search and view your photos and videos, including their labels, people, locations, and file names"
     );
+    expect(wrapper.vm.scopeLabel({ name: "places", available: true })).toBe("View your place albums and exact coordinates");
     expect(wrapper.vm.scopeLabel({ name: "labels", available: true })).toBe("View your labels");
     expect(wrapper.vm.scopeLabel({ name: "people", available: false })).toBe("View people (not available)");
   });

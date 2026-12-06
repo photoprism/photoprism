@@ -15,7 +15,7 @@ var ScopeDescriptions = map[string]string{
 	ResourceMoments.String():   "Access automatically grouped moments and events.",
 	ResourceCalendar.String():  "Access calendar-based timelines.",
 	ResourcePeople.String():    "Manage people records and face assignments.",
-	ResourcePlaces.String():    "Access maps, locations, and place clusters.",
+	ResourcePlaces.String():    "Access the map and place search.",
 	ResourceLabels.String():    "Manage subject labels and keywords.",
 	ResourceCameras.String():   "Manage camera make and model values.",
 	ResourceLenses.String():    "Manage lens make and model values.",
