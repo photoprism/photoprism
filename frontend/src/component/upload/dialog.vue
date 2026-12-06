@@ -53,6 +53,7 @@
                   @update:model-value="onFilesSelected"
                 />
                 <v-combobox
+                  v-if="canChangeAlbums"
                   v-model="selectedAlbums"
                   v-model:menu="albumsMenu"
                   :disabled="busy || loading || total > 0 || insufficientStorage"
@@ -198,6 +199,14 @@ export default {
     hasFiles() {
       return Array.isArray(this.selected) && this.selected.length > 0;
     },
+    // canChangeAlbums shows the album field if the session's features and grants permit adding uploads to albums.
+    canChangeAlbums() {
+      return (
+        this.$config.feature("albums") &&
+        this.$config.allow("albums", "search") &&
+        (this.$config.allow("albums", "create") || this.$config.allow("albums", "upload"))
+      );
+    },
   },
   watch: {
     visible: function (show) {
@@ -208,15 +217,13 @@ export default {
         this.rejectNSFW = !this.$config.get("uploadNSFW");
         this.featReview = this.$config.feature("review");
 
-        // Set currently selected albums.
-        if (this.data && Array.isArray(this.data.albums)) {
-          this.selectedAlbums = this.data.albums;
-        } else {
+        // Set currently selected albums and fetch the albums to choose from.
+        if (!this.canChangeAlbums) {
           this.selectedAlbums = [];
+        } else {
+          this.selectedAlbums = this.data && Array.isArray(this.data.albums) ? this.data.albums : [];
+          this.load("");
         }
-
-        // Fetch albums from backend.
-        this.load("");
       } else {
         this.reset();
       }
@@ -437,7 +444,7 @@ export default {
 
       let addToAlbums = [];
 
-      if (this.selectedAlbums && this.selectedAlbums.length > 0) {
+      if (this.canChangeAlbums && this.selectedAlbums && this.selectedAlbums.length > 0) {
         this.selectedAlbums.forEach((a) => {
           if (typeof a === "string") {
             addToAlbums.push(a);

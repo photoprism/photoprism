@@ -8,6 +8,7 @@ import PUploadDialog from "component/upload/dialog.vue";
 import $api from "common/api";
 import $notify from "common/notify";
 import Util from "common/util";
+import Album from "model/album";
 
 // VFileUploadItem calls URL.createObjectURL to build preview src URLs; jsdom does not implement it.
 if (typeof URL.createObjectURL === "undefined") {
@@ -59,7 +60,8 @@ function buildConfigMock(overrides = {}) {
       }
       return null;
     }),
-    feature: vi.fn(() => false),
+    feature: vi.fn((name) => name === "albums"),
+    allow: vi.fn(() => true),
     filesQuotaReached: vi.fn(() => false),
     storageLow: vi.fn(() => false),
     insufficientStorage: vi.fn(() => false),
@@ -505,6 +507,79 @@ describe("component/upload/dialog", () => {
       await w.setProps({ visible: true });
       await nextTick();
       expect(w.vm.selectedAlbums).toEqual(albums);
+      w.unmount();
+    });
+  });
+
+  // ─── Album permission ─────────────────────────────────────────────────────
+
+  describe("canChangeAlbums", () => {
+    // mountDenied mounts the dialog for a session whose grants on albums exclude the given permissions.
+    const mountDenied = (denied, data = {}) =>
+      mountDialog({
+        visible: false,
+        data,
+        configOverrides: { allow: vi.fn((resource, perm) => !(resource === "albums" && denied.includes(perm))) },
+      });
+
+    it("is true with search and create on albums", () => {
+      const w = mountDenied(["upload"]);
+      expect(w.vm.canChangeAlbums).toBe(true);
+      w.unmount();
+    });
+
+    it("is true with search and upload on albums", () => {
+      const w = mountDenied(["create"]);
+      expect(w.vm.canChangeAlbums).toBe(true);
+      w.unmount();
+    });
+
+    it("is false without create and upload on albums", () => {
+      const w = mountDenied(["create", "upload"]);
+      expect(w.vm.canChangeAlbums).toBe(false);
+      w.unmount();
+    });
+
+    it("is false without search on albums", () => {
+      const w = mountDenied(["search"]);
+      expect(w.vm.canChangeAlbums).toBe(false);
+      w.unmount();
+    });
+
+    it("is false when the albums feature is disabled", () => {
+      const w = mountDialog({ visible: false, configOverrides: { feature: vi.fn(() => false) } });
+      expect(w.vm.canChangeAlbums).toBe(false);
+      w.unmount();
+    });
+
+    it("hides the album field and neither preselects nor loads albums when false", async () => {
+      const w = mountDenied(["create", "upload"], { albums: [{ UID: "u1", Title: "Holiday" }] });
+      Album.search.mockClear();
+      await w.setProps({ visible: true });
+      await nextTick();
+      expect(w.findComponent({ name: "VCombobox" }).exists()).toBe(false);
+      expect(w.vm.selectedAlbums).toEqual([]);
+      expect(Album.search).not.toHaveBeenCalled();
+      w.unmount();
+    });
+
+    it("sends no albums when false", async () => {
+      wrapper.unmount();
+      wrapper = mountDialog({ configOverrides: { allow: vi.fn((resource, perm) => !(resource === "albums" && (perm === "create" || perm === "upload"))) } });
+      wrapper.vm.selected = [makeFile()];
+      wrapper.vm.selectedAlbums = ["Holiday"];
+      wrapper.vm.onUpload();
+      await vi.waitFor(() => expect($api.put).toHaveBeenCalled());
+      expect($api.put.mock.calls[0][1]).toEqual({ albums: [] });
+    });
+
+    it("shows the album field and loads albums when true", async () => {
+      const w = mountDialog({ visible: false });
+      Album.search.mockClear();
+      await w.setProps({ visible: true });
+      await nextTick();
+      expect(w.findComponent({ name: "VCombobox" }).exists()).toBe(true);
+      expect(Album.search).toHaveBeenCalled();
       w.unmount();
     });
   });
