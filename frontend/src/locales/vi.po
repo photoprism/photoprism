@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-06 05:28+0000\n"
+"PO-Revision-Date: 2026-12-06 13:09+0000\n"
 "Last-Translator: \n"
 "Language: vi\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -3794,7 +3794,7 @@ msgstr "Bộ lọc tìm kiếm"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr ""
+msgstr "Tìm kiếm và xem ảnh và video của cậu, bao gồm các thẻ, người, địa điểm và tên tệp của chúng"
 
 #: src/page/discover.vue:13
 msgid "Season"
@@ -4827,7 +4827,7 @@ msgstr "Xem lại những khoảnh khắc của cậu"
 
 #: src/page/auth/consent.vue:174
 msgid "View your place albums and exact coordinates"
-msgstr ""
+msgstr "Xem các album địa điểm của cậu và tọa độ chính xác"
 
 #: src/model/cluster-instance.js:36 src/options/auth.js:10
 msgid "Viewer"

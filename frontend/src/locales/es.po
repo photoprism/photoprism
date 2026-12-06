@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-06 05:28+0000\n"
+"PO-Revision-Date: 2026-12-06 13:09+0000\n"
 "Last-Translator: \n"
 "Language-Team: Spanish <https://translate.photoprism.app/projects/photoprism/frontend/es/>\n"
 "Language: es\n"
@@ -3798,7 +3798,7 @@ msgstr "Filtros de búsqueda"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr ""
+msgstr "Busca y visualiza tus fotos y vídeos, incluyendo sus etiquetas, personas, ubicaciones y nombres de archivo"
 
 #: src/page/discover.vue:13
 msgid "Season"
@@ -4831,7 +4831,7 @@ msgstr "Ver tus momentos"
 
 #: src/page/auth/consent.vue:174
 msgid "View your place albums and exact coordinates"
-msgstr ""
+msgstr "Echa un vistazo a tus álbumes de lugares y a las coordenadas exactas"
 
 #: src/model/cluster-instance.js:36 src/options/auth.js:10
 msgid "Viewer"

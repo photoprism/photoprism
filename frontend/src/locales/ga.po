@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-06 05:28+0000\n"
+"PO-Revision-Date: 2026-12-06 13:09+0000\n"
 "Last-Translator: \n"
 "Language: ga\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -3794,7 +3794,7 @@ msgstr "Scagairí Cuardaigh"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr ""
+msgstr "Cuardaigh agus féach ar do ghrianghraif agus ar do fhíseáin, lena n-áirítear a lipéid, daoine, suíomhanna, agus ainmneacha comhaid."
 
 #: src/page/discover.vue:13
 msgid "Season"
@@ -4827,7 +4827,7 @@ msgstr "Féach ar do chuimhneacháin"
 
 #: src/page/auth/consent.vue:174
 msgid "View your place albums and exact coordinates"
-msgstr ""
+msgstr "Féach ar d'albamanna suímh agus ar na comhordanáidí beachta"
 
 #: src/model/cluster-instance.js:36 src/options/auth.js:10
 msgid "Viewer"
