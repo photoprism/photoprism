@@ -10,9 +10,9 @@ The Swagger annotations in this package generate the public API reference. It is
 
 ### Routing & Wiring
 
-- Register handlers in `internal/server/routes.go` by attaching them to the proper router group (for example, `APIv1 := router.Group(conf.BaseUri("/api/v1"), Api(conf))`).
+- Register handlers in `internal/server/routes.go` by attaching them to the proper router group (for example `APIv1`, which `internal/server/start.go` creates with `router.Group(conf.BaseUri(config.ApiUri), APIMiddleware(conf))`).
 - Group endpoints by resource to match existing patterns: sessions, cluster, photos, labels, files, downloads, metadata, and technical routes.
-- Apply middleware stacks (`Api`, `AuthRequired`, `limiter.Auth`, etc.) at the router level to keep handlers focused on request handling.
+- Keep cross-cutting concerns in the router middleware of `internal/server` (`Security`, `Logger`, `Recovery`) and the shared limiter stacks (`limiter.Auth`, `limiter.Login`), so handlers stay focused on request handling.
 - Use `conf.BaseUri()` when constructing route prefixes so configuration overrides propagate consistently.
 - When new endpoints require feature toggles, gate them in the router rather than inside the handler so disabled routes remain undiscoverable.
 
@@ -30,7 +30,7 @@ The Swagger annotations in this package generate the public API reference. It is
 
 - Stored YAML exports use `File.Exportable` after download and row admission, consistently for by-hash, primary-photo, selection ZIP, and album ZIP downloads. Registered readers and files-only read credentials retain access; visitors and write-only credentials do not. Archive sidecar settings do not override this eligibility.
 - Generated photo YAML requires both `AccessAll` and effective photo-view permission, including credential scope. Row visibility is checked before complete metadata is serialized; export checks do not change stored sidecars.
-- Authenticate requests using the standard middleware (`AuthRequired`) and check roles via helpers in `internal/auth/acl` (`acl.ParseRole`, `acl.ScopePermits`, `acl.ScopeAttrPermits`).
+- Authenticate and admit requests with `Auth`, `AuthAny`, `AuthAccess` or `AuthDownload` (`api_auth.go`, `auth_tokens.go`), then decide what the request may do on the session's permissions (`Session.Grants`, `GrantsAny`, `GrantsAll`, `Denies`), never from role names. These read the roles; a decision about a resource other than the admitted one also checks the credential scope (`SeesAnyDetail`, `SeesFullDetail`, `SeesPrivatePeople`); `acl.ParseRole` parses roles, and `acl.ScopePermits` and `acl.ScopeAttrPermits` check scopes.
 - Bound request bodies before parsing JSON or multipart payloads. Use `LimitRequestBodyBytes(...)` with a route-appropriate cap before `BindJSON(...)` / `ShouldBindJSON(...)`, detect `IsRequestBodyTooLarge(err)`, and return `413 Request Entity Too Large` via `AbortRequestTooLarge(...)`.
 - Keep new JSON binding sites on the shared request-limit path by running `make check-api-request-limits` (also included in `make lint`) after adding or refactoring API handlers in the root repo or private overlays.
 - List `413` in the `@Failure` annotation of every handler that can answer it; `make check-api-failure-codes` (also included in `make lint`) reports a Swagger-documented handler that does not.

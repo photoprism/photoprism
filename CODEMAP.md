@@ -79,7 +79,7 @@ HTTP API
 - Hidden search behavior (used by the hidden route under the configured frontend URI, default `/library/hidden` for CE/Plus/Pro and `/portal/hidden` for Portal) is implemented in `internal/entity/search/photos.go`:
   - `frm.Hidden` enforces `photos.photo_quality = -1` and `photos.deleted_at IS NULL`.
   - Non-hidden searches exclude errored files by default (`files.file_error = ''`) unless `frm.Error` is explicitly set.
-- Downloads: `internal/api/download.go` (`GET /api/v1/dl/{hash}`); `?format=avc` returns the AVC rendition of a video, live photo, or animation (`download_avc.go`), resolved like playback by `resolveVideo` (`video_source.go`, shared with `video.go`). Thumbnail attachments (`/t/...?download=1`) are named `<stem>_<size>.jpg` by `thumbDownloadName` in `thumbnails.go`. The Lightbox Export dialog uses both; see `frontend/CODEMAP.md`.
+- Downloads: `internal/api/download.go` (`GET /api/v1/dl/{hash}`); `?format=avc` returns the AVC rendition of a video, live photo, or animation (`download_avc.go`), resolved like playback by `resolveVideo` (`video_source.go`, shared with `video.go`). Single-file downloads (`/dl/{hash}`, `/photos/{uid}/dl` and the video `?download` attachment) check the download settings through `downloadRefused`, which exempts sessions that may export (`exportEligible`, `download_policy.go`). Thumbnail attachments (`/t/...?download=1`) are named `<stem>_<size>.jpg` by `thumbDownloadName` in `thumbnails.go`. The Lightbox Export dialog uses both; see `frontend/CODEMAP.md`.
 - Search DTOs in `internal/entity/search/photos_results.go` expose `FileError` (`files.file_error`) so clients can render hidden reasons without loading full file details first.
 
 Configuration & Flags
