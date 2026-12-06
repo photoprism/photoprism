@@ -17,12 +17,12 @@ import (
 //	@Summary		returns monthly albums as JSON
 //	@Description	Deprecated in its current form and available only with experimental features enabled.
 //	@Deprecated
-//	@Id				GetMomentsTime
-//	@Tags			Albums
-//	@Produce		json
-//	@Success		200				{array}		query.Moment
-//	@Failure		401,403,429,500	{object}	i18n.Response
-//	@Router			/api/v1/moments/time [get]
+//	@Id			GetMomentsTime
+//	@Tags		Albums
+//	@Produce	json
+//	@Success	200				{array}		query.Moment
+//	@Failure	401,403,429,500	{object}	i18n.Response
+//	@Router		/api/v1/moments/time [get]
 func GetMomentsTime(router *gin.RouterGroup) {
 	router.GET("/moments/time", func(c *gin.Context) {
 		// Monthly counts cover the whole library, so shared-only access is not sufficient.
