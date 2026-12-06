@@ -216,7 +216,7 @@ func downloadNotAdmitted(c *gin.Context, sess *entity.Session) bool {
 		return u.IsUnknown() || u.IsDisabled() || u.DenyClientAccess()
 	}
 
-	return u.IsUnknown() || u.IsDisabled() || u.IsRegistered() && u.DenyLogIn()
+	return u.IsUnknown() || u.IsDisabled() || u.DenyLoginSession(get.Config().Public())
 }
 
 // InvalidDownloadToken checks if the request is not authorized to download any of the resources. It is a

@@ -667,6 +667,12 @@ func (m *User) DenyClientAccess() bool {
 	return m.IsDisabled() || m.IsUnknown() || !m.IsRegistered() || m.HasProvider(authn.ProviderNone)
 }
 
+// DenyLoginSession checks if a login session of the account must be refused: outside public mode, a registered
+// account must be able to sign in.
+func (m *User) DenyLoginSession(public bool) bool {
+	return !public && m.IsRegistered() && m.DenyLogIn()
+}
+
 // CanUseWebDAV checks whether the user is allowed to use WebDAV to synchronize files.
 func (m *User) CanUseWebDAV() bool {
 	if m == nil {

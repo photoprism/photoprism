@@ -198,9 +198,8 @@ func authorizeSession(clientIp string, s *entity.Session, resource acl.Resource,
 	// Perform a regular ACL authorization check based on the user role.
 	u := s.GetUser()
 
-	// Reject requests from unknown or disabled users, and app tokens of users who may not sign in. Outside public
-	// mode, any other session of an account requires an account that may sign in.
-	if u.IsUnknown() || u.IsDisabled() || (s.IsOAuthApp() || u.IsRegistered() && !get.Config().Public()) && u.DenyLogIn() {
+	// Reject requests from unknown or disabled users, app tokens of users who may not sign in, and refused login sessions.
+	if sessionUserDenied(s, u) {
 		event.AuditWarn([]string{clientIp, "session %s", "%s %s as unauthorized user", status.Denied}, s.RefID, perms.String(), string(resource))
 		return entity.SessionStatusUnauthorized()
 	}
@@ -222,6 +221,11 @@ func authorizeSession(clientIp string, s *entity.Session, resource acl.Resource,
 	// Permit access if all checks pass.
 	event.AuditInfo([]string{clientIp, "session %s", "%s %s as %s", status.Granted}, s.RefID, perms.String(), string(resource), u.AclRole().String())
 	return s
+}
+
+// sessionUserDenied reports whether a session's account is refused by the rules for login sessions and app tokens.
+func sessionUserDenied(s *entity.Session, u *entity.User) bool {
+	return u.IsUnknown() || u.IsDisabled() || s.IsOAuthApp() && u.DenyLogIn() || u.DenyLoginSession(get.Config().Public())
 }
 
 // AuthorizeSuperAdmin reports whether the session may grant super-admin status.

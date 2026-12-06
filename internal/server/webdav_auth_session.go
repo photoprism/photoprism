@@ -59,11 +59,9 @@ func WebDAVAuthSession(c *gin.Context, authToken string) (sess *entity.Session, 
 	}
 
 	// Refuse a login session whose account may not sign in, as the API does; client sessions follow the WebDAV setting.
-	if !sess.IsClient() && !get.Config().Public() {
-		if u := sess.GetUser(); u.IsRegistered() && u.DenyLogIn() {
-			event.AuditErr([]string{header.ClientIP(c), "webdav", "session %s", "login denied", status.Denied}, sess.RefID)
-			return nil, nil, sid, false
-		}
+	if !sess.IsClient() && sess.GetUser().DenyLoginSession(get.Config().Public()) {
+		event.AuditErr([]string{header.ClientIP(c), "webdav", "session %s", "login denied", status.Denied}, sess.RefID)
+		return nil, nil, sid, false
 	}
 
 	// Retain credential permissions when reusing the authenticated account.

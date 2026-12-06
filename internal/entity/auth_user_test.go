@@ -3972,6 +3972,38 @@ func TestUser_DenyClientAccess(t *testing.T) {
 	})
 }
 
+func TestUser_DenyLoginSession(t *testing.T) {
+	t.Run("Nil", func(t *testing.T) {
+		var m *User
+		assert.False(t, m.DenyLoginSession(false))
+	})
+	t.Run("Active", func(t *testing.T) {
+		m := UserFixtures.Get("bob")
+		assert.False(t, m.DenyLoginSession(false))
+	})
+	t.Run("WebLoginDisabled", func(t *testing.T) {
+		m := UserFixtures.Get("bob")
+		m.CanLogin = false
+		assert.True(t, m.DenyLoginSession(false))
+		assert.False(t, m.DenyLoginSession(true))
+	})
+	t.Run("ProviderNone", func(t *testing.T) {
+		m := UserFixtures.Get("bob")
+		m.AuthProvider = authn.ProviderNone.String()
+		assert.True(t, m.DenyLoginSession(false))
+	})
+	t.Run("SuperAdminWebLoginDisabled", func(t *testing.T) {
+		m := UserFixtures.Get("alice")
+		require.True(t, m.SuperAdmin)
+		m.CanLogin = false
+		assert.False(t, m.DenyLoginSession(false))
+	})
+	t.Run("NotRegistered", func(t *testing.T) {
+		assert.False(t, Visitor.DenyLoginSession(false))
+		assert.False(t, UnknownUser.DenyLoginSession(false))
+	})
+}
+
 // registerContributorRole registers the contributor role, which only some editions provide, until
 // the test ends.
 func registerContributorRole(t *testing.T) {

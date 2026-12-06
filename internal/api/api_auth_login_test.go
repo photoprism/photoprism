@@ -112,3 +112,38 @@ func TestAuthAny_LoginSessionWebLoginDisabled(t *testing.T) {
 	require.NoError(t, m.Save())
 	assert.Equal(t, http.StatusOK, authPhotos())
 }
+
+func TestSessionUserDenied(t *testing.T) {
+	conf := get.Config()
+	conf.SetAuthMode(config.AuthModePasswd)
+	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+
+	active := entity.UserFixtures.Get("bob")
+	noLogin := active
+	noLogin.CanLogin = false
+	login := entity.NewSession(3600, 0)
+	app := &entity.Session{AuthProvider: authn.ProviderOAuthApp.String()}
+
+	t.Run("Active", func(t *testing.T) {
+		assert.False(t, sessionUserDenied(login, &active))
+		assert.False(t, sessionUserDenied(app, &active))
+	})
+	t.Run("WebLoginDisabled", func(t *testing.T) {
+		assert.True(t, sessionUserDenied(login, &noLogin))
+		assert.True(t, sessionUserDenied(app, &noLogin))
+	})
+	t.Run("Unknown", func(t *testing.T) {
+		assert.True(t, sessionUserDenied(login, &entity.UnknownUser))
+		assert.True(t, sessionUserDenied(login, nil))
+	})
+	t.Run("Visitor", func(t *testing.T) {
+		assert.False(t, sessionUserDenied(login, &entity.Visitor))
+		assert.True(t, sessionUserDenied(app, &entity.Visitor))
+	})
+	t.Run("PublicMode", func(t *testing.T) {
+		conf.SetAuthMode(config.AuthModePublic)
+		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePasswd) })
+		assert.False(t, sessionUserDenied(login, &noLogin))
+		assert.True(t, sessionUserDenied(app, &noLogin))
+	})
+}

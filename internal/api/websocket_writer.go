@@ -12,7 +12,6 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
-	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
 )
 
@@ -100,7 +99,7 @@ func wsSessionUser(s *entity.Session) entity.User {
 
 	u := s.GetUser()
 
-	if u.IsUnknown() || u.IsDisabled() || (s.IsOAuthApp() || u.IsRegistered() && !get.Config().Public()) && u.DenyLogIn() {
+	if sessionUserDenied(s, u) {
 		return entity.UnknownUser
 	}
 
