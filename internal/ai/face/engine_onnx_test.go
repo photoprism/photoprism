@@ -294,6 +294,11 @@ func TestONNXEngineDetect(t *testing.T) {
 		fileName, err := filepath.Abs("testdata/1.jpg")
 		require.NoError(t, err)
 
+		// The input tensor is created before the session check, which needs the runtime.
+		if err = onnx.EnsureRuntime(""); err != nil {
+			t.Skipf("faces: skipping, %s", err)
+		}
+
 		engine := &onnxEngine{inputWidth: 640, inputHeight: 640}
 		require.NoError(t, engine.Close())
 
@@ -301,7 +306,7 @@ func TestONNXEngineDetect(t *testing.T) {
 
 		assert.Empty(t, faces)
 		require.Error(t, err)
-		assert.Contains(t, err.Error(), "closed")
+		assert.Contains(t, err.Error(), "closed while detecting")
 	})
 }
 
