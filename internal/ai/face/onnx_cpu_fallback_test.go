@@ -15,13 +15,13 @@ import (
 	"github.com/photoprism/photoprism/internal/ai/onnx"
 )
 
-// errTestOutOfMemory is a GPU run error of the class the CPU fallback handles.
-var errTestOutOfMemory = errors.New("error running network: CUBLAS failure 3: the resource allocation failed ; GPU=0")
+// errTestGPURun is a failed GPU run, here a device fault rather than an allocation failure.
+var errTestGPURun = errors.New("error running network: CUDA failure 719: unspecified launch failure ; GPU=0")
 
-// oomTestFallback returns a CPU fallback for the model whose GPU run fails for lack of memory.
-func oomTestFallback(modelPath string, inputNames, outputNames []string) *onnx.CPUFallback {
+// failingGPUFallback returns a CPU fallback for the model whose GPU run fails.
+func failingGPUFallback(modelPath string, inputNames, outputNames []string) *onnx.CPUFallback {
 	fallback := onnx.NewCPUFallback(modelPath, nil, inputNames, outputNames, onnx.SessionSettings{IntraOpThreads: 1, InterOpThreads: 1})
-	fallback.SetGPURun(func(_, _ []onnxruntime.Value) error { return errTestOutOfMemory })
+	fallback.SetGPURun(func(_, _ []onnxruntime.Value) error { return errTestGPURun })
 
 	return fallback
 }
@@ -107,7 +107,7 @@ func TestONNXEngineCPUFallback(t *testing.T) {
 			require.NoError(t, err)
 		}
 
-		fallback := oomTestFallback(detectorModelPath, []string{engine.inputName}, engine.outputNames)
+		fallback := failingGPUFallback(detectorModelPath, []string{engine.inputName}, engine.outputNames)
 		engine.provider = onnx.ProviderCUDA
 		engine.cpuFallback = fallback
 
@@ -120,7 +120,7 @@ func TestONNXEngineCPUFallback(t *testing.T) {
 	})
 	t.Run("CloseWithFallbacksInFlight", func(t *testing.T) {
 		engine := newTestONNXEngine(t, 1)
-		fallback := oomTestFallback(detectorModelPath, []string{engine.inputName}, engine.outputNames)
+		fallback := failingGPUFallback(detectorModelPath, []string{engine.inputName}, engine.outputNames)
 		engine.provider = onnx.ProviderCUDA
 		engine.cpuFallback = fallback
 
@@ -142,7 +142,7 @@ func TestONNXEngineCPUFallback(t *testing.T) {
 }
 
 func TestONNXEmbedderCPUFallback(t *testing.T) {
-	// newFallbackEmbedder returns an embedder labeled as GPU with a fallback whose GPU run fails for lack of memory.
+	// newFallbackEmbedder returns an embedder labeled as GPU with a fallback whose GPU run fails.
 	newFallbackEmbedder := func(t *testing.T) (*onnxEmbedder, *onnx.CPUFallback, []image.Image) {
 		t.Helper()
 		embedder := newTestONNXEmbedder(t, ModelSFace)
@@ -151,7 +151,7 @@ func TestONNXEmbedderCPUFallback(t *testing.T) {
 		modelPath := e.model.FilePath(embeddingModelsPath)
 		graph, err := onnx.Inspect(modelPath, nil)
 		require.NoError(t, err)
-		fallback := oomTestFallback(modelPath, []string{graph.Input.Name}, []string{graph.Output.Name})
+		fallback := failingGPUFallback(modelPath, []string{graph.Input.Name}, []string{graph.Output.Name})
 		return e, fallback, crops
 	}
 

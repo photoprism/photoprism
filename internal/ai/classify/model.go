@@ -242,7 +242,7 @@ func (m *Model) inferInput(input Input) ([]float32, error) {
 	outputs := []onnxruntime.Value{nil}
 
 	// Runs share the read lock and run concurrently, a few at a time on a GPU, while Close and
-	// loading take the write lock. A GPU run the device has no memory for runs on the CPU fallback.
+	// loading take the write lock. A GPU run that fails runs again on the CPU fallback.
 	m.mutex.RLock()
 	if m.session == nil {
 		m.mutex.RUnlock()

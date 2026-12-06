@@ -20,11 +20,14 @@ import (
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
-// Errors as the CUDA provider reports them, shortened to the part that is matched.
+// Errors as the CUDA provider reports them for a failed run, captured on a full RTX 4060 (host
+// name and the leading capital changed).
 var (
-	errCUDAOutOfMemory   = errors.New("error running network: cuda_call.cc:146 CudaCall CUDA failure 2: out of memory ; GPU=0 ; expr=cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking);")
-	errCUBLASAllocFailed = errors.New("error running network: CUBLAS failure 3: the resource allocation failed ; GPU=0 ; expr=cublasCreate(&cublas_handle_);")
-	errCUDNNInternal     = errors.New("error running network: CUDNN failure 4000: CUDNN_STATUS_INTERNAL_ERROR ; GPU=0")
+	errCUDAOutOfMemory   = errors.New("error running network: /onnxruntime_src/onnxruntime/core/providers/cuda/cuda_call.cc:154 std::conditional_t<THRW, void, onnxruntime::common::Status> onnxruntime::CudaCall(ERRTYPE, const char*, const char*, SUCCTYPE, const char*, const char*, int) [with ERRTYPE = cudaError; bool THRW = true; SUCCTYPE = cudaError; std::conditional_t<THRW, void, common::Status> = void] /onnxruntime_src/onnxruntime/core/providers/cuda/cuda_call.cc:146 std::conditional_t<THRW, void, onnxruntime::common::Status> onnxruntime::CudaCall(ERRTYPE, const char*, const char*, SUCCTYPE, const char*, const char*, int) [with ERRTYPE = cudaError; bool THRW = true; SUCCTYPE = cudaError; std::conditional_t<THRW, void, common::Status> = void] CUDA failure 2: out of memory ; GPU=0 ; hostname=host ; file=/onnxruntime_src/onnxruntime/core/providers/cuda/cuda_stream_handle.cc ; line=270 ; expr=cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking);")
+	errCUBLASAllocFailed = errors.New("error running network: /onnxruntime_src/onnxruntime/core/providers/cuda/cuda_call.cc:154 std::conditional_t<THRW, void, onnxruntime::common::Status> onnxruntime::CudaCall(ERRTYPE, const char*, const char*, SUCCTYPE, const char*, const char*, int) [with ERRTYPE = cublasStatus_t; bool THRW = true; SUCCTYPE = cublasStatus_t; std::conditional_t<THRW, void, common::Status> = void] /onnxruntime_src/onnxruntime/core/providers/cuda/cuda_call.cc:146 std::conditional_t<THRW, void, onnxruntime::common::Status> onnxruntime::CudaCall(ERRTYPE, const char*, const char*, SUCCTYPE, const char*, const char*, int) [with ERRTYPE = cublasStatus_t; bool THRW = true; SUCCTYPE = cublasStatus_t; std::conditional_t<THRW, void, common::Status> = void] CUBLAS failure 3: the resource allocation failed ; GPU=0 ; hostname=host ; file=/onnxruntime_src/onnxruntime/core/providers/cuda/cuda_execution_provider.cc ; line=245 ; expr=cublasCreate(&cublas_handle_);")
+	errCUDADeviceLost    = errors.New("error running network: /onnxruntime_src/onnxruntime/core/providers/cuda/cuda_call.cc:154 std::conditional_t<THRW, void, onnxruntime::common::Status> onnxruntime::CudaCall(ERRTYPE, const char*, const char*, SUCCTYPE, const char*, const char*, int) [with ERRTYPE = cudaError; bool THRW = true; SUCCTYPE = cudaError; std::conditional_t<THRW, void, common::Status> = void] /onnxruntime_src/onnxruntime/core/providers/cuda/cuda_call.cc:146 std::conditional_t<THRW, void, onnxruntime::common::Status> onnxruntime::CudaCall(ERRTYPE, const char*, const char*, SUCCTYPE, const char*, const char*, int) [with ERRTYPE = cudaError; bool THRW = true; SUCCTYPE = cudaError; std::conditional_t<THRW, void, common::Status> = void] CUDA failure 719: unspecified launch failure ; GPU=0 ; hostname=host ; file=/onnxruntime_src/onnxruntime/core/providers/cuda/cuda_execution_provider.cc ; line=421 ; expr=cudaStreamSynchronize(stream);")
+	errCUDNNInternal     = errors.New("error running network: /onnxruntime_src/onnxruntime/core/providers/cuda/cuda_call.cc:154 std::conditional_t<THRW, void, onnxruntime::common::Status> onnxruntime::CudaCall(ERRTYPE, const char*, const char*, SUCCTYPE, const char*, const char*, int) [with ERRTYPE = cudnnStatus_t; bool THRW = true; SUCCTYPE = cudnnStatus_t; std::conditional_t<THRW, void, common::Status> = void] /onnxruntime_src/onnxruntime/core/providers/cuda/cuda_call.cc:146 std::conditional_t<THRW, void, onnxruntime::common::Status> onnxruntime::CudaCall(ERRTYPE, const char*, const char*, SUCCTYPE, const char*, const char*, int) [with ERRTYPE = cudnnStatus_t; bool THRW = true; SUCCTYPE = cudnnStatus_t; std::conditional_t<THRW, void, common::Status> = void] CUDNN failure 4000: CUDNN_STATUS_INTERNAL_ERROR ; GPU=0 ; hostname=host ; file=/onnxruntime_src/onnxruntime/core/providers/cuda/nn/conv.cc ; line=390 ; expr=cudnnConvolutionForward(...);")
+	errArenaExhausted    = errors.New("error running network: Non-zero status code returned while running Conv node. Name:'Conv_0' Status Message: /onnxruntime_src/onnxruntime/core/framework/bfc_arena.cc:360 void* onnxruntime::BFCArena::AllocateRawInternal(size_t, bool, onnxruntime::Stream*) Failed to allocate memory for requested buffer of size 6553600")
 )
 
 // fallbackTestValues returns an input and an output tensor for the bundled embedding model.
@@ -107,30 +110,6 @@ func countFallbackSessions(t *testing.T) *atomic.Int32 {
 	return &count
 }
 
-func TestIsOutOfMemory(t *testing.T) {
-	t.Run("CUDA", func(t *testing.T) {
-		assert.True(t, IsOutOfMemory(errCUDAOutOfMemory))
-	})
-	t.Run("CUBLAS", func(t *testing.T) {
-		assert.True(t, IsOutOfMemory(errCUBLASAllocFailed))
-	})
-	t.Run("CUDNN", func(t *testing.T) {
-		assert.True(t, IsOutOfMemory(errors.New("CUDNN failure 4004: CUDNN_STATUS_INTERNAL_ERROR_DEVICE_ALLOCATION_FAILED")))
-	})
-	t.Run("Arena", func(t *testing.T) {
-		// As the detector reported it on a full device.
-		assert.True(t, IsOutOfMemory(errors.New("error running network: Non-zero status code returned while running Conv node. Name:'Conv_0' Status Message: bfc_arena.cc:360 void* onnxruntime::BFCArena::AllocateRawInternal(size_t, bool, onnxruntime::Stream*) Failed to allocate memory for requested buffer of size 6553600")))
-	})
-	t.Run("OtherErrors", func(t *testing.T) {
-		assert.False(t, IsOutOfMemory(nil))
-		assert.False(t, IsOutOfMemory(errCUDNNInternal))
-		assert.False(t, IsOutOfMemory(errors.New("CUDA failure 100: no CUDA-capable device is detected")))
-		assert.False(t, IsOutOfMemory(errors.New("CUDA failure 20: some other error")))
-		assert.False(t, IsOutOfMemory(errors.New("CUBLAS failure 13: execution failed")))
-		assert.False(t, IsOutOfMemory(errors.New("out of memory")))
-	})
-}
-
 func TestCPUFallback_Run(t *testing.T) {
 	t.Run("NilRunsSession", func(t *testing.T) {
 		session, _ := newFallbackTestSession(t)
@@ -160,13 +139,34 @@ func TestCPUFallback_Run(t *testing.T) {
 		require.NoError(t, fallback.Run(session, inputs, outputs))
 		assert.False(t, fallback.Loaded())
 	})
-	t.Run("OtherErrorReturned", func(t *testing.T) {
-		session, fallback := newFallbackTestSession(t)
-		inputs, outputs, _ := fallbackTestValues(t)
+	t.Run("AnyGPUErrorRunsOnCPU", func(t *testing.T) {
+		// Every error of a GPU run falls back, and the warning names it.
+		for _, c := range []struct {
+			name   string
+			err    error
+			reason string
+		}{
+			{"CUDNNInternal", errCUDNNInternal, "CUDNN failure 4000: CUDNN_STATUS_INTERNAL_ERROR"},
+			{"DeviceFault", errCUDADeviceLost, "CUDA failure 719: unspecified launch failure"},
+			{"ArenaExhausted", errArenaExhausted, "Failed to allocate memory for requested buffer of size 6553600"},
+			{"Unknown", errors.New("error running network: unexpected failure"), "unexpected failure"},
+		} {
+			t.Run(c.name, func(t *testing.T) {
+				hook := captureSystemLog(t)
+				session, fallback := newFallbackTestSession(t)
+				inputs, outputs, output := fallbackTestValues(t)
+				require.NoError(t, session.Run(inputs, outputs))
+				expected := append([]float32(nil), output.GetData()...)
+				clear(output.GetData())
 
-		fallback.SetGPURun(func(_, _ []onnxruntime.Value) error { return errCUDNNInternal })
-		assert.ErrorIs(t, fallback.Run(session, inputs, outputs), errCUDNNInternal)
-		assert.False(t, fallback.Loaded())
+				fallback.SetGPURun(func(_, _ []onnxruntime.Value) error { return c.err })
+				require.NoError(t, fallback.Run(session, inputs, outputs))
+				assert.Equal(t, expected, output.GetData())
+				assert.True(t, fallback.Loaded())
+				require.Equal(t, 1, warnings(hook))
+				assert.Contains(t, hook.LastEntry().Message, c.reason)
+			})
+		}
 	})
 	t.Run("ConcurrentFallbacksCreateOneSession", func(t *testing.T) {
 		count := countFallbackSessions(t)
@@ -241,7 +241,8 @@ func TestCPUFallback_Run(t *testing.T) {
 		assert.True(t, fallback.Loaded())
 	})
 	t.Run("CPURunFails", func(t *testing.T) {
-		// The error names both why the CPU was used and why its run failed.
+		// The error and the warning name both why the CPU was used and why its run failed.
+		hook := captureSystemLog(t)
 		session, fallback := newFallbackTestSession(t)
 		inputs, _, _ := fallbackTestValues(t)
 		fallback.SetGPURun(func(_, _ []onnxruntime.Value) error { return errCUDAOutOfMemory })
@@ -249,6 +250,10 @@ func TestCPUFallback_Run(t *testing.T) {
 		err := fallback.Run(session, inputs, []onnxruntime.Value{nil, nil})
 		assert.ErrorIs(t, err, errCUDAOutOfMemory)
 		assert.ErrorContains(t, err, "output")
+		require.Equal(t, 1, warnings(hook))
+		assert.Contains(t, hook.LastEntry().Message, "CUDA failure 2: out of memory")
+		assert.Contains(t, hook.LastEntry().Message, "cannot run it on the cpu")
+		assert.Contains(t, hook.LastEntry().Message, "output")
 	})
 	t.Run("CreationFails", func(t *testing.T) {
 		hook := captureSystemLog(t)
@@ -408,5 +413,29 @@ func TestCPUFallback_warn(t *testing.T) {
 
 		require.Equal(t, 1, warnings(hook))
 		assert.Contains(t, hook.LastEntry().Message, "cannot run it on the cpu (no host memory)")
+	})
+}
+
+func TestRunError(t *testing.T) {
+	t.Run("LibraryStatus", func(t *testing.T) {
+		assert.Equal(t, "CUDA failure 2: out of memory", runError(errCUDAOutOfMemory))
+		assert.Equal(t, "CUBLAS failure 3: the resource allocation failed", runError(errCUBLASAllocFailed))
+		assert.Equal(t, "CUDA failure 719: unspecified launch failure", runError(errCUDADeviceLost))
+		assert.Equal(t, "CUDNN failure 4000: CUDNN_STATUS_INTERNAL_ERROR", runError(errCUDNNInternal))
+	})
+	t.Run("RuntimeMessage", func(t *testing.T) {
+		// Signatures and build paths are removed, so the reason survives the length bound.
+		assert.Equal(t, "error running network: Non-zero status code returned while running Conv node. Name:'Conv_0' Status Message: Failed to allocate memory for requested buffer of size 6553600", runError(errArenaExhausted))
+	})
+	t.Run("Signatures", func(t *testing.T) {
+		// A template return type is removed with its signature, and the word before one is kept.
+		assert.Equal(t, "Status Message: the reason", runError(errors.New("Status Message: onnxruntime::Foo::Bar(int) the reason")))
+		assert.Equal(t, "failed: the reason", runError(errors.New("failed: std::conditional_t<THRW, void, onnxruntime::common::Status> onnxruntime::Call(int, const char*) [with THRW = true] the reason")))
+		// A line number is not a return type, so the build path before it is removed as well.
+		assert.Equal(t, "GEMM: Dimension mismatch", runError(errors.New("/onnxruntime_src/onnxruntime/core/providers/cpu/math/gemm_helper.h:17 onnxruntime::GemmHelper::GemmHelper(const TensorShape&, bool) GEMM: Dimension mismatch")))
+	})
+	t.Run("Plain", func(t *testing.T) {
+		assert.Equal(t, "unexpected failure", runError(errors.New("unexpected failure")))
+		assert.Equal(t, "no error", runError(nil))
 	})
 }

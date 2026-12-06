@@ -352,7 +352,7 @@ func (o *onnxEngine) Detect(fileName string, minSize int) (Faces, error) {
 
 	// Detections share the read lock and run concurrently, a few at a time on a GPU, while Close
 	// takes the write lock, so a session is never destroyed during a run and the nil check
-	// reports a closed one. A GPU run the device has no memory for runs on the CPU fallback.
+	// reports a closed one. A GPU run that fails runs again on the CPU fallback.
 	o.sessionMu.RLock()
 
 	if o.session == nil {

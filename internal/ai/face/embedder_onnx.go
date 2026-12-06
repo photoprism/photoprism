@@ -252,7 +252,7 @@ func (e *onnxEmbedder) Run(img image.Image) Embeddings {
 
 	// Runs share the read lock and may overlap, a few at a time on a GPU, since the tensors belong
 	// to this call, while Close takes the write lock, so a session is never destroyed during a run.
-	// A GPU run the device has no memory for runs on the CPU fallback.
+	// A GPU run that fails runs again on the CPU fallback.
 	e.mutex.RLock()
 
 	if e.session == nil {

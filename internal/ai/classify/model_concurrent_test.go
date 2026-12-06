@@ -301,13 +301,13 @@ func TestModelCPUFallback(t *testing.T) {
 	}
 
 	images := concurrentTestImages(t)
-	oom := errors.New("error running network: CUDA failure 2: out of memory ; GPU=0")
+	gpuErr := errors.New("error running network: CUDA failure 719: unspecified launch failure ; GPU=0")
 
-	// useFallback labels a CPU-loaded model as GPU and gives it a CPU fallback whose GPU run fails for lack of memory.
+	// useFallback labels a CPU-loaded model as GPU and gives it a CPU fallback whose GPU run fails.
 	useFallback := func(t *testing.T, model *Model) *onnx.CPUFallback {
 		t.Helper()
 		fallback := onnx.NewCPUFallback(model.modelPath, model.meta, []string{model.meta.Input.Name}, []string{model.meta.Output.Name}, onnx.SessionSettings{IntraOpThreads: 1, InterOpThreads: 1})
-		fallback.SetGPURun(func(_, _ []onnxruntime.Value) error { return oom })
+		fallback.SetGPURun(func(_, _ []onnxruntime.Value) error { return gpuErr })
 		model.mutex.Lock()
 		model.sessionProvider = onnx.ProviderCUDA
 		model.cpuFallback = fallback

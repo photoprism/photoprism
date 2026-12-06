@@ -4,6 +4,7 @@ import (
 	"errors"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
 
@@ -11,14 +12,18 @@ import (
 
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/txt"
 )
 
-// outOfMemory matches the runtime errors of an allocation that failed: CUDA error 2
-// (cudaErrorMemoryAllocation), cuBLAS status 3 (CUBLAS_STATUS_ALLOC_FAILED), the cuDNN 9 device
-// allocation status, and the runtime's memory arena when it cannot grow.
-var outOfMemory = regexp.MustCompile(`CUDA failure 2:|CUBLAS failure 3:|CUDNN_STATUS_INTERNAL_ERROR_DEVICE_ALLOCATION_FAILED|Failed to allocate memory for requested buffer of size`)
+var (
+	// libraryFailure matches the status a CUDA library reported, e.g. "CUDA failure 2: out of memory".
+	libraryFailure = regexp.MustCompile(`\b(?:CUDA|CUBLAS|CUDNN|CUFFT|CURAND|CUSPARSE|CUSOLVER|NCCL) failure \d+: [^;\n]*`)
+	// cppSignature matches a C++ function signature in a runtime error, with an optional return type,
+	// e.g. "void* ns::Type::Fn(size_t)"; a signature with nested parentheses is left as it is.
+	cppSignature = regexp.MustCompile(`(?:(?:[A-Za-z_]\w*::)*[A-Za-z_]\w*(?:<[^<>]*>)?[*&]*\s+)?(?:\w+::)+~?\w+\([^()]*\)(?:\s*\[with [^\]]*\])?\s*`)
+)
 
-// CPUFallbackWarnInterval is how often a model may log that it runs on the CPU fallback.
+// CPUFallbackWarnInterval is how often a model may log that a GPU run failed and ran on the CPU.
 const CPUFallbackWarnInterval = time.Minute
 
 // newCPUFallbackSession creates the CPU session of a fallback from the verified model file, and
@@ -39,14 +44,9 @@ var newCPUFallbackSession = func(f *CPUFallback) (*onnxruntime.DynamicAdvancedSe
 	return cfg.NewSession(f.modelPath, f.inputNames, f.outputNames, nil)
 }
 
-// IsOutOfMemory reports whether err is a run that failed because the device had no memory left.
-func IsOutOfMemory(err error) bool {
-	return err != nil && outOfMemory.MatchString(err.Error())
-}
-
 // CPUFallback runs the inputs of a GPU session again on a CPU session of the same model when the
-// device has no memory left, so the run still returns a result. The CPU session is created on
-// the first such failure and kept; the GPU session stays the one every run tries first.
+// GPU run fails, so the run still returns a result. The CPU session is created on the first
+// failure and kept; the GPU session stays the one every run tries first.
 type CPUFallback struct {
 	modelPath   string
 	info        *ModelInfo
@@ -82,8 +82,8 @@ func (f *CPUFallback) SetGPURun(run func(inputs, outputs []onnxruntime.Value) er
 	f.gpuRun = run
 }
 
-// Run runs the inputs on the session and, if f is not nil and the device has no memory left,
-// on the CPU session instead. Other errors are returned as they are. A nil f runs the session.
+// Run runs the inputs on the session and, if f is not nil and that run fails, on the CPU session
+// instead. A nil f runs the session.
 func (f *CPUFallback) Run(session *onnxruntime.DynamicAdvancedSession, inputs, outputs []onnxruntime.Value) error {
 	if f == nil {
 		return session.Run(inputs, outputs)
@@ -97,8 +97,8 @@ func (f *CPUFallback) Run(session *onnxruntime.DynamicAdvancedSession, inputs, o
 		err = session.Run(inputs, outputs)
 	}
 
-	if !IsOutOfMemory(err) {
-		return err
+	if err == nil {
+		return nil
 	}
 
 	// Held while running, so Destroy waits for a run on the CPU session in progress.
@@ -107,13 +107,13 @@ func (f *CPUFallback) Run(session *onnxruntime.DynamicAdvancedSession, inputs, o
 
 	cpu, cpuErr := f.cpuSession()
 
+	if cpuErr == nil {
+		cpuErr = cpu.Run(inputs, outputs)
+	}
+
 	f.warn(err, cpuErr)
 
 	if cpuErr != nil {
-		return errors.Join(err, cpuErr)
-	}
-
-	if cpuErr = cpu.Run(inputs, outputs); cpuErr != nil {
 		return errors.Join(err, cpuErr)
 	}
 
@@ -134,8 +134,8 @@ func (f *CPUFallback) cpuSession() (*onnxruntime.DynamicAdvancedSession, error) 
 	return f.session, f.err
 }
 
-// warn records a run the device had no memory for in the system log, at most once per
-// CPUFallbackWarnInterval, naming why the CPU session could not run it if cpuErr is set.
+// warn records a failed GPU run in the system log, naming its error, at most once per
+// CPUFallbackWarnInterval, and why the CPU could not run it either if cpuErr is set.
 func (f *CPUFallback) warn(reason, cpuErr error) {
 	f.warnMu.Lock()
 	defer f.warnMu.Unlock()
@@ -148,13 +148,29 @@ func (f *CPUFallback) warn(reason, cpuErr error) {
 	name := clean.Log(filepath.Base(f.modelPath))
 
 	if cpuErr != nil {
-		event.SystemWarn([]string{"onnx", "device has no memory left for %s (%s)", "cannot run it on the %s (%s)"},
-			name, providerError(reason), ProviderCPU, providerError(cpuErr))
+		event.SystemWarn([]string{"onnx", "%s failed on the gpu (%s)", "cannot run it on the %s (%s)"},
+			name, runError(reason), ProviderCPU, runError(cpuErr))
 		return
 	}
 
-	event.SystemWarn([]string{"onnx", "device has no memory left for %s (%s)", "running on the %s until it has"},
-		name, providerError(reason), ProviderCPU)
+	event.SystemWarn([]string{"onnx", "%s failed on the gpu (%s)", "running it on the %s"},
+		name, runError(reason), ProviderCPU)
+}
+
+// runError renders the error of a failed run for a log line: the status a CUDA library reported,
+// if any, otherwise the runtime's message without its C++ signatures and build paths.
+func runError(err error) string {
+	if err == nil {
+		return "no error"
+	}
+
+	s := err.Error()
+
+	if found := libraryFailure.FindAllString(s, -1); len(found) > 0 {
+		return txt.Shorten(strings.TrimSpace(found[len(found)-1]), providerErrorLen, txt.Ellipsis)
+	}
+
+	return providerError(errors.New(cppSignature.ReplaceAllString(s, "")))
 }
 
 // Settings returns the session settings the CPU session is created with.
