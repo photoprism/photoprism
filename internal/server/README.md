@@ -100,6 +100,9 @@ PhotoPrism can obtain and renew a certificate for the site domain from Let's Enc
 
 Token and app-password requests resolve the session even when the authenticated account
 is cached. Every request applies the credential scope and both account/client WebDAV grants.
+Outside public mode, the token of a login session is refused once its account may not sign in;
+client and app-password sessions are not affected by web login being disabled and follow the
+WebDAV account checks instead.
 GET, HEAD, and POST require download; PROPFIND requires view, or upload for an explicit
 Depth 0 probe of the target within the upload path (including its root). If neither an
 account base nor upload path is configured, only the mount root may be probed. Broader or omitted
