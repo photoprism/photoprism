@@ -278,11 +278,11 @@ func (c *Config) FaceEngineModelPath() string {
 	return detector.Path(models)
 }
 
-// FaceDetectorThreads returns the thread count for ONNX face detection.
+// FaceDetectorThreads returns the intra-op thread count of the shared face detection session.
 //
-// The automatic value divides the cores by the number of indexing workers, because detection
-// takes no lock: that many run at once, each with its own pool, so a count derived from the
-// cores alone oversubscribes the machine by exactly that factor.
+// Concurrent detections share this pool and each calling worker computes as well. The automatic value
+// divides the cores by the indexing workers, which adds little CPU when all of them detect at once and still
+// gives a detection running alone several threads.
 func (c *Config) FaceDetectorThreads() int {
 	if c == nil {
 		return 1

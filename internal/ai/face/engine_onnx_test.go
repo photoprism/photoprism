@@ -1,11 +1,16 @@
 package face
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	"os"
 	"path/filepath"
+	"reflect"
+	"runtime"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -348,5 +353,146 @@ func TestDetectorInputSize(t *testing.T) {
 		_, _, err := detectorInputSize(detector, defaultWidth, 65536)
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "exceeds")
+	})
+}
+
+// newTestONNXEngine loads the default detector, or skips the test when it is not installed.
+func newTestONNXEngine(t *testing.T, threads int) *onnxEngine {
+	t.Helper()
+
+	engine, err := NewONNXEngine(ONNXOptions{ModelPath: detectorModelPath, Threads: threads})
+	if err != nil {
+		t.Skipf("faces: skipping detector-dependent test: %s", err)
+	}
+
+	t.Cleanup(func() { _ = engine.Close() })
+
+	return engine.(*onnxEngine)
+}
+
+func TestONNXEngineDetectConcurrent(t *testing.T) {
+	t.Run("SameResults", func(t *testing.T) {
+		engine := newTestONNXEngine(t, 2)
+		fileNames, err := filepath.Glob(filepath.Join("testdata", "*.jpg"))
+		require.NoError(t, err)
+		require.NotEmpty(t, fileNames)
+
+		expected := make(map[string]Faces, len(fileNames))
+		for _, fileName := range fileNames {
+			faces, detectErr := engine.Detect(fileName, 20)
+			require.NoError(t, detectErr, fileName)
+			expected[fileName] = faces
+		}
+
+		var wg sync.WaitGroup
+		results := make(chan error, len(fileNames)*2)
+		for pass := 0; pass < 2; pass++ {
+			for _, fileName := range fileNames {
+				wg.Add(1)
+				go func(fileName string) {
+					defer wg.Done()
+					faces, detectErr := engine.Detect(fileName, 20)
+					switch {
+					case detectErr != nil:
+						results <- fmt.Errorf("%s: %w", fileName, detectErr)
+					case !reflect.DeepEqual(expected[fileName], faces):
+						results <- fmt.Errorf("%s: concurrent result differs", fileName)
+					}
+				}(fileName)
+			}
+		}
+		wg.Wait()
+		close(results)
+
+		for detectErr := range results {
+			assert.NoError(t, detectErr)
+		}
+	})
+	t.Run("SharedLock", func(t *testing.T) {
+		// A detection does not wait for another one, so it completes while a reader holds the lock.
+		engine := newTestONNXEngine(t, 1)
+		fileName := filepath.Join("testdata", "1.jpg")
+
+		engine.sessionMu.RLock()
+		done := make(chan error, 1)
+		go func() {
+			_, detectErr := engine.Detect(fileName, 20)
+			done <- detectErr
+		}()
+
+		select {
+		case detectErr := <-done:
+			engine.sessionMu.RUnlock()
+			assert.NoError(t, detectErr)
+		case <-time.After(30 * time.Second):
+			engine.sessionMu.RUnlock()
+			<-done
+			t.Fatal("detection waited for another reader")
+		}
+	})
+	t.Run("CloseWaitsForRuns", func(t *testing.T) {
+		// A run in progress holds the read lock, so Close must not destroy the session before it ends.
+		engine := newTestONNXEngine(t, 1)
+
+		engine.sessionMu.RLock()
+		closed := make(chan error, 1)
+		go func() { closed <- engine.Close() }()
+
+		// TryRLock fails only once a writer waits, so this proves Close is blocked behind the held run.
+		deadline := time.Now().Add(10 * time.Second)
+		for engine.sessionMu.TryRLock() {
+			engine.sessionMu.RUnlock()
+			if time.Now().After(deadline) {
+				engine.sessionMu.RUnlock()
+				<-closed
+				t.Fatal("close did not wait for the run in progress")
+			}
+			runtime.Gosched()
+		}
+
+		engine.sessionMu.RUnlock()
+		require.NoError(t, <-closed)
+
+		_, err := engine.Detect(filepath.Join("testdata", "1.jpg"), 20)
+		assert.ErrorContains(t, err, "closed while detecting")
+	})
+	t.Run("CloseWhileDetecting", func(t *testing.T) {
+		engine := newTestONNXEngine(t, 1)
+		fileName := filepath.Join("testdata", "1.jpg")
+
+		var wg sync.WaitGroup
+		started := make(chan struct{}, 4)
+		errs := make(chan error, 64)
+		for i := 0; i < 4; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				for j := 0; j < 8; j++ {
+					_, detectErr := engine.Detect(fileName, 20)
+					if j == 0 {
+						started <- struct{}{}
+					}
+					if detectErr != nil {
+						errs <- detectErr
+						return
+					}
+				}
+			}()
+		}
+
+		for i := 0; i < 4; i++ {
+			<-started
+		}
+
+		require.NoError(t, engine.Close())
+		wg.Wait()
+		close(errs)
+
+		for detectErr := range errs {
+			assert.ErrorContains(t, detectErr, "closed while detecting")
+		}
+
+		_, err := engine.Detect(fileName, 20)
+		assert.ErrorContains(t, err, "closed while detecting")
 	})
 }

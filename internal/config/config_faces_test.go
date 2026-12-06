@@ -400,7 +400,7 @@ func TestConfig_FaceEngineRunType(t *testing.T) {
 
 func TestConfig_FaceDetectorThreads(t *testing.T) {
 	t.Run("SharedWithIndexWorkers", func(t *testing.T) {
-		// Detection takes no lock, so one pool of this size runs per indexing worker.
+		// Concurrent detections share one pool of this size; the default divides the cores by the workers.
 		c := NewConfig(CliTestContext())
 		expected := max(runtime.NumCPU()/max(c.IndexWorkers(), 1), 1)
 		assert.Equal(t, expected, c.FaceDetectorThreads())
