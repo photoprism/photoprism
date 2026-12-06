@@ -36,7 +36,8 @@ type Model struct {
 	disabled          bool
 	mean              [onnx.Channels]float32
 	scales            [onnx.Channels]float32
-	mutex             sync.Mutex
+	closed            bool
+	mutex             sync.RWMutex
 }
 
 // Settings contains the artifact, preprocessing, and output semantics for a detector.
@@ -105,6 +106,8 @@ func (m *Model) Close() error {
 	}
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
+	// A closed model does not load again, so later runs report the close.
+	m.closed = true
 	if m.session == nil {
 		return nil
 	}
@@ -181,8 +184,8 @@ func (m *Model) ModelLoaded() bool {
 	if m == nil {
 		return false
 	}
-	m.mutex.Lock()
-	defer m.mutex.Unlock()
+	m.mutex.RLock()
+	defer m.mutex.RUnlock()
 	return m.session != nil
 }
 
@@ -209,13 +212,14 @@ func (m *Model) infer(data []byte) (float32, error) {
 		}
 	}()
 	outputs := []onnxruntime.Value{nil}
-	m.mutex.Lock()
+	// Runs share the read lock and run concurrently, while Close and loading take the write lock.
+	m.mutex.RLock()
 	if m.session == nil {
-		m.mutex.Unlock()
+		m.mutex.RUnlock()
 		return 0, fmt.Errorf("nsfw: model was closed while running")
 	}
 	err = m.session.Run([]onnxruntime.Value{inputTensor}, outputs)
-	m.mutex.Unlock()
+	m.mutex.RUnlock()
 	defer func() {
 		if outputs[0] != nil {
 			if destroyErr := outputs[0].Destroy(); destroyErr != nil {
@@ -285,11 +289,22 @@ func (m *Model) reduceOutput(values []float32) (float32, error) {
 	return score, nil
 }
 
-// loadModel initializes and validates the ONNX graph exactly once.
+// loadModel initializes and validates the ONNX graph once, and refuses after Close.
 func (m *Model) loadModel() error {
+	// A loaded model is checked under the read lock, so runs in progress do not block the next one.
+	m.mutex.RLock()
+	loaded, closed := m.session != nil || m.disabled, m.closed
+	m.mutex.RUnlock()
+	if closed {
+		return fmt.Errorf("nsfw: model is closed")
+	} else if loaded {
+		return nil
+	}
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
-	if m.session != nil || m.disabled {
+	if m.closed {
+		return fmt.Errorf("nsfw: model is closed")
+	} else if m.session != nil || m.disabled {
 		return nil
 	}
 	if m.modelPath == "" {

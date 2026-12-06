@@ -1138,11 +1138,10 @@ func (c *Config) FaceModelDims() int {
 	return 0
 }
 
-// FaceModelThreads returns the thread count for face embedding inference.
+// FaceModelThreads returns the intra-op thread count of the shared face embedding session.
 //
-// Embeddings are generated one at a time behind the model session lock, so unlike
-// detection there is one session in total rather than one per indexing worker, and the
-// count is not divided among them.
+// Embeddings run concurrently on that one session and share its pool; unlike the detector
+// default, half the cores is not divided among the indexing workers.
 func (c *Config) FaceModelThreads() int {
 	if c == nil {
 		return 1

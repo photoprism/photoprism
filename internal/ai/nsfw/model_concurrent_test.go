@@ -1,0 +1,189 @@
+package nsfw
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/photoprism/photoprism/internal/ai/onnx"
+	"github.com/photoprism/photoprism/pkg/fs"
+)
+
+// requireDefaultModel loads the default detector, or skips the test when it is not installed.
+func requireDefaultModel(t *testing.T) *Model {
+	t.Helper()
+
+	model := NewRegisteredModel(testModelsPath, DefaultModelName(), onnx.DefaultProvider, false)
+	if model == nil || !fs.FileExists(model.modelPath) {
+		t.Skip("nsfw: default ONNX model is not installed")
+	}
+
+	require.NoError(t, model.Init())
+
+	return model
+}
+
+// concurrentTestImages reads the test images the concurrency tests score.
+func concurrentTestImages(t *testing.T) [][]byte {
+	t.Helper()
+
+	var images [][]byte
+
+	for _, name := range []string{"cat_brown.jpg", "beach_sand.jpg", "dog.jpg", "art.jpg", "architecture.jpg"} {
+		data, err := os.ReadFile(filepath.Join("testdata", name)) //nolint:gosec // bundled test fixture
+		require.NoError(t, err)
+		images = append(images, data)
+	}
+
+	return images
+}
+
+func TestModelConcurrentRuns(t *testing.T) {
+	images := concurrentTestImages(t)
+
+	t.Run("SameResults", func(t *testing.T) {
+		model := requireDefaultModel(t)
+		t.Cleanup(func() { _ = model.Close() })
+
+		expected := make([]Result, len(images))
+		for i, data := range images {
+			result, err := model.Run(data, 0.75)
+			require.NoError(t, err)
+			expected[i] = result
+		}
+
+		var wg sync.WaitGroup
+		errs := make(chan error, 14*len(images))
+		for w := 0; w < 14; w++ {
+			wg.Add(1)
+			go func(w int) {
+				defer wg.Done()
+				for i := range images {
+					index := (i + w) % len(images)
+					result, err := model.Run(images[index], 0.75)
+					switch {
+					case err != nil:
+						errs <- err
+					case result != expected[index]:
+						errs <- fmt.Errorf("image %d: concurrent result %+v differs from %+v", index, result, expected[index])
+					}
+				}
+			}(w)
+		}
+		wg.Wait()
+		close(errs)
+
+		for err := range errs {
+			assert.NoError(t, err)
+		}
+	})
+	t.Run("SharedLock", func(t *testing.T) {
+		// A run does not wait for another one, so it completes while a reader holds the lock.
+		model := requireDefaultModel(t)
+		t.Cleanup(func() { _ = model.Close() })
+		_, err := model.Run(images[0], 0.75)
+		require.NoError(t, err)
+
+		model.mutex.RLock()
+		done := make(chan error, 1)
+		go func() {
+			_, runErr := model.Run(images[0], 0.75)
+			done <- runErr
+		}()
+
+		select {
+		case runErr := <-done:
+			model.mutex.RUnlock()
+			assert.NoError(t, runErr)
+		case <-time.After(30 * time.Second):
+			model.mutex.RUnlock()
+			<-done
+			t.Fatal("run waited for another reader")
+		}
+	})
+	t.Run("CloseWhileRunning", func(t *testing.T) {
+		// Runs in flight finish or report the close, and later runs report it too.
+		model := requireDefaultModel(t)
+		t.Cleanup(func() { _ = model.Close() })
+
+		var wg sync.WaitGroup
+		stop := make(chan struct{})
+		started := make(chan struct{}, 8)
+		errs := make(chan error, 1024)
+		for i := 0; i < 8; i++ {
+			wg.Add(1)
+			go func(i int) {
+				defer wg.Done()
+				for j := 0; ; j++ {
+					select {
+					case <-stop:
+						return
+					default:
+					}
+					_, err := model.Run(images[(i+j)%len(images)], 0.75)
+					if j == 0 {
+						started <- struct{}{}
+					}
+					if err != nil {
+						select {
+						case errs <- err:
+						default:
+						}
+					}
+				}
+			}(i)
+		}
+
+		for i := 0; i < 8; i++ {
+			<-started
+		}
+
+		err := model.Close()
+		close(stop)
+		wg.Wait()
+		require.NoError(t, err)
+		close(errs)
+
+		for runErr := range errs {
+			assert.ErrorContains(t, runErr, "closed")
+		}
+
+		_, err = model.Run(images[0], 0.75)
+		assert.ErrorContains(t, err, "model is closed")
+	})
+	t.Run("CloseWaitsForRuns", func(t *testing.T) {
+		model := requireDefaultModel(t)
+		_, err := model.Run(images[0], 0.75)
+		require.NoError(t, err)
+
+		model.mutex.RLock()
+		closed := make(chan error, 1)
+		go func() { closed <- model.Close() }()
+
+		// TryRLock fails only once a writer waits, so this proves Close is blocked behind the held run.
+		deadline := time.Now().Add(10 * time.Second)
+		for model.mutex.TryRLock() {
+			model.mutex.RUnlock()
+			if time.Now().After(deadline) {
+				model.mutex.RUnlock()
+				<-closed
+				t.Fatal("close did not wait for the run in progress")
+			}
+			runtime.Gosched()
+		}
+
+		model.mutex.RUnlock()
+		require.NoError(t, <-closed)
+		assert.False(t, model.ModelLoaded())
+
+		_, err = model.Run(images[0], 0.75)
+		assert.ErrorContains(t, err, "model is closed")
+	})
+}

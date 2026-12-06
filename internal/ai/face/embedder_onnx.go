@@ -27,7 +27,7 @@ type onnxEmbedder struct {
 	height     int
 	dims       int
 	provider   onnx.Provider
-	mutex      sync.Mutex
+	mutex      sync.RWMutex
 }
 
 // NewONNXEmbedder loads an ONNX face embedding model and returns it as an Embedder.
@@ -237,21 +237,19 @@ func (e *onnxEmbedder) Run(img image.Image) Embeddings {
 		}
 	}()
 
-	// ONNX Runtime sessions are not documented as safe for concurrent Run calls with
-	// preallocated outputs, and indexing workers share a single embedder instance.
-	// Reconfiguring the embedder closes this session while workers may still hold it,
-	// so the nil check must happen under the lock that Close takes.
-	e.mutex.Lock()
+	// Runs share the read lock and may overlap, since the tensors belong to this call, while
+	// Close takes the write lock, so a session is never destroyed during a run.
+	e.mutex.RLock()
 
 	if e.session == nil {
-		e.mutex.Unlock()
+		e.mutex.RUnlock()
 		log.Warnf("faces: %s was closed while generating embeddings", clean.Log(e.model.Name))
 
 		return nil
 	}
 
 	err = e.session.Run([]onnxruntime.Value{inputTensor}, []onnxruntime.Value{outputTensor})
-	e.mutex.Unlock()
+	e.mutex.RUnlock()
 
 	if err != nil {
 		log.Errorf("faces: run embedding session: %s", err)
