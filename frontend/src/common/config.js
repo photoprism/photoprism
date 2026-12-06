@@ -678,10 +678,9 @@ export default class Config {
             return defaultRoute;
           case "albums":
             return features.albums ? startPage : defaultRoute;
-          case "photos":
-            return features.albums ? startPage : defaultRoute;
+          case "media":
           case "videos":
-            return features.library ? startPage : defaultRoute;
+            return features.videos ? startPage : defaultRoute;
           case "people":
             return features.people && features.edit ? startPage : defaultRoute;
           case "favorites":

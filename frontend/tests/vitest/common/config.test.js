@@ -385,6 +385,70 @@ describe("common/config", () => {
     expect(cfg.getDefaultRoute()).toBe("browse");
   });
 
+  describe("getDefaultRoute with a start page", () => {
+    // startPageConfig returns a config for a user who may update settings, with the start page, features, and ACL.
+    const startPageConfig = (startPage, features = {}, acl = {}) => {
+      const cfg = createTestConfig();
+      const settings = JSON.parse(JSON.stringify(cfg.getSettings()));
+      settings.ui = { ...settings.ui, startPage };
+      settings.features = { ...settings.features, search: true, ...features };
+      cfg.set("settings", settings);
+      cfg.set("acl", {
+        photos: { full_access: false, access_library: true },
+        albums: { full_access: false, view: true },
+        settings: { full_access: false, update: true },
+        ...acl,
+      });
+      return cfg;
+    };
+
+    it.each([
+      ["browse", {}, "browse"],
+      ["albums", { albums: true }, "albums"],
+      ["media", { videos: true }, "media"],
+      ["videos", { videos: true }, "videos"],
+      ["people", { people: true, edit: true }, "people"],
+      ["favorites", { favorites: true }, "favorites"],
+      ["places", { places: true }, "places"],
+      ["calendar", { calendar: true }, "calendar"],
+      ["moments", { moments: true }, "moments"],
+      ["labels", { labels: true }, "labels"],
+      ["folders", { folders: true }, "folders"],
+      ["settings", { settings: true }, "settings"],
+    ])("opens the %s start page when its feature is enabled", (startPage, features, route) => {
+      expect(startPageConfig(startPage, features).getDefaultRoute()).toBe(route);
+    });
+
+    it.each([
+      ["albums", { albums: false }],
+      ["media", { videos: false }],
+      ["videos", { videos: false, library: true }],
+      ["people", { people: true, edit: false }],
+      ["favorites", { favorites: false }],
+      ["places", { places: false }],
+      ["calendar", { calendar: false }],
+      ["moments", { moments: false }],
+      ["labels", { labels: false }],
+      ["folders", { folders: false }],
+    ])("falls back to the default route for %s when its feature is disabled", (startPage, features) => {
+      expect(startPageConfig(startPage, features).getDefaultRoute()).toBe("browse");
+    });
+
+    it("ignores the start page if the session may not update settings", () => {
+      expect(startPageConfig("media", { videos: true }, { settings: { full_access: false, update: false } }).getDefaultRoute()).toBe("browse");
+    });
+
+    it("opens the start page instead of albums for a session without library access", () => {
+      const acl = { photos: { full_access: false, access_library: false } };
+      expect(startPageConfig("default", { videos: true, albums: true }, acl).getDefaultRoute()).toBe("albums");
+      expect(startPageConfig("media", { videos: true, albums: true }, acl).getDefaultRoute()).toBe("media");
+    });
+
+    it("falls back to the default route for an unknown start page", () => {
+      expect(startPageConfig("photos", { albums: true }).getDefaultRoute()).toBe("browse");
+    });
+  });
+
   it("should return language locale", () => {
     const cfg = new Config(new StorageShim(), Object.assign({}, window.__CONFIG__));
     expect(cfg.getLanguageLocale()).toBe("en");

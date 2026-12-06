@@ -332,9 +332,11 @@ describe("options/options", () => {
       videos: true,
     };
     let pages = StartPages(features);
-    expect(pages.length).toBe(13);
-    expect(pages[5].value).toBe("people");
-    expect(pages[5].props.disabled).toBe(false);
+    expect(pages.length).toBe(12);
+    expect(pages.map((p) => p.value)).toContain("media");
+    expect(pages.map((p) => p.value)).not.toContain("videos");
+    expect(pages[4].value).toBe("people");
+    expect(pages[4].props.disabled).toBe(false);
     expect(pages[pages.length - 1].value).toBe("settings");
     expect(pages[pages.length - 1].props.disabled).toBe(false);
     features = {
@@ -344,9 +346,12 @@ describe("options/options", () => {
       settings: false,
     };
     pages = StartPages(features);
-    expect(pages.length).toBe(13);
-    expect(pages[5].value).toBe("people");
-    expect(pages[5].props.disabled).toBe(true);
+    expect(pages.length).toBe(12);
+    expect(pages[4].value).toBe("people");
+    expect(pages[4].props.disabled).toBe(true);
+    expect(pages.find((p) => p.value === "media").props.disabled).toBe(false);
+    pages = StartPages({ ...features, videos: false });
+    expect(pages.find((p) => p.value === "media").props.disabled).toBe(true);
     expect(pages[pages.length - 1].value).toBe("settings");
     expect(pages[pages.length - 1].props.disabled).toBe(true);
   });
