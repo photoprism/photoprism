@@ -9,6 +9,12 @@ import (
 	"github.com/photoprism/photoprism/pkg/authn"
 )
 
+// Descriptions that explain which credentials a change of the account ends.
+const (
+	UserPasswordDescription = "Changing the password ends the account's login sessions and connected apps; app passwords and client access tokens stay valid."
+	UsersModDescription     = "Changing the password or access settings ends the account's login sessions and connected apps; app passwords and client access tokens stay valid."
+)
+
 // Usage hints for the user management subcommands.
 const (
 	UserNameUsage       = "full `NAME` for display in the interface"

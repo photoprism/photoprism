@@ -20,9 +20,10 @@ import (
 
 // PasswdCommand configures the command name, flags, and action.
 var PasswdCommand = &cli.Command{
-	Name:      "passwd",
-	Usage:     "Changes the local account password of a registered user",
-	ArgsUsage: "[username]",
+	Name:        "passwd",
+	Usage:       "Changes the local account password of a registered user",
+	Description: UserPasswordDescription,
+	ArgsUsage:   "[username]",
 	Flags: []cli.Flag{
 		&cli.BoolFlag{
 			Name:    "show",
@@ -80,7 +81,7 @@ func passwdAction(ctx *cli.Context) error {
 			return err
 		}
 
-		// Revoke login sessions, but not app passwords or client access tokens.
+		// Revoke login sessions and connected apps, but not app passwords or client access tokens.
 		m.RevokeDerivedSessions(nil)
 		log.Infof("password for %s has been removed", clean.Log(m.Username()))
 
@@ -108,7 +109,7 @@ func passwdAction(ctx *cli.Context) error {
 		return err
 	}
 
-	// Revoke login sessions, but not app passwords or client access tokens.
+	// Revoke login sessions and connected apps, but not app passwords or client access tokens.
 	m.RevokeDerivedSessions(nil)
 
 	// Show bcrypt password hash?

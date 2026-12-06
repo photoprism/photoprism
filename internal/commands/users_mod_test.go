@@ -13,6 +13,9 @@ import (
 )
 
 func TestUsersModCommand(t *testing.T) {
+	t.Run("Description", func(t *testing.T) {
+		assert.Equal(t, UsersModDescription, UsersModCommand.Description)
+	})
 	t.Run("ModNotExistingUser", func(t *testing.T) {
 		// Run command with test context.
 		output, err := RunWithTestContext(UsersModCommand, []string{"mod", "--name=New", "--email=new@test.de", "uqxqg7i1kperxxx0"})

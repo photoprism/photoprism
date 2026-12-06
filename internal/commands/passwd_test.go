@@ -8,10 +8,14 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/authn"
+	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/time/unix"
 )
 
 func TestPasswdCommand(t *testing.T) {
+	t.Run("Description", func(t *testing.T) {
+		assert.Equal(t, UserPasswordDescription, PasswdCommand.Description)
+	})
 	t.Run("UserNotFound", func(t *testing.T) {
 		// Run command with test context.
 		output, err := RunWithTestContext(PasswdCommand, []string{"passwd", "--show", "mila"})
@@ -60,14 +64,25 @@ func TestPasswdCommand(t *testing.T) {
 		require.NoError(t, login.Create())
 		app, err := entity.AddClientSession("Passwd Change Test", unix.Day, "*", authn.GrantPassword, m)
 		require.NoError(t, err)
+		token := entity.NewSession(unix.Day, 0).SetUser(m)
+		token.SetProvider(authn.ProviderClient)
+		token.SetMethod(authn.MethodOAuth2)
+		require.NoError(t, token.Create())
+		grant := &entity.Grant{UserUID: m.UserUID, ClientID: "https://app.example.com/", RefreshHash: rnd.Base36(32)}
+		require.NoError(t, grant.Create())
+		t.Cleanup(func() { entity.DeleteUserGrants(m.UserUID) })
 
 		_, err = RunWithTestContext(PasswdCommand, []string{"passwd", "passwd-change"})
 		require.NoError(t, err)
 		assert.False(t, entity.FindPassword(m.UserUID).Invalid("changed1234"))
 
+		// Login sessions and connected apps end; app passwords and client access tokens stay valid.
 		_, err = entity.FindSession(login.ID)
 		assert.Error(t, err)
+		assert.Nil(t, entity.FindGrant(grant.GrantUID))
 		_, err = entity.FindSession(app.ID)
+		assert.NoError(t, err)
+		_, err = entity.FindSession(token.ID)
 		assert.NoError(t, err)
 	})
 	t.Run("PasswordsDoNotMatch", func(t *testing.T) {
