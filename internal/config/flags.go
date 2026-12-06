@@ -1424,7 +1424,7 @@ var Flags = CliFlags{
 		DocDefault: face.DefaultDetectorName()}, {
 		Flag: &cli.IntFlag{
 			Name:    "face-detector-threads",
-			Usage:   "face detection thread `COUNT` per indexing worker, derived from the CPU cores when unset",
+			Usage:   "intra-op thread `COUNT` of the shared face detection session, derived from the CPU cores and indexing workers when unset",
 			EnvVars: EnvVars("FACE_DETECTOR_THREADS"),
 		}, DocDefault: "auto"}, {
 		Flag: &cli.IntFlag{
