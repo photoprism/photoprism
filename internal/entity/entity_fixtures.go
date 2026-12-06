@@ -67,6 +67,8 @@ func ResetTestFixtures() {
 
 	Entities.Truncate(Db())
 
+	FlushCaches() // Have to flush the cache here or it can prevent the default fixtures from being recreated by FirstOrCreatexxxxx.
+
 	CreateDefaultFixtures()
 
 	CreateTestFixtures()
@@ -158,8 +160,9 @@ func ValidateFixtures(t *testing.T) {
 
 			var cameraDBFixtures []Camera
 			cameraFixtures := slices.Collect(maps.Values(CameraFixtures))
-			require.NoError(t, UnscopedDb().Where("id in (1)").Find(&cameraDBFixtures).Error)
-			cameraFixtures = append(cameraFixtures, cameraDBFixtures...)
+			unknownCamera := UnknownCamera
+			unknownCamera.ID = 1
+			cameraFixtures = append(cameraFixtures, unknownCamera)
 			require.NoError(t, UnscopedDb().Find(&cameraDBFixtures).Error)
 			assert.Equal(t, len(cameraFixtures), len(cameraDBFixtures), "Number of DB Cameras is wrong")
 			if validateFixture(t, "Camera", cameraFixtures, cameraDBFixtures) {
@@ -168,8 +171,9 @@ func ValidateFixtures(t *testing.T) {
 
 			var countryDBFixtures []Country
 			countryFixtures := slices.Collect(maps.Values(CountryFixtures))
-			require.NoError(t, UnscopedDb().Where("id = 'zz'").Find(&countryDBFixtures).Error)
-			countryFixtures = append(countryFixtures, countryDBFixtures...)
+			unknownCountry := UnknownCountry
+			unknownCountry.New = false
+			countryFixtures = append(countryFixtures, unknownCountry)
 			require.NoError(t, UnscopedDb().Find(&countryDBFixtures).Error)
 			assert.Equal(t, len(countryFixtures), len(countryDBFixtures), "Number of DB Countrys is wrong")
 			if validateFixture(t, "Country", countryFixtures, countryDBFixtures) {
@@ -256,8 +260,9 @@ func ValidateFixtures(t *testing.T) {
 
 			var lensDBFixtures []Lens
 			lensFixtures := slices.Collect(maps.Values(LensFixtures))
-			require.NoError(t, UnscopedDb().Where("id = 1").Find(&lensDBFixtures).Error)
-			lensFixtures = append(lensFixtures, lensDBFixtures...)
+			unknownLens := UnknownLens
+			unknownLens.ID = 1
+			lensFixtures = append(lensFixtures, unknownLens)
 			require.NoError(t, UnscopedDb().Find(&lensDBFixtures).Error)
 			assert.Equal(t, len(lensFixtures), len(lensDBFixtures), "Number of DB Lenss is wrong")
 			if validateFixture(t, "Lens", lensFixtures, lensDBFixtures) {
@@ -334,8 +339,7 @@ func ValidateFixtures(t *testing.T) {
 
 			var placeDBFixtures []Place
 			placeFixtures := slices.Collect(maps.Values(PlaceFixtures))
-			require.NoError(t, UnscopedDb().Where("id = 'zz'").Find(&placeDBFixtures).Error)
-			placeFixtures = append(placeFixtures, placeDBFixtures...)
+			placeFixtures = append(placeFixtures, UnknownPlace)
 			require.NoError(t, UnscopedDb().Find(&placeDBFixtures).Error)
 			assert.Equal(t, len(placeFixtures), len(placeDBFixtures), "Number of DB Places is wrong")
 			if validateFixture(t, "Place", placeFixtures, placeDBFixtures) {
