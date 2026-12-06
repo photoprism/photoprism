@@ -14,6 +14,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	httpclient "github.com/photoprism/photoprism/pkg/http/client"
 )
 
 func TestParseCIDRs(t *testing.T) {
@@ -282,13 +284,13 @@ func TestNewHTTPClient_Redirects(t *testing.T) {
 	client := NewHTTPClient(5*time.Second, nil)
 
 	t.Run("Followed", func(t *testing.T) {
-		resp, err := client.Get(server.URL + "/hop/" + strconv.Itoa(maxRedirects-1))
+		resp, err := client.Get(server.URL + "/hop/" + strconv.Itoa(httpclient.MaxRedirects-1))
 		require.NoError(t, err)
 		_ = resp.Body.Close()
 		assert.Equal(t, http.StatusNoContent, resp.StatusCode)
 	})
 	t.Run("Stopped", func(t *testing.T) {
-		resp, err := client.Get(server.URL + "/hop/" + strconv.Itoa(maxRedirects))
+		resp, err := client.Get(server.URL + "/hop/" + strconv.Itoa(httpclient.MaxRedirects))
 		if resp != nil {
 			_ = resp.Body.Close()
 		}

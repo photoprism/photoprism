@@ -15,6 +15,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/photoprism/photoprism/pkg/http/client"
 )
 
 // stubLookup replaces the host name lookup for the duration of the test.
@@ -169,14 +171,14 @@ func TestCheckRedirect(t *testing.T) {
 		assert.NoError(t, checkRedirect(true)(newRequest(t, "http://127.0.0.1/"), []*http.Request{first}))
 	})
 	t.Run("Limit", func(t *testing.T) {
-		via := make([]*http.Request, maxRedirects-1)
+		via := make([]*http.Request, client.MaxRedirects-1)
 		for i := range via {
 			via[i] = first
 		}
 		assert.NoError(t, checkRedirect(true)(newRequest(t, "http://127.0.0.1/"), via))
 	})
 	t.Run("TooMany", func(t *testing.T) {
-		via := make([]*http.Request, maxRedirects)
+		via := make([]*http.Request, client.MaxRedirects)
 		for i := range via {
 			via[i] = first
 		}

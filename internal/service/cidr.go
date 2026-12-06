@@ -10,12 +10,11 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/photoprism/photoprism/pkg/http/client"
 )
 
 var errServiceHostNotAllowed = errors.New("service host is not allowed by services-cidr")
-
-// maxRedirects is the number of requests after which a service client stops following redirects.
-const maxRedirects = 10
 
 // metadataAddrs lists the instance metadata, credential and host agent endpoints of cloud platforms.
 var metadataAddrs = map[netip.Addr]struct{}{
@@ -207,8 +206,8 @@ func NewHTTPClient(timeout time.Duration, cidrs []*net.IPNet) *http.Client {
 			},
 		},
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= maxRedirects {
-				return fmt.Errorf("stopped after %d redirects", maxRedirects)
+			if err := client.LimitRedirects(via); err != nil {
+				return err
 			}
 
 			return ValidateURLHost(req.URL, cidrs, 5*time.Second)
