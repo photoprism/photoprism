@@ -47,8 +47,8 @@ func (h *uploadBusyHook) Fire(entry *logrus.Entry) error {
 	return nil
 }
 
-// uploadProcessingWaitsForWorker returns how many processing requests are blocked waiting for a free slot,
-// or for the lock of a batch whose name shares its slot with one that is waiting.
+// uploadProcessingWaitsForWorker returns how many processing requests are blocked waiting for a free slot or
+// for the lock of their batch.
 func uploadProcessingWaitsForWorker() (n int) {
 	buf := make([]byte, 8<<20)
 	stacks := string(buf[:runtime.Stack(buf, true)])

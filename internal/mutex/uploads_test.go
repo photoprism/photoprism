@@ -2,6 +2,8 @@ package mutex
 
 import (
 	"fmt"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -23,7 +25,12 @@ func uploadLockState() (exclusive, shared bool) {
 // uploadBatchLockState reports whether processing could take the lock of the batch name and whether a
 // request could share it.
 func uploadBatchLockState(batch string) (exclusive, shared bool) {
-	lock := &uploadBatchLocks[uploadRecordSlot(batch)]
+	uploadBatchLocks.Lock()
+	lock := uploadBatchLocks.locks[strings.ToLower(batch)]
+	uploadBatchLocks.Unlock()
+	if lock == nil {
+		return true, true
+	}
 	if exclusive = lock.TryLock(); exclusive {
 		lock.Unlock()
 	}
@@ -186,13 +193,13 @@ func TestUploadProcessingWaits(t *testing.T) {
 	})
 	t.Run("LockOrder", func(t *testing.T) {
 		// Only the batch lock is held, so processing holds the lifecycle lock while it waits for it.
-		lock := &uploadBatchLocks[uploadRecordSlot("batch")]
+		lock := acquireUploadBatchLock("batch")
 		lock.RLock()
 		var released bool
 		release := func() {
 			if !released {
 				released = true
-				lock.RUnlock()
+				releaseUploadBatchLock("batch").RUnlock()
 			}
 		}
 		done := make(chan struct{})
@@ -244,6 +251,185 @@ func TestUploadProcessingWaits(t *testing.T) {
 		assert.False(t, exclusive, "names of the same folder must share a lock")
 		EndUploadRequest("Batch")
 	})
+}
+
+// sameRecordBatch returns a batch name other than the given one whose record is the same.
+func sameRecordBatch(t *testing.T, batch string) string {
+	t.Helper()
+	for i := range 100000 {
+		if other := fmt.Sprintf("same%d", i); uploadRecordSlot(other) == uploadRecordSlot(batch) && !strings.EqualFold(other, batch) {
+			return other
+		}
+	}
+	require.FailNow(t, "no batch name with the same record")
+	return ""
+}
+
+// TestUploadBatchLocks verifies that each batch name has a lock of its own that is removed after its last
+// request, so queued processing of one batch never blocks requests of another.
+func TestUploadBatchLocks(t *testing.T) {
+	t.Run("SameRecord", func(t *testing.T) {
+		other := sameRecordBatch(t, "batch")
+		BeginUploadProcessing("batch")
+		done := make(chan struct{})
+		// Lets the request finish if the assertion below fails.
+		t.Cleanup(func() {
+			EndUploadProcessing("batch")
+			<-done
+		})
+		go func() {
+			BeginUploadRequest(other)
+			EndUploadRequest(other)
+			close(done)
+		}()
+		select {
+		case <-done:
+		case <-time.After(10 * time.Second):
+			t.Fatal("a request must not wait for processing of a batch that only shares its record")
+		}
+	})
+	t.Run("QueuedProcessing", func(t *testing.T) {
+		const queued = 20
+		other := sameRecordBatch(t, "batch")
+		BeginUploadRequest("batch")
+		var once sync.Once
+		endRequest := func() { once.Do(func() { EndUploadRequest("batch") }) }
+		var wg sync.WaitGroup
+		// Lets the queued requests finish if an assertion below fails.
+		t.Cleanup(func() {
+			endRequest()
+			wg.Wait()
+		})
+		for range queued {
+			wg.Go(func() {
+				BeginUploadProcessing("batch")
+				EndUploadProcessing("batch")
+			})
+		}
+		require.Eventually(t, func() bool {
+			uploadBatchLocks.Lock()
+			defer uploadBatchLocks.Unlock()
+			lock := uploadBatchLocks.locks["batch"]
+			return lock != nil && lock.refs == queued+1
+		}, 10*time.Second, time.Millisecond, "processing requests must wait for the running request")
+		for _, name := range []string{other, otherUploadBatch(t, "batch")} {
+			done := make(chan struct{})
+			go func() {
+				BeginUploadRequest(name)
+				EndUploadRequest(name)
+				close(done)
+			}()
+			select {
+			case <-done:
+			case <-time.After(10 * time.Second):
+				t.Fatalf("a request of %s must not wait for queued processing of another batch", name)
+			}
+		}
+		endRequest()
+		wg.Wait()
+		assert.Zero(t, uploadBatchLockCount(), "locks must be removed after use")
+	})
+	t.Run("RequestWaitsForQueuedProcessing", func(t *testing.T) {
+		BeginUploadRequest("batch")
+		processing := make(chan struct{})
+		processed := make(chan struct{})
+		go func() {
+			BeginUploadProcessing("batch")
+			close(processing)
+			<-processed
+			EndUploadProcessing("batch")
+		}()
+		require.Eventually(t, func() bool { exclusive, shared := uploadBatchLockState("batch"); return !exclusive && !shared }, 10*time.Second, time.Millisecond, "processing must wait for the running request")
+		EndUploadRequest("batch")
+		<-processing
+		requested := make(chan struct{})
+		go func() {
+			BeginUploadRequest("batch")
+			close(requested)
+			EndUploadRequest("batch")
+		}()
+		select {
+		case <-requested:
+			t.Error("a new request must wait for processing of its batch")
+		case <-time.After(50 * time.Millisecond):
+		}
+		close(processed)
+		select {
+		case <-requested:
+		case <-time.After(10 * time.Second):
+			t.Fatal("the request must start once processing ended")
+		}
+		require.Eventually(t, func() bool { return uploadBatchLockCount() == 0 }, 10*time.Second, time.Millisecond, "the lock must be removed after use")
+	})
+	t.Run("ProcessingTwice", func(t *testing.T) {
+		BeginUploadProcessing("batch")
+		started := make(chan struct{})
+		go func() {
+			BeginUploadProcessing("batch")
+			close(started)
+			EndUploadProcessing("batch")
+		}()
+		require.Eventually(t, func() bool {
+			uploadBatchLocks.Lock()
+			defer uploadBatchLocks.Unlock()
+			lock := uploadBatchLocks.locks["batch"]
+			return lock != nil && lock.refs == 2
+		}, 10*time.Second, time.Millisecond)
+		EndUploadProcessing("batch")
+		select {
+		case <-started:
+		case <-time.After(10 * time.Second):
+			t.Fatal("the second processing request must start once the first ended")
+		}
+		require.Eventually(t, func() bool { return uploadBatchLockCount() == 0 }, 10*time.Second, time.Millisecond, "the lock must be removed after use")
+	})
+	t.Run("Removed", func(t *testing.T) {
+		before := uploadBatchLockCount()
+		for i := range 100 {
+			name := fmt.Sprintf("removed%d", i)
+			BeginUploadRequest(name)
+			BeginUploadRequest(strings.ToUpper(name))
+			EndUploadRequest(name)
+			EndUploadRequest(strings.ToUpper(name))
+			BeginUploadProcessing(name)
+			EndUploadProcessing(name)
+		}
+		assert.Equal(t, before, uploadBatchLockCount())
+	})
+}
+
+// TestAcquireUploadBatchLock verifies that requests of a batch name share one counted lock, ignoring case.
+func TestAcquireUploadBatchLock(t *testing.T) {
+	first := acquireUploadBatchLock("Shared")
+	second := acquireUploadBatchLock("SHARED")
+	assert.Same(t, first, second)
+	assert.Equal(t, 2, first.refs)
+	assert.NotSame(t, first, acquireUploadBatchLock("other"))
+	releaseUploadBatchLock("other")
+	releaseUploadBatchLock("shared")
+	releaseUploadBatchLock("shared")
+	assert.Zero(t, uploadBatchLockCount())
+}
+
+// TestReleaseUploadBatchLock verifies that a lock is removed only after its last request.
+func TestReleaseUploadBatchLock(t *testing.T) {
+	lock := acquireUploadBatchLock("batch")
+	acquireUploadBatchLock("batch")
+	assert.Same(t, lock, releaseUploadBatchLock("batch"))
+	assert.Equal(t, 1, uploadBatchLockCount())
+	assert.Same(t, lock, releaseUploadBatchLock("batch"))
+	assert.Zero(t, uploadBatchLockCount())
+	assert.NotSame(t, lock, acquireUploadBatchLock("batch"), "a lock is created again after removal")
+	releaseUploadBatchLock("batch")
+}
+
+// TestUploadBatchLockCount verifies that the locks in use are counted.
+func TestUploadBatchLockCount(t *testing.T) {
+	assert.Zero(t, uploadBatchLockCount())
+	BeginUploadRequest("counted")
+	assert.Equal(t, 1, uploadBatchLockCount())
+	EndUploadRequest("counted")
+	assert.Zero(t, uploadBatchLockCount())
 }
 
 // TestUploadRecord verifies that a request changes the record of its own batch only.
