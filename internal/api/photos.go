@@ -130,6 +130,10 @@ func UpdatePhoto(router *gin.RouterGroup) {
 			return
 		}
 
+		// Start from the stored details, so that a request changes only the details it sends.
+		details := m.Details.Form()
+		frm.Details = details
+
 		// 2) Assign and validate request form values.
 		LimitRequestBodyBytes(c, MaxMutationRequestBytes)
 
@@ -142,6 +146,8 @@ func UpdatePhoto(router *gin.RouterGroup) {
 			Abort(c, http.StatusBadRequest, i18n.ErrBadRequest)
 			return
 		}
+
+		assignDetailsPhotoID(&frm, details, m.ID)
 
 		// 3) Save model with values from form
 		if err = entity.SavePhotoForm(&m, frm); err != nil {
@@ -188,7 +194,7 @@ func GetPhotoDownload(router *gin.RouterGroup) {
 		if !valid && DownloadRateLimited(c) {
 			limiter.AbortJSON(c)
 			return
-		} else if !valid {
+		} else if !valid || downloadRefused(c, sess) {
 			c.Data(http.StatusForbidden, "image/svg+xml", brokenIconSvg)
 			return
 		}
@@ -388,4 +394,12 @@ func PhotoPrimary(router *gin.RouterGroup) {
 		p.RedactForSession(s)
 		c.JSON(http.StatusOK, p)
 	})
+}
+
+// assignDetailsPhotoID applies changed details to the photo being updated when the request names no photo ID.
+// A request that names another photo ID leaves the details unchanged.
+func assignDetailsPhotoID(frm *form.Photo, stored form.Details, photoID uint) {
+	if frm.Details.PhotoID == 0 && frm.Details != stored {
+		frm.Details.PhotoID = photoID
+	}
 }

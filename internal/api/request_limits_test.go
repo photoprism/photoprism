@@ -83,3 +83,27 @@ type errReaderCloser struct{ errReader }
 
 // Close does nothing.
 func (errReaderCloser) Close() error { return nil }
+
+// TestDiscardRequestBody checks that the rest of the body is read and that read errors are ignored.
+func TestDiscardRequestBody(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		body := strings.NewReader(`{"albums":[]}` + strings.Repeat(" ", 64*1024))
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPut, "/", body)
+		var frm struct{ Albums []string }
+		require.NoError(t, c.BindJSON(&frm))
+		require.NotZero(t, body.Len(), "binding must leave the rest of the body unread")
+		discardRequestBody(c)
+		assert.Zero(t, body.Len(), "the body must be read to the end")
+	})
+	t.Run("ReadError", func(t *testing.T) {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPut, "/", errReader{})
+		assert.NotPanics(t, func() { discardRequestBody(c) })
+	})
+	t.Run("NoBody", func(t *testing.T) {
+		assert.NotPanics(t, func() { discardRequestBody(nil) })
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		assert.NotPanics(t, func() { discardRequestBody(c) })
+	})
+}

@@ -201,6 +201,66 @@ func TestStartImportAlbums(t *testing.T) {
 	assert.EqualValues(t, 0, count)
 }
 
+func TestStartImportAlbumsSkipped(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	app, router, conf := NewApiTest()
+	StartImport(router)
+	options := *conf.Options()
+	mode := conf.AuthMode()
+	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
+	conf.SetAuthMode(config.AuthModePasswd)
+	conf.Options().StoragePath = t.TempDir()
+	conf.Options().OriginalsPath = t.TempDir()
+	conf.Options().SidecarPath = t.TempDir()
+	conf.Options().ImportPath = t.TempDir()
+	conf.Options().ImportAllow = ""
+	user := entity.UserFixtures.Pointer("alice")
+	sess := clientCredentialSession(t, conf, "client", "files", user)
+	title := "Import Skipped " + rnd.Base36(6)
+
+	// The picture is imported without changing albums.
+	folder := "zz-import-" + rnd.Base36(8)
+	dir := filepath.Join(conf.ImportPath(), folder)
+	require.NoError(t, fs.MkdirAll(dir))
+	filename := filepath.Join(dir, "import.jpg")
+	require.NoError(t, os.WriteFile(filename, NewTestJpeg(t, 161, 111), fs.ModeFile))
+	hash := fs.Hash(filename)
+	t.Cleanup(func() {
+		_ = entity.UnscopedDb().Unscoped().Delete(&entity.Album{}, "album_title = ?", title).Error
+		file, err := entity.FirstFileByHash(hash)
+		if err != nil {
+			return
+		}
+		entity.UnscopedDb().Unscoped().Delete(&entity.PhotoAlbum{}, "photo_uid = ?", file.PhotoUID)
+		entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", file.PhotoID)
+		entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", file.PhotoID)
+		entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
+	})
+
+	audit := captureAuditLog(t)
+	body := fmt.Sprintf(`{"albums":[%q]}`, title)
+	result := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/import/"+folder, body, sess.AuthToken())
+	require.Equal(t, http.StatusOK, result.Code, result.Body.String())
+
+	file, err := entity.FirstFileByHash(hash)
+	require.NoError(t, err)
+
+	var count int64
+	require.NoError(t, entity.UnscopedDb().Model(&entity.PhotoAlbum{}).Where("photo_uid = ?", file.PhotoUID).Count(&count).Error)
+	assert.EqualValues(t, 0, count)
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Where("album_title = ?", title).Count(&count).Error)
+	assert.EqualValues(t, 0, count)
+
+	var messages []string
+	for _, e := range audit.AllEntries() {
+		messages = append(messages, e.Message)
+	}
+	assert.Contains(t, messages, fmt.Sprintf("audit: 0.0.0.0 › session %s › import files › change albums › denied", sess.RefID))
+}
+
 func TestStartImportUploadFolder(t *testing.T) {
 	app, router, conf := NewApiTest()
 	StartImport(router)

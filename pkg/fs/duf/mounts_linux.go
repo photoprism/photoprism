@@ -10,35 +10,8 @@ import (
 	"strings"
 
 	"golang.org/x/sys/unix"
-)
 
-const (
-	// A line of self/mountinfo has the following structure:
-	// 36  35  98:0 /mnt1 /mnt2 rw,noatime master:1 - ext3 /dev/root rw,errors=continue
-	// (0) (1) (2)   (3)   (4)      (5)      (6)   (7) (8)    (9)           (10)
-	//
-	// (0) mount ID: unique identifier of the mount (may be reused after umount).
-	// mountinfoMountID = 0
-	// (1) parent ID: ID of parent (or of self for the top of the mount tree).
-	// mountinfoParentID = 1
-	// (2) major:minor: value of st_dev for files on filesystem.
-	// mountinfoMajorMinor = 2
-	// (3) root: root of the mount within the filesystem.
-	// mountinfoRoot = 3
-	// (4) mount point: mount point relative to the process's root.
-	mountinfoMountPoint = 4
-	// (5) mount options: per mount options.
-	mountinfoMountOpts = 5
-	// (6) optional fields: zero or more fields terminated by "-".
-	mountinfoOptionalFields = 6
-	// (7) separator between optional fields.
-	// mountinfoSeparator = 7
-	// (8) filesystem type: name of filesystem of the form.
-	mountinfoFsType = 8
-	// (9) mount source: filesystem specific information or "none".
-	mountinfoMountSource = 9
-	// (10) super options: per super block options.
-	// mountinfoSuperOptions = 10
+	"github.com/photoprism/photoprism/pkg/fs/mountinfo"
 )
 
 // Stat returns the mountpoint's stat information.
@@ -46,39 +19,40 @@ func (m *Mount) Stat() unix.Statfs_t {
 	return m.Metadata.(unix.Statfs_t)
 }
 
+// mounts returns the mounts in the mount table of the process, with a warning for each line it skips.
 func mounts() ([]Mount, []string, error) {
-	var warnings []string
-
-	filename := "/proc/self/mountinfo"
-	lines, err := readLines(filename)
+	lines, err := readLines(mountinfo.File)
 	if err != nil {
 		return nil, nil, err
 	}
 
+	ret, warnings := mountsFromLines(lines)
+
+	return ret, warnings, nil
+}
+
+// mountsFromLines returns the mounts of the given mountinfo lines, with a warning for each line it skips.
+func mountsFromLines(lines []string) ([]Mount, []string) {
+	var warnings []string
+
 	ret := make([]Mount, 0, len(lines))
 	for _, line := range lines {
-		nb, fields := parseMountInfoLine(line)
-		if nb == 0 {
+		// Ignore comments and empty lines.
+		if strings.TrimSpace(line) == "" || line[0] == '#' {
 			continue
 		}
 
-		// if the number of fields does not match the structure of mountinfo,
-		// emit a warning and ignore the line.
-		if nb < 10 || nb > 11 {
+		m, ok := parseMountInfoLine(line)
+
+		if !ok {
 			warnings = append(warnings, fmt.Sprintf("found invalid mountinfo line: %s", line))
 			continue
 		}
 
-		// blockDeviceID := fields[mountinfoMountID]
-		if len(fields) <= mountinfoMountSource {
-			warnings = append(warnings, fmt.Sprintf("incomplete mountinfo line: %s", line))
-			continue
-		}
-
-		mountPoint := fields[mountinfoMountPoint]
-		mountOpts := fields[mountinfoMountOpts]
-		fstype := fields[mountinfoFsType]
-		device := fields[mountinfoMountSource]
+		mountPoint := m.MountPoint
+		mountOpts := m.Options
+		fstype := m.FSType
+		device := m.Source
 
 		var stat unix.Statfs_t
 		err := unix.Statfs(mountPoint, &stat)
@@ -121,56 +95,18 @@ func mounts() ([]Mount, []string, error) {
 		ret = append(ret, d)
 	}
 
-	return ret, warnings, nil
+	return ret, warnings
 }
 
-// parseMountInfoLine parses a line of /proc/self/mountinfo and returns the
-// amount of parsed fields and their values.
-func parseMountInfoLine(line string) (int, [11]string) {
-	var fields [11]string
+// parseMountInfoLine returns the fields of a mountinfo line, and false unless it has a complete mount point,
+// a file system type, and a source or super options. Paths may contain unescaped whitespace other than
+// space, tab and newline, which is why mountinfo.ParseLine splits a line on single spaces only.
+func parseMountInfoLine(line string) (mountinfo.Mount, bool) {
+	m, ok := mountinfo.ParseLine(line)
 
-	if len(line) == 0 || line[0] == '#' {
-		// ignore comments and empty lines
-		return 0, fields
+	if !ok || m.FSType == "" || m.Source == "" && m.SuperOptions == "" {
+		return m, false
 	}
 
-	var i int
-	for f := range strings.FieldsSeq(line) {
-		// when parsing the optional fields, loop until we find the separator
-		if i == mountinfoOptionalFields {
-			// (6)  optional fields: zero or more fields of the form
-			//        "tag[:value]"; see below.
-			// (7)  separator: the end of the optional fields is marked
-			//        by a single hyphen.
-			if f != "-" {
-				if fields[i] == "" {
-					fields[i] += f
-				} else {
-					fields[i] += " " + f
-				}
-
-				// keep reading until we reach the separator
-				continue
-			}
-
-			// separator found, continue parsing
-			i++
-		}
-
-		switch i {
-		case mountinfoMountPoint:
-			fallthrough
-		case mountinfoMountSource:
-			fallthrough
-		case mountinfoFsType:
-			fields[i] = unescapeFstab(f)
-
-		default:
-			fields[i] = f
-		}
-
-		i++
-	}
-
-	return i, fields
+	return m, true
 }

@@ -122,21 +122,7 @@ func (c *ClientConfig) ApplyACL(a acl.ACL, r acl.Role) *ClientConfig {
 		c.McpRoles = nil
 	}
 
-	if !c.ACL[acl.ResourceUsers].Allow(acl.ActionView) {
-		c.Usage.UsersFreePct = -1
-		c.Usage.UsersUsedPct = -1
-	}
-
-	// Storage usage stays with the roles that act on it: managing pictures shows the usage bar, and
-	// uploading needs the quota state so the upload and import actions can be disabled when full.
-	if !c.ACL[acl.ResourcePhotos].Allow(acl.ActionManage) && !c.ACL[acl.ResourcePhotos].Allow(acl.ActionUpload) {
-		c.Usage.StorageLow = false
-		c.Usage.FilesUsed = 0
-		c.Usage.FilesUsedPct = -1
-		c.Usage.FilesFree = 0
-		c.Usage.FilesFreePct = -1
-		c.Usage.FilesTotal = 0
-	}
+	c.Usage = c.Usage.ForGrants(c.ACL)
 
 	return c
 }

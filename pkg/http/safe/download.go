@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/photoprism/photoprism/pkg/http/client"
 )
 
 // Download fetches a URL to a destination file with timeouts, size limits, and optional SSRF protection.
@@ -63,7 +65,7 @@ func Download(destPath, rawURL string, opt *Options) error {
 	}
 
 	// Enforce redirect validation when private networks are disallowed.
-	client := &http.Client{
+	httpClient := &http.Client{
 		Timeout:       o.Timeout,
 		Transport:     newTransport(o.AllowPrivate),
 		CheckRedirect: checkRedirect(o.AllowPrivate),
@@ -91,7 +93,7 @@ func Download(destPath, rawURL string, opt *Options) error {
 	req = req.WithContext(httptrace.WithClientTrace(req.Context(), trace))
 
 	// #nosec G704 URL is parsed and validated (scheme, host, optional private-IP checks).
-	resp, err := client.Do(req)
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return err
 	}
@@ -143,15 +145,12 @@ func Download(destPath, rawURL string, opt *Options) error {
 	return os.Rename(tmp, destPath)
 }
 
-// maxRedirects is the number of requests after which a download stops following redirects.
-const maxRedirects = 10
-
 // checkRedirect returns the redirect policy of a download, which checks each target address when
 // private networks are disallowed and keeps the Accept header of the first request.
 func checkRedirect(allowPrivate bool) func(req *http.Request, via []*http.Request) error {
 	return func(req *http.Request, via []*http.Request) error {
-		if len(via) >= maxRedirects {
-			return fmt.Errorf("stopped after %d redirects", maxRedirects)
+		if err := client.LimitRedirects(via); err != nil {
+			return err
 		} else if !allowPrivate {
 			ctx, cancel := context.WithTimeout(req.Context(), 5*time.Second)
 			defer cancel()
@@ -171,13 +170,9 @@ func checkRedirect(allowPrivate bool) func(req *http.Request, via []*http.Reques
 	}
 }
 
-// newTransport returns the default transport or, when private networks are disallowed, a copy of it
-// without keep-alives that refuses a connection to a disallowed address before it is opened.
+// newTransport returns a copy of the default transport without keep-alives that limits the response headers
+// and, when private networks are disallowed, refuses a connection to a disallowed address before it is opened.
 func newTransport(allowPrivate bool) http.RoundTripper {
-	if allowPrivate {
-		return http.DefaultTransport
-	}
-
 	base, ok := http.DefaultTransport.(*http.Transport)
 
 	if !ok {
@@ -186,6 +181,12 @@ func newTransport(allowPrivate bool) http.RoundTripper {
 
 	transport := base.Clone()
 	transport.DisableKeepAlives = true
+	transport.MaxResponseHeaderBytes = maxResponseHeaderBytes
+
+	if allowPrivate {
+		return transport
+	}
+
 	transport.DialTLS = nil //nolint:staticcheck // SA1019: a deprecated dialer that is still used if set
 	transport.DialTLSContext = nil
 	dialer := &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second, Control: dialControlFunc}

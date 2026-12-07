@@ -94,6 +94,12 @@ func BatchPhotosEdit(router *gin.RouterGroup) {
 			mutated      bool
 		)
 
+		// Skip album changes the session may not make, and save the other values.
+		if frm.Values != nil && batchAlbumChangesRequested(frm.Values) && !albumChangesAllowed(s) {
+			auditAlbumChangesSkipped(c, s, "batch edit")
+			frm.Values.Albums = batch.Items{Items: []batch.Item{}, Action: batch.ActionNone}
+		}
+
 		if frm.Values != nil {
 			outcome, saveErr := batch.PrepareAndSavePhotos(photos, preloadedPhotos, frm.Values)
 
@@ -195,4 +201,10 @@ func mapPhotosByUID(photos entity.Photos) map[string]*entity.Photo {
 	}
 
 	return result
+}
+
+// batchAlbumChangesRequested reports whether the values add pictures to albums or remove them from albums.
+func batchAlbumChangesRequested(values *batch.PhotosForm) bool {
+	return values != nil && values.Albums.Action == batch.ActionUpdate &&
+		len(values.Albums.GetItemsByActions([]batch.Action{batch.ActionAdd, batch.ActionRemove})) > 0
 }

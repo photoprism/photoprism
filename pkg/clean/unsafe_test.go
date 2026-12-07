@@ -246,7 +246,10 @@ func TestSanitizersRemoveEveryHiddenRune(t *testing.T) {
 					return
 				}
 				for _, in := range eachInput(r) {
-					assert.NotContains(t, sanitize(in), string(r), "U+%04X survived", r)
+					// Asserting only on a match keeps the sweep over every rune cheap.
+					if out := sanitize(in); strings.ContainsRune(out, r) {
+						assert.NotContains(t, out, string(r), "U+%04X survived", r)
+					}
 				}
 			})
 		})

@@ -73,7 +73,7 @@ func Sessions(frm form.SearchSessions) (result entity.Sessions, err error) {
 	case sortby.ClientName:
 		stmt = stmt.
 			Where("client_name <> '' AND client_name IS NOT NULL").
-			Order(OrderExpr("client_name, created_at, id", frm.Reverse))
+			Order(OrderExpr("client_name ASC, created_at, id", frm.Reverse))
 	case sortby.Login, sortby.LoginAt:
 		stmt = stmt.Order(OrderExprNulls("login_at DESC, user_name, client_name, id", frm.Reverse))
 	case sortby.Created, sortby.CreatedAt:

@@ -53,6 +53,7 @@
                   @update:model-value="onFilesSelected"
                 />
                 <v-combobox
+                  v-if="canChangeAlbums"
                   v-model="selectedAlbums"
                   v-model:menu="albumsMenu"
                   :disabled="busy || loading || total > 0 || insufficientStorage"
@@ -198,6 +199,10 @@ export default {
     hasFiles() {
       return Array.isArray(this.selected) && this.selected.length > 0;
     },
+    // canChangeAlbums shows the album field if the session's features and grants permit adding uploads to albums.
+    canChangeAlbums() {
+      return this.$config.allowAlbumChanges();
+    },
   },
   watch: {
     visible: function (show) {
@@ -208,15 +213,13 @@ export default {
         this.rejectNSFW = !this.$config.get("uploadNSFW");
         this.featReview = this.$config.feature("review");
 
-        // Set currently selected albums.
-        if (this.data && Array.isArray(this.data.albums)) {
-          this.selectedAlbums = this.data.albums;
-        } else {
+        // Set currently selected albums and fetch the albums to choose from.
+        if (!this.canChangeAlbums) {
           this.selectedAlbums = [];
+        } else {
+          this.selectedAlbums = this.data && Array.isArray(this.data.albums) ? this.data.albums : [];
+          this.load("");
         }
-
-        // Fetch albums from backend.
-        this.load("");
       } else {
         this.reset();
       }
@@ -437,7 +440,7 @@ export default {
 
       let addToAlbums = [];
 
-      if (this.selectedAlbums && this.selectedAlbums.length > 0) {
+      if (this.canChangeAlbums && this.selectedAlbums && this.selectedAlbums.length > 0) {
         this.selectedAlbums.forEach((a) => {
           if (typeof a === "string") {
             addToAlbums.push(a);
@@ -491,7 +494,7 @@ export default {
       });
     },
     // processUpload asks the server to import the files uploaded with the current token. If the import
-    // did not run or complete, the files stay staged, so the token is kept and the user can retry.
+    // did not run or complete, or a proxy timed out, the files may still be staged, so the token is kept.
     processUpload() {
       const userUid = this.$session.getUserUID();
       const token = this.token;
@@ -519,7 +522,7 @@ export default {
 
           if (token !== this.token) {
             return;
-          } else if ([500, 503, 507].includes(status)) {
+          } else if ([500, 502, 503, 504, 507].includes(status)) {
             this.busy = false;
             this.indexing = false;
             this.failed = true;

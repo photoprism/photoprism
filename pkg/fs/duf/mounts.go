@@ -3,7 +3,6 @@ package duf
 import (
 	"bufio"
 	"os"
-	"strconv"
 )
 
 // Mount contains all metadata for a single filesystem mount.
@@ -39,14 +38,6 @@ func readLines(filename string) ([]string, error) {
 	}
 
 	return s, scanner.Err()
-}
-
-func unescapeFstab(path string) string {
-	escaped, err := strconv.Unquote(`"` + path + `"`)
-	if err != nil {
-		return path
-	}
-	return escaped
 }
 
 //nolint:unused // used on BSD

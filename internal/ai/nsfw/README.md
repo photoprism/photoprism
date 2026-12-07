@@ -24,7 +24,7 @@ That inversion is the point of the type. A safety signal whose zero value means 
 
 Two upstream callers wire the package into the runtime, and they answer an undecided result differently on purpose:
 
-1. **Upload handler — [`internal/api/users_upload.go`](../../api/users_upload.go).** When `PHOTOPRISM_UPLOAD_NSFW=false` (the default, since the flag has no value of its own), supported visual uploads are screened before indexing. If any file is flagged, the entire temporary batch is deleted and the request returns `403`. If an enabled detector cannot decide, the handler logs a warning and admits the upload. A detector explicitly disabled or not configured also admits the upload.
+1. **Upload handler — [`internal/api/users_upload.go`](../../api/users_upload.go).** When `PHOTOPRISM_UPLOAD_NSFW=false` (the default, since the flag has no value of its own), supported visual uploads are screened before indexing. If any file is flagged, the files of that upload request are deleted before they reach the originals and the request returns `403`; a request that ends before its files were screened removes them as well. If an enabled detector cannot decide, the handler logs a warning and admits the upload. A detector explicitly disabled or not configured also admits the upload.
 
 2. **Index + vision-worker pipelines — [`internal/photoprism/index_mediafile.go`](../../photoprism/index_mediafile.go), [`internal/workers/vision.go`](../../workers/vision.go).** When `PHOTOPRISM_DETECT_NSFW=true` (default `false`) and `PHOTOPRISM_NSFW_MODEL=auto` (the default), the indexer marks new photos as `PhotoPrivate = true` if the model flags them. **Indexing fails neutral:** an undecided result logs a warning and writes nothing, because marking a whole library private on a missing model file would be the worse outcome and an operator could not tell those photos apart afterwards. **The vision worker fails closed:** an undecided result never changes the flag, so `vision run --force`, which re-examines photos that are already private, cannot un-private them when the detector is broken.
 
@@ -38,7 +38,7 @@ When the shortcut is active, the labels-path checks can promote a photo to priva
 
 ### How It Works
 
-- **Model Loading** — Verifies the artifact checksum and graph shape before creating one shared ONNX Runtime session.
+- **Model Loading** — Verifies the artifact checksum and graph shape before creating one shared ONNX Runtime session. Runs share it concurrently; on a GPU, at most four runs execute at once, and a run that fails on the GPU is repeated on a CPU session of the same model.
 - **Input Preparation** — Applies the registered input size, RGB/BGR order, normalization, interpolation, and resize convention. JPEG, PNG, GIF, BMP, TIFF, and WebP decode directly; upload screening creates a request-scoped JPEG preview for other visual media.
 - **Inference & Output** — Validates the output width and rejects non-finite values. Binary logits use softmax or sigmoid, while Freepik uses the complement of its neutral class.
 - **Decision** — Compares the reduced unsafe probability with the explicit operator threshold or the selected model's default. The comparison never uses argmax.

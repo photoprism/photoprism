@@ -85,7 +85,7 @@ if (window.__PHOTOPRISM_SUPPORTS__ !== false) {
 
     // Initialize language and detect its alignment.
     app.config.globalProperties.$language = $config.getLanguageLocale();
-    Luxon.defaultLocale = $config.getLanguageCode();
+    Luxon.defaultLocale = $config.getDateLocale();
 
     // Detect right-to-left languages such as Arabic and Hebrew
     const $isRtl = $config.isRtl();

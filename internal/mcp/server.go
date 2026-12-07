@@ -1,6 +1,8 @@
 package mcp
 
 import (
+	"sync"
+
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/urfave/cli/v2"
 
@@ -97,4 +99,36 @@ func registerLibraryTools(server *sdkmcp.Server, opt Options) {
 	registerGetMedia(server)
 	registerCollectionTools(server)
 	registerPeopleAndLabelTools(server)
+}
+
+// usedScopes caches the result of libraryScopes.
+var usedScopes = sync.OnceValue(libraryScopes)
+
+// libraryScopes registers the library tools and returns the token scopes they declare. Declarations must not depend
+// on Options, as the server that answers MCP requests registers the same tools.
+func libraryScopes() map[string]struct{} {
+	registerLibraryTools(sdkmcp.NewServer(&sdkmcp.Implementation{Name: "scopes"}, nil), Options{})
+
+	return declaredScopes(LibraryToolNames)
+}
+
+// declaredScopes returns the token scopes that the named tools declare.
+func declaredScopes(names []string) map[string]struct{} {
+	result := make(map[string]struct{})
+
+	for _, name := range names {
+		if access, ok := ToolDeclaration(name); ok {
+			for _, scope := range access.Scopes() {
+				result[scope] = struct{}{}
+			}
+		}
+	}
+
+	return result
+}
+
+// ScopeUsed reports whether a library tool declares the token scope.
+func ScopeUsed(scope string) bool {
+	_, ok := usedScopes()[scope]
+	return ok
 }

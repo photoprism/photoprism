@@ -86,6 +86,7 @@ type User struct {
 	CreatedAt    time.Time     `json:"CreatedAt" yaml:"-"`
 	UpdatedAt    time.Time     `json:"UpdatedAt" yaml:"-"`
 	DeletedAt    DeletedAt     `gorm:"index" json:"DeletedAt,omitzero" yaml:"-"`
+	cliRevoke    bool
 }
 
 // TableName returns the entity table name.
@@ -124,6 +125,16 @@ func OidcUser(userInfo *oidc.UserInfo, issuer, userName string) User {
 	}
 }
 
+// WhereAuthIssuer limits a query on accounts to those of the OIDC issuer or of no recorded issuer, comparing the
+// issuer exactly as OIDC requires; without an issuer, accounts of every issuer match.
+func WhereAuthIssuer(stmt *gorm.DB, issuer string) *gorm.DB {
+	if issuer == "" {
+		return stmt
+	}
+
+	return stmt.Where("(auth_issuer = '' OR auth_issuer = ?)", issuer)
+}
+
 // FindUser returns the matching user or nil if it was not found.
 func FindUser(find User) *User {
 	m := &User{}
@@ -137,11 +148,7 @@ func FindUser(find User) *User {
 	} else if find.HasUID() {
 		stmt = stmt.Where("user_uid = ?", find.UserUID)
 	} else if authn.ProviderOIDC.Equal(find.AuthProvider) && find.AuthID != "" {
-		if find.AuthIssuer == "" {
-			stmt = stmt.Where("auth_provider = ? AND auth_id = ?", find.AuthProvider, find.AuthID)
-		} else {
-			stmt = stmt.Where("auth_provider = ? AND (auth_issuer = '' OR auth_issuer = ?) AND auth_id = ?", find.AuthProvider, find.AuthIssuer, find.AuthID)
-		}
+		stmt = WhereAuthIssuer(stmt.Where("auth_provider = ? AND auth_id = ?", find.AuthProvider, find.AuthID), find.AuthIssuer)
 	} else if find.AuthProvider != "" && find.AuthID != "" && find.UserName != "" {
 		stmt = stmt.Where("auth_provider = ? AND auth_id = ? OR user_name = ?", find.AuthProvider, find.AuthID, find.UserName)
 	} else if find.UserName != "" {
@@ -666,6 +673,12 @@ func (m *User) DenyClientAccess() bool {
 	return m.IsDisabled() || m.IsUnknown() || !m.IsRegistered() || m.HasProvider(authn.ProviderNone)
 }
 
+// DenyLoginSession checks if a login session of the account must be refused: outside public mode, a registered
+// account must be able to sign in.
+func (m *User) DenyLoginSession(public bool) bool {
+	return !public && m.IsRegistered() && m.DenyLogIn()
+}
+
 // CanUseWebDAV checks whether the user is allowed to use WebDAV to synchronize files.
 func (m *User) CanUseWebDAV() bool {
 	if m == nil {
@@ -725,7 +738,7 @@ func (m *User) ValidHandle() bool {
 // RequiresBasePath reports whether the user may only access files in their own base path, so that
 // access requires one.
 func (m *User) RequiresBasePath() bool {
-	return m.HasRole(acl.RoleContributor)
+	return m.AclRole().RequiresBasePath()
 }
 
 // GetBasePath returns the user's relative base path. A default resolved from a username without a
@@ -888,11 +901,7 @@ func FindAuthIDHolders(provider, authId, issuer, uid string) (holders Users, err
 		return holders, nil
 	}
 
-	stmt := UnscopedDb().Where("user_uid <> ? AND auth_provider = ? AND auth_id = ?", uid, provider, authId)
-
-	if issuer != "" {
-		stmt = stmt.Where("(auth_issuer = '' OR auth_issuer = ?)", issuer)
-	}
+	stmt := WhereAuthIssuer(UnscopedDb().Where("user_uid <> ? AND auth_provider = ? AND auth_id = ?", uid, provider, authId), issuer)
 
 	err = stmt.Find(&holders).Error
 
@@ -1900,9 +1909,9 @@ func (m *User) PrivilegeLevelChange(frm form.User) bool {
 
 // SaveForm updates the entity using form data and stores it in the database.
 // Privilege-level fields (role, login, WebDAV, MCP, paths) are applied only when byAdmin;
-// the most sensitive ones (super-admin status, auth provider/method such as 2FA,
-// external identity) also require bySuperAdmin. The caller passes both explicitly so a
-// user-less cluster service principal can act despite failing u.IsAdmin()/IsSuperAdmin().
+// the most sensitive ones (super-admin status, auth provider/method such as 2FA, external
+// identity) also require a super admin u or bySuperAdmin. The caller decides both, since
+// a principal without an account fails u.IsAdmin() and u.IsSuperAdmin().
 func (m *User) SaveForm(frm form.User, u *User, byAdmin, bySuperAdmin bool) error {
 	if m.UserName == "" || m.IsSystemOrInvalid() {
 		return fmt.Errorf("system users cannot be modified")

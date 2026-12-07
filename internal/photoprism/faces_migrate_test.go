@@ -1413,22 +1413,22 @@ func TestFaces_useMigrationDetector(t *testing.T) {
 	w := NewFaces(c)
 
 	t.Run("LowersAndRestoresTheFloor", func(t *testing.T) {
-		previous := face.ScoreThreshold
+		previous := face.ScoreThreshold()
 
 		restore, err := w.useMigrationDetector()
 		require.NoError(t, err)
 		require.NotNil(t, restore)
 
-		assert.Equal(t, c.FaceMigrateScore(), face.ScoreThreshold)
+		assert.Equal(t, c.FaceMigrateScore(), face.ScoreThreshold())
 
 		restore()
 
-		assert.Equal(t, previous, face.ScoreThreshold)
+		assert.Equal(t, previous, face.ScoreThreshold())
 	})
 	t.Run("KeepsAConfiguredScore", func(t *testing.T) {
 		// FACE_SCORE is a decision rather than a calibration, so the migration must not overrule
 		// it the way it overrules the detector's own cutoff.
-		previous := face.ScoreThreshold
+		previous := face.ScoreThreshold()
 		options := c.Options()
 		configured := options.FaceScore
 		options.FaceScore = 55
@@ -1437,16 +1437,16 @@ func TestFaces_useMigrationDetector(t *testing.T) {
 		restore, err := w.useMigrationDetector()
 		require.NoError(t, err)
 
-		assert.Equal(t, 55.0, face.ScoreThreshold)
+		assert.Equal(t, 55.0, face.ScoreThreshold())
 
 		restore()
 
-		assert.Equal(t, previous, face.ScoreThreshold)
+		assert.Equal(t, previous, face.ScoreThreshold())
 	})
 	t.Run("FollowsFaceMigrateScore", func(t *testing.T) {
 		// The floor has to be tunable without a rebuild: it is the value the preview is
 		// collecting data on, and a Docker image build per experiment is not a feedback loop.
-		previous := face.ScoreThreshold
+		previous := face.ScoreThreshold()
 		options := c.Options()
 		configured := options.FaceMigrateScore
 		options.FaceMigrateScore = 25
@@ -1455,17 +1455,17 @@ func TestFaces_useMigrationDetector(t *testing.T) {
 		restore, err := w.useMigrationDetector()
 		require.NoError(t, err)
 
-		assert.Equal(t, 25.0, face.ScoreThreshold)
+		assert.Equal(t, 25.0, face.ScoreThreshold())
 		assert.InDelta(t, 0.25, float64(face.ActiveEngineSettings().ONNX.ScoreThreshold), 0.0001)
 
 		restore()
 
-		assert.Equal(t, previous, face.ScoreThreshold)
+		assert.Equal(t, previous, face.ScoreThreshold())
 	})
 	t.Run("KeepsADisabledScore", func(t *testing.T) {
 		// -1 switches the cutoff off, which is as much a decision as a number is. Treating it
 		// as unset re-imposed a floor of 9 on an operator who had removed one.
-		previous := face.ScoreThreshold
+		previous := face.ScoreThreshold()
 		options := c.Options()
 		configured := options.FaceScore
 		options.FaceScore = -1
@@ -1475,11 +1475,11 @@ func TestFaces_useMigrationDetector(t *testing.T) {
 		restore, err := w.useMigrationDetector()
 		require.NoError(t, err)
 
-		assert.Equal(t, face.NoScoreThreshold, face.ScoreThreshold)
+		assert.Equal(t, face.NoScoreThreshold, face.ScoreThreshold())
 
 		restore()
 
-		assert.Equal(t, previous, face.ScoreThreshold)
+		assert.Equal(t, previous, face.ScoreThreshold())
 	})
 	t.Run("MovesTheDetectionSessionToo", func(t *testing.T) {
 		// The cutoff lives in the inference session as well as in the filter Detect applies

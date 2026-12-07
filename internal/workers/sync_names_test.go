@@ -242,13 +242,7 @@ func TestSync_longRemoteNames(t *testing.T) {
 	// newUploadPhoto records the fixture files as handled for an account, so only the files of the test are
 	// uploaded, and returns a new photo for them that is deleted with its files when the test ends.
 	newUploadPhoto := func(t *testing.T, a entity.Service) entity.Photo {
-		var fixtures entity.Files
-		require.NoError(t, entity.Db().Find(&fixtures).Error)
-		for _, file := range fixtures {
-			record := entity.NewFileSync(a.ID, fmt.Sprintf("fixture/%d", file.ID))
-			record.FileID, record.Status = file.ID, entity.FileSyncIgnore
-			require.NoError(t, record.Create())
-		}
+		ignoreFixtureFiles(t, a.ID)
 
 		photo := entity.NewPhoto(false)
 		require.NoError(t, photo.Save())

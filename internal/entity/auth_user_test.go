@@ -61,6 +61,14 @@ func TestNewUser(t *testing.T) {
 }
 
 func TestOidcUser(t *testing.T) {
+	t.Run("IssuerTrailingSlash", func(t *testing.T) {
+		for _, issuer := range authIssuerExamples {
+			info := &oidc.UserInfo{}
+			info.Subject = "e3a9f4a6-9d60-47cb-9bf5-02bd15b0c68d"
+			m := OidcUser(info, issuer, "jane.doe")
+			assert.Equal(t, issuer, m.AuthIssuer)
+		}
+	})
 	t.Run("UnverifiedEmail", func(t *testing.T) {
 		info := &oidc.UserInfo{}
 		info.Email = "jane@doe.com"
@@ -2656,6 +2664,12 @@ func TestFindAuthIDHolders(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, []string{plain.UserUID}, uids(holders))
 	})
+	t.Run("ExactIssuer", func(t *testing.T) {
+		// An issuer that differs only by a trailing slash is another issuer.
+		holders, err := FindAuthIDHolders(authn.ProviderOIDC.String(), sub, "https://a.example.com/", "")
+		require.NoError(t, err)
+		assert.Equal(t, []string{plain.UserUID}, uids(holders))
+	})
 	t.Run("ExceptUID", func(t *testing.T) {
 		holders, err := FindAuthIDHolders(authn.ProviderOIDC.String(), sub, "", plain.UserUID)
 		require.NoError(t, err)
@@ -3972,6 +3986,38 @@ func TestUser_DenyClientAccess(t *testing.T) {
 	})
 }
 
+func TestUser_DenyLoginSession(t *testing.T) {
+	t.Run("Nil", func(t *testing.T) {
+		var m *User
+		assert.False(t, m.DenyLoginSession(false))
+	})
+	t.Run("Active", func(t *testing.T) {
+		m := UserFixtures.Get("bob")
+		assert.False(t, m.DenyLoginSession(false))
+	})
+	t.Run("WebLoginDisabled", func(t *testing.T) {
+		m := UserFixtures.Get("bob")
+		m.CanLogin = false
+		assert.True(t, m.DenyLoginSession(false))
+		assert.False(t, m.DenyLoginSession(true))
+	})
+	t.Run("ProviderNone", func(t *testing.T) {
+		m := UserFixtures.Get("bob")
+		m.AuthProvider = authn.ProviderNone.String()
+		assert.True(t, m.DenyLoginSession(false))
+	})
+	t.Run("SuperAdminWebLoginDisabled", func(t *testing.T) {
+		m := UserFixtures.Get("alice")
+		require.True(t, m.SuperAdmin)
+		m.CanLogin = false
+		assert.False(t, m.DenyLoginSession(false))
+	})
+	t.Run("NotRegistered", func(t *testing.T) {
+		assert.False(t, Visitor.DenyLoginSession(false))
+		assert.False(t, UnknownUser.DenyLoginSession(false))
+	})
+}
+
 // registerContributorRole registers the contributor role, which only some editions provide, until
 // the test ends.
 func registerContributorRole(t *testing.T) {
@@ -3992,7 +4038,7 @@ func TestUser_RequiresBasePath(t *testing.T) {
 		assert.True(t, (&User{UserName: "jane", UserRole: acl.RoleContributor.String()}).RequiresBasePath())
 	})
 	t.Run("OtherRoles", func(t *testing.T) {
-		for _, role := range []acl.Role{acl.RoleAdmin, acl.RoleUser, acl.RoleGuest, acl.RoleNone} {
+		for _, role := range []acl.Role{acl.RoleAdmin, acl.RoleManager, acl.RoleUser, acl.RoleViewer, acl.RoleGuest, acl.RoleNone} {
 			assert.False(t, (&User{UserName: "jane", UserRole: role.String()}).RequiresBasePath(), role.String())
 		}
 	})
@@ -4461,5 +4507,57 @@ func TestUser_saveRelated(t *testing.T) {
 		m.Details().UserLocation = "Rome"
 		assert.Error(t, m.saveRelated())
 		assert.Same(t, m, m.SaveRelated())
+	})
+}
+
+// authIssuerExamples lists issuers seen in practice; normalization must never add or remove a trailing slash.
+var authIssuerExamples = []string{
+	"https://keycloak.localssl.dev/realms/master",
+	"https://accounts.google.com",
+	"https://portal.photoprism.berlin/",
+}
+
+func TestUser_SetAuthID_Issuer(t *testing.T) {
+	for _, issuer := range authIssuerExamples {
+		m := &User{UserUID: rnd.GenerateUID(UserUID), AuthProvider: authn.ProviderOIDC.String()}
+		m.SetAuthID(rnd.UUID(), issuer)
+		assert.Equal(t, issuer, m.AuthIssuer)
+	}
+}
+
+func TestWhereAuthIssuer(t *testing.T) {
+	for i, issuer := range authIssuerExamples {
+		t.Run([]string{"Keycloak", "Google", "Portal"}[i], func(t *testing.T) {
+			sub := rnd.UUID()
+			holder := newAuthIDTestUser(t, "where-issuer", sub, false)
+			require.NoError(t, holder.Updates(Values{"auth_issuer": issuer}))
+
+			// count returns the number of accounts of the subject the condition matches.
+			count := func(issuer string) (n int64) {
+				require.NoError(t, WhereAuthIssuer(UnscopedDb().Model(&User{}).Where("auth_id = ?", sub), issuer).Count(&n).Error)
+				return n
+			}
+
+			variant := strings.TrimSuffix(issuer, "/")
+			if variant == issuer {
+				variant = issuer + "/"
+			}
+
+			assert.Equal(t, int64(1), count(issuer))
+			assert.Equal(t, int64(0), count(variant))
+			assert.Equal(t, int64(1), count(""))
+
+			found := FindUser(User{AuthProvider: authn.ProviderOIDC.String(), AuthID: sub, AuthIssuer: issuer})
+			require.NotNil(t, found)
+			assert.Equal(t, holder.UserUID, found.UserUID)
+			assert.Nil(t, FindUser(User{AuthProvider: authn.ProviderOIDC.String(), AuthID: sub, AuthIssuer: variant}))
+		})
+	}
+	t.Run("NoRecordedIssuer", func(t *testing.T) {
+		sub := rnd.UUID()
+		holder := newAuthIDTestUser(t, "where-noissuer", sub, false)
+		found := FindUser(User{AuthProvider: authn.ProviderOIDC.String(), AuthID: sub, AuthIssuer: authIssuerExamples[0]})
+		require.NotNil(t, found)
+		assert.Equal(t, holder.UserUID, found.UserUID)
 	})
 }

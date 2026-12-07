@@ -804,7 +804,8 @@ func TestConfig_ClientSessionConfig(t *testing.T) {
 		assert.False(t, f.Cameras)
 		assert.False(t, f.Lenses)
 		assert.False(t, f.People)
-		assert.True(t, f.Settings)
+		// The client role may view settings, but not change them.
+		assert.False(t, f.Settings)
 		assert.False(t, f.Edit)
 		assert.False(t, f.Private)
 		assert.False(t, f.Upload)

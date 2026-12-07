@@ -79,15 +79,8 @@ const sanitizeHtmlOptions = Object.freeze({
   allowProtocolRelative: false,
   parseStyleAttributes: false,
   transformTags: {
-    a: (tagName, attribs) => {
-      const nextAttribs = { ...attribs };
-
-      if (nextAttribs.target === "_blank") {
-        nextAttribs.rel = "noopener noreferrer";
-      }
-
-      return { tagName, attribs: nextAttribs };
-    },
+    // Links always get rel="noopener noreferrer", replacing a supplied value, whatever their target.
+    a: (tagName, attribs) => ({ tagName, attribs: { ...attribs, rel: "noopener noreferrer" } }),
   },
 });
 
@@ -445,7 +438,8 @@ export default class $util {
 
   // encodeHTML escapes HTML and links plain URLs.
   static encodeHTML(text) {
-    const linkRegex = /(https?:\/\/)[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&;/=]*)/g;
+    // The path accepts "&" only in "&amp;" and "&apos;", so a link ends before an escaped double quote or angle bracket.
+    const linkRegex = /(https?:\/\/)[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b((?:[-a-zA-Z0-9()@:%_+.~#?;/=]|&amp;|&apos;)*)/g;
 
     function linkFunc(matched) {
       if (!matched) {

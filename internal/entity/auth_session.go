@@ -580,6 +580,18 @@ func (m *Session) GetUserRole() acl.Role {
 	return m.GetUser().AclRole()
 }
 
+// LogRole returns the role that audit logs name for the session: the client role of a client session, otherwise
+// the account role.
+func (m *Session) LogRole() acl.Role {
+	if m == nil {
+		return acl.RoleNone
+	} else if m.IsClient() {
+		return m.GetClientRole()
+	}
+
+	return m.GetUserRole()
+}
+
 // UserInfo returns the session's user information.
 func (m *Session) UserInfo() string {
 	name := m.GetUserName()

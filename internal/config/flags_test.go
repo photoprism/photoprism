@@ -119,6 +119,26 @@ func TestFlagsSecretAnnotation(t *testing.T) {
 	assert.GreaterOrEqual(t, matched, 12, "expected the known credential flags to match; the patterns may be stale")
 }
 
+// compiledCredentialDefaults is read before any test runs, since tests that apply the flags change their values.
+var compiledCredentialDefaults = FlagsWithCredentialDefaults(Flags)
+
+// TestFlagsCredentialDefaults pins that no flag's compiled default carries credentials, as --help prints it unmasked.
+func TestFlagsCredentialDefaults(t *testing.T) {
+	assert.Empty(t, compiledCredentialDefaults)
+}
+
+func TestFlagsWithCredentialDefaults(t *testing.T) {
+	flags := CliFlags{
+		{Flag: &cli.StringFlag{Name: "example-secret", Value: "example"}, Secret: true},
+		{Flag: &cli.StringFlag{Name: "example-documented", Value: "documented"}, Secret: true, DocDefault: "documented"},
+		{Flag: &cli.StringFlag{Name: "example-url", Value: "https://user:example@proxy.example.com:3128"}},
+		{Flag: &cli.StringFlag{Name: "example-site", Value: "http://localhost:2342/"}},
+		{Flag: &cli.StringFlag{Name: "example-empty"}, Secret: true},
+	}
+
+	assert.Equal(t, []string{"example-secret", "example-url"}, FlagsWithCredentialDefaults(flags))
+}
+
 func TestFlagsWithoutSecret(t *testing.T) {
 	flags := CliFlags{
 		{Flag: &cli.StringFlag{Name: "example-password", EnvVars: EnvVars("EXAMPLE_PASSWORD")}, Secret: true},

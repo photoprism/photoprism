@@ -1,6 +1,6 @@
 ## PhotoPrism MCP Server
 
-**Last Updated:** November 30, 2026
+**Last Updated:** December 6, 2026
 
 ### Current Capabilities
 
@@ -227,7 +227,7 @@ The library tools read the library with the permissions of the session, through 
 - `list_collections` inputs: `type` (`album` default, `folder`, `moment`, `month`, `state`, or `all`), `query` (text in titles and locations, not search filters), `limit`, `offset`; returns `items`, `total`, `limit`, `offset`, `truncated`, and optional `warnings`
 - `get_collection` input: `uid` (collection UID from `list_collections`)
 - Each collection has `uid`, `type`, `title`, `description`, `media_count`, `cover` (media UID, if the session may see the picture), `year`, `month`, and `day` (months and moments), `created_at`, and `updated_at`
-- Runs `search.UserAlbums` per type, like `GET /api/v1/albums?type=<type>`, so each type is checked by its own resource (`search.AlbumTypeResource`), and a token also needs the scope of that resource: `albums`, `folders`, `moments`, `calendar` (months), or `places` (states). With `all`, types the role or token may not see are left out, with a warning naming a missing scope. `get_collection` checks a collection by its own type and reports one the session cannot see as not found
+- Runs `search.UserAlbums` per type, like `GET /api/v1/albums?type=<type>`, so each type is checked by its own resource (`search.AlbumTypeResource`), and in MCP a token also needs the scope of that resource (the REST endpoint checks `albums` only): `albums`, `folders`, `moments`, `calendar` (months), or `places` (states). With `all`, types the role or token may not see are left out, with a warning naming a missing scope. `get_collection` checks a collection by its own type and reports one the session cannot see as not found
 
 `list_people` (declaration: `people`, `search`) and `list_labels` (`labels`, `search`)
 
@@ -328,7 +328,7 @@ Anonymous access in public mode is only safe as long as every registered tool re
 
 If a proposed tool does **not** fit that contract, register it on the library server only (`registerLibraryTools`, called by `NewLibraryServer`), never on the server `NewServer` returns:
 
-1. **Declare it.** Register it through `AddTool` with a `ToolAccess` that names the ACL resource and action the call needs (and `Scope` if the token scope differs from the resource name). `sdkmcp.AddTool` is not called anywhere else; `TestLibraryServerDeclarations` fails for an undeclared tool or an action other than view, search, or download.
+1. **Declare it.** Register it through `AddTool` with a `ToolAccess` that names the ACL resource and action the call needs (and `Scope` if the token scope differs from the resource name), and lists in `Details` every further scope that changes what it returns; the consent page offers only declared scopes (`ScopeUsed`), so a tool that declares a scope no other tool does also adds its label to `scopeLabel` in `frontend/src/page/auth/consent.vue`. The `videos` scope is reserved for video editing tools: the first tool or endpoint that uses it also updates its description in `acl.ScopeDescriptions`, which names only the web interface section until then. The declaration must not depend on `Options`, and the tool must be registered unconditionally, as `ScopeUsed` registers the tools with empty options. `sdkmcp.AddTool` is not called anywhere else; `TestLibraryServerDeclarations` fails for an undeclared tool or an action other than view, search, or download.
 2. **Let the middleware decide.** `authorizeTools` checks each `tools/call` with `AuthorizeTool` and hides the tools the caller's role or account cannot use from `tools/list`; `ServeMCP` answers a call whose token lacks the scope with `403 insufficient_scope` before the SDK runs it. Both read the session from `RequestSession(req)`, which the HTTP handler puts in the token info of every request.
 3. **Keep resources and prompts static.** Only `tools/call` is authorized per item; resources, templates, and prompts pass the middleware, so the library server offers only the static resources of `NewServer`.
 4. **Apply the data's own rules in the tool.** Read the caller with `RequestSession(req)` and call the same search function as the REST endpoint with that session, so the tool returns what the endpoint returns for the same session.
@@ -359,7 +359,7 @@ API clients get access through admin-issued client tokens, for example for a CI 
   --expires 2592000          # 30 days; use -1 for no expiry
 ```
 
-The command prints a client ID and secret. Combine them into a bearer token (or pass them through the OAuth2 client-credentials flow) and paste the resulting value into the MCP client config — the same JSON snippets shown above under *MCP Client Compatibility* apply unchanged. Replace `<admin-token>` with the issued token. A client gets the library tools whose resource scopes it holds; with `mcp` alone, only the reference tools. Resource scopes apply to the whole API, not only to MCP, and `read` limits the token to read operations; add `folders`, `moments`, or `calendar` for those collection types, and `places` only if the client should receive coordinates. A client added for a user account (`photoprism clients add [flags] <username>`) also follows that account's MCP setting. In PhotoPrism Pro, admins can also add, edit, disable and delete clients in the **Clients** tab of the admin settings, where managers can view them.
+The command prints a client ID and secret. Combine them into a bearer token (or pass them through the OAuth2 client-credentials flow) and paste the resulting value into the MCP client config — the same JSON snippets shown above under *MCP Client Compatibility* apply unchanged. Replace `<admin-token>` with the issued token. A client gets the library tools whose resource scopes it holds; with `mcp` alone, only the reference tools. Resource scopes apply to the whole API, not only to MCP, and `read` limits the token to read operations; add `folders`, `moments`, `calendar`, or `places` (states) for those collection types in MCP, and note that `places` also controls the coordinates `get_media` returns, while REST search results and picture details include coordinates under `photos`. A client added for a user account (`photoprism clients add [flags] <username>`) also follows that account's MCP setting. In PhotoPrism Pro, admins can also add, edit, disable and delete clients in the **Clients** tab of the admin settings, where managers can view them.
 
 To revoke access without disabling the user account, the administrator runs:
 

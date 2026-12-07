@@ -12,6 +12,10 @@ import (
 )
 
 func TestDialectMysql(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode: migrates a schema on a database server")
+	}
+
 	dumpName, err := filepath.Abs("./testdata/migrate_mysql.sql")
 	if err != nil {
 		t.Fatal(err)

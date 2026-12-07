@@ -237,6 +237,30 @@ func TestSession_Regenerate(t *testing.T) {
 		finalID := m.ID
 		assert.NotEqual(t, initialID, finalID)
 	})
+	t.Run("Stored", func(t *testing.T) {
+		// The previous ID leaves the session cache, the preview token registry, and the database.
+		m := NewSession(unix.Day, unix.Hour).SetPreviewToken("")
+		require.NoError(t, m.Create())
+		oldID := m.ID
+		preview := m.PreviewToken
+		cached, err := FindSession(oldID)
+		require.NoError(t, err)
+		require.Equal(t, oldID, cached.ID)
+		_, found := sessionCache.Get(oldID)
+		require.True(t, found)
+		require.Equal(t, preview, PreviewToken.Get(oldID))
+
+		m.Regenerate()
+		t.Cleanup(func() { _ = m.Delete() })
+		require.NotEqual(t, oldID, m.ID)
+
+		_, found = sessionCache.Get(oldID)
+		assert.False(t, found)
+		assert.Empty(t, PreviewToken.Get(oldID))
+		assert.Empty(t, PreviewToken.Keys(preview))
+		_, err = FindSession(oldID)
+		assert.Error(t, err)
+	})
 }
 
 func TestSession_AuthToken(t *testing.T) {
@@ -1615,4 +1639,36 @@ func TestSession_JSON(t *testing.T) {
 		assert.NotContains(t, string(data), "IdToken")
 		assert.NotContains(t, string(data), "header.payload.signature")
 	})
+}
+
+func TestSession_LogRole(t *testing.T) {
+	t.Run("Nil", func(t *testing.T) {
+		var m *Session
+		assert.Equal(t, acl.RoleNone, m.LogRole())
+	})
+	t.Run("Login", func(t *testing.T) {
+		m := SessionFixtures.Pointer("alice")
+		require.False(t, m.IsClient())
+		assert.Equal(t, acl.RoleAdmin, m.LogRole())
+	})
+	t.Run("ClientWithAccount", func(t *testing.T) {
+		m := SessionFixtures.Pointer("alice_token")
+		require.True(t, m.IsClient())
+		require.NotEqual(t, m.GetUserRole(), m.GetClientRole())
+		assert.Equal(t, m.GetClientRole(), m.LogRole())
+	})
+	t.Run("ClientWithoutAccount", func(t *testing.T) {
+		m := SessionFixtures.Pointer("client_metrics")
+		require.True(t, m.IsClient())
+		assert.Equal(t, m.GetClientRole(), m.LogRole())
+		assert.NotEqual(t, acl.RoleNone, m.LogRole())
+	})
+}
+
+func TestSession_SetAuthID_Issuer(t *testing.T) {
+	for _, issuer := range []string{"https://keycloak.localssl.dev/realms/master", "https://accounts.google.com", "https://portal.photoprism.berlin/"} {
+		m := &Session{}
+		m.SetAuthID("sub", issuer)
+		assert.Equal(t, issuer, m.AuthIssuer)
+	}
 }

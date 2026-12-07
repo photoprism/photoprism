@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
@@ -20,6 +21,7 @@ import (
 	"github.com/photoprism/photoprism/internal/thumb/crop"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
 // GetThumb returns a thumbnail image matching the file hash, crop area, and type.
@@ -69,7 +71,22 @@ func GetThumb(router *gin.RouterGroup) {
 				return
 			}
 
-			fileName, err := crop.FromRequest(fileHash, cropArea, cropSize, conf.ThumbCachePath())
+			// Serve a cached crop as is; render one only if a thumb source holds its exact name.
+			fileName, err := crop.FromCache(fileHash, cropArea, cropSize, conf.ThumbCachePath())
+
+			if err != nil {
+				if name := fileHash + "-" + cropArea; clean.ThumbCrop(name) != name || !query.CropThumbExists(name) {
+					log.Debugf("%s: crop %s not found", logPrefix, clean.Log(name))
+					abortThumb(c, attachment, http.StatusNotFound, brokenIconSvg)
+					return
+				} else if conf.InsufficientStorage() {
+					log.Debugf("%s: crop %s not rendered, insufficient storage", logPrefix, clean.Log(name))
+					abortThumb(c, attachment, http.StatusNotFound, brokenIconSvg)
+					return
+				}
+
+				fileName, err = crop.FromRequest(fileHash, cropArea, cropSize, conf.ThumbCachePath())
+			}
 
 			if err != nil {
 				log.Warnf("%s: %s in %s", logPrefix, clean.Error(err), thumbLogName(fileHash))
@@ -212,16 +229,22 @@ func GetThumb(router *gin.RouterGroup) {
 		var thumbName string
 
 		// Try to find or create thumbnail image.
-		if conf.ThumbUncached() || size.Uncached() {
-			thumbName, err = size.FromFile(fileName, f.FileHash, conf.ThumbCachePath(), f.FileOrientation)
-		} else {
-			thumbName, err = size.FromCache(fileName, f.FileHash, conf.ThumbCachePath())
+		thumbName, err = thumbFile(conf, conf.ThumbUncached() || size.Uncached(), fileName, f.FileHash, size, f.FileOrientation)
+
+		// Without storage for rendering a size on demand, use the largest pre-generated size instead.
+		fallback := false
+
+		if errors.Is(err, thumb.ErrNotCached) && size.Uncached() {
+			if name, s := thumb.Find(conf.ThumbSizePrecached()); name != "" {
+				sizeName, size, fallback = name, s, true
+				thumbName, err = thumbFile(conf, false, fileName, f.FileHash, size, f.FileOrientation)
+			}
 		}
 
 		// Failed?
 		switch {
 		case errors.Is(err, thumb.ErrNotCached):
-			log.Errorf("%s: %s in %s", logPrefix, clean.Error(err), clean.Log(f.FileName))
+			log.Debugf("%s: %s in %s", logPrefix, clean.Error(err), clean.Log(f.FileName))
 			abortThumb(c, attachment, http.StatusNotFound, brokenIconSvg)
 			return
 		case err != nil:
@@ -234,12 +257,18 @@ func GetThumb(router *gin.RouterGroup) {
 			return
 		}
 
-		// Cache thumbnail filename to reduce the number of index queries.
-		cache.SetDefault(cacheKey, ThumbCache{FileName: thumbName})
-		log.Debugf("cached %s [%s]", cacheKey, time.Since(start))
+		// Cache thumbnail filename to reduce the number of index queries, unless it is a fallback for the requested size.
+		if !fallback {
+			cache.SetDefault(cacheKey, ThumbCache{FileName: thumbName})
+			log.Debugf("cached %s [%s]", cacheKey, time.Since(start))
+		}
 
-		// Add HTTP cache header.
-		AddImmutableCacheHeader(c)
+		// Add HTTP cache header; a fallback must not be stored for the requested size.
+		if fallback {
+			c.Header(header.CacheControl, header.CacheControlNoStore)
+		} else {
+			AddImmutableCacheHeader(c)
+		}
 
 		// Return requested content.
 		if attachment {
@@ -313,4 +342,16 @@ func thumbLogName(fileHash string) string {
 	}
 
 	return "unknown file"
+}
+
+// thumbFile returns the cached thumbnail of the size for the original, and renders a missing one only if render is
+// true and storage is sufficient for writing it to the cache; otherwise a missing one returns thumb.ErrNotCached.
+func thumbFile(conf *config.Config, render bool, fileName, fileHash string, size thumb.Size, orientation int) (string, error) {
+	thumbName, err := size.FromCache(fileName, fileHash, conf.ThumbCachePath())
+
+	if !errors.Is(err, thumb.ErrNotCached) || !render || conf.InsufficientStorage() {
+		return thumbName, err
+	}
+
+	return size.FromFile(fileName, fileHash, conf.ThumbCachePath(), orientation)
 }

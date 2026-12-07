@@ -298,7 +298,7 @@ func TestRegisterSearchMedia(t *testing.T) {
 
 	access, ok := ToolDeclaration("search_media")
 	assert.True(t, ok)
-	assert.Equal(t, searchMediaAccess, access)
+	assert.Equal(t, ToolAccess{Resource: acl.ResourcePhotos, Action: acl.ActionSearch, Details: []string{"people", "albums", "folders", "moments", "calendar", "places"}}, access)
 	assert.Equal(t, []string{"search_media"}, toolNames(t, connectServer(t, server)))
 }
 

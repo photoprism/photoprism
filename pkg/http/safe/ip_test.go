@@ -15,6 +15,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/photoprism/photoprism/pkg/http/client"
 )
 
 // stubLookup replaces the host name lookup for the duration of the test.
@@ -41,6 +43,47 @@ func TestDisallowedAddr(t *testing.T) {
 		assert.True(t, disallowedAddr(netip.MustParseAddr("64:ff9b::169.254.169.254")))
 		assert.True(t, disallowedAddr(netip.MustParseAddr("2002:c0a8:101::1")))
 		assert.False(t, disallowedAddr(netip.MustParseAddr("64:ff9b::1.1.1.1")))
+	})
+	t.Run("Reserved", func(t *testing.T) {
+		for _, s := range []string{
+			"::8.8.8.8",            // IPv4-compatible public address
+			"::ffff:0:8.8.8.8",     // IPv4-translated public address
+			"::1:0:0:1",            // other address in ::/8
+			"ff:ffff:ffff:ffff::1", // upper end of ::/8
+			"64:ff9b:2::1",         // outside the NAT64 prefixes
+		} {
+			assert.True(t, disallowedAddr(netip.MustParseAddr(s)), s)
+		}
+	})
+	t.Run("LocalNat64", func(t *testing.T) {
+		// The local-use NAT64 prefix is refused by its own rule.
+		assert.True(t, disallowedAddr(netip.MustParseAddr("64:ff9b:1::808:808")))
+	})
+	t.Run("ReservedEmbedded", func(t *testing.T) {
+		// IPv4-mapped addresses are judged as IPv4, and the NAT64 prefix by its embedded address.
+		assert.False(t, disallowedAddr(netip.MustParseAddr("::ffff:8.8.8.8")))
+		assert.True(t, disallowedAddr(netip.MustParseAddr("::ffff:10.0.0.1")))
+		assert.False(t, disallowedAddr(netip.MustParseAddr("64:ff9b::8.8.8.8")))
+		assert.True(t, disallowedAddr(netip.MustParseAddr("64:ff9b::10.0.0.1")))
+		assert.False(t, disallowedAddr(netip.MustParseAddr("100:0:0:1::1")), "just above ::/8")
+	})
+}
+
+func TestReservedAddr(t *testing.T) {
+	t.Run("Reserved", func(t *testing.T) {
+		for _, s := range []string{"::8.8.8.8", "::ffff:0:8.8.8.8", "::1:0:0:1", "::1", "::", "ff:ffff:ffff:ffff::1", "64:ff9b:2::1"} {
+			assert.True(t, reservedAddr(netip.MustParseAddr(s)), s)
+		}
+	})
+	t.Run("Nat64", func(t *testing.T) {
+		for _, s := range []string{"64:ff9b::808:808", "64:ff9b::a00:1", "64:ff9b:1::808:808", "64:ff9b:1:ffff::1"} {
+			assert.False(t, reservedAddr(netip.MustParseAddr(s)), s)
+		}
+	})
+	t.Run("Other", func(t *testing.T) {
+		for _, s := range []string{"100::1", "2606:4700:4700::1111", "8.8.8.8"} {
+			assert.False(t, reservedAddr(netip.MustParseAddr(s)), s)
+		}
 	})
 }
 
@@ -87,7 +130,13 @@ func TestDialControl(t *testing.T) {
 
 func TestNewTransport(t *testing.T) {
 	t.Run("AllowPrivate", func(t *testing.T) {
-		assert.Same(t, http.DefaultTransport, newTransport(true))
+		base := http.DefaultTransport.(*http.Transport)
+		transport, ok := newTransport(true).(*http.Transport)
+		require.True(t, ok)
+		assert.NotSame(t, http.DefaultTransport, transport)
+		assert.True(t, transport.DisableKeepAlives)
+		assert.Equal(t, maxResponseHeaderBytes, transport.MaxResponseHeaderBytes)
+		assert.Equal(t, base.TLSClientConfig, transport.TLSClientConfig)
 	})
 	t.Run("Guarded", func(t *testing.T) {
 		base := http.DefaultTransport.(*http.Transport)
@@ -97,6 +146,7 @@ func TestNewTransport(t *testing.T) {
 		assert.NotNil(t, transport.Proxy)
 		assert.NotSame(t, http.DefaultTransport, transport)
 		assert.True(t, transport.DisableKeepAlives)
+		assert.Equal(t, maxResponseHeaderBytes, transport.MaxResponseHeaderBytes)
 		assert.Nil(t, transport.DialTLSContext)
 		assert.Equal(t, base.TLSHandshakeTimeout, transport.TLSHandshakeTimeout)
 		assert.Equal(t, base.IdleConnTimeout, transport.IdleConnTimeout)
@@ -162,14 +212,14 @@ func TestCheckRedirect(t *testing.T) {
 		assert.NoError(t, checkRedirect(true)(newRequest(t, "http://127.0.0.1/"), []*http.Request{first}))
 	})
 	t.Run("Limit", func(t *testing.T) {
-		via := make([]*http.Request, maxRedirects-1)
+		via := make([]*http.Request, client.MaxRedirects-1)
 		for i := range via {
 			via[i] = first
 		}
 		assert.NoError(t, checkRedirect(true)(newRequest(t, "http://127.0.0.1/"), via))
 	})
 	t.Run("TooMany", func(t *testing.T) {
-		via := make([]*http.Request, maxRedirects)
+		via := make([]*http.Request, client.MaxRedirects)
 		for i := range via {
 			via[i] = first
 		}

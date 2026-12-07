@@ -8,6 +8,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
 // TestWebDAVMethodPermissions checks the shared method classification.
@@ -70,4 +71,30 @@ func TestWebDAVRequestPermits(t *testing.T) {
 		assert.False(t, WebDAVRequestPermits(sess, r))
 	}
 	assert.False(t, WebDAVRequestPermits(sess, nil))
+}
+
+// TestWebDAVRolePermits checks that a role needs every permission a method requires on the resource.
+func TestWebDAVRolePermits(t *testing.T) {
+	t.Run("Admin", func(t *testing.T) {
+		for _, method := range []string{header.MethodGet, header.MethodPut, header.MethodCopy, header.MethodDelete} {
+			assert.True(t, WebDAVRolePermits(acl.ResourceWebDAV, acl.RoleAdmin, method), method)
+			assert.True(t, WebDAVRolePermits(acl.ResourceFiles, acl.RoleAdmin, method), method)
+		}
+	})
+	t.Run("Guest", func(t *testing.T) {
+		assert.False(t, WebDAVRolePermits(acl.ResourceWebDAV, acl.RoleGuest, header.MethodGet))
+		assert.False(t, WebDAVRolePermits(acl.ResourceFiles, acl.RoleGuest, header.MethodDelete))
+	})
+	t.Run("EveryPermission", func(t *testing.T) {
+		// COPY requires download and update, so a role granted only one of them is refused.
+		resource := acl.Resource("webdav-role-permits-test")
+		acl.Rules[resource] = acl.Roles{acl.RoleUser: acl.Grant{acl.ActionDownload: true}}
+		t.Cleanup(func() { delete(acl.Rules, resource) })
+		assert.True(t, WebDAVRolePermits(resource, acl.RoleUser, header.MethodGet))
+		assert.False(t, WebDAVRolePermits(resource, acl.RoleUser, header.MethodCopy))
+	})
+	t.Run("NoPermissionRequired", func(t *testing.T) {
+		assert.True(t, WebDAVRolePermits(acl.ResourceWebDAV, acl.RoleGuest, header.MethodOptions))
+		assert.False(t, acl.Rules.AllowAll(acl.ResourceWebDAV, acl.RoleAdmin, WebDAVMethodPermissions(header.MethodOptions)))
+	})
 }

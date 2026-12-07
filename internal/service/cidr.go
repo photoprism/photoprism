@@ -6,12 +6,20 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/photoprism/photoprism/pkg/http/client"
+	"github.com/photoprism/photoprism/pkg/http/header"
+	"github.com/photoprism/photoprism/pkg/http/safe"
 )
 
 var errServiceHostNotAllowed = errors.New("service host is not allowed by services-cidr")
+
+// dialContext opens the connections of service clients; tests may replace it.
+var dialContext = (&net.Dialer{}).DialContext
 
 // ParseCIDRs parses comma-separated CIDR ranges and IPs.
 func ParseCIDRs(raw string) (result []*net.IPNet, err error) {
@@ -60,9 +68,11 @@ func singleIPNet(ip net.IP) *net.IPNet {
 	return nil
 }
 
-// IPAllowed reports whether an IP is allowed by the configured CIDR rules.
+// IPAllowed reports whether an IP is allowed by the configured CIDR rules; cloud metadata addresses never are.
 func IPAllowed(ip net.IP, cidrs []*net.IPNet) bool {
 	if ip == nil || ip.IsUnspecified() {
+		return false
+	} else if addr, ok := netip.AddrFromSlice(ip); ok && safe.IsMetadataAddr(addr) {
 		return false
 	}
 
@@ -130,24 +140,37 @@ func ValidateURLHost(u *url.URL, cidrs []*net.IPNet, timeout time.Duration) erro
 	return errServiceHostNotAllowed
 }
 
-// NewHTTPClient creates an outbound HTTP client with optional CIDR restrictions.
-func NewHTTPClient(timeout time.Duration, cidrs []*net.IPNet) *http.Client {
-	dialer := &net.Dialer{}
+// peerIP returns the IP address of a connection peer without its zone, or nil if there is none.
+func peerIP(addr net.Addr) net.IP {
+	if tcp, ok := addr.(*net.TCPAddr); ok {
+		if tcp == nil {
+			return nil
+		}
 
+		return tcp.IP
+	} else if addr == nil {
+		return nil
+	} else if ip, err := header.ParseAddr(addr.String()); err == nil {
+		return ip.AsSlice()
+	}
+
+	return nil
+}
+
+// NewHTTPClient creates an outbound HTTP client with optional CIDR restrictions and a redirect limit.
+func NewHTTPClient(timeout time.Duration, cidrs []*net.IPNet) *http.Client {
 	return &http.Client{
 		Timeout: timeout,
 		Transport: &http.Transport{
 			Proxy: http.ProxyFromEnvironment,
 			DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-				conn, err := dialer.DialContext(ctx, network, addr)
+				conn, err := dialContext(ctx, network, addr)
 
 				if err != nil {
 					return nil, err
 				}
 
-				host, _, splitErr := net.SplitHostPort(conn.RemoteAddr().String())
-
-				if splitErr != nil || !IPAllowed(net.ParseIP(host), cidrs) {
+				if !IPAllowed(peerIP(conn.RemoteAddr()), cidrs) {
 					_ = conn.Close()
 					return nil, errServiceHostNotAllowed
 				}
@@ -156,6 +179,10 @@ func NewHTTPClient(timeout time.Duration, cidrs []*net.IPNet) *http.Client {
 			},
 		},
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if err := client.LimitRedirects(via); err != nil {
+				return err
+			}
+
 			return ValidateURLHost(req.URL, cidrs, 5*time.Second)
 		},
 	}

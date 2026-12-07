@@ -4,6 +4,7 @@ import (
 	"flag"
 	"math"
 	"os"
+	"runtime"
 	"testing"
 	"time"
 
@@ -117,6 +118,70 @@ func TestConfig_UploadMaxAge(t *testing.T) {
 			opt := &Options{}
 			require.NoError(t, opt.ApplyCliContext(cli.NewContext(cli.NewApp(), set, nil)))
 			assert.Equal(t, tc.expected, (&Config{options: opt}).UploadMaxAge(), tc.args)
+		}
+	})
+}
+
+func TestConfig_UploadWorkers(t *testing.T) {
+	c := NewConfig(CliTestContext())
+	mem := TotalMem
+	t.Cleanup(func() { TotalMem = mem })
+	TotalMem = RecommendedMem
+	cpus := runtime.NumCPU()
+
+	t.Run("Default", func(t *testing.T) {
+		c.options.UploadWorkers = 0
+		assert.Equal(t, min(DefaultUploadWorkers, cpus), c.UploadWorkers())
+	})
+	t.Run("Disabled", func(t *testing.T) {
+		c.options.UploadWorkers = -1
+		assert.Equal(t, -1, c.UploadWorkers())
+		c.options.UploadWorkers = -5
+		assert.Equal(t, -1, c.UploadWorkers())
+	})
+	t.Run("Custom", func(t *testing.T) {
+		c.options.UploadWorkers = 1
+		assert.Equal(t, 1, c.UploadWorkers())
+	})
+	t.Run("ClampedToCpus", func(t *testing.T) {
+		c.options.UploadWorkers = cpus + 1
+		assert.Equal(t, cpus, c.UploadWorkers())
+	})
+	t.Run("LowMemory", func(t *testing.T) {
+		TotalMem = RecommendedMem - 1
+		t.Cleanup(func() { TotalMem = RecommendedMem })
+		c.options.UploadWorkers = 0
+		assert.Equal(t, 1, c.UploadWorkers())
+		c.options.UploadWorkers = -1
+		assert.Equal(t, -1, c.UploadWorkers(), "a disabled limit stays disabled")
+	})
+	t.Run("Report", func(t *testing.T) {
+		c.options.UploadWorkers = -3
+		rows, _ := c.Report()
+		assert.Contains(t, rows, []string{"upload-workers", "-1"})
+	})
+	t.Run("Flag", func(t *testing.T) {
+		t.Setenv("PHOTOPRISM_UPLOAD_WORKERS", "")
+		require.NoError(t, os.Unsetenv("PHOTOPRISM_UPLOAD_WORKERS"))
+		var found *cli.IntFlag
+		for _, f := range Flags {
+			if intFlag, ok := f.Flag.(*cli.IntFlag); ok && intFlag.Name == "upload-workers" {
+				found = intFlag
+			}
+		}
+		require.NotNil(t, found)
+		assert.Equal(t, DefaultUploadWorkers, found.Value)
+		assert.Equal(t, []string{"PHOTOPRISM_UPLOAD_WORKERS"}, found.EnvVars)
+		for _, tc := range []struct {
+			args     []string
+			expected int
+		}{{nil, min(DefaultUploadWorkers, cpus)}, {[]string{"--upload-workers=0"}, min(DefaultUploadWorkers, cpus)}, {[]string{"--upload-workers=-1"}, -1}, {[]string{"--upload-workers=1"}, 1}} {
+			set := flag.NewFlagSet("test", flag.ContinueOnError)
+			require.NoError(t, found.Apply(set))
+			require.NoError(t, set.Parse(tc.args))
+			opt := &Options{}
+			require.NoError(t, opt.ApplyCliContext(cli.NewContext(cli.NewApp(), set, nil)))
+			assert.Equal(t, tc.expected, (&Config{options: opt}).UploadWorkers(), tc.args)
 		}
 	})
 }

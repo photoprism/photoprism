@@ -234,6 +234,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 
 	// Sort results by time, unless the "Near" filter is used together with "nearLat" and "nearLng".
 	if frm.Near == "" || nearLat == 0 || nearLng == 0 {
+		// The UTC taken_at keeps the chronological order of pictures with known time zones across zones.
 		s = s.Order("taken_at, photos.photo_uid")
 	} else {
 		// Sort by distance to the picture referenced by "near", placing it first. Its position

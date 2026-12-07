@@ -2,9 +2,12 @@ package commands
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/urfave/cli/v2"
 
 	catalogpkg "github.com/photoprism/photoprism/internal/commands/catalog"
@@ -205,4 +208,49 @@ func TestCommandFlagsAreNotGlobalFlags(t *testing.T) {
 	}
 
 	walk(PhotoPrism, "photoprism")
+}
+
+func TestGlobalFlagDefaults(t *testing.T) {
+	const marker = "TestGlobalFlagDefaults"
+
+	flags := config.Flags
+	t.Cleanup(func() { config.Flags = flags })
+
+	secret := config.CliFlag{Flag: &cli.StringFlag{Name: "test-secret-default", Value: marker}, Secret: true}
+	url := config.CliFlag{Flag: &cli.StringFlag{Name: "test-url-default", Value: "http://user:" + marker + "@proxy.example.com:3128"}}
+	aliased := config.CliFlag{Flag: &cli.StringFlag{Name: "test-aliased-default", Aliases: []string{"test-alias"}, Value: marker}, Secret: true}
+	config.Flags = append(append(config.CliFlags{}, flags...), secret, url, aliased)
+
+	result := globalFlagDefaults(catalogpkg.FlagsToCatalog([]cli.Flag{secret.Flag, url.Flag, aliased.Flag, &cli.StringFlag{Name: "other-flag", Value: "kept"}}, false))
+	require.Len(t, result, 4)
+
+	defaults := make(map[string]string, len(result))
+
+	for _, f := range result {
+		defaults[f.Name] = f.Default
+	}
+
+	assert.Equal(t, "", defaults["--test-secret-default"])
+	assert.Equal(t, strconv.Quote(url.Default()), defaults["--test-url-default"])
+	assert.Contains(t, defaults["--test-url-default"], "proxy.example.com:3128")
+	assert.Equal(t, `"kept"`, defaults["--other-flag"])
+
+	for name, value := range defaults {
+		assert.NotContains(t, value, marker, "flag %s", name)
+	}
+}
+
+func TestShowCommands_GlobalFlagDefaults(t *testing.T) {
+	const marker = "TestShowCommandsGlobalFlagDefaults"
+
+	flags := config.Flags
+	t.Cleanup(func() { config.Flags = flags })
+
+	secret := config.CliFlag{Flag: &cli.StringFlag{Name: "test-secret-wiring", Value: marker}, Secret: true}
+	config.Flags = append(append(config.CliFlags{}, flags...), secret)
+
+	output, err := RunWithTestContext(ShowCommandsCommand, []string{"commands", "--json"})
+	require.NoError(t, err)
+	assert.Contains(t, output, "--test-secret-wiring")
+	assert.NotContains(t, output, marker)
 }

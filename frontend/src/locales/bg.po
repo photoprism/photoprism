@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-03 07:00+0000\n"
+"PO-Revision-Date: 2026-12-06 13:09+0000\n"
 "Last-Translator: \n"
 "Language-Team: Bulgarian <https://translate.photoprism.app/projects/photoprism/frontend/bg/>\n"
 "Language: bg\n"
@@ -11,26 +11,26 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.11.2\n"
+"X-Generator: Weblate 2026.12.1\n"
 "Generated-By: easygettext\n"
 
-#: src/locales.js:474
+#: src/locales.js:485
 msgid "%d entries added to %s"
 msgstr "%d добавени записи към %s"
 
-#: src/locales.js:476
+#: src/locales.js:487
 msgid "%d entries removed from %s"
 msgstr "%d премахнати записи от %s"
 
-#: src/locales.js:498
+#: src/locales.js:509
 msgid "%d files uploaded in %d s"
 msgstr "%d файлове, качени за %d сек"
 
-#: src/locales.js:414
+#: src/locales.js:425
 msgid "%s already exists"
 msgstr "%s вече съществува"
 
-#: src/locales.js:508
+#: src/locales.js:519
 msgid "%s has been restored"
 msgstr "%s е възстановена"
 
@@ -58,7 +58,7 @@ msgstr "%{n} намерени албума"
 msgid "%{n} folders found"
 msgstr "%{n} намерени папки"
 
-#: src/page/labels.vue:941
+#: src/page/labels.vue:914
 msgid "%{n} labels found"
 msgstr "%{n} намерени етикети"
 
@@ -66,7 +66,7 @@ msgstr "%{n} намерени етикети"
 msgid "%{n} people found"
 msgstr "%{n} намерени човека"
 
-#: src/page/album/photos.vue:427 src/page/album/photos.vue:629
+#: src/page/album/photos.vue:395 src/page/album/photos.vue:586
 #: src/page/photos.vue:528 src/page/photos.vue:746
 msgid "%{n} pictures found"
 msgstr "%{n} намерени снимки"
@@ -83,11 +83,11 @@ msgstr "%{s} е твърде дълъг"
 msgid "%{s} is too short"
 msgstr "%{s} е твърде кратък"
 
-#: src/options/options.js:439
+#: src/options/options.js:442
 msgid "1 hour"
 msgstr "1 час"
 
-#: src/options/options.js:441
+#: src/options/options.js:444
 msgid "12 hours"
 msgstr "12 часа"
 
@@ -110,7 +110,7 @@ msgstr "2FA"
 msgid "3rd-party software packages"
 msgstr "Софтуерни пакети на трети страни"
 
-#: src/options/options.js:440
+#: src/options/options.js:443
 msgid "4 hours"
 msgstr "4 часа"
 
@@ -118,7 +118,7 @@ msgstr "4 часа"
 msgid "A click will copy it to your clipboard."
 msgstr "Едно кликване ще го копира в клипборда ви."
 
-#: src/locales.js:464
+#: src/locales.js:475
 msgid "A migration is in progress"
 msgstr "В момента се извършва миграция"
 
@@ -126,7 +126,7 @@ msgstr "В момента се извършва миграция"
 msgid "A new version of %{s} is available:"
 msgstr "Налична е нова версия на %{s}:"
 
-#: src/locales.js:321
+#: src/locales.js:332
 msgid "AM"
 msgstr "AM"
 
@@ -172,7 +172,7 @@ msgstr "Достъпност"
 #: src/component/navigation.vue:578 src/component/user/edit/dialog.vue:26
 #: src/component/auth/menu.vue:14 src/component/navigation.vue:698
 #: src/component/navigation.vue:887 src/component/service/upload.vue:25
-#: src/locales.js:371 src/model/service.js:86 src/model/user.js:152
+#: src/locales.js:382 src/model/service.js:86 src/model/user.js:152
 #: src/page/settings.vue:112 src/page/settings/general.vue:409
 msgid "Account"
 msgstr "Акаунт"
@@ -182,16 +182,16 @@ msgid "Account Group Mappings"
 msgstr "Съответствия на групи от сметки"
 
 #: src/component/user/add/dialog.vue:292 src/component/user/add/dialog.vue:306
-#: src/component/service/add.vue:137 src/locales.js:477
+#: src/component/service/add.vue:137 src/locales.js:488
 msgid "Account created"
 msgstr "Създаден акаунт"
 
 #: src/component/user/remove/dialog.vue:63 src/component/service/remove.vue:74
-#: src/locales.js:479
+#: src/locales.js:490
 msgid "Account deleted"
 msgstr "Изтрит акаунт"
 
-#: src/locales.js:424
+#: src/locales.js:435
 msgid "Account not found"
 msgstr "Акаунтът не е намерен"
 
@@ -199,7 +199,7 @@ msgstr "Акаунтът не е намерен"
 msgid "Account restored"
 msgstr "Възстановена сметка"
 
-#: src/locales.js:478
+#: src/locales.js:489
 msgid "Account saved"
 msgstr "Акаунтът запазен"
 
@@ -207,7 +207,7 @@ msgstr "Акаунтът запазен"
 #: src/component/navigation.vue:196 src/component/navigation.vue:461
 #: src/page/cluster/nodes.vue:92 src/component/client/edit/dialog.vue:56
 #: src/page/admin/clients.vue:85 src/page/admin/clients.vue:218
-#: src/locales.js:372
+#: src/locales.js:383
 msgid "Accounts"
 msgstr "Сметки"
 
@@ -229,15 +229,15 @@ msgstr "Действия"
 msgid "Activate"
 msgstr "Активиране на"
 
-#: src/locales.js:250
+#: src/locales.js:261
 msgid "Activate to remove sorting."
 msgstr "Активирайте, за да премахнете сортирането."
 
-#: src/locales.js:252
+#: src/locales.js:263
 msgid "Activate to sort ascending."
 msgstr "Активирайте, за да сортирате възходящо."
 
-#: src/locales.js:251
+#: src/locales.js:262
 msgid "Activate to sort descending."
 msgstr "Активирайте, за да сортирате в низходящ ред."
 
@@ -246,7 +246,7 @@ msgid "Activation Code"
 msgstr "Код за активиране"
 
 #: src/component/navigation.vue:280 src/component/navigation.vue:431
-#: src/page/admin.vue:88 src/locales.js:388
+#: src/page/admin.vue:88 src/locales.js:399
 msgid "Activity"
 msgstr "Дейност"
 
@@ -340,7 +340,7 @@ msgid "Adjust Location"
 msgstr "Регулиране на местоположението"
 
 #: src/model/cluster-instance.js:28 src/options/admin.js:35
-#: src/common/util.js:1021 src/options/auth.js:6
+#: src/common/util.js:1015 src/options/auth.js:6
 msgid "Admin"
 msgstr "Администратор"
 
@@ -348,15 +348,15 @@ msgstr "Администратор"
 msgid "Advanced"
 msgstr "Разширени"
 
-#: src/options/options.js:449
+#: src/options/options.js:452
 msgid "After 1 day"
 msgstr "След 1 ден"
 
-#: src/options/options.js:450
+#: src/options/options.js:453
 msgid "After 3 days"
 msgstr "След 3 дни"
 
-#: src/options/options.js:451
+#: src/options/options.js:454
 msgid "After 7 days"
 msgstr "След 7 дни"
 
@@ -364,11 +364,11 @@ msgstr "След 7 дни"
 msgid "After entering your password for confirmation, you can set up two-factor authentication with a compatible authenticator app or device:"
 msgstr "След като въведете паролата си за потвърждение, можете да настроите двуфакторно удостоверяване със съвместимо приложение или устройство за удостоверяване:"
 
-#: src/options/options.js:453
+#: src/options/options.js:456
 msgid "After one month"
 msgstr "След 1 месец"
 
-#: src/options/options.js:455
+#: src/options/options.js:458
 msgid "After one year"
 msgstr "След една година"
 
@@ -376,11 +376,11 @@ msgstr "След една година"
 msgid "After selecting pictures from search results, you can add them to an album using the context menu."
 msgstr "След като изберете снимки от резултатите от търсенето, можете да ги добавите в албум чрез контекстното меню."
 
-#: src/options/options.js:454
+#: src/options/options.js:457
 msgid "After two months"
 msgstr "След два месеца"
 
-#: src/options/options.js:452
+#: src/options/options.js:455
 msgid "After two weeks"
 msgstr "След две седмици"
 
@@ -388,7 +388,7 @@ msgstr "След две седмици"
 msgid "Album"
 msgstr "Албум"
 
-#: src/locales.js:468
+#: src/locales.js:479
 msgid "Album %s deleted"
 msgstr "Албум %s изтрит"
 
@@ -396,39 +396,39 @@ msgstr "Албум %s изтрит"
 msgid "Album Backups"
 msgstr "Резервни копия на албуми"
 
-#: src/locales.js:469
+#: src/locales.js:480
 msgid "Album contents cloned"
 msgstr "Съдържанието на албума беше клонирано"
 
-#: src/locales.js:466 src/page/albums.vue:1225
+#: src/locales.js:477 src/page/albums.vue:1225
 msgid "Album created"
 msgstr "Създаден албум"
 
-#: src/page/album/photos.vue:747
+#: src/page/album/photos.vue:687
 msgid "Album deleted"
 msgstr "Изтрит албум"
 
-#: src/locales.js:429
+#: src/locales.js:440
 msgid "Album not found"
 msgstr "Албумът не е намерен"
 
-#: src/locales.js:467
+#: src/locales.js:478
 msgid "Album saved"
 msgstr "Запазен албум"
 
-#: src/app/routes.js:346 src/component/album/toolbar.vue:165
+#: src/app/routes.js:346 src/component/album/toolbar.vue:118
 #: src/component/lightbox/sidebar.vue:286 src/component/navigation.vue:197
 #: src/component/navigation.vue:734 src/component/photo/batch-edit.vue:428
-#: src/component/photo/edit/info.vue:107 src/options/options.js:271
+#: src/component/photo/edit/info.vue:107 src/options/options.js:275
 #: src/page/settings/collections.vue:113 src/page/settings/general.vue:81
 msgid "Albums"
 msgstr "Албуми"
 
-#: src/component/album/clipboard.vue:194 src/locales.js:505
+#: src/component/album/clipboard.vue:194 src/locales.js:516
 msgid "Albums deleted"
 msgstr "Изтрити албуми"
 
-#: src/locales.js:261
+#: src/locales.js:272
 msgid "All"
 msgstr "Всички"
 
@@ -436,7 +436,7 @@ msgstr "Всички"
 msgid "All %{n} albums loaded"
 msgstr "Всички %{n} албуми са заредени"
 
-#: src/page/labels.vue:745
+#: src/page/labels.vue:718
 msgid "All %{n} labels loaded"
 msgstr "Всички %{n} етикети са заредени"
 
@@ -546,13 +546,13 @@ msgstr "Надморска височина"
 msgid "Altitude (m)"
 msgstr "Надморска височина (м)"
 
-#: src/app/routes.js:427 src/common/util.js:961
+#: src/app/routes.js:427 src/common/util.js:955
 #: src/component/photo/batch-edit.vue:68 src/component/photo/batch-edit.vue:127
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
 #: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
-#: src/component/photo/view/mosaic.vue:68 src/options/options.js:378
+#: src/component/photo/view/mosaic.vue:68 src/options/options.js:381
 msgid "Animated"
 msgstr "Анимация"
 
@@ -569,11 +569,11 @@ msgid "Any private photos and videos remain private and won't be shared."
 msgstr "Всички лични снимки и видеоклипове остават лични и няма да бъдат споделяни."
 
 #: src/page/admin/sessions.vue:134 src/component/cluster/node/overview.vue:23
-#: src/page/admin/sessions.vue:174 src/locales.js:394 src/options/auth.js:49
+#: src/page/admin/sessions.vue:174 src/locales.js:405 src/options/auth.js:49
 msgid "Application"
 msgstr "Приложение"
 
-#: src/locales.js:395
+#: src/locales.js:406
 msgid "Applications"
 msgstr "Приложения"
 
@@ -624,7 +624,7 @@ msgstr "Сигурни ли сте, че искате да изтриете те
 msgid "Are you sure you want to delete this account?"
 msgstr "Сигурни ли сте, че искате да изтриете този акаунт?"
 
-#: src/component/album/toolbar.vue:95
+#: src/component/album/toolbar.vue:56
 msgid "Are you sure you want to delete this album?"
 msgstr "Сигурни ли сте, че искате да изтриете този албум?"
 
@@ -653,12 +653,12 @@ msgstr "Художник"
 msgid "Aspect Ratio"
 msgstr "Съотношение"
 
-#: src/locales.js:378
+#: src/locales.js:389
 msgid "Attributes"
 msgstr "Атрибути"
 
-#: src/app/routes.js:420 src/common/util.js:959
-#: src/component/navigation.vue:254 src/options/options.js:374
+#: src/app/routes.js:420 src/common/util.js:953
+#: src/component/navigation.vue:254 src/options/options.js:377
 msgid "Audio"
 msgstr "Аудио"
 
@@ -673,11 +673,11 @@ msgstr "Аудио"
 #: src/page/admin/sessions.vue:154 src/page/admin/sessions.vue:297
 #: src/page/admin/users.vue:306 src/component/user/edit/dialog.vue:192
 #: src/page/admin/sessions.vue:295 src/page/admin/users.vue:290
-#: src/locales.js:373
+#: src/locales.js:384
 msgid "Authentication"
 msgstr "Удостоверяване"
 
-#: src/common/util.js:981
+#: src/common/util.js:975
 msgid "Auto"
 msgstr "Auto"
 
@@ -698,7 +698,7 @@ msgstr "Върнете се в началото"
 msgid "Backup"
 msgstr "Резервно копие"
 
-#: src/locales.js:232
+#: src/locales.js:243
 msgid "Badge"
 msgstr "Значка"
 
@@ -711,7 +711,7 @@ msgstr "Значка"
 msgid "Base Path"
 msgstr "Базов път"
 
-#: src/common/util.js:1015
+#: src/common/util.js:1009
 msgid "Batch"
 msgstr "Партида"
 
@@ -743,15 +743,15 @@ msgstr "Биография"
 msgid "Birth Date"
 msgstr "Дата на раждане"
 
-#: src/options/options.js:474
+#: src/options/options.js:477
 msgid "Black"
 msgstr "Черен"
 
-#: src/options/options.js:470
+#: src/options/options.js:473
 msgid "Blue"
 msgstr "Син"
 
-#: src/options/options.js:471
+#: src/options/options.js:474
 msgid "Brown"
 msgstr "Кафяв"
 
@@ -760,7 +760,7 @@ msgstr "Кафяв"
 msgid "Browse"
 msgstr "Преглед на"
 
-#: src/locales.js:318
+#: src/locales.js:329
 msgid "Browse Files"
 msgstr "Преглед на файлове"
 
@@ -768,11 +768,11 @@ msgstr "Преглед на файлове"
 msgid "Browse Pictures"
 msgstr "Преглед на снимки"
 
-#: src/options/options.js:480
+#: src/options/options.js:483
 msgid "Bug Report"
 msgstr "Доклад за грешка"
 
-#: src/locales.js:456
+#: src/locales.js:467
 msgid "Busy, please try again later"
 msgstr "Заето, моля, опитайте отново по-късно"
 
@@ -785,7 +785,7 @@ msgid "By using the software and services we provide, you agree to our terms of 
 msgstr "С използването на софтуера и услугите, които предоставяме, вие се съгласявате с нашите условия за ползване, политика за поверителност и кодекс на поведение."
 
 #: src/app/routes.js:359 src/component/navigation.vue:396
-#: src/options/options.js:277 src/page/settings/collections.vue:173
+#: src/options/options.js:280 src/page/settings/collections.vue:173
 #: src/page/settings/general.vue:156
 msgid "Calendar"
 msgstr "Календар"
@@ -801,7 +801,7 @@ msgstr "Камера"
 msgid "Camera Serial"
 msgstr "Серийна камера"
 
-#: src/locales.js:427
+#: src/locales.js:438
 msgid "Camera not found"
 msgstr "Камерата не е открита"
 
@@ -809,13 +809,13 @@ msgstr "Камерата не е открита"
 msgid "Can't access your authenticator app or device?"
 msgstr "Не можете да получите достъп до приложението или устройството си за удостоверяване?"
 
-#: src/page/album/photos.vue:435 src/page/photos.vue:536
+#: src/page/album/photos.vue:403 src/page/photos.vue:536
 msgid "Can't load more, limit reached"
 msgstr "Не мога да заредя повече, лимитът е достигнат"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:642
-#: src/page/labels.vue:662 src/page/library/browse.vue:331
+#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
 #: src/page/people/recognized.vue:526
@@ -847,17 +847,17 @@ msgstr "Не мога да избера повече елементи"
 #: src/component/service/upload.vue:57 src/component/settings/apps.vue:157
 #: src/component/settings/passcode.vue:107
 #: src/component/settings/passcode.vue:148
-#: src/component/settings/password.vue:91 src/locales.js:238
+#: src/component/settings/password.vue:91 src/locales.js:249
 #: src/page/auth/login.vue:133 src/page/connect.vue:36
 #: src/page/library/import.vue:61 src/page/library/index.vue:61
 msgid "Cancel"
 msgstr "Отмяна на"
 
-#: src/common/util.js:1199 src/common/util.js:1206
+#: src/common/util.js:1193 src/common/util.js:1200
 msgid "Cannot copy to clipboard"
 msgstr "Не мога да копирам в клипборда"
 
-#: src/common/util.js:1003 src/component/lightbox/sidebar.vue:808
+#: src/common/util.js:997 src/component/lightbox/sidebar.vue:808
 #: src/component/photo/batch-edit.vue:175
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
@@ -866,11 +866,11 @@ msgstr "Не мога да копирам в клипборда"
 msgid "Caption"
 msgstr "Заглавие"
 
-#: src/component/album/toolbar.vue:74 src/component/photo/toolbar.vue:438
+#: src/component/photo/toolbar.vue:438
 msgid "Cards"
 msgstr "Карти"
 
-#: src/locales.js:298
+#: src/locales.js:309
 msgid "Carousel slide {0} of {1}"
 msgstr "Въртележка, слайд {0} от {1}"
 
@@ -915,8 +915,8 @@ msgstr "Промяна на частния флаг"
 #: src/component/label/edit/dialog.vue:109
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
-#: src/component/photo/batch-edit.vue:1467
-#: src/component/photo/edit/details.vue:670 src/locales.js:412
+#: src/component/photo/batch-edit.vue:1471
+#: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
 msgstr "Промените не могат да бъдат запазени"
@@ -931,10 +931,10 @@ msgstr "Промените не могат да бъдат запазени"
 #: src/component/user/edit/dialog.vue:459
 #: src/component/album/edit/dialog.vue:177
 #: src/component/label/edit/dialog.vue:115 src/component/lightbox.vue:3278
-#: src/component/photo/batch-edit.vue:1499
+#: src/component/photo/batch-edit.vue:1503
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
 #: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:465 src/page/albums.vue:1228 src/page/people/new.vue:814
+#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -967,15 +967,11 @@ msgstr "Почистване"
 
 #: src/component/meta/location/input.vue:49
 #: src/component/meta/location/input.vue:67
-#: src/component/photo/batch-edit.vue:1190
+#: src/component/photo/batch-edit.vue:1194
 msgid "Clear"
 msgstr "Clear"
 
-#: src/page/album/photos.vue:25
-msgid "Clear Search"
-msgstr ""
-
-#: src/locales.js:306
+#: src/locales.js:317
 msgid "Clear {0}"
 msgstr "Изчистване на {0}"
 
@@ -1018,8 +1014,8 @@ msgstr "Клиенти"
 #: src/component/settings/passcode.vue:204
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
 #: src/component/share/dialog.vue:114 src/component/update.vue:25
-#: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:119
-#: src/locales.js:234 src/page/library/errors.vue:105
+#: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:120
+#: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
 msgstr "Затвори"
 
@@ -1108,12 +1104,12 @@ msgstr "Свържете се с нас"
 msgid "Contact Us"
 msgstr "Свържете се с нас"
 
-#: src/page/albums.vue:239 src/page/labels.vue:112
+#: src/page/albums.vue:239 src/page/labels.vue:116
 #: src/page/people/recognized.vue:140
 msgid "Contains %{n} pictures."
 msgstr "Съдържа %{n} картинки."
 
-#: src/page/albums.vue:236 src/page/labels.vue:109
+#: src/page/albums.vue:236 src/page/labels.vue:113
 #: src/page/people/recognized.vue:137
 msgid "Contains one picture."
 msgstr "Съдържа една снимка."
@@ -1143,7 +1139,7 @@ msgstr "Донор"
 msgid "Converting"
 msgstr "Конвертиране на"
 
-#: src/common/util.js:1192
+#: src/common/util.js:1186
 msgid "Copied to clipboard"
 msgstr "Копиране в клипборда"
 
@@ -1158,7 +1154,7 @@ msgstr "копие"
 msgid "Copy the new client secret and keep it in a safe place, as you will not be able to see it again:"
 msgstr "Копирайте новия клиентски секретен ключ и го съхранете на сигурно място, тъй като няма да можете да го видите отново:"
 
-#: src/locales.js:490
+#: src/locales.js:501
 msgid "Copying files from %s"
 msgstr "Копиране на файлове от %s"
 
@@ -1170,11 +1166,11 @@ msgstr "Копиране на файлове от %s"
 msgid "Copyright"
 msgstr "Авторски права"
 
-#: src/locales.js:413
+#: src/locales.js:424
 msgid "Could not be deleted"
 msgstr "Не може да бъде изтрит"
 
-#: src/locales.js:444
+#: src/locales.js:455
 msgid "Could not connect, please try again"
 msgstr "Не може да се свърже, опитайте отново"
 
@@ -1222,7 +1218,7 @@ msgstr "Създаден"
 msgid "Creating thumbnails for"
 msgstr "Създаване на миниатюри за"
 
-#: src/options/options.js:517
+#: src/options/options.js:520
 msgid "Current Name"
 msgstr "Текущо име"
 
@@ -1235,15 +1231,15 @@ msgstr "Текуща парола"
 msgid "Custom"
 msgstr "Потребителски"
 
-#: src/options/options.js:469
+#: src/options/options.js:472
 msgid "Cyan"
 msgstr "Cyan"
 
-#: src/options/options.js:442
+#: src/options/options.js:445
 msgid "Daily"
 msgstr "Daily"
 
-#: src/component/cluster/node/overview.vue:74 src/locales.js:367
+#: src/component/cluster/node/overview.vue:74 src/locales.js:378
 msgid "Database"
 msgstr "База данни"
 
@@ -1251,17 +1247,13 @@ msgstr "База данни"
 msgid "Database Backups"
 msgstr "Резервни копия на бази данни"
 
-#: src/locales.js:368
+#: src/locales.js:379
 msgid "Databases"
 msgstr "Бази данни"
 
 #: src/component/photo/batch-edit.vue:194
 msgid "Date & Time"
 msgstr "Дата и час"
-
-#: src/component/album/toolbar.vue:192
-msgid "Date Taken"
-msgstr ""
 
 #: src/page/settings/account.vue:233 src/component/meta/datetime/dialog.vue:30
 #: src/component/photo/batch-edit.vue:198
@@ -1280,12 +1272,12 @@ msgstr "Протоколи за отработване"
 #: src/page/admin/sessions.vue:258 src/page/admin/users.vue:249
 #: src/page/admin/groups.vue:35 src/page/admin/sessions.vue:373
 #: src/page/admin/users.vue:448 src/page/admin/sessions.vue:371
-#: src/page/admin/users.vue:392 src/common/util.js:983
+#: src/page/admin/users.vue:392 src/common/util.js:977
 #: src/component/photo/edit/info.vue:23 src/model/session.js:42
 #: src/model/user.js:396 src/options/auth.js:43 src/options/auth.js:44
-#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:266
-#: src/options/options.js:269 src/options/options.js:309
-#: src/options/options.js:393 src/options/themes.js:863
+#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:270
+#: src/options/options.js:273 src/options/options.js:312
+#: src/options/options.js:396 src/options/themes.js:863
 msgid "Default"
 msgstr "По подразбиране"
 
@@ -1300,17 +1292,17 @@ msgstr "Папка по подразбиране"
 #: src/page/cluster/nodes.vue:109 src/page/admin/clients.vue:98
 #: src/page/admin/clients.vue:150 src/page/admin/users.vue:147
 #: src/component/album/clipboard.vue:68
-#: src/component/album/delete/dialog.vue:22 src/component/album/toolbar.vue:96
+#: src/component/album/delete/dialog.vue:22 src/component/album/toolbar.vue:57
 #: src/component/file/delete/dialog.vue:22 src/component/label/clipboard.vue:34
 #: src/component/label/delete/dialog.vue:22
 #: src/component/photo/clipboard.vue:132 src/component/photo/edit/files.vue:103
 #: src/component/service/remove.vue:22 src/component/settings/apps.vue:198
-#: src/component/share/dialog.vue:86 src/locales.js:357
+#: src/component/share/dialog.vue:86 src/locales.js:368
 #: src/page/services.vue:67 src/page/settings/general.vue:350
 msgid "Delete"
 msgstr "Изтриване на"
 
-#: src/component/album/toolbar.vue:360
+#: src/component/album/toolbar.vue:195
 msgid "Delete Album"
 msgstr "Изтриване на албум"
 
@@ -1375,7 +1367,7 @@ msgstr "Деактивиране на FFmpeg"
 msgid "Disable Faces"
 msgstr "Деактивиране на лицата"
 
-#: src/common/map.js:146
+#: src/common/map.js:150
 msgid "Disable Globe"
 msgstr "Деактивиране на Globe"
 
@@ -1395,7 +1387,7 @@ msgstr "Деактивиране на местата"
 msgid "Disable RawTherapee"
 msgstr "Деактивиране на RawTherapee"
 
-#: src/common/map.js:153
+#: src/common/map.js:157
 msgid "Disable Terrain"
 msgstr "Деактивиране на терена"
 
@@ -1465,7 +1457,7 @@ msgstr "Изключване"
 msgid "Discover"
 msgstr "Открийте"
 
-#: src/locales.js:235
+#: src/locales.js:246
 msgid "Dismiss"
 msgstr "Отхвърляне на"
 
@@ -1478,7 +1470,7 @@ msgstr "Отхвърляне на"
 #: src/component/user/edit/dialog.vue:96 src/component/user/edit/dialog.vue:97
 #: src/page/admin/users.vue:300 src/page/settings/account.vue:76
 #: src/page/settings/account.vue:78 src/page/admin/users.vue:287
-#: src/locales.js:361 src/page/settings/account.vue:64
+#: src/locales.js:372 src/page/settings/account.vue:64
 #: src/page/settings/account.vue:66
 msgid "Display Name"
 msgstr "Име на дисплея"
@@ -1491,11 +1483,11 @@ msgstr "Показване на надписи на снимки в резулт
 msgid "Display picture titles in search results."
 msgstr "Показване на заглавия на снимки в резултатите от търсенето."
 
-#: src/common/util.js:965 src/component/photo/export/dialog.vue:273
+#: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
 #: src/component/photo/view/cards.vue:239
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
-#: src/options/options.js:386
+#: src/options/options.js:389
 msgid "Document"
 msgstr "Документ"
 
@@ -1526,7 +1518,7 @@ msgstr "Готово"
 msgid "Done."
 msgstr "Изпълнено."
 
-#: src/component/album/clipboard.vue:46 src/component/album/toolbar.vue:350
+#: src/component/album/clipboard.vue:46 src/component/album/toolbar.vue:185
 #: src/component/file/clipboard.vue:24 src/component/label/clipboard.vue:21
 #: src/component/lightbox.vue:1820 src/component/people/clipboard.vue:23
 #: src/component/photo/clipboard.vue:84 src/component/photo/edit/files.vue:67
@@ -1547,7 +1539,7 @@ msgstr "Изтегляне на отдалечени файлове"
 msgid "Download starts after transcoding."
 msgstr "Изтеглянето започва след транскодирането."
 
-#: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:401
+#: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:234
 #: src/component/file/clipboard.vue:138 src/component/label/clipboard.vue:149
 #: src/component/lightbox.vue:3372 src/component/people/clipboard.vue:125
 #: src/component/photo/clipboard.vue:403 src/component/photo/clipboard.vue:421
@@ -1557,15 +1549,15 @@ msgstr "Изтеглянето започва след транскодиран�
 msgid "Downloading…"
 msgstr "Изтегляне…"
 
-#: src/locales.js:316
+#: src/locales.js:327
 msgid "Drag and drop files here"
 msgstr "Влачете и пуснете файлове тук"
 
-#: src/common/map.js:149
+#: src/common/map.js:153
 msgid "Drag to rotate the map, click to reset north"
 msgstr "Плъзнете, за да завъртите картата; кликнете, за да върнете ориентацията към север"
 
-#: src/component/cluster/node/overview.vue:79 src/locales.js:384
+#: src/component/cluster/node/overview.vue:79 src/locales.js:395
 msgid "Driver"
 msgstr "Шофьор"
 
@@ -1588,7 +1580,7 @@ msgstr "Ограничение на динамичния размер: %{n}px"
 #: src/page/admin/users.vue:94 src/component/cluster/node/users.vue:85
 #: src/page/admin/users.vue:162 src/page/cluster/nodes.vue:53
 #: src/page/admin/clients.vue:110 src/page/admin/users.vue:159
-#: src/component/album/clipboard.vue:35 src/component/album/toolbar.vue:321
+#: src/component/album/clipboard.vue:35 src/component/album/toolbar.vue:156
 #: src/component/lightbox.vue:1713 src/component/lightbox.vue:1714
 #: src/component/lightbox/sidebar.vue:111
 #: src/component/lightbox/sidebar.vue:132
@@ -1636,11 +1628,11 @@ msgstr "Редактиран"
 msgid "Email"
 msgstr "Имейл"
 
-#: src/common/map.js:145
+#: src/common/map.js:149
 msgid "Enable Globe"
 msgstr "Активиране на Globe"
 
-#: src/common/map.js:152
+#: src/common/map.js:156
 msgid "Enable Terrain"
 msgstr "Активиране на терена"
 
@@ -1676,15 +1668,15 @@ msgstr "Активира предварителните настройки на 
 msgid "Enabling two-factor authentication means that you will need a randomly generated verification code to log in, so even if someone gains access to your password, they will not be able to access your account."
 msgstr "Активирането на двуфакторно удостоверяване означава, че ще ви трябва произволно генериран код за потвърждение, за да влезете, така че дори ако някой получи достъп до вашата парола, той няма да може да влезе в акаунта ви."
 
-#: src/locales.js:385
+#: src/locales.js:396
 msgid "Engine"
 msgstr "Двигател"
 
-#: src/locales.js:278 src/locales.js:280
+#: src/locales.js:289 src/locales.js:291
 msgid "Enter date"
 msgstr "Въведете датата"
 
-#: src/locales.js:275
+#: src/locales.js:286
 msgid "Enter dates"
 msgstr "Въведете дати"
 
@@ -1696,7 +1688,7 @@ msgstr "Въведете името на елемента..."
 msgid "Enter the code generated by your authenticator app:"
 msgstr "Въведете кода, генериран от приложението за удостоверяване:"
 
-#: src/common/api.js:170 src/locales.js:309 src/locales.js:445
+#: src/common/api.js:170 src/locales.js:320 src/locales.js:456
 msgid "Enter verification code"
 msgstr "Въведете код за верификация"
 
@@ -1704,7 +1696,7 @@ msgstr "Въведете код за верификация"
 msgid "Enter your password to confirm the action and continue:"
 msgstr "Въведете паролата си, за да потвърдите действието и продължете:"
 
-#: src/locales.js:423
+#: src/locales.js:434
 msgid "Entity not found"
 msgstr "Субектът не е намерен"
 
@@ -1717,7 +1709,7 @@ msgstr "Грешка"
 msgid "Errors"
 msgstr "Грешки"
 
-#: src/common/util.js:985
+#: src/common/util.js:979
 msgid "Estimate"
 msgstr "Прогноза"
 
@@ -1729,7 +1721,7 @@ msgstr "Прогнозни местоположения"
 msgid "Estimate the approximate location of pictures without GPS coordinates."
 msgstr "Оценка на приблизителното местоположение на снимки без GPS координати."
 
-#: src/options/options.js:443
+#: src/options/options.js:446
 msgid "Every two days"
 msgstr "На всеки два дни"
 
@@ -1741,7 +1733,7 @@ msgstr "Изключване на скрити"
 msgid "ExifTool is required for full support of XMP metadata, videos and Live Photos."
 msgstr "Извличането на метаданни с ExifTool е необходимо за пълна поддръжка на видео, снимки в реално време и XMP."
 
-#: src/common/map.js:142
+#: src/common/map.js:146
 msgid "Exit Fullscreen"
 msgstr "Изход от пълен екран"
 
@@ -1794,7 +1786,7 @@ msgstr "Кадър в секунда"
 msgid "Face"
 msgstr "Лице"
 
-#: src/locales.js:432
+#: src/locales.js:443
 msgid "Face not found"
 msgstr "Лицето не е намерено"
 
@@ -1806,11 +1798,11 @@ msgstr "Лица"
 msgid "Failed"
 msgstr "Неуспешно"
 
-#: src/locales.js:442
+#: src/locales.js:453
 msgid "Failed creating file, please check permissions"
 msgstr "Неуспешно създаване на файл, моля, проверете разрешенията"
 
-#: src/locales.js:443
+#: src/locales.js:454
 msgid "Failed creating folder, please check permissions"
 msgstr "Неуспешно създаване на папка, моля, проверете разрешенията"
 
@@ -1822,7 +1814,7 @@ msgstr "Неуспешно премахване на връзката"
 msgid "Failed to connect account."
 msgstr "Неуспешно свързване на акаунт."
 
-#: src/locales.js:452
+#: src/locales.js:463
 msgid "Failed to create zip file"
 msgstr "Неуспешно създаване на zip файл"
 
@@ -1858,7 +1850,7 @@ msgstr "Не успях да рестартирам сървъра"
 #: src/component/lightbox/sidebar.vue:2168
 #: src/component/lightbox/sidebar.vue:2191
 #: src/component/lightbox/sidebar.vue:2221
-#: src/component/photo/batch-edit.vue:1506
+#: src/component/photo/batch-edit.vue:1510
 msgid "Failed to save changes"
 msgstr "Неуспешно запазване на промените"
 
@@ -1883,28 +1875,28 @@ msgstr "Неуспешно актуализиране на връзката"
 msgid "Family Name"
 msgstr "Фамилно име"
 
-#: src/options/options.js:291
+#: src/options/options.js:294
 msgid "Fast"
 msgstr "Бърз"
 
 #: src/component/album/edit/dialog.vue:77
 #: src/component/label/edit/dialog.vue:37
 #: src/component/people/edit/dialog.vue:52
-#: src/component/photo/batch-edit.vue:1563
+#: src/component/photo/batch-edit.vue:1567
 #: src/component/photo/edit/info.vue:159
 msgid "Favorite"
 msgstr "Любими"
 
 #: src/app/routes.js:392 src/common/sort.js:29 src/component/navigation.vue:316
-#: src/options/options.js:275 src/page/settings/general.vue:96
+#: src/options/options.js:278 src/page/settings/general.vue:96
 msgid "Favorites"
 msgstr "Любими"
 
-#: src/options/options.js:479
+#: src/options/options.js:482
 msgid "Feature Request"
 msgstr "Заявка за функция"
 
-#: src/locales.js:448
+#: src/locales.js:459
 msgid "Feature disabled"
 msgstr "Функцията е деактивирана"
 
@@ -1912,11 +1904,11 @@ msgstr "Функцията е деактивирана"
 msgid "Features"
 msgstr "Характеристики"
 
-#: src/options/options.js:503
+#: src/options/options.js:506
 msgid "Female"
 msgstr "Жена"
 
-#: src/common/util.js:987 src/component/lightbox/sidebar.vue:1106
+#: src/common/util.js:981 src/component/lightbox/sidebar.vue:1106
 #: src/component/photo/edit/info.vue:94 src/model/file.js:278
 msgid "File"
 msgstr "Файл"
@@ -1929,35 +1921,33 @@ msgstr "Файлов браузър"
 msgid "File Conversion"
 msgstr "Конвертиране на файлове"
 
-#: src/common/sort.js:8 src/component/album/toolbar.vue:192
-#: src/component/photo/batch-edit.vue:621
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
 #: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
-#: src/options/options.js:530
+#: src/options/options.js:533
 msgid "File Name"
 msgstr "Файл"
 
-#: src/common/sort.js:9 src/component/album/toolbar.vue:193
-#: src/options/options.js:531
+#: src/common/sort.js:9 src/options/options.js:534
 msgid "File Size"
 msgstr "Файл"
 
-#: src/locales.js:471
+#: src/locales.js:482
 msgid "File deleted"
 msgstr "Изтрит файл"
 
-#: src/common/download.js:56 src/locales.js:416
+#: src/common/download.js:56 src/locales.js:427
 msgid "File not found"
 msgstr "Файлът не е намерен"
 
-#: src/locales.js:470
+#: src/locales.js:481
 msgid "File removed from stack"
 msgstr "Премахване на файла от стека"
 
-#: src/locales.js:417
+#: src/locales.js:428
 msgid "File too large"
 msgstr "Твърде голям файл"
 
-#: src/locales.js:497
+#: src/locales.js:508
 msgid "File uploaded"
 msgstr "Качен файл"
 
@@ -1975,11 +1965,11 @@ msgstr "Файлове"
 msgid "Files with sequential names like 'IMG_1234 (2)' and 'IMG_1234 (3)' belong to the same picture."
 msgstr "Файлове с последователни имена като 'IMG_1234 (2)' и 'IMG_1234 (3)' принадлежат на една и съща снимка."
 
-#: src/common/map.js:143
+#: src/common/map.js:147
 msgid "Find My Location"
 msgstr "Намери моето местоположение"
 
-#: src/locales.js:264 src/locales.js:332
+#: src/locales.js:275 src/locales.js:343
 msgid "First page"
 msgstr "Първа страница"
 
@@ -2008,7 +1998,7 @@ msgid "Folder is empty"
 msgstr "Папката е празна"
 
 #: src/app/routes.js:372 src/component/navigation.vue:463
-#: src/options/options.js:280 src/page/settings/collections.vue:128
+#: src/options/options.js:283 src/page/settings/collections.vue:128
 #: src/page/settings/general.vue:111
 msgid "Folders"
 msgstr "Папки"
@@ -2042,7 +2032,7 @@ msgstr "Преглед в пълен размер"
 msgid "Full-Size Preview (First Page)"
 msgstr "Преглед в пълен размер (първа страница)"
 
-#: src/common/map.js:141 src/component/lightbox.vue:1659
+#: src/common/map.js:145 src/component/lightbox.vue:1659
 #: src/component/lightbox.vue:1660
 msgid "Fullscreen"
 msgstr "Пълен екран"
@@ -2088,19 +2078,19 @@ msgstr "Отиди на страницата"
 msgid "Go to Page %{n}"
 msgstr "Отиди на страница %{n}"
 
-#: src/locales.js:330
+#: src/locales.js:341
 msgid "Go to page {0}"
 msgstr "Отидете на страница {0}"
 
-#: src/options/options.js:464
+#: src/options/options.js:467
 msgid "Gold"
 msgstr "Злато"
 
-#: src/options/options.js:467
+#: src/options/options.js:470
 msgid "Green"
 msgstr "Зелен"
 
-#: src/options/options.js:473
+#: src/options/options.js:476
 msgid "Grey"
 msgstr "Сив"
 
@@ -2165,7 +2155,7 @@ msgstr "Скрийте личните елементи от глобалните
 msgid "Hide the permanent scrollbar shown by some desktop browsers."
 msgstr "Скриване на постоянната лента за превъртане, която се показва в някои браузъри за настолни компютри."
 
-#: src/options/options.js:397
+#: src/options/options.js:400
 msgid "High"
 msgstr "Висок"
 
@@ -2173,12 +2163,12 @@ msgstr "Висок"
 msgid "High Dynamic Range (HDR)"
 msgstr "Висок динамичен обхват (HDR)"
 
-#: src/options/options.js:320
+#: src/options/options.js:323
 msgid "Hybrid"
 msgstr "Хибрид"
 
 #: src/page/cluster/activity.vue:128 src/page/admin/activity.vue:127
-#: src/locales.js:390
+#: src/locales.js:401
 msgid "IP Address"
 msgstr "IP адрес"
 
@@ -2186,10 +2176,10 @@ msgstr "IP адрес"
 msgid "If you lose access to your authenticator app or device, you can use your recovery code to regain access to your account."
 msgstr "Ако загубите достъп до приложението или устройството си за удостоверяване, можете да използвате своя код за възстановяване, за да си възвърнете достъпа до акаунта си."
 
-#: src/common/util.js:951 src/common/util.js:993
+#: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:246 src/model/file.js:205
-#: src/options/options.js:358
+#: src/options/options.js:361
 msgid "Image"
 msgstr "Изображение"
 
@@ -2206,11 +2196,11 @@ msgstr "Внос"
 msgid "Import Faces from XMP"
 msgstr "Импортиране на лица от XMP"
 
-#: src/locales.js:483
+#: src/locales.js:494
 msgid "Import canceled"
 msgstr "Вносът е отменен"
 
-#: src/locales.js:482
+#: src/locales.js:493
 msgid "Import completed in %d s"
 msgstr "Импортът е завършен за %d s"
 
@@ -2231,7 +2221,7 @@ msgid "Importing files to originals…"
 msgstr "Импортиране на файлове в оригинали…"
 
 #: src/component/photo/view/cards.vue:14 src/component/photo/view/list.vue:14
-#: src/component/photo/view/mosaic.vue:14 src/page/labels.vue:54
+#: src/component/photo/view/mosaic.vue:14 src/page/labels.vue:58
 #: src/page/library/browse.vue:35
 msgid "In case pictures you expect are missing, please rescan your library and wait until indexing has been completed."
 msgstr "В случай че очакваните от вас снимки липсват, моля сканирайте отново библиотеката си и изчакайте, докато индексирането приключи."
@@ -2257,11 +2247,11 @@ msgstr "Индекс"
 msgid "Indexing"
 msgstr "Индексиране"
 
-#: src/locales.js:487
+#: src/locales.js:498
 msgid "Indexing canceled"
 msgstr "Отменено индексиране"
 
-#: src/locales.js:484
+#: src/locales.js:495
 msgid "Indexing completed in %d s"
 msgstr "Индексирането е завършено за %d сек"
 
@@ -2269,7 +2259,7 @@ msgstr "Индексирането е завършено за %d сек"
 msgid "Indexing failed"
 msgstr "Индексирането е неуспешно"
 
-#: src/locales.js:486
+#: src/locales.js:497
 msgid "Indexing files in %s"
 msgstr "Индексиране на файлове в %s"
 
@@ -2277,7 +2267,7 @@ msgstr "Индексиране на файлове в %s"
 msgid "Indexing media and sidecar files…"
 msgstr "Индексиране на мултимедийни и странични файлове…"
 
-#: src/locales.js:485
+#: src/locales.js:496
 msgid "Indexing originals..."
 msgstr "Индексиране на оригинали..."
 
@@ -2291,7 +2281,7 @@ msgid "Inherit"
 msgstr "Наследяване"
 
 #: src/component/cluster/node/groups.vue:146 src/options/admin.js:37
-#: src/options/admin.js:38 src/locales.js:400 src/options/auth.js:14
+#: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
 msgstr "Инстанция"
 
@@ -2305,11 +2295,11 @@ msgstr "Свързването с инстанцията не е възможн�
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
-#: src/app/routes.js:261 src/locales.js:401
+#: src/app/routes.js:261 src/locales.js:412
 msgid "Instances"
 msgstr "Инстанции"
 
-#: src/locales.js:460
+#: src/locales.js:471
 msgid "Insufficient storage"
 msgstr "Недостатъчно място за съхранение"
 
@@ -2341,7 +2331,7 @@ msgstr "Невалиден адрес"
 msgid "Invalid country"
 msgstr "Невалидна държава"
 
-#: src/locales.js:453
+#: src/locales.js:464
 msgid "Invalid credentials"
 msgstr "Невалидни креденции"
 
@@ -2350,11 +2340,11 @@ msgstr "Невалидни креденции"
 msgid "Invalid date"
 msgstr "Невалидна дата"
 
-#: src/component/share/dialog.vue:205 src/locales.js:454
+#: src/component/share/dialog.vue:205 src/locales.js:465
 msgid "Invalid link"
 msgstr "Невалидна връзка"
 
-#: src/locales.js:455
+#: src/locales.js:466
 msgid "Invalid name"
 msgstr "Невалидно име"
 
@@ -2363,7 +2353,7 @@ msgstr "Невалидно име"
 msgid "Invalid parameters"
 msgstr "Невалидна дата"
 
-#: src/locales.js:447
+#: src/locales.js:458
 msgid "Invalid password, please try again"
 msgstr "Невалидна парола, моля, опитайте отново"
 
@@ -2375,7 +2365,7 @@ msgstr "Избрана е невалидна снимка"
 msgid "Invalid time"
 msgstr "Невалидно време"
 
-#: src/locales.js:446
+#: src/locales.js:457
 msgid "Invalid verification code, please try again"
 msgstr "Невалиден код за потвърждение, моля опитайте отново"
 
@@ -2388,7 +2378,7 @@ msgstr "Това е код за еднократна употреба, койт�
 msgid "Item"
 msgstr "Артикул"
 
-#: src/locales.js:260
+#: src/locales.js:271
 msgid "Items per page:"
 msgstr "Елементи на страница:"
 
@@ -2404,7 +2394,7 @@ msgstr "Ограничение на размера на JPEG: %{n}px"
 msgid "JPEGs and thumbnails are automatically rendered as needed."
 msgstr "JPEG и миниатюрите се визуализират автоматично, когато е необходимо."
 
-#: src/common/util.js:1005
+#: src/common/util.js:999
 msgid "Keyword"
 msgstr "Ключова дума"
 
@@ -2423,11 +2413,11 @@ msgstr "LDAP/AD"
 msgid "Label"
 msgstr "Етикет"
 
-#: src/locales.js:426
+#: src/locales.js:437
 msgid "Label not found"
 msgstr "Етикетът не е намерен"
 
-#: src/locales.js:492
+#: src/locales.js:503
 msgid "Label saved"
 msgstr "Запазен етикет"
 
@@ -2435,12 +2425,12 @@ msgstr "Запазен етикет"
 #: src/component/lightbox/sidebar.vue:351 src/component/navigation.vue:436
 #: src/component/photo/batch-edit.vue:444
 #: src/component/photo/edit/dialog.vue:50
-#: src/component/photo/edit/dialog.vue:53 src/locales.js:365
-#: src/options/options.js:279 src/page/settings/general.vue:186
+#: src/component/photo/edit/dialog.vue:53 src/locales.js:376
+#: src/options/options.js:282 src/page/settings/general.vue:186
 msgid "Labels"
 msgstr "Етикети"
 
-#: src/component/label/clipboard.vue:131 src/locales.js:491
+#: src/component/label/clipboard.vue:131 src/locales.js:502
 msgid "Labels deleted"
 msgstr "Изтрити етикети"
 
@@ -2455,7 +2445,7 @@ msgid "Last Active"
 msgstr "Последен активен"
 
 #: src/page/admin/users.vue:202 src/page/admin/users.vue:312
-#: src/page/admin/users.vue:296 src/locales.js:375
+#: src/page/admin/users.vue:296 src/locales.js:386
 msgid "Last Login"
 msgstr "Последно влизане"
 
@@ -2468,7 +2458,7 @@ msgstr "Синхронизиране"
 msgid "Last Used"
 msgstr "Последно използван"
 
-#: src/locales.js:265 src/locales.js:333
+#: src/locales.js:276 src/locales.js:344
 msgid "Last page"
 msgstr "Последна страница"
 
@@ -2478,7 +2468,7 @@ msgstr "Географска ширина"
 
 #: src/page/admin/sessions.vue:347 src/page/admin/users.vue:422
 #: src/page/admin/clients.vue:258 src/page/admin/sessions.vue:345
-#: src/page/admin/users.vue:351 src/page/labels.vue:335
+#: src/page/admin/users.vue:351 src/page/labels.vue:316
 #: src/page/services.vue:239
 msgid "Learn More"
 msgstr "Научете повече"
@@ -2500,7 +2490,7 @@ msgstr "Правна информация"
 msgid "Lens"
 msgstr "Обектив"
 
-#: src/locales.js:428
+#: src/locales.js:439
 msgid "Lens not found"
 msgstr "Обективът не е открит"
 
@@ -2522,7 +2512,7 @@ msgstr "Лиценз"
 msgid "Like"
 msgstr "Като"
 
-#: src/options/options.js:466
+#: src/options/options.js:469
 msgid "Lime"
 msgstr "Lime"
 
@@ -2534,7 +2524,7 @@ msgstr "Лимитът е достигнат, показваме първите 
 msgid "Link"
 msgstr "Връзка"
 
-#: src/component/album/toolbar.vue:75 src/component/photo/toolbar.vue:440
+#: src/component/photo/toolbar.vue:440
 msgid "List"
 msgstr "Списък"
 
@@ -2542,11 +2532,11 @@ msgstr "Списък"
 msgid "List View"
 msgstr "Преглед на списъка"
 
-#: src/common/util.js:955 src/component/photo/batch-edit.vue:65
+#: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
 #: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
-#: src/component/photo/view/mosaic.vue:67 src/options/options.js:366
+#: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
 msgstr "На живо"
 
@@ -2558,15 +2548,15 @@ msgstr "Live Photo"
 msgid "Live Photos"
 msgstr "Снимки"
 
-#: src/locales.js:347
+#: src/locales.js:358
 msgid "Load more"
 msgstr "Заредете повече"
 
-#: src/locales.js:242
+#: src/locales.js:253
 msgid "Loading items..."
 msgstr "Зареждане на елементи..."
 
-#: src/locales.js:345
+#: src/locales.js:356
 msgid "Loading..."
 msgstr "Зареждане..."
 
@@ -2574,7 +2564,7 @@ msgstr "Зареждане..."
 msgid "Loading…"
 msgstr "Зареждане…"
 
-#: src/locales.js:381 src/options/auth.js:45 src/options/auth.js:51
+#: src/locales.js:392 src/options/auth.js:45 src/options/auth.js:51
 #: src/options/options.js:94 src/page/settings/general.vue:46
 msgid "Local"
 msgstr "Местни"
@@ -2585,7 +2575,7 @@ msgid "Local Time"
 msgstr "Местно време"
 
 #: src/page/settings/account.vue:372 src/page/settings/account.vue:374
-#: src/common/sort.js:35 src/common/util.js:995
+#: src/common/sort.js:35 src/common/util.js:989
 #: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
@@ -2598,7 +2588,7 @@ msgstr "Местно време"
 msgid "Location"
 msgstr "Местоположение"
 
-#: src/common/map.js:144
+#: src/common/map.js:148
 msgid "Location Not Available"
 msgstr "Местоположението не е известно"
 
@@ -2624,11 +2614,11 @@ msgstr "Дължина"
 msgid "Lost server connection"
 msgstr "Загубена връзка със сървъра"
 
-#: src/options/options.js:401
+#: src/options/options.js:404
 msgid "Low"
 msgstr "Нисък"
 
-#: src/options/options.js:460
+#: src/options/options.js:463
 msgid "Magenta"
 msgstr "Магента"
 
@@ -2636,7 +2626,7 @@ msgstr "Магента"
 msgid "Main Color"
 msgstr "Основен цвят"
 
-#: src/options/options.js:502
+#: src/options/options.js:505
 msgid "Male"
 msgstr "Мъжки"
 
@@ -2651,7 +2641,7 @@ msgstr "Управление на акаунта"
 msgid "Manager"
 msgstr "Мениджър"
 
-#: src/common/util.js:1017
+#: src/common/util.js:1011
 msgid "Manual"
 msgstr "Ръководство"
 
@@ -2659,11 +2649,11 @@ msgstr "Ръководство"
 msgid "Manual Upload"
 msgstr "Ръчно качване"
 
-#: src/common/map.js:147
+#: src/common/map.js:151
 msgid "Map"
 msgstr "Карта"
 
-#: src/common/map.js:148
+#: src/common/map.js:152
 msgid "Map Marker"
 msgstr "Маркер на картата"
 
@@ -2679,7 +2669,7 @@ msgstr "Карти"
 msgid "Maps are unavailable. Try another browser or device."
 msgstr "Картите не са достъпни. Опитайте с друг браузър или устройство."
 
-#: src/common/util.js:997 src/model/marker.js:132
+#: src/common/util.js:991 src/model/marker.js:132
 msgid "Marker"
 msgstr "Маркер"
 
@@ -2688,11 +2678,11 @@ msgid "Maximum number of accounts has been reached."
 msgstr "Максималният брой акаунти е достигнат."
 
 #: src/app/routes.js:399 src/component/navigation.vue:225
-#: src/options/options.js:272 src/page/settings/general.vue:126
+#: src/options/options.js:276 src/page/settings/general.vue:126
 msgid "Media"
 msgstr "Медии"
 
-#: src/options/options.js:295
+#: src/options/options.js:298
 msgid "Medium"
 msgstr "Среден"
 
@@ -2705,11 +2695,11 @@ msgid "Merge %{a} with %{b}?"
 msgstr "Сливане на %{a} с %{b}?"
 
 #: src/page/cluster/activity.vue:129 src/page/admin/activity.vue:128
-#: src/locales.js:392
+#: src/locales.js:403
 msgid "Message"
 msgstr "Съобщение"
 
-#: src/common/util.js:1007
+#: src/common/util.js:1001
 msgid "Metadata"
 msgstr "Метаданни"
 
@@ -2729,12 +2719,12 @@ msgstr "Липсващ"
 msgid "Missing or invalid configuration"
 msgstr "Липсваща или невалидна конфигурация"
 
-#: src/common/util.js:989
+#: src/common/util.js:983
 msgid "Modified"
 msgstr "Модифицирано"
 
 #: src/app/routes.js:333 src/component/navigation.vue:423
-#: src/options/options.js:278 src/page/settings/collections.vue:143
+#: src/options/options.js:281 src/page/settings/collections.vue:143
 #: src/page/settings/general.vue:171
 msgid "Moments"
 msgstr "Моменти"
@@ -2754,12 +2744,11 @@ msgstr "Месец"
 msgid "More options"
 msgstr "Повече опции"
 
-#: src/component/album/toolbar.vue:76 src/component/photo/toolbar.vue:442
+#: src/component/photo/toolbar.vue:442
 msgid "Mosaic"
 msgstr "Мозайка"
 
-#: src/common/sort.js:19 src/component/album/toolbar.vue:194
-#: src/options/options.js:534
+#: src/common/sort.js:19 src/common/sort.js:47 src/options/options.js:537
 msgid "Most Relevant"
 msgstr "Най-подходящи"
 
@@ -2767,7 +2756,7 @@ msgstr "Най-подходящи"
 msgid "Move Files"
 msgstr "Преместване на файлове"
 
-#: src/locales.js:489
+#: src/locales.js:500
 msgid "Moving files from %s"
 msgstr "Преместване на файлове от %s"
 
@@ -2787,7 +2776,8 @@ msgstr "Заглушаване на звука"
 #: src/component/client/add/dialog.vue:62
 #: src/component/client/edit/dialog.vue:77
 #: src/component/client/edit/dialog.vue:78 src/common/sort.js:28
-#: src/common/util.js:991 src/component/album/edit/dialog.vue:30
+#: src/common/sort.js:48 src/common/util.js:985
+#: src/component/album/edit/dialog.vue:30
 #: src/component/album/edit/dialog.vue:31
 #: src/component/input/chip-selector.vue:277
 #: src/component/label/edit/dialog.vue:30
@@ -2804,7 +2794,7 @@ msgstr "Заглушаване на звука"
 #: src/component/photo/edit/people.vue:51 src/component/photo/view/list.vue:43
 #: src/component/service/edit.vue:173 src/component/settings/apps.vue:118
 #: src/component/settings/apps.vue:282
-#: src/component/settings/connected-apps.vue:105 src/locales.js:359
+#: src/component/settings/connected-apps.vue:105 src/locales.js:370
 #: src/page/auth/login.vue:80 src/page/people/new.vue:51
 #: src/page/services.vue:179
 msgid "Name"
@@ -2819,8 +2809,8 @@ msgstr "Прекалено дълго име"
 
 #: src/page/admin/users.vue:286 src/page/admin/users.vue:485
 #: src/component/client/edit/dialog.vue:440 src/page/admin/clients.vue:309
-#: src/page/admin/users.vue:429 src/options/options.js:438
-#: src/options/options.js:448 src/page/services.vue:253
+#: src/page/admin/users.vue:429 src/options/options.js:441
+#: src/options/options.js:451 src/page/services.vue:253
 msgid "Never"
 msgstr "Никога"
 
@@ -2836,13 +2826,13 @@ msgstr "Нова парола"
 msgid "Newest"
 msgstr "Най-новите"
 
-#: src/options/options.js:524
+#: src/options/options.js:527
 msgid "Newest First"
 msgstr "Най-новият първи"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:127 src/component/pdf-viewer.vue:128
-#: src/locales.js:337
+#: src/locales.js:348
 msgid "Next"
 msgstr "Следваща"
 
@@ -2850,25 +2840,25 @@ msgstr "Следваща"
 msgid "Next Page"
 msgstr "Следваща страница"
 
-#: src/locales.js:284
+#: src/locales.js:295
 msgid "Next month"
 msgstr "Следващия месец"
 
-#: src/locales.js:262 src/locales.js:328
+#: src/locales.js:273 src/locales.js:339
 msgid "Next page"
 msgstr "Следваща страница"
 
-#: src/locales.js:296
+#: src/locales.js:307
 msgid "Next visual"
 msgstr "Следваща визуална"
 
-#: src/locales.js:287
+#: src/locales.js:298
 msgid "Next year"
 msgstr "През следващата година"
 
 #: src/component/people/merge/dialog.vue:19
 #: src/component/photo/archive/dialog.vue:19
-#: src/component/photo/batch-edit.vue:1135
+#: src/component/photo/batch-edit.vue:1139
 #: src/component/photo/edit/info.vue:152 src/component/photo/edit/info.vue:166
 #: src/component/photo/edit/info.vue:180 src/component/photo/edit/info.vue:194
 #: src/component/photo/edit/info.vue:208
@@ -2883,7 +2873,7 @@ msgstr "Няма зададени албуми"
 msgid "No albums found"
 msgstr "Не са намерени албуми"
 
-#: src/locales.js:450
+#: src/locales.js:461
 msgid "No albums selected"
 msgstr "Няма избрани албуми"
 
@@ -2891,17 +2881,17 @@ msgstr "Няма избрани албуми"
 msgid "No apps are connected to your account."
 msgstr "Към профила ви няма свързани приложения."
 
-#: src/locales.js:293
+#: src/locales.js:304
 msgid "No data available"
 msgstr "Няма налични данни"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
 #: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
-#: src/locales.js:451
+#: src/locales.js:462
 msgid "No files available for download"
 msgstr "Няма налични файлове за изтегляне"
 
-#: src/locales.js:441
+#: src/locales.js:452
 msgid "No items selected"
 msgstr "Няма избрани елементи"
 
@@ -2909,19 +2899,19 @@ msgstr "Няма избрани елементи"
 msgid "No labels assigned"
 msgstr "Няма зададени етикети"
 
-#: src/page/labels.vue:50 src/page/labels.vue:937
+#: src/page/labels.vue:54 src/page/labels.vue:910
 msgid "No labels found"
 msgstr "Не са намерени етикети"
 
-#: src/locales.js:449
+#: src/locales.js:460
 msgid "No labels selected"
 msgstr "Няма избрани етикети"
 
-#: src/locales.js:241
+#: src/locales.js:252
 msgid "No matching records found"
 msgstr "Не са намерени съвпадащи записи"
 
-#: src/locales.js:348
+#: src/locales.js:359
 msgid "No more"
 msgstr "Не повече"
 
@@ -2933,9 +2923,8 @@ msgstr "Не са намерени хора"
 
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
-#: src/page/album/photos.vue:24 src/page/album/photos.vue:625
-#: src/page/library/browse.vue:31 src/page/photos.vue:742
-#: src/page/places.vue:818 src/page/places.vue:944
+#: src/page/album/photos.vue:582 src/page/library/browse.vue:31
+#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "Не са намерени снимки"
 
@@ -2984,21 +2973,21 @@ msgstr "Няма потребители в тази инстанция."
 msgid "No warnings or error containing this keyword. Note that search is case-sensitive."
 msgstr "Няма предупреждения или грешки, съдържащи тази ключова дума. Обърнете внимание, че при търсенето се отчитат малки и големи букви."
 
-#: src/locales.js:396
+#: src/locales.js:407
 msgid "Node"
 msgstr "Възел"
 
-#: src/locales.js:397
+#: src/locales.js:408
 msgid "Nodes"
 msgstr "Възли"
 
 #: src/component/photo/view/cards.vue:16 src/component/photo/view/list.vue:16
 #: src/component/photo/view/list.vue:193 src/component/photo/view/mosaic.vue:16
-#: src/component/upload/dialog.vue:111
+#: src/component/upload/dialog.vue:112
 msgid "Non-photographic and low-quality images require a review before they appear in search results."
 msgstr "Нефотографските изображения и изображенията с ниско качество изискват преглед, преди да се появят в резултатите от търсенето."
 
-#: src/options/auth.js:56 src/options/options.js:287 src/options/options.js:405
+#: src/options/auth.js:56 src/options/options.js:290 src/options/options.js:408
 msgid "None"
 msgstr "Няма"
 
@@ -3007,19 +2996,19 @@ msgstr "Няма"
 msgid "Not allowed"
 msgstr "Не е разрешено"
 
-#: src/locales.js:433
+#: src/locales.js:444
 msgid "Not available in public mode"
 msgstr "Не е наличен в публичен режим"
 
-#: src/locales.js:434
+#: src/locales.js:445
 msgid "Not available in read-only mode"
 msgstr "Не е наличен в режим само за четене"
 
-#: src/component/lightbox.vue:1173 src/locales.js:415
+#: src/component/lightbox.vue:1173 src/locales.js:426
 msgid "Not found"
 msgstr "Не е намерен"
 
-#: src/locales.js:249
+#: src/locales.js:260
 msgid "Not sorted."
 msgstr "Не е сортирано."
 
@@ -3058,15 +3047,15 @@ msgstr "Все още няма нищо за гледане тук. Бъдете
 msgid "Nothing was found."
 msgstr "Нищо не беше намерено."
 
-#: src/locales.js:237
+#: src/locales.js:248
 msgid "OK"
 msgstr "ОК"
 
-#: src/options/options.js:347
+#: src/options/options.js:350
 msgid "Offline"
 msgstr "Офлайн"
 
-#: src/options/options.js:525
+#: src/options/options.js:528
 msgid "Oldest First"
 msgstr "Най-старият първи"
 
@@ -3078,7 +3067,7 @@ msgstr "В Windows въведете следния ресурс в диалог�
 msgid "On-demand generation of thumbnails may cause high CPU and memory usage. It is not recommended for resource-constrained servers and NAS devices."
 msgstr "Генерирането на миниатюри при поискване може да доведе до голямо използване на процесора и паметта. Това не се препоръчва за сървъри и NAS устройства с ограничени ресурси."
 
-#: src/options/options.js:444
+#: src/options/options.js:447
 msgid "Once a week"
 msgstr "Веднъж седмично"
 
@@ -3086,11 +3075,11 @@ msgstr "Веднъж седмично"
 msgid "One album found"
 msgstr "Намерен е един албум"
 
-#: src/locales.js:473
+#: src/locales.js:484
 msgid "One entry added to %s"
 msgstr "Добавяне на един запис към %s"
 
-#: src/locales.js:475
+#: src/locales.js:486
 msgid "One entry removed from %s"
 msgstr "Отстранен е един запис от %s"
 
@@ -3102,7 +3091,7 @@ msgstr "Намерен е един файл"
 msgid "One folder found"
 msgstr "Намерена е една папка"
 
-#: src/page/labels.vue:939
+#: src/page/labels.vue:912
 msgid "One label found"
 msgstr "Намерен е един етикет"
 
@@ -3110,7 +3099,7 @@ msgstr "Намерен е един етикет"
 msgid "One person found"
 msgstr "Един човек намери"
 
-#: src/page/album/photos.vue:627 src/page/photos.vue:744
+#: src/page/album/photos.vue:584 src/page/photos.vue:744
 msgid "One picture found"
 msgstr "Една намерена снимка"
 
@@ -3124,7 +3113,7 @@ msgstr "Само локално управлявани акаунти могат
 
 #: src/component/cluster/node/overview.vue:38
 #: src/component/cluster/node/overview.vue:44 src/page/cluster/nodes.vue:58
-#: src/locales.js:233 src/locales.js:358
+#: src/locales.js:244 src/locales.js:369
 msgid "Open"
 msgstr "Отворете"
 
@@ -3136,7 +3125,7 @@ msgstr "При използване на браузър на настолен к
 msgid "Open on Hover"
 msgstr "Отваряне при навеждане с мишката"
 
-#: src/options/options.js:463
+#: src/options/options.js:466
 msgid "Orange"
 msgstr "Orange"
 
@@ -3153,7 +3142,7 @@ msgid "Original"
 msgstr "Оригинал"
 
 #: src/component/photo/edit/files.vue:158 src/component/photo/edit/info.vue:60
-#: src/options/options.js:518
+#: src/options/options.js:521
 msgid "Original Name"
 msgstr "Оригинално име"
 
@@ -3162,17 +3151,17 @@ msgid "Original file names will be stored and indexed."
 msgstr "Оригиналните имена на файловете ще бъдат съхранени и индексирани."
 
 #: src/component/navigation.vue:497 src/model/file.js:186
-#: src/options/options.js:490 src/page/library/browse.vue:7
+#: src/options/options.js:493 src/page/library/browse.vue:7
 #: src/page/settings/collections.vue:42 src/page/settings/content.vue:185
 #: src/page/settings/general.vue:379
 msgid "Originals"
 msgstr "Оригинали"
 
-#: src/locales.js:421
+#: src/locales.js:432
 msgid "Originals folder is empty"
 msgstr "Папката с оригинали е празна"
 
-#: src/options/options.js:481 src/options/options.js:504
+#: src/options/options.js:484 src/options/options.js:507
 msgid "Other"
 msgstr "Други"
 
@@ -3181,11 +3170,11 @@ msgstr "Други"
 msgid "Our mission is to provide the most user- and privacy-friendly solution to keep your pictures organized and accessible."
 msgstr "Нашата мисия е да предоставим най-удобното за потребителя и поверителността решение за организиране и достъп до вашите снимки."
 
-#: src/options/options.js:332
+#: src/options/options.js:335
 msgid "Outdoor"
 msgstr "На открито"
 
-#: src/locales.js:322
+#: src/locales.js:333
 msgid "PM"
 msgstr "PM"
 
@@ -3193,7 +3182,7 @@ msgstr "PM"
 msgid "PNG Size Limit: %{n}px"
 msgstr "Ограничение на размера на PNG: %{n}px"
 
-#: src/locales.js:331
+#: src/locales.js:342
 msgid "Page {0}, Current page"
 msgstr "Страница {0}, Текуща страница"
 
@@ -3201,11 +3190,11 @@ msgstr "Страница {0}, Текуща страница"
 msgid "Pages"
 msgstr "Страници"
 
-#: src/locales.js:327
+#: src/locales.js:338
 msgid "Pagination Navigation"
 msgstr "Навигация по страници"
 
-#: src/component/photo/batch-edit.vue:1565
+#: src/component/photo/batch-edit.vue:1569
 #: src/component/photo/edit/info.vue:201
 msgid "Panorama"
 msgstr "Панорама"
@@ -3231,7 +3220,7 @@ msgstr "Част от някои избрани снимки"
 msgid "Password"
 msgstr "Парола"
 
-#: src/component/settings/password.vue:170 src/locales.js:481
+#: src/component/settings/password.vue:170 src/locales.js:492
 msgid "Password changed"
 msgstr "Паролата е променена"
 
@@ -3239,7 +3228,7 @@ msgstr "Паролата е променена"
 msgid "Pause"
 msgstr "Пауза"
 
-#: src/locales.js:437
+#: src/locales.js:448
 msgid "Payment required"
 msgstr "Необходимо е плащане"
 
@@ -3250,7 +3239,7 @@ msgstr "В очакване"
 #: src/app/routes.js:586 src/app/routes.js:610
 #: src/component/lightbox/sidebar.vue:178 src/component/navigation.vue:289
 #: src/component/navigation.vue:740 src/component/photo/edit/dialog.vue:59
-#: src/component/photo/edit/dialog.vue:62 src/options/options.js:274
+#: src/component/photo/edit/dialog.vue:62 src/options/options.js:277
 #: src/page/settings/general.vue:141
 msgid "People"
 msgstr "Хора"
@@ -3260,11 +3249,11 @@ msgid "People you share a link with will be able to view public contents."
 msgstr "Хората, с които споделяте връзката, ще могат да виждат публичното съдържание."
 
 #: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
-#: src/locales.js:507
+#: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "Постоянно изтрити"
 
-#: src/locales.js:436
+#: src/locales.js:447
 msgid "Permission denied"
 msgstr "Достъп отказан"
 
@@ -3276,16 +3265,16 @@ msgstr "Лице"
 msgid "Person cover updated"
 msgstr "Обновяване на покритието на лицето"
 
-#: src/locales.js:496
+#: src/locales.js:507
 msgid "Person deleted"
 msgstr "Изтрито лице"
 
 #: src/component/photo/edit/people.vue:249
-#: src/component/photo/edit/people.vue:283 src/locales.js:431
+#: src/component/photo/edit/people.vue:283 src/locales.js:442
 msgid "Person not found"
 msgstr "Лицето не е намерено"
 
-#: src/locales.js:495
+#: src/locales.js:506
 msgid "Person saved"
 msgstr "Запазено лице"
 
@@ -3296,6 +3285,10 @@ msgstr "Лични"
 #: src/model/photo.js:1541
 msgid "Photo"
 msgstr "Снимка"
+
+#: src/common/sort.js:49
+msgid "Photo Count"
+msgstr "Брой снимки"
 
 #: src/page/about/about.vue:83 src/page/about/about.vue:65
 msgid "PhotoPrism is 100% self-funded and independent."
@@ -3314,11 +3307,11 @@ msgstr "Снимки"
 msgid "Picture"
 msgstr "Снимка"
 
-#: src/options/options.js:529
+#: src/options/options.js:532
 msgid "Picture Title"
 msgstr "Заглавие на снимката"
 
-#: src/options/options.js:461
+#: src/options/options.js:464
 msgid "Pink"
 msgstr "Розов"
 
@@ -3336,7 +3329,7 @@ msgstr "Място & Време"
 
 #: src/app/routes.js:485 src/app/routes.js:491 src/app/routes.js:497
 #: src/app/routes.js:512 src/component/navigation.vue:352
-#: src/component/navigation.vue:746 src/options/options.js:276
+#: src/component/navigation.vue:746 src/options/options.js:279
 #: src/page/places.vue:7 src/page/settings/collections.vue:158
 #: src/page/settings/general.vue:424 src/page/settings/general.vue:508
 msgid "Places"
@@ -3354,15 +3347,15 @@ msgstr "Моля, потвърдете новата си парола."
 msgid "Please copy the following randomly generated app password and keep it in a safe place, as you will not be able to see it again:"
 msgstr "Моля, копирайте следната произволно генерирана парола за приложение и я запазете на сигурно място, тъй като няма да можете да я видите отново:"
 
-#: src/component/upload/dialog.vue:104
+#: src/component/upload/dialog.vue:105
 msgid "Please do not upload any private, unlawful or offensive pictures."
 msgstr "Моля, не качвайте лични, незаконни или обидни снимки."
 
-#: src/component/upload/dialog.vue:107
+#: src/component/upload/dialog.vue:108
 msgid "Please don't upload photos containing offensive content."
 msgstr "Моля, не качвайте снимки с обидно съдържание."
 
-#: src/locales.js:435
+#: src/locales.js:446
 msgid "Please log in to your account"
 msgstr "Моля, влезте в профила си"
 
@@ -3379,7 +3372,7 @@ msgid "Please wait…"
 msgstr "Моля, изчакайте…"
 
 #: src/component/cluster/node/groups.vue:150 src/options/admin.js:36
-#: src/locales.js:363 src/options/auth.js:16
+#: src/locales.js:374 src/options/auth.js:16
 msgid "Portal"
 msgstr "Портал"
 
@@ -3391,7 +3384,7 @@ msgstr "Портрет"
 msgid "Preserve filenames"
 msgstr "Запазване на имената на файловете"
 
-#: src/component/photo/album/dialog.vue:45 src/component/upload/dialog.vue:75
+#: src/component/photo/album/dialog.vue:45 src/component/upload/dialog.vue:76
 msgid "Press enter to create a new album."
 msgstr "Натиснете Enter, за да създадете нов албум."
 
@@ -3421,7 +3414,7 @@ msgstr "Предварителни изображения"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:115 src/component/pdf-viewer.vue:116
-#: src/locales.js:338
+#: src/locales.js:349
 msgid "Previous"
 msgstr "Предишна"
 
@@ -3429,19 +3422,19 @@ msgstr "Предишна"
 msgid "Previous Page"
 msgstr "Предишна страница"
 
-#: src/locales.js:283
+#: src/locales.js:294
 msgid "Previous month"
 msgstr "Предишният месец"
 
-#: src/locales.js:263 src/locales.js:329
+#: src/locales.js:274 src/locales.js:340
 msgid "Previous page"
 msgstr "Предишна страница"
 
-#: src/locales.js:295
+#: src/locales.js:306
 msgid "Previous visual"
 msgstr "Предишна визуална"
 
-#: src/locales.js:286
+#: src/locales.js:297
 msgid "Previous year"
 msgstr "Предишната година"
 
@@ -3452,16 +3445,16 @@ msgstr "Първичен"
 
 #: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
-#: src/component/photo/batch-edit.vue:1564
+#: src/component/photo/batch-edit.vue:1568
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "Частна"
 
-#: src/locales.js:499
+#: src/locales.js:510
 msgid "Processing upload..."
 msgstr "Обработка на качването..."
 
-#: src/options/options.js:478
+#: src/options/options.js:481
 msgid "Product Feedback"
 msgstr "Отзиви за продукта"
 
@@ -3469,7 +3462,7 @@ msgstr "Отзиви за продукта"
 msgid "Projection"
 msgstr "Прожектиране"
 
-#: src/options/options.js:459
+#: src/options/options.js:462
 msgid "Purple"
 msgstr "Лилаво"
 
@@ -3481,7 +3474,7 @@ msgstr "Филтър за качество"
 msgid "Quality Score"
 msgstr "Оценка на качеството"
 
-#: src/locales.js:461
+#: src/locales.js:472
 msgid "Quota exceeded"
 msgstr "Превишаване на квотата"
 
@@ -3496,11 +3489,11 @@ msgstr "RAW"
 msgid "Random"
 msgstr "Случаен"
 
-#: src/locales.js:342
+#: src/locales.js:353
 msgid "Rating {0} of {1}"
 msgstr "Оценка {0} от {1}"
 
-#: src/common/util.js:953 src/options/options.js:362
+#: src/common/util.js:947 src/options/options.js:365
 msgid "Raw"
 msgstr "Суров"
 
@@ -3516,17 +3509,15 @@ msgstr "Прочетете областите на лицата и именат�
 msgid "Read-Only Mode"
 msgstr "Режим само за четене"
 
-#: src/common/sort.js:11 src/common/sort.js:36
-#: src/component/album/toolbar.vue:193 src/options/options.js:526
+#: src/common/sort.js:11 src/common/sort.js:36 src/options/options.js:529
 msgid "Recently Added"
 msgstr "Наскоро добавени"
 
-#: src/common/sort.js:15 src/options/options.js:527
+#: src/common/sort.js:15 src/options/options.js:530
 msgid "Recently Archived"
 msgstr "Наскоро архивирани"
 
-#: src/common/sort.js:12 src/common/sort.js:39
-#: src/component/album/toolbar.vue:194 src/options/options.js:528
+#: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:531
 msgid "Recently Edited"
 msgstr "Наскоро редактирани"
 
@@ -3543,7 +3534,7 @@ msgstr "Признат"
 msgid "Recovery Code"
 msgstr "Код за възстановяване"
 
-#: src/options/options.js:462
+#: src/options/options.js:465
 msgid "Red"
 msgstr "Червено"
 
@@ -3561,8 +3552,8 @@ msgstr "Намалете анимациите и ефектите на движ�
 #: src/page/cluster/activity.vue:42 src/page/cluster/nodes.vue:26
 #: src/page/admin/activity.vue:42 src/page/admin/clients.vue:249
 #: src/page/admin/sessions.vue:336 src/page/admin/users.vue:342
-#: src/component/album/toolbar.vue:311 src/component/photo/toolbar.vue:481
-#: src/locales.js:356 src/page/albums.vue:472 src/page/labels.vue:270
+#: src/component/album/toolbar.vue:146 src/component/photo/toolbar.vue:481
+#: src/locales.js:367 src/page/albums.vue:472 src/page/labels.vue:278
 #: src/page/library/browse.vue:16 src/page/library/errors.vue:194
 #: src/page/people/new.vue:7 src/page/people/recognized.vue:35
 msgid "Refresh"
@@ -3577,7 +3568,7 @@ msgstr "Региони"
 msgid "Register"
 msgstr "Регистрация"
 
-#: src/locales.js:462
+#: src/locales.js:473
 msgid "Registration disabled"
 msgstr "Регистрацията е деактивирана"
 
@@ -3626,15 +3617,15 @@ msgstr "Премахване от всички избрани снимки"
 msgid "Remove imported files to save storage. Unsupported file types will never be deleted, they remain in their current location."
 msgstr "Премахване на импортирани файлове, за да се спести място за съхранение. Неподдържаните типове файлове никога не се изтриват, те остават в текущото си местоположение."
 
-#: src/page/cluster/nodes.vue:108 src/locales.js:402
+#: src/page/cluster/nodes.vue:108 src/locales.js:413
 msgid "Remove the selected instance from the cluster registry?"
 msgstr "Премахване на избрания екземпляр от регистъра на клъстера?"
 
-#: src/page/cluster/nodes.vue:270 src/locales.js:366
+#: src/page/cluster/nodes.vue:270 src/locales.js:377
 msgid "Removed"
 msgstr "Премахнати"
 
-#: src/locales.js:488
+#: src/locales.js:499
 msgid "Removed %d files and %d photos"
 msgstr "Премахнати са %d файлове и %d снимки"
 
@@ -3643,7 +3634,7 @@ msgid "Removed %{name}"
 msgstr "Премахнато %{name}"
 
 #: src/page/cluster/activity.vue:131 src/page/admin/activity.vue:130
-#: src/locales.js:393
+#: src/locales.js:404
 msgid "Repeated"
 msgstr "Повтарящи се"
 
@@ -3687,7 +3678,7 @@ msgid "Restored"
 msgstr "Възстановен"
 
 #: src/component/photo/export/dialog.vue:29
-#: src/component/photo/export/dialog.vue:41 src/component/upload/dialog.vue:122
+#: src/component/photo/export/dialog.vue:41 src/component/upload/dialog.vue:123
 msgid "Retry"
 msgstr "Опитай отново"
 
@@ -3718,23 +3709,23 @@ msgstr "Преглед на"
 #: src/page/admin/users.vue:301 src/component/client/add/dialog.vue:86
 #: src/component/client/edit/dialog.vue:100
 #: src/component/user/edit/dialog.vue:174 src/page/admin/clients.vue:213
-#: src/page/admin/users.vue:288 src/locales.js:376
+#: src/page/admin/users.vue:288 src/locales.js:387
 msgid "Role"
 msgstr "Роля"
 
-#: src/locales.js:377
+#: src/locales.js:388
 msgid "Roles"
 msgstr "Роли"
 
-#: src/component/cluster/node/overview.vue:81 src/locales.js:386
+#: src/component/cluster/node/overview.vue:81 src/locales.js:397
 msgid "Rotated"
 msgstr "Завъртян"
 
-#: src/locales.js:245
+#: src/locales.js:256
 msgid "Rows per page:"
 msgstr "Редове на страница:"
 
-#: src/options/options.js:326
+#: src/options/options.js:329
 msgid "Satellite"
 msgstr "Сателит"
 
@@ -3761,7 +3752,7 @@ msgstr "Запазете"
 msgid "Save changes"
 msgstr "Запазване на промените"
 
-#: src/component/photo/batch-edit.vue:1562
+#: src/component/photo/batch-edit.vue:1566
 #: src/component/photo/edit/info.vue:187
 msgid "Scan"
 msgstr "Сканиране"
@@ -3779,11 +3770,11 @@ msgstr "Сканиране"
 #: src/component/client/edit/dialog.vue:303 src/component/client/scope.vue:10
 #: src/page/admin/clients.vue:214 src/page/admin/sessions.vue:296
 #: src/component/settings/apps.vue:135 src/component/settings/apps.vue:284
-#: src/component/settings/connected-apps.vue:106 src/locales.js:379
+#: src/component/settings/connected-apps.vue:106 src/locales.js:390
 msgid "Scope"
 msgstr "Обхват"
 
-#: src/locales.js:380
+#: src/locales.js:391
 msgid "Scopes"
 msgstr "Обхват"
 
@@ -3792,8 +3783,8 @@ msgstr "Обхват"
 #: src/page/cluster/nodes.vue:13 src/page/admin/activity.vue:13
 #: src/page/admin/clients.vue:13 src/component/meta/location/dialog.vue:60
 #: src/component/navigation.vue:91 src/component/navigation.vue:728
-#: src/component/photo/toolbar.vue:32 src/locales.js:355
-#: src/options/options.js:270 src/page/albums.vue:19 src/page/labels.vue:15
+#: src/component/photo/toolbar.vue:32 src/locales.js:366
+#: src/options/options.js:274 src/page/albums.vue:19 src/page/labels.vue:15
 #: src/page/library/errors.vue:18 src/page/people/recognized.vue:14
 #: src/page/places.vue:22 src/page/services.vue:15
 #: src/page/settings/content.vue:117
@@ -3804,18 +3795,9 @@ msgstr "Търсене"
 msgid "Search Filters"
 msgstr "Филтри за търсене"
 
-#: src/component/album/toolbar.vue:17 src/component/album/toolbar.vue:18
-#: src/component/album/toolbar.vue:49
-msgid "Search This Album"
-msgstr ""
-
 #: src/page/auth/consent.vue:169
-msgid "Search and view your photos"
-msgstr "Търсете и разглеждайте снимките си"
-
-#: src/page/auth/consent.vue:170
-msgid "Search and view your videos"
-msgstr "Търсете и преглеждайте вашите видеоклипове"
+msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
+msgstr "Търсете и разглеждайте снимките и видеоклиповете си, включително етикетите, хората, местоположенията и имената на файловете им"
 
 #: src/page/discover.vue:13
 msgid "Season"
@@ -3833,7 +3815,7 @@ msgstr "Сигурност и достъп"
 msgid "Select"
 msgstr "Изберете"
 
-#: src/locales.js:323
+#: src/locales.js:334
 msgid "Select Time"
 msgstr "Изберете време"
 
@@ -3841,29 +3823,29 @@ msgstr "Изберете време"
 msgid "Select a source folder to import files…"
 msgstr "Изберете папка източник за импортиране на файлове…"
 
-#: src/locales.js:254
+#: src/locales.js:265
 msgid "Select all"
 msgstr "Избери всичко"
 
-#: src/locales.js:277
+#: src/locales.js:288
 msgid "Select date"
 msgstr "Изберете дата"
 
-#: src/locales.js:274
+#: src/locales.js:285
 msgid "Select dates"
 msgstr "Изберете дати"
 
-#: src/locales.js:255
+#: src/locales.js:266
 msgid "Select group"
 msgstr "Изберете група"
 
-#: src/locales.js:288
+#: src/locales.js:299
 msgid "Select month"
 msgstr "Изберете месец"
 
 #: src/component/lightbox/sidebar.vue:328
 #: src/component/photo/album/dialog.vue:38
-#: src/component/photo/batch-edit.vue:433 src/component/upload/dialog.vue:59
+#: src/component/photo/batch-edit.vue:433 src/component/upload/dialog.vue:60
 msgid "Select or create albums"
 msgstr "Избиране или създаване на албуми"
 
@@ -3876,7 +3858,7 @@ msgstr "Изберете или създайте етикети"
 msgid "Select or drop files to upload…"
 msgstr "Изберете или пуснете файлове за качване…"
 
-#: src/locales.js:253
+#: src/locales.js:264
 msgid "Select row"
 msgstr "Изберете ред"
 
@@ -3888,7 +3870,7 @@ msgstr "Изберете файловете, които да качите…"
 msgid "Select the folder to be indexed…"
 msgstr "Изберете папката, която ще се индексира…"
 
-#: src/locales.js:285
+#: src/locales.js:296
 msgid "Select year"
 msgstr "Изберете година"
 
@@ -3900,27 +3882,27 @@ msgstr "Избрани"
 msgid "Selection"
 msgstr "Избор"
 
-#: src/locales.js:472
+#: src/locales.js:483
 msgid "Selection added to %s"
 msgstr "Добавяне на селекция към %s"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:501
+#: src/component/photo/clipboard.vue:252 src/locales.js:512
 msgid "Selection approved"
 msgstr "Одобрена селекция"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:502
+#: src/component/photo/clipboard.vue:283 src/locales.js:513
 msgid "Selection archived"
 msgstr "Архивирана селекция"
 
-#: src/locales.js:504
+#: src/locales.js:515
 msgid "Selection marked as private"
 msgstr "Селекция, отбелязана като частна"
 
-#: src/locales.js:422
+#: src/locales.js:433
 msgid "Selection not found"
 msgstr "Изборът не е намерен"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:503
+#: src/component/photo/clipboard.vue:319 src/locales.js:514
 msgid "Selection restored"
 msgstr "Възстановена селекция"
 
@@ -3928,7 +3910,7 @@ msgstr "Възстановена селекция"
 msgid "Sequential Name"
 msgstr "Последователно име"
 
-#: src/options/admin.js:39 src/locales.js:398 src/options/auth.js:15
+#: src/options/admin.js:39 src/locales.js:409 src/options/auth.js:15
 msgid "Service"
 msgstr "Услуга"
 
@@ -3936,12 +3918,12 @@ msgstr "Услуга"
 msgid "Service URL"
 msgstr "URL адрес на услугата"
 
-#: src/component/navigation.vue:569 src/locales.js:399
+#: src/component/navigation.vue:569 src/locales.js:410
 #: src/page/settings/general.vue:320
 msgid "Services"
 msgstr "URL адрес на услугата"
 
-#: src/locales.js:382 src/model/session.js:83 src/options/auth.js:75
+#: src/locales.js:393 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
 msgid "Session"
 msgstr "Сесия"
@@ -3953,7 +3935,7 @@ msgstr "Идентификатор на сесията"
 
 #: src/page/admin.vue:67 src/component/navigation.vue:252
 #: src/component/navigation.vue:479 src/page/admin.vue:77
-#: src/page/admin/clients.vue:217 src/locales.js:383
+#: src/page/admin/clients.vue:217 src/locales.js:394
 msgid "Sessions"
 msgstr "Сесии"
 
@@ -3970,12 +3952,12 @@ msgstr "Задайте като изображение на корицата"
 #: src/app/routes.js:206 src/app/routes.js:674 src/app/routes.js:686
 #: src/app/routes.js:698 src/app/routes.js:715 src/app/routes.js:727
 #: src/app/routes.js:747 src/component/navigation.vue:533
-#: src/component/navigation.vue:706 src/options/options.js:281
+#: src/component/navigation.vue:706 src/options/options.js:284
 msgid "Settings"
 msgstr "Настройки"
 
 #: src/page/settings/account.vue:558 src/page/settings/account.vue:587
-#: src/component/settings/passcode.vue:378 src/locales.js:480
+#: src/component/settings/passcode.vue:378 src/locales.js:491
 #: src/page/settings/account.vue:466 src/page/settings/account.vue:495
 msgid "Settings saved"
 msgstr "Запазени настройки"
@@ -3986,11 +3968,11 @@ msgstr "Настройка"
 
 #: src/page/cluster/activity.vue:36 src/page/cluster/activity.vue:127
 #: src/page/admin/activity.vue:36 src/page/admin/activity.vue:126
-#: src/locales.js:387
+#: src/locales.js:398
 msgid "Severity"
 msgstr "Тежест"
 
-#: src/component/album/clipboard.vue:24 src/component/album/toolbar.vue:330
+#: src/component/album/clipboard.vue:24 src/component/album/toolbar.vue:165
 #: src/component/photo/clipboard.vue:24 src/page/settings/general.vue:305
 msgid "Share"
 msgstr "Споделете"
@@ -3999,7 +3981,7 @@ msgstr "Споделете"
 msgid "Share %{s}"
 msgstr "Споделяне на %{s}"
 
-#: src/options/options.js:519
+#: src/options/options.js:522
 msgid "Share Friendly"
 msgstr "Удобно за споделяне"
 
@@ -4007,7 +3989,7 @@ msgstr "Удобно за споделяне"
 msgid "Show"
 msgstr "Покажи"
 
-#: src/page/labels.vue:120 src/page/labels.vue:280
+#: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
 msgstr "Показване на всички етикети"
 
@@ -4019,17 +4001,9 @@ msgstr "Показване на заглавието"
 msgid "Show Captions"
 msgstr "Показване на надписи"
 
-#: src/page/labels.vue:289
+#: src/page/labels.vue:297
 msgid "Show Important Only"
 msgstr "Показвайте само важните"
-
-#: src/component/album/header.vue:10
-msgid "Show Less"
-msgstr ""
-
-#: src/component/album/header.vue:10
-msgid "Show More"
-msgstr ""
 
 #: src/component/user/add/dialog.vue:59 src/component/user/add/dialog.vue:65
 #: src/component/service/add.vue:59 src/component/service/edit.vue:193
@@ -4099,7 +4073,7 @@ msgstr "Отворете раздела „Медии“, за да разгле
 msgid "Show the Places view with interactive maps so you can browse photos by location."
 msgstr "Покажете изгледа Места с интерактивни карти, за да можете да разглеждате снимки по местоположение."
 
-#: src/common/util.js:967 src/model/file.js:201
+#: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
 msgid "Sidecar"
 msgstr "Sidecar"
@@ -4121,7 +4095,7 @@ msgstr "Влезте"
 msgid "Similar"
 msgstr "Подобни"
 
-#: src/component/cluster/node/overview.vue:36 src/locales.js:391
+#: src/component/cluster/node/overview.vue:36 src/locales.js:402
 msgid "Site URL"
 msgstr "Адрес на сайта"
 
@@ -4134,7 +4108,7 @@ msgstr "Размер"
 msgid "Slideshow"
 msgstr "Слайдшоу"
 
-#: src/options/options.js:299
+#: src/options/options.js:302
 msgid "Slow"
 msgstr "Бавен"
 
@@ -4165,38 +4139,26 @@ msgstr "Някои файлове не можаха да бъдат експор
 
 #: src/component/client/edit/dialog.vue:162 src/common/download.js:56
 #: src/component/lightbox.vue:1277
-#: src/component/settings/connected-apps.vue:115 src/locales.js:410
-#: src/page/auth/consent.vue:216 src/page/auth/consent.vue:226
+#: src/component/settings/connected-apps.vue:115 src/locales.js:421
+#: src/page/auth/consent.vue:211 src/page/auth/consent.vue:221
 msgid "Something went wrong, try again"
 msgstr "Нещо се е объркало, опитайте отново"
 
-#: src/common/sort.js:79 src/common/sort.js:81
-#: src/component/album/edit/dialog.vue:67 src/component/album/toolbar.vue:52
-#: src/component/sort/menu.vue:20 src/page/settings/collections.vue:101
+#: src/common/sort.js:88 src/common/sort.js:90
+#: src/component/album/edit/dialog.vue:67 src/component/sort/menu.vue:20
+#: src/page/settings/collections.vue:101
 msgid "Sort Order"
 msgstr "Ред на сортиране"
 
-#: src/locales.js:257
+#: src/locales.js:268
 msgid "Sort by"
 msgstr "Сортиране по"
 
-#: src/page/labels.vue:307
-msgid "Sort by Name (A–Z)"
-msgstr "Сортиране по име (A-Z)"
-
-#: src/page/labels.vue:316
-msgid "Sort by Photo Count"
-msgstr "Сортиране по брой снимки"
-
-#: src/page/labels.vue:298
-msgid "Sort by Relevance"
-msgstr "Сортиране по релевантност"
-
-#: src/locales.js:248
+#: src/locales.js:259
 msgid "Sorted ascending."
 msgstr "Подредени във възходящ ред."
 
-#: src/locales.js:247
+#: src/locales.js:258
 msgid "Sorted descending."
 msgstr "Подредени в низходящ ред."
 
@@ -4255,11 +4217,11 @@ msgstr "Спрете кастинга"
 msgid "Storage"
 msgstr "Папка за съхранение"
 
-#: src/options/options.js:314
+#: src/options/options.js:317
 msgid "Streets"
 msgstr "Улици"
 
-#: src/common/util.js:1009 src/component/lightbox/sidebar.vue:821
+#: src/common/util.js:1003 src/component/lightbox/sidebar.vue:821
 #: src/component/photo/batch-edit.vue:337
 #: src/component/photo/batch-edit.vue:340
 #: src/component/photo/edit/details.vue:292
@@ -4267,15 +4229,15 @@ msgstr "Улици"
 msgid "Subject"
 msgstr "Тема"
 
-#: src/locales.js:494
+#: src/locales.js:505
 msgid "Subject deleted"
 msgstr "Изтрит предмет"
 
-#: src/locales.js:430
+#: src/locales.js:441
 msgid "Subject not found"
 msgstr "Темата не е намерена"
 
-#: src/locales.js:493
+#: src/locales.js:504
 msgid "Subject saved"
 msgstr "Тема: запазени"
 
@@ -4283,7 +4245,7 @@ msgstr "Тема: запазени"
 msgid "Successfully Connected"
 msgstr "Успешно свързване"
 
-#: src/component/settings/passcode.vue:363 src/locales.js:510
+#: src/component/settings/passcode.vue:363 src/locales.js:521
 msgid "Successfully activated"
 msgstr "Успешно активиран"
 
@@ -4294,7 +4256,7 @@ msgstr "Успешно активиран"
 msgid "Successfully deleted"
 msgstr "Успешно изтрит"
 
-#: src/component/settings/passcode.vue:335 src/locales.js:509
+#: src/component/settings/passcode.vue:335 src/locales.js:520
 msgid "Successfully verified"
 msgstr "Успешно потвърдено"
 
@@ -4330,11 +4292,11 @@ msgstr "Синхронизиране на необработени и видео
 msgid "Taken"
 msgstr "Взето"
 
-#: src/options/options.js:468
+#: src/options/options.js:471
 msgid "Teal"
 msgstr "Teal"
 
-#: src/options/options.js:338
+#: src/options/options.js:341
 msgid "Terrain"
 msgstr "Терен"
 
@@ -4363,7 +4325,7 @@ msgstr "Инстанцията отхвърли удостоверенията �
 msgid "The instance returned an unexpected redirect."
 msgstr "Инстанцията върна неочаквано пренасочване."
 
-#: src/locales.js:457
+#: src/locales.js:468
 msgid "The wakeup interval is %s, but must be 1h or less"
 msgstr "Интервалът на събуждане е %s, но трябва да е 1 час или по-малко"
 
@@ -4371,7 +4333,7 @@ msgstr "Интервалът на събуждане е %s, но трябва д
 msgid "Their format may not be supported, they haven't been converted to JPEG yet or there are duplicates."
 msgstr "Възможно е техният формат да не се поддържа, да не са били конвертирани в JPEG или да има дубликати."
 
-#: src/component/cluster/node/overview.vue:33 src/locales.js:364
+#: src/component/cluster/node/overview.vue:33 src/locales.js:375
 #: src/page/settings/general.vue:18
 msgid "Theme"
 msgstr "Тема"
@@ -4400,7 +4362,7 @@ msgid "This mounts the originals folder as a network drive and allows you to ope
 msgstr "Това монтира папката с оригинали като мрежово устройство и ви позволява да отваряте, редактирате и изтривате файлове от компютъра или смартфона си, сякаш са локални."
 
 #: src/page/cluster/activity.vue:126 src/page/admin/activity.vue:125
-#: src/locales.js:389
+#: src/locales.js:400
 msgid "Time"
 msgstr "Време"
 
@@ -4414,8 +4376,8 @@ msgstr "Часова зона"
 msgid "Timeout"
 msgstr "Часова зона"
 
-#: src/common/sort.js:7 src/common/util.js:1011
-#: src/component/album/toolbar.vue:192 src/component/photo/view/list.vue:34
+#: src/common/sort.js:7 src/common/util.js:1005
+#: src/component/photo/view/list.vue:34
 msgid "Title"
 msgstr "Заглавие"
 
@@ -4458,15 +4420,15 @@ msgstr "За да превключите към ново приложение и
 msgid "To upgrade, you can either enter an activation code or click \"Register\" to sign up on our website:"
 msgstr "За да надстроите, можете да въведете код за активиране или да кликнете върху \"Регистрация\", за да се регистрирате на нашия уебсайт:"
 
-#: src/locales.js:303
+#: src/locales.js:314
 msgid "Today"
 msgstr "Днес"
 
-#: src/locales.js:290
+#: src/locales.js:301
 msgid "Today, {0}"
 msgstr "Днес, {0}"
 
-#: src/common/map.js:140
+#: src/common/map.js:144
 msgid "Toggle Attribution"
 msgstr "Превключване на указанието за авторство"
 
@@ -4474,7 +4436,7 @@ msgstr "Превключване на указанието за авторств
 msgid "Toggle Thumbnails"
 msgstr "Превключване на миниатюрите"
 
-#: src/component/album/toolbar.vue:68 src/component/photo/toolbar.vue:67
+#: src/component/album/toolbar.vue:23 src/component/photo/toolbar.vue:67
 #: src/component/photo/toolbar.vue:68 src/component/photo/toolbar.vue:96
 msgid "Toggle View"
 msgstr "Превключване на изгледа"
@@ -4488,11 +4450,11 @@ msgstr "Токен"
 msgid "Token Limit"
 msgstr "Ограничение за токени"
 
-#: src/component/upload/dialog.vue:403
+#: src/component/upload/dialog.vue:410
 msgid "Too many files selected"
 msgstr "Избрани са твърде много файлове"
 
-#: src/common/api.js:172 src/locales.js:459
+#: src/common/api.js:172 src/locales.js:470
 msgid "Too many requests"
 msgstr "Твърде много заявки"
 
@@ -4502,7 +4464,7 @@ msgstr "Отстраняване на неизправности"
 
 #: src/component/photo/view/cards.vue:12 src/component/photo/view/list.vue:12
 #: src/component/photo/view/list.vue:190 src/component/photo/view/mosaic.vue:12
-#: src/page/albums.vue:137 src/page/labels.vue:53
+#: src/page/albums.vue:137 src/page/labels.vue:57
 #: src/page/people/recognized.vue:58
 msgid "Try again using other filters or keywords."
 msgstr "Опитайте отново, като използвате други филтри или ключови думи."
@@ -4522,11 +4484,11 @@ msgstr "Тип"
 msgid "URL"
 msgstr "URL"
 
-#: src/component/album/toolbar.vue:407
+#: src/component/album/toolbar.vue:240
 msgid "Unable to delete"
 msgstr "Невъзможно е да се изтрие"
 
-#: src/locales.js:411
+#: src/locales.js:422
 msgid "Unable to do that"
 msgstr "Не мога да го направя"
 
@@ -4541,7 +4503,7 @@ msgstr "Неоторизиран"
 #: src/component/lightbox/sidebar/toolbar.vue:11
 #: src/component/meta/location/input.vue:40
 #: src/component/meta/location/input.vue:58
-#: src/component/photo/batch-edit.vue:1190
+#: src/component/photo/batch-edit.vue:1194
 #: src/component/photo/edit/people.vue:43
 msgid "Undo"
 msgstr "Отмяна на"
@@ -4552,7 +4514,7 @@ msgstr "Уникален идентификатор"
 
 #: src/model/cluster-node.js:47 src/page/settings/account.vue:234
 #: src/page/settings/account.vue:254 src/page/settings/account.vue:274
-#: src/common/util.js:724 src/component/lightbox/sidebar.vue:120
+#: src/common/util.js:718 src/component/lightbox/sidebar.vue:120
 #: src/component/lightbox/sidebar.vue:279
 #: src/component/lightbox/sidebar.vue:702
 #: src/component/lightbox/sidebar.vue:714
@@ -4600,15 +4562,15 @@ msgstr "Несортиран"
 msgid "Unstack"
 msgstr "Разглобяване на стека"
 
-#: src/locales.js:418
+#: src/locales.js:429
 msgid "Unsupported"
 msgstr "Не се поддържа"
 
-#: src/locales.js:420
+#: src/locales.js:431
 msgid "Unsupported format"
 msgstr "Неподдържан формат"
 
-#: src/locales.js:419
+#: src/locales.js:430
 msgid "Unsupported type"
 msgstr "Неподдържан тип"
 
@@ -4655,10 +4617,10 @@ msgstr "Надграждане"
 msgid "Upgrade Now"
 msgstr "Актуализирайте сега"
 
-#: src/component/album/toolbar.vue:340 src/component/navigation.vue:714
+#: src/component/album/toolbar.vue:175 src/component/navigation.vue:714
 #: src/component/photo/toolbar.vue:491 src/component/service/upload.vue:63
-#: src/component/upload/dialog.vue:132 src/component/upload/dialog.vue:196
-#: src/page/albums.vue:482 src/page/labels.vue:325
+#: src/component/upload/dialog.vue:133 src/component/upload/dialog.vue:197
+#: src/page/albums.vue:482 src/page/labels.vue:306
 #: src/page/library/import.vue:71 src/page/services.vue:180
 #: src/page/settings/general.vue:215
 msgid "Upload"
@@ -4679,7 +4641,7 @@ msgstr "Път за качване"
 msgid "Upload YAML sidecar files"
 msgstr "Качване на YAML странични файлове"
 
-#: src/component/upload/dialog.vue:514
+#: src/component/upload/dialog.vue:521
 msgid "Upload complete"
 msgstr "Качване на данни"
 
@@ -4687,12 +4649,12 @@ msgstr "Качване на данни"
 msgid "Upload complete. Indexing…"
 msgstr "Качването е завършено. Индексиране…"
 
-#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:484
-#: src/component/upload/dialog.vue:531 src/locales.js:439
+#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:491
+#: src/component/upload/dialog.vue:538 src/locales.js:450
 msgid "Upload failed"
 msgstr "Качването е неуспешно"
 
-#: src/locales.js:500
+#: src/locales.js:511
 msgid "Upload has been processed"
 msgstr "Качването е обработено"
 
@@ -4700,7 +4662,7 @@ msgstr "Качването е обработено"
 msgid "Upload local files"
 msgstr "Качване на локални файлове"
 
-#: src/locales.js:438
+#: src/locales.js:449
 msgid "Upload might be offensive"
 msgstr "Качването може да е обидно"
 
@@ -4708,7 +4670,7 @@ msgstr "Качването може да е обидно"
 msgid "Upload started"
 msgstr "Качването започна"
 
-#: src/locales.js:440
+#: src/locales.js:451
 msgid "Upload to %s failed"
 msgstr "Качването в %s не бе успешно"
 
@@ -4716,8 +4678,8 @@ msgstr "Качването в %s не бе успешно"
 msgid "Uploading %{n} of %{t}…"
 msgstr "Качване на %{n} от %{t}…"
 
-#: src/component/upload/dialog.vue:280 src/component/upload/dialog.vue:288
-#: src/component/upload/dialog.vue:436
+#: src/component/upload/dialog.vue:287 src/component/upload/dialog.vue:295
+#: src/component/upload/dialog.vue:443
 msgid "Uploading photos…"
 msgstr "Качване на снимки…"
 
@@ -4725,7 +4687,7 @@ msgstr "Качване на снимки…"
 msgid "Uploading…"
 msgstr "Презареждане…"
 
-#: src/component/upload/dialog.vue:108
+#: src/component/upload/dialog.vue:109
 msgid "Uploads that may contain such images will be rejected automatically."
 msgstr "Качванията, които могат да съдържат такива изображения, ще бъдат отхвърлени автоматично."
 
@@ -4749,7 +4711,7 @@ msgstr "Използвайте кода си за възстановяване �
 #: src/component/cluster/node/overview.vue:77 src/model/cluster-instance.js:32
 #: src/page/admin/sessions.vue:140 src/page/admin/sessions.vue:296
 #: src/component/client/edit/dialog.vue:135 src/page/admin/sessions.vue:294
-#: src/locales.js:369 src/model/user.js:529 src/options/auth.js:9
+#: src/locales.js:380 src/model/user.js:529 src/options/auth.js:9
 msgid "User"
 msgstr "Потребител"
 
@@ -4761,7 +4723,7 @@ msgstr "Ръководство за потребителя"
 msgid "User Interface"
 msgstr "Потребителски интерфейс"
 
-#: src/locales.js:425
+#: src/locales.js:436
 msgid "User not found"
 msgstr "Потребителят не е намерен"
 
@@ -4771,7 +4733,7 @@ msgstr "Потребителят не е намерен"
 #: src/page/admin/users.vue:299 src/component/client/edit/dialog.vue:302
 #: src/page/admin/users.vue:286 src/common/form.js:293
 #: src/component/service/add.vue:38 src/component/service/edit.vue:179
-#: src/locales.js:360
+#: src/locales.js:371
 msgid "Username"
 msgstr "Потребителско име"
 
@@ -4779,14 +4741,14 @@ msgstr "Потребителско име"
 msgid "Username may only contain ASCII characters"
 msgstr "Потребителското име може да съдържа само ASCII символи"
 
-#: src/component/navigation.vue:555 src/locales.js:370
+#: src/component/navigation.vue:555 src/locales.js:381
 msgid "Users"
 msgstr "Потребители"
 
-#: src/common/util.js:963 src/component/photo/export/dialog.vue:273
+#: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
 #: src/component/photo/view/cards.vue:239
-#: src/component/photo/view/mosaic.vue:69 src/options/options.js:382
+#: src/component/photo/view/mosaic.vue:69 src/options/options.js:385
 msgid "Vector"
 msgstr "Вектор"
 
@@ -4802,26 +4764,25 @@ msgstr "Код за потвърждение"
 msgid "Verified"
 msgstr "Проверено"
 
-#: src/locales.js:463
+#: src/locales.js:474
 msgid "Verified email required"
 msgstr "Изисква се потвърден имейл"
 
-#: src/component/cluster/node/overview.vue:29 src/locales.js:362
+#: src/component/cluster/node/overview.vue:29 src/locales.js:373
 msgid "Version"
 msgstr "Версия"
 
-#: src/common/util.js:957 src/component/photo/batch-edit.vue:69
+#: src/common/util.js:951 src/component/photo/batch-edit.vue:69
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
 #: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
-#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:370
+#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:373
 msgid "Video"
 msgstr "Видео"
 
-#: src/common/sort.js:10 src/component/album/toolbar.vue:193
-#: src/options/options.js:532
+#: src/common/sort.js:10 src/options/options.js:535
 msgid "Video Duration"
 msgstr "Дарения"
 
@@ -4830,7 +4791,6 @@ msgid "Video Part"
 msgstr "Видео част"
 
 #: src/app/routes.js:413 src/component/navigation.vue:240
-#: src/options/options.js:273
 msgid "Videos"
 msgstr "Видеоклипове"
 
@@ -4840,15 +4800,7 @@ msgstr "Видеоклипове"
 msgid "View"
 msgstr "Вижте"
 
-#: src/page/auth/consent.vue:179
-msgid "View cameras"
-msgstr "Преглед на фотоапарати"
-
-#: src/page/auth/consent.vue:180
-msgid "View lenses"
-msgstr "Преглед на обективите"
-
-#: src/page/auth/consent.vue:178
+#: src/page/auth/consent.vue:176
 msgid "View people"
 msgstr "Преглед на хората"
 
@@ -4856,43 +4808,35 @@ msgstr "Преглед на хората"
 msgid "View search results as a list."
 msgstr "Преглед на резултатите от търсенето като списък."
 
-#: src/page/auth/consent.vue:171
+#: src/page/auth/consent.vue:170
 msgid "View your albums"
 msgstr "Преглед на албумите ви"
 
-#: src/page/auth/consent.vue:174
+#: src/page/auth/consent.vue:172
 msgid "View your calendar"
 msgstr "Прегледай календара си"
 
-#: src/page/auth/consent.vue:172
-msgid "View your favorites"
-msgstr "Преглед на любимите ви елементи"
-
-#: src/page/auth/consent.vue:181
-msgid "View your files"
-msgstr "Преглед на файловете ви"
-
-#: src/page/auth/consent.vue:175
+#: src/page/auth/consent.vue:173
 msgid "View your folders"
 msgstr "Преглед на папките ви"
 
-#: src/page/auth/consent.vue:177
+#: src/page/auth/consent.vue:175
 msgid "View your labels"
 msgstr "Преглед на етикетите ви"
 
-#: src/page/auth/consent.vue:173
+#: src/page/auth/consent.vue:171
 msgid "View your moments"
 msgstr "Разгледайте вашите моменти"
 
-#: src/page/auth/consent.vue:176
-msgid "View your places"
-msgstr "Преглед на местата ви"
+#: src/page/auth/consent.vue:174
+msgid "View your place albums and exact coordinates"
+msgstr "Преглед на албумите с места и точните координати"
 
 #: src/model/cluster-instance.js:36 src/options/auth.js:10
 msgid "Viewer"
 msgstr "Viewer"
 
-#: src/common/util.js:1019
+#: src/common/util.js:1013
 msgid "Vision"
 msgstr "Визия"
 
@@ -4901,7 +4845,7 @@ msgstr "Визия"
 msgid "Visitor"
 msgstr "Посетител"
 
-#: src/common/sort.js:18 src/options/options.js:533
+#: src/common/sort.js:18 src/options/options.js:536
 msgid "Visual Similarity"
 msgstr "Групиране по сходство"
 
@@ -4914,7 +4858,7 @@ msgstr "Предупреждение"
 #: src/component/cluster/node/users.vue:155
 #: src/component/user/add/dialog.vue:146 src/component/user/edit/dialog.vue:295
 #: src/page/admin/users.vue:311 src/component/user/edit/dialog.vue:288
-#: src/page/admin/users.vue:295 src/locales.js:374
+#: src/page/admin/users.vue:295 src/locales.js:385
 msgid "Web Login"
 msgstr "Уеб вход"
 
@@ -4923,7 +4867,7 @@ msgstr "Уеб вход"
 #: src/component/user/add/dialog.vue:155 src/component/user/edit/dialog.vue:305
 #: src/page/admin/users.vue:313 src/component/user/edit/dialog.vue:298
 #: src/page/admin/users.vue:297 src/options/auth.js:90 src/options/auth.js:103
-#: src/options/options.js:514
+#: src/options/options.js:517
 msgid "WebDAV"
 msgstr "WebDAV"
 
@@ -4944,7 +4888,7 @@ msgstr "WebDAV клиенти, като Windows Explorer на Microsoft или F
 msgid "Website"
 msgstr "Уебсайт"
 
-#: src/options/options.js:472
+#: src/options/options.js:475
 msgid "White"
 msgstr "Бял"
 
@@ -4959,13 +4903,13 @@ msgstr "Подробности"
 msgid "Year"
 msgstr "Година"
 
-#: src/options/options.js:465
+#: src/options/options.js:468
 msgid "Yellow"
 msgstr "Жълт"
 
 #: src/component/confirm/dialog.vue:26 src/component/people/merge/dialog.vue:22
 #: src/component/photo/archive/dialog.vue:22
-#: src/component/photo/batch-edit.vue:1134
+#: src/component/photo/batch-edit.vue:1138
 #: src/component/photo/clipboard.vue:156 src/component/photo/edit/files.vue:197
 #: src/component/photo/edit/files.vue:229
 #: src/component/photo/edit/files.vue:237
@@ -4994,7 +4938,7 @@ msgstr "Можете да изтеглите само един етикет"
 msgid "You can search for a location or move the marker on the map to change the position:"
 msgstr "Можете да търсите местоположение или да преместите маркера на картата, за да промените позицията:"
 
-#: src/component/upload/dialog.vue:103
+#: src/component/upload/dialog.vue:104
 msgid "You can upload up to %{n} files for test purposes."
 msgstr "Можете да качвате до %{n} файлове за тестови цели."
 
@@ -5017,7 +4961,7 @@ msgstr "Можете да изберете само един елемент."
 msgid "You may rescan your library to find additional faces."
 msgstr "Можете да сканирате отново библиотеката си, за да намерите допълнителни лица."
 
-#: src/locales.js:458
+#: src/locales.js:469
 msgid "Your account could not be connected"
 msgstr "Вашият акаунт не може да бъде свързан"
 
@@ -5043,16 +4987,16 @@ msgstr "Вашата постоянна подкрепа ни помага да 
 msgid "Your library is continuously analyzed to automatically create albums of special moments, trips, and places."
 msgstr "Библиотеката ви се анализира непрекъснато, за да се създават автоматично албуми със специални моменти, пътувания и места."
 
-#: src/locales.js:506
+#: src/locales.js:517
 msgid "Zip created in %d s"
 msgstr "Zip създаден за %d s"
 
-#: src/common/map.js:150 src/component/pdf-viewer.vue:106
+#: src/common/map.js:154 src/component/pdf-viewer.vue:106
 #: src/component/pdf-viewer.vue:107
 msgid "Zoom In"
 msgstr "Увеличи"
 
-#: src/common/map.js:151 src/component/pdf-viewer.vue:97
+#: src/common/map.js:155 src/component/pdf-viewer.vue:97
 #: src/component/pdf-viewer.vue:98
 msgid "Zoom Out"
 msgstr "Намали мащаба"
@@ -5074,7 +5018,7 @@ msgstr "в"
 msgid "mixed"
 msgstr "смесен"
 
-#: src/page/auth/consent.vue:186
+#: src/page/auth/consent.vue:181
 msgid "not available"
 msgstr "не е налично"
 
@@ -5082,7 +5026,7 @@ msgstr "не е налично"
 msgid "optional"
 msgstr "по избор"
 
-#: src/locales.js:317
+#: src/locales.js:328
 msgid "or"
 msgstr "или"
 
@@ -5090,37 +5034,67 @@ msgstr "или"
 msgid "remove failed: unknown album"
 msgstr "Премахването е неуспешно: непознат албум"
 
-#: src/locales.js:269
+#: src/locales.js:280
 msgid "to"
 msgstr "към"
 
-#: src/locales.js:308
+#: src/locales.js:319
 msgid "{0} appended action"
 msgstr "{0} приложено действие"
 
-#: src/locales.js:312
+#: src/locales.js:323
 msgid "{0} files"
 msgstr "{0} файлове"
 
-#: src/locales.js:313
+#: src/locales.js:324
 msgid "{0} files ({1} in total)"
 msgstr "{0} файлове (общо {1})"
 
-#: src/locales.js:302
+#: src/locales.js:313
 msgid "{0} more"
 msgstr "{0} още"
 
-#: src/locales.js:307
+#: src/locales.js:318
 msgid "{0} prepended action"
 msgstr "{0} предварително добавено действие"
 
-#: src/locales.js:272
+#: src/locales.js:283
 msgid "{0} selected"
 msgstr "{0} избран"
 
-#: src/locales.js:266
+#: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} от {2}"
+
+#~ msgid "Search and view your photos"
+#~ msgstr "Търсете и разглеждайте снимките си"
+
+#~ msgid "Search and view your videos"
+#~ msgstr "Търсете и преглеждайте вашите видеоклипове"
+
+#~ msgid "View cameras"
+#~ msgstr "Преглед на фотоапарати"
+
+#~ msgid "View lenses"
+#~ msgstr "Преглед на обективите"
+
+#~ msgid "View your favorites"
+#~ msgstr "Преглед на любимите ви елементи"
+
+#~ msgid "View your files"
+#~ msgstr "Преглед на файловете ви"
+
+#~ msgid "View your places"
+#~ msgstr "Преглед на местата ви"
+
+#~ msgid "Sort by Name (A–Z)"
+#~ msgstr "Сортиране по име (A-Z)"
+
+#~ msgid "Sort by Photo Count"
+#~ msgstr "Сортиране по брой снимки"
+
+#~ msgid "Sort by Relevance"
+#~ msgstr "Сортиране по релевантност"
 
 #~ msgid "Time UTC"
 #~ msgstr "Време UTC"

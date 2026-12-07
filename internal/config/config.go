@@ -43,9 +43,9 @@ import (
 	"gopkg.in/yaml.v2"
 
 	"github.com/dustin/go-humanize"
+	"github.com/dustin/go-humanize/english"
 	"github.com/klauspost/cpuid/v2"
 	gc "github.com/patrickmn/go-cache"
-	"github.com/pbnjay/memory"
 	"github.com/sirupsen/logrus"
 	"github.com/urfave/cli/v2"
 	"gorm.io/gorm"
@@ -65,6 +65,7 @@ import (
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/checksum"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/env"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/fs/disk"
 	"github.com/photoprism/photoprism/pkg/i18n"
@@ -105,9 +106,12 @@ type Config struct {
 // Values is a shorthand alias for map[string]interface{}.
 type Values = map[string]any
 
-// init initializes memory limits, entity caching, and public thumbnail sizes.
+// init initializes the detected memory, the Go memory limit, entity caching, and public thumbnail sizes.
 func init() {
-	initMemory(memory.TotalMemory())
+	mem := env.DetectMemory()
+	TotalMemSource = mem.Source
+	initMemory(mem.Total)
+	GoMemLimit = env.SetGoMemoryLimit(mem)
 
 	// Disable entity cache if requested.
 	if txt.Bool(os.Getenv(EnvVar("disable-photolabelcache"))) {
@@ -121,6 +125,36 @@ func init() {
 func initMemory(total uint64) {
 	TotalMem = total
 	LowMem = !Env(EnvUnsafe) && TotalMem < MinMem
+}
+
+// resourcesInfo describes the CPU type, the usable CPUs, and the detected memory with its source.
+func resourcesInfo() string {
+	info := fmt.Sprintf("%s, %s memory detected (%s)", english.Plural(env.CPUs(), "cpu", "cpus"), humanize.Bytes(TotalMem), TotalMemSource)
+
+	if cpuName := cpuid.CPU.BrandName; cpuName != "" {
+		return fmt.Sprintf("running on %s with %s", clean.Log(cpuName), info)
+	}
+
+	return info
+}
+
+// logResources logs the detected resources at debug level and a Go memory limit set from a container
+// memory limit at info level, since the limit changes how the process behaves under memory pressure.
+func logResources() {
+	log.Debugf("config: %s", resourcesInfo())
+
+	if info := goMemLimitInfo(); info != "" {
+		log.Infof("config: %s", info)
+	}
+}
+
+// goMemLimitInfo describes the Go memory limit set from a container memory limit, or returns "" if none was set.
+func goMemLimitInfo() string {
+	if GoMemLimit <= 0 {
+		return ""
+	}
+
+	return fmt.Sprintf("go memory limit set to %s, %d%% of the %s container memory limit", humanize.Bytes(uint64(GoMemLimit)), env.GoMemoryLimitPercent, humanize.Bytes(TotalMem))
 }
 
 // initThumbs rebuilds the public thumbnail sizes in reverse preset order.
@@ -236,10 +270,8 @@ func (c *Config) Init() error {
 		return err
 	}
 
-	// Detect the CPU type and available memory.
-	if cpuName := cpuid.CPU.BrandName; cpuName != "" {
-		log.Debugf("config: running on %s, %s memory detected", clean.Log(cpuid.CPU.BrandName), humanize.Bytes(TotalMem))
-	}
+	// Log the detected resources and the Go memory limit set from them.
+	logResources()
 
 	// Fail if less than 128 MB of memory were detected.
 	if TotalMem < 128*MegaByte {
@@ -286,7 +318,7 @@ func (c *Config) Init() error {
 	Ext(StageInit).Init(c)
 
 	// Initialize thumbnail package.
-	thumb.Init(memory.FreeMemory(), c.IndexWorkers(), c.ThumbLibrary())
+	thumb.Init(env.FreeMemory(), c.IndexWorkers(), c.ThumbLibrary())
 
 	// Set minimum free storage space in percent.
 	disk.StorageLowPct = c.StorageFree()
@@ -303,6 +335,9 @@ func (c *Config) Init() error {
 
 	// Report the download token configuration.
 	c.reportDownloadTokenOptions()
+
+	// Report an issuer override that is not OIDC compliant.
+	c.reportPortalOIDCIssuer()
 
 	// Show support information.
 	c.logMembershipHint()
@@ -355,10 +390,8 @@ func (c *Config) InitCore() error {
 		return err
 	}
 
-	// Detect the CPU type and available memory.
-	if cpuName := cpuid.CPU.BrandName; cpuName != "" {
-		log.Debugf("config: running on %s, %s memory detected", clean.Log(cpuid.CPU.BrandName), humanize.Bytes(TotalMem))
-	}
+	// Log the detected resources and the Go memory limit set from them.
+	logResources()
 
 	// Fail if less than 128 MB of memory were detected.
 	if TotalMem < 128*MegaByte {
@@ -503,7 +536,7 @@ func (c *Config) Propagate() {
 
 	// Set face recognition parameters.
 	face.SizeThreshold = c.FaceSize()
-	face.ScoreThreshold = c.FaceScore()
+	face.SetScoreThreshold(c.FaceScore())
 	face.OverlapThreshold = c.FaceOverlap()
 	face.ClusterScoreThreshold = c.FaceClusterScore()
 	face.ClusterCore = c.FaceClusterCore()

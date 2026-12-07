@@ -8,6 +8,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -57,6 +58,12 @@ func WebDAVAuthSession(c *gin.Context, authToken string) (sess *entity.Session, 
 		return nil, nil, sid, false
 	}
 
+	// Refuse a login session whose account may not sign in, as the API does; client sessions follow the WebDAV setting.
+	if !sess.IsClient() && sess.GetUser().DenyLoginSession(get.Config().Public()) {
+		event.AuditErr([]string{header.ClientIP(c), "webdav", "session %s", "login denied", status.Denied}, sess.RefID)
+		return nil, nil, sid, false
+	}
+
 	// Retain credential permissions when reusing the authenticated account.
 	if cachedUser := entity.CachedWebDAVUser(sid); cachedUser != nil {
 		return sess, cachedUser, sid, true
@@ -90,9 +97,12 @@ func WebDAVSessionPermits(sess *entity.Session, method string) bool {
 	return !sess.IsClient() && !sess.HasScope() || sess.ValidateScope(acl.ResourceWebDAV, perms)
 }
 
-// WebDAVRequestPermits includes target-only property probes in upload scope.
+// WebDAVRequestPermits refuses write methods to a client that cannot be confined to a base folder and includes
+// target-only property probes in upload scope.
 func WebDAVRequestPermits(sess *entity.Session, r *http.Request) bool {
 	if r == nil {
+		return false
+	} else if WebDAVWriteMethod(r.Method) && webDAVClientUnconfined(sess) {
 		return false
 	}
 
@@ -104,4 +114,10 @@ func WebDAVRequestPermits(sess *entity.Session, r *http.Request) bool {
 
 	return r.Method == header.MethodPropfind && len(depth) == 1 && depth[0] == "0" &&
 		WebDAVSessionPermits(sess, header.MethodPut)
+}
+
+// webDAVClientUnconfined reports whether a client session has a role that confines an account to its base folder,
+// but belongs to an account without one, so that its writes cannot be confined.
+func webDAVClientUnconfined(sess *entity.Session) bool {
+	return sess != nil && sess.IsClient() && sess.GetClientRole().RequiresBasePath() && sess.GetUser().GetBasePath() == ""
 }

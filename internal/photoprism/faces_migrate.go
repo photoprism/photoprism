@@ -1155,16 +1155,16 @@ func (w *Faces) useMigrationDetector() (restore func(), err error) {
 
 	// The cutoff lives in the inference session and in the filter Detect applies afterwards, so
 	// both have to move or the second undoes the first.
-	previous := face.ScoreThreshold
+	previous := face.ScoreThreshold()
 
 	if err = w.conf.ConfigureFaceDetector(score); err != nil {
 		return restore, fmt.Errorf("faces: %s (configure detector)", err)
 	}
 
-	face.ScoreThreshold = score
+	face.SetScoreThreshold(score)
 
 	return func() {
-		face.ScoreThreshold = previous
+		face.SetScoreThreshold(previous)
 
 		if restoreErr := w.conf.ConfigureFaceDetector(0); restoreErr != nil {
 			event.SystemWarn([]string{"faces", "migrate", "%s (restore detector)"}, restoreErr)

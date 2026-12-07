@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
 import { shallowMount, config as VTUConfig } from "@vue/test-utils";
 import { nextTick } from "vue";
 import PPhotoBatchEdit from "component/photo/batch-edit.vue";
@@ -6,6 +6,8 @@ import * as contexts from "options/contexts";
 import { Batch } from "model/batch";
 import Thumb from "model/thumb";
 import { Deleted, Mixed } from "options/options";
+import typeaheadCache from "common/typeahead-cache";
+import Config from "common/config";
 
 // Mock the models and dependencies
 vi.mock("model/batch");
@@ -36,6 +38,10 @@ describe("component/photo/batch-edit", () => {
           $config: {
             feature,
             allow,
+            allowAny(resource, perms) {
+              return perms.some((perm) => this.allow(resource, perm));
+            },
+            allowAlbumChanges: Config.prototype.allowAlbumChanges,
             get: () => false,
             getSettings: () => ({ features: {} }),
             deny: () => false,
@@ -331,10 +337,9 @@ describe("component/photo/batch-edit", () => {
       expect(titles).toEqual(["alpha", "Zebra"]);
     });
 
-    // canViewLabels / canViewAlbums gate the Labels and Albums sections
-    // on the deployment's feature flags + the session's resource grants.
-    // Mirrors the lightbox/sidebar.vue pattern so the dialog and the sidebar
-    // appear/disappear together.
+    // canViewLabels gates the Labels section on the deployment's feature flag
+    // and the session's grant, as lightbox/sidebar.vue does; canChangeAlbums
+    // gates the Albums section through $config.allowAlbumChanges().
     it("canViewLabels is true when feature and ACL both admit", () => {
       const w = mountWithConfig({
         feature: (n) => (n === "labels" ? true : true),
@@ -362,22 +367,90 @@ describe("component/photo/batch-edit", () => {
       w.unmount();
     });
 
-    it("canViewAlbums is false when feature albums is disabled", () => {
+    it("canChangeAlbums is false when feature albums is disabled", () => {
       const w = mountWithConfig({
         feature: (n) => (n === "albums" ? false : true),
         allow: () => true,
       });
-      expect(w.vm.canViewAlbums).toBe(false);
+      expect(w.vm.canChangeAlbums).toBe(false);
       w.unmount();
     });
 
-    it("canViewAlbums is false when ACL denies albums:search", () => {
+    it("canChangeAlbums is true with albums:create or albums:upload", () => {
+      const create = mountWithConfig({ feature: () => true, allow: (r, p) => !(r === "albums" && p === "upload") });
+      expect(create.vm.canChangeAlbums).toBe(true);
+      create.unmount();
+      const upload = mountWithConfig({ feature: () => true, allow: (r, p) => !(r === "albums" && p === "create") });
+      expect(upload.vm.canChangeAlbums).toBe(true);
+      upload.unmount();
+    });
+
+    it("canChangeAlbums is false without albums:create and albums:upload", () => {
       const w = mountWithConfig({
         feature: () => true,
-        allow: (r, p) => !(r === "albums" && p === "search"),
+        allow: (r, p) => !(r === "albums" && (p === "create" || p === "upload")),
       });
-      expect(w.vm.canViewAlbums).toBe(false);
+      expect(w.vm.canChangeAlbums).toBe(false);
       w.unmount();
+    });
+
+    it("canChangeAlbums is false when ACL denies albums:search", () => {
+      const w = mountWithConfig({ feature: () => true, allow: (r, p) => !(r === "albums" && p === "search") });
+      expect(w.vm.canChangeAlbums).toBe(false);
+      w.unmount();
+    });
+
+    it("renders the Albums section only when canChangeAlbums is true", async () => {
+      const renderSlots = VTUConfig.global.renderStubDefaultSlot;
+      VTUConfig.global.renderStubDefaultSlot = true;
+      onTestFinished(() => {
+        VTUConfig.global.renderStubDefaultSlot = renderSlots;
+      });
+      const denied = mountWithConfig({
+        feature: () => true,
+        allow: (r, p) => !(r === "albums" && (p === "create" || p === "upload")),
+      });
+      const allowed = mountWithConfig({ feature: () => true, allow: () => true });
+      for (const w of [denied, allowed]) {
+        w.vm.fetchAvailableOptions = vi.fn().mockResolvedValue();
+        await w.setProps({ visible: true });
+        w.vm.model = { ...w.vm.model, values: mockValues };
+        w.vm.values = { ...mockValues };
+        w.vm.setFormData();
+        await nextTick();
+      }
+      expect(allowed.find(".input-labels").exists()).toBe(true);
+      expect(allowed.find(".input-albums").exists()).toBe(true);
+      expect(denied.find(".input-labels").exists()).toBe(true);
+      expect(denied.find(".input-albums").exists()).toBe(false);
+      denied.unmount();
+      allowed.unmount();
+    });
+
+    it("fetchAvailableOptions fetches albums only with albums:create or albums:upload", async () => {
+      const getAlbums = vi.spyOn(typeaheadCache, "getAlbums").mockResolvedValue([{ UID: "alb-1", Title: "One" }]);
+      const getLabels = vi.spyOn(typeaheadCache, "getLabels").mockResolvedValue([]);
+      onTestFinished(() => {
+        getAlbums.mockRestore();
+        getLabels.mockRestore();
+      });
+
+      const denied = mountWithConfig({
+        feature: () => true,
+        allow: (r, p) => !(r === "albums" && (p === "create" || p === "upload")),
+      });
+      denied.vm.cachedAlbumOptions = [{ value: "alb-stale", title: "Stale" }];
+      await denied.vm.fetchAvailableOptions();
+      expect(getAlbums).not.toHaveBeenCalled();
+      expect(getLabels).toHaveBeenCalled();
+      expect(denied.vm.cachedAlbumOptions).toEqual([]);
+      denied.unmount();
+
+      const allowed = mountWithConfig({ feature: () => true, allow: () => true });
+      await allowed.vm.fetchAvailableOptions();
+      expect(getAlbums).toHaveBeenCalled();
+      expect(allowed.vm.cachedAlbumOptions).toEqual([{ value: "alb-1", title: "One" }]);
+      allowed.unmount();
     });
 
     it("fetchAvailableOptions skips both cache fetches when sections are gated off", async () => {

@@ -23,6 +23,9 @@ var (
 	defaultTimeout = 30 * time.Second
 	defaultMaxSize = int64(200 * 1024 * 1024) // 200 MiB
 
+	// maxResponseHeaderBytes limits the response headers of a download or fetch.
+	maxResponseHeaderBytes = int64(64 * 1024) // 64 KiB
+
 	// ErrSchemeNotAllowed is returned when a URL scheme is not permitted.
 	ErrSchemeNotAllowed = errors.New("invalid scheme (only http/https allowed)")
 	// ErrSizeExceeded is returned when a response exceeds the configured limit.

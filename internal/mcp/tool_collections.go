@@ -14,14 +14,26 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/pkg/list"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 // Declarations of the collection tools.
 var (
-	listCollectionsAccess = ToolAccess{Resource: acl.ResourceAlbums, Action: acl.ActionSearch}
-	getCollectionAccess   = ToolAccess{Resource: acl.ResourceAlbums, Action: acl.ActionView}
+	listCollectionsAccess = ToolAccess{Resource: acl.ResourceAlbums, Action: acl.ActionSearch, Details: collectionTypeScopes()}
+	getCollectionAccess   = ToolAccess{Resource: acl.ResourceAlbums, Action: acl.ActionView, Details: collectionTypeScopes()}
 )
+
+// collectionTypeScopes returns the token scopes of the collection types.
+func collectionTypeScopes() []string {
+	scopes := make([]string, 0, len(collectionTypes))
+
+	for _, t := range collectionTypes {
+		scopes = list.Add(scopes, search.AlbumTypeResource(t).String())
+	}
+
+	return scopes
+}
 
 // collectionTypes lists the collection types in the order list_collections returns them with type all.
 var collectionTypes = []string{entity.AlbumManual, entity.AlbumFolder, entity.AlbumMoment, entity.AlbumMonth, entity.AlbumState}

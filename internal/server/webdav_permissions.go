@@ -36,3 +36,15 @@ func WebDAVWriteMethod(method string) bool {
 
 	return false
 }
+
+// WebDAVRolePermits reports whether the role is granted every permission the WebDAV method requires on the resource.
+// A method that requires no permission is permitted.
+func WebDAVRolePermits(resource acl.Resource, role acl.Role, method string) bool {
+	for _, perm := range WebDAVMethodPermissions(method) {
+		if acl.Rules.Deny(resource, role, perm) {
+			return false
+		}
+	}
+
+	return true
+}

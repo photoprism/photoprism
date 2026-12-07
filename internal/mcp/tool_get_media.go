@@ -17,7 +17,7 @@ import (
 )
 
 // getMediaAccess is the declaration of get_media.
-var getMediaAccess = ToolAccess{Resource: acl.ResourcePhotos, Action: acl.ActionView}
+var getMediaAccess = ToolAccess{Resource: acl.ResourcePhotos, Action: acl.ActionView, Details: mediaDetailScopes(acl.ResourcePlaces)}
 
 // GetMediaInput defines the inputs of the get_media tool.
 type GetMediaInput struct {

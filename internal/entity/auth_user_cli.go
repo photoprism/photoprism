@@ -8,8 +8,8 @@ import (
 	"github.com/photoprism/photoprism/pkg/clean"
 )
 
-// SetValuesFromCli updates user fields based on CLI flags and invalidates sessions after privilege changes.
-// Callers save the account and then call DetachAuthIDFromCli, which detaches a new auth id from other accounts.
+// SetValuesFromCli updates user fields based on CLI flags and records whether they change the privilege level.
+// Callers save the account and then call DetachAuthIDFromCli and RevokeSessionsFromCli.
 func (m *User) SetValuesFromCli(ctx *cli.Context) error {
 	frm := form.NewUserFromCli(ctx)
 
@@ -120,12 +120,29 @@ func (m *User) SetValuesFromCli(ctx *cli.Context) error {
 	}
 
 	if privilegeLevelChange {
-		// Revoke all user sessions after a privilege level change,
-		// except for app passwords and client access tokens.
-		m.RevokeDerivedSessions(nil)
+		m.cliRevoke = true
 	}
 
 	return nil
+}
+
+// RevokeSessionsAfterCliSave marks the account so that RevokeSessionsFromCli revokes its sessions once it is saved,
+// e.g. after a password change; a privilege level change set from CLI flags marks it as well.
+func (m *User) RevokeSessionsAfterCliSave() {
+	if m != nil {
+		m.cliRevoke = true
+	}
+}
+
+// RevokeSessionsFromCli revokes the sessions of the account after a privilege level change set from CLI flags or a
+// call to RevokeSessionsAfterCliSave, except for app passwords and client access tokens.
+func (m *User) RevokeSessionsFromCli() {
+	if m == nil || !m.cliRevoke {
+		return
+	}
+
+	m.cliRevoke = false
+	m.RevokeDerivedSessions(nil)
 }
 
 // DetachAuthIDFromCli detaches an auth id set with the auth-id flag from other accounts, once this one is saved.
@@ -157,6 +174,7 @@ func (m *User) RestoreFromCli(ctx *cli.Context, newPassword string) (err error) 
 	}
 
 	m.DetachAuthIDFromCli(ctx)
+	m.RevokeSessionsFromCli()
 
 	if newPassword == "" {
 		return nil

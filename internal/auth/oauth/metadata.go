@@ -13,6 +13,8 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/http/safe"
 	"github.com/photoprism/photoprism/pkg/http/scheme"
 	"github.com/photoprism/photoprism/pkg/txt"
@@ -76,6 +78,47 @@ var metadataCache = struct {
 	sync.Mutex
 	items map[string]metadataEntry
 }{items: make(map[string]metadataEntry)}
+
+// metadataEvictionIDs returns the cached client IDs if storing clientID would evict one of them, or none.
+func metadataEvictionIDs(clientID string) []string {
+	metadataCache.Lock()
+	defer metadataCache.Unlock()
+
+	if _, found := metadataCache.items[clientID]; found || len(metadataCache.items) < MetadataCacheMaxItems {
+		return nil
+	}
+
+	ids := make([]string, 0, len(metadataCache.items))
+
+	for id := range metadataCache.items {
+		ids = append(ids, id)
+	}
+
+	return ids
+}
+
+// metadataGrantedClients returns the client IDs that have grants on this instance, or none if there are no
+// IDs or the grants cannot be read.
+func metadataGrantedClients(ids []string) map[string]bool {
+	if len(ids) == 0 {
+		return nil
+	}
+
+	counts, err := entity.CountClientGrants(ids)
+
+	if err != nil {
+		log.Debugf("oauth: failed to read client grants (%s)", clean.Error(err))
+		return nil
+	}
+
+	result := make(map[string]bool, len(counts))
+
+	for id, n := range counts {
+		result[id] = n > 0
+	}
+
+	return result
+}
 
 // FindMetadataClient returns the app client described by the metadata document at the client ID URL,
 // from the cache if possible. The caller must check that the client ID may be fetched. Before a fetch,
@@ -232,9 +275,34 @@ func metadataCacheAge(header http.Header) time.Duration {
 	return min(max(age, MetadataCacheMinAge), MetadataCacheMaxAge)
 }
 
-// cacheMetadataClient stores a client in the bounded cache, removing entries past their stale age and
-// then the one that expires first if the cache is full.
+// metadataEvictionCandidate returns the cached client ID that expires first, preferring client IDs without
+// grants, so a full cache keeps connected clients for as long as it holds others.
+func metadataEvictionCandidate(items map[string]metadataEntry, granted map[string]bool) string {
+	var first, firstGranted string
+
+	for id, entry := range items {
+		if granted[id] {
+			if firstGranted == "" || entry.expires.Before(items[firstGranted].expires) {
+				firstGranted = id
+			}
+		} else if first == "" || entry.expires.Before(items[first].expires) {
+			first = id
+		}
+	}
+
+	if first == "" {
+		return firstGranted
+	}
+
+	return first
+}
+
+// cacheMetadataClient stores a client in the bounded cache, removing entries past their stale age and, if the
+// cache is full, the one that expires first, sparing client IDs with grants.
 func cacheMetadataClient(clientID string, client *Client, expires time.Time) {
+	// The grants are read before the lock is taken, so a slow database does not hold up cache lookups.
+	granted := metadataGrantedClients(metadataEvictionIDs(clientID))
+
 	metadataCache.Lock()
 	defer metadataCache.Unlock()
 
@@ -246,16 +314,11 @@ func cacheMetadataClient(clientID string, client *Client, expires time.Time) {
 		}
 	}
 
-	for len(metadataCache.items) >= MetadataCacheMaxItems {
-		var first string
-
-		for id, entry := range metadataCache.items {
-			if first == "" || entry.expires.Before(metadataCache.items[first].expires) {
-				first = id
-			}
+	// A client ID that is already cached replaces its entry, so nothing needs to be evicted for it.
+	if _, found := metadataCache.items[clientID]; !found && len(metadataCache.items) >= MetadataCacheMaxItems {
+		for len(metadataCache.items) >= MetadataCacheMaxItems {
+			delete(metadataCache.items, metadataEvictionCandidate(metadataCache.items, granted))
 		}
-
-		delete(metadataCache.items, first)
 	}
 
 	metadataCache.items[clientID] = metadataEntry{client: client, expires: expires}

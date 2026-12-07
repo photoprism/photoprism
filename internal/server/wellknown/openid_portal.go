@@ -24,10 +24,12 @@ var (
 // shape advertises the endpoints, signing algorithm and scope vocabulary that instances consume
 // through their existing OIDC RP code.
 func NewPortalOpenIDConfiguration(conf *config.Config) *OpenIDConfiguration {
+	// The issuer is published as configured, since it must equal the iss claim of the ID tokens; the endpoint URLs are
+	// built from its form without a trailing slash.
 	issuer := strings.TrimRight(conf.PortalOIDCIssuer(), "/")
 
 	return &OpenIDConfiguration{
-		Issuer: issuer + "/",
+		Issuer: conf.PortalOIDCIssuer(),
 		// The OP authorize/token/userinfo endpoints live under the APIv1 path, and
 		// the JWKS under /.well-known. The bare paths are correct here (not
 		// conf.ApiUri() / conf.BaseUri(...)): the issuer already carries any

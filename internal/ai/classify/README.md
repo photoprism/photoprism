@@ -1,6 +1,6 @@
 ## PhotoPrism — Classification Package
 
-**Last Updated:** October 5, 2026
+**Last Updated:** December 6, 2026
 
 ### Overview
 
@@ -63,7 +63,7 @@ Use `vision.yml` to override `Path`, `LabelFile`, `Resolution`, or `ONNX` fields
 - Raw logits use maximum-subtracted softmax before exponentiation.
 - Probabilities must be finite, in range, and sum to 1 within `1e-4`.
 - Tensor input follows the model-specific channel order and memory layout.
-- Inference is serialized on a model session so parallel indexing is deterministic.
+- Runs share one model session concurrently, each with its own input and output tensors, and return the same labels as runs one after another. On a GPU, at most four runs of the session execute at once, and a run that fails on the GPU is repeated on a CPU session of the same model.
 - Session and tensor resources are destroyed explicitly.
 
 ### Exporting Candidates

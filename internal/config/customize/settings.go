@@ -126,6 +126,12 @@ func (s *Settings) Propagate() {
 	i18n.SetLocale(s.UI.Language)
 }
 
+// DownloadEnabled reports whether the download settings allow downloads: the Download feature is on and
+// Download.Disabled is not set. Roles and exemptions are decided by the callers.
+func (s *Settings) DownloadEnabled() bool {
+	return s != nil && s.Features.Download && !s.Download.Disabled
+}
+
 // StackSequences checks if files should be stacked based on their file name prefix (sequential names).
 func (s Settings) StackSequences() bool {
 	return s.Stack.Name

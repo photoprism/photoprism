@@ -235,3 +235,23 @@ func (c *Config) UsersQuotaExceeded(usedPct int, role acl.Role) bool {
 		return c.Usage().UsersUsedPct > usedPct
 	}
 }
+
+// ForGrants returns the usage figures for a role with the specified grants: the seat figures need users view,
+// and the storage figures photo management or upload, since the upload and import actions need the quota state.
+func (info Usage) ForGrants(grants acl.Grants) Usage {
+	if !grants[acl.ResourceUsers].Allow(acl.ActionView) {
+		info.UsersFreePct = -1
+		info.UsersUsedPct = -1
+	}
+
+	if !grants[acl.ResourcePhotos].Allow(acl.ActionManage) && !grants[acl.ResourcePhotos].Allow(acl.ActionUpload) {
+		info.StorageLow = false
+		info.FilesUsed = 0
+		info.FilesUsedPct = -1
+		info.FilesFree = 0
+		info.FilesFreePct = -1
+		info.FilesTotal = 0
+	}
+
+	return info
+}

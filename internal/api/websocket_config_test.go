@@ -13,8 +13,10 @@ import (
 	"github.com/tidwall/gjson"
 	"golang.org/x/time/rate"
 
+	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -98,6 +100,60 @@ func TestWebSocket_Config(t *testing.T) {
 		wsAuth.mutex.Unlock()
 
 		assert.Equal(t, []string{entity.UnknownUser.UserUID}, bound)
+	})
+	t.Run("ScopedAccount", func(t *testing.T) {
+		u := *entity.UserFixtures.Pointer("alice")
+		u.UserScope = "cluster config passcode password sessions settings users"
+		sess := entity.NewSession(3600, 0).SetUser(&u)
+		require.NoError(t, sess.Create())
+		t.Cleanup(func() { _ = sess.Delete() })
+
+		ws, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http")+"/api/v1/ws", http.Header{"Origin": {srv.URL}})
+		require.NoError(t, err)
+		defer ws.Close()
+
+		require.NoError(t, ws.WriteJSON(map[string]string{"session": sess.AuthToken()}))
+		require.NoError(t, ws.SetReadDeadline(time.Now().Add(10*time.Second)))
+
+		for {
+			_, msg, readErr := ws.ReadMessage()
+			require.NoError(t, readErr)
+
+			if gjson.GetBytes(msg, "event").String() == "config.updated" {
+				break
+			}
+		}
+
+		// The connection is bound to the channels the account scope permits.
+		var scopes []wsScope
+
+		wsAuth.mutex.Lock()
+		for connId, sid := range wsAuth.sid {
+			if sid == sess.ID {
+				scopes = append(scopes, wsAuth.scope[connId])
+			}
+		}
+		wsAuth.mutex.Unlock()
+
+		require.Len(t, scopes, 1)
+		assert.True(t, scopes[0].Permits(acl.ChannelConfig))
+		assert.False(t, scopes[0].Permits(acl.ChannelPhotos))
+
+		// Events on an excluded channel do not arrive, while an unrestricted channel still does.
+		event.Publish("photos.updated", event.Data{"entities": []string{"ps6sg6be2lvl0yh7"}})
+		event.Publish("notify.info", event.Data{"message": "scoped account"})
+
+		for {
+			_, msg, readErr := ws.ReadMessage()
+			require.NoError(t, readErr)
+
+			ev := gjson.GetBytes(msg, "event").String()
+			require.NotEqual(t, "photos.updated", ev)
+
+			if ev == "notify.info" && gjson.GetBytes(msg, "data.message").String() == "scoped account" {
+				break
+			}
+		}
 	})
 }
 

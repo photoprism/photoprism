@@ -44,6 +44,12 @@ func GetVideo(router *gin.RouterGroup) {
 			return
 		}
 
+		// Sending the video as an attachment is a download, which the download settings may refuse.
+		if c.Query("download") != "" && downloadRefused(c, PreviewSession(c)) {
+			c.Data(http.StatusForbidden, "image/svg+xml", videoIconSvg)
+			return
+		}
+
 		// Check if a valid file hash was provided.
 		if !rnd.IsSHA(fileHash) {
 			log.Debugf("video: invalid file hash %s", clean.Log(fileHash))

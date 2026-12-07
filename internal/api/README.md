@@ -1,6 +1,6 @@
 ## API Package Guide
 
-**Last Updated:** October 29, 2026
+**Last Updated:** December 6, 2026
 
 ### Overview
 
@@ -10,9 +10,9 @@ The Swagger annotations in this package generate the public API reference. It is
 
 ### Routing & Wiring
 
-- Register handlers in `internal/server/routes.go` by attaching them to the proper router group (for example, `APIv1 := router.Group(conf.BaseUri("/api/v1"), Api(conf))`).
+- Register handlers in `internal/server/routes.go` by attaching them to the proper router group (for example `APIv1`, which `internal/server/start.go` creates with `router.Group(conf.BaseUri(config.ApiUri), APIMiddleware(conf))`).
 - Group endpoints by resource to match existing patterns: sessions, cluster, photos, labels, files, downloads, metadata, and technical routes.
-- Apply middleware stacks (`Api`, `AuthRequired`, `limiter.Auth`, etc.) at the router level to keep handlers focused on request handling.
+- Keep cross-cutting concerns in the router middleware of `internal/server` (`Security`, `Logger`, `Recovery`) and the shared limiter stacks (`limiter.Auth`, `limiter.Login`), so handlers stay focused on request handling.
 - Use `conf.BaseUri()` when constructing route prefixes so configuration overrides propagate consistently.
 - When new endpoints require feature toggles, gate them in the router rather than inside the handler so disabled routes remain undiscoverable.
 
@@ -30,7 +30,7 @@ The Swagger annotations in this package generate the public API reference. It is
 
 - Stored YAML exports use `File.Exportable` after download and row admission, consistently for by-hash, primary-photo, selection ZIP, and album ZIP downloads. Registered readers and files-only read credentials retain access; visitors and write-only credentials do not. Archive sidecar settings do not override this eligibility.
 - Generated photo YAML requires both `AccessAll` and effective photo-view permission, including credential scope. Row visibility is checked before complete metadata is serialized; export checks do not change stored sidecars.
-- Authenticate requests using the standard middleware (`AuthRequired`) and check roles via helpers in `internal/auth/acl` (`acl.ParseRole`, `acl.ScopePermits`, `acl.ScopeAttrPermits`).
+- Authenticate and admit requests with `Auth`, `AuthAny`, `AuthAccess` or `AuthDownload` (`api_auth.go`, `auth_tokens.go`), then decide what the request may do on the session's permissions (`Session.Grants`, `GrantsAny`, `GrantsAll`, `Denies`), never from role names. These read the roles; a decision about a resource other than the admitted one also checks the credential scope (`SeesAnyDetail`, `SeesFullDetail`, `SeesPrivatePeople`); `acl.ParseRole` parses roles, and `acl.ScopePermits` and `acl.ScopeAttrPermits` check scopes.
 - Bound request bodies before parsing JSON or multipart payloads. Use `LimitRequestBodyBytes(...)` with a route-appropriate cap before `BindJSON(...)` / `ShouldBindJSON(...)`, detect `IsRequestBodyTooLarge(err)`, and return `413 Request Entity Too Large` via `AbortRequestTooLarge(...)`.
 - Keep new JSON binding sites on the shared request-limit path by running `make check-api-request-limits` (also included in `make lint`) after adding or refactoring API handlers in the root repo or private overlays.
 - List `413` in the `@Failure` annotation of every handler that can answer it; `make check-api-failure-codes` (also included in `make lint`) reports a Swagger-documented handler that does not.
@@ -39,7 +39,7 @@ The Swagger annotations in this package generate the public API reference. It is
 - Derive client IPs through `api.ClientIP` and extract bearer tokens with `header.BearerToken` or the helper setters. Use constant-time comparison for tokens and secrets.
 - For downloads or proxy endpoints, validate URLs against allowed schemes (`http`, `https`) and reject private or loopback addresses unless explicitly required.
 - **Upload file checks (`UploadCheckFile`)** — every saved upload, including files extracted from ZIP archives, is checked for a supported type and extension, the RAW setting, the total upload size, and the resolution limit: images whose dimensions exceed `PHOTOPRISM_RESOLUTION_LIMIT` are rejected and removed before screening. The dimensions are read from the file header of the image format detected from the content, so they cost no pixel decoding; formats whose dimensions cannot be read from such a header are not checked against the limit at upload.
-- **Upload-time NSFW screening (`users_upload.go`)** — when `PHOTOPRISM_UPLOAD_NSFW=false` (the default), the upload handler runs `vision.DetectNSFWUpload` against every supported visual file (using a temporary preview for supported non-decodable media, created within `photoprism.UploadPreviewTimeout`, i.e. 1 minute or a shorter positive `PHOTOPRISM_CONVERT_TIMEOUT`; a preview that cannot be created in time leaves the file undecided) and deletes the temporary batch before it reaches `originals/` only when a file is unsafe (`403`). If an enabled detector cannot decide, the handler logs a warning and admits the upload. The check is skipped entirely when `PHOTOPRISM_UPLOAD_NSFW=true` or no detector is configured, including `PHOTOPRISM_NSFW_MODEL=none` and `PHOTOPRISM_NSFW_MODEL=labels`. See [`internal/ai/nsfw/README.md`](../ai/nsfw/README.md) for the full NSFW call graph and flag matrix.
+- **Upload-time NSFW screening (`users_upload.go`)** — when `PHOTOPRISM_UPLOAD_NSFW=false` (the default), the upload handler runs `vision.DetectNSFWUpload` against every supported visual file (using a temporary preview for supported non-decodable media, created within `photoprism.UploadPreviewTimeout`, i.e. 1 minute or a shorter positive `PHOTOPRISM_CONVERT_TIMEOUT`; a preview that cannot be created in time leaves the file undecided) and deletes the files of the request before they reach `originals/` only when a file is unsafe (`403`); a request that ends before its files were screened removes them as well. If an enabled detector cannot decide, the handler logs a warning and admits the upload. The check is skipped entirely when `PHOTOPRISM_UPLOAD_NSFW=true` or no detector is configured, including `PHOTOPRISM_NSFW_MODEL=none` and `PHOTOPRISM_NSFW_MODEL=labels`. See [`internal/ai/nsfw/README.md`](../ai/nsfw/README.md) for the full NSFW call graph and flag matrix.
 
 ### Photo Label Updates
 
@@ -84,10 +84,12 @@ clock, read from the `.upload-purge` file that each cleanup run creates anew in 
 Upload-batch removal is deferred while upload or processing requests are active, and a batch is
 checked again when a request for it ran since the cleanup scan; removal logs a warning with the number of
 staged files removed with them, and a batch whose removal has been delayed by requests for more than a day
-is reported in a warning at most once a day. Uploads and their processing do not wait for indexing or other imports, but processing answers 503 while a running index is being canceled.
+is reported in a warning at most once a day. Uploads and their processing do not wait for indexing, for the import worker or for imports from the command line, but processing answers 503 while a running index is being canceled. Processing a batch waits for the running upload requests of that batch, and at most `upload-workers` uploads are processed at the same time (2 by default, at most the number of CPUs, and 1 below the recommended memory; `-1` disables the limit): further processing requests wait for a free slot and answer 503 if the client disconnects first. The files of a request that did not run stay staged, and the web app offers to retry it after a 500, 503 or 507 response and after a proxy timeout (502, 504). The import worker and imports from the command line are not limited.
 Files directly in the upload root, including avatar staging, are not batch cleanup targets.
 
-Processing a batch adds its files to at most 100 requested albums: titles resolve among the user's
+Processing a batch adds its files to requested albums only if the session belongs to a registered user
+with permission and scope to create or upload to albums; otherwise the files are imported without albums
+and an audit warning is logged. It adds them to at most 100 albums: titles resolve among the user's
 own albums or create a new one, and album UIDs must name regular albums the session can see.
 When the import cannot run, refuses files, or cannot move some of them to the originals folder,
 processing answers 503 (busy, e.g. while indexing is being canceled or a faces migration runs), 507

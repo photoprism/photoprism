@@ -42,6 +42,20 @@ func revokeSession(authToken string) (*entity.Session, error) {
 	return sess, nil
 }
 
+// revokeActor returns the role and the actor that the audit log names for a session. The role of the session in the
+// request header also decides whether it may revoke by ref ID or session ID.
+func revokeActor(s *entity.Session) (acl.Role, string) {
+	role := s.LogRole()
+
+	if s.IsClient() {
+		return role, fmt.Sprintf("client %s", clean.LogQuote(s.GetClientInfo()))
+	} else if username := s.GetUserName(); username != "" {
+		return role, fmt.Sprintf("user %s", clean.LogQuote(username))
+	}
+
+	return role, fmt.Sprintf("unknown %s", role.String())
+}
+
 // OAuthRevoke revokes an access token or session. A client may only revoke its own tokens.
 //
 //	@Summary	revoke an OAuth2 access token or session
@@ -104,16 +118,7 @@ func OAuthRevoke(router *gin.RouterGroup) {
 		} else if s != nil {
 			// Set log role and actor based on the session referenced in request header.
 			sUserUID = s.UserUID
-			if s.IsClient() {
-				role = s.GetClientRole()
-				actor = fmt.Sprintf("client %s", clean.LogQuote(s.GetClientInfo()))
-			} else if username := s.GetUserName(); username != "" {
-				role = s.GetUserRole()
-				actor = fmt.Sprintf("user %s", clean.LogQuote(username))
-			} else {
-				role = s.GetUserRole()
-				actor = fmt.Sprintf("unknown %s", s.GetUserRole().String())
-			}
+			role, actor = revokeActor(s)
 		}
 
 		// Count this request against the authentication failure budget at most once, and only
@@ -274,16 +279,7 @@ func OAuthRevoke(router *gin.RouterGroup) {
 
 		// If not already set, get the log role and actor from the session to be revoked.
 		if sess != nil && role == acl.RoleNone {
-			if sess.IsClient() {
-				role = sess.GetClientRole()
-				actor = fmt.Sprintf("client %s", clean.LogQuote(sess.GetClientInfo()))
-			} else if username := sess.GetUserName(); username != "" {
-				role = sess.GetUserRole()
-				actor = fmt.Sprintf("user %s", clean.LogQuote(username))
-			} else {
-				role = sess.GetUserRole()
-				actor = fmt.Sprintf("unknown %s", sess.GetUserRole().String())
-			}
+			role, actor = revokeActor(sess)
 		}
 
 		// Check revocation request and abort if invalid.

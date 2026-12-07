@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -39,6 +40,21 @@ func TestSafeDownload_TooLarge(t *testing.T) {
 	}
 }
 
+func TestSafeDownload_HeadersTooLarge(t *testing.T) {
+	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Padding", strings.Repeat("x", 131072))
+		_, _ = io.WriteString(w, "hello")
+	})
+	dest := filepath.Join(t.TempDir(), "headers.txt")
+	err := Download(dest, ts.URL, &Options{Timeout: 5 * time.Second, AllowPrivate: true})
+	if err == nil || !strings.Contains(err.Error(), "headers exceeded") {
+		t.Fatalf("expected header limit error, got %v", err)
+	}
+	if _, statErr := os.Stat(dest); !os.IsNotExist(statErr) {
+		t.Fatalf("expected no destination file, got %v", statErr)
+	}
+}
+
 func TestIsPrivateOrDisallowedIP(t *testing.T) {
 	disallowed := []string{
 		"0.0.0.0",          // 0.0.0.0/8 this network
@@ -61,6 +77,9 @@ func TestIsPrivateOrDisallowedIP(t *testing.T) {
 		"::",               // IPv6 unspecified
 		"::ffff:127.0.0.1", // IPv4-mapped loopback
 		"::a00:1",          // IPv4-compatible
+		"::808:808",        // IPv4-compatible public
+		"::ffff:0:808:808", // IPv4-translated public
+		"::1:0:0:1",        // reserved
 		"64:ff9b::a00:1",   // NAT64 of 10.0.0.1
 		"64:ff9b::7f00:1",  // NAT64 of 127.0.0.1
 		"64:ff9b:1::1",     // local-use NAT64

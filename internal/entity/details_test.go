@@ -2,6 +2,7 @@ package entity
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
@@ -508,5 +510,42 @@ func TestDetails_SetSoftware(t *testing.T) {
 
 		description.SetSoftware("new", SrcManual)
 		assert.Equal(t, "new", description.Software)
+	})
+}
+
+func TestDetails_Form(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		result := (&Details{PhotoID: 1, Keywords: "a, b", KeywordsSrc: "meta", Notes: "n", License: "MIT", LicenseSrc: "manual"}).Form()
+		assert.Equal(t, form.Details{Keywords: "a, b", KeywordsSrc: "meta", Notes: "n", License: "MIT", LicenseSrc: "manual"}, result)
+	})
+	t.Run("Nil", func(t *testing.T) {
+		var m *Details
+		assert.Equal(t, form.Details{}, m.Form())
+	})
+	t.Run("EveryFormField", func(t *testing.T) {
+		m := &Details{PhotoID: 1}
+		values := reflect.ValueOf(m).Elem()
+
+		// Gives every string field of the entity a distinct value.
+		for i := range values.NumField() {
+			if field := values.Field(i); field.Kind() == reflect.String {
+				field.SetString(fmt.Sprintf("value-%d", i))
+			}
+		}
+
+		result := reflect.ValueOf(m.Form())
+
+		for i := range result.NumField() {
+			name := result.Type().Field(i).Name
+
+			if name == "PhotoID" {
+				assert.Zero(t, result.Field(i).Interface(), name)
+				continue
+			}
+
+			source := values.FieldByName(name)
+			require.True(t, source.IsValid(), "entity.Details has no field %s", name)
+			assert.Equal(t, source.Interface(), result.Field(i).Interface(), name)
+		}
 	})
 }

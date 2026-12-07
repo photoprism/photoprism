@@ -82,8 +82,8 @@ func SaveSettings(router *gin.RouterGroup) {
 			return
 		}
 
-		// Only super admins without scope restrictions can change global config defaults.
-		if user.IsSuperAdmin() && s.NoScope() {
+		// Only super admins without scope restrictions whose session may manage settings can change global defaults.
+		if user.IsSuperAdmin() && s.NoScope() && s.Grants(acl.ResourceSettings, acl.ActionManage) {
 			// Update global defaults and user preferences.
 			settings = conf.Settings()
 			timeZone := settings.UI.TimeZone
@@ -142,9 +142,11 @@ func SaveSettings(router *gin.RouterGroup) {
 				return
 			}
 
-			// Update user preferences.
-			if acl.Rules.DenyAll(acl.ResourceSettings, s.GetUserRole(), acl.Permissions{acl.ActionUpdate, acl.ActionManage}) {
-				c.JSON(http.StatusOK, user.Settings().Apply(settings).ApplyTo(conf.Settings().ApplyACL(acl.Rules, user.AclRole())))
+			// Return the applied settings without saving them if the session has no account or may not update them.
+			// They are applied to a copy, since the account's preferences are shared with its other sessions.
+			if s.NoUser() || s.DeniesAll(acl.ResourceSettings, acl.Permissions{acl.ActionUpdate, acl.ActionManage}) {
+				prefs := *user.Settings()
+				c.JSON(http.StatusOK, prefs.Apply(settings).ApplyTo(conf.Settings().ApplyACL(acl.Rules, user.AclRole())))
 				return
 			} else if err := user.Settings().Apply(settings).Save(); err != nil {
 				settingsErr(s, "user", err)

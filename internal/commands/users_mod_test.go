@@ -1,17 +1,23 @@
 package commands
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/dsn"
+	"github.com/photoprism/photoprism/pkg/time/unix"
 )
 
 func TestUsersModCommand(t *testing.T) {
+	t.Run("Description", func(t *testing.T) {
+		assert.Equal(t, UsersModDescription, UsersModCommand.Description)
+	})
 	t.Run("ModNotExistingUser", func(t *testing.T) {
 		// Run command with test context.
 		output, err := RunWithTestContext(UsersModCommand, []string{"mod", "--name=New", "--email=new@test.de", "uqxqg7i1kperxxx0"})
@@ -30,11 +36,86 @@ func TestUsersModCommand(t *testing.T) {
 		assert.Equal(t, 1, ExitCode(err))
 		assert.True(t, entity.FindUserByName("deleted").IsDeleted())
 	})
+	t.Run("RevokeSessionsAfterSave", func(t *testing.T) {
+		// A privilege level change ends the account's login sessions and keeps its app passwords.
+		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "mod-revoke"})
+		require.NoError(t, err)
+
+		deleteUserAfterTest(t, "mod-revoke")
+		m := entity.FindUserByName("mod-revoke")
+		require.NotNil(t, m)
+		t.Cleanup(func() { m.RevokeSessions(nil, authn.RevokeAllSessions) })
+
+		login := entity.NewSession(unix.Day, 0).SetUser(m)
+		require.NoError(t, login.Create())
+		app, err := entity.AddClientSession("Mod Revoke Test", unix.Day, "*", authn.GrantPassword, m)
+		require.NoError(t, err)
+
+		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--no-login", "mod-revoke"})
+		require.NoError(t, err)
+
+		_, err = entity.FindSession(login.ID)
+		assert.Error(t, err)
+		_, err = entity.FindSession(app.ID)
+		assert.NoError(t, err)
+	})
+	t.Run("RevokeSessionsAfterPasswordChange", func(t *testing.T) {
+		// A new password ends the account's login sessions and keeps its app passwords.
+		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "mod-password"})
+		require.NoError(t, err)
+
+		deleteUserAfterTest(t, "mod-password")
+		m := entity.FindUserByName("mod-password")
+		require.NotNil(t, m)
+		t.Cleanup(func() { m.RevokeSessions(nil, authn.RevokeAllSessions) })
+
+		login := entity.NewSession(unix.Day, 0).SetUser(m)
+		require.NoError(t, login.Create())
+		app, err := entity.AddClientSession("Mod Password Test", unix.Day, "*", authn.GrantPassword, m)
+		require.NoError(t, err)
+
+		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--password=changed1234", "mod-password"})
+		require.NoError(t, err)
+
+		_, err = entity.FindSession(login.ID)
+		assert.Error(t, err)
+		_, err = entity.FindSession(app.ID)
+		assert.NoError(t, err)
+	})
+	t.Run("RevokeSessionsWhenSaveFails", func(t *testing.T) {
+		// A new password is stored before the account is saved, so its sessions end also when the save fails.
+		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "mod-savefail"})
+		require.NoError(t, err)
+		deleteUserAfterTest(t, "mod-savefail")
+
+		m := entity.FindUserByName("mod-savefail")
+		require.NotNil(t, m)
+		t.Cleanup(func() { m.RevokeSessions(nil, authn.RevokeAllSessions) })
+
+		login := entity.NewSession(unix.Day, 0).SetUser(m)
+		require.NoError(t, login.Create())
+		app, err := entity.AddClientSession("Mod Save Fails Test", unix.Day, "*", authn.GrantPassword, m)
+		require.NoError(t, err)
+
+		const table = "test_mod_save_fails"
+		entity.UserRenameHandlers[table] = func(*gorm.DB, *entity.User, string, string) error { return errors.New("rename failed") }
+		t.Cleanup(func() { delete(entity.UserRenameHandlers, table) })
+
+		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--password=changed1234", "--username=mod-savefail-new", "mod-savefail"})
+		require.Error(t, err)
+		assert.True(t, entity.FindPassword(m.UserUID).Valid("changed1234"))
+
+		_, err = entity.FindSession(login.ID)
+		assert.Error(t, err)
+		_, err = entity.FindSession(app.ID)
+		assert.NoError(t, err)
+	})
 	t.Run("AdoptOidcIdentityWithIssuer", func(t *testing.T) {
 		// Create a fresh local account, then adopt it into an OIDC identity with a
 		// pinned issuer — the documented reconcile path for a pre-existing account.
 		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--name=Adopt Me", "--email=adopt@example.com", "--password=test1234", "--role=admin", "adoptme"})
 		require.NoError(t, err)
+		deleteUserAfterTest(t, "adoptme")
 
 		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--auth=oidc", "--auth-id=us9k2lqd8m3n7abc", "--auth-issuer=https://portal.example.com/", "adoptme"})
 		require.NoError(t, err)
@@ -51,16 +132,11 @@ func TestUsersModCommand(t *testing.T) {
 		for _, name := range []string{"takeover-holder", "takeover-taker"} {
 			_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", name})
 			require.NoError(t, err)
+			deleteUserAfterTest(t, name)
 
 			m := entity.FindUserByName(name)
 			require.NotNil(t, m)
-			t.Cleanup(func() {
-				m.RevokeSessions(nil, authn.RevokeAllSessions)
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid = ?", m.UserUID).Error)
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID).Error)
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID).Error)
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", m.UserUID).Error)
-			})
+			t.Cleanup(func() { m.RevokeSessions(nil, authn.RevokeAllSessions) })
 		}
 
 		_, err := RunWithTestContext(UsersModCommand, []string{"mod", "--auth=oidc", "--auth-id=" + sub, "takeover-holder"})
@@ -81,14 +157,8 @@ func TestUsersModCommand(t *testing.T) {
 		for _, name := range []string{"sharedmail1", "sharedmail2"} {
 			_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--email=shared@example.com", "--password=test1234", "--role=guest", name})
 			require.NoError(t, err)
-
-			m := entity.FindUserByName(name)
-			require.NotNil(t, m)
-			t.Cleanup(func() {
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID).Error)
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID).Error)
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", m.UserUID).Error)
-			})
+			deleteUserAfterTest(t, name)
+			require.NotNil(t, entity.FindUserByName(name))
 		}
 
 		_, err := RunWithTestContext(UsersModCommand, []string{"mod", "--role=admin", "sharedmail1"})
