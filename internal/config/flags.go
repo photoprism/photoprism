@@ -371,6 +371,12 @@ var Flags = CliFlags{
 			Usage:   fmt.Sprintf("maximum age of staged uploads that were not imported in `SECONDS` (%d-%d; -1 to keep them)", MinUploadMaxAge, MaxUploadMaxAge),
 			EnvVars: EnvVars("UPLOAD_MAXAGE"),
 		}}, {
+		Flag: &cli.IntFlag{
+			Name:    "upload-workers",
+			Value:   DefaultUploadWorkers,
+			Usage:   "maximum `NUMBER` of uploads processed at the same time (-1 to disable)",
+			EnvVars: EnvVars("UPLOAD_WORKERS"),
+		}}, {
 		Flag: &cli.PathFlag{
 			Name:      "cache-path",
 			Aliases:   []string{"ca"},

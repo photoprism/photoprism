@@ -482,6 +482,9 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 			return
 		}
 
+		// Reads the rest of the body, so that a disconnect ends the wait for a processing slot.
+		discardRequestBody(c)
+
 		token := clean.Token(c.Param("token"))
 		batch := uploadBatchName(s, token)
 
@@ -526,6 +529,19 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 
 			Abort(c, http.StatusBadRequest, i18n.ErrUploadFailed)
 			return
+		}
+
+		// Wait for a free processing slot, unless the number of uploads processed at the same time is unlimited.
+		if limit := conf.UploadWorkers(); limit > 0 {
+			release, waitErr := mutex.AcquireUploadWorker(c.Request.Context(), limit)
+
+			if waitErr != nil {
+				log.Debugf("upload: stopped waiting to process upload %s (%s)", clean.Log(batch), clean.Error(waitErr))
+				Abort(c, http.StatusServiceUnavailable, i18n.ErrBusy)
+				return
+			}
+
+			defer release()
 		}
 
 		imp := get.Import()

@@ -186,7 +186,7 @@ func uploadRecordChanges(records *mutex.UploadRecords) (changes []uint64) {
 // uploadWaitsForLifecycleLock reports whether an upload request is blocked on a shared lock it takes in
 // BeginUploadRequest, which is the lifecycle lock while no batch lock is held.
 func uploadWaitsForLifecycleLock() bool {
-	buf := make([]byte, 1<<20)
+	buf := make([]byte, 8<<20)
 	stacks := string(buf[:runtime.Stack(buf, true)])
 	for _, stack := range strings.Split(stacks, "\n\n") {
 		if !strings.Contains(stack, "[sync.RWMutex.RLock") {
@@ -339,7 +339,7 @@ func TestUploadProcessingDuringIndexing(t *testing.T) {
 
 // uploadProcessingWaits reports whether a processing request is blocked on the lock of its batch.
 func uploadProcessingWaits() bool {
-	buf := make([]byte, 1<<20)
+	buf := make([]byte, 8<<20)
 	stacks := string(buf[:runtime.Stack(buf, true)])
 	for _, stack := range strings.Split(stacks, "\n\n") {
 		if strings.Contains(stack, "sync.(*RWMutex).Lock(") && strings.Contains(stack, "mutex.BeginUploadProcessing(") && strings.Contains(stack, "api.ProcessUserUpload.func1(") {
@@ -451,6 +451,7 @@ func TestProcessUserUploadWaitsForUploads(t *testing.T) {
 	}()
 	require.Eventually(t, func() bool { return len(processDone) > 0 || uploadProcessingWaits() }, 10*time.Second, time.Millisecond)
 	assert.Empty(t, processDone, "processing must wait for the running upload request")
+	assert.Zero(t, mutex.UploadWorkersBusy(conf.UploadWorkers()), "processing must not hold an upload slot while it waits for the batch lock")
 
 	releaseScreening()
 	select {

@@ -1,6 +1,8 @@
 package config
 
 import (
+	"runtime"
+
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -55,4 +57,23 @@ func (c *Config) UploadMaxAge() int64 {
 	}
 
 	return c.options.UploadMaxAge
+}
+
+// UploadWorkers returns the maximum number of uploads processed at the same time, or -1 if there is none.
+// Like the index workers, it is capped at the visible CPUs and at 1 below the recommended memory.
+func (c *Config) UploadWorkers() int {
+	n := c.options.UploadWorkers
+
+	switch {
+	case n < 0:
+		return -1
+	case n == 0:
+		n = DefaultUploadWorkers
+	}
+
+	if TotalMem < RecommendedMem {
+		return 1
+	}
+
+	return min(n, max(runtime.NumCPU(), 1))
 }
