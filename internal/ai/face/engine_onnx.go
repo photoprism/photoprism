@@ -353,19 +353,24 @@ func (o *onnxEngine) Detect(fileName string, minSize int) (Faces, error) {
 	// Detections share the read lock and run concurrently, a few at a time on a GPU, while Close
 	// takes the write lock, so a session is never destroyed during a run and the nil check
 	// reports a closed one. A GPU run that fails runs again on the CPU fallback.
-	o.sessionMu.RLock()
+	var closed bool
 
-	if o.session == nil {
-		o.sessionMu.RUnlock()
-		return Faces{}, fmt.Errorf("faces: detector was closed while detecting")
-	}
+	closed, err = func() (bool, error) {
+		o.sessionMu.RLock()
+		defer o.sessionMu.RUnlock()
 
-	err = func() error {
+		if o.session == nil {
+			return true, nil
+		}
+
 		release := o.runLimit.Acquire(o.provider)
 		defer release()
-		return o.cpuFallback.Run(o.session, inputs, outputs)
+		return false, o.cpuFallback.Run(o.session, inputs, outputs)
 	}()
-	o.sessionMu.RUnlock()
+
+	if closed {
+		return Faces{}, fmt.Errorf("faces: detector was closed while detecting")
+	}
 
 	if err != nil {
 		return Faces{}, fmt.Errorf("faces: run session: %w", err)

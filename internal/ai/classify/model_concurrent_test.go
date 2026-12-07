@@ -387,4 +387,23 @@ func TestModelCPUFallback(t *testing.T) {
 		_, err = model.Run(images[0], 10)
 		assert.ErrorContains(t, err, "model is closed")
 	})
+	t.Run("PanicReleasesLock", func(t *testing.T) {
+		// Run recovers a panicking run, which must not keep the read lock that Close waits for.
+		model := requireRegisteredModel(t, DefaultModelName())
+		fallback := useFallback(t, model)
+		fallback.SetGPURun(func(_, _ []onnxruntime.Value) error { panic("test gpu run") })
+
+		_, runErr := model.Run(images[0], 10)
+		assert.ErrorContains(t, runErr, "inference panic")
+
+		done := make(chan error, 1)
+		go func() { done <- model.Close() }()
+
+		select {
+		case closeErr := <-done:
+			require.NoError(t, closeErr)
+		case <-time.After(10 * time.Second):
+			t.Fatal("close is blocked: the panicked run still holds the read lock")
+		}
+	})
 }

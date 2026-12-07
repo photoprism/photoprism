@@ -243,18 +243,24 @@ func (m *Model) inferInput(input Input) ([]float32, error) {
 
 	// Runs share the read lock and run concurrently, a few at a time on a GPU, while Close and
 	// loading take the write lock. A GPU run that fails runs again on the CPU fallback.
-	m.mutex.RLock()
-	if m.session == nil {
-		m.mutex.RUnlock()
-		return nil, fmt.Errorf("classify: model was closed while running")
-	}
+	var closed bool
 
-	err = func() error {
+	closed, err = func() (bool, error) {
+		m.mutex.RLock()
+		defer m.mutex.RUnlock()
+
+		if m.session == nil {
+			return true, nil
+		}
+
 		release := m.runLimit.Acquire(m.sessionProvider)
 		defer release()
-		return m.cpuFallback.Run(m.session, []onnxruntime.Value{inputTensor}, outputs)
+		return false, m.cpuFallback.Run(m.session, []onnxruntime.Value{inputTensor}, outputs)
 	}()
-	m.mutex.RUnlock()
+
+	if closed {
+		return nil, fmt.Errorf("classify: model was closed while running")
+	}
 
 	defer func() {
 		if outputs[0] != nil {

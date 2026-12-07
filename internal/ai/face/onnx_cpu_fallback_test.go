@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 
 	onnxruntime "github.com/yalue/onnxruntime_go"
 
@@ -24,6 +25,33 @@ func failingGPUFallback(modelPath string, inputNames, outputNames []string) *onn
 	fallback.SetGPURun(func(_, _ []onnxruntime.Value) error { return errTestGPURun })
 
 	return fallback
+}
+
+// panickingGPUFallback returns a CPU fallback for the model whose GPU run panics.
+func panickingGPUFallback(modelPath string, inputNames, outputNames []string) *onnx.CPUFallback {
+	fallback := onnx.NewCPUFallback(modelPath, nil, inputNames, outputNames, onnx.SessionSettings{IntraOpThreads: 1, InterOpThreads: 1})
+	fallback.SetGPURun(func(_, _ []onnxruntime.Value) error { panic("test gpu run") })
+
+	return fallback
+}
+
+// requireClosesAfterPanic runs fn, which must panic, and requires closeFn to get the write lock afterwards.
+// If it cannot, the read lock the run kept is released with rUnlock, so the test cleanup does not block.
+func requireClosesAfterPanic(t *testing.T, fn func(), closeFn func() error, rUnlock func()) {
+	t.Helper()
+	assert.Panics(t, fn)
+
+	done := make(chan error, 1)
+	go func() { done <- closeFn() }()
+
+	select {
+	case err := <-done:
+		require.NoError(t, err)
+	case <-time.After(10 * time.Second):
+		rUnlock()
+		<-done
+		t.Fatal("close is blocked: the panicked run still holds the read lock")
+	}
 }
 
 // runWhileClosing runs fn from eight goroutines until close returns, and returns the run errors.
@@ -139,6 +167,13 @@ func TestONNXEngineCPUFallback(t *testing.T) {
 		assert.False(t, fallback.Loaded())
 		assert.Nil(t, engine.cpuFallback)
 	})
+	t.Run("PanicReleasesLock", func(t *testing.T) {
+		engine := newTestONNXEngine(t, 1)
+		engine.provider = onnx.ProviderCUDA
+		engine.cpuFallback = panickingGPUFallback(detectorModelPath, []string{engine.inputName}, engine.outputNames)
+
+		requireClosesAfterPanic(t, func() { _, _ = engine.Detect(fileNames[0], 20) }, engine.Close, engine.sessionMu.RUnlock)
+	})
 }
 
 func TestONNXEmbedderCPUFallback(t *testing.T) {
@@ -220,5 +255,15 @@ func TestONNXEmbedderCPUFallback(t *testing.T) {
 
 		assert.False(t, fallback.Loaded())
 		assert.True(t, e.Run(crops[0]).Empty())
+	})
+	t.Run("PanicReleasesLock", func(t *testing.T) {
+		e, _, crops := newFallbackEmbedder(t)
+		modelPath := e.model.FilePath(embeddingModelsPath)
+		graph, err := onnx.Inspect(modelPath, nil)
+		require.NoError(t, err)
+		e.provider = onnx.ProviderCUDA
+		e.cpuFallback = panickingGPUFallback(modelPath, []string{graph.Input.Name}, []string{graph.Output.Name})
+
+		requireClosesAfterPanic(t, func() { e.Run(crops[0]) }, e.Close, e.mutex.RUnlock)
 	})
 }

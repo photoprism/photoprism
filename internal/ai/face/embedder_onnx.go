@@ -253,21 +253,26 @@ func (e *onnxEmbedder) Run(img image.Image) Embeddings {
 	// Runs share the read lock and may overlap, a few at a time on a GPU, since the tensors belong
 	// to this call, while Close takes the write lock, so a session is never destroyed during a run.
 	// A GPU run that fails runs again on the CPU fallback.
-	e.mutex.RLock()
+	var closed bool
 
-	if e.session == nil {
-		e.mutex.RUnlock()
+	closed, err = func() (bool, error) {
+		e.mutex.RLock()
+		defer e.mutex.RUnlock()
+
+		if e.session == nil {
+			return true, nil
+		}
+
+		release := e.runLimit.Acquire(e.provider)
+		defer release()
+		return false, e.cpuFallback.Run(e.session, []onnxruntime.Value{inputTensor}, []onnxruntime.Value{outputTensor})
+	}()
+
+	if closed {
 		log.Warnf("faces: %s was closed while generating embeddings", clean.Log(e.model.Name))
 
 		return nil
 	}
-
-	err = func() error {
-		release := e.runLimit.Acquire(e.provider)
-		defer release()
-		return e.cpuFallback.Run(e.session, []onnxruntime.Value{inputTensor}, []onnxruntime.Value{outputTensor})
-	}()
-	e.mutex.RUnlock()
 
 	if err != nil {
 		log.Errorf("faces: run embedding session: %s", err)
