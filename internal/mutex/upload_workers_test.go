@@ -11,6 +11,7 @@ import (
 	logtest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/sync/semaphore"
 )
 
 // TestAcquireUploadWorker verifies that uploads beyond the limit wait for a slot or for their context.
@@ -108,29 +109,31 @@ func TestUploadWorkersBusy(t *testing.T) {
 	assert.Zero(t, UploadWorkersBusy(4))
 }
 
-// TestUploadWorkerSlots verifies that the slots are kept for a limit and replaced for another.
+// TestUploadWorkerSlots verifies that the pool is kept for a limit and replaced for another.
 func TestUploadWorkerSlots(t *testing.T) {
 	t.Run("Same", func(t *testing.T) {
-		assert.Equal(t, uploadWorkerSlots(2), uploadWorkerSlots(2))
-		assert.Equal(t, 2, cap(uploadWorkerSlots(2)))
+		assert.Same(t, uploadWorkerSlots(2), uploadWorkerSlots(2))
+		assert.Equal(t, 2, uploadWorkerSlots(2).limit)
 	})
 	t.Run("Changed", func(t *testing.T) {
 		before := uploadWorkerSlots(2)
 		after := uploadWorkerSlots(5)
-		assert.NotEqual(t, before, after)
-		assert.Equal(t, 5, cap(after))
+		assert.NotSame(t, before, after)
+		assert.Equal(t, 5, after.limit)
 	})
 }
 
 // TestUploadWorkerRelease verifies that a release frees one slot only, however often it is called.
 func TestUploadWorkerRelease(t *testing.T) {
-	slots := make(chan struct{}, 2)
-	slots <- struct{}{}
-	slots <- struct{}{}
-	release := uploadWorkerRelease(slots)
+	pool := &uploadWorkerPool{sem: semaphore.NewWeighted(2), limit: 2}
+	require.True(t, pool.sem.TryAcquire(2))
+	pool.busy.Store(2)
+	release := uploadWorkerRelease(pool)
 	release()
 	release()
-	assert.Len(t, slots, 1)
+	assert.Equal(t, int64(1), pool.busy.Load())
+	assert.True(t, pool.sem.TryAcquire(1), "one slot must be free")
+	assert.False(t, pool.sem.TryAcquire(1), "only one slot must be freed")
 }
 
 // uploadWorkerWaits reports whether a goroutine is blocked waiting for an upload slot.
