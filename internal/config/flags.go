@@ -458,7 +458,7 @@ var Flags = CliFlags{
 		Flag: &cli.StringFlag{
 			Name:    "index-workers",
 			Aliases: []string{"workers"},
-			Usage:   "maximum `NUMBER` of indexing workers, or 'auto' to derive from the available CPU cores",
+			Usage:   "maximum `NUMBER` of indexing workers, or 'auto' to derive from the usable CPUs",
 			Value:   IndexWorkersAuto,
 			EnvVars: EnvVars("INDEX_WORKERS", "WORKERS"),
 		}}, {
@@ -1424,7 +1424,7 @@ var Flags = CliFlags{
 		DocDefault: face.DefaultDetectorName()}, {
 		Flag: &cli.IntFlag{
 			Name:    "face-detector-threads",
-			Usage:   "intra-op thread `COUNT` of the shared face detection session, derived from the CPU cores and indexing workers when unset",
+			Usage:   "intra-op thread `COUNT` of the shared face detection session, derived from the usable CPUs and indexing workers when unset",
 			EnvVars: EnvVars("FACE_DETECTOR_THREADS"),
 		}, DocDefault: "auto"}, {
 		Flag: &cli.IntFlag{
@@ -1475,7 +1475,7 @@ var Flags = CliFlags{
 		DocDefault: face.DefaultModelName()}, {
 		Flag: &cli.IntFlag{
 			Name:    "face-model-threads",
-			Usage:   "face embedding thread `COUNT`, derived from the CPU cores when unset",
+			Usage:   "face embedding thread `COUNT`, derived from the usable CPUs when unset",
 			EnvVars: EnvVars("FACE_MODEL_THREADS"),
 		}, DocDefault: "auto"}, {
 		Flag: &cli.IntFlag{

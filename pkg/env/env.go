@@ -1,5 +1,5 @@
 /*
-Package env provides runtime environment information.
+Package env reports the CPUs and memory available to the process, taking container CPU quotas and memory limits into account.
 
 Copyright (c) 2018 - 2026 PhotoPrism UG. All rights reserved.
 

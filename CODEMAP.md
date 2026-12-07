@@ -1,6 +1,6 @@
 PhotoPrism — Backend CODEMAP
 
-**Last Updated:** December 6, 2026
+**Last Updated:** December 7, 2026
 
 Purpose
 - Give agents and contributors a fast, reliable map of where things live and how they fit together, so you can add features, fix bugs, and write tests without spelunking.
@@ -228,6 +228,7 @@ Performance & Limits
 
 Conventions & Rules of Thumb
 - Respect package boundaries: code in `pkg/*` must not import `internal/*`.
+- Size CPU- and memory-based defaults with `pkg/env` (`env.CPUs()`, `env.DetectMemory()`), which follow container CPU quotas and memory limits, not with `runtime.NumCPU()` or the host memory.
 - Prefer constants/helpers from `pkg/http/header` over string literals.
 - Never log secrets; compare tokens constant‑time.
 - Don’t import Portal internals from cluster instance/service bootstraps; use HTTP.
