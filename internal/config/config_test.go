@@ -11,6 +11,7 @@ import (
 
 	"github.com/klauspost/cpuid/v2"
 	"github.com/sirupsen/logrus"
+	logtest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/urfave/cli/v2"
@@ -55,8 +56,7 @@ func runTestMain(m *testing.M) int {
 	return m.Run()
 }
 
-// TestResourcesInfo checks that the startup log names the usable CPUs, the detected memory with its source,
-// and the Go memory limit set from it.
+// TestResourcesInfo checks that the startup log names the usable CPUs and the detected memory with its source.
 func TestResourcesInfo(t *testing.T) {
 	origTotal, origSource, origLimit := TotalMem, TotalMemSource, GoMemLimit
 	t.Cleanup(func() { TotalMem, TotalMemSource, GoMemLimit = origTotal, origSource, origLimit })
@@ -64,19 +64,90 @@ func TestResourcesInfo(t *testing.T) {
 	prev := runtime.GOMAXPROCS(1)
 	t.Cleanup(func() { runtime.GOMAXPROCS(prev) })
 
-	TotalMem, TotalMemSource, GoMemLimit = 900*1000*1000, env.MemorySourceCgroupV2, 0
+	TotalMem, TotalMemSource, GoMemLimit = 900*1000*1000, env.MemorySourceCgroupV2, 810*1000*1000
 	info := resourcesInfo()
 
 	assert.True(t, strings.HasSuffix(info, "1 cpu, 900 MB memory detected (cgroup v2)"), info)
 
-	GoMemLimit = 810 * 1000 * 1000
-	info = resourcesInfo()
-
-	assert.True(t, strings.HasSuffix(info, "1 cpu, 900 MB memory detected (cgroup v2), go memory limit set to 810 MB (90% of the container limit)"), info)
-
 	if cpuid.CPU.BrandName != "" {
 		assert.True(t, strings.HasPrefix(info, "running on "), info)
 	}
+}
+
+// TestGoMemLimitInfo checks the startup message for a Go memory limit set from a container memory limit.
+func TestGoMemLimitInfo(t *testing.T) {
+	origTotal, origLimit := TotalMem, GoMemLimit
+	t.Cleanup(func() { TotalMem, GoMemLimit = origTotal, origLimit })
+
+	t.Run("ContainerLimit", func(t *testing.T) {
+		TotalMem, GoMemLimit = 900*1000*1000, 810*1000*1000
+		assert.Equal(t, "go memory limit set to 810 MB, 90% of the 900 MB container memory limit", goMemLimitInfo())
+	})
+	t.Run("NoLimit", func(t *testing.T) {
+		TotalMem, GoMemLimit = 16*GigaByte, 0
+		assert.Equal(t, "", goMemLimitInfo())
+	})
+}
+
+// TestLogResources checks that the Go memory limit is logged at info level and the detected resources at debug level.
+func TestLogResources(t *testing.T) {
+	origLog, origTotal, origSource, origLimit := log, TotalMem, TotalMemSource, GoMemLimit
+	t.Cleanup(func() { log, TotalMem, TotalMemSource, GoMemLimit = origLog, origTotal, origSource, origLimit })
+
+	logger, hook := logtest.NewNullLogger()
+	logger.SetLevel(logrus.TraceLevel)
+	log = logger
+
+	messages := func(level logrus.Level) (result []string) {
+		for _, e := range hook.AllEntries() {
+			if e.Level == level {
+				result = append(result, e.Message)
+			}
+		}
+
+		return result
+	}
+
+	t.Run("ContainerLimit", func(t *testing.T) {
+		hook.Reset()
+		TotalMem, TotalMemSource, GoMemLimit = 900*1000*1000, env.MemorySourceCgroupV2, 810*1000*1000
+		logResources()
+		assert.Equal(t, []string{"config: go memory limit set to 810 MB, 90% of the 900 MB container memory limit"}, messages(logrus.InfoLevel))
+		require.Len(t, messages(logrus.DebugLevel), 1)
+		assert.True(t, strings.HasSuffix(messages(logrus.DebugLevel)[0], "900 MB memory detected (cgroup v2)"))
+	})
+	t.Run("Host", func(t *testing.T) {
+		hook.Reset()
+		TotalMem, TotalMemSource, GoMemLimit = 16*GigaByte, env.MemorySourceHost, 0
+		logResources()
+		assert.Empty(t, messages(logrus.InfoLevel))
+		assert.Len(t, messages(logrus.DebugLevel), 1)
+	})
+}
+
+// TestConfig_InitCoreLogsGoMemLimit checks that InitCore logs the Go memory limit once at info level.
+func TestConfig_InitCoreLogsGoMemLimit(t *testing.T) {
+	origLog, origTotal, origSource, origLimit := log, TotalMem, TotalMemSource, GoMemLimit
+	t.Cleanup(func() { log, TotalMem, TotalMemSource, GoMemLimit = origLog, origTotal, origSource, origLimit })
+
+	logger, hook := logtest.NewNullLogger()
+	logger.SetLevel(logrus.TraceLevel)
+	log = logger
+
+	TotalMem, TotalMemSource, GoMemLimit = 2*GigaByte, env.MemorySourceCgroupV2, 1800*1000*1000
+
+	c := NewMinimalTestConfig(t.TempDir())
+	require.NoError(t, c.InitCore())
+
+	var info []string
+
+	for _, e := range hook.AllEntries() {
+		if e.Level == logrus.InfoLevel && strings.Contains(e.Message, "go memory limit") {
+			info = append(info, e.Message)
+		}
+	}
+
+	assert.Equal(t, []string{"config: go memory limit set to 1.8 GB, 90% of the 2.0 GB container memory limit"}, info)
 }
 
 // TestInitMemory checks memory thresholds and environment or CLI unsafe overrides.

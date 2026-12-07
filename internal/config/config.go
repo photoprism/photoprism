@@ -127,20 +127,34 @@ func initMemory(total uint64) {
 	LowMem = !Env(EnvUnsafe) && TotalMem < MinMem
 }
 
-// resourcesInfo describes the CPU type, the usable CPUs, the detected memory with its source, and the Go memory
-// limit set from a container limit, if any.
+// resourcesInfo describes the CPU type, the usable CPUs, and the detected memory with its source.
 func resourcesInfo() string {
 	info := fmt.Sprintf("%s, %s memory detected (%s)", english.Plural(env.CPUs(), "cpu", "cpus"), humanize.Bytes(TotalMem), TotalMemSource)
-
-	if GoMemLimit > 0 {
-		info += fmt.Sprintf(", go memory limit set to %s (%d%% of the container limit)", humanize.Bytes(uint64(GoMemLimit)), env.GoMemoryLimitPercent)
-	}
 
 	if cpuName := cpuid.CPU.BrandName; cpuName != "" {
 		return fmt.Sprintf("running on %s with %s", clean.Log(cpuName), info)
 	}
 
 	return info
+}
+
+// logResources logs the detected resources at debug level and a Go memory limit set from a container
+// memory limit at info level, since the limit changes how the process behaves under memory pressure.
+func logResources() {
+	log.Debugf("config: %s", resourcesInfo())
+
+	if info := goMemLimitInfo(); info != "" {
+		log.Infof("config: %s", info)
+	}
+}
+
+// goMemLimitInfo describes the Go memory limit set from a container memory limit, or returns "" if none was set.
+func goMemLimitInfo() string {
+	if GoMemLimit <= 0 {
+		return ""
+	}
+
+	return fmt.Sprintf("go memory limit set to %s, %d%% of the %s container memory limit", humanize.Bytes(uint64(GoMemLimit)), env.GoMemoryLimitPercent, humanize.Bytes(TotalMem))
 }
 
 // initThumbs rebuilds the public thumbnail sizes in reverse preset order.
@@ -256,8 +270,8 @@ func (c *Config) Init() error {
 		return err
 	}
 
-	// Log the CPU type, the usable CPUs, the detected memory with its source, and the Go memory limit.
-	log.Debugf("config: %s", resourcesInfo())
+	// Log the detected resources and the Go memory limit set from them.
+	logResources()
 
 	// Fail if less than 128 MB of memory were detected.
 	if TotalMem < 128*MegaByte {
@@ -376,8 +390,8 @@ func (c *Config) InitCore() error {
 		return err
 	}
 
-	// Log the CPU type, the usable CPUs, the detected memory with its source, and the Go memory limit.
-	log.Debugf("config: %s", resourcesInfo())
+	// Log the detected resources and the Go memory limit set from them.
+	logResources()
 
 	// Fail if less than 128 MB of memory were detected.
 	if TotalMem < 128*MegaByte {
