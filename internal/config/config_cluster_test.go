@@ -1,6 +1,7 @@
 package config
 
 import (
+	"bytes"
 	"flag"
 	"fmt"
 	"os"
@@ -11,11 +12,13 @@ import (
 	"time"
 
 	"github.com/go-sql-driver/mysql"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/urfave/cli/v2"
 	"gopkg.in/yaml.v2"
 
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/service/cluster"
 	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -160,6 +163,114 @@ func TestConfig_PortalOIDCIssuer(t *testing.T) {
 		c.options.SiteUrl = "https://site.example.com/"
 		c.options.PortalOIDCIssuer = "https://portal-issuer.example.com/"
 		assert.Equal(t, "https://portal-issuer.example.com/", c.PortalOIDCIssuer())
+	})
+}
+
+func TestPortalOIDCIssuerProblem(t *testing.T) {
+	t.Run("Compliant", func(t *testing.T) {
+		assert.Empty(t, portalOIDCIssuerProblem("https://portal.example.com/"))
+		assert.Empty(t, portalOIDCIssuerProblem("https://portal.example.com"))
+		assert.Empty(t, portalOIDCIssuerProblem("https://portal.example.com:8443/oidc"))
+		assert.Empty(t, portalOIDCIssuerProblem("HTTPS://portal.example.com/"))
+	})
+	t.Run("NotHttps", func(t *testing.T) {
+		assert.Equal(t, "is not an https URL", portalOIDCIssuerProblem("http://portal.example.com/"))
+		assert.Equal(t, "is not an https URL", portalOIDCIssuerProblem("portal.example.com"))
+		assert.Equal(t, "is not an https URL", portalOIDCIssuerProblem("https:portal"))
+		assert.Equal(t, "is not an https URL", portalOIDCIssuerProblem("https://:443/"))
+	})
+	t.Run("UserInfo", func(t *testing.T) {
+		assert.Equal(t, "has user info", portalOIDCIssuerProblem("https://user:secret@portal.example.com/"))
+		assert.Equal(t, "has user info", portalOIDCIssuerProblem("https://user@portal.example.com/"))
+	})
+	t.Run("Query", func(t *testing.T) {
+		assert.Equal(t, "has a query", portalOIDCIssuerProblem("https://portal.example.com/?tenant=1"))
+		assert.Equal(t, "has a query", portalOIDCIssuerProblem("https://portal.example.com/?"))
+	})
+	t.Run("Fragment", func(t *testing.T) {
+		assert.Equal(t, "has a fragment", portalOIDCIssuerProblem("https://portal.example.com/#top"))
+		assert.Equal(t, "has a fragment", portalOIDCIssuerProblem("https://portal.example.com/#"))
+	})
+	t.Run("Unparsable", func(t *testing.T) {
+		assert.Equal(t, "cannot be parsed", portalOIDCIssuerProblem(`"https://portal.example.com/"`))
+		assert.Equal(t, "cannot be parsed", portalOIDCIssuerProblem("https://portal example.com/"))
+	})
+}
+
+func TestPortalOIDCIssuerLog(t *testing.T) {
+	t.Run("Plain", func(t *testing.T) {
+		assert.Equal(t, "http://portal.example.com/", portalOIDCIssuerLog("http://portal.example.com/"))
+	})
+	t.Run("UserInfo", func(t *testing.T) {
+		result := portalOIDCIssuerLog("http://user:secret@portal.example.com/")
+		assert.Equal(t, "http://portal.example.com/", result)
+		assert.NotContains(t, result, "secret")
+	})
+	t.Run("UnparsableWithUserInfo", func(t *testing.T) {
+		assert.Equal(t, "(not shown)", portalOIDCIssuerLog("https://user:secret@portal example.com/"))
+	})
+	t.Run("HiddenUserInfo", func(t *testing.T) {
+		for _, iss := range []string{"https:user:secret@host/", "https:/user:secret@host/", "user:secret@host", "https://user:#secret@host/", "https://user:?secret@host/", "https://user:/secret@host/"} {
+			assert.Equal(t, "(not shown)", portalOIDCIssuerLog(iss), iss)
+		}
+	})
+	t.Run("Sanitized", func(t *testing.T) {
+		assert.NotContains(t, portalOIDCIssuerLog("https://portal\n.example.com/"), "\n")
+	})
+}
+
+func TestConfig_reportPortalOIDCIssuer(t *testing.T) {
+	capture := func(t *testing.T) *bytes.Buffer {
+		t.Helper()
+		var buf bytes.Buffer
+		logger := logrus.New()
+		logger.Out = &buf
+		logger.SetLevel(logrus.InfoLevel)
+		origLog := event.SystemLog
+		event.SystemLog = logger
+		t.Cleanup(func() { event.SystemLog = origLog })
+		return &buf
+	}
+	newConfig := func(edition, issuer string) *Config {
+		c := NewMinimalTestConfig(t.TempDir())
+		c.options.Edition = edition
+		c.options.PortalOIDCIssuer = issuer
+		return c
+	}
+	for _, tc := range []struct{ name, issuer, problem string }{
+		{"Http", "http://portal.example.com/", "is not an https URL"},
+		{"Query", "https://portal.example.com/?tenant=1", "has a query"},
+		{"Fragment", "https://portal.example.com/#top", "has a fragment"},
+		{"Unparsable", "https://portal example.com/", "cannot be parsed"},
+		{"UserInfo", "https://user:secret@portal.example.com/", "has user info"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			buf := capture(t)
+			c := newConfig(Portal, tc.issuer)
+			c.reportPortalOIDCIssuer()
+			assert.Contains(t, buf.String(), "level=warning")
+			assert.Contains(t, buf.String(), "config: portal-oidc-issuer")
+			assert.Contains(t, buf.String(), tc.problem)
+			assert.NotContains(t, buf.String(), "secret")
+			assert.Equal(t, tc.issuer, c.PortalOIDCIssuer(), "the value must be used as written")
+		})
+	}
+	for _, tc := range []struct{ name, issuer string }{
+		{"TrailingSlash", "https://portal.example.com/"},
+		{"NoTrailingSlash", "https://portal.example.com"},
+		{"Whitespace", " https://portal.example.com/ "},
+		{"Unset", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			buf := capture(t)
+			newConfig(Portal, tc.issuer).reportPortalOIDCIssuer()
+			assert.Empty(t, buf.String())
+		})
+	}
+	t.Run("NotPortal", func(t *testing.T) {
+		buf := capture(t)
+		newConfig("", "http://portal.example.com/").reportPortalOIDCIssuer()
+		assert.Empty(t, buf.String())
 	})
 }
 

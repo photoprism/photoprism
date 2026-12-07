@@ -316,6 +316,9 @@ func (c *Config) Init() error {
 	// Report the download token configuration.
 	c.reportDownloadTokenOptions()
 
+	// Report an issuer override that is not OIDC compliant.
+	c.reportPortalOIDCIssuer()
+
 	// Show support information.
 	c.logMembershipHint()
 
