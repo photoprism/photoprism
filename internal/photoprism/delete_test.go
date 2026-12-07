@@ -14,6 +14,7 @@ import (
 )
 
 func TestDeletePhoto(t *testing.T) {
+	cleanupTestRemoveOriginalsSidecar(t)
 	c := Config()
 
 	// newPhoto creates a photo with the given path and name in the index.

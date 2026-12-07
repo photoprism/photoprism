@@ -5,13 +5,20 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/geo/s2"
 )
 
 func TestMediaFile_Location(t *testing.T) {
 	c := config.TestConfig()
+	cleanupTestRemoveCells(t, "JR山陽本線", "Visitor Center")
+	cleanupTestRemovePlaces(t, "高砂市, 兵庫県, Japan", "Steglitz, Berlin, Germany", "白川村, 岐阜県, Japan", "Tübingen, Baden-Württemberg, Germany")
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Cell{}, "id in (?, ?)", "s2:47a85a86a584", "s2:4799e4a5bcbc").Error)
+	})
 
 	t.Run("IphoneSevenHeic", func(t *testing.T) {
 		mediaFile, err := NewMediaFile(c.SamplesPath() + "/iphone_7.heic")

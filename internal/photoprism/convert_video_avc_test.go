@@ -21,6 +21,7 @@ import (
 )
 
 func TestConvert_ToAvc(t *testing.T) {
+	cleanupTestRemoveOriginalsSidecar(t)
 	t.Run("GopherVideoMp4", func(t *testing.T) {
 		conf := config.TestConfig()
 		convert := NewConvert(conf)
@@ -164,6 +165,7 @@ func TestConvert_ToAvc_Failed(t *testing.T) {
 	if !conf.FFmpegEnabled() {
 		t.Skip("FFmpeg must be available to transcode videos")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	fileName := filepath.Join(conf.SamplesPath(), "gopher-video.mp4")
 	outputName := filepath.Join(conf.SidecarPath(), conf.SamplesPath(), "gopher-video.mp4.avc")
@@ -378,6 +380,7 @@ func TestConvert_ToAvc_FallbackWarning(t *testing.T) {
 	if !conf.FFmpegEnabled() {
 		t.Skip("FFmpeg must be available to transcode videos")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	orig := log
 	logger, hook := logtest.NewNullLogger()
@@ -522,6 +525,7 @@ func TestConvert_ToAvc_FallbackPreset(t *testing.T) {
 	if !conf.FFmpegEnabled() {
 		t.Skip("FFmpeg must be available to transcode videos")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	resetTranscodeFallbacks()
 	t.Cleanup(resetTranscodeFallbacks)
@@ -588,6 +592,7 @@ func TestConvert_ToAvc_FallbackPreset(t *testing.T) {
 func TestConvert_AvcBitrate(t *testing.T) {
 	conf := config.TestConfig()
 	convert := NewConvert(conf)
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	t.Run("Low", func(t *testing.T) {
 		fileName := filepath.Join(conf.SamplesPath(), "gopher-video.mp4")
@@ -718,6 +723,7 @@ func TestConvert_AvcBitrate(t *testing.T) {
 func TestConvert_TranscodeToAvcCmd(t *testing.T) {
 	conf := config.TestConfig()
 	convert := NewConvert(conf)
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	t.Run("MP4", func(t *testing.T) {
 		fileName := filepath.Join(conf.SamplesPath(), "gopher-video.mp4")
@@ -1200,6 +1206,7 @@ func TestConvert_ToAvc_TransportStreamNotAvc(t *testing.T) {
 	if !conf.FFmpegEnabled() {
 		t.Skip("FFmpeg must be available to transcode transport streams")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	convert := NewConvert(conf)
 	dir := t.TempDir()
@@ -1231,6 +1238,7 @@ func TestConvert_ToAvc_TransportStreamAvc(t *testing.T) {
 	if !conf.FFmpegEnabled() || !conf.ExifToolEnabled() {
 		t.Skip("FFmpeg and ExifTool must be available to remux transport streams")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	convert := NewConvert(conf)
 	dir := t.TempDir()
@@ -1263,6 +1271,7 @@ func TestConvert_ToAvc_TransportStreamReusesAvc(t *testing.T) {
 	if !c.FFmpegEnabled() {
 		t.Skip("FFmpeg must be available to transcode transport streams")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	convert := NewConvert(c)
 	dir := t.TempDir()
@@ -1308,6 +1317,7 @@ func TestConvert_ToAvc_TransportStreamPrefersContainer(t *testing.T) {
 	if !c.FFmpegEnabled() || !c.ExifToolEnabled() {
 		t.Skip("FFmpeg and ExifTool must be available to remux transport streams")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	convert := NewConvert(c)
 	dir := t.TempDir()
@@ -1346,6 +1356,7 @@ func TestConvert_ToAvc_TransportStreamReusesAvcBesideSource(t *testing.T) {
 	if !c.FFmpegEnabled() {
 		t.Skip("FFmpeg must be available to transcode transport streams")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	convert := NewConvert(c)
 	dir := t.TempDir()
@@ -1376,6 +1387,7 @@ func TestConvert_ToAvc_TransportStreamKeepsLinkedMp4(t *testing.T) {
 	if !c.FFmpegEnabled() || !c.ExifToolEnabled() {
 		t.Skip("FFmpeg and ExifTool must be available to remux transport streams")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	convert := NewConvert(c)
 	dir := t.TempDir()
@@ -1415,6 +1427,7 @@ func TestConvert_ToAvc_TransportStreamKeepsForeignMp4(t *testing.T) {
 	if !conf.FFmpegEnabled() {
 		t.Skip("FFmpeg must be available to transcode transport streams")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	convert := NewConvert(conf)
 	dir := t.TempDir()
@@ -1449,6 +1462,7 @@ func TestConvert_avcContainer(t *testing.T) {
 	if !c.FFmpegEnabled() || !c.ExifToolEnabled() {
 		t.Skip("FFmpeg and ExifTool must be available to read container metadata")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	convert := NewConvert(c)
 	dir := t.TempDir()
@@ -1477,6 +1491,7 @@ func TestConvert_avcFromM2TS(t *testing.T) {
 	if !c.FFmpegEnabled() || !c.ExifToolEnabled() {
 		t.Skip("FFmpeg and ExifTool must be available to remux transport streams")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	convert := NewConvert(c)
 
@@ -1574,6 +1589,7 @@ func newAvcNameFolder(t *testing.T, conf *config.Config) string {
 func TestConvert_AvcName(t *testing.T) {
 	conf := Config()
 	convert := NewConvert(conf)
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	t.Run("Video", func(t *testing.T) {
 		folder := newAvcNameFolder(t, conf)
@@ -1611,6 +1627,7 @@ func TestConvert_AvcName(t *testing.T) {
 func TestConvert_FindAvc(t *testing.T) {
 	conf := Config()
 	convert := NewConvert(conf)
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	// newClip copies a sample video to a new folder as clip.avi and returns it with the folder name.
 	newClip := func(t *testing.T) (*MediaFile, string) {
@@ -1674,6 +1691,7 @@ func TestConvert_FindAvc(t *testing.T) {
 }
 
 func TestAvcSource(t *testing.T) {
+	cleanupTestRemoveOriginalsSidecar(t)
 	t.Run("InvalidLeft", func(t *testing.T) {
 		// A left lens whose content does not match its extension is not used as source.
 		folder := "insta360avcinvalidleft"

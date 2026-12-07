@@ -65,6 +65,8 @@ func TestConvert_cancelInsufficientStorage(t *testing.T) {
 }
 
 func TestConvert_ToImage_InsufficientStorage(t *testing.T) {
+	cleanupTestRemoveOriginalsSidecar(t)
+
 	cfg := config.TestConfig()
 	convert := NewConvert(cfg)
 

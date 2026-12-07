@@ -20,6 +20,7 @@ import (
 
 // TestConvert_TranscodeToAvcCmdWebp checks raw canvas dimensions and ImageMagick exclusions.
 func TestConvert_TranscodeToAvcCmdWebp(t *testing.T) {
+	cleanupTestRemoveOriginalsSidecar(t)
 	t.Run("RawCanvas", func(t *testing.T) {
 		mf, err := NewMediaFile("testdata/windows95.webp")
 		require.NoError(t, err)
@@ -92,6 +93,7 @@ func TestConvert_TranscodeToAvcCmdWebp(t *testing.T) {
 
 // TestConvert_ToAvcAnimatedWebp decodes real transcodes to check geometry, compositing, and sidecar reuse.
 func TestConvert_ToAvcAnimatedWebp(t *testing.T) {
+	cleanupTestRemoveOriginalsSidecar(t)
 	conf := config.NewMinimalTestConfig(t.TempDir())
 	require.NoError(t, conf.CreateDirectories())
 	previous := Config()

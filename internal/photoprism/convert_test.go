@@ -29,6 +29,7 @@ func TestConvert_Start(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	c := config.TestConfig()
 

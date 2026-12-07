@@ -1,10 +1,12 @@
 package photoprism
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
@@ -22,6 +24,13 @@ func TestImport_StartUnportableNames(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	cleanupTestRemoveNewRecords(t)
+	cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+	cleanupTestSaveSubjects(t, "jane-doe", "dangling")
+	cleanupTestResetPhotoCounts(t)
+	cleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()))
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	cfg := config.TestConfig()
 	src := t.TempDir()
@@ -132,6 +141,7 @@ func TestImport_StartUnportableLimit(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	cleanupTestRemoveNewRecords(t)
 
 	limitWarnedPaths(t, 1)
 
@@ -169,6 +179,13 @@ func TestImport_StartUnportableFolder(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	cleanupTestRemoveNewRecords(t)
+	cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+	cleanupTestSaveSubjects(t, "jane-doe", "dangling")
+	cleanupTestResetPhotoCounts(t)
+	cleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()))
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	cfg := config.TestConfig()
 	convert := NewConvert(cfg)
@@ -219,6 +236,7 @@ func TestImport_DestinationFilenameUnportable(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	cleanupTestRemoveNewRecords(t)
 
 	cfg := config.TestConfig()
 	dir := "unportable-" + rnd.Base36(8)
@@ -253,6 +271,8 @@ func TestImport_StartUnportableDest(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	cleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()))
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	cfg := config.TestConfig()
 	dest := cfg.Settings().Import.Dest
@@ -269,6 +289,7 @@ func TestImport_StartUnportableDest(t *testing.T) {
 			_ = entity.UnscopedDb().Delete(&entity.Photo{}, f.PhotoID).Error
 		}
 	})
+	cleanupTestRemoveNewRecords(t)
 
 	src := t.TempDir()
 	writeTestJpeg(t, filepath.Join(src, "colon.jpg"), 251)

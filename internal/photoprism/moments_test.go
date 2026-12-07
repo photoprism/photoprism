@@ -14,6 +14,9 @@ import (
 
 func TestMoments_Start(t *testing.T) {
 	conf := config.TestConfig()
+	cleanupTestRemoveNewRecords(t)
+	cleanupTestSaveAlbums(t, "april-1990", "california-usa", "california-duplicate-1", "california-duplicate-2")
+	cleanupTestSaveFolders(t, "1990/04", "2007/12")
 
 	m := NewMoments(conf)
 	err := m.Start()

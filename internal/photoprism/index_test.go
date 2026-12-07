@@ -1,6 +1,7 @@
 package photoprism
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -21,6 +23,24 @@ func TestIndex_Start(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	cleanupTestRemoveNewRecords(t)
+	cleanupTestResetPhotoCounts(t)
+	cleanupTestSaveAlbums(t, "november-2015")
+	cleanupTestSaveSubjects(t, "jane-doe", "dangling")
+	cleanupTestRemoveCountries(t, "fr", "za", "us", "jp")
+	cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+	cleanupTestRemoveCells(t, "Jardin d'Eden", "Map Position 12", "Zentralasien Turkestan Steppengebiet", "Inkie's Scrambler", "Travelex", "JR山陽本線")
+	cleanupTestRemovePlaces(t, "Saint-Paul, La Réunion, France", "Sundays River Valley, Eastern Cape, South Africa", "Lichterfelde, Berlin, Germany", "Santa Monica, California, USA", "Frankfurt am Main, Hessen, Germany", "高砂市, 兵庫県, Japan")
+	cleanupTestRemoveFolders(t, entity.RootImport, "", "iphone", "raw")
+	cleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d", time.Now().Year()), fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()), "2020/01", "2019/05", "2015/11", "2011/10", "2013/11", "2013/06", "2015-02", "2012/05", "2019/04", "2013/12", "2019/06", "2019/07", "2018/09", "2015/02", "", "2011", "2012", "2013", "2015", "2018", "2019", "2020")
+	cleanupTestRevertDuplicates(t)
+	t.Cleanup(func() {
+		cfg := config.TestConfig()
+		initErr := cfg.InitializeTestData()
+		require.NoError(t, initErr)
+	})
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	cfg := config.TestConfig()
 	initErr := cfg.InitializeTestData()

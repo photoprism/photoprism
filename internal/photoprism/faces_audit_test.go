@@ -20,6 +20,10 @@ import (
 )
 
 func TestFaces_Audit(t *testing.T) {
+	cleanupTestSaveFaces(t, "joe-biden", "jane-doe")
+	cleanupTestSaveMarkers(t, "1000003-2")
+	cleanupTestSaveSubjects(t, "joe-biden", "jane-doe", "dangling")
+
 	t.Run("FixEqualTrue", func(t *testing.T) {
 		c := config.TestConfig()
 

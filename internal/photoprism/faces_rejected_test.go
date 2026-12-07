@@ -18,6 +18,7 @@ import (
 // TestFacesMatchKeepsRejectedMatch pins that matching never names a marker whose name a person
 // removed, while a marker nobody rejected is still named by the same cluster.
 func TestFacesMatchKeepsRejectedMatch(t *testing.T) {
+	cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3")
 	c := config.TestConfig()
 	w := NewFaces(c)
 

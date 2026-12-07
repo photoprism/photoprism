@@ -284,6 +284,7 @@ func TestConvert_ToAvc_DriverWarning(t *testing.T) {
 	if !conf.FFmpegEnabled() {
 		t.Skip("FFmpeg must be available to transcode videos")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	orig := log
 	logger, hook := logtest.NewNullLogger()

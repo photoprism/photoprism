@@ -3,6 +3,7 @@ package photoprism
 import (
 	"bytes"
 	"crypto/rand"
+	"fmt"
 	"image"
 	"image/jpeg"
 	iofs "io/fs"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
@@ -44,6 +46,21 @@ func (h *importRunHook) Fire(entry *logrus.Entry) error {
 
 // TestImport_Run verifies that Run reports an import that did not run or refused files.
 func TestImport_Run(t *testing.T) {
+	cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+	cleanupTestSaveSubjects(t, "jane-doe", "dangling", "actress-1", "actor-1")
+	cleanupTestRemoveKeywords(t, "purple", "runmovefailed", "testimport", "blue", "landscape", "runsourcenotremoved")
+	cleanupTestResetPhotoCounts(t)
+	cleanupTestRemoveNewRecords(t)
+	t.Cleanup(func() {
+		now := time.Now()
+		albumSlug := fmt.Sprintf("%04d-%02d", now.Year(), now.Month())
+		require.NoError(t, entity.UnscopedDb().Unscoped().Delete(&entity.Album{}, "album_slug = ?", albumSlug).Error)
+		entity.FlushAlbumCache()
+	})
+	cleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()))
+	cleanupTestSaveLabels(t, "flower")
+
 	cfg := config.NewMinimalTestConfig(t.TempDir())
 	convert := NewConvert(cfg)
 	imp := NewImport(cfg, NewIndex(cfg, convert, NewFiles(), NewPhotos()), convert)

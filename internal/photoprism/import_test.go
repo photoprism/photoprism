@@ -1,6 +1,7 @@
 package photoprism
 
 import (
+	"fmt"
 	"io"
 	iofs "io/fs"
 	"os"
@@ -35,6 +36,8 @@ func TestNewImport(t *testing.T) {
 
 // TestStoredFileOf_Content checks that an indexed file counts as a copy only while it holds the same content.
 func TestStoredFileOf_Content(t *testing.T) {
+	cleanupTestRemoveNewRecords(t)
+	cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
 	// storedCopyOf returns the indexed file that is a copy of a file, if there is one.
 	storedCopyOf := func(mf *MediaFile) *entity.File {
 		if stored, match := storedFileMatch(mf); match == storedCopy {
@@ -155,6 +158,15 @@ func TestStoredFileOf_Content(t *testing.T) {
 }
 
 func TestStoredFileOf(t *testing.T) {
+	cleanupTestRemoveNewRecords(t)
+	cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+	cleanupTestSaveSubjects(t, "jane-doe", "dangling")
+	cleanupTestResetPhotoCounts(t)
+	cleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()), "2020/05")
+	cleanupTestSavePhotos(t, "Photo02")
+	cleanupTestRemoveOriginalsSidecar(t)
+
 	cfg := config.TestConfig()
 	photo := entity.PhotoFixtures.Get("Photo01")
 	stored := "zz-stored-same/" + rnd.Base36(8) + ".jpg"
@@ -720,7 +732,10 @@ func TestStoredFileOf(t *testing.T) {
 		row := &entity.File{PhotoID: other.ID, PhotoUID: other.PhotoUID, FileRoot: entity.RootOriginals,
 			FileName: fs.RelName(otherXmp, cfg.OriginalsPath()), FileHash: fs.Hash(xmp)}
 		require.NoError(t, row.Save())
-		t.Cleanup(func() { _ = entity.UnscopedDb().Delete(row).Error })
+		t.Cleanup(func() {
+			_ = entity.UnscopedDb().Delete(row).Error
+			_ = entity.UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", other.ID).Error
+		})
 
 		opt := ImportOptionsMove(dir, "")
 		opt.Albums = []string{testAlbum(t)}
@@ -1117,6 +1132,13 @@ func TestImport_RunLinkedOriginals(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	cleanupTestRemoveNewRecords(t)
+	cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+	cleanupTestSaveSubjects(t, "jane-doe", "dangling")
+	cleanupTestResetPhotoCounts(t)
+	cleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()), "2020/05")
+	cleanupTestSavePhotos(t, "Photo02")
 
 	cfg := config.TestConfig()
 	photo := entity.PhotoFixtures.Get("Photo01")
@@ -1174,6 +1196,8 @@ func TestImport_RunLinkedOriginals(t *testing.T) {
 }
 
 func TestImport_DestinationFilename(t *testing.T) {
+
+	cleanupTestRemoveOriginalsSidecar(t)
 	cfg := config.TestConfig()
 
 	initErr := cfg.InitializeTestData()
@@ -1300,6 +1324,29 @@ func TestImport_Start(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	cleanupTestRemoveNewRecords(t)
+	cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+	cleanupTestSaveSubjects(t, "jane-doe", "dangling")
+	cleanupTestResetPhotoCounts(t)
+	cleanupTestRemoveCountries(t, "fr", "za", "us", "jp")
+	cleanupTestRemoveFolders(t, entity.RootImport, "", "iphone", "raw")
+	cleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()), "2020/05", "2020/01", "2019/05", "2015/11", "2011/10", "2013/11", "2013/06", "2015-02", "2012/05", "2019/04", "2013/12", "2019/06", "2019/07", "2018/09", "2015/02")
+	cleanupTestRemoveCells(t, "Jardin d'Eden", "Map Position 12", "Zentralasien Turkestan Steppengebiet", "Inkie's Scrambler", "Travelex", "JR山陽本線")
+	cleanupTestRemovePlaces(t, "Saint-Paul, La Réunion, France", "Sundays River Valley, Eastern Cape, South Africa", "Lichterfelde, Berlin, Germany", "Santa Monica, California, USA", "Frankfurt am Main, Hessen, Germany", "高砂市, 兵庫県, Japan")
+	cleanupTestSavePhotos(t, "Photo02")
+	cleanupTestSaveAlbums(t, "november-2015")
+	cleanupTestRevertDuplicates(t)
+	t.Cleanup(func() {
+		ml := []string{"7941e0a5acaf92409a235074c82ebcfde76b4fdf-19c08b0a50f7", "7941e0a5acaf92409a235074c82ebcfde76b4fdf-08316a0a20f3", "7941e0a5acaf92409a235074c82ebcfde76b4fdf-2bd0da08f0d6"}
+		for _, m := range ml {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Marker{}, "thumb = ?", m).Error)
+		}
+		cfg := config.TestConfig()
+		initErr := cfg.InitializeTestData()
+		assert.NoError(t, initErr)
+	})
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	cfg := config.TestConfig()
 
@@ -1501,6 +1548,8 @@ func TestStoredMatchOf(t *testing.T) {
 }
 
 func TestImport_DestinationFilenameRows(t *testing.T) {
+	cleanupTestRemoveOriginalsSidecar(t)
+
 	cfg := config.TestConfig()
 	convert := NewConvert(cfg)
 	imp := NewImport(cfg, NewIndex(cfg, convert, NewFiles(), NewPhotos()), convert)
@@ -1738,6 +1787,13 @@ func TestImport_HashLookups(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	cleanupTestRemoveNewRecords(t)
+	cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+	cleanupTestSaveSubjects(t, "jane-doe", "dangling")
+	cleanupTestResetPhotoCounts(t)
+	cleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()), "2019/12")
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	cfg := config.TestConfig()
 

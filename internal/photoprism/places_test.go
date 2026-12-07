@@ -10,6 +10,17 @@ func TestPlaces(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	cleanupTestRemoveNewRecords(t)
+	cleanupTestRemoveCountries(t, "fr", "mx", "us")
+	cleanupTestSaveLabels(t, "landscape")
+	cleanupTestRevertPlaces(t)
+	cleanupTestRevertCells(t)
+	cleanupTestRevertPhotoKeywords(t)
+	cleanupTestRevertDetails(t)
+	cleanupTestRevertFiles(t)
+	cleanupTestRevertPhotos(t)
+	cleanupTestRemovePhotoLabels(t, []uint{1000000, 1000000})
+	cleanupTestSavePhotoLabels(t, "Photo03")
 
 	w := NewPlaces(config.TestConfig())
 

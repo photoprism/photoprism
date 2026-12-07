@@ -80,6 +80,7 @@ func TestConvert_CoordinatedTransport(t *testing.T) {
 			if !conf.FFmpegEnabled() || !conf.ExifToolJson() {
 				t.Skip("FFmpeg and ExifTool are required")
 			}
+			cleanupTestRemoveOriginalsSidecar(t)
 			source := writeFFmpegFixture(t, conf.FFmpegBin(), t.TempDir(), "shared.m2ts", "mpegts", codec)
 			logName, remuxRelease, encodeRelease := transportFFmpeg(t, conf)
 			type result struct {
@@ -170,6 +171,7 @@ func TestConvert_CoordinatedTransportFailure(t *testing.T) {
 	if !conf.FFmpegEnabled() || !conf.ExifToolJson() {
 		t.Skip("FFmpeg and ExifTool are required")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 	dir := t.TempDir()
 	source := writeFFmpegFixture(t, conf.FFmpegBin(), dir, "retry.m2ts", "mpegts", "libx264")
 	valid, err := os.ReadFile(source) // #nosec G304 -- fixture-generated input.
@@ -229,6 +231,7 @@ func TestConvert_CoordinatedTransportIndependent(t *testing.T) {
 	if !conf.FFmpegEnabled() || !conf.ExifToolJson() {
 		t.Skip("FFmpeg and ExifTool are required")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 	dir := t.TempDir()
 	sources := []string{
 		writeFFmpegFixture(t, conf.FFmpegBin(), dir, "one.m2ts", "mpegts", "libx264"),
@@ -273,6 +276,7 @@ func TestConvert_CoordinatedTransportFallback(t *testing.T) {
 	if !conf.FFmpegEnabled() || !conf.ExifToolJson() {
 		t.Skip("FFmpeg and ExifTool are required")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 	source := writeFFmpegFixture(t, conf.FFmpegBin(), t.TempDir(), "fallback.m2ts", "mpegts", "mpeg2video")
 	logName, remuxRelease, encodeRelease := transportFFmpeg(t, conf)
 	require.NoError(t, os.WriteFile(remuxRelease, nil, fs.ModeFile))
@@ -292,6 +296,7 @@ func TestConvert_CoordinatedTransportFallback(t *testing.T) {
 
 // TestConvert_CoordinatedTransportInvalidPath refuses paths before registering an operation.
 func TestConvert_CoordinatedTransportInvalidPath(t *testing.T) {
+	cleanupTestRemoveOriginalsSidecar(t)
 	convert := NewConvert(config.TestConfig())
 	_, err := convert.coordinatedTransport(&MediaFile{}, encode.SoftwareAvc, false, false)
 	require.Error(t, err)
@@ -305,6 +310,7 @@ func TestConvert_CoordinatedTransportExcludes(t *testing.T) {
 	if !conf.FFmpegEnabled() || !conf.ExifToolJson() {
 		t.Skip("FFmpeg and ExifTool are required")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 	source := filepath.Join(t.TempDir(), "retry.m2ts")
 	require.NoError(t, os.WriteFile(source, []byte("unreadable transport stream"), fs.ModeFile))
 	logName, remuxRelease, encodeRelease := transportFFmpeg(t, conf)

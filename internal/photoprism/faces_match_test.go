@@ -3,6 +3,7 @@ package photoprism
 import (
 	"math/rand/v2"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -24,6 +25,8 @@ func setMatchMargin(t *testing.T, margin float64) {
 
 // TestFaces_Match exercises the end-to-end matching flow with a loaded test configuration.
 func TestFaces_Match(t *testing.T) {
+	cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3")
 	c := config.TestConfig()
 
 	m := NewFaces(c)
@@ -560,6 +563,7 @@ func TestAmbiguousBestFace(t *testing.T) {
 // A bridge marker an earlier run assigned is the point: HasFace reports any marker holding a face as
 // already having the best one, so deciding after it would leave those on whichever cluster won.
 func TestFacesMatchClearsAmbiguousMarker(t *testing.T) {
+	cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3")
 	c := config.TestConfig()
 	w := NewFaces(c)
 
@@ -706,11 +710,18 @@ func TestFacesMatchClearsAmbiguousMarker(t *testing.T) {
 }
 
 func TestFacesMatchRespectsVeto(t *testing.T) {
+	cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3")
+
 	c := config.TestConfig()
 	w := NewFaces(c)
 
 	var marker entity.Marker
 	require.NoError(t, entity.Db().Where("marker_type = ? AND marker_invalid = FALSE AND face_id <> ''", entity.MarkerFace).Take(&marker).Error)
+
+	t.Cleanup(func() {
+		var checkedTime = time.Date(2021, 1, 1, 0, 0, 0, 0, time.UTC)
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("id in (select photo_id from files join markers where files.file_uid = markers.file_uid and markers.marker_uid = ?)", marker.MarkerUID).UpdateColumn("checked_at", checkedTime).Error)
+	})
 
 	origFaceID := marker.FaceID
 	require.NotEqual(t, "", origFaceID)

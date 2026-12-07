@@ -34,6 +34,9 @@ func isolatedTestFaces(t *testing.T, name string) *Faces {
 }
 
 func TestFaces_Start(t *testing.T) {
+	cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+	cleanupTestSaveSubjects(t, "jane-doe", "dangling", "actress-1", "actor-1")
 	c := config.TestConfig()
 
 	m := NewFaces(c)
@@ -51,6 +54,9 @@ func TestFaces_Start(t *testing.T) {
 }
 
 func TestFaces_StartDefault(t *testing.T) {
+	cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+	cleanupTestSaveSubjects(t, "jane-doe", "dangling", "actress-1", "actor-1")
 	c := config.TestConfig()
 
 	m := NewFaces(c)
@@ -64,20 +70,30 @@ func TestFaces_StartDefault(t *testing.T) {
 
 func TestFaces_start(t *testing.T) {
 	c := config.TestConfig()
+	t.Run("NoError", func(t *testing.T) {
+		cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+		cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+		cleanupTestSaveSubjects(t, "jane-doe", "dangling", "actress-1", "actor-1")
 	m := NewFaces(c)
 
 	_, err := m.start(FacesOptions{Force: true, Threshold: 1})
 	require.NoError(t, err)
-
+	})
+	t.Run("Error", func(t *testing.T) {
+		t.Log("Expect a (panic) from faces: due to nil pointer")
 	var invalid *Faces
-	_, err = invalid.start(FacesOptions{})
+		_, err := invalid.start(FacesOptions{})
 	require.Error(t, err)
+	})
 }
 
 // TestFaces_startCountsAssignedMarkers pins that a pass reports the subjects it propagated from
 // clusters that already carry one. query.MatchFaceMarkers writes subj_uid without going through
 // Updated, so a run whose only work was this would otherwise read as idle and stop the settle loop.
 func TestFaces_startCountsAssignedMarkers(t *testing.T) {
+	cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+	cleanupTestSaveSubjects(t, "jane-doe", "dangling", "actress-1", "actor-1")
 	w := isolatedTestFaces(t, "faces_assigned")
 
 	marker := entity.MarkerFixtures.Get("actress-a-2")
@@ -118,6 +134,9 @@ func TestFaces_startBlocked(t *testing.T) {
 		assert.True(t, entity.UpdateFaces.Load(), "a paused run must leave the work outstanding")
 	})
 	t.Run("RunsWhenNothingIsBlocked", func(t *testing.T) {
+		cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+		cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+		cleanupTestSaveSubjects(t, "jane-doe", "dangling", "actress-1", "actor-1")
 		// The positive control: the same call with no block clears the flag, so the case
 		// above cannot pass just because clustering found nothing to do.
 		face.UnblockEmbeddings()
@@ -155,6 +174,9 @@ func TestFaces_StartHoldsOffOnAMigration(t *testing.T) {
 		assert.NoError(t, err)
 	})
 	t.Run("StartRunsOnceReleased", func(t *testing.T) {
+		cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+		cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+		cleanupTestSaveSubjects(t, "jane-doe", "dangling", "actress-1", "actor-1")
 		lock.Release()
 		assert.NoError(t, w.Start(FacesOptions{Force: true}))
 	})

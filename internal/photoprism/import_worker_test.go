@@ -78,6 +78,14 @@ func TestImportWorker_OriginalFileNames(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	cleanupTestRemoveNewRecords(t)
+	cleanupTestRemoveCountries(t, "za")
+	cleanupTestRemoveFolders(t, entity.RootOriginals, "2017/02")
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Cell{}, "id = ?", "s2:1ef744cd1234").Error)
+	})
+	cleanupTestRemovePlaces(t, "Zinkwazi Beach, KwaZulu-Natal, South Africa")
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	// Use the package-level config set in TestMain to avoid diverging
 	// settings/paths from the code under test.

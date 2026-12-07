@@ -125,7 +125,7 @@ func TestIndex_MediaFile(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
-
+	cleanupTestRemoveNewRecords(t)
 	t.Run("FlashJpg", func(t *testing.T) {
 		cfg := config.TestConfig()
 

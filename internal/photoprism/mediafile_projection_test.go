@@ -26,6 +26,10 @@ func TestMediaFile_VisualProjection(t *testing.T) {
 	t.Run("GeneratedInspSidecar", func(t *testing.T) {
 		conf := config.TestConfig()
 		dir := "projection-persistence"
+		t.Cleanup(func() {
+			_ = os.RemoveAll(filepath.Join(conf.OriginalsPath(), dir))
+			_ = os.RemoveAll(filepath.Join(conf.SidecarPath(), dir))
+		})
 		source, err := NewMediaFile("testdata/insta360.insp")
 		require.NoError(t, err)
 		originalName := filepath.Join(conf.OriginalsPath(), dir, "camera.insp")
@@ -35,6 +39,7 @@ func TestMediaFile_VisualProjection(t *testing.T) {
 		require.NoError(t, err)
 		previewName := filepath.Join(conf.SidecarPath(), dir, "camera.insp.jpg")
 		require.NoError(t, preview.Copy(previewName, false))
+		t.Cleanup(func() { require.NoError(t, os.Remove(previewName)) })
 
 		generated, err := NewMediaFile(previewName)
 		require.NoError(t, err)
@@ -85,6 +90,7 @@ func TestMediaFile_VisualProjection(t *testing.T) {
 		require.NoError(t, err)
 		previewName := filepath.Join(conf.SidecarPath(), "ordinary.jpg")
 		require.NoError(t, preview.Copy(previewName, false))
+		t.Cleanup(func() { require.NoError(t, os.Remove(previewName)) })
 
 		generated, err := NewMediaFile(previewName)
 		require.NoError(t, err)

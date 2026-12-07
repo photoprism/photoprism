@@ -37,7 +37,7 @@ func newXmpFile(t *testing.T) *entity.File {
 	require.NoError(t, photo.Save())
 
 	xmpHashSeq++
-	hash := fmt.Sprintf("%040x", xmpHashSeq)
+	hash := fmt.Sprintf("%040X", xmpHashSeq)
 
 	file := &entity.File{
 		PhotoID:     photo.ID,
@@ -50,6 +50,11 @@ func newXmpFile(t *testing.T) *entity.File {
 		FileType:    "jpg",
 	}
 	require.NoError(t, file.Save())
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(file).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", photo.ID).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&photo).Error)
+	})
 
 	return file
 }
@@ -63,6 +68,7 @@ func addXmpMarker(t *testing.T, file *entity.File, area crop.Area, markerSrc, su
 	m.MarkerName = name
 	m.MarkerInvalid = invalid
 	require.NoError(t, m.Create())
+	t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(m).Error) })
 	return m
 }
 
@@ -71,6 +77,9 @@ func newXmpSubject(t *testing.T, name, src string) *entity.Subject {
 	t.Helper()
 	s := entity.FirstOrCreateSubject(entity.NewSubject(name, entity.SubjPerson, src))
 	require.NotNil(t, s)
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(s).Error)
+	})
 	return s
 }
 
@@ -82,6 +91,10 @@ func runReconcile(t *testing.T, file *entity.File, faces []meta.Face) entity.Mar
 	require.NoError(t, err)
 	_, err = file.SaveMarkers()
 	require.NoError(t, err)
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Subject{}, "subj_uid in (select subj_uid from markers where file_uid = ?)", file.FileUID).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Marker{}, "file_uid = ?", file.FileUID).Error)
+	})
 	saved, err := entity.FindMarkers(file.FileUID)
 	require.NoError(t, err)
 	return saved
@@ -190,6 +203,7 @@ const ratingOnlyXmp = `<?xpacket begin='' id='W5M0MpCehiHzreSzNTczkc9d'?>
 <?xpacket end='w'?>`
 
 func TestReconcileXmpFaces(t *testing.T) {
+	cleanupTestRemoveNewRecords(t)
 	config.TestConfig()
 
 	t.Run("Case1_NoMarker_CreatesXmp", func(t *testing.T) {
@@ -417,6 +431,9 @@ func TestReconcileXmpFaces(t *testing.T) {
 	})
 
 	t.Run("RenamedRegionUpdatesPureXmpMarker", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Subject{}, "subj_slug in (?, ?)", "before", "after").Error)
+		})
 		file := newXmpFile(t)
 		first := runReconcile(t, file, []meta.Face{region("Before", xmpArea)})
 		require.Len(t, first, 1)
@@ -428,6 +445,9 @@ func TestReconcileXmpFaces(t *testing.T) {
 	})
 
 	t.Run("UnnamedRegionClearsPriorXmpName", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Subject{}, "subj_slug = ?", "named").Error)
+		})
 		file := newXmpFile(t)
 		first := runReconcile(t, file, []meta.Face{region("Named", xmpArea)})
 		require.Len(t, first, 1)
@@ -481,12 +501,13 @@ func TestReconcileXmpFaces(t *testing.T) {
 		xmpSubject := newXmpSubject(t, "Temporary Cluster XMP", entity.SrcXmp)
 		xmpHashSeq++
 		cluster := &entity.Face{
-			ID:      fmt.Sprintf("XMPRESTORE%032x", xmpHashSeq),
+			ID:      fmt.Sprintf("XMPRESTORE%032X", xmpHashSeq), // ID must be in Upper Case!
 			FaceSrc: entity.SrcAuto,
 			SubjUID: autoSubject.SubjUID,
 			Samples: 1,
 		}
 		require.NoError(t, entity.Db().Create(cluster).Error)
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(cluster).Error) })
 
 		stale := addXmpMarker(t, file, xmpArea, entity.SrcImage, entity.SrcXmp, xmpSubject.SubjUID, xmpSubject.SubjName, false)
 		stale.FaceID = cluster.ID
@@ -552,6 +573,7 @@ func TestReconcileXmpFaces_OverwritesClusteredAiFace(t *testing.T) {
 		Samples:       2,
 	}
 	require.NoError(t, entity.Db().Create(cluster).Error)
+	t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(cluster).Error) })
 
 	// clustered persists a detected AI marker tied to the shared face cluster.
 	clustered := func(file *entity.File) *entity.Marker {
@@ -563,6 +585,7 @@ func TestReconcileXmpFaces_OverwritesClusteredAiFace(t *testing.T) {
 		m.FaceDist = 0.1
 		m.SetEmbeddings(face.Embeddings{emb}, face.EmbeddingModelName(), face.EngineONNX)
 		require.NoError(t, m.Create())
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(m).Error) })
 		return m
 	}
 
@@ -1230,6 +1253,10 @@ func TestApplyDetectedFaces(t *testing.T) {
 	}
 
 	t.Run("ImportsWhenEnabledAndDetectionDeferred", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Marker{}, "marker_name = ?", "Cara").Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Subject{}, "subj_slug = ?", "cara").Error)
+		})
 		c.Options().XMPFaces = true
 
 		file := newXmpFile(t)
@@ -1577,6 +1604,10 @@ func TestApplyXmpFaceRegions(t *testing.T) {
 		assert.Equal(t, 0, count)
 	})
 	t.Run("Success", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Marker{}, "marker_name = ?", "Nina").Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Subject{}, "subj_slug = ?", "nina").Error)
+		})
 		file := newXmpFile(t)
 		regions := meta.FaceRegions{Faces: []meta.Face{region("Nina", xmpArea)}, Declared: true}
 		saved, count, err := applyXmpFaceRegions(regions, file)
@@ -1700,6 +1731,7 @@ func TestRestoreMarkerName(t *testing.T) {
 			Samples:       2,
 		}
 		require.NoError(t, entity.Db().Create(cluster).Error)
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(cluster).Error) })
 
 		file := newXmpFile(t)
 		m := addXmpMarker(t, file, xmpArea, entity.SrcXmp, entity.SrcXmp, "", "XmpName", false)
@@ -1799,6 +1831,9 @@ func TestApplyXmpName(t *testing.T) {
 		assert.True(t, withheld.Withholds(restored.SubjUID, ""))
 	})
 	t.Run("RenamedWithoutCluster", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Subject{}, "subj_slug = ?", "xmp-apply-new").Error)
+		})
 		file := newXmpFile(t)
 		m := addXmpMarker(t, file, xmpArea, entity.SrcImage, entity.SrcXmp, "", "Xmp Apply Old", false)
 		require.NoError(t, entity.UnscopedDb().Model(m).UpdateColumn("matched_at", entity.Now()).Error)
@@ -1816,6 +1851,9 @@ func TestApplyXmpName(t *testing.T) {
 		assert.Nil(t, stored.MatchedAt, "matched again on the next run")
 	})
 	t.Run("RenamedInCluster", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Subject{}, "subj_slug = ?", "xmp-apply-renamed").Error)
+		})
 		file := newXmpFile(t)
 		m := addXmpMarker(t, file, xmpArea, entity.SrcImage, entity.SrcXmp, "", "Xmp Apply Kept", false)
 		require.NoError(t, entity.UnscopedDb().Model(m).UpdateColumns(entity.Values{"matched_at": entity.Now(), "face_id": "XMPAPPLYCLUSTER"}).Error)
@@ -1827,6 +1865,9 @@ func TestApplyXmpName(t *testing.T) {
 		assert.NotNil(t, entity.FindMarker(m.MarkerUID).MatchedAt, "a marker in a cluster keeps its stamp")
 	})
 	t.Run("ClearedMeanwhile", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Subject{}, "subj_slug = ?", "xmp-apply-after").Error)
+		})
 		file := newXmpFile(t)
 		m := addXmpMarker(t, file, xmpArea, entity.SrcImage, entity.SrcXmp, "", "Xmp Apply Before", false)
 		require.NoError(t, entity.UnscopedDb().Model(m).UpdateColumns(entity.Values{"matched_at": entity.Now(), "face_id": "XMPAPPLYCLUSTER"}).Error)

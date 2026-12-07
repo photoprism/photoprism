@@ -24,6 +24,7 @@ func TestConvert_ToImage(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	cleanupTestRemoveOriginalsSidecar(t)
 
 	cnf := config.TestConfig()
 	initErr := cnf.InitializeTestData()

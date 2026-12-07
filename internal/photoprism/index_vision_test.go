@@ -98,6 +98,7 @@ func TestIndex_UserMediaFile_LabelsNSFW(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	cleanupTestRemoveNewRecords(t)
 
 	cfg := config.TestConfig()
 	require.NoError(t, cfg.InitializeTestData())
@@ -264,6 +265,7 @@ func TestIndexRelated_DetectNsfw(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	cleanupTestRemoveNewRecords(t)
 
 	cfg := config.TestConfig()
 

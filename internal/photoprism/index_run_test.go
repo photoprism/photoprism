@@ -31,6 +31,7 @@ func TestIndex_Run(t *testing.T) {
 	t.Cleanup(func() {
 		_ = os.Remove(dir)
 		_ = entity.UnscopedDb().Where("path = ? AND root = ?", filepath.Base(dir), entity.RootOriginals).Delete(&entity.Folder{}).Error
+		_ = entity.UnscopedDb().Where("album_slug like ?", "index-run-test-%").Delete(&entity.Album{}).Error
 	})
 	emptyOpt := NewIndexOptions(filepath.Base(dir), false, false, true, false, true, cfg)
 
