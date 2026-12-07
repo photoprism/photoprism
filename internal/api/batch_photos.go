@@ -359,17 +359,17 @@ func BatchPhotosPrivate(router *gin.RouterGroup) {
 	})
 }
 
-// BatchPhotosDelete permanently removes selected archived photos, hidden ones while the Archive feature is disabled,
-// or all archived photos.
+// BatchPhotosDelete permanently removes the selected photos in the requested state, archived by default or hidden
+// while the Archive feature is disabled, or all archived photos.
 //
-//	@Summary	permanently removes selected archived photos (and hidden ones while archiving is disabled), or all archived photos
+//	@Summary	permanently removes selected archived photos, hidden photos with state "hidden" while archiving is disabled, or all archived photos
 //	@Id			BatchPhotosDelete
 //	@Tags		Photos
 //	@Accept		json
 //	@Produce	json
 //	@Success	200						{object}	i18n.Response
 //	@Failure	400,401,403,404,413,429	{object}	i18n.Response
-//	@Param		photos					body		form.Selection	true	"All or Photo Selection"
+//	@Param		photos					body		form.DeleteSelection	true	"All or Photo Selection; optional state: archived (default if missing or empty) or hidden"
 //	@Router		/api/v1/batch/photos/delete [post]
 func BatchPhotosDelete(router *gin.RouterGroup) {
 	router.POST("/batch/photos/delete", func(c *gin.Context) {
@@ -388,7 +388,7 @@ func BatchPhotosDelete(router *gin.RouterGroup) {
 			return
 		}
 
-		var frm form.Selection
+		var frm form.DeleteSelection
 
 		LimitRequestBodyBytes(c, MaxSelectionRequestBytes)
 
@@ -399,6 +399,20 @@ func BatchPhotosDelete(router *gin.RouterGroup) {
 			}
 
 			AbortBadRequest(c, err)
+			return
+		}
+
+		// Delete only pictures in the requested state, archived by default; deleting all covers archived ones only.
+		hidden, stateErr := frm.Hidden()
+
+		if stateErr != nil || hidden && frm.All {
+			AbortBadRequest(c)
+			return
+		}
+
+		// Hidden pictures are deleted only while the Archive feature is disabled and if the session may see them.
+		if hidden && (featureArchive.enabled(get.Config().Settings().Features) || !search.SessionSeesHidden(s)) {
+			Abort(c, http.StatusBadRequest, i18n.ErrNoItemsSelected)
 			return
 		}
 
@@ -414,7 +428,7 @@ func BatchPhotosDelete(router *gin.RouterGroup) {
 		}
 
 		// Restrict an explicit selection to the session's shared scope.
-		if !frm.All && len(frm.Photos) > 0 && !restrictPhotoSelection(c, s, &frm) {
+		if !frm.All && len(frm.Photos) > 0 && !restrictPhotoSelection(c, s, &frm.Selection) {
 			return
 		}
 
@@ -426,7 +440,7 @@ func BatchPhotosDelete(router *gin.RouterGroup) {
 		case frm.All:
 			photos, err = query.ArchivedPhotos(1000000, 0)
 		default:
-			photos, err = query.SelectedPhotosForSession(frm, s)
+			photos, err = query.SelectedPhotosForSession(frm.Selection, s)
 		}
 
 		if err != nil {
@@ -435,12 +449,15 @@ func BatchPhotosDelete(router *gin.RouterGroup) {
 			return
 		}
 
-		// Permanently delete only the selected photos that are archived and, while the Archive feature is disabled,
-		// hidden photos the session may see.
-		hidden := !featureArchive.enabled(get.Config().Settings().Features) && search.SessionSeesHidden(s)
+		// Skip the selected photos that are not in the requested state.
+		deletable := photos.Archived()
 
-		if deletable := photos.Deletable(hidden); len(deletable) < len(photos) {
-			log.Infof("archive: skipped %s neither archived nor hidden", english.Plural(len(photos)-len(deletable), "selected photo", "selected photos"))
+		if hidden {
+			deletable = photos.Hidden()
+		}
+
+		if len(deletable) < len(photos) {
+			log.Infof("archive: skipped %s not in the requested state", english.Plural(len(photos)-len(deletable), "selected photo", "selected photos"))
 			photos = deletable
 		}
 
@@ -474,22 +491,22 @@ func BatchPhotosDelete(router *gin.RouterGroup) {
 	})
 }
 
-// deletablePhoto returns the current row of a photo if it is archived or hidden; tests may replace it.
+// deletablePhoto returns the current row of a photo if it is in the requested state; tests may replace it.
 var deletablePhoto = query.DeletablePhoto
 
-// deletePhotosPermanently deletes the photos that are archived, or hidden if hidden is true, when they are
-// reached, using their current rows, and returns the deleted photos with the number of files removed. It stops
+// deletePhotosPermanently deletes the photos that are hidden, if hidden is true, or archived otherwise when they
+// are reached, using their current rows, and returns the deleted photos with the number of files removed. It stops
 // at the first photo whose state cannot be read.
 func deletePhotosPermanently(c *gin.Context, s *entity.Session, photos entity.Photos, hidden bool) (deleted entity.Photos, numFiles int) {
 	for _, selected := range photos {
-		// Delete only photos that are still archived or hidden.
+		// Delete only photos that are still in the requested state.
 		p, err := deletablePhoto(selected.ID, hidden)
 
 		if err != nil {
 			log.Errorf("archive: %s (%s)", clean.Log(selected.PhotoUID), clean.Error(err))
 			break
 		} else if p == nil {
-			log.Infof("archive: skipped %s, no longer archived or hidden", clean.Log(selected.PhotoUID))
+			log.Infof("archive: skipped %s, no longer in the requested state", clean.Log(selected.PhotoUID))
 			continue
 		}
 

@@ -153,13 +153,13 @@ func ArchivedPhotos(limit int, offset int) (entities entity.Photos, err error) {
 	return entities, err
 }
 
-// DeletablePhoto returns the current row of the photo with the given ID if it is archived or, if hidden is true,
-// hidden, using the conditions of the archive and hidden views, or nil otherwise.
+// DeletablePhoto returns the current row of the photo with the given ID if it is hidden, when hidden is true, or
+// archived otherwise, using the conditions of the hidden and archive views, or nil if it is not.
 func DeletablePhoto(id uint, hidden bool) (*entity.Photo, error) {
 	cond := entity.PhotoArchivedCond
 
 	if hidden {
-		cond = "(" + entity.PhotoArchivedCond + ") OR (" + entity.PhotoHiddenCond + ")"
+		cond = entity.PhotoHiddenCond
 	}
 
 	result := &entity.Photo{}

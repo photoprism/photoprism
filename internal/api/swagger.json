@@ -2831,6 +2831,59 @@
             },
             "type": "object"
         },
+        "form.DeleteSelection": {
+            "properties": {
+                "albums": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "all": {
+                    "type": "boolean"
+                },
+                "files": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "labels": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "photos": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "places": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "state": {
+                    "description": "Optional: \"archived\" (default if missing or empty) or \"hidden\".",
+                    "enum": [
+                        "archived",
+                        "hidden"
+                    ],
+                    "example": "archived",
+                    "type": "string"
+                },
+                "subjects": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
         "form.Details": {
             "properties": {
                 "Artist": {
@@ -7133,12 +7186,12 @@
                 "operationId": "BatchPhotosDelete",
                 "parameters": [
                     {
-                        "description": "All or Photo Selection",
+                        "description": "All or Photo Selection; optional state: archived (default if missing or empty) or hidden",
                         "in": "body",
                         "name": "photos",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/form.Selection"
+                            "$ref": "#/definitions/form.DeleteSelection"
                         }
                     }
                 ],
@@ -7189,7 +7242,7 @@
                         }
                     }
                 },
-                "summary": "permanently removes selected archived photos (and hidden ones while archiving is disabled), or all archived photos",
+                "summary": "permanently removes selected archived photos, hidden photos with state \"hidden\" while archiving is disabled, or all archived photos",
                 "tags": [
                     "Photos"
                 ]

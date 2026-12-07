@@ -493,7 +493,7 @@ func assertBatchDeleteTestPhotoKept(t *testing.T, photo *entity.Photo, fileName 
 }
 
 func TestBatchPhotosDelete(t *testing.T) {
-	t.Run("ArchivedAndHidden", func(t *testing.T) {
+	t.Run("RequestedState", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		BatchPhotosDelete(router)
 		isolateDeleteStorage(t, conf)
@@ -507,19 +507,26 @@ func TestBatchPhotosDelete(t *testing.T) {
 		require.NoError(t, removed.Archive())
 		require.NoError(t, removed.Update("photo_quality", -1))
 		setFeatures(t, func(f *customize.FeatureSettings) { f.Archive = false })
+		uids := fmt.Sprintf(`[%q, %q, %q, %q]`, archived.PhotoUID, hidden.PhotoUID, normal.PhotoUID, removed.PhotoUID)
 
-		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete",
-			fmt.Sprintf(`{"photos": [%q, %q, %q, %q]}`, archived.PhotoUID, hidden.PhotoUID, normal.PhotoUID, removed.PhotoUID))
+		// Only hidden pictures are deleted when they are requested.
+		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", `{"photos": `+uids+`, "state": "hidden"}`)
 		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
-
-		assert.False(t, batchDeleteTestPhotoExists(t, archived))
-		assert.NoFileExists(t, archivedFile)
 		assert.False(t, batchDeleteTestPhotoExists(t, hidden))
 		assert.NoFileExists(t, hiddenFile)
+		assertBatchDeleteTestPhotoKept(t, archived, archivedFile)
+		assertBatchDeleteTestPhotoKept(t, normal, normalFile)
+		assertBatchDeleteTestPhotoKept(t, removed, removedFile)
+
+		// Archived pictures are deleted by default.
+		r = PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", `{"photos": `+uids+`}`)
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		assert.False(t, batchDeleteTestPhotoExists(t, archived))
+		assert.NoFileExists(t, archivedFile)
 		assertBatchDeleteTestPhotoKept(t, normal, normalFile)
 		assertBatchDeleteTestPhotoKept(t, removed, removedFile)
 	})
-	t.Run("HiddenWithArchiveEnabled", func(t *testing.T) {
+	t.Run("ArchivedByDefault", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		BatchPhotosDelete(router)
 		isolateDeleteStorage(t, conf)
@@ -528,19 +535,70 @@ func TestBatchPhotosDelete(t *testing.T) {
 		hidden, hiddenFile := batchDeleteTestPhoto(t, conf, folder, "hidden")
 		require.NoError(t, archived.Archive())
 		batchDeleteTestHidden(t, hidden)
-		setFeatures(t, func(f *customize.FeatureSettings) { f.Archive = true })
+		setFeatures(t, func(f *customize.FeatureSettings) { f.Archive = false })
 
-		// While pictures can be archived, hidden pictures are not deleted directly.
-		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", fmt.Sprintf(`{"photos": [%q]}`, hidden.PhotoUID))
-		assert.Equal(t, http.StatusBadRequest, r.Code)
-		assert.Equal(t, i18n.Msg(i18n.ErrNoItemsSelected), gjson.Get(r.Body.String(), "error").String())
+		// A selection that still holds hidden pictures deletes only the archived ones.
+		for _, state := range []string{"", `, "state": ""`, `, "state": null`, `, "state": "archived"`} {
+			r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", fmt.Sprintf(`{"photos": [%q]%s}`, hidden.PhotoUID, state))
+			assert.Equal(t, http.StatusBadRequest, r.Code)
+			assert.Equal(t, i18n.Msg(i18n.ErrNoItemsSelected), gjson.Get(r.Body.String(), "error").String())
+		}
 
-		r = PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete",
-			fmt.Sprintf(`{"photos": [%q, %q]}`, archived.PhotoUID, hidden.PhotoUID))
+		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", fmt.Sprintf(`{"photos": [%q, %q]}`, archived.PhotoUID, hidden.PhotoUID))
 		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
 		assert.False(t, batchDeleteTestPhotoExists(t, archived))
 		assert.NoFileExists(t, archivedFile)
 		assertBatchDeleteTestPhotoKept(t, hidden, hiddenFile)
+	})
+	t.Run("InvalidState", func(t *testing.T) {
+		app, router, conf := NewApiTest()
+		BatchPhotosDelete(router)
+		isolateDeleteStorage(t, conf)
+		folder := batchDeleteTestFolder(t, conf)
+		archived, archivedFile := batchDeleteTestPhoto(t, conf, folder, "archived")
+		require.NoError(t, archived.Archive())
+		setFeatures(t, func(f *customize.FeatureSettings) { f.Archive = false })
+
+		for _, body := range []string{
+			fmt.Sprintf(`{"photos": [%q], "state": "removed"}`, archived.PhotoUID),
+			`{"all": true, "state": "hidden"}`,
+		} {
+			r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", body)
+			assert.Equal(t, http.StatusBadRequest, r.Code, body)
+			assert.Equal(t, i18n.Msg(i18n.ErrBadRequest), gjson.Get(r.Body.String(), "error").String(), body)
+		}
+
+		assertBatchDeleteTestPhotoKept(t, archived, archivedFile)
+	})
+	t.Run("HiddenWithArchiveEnabled", func(t *testing.T) {
+		app, router, conf := NewApiTest()
+		BatchPhotosDelete(router)
+		isolateDeleteStorage(t, conf)
+		folder := batchDeleteTestFolder(t, conf)
+		hidden, hiddenFile := batchDeleteTestPhoto(t, conf, folder, "hidden")
+		batchDeleteTestHidden(t, hidden)
+		setFeatures(t, func(f *customize.FeatureSettings) { f.Archive = true })
+
+		// While pictures can be archived, hidden pictures are not deleted.
+		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", fmt.Sprintf(`{"photos": [%q], "state": "hidden"}`, hidden.PhotoUID))
+		assert.Equal(t, http.StatusBadRequest, r.Code)
+		assert.Equal(t, i18n.Msg(i18n.ErrNoItemsSelected), gjson.Get(r.Body.String(), "error").String())
+		assertBatchDeleteTestPhotoKept(t, hidden, hiddenFile)
+	})
+	t.Run("HiddenRequestedArchivedSelected", func(t *testing.T) {
+		app, router, conf := NewApiTest()
+		BatchPhotosDelete(router)
+		isolateDeleteStorage(t, conf)
+		folder := batchDeleteTestFolder(t, conf)
+		archived, archivedFile := batchDeleteTestPhoto(t, conf, folder, "archived")
+		require.NoError(t, archived.Archive())
+		setFeatures(t, func(f *customize.FeatureSettings) { f.Archive = false })
+
+		// A selection that holds only archived pictures has nothing to delete for a hidden request.
+		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", fmt.Sprintf(`{"photos": [%q], "state": "hidden"}`, archived.PhotoUID))
+		assert.Equal(t, http.StatusBadRequest, r.Code)
+		assert.Equal(t, i18n.Msg(i18n.ErrNoItemsSelected), gjson.Get(r.Body.String(), "error").String())
+		assertBatchDeleteTestPhotoKept(t, archived, archivedFile)
 	})
 	t.Run("HiddenDeleteDisabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
@@ -551,7 +609,7 @@ func TestBatchPhotosDelete(t *testing.T) {
 		batchDeleteTestHidden(t, hidden)
 		setFeatures(t, func(f *customize.FeatureSettings) { f.Archive = false; f.Delete = false })
 
-		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", fmt.Sprintf(`{"photos": [%q]}`, hidden.PhotoUID))
+		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", fmt.Sprintf(`{"photos": [%q], "state": "hidden"}`, hidden.PhotoUID))
 		assert.Equal(t, http.StatusForbidden, r.Code)
 		assertBatchDeleteTestPhotoKept(t, hidden, hiddenFile)
 	})
@@ -600,9 +658,9 @@ func TestBatchPhotosDelete(t *testing.T) {
 		batchDeleteTestHidden(t, ownHidden)
 		batchDeleteTestHidden(t, otherHidden)
 
-		body := fmt.Sprintf(`{"photos": [%q, %q, %q, %q]}`, ownArchived.PhotoUID, ownHidden.PhotoUID, otherArchived.PhotoUID, otherHidden.PhotoUID)
+		uids := fmt.Sprintf(`[%q, %q, %q, %q]`, ownArchived.PhotoUID, ownHidden.PhotoUID, otherArchived.PhotoUID, otherHidden.PhotoUID)
 
-		// Record whether the re-check of each row admits hidden pictures.
+		// Record which state the re-check of each row selects.
 		var rechecked []bool
 		orig := deletablePhoto
 		deletablePhoto = func(id uint, hidden bool) (*entity.Photo, error) {
@@ -611,12 +669,12 @@ func TestBatchPhotosDelete(t *testing.T) {
 		}
 		t.Cleanup(func() { deletablePhoto = orig })
 
-		// Guests do not see hidden pictures, so only their own archived picture is deleted.
+		// Guests do not see hidden pictures, so a hidden request is refused and only their own archived picture is deleted.
 		require.False(t, search.SessionSeesHidden(sess))
-		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", fmt.Sprintf(`{"photos": [%q]}`, ownHidden.PhotoUID), sess.AuthToken())
+		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", `{"photos": `+uids+`, "state": "hidden"}`, sess.AuthToken())
 		assert.Equal(t, http.StatusBadRequest, r.Code)
 		assert.Equal(t, i18n.Msg(i18n.ErrNoItemsSelected), gjson.Get(r.Body.String(), "error").String())
-		r = AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", body, sess.AuthToken())
+		r = AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", `{"photos": `+uids+`}`, sess.AuthToken())
 		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
 		assert.False(t, batchDeleteTestPhotoExists(t, ownArchived))
 		assert.NoFileExists(t, ownArchivedFile)
@@ -642,7 +700,7 @@ func TestBatchPhotosDelete(t *testing.T) {
 		})
 		require.True(t, search.SessionSeesHidden(sess))
 
-		r = AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", body, sess.AuthToken())
+		r = AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", `{"photos": `+uids+`, "state": "hidden"}`, sess.AuthToken())
 		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
 		assert.False(t, batchDeleteTestPhotoExists(t, ownHidden))
 		assert.NoFileExists(t, ownHiddenFile)
@@ -823,7 +881,7 @@ func TestDeletePhotosPermanently(t *testing.T) {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/batch/photos/delete", nil)
 
-		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, true)
+		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, false)
 
 		require.Len(t, deleted, 1)
 		assert.Equal(t, archived.PhotoUID, deleted[0].PhotoUID)
@@ -862,7 +920,7 @@ func TestDeletePhotosPermanently(t *testing.T) {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/batch/photos/delete", nil)
 
-		deleted, _ := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, true)
+		deleted, _ := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, false)
 
 		require.Len(t, deleted, 1)
 		assert.Equal(t, "renamed", deleted[0].PhotoName)
@@ -896,13 +954,39 @@ func TestDeletePhotosPermanently(t *testing.T) {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/batch/photos/delete", nil)
 
-		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, true)
+		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, false)
 
 		assert.Empty(t, deleted)
 		assert.Equal(t, 0, numFiles)
 		assertBatchDeleteTestPhotoKept(t, removed, removedFile)
 	})
-	t.Run("HiddenNotAllowed", func(t *testing.T) {
+	t.Run("ArchivedNotRequested", func(t *testing.T) {
+		_, _, conf := NewApiTest()
+		isolateDeleteStorage(t, conf)
+		folder := batchDeleteTestFolder(t, conf)
+		photo, fileName := batchDeleteTestPhoto(t, conf, folder, "archived")
+		batchDeleteTestHidden(t, photo)
+		selected := entity.Photos{new(entity.Photo)}
+		*selected[0] = *photo
+
+		// The selected photo was hidden; its current row is archived.
+		require.NoError(t, photo.Update("photo_quality", 3))
+		require.NoError(t, photo.Archive())
+
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/batch/photos/delete", nil)
+
+		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, true)
+		assert.Empty(t, deleted)
+		assert.Equal(t, 0, numFiles)
+		assertBatchDeleteTestPhotoKept(t, photo, fileName)
+
+		deleted, _ = deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, false)
+		require.Len(t, deleted, 1)
+		assert.False(t, batchDeleteTestPhotoExists(t, photo))
+		assert.NoFileExists(t, fileName)
+	})
+	t.Run("HiddenNotRequested", func(t *testing.T) {
 		_, _, conf := NewApiTest()
 		isolateDeleteStorage(t, conf)
 		folder := batchDeleteTestFolder(t, conf)
@@ -949,7 +1033,7 @@ func TestDeletePhotosPermanently(t *testing.T) {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/batch/photos/delete", nil)
 
-		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), entity.Photos{first, second}, true)
+		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), entity.Photos{first, second}, false)
 
 		assert.Empty(t, deleted)
 		assert.Equal(t, 0, numFiles)
@@ -959,7 +1043,7 @@ func TestDeletePhotosPermanently(t *testing.T) {
 	})
 	t.Run("Empty", func(t *testing.T) {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
-		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), nil, true)
+		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), nil, false)
 		assert.Empty(t, deleted)
 		assert.Equal(t, 0, numFiles)
 	})

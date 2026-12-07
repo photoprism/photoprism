@@ -300,7 +300,10 @@ export default {
 
       this.dialog.delete = false;
 
-      $api.post("batch/photos/delete", { photos: this.selection }).then(() => this.onDeleted());
+      // Limit the deletion to pictures in this view's state, as the selection may include others.
+      const state = this.context === contexts.Hidden ? "hidden" : "archived";
+
+      $api.post("batch/photos/delete", { photos: this.selection, state }).then(() => this.onDeleted());
     },
     onDeleted() {
       $notify.success(this.$gettext("Permanently deleted"));

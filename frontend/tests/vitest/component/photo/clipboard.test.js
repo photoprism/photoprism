@@ -309,7 +309,18 @@ describe("component/photo/clipboard", () => {
       wrapper.vm.batchDelete();
       await flushPromises();
 
-      expect(post).toHaveBeenCalledWith("batch/photos/delete", { photos: clipboard.selection });
+      expect(post).toHaveBeenCalledWith("batch/photos/delete", { photos: clipboard.selection, state: "hidden" });
+      post.mockRestore();
+    });
+
+    it("sends the archived selection to batch delete", async () => {
+      const { wrapper, clipboard } = mountClipboard({ props: { context: "archive" } });
+      const post = vi.spyOn($api, "post").mockResolvedValue({ data: {} });
+
+      wrapper.vm.batchDelete();
+      await flushPromises();
+
+      expect(post).toHaveBeenCalledWith("batch/photos/delete", { photos: clipboard.selection, state: "archived" });
       post.mockRestore();
     });
   });

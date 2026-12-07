@@ -547,12 +547,15 @@ func TestDeletablePhoto(t *testing.T) {
 		assert.Nil(t, result)
 
 		require.NoError(t, photo.Archive())
-		for _, hidden := range []bool{false, true} {
-			result, err = DeletablePhoto(photo.ID, hidden)
-			require.NoError(t, err)
-			require.NotNil(t, result)
-			assert.Equal(t, photo.PhotoUID, result.PhotoUID)
-		}
+		result, err = DeletablePhoto(photo.ID, false)
+		require.NoError(t, err)
+		require.NotNil(t, result)
+		assert.Equal(t, photo.PhotoUID, result.PhotoUID)
+
+		// Archived photos are not returned when hidden ones are requested.
+		result, err = DeletablePhoto(photo.ID, true)
+		require.NoError(t, err)
+		assert.Nil(t, result)
 
 		// The row is read again, so later changes are returned.
 		require.NoError(t, photo.Update("photo_name", "renamed"))
@@ -564,9 +567,11 @@ func TestDeletablePhoto(t *testing.T) {
 
 		// Removed photos are neither archived nor hidden.
 		require.NoError(t, photo.Update("photo_quality", -1))
-		result, err = DeletablePhoto(photo.ID, true)
-		require.NoError(t, err)
-		assert.Nil(t, result)
+		for _, hidden := range []bool{false, true} {
+			result, err = DeletablePhoto(photo.ID, hidden)
+			require.NoError(t, err)
+			assert.Nil(t, result)
+		}
 	})
 	t.Run("Hidden", func(t *testing.T) {
 		photo := likeTestPhoto(t, "zz-hidden-"+rnd.Base36(6), "photo")
