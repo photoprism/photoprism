@@ -197,28 +197,6 @@ func TestPortalOIDCIssuerProblem(t *testing.T) {
 	})
 }
 
-func TestPortalOIDCIssuerLog(t *testing.T) {
-	t.Run("Plain", func(t *testing.T) {
-		assert.Equal(t, "http://portal.example.com/", portalOIDCIssuerLog("http://portal.example.com/"))
-	})
-	t.Run("UserInfo", func(t *testing.T) {
-		result := portalOIDCIssuerLog("http://user:secret@portal.example.com/")
-		assert.Equal(t, "http://portal.example.com/", result)
-		assert.NotContains(t, result, "secret")
-	})
-	t.Run("UnparsableWithUserInfo", func(t *testing.T) {
-		assert.Equal(t, "(not shown)", portalOIDCIssuerLog("https://user:secret@portal example.com/"))
-	})
-	t.Run("HiddenUserInfo", func(t *testing.T) {
-		for _, iss := range []string{"https:user:secret@host/", "https:/user:secret@host/", "user:secret@host", "https://user:#secret@host/", "https://user:?secret@host/", "https://user:/secret@host/"} {
-			assert.Equal(t, "(not shown)", portalOIDCIssuerLog(iss), iss)
-		}
-	})
-	t.Run("Sanitized", func(t *testing.T) {
-		assert.NotContains(t, portalOIDCIssuerLog("https://portal\n.example.com/"), "\n")
-	})
-}
-
 func TestConfig_reportPortalOIDCIssuer(t *testing.T) {
 	capture := func(t *testing.T) *bytes.Buffer {
 		t.Helper()
@@ -238,11 +216,11 @@ func TestConfig_reportPortalOIDCIssuer(t *testing.T) {
 		return c
 	}
 	for _, tc := range []struct{ name, issuer, problem string }{
-		{"Http", "http://portal.example.com/", "is not an https URL"},
+		{"Http", "http://portal.example.com/", "http://portal.example.com/ is not an https URL"},
 		{"Query", "https://portal.example.com/?tenant=1", "has a query"},
 		{"Fragment", "https://portal.example.com/#top", "has a fragment"},
 		{"Unparsable", "https://portal example.com/", "cannot be parsed"},
-		{"UserInfo", "https://user:secret@portal.example.com/", "has user info"},
+		{"UserInfo", "https://user:secret@portal.example.com/", "https://user:***@portal.example.com/ has user info"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			buf := capture(t)

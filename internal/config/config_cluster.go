@@ -426,21 +426,6 @@ func portalOIDCIssuerProblem(iss string) string {
 	return ""
 }
 
-// portalOIDCIssuerLog returns the issuer for logging, without user info; a value that still contains an
-// at sign is not shown, since a mistyped URL can hide user info from the parser.
-func portalOIDCIssuerLog(iss string) string {
-	if u, err := urlpkg.Parse(iss); err == nil && u.User != nil {
-		u.User = nil
-		iss = u.String()
-	}
-
-	if strings.Contains(iss, "@") {
-		return "(not shown)"
-	}
-
-	return clean.Log(iss)
-}
-
 // reportPortalOIDCIssuer warns a Portal at startup if its issuer override is not OIDC compliant; the
 // value is still used as written.
 func (c *Config) reportPortalOIDCIssuer() {
@@ -455,7 +440,7 @@ func (c *Config) reportPortalOIDCIssuer() {
 	}
 
 	if problem := portalOIDCIssuerProblem(iss); problem != "" {
-		event.SystemWarn([]string{"config", "portal-oidc-issuer", "%s %s, so instances may refuse it"}, portalOIDCIssuerLog(iss), problem)
+		event.SystemWarn([]string{"config", "portal-oidc-issuer", "%s %s, so instances may refuse it"}, clean.LogUri(iss), problem)
 	}
 }
 
