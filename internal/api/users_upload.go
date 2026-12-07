@@ -477,8 +477,8 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 			return
 		}
 
-		mutex.BeginUploadRequest(batch)
-		defer mutex.EndUploadRequest(batch)
+		mutex.BeginUploadProcessing(batch)
+		defer mutex.EndUploadProcessing(batch)
 
 		uploadPath, err := conf.UserUploadBatchDir(s.UserUID, batch)
 

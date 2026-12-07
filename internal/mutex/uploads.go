@@ -20,6 +20,9 @@ type UploadRecords [UploadRecordSlots]uint64
 // hashed to them, so batch expiry can tell whether a batch may have changed since its scan.
 var uploadRecords [UploadRecordSlots]atomic.Uint64
 
+// uploadBatchLocks let processing wait for the upload requests of a batch; names share their record's lock.
+var uploadBatchLocks [UploadRecordSlots]sync.RWMutex
+
 // uploadRecordSeed is the process-local seed for hashing batch names to records.
 var uploadRecordSeed = maphash.MakeSeed()
 
@@ -50,15 +53,39 @@ func (records *UploadRecords) Get(batch string) uint64 {
 	return records[uploadRecordSlot(batch)]
 }
 
-// BeginUploadRequest holds the batch lifecycle lock shared and records the request for the batch name.
+// BeginUploadRequest holds the batch lifecycle lock and the lock of the batch name shared, and records the
+// request for the batch name.
 func BeginUploadRequest(batch string) {
+	slot := uploadRecordSlot(batch)
 	UploadBatches.RLock()
-	uploadRecords[uploadRecordSlot(batch)].Add(1)
+	uploadRecords[slot].Add(1)
+	uploadBatchLocks[slot].RLock()
 }
 
-// EndUploadRequest records the end of a request for the batch name and releases its shared lock. The
-// record comes first, so expiry that acquires the lock afterwards sees that the request ran after its scan.
+// EndUploadRequest releases the lock of the batch name, records the end of a request for it, and releases
+// the shared lifecycle lock. The record comes first, so expiry that acquires the lock afterwards sees that
+// the request ran after its scan.
 func EndUploadRequest(batch string) {
-	uploadRecords[uploadRecordSlot(batch)].Add(1)
+	slot := uploadRecordSlot(batch)
+	uploadBatchLocks[slot].RUnlock()
+	uploadRecords[slot].Add(1)
+	unlockUploadBatches()
+}
+
+// BeginUploadProcessing holds the batch lifecycle lock shared and the lock of the batch name exclusively,
+// so processing waits for running upload requests of the batch, and records the request for the batch name.
+func BeginUploadProcessing(batch string) {
+	slot := uploadRecordSlot(batch)
+	UploadBatches.RLock()
+	uploadRecords[slot].Add(1)
+	uploadBatchLocks[slot].Lock()
+}
+
+// EndUploadProcessing releases the lock of the batch name, records the end of a request for it, and
+// releases the shared lifecycle lock, see EndUploadRequest.
+func EndUploadProcessing(batch string) {
+	slot := uploadRecordSlot(batch)
+	uploadBatchLocks[slot].Unlock()
+	uploadRecords[slot].Add(1)
 	unlockUploadBatches()
 }

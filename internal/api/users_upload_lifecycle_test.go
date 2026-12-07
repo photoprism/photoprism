@@ -2,6 +2,8 @@ package api
 
 import (
 	"bytes"
+	"crypto/sha1" //nolint:gosec // matches the file hash of the index
+	"encoding/hex"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -17,12 +19,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/ai/nsfw"
+	"github.com/photoprism/photoprism/internal/ai/vision"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
+	"github.com/photoprism/photoprism/pkg/media"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -177,7 +182,8 @@ func uploadRecordChanges(records *mutex.UploadRecords) (changes []uint64) {
 	return changes
 }
 
-// uploadWaitsForLifecycleLock reports whether an upload request is blocked on the shared lifecycle lock.
+// uploadWaitsForLifecycleLock reports whether an upload request is blocked on a shared lock it takes in
+// BeginUploadRequest, which is the lifecycle lock while no batch lock is held.
 func uploadWaitsForLifecycleLock() bool {
 	buf := make([]byte, 1<<20)
 	stacks := string(buf[:runtime.Stack(buf, true)])
@@ -328,4 +334,139 @@ func TestUploadProcessingDuringIndexing(t *testing.T) {
 	_, err = os.Stat(filename)
 	assert.True(t, os.IsNotExist(err))
 	assert.True(t, mutex.IndexWorker.Running())
+}
+
+// uploadProcessingWaits reports whether a processing request is blocked on the lock of its batch.
+func uploadProcessingWaits() bool {
+	buf := make([]byte, 1<<20)
+	stacks := string(buf[:runtime.Stack(buf, true)])
+	for _, stack := range strings.Split(stacks, "\n\n") {
+		if strings.Contains(stack, "sync.(*RWMutex).Lock(") && strings.Contains(stack, "mutex.BeginUploadProcessing(") && strings.Contains(stack, "api.ProcessUserUpload.func1(") {
+			return true
+		}
+	}
+	return false
+}
+
+// sha1Hex returns the SHA1 hash of the data as the index stores it for files.
+func sha1Hex(data []byte) string {
+	sum := sha1.Sum(data) //nolint:gosec // matches the file hash of the index
+	return hex.EncodeToString(sum[:])
+}
+
+// deleteImportedHash removes the photo whose file has the hash, if one was imported.
+func deleteImportedHash(hash string) {
+	file, err := entity.FirstFileByHash(hash)
+	if err != nil {
+		return
+	}
+	entity.UnscopedDb().Unscoped().Delete(&entity.PhotoAlbum{}, "photo_uid = ?", file.PhotoUID)
+	entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", file.PhotoID)
+	entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", file.PhotoID)
+	entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
+}
+
+// TestProcessUserUploadWaitsForUploads checks that processing waits for the running upload requests of its
+// batch and imports only the files they accepted, while upload requests of one batch still run in parallel.
+func TestProcessUserUploadWaitsForUploads(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+	app, router, conf := NewApiTest()
+	options, mode, flag := *conf.Options(), conf.AuthMode(), mutex.UserUploads.Load()
+	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode); mutex.UserUploads.Store(flag) })
+	conf.SetAuthMode(config.AuthModePasswd)
+	conf.Options().StoragePath = t.TempDir()
+	conf.Options().OriginalsPath = t.TempDir()
+	conf.Options().SidecarPath = t.TempDir()
+	conf.Options().ImportAllow = ""
+	conf.Options().UploadNSFW = false
+	conf.Options().UploadAllow = "jpg"
+	UploadUserFiles(router)
+	ProcessUserUpload(router)
+	user := entity.UserFixtures.Pointer("alice")
+	session := clientCredentialSession(t, conf, "client", "*", user)
+	token := rnd.Base36(10)
+	path := "/api/v1/users/" + user.UserUID + "/upload/" + token
+	rejected, accepted := NewTestJpeg(t, 211, 137), NewTestJpeg(t, 173, 149)
+	rejectedHash, acceptedHash := sha1Hex(rejected), sha1Hex(accepted)
+	require.NotEqual(t, rejectedHash, acceptedHash)
+	t.Cleanup(func() { deleteImportedHash(rejectedHash); deleteImportedHash(acceptedHash) })
+
+	// Screening of the rejected file blocks until released and then rejects it.
+	screening, release := make(chan struct{}), make(chan struct{})
+	var released atomic.Bool
+	releaseScreening := func() {
+		if released.CompareAndSwap(false, true) {
+			close(release)
+		}
+	}
+	t.Cleanup(releaseScreening)
+	stubNSFW(t, nil, nil)
+	vision.SetNSFWUploadFunc(func(files vision.Files, _ media.Src) ([]nsfw.Result, error) {
+		if len(files) == 1 && filepath.Base(files[0]) == "rejected.jpg" {
+			close(screening)
+			<-release
+			return []nsfw.Result{nsfw.NewResult(0.99, nsfw.DefaultThreshold)}, nil
+		}
+		return []nsfw.Result{nsfw.NewResult(0.01, nsfw.DefaultThreshold)}, nil
+	})
+	post := func(name string, data []byte) *httptest.ResponseRecorder {
+		body, contentType, err := buildMultipart(map[string][]byte{name: data})
+		require.NoError(t, err)
+		req := httptest.NewRequest(http.MethodPost, path, body)
+		req.Header.Set("Content-Type", contentType)
+		header.SetAuthorization(req, session.AuthToken())
+		response := httptest.NewRecorder()
+		app.ServeHTTP(response, req)
+		return response
+	}
+
+	rejectedDone := make(chan *httptest.ResponseRecorder, 1)
+	go func() { rejectedDone <- post("rejected.jpg", rejected) }()
+	select {
+	case <-screening:
+	case <-time.After(30 * time.Second):
+		require.FailNow(t, "screening did not start")
+	}
+	stagedName := filepath.Join(conf.UsersStoragePath(), user.UserUID, fs.UploadDir, uploadBatchName(session, token), "rejected.jpg")
+	require.FileExists(t, stagedName, "the file must be staged while it is screened")
+
+	// Another upload request of the batch completes while the first one is still running.
+	acceptedDone := make(chan *httptest.ResponseRecorder, 1)
+	go func() { acceptedDone <- post("accepted.jpg", accepted) }()
+	var response *httptest.ResponseRecorder
+	select {
+	case response = <-acceptedDone:
+		require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+	case <-time.After(30 * time.Second):
+		releaseScreening()
+		require.FailNow(t, "upload requests of one batch must run in parallel")
+	}
+
+	processDone := make(chan *httptest.ResponseRecorder, 1)
+	go func() {
+		processDone <- AuthenticatedRequestWithBody(app, http.MethodPut, path, `{}`, session.AuthToken())
+	}()
+	require.Eventually(t, func() bool { return len(processDone) > 0 || uploadProcessingWaits() }, 10*time.Second, time.Millisecond)
+	assert.Empty(t, processDone, "processing must wait for the running upload request")
+
+	releaseScreening()
+	select {
+	case response = <-rejectedDone:
+		assert.Equal(t, http.StatusForbidden, response.Code, response.Body.String())
+	case <-time.After(30 * time.Second):
+		require.FailNow(t, "upload request did not finish")
+	}
+	select {
+	case response = <-processDone:
+		require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+	case <-time.After(60 * time.Second):
+		require.FailNow(t, "processing request did not finish")
+	}
+	_, err := entity.FirstFileByHash(acceptedHash)
+	assert.NoError(t, err, "the accepted file must be imported")
+	_, err = entity.FirstFileByHash(rejectedHash)
+	assert.Error(t, err, "the rejected file must never be imported")
+	assert.NoFileExists(t, stagedName)
 }
