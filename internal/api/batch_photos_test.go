@@ -21,6 +21,7 @@ import (
 	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -78,6 +79,21 @@ func TestBatchPhotosArchive(t *testing.T) {
 		val3 := gjson.Get(r3.Body.String(), "DeletedAt")
 		assert.NotEmpty(t, val3.String())
 	})
+	t.Run("ArchiveDisabled", func(t *testing.T) {
+		app, router, conf := NewApiTest()
+		BatchPhotosArchive(router)
+		folder := batchDeleteTestFolder(t, conf)
+		photo, _ := batchDeleteTestPhoto(t, conf, folder, "visible")
+		setFeatures(t, func(f *customize.FeatureSettings) { f.Archive = false })
+
+		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/archive", fmt.Sprintf(`{"photos": [%q]}`, photo.PhotoUID))
+		assert.Equal(t, http.StatusForbidden, r.Code)
+		assert.Equal(t, i18n.Msg(i18n.ErrFeatureDisabled), gjson.Get(r.Body.String(), "error").String())
+
+		var result entity.Photo
+		require.NoError(t, entity.UnscopedDb().Where("photo_uid = ?", photo.PhotoUID).First(&result).Error)
+		assert.False(t, result.IsArchived())
+	})
 	t.Run("MissingSelection", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		BatchPhotosArchive(router)
@@ -104,6 +120,22 @@ func TestBatchPhotosArchive(t *testing.T) {
 }
 
 func TestBatchPhotosRestore(t *testing.T) {
+	t.Run("ArchiveDisabled", func(t *testing.T) {
+		app, router, conf := NewApiTest()
+		BatchPhotosRestore(router)
+		folder := batchDeleteTestFolder(t, conf)
+		photo, _ := batchDeleteTestPhoto(t, conf, folder, "archived")
+		require.NoError(t, photo.Archive())
+		setFeatures(t, func(f *customize.FeatureSettings) { f.Archive = false })
+
+		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/restore", fmt.Sprintf(`{"photos": [%q]}`, photo.PhotoUID))
+		assert.Equal(t, http.StatusForbidden, r.Code)
+		assert.Equal(t, i18n.Msg(i18n.ErrFeatureDisabled), gjson.Get(r.Body.String(), "error").String())
+
+		var result entity.Photo
+		require.NoError(t, entity.UnscopedDb().Where("photo_uid = ?", photo.PhotoUID).First(&result).Error)
+		assert.True(t, result.IsArchived())
+	})
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 
@@ -431,6 +463,34 @@ func assertBatchDeleteTestPhotoKept(t *testing.T, photo *entity.Photo, fileName 
 }
 
 func TestBatchPhotosDelete(t *testing.T) {
+	t.Run("DeleteDisabled", func(t *testing.T) {
+		app, router, conf := NewApiTest()
+		BatchPhotosDelete(router)
+		folder := batchDeleteTestFolder(t, conf)
+		photo, fileName := batchDeleteTestPhoto(t, conf, folder, "archived")
+		require.NoError(t, photo.Archive())
+		setFeatures(t, func(f *customize.FeatureSettings) { f.Delete = false })
+
+		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", fmt.Sprintf(`{"photos": [%q]}`, photo.PhotoUID))
+		assert.Equal(t, http.StatusForbidden, r.Code)
+		assert.Equal(t, i18n.Msg(i18n.ErrFeatureDisabled), gjson.Get(r.Body.String(), "error").String())
+
+		assert.True(t, batchDeleteTestPhotoExists(t, photo))
+		assert.FileExists(t, fileName)
+	})
+	t.Run("ArchiveDisabled", func(t *testing.T) {
+		app, router, conf := NewApiTest()
+		BatchPhotosDelete(router)
+		folder := batchDeleteTestFolder(t, conf)
+		photo, fileName := batchDeleteTestPhoto(t, conf, folder, "archived")
+		require.NoError(t, photo.Archive())
+		setFeatures(t, func(f *customize.FeatureSettings) { f.Archive = false })
+
+		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", fmt.Sprintf(`{"photos": [%q]}`, photo.PhotoUID))
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.False(t, batchDeleteTestPhotoExists(t, photo))
+		assert.NoFileExists(t, fileName)
+	})
 	t.Run("ErrNoItemsSelected", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		BatchPhotosDelete(router)

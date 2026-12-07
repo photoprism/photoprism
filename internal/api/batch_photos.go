@@ -59,6 +59,10 @@ func BatchPhotosArchive(router *gin.RouterGroup) {
 			return
 		}
 
+		if featureArchive.Disabled(c, s) {
+			return
+		}
+
 		var frm form.Selection
 
 		// Assign and validate request form values.
@@ -140,6 +144,10 @@ func BatchPhotosRestore(router *gin.RouterGroup) {
 		s := Auth(c, acl.ResourcePhotos, acl.ActionDelete)
 
 		if s.Abort(c) {
+			return
+		}
+
+		if featureArchive.Disabled(c, s) {
 			return
 		}
 
@@ -369,10 +377,12 @@ func BatchPhotosDelete(router *gin.RouterGroup) {
 			return
 		}
 
-		conf := get.Config()
-
-		if conf.ReadOnly() || !conf.Settings().Features.Delete {
+		if get.Config().ReadOnly() {
 			AbortFeatureDisabled(c)
+			return
+		}
+
+		if featureDelete.Disabled(c, s) {
 			return
 		}
 

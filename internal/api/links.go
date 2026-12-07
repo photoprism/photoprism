@@ -61,6 +61,10 @@ func UpdateLink(c *gin.Context) {
 		return
 	}
 
+	if featureShare.Disabled(c, s) {
+		return
+	}
+
 	var frm form.Link
 
 	// Assign and validate request form values.
@@ -155,6 +159,10 @@ func CreateLink(c *gin.Context) {
 	s := Auth(c, acl.ResourceShares, acl.ActionCreate)
 
 	if s.Abort(c) {
+		return
+	}
+
+	if featureShare.Disabled(c, s) {
 		return
 	}
 

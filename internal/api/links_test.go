@@ -9,13 +9,27 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/pkg/i18n"
 )
 
 func TestCreateAlbumLink(t *testing.T) {
+	t.Run("ShareDisabled", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		CreateAlbumLink(router)
+		setFeatures(t, func(f *customize.FeatureSettings) { f.Share = false })
+
+		before := len(entity.FindLinks("", "as6sg6bxpogaaba7"))
+		resp := PerformRequestWithBody(app, http.MethodPost, "/api/v1/albums/as6sg6bxpogaaba7/links", `{"Expires": 0}`)
+		assert.Equal(t, http.StatusForbidden, resp.Code)
+		assert.Equal(t, i18n.Msg(i18n.ErrFeatureDisabled), gjson.Get(resp.Body.String(), "error").String())
+		assert.Len(t, entity.FindLinks("", "as6sg6bxpogaaba7"), before)
+	})
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 
@@ -244,6 +258,19 @@ func TestUpdateAlbumLink(t *testing.T) {
 	assert.Equal(t, "0", val2.String())
 	uid := gjson.Get(r.Body.String(), "UID").String()
 
+	t.Run("ShareDisabled", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		UpdateAlbumLink(router)
+		setFeatures(t, func(f *customize.FeatureSettings) { f.Share = false })
+
+		r := PerformRequestWithBody(app, http.MethodPut, "/api/v1/albums/as6sg6bxpogaaba7/links/"+uid, `{"Expires": 8000}`)
+		assert.Equal(t, http.StatusForbidden, r.Code)
+		assert.Equal(t, i18n.Msg(i18n.ErrFeatureDisabled), gjson.Get(r.Body.String(), "error").String())
+
+		link := entity.FindLink(uid)
+		require.NotNil(t, link)
+		assert.Equal(t, 0, link.LinkExpires)
+	})
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		UpdateAlbumLink(router)
@@ -324,6 +351,24 @@ func TestDeleteAlbumLink(t *testing.T) {
 		DeleteAlbumLink(router)
 		r := PerformRequest(app, "DELETE", "/api/v1/albums/x/links/"+uid)
 		assert.Equal(t, http.StatusNotFound, r.Code)
+	})
+	t.Run("ShareDisabled", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		CreateAlbumLink(router)
+		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/albums/as6sg6bxpogaaba7/links", `{"Expires": 0}`)
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		existing := gjson.Get(r.Body.String(), "UID").String()
+
+		// Existing links can still be listed and deleted while sharing is disabled.
+		setFeatures(t, func(f *customize.FeatureSettings) { f.Share = false })
+		GetAlbumLinks(router)
+		DeleteAlbumLink(router)
+		r = PerformRequest(app, http.MethodGet, "/api/v1/albums/as6sg6bxpogaaba7/links")
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.Contains(t, r.Body.String(), existing)
+		r = PerformRequest(app, http.MethodDelete, "/api/v1/albums/as6sg6bxpogaaba7/links/"+existing)
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.Nil(t, entity.FindLink(existing))
 	})
 	t.Run("SuccessfulDeletion", func(t *testing.T) {
 		app, router, _ := NewApiTest()

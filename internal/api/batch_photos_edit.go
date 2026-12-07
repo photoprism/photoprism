@@ -13,7 +13,6 @@ import (
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism/batch"
-	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -39,9 +38,7 @@ func BatchPhotosEdit(router *gin.RouterGroup) {
 			return
 		}
 
-		// Check feature flags.
-		if !get.Config().Settings().Features.BatchEdit {
-			AbortFeatureDisabled(c)
+		if featureBatchEdit.Disabled(c, s) {
 			return
 		}
 

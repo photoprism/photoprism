@@ -11,6 +11,7 @@ import (
 	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
@@ -20,20 +21,24 @@ import (
 
 func TestBatchPhotosEdit(t *testing.T) {
 	t.Run("FeatureDisabled", func(t *testing.T) {
-		app, router, conf := NewApiTest()
+		app, router, _ := NewApiTest()
 
-		settings := conf.Settings()
-		orig := settings.Features.BatchEdit
-		settings.Features.BatchEdit = false
-		t.Cleanup(func() {
-			settings.Features.BatchEdit = orig
-		})
+		setFeatures(t, func(f *customize.FeatureSettings) { f.BatchEdit = false })
 
 		BatchPhotosEdit(router)
 
 		photoUIDs := `{"photos": ["pqkm36fjqvset9uy"]}`
 		resp := PerformRequestWithBody(app, "POST", "/api/v1/batch/photos/edit", photoUIDs)
 
+		assert.Equal(t, http.StatusForbidden, resp.Code)
+		assert.Contains(t, resp.Body.String(), i18n.Msg(i18n.ErrFeatureDisabled))
+	})
+	t.Run("EditDisabled", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		BatchPhotosEdit(router)
+		setFeatures(t, func(f *customize.FeatureSettings) { f.BatchEdit = true; f.Edit = false })
+
+		resp := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/edit", `{"photos": ["pqkm36fjqvset9uy"]}`)
 		assert.Equal(t, http.StatusForbidden, resp.Code)
 		assert.Contains(t, resp.Body.String(), i18n.Msg(i18n.ErrFeatureDisabled))
 	})
