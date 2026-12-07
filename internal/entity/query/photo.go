@@ -146,21 +146,27 @@ func MissingPhotos(limit int, offset int) (entities entity.Photos, err error) {
 func ArchivedPhotos(limit int, offset int) (entities entity.Photos, err error) {
 	err = UnscopedDb().
 		Select("photos.*").
-		Where("photos.photo_quality > -1").
-		Where("photos.deleted_at IS NOT NULL").
+		Where(entity.PhotoArchivedCond).
 		Order("photos.id").
 		Limit(limit).Offset(offset).Find(&entities).Error
 
 	return entities, err
 }
 
-// ArchivedPhoto returns the current row of the photo with the given ID if it is archived and not removed,
-// using the same condition as ArchivedPhotos, or nil if it is not.
-func ArchivedPhoto(id uint) (*entity.Photo, error) {
+// DeletablePhoto returns the current row of the photo with the given ID if it is archived or, if hidden is true,
+// hidden, using the conditions of the archive and hidden views, or nil otherwise.
+func DeletablePhoto(id uint, hidden bool) (*entity.Photo, error) {
+	cond := entity.PhotoArchivedCond
+
+	if hidden {
+		cond = "(" + entity.PhotoArchivedCond + ") OR (" + entity.PhotoHiddenCond + ")"
+	}
+
 	result := &entity.Photo{}
 
 	if err := UnscopedDb().
-		Where("id = ? AND photo_quality > -1 AND deleted_at IS NOT NULL", id).
+		Where("photos.id = ?", id).
+		Where("(" + cond + ")").
 		First(result).Error; errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, nil
 	} else if err != nil {

@@ -7189,7 +7189,7 @@
                         }
                     }
                 },
-                "summary": "permanently removes multiple or all photos from the archive",
+                "summary": "permanently removes selected archived photos (and hidden ones while archiving is disabled), or all archived photos",
                 "tags": [
                     "Photos"
                 ]

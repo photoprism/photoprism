@@ -14,6 +14,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism"
@@ -358,9 +359,10 @@ func BatchPhotosPrivate(router *gin.RouterGroup) {
 	})
 }
 
-// BatchPhotosDelete permanently removes multiple photos from the archive.
+// BatchPhotosDelete permanently removes selected archived photos, hidden ones while the Archive feature is disabled,
+// or all archived photos.
 //
-//	@Summary	permanently removes multiple or all photos from the archive
+//	@Summary	permanently removes selected archived photos (and hidden ones while archiving is disabled), or all archived photos
 //	@Id			BatchPhotosDelete
 //	@Tags		Photos
 //	@Accept		json
@@ -433,10 +435,13 @@ func BatchPhotosDelete(router *gin.RouterGroup) {
 			return
 		}
 
-		// Permanently delete only the selected photos that are archived and not removed.
-		if archived := photos.Archived(); len(archived) < len(photos) {
-			log.Infof("archive: skipped %s not in archive", english.Plural(len(photos)-len(archived), "selected photo", "selected photos"))
-			photos = archived
+		// Permanently delete only the selected photos that are archived and, while the Archive feature is disabled,
+		// hidden photos the session may see.
+		hidden := !featureArchive.enabled(get.Config().Settings().Features) && search.SessionSeesHidden(s)
+
+		if deletable := photos.Deletable(hidden); len(deletable) < len(photos) {
+			log.Infof("archive: skipped %s neither archived nor hidden", english.Plural(len(photos)-len(deletable), "selected photo", "selected photos"))
+			photos = deletable
 		}
 
 		// Abort if no photos were found.
@@ -447,7 +452,7 @@ func BatchPhotosDelete(router *gin.RouterGroup) {
 
 		log.Infof("archive: deleting %s", english.Plural(len(photos), "photo", "photos"))
 
-		deleted, numFiles := deleteArchivedPhotos(c, s, photos)
+		deleted, numFiles := deletePhotosPermanently(c, s, photos, hidden)
 
 		if numFiles > 0 || len(deleted) > 0 {
 			log.Infof("archive: deleted %s and %s [%s]", english.Plural(numFiles, "file", "files"), english.Plural(len(deleted), "photo", "photos"), time.Since(deleteStart))
@@ -469,22 +474,22 @@ func BatchPhotosDelete(router *gin.RouterGroup) {
 	})
 }
 
-// archivedPhoto returns the current row of a photo if it is archived; tests may replace it.
-var archivedPhoto = query.ArchivedPhoto
+// deletablePhoto returns the current row of a photo if it is archived or hidden; tests may replace it.
+var deletablePhoto = query.DeletablePhoto
 
-// deleteArchivedPhotos permanently deletes the photos that are archived when they are reached, using their
-// current rows, and returns the deleted photos with the number of files removed. It stops at the first
-// photo whose state cannot be read.
-func deleteArchivedPhotos(c *gin.Context, s *entity.Session, photos entity.Photos) (deleted entity.Photos, numFiles int) {
+// deletePhotosPermanently deletes the photos that are archived, or hidden if hidden is true, when they are
+// reached, using their current rows, and returns the deleted photos with the number of files removed. It stops
+// at the first photo whose state cannot be read.
+func deletePhotosPermanently(c *gin.Context, s *entity.Session, photos entity.Photos, hidden bool) (deleted entity.Photos, numFiles int) {
 	for _, selected := range photos {
-		// Delete only photos that are still archived.
-		p, err := archivedPhoto(selected.ID)
+		// Delete only photos that are still archived or hidden.
+		p, err := deletablePhoto(selected.ID, hidden)
 
 		if err != nil {
 			log.Errorf("archive: %s (%s)", clean.Log(selected.PhotoUID), clean.Error(err))
 			break
 		} else if p == nil {
-			log.Infof("archive: skipped %s, no longer in archive", clean.Log(selected.PhotoUID))
+			log.Infof("archive: skipped %s, no longer archived or hidden", clean.Log(selected.PhotoUID))
 			continue
 		}
 

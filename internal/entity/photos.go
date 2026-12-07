@@ -25,12 +25,13 @@ func (m Photos) UIDs() []string {
 	return result
 }
 
-// Archived returns the photos that are archived and not removed.
-func (m Photos) Archived() Photos {
+// Deletable returns the photos that may be deleted permanently: those that are archived and, if hidden is
+// true, those that are hidden.
+func (m Photos) Deletable(hidden bool) Photos {
 	result := make(Photos, 0, len(m))
 
 	for _, photo := range m {
-		if photo.IsArchived() {
+		if photo.IsArchived() || hidden && photo.IsHidden() {
 			result = append(result, photo)
 		}
 	}
