@@ -5,6 +5,7 @@ import (
 	"image"
 	"os"
 	"sync"
+	"time"
 
 	onnxruntime "github.com/yalue/onnxruntime_go"
 
@@ -30,7 +31,12 @@ type onnxEmbedder struct {
 	mutex       sync.RWMutex
 	runLimit    onnx.RunLimit
 	cpuFallback *onnx.CPUFallback
+	closedMu    sync.Mutex
+	closedAt    time.Time
 }
+
+// closedWarnInterval is how often an embedder may warn that it was closed while generating embeddings.
+const closedWarnInterval = time.Minute
 
 // NewONNXEmbedder loads an ONNX face embedding model and returns it as an Embedder.
 func NewONNXEmbedder(settings EmbedderSettings) (Embedder, error) {
@@ -269,8 +275,7 @@ func (e *onnxEmbedder) Run(img image.Image) Embeddings {
 	}()
 
 	if closed {
-		log.Warnf("faces: %s was closed while generating embeddings", clean.Log(e.model.Name))
-
+		e.warnClosed()
 		return nil
 	}
 
@@ -290,6 +295,23 @@ func (e *onnxEmbedder) Run(img image.Image) Embeddings {
 	copy(result, data)
 
 	return NewEmbeddings([][]float32{result})
+}
+
+// warnClosed reports a run of a closed embedder, as a warning at most once per closedWarnInterval and at
+// debug level otherwise, since every run that follows reports it as well.
+func (e *onnxEmbedder) warnClosed() {
+	e.closedMu.Lock()
+	warn := e.closedAt.IsZero() || time.Since(e.closedAt) >= closedWarnInterval
+	if warn {
+		e.closedAt = time.Now()
+	}
+	e.closedMu.Unlock()
+
+	if warn {
+		log.Warnf("faces: %s was closed while generating embeddings", clean.Log(e.model.Name))
+	} else {
+		log.Debugf("faces: %s was closed while generating embeddings", clean.Log(e.model.Name))
+	}
 }
 
 // buildBlob converts a face crop into the NCHW tensor layout the model expects.
