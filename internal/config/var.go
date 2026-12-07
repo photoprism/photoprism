@@ -13,4 +13,6 @@ var (
 	TotalMem uint64
 	// TotalMemSource names where TotalMem was read, such as "host" or "cgroup v2".
 	TotalMemSource string
+	// GoMemLimit is the soft memory limit set for the Go runtime from a container memory limit, or 0 if none was set.
+	GoMemLimit int64
 )

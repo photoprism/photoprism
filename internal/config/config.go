@@ -106,11 +106,12 @@ type Config struct {
 // Values is a shorthand alias for map[string]interface{}.
 type Values = map[string]any
 
-// init initializes the detected memory, entity caching, and public thumbnail sizes.
+// init initializes the detected memory, the Go memory limit, entity caching, and public thumbnail sizes.
 func init() {
 	mem := env.DetectMemory()
 	TotalMemSource = mem.Source
 	initMemory(mem.Total)
+	GoMemLimit = env.SetGoMemoryLimit(mem)
 
 	// Disable entity cache if requested.
 	if txt.Bool(os.Getenv(EnvVar("disable-photolabelcache"))) {
@@ -126,9 +127,14 @@ func initMemory(total uint64) {
 	LowMem = !Env(EnvUnsafe) && TotalMem < MinMem
 }
 
-// resourcesInfo describes the CPU type, the usable CPUs, and the detected memory with its source.
+// resourcesInfo describes the CPU type, the usable CPUs, the detected memory with its source, and the Go memory
+// limit set from a container limit, if any.
 func resourcesInfo() string {
 	info := fmt.Sprintf("%s, %s memory detected (%s)", english.Plural(env.CPUs(), "cpu", "cpus"), humanize.Bytes(TotalMem), TotalMemSource)
+
+	if GoMemLimit > 0 {
+		info += fmt.Sprintf(", go memory limit set to %s (%d%% of the container limit)", humanize.Bytes(uint64(GoMemLimit)), env.GoMemoryLimitPercent)
+	}
 
 	if cpuName := cpuid.CPU.BrandName; cpuName != "" {
 		return fmt.Sprintf("running on %s with %s", clean.Log(cpuName), info)
@@ -250,7 +256,7 @@ func (c *Config) Init() error {
 		return err
 	}
 
-	// Log the CPU type, the usable CPUs, and the detected memory with its source.
+	// Log the CPU type, the usable CPUs, the detected memory with its source, and the Go memory limit.
 	log.Debugf("config: %s", resourcesInfo())
 
 	// Fail if less than 128 MB of memory were detected.
@@ -370,7 +376,7 @@ func (c *Config) InitCore() error {
 		return err
 	}
 
-	// Log the CPU type, the usable CPUs, and the detected memory with its source.
+	// Log the CPU type, the usable CPUs, the detected memory with its source, and the Go memory limit.
 	log.Debugf("config: %s", resourcesInfo())
 
 	// Fail if less than 128 MB of memory were detected.
