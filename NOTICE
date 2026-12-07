@@ -9,7 +9,7 @@ The following 3rd-party software packages may be used by or distributed with
 PhotoPrism. Any information relevant to third-party vendors listed below are
 collected using common, reasonable means.
 
-Date generated: 2026-12-06
+Date generated: 2026-12-07
 
 ================================================================================
 
@@ -6965,8 +6965,8 @@ SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/tidwall/gjson
-Version: v1.21.2
-License: MIT (https://github.com/tidwall/gjson/blob/v1.21.2/LICENSE)
+Version: v1.21.3
+License: MIT (https://github.com/tidwall/gjson/blob/v1.21.3/LICENSE)
 
 The MIT License (MIT)
 

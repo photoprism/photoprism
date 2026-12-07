@@ -53,7 +53,7 @@
     "@vitejs/plugin-vue": "^6.1.1",
     "@vitest/coverage-v8": "^5.1.2",
     "@vue/compiler-sfc": "^3.5.47",
-    "@vue/language-server": "^3.4.0",
+    "@vue/language-server": "^3.4.1",
     "@vue/test-utils": "^2.6.0",
     "@vvo/tzdb": "^6.211.0",
     "axios": "1.22.0",
