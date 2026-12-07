@@ -9,6 +9,7 @@ import (
 	"time"
 
 	onnxruntime "github.com/yalue/onnxruntime_go"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -57,8 +58,7 @@ type CPUFallback struct {
 	mu          sync.RWMutex
 	session     *onnxruntime.DynamicAdvancedSession
 	err         error
-	warnMu      sync.Mutex
-	warnedAt    time.Time
+	warnings    rate.Sometimes // Interval set by NewCPUFallback.
 	gpuRun      func(inputs, outputs []onnxruntime.Value) error
 }
 
@@ -74,6 +74,7 @@ func NewCPUFallback(modelPath string, info *ModelInfo, inputNames, outputNames [
 		inputNames:  append([]string(nil), inputNames...),
 		outputNames: append([]string(nil), outputNames...),
 		settings:    settings,
+		warnings:    rate.Sometimes{Interval: CPUFallbackWarnInterval},
 	}
 }
 
@@ -137,24 +138,18 @@ func (f *CPUFallback) cpuSession() (*onnxruntime.DynamicAdvancedSession, error) 
 // warn records a failed GPU run in the system log, naming its error, at most once per
 // CPUFallbackWarnInterval, and why the CPU could not run it either if cpuErr is set.
 func (f *CPUFallback) warn(reason, cpuErr error) {
-	f.warnMu.Lock()
-	defer f.warnMu.Unlock()
+	f.warnings.Do(func() {
+		name := clean.Log(filepath.Base(f.modelPath))
 
-	if !f.warnedAt.IsZero() && time.Since(f.warnedAt) < CPUFallbackWarnInterval {
-		return
-	}
+		if cpuErr != nil {
+			event.SystemWarn([]string{"onnx", "%s failed on the gpu (%s)", "cannot run it on the %s (%s)"},
+				name, runError(reason), ProviderCPU, runError(cpuErr))
+			return
+		}
 
-	f.warnedAt = time.Now()
-	name := clean.Log(filepath.Base(f.modelPath))
-
-	if cpuErr != nil {
-		event.SystemWarn([]string{"onnx", "%s failed on the gpu (%s)", "cannot run it on the %s (%s)"},
-			name, runError(reason), ProviderCPU, runError(cpuErr))
-		return
-	}
-
-	event.SystemWarn([]string{"onnx", "%s failed on the gpu (%s)", "running it on the %s"},
-		name, runError(reason), ProviderCPU)
+		event.SystemWarn([]string{"onnx", "%s failed on the gpu (%s)", "running it on the %s"},
+			name, runError(reason), ProviderCPU)
+	})
 }
 
 // runError renders the error of a failed run for a log line: the status a CUDA library reported,

@@ -15,6 +15,7 @@ import (
 	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/ai/onnx"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -406,6 +407,7 @@ func TestONNXEmbedder_Close(t *testing.T) {
 	t.Run("RunsAfterCloseWarnOnce", func(t *testing.T) {
 		hook := closedEmbedderLogHook(t)
 		embedder := newTestONNXEmbedder(t, ModelSFace)
+		assert.Equal(t, closedWarnInterval, embedder.(*onnxEmbedder).closedWarn.Interval)
 		require.NoError(t, embedder.Close())
 
 		for i := 0; i < 5; i++ {
@@ -450,20 +452,21 @@ func closedEmbedderLogLevels(hook *test.Hook) map[logrus.Level]int {
 func TestONNXEmbedder_warnClosed(t *testing.T) {
 	t.Run("OncePerInterval", func(t *testing.T) {
 		hook := closedEmbedderLogHook(t)
-		e := &onnxEmbedder{model: FindEmbeddingModel(ModelSFace)}
+		e := &onnxEmbedder{model: FindEmbeddingModel(ModelSFace), closedWarn: rate.Sometimes{Interval: closedWarnInterval}}
 
 		e.warnClosed()
 		e.warnClosed()
 		assert.Equal(t, map[logrus.Level]int{logrus.WarnLevel: 1, logrus.DebugLevel: 1}, closedEmbedderLogLevels(hook))
 
-		e.closedAt = time.Now().Add(-closedWarnInterval)
+		// Once the interval has passed, the next call warns again.
+		e.closedWarn.Interval = time.Nanosecond
 		e.warnClosed()
 		assert.Equal(t, map[logrus.Level]int{logrus.WarnLevel: 2, logrus.DebugLevel: 1}, closedEmbedderLogLevels(hook))
 	})
 	t.Run("PerEmbedder", func(t *testing.T) {
 		hook := closedEmbedderLogHook(t)
-		(&onnxEmbedder{model: FindEmbeddingModel(ModelSFace)}).warnClosed()
-		(&onnxEmbedder{model: FindEmbeddingModel(ModelSFace)}).warnClosed()
+		(&onnxEmbedder{model: FindEmbeddingModel(ModelSFace), closedWarn: rate.Sometimes{Interval: closedWarnInterval}}).warnClosed()
+		(&onnxEmbedder{model: FindEmbeddingModel(ModelSFace), closedWarn: rate.Sometimes{Interval: closedWarnInterval}}).warnClosed()
 		assert.Equal(t, map[logrus.Level]int{logrus.WarnLevel: 2}, closedEmbedderLogLevels(hook))
 	})
 }

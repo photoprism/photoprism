@@ -199,6 +199,8 @@ func TestCPUFallback_Run(t *testing.T) {
 		inputs, outputs, _ := fallbackTestValues(t)
 		fallback.SetGPURun(func(_, _ []onnxruntime.Value) error { return errCUDAOutOfMemory })
 
+		assert.Equal(t, CPUFallbackWarnInterval, fallback.warnings.Interval)
+
 		for range 3 {
 			require.NoError(t, fallback.Run(session, inputs, outputs))
 		}
@@ -211,9 +213,7 @@ func TestCPUFallback_Run(t *testing.T) {
 		assert.Zero(t, warnings(providerLog))
 
 		// Once the interval has passed, the next fallback warns again.
-		fallback.warnMu.Lock()
-		fallback.warnedAt = time.Now().Add(-CPUFallbackWarnInterval)
-		fallback.warnMu.Unlock()
+		fallback.warnings.Interval = time.Nanosecond
 		require.NoError(t, fallback.Run(session, inputs, outputs))
 		assert.Equal(t, 2, warnings(hook))
 	})
