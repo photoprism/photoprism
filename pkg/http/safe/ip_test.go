@@ -44,6 +44,47 @@ func TestDisallowedAddr(t *testing.T) {
 		assert.True(t, disallowedAddr(netip.MustParseAddr("2002:c0a8:101::1")))
 		assert.False(t, disallowedAddr(netip.MustParseAddr("64:ff9b::1.1.1.1")))
 	})
+	t.Run("Reserved", func(t *testing.T) {
+		for _, s := range []string{
+			"::8.8.8.8",            // IPv4-compatible public address
+			"::ffff:0:8.8.8.8",     // IPv4-translated public address
+			"::1:0:0:1",            // other address in ::/8
+			"ff:ffff:ffff:ffff::1", // upper end of ::/8
+			"64:ff9b:2::1",         // outside the NAT64 prefixes
+		} {
+			assert.True(t, disallowedAddr(netip.MustParseAddr(s)), s)
+		}
+	})
+	t.Run("LocalNat64", func(t *testing.T) {
+		// The local-use NAT64 prefix is refused by its own rule.
+		assert.True(t, disallowedAddr(netip.MustParseAddr("64:ff9b:1::808:808")))
+	})
+	t.Run("ReservedEmbedded", func(t *testing.T) {
+		// IPv4-mapped addresses are judged as IPv4, and the NAT64 prefix by its embedded address.
+		assert.False(t, disallowedAddr(netip.MustParseAddr("::ffff:8.8.8.8")))
+		assert.True(t, disallowedAddr(netip.MustParseAddr("::ffff:10.0.0.1")))
+		assert.False(t, disallowedAddr(netip.MustParseAddr("64:ff9b::8.8.8.8")))
+		assert.True(t, disallowedAddr(netip.MustParseAddr("64:ff9b::10.0.0.1")))
+		assert.False(t, disallowedAddr(netip.MustParseAddr("100:0:0:1::1")), "just above ::/8")
+	})
+}
+
+func TestReservedAddr(t *testing.T) {
+	t.Run("Reserved", func(t *testing.T) {
+		for _, s := range []string{"::8.8.8.8", "::ffff:0:8.8.8.8", "::1:0:0:1", "::1", "::", "ff:ffff:ffff:ffff::1", "64:ff9b:2::1"} {
+			assert.True(t, reservedAddr(netip.MustParseAddr(s)), s)
+		}
+	})
+	t.Run("Nat64", func(t *testing.T) {
+		for _, s := range []string{"64:ff9b::808:808", "64:ff9b::a00:1", "64:ff9b:1::808:808", "64:ff9b:1:ffff::1"} {
+			assert.False(t, reservedAddr(netip.MustParseAddr(s)), s)
+		}
+	})
+	t.Run("Other", func(t *testing.T) {
+		for _, s := range []string{"100::1", "2606:4700:4700::1111", "8.8.8.8"} {
+			assert.False(t, reservedAddr(netip.MustParseAddr(s)), s)
+		}
+	})
 }
 
 func TestCheckHost(t *testing.T) {

@@ -144,8 +144,8 @@ func TestIPAllowed_Metadata(t *testing.T) {
 		}
 	})
 	t.Run("Translated", func(t *testing.T) {
-		// NAT64 and 6to4 forms of metadata addresses.
-		for _, ip := range []string{"64:ff9b::a83f:8110", "64:ff9b::6464:64c8", "2002:a83f:8110::1", "2002:6464:64c8::", "64:ff9b::a9fe:a9fe"} {
+		// NAT64, 6to4, IPv4-compatible and IPv4-translated forms of metadata addresses.
+		for _, ip := range []string{"64:ff9b::a83f:8110", "64:ff9b::6464:64c8", "2002:a83f:8110::1", "2002:6464:64c8::", "64:ff9b::a9fe:a9fe", "::a9fe:a9fe", "::a83f:8110", "::ffff:0:a9fe:a9fe", "::ffff:0:6464:64c8"} {
 			require.NotNil(t, net.ParseIP(ip), ip)
 			assert.False(t, IPAllowed(net.ParseIP(ip), nil), ip)
 		}
@@ -154,6 +154,12 @@ func TestIPAllowed_Metadata(t *testing.T) {
 		require.NoError(t, err)
 		assert.False(t, IPAllowed(net.ParseIP("64:ff9b::a83f:8110"), cidrs))
 		assert.True(t, IPAllowed(net.ParseIP("64:ff9b::808:808"), cidrs))
+
+		cidrs, err = ParseCIDRs("::/8")
+		require.NoError(t, err)
+		assert.False(t, IPAllowed(net.ParseIP("::a9fe:a9fe"), cidrs))
+		assert.False(t, IPAllowed(net.ParseIP("::ffff:0:a9fe:a9fe"), cidrs))
+		assert.True(t, IPAllowed(net.ParseIP("::808:808"), cidrs))
 	})
 	t.Run("Other", func(t *testing.T) {
 		for _, ip := range []string{"169.254.169.253", "192.168.1.10", "64:ff9b::808:808", "2002:808:808::1"} {

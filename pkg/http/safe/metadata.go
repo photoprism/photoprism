@@ -21,7 +21,7 @@ var metadataAddrs = map[netip.Addr]struct{}{
 }
 
 // IsMetadataAddr reports whether addr is a cloud metadata, credential or host agent address, also with a zone, in its
-// IPv4-mapped form, or embedded in a NAT64 or 6to4 address.
+// IPv4-mapped, IPv4-compatible or IPv4-translated form, or embedded in a NAT64 or 6to4 address.
 func IsMetadataAddr(addr netip.Addr) bool {
 	addr = addr.WithZone("").Unmap()
 
@@ -36,6 +36,8 @@ func IsMetadataAddr(addr netip.Addr) bool {
 		return IsMetadataAddr(netip.AddrFrom4([4]byte(b[12:])))
 	case sixToFourPrefix.Contains(addr):
 		return IsMetadataAddr(netip.AddrFrom4([4]byte(b[2:6])))
+	case ipv4CompatPrefix.Contains(addr), ipv4TranslatedPrefix.Contains(addr):
+		return IsMetadataAddr(netip.AddrFrom4([4]byte(b[12:])))
 	}
 
 	return false

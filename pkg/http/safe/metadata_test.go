@@ -28,12 +28,16 @@ func TestIsMetadataAddr(t *testing.T) {
 			"64:ff9b::6464:64c8",
 			"2002:a83f:8110::1",
 			"2002:a9fe:a9fe::",
+			"::169.254.169.254",
+			"::a83f:8110",
+			"::ffff:0:169.254.169.254",
+			"::ffff:0:6464:64c8",
 		} {
 			assert.True(t, IsMetadataAddr(netip.MustParseAddr(s)), s)
 		}
 	})
 	t.Run("Other", func(t *testing.T) {
-		for _, s := range []string{"169.254.169.253", "192.168.1.10", "8.8.8.8", "64:ff9b::808:808", "2002:808:808::1", "fe80::1", "::"} {
+		for _, s := range []string{"169.254.169.253", "192.168.1.10", "8.8.8.8", "64:ff9b::808:808", "2002:808:808::1", "fe80::1", "::", "::1", "::8.8.8.8", "::ffff:0:8.8.8.8", "64:ff9b:1::a9fe:a9fe"} {
 			assert.False(t, IsMetadataAddr(netip.MustParseAddr(s)), s)
 		}
 		assert.False(t, IsMetadataAddr(netip.Addr{}))
