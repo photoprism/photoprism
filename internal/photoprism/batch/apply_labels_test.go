@@ -4,16 +4,29 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 )
 
+func getDBItem(fixture any) (result any) {
+	if err := entity.UnscopedDb().Model(fixture).First(&result).Error; err != nil {
+		log.Errorf("getDbItem: failed with %s", err)
+		return nil
+	}
+	log.Debugf("getDbItem fixture = %+v, result = %+v", fixture, result)
+	return result
+}
+
 // TestApplyLabels exercises batch action logic.
 func TestApplyLabels(t *testing.T) {
+	cleanupTestRevertDetails(t)
+	cleanupTestSavePhotoLabels(t, "Photo01", "Photo06", "Photo07", "Photo10", "Photo12", "Photo15", "Photo16", "Photo17")
 	t.Run("AddExistingLabelByUID", func(t *testing.T) {
-		photo := entity.PhotoFixtures.Pointer("Photo06")
+		photo := entity.FindPhoto(entity.PhotoFixtures.Get("Photo06"))
 		labelUID := entity.LabelFixtures.Get("landscape").LabelUID
+		cleanupTestRemovePhotoLabels(t, []uint{1000006, 1000000})
 
 		// Ensure clean slate.
 		entity.Db().Where("photo_id = ? AND label_id = (SELECT id FROM labels WHERE label_uid = ?)", photo.ID, labelUID).Delete(&entity.PhotoLabel{})
@@ -46,7 +59,8 @@ func TestApplyLabels(t *testing.T) {
 		}
 	})
 	t.Run("AddNewLabelByTitle", func(t *testing.T) {
-		photo := entity.PhotoFixtures.Pointer("Photo07")
+		cleanupTestRemoveLabels(t, "test-label-for-actions")
+		photo := entity.FindPhoto(entity.PhotoFixtures.Get("Photo07"))
 		labelTitle := "Test Label for Actions"
 
 		labels := Items{
@@ -123,7 +137,7 @@ func TestApplyLabels(t *testing.T) {
 		}
 	})
 	t.Run("RemoveLabelWithPreloadedPhoto", func(t *testing.T) {
-		photo := entity.PhotoFixtures.Pointer("Photo17")
+		photo := entity.FindPhoto(entity.PhotoFixtures.Get("Photo17"))
 		label := entity.LabelFixtures.Get("landscape")
 
 		entity.Db().Where("photo_id = ? AND label_id = ?", photo.ID, label.ID).Delete(&entity.PhotoLabel{})
@@ -168,6 +182,10 @@ func TestApplyLabels(t *testing.T) {
 		if err := entity.Db().Create(&photoLabel).Error; err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			entity.FlushCachedPhotoLabel(photoLabel)
+			require.NoError(t, entity.UnscopedDb().Delete(&photoLabel).Error)
+		})
 
 		labels := Items{
 			Items: []Item{
@@ -213,8 +231,8 @@ func TestApplyLabels(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if errs := ApplyLabels(&preloaded, labels); err != nil {
-			t.Fatal(errs)
+		if err := ApplyLabels(&preloaded, labels); err != nil {
+			t.Fatal(err)
 		}
 
 		var updated entity.PhotoLabel
@@ -234,6 +252,7 @@ func TestApplyLabels(t *testing.T) {
 	t.Run("KeepHigherPriorityLabel", func(t *testing.T) {
 		photo := entity.PhotoFixtures.Pointer("Photo16")
 		label := entity.LabelFixtures.Get("flower")
+		cleanupTestRemovePhotoLabels(t, []uint{1000016, 1000001})
 
 		entity.Db().Where("photo_id = ? AND label_id = ?", photo.ID, label.ID).Delete(&entity.PhotoLabel{})
 		photo.PreloadLabels()
@@ -304,7 +323,7 @@ func TestApplyLabels(t *testing.T) {
 		}
 	})
 	t.Run("UpdateExistingLabelConfidence", func(t *testing.T) {
-		photo := entity.PhotoFixtures.Pointer("Photo10")
+		photo := entity.FindPhoto(entity.PhotoFixtures.Get("Photo10"))
 		label := entity.LabelFixtures.Get("landscape")
 
 		// First, delete any existing photo-label to ensure clean start.
@@ -364,7 +383,7 @@ func TestApplyLabels(t *testing.T) {
 		}
 	})
 	t.Run("AddExistingLabelZeroConfidenceImage", func(t *testing.T) {
-		photo := entity.PhotoFixtures.Pointer("Photo10").PreloadLabels()
+		photo := entity.FindPhoto(entity.PhotoFixtures.Get("Photo10")).PreloadLabels()
 		label := entity.LabelFixtures.Get("landscape")
 
 		// Add label using FirstOrCreatePhotoLabel
@@ -414,7 +433,7 @@ func TestApplyLabels(t *testing.T) {
 		}
 	})
 	t.Run("AddExistingLabel100ConfidenceImage", func(t *testing.T) {
-		photo := entity.PhotoFixtures.Pointer("Photo10").PreloadLabels()
+		photo := entity.FindPhoto(entity.PhotoFixtures.Get("Photo10")).PreloadLabels()
 		label := entity.LabelFixtures.Get("landscape")
 
 		// Add label using FirstOrCreatePhotoLabel
@@ -465,7 +484,7 @@ func TestApplyLabels(t *testing.T) {
 		}
 	})
 	t.Run("AddExistingCaptionLabel", func(t *testing.T) {
-		photo := entity.PhotoFixtures.Pointer("Photo10").PreloadLabels()
+		photo := entity.FindPhoto(entity.PhotoFixtures.Get("Photo10")).PreloadLabels()
 		label := entity.LabelFixtures.Get("landscape")
 
 		// Add label with some uncertainty using FirstOrCreatePhotoLabel
@@ -516,7 +535,7 @@ func TestApplyLabels(t *testing.T) {
 		}
 	})
 	t.Run("AddExistingTitleLabelZeroConfidence", func(t *testing.T) {
-		photo := entity.PhotoFixtures.Pointer("Photo10").PreloadLabels()
+		photo := entity.FindPhoto(entity.PhotoFixtures.Get("Photo10")).PreloadLabels()
 		label := entity.LabelFixtures.Get("landscape")
 
 		// Add label using FirstOrCreatePhotoLabel
@@ -567,7 +586,7 @@ func TestApplyLabels(t *testing.T) {
 		}
 	})
 	t.Run("AddExistingTitleLabel100Confidence", func(t *testing.T) {
-		photo := entity.PhotoFixtures.Pointer("Photo10").PreloadLabels()
+		photo := entity.FindPhoto(entity.PhotoFixtures.Get("Photo10")).PreloadLabels()
 		label := entity.LabelFixtures.Get("landscape")
 
 		// Add label using FirstOrCreatePhotoLabel
@@ -618,7 +637,7 @@ func TestApplyLabels(t *testing.T) {
 		}
 	})
 	t.Run("AddExistingVisionLabel", func(t *testing.T) {
-		photo := entity.PhotoFixtures.Pointer("Photo10").PreloadLabels()
+		photo := entity.FindPhoto(entity.PhotoFixtures.Get("Photo10")).PreloadLabels()
 		label := entity.LabelFixtures.Get("landscape")
 
 		// Add label with some uncertainty using FirstOrCreatePhotoLabel
@@ -669,7 +688,7 @@ func TestApplyLabels(t *testing.T) {
 		}
 	})
 	t.Run("AddExistingVisionLabelZeroConfidence", func(t *testing.T) {
-		photo := entity.PhotoFixtures.Pointer("Photo10").PreloadLabels()
+		photo := entity.FindPhoto(entity.PhotoFixtures.Get("Photo10")).PreloadLabels()
 		label := entity.LabelFixtures.Get("landscape")
 
 		// Add label using FirstOrCreatePhotoLabel
@@ -911,7 +930,7 @@ func TestApplyLabels(t *testing.T) {
 		}
 	})
 	t.Run("AddExistingManualLabelZeroConfidence", func(t *testing.T) {
-		photo := entity.PhotoFixtures.Pointer("Photo10").PreloadLabels()
+		photo := entity.FindPhoto(entity.PhotoFixtures.Get("Photo10")).PreloadLabels()
 		label := entity.LabelFixtures.Get("landscape")
 
 		// Add label using FirstOrCreatePhotoLabel
@@ -962,7 +981,7 @@ func TestApplyLabels(t *testing.T) {
 		}
 	})
 	t.Run("AddExistingManualLabel100Confidence", func(t *testing.T) {
-		photo := entity.PhotoFixtures.Pointer("Photo10").PreloadLabels()
+		photo := entity.FindPhoto(entity.PhotoFixtures.Get("Photo10")).PreloadLabels()
 		label := entity.LabelFixtures.Get("landscape")
 
 		// Add label using FirstOrCreatePhotoLabel
@@ -1014,7 +1033,7 @@ func TestApplyLabels(t *testing.T) {
 	})
 	t.Run("AddExistingBatchLabelZeroConfidence", func(t *testing.T) {
 		// Load labels from database.
-		photo := entity.PhotoFixtures.Pointer("Photo10").PreloadLabels()
+		photo := entity.FindPhoto(entity.PhotoFixtures.Get("Photo10")).PreloadLabels()
 		label := entity.LabelFixtures.Get("landscape")
 
 		// Add label with some uncertainty using FirstOrCreatePhotoLabel.
@@ -1066,7 +1085,7 @@ func TestApplyLabels(t *testing.T) {
 		}
 	})
 	t.Run("AddExistingBatchLabel100Confidence", func(t *testing.T) {
-		photo := entity.PhotoFixtures.Pointer("Photo10").PreloadLabels()
+		photo := entity.FindPhoto(entity.PhotoFixtures.Get("Photo10")).PreloadLabels()
 		label := entity.LabelFixtures.Get("landscape")
 
 		// Add label using FirstOrCreatePhotoLabel
@@ -1257,7 +1276,7 @@ func TestApplyLabels(t *testing.T) {
 		}
 	})
 	t.Run("RemoveLabelNotAssignedToPhoto", func(t *testing.T) {
-		photo := entity.PhotoFixtures.Pointer("Photo17")
+		photo := entity.FindPhoto(entity.PhotoFixtures.Get("Photo17"))
 		labelUID := entity.LabelFixtures.Get("bird").LabelUID
 
 		// Ensure the label is not assigned to this photo
@@ -1304,7 +1323,6 @@ func TestIndexPhotoLabels(t *testing.T) {
 // expectations.
 func TestDetermineLabelRemovalAction(t *testing.T) {
 	t.Parallel()
-
 	makeLabel := func(src string, uncertainty int) *entity.PhotoLabel {
 		return &entity.PhotoLabel{
 			LabelSrc:    src,

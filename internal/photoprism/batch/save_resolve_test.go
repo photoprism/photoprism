@@ -50,12 +50,14 @@ func TestPreparePhotoSaveRequestsResolvesItemTitles(t *testing.T) {
 		if albumUID != "" {
 			if album := entity.FindAlbum(entity.Album{AlbumUID: albumUID}); album != nil {
 				_ = album.Delete()
+				entity.UnscopedDb().Delete(&album)
 			}
 		}
 		if labelUID != "" {
 			var label entity.Label
 			if err := entity.Db().Where("label_uid = ?", labelUID).First(&label).Error; err == nil {
 				_ = label.Delete()
+				entity.UnscopedDb().Delete(&label)
 			}
 		}
 	})
@@ -69,7 +71,10 @@ func TestEnsureAlbumUIDCreatesAndReuses(t *testing.T) {
 	assert.Equal(t, uid, ensureAlbumUID(title))
 
 	if album := entity.FindAlbum(entity.Album{AlbumUID: uid}); album != nil {
-		t.Cleanup(func() { _ = album.Delete() })
+		t.Cleanup(func() {
+			_ = album.Delete()
+		})
+		cleanupTestRemoveAlbums(t, album.AlbumSlug)
 	}
 }
 
@@ -84,6 +89,7 @@ func TestEnsureLabelUIDCreatesAndReuses(t *testing.T) {
 		var label entity.Label
 		if err := entity.Db().Where("label_uid = ?", uid).First(&label).Error; err == nil {
 			_ = label.Delete()
+			cleanupTestRemoveLabels(t, label.LabelSlug)
 		}
 	})
 }

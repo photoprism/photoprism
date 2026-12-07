@@ -3,6 +3,8 @@ package batch
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/photoprism/photoprism/internal/entity"
 )
 
@@ -27,6 +29,7 @@ func TestApplyAlbums(t *testing.T) {
 		if err := entity.Db().Where("album_uid = ? AND photo_uid = ? AND hidden = ?", albumUID, photo.PhotoUID, false).First(&photoAlbum).Error; err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(&photoAlbum).Error) })
 	})
 	t.Run("AddPhotoToNewAlbumByTitle", func(t *testing.T) {
 		photo := entity.PhotoFixtures.Get("Photo02")
@@ -47,6 +50,7 @@ func TestApplyAlbums(t *testing.T) {
 		if err := entity.Db().Where("album_title = ?", albumTitle).First(&album).Error; err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestRemoveAlbums(t, "test-album-for-actions")
 
 		if album.AlbumTitle != albumTitle {
 			t.Errorf("expected album title %s, got %s", albumTitle, album.AlbumTitle)
@@ -58,6 +62,7 @@ func TestApplyAlbums(t *testing.T) {
 		}
 	})
 	t.Run("RemovePhotoFromAlbum", func(t *testing.T) {
+		cleanupTestSavePhotoAlbums(t, "6")
 		// First add photo to album
 		photo := entity.PhotoFixtures.Get("Photo03")
 		album := entity.AlbumFixtures.Get("holiday-2030")

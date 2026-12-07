@@ -14,6 +14,8 @@ import (
 
 // TestSavePhotos covers SavePhotos scenarios.
 func TestSavePhotos(t *testing.T) {
+	cleanupTestResetPhotoCounts(t)
+	cleanupTestSaveSubjects(t, "joe-biden", "jane-doe", "actress-1", "actor-1")
 	t.Run("UpdatesTitleAndFavorite", func(t *testing.T) {
 		fixture := entity.PhotoFixtures.Get("Photo01")
 		photo := entity.FindPhoto(entity.Photo{PhotoUID: fixture.PhotoUID})
@@ -107,6 +109,12 @@ func TestSavePhotos(t *testing.T) {
 		fixture := entity.PhotoFixtures.Get("Photo03")
 		photo := entity.FindPhoto(entity.Photo{PhotoUID: fixture.PhotoUID})
 		require.NotNil(t, photo)
+		cleanupTestRevertDetails(t)
+		cleanupTestSavePhotos(t, "Photo03")
+		cleanupTestRemoveCells(t, "Eberhardsbrücke")
+		cleanupTestRemovePlaces(t, "Tübingen, Baden-Württemberg, Germany")
+		cleanupTestSavePhotoLabels(t, "Photo03")
+		cleanupTestRemoveLabels(t, "bridge")
 
 		original := entity.Values{
 			"photo_title":           photo.PhotoTitle,
@@ -230,6 +238,7 @@ func TestNewPhotoSaveRequest(t *testing.T) {
 		fixture := entity.PhotoFixtures.Get("Photo02")
 		photo := entity.FindPhoto(entity.Photo{PhotoUID: fixture.PhotoUID})
 		require.NotNil(t, photo)
+		cleanupTestRemovePhotoDetails(t, "Photo02")
 
 		values := &PhotosForm{
 			PhotoTitle: String{Value: "Helper", Action: ActionUpdate},
@@ -279,6 +288,8 @@ func TestPreparePhotoSaveRequests(t *testing.T) {
 
 // TestPrepareAndSavePhotos verifies the full helper workflow.
 func TestPrepareAndSavePhotos(t *testing.T) {
+	cleanupTestResetPhotoCounts(t)
+	cleanupTestRevertDetails(t)
 	t.Run("NilValues", func(t *testing.T) {
 		result, err := PrepareAndSavePhotos(nil, nil, nil)
 		require.NoError(t, err)
@@ -291,6 +302,8 @@ func TestPrepareAndSavePhotos(t *testing.T) {
 		fixture := entity.PhotoFixtures.Get("Photo02")
 		photo := entity.FindPhoto(entity.Photo{PhotoUID: fixture.PhotoUID})
 		require.NotNil(t, photo)
+		cleanupTestSavePhotos(t, "Photo02")
+		cleanupTestRemovePhotoDetails(t, "Photo02")
 
 		originalFavorite := photo.PhotoFavorite
 

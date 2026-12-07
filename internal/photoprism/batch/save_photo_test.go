@@ -23,6 +23,8 @@ func TestSavePhoto(t *testing.T) {
 	originalChecked := photo.CheckedAt
 	originalEdited := photo.EditedAt
 
+	cleanupTestSavePhotos(t, "Photo01")
+
 	t.Run("InvalidRequest", func(t *testing.T) {
 		_, err := savePhoto(nil)
 		require.Error(t, err)
