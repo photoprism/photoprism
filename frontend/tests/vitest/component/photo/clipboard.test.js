@@ -18,7 +18,7 @@ const baseFeatures = {
   albums: true,
 };
 
-function mountClipboard({ featureOverrides = {}, allowAccessAll = true } = {}) {
+function mountClipboard({ featureOverrides = {}, allowAccessAll = true, allowDelete = true, props = {} } = {}) {
   const publish = vi.fn();
   const clipboard = {
     selection: ["pt5y3865st5p3k5l", "pt5y3863oyip9a2d"],
@@ -31,10 +31,14 @@ function mountClipboard({ featureOverrides = {}, allowAccessAll = true } = {}) {
     if (resource === "photos" && action === "access_all") {
       return allowAccessAll;
     }
+    if (resource === "photos" && action === "delete") {
+      return allowDelete;
+    }
     return true;
   });
 
   const wrapper = shallowMount(PPhotoClipboard, {
+    props,
     global: {
       mocks: {
         $config: {
@@ -255,6 +259,58 @@ describe("component/photo/clipboard", () => {
       postSpy.mockRestore();
       successSpy.mockRestore();
       warnSpy.mockRestore();
+    });
+  });
+
+  describe("delete action", () => {
+    const deleteButton = (wrapper) => wrapper.find(".action-delete");
+
+    it("is shown in the archive", () => {
+      const { wrapper } = mountClipboard({ props: { context: "archive" } });
+      expect(deleteButton(wrapper).exists()).toBe(true);
+    });
+
+    it("is shown for hidden pictures while archiving is disabled", () => {
+      const { wrapper } = mountClipboard({ props: { context: "hidden" }, featureOverrides: { archive: false } });
+      expect(deleteButton(wrapper).exists()).toBe(true);
+    });
+
+    it("is not shown for hidden pictures while archiving is enabled", () => {
+      const { wrapper } = mountClipboard({ props: { context: "hidden" } });
+      expect(deleteButton(wrapper).exists()).toBe(false);
+    });
+
+    it("is not shown for hidden pictures when deleting is disabled", () => {
+      const { wrapper } = mountClipboard({ props: { context: "hidden" }, featureOverrides: { archive: false, delete: false } });
+      expect(deleteButton(wrapper).exists()).toBe(false);
+    });
+
+    it("is not shown for hidden pictures without permission to delete", () => {
+      const { wrapper } = mountClipboard({ props: { context: "hidden" }, featureOverrides: { archive: false }, allowDelete: false });
+      expect(deleteButton(wrapper).exists()).toBe(false);
+    });
+
+    it("is not shown for hidden pictures in an album", () => {
+      const { wrapper } = mountClipboard({ props: { context: "hidden", album: { UID: "as6sg6bxpogaaba7", Type: "album" } }, featureOverrides: { archive: false } });
+      expect(deleteButton(wrapper).exists()).toBe(false);
+    });
+
+    it("is not shown in other views while archiving is disabled", () => {
+      const { wrapper } = mountClipboard({ props: { context: "photos" }, featureOverrides: { archive: false } });
+      expect(deleteButton(wrapper).exists()).toBe(false);
+    });
+
+    it("sends the hidden selection to batch delete", async () => {
+      const { wrapper, clipboard } = mountClipboard({ props: { context: "hidden" }, featureOverrides: { archive: false } });
+      const post = vi.spyOn($api, "post").mockResolvedValue({ data: {} });
+
+      wrapper.vm.deletePhotos();
+      expect(wrapper.vm.dialog.delete).toBe(true);
+      wrapper.vm.batchDelete();
+      await flushPromises();
+
+      expect(post).toHaveBeenCalledWith("batch/photos/delete", { photos: clipboard.selection });
+      post.mockRestore();
     });
   });
 });

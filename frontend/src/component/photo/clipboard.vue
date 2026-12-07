@@ -127,7 +127,7 @@
           @click.stop="removeFromAlbum"
         ></v-btn>
         <v-btn
-          v-if="canDelete && !album && context === contexts.Archive"
+          v-if="!album && ((canDelete && context === contexts.Archive) || (canDeleteHidden && context === contexts.Hidden))"
           key="action-delete"
           :title="$gettext('Delete')"
           icon="mdi-delete"
@@ -202,13 +202,15 @@ export default {
   data() {
     const features = this.$config.getSettings().features;
     const canEdit = this.$config.allow("photos", "update") && features.edit;
+    const canDelete = this.$config.allow("photos", "delete") && features.delete;
 
     return {
       contexts,
       selection: this.$clipboard.selection,
       canTogglePrivate: this.$config.allow("photos", "manage") && features.private,
       canArchive: this.$config.allow("photos", "delete") && features.archive,
-      canDelete: this.$config.allow("photos", "delete") && features.delete,
+      canDelete: canDelete,
+      canDeleteHidden: canDelete && !features.archive,
       canDownload: this.$config.allow("photos", "download") && features.download,
       canShare: this.$config.allow("photos", "share") && features.share,
       canServiceUpload: this.$config.feature("services") && this.$config.allow("services", "upload"),
