@@ -543,13 +543,12 @@ export default {
         return;
       }
 
-      this.scrollDisabled = true;
-
       // Don't query the same data more than once
       if (JSON.stringify(this.lastFilter) === JSON.stringify(this.filter)) {
-        // this.$nextTick(() => this.$emit("scrollRefresh"));
         return;
       }
+
+      this.scrollDisabled = true;
 
       Object.assign(this.lastFilter, this.filter);
 
