@@ -1196,7 +1196,6 @@ func TestImport_RunLinkedOriginals(t *testing.T) {
 }
 
 func TestImport_DestinationFilename(t *testing.T) {
-
 	cleanupTestRemoveOriginalsSidecar(t)
 	cfg := config.TestConfig()
 

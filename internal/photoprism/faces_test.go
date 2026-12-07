@@ -74,16 +74,16 @@ func TestFaces_start(t *testing.T) {
 		cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
 		cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
 		cleanupTestSaveSubjects(t, "jane-doe", "dangling", "actress-1", "actor-1")
-	m := NewFaces(c)
+		m := NewFaces(c)
 
-	_, err := m.start(FacesOptions{Force: true, Threshold: 1})
-	require.NoError(t, err)
+		_, err := m.start(FacesOptions{Force: true, Threshold: 1})
+		require.NoError(t, err)
 	})
 	t.Run("Error", func(t *testing.T) {
 		t.Log("Expect a (panic) from faces: due to nil pointer")
-	var invalid *Faces
+		var invalid *Faces
 		_, err := invalid.start(FacesOptions{})
-	require.Error(t, err)
+		require.Error(t, err)
 	})
 }
 

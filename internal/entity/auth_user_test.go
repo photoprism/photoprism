@@ -3773,7 +3773,7 @@ func TestUser_SetValuesFromCliScope(t *testing.T) {
 	original := user.UserScope
 	t.Cleanup(func() {
 		user.UserScope = original
-		require.NoError(t, Db().Create(SessionFixtures.Pointer("alice")).Error)
+		require.NoError(t, Db().Save(SessionFixtures.Pointer("alice")).Error)
 	})
 
 	app := cli.NewApp()
