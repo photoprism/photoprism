@@ -88,8 +88,10 @@ func TestRunLimit_Acquire(t *testing.T) {
 		release := l.Acquire("")
 		defer release()
 
-		require.NotNil(t, l.slots)
-		assert.Len(t, l.slots, 1)
+		require.NotNil(t, l.sem)
+		require.True(t, l.sem.TryAcquire(GPURunsPerSession-1))
+		assert.False(t, l.sem.TryAcquire(1))
+		l.sem.Release(GPURunsPerSession - 1)
 	})
 	t.Run("ReleaseOnce", func(t *testing.T) {
 		// Releasing twice frees one slot, not a slot held by another run.
@@ -99,8 +101,60 @@ func TestRunLimit_Acquire(t *testing.T) {
 		release()
 		release()
 
-		assert.Len(t, l.slots, 1)
+		// One slot is still held.
+		require.True(t, l.sem.TryAcquire(GPURunsPerSession-1))
+		assert.False(t, l.sem.TryAcquire(1))
+		l.sem.Release(GPURunsPerSession - 1)
+
 		held()
-		assert.Empty(t, l.slots)
+		require.True(t, l.sem.TryAcquire(GPURunsPerSession))
+		l.sem.Release(GPURunsPerSession)
+	})
+	t.Run("ConcurrentFirstUse", func(t *testing.T) {
+		// Runs that start at once on a zero value share one limit; the race detector checks the setup.
+		var l RunLimit
+		start := make(chan struct{})
+		acquired := make(chan func(), 2*GPURunsPerSession)
+
+		for range 2 * GPURunsPerSession {
+			go func() {
+				<-start
+				acquired <- l.Acquire(ProviderCUDA)
+			}()
+		}
+
+		close(start)
+
+		releases := make([]func(), 0, 2*GPURunsPerSession)
+		for range GPURunsPerSession {
+			releases = append(releases, <-acquired)
+		}
+
+		select {
+		case release := <-acquired:
+			release()
+			t.Fatal("more runs than the limit started at once")
+		case <-time.After(50 * time.Millisecond):
+		}
+
+		for range GPURunsPerSession {
+			releases[0]()
+
+			select {
+			case release := <-acquired:
+				releases = append(releases[1:], release)
+			case <-time.After(10 * time.Second):
+				t.Fatal("waiting run did not start once a slot was released")
+			}
+		}
+
+		for _, release := range releases {
+			release()
+		}
+	})
+	t.Run("ZeroValueCPUCreatesNothing", func(t *testing.T) {
+		var l RunLimit
+		l.Acquire(ProviderCPU)()
+		assert.Nil(t, l.sem)
 	})
 }
