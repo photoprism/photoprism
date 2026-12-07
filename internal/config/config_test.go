@@ -5,9 +5,11 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
+	"github.com/klauspost/cpuid/v2"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -17,6 +19,7 @@ import (
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/service/hub"
 	"github.com/photoprism/photoprism/internal/thumb"
+	"github.com/photoprism/photoprism/pkg/env"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -50,6 +53,24 @@ func runTestMain(m *testing.M) int {
 	}()
 
 	return m.Run()
+}
+
+// TestResourcesInfo checks that the startup log names the usable CPUs and the detected memory with its source.
+func TestResourcesInfo(t *testing.T) {
+	origTotal, origSource := TotalMem, TotalMemSource
+	t.Cleanup(func() { TotalMem, TotalMemSource = origTotal, origSource })
+
+	prev := runtime.GOMAXPROCS(1)
+	t.Cleanup(func() { runtime.GOMAXPROCS(prev) })
+
+	TotalMem, TotalMemSource = 900*1000*1000, env.MemorySourceCgroupV2
+	info := resourcesInfo()
+
+	assert.Contains(t, info, "1 cpu, 900 MB memory detected (cgroup v2)")
+
+	if cpuid.CPU.BrandName != "" {
+		assert.True(t, strings.HasPrefix(info, "running on "), info)
+	}
 }
 
 // TestInitMemory checks memory thresholds and environment or CLI unsafe overrides.

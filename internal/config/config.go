@@ -43,9 +43,9 @@ import (
 	"gopkg.in/yaml.v2"
 
 	"github.com/dustin/go-humanize"
+	"github.com/dustin/go-humanize/english"
 	"github.com/klauspost/cpuid/v2"
 	gc "github.com/patrickmn/go-cache"
-	"github.com/pbnjay/memory"
 	"github.com/sirupsen/logrus"
 	"github.com/urfave/cli/v2"
 	"gorm.io/gorm"
@@ -65,6 +65,7 @@ import (
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/checksum"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/env"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/fs/disk"
 	"github.com/photoprism/photoprism/pkg/i18n"
@@ -105,9 +106,11 @@ type Config struct {
 // Values is a shorthand alias for map[string]interface{}.
 type Values = map[string]any
 
-// init initializes memory limits, entity caching, and public thumbnail sizes.
+// init initializes the detected memory, entity caching, and public thumbnail sizes.
 func init() {
-	initMemory(memory.TotalMemory())
+	mem := env.DetectMemory()
+	TotalMemSource = mem.Source
+	initMemory(mem.Total)
 
 	// Disable entity cache if requested.
 	if txt.Bool(os.Getenv(EnvVar("disable-photolabelcache"))) {
@@ -121,6 +124,17 @@ func init() {
 func initMemory(total uint64) {
 	TotalMem = total
 	LowMem = !Env(EnvUnsafe) && TotalMem < MinMem
+}
+
+// resourcesInfo describes the CPU type, the usable CPUs, and the detected memory with its source.
+func resourcesInfo() string {
+	info := fmt.Sprintf("%s, %s memory detected (%s)", english.Plural(env.CPUs(), "cpu", "cpus"), humanize.Bytes(TotalMem), TotalMemSource)
+
+	if cpuName := cpuid.CPU.BrandName; cpuName != "" {
+		return fmt.Sprintf("running on %s with %s", clean.Log(cpuName), info)
+	}
+
+	return info
 }
 
 // initThumbs rebuilds the public thumbnail sizes in reverse preset order.
@@ -236,10 +250,8 @@ func (c *Config) Init() error {
 		return err
 	}
 
-	// Detect the CPU type and available memory.
-	if cpuName := cpuid.CPU.BrandName; cpuName != "" {
-		log.Debugf("config: running on %s, %s memory detected", clean.Log(cpuid.CPU.BrandName), humanize.Bytes(TotalMem))
-	}
+	// Log the CPU type, the usable CPUs, and the detected memory with its source.
+	log.Debugf("config: %s", resourcesInfo())
 
 	// Fail if less than 128 MB of memory were detected.
 	if TotalMem < 128*MegaByte {
@@ -286,7 +298,7 @@ func (c *Config) Init() error {
 	Ext(StageInit).Init(c)
 
 	// Initialize thumbnail package.
-	thumb.Init(memory.FreeMemory(), c.IndexWorkers(), c.ThumbLibrary())
+	thumb.Init(env.FreeMemory(), c.IndexWorkers(), c.ThumbLibrary())
 
 	// Set minimum free storage space in percent.
 	disk.StorageLowPct = c.StorageFree()
@@ -355,10 +367,8 @@ func (c *Config) InitCore() error {
 		return err
 	}
 
-	// Detect the CPU type and available memory.
-	if cpuName := cpuid.CPU.BrandName; cpuName != "" {
-		log.Debugf("config: running on %s, %s memory detected", clean.Log(cpuid.CPU.BrandName), humanize.Bytes(TotalMem))
-	}
+	// Log the CPU type, the usable CPUs, and the detected memory with its source.
+	log.Debugf("config: %s", resourcesInfo())
 
 	// Fail if less than 128 MB of memory were detected.
 	if TotalMem < 128*MegaByte {

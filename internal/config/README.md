@@ -1,6 +1,6 @@
 ## PhotoPrism — Config Package
 
-**Last Updated:** October 6, 2026
+**Last Updated:** December 7, 2026
 
 ### Overview
 
@@ -45,12 +45,18 @@ The `PHOTOPRISM_CONFIG_PATH` variable controls where PhotoPrism looks for YAML f
 
 ### Startup Memory Limits
 
-At package initialization, detected system memory below `MinMem` (1 GB) enables
-low-memory limits that disable face detection and recognition, TensorFlow models, and RAW
-indexing and conversion. `PHOTOPRISM_UNSAFE=true` or `--unsafe` bypasses these low-memory limits;
-`--unsafe=false` takes precedence over the environment variable. This early check
-runs before YAML configuration is loaded. The separate startup requirement of at
-least 128 MB remains in effect even in unsafe mode.
+At package initialization, `env.DetectMemory()` (`pkg/env`) detects the memory available to PhotoPrism: the host's total memory, or a lower container memory limit read from cgroup v2 (`memory.max`) or cgroup v1 (`memory.limit_in_bytes`) on Linux, including limits set on parent groups that are visible to the process. A limit of `max`, a missing or unreadable file, and any other platform leave the host value in place, so a read error never reports less memory than the host has. The detected value and its source (`host`, `cgroup v2`, or `cgroup v1`) are stored in `TotalMem` and `TotalMemSource`, and the startup debug log reports them with the number of usable CPUs.
+
+The detected value is an upper bound rather than a guarantee: limits set above the root of a private cgroup namespace, such as Kubernetes pod-level limits or nested containers, are not visible, and `memory.high` and swap limits are not read. Free memory under a limit counts inactive page cache (`inactive_file` in `memory.stat`) as free, as `docker stats` and the kubelet do, but never exceeds the host free memory, which excludes page cache.
+
+The detected memory decides all memory-based defaults:
+
+- Less than 128 MB stops the startup, even in unsafe mode.
+- Less than `MinMem` (1 GB) enables low-memory limits that disable face detection and recognition, TensorFlow models, and RAW indexing and conversion. `PHOTOPRISM_UNSAFE=true` or `--unsafe` bypasses them; `--unsafe=false` takes precedence over the environment variable. This early check runs before YAML configuration is loaded.
+- Less than `RecommendedMem` (3 GB) limits indexing to one worker.
+- The libvips cache is sized from the free memory, which a container limit lowers to the headroom left below it (`thumb.Init`).
+
+CPU-based defaults, such as the indexing workers, the database connection pool, and the ONNX thread counts, use `env.CPUs()`, which is `runtime.GOMAXPROCS(0)` capped at `runtime.NumCPU()` and follows a container CPU quota on Linux. Neither limit is a config option; Go's own `GOMAXPROCS` and `GOMEMLIMIT` environment variables are honored by the runtime.
 
 ### HTTP Hardening Defaults
 
