@@ -288,7 +288,7 @@ func TestVisionAuth(t *testing.T) {
 	t.Run("Session", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		PostVisionLabels(router)
-		token := AuthenticateAdmin(app, router)
+		token := AuthenticateAdmin(t, app, router)
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/vision/labels", string(body), token)
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
@@ -302,7 +302,7 @@ func TestVisionAuth(t *testing.T) {
 
 		app, router, _ := NewApiTest()
 		PostVisionLabels(router)
-		token := AuthenticateAdmin(app, router)
+		token := AuthenticateAdmin(t, app, router)
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/vision/labels", string(body), token)
 		assert.Equal(t, http.StatusForbidden, r.Code)
 

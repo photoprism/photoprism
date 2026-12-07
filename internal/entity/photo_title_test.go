@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/ai/classify"
 )
@@ -277,6 +278,7 @@ func TestPhoto_FileTitle(t *testing.T) {
 }
 
 func TestPhoto_UpdateTitleLabels(t *testing.T) {
+	cleanupTestLabelFixtures(t)
 	FirstOrCreateLabel(NewLabel("Food", 1))
 	FirstOrCreateLabel(NewLabel("Wine", 2))
 	FirstOrCreateLabel(&Label{LabelName: "Bar", LabelSlug: "bar", CustomSlug: "bar", DeletedAt: DeletedAtTime(*TimeStamp())})
@@ -288,6 +290,11 @@ func TestPhoto_UpdateTitleLabels(t *testing.T) {
 		if err := photo.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&PhotoLabel{}, "photo_id = ?", photo.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		p := FindPhoto(photo)
 
@@ -315,6 +322,11 @@ func TestPhoto_UpdateTitleLabels(t *testing.T) {
 		if err := photo.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&PhotoLabel{}, "photo_id = ?", photo.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		p := FindPhoto(photo)
 

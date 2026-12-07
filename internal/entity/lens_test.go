@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/event"
@@ -142,7 +143,12 @@ func TestLensUpdateMakeModel(t *testing.T) {
 
 		result := FirstOrCreateLens(lens)
 
-		defer assert.NoError(t, UnscopedDb().Save(LensFixtures.Pointer(fixture)).Error)
+		t.Cleanup(func() {
+			lf := LensFixtures.Get(fixture)
+			require.NoError(t, UnscopedDb().Save(&lf).Error)
+			require.NoError(t, UnscopedDb().Model(&Lens{}).Where("id = ?", lf.ID).UpdateColumns(Values{"lens_make": lf.LensMake, "lens_model": lf.LensModel}).Error)
+			FlushLensCache()
+		})
 		make := "Tamron"
 		model := "Tamron SP AF 24-135mm F3.5-5.6 AD AL (190D)"
 		err := result.UpdateMakeModel(make, model)
@@ -156,7 +162,7 @@ func TestLensUpdateMakeModel(t *testing.T) {
 	t.Run("NewLens", func(t *testing.T) {
 		setup := NewLens("", "4 38")
 		lens := FirstOrCreateLens(setup)
-		defer assert.NoError(t, UnscopedDb().Delete(&Lens{}, "id = ?", lens.ID).Error)
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&Lens{}, "id = ?", lens.ID).Error) })
 		make := "Pentax"
 		model := "smc PENTAX-FA 28-105mm F3.2-4.5 AL[IF]"
 		err := lens.UpdateMakeModel(make, model)
@@ -198,7 +204,7 @@ func TestLens_EntityEvents(t *testing.T) {
 		// Force the create branch to fire regardless of prior runs, -count>1, or cache state.
 		removeTestLens := func() {
 			lensCache.Delete(m.LensSlug)
-			assert.NoError(t, UnscopedDb().Delete(&Lens{}, "lens_slug = ?", m.LensSlug).Error)
+			require.NoError(t, UnscopedDb().Delete(&Lens{}, "lens_slug = ?", m.LensSlug).Error)
 		}
 		removeTestLens()
 		t.Cleanup(removeTestLens)
@@ -223,10 +229,10 @@ func TestLens_EntityEvents(t *testing.T) {
 		}
 	})
 	t.Run("UpdatedPublishesSlugOnlyWithoutCount", func(t *testing.T) {
-		fixture := "lens-f-380"
+		fixtureName := "lens-f-380"
 		lens := Lens{}
-		assert.NoError(t, UnscopedDb().First(&lens, "id = ?", LensFixtures.Get(fixture).ID).Error)
-		t.Cleanup(func() { assert.NoError(t, UnscopedDb().Save(LensFixtures.Pointer(fixture)).Error) })
+		assert.NoError(t, UnscopedDb().First(&lens, "id = ?", LensFixtures.Get(fixtureName).ID).Error)
+		cleanupTestSaveLens(t, LensFixtures.Pointer(fixtureName))
 
 		updated := event.Subscribe("lenses.updated")
 		t.Cleanup(func() { event.Unsubscribe(updated) })
@@ -235,7 +241,7 @@ func TestLens_EntityEvents(t *testing.T) {
 
 		assert.NoError(t, lens.UpdateMakeModel("Sigma", "85mm F1.4"))
 		// The slug must be preserved across a Make/Model rename so the published identity is stable.
-		assert.Equal(t, LensFixtures.Get(fixture).LensSlug, lens.LensSlug)
+		assert.Equal(t, LensFixtures.Get(fixtureName).LensSlug, lens.LensSlug)
 
 		select {
 		case msg := <-updated.Receiver:
@@ -257,9 +263,10 @@ func TestLens_EntityEvents(t *testing.T) {
 
 func TestLens_SaveForm(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
+		fixtureName := "lens-f-380"
 		lens := Lens{}
-		assert.NoError(t, UnscopedDb().First(&lens, "id = ?", LensFixtures.Get("lens-f-380").ID).Error)
-		defer assert.NoError(t, UnscopedDb().Save(LensFixtures.Pointer("lens-f-380")).Error)
+		assert.NoError(t, UnscopedDb().First(&lens, "id = ?", LensFixtures.Get(fixtureName).ID).Error)
+		cleanupTestSaveLens(t, LensFixtures.Pointer(fixtureName))
 		err := lens.SaveForm(&form.Lens{LensMake: "Sigma", LensModel: "85mm F1.4"})
 		assert.NoError(t, err)
 		assert.Equal(t, CameraMakes["Sigma"], lens.LensMake) // NewLens normalizes the make.
@@ -280,7 +287,7 @@ func TestAddLens(t *testing.T) {
 	// removeLens deletes a test lens so that each case starts from a clean state.
 	removeLens := func(slug string) {
 		lensCache.Delete(slug)
-		assert.NoError(t, UnscopedDb().Delete(&Lens{}, "lens_slug = ?", slug).Error)
+		require.NoError(t, UnscopedDb().Delete(&Lens{}, "lens_slug = ?", slug).Error)
 	}
 
 	t.Run("Created", func(t *testing.T) {
@@ -316,8 +323,8 @@ func TestAddLens(t *testing.T) {
 	t.Run("ExistingBySlug", func(t *testing.T) {
 		fixture := LensFixtures.Get("4.15mm-f/2.2")
 		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(LensFixtures.Pointer("4.15mm-f/2.2")).Error)
 			FlushLensCache()
-			assert.NoError(t, UnscopedDb().Save(LensFixtures.Pointer("4.15mm-f/2.2")).Error)
 		})
 
 		result, created, err := AddLens(fixture.LensMake, fixture.LensModel)
@@ -332,11 +339,9 @@ func TestAddLens(t *testing.T) {
 		assert.Equal(t, SrcManual, found.LensSrc)
 	})
 	t.Run("ExistingRenamed", func(t *testing.T) {
-		fixture := LensFixtures.Get("4.15mm-f/2.2")
-		t.Cleanup(func() {
-			FlushLensCache()
-			assert.NoError(t, UnscopedDb().Save(LensFixtures.Pointer("4.15mm-f/2.2")).Error)
-		})
+		fixtureName := "4.15mm-f/2.2"
+		fixture := LensFixtures.Get(fixtureName)
+		cleanupTestSaveLens(t, LensFixtures.Pointer(fixtureName))
 
 		// A renamed record keeps its slug, so it can only be found by make and model.
 		renamed := Lens{}
@@ -422,11 +427,9 @@ func TestAddLens(t *testing.T) {
 
 func TestLens_markManual(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
-		fixture := LensFixtures.Get("lens-f-380")
-		t.Cleanup(func() {
-			FlushLensCache()
-			assert.NoError(t, UnscopedDb().Save(LensFixtures.Pointer("lens-f-380")).Error)
-		})
+		fixtureName := "lens-f-380"
+		fixture := LensFixtures.Get(fixtureName)
+		cleanupTestSaveLens(t, LensFixtures.Pointer(fixtureName))
 
 		m := Lens{}
 		assert.NoError(t, Db().First(&m, "id = ?", fixture.ID).Error)
@@ -462,7 +465,7 @@ func useLens(t *testing.T, m *Lens) uint {
 	photo := Photo{}
 	assert.NoError(t, UnscopedDb().Order("id").First(&photo).Error)
 	t.Cleanup(func() {
-		assert.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", photo.ID).UpdateColumn("lens_id", photo.LensID).Error)
+		require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", photo.ID).UpdateColumn("lens_id", photo.LensID).Error)
 	})
 	assert.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", photo.ID).UpdateColumn("lens_id", m.ID).Error)
 
@@ -476,7 +479,7 @@ func addLens(t *testing.T, makeName, modelName string) *Lens {
 	slug := NewLens(makeName, modelName).LensSlug
 	remove := func() {
 		lensCache.Delete(slug)
-		assert.NoError(t, UnscopedDb().Delete(&Lens{}, "lens_slug = ?", slug).Error)
+		require.NoError(t, UnscopedDb().Delete(&Lens{}, "lens_slug = ?", slug).Error)
 	}
 	remove()
 	t.Cleanup(remove)
@@ -593,11 +596,9 @@ func TestFindLensesByMakeModel(t *testing.T) {
 		}
 	})
 	t.Run("Renamed", func(t *testing.T) {
-		fixture := LensFixtures.Get("4.15mm-f/2.2")
-		t.Cleanup(func() {
-			FlushLensCache()
-			assert.NoError(t, UnscopedDb().Save(LensFixtures.Pointer("4.15mm-f/2.2")).Error)
-		})
+		fixtureName := "4.15mm-f/2.2"
+		fixture := LensFixtures.Get(fixtureName)
+		cleanupTestSaveLens(t, LensFixtures.Pointer(fixtureName))
 
 		renamed := Lens{}
 		assert.NoError(t, Db().First(&renamed, "id = ?", fixture.ID).Error)
@@ -617,7 +618,10 @@ func TestFindLensesByMakeModel(t *testing.T) {
 
 		stored := Lens{LensSlug: "as-stored-lens-test", LensName: "Pentax 37A 135mm f/3.5", LensMake: "Pentax", LensModel: "37A 135mm f/3.5"}
 		assert.NoError(t, UnscopedDb().Create(&stored).Error)
-		t.Cleanup(func() { assert.NoError(t, UnscopedDb().Delete(&Lens{}, "id = ?", stored.ID).Error) })
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&Lens{}, "id = ?", stored.ID).Error)
+			FlushLensCache()
+		})
 
 		if found := FindLensesByMakeModel("Pentax", "37A 135mm f/3.5"); assert.Len(t, found, 1) {
 			assert.Equal(t, stored.ID, found[0].ID)
@@ -632,7 +636,10 @@ func TestFindLensesByMakeModel(t *testing.T) {
 
 		second := Lens{LensSlug: "duplicate-lens-test", LensName: first.LensName, LensMake: first.LensMake, LensModel: first.LensModel}
 		assert.NoError(t, UnscopedDb().Create(&second).Error)
-		t.Cleanup(func() { assert.NoError(t, UnscopedDb().Delete(&Lens{}, "id = ?", second.ID).Error) })
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&Lens{}, "id = ?", second.ID).Error)
+			FlushLensCache()
+		})
 
 		if found := FindLensesByMakeModel("Jupiter", "12 35mm f/2.8"); assert.Len(t, found, 2) {
 			assert.Equal(t, first.ID, found[0].ID)
@@ -695,7 +702,8 @@ func TestUnknownLensID(t *testing.T) {
 
 func TestFindExistingLens(t *testing.T) {
 	t.Run("BySlug", func(t *testing.T) {
-		fixture := LensFixtures.Get("4.15mm-f/2.2")
+		fixtureName := "4.15mm-f/2.2"
+		fixture := LensFixtures.Get(fixtureName)
 		found := findExistingLens(NewLens(fixture.LensMake, fixture.LensModel))
 
 		if found == nil {
@@ -705,11 +713,9 @@ func TestFindExistingLens(t *testing.T) {
 		assert.Equal(t, fixture.ID, found.ID)
 	})
 	t.Run("ByMakeModel", func(t *testing.T) {
-		fixture := LensFixtures.Get("4.15mm-f/2.2")
-		t.Cleanup(func() {
-			FlushLensCache()
-			assert.NoError(t, UnscopedDb().Save(LensFixtures.Pointer("4.15mm-f/2.2")).Error)
-		})
+		fixtureName := "4.15mm-f/2.2"
+		fixture := LensFixtures.Get(fixtureName)
+		cleanupTestSaveLens(t, LensFixtures.Pointer(fixtureName))
 
 		renamed := Lens{}
 		assert.NoError(t, Db().First(&renamed, "id = ?", fixture.ID).Error)
@@ -755,7 +761,7 @@ func TestLens_DeleteEdgeCases(t *testing.T) {
 		deletedAt := time.Now().UTC()
 		assert.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", photoID).UpdateColumn("deleted_at", &deletedAt).Error)
 		t.Cleanup(func() {
-			assert.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", photoID).UpdateColumn("deleted_at", nil).Error)
+			require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", photoID).UpdateColumn("deleted_at", nil).Error)
 		})
 
 		count, err := m.PhotoCount()

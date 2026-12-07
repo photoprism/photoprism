@@ -104,6 +104,9 @@ func TestDownloadAlbum(t *testing.T) {
 
 		// The visitor fixture has redeemed a share for as6sg6bxpogaaba8.
 		q := tokens.SignDownload(entity.SessionFixtures.Get("visitor").ID)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.Session{}).Where("id = ?", entity.SessionFixtures.Get("visitor").ID).UpdateColumn("last_active", 0).Error)
+		})
 		r := PerformRequest(app, "GET", "/api/v1/albums/as6sg6bxpogaaba8/dl?t="+q)
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
@@ -211,7 +214,7 @@ func TestDownloadAlbum(t *testing.T) {
 		// Header auth on downloads is restricted to cluster JWTs; a regular session bearer cannot use it
 		// and must present a "?t=" token (which it can, being a persisted session). With no "?t=" it is
 		// denied.
-		token := AuthenticateAdmin(app, router)
+		token := AuthenticateAdmin(t, app, router)
 		r := AuthenticatedRequest(app, "GET", "/api/v1/albums/as6sg6bxpogaaba8/dl", token)
 		assert.Equal(t, http.StatusForbidden, r.Code)
 	})

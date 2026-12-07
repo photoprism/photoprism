@@ -116,7 +116,7 @@ func TestWebSocket_EffectiveRole(t *testing.T) {
 	defer conf.SetAuthMode(config.AuthModePublic)
 
 	WebSocket(router)
-	adminToken := AuthenticateAdmin(app, router)
+	adminToken := AuthenticateAdmin(t, app, router)
 	require.NotEmpty(t, adminToken)
 
 	srv := httptest.NewServer(app)

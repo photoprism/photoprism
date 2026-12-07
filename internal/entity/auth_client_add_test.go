@@ -24,6 +24,8 @@ func Test_AddClient(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		cleanupTestClient(t, c)
+
 		assert.Equal(t, "test", c.ClientName)
 	})
 	t.Run("ClientNameEmpty", func(t *testing.T) {
@@ -73,6 +75,8 @@ func Test_AddClient_WithRole(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		cleanupTestClient(t, c)
+
 		assert.Equal(t, "admin", c.ClientRole)
 		assert.True(t, c.HasRole(acl.RoleAdmin))
 
@@ -97,6 +101,8 @@ func Test_AddClient_WithRole(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+
+		cleanupTestClient(t, c)
 
 		assert.Equal(t, "client", c.ClientRole)
 		assert.True(t, c.HasRole(acl.RoleClient))

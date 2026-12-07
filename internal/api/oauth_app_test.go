@@ -63,7 +63,7 @@ func prepareAppFlowTest(t *testing.T, scope string) (app *gin.Engine, router *gi
 	client, err = entity.AddClient(form.Client{ClientName: "Claude", AuthMethod: authn.MethodPKCE.String(), AuthScope: scope,
 		RedirectURIs: []string{testAppCallback, "http://127.0.0.1/callback"}})
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = client.Delete() })
+	t.Cleanup(func() { _ = client.Purge() })
 
 	return app, router, conf, client
 }
@@ -122,7 +122,10 @@ func newConsentUser(t *testing.T, name, scope string, canLogin bool) *entity.Use
 	u.UserScope = scope
 	u.CanLogin = canLogin
 	require.NoError(t, u.Create())
-	t.Cleanup(func() { _ = u.Delete() })
+	t.Cleanup(func() {
+		_ = u.Delete()
+		require.NoError(t, entity.UnscopedDb().Delete(u).Error)
+	})
 
 	return u
 }
@@ -281,7 +284,7 @@ func TestOAuthAppAuthorize(t *testing.T) {
 	})
 	t.Run("RateLimitKeepsSessions", func(t *testing.T) {
 		app, router, _, _ := prepareAppFlowTest(t, "mcp")
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 		limiter.Auth = limiter.NewLimit(rate.Every(24*time.Hour), 3)
 		limiter.Authorize = limiter.NewLimit(rate.Every(24*time.Hour), 3)
 
@@ -313,7 +316,7 @@ func TestOAuthConsent(t *testing.T) {
 		q := testAuthorizeQuery(conf, client.ClientUID)
 		q.Set("scope", "mcp photos")
 		id := authorizeRequestID(t, app, q)
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/oauth/consent", `{"request":"`+id+`"}`, authToken)
 		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
@@ -351,7 +354,7 @@ func TestOAuthConsent(t *testing.T) {
 		q := testAuthorizeQuery(conf, client.ClientUID)
 		q.Set("scope", "mcp photos")
 		id := authorizeRequestID(t, app, q)
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/oauth/consent/approve", `{"request":"`+id+`","scopes":["photos"]}`, authToken)
 		assert.Equal(t, http.StatusBadRequest, r.Code)
@@ -364,7 +367,7 @@ func TestOAuthConsent(t *testing.T) {
 		q := testAuthorizeQuery(conf, client.ClientUID)
 		q.Set("scope", "mcp photos")
 		id := authorizeRequestID(t, app, q)
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		admin := entity.FindUserByName("admin")
 		require.NotNil(t, admin)
@@ -388,8 +391,8 @@ func TestOAuthConsent(t *testing.T) {
 		q := testAuthorizeQuery(conf, client.ClientUID)
 		q.Set("scope", "mcp photos")
 		id := authorizeRequestID(t, app, q)
-		authToken := AuthenticateUser(app, router, "gandalf", "Gandalf123!")
-
+		authToken := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error) })
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/oauth/consent", `{"request":"`+id+`"}`, authToken)
 		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
 		assert.False(t, gjson.Get(r.Body.String(), "available").Bool())
@@ -436,14 +439,14 @@ func TestOAuthConsent(t *testing.T) {
 	})
 	t.Run("UnknownRequest", func(t *testing.T) {
 		app, router, _, _ := prepareAppFlowTest(t, "mcp")
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/oauth/consent", `{"request":"0123456789abcdef0123456789abcdef0123456789abcdef"}`, authToken)
 		assert.Equal(t, http.StatusNotFound, r.Code)
 	})
 	t.Run("Deny", func(t *testing.T) {
 		app, router, conf, client := prepareAppFlowTest(t, "mcp")
 		id := authorizeRequestID(t, app, testAuthorizeQuery(conf, client.ClientUID))
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/oauth/consent/deny", `{"request":"`+id+`"}`, authToken)
 		require.Equal(t, http.StatusOK, r.Code)
@@ -535,7 +538,7 @@ func TestOAuthConsentRequest(t *testing.T) {
 	t.Run("ClientDisabled", func(t *testing.T) {
 		app, router, conf, client := prepareAppFlowTest(t, "mcp")
 		id := authorizeRequestID(t, app, testAuthorizeQuery(conf, client.ClientUID))
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		client.AuthEnabled = false
 		require.NoError(t, client.Save())
@@ -546,7 +549,7 @@ func TestOAuthConsentRequest(t *testing.T) {
 	t.Run("CallbackRemoved", func(t *testing.T) {
 		app, router, conf, client := prepareAppFlowTest(t, "mcp")
 		id := authorizeRequestID(t, app, testAuthorizeQuery(conf, client.ClientUID))
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		data := client.GetData()
 		data.RedirectURIs = []string{"http://127.0.0.1/callback"}
@@ -558,7 +561,7 @@ func TestOAuthConsentRequest(t *testing.T) {
 	t.Run("AppsDisabled", func(t *testing.T) {
 		app, router, conf, client := prepareAppFlowTest(t, "mcp")
 		id := authorizeRequestID(t, app, testAuthorizeQuery(conf, client.ClientUID))
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 		conf.Options().OAuthApps = config.OAuthAppsNone
 
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/oauth/consent/approve", `{"request":"`+id+`","scopes":["mcp"]}`, authToken)
@@ -572,7 +575,7 @@ func TestOAuthConsentRequest(t *testing.T) {
 	})
 	t.Run("InvalidBody", func(t *testing.T) {
 		app, router, _, _ := prepareAppFlowTest(t, "mcp")
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/oauth/consent", `{}`, authToken)
 		assert.Equal(t, http.StatusBadRequest, r.Code)
 	})

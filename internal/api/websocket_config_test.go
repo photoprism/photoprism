@@ -27,8 +27,9 @@ func TestWebSocket_Config(t *testing.T) {
 	conf.SetAuthMode(config.AuthModePasswd)
 	defer conf.SetAuthMode(config.AuthModePublic)
 
-	userToken := AuthenticateUser(app, router, "alice", "Alice123!")
+	userToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
 	require.NotEmpty(t, userToken)
+	t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error) })
 
 	WebSocket(router)
 

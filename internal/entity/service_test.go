@@ -34,6 +34,7 @@ func TestCreateService(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(model).Error) })
 
 		assert.Equal(t, "/home", model.SharePath)
 		assert.Equal(t, 3500, model.ShareExpires)
@@ -75,6 +76,7 @@ func TestService_SaveForm(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(model).Error) })
 
 		assert.Equal(t, true, model.SyncDownload)
 		assert.Equal(t, false, model.SyncUpload)
@@ -476,6 +478,7 @@ func TestService_Delete(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(model).Error) })
 
 		err = model.Delete()
 
@@ -503,6 +506,7 @@ func TestService_Directories(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(model).Error) })
 
 		result, err := model.Directories("")
 
@@ -528,6 +532,7 @@ func TestService_Directories(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(model).Error) })
 
 		result, err := model.Directories("")
 
@@ -610,6 +615,7 @@ func TestService_Updates(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(model).Error) })
 
 		err = model.Updates(Service{AccName: "UpdatedName", AccUser: "UpdatedUser"})
 		assert.Equal(t, "UpdatedUser", model.AccUser)
@@ -638,6 +644,7 @@ func TestService_Update(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(model).Error) })
 		assert.Equal(t, "testuser", model.AccUser)
 
 		err = model.Update("AccUser", "UpdatedUser")
@@ -666,6 +673,7 @@ func TestService_Save(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(model).Error) })
 		initialDate := model.UpdatedAt
 
 		err = model.Save()
@@ -776,5 +784,6 @@ func TestService_Create(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&account).Error) })
 	})
 }

@@ -55,6 +55,7 @@ func TestClusterNodesRegister(t *testing.T) {
 		assert.NoError(t, err)
 		n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-auth", Role: cluster.RoleInstance}}
 		assert.NoError(t, regy.Put(n))
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 		nr, err := regy.RotateSecret(n.UUID)
 		assert.NoError(t, err)
 
@@ -212,6 +213,7 @@ func TestClusterNodesRegister(t *testing.T) {
 		require.NoError(t, err)
 		stored, err := regy.FindByName("pp-node-rotate")
 		require.NoError(t, err)
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(stored.UUID) })
 		if assert.NotNil(t, stored.Database) {
 			assert.Equal(t, gjson.Get(body, "Database.Name").String(), stored.Database.Name)
 			assert.Equal(t, gjson.Get(body, "Database.RotatedAt").String(), stored.Database.RotatedAt)
@@ -228,7 +230,7 @@ func TestClusterNodesRegister(t *testing.T) {
 
 		n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-node-rotate-keep", Role: cluster.RoleInstance}}
 		require.NoError(t, regy.Put(n))
-		t.Cleanup(func() { _ = regy.DeleteAllByUUID(n.UUID) })
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 		n, err = regy.RotateSecret(n.UUID)
 		require.NoError(t, err)
 
@@ -261,7 +263,7 @@ func TestClusterNodesRegister(t *testing.T) {
 
 		n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-node-rename-from", Role: cluster.RoleInstance}}
 		require.NoError(t, regy.Put(n))
-		t.Cleanup(func() { _ = regy.DeleteAllByUUID(n.UUID) })
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 		n, err = regy.RotateSecret(n.UUID)
 		require.NoError(t, err)
 
@@ -294,7 +296,7 @@ func TestClusterNodesRegister(t *testing.T) {
 
 		n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-node-rotate-both", Role: cluster.RoleInstance}}
 		require.NoError(t, regy.Put(n))
-		t.Cleanup(func() { _ = regy.DeleteAllByUUID(n.UUID) })
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 		n, err = regy.RotateSecret(n.UUID)
 		require.NoError(t, err)
 
@@ -335,6 +337,7 @@ func TestClusterNodesRegister(t *testing.T) {
 		// Pre-create node with a UUID
 		n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-lock", Role: cluster.RoleInstance}}
 		assert.NoError(t, regy.Put(n))
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 
 		// Attempt to change UUID via join token must fail with conflict.
 		newUUID := rnd.UUIDv7()
@@ -412,6 +415,7 @@ func TestClusterNodesRegister(t *testing.T) {
 		assert.NoError(t, err)
 		n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-plain-client", Role: "client"}}
 		assert.NoError(t, regy.Create(n))
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 		nr, err := regy.RotateSecret(n.UUID)
 		assert.NoError(t, err)
 
@@ -430,9 +434,11 @@ func TestClusterNodesRegister(t *testing.T) {
 
 		other := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-uuid-other", Role: cluster.RoleInstance}}
 		assert.NoError(t, regy.Put(other))
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(other.UUID) })
 
 		own := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-uuid-own", Role: cluster.RoleInstance}}
 		assert.NoError(t, regy.Put(own))
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(own.UUID) })
 		nr, err := regy.RotateSecret(own.UUID)
 		assert.NoError(t, err)
 
@@ -460,6 +466,7 @@ func TestClusterNodesRegister(t *testing.T) {
 		assert.NoError(t, err)
 		n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-uuid-joined", Role: cluster.RoleInstance}}
 		assert.NoError(t, regy.Put(n))
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 
 		// A join token admits a new node, so a registered UUID is a conflict.
 		body := `{"NodeName":"pp-uuid-unused","NodeUUID":"` + n.UUID + `"}`
@@ -475,6 +482,7 @@ func TestClusterNodesRegister(t *testing.T) {
 		}
 	})
 	t.Run("JoinWithRetiredNodeUUID", func(t *testing.T) {
+		cleanupClients(t)
 		app, router, conf := NewApiTest()
 		enablePortalAPIs(t, conf)
 		conf.Options().JoinToken = cluster.ExampleJoinToken
@@ -498,6 +506,7 @@ func TestClusterNodesRegister(t *testing.T) {
 		assert.Error(t, err)
 	})
 	t.Run("NodeUUIDRetiredByAnotherNode", func(t *testing.T) {
+		cleanupClients(t)
 		app, router, conf := NewApiTest()
 		enablePortalAPIs(t, conf)
 		conf.Options().JoinToken = cluster.ExampleJoinToken
@@ -512,6 +521,7 @@ func TestClusterNodesRegister(t *testing.T) {
 
 		own := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-retired-own", Role: cluster.RoleInstance}}
 		assert.NoError(t, regy.Put(own))
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(own.UUID) })
 		nr, err := regy.RotateSecret(own.UUID)
 		assert.NoError(t, err)
 
@@ -538,6 +548,7 @@ func TestClusterNodesRegister(t *testing.T) {
 		assert.NoError(t, err)
 		n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-uuid-self", Role: cluster.RoleInstance}}
 		assert.NoError(t, regy.Put(n))
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 		nr, err := regy.RotateSecret(n.UUID)
 		assert.NoError(t, err)
 
@@ -560,6 +571,7 @@ func TestClusterNodesRegister(t *testing.T) {
 		assert.NoError(t, err)
 		n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-uuid-repin", Role: cluster.RoleInstance}}
 		assert.NoError(t, regy.Put(n))
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 		nr, err := regy.RotateSecret(n.UUID)
 		assert.NoError(t, err)
 
@@ -676,7 +688,7 @@ func TestClusterNodesRegister(t *testing.T) {
 		n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-rotate-secret", Role: cluster.RoleInstance}}
 		assert.NoError(t, regy.Put(n))
 		nodeUUID := n.UUID
-		t.Cleanup(func() { _ = regy.DeleteAllByUUID(nodeUUID) })
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(nodeUUID) })
 		n, err = regy.RotateSecret(nodeUUID)
 		if !assert.NoError(t, err) || !assert.NotNil(t, n) {
 			return
@@ -707,6 +719,7 @@ func TestClusterNodesRegister(t *testing.T) {
 
 		victim := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-victim", Role: cluster.RoleInstance}}
 		assert.NoError(t, regy.Put(victim))
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(victim.UUID) })
 		victim, err = regy.RotateSecret(victim.UUID)
 		if !assert.NoError(t, err) || !assert.NotNil(t, victim) {
 			return
@@ -714,6 +727,7 @@ func TestClusterNodesRegister(t *testing.T) {
 
 		attacker := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-attacker", Role: cluster.RoleInstance}}
 		assert.NoError(t, regy.Put(attacker))
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(attacker.UUID) })
 		attacker, err = regy.RotateSecret(attacker.UUID)
 		if !assert.NoError(t, err) || !assert.NotNil(t, attacker) {
 			return
@@ -738,6 +752,7 @@ func TestClusterNodesRegister(t *testing.T) {
 
 		node := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-scope-check", Role: cluster.RoleInstance}}
 		assert.NoError(t, regy.Put(node))
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(node.UUID) })
 		node, err = regy.RotateSecret(node.UUID)
 		if !assert.NoError(t, err) || !assert.NotNil(t, node) {
 			return
@@ -764,6 +779,9 @@ func TestClusterNodesRegister(t *testing.T) {
 		assert.NoError(t, err)
 		n := &reg.Node{Node: cluster.Node{Name: "pp-node-db-rotate", Role: cluster.RoleInstance}}
 		assert.NoError(t, regy.Put(n))
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Client{}, "client_name = ?", "pp-node-db-rotate").Error)
+		})
 
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/cluster/nodes/register", `{"NodeName":"pp-node-db-rotate","RotateDatabase":true}`, cluster.ExampleJoinToken)
 		assert.Equal(t, http.StatusConflict, r.Code)
@@ -779,6 +797,7 @@ func TestClusterNodesRegister(t *testing.T) {
 		assert.NoError(t, err)
 		n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-node-02", Role: cluster.RoleInstance}}
 		assert.NoError(t, regy.Put(n))
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 
 		n, err = regy.RotateSecret(n.UUID)
 		if !assert.NoError(t, err) || !assert.NotNil(t, n) {
@@ -812,6 +831,7 @@ func TestClusterNodesRegister(t *testing.T) {
 		n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-node-db-host", Role: cluster.RoleInstance}}
 		n.Database = &cluster.NodeDatabase{Name: "cluster_dhost", User: "cluster_uhost", Driver: "mysql"}
 		assert.NoError(t, regy.Put(n))
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 		n, err = regy.RotateSecret(n.UUID)
 		if !assert.NoError(t, err) || !assert.NotNil(t, n) {
 			return
@@ -839,6 +859,7 @@ func TestClusterNodesRegister(t *testing.T) {
 
 		n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-node-no-provision", Role: cluster.RoleInstance}}
 		assert.NoError(t, regy.Put(n))
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 		n, err = regy.RotateSecret(n.UUID)
 		if !assert.NoError(t, err) || !assert.NotNil(t, n) {
 			return
@@ -930,6 +951,10 @@ func cleanupRegisterProvisioning(t *testing.T, conf *config.Config, r *httptest.
 	}
 
 	if !resp.AlreadyProvisioned {
+		t.Cleanup(func() {
+			regy := reg.ClientRegistry{}
+			_ = regy.PurgeAllByUUID(resp.Node.UUID)
+		})
 		return
 	}
 
@@ -1087,6 +1112,7 @@ func TestNodeUUIDClaimedBy(t *testing.T) {
 
 	n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-claimed", Role: cluster.RoleInstance}}
 	assert.NoError(t, regy.Create(n))
+	t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 
 	t.Run("DifferentClient", func(t *testing.T) {
 		assert.True(t, nodeUUIDClaimedBy(n.UUID, rnd.GenerateUID(entity.ClientUID)))
@@ -1101,6 +1127,8 @@ func TestNodeUUIDClaimedBy(t *testing.T) {
 		assert.False(t, nodeUUIDClaimedBy("", ""))
 	})
 	t.Run("RetiredRecord", func(t *testing.T) {
+		cleanupClients(t)
+
 		// A deleted registration keeps its UUID, so the identifier is still reported as
 		// claimed by the record that holds it.
 		retired := entity.NewClient()
@@ -1114,6 +1142,7 @@ func TestNodeUUIDClaimedBy(t *testing.T) {
 		assert.False(t, nodeUUIDClaimedBy(retired.NodeUUID, retired.ClientUID))
 	})
 	t.Run("DuplicateRecords", func(t *testing.T) {
+		cleanupClients(t)
 		// The column is not unique, so a second record sharing the UUID must still be seen
 		// even when the newest one belongs to the caller.
 		dup := entity.NewClient()
@@ -1210,7 +1239,7 @@ func TestClusterNodesRegister_ProvisionErrors(t *testing.T) {
 
 		n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-provision-rotate", Role: cluster.RoleInstance}}
 		require.NoError(t, regy.Put(n))
-		t.Cleanup(func() { _ = regy.DeleteAllByUUID(n.UUID) })
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 		n, err = regy.RotateSecret(n.UUID)
 		require.NoError(t, err)
 
@@ -1235,7 +1264,7 @@ func TestClusterNodesRegister_ProvisionErrors(t *testing.T) {
 
 		n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-provision-secret", Role: cluster.RoleInstance}}
 		require.NoError(t, regy.Put(n))
-		t.Cleanup(func() { _ = regy.DeleteAllByUUID(n.UUID) })
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 		n, err = regy.RotateSecret(n.UUID)
 		require.NoError(t, err)
 
@@ -1307,7 +1336,7 @@ func TestClusterNodesRegister_IncompleteDatabase(t *testing.T) {
 		require.NoError(t, err)
 
 		nodeUUID := rnd.UUIDv7()
-		t.Cleanup(func() { _ = regy.DeleteAllByUUID(nodeUUID) })
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(nodeUUID) })
 		dropDatabase(t, conf, nodeUUID, "pp-incomplete-join")
 		restore := failAfterCreate(t)
 
@@ -1370,7 +1399,7 @@ func TestClusterNodesRegister_IncompleteDatabase(t *testing.T) {
 
 		n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-incomplete-node", Role: cluster.RoleInstance}}
 		require.NoError(t, regy.Put(n))
-		t.Cleanup(func() { _ = regy.DeleteAllByUUID(n.UUID) })
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 		dropDatabase(t, conf, n.UUID, n.Name)
 		n, err = regy.RotateSecret(n.UUID)
 		require.NoError(t, err)
@@ -1404,7 +1433,7 @@ func TestCreateJoiningNode(t *testing.T) {
 	newNode := func(t *testing.T, name string) *reg.Node {
 		n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: name, Role: cluster.RoleInstance}}
 		n.ClientSecret = rnd.ClientSecret()
-		t.Cleanup(func() { _ = regy.DeleteAllByUUID(n.UUID) })
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 		return n
 	}
 
@@ -1468,7 +1497,7 @@ func TestPersistJoinedDatabase(t *testing.T) {
 		n.ClientSecret = rnd.ClientSecret()
 		n.Database = &cluster.NodeDatabase{Name: "cluster_djoined", User: "cluster_ujoined", Driver: "mysql"}
 		require.NoError(t, regy.Create(n))
-		t.Cleanup(func() { _ = regy.DeleteAllByUUID(n.UUID) })
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 
 		secret := n.ClientSecret
 		n.Database.RotatedAt = nowRFC3339()
@@ -1492,7 +1521,7 @@ func TestPersistJoinedDatabase(t *testing.T) {
 		other := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: "pp-persist-joined-b", Role: cluster.RoleInstance}}
 		require.NoError(t, regy.Create(n))
 		require.NoError(t, regy.Create(other))
-		t.Cleanup(func() { _ = regy.DeleteAllByUUID(n.UUID); _ = regy.DeleteAllByUUID(other.UUID) })
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID); _ = regy.PurgeAllByUUID(other.UUID) })
 
 		// A client ID of another record makes the update fail, and neither record changes.
 		n.ClientID = other.ClientID
@@ -1555,7 +1584,7 @@ func TestRecordIncompleteDatabase(t *testing.T) {
 	newNode := func(t *testing.T, name string) *reg.Node {
 		n := &reg.Node{Node: cluster.Node{UUID: rnd.UUIDv7(), Name: name, Role: cluster.RoleInstance}}
 		require.NoError(t, regy.Put(n))
-		t.Cleanup(func() { _ = regy.DeleteAllByUUID(n.UUID) })
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 		return n
 	}
 
@@ -1582,6 +1611,7 @@ func TestRecordIncompleteDatabase(t *testing.T) {
 		n := newNode(t, "pp-record-keep")
 		n.Database = &cluster.NodeDatabase{Name: "cluster_dexisting", User: "cluster_uexisting"}
 		require.NoError(t, regy.Put(n))
+		t.Cleanup(func() { _ = regy.PurgeAllByUUID(n.UUID) })
 
 		recordIncompleteDatabase("127.0.0.1", regy, n, creds, incomplete)
 
@@ -1640,13 +1670,12 @@ func TestClusterNodesRegister_GroupConfig(t *testing.T) {
 	nr, err := regy.RotateSecret(n.UUID)
 	assert.NoError(t, err)
 	token := oauthNodeAccessToken(t, app, router, conf, nr.ClientID, nr.ClientSecret)
-	adminToken := AuthenticateAdmin(app, router)
+	adminToken := AuthenticateAdmin(t, app, router)
 
 	t.Run("RedeclaredOnReRegister", func(t *testing.T) {
 		body := `{"NodeName":"pp-groups","AllowGroups":["Media-Acme-User"]}`
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/cluster/nodes/register", body, token)
 		assert.Equal(t, http.StatusOK, r.Code, "body=%s", r.Body.String())
-		cleanupRegisterProvisioning(t, conf, r)
 
 		data := groupData(n.UUID)
 		assert.Equal(t, []string{"media-acme-user"}, data.AllowGroups)
@@ -1661,7 +1690,6 @@ func TestClusterNodesRegister_GroupConfig(t *testing.T) {
 		body := `{"NodeName":"pp-groups","AllowGroups":["Media-Acme-User"],"GroupsFullView":true}`
 		r = AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/cluster/nodes/register", body, token)
 		assert.Equal(t, http.StatusOK, r.Code, "body=%s", r.Body.String())
-		cleanupRegisterProvisioning(t, conf, r)
 
 		data := groupData(n.UUID)
 		assert.Equal(t, []string{"media-acme-pinned"}, data.AllowGroups, "re-registration must not clobber an admin override")
@@ -1678,7 +1706,6 @@ func TestClusterNodesRegister_GroupConfig(t *testing.T) {
 		body := `{"NodeName":"pp-groups","AllowGroups":["Media-Acme-User"]}`
 		r = AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/cluster/nodes/register", body, token)
 		assert.Equal(t, http.StatusOK, r.Code, "body=%s", r.Body.String())
-		cleanupRegisterProvisioning(t, conf, r)
 
 		data := groupData(n.UUID)
 		assert.Equal(t, []string{"media-acme-user"}, data.AllowGroups)
@@ -1688,7 +1715,6 @@ func TestClusterNodesRegister_GroupConfig(t *testing.T) {
 		body := `{"NodeName":"pp-groups"}`
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/cluster/nodes/register", body, token)
 		assert.Equal(t, http.StatusOK, r.Code, "body=%s", r.Body.String())
-		cleanupRegisterProvisioning(t, conf, r)
 
 		data := groupData(n.UUID)
 		assert.Empty(t, data.AllowGroups, "an instance that stops declaring a config clears it")
@@ -1768,5 +1794,14 @@ func TestClusterJoinTokenValid(t *testing.T) {
 	t.Run("NotConfigured", func(t *testing.T) {
 		assert.False(t, clusterJoinTokenValid(newContext(cluster.ExampleJoinToken), ""))
 		assert.False(t, clusterJoinTokenValid(newContext(""), ""))
+	})
+}
+
+// cleanupClients removes all softdeleted client records that have been deleted after this function is called, via t.Cleanup
+func cleanupClients(t *testing.T) {
+	t.Helper()
+	st := time.Now().Truncate(time.Minute)
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Client{}, "deleted_at >= ?", st).Error)
 	})
 }

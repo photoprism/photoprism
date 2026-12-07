@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
@@ -45,6 +46,7 @@ func TestOAuthRevoke(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		dropIsolatedClientSessions(t)
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("isolated")).Error) })
 
 		OAuthToken(router)
 		OAuthRevoke(router)
@@ -82,6 +84,7 @@ func TestOAuthRevoke(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		dropIsolatedClientSessions(t)
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("isolated")).Error) })
 
 		OAuthToken(router)
 		OAuthRevoke(router)
@@ -124,6 +127,7 @@ func TestOAuthRevoke(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		dropIsolatedClientSessions(t)
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("isolated")).Error) })
 
 		OAuthToken(router)
 		OAuthRevoke(router)
@@ -166,6 +170,7 @@ func TestOAuthRevoke(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		dropIsolatedClientSessions(t)
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("isolated")).Error) })
 
 		OAuthToken(router)
 		OAuthRevoke(router)
@@ -208,6 +213,7 @@ func TestOAuthRevoke(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		dropIsolatedClientSessions(t)
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("isolated")).Error) })
 
 		OAuthToken(router)
 		OAuthRevoke(router)
@@ -252,6 +258,7 @@ func TestOAuthRevoke(t *testing.T) {
 		app, router, _ := NewApiTest()
 
 		OAuthRevoke(router)
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error) })
 
 		sess := entity.SessionFixtures.Get("alice_token")
 
@@ -270,7 +277,11 @@ func TestOAuthRevoke(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("alice")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 
 		OAuthToken(router)
 		OAuthRevoke(router)

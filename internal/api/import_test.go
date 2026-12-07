@@ -44,6 +44,9 @@ func TestCancelImport(t *testing.T) {
 }
 
 func TestStartImport(t *testing.T) {
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Where("id = ?", 1000003).UpdateColumn("thumb", "").Error)
+	})
 	t.Run("ReadOnlyMode", func(t *testing.T) {
 		app, router, config := NewApiTest()
 		config.Options().ReadOnly = true
@@ -135,7 +138,7 @@ func TestStartImport(t *testing.T) {
 		config.Options().ImportPath = config.OriginalsPath()
 		StartImport(router)
 		sub := event.Subscribe("notify.info")
-		defer event.Unsubscribe(sub)
+		t.Cleanup(func() { event.Unsubscribe(sub) })
 		r := PerformRequestWithBody(app, "POST", "/api/v1/import/", `{"move":false}`)
 
 		assert.Equal(t, http.StatusBadRequest, r.Code, r.Body.String())
@@ -150,6 +153,47 @@ func TestStartImport(t *testing.T) {
 }
 
 func TestStartImportAlbums(t *testing.T) {
+	cleanupTestPhotoCounts(t)
+	cleanupTestThumbnails(t)
+	var maxPhotoID int
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Select("max(id)").Scan(&maxPhotoID).Error)
+	var maxKeywordID int
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&maxKeywordID).Error)
+	var maxLabelID int
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Label{}).Select("max(id)").Scan(&maxLabelID).Error)
+	var maxAlbumID int
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Select("max(id)").Scan(&maxAlbumID).Error)
+	cleanupRefreshSubjects(t, "dangling", "jane-doe")
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "photo_id > ? or label_id > ?", maxPhotoID, maxLabelID).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "photo_id > ? or keyword_id > ?", maxPhotoID, maxKeywordID).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id > ?", maxPhotoID).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Keyword{}, "id > ?", maxKeywordID).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Label{}, "id > ?", maxLabelID).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Photo{}, "id > ?", maxPhotoID).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "id > ?", maxAlbumID).Error)
+		albumList := []string{"april-1990", "california-usa", "california-duplicate-1", "california-duplicate-2"}
+		for _, al := range albumList {
+			require.NoError(t, entity.UnscopedDb().Save(entity.AlbumFixtures.Pointer(al)).Error)
+		}
+		faceList := []string{"actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr"}
+		for _, fl := range faceList {
+			require.NoError(t, entity.UnscopedDb().Save(entity.FaceFixtures.Pointer(fl)).Error)
+		}
+		folderList := []string{"1990/04", "2007/12"}
+		for _, fl := range folderList {
+			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer(fl)).Error)
+		}
+		datePath := fmt.Sprintf("%4d/%2d", time.Now().Year(), time.Now().Month())
+		require.NoError(t, entity.UnscopedDb().Delete(entity.Folder{}, "path = ? or path like ?", datePath, "zz-import-%").Error)
+		markerList := []string{"1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2"}
+		for _, ml := range markerList {
+			require.NoError(t, entity.UnscopedDb().Save(entity.MarkerFixtures.Pointer(ml)).Error)
+		}
+		entity.FlushKeywordCache()
+		entity.FlushLabelCache()
+		entity.FlushAlbumCache()
+	})
 	app, router, conf := NewApiTest()
 	StartImport(router)
 	options := *conf.Options()
@@ -185,6 +229,7 @@ func TestStartImportAlbums(t *testing.T) {
 		entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", file.PhotoID)
 		entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", file.PhotoID)
 		entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
+		os.RemoveAll(dir)
 	})
 
 	body := fmt.Sprintf(`{"albums":[%q, %q]}`, missing, album.AlbumUID)
@@ -289,9 +334,52 @@ func TestStartImportUploadFolder(t *testing.T) {
 			entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", file.PhotoID)
 			entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", file.PhotoID)
 			entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
+			os.RemoveAll(dir)
 		})
 		return hash
 	}
+
+	cleanupTestPhotoCounts(t)
+	cleanupTestThumbnails(t)
+	var maxPhotoID int
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Select("max(id)").Scan(&maxPhotoID).Error)
+	var maxKeywordID int
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&maxKeywordID).Error)
+	var maxLabelID int
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Label{}).Select("max(id)").Scan(&maxLabelID).Error)
+	var maxAlbumID int
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Select("max(id)").Scan(&maxAlbumID).Error)
+	cleanupRefreshSubjects(t, "dangling", "jane-doe")
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "photo_id > ? or label_id > ?", maxPhotoID, maxLabelID).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "photo_id > ? or keyword_id > ?", maxPhotoID, maxKeywordID).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id > ?", maxPhotoID).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Keyword{}, "id > ?", maxKeywordID).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Label{}, "id > ?", maxLabelID).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Photo{}, "id > ?", maxPhotoID).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "id > ?", maxAlbumID).Error)
+		albumList := []string{"april-1990", "california-usa", "california-duplicate-1", "california-duplicate-2"}
+		for _, al := range albumList {
+			require.NoError(t, entity.UnscopedDb().Save(entity.AlbumFixtures.Pointer(al)).Error)
+		}
+		faceList := []string{"actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr"}
+		for _, fl := range faceList {
+			require.NoError(t, entity.UnscopedDb().Save(entity.FaceFixtures.Pointer(fl)).Error)
+		}
+		folderList := []string{"1990/04", "2007/12"}
+		for _, fl := range folderList {
+			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer(fl)).Error)
+		}
+		datePath := fmt.Sprintf("%4d/%2d", time.Now().Year(), time.Now().Month())
+		require.NoError(t, entity.UnscopedDb().Delete(entity.Folder{}, "path = ? or path like ?", datePath, "upload/%").Error)
+		markerList := []string{"1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2"}
+		for _, ml := range markerList {
+			require.NoError(t, entity.UnscopedDb().Save(entity.MarkerFixtures.Pointer(ml)).Error)
+		}
+		entity.FlushKeywordCache()
+		entity.FlushLabelCache()
+		entity.FlushAlbumCache()
+	})
 
 	t.Run("Admin", func(t *testing.T) {
 		// A folder named upload is imported like any other folder of the import path.

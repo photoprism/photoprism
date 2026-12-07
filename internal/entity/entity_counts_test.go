@@ -14,7 +14,7 @@ import (
 
 func TestShouldUpdateLabelCounts(t *testing.T) {
 	prev := updateLabelCountsLastUpdated.Load()
-	defer updateLabelCountsLastUpdated.Store(prev)
+	t.Cleanup(func() { updateLabelCountsLastUpdated.Store(prev) })
 
 	updateLabelCountsLastUpdated.Store(0)
 	if !ShouldUpdateLabelCounts() {
@@ -29,7 +29,7 @@ func TestShouldUpdateLabelCounts(t *testing.T) {
 
 	prevInterval := UpdateLabelCountsInterval
 	UpdateLabelCountsInterval = 1
-	defer func() { UpdateLabelCountsInterval = prevInterval }()
+	t.Cleanup(func() { UpdateLabelCountsInterval = prevInterval })
 
 	updateLabelCountsLastUpdated.Store(unix.Now() - 5)
 	if !ShouldUpdateLabelCounts() {
@@ -38,8 +38,9 @@ func TestShouldUpdateLabelCounts(t *testing.T) {
 }
 
 func TestUpdateLabelCountsIfNeeded(t *testing.T) {
+	cleanupTestPhotoCounts(t)
 	prev := updateLabelCountsLastUpdated.Load()
-	defer updateLabelCountsLastUpdated.Store(prev)
+	t.Cleanup(func() { updateLabelCountsLastUpdated.Store(prev) })
 
 	recent := unix.Now()
 	updateLabelCountsLastUpdated.Store(recent)
@@ -52,7 +53,7 @@ func TestUpdateLabelCountsIfNeeded(t *testing.T) {
 
 	prevInterval := UpdateLabelCountsInterval
 	UpdateLabelCountsInterval = 0
-	defer func() { UpdateLabelCountsInterval = prevInterval }()
+	t.Cleanup(func() { UpdateLabelCountsInterval = prevInterval })
 
 	updateLabelCountsLastUpdated.Store(0)
 	before := time.Now()
@@ -183,6 +184,7 @@ func TestLabelPhotoCounts(t *testing.T) {
 
 func TestUpdateSubjectCounts(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
+		cleanupTestPhotoCounts(t)
 		require.NoError(t, UpdateSubjectCounts(true))
 		require.NoError(t, UpdateSubjectCounts(false))
 	})
@@ -198,6 +200,7 @@ func TestUpdateLabelCounts_Categories(t *testing.T) {
 
 	for _, l := range []*Label{parent, childA, childB} {
 		require.NoError(t, l.Create())
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(l).Error) })
 	}
 
 	newPhoto := func(private bool) *Photo {
@@ -205,6 +208,7 @@ func TestUpdateLabelCounts_Categories(t *testing.T) {
 		m.PhotoQuality = 3
 		m.PhotoPrivate = private
 		require.NoError(t, m.Create())
+		t.Cleanup(func() { deleteDetails(t, m.ID) })
 		return &m
 	}
 
@@ -223,6 +227,7 @@ func TestUpdateLabelCounts_Categories(t *testing.T) {
 
 	for _, r := range rows {
 		require.NoError(t, UnscopedDb().Create(r).Error)
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(r).Error) })
 	}
 
 	t.Cleanup(func() {
@@ -236,6 +241,7 @@ func TestUpdateLabelCounts_Categories(t *testing.T) {
 	expected := map[uint]int{parent.ID: 2, childA.ID: 2, childB.ID: 1}
 
 	require.NoError(t, UpdateLabelCounts())
+	cleanupTestPhotoCounts(t)
 
 	for id, count := range expected {
 		var m Label

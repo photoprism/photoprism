@@ -24,6 +24,7 @@ import (
 
 // TestGetThumb checks thumbnail responses and missing-original handling.
 func TestGetThumb(t *testing.T) {
+	t.Cleanup(func() { entity.FlushCaches() })
 	t.Run("CachedFileMissing", func(t *testing.T) {
 		const fileHash = "2cad9168fa6acc5c5c2965ddf6ec465ca42fd818"
 
@@ -102,12 +103,20 @@ func TestGetThumb(t *testing.T) {
 		assert.Equal(t, http.StatusForbidden, r.Code)
 	})
 	t.Run("NoJPEG", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.FileFixtures.Pointer("bridge2.jpg")).Error)
+			entity.RegenerateIndexForPhotoIDs([]uint{1000003})
+		})
 		app, router, conf := NewApiTest()
 		GetThumb(router)
 		r := PerformRequest(app, "GET", "/api/v1/t/pcad9168fa6acc5c5ba965adf6ec465ca42fd819/"+conf.PreviewToken()+"/fit_7680")
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
 	t.Run("FileError", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.FileFixtures.Pointer("Video.jpg")).Error)
+			entity.RegenerateIndexForPhotoIDs([]uint{1000010})
+		})
 		app, router, conf := NewApiTest()
 		GetThumb(router)
 		r := PerformRequest(app, "GET", "/api/v1/t/acad9168fa6acc5c5c2965ddf6ec465ca42fd832/"+conf.PreviewToken()+"/fit_7680")
@@ -160,6 +169,7 @@ func TestGetThumb(t *testing.T) {
 		_, precached := thumb.Find(conf.ThumbSizePrecached())
 		require.Equal(t, thumb.Fit1920, precached.Name)
 		cached := WriteTestThumb(t, fileHash, precached)
+		t.Cleanup(func() { get.ThumbCache().Flush() })
 
 		GetThumb(router)
 		r := PerformRequest(app, "GET", "/api/v1/t/"+fileHash+"/"+conf.PreviewToken()+"/fit_15360?download=1")

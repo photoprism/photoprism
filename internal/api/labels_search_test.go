@@ -15,6 +15,7 @@ func TestSearchLabels(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		SearchLabels(router)
+		cleanupTestPhotoCounts(t)
 		r := PerformRequest(app, "GET", "/api/v1/labels?count=15")
 		count := gjson.Get(r.Body.String(), "#")
 		assert.LessOrEqual(t, int64(4), count.Int())

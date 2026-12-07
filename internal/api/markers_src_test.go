@@ -46,6 +46,26 @@ func srcTestCleanup(t *testing.T, names ...string) {
 	})
 }
 
+// cleanupKnownSubjects repairs the Subjects that are always modified.
+func cleanupKnownSubjects(t *testing.T) {
+	t.Cleanup(func() {
+		sl := []string{"joe-biden", "jane-doe", "actress-1", "actor-1"}
+		for _, sn := range sl {
+			s := entity.SubjectFixtures.Get(sn)
+			require.NoError(t, entity.UnscopedDb().Model(&entity.Subject{}).Where("subj_uid = ?", s.SubjUID).UpdateColumns(entity.Values{"file_count": s.FileCount, "photo_count": s.PhotoCount, "thumb": s.Thumb}).Error)
+		}
+	})
+}
+
+// cleanupRefreshSubjects saves the listed Subject fixtures
+func cleanupRefreshSubjects(t *testing.T, subjects ...string) {
+	t.Cleanup(func() {
+		for _, sf := range subjects {
+			require.NoError(t, entity.UnscopedDb().Save(entity.SubjectFixtures.Pointer(sf)).Error)
+		}
+	})
+}
+
 // TestUpdateMarker_SubjectSrc pins which subject sources a request may name a face with.
 func TestUpdateMarker_SubjectSrc(t *testing.T) {
 	app, router, _ := NewApiTest()
@@ -53,6 +73,7 @@ func TestUpdateMarker_SubjectSrc(t *testing.T) {
 
 	const name = "Marker Src Gate Person"
 	srcTestCleanup(t, name)
+	cleanupKnownSubjects(t)
 
 	t.Run("WebUI", func(t *testing.T) {
 		m := srcTestMarker(t, entity.SrcAuto, "")
@@ -165,6 +186,7 @@ func TestCreateMarker_SubjectSrc(t *testing.T) {
 
 	const name = "Marker Src Create Person"
 	srcTestCleanup(t, name)
+	cleanupKnownSubjects(t)
 
 	fileUID := entity.FileFixtures.Get("exampleDNGFile.dng").FileUID
 	body := func(subjSrc, name string) string {
@@ -256,7 +278,9 @@ func TestUpdateMarker_OptimizeNamingSources(t *testing.T) {
 				entity.UnscopedDb().Delete(&entity.Marker{}, "subj_uid = ?", subject.SubjUID)
 				entity.UnscopedDb().Delete(&entity.Face{}, "subj_uid = ?", subject.SubjUID)
 				entity.UnscopedDb().Delete(subject)
+				entity.UnscopedDb().Model(&entity.Photo{}).Where("id = ?", 1000001).UpdateColumn("checked_at", entity.PhotoFixtures.Get("Photo01").CheckedAt)
 			})
+			cleanupKnownSubjects(t)
 			base := face.FixtureEmbedding(9531)
 			var first *entity.Face
 			for i := 0; i < face.ManualClusterCore; i++ {

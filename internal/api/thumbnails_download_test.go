@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -182,6 +183,7 @@ func TestGetThumb_Download(t *testing.T) {
 		require.NoError(t, f.Create())
 		t.Cleanup(func() {
 			get.ThumbCache().Flush()
+			_ = os.RemoveAll(strings.Split(strings.TrimPrefix(fileName, dir), "/")[0])
 		})
 		return f
 	}

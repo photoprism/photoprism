@@ -143,10 +143,10 @@ func uploadUnavailableScreening(t *testing.T) (logged, audited string) {
 	options := *conf.Options()
 	t.Cleanup(func() { *conf.Options() = options })
 	conf.Options().StoragePath = t.TempDir()
-	conf.Options().UploadAllow = "jpg"
+	SetTestUploadAllow(t, "jpg")
 	conf.Options().UploadNSFW = false
 	UploadUserFiles(router)
-	authToken := AuthenticateAdmin(app, router)
+	authToken := AuthenticateAdmin(t, app, router)
 	stubNSFW(t, []nsfw.Result{nsfw.Unavailable("model is missing")}, nil)
 
 	data, err := os.ReadFile(filepath.Clean("../../pkg/fs/testdata/directory/example.jpg"))

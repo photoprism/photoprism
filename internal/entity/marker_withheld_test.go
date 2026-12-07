@@ -316,6 +316,7 @@ func TestMarkers_SubjectNamesOmitsWithheldPeople(t *testing.T) {
 	public := SubjectFixtures.Pointer("john-doe")
 
 	names := func(t *testing.T, withheld *Subject) []string {
+		t.Helper()
 		markers := Markers{
 			{MarkerType: MarkerFace, SubjUID: public.SubjUID, SubjSrc: SrcManual, MarkerName: public.SubjName},
 			{MarkerType: MarkerFace, SubjUID: withheld.SubjUID, SubjSrc: SrcManual, MarkerName: withheld.SubjName},
@@ -419,6 +420,14 @@ func TestFindWithheldPeople(t *testing.T) {
 // TestSubject_SaveFormRefreshesOnPrivateChange covers the pictures that were titled before the
 // flag was set: clearing checked_at is what has the maintenance worker generate the title again.
 func TestSubject_SaveFormRefreshesOnPrivateChange(t *testing.T) {
+	t.Cleanup(func() {
+		p := PhotoFixtures.Get("19800101_000002_D640C559")
+		require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+		p = PhotoFixtures.Get("Photo03")
+		require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+		p = PhotoFixtures.Get("Photo27")
+		require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+	})
 	subj := SubjectFixtures.Pointer("actress-1")
 
 	// Photo of 19800101_000002_D640C559, which carries a marker for this person.
@@ -673,6 +682,9 @@ func TestPhoto_IndexKeywordsOmitsWithheldPeople(t *testing.T) {
 	withheld := createWithheldSubject(t, "Keyworded Kira", false)
 	public := SubjectFixtures.Pointer("john-doe")
 	photo := generatedMetadataPhoto(t, public, withheld)
+	t.Cleanup(func() {
+		require.NoError(t, UnscopedDb().Delete(&Keyword{}, "keyword in (?,?)", "doe", "john").Error)
+	})
 
 	// The maintenance pass regenerates the title before indexing keywords, so the stored text a
 	// keyword may derive from is refreshed first.

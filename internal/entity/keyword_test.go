@@ -34,6 +34,7 @@ func TestFirstOrCreateKeyword(t *testing.T) {
 	if result == nil {
 		t.Fatal("result must not be nil")
 	}
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(keyword).Error) })
 
 	if result.Keyword != keyword.Keyword {
 		t.Errorf("Keyword should be the same: %s %s", result.Keyword, keyword.Keyword)
@@ -52,7 +53,7 @@ func TestKeyword_Updates(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(keyword).Error) })
 		assert.Equal(t, "KeywordAfterUpdate", keyword.Keyword)
 		assert.Equal(t, uint(0x3e7), keyword.ID)
 	})
@@ -84,7 +85,7 @@ func TestKeyword_Update(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(keyword).Error) })
 		assert.Equal(t, "new-name", keyword.Keyword)
 	})
 	t.Run("NilKeyword", func(t *testing.T) {
@@ -101,7 +102,7 @@ func TestKeyword_Update(t *testing.T) {
 		FlushKeywordCache()
 		keyword := NewKeyword(fmt.Sprintf("cache-update-%d", time.Now().UnixNano()))
 		require.NoError(t, keyword.Save())
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(keyword).Error) })
 		keywordCache.SetDefault(keyword.Keyword, keyword)
 
 		require.NoError(t, keyword.Update("Skip", true))
@@ -116,7 +117,7 @@ func TestKeyword_Save(t *testing.T) {
 		keyword := NewKeyword("KeywordName")
 
 		err := keyword.Save()
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(keyword).Error) })
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -128,7 +129,7 @@ func TestFlushCachedKeyword(t *testing.T) {
 		FlushKeywordCache()
 		keyword := NewKeyword(fmt.Sprintf("flush-%d", time.Now().UnixNano()))
 		require.NoError(t, keyword.Save())
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(keyword).Error) })
 		keywordCache.SetDefault(keyword.Keyword, keyword)
 
 		FlushCachedKeyword(keyword)
@@ -145,6 +146,7 @@ func TestKeyword_Create(t *testing.T) {
 	FlushKeywordCache()
 	keyword := NewKeyword(fmt.Sprintf("keyword-create-%d", time.Now().UnixNano()))
 	require.NoError(t, keyword.Create())
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(keyword).Error) })
 	assert.True(t, keyword.HasID())
 	var fetched Keyword
 	require.NoError(t, Db().First(&fetched, keyword.ID).Error)
@@ -163,6 +165,7 @@ func TestKeyword_HasID(t *testing.T) {
 	t.Run("Saved", func(t *testing.T) {
 		keyword := NewKeyword(fmt.Sprintf("keyword-hasid-%d", time.Now().UnixNano()))
 		require.NoError(t, keyword.Save())
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(keyword).Error) })
 		assert.True(t, keyword.HasID())
 	})
 }
@@ -173,7 +176,7 @@ func TestFirstOrCreateKeyword_Cached(t *testing.T) {
 	result := FirstOrCreateKeyword(keyword)
 	require.NotNil(t, result)
 	assert.Equal(t, keyword.Keyword, result.Keyword)
-
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(keyword).Error) })
 	// Second call should return cached/existing entity with same ID
 	cached := FirstOrCreateKeyword(NewKeyword(name))
 	require.NotNil(t, cached)

@@ -79,10 +79,10 @@ func TestOAuthApp_StepUpWithDefaultClient(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		entity.DeleteClientGrants(client.ClientUID)
-		_ = client.Delete()
+		_ = client.Purge()
 	})
 
-	adminToken := AuthenticateAdmin(app, router)
+	adminToken := AuthenticateAdmin(t, app, router)
 	call := `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_media","arguments":{"limit":2}}}`
 
 	// Connected with mcp only, the app is asked for the scopes the tool needs.
@@ -112,7 +112,7 @@ func TestOAuthApp_StepUpWithDefaultClient(t *testing.T) {
 func TestOAuthAppToken_NarrowedClientScope(t *testing.T) {
 	app, router, conf, client := prepareAppTokenTest(t)
 	require.NoError(t, client.SetScope("*").Save())
-	adminToken := AuthenticateAdmin(app, router)
+	adminToken := AuthenticateAdmin(t, app, router)
 
 	t.Run("Narrowed", func(t *testing.T) {
 		code := appCode(t, app, conf, adminToken, client.ClientUID, []string{"mcp", "photos"})

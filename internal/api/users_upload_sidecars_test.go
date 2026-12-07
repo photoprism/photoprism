@@ -1,12 +1,14 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -36,7 +38,7 @@ func TestUploadUserFilesSidecars(t *testing.T) {
 	accepted := map[string][]byte{"photo.jpg": jpeg, "photo.xmp": []byte(xmp), "photo.txt": []byte("plain note"), "photo.md": []byte("# plain note")}
 	rejected := map[string][]byte{"photo.yml": []byte("Title: Sidecar Control"), "photo.YAML": []byte("Title: Sidecar Control"), "photo.json": []byte(`{"photoTakenTime":{"timestamp":"1770000000"}}`), "photo.xml": []byte("<metadata/>"), "photo.aae": []byte("<plist/>"), "photo.nfo": []byte("sidecar control")}
 	for _, allow := range []string{"", "jpg,xmp,txt,md,zip,yml,json,xml,aae,nfo"} {
-		conf.Options().UploadAllow = allow
+		SetTestUploadAllow(t, allow)
 		for _, archive := range []bool{false, true} {
 			name := "Direct"
 			if archive {
@@ -117,7 +119,7 @@ func TestUploadUserFilesSidecars(t *testing.T) {
 		assert.FileExists(t, filepath.Join(dir, "photo.jpg"))
 	})
 	t.Run("ArchiveReservedComponents", func(t *testing.T) {
-		conf.Options().UploadAllow = ""
+		SetTestUploadAllow(t, "")
 		token := rnd.Base36(10)
 		entries := map[string][]byte{}
 		blocked := []string{".git/photo.jpg", ".config/photo.jpg", ".photoprism/photo.jpg", "nested/.svn/photo.jpg", ".hg/photo.jpg", ".SSH/photo.jpg", ".gnupg/photo.jpg", ".env/photo.jpg", "nested/.env.production/photo.jpg", `nested\.ssh\photo.jpg`, "%2egit/photo.jpg"}
@@ -154,7 +156,7 @@ func TestUploadUserFilesSidecars(t *testing.T) {
 		assert.NoDirExists(t, filepath.Join(dir, ".hidden"))
 	})
 	t.Run("OperatorMayNarrow", func(t *testing.T) {
-		conf.Options().UploadAllow = "jpg"
+		SetTestUploadAllow(t, "jpg")
 		token := rnd.Base36(10)
 		body, ctype, err := buildMultipart(accepted)
 		require.NoError(t, err)
@@ -175,6 +177,38 @@ func TestUploadUserFilesSidecars(t *testing.T) {
 
 // TestProcessUserUploadSidecarPolicy checks staged files before metadata discovery and import.
 func TestProcessUserUploadSidecarPolicy(t *testing.T) {
+	var albumID uint
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Select("max(id)").Scan(&albumID).Error)
+	cleanupTestThumbnails(t)
+	cleanupTestPhotoCounts(t)
+	cleanupKeywords(t, "purple")
+	cleanupRefreshSubjects(t, "dangling", "jane-doe")
+	t.Cleanup(func() {
+		var albums []entity.Album
+		require.NoError(t, entity.UnscopedDb().Find(&albums, "id > ?", albumID).Error)
+		for _, a := range albums {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "album_uid = ?", a.AlbumUID).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&a).Error)
+		}
+		al := []string{"april-1990", "california-usa", "california-duplicate-1", "california-duplicate-2"}
+		for _, a := range al {
+			require.NoError(t, entity.UnscopedDb().Save(entity.AlbumFixtures.Pointer(a)).Error)
+		}
+		for _, f := range entity.FaceFixtures {
+			require.NoError(t, entity.UnscopedDb().Save(&f).Error)
+		}
+		for _, m := range entity.MarkerFixtures {
+			require.NoError(t, entity.UnscopedDb().Save(&m).Error)
+		}
+		now := time.Now()
+		folderPath := fmt.Sprintf("%4d/%2d", now.Year(), now.Month())
+		require.NoError(t, entity.UnscopedDb().Unscoped().Delete(&entity.Folder{}, "path = ? and root = ?", folderPath, "/").Error)
+		fl := []string{"1990/04", "2007/12"}
+		for _, f := range fl {
+			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer(f)).Error)
+		}
+	})
+	cleanupTestThumbnails(t)
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
 	options := *conf.Options()

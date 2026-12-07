@@ -151,7 +151,7 @@ func TestSearchFolders_RequiresWholeLibraryAccess(t *testing.T) {
 	t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 
 	t.Run("Admin", func(t *testing.T) {
-		r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/folders/originals?files=true", AuthenticateAdmin(app, router))
+		r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/folders/originals?files=true", AuthenticateAdmin(t, app, router))
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
 	t.Run("Unauthenticated", func(t *testing.T) {
@@ -165,6 +165,7 @@ func TestSearchFolders_RequiresWholeLibraryAccess(t *testing.T) {
 // on a picture no other test in this package reads, and restores what it writes, since a fixture
 // picture mutated here is a later test's failure.
 func TestWriteHandlers_OmitWithheldPeople(t *testing.T) {
+	cleanupTestPhotoCounts(t)
 	const (
 		photoUID = "ps6sg6be2lvl0y14" // Photo07, unreferenced elsewhere in this package
 		fileUID  = "fs6sg6bqhhinlplr" // its primary file
@@ -217,6 +218,7 @@ func TestWriteHandlers_OmitWithheldPeople(t *testing.T) {
 
 	wasFavorite := photo.PhotoFavorite
 
+	cleanupKeywords(t, "actor", "landscape", "tobeupdated", "probe", "withheld", "write")
 	t.Cleanup(func() {
 		_ = entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", photoUID).
 			UpdateColumn("photo_favorite", wasFavorite).Error
@@ -224,6 +226,8 @@ func TestWriteHandlers_OmitWithheldPeople(t *testing.T) {
 			Exec("DELETE FROM photos_labels WHERE photo_id = ? AND label_id IN (SELECT id FROM labels WHERE label_name = ?)",
 				photo.ID, label)
 		entity.UnscopedDb().Unscoped().Delete(&entity.Label{}, "label_name = ?", label)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{PhotoID: 1000007}).Error)
+		require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo07")).Error)
 	})
 
 	subjects := func(t *testing.T, body string) []string {
@@ -569,6 +573,24 @@ func TestPhotoResponses_AllRedact(t *testing.T) {
 // access to people, but a credential scoped to files is admitted on the handler and is still not
 // permitted to see them.
 func TestMarkerHandlers_RefuseWithheldPeople(t *testing.T) {
+	var kwId int
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&kwId).Error)
+	cleanupKeywords(t, "label", "reunion", "update", "phototobebatchapproved2")
+	cleanupRefreshSubjects(t, "jane-doe", "joe-biden", "actor-1", "actress-1")
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{PhotoID: 1000005}).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{PhotoID: 1000007}).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{PhotoID: 1000027}).Error)
+		entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "keyword_id > ?", kwId)
+		entity.UnscopedDb().Delete(&entity.Keyword{}, "id > ?", kwId)
+		require.NoError(t, entity.UnscopedDb().Save(entity.MarkerFixtures.Pointer("actor-a-1")).Error)
+		require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo05")).Error)
+		require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo07")).Error)
+		require.NoError(t, entity.UnscopedDb().Save(entity.PhotoKeywordFixtures.Pointer("7")).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{PhotoID: 1000005, KeywordID: 10000026}).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{PhotoID: 1000027, KeywordID: 10000027}).Error)
+		entity.FlushKeywordCache()
+	})
 	app, router, conf := NewApiTest()
 	UpdateMarker(router)
 	ClearMarkerSubject(router)
@@ -656,7 +678,7 @@ func TestMarkerHandlers_RefuseWithheldPeople(t *testing.T) {
 	})
 	t.Run("AdminUnaffected", func(t *testing.T) {
 		r := AuthenticatedRequestWithBody(app, http.MethodPut, "/api/v1/markers/"+marker.MarkerUID,
-			`{"SubjSrc":"manual","Name":"`+withheld.SubjName+`"}`, AuthenticateAdmin(app, router))
+			`{"SubjSrc":"manual","Name":"`+withheld.SubjName+`"}`, AuthenticateAdmin(t, app, router))
 		assert.Equal(t, http.StatusOK, r.Code, "a session that may see them keeps editing them")
 	})
 }

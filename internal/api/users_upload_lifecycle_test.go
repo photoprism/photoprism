@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -61,6 +62,7 @@ func (h *uploadLifecycleHook) Fire(entry *logrus.Entry) error {
 
 // TestUploadRequestLifecycle checks shared holds and release on success, failure, and panic.
 func TestUploadRequestLifecycle(t *testing.T) {
+	cleanupTestThumbnails(t)
 	for _, tc := range []struct {
 		name, method, marker    string
 		folderError, panicAfter bool
@@ -84,10 +86,10 @@ func TestUploadRequestLifecycle(t *testing.T) {
 			})
 			conf.Options().ReadOnly = false
 			conf.Options().UploadNSFW = true
-			conf.Options().UploadAllow = "jpg"
+			SetTestUploadAllow(t, "jpg")
 			UploadUserFiles(router)
 			ProcessUserUpload(router)
-			token := AuthenticateAdmin(app, router)
+			token := AuthenticateAdmin(t, app, router)
 			name := "lifecycle" + strings.ToLower(tc.name)
 			if tc.folderError {
 				name = strings.Repeat("t", 300)
@@ -211,9 +213,9 @@ func TestUploadUserFilesBatchUnderLock(t *testing.T) {
 	})
 	conf.Options().ReadOnly = false
 	conf.Options().UploadNSFW = true
-	conf.Options().UploadAllow = "jpg"
+	SetTestUploadAllow(t, "jpg")
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 	batchExists := func() bool {
 		matches, err := filepath.Glob(filepath.Join(base, "*"+name))
 		require.NoError(t, err)
@@ -271,6 +273,8 @@ func TestUploadUserFilesBatchUnderLock(t *testing.T) {
 
 // TestUploadProcessingDuringIndexing imports a staged image while an unrelated worker is active.
 func TestUploadProcessingDuringIndexing(t *testing.T) {
+	cleanupTestPhotoCounts(t)
+	cleanupTestThumbnails(t)
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
@@ -283,7 +287,7 @@ func TestUploadProcessingDuringIndexing(t *testing.T) {
 	conf.Options().SidecarPath = t.TempDir()
 	conf.Options().ImportAllow = ""
 	conf.Options().UploadNSFW = true
-	conf.Options().UploadAllow = "jpg"
+	SetTestUploadAllow(t, "jpg")
 	UploadUserFiles(router)
 	ProcessUserUpload(router)
 	user := entity.UserFixtures.Pointer("alice")
@@ -303,15 +307,29 @@ func TestUploadProcessingDuringIndexing(t *testing.T) {
 	filename := filepath.Join(conf.UsersStoragePath(), user.UserUID, fs.UploadDir, uploadBatchName(session, token), "upload.jpg")
 	require.FileExists(t, filename)
 	hash := fs.Hash(filename)
+	cleanupKeywords(t, "purple")
+	cleanupRefreshSubjects(t, "dangling", "jane-doe")
 	t.Cleanup(func() {
 		file, err := entity.FirstFileByHash(hash)
 		if err != nil {
 			return
 		}
-		entity.UnscopedDb().Unscoped().Delete(&entity.PhotoAlbum{}, "photo_uid = ?", file.PhotoUID)
-		entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", file.PhotoID)
-		entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", file.PhotoID)
-		entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
+		require.NoError(t, entity.UnscopedDb().Unscoped().Delete(&entity.PhotoAlbum{}, "photo_uid = ?", file.PhotoUID).Error)
+		now := time.Now()
+		albumSlug := fmt.Sprintf("%4d-%2d", now.Year(), now.Month())
+		folderPath := fmt.Sprintf("%4d/%2d", now.Year(), now.Month())
+		require.NoError(t, entity.UnscopedDb().Unscoped().Delete(&entity.Album{}, "album_slug = ?", albumSlug).Error)
+		require.NoError(t, entity.UnscopedDb().Unscoped().Delete(&entity.Folder{}, "path = ? and root = ?", folderPath, "/").Error)
+		require.NoError(t, entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", file.PhotoID).Error)
+		require.NoError(t, entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", file.PhotoID).Error)
+		require.NoError(t, entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Face{}, "id is not null").Error)
+		for _, f := range entity.FaceFixtures {
+			require.NoError(t, entity.UnscopedDb().Create(&f).Error)
+		}
+		for _, m := range entity.MarkerFixtures {
+			require.NoError(t, entity.UnscopedDb().Save(&m).Error)
+		}
 	})
 	logger, ok := event.Log.(*logrus.Logger)
 	require.True(t, ok)

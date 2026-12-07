@@ -86,9 +86,13 @@ func TestPhoto_NormalizeValues_ControlCharacters(t *testing.T) {
 }
 
 func TestSavePhotoForm_ControlCharacters(t *testing.T) {
+	cleanupTestKeywordFixtures(t)
+	cleanupTestPhotoCounts(t)
 	m := NewPhoto(false)
 	require.NoError(t, m.Create())
-	t.Cleanup(func() { _, _ = m.DeletePermanently() })
+	t.Cleanup(func() {
+		_, _ = m.DeletePermanently()
+	})
 
 	photo := FindPhoto(m)
 	require.NotNil(t, photo)
@@ -244,7 +248,10 @@ func TestAlbum_SetTitle_ControlCharacters(t *testing.T) {
 func TestLabel_SaveForm_ControlCharacters(t *testing.T) {
 	label := NewLabel("Control Characters Label", 0)
 	require.NoError(t, label.Save())
-	t.Cleanup(func() { _ = label.Delete() })
+	t.Cleanup(func() {
+		_ = label.Delete()
+		require.NoError(t, UnscopedDb().Delete(label).Error)
+	})
 
 	frm, err := form.NewLabel(*label)
 	require.NoError(t, err)
@@ -271,7 +278,10 @@ func TestService_SaveForm_ControlCharacters(t *testing.T) {
 
 	model, err := AddService(frm)
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = model.Delete() })
+	t.Cleanup(func() {
+		_ = model.Delete()
+		require.NoError(t, UnscopedDb().Delete(model).Error)
+	})
 
 	frm.AccName = "Con\x00trol"
 	frm.AccOwner = "Own\x1ber"

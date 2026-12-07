@@ -42,6 +42,7 @@ func searchablePhotoUID(t *testing.T, cond string, args ...any) string {
 // TestSearchLabels_PrivateLabels checks that the labels endpoint returns private labels only to sessions
 // whose user role may see private content.
 func TestSearchLabels_PrivateLabels(t *testing.T) {
+	cleanupTestPhotoCounts(t)
 	label := privateLabelFixture(t)
 	url := "/api/v1/labels?count=100&all=true&uid=" + label.LabelUID
 
@@ -51,7 +52,7 @@ func TestSearchLabels_PrivateLabels(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 		SearchLabels(router)
 
-		r := AuthenticatedRequest(app, http.MethodGet, url, AuthenticateAdmin(app, router))
+		r := AuthenticatedRequest(app, http.MethodGet, url, AuthenticateAdmin(t, app, router))
 		require.Equal(t, http.StatusOK, r.Code)
 		assert.Contains(t, r.Body.String(), label.LabelUID)
 	})

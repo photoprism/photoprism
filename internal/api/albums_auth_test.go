@@ -25,16 +25,19 @@ func TestAlbumViewableBySession(t *testing.T) {
 		sess, err := entity.FindSession(created.ID)
 		assert.NoError(t, err)
 		assert.True(t, albumViewableBySession(sess, unshared))
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("alice")).Error) })
 	})
 	t.Run("VisitorSharedAlbum", func(t *testing.T) {
 		sess, err := entity.FindSession(entity.SessionFixtures.Get("visitor").ID)
 		assert.NoError(t, err)
 		assert.True(t, albumViewableBySession(sess, shared))
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("visitor")).Error) })
 	})
 	t.Run("VisitorUnsharedAlbum", func(t *testing.T) {
 		sess, err := entity.FindSession(entity.SessionFixtures.Get("visitor").ID)
 		assert.NoError(t, err)
 		assert.False(t, albumViewableBySession(sess, unshared))
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("visitor")).Error) })
 	})
 	t.Run("SharedAccessOnlyOwnAlbum", func(t *testing.T) {
 		// A registered, shared-access-only user (guest role) may view an album it created even without
@@ -44,12 +47,14 @@ func TestAlbumViewableBySession(t *testing.T) {
 		own := entity.Album{AlbumUID: unshared.AlbumUID, CreatedBy: guest.UserUID}
 		assert.False(t, sess.NotRegistered())
 		assert.True(t, albumViewableBySession(sess, own))
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("guest")).Error) })
 	})
 	t.Run("SharedAccessOnlyOtherAlbum", func(t *testing.T) {
 		guest := entity.UserFixtures.Pointer("guest")
 		sess := (&entity.Session{}).SetUser(guest)
 		other := entity.Album{AlbumUID: unshared.AlbumUID, CreatedBy: "us000000000000zz"}
 		assert.False(t, albumViewableBySession(sess, other))
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("guest")).Error) })
 	})
 }
 
@@ -67,11 +72,17 @@ func TestAlbumShareRequired(t *testing.T) {
 		assert.False(t, albumShareRequired(sess, unshared))
 	})
 	t.Run("VisitorSharedAlbum", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.Session{}).Where("id = ?", entity.SessionFixtures.Get("visitor").ID).UpdateColumn("last_active", 0).Error)
+		})
 		sess, err := entity.FindSession(entity.SessionFixtures.Get("visitor").ID)
 		assert.NoError(t, err)
 		assert.False(t, albumShareRequired(sess, shared))
 	})
 	t.Run("VisitorUnsharedAlbum", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.Session{}).Where("id = ?", entity.SessionFixtures.Get("visitor").ID).UpdateColumn("last_active", 0).Error)
+		})
 		sess, err := entity.FindSession(entity.SessionFixtures.Get("visitor").ID)
 		assert.NoError(t, err)
 		assert.True(t, albumShareRequired(sess, unshared))

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/entity"
@@ -35,7 +36,7 @@ func TestFileSyncs(t *testing.T) {
 	t.Run("FewestErrorsFirst", func(t *testing.T) {
 		const serviceID = uint(1999999)
 		t.Cleanup(func() {
-			assert.NoError(t, UnscopedDb().Unscoped().Delete(&entity.FileSync{}, "service_id = ?", serviceID).Error)
+			require.NoError(t, UnscopedDb().Unscoped().Delete(&entity.FileSync{}, "service_id = ?", serviceID).Error)
 		})
 		// Inserted out of order, so neither sort key matches the row order.
 		for _, c := range []struct {
@@ -83,7 +84,7 @@ func TestCountQueuedFileSyncs(t *testing.T) {
 	t.Run("Counts", func(t *testing.T) {
 		const serviceID, otherID = uint(1999998), uint(1999997)
 		t.Cleanup(func() {
-			assert.NoError(t, UnscopedDb().Unscoped().Delete(&entity.FileSync{}, "service_id IN (?)", []uint{serviceID, otherID}).Error)
+			require.NoError(t, UnscopedDb().Unscoped().Delete(&entity.FileSync{}, "service_id IN (?)", []uint{serviceID, otherID}).Error)
 		})
 		for _, c := range []struct {
 			service uint
@@ -126,7 +127,7 @@ func TestCountQueuedFileSyncs(t *testing.T) {
 		// Rows written by earlier releases may hold no error count, which counts as not tried.
 		const serviceID = uint(1999996)
 		t.Cleanup(func() {
-			assert.NoError(t, UnscopedDb().Unscoped().Delete(&entity.FileSync{}, "service_id = ?", serviceID).Error)
+			require.NoError(t, UnscopedDb().Unscoped().Delete(&entity.FileSync{}, "service_id = ?", serviceID).Error)
 		})
 		f := entity.NewFileSync(serviceID, "/legacy.jpg")
 		if err := f.Create(); err != nil {

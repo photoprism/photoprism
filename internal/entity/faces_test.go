@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/ai/face"
 )
@@ -30,6 +31,7 @@ func TestDeleteOrphanFaces(t *testing.T) {
 			t.Fatal(err)
 		} else {
 			t.Logf("deleted %d faces", count)
+			t.Cleanup(func() { require.NoError(t, Db().Create(FaceFixtures.Pointer("jane-doe")).Error) })
 		}
 	})
 }

@@ -20,6 +20,8 @@ import (
 )
 
 func TestSavePhotoForm(t *testing.T) {
+	cleanupTestKeywordFixtures(t)
+	cleanupTestLabelFixtures(t)
 	t.Run("Ok", func(t *testing.T) {
 		f := form.Photo{
 			TakenAt:          time.Date(2008, 1, 1, 2, 0, 0, 0, time.UTC),
@@ -61,6 +63,16 @@ func TestSavePhotoForm(t *testing.T) {
 		if err := SavePhotoForm(&m, f); err != nil {
 			t.Fatal(err)
 		}
+		cleanupTestPhotoCounts(t)
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&Cell{ID: "s2:1050bf0480e4"}).Error)
+			require.NoError(t, UnscopedDb().Delete(&Place{ID: "ng:dYmDeCZoSM0l"}).Error)
+			require.NoError(t, UnscopedDb().Delete(&Country{ID: "ng"}).Error)
+			p := PhotoFixtures.Get("Photo08")
+			require.NoError(t, UnscopedDb().Delete(&PhotoKeyword{}, "photo_id = ?", p.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: p.ID}).Error)
+			require.NoError(t, UnscopedDb().Save(&p).Error)
+		})
 
 		Db().First(&m)
 
@@ -83,6 +95,12 @@ func TestSavePhotoForm(t *testing.T) {
 
 		formSnapshot, err := form.NewPhoto(&photo)
 		require.NoError(t, err)
+		cleanupTestPhotoCounts(t)
+		t.Cleanup(func() {
+			p := PhotoFixtures.Get("Photo09")
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: p.ID}).Error)
+			require.NoError(t, UnscopedDb().Save(&p).Error)
+		})
 
 		newDay := photo.PhotoDay + 1
 		formSnapshot.PhotoDay = newDay
@@ -140,6 +158,7 @@ func createTakenAtTestPhoto(t *testing.T, zone string, takenAt, takenAtLocal tim
 
 // TestSavePhotoForm_TimeZoneCycles checks that converted UTC times stay stable through later unrelated saves.
 func TestSavePhotoForm_TimeZoneCycles(t *testing.T) {
+	cleanupTestPhotoCounts(t)
 	taken := time.Date(2020, 1, 1, 0, 30, 0, 0, time.UTC)
 	for _, zone := range []string{"UTC-12", "Pacific/Kiritimati", "Europe/Berlin", "America/New_York", "Asia/Kathmandu"} {
 		t.Run(zone, func(t *testing.T) {
@@ -166,6 +185,9 @@ func TestSavePhotoForm_TimeZoneCycles(t *testing.T) {
 
 // TestSavePhotoForm_TakenAt checks how TakenAt is derived from the submitted wall time and zone.
 func TestSavePhotoForm_TakenAt(t *testing.T) {
+	cleanupTestKeywordFixtures(t)
+	cleanupTestLabelFixtures(t)
+	cleanupTestPhotoCounts(t)
 	berlin := time.Date(2025, 6, 30, 12, 0, 0, 0, time.UTC)
 	berlinLocal := time.Date(2025, 6, 30, 14, 0, 0, 0, time.UTC)
 	repeated := time.Date(2025, 10, 26, 0, 30, 0, 0, time.UTC)
@@ -352,6 +374,9 @@ func photoKeywordWords(t *testing.T, photoID uint) []string {
 }
 
 func TestPhoto_LabelKeywordIndexing(t *testing.T) {
+	cleanupTestKeywordFixtures(t)
+	cleanupTestLabelFixtures(t)
+	cleanupTestPhotoCounts(t)
 	t.Run("SaveLabels", func(t *testing.T) {
 		fixture := PhotoFixtures.Get("Photo56")
 		photo := FindPhoto(fixture)
@@ -359,6 +384,12 @@ func TestPhoto_LabelKeywordIndexing(t *testing.T) {
 		require.Greater(t, len(photo.Labels), 0)
 
 		require.NoError(t, Db().Where("photo_id = ?", photo.ID).Delete(&PhotoKeyword{}).Error)
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(&fixture).Error)
+			require.NoError(t, UnscopedDb().Delete(&PhotoKeyword{}, "photo_id = ?", fixture.ID).Error)
+			require.NoError(t, UnscopedDb().Save(PhotoKeywordFixtures.Pointer("35")).Error)
+			require.NoError(t, UnscopedDb().Save(PhotoKeywordFixtures.Pointer("36")).Error)
+		})
 
 		originalKeywords := photo.GetDetails().Keywords
 
@@ -380,6 +411,12 @@ func TestPhoto_LabelKeywordIndexing(t *testing.T) {
 		require.Greater(t, len(photo.Labels), 0)
 
 		require.NoError(t, Db().Where("photo_id = ?", photo.ID).Delete(&PhotoKeyword{}).Error)
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(&fixture).Error)
+			require.NoError(t, UnscopedDb().Delete(&PhotoKeyword{}, "photo_id = ?", fixture.ID).Error)
+			require.NoError(t, UnscopedDb().Save(PhotoKeywordFixtures.Pointer("38")).Error)
+			require.NoError(t, UnscopedDb().Save(PhotoKeywordFixtures.Pointer("39")).Error)
+		})
 
 		originalKeywords := photo.GetDetails().Keywords
 
@@ -496,7 +533,9 @@ func TestPhoto_SetMediaType(t *testing.T) {
 
 // TestPhoto_SaveLabels checks metadata persistence and drains its count-refresh jobs.
 func TestPhoto_SaveLabels(t *testing.T) {
-	t.Cleanup(WaitForAsyncJobs)
+	cleanupTestKeywordFixtures(t)
+	cleanupTestLabelFixtures(t)
+	cleanupTestPhotoCounts(t)
 	t.Run("NewPhoto", func(t *testing.T) {
 		photo := Photo{
 			ID:               11111,
@@ -545,6 +584,11 @@ func TestPhoto_SaveLabels(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(PhotoFixtures.Pointer("19800101_000002_D640C559")).Error)
+			require.NoError(t, UnscopedDb().Delete(&PhotoKeyword{}, "photo_id = ?", m.ID).Error)
+			require.NoError(t, UnscopedDb().Save(PhotoKeywordFixtures.Pointer("3")).Error)
+		})
 	})
 }
 
@@ -741,17 +785,30 @@ func TestPhoto_GetDetails(t *testing.T) {
 		m := Photo{ID: 79550, PhotoUID: "prjwufg1z97rcxff"}
 		result := m.GetDetails()
 		assert.Equal(t, uint(0x136be), result.PhotoID)
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: m.ID}).Error) })
 	})
 }
 
 func TestPhoto_AddLabels(t *testing.T) {
+	cleanupTestLabelFixtures(t)
 	resetLabel := func(t *testing.T, photoName, labelName, src string, uncertainty int) {
 		t.Helper()
 		photo := PhotoFixtures.Get(photoName)
 		label := LabelFixtures.Get(labelName)
+		var pl PhotoLabel
+		assert.NoError(t, UnscopedDb().Model(&PhotoLabel{}).
+			Where("photo_id = ? AND label_id = ?", photo.ID, label.ID).
+			First(&pl).
+			Error)
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Model(&PhotoLabel{}).
+				Where("photo_id = ? AND label_id = ?", photo.ID, label.ID).
+				UpdateColumns(Values{"uncertainty": pl.Uncertainty, "label_src": pl.LabelSrc, "topicality": pl.Topicality}).Error)
+		})
 		assert.NoError(t, UnscopedDb().Model(&PhotoLabel{}).
 			Where("photo_id = ? AND label_id = ?", photo.ID, label.ID).
 			UpdateColumns(Values{"uncertainty": uncertainty, "label_src": src}).Error)
+		FlushCachedPhotoLabel(&pl)
 	}
 
 	t.Run("Add", func(t *testing.T) {
@@ -760,14 +817,27 @@ func TestPhoto_AddLabels(t *testing.T) {
 		len1 := len(m.Labels)
 		m.AddLabels(classifyLabels)
 		assert.Greater(t, len(m.Labels), len1)
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&PhotoLabel{}, "label_id in (select id from labels where label_slug in ('cactus','plant'))").Error)
+			require.NoError(t, UnscopedDb().Delete(&Category{}, "label_id in (select id from labels where label_slug in ('cactus','plant'))").Error)
+			require.NoError(t, UnscopedDb().Delete(&Label{}, "label_slug in ('cactus','plant')").Error)
+		})
 	})
 	t.Run("Update", func(t *testing.T) {
-		m := PhotoFixtures.Get("Photo15")
-		classifyLabels := classify.Labels{{Name: "landscape", Uncertainty: 10, Source: SrcManual, Priority: 5, Categories: []string{"plant"}}}
+		photoName := "Photo15"
+		labelName := "landscape"
+		resetLabel(t, photoName, labelName, SrcImage, 20)
+		m := PhotoFixtures.Get(photoName)
+		classifyLabels := classify.Labels{{Name: labelName, Uncertainty: 10, Source: SrcManual, Priority: 5, Categories: []string{"plant"}}}
 		assert.Equal(t, 20, m.Labels[0].Uncertainty)
 		assert.Equal(t, SrcImage, m.Labels[0].LabelSrc)
 		len1 := len(m.Labels)
 		m.AddLabels(classifyLabels)
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(LabelFixtures.Pointer(labelName)).Error)
+			require.NoError(t, UnscopedDb().Delete(&Category{}, "label_id in (select id from labels where label_slug in ('plant', 'landscape'))").Error)
+			require.NoError(t, UnscopedDb().Delete(&Label{}, "label_slug in ('plant')").Error)
+		})
 		assert.Equal(t, len(m.Labels), len1)
 		assert.Equal(t, 10, m.Labels[0].Uncertainty)
 		assert.Equal(t, SrcManual, m.Labels[0].LabelSrc)
@@ -792,6 +862,9 @@ func TestPhoto_AddLabels(t *testing.T) {
 		photoName := "19800101_000002_D640C559"
 		labelName := "flower"
 		resetLabel(t, photoName, labelName, SrcImage, 20)
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(LabelFixtures.Pointer("flower")).Error)
+		})
 
 		photo := PhotoFixtures.Get(photoName)
 		classifyLabels := classify.Labels{{Name: labelName, Uncertainty: 40, Source: SrcOllama}}
@@ -805,8 +878,11 @@ func TestPhoto_AddLabels(t *testing.T) {
 		assert.Equal(t, SrcImage, updated.LabelSrc)
 	})
 	t.Run("StoresTopicality", func(t *testing.T) {
-		photo := PhotoFixtures.Get("Photo15")
-		label := LabelFixtures.Get("landscape")
+		photoName := "Photo15"
+		labelName := "landscape"
+		photo := PhotoFixtures.Get(photoName)
+		label := LabelFixtures.Get(labelName)
+		resetLabel(t, photoName, labelName, SrcImage, 20)
 
 		classifyLabels := classify.Labels{{Name: label.LabelSlug, Uncertainty: 15, Source: SrcManual, Topicality: 55}}
 		photo.AddLabels(classifyLabels)
@@ -821,8 +897,13 @@ func TestPhoto_AddLabels(t *testing.T) {
 		photoName := "Photo01"
 		labelName := "cow"
 		resetLabel(t, photoName, labelName, SrcImage, 20)
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(LabelFixtures.Pointer("cow")).Error)
+		})
 
-		photo := PhotoFixtures.Get(photoName)
+		// photo := PhotoFixtures.Get(photoName)  <-- This caused the test to overwrite the PhotoFixtures map in memory, which broke other tests on go test -count > 1
+		var photo Photo
+		require.NoError(t, Db().Where("id = ?", PhotoFixtures.Get(photoName).ID).First(&photo).Error)
 		classifyLabels := classify.Labels{{Name: labelName, Uncertainty: 15, Source: "OlLaMa"}}
 		photo.AddLabels(classifyLabels)
 
@@ -918,6 +999,10 @@ func TestPhoto_Delete(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Model(&File{}).Where("id = ?", FileFixtures.Get("Photo16.jpg").ID).UpdateColumn("deleted_at", nil).Error)
+			require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", PhotoFixtures.Get("Photo16").ID).UpdateColumn("deleted_at", nil).Error)
+		})
 		assert.Len(t, files, 1)
 	})
 	t.Run("Permanent", func(t *testing.T) {
@@ -926,6 +1011,13 @@ func TestPhoto_Delete(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Create(PhotoFixtures.Pointer("Photo16")).Error)
+			require.NoError(t, UnscopedDb().Create(FileFixtures.Pointer("Photo16.jpg")).Error)
+			ph := LabelFixtures.PhotoLabel(1000016, "landscape", 20, "image")
+			require.NoError(t, UnscopedDb().Create(&ph).Error)
+			RegenerateIndexForPhotoIDs([]uint{FileFixtures.Get("Photo16.jpg").PhotoID})
+		})
 		assert.Len(t, files, 1)
 	})
 	t.Run("Archived", func(t *testing.T) {
@@ -1041,6 +1133,10 @@ func TestPhoto_Create(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 	})
 }
 
@@ -1051,6 +1147,10 @@ func TestPhoto_Save(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 	})
 	t.Run("Error", func(t *testing.T) {
 		photo := Photo{PhotoUID: "ps6sg6be2lvl0yh0"}
@@ -1062,7 +1162,10 @@ func TestPhoto_BeforeSave(t *testing.T) {
 	t.Run("Create", func(t *testing.T) {
 		photo := Photo{PhotoUID: rnd.GenerateUID(PhotoUID), PhotoName: "BeforeSave", OriginalName: "beforeSaveOriginal"}
 		require.NoError(t, photo.Create())
-		t.Cleanup(func() { _ = UnscopedDb().Delete(&photo).Error })
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			_ = UnscopedDb().Delete(&photo).Error
+		})
 
 		found := Photo{}
 		require.NoError(t, UnscopedDb().Where("id = ?", photo.ID).First(&found).Error)
@@ -1072,7 +1175,10 @@ func TestPhoto_BeforeSave(t *testing.T) {
 	t.Run("Save", func(t *testing.T) {
 		photo := Photo{PhotoUID: rnd.GenerateUID(PhotoUID), PhotoName: "BeforeSave", OriginalName: "beforeSaveOriginal"}
 		require.NoError(t, photo.Create())
-		t.Cleanup(func() { _ = UnscopedDb().Delete(&photo).Error })
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			_ = UnscopedDb().Delete(&photo).Error
+		})
 
 		photo.TakenAt = time.Time{}
 		photo.TakenAtLocal = time.Time{}
@@ -1121,6 +1227,10 @@ func TestFindPhoto(t *testing.T) {
 		if err := photo.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		assert.NotNil(t, FindPhoto(photo))
 	})
@@ -1180,6 +1290,10 @@ func TestPhoto_RemoveKeyword(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 		assert.Equal(t, 2, len(photo.Keywords))
 		err = photo.RemoveKeyword("otter")
 		if err != nil {
@@ -1190,6 +1304,7 @@ func TestPhoto_RemoveKeyword(t *testing.T) {
 }
 
 func TestPhoto_UpdateLabels(t *testing.T) {
+	cleanupTestLabelFixtures(t)
 	t.Run("Success", func(t *testing.T) {
 		labelNative := Label{LabelName: "Native", LabelSlug: "native"}
 		var deletedTime = time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -1217,6 +1332,11 @@ func TestPhoto_UpdateLabels(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&PhotoLabel{}, "photo_id = ?", photo.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		p := FindPhoto(photo)
 
@@ -1274,6 +1394,10 @@ func TestPhoto_UpdateSubjectLabels(t *testing.T) {
 	if err := labelEgg.Save(); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		require.NoError(t, UnscopedDb().Delete(&labelBird).Error)
+		require.NoError(t, UnscopedDb().Delete(&labelEgg).Error)
+	})
 
 	t.Run(`Success`, func(t *testing.T) {
 		details := &Details{Subject: "cow, egg, bird", SubjectSrc: SrcMeta}
@@ -1282,6 +1406,11 @@ func TestPhoto_UpdateSubjectLabels(t *testing.T) {
 		if err := photo.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&PhotoLabel{}, "photo_id = ?", photo.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		p := FindPhoto(photo)
 
@@ -1303,6 +1432,11 @@ func TestPhoto_UpdateSubjectLabels(t *testing.T) {
 		if err := photo.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&PhotoLabel{}, "photo_id = ?", photo.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		p := FindPhoto(photo)
 
@@ -1331,6 +1465,10 @@ func TestPhoto_UpdateKeywordLabels(t *testing.T) {
 	if err := labelOtter.Save(); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		require.NoError(t, UnscopedDb().Delete(&labelSnake).Error)
+		require.NoError(t, UnscopedDb().Delete(&labelOtter).Error)
+	})
 
 	t.Run("Success", func(t *testing.T) {
 		details := &Details{Keywords: "cow, flower, snake, otter", KeywordsSrc: SrcAuto}
@@ -1339,6 +1477,11 @@ func TestPhoto_UpdateKeywordLabels(t *testing.T) {
 		if err := photo.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&PhotoLabel{}, "photo_id = ?", photo.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		p := FindPhoto(photo)
 
@@ -1360,6 +1503,11 @@ func TestPhoto_UpdateKeywordLabels(t *testing.T) {
 		if err := photo.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&PhotoLabel{}, "photo_id = ?", photo.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		p := FindPhoto(photo)
 
@@ -1443,6 +1591,11 @@ func TestPhoto_Updates(t *testing.T) {
 		if err := photo.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&PhotoLabel{}, "photo_id = ?", photo.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		assert.Equal(t, "InitialName", photo.PhotoName)
 		assert.Equal(t, "bcss", photo.PhotoCaption)
@@ -1464,6 +1617,11 @@ func TestPhoto_SetFavorite(t *testing.T) {
 		if err := photo.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&PhotoLabel{}, "photo_id = ?", photo.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		if err := photo.SetFavorite(false); err != nil {
 			t.Fatal(err)
@@ -1477,6 +1635,11 @@ func TestPhoto_SetFavorite(t *testing.T) {
 		if err := photo.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&PhotoLabel{}, "photo_id = ?", photo.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		if err := photo.SetFavorite(true); err != nil {
 			t.Fatal(err)
@@ -1504,12 +1667,18 @@ func TestPhoto_SetStack(t *testing.T) {
 }
 
 func TestPhoto_Approve(t *testing.T) {
+	cleanupTestPhotoCounts(t)
 	t.Run("Quality4", func(t *testing.T) {
 		photo := Photo{PhotoQuality: 4}
 
 		if err := photo.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&PhotoLabel{}, "photo_id = ?", photo.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		if err := photo.Approve(); err != nil {
 			t.Fatal(err)
@@ -1523,6 +1692,11 @@ func TestPhoto_Approve(t *testing.T) {
 		if err := photo.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&PhotoLabel{}, "photo_id = ?", photo.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		assert.False(t, photo.Approved())
 
@@ -1671,6 +1845,11 @@ func TestPhoto_FirstOrCreate(t *testing.T) {
 		if err := photo.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&PhotoLabel{}, "photo_id = ?", photo.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		assert.NotNil(t, FindPhoto(photo))
 		assert.Nil(t, FindPhoto(Photo{PhotoUID: initialUID}))
@@ -1686,6 +1865,11 @@ func TestPhoto_FirstOrCreate(t *testing.T) {
 		photo := Photo{PhotoUID: initialUID, PhotoName: "Light2", OriginalName: "lightBlub2.jpg"}
 
 		assert.Nil(t, FindPhoto(photo))
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&PhotoLabel{}, "photo_id = ?", photo.ID).Error)
+			require.NoError(t, UnscopedDb().Delete(&Details{PhotoID: photo.ID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		if created := photo.FirstOrCreate(); created == nil {
 			t.Fatal("created must not be nil")
