@@ -638,8 +638,8 @@ describe("component/upload/dialog", () => {
       expect($notify.success).toHaveBeenCalledWith("Upload complete");
     });
 
-    it("offers a retry for 500 and 507", async () => {
-      for (const status of [500, 507]) {
+    it("offers a retry for 500, 507 and proxy timeouts", async () => {
+      for (const status of [500, 502, 504, 507]) {
         $api.put.mockRejectedValueOnce({ response: { status } });
         await upload();
         expect(wrapper.vm.retryable).toBe(true);

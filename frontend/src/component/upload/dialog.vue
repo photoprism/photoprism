@@ -494,7 +494,7 @@ export default {
       });
     },
     // processUpload asks the server to import the files uploaded with the current token. If the import
-    // did not run or complete, the files stay staged, so the token is kept and the user can retry.
+    // did not run or complete, or a proxy timed out, the files may still be staged, so the token is kept.
     processUpload() {
       const userUid = this.$session.getUserUID();
       const token = this.token;
@@ -522,7 +522,7 @@ export default {
 
           if (token !== this.token) {
             return;
-          } else if ([500, 503, 507].includes(status)) {
+          } else if ([500, 502, 503, 504, 507].includes(status)) {
             this.busy = false;
             this.indexing = false;
             this.failed = true;
