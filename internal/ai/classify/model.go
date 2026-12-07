@@ -9,7 +9,6 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"runtime"
 	"runtime/debug"
 	"sort"
 	"strings"
@@ -20,6 +19,7 @@ import (
 	"github.com/photoprism/photoprism/internal/ai/onnx"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/env"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/scheme"
 	"github.com/photoprism/photoprism/pkg/media"
@@ -345,7 +345,7 @@ func (m *Model) loadModel() error {
 
 	settings := onnx.SessionSettings{
 		Provider:       m.provider,
-		IntraOpThreads: max(runtime.NumCPU()/2, 1),
+		IntraOpThreads: max(env.CPUs()/2, 1),
 		InterOpThreads: 1,
 	}
 

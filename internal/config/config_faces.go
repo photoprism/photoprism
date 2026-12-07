@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
-	"runtime"
 	"slices"
 
 	"gopkg.in/yaml.v2"
@@ -17,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/env"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
@@ -281,7 +281,7 @@ func (c *Config) FaceEngineModelPath() string {
 // FaceDetectorThreads returns the intra-op thread count of the shared face detection session.
 //
 // Concurrent detections share this pool and each calling worker computes as well. The automatic value
-// divides the cores by the indexing workers, which adds little CPU when all of them detect at once and still
+// divides the usable CPUs by the indexing workers, which adds little CPU when all of them detect at once and still
 // gives a detection running alone several threads.
 func (c *Config) FaceDetectorThreads() int {
 	if c == nil {
@@ -290,7 +290,7 @@ func (c *Config) FaceDetectorThreads() int {
 		return threads
 	}
 
-	return max(runtime.NumCPU()/max(c.IndexWorkers(), 1), 1)
+	return max(env.CPUs()/max(c.IndexWorkers(), 1), 1)
 }
 
 // ConfigureFaceDetector loads the detection engine for the detector in force, applying the
@@ -1141,7 +1141,7 @@ func (c *Config) FaceModelDims() int {
 // FaceModelThreads returns the intra-op thread count of the shared face embedding session.
 //
 // Embeddings run concurrently on that one session and share its pool; unlike the detector
-// default, half the cores is not divided among the indexing workers.
+// default, half the usable CPUs are not divided among the indexing workers.
 func (c *Config) FaceModelThreads() int {
 	if c == nil {
 		return 1
@@ -1149,7 +1149,7 @@ func (c *Config) FaceModelThreads() int {
 		return threads
 	}
 
-	return max(runtime.NumCPU()/2, 1)
+	return max(env.CPUs()/2, 1)
 }
 
 // FaceMatchDist returns the offset distance when matching faces with clusters.

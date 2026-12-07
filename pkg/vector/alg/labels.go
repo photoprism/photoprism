@@ -2,8 +2,9 @@ package alg
 
 import (
 	"math"
-	"runtime"
 	"sync"
+
+	"github.com/photoprism/photoprism/pkg/env"
 )
 
 // Noise is the label of a point that no cluster contains.
@@ -58,7 +59,7 @@ func numCPU(workers int) int {
 		return workers
 	}
 
-	return max(1, runtime.NumCPU())
+	return max(1, env.CPUs())
 }
 
 // parallelRows runs fn for every index below n, spread over the given number of workers.

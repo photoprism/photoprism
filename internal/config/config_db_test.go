@@ -545,6 +545,14 @@ func TestConfig_DatabaseConns(t *testing.T) {
 
 	c.options.DatabaseConns = 3000
 	assert.Equal(t, 1024, c.DatabaseConns())
+
+	t.Run("CpuQuota", func(t *testing.T) {
+		pinMaxProcs(t, 4)
+		c.options.DatabaseConns = 0
+		c.options.DatabaseConnsIdle = 0
+		assert.Equal(t, 24, c.DatabaseConns())
+		assert.Equal(t, 12, c.DatabaseConnsIdle())
+	})
 }
 
 func TestConfig_DatabaseConnsIdle(t *testing.T) {

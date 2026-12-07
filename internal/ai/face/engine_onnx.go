@@ -8,7 +8,6 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"runtime"
 	"sort"
 	"sync"
 
@@ -17,6 +16,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/ai/onnx"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/env"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -152,7 +152,7 @@ func NewONNXEngine(opts ONNXOptions) (DetectionEngine, error) {
 
 	threads := opts.Threads
 	if threads == 0 {
-		threads = max(runtime.NumCPU()/2, 1)
+		threads = max(env.CPUs()/2, 1)
 	}
 
 	settings := onnx.SessionSettings{

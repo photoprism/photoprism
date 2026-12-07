@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/ai/onnx"
+	"github.com/photoprism/photoprism/pkg/env"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -297,7 +298,7 @@ func TestModelSessionProvider(t *testing.T) {
 		assert.Equal(t, applied.Provider != onnx.ProviderCPU, model.cpuFallback != nil)
 
 		if model.cpuFallback != nil {
-			expected := onnx.SessionSettings{Provider: onnx.ProviderCPU, IntraOpThreads: max(runtime.NumCPU()/2, 1), InterOpThreads: 1}
+			expected := onnx.SessionSettings{Provider: onnx.ProviderCPU, IntraOpThreads: max(env.CPUs()/2, 1), InterOpThreads: 1}
 			assert.Equal(t, expected, model.cpuFallback.Settings())
 			assert.Same(t, model.meta, model.cpuFallback.Info())
 		}

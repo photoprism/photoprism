@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image"
 	"os"
-	"runtime"
 	"sync"
 
 	onnxruntime "github.com/yalue/onnxruntime_go"
@@ -12,6 +11,7 @@ import (
 	"github.com/photoprism/photoprism/internal/ai/onnx"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/env"
 )
 
 // onnxEmbedder generates face embeddings with an ONNX Runtime session. The preprocessing
@@ -66,7 +66,7 @@ func NewONNXEmbedder(settings EmbedderSettings) (Embedder, error) {
 	threads := settings.Threads
 
 	if threads <= 0 {
-		threads = max(runtime.NumCPU()/2, 1)
+		threads = max(env.CPUs()/2, 1)
 	}
 
 	sessionSettings := onnx.SessionSettings{
