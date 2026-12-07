@@ -3,6 +3,8 @@ package mcp
 import (
 	"context"
 	"fmt"
+	"reflect"
+	"slices"
 	"sync"
 
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -30,6 +32,13 @@ type ToolAccess struct {
 	Scope string
 	// Static marks reference data that the public and stdio servers may offer.
 	Static bool
+	// Details lists further scopes that change what the tool returns.
+	Details []string
+}
+
+// Scopes returns the token scopes that decide whether and what the tool answers.
+func (a ToolAccess) Scopes() []string {
+	return append(a.TokenScopes(), a.Details...)
 }
 
 // TokenScope returns the token scope the call needs besides mcp.
@@ -69,19 +78,20 @@ func declareTool(name string, access ToolAccess) {
 	toolAccessMu.Lock()
 	defer toolAccessMu.Unlock()
 
-	if found, ok := toolAccess[name]; ok && found != access {
+	if found, ok := toolAccess[name]; ok && !reflect.DeepEqual(found, access) {
 		panic(fmt.Sprintf("mcp: tool %s is already declared with other access", name))
 	}
 
 	toolAccess[name] = access
 }
 
-// ToolDeclaration returns the declaration of a registered tool.
+// ToolDeclaration returns a copy of the declaration of a registered tool.
 func ToolDeclaration(name string) (ToolAccess, bool) {
 	toolAccessMu.RLock()
 	defer toolAccessMu.RUnlock()
 
 	access, ok := toolAccess[name]
+	access.Details = slices.Clone(access.Details)
 
 	return access, ok
 }

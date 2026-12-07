@@ -9,6 +9,7 @@ import (
 	"github.com/photoprism/photoprism/pkg/authn"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestUser(t *testing.T) {
@@ -137,6 +138,15 @@ func TestUser_MCPSetting(t *testing.T) {
 	for in, out := range map[int]int{-9: -1, -1: -1, 0: 0, 1: 1, 2: 1} {
 		f := &User{MCP: in}
 		assert.Equal(t, out, f.MCPSetting(), in)
+	}
+}
+
+func TestNewUserFromCli_AuthIssuer(t *testing.T) {
+	for _, issuer := range []string{"https://keycloak.localssl.dev/realms/master", "https://accounts.google.com", "https://portal.photoprism.berlin/"} {
+		set := flag.NewFlagSet("users mod", flag.ContinueOnError)
+		_ = set.String("auth-issuer", "", "")
+		require.NoError(t, set.Parse([]string{"--auth-issuer=" + issuer}))
+		assert.Equal(t, issuer, NewUserFromCli(cli.NewContext(cli.NewApp(), set, nil)).AuthIssuer)
 	}
 }
 

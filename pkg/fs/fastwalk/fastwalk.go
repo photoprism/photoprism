@@ -10,8 +10,9 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"runtime"
 	"sync"
+
+	"github.com/photoprism/photoprism/pkg/env"
 )
 
 // ErrTraverseLink is used as a return value from WalkFuncs to indicate that the
@@ -55,7 +56,7 @@ func Walk(root string, walkFn func(path string, mode os.FileMode) error) error {
 	// advantage of that. Hopefully most are in cache. Maybe 4 is
 	// even too low of a minimum. Profile more.
 	numWorkers := 4
-	if n := runtime.NumCPU(); n > numWorkers {
+	if n := env.CPUs(); n > numWorkers {
 		numWorkers = n
 	}
 

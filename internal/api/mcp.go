@@ -91,8 +91,7 @@ func ServeMCP(router *gin.RouterGroup) {
 
 	// Streamable HTTP handler with warn-level logging and an explicit CrossOriginProtection,
 	// which go-sdk does not enable implicitly. The option is deprecated in favor of wrapping
-	// the handler and is still honored as of go-sdk v1.8.0, so an upgrade has to confirm the
-	// check still runs rather than assume it.
+	// the handler; TestServeMCP/CrossOriginRefused fails if an upgrade stops honoring it.
 	handler := sdkmcp.NewStreamableHTTPHandler(
 		func(r *http.Request) *sdkmcp.Server {
 			if conf.Public() {

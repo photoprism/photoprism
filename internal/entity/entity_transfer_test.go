@@ -802,6 +802,10 @@ func TestOtherConnections(t *testing.T) {
 func TestUserNameCollisions(t *testing.T) {
 	for _, driver := range []string{dsn.DriverSQLite3, dsn.DriverMySQL, dsn.DriverPostgres} {
 		t.Run(driver, func(t *testing.T) {
+			if testing.Short() && driver != dsn.DriverSQLite3 {
+				t.Skip("skipping test in short mode: migrates a schema on a database server")
+			}
+
 			db := transferTestTarget(t, driver)
 
 			count, err := UserNameCollisions(db)

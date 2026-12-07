@@ -23,6 +23,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/mcp"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -514,6 +515,23 @@ func TestOAuthAppToken_Rechecks(t *testing.T) {
 		r = postTokenForm(app, "/api/v1/oauth/token", url.Values{"grant_type": {"refresh_token"}, "client_id": {client.ClientUID}, "refresh_token": {refreshToken}}, "", "")
 		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
 		assert.Equal(t, "mcp", gjson.Get(r.Body.String(), "scope").String())
+	})
+	t.Run("RefreshKeepsApprovedScopes", func(t *testing.T) {
+		app, router, conf, client := prepareAppTokenTest(t)
+		require.NoError(t, client.SetScope("mcp photos videos").Save())
+		_, refreshToken := tokenPair(t, app, router, conf, client)
+
+		// A grant keeps the scopes the user approved, including those no MCP tool declares.
+		require.False(t, mcp.ScopeUsed("videos"))
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Grant{}).Where("client_id = ?", client.ClientUID).UpdateColumn("scope", "mcp photos videos").Error)
+
+		r := postTokenForm(app, "/api/v1/oauth/token", url.Values{"grant_type": {"refresh_token"}, "client_id": {client.ClientUID}, "refresh_token": {refreshToken}}, "", "")
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		assert.Equal(t, "mcp photos videos", gjson.Get(r.Body.String(), "scope").String())
+
+		sess, err := entity.FindAnySession(rnd.SessionID(gjson.Get(r.Body.String(), "access_token").String()))
+		require.NoError(t, err)
+		assert.Equal(t, "mcp photos videos", sess.AuthScope)
 	})
 	t.Run("RefreshRefusedUserKeepsGrant", func(t *testing.T) {
 		app, router, conf, client := prepareAppTokenTest(t)

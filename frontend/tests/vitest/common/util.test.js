@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import "../fixtures";
 import $util from "common/util";
 import { tokenRegexp, tokenLength } from "common/util";
@@ -229,6 +229,37 @@ describe("common/util", () => {
     const result = $util.encodeHTML("Alice & Bob > < 'Carol'");
     expect(result).toBe("Alice &amp; Bob &gt; &lt; &apos;Carol&apos;");
   });
+  it("should end a link before escaped markup", () => {
+    expect($util.encodeHTML(`raw <a href="https://example.org/raw">raw anchor</a>`)).toBe(
+      `raw &lt;a href=&quot;<a href="https://example.org/raw" target="_blank" rel="noopener noreferrer" dir="ltr">https://example.org/raw</a>&quot;&gt;raw anchor&lt;/a&gt;`
+    );
+    expect($util.encodeHTML(`see https://example.org/a<b`)).toBe(
+      `see <a href="https://example.org/a" target="_blank" rel="noopener noreferrer" dir="ltr">https://example.org/a</a>&lt;b`
+    );
+    expect($util.encodeHTML(`<https://example.org/a>`)).toBe(
+      `&lt;<a href="https://example.org/a" target="_blank" rel="noopener noreferrer" dir="ltr">https://example.org/a</a>&gt;`
+    );
+  });
+  it.each([
+    ["https://example.org", "https://example.org"],
+    ["https://example.org/a/b-c_d.html", "https://example.org/a/b-c_d.html"],
+    ["https://example.org/a&b", "https://example.org/a&amp;b"],
+    ["https://example.org/a;b=1", "https://example.org/a;b=1"],
+    ["https://example.org/a#top", "https://example.org/a#top"],
+    ["https://example.org/(a)", "https://example.org/(a)"],
+    ["https://en.wikipedia.org/wiki/Ender's_Game", "https://en.wikipedia.org/wiki/Ender&apos;s_Game"],
+    ["https://example.org/a.", "https://example.org/a."],
+  ])("should link %s as before", (url, text) => {
+    const href = text.replace(/&amp;/g, "&");
+    expect($util.encodeHTML(`go to ${url}, then`)).toBe(
+      `go to <a href="${href}" target="_blank" rel="noopener noreferrer" dir="ltr">${text}</a>, then`
+    );
+  });
+  it("should strip the query of a link as before", () => {
+    expect($util.encodeHTML("see https://example.org/a?x=1&y=2 now")).toBe(
+      `see <a href="https://example.org/a" target="_blank" rel="noopener noreferrer" dir="ltr">https://example.org/a</a> now`
+    );
+  });
   it("should encode link", () => {
     const result = $util.encodeHTML("Try this: https://photoswipe.com/options/?foo=bar&bar=baz. It's a link!");
     expect(result).toBe(
@@ -241,6 +272,13 @@ describe("common/util", () => {
     );
 
     expect(result).toBe(`<p>Hello <strong>there</strong>  <a href="https://example.com" target="_blank" rel="noopener noreferrer">link</a></p>`);
+  });
+  it("should set rel on every sanitized link", () => {
+    for (const attribs of [`target="named" rel="opener"`, ``, `rel="nofollow"`]) {
+      const result = $util.sanitizeHtml(`<a href="https://example.com" ${attribs}>link</a>`);
+      expect(result, attribs).toContain(`rel="noopener noreferrer"`);
+      expect(result, attribs).not.toMatch(/rel="(opener|nofollow)"/);
+    }
   });
   it("should generate tokens reliably", () => {
     const tokens = new Set();
@@ -512,6 +550,27 @@ describe("common/util", () => {
     it("returns 0 when no settings or animation value is available", () => {
       expect($util.mapAnimateDuration(undefined)).toBe(0);
       expect($util.mapAnimateDuration({})).toBe(0);
+    });
+  });
+  describe("openExternalUrl", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+    it("opens the URL in a new tab without opener or referrer", () => {
+      const focus = vi.fn();
+      const open = vi.spyOn(window, "open").mockReturnValue({ focus });
+      $util.openExternalUrl("https://example.com/legal");
+      expect(open).toHaveBeenCalledWith("https://example.com/legal", "_blank", "noopener,noreferrer");
+      expect(focus).toHaveBeenCalled();
+    });
+    it("ignores a blocked popup", () => {
+      vi.spyOn(window, "open").mockReturnValue(null);
+      expect(() => $util.openExternalUrl("https://example.com/legal")).not.toThrow();
+    });
+    it("ignores an empty URL", () => {
+      const open = vi.spyOn(window, "open");
+      $util.openExternalUrl("");
+      expect(open).not.toHaveBeenCalled();
     });
   });
 });

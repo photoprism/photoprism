@@ -328,6 +328,7 @@ func TestSessionConfig_WithFallback(t *testing.T) {
 
 		assert.Equal(t, 2, calls)
 		assert.Equal(t, ProviderCPU, cfg.Provider)
+		assertSpinningDisabled(t, cfg.Options)
 
 		entry := hook.LastEntry()
 		require.NotNil(t, entry)

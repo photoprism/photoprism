@@ -1,9 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createVuetify } from "vuetify";
 import { VDateInput } from "vuetify/components/VDateInput";
 import { en } from "vuetify/locale";
 import { DateLocales, Messages, Options, VuetifyLocale } from "../../src/locales";
+import { $config } from "app/session";
 
 // Vuetify messages left in English because the UI does not render the components that use them.
 const untranslatedPaths = [
@@ -62,6 +63,14 @@ describe("locales DateLocales", () => {
     expect(DateLocales("zh_TW")).toEqual({ zh_TW: "zh-TW" });
     expect(DateLocales("ckb_IQ")).toEqual({ ckb_IQ: "ckb-IQ" });
   });
+  it("should map a locale to its date locale in another language", () => {
+    expect(DateLocales("ckb", "ar")).toEqual({ ckb: "ar" });
+    expect(DateLocales("ckb_IQ", "ar")).toEqual({ ckb_IQ: "ar" });
+    expect(DateLocales("pt_BR", "pt")).toEqual({ pt_BR: "pt-BR" });
+    expect(DateLocales("de", "de")).toEqual({});
+    expect(DateLocales("ckb", "ckb")).toEqual({});
+    expect(dateAdapter("ckb", { locale: DateLocales("ckb", "ar") }).locale).toBe("ar");
+  });
   it("should keep the Vuetify defaults for other locales", () => {
     for (const locale of ["en", "de", "ar", "ckb", "ku", "zh", "", undefined, null, 12, "__proto__", "constructor"]) {
       expect(DateLocales(locale)).toEqual({});
@@ -112,6 +121,19 @@ describe("locales DateLocales", () => {
     expect(dateAdapter("pt_BR", { locale: DateLocales("pt_BR") }).startOfWeek(day).getDay()).toBe(0);
     expect(dateAdapter("zh_TW", { locale: DateLocales("zh_TW") }).startOfWeek(day).getDay()).toBe(0);
     expect(dateAdapter("de", { locale: DateLocales("de") }).startOfWeek(day).getDay()).toBe(1);
+  });
+  it("should use the current locale and its date locale by default", () => {
+    const language = vi.spyOn($config, "getLanguageLocale").mockReturnValue("ckb");
+    const date = vi.spyOn($config, "getDateLocale").mockReturnValue("ar");
+    try {
+      const options = VuetifyLocale();
+      expect(options.locale.locale).toBe("ckb");
+      expect(options.date).toEqual({ locale: { ckb: "ar" } });
+      expect(createVuetify(options).date.instance.locale).toBe("ar");
+    } finally {
+      language.mockRestore();
+      date.mockRestore();
+    }
   });
   it("should build the Vuetify locale and date options from one locale", () => {
     const options = VuetifyLocale("pt_BR");

@@ -16,6 +16,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/thumb/crop"
+	"github.com/photoprism/photoprism/pkg/clean"
 )
 
 func TestMarker_SameEmbeddingModel(t *testing.T) {
@@ -1527,5 +1528,24 @@ func TestMarker_CropArea(t *testing.T) {
 		m := Marker{}
 
 		assert.Zero(t, m.CropArea().W)
+	})
+}
+
+func TestMarker_UpdateFile(t *testing.T) {
+	t.Run("CropName", func(t *testing.T) {
+		m := Marker{X: 0.1, Y: 0.2, W: 0.3, H: 0.4}
+		m.UpdateFile(&File{FileUID: "fs6sg6bw45bn0004", FileHash: "2cad9168fa6acc5c5c2965ddf6ec465ca42fd818"})
+		assert.Equal(t, "fs6sg6bw45bn0004", m.FileUID)
+
+		// The thumb is a full crop name that the thumbnail API accepts.
+		hash, area := crop.ParseThumb(m.Thumb)
+		assert.Equal(t, "2cad9168fa6acc5c5c2965ddf6ec465ca42fd818", hash)
+		assert.Equal(t, crop.NewArea("crop", m.X, m.Y, m.W, m.H).String(), area)
+		assert.Equal(t, m.Thumb, clean.ThumbCrop(m.Thumb))
+	})
+	t.Run("SameHash", func(t *testing.T) {
+		m := Marker{FileUID: "fs6sg6bw45bn0004", Thumb: "2cad9168fa6acc5c5c2965ddf6ec465ca42fd818-016014058037"}
+		m.UpdateFile(&File{FileUID: "fs6sg6bw45bn0004", FileHash: "2cad9168fa6acc5c5c2965ddf6ec465ca42fd818"})
+		assert.Equal(t, "2cad9168fa6acc5c5c2965ddf6ec465ca42fd818-016014058037", m.Thumb)
 	})
 }

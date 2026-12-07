@@ -165,3 +165,15 @@ func TestNoScoreThreshold(t *testing.T) {
 	assert.Negative(t, NoScoreThreshold)
 	assert.NotEqual(t, ScoreThresholdDefault, NoScoreThreshold)
 }
+
+func TestScoreThreshold(t *testing.T) {
+	restore := ScoreThreshold()
+	t.Cleanup(func() { SetScoreThreshold(restore) })
+
+	SetScoreThreshold(55.5)
+	assert.Equal(t, 55.5, ScoreThreshold())
+	SetScoreThreshold(NoScoreThreshold)
+	assert.Equal(t, NoScoreThreshold, ScoreThreshold())
+	SetScoreThreshold(ScoreThresholdDefault)
+	assert.Equal(t, ScoreThresholdDefault, ScoreThreshold())
+}

@@ -127,7 +127,7 @@ func previewOutOfScope(sess *entity.Session, resources acl.Resources) bool {
 // call InvalidDownloadToken and DownloadSession separately.
 func AuthDownload(c *gin.Context, resources acl.Resources) (sess *entity.Session, valid bool) {
 	if sess = DownloadSession(c); sess != nil {
-		if downloadNotAdmitted(c, sess) {
+		if downloadNotAdmitted(c, sess) || downloadRoleDenied(c, sess, resources) {
 			event.AuditWarn([]string{ClientIP(c), "session %s", "download %s", status.Denied}, sess.RefID, resources.String())
 			return nil, false
 		}
@@ -155,7 +155,7 @@ func AuthDownload(c *gin.Context, resources acl.Resources) (sess *entity.Session
 
 // downloadOutOfScope reports whether the session's authorization scope excludes downloading every one of
 // the resources. A session pre-authorized by its request header is exempt: resolveDownloadSession admits
-// one only after authAnyJWT has matched the token scope against full file access.
+// only a cluster JWT whose scope and the instance's JWT scope allow-list both permit downloading files.
 func downloadOutOfScope(c *gin.Context, sess *entity.Session, resources acl.Resources) bool {
 	if !sess.HasScope() || headerAuthorizedDownload(c) {
 		return false
@@ -163,6 +163,22 @@ func downloadOutOfScope(c *gin.Context, sess *entity.Session, resources acl.Reso
 
 	for _, resource := range resources {
 		if sess.ValidateScope(resource, acl.Permissions{acl.ActionDownload}) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// downloadRoleDenied reports whether the session is granted the download permission on none of the resources,
+// evaluating the client role and the account's role. A session pre-authorized by its request header is exempt.
+func downloadRoleDenied(c *gin.Context, sess *entity.Session, resources acl.Resources) bool {
+	if headerAuthorizedDownload(c) {
+		return false
+	}
+
+	for _, resource := range resources {
+		if sess.Grants(resource, acl.ActionDownload) {
 			return false
 		}
 	}
@@ -194,8 +210,13 @@ func downloadNotAdmitted(c *gin.Context, sess *entity.Session) bool {
 
 	u := sess.GetUser()
 
-	// A client session additionally requires an owner that permits client access, as AuthAny requires.
-	return u.IsUnknown() || u.IsDisabled() || sess.IsClient() && u.DenyClientAccess()
+	// Sessions without an account were admitted above. A client session of an account requires an owner that
+	// permits client access, and any other session an account that may sign in.
+	if sess.IsClient() {
+		return u.IsUnknown() || u.IsDisabled() || u.DenyClientAccess()
+	}
+
+	return u.IsUnknown() || u.IsDisabled() || u.DenyLoginSession(get.Config().Public())
 }
 
 // InvalidDownloadToken checks if the request is not authorized to download any of the resources. It is a
@@ -256,8 +277,8 @@ func resolveDownloadSession(c *gin.Context) *entity.Session {
 	}
 
 	// The Portal authorizes a download with its cluster JWT in a request header (a transient JWT session
-	// can't back a "?t=" token). Restricted to JWTs (authAnyJWT rejects non-JWT tokens) granting access to
-	// all files, so only a trusted full-access principal qualifies; every other client presents a "?t=".
+	// can't back a "?t=" token). Only JWTs qualify (authAnyJWT rejects other tokens), and their scope and the
+	// instance allow-list must permit downloading files; every other client presents a "?t=".
 	if AuthToken(c) != "" {
 		if s := authAnyJWT(c, ClientIP(c), AuthToken(c), acl.ResourceFiles, acl.Permissions{acl.ActionDownload, acl.AccessAll}); s != nil && s.Valid() {
 			c.Set(downloadHeaderAuthKey, true)
@@ -265,7 +286,7 @@ func resolveDownloadSession(c *gin.Context) *entity.Session {
 		} else if limiter.Auth.Reject(ClientIP(c)) {
 			c.Set(downloadRateLimitedKey, true)
 		}
-		// Not an all-photos cluster JWT: fall through to the "?t=" token path so a non-JWT header (a
+		// Not a cluster JWT for files: fall through to the "?t=" token path so a non-JWT header (a
 		// client that also sends a bearer) does not shadow a valid download token.
 	}
 

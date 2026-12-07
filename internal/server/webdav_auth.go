@@ -51,30 +51,21 @@ func setWebDAVUser(c *gin.Context, user *entity.User, sess *entity.Session) {
 	c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), webDAVManagedWriteKey{}, allowed))
 }
 
-// WebDAVAuth authenticates users and checks WebDAV admission.
+// WebDAVAuth authenticates users and checks the WebDAV permissions the request method needs.
 func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 	// Helper function that extracts the login information from the request headers.
-	var basicAuth = func(c *gin.Context) (username, password, cacheKey string, authorized bool) {
+	var basicAuth = func(c *gin.Context) (username, password, cacheKey string, cached *entity.User) {
 		// Extract credentials from the HTTP request headers.
 		username, password, cacheKey = header.BasicAuth(c)
 
 		// Fail if the username or password is empty, as
 		// this is not allowed under any circumstances.
 		if username == "" || password == "" || cacheKey == "" {
-			return username, password, "", false
+			return username, password, "", nil
 		}
 
-		// To improve performance, check the cache for already authorized users.
-		if user := entity.CachedWebDAVUser(cacheKey); user != nil {
-			// Add user to request context and return to signal successful authentication.
-			setWebDAVUser(c, user, nil)
-			// Credentials have already been authorized within the one-minute cache lifetime.
-			return username, password, cacheKey, true
-		} else {
-			// Credentials found, but not pre-authorized. If successful, the
-			// authorization will be cached for the next request.
-			return username, password, cacheKey, false
-		}
+		// Return the account if the credentials have been authenticated within the one-minute cache lifetime.
+		return username, password, cacheKey, entity.CachedWebDAVUser(cacheKey)
 	}
 
 	// Authentication handler that is called before WebDAV requests are processed.
@@ -109,10 +100,16 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 		}
 
 		// Get basic authentication credentials, if any.
-		username, password, cacheKey, authorized := basicAuth(c)
+		username, password, cacheKey, cachedUser := basicAuth(c)
 
-		// Allow requests from already authorized users to be processed.
-		if authorized {
+		// Allow requests from already authenticated accounts whose role permits the method.
+		if cachedUser != nil {
+			if webDAVAccountPermits(cachedUser, c.Request.Method) {
+				setWebDAVUser(c, cachedUser, nil)
+			} else {
+				webDAVAbortMethodDenied(c, clientIp, username)
+			}
+
 			return
 		}
 
@@ -264,6 +261,12 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 			// Cache authentication to improve performance.
 			entity.CacheWebDAVUser(cacheKey, user, generation)
 
+			// Refuse methods the account's role does not permit.
+			if !webDAVAccountPermits(user, c.Request.Method) {
+				webDAVAbortMethodDenied(c, clientIp, username)
+				return
+			}
+
 			// Add user to request context and return to signal successful authentication.
 			setWebDAVUser(c, user, nil)
 			return
@@ -272,6 +275,17 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 		// Request authentication.
 		WebDAVAbortUnauthorized(c)
 	}
+}
+
+// webDAVAccountPermits reports whether the account's role grants the WebDAV permissions the request method needs.
+func webDAVAccountPermits(user *entity.User, method string) bool {
+	return user != nil && WebDAVRolePermits(acl.ResourceWebDAV, user.AclRole(), method)
+}
+
+// webDAVAbortMethodDenied logs and answers a request whose method the authenticated account may not use.
+func webDAVAbortMethodDenied(c *gin.Context, clientIp, username string) {
+	event.AuditWarn([]string{clientIp, "webdav", "%s as %s", status.Denied}, clean.Log(c.Request.Method), clean.LogQuote(username))
+	c.AbortWithStatus(http.StatusForbidden)
 }
 
 // WebDAVAbortUnauthorized aborts the request with the status unauthorized and requests authentication.

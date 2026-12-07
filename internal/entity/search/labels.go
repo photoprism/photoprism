@@ -12,10 +12,10 @@ import (
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
-// LabelsPublicOnly reports whether the session may see public labels only, because its user role may not see
-// private content; this includes sessions without a user, such as API clients.
+// LabelsPublicOnly reports whether the session may see public labels only, because it has no account or is not
+// granted private access to labels, which for a client session includes its client role.
 func LabelsPublicOnly(sess *entity.Session) bool {
-	return sess != nil && acl.Rules.Deny(acl.ResourceLabels, sess.GetUserRole(), acl.AccessPrivate)
+	return sess != nil && (sess.NoUser() || sess.Denies(acl.ResourceLabels, acl.AccessPrivate))
 }
 
 // UserLabels searches labels like Labels and returns only public labels if LabelsPublicOnly applies to the session.
@@ -63,11 +63,11 @@ func Labels(frm form.SearchLabels) (results []Label, err error) {
 	// Set sort order.
 	switch frm.Order {
 	case sortby.Slug:
-		s = s.Order("custom_slug ASC, labels.photo_count DESC")
+		s = s.Order(OrderExpr("custom_slug ASC, labels.photo_count DESC", frm.Reverse))
 	case sortby.Count:
-		s = s.Order("labels.photo_count DESC, custom_slug ASC")
+		s = s.Order(OrderExpr("labels.photo_count DESC, custom_slug ASC", frm.Reverse))
 	default:
-		s = s.Order("labels.label_favorite DESC, labels.label_priority DESC, labels.photo_count DESC, custom_slug ASC")
+		s = s.Order(OrderExpr("labels.label_favorite DESC, labels.label_priority DESC, labels.photo_count DESC, custom_slug ASC", frm.Reverse))
 	}
 
 	if frm.UID != "" {

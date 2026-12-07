@@ -21,6 +21,7 @@ import (
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
@@ -344,6 +345,7 @@ func TestUpdateUser_ClusterJWT(t *testing.T) {
 		body, err := json.Marshal(form.User{ //nolint:gosec // test marshals a form with a password field to build the request body
 			UserName:    username,
 			DisplayName: "Synced By Portal",
+			UserEmail:   "synced@example.com",
 			CanLogin:    true,
 			WebDAV:      true,
 		})
@@ -357,7 +359,32 @@ func TestUpdateUser_ClusterJWT(t *testing.T) {
 		assert.True(t, updated.CanLogin, "cluster JWT must apply the privilege-level CanLogin change")
 		assert.True(t, updated.WebDAV, "cluster JWT must apply the privilege-level WebDAV change")
 		assert.Equal(t, "Synced By Portal", updated.DisplayName)
+		assert.Equal(t, "synced@example.com", updated.UserEmail)
 		assert.Equal(t, acl.RoleGuest.String(), updated.UserRole, "role stays unchanged when the form omits it")
+	})
+	t.Run("SiteUrlIssuer", func(t *testing.T) {
+		// The client role of a token issued under another accepted name than portal:<uuid> is client.
+		fx := newPortalJWTFixture(t, "users-update-issuer")
+		fx.nodeConf.Options().JWTScope = "cluster users"
+		get.SetConfig(fx.nodeConf)
+
+		target := newUpdateTestUser(t, acl.RoleGuest, false)
+
+		app, router, _ := NewApiTest()
+		UpdateUser(router)
+
+		spec := fx.defaultClaimsSpec()
+		spec.Scope = []string{"cluster", "users"}
+		spec.Issuer = strings.TrimRight(fx.nodeConf.SiteUrl(), "/")
+		token := fx.issue(t, spec)
+
+		r := AuthenticatedRequestWithBody(app, "PUT", "/api/v1/users/"+target.UserUID, `{"DisplayName":"Synced By Portal","WebDAV":true}`, token)
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+
+		updated := entity.FindUserByUID(target.UserUID)
+		require.NotNil(t, updated)
+		assert.Equal(t, "Synced By Portal", updated.DisplayName)
+		assert.True(t, updated.WebDAV)
 	})
 	t.Run("WithoutUsersScopeDenied", func(t *testing.T) {
 		fx := newPortalJWTFixture(t, "users-update-deny")
@@ -526,5 +553,39 @@ func TestUpdateUser_DetailsSaveFailed(t *testing.T) {
 		after := entity.FindUserByUID(aliceUid)
 		assert.Equal(t, before.Details().UserLocation, after.Details().UserLocation)
 		assert.Equal(t, before.DisplayName, after.DisplayName)
+	})
+}
+
+func TestUserUpdateByAdmin(t *testing.T) {
+	// sessionFor returns a session of the specified user.
+	sessionFor := func(m *entity.User) *entity.Session {
+		s := &entity.Session{}
+		s.SetUser(m)
+		return s
+	}
+	t.Run("Admin", func(t *testing.T) {
+		admin := &entity.User{ID: 1000, UserUID: "uqxetse3cy5eo9z2", UserName: "admin-test", UserRole: acl.RoleAdmin.String()}
+		assert.True(t, userUpdateByAdmin(sessionFor(admin), false, false))
+	})
+	t.Run("Guest", func(t *testing.T) {
+		guest := &entity.User{UserUID: "uqxc08w3d0ej2283", UserName: "guest-test", UserRole: acl.RoleGuest.String()}
+		assert.False(t, userUpdateByAdmin(sessionFor(guest), false, false))
+	})
+	t.Run("ClusterJWT", func(t *testing.T) {
+		assert.True(t, userUpdateByAdmin(&entity.Session{}, true, false))
+	})
+	t.Run("ManagesAllWithoutAccount", func(t *testing.T) {
+		s := &entity.Session{AuthProvider: authn.ProviderAccessToken.String(), AuthMethod: authn.MethodJWT.String(), AuthIssuer: "portal:test"}
+		require.True(t, s.NoUser())
+		assert.True(t, userUpdateByAdmin(s, false, true))
+		assert.False(t, userUpdateByAdmin(s, false, false))
+	})
+	t.Run("ManagesAllWithAccount", func(t *testing.T) {
+		// Managing all accounts permits admin-level fields only without an account of its own, or for an admin.
+		guest := &entity.User{ID: 1001, UserUID: "uqxc08w3d0ej2283", UserName: "guest-test", UserRole: acl.RoleGuest.String()}
+		assert.False(t, userUpdateByAdmin(sessionFor(guest), false, true))
+	})
+	t.Run("NoSession", func(t *testing.T) {
+		assert.False(t, userUpdateByAdmin(nil, true, true))
 	})
 }

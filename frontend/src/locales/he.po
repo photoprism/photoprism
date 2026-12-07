@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-03 07:00+0000\n"
+"PO-Revision-Date: 2026-12-06 13:09+0000\n"
 "Last-Translator: \n"
 "Language-Team: Hebrew <https://translate.photoprism.app/projects/photoprism/frontend/he/>\n"
 "Language: he\n"
@@ -11,26 +11,26 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=4; plural=(n == 1) ? 0 : ((n == 2) ? 1 : ((n > 10 && n % 10 == 0) ? 2 : 3));\n"
-"X-Generator: Weblate 2026.11.2\n"
+"X-Generator: Weblate 2026.12.1\n"
 "Generated-By: easygettext\n"
 
-#: src/locales.js:461
+#: src/locales.js:485
 msgid "%d entries added to %s"
 msgstr "%d רשומות נוספו ל-%s"
 
-#: src/locales.js:463
+#: src/locales.js:487
 msgid "%d entries removed from %s"
 msgstr "%d רשומות הוסרו מ-%s"
 
-#: src/locales.js:485
+#: src/locales.js:509
 msgid "%d files uploaded in %d s"
 msgstr "%d קבצים הועלו תוך %d שניות"
 
-#: src/locales.js:401
+#: src/locales.js:425
 msgid "%s already exists"
 msgstr "%s כבר קיים"
 
-#: src/locales.js:495
+#: src/locales.js:519
 msgid "%s has been restored"
 msgstr "%s שוחזר"
 
@@ -58,7 +58,7 @@ msgstr "%{n} אלבומים נמצאו"
 msgid "%{n} folders found"
 msgstr "%{n} תיקיות הועלו"
 
-#: src/page/labels.vue:941
+#: src/page/labels.vue:914
 msgid "%{n} labels found"
 msgstr "%{n} תוויות נמצאו"
 
@@ -83,11 +83,11 @@ msgstr "%{s} ארוך מדי"
 msgid "%{s} is too short"
 msgstr "%{s} קצר מדי"
 
-#: src/options/options.js:429
+#: src/options/options.js:442
 msgid "1 hour"
 msgstr "שעה אחת"
 
-#: src/options/options.js:431
+#: src/options/options.js:444
 msgid "12 hours"
 msgstr "12 שעות"
 
@@ -110,7 +110,7 @@ msgstr "2FA"
 msgid "3rd-party software packages"
 msgstr "חבילות תוכנה של צד שלישי"
 
-#: src/options/options.js:430
+#: src/options/options.js:443
 msgid "4 hours"
 msgstr "4 שעות"
 
@@ -118,7 +118,7 @@ msgstr "4 שעות"
 msgid "A click will copy it to your clipboard."
 msgstr "להקיש כדי להעתיק ללוח־הגזירים."
 
-#: src/locales.js:451
+#: src/locales.js:475
 msgid "A migration is in progress"
 msgstr "מתבצעת כעת הגירה"
 
@@ -126,7 +126,7 @@ msgstr "מתבצעת כעת הגירה"
 msgid "A new version of %{s} is available:"
 msgstr "גרסה חדשה של %{s} זמינה:"
 
-#: src/locales.js:308
+#: src/locales.js:332
 msgid "AM"
 msgstr "AM"
 
@@ -172,7 +172,7 @@ msgstr "נגישות"
 #: src/component/navigation.vue:578 src/component/user/edit/dialog.vue:26
 #: src/component/auth/menu.vue:14 src/component/navigation.vue:698
 #: src/component/navigation.vue:887 src/component/service/upload.vue:25
-#: src/locales.js:358 src/model/service.js:86 src/model/user.js:152
+#: src/locales.js:382 src/model/service.js:86 src/model/user.js:152
 #: src/page/settings.vue:112 src/page/settings/general.vue:409
 msgid "Account"
 msgstr "חשבון"
@@ -182,16 +182,16 @@ msgid "Account Group Mappings"
 msgstr "מיפויי קבוצת חשבונות"
 
 #: src/component/user/add/dialog.vue:292 src/component/user/add/dialog.vue:306
-#: src/component/service/add.vue:137 src/locales.js:464
+#: src/component/service/add.vue:137 src/locales.js:488
 msgid "Account created"
 msgstr "חשבון נוצר"
 
 #: src/component/user/remove/dialog.vue:63 src/component/service/remove.vue:74
-#: src/locales.js:466
+#: src/locales.js:490
 msgid "Account deleted"
 msgstr "חשבון נמחק"
 
-#: src/locales.js:411
+#: src/locales.js:435
 msgid "Account not found"
 msgstr "החשבון לא נמצא"
 
@@ -199,7 +199,7 @@ msgstr "החשבון לא נמצא"
 msgid "Account restored"
 msgstr "חשבון שוחזר"
 
-#: src/locales.js:465
+#: src/locales.js:489
 msgid "Account saved"
 msgstr "החשבון נשמר"
 
@@ -207,7 +207,7 @@ msgstr "החשבון נשמר"
 #: src/component/navigation.vue:196 src/component/navigation.vue:461
 #: src/page/cluster/nodes.vue:92 src/component/client/edit/dialog.vue:56
 #: src/page/admin/clients.vue:85 src/page/admin/clients.vue:218
-#: src/locales.js:359
+#: src/locales.js:383
 msgid "Accounts"
 msgstr "חשבונות"
 
@@ -229,15 +229,15 @@ msgstr "פעולות"
 msgid "Activate"
 msgstr "שפעול"
 
-#: src/locales.js:237
+#: src/locales.js:261
 msgid "Activate to remove sorting."
 msgstr "הפעל כדי להסיר מיון."
 
-#: src/locales.js:239
+#: src/locales.js:263
 msgid "Activate to sort ascending."
 msgstr "הפעל כדי למיין בסדר עולה."
 
-#: src/locales.js:238
+#: src/locales.js:262
 msgid "Activate to sort descending."
 msgstr "הפעל כדי למיין בסדר יורד."
 
@@ -246,7 +246,7 @@ msgid "Activation Code"
 msgstr "קוד שפעול"
 
 #: src/component/navigation.vue:280 src/component/navigation.vue:431
-#: src/page/admin.vue:88 src/locales.js:375
+#: src/page/admin.vue:88 src/locales.js:399
 msgid "Activity"
 msgstr "פעילות"
 
@@ -340,7 +340,7 @@ msgid "Adjust Location"
 msgstr "התאמת מיקום"
 
 #: src/model/cluster-instance.js:28 src/options/admin.js:35
-#: src/common/util.js:1021 src/options/auth.js:6
+#: src/common/util.js:1015 src/options/auth.js:6
 msgid "Admin"
 msgstr "מנהל מערכת"
 
@@ -348,15 +348,15 @@ msgstr "מנהל מערכת"
 msgid "Advanced"
 msgstr "מתקדם"
 
-#: src/options/options.js:439
+#: src/options/options.js:452
 msgid "After 1 day"
 msgstr "לאחר יום אחד"
 
-#: src/options/options.js:440
+#: src/options/options.js:453
 msgid "After 3 days"
 msgstr "לאחר 3 ימים"
 
-#: src/options/options.js:441
+#: src/options/options.js:454
 msgid "After 7 days"
 msgstr "לאחר 7 ימים"
 
@@ -364,11 +364,11 @@ msgstr "לאחר 7 ימים"
 msgid "After entering your password for confirmation, you can set up two-factor authentication with a compatible authenticator app or device:"
 msgstr "לאחר הזנת סיסמה לאימות, ניתן להגדיר אימות דו־שלבי באמצעות יישום אימות תואם או התקן:"
 
-#: src/options/options.js:443
+#: src/options/options.js:456
 msgid "After one month"
 msgstr "לאחר חודש אחד"
 
-#: src/options/options.js:445
+#: src/options/options.js:458
 msgid "After one year"
 msgstr "לאחר שנה אחת"
 
@@ -376,11 +376,11 @@ msgstr "לאחר שנה אחת"
 msgid "After selecting pictures from search results, you can add them to an album using the context menu."
 msgstr "לאחר בחירת תמונות מתוצאות החיפוש, ניתן להוסיף אותן לאלבום באמצעות תפריט ההקשר."
 
-#: src/options/options.js:444
+#: src/options/options.js:457
 msgid "After two months"
 msgstr "לאחר חודשיים"
 
-#: src/options/options.js:442
+#: src/options/options.js:455
 msgid "After two weeks"
 msgstr "לאחר שבועיים"
 
@@ -388,7 +388,7 @@ msgstr "לאחר שבועיים"
 msgid "Album"
 msgstr "אלבום"
 
-#: src/locales.js:455
+#: src/locales.js:479
 msgid "Album %s deleted"
 msgstr "האלבום %s נמחק"
 
@@ -396,11 +396,11 @@ msgstr "האלבום %s נמחק"
 msgid "Album Backups"
 msgstr "גיבויי אלבומים"
 
-#: src/locales.js:456
+#: src/locales.js:480
 msgid "Album contents cloned"
 msgstr "תוכן האלבום שוכפל"
 
-#: src/locales.js:453 src/page/albums.vue:1225
+#: src/locales.js:477 src/page/albums.vue:1225
 msgid "Album created"
 msgstr "אלבום נוצר"
 
@@ -408,27 +408,27 @@ msgstr "אלבום נוצר"
 msgid "Album deleted"
 msgstr "אלבום נמחק"
 
-#: src/locales.js:416
+#: src/locales.js:440
 msgid "Album not found"
 msgstr "האלבום לא נמצא"
 
-#: src/locales.js:454
+#: src/locales.js:478
 msgid "Album saved"
 msgstr "האלבום נשמר"
 
 #: src/app/routes.js:346 src/component/album/toolbar.vue:118
 #: src/component/lightbox/sidebar.vue:286 src/component/navigation.vue:197
 #: src/component/navigation.vue:734 src/component/photo/batch-edit.vue:428
-#: src/component/photo/edit/info.vue:107 src/options/options.js:261
+#: src/component/photo/edit/info.vue:107 src/options/options.js:275
 #: src/page/settings/collections.vue:113 src/page/settings/general.vue:81
 msgid "Albums"
 msgstr "אלבומים"
 
-#: src/component/album/clipboard.vue:194 src/locales.js:492
+#: src/component/album/clipboard.vue:194 src/locales.js:516
 msgid "Albums deleted"
 msgstr "אלבומים נמחקו"
 
-#: src/locales.js:248
+#: src/locales.js:272
 msgid "All"
 msgstr "הכול"
 
@@ -436,7 +436,7 @@ msgstr "הכול"
 msgid "All %{n} albums loaded"
 msgstr "כל %{n} האלבומים נטענו"
 
-#: src/page/labels.vue:745
+#: src/page/labels.vue:718
 msgid "All %{n} labels loaded"
 msgstr "כל %{n} התוויות נטענו"
 
@@ -546,13 +546,13 @@ msgstr "רום"
 msgid "Altitude (m)"
 msgstr "רום (מ')"
 
-#: src/app/routes.js:427 src/common/util.js:961
+#: src/app/routes.js:427 src/common/util.js:955
 #: src/component/photo/batch-edit.vue:68 src/component/photo/batch-edit.vue:127
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
 #: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
-#: src/component/photo/view/mosaic.vue:68 src/options/options.js:368
+#: src/component/photo/view/mosaic.vue:68 src/options/options.js:381
 msgid "Animated"
 msgstr "הנפשה"
 
@@ -569,11 +569,11 @@ msgid "Any private photos and videos remain private and won't be shared."
 msgstr "תמונות וסרטונים פרטיים יישארו פרטיים ולא ישותפו."
 
 #: src/page/admin/sessions.vue:134 src/component/cluster/node/overview.vue:23
-#: src/page/admin/sessions.vue:174 src/locales.js:381 src/options/auth.js:49
+#: src/page/admin/sessions.vue:174 src/locales.js:405 src/options/auth.js:49
 msgid "Application"
 msgstr "יישום"
 
-#: src/locales.js:382
+#: src/locales.js:406
 msgid "Applications"
 msgstr "יישומים"
 
@@ -653,12 +653,12 @@ msgstr "אמן"
 msgid "Aspect Ratio"
 msgstr "יחס גובה-רוחב"
 
-#: src/locales.js:365
+#: src/locales.js:389
 msgid "Attributes"
 msgstr "תכונות"
 
-#: src/app/routes.js:420 src/common/util.js:959
-#: src/component/navigation.vue:254 src/options/options.js:364
+#: src/app/routes.js:420 src/common/util.js:953
+#: src/component/navigation.vue:254 src/options/options.js:377
 msgid "Audio"
 msgstr "שמע"
 
@@ -673,11 +673,11 @@ msgstr "יומן שמע"
 #: src/page/admin/sessions.vue:154 src/page/admin/sessions.vue:297
 #: src/page/admin/users.vue:306 src/component/user/edit/dialog.vue:192
 #: src/page/admin/sessions.vue:295 src/page/admin/users.vue:290
-#: src/locales.js:360
+#: src/locales.js:384
 msgid "Authentication"
 msgstr "אימות"
 
-#: src/common/util.js:981
+#: src/common/util.js:975
 msgid "Auto"
 msgstr "אוטומטי"
 
@@ -698,7 +698,7 @@ msgstr "חזרה למעלה"
 msgid "Backup"
 msgstr "גיבוי"
 
-#: src/locales.js:219
+#: src/locales.js:243
 msgid "Badge"
 msgstr "תג"
 
@@ -711,7 +711,7 @@ msgstr "תג"
 msgid "Base Path"
 msgstr "נתיב בסיס"
 
-#: src/common/util.js:1015
+#: src/common/util.js:1009
 msgid "Batch"
 msgstr "אצווה"
 
@@ -743,15 +743,15 @@ msgstr "פרטי חיים"
 msgid "Birth Date"
 msgstr "תאריך לידה"
 
-#: src/options/options.js:464
+#: src/options/options.js:477
 msgid "Black"
 msgstr "שחור"
 
-#: src/options/options.js:460
+#: src/options/options.js:473
 msgid "Blue"
 msgstr "כחול"
 
-#: src/options/options.js:461
+#: src/options/options.js:474
 msgid "Brown"
 msgstr "חום"
 
@@ -760,7 +760,7 @@ msgstr "חום"
 msgid "Browse"
 msgstr "דפדדוף"
 
-#: src/locales.js:305
+#: src/locales.js:329
 msgid "Browse Files"
 msgstr "דפדוף בקבצים"
 
@@ -768,11 +768,11 @@ msgstr "דפדוף בקבצים"
 msgid "Browse Pictures"
 msgstr "דפדוף בתמונות"
 
-#: src/options/options.js:470
+#: src/options/options.js:483
 msgid "Bug Report"
 msgstr "דוח תקל"
 
-#: src/locales.js:443
+#: src/locales.js:467
 msgid "Busy, please try again later"
 msgstr "עסוק, אנא נסה שוב מאוחר יותר"
 
@@ -785,7 +785,7 @@ msgid "By using the software and services we provide, you agree to our terms of 
 msgstr "על ידי שימוש בתוכנה ובשירותים שאנו מספקים, אתה מסכים לתנאי השירות, מדיניות הפרטיות וקוד ההתנהגות שלנו."
 
 #: src/app/routes.js:359 src/component/navigation.vue:396
-#: src/options/options.js:267 src/page/settings/collections.vue:173
+#: src/options/options.js:280 src/page/settings/collections.vue:173
 #: src/page/settings/general.vue:156
 msgid "Calendar"
 msgstr "לוח שנה"
@@ -801,7 +801,7 @@ msgstr "מצלמה"
 msgid "Camera Serial"
 msgstr "מזהה מצלמה"
 
-#: src/locales.js:414
+#: src/locales.js:438
 msgid "Camera not found"
 msgstr "לא נמצאה מצלמה"
 
@@ -814,8 +814,8 @@ msgid "Can't load more, limit reached"
 msgstr "לא ניתן לטעון יותר, הגעת למגבלה"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:642
-#: src/page/labels.vue:662 src/page/library/browse.vue:331
+#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
 #: src/page/people/recognized.vue:526
@@ -847,17 +847,17 @@ msgstr "לא ניתן לבחור עוד פרטים"
 #: src/component/service/upload.vue:57 src/component/settings/apps.vue:157
 #: src/component/settings/passcode.vue:107
 #: src/component/settings/passcode.vue:148
-#: src/component/settings/password.vue:91 src/locales.js:225
+#: src/component/settings/password.vue:91 src/locales.js:249
 #: src/page/auth/login.vue:133 src/page/connect.vue:36
 #: src/page/library/import.vue:61 src/page/library/index.vue:61
 msgid "Cancel"
 msgstr "ביטול"
 
-#: src/common/util.js:1199 src/common/util.js:1206
+#: src/common/util.js:1193 src/common/util.js:1200
 msgid "Cannot copy to clipboard"
 msgstr "לא ניתן להעתיק ללוח"
 
-#: src/common/util.js:1003 src/component/lightbox/sidebar.vue:808
+#: src/common/util.js:997 src/component/lightbox/sidebar.vue:808
 #: src/component/photo/batch-edit.vue:175
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
@@ -870,7 +870,7 @@ msgstr "כיתוב"
 msgid "Cards"
 msgstr "כרטיסים"
 
-#: src/locales.js:285
+#: src/locales.js:309
 msgid "Carousel slide {0} of {1}"
 msgstr "שקופית קרוסלה {0} מתוך {1}"
 
@@ -915,8 +915,8 @@ msgstr "שינוי דגל הפרטיות"
 #: src/component/label/edit/dialog.vue:109
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
-#: src/component/photo/batch-edit.vue:1467
-#: src/component/photo/edit/details.vue:670 src/locales.js:399
+#: src/component/photo/batch-edit.vue:1471
+#: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
 msgstr "לא ניתן לשמור שינויים"
@@ -931,10 +931,10 @@ msgstr "לא ניתן לשמור שינויים"
 #: src/component/user/edit/dialog.vue:459
 #: src/component/album/edit/dialog.vue:177
 #: src/component/label/edit/dialog.vue:115 src/component/lightbox.vue:3278
-#: src/component/photo/batch-edit.vue:1499
+#: src/component/photo/batch-edit.vue:1503
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
 #: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:452 src/page/albums.vue:1228 src/page/people/new.vue:814
+#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -967,11 +967,11 @@ msgstr "לנקות"
 
 #: src/component/meta/location/input.vue:49
 #: src/component/meta/location/input.vue:67
-#: src/component/photo/batch-edit.vue:1190
+#: src/component/photo/batch-edit.vue:1194
 msgid "Clear"
 msgstr "נקה"
 
-#: src/locales.js:293
+#: src/locales.js:317
 msgid "Clear {0}"
 msgstr "נקה {0}"
 
@@ -1014,8 +1014,8 @@ msgstr "לקוחות"
 #: src/component/settings/passcode.vue:204
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
 #: src/component/share/dialog.vue:114 src/component/update.vue:25
-#: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:119
-#: src/locales.js:221 src/page/library/errors.vue:105
+#: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:120
+#: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
 msgstr "סגור"
 
@@ -1104,12 +1104,12 @@ msgstr "פרטי התקשרות"
 msgid "Contact Us"
 msgstr "צור קשר"
 
-#: src/page/albums.vue:239 src/page/labels.vue:112
+#: src/page/albums.vue:239 src/page/labels.vue:116
 #: src/page/people/recognized.vue:140
 msgid "Contains %{n} pictures."
 msgstr "מכיל %{n} תמונות."
 
-#: src/page/albums.vue:236 src/page/labels.vue:109
+#: src/page/albums.vue:236 src/page/labels.vue:113
 #: src/page/people/recognized.vue:137
 msgid "Contains one picture."
 msgstr "מכיל תמונה אחת."
@@ -1139,7 +1139,7 @@ msgstr "תורם"
 msgid "Converting"
 msgstr "ממיר"
 
-#: src/common/util.js:1192
+#: src/common/util.js:1186
 msgid "Copied to clipboard"
 msgstr "הועתק ללוח"
 
@@ -1154,7 +1154,7 @@ msgstr "עותק"
 msgid "Copy the new client secret and keep it in a safe place, as you will not be able to see it again:"
 msgstr "העתק את הסוד החדש של הלקוח ושמור אותו במקום בטוח, שכן לא תוכל לראות אותו שוב:"
 
-#: src/locales.js:477
+#: src/locales.js:501
 msgid "Copying files from %s"
 msgstr "מעתיק קבצים מ-%s"
 
@@ -1166,11 +1166,11 @@ msgstr "מעתיק קבצים מ-%s"
 msgid "Copyright"
 msgstr "זכויות יוצרים"
 
-#: src/locales.js:400
+#: src/locales.js:424
 msgid "Could not be deleted"
 msgstr "לא ניתן למחיקה"
 
-#: src/locales.js:431
+#: src/locales.js:455
 msgid "Could not connect, please try again"
 msgstr "לא ניתן היה להתחבר, נסה שוב"
 
@@ -1218,7 +1218,7 @@ msgstr "נוצר"
 msgid "Creating thumbnails for"
 msgstr "יותר תמונות מקדימות עבור"
 
-#: src/options/options.js:507
+#: src/options/options.js:520
 msgid "Current Name"
 msgstr "שם נוכחי"
 
@@ -1231,15 +1231,15 @@ msgstr "סיסמה נוכחית"
 msgid "Custom"
 msgstr "מותאם אישית"
 
-#: src/options/options.js:459
+#: src/options/options.js:472
 msgid "Cyan"
 msgstr "טורקיז"
 
-#: src/options/options.js:432
+#: src/options/options.js:445
 msgid "Daily"
 msgstr "יומי"
 
-#: src/component/cluster/node/overview.vue:74 src/locales.js:354
+#: src/component/cluster/node/overview.vue:74 src/locales.js:378
 msgid "Database"
 msgstr "מסד נתונים"
 
@@ -1247,7 +1247,7 @@ msgstr "מסד נתונים"
 msgid "Database Backups"
 msgstr "גיבויים של מסדי נתונים"
 
-#: src/locales.js:355
+#: src/locales.js:379
 msgid "Databases"
 msgstr "מאגרי מידע"
 
@@ -1272,12 +1272,12 @@ msgstr "יומן ניפוי־תקלים"
 #: src/page/admin/sessions.vue:258 src/page/admin/users.vue:249
 #: src/page/admin/groups.vue:35 src/page/admin/sessions.vue:373
 #: src/page/admin/users.vue:448 src/page/admin/sessions.vue:371
-#: src/page/admin/users.vue:392 src/common/util.js:983
+#: src/page/admin/users.vue:392 src/common/util.js:977
 #: src/component/photo/edit/info.vue:23 src/model/session.js:42
 #: src/model/user.js:396 src/options/auth.js:43 src/options/auth.js:44
-#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:256
-#: src/options/options.js:259 src/options/options.js:299
-#: src/options/options.js:383 src/options/themes.js:863
+#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:270
+#: src/options/options.js:273 src/options/options.js:312
+#: src/options/options.js:396 src/options/themes.js:863
 msgid "Default"
 msgstr "ברירת מחדל"
 
@@ -1297,7 +1297,7 @@ msgstr "תיקיית ברירת מחדל"
 #: src/component/label/delete/dialog.vue:22
 #: src/component/photo/clipboard.vue:132 src/component/photo/edit/files.vue:103
 #: src/component/service/remove.vue:22 src/component/settings/apps.vue:198
-#: src/component/share/dialog.vue:86 src/locales.js:344
+#: src/component/share/dialog.vue:86 src/locales.js:368
 #: src/page/services.vue:67 src/page/settings/general.vue:350
 msgid "Delete"
 msgstr "מחק"
@@ -1367,7 +1367,7 @@ msgstr "השבת FFmpeg"
 msgid "Disable Faces"
 msgstr "השבת פנים"
 
-#: src/common/map.js:133
+#: src/common/map.js:150
 msgid "Disable Globe"
 msgstr "השבת תצוגת גלובוס"
 
@@ -1387,7 +1387,7 @@ msgstr "השבת מיקומים"
 msgid "Disable RawTherapee"
 msgstr "השבת את RawTherapee"
 
-#: src/common/map.js:140
+#: src/common/map.js:157
 msgid "Disable Terrain"
 msgstr "השבת תוואי שטח"
 
@@ -1457,7 +1457,7 @@ msgstr "התנתק"
 msgid "Discover"
 msgstr "גלה"
 
-#: src/locales.js:222
+#: src/locales.js:246
 msgid "Dismiss"
 msgstr "סגור"
 
@@ -1470,7 +1470,7 @@ msgstr "סגור"
 #: src/component/user/edit/dialog.vue:96 src/component/user/edit/dialog.vue:97
 #: src/page/admin/users.vue:300 src/page/settings/account.vue:76
 #: src/page/settings/account.vue:78 src/page/admin/users.vue:287
-#: src/locales.js:348 src/page/settings/account.vue:64
+#: src/locales.js:372 src/page/settings/account.vue:64
 #: src/page/settings/account.vue:66
 msgid "Display Name"
 msgstr "שם תצוגה"
@@ -1483,11 +1483,11 @@ msgstr "הצג כתוביות תמונה בתוצאות החיפוש."
 msgid "Display picture titles in search results."
 msgstr "הצג כותרות של תמונות בתוצאות החיפוש."
 
-#: src/common/util.js:965 src/component/photo/export/dialog.vue:273
+#: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
 #: src/component/photo/view/cards.vue:239
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
-#: src/options/options.js:376
+#: src/options/options.js:389
 msgid "Document"
 msgstr "מסמך"
 
@@ -1549,15 +1549,15 @@ msgstr "ההורדה תתחיל לאחר המרה."
 msgid "Downloading…"
 msgstr "מוריד…"
 
-#: src/locales.js:303
+#: src/locales.js:327
 msgid "Drag and drop files here"
 msgstr "גרור ושחרר קבצים כאן"
 
-#: src/common/map.js:136
+#: src/common/map.js:153
 msgid "Drag to rotate the map, click to reset north"
 msgstr "גרור כדי לסובב את המפה, לחץ כדי להחזיר את הצפון למקומו"
 
-#: src/component/cluster/node/overview.vue:79 src/locales.js:371
+#: src/component/cluster/node/overview.vue:79 src/locales.js:395
 msgid "Driver"
 msgstr "מנהל התקן"
 
@@ -1628,11 +1628,11 @@ msgstr "ערוך"
 msgid "Email"
 msgstr "אימייל"
 
-#: src/common/map.js:132
+#: src/common/map.js:149
 msgid "Enable Globe"
 msgstr "הפעל תצוגת גלובוס"
 
-#: src/common/map.js:139
+#: src/common/map.js:156
 msgid "Enable Terrain"
 msgstr "הפעל תוואי שטח"
 
@@ -1668,15 +1668,15 @@ msgstr "מאפשר הגדרות קבועות מראש של ממיר RAW. עשו�
 msgid "Enabling two-factor authentication means that you will need a randomly generated verification code to log in, so even if someone gains access to your password, they will not be able to access your account."
 msgstr "הפעלת אימות דו-גורמי פירושה שתזדקק לקוד אימות שנוצר באקראי כדי להיכנס, כך שגם אם מישהו יקבל גישה לסיסמה שלך, הוא לא יוכל לגשת לחשבון שלך."
 
-#: src/locales.js:372
+#: src/locales.js:396
 msgid "Engine"
 msgstr "מנוע"
 
-#: src/locales.js:265 src/locales.js:267
+#: src/locales.js:289 src/locales.js:291
 msgid "Enter date"
 msgstr "הזן תאריך"
 
-#: src/locales.js:262
+#: src/locales.js:286
 msgid "Enter dates"
 msgstr "הזן תאריכים"
 
@@ -1688,7 +1688,7 @@ msgstr "הזן שם פריט..."
 msgid "Enter the code generated by your authenticator app:"
 msgstr "הזן את הקוד שנוצר על ידי אפליקציית המאמת שלך:"
 
-#: src/common/api.js:170 src/locales.js:296 src/locales.js:432
+#: src/common/api.js:170 src/locales.js:320 src/locales.js:456
 msgid "Enter verification code"
 msgstr "הכנס קוד אימות"
 
@@ -1696,7 +1696,7 @@ msgstr "הכנס קוד אימות"
 msgid "Enter your password to confirm the action and continue:"
 msgstr "הזן את הסיסמה שלך כדי לאשר את הפעולה והמשך:"
 
-#: src/locales.js:410
+#: src/locales.js:434
 msgid "Entity not found"
 msgstr "הישות לא נמצאה"
 
@@ -1709,7 +1709,7 @@ msgstr "שגיאה"
 msgid "Errors"
 msgstr "שגיאות"
 
-#: src/common/util.js:985
+#: src/common/util.js:979
 msgid "Estimate"
 msgstr "הערכה"
 
@@ -1721,7 +1721,7 @@ msgstr "הערכת מיקומים"
 msgid "Estimate the approximate location of pictures without GPS coordinates."
 msgstr "הערך את המיקום המשוער של תמונות ללא קואורדינטות GPS."
 
-#: src/options/options.js:433
+#: src/options/options.js:446
 msgid "Every two days"
 msgstr "כל יומיים"
 
@@ -1733,7 +1733,7 @@ msgstr "אל תכלול מוסתר"
 msgid "ExifTool is required for full support of XMP metadata, videos and Live Photos."
 msgstr "חילוץ מטא נתונים עם ExifTool נדרש לתמיכה מלאה בווידאו, צילום חי ו-XMP."
 
-#: src/common/map.js:129
+#: src/common/map.js:146
 msgid "Exit Fullscreen"
 msgstr "יציאה ממצב מסך מלא"
 
@@ -1786,7 +1786,7 @@ msgstr "FPS"
 msgid "Face"
 msgstr "פנים"
 
-#: src/locales.js:419
+#: src/locales.js:443
 msgid "Face not found"
 msgstr "הפנים לא נמצאו"
 
@@ -1798,11 +1798,11 @@ msgstr "פנים"
 msgid "Failed"
 msgstr "נכשל"
 
-#: src/locales.js:429
+#: src/locales.js:453
 msgid "Failed creating file, please check permissions"
 msgstr "יצירת הקובץ נכשלה, אנא בדוק את ההרשאות"
 
-#: src/locales.js:430
+#: src/locales.js:454
 msgid "Failed creating folder, please check permissions"
 msgstr "יצירת התיקיה נכשלה, אנא בדוק את ההרשאות"
 
@@ -1814,7 +1814,7 @@ msgstr "הסרת קישור כשלה"
 msgid "Failed to connect account."
 msgstr "חיבור חשבון כשל."
 
-#: src/locales.js:439
+#: src/locales.js:463
 msgid "Failed to create zip file"
 msgstr "יצירת קובץ ה-zip נכשלה"
 
@@ -1850,7 +1850,7 @@ msgstr "לא הצליח להפעיל מחדש את השרת"
 #: src/component/lightbox/sidebar.vue:2168
 #: src/component/lightbox/sidebar.vue:2191
 #: src/component/lightbox/sidebar.vue:2221
-#: src/component/photo/batch-edit.vue:1506
+#: src/component/photo/batch-edit.vue:1510
 msgid "Failed to save changes"
 msgstr "שמירת שינויים כשלה"
 
@@ -1875,28 +1875,28 @@ msgstr "העלאת קישור כשלה"
 msgid "Family Name"
 msgstr "שם משפחה"
 
-#: src/options/options.js:281
+#: src/options/options.js:294
 msgid "Fast"
 msgstr "מהיר"
 
 #: src/component/album/edit/dialog.vue:77
 #: src/component/label/edit/dialog.vue:37
 #: src/component/people/edit/dialog.vue:52
-#: src/component/photo/batch-edit.vue:1563
+#: src/component/photo/batch-edit.vue:1567
 #: src/component/photo/edit/info.vue:159
 msgid "Favorite"
 msgstr "מועדף"
 
 #: src/app/routes.js:392 src/common/sort.js:29 src/component/navigation.vue:316
-#: src/options/options.js:265 src/page/settings/general.vue:96
+#: src/options/options.js:278 src/page/settings/general.vue:96
 msgid "Favorites"
 msgstr "מועדפים"
 
-#: src/options/options.js:469
+#: src/options/options.js:482
 msgid "Feature Request"
 msgstr "בקשת תכונה"
 
-#: src/locales.js:435
+#: src/locales.js:459
 msgid "Feature disabled"
 msgstr "התכונה מושבתת"
 
@@ -1904,11 +1904,11 @@ msgstr "התכונה מושבתת"
 msgid "Features"
 msgstr "תכונות"
 
-#: src/options/options.js:493
+#: src/options/options.js:506
 msgid "Female"
 msgstr "נקבה"
 
-#: src/common/util.js:987 src/component/lightbox/sidebar.vue:1106
+#: src/common/util.js:981 src/component/lightbox/sidebar.vue:1106
 #: src/component/photo/edit/info.vue:94 src/model/file.js:278
 msgid "File"
 msgstr "קובץ"
@@ -1923,31 +1923,31 @@ msgstr "המרת קבצים"
 
 #: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
 #: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
-#: src/options/options.js:520
+#: src/options/options.js:533
 msgid "File Name"
 msgstr "שם קובץ"
 
-#: src/common/sort.js:9 src/options/options.js:521
+#: src/common/sort.js:9 src/options/options.js:534
 msgid "File Size"
 msgstr "גודל הקובץ"
 
-#: src/locales.js:458
+#: src/locales.js:482
 msgid "File deleted"
 msgstr "הקובץ נמחק"
 
-#: src/common/download.js:56 src/locales.js:403
+#: src/common/download.js:56 src/locales.js:427
 msgid "File not found"
 msgstr "קובץ לא נמצא"
 
-#: src/locales.js:457
+#: src/locales.js:481
 msgid "File removed from stack"
 msgstr "הקובץ הוסר מהאיחוד"
 
-#: src/locales.js:404
+#: src/locales.js:428
 msgid "File too large"
 msgstr "קובץ גדול מדי"
 
-#: src/locales.js:484
+#: src/locales.js:508
 msgid "File uploaded"
 msgstr "הקובץ הועלה"
 
@@ -1965,11 +1965,11 @@ msgstr "קבצים"
 msgid "Files with sequential names like 'IMG_1234 (2)' and 'IMG_1234 (3)' belong to the same picture."
 msgstr "קבצים עם שמות עוקבים כמו 'IMG_1234 (2)' ו- 'IMG_1234 (3)' שייכים לאותה תמונה."
 
-#: src/common/map.js:130
+#: src/common/map.js:147
 msgid "Find My Location"
 msgstr "מצא את המיקום שלי"
 
-#: src/locales.js:251 src/locales.js:319
+#: src/locales.js:275 src/locales.js:343
 msgid "First page"
 msgstr "עמוד ראשון"
 
@@ -1998,7 +1998,7 @@ msgid "Folder is empty"
 msgstr "התיקייה ריקה"
 
 #: src/app/routes.js:372 src/component/navigation.vue:463
-#: src/options/options.js:270 src/page/settings/collections.vue:128
+#: src/options/options.js:283 src/page/settings/collections.vue:128
 #: src/page/settings/general.vue:111
 msgid "Folders"
 msgstr "תיקיות"
@@ -2032,7 +2032,7 @@ msgstr "תצוגה מקדימה בגודל מלא"
 msgid "Full-Size Preview (First Page)"
 msgstr "תצוגה מקדימה בגודל מלא (עמוד ראשון)"
 
-#: src/common/map.js:128 src/component/lightbox.vue:1659
+#: src/common/map.js:145 src/component/lightbox.vue:1659
 #: src/component/lightbox.vue:1660
 msgid "Fullscreen"
 msgstr "מסך מלא"
@@ -2078,19 +2078,19 @@ msgstr "עבור לעמוד"
 msgid "Go to Page %{n}"
 msgstr "עבור לעמוד %{n}"
 
-#: src/locales.js:317
+#: src/locales.js:341
 msgid "Go to page {0}"
 msgstr "עבור לדף {0}"
 
-#: src/options/options.js:454
+#: src/options/options.js:467
 msgid "Gold"
 msgstr "זהב"
 
-#: src/options/options.js:457
+#: src/options/options.js:470
 msgid "Green"
 msgstr "ירוק"
 
-#: src/options/options.js:463
+#: src/options/options.js:476
 msgid "Grey"
 msgstr "אפור"
 
@@ -2155,7 +2155,7 @@ msgstr "הסתר פריטים פרטיים מתצוגות גלובליות תו�
 msgid "Hide the permanent scrollbar shown by some desktop browsers."
 msgstr "הסתר את סרגל הגלילה הקבוע שמוצג בחלק מדפדפני שולחן העבודה."
 
-#: src/options/options.js:387
+#: src/options/options.js:400
 msgid "High"
 msgstr "גבוה"
 
@@ -2163,12 +2163,12 @@ msgstr "גבוה"
 msgid "High Dynamic Range (HDR)"
 msgstr "טווח דינמי גבוה (HDR)"
 
-#: src/options/options.js:310
+#: src/options/options.js:323
 msgid "Hybrid"
 msgstr "משולב"
 
 #: src/page/cluster/activity.vue:128 src/page/admin/activity.vue:127
-#: src/locales.js:377
+#: src/locales.js:401
 msgid "IP Address"
 msgstr "כתובת IP"
 
@@ -2176,10 +2176,10 @@ msgstr "כתובת IP"
 msgid "If you lose access to your authenticator app or device, you can use your recovery code to regain access to your account."
 msgstr "אם תאבד את הגישה לאפליקציית המאמת או למכשיר שלך, תוכל להשתמש בקוד השחזור שלך כדי לקבל חזרה גישה לחשבון שלך."
 
-#: src/common/util.js:951 src/common/util.js:993
+#: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:246 src/model/file.js:205
-#: src/options/options.js:348
+#: src/options/options.js:361
 msgid "Image"
 msgstr "תמונה"
 
@@ -2196,11 +2196,11 @@ msgstr "ייבוא"
 msgid "Import Faces from XMP"
 msgstr "ייבוא פרצופים מ-XMP"
 
-#: src/locales.js:470
+#: src/locales.js:494
 msgid "Import canceled"
 msgstr "הייבוא בוטל"
 
-#: src/locales.js:469
+#: src/locales.js:493
 msgid "Import completed in %d s"
 msgstr "הייבוא הושלם ב-%d שניות"
 
@@ -2221,7 +2221,7 @@ msgid "Importing files to originals…"
 msgstr "מייבא קבצים למקורות…"
 
 #: src/component/photo/view/cards.vue:14 src/component/photo/view/list.vue:14
-#: src/component/photo/view/mosaic.vue:14 src/page/labels.vue:54
+#: src/component/photo/view/mosaic.vue:14 src/page/labels.vue:58
 #: src/page/library/browse.vue:35
 msgid "In case pictures you expect are missing, please rescan your library and wait until indexing has been completed."
 msgstr "אם חסרות תמונות שאתה מצפה, סרוק מחדש את הספרייה שלך והמתן עד להשלמת האינדקס."
@@ -2247,11 +2247,11 @@ msgstr "אינדקס"
 msgid "Indexing"
 msgstr "מאנדקס"
 
-#: src/locales.js:474
+#: src/locales.js:498
 msgid "Indexing canceled"
 msgstr "יצירת האינדקס בוטלה"
 
-#: src/locales.js:471
+#: src/locales.js:495
 msgid "Indexing completed in %d s"
 msgstr "האינדוקס הושלם ב-%d שניות"
 
@@ -2259,7 +2259,7 @@ msgstr "האינדוקס הושלם ב-%d שניות"
 msgid "Indexing failed"
 msgstr "אינדוקס נכשל"
 
-#: src/locales.js:473
+#: src/locales.js:497
 msgid "Indexing files in %s"
 msgstr "מאנדקס קבצים ב-%s"
 
@@ -2267,7 +2267,7 @@ msgstr "מאנדקס קבצים ב-%s"
 msgid "Indexing media and sidecar files…"
 msgstr "יצירת אינדקס של קבצי מדיה וקבצי עזר…"
 
-#: src/locales.js:472
+#: src/locales.js:496
 msgid "Indexing originals..."
 msgstr "מאנדקס קבצי מקור..."
 
@@ -2281,7 +2281,7 @@ msgid "Inherit"
 msgstr "לרשת"
 
 #: src/component/cluster/node/groups.vue:146 src/options/admin.js:37
-#: src/options/admin.js:38 src/locales.js:387 src/options/auth.js:14
+#: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
 msgstr "מופע"
 
@@ -2295,11 +2295,11 @@ msgstr "לא ניתן ליצור קשר עם השרת. נסה שוב כאשר ה
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
-#: src/app/routes.js:261 src/locales.js:388
+#: src/app/routes.js:261 src/locales.js:412
 msgid "Instances"
 msgstr "מופעים"
 
-#: src/locales.js:447
+#: src/locales.js:471
 msgid "Insufficient storage"
 msgstr "אחסון לא מספיק"
 
@@ -2331,7 +2331,7 @@ msgstr "כתובת לא תקינה"
 msgid "Invalid country"
 msgstr "שם מדינה לא תקיי"
 
-#: src/locales.js:440
+#: src/locales.js:464
 msgid "Invalid credentials"
 msgstr "אישורים לא תקינים"
 
@@ -2340,11 +2340,11 @@ msgstr "אישורים לא תקינים"
 msgid "Invalid date"
 msgstr "תאריך לא תקין"
 
-#: src/component/share/dialog.vue:205 src/locales.js:441
+#: src/component/share/dialog.vue:205 src/locales.js:465
 msgid "Invalid link"
 msgstr "קישור לא תקין"
 
-#: src/locales.js:442
+#: src/locales.js:466
 msgid "Invalid name"
 msgstr "שם לא תקין"
 
@@ -2353,7 +2353,7 @@ msgstr "שם לא תקין"
 msgid "Invalid parameters"
 msgstr "פרמטרים לא תקינים"
 
-#: src/locales.js:434
+#: src/locales.js:458
 msgid "Invalid password, please try again"
 msgstr "סיסמה לא תקינה, נסה שוב"
 
@@ -2365,7 +2365,7 @@ msgstr "נבחרה תמונה לא תקינ"
 msgid "Invalid time"
 msgstr "זמן לא תקין"
 
-#: src/locales.js:433
+#: src/locales.js:457
 msgid "Invalid verification code, please try again"
 msgstr "קוד אימות לא חוקי, אנא נסה שוב"
 
@@ -2378,7 +2378,7 @@ msgstr "זהו קוד לשימוש חד פעמי שישבית את 2FA עבור 
 msgid "Item"
 msgstr "פריט"
 
-#: src/locales.js:247
+#: src/locales.js:271
 msgid "Items per page:"
 msgstr "פריטים בעמוד:"
 
@@ -2394,7 +2394,7 @@ msgstr "מגבלת גודל קבצי ה-JPEG %{n} פיקסלים"
 msgid "JPEGs and thumbnails are automatically rendered as needed."
 msgstr "קבצי JPEG וקבצי תצוגה מקדימה נוצרים אוטומטית לפי הצורך."
 
-#: src/common/util.js:1005
+#: src/common/util.js:999
 msgid "Keyword"
 msgstr "מילת מפתח"
 
@@ -2413,11 +2413,11 @@ msgstr "LDAP/AD"
 msgid "Label"
 msgstr "תווית"
 
-#: src/locales.js:413
+#: src/locales.js:437
 msgid "Label not found"
 msgstr "התווית לא נמצאה"
 
-#: src/locales.js:479
+#: src/locales.js:503
 msgid "Label saved"
 msgstr "התווית נשמרה"
 
@@ -2425,12 +2425,12 @@ msgstr "התווית נשמרה"
 #: src/component/lightbox/sidebar.vue:351 src/component/navigation.vue:436
 #: src/component/photo/batch-edit.vue:444
 #: src/component/photo/edit/dialog.vue:50
-#: src/component/photo/edit/dialog.vue:53 src/locales.js:352
-#: src/options/options.js:269 src/page/settings/general.vue:186
+#: src/component/photo/edit/dialog.vue:53 src/locales.js:376
+#: src/options/options.js:282 src/page/settings/general.vue:186
 msgid "Labels"
 msgstr "תוויות"
 
-#: src/component/label/clipboard.vue:131 src/locales.js:478
+#: src/component/label/clipboard.vue:131 src/locales.js:502
 msgid "Labels deleted"
 msgstr "תוויות נמחקו"
 
@@ -2445,7 +2445,7 @@ msgid "Last Active"
 msgstr "פעיל אחרון"
 
 #: src/page/admin/users.vue:202 src/page/admin/users.vue:312
-#: src/page/admin/users.vue:296 src/locales.js:362
+#: src/page/admin/users.vue:296 src/locales.js:386
 msgid "Last Login"
 msgstr "כניסה אחרונה"
 
@@ -2458,7 +2458,7 @@ msgstr "סנכרון אחרון"
 msgid "Last Used"
 msgstr "בשימוש אחרון"
 
-#: src/locales.js:252 src/locales.js:320
+#: src/locales.js:276 src/locales.js:344
 msgid "Last page"
 msgstr "עמוד אחרון"
 
@@ -2468,7 +2468,7 @@ msgstr "קו רוחב"
 
 #: src/page/admin/sessions.vue:347 src/page/admin/users.vue:422
 #: src/page/admin/clients.vue:258 src/page/admin/sessions.vue:345
-#: src/page/admin/users.vue:351 src/page/labels.vue:335
+#: src/page/admin/users.vue:351 src/page/labels.vue:316
 #: src/page/services.vue:239
 msgid "Learn More"
 msgstr "הצג עוד"
@@ -2490,7 +2490,7 @@ msgstr "מידע משפטי"
 msgid "Lens"
 msgstr "עדשה"
 
-#: src/locales.js:415
+#: src/locales.js:439
 msgid "Lens not found"
 msgstr "לא נמצאה עדשה"
 
@@ -2512,7 +2512,7 @@ msgstr "רשיון"
 msgid "Like"
 msgstr "אהבתי"
 
-#: src/options/options.js:456
+#: src/options/options.js:469
 msgid "Lime"
 msgstr "ליים"
 
@@ -2532,11 +2532,11 @@ msgstr "רשימה"
 msgid "List View"
 msgstr "תצוגת רשימה"
 
-#: src/common/util.js:955 src/component/photo/batch-edit.vue:65
+#: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
 #: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
-#: src/component/photo/view/mosaic.vue:67 src/options/options.js:356
+#: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
 msgstr "חי"
 
@@ -2548,15 +2548,15 @@ msgstr "תמונת Live"
 msgid "Live Photos"
 msgstr "תמונות חיות"
 
-#: src/locales.js:334
+#: src/locales.js:358
 msgid "Load more"
 msgstr "טען עוד"
 
-#: src/locales.js:229
+#: src/locales.js:253
 msgid "Loading items..."
 msgstr "טוען פריטים..."
 
-#: src/locales.js:332
+#: src/locales.js:356
 msgid "Loading..."
 msgstr "טוען..."
 
@@ -2564,7 +2564,7 @@ msgstr "טוען..."
 msgid "Loading…"
 msgstr "טוען…"
 
-#: src/locales.js:368 src/options/auth.js:45 src/options/auth.js:51
+#: src/locales.js:392 src/options/auth.js:45 src/options/auth.js:51
 #: src/options/options.js:94 src/page/settings/general.vue:46
 msgid "Local"
 msgstr "מקומי"
@@ -2575,7 +2575,7 @@ msgid "Local Time"
 msgstr "זמן מקומי"
 
 #: src/page/settings/account.vue:372 src/page/settings/account.vue:374
-#: src/common/sort.js:35 src/common/util.js:995
+#: src/common/sort.js:35 src/common/util.js:989
 #: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
@@ -2588,7 +2588,7 @@ msgstr "זמן מקומי"
 msgid "Location"
 msgstr "מיקום"
 
-#: src/common/map.js:131
+#: src/common/map.js:148
 msgid "Location Not Available"
 msgstr "מיקום לא זמין"
 
@@ -2614,11 +2614,11 @@ msgstr "קו אורך"
 msgid "Lost server connection"
 msgstr "אבד חיבור לשרת"
 
-#: src/options/options.js:391
+#: src/options/options.js:404
 msgid "Low"
 msgstr "נמוך"
 
-#: src/options/options.js:450
+#: src/options/options.js:463
 msgid "Magenta"
 msgstr "ארגמן"
 
@@ -2626,7 +2626,7 @@ msgstr "ארגמן"
 msgid "Main Color"
 msgstr "צבע עיקרי"
 
-#: src/options/options.js:492
+#: src/options/options.js:505
 msgid "Male"
 msgstr "זכר"
 
@@ -2641,7 +2641,7 @@ msgstr "נהל חשבון"
 msgid "Manager"
 msgstr "מנהל"
 
-#: src/common/util.js:1017
+#: src/common/util.js:1011
 msgid "Manual"
 msgstr "ידני"
 
@@ -2649,11 +2649,11 @@ msgstr "ידני"
 msgid "Manual Upload"
 msgstr "העלאה ידנית"
 
-#: src/common/map.js:134
+#: src/common/map.js:151
 msgid "Map"
 msgstr "מפה"
 
-#: src/common/map.js:135
+#: src/common/map.js:152
 msgid "Map Marker"
 msgstr "סמן במפה"
 
@@ -2669,7 +2669,7 @@ msgstr "מפות"
 msgid "Maps are unavailable. Try another browser or device."
 msgstr "המפות אינן זמינות. נסה דפדפן או מכשיר אחר."
 
-#: src/common/util.js:997 src/model/marker.js:132
+#: src/common/util.js:991 src/model/marker.js:132
 msgid "Marker"
 msgstr "סמן"
 
@@ -2678,11 +2678,11 @@ msgid "Maximum number of accounts has been reached."
 msgstr "הגעת למספר המקסימלי של חשבונות."
 
 #: src/app/routes.js:399 src/component/navigation.vue:225
-#: src/options/options.js:262 src/page/settings/general.vue:126
+#: src/options/options.js:276 src/page/settings/general.vue:126
 msgid "Media"
 msgstr "מדיה"
 
-#: src/options/options.js:285
+#: src/options/options.js:298
 msgid "Medium"
 msgstr "בינוני"
 
@@ -2695,11 +2695,11 @@ msgid "Merge %{a} with %{b}?"
 msgstr "למזג %{a} עם %{b}?"
 
 #: src/page/cluster/activity.vue:129 src/page/admin/activity.vue:128
-#: src/locales.js:379
+#: src/locales.js:403
 msgid "Message"
 msgstr "הודעה"
 
-#: src/common/util.js:1007
+#: src/common/util.js:1001
 msgid "Metadata"
 msgstr "מטא נתונים"
 
@@ -2719,12 +2719,12 @@ msgstr "חסר"
 msgid "Missing or invalid configuration"
 msgstr "תצורה חסרה או לא תקינה"
 
-#: src/common/util.js:989
+#: src/common/util.js:983
 msgid "Modified"
 msgstr "שונה"
 
 #: src/app/routes.js:333 src/component/navigation.vue:423
-#: src/options/options.js:268 src/page/settings/collections.vue:143
+#: src/options/options.js:281 src/page/settings/collections.vue:143
 #: src/page/settings/general.vue:171
 msgid "Moments"
 msgstr "רגעים"
@@ -2748,7 +2748,7 @@ msgstr "אפשרויות נוספות"
 msgid "Mosaic"
 msgstr "פסיפס"
 
-#: src/common/sort.js:19 src/options/options.js:524
+#: src/common/sort.js:19 src/common/sort.js:47 src/options/options.js:537
 msgid "Most Relevant"
 msgstr "הכי רלוונטי"
 
@@ -2756,7 +2756,7 @@ msgstr "הכי רלוונטי"
 msgid "Move Files"
 msgstr "העבר קבצים"
 
-#: src/locales.js:476
+#: src/locales.js:500
 msgid "Moving files from %s"
 msgstr "מעביר קבצים מ-%s"
 
@@ -2776,7 +2776,8 @@ msgstr "השתק"
 #: src/component/client/add/dialog.vue:62
 #: src/component/client/edit/dialog.vue:77
 #: src/component/client/edit/dialog.vue:78 src/common/sort.js:28
-#: src/common/util.js:991 src/component/album/edit/dialog.vue:30
+#: src/common/sort.js:48 src/common/util.js:985
+#: src/component/album/edit/dialog.vue:30
 #: src/component/album/edit/dialog.vue:31
 #: src/component/input/chip-selector.vue:277
 #: src/component/label/edit/dialog.vue:30
@@ -2793,7 +2794,7 @@ msgstr "השתק"
 #: src/component/photo/edit/people.vue:51 src/component/photo/view/list.vue:43
 #: src/component/service/edit.vue:173 src/component/settings/apps.vue:118
 #: src/component/settings/apps.vue:282
-#: src/component/settings/connected-apps.vue:105 src/locales.js:346
+#: src/component/settings/connected-apps.vue:105 src/locales.js:370
 #: src/page/auth/login.vue:80 src/page/people/new.vue:51
 #: src/page/services.vue:179
 msgid "Name"
@@ -2808,8 +2809,8 @@ msgstr "שם ארוך מדי"
 
 #: src/page/admin/users.vue:286 src/page/admin/users.vue:485
 #: src/component/client/edit/dialog.vue:440 src/page/admin/clients.vue:309
-#: src/page/admin/users.vue:429 src/options/options.js:428
-#: src/options/options.js:438 src/page/services.vue:253
+#: src/page/admin/users.vue:429 src/options/options.js:441
+#: src/options/options.js:451 src/page/services.vue:253
 msgid "Never"
 msgstr "לעולם לא"
 
@@ -2825,13 +2826,13 @@ msgstr "סיסמה חדשה"
 msgid "Newest"
 msgstr "החדשים ביותר"
 
-#: src/options/options.js:514
+#: src/options/options.js:527
 msgid "Newest First"
 msgstr "הכי חדש ראשון"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:127 src/component/pdf-viewer.vue:128
-#: src/locales.js:324
+#: src/locales.js:348
 msgid "Next"
 msgstr "הבא"
 
@@ -2839,25 +2840,25 @@ msgstr "הבא"
 msgid "Next Page"
 msgstr "העמוד הבא"
 
-#: src/locales.js:271
+#: src/locales.js:295
 msgid "Next month"
 msgstr "החודש הבא"
 
-#: src/locales.js:249 src/locales.js:315
+#: src/locales.js:273 src/locales.js:339
 msgid "Next page"
 msgstr "העמוד הבא"
 
-#: src/locales.js:283
+#: src/locales.js:307
 msgid "Next visual"
 msgstr "התמונה הבאה"
 
-#: src/locales.js:274
+#: src/locales.js:298
 msgid "Next year"
 msgstr "השנה הבאה"
 
 #: src/component/people/merge/dialog.vue:19
 #: src/component/photo/archive/dialog.vue:19
-#: src/component/photo/batch-edit.vue:1135
+#: src/component/photo/batch-edit.vue:1139
 #: src/component/photo/edit/info.vue:152 src/component/photo/edit/info.vue:166
 #: src/component/photo/edit/info.vue:180 src/component/photo/edit/info.vue:194
 #: src/component/photo/edit/info.vue:208
@@ -2872,7 +2873,7 @@ msgstr "אין אלבומים שהוקצו"
 msgid "No albums found"
 msgstr "לא נמצאו אלבומים"
 
-#: src/locales.js:437
+#: src/locales.js:461
 msgid "No albums selected"
 msgstr "לא נבחרו אלבומים"
 
@@ -2880,17 +2881,17 @@ msgstr "לא נבחרו אלבומים"
 msgid "No apps are connected to your account."
 msgstr "אין אפליקציות המחוברות לחשבונך."
 
-#: src/locales.js:280
+#: src/locales.js:304
 msgid "No data available"
 msgstr "אין נתונים זמינים"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
 #: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
-#: src/locales.js:438
+#: src/locales.js:462
 msgid "No files available for download"
 msgstr "אין קבצים זמינים להורדה"
 
-#: src/locales.js:428
+#: src/locales.js:452
 msgid "No items selected"
 msgstr "לא נבחרו פריטים"
 
@@ -2898,19 +2899,19 @@ msgstr "לא נבחרו פריטים"
 msgid "No labels assigned"
 msgstr "אין תוויות שהוקצו"
 
-#: src/page/labels.vue:50 src/page/labels.vue:937
+#: src/page/labels.vue:54 src/page/labels.vue:910
 msgid "No labels found"
 msgstr "לא נמצאו תוויות"
 
-#: src/locales.js:436
+#: src/locales.js:460
 msgid "No labels selected"
 msgstr "לא נבחרו תוויות"
 
-#: src/locales.js:228
+#: src/locales.js:252
 msgid "No matching records found"
 msgstr "לא נמצאו רשומות תואמות"
 
-#: src/locales.js:335
+#: src/locales.js:359
 msgid "No more"
 msgstr "אין עוד"
 
@@ -2972,21 +2973,21 @@ msgstr "אין משתמשים במתקן זה."
 msgid "No warnings or error containing this keyword. Note that search is case-sensitive."
 msgstr "אין אזהרות או שגיאות המכילות מילת מפתח זו. שים לב שהחיפוש תלוי רישיות."
 
-#: src/locales.js:383
+#: src/locales.js:407
 msgid "Node"
 msgstr "צומת"
 
-#: src/locales.js:384
+#: src/locales.js:408
 msgid "Nodes"
 msgstr "צמתים"
 
 #: src/component/photo/view/cards.vue:16 src/component/photo/view/list.vue:16
 #: src/component/photo/view/list.vue:193 src/component/photo/view/mosaic.vue:16
-#: src/component/upload/dialog.vue:111
+#: src/component/upload/dialog.vue:112
 msgid "Non-photographic and low-quality images require a review before they appear in search results."
 msgstr "תמונות שאינן נראות צילום או באיכות נמוכה דורשות בדיקה לפני שהן מופיעות בתוצאות החיפוש."
 
-#: src/options/auth.js:56 src/options/options.js:277 src/options/options.js:395
+#: src/options/auth.js:56 src/options/options.js:290 src/options/options.js:408
 msgid "None"
 msgstr "ללא"
 
@@ -2995,19 +2996,19 @@ msgstr "ללא"
 msgid "Not allowed"
 msgstr "אסור"
 
-#: src/locales.js:420
+#: src/locales.js:444
 msgid "Not available in public mode"
 msgstr "לא זמין במצב ציבורי"
 
-#: src/locales.js:421
+#: src/locales.js:445
 msgid "Not available in read-only mode"
 msgstr "לא זמין במצב קריאה בלבד"
 
-#: src/component/lightbox.vue:1173 src/locales.js:402
+#: src/component/lightbox.vue:1173 src/locales.js:426
 msgid "Not found"
 msgstr "לא נמצא"
 
-#: src/locales.js:236
+#: src/locales.js:260
 msgid "Not sorted."
 msgstr "לא ממוין."
 
@@ -3046,15 +3047,15 @@ msgstr "אין מה לראות כאן עדיין. התאזר בסבלנות."
 msgid "Nothing was found."
 msgstr "לא נמצא דבר."
 
-#: src/locales.js:224
+#: src/locales.js:248
 msgid "OK"
 msgstr "אישור"
 
-#: src/options/options.js:337
+#: src/options/options.js:350
 msgid "Offline"
 msgstr "לא מקוון"
 
-#: src/options/options.js:515
+#: src/options/options.js:528
 msgid "Oldest First"
 msgstr "הישן ראשון"
 
@@ -3066,7 +3067,7 @@ msgstr "ב-Windows, הזן את המשאב הבא בתיבת הדו-שיח של 
 msgid "On-demand generation of thumbnails may cause high CPU and memory usage. It is not recommended for resource-constrained servers and NAS devices."
 msgstr "יצירת תמונות ממוזערות לפי דרישה עשויה לגרום לשימוש גבוה במעבד ובזיכרון. זה לא מומלץ עבור שרתים מוגבלי משאבים והתקני NAS."
 
-#: src/options/options.js:434
+#: src/options/options.js:447
 msgid "Once a week"
 msgstr "פעם בשבוע"
 
@@ -3074,11 +3075,11 @@ msgstr "פעם בשבוע"
 msgid "One album found"
 msgstr "אלבום אחד נמצא"
 
-#: src/locales.js:460
+#: src/locales.js:484
 msgid "One entry added to %s"
 msgstr "רשומה אחת נוספה ל-%s"
 
-#: src/locales.js:462
+#: src/locales.js:486
 msgid "One entry removed from %s"
 msgstr "רשומה אחת הוסרה מ-%s"
 
@@ -3090,7 +3091,7 @@ msgstr "קובץ אחד נמצא"
 msgid "One folder found"
 msgstr "תיקייה אחת נמצאה"
 
-#: src/page/labels.vue:939
+#: src/page/labels.vue:912
 msgid "One label found"
 msgstr "נמצאה תווית אחת"
 
@@ -3112,7 +3113,7 @@ msgstr "ניתן להגדיר רק חשבונות בניהול מקומי לאי
 
 #: src/component/cluster/node/overview.vue:38
 #: src/component/cluster/node/overview.vue:44 src/page/cluster/nodes.vue:58
-#: src/locales.js:220 src/locales.js:345
+#: src/locales.js:244 src/locales.js:369
 msgid "Open"
 msgstr "פתיחה"
 
@@ -3124,7 +3125,7 @@ msgstr "פתח תפריטים בעת ריחוף העכבר במקום בלחיצ
 msgid "Open on Hover"
 msgstr "נפתח בעת ריחוף העכבר"
 
-#: src/options/options.js:453
+#: src/options/options.js:466
 msgid "Orange"
 msgstr "כתום"
 
@@ -3141,7 +3142,7 @@ msgid "Original"
 msgstr "מקורי"
 
 #: src/component/photo/edit/files.vue:158 src/component/photo/edit/info.vue:60
-#: src/options/options.js:508
+#: src/options/options.js:521
 msgid "Original Name"
 msgstr "השם המקורי"
 
@@ -3150,17 +3151,17 @@ msgid "Original file names will be stored and indexed."
 msgstr "שמות הקבצים המקוריים יישמרו באינדקס."
 
 #: src/component/navigation.vue:497 src/model/file.js:186
-#: src/options/options.js:480 src/page/library/browse.vue:7
+#: src/options/options.js:493 src/page/library/browse.vue:7
 #: src/page/settings/collections.vue:42 src/page/settings/content.vue:185
 #: src/page/settings/general.vue:379
 msgid "Originals"
 msgstr "קבצי מקור"
 
-#: src/locales.js:408
+#: src/locales.js:432
 msgid "Originals folder is empty"
 msgstr "תיקיית מקור ריקה"
 
-#: src/options/options.js:471 src/options/options.js:494
+#: src/options/options.js:484 src/options/options.js:507
 msgid "Other"
 msgstr "אחר"
 
@@ -3169,11 +3170,11 @@ msgstr "אחר"
 msgid "Our mission is to provide the most user- and privacy-friendly solution to keep your pictures organized and accessible."
 msgstr "המשימה שלנו היא לספק את הפתרון הכי ידידותי למשתמש ולפרטיות כדי לשמור על התמונות שלך מאורגנות ונגישות."
 
-#: src/options/options.js:322
+#: src/options/options.js:335
 msgid "Outdoor"
 msgstr "באוויר הפתוח"
 
-#: src/locales.js:309
+#: src/locales.js:333
 msgid "PM"
 msgstr "PM"
 
@@ -3181,7 +3182,7 @@ msgstr "PM"
 msgid "PNG Size Limit: %{n}px"
 msgstr "מגבלת גודל קבצי ה-PNG %{n} פיקסלים"
 
-#: src/locales.js:318
+#: src/locales.js:342
 msgid "Page {0}, Current page"
 msgstr "עמוד {0}, דף נוכחי"
 
@@ -3189,11 +3190,11 @@ msgstr "עמוד {0}, דף נוכחי"
 msgid "Pages"
 msgstr "דפים"
 
-#: src/locales.js:314
+#: src/locales.js:338
 msgid "Pagination Navigation"
 msgstr "ניווט עימוד"
 
-#: src/component/photo/batch-edit.vue:1565
+#: src/component/photo/batch-edit.vue:1569
 #: src/component/photo/edit/info.vue:201
 msgid "Panorama"
 msgstr "פנורמה"
@@ -3219,7 +3220,7 @@ msgstr "חלק מתמונות נבחרות"
 msgid "Password"
 msgstr "סיסמה"
 
-#: src/component/settings/password.vue:170 src/locales.js:468
+#: src/component/settings/password.vue:170 src/locales.js:492
 msgid "Password changed"
 msgstr "סיסמא שונתה"
 
@@ -3227,7 +3228,7 @@ msgstr "סיסמא שונתה"
 msgid "Pause"
 msgstr "השהיה"
 
-#: src/locales.js:424
+#: src/locales.js:448
 msgid "Payment required"
 msgstr "נדרש תשלום"
 
@@ -3238,7 +3239,7 @@ msgstr "בהמתנה"
 #: src/app/routes.js:586 src/app/routes.js:610
 #: src/component/lightbox/sidebar.vue:178 src/component/navigation.vue:289
 #: src/component/navigation.vue:740 src/component/photo/edit/dialog.vue:59
-#: src/component/photo/edit/dialog.vue:62 src/options/options.js:264
+#: src/component/photo/edit/dialog.vue:62 src/options/options.js:277
 #: src/page/settings/general.vue:141
 msgid "People"
 msgstr "אנשים"
@@ -3248,11 +3249,11 @@ msgid "People you share a link with will be able to view public contents."
 msgstr "אנשים שעימם אתה חולק קישור יוכלו להציג תכנים ציבוריים."
 
 #: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
-#: src/locales.js:494
+#: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "נמחק לצמיתות"
 
-#: src/locales.js:423
+#: src/locales.js:447
 msgid "Permission denied"
 msgstr "גישה נדחתה"
 
@@ -3264,16 +3265,16 @@ msgstr "אדם"
 msgid "Person cover updated"
 msgstr "כיסוי אדם עודכן"
 
-#: src/locales.js:483
+#: src/locales.js:507
 msgid "Person deleted"
 msgstr "אדם נמחק"
 
 #: src/component/photo/edit/people.vue:249
-#: src/component/photo/edit/people.vue:283 src/locales.js:418
+#: src/component/photo/edit/people.vue:283 src/locales.js:442
 msgid "Person not found"
 msgstr "אדם לא נמצא"
 
-#: src/locales.js:482
+#: src/locales.js:506
 msgid "Person saved"
 msgstr "אדם נשמר"
 
@@ -3284,6 +3285,10 @@ msgstr "אישי"
 #: src/model/photo.js:1541
 msgid "Photo"
 msgstr "תמונה"
+
+#: src/common/sort.js:49
+msgid "Photo Count"
+msgstr "מספר התמונות"
 
 #: src/page/about/about.vue:83 src/page/about/about.vue:65
 msgid "PhotoPrism is 100% self-funded and independent."
@@ -3302,11 +3307,11 @@ msgstr "תמונות"
 msgid "Picture"
 msgstr "תמונה"
 
-#: src/options/options.js:519
+#: src/options/options.js:532
 msgid "Picture Title"
 msgstr "כותרת התמונה"
 
-#: src/options/options.js:451
+#: src/options/options.js:464
 msgid "Pink"
 msgstr "ורוד"
 
@@ -3324,7 +3329,7 @@ msgstr "מקום וזמן"
 
 #: src/app/routes.js:485 src/app/routes.js:491 src/app/routes.js:497
 #: src/app/routes.js:512 src/component/navigation.vue:352
-#: src/component/navigation.vue:746 src/options/options.js:266
+#: src/component/navigation.vue:746 src/options/options.js:279
 #: src/page/places.vue:7 src/page/settings/collections.vue:158
 #: src/page/settings/general.vue:424 src/page/settings/general.vue:508
 msgid "Places"
@@ -3342,15 +3347,15 @@ msgstr "אנא אשר את הסיסמה החדשה שלך."
 msgid "Please copy the following randomly generated app password and keep it in a safe place, as you will not be able to see it again:"
 msgstr "אנא העתק את סיסמת האפליקציה הבאה שנוצרה באופן אקראי ושמור אותה במקום בטוח, מכיוון שלא תוכל לראות אותה שוב:"
 
-#: src/component/upload/dialog.vue:104
+#: src/component/upload/dialog.vue:105
 msgid "Please do not upload any private, unlawful or offensive pictures."
 msgstr "נא לא להעלות תמונות פרטיות, לא חוקיות או פוגעניות."
 
-#: src/component/upload/dialog.vue:107
+#: src/component/upload/dialog.vue:108
 msgid "Please don't upload photos containing offensive content."
 msgstr "נא לא להעלות תמונות המכילות תוכן פוגעני."
 
-#: src/locales.js:422
+#: src/locales.js:446
 msgid "Please log in to your account"
 msgstr "אנא היכנס לחשבון שלך"
 
@@ -3367,7 +3372,7 @@ msgid "Please wait…"
 msgstr "המתן בבקשה…"
 
 #: src/component/cluster/node/groups.vue:150 src/options/admin.js:36
-#: src/locales.js:350 src/options/auth.js:16
+#: src/locales.js:374 src/options/auth.js:16
 msgid "Portal"
 msgstr "פורטל"
 
@@ -3379,7 +3384,7 @@ msgstr "לאורך"
 msgid "Preserve filenames"
 msgstr "שמור שמות קבצים"
 
-#: src/component/photo/album/dialog.vue:45 src/component/upload/dialog.vue:75
+#: src/component/photo/album/dialog.vue:45 src/component/upload/dialog.vue:76
 msgid "Press enter to create a new album."
 msgstr "לחץ על Enter בכדי ליצור אלבום חדש."
 
@@ -3409,7 +3414,7 @@ msgstr "תצוגה מקדימה של תמונות"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:115 src/component/pdf-viewer.vue:116
-#: src/locales.js:325
+#: src/locales.js:349
 msgid "Previous"
 msgstr "הקודם"
 
@@ -3417,19 +3422,19 @@ msgstr "הקודם"
 msgid "Previous Page"
 msgstr "העמוד הקודם"
 
-#: src/locales.js:270
+#: src/locales.js:294
 msgid "Previous month"
 msgstr "החודש הקודם"
 
-#: src/locales.js:250 src/locales.js:316
+#: src/locales.js:274 src/locales.js:340
 msgid "Previous page"
 msgstr "העמוד הקודם"
 
-#: src/locales.js:282
+#: src/locales.js:306
 msgid "Previous visual"
 msgstr "התמונה הקודמת"
 
-#: src/locales.js:273
+#: src/locales.js:297
 msgid "Previous year"
 msgstr "השנה הקודמת"
 
@@ -3440,16 +3445,16 @@ msgstr "ראשי"
 
 #: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
-#: src/component/photo/batch-edit.vue:1564
+#: src/component/photo/batch-edit.vue:1568
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "פרטי"
 
-#: src/locales.js:486
+#: src/locales.js:510
 msgid "Processing upload..."
 msgstr "מעבד העלאה..."
 
-#: src/options/options.js:468
+#: src/options/options.js:481
 msgid "Product Feedback"
 msgstr "משוב על המוצר"
 
@@ -3457,7 +3462,7 @@ msgstr "משוב על המוצר"
 msgid "Projection"
 msgstr "הקרנה"
 
-#: src/options/options.js:449
+#: src/options/options.js:462
 msgid "Purple"
 msgstr "סגול"
 
@@ -3469,7 +3474,7 @@ msgstr "מסנן איכות"
 msgid "Quality Score"
 msgstr "ציון איכות"
 
-#: src/locales.js:448
+#: src/locales.js:472
 msgid "Quota exceeded"
 msgstr "חריגה מהמכסה"
 
@@ -3484,11 +3489,11 @@ msgstr "גלם"
 msgid "Random"
 msgstr "אקראי"
 
-#: src/locales.js:329
+#: src/locales.js:353
 msgid "Rating {0} of {1}"
 msgstr "דירוג {0} מתוך {1}"
 
-#: src/common/util.js:953 src/options/options.js:352
+#: src/common/util.js:947 src/options/options.js:365
 msgid "Raw"
 msgstr "גלמי"
 
@@ -3504,15 +3509,15 @@ msgstr "לקרוא אזורים בפנים ושמות מתוך מטא-נתוני
 msgid "Read-Only Mode"
 msgstr "מצב קריאה בלבד"
 
-#: src/common/sort.js:11 src/common/sort.js:36 src/options/options.js:516
+#: src/common/sort.js:11 src/common/sort.js:36 src/options/options.js:529
 msgid "Recently Added"
 msgstr "נוסף לאחרונה"
 
-#: src/common/sort.js:15 src/options/options.js:517
+#: src/common/sort.js:15 src/options/options.js:530
 msgid "Recently Archived"
 msgstr "הועבר לארכיון לאחרונה"
 
-#: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:518
+#: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:531
 msgid "Recently Edited"
 msgstr "נערך לאחרונה"
 
@@ -3529,7 +3534,7 @@ msgstr "מזוהים"
 msgid "Recovery Code"
 msgstr "קוד שחזור"
 
-#: src/options/options.js:452
+#: src/options/options.js:465
 msgid "Red"
 msgstr "אדום"
 
@@ -3548,7 +3553,7 @@ msgstr "צמצם את האנימציות ואפקטי התנועה בממשק."
 #: src/page/admin/activity.vue:42 src/page/admin/clients.vue:249
 #: src/page/admin/sessions.vue:336 src/page/admin/users.vue:342
 #: src/component/album/toolbar.vue:146 src/component/photo/toolbar.vue:481
-#: src/locales.js:343 src/page/albums.vue:472 src/page/labels.vue:270
+#: src/locales.js:367 src/page/albums.vue:472 src/page/labels.vue:278
 #: src/page/library/browse.vue:16 src/page/library/errors.vue:194
 #: src/page/people/new.vue:7 src/page/people/recognized.vue:35
 msgid "Refresh"
@@ -3563,7 +3568,7 @@ msgstr "אזורים"
 msgid "Register"
 msgstr "הירשם"
 
-#: src/locales.js:449
+#: src/locales.js:473
 msgid "Registration disabled"
 msgstr "הרישום מושבת"
 
@@ -3612,15 +3617,15 @@ msgstr "הסר מכל התמונות שנבחרו"
 msgid "Remove imported files to save storage. Unsupported file types will never be deleted, they remain in their current location."
 msgstr "הסרת קבצים שיובאו כדי לחסוך שטח אחסון. סוגי קבצים שאינם נתמכים לא יימחקו לעולם, ויישארו במיקומם הנוכחי."
 
-#: src/page/cluster/nodes.vue:108 src/locales.js:389
+#: src/page/cluster/nodes.vue:108 src/locales.js:413
 msgid "Remove the selected instance from the cluster registry?"
 msgstr "להסיר את המופע שנבחר מרישום האשכול?"
 
-#: src/page/cluster/nodes.vue:270 src/locales.js:353
+#: src/page/cluster/nodes.vue:270 src/locales.js:377
 msgid "Removed"
 msgstr "הוסר"
 
-#: src/locales.js:475
+#: src/locales.js:499
 msgid "Removed %d files and %d photos"
 msgstr "הוסרו %d קבצים ו-%d תמונות"
 
@@ -3629,7 +3634,7 @@ msgid "Removed %{name}"
 msgstr "%{name} הוסר"
 
 #: src/page/cluster/activity.vue:131 src/page/admin/activity.vue:130
-#: src/locales.js:380
+#: src/locales.js:404
 msgid "Repeated"
 msgstr "חוזר על עצמו"
 
@@ -3673,7 +3678,7 @@ msgid "Restored"
 msgstr "שוחזר"
 
 #: src/component/photo/export/dialog.vue:29
-#: src/component/photo/export/dialog.vue:41 src/component/upload/dialog.vue:122
+#: src/component/photo/export/dialog.vue:41 src/component/upload/dialog.vue:123
 msgid "Retry"
 msgstr "נסה שוב"
 
@@ -3704,23 +3709,23 @@ msgstr "סקירה"
 #: src/page/admin/users.vue:301 src/component/client/add/dialog.vue:86
 #: src/component/client/edit/dialog.vue:100
 #: src/component/user/edit/dialog.vue:174 src/page/admin/clients.vue:213
-#: src/page/admin/users.vue:288 src/locales.js:363
+#: src/page/admin/users.vue:288 src/locales.js:387
 msgid "Role"
 msgstr "תפקיד"
 
-#: src/locales.js:364
+#: src/locales.js:388
 msgid "Roles"
 msgstr "תפקידים"
 
-#: src/component/cluster/node/overview.vue:81 src/locales.js:373
+#: src/component/cluster/node/overview.vue:81 src/locales.js:397
 msgid "Rotated"
 msgstr "מסובב"
 
-#: src/locales.js:232
+#: src/locales.js:256
 msgid "Rows per page:"
 msgstr "שורות בעמוד:"
 
-#: src/options/options.js:316
+#: src/options/options.js:329
 msgid "Satellite"
 msgstr "לוויין"
 
@@ -3747,7 +3752,7 @@ msgstr "שמירה"
 msgid "Save changes"
 msgstr "שמירת שינויים"
 
-#: src/component/photo/batch-edit.vue:1562
+#: src/component/photo/batch-edit.vue:1566
 #: src/component/photo/edit/info.vue:187
 msgid "Scan"
 msgstr "סרוק"
@@ -3765,11 +3770,11 @@ msgstr "סריקות"
 #: src/component/client/edit/dialog.vue:303 src/component/client/scope.vue:10
 #: src/page/admin/clients.vue:214 src/page/admin/sessions.vue:296
 #: src/component/settings/apps.vue:135 src/component/settings/apps.vue:284
-#: src/component/settings/connected-apps.vue:106 src/locales.js:366
+#: src/component/settings/connected-apps.vue:106 src/locales.js:390
 msgid "Scope"
 msgstr "תחום"
 
-#: src/locales.js:367
+#: src/locales.js:391
 msgid "Scopes"
 msgstr "תחומים"
 
@@ -3778,8 +3783,8 @@ msgstr "תחומים"
 #: src/page/cluster/nodes.vue:13 src/page/admin/activity.vue:13
 #: src/page/admin/clients.vue:13 src/component/meta/location/dialog.vue:60
 #: src/component/navigation.vue:91 src/component/navigation.vue:728
-#: src/component/photo/toolbar.vue:32 src/locales.js:342
-#: src/options/options.js:260 src/page/albums.vue:19 src/page/labels.vue:15
+#: src/component/photo/toolbar.vue:32 src/locales.js:366
+#: src/options/options.js:274 src/page/albums.vue:19 src/page/labels.vue:15
 #: src/page/library/errors.vue:18 src/page/people/recognized.vue:14
 #: src/page/places.vue:22 src/page/services.vue:15
 #: src/page/settings/content.vue:117
@@ -3791,12 +3796,8 @@ msgid "Search Filters"
 msgstr "מסנני חיפוש"
 
 #: src/page/auth/consent.vue:169
-msgid "Search and view your photos"
-msgstr "חפש והצג את התמונות שלך"
-
-#: src/page/auth/consent.vue:170
-msgid "Search and view your videos"
-msgstr "חפש והצג את הסרטונים שלך"
+msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
+msgstr "חפש והצג את התמונות והסרטונים שלך, כולל התוויות, האנשים, המיקומים ושמות הקבצים שלהם"
 
 #: src/page/discover.vue:13
 msgid "Season"
@@ -3814,7 +3815,7 @@ msgstr "אבטחה וגישה"
 msgid "Select"
 msgstr "בחר"
 
-#: src/locales.js:310
+#: src/locales.js:334
 msgid "Select Time"
 msgstr "בחר זמן"
 
@@ -3822,29 +3823,29 @@ msgstr "בחר זמן"
 msgid "Select a source folder to import files…"
 msgstr "בחר תיקיית מקור לייבא קבצים…"
 
-#: src/locales.js:241
+#: src/locales.js:265
 msgid "Select all"
 msgstr "בחר הכל"
 
-#: src/locales.js:264
+#: src/locales.js:288
 msgid "Select date"
 msgstr "בחר תאריך"
 
-#: src/locales.js:261
+#: src/locales.js:285
 msgid "Select dates"
 msgstr "בחר תאריכים"
 
-#: src/locales.js:242
+#: src/locales.js:266
 msgid "Select group"
 msgstr "בחר קבוצה"
 
-#: src/locales.js:275
+#: src/locales.js:299
 msgid "Select month"
 msgstr "בחר חודש"
 
 #: src/component/lightbox/sidebar.vue:328
 #: src/component/photo/album/dialog.vue:38
-#: src/component/photo/batch-edit.vue:433 src/component/upload/dialog.vue:59
+#: src/component/photo/batch-edit.vue:433 src/component/upload/dialog.vue:60
 msgid "Select or create albums"
 msgstr "בחירה או יצירה של אלבומים"
 
@@ -3857,7 +3858,7 @@ msgstr "בחר או צור תוויות"
 msgid "Select or drop files to upload…"
 msgstr "בחר או גרור קבצים להעלאה…"
 
-#: src/locales.js:240
+#: src/locales.js:264
 msgid "Select row"
 msgstr "בחר שורה"
 
@@ -3869,7 +3870,7 @@ msgstr "בחר את הקבצים להעלאה…"
 msgid "Select the folder to be indexed…"
 msgstr "בחר את התיקיה להוספת אינדקס…"
 
-#: src/locales.js:272
+#: src/locales.js:296
 msgid "Select year"
 msgstr "בחר שנה"
 
@@ -3881,27 +3882,27 @@ msgstr "נבחר"
 msgid "Selection"
 msgstr "בחירה"
 
-#: src/locales.js:459
+#: src/locales.js:483
 msgid "Selection added to %s"
 msgstr "הבחירה נוספה ל-%s"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:488
+#: src/component/photo/clipboard.vue:252 src/locales.js:512
 msgid "Selection approved"
 msgstr "הבחירה אושרה"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:489
+#: src/component/photo/clipboard.vue:283 src/locales.js:513
 msgid "Selection archived"
 msgstr "הבחירה הועברה לארכיון"
 
-#: src/locales.js:491
+#: src/locales.js:515
 msgid "Selection marked as private"
 msgstr "הבחירה סומנה כפרטית"
 
-#: src/locales.js:409
+#: src/locales.js:433
 msgid "Selection not found"
 msgstr "הבחירה לא נמצאה"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:490
+#: src/component/photo/clipboard.vue:319 src/locales.js:514
 msgid "Selection restored"
 msgstr "הבחירה שוחזרה"
 
@@ -3909,7 +3910,7 @@ msgstr "הבחירה שוחזרה"
 msgid "Sequential Name"
 msgstr "שמות סדרתיים"
 
-#: src/options/admin.js:39 src/locales.js:385 src/options/auth.js:15
+#: src/options/admin.js:39 src/locales.js:409 src/options/auth.js:15
 msgid "Service"
 msgstr "שירות"
 
@@ -3917,12 +3918,12 @@ msgstr "שירות"
 msgid "Service URL"
 msgstr "נתיב השרות"
 
-#: src/component/navigation.vue:569 src/locales.js:386
+#: src/component/navigation.vue:569 src/locales.js:410
 #: src/page/settings/general.vue:320
 msgid "Services"
 msgstr "שירותים"
 
-#: src/locales.js:369 src/model/session.js:83 src/options/auth.js:75
+#: src/locales.js:393 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
 msgid "Session"
 msgstr "הפעלה"
@@ -3934,7 +3935,7 @@ msgstr "מזהה הפעלה"
 
 #: src/page/admin.vue:67 src/component/navigation.vue:252
 #: src/component/navigation.vue:479 src/page/admin.vue:77
-#: src/page/admin/clients.vue:217 src/locales.js:370
+#: src/page/admin/clients.vue:217 src/locales.js:394
 msgid "Sessions"
 msgstr "הפעלות"
 
@@ -3951,12 +3952,12 @@ msgstr "הגדר כתמונת שער"
 #: src/app/routes.js:206 src/app/routes.js:674 src/app/routes.js:686
 #: src/app/routes.js:698 src/app/routes.js:715 src/app/routes.js:727
 #: src/app/routes.js:747 src/component/navigation.vue:533
-#: src/component/navigation.vue:706 src/options/options.js:271
+#: src/component/navigation.vue:706 src/options/options.js:284
 msgid "Settings"
 msgstr "הגדרות"
 
 #: src/page/settings/account.vue:558 src/page/settings/account.vue:587
-#: src/component/settings/passcode.vue:378 src/locales.js:467
+#: src/component/settings/passcode.vue:378 src/locales.js:491
 #: src/page/settings/account.vue:466 src/page/settings/account.vue:495
 msgid "Settings saved"
 msgstr "ההגדרות נשמרו"
@@ -3967,7 +3968,7 @@ msgstr "הגדר"
 
 #: src/page/cluster/activity.vue:36 src/page/cluster/activity.vue:127
 #: src/page/admin/activity.vue:36 src/page/admin/activity.vue:126
-#: src/locales.js:374
+#: src/locales.js:398
 msgid "Severity"
 msgstr "חומרה"
 
@@ -3980,7 +3981,7 @@ msgstr "שתף"
 msgid "Share %{s}"
 msgstr "שתף %{s}"
 
-#: src/options/options.js:509
+#: src/options/options.js:522
 msgid "Share Friendly"
 msgstr "שיתוף קל"
 
@@ -3988,7 +3989,7 @@ msgstr "שיתוף קל"
 msgid "Show"
 msgstr "הצג"
 
-#: src/page/labels.vue:120 src/page/labels.vue:280
+#: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
 msgstr "הצג את כל התוויות"
 
@@ -4000,7 +4001,7 @@ msgstr "הצג כיתוב"
 msgid "Show Captions"
 msgstr "הצג כיתובים"
 
-#: src/page/labels.vue:289
+#: src/page/labels.vue:297
 msgid "Show Important Only"
 msgstr "הצג רק דברים חשובים"
 
@@ -4072,7 +4073,7 @@ msgstr "הצג את הקטע \"מדיה\" כדי לעיין בסרטונים, ב
 msgid "Show the Places view with interactive maps so you can browse photos by location."
 msgstr "הצג את תצוגת המקומות עם מפות אינטראקטיביות כדי שתוכל לדפדף בתמונות לפי מיקום."
 
-#: src/common/util.js:967 src/model/file.js:201
+#: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
 msgid "Sidecar"
 msgstr "חזית רכב"
@@ -4094,7 +4095,7 @@ msgstr "התחבר"
 msgid "Similar"
 msgstr "דומה"
 
-#: src/component/cluster/node/overview.vue:36 src/locales.js:378
+#: src/component/cluster/node/overview.vue:36 src/locales.js:402
 msgid "Site URL"
 msgstr "כתובת אתר"
 
@@ -4107,7 +4108,7 @@ msgstr "גודל"
 msgid "Slideshow"
 msgstr "מצגת"
 
-#: src/options/options.js:289
+#: src/options/options.js:302
 msgid "Slow"
 msgstr "איטי"
 
@@ -4138,38 +4139,26 @@ msgstr "לא ניתן היה לייצא חלק מהקבצים. אנא נסה ש�
 
 #: src/component/client/edit/dialog.vue:162 src/common/download.js:56
 #: src/component/lightbox.vue:1277
-#: src/component/settings/connected-apps.vue:115 src/locales.js:397
-#: src/page/auth/consent.vue:216 src/page/auth/consent.vue:226
+#: src/component/settings/connected-apps.vue:115 src/locales.js:421
+#: src/page/auth/consent.vue:211 src/page/auth/consent.vue:221
 msgid "Something went wrong, try again"
 msgstr "משהו השתבש נא לנסות שוב"
 
-#: src/common/sort.js:79 src/common/sort.js:81
+#: src/common/sort.js:88 src/common/sort.js:90
 #: src/component/album/edit/dialog.vue:67 src/component/sort/menu.vue:20
 #: src/page/settings/collections.vue:101
 msgid "Sort Order"
 msgstr "סדר המיון"
 
-#: src/locales.js:244
+#: src/locales.js:268
 msgid "Sort by"
 msgstr "מיין לפי"
 
-#: src/page/labels.vue:307
-msgid "Sort by Name (A–Z)"
-msgstr "מיין לפי שם (א'-ת')"
-
-#: src/page/labels.vue:316
-msgid "Sort by Photo Count"
-msgstr "מיין לפי ספירת תמונות"
-
-#: src/page/labels.vue:298
-msgid "Sort by Relevance"
-msgstr "מיין לפי רלוונטיות"
-
-#: src/locales.js:235
+#: src/locales.js:259
 msgid "Sorted ascending."
 msgstr "ממוין עולה."
 
-#: src/locales.js:234
+#: src/locales.js:258
 msgid "Sorted descending."
 msgstr "ממוין יורד."
 
@@ -4228,11 +4217,11 @@ msgstr "הפסק את הליהוק"
 msgid "Storage"
 msgstr "אחסון"
 
-#: src/options/options.js:304
+#: src/options/options.js:317
 msgid "Streets"
 msgstr "רחובות"
 
-#: src/common/util.js:1009 src/component/lightbox/sidebar.vue:821
+#: src/common/util.js:1003 src/component/lightbox/sidebar.vue:821
 #: src/component/photo/batch-edit.vue:337
 #: src/component/photo/batch-edit.vue:340
 #: src/component/photo/edit/details.vue:292
@@ -4240,15 +4229,15 @@ msgstr "רחובות"
 msgid "Subject"
 msgstr "נושא"
 
-#: src/locales.js:481
+#: src/locales.js:505
 msgid "Subject deleted"
 msgstr "הנושא נמחק"
 
-#: src/locales.js:417
+#: src/locales.js:441
 msgid "Subject not found"
 msgstr "הנושא לא נמצא"
 
-#: src/locales.js:480
+#: src/locales.js:504
 msgid "Subject saved"
 msgstr "הנושא נשמר"
 
@@ -4256,7 +4245,7 @@ msgstr "הנושא נשמר"
 msgid "Successfully Connected"
 msgstr "מחובר בהצלחה"
 
-#: src/component/settings/passcode.vue:363 src/locales.js:497
+#: src/component/settings/passcode.vue:363 src/locales.js:521
 msgid "Successfully activated"
 msgstr "הופעל בהצלחה"
 
@@ -4267,7 +4256,7 @@ msgstr "הופעל בהצלחה"
 msgid "Successfully deleted"
 msgstr "נמחק בהצלחה"
 
-#: src/component/settings/passcode.vue:335 src/locales.js:496
+#: src/component/settings/passcode.vue:335 src/locales.js:520
 msgid "Successfully verified"
 msgstr "אומת בהצלחה"
 
@@ -4303,11 +4292,11 @@ msgstr "סנכרן קבצי תמונה גולמיים וסרטונים"
 msgid "Taken"
 msgstr "נלקח"
 
-#: src/options/options.js:458
+#: src/options/options.js:471
 msgid "Teal"
 msgstr "ירוק כחלחל"
 
-#: src/options/options.js:328
+#: src/options/options.js:341
 msgid "Terrain"
 msgstr "פני השטח"
 
@@ -4336,7 +4325,7 @@ msgstr "המערכת דחתה את פרטי ההזדהות של האשכול."
 msgid "The instance returned an unexpected redirect."
 msgstr "האינסטנס החזיר הפניה בלתי צפויה."
 
-#: src/locales.js:444
+#: src/locales.js:468
 msgid "The wakeup interval is %s, but must be 1h or less"
 msgstr "מרווח ההשכמה הוא %s, אך חייב להיות שעה אחת או פחות"
 
@@ -4344,7 +4333,7 @@ msgstr "מרווח ההשכמה הוא %s, אך חייב להיות שעה אח�
 msgid "Their format may not be supported, they haven't been converted to JPEG yet or there are duplicates."
 msgstr "ייתכן שהפורמט שלהם לא נתמך, עדיין לא הומרו ל-JPEG או שיש כפילויות."
 
-#: src/component/cluster/node/overview.vue:33 src/locales.js:351
+#: src/component/cluster/node/overview.vue:33 src/locales.js:375
 #: src/page/settings/general.vue:18
 msgid "Theme"
 msgstr "ערכת נושא"
@@ -4373,7 +4362,7 @@ msgid "This mounts the originals folder as a network drive and allows you to ope
 msgstr "פעולה זו מעגנת את תיקיית המקור ככונן רשת ומאפשרת לפתוח, לערוך ולמחוק קבצים מהמחשב או מהטלפון הכחם כאילו היו מקומיים."
 
 #: src/page/cluster/activity.vue:126 src/page/admin/activity.vue:125
-#: src/locales.js:376
+#: src/locales.js:400
 msgid "Time"
 msgstr "זמן"
 
@@ -4387,7 +4376,7 @@ msgstr "אזור זמן"
 msgid "Timeout"
 msgstr "פסק זמן"
 
-#: src/common/sort.js:7 src/common/util.js:1011
+#: src/common/sort.js:7 src/common/util.js:1005
 #: src/component/photo/view/list.vue:34
 msgid "Title"
 msgstr "כותרת"
@@ -4431,15 +4420,15 @@ msgstr "כדי לעבור לאפליקציית אימות או מכשיר חדש
 msgid "To upgrade, you can either enter an activation code or click \"Register\" to sign up on our website:"
 msgstr "כדי לשדרג, אתה יכול להזין קוד הפעלה או ללחוץ על \"הירשם\" כדי להירשם לאתר שלנו:"
 
-#: src/locales.js:290
+#: src/locales.js:314
 msgid "Today"
 msgstr "היום"
 
-#: src/locales.js:277
+#: src/locales.js:301
 msgid "Today, {0}"
 msgstr "היום, {0}"
 
-#: src/common/map.js:127
+#: src/common/map.js:144
 msgid "Toggle Attribution"
 msgstr "הצג/הסתר קרדיט"
 
@@ -4461,11 +4450,11 @@ msgstr "טוקן"
 msgid "Token Limit"
 msgstr "מגבלת אסימונים"
 
-#: src/component/upload/dialog.vue:403
+#: src/component/upload/dialog.vue:410
 msgid "Too many files selected"
 msgstr "נבחרו יותר מדי קבצים"
 
-#: src/common/api.js:172 src/locales.js:446
+#: src/common/api.js:172 src/locales.js:470
 msgid "Too many requests"
 msgstr "יותר מדי בקשות"
 
@@ -4475,7 +4464,7 @@ msgstr "פתרון בעיות"
 
 #: src/component/photo/view/cards.vue:12 src/component/photo/view/list.vue:12
 #: src/component/photo/view/list.vue:190 src/component/photo/view/mosaic.vue:12
-#: src/page/albums.vue:137 src/page/labels.vue:53
+#: src/page/albums.vue:137 src/page/labels.vue:57
 #: src/page/people/recognized.vue:58
 msgid "Try again using other filters or keywords."
 msgstr "נסה שוב להשתמש בסינון או במילת מפתח שונה."
@@ -4499,7 +4488,7 @@ msgstr "נתיב אתר"
 msgid "Unable to delete"
 msgstr "לא ניתן למחוק"
 
-#: src/locales.js:398
+#: src/locales.js:422
 msgid "Unable to do that"
 msgstr "לא ניתן לבצע זאת"
 
@@ -4514,7 +4503,7 @@ msgstr "לא מורשה"
 #: src/component/lightbox/sidebar/toolbar.vue:11
 #: src/component/meta/location/input.vue:40
 #: src/component/meta/location/input.vue:58
-#: src/component/photo/batch-edit.vue:1190
+#: src/component/photo/batch-edit.vue:1194
 #: src/component/photo/edit/people.vue:43
 msgid "Undo"
 msgstr "בטל פעולה"
@@ -4525,7 +4514,7 @@ msgstr "מזהה ייחודי"
 
 #: src/model/cluster-node.js:47 src/page/settings/account.vue:234
 #: src/page/settings/account.vue:254 src/page/settings/account.vue:274
-#: src/common/util.js:724 src/component/lightbox/sidebar.vue:120
+#: src/common/util.js:718 src/component/lightbox/sidebar.vue:120
 #: src/component/lightbox/sidebar.vue:279
 #: src/component/lightbox/sidebar.vue:702
 #: src/component/lightbox/sidebar.vue:714
@@ -4573,15 +4562,15 @@ msgstr "לא ממוין"
 msgid "Unstack"
 msgstr "לא מקובץ"
 
-#: src/locales.js:405
+#: src/locales.js:429
 msgid "Unsupported"
 msgstr "לא נתמך"
 
-#: src/locales.js:407
+#: src/locales.js:431
 msgid "Unsupported format"
 msgstr "תסדיר לא נתמך"
 
-#: src/locales.js:406
+#: src/locales.js:430
 msgid "Unsupported type"
 msgstr "סוג לא נתמך"
 
@@ -4630,8 +4619,8 @@ msgstr "שדרג עכשיו"
 
 #: src/component/album/toolbar.vue:175 src/component/navigation.vue:714
 #: src/component/photo/toolbar.vue:491 src/component/service/upload.vue:63
-#: src/component/upload/dialog.vue:132 src/component/upload/dialog.vue:196
-#: src/page/albums.vue:482 src/page/labels.vue:325
+#: src/component/upload/dialog.vue:133 src/component/upload/dialog.vue:197
+#: src/page/albums.vue:482 src/page/labels.vue:306
 #: src/page/library/import.vue:71 src/page/services.vue:180
 #: src/page/settings/general.vue:215
 msgid "Upload"
@@ -4652,7 +4641,7 @@ msgstr "נתיב העלאה"
 msgid "Upload YAML sidecar files"
 msgstr "העלאת קבצי YAML צדדיים"
 
-#: src/component/upload/dialog.vue:514
+#: src/component/upload/dialog.vue:521
 msgid "Upload complete"
 msgstr "העלאה הושלמה"
 
@@ -4660,12 +4649,12 @@ msgstr "העלאה הושלמה"
 msgid "Upload complete. Indexing…"
 msgstr "העלאה הושלמה, מאנדקס…"
 
-#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:484
-#: src/component/upload/dialog.vue:531 src/locales.js:426
+#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:491
+#: src/component/upload/dialog.vue:538 src/locales.js:450
 msgid "Upload failed"
 msgstr "ההעלאה נכשלה"
 
-#: src/locales.js:487
+#: src/locales.js:511
 msgid "Upload has been processed"
 msgstr "ההעלאה עובדה"
 
@@ -4673,7 +4662,7 @@ msgstr "ההעלאה עובדה"
 msgid "Upload local files"
 msgstr "העלה קבצים מקומיים"
 
-#: src/locales.js:425
+#: src/locales.js:449
 msgid "Upload might be offensive"
 msgstr "ההעלאה עשויה להיות פוגענית"
 
@@ -4681,7 +4670,7 @@ msgstr "ההעלאה עשויה להיות פוגענית"
 msgid "Upload started"
 msgstr "ההעלאה החלה"
 
-#: src/locales.js:427
+#: src/locales.js:451
 msgid "Upload to %s failed"
 msgstr "העלאה ל-%s נכשלה"
 
@@ -4689,8 +4678,8 @@ msgstr "העלאה ל-%s נכשלה"
 msgid "Uploading %{n} of %{t}…"
 msgstr "מעלה %{n} מתוך %{t}…"
 
-#: src/component/upload/dialog.vue:280 src/component/upload/dialog.vue:288
-#: src/component/upload/dialog.vue:436
+#: src/component/upload/dialog.vue:287 src/component/upload/dialog.vue:295
+#: src/component/upload/dialog.vue:443
 msgid "Uploading photos…"
 msgstr "מעלה תמונות…"
 
@@ -4698,7 +4687,7 @@ msgstr "מעלה תמונות…"
 msgid "Uploading…"
 msgstr "העלאה…"
 
-#: src/component/upload/dialog.vue:108
+#: src/component/upload/dialog.vue:109
 msgid "Uploads that may contain such images will be rejected automatically."
 msgstr "העלאות שעשויות להכיל תמונות כאלה יידחו אוטומטית."
 
@@ -4722,7 +4711,7 @@ msgstr "השתמש בקוד השחזור שלך או פנה למנהל מערכ�
 #: src/component/cluster/node/overview.vue:77 src/model/cluster-instance.js:32
 #: src/page/admin/sessions.vue:140 src/page/admin/sessions.vue:296
 #: src/component/client/edit/dialog.vue:135 src/page/admin/sessions.vue:294
-#: src/locales.js:356 src/model/user.js:529 src/options/auth.js:9
+#: src/locales.js:380 src/model/user.js:529 src/options/auth.js:9
 msgid "User"
 msgstr "משתמש"
 
@@ -4734,7 +4723,7 @@ msgstr "מדריך למשתמש"
 msgid "User Interface"
 msgstr "ממשק משתמש"
 
-#: src/locales.js:412
+#: src/locales.js:436
 msgid "User not found"
 msgstr "המשתמש לא נמצא"
 
@@ -4744,7 +4733,7 @@ msgstr "המשתמש לא נמצא"
 #: src/page/admin/users.vue:299 src/component/client/edit/dialog.vue:302
 #: src/page/admin/users.vue:286 src/common/form.js:293
 #: src/component/service/add.vue:38 src/component/service/edit.vue:179
-#: src/locales.js:347
+#: src/locales.js:371
 msgid "Username"
 msgstr "שם משתמש"
 
@@ -4752,14 +4741,14 @@ msgstr "שם משתמש"
 msgid "Username may only contain ASCII characters"
 msgstr "שם המשתמש רשאי להכיל תווים מסוג ASCII בלבד"
 
-#: src/component/navigation.vue:555 src/locales.js:357
+#: src/component/navigation.vue:555 src/locales.js:381
 msgid "Users"
 msgstr "משתמשים"
 
-#: src/common/util.js:963 src/component/photo/export/dialog.vue:273
+#: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
 #: src/component/photo/view/cards.vue:239
-#: src/component/photo/view/mosaic.vue:69 src/options/options.js:372
+#: src/component/photo/view/mosaic.vue:69 src/options/options.js:385
 msgid "Vector"
 msgstr "וקטור"
 
@@ -4775,25 +4764,25 @@ msgstr "קוד אימות"
 msgid "Verified"
 msgstr "מאומת"
 
-#: src/locales.js:450
+#: src/locales.js:474
 msgid "Verified email required"
 msgstr "נדרשת כתובת דוא\"ל מאומתת"
 
-#: src/component/cluster/node/overview.vue:29 src/locales.js:349
+#: src/component/cluster/node/overview.vue:29 src/locales.js:373
 msgid "Version"
 msgstr "גרסה"
 
-#: src/common/util.js:957 src/component/photo/batch-edit.vue:69
+#: src/common/util.js:951 src/component/photo/batch-edit.vue:69
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
 #: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
-#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:360
+#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:373
 msgid "Video"
 msgstr "סרטון"
 
-#: src/common/sort.js:10 src/options/options.js:522
+#: src/common/sort.js:10 src/options/options.js:535
 msgid "Video Duration"
 msgstr "משך הסרטון"
 
@@ -4802,7 +4791,6 @@ msgid "Video Part"
 msgstr "חלק הווידאו"
 
 #: src/app/routes.js:413 src/component/navigation.vue:240
-#: src/options/options.js:263
 msgid "Videos"
 msgstr "סרטונים"
 
@@ -4812,15 +4800,7 @@ msgstr "סרטונים"
 msgid "View"
 msgstr "תצוגה"
 
-#: src/page/auth/consent.vue:179
-msgid "View cameras"
-msgstr "הצג מצלמות"
-
-#: src/page/auth/consent.vue:180
-msgid "View lenses"
-msgstr "הצג עדשות"
-
-#: src/page/auth/consent.vue:178
+#: src/page/auth/consent.vue:176
 msgid "View people"
 msgstr "הצג אנשים"
 
@@ -4828,43 +4808,35 @@ msgstr "הצג אנשים"
 msgid "View search results as a list."
 msgstr "הצג את תוצאות החיפוש כרשימה."
 
-#: src/page/auth/consent.vue:171
+#: src/page/auth/consent.vue:170
 msgid "View your albums"
 msgstr "הצג את האלבומים שלך"
 
-#: src/page/auth/consent.vue:174
+#: src/page/auth/consent.vue:172
 msgid "View your calendar"
 msgstr "הצג את לוח השנה שלך"
 
-#: src/page/auth/consent.vue:172
-msgid "View your favorites"
-msgstr "הצג את המועדפים שלך"
-
-#: src/page/auth/consent.vue:181
-msgid "View your files"
-msgstr "הצג את הקבצים שלך"
-
-#: src/page/auth/consent.vue:175
+#: src/page/auth/consent.vue:173
 msgid "View your folders"
 msgstr "הצג את התיקיות שלך"
 
-#: src/page/auth/consent.vue:177
+#: src/page/auth/consent.vue:175
 msgid "View your labels"
 msgstr "הצג את התוויות שלך"
 
-#: src/page/auth/consent.vue:173
+#: src/page/auth/consent.vue:171
 msgid "View your moments"
 msgstr "הצג את הרגעים שלך"
 
-#: src/page/auth/consent.vue:176
-msgid "View your places"
-msgstr "הצג את המקומות שלך"
+#: src/page/auth/consent.vue:174
+msgid "View your place albums and exact coordinates"
+msgstr "צפה באלבומי המקומות שלך ובקואורדינטות המדויקות"
 
 #: src/model/cluster-instance.js:36 src/options/auth.js:10
 msgid "Viewer"
 msgstr "צופה"
 
-#: src/common/util.js:1019
+#: src/common/util.js:1013
 msgid "Vision"
 msgstr "ראייה ממוחשבת"
 
@@ -4873,7 +4845,7 @@ msgstr "ראייה ממוחשבת"
 msgid "Visitor"
 msgstr "אורח"
 
-#: src/common/sort.js:18 src/options/options.js:523
+#: src/common/sort.js:18 src/options/options.js:536
 msgid "Visual Similarity"
 msgstr "דמיון חזותי"
 
@@ -4886,7 +4858,7 @@ msgstr "אזהרה"
 #: src/component/cluster/node/users.vue:155
 #: src/component/user/add/dialog.vue:146 src/component/user/edit/dialog.vue:295
 #: src/page/admin/users.vue:311 src/component/user/edit/dialog.vue:288
-#: src/page/admin/users.vue:295 src/locales.js:361
+#: src/page/admin/users.vue:295 src/locales.js:385
 msgid "Web Login"
 msgstr "כניסה דרך הדפדפן"
 
@@ -4895,7 +4867,7 @@ msgstr "כניסה דרך הדפדפן"
 #: src/component/user/add/dialog.vue:155 src/component/user/edit/dialog.vue:305
 #: src/page/admin/users.vue:313 src/component/user/edit/dialog.vue:298
 #: src/page/admin/users.vue:297 src/options/auth.js:90 src/options/auth.js:103
-#: src/options/options.js:504
+#: src/options/options.js:517
 msgid "WebDAV"
 msgstr "WebDAV"
 
@@ -4916,7 +4888,7 @@ msgstr "שירותי WebDAV, כמו סייר וינדוס של מיקרוסופ�
 msgid "Website"
 msgstr "אתר"
 
-#: src/options/options.js:462
+#: src/options/options.js:475
 msgid "White"
 msgstr "לבן"
 
@@ -4931,13 +4903,13 @@ msgstr "פרטי העבודה"
 msgid "Year"
 msgstr "שנה"
 
-#: src/options/options.js:455
+#: src/options/options.js:468
 msgid "Yellow"
 msgstr "צהוב"
 
 #: src/component/confirm/dialog.vue:26 src/component/people/merge/dialog.vue:22
 #: src/component/photo/archive/dialog.vue:22
-#: src/component/photo/batch-edit.vue:1134
+#: src/component/photo/batch-edit.vue:1138
 #: src/component/photo/clipboard.vue:156 src/component/photo/edit/files.vue:197
 #: src/component/photo/edit/files.vue:229
 #: src/component/photo/edit/files.vue:237
@@ -4966,7 +4938,7 @@ msgstr "ניתן להוריד רק תווית אחת"
 msgid "You can search for a location or move the marker on the map to change the position:"
 msgstr "ניתן לחפש מיקום או להזיז את הסמן על המפה כדי לשנות את המיקום:"
 
-#: src/component/upload/dialog.vue:103
+#: src/component/upload/dialog.vue:104
 msgid "You can upload up to %{n} files for test purposes."
 msgstr "אתה יכול להעלות עד %{n} קבצים למטרות בדיקה."
 
@@ -4989,7 +4961,7 @@ msgstr "ניתן לבחור רק פריט אחד"
 msgid "You may rescan your library to find additional faces."
 msgstr "תוכל לסרוק מחדש את הספרייה שלך כדי למצוא פנים נוספות."
 
-#: src/locales.js:445
+#: src/locales.js:469
 msgid "Your account could not be connected"
 msgstr "לא ניתן היה לחבר את החשבון שלך"
 
@@ -5015,16 +4987,16 @@ msgstr "התמיכה המתמשכת שלך עוזרת לנו לספק עדכונ
 msgid "Your library is continuously analyzed to automatically create albums of special moments, trips, and places."
 msgstr "הספרייה שלך מנותחת באופן רציף ליצירת אלבומים של רגעים מיוחדים, טיולים ומקומות באופן אוטומטי."
 
-#: src/locales.js:493
+#: src/locales.js:517
 msgid "Zip created in %d s"
 msgstr "קובץ Zip נוצר תוך %d שניות"
 
-#: src/common/map.js:137 src/component/pdf-viewer.vue:106
+#: src/common/map.js:154 src/component/pdf-viewer.vue:106
 #: src/component/pdf-viewer.vue:107
 msgid "Zoom In"
 msgstr "התקרב"
 
-#: src/common/map.js:138 src/component/pdf-viewer.vue:97
+#: src/common/map.js:155 src/component/pdf-viewer.vue:97
 #: src/component/pdf-viewer.vue:98
 msgid "Zoom Out"
 msgstr "התרחק"
@@ -5046,7 +5018,7 @@ msgstr "ב"
 msgid "mixed"
 msgstr "מעורב"
 
-#: src/page/auth/consent.vue:186
+#: src/page/auth/consent.vue:181
 msgid "not available"
 msgstr "לא זמין"
 
@@ -5054,7 +5026,7 @@ msgstr "לא זמין"
 msgid "optional"
 msgstr "אופציונלי"
 
-#: src/locales.js:304
+#: src/locales.js:328
 msgid "or"
 msgstr "או"
 
@@ -5062,37 +5034,67 @@ msgstr "או"
 msgid "remove failed: unknown album"
 msgstr "הסרה כשלה: אלבום לא ידוע"
 
-#: src/locales.js:256
+#: src/locales.js:280
 msgid "to"
 msgstr "ל"
 
-#: src/locales.js:295
+#: src/locales.js:319
 msgid "{0} appended action"
 msgstr "פעולה בסוף השדה {0}"
 
-#: src/locales.js:299
+#: src/locales.js:323
 msgid "{0} files"
 msgstr "{0} קבצים"
 
-#: src/locales.js:300
+#: src/locales.js:324
 msgid "{0} files ({1} in total)"
 msgstr "{0} קבצים ({1} בסך הכל)"
 
-#: src/locales.js:289
+#: src/locales.js:313
 msgid "{0} more"
 msgstr "{0} נוספים"
 
-#: src/locales.js:294
+#: src/locales.js:318
 msgid "{0} prepended action"
 msgstr "פעולה בתחילת השדה {0}"
 
-#: src/locales.js:259
+#: src/locales.js:283
 msgid "{0} selected"
 msgstr "נבחרו {0}"
 
-#: src/locales.js:253
+#: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} מתוך {2}"
+
+#~ msgid "Search and view your photos"
+#~ msgstr "חפש והצג את התמונות שלך"
+
+#~ msgid "Search and view your videos"
+#~ msgstr "חפש והצג את הסרטונים שלך"
+
+#~ msgid "View cameras"
+#~ msgstr "הצג מצלמות"
+
+#~ msgid "View lenses"
+#~ msgstr "הצג עדשות"
+
+#~ msgid "View your favorites"
+#~ msgstr "הצג את המועדפים שלך"
+
+#~ msgid "View your files"
+#~ msgstr "הצג את הקבצים שלך"
+
+#~ msgid "View your places"
+#~ msgstr "הצג את המקומות שלך"
+
+#~ msgid "Sort by Name (A–Z)"
+#~ msgstr "מיין לפי שם (א'-ת')"
+
+#~ msgid "Sort by Photo Count"
+#~ msgstr "מיין לפי ספירת תמונות"
+
+#~ msgid "Sort by Relevance"
+#~ msgstr "מיין לפי רלוונטיות"
 
 #~ msgid "Time UTC"
 #~ msgstr "זמן UTC"

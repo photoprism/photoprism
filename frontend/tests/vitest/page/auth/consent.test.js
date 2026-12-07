@@ -57,6 +57,27 @@ describe("page/auth/consent", () => {
     expect(wrapper.vm.canApprove).toBe(true);
   });
 
+  it("describes the photos scope with videos, labels, people, locations, and file names", () => {
+    const { wrapper } = mountConsent();
+
+    expect(wrapper.vm.scopeLabel({ name: "photos", available: true })).toBe(
+      "Search and view your photos and videos, including their labels, people, locations, and file names"
+    );
+    expect(wrapper.vm.scopeLabel({ name: "places", available: true })).toBe("View your place albums and exact coordinates");
+    // Every scope an MCP tool declares has a label; the list mirrors TestLibraryScopes in internal/mcp, so change
+    // both together.
+    for (const name of ["mcp", "photos", "albums", "folders", "moments", "calendar", "places", "labels", "people"]) {
+      expect(wrapper.vm.scopeLabel({ name, available: true })).not.toBe(name);
+    }
+
+    // The other app scopes (oauth.AppScopes) are not declared by a tool, so they are not offered and have no label.
+    for (const name of ["videos", "favorites", "cameras", "lenses", "files"]) {
+      expect(wrapper.vm.scopeLabel({ name, available: true })).toBe(name);
+    }
+    expect(wrapper.vm.scopeLabel({ name: "labels", available: true })).toBe("View your labels");
+    expect(wrapper.vm.scopeLabel({ name: "people", available: false })).toBe("View people (not available)");
+  });
+
   it("approves the selected scopes and follows the redirect", async () => {
     Mock.onPost("api/v1/oauth/consent").reply(200, consentResponse);
     Mock.onPost("api/v1/oauth/consent/approve", { request: "abc123", scopes: ["mcp"] }).reply(200, {

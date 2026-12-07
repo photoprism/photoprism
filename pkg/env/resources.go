@@ -5,10 +5,9 @@ import (
 	"runtime"
 
 	"github.com/dustin/go-humanize"
-	"github.com/pbnjay/memory"
 )
 
-// Resources represents runtime resource information.
+// Resources represents runtime resource information, with the usable CPUs and the memory a container limit leaves.
 type Resources struct {
 	Cores    int `json:"cores"`
 	Routines int `json:"routines"`
@@ -26,10 +25,12 @@ func (r *Resources) Update() {
 	var mem runtime.MemStats
 	runtime.ReadMemStats(&mem)
 
-	r.Cores = runtime.NumCPU()
+	detected := DetectMemory()
+
+	r.Cores = CPUs()
 	r.Routines = runtime.NumGoroutine()
-	r.Memory.Total = memory.TotalMemory()
-	r.Memory.Free = memory.FreeMemory()
+	r.Memory.Total = detected.Total
+	r.Memory.Free = detected.Free
 	r.Memory.Used = mem.Alloc
 	r.Memory.Reserved = mem.Sys
 	r.Memory.Info = fmt.Sprintf("Used %s / Reserved %s", humanize.Bytes(r.Memory.Used), humanize.Bytes(r.Memory.Reserved))

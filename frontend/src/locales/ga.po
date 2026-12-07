@@ -2,32 +2,32 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-03 07:00+0000\n"
+"PO-Revision-Date: 2026-12-06 13:09+0000\n"
 "Last-Translator: \n"
 "Language: ga\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=5; plural=n==1 ? 0 : n==2 ? 1 : (n>2 && n<7) ? 2 :(n>6 && n<11) ? 3 : 4;\n"
-"X-Generator: Weblate 2026.11.2\n"
+"X-Generator: Weblate 2026.12.1\n"
 "Generated-By: easygettext\n"
 
-#: src/locales.js:461
+#: src/locales.js:485
 msgid "%d entries added to %s"
 msgstr "%d iontráil curtha le %s"
 
-#: src/locales.js:463
+#: src/locales.js:487
 msgid "%d entries removed from %s"
 msgstr "%d iontráil bainte de %s"
 
-#: src/locales.js:485
+#: src/locales.js:509
 msgid "%d files uploaded in %d s"
 msgstr "%d comhaid uaslódáilte i %d s"
 
-#: src/locales.js:401
+#: src/locales.js:425
 msgid "%s already exists"
 msgstr "%s ann cheana"
 
-#: src/locales.js:495
+#: src/locales.js:519
 msgid "%s has been restored"
 msgstr "%s athchóirithe"
 
@@ -55,7 +55,7 @@ msgstr "Aimsíodh %{n} albam"
 msgid "%{n} folders found"
 msgstr "Aimsíodh %{n} fillteán"
 
-#: src/page/labels.vue:941
+#: src/page/labels.vue:914
 msgid "%{n} labels found"
 msgstr "Aimsíodh %{n} lipéad"
 
@@ -80,11 +80,11 @@ msgstr "Tá %{s} rófhada"
 msgid "%{s} is too short"
 msgstr "Tá %{s} ró-ghearr"
 
-#: src/options/options.js:429
+#: src/options/options.js:442
 msgid "1 hour"
 msgstr "1 uair"
 
-#: src/options/options.js:431
+#: src/options/options.js:444
 msgid "12 hours"
 msgstr "12 uair an chloig"
 
@@ -107,7 +107,7 @@ msgstr "2FA"
 msgid "3rd-party software packages"
 msgstr "Pacáistí bogearraí tríú páirtí"
 
-#: src/options/options.js:430
+#: src/options/options.js:443
 msgid "4 hours"
 msgstr "4 uair an chloig"
 
@@ -115,7 +115,7 @@ msgstr "4 uair an chloig"
 msgid "A click will copy it to your clipboard."
 msgstr "Déanfaidh cliceáil é a chóipeáil chuig do ghearrthaisce."
 
-#: src/locales.js:451
+#: src/locales.js:475
 msgid "A migration is in progress"
 msgstr "Tá imirce ar siúl"
 
@@ -123,7 +123,7 @@ msgstr "Tá imirce ar siúl"
 msgid "A new version of %{s} is available:"
 msgstr "Tá leagan nua de %{s} ar fáil:"
 
-#: src/locales.js:308
+#: src/locales.js:332
 msgid "AM"
 msgstr "AM"
 
@@ -169,7 +169,7 @@ msgstr "Inrochtaineacht"
 #: src/component/navigation.vue:578 src/component/user/edit/dialog.vue:26
 #: src/component/auth/menu.vue:14 src/component/navigation.vue:698
 #: src/component/navigation.vue:887 src/component/service/upload.vue:25
-#: src/locales.js:358 src/model/service.js:86 src/model/user.js:152
+#: src/locales.js:382 src/model/service.js:86 src/model/user.js:152
 #: src/page/settings.vue:112 src/page/settings/general.vue:409
 msgid "Account"
 msgstr "Cuntas"
@@ -179,16 +179,16 @@ msgid "Account Group Mappings"
 msgstr "Mapálacha Grúpa Cuntas"
 
 #: src/component/user/add/dialog.vue:292 src/component/user/add/dialog.vue:306
-#: src/component/service/add.vue:137 src/locales.js:464
+#: src/component/service/add.vue:137 src/locales.js:488
 msgid "Account created"
 msgstr "Cuntas cruthaithe"
 
 #: src/component/user/remove/dialog.vue:63 src/component/service/remove.vue:74
-#: src/locales.js:466
+#: src/locales.js:490
 msgid "Account deleted"
 msgstr "Scriosadh an cuntas"
 
-#: src/locales.js:411
+#: src/locales.js:435
 msgid "Account not found"
 msgstr "Cuntas gan aimsiú"
 
@@ -196,7 +196,7 @@ msgstr "Cuntas gan aimsiú"
 msgid "Account restored"
 msgstr "Cuntas athchóirithe"
 
-#: src/locales.js:465
+#: src/locales.js:489
 msgid "Account saved"
 msgstr "Cuntas sábháilte"
 
@@ -204,7 +204,7 @@ msgstr "Cuntas sábháilte"
 #: src/component/navigation.vue:196 src/component/navigation.vue:461
 #: src/page/cluster/nodes.vue:92 src/component/client/edit/dialog.vue:56
 #: src/page/admin/clients.vue:85 src/page/admin/clients.vue:218
-#: src/locales.js:359
+#: src/locales.js:383
 msgid "Accounts"
 msgstr "Cuntais"
 
@@ -226,15 +226,15 @@ msgstr "Gníomhartha"
 msgid "Activate"
 msgstr "Gníomhachtaigh"
 
-#: src/locales.js:237
+#: src/locales.js:261
 msgid "Activate to remove sorting."
 msgstr "Gníomhachtaigh chun sórtáil a bhaint."
 
-#: src/locales.js:239
+#: src/locales.js:263
 msgid "Activate to sort ascending."
 msgstr "Gníomhachtaigh chun dul suas a shórtáil."
 
-#: src/locales.js:238
+#: src/locales.js:262
 msgid "Activate to sort descending."
 msgstr "Gníomhachtaigh chun íslitheach a shórtáil."
 
@@ -243,7 +243,7 @@ msgid "Activation Code"
 msgstr "Cód gníomhachtúcháin"
 
 #: src/component/navigation.vue:280 src/component/navigation.vue:431
-#: src/page/admin.vue:88 src/locales.js:375
+#: src/page/admin.vue:88 src/locales.js:399
 msgid "Activity"
 msgstr "Gníomhaíocht"
 
@@ -337,7 +337,7 @@ msgid "Adjust Location"
 msgstr "Coigeartaigh an Suíomh"
 
 #: src/model/cluster-instance.js:28 src/options/admin.js:35
-#: src/common/util.js:1021 src/options/auth.js:6
+#: src/common/util.js:1015 src/options/auth.js:6
 msgid "Admin"
 msgstr "Riarachán"
 
@@ -345,15 +345,15 @@ msgstr "Riarachán"
 msgid "Advanced"
 msgstr "Casta"
 
-#: src/options/options.js:439
+#: src/options/options.js:452
 msgid "After 1 day"
 msgstr "Tar éis 1 lá"
 
-#: src/options/options.js:440
+#: src/options/options.js:453
 msgid "After 3 days"
 msgstr "Tar éis 3 lá"
 
-#: src/options/options.js:441
+#: src/options/options.js:454
 msgid "After 7 days"
 msgstr "Tar éis 7 lá"
 
@@ -361,11 +361,11 @@ msgstr "Tar éis 7 lá"
 msgid "After entering your password for confirmation, you can set up two-factor authentication with a compatible authenticator app or device:"
 msgstr "Tar éis duit do phasfhocal a chur isteach lena dheimhniú, is féidir leat fíordheimhniú dhá fhachtóir a shocrú le haip nó gléas fíordheimhneora comhoiriúnach:"
 
-#: src/options/options.js:443
+#: src/options/options.js:456
 msgid "After one month"
 msgstr "Tar éis míosa"
 
-#: src/options/options.js:445
+#: src/options/options.js:458
 msgid "After one year"
 msgstr "Tar éis bliana amháin"
 
@@ -373,11 +373,11 @@ msgstr "Tar éis bliana amháin"
 msgid "After selecting pictures from search results, you can add them to an album using the context menu."
 msgstr "Tar éis duit pictiúir a roghnú ó thorthaí cuardaigh, is féidir leat iad a chur le halbam ag baint úsáide as an roghchlár comhthéacs."
 
-#: src/options/options.js:444
+#: src/options/options.js:457
 msgid "After two months"
 msgstr "Tar éis dhá mhí"
 
-#: src/options/options.js:442
+#: src/options/options.js:455
 msgid "After two weeks"
 msgstr "Tar éis dhá sheachtain"
 
@@ -385,7 +385,7 @@ msgstr "Tar éis dhá sheachtain"
 msgid "Album"
 msgstr "Albam"
 
-#: src/locales.js:455
+#: src/locales.js:479
 msgid "Album %s deleted"
 msgstr "Albam %s scriosta"
 
@@ -393,11 +393,11 @@ msgstr "Albam %s scriosta"
 msgid "Album Backups"
 msgstr "Cúltaca Albam"
 
-#: src/locales.js:456
+#: src/locales.js:480
 msgid "Album contents cloned"
 msgstr "Clónáilte ábhar albam"
 
-#: src/locales.js:453 src/page/albums.vue:1225
+#: src/locales.js:477 src/page/albums.vue:1225
 msgid "Album created"
 msgstr "Albam cruthaithe"
 
@@ -405,27 +405,27 @@ msgstr "Albam cruthaithe"
 msgid "Album deleted"
 msgstr "Scriosadh an t-albam"
 
-#: src/locales.js:416
+#: src/locales.js:440
 msgid "Album not found"
 msgstr "Albam gan aimsiú"
 
-#: src/locales.js:454
+#: src/locales.js:478
 msgid "Album saved"
 msgstr "Sábháilte albam"
 
 #: src/app/routes.js:346 src/component/album/toolbar.vue:118
 #: src/component/lightbox/sidebar.vue:286 src/component/navigation.vue:197
 #: src/component/navigation.vue:734 src/component/photo/batch-edit.vue:428
-#: src/component/photo/edit/info.vue:107 src/options/options.js:261
+#: src/component/photo/edit/info.vue:107 src/options/options.js:275
 #: src/page/settings/collections.vue:113 src/page/settings/general.vue:81
 msgid "Albums"
 msgstr "Albaim"
 
-#: src/component/album/clipboard.vue:194 src/locales.js:492
+#: src/component/album/clipboard.vue:194 src/locales.js:516
 msgid "Albums deleted"
 msgstr "Albaim scriosta"
 
-#: src/locales.js:248
+#: src/locales.js:272
 msgid "All"
 msgstr "Gach"
 
@@ -433,7 +433,7 @@ msgstr "Gach"
 msgid "All %{n} albums loaded"
 msgstr "Gach %{n} albam luchtaithe"
 
-#: src/page/labels.vue:745
+#: src/page/labels.vue:718
 msgid "All %{n} labels loaded"
 msgstr "Gach %{n} lipéad luchtaithe"
 
@@ -543,13 +543,13 @@ msgstr "Airde"
 msgid "Altitude (m)"
 msgstr "airde (m)"
 
-#: src/app/routes.js:427 src/common/util.js:961
+#: src/app/routes.js:427 src/common/util.js:955
 #: src/component/photo/batch-edit.vue:68 src/component/photo/batch-edit.vue:127
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
 #: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
-#: src/component/photo/view/mosaic.vue:68 src/options/options.js:368
+#: src/component/photo/view/mosaic.vue:68 src/options/options.js:381
 msgid "Animated"
 msgstr "Beoite"
 
@@ -566,11 +566,11 @@ msgid "Any private photos and videos remain private and won't be shared."
 msgstr "Fanann aon ghrianghraif agus físeáin phríobháideacha príobháideach agus ní roinnfear iad."
 
 #: src/page/admin/sessions.vue:134 src/component/cluster/node/overview.vue:23
-#: src/page/admin/sessions.vue:174 src/locales.js:381 src/options/auth.js:49
+#: src/page/admin/sessions.vue:174 src/locales.js:405 src/options/auth.js:49
 msgid "Application"
 msgstr "Iarratas"
 
-#: src/locales.js:382
+#: src/locales.js:406
 msgid "Applications"
 msgstr "Feidhmchláir"
 
@@ -650,12 +650,12 @@ msgstr "Ealaíontóir"
 msgid "Aspect Ratio"
 msgstr "Cóimheas Gné"
 
-#: src/locales.js:365
+#: src/locales.js:389
 msgid "Attributes"
 msgstr "Tréithe"
 
-#: src/app/routes.js:420 src/common/util.js:959
-#: src/component/navigation.vue:254 src/options/options.js:364
+#: src/app/routes.js:420 src/common/util.js:953
+#: src/component/navigation.vue:254 src/options/options.js:377
 msgid "Audio"
 msgstr "Fuaime"
 
@@ -670,11 +670,11 @@ msgstr "Fuaime"
 #: src/page/admin/sessions.vue:154 src/page/admin/sessions.vue:297
 #: src/page/admin/users.vue:306 src/component/user/edit/dialog.vue:192
 #: src/page/admin/sessions.vue:295 src/page/admin/users.vue:290
-#: src/locales.js:360
+#: src/locales.js:384
 msgid "Authentication"
 msgstr "Fíordheimhniú"
 
-#: src/common/util.js:981
+#: src/common/util.js:975
 msgid "Auto"
 msgstr "Auto"
 
@@ -695,7 +695,7 @@ msgstr "Ar ais go barr"
 msgid "Backup"
 msgstr "Cúltaca"
 
-#: src/locales.js:219
+#: src/locales.js:243
 msgid "Badge"
 msgstr "Suaitheantas"
 
@@ -708,7 +708,7 @@ msgstr "Suaitheantas"
 msgid "Base Path"
 msgstr "Conair Bhun"
 
-#: src/common/util.js:1015
+#: src/common/util.js:1009
 msgid "Batch"
 msgstr "Baisc"
 
@@ -740,15 +740,15 @@ msgstr "Bith"
 msgid "Birth Date"
 msgstr "Dáta Breithe"
 
-#: src/options/options.js:464
+#: src/options/options.js:477
 msgid "Black"
 msgstr "Dubh"
 
-#: src/options/options.js:460
+#: src/options/options.js:473
 msgid "Blue"
 msgstr "Gorm"
 
-#: src/options/options.js:461
+#: src/options/options.js:474
 msgid "Brown"
 msgstr "Donn"
 
@@ -757,7 +757,7 @@ msgstr "Donn"
 msgid "Browse"
 msgstr "Brabhsáil"
 
-#: src/locales.js:305
+#: src/locales.js:329
 msgid "Browse Files"
 msgstr "Brabhsáil Comhaid"
 
@@ -765,11 +765,11 @@ msgstr "Brabhsáil Comhaid"
 msgid "Browse Pictures"
 msgstr "Brabhsáil Pictiúir"
 
-#: src/options/options.js:470
+#: src/options/options.js:483
 msgid "Bug Report"
 msgstr "Tuairisc ar Fhabht"
 
-#: src/locales.js:443
+#: src/locales.js:467
 msgid "Busy, please try again later"
 msgstr "Gnóthach, bain triail eile as ar ball"
 
@@ -782,7 +782,7 @@ msgid "By using the software and services we provide, you agree to our terms of 
 msgstr "Trí úsáid a bhaint as na bogearraí agus na seirbhísí a chuirimid ar fáil, aontaíonn tú lenár dtéarmaí seirbhíse, ár mbeartas príobháideachta, agus ár gcód iompair."
 
 #: src/app/routes.js:359 src/component/navigation.vue:396
-#: src/options/options.js:267 src/page/settings/collections.vue:173
+#: src/options/options.js:280 src/page/settings/collections.vue:173
 #: src/page/settings/general.vue:156
 msgid "Calendar"
 msgstr "Féilire"
@@ -798,7 +798,7 @@ msgstr "Ceamara"
 msgid "Camera Serial"
 msgstr "Sraith ceamara"
 
-#: src/locales.js:414
+#: src/locales.js:438
 msgid "Camera not found"
 msgstr "Níor aimsíodh an ceamara"
 
@@ -811,8 +811,8 @@ msgid "Can't load more, limit reached"
 msgstr "Ní féidir níos mó a lódáil, shroich an teorainn"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:642
-#: src/page/labels.vue:662 src/page/library/browse.vue:331
+#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
 #: src/page/people/recognized.vue:526
@@ -844,17 +844,17 @@ msgstr "Ní féidir níos mó míreanna a roghnú"
 #: src/component/service/upload.vue:57 src/component/settings/apps.vue:157
 #: src/component/settings/passcode.vue:107
 #: src/component/settings/passcode.vue:148
-#: src/component/settings/password.vue:91 src/locales.js:225
+#: src/component/settings/password.vue:91 src/locales.js:249
 #: src/page/auth/login.vue:133 src/page/connect.vue:36
 #: src/page/library/import.vue:61 src/page/library/index.vue:61
 msgid "Cancel"
 msgstr "Cealaigh"
 
-#: src/common/util.js:1199 src/common/util.js:1206
+#: src/common/util.js:1193 src/common/util.js:1200
 msgid "Cannot copy to clipboard"
 msgstr "Ní féidir cóip a dhéanamh chuig an ngearrthaisce"
 
-#: src/common/util.js:1003 src/component/lightbox/sidebar.vue:808
+#: src/common/util.js:997 src/component/lightbox/sidebar.vue:808
 #: src/component/photo/batch-edit.vue:175
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
@@ -867,7 +867,7 @@ msgstr "Fotheideal"
 msgid "Cards"
 msgstr "Cártaí"
 
-#: src/locales.js:285
+#: src/locales.js:309
 msgid "Carousel slide {0} of {1}"
 msgstr "Sleamhnán timpealláin {0} de {1}"
 
@@ -912,8 +912,8 @@ msgstr "Athraigh bratach phríobháideach"
 #: src/component/label/edit/dialog.vue:109
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
-#: src/component/photo/batch-edit.vue:1467
-#: src/component/photo/edit/details.vue:670 src/locales.js:399
+#: src/component/photo/batch-edit.vue:1471
+#: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
 msgstr "Níorbh fhéidir na hathruithe a shábháil"
@@ -928,10 +928,10 @@ msgstr "Níorbh fhéidir na hathruithe a shábháil"
 #: src/component/user/edit/dialog.vue:459
 #: src/component/album/edit/dialog.vue:177
 #: src/component/label/edit/dialog.vue:115 src/component/lightbox.vue:3278
-#: src/component/photo/batch-edit.vue:1499
+#: src/component/photo/batch-edit.vue:1503
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
 #: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:452 src/page/albums.vue:1228 src/page/people/new.vue:814
+#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -964,11 +964,11 @@ msgstr "Glanta"
 
 #: src/component/meta/location/input.vue:49
 #: src/component/meta/location/input.vue:67
-#: src/component/photo/batch-edit.vue:1190
+#: src/component/photo/batch-edit.vue:1194
 msgid "Clear"
 msgstr "Glan"
 
-#: src/locales.js:293
+#: src/locales.js:317
 msgid "Clear {0}"
 msgstr "Glan {0}"
 
@@ -1011,8 +1011,8 @@ msgstr "Cliant"
 #: src/component/settings/passcode.vue:204
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
 #: src/component/share/dialog.vue:114 src/component/update.vue:25
-#: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:119
-#: src/locales.js:221 src/page/library/errors.vue:105
+#: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:120
+#: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
 msgstr "Dún"
 
@@ -1101,12 +1101,12 @@ msgstr "Sonraí Teagmhála"
 msgid "Contact Us"
 msgstr "Déan Teagmháil Linn"
 
-#: src/page/albums.vue:239 src/page/labels.vue:112
+#: src/page/albums.vue:239 src/page/labels.vue:116
 #: src/page/people/recognized.vue:140
 msgid "Contains %{n} pictures."
 msgstr "Tá %{n} pictiúr ann."
 
-#: src/page/albums.vue:236 src/page/labels.vue:109
+#: src/page/albums.vue:236 src/page/labels.vue:113
 #: src/page/people/recognized.vue:137
 msgid "Contains one picture."
 msgstr "Tá pictiúr amháin ann."
@@ -1136,7 +1136,7 @@ msgstr "ranníocóir"
 msgid "Converting"
 msgstr "Tiontú"
 
-#: src/common/util.js:1192
+#: src/common/util.js:1186
 msgid "Copied to clipboard"
 msgstr "Cóipeáladh chuig an ngearrthaisce"
 
@@ -1151,7 +1151,7 @@ msgstr "Cóip"
 msgid "Copy the new client secret and keep it in a safe place, as you will not be able to see it again:"
 msgstr "Cóipeáil an rún cliant nua agus coinnigh in áit shábháilte é, mar ní bheidh tú in ann é a fheiceáil arís:"
 
-#: src/locales.js:477
+#: src/locales.js:501
 msgid "Copying files from %s"
 msgstr "Comhaid á gcóipeáil ó %s"
 
@@ -1163,11 +1163,11 @@ msgstr "Comhaid á gcóipeáil ó %s"
 msgid "Copyright"
 msgstr "Cóipcheart"
 
-#: src/locales.js:400
+#: src/locales.js:424
 msgid "Could not be deleted"
 msgstr "Níorbh fhéidir a scriosadh"
 
-#: src/locales.js:431
+#: src/locales.js:455
 msgid "Could not connect, please try again"
 msgstr "Níorbh fhéidir ceangal a dhéanamh, bain triail eile as"
 
@@ -1215,7 +1215,7 @@ msgstr "Cruthaithe"
 msgid "Creating thumbnails for"
 msgstr "Mionsamhlacha a chruthú le haghaidh"
 
-#: src/options/options.js:507
+#: src/options/options.js:520
 msgid "Current Name"
 msgstr "Ainm reatha"
 
@@ -1228,15 +1228,15 @@ msgstr "Pasfhocal Reatha"
 msgid "Custom"
 msgstr "Saincheaptha"
 
-#: src/options/options.js:459
+#: src/options/options.js:472
 msgid "Cyan"
 msgstr "Cian"
 
-#: src/options/options.js:432
+#: src/options/options.js:445
 msgid "Daily"
 msgstr "laethúil"
 
-#: src/component/cluster/node/overview.vue:74 src/locales.js:354
+#: src/component/cluster/node/overview.vue:74 src/locales.js:378
 msgid "Database"
 msgstr "Bunachar Sonraí"
 
@@ -1244,7 +1244,7 @@ msgstr "Bunachar Sonraí"
 msgid "Database Backups"
 msgstr "Cúltaca Bunachar Sonraí"
 
-#: src/locales.js:355
+#: src/locales.js:379
 msgid "Databases"
 msgstr "Bunachair Sonraí"
 
@@ -1269,12 +1269,12 @@ msgstr "Logchomhaid Dífhabhtaithe"
 #: src/page/admin/sessions.vue:258 src/page/admin/users.vue:249
 #: src/page/admin/groups.vue:35 src/page/admin/sessions.vue:373
 #: src/page/admin/users.vue:448 src/page/admin/sessions.vue:371
-#: src/page/admin/users.vue:392 src/common/util.js:983
+#: src/page/admin/users.vue:392 src/common/util.js:977
 #: src/component/photo/edit/info.vue:23 src/model/session.js:42
 #: src/model/user.js:396 src/options/auth.js:43 src/options/auth.js:44
-#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:256
-#: src/options/options.js:259 src/options/options.js:299
-#: src/options/options.js:383 src/options/themes.js:863
+#: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:270
+#: src/options/options.js:273 src/options/options.js:312
+#: src/options/options.js:396 src/options/themes.js:863
 msgid "Default"
 msgstr "Réamhshocrú"
 
@@ -1294,7 +1294,7 @@ msgstr "Fillteán Réamhshocraithe"
 #: src/component/label/delete/dialog.vue:22
 #: src/component/photo/clipboard.vue:132 src/component/photo/edit/files.vue:103
 #: src/component/service/remove.vue:22 src/component/settings/apps.vue:198
-#: src/component/share/dialog.vue:86 src/locales.js:344
+#: src/component/share/dialog.vue:86 src/locales.js:368
 #: src/page/services.vue:67 src/page/settings/general.vue:350
 msgid "Delete"
 msgstr "Scrios"
@@ -1364,7 +1364,7 @@ msgstr "Díchumasaigh FFmpeg"
 msgid "Disable Faces"
 msgstr "Díchumasaigh Aghaidheanna"
 
-#: src/common/map.js:133
+#: src/common/map.js:150
 msgid "Disable Globe"
 msgstr "Díchumasaigh an domhan"
 
@@ -1384,7 +1384,7 @@ msgstr "Díchumasaigh Áiteanna"
 msgid "Disable RawTherapee"
 msgstr "Díchumasaigh RawTherapee"
 
-#: src/common/map.js:140
+#: src/common/map.js:157
 msgid "Disable Terrain"
 msgstr "Díchumasaigh Tír-raon"
 
@@ -1454,7 +1454,7 @@ msgstr "Dícheangail"
 msgid "Discover"
 msgstr "Faigh amach"
 
-#: src/locales.js:222
+#: src/locales.js:246
 msgid "Dismiss"
 msgstr "Díbhe"
 
@@ -1467,7 +1467,7 @@ msgstr "Díbhe"
 #: src/component/user/edit/dialog.vue:96 src/component/user/edit/dialog.vue:97
 #: src/page/admin/users.vue:300 src/page/settings/account.vue:76
 #: src/page/settings/account.vue:78 src/page/admin/users.vue:287
-#: src/locales.js:348 src/page/settings/account.vue:64
+#: src/locales.js:372 src/page/settings/account.vue:64
 #: src/page/settings/account.vue:66
 msgid "Display Name"
 msgstr "Ainm Taispeána"
@@ -1480,11 +1480,11 @@ msgstr "Taispeáin fotheidil pictiúir i dtorthaí cuardaigh."
 msgid "Display picture titles in search results."
 msgstr "Taispeáin teidil pictiúir sna torthaí cuardaigh."
 
-#: src/common/util.js:965 src/component/photo/export/dialog.vue:273
+#: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
 #: src/component/photo/view/cards.vue:239
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
-#: src/options/options.js:376
+#: src/options/options.js:389
 msgid "Document"
 msgstr "Doiciméad"
 
@@ -1546,15 +1546,15 @@ msgstr "Tosaíonn an t-íoslódáil tar éis an traschódaithe."
 msgid "Downloading…"
 msgstr "Ag íosluchtú…"
 
-#: src/locales.js:303
+#: src/locales.js:327
 msgid "Drag and drop files here"
 msgstr "Tarraing agus scaoil comhaid anseo"
 
-#: src/common/map.js:136
+#: src/common/map.js:153
 msgid "Drag to rotate the map, click to reset north"
 msgstr "Sláccaigh chun an léarscáil a rothlú, cliceáil chun an tuaisceart a athshocrú."
 
-#: src/component/cluster/node/overview.vue:79 src/locales.js:371
+#: src/component/cluster/node/overview.vue:79 src/locales.js:395
 msgid "Driver"
 msgstr "Tiománaí"
 
@@ -1625,11 +1625,11 @@ msgstr "Curtha in eagar"
 msgid "Email"
 msgstr "Ríomhphost"
 
-#: src/common/map.js:132
+#: src/common/map.js:149
 msgid "Enable Globe"
 msgstr "Cuir an domhan ar siúl"
 
-#: src/common/map.js:139
+#: src/common/map.js:156
 msgid "Enable Terrain"
 msgstr "Cuir Talamh ar siúl"
 
@@ -1665,15 +1665,15 @@ msgstr "Cumasaíonn sé réamhshocruithe tiontaire RAW. D'fhéadfadh sé feidhm�
 msgid "Enabling two-factor authentication means that you will need a randomly generated verification code to log in, so even if someone gains access to your password, they will not be able to access your account."
 msgstr "Má chumasaíonn tú fíordheimhniú dhá fhachtóir beidh cód fíorúcháin randamach de dhíth ort chun logáil isteach, mar sin fiú má fhaigheann duine éigin rochtain ar do phasfhocal, ní bheidh siad in ann rochtain a fháil ar do chuntas."
 
-#: src/locales.js:372
+#: src/locales.js:396
 msgid "Engine"
 msgstr "Inneall"
 
-#: src/locales.js:265 src/locales.js:267
+#: src/locales.js:289 src/locales.js:291
 msgid "Enter date"
 msgstr "Cuir isteach an dáta"
 
-#: src/locales.js:262
+#: src/locales.js:286
 msgid "Enter dates"
 msgstr "Cuir isteach dátaí"
 
@@ -1685,7 +1685,7 @@ msgstr "Cuir isteach ainm an earra..."
 msgid "Enter the code generated by your authenticator app:"
 msgstr "Cuir isteach an cód ginte ag d'aip fíordheimhneora:"
 
-#: src/common/api.js:170 src/locales.js:296 src/locales.js:432
+#: src/common/api.js:170 src/locales.js:320 src/locales.js:456
 msgid "Enter verification code"
 msgstr "Cuir isteach cód fíorúcháin"
 
@@ -1693,7 +1693,7 @@ msgstr "Cuir isteach cód fíorúcháin"
 msgid "Enter your password to confirm the action and continue:"
 msgstr "Cuir isteach do phasfhocal chun an gníomh a dhearbhú agus lean ar aghaidh:"
 
-#: src/locales.js:410
+#: src/locales.js:434
 msgid "Entity not found"
 msgstr "Aonán gan aimsiú"
 
@@ -1706,7 +1706,7 @@ msgstr "Earráid"
 msgid "Errors"
 msgstr "Earráidí"
 
-#: src/common/util.js:985
+#: src/common/util.js:979
 msgid "Estimate"
 msgstr "Meastachán"
 
@@ -1718,7 +1718,7 @@ msgstr "Suímh Meastacháin"
 msgid "Estimate the approximate location of pictures without GPS coordinates."
 msgstr "Déan meastachán ar shuíomh na bpictiúr go garbh gan comhordanáidí GPS."
 
-#: src/options/options.js:433
+#: src/options/options.js:446
 msgid "Every two days"
 msgstr "Gach dhá lá"
 
@@ -1730,7 +1730,7 @@ msgstr "Fág i bhfolach"
 msgid "ExifTool is required for full support of XMP metadata, videos and Live Photos."
 msgstr "Tá ExifTool ag teastáil chun tacaíocht iomlán a thabhairt do mheiteashonraí, físeáin agus Grianghraif Beo XMP."
 
-#: src/common/map.js:129
+#: src/common/map.js:146
 msgid "Exit Fullscreen"
 msgstr "Scoir as an scáileán iomlán"
 
@@ -1783,7 +1783,7 @@ msgstr "CCT"
 msgid "Face"
 msgstr "Aghaidh"
 
-#: src/locales.js:419
+#: src/locales.js:443
 msgid "Face not found"
 msgstr "Aghaidh gan aimsiú"
 
@@ -1795,11 +1795,11 @@ msgstr "Aghaidheanna"
 msgid "Failed"
 msgstr "Teipthe"
 
-#: src/locales.js:429
+#: src/locales.js:453
 msgid "Failed creating file, please check permissions"
 msgstr "Theip ar chruthú an chomhaid, seiceáil na ceadanna"
 
-#: src/locales.js:430
+#: src/locales.js:454
 msgid "Failed creating folder, please check permissions"
 msgstr "Theip ar chruthú fillteán, seiceáil na ceadanna"
 
@@ -1811,7 +1811,7 @@ msgstr "Theip ar bhaint an nasc"
 msgid "Failed to connect account."
 msgstr "Theip ar an gcuntas a nascadh."
 
-#: src/locales.js:439
+#: src/locales.js:463
 msgid "Failed to create zip file"
 msgstr "Theip ar chruthú an chomhaid zip"
 
@@ -1847,7 +1847,7 @@ msgstr "Theip ar an bhfreastalaí a atosú"
 #: src/component/lightbox/sidebar.vue:2168
 #: src/component/lightbox/sidebar.vue:2191
 #: src/component/lightbox/sidebar.vue:2221
-#: src/component/photo/batch-edit.vue:1506
+#: src/component/photo/batch-edit.vue:1510
 msgid "Failed to save changes"
 msgstr "Theip ar athruithe a shábháil"
 
@@ -1872,28 +1872,28 @@ msgstr "Theip ar an nasc a nuashonrú"
 msgid "Family Name"
 msgstr "Ainm an Teaghlaigh"
 
-#: src/options/options.js:281
+#: src/options/options.js:294
 msgid "Fast"
 msgstr "Go tapa"
 
 #: src/component/album/edit/dialog.vue:77
 #: src/component/label/edit/dialog.vue:37
 #: src/component/people/edit/dialog.vue:52
-#: src/component/photo/batch-edit.vue:1563
+#: src/component/photo/batch-edit.vue:1567
 #: src/component/photo/edit/info.vue:159
 msgid "Favorite"
 msgstr "is fearr leat"
 
 #: src/app/routes.js:392 src/common/sort.js:29 src/component/navigation.vue:316
-#: src/options/options.js:265 src/page/settings/general.vue:96
+#: src/options/options.js:278 src/page/settings/general.vue:96
 msgid "Favorites"
 msgstr "Ceanáin"
 
-#: src/options/options.js:469
+#: src/options/options.js:482
 msgid "Feature Request"
 msgstr "Iarratas Gné"
 
-#: src/locales.js:435
+#: src/locales.js:459
 msgid "Feature disabled"
 msgstr "Gné díchumasaithe"
 
@@ -1901,11 +1901,11 @@ msgstr "Gné díchumasaithe"
 msgid "Features"
 msgstr "Gnéithe"
 
-#: src/options/options.js:493
+#: src/options/options.js:506
 msgid "Female"
 msgstr "Mná"
 
-#: src/common/util.js:987 src/component/lightbox/sidebar.vue:1106
+#: src/common/util.js:981 src/component/lightbox/sidebar.vue:1106
 #: src/component/photo/edit/info.vue:94 src/model/file.js:278
 msgid "File"
 msgstr "Comhad"
@@ -1920,31 +1920,31 @@ msgstr "Tiontú Comhad"
 
 #: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
 #: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
-#: src/options/options.js:520
+#: src/options/options.js:533
 msgid "File Name"
 msgstr "Ainm an Chomhaid"
 
-#: src/common/sort.js:9 src/options/options.js:521
+#: src/common/sort.js:9 src/options/options.js:534
 msgid "File Size"
 msgstr "Méid an Chomhaid"
 
-#: src/locales.js:458
+#: src/locales.js:482
 msgid "File deleted"
 msgstr "Scriosadh an comhad"
 
-#: src/common/download.js:56 src/locales.js:403
+#: src/common/download.js:56 src/locales.js:427
 msgid "File not found"
 msgstr "Comhad gan aimsiú"
 
-#: src/locales.js:457
+#: src/locales.js:481
 msgid "File removed from stack"
 msgstr "Baineadh an comhad den chruach"
 
-#: src/locales.js:404
+#: src/locales.js:428
 msgid "File too large"
 msgstr "Comhad ró-mhór"
 
-#: src/locales.js:484
+#: src/locales.js:508
 msgid "File uploaded"
 msgstr "Comhad uaslódáilte"
 
@@ -1962,11 +1962,11 @@ msgstr "Comhaid"
 msgid "Files with sequential names like 'IMG_1234 (2)' and 'IMG_1234 (3)' belong to the same picture."
 msgstr "Baineann comhaid a bhfuil ainmneacha seicheamhacha orthu mar 'IMG_1234 (2)' agus 'IMG_1234 (3)' leis an bpictiúr céanna."
 
-#: src/common/map.js:130
+#: src/common/map.js:147
 msgid "Find My Location"
 msgstr "Aimsigh mo shuíomh"
 
-#: src/locales.js:251 src/locales.js:319
+#: src/locales.js:275 src/locales.js:343
 msgid "First page"
 msgstr "An chéad leathanach"
 
@@ -1995,7 +1995,7 @@ msgid "Folder is empty"
 msgstr "Tá an fillteán folamh"
 
 #: src/app/routes.js:372 src/component/navigation.vue:463
-#: src/options/options.js:270 src/page/settings/collections.vue:128
+#: src/options/options.js:283 src/page/settings/collections.vue:128
 #: src/page/settings/general.vue:111
 msgid "Folders"
 msgstr "Fillteáin"
@@ -2029,7 +2029,7 @@ msgstr "Réamhamharc lánmhéide"
 msgid "Full-Size Preview (First Page)"
 msgstr "Réamhamharc lánmhéide (an chéad leathanach)"
 
-#: src/common/map.js:128 src/component/lightbox.vue:1659
+#: src/common/map.js:145 src/component/lightbox.vue:1659
 #: src/component/lightbox.vue:1660
 msgid "Fullscreen"
 msgstr "Lánscáileán"
@@ -2075,19 +2075,19 @@ msgstr "Téigh go dtí an leathanach"
 msgid "Go to Page %{n}"
 msgstr "Téigh go dtí an leathanach %{n}"
 
-#: src/locales.js:317
+#: src/locales.js:341
 msgid "Go to page {0}"
 msgstr "Téigh go leathanach {0}"
 
-#: src/options/options.js:454
+#: src/options/options.js:467
 msgid "Gold"
 msgstr "Óir"
 
-#: src/options/options.js:457
+#: src/options/options.js:470
 msgid "Green"
 msgstr "Glas"
 
-#: src/options/options.js:463
+#: src/options/options.js:476
 msgid "Grey"
 msgstr "Liath"
 
@@ -2152,7 +2152,7 @@ msgstr "Folaigh míreanna príobháideacha ó radhairc dhomhanda agus coinnigh r
 msgid "Hide the permanent scrollbar shown by some desktop browsers."
 msgstr "Folaigh an barra scrollaíne buan a thaispeánann roinnt brabhsálaithe deisce."
 
-#: src/options/options.js:387
+#: src/options/options.js:400
 msgid "High"
 msgstr "Ard"
 
@@ -2160,12 +2160,12 @@ msgstr "Ard"
 msgid "High Dynamic Range (HDR)"
 msgstr "Raon Ard Dinimiciúla (HDR)"
 
-#: src/options/options.js:310
+#: src/options/options.js:323
 msgid "Hybrid"
 msgstr "hibrideach"
 
 #: src/page/cluster/activity.vue:128 src/page/admin/activity.vue:127
-#: src/locales.js:377
+#: src/locales.js:401
 msgid "IP Address"
 msgstr "Seoladh IP"
 
@@ -2173,10 +2173,10 @@ msgstr "Seoladh IP"
 msgid "If you lose access to your authenticator app or device, you can use your recovery code to regain access to your account."
 msgstr "Má chailleann tú rochtain ar d'aip nó gléas fíordheimhnitheora, is féidir leat do chód athshlánaithe a úsáid chun rochtain a fháil ar do chuntas arís."
 
-#: src/common/util.js:951 src/common/util.js:993
+#: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:246 src/model/file.js:205
-#: src/options/options.js:348
+#: src/options/options.js:361
 msgid "Image"
 msgstr "Íomhá"
 
@@ -2193,11 +2193,11 @@ msgstr "Iompórtáil"
 msgid "Import Faces from XMP"
 msgstr "Iompórtáil Aghaidheanna ó XMP"
 
-#: src/locales.js:470
+#: src/locales.js:494
 msgid "Import canceled"
 msgstr "Cealaíodh an iompórtáil"
 
-#: src/locales.js:469
+#: src/locales.js:493
 msgid "Import completed in %d s"
 msgstr "Iompórtáil críochnaithe i %d s"
 
@@ -2218,7 +2218,7 @@ msgid "Importing files to originals…"
 msgstr "Comhaid á n-iompórtáil go bunleagan…"
 
 #: src/component/photo/view/cards.vue:14 src/component/photo/view/list.vue:14
-#: src/component/photo/view/mosaic.vue:14 src/page/labels.vue:54
+#: src/component/photo/view/mosaic.vue:14 src/page/labels.vue:58
 #: src/page/library/browse.vue:35
 msgid "In case pictures you expect are missing, please rescan your library and wait until indexing has been completed."
 msgstr "Ar eagla go bhfuil na pictiúir a bhfuil tú ag súil leo in easnamh, déan do leabharlann arís agus fan go dtí go mbeidh an t-innéacsú críochnaithe."
@@ -2244,11 +2244,11 @@ msgstr "Innéacs"
 msgid "Indexing"
 msgstr "Innéacsú"
 
-#: src/locales.js:474
+#: src/locales.js:498
 msgid "Indexing canceled"
 msgstr "Innéacsú cealaithe"
 
-#: src/locales.js:471
+#: src/locales.js:495
 msgid "Indexing completed in %d s"
 msgstr "Innéacsú curtha i gcrích in %d s"
 
@@ -2256,7 +2256,7 @@ msgstr "Innéacsú curtha i gcrích in %d s"
 msgid "Indexing failed"
 msgstr "Theip ar an innéacsú"
 
-#: src/locales.js:473
+#: src/locales.js:497
 msgid "Indexing files in %s"
 msgstr "Comhaid á innéacsú in %s"
 
@@ -2264,7 +2264,7 @@ msgstr "Comhaid á innéacsú in %s"
 msgid "Indexing media and sidecar files…"
 msgstr "Meáin agus comhaid taobhcharr á innéacsú…"
 
-#: src/locales.js:472
+#: src/locales.js:496
 msgid "Indexing originals..."
 msgstr "Buntéacs á innéacsú..."
 
@@ -2278,7 +2278,7 @@ msgid "Inherit"
 msgstr "Oidhreacht"
 
 #: src/component/cluster/node/groups.vue:146 src/options/admin.js:37
-#: src/options/admin.js:38 src/locales.js:387 src/options/auth.js:14
+#: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
 msgstr "Cás"
 
@@ -2292,11 +2292,11 @@ msgstr "Ní féidir teacht ar an instans. Bain triail as arís nuair a bheidh s�
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
-#: src/app/routes.js:261 src/locales.js:388
+#: src/app/routes.js:261 src/locales.js:412
 msgid "Instances"
 msgstr "Cásanna"
 
-#: src/locales.js:447
+#: src/locales.js:471
 msgid "Insufficient storage"
 msgstr "Stóráil neamhleor"
 
@@ -2328,7 +2328,7 @@ msgstr "Seoladh neamhbhailí"
 msgid "Invalid country"
 msgstr "Tír neamhbhailí"
 
-#: src/locales.js:440
+#: src/locales.js:464
 msgid "Invalid credentials"
 msgstr "Dintiúir neamhbhailí"
 
@@ -2337,11 +2337,11 @@ msgstr "Dintiúir neamhbhailí"
 msgid "Invalid date"
 msgstr "Dáta neamhbhailí"
 
-#: src/component/share/dialog.vue:205 src/locales.js:441
+#: src/component/share/dialog.vue:205 src/locales.js:465
 msgid "Invalid link"
 msgstr "Nasc neamhbhailí"
 
-#: src/locales.js:442
+#: src/locales.js:466
 msgid "Invalid name"
 msgstr "Ainm neamhbhailí"
 
@@ -2350,7 +2350,7 @@ msgstr "Ainm neamhbhailí"
 msgid "Invalid parameters"
 msgstr "Paraiméadair neamhbhailí"
 
-#: src/locales.js:434
+#: src/locales.js:458
 msgid "Invalid password, please try again"
 msgstr "Pasfhocal neamhbhailí, bain triail eile as"
 
@@ -2362,7 +2362,7 @@ msgstr "Grianghraf neamhbhailí roghnaithe"
 msgid "Invalid time"
 msgstr "Am neamhbhailí"
 
-#: src/locales.js:433
+#: src/locales.js:457
 msgid "Invalid verification code, please try again"
 msgstr "Cód fíoraithe neamhbhailí, bain triail eile as"
 
@@ -2375,7 +2375,7 @@ msgstr "Is cód úsáide aonuaire é a dhíchumasóidh 2FA do do chuntas nuair a
 msgid "Item"
 msgstr "Mír"
 
-#: src/locales.js:247
+#: src/locales.js:271
 msgid "Items per page:"
 msgstr "Míreanna in aghaidh an leathanaigh:"
 
@@ -2391,7 +2391,7 @@ msgstr "Teorainn Méid JPEG: %{n}px"
 msgid "JPEGs and thumbnails are automatically rendered as needed."
 msgstr "Déantar JPEG agus mionsamhlacha a rindreáil go huathoibríoch de réir mar is gá."
 
-#: src/common/util.js:1005
+#: src/common/util.js:999
 msgid "Keyword"
 msgstr "Eochairfhocal"
 
@@ -2410,11 +2410,11 @@ msgstr "LDAP/AD"
 msgid "Label"
 msgstr "Lipéad"
 
-#: src/locales.js:413
+#: src/locales.js:437
 msgid "Label not found"
 msgstr "Níor aimsíodh an lipéad"
 
-#: src/locales.js:479
+#: src/locales.js:503
 msgid "Label saved"
 msgstr "Lipéad sábháilte"
 
@@ -2422,12 +2422,12 @@ msgstr "Lipéad sábháilte"
 #: src/component/lightbox/sidebar.vue:351 src/component/navigation.vue:436
 #: src/component/photo/batch-edit.vue:444
 #: src/component/photo/edit/dialog.vue:50
-#: src/component/photo/edit/dialog.vue:53 src/locales.js:352
-#: src/options/options.js:269 src/page/settings/general.vue:186
+#: src/component/photo/edit/dialog.vue:53 src/locales.js:376
+#: src/options/options.js:282 src/page/settings/general.vue:186
 msgid "Labels"
 msgstr "Lipéid"
 
-#: src/component/label/clipboard.vue:131 src/locales.js:478
+#: src/component/label/clipboard.vue:131 src/locales.js:502
 msgid "Labels deleted"
 msgstr "Scriosadh na lipéid"
 
@@ -2442,7 +2442,7 @@ msgid "Last Active"
 msgstr "Gníomhach Deiridh"
 
 #: src/page/admin/users.vue:202 src/page/admin/users.vue:312
-#: src/page/admin/users.vue:296 src/locales.js:362
+#: src/page/admin/users.vue:296 src/locales.js:386
 msgid "Last Login"
 msgstr "Logáil Isteach Deiridh"
 
@@ -2455,7 +2455,7 @@ msgstr "Sync Last"
 msgid "Last Used"
 msgstr "Úsáidte is déanaí"
 
-#: src/locales.js:252 src/locales.js:320
+#: src/locales.js:276 src/locales.js:344
 msgid "Last page"
 msgstr "leathanach deiridh"
 
@@ -2465,7 +2465,7 @@ msgstr "Domhanleithead"
 
 #: src/page/admin/sessions.vue:347 src/page/admin/users.vue:422
 #: src/page/admin/clients.vue:258 src/page/admin/sessions.vue:345
-#: src/page/admin/users.vue:351 src/page/labels.vue:335
+#: src/page/admin/users.vue:351 src/page/labels.vue:316
 #: src/page/services.vue:239
 msgid "Learn More"
 msgstr "Foghlaim níos mó"
@@ -2487,7 +2487,7 @@ msgstr "Eolas Dlí"
 msgid "Lens"
 msgstr "Lionsa"
 
-#: src/locales.js:415
+#: src/locales.js:439
 msgid "Lens not found"
 msgstr "Níor aimsíodh an lionsa"
 
@@ -2509,7 +2509,7 @@ msgstr "Ceadúnas"
 msgid "Like"
 msgstr "Cosúil"
 
-#: src/options/options.js:456
+#: src/options/options.js:469
 msgid "Lime"
 msgstr "Aoil"
 
@@ -2529,11 +2529,11 @@ msgstr "Liosta"
 msgid "List View"
 msgstr "Amharc Liosta"
 
-#: src/common/util.js:955 src/component/photo/batch-edit.vue:65
+#: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
 #: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
-#: src/component/photo/view/mosaic.vue:67 src/options/options.js:356
+#: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
 msgstr "Beo"
 
@@ -2545,15 +2545,15 @@ msgstr "Grianghraif Beo"
 msgid "Live Photos"
 msgstr "Grianghraif Beo"
 
-#: src/locales.js:334
+#: src/locales.js:358
 msgid "Load more"
 msgstr "Luchtaigh níos mó"
 
-#: src/locales.js:229
+#: src/locales.js:253
 msgid "Loading items..."
 msgstr "Míreanna á lódáil..."
 
-#: src/locales.js:332
+#: src/locales.js:356
 msgid "Loading..."
 msgstr "Á lódáil..."
 
@@ -2561,7 +2561,7 @@ msgstr "Á lódáil..."
 msgid "Loading…"
 msgstr "Á lódáil…"
 
-#: src/locales.js:368 src/options/auth.js:45 src/options/auth.js:51
+#: src/locales.js:392 src/options/auth.js:45 src/options/auth.js:51
 #: src/options/options.js:94 src/page/settings/general.vue:46
 msgid "Local"
 msgstr "Áitiúil"
@@ -2572,7 +2572,7 @@ msgid "Local Time"
 msgstr "Am Áitiúil"
 
 #: src/page/settings/account.vue:372 src/page/settings/account.vue:374
-#: src/common/sort.js:35 src/common/util.js:995
+#: src/common/sort.js:35 src/common/util.js:989
 #: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
@@ -2585,7 +2585,7 @@ msgstr "Am Áitiúil"
 msgid "Location"
 msgstr "Suíomh"
 
-#: src/common/map.js:131
+#: src/common/map.js:148
 msgid "Location Not Available"
 msgstr "Níl an suíomh ar fáil"
 
@@ -2611,11 +2611,11 @@ msgstr "Domhanfhad"
 msgid "Lost server connection"
 msgstr "Ceangal freastalaí caillte"
 
-#: src/options/options.js:391
+#: src/options/options.js:404
 msgid "Low"
 msgstr "Íseal"
 
-#: src/options/options.js:450
+#: src/options/options.js:463
 msgid "Magenta"
 msgstr "Mageanta"
 
@@ -2623,7 +2623,7 @@ msgstr "Mageanta"
 msgid "Main Color"
 msgstr "Príomh Dath"
 
-#: src/options/options.js:492
+#: src/options/options.js:505
 msgid "Male"
 msgstr "Fireann"
 
@@ -2638,7 +2638,7 @@ msgstr "Bainistigh Cuntas"
 msgid "Manager"
 msgstr "Bainisteoir"
 
-#: src/common/util.js:1017
+#: src/common/util.js:1011
 msgid "Manual"
 msgstr "Lámhleabhar"
 
@@ -2646,11 +2646,11 @@ msgstr "Lámhleabhar"
 msgid "Manual Upload"
 msgstr "Uaslódáil Láimhe"
 
-#: src/common/map.js:134
+#: src/common/map.js:151
 msgid "Map"
 msgstr "Léarscáil"
 
-#: src/common/map.js:135
+#: src/common/map.js:152
 msgid "Map Marker"
 msgstr "Marcóir Léarscáile"
 
@@ -2666,7 +2666,7 @@ msgstr "Léarscáileanna"
 msgid "Maps are unavailable. Try another browser or device."
 msgstr "Níl léarscáileanna ar fáil. Bain triail as brabhsálaí nó gléas eile."
 
-#: src/common/util.js:997 src/model/marker.js:132
+#: src/common/util.js:991 src/model/marker.js:132
 msgid "Marker"
 msgstr "Marcóir"
 
@@ -2675,11 +2675,11 @@ msgid "Maximum number of accounts has been reached."
 msgstr "Tá uaslíon na gcuntas sroichte."
 
 #: src/app/routes.js:399 src/component/navigation.vue:225
-#: src/options/options.js:262 src/page/settings/general.vue:126
+#: src/options/options.js:276 src/page/settings/general.vue:126
 msgid "Media"
 msgstr "Meáin"
 
-#: src/options/options.js:285
+#: src/options/options.js:298
 msgid "Medium"
 msgstr "Meánach"
 
@@ -2692,11 +2692,11 @@ msgid "Merge %{a} with %{b}?"
 msgstr "An bhfuil fonn ort %{a} a chumasc le %{b}?"
 
 #: src/page/cluster/activity.vue:129 src/page/admin/activity.vue:128
-#: src/locales.js:379
+#: src/locales.js:403
 msgid "Message"
 msgstr "Teachtaireacht"
 
-#: src/common/util.js:1007
+#: src/common/util.js:1001
 msgid "Metadata"
 msgstr "Meiteashonraí"
 
@@ -2716,12 +2716,12 @@ msgstr "Ar iarraidh"
 msgid "Missing or invalid configuration"
 msgstr "Cumraíocht in easnamh nó cumraíocht neamhbhailí"
 
-#: src/common/util.js:989
+#: src/common/util.js:983
 msgid "Modified"
 msgstr "Modhnaithe"
 
 #: src/app/routes.js:333 src/component/navigation.vue:423
-#: src/options/options.js:268 src/page/settings/collections.vue:143
+#: src/options/options.js:281 src/page/settings/collections.vue:143
 #: src/page/settings/general.vue:171
 msgid "Moments"
 msgstr "Chuimhneacháin"
@@ -2745,7 +2745,7 @@ msgstr "Tuilleadh roghanna"
 msgid "Mosaic"
 msgstr "Mósáic"
 
-#: src/common/sort.js:19 src/options/options.js:524
+#: src/common/sort.js:19 src/common/sort.js:47 src/options/options.js:537
 msgid "Most Relevant"
 msgstr "Is Ábhartha"
 
@@ -2753,7 +2753,7 @@ msgstr "Is Ábhartha"
 msgid "Move Files"
 msgstr "Bog Comhaid"
 
-#: src/locales.js:476
+#: src/locales.js:500
 msgid "Moving files from %s"
 msgstr "Comhaid á mbogadh ó %s"
 
@@ -2773,7 +2773,8 @@ msgstr "Balbhaigh"
 #: src/component/client/add/dialog.vue:62
 #: src/component/client/edit/dialog.vue:77
 #: src/component/client/edit/dialog.vue:78 src/common/sort.js:28
-#: src/common/util.js:991 src/component/album/edit/dialog.vue:30
+#: src/common/sort.js:48 src/common/util.js:985
+#: src/component/album/edit/dialog.vue:30
 #: src/component/album/edit/dialog.vue:31
 #: src/component/input/chip-selector.vue:277
 #: src/component/label/edit/dialog.vue:30
@@ -2790,7 +2791,7 @@ msgstr "Balbhaigh"
 #: src/component/photo/edit/people.vue:51 src/component/photo/view/list.vue:43
 #: src/component/service/edit.vue:173 src/component/settings/apps.vue:118
 #: src/component/settings/apps.vue:282
-#: src/component/settings/connected-apps.vue:105 src/locales.js:346
+#: src/component/settings/connected-apps.vue:105 src/locales.js:370
 #: src/page/auth/login.vue:80 src/page/people/new.vue:51
 #: src/page/services.vue:179
 msgid "Name"
@@ -2805,8 +2806,8 @@ msgstr "Ainm ró-fhada"
 
 #: src/page/admin/users.vue:286 src/page/admin/users.vue:485
 #: src/component/client/edit/dialog.vue:440 src/page/admin/clients.vue:309
-#: src/page/admin/users.vue:429 src/options/options.js:428
-#: src/options/options.js:438 src/page/services.vue:253
+#: src/page/admin/users.vue:429 src/options/options.js:441
+#: src/options/options.js:451 src/page/services.vue:253
 msgid "Never"
 msgstr "Riamh"
 
@@ -2822,13 +2823,13 @@ msgstr "Pasfhocal Nua"
 msgid "Newest"
 msgstr "Is nuaí"
 
-#: src/options/options.js:514
+#: src/options/options.js:527
 msgid "Newest First"
 msgstr "Is Déanaí ar dtús"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:127 src/component/pdf-viewer.vue:128
-#: src/locales.js:324
+#: src/locales.js:348
 msgid "Next"
 msgstr "Ar aghaidh"
 
@@ -2836,25 +2837,25 @@ msgstr "Ar aghaidh"
 msgid "Next Page"
 msgstr "An Chéad Leathanach Eile"
 
-#: src/locales.js:271
+#: src/locales.js:295
 msgid "Next month"
 msgstr "An mhí seo chugainn"
 
-#: src/locales.js:249 src/locales.js:315
+#: src/locales.js:273 src/locales.js:339
 msgid "Next page"
 msgstr "An chéad leathanach eile"
 
-#: src/locales.js:283
+#: src/locales.js:307
 msgid "Next visual"
 msgstr "Amhairc seo chugainn"
 
-#: src/locales.js:274
+#: src/locales.js:298
 msgid "Next year"
 msgstr "An bhliain seo chugainn"
 
 #: src/component/people/merge/dialog.vue:19
 #: src/component/photo/archive/dialog.vue:19
-#: src/component/photo/batch-edit.vue:1135
+#: src/component/photo/batch-edit.vue:1139
 #: src/component/photo/edit/info.vue:152 src/component/photo/edit/info.vue:166
 #: src/component/photo/edit/info.vue:180 src/component/photo/edit/info.vue:194
 #: src/component/photo/edit/info.vue:208
@@ -2869,7 +2870,7 @@ msgstr "Gan aon albaim sannta"
 msgid "No albums found"
 msgstr "Níor aimsíodh albam"
 
-#: src/locales.js:437
+#: src/locales.js:461
 msgid "No albums selected"
 msgstr "Níor roghnaíodh aon albam"
 
@@ -2877,17 +2878,17 @@ msgstr "Níor roghnaíodh aon albam"
 msgid "No apps are connected to your account."
 msgstr "Níl aon aipeanna nasctha le do chuntas."
 
-#: src/locales.js:280
+#: src/locales.js:304
 msgid "No data available"
 msgstr "Níl aon sonraí ar fáil"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
 #: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
-#: src/locales.js:438
+#: src/locales.js:462
 msgid "No files available for download"
 msgstr "Níl aon chomhaid ar fáil le híoslódáil"
 
-#: src/locales.js:428
+#: src/locales.js:452
 msgid "No items selected"
 msgstr "Níl aon mhír roghnaithe"
 
@@ -2895,19 +2896,19 @@ msgstr "Níl aon mhír roghnaithe"
 msgid "No labels assigned"
 msgstr "Gan lipéid sannta"
 
-#: src/page/labels.vue:50 src/page/labels.vue:937
+#: src/page/labels.vue:54 src/page/labels.vue:910
 msgid "No labels found"
 msgstr "Níor aimsíodh aon lipéid"
 
-#: src/locales.js:436
+#: src/locales.js:460
 msgid "No labels selected"
 msgstr "Níor roghnaíodh aon lipéid"
 
-#: src/locales.js:228
+#: src/locales.js:252
 msgid "No matching records found"
 msgstr "Níor aimsíodh aon taifid mheaitseála"
 
-#: src/locales.js:335
+#: src/locales.js:359
 msgid "No more"
 msgstr "Níl níos mó"
 
@@ -2969,21 +2970,21 @@ msgstr "Níl aon úsáideoirí ar an sampla seo."
 msgid "No warnings or error containing this keyword. Note that search is case-sensitive."
 msgstr "Níl aon rabhadh nó earráid ina bhfuil an eochairfhocal seo. Tabhair faoi deara go bhfuil an cuardach cás-íogair."
 
-#: src/locales.js:383
+#: src/locales.js:407
 msgid "Node"
 msgstr "Nód"
 
-#: src/locales.js:384
+#: src/locales.js:408
 msgid "Nodes"
 msgstr "Nóid"
 
 #: src/component/photo/view/cards.vue:16 src/component/photo/view/list.vue:16
 #: src/component/photo/view/list.vue:193 src/component/photo/view/mosaic.vue:16
-#: src/component/upload/dialog.vue:111
+#: src/component/upload/dialog.vue:112
 msgid "Non-photographic and low-quality images require a review before they appear in search results."
 msgstr "Teastaíonn athbhreithniú ar íomhánna nach bhfuil grianghrafadóireachta agus ar cháilíocht íseal sula bhfeictear iad i dtorthaí cuardaigh."
 
-#: src/options/auth.js:56 src/options/options.js:277 src/options/options.js:395
+#: src/options/auth.js:56 src/options/options.js:290 src/options/options.js:408
 msgid "None"
 msgstr "Dada"
 
@@ -2992,19 +2993,19 @@ msgstr "Dada"
 msgid "Not allowed"
 msgstr "Ní cheadaítear"
 
-#: src/locales.js:420
+#: src/locales.js:444
 msgid "Not available in public mode"
 msgstr "Níl sé ar fáil i mód poiblí"
 
-#: src/locales.js:421
+#: src/locales.js:445
 msgid "Not available in read-only mode"
 msgstr "Níl sé ar fáil i mód inléite amháin"
 
-#: src/component/lightbox.vue:1173 src/locales.js:402
+#: src/component/lightbox.vue:1173 src/locales.js:426
 msgid "Not found"
 msgstr "Ní bhfuarthas"
 
-#: src/locales.js:236
+#: src/locales.js:260
 msgid "Not sorted."
 msgstr "Gan sórtáilte."
 
@@ -3043,15 +3044,15 @@ msgstr "Níl faic le feiceáil anseo fós."
 msgid "Nothing was found."
 msgstr "Ní bhfuarthas aon rud."
 
-#: src/locales.js:224
+#: src/locales.js:248
 msgid "OK"
 msgstr "ceart go leor"
 
-#: src/options/options.js:337
+#: src/options/options.js:350
 msgid "Offline"
 msgstr "As líne"
 
-#: src/options/options.js:515
+#: src/options/options.js:528
 msgid "Oldest First"
 msgstr "Is sine ar dtús"
 
@@ -3063,7 +3064,7 @@ msgstr "Ar Windows, cuir isteach an acmhainn seo a leanas sa dialóg naisc:"
 msgid "On-demand generation of thumbnails may cause high CPU and memory usage. It is not recommended for resource-constrained servers and NAS devices."
 msgstr "D'fhéadfadh úsáid ard LAP agus cuimhne a bheith mar chúis le giniúint mionsamhlacha ar éileamh. Ní mholtar é do fhreastalaithe teoranta ó thaobh acmhainní agus feistí NAS."
 
-#: src/options/options.js:434
+#: src/options/options.js:447
 msgid "Once a week"
 msgstr "Uair sa tseachtain"
 
@@ -3071,11 +3072,11 @@ msgstr "Uair sa tseachtain"
 msgid "One album found"
 msgstr "Aimsíodh albam amháin"
 
-#: src/locales.js:460
+#: src/locales.js:484
 msgid "One entry added to %s"
 msgstr "Cuireadh iontráil amháin le %s"
 
-#: src/locales.js:462
+#: src/locales.js:486
 msgid "One entry removed from %s"
 msgstr "Baineadh iontráil amháin de %s"
 
@@ -3087,7 +3088,7 @@ msgstr "Fuarthas comhad amháin"
 msgid "One folder found"
 msgstr "Fuarthas fillteán amháin"
 
-#: src/page/labels.vue:939
+#: src/page/labels.vue:912
 msgid "One label found"
 msgstr "Fuarthas lipéad amháin"
 
@@ -3109,7 +3110,7 @@ msgstr "Ní féidir ach cuntais a bhainistítear go háitiúil a bhunú le hagha
 
 #: src/component/cluster/node/overview.vue:38
 #: src/component/cluster/node/overview.vue:44 src/page/cluster/nodes.vue:58
-#: src/locales.js:220 src/locales.js:345
+#: src/locales.js:244 src/locales.js:369
 msgid "Open"
 msgstr "Oscail"
 
@@ -3121,7 +3122,7 @@ msgstr "Oscail roghchláir ar an luch a sheachmaireacht in ionad cliceáil agus 
 msgid "Open on Hover"
 msgstr "Oscail ar fhanacht"
 
-#: src/options/options.js:453
+#: src/options/options.js:466
 msgid "Orange"
 msgstr "Oráiste"
 
@@ -3138,7 +3139,7 @@ msgid "Original"
 msgstr "Bunábhair"
 
 #: src/component/photo/edit/files.vue:158 src/component/photo/edit/info.vue:60
-#: src/options/options.js:508
+#: src/options/options.js:521
 msgid "Original Name"
 msgstr "Ainm Bunaidh"
 
@@ -3147,17 +3148,17 @@ msgid "Original file names will be stored and indexed."
 msgstr "Déanfar bunainmneacha na gcomhad a stóráil agus a innéacsú."
 
 #: src/component/navigation.vue:497 src/model/file.js:186
-#: src/options/options.js:480 src/page/library/browse.vue:7
+#: src/options/options.js:493 src/page/library/browse.vue:7
 #: src/page/settings/collections.vue:42 src/page/settings/content.vue:185
 #: src/page/settings/general.vue:379
 msgid "Originals"
 msgstr "Bunábhair"
 
-#: src/locales.js:408
+#: src/locales.js:432
 msgid "Originals folder is empty"
 msgstr "Tá fillteán bunghnéithe folamh"
 
-#: src/options/options.js:471 src/options/options.js:494
+#: src/options/options.js:484 src/options/options.js:507
 msgid "Other"
 msgstr "Eile"
 
@@ -3166,11 +3167,11 @@ msgstr "Eile"
 msgid "Our mission is to provide the most user- and privacy-friendly solution to keep your pictures organized and accessible."
 msgstr "Is é an misean atá againn ná an réiteach is cairdiúla don úsáideoir agus don phríobháideacht a sholáthar chun do phictiúr a choinneáil eagraithe agus inrochtana."
 
-#: src/options/options.js:322
+#: src/options/options.js:335
 msgid "Outdoor"
 msgstr "Amuigh faoin aer"
 
-#: src/locales.js:309
+#: src/locales.js:333
 msgid "PM"
 msgstr "PM"
 
@@ -3178,7 +3179,7 @@ msgstr "PM"
 msgid "PNG Size Limit: %{n}px"
 msgstr "Teorainn Méid PNG: %{n}px"
 
-#: src/locales.js:318
+#: src/locales.js:342
 msgid "Page {0}, Current page"
 msgstr "Leathanach {0}, leathanach reatha"
 
@@ -3186,11 +3187,11 @@ msgstr "Leathanach {0}, leathanach reatha"
 msgid "Pages"
 msgstr "Leathanaigh"
 
-#: src/locales.js:314
+#: src/locales.js:338
 msgid "Pagination Navigation"
 msgstr "Nascleanúint Leathanaigh"
 
-#: src/component/photo/batch-edit.vue:1565
+#: src/component/photo/batch-edit.vue:1569
 #: src/component/photo/edit/info.vue:201
 msgid "Panorama"
 msgstr "Lánléargas"
@@ -3216,7 +3217,7 @@ msgstr "Cuid de roinnt grianghraf roghnaithe"
 msgid "Password"
 msgstr "Pasfhocal"
 
-#: src/component/settings/password.vue:170 src/locales.js:468
+#: src/component/settings/password.vue:170 src/locales.js:492
 msgid "Password changed"
 msgstr "Athraíodh an pasfhocal"
 
@@ -3224,7 +3225,7 @@ msgstr "Athraíodh an pasfhocal"
 msgid "Pause"
 msgstr "Fionraí"
 
-#: src/locales.js:424
+#: src/locales.js:448
 msgid "Payment required"
 msgstr "Íocaíocht ag teastáil"
 
@@ -3235,7 +3236,7 @@ msgstr "Ar feitheamh"
 #: src/app/routes.js:586 src/app/routes.js:610
 #: src/component/lightbox/sidebar.vue:178 src/component/navigation.vue:289
 #: src/component/navigation.vue:740 src/component/photo/edit/dialog.vue:59
-#: src/component/photo/edit/dialog.vue:62 src/options/options.js:264
+#: src/component/photo/edit/dialog.vue:62 src/options/options.js:277
 #: src/page/settings/general.vue:141
 msgid "People"
 msgstr "Daoine"
@@ -3245,11 +3246,11 @@ msgid "People you share a link with will be able to view public contents."
 msgstr "Beidh daoine a roinneann tú nasc leo in ann féachaint ar inneachar poiblí."
 
 #: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
-#: src/locales.js:494
+#: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "Scriosta go buan"
 
-#: src/locales.js:423
+#: src/locales.js:447
 msgid "Permission denied"
 msgstr "Cead diúltaithe"
 
@@ -3261,16 +3262,16 @@ msgstr "Duine"
 msgid "Person cover updated"
 msgstr "Clúdach duine nuashonraithe"
 
-#: src/locales.js:483
+#: src/locales.js:507
 msgid "Person deleted"
 msgstr "Scriosadh an duine"
 
 #: src/component/photo/edit/people.vue:249
-#: src/component/photo/edit/people.vue:283 src/locales.js:418
+#: src/component/photo/edit/people.vue:283 src/locales.js:442
 msgid "Person not found"
 msgstr "Ní bhfuarthas an duine"
 
-#: src/locales.js:482
+#: src/locales.js:506
 msgid "Person saved"
 msgstr "Sábháladh an duine"
 
@@ -3281,6 +3282,10 @@ msgstr "Pearsanta"
 #: src/model/photo.js:1541
 msgid "Photo"
 msgstr "Grianghraf"
+
+#: src/common/sort.js:49
+msgid "Photo Count"
+msgstr "Líon na nGrianghraf"
 
 #: src/page/about/about.vue:83 src/page/about/about.vue:65
 msgid "PhotoPrism is 100% self-funded and independent."
@@ -3299,11 +3304,11 @@ msgstr "Grianghraif"
 msgid "Picture"
 msgstr "Pictiúr"
 
-#: src/options/options.js:519
+#: src/options/options.js:532
 msgid "Picture Title"
 msgstr "Teideal Pictiúr"
 
-#: src/options/options.js:451
+#: src/options/options.js:464
 msgid "Pink"
 msgstr "Bándearg"
 
@@ -3321,7 +3326,7 @@ msgstr "Áit & Am"
 
 #: src/app/routes.js:485 src/app/routes.js:491 src/app/routes.js:497
 #: src/app/routes.js:512 src/component/navigation.vue:352
-#: src/component/navigation.vue:746 src/options/options.js:266
+#: src/component/navigation.vue:746 src/options/options.js:279
 #: src/page/places.vue:7 src/page/settings/collections.vue:158
 #: src/page/settings/general.vue:424 src/page/settings/general.vue:508
 msgid "Places"
@@ -3339,15 +3344,15 @@ msgstr "Deimhnigh do phasfhocal nua le do thoil."
 msgid "Please copy the following randomly generated app password and keep it in a safe place, as you will not be able to see it again:"
 msgstr "Cóipeáil an pasfhocal aipe a gineadh go randamach agus coinnigh in áit shábháilte é, mar ní bheidh tú in ann é a fheiceáil arís:"
 
-#: src/component/upload/dialog.vue:104
+#: src/component/upload/dialog.vue:105
 msgid "Please do not upload any private, unlawful or offensive pictures."
 msgstr "Ná huaslódáil aon pictiúir phríobháideacha, neamhdhleathacha nó maslacha."
 
-#: src/component/upload/dialog.vue:107
+#: src/component/upload/dialog.vue:108
 msgid "Please don't upload photos containing offensive content."
 msgstr "Ná huaslódáil grianghraif a bhfuil ábhar maslach iontu."
 
-#: src/locales.js:422
+#: src/locales.js:446
 msgid "Please log in to your account"
 msgstr "Logáil isteach i do chuntas le do thoil"
 
@@ -3364,7 +3369,7 @@ msgid "Please wait…"
 msgstr "Fan le do thoil…"
 
 #: src/component/cluster/node/groups.vue:150 src/options/admin.js:36
-#: src/locales.js:350 src/options/auth.js:16
+#: src/locales.js:374 src/options/auth.js:16
 msgid "Portal"
 msgstr "Tairseach"
 
@@ -3376,7 +3381,7 @@ msgstr "Portráid"
 msgid "Preserve filenames"
 msgstr "Caomhnaigh ainmneacha comhaid"
 
-#: src/component/photo/album/dialog.vue:45 src/component/upload/dialog.vue:75
+#: src/component/photo/album/dialog.vue:45 src/component/upload/dialog.vue:76
 msgid "Press enter to create a new album."
 msgstr "Brúigh Enter chun albam nua a chruthú."
 
@@ -3406,7 +3411,7 @@ msgstr "Íomhánna Réamhamhairc"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:115 src/component/pdf-viewer.vue:116
-#: src/locales.js:325
+#: src/locales.js:349
 msgid "Previous"
 msgstr "Roimhe Seo"
 
@@ -3414,19 +3419,19 @@ msgstr "Roimhe Seo"
 msgid "Previous Page"
 msgstr "An leathanach roimhe seo"
 
-#: src/locales.js:270
+#: src/locales.js:294
 msgid "Previous month"
 msgstr "An mhí roimhe sin"
 
-#: src/locales.js:250 src/locales.js:316
+#: src/locales.js:274 src/locales.js:340
 msgid "Previous page"
 msgstr "An leathanach roimhe seo"
 
-#: src/locales.js:282
+#: src/locales.js:306
 msgid "Previous visual"
 msgstr "Amhairc roimhe seo"
 
-#: src/locales.js:273
+#: src/locales.js:297
 msgid "Previous year"
 msgstr "An bhliain roimhe sin"
 
@@ -3437,16 +3442,16 @@ msgstr "Bunscoile"
 
 #: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
-#: src/component/photo/batch-edit.vue:1564
+#: src/component/photo/batch-edit.vue:1568
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "Príobháideach"
 
-#: src/locales.js:486
+#: src/locales.js:510
 msgid "Processing upload..."
 msgstr "Uaslódáil á phróiseáil..."
 
-#: src/options/options.js:468
+#: src/options/options.js:481
 msgid "Product Feedback"
 msgstr "Aiseolas Táirge"
 
@@ -3454,7 +3459,7 @@ msgstr "Aiseolas Táirge"
 msgid "Projection"
 msgstr "Teilgean"
 
-#: src/options/options.js:449
+#: src/options/options.js:462
 msgid "Purple"
 msgstr "Corcra"
 
@@ -3466,7 +3471,7 @@ msgstr "Scagaire Cáilíochta"
 msgid "Quality Score"
 msgstr "Scór Cáilíochta"
 
-#: src/locales.js:448
+#: src/locales.js:472
 msgid "Quota exceeded"
 msgstr "Sáraíodh an cuóta"
 
@@ -3481,11 +3486,11 @@ msgstr "RAW"
 msgid "Random"
 msgstr "randamach"
 
-#: src/locales.js:329
+#: src/locales.js:353
 msgid "Rating {0} of {1}"
 msgstr "Rátáil {0} de {1}"
 
-#: src/common/util.js:953 src/options/options.js:352
+#: src/common/util.js:947 src/options/options.js:365
 msgid "Raw"
 msgstr "amh"
 
@@ -3501,15 +3506,15 @@ msgstr "Léigh réigiúin aghaidhe agus ainmneacha ó mheiteashonraí XMP chun m
 msgid "Read-Only Mode"
 msgstr "Mód Inléite Amháin"
 
-#: src/common/sort.js:11 src/common/sort.js:36 src/options/options.js:516
+#: src/common/sort.js:11 src/common/sort.js:36 src/options/options.js:529
 msgid "Recently Added"
 msgstr "Curtha leis le déanaí"
 
-#: src/common/sort.js:15 src/options/options.js:517
+#: src/common/sort.js:15 src/options/options.js:530
 msgid "Recently Archived"
 msgstr "Cartlannaithe le déanaí"
 
-#: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:518
+#: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:531
 msgid "Recently Edited"
 msgstr "Curtha in eagar le déanaí"
 
@@ -3526,7 +3531,7 @@ msgstr "Aitheanta"
 msgid "Recovery Code"
 msgstr "Cód Aisghabháil"
 
-#: src/options/options.js:452
+#: src/options/options.js:465
 msgid "Red"
 msgstr "Dearg"
 
@@ -3545,7 +3550,7 @@ msgstr "Laghdaigh beochana comhéadain agus éifeachtaí gluaisne."
 #: src/page/admin/activity.vue:42 src/page/admin/clients.vue:249
 #: src/page/admin/sessions.vue:336 src/page/admin/users.vue:342
 #: src/component/album/toolbar.vue:146 src/component/photo/toolbar.vue:481
-#: src/locales.js:343 src/page/albums.vue:472 src/page/labels.vue:270
+#: src/locales.js:367 src/page/albums.vue:472 src/page/labels.vue:278
 #: src/page/library/browse.vue:16 src/page/library/errors.vue:194
 #: src/page/people/new.vue:7 src/page/people/recognized.vue:35
 msgid "Refresh"
@@ -3560,7 +3565,7 @@ msgstr "Réigiúin"
 msgid "Register"
 msgstr "Clár"
 
-#: src/locales.js:449
+#: src/locales.js:473
 msgid "Registration disabled"
 msgstr "Clárú díchumasaithe"
 
@@ -3609,15 +3614,15 @@ msgstr "Bain de na grianghraif roghnaithe go léir"
 msgid "Remove imported files to save storage. Unsupported file types will never be deleted, they remain in their current location."
 msgstr "Bain comhaid iompórtáilte chun stóras a shábháil. Ní scriosfar cineálacha comhaid nach dtacaítear leo go deo, fanann siad ina suíomh reatha."
 
-#: src/page/cluster/nodes.vue:108 src/locales.js:389
+#: src/page/cluster/nodes.vue:108 src/locales.js:413
 msgid "Remove the selected instance from the cluster registry?"
 msgstr "An bhfuil tú ag iarraidh an sampla roghnaithe a bhaint as clárlann na mbraislí?"
 
-#: src/page/cluster/nodes.vue:270 src/locales.js:353
+#: src/page/cluster/nodes.vue:270 src/locales.js:377
 msgid "Removed"
 msgstr "Bainte"
 
-#: src/locales.js:475
+#: src/locales.js:499
 msgid "Removed %d files and %d photos"
 msgstr "Baineadh %d comhaid agus %d grianghraif"
 
@@ -3626,7 +3631,7 @@ msgid "Removed %{name}"
 msgstr "Baineadh %{name}"
 
 #: src/page/cluster/activity.vue:131 src/page/admin/activity.vue:130
-#: src/locales.js:380
+#: src/locales.js:404
 msgid "Repeated"
 msgstr "Arís agus arís eile"
 
@@ -3670,7 +3675,7 @@ msgid "Restored"
 msgstr "Athchóiríodh"
 
 #: src/component/photo/export/dialog.vue:29
-#: src/component/photo/export/dialog.vue:41 src/component/upload/dialog.vue:122
+#: src/component/photo/export/dialog.vue:41 src/component/upload/dialog.vue:123
 msgid "Retry"
 msgstr "Ath-iarracht"
 
@@ -3701,23 +3706,23 @@ msgstr "Léirmheas"
 #: src/page/admin/users.vue:301 src/component/client/add/dialog.vue:86
 #: src/component/client/edit/dialog.vue:100
 #: src/component/user/edit/dialog.vue:174 src/page/admin/clients.vue:213
-#: src/page/admin/users.vue:288 src/locales.js:363
+#: src/page/admin/users.vue:288 src/locales.js:387
 msgid "Role"
 msgstr "Ról"
 
-#: src/locales.js:364
+#: src/locales.js:388
 msgid "Roles"
 msgstr "Róil"
 
-#: src/component/cluster/node/overview.vue:81 src/locales.js:373
+#: src/component/cluster/node/overview.vue:81 src/locales.js:397
 msgid "Rotated"
 msgstr "Rothlaithe"
 
-#: src/locales.js:232
+#: src/locales.js:256
 msgid "Rows per page:"
 msgstr "Sraitheanna in aghaidh an leathanaigh:"
 
-#: src/options/options.js:316
+#: src/options/options.js:329
 msgid "Satellite"
 msgstr "Satailít"
 
@@ -3744,7 +3749,7 @@ msgstr "Sábháil"
 msgid "Save changes"
 msgstr "Sábháil athruithe"
 
-#: src/component/photo/batch-edit.vue:1562
+#: src/component/photo/batch-edit.vue:1566
 #: src/component/photo/edit/info.vue:187
 msgid "Scan"
 msgstr "Scanadh"
@@ -3762,11 +3767,11 @@ msgstr "Scananna"
 #: src/component/client/edit/dialog.vue:303 src/component/client/scope.vue:10
 #: src/page/admin/clients.vue:214 src/page/admin/sessions.vue:296
 #: src/component/settings/apps.vue:135 src/component/settings/apps.vue:284
-#: src/component/settings/connected-apps.vue:106 src/locales.js:366
+#: src/component/settings/connected-apps.vue:106 src/locales.js:390
 msgid "Scope"
 msgstr "Raon feidhme"
 
-#: src/locales.js:367
+#: src/locales.js:391
 msgid "Scopes"
 msgstr "Raon feidhme"
 
@@ -3775,8 +3780,8 @@ msgstr "Raon feidhme"
 #: src/page/cluster/nodes.vue:13 src/page/admin/activity.vue:13
 #: src/page/admin/clients.vue:13 src/component/meta/location/dialog.vue:60
 #: src/component/navigation.vue:91 src/component/navigation.vue:728
-#: src/component/photo/toolbar.vue:32 src/locales.js:342
-#: src/options/options.js:260 src/page/albums.vue:19 src/page/labels.vue:15
+#: src/component/photo/toolbar.vue:32 src/locales.js:366
+#: src/options/options.js:274 src/page/albums.vue:19 src/page/labels.vue:15
 #: src/page/library/errors.vue:18 src/page/people/recognized.vue:14
 #: src/page/places.vue:22 src/page/services.vue:15
 #: src/page/settings/content.vue:117
@@ -3788,12 +3793,8 @@ msgid "Search Filters"
 msgstr "Scagairí Cuardaigh"
 
 #: src/page/auth/consent.vue:169
-msgid "Search and view your photos"
-msgstr "Cuardaigh agus féach ar do ghrianghraif"
-
-#: src/page/auth/consent.vue:170
-msgid "Search and view your videos"
-msgstr "Cuardaigh agus féach ar do chuid físeán"
+msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
+msgstr "Cuardaigh agus féach ar do ghrianghraif agus ar do fhíseáin, lena n-áirítear a lipéid, daoine, suíomhanna, agus ainmneacha comhaid"
 
 #: src/page/discover.vue:13
 msgid "Season"
@@ -3811,7 +3812,7 @@ msgstr "Slándáil agus Rochtain"
 msgid "Select"
 msgstr "Roghnaigh"
 
-#: src/locales.js:310
+#: src/locales.js:334
 msgid "Select Time"
 msgstr "Roghnaigh Am"
 
@@ -3819,29 +3820,29 @@ msgstr "Roghnaigh Am"
 msgid "Select a source folder to import files…"
 msgstr "Roghnaigh fillteán foinse chun comhaid a iompórtáil…"
 
-#: src/locales.js:241
+#: src/locales.js:265
 msgid "Select all"
 msgstr "Roghnaigh iad go léir"
 
-#: src/locales.js:264
+#: src/locales.js:288
 msgid "Select date"
 msgstr "Roghnaigh dáta"
 
-#: src/locales.js:261
+#: src/locales.js:285
 msgid "Select dates"
 msgstr "Roghnaigh dátaí"
 
-#: src/locales.js:242
+#: src/locales.js:266
 msgid "Select group"
 msgstr "Roghnaigh grúpa"
 
-#: src/locales.js:275
+#: src/locales.js:299
 msgid "Select month"
 msgstr "Roghnaigh mí"
 
 #: src/component/lightbox/sidebar.vue:328
 #: src/component/photo/album/dialog.vue:38
-#: src/component/photo/batch-edit.vue:433 src/component/upload/dialog.vue:59
+#: src/component/photo/batch-edit.vue:433 src/component/upload/dialog.vue:60
 msgid "Select or create albums"
 msgstr "Roghnaigh nó cruthaigh albaim"
 
@@ -3854,7 +3855,7 @@ msgstr "Roghnaigh nó cruthaigh lipéid"
 msgid "Select or drop files to upload…"
 msgstr "Roghnaigh nó scaoil comhaid chun iad a uaslódáil…"
 
-#: src/locales.js:240
+#: src/locales.js:264
 msgid "Select row"
 msgstr "Roinnt a roghnú"
 
@@ -3866,7 +3867,7 @@ msgstr "Roghnaigh na comhaid le huaslódáil…"
 msgid "Select the folder to be indexed…"
 msgstr "Roghnaigh an fillteán atá le hinnéacsú…"
 
-#: src/locales.js:272
+#: src/locales.js:296
 msgid "Select year"
 msgstr "Roghnaigh bliain"
 
@@ -3878,27 +3879,27 @@ msgstr "Roghnaithe"
 msgid "Selection"
 msgstr "Rogha"
 
-#: src/locales.js:459
+#: src/locales.js:483
 msgid "Selection added to %s"
 msgstr "Cuireadh an rogha le %s"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:488
+#: src/component/photo/clipboard.vue:252 src/locales.js:512
 msgid "Selection approved"
 msgstr "Faomhadh an roghnúcháin"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:489
+#: src/component/photo/clipboard.vue:283 src/locales.js:513
 msgid "Selection archived"
 msgstr "Roghnaithe sa chartlann"
 
-#: src/locales.js:491
+#: src/locales.js:515
 msgid "Selection marked as private"
 msgstr "Roghnú marcáilte mar phríobháideach"
 
-#: src/locales.js:409
+#: src/locales.js:433
 msgid "Selection not found"
 msgstr "Níor aimsíodh an rogha"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:490
+#: src/component/photo/clipboard.vue:319 src/locales.js:514
 msgid "Selection restored"
 msgstr "Athchóiríodh an roghnúchán"
 
@@ -3906,7 +3907,7 @@ msgstr "Athchóiríodh an roghnúchán"
 msgid "Sequential Name"
 msgstr "Ainm Seicheamhach"
 
-#: src/options/admin.js:39 src/locales.js:385 src/options/auth.js:15
+#: src/options/admin.js:39 src/locales.js:409 src/options/auth.js:15
 msgid "Service"
 msgstr "Seirbhís"
 
@@ -3914,12 +3915,12 @@ msgstr "Seirbhís"
 msgid "Service URL"
 msgstr "URL seirbhíse"
 
-#: src/component/navigation.vue:569 src/locales.js:386
+#: src/component/navigation.vue:569 src/locales.js:410
 #: src/page/settings/general.vue:320
 msgid "Services"
 msgstr "Seirbhísí"
 
-#: src/locales.js:369 src/model/session.js:83 src/options/auth.js:75
+#: src/locales.js:393 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
 msgid "Session"
 msgstr "Seisiún"
@@ -3931,7 +3932,7 @@ msgstr "Aitheantas an tseisiúin"
 
 #: src/page/admin.vue:67 src/component/navigation.vue:252
 #: src/component/navigation.vue:479 src/page/admin.vue:77
-#: src/page/admin/clients.vue:217 src/locales.js:370
+#: src/page/admin/clients.vue:217 src/locales.js:394
 msgid "Sessions"
 msgstr "Seisiúin"
 
@@ -3948,12 +3949,12 @@ msgstr "Socraigh mar Íomhá Chlúdaigh"
 #: src/app/routes.js:206 src/app/routes.js:674 src/app/routes.js:686
 #: src/app/routes.js:698 src/app/routes.js:715 src/app/routes.js:727
 #: src/app/routes.js:747 src/component/navigation.vue:533
-#: src/component/navigation.vue:706 src/options/options.js:271
+#: src/component/navigation.vue:706 src/options/options.js:284
 msgid "Settings"
 msgstr "Socruithe"
 
 #: src/page/settings/account.vue:558 src/page/settings/account.vue:587
-#: src/component/settings/passcode.vue:378 src/locales.js:467
+#: src/component/settings/passcode.vue:378 src/locales.js:491
 #: src/page/settings/account.vue:466 src/page/settings/account.vue:495
 msgid "Settings saved"
 msgstr "Socruithe sábháilte"
@@ -3964,7 +3965,7 @@ msgstr "Socrú"
 
 #: src/page/cluster/activity.vue:36 src/page/cluster/activity.vue:127
 #: src/page/admin/activity.vue:36 src/page/admin/activity.vue:126
-#: src/locales.js:374
+#: src/locales.js:398
 msgid "Severity"
 msgstr "Déine"
 
@@ -3977,7 +3978,7 @@ msgstr "Comhroinn"
 msgid "Share %{s}"
 msgstr "Roinn %{s}"
 
-#: src/options/options.js:509
+#: src/options/options.js:522
 msgid "Share Friendly"
 msgstr "Comhroinn go cairdiúil"
 
@@ -3985,7 +3986,7 @@ msgstr "Comhroinn go cairdiúil"
 msgid "Show"
 msgstr "Taispeáin"
 
-#: src/page/labels.vue:120 src/page/labels.vue:280
+#: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
 msgstr "Taispeáin Gach Lipéad"
 
@@ -3997,7 +3998,7 @@ msgstr "Taispeáin an ceannteideal"
 msgid "Show Captions"
 msgstr "Taispeáin Fotheidil"
 
-#: src/page/labels.vue:289
+#: src/page/labels.vue:297
 msgid "Show Important Only"
 msgstr "Taispeáin Tábhachtach Amháin"
 
@@ -4069,7 +4070,7 @@ msgstr "Taispeáin an rannóg Mheán chun brabhsáil a dhéanamh ar fhíseáin, 
 msgid "Show the Places view with interactive maps so you can browse photos by location."
 msgstr "Taispeáin an radharc Áiteanna le léarscáileanna idirghníomhacha ionas gur féidir leat grianghraif a bhrabhsáil de réir suímh."
 
-#: src/common/util.js:967 src/model/file.js:201
+#: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
 msgid "Sidecar"
 msgstr "Taobhcharr"
@@ -4091,7 +4092,7 @@ msgstr "Sínigh isteach"
 msgid "Similar"
 msgstr "Cosúil"
 
-#: src/component/cluster/node/overview.vue:36 src/locales.js:378
+#: src/component/cluster/node/overview.vue:36 src/locales.js:402
 msgid "Site URL"
 msgstr "URL an tsuímh"
 
@@ -4104,7 +4105,7 @@ msgstr "Méid"
 msgid "Slideshow"
 msgstr "Taispeántas sleamhnán"
 
-#: src/options/options.js:289
+#: src/options/options.js:302
 msgid "Slow"
 msgstr "Mall"
 
@@ -4135,38 +4136,26 @@ msgstr "Níorbh fhéidir roinnt comhad a onnmhairiú. Déan iarracht arís, le d
 
 #: src/component/client/edit/dialog.vue:162 src/common/download.js:56
 #: src/component/lightbox.vue:1277
-#: src/component/settings/connected-apps.vue:115 src/locales.js:397
-#: src/page/auth/consent.vue:216 src/page/auth/consent.vue:226
+#: src/component/settings/connected-apps.vue:115 src/locales.js:421
+#: src/page/auth/consent.vue:211 src/page/auth/consent.vue:221
 msgid "Something went wrong, try again"
 msgstr "Chuaigh rud éigin mícheart, bain triail eile as"
 
-#: src/common/sort.js:79 src/common/sort.js:81
+#: src/common/sort.js:88 src/common/sort.js:90
 #: src/component/album/edit/dialog.vue:67 src/component/sort/menu.vue:20
 #: src/page/settings/collections.vue:101
 msgid "Sort Order"
 msgstr "Ordú Sórtála"
 
-#: src/locales.js:244
+#: src/locales.js:268
 msgid "Sort by"
 msgstr "Sórtáil de réir"
 
-#: src/page/labels.vue:307
-msgid "Sort by Name (A–Z)"
-msgstr "Sórtáil de réir Ainm (A–Z)"
-
-#: src/page/labels.vue:316
-msgid "Sort by Photo Count"
-msgstr "Sórtáil de réir Líon na nGrianghraf"
-
-#: src/page/labels.vue:298
-msgid "Sort by Relevance"
-msgstr "Sórtáil de réir Ábharthachta"
-
-#: src/locales.js:235
+#: src/locales.js:259
 msgid "Sorted ascending."
 msgstr "Sórtáilte ardaitheach."
 
-#: src/locales.js:234
+#: src/locales.js:258
 msgid "Sorted descending."
 msgstr "Sórtáilte íslitheach."
 
@@ -4225,11 +4214,11 @@ msgstr "Stad ag caitheamh"
 msgid "Storage"
 msgstr "Stóráil"
 
-#: src/options/options.js:304
+#: src/options/options.js:317
 msgid "Streets"
 msgstr "Sráideanna"
 
-#: src/common/util.js:1009 src/component/lightbox/sidebar.vue:821
+#: src/common/util.js:1003 src/component/lightbox/sidebar.vue:821
 #: src/component/photo/batch-edit.vue:337
 #: src/component/photo/batch-edit.vue:340
 #: src/component/photo/edit/details.vue:292
@@ -4237,15 +4226,15 @@ msgstr "Sráideanna"
 msgid "Subject"
 msgstr "Ábhar"
 
-#: src/locales.js:481
+#: src/locales.js:505
 msgid "Subject deleted"
 msgstr "Scriosadh an t-ábhar"
 
-#: src/locales.js:417
+#: src/locales.js:441
 msgid "Subject not found"
 msgstr "Ní bhfuarthas an t-ábhar"
 
-#: src/locales.js:480
+#: src/locales.js:504
 msgid "Subject saved"
 msgstr "Ábhar sábháilte"
 
@@ -4253,7 +4242,7 @@ msgstr "Ábhar sábháilte"
 msgid "Successfully Connected"
 msgstr "D'éirigh leis Ceangailte"
 
-#: src/component/settings/passcode.vue:363 src/locales.js:497
+#: src/component/settings/passcode.vue:363 src/locales.js:521
 msgid "Successfully activated"
 msgstr "Cuireadh i ngníomh go rathúil"
 
@@ -4264,7 +4253,7 @@ msgstr "Cuireadh i ngníomh go rathúil"
 msgid "Successfully deleted"
 msgstr "Scriosadh go rathúil"
 
-#: src/component/settings/passcode.vue:335 src/locales.js:496
+#: src/component/settings/passcode.vue:335 src/locales.js:520
 msgid "Successfully verified"
 msgstr "D'éirigh leis a fhíorú"
 
@@ -4300,11 +4289,11 @@ msgstr "Sioncronaigh comhaid amh agus físe"
 msgid "Taken"
 msgstr "Tógtha"
 
-#: src/options/options.js:458
+#: src/options/options.js:471
 msgid "Teal"
 msgstr "Teal"
 
-#: src/options/options.js:328
+#: src/options/options.js:341
 msgid "Terrain"
 msgstr "tír-raon"
 
@@ -4333,7 +4322,7 @@ msgstr "Dhiúltaigh an instans do dhintiúir an chnuasaigh."
 msgid "The instance returned an unexpected redirect."
 msgstr "D'fhill an t-eiseamláir atreorú gan choinne."
 
-#: src/locales.js:444
+#: src/locales.js:468
 msgid "The wakeup interval is %s, but must be 1h or less"
 msgstr "Is é %s an t-eatramh múscail, ach caithfidh sé a bheith 1h nó níos lú"
 
@@ -4341,7 +4330,7 @@ msgstr "Is é %s an t-eatramh múscail, ach caithfidh sé a bheith 1h nó níos 
 msgid "Their format may not be supported, they haven't been converted to JPEG yet or there are duplicates."
 msgstr "Seans nach dtacaítear lena bhformáid, níor tiontaigh go JPEG iad go fóill nó go bhfuil dúbailt ann."
 
-#: src/component/cluster/node/overview.vue:33 src/locales.js:351
+#: src/component/cluster/node/overview.vue:33 src/locales.js:375
 #: src/page/settings/general.vue:18
 msgid "Theme"
 msgstr "Téama"
@@ -4370,7 +4359,7 @@ msgid "This mounts the originals folder as a network drive and allows you to ope
 msgstr "Gléasann sé seo an bunfhillteán mar thiomántán líonra agus ligeann sé duit comhaid a oscailt, a chur in eagar agus a scriosadh ó do ríomhaire nó ó do ghuthán cliste amhail is go raibh siad áitiúil."
 
 #: src/page/cluster/activity.vue:126 src/page/admin/activity.vue:125
-#: src/locales.js:376
+#: src/locales.js:400
 msgid "Time"
 msgstr "Am"
 
@@ -4384,7 +4373,7 @@ msgstr "Crios Ama"
 msgid "Timeout"
 msgstr "Teorainn Ama"
 
-#: src/common/sort.js:7 src/common/util.js:1011
+#: src/common/sort.js:7 src/common/util.js:1005
 #: src/component/photo/view/list.vue:34
 msgid "Title"
 msgstr "Teideal"
@@ -4428,15 +4417,15 @@ msgstr "Chun athrú go haip nó gléas fíordheimhneora nua, díghníomhachtaigh
 msgid "To upgrade, you can either enter an activation code or click \"Register\" to sign up on our website:"
 msgstr "Chun uasghrádú a dhéanamh, is féidir leat cód gníomhachtúcháin a chur isteach nó cliceáil \"Cláraigh\" chun clárú ar ár suíomh Gréasáin:"
 
-#: src/locales.js:290
+#: src/locales.js:314
 msgid "Today"
 msgstr "Inniu"
 
-#: src/locales.js:277
+#: src/locales.js:301
 msgid "Today, {0}"
 msgstr "Inniu, {0}"
 
-#: src/common/map.js:127
+#: src/common/map.js:144
 msgid "Toggle Attribution"
 msgstr "Las an t-údaras"
 
@@ -4458,11 +4447,11 @@ msgstr "Comhartha"
 msgid "Token Limit"
 msgstr "Teorainn Ticéad"
 
-#: src/component/upload/dialog.vue:403
+#: src/component/upload/dialog.vue:410
 msgid "Too many files selected"
 msgstr "An iomarca comhad roghnaithe"
 
-#: src/common/api.js:172 src/locales.js:446
+#: src/common/api.js:172 src/locales.js:470
 msgid "Too many requests"
 msgstr "An iomarca iarratas"
 
@@ -4472,7 +4461,7 @@ msgstr "Fabhtcheartú"
 
 #: src/component/photo/view/cards.vue:12 src/component/photo/view/list.vue:12
 #: src/component/photo/view/list.vue:190 src/component/photo/view/mosaic.vue:12
-#: src/page/albums.vue:137 src/page/labels.vue:53
+#: src/page/albums.vue:137 src/page/labels.vue:57
 #: src/page/people/recognized.vue:58
 msgid "Try again using other filters or keywords."
 msgstr "Bain triail eile as scagairí nó eochairfhocail eile."
@@ -4496,7 +4485,7 @@ msgstr "URL"
 msgid "Unable to delete"
 msgstr "Ní féidir scriosadh"
 
-#: src/locales.js:398
+#: src/locales.js:422
 msgid "Unable to do that"
 msgstr "Ní féidir é sin a dhéanamh"
 
@@ -4511,7 +4500,7 @@ msgstr "Neamhúdaraithe"
 #: src/component/lightbox/sidebar/toolbar.vue:11
 #: src/component/meta/location/input.vue:40
 #: src/component/meta/location/input.vue:58
-#: src/component/photo/batch-edit.vue:1190
+#: src/component/photo/batch-edit.vue:1194
 #: src/component/photo/edit/people.vue:43
 msgid "Undo"
 msgstr "Cealaigh"
@@ -4522,7 +4511,7 @@ msgstr "Aitheantas uathúil"
 
 #: src/model/cluster-node.js:47 src/page/settings/account.vue:234
 #: src/page/settings/account.vue:254 src/page/settings/account.vue:274
-#: src/common/util.js:724 src/component/lightbox/sidebar.vue:120
+#: src/common/util.js:718 src/component/lightbox/sidebar.vue:120
 #: src/component/lightbox/sidebar.vue:279
 #: src/component/lightbox/sidebar.vue:702
 #: src/component/lightbox/sidebar.vue:714
@@ -4570,15 +4559,15 @@ msgstr "Neamhshórtáilte"
 msgid "Unstack"
 msgstr "Díscrios"
 
-#: src/locales.js:405
+#: src/locales.js:429
 msgid "Unsupported"
 msgstr "Gan tacaíocht"
 
-#: src/locales.js:407
+#: src/locales.js:431
 msgid "Unsupported format"
 msgstr "Formáid nach dtacaítear léi"
 
-#: src/locales.js:406
+#: src/locales.js:430
 msgid "Unsupported type"
 msgstr "Cineál nach dtacaítear leis"
 
@@ -4627,8 +4616,8 @@ msgstr "Uasghrádaigh Anois"
 
 #: src/component/album/toolbar.vue:175 src/component/navigation.vue:714
 #: src/component/photo/toolbar.vue:491 src/component/service/upload.vue:63
-#: src/component/upload/dialog.vue:132 src/component/upload/dialog.vue:196
-#: src/page/albums.vue:482 src/page/labels.vue:325
+#: src/component/upload/dialog.vue:133 src/component/upload/dialog.vue:197
+#: src/page/albums.vue:482 src/page/labels.vue:306
 #: src/page/library/import.vue:71 src/page/services.vue:180
 #: src/page/settings/general.vue:215
 msgid "Upload"
@@ -4649,7 +4638,7 @@ msgstr "Bealach Uaslódáil"
 msgid "Upload YAML sidecar files"
 msgstr "Uaslódáil comhaid taobhlíne YAML"
 
-#: src/component/upload/dialog.vue:514
+#: src/component/upload/dialog.vue:521
 msgid "Upload complete"
 msgstr "Uaslódáil iomlán"
 
@@ -4657,12 +4646,12 @@ msgstr "Uaslódáil iomlán"
 msgid "Upload complete. Indexing…"
 msgstr "Uaslódáil iomlán. Innéacsú…"
 
-#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:484
-#: src/component/upload/dialog.vue:531 src/locales.js:426
+#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:491
+#: src/component/upload/dialog.vue:538 src/locales.js:450
 msgid "Upload failed"
 msgstr "Theip ar an uaslódáil"
 
-#: src/locales.js:487
+#: src/locales.js:511
 msgid "Upload has been processed"
 msgstr "Próiseáladh an t-uaslódáil"
 
@@ -4670,7 +4659,7 @@ msgstr "Próiseáladh an t-uaslódáil"
 msgid "Upload local files"
 msgstr "Íoslódáil comhaid áitiúla"
 
-#: src/locales.js:425
+#: src/locales.js:449
 msgid "Upload might be offensive"
 msgstr "D'fhéadfadh uaslódáil a bheith maslach"
 
@@ -4678,7 +4667,7 @@ msgstr "D'fhéadfadh uaslódáil a bheith maslach"
 msgid "Upload started"
 msgstr "Tosaíodh an t-uaslódáil"
 
-#: src/locales.js:427
+#: src/locales.js:451
 msgid "Upload to %s failed"
 msgstr "Theip ar uaslódáil chuig %s"
 
@@ -4686,8 +4675,8 @@ msgstr "Theip ar uaslódáil chuig %s"
 msgid "Uploading %{n} of %{t}…"
 msgstr "%{n} de %{t} á uaslódáil…"
 
-#: src/component/upload/dialog.vue:280 src/component/upload/dialog.vue:288
-#: src/component/upload/dialog.vue:436
+#: src/component/upload/dialog.vue:287 src/component/upload/dialog.vue:295
+#: src/component/upload/dialog.vue:443
 msgid "Uploading photos…"
 msgstr "Grianghraif á n-uaslódáil…"
 
@@ -4695,7 +4684,7 @@ msgstr "Grianghraif á n-uaslódáil…"
 msgid "Uploading…"
 msgstr "Á uaslódáil…"
 
-#: src/component/upload/dialog.vue:108
+#: src/component/upload/dialog.vue:109
 msgid "Uploads that may contain such images will be rejected automatically."
 msgstr "Diúltófar go huathoibríoch d’uaslódálacha a bhféadfadh íomhánna den sórt sin a bheith iontu."
 
@@ -4719,7 +4708,7 @@ msgstr "Bain úsáid as do chód athshlánaithe nó déan teagmháil le riarthó
 #: src/component/cluster/node/overview.vue:77 src/model/cluster-instance.js:32
 #: src/page/admin/sessions.vue:140 src/page/admin/sessions.vue:296
 #: src/component/client/edit/dialog.vue:135 src/page/admin/sessions.vue:294
-#: src/locales.js:356 src/model/user.js:529 src/options/auth.js:9
+#: src/locales.js:380 src/model/user.js:529 src/options/auth.js:9
 msgid "User"
 msgstr "Úsáideoir"
 
@@ -4731,7 +4720,7 @@ msgstr "Treoir Úsáideora"
 msgid "User Interface"
 msgstr "Comhéadan Úsáideora"
 
-#: src/locales.js:412
+#: src/locales.js:436
 msgid "User not found"
 msgstr "Úsáideoir gan aimsiú"
 
@@ -4741,7 +4730,7 @@ msgstr "Úsáideoir gan aimsiú"
 #: src/page/admin/users.vue:299 src/component/client/edit/dialog.vue:302
 #: src/page/admin/users.vue:286 src/common/form.js:293
 #: src/component/service/add.vue:38 src/component/service/edit.vue:179
-#: src/locales.js:347
+#: src/locales.js:371
 msgid "Username"
 msgstr "Ainm úsáideora"
 
@@ -4749,14 +4738,14 @@ msgstr "Ainm úsáideora"
 msgid "Username may only contain ASCII characters"
 msgstr "Ní fhéadfaidh ainm úsáideora ach carachtair ASCII a bheith ann."
 
-#: src/component/navigation.vue:555 src/locales.js:357
+#: src/component/navigation.vue:555 src/locales.js:381
 msgid "Users"
 msgstr "Úsáideoirí"
 
-#: src/common/util.js:963 src/component/photo/export/dialog.vue:273
+#: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
 #: src/component/photo/view/cards.vue:239
-#: src/component/photo/view/mosaic.vue:69 src/options/options.js:372
+#: src/component/photo/view/mosaic.vue:69 src/options/options.js:385
 msgid "Vector"
 msgstr "Veicteoir"
 
@@ -4772,25 +4761,25 @@ msgstr "Cód Fíoraithe"
 msgid "Verified"
 msgstr "Fíoraithe"
 
-#: src/locales.js:450
+#: src/locales.js:474
 msgid "Verified email required"
 msgstr "Ríomhphost fíoraithe ag teastáil"
 
-#: src/component/cluster/node/overview.vue:29 src/locales.js:349
+#: src/component/cluster/node/overview.vue:29 src/locales.js:373
 msgid "Version"
 msgstr "Leagan"
 
-#: src/common/util.js:957 src/component/photo/batch-edit.vue:69
+#: src/common/util.js:951 src/component/photo/batch-edit.vue:69
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
 #: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
-#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:360
+#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:373
 msgid "Video"
 msgstr "Físeán"
 
-#: src/common/sort.js:10 src/options/options.js:522
+#: src/common/sort.js:10 src/options/options.js:535
 msgid "Video Duration"
 msgstr "Fad Físeáin"
 
@@ -4799,7 +4788,6 @@ msgid "Video Part"
 msgstr "Cuid Físeáin"
 
 #: src/app/routes.js:413 src/component/navigation.vue:240
-#: src/options/options.js:263
 msgid "Videos"
 msgstr "Físeáin"
 
@@ -4809,15 +4797,7 @@ msgstr "Físeáin"
 msgid "View"
 msgstr "Amharc"
 
-#: src/page/auth/consent.vue:179
-msgid "View cameras"
-msgstr "Amharc ar cheamaraí"
-
-#: src/page/auth/consent.vue:180
-msgid "View lenses"
-msgstr "Féach ar na lionsaí"
-
-#: src/page/auth/consent.vue:178
+#: src/page/auth/consent.vue:176
 msgid "View people"
 msgstr "Amharc ar dhaoine"
 
@@ -4825,43 +4805,35 @@ msgstr "Amharc ar dhaoine"
 msgid "View search results as a list."
 msgstr "Féach ar thorthaí cuardaigh mar liosta."
 
-#: src/page/auth/consent.vue:171
+#: src/page/auth/consent.vue:170
 msgid "View your albums"
 msgstr "Féach ar do chuid albam"
 
-#: src/page/auth/consent.vue:174
+#: src/page/auth/consent.vue:172
 msgid "View your calendar"
 msgstr "Féach ar do fhéilire"
 
-#: src/page/auth/consent.vue:172
-msgid "View your favorites"
-msgstr "Féach ar do chuid is fearr leat"
-
-#: src/page/auth/consent.vue:181
-msgid "View your files"
-msgstr "Féach ar do chuid comhad"
-
-#: src/page/auth/consent.vue:175
+#: src/page/auth/consent.vue:173
 msgid "View your folders"
 msgstr "Féach ar do chuid fillteán"
 
-#: src/page/auth/consent.vue:177
+#: src/page/auth/consent.vue:175
 msgid "View your labels"
 msgstr "Féach ar do lipéid"
 
-#: src/page/auth/consent.vue:173
+#: src/page/auth/consent.vue:171
 msgid "View your moments"
 msgstr "Féach ar do chuimhneacháin"
 
-#: src/page/auth/consent.vue:176
-msgid "View your places"
-msgstr "Féach ar do chuid áiteanna"
+#: src/page/auth/consent.vue:174
+msgid "View your place albums and exact coordinates"
+msgstr "Féach ar d'albamanna suímh agus ar na comhordanáidí beachta"
 
 #: src/model/cluster-instance.js:36 src/options/auth.js:10
 msgid "Viewer"
 msgstr "Amharcóir"
 
-#: src/common/util.js:1019
+#: src/common/util.js:1013
 msgid "Vision"
 msgstr "Fís"
 
@@ -4870,7 +4842,7 @@ msgstr "Fís"
 msgid "Visitor"
 msgstr "Cuairteoir"
 
-#: src/common/sort.js:18 src/options/options.js:523
+#: src/common/sort.js:18 src/options/options.js:536
 msgid "Visual Similarity"
 msgstr "Cosúlacht Amharc"
 
@@ -4883,7 +4855,7 @@ msgstr "Rabhadh"
 #: src/component/cluster/node/users.vue:155
 #: src/component/user/add/dialog.vue:146 src/component/user/edit/dialog.vue:295
 #: src/page/admin/users.vue:311 src/component/user/edit/dialog.vue:288
-#: src/page/admin/users.vue:295 src/locales.js:361
+#: src/page/admin/users.vue:295 src/locales.js:385
 msgid "Web Login"
 msgstr "Logáil Isteach Gréasáin"
 
@@ -4892,7 +4864,7 @@ msgstr "Logáil Isteach Gréasáin"
 #: src/component/user/add/dialog.vue:155 src/component/user/edit/dialog.vue:305
 #: src/page/admin/users.vue:313 src/component/user/edit/dialog.vue:298
 #: src/page/admin/users.vue:297 src/options/auth.js:90 src/options/auth.js:103
-#: src/options/options.js:504
+#: src/options/options.js:517
 msgid "WebDAV"
 msgstr "WebDAV"
 
@@ -4913,7 +4885,7 @@ msgstr "Is féidir le cliaint WebDAV, cosúil le Windows Explorer nó Aimsitheoi
 msgid "Website"
 msgstr "Suíomh Gréasáin"
 
-#: src/options/options.js:462
+#: src/options/options.js:475
 msgid "White"
 msgstr "Bán"
 
@@ -4928,13 +4900,13 @@ msgstr "Sonraí Oibre"
 msgid "Year"
 msgstr "Bliain"
 
-#: src/options/options.js:455
+#: src/options/options.js:468
 msgid "Yellow"
 msgstr "Buí"
 
 #: src/component/confirm/dialog.vue:26 src/component/people/merge/dialog.vue:22
 #: src/component/photo/archive/dialog.vue:22
-#: src/component/photo/batch-edit.vue:1134
+#: src/component/photo/batch-edit.vue:1138
 #: src/component/photo/clipboard.vue:156 src/component/photo/edit/files.vue:197
 #: src/component/photo/edit/files.vue:229
 #: src/component/photo/edit/files.vue:237
@@ -4963,7 +4935,7 @@ msgstr "Ní féidir leat ach lipéad amháin a íoslódáil"
 msgid "You can search for a location or move the marker on the map to change the position:"
 msgstr "Is féidir leat suíomh a chuardach nó an marcóir a bhogadh ar an léarscáil chun an suíomh a athrú:"
 
-#: src/component/upload/dialog.vue:103
+#: src/component/upload/dialog.vue:104
 msgid "You can upload up to %{n} files for test purposes."
 msgstr "Is féidir leat suas le %{n} comhad a uaslódáil chun críocha tástála."
 
@@ -4986,7 +4958,7 @@ msgstr "Ní féidir leat ach mír amháin a roghnú"
 msgid "You may rescan your library to find additional faces."
 msgstr "Is féidir leat do leabharlann a athscanadh chun aghaidheanna breise a fháil."
 
-#: src/locales.js:445
+#: src/locales.js:469
 msgid "Your account could not be connected"
 msgstr "Níorbh fhéidir do chuntas a nascadh"
 
@@ -5012,16 +4984,16 @@ msgstr "Cuidíonn do thacaíocht leanúnach linn nuashonruithe rialta a sholáth
 msgid "Your library is continuously analyzed to automatically create albums of special moments, trips, and places."
 msgstr "Déantar anailís leanúnach ar do leabharlann chun albam chuimhneacháin, thurais agus áiteanna speisialta a chruthú go huathoibríoch."
 
-#: src/locales.js:493
+#: src/locales.js:517
 msgid "Zip created in %d s"
 msgstr "Zip cruthaithe i %d s"
 
-#: src/common/map.js:137 src/component/pdf-viewer.vue:106
+#: src/common/map.js:154 src/component/pdf-viewer.vue:106
 #: src/component/pdf-viewer.vue:107
 msgid "Zoom In"
 msgstr "Zúmáil isteach"
 
-#: src/common/map.js:138 src/component/pdf-viewer.vue:97
+#: src/common/map.js:155 src/component/pdf-viewer.vue:97
 #: src/component/pdf-viewer.vue:98
 msgid "Zoom Out"
 msgstr "Zúmáil amach"
@@ -5043,7 +5015,7 @@ msgstr "isteach"
 msgid "mixed"
 msgstr "measctha"
 
-#: src/page/auth/consent.vue:186
+#: src/page/auth/consent.vue:181
 msgid "not available"
 msgstr "Níl sé ar fáil"
 
@@ -5051,7 +5023,7 @@ msgstr "Níl sé ar fáil"
 msgid "optional"
 msgstr "roghnach"
 
-#: src/locales.js:304
+#: src/locales.js:328
 msgid "or"
 msgstr "nó"
 
@@ -5059,37 +5031,67 @@ msgstr "nó"
 msgid "remove failed: unknown album"
 msgstr "bhaint theip: albam anaithnid"
 
-#: src/locales.js:256
+#: src/locales.js:280
 msgid "to"
 msgstr "chuig"
 
-#: src/locales.js:295
+#: src/locales.js:319
 msgid "{0} appended action"
 msgstr "{0} gníomh curtha leis"
 
-#: src/locales.js:299
+#: src/locales.js:323
 msgid "{0} files"
 msgstr "{0} gcomhad"
 
-#: src/locales.js:300
+#: src/locales.js:324
 msgid "{0} files ({1} in total)"
 msgstr "{0} comhad ({1} san iomlán)"
 
-#: src/locales.js:289
+#: src/locales.js:313
 msgid "{0} more"
 msgstr "{0} eile"
 
-#: src/locales.js:294
+#: src/locales.js:318
 msgid "{0} prepended action"
 msgstr "{0} gníomh réamhullmhaithe"
 
-#: src/locales.js:259
+#: src/locales.js:283
 msgid "{0} selected"
 msgstr "{0} roghnaithe"
 
-#: src/locales.js:253
+#: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} de {2}"
+
+#~ msgid "Search and view your photos"
+#~ msgstr "Cuardaigh agus féach ar do ghrianghraif"
+
+#~ msgid "Search and view your videos"
+#~ msgstr "Cuardaigh agus féach ar do chuid físeán"
+
+#~ msgid "View cameras"
+#~ msgstr "Amharc ar cheamaraí"
+
+#~ msgid "View lenses"
+#~ msgstr "Féach ar na lionsaí"
+
+#~ msgid "View your favorites"
+#~ msgstr "Féach ar do chuid is fearr leat"
+
+#~ msgid "View your files"
+#~ msgstr "Féach ar do chuid comhad"
+
+#~ msgid "View your places"
+#~ msgstr "Féach ar do chuid áiteanna"
+
+#~ msgid "Sort by Name (A–Z)"
+#~ msgstr "Sórtáil de réir Ainm (A–Z)"
+
+#~ msgid "Sort by Photo Count"
+#~ msgstr "Sórtáil de réir Líon na nGrianghraf"
+
+#~ msgid "Sort by Relevance"
+#~ msgstr "Sórtáil de réir Ábharthachta"
 
 #~ msgid "Time UTC"
 #~ msgstr "Am UTC"

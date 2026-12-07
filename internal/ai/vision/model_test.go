@@ -1135,3 +1135,51 @@ func TestCustomClassifyInitializationError(t *testing.T) {
 	assert.Same(t, cached, model.classifyErr)
 	assert.Len(t, initWarnings(hook.AllEntries()), 1)
 }
+
+func TestModel_ReusableFor(t *testing.T) {
+	t.Run("SameConfig", func(t *testing.T) {
+		assert.True(t, NewLabelModel(classify.DefaultModelName()).ReusableFor(NewLabelModel(classify.DefaultModelName())))
+		assert.True(t, NewNsfwModel(nsfw.DefaultModelName()).ReusableFor(NewNsfwModel(nsfw.DefaultModelName())))
+	})
+	t.Run("DifferentConfig", func(t *testing.T) {
+		current, other := NewLabelModel(classify.DefaultModelName()), NewLabelModel(classify.DefaultModelName())
+		other.Run = RunNever
+		assert.False(t, current.ReusableFor(other))
+		other = NewLabelModel(classify.DefaultModelName())
+		other.Disabled = true
+		assert.False(t, current.ReusableFor(other))
+		assert.False(t, current.ReusableFor(NewNsfwModel(nsfw.DefaultModelName())))
+		other = NewLabelModel(classify.DefaultModelName())
+		other.LabelFile = "other.txt"
+		assert.False(t, current.ReusableFor(other))
+		other = NewLabelModel(classify.DefaultModelName())
+		other.CanonicalOrder = !other.CanonicalOrder
+		assert.False(t, current.ReusableFor(other))
+		detector, changed := NewNsfwModel(nsfw.DefaultModelName()), NewNsfwModel(nsfw.DefaultModelName())
+		changed.DefaultThreshold += 0.1
+		assert.False(t, detector.ReusableFor(changed))
+		index := 7
+		changed = NewNsfwModel(nsfw.DefaultModelName())
+		changed.UnsafeClassIndex = &index
+		assert.False(t, detector.ReusableFor(changed))
+		changed = NewNsfwModel(nsfw.DefaultModelName())
+		changed.NeutralClassIndex = &index
+		assert.False(t, detector.ReusableFor(changed))
+		changed = NewNsfwModel(nsfw.DefaultModelName())
+		changed.Reduction = nsfw.Reduction("other")
+		assert.False(t, detector.ReusableFor(changed))
+	})
+	t.Run("LoadError", func(t *testing.T) {
+		current := NewLabelModel(classify.DefaultModelName())
+		current.classifyErr = assert.AnError
+		assert.False(t, current.ReusableFor(NewLabelModel(classify.DefaultModelName())))
+		current = NewNsfwModel(nsfw.DefaultModelName())
+		current.nsfwErr = assert.AnError
+		assert.False(t, current.ReusableFor(NewNsfwModel(nsfw.DefaultModelName())))
+	})
+	t.Run("Nil", func(t *testing.T) {
+		var current *Model
+		assert.False(t, current.ReusableFor(NewLabelModel(classify.DefaultModelName())))
+		assert.False(t, NewLabelModel(classify.DefaultModelName()).ReusableFor(nil))
+	})
+}

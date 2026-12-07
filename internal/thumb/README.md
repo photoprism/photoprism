@@ -1,6 +1,6 @@
 ## PhotoPrism — Thumbnails Package
 
-**Last Updated:** October 5, 2026
+**Last Updated:** December 6, 2026
 
 ### Overview
 
@@ -8,7 +8,7 @@
 
 ### Eager & On-Demand Sizes
 
-`Names` lists sizes generated during indexing. It includes `tile_224` for the UI and local S2 center input. `left_224` and `right_224` remain registered in `Sizes` and render on demand, but are not generated eagerly. Indexing does not remove or replace existing side-crop cache files. API generation of missing thumbnails still honors `PHOTOPRISM_THUMB_UNCACHED`; cached files remain servable when generation is disabled.
+`Names` lists sizes generated during indexing. It includes `tile_224` for the UI and local S2 center input. `left_224` and `right_224` remain registered in `Sizes` and render on demand, but are not generated eagerly. Indexing does not remove or replace existing side-crop cache files. API generation of missing thumbnails still honors `PHOTOPRISM_THUMB_UNCACHED` and is skipped while storage is insufficient (a files quota or `PHOTOPRISM_STORAGE_FREE`), when the largest pre-generated size is served with `Cache-Control: no-store`; cached files remain servable when generation is disabled.
 
 `OpenInputSource` prepares oriented model sources with the configured renderer. Native inputs stay lazy until the selected region is cropped and resized; only the final input pixels are copied into Go. Enabled ICC profiles are converted to sRGB for model input, without changing thumbnail export policy.
 
@@ -44,7 +44,8 @@
 - `open.go`, `open_jpeg.go` — bounded file decode helpers for non-libvips paths, including explicit JPEG color handling and TIFF-safe dispatch via `pkg/fs`.
 - `resample.go`, `sizes.go`, `size.go` — resample options, the predefined size catalog (`MaxSize`, `MaxRenderSize`, `InvalidSize`), and the per-size helpers (`Uncached`, `ExceedsLimit`, `Clamp`, `Limit`).
 - `config.go` — package defaults for `SizeCached`, `SizeOnDemand` and `SizeFace`, assigned from the configuration by `Config.Propagate`.
-- `thumb.go` and helpers — naming, caching, file info.
+- `create.go` — cache paths (`CacheName` is read-only, `FileName` creates the folder), `FromCache`, `FromFile`, `Create`.
+- `thumb.go` — thumbnail URLs and the `Thumb` model (`Url`, `New`).
 - Tests live alongside sources (`*_test.go`, fixtures under `testdata/`).
 
 ### ICC & Interop Handling

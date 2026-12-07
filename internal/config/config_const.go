@@ -110,6 +110,9 @@ const DefaultUploadMaxAge = unix.Week
 // MinUploadMaxAge defines the shortest time in seconds for which staged uploads are kept.
 const MinUploadMaxAge = unix.Day
 
+// DefaultUploadWorkers defines how many uploads are processed at the same time unless configured.
+const DefaultUploadWorkers = 2
+
 // MaxUploadMaxAge defines the longest time in seconds for which staged uploads are kept before removal.
 const MaxUploadMaxAge = unix.Year * 100
 

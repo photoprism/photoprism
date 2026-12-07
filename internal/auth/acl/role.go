@@ -39,6 +39,11 @@ func (r Role) NotEqual(s string) bool {
 	return !r.Equal(s)
 }
 
+// RequiresBasePath checks if the role confines an account to its base folder.
+func (r Role) RequiresBasePath() bool {
+	return r == RoleContributor
+}
+
 // Valid checks if the role is valid.
 func (r Role) Valid(s string) bool {
 	return UserRoles[s] != ""

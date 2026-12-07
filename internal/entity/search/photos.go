@@ -28,6 +28,12 @@ import (
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
+// Order strings of the newest and oldest photo search orders; time_index ends with the media ID.
+const (
+	orderNewest = "files.time_index"
+	orderOldest = "files.photo_taken_at ASC, files.media_id"
+)
+
 // PhotosColsAll contains all supported result column names.
 var PhotosColsAll = SelectString(Photo{}, []string{"*"})
 
@@ -280,9 +286,18 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 	case sortby.Size:
 		s = s.Order(OrderExpr("files.file_size DESC, files.time_index", frm.Reverse))
 	case sortby.Newest:
-		s = s.Order(OrderExpr("files.time_index", frm.Reverse))
+		// Reversing switches to the other date order, so the primary file stays first within each photo.
+		if frm.Reverse {
+			s = s.Order(orderOldest)
+		} else {
+			s = s.Order(orderNewest)
+		}
 	case sortby.Oldest:
-		s = s.Order(OrderExpr("files.photo_taken_at ASC, files.media_id", frm.Reverse))
+		if frm.Reverse {
+			s = s.Order(orderNewest)
+		} else {
+			s = s.Order(orderOldest)
+		}
 	case sortby.Similar:
 		s = s.Where("files.file_diff > 0")
 		s = s.Order(OrderExpr("photos.photo_color ASC, photos.cell_id ASC, files.file_diff, files.photo_id, files.time_index", frm.Reverse))

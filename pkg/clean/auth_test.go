@@ -387,8 +387,10 @@ func TestIdentityHelpersAreIdempotent(t *testing.T) {
 			eachRune(func(r rune) {
 				for _, in := range []string{"ab" + string(r), string(r) + "ab", "a" + string(r) + "b",
 					"ab\u00a0" + string(r), string(r) + "\u00a0ab"} {
-					out := sanitize(in)
-					assert.Equal(t, out, sanitize(out), "U+%04X in %q", r, in)
+					// Asserting only on a mismatch keeps the sweep over every rune cheap.
+					if out := sanitize(in); out != sanitize(out) {
+						assert.Equal(t, out, sanitize(out), "U+%04X in %q", r, in)
+					}
 				}
 			})
 		})

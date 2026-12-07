@@ -222,9 +222,11 @@ func TestDropQueuedFileSyncs(t *testing.T) {
 	const serviceID = 4742
 	t.Cleanup(func() { _ = entity.UnscopedDb().Delete(&entity.FileSync{}, "service_id = ?", serviceID).Error })
 
+	queued := make([]entity.FileSync, 0, 1001)
 	for i := range 1001 {
-		require.NoError(t, entity.NewFileSync(serviceID, fmt.Sprintf("/%04d.jpg", i)).Create())
+		queued = append(queued, *entity.NewFileSync(serviceID, fmt.Sprintf("/%04d.jpg", i)))
 	}
+	require.NoError(t, entity.Db().CreateInBatches(&queued, 250).Error)
 	downloaded := entity.NewFileSync(serviceID, "/d.jpg")
 	downloaded.Status = entity.FileSyncDownloaded
 	require.NoError(t, downloaded.Create())

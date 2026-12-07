@@ -1,6 +1,6 @@
 ## PhotoPrism — HTTP Server
 
-**Last Updated:** September 30, 2026
+**Last Updated:** December 6, 2026
 
 ### Overview
 
@@ -59,7 +59,7 @@
   - Global `ReadTimeout` / `WriteTimeout` remain disabled to avoid breaking large transfers.
 - WebDAV response behavior:
   - Successful Basic and token authentication uses the entity-owned one-minute user cache. Account saves invalidate that user's WebDAV and general session entries together; other users stay cached. Path edits retain the normal privilege-change and session-revocation policy. Authentication snapshots the cache generation before lookup and skips stale cache writes after an intervening invalidation, without interrupting in-flight requests.
-  - Edition COPY/MOVE handlers validate destinations with `WebDAVDestinationStatus` before serving the operation. Collection prefixes and configured account paths apply to URL-decoded, canonical destinations; source-path and role checks remain in the edition handlers.
+  - Edition COPY/MOVE handlers validate destinations with `WebDAVDestinationStatus` before serving the operation. Collection prefixes and configured account paths apply to URL-decoded, canonical destinations; source-path and role checks remain in the edition handlers, which check the method against the role with `WebDAVRolePermits`.
   - Built-in security middleware skips browser-document headers (`Content-Security-Policy`, `X-Frame-Options`) on `/originals` and `/import` paths.
   - PROPFIND `207 Multi-Status` responses normalize XML media type to `application/xml; charset=utf-8`.
   - Request errors go to the console-only system log (`event.System*`), not the browser log stream, since `x/net/webdav` embeds absolute server paths in its messages. A `MKCOL` on an existing collection is a benign sync-client probe: it returns 405 and is logged at debug rather than as an error.
@@ -100,16 +100,19 @@ PhotoPrism can obtain and renew a certificate for the site domain from Let's Enc
 
 Token and app-password requests resolve the session even when the authenticated account
 is cached. Every request applies the credential scope and both account/client WebDAV grants.
+Outside public mode, the token of a login session is refused once its account may not sign in;
+client and app-password sessions are not affected by web login being disabled and follow the
+WebDAV account checks instead.
 GET, HEAD, and POST require download; PROPFIND requires view, or upload for an explicit
 Depth 0 probe of the target within the upload path (including its root). If neither an
 account base nor upload path is configured, only the mount root may be probed. Broader or omitted
 depths still require view; target-only probes expose properties, not file contents or children. PUT, MKCOL, and MOVE require
 upload; DELETE requires delete; PROPPATCH, LOCK, and UNLOCK require update. COPY requires
 both download and update. OPTIONS requires WebDAV admission without a read/write action.
-Core and edition handlers share `WebDAVMethodPermissions`; request-level probe admission
-is handled by `WebDAVRequestPermits`. Existing account eligibility, edition filesystem
+Core and edition handlers share `WebDAVMethodPermissions`; `WebDAVRequestPermits` handles request-level probe admission
+and refuses write methods to a `contributor`-role client whose account has no base folder. Existing account eligibility, edition filesystem
 permissions, and path checks remain mandatory.
-Ordinary Basic passwords retain their account authentication and cache behavior.
+Basic account passwords carry no credential scope: each request, including one served from the account cache, applies the account role's WebDAV grants for its method, and a method the role does not grant returns 403 without an authentication challenge.
 
 ### WebDAV Path Policy
 

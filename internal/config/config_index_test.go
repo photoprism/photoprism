@@ -9,8 +9,20 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/photoprism/photoprism/pkg/dsn"
+	"github.com/photoprism/photoprism/pkg/env"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
+
+// pinMaxProcs sets GOMAXPROCS for the duration of a test and restores the previous value; it skips
+// the test when the host has fewer CPUs, since env.CPUs() never exceeds runtime.NumCPU().
+func pinMaxProcs(t *testing.T, n int) {
+	t.Helper()
+	if runtime.NumCPU() < n {
+		t.Skipf("requires at least %d CPUs (have %d)", n, runtime.NumCPU())
+	}
+	prev := runtime.GOMAXPROCS(n)
+	t.Cleanup(func() { runtime.GOMAXPROCS(prev) })
+}
 
 func TestConfig_IndexWorkers(t *testing.T) {
 	c := NewConfig(CliTestContext())
@@ -20,7 +32,7 @@ func TestConfig_IndexWorkers(t *testing.T) {
 
 // TestConfig_IndexWorkersOverride exercises every branch of the
 // configured-value parsing — the auto sentinel, an empty string, a
-// numeric override, a junk string, and a value above runtime.NumCPU() —
+// numeric override, a junk string, and a value above env.CPUs() —
 // and asserts the getter still respects the SQLite cap and returns at
 // least one worker.
 func TestConfig_IndexWorkersOverride(t *testing.T) {
@@ -46,7 +58,8 @@ func TestConfig_IndexWorkersOverride(t *testing.T) {
 			c.options.IndexWorkers = tc.value
 			got := c.IndexWorkers()
 			assert.GreaterOrEqual(t, got, tc.minCount)
-			assert.LessOrEqual(t, got, runtime.NumCPU())
+			// The SQLite cap of four applies to a configured value without clamping it to the CPUs.
+			assert.LessOrEqual(t, got, max(env.CPUs(), 4))
 		})
 	}
 }
@@ -68,7 +81,7 @@ func TestConfig_IndexWorkersReason(t *testing.T) {
 		TotalMem = originalMem
 	})
 
-	cpus := runtime.NumCPU()
+	cpus := env.CPUs()
 
 	t.Run("LowMemory", func(t *testing.T) {
 		TotalMem = RecommendedMem - 1
@@ -127,6 +140,7 @@ func TestConfig_IndexWorkersReason(t *testing.T) {
 		}
 	})
 	t.Run("MysqlConfiguredWithinBudget", func(t *testing.T) {
+		pinMaxProcs(t, 2)
 		TotalMem = originalMem
 		c.options.DatabaseDriver = dsn.DriverMySQL
 		c.options.IndexWorkers = "2"
@@ -143,6 +157,32 @@ func TestConfig_IndexWorkersReason(t *testing.T) {
 		got, reason := c.indexWorkers()
 		assert.Equal(t, cpus, got)
 		assert.Equal(t, "configured-clamped", reason)
+	})
+	t.Run("CpuQuota", func(t *testing.T) {
+		// A CPU quota lowers GOMAXPROCS, which the auto value and the clamp follow.
+		pinMaxProcs(t, 4)
+		TotalMem = originalMem
+		c.options.DatabaseDriver = dsn.DriverMySQL
+		c.options.IndexWorkers = IndexWorkersAuto
+
+		got, reason := c.indexWorkers()
+		assert.Equal(t, 2, got)
+		assert.Equal(t, "auto", reason)
+
+		c.options.IndexWorkers = "9999"
+		got, reason = c.indexWorkers()
+		assert.Equal(t, 4, got)
+		assert.Equal(t, "configured-clamped", reason)
+	})
+	t.Run("SingleProc", func(t *testing.T) {
+		pinMaxProcs(t, 1)
+		TotalMem = originalMem
+		c.options.DatabaseDriver = dsn.DriverMySQL
+		c.options.IndexWorkers = IndexWorkersAuto
+
+		got, reason := c.indexWorkers()
+		assert.Equal(t, 1, got)
+		assert.Equal(t, "single-cpu", reason)
 	})
 	t.Run("ReportGetterMatchesHelper", func(t *testing.T) {
 		TotalMem = originalMem

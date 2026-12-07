@@ -305,6 +305,30 @@ describe("common/config", () => {
     expect(cfg.featOAuthApps()).toBe(false);
   });
 
+  describe("allowAlbumChanges", () => {
+    const albumConfig = (features, albums) => {
+      const cfg = createTestConfig();
+      const settings = JSON.parse(JSON.stringify(cfg.getSettings()));
+      settings.features = { ...settings.features, ...features };
+      cfg.set("settings", settings);
+      cfg.set("acl", { albums });
+      return cfg;
+    };
+
+    it("allows changes with search and create or upload", () => {
+      expect(albumConfig({ albums: true }, { search: true, create: true }).allowAlbumChanges()).toBe(true);
+      expect(albumConfig({ albums: true }, { search: true, upload: true }).allowAlbumChanges()).toBe(true);
+      expect(albumConfig({ albums: true }, { full_access: true }).allowAlbumChanges()).toBe(true);
+    });
+
+    it("refuses changes without the feature, search, or a change permission", () => {
+      expect(albumConfig({ albums: false }, { full_access: true }).allowAlbumChanges()).toBe(false);
+      expect(albumConfig({ albums: true }, { create: true, upload: true }).allowAlbumChanges()).toBe(false);
+      expect(albumConfig({ albums: true }, { search: true, update: true, manage: true }).allowAlbumChanges()).toBe(false);
+      expect(albumConfig({ albums: true }, undefined).allowAlbumChanges()).toBe(false);
+    });
+  });
+
   it("returns albums when library access is restricted", () => {
     const cfg = createTestConfig();
     const settings = JSON.parse(JSON.stringify(cfg.getSettings()));
@@ -383,6 +407,72 @@ describe("common/config", () => {
     });
 
     expect(cfg.getDefaultRoute()).toBe("browse");
+  });
+
+  describe("getDefaultRoute with a start page", () => {
+    // startPageConfig returns a config for a user who may update settings, with the start page, features, and ACL.
+    const startPageConfig = (startPage, features = {}, acl = {}) => {
+      const cfg = createTestConfig();
+      const settings = JSON.parse(JSON.stringify(cfg.getSettings()));
+      settings.ui = { ...settings.ui, startPage };
+      settings.features = { ...settings.features, search: true, ...features };
+      cfg.set("settings", settings);
+      cfg.set("acl", {
+        photos: { full_access: false, access_library: true },
+        albums: { full_access: false, view: true },
+        settings: { full_access: false, update: true },
+        ...acl,
+      });
+      return cfg;
+    };
+
+    it.each([
+      ["browse", {}, "browse"],
+      ["albums", { albums: true }, "albums"],
+      ["media", { videos: true }, "media"],
+      ["videos", { videos: true }, "media"],
+      ["people", { people: true, edit: true }, "people"],
+      ["favorites", { favorites: true }, "favorites"],
+      ["places", { places: true }, "places"],
+      ["calendar", { calendar: true }, "calendar"],
+      ["moments", { moments: true }, "moments"],
+      ["labels", { labels: true }, "labels"],
+      ["folders", { folders: true }, "folders"],
+      ["settings", { settings: true }, "settings"],
+    ])("opens the %s start page when its feature is enabled", (startPage, features, route) => {
+      expect(startPageConfig(startPage, features).getDefaultRoute()).toBe(route);
+    });
+
+    it.each([
+      ["albums", { albums: false }],
+      ["media", { videos: false }],
+      ["videos", { videos: false, library: true }],
+      ["people", { people: true, edit: false }],
+      ["favorites", { favorites: false }],
+      ["places", { places: false }],
+      ["calendar", { calendar: false }],
+      ["moments", { moments: false }],
+      ["labels", { labels: false }],
+      ["folders", { folders: false }],
+    ])("falls back to the default route for %s when its feature is disabled", (startPage, features) => {
+      expect(startPageConfig(startPage, features).getDefaultRoute()).toBe("browse");
+    });
+
+    it("ignores the start page if the session may not update settings", () => {
+      expect(startPageConfig("media", { videos: true }, { settings: { full_access: false, update: false } }).getDefaultRoute()).toBe("browse");
+    });
+
+    it("opens the start page instead of albums for a session without library access", () => {
+      const acl = { photos: { full_access: false, access_library: false } };
+      expect(startPageConfig("default", { videos: true, albums: true }, acl).getDefaultRoute()).toBe("albums");
+      expect(startPageConfig("media", { videos: true, albums: true }, acl).getDefaultRoute()).toBe("media");
+      expect(startPageConfig("browse", { search: true, albums: true }, acl).getDefaultRoute()).toBe("browse");
+      expect(startPageConfig("browse", { search: false, albums: true }, acl).getDefaultRoute()).toBe("albums");
+    });
+
+    it("falls back to the default route for an unknown start page", () => {
+      expect(startPageConfig("photos", { albums: true }).getDefaultRoute()).toBe("browse");
+    });
   });
 
   it("should return language locale", () => {
@@ -489,6 +579,34 @@ describe("common/config", () => {
       } finally {
         window.__LOCALES__ = originalLocales;
       }
+    });
+    it("should format dates in the fallback locale if the browser has no date formats for the language", () => {
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
+      const supported = vi.spyOn(Intl.DateTimeFormat, "supportedLocalesOf").mockImplementation((locales) => locales.filter((l) => !["ckb", "ku"].includes(l)));
+      expect(localeConfig("user", "ckb").getDateLocale()).toBe("ar");
+      expect(localeConfig("user", "ku").getDateLocale()).toBe("ar");
+      for (const [language, code] of [["en", "en"], ["de", "de"], ["ar", "ar"], ["fa", "fa"], ["pt_BR", "pt"], ["zh_TW", "zh"]]) {
+        expect(localeConfig("user", language).getDateLocale()).toBe(code);
+      }
+      expect(supported).toHaveBeenCalledWith(["ckb"]);
+    });
+    it("should format dates in a language without a fallback even if the browser cannot format it", () => {
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
+      vi.spyOn(Intl.DateTimeFormat, "supportedLocalesOf").mockReturnValue([]);
+      expect(localeConfig("user", "de").getDateLocale()).toBe("de");
+      expect(localeConfig("user", "pt_BR").getDateLocale()).toBe("pt");
+    });
+    it("should format dates in the language if the browser has date formats for it", () => {
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
+      vi.spyOn(Intl.DateTimeFormat, "supportedLocalesOf").mockImplementation((locales) => locales);
+      expect(localeConfig("user", "ckb").getDateLocale()).toBe("ckb");
+    });
+    it("should format dates in the language if the browser cannot check its date formats", () => {
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
+      vi.spyOn(Intl.DateTimeFormat, "supportedLocalesOf").mockImplementation(() => {
+        throw new RangeError("invalid");
+      });
+      expect(localeConfig("user", "ckb").getDateLocale()).toBe("ckb");
     });
     it("should return the language code of the locale", () => {
       vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");

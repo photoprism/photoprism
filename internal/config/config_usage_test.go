@@ -256,3 +256,24 @@ func TestConfig_UsersQuotaReached(t *testing.T) {
 
 	c.options.UsersQuota = 0
 }
+
+func TestUsage_ForGrants(t *testing.T) {
+	usage := Usage{StorageLow: true, FilesUsed: 1024, FilesUsedPct: 40, FilesFree: 2048, FilesFreePct: 60, FilesTotal: 3072, UsersUsedPct: 50, UsersFreePct: 50}
+	t.Run("FullAccess", func(t *testing.T) {
+		assert.Equal(t, usage, usage.ForGrants(acl.Grants{acl.ResourceUsers: acl.GrantFullAccess, acl.ResourcePhotos: acl.GrantFullAccess}))
+	})
+	t.Run("UploadOnly", func(t *testing.T) {
+		result := usage.ForGrants(acl.Grants{acl.ResourcePhotos: acl.Grant{acl.ActionUpload: true}})
+		assert.Equal(t, uint64(3072), result.FilesTotal)
+		assert.Equal(t, -1, result.UsersUsedPct)
+		assert.Equal(t, -1, result.UsersFreePct)
+	})
+	t.Run("ManageOnly", func(t *testing.T) {
+		result := usage.ForGrants(acl.Grants{acl.ResourcePhotos: acl.Grant{acl.ActionManage: true}})
+		assert.Equal(t, uint64(3072), result.FilesTotal)
+		assert.Equal(t, 40, result.FilesUsedPct)
+	})
+	t.Run("NoGrants", func(t *testing.T) {
+		assert.Equal(t, Usage{FilesUsedPct: -1, FilesFreePct: -1, UsersUsedPct: -1, UsersFreePct: -1}, usage.ForGrants(nil))
+	})
+}

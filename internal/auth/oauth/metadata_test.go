@@ -194,6 +194,55 @@ func TestCacheMetadataClient(t *testing.T) {
 		assert.Len(t, metadataCache.items, MetadataCacheMaxItems-1)
 		assert.Equal(t, []bool{false, false, true, true}, metadataCacheIDs("https://claude.ai/0s", "https://claude.ai/1ns", "https://claude.ai/2ns", "https://claude.ai/new"))
 	})
+	t.Run("KeepsGrantedClients", func(t *testing.T) {
+		FlushMetadataCache()
+		t.Cleanup(FlushMetadataCache)
+
+		const granted = "https://app.example.com/oauth/granted-client.json"
+		newTestGrant(t, granted)
+
+		now := time.Now()
+
+		// The granted client expires first, so it would be the first entry evicted without its grant.
+		cacheMetadataClient(granted, &Client{}, now.Add(time.Minute))
+
+		for i := 0; i < 2*MetadataCacheMaxItems; i++ {
+			cacheMetadataClient("https://app.example.com/"+time.Duration(i).String(), &Client{}, now.Add(24*time.Hour))
+		}
+
+		assert.Len(t, metadataCache.items, MetadataCacheMaxItems)
+		assert.Equal(t, []bool{true}, metadataCacheIDs(granted))
+	})
+	t.Run("GrantLookupFails", func(t *testing.T) {
+		FlushMetadataCache()
+		t.Cleanup(FlushMetadataCache)
+		failGrantScans(t)
+
+		now := time.Now()
+
+		for i := 0; i <= MetadataCacheMaxItems; i++ {
+			cacheMetadataClient("https://app.example.com/"+time.Duration(i).String(), &Client{}, now.Add(time.Hour+time.Duration(i)*time.Minute))
+		}
+
+		assert.Len(t, metadataCache.items, MetadataCacheMaxItems)
+		assert.Equal(t, []bool{false, true}, metadataCacheIDs("https://app.example.com/0s", "https://app.example.com/1ns"))
+	})
+	t.Run("ReplacesCachedEntry", func(t *testing.T) {
+		FlushMetadataCache()
+		t.Cleanup(FlushMetadataCache)
+
+		now := time.Now()
+
+		for i := 0; i < MetadataCacheMaxItems; i++ {
+			cacheMetadataClient("https://app.example.com/"+time.Duration(i).String(), &Client{}, now.Add(time.Hour+time.Duration(i)*time.Minute))
+		}
+
+		// Refreshing the entry that expires last evicts no other entry.
+		cacheMetadataClient("https://app.example.com/255ns", &Client{}, now.Add(24*time.Hour))
+
+		assert.Len(t, metadataCache.items, MetadataCacheMaxItems)
+		assert.Equal(t, []bool{true, true}, metadataCacheIDs("https://app.example.com/0s", "https://app.example.com/255ns"))
+	})
 	t.Run("KeepsStale", func(t *testing.T) {
 		FlushMetadataCache()
 		t.Cleanup(FlushMetadataCache)
@@ -376,4 +425,71 @@ func TestUncacheMetadataClient(t *testing.T) {
 	uncacheMetadataClient(testMetadataURL)
 	uncacheMetadataClient(testMetadataURL)
 	assert.Equal(t, []bool{false}, metadataCacheIDs(testMetadataURL))
+}
+
+func TestMetadataGrantedClients(t *testing.T) {
+	const granted = "https://app.example.com/oauth/granted-lookup.json"
+
+	items := []string{granted, "https://app.example.com/oauth/other.json"}
+
+	t.Run("Success", func(t *testing.T) {
+		newTestGrant(t, granted)
+		result := metadataGrantedClients(items)
+		assert.True(t, result[granted])
+		assert.False(t, result["https://app.example.com/oauth/other.json"])
+	})
+	t.Run("LookupFails", func(t *testing.T) {
+		newTestGrant(t, granted)
+		failGrantScans(t)
+		assert.Nil(t, metadataGrantedClients(items))
+	})
+	t.Run("NoIds", func(t *testing.T) {
+		assert.Nil(t, metadataGrantedClients(nil))
+	})
+}
+
+func TestMetadataEvictionIDs(t *testing.T) {
+	FlushMetadataCache()
+	t.Cleanup(FlushMetadataCache)
+
+	now := time.Now()
+
+	for i := 0; i < MetadataCacheMaxItems-1; i++ {
+		cacheMetadataClient("https://app.example.com/"+time.Duration(i).String(), &Client{}, now.Add(time.Hour))
+	}
+
+	t.Run("NotFull", func(t *testing.T) {
+		assert.Nil(t, metadataEvictionIDs("https://app.example.com/new"))
+	})
+
+	cacheMetadataClient("https://app.example.com/last", &Client{}, now.Add(time.Hour))
+
+	t.Run("Full", func(t *testing.T) {
+		assert.Len(t, metadataEvictionIDs("https://app.example.com/new"), MetadataCacheMaxItems)
+	})
+	t.Run("Cached", func(t *testing.T) {
+		assert.Nil(t, metadataEvictionIDs("https://app.example.com/last"))
+	})
+}
+
+func TestMetadataEvictionCandidate(t *testing.T) {
+	now := time.Now()
+	items := map[string]metadataEntry{
+		"https://app.example.com/a": {expires: now.Add(time.Minute)},
+		"https://app.example.com/b": {expires: now.Add(2 * time.Minute)},
+		"https://app.example.com/c": {expires: now.Add(3 * time.Minute)},
+	}
+	t.Run("EarliestExpiry", func(t *testing.T) {
+		assert.Equal(t, "https://app.example.com/a", metadataEvictionCandidate(items, nil))
+	})
+	t.Run("SparesGranted", func(t *testing.T) {
+		assert.Equal(t, "https://app.example.com/b", metadataEvictionCandidate(items, map[string]bool{"https://app.example.com/a": true}))
+	})
+	t.Run("AllGranted", func(t *testing.T) {
+		granted := map[string]bool{"https://app.example.com/a": true, "https://app.example.com/b": true, "https://app.example.com/c": true}
+		assert.Equal(t, "https://app.example.com/a", metadataEvictionCandidate(items, granted))
+	})
+	t.Run("Empty", func(t *testing.T) {
+		assert.Equal(t, "", metadataEvictionCandidate(nil, nil))
+	})
 }

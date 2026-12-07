@@ -332,9 +332,9 @@ func TestDetectScoreThreshold(t *testing.T) {
 		// face and is not costs an operator a thumbnail to reject once it is in the index.
 		restoreEngine(t)
 
-		restore := ScoreThreshold
-		t.Cleanup(func() { ScoreThreshold = restore })
-		ScoreThreshold = 50
+		restore := ScoreThreshold()
+		t.Cleanup(func() { SetScoreThreshold(restore) })
+		SetScoreThreshold(50)
 
 		stub := &stubEngine{name: "stub", detector: "stub-detector", faces: Faces{{Score: 49}, {Score: 50}, {Score: 90}}}
 		if prev := UseEngine(stub); prev != nil {
@@ -352,9 +352,9 @@ func TestDetectScoreThreshold(t *testing.T) {
 	t.Run("AllDiscarded", func(t *testing.T) {
 		restoreEngine(t)
 
-		restore := ScoreThreshold
-		t.Cleanup(func() { ScoreThreshold = restore })
-		ScoreThreshold = 99
+		restore := ScoreThreshold()
+		t.Cleanup(func() { SetScoreThreshold(restore) })
+		SetScoreThreshold(99)
 
 		stub := &stubEngine{name: "stub", detector: "stub-detector", faces: Faces{{Score: 90}}}
 		if prev := UseEngine(stub); prev != nil {
@@ -365,6 +365,33 @@ func TestDetectScoreThreshold(t *testing.T) {
 
 		require.NoError(t, err)
 		assert.Empty(t, faces)
+	})
+	t.Run("ChangedWhileDetecting", func(t *testing.T) {
+		// Config.Propagate or a migration sets the threshold while workers detect; the race detector checks the access.
+		restoreEngine(t)
+
+		restore := ScoreThreshold()
+		t.Cleanup(func() { SetScoreThreshold(restore) })
+
+		stub := &stubEngine{name: "stub", detector: "stub-detector", faces: Faces{{Score: 50}}}
+		if prev := UseEngine(stub); prev != nil {
+			_ = prev.Close()
+		}
+
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			for i := 0; i < 1000; i++ {
+				SetScoreThreshold(float64(i % 100))
+			}
+		}()
+
+		for i := 0; i < 1000; i++ {
+			_, err := Detect("testdata/face.jpg", 20)
+			require.NoError(t, err)
+		}
+
+		<-done
 	})
 }
 

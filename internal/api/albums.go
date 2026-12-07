@@ -266,6 +266,7 @@ func UpdateAlbum(router *gin.RouterGroup) {
 
 		// Update client.
 		UpdateClientConfig()
+		PublishAlbumEvent(StatusUpdated, uid)
 
 		// Update album YAML backup.
 		SaveAlbumYaml(&album)

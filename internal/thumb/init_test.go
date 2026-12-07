@@ -1,11 +1,11 @@
 package thumb
 
 import (
-	"runtime"
 	"testing"
 
-	"github.com/pbnjay/memory"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/photoprism/photoprism/pkg/env"
 )
 
 func TestInit(t *testing.T) {
@@ -33,14 +33,20 @@ func TestInit(t *testing.T) {
 		assert.Equal(t, 1, NumWorkers)
 		assert.Equal(t, LibVips, Library)
 	})
+	t.Run("NoHeadroomLeft", func(t *testing.T) {
+		// A container at its memory limit reports one byte free, which counts as low memory.
+		Init(1, 3, LibVips)
+		assert.Equal(t, 64*MiB, MaxCacheMem)
+		assert.Equal(t, 1, NumWorkers)
+	})
 	t.Run("LegacyLibImagingFallsBackToVips", func(t *testing.T) {
-		Init(memory.FreeMemory(), runtime.NumCPU(), "imaging")
+		Init(env.FreeMemory(), env.CPUs(), "imaging")
 		assert.GreaterOrEqual(t, MaxCacheMem, 64*MiB)
 		assert.GreaterOrEqual(t, NumWorkers, 1)
 		assert.Equal(t, LibVips, Library)
 	})
 	t.Run("Dynamic", func(t *testing.T) {
-		Init(memory.FreeMemory(), runtime.NumCPU(), LibVips)
+		Init(env.FreeMemory(), env.CPUs(), LibVips)
 		assert.GreaterOrEqual(t, MaxCacheMem, 64*MiB)
 		assert.GreaterOrEqual(t, NumWorkers, 1)
 		assert.Equal(t, LibVips, Library)

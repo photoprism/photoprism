@@ -40,5 +40,8 @@
     "gopls"
   ],
   "awaySummaryEnabled": false,
-  "autoDreamEnabled": true
+  "autoDreamEnabled": true,
+  "autoCompactWindow": 1000000,
+  "idleCompaction": false,
+  "spinnerTipsEnabled": false
 }

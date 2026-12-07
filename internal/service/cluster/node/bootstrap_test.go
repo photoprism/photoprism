@@ -258,8 +258,9 @@ func TestRegisterAuthToken_UsesJoinTokenWithoutNodeCredentials(t *testing.T) {
 	portal, err := url.Parse("https://portal.example.test")
 	assert.NoError(t, err)
 
-	token, err := registerAuthToken(c, portal, cluster.ExampleJoinToken)
+	token, retry, err := registerAuthToken(portal, c.NodeClientID(), c.NodeClientSecret(), cluster.ExampleJoinToken)
 	assert.NoError(t, err)
+	assert.False(t, retry)
 	assert.Equal(t, cluster.ExampleJoinToken, token)
 }
 
@@ -295,8 +296,9 @@ func TestRegisterAuthToken_UsesOAuthWithNodeCredentials(t *testing.T) {
 	portal, err := url.Parse(srv.URL)
 	assert.NoError(t, err)
 
-	token, err := registerAuthToken(c, portal, cluster.ExampleJoinToken)
+	token, retry, err := registerAuthToken(portal, c.NodeClientID(), c.NodeClientSecret(), cluster.ExampleJoinToken)
 	assert.NoError(t, err)
+	assert.False(t, retry)
 	assert.Equal(t, "oauth-node-token", token)
 	assert.Equal(t, 1, tokenCalls)
 }
@@ -320,12 +322,366 @@ func TestRegisterAuthToken_OAuthFailure(t *testing.T) {
 	portal, err := url.Parse(srv.URL)
 	assert.NoError(t, err)
 
-	_, err = registerAuthToken(c, portal, cluster.ExampleJoinToken)
+	_, retry, err := registerAuthToken(portal, c.NodeClientID(), c.NodeClientSecret(), cluster.ExampleJoinToken)
+
+	assert.False(t, retry, "a refused client must not be retried")
 
 	if assert.Error(t, err) {
 		assert.Contains(t, err.Error(), "portal access token request failed")
 		assert.Contains(t, err.Error(), "401")
 	}
+}
+
+func TestRegisterAuthToken_MissingCredentials(t *testing.T) {
+	portal, err := url.Parse("https://portal.example.test")
+	require.NoError(t, err)
+
+	_, retry, err := registerAuthToken(portal, "", "", "")
+	assert.False(t, retry)
+	assert.ErrorContains(t, err, "missing join token")
+
+	// Without a secret, the client ID alone does not select the OAuth path.
+	token, retry, err := registerAuthToken(portal, cluster.ExampleClientID, "", cluster.ExampleJoinToken)
+	assert.NoError(t, err)
+	assert.False(t, retry)
+	assert.Equal(t, cluster.ExampleJoinToken, token)
+
+	_, retry, err = registerAuthToken(nil, "", "", cluster.ExampleJoinToken)
+	assert.False(t, retry)
+	assert.ErrorContains(t, err, "invalid cluster bootstrap config")
+}
+
+func TestRequestAccessToken(t *testing.T) {
+	// tokenServer answers the token endpoint with the given status and body.
+	tokenServer := func(t *testing.T, status int, body string) *url.URL {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte(body))
+		}))
+		t.Cleanup(srv.Close)
+
+		u, err := url.Parse(srv.URL)
+		require.NoError(t, err)
+
+		return u
+	}
+
+	t.Run("Success", func(t *testing.T) {
+		portal := tokenServer(t, http.StatusOK, `{"access_token":"oauth-node-token"}`)
+		token, retry, err := requestAccessToken(portal, cluster.ExampleClientID, cluster.ExampleClientSecret, OAuthScope)
+		assert.NoError(t, err)
+		assert.False(t, retry)
+		assert.Equal(t, "oauth-node-token", token)
+	})
+	t.Run("ConnectionRefusedRetry", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) {}))
+		portal, err := url.Parse(srv.URL)
+		require.NoError(t, err)
+		srv.Close()
+
+		_, retry, err := requestAccessToken(portal, cluster.ExampleClientID, cluster.ExampleClientSecret, OAuthScope)
+		assert.Error(t, err)
+		assert.True(t, retry)
+	})
+	for _, status := range []int{http.StatusTooManyRequests, http.StatusInternalServerError, http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout, 599} {
+		t.Run(fmt.Sprintf("Status%dRetry", status), func(t *testing.T) {
+			portal := tokenServer(t, status, `{}`)
+			_, retry, err := requestAccessToken(portal, cluster.ExampleClientID, cluster.ExampleClientSecret, OAuthScope)
+			assert.ErrorContains(t, err, fmt.Sprint(status))
+			assert.True(t, retry)
+		})
+	}
+	for _, status := range []int{http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusRequestTimeout} {
+		t.Run(fmt.Sprintf("Status%dNoRetry", status), func(t *testing.T) {
+			portal := tokenServer(t, status, `{"error":"invalid_client"}`)
+			_, retry, err := requestAccessToken(portal, cluster.ExampleClientID, cluster.ExampleClientSecret, OAuthScope)
+			assert.ErrorContains(t, err, fmt.Sprint(status))
+			assert.False(t, retry)
+		})
+	}
+	t.Run("EmptyTokenNoRetry", func(t *testing.T) {
+		portal := tokenServer(t, http.StatusOK, `{"token_type":"Bearer"}`)
+		_, retry, err := requestAccessToken(portal, cluster.ExampleClientID, cluster.ExampleClientSecret, OAuthScope)
+		assert.ErrorContains(t, err, "empty access_token")
+		assert.False(t, retry)
+	})
+	t.Run("InvalidJSONNoRetry", func(t *testing.T) {
+		portal := tokenServer(t, http.StatusOK, `<html>`)
+		_, retry, err := requestAccessToken(portal, cluster.ExampleClientID, cluster.ExampleClientSecret, OAuthScope)
+		assert.Error(t, err)
+		assert.False(t, retry)
+	})
+	t.Run("NilPortal", func(t *testing.T) {
+		_, retry, err := requestAccessToken(nil, cluster.ExampleClientID, cluster.ExampleClientSecret, OAuthScope)
+		assert.ErrorContains(t, err, "invalid portal url")
+		assert.False(t, retry)
+	})
+}
+
+// setBootstrapRetryPolicy overrides the register retry policy for a test and disables the theme sync.
+func setBootstrapRetryPolicy(t *testing.T, attempts int, delay time.Duration) {
+	t.Helper()
+
+	prevAttempts, prevDelay := cluster.BootstrapRegisterMaxAttempts, cluster.BootstrapRegisterRetryDelay
+	prevTheme := cluster.BootstrapAutoThemeEnabled
+	cluster.BootstrapRegisterMaxAttempts, cluster.BootstrapRegisterRetryDelay = attempts, delay
+	cluster.BootstrapAutoThemeEnabled = false
+	t.Cleanup(func() {
+		cluster.BootstrapRegisterMaxAttempts, cluster.BootstrapRegisterRetryDelay = prevAttempts, prevDelay
+		cluster.BootstrapAutoThemeEnabled = prevTheme
+	})
+}
+
+// newJoinedTestConfig returns a config for an instance that has joined the Portal at portalURL.
+func newJoinedTestConfig(t *testing.T, name, portalURL string) *config.Config {
+	t.Helper()
+
+	c := newBootstrapTestConfig(t, name)
+	c.Options().PortalUrl = portalURL
+	c.Options().NodeName = "pp-node-01"
+	c.Options().NodeRole = cluster.RoleInstance
+	c.Options().JoinToken = ""
+	c.Options().NodeClientID = cluster.ExampleClientID
+	c.Options().NodeClientSecret = cluster.ExampleClientSecret
+
+	return c
+}
+
+// TestBootstrapClusterNode_RetriesAccessToken verifies that a joined instance whose Portal is still
+// starting retries the token request and then re-registers once.
+func TestBootstrapClusterNode_RetriesAccessToken(t *testing.T) {
+	setBootstrapRetryPolicy(t, 6, time.Millisecond)
+
+	var tokenCalls, registerCalls atomic.Int32
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v1/oauth/token":
+			switch tokenCalls.Add(1) {
+			case 1:
+				// Closes the connection without a response.
+				panic(http.ErrAbortHandler)
+			case 2:
+				w.WriteHeader(http.StatusServiceUnavailable)
+			default:
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"access_token":"oauth-node-token","token_type":"Bearer"}`))
+			}
+		case "/api/v1/cluster/nodes/register":
+			registerCalls.Add(1)
+			assert.Equal(t, "Bearer oauth-node-token", r.Header.Get("Authorization"))
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(cluster.RegisterResponse{Node: cluster.Node{Name: "pp-node-01"}})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	c := newJoinedTestConfig(t, "bootstrap-token-retry", srv.URL)
+	out := captureBootstrapLog(t)
+
+	bootstrapClusterNode(c)
+
+	assert.Equal(t, int32(3), tokenCalls.Load(), "the token request must be retried until it succeeds")
+	assert.Equal(t, int32(1), registerCalls.Load(), "the instance must re-register once")
+	assert.NotContains(t, out.String(), "failed to join the configured cluster")
+}
+
+// TestRegisterWithPortal_AccessTokenRetryBudget verifies that the token and register requests
+// share one attempt budget, and that the token is requested again only until it is obtained.
+func TestRegisterWithPortal_AccessTokenRetryBudget(t *testing.T) {
+	setBootstrapRetryPolicy(t, 4, time.Millisecond)
+
+	var tokenCalls, registerCalls atomic.Int32
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v1/oauth/token":
+			if tokenCalls.Add(1) <= 2 {
+				w.WriteHeader(http.StatusBadGateway)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"access_token":"oauth-node-token"}`))
+		case "/api/v1/cluster/nodes/register":
+			registerCalls.Add(1)
+			w.WriteHeader(http.StatusServiceUnavailable)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	c := newJoinedTestConfig(t, "bootstrap-token-budget", srv.URL)
+	portal, err := url.Parse(srv.URL)
+	require.NoError(t, err)
+
+	resp, err := registerWithPortal(c, portal, "")
+
+	assert.Nil(t, resp)
+	assert.ErrorContains(t, err, "503")
+	assert.Equal(t, int32(3), tokenCalls.Load(), "attempts 1-3 request the token")
+	assert.Equal(t, int32(2), registerCalls.Load(), "attempts 3-4 send the registration")
+}
+
+// TestRegisterWithPortal_AccessTokenRefused verifies that a refused client stops at once.
+func TestRegisterWithPortal_AccessTokenRefused(t *testing.T) {
+	for _, status := range []int{http.StatusBadRequest, http.StatusUnauthorized} {
+		t.Run(fmt.Sprintf("Status%d", status), func(t *testing.T) {
+			setBootstrapRetryPolicy(t, 3, time.Millisecond)
+
+			var tokenCalls, registerCalls atomic.Int32
+
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/api/v1/oauth/token":
+					tokenCalls.Add(1)
+					w.WriteHeader(status)
+				case "/api/v1/cluster/nodes/register":
+					registerCalls.Add(1)
+				default:
+					http.NotFound(w, r)
+				}
+			}))
+			defer srv.Close()
+
+			c := newJoinedTestConfig(t, "bootstrap-token-refused", srv.URL)
+			portal, err := url.Parse(srv.URL)
+			require.NoError(t, err)
+
+			resp, err := registerWithPortal(c, portal, cluster.ExampleJoinToken)
+
+			assert.Nil(t, resp)
+			assert.ErrorContains(t, err, fmt.Sprint(status))
+			assert.Equal(t, int32(1), tokenCalls.Load(), "a refused client must not be retried")
+			assert.Equal(t, int32(0), registerCalls.Load(), "the join token must not be used instead")
+		})
+	}
+}
+
+// TestRegisterWithPortal_AccessTokenUnreachable verifies that an unreachable Portal is tried
+// as often and as long as the retry policy says, and no longer.
+func TestRegisterWithPortal_AccessTokenUnreachable(t *testing.T) {
+	const attempts, delay = 3, 100 * time.Millisecond
+
+	setBootstrapRetryPolicy(t, attempts, delay)
+
+	// Accepts and closes each connection, so every request fails as a network error and is counted.
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = ln.Close() })
+
+	var conns atomic.Int32
+
+	go func() {
+		for {
+			conn, acceptErr := ln.Accept()
+			if acceptErr != nil {
+				return
+			}
+			conns.Add(1)
+			_ = conn.Close()
+		}
+	}()
+
+	portalURL := "http://" + ln.Addr().String()
+	c := newJoinedTestConfig(t, "bootstrap-token-unreachable", portalURL)
+	portal, err := url.Parse(portalURL)
+	require.NoError(t, err)
+
+	start := time.Now()
+	resp, err := registerWithPortal(c, portal, cluster.ExampleJoinToken)
+	elapsed := time.Since(start)
+
+	assert.Nil(t, resp)
+	assert.ErrorContains(t, err, "portal access token request failed")
+	assert.Equal(t, int32(attempts), conns.Load(), "one token request per attempt")
+	assert.GreaterOrEqual(t, elapsed, (attempts-1)*delay, "each failed attempt but the last waits for the retry delay")
+	assert.Less(t, elapsed, attempts*delay, "no wait after the last attempt")
+}
+
+// TestRegisterWithPortal_AccessTokenRateLimited verifies that a rate-limited token request is
+// retried within the attempt budget.
+func TestRegisterWithPortal_AccessTokenRateLimited(t *testing.T) {
+	setBootstrapRetryPolicy(t, 3, time.Millisecond)
+
+	var tokenCalls, registerCalls atomic.Int32
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v1/oauth/token":
+			tokenCalls.Add(1)
+			w.WriteHeader(http.StatusTooManyRequests)
+		case "/api/v1/cluster/nodes/register":
+			registerCalls.Add(1)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	c := newJoinedTestConfig(t, "bootstrap-token-limited", srv.URL)
+	portal, err := url.Parse(srv.URL)
+	require.NoError(t, err)
+
+	resp, err := registerWithPortal(c, portal, cluster.ExampleJoinToken)
+
+	assert.Nil(t, resp)
+	assert.ErrorContains(t, err, "429")
+	assert.Equal(t, int32(3), tokenCalls.Load())
+	assert.Equal(t, int32(0), registerCalls.Load())
+}
+
+// TestRegisterWithPortal_AccessTokenKeepsAuthMode verifies that a node whose credentials
+// disappear between attempts keeps requesting an access token rather than using the join token.
+func TestRegisterWithPortal_AccessTokenKeepsAuthMode(t *testing.T) {
+	setBootstrapRetryPolicy(t, 3, time.Millisecond)
+
+	var tokenCalls atomic.Int32
+	var registerAuth atomic.Value
+
+	c := newBootstrapTestConfig(t, "bootstrap-token-mode")
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v1/oauth/token":
+			if tokenCalls.Add(1) == 1 {
+				// Removes the credentials before the next attempt.
+				c.Options().NodeClientID = ""
+				c.Options().NodeClientSecret = ""
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"access_token":"oauth-node-token"}`))
+		case "/api/v1/cluster/nodes/register":
+			registerAuth.Store(r.Header.Get("Authorization"))
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(cluster.RegisterResponse{Node: cluster.Node{Name: "pp-node-01"}})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	c.Options().PortalUrl = srv.URL
+	c.Options().NodeName = "pp-node-01"
+	c.Options().NodeRole = cluster.RoleInstance
+	c.Options().JoinToken = cluster.ExampleJoinToken
+	c.Options().NodeClientID = cluster.ExampleClientID
+	c.Options().NodeClientSecret = cluster.ExampleClientSecret
+
+	portal, err := url.Parse(srv.URL)
+	require.NoError(t, err)
+
+	resp, err := registerWithPortal(c, portal, cluster.ExampleJoinToken)
+
+	assert.NoError(t, err)
+	assert.NotNil(t, resp)
+	assert.Equal(t, int32(2), tokenCalls.Load())
+	assert.Equal(t, "Bearer oauth-node-token", registerAuth.Load(), "the join token must not be used instead")
 }
 
 // TestBootstrapClusterNode_ReRegistersWithNodeCredentials verifies an

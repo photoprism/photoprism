@@ -26,8 +26,9 @@ import (
 //	@Param		count				query		int		true	"maximum number of results"	minimum(1)	maximum(100000)
 //	@Param		offset				query		int		false	"search result offset"		minimum(0)	maximum(100000)
 //	@Param		order				query		string	false	"sort order"				Enums(subject, added, samples)
-//	@Param		hidden				query		string	false	"show hidden"				Enums(yes, no)
-//	@Param		unknown				query		string	false	"show unknown"				Enums(yes, no)
+//	@Param		reverse				query		bool	false	"reverses the sort order"
+//	@Param		hidden				query		string	false	"show hidden"	Enums(yes, no)
+//	@Param		unknown				query		string	false	"show unknown"	Enums(yes, no)
 //	@Router		/api/v1/faces [get]
 func SearchFaces(router *gin.RouterGroup) {
 	router.GET("/faces", func(c *gin.Context) {

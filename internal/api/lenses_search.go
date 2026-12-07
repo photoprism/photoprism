@@ -27,6 +27,7 @@ import (
 //	@Param		offset			query		int		false	"search result offset"		minimum(0)	maximum(100000)
 //	@Param		nomake			query		bool	false	"show where make is blank"
 //	@Param		q				query		string	false	"search query"
+//	@Param		reverse			query		bool	false	"reverses the sort order"
 //	@Router		/api/v1/lenses [get]
 func SearchLenses(router *gin.RouterGroup) {
 	router.GET("/lenses", func(c *gin.Context) {

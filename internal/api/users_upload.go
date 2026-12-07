@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"syscall"
 	"time"
 
@@ -119,10 +120,18 @@ func UploadUserFiles(router *gin.RouterGroup) {
 
 		files := f.File["files"]
 
-		var uploads []string
+		var uploads, written []string
+		var screened bool
 
 		mutex.BeginUploadRequest(batch)
 		defer mutex.EndUploadRequest(batch)
+
+		// Removes the files of a request that ends before its files were screened, also on a panic.
+		defer func() {
+			if !screened {
+				discardUnscreenedUploads(written)
+			}
+		}()
 
 		// Compose upload path.
 		uploadDir, err := conf.UserUploadBatchPath(s.UserUID, batch)
@@ -173,6 +182,8 @@ func UploadUserFiles(router *gin.RouterGroup) {
 			}
 
 			// Save uploaded file in the user upload path.
+			written = append(written, destName)
+
 			if err = c.SaveUploadedFile(file, destName); err != nil {
 				log.Debugf("upload: %s in %s", clean.Error(err), clean.Log(baseName))
 
@@ -207,6 +218,7 @@ func UploadUserFiles(router *gin.RouterGroup) {
 				}
 
 				zipFiles, skippedFiles, zipErr := fs.Unzip(destName, uploadDir, fileSizeLimit, totalSizeLimit, uploadArchiveEntryAllowed)
+				written = append(written, zipFiles...)
 
 				logWarn("upload", os.Remove(destName))
 
@@ -272,6 +284,7 @@ func UploadUserFiles(router *gin.RouterGroup) {
 			}
 		}
 
+		screened = true
 		elapsed := time.Since(start)
 
 		// Log number of successfully uploaded files.
@@ -318,14 +331,6 @@ func discardUpload(s *entity.Session, token string) {
 
 // MaxUploadAlbums is the number of distinct albums an upload or import may add its files to.
 const MaxUploadAlbums = 100
-
-// uploadAlbumsAllowed reports whether the session may add the files it uploads or imports to albums, which
-// requires a user account, and permission and scope to create or upload to albums.
-func uploadAlbumsAllowed(s *entity.Session) bool {
-	perms := acl.Permissions{acl.ActionCreate, acl.ActionUpload}
-
-	return s != nil && s.GetUser().IsRegistered() && s.GrantsAny(acl.ResourceAlbums, perms) && s.ValidateScope(acl.ResourceAlbums, perms)
-}
 
 // uploadAlbums returns the albums that files the session uploads or imports may be added to, without
 // duplicates and at most MaxUploadAlbums: titles, which resolve among the user's own albums or create a
@@ -477,6 +482,9 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 			return
 		}
 
+		// Reads the rest of the body, so that a disconnect ends the wait for a processing slot.
+		discardRequestBody(c)
+
 		token := clean.Token(c.Param("token"))
 		batch := uploadBatchName(s, token)
 
@@ -485,8 +493,8 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 			return
 		}
 
-		mutex.BeginUploadRequest(batch)
-		defer mutex.EndUploadRequest(batch)
+		mutex.BeginUploadProcessing(batch)
+		defer mutex.EndUploadProcessing(batch)
 
 		uploadPath, err := conf.UserUploadBatchDir(s.UserUID, batch)
 
@@ -523,6 +531,19 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 			return
 		}
 
+		// Wait for a free processing slot, unless the number of uploads processed at the same time is unlimited.
+		if limit := conf.UploadWorkers(); limit > 0 {
+			release, waitErr := mutex.AcquireUploadWorker(c.Request.Context(), limit)
+
+			if waitErr != nil {
+				log.Debugf("upload: stopped waiting to process upload %s (%s)", clean.Log(batch), clean.Error(waitErr))
+				Abort(c, http.StatusServiceUnavailable, i18n.ErrBusy)
+				return
+			}
+
+			defer release()
+		}
+
 		imp := get.Import()
 
 		// Get destination folder.
@@ -536,9 +557,14 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 		opt := photoprism.ImportOptionsUpload(uploadPath, destFolder)
 
 		// Add imported files to albums if allowed.
-		if len(frm.Albums) > 0 && uploadAlbumsAllowed(s) {
+		switch {
+		case len(frm.Albums) == 0:
+			// Do nothing.
+		case albumChangesAllowed(s):
 			opt.Albums = uploadAlbums(c, s, frm.Albums)
 			log.Debugf("upload: adding files to album %s", clean.Log(txt.JoinAnd(opt.Albums)))
+		default:
+			auditAlbumChangesSkipped(c, s, "upload files")
 		}
 
 		// Set user UID if known.
@@ -704,7 +730,17 @@ func nsfwUploadStatus(fileName string) nsfw.Status {
 	return result.Status
 }
 
-// removeScreenedUploads deletes a temporary upload batch rejected by content screening.
+// discardUnscreenedUploads removes the files a request wrote before it ended without screening them, in
+// reverse order so that extracted folders are empty when their turn comes.
+func discardUnscreenedUploads(files []string) {
+	for _, filename := range slices.Backward(files) {
+		if err := os.Remove(filename); err != nil && !os.IsNotExist(err) && !errors.Is(err, syscall.ENAMETOOLONG) {
+			log.Warnf("upload: failed to remove unscreened file %s", clean.Log(filepath.Base(filename)))
+		}
+	}
+}
+
+// removeScreenedUploads deletes the files of an upload request rejected by content screening.
 func removeScreenedUploads(uploads []string) {
 	for _, filename := range uploads {
 		if err := os.Remove(filename); err != nil {

@@ -20,9 +20,10 @@ import (
 
 // PasswdCommand configures the command name, flags, and action.
 var PasswdCommand = &cli.Command{
-	Name:      "passwd",
-	Usage:     "Changes the local account password of a registered user",
-	ArgsUsage: "[username]",
+	Name:        "passwd",
+	Usage:       "Changes the local account password of a registered user",
+	Description: UserPasswordDescription,
+	ArgsUsage:   "[username]",
 	Flags: []cli.Flag{
 		&cli.BoolFlag{
 			Name:    "show",
@@ -76,13 +77,15 @@ func passwdAction(ctx *cli.Context) error {
 
 	// Remove account password if the --remove or --rm flag is set.
 	if ctx.Bool("remove") {
-		err = m.DeletePassword()
-
-		if err == nil {
-			log.Infof("password for %s has been removed", clean.Log(m.Username()))
+		if err = m.DeletePassword(); err != nil {
+			return err
 		}
 
-		return err
+		// Revoke login sessions and connected apps, but not app passwords or client access tokens.
+		m.RevokeDerivedSessions(nil)
+		log.Infof("password for %s has been removed", clean.Log(m.Username()))
+
+		return nil
 	}
 
 	// Otherwise, update the account password.
@@ -105,6 +108,9 @@ func passwdAction(ctx *cli.Context) error {
 	if err = m.SetPassword(newPassword); err != nil {
 		return err
 	}
+
+	// Revoke login sessions and connected apps, but not app passwords or client access tokens.
+	m.RevokeDerivedSessions(nil)
 
 	// Show bcrypt password hash?
 	if pw := entity.FindPassword(m.UserUID); ctx.Bool("show") && pw != nil {
@@ -151,8 +157,11 @@ func termEcho(on bool) {
 	}
 }
 
-// getPassword - Prompt for password.
-func getPassword(prompt string) string {
+// getPassword prompts for a password; tests may replace it.
+var getPassword = readPassword
+
+// readPassword prompts for a password on the terminal without echoing it.
+func readPassword(prompt string) string {
 	fmt.Print(prompt)
 
 	// Catch a ^C interrupt.

@@ -3,10 +3,12 @@ package thumb
 import (
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -144,6 +146,78 @@ func TestSuffix(t *testing.T) {
 	result := Suffix(tile50.Width, tile50.Height, tile50.Options...)
 
 	assert.Equal(t, "50x50_center.jpg", result)
+}
+
+func TestCacheName(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		dir := t.TempDir()
+		fit720 := Sizes[Fit720]
+
+		result, err := CacheName("123456789098765432", dir, fit720.Width, fit720.Height, fit720.Options...)
+
+		require.NoError(t, err)
+		assert.Equal(t, dir+"/1/2/3/123456789098765432_720x720_fit.jpg", result)
+		assert.NoDirExists(t, filepath.Join(dir, "1"))
+	})
+	t.Run("InvalidWidth", func(t *testing.T) {
+		result, err := CacheName("123456789098765432", t.TempDir(), -2, 720)
+
+		require.Error(t, err)
+		assert.Equal(t, "thumb: width exceeds limit (-2)", err.Error())
+		assert.Empty(t, result)
+	})
+	t.Run("InvalidHash", func(t *testing.T) {
+		result, err := CacheName("12", t.TempDir(), 720, 720)
+
+		require.Error(t, err)
+		assert.Equal(t, "thumb: file hash is empty or too short (12)", err.Error())
+		assert.Empty(t, result)
+	})
+	t.Run("InvalidThumbPath", func(t *testing.T) {
+		result, err := CacheName("123456789098765432", "", 720, 720)
+
+		require.Error(t, err)
+		assert.Equal(t, "thumb: folder is empty", err.Error())
+		assert.Empty(t, result)
+	})
+}
+
+// TestCacheFolders checks that lookups leave the cache folder unchanged while FileName creates the folder.
+func TestCacheFolders(t *testing.T) {
+	tile50 := Sizes[Tile50]
+
+	t.Run("ResolvedName", func(t *testing.T) {
+		dir := t.TempDir()
+
+		_, err := ResolvedName("no-such-file_x", dir, tile50.Width, tile50.Height, tile50.Options...)
+
+		assert.Error(t, err)
+		assert.NoDirExists(t, filepath.Join(dir, "n"))
+	})
+	t.Run("FromCache", func(t *testing.T) {
+		dir := t.TempDir()
+
+		_, err := FromCache("testdata/example.jpg", "no-such-file_x", dir, tile50.Width, tile50.Height, tile50.Options...)
+
+		assert.ErrorIs(t, err, ErrNotCached)
+		assert.NoDirExists(t, filepath.Join(dir, "n"))
+	})
+	t.Run("FileName", func(t *testing.T) {
+		dir := t.TempDir()
+
+		result, err := FileName("123456789098765432", dir, tile50.Width, tile50.Height, tile50.Options...)
+
+		require.NoError(t, err)
+		assert.DirExists(t, filepath.Dir(result))
+	})
+	t.Run("FromFile", func(t *testing.T) {
+		dir := t.TempDir()
+
+		result, err := FromFile("testdata/example.jpg", "193456789098765432", dir, tile50.Width, tile50.Height, 1, tile50.Options...)
+
+		require.NoError(t, err)
+		assert.FileExists(t, result)
+	})
 }
 
 func TestFileName(t *testing.T) {

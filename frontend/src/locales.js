@@ -15,18 +15,29 @@ export const Locale = (locale = $config.getLanguageLocale()) => {
   };
 };
 
-// DateLocales maps a regional locale to the BCP 47 tag of the Vuetify date adapter, e.g. "pt_BR" to "pt-BR".
-// Other locales keep Vuetify's defaults, such as "en-US" for "en".
-export const DateLocales = (locale) => {
+// DateLocales maps a locale to the BCP 47 tag of the Vuetify date adapter: to the date locale if it is in another
+// language, otherwise a regional locale to its tag, e.g. "pt_BR" to "pt-BR". Others keep Vuetify's defaults.
+export const DateLocales = (locale, dateLocale) => {
   const parsed = ParseLocale(locale);
+
+  if (parsed && dateLocale && dateLocale !== parsed.language) {
+    return { [locale]: dateLocale };
+  }
+
   return parsed?.region ? { [locale]: `${parsed.language}-${parsed.region}` } : {};
 };
 
-// VuetifyLocale returns the locale and date options for Vuetify, resolved from one locale value.
-export const VuetifyLocale = (locale = $config.getLanguageLocale()) => ({
-  locale: Locale(locale),
-  date: { locale: DateLocales(locale) },
-});
+// VuetifyLocale returns the locale and date options for Vuetify, resolved from one locale value. Without a value,
+// it uses the current locale and its date locale.
+export const VuetifyLocale = (locale) => {
+  const dateLocale = locale === undefined ? $config.getDateLocale() : undefined;
+  locale = locale ?? $config.getLanguageLocale();
+
+  return {
+    locale: Locale(locale),
+    date: { locale: DateLocales(locale, dateLocale) },
+  };
+};
 
 // Contains the supported locales, their names and properties.
 export let Options = [

@@ -38,7 +38,7 @@ func (c *Config) DisableWebDAV() bool {
 
 // DisableAppPasswords checks if app passwords should be disabled, so they cannot be
 // created and existing ones are no longer accepted as a credential. Backed by the
-// AppPasswords feature flag (Settings UI / PHOTOPRISM_DISABLE_FEATURES).
+// AppPasswords feature flag (settings.yml / PHOTOPRISM_DISABLE_FEATURES).
 func (c *Config) DisableAppPasswords() bool {
 	return !c.Settings().Features.AppPasswords
 }

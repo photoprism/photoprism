@@ -7461,6 +7461,12 @@
                         "in": "query",
                         "name": "q",
                         "type": "string"
+                    },
+                    {
+                        "description": "reverses the sort order",
+                        "in": "query",
+                        "name": "reverse",
+                        "type": "boolean"
                     }
                 ],
                 "produces": [
@@ -8522,6 +8528,12 @@
                         "type": "string"
                     },
                     {
+                        "description": "reverses the sort order",
+                        "in": "query",
+                        "name": "reverse",
+                        "type": "boolean"
+                    },
+                    {
                         "description": "show hidden",
                         "enum": [
                             "yes",
@@ -9410,6 +9422,23 @@
                         "in": "query",
                         "name": "q",
                         "type": "string"
+                    },
+                    {
+                        "description": "sort order",
+                        "enum": [
+                            "relevance",
+                            "slug",
+                            "count"
+                        ],
+                        "in": "query",
+                        "name": "order",
+                        "type": "string"
+                    },
+                    {
+                        "description": "reverses the sort order",
+                        "in": "query",
+                        "name": "reverse",
+                        "type": "boolean"
                     }
                 ],
                 "produces": [
@@ -9732,6 +9761,12 @@
                         "in": "query",
                         "name": "q",
                         "type": "string"
+                    },
+                    {
+                        "description": "reverses the sort order",
+                        "in": "query",
+                        "name": "reverse",
+                        "type": "boolean"
                     }
                 ],
                 "produces": [
@@ -10155,6 +10190,8 @@
         },
         "/api/v1/moments/time": {
             "get": {
+                "deprecated": true,
+                "description": "Deprecated in its current form and available only with experimental features enabled.",
                 "operationId": "GetMomentsTime",
                 "produces": [
                     "application/json"
@@ -10934,10 +10971,15 @@
                             "name",
                             "title",
                             "added",
+                            "imported",
                             "edited",
+                            "updated",
+                            "updated_at",
+                            "archived",
                             "newest",
                             "oldest",
                             "size",
+                            "similar",
                             "random",
                             "duration",
                             "relevance"
@@ -10945,6 +10987,12 @@
                         "in": "query",
                         "name": "order",
                         "type": "string"
+                    },
+                    {
+                        "description": "reverses the sort order, except for random",
+                        "in": "query",
+                        "name": "reverse",
+                        "type": "boolean"
                     },
                     {
                         "description": "groups consecutive files that belong to the same photo",
@@ -11049,6 +11097,12 @@
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
                     }
                 },
                 "summary": "finds pictures and returns them as JSON",
@@ -11085,10 +11139,15 @@
                             "name",
                             "title",
                             "added",
+                            "imported",
                             "edited",
+                            "updated",
+                            "updated_at",
+                            "archived",
                             "newest",
                             "oldest",
                             "size",
+                            "similar",
                             "random",
                             "duration",
                             "relevance"
@@ -11096,6 +11155,12 @@
                         "in": "query",
                         "name": "order",
                         "type": "string"
+                    },
+                    {
+                        "description": "reverses the sort order, except for random",
+                        "in": "query",
+                        "name": "reverse",
+                        "type": "boolean"
                     },
                     {
                         "description": "groups consecutive files that belong to the same photo",
@@ -11197,6 +11262,12 @@
                     },
                     "404": {
                         "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }
@@ -13356,6 +13427,12 @@
                         "type": "string"
                     },
                     {
+                        "description": "reverses the sort order",
+                        "in": "query",
+                        "name": "reverse",
+                        "type": "boolean"
+                    },
+                    {
                         "description": "show hidden",
                         "enum": [
                             "yes",
@@ -14521,6 +14598,12 @@
                         "in": "query",
                         "name": "q",
                         "type": "string"
+                    },
+                    {
+                        "description": "reverses the sort order",
+                        "in": "query",
+                        "name": "reverse",
+                        "type": "boolean"
                     }
                 ],
                 "produces": [

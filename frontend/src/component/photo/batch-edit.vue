@@ -424,7 +424,7 @@
                     </v-textarea>
                   </v-col>
                 </v-row>
-                <v-row v-if="canViewAlbums" density="compact">
+                <v-row v-if="canChangeAlbums" density="compact">
                   <v-col cols="12" class="text-subtitle-2">{{ $gettext(`Albums`) }}</v-col>
                   <v-col cols="12">
                     <p-input-chip-selector
@@ -748,9 +748,9 @@ export default {
     canViewLabels() {
       return this.$config.feature("labels") && this.$config.allow("labels", "search");
     },
-    // canViewAlbums mirrors canViewLabels for the Albums section.
-    canViewAlbums() {
-      return this.$config.feature("albums") && this.$config.allow("albums", "search");
+    // canChangeAlbums gates the Albums section on the permission the server checks before it changes albums.
+    canChangeAlbums() {
+      return this.$config.allowAlbumChanges();
     },
     // Suggestions surfaced in the labels chip-selector dropdown — the
     // cached label list with anything already in labelItems filtered
@@ -1592,10 +1592,9 @@ export default {
     // availableLabelOptions / availableAlbumOptions computeds filter
     // out anything already in *Items and sort alphabetically.
     async fetchAvailableOptions() {
-      // Skip prefetch for disabled sections so a deployment that disables
-      // labels or albums via Settings doesn't spend a round-trip the
-      // dialog never reads.
-      const wantAlbums = this.canViewAlbums;
+      // Skip prefetch for sections the dialog does not show, so it never
+      // spends a round-trip on a list it does not read.
+      const wantAlbums = this.canChangeAlbums;
       const wantLabels = this.canViewLabels;
 
       if (!wantAlbums && !wantLabels) {

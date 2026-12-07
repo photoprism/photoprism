@@ -3,6 +3,7 @@ package commands
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/urfave/cli/v2"
@@ -73,6 +74,8 @@ func showCommandsAction(ctx *cli.Context) error {
 		globalFlags = catalog.FlagsToCatalog(config.Flags.Cli(), includeHidden)
 	}
 
+	globalFlags = globalFlagDefaults(globalFlags)
+
 	// Traverse commands registry using runtime app commands to avoid init cycles.
 	var flat []catalog.Command
 	var tree []catalog.Node
@@ -138,4 +141,44 @@ func showCommandsAction(ctx *cli.Context) error {
 	}
 	fmt.Println(md)
 	return nil
+}
+
+// globalFlagDefaults sets the defaults of global flags to their documented defaults (config.CliFlag.Default),
+// so secret flags show their DocDefault and URL defaults carry no credentials. A default that does not change
+// keeps the quoting of the flag's own default text.
+func globalFlagDefaults(flags []catalog.Flag) []catalog.Flag {
+	defaults := make(map[string]string, len(config.Flags))
+
+	// The catalog may list a flag under any of its long names, so each one is looked up.
+	for _, f := range config.Flags {
+		for _, name := range f.Names() {
+			if len(name) > 1 {
+				defaults["--"+name] = f.Default()
+			}
+		}
+	}
+
+	for i := range flags {
+		documented, ok := defaults[flags[i].Name]
+
+		if !ok {
+			continue
+		}
+
+		current, err := strconv.Unquote(flags[i].Default)
+
+		if err != nil {
+			current = flags[i].Default
+		}
+
+		if documented == current || documented == flags[i].Default {
+			continue
+		} else if err == nil && documented != "" {
+			flags[i].Default = strconv.Quote(documented)
+		} else {
+			flags[i].Default = documented
+		}
+	}
+
+	return flags
 }

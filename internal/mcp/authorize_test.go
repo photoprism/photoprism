@@ -138,6 +138,23 @@ func TestDeclareTool(t *testing.T) {
 		declareTool("test_declare_other", testSearchLabelsAccess)
 		assert.Panics(t, func() { declareTool("test_declare_other", testManageSettingsAccess) })
 	})
+	t.Run("SameAndOtherDetails", func(t *testing.T) {
+		declareTool("test_declare_details", ToolAccess{Resource: acl.ResourcePhotos, Action: acl.ActionView, Details: []string{"people", "places"}})
+		assert.NotPanics(t, func() {
+			declareTool("test_declare_details", ToolAccess{Resource: acl.ResourcePhotos, Action: acl.ActionView, Details: []string{"people", "places"}})
+		})
+		assert.Panics(t, func() {
+			declareTool("test_declare_details", ToolAccess{Resource: acl.ResourcePhotos, Action: acl.ActionView, Details: []string{"people"}})
+		})
+	})
+	t.Run("Copy", func(t *testing.T) {
+		declareTool("test_declare_copy", ToolAccess{Resource: acl.ResourcePhotos, Action: acl.ActionView, Details: []string{"people"}})
+		access, ok := ToolDeclaration("test_declare_copy")
+		assert.True(t, ok)
+		access.Details[0] = "labels"
+		stored, _ := ToolDeclaration("test_declare_copy")
+		assert.Equal(t, []string{"people"}, stored.Details)
+	})
 	t.Run("Missing", func(t *testing.T) {
 		_, ok := ToolDeclaration("test_not_declared")
 		assert.False(t, ok)
@@ -159,7 +176,9 @@ func TestLibraryServerDeclarations(t *testing.T) {
 		require.True(t, ok, tool.Name)
 		assert.Contains(t, []acl.Permission{acl.ActionView, acl.ActionSearch, acl.ActionDownload}, access.Action, tool.Name)
 		assert.Equal(t, access.Static, slices.Contains(ToolNames, tool.Name), tool.Name)
-		assert.Contains(t, oauth.AppScopes, access.TokenScope(), tool.Name)
+		for _, scope := range access.Scopes() {
+			assert.Contains(t, oauth.AppScopes, scope, tool.Name)
+		}
 		require.NotNil(t, tool.Annotations, tool.Name)
 		assert.True(t, tool.Annotations.ReadOnlyHint, tool.Name)
 	}

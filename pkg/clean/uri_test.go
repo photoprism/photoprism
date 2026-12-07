@@ -8,6 +8,11 @@ import (
 )
 
 func TestUri(t *testing.T) {
+	t.Run("IssuerTrailingSlash", func(t *testing.T) {
+		for _, issuer := range []string{"https://keycloak.localssl.dev/realms/master", "https://accounts.google.com", "https://portal.photoprism.berlin/"} {
+			assert.Equal(t, issuer, Uri(issuer))
+		}
+	})
 	t.Run("Valid", func(t *testing.T) {
 		result := Uri("https://docs.photoprism.app/getting-started/config-options/#file-converters")
 		assert.Equal(t, "https://docs.photoprism.app/getting-started/config-options/#file-converters", result)

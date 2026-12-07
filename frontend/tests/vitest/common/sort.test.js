@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { albumOptions, photoOptions, normalizeSort, selectSort, sortReversed, sortLabel, photoSortKeys, resolveSort, sortParams } from "common/sort";
+import { albumOptions, labelOptions, photoOptions, normalizeSort, selectSort, sortReversed, sortLabel, photoSortKeys, resolveSort, sortParams } from "common/sort";
 
 // storage creates a browser-like store with string values.
 function storage(initial = {}) {
@@ -144,5 +144,77 @@ describe("translated sort descriptions", () => {
   });
   it("has an accessible fallback for a missing option", () => {
     expect(sortLabel({}, undefined)).toBe("Sort Order");
+  });
+});
+
+// expectedParams states the request each menu choice must send, written out rather than derived from the helpers.
+function expectedParams(order, reversed) {
+  if (order === "newest") {
+    return { order: reversed ? "oldest" : "newest" };
+  }
+  return reversed ? { order, reverse: true } : { order };
+}
+
+describe("request parameters of every menu choice", () => {
+  const routes = ["browse", "all", "favorites", "videos", "archive", "hidden", "review", "private"];
+  const types = ["album", "folder", "state", "moment", "month"];
+  const cases = [
+    ...routes.flatMap((route) => photoOptions(route).map((item) => [`photos ${route}`, item])),
+    ...types.flatMap((type) => albumOptions(type).map((item) => [`albums ${type}`, item])),
+    ...labelOptions().map((item) => ["labels", item]),
+  ];
+  it.each(cases)("%s sends the expected order for %o in both directions", (page, item) => {
+    for (const reversed of [false, true]) {
+      expect(sortParams({ ...selectSort({ order: "archived", reverse: false }, item, reversed), q: "x" })).toEqual({ ...expectedParams(item.value, reversed), q: "x" });
+    }
+    // Choosing the row of an inactive option selects its default direction, and choosing it again reverses it.
+    const first = selectSort({ order: "none", reverse: false }, item);
+    expect(sortParams(first)).toEqual(expectedParams(item.value, false));
+    expect(sortParams(selectSort(first, item))).toEqual(expectedParams(item.value, true));
+  });
+  it.each([
+    [{ order: "oldest" }, photos, { order: "oldest" }],
+    [{ order: "oldest", reverse: "true" }, photos, { order: "newest" }],
+    [{ order: "oldest", reverse: "false" }, photos, { order: "oldest" }],
+    [{ order: "newest", reverse: "true" }, photos, { order: "oldest" }],
+    [{ order: "newest" }, photos, { order: "newest" }],
+    [{ order: "title", reverse: "true" }, photos, { order: "title", reverse: true }],
+    [{ order: "title", reverse: "false" }, photos, { order: "title" }],
+    [{ order: "title" }, photos, { order: "title" }],
+    [{ order: "oldest" }, albums, { order: "added", reverse: true }],
+    [{ order: "newest", reverse: "true" }, albums, { order: "added", reverse: true }],
+    [{ order: "oldest" }, albumOptions("moment"), { order: "oldest" }],
+    [{ order: "place", reverse: "true" }, albums, { order: "place", reverse: true }],
+  ])("resolves the legacy URL %o to the same request", (query, items, params) => {
+    expect(sortParams(resolveSort(query, storage(), { order: "o", reverse: "r" }, items, "added"))).toEqual(params);
+  });
+  it.each([
+    [{ o: "oldest" }, photos, { order: "oldest" }],
+    [{ o: "oldest", r: "true" }, photos, { order: "newest" }],
+    [{ o: "size", r: "true" }, photos, { order: "size", reverse: true }],
+    [{ o: "size", r: "false" }, photos, { order: "size" }],
+    [{ o: "size" }, photos, { order: "size" }],
+  ])("resolves the stored order %o to the same request", (stored, items, params) => {
+    expect(sortParams(resolveSort({}, storage(stored), { order: "o", reverse: "r" }, items, "added"))).toEqual(params);
+  });
+});
+
+describe("label sort options", () => {
+  const keys = { order: "labels.order", reverse: "labels.reverse" };
+  it("offers relevance, name and count", () => {
+    expect(labelOptions().map((item) => item.value)).toEqual(["relevance", "slug", "count"]);
+  });
+  it("keeps a stored labels order that has no stored direction", () => {
+    expect(resolveSort({}, storage({ "labels.order": "slug" }), keys, labelOptions(), "relevance")).toEqual({ order: "slug", reverse: false });
+  });
+  it("restores and remembers a reversed order", () => {
+    const store = storage();
+    expect(resolveSort({ order: "count", reverse: "true" }, store, keys, labelOptions(), "relevance")).toEqual({ order: "count", reverse: true });
+    expect(resolveSort({}, store, keys, labelOptions(), "relevance")).toEqual({ order: "count", reverse: true });
+  });
+  it.each([[{ order: "random" }], [{ order: "newest" }], [{ order: ["slug", "count"] }]])("refuses the URL order %o and stores the default", (query) => {
+    const store = storage({ "labels.order": "slug" });
+    expect(resolveSort(query, store, keys, labelOptions(), "relevance")).toEqual({ order: "relevance", reverse: false });
+    expect(store.getItem("labels.order")).toBe("relevance");
   });
 });

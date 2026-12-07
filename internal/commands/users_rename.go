@@ -38,13 +38,16 @@ func PrepareUserRename(ctx *cli.Context, m *entity.User) (oldName string, err er
 }
 
 // SaveUserRename saves the account and the copies of a changed username in one transaction, and
-// reports the rename. A forced rename is audited as a warning.
+// reports the rename. A forced rename is audited as a warning. Sessions marked for revocation are
+// revoked also when the save fails, since a new password is stored before it.
 func SaveUserRename(ctx *cli.Context, conf *config.Config, m *entity.User, oldName string, forced bool) error {
 	if err := m.SaveRename(oldName); err != nil {
+		m.RevokeSessionsFromCli()
 		return err
 	}
 
 	m.DetachAuthIDFromCli(ctx)
+	m.RevokeSessionsFromCli()
 
 	if m.UserName != oldName {
 		log.Infof("user %s has been renamed from %s", clean.LogQuote(m.UserName), clean.LogQuote(oldName))

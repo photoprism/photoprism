@@ -63,16 +63,18 @@ func TestNormalizeEdition(t *testing.T) {
 // one Secret-annotated flag whose Default must stay empty.
 func TestBuildConfigOptionsReturnsDocumentedDefaults(t *testing.T) {
 	const (
-		adminMarker    = "TestBuildConfigOptionsReturnsDocumentedDefaults-admin"
-		dbMarker       = "TestBuildConfigOptionsReturnsDocumentedDefaults-db"
-		dsnMarker      = "user:TestBuildConfigOptionsReturnsDocumentedDefaults-dsn@tcp(localhost:4001)/photoprism"
-		oidcMarker     = "TestBuildConfigOptionsReturnsDocumentedDefaults-oidc"
-		joinMarker     = "TestBuildConfigOptionsReturnsDocumentedDefaults-join"
-		downloadMarker = "TestBuildConfigOptionsReturnsDocumentedDefaults-download"
-		previewMarker  = "TestBuildConfigOptionsReturnsDocumentedDefaults-preview"
-		visionMarker   = "TestBuildConfigOptionsReturnsDocumentedDefaults-vision"
-		authMarker     = "TestBuildConfigOptionsReturnsDocumentedDefaults-auth"
-		nodeMarker     = "TestBuildConfigOptionsReturnsDocumentedDefaults-node"
+		adminMarker     = "TestBuildConfigOptionsReturnsDocumentedDefaults-admin"
+		dbMarker        = "TestBuildConfigOptionsReturnsDocumentedDefaults-db"
+		dsnMarker       = "user:TestBuildConfigOptionsReturnsDocumentedDefaults-dsn@tcp(localhost:4001)/photoprism"
+		oidcMarker      = "TestBuildConfigOptionsReturnsDocumentedDefaults-oidc"
+		joinMarker      = "TestBuildConfigOptionsReturnsDocumentedDefaults-join"
+		downloadMarker  = "TestBuildConfigOptionsReturnsDocumentedDefaults-download"
+		previewMarker   = "TestBuildConfigOptionsReturnsDocumentedDefaults-preview"
+		visionMarker    = "TestBuildConfigOptionsReturnsDocumentedDefaults-vision"
+		authMarker      = "TestBuildConfigOptionsReturnsDocumentedDefaults-auth"
+		nodeMarker      = "TestBuildConfigOptionsReturnsDocumentedDefaults-node"
+		proxyMarker     = "TestBuildConfigOptionsReturnsDocumentedDefaults-proxy"
+		visionUrlMarker = "TestBuildConfigOptionsReturnsDocumentedDefaults-visionurl"
 	)
 
 	// Covers every flag that TestFlagsSecretAnnotation requires to set Secret.
@@ -87,6 +89,8 @@ func TestBuildConfigOptionsReturnsDocumentedDefaults(t *testing.T) {
 		"PHOTOPRISM_VISION_KEY":         visionMarker,
 		"PHOTOPRISM_AUTH_SECRET":        authMarker,
 		"PHOTOPRISM_NODE_CLIENT_SECRET": nodeMarker,
+		"PHOTOPRISM_HTTPS_PROXY":        "http://user:" + proxyMarker + "@proxy.example.com:3128",
+		"PHOTOPRISM_VISION_URI":         "https://user:" + visionUrlMarker + "@vision.example.com/api/v1/vision",
 	}
 
 	for k, v := range env {
@@ -101,7 +105,7 @@ func TestBuildConfigOptionsReturnsDocumentedDefaults(t *testing.T) {
 	items := buildConfigOptions()
 	require.NotEmpty(t, items)
 
-	markers := []string{adminMarker, dbMarker, dsnMarker, oidcMarker, joinMarker, downloadMarker, previewMarker, visionMarker, authMarker, nodeMarker}
+	markers := []string{adminMarker, dbMarker, dsnMarker, oidcMarker, joinMarker, downloadMarker, previewMarker, visionMarker, authMarker, nodeMarker, proxyMarker, visionUrlMarker}
 
 	for _, item := range items {
 		fields := []struct {
@@ -174,4 +178,29 @@ func TestEditionSupportFor(t *testing.T) {
 			require.Equal(t, tc.expected, editionSupportFor(option, tc.currentEdition))
 		})
 	}
+}
+
+// TestBuildConfigOptionsRedactsUrlDefaults checks that a URL default with credentials is published masked.
+func TestBuildConfigOptionsRedactsUrlDefaults(t *testing.T) {
+	const marker = "TestBuildConfigOptionsRedactsUrlDefaults"
+
+	flags := config.Flags
+	t.Cleanup(func() { config.Flags = flags })
+
+	config.Flags = append(append(config.CliFlags{}, flags...), config.CliFlag{Flag: &cli.StringFlag{
+		Name:    "test-redacted-url",
+		Usage:   "test `URL`",
+		Value:   "http://proxyuser:" + marker + "@proxy.example.com:3128",
+		EnvVars: config.EnvVars("TEST_REDACTED_URL"),
+	}})
+
+	for _, item := range buildConfigOptions() {
+		if item.Environment == "PHOTOPRISM_TEST_REDACTED_URL" {
+			require.NotContains(t, item.Default, marker)
+			require.Contains(t, item.Default, "proxy.example.com:3128")
+			return
+		}
+	}
+
+	t.Fatal("PHOTOPRISM_TEST_REDACTED_URL not found")
 }

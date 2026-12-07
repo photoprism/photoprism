@@ -164,6 +164,11 @@ func TestRedirectOAuthError(t *testing.T) {
 		assert.False(t, loc.Query().Has("state"), "an empty state must not be echoed")
 		assert.False(t, loc.Query().Has("error_description"), "an empty description must not be added")
 	})
+	t.Run("RemovesCode", func(t *testing.T) {
+		c, w := newCtx()
+		RedirectOAuthError(c, "https://photos.example.com/cb?code=stale&error_uri=https%3A%2F%2Fexample.com%2F&error_description=old&state=old&tenant=acme", "", "access_denied", "")
+		assert.Equal(t, "https://photos.example.com/cb?error=access_denied&tenant=acme", w.Header().Get("Location"))
+	})
 	t.Run("MalformedURIFallsBackToJSON", func(t *testing.T) {
 		c, w := newCtx() // no Accept header → JSON branch
 		RedirectOAuthError(c, "://not-a-url", "s1", "access_denied", "x")

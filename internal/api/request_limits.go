@@ -59,6 +59,16 @@ func LimitRequestBodyBytes(c *gin.Context, limit int64) {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, limit)
 }
 
+// discardRequestBody reads what remains of the request body and ignores read errors; the server notices
+// that the client disconnected only once the body was read to the end.
+func discardRequestBody(c *gin.Context) {
+	if c == nil || c.Request == nil || c.Request.Body == nil {
+		return
+	}
+
+	_, _ = io.Copy(io.Discard, c.Request.Body)
+}
+
 // IsRequestBodyTooLarge reports whether the parsing error was caused by a body-size limit.
 func IsRequestBodyTooLarge(err error) bool {
 	if err == nil {

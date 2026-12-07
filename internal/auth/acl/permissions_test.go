@@ -51,3 +51,7 @@ func TestPermissions_Contains(t *testing.T) {
 		assert.True(t, perms.Contains(Any))
 	})
 }
+
+func TestManageAllPermissions(t *testing.T) {
+	assert.Equal(t, Permissions{AccessAll, ActionManage}, ManageAllPermissions)
+}

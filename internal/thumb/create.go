@@ -20,8 +20,8 @@ func Suffix(width, height int, opts ...ResampleOption) (result string) {
 	return result
 }
 
-// FileName returns the file name of the thumbnail for the matching size.
-func FileName(hash, thumbPath string, width, height int, opts ...ResampleOption) (fileName string, err error) {
+// CacheName returns the file name of the thumbnail for the matching size without creating its folder.
+func CacheName(hash, thumbPath string, width, height int, opts ...ResampleOption) (fileName string, err error) {
 	if InvalidSize(width) {
 		return "", fmt.Errorf("thumb: width exceeds limit (%d)", width)
 	}
@@ -41,18 +41,25 @@ func FileName(hash, thumbPath string, width, height int, opts ...ResampleOption)
 	suffix := Suffix(width, height, opts...)
 	p := path.Join(thumbPath, hash[0:1], hash[1:2], hash[2:3])
 
-	if err = fs.MkdirAll(p); err != nil {
+	return fmt.Sprintf("%s/%s_%s", p, hash, suffix), nil
+}
+
+// FileName returns the file name of the thumbnail for the matching size and creates its folder if needed.
+func FileName(hash, thumbPath string, width, height int, opts ...ResampleOption) (fileName string, err error) {
+	if fileName, err = CacheName(hash, thumbPath, width, height, opts...); err != nil {
 		return "", err
 	}
 
-	fileName = fmt.Sprintf("%s/%s_%s", p, hash, suffix)
+	if err = fs.MkdirAll(path.Dir(fileName)); err != nil {
+		return "", err
+	}
 
 	return fileName, nil
 }
 
-// ResolvedName returns the file name of the thumbnail for the matching size with all symlinks resolved.
+// ResolvedName returns the file name of an existing thumbnail for the matching size with all symlinks resolved.
 func ResolvedName(hash, thumbPath string, width, height int, opts ...ResampleOption) (fileName string, err error) {
-	if fileName, err = FileName(hash, thumbPath, width, height, opts...); err != nil {
+	if fileName, err = CacheName(hash, thumbPath, width, height, opts...); err != nil {
 		return fileName, err
 	} else {
 		return fs.Resolve(fileName)
@@ -69,7 +76,7 @@ func FromCache(imageFilename, hash, thumbPath string, width, height int, opts ..
 		return "", fmt.Errorf("thumb: invalid file name %s", clean.Log(imageFilename))
 	}
 
-	if fileName, err = FileName(hash, thumbPath, width, height, opts...); err != nil {
+	if fileName, err = CacheName(hash, thumbPath, width, height, opts...); err != nil {
 		log.Debugf("thumb: %s in %s (filename)", err, clean.Log(filepath.Base(imageFilename)))
 		return "", err
 	} else if fileName, err = fs.Resolve(fileName); err != nil {

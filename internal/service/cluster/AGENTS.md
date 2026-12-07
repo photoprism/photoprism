@@ -1,13 +1,13 @@
 # Cluster Guidelines
 
-**Last Updated:** September 12, 2026
+**Last Updated:** December 6, 2026
 
 ## Bootstrap & Registration
 
 - Keep bootstrap code decoupled: do not import `internal/service/cluster/node/*` from `internal/config` or the cluster root; nodes talk to the Portal over HTTP(S) and use `internal/service/cluster/const.go`.
-- On `401` or `403`, bootstrap refreshes node OAuth credentials by rotating the secret and retrying; log that at info level. If the secret file cannot be written, keep the rotated value in memory.
+- Bootstrap never rotates credentials on its own. A `401` or `403` from the token or the register request ends the attempt loop for this start without a join-token fallback, and recovery is operator-managed. Network errors, `429` and 5xx from either request are retried within the shared `cluster.BootstrapRegister*` budget.
 - Portal validation may accept HTTP advertise URLs only for loopback or cluster-internal domains such as `*.svc`, `*.cluster.local`, and `*.internal`; all other advertise URLs must use HTTPS.
-- Registration flow: send `rotate=true` only for MySQL or MariaDB nodes without credentials, treat `401`, `403`, and `404` as terminal, include `ClientID` plus `ClientSecret` when renaming an existing node, and persist only newly generated secrets or DB settings.
+- Registration flow: send `rotate=true` only for MySQL or MariaDB nodes without credentials, treat `400`, `401`, `403`, `404`, and `409` as terminal, authenticate existing-node requests with the node's access token (the body carries no client secret), and persist only newly generated secrets or DB settings.
 - Config init order for cluster-aware startup is: load `settings.yml` with `c.initSettings()`, run `Ext(StageBoot).Boot(c)`, connect or register the DB, then invoke `Ext(StageInit).Init(c)`. Register a boot-stage extension with `config.Register(config.StageBoot, ...)`.
 
 ## Registry, DTOs & Provisioning
@@ -41,5 +41,6 @@
 - `go build ./...`
 - `make fmt-go swag-fmt swag`
 - `go test ./internal/service/cluster/registry -count=1`
+- `go test ./internal/service/cluster/node -count=1`
 - `go test ./internal/api -run 'Cluster' -count=1`
 - `go test ./internal/commands -run 'ClusterRegister|ClusterNodesRotate' -count=1`

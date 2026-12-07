@@ -22,6 +22,7 @@ import (
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/pkg/dsn"
+	"github.com/photoprism/photoprism/pkg/env"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -400,13 +401,29 @@ func TestConfig_FaceEngineRunType(t *testing.T) {
 
 func TestConfig_FaceDetectorThreads(t *testing.T) {
 	t.Run("SharedWithIndexWorkers", func(t *testing.T) {
-		// Detection takes no lock, so one pool of this size runs per indexing worker.
+		// Concurrent detections share one pool of this size; the default divides the cores by the workers.
 		c := NewConfig(CliTestContext())
-		expected := max(runtime.NumCPU()/max(c.IndexWorkers(), 1), 1)
+		expected := max(env.CPUs()/max(c.IndexWorkers(), 1), 1)
 		assert.Equal(t, expected, c.FaceDetectorThreads())
-		assert.LessOrEqual(t, c.FaceDetectorThreads()*c.IndexWorkers(), max(runtime.NumCPU(), c.IndexWorkers()))
+		assert.LessOrEqual(t, c.FaceDetectorThreads()*c.IndexWorkers(), max(env.CPUs(), c.IndexWorkers()))
+	})
+	t.Run("CpuQuota", func(t *testing.T) {
+		pinMaxProcs(t, 4)
+		originalMem := TotalMem
+		t.Cleanup(func() { TotalMem = originalMem })
+		TotalMem = RecommendedMem
+		c := NewConfig(CliTestContext())
+		c.options.IndexWorkers = IndexWorkersAuto
+		assert.Equal(t, 2, c.IndexWorkers())
+		assert.Equal(t, 2, c.FaceDetectorThreads())
+	})
+	t.Run("SingleProc", func(t *testing.T) {
+		pinMaxProcs(t, 1)
+		c := NewConfig(CliTestContext())
+		assert.Equal(t, 1, c.FaceDetectorThreads())
 	})
 	t.Run("Configured", func(t *testing.T) {
+		pinMaxProcs(t, 1)
 		c := NewConfig(CliTestContext())
 		c.options.FaceDetectorThreads = 8
 		assert.Equal(t, 8, c.FaceDetectorThreads())
@@ -439,9 +456,20 @@ func TestConfig_FaceModelThreads(t *testing.T) {
 		// Embeddings are generated behind the model session lock, so this count is not
 		// divided among the indexing workers the way detection is.
 		c := NewConfig(CliTestContext())
-		assert.Equal(t, max(runtime.NumCPU()/2, 1), c.FaceModelThreads())
+		assert.Equal(t, max(env.CPUs()/2, 1), c.FaceModelThreads())
+	})
+	t.Run("CpuQuota", func(t *testing.T) {
+		pinMaxProcs(t, 4)
+		c := NewConfig(CliTestContext())
+		assert.Equal(t, 2, c.FaceModelThreads())
+	})
+	t.Run("SingleProc", func(t *testing.T) {
+		pinMaxProcs(t, 1)
+		c := NewConfig(CliTestContext())
+		assert.Equal(t, 1, c.FaceModelThreads())
 	})
 	t.Run("Configured", func(t *testing.T) {
+		pinMaxProcs(t, 1)
 		c := NewConfig(CliTestContext())
 		c.options.FaceModelThreads = 8
 		assert.Equal(t, 8, c.FaceModelThreads())
@@ -468,6 +496,14 @@ func TestConfig_faceEngineRunsOnIndex(t *testing.T) {
 		c.options.FaceModelThreads = 4
 		assert.True(t, c.faceEngineRunsOnIndex())
 	})
+	t.Run("CpuQuota", func(t *testing.T) {
+		// Four usable CPUs derive two embedding threads, which defers detection to the newly-indexed pass.
+		pinMaxProcs(t, 6)
+		c := NewConfig(CliTestContext())
+		assert.True(t, c.faceEngineRunsOnIndex())
+		runtime.GOMAXPROCS(4)
+		assert.False(t, c.faceEngineRunsOnIndex())
+	})
 	t.Run("FewCores", func(t *testing.T) {
 		c := NewConfig(CliTestContext())
 		c.options.FaceModelThreads = 2
@@ -482,7 +518,7 @@ func TestConfig_faceEngineRunsOnIndex(t *testing.T) {
 
 		c.options.DatabaseDriver = dsn.DriverMySQL
 
-		if runtime.NumCPU() < 6 {
+		if env.CPUs() < 6 {
 			t.Skip("needs at least six cores")
 		}
 

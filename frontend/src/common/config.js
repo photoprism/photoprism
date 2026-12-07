@@ -52,6 +52,9 @@ const frontendLoginUri = (frontendUri) => {
 // schemeUriRegExp matches a leading URI scheme ("https:", "data:") so absolute references are left untouched.
 const schemeUriRegExp = /^[a-z][a-z0-9+.-]*:/i;
 
+// Date locales by language code, used when the browser cannot format dates in that language.
+const dateLocaleFallbacks = new Map([["ckb", "ar"]]);
+
 export default class Config {
   /**
    * @param {Storage} storage
@@ -380,6 +383,11 @@ export default class Config {
     return false;
   }
 
+  // allowAlbumChanges checks whether albums are enabled and the current user may find albums and change their pictures.
+  allowAlbumChanges() {
+    return this.feature("albums") && this.allow("albums", "search") && this.allowAny("albums", ["create", "upload"]);
+  }
+
   // deny checks whether the current user must be denied access to the specified resource.
   deny(resource, perm) {
     return !this.allow(resource, perm);
@@ -495,6 +503,23 @@ export default class Config {
   getLanguageCode() {
     const locale = this.getLanguageLocale();
     return options.ParseLocale(locale)?.language ?? locale.substring(0, 2);
+  }
+
+  // getDateLocale returns the locale for formatting dates: the language code, or its fallback if the browser
+  // cannot format dates in that language.
+  getDateLocale() {
+    const code = this.getLanguageCode();
+    const fallback = dateLocaleFallbacks.get(code);
+
+    try {
+      if (fallback && Intl.DateTimeFormat.supportedLocalesOf([code]).length === 0) {
+        return fallback;
+      }
+    } catch {
+      // A failed probe keeps the language code.
+    }
+
+    return code;
   }
 
   // getTimeZone returns the user time zone, or "Local" if none is set or the browser cannot resolve it.
@@ -655,13 +680,12 @@ export default class Config {
       if (features && typeof features === "object" && startPage && typeof startPage === "string") {
         switch (startPage) {
           case "browse":
-            return defaultRoute;
+            return features.search ? startPage : defaultRoute;
           case "albums":
             return features.albums ? startPage : defaultRoute;
-          case "photos":
-            return features.albums ? startPage : defaultRoute;
+          case "media":
           case "videos":
-            return features.library ? startPage : defaultRoute;
+            return features.videos ? "media" : defaultRoute;
           case "people":
             return features.people && features.edit ? startPage : defaultRoute;
           case "favorites":
