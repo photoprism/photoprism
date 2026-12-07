@@ -36,6 +36,8 @@ func AcquireUploadWorker(ctx context.Context, limit int) (release func(), err er
 	default:
 	}
 
+	log.Debugf("upload: waiting for a free processing slot (limit %d)", cap(slots))
+
 	select {
 	case slots <- struct{}{}:
 		return uploadWorkerRelease(slots), nil

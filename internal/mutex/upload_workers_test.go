@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sirupsen/logrus"
+	logtest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -141,4 +143,30 @@ func uploadWorkerWaits() bool {
 		}
 	}
 	return false
+}
+
+// TestAcquireUploadWorker_Log verifies that only an upload that has to wait for a slot is logged.
+func TestAcquireUploadWorker_Log(t *testing.T) {
+	logger, hook := logtest.NewNullLogger()
+	logger.SetLevel(logrus.DebugLevel)
+	saved := log
+	log = logger
+	t.Cleanup(func() { log = saved })
+	release, err := AcquireUploadWorker(context.Background(), 1)
+	require.NoError(t, err)
+	assert.Empty(t, hook.AllEntries(), "a free slot must be taken without a log entry")
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		_, waitErr := AcquireUploadWorker(ctx, 1)
+		done <- waitErr
+	}()
+	require.Eventually(t, uploadWorkerWaits, 10*time.Second, time.Millisecond)
+	require.Len(t, hook.AllEntries(), 1, "an upload must be logged when it starts to wait")
+	assert.Equal(t, logrus.DebugLevel, hook.LastEntry().Level)
+	assert.Equal(t, "upload: waiting for a free processing slot (limit 1)", hook.LastEntry().Message)
+	cancel()
+	assert.ErrorIs(t, <-done, context.Canceled)
+	release()
+	assert.Len(t, hook.AllEntries(), 1)
 }
