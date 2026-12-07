@@ -104,6 +104,11 @@ endif
 # The environment is not read, so an exported GOTEST_TAGS cannot drop the default tags.
 GOTEST_TAGS := slow,develop
 
+# Per-package go test timeouts, set on the make command line like GOTEST_TAGS; piped or logged runs
+# of the timed test targets warn about packages that take more than half.
+GOTEST_TIMEOUT := 20m
+GOTEST_SHORT_TIMEOUT := 10m
+
 # Ensure compatibility with "docker compose" (new) and "docker-compose" (old),
 # preferring the plugin wherever it is available.
 HAS_DOCKER_COMPOSE_PLUGIN := $(shell docker compose version 2>/dev/null)
@@ -169,6 +174,8 @@ Test:
   test-mariadb             Run the default Go suite against MariaDB
                            Add GOTEST_TAGS=slow,develop,integration for Insta360 matrices
   test-postgres            Run the default Go suite against PostgreSQL (experimental)
+                           Piped or logged Go test runs warn about packages taking over
+                           half their -timeout; terminal runs show no warning
   reset-testdb             Reset the SQLite and MariaDB test databases
   acceptance-run-chromium  Run the TestCafe acceptance tests in Chrome
                            Add DB=mariadb or DB=postgres to run them on that database
@@ -223,9 +230,9 @@ build-all: build-go build-js
 pull: docker-pull
 test: test-js test-go test-sh
 test-go:
-	+@bash scripts/test/time.sh $@ $(MAKE) -j1 dep-models run-test-go
+	+@bash scripts/test/time.sh --timeout=$(GOTEST_TIMEOUT) $@ $(MAKE) -j1 dep-models run-test-go
 test-integration:
-	+@bash scripts/test/time.sh $@ $(MAKE) -j1 dep-models run-test-go GOTEST_TAGS="$(GOTEST_TAGS),integration"
+	+@bash scripts/test/time.sh --timeout=$(GOTEST_TIMEOUT) $@ $(MAKE) -j1 dep-models run-test-go GOTEST_TAGS="$(GOTEST_TAGS),integration"
 test-hub: run-test-hub
 test-pkg: run-test-pkg
 test-ai: dep-models run-test-ai
@@ -235,11 +242,11 @@ test-entity: run-test-entity
 test-commands: run-test-commands
 test-photoprism: run-test-photoprism
 test-short:
-	+@bash scripts/test/time.sh $@ $(MAKE) -j1 dep-models run-test-short
+	+@bash scripts/test/time.sh --timeout=$(GOTEST_SHORT_TIMEOUT) $@ $(MAKE) -j1 dep-models run-test-short
 test-mariadb:
-	+@bash scripts/test/time.sh $@ $(MAKE) -j1 reset-mariadb-testdb run-test-mariadb
+	+@bash scripts/test/time.sh --timeout=$(GOTEST_TIMEOUT) $@ $(MAKE) -j1 reset-mariadb-testdb run-test-mariadb
 test-postgres:
-	+@bash scripts/test/time.sh $@ $(MAKE) -j1 reset-postgres-testdb run-test-postgres
+	+@bash scripts/test/time.sh --timeout=$(GOTEST_TIMEOUT) $@ $(MAKE) -j1 reset-postgres-testdb run-test-postgres
 acceptance-run-chromium: acceptance-check-db storage/acceptance
 	+$(call acceptance-stage,acceptance-restart-1 wait-1 acceptance-api,acceptance-stop-1)
 	+$(call acceptance-stage,acceptance-auth-restart wait-2 acceptance-auth,acceptance-auth-stop)
@@ -846,6 +853,7 @@ test-sh:
 	bash scripts/test/acceptance-db-test.sh
 	bash scripts/test/acceptance-hub-test.sh
 	bash scripts/test/git-checkout-test.sh
+	bash scripts/test/time-test.sh
 test-js:
 	$(info Running JS unit tests...)
 	(cd frontend && npm run test)
@@ -906,46 +914,46 @@ reset-sqlite:
 	\) -delete
 run-test-short:
 	$(info Running short Go tests in parallel mode...)
-	$(GOTEST) -parallel 2 -count 1 -cpu 2 -short -timeout 10m ./pkg/... ./internal/... ./.../internal/...
+	$(GOTEST) -parallel 2 -count 1 -cpu 2 -short -timeout $(GOTEST_SHORT_TIMEOUT) ./pkg/... ./internal/... ./.../internal/...
 run-test-go:
 	$(info Running Go tests with tags "$(GOTEST_TAGS)"...)
-	$(GOTEST) -parallel 1 -count 1 -cpu 1 -tags="$(GOTEST_TAGS)" -timeout 20m ./pkg/... ./internal/... ./.../internal/...
+	$(GOTEST) -parallel 1 -count 1 -cpu 1 -tags="$(GOTEST_TAGS)" -timeout $(GOTEST_TIMEOUT) ./pkg/... ./internal/... ./.../internal/...
 run-test-hub:
 	$(info Running all Go tests with hub requests...)
-	env PHOTOPRISM_TEST_HUB="true" $(GOTEST) -parallel 1 -count 1 -cpu 1 -tags="$(GOTEST_TAGS),debug" -timeout 20m ./pkg/... ./internal/...
+	env PHOTOPRISM_TEST_HUB="true" $(GOTEST) -parallel 1 -count 1 -cpu 1 -tags="$(GOTEST_TAGS),debug" -timeout $(GOTEST_TIMEOUT) ./pkg/... ./internal/...
 run-test-mariadb:
 	$(info Running Go tests on MariaDB with tags "$(GOTEST_TAGS)"...)
-	PHOTOPRISM_TEST_DRIVER="mysql" PHOTOPRISM_TEST_DSN="root:photoprism@tcp(mariadb:$${MARIADB_PORT:-4001})/testdb?charset=utf8mb4,utf8&collation=utf8mb4_unicode_ci&parseTime=true" $(GOTEST) -parallel 1 -count 1 -cpu 1 -tags="$(GOTEST_TAGS)" -timeout 20m ./pkg/... ./internal/...
+	PHOTOPRISM_TEST_DRIVER="mysql" PHOTOPRISM_TEST_DSN="root:photoprism@tcp(mariadb:$${MARIADB_PORT:-4001})/testdb?charset=utf8mb4,utf8&collation=utf8mb4_unicode_ci&parseTime=true" $(GOTEST) -parallel 1 -count 1 -cpu 1 -tags="$(GOTEST_TAGS)" -timeout $(GOTEST_TIMEOUT) ./pkg/... ./internal/...
 run-test-postgres:
 	$(info Running Go tests on PostgreSQL with tags "$(GOTEST_TAGS)"...)
-	PHOTOPRISM_TEST_DRIVER="postgres" PHOTOPRISM_TEST_DSN="$(POSTGRES_TEST_DSN)" $(GOTEST) -parallel 1 -count 1 -cpu 1 -tags="$(GOTEST_TAGS)" -timeout 20m ./pkg/... ./internal/...
+	PHOTOPRISM_TEST_DRIVER="postgres" PHOTOPRISM_TEST_DSN="$(POSTGRES_TEST_DSN)" $(GOTEST) -parallel 1 -count 1 -cpu 1 -tags="$(GOTEST_TAGS)" -timeout $(GOTEST_TIMEOUT) ./pkg/... ./internal/...
 run-test-pkg:
 	$(info Running all Go tests in "/pkg"...)
-	$(GOTEST) -parallel 2 -count 1 -cpu 2 -tags="$(GOTEST_TAGS)" -timeout 20m ./pkg/...
+	$(GOTEST) -parallel 2 -count 1 -cpu 2 -tags="$(GOTEST_TAGS)" -timeout $(GOTEST_TIMEOUT) ./pkg/...
 run-test-ai:
 	$(info Running all AI tests...)
-	$(GOTEST) -parallel 2 -count 1 -cpu 2 -tags="$(GOTEST_TAGS)" -timeout 20m ./internal/ai/...
+	$(GOTEST) -parallel 2 -count 1 -cpu 2 -tags="$(GOTEST_TAGS)" -timeout $(GOTEST_TIMEOUT) ./internal/ai/...
 run-test-api:
 	$(info Running all API tests...)
-	$(GOTEST) -parallel 2 -count 1 -cpu 2 -tags="$(GOTEST_TAGS)" -timeout 20m ./internal/api/...
+	$(GOTEST) -parallel 2 -count 1 -cpu 2 -tags="$(GOTEST_TAGS)" -timeout $(GOTEST_TIMEOUT) ./internal/api/...
 run-test-video:
 	$(info Running all video tests...)
-	$(GOTEST) -parallel 2 -count 1 -cpu 2 -tags="$(GOTEST_TAGS)" -timeout 20m ./internal/ffmpeg/... ./internal/photoprism/dl/... ./pkg/media/...
+	$(GOTEST) -parallel 2 -count 1 -cpu 2 -tags="$(GOTEST_TAGS)" -timeout $(GOTEST_TIMEOUT) ./internal/ffmpeg/... ./internal/photoprism/dl/... ./pkg/media/...
 run-test-entity:
 	$(info Running all Entity tests...)
-	$(GOTEST) -parallel 2 -count 1 -cpu 2 -tags="$(GOTEST_TAGS)" -timeout 20m ./internal/entity/...
+	$(GOTEST) -parallel 2 -count 1 -cpu 2 -tags="$(GOTEST_TAGS)" -timeout $(GOTEST_TIMEOUT) ./internal/entity/...
 run-test-commands:
 	$(info Running all CLI command tests...)
-	$(GOTEST) -parallel 2 -count 1 -cpu 2 -tags="$(GOTEST_TAGS)" -timeout 20m ./internal/commands/...
+	$(GOTEST) -parallel 2 -count 1 -cpu 2 -tags="$(GOTEST_TAGS)" -timeout $(GOTEST_TIMEOUT) ./internal/commands/...
 run-test-photoprism:
 	$(info Running all Go tests in "/internal/photoprism"...)
-	$(GOTEST) -parallel 2 -count 1 -cpu 2 -tags="$(GOTEST_TAGS)" -timeout 20m ./internal/photoprism/...
+	$(GOTEST) -parallel 2 -count 1 -cpu 2 -tags="$(GOTEST_TAGS)" -timeout $(GOTEST_TIMEOUT) ./internal/photoprism/...
 test-parallel:
 	$(info Running all Go tests in parallel mode...)
-	$(GOTEST) -parallel 2 -count 1 -cpu 2 -tags="$(GOTEST_TAGS)" -timeout 20m ./pkg/... ./internal/... ./.../internal/...
+	$(GOTEST) -parallel 2 -count 1 -cpu 2 -tags="$(GOTEST_TAGS)" -timeout $(GOTEST_TIMEOUT) ./pkg/... ./internal/... ./.../internal/...
 test-verbose:
 	$(info Running all Go tests in verbose mode...)
-	$(GOTEST) -parallel 1 -count 1 -cpu 1 -tags="$(GOTEST_TAGS)" -timeout 20m -v ./pkg/... ./internal/... ./.../internal/...
+	$(GOTEST) -parallel 1 -count 1 -cpu 1 -tags="$(GOTEST_TAGS)" -timeout $(GOTEST_TIMEOUT) -v ./pkg/... ./internal/... ./.../internal/...
 test-race:
 	$(info Running all Go tests with race detection in verbose mode...)
 	$(GOTEST) -tags="$(GOTEST_TAGS)" -race -timeout 60m -v ./pkg/... ./internal/... ./.../internal/...
