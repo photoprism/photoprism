@@ -32,10 +32,11 @@ import (
 // File is the mount table of the current process on Linux.
 const File = "/proc/self/mountinfo"
 
-// Mount holds the fields of a mountinfo line that callers use; paths are unescaped.
+// Mount holds the fields of a mountinfo line that callers use; paths and the file system type are unescaped.
 type Mount struct {
 	Root         string
 	MountPoint   string
+	Options      string
 	FSType       string
 	Source       string
 	SuperOptions string
@@ -53,6 +54,7 @@ func ParseLine(line string) (m Mount, ok bool) {
 
 	m.Root = Unescape(fields[3])
 	m.MountPoint = Unescape(fields[4])
+	m.Options = fields[5]
 
 	// Optional fields follow the mount options until a single "-".
 	for i := 6; i < len(fields); i++ {
@@ -61,7 +63,7 @@ func ParseLine(line string) (m Mount, ok bool) {
 		}
 
 		if i+1 < len(fields) {
-			m.FSType = fields[i+1]
+			m.FSType = Unescape(fields[i+1])
 		}
 
 		if i+2 < len(fields) {
