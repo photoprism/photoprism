@@ -82,7 +82,7 @@ func TestSaveSettings_Credentials(t *testing.T) {
 		owner := newUpdateTestUser(t, acl.RoleAdmin, true)
 		require.NoError(t, owner.SetPassword("Update123!"))
 		require.NoError(t, entity.Db().Model(owner).UpdateColumn("auth_method", "").Error)
-		token := AuthenticateUser(ownerApp, ownerRouter, owner.UserName, "Update123!")
+		token := AuthenticateUser(t, ownerApp, ownerRouter, owner.UserName, "Update123!")
 		require.NotEmpty(t, token)
 
 		r := AuthenticatedRequest(ownerApp, http.MethodGet, "/api/v1/settings", token)
@@ -175,7 +175,7 @@ func TestSaveSettings_Credentials(t *testing.T) {
 		owner := newUpdateTestUser(t, acl.RoleAdmin, true)
 		require.NoError(t, owner.SetPassword("Update123!"))
 		require.NoError(t, entity.Db().Model(owner).UpdateColumn("auth_method", "").Error)
-		token := AuthenticateUser(app, router, owner.UserName, "Update123!")
+		token := AuthenticateUser(t, app, router, owner.UserName, "Update123!")
 		require.NotEmpty(t, token)
 
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/settings", body, token)

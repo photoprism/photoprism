@@ -201,7 +201,7 @@ func TestUpdateUser_Credentials(t *testing.T) {
 
 		// Sign in without a passcode, then restore the sign-in method the request changes.
 		require.NoError(t, entity.Db().Model(owner).UpdateColumn("auth_method", authn.MethodDefault.String()).Error)
-		sessId := AuthenticateUser(app, router, owner.UserName, "Update123!")
+		sessId := AuthenticateUser(t, app, router, owner.UserName, "Update123!")
 		require.NotEmpty(t, sessId)
 		require.NoError(t, entity.Db().Model(owner).UpdateColumn("auth_method", authn.Method2FA.String()).Error)
 

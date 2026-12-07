@@ -176,7 +176,7 @@ func TestBatchPhotosEdit_AlbumChanges(t *testing.T) {
 		assert.Contains(t, messages, fmt.Sprintf("audit: 0.0.0.0 › session %s › batch edit › change albums › denied", sess.RefID))
 	})
 	t.Run("BrowserSession", func(t *testing.T) {
-		token := AuthenticateUser(app, router, "alice", "Alice123!")
+		token := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		albumTitle := "Batch Browser " + rnd.Base36(6)
 
 		join(t)
