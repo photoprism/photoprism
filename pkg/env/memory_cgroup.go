@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/photoprism/photoprism/pkg/fs/mountinfo"
 )
 
 const (
@@ -44,7 +46,7 @@ var (
 // walks up to the mount point, since a parent limit applies as well; the lowest limit found wins.
 func readCgroupMemory(root string) cgroupMemory {
 	cgroups, cgErr := readFileLimited(filepath.Join(root, "proc", "self", "cgroup"), cgroupInfoMaxBytes)
-	mounts, mntErr := readFileLimited(filepath.Join(root, "proc", "self", "mountinfo"), cgroupInfoMaxBytes)
+	mounts, mntErr := readFileLimited(filepath.Join(root, mountinfo.File), cgroupInfoMaxBytes)
 
 	var v2Dir, v2Mount, v1Dir, v1Mount string
 	var v2OK, v1OK bool
@@ -188,7 +190,7 @@ func resolveCgroupDir(cgroups, mounts []byte, version int) (dir, mount string, o
 	scanner.Buffer(make([]byte, 0, 4096), cgroupInfoMaxBytes)
 
 	for scanner.Scan() {
-		mountRoot, mountPoint, fsType, superOpts, valid := parseMountInfo(scanner.Text())
+		mountRoot, mountPoint, fsType, superOpts, valid := cgroupMountInfo(scanner.Text())
 
 		if !valid {
 			continue
@@ -276,58 +278,16 @@ func hasDotDot(p string) bool {
 	return false
 }
 
-// parseMountInfo returns the root, mount point, filesystem type and super options of a mountinfo line.
-func parseMountInfo(line string) (root, mountPoint, fsType, superOpts string, ok bool) {
-	pre, post, found := strings.Cut(line, " - ")
+// cgroupMountInfo returns the root, mount point, filesystem type and super options of a mountinfo line, and
+// false unless the line is complete and both paths are absolute.
+func cgroupMountInfo(line string) (root, mountPoint, fsType, superOpts string, ok bool) {
+	m, complete := mountinfo.ParseLine(line)
 
-	if !found {
+	if !complete || m.FSType == "" || !strings.HasPrefix(m.Root, "/") || !strings.HasPrefix(m.MountPoint, "/") {
 		return "", "", "", "", false
 	}
 
-	preFields := strings.Fields(pre)
-	postFields := strings.Fields(post)
-
-	if len(preFields) < 5 || len(postFields) < 1 {
-		return "", "", "", "", false
-	}
-
-	root = unescapeMountInfo(preFields[3])
-	mountPoint = unescapeMountInfo(preFields[4])
-
-	if !strings.HasPrefix(root, "/") || !strings.HasPrefix(mountPoint, "/") {
-		return "", "", "", "", false
-	}
-
-	fsType = postFields[0]
-
-	if len(postFields) >= 3 {
-		superOpts = postFields[2]
-	}
-
-	return root, path.Clean(mountPoint), fsType, superOpts, true
-}
-
-// unescapeMountInfo decodes the octal escapes the kernel writes for spaces, tabs, newlines and backslashes.
-func unescapeMountInfo(s string) string {
-	if !strings.Contains(s, `\`) {
-		return s
-	}
-
-	var b strings.Builder
-
-	for i := 0; i < len(s); i++ {
-		if s[i] == '\\' && i+4 <= len(s) {
-			if v, err := strconv.ParseUint(s[i+1:i+4], 8, 8); err == nil {
-				b.WriteByte(byte(v))
-				i += 3
-				continue
-			}
-		}
-
-		b.WriteByte(s[i])
-	}
-
-	return b.String()
+	return m.Root, path.Clean(m.MountPoint), m.FSType, m.SuperOptions, true
 }
 
 // hasOption reports whether a comma-separated option list contains the given option.

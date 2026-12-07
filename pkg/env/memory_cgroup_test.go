@@ -198,6 +198,15 @@ func TestReadCgroupMemory(t *testing.T) {
 		})
 		assert.Equal(t, cgroupMemory{}, readCgroupMemory(root))
 	})
+	t.Run("UnicodeSpaceMountPoint", func(t *testing.T) {
+		// The kernel escapes only space, tab, newline and backslash, so other whitespace is part of the mount point.
+		root := writeCgroupFixture(t, map[string]string{
+			"proc/self/cgroup":                "0::/\n",
+			"proc/self/mountinfo":             "30 25 0:26 / /sys/fs/cgroup\u3000x rw - cgroup2 cgroup2 rw\n",
+			"sys/fs/cgroup\u3000x/memory.max": "536870912",
+		})
+		assert.Equal(t, uint64(536870912), readCgroupMemory(root).Limit)
+	})
 	t.Run("EscapedMountPoint", func(t *testing.T) {
 		root := writeCgroupFixture(t, map[string]string{
 			"proc/self/cgroup":           "0::/\n",
@@ -474,29 +483,38 @@ func TestRelCgroupPath(t *testing.T) {
 	}
 }
 
-func TestParseMountInfo(t *testing.T) {
+func TestCgroupMountInfo(t *testing.T) {
 	t.Run("OptionalFields", func(t *testing.T) {
-		root, mountPoint, fsType, superOpts, ok := parseMountInfo("36 35 98:0 /mnt1 /mnt2 rw,noatime master:1 shared:2 - cgroup cgroup rw,memory")
+		root, mountPoint, fsType, superOpts, ok := cgroupMountInfo("36 35 98:0 /mnt1 /mnt2/ rw,noatime master:1 shared:2 - cgroup cgroup rw,memory")
 		assert.True(t, ok)
 		assert.Equal(t, "/mnt1", root)
 		assert.Equal(t, "/mnt2", mountPoint)
 		assert.Equal(t, "cgroup", fsType)
 		assert.Equal(t, "rw,memory", superOpts)
 	})
+	t.Run("UnicodeSpace", func(t *testing.T) {
+		_, mountPoint, fsType, _, ok := cgroupMountInfo("30 25 0:26 / /sys/fs/cgroup\u3000x rw - cgroup2 cgroup2 rw")
+		assert.True(t, ok)
+		assert.Equal(t, "/sys/fs/cgroup\u3000x", mountPoint)
+		assert.Equal(t, "cgroup2", fsType)
+	})
+	t.Run("CarriageReturn", func(t *testing.T) {
+		_, mountPoint, _, _, ok := cgroupMountInfo("30 25 0:26 / /sys/fs/cgroup\rx rw - cgroup2 cgroup2 rw")
+		assert.True(t, ok)
+		assert.Equal(t, "/sys/fs/cgroup\rx", mountPoint)
+	})
+	t.Run("EmptySource", func(t *testing.T) {
+		_, _, fsType, superOpts, ok := cgroupMountInfo("36 35 98:0 / /sys/fs/cgroup/memory rw - cgroup  rw,memory")
+		assert.True(t, ok)
+		assert.Equal(t, "cgroup", fsType)
+		assert.Equal(t, "rw,memory", superOpts)
+	})
 	t.Run("Invalid", func(t *testing.T) {
-		for _, line := range []string{"", "1 2 3", "1 2 3 / /x rw", "1 2 3 / /x rw - ", "1 2 3 rel /x rw - cgroup2 c rw"} {
-			_, _, _, _, ok := parseMountInfo(line)
+		for _, line := range []string{"", "1 2 3", "1 2 3 / /x rw", "1 2 3 / /x rw - ", "1 2 3 / /x rw master:1", "1 2 3 rel /x rw - cgroup2 c rw", "1 2 3 / rel rw - cgroup2 c rw"} {
+			_, _, _, _, ok := cgroupMountInfo(line)
 			assert.False(t, ok, line)
 		}
 	})
-}
-
-func TestUnescapeMountInfo(t *testing.T) {
-	assert.Equal(t, "/plain", unescapeMountInfo("/plain"))
-	assert.Equal(t, "/a b\tc\\d", unescapeMountInfo(`/a\040b\011c\134d`))
-	assert.Equal(t, `/a\04`, unescapeMountInfo(`/a\04`))
-	assert.Equal(t, `/a\999`, unescapeMountInfo(`/a\999`))
-	assert.Equal(t, `/a\777`, unescapeMountInfo(`/a\777`))
 }
 
 func TestHasOption(t *testing.T) {
