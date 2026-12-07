@@ -7172,7 +7172,7 @@
                         }
                     }
                 },
-                "summary": "moves multiple photos to the archive",
+                "summary": "moves multiple photos to the archive; hidden photos are skipped",
                 "tags": [
                     "Photos"
                 ]

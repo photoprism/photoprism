@@ -153,6 +153,22 @@ func ArchivedPhotos(limit int, offset int) (entities entity.Photos, err error) {
 	return entities, err
 }
 
+// HiddenPhotoUIDs returns the UIDs of the given photos that are hidden and not removed.
+func HiddenPhotoUIDs(photoUIDs []string) (result []string, err error) {
+	result = []string{}
+
+	if len(photoUIDs) == 0 {
+		return result, nil
+	}
+
+	err = UnscopedDb().Model(&entity.Photo{}).
+		Where("photos.photo_uid IN (?)", photoUIDs).
+		Where(entity.PhotoHiddenCond).
+		Pluck("photos.photo_uid", &result).Error
+
+	return result, err
+}
+
 // DeletablePhoto returns the current row of the photo with the given ID if it is hidden, when hidden is true, or
 // archived otherwise, using the conditions of the hidden and archive views, or nil if it is not.
 func DeletablePhoto(id uint, hidden bool) (*entity.Photo, error) {

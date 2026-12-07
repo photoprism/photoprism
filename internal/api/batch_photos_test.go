@@ -98,6 +98,64 @@ func TestBatchPhotosArchive(t *testing.T) {
 		require.NoError(t, entity.UnscopedDb().Where("photo_uid = ?", photo.PhotoUID).First(&result).Error)
 		assert.False(t, result.IsArchived())
 	})
+	t.Run("SkipsHidden", func(t *testing.T) {
+		for _, sidecarYaml := range []bool{false, true} {
+			app, router, conf := NewApiTest()
+			BatchPhotosArchive(router)
+			isolateDeleteStorage(t, conf)
+			conf.Options().SidecarYaml = sidecarYaml
+			folder := batchDeleteTestFolder(t, conf)
+			normal, _ := batchDeleteTestPhoto(t, conf, folder, "normal")
+			hidden, hiddenFile := batchDeleteTestPhoto(t, conf, folder, "hidden")
+			other, _ := batchDeleteTestPhoto(t, conf, folder, "other")
+			batchDeleteTestHidden(t, hidden)
+
+			album := entity.NewAlbum("Batch Archive "+rnd.Base36(6), entity.AlbumManual)
+			require.NoError(t, album.Create())
+			t.Cleanup(func() {
+				_ = entity.UnscopedDb().Where("album_uid = ?", album.AlbumUID).Delete(&entity.PhotoAlbum{}).Error
+				_ = entity.UnscopedDb().Unscoped().Delete(album).Error
+			})
+			require.NoError(t, entity.AddPhotoToAlbums(hidden.PhotoUID, []string{album.AlbumUID}))
+
+			// assertHidden checks that the hidden photo is still hidden and still shown in its album.
+			assertHidden := func(t *testing.T) {
+				t.Helper()
+
+				var row entity.Photo
+				require.NoError(t, entity.UnscopedDb().Where("photo_uid = ?", hidden.PhotoUID).First(&row).Error)
+				assert.True(t, row.IsHidden(), "sidecar yaml %t", sidecarYaml)
+
+				var link entity.PhotoAlbum
+				require.NoError(t, entity.UnscopedDb().Where("photo_uid = ? AND album_uid = ?", hidden.PhotoUID, album.AlbumUID).First(&link).Error)
+				assert.False(t, link.Hidden, "sidecar yaml %t", sidecarYaml)
+				assertBatchDeleteTestPhotoKept(t, hidden, hiddenFile)
+			}
+
+			r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/archive", fmt.Sprintf(`{"photos": [%q, %q]}`, normal.PhotoUID, hidden.PhotoUID))
+			require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+
+			var archived entity.Photo
+			require.NoError(t, entity.UnscopedDb().Where("photo_uid = ?", normal.PhotoUID).First(&archived).Error)
+			assert.True(t, archived.IsArchived(), "sidecar yaml %t", sidecarYaml)
+			assertHidden(t)
+
+			// A selection of hidden photos only has nothing to archive.
+			r = PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/archive", fmt.Sprintf(`{"photos": [%q]}`, hidden.PhotoUID))
+			assert.Equal(t, http.StatusBadRequest, r.Code)
+			assert.Equal(t, i18n.Msg(i18n.ErrNoItemsSelected), gjson.Get(r.Body.String(), "error").String())
+			assertHidden(t)
+
+			// Archiving a photo again is accepted, as before.
+			r = PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/archive", fmt.Sprintf(`{"photos": [%q]}`, normal.PhotoUID))
+			assert.Equal(t, http.StatusOK, r.Code, r.Body.String())
+
+			// Hidden photos reached through an album in the selection are skipped as well.
+			r = PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/archive", fmt.Sprintf(`{"photos": [%q], "albums": [%q]}`, other.PhotoUID, album.AlbumUID))
+			require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+			assertHidden(t)
+		}
+	})
 	t.Run("MissingSelection", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		BatchPhotosArchive(router)

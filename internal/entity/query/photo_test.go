@@ -538,6 +538,30 @@ func TestPhotoPathMaxDates(t *testing.T) {
 	})
 }
 
+func TestHiddenPhotoUIDs(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		dir := "zz-hidden-uids-" + rnd.Base36(6)
+		normal := likeTestPhoto(t, dir, "normal")
+		hidden := likeTestPhoto(t, dir, "hidden")
+		archived := likeTestPhoto(t, dir, "archived")
+		removed := likeTestPhoto(t, dir, "removed")
+		require.NoError(t, hidden.Update("photo_quality", -1))
+		require.NoError(t, archived.Archive())
+		require.NoError(t, removed.Archive())
+		require.NoError(t, removed.Update("photo_quality", -1))
+
+		result, err := HiddenPhotoUIDs([]string{normal.PhotoUID, hidden.PhotoUID, archived.PhotoUID, removed.PhotoUID, "ps6sg6be2lvl0y99"})
+		require.NoError(t, err)
+		assert.Equal(t, []string{hidden.PhotoUID}, result)
+	})
+	t.Run("Empty", func(t *testing.T) {
+		result, err := HiddenPhotoUIDs(nil)
+		require.NoError(t, err)
+		assert.NotNil(t, result)
+		assert.Empty(t, result)
+	})
+}
+
 func TestDeletablePhoto(t *testing.T) {
 	t.Run("Archived", func(t *testing.T) {
 		photo := likeTestPhoto(t, "zz-archived-"+rnd.Base36(6), "photo")

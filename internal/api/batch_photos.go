@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 	"path"
+	"slices"
 	"time"
 
 	"github.com/dustin/go-humanize/english"
@@ -41,9 +42,9 @@ func restrictPhotoSelection(c *gin.Context, s *entity.Session, frm *form.Selecti
 	return true
 }
 
-// BatchPhotosArchive moves multiple photos to the archive.
+// BatchPhotosArchive moves multiple photos to the archive, skipping hidden photos.
 //
-//	@Summary	moves multiple photos to the archive
+//	@Summary	moves multiple photos to the archive; hidden photos are skipped
 //	@Id			BatchPhotosArchive
 //	@Tags		Photos
 //	@Accept		json
@@ -89,6 +90,27 @@ func BatchPhotosArchive(router *gin.RouterGroup) {
 			return
 		}
 
+		// Skip hidden photos, which archiving would turn into removed ones.
+		if hidden, err := query.HiddenPhotoUIDs(frm.Photos); err != nil {
+			log.Errorf("archive: %s", err)
+			AbortEntityNotFound(c)
+			return
+		} else if len(hidden) > 0 {
+			skip := make(map[string]struct{}, len(hidden))
+
+			for _, uid := range hidden {
+				skip[uid] = struct{}{}
+			}
+
+			frm.Photos = slices.DeleteFunc(frm.Photos, func(uid string) bool { _, found := skip[uid]; return found })
+			log.Infof("archive: skipped %s", english.Plural(len(hidden), "hidden photo", "hidden photos"))
+
+			if len(frm.Photos) == 0 {
+				Abort(c, http.StatusBadRequest, i18n.ErrNoItemsSelected)
+				return
+			}
+		}
+
 		log.Infof("photos: archiving %s", clean.Log(frm.String()))
 
 		if get.Config().SidecarYaml() {
@@ -101,17 +123,21 @@ func BatchPhotosArchive(router *gin.RouterGroup) {
 			}
 
 			for _, p := range photos {
-				if archiveErr := p.Archive(); archiveErr != nil {
+				if p.IsHidden() {
+					continue
+				} else if archiveErr := p.Archive(); archiveErr != nil {
 					log.Errorf("archive: %s", archiveErr)
 				} else {
 					SaveSidecarYaml(p)
 				}
 			}
-		} else if err := entity.Db().Where("photo_uid IN (?)", frm.Photos).Delete(&entity.Photo{}).Error; err != nil {
+		} else if err := entity.Db().Where("photo_uid IN (?)", frm.Photos).Where("NOT (" + entity.PhotoHiddenCond + ")").Delete(&entity.Photo{}).Error; err != nil {
 			log.Errorf("archive: failed to archive %d pictures (%s)", len(frm.Photos), err)
 			AbortSaveFailed(c)
 			return
-		} else if err = entity.Db().Model(&entity.PhotoAlbum{}).Where("photo_uid IN (?)", frm.Photos).UpdateColumn("hidden", true).Error; err != nil {
+		} else if err = entity.Db().Model(&entity.PhotoAlbum{}).
+			Where("photo_uid IN (SELECT photo_uid FROM photos WHERE photo_uid IN (?) AND deleted_at IS NOT NULL)", frm.Photos).
+			UpdateColumn("hidden", true).Error; err != nil {
 			log.Errorf("archive: failed to flag %d pictures as hidden (%s)", len(frm.Photos), err)
 		}
 
