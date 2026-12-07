@@ -224,9 +224,10 @@ func Detect(fileName string, minSize int) (Faces, error) {
 	// so it never becomes a marker: what a detector reports as a face and is not costs an operator
 	// a thumbnail to reject, whatever happens to it afterwards.
 	kept := make(Faces, 0, len(faces))
+	minScore := ScoreThreshold()
 
 	for i := range faces {
-		if float64(faces[i].Score) < ScoreThreshold {
+		if float64(faces[i].Score) < minScore {
 			continue
 		}
 

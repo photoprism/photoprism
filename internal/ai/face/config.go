@@ -1,6 +1,9 @@
 package face
 
 import (
+	"math"
+	"sync/atomic"
+
 	"github.com/photoprism/photoprism/internal/thumb/crop"
 )
 
@@ -97,8 +100,6 @@ var (
 	OverlapThreshold = OverlapThresholdDefault
 	// OverlapThresholdFloor is the relaxed overlap threshold used to avoid rounding inconsistencies.
 	OverlapThresholdFloor = OverlapThreshold - 1
-	// ScoreThreshold is the base minimum face score accepted by the detector.
-	ScoreThreshold = ScoreThresholdDefault
 	// ClusterScoreThreshold is the operator's own minimum score for faces that contribute to
 	// automatic clustering, assigned by Config.Propagate from FACE_CLUSTER_SCORE. Zero leaves the
 	// bar to the detector that scored each marker, and negative removes it. It gates weakly either
@@ -181,6 +182,24 @@ func ClusterScore(detector DetectorName) int {
 	}
 
 	return ClusterScoreThresholdDefault
+}
+
+// minScoreBits holds the bits of the base minimum face score, which the configuration and a migration set while detections read it.
+var minScoreBits atomic.Uint64
+
+// init sets the base minimum face score to its default.
+func init() {
+	SetScoreThreshold(ScoreThresholdDefault)
+}
+
+// ScoreThreshold returns the base minimum face score accepted by the detector.
+func ScoreThreshold() float64 {
+	return math.Float64frombits(minScoreBits.Load())
+}
+
+// SetScoreThreshold sets the base minimum face score accepted by the detector.
+func SetScoreThreshold(score float64) {
+	minScoreBits.Store(math.Float64bits(score))
 }
 
 // DetectorScore returns the detection cutoff calibrated for the named detector, on the 0-100

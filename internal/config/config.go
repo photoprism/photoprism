@@ -513,7 +513,7 @@ func (c *Config) Propagate() {
 
 	// Set face recognition parameters.
 	face.SizeThreshold = c.FaceSize()
-	face.ScoreThreshold = c.FaceScore()
+	face.SetScoreThreshold(c.FaceScore())
 	face.OverlapThreshold = c.FaceOverlap()
 	face.ClusterScoreThreshold = c.FaceClusterScore()
 	face.ClusterCore = c.FaceClusterCore()
