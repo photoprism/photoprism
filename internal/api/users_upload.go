@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"syscall"
 	"time"
 
@@ -119,10 +120,18 @@ func UploadUserFiles(router *gin.RouterGroup) {
 
 		files := f.File["files"]
 
-		var uploads []string
+		var uploads, written []string
+		var screened bool
 
 		mutex.BeginUploadRequest(batch)
 		defer mutex.EndUploadRequest(batch)
+
+		// Removes the files of a request that ends before its files were screened, also on a panic.
+		defer func() {
+			if !screened {
+				discardUnscreenedUploads(written)
+			}
+		}()
 
 		// Compose upload path.
 		uploadDir, err := conf.UserUploadBatchPath(s.UserUID, batch)
@@ -173,6 +182,8 @@ func UploadUserFiles(router *gin.RouterGroup) {
 			}
 
 			// Save uploaded file in the user upload path.
+			written = append(written, destName)
+
 			if err = c.SaveUploadedFile(file, destName); err != nil {
 				log.Debugf("upload: %s in %s", clean.Error(err), clean.Log(baseName))
 
@@ -207,6 +218,7 @@ func UploadUserFiles(router *gin.RouterGroup) {
 				}
 
 				zipFiles, skippedFiles, zipErr := fs.Unzip(destName, uploadDir, fileSizeLimit, totalSizeLimit, uploadArchiveEntryAllowed)
+				written = append(written, zipFiles...)
 
 				logWarn("upload", os.Remove(destName))
 
@@ -272,6 +284,7 @@ func UploadUserFiles(router *gin.RouterGroup) {
 			}
 		}
 
+		screened = true
 		elapsed := time.Since(start)
 
 		// Log number of successfully uploaded files.
@@ -701,7 +714,17 @@ func nsfwUploadStatus(fileName string) nsfw.Status {
 	return result.Status
 }
 
-// removeScreenedUploads deletes a temporary upload batch rejected by content screening.
+// discardUnscreenedUploads removes the files a request wrote before it ended without screening them, in
+// reverse order so that extracted folders are empty when their turn comes.
+func discardUnscreenedUploads(files []string) {
+	for _, filename := range slices.Backward(files) {
+		if err := os.Remove(filename); err != nil && !os.IsNotExist(err) && !errors.Is(err, syscall.ENAMETOOLONG) {
+			log.Warnf("upload: failed to remove unscreened file %s", clean.Log(filepath.Base(filename)))
+		}
+	}
+}
+
+// removeScreenedUploads deletes the files of an upload request rejected by content screening.
 func removeScreenedUploads(uploads []string) {
 	for _, filename := range uploads {
 		if err := os.Remove(filename); err != nil {

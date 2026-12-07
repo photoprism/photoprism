@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/sirupsen/logrus"
+	logtest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -469,4 +470,109 @@ func TestProcessUserUploadWaitsForUploads(t *testing.T) {
 	_, err = entity.FirstFileByHash(rejectedHash)
 	assert.Error(t, err, "the rejected file must never be imported")
 	assert.NoFileExists(t, stagedName)
+}
+
+// TestDiscardUnscreenedUploads checks that the files are removed and missing files are ignored.
+func TestDiscardUnscreenedUploads(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		hook := captureLog(t)
+		dir := t.TempDir()
+		saved := filepath.Join(dir, "saved.jpg")
+		require.NoError(t, os.WriteFile(saved, []byte("saved"), fs.ModeFile))
+		discardUnscreenedUploads([]string{saved, filepath.Join(dir, "missing.jpg")})
+		assert.NoFileExists(t, saved)
+		assert.Empty(t, hook.AllEntries())
+	})
+	t.Run("ExtractedFolder", func(t *testing.T) {
+		hook := captureLog(t)
+		dir := filepath.Join(t.TempDir(), "nested")
+		require.NoError(t, os.MkdirAll(dir, fs.ModeDir))
+		file := filepath.Join(dir, "photo.jpg")
+		require.NoError(t, os.WriteFile(file, []byte("photo"), fs.ModeFile))
+		discardUnscreenedUploads([]string{dir, file})
+		assert.NoDirExists(t, dir)
+		assert.Empty(t, hook.AllEntries())
+	})
+	t.Run("NameTooLong", func(t *testing.T) {
+		hook := captureLog(t)
+		discardUnscreenedUploads([]string{filepath.Join(t.TempDir(), strings.Repeat("a", 300)+".jpg")})
+		assert.Empty(t, hook.AllEntries())
+	})
+	t.Run("RemoveError", func(t *testing.T) {
+		hook := captureLog(t)
+		dir := filepath.Join(t.TempDir(), "folder.jpg")
+		require.NoError(t, os.MkdirAll(filepath.Join(dir, "child"), fs.ModeDir))
+		discardUnscreenedUploads([]string{dir})
+		assert.DirExists(t, dir)
+		require.Len(t, hook.AllEntries(), 1)
+		assert.Equal(t, "upload: failed to remove unscreened file folder.jpg", hook.LastEntry().Message)
+	})
+}
+
+// TestUploadUserFilesDiscardsUnscreenedFiles checks that a request ending before its files were screened
+// leaves none of them staged.
+func TestUploadUserFilesDiscardsUnscreenedFiles(t *testing.T) {
+	for _, tc := range []struct {
+		name           string
+		panic, archive bool
+	}{
+		{"SaveError", false, false},
+		{"Panic", true, false},
+		{"Archive", false, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app, router, conf := NewApiTest()
+			options, flag := *conf.Options(), mutex.UserUploads.Load()
+			t.Cleanup(func() { *conf.Options() = options; mutex.UserUploads.Store(flag) })
+			conf.Options().ReadOnly = false
+			conf.Options().UploadNSFW = false
+			conf.Options().UploadAllow = "jpg,zip"
+			conf.Options().UploadArchives = true
+			UploadUserFiles(router)
+			authToken := AuthenticateAdmin(app, router)
+			stubNSFW(t, []nsfw.Result{nsfw.NewResult(0.99, nsfw.DefaultThreshold)}, nil)
+			token := "unscreened" + strings.ToLower(tc.name)
+			base := filepath.Join(conf.UserStoragePath(entity.Admin.UserUID), fs.UploadDir)
+			t.Cleanup(func() { removeUploadDirsForToken(t, base, token) })
+			second := strings.Repeat("a", 300) + ".jpg"
+			var logHook *logtest.Hook
+			if !tc.panic {
+				logHook = captureLog(t)
+			}
+			if tc.panic {
+				second = "second.jpg"
+				hook := &uploadLifecycleHook{prefix: "upload: saved second.jpg", panicAfter: true, t: t}
+				logger := logrus.New()
+				logger.SetLevel(logrus.DebugLevel)
+				logger.SetOutput(io.Discard)
+				logger.AddHook(hook)
+				savedLog := log
+				log = logger
+				t.Cleanup(func() { log = savedLog })
+			}
+			firstName, first := "first.jpg", NewTestJpeg(t, 160, 160)
+			if tc.archive {
+				firstName, first = "first.zip", buildZipWithDirsAndFiles([]string{"nested"}, map[string][]byte{"nested/first.jpg": first})
+			}
+			body, contentType, err := buildMultipartTwo(firstName, first, second, NewTestJpeg(t, 120, 120))
+			require.NoError(t, err)
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/users/"+entity.Admin.UserUID+"/upload/"+token, body)
+			req.Header.Set("Content-Type", contentType)
+			header.SetAuthorization(req, authToken)
+			response := httptest.NewRecorder()
+			if tc.panic {
+				assert.Panics(t, func() { app.ServeHTTP(response, req) })
+			} else {
+				app.ServeHTTP(response, req)
+				assert.Equal(t, http.StatusBadRequest, response.Code, response.Body.String())
+			}
+			require.NotEmpty(t, uploadBatchDirName(base, token), "the batch folder must have been created")
+			assert.Empty(t, findUploadedFilesForToken(t, base, token), "files that were not screened must not stay staged")
+			if logHook != nil {
+				for _, entry := range logHook.AllEntries() {
+					assert.NotContains(t, entry.Message, "failed to remove unscreened file")
+				}
+			}
+		})
+	}
 }
