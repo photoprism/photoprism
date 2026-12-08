@@ -1179,3 +1179,36 @@ test.meta("testID", "settings-general-021").meta({ type: "short", mode: "auth" }
     await menu.checkMenuItemAvailability("private", true);
   }
 );
+
+test.meta("testID", "settings-general-022").meta({ type: "short", mode: "auth" })(
+  "Common: Album share dialog offers WebDAV upload only while Services is on",
+  async (t) => {
+    const shareDialog = Selector("div.p-share-dialog");
+    const webdavUpload = Selector("div.p-share-dialog button.action-webdav");
+
+    const openShareDialog = async () => {
+      await menu.openPage("albums");
+      await notifies.waitForAlbumsToLoad(7000);
+      await album.openNthAlbum(0);
+      await toolbar.triggerToolbarAction("share");
+      await t.expect(shareDialog.visible).ok();
+    };
+
+    await openShareDialog();
+    await t.expect(webdavUpload.visible).ok();
+    await t.click(Selector("div.p-share-dialog button.action-close"));
+
+    await menu.openPage("settings");
+    await t.click(settings.servicesCheckbox);
+    await t.eval(() => location.reload());
+    await openShareDialog();
+    await t.expect(Selector("div.p-share-dialog button.action-close").visible).ok();
+    await t.expect(webdavUpload.exists).notOk();
+    await t.click(Selector("div.p-share-dialog button.action-close"));
+
+    await menu.openPage("settings");
+    await t.click(settings.servicesCheckbox);
+    await t.eval(() => location.reload());
+    await menu.checkMenuItemAvailability("services", true);
+  }
+);
