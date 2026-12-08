@@ -4050,7 +4050,7 @@ msgstr "Wyświetl sekcję „Foldery” w pasku nawigacyjnym, żeby przeglądać
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Wyświetl sekcję „Etykiety” w nawigacji oraz etykiety na pasku bocznym, w oknie dialogowym „Edytuj” i podczas edycji zbiorczej."
+msgstr "Wyświetl sekcję „Etykiety” w nawigacji oraz etykiety na pasku bocznym, w oknie dialogowym „Edytuj” i podczas edycji wsadowej."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
@@ -4058,7 +4058,7 @@ msgstr "Wyświetl sekcję „Biblioteka” w pasku nawigacyjnym, żeby indeksowa
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Wyświetl sekcję „Media” w pasku nawigacyjnym, żeby przeglądać filmy, zdjęcia z efektem Live i animacje."
+msgstr "Wyświetl sekcję „Media” w pasku nawigacyjnym, żeby przeglądać filmy, zdjęcia na żywo i animacje."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
@@ -4066,7 +4066,7 @@ msgstr "Wyświetl widok „Chwile” w panelu nawigacyjnym wraz z inteligentnymi
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Otwórz sekcję „Osoby”, żeby przejrzeć i nazwać osoby widoczne na twoich zdjęciach."
+msgstr "Wyświetl sekcję „Ludzie”, żeby przeglądać i nazywać osoby rozpoznane na twoich zdjęciach."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."

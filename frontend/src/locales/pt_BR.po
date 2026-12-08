@@ -495,7 +495,7 @@ msgstr "Permitir zoom na página"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr "Permita a edição de detalhes da foto, como título, descrição, data e local."
+msgstr "Permite a edição de detalhes da foto, como título, descrição, data e local."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -4015,7 +4015,7 @@ msgstr "Mostrar todos os rostos novos"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr "Mostrar os aplicativos e serviços conectados para uploads remotos e sincronização na interface da web. Desativar essa opção não interrompe as tarefas de sincronização e compartilhamento."
+msgstr "Mostra os aplicativos e serviços conectados para uploads remotos e sincronização na interface da web. Desativar essa opção não interrompe as tarefas de sincronização e compartilhamento."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4027,7 +4027,7 @@ msgstr "Mostrar oculto"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr "Mostre os registros e erros na interface da web para monitorar a atividade e resolver problemas."
+msgstr "Mostra os registros e erros na interface da web para monitorar a atividade e resolver problemas."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4067,11 +4067,11 @@ msgstr "Mostra a visualização “Momentos” na barra de navegação com álbu
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Acesse a seção “Pessoas” para ver e nomear as pessoas identificadas nas suas fotos."
+msgstr "Mostra a seção “Pessoas” para ver e nomear as pessoas identificadas nas suas fotos."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Mostra a visualização “Locais” na navegação, os locais em cartões e os mapas na barra lateral e ao editar fotos."
+msgstr "Mostra a visualização “Lugares” na navegação, os locais em cartões e os mapas na barra lateral e ao editar fotos."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

@@ -4032,7 +4032,7 @@ msgstr "Hiển thị trang Tài khoản để cậu có thể quản lý hồ s�
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr "Hiển thị phần “Album” trong thanh điều hướng để cậu có thể duyệt và sắp xếp ảnh theo cách thủ công."
+msgstr "Hiển thị phần “Tập ảnh” trong thanh điều hướng để cậu có thể duyệt và sắp xếp ảnh theo cách thủ công."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
@@ -4056,7 +4056,7 @@ msgstr "Hiển thị phần “Thư viện” trong thanh điều hướng để
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Hiển thị mục “Phương tiện” trong thanh điều hướng để xem video, ảnh động và các đoạn phim hoạt hình."
+msgstr "Hiển thị phần “Media” trong thanh điều hướng để xem video, ảnh trực tiếp và hoạt hình."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
@@ -4064,7 +4064,7 @@ msgstr "Hiển thị chế độ xem “Khoảnh khắc” trong thanh điều h
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Hãy mở phần “Người” để xem qua và đặt tên cho những người xuất hiện trong ảnh của cậu nhé."
+msgstr "Hiển thị phần “Mọi người” để xem và đặt tên cho những người được nhận diện trong ảnh của cậu."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."

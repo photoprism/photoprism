@@ -4039,7 +4039,7 @@ msgstr "नेविगेशन में एल्बम अनुभाग �
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "नेविगेशन में कैलेंडर दृश्य दिखाएँ ताकि आप वर्ष और महीने के अनुसार लाइब्रेरी ब्राउज़ कर सकें।"
+msgstr "नेविगेशन में पंचांग दृश्य दिखाएँ ताकि आप वर्ष और महीने के अनुसार लाइब्रेरी ब्राउज़ कर सकें।"
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
@@ -4047,7 +4047,7 @@ msgstr "नेविगेशन में पसंदीदा अनुभा
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "निर्देशिका संरचना के अनुसार तस्वीरें ब्राउज़ करने के लिए नेविगेशन में फ़ोल्डर्स अनुभाग दिखाएँ।"
+msgstr "निर्देशिका संरचना के अनुसार तस्वीरें ब्राउज़ करने के लिए नेविगेशन में फ़ोल्डर अनुभाग दिखाएँ।"
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
@@ -4055,7 +4055,7 @@ msgstr "नेविगेशन में लेबल अनुभाग औ�
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "नेविगेशन में लाइब्रेरी अनुभाग दिखाएँ ताकि मीडिया लाइब्रेरी को अनुक्रमित, प्रबंधित और निगरानी किया जा सके।"
+msgstr "नेविगेशन में पुस्तकालय अनुभाग दिखाएँ ताकि मीडिया लाइब्रेरी को अनुक्रमित, प्रबंधित और निगरानी किया जा सके।"
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
@@ -4063,7 +4063,7 @@ msgstr "वीडियो, लाइव फ़ोटो और एनिमे�
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "नेविगेशन में स्मार्ट एल्बमों के साथ मोमेंट्स व्यू दिखाएँ, जो तस्वीरों को अवसर, यात्रा या स्थान के अनुसार समूहित करते हैं।"
+msgstr "नेविगेशन में स्मार्ट एल्बमों के साथ लम्हें दृश्य दिखाएँ, जो तस्वीरों को अवसर, यात्रा या स्थान के अनुसार समूहित करते हैं।"
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."

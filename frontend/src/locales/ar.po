@@ -4027,7 +4027,7 @@ msgstr "أظهر المخفي"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr "اعرض السجلات والأخطاء في واجهة الويب لمراقبة النشاط واستكشاف الأخطاء وإصلاحها."
+msgstr "عرض السجلات والأخطاء في واجهة الويب لمراقبة النشاط واستكشاف الأخطاء وإصلاحها."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4035,43 +4035,43 @@ msgstr "إظهار صفحة الحساب حتى يتمكن المستخدمون 
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr "اعرض قسم «الألبومات» في شريط التنقل لتصفح الصور وتنظيمها يدويًّا."
+msgstr "عرض قسم «الألبومات» في شريط التنقل لتصفح الصور وتنظيمها يدويًّا."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "اعرض «عرض التقويم» في شريط التنقل لتصفح المكتبة حسب السنة والشهر."
+msgstr "عرض طريقة عرض «التقويم» في شريط التنقل لتصفح المكتبة حسب السنة والشهر."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "اعرض قسم «المفضلة» في شريط التنقل، بالإضافة إلى عناصر التحكم الخاصة بوضع الصور ضمن قائمة «المفضلة»."
+msgstr "عرض قسم «المفضلة» في شريط التنقل، بالإضافة إلى عناصر التحكم الخاصة بوضع الصور ضمن قائمة «المفضلة»."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "اعرض قسم «المجلدات» في شريط التنقل لتصفح الصور وفقًا لهيكل المجلدات."
+msgstr "عرض قسم «المجلدات» في شريط التنقل لتصفح الصور وفقًا لهيكل المجلدات."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "اعرض قسم «التسميات» في شريط التنقل، وعرض التسميات في الشريط الجانبي، وفي مربع الحوار «تحرير»، وفي ميزة «التحرير الجماعي»."
+msgstr "عرض قسم «الملصقات» في شريط التنقل، وعرض الملصقات في الشريط الجانبي وفي مربع الحوار «تعديل» وفي «تحرير الدُفعات»."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "اعرض قسم «المكتبة» في شريط التنقل لفهرسة مكتبة الوسائط وإدارتها ومراقبتها."
+msgstr "عرض قسم «المكتبة» في شريط التنقل لفهرسة مكتبة الوسائط وإدارتها ومراقبتها."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "اعرض قسم «الوسائط» في شريط التنقل لتصفح مقاطع الفيديو والصور الحية والرسوم المتحركة."
+msgstr "عرض قسم «الوسائط» في شريط التنقل لتصفح مقاطع الفيديو والصور الحية والرسوم المتحركة."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "اعرض طريقة عرض «اللحظات» في شريط التنقل مع الألبومات الذكية التي تجمع الصور حسب المناسبة أو الرحلة أو الموقع."
+msgstr "عرض طريقة عرض «اللحظات» في شريط التنقل مع الألبومات الذكية التي تجمع الصور حسب المناسبة أو الرحلة أو الموقع."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "اعرض قسم «الأشخاص» لتصفح الصور وتسمية الأشخاص الذين تم التعرف عليهم فيها."
+msgstr "عرض قسم «الأشخاص» لتصفح الأشخاص الذين تم التعرف عليهم في صورك وتسميتهم."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "اعرض طريقة عرض «الأماكن» في شريط التنقل، والمواقع على البطاقات، والخرائط في الشريط الجانبي وأثناء تحرير الصور."
+msgstr "عرض طريقة عرض «الأماكن» في شريط التنقل، والمواقع على البطاقات، والخرائط في الشريط الجانبي وأثناء تحرير الصور."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

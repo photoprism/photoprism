@@ -4051,7 +4051,7 @@ msgstr "Visa avsnittet ”Mappar” i navigeringsmenyn för att bläddra bland b
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Visa avsnittet ”Etiketter” i navigeringen samt etiketterna i sidofältet, i dialogrutan ”Redigera” och vid massredigering."
+msgstr "Visa avsnittet ”Etiketter” i navigeringen samt etiketterna i sidofältet, i dialogrutan ”Redigera” och vid batch-redigering."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."

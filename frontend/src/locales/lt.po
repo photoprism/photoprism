@@ -4015,7 +4015,7 @@ msgstr "Rodyti visus naujus veidus"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr "Rodyti internetinėje sąsajoje sujungtas programas ir paslaugas, skirtas nuotoliniam duomenų įkėlimui ir sinchronizavimui. Šios funkcijos išjungimas nesustabdo sinchronizavimo ir dalijimosi užduočių."
+msgstr "Parodykite žiniatinklio sąsajoje susietas programėles ir paslaugas, skirtas nuotoliniam įkėlimui ir sinchronizavimui. Šios funkcijos išjungimas nesustabdo sinchronizavimo ir dalijimosi užduočių."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4027,7 +4027,7 @@ msgstr "Rodyti paslėptus"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr "Rodyti žurnalus ir klaidas žiniatinklio sąsajoje, kad būtų galima stebėti veiklą ir šalinti gedimus."
+msgstr "Parodykite žurnalus ir klaidas žiniatinklio sąsajoje, kad galėtumėte stebėti veiklą ir šalinti problemas."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4039,19 +4039,19 @@ msgstr "Navigacijos meniu parodykite skyrių „Albumai“, kad galėtumėte ran
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "Navigacijos meniu parodykite kalendoriaus peržiūrą, kad galėtumėte naršyti biblioteką pagal metus ir mėnesius."
+msgstr "Navigacijos meniu parodykite peržiūrą „Kalendorius“, kad galėtumėte naršyti biblioteką pagal metus ir mėnesius."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "Navigacijos meniu rodykite skyrių „Mėgstamiausi“ ir mygtukus, kuriais nuotraukas galima pažymėti kaip mėgstamiausias."
+msgstr "Navigacijos meniu parodykite skyrių „Mėgstamiausi“ ir mygtukus, kuriais nuotraukas galima pažymėti kaip mėgstamiausias."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "Navigacijos meniu parodykite skyrių „Aplankai“, kad galėtumėte naršyti nuotraukas pagal katalogų struktūrą."
+msgstr "Navigacijos meniu parodykite skyrių „Aplankalai“, kad galėtumėte naršyti nuotraukas pagal katalogų struktūrą."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Rodyti skyrių „Etiketės“ navigacijos juostoje, o etiketes – šoninėje juostoje, dialogo lange „Redaguoti“ ir redaguojant iš karto kelis elementus."
+msgstr "Navigacijos meniu parodykite skyrių „Etiketės“, o etiketes – šoninėje juostoje, dialogo lange „Redaguoti“ ir redaguojant kelis elementus vienu metu."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
@@ -4059,7 +4059,7 @@ msgstr "Navigacijos meniu parodykite skyrių „Biblioteka“, kad galėtumėte 
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Navigacijos meniu parodykite skyrių „Medija“, kad galėtumėte peržiūrėti vaizdo įrašus, „Live Photos“ nuotraukas ir animacijas."
+msgstr "Navigacijos meniu parodykite skyrių „Žiniasklaida“, kad galėtumėte peržiūrėti vaizdo įrašus, „Live Photos“ nuotraukas ir animacijas."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
@@ -4067,11 +4067,11 @@ msgstr "Navigacijos meniu parodykite peržiūrą „Akimirkos“ su išmaniaisia
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Atidarykite skyrių „Žmonės“, kad galėtumėte peržiūrėti ir pavadinti nuotraukose atpažintus žmones."
+msgstr "Parodykite skyrių „Žmonės“, kad galėtumėte peržiūrėti ir pavadinti nuotraukose atpažintus žmones."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Navigacijos meniu rodyti peržiūrą „Vietos“, vietoves kortelėse, o šoninėje juostoje ir redaguojant nuotraukas – žemėlapius."
+msgstr "Navigacijos meniu parodykite peržiūrą „Vietos“, vietoves kortelėse, o šoninėje juostoje ir redaguojant nuotraukas – žemėlapius."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

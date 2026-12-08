@@ -4027,7 +4027,7 @@ msgstr "Verborgene anzeigen"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr "Logs in der Weboberfläche anzeigen, um Aktivitäten zu überwachen und Probleme zu beheben."
+msgstr "Zeige Logs und Fehler in der Weboberfläche an, um Aktivitäten zu überwachen und Probleme zu beheben."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4047,15 +4047,15 @@ msgstr "Zeige den Bereich „Favoriten“ in der Navigation an und die Funktione
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "Zeige den Abschnitt „Ordner“ in der Navigation an, um Bilder nach Verzeichnisstruktur zu durchsuchen."
+msgstr "Zeige den Bereich „Ordner“ in der Navigation an, um Bilder nach Verzeichnisstruktur zu durchsuchen."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Zeige den Abschnitt „Bezeichnungen“ in der Navigation an und die Bezeichnungen in der Seitenleiste, im Bearbeitungsdialog und bei der Massenbearbeitung."
+msgstr "Zeige den Bereich „Kategorien“ in der Navigation an und die Kategorien in der Seitenleiste, im Bearbeitungsdialog und bei der Batch Bearbeitung."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Zeige den Bereich „Bibliothek“ in der Navigation an, um die Medienbibliothek zu indizieren, zu verwalten und zu überwachen."
+msgstr "Zeige den Bereich „Dateien“ in der Navigation an, um die Medienbibliothek zu indizieren, zu verwalten und zu überwachen."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
@@ -4063,7 +4063,7 @@ msgstr "Zeige den Bereich „Medien“ in der Navigation an, um Videos, Live-Fot
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "Zeige in der Navigation die Ansicht „Momente“ mit intelligenten Alben an, die Bilder nach Anlass, Reise oder Ort gruppieren."
+msgstr "Zeige in der Navigation die Ansicht „Ereignisse“ mit intelligenten Alben an, die Bilder nach Anlass, Reise oder Ort gruppieren."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
@@ -4071,7 +4071,7 @@ msgstr "Zeige den Bereich „Personen“ an, um die auf deinen Bildern erkannten
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Zeige die Ansicht „Orte“ in der Navigation, Standorte auf Karten und Karten in der Seitenleiste sowie beim Bearbeiten von Bildern an."
+msgstr "Zeige die Ansicht „Orte“ in der Navigation, Standorte auf den Karteikarten und Karten in der Seitenleiste sowie beim Bearbeiten von Bildern an."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

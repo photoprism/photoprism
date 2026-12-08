@@ -4044,7 +4044,7 @@ msgstr "Muestra la vista «Calendario» en el menú de navegación para explorar
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "Muestra la sección «Favoritos» en la barra de navegación y los controles para marcar las fotos como favoritas."
+msgstr "Muestra la sección «Favoritos» en el menú de navegación y los controles para marcar las fotos como favoritas."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
@@ -4052,27 +4052,27 @@ msgstr "Muestra la sección «Carpetas» en el menú de navegación para explora
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Muestra la sección «Etiquetas» en la barra de navegación y las etiquetas en la barra lateral, en el cuadro de diálogo «Editar» y en la edición por lotes."
+msgstr "Muestra la sección «Etiquetas» en el menú de navegación y las etiquetas en la barra lateral, en el cuadro de diálogo «Editar» y en la edición por lotes."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Muestra la sección «Biblioteca» en el menú de navegación para indexar, gestionar y supervisar la biblioteca multimedia."
+msgstr "Muestra la sección «Librería» en el menú de navegación para indexar, gestionar y supervisar la biblioteca multimedia."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Muestra la sección «Multimedia» en el menú de navegación para ver vídeos, fotos en directo y animaciones."
+msgstr "Muestra la sección «Media» en el menú de navegación para ver vídeos, fotos en directo y animaciones."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "Muestra la vista «Momentos» en la barra de navegación con álbumes inteligentes que agrupan las fotos por ocasión, viaje o lugar."
+msgstr "Muestra la vista «Momentos» en el menú de navegación con álbumes inteligentes que agrupan las fotos por ocasión, viaje o lugar."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Abre la sección «Personas» para ver y poner nombre a las personas que aparecen en tus fotos."
+msgstr "Muestra la sección «Gente» para ver y poner nombre a las personas reconocidas en tus fotos."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Muestra la vista «Lugares» en la barra de navegación, las ubicaciones en las tarjetas y los mapas en la barra lateral y al editar fotos."
+msgstr "Muestra la vista «Lugares» en el menú de navegación, las ubicaciones en las tarjetas y los mapas en la barra lateral y al editar fotos."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

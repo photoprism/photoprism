@@ -4015,7 +4015,7 @@ msgstr "すべての新しい顔を表示"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr "Webインターフェースで、リモートアップロードおよび同期に関連するアプリやサービスを表示する。これをオフにしても、同期や共有のジョブは停止しない。"
+msgstr "Webインターフェースで、リモートアップロードおよび同期のための連携アプリやサービスを表示する。これをオフにしても、同期や共有のジョブは停止しない。"
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4067,7 +4067,7 @@ msgstr "ナビゲーションに「モーメント」ビューを表示し、イ
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "「人物」セクションを表示して、写真に写っている人物を閲覧し、名前を付けよう。"
+msgstr "「人」セクションを表示し、写真で認識された人物を閲覧して名前を付けられるようにする。"
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."

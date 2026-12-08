@@ -4039,7 +4039,7 @@ msgstr "Vis «Album»-delen i navigasjonen for å bla gjennom og organisere bild
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "Vis kalendervisningen i navigasjonsmenyen for å bla gjennom biblioteket etter år og måned."
+msgstr "Vis kalendervisningen i navigasjonen for å bla gjennom biblioteket etter år og måned."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
@@ -4051,19 +4051,19 @@ msgstr "Vis delen «Mapper» i navigasjonen for å bla gjennom bilder etter mapp
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Vis seksjonen «Etiketter» i navigasjonen og etiketter i sidefeltet, i dialogboksen «Rediger» og i samredigering."
+msgstr "Vis delen «Merkelapper» i navigasjonen og merkelapper i sidefeltet, i dialogboksen «Rediger» og i batchredigering."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Vis «Bibliotek»-delen i navigasjonsmenyen for å indeksere, administrere og overvåke mediebiblioteket."
+msgstr "Vis «Bibliotek»-delen i navigasjonen for å indeksere, administrere og overvåke mediebiblioteket."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Vis «Media»-delen i navigasjonsmenyen for å bla gjennom videoer, livebilder og animasjoner."
+msgstr "Vis «Medier»-delen i navigasjonen for å bla gjennom videoer, livebilder og animasjoner."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "Vis «Moments»-visningen i navigasjonsmenyen med smarte album som grupperer bilder etter begivenhet, reise eller sted."
+msgstr "Vis «Øyeblikk»-visningen i navigasjonen med smarte album som grupperer bilder etter begivenhet, reise eller sted."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
@@ -4071,7 +4071,7 @@ msgstr "Vis delen «Personer» for å bla gjennom og gi navn til personene som e
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Vis «Steder»-visningen i navigasjonen, steder på kort og kart i sidefeltet og når du redigerer bilder."
+msgstr "Vis «Plasser»-visningen i navigasjonen, steder på kort og kart i sidefeltet og når du redigerer bilder."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

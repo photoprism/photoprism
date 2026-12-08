@@ -495,7 +495,7 @@ msgstr "อนุญาตให้ปรับขนาดหน้า"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr "อนุญาตให้แก้ไขรายละเอียดรูปภาพ เช่น ชื่อ รูปภาพ คำอธิบาย วันที่ และสถานที่"
+msgstr "อนุญาตให้แก้ไขรายละเอียดรูปภาพ เช่น ชื่อ คำอธิบาย วันที่ และสถานที่"
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -4051,19 +4051,19 @@ msgstr "แสดงส่วน \"โฟลเดอร์\" ในเมนู
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "แสดงส่วน \"Show the Labels\" ในเมนูนำทาง และแสดงป้ายกำกับในแถบด้านข้าง กล่องโต้ตอบ \"Edit\" และการแก้ไขแบบกลุ่ม"
+msgstr "แสดงส่วน \"ป้าย\" ในเมนูนำทาง และแสดงป้ายกำกับในแถบด้านข้าง กล่องโต้ตอบ \"แก้ไข\" และการแก้ไขแบบกลุ่ม"
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "แสดงส่วน \"ไลบรารี\" ในเมนูนำทาง เพื่อค้นหา จัดการ และติดตามไลบรารีสื่อ"
+msgstr "แสดงส่วน \"ไลบรารี\" ในเมนูนำทาง เพื่อทำดัชนี จัดการ และติดตามไลบรารีสื่อ"
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "แสดงส่วน \"สื่อ\" ในเมนูนำทาง เพื่อดูวิดีโอ ภาพเคลื่อนไหว และภาพเคลื่อนไหว"
+msgstr "แสดงส่วน \"สื่อ\" ในเมนูนำทาง เพื่อดูวิดีโอ Live Photo และแอนิเมชั่น"
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "แสดงมุมมอง \"Moments\" ในเมนูนำทาง พร้อมด้วยอัลบั้มอัจฉริยะที่จัดกลุ่มรูปภาพตามโอกาส การเดินทาง หรือสถานที่"
+msgstr "แสดงมุมมอง \"ช่วงเวลา\" ในเมนูนำทาง พร้อมด้วยอัลบั้มอัจฉริยะที่จัดกลุ่มรูปภาพตามโอกาส การเดินทาง หรือสถานที่"
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
@@ -4071,7 +4071,7 @@ msgstr "แสดงส่วน \"คน\" เพื่อดูและตั
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "แสดงมุมมอง \"สถานที่\" ในส่วนนำทาง แสดงตำแหน่งบนบัตร และแสดงแผนที่ในแถบด้านข้าง รวมถึงเมื่อกำลังแก้ไขรูปภาพ"
+msgstr "แสดงมุมมอง \"สถานที่\" ในส่วนนำทาง แสดงตำแหน่งบนการ์ด และแสดงแผนที่ในแถบด้านข้าง รวมถึงเมื่อกำลังแก้ไขรูปภาพ"
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

@@ -495,7 +495,7 @@ msgstr "ڕێگەدان بە نزیککردنەوەی پەڕە"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr "ڕێگەدان بە دەستکاریکردنی وردەکارییەکانی وێنە وەک ناونیشان، وەسف، بەروار، و شوێن."
+msgstr "ڕێگە بدە بە دەستکاریکردنی وردەکارییەکانی وێنە وەک ناونیشان، وەسف، بەروار، و شوێن."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -4035,35 +4035,35 @@ msgstr "لاپەڕەی هەژمار پیشان بدە تا بەکارهێنەر�
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr "بەشی ئەلبومەکان لە ناڤیگەیشن نیشان بدە بۆ گەڕان و ڕێکخستنی وێنەکان بە شێوەی دەستی."
+msgstr "بەشی ئەلبومەکان لە ڕێڕەوەکەدا پیشان بدە بۆ گەڕان و ڕێکخستنی وێنەکان بە شێوەی دەستی."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "دیمەنی ڕۆژژمێر لە ڕێڕەوەدا پیشان بدە بۆ گەڕان بەناو کتێبخانەکەدا بەپێی ساڵ و مانگ."
+msgstr "دیمەنی ڕۆژمێر لە ڕێڕەوەکەدا پیشان بدە بۆ گەڕان بەناو کتێبخانەکەدا بەپێی ساڵ و مانگ."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "بەشی دڵخوازەکان لە ناوبەرییەکەدا پیشان بدە، لەگەڵ کۆنترۆڵەکان بۆ دیاریکردنی وێنەکان وەک دڵخواز."
+msgstr "بەشی دڵخوازەکان لە ڕێڕەوەکەدا پیشان بدە، لەگەڵ کۆنترۆڵەکان بۆ دیاریکردنی وێنەکان وەک دڵخواز."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "بەشی فۆڵدەرەکان لە ناڤیگەیشن نیشان بدە بۆ گەڕان بەناو وێنەکاندا بەپێی پێکهاتەی دایرێکتۆری."
+msgstr "بەشی بوخچەکان لە ڕێڕەوەکەدا پیشان بدە بۆ گەڕان بەناو وێنەکاندا بەپێی پێکهاتەی دایرێکتۆری."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "بەشی ناونیشانەکان لە ڕێڕەوەکەدا و ناونیشانەکان لە ستوونی لایەن، دیالۆگی دەستکاری، و دەستکاریی بەکۆمەڵ پیشان بدە."
+msgstr "بەشی پێناسەکان لە ڕێڕەوەکەدا و پێناسەکان لە ستوونی لایەن، دیالۆگی دەستکاری، و دەستکاریی بەکۆمەڵ پیشان بدە."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "بەشی کتێبخانە لە ڕێڕەوەکەدا پیشان بدە بۆ پۆلێنکردن، بەڕێوەبردن، و چاودێریکردنی کتێبخانەی میدیا."
+msgstr "بەشی کتێبخانە لە ڕێڕەوەکەدا پیشان بدە بۆ پێڕستکردن، بەڕێوەبردن، و چاودێریکردنی کتێبخانەی میدیا."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "بەشی میدیا لە ڕێڕەوەکەدا پیشان بدە بۆ گەڕان بەناو ڤیدیۆکان، وێنە زیندووەکان، و ئەنیمەیشنەکاندا."
+msgstr "بەشی ڕاگەیاندنەکان لە ڕێڕەوەکەدا پیشان بدە بۆ گەڕان بەناو ڤیدیۆکان، وێنە زیندووەکان، و ئەنیمەیشنەکاندا."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "پیشاندانی دیمەنی ساتەکان لە ڕێدۆزدا لەگەڵ ئەلبوومی زیرەک کە وێنەکان بەپێی بۆنە، گەشت، یان شوێن پۆلێن دەکات."
+msgstr "دیمەنی ساتەکان لە ڕێڕەوەکەدا پیشان بدە لەگەڵ ئەلبومی زیرەک کە وێنەکان بەپێی بۆنە، گەشت، یان شوێن پۆلێن دەکات."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
@@ -4071,7 +4071,7 @@ msgstr "بەشی خەڵک پیشان بدە بۆ گەڕان و ناو لێنان
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "پیشاندانی دیمەنی شوێنەکان لە ڕێنمایی، شوێنەکان لەسەر کارتەکان، و نەخشەکان لە ستوونی لایەن و لە کاتی دەستکاریکردنی وێنەکاندا."
+msgstr "دیمەنی شوێنەکان لە ڕێڕەوەکەدا، شوێنەکان لەسەر کارتەکان، و نەخشەکان لە ستوونی لایەن و لە کاتی دەستکاریکردنی وێنەکاندا پیشان بدە."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

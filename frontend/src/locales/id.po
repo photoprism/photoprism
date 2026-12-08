@@ -4047,11 +4047,11 @@ msgstr "Tampilkan bagian Favorit di bilah navigasi serta tombol-tombol untuk men
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "Tampilkan bagian \"Folder\" di bilah navigasi untuk menelusuri gambar berdasarkan struktur direktori."
+msgstr "Tampilkan bagian Folder di bilah navigasi untuk menelusuri gambar berdasarkan struktur direktori."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Tampilkan bagian Label di bilah navigasi serta label di bilah samping, kotak dialog Edit, dan pengeditan massal."
+msgstr "Tampilkan bagian Label di bilah navigasi serta label di bilah samping, kotak dialog Edit, dan Edit Batch."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
@@ -4063,15 +4063,15 @@ msgstr "Tampilkan bagian Media di bilah navigasi untuk menjelajahi video, foto l
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "Tampilkan tampilan \"Momen\" di bilah navigasi dengan album pintar yang mengelompokkan foto berdasarkan acara, perjalanan, atau lokasi."
+msgstr "Tampilkan tampilan Momen di bilah navigasi dengan album pintar yang mengelompokkan foto berdasarkan acara, perjalanan, atau lokasi."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Tampilkan bagian \"Orang\" untuk menelusuri dan memberi nama orang-orang yang muncul dalam foto-foto Anda."
+msgstr "Tampilkan bagian Orang untuk menelusuri dan memberi nama orang-orang yang muncul dalam foto-foto Anda."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Tampilkan tampilan \"Tempat\" di bilah navigasi, lokasi pada kartu, serta peta di bilah samping dan saat mengedit foto."
+msgstr "Tampilkan tampilan Tempat di bilah navigasi, lokasi pada kartu, serta peta di bilah samping dan saat mengedit foto."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

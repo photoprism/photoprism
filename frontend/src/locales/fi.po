@@ -4012,7 +4012,7 @@ msgstr "Näytä kaikki uudet kasvot"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr "Näytä verkkokäyttöliittymässä etäladattaviin ja synkronoitaviin sovelluksiin ja palveluihin liittyvät tiedot. Tämän toiminnon poistaminen käytöstä ei keskeytä synkronointi- ja jakamistehtäviä."
+msgstr "Näytä verkkokäyttöliittymässä yhdistetyt sovellukset ja palvelut etälatauksia ja synkronointia varten. Tämän toiminnon poistaminen käytöstä ei keskeytä synkronointi- ja jakamistehtäviä."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4036,11 +4036,11 @@ msgstr "Näytä navigointipalkissa ”Albumit”-osio, jotta voit selata ja jär
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "Näytä navigointipalkissa Kalenteri-näkymä, jotta voit selata kirjastoa vuosi- ja kuukausikohtaisesti."
+msgstr "Näytä navigointipalkissa ”Kalenteri”-näkymä, jotta voit selata kirjastoa vuosi- ja kuukausikohtaisesti."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "Näytä navigointipalkissa Suosikit-osio sekä toiminnot, joilla kuvia voi merkitä suosikeiksi."
+msgstr "Näytä navigointipalkissa ”Suosikit”-osio sekä toiminnot, joilla kuvia voi merkitä suosikeiksi."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
@@ -4048,11 +4048,11 @@ msgstr "Näytä navigointipalkissa ”Kansiot”-osio, jotta voit selata kuvia k
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Näytä ”Etiketit”-osio navigointipalkissa sekä etiketit sivupalkissa, Muokkaa-valintaikkunassa ja joukkomuokkauksessa."
+msgstr "Näytä ”Tunnisteet”-osio navigointipalkissa sekä tunnisteet sivupalkissa, Muokkaa-valintaikkunassa ja erän muokkauksessa."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Näytä navigointipalkissa ”Kirjasto”-osio, jotta voit luoda hakemistoja, hallita ja seurata mediakirjastoa."
+msgstr "Näytä navigointipalkissa ”Kirjasto”-osio, jotta voit indeksoida, hallita ja seurata mediakirjastoa."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
@@ -4064,7 +4064,7 @@ msgstr "Näytä navigointipalkissa ”Hetket”-näkymä, jossa älykkäät albu
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Avaa ”Henkilöt”-osio, jotta voit selata kuvissasi esiintyviä henkilöitä ja nimetä heidät."
+msgstr "Näytä ”Ihmiset”-osio, jotta voit selata kuvissasi tunnistettuja henkilöitä ja nimetä heidät."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."

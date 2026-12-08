@@ -4039,7 +4039,7 @@ msgstr "Laat het gedeelte ‘Albums’ in de navigatiebalk zien, zodat je foto�
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "Geef de kalenderweergave weer in het navigatiemenu om de bibliotheek per jaar en maand te doorzoeken."
+msgstr "Laat de weergave ‘Kalender’ zien in de navigatiebalk om de bibliotheek per jaar en maand te doorzoeken."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
@@ -4051,11 +4051,11 @@ msgstr "Laat het gedeelte ‘Mappen’ in de navigatiebalk zien om foto’s op m
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Laat het gedeelte ‘Labels’ zien in de navigatiebalk en de labels in de zijbalk, het dialoogvenster ‘Bewerken’ en bij het in één keer bewerken."
+msgstr "Laat het gedeelte ‘Labels’ zien in de navigatiebalk en de labels in de zijbalk, het dialoogvenster ‘Bewerken’ en bij batch bewerken."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Laat het gedeelte ‘Bibliotheek’ in het navigatiemenu zien om de mediabibliotheek te indexeren, te beheren en in de gaten te houden."
+msgstr "Laat het gedeelte ‘Bibliotheek’ in de navigatiebalk zien om de mediabibliotheek te indexeren, te beheren en in de gaten te houden."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
@@ -4067,11 +4067,11 @@ msgstr "Laat de weergave ‘Momenten’ in de navigatiebalk zien, met slimme alb
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Open het gedeelte ‘Mensen’ om door de personen op je foto’s te bladeren en ze een naam te geven."
+msgstr "Laat het gedeelte ‘Personen’ zien om door de herkende personen op je foto’s te bladeren en ze een naam te geven."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Laat de weergave ‘Plaatsen’ zien in de navigatiebalk, locaties op kaarten en kaarten in de zijbalk en tijdens het bewerken van foto’s."
+msgstr "Laat de weergave ‘Locaties’ zien in de navigatiebalk, locaties op kaarten en kaarten in de zijbalk en tijdens het bewerken van foto’s."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

@@ -4015,7 +4015,7 @@ msgstr "Показать все новые лица"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr "Показать в веб-интерфейсе подключенные приложения и сервисы для удаленной загрузки и синхронизации. Отключение этой функции не останавливает задания синхронизации и обмена данными."
+msgstr "Покажи в веб-интерфейсе подключенные приложения и сервисы для удаленной загрузки и синхронизации. Отключение этой функции не останавливает задания синхронизации и обмена данными."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4051,7 +4051,7 @@ msgstr "Покажи раздел «Папки» в панели навигац�
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Отобразить раздел «Метки» в панели навигации, а также метки в боковой панели, диалоговом окне «Редактировать» и при пакетном редактировании."
+msgstr "Отобрази раздел «Метки» в панели навигации, а также метки в боковой панели, диалоговом окне «Редактировать» и при пакетном редактировании."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
@@ -4067,11 +4067,11 @@ msgstr "Отобрази в панели навигации раздел «Мо�
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Открой раздел «Люди», чтобы просмотреть и подписать людей, запечатлённых на твоих фотографиях."
+msgstr "Покажи раздел «Люди», чтобы просматривать и подписывать людей, распознанных на твоих фотографиях."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Показывать вид «Места» в панели навигации, местоположения на карточках и карты в боковой панели, а также при редактировании фотографий."
+msgstr "Покажи вид «Места» в панели навигации, местоположения на карточках и карты в боковой панели, а также при редактировании фотографий."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

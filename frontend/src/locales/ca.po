@@ -4035,27 +4035,27 @@ msgstr "Mostra la pàgina del compte perquè els usuaris puguin gestionar el seu
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr "Mostra la secció d'àlbums a la navegació per navegar i organitzar manualment les imatges."
+msgstr "Mostra la secció Àlbums a la navegació per navegar i organitzar manualment les imatges."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "Mostra la vista de calendari a la navegació per navegar per la biblioteca per any i mes."
+msgstr "Mostra la vista Calendari a la navegació per navegar per la biblioteca per any i mes."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "Mostra la secció de preferits a la navegació i els controls per marcar imatges com a preferides."
+msgstr "Mostra la secció Favorits a la navegació i els controls per marcar imatges com a favorites."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "Mostra la secció de carpetes a la navegació per navegar per les imatges segons l'estructura de directoris."
+msgstr "Mostra la secció Carpetes a la navegació per navegar per les imatges segons l'estructura de directoris."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Mostra la secció Etiquetes a la navegació i les etiquetes a la barra lateral, al diàleg d'edició i a l'edició massiva."
+msgstr "Mostra la secció Etiquetes a la navegació i les etiquetes a la barra lateral, al diàleg d'edició i a l'edició per lots."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Mostra la secció de la biblioteca a la navegació per indexar, gestionar i supervisar la biblioteca de mitjans."
+msgstr "Mostra la secció Biblioteca a la navegació per indexar, gestionar i supervisar la biblioteca de mitjans."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
@@ -4067,11 +4067,11 @@ msgstr "Mostra la vista Moments a la navegació amb àlbums intel·ligents que a
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Mostra la secció de Persones per navegar i anomenar les persones reconegudes a les teves fotos."
+msgstr "Mostra la secció Gent per navegar i anomenar les persones reconegudes a les teves fotos."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Mostra la vista de llocs a la navegació, les ubicacions a les targetes i els mapes a la barra lateral i en editar imatges."
+msgstr "Mostra la vista Llocs a la navegació, les ubicacions a les targetes i els mapes a la barra lateral i en editar imatges."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

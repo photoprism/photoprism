@@ -492,7 +492,7 @@ msgstr "Toelaat bladsy-zoom"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr "Toelaat dat prentbesonderhede soos titel, beskrywing, datum en ligging gewysig word."
+msgstr "Laat toe dat prentbesonderhede soos titel, beskrywing, datum en ligging gewysig word."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -4024,7 +4024,7 @@ msgstr "Wys versteek"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr "Wys loglê en foute in die webkoppelvlak om aktiwiteit te monitor en probleme op te spoor en op te los."
+msgstr "Wys logs en foute in die webkoppelvlak om aktiwiteit te monitor en probleme op te spoor en op te los."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4032,23 +4032,23 @@ msgstr "Wys die Rekeningbladsy sodat gebruikers hul profiel en sekuriteitsinstel
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr "Wys die albums-afdeling in die navigasie om handmatig deur beelde te blaai en dit te organiseer."
+msgstr "Wys die Albums-afdeling in die navigasie om handmatig deur beelde te blaai en dit te organiseer."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "Wys die kalenderuitsig in die navigasie om die biblioteek per jaar en maand te blaai."
+msgstr "Wys die Kalender-uitsig in die navigasie om die biblioteek per jaar en maand te blaai."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "Wys die gunstelingafdeling in die navigasie en die beheeropsies om prente as gunstelinge te merk."
+msgstr "Wys die Gunstelinge-afdeling in die navigasie en die beheeropsies om prente as gunstelinge te merk."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "Wys die vouersafdeling in die navigasie om beelde volgens die gidsstruktuur te blaai."
+msgstr "Wys die Dopsies-afdeling in die navigasie om beelde volgens die gidsstruktuur te blaai."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Wys die Labels-afdeling in die navigasie en die etikette in die sybalk, die wysigingsdialoog en groepswysiging."
+msgstr "Wys die Etikette-afdeling in die navigasie en die etikette in die sybalk, die wysigingsdialoog en groepwysiging."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."

@@ -492,7 +492,7 @@ msgstr "Omogoči povečavo strani"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr "Omogoči urejanje podrobnosti o sliki, kot so naslov, opis, datum in lokacija."
+msgstr "Omogočite urejanje podrobnosti o sliki, kot so naslov, opis, datum in lokacija."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -4012,7 +4012,7 @@ msgstr "Prikaži vse nove obraze"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr "V spletnem vmesniku prikaži povezane aplikacije in storitve za oddaljeno nalaganje in sinhronizacijo. Izklop te funkcije ne ustavi sinhronizacijskih in delitvenih nalog."
+msgstr "V spletnem vmesniku prikažite povezane aplikacije in storitve za oddaljeno nalaganje in sinhronizacijo. Izklop te funkcije ne ustavi sinhronizacijskih in delitvenih nalog."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4024,7 +4024,7 @@ msgstr "Prikaži skrito"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr "Prikaži dnevnike in napake v spletnem vmesniku, da lahko spremljaš dejavnosti in odpravljaš težave."
+msgstr "Prikažite dnevnike in napake v spletnem vmesniku, da lahko spremljate dejavnosti in odpravljate težave."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4032,43 +4032,43 @@ msgstr "Prikažite stran Račun, da lahko uporabniki upravljajo svoj profil in v
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr "V navigacijskem meniju prikaži razdelek »Albumi«, da lahko ročno pregleduješ in urejaš slike."
+msgstr "V navigacijskem meniju prikažite razdelek »Albumi«, da lahko ročno pregledujete in urejate slike."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "V navigacijskem meniju prikaži pogled »Koledar«, da lahko brskate po knjižnici po letih in mesecih."
+msgstr "V navigacijskem meniju prikažite pogled »Koledar«, da lahko brskate po knjižnici po letih in mesecih."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "Prikaži razdelek »Priljubljene« v navigacijskem meniju ter gumbe za označevanje slik kot priljubljenih."
+msgstr "Prikažite razdelek »Priljubljeno« v navigacijskem meniju ter gumbe za označevanje slik kot priljubljenih."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "V navigacijskem meniju prikaži razdelek »Mape«, da lahko slike pregledujete po strukturi map."
+msgstr "V navigacijskem meniju prikažite razdelek »Mape«, da lahko slike pregledujete po strukturi map."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Prikaži razdelek »Oznake« v navigacijski vrstici ter oznake v stranskem meniju, pogovornem oknu »Uredi« in pri skupinskem urejanju."
+msgstr "Prikažite razdelek »Značke« v navigacijskem meniju ter značke v stranskem meniju, pogovornem oknu »Uredi« in pri serijskem urejanju."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Prikaži razdelek »Knjižnica« v navigacijskem meniju, da lahko indeksiraš, upravljaš in spremljaš medijsko knjižnico."
+msgstr "Prikažite razdelek »Knjižnica« v navigacijskem meniju, da lahko indeksirate, upravljate in spremljate medijsko knjižnico."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Prikaži razdelek »Mediji« v navigacijskem meniju, da si ogledaš videoposnetke, fotografije v živo in animacije."
+msgstr "Prikažite razdelek »Mediji« v navigacijskem meniju, da si ogledate videoposnetke, fotografije v živo in animacije."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "V navigacijskem meniju prikaži pogled »Trenutki« s pametnimi albumi, ki slike razvrščajo po dogodkih, potovanjih ali lokacijah."
+msgstr "V navigacijskem meniju prikažite pogled »Trenutki« s pametnimi albumi, ki slike razvrščajo po dogodkih, potovanjih ali lokacijah."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Prikaži razdelek »Osebe«, da si ogledaš in poimenuješ osebe, ki so prepoznane na tvojih fotografijah."
+msgstr "Prikažite razdelek »Ljudje«, da si ogledate in poimenujete osebe, prepoznane na vaših fotografijah."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "V navigacijskem meniju prikaži pogled »Krajev«, lokacije na karticah ter zemljevide v stranskem meniju in med urejanjem slik."
+msgstr "V navigacijskem meniju prikažite pogled »Kraji«, lokacije na karticah ter zemljevide v stranskem meniju in med urejanjem slik."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

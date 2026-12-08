@@ -4036,7 +4036,7 @@ msgstr "Näita navigeerimisribal jaotist „Albumid”, et pilte käsitsi sirvid
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "Näita navigeerimisribal kalendri vaadet, et sirvida raamatukogu aasta ja kuu kaupa."
+msgstr "Näita navigeerimisribal kalendri vaadet, et sirvida fototeeki aasta ja kuu kaupa."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
@@ -4048,11 +4048,11 @@ msgstr "Näita navigeerimisribal jaotist „Kaustad”, et sirvida pilte kataloo
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Näita jaotist „Sildid” navigeerimisribal ning silte külgribal, dialoogis „Muuda” ja kogummuutmises."
+msgstr "Näita jaotist „Sildid” navigeerimisribal ning silte külgribal, dialoogis „Muuda” ja partii muutmisel."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Näita navigeerimisribal jaotist „Raamatukogu”, et meediaraamatukogu sisu indekseerida, hallata ja jälgida."
+msgstr "Näita navigeerimisribal jaotist „Fototeek”, et meediaraamatukogu sisu indekseerida, hallata ja jälgida."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
@@ -4064,7 +4064,7 @@ msgstr "Näita navigeerimisribal vaadet „Hetked”, kus nutikad albumid rühmi
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Ava jaotis „Inimesed”, et sirvida ja nimetada oma piltidel kujutatud inimesi."
+msgstr "Näita jaotist „Inimesed”, et sirvida ja nimetada oma piltidel tuvastatud inimesi."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."

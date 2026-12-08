@@ -4035,15 +4035,15 @@ msgstr "הצג את דף החשבון כדי שהמשתמשים יוכלו לנ�
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr "הצג את הקטגוריה \"אלבומים\" בתפריט הניווט כדי לדפדף בין התמונות ולארגן אותן באופן ידני."
+msgstr "הצג את הקטע \"אלבומים\" בתפריט הניווט כדי לדפדף בין התמונות ולארגן אותן באופן ידני."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "הצג את תצוגת 'לוח השנה' בתפריט הניווט כדי לעיין בספרייה לפי שנה וחודש."
+msgstr "הצג את תצוגת \"לוח השנה\" בתפריט הניווט כדי לעיין בספרייה לפי שנה וחודש."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "הצג את הקטגוריה \"מועדפים\" בתפריט הניווט ואת האפשרויות לסימון תמונות כמועדפות."
+msgstr "הצג את הקטע \"מועדפים\" בתפריט הניווט ואת האפשרויות לסימון תמונות כמועדפות."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
@@ -4051,7 +4051,7 @@ msgstr "הצג את הקטע \"תיקיות\" בתפריט הניווט כדי �
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "הצג את הקטע \"תוויות\" בתפריט הניווט ואת התוויות בסרגל הצד, בתיבת הדו-שיח \"ערוך\" ובעריכה קבוצתית."
+msgstr "הצג את הקטע \"תוויות\" בתפריט הניווט ואת התוויות בסרגל הצד, בתיבת הדו-שיח \"ערוך\" ובעריכת אצוות."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
@@ -4059,7 +4059,7 @@ msgstr "הצג את הקטע \"ספרייה\" בתפריט הניווט כדי �
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "הצג את הקטגוריה \"מדיה\" בתפריט הניווט כדי לעיין בסרטונים, בתמונות חיות ובאנימציות."
+msgstr "הצג את הקטע \"מדיה\" בתפריט הניווט כדי לעיין בסרטונים, בתמונות חיות ובאנימציות."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
@@ -4067,11 +4067,11 @@ msgstr "הצג את תצוגת \"רגעים\" בתפריט הניווט, הכו�
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "הצג את הקטע \"אנשים\" כדי לעיין בתמונות ולציין את שמות האנשים המופיעים בהן."
+msgstr "הצג את הקטע \"אנשים\" כדי לעיין באנשים שזוהו בתמונות שלך ולתת להם שמות."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "הצג את תצוגת \"מקומות\" בתפריט הניווט, את המיקומים על גבי כרטיסים ואת המפות בסרגל הצדדי ובמהלך עריכת תמונות."
+msgstr "הצג את תצוגת \"מקומות\" בתפריט הניווט, את המיקומים על גבי כרטיסים ואת המפות בסרגל הצד ובמהלך עריכת תמונות."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

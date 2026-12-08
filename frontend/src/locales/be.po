@@ -492,7 +492,7 @@ msgstr "Дазволіць маштабаванне старонкі"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr "Дазволіць рэдагаванне звестак пра малюнак, такіх як загаловак, апісанне, дата і месцазнаходжанне."
+msgstr "Дазволіць рэдагаванне звестак пра малюнак, такіх як назва, апісанне, дата і месцазнаходжанне."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -4012,7 +4012,7 @@ msgstr "Паказаць усе новыя твары"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr "Паказаць звязаныя праграмы і сэрвісы для аддаленай загрузкі і сінхранізацыі ў вэб-інтэрфейсе. Адключэнне гэтай опцыі не спыняе задачы сінхранізацыі і абмену."
+msgstr "Паказваць звязаныя праграмы і сэрвісы для аддаленай загрузкі і сінхранізацыі ў вэб-інтэрфейсе. Адключэнне гэтай опцыі не спыняе задачы сінхранізацыі і абмену."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4024,7 +4024,7 @@ msgstr "Паказаць схаванае"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr "Паказваць логі і памылкі ў вэб-інтэрфейсе для маніторынгу актыўнасці і выпраўлення праблем."
+msgstr "Паказваць журналы і памылкі ў вэб-інтэрфейсе для маніторынгу актыўнасці і выпраўлення праблем."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4032,43 +4032,43 @@ msgstr "Паказваць старонку ўліковага запісу, к�
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr "Пакажыце раздзел «Альбомы» ў навігацыі, каб уручную праглядаць і арганізоўваць выявы."
+msgstr "Паказваць раздзел «Альбомы» ў навігацыі, каб уручную праглядаць і арганізоўваць выявы."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "Пакажыце від календара ў навігацыі, каб праглядаць бібліятэку па гадах і месяцах."
+msgstr "Паказваць від «Каляндар» у навігацыі, каб праглядаць бібліятэку па гадах і месяцах."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "Пакажыце раздзел «Улюбёнае» ў навігацыі і элементы кіравання для адзнакі выяў як улюбёных."
+msgstr "Паказваць раздзел «Абраныя» ў навігацыі і элементы кіравання для адзнакі выяў як абраных."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "Пакажыце раздзел «Падзялікі» ў навігацыі, каб праглядаць выявы па структуры каталогаў."
+msgstr "Паказваць раздзел «Папкі» ў навігацыі, каб праглядаць выявы па структуры каталогаў."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Паказаць раздзел «Этыкеткі» ў навігацыі і этыкеткі ў бакавой калонцы, дыялогу рэдагавання і групавым рэдагаванні."
+msgstr "Паказваць раздзел «Меткі» ў навігацыі і меткі ў бакавой панэлі, дыялогу рэдагавання і пакетным рэдагаванні."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Пакажыце раздзел «Бібліятэка» ў навігацыі для індэксацыі, кіравання і маніторынгу медыятэкі."
+msgstr "Паказваць раздзел «Бібліятэка» ў навігацыі для індэксацыі, кіравання і маніторынгу медыятэкі."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Паказаць раздзел «Медыя» ў навігацыі для прагляду відэа, жывых фотаздымкаў і анімацый."
+msgstr "Паказваць раздзел «СМІ» ў навігацыі для прагляду відэа, жывых фотаздымкаў і анімацый."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "Пакажыце від «Моманты» ў навігацыі з разумнымі альбомамі, якія групуюць фатаграфіі паводле нагоды, паездкі або месцазнаходжання."
+msgstr "Паказваць від «Моманты» ў навігацыі з разумнымі альбомамі, якія групуюць фатаграфіі паводле нагоды, паездкі або месцазнаходжання."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Пакажыце раздзел «Людзі», каб праглядаць і называць людзей, распазнаных на вашых фотаздымках."
+msgstr "Паказваць раздзел «Людзі», каб праглядаць і называць людзей, распазнаных на вашых фотаздымках."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Паказваць від «Месцы» ў навігацыі, размяшчэнні на картачках і на картах у бакавой панэлі і пры рэдагаванні фотаздымкаў."
+msgstr "Паказваць від «Месцы» ў навігацыі, месцазнаходжанні на картачках, а таксама карты ў бакавой панэлі і пры рэдагаванні фотаздымкаў."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

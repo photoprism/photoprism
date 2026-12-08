@@ -495,7 +495,7 @@ msgstr "Povolit přiblížení stránky"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr "Umožnit úpravy podrobností o obrázku, jako jsou název, popis, datum a místo pořízení."
+msgstr "Umožnit úpravy podrobností o obrázku, jako jsou titulek, popis, datum a lokalita."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -4035,11 +4035,11 @@ msgstr "Zobrazit stránku Účet, aby uživatelé mohli spravovat svůj profil a
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr "Zobrazte v navigační liště sekci „Alba“, abyste mohli ručně procházet a uspořádávat fotografie."
+msgstr "Zobrazit v navigační liště sekci „Alba“, aby bylo možné ručně procházet a uspořádávat fotografie."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "Zobrazte v navigační liště zobrazení „Kalendář“, abyste mohli procházet knihovnu podle roku a měsíce."
+msgstr "Zobrazit v navigační liště zobrazení „Kalendář“, aby bylo možné procházet knihovnu podle roku a měsíce."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
@@ -4047,27 +4047,27 @@ msgstr "Zobrazit v navigační liště sekci „Oblíbené“ a ovládací prvky
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "Zobrazte v navigační liště sekci „Složky“, abyste mohli procházet obrázky podle struktury adresářů."
+msgstr "Zobrazit v navigační liště sekci „Složky“, aby bylo možné procházet obrázky podle struktury adresářů."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Zobrazit sekci „Štítky“ v navigační liště a štítky v postranním panelu, v dialogovém okně „Upravit“ a při hromadné úpravě."
+msgstr "Zobrazit sekci „Štítky“ v navigační liště a štítky v postranním panelu, v dialogovém okně „Upravit“ a při dávkových úpravách."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Zobrazit sekci „Knihovna“ v navigačním panelu, aby bylo možné indexovat, spravovat a sledovat mediální knihovnu."
+msgstr "Zobrazit sekci „Knihovna“ v navigační liště, aby bylo možné indexovat, spravovat a sledovat mediální knihovnu."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Zobrazte v navigační liště sekci „Média“, abyste mohli procházet videa, živé fotografie a animace."
+msgstr "Zobrazit v navigační liště sekci „Média“, aby bylo možné procházet videa, živé fotografie a animace."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "V navigačním panelu zobrazte zobrazení „Momenty“ s inteligentními alby, která seskupují fotografie podle událostí, výletů nebo míst."
+msgstr "Zobrazit v navigační liště zobrazení „Okamžiky“ s inteligentními alby, která seskupují fotografie podle událostí, výletů nebo míst."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Zobrazte sekci „Lidé“, abyste mohli procházet a pojmenovávat osoby zachycené na vašich fotografiích."
+msgstr "Zobrazit sekci „Lidé“, aby bylo možné procházet a pojmenovávat osoby rozpoznané na vašich fotografiích."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
