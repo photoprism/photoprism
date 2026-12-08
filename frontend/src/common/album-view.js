@@ -72,13 +72,10 @@ export const albumCoverBlur = 8;
 // albumScrimEase lists the opacity of the scrim mask at each tenth of its fade, as --album-scrim-ease in albums.css does.
 export const albumScrimEase = [0, 0.03, 0.1, 0.21, 0.35, 0.5, 0.65, 0.79, 0.9, 0.97, 1];
 
-// albumScrimWeight returns the mask opacity at a distance into a fade of the given length, 1 for an unknown fade, and 0
-// for an unknown distance, which assumes the text sits on the unblurred cover.
+// albumScrimWeight returns the mask opacity at a distance into a fade of the given length, or 1 for an unknown fade.
 export function albumScrimWeight(distance, fade) {
   if (!(fade > 0)) {
     return 1;
-  } else if (!Number.isFinite(distance)) {
-    return 0;
   }
   const position = Math.min(1, Math.max(0, distance / fade)) * 10;
   const index = Math.min(9, Math.floor(position));
@@ -159,13 +156,11 @@ export function albumCoverBlurred(pixels, width, height, inner = { left: 0, top:
         g += rows[cell + 1] * weight;
         b += rows[cell + 2] * weight;
       }
-      // Where the blur shows only partly, the brightest unblurred pixel of the cell shows through. Deeper rows show
-      // more blur, so the larger of the blurred and the mixed value bounds every row of the text.
+      // Where the blur shows only partly, the brightest unblurred pixel of the cell shows through.
       const cell = (y * w + x) * 3;
-      const mix = (blurred, peak) => Math.round(Math.max(blurred, blurred * weight + peak * (1 - weight)));
-      result[n++] = mix(r, peaks[cell]);
-      result[n++] = mix(g, peaks[cell + 1]);
-      result[n++] = mix(b, peaks[cell + 2]);
+      result[n++] = Math.round(r * weight + peaks[cell] * (1 - weight));
+      result[n++] = Math.round(g * weight + peaks[cell + 1] * (1 - weight));
+      result[n++] = Math.round(b * weight + peaks[cell + 2] * (1 - weight));
       result[n++] = 255;
     }
   }

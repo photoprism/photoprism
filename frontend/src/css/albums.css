@@ -38,7 +38,7 @@
     text-align: start;
 }
 
-/* The black (::before) is solid behind the text and ramps out briefly; the blur (::after) fades in on its own longer curve. */
+/* The black is solid behind the text and ramps out on a long eased gradient; the blur tapers through a weaker one. */
 .album-header-copy::before,
 .album-header-copy::after,
 .album-toolbar--cover::before,
@@ -76,15 +76,18 @@
     --album-scrim-shade: var(--album-cover-shade, 0.54);
     --album-scrim-length: var(--album-caption-ramp);
     --album-scrim-solid: calc(100% - var(--album-scrim-length));
+    --album-scrim-fade: var(--album-caption-fade);
     inset: calc(-1 * var(--album-scrim-length)) 0 0;
     background: linear-gradient(to top, var(--album-scrim-ramp));
+    /* The tone sampling in common/album-view.js assumes this standard deviation (albumCoverBlur). */
+    backdrop-filter: blur(8px);
+    mask-image: linear-gradient(to bottom, var(--album-scrim-ease));
 }
 
 .album-header-copy::after {
     --album-scrim-fade: var(--album-caption-fade);
-    inset: calc(-1 * var(--album-caption-ramp)) 0 0;
-    /* The tone sampling in common/album-view.js assumes this deviation and fade (albumCoverBlur, scrimWeights). */
-    backdrop-filter: blur(8px);
+    inset: calc(-1 * var(--album-caption-ramp) - 16px) 0 0;
+    backdrop-filter: blur(3px);
     mask-image: linear-gradient(to bottom, var(--album-scrim-ease));
 }
 
@@ -270,18 +273,21 @@
     --album-scrim-shade: var(--album-toolbar-shade, 0.54);
     --album-scrim-solid: 44px;
     --album-scrim-length: var(--album-toolbar-ramp);
+    --album-scrim-fade: var(--album-toolbar-fade);
     inset: 0 0 auto;
     height: calc(var(--album-scrim-solid) + var(--album-scrim-length));
     background: linear-gradient(to bottom, var(--album-scrim-ramp));
+    /* The tone sampling in common/album-view.js assumes this standard deviation (albumCoverBlur). */
+    backdrop-filter: blur(8px);
+    mask-image: linear-gradient(to top, var(--album-scrim-ease));
 }
 
 /* Stays within the 60px below the toolbar at which it leaves cover mode, so it never blurs the pictures. */
 .album-toolbar--cover::after {
-    --album-scrim-fade: var(--album-toolbar-fade);
+    --album-scrim-fade: calc(var(--album-toolbar-fade) - 4px);
     inset: 0 0 auto;
-    height: calc(44px + var(--album-toolbar-ramp));
-    /* The tone sampling in common/album-view.js assumes this deviation and fade (albumCoverBlur, scrimWeights). */
-    backdrop-filter: blur(8px);
+    height: calc(48px + var(--album-toolbar-ramp));
+    backdrop-filter: blur(3px);
     mask-image: linear-gradient(to top, var(--album-scrim-ease));
 }
 

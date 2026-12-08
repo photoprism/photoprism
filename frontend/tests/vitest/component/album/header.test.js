@@ -220,14 +220,15 @@ describe("album cover header", () => {
   });
   it("weights the blur by the scrim masks behind the least blurred text", () => {
     const wrapper = mountHeader();
+    const styles = new Map([
+      ["copy::before", { "--album-scrim-length": "16px", "--album-scrim-fade": "112px" }],
+      ["copy", { paddingTop: "12px" }],
+      ["bar::before", { "--album-scrim-length": "16px", "--album-scrim-fade": "76px" }],
+    ]);
     const copy = wrapper.find(".album-header-copy").element;
     const bar = document.createElement("div");
-    const styles = new Map([
-      [copy, { "--album-caption-ramp": "16px", "--album-caption-fade": "112px", paddingTop: "12px" }],
-      [bar, { "--album-toolbar-ramp": "16px", "--album-toolbar-fade": "76px" }],
-    ]);
-    vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
-      const values = styles.get(element) || {};
+    vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
+      const values = styles.get(`${element === copy ? "copy" : "bar"}${pseudo || ""}`) || {};
       return { ...values, getPropertyValue: (name) => values[name] || "" };
     });
     const [caption, toolbar] = wrapper.vm.scrimWeights(bar);
