@@ -18,7 +18,7 @@ const baseFeatures = {
   albums: true,
 };
 
-function mountClipboard({ featureOverrides = {}, allowAccessAll = true, allowDelete = true, props = {} } = {}) {
+function mountClipboard({ featureOverrides = {}, allowAccessAll = true, allowDelete = true, allowManage = true, props = {} } = {}) {
   const publish = vi.fn();
   const clipboard = {
     selection: ["pt5y3865st5p3k5l", "pt5y3863oyip9a2d"],
@@ -33,6 +33,9 @@ function mountClipboard({ featureOverrides = {}, allowAccessAll = true, allowDel
     }
     if (resource === "photos" && action === "delete") {
       return allowDelete;
+    }
+    if (resource === "photos" && action === "manage") {
+      return allowManage;
     }
     return true;
   });
@@ -259,6 +262,58 @@ describe("component/photo/clipboard", () => {
       postSpy.mockRestore();
       successSpy.mockRestore();
       warnSpy.mockRestore();
+    });
+  });
+
+  describe("approve action", () => {
+    const approveButton = (wrapper) => wrapper.find(".action-approve");
+
+    it("is shown in the review", () => {
+      const { wrapper } = mountClipboard({ props: { context: "review" } });
+      expect(approveButton(wrapper).exists()).toBe(true);
+    });
+
+    it("is shown in the review while albums are disabled", () => {
+      const { wrapper } = mountClipboard({ props: { context: "review" }, featureOverrides: { albums: false } });
+      expect(approveButton(wrapper).exists()).toBe(true);
+    });
+
+    it("is not shown without permission to manage pictures", () => {
+      const { wrapper } = mountClipboard({ props: { context: "review" }, allowManage: false });
+      expect(approveButton(wrapper).exists()).toBe(false);
+    });
+
+    it("is not shown outside the review", () => {
+      const { wrapper } = mountClipboard({ props: { context: "photos" } });
+      expect(approveButton(wrapper).exists()).toBe(false);
+    });
+
+    it("approves the selection while albums are disabled", async () => {
+      const postSpy = vi.spyOn($api, "post").mockResolvedValue({ data: {} });
+      const { wrapper } = mountClipboard({ props: { context: "review" }, featureOverrides: { albums: false } });
+
+      wrapper.vm.batchApprove();
+      await flushPromises();
+
+      expect(postSpy).toHaveBeenCalledWith("batch/photos/approve", { photos: ["pt5y3865st5p3k5l", "pt5y3863oyip9a2d"] });
+      postSpy.mockRestore();
+    });
+  });
+
+  describe("album actions", () => {
+    it("are not shown while albums are disabled", () => {
+      const { wrapper } = mountClipboard({ props: { context: "review" }, featureOverrides: { albums: false } });
+      expect(wrapper.find(".action-album").exists()).toBe(false);
+    });
+
+    it("do not add pictures to an album while albums are disabled", () => {
+      const postSpy = vi.spyOn($api, "post").mockResolvedValue({ data: {} });
+      const { wrapper } = mountClipboard({ featureOverrides: { albums: false } });
+
+      wrapper.vm.addToAlbum("as6sg6bxpogaaba8");
+
+      expect(postSpy).not.toHaveBeenCalled();
+      postSpy.mockRestore();
     });
   });
 

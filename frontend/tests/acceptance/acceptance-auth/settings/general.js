@@ -1053,3 +1053,28 @@ test.meta("testID", "settings-general-017").meta({ type: "short", mode: "auth" }
     await t.expect(Selector(".input-batch-edit input[type='checkbox']").checked).ok();
   }
 );
+
+test.meta("testID", "settings-general-018").meta({ type: "short", mode: "auth" })(
+  "Common: Approve stays available in the review while Albums is off",
+  async (t) => {
+    await menu.openPage("review");
+    await photo.triggerHoverAction("nth", 0, "select");
+    await contextmenu.checkContextMenuActionAvailability("approve", true);
+    await contextmenu.checkContextMenuActionAvailability("album", true);
+    await contextmenu.clearSelection();
+
+    await menu.openPage("settings");
+    await t.click(settings.albumsCheckbox);
+    await t.eval(() => location.reload());
+    await menu.openPage("review");
+    await photo.triggerHoverAction("nth", 0, "select");
+    await contextmenu.checkContextMenuActionAvailability("approve", true);
+    await contextmenu.checkContextMenuActionAvailability("album", false);
+    await contextmenu.clearSelection();
+
+    await menu.openPage("settings");
+    await t.click(settings.albumsCheckbox);
+    await t.eval(() => location.reload());
+    await menu.checkMenuItemAvailability("albums", true);
+  }
+);

@@ -31,7 +31,7 @@
           @click.stop="dialog.share = true"
         ></v-btn>
         <v-btn
-          v-if="canManage && context === contexts.Review"
+          v-if="canApprove && context === contexts.Review"
           key="action-approve"
           :title="$gettext('Approve')"
           icon="mdi-check-bold"
@@ -203,18 +203,20 @@ export default {
     const features = this.$config.getSettings().features;
     const canEdit = this.$config.allow("photos", "update") && features.edit;
     const canDelete = this.$config.allow("photos", "delete") && features.delete;
+    const canManagePhotos = this.$config.allow("photos", "manage");
 
     return {
       contexts,
       selection: this.$clipboard.selection,
-      canTogglePrivate: this.$config.allow("photos", "manage") && features.private,
+      canTogglePrivate: canManagePhotos && features.private,
       canArchive: this.$config.allow("photos", "delete") && features.archive,
       canDelete: canDelete,
       canDeleteHidden: canDelete && !features.archive,
       canDownload: this.$config.allow("photos", "download") && features.download,
       canShare: this.$config.allow("photos", "share") && features.share,
       canServiceUpload: this.$config.feature("services") && this.$config.allow("services", "upload"),
-      canManage: this.$config.allow("photos", "manage") && features.albums,
+      canApprove: canManagePhotos,
+      canManage: canManagePhotos && features.albums,
       canEdit: canEdit,
       canBatchEdit: canEdit && this.$config.allow("photos", "access_all") && features.batchEdit,
       canEditAlbum: this.$config.allow("albums", "update") && features.albums,
@@ -237,7 +239,7 @@ export default {
       this.expanded = false;
     },
     batchApprove() {
-      if (this.busy || !this.canManage) {
+      if (this.busy || !this.canApprove) {
         return;
       }
 
