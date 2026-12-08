@@ -47,7 +47,7 @@ msgstr "%{n} GB van %{q} GB gebruik"
 msgid "%{n} Selected"
 msgstr "%{n} Geselekteer"
 
-#: src/page/albums.vue:1129
+#: src/page/albums.vue:1128
 msgid "%{n} albums found"
 msgstr "%{n} albums gevind"
 
@@ -55,7 +55,7 @@ msgstr "%{n} albums gevind"
 msgid "%{n} folders found"
 msgstr "%{n} vouers gevind"
 
-#: src/page/labels.vue:914
+#: src/page/labels.vue:913
 msgid "%{n} labels found"
 msgstr "%{n} etikette gevind"
 
@@ -63,8 +63,8 @@ msgstr "%{n} etikette gevind"
 msgid "%{n} people found"
 msgstr "%{n} mense gevind"
 
-#: src/page/album/photos.vue:395 src/page/album/photos.vue:586
-#: src/page/photos.vue:528 src/page/photos.vue:746
+#: src/page/album/photos.vue:395 src/page/album/photos.vue:585
+#: src/page/photos.vue:528 src/page/photos.vue:745
 msgid "%{n} pictures found"
 msgstr "%{n} fotos gevind"
 
@@ -397,11 +397,11 @@ msgstr "Album Rugsteun"
 msgid "Album contents cloned"
 msgstr "Albuminhoud gekloon"
 
-#: src/locales.js:477 src/page/albums.vue:1225
+#: src/locales.js:477 src/page/albums.vue:1224
 msgid "Album created"
 msgstr "Album geskep"
 
-#: src/page/album/photos.vue:687
+#: src/page/album/photos.vue:686
 msgid "Album deleted"
 msgstr "Album uitgevee"
 
@@ -490,13 +490,9 @@ msgstr "Toelaat"
 msgid "Allow Page Zoom"
 msgstr "Toelaat bladsy-zoom"
 
-#: src/page/settings/general.vue:321
-msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
-msgstr "Laat die konfigurasie en gebruik van gekoppelde programme en dienste toe vir oplaaie en sinkronisering op afstand."
-
 #: src/page/settings/general.vue:276
-msgid "Allow editing of metadata such as title, description, date, and location."
-msgstr "Laat redigering van metadata soos titel, beskrywing, datum en ligging toe."
+msgid "Allow editing of picture details such as title, description, date, and location."
+msgstr ""
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -530,7 +526,7 @@ msgstr "Laat gebruikers toe om nuwe foto's en video's deur die webkoppelvlak op 
 msgid "Allow zooming with pinch gestures on mobile devices."
 msgstr "Toelaat om in te zoem met knypgebare op mobiele toestelle."
 
-#: src/component/share/dialog.vue:106
+#: src/component/share/dialog.vue:107
 msgid "Alternatively, you can upload files directly to WebDAV servers like Nextcloud."
 msgstr "Alternatiewelik kan u lêers direk na WebDAV-bedieners soos Nextcloud oplaai."
 
@@ -548,7 +544,7 @@ msgstr "Hoogte (m)"
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
-#: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
+#: src/component/photo/view/cards.vue:231 src/component/photo/view/list.vue:82
 #: src/component/photo/view/mosaic.vue:68 src/options/options.js:381
 msgid "Animated"
 msgstr "Geanimeerde"
@@ -576,7 +572,7 @@ msgstr "Toepassings"
 
 #: src/component/photo/clipboard.vue:36
 #: src/component/photo/edit/details.vue:396
-#: src/component/photo/view/cards.vue:177
+#: src/component/photo/view/cards.vue:178
 msgid "Approve"
 msgstr "Keur goed"
 
@@ -596,7 +592,7 @@ msgid "Archive"
 msgstr "Argief"
 
 #: src/component/lightbox.vue:1779 src/component/photo/clipboard.vue:108
-#: src/component/photo/view/cards.vue:165
+#: src/component/photo/view/cards.vue:166
 msgctxt "Verb"
 msgid "Archive"
 msgstr "Argief"
@@ -790,7 +786,7 @@ msgstr "Kalender"
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
 #: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
-#: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
+#: src/component/photo/view/cards.vue:205 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "Kamera"
 
@@ -811,7 +807,7 @@ msgid "Can't load more, limit reached"
 msgstr "Kan nie meer laai nie, limiet bereik"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/albums.vue:1234 src/page/albums.vue:1250 src/page/labels.vue:615
 #: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
@@ -859,7 +855,7 @@ msgstr "Kan nie na knipbord kopieer nie"
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
 #: src/component/photo/edit/details.vue:31
-#: src/component/photo/view/cards.vue:194
+#: src/component/photo/view/cards.vue:195
 msgid "Caption"
 msgstr "Byskrif"
 
@@ -912,7 +908,7 @@ msgstr "Verander privaat vlag"
 #: src/component/label/edit/dialog.vue:109
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
-#: src/component/photo/batch-edit.vue:1471
+#: src/component/photo/batch-edit.vue:1472
 #: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
@@ -928,10 +924,10 @@ msgstr "Veranderinge kon nie gestoor word nie"
 #: src/component/user/edit/dialog.vue:459
 #: src/component/album/edit/dialog.vue:177
 #: src/component/label/edit/dialog.vue:115 src/component/lightbox.vue:3278
-#: src/component/photo/batch-edit.vue:1503
+#: src/component/photo/batch-edit.vue:1504
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
-#: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
+#: src/component/share/dialog.vue:222 src/component/share/dialog.vue:241
+#: src/locales.js:476 src/page/albums.vue:1227 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -964,7 +960,7 @@ msgstr "Maak skoon"
 
 #: src/component/meta/location/input.vue:49
 #: src/component/meta/location/input.vue:67
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 msgid "Clear"
 msgstr "Klaar"
 
@@ -1010,7 +1006,7 @@ msgstr "Kliënte"
 #: src/component/settings/passcode.vue:67
 #: src/component/settings/passcode.vue:204
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
-#: src/component/share/dialog.vue:114 src/component/update.vue:25
+#: src/component/share/dialog.vue:116 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:120
 #: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
@@ -1412,7 +1408,7 @@ msgstr "Deaktiveer interaktiewe wêreldkaarte en omgekeerde geokodering."
 msgid "Disable the Model Context Protocol (MCP) API endpoint for AI agent integrations."
 msgstr "Skakel die Model Context Protocol (MCP) API-eindpunt vir KI-agentintegrasies uit."
 
-#: src/component/photo/clipboard.vue:440
+#: src/component/photo/clipboard.vue:447
 msgid "Disabled"
 msgstr "Gestremd"
 
@@ -1482,7 +1478,7 @@ msgstr "Wys prenttitels in soekresultate."
 
 #: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
 #: src/options/options.js:389
 msgid "Document"
@@ -1539,9 +1535,9 @@ msgstr "Aflaai begin na transkodering."
 #: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:234
 #: src/component/file/clipboard.vue:138 src/component/label/clipboard.vue:149
 #: src/component/lightbox.vue:3372 src/component/people/clipboard.vue:125
-#: src/component/photo/clipboard.vue:403 src/component/photo/clipboard.vue:421
+#: src/component/photo/clipboard.vue:410 src/component/photo/clipboard.vue:428
 #: src/component/photo/edit/files.vue:531
-#: src/component/photo/view/cards.vue:449 src/component/photo/view/list.vue:284
+#: src/component/photo/view/cards.vue:454 src/component/photo/view/list.vue:285
 #: src/page/library/browse.vue:237
 msgid "Downloading…"
 msgstr "Laai tans af …"
@@ -1609,7 +1605,7 @@ msgstr "Redigeer kliënt"
 msgid "Edit Photo"
 msgstr "Redigeer foto"
 
-#: src/component/photo/batch-edit.vue:650
+#: src/component/photo/batch-edit.vue:651
 msgid "Edit Photos (%{n})"
 msgstr "Wysig foto's (%{n})"
 
@@ -1640,10 +1636,6 @@ msgstr "Aktiveer ontfoutmodus om bykomende logs te vertoon en help met foutspori
 #: src/page/settings/general.vue:231
 msgid "Enable downloading of original and sidecar files from the web interface."
 msgstr "Aktiveer die aflaai van oorspronklike en sykarlêers vanaf die webkoppelvlak."
-
-#: src/page/settings/general.vue:142
-msgid "Enable face recognition and the People view to easily find people you know."
-msgstr "Aktiveer gesigsherkenning en die Mense-aansig om maklik mense wat jy ken te vind."
 
 #: src/page/settings/advanced.vue:47
 msgid "Enable new features that may be incomplete or unstable."
@@ -1742,7 +1734,7 @@ msgstr "Eksperimentele kenmerke"
 #: src/page/admin/sessions.vue:205 src/page/admin/sessions.vue:301
 #: src/page/admin/sessions.vue:299 src/component/service/edit.vue:69
 #: src/component/settings/apps.vue:144 src/component/settings/apps.vue:302
-#: src/component/share/dialog.vue:177
+#: src/component/share/dialog.vue:185
 msgid "Expires"
 msgstr "Verval"
 
@@ -1803,7 +1795,7 @@ msgstr "Kon nie lêer skep nie. Gaan asseblief toestemmings na"
 msgid "Failed creating folder, please check permissions"
 msgstr "Kon nie vouer skep nie. Gaan asseblief toestemmings na"
 
-#: src/component/share/dialog.vue:224
+#: src/component/share/dialog.vue:232
 msgid "Failed removing link"
 msgstr "Kon nie skakel verwyder nie"
 
@@ -1847,7 +1839,7 @@ msgstr "Misluk om die bediener te herbegin"
 #: src/component/lightbox/sidebar.vue:2168
 #: src/component/lightbox/sidebar.vue:2191
 #: src/component/lightbox/sidebar.vue:2221
-#: src/component/photo/batch-edit.vue:1510
+#: src/component/photo/batch-edit.vue:1511
 msgid "Failed to save changes"
 msgstr "Kon nie veranderinge stoor nie"
 
@@ -1859,7 +1851,7 @@ msgstr "Het misluk om die gesigmerker te stoor"
 msgid "Failed to save name"
 msgstr "Het misluk om die naam te stoor"
 
-#: src/component/share/dialog.vue:198
+#: src/component/share/dialog.vue:206
 msgid "Failed updating link"
 msgstr "Kon nie skakel opdateer nie"
 
@@ -1879,7 +1871,7 @@ msgstr "Vinnig"
 #: src/component/album/edit/dialog.vue:77
 #: src/component/label/edit/dialog.vue:37
 #: src/component/people/edit/dialog.vue:52
-#: src/component/photo/batch-edit.vue:1567
+#: src/component/photo/batch-edit.vue:1568
 #: src/component/photo/edit/info.vue:159
 msgid "Favorite"
 msgstr "Gunsteling"
@@ -1918,8 +1910,8 @@ msgstr "Lêerblaaier"
 msgid "File Conversion"
 msgstr "Lêer-omskakeling"
 
-#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
-#: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:622
+#: src/component/photo/batch-edit.vue:642 src/component/photo/view/list.vue:34
 #: src/options/options.js:533
 msgid "File Name"
 msgstr "Lêernaam"
@@ -2175,7 +2167,7 @@ msgstr "As jy toegang tot jou staafprogram of toestel verloor, kan jy jou terugs
 
 #: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
-#: src/component/photo/view/cards.vue:246 src/model/file.js:205
+#: src/component/photo/view/cards.vue:247 src/model/file.js:205
 #: src/options/options.js:361
 msgid "Image"
 msgstr "Beeld"
@@ -2337,7 +2329,7 @@ msgstr "Ongeldige magtiging"
 msgid "Invalid date"
 msgstr "Ongeldige datum"
 
-#: src/component/share/dialog.vue:205 src/locales.js:465
+#: src/component/share/dialog.vue:213 src/locales.js:465
 msgid "Invalid link"
 msgstr "Ongeldige skakel"
 
@@ -2483,7 +2475,7 @@ msgstr "Regsinligting"
 #: src/component/lightbox/sidebar.vue:140
 #: src/component/meta/camera/dialog.vue:46
 #: src/component/photo/edit/details.vue:244
-#: src/component/photo/view/cards.vue:213
+#: src/component/photo/view/cards.vue:214
 msgid "Lens"
 msgstr "Lens"
 
@@ -2532,7 +2524,7 @@ msgstr "Lys Aansig"
 #: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
-#: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
+#: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
 msgstr "Leef"
@@ -2576,11 +2568,11 @@ msgstr "Plaaslike tyd"
 #: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
-#: src/component/photo/batch-edit.vue:596
+#: src/component/photo/batch-edit.vue:597
 #: src/component/photo/edit/details.vue:452
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
-#: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
+#: src/component/photo/view/cards.vue:256 src/component/photo/view/list.vue:43
 #: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "Ligging"
@@ -2855,7 +2847,7 @@ msgstr "Volgende jaar"
 
 #: src/component/people/merge/dialog.vue:19
 #: src/component/photo/archive/dialog.vue:19
-#: src/component/photo/batch-edit.vue:1139
+#: src/component/photo/batch-edit.vue:1140
 #: src/component/photo/edit/info.vue:152 src/component/photo/edit/info.vue:166
 #: src/component/photo/edit/info.vue:180 src/component/photo/edit/info.vue:194
 #: src/component/photo/edit/info.vue:208
@@ -2866,7 +2858,7 @@ msgstr "Geen"
 msgid "No albums assigned"
 msgstr "Geen albums toegeken nie"
 
-#: src/page/albums.vue:134 src/page/albums.vue:1125
+#: src/page/albums.vue:134 src/page/albums.vue:1124
 msgid "No albums found"
 msgstr "Geen albums gevind nie"
 
@@ -2883,7 +2875,7 @@ msgid "No data available"
 msgstr "Geen data beskikbaar nie"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
-#: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
+#: src/component/photo/clipboard.vue:412 src/component/photo/clipboard.vue:420
 #: src/locales.js:462
 msgid "No files available for download"
 msgstr "Geen lêers beskikbaar vir aflaai nie"
@@ -2896,7 +2888,7 @@ msgstr "Geen items gekies nie"
 msgid "No labels assigned"
 msgstr "Geen etikette toegeken nie"
 
-#: src/page/labels.vue:54 src/page/labels.vue:910
+#: src/page/labels.vue:54 src/page/labels.vue:909
 msgid "No labels found"
 msgstr "Geen etikette gevind nie"
 
@@ -2920,8 +2912,8 @@ msgstr "Geen mense gevind nie"
 
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
-#: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
+#: src/page/album/photos.vue:581 src/page/library/browse.vue:31
+#: src/page/photos.vue:741 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "Geen foto's gevind nie"
 
@@ -3068,7 +3060,7 @@ msgstr "Op-aanvraag generering van duimnaels kan hoë SVE en geheuegebruik veroo
 msgid "Once a week"
 msgstr "Een keer 'n week"
 
-#: src/page/albums.vue:1127
+#: src/page/albums.vue:1126
 msgid "One album found"
 msgstr "Een album gevind"
 
@@ -3088,7 +3080,7 @@ msgstr "Een lêer gevind"
 msgid "One folder found"
 msgstr "Een vouer gevind"
 
-#: src/page/labels.vue:912
+#: src/page/labels.vue:911
 msgid "One label found"
 msgstr "Een etiket gevind"
 
@@ -3096,7 +3088,7 @@ msgstr "Een etiket gevind"
 msgid "One person found"
 msgstr "Een persoon gevind"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:744
+#: src/page/album/photos.vue:583 src/page/photos.vue:743
 msgid "One picture found"
 msgstr "Een foto gevind"
 
@@ -3191,7 +3183,7 @@ msgstr "Bladsye"
 msgid "Pagination Navigation"
 msgstr "Paginering navigasie"
 
-#: src/component/photo/batch-edit.vue:1569
+#: src/component/photo/batch-edit.vue:1570
 #: src/component/photo/edit/info.vue:201
 msgid "Panorama"
 msgstr "Panorama"
@@ -3245,7 +3237,7 @@ msgstr "Mense"
 msgid "People you share a link with will be able to view public contents."
 msgstr "Mense met wie jy 'n skakel deel, sal publieke inhoud kan bekyk."
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
+#: src/component/photo/clipboard.vue:311 src/component/photo/toolbar.vue:574
 #: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "Permanent uitgevee"
@@ -3299,8 +3291,8 @@ msgstr "PhotoPrism+ Lidmaatskap"
 msgid "Photos"
 msgstr "Foto's"
 
-#: src/component/photo/batch-edit.vue:615
-#: src/component/photo/batch-edit.vue:635
+#: src/component/photo/batch-edit.vue:616
+#: src/component/photo/batch-edit.vue:636
 msgid "Picture"
 msgstr "Prentjie"
 
@@ -3442,7 +3434,7 @@ msgstr "Primêr"
 
 #: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
-#: src/component/photo/batch-edit.vue:1568
+#: src/component/photo/batch-edit.vue:1569
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "Privaat"
@@ -3749,7 +3741,7 @@ msgstr "Stoor"
 msgid "Save changes"
 msgstr "Stoor veranderinge"
 
-#: src/component/photo/batch-edit.vue:1566
+#: src/component/photo/batch-edit.vue:1567
 #: src/component/photo/edit/info.vue:187
 msgid "Scan"
 msgstr "Skandeer"
@@ -3883,11 +3875,11 @@ msgstr "Seleksie"
 msgid "Selection added to %s"
 msgstr "Seleksie bygevoeg na %s"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:512
+#: src/component/photo/clipboard.vue:256 src/locales.js:512
 msgid "Selection approved"
 msgstr "Seleksie goedgekeur"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:513
+#: src/component/photo/clipboard.vue:287 src/locales.js:513
 msgid "Selection archived"
 msgstr "Seleksie geargiveer"
 
@@ -3899,7 +3891,7 @@ msgstr "Seleksie gemerk as privaat"
 msgid "Selection not found"
 msgstr "Seleksie nie gevind nie"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:514
+#: src/component/photo/clipboard.vue:326 src/locales.js:514
 msgid "Selection restored"
 msgstr "Seleksie herstel"
 
@@ -4018,6 +4010,10 @@ msgstr "Wys titels"
 msgid "Show all new faces"
 msgstr "Wys alle nuwe gesigte"
 
+#: src/page/settings/general.vue:321
+msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
+msgstr ""
+
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
 msgstr "Wys gesigsmerkers"
@@ -4027,48 +4023,52 @@ msgid "Show hidden"
 msgstr "Wys versteek"
 
 #: src/page/settings/general.vue:395
-msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
-msgstr "Wys logboeke in die webkoppelvlak om aktiwiteit te monitor en probleme op te los."
-
-#: src/page/settings/general.vue:172
-msgid "Show smart albums that group pictures by occasion, trip, or location."
-msgstr "Wys slim albums wat foto's volgens geleentheid, reis of ligging groepeer."
+msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
+msgstr ""
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
 msgstr "Wys die Rekeningbladsy sodat gebruikers hul profiel en sekuriteitsinstellings kan bestuur."
 
 #: src/page/settings/general.vue:82
-msgid "Show the Albums section to manually browse and organize pictures."
-msgstr "Wys die Albums-afdeling om handmatig deur beelde te blaai en dit te organiseer."
+msgid "Show the Albums section in the navigation to manually browse and organize pictures."
+msgstr ""
 
 #: src/page/settings/general.vue:157
-msgid "Show the Calendar view to browse the library by year and month."
-msgstr "Wys die Kalender-aansig om die biblioteek volgens jaar en maand te blaai."
+msgid "Show the Calendar view in the navigation to browse the library by year and month."
+msgstr ""
 
 #: src/page/settings/general.vue:97
-msgid "Show the Favorites section to quickly access your starred pictures."
-msgstr "Wys die gunstelingafdeling om vinnig toegang tot jou beelde met 'n sterretjie te kry."
+msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
+msgstr ""
 
 #: src/page/settings/general.vue:112
-msgid "Show the Folders section to browse pictures by directory structure."
-msgstr "Wys die vouersafdeling om beelde volgens die gidsstruktuur te blaai."
+msgid "Show the Folders section in the navigation to browse pictures by directory structure."
+msgstr ""
 
 #: src/page/settings/general.vue:187
-msgid "Show the Labels section to view and manage AI-generated labels."
-msgstr "Wys die Etikette-afdeling om KI-gegenereerde etikette te sien en te bestuur."
+msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
+msgstr ""
 
 #: src/page/settings/general.vue:365
-msgid "Show the Library section to index, manage, and monitor the media library."
-msgstr "Wys die Biblioteek-afdeling om die mediabiblioteek te indekseer, te bestuur en te monitor."
+msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
+msgstr ""
 
 #: src/page/settings/general.vue:127
-msgid "Show the Media section to browse videos, live photos, and animations."
-msgstr "Wys die Media-afdeling om video's, lewende foto's en animasies te blaai."
+msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
+msgstr ""
+
+#: src/page/settings/general.vue:172
+msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
+msgstr ""
+
+#: src/page/settings/general.vue:142
+msgid "Show the People section to browse and name the people recognized in your pictures."
+msgstr ""
 
 #: src/page/settings/general.vue:425
-msgid "Show the Places view with interactive maps so you can browse photos by location."
-msgstr "Wys die Plekke-aansig met interaktiewe kaarte sodat jy foto's volgens ligging kan blaai."
+msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
+msgstr ""
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
@@ -4126,7 +4126,7 @@ msgid "Some albums could not be created. Please edit the names and try again."
 msgstr "Sommige albums kon nie geskep word nie. Wysig asseblief die name en probeer weer."
 
 #: src/component/file/clipboard.vue:124 src/component/label/clipboard.vue:115
-#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:348
+#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:355
 msgid "Some albums could not be updated"
 msgstr "Sommige albums kon nie opgedateer word nie"
 
@@ -4284,7 +4284,7 @@ msgid "Sync raw and video files"
 msgstr "Sinkroniseer rou- en videolêers"
 
 #: src/component/lightbox/sidebar.vue:98 src/component/photo/edit/info.vue:91
-#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:199
+#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:200
 #: src/component/photo/view/list.vue:37
 msgid "Taken"
 msgstr "Geneem"
@@ -4447,7 +4447,7 @@ msgstr "Teken"
 msgid "Token Limit"
 msgstr "Tokenlimiet"
 
-#: src/component/upload/dialog.vue:410
+#: src/component/upload/dialog.vue:406
 msgid "Too many files selected"
 msgstr "Te veel lêers gekies"
 
@@ -4500,7 +4500,7 @@ msgstr "Ongemagtig"
 #: src/component/lightbox/sidebar/toolbar.vue:11
 #: src/component/meta/location/input.vue:40
 #: src/component/meta/location/input.vue:58
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 #: src/component/photo/edit/people.vue:43
 msgid "Undo"
 msgstr "Ontdoen"
@@ -4638,7 +4638,7 @@ msgstr "Oplaai pad"
 msgid "Upload YAML sidecar files"
 msgstr "Laai YAML-syspanlêers op"
 
-#: src/component/upload/dialog.vue:521
+#: src/component/upload/dialog.vue:517
 msgid "Upload complete"
 msgstr "Oplaai voltooi"
 
@@ -4646,8 +4646,8 @@ msgstr "Oplaai voltooi"
 msgid "Upload complete. Indexing…"
 msgstr "Oplaai voltooi. Indekseer tans …"
 
-#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:491
-#: src/component/upload/dialog.vue:538 src/locales.js:450
+#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:487
+#: src/component/upload/dialog.vue:534 src/locales.js:450
 msgid "Upload failed"
 msgstr "Oplegging misluk"
 
@@ -4675,8 +4675,8 @@ msgstr "Oplaai na %s het misluk"
 msgid "Uploading %{n} of %{t}…"
 msgstr "Laai tans %{n} van %{t} op…"
 
-#: src/component/upload/dialog.vue:287 src/component/upload/dialog.vue:295
-#: src/component/upload/dialog.vue:443
+#: src/component/upload/dialog.vue:283 src/component/upload/dialog.vue:291
+#: src/component/upload/dialog.vue:439
 msgid "Uploading photos…"
 msgstr "Laai tans foto's op …"
 
@@ -4744,7 +4744,7 @@ msgstr "Gebruikers"
 
 #: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:69 src/options/options.js:385
 msgid "Vector"
 msgstr "Vektor"
@@ -4773,7 +4773,7 @@ msgstr "Weergawe"
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
-#: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
+#: src/component/photo/view/cards.vue:221 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
 #: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:373
 msgid "Video"
@@ -4868,7 +4868,7 @@ msgstr "Web aanmeld"
 msgid "WebDAV"
 msgstr "WebDAV"
 
-#: src/component/service/upload.vue:16 src/component/share/dialog.vue:111
+#: src/component/service/upload.vue:16 src/component/share/dialog.vue:113
 msgid "WebDAV Upload"
 msgstr "WebDAV oplaai"
 
@@ -4906,7 +4906,7 @@ msgstr "Geel"
 
 #: src/component/confirm/dialog.vue:26 src/component/people/merge/dialog.vue:22
 #: src/component/photo/archive/dialog.vue:22
-#: src/component/photo/batch-edit.vue:1138
+#: src/component/photo/batch-edit.vue:1139
 #: src/component/photo/clipboard.vue:156 src/component/photo/edit/files.vue:197
 #: src/component/photo/edit/files.vue:229
 #: src/component/photo/edit/files.vue:237
@@ -5027,7 +5027,7 @@ msgstr "opsioneel"
 msgid "or"
 msgstr "of"
 
-#: src/component/photo/clipboard.vue:360
+#: src/component/photo/clipboard.vue:367
 msgid "remove failed: unknown album"
 msgstr "verwyder misluk: onbekende album"
 
@@ -5062,6 +5062,45 @@ msgstr "{0} gekies"
 #: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} van {2}"
+
+#~ msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
+#~ msgstr "Laat die konfigurasie en gebruik van gekoppelde programme en dienste toe vir oplaaie en sinkronisering op afstand."
+
+#~ msgid "Allow editing of metadata such as title, description, date, and location."
+#~ msgstr "Laat redigering van metadata soos titel, beskrywing, datum en ligging toe."
+
+#~ msgid "Enable face recognition and the People view to easily find people you know."
+#~ msgstr "Aktiveer gesigsherkenning en die Mense-aansig om maklik mense wat jy ken te vind."
+
+#~ msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
+#~ msgstr "Wys logboeke in die webkoppelvlak om aktiwiteit te monitor en probleme op te los."
+
+#~ msgid "Show smart albums that group pictures by occasion, trip, or location."
+#~ msgstr "Wys slim albums wat foto's volgens geleentheid, reis of ligging groepeer."
+
+#~ msgid "Show the Albums section to manually browse and organize pictures."
+#~ msgstr "Wys die Albums-afdeling om handmatig deur beelde te blaai en dit te organiseer."
+
+#~ msgid "Show the Calendar view to browse the library by year and month."
+#~ msgstr "Wys die Kalender-aansig om die biblioteek volgens jaar en maand te blaai."
+
+#~ msgid "Show the Favorites section to quickly access your starred pictures."
+#~ msgstr "Wys die gunstelingafdeling om vinnig toegang tot jou beelde met 'n sterretjie te kry."
+
+#~ msgid "Show the Folders section to browse pictures by directory structure."
+#~ msgstr "Wys die vouersafdeling om beelde volgens die gidsstruktuur te blaai."
+
+#~ msgid "Show the Labels section to view and manage AI-generated labels."
+#~ msgstr "Wys die Etikette-afdeling om KI-gegenereerde etikette te sien en te bestuur."
+
+#~ msgid "Show the Library section to index, manage, and monitor the media library."
+#~ msgstr "Wys die Biblioteek-afdeling om die mediabiblioteek te indekseer, te bestuur en te monitor."
+
+#~ msgid "Show the Media section to browse videos, live photos, and animations."
+#~ msgstr "Wys die Media-afdeling om video's, lewende foto's en animasies te blaai."
+
+#~ msgid "Show the Places view with interactive maps so you can browse photos by location."
+#~ msgstr "Wys die Plekke-aansig met interaktiewe kaarte sodat jy foto's volgens ligging kan blaai."
 
 #~ msgid "Search and view your photos"
 #~ msgstr "Soek en besigtig jou foto's"

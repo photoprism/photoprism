@@ -47,7 +47,7 @@ msgstr "%{n} GB trong số %{q} GB đã sử dụng"
 msgid "%{n} Selected"
 msgstr "%{n} Đã chọn"
 
-#: src/page/albums.vue:1129
+#: src/page/albums.vue:1128
 msgid "%{n} albums found"
 msgstr "Đã tìm thấy %{n} album"
 
@@ -55,7 +55,7 @@ msgstr "Đã tìm thấy %{n} album"
 msgid "%{n} folders found"
 msgstr "Đã tìm thấy %{n} thư mục"
 
-#: src/page/labels.vue:914
+#: src/page/labels.vue:913
 msgid "%{n} labels found"
 msgstr "Đã tìm thấy %{n} nhãn"
 
@@ -63,8 +63,8 @@ msgstr "Đã tìm thấy %{n} nhãn"
 msgid "%{n} people found"
 msgstr "Đã tìm thấy %{n} người"
 
-#: src/page/album/photos.vue:395 src/page/album/photos.vue:586
-#: src/page/photos.vue:528 src/page/photos.vue:746
+#: src/page/album/photos.vue:395 src/page/album/photos.vue:585
+#: src/page/photos.vue:528 src/page/photos.vue:745
 msgid "%{n} pictures found"
 msgstr "Đã tìm thấy %{n} ảnh"
 
@@ -397,11 +397,11 @@ msgstr "Sao lưu album"
 msgid "Album contents cloned"
 msgstr "Nội dung album được sao chép"
 
-#: src/locales.js:477 src/page/albums.vue:1225
+#: src/locales.js:477 src/page/albums.vue:1224
 msgid "Album created"
 msgstr "Đã tạo album"
 
-#: src/page/album/photos.vue:687
+#: src/page/album/photos.vue:686
 msgid "Album deleted"
 msgstr "Album đã xóa"
 
@@ -490,13 +490,9 @@ msgstr "Cho phép"
 msgid "Allow Page Zoom"
 msgstr "Cho phép thu phóng trang"
 
-#: src/page/settings/general.vue:321
-msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
-msgstr "Cho phép cấu hình và sử dụng các ứng dụng và dịch vụ kết nối để tải lên từ xa và đồng bộ hóa."
-
 #: src/page/settings/general.vue:276
-msgid "Allow editing of metadata such as title, description, date, and location."
-msgstr "Cho phép chỉnh sửa metadata như tiêu đề, mô tả, ngày tháng và vị trí."
+msgid "Allow editing of picture details such as title, description, date, and location."
+msgstr ""
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -530,7 +526,7 @@ msgstr "Cho phép cậu tải lên hình ảnh và video mới thông qua giao d
 msgid "Allow zooming with pinch gestures on mobile devices."
 msgstr "Cho phép phóng to/thu nhỏ bằng cử chỉ chụm ngón tay trên thiết bị di động."
 
-#: src/component/share/dialog.vue:106
+#: src/component/share/dialog.vue:107
 msgid "Alternatively, you can upload files directly to WebDAV servers like Nextcloud."
 msgstr "Ngoài ra, bạn có thể tải tệp trực tiếp lên máy chủ WebDAV như Nextcloud."
 
@@ -548,7 +544,7 @@ msgstr "Độ cao (m)"
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
-#: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
+#: src/component/photo/view/cards.vue:231 src/component/photo/view/list.vue:82
 #: src/component/photo/view/mosaic.vue:68 src/options/options.js:381
 msgid "Animated"
 msgstr "hoạt hình"
@@ -576,7 +572,7 @@ msgstr "Ứng dụng"
 
 #: src/component/photo/clipboard.vue:36
 #: src/component/photo/edit/details.vue:396
-#: src/component/photo/view/cards.vue:177
+#: src/component/photo/view/cards.vue:178
 msgid "Approve"
 msgstr "Chấp thuận"
 
@@ -596,7 +592,7 @@ msgid "Archive"
 msgstr "Lưu trữ"
 
 #: src/component/lightbox.vue:1779 src/component/photo/clipboard.vue:108
-#: src/component/photo/view/cards.vue:165
+#: src/component/photo/view/cards.vue:166
 msgctxt "Verb"
 msgid "Archive"
 msgstr "Lưu trữ"
@@ -790,7 +786,7 @@ msgstr "Lịch"
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
 #: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
-#: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
+#: src/component/photo/view/cards.vue:205 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "Máy ảnh"
 
@@ -811,7 +807,7 @@ msgid "Can't load more, limit reached"
 msgstr "Không thể tải thêm, đã đạt đến giới hạn"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/albums.vue:1234 src/page/albums.vue:1250 src/page/labels.vue:615
 #: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
@@ -859,7 +855,7 @@ msgstr "Không thể sao chép vào clipboard"
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
 #: src/component/photo/edit/details.vue:31
-#: src/component/photo/view/cards.vue:194
+#: src/component/photo/view/cards.vue:195
 msgid "Caption"
 msgstr "Đầu đề"
 
@@ -912,7 +908,7 @@ msgstr "Thay đổi cờ riêng tư"
 #: src/component/label/edit/dialog.vue:109
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
-#: src/component/photo/batch-edit.vue:1471
+#: src/component/photo/batch-edit.vue:1472
 #: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
@@ -928,10 +924,10 @@ msgstr "Không thể lưu các thay đổi"
 #: src/component/user/edit/dialog.vue:459
 #: src/component/album/edit/dialog.vue:177
 #: src/component/label/edit/dialog.vue:115 src/component/lightbox.vue:3278
-#: src/component/photo/batch-edit.vue:1503
+#: src/component/photo/batch-edit.vue:1504
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
-#: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
+#: src/component/share/dialog.vue:222 src/component/share/dialog.vue:241
+#: src/locales.js:476 src/page/albums.vue:1227 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -964,7 +960,7 @@ msgstr "Dọn dẹp"
 
 #: src/component/meta/location/input.vue:49
 #: src/component/meta/location/input.vue:67
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 msgid "Clear"
 msgstr "Xóa"
 
@@ -1010,7 +1006,7 @@ msgstr "Ứng dụng khách"
 #: src/component/settings/passcode.vue:67
 #: src/component/settings/passcode.vue:204
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
-#: src/component/share/dialog.vue:114 src/component/update.vue:25
+#: src/component/share/dialog.vue:116 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:120
 #: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
@@ -1412,7 +1408,7 @@ msgstr "Vô hiệu hóa bản đồ thế giới tương tác và mã hóa đị
 msgid "Disable the Model Context Protocol (MCP) API endpoint for AI agent integrations."
 msgstr "Tắt điểm cuối API của Giao thức Bối cảnh Mô hình (MCP) cho các tích hợp với tác nhân AI."
 
-#: src/component/photo/clipboard.vue:440
+#: src/component/photo/clipboard.vue:447
 msgid "Disabled"
 msgstr "Người khuyết tật"
 
@@ -1482,7 +1478,7 @@ msgstr "Hiển thị tiêu đề hình ảnh trong kết quả tìm kiếm."
 
 #: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
 #: src/options/options.js:389
 msgid "Document"
@@ -1539,9 +1535,9 @@ msgstr "Quá trình tải xuống sẽ bắt đầu sau khi chuyển mã xong."
 #: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:234
 #: src/component/file/clipboard.vue:138 src/component/label/clipboard.vue:149
 #: src/component/lightbox.vue:3372 src/component/people/clipboard.vue:125
-#: src/component/photo/clipboard.vue:403 src/component/photo/clipboard.vue:421
+#: src/component/photo/clipboard.vue:410 src/component/photo/clipboard.vue:428
 #: src/component/photo/edit/files.vue:531
-#: src/component/photo/view/cards.vue:449 src/component/photo/view/list.vue:284
+#: src/component/photo/view/cards.vue:454 src/component/photo/view/list.vue:285
 #: src/page/library/browse.vue:237
 msgid "Downloading…"
 msgstr "Đang tải xuống…"
@@ -1609,7 +1605,7 @@ msgstr "Chỉnh sửa ứng dụng khách"
 msgid "Edit Photo"
 msgstr "Chỉnh sửa hình ảnh"
 
-#: src/component/photo/batch-edit.vue:650
+#: src/component/photo/batch-edit.vue:651
 msgid "Edit Photos (%{n})"
 msgstr "Chỉnh sửa ảnh (%{n})"
 
@@ -1640,10 +1636,6 @@ msgstr "Bật chế độ gỡ lỗi để hiển thị nhật ký bổ sung và
 #: src/page/settings/general.vue:231
 msgid "Enable downloading of original and sidecar files from the web interface."
 msgstr "Cho phép tải xuống các tệp gốc và tệp phụ từ giao diện web."
-
-#: src/page/settings/general.vue:142
-msgid "Enable face recognition and the People view to easily find people you know."
-msgstr "Bật tính năng nhận diện khuôn mặt và chế độ xem Người để dễ dàng tìm kiếm những người cậu quen biết."
 
 #: src/page/settings/advanced.vue:47
 msgid "Enable new features that may be incomplete or unstable."
@@ -1742,7 +1734,7 @@ msgstr "Tính năng thử nghiệm"
 #: src/page/admin/sessions.vue:205 src/page/admin/sessions.vue:301
 #: src/page/admin/sessions.vue:299 src/component/service/edit.vue:69
 #: src/component/settings/apps.vue:144 src/component/settings/apps.vue:302
-#: src/component/share/dialog.vue:177
+#: src/component/share/dialog.vue:185
 msgid "Expires"
 msgstr "Hết hạn"
 
@@ -1803,7 +1795,7 @@ msgstr "Không tạo được tệp, vui lòng kiểm tra quyền"
 msgid "Failed creating folder, please check permissions"
 msgstr "Không tạo được thư mục, vui lòng kiểm tra quyền"
 
-#: src/component/share/dialog.vue:224
+#: src/component/share/dialog.vue:232
 msgid "Failed removing link"
 msgstr "Xóa liên kết không thành công"
 
@@ -1847,7 +1839,7 @@ msgstr "Không thể khởi động lại máy chủ"
 #: src/component/lightbox/sidebar.vue:2168
 #: src/component/lightbox/sidebar.vue:2191
 #: src/component/lightbox/sidebar.vue:2221
-#: src/component/photo/batch-edit.vue:1510
+#: src/component/photo/batch-edit.vue:1511
 msgid "Failed to save changes"
 msgstr "Không thể lưu các thay đổi"
 
@@ -1859,7 +1851,7 @@ msgstr "Không lưu được điểm đánh dấu khuôn mặt"
 msgid "Failed to save name"
 msgstr "Không lưu được tên"
 
-#: src/component/share/dialog.vue:198
+#: src/component/share/dialog.vue:206
 msgid "Failed updating link"
 msgstr "Liên kết cập nhật không thành công"
 
@@ -1879,7 +1871,7 @@ msgstr "Nhanh"
 #: src/component/album/edit/dialog.vue:77
 #: src/component/label/edit/dialog.vue:37
 #: src/component/people/edit/dialog.vue:52
-#: src/component/photo/batch-edit.vue:1567
+#: src/component/photo/batch-edit.vue:1568
 #: src/component/photo/edit/info.vue:159
 msgid "Favorite"
 msgstr "Yêu thích"
@@ -1918,8 +1910,8 @@ msgstr "Trình duyệt tệp"
 msgid "File Conversion"
 msgstr "Chuyển đổi tập tin"
 
-#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
-#: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:622
+#: src/component/photo/batch-edit.vue:642 src/component/photo/view/list.vue:34
 #: src/options/options.js:533
 msgid "File Name"
 msgstr "Tên tệp"
@@ -2175,7 +2167,7 @@ msgstr "Nếu mất quyền truy cập vào ứng dụng hoặc thiết bị xá
 
 #: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
-#: src/component/photo/view/cards.vue:246 src/model/file.js:205
+#: src/component/photo/view/cards.vue:247 src/model/file.js:205
 #: src/options/options.js:361
 msgid "Image"
 msgstr "Hình ảnh"
@@ -2337,7 +2329,7 @@ msgstr "Thông tin không hợp lệ"
 msgid "Invalid date"
 msgstr "Ngày không hợp lệ"
 
-#: src/component/share/dialog.vue:205 src/locales.js:465
+#: src/component/share/dialog.vue:213 src/locales.js:465
 msgid "Invalid link"
 msgstr "Liên kết không hợp lệ"
 
@@ -2483,7 +2475,7 @@ msgstr "Thông tin hợp pháp"
 #: src/component/lightbox/sidebar.vue:140
 #: src/component/meta/camera/dialog.vue:46
 #: src/component/photo/edit/details.vue:244
-#: src/component/photo/view/cards.vue:213
+#: src/component/photo/view/cards.vue:214
 msgid "Lens"
 msgstr "Ống kính"
 
@@ -2532,7 +2524,7 @@ msgstr "Xem danh sách"
 #: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
-#: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
+#: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
 msgstr "Sống"
@@ -2576,11 +2568,11 @@ msgstr "Giờ địa phương"
 #: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
-#: src/component/photo/batch-edit.vue:596
+#: src/component/photo/batch-edit.vue:597
 #: src/component/photo/edit/details.vue:452
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
-#: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
+#: src/component/photo/view/cards.vue:256 src/component/photo/view/list.vue:43
 #: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "Vị trí"
@@ -2855,7 +2847,7 @@ msgstr "Năm sau"
 
 #: src/component/people/merge/dialog.vue:19
 #: src/component/photo/archive/dialog.vue:19
-#: src/component/photo/batch-edit.vue:1139
+#: src/component/photo/batch-edit.vue:1140
 #: src/component/photo/edit/info.vue:152 src/component/photo/edit/info.vue:166
 #: src/component/photo/edit/info.vue:180 src/component/photo/edit/info.vue:194
 #: src/component/photo/edit/info.vue:208
@@ -2866,7 +2858,7 @@ msgstr "KHÔNG"
 msgid "No albums assigned"
 msgstr "Không có album nào được gán"
 
-#: src/page/albums.vue:134 src/page/albums.vue:1125
+#: src/page/albums.vue:134 src/page/albums.vue:1124
 msgid "No albums found"
 msgstr "Không tìm thấy album nào"
 
@@ -2883,7 +2875,7 @@ msgid "No data available"
 msgstr "Không có dữ liệu có sẵn"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
-#: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
+#: src/component/photo/clipboard.vue:412 src/component/photo/clipboard.vue:420
 #: src/locales.js:462
 msgid "No files available for download"
 msgstr "Không có tập tin nào để tải xuống"
@@ -2896,7 +2888,7 @@ msgstr "Không có mục nào được chọn"
 msgid "No labels assigned"
 msgstr "Không có nhãn nào được gán"
 
-#: src/page/labels.vue:54 src/page/labels.vue:910
+#: src/page/labels.vue:54 src/page/labels.vue:909
 msgid "No labels found"
 msgstr "Không tìm thấy nhãn"
 
@@ -2920,8 +2912,8 @@ msgstr "Không tìm thấy người nào"
 
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
-#: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
+#: src/page/album/photos.vue:581 src/page/library/browse.vue:31
+#: src/page/photos.vue:741 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "Không tìm thấy hình ảnh nào"
 
@@ -3068,7 +3060,7 @@ msgstr "Việc tạo hình thu nhỏ theo yêu cầu có thể gây ra mức s�
 msgid "Once a week"
 msgstr "Mỗi tuần một lần"
 
-#: src/page/albums.vue:1127
+#: src/page/albums.vue:1126
 msgid "One album found"
 msgstr "Đã tìm thấy một album"
 
@@ -3088,7 +3080,7 @@ msgstr "Đã tìm thấy một tập tin"
 msgid "One folder found"
 msgstr "Đã tìm thấy một thư mục"
 
-#: src/page/labels.vue:912
+#: src/page/labels.vue:911
 msgid "One label found"
 msgstr "Đã tìm thấy một nhãn"
 
@@ -3096,7 +3088,7 @@ msgstr "Đã tìm thấy một nhãn"
 msgid "One person found"
 msgstr "Một người được tìm thấy"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:744
+#: src/page/album/photos.vue:583 src/page/photos.vue:743
 msgid "One picture found"
 msgstr "Một hình ảnh được tìm thấy"
 
@@ -3191,7 +3183,7 @@ msgstr "Trang"
 msgid "Pagination Navigation"
 msgstr "Phân trang Điều hướng"
 
-#: src/component/photo/batch-edit.vue:1569
+#: src/component/photo/batch-edit.vue:1570
 #: src/component/photo/edit/info.vue:201
 msgid "Panorama"
 msgstr "Toàn cảnh"
@@ -3245,7 +3237,7 @@ msgstr "Mọi người"
 msgid "People you share a link with will be able to view public contents."
 msgstr "Những người được bạn chia sẻ liên kết sẽ có thể xem nội dung công khai."
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
+#: src/component/photo/clipboard.vue:311 src/component/photo/toolbar.vue:574
 #: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "Đã xóa vĩnh viễn"
@@ -3299,8 +3291,8 @@ msgstr "PhotoPrism+ Tư cách thành viên"
 msgid "Photos"
 msgstr "Ảnh"
 
-#: src/component/photo/batch-edit.vue:615
-#: src/component/photo/batch-edit.vue:635
+#: src/component/photo/batch-edit.vue:616
+#: src/component/photo/batch-edit.vue:636
 msgid "Picture"
 msgstr "Hình ảnh"
 
@@ -3442,7 +3434,7 @@ msgstr "Sơ đẳng"
 
 #: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
-#: src/component/photo/batch-edit.vue:1568
+#: src/component/photo/batch-edit.vue:1569
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "Riêng tư"
@@ -3749,7 +3741,7 @@ msgstr "Lưu"
 msgid "Save changes"
 msgstr "Lưu thay đổi"
 
-#: src/component/photo/batch-edit.vue:1566
+#: src/component/photo/batch-edit.vue:1567
 #: src/component/photo/edit/info.vue:187
 msgid "Scan"
 msgstr "Quét"
@@ -3883,11 +3875,11 @@ msgstr "Lựa chọn"
 msgid "Selection added to %s"
 msgstr "Đã thêm lựa chọn vào %s"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:512
+#: src/component/photo/clipboard.vue:256 src/locales.js:512
 msgid "Selection approved"
 msgstr "Lựa chọn đã được phê duyệt"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:513
+#: src/component/photo/clipboard.vue:287 src/locales.js:513
 msgid "Selection archived"
 msgstr "Đã lưu trữ lựa chọn"
 
@@ -3899,7 +3891,7 @@ msgstr "Lựa chọn được đánh dấu là riêng tư"
 msgid "Selection not found"
 msgstr "Không tìm thấy lựa chọn"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:514
+#: src/component/photo/clipboard.vue:326 src/locales.js:514
 msgid "Selection restored"
 msgstr "Đã khôi phục lựa chọn"
 
@@ -4018,6 +4010,10 @@ msgstr "Hiển thị tiêu đề"
 msgid "Show all new faces"
 msgstr "Hiển thị tất cả các khuôn mặt mới"
 
+#: src/page/settings/general.vue:321
+msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
+msgstr ""
+
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
 msgstr "Hiển thị các điểm đánh dấu trên khuôn mặt"
@@ -4027,48 +4023,52 @@ msgid "Show hidden"
 msgstr "Hiển thị ẩn"
 
 #: src/page/settings/general.vue:395
-msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
-msgstr "Hiển thị nhật ký trong giao diện web để theo dõi hoạt động và khắc phục sự cố."
-
-#: src/page/settings/general.vue:172
-msgid "Show smart albums that group pictures by occasion, trip, or location."
-msgstr "Hiển thị các album thông minh nhóm ảnh theo sự kiện, chuyến đi hoặc vị trí."
+msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
+msgstr ""
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
 msgstr "Hiển thị trang Tài khoản để cậu có thể quản lý hồ sơ và cài đặt bảo mật của mình."
 
 #: src/page/settings/general.vue:82
-msgid "Show the Albums section to manually browse and organize pictures."
-msgstr "Hiển thị phần “Album” để cậu có thể duyệt và sắp xếp ảnh theo cách thủ công."
+msgid "Show the Albums section in the navigation to manually browse and organize pictures."
+msgstr ""
 
 #: src/page/settings/general.vue:157
-msgid "Show the Calendar view to browse the library by year and month."
-msgstr "Hiển thị chế độ xem Lịch để duyệt thư viện theo năm và tháng."
+msgid "Show the Calendar view in the navigation to browse the library by year and month."
+msgstr ""
 
 #: src/page/settings/general.vue:97
-msgid "Show the Favorites section to quickly access your starred pictures."
-msgstr "Hiển thị phần “Yêu thích” để truy cập nhanh vào những bức ảnh cậu đã đánh dấu sao."
+msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
+msgstr ""
 
 #: src/page/settings/general.vue:112
-msgid "Show the Folders section to browse pictures by directory structure."
-msgstr "Hiển thị phần “Thư mục” để duyệt ảnh theo cấu trúc thư mục."
+msgid "Show the Folders section in the navigation to browse pictures by directory structure."
+msgstr ""
 
 #: src/page/settings/general.vue:187
-msgid "Show the Labels section to view and manage AI-generated labels."
-msgstr "Hiển thị phần Nhãn để xem và quản lý các nhãn do AI tạo ra."
+msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
+msgstr ""
 
 #: src/page/settings/general.vue:365
-msgid "Show the Library section to index, manage, and monitor the media library."
-msgstr "Hiển thị phần Thư viện để lập chỉ mục, quản lý và theo dõi thư viện phương tiện."
+msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
+msgstr ""
 
 #: src/page/settings/general.vue:127
-msgid "Show the Media section to browse videos, live photos, and animations."
-msgstr "Mở phần “Phương tiện” để xem các video, ảnh động và hình ảnh trực tiếp."
+msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
+msgstr ""
+
+#: src/page/settings/general.vue:172
+msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
+msgstr ""
+
+#: src/page/settings/general.vue:142
+msgid "Show the People section to browse and name the people recognized in your pictures."
+msgstr ""
 
 #: src/page/settings/general.vue:425
-msgid "Show the Places view with interactive maps so you can browse photos by location."
-msgstr "Hiển thị chế độ xem Địa điểm với bản đồ tương tác để cậu có thể duyệt ảnh theo vị trí."
+msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
+msgstr ""
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
@@ -4126,7 +4126,7 @@ msgid "Some albums could not be created. Please edit the names and try again."
 msgstr "Không thể tạo một số album. Vui lòng chỉnh sửa tên và thử lại."
 
 #: src/component/file/clipboard.vue:124 src/component/label/clipboard.vue:115
-#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:348
+#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:355
 msgid "Some albums could not be updated"
 msgstr "Một số album không thể cập nhật"
 
@@ -4284,7 +4284,7 @@ msgid "Sync raw and video files"
 msgstr "Đồng bộ hóa các tập tin thô và video"
 
 #: src/component/lightbox/sidebar.vue:98 src/component/photo/edit/info.vue:91
-#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:199
+#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:200
 #: src/component/photo/view/list.vue:37
 msgid "Taken"
 msgstr "Lấy"
@@ -4447,7 +4447,7 @@ msgstr "Mã thông báo"
 msgid "Token Limit"
 msgstr "Giới hạn số lượng token"
 
-#: src/component/upload/dialog.vue:410
+#: src/component/upload/dialog.vue:406
 msgid "Too many files selected"
 msgstr "Đã chọn quá nhiều tệp"
 
@@ -4500,7 +4500,7 @@ msgstr "Không được phép"
 #: src/component/lightbox/sidebar/toolbar.vue:11
 #: src/component/meta/location/input.vue:40
 #: src/component/meta/location/input.vue:58
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 #: src/component/photo/edit/people.vue:43
 msgid "Undo"
 msgstr "Hoàn tác"
@@ -4638,7 +4638,7 @@ msgstr "Đường dẫn tải lên"
 msgid "Upload YAML sidecar files"
 msgstr "Tải lên các tệp YAML sidecar"
 
-#: src/component/upload/dialog.vue:521
+#: src/component/upload/dialog.vue:517
 msgid "Upload complete"
 msgstr "Tải lên hoàn tất"
 
@@ -4646,8 +4646,8 @@ msgstr "Tải lên hoàn tất"
 msgid "Upload complete. Indexing…"
 msgstr "Tải lên hoàn tất. Lập chỉ mục…"
 
-#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:491
-#: src/component/upload/dialog.vue:538 src/locales.js:450
+#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:487
+#: src/component/upload/dialog.vue:534 src/locales.js:450
 msgid "Upload failed"
 msgstr "Tải lên không thành công"
 
@@ -4675,8 +4675,8 @@ msgstr "Tải lên %s không thành công"
 msgid "Uploading %{n} of %{t}…"
 msgstr "Đang tải lên %{n} trong số %{t}…"
 
-#: src/component/upload/dialog.vue:287 src/component/upload/dialog.vue:295
-#: src/component/upload/dialog.vue:443
+#: src/component/upload/dialog.vue:283 src/component/upload/dialog.vue:291
+#: src/component/upload/dialog.vue:439
 msgid "Uploading photos…"
 msgstr "Đang tải ảnh lên…"
 
@@ -4744,7 +4744,7 @@ msgstr "Người dùng"
 
 #: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:69 src/options/options.js:385
 msgid "Vector"
 msgstr "Vectơ"
@@ -4773,7 +4773,7 @@ msgstr "Phiên bản"
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
-#: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
+#: src/component/photo/view/cards.vue:221 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
 #: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:373
 msgid "Video"
@@ -4868,7 +4868,7 @@ msgstr "Đăng nhập web"
 msgid "WebDAV"
 msgstr "WebDAV"
 
-#: src/component/service/upload.vue:16 src/component/share/dialog.vue:111
+#: src/component/service/upload.vue:16 src/component/share/dialog.vue:113
 msgid "WebDAV Upload"
 msgstr "Tải lên WebDAV"
 
@@ -4906,7 +4906,7 @@ msgstr "Màu vàng"
 
 #: src/component/confirm/dialog.vue:26 src/component/people/merge/dialog.vue:22
 #: src/component/photo/archive/dialog.vue:22
-#: src/component/photo/batch-edit.vue:1138
+#: src/component/photo/batch-edit.vue:1139
 #: src/component/photo/clipboard.vue:156 src/component/photo/edit/files.vue:197
 #: src/component/photo/edit/files.vue:229
 #: src/component/photo/edit/files.vue:237
@@ -5027,7 +5027,7 @@ msgstr "không bắt buộc"
 msgid "or"
 msgstr "hoặc"
 
-#: src/component/photo/clipboard.vue:360
+#: src/component/photo/clipboard.vue:367
 msgid "remove failed: unknown album"
 msgstr "xóa không thành công: album không xác định"
 
@@ -5062,6 +5062,45 @@ msgstr "{0} đã chọn"
 #: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} của {2}"
+
+#~ msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
+#~ msgstr "Cho phép cấu hình và sử dụng các ứng dụng và dịch vụ kết nối để tải lên từ xa và đồng bộ hóa."
+
+#~ msgid "Allow editing of metadata such as title, description, date, and location."
+#~ msgstr "Cho phép chỉnh sửa metadata như tiêu đề, mô tả, ngày tháng và vị trí."
+
+#~ msgid "Enable face recognition and the People view to easily find people you know."
+#~ msgstr "Bật tính năng nhận diện khuôn mặt và chế độ xem Người để dễ dàng tìm kiếm những người cậu quen biết."
+
+#~ msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
+#~ msgstr "Hiển thị nhật ký trong giao diện web để theo dõi hoạt động và khắc phục sự cố."
+
+#~ msgid "Show smart albums that group pictures by occasion, trip, or location."
+#~ msgstr "Hiển thị các album thông minh nhóm ảnh theo sự kiện, chuyến đi hoặc vị trí."
+
+#~ msgid "Show the Albums section to manually browse and organize pictures."
+#~ msgstr "Hiển thị phần “Album” để cậu có thể duyệt và sắp xếp ảnh theo cách thủ công."
+
+#~ msgid "Show the Calendar view to browse the library by year and month."
+#~ msgstr "Hiển thị chế độ xem Lịch để duyệt thư viện theo năm và tháng."
+
+#~ msgid "Show the Favorites section to quickly access your starred pictures."
+#~ msgstr "Hiển thị phần “Yêu thích” để truy cập nhanh vào những bức ảnh cậu đã đánh dấu sao."
+
+#~ msgid "Show the Folders section to browse pictures by directory structure."
+#~ msgstr "Hiển thị phần “Thư mục” để duyệt ảnh theo cấu trúc thư mục."
+
+#~ msgid "Show the Labels section to view and manage AI-generated labels."
+#~ msgstr "Hiển thị phần Nhãn để xem và quản lý các nhãn do AI tạo ra."
+
+#~ msgid "Show the Library section to index, manage, and monitor the media library."
+#~ msgstr "Hiển thị phần Thư viện để lập chỉ mục, quản lý và theo dõi thư viện phương tiện."
+
+#~ msgid "Show the Media section to browse videos, live photos, and animations."
+#~ msgstr "Mở phần “Phương tiện” để xem các video, ảnh động và hình ảnh trực tiếp."
+
+#~ msgid "Show the Places view with interactive maps so you can browse photos by location."
+#~ msgstr "Hiển thị chế độ xem Địa điểm với bản đồ tương tác để cậu có thể duyệt ảnh theo vị trí."
 
 #~ msgid "Search and view your photos"
 #~ msgstr "Tìm kiếm và xem ảnh của cậu"

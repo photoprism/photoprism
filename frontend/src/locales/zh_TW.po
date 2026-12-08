@@ -50,7 +50,7 @@ msgstr "已使用 %{n} GB（共 %{q} GB）"
 msgid "%{n} Selected"
 msgstr "%{n} 已選取"
 
-#: src/page/albums.vue:1129
+#: src/page/albums.vue:1128
 msgid "%{n} albums found"
 msgstr "找到了 %{n} 本相簿"
 
@@ -58,7 +58,7 @@ msgstr "找到了 %{n} 本相簿"
 msgid "%{n} folders found"
 msgstr "找到了 %{n} 個資料夾"
 
-#: src/page/labels.vue:914
+#: src/page/labels.vue:913
 msgid "%{n} labels found"
 msgstr "找到了 %{n} 個標籤"
 
@@ -66,8 +66,8 @@ msgstr "找到了 %{n} 個標籤"
 msgid "%{n} people found"
 msgstr "找到 %{n} 個人"
 
-#: src/page/album/photos.vue:395 src/page/album/photos.vue:586
-#: src/page/photos.vue:528 src/page/photos.vue:746
+#: src/page/album/photos.vue:395 src/page/album/photos.vue:585
+#: src/page/photos.vue:528 src/page/photos.vue:745
 msgid "%{n} pictures found"
 msgstr "找到 %{n} 張圖片"
 
@@ -400,11 +400,11 @@ msgstr "相册备份"
 msgid "Album contents cloned"
 msgstr "相簿内容已被複製"
 
-#: src/locales.js:477 src/page/albums.vue:1225
+#: src/locales.js:477 src/page/albums.vue:1224
 msgid "Album created"
 msgstr "相簿已建立"
 
-#: src/page/album/photos.vue:687
+#: src/page/album/photos.vue:686
 msgid "Album deleted"
 msgstr "相簿已刪除"
 
@@ -493,13 +493,9 @@ msgstr "允許"
 msgid "Allow Page Zoom"
 msgstr "允許頁面縮放"
 
-#: src/page/settings/general.vue:321
-msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
-msgstr "允許配置和使用已連接的應用程式和服務進行遠端上傳和同步。"
-
 #: src/page/settings/general.vue:276
-msgid "Allow editing of metadata such as title, description, date, and location."
-msgstr "允許編輯元數據，例如標題、描述、日期和地點。"
+msgid "Allow editing of picture details such as title, description, date, and location."
+msgstr ""
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -533,7 +529,7 @@ msgstr "允許用戶透過網頁介面上傳新的照片和影片。"
 msgid "Allow zooming with pinch gestures on mobile devices."
 msgstr "允許在行動裝置上使用雙指捏合手勢進行縮放。"
 
-#: src/component/share/dialog.vue:106
+#: src/component/share/dialog.vue:107
 msgid "Alternatively, you can upload files directly to WebDAV servers like Nextcloud."
 msgstr "或者，你也可以直接使用WebDAV（例如 NextCloud）等服務上傳檔案。"
 
@@ -551,7 +547,7 @@ msgstr "高度（公尺）"
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
-#: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
+#: src/component/photo/view/cards.vue:231 src/component/photo/view/list.vue:82
 #: src/component/photo/view/mosaic.vue:68 src/options/options.js:381
 msgid "Animated"
 msgstr "動態圖片"
@@ -579,7 +575,7 @@ msgstr "應用"
 
 #: src/component/photo/clipboard.vue:36
 #: src/component/photo/edit/details.vue:396
-#: src/component/photo/view/cards.vue:177
+#: src/component/photo/view/cards.vue:178
 msgid "Approve"
 msgstr "確認"
 
@@ -599,7 +595,7 @@ msgid "Archive"
 msgstr "封存"
 
 #: src/component/lightbox.vue:1779 src/component/photo/clipboard.vue:108
-#: src/component/photo/view/cards.vue:165
+#: src/component/photo/view/cards.vue:166
 msgctxt "Verb"
 msgid "Archive"
 msgstr "封存"
@@ -793,7 +789,7 @@ msgstr "日曆"
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
 #: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
-#: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
+#: src/component/photo/view/cards.vue:205 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "相機"
 
@@ -814,7 +810,7 @@ msgid "Can't load more, limit reached"
 msgstr "已達上限，無法再載入更多"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/albums.vue:1234 src/page/albums.vue:1250 src/page/labels.vue:615
 #: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
@@ -862,7 +858,7 @@ msgstr "無法複製到剪貼簿"
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
 #: src/component/photo/edit/details.vue:31
-#: src/component/photo/view/cards.vue:194
+#: src/component/photo/view/cards.vue:195
 msgid "Caption"
 msgstr "標題"
 
@@ -915,7 +911,7 @@ msgstr "更改私人選項"
 #: src/component/label/edit/dialog.vue:109
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
-#: src/component/photo/batch-edit.vue:1471
+#: src/component/photo/batch-edit.vue:1472
 #: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
@@ -931,10 +927,10 @@ msgstr "無法儲存更改項目"
 #: src/component/user/edit/dialog.vue:459
 #: src/component/album/edit/dialog.vue:177
 #: src/component/label/edit/dialog.vue:115 src/component/lightbox.vue:3278
-#: src/component/photo/batch-edit.vue:1503
+#: src/component/photo/batch-edit.vue:1504
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
-#: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
+#: src/component/share/dialog.vue:222 src/component/share/dialog.vue:241
+#: src/locales.js:476 src/page/albums.vue:1227 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -967,7 +963,7 @@ msgstr "清理"
 
 #: src/component/meta/location/input.vue:49
 #: src/component/meta/location/input.vue:67
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 msgid "Clear"
 msgstr "清除"
 
@@ -1013,7 +1009,7 @@ msgstr "用戶端"
 #: src/component/settings/passcode.vue:67
 #: src/component/settings/passcode.vue:204
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
-#: src/component/share/dialog.vue:114 src/component/update.vue:25
+#: src/component/share/dialog.vue:116 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:120
 #: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
@@ -1415,7 +1411,7 @@ msgstr "禁用交互式世界地图和反向地理编码。"
 msgid "Disable the Model Context Protocol (MCP) API endpoint for AI agent integrations."
 msgstr "停用 AI 代理整合的模型上下文通訊協定 (MCP) API 端點。"
 
-#: src/component/photo/clipboard.vue:440
+#: src/component/photo/clipboard.vue:447
 msgid "Disabled"
 msgstr "已停用"
 
@@ -1485,7 +1481,7 @@ msgstr "在搜尋結果中顯示圖片標題。"
 
 #: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
 #: src/options/options.js:389
 msgid "Document"
@@ -1542,9 +1538,9 @@ msgstr "轉碼完成後即開始下載。"
 #: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:234
 #: src/component/file/clipboard.vue:138 src/component/label/clipboard.vue:149
 #: src/component/lightbox.vue:3372 src/component/people/clipboard.vue:125
-#: src/component/photo/clipboard.vue:403 src/component/photo/clipboard.vue:421
+#: src/component/photo/clipboard.vue:410 src/component/photo/clipboard.vue:428
 #: src/component/photo/edit/files.vue:531
-#: src/component/photo/view/cards.vue:449 src/component/photo/view/list.vue:284
+#: src/component/photo/view/cards.vue:454 src/component/photo/view/list.vue:285
 #: src/page/library/browse.vue:237
 msgid "Downloading…"
 msgstr "下載中…"
@@ -1612,7 +1608,7 @@ msgstr "編輯用戶端"
 msgid "Edit Photo"
 msgstr "編輯相片"
 
-#: src/component/photo/batch-edit.vue:650
+#: src/component/photo/batch-edit.vue:651
 msgid "Edit Photos (%{n})"
 msgstr "編輯照片 (%{n})"
 
@@ -1643,10 +1639,6 @@ msgstr "启用调试模式可显示更多日志，帮助排除故障。"
 #: src/page/settings/general.vue:231
 msgid "Enable downloading of original and sidecar files from the web interface."
 msgstr "允許從網頁介面下載原始文件和邊車文件。"
-
-#: src/page/settings/general.vue:142
-msgid "Enable face recognition and the People view to easily find people you know."
-msgstr "啟用人臉辨識和人物視圖，輕鬆找到您認識的人。"
 
 #: src/page/settings/advanced.vue:47
 msgid "Enable new features that may be incomplete or unstable."
@@ -1745,7 +1737,7 @@ msgstr "測試功能"
 #: src/page/admin/sessions.vue:205 src/page/admin/sessions.vue:301
 #: src/page/admin/sessions.vue:299 src/component/service/edit.vue:69
 #: src/component/settings/apps.vue:144 src/component/settings/apps.vue:302
-#: src/component/share/dialog.vue:177
+#: src/component/share/dialog.vue:185
 msgid "Expires"
 msgstr "有效期限"
 
@@ -1806,7 +1798,7 @@ msgstr "建立文件失敗，請檢查權限"
 msgid "Failed creating folder, please check permissions"
 msgstr "建立目錄失敗，請檢查權限"
 
-#: src/component/share/dialog.vue:224
+#: src/component/share/dialog.vue:232
 msgid "Failed removing link"
 msgstr "移除連結失敗"
 
@@ -1850,7 +1842,7 @@ msgstr "無法重新啟動伺服器"
 #: src/component/lightbox/sidebar.vue:2168
 #: src/component/lightbox/sidebar.vue:2191
 #: src/component/lightbox/sidebar.vue:2221
-#: src/component/photo/batch-edit.vue:1510
+#: src/component/photo/batch-edit.vue:1511
 msgid "Failed to save changes"
 msgstr "儲存變更失敗"
 
@@ -1862,7 +1854,7 @@ msgstr "未能保住面子的標記"
 msgid "Failed to save name"
 msgstr "儲存名稱失敗"
 
-#: src/component/share/dialog.vue:198
+#: src/component/share/dialog.vue:206
 msgid "Failed updating link"
 msgstr "更新連結失敗"
 
@@ -1882,7 +1874,7 @@ msgstr "快"
 #: src/component/album/edit/dialog.vue:77
 #: src/component/label/edit/dialog.vue:37
 #: src/component/people/edit/dialog.vue:52
-#: src/component/photo/batch-edit.vue:1567
+#: src/component/photo/batch-edit.vue:1568
 #: src/component/photo/edit/info.vue:159
 msgid "Favorite"
 msgstr "我的最愛"
@@ -1921,8 +1913,8 @@ msgstr "檔案瀏覽器"
 msgid "File Conversion"
 msgstr "檔案轉換"
 
-#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
-#: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:622
+#: src/component/photo/batch-edit.vue:642 src/component/photo/view/list.vue:34
 #: src/options/options.js:533
 msgid "File Name"
 msgstr "檔案名稱"
@@ -2178,7 +2170,7 @@ msgstr "如果您失去了對身份驗證器應用程式或裝置的存取權限
 
 #: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
-#: src/component/photo/view/cards.vue:246 src/model/file.js:205
+#: src/component/photo/view/cards.vue:247 src/model/file.js:205
 #: src/options/options.js:361
 msgid "Image"
 msgstr "圖片"
@@ -2340,7 +2332,7 @@ msgstr "認證無效"
 msgid "Invalid date"
 msgstr "無效的日期"
 
-#: src/component/share/dialog.vue:205 src/locales.js:465
+#: src/component/share/dialog.vue:213 src/locales.js:465
 msgid "Invalid link"
 msgstr "超連結無效"
 
@@ -2486,7 +2478,7 @@ msgstr "法律資訊"
 #: src/component/lightbox/sidebar.vue:140
 #: src/component/meta/camera/dialog.vue:46
 #: src/component/photo/edit/details.vue:244
-#: src/component/photo/view/cards.vue:213
+#: src/component/photo/view/cards.vue:214
 msgid "Lens"
 msgstr "鏡頭"
 
@@ -2535,7 +2527,7 @@ msgstr "清單視圖"
 #: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
-#: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
+#: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
 msgstr "即時"
@@ -2579,11 +2571,11 @@ msgstr "本地時間"
 #: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
-#: src/component/photo/batch-edit.vue:596
+#: src/component/photo/batch-edit.vue:597
 #: src/component/photo/edit/details.vue:452
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
-#: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
+#: src/component/photo/view/cards.vue:256 src/component/photo/view/list.vue:43
 #: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "地點"
@@ -2858,7 +2850,7 @@ msgstr "明年"
 
 #: src/component/people/merge/dialog.vue:19
 #: src/component/photo/archive/dialog.vue:19
-#: src/component/photo/batch-edit.vue:1139
+#: src/component/photo/batch-edit.vue:1140
 #: src/component/photo/edit/info.vue:152 src/component/photo/edit/info.vue:166
 #: src/component/photo/edit/info.vue:180 src/component/photo/edit/info.vue:194
 #: src/component/photo/edit/info.vue:208
@@ -2869,7 +2861,7 @@ msgstr "否"
 msgid "No albums assigned"
 msgstr "未分配專輯"
 
-#: src/page/albums.vue:134 src/page/albums.vue:1125
+#: src/page/albums.vue:134 src/page/albums.vue:1124
 msgid "No albums found"
 msgstr "找不到相簿"
 
@@ -2886,7 +2878,7 @@ msgid "No data available"
 msgstr "無可用數據"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
-#: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
+#: src/component/photo/clipboard.vue:412 src/component/photo/clipboard.vue:420
 #: src/locales.js:462
 msgid "No files available for download"
 msgstr "没有可以下載的檔案"
@@ -2899,7 +2891,7 @@ msgstr "未選取任何項目"
 msgid "No labels assigned"
 msgstr "未分配標籤"
 
-#: src/page/labels.vue:54 src/page/labels.vue:910
+#: src/page/labels.vue:54 src/page/labels.vue:909
 msgid "No labels found"
 msgstr "找不到標籤"
 
@@ -2923,8 +2915,8 @@ msgstr "找不到人"
 
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
-#: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
+#: src/page/album/photos.vue:581 src/page/library/browse.vue:31
+#: src/page/photos.vue:741 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "找不到圖片"
 
@@ -3071,7 +3063,7 @@ msgstr "按需生成缩略图可能会导致较高的 CPU 和内存使用率。�
 msgid "Once a week"
 msgstr "一周一次"
 
-#: src/page/albums.vue:1127
+#: src/page/albums.vue:1126
 msgid "One album found"
 msgstr "找到 1 本相簿"
 
@@ -3091,7 +3083,7 @@ msgstr "找到 1 個檔案"
 msgid "One folder found"
 msgstr "找到 1 個資料夾"
 
-#: src/page/labels.vue:912
+#: src/page/labels.vue:911
 msgid "One label found"
 msgstr "找到一個標籤"
 
@@ -3099,7 +3091,7 @@ msgstr "找到一個標籤"
 msgid "One person found"
 msgstr "找到一個人"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:744
+#: src/page/album/photos.vue:583 src/page/photos.vue:743
 msgid "One picture found"
 msgstr "找到一張圖片"
 
@@ -3194,7 +3186,7 @@ msgstr "頁面"
 msgid "Pagination Navigation"
 msgstr "分頁導航"
 
-#: src/component/photo/batch-edit.vue:1569
+#: src/component/photo/batch-edit.vue:1570
 #: src/component/photo/edit/info.vue:201
 msgid "Panorama"
 msgstr "全景照片"
@@ -3248,7 +3240,7 @@ msgstr "人"
 msgid "People you share a link with will be able to view public contents."
 msgstr "擁有連結的人可以看到公開內容。"
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
+#: src/component/photo/clipboard.vue:311 src/component/photo/toolbar.vue:574
 #: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "永久刪除"
@@ -3302,8 +3294,8 @@ msgstr "PhotoPrism+ 會員資格"
 msgid "Photos"
 msgstr "照片"
 
-#: src/component/photo/batch-edit.vue:615
-#: src/component/photo/batch-edit.vue:635
+#: src/component/photo/batch-edit.vue:616
+#: src/component/photo/batch-edit.vue:636
 msgid "Picture"
 msgstr "圖片"
 
@@ -3445,7 +3437,7 @@ msgstr "主要的"
 
 #: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
-#: src/component/photo/batch-edit.vue:1568
+#: src/component/photo/batch-edit.vue:1569
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "私人的"
@@ -3752,7 +3744,7 @@ msgstr "儲存"
 msgid "Save changes"
 msgstr "儲存變更"
 
-#: src/component/photo/batch-edit.vue:1566
+#: src/component/photo/batch-edit.vue:1567
 #: src/component/photo/edit/info.vue:187
 msgid "Scan"
 msgstr "掃描"
@@ -3886,11 +3878,11 @@ msgstr "選拔"
 msgid "Selection added to %s"
 msgstr "選取項目已加入 %s"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:512
+#: src/component/photo/clipboard.vue:256 src/locales.js:512
 msgid "Selection approved"
 msgstr "選取項目已認可"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:513
+#: src/component/photo/clipboard.vue:287 src/locales.js:513
 msgid "Selection archived"
 msgstr "選取項目已封存"
 
@@ -3902,7 +3894,7 @@ msgstr "選取項目已設為私人"
 msgid "Selection not found"
 msgstr "未找到選取項目"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:514
+#: src/component/photo/clipboard.vue:326 src/locales.js:514
 msgid "Selection restored"
 msgstr "選取項目已被復原"
 
@@ -4021,6 +4013,10 @@ msgstr "顯示標題"
 msgid "Show all new faces"
 msgstr "顯示所有新面孔"
 
+#: src/page/settings/general.vue:321
+msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
+msgstr ""
+
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
 msgstr "顯示臉部標記"
@@ -4030,48 +4026,52 @@ msgid "Show hidden"
 msgstr "顯示隱藏"
 
 #: src/page/settings/general.vue:395
-msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
-msgstr "在網頁介面中顯示日誌，以便監控活動和解決問題。"
-
-#: src/page/settings/general.vue:172
-msgid "Show smart albums that group pictures by occasion, trip, or location."
-msgstr "顯示智慧相冊，按場合、旅行或地點將照片分組。"
+msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
+msgstr ""
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
 msgstr "顯示「帳戶」頁面，以便使用者可以管理其個人資料和安全性設定。"
 
 #: src/page/settings/general.vue:82
-msgid "Show the Albums section to manually browse and organize pictures."
-msgstr "顯示「相簿」區塊，以便手動瀏覽和整理照片。"
+msgid "Show the Albums section in the navigation to manually browse and organize pictures."
+msgstr ""
 
 #: src/page/settings/general.vue:157
-msgid "Show the Calendar view to browse the library by year and month."
-msgstr "顯示日曆視圖，按年和月瀏覽圖書館。"
+msgid "Show the Calendar view in the navigation to browse the library by year and month."
+msgstr ""
 
 #: src/page/settings/general.vue:97
-msgid "Show the Favorites section to quickly access your starred pictures."
-msgstr "顯示「收藏」區塊，以便快速存取您標記為星號的照片。"
+msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
+msgstr ""
 
 #: src/page/settings/general.vue:112
-msgid "Show the Folders section to browse pictures by directory structure."
-msgstr "顯示「資料夾」區段，以便依照目錄結構瀏覽圖片。"
+msgid "Show the Folders section in the navigation to browse pictures by directory structure."
+msgstr ""
 
 #: src/page/settings/general.vue:187
-msgid "Show the Labels section to view and manage AI-generated labels."
-msgstr "顯示「標籤」部分，以查看和管理 AI 產生的標籤。"
+msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
+msgstr ""
 
 #: src/page/settings/general.vue:365
-msgid "Show the Library section to index, manage, and monitor the media library."
-msgstr "顯示「媒體庫」部分，用於索引、管理和監控媒體庫。"
+msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
+msgstr ""
 
 #: src/page/settings/general.vue:127
-msgid "Show the Media section to browse videos, live photos, and animations."
-msgstr "顯示「媒體」區段，以瀏覽影片、即時照片和動畫。"
+msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
+msgstr ""
+
+#: src/page/settings/general.vue:172
+msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
+msgstr ""
+
+#: src/page/settings/general.vue:142
+msgid "Show the People section to browse and name the people recognized in your pictures."
+msgstr ""
 
 #: src/page/settings/general.vue:425
-msgid "Show the Places view with interactive maps so you can browse photos by location."
-msgstr "顯示帶有互動式地圖的地點視圖，以便您可以按位置瀏覽照片。"
+msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
+msgstr ""
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
@@ -4129,7 +4129,7 @@ msgid "Some albums could not be created. Please edit the names and try again."
 msgstr "無法創建某些相簿。請編輯名稱並重試。"
 
 #: src/component/file/clipboard.vue:124 src/component/label/clipboard.vue:115
-#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:348
+#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:355
 msgid "Some albums could not be updated"
 msgstr "部分相簿無法更新"
 
@@ -4287,7 +4287,7 @@ msgid "Sync raw and video files"
 msgstr "同步 RAW 照片及影片"
 
 #: src/component/lightbox/sidebar.vue:98 src/component/photo/edit/info.vue:91
-#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:199
+#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:200
 #: src/component/photo/view/list.vue:37
 msgid "Taken"
 msgstr "拍攝於"
@@ -4450,7 +4450,7 @@ msgstr "令牌"
 msgid "Token Limit"
 msgstr "令牌數量上限"
 
-#: src/component/upload/dialog.vue:410
+#: src/component/upload/dialog.vue:406
 msgid "Too many files selected"
 msgstr "选择的文件过多"
 
@@ -4503,7 +4503,7 @@ msgstr "未經授權的存取"
 #: src/component/lightbox/sidebar/toolbar.vue:11
 #: src/component/meta/location/input.vue:40
 #: src/component/meta/location/input.vue:58
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 #: src/component/photo/edit/people.vue:43
 msgid "Undo"
 msgstr "復原"
@@ -4641,7 +4641,7 @@ msgstr "上传路径"
 msgid "Upload YAML sidecar files"
 msgstr "上傳 YAML 邊車文件"
 
-#: src/component/upload/dialog.vue:521
+#: src/component/upload/dialog.vue:517
 msgid "Upload complete"
 msgstr "上傳完成"
 
@@ -4649,8 +4649,8 @@ msgstr "上傳完成"
 msgid "Upload complete. Indexing…"
 msgstr "上傳完成。索引中…"
 
-#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:491
-#: src/component/upload/dialog.vue:538 src/locales.js:450
+#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:487
+#: src/component/upload/dialog.vue:534 src/locales.js:450
 msgid "Upload failed"
 msgstr "上傳失敗"
 
@@ -4678,8 +4678,8 @@ msgstr "上傳到 %s 失敗"
 msgid "Uploading %{n} of %{t}…"
 msgstr "上傳 %{n} / %{t} …"
 
-#: src/component/upload/dialog.vue:287 src/component/upload/dialog.vue:295
-#: src/component/upload/dialog.vue:443
+#: src/component/upload/dialog.vue:283 src/component/upload/dialog.vue:291
+#: src/component/upload/dialog.vue:439
 msgid "Uploading photos…"
 msgstr "上傳照片中…"
 
@@ -4747,7 +4747,7 @@ msgstr "使用者"
 
 #: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:69 src/options/options.js:385
 msgid "Vector"
 msgstr "向量"
@@ -4776,7 +4776,7 @@ msgstr "版本"
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
-#: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
+#: src/component/photo/view/cards.vue:221 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
 #: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:373
 msgid "Video"
@@ -4871,7 +4871,7 @@ msgstr "網頁登入"
 msgid "WebDAV"
 msgstr "WebDAV"
 
-#: src/component/service/upload.vue:16 src/component/share/dialog.vue:111
+#: src/component/service/upload.vue:16 src/component/share/dialog.vue:113
 msgid "WebDAV Upload"
 msgstr "WebDAV上傳"
 
@@ -4909,7 +4909,7 @@ msgstr "黃色"
 
 #: src/component/confirm/dialog.vue:26 src/component/people/merge/dialog.vue:22
 #: src/component/photo/archive/dialog.vue:22
-#: src/component/photo/batch-edit.vue:1138
+#: src/component/photo/batch-edit.vue:1139
 #: src/component/photo/clipboard.vue:156 src/component/photo/edit/files.vue:197
 #: src/component/photo/edit/files.vue:229
 #: src/component/photo/edit/files.vue:237
@@ -5030,7 +5030,7 @@ msgstr "選修的"
 msgid "or"
 msgstr "或者"
 
-#: src/component/photo/clipboard.vue:360
+#: src/component/photo/clipboard.vue:367
 msgid "remove failed: unknown album"
 msgstr "移除失敗：未知的相簿"
 
@@ -5065,6 +5065,45 @@ msgstr "已選{0}"
 #: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "第 {0}-{1} 個，共 {2} 個"
+
+#~ msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
+#~ msgstr "允許配置和使用已連接的應用程式和服務進行遠端上傳和同步。"
+
+#~ msgid "Allow editing of metadata such as title, description, date, and location."
+#~ msgstr "允許編輯元數據，例如標題、描述、日期和地點。"
+
+#~ msgid "Enable face recognition and the People view to easily find people you know."
+#~ msgstr "啟用人臉辨識和人物視圖，輕鬆找到您認識的人。"
+
+#~ msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
+#~ msgstr "在網頁介面中顯示日誌，以便監控活動和解決問題。"
+
+#~ msgid "Show smart albums that group pictures by occasion, trip, or location."
+#~ msgstr "顯示智慧相冊，按場合、旅行或地點將照片分組。"
+
+#~ msgid "Show the Albums section to manually browse and organize pictures."
+#~ msgstr "顯示「相簿」區塊，以便手動瀏覽和整理照片。"
+
+#~ msgid "Show the Calendar view to browse the library by year and month."
+#~ msgstr "顯示日曆視圖，按年和月瀏覽圖書館。"
+
+#~ msgid "Show the Favorites section to quickly access your starred pictures."
+#~ msgstr "顯示「收藏」區塊，以便快速存取您標記為星號的照片。"
+
+#~ msgid "Show the Folders section to browse pictures by directory structure."
+#~ msgstr "顯示「資料夾」區段，以便依照目錄結構瀏覽圖片。"
+
+#~ msgid "Show the Labels section to view and manage AI-generated labels."
+#~ msgstr "顯示「標籤」部分，以查看和管理 AI 產生的標籤。"
+
+#~ msgid "Show the Library section to index, manage, and monitor the media library."
+#~ msgstr "顯示「媒體庫」部分，用於索引、管理和監控媒體庫。"
+
+#~ msgid "Show the Media section to browse videos, live photos, and animations."
+#~ msgstr "顯示「媒體」區段，以瀏覽影片、即時照片和動畫。"
+
+#~ msgid "Show the Places view with interactive maps so you can browse photos by location."
+#~ msgstr "顯示帶有互動式地圖的地點視圖，以便您可以按位置瀏覽照片。"
 
 #~ msgid "Search and view your photos"
 #~ msgstr "搜尋並瀏覽您的照片"

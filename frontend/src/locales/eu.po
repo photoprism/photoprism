@@ -47,7 +47,7 @@ msgstr "%{n} GB-tik %{q} GB erabilita"
 msgid "%{n} Selected"
 msgstr "%{n} hautatua"
 
-#: src/page/albums.vue:1129
+#: src/page/albums.vue:1128
 msgid "%{n} albums found"
 msgstr "%{n} album aurkitu dira"
 
@@ -55,7 +55,7 @@ msgstr "%{n} album aurkitu dira"
 msgid "%{n} folders found"
 msgstr "%{n} karpeta aurkitu dira"
 
-#: src/page/labels.vue:914
+#: src/page/labels.vue:913
 msgid "%{n} labels found"
 msgstr "%{n} etiketa aurkitu dira"
 
@@ -63,8 +63,8 @@ msgstr "%{n} etiketa aurkitu dira"
 msgid "%{n} people found"
 msgstr "%{n} pertsona aurkitu dira"
 
-#: src/page/album/photos.vue:395 src/page/album/photos.vue:586
-#: src/page/photos.vue:528 src/page/photos.vue:746
+#: src/page/album/photos.vue:395 src/page/album/photos.vue:585
+#: src/page/photos.vue:528 src/page/photos.vue:745
 msgid "%{n} pictures found"
 msgstr "%{n} argazki aurkitu dira"
 
@@ -397,11 +397,11 @@ msgstr "Albumen babeskopiak"
 msgid "Album contents cloned"
 msgstr "Albumean dagoen edukia klonatu da"
 
-#: src/locales.js:477 src/page/albums.vue:1225
+#: src/locales.js:477 src/page/albums.vue:1224
 msgid "Album created"
 msgstr "Sortu da albuma"
 
-#: src/page/album/photos.vue:687
+#: src/page/album/photos.vue:686
 msgid "Album deleted"
 msgstr "Albuma ezabatuta"
 
@@ -490,13 +490,9 @@ msgstr "Baimentu"
 msgid "Allow Page Zoom"
 msgstr "Orrialdean zoom egiteko baimena eman"
 
-#: src/page/settings/general.vue:321
-msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
-msgstr "Baimendu konektatutako aplikazio eta zerbitzuen konfigurazioa eta erabilera urruneko kargatze eta sinkronizaziorako."
-
 #: src/page/settings/general.vue:276
-msgid "Allow editing of metadata such as title, description, date, and location."
-msgstr "Baimendu metadatuak editatzea, hala nola izenburua, deskribapena, data eta kokapena."
+msgid "Allow editing of picture details such as title, description, date, and location."
+msgstr ""
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -530,7 +526,7 @@ msgstr "Erabiltzaileei argazki eta bideo berriak web interfazearen bidez igotzek
 msgid "Allow zooming with pinch gestures on mobile devices."
 msgstr "Gailu mugikorretan hatz-punta-keinuarekin zoom egitea ahalbidetu."
 
-#: src/component/share/dialog.vue:106
+#: src/component/share/dialog.vue:107
 msgid "Alternatively, you can upload files directly to WebDAV servers like Nextcloud."
 msgstr "Bestela, fitxategiak zuzenean igo ditzakezu Nextcloud bezalako WebDAV zerbitzarietara."
 
@@ -548,7 +544,7 @@ msgstr "Altuera (m)"
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
-#: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
+#: src/component/photo/view/cards.vue:231 src/component/photo/view/list.vue:82
 #: src/component/photo/view/mosaic.vue:68 src/options/options.js:381
 msgid "Animated"
 msgstr "Animatua"
@@ -576,7 +572,7 @@ msgstr "Aplikazioak"
 
 #: src/component/photo/clipboard.vue:36
 #: src/component/photo/edit/details.vue:396
-#: src/component/photo/view/cards.vue:177
+#: src/component/photo/view/cards.vue:178
 msgid "Approve"
 msgstr "Onartu"
 
@@ -596,7 +592,7 @@ msgid "Archive"
 msgstr "Artxiboa"
 
 #: src/component/lightbox.vue:1779 src/component/photo/clipboard.vue:108
-#: src/component/photo/view/cards.vue:165
+#: src/component/photo/view/cards.vue:166
 msgctxt "Verb"
 msgid "Archive"
 msgstr "Artxiboa"
@@ -790,7 +786,7 @@ msgstr "Egutegia"
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
 #: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
-#: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
+#: src/component/photo/view/cards.vue:205 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "Kamera"
 
@@ -811,7 +807,7 @@ msgid "Can't load more, limit reached"
 msgstr "Ezin da gehiago kargatu, mugara iritsi da"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/albums.vue:1234 src/page/albums.vue:1250 src/page/labels.vue:615
 #: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
@@ -859,7 +855,7 @@ msgstr "Ezin da kopiatu arbelean"
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
 #: src/component/photo/edit/details.vue:31
-#: src/component/photo/view/cards.vue:194
+#: src/component/photo/view/cards.vue:195
 msgid "Caption"
 msgstr "Epigrafea"
 
@@ -912,7 +908,7 @@ msgstr "Aldatu bandera pribatua"
 #: src/component/label/edit/dialog.vue:109
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
-#: src/component/photo/batch-edit.vue:1471
+#: src/component/photo/batch-edit.vue:1472
 #: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
@@ -928,10 +924,10 @@ msgstr "Ezin izan dira aldaketak gorde"
 #: src/component/user/edit/dialog.vue:459
 #: src/component/album/edit/dialog.vue:177
 #: src/component/label/edit/dialog.vue:115 src/component/lightbox.vue:3278
-#: src/component/photo/batch-edit.vue:1503
+#: src/component/photo/batch-edit.vue:1504
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
-#: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
+#: src/component/share/dialog.vue:222 src/component/share/dialog.vue:241
+#: src/locales.js:476 src/page/albums.vue:1227 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -964,7 +960,7 @@ msgstr "Garbitu"
 
 #: src/component/meta/location/input.vue:49
 #: src/component/meta/location/input.vue:67
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 msgid "Clear"
 msgstr "Argi"
 
@@ -1010,7 +1006,7 @@ msgstr "Bezeroak"
 #: src/component/settings/passcode.vue:67
 #: src/component/settings/passcode.vue:204
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
-#: src/component/share/dialog.vue:114 src/component/update.vue:25
+#: src/component/share/dialog.vue:116 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:120
 #: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
@@ -1412,7 +1408,7 @@ msgstr "Desgaitu munduko mapa interaktiboak eta alderantzizko geokodeketa."
 msgid "Disable the Model Context Protocol (MCP) API endpoint for AI agent integrations."
 msgstr "Desaktibatu AI agenteen integrazioetarako Model Context Protocol (MCP) API amaierako puntua."
 
-#: src/component/photo/clipboard.vue:440
+#: src/component/photo/clipboard.vue:447
 msgid "Disabled"
 msgstr "Desgaitua"
 
@@ -1482,7 +1478,7 @@ msgstr "Bistaratu irudien izenburuak bilaketa-emaitzetan."
 
 #: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
 #: src/options/options.js:389
 msgid "Document"
@@ -1539,9 +1535,9 @@ msgstr "Deskarga transkodifikazioaren ondoren hasten da."
 #: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:234
 #: src/component/file/clipboard.vue:138 src/component/label/clipboard.vue:149
 #: src/component/lightbox.vue:3372 src/component/people/clipboard.vue:125
-#: src/component/photo/clipboard.vue:403 src/component/photo/clipboard.vue:421
+#: src/component/photo/clipboard.vue:410 src/component/photo/clipboard.vue:428
 #: src/component/photo/edit/files.vue:531
-#: src/component/photo/view/cards.vue:449 src/component/photo/view/list.vue:284
+#: src/component/photo/view/cards.vue:454 src/component/photo/view/list.vue:285
 #: src/page/library/browse.vue:237
 msgid "Downloading…"
 msgstr "Deskargatzen…"
@@ -1609,7 +1605,7 @@ msgstr "Bezeroa editatu"
 msgid "Edit Photo"
 msgstr "Editatu argazkia"
 
-#: src/component/photo/batch-edit.vue:650
+#: src/component/photo/batch-edit.vue:651
 msgid "Edit Photos (%{n})"
 msgstr "Editatu argazkiak (%{n})"
 
@@ -1640,10 +1636,6 @@ msgstr "Gaitu arazketa modua erregistro gehigarriak bistaratzeko eta arazoak kon
 #: src/page/settings/general.vue:231
 msgid "Enable downloading of original and sidecar files from the web interface."
 msgstr "Gaitu jatorrizko eta alboko fitxategiak web interfazetik deskargatzea."
-
-#: src/page/settings/general.vue:142
-msgid "Enable face recognition and the People view to easily find people you know."
-msgstr "Gaitu aurpegi-ezagutza eta Pertsonen ikuspegia ezagutzen dituzun pertsonak erraz aurkitzeko."
 
 #: src/page/settings/advanced.vue:47
 msgid "Enable new features that may be incomplete or unstable."
@@ -1742,7 +1734,7 @@ msgstr "Ezaugarri esperimentalak"
 #: src/page/admin/sessions.vue:205 src/page/admin/sessions.vue:301
 #: src/page/admin/sessions.vue:299 src/component/service/edit.vue:69
 #: src/component/settings/apps.vue:144 src/component/settings/apps.vue:302
-#: src/component/share/dialog.vue:177
+#: src/component/share/dialog.vue:185
 msgid "Expires"
 msgstr "Iraungitzen da"
 
@@ -1803,7 +1795,7 @@ msgstr "Fitxategia sortzean huts egin da, mesedez egiaztatu baimenak"
 msgid "Failed creating folder, please check permissions"
 msgstr "Karpetaren sortzea huts egin du, mesedez egiaztatu baimenak."
 
-#: src/component/share/dialog.vue:224
+#: src/component/share/dialog.vue:232
 msgid "Failed removing link"
 msgstr "Ezin izan da esteka kendu"
 
@@ -1847,7 +1839,7 @@ msgstr "Ezinezkoa izan da zerbitzaria berrabiaraztea"
 #: src/component/lightbox/sidebar.vue:2168
 #: src/component/lightbox/sidebar.vue:2191
 #: src/component/lightbox/sidebar.vue:2221
-#: src/component/photo/batch-edit.vue:1510
+#: src/component/photo/batch-edit.vue:1511
 msgid "Failed to save changes"
 msgstr "Aldaketak gordetzea huts egin da"
 
@@ -1859,7 +1851,7 @@ msgstr "Aurpegiko markatzailea gordetzeko huts egin da"
 msgid "Failed to save name"
 msgstr "Izena gordetzeko huts egin da"
 
-#: src/component/share/dialog.vue:198
+#: src/component/share/dialog.vue:206
 msgid "Failed updating link"
 msgstr "Ezin izan da eguneratu esteka"
 
@@ -1879,7 +1871,7 @@ msgstr "Azkar"
 #: src/component/album/edit/dialog.vue:77
 #: src/component/label/edit/dialog.vue:37
 #: src/component/people/edit/dialog.vue:52
-#: src/component/photo/batch-edit.vue:1567
+#: src/component/photo/batch-edit.vue:1568
 #: src/component/photo/edit/info.vue:159
 msgid "Favorite"
 msgstr "Gogokoena"
@@ -1918,8 +1910,8 @@ msgstr "Fitxategien arakatzailea"
 msgid "File Conversion"
 msgstr "Fitxategien Bihurketa"
 
-#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
-#: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:622
+#: src/component/photo/batch-edit.vue:642 src/component/photo/view/list.vue:34
 #: src/options/options.js:533
 msgid "File Name"
 msgstr "Fitxategi izena"
@@ -2175,7 +2167,7 @@ msgstr "Zure autentifikazio-aplikaziorako edo gailurako sarbidea galtzen baduzu,
 
 #: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
-#: src/component/photo/view/cards.vue:246 src/model/file.js:205
+#: src/component/photo/view/cards.vue:247 src/model/file.js:205
 #: src/options/options.js:361
 msgid "Image"
 msgstr "Irudia"
@@ -2337,7 +2329,7 @@ msgstr "Ziurtagiri baliogabeak"
 msgid "Invalid date"
 msgstr "Data baliogabea"
 
-#: src/component/share/dialog.vue:205 src/locales.js:465
+#: src/component/share/dialog.vue:213 src/locales.js:465
 msgid "Invalid link"
 msgstr "Esteka baliogabea"
 
@@ -2483,7 +2475,7 @@ msgstr "Informazio juridikoa"
 #: src/component/lightbox/sidebar.vue:140
 #: src/component/meta/camera/dialog.vue:46
 #: src/component/photo/edit/details.vue:244
-#: src/component/photo/view/cards.vue:213
+#: src/component/photo/view/cards.vue:214
 msgid "Lens"
 msgstr "Lentea"
 
@@ -2532,7 +2524,7 @@ msgstr "Zerrenda Ikuspegia"
 #: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
-#: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
+#: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
 msgstr "Zuzenean"
@@ -2576,11 +2568,11 @@ msgstr "Tokiko Ordua"
 #: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
-#: src/component/photo/batch-edit.vue:596
+#: src/component/photo/batch-edit.vue:597
 #: src/component/photo/edit/details.vue:452
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
-#: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
+#: src/component/photo/view/cards.vue:256 src/component/photo/view/list.vue:43
 #: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "Kokapena"
@@ -2855,7 +2847,7 @@ msgstr "Hurrengo urtean"
 
 #: src/component/people/merge/dialog.vue:19
 #: src/component/photo/archive/dialog.vue:19
-#: src/component/photo/batch-edit.vue:1139
+#: src/component/photo/batch-edit.vue:1140
 #: src/component/photo/edit/info.vue:152 src/component/photo/edit/info.vue:166
 #: src/component/photo/edit/info.vue:180 src/component/photo/edit/info.vue:194
 #: src/component/photo/edit/info.vue:208
@@ -2866,7 +2858,7 @@ msgstr "Ez"
 msgid "No albums assigned"
 msgstr "Ez dago albumik esleituta"
 
-#: src/page/albums.vue:134 src/page/albums.vue:1125
+#: src/page/albums.vue:134 src/page/albums.vue:1124
 msgid "No albums found"
 msgstr "Ez da albumik aurkitu"
 
@@ -2883,7 +2875,7 @@ msgid "No data available"
 msgstr "Ez dago daturik eskuragarri"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
-#: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
+#: src/component/photo/clipboard.vue:412 src/component/photo/clipboard.vue:420
 #: src/locales.js:462
 msgid "No files available for download"
 msgstr "Deskargatzeko fitxategiik ez dago eskuragarri"
@@ -2896,7 +2888,7 @@ msgstr "Ez dago hautatutako elementurik"
 msgid "No labels assigned"
 msgstr "Ez dago etiketarik esleituta"
 
-#: src/page/labels.vue:54 src/page/labels.vue:910
+#: src/page/labels.vue:54 src/page/labels.vue:909
 msgid "No labels found"
 msgstr "Ez da etiketarik aurkitu"
 
@@ -2920,8 +2912,8 @@ msgstr "Ez da jenderik aurkitu"
 
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
-#: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
+#: src/page/album/photos.vue:581 src/page/library/browse.vue:31
+#: src/page/photos.vue:741 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "Ez da argazkirik aurkitu"
 
@@ -3068,7 +3060,7 @@ msgstr "Irudi txikiak eskatuz sortzeak CPU eta memoria erabilera handia eragin d
 msgid "Once a week"
 msgstr "Astean behin"
 
-#: src/page/albums.vue:1127
+#: src/page/albums.vue:1126
 msgid "One album found"
 msgstr "Album bat aurkitu da"
 
@@ -3088,7 +3080,7 @@ msgstr "Fitxategi bat aurkitu da"
 msgid "One folder found"
 msgstr "Karpeta bat aurkitu da"
 
-#: src/page/labels.vue:912
+#: src/page/labels.vue:911
 msgid "One label found"
 msgstr "Etiketa bat aurkitu da"
 
@@ -3096,7 +3088,7 @@ msgstr "Etiketa bat aurkitu da"
 msgid "One person found"
 msgstr "Pertsona bat aurkitu du"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:744
+#: src/page/album/photos.vue:583 src/page/photos.vue:743
 msgid "One picture found"
 msgstr "Irudi bat aurkitu da"
 
@@ -3191,7 +3183,7 @@ msgstr "Orriak"
 msgid "Pagination Navigation"
 msgstr "Pagination Nabigazioa"
 
-#: src/component/photo/batch-edit.vue:1569
+#: src/component/photo/batch-edit.vue:1570
 #: src/component/photo/edit/info.vue:201
 msgid "Panorama"
 msgstr "Panorama"
@@ -3245,7 +3237,7 @@ msgstr "Jendea"
 msgid "People you share a link with will be able to view public contents."
 msgstr "Esteka partekatzen duzun pertsonek eduki publikoak ikusi ahal izango dituzte."
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
+#: src/component/photo/clipboard.vue:311 src/component/photo/toolbar.vue:574
 #: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "Betiko ezabatu da"
@@ -3299,8 +3291,8 @@ msgstr "PhotoPrism+ Kidetza"
 msgid "Photos"
 msgstr "Argazkiak"
 
-#: src/component/photo/batch-edit.vue:615
-#: src/component/photo/batch-edit.vue:635
+#: src/component/photo/batch-edit.vue:616
+#: src/component/photo/batch-edit.vue:636
 msgid "Picture"
 msgstr "Irudia"
 
@@ -3442,7 +3434,7 @@ msgstr "Lehen mailakoa"
 
 #: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
-#: src/component/photo/batch-edit.vue:1568
+#: src/component/photo/batch-edit.vue:1569
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "Pribatua"
@@ -3749,7 +3741,7 @@ msgstr "Gorde"
 msgid "Save changes"
 msgstr "Gorde aldaketak"
 
-#: src/component/photo/batch-edit.vue:1566
+#: src/component/photo/batch-edit.vue:1567
 #: src/component/photo/edit/info.vue:187
 msgid "Scan"
 msgstr "Eskaneatu"
@@ -3883,11 +3875,11 @@ msgstr "Hautaketa"
 msgid "Selection added to %s"
 msgstr "Hautaketa %s-era gehitu da"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:512
+#: src/component/photo/clipboard.vue:256 src/locales.js:512
 msgid "Selection approved"
 msgstr "Hautaketa onartu da"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:513
+#: src/component/photo/clipboard.vue:287 src/locales.js:513
 msgid "Selection archived"
 msgstr "Hautaketa artxibatuta dago"
 
@@ -3899,7 +3891,7 @@ msgstr "Hautaketa pribatutzat markatuta"
 msgid "Selection not found"
 msgstr "Hautaketa ez da aurkitu"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:514
+#: src/component/photo/clipboard.vue:326 src/locales.js:514
 msgid "Selection restored"
 msgstr "Hautaketa leheneratu da"
 
@@ -4018,6 +4010,10 @@ msgstr "Erakutsi Izenburuak"
 msgid "Show all new faces"
 msgstr "Erakutsi aurpegi berri guztiak"
 
+#: src/page/settings/general.vue:321
+msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
+msgstr ""
+
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
 msgstr "Aurpegi-markatzaileak erakutsi"
@@ -4027,48 +4023,52 @@ msgid "Show hidden"
 msgstr "Erakutsi ezkutuan"
 
 #: src/page/settings/general.vue:395
-msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
-msgstr "Erakutsi erregistroak web interfazean jarduera kontrolatu eta arazoak konpontzeko."
-
-#: src/page/settings/general.vue:172
-msgid "Show smart albums that group pictures by occasion, trip, or location."
-msgstr "Erakutsi argazkiak gertaera, bidaia edo kokapenaren arabera taldekatzen dituzten album adimendunak."
+msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
+msgstr ""
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
 msgstr "Erakutsi Kontuaren orria erabiltzaileek beren profila eta segurtasun-ezarpenak kudeatu ahal izan ditzaten."
 
 #: src/page/settings/general.vue:82
-msgid "Show the Albums section to manually browse and organize pictures."
-msgstr "Albumeen atala erakutsi argazkiak eskuz arakatzeko eta antolatzeko."
+msgid "Show the Albums section in the navigation to manually browse and organize pictures."
+msgstr ""
 
 #: src/page/settings/general.vue:157
-msgid "Show the Calendar view to browse the library by year and month."
-msgstr "Erakutsi Egutegiaren ikuspegia liburutegia urtez hilabetez hilabete arakatzeko."
+msgid "Show the Calendar view in the navigation to browse the library by year and month."
+msgstr ""
 
 #: src/page/settings/general.vue:97
-msgid "Show the Favorites section to quickly access your starred pictures."
-msgstr "Ikus ezazu Gogokoen atala zure izarrez markatutako argazkiak azkar eskuratzeko."
+msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
+msgstr ""
 
 #: src/page/settings/general.vue:112
-msgid "Show the Folders section to browse pictures by directory structure."
-msgstr "Directorio-egituraren arabera argazkiak arakatzeko, erakutsi Karpeten atala."
+msgid "Show the Folders section in the navigation to browse pictures by directory structure."
+msgstr ""
 
 #: src/page/settings/general.vue:187
-msgid "Show the Labels section to view and manage AI-generated labels."
-msgstr "Erakutsi Etiketak atala IA bidez sortutako etiketak ikusteko eta kudeatzeko."
+msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
+msgstr ""
 
 #: src/page/settings/general.vue:365
-msgid "Show the Library section to index, manage, and monitor the media library."
-msgstr "Erakutsi Liburutegia atala multimedia liburutegia indexatzeko, kudeatzeko eta kontrolatzeko."
+msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
+msgstr ""
 
 #: src/page/settings/general.vue:127
-msgid "Show the Media section to browse videos, live photos, and animations."
-msgstr "Erakutsi Media atala bideoak, bizidun argazkiak eta animazioak arakatzeko."
+msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
+msgstr ""
+
+#: src/page/settings/general.vue:172
+msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
+msgstr ""
+
+#: src/page/settings/general.vue:142
+msgid "Show the People section to browse and name the people recognized in your pictures."
+msgstr ""
 
 #: src/page/settings/general.vue:425
-msgid "Show the Places view with interactive maps so you can browse photos by location."
-msgstr "Erakutsi Lekuen ikuspegia mapa interaktiboekin, argazkiak kokapenaren arabera arakatu ahal izateko."
+msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
+msgstr ""
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
@@ -4126,7 +4126,7 @@ msgid "Some albums could not be created. Please edit the names and try again."
 msgstr "Ezin izan dira album batzuk sortu. Editatu izenak eta saiatu berriro."
 
 #: src/component/file/clipboard.vue:124 src/component/label/clipboard.vue:115
-#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:348
+#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:355
 msgid "Some albums could not be updated"
 msgstr "Album batzuk ezin izan dira eguneratu"
 
@@ -4284,7 +4284,7 @@ msgid "Sync raw and video files"
 msgstr "Sinkronizatu raw eta bideo fitxategiak"
 
 #: src/component/lightbox/sidebar.vue:98 src/component/photo/edit/info.vue:91
-#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:199
+#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:200
 #: src/component/photo/view/list.vue:37
 msgid "Taken"
 msgstr "Hartua"
@@ -4447,7 +4447,7 @@ msgstr "Tokena"
 msgid "Token Limit"
 msgstr "Tokenen muga"
 
-#: src/component/upload/dialog.vue:410
+#: src/component/upload/dialog.vue:406
 msgid "Too many files selected"
 msgstr "Fitxategi gehiegi hautatu dira"
 
@@ -4500,7 +4500,7 @@ msgstr "Baimenik gabe"
 #: src/component/lightbox/sidebar/toolbar.vue:11
 #: src/component/meta/location/input.vue:40
 #: src/component/meta/location/input.vue:58
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 #: src/component/photo/edit/people.vue:43
 msgid "Undo"
 msgstr "Desegin"
@@ -4638,7 +4638,7 @@ msgstr "Kargatu bidea"
 msgid "Upload YAML sidecar files"
 msgstr "Igo YAML alboko fitxategiak"
 
-#: src/component/upload/dialog.vue:521
+#: src/component/upload/dialog.vue:517
 msgid "Upload complete"
 msgstr "Kargatzea osatuta"
 
@@ -4646,8 +4646,8 @@ msgstr "Kargatzea osatuta"
 msgid "Upload complete. Indexing…"
 msgstr "Kargatzea osatuta. Indexatzen…"
 
-#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:491
-#: src/component/upload/dialog.vue:538 src/locales.js:450
+#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:487
+#: src/component/upload/dialog.vue:534 src/locales.js:450
 msgid "Upload failed"
 msgstr "Ezin izan da kargatu"
 
@@ -4675,8 +4675,8 @@ msgstr "%s-ra igotzeak huts egin du"
 msgid "Uploading %{n} of %{t}…"
 msgstr "%{t}-tik %{n} kargatzen…"
 
-#: src/component/upload/dialog.vue:287 src/component/upload/dialog.vue:295
-#: src/component/upload/dialog.vue:443
+#: src/component/upload/dialog.vue:283 src/component/upload/dialog.vue:291
+#: src/component/upload/dialog.vue:439
 msgid "Uploading photos…"
 msgstr "Argazkiak kargatzen…"
 
@@ -4744,7 +4744,7 @@ msgstr "Erabiltzaileak"
 
 #: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:69 src/options/options.js:385
 msgid "Vector"
 msgstr "Bektorea"
@@ -4773,7 +4773,7 @@ msgstr "Bertsioa"
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
-#: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
+#: src/component/photo/view/cards.vue:221 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
 #: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:373
 msgid "Video"
@@ -4868,7 +4868,7 @@ msgstr "Web Sarrera"
 msgid "WebDAV"
 msgstr "WebDAV"
 
-#: src/component/service/upload.vue:16 src/component/share/dialog.vue:111
+#: src/component/service/upload.vue:16 src/component/share/dialog.vue:113
 msgid "WebDAV Upload"
 msgstr "WebDAV igoera"
 
@@ -4906,7 +4906,7 @@ msgstr "Horia"
 
 #: src/component/confirm/dialog.vue:26 src/component/people/merge/dialog.vue:22
 #: src/component/photo/archive/dialog.vue:22
-#: src/component/photo/batch-edit.vue:1138
+#: src/component/photo/batch-edit.vue:1139
 #: src/component/photo/clipboard.vue:156 src/component/photo/edit/files.vue:197
 #: src/component/photo/edit/files.vue:229
 #: src/component/photo/edit/files.vue:237
@@ -5027,7 +5027,7 @@ msgstr "aukerakoa"
 msgid "or"
 msgstr "edo"
 
-#: src/component/photo/clipboard.vue:360
+#: src/component/photo/clipboard.vue:367
 msgid "remove failed: unknown album"
 msgstr "kendu huts egin du: album ezezaguna"
 
@@ -5062,6 +5062,45 @@ msgstr "{0} hautatuta"
 #: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1}/{2}"
+
+#~ msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
+#~ msgstr "Baimendu konektatutako aplikazio eta zerbitzuen konfigurazioa eta erabilera urruneko kargatze eta sinkronizaziorako."
+
+#~ msgid "Allow editing of metadata such as title, description, date, and location."
+#~ msgstr "Baimendu metadatuak editatzea, hala nola izenburua, deskribapena, data eta kokapena."
+
+#~ msgid "Enable face recognition and the People view to easily find people you know."
+#~ msgstr "Gaitu aurpegi-ezagutza eta Pertsonen ikuspegia ezagutzen dituzun pertsonak erraz aurkitzeko."
+
+#~ msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
+#~ msgstr "Erakutsi erregistroak web interfazean jarduera kontrolatu eta arazoak konpontzeko."
+
+#~ msgid "Show smart albums that group pictures by occasion, trip, or location."
+#~ msgstr "Erakutsi argazkiak gertaera, bidaia edo kokapenaren arabera taldekatzen dituzten album adimendunak."
+
+#~ msgid "Show the Albums section to manually browse and organize pictures."
+#~ msgstr "Albumeen atala erakutsi argazkiak eskuz arakatzeko eta antolatzeko."
+
+#~ msgid "Show the Calendar view to browse the library by year and month."
+#~ msgstr "Erakutsi Egutegiaren ikuspegia liburutegia urtez hilabetez hilabete arakatzeko."
+
+#~ msgid "Show the Favorites section to quickly access your starred pictures."
+#~ msgstr "Ikus ezazu Gogokoen atala zure izarrez markatutako argazkiak azkar eskuratzeko."
+
+#~ msgid "Show the Folders section to browse pictures by directory structure."
+#~ msgstr "Directorio-egituraren arabera argazkiak arakatzeko, erakutsi Karpeten atala."
+
+#~ msgid "Show the Labels section to view and manage AI-generated labels."
+#~ msgstr "Erakutsi Etiketak atala IA bidez sortutako etiketak ikusteko eta kudeatzeko."
+
+#~ msgid "Show the Library section to index, manage, and monitor the media library."
+#~ msgstr "Erakutsi Liburutegia atala multimedia liburutegia indexatzeko, kudeatzeko eta kontrolatzeko."
+
+#~ msgid "Show the Media section to browse videos, live photos, and animations."
+#~ msgstr "Erakutsi Media atala bideoak, bizidun argazkiak eta animazioak arakatzeko."
+
+#~ msgid "Show the Places view with interactive maps so you can browse photos by location."
+#~ msgstr "Erakutsi Lekuen ikuspegia mapa interaktiboekin, argazkiak kokapenaren arabera arakatu ahal izateko."
 
 #~ msgid "Search and view your photos"
 #~ msgstr "Bilatu eta ikusi zure argazkiak"

@@ -50,7 +50,7 @@ msgstr "%{n} GB מתוך %{q} GB בשימוש"
 msgid "%{n} Selected"
 msgstr "%{n} נבחרו"
 
-#: src/page/albums.vue:1129
+#: src/page/albums.vue:1128
 msgid "%{n} albums found"
 msgstr "%{n} אלבומים נמצאו"
 
@@ -58,7 +58,7 @@ msgstr "%{n} אלבומים נמצאו"
 msgid "%{n} folders found"
 msgstr "%{n} תיקיות הועלו"
 
-#: src/page/labels.vue:914
+#: src/page/labels.vue:913
 msgid "%{n} labels found"
 msgstr "%{n} תוויות נמצאו"
 
@@ -66,8 +66,8 @@ msgstr "%{n} תוויות נמצאו"
 msgid "%{n} people found"
 msgstr "%{n} אנשים נמצאו"
 
-#: src/page/album/photos.vue:395 src/page/album/photos.vue:586
-#: src/page/photos.vue:528 src/page/photos.vue:746
+#: src/page/album/photos.vue:395 src/page/album/photos.vue:585
+#: src/page/photos.vue:528 src/page/photos.vue:745
 msgid "%{n} pictures found"
 msgstr "%{n} תמונות נמצאו"
 
@@ -400,11 +400,11 @@ msgstr "גיבויי אלבומים"
 msgid "Album contents cloned"
 msgstr "תוכן האלבום שוכפל"
 
-#: src/locales.js:477 src/page/albums.vue:1225
+#: src/locales.js:477 src/page/albums.vue:1224
 msgid "Album created"
 msgstr "אלבום נוצר"
 
-#: src/page/album/photos.vue:687
+#: src/page/album/photos.vue:686
 msgid "Album deleted"
 msgstr "אלבום נמחק"
 
@@ -493,13 +493,9 @@ msgstr "אפשר"
 msgid "Allow Page Zoom"
 msgstr "אפשר זום בדף"
 
-#: src/page/settings/general.vue:321
-msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
-msgstr "אפשור תצורה ושימוש בישום ושירותים מחוברים לצורך העלאה וסנכרון מרחוק."
-
 #: src/page/settings/general.vue:276
-msgid "Allow editing of metadata such as title, description, date, and location."
-msgstr "אפשור עריכת נתוני־על כגון כותרת, תיאור, תאריך ומיקום."
+msgid "Allow editing of picture details such as title, description, date, and location."
+msgstr ""
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -533,7 +529,7 @@ msgstr "לאפשר למשתמשים להעלות תמונות וסרטונים �
 msgid "Allow zooming with pinch gestures on mobile devices."
 msgstr "אפשר זום באמצעות מחוות צביטה במכשירים ניידים."
 
-#: src/component/share/dialog.vue:106
+#: src/component/share/dialog.vue:107
 msgid "Alternatively, you can upload files directly to WebDAV servers like Nextcloud."
 msgstr "לחלופין, ניתן להעלות קבצים ישירות דרך שרתי WebDAV כמו Nextcloud."
 
@@ -551,7 +547,7 @@ msgstr "רום (מ')"
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
-#: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
+#: src/component/photo/view/cards.vue:231 src/component/photo/view/list.vue:82
 #: src/component/photo/view/mosaic.vue:68 src/options/options.js:381
 msgid "Animated"
 msgstr "הנפשה"
@@ -579,7 +575,7 @@ msgstr "יישומים"
 
 #: src/component/photo/clipboard.vue:36
 #: src/component/photo/edit/details.vue:396
-#: src/component/photo/view/cards.vue:177
+#: src/component/photo/view/cards.vue:178
 msgid "Approve"
 msgstr "לאשר"
 
@@ -599,7 +595,7 @@ msgid "Archive"
 msgstr "ארכיון"
 
 #: src/component/lightbox.vue:1779 src/component/photo/clipboard.vue:108
-#: src/component/photo/view/cards.vue:165
+#: src/component/photo/view/cards.vue:166
 msgctxt "Verb"
 msgid "Archive"
 msgstr "ארכיון"
@@ -793,7 +789,7 @@ msgstr "לוח שנה"
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
 #: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
-#: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
+#: src/component/photo/view/cards.vue:205 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "מצלמה"
 
@@ -814,7 +810,7 @@ msgid "Can't load more, limit reached"
 msgstr "לא ניתן לטעון יותר, הגעת למגבלה"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/albums.vue:1234 src/page/albums.vue:1250 src/page/labels.vue:615
 #: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
@@ -862,7 +858,7 @@ msgstr "לא ניתן להעתיק ללוח"
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
 #: src/component/photo/edit/details.vue:31
-#: src/component/photo/view/cards.vue:194
+#: src/component/photo/view/cards.vue:195
 msgid "Caption"
 msgstr "כיתוב"
 
@@ -915,7 +911,7 @@ msgstr "שינוי דגל הפרטיות"
 #: src/component/label/edit/dialog.vue:109
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
-#: src/component/photo/batch-edit.vue:1471
+#: src/component/photo/batch-edit.vue:1472
 #: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
@@ -931,10 +927,10 @@ msgstr "לא ניתן לשמור שינויים"
 #: src/component/user/edit/dialog.vue:459
 #: src/component/album/edit/dialog.vue:177
 #: src/component/label/edit/dialog.vue:115 src/component/lightbox.vue:3278
-#: src/component/photo/batch-edit.vue:1503
+#: src/component/photo/batch-edit.vue:1504
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
-#: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
+#: src/component/share/dialog.vue:222 src/component/share/dialog.vue:241
+#: src/locales.js:476 src/page/albums.vue:1227 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -967,7 +963,7 @@ msgstr "לנקות"
 
 #: src/component/meta/location/input.vue:49
 #: src/component/meta/location/input.vue:67
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 msgid "Clear"
 msgstr "נקה"
 
@@ -1013,7 +1009,7 @@ msgstr "לקוחות"
 #: src/component/settings/passcode.vue:67
 #: src/component/settings/passcode.vue:204
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
-#: src/component/share/dialog.vue:114 src/component/update.vue:25
+#: src/component/share/dialog.vue:116 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:120
 #: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
@@ -1415,7 +1411,7 @@ msgstr "השבת מפות עולם אינטראקטיביות וקידוד גי�
 msgid "Disable the Model Context Protocol (MCP) API endpoint for AI agent integrations."
 msgstr "השבת את נקודת הקצה של ממשק ה-API של Model Context Protocol (MCP) עבור שילובים של סוכני בינה מלאכותית."
 
-#: src/component/photo/clipboard.vue:440
+#: src/component/photo/clipboard.vue:447
 msgid "Disabled"
 msgstr "מושבת"
 
@@ -1485,7 +1481,7 @@ msgstr "הצג כותרות של תמונות בתוצאות החיפוש."
 
 #: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
 #: src/options/options.js:389
 msgid "Document"
@@ -1542,9 +1538,9 @@ msgstr "ההורדה תתחיל לאחר המרה."
 #: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:234
 #: src/component/file/clipboard.vue:138 src/component/label/clipboard.vue:149
 #: src/component/lightbox.vue:3372 src/component/people/clipboard.vue:125
-#: src/component/photo/clipboard.vue:403 src/component/photo/clipboard.vue:421
+#: src/component/photo/clipboard.vue:410 src/component/photo/clipboard.vue:428
 #: src/component/photo/edit/files.vue:531
-#: src/component/photo/view/cards.vue:449 src/component/photo/view/list.vue:284
+#: src/component/photo/view/cards.vue:454 src/component/photo/view/list.vue:285
 #: src/page/library/browse.vue:237
 msgid "Downloading…"
 msgstr "מוריד…"
@@ -1612,7 +1608,7 @@ msgstr "ערוך לקוח"
 msgid "Edit Photo"
 msgstr "ערוך תמונה"
 
-#: src/component/photo/batch-edit.vue:650
+#: src/component/photo/batch-edit.vue:651
 msgid "Edit Photos (%{n})"
 msgstr "ערוך תמונות (%{n})"
 
@@ -1643,10 +1639,6 @@ msgstr "אפשר מצב ניפוי באגים כדי להציג יומנים נ�
 #: src/page/settings/general.vue:231
 msgid "Enable downloading of original and sidecar files from the web interface."
 msgstr "אפשר הורדת קבצים מקוריים וקבצי sidecar מממשק האינטרנט."
-
-#: src/page/settings/general.vue:142
-msgid "Enable face recognition and the People view to easily find people you know."
-msgstr "הפעל זיהוי פנים ותצוגת אנשים כדי למצוא בקלות אנשים שאתה מכיר."
 
 #: src/page/settings/advanced.vue:47
 msgid "Enable new features that may be incomplete or unstable."
@@ -1745,7 +1737,7 @@ msgstr "תכונות ניסיוניות"
 #: src/page/admin/sessions.vue:205 src/page/admin/sessions.vue:301
 #: src/page/admin/sessions.vue:299 src/component/service/edit.vue:69
 #: src/component/settings/apps.vue:144 src/component/settings/apps.vue:302
-#: src/component/share/dialog.vue:177
+#: src/component/share/dialog.vue:185
 msgid "Expires"
 msgstr "תפוגה"
 
@@ -1806,7 +1798,7 @@ msgstr "יצירת הקובץ נכשלה, אנא בדוק את ההרשאות"
 msgid "Failed creating folder, please check permissions"
 msgstr "יצירת התיקיה נכשלה, אנא בדוק את ההרשאות"
 
-#: src/component/share/dialog.vue:224
+#: src/component/share/dialog.vue:232
 msgid "Failed removing link"
 msgstr "הסרת קישור כשלה"
 
@@ -1850,7 +1842,7 @@ msgstr "לא הצליח להפעיל מחדש את השרת"
 #: src/component/lightbox/sidebar.vue:2168
 #: src/component/lightbox/sidebar.vue:2191
 #: src/component/lightbox/sidebar.vue:2221
-#: src/component/photo/batch-edit.vue:1510
+#: src/component/photo/batch-edit.vue:1511
 msgid "Failed to save changes"
 msgstr "שמירת שינויים כשלה"
 
@@ -1862,7 +1854,7 @@ msgstr "שמירת סימן פנים כשלה"
 msgid "Failed to save name"
 msgstr "שמירת שם כשלה"
 
-#: src/component/share/dialog.vue:198
+#: src/component/share/dialog.vue:206
 msgid "Failed updating link"
 msgstr "העלאת קישור כשלה"
 
@@ -1882,7 +1874,7 @@ msgstr "מהיר"
 #: src/component/album/edit/dialog.vue:77
 #: src/component/label/edit/dialog.vue:37
 #: src/component/people/edit/dialog.vue:52
-#: src/component/photo/batch-edit.vue:1567
+#: src/component/photo/batch-edit.vue:1568
 #: src/component/photo/edit/info.vue:159
 msgid "Favorite"
 msgstr "מועדף"
@@ -1921,8 +1913,8 @@ msgstr "סייר קבצים"
 msgid "File Conversion"
 msgstr "המרת קבצים"
 
-#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
-#: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:622
+#: src/component/photo/batch-edit.vue:642 src/component/photo/view/list.vue:34
 #: src/options/options.js:533
 msgid "File Name"
 msgstr "שם קובץ"
@@ -2178,7 +2170,7 @@ msgstr "אם תאבד את הגישה לאפליקציית המאמת או למ�
 
 #: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
-#: src/component/photo/view/cards.vue:246 src/model/file.js:205
+#: src/component/photo/view/cards.vue:247 src/model/file.js:205
 #: src/options/options.js:361
 msgid "Image"
 msgstr "תמונה"
@@ -2340,7 +2332,7 @@ msgstr "אישורים לא תקינים"
 msgid "Invalid date"
 msgstr "תאריך לא תקין"
 
-#: src/component/share/dialog.vue:205 src/locales.js:465
+#: src/component/share/dialog.vue:213 src/locales.js:465
 msgid "Invalid link"
 msgstr "קישור לא תקין"
 
@@ -2486,7 +2478,7 @@ msgstr "מידע משפטי"
 #: src/component/lightbox/sidebar.vue:140
 #: src/component/meta/camera/dialog.vue:46
 #: src/component/photo/edit/details.vue:244
-#: src/component/photo/view/cards.vue:213
+#: src/component/photo/view/cards.vue:214
 msgid "Lens"
 msgstr "עדשה"
 
@@ -2535,7 +2527,7 @@ msgstr "תצוגת רשימה"
 #: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
-#: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
+#: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
 msgstr "חי"
@@ -2579,11 +2571,11 @@ msgstr "זמן מקומי"
 #: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
-#: src/component/photo/batch-edit.vue:596
+#: src/component/photo/batch-edit.vue:597
 #: src/component/photo/edit/details.vue:452
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
-#: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
+#: src/component/photo/view/cards.vue:256 src/component/photo/view/list.vue:43
 #: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "מיקום"
@@ -2858,7 +2850,7 @@ msgstr "השנה הבאה"
 
 #: src/component/people/merge/dialog.vue:19
 #: src/component/photo/archive/dialog.vue:19
-#: src/component/photo/batch-edit.vue:1139
+#: src/component/photo/batch-edit.vue:1140
 #: src/component/photo/edit/info.vue:152 src/component/photo/edit/info.vue:166
 #: src/component/photo/edit/info.vue:180 src/component/photo/edit/info.vue:194
 #: src/component/photo/edit/info.vue:208
@@ -2869,7 +2861,7 @@ msgstr "לא"
 msgid "No albums assigned"
 msgstr "אין אלבומים שהוקצו"
 
-#: src/page/albums.vue:134 src/page/albums.vue:1125
+#: src/page/albums.vue:134 src/page/albums.vue:1124
 msgid "No albums found"
 msgstr "לא נמצאו אלבומים"
 
@@ -2886,7 +2878,7 @@ msgid "No data available"
 msgstr "אין נתונים זמינים"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
-#: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
+#: src/component/photo/clipboard.vue:412 src/component/photo/clipboard.vue:420
 #: src/locales.js:462
 msgid "No files available for download"
 msgstr "אין קבצים זמינים להורדה"
@@ -2899,7 +2891,7 @@ msgstr "לא נבחרו פריטים"
 msgid "No labels assigned"
 msgstr "אין תוויות שהוקצו"
 
-#: src/page/labels.vue:54 src/page/labels.vue:910
+#: src/page/labels.vue:54 src/page/labels.vue:909
 msgid "No labels found"
 msgstr "לא נמצאו תוויות"
 
@@ -2923,8 +2915,8 @@ msgstr "לא נמצאו אנשים"
 
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
-#: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
+#: src/page/album/photos.vue:581 src/page/library/browse.vue:31
+#: src/page/photos.vue:741 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "לא נמצאו תמונות"
 
@@ -3071,7 +3063,7 @@ msgstr "יצירת תמונות ממוזערות לפי דרישה עשויה ל
 msgid "Once a week"
 msgstr "פעם בשבוע"
 
-#: src/page/albums.vue:1127
+#: src/page/albums.vue:1126
 msgid "One album found"
 msgstr "אלבום אחד נמצא"
 
@@ -3091,7 +3083,7 @@ msgstr "קובץ אחד נמצא"
 msgid "One folder found"
 msgstr "תיקייה אחת נמצאה"
 
-#: src/page/labels.vue:912
+#: src/page/labels.vue:911
 msgid "One label found"
 msgstr "נמצאה תווית אחת"
 
@@ -3099,7 +3091,7 @@ msgstr "נמצאה תווית אחת"
 msgid "One person found"
 msgstr "אדם אחד נמצא"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:744
+#: src/page/album/photos.vue:583 src/page/photos.vue:743
 msgid "One picture found"
 msgstr "תמונה אחת נמצאה"
 
@@ -3194,7 +3186,7 @@ msgstr "דפים"
 msgid "Pagination Navigation"
 msgstr "ניווט עימוד"
 
-#: src/component/photo/batch-edit.vue:1569
+#: src/component/photo/batch-edit.vue:1570
 #: src/component/photo/edit/info.vue:201
 msgid "Panorama"
 msgstr "פנורמה"
@@ -3248,7 +3240,7 @@ msgstr "אנשים"
 msgid "People you share a link with will be able to view public contents."
 msgstr "אנשים שעימם אתה חולק קישור יוכלו להציג תכנים ציבוריים."
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
+#: src/component/photo/clipboard.vue:311 src/component/photo/toolbar.vue:574
 #: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "נמחק לצמיתות"
@@ -3302,8 +3294,8 @@ msgstr "חברות PhotoPrism+"
 msgid "Photos"
 msgstr "תמונות"
 
-#: src/component/photo/batch-edit.vue:615
-#: src/component/photo/batch-edit.vue:635
+#: src/component/photo/batch-edit.vue:616
+#: src/component/photo/batch-edit.vue:636
 msgid "Picture"
 msgstr "תמונה"
 
@@ -3445,7 +3437,7 @@ msgstr "ראשי"
 
 #: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
-#: src/component/photo/batch-edit.vue:1568
+#: src/component/photo/batch-edit.vue:1569
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "פרטי"
@@ -3752,7 +3744,7 @@ msgstr "שמירה"
 msgid "Save changes"
 msgstr "שמירת שינויים"
 
-#: src/component/photo/batch-edit.vue:1566
+#: src/component/photo/batch-edit.vue:1567
 #: src/component/photo/edit/info.vue:187
 msgid "Scan"
 msgstr "סרוק"
@@ -3886,11 +3878,11 @@ msgstr "בחירה"
 msgid "Selection added to %s"
 msgstr "הבחירה נוספה ל-%s"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:512
+#: src/component/photo/clipboard.vue:256 src/locales.js:512
 msgid "Selection approved"
 msgstr "הבחירה אושרה"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:513
+#: src/component/photo/clipboard.vue:287 src/locales.js:513
 msgid "Selection archived"
 msgstr "הבחירה הועברה לארכיון"
 
@@ -3902,7 +3894,7 @@ msgstr "הבחירה סומנה כפרטית"
 msgid "Selection not found"
 msgstr "הבחירה לא נמצאה"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:514
+#: src/component/photo/clipboard.vue:326 src/locales.js:514
 msgid "Selection restored"
 msgstr "הבחירה שוחזרה"
 
@@ -4021,6 +4013,10 @@ msgstr "הצג כותרות"
 msgid "Show all new faces"
 msgstr "הצג את כל הפרצופים החדשים"
 
+#: src/page/settings/general.vue:321
+msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
+msgstr ""
+
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
 msgstr "הצג סימני פנים"
@@ -4030,48 +4026,52 @@ msgid "Show hidden"
 msgstr "הראה את המוסתר"
 
 #: src/page/settings/general.vue:395
-msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
-msgstr "הצג יומנים בממשק האינטרנט כדי לפקח על הפעילות ולפתור בעיות."
-
-#: src/page/settings/general.vue:172
-msgid "Show smart albums that group pictures by occasion, trip, or location."
-msgstr "הצג אלבומים חכמים המקבצים תמונות לפי אירוע, טיול או מיקום."
+msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
+msgstr ""
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
 msgstr "הצג את דף החשבון כדי שהמשתמשים יוכלו לנהל את הפרופיל וההגדרות האבטחה שלהם."
 
 #: src/page/settings/general.vue:82
-msgid "Show the Albums section to manually browse and organize pictures."
-msgstr "הצג את הקטע \"אלבומים\" כדי לדפדף בתמונות ולארגן אותן באופן ידני."
+msgid "Show the Albums section in the navigation to manually browse and organize pictures."
+msgstr ""
 
 #: src/page/settings/general.vue:157
-msgid "Show the Calendar view to browse the library by year and month."
-msgstr "הצג את תצוגת לוח השנה כדי לעיין בספרייה לפי שנה וחודש."
+msgid "Show the Calendar view in the navigation to browse the library by year and month."
+msgstr ""
 
 #: src/page/settings/general.vue:97
-msgid "Show the Favorites section to quickly access your starred pictures."
-msgstr "הצג את הקטע \"מועדפים\" כדי לגשת במהירות לתמונות שסימנת בכוכבית."
+msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
+msgstr ""
 
 #: src/page/settings/general.vue:112
-msgid "Show the Folders section to browse pictures by directory structure."
-msgstr "הצג את הקטע \"תיקיות\" כדי לעיין בתמונות לפי מבנה התיקיות."
+msgid "Show the Folders section in the navigation to browse pictures by directory structure."
+msgstr ""
 
 #: src/page/settings/general.vue:187
-msgid "Show the Labels section to view and manage AI-generated labels."
-msgstr "הצג את הקטע 'תוויות' כדי להציג ולנהל תוויות שנוצרו על ידי בינה מלאכותית."
+msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
+msgstr ""
 
 #: src/page/settings/general.vue:365
-msgid "Show the Library section to index, manage, and monitor the media library."
-msgstr "הצג את הקטע 'ספרייה' כדי לאנדקס, לנהל ולפקח על ספריית המדיה."
+msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
+msgstr ""
 
 #: src/page/settings/general.vue:127
-msgid "Show the Media section to browse videos, live photos, and animations."
-msgstr "הצג את הקטע \"מדיה\" כדי לעיין בסרטונים, בתמונות חיות ובאנימציות."
+msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
+msgstr ""
+
+#: src/page/settings/general.vue:172
+msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
+msgstr ""
+
+#: src/page/settings/general.vue:142
+msgid "Show the People section to browse and name the people recognized in your pictures."
+msgstr ""
 
 #: src/page/settings/general.vue:425
-msgid "Show the Places view with interactive maps so you can browse photos by location."
-msgstr "הצג את תצוגת המקומות עם מפות אינטראקטיביות כדי שתוכל לדפדף בתמונות לפי מיקום."
+msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
+msgstr ""
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
@@ -4129,7 +4129,7 @@ msgid "Some albums could not be created. Please edit the names and try again."
 msgstr "לא ניתן היה ליצור חלק מהאלבומים. אנא ערוך את השמות ונסה שוב."
 
 #: src/component/file/clipboard.vue:124 src/component/label/clipboard.vue:115
-#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:348
+#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:355
 msgid "Some albums could not be updated"
 msgstr "לא ניתן היה לעדכן חלק מהאלבומים"
 
@@ -4287,7 +4287,7 @@ msgid "Sync raw and video files"
 msgstr "סנכרן קבצי תמונה גולמיים וסרטונים"
 
 #: src/component/lightbox/sidebar.vue:98 src/component/photo/edit/info.vue:91
-#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:199
+#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:200
 #: src/component/photo/view/list.vue:37
 msgid "Taken"
 msgstr "נלקח"
@@ -4450,7 +4450,7 @@ msgstr "טוקן"
 msgid "Token Limit"
 msgstr "מגבלת אסימונים"
 
-#: src/component/upload/dialog.vue:410
+#: src/component/upload/dialog.vue:406
 msgid "Too many files selected"
 msgstr "נבחרו יותר מדי קבצים"
 
@@ -4503,7 +4503,7 @@ msgstr "לא מורשה"
 #: src/component/lightbox/sidebar/toolbar.vue:11
 #: src/component/meta/location/input.vue:40
 #: src/component/meta/location/input.vue:58
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 #: src/component/photo/edit/people.vue:43
 msgid "Undo"
 msgstr "בטל פעולה"
@@ -4641,7 +4641,7 @@ msgstr "נתיב העלאה"
 msgid "Upload YAML sidecar files"
 msgstr "העלאת קבצי YAML צדדיים"
 
-#: src/component/upload/dialog.vue:521
+#: src/component/upload/dialog.vue:517
 msgid "Upload complete"
 msgstr "העלאה הושלמה"
 
@@ -4649,8 +4649,8 @@ msgstr "העלאה הושלמה"
 msgid "Upload complete. Indexing…"
 msgstr "העלאה הושלמה, מאנדקס…"
 
-#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:491
-#: src/component/upload/dialog.vue:538 src/locales.js:450
+#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:487
+#: src/component/upload/dialog.vue:534 src/locales.js:450
 msgid "Upload failed"
 msgstr "ההעלאה נכשלה"
 
@@ -4678,8 +4678,8 @@ msgstr "העלאה ל-%s נכשלה"
 msgid "Uploading %{n} of %{t}…"
 msgstr "מעלה %{n} מתוך %{t}…"
 
-#: src/component/upload/dialog.vue:287 src/component/upload/dialog.vue:295
-#: src/component/upload/dialog.vue:443
+#: src/component/upload/dialog.vue:283 src/component/upload/dialog.vue:291
+#: src/component/upload/dialog.vue:439
 msgid "Uploading photos…"
 msgstr "מעלה תמונות…"
 
@@ -4747,7 +4747,7 @@ msgstr "משתמשים"
 
 #: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:69 src/options/options.js:385
 msgid "Vector"
 msgstr "וקטור"
@@ -4776,7 +4776,7 @@ msgstr "גרסה"
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
-#: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
+#: src/component/photo/view/cards.vue:221 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
 #: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:373
 msgid "Video"
@@ -4871,7 +4871,7 @@ msgstr "כניסה דרך הדפדפן"
 msgid "WebDAV"
 msgstr "WebDAV"
 
-#: src/component/service/upload.vue:16 src/component/share/dialog.vue:111
+#: src/component/service/upload.vue:16 src/component/share/dialog.vue:113
 msgid "WebDAV Upload"
 msgstr "העלאת WebDAV"
 
@@ -4909,7 +4909,7 @@ msgstr "צהוב"
 
 #: src/component/confirm/dialog.vue:26 src/component/people/merge/dialog.vue:22
 #: src/component/photo/archive/dialog.vue:22
-#: src/component/photo/batch-edit.vue:1138
+#: src/component/photo/batch-edit.vue:1139
 #: src/component/photo/clipboard.vue:156 src/component/photo/edit/files.vue:197
 #: src/component/photo/edit/files.vue:229
 #: src/component/photo/edit/files.vue:237
@@ -5030,7 +5030,7 @@ msgstr "אופציונלי"
 msgid "or"
 msgstr "או"
 
-#: src/component/photo/clipboard.vue:360
+#: src/component/photo/clipboard.vue:367
 msgid "remove failed: unknown album"
 msgstr "הסרה כשלה: אלבום לא ידוע"
 
@@ -5065,6 +5065,45 @@ msgstr "נבחרו {0}"
 #: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} מתוך {2}"
+
+#~ msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
+#~ msgstr "אפשור תצורה ושימוש בישום ושירותים מחוברים לצורך העלאה וסנכרון מרחוק."
+
+#~ msgid "Allow editing of metadata such as title, description, date, and location."
+#~ msgstr "אפשור עריכת נתוני־על כגון כותרת, תיאור, תאריך ומיקום."
+
+#~ msgid "Enable face recognition and the People view to easily find people you know."
+#~ msgstr "הפעל זיהוי פנים ותצוגת אנשים כדי למצוא בקלות אנשים שאתה מכיר."
+
+#~ msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
+#~ msgstr "הצג יומנים בממשק האינטרנט כדי לפקח על הפעילות ולפתור בעיות."
+
+#~ msgid "Show smart albums that group pictures by occasion, trip, or location."
+#~ msgstr "הצג אלבומים חכמים המקבצים תמונות לפי אירוע, טיול או מיקום."
+
+#~ msgid "Show the Albums section to manually browse and organize pictures."
+#~ msgstr "הצג את הקטע \"אלבומים\" כדי לדפדף בתמונות ולארגן אותן באופן ידני."
+
+#~ msgid "Show the Calendar view to browse the library by year and month."
+#~ msgstr "הצג את תצוגת לוח השנה כדי לעיין בספרייה לפי שנה וחודש."
+
+#~ msgid "Show the Favorites section to quickly access your starred pictures."
+#~ msgstr "הצג את הקטע \"מועדפים\" כדי לגשת במהירות לתמונות שסימנת בכוכבית."
+
+#~ msgid "Show the Folders section to browse pictures by directory structure."
+#~ msgstr "הצג את הקטע \"תיקיות\" כדי לעיין בתמונות לפי מבנה התיקיות."
+
+#~ msgid "Show the Labels section to view and manage AI-generated labels."
+#~ msgstr "הצג את הקטע 'תוויות' כדי להציג ולנהל תוויות שנוצרו על ידי בינה מלאכותית."
+
+#~ msgid "Show the Library section to index, manage, and monitor the media library."
+#~ msgstr "הצג את הקטע 'ספרייה' כדי לאנדקס, לנהל ולפקח על ספריית המדיה."
+
+#~ msgid "Show the Media section to browse videos, live photos, and animations."
+#~ msgstr "הצג את הקטע \"מדיה\" כדי לעיין בסרטונים, בתמונות חיות ובאנימציות."
+
+#~ msgid "Show the Places view with interactive maps so you can browse photos by location."
+#~ msgstr "הצג את תצוגת המקומות עם מפות אינטראקטיביות כדי שתוכל לדפדף בתמונות לפי מיקום."
 
 #~ msgid "Search and view your photos"
 #~ msgstr "חפש והצג את התמונות שלך"
