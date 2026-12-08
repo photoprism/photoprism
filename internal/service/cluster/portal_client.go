@@ -37,17 +37,31 @@ func (e *PortalRedirectError) Error() string {
 
 // PortalRedirect returns a *PortalRedirectError if resp has a 3xx status, and nil otherwise.
 func PortalRedirect(portalUrl string, resp *http.Response) error {
-	if resp == nil || resp.StatusCode < http.StatusMultipleChoices || resp.StatusCode >= http.StatusBadRequest {
+	location, ok := redirectFrom(resp)
+
+	if !ok {
 		return nil
 	}
 
-	err := &PortalRedirectError{PortalUrl: redactedConfiguredUrl(portalUrl), StatusCode: resp.StatusCode}
+	return &PortalRedirectError{PortalUrl: redactedConfiguredUrl(portalUrl), Location: location, StatusCode: resp.StatusCode}
+}
 
-	if loc, locErr := resp.Location(); locErr == nil {
-		err.Location = redactedUrl(loc)
+// redirectFrom reports whether resp has a 3xx status, and returns its redacted Location, if any. A Location
+// longer than clean.LengthLimit is omitted.
+func redirectFrom(resp *http.Response) (location string, ok bool) {
+	if resp == nil || resp.StatusCode < http.StatusMultipleChoices || resp.StatusCode >= http.StatusBadRequest {
+		return "", false
 	}
 
-	return err
+	if len(resp.Header.Get("Location")) > clean.LengthLimit {
+		return "", true
+	}
+
+	if loc, err := resp.Location(); err == nil {
+		location = redactedUrl(loc)
+	}
+
+	return location, true
 }
 
 // redactedConfiguredUrl renders a URL string like redactedUrl, masking every query of a value that does not parse.

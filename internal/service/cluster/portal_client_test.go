@@ -5,12 +5,15 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/photoprism/photoprism/pkg/clean"
 )
 
 func TestNewPortalClient(t *testing.T) {
@@ -183,5 +186,50 @@ func TestRedactedConfiguredUrl(t *testing.T) {
 		s := redactedConfiguredUrl("https://admin:secret@portal example.com/?key=xyz789")
 		assert.NotContains(t, s, "secret")
 		assert.NotContains(t, s, "xyz789")
+	})
+}
+
+func TestRedirectFrom(t *testing.T) {
+	t.Run("Range", func(t *testing.T) {
+		for status, want := range map[int]bool{
+			http.StatusOK:                  false,
+			http.StatusIMUsed:              false,
+			http.StatusMultipleChoices:     true,
+			http.StatusFound:               true,
+			http.StatusNotModified:         true,
+			http.StatusPermanentRedirect:   true,
+			399:                            true,
+			http.StatusBadRequest:          false,
+			http.StatusInternalServerError: false,
+		} {
+			_, ok := redirectFrom(&http.Response{StatusCode: status, Header: http.Header{}})
+			assert.Equal(t, want, ok, "status %d", status)
+		}
+	})
+	t.Run("Nil", func(t *testing.T) {
+		_, ok := redirectFrom(nil)
+		assert.False(t, ok)
+	})
+	t.Run("LongLocation", func(t *testing.T) {
+		location, ok := redirectFrom(&http.Response{
+			StatusCode: http.StatusFound,
+			Header:     http.Header{"Location": {"https://other.example.com/" + strings.Repeat("a", clean.LengthLimit)}},
+		})
+
+		assert.True(t, ok)
+		assert.Empty(t, location)
+	})
+	t.Run("Location", func(t *testing.T) {
+		u, err := url.Parse("https://portal.example.com/api/v1/oauth/token")
+		require.NoError(t, err)
+
+		location, ok := redirectFrom(&http.Response{
+			StatusCode: http.StatusFound,
+			Header:     http.Header{"Location": {"/login?token=abc123"}},
+			Request:    &http.Request{URL: u},
+		})
+
+		assert.True(t, ok)
+		assert.Equal(t, "https://portal.example.com/login?***", location)
 	})
 }
