@@ -36,7 +36,11 @@
         class="input-search background-inherit elevation-0 album-search-field"
         @click:clear="clearSearch"
         @keydown.esc.stop.prevent="closeSearch"
-      ></v-text-field>
+      >
+        <template #append-inner>
+          <p-sort-menu :options="sorting" :model-value="currentSort" :list-class="menuClass" @update:model-value="updateSort"></p-sort-menu>
+        </template>
+      </v-text-field>
       <v-toolbar-title v-else :title="compact ? album.Title : undefined" class="page__title" :class="{ 'ms-0': !compact || narrowBreadcrumb }">
         <span ref="breadcrumb" class="album-breadcrumb">
           <span v-if="compact" ref="breadcrumbLabel" class="album-breadcrumb-measure" aria-hidden="true">
@@ -53,16 +57,11 @@
 
       <div class="album-toolbar-actions">
         <v-btn v-if="canSearch && !searchOpen" icon="mdi-magnify" :title="$gettext('Search')" :aria-label="$gettext('Search')" class="action-album-search" @click="openSearch"></v-btn>
-        <p-sort-menu
-          :options="sorting"
-          :model-value="currentSort"
-          :list-class="compact ? '' : 'album-overlay-menu'"
-          @update:model-value="updateSort"
-        ></p-sort-menu>
+        <p-sort-menu v-if="!searchOpen" :options="sorting" :model-value="currentSort" :list-class="menuClass" @update:model-value="updateSort"></p-sort-menu>
 
-        <p-view-toggle :model-value="settings.view" :list-view="!!listView" :list-class="compact ? '' : 'album-overlay-menu'" @update:model-value="setView"></p-view-toggle>
+        <p-view-toggle :model-value="settings.view" :list-view="!!listView" :list-class="menuClass" @update:model-value="setView"></p-view-toggle>
 
-        <p-action-menu :items="menuActions" :list-class="compact ? '' : 'album-overlay-menu'"></p-action-menu>
+        <p-action-menu :items="menuActions" :list-class="menuClass"></p-action-menu>
       </div>
     </v-toolbar>
 
@@ -181,6 +180,10 @@ export default {
     canSearch() {
       return $session.getUser()?.Role !== "visitor" && this.$config.allow("photos", "search");
     },
+    // menuClass returns the list class of the toolbar menus, which are translucent over the cover.
+    menuClass() {
+      return this.compact ? "" : "album-overlay-menu";
+    },
     // sorting returns the photo sort options that albums can also save as their order.
     sorting() {
       return albumPhotoOptions();
@@ -252,9 +255,10 @@ export default {
       this.updateQuery({ q: "" });
     },
     // onSearchFocusOut dismisses the draft when focus leaves the search controls.
+    // The sort menu inside the field renders its list outside of it, so moving focus there keeps the field open.
     onSearchFocusOut(event) {
       const field = event.target.closest(".album-search-field");
-      if (field && !field.contains(event.relatedTarget)) {
+      if (field && !field.contains(event.relatedTarget) && !event.relatedTarget?.closest?.(".p-sort-menu__list")) {
         this.closeSearch();
       }
     },

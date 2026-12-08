@@ -222,7 +222,7 @@
 .album-search-field {
     flex: 1 1 0;
     min-width: 0;
-    margin-inline-start: 0;
+    margin-inline: 0 4px;
 }
 
 .album-empty-state {

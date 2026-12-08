@@ -17,7 +17,15 @@ function mountToolbar(role = "admin", q = "cat") {
   const replace = vi.fn();
   wrapper = shallowMount(PAlbumToolbar, {
     props: { album: { UID: "as6sg6bxpogaaba8", Title: "Album", Order: "newest", getId: () => "as6sg6bxpogaaba8" }, filter: { q }, settings: { view: "cards" }, updateQuery },
-    global: { renderStubDefaultSlot: true, stubs: { VMenu: { template: '<div><slot name="activator" :props="{}" /><slot /></div>' } }, mocks: {
+    global: { renderStubDefaultSlot: true, stubs: {
+      VMenu: { template: '<div><slot name="activator" :props="{}" /><slot /></div>' },
+      VTextField: {
+        name: "VTextField",
+        props: ["variant", "color", "bgColor"],
+        methods: { focus() {} },
+        template: '<div><slot name="append-inner" /></div>',
+      },
+    }, mocks: {
       $config: { ...config.global.mocks.$config, albumCategories: () => [] },
       $route: { query: { q: "cat", order: "size" }, meta: {} }, $router: { replace },
     } },
@@ -157,6 +165,31 @@ describe("album toolbar controls", () => {
     wrapper.getComponent({ name: "PViewToggle" }).vm.$emit("update:modelValue", "mosaic");
     expect(refresh).toHaveBeenCalledWith({ view: "mosaic" });
     expect(replace).toHaveBeenCalledWith({ query: { q: "cat", order: "size", view: "mosaic" } });
+  });
+  it("moves the sort menu into the open search field", async () => {
+    mountToolbar("admin", "cat");
+    const inField = () => wrapper.get(".album-search-field").findComponent(PSortMenu).exists();
+    expect(inField()).toBe(true);
+    expect(wrapper.findAllComponents(PSortMenu)).toHaveLength(1);
+    await wrapper.setProps({ filter: { q: "" } });
+    wrapper.vm.closeSearch();
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find(".album-search-field").exists()).toBe(false);
+    expect(wrapper.findAllComponents(PSortMenu)).toHaveLength(1);
+  });
+  it("keeps the search field open while focus moves into its sort menu", async () => {
+    mountToolbar("admin", "");
+    wrapper.vm.openSearch();
+    await wrapper.vm.$nextTick();
+    const field = wrapper.get(".album-search-field").element;
+    const list = document.createElement("div");
+    list.className = "v-list p-sort-menu__list";
+    const item = document.createElement("div");
+    list.appendChild(item);
+    wrapper.vm.onSearchFocusOut({ target: field, relatedTarget: item });
+    expect(wrapper.vm.searchOpen).toBe(true);
+    wrapper.vm.onSearchFocusOut({ target: field, relatedTarget: document.body });
+    expect(wrapper.vm.searchOpen).toBe(false);
   });
   it("uses the shared search label", () => {
     mountToolbar("admin", "");
