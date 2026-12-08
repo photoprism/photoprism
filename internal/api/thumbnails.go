@@ -34,14 +34,15 @@ import (
 //	@Description	For more information see:
 //	@Description	- https://docs.photoprism.app/developer-guide/api/thumbnails/#image-endpoint-uri
 //	@Id				GetThumb
-//	@Produce		image/jpeg, image/svg+xml
+//	@Produce		image/jpeg, image/webp, image/svg+xml
 //	@Tags			Images, Files
 //	@Failure		400,403,404,500	{file}	image/svg+xml
 //	@Success		200				{file}	image/svg+xml
 //	@Success		200				{file}	image/jpg
+//	@Success		200				{file}	image/webp
 //	@Param			thumb			path	string	true	"SHA1 file hash, optionally with a crop area suffixed, e.g. '-016014058037'"
 //	@Param			token			path	string	true	"user-specific security token provided with session or 'public' when running PhotoPrism in public mode"
-//	@Param			size			path	string	true	"thumbnail size; sizes above the server limit are reduced"	Enums(tile_50, tile_100, left_224, right_224, tile_224, tile_500, fit_720, tile_1080, fit_1280, fit_1600, fit_1920, fit_2048, fit_2560, fit_3840, fit_4096, fit_5120, fit_7680, fit_15360)
+//	@Param			size			path	string	true	"thumbnail size; sizes above the server limit are reduced; cover is a WebP image cropped to 3:1"	Enums(tile_50, tile_100, left_224, right_224, tile_224, tile_500, fit_720, tile_1080, fit_1280, fit_1600, fit_1920, fit_2048, fit_2560, fit_3840, fit_4096, fit_5120, fit_7680, fit_15360, cover)
 //	@Param			download		query	string	false	"returns the thumbnail as an attachment named <stem>_<size> with the extension of the thumbnail, or after the crop size for a cropped thumbnail; placeholders then use 400, 404, or 500"
 //	@Param			name			query	string	false	"attachment name type (file, share, original)"
 //	@Router			/api/v1/t/{thumb}/{token}/{size} [get]
@@ -120,7 +121,10 @@ func GetThumb(router *gin.RouterGroup) {
 			return
 		}
 
-		if size.Uncached() && !conf.ThumbUncached() {
+		// The cover size depends on the picture and is bounded by thumb.CoverSize.
+		cover := sizeName == thumb.Cover
+
+		if !cover && size.Uncached() && !conf.ThumbUncached() {
 			sizeName, size = thumb.Find(conf.ThumbSizePrecached())
 
 			if sizeName == "" {
@@ -131,7 +135,7 @@ func GetThumb(router *gin.RouterGroup) {
 		}
 
 		// Reduce the size to the largest one that can be rendered, if needed.
-		if size.ExceedsLimit() {
+		if !cover && size.ExceedsLimit() {
 			size = size.Clamp()
 			sizeName = size.Name
 			log.Debugf("%s: using %s, requested size exceeds limit", logPrefix, sizeName)
@@ -165,7 +169,7 @@ func GetThumb(router *gin.RouterGroup) {
 		}
 
 		// Return existing thumbs straight away.
-		if !attachment {
+		if !attachment && !cover {
 			if fileName, err := size.ResolvedName(fileHash, conf.ThumbCachePath()); err == nil {
 				// Add HTTP cache header.
 				AddImmutableCacheHeader(c)
@@ -229,12 +233,16 @@ func GetThumb(router *gin.RouterGroup) {
 		var thumbName string
 
 		// Try to find or create thumbnail image.
-		thumbName, err = thumbFile(conf, conf.ThumbUncached() || size.Uncached(), fileName, f.FileHash, size, f.FileOrientation)
+		if cover {
+			thumbName, err = coverFile(conf, fileName, f)
+		} else {
+			thumbName, err = thumbFile(conf, conf.ThumbUncached() || size.Uncached(), fileName, f.FileHash, size, f.FileOrientation)
+		}
 
 		// Without storage for rendering a size on demand, use the largest pre-generated size instead.
 		fallback := false
 
-		if errors.Is(err, thumb.ErrNotCached) && size.Uncached() {
+		if errors.Is(err, thumb.ErrNotCached) && !cover && size.Uncached() {
 			if name, s := thumb.Find(conf.ThumbSizePrecached()); name != "" {
 				sizeName, size, fallback = name, s, true
 				thumbName, err = thumbFile(conf, false, fileName, f.FileHash, size, f.FileOrientation)
@@ -354,4 +362,18 @@ func thumbFile(conf *config.Config, render bool, fileName, fileHash string, size
 	}
 
 	return size.FromFile(fileName, fileHash, conf.ThumbCachePath(), orientation)
+}
+
+// coverFile returns the cover thumbnail of the file, and renders a missing one only if storage is sufficient. It is
+// rendered from the original only if thumb-uncached is enabled, see thumb.CoverFromFile.
+func coverFile(conf *config.Config, fileName string, f *entity.File) (string, error) {
+	// Checks the cache first, so that storage is only checked on a miss.
+	thumbName, err := thumb.CoverSize(f.FileWidth, f.FileHeight).FromCache(fileName, f.FileHash, conf.ThumbCachePath())
+
+	if !errors.Is(err, thumb.ErrNotCached) {
+		return thumbName, err
+	}
+
+	return thumb.CoverFromFile(fileName, f.FileHash, conf.ThumbCachePath(), f.FileWidth, f.FileHeight, f.FileOrientation,
+		conf.ThumbUncached(), !conf.InsufficientStorage())
 }

@@ -35,6 +35,13 @@ func TestResampleOptions(t *testing.T) {
 		assert.Equal(t, ResampleNearest, filter)
 		assert.Equal(t, fs.ImageJpeg, format)
 	})
+	t.Run("ResampleWebpFillCenter", func(t *testing.T) {
+		method, filter, format := ResampleOptions(ResampleFillCenter, ResampleDefault, ResampleWebp)
+
+		assert.Equal(t, ResampleFillCenter, method)
+		assert.Equal(t, ResampleLanczos, filter)
+		assert.Equal(t, fs.ImageWebp, format)
+	})
 }
 
 func TestResample(t *testing.T) {

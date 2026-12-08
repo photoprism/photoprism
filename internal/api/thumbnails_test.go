@@ -2,11 +2,13 @@ package api
 
 import (
 	"bytes"
+	"image"
 	"image/jpeg"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -18,6 +20,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/thumb"
 )
@@ -305,5 +308,180 @@ func TestGetThumb_CacheFolders(t *testing.T) {
 		crops, err := filepath.Glob(filepath.Join(cachePath, "2", "c", "a", fileHash+"_160x160_crop_016014058037*"))
 		require.NoError(t, err)
 		assert.Len(t, crops, 1)
+	})
+}
+
+// decodeTestCover checks that a response is a WebP cover and returns its dimensions.
+func decodeTestCover(t *testing.T, r *httptest.ResponseRecorder) image.Rectangle {
+	t.Helper()
+
+	require.Equal(t, http.StatusOK, r.Code)
+	require.Equal(t, "image/webp", r.Header().Get("Content-Type"))
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(r.Body.Bytes()))
+	require.NoError(t, err)
+	require.Equal(t, "webp", format)
+
+	return image.Rect(0, 0, cfg.Width, cfg.Height)
+}
+
+// TestGetThumb_Cover checks that the cover size is cropped to the picture, rendered from the original only with
+// thumb-uncached, and never replaced by another size.
+func TestGetThumb_Cover(t *testing.T) {
+	const fileHash = "2cad9168fa6acc5c5c2965ddf6ec465ca42fd818"
+
+	app, router, conf := NewApiTest()
+	GetThumb(router)
+	SetTestThumbSizes(t, thumb.SizeFit1920.Width, thumb.SizeFit7680.Width)
+	original := CreateTestFileOriginal(t, fileHash)
+	f, err := query.FileByHash(fileHash)
+	require.NoError(t, err)
+	fileName := photoprism.FileName(f.FileRoot, f.FileName)
+
+	// request sends a cover request without using the thumbnail cache of earlier requests.
+	request := func(t *testing.T, query string) *httptest.ResponseRecorder {
+		get.ThumbCache().Delete(CacheKey("thumbs", fileHash, string(thumb.Cover)))
+		t.Cleanup(func() { get.ThumbCache().Delete(CacheKey("thumbs", fileHash, string(thumb.Cover))) })
+		return PerformRequest(app, http.MethodGet, "/api/v1/t/"+fileHash+"/"+conf.PreviewToken()+"/cover"+query)
+	}
+
+	t.Run("FromOriginal", func(t *testing.T) {
+		setTestCachePath(t)
+		SetTestThumbUncached(t, true)
+		SetTestFileBounds(t, fileHash, 1024, 768)
+
+		r := request(t, "")
+		assert.Equal(t, image.Rect(0, 0, 1024, 341), decodeTestCover(t, r))
+		assert.NotEqual(t, original, r.Body.Bytes())
+		assert.NotEmpty(t, r.Header().Get("Cache-Control"))
+	})
+	t.Run("StaleDimensions", func(t *testing.T) {
+		// The fixture stores 3648 x 2736, while the original is 1024 x 768.
+		setTestCachePath(t)
+		SetTestThumbUncached(t, true)
+
+		assert.Equal(t, image.Rect(0, 0, 1024, 341), decodeTestCover(t, request(t, "")))
+	})
+	t.Run("ThumbSizeLow", func(t *testing.T) {
+		setTestCachePath(t)
+		SetTestThumbUncached(t, true)
+		SetTestThumbSizes(t, thumb.SizeFit720.Width, thumb.SizeFit720.Width)
+		SetTestFileBounds(t, fileHash, 1024, 768)
+		CreateTestThumb(t, fileName, fileHash, thumb.SizeFit720)
+
+		// Both limits at 720 bound the cover, which the cached fit_720 then covers. It must be
+		// neither clamped to nor cached as a fit size.
+		r := request(t, "?download=1")
+		assert.Equal(t, image.Rect(0, 0, 720, 240), decodeTestCover(t, r))
+		assert.Contains(t, r.Header().Get("Content-Disposition"), "_cover.webp")
+		assert.Equal(t, image.Rect(0, 0, 720, 240), decodeTestCover(t, request(t, "")))
+		assert.Equal(t, "image/jpeg", PerformRequest(app, http.MethodGet, "/api/v1/t/"+fileHash+"/"+conf.PreviewToken()+"/fit_720").Header().Get("Content-Type"))
+
+		// With a pre-generated size limit below the cover, it comes from the original.
+		SetTestThumbSizes(t, thumb.SizeFit1280.Width, thumb.SizeFit7680.Width)
+		get.ThumbCache().Flush()
+		assert.Equal(t, image.Rect(0, 0, 1024, 341), decodeTestCover(t, request(t, "")))
+	})
+	t.Run("UncachedDisabled", func(t *testing.T) {
+		// The fit_720 of the 1024 x 768 original is 720 x 540, which bounds the cover. With a
+		// pre-generated size limit below the cover, it must not be replaced by a pre-generated size.
+		setTestCachePath(t)
+		SetTestThumbUncached(t, false)
+		SetTestThumbSizes(t, thumb.SizeFit1280.Width, thumb.SizeFit7680.Width)
+		SetTestFileBounds(t, fileHash, 1024, 768)
+		CreateTestThumb(t, fileName, fileHash, thumb.SizeFit720)
+
+		r := request(t, "?download=1")
+		assert.Equal(t, image.Rect(0, 0, 720, 240), decodeTestCover(t, r))
+		assert.Contains(t, r.Header().Get("Content-Disposition"), "_cover.webp")
+		assert.Equal(t, image.Rect(0, 0, 720, 240), decodeTestCover(t, request(t, "")))
+		fit1280 := PerformRequest(app, http.MethodGet, "/api/v1/t/"+fileHash+"/"+conf.PreviewToken()+"/fit_1280")
+		assert.NotEqual(t, "image/webp", fit1280.Header().Get("Content-Type"))
+	})
+	t.Run("UncachedDisabledNothingCached", func(t *testing.T) {
+		cachePath := setTestCachePath(t)
+		SetTestThumbUncached(t, false)
+
+		r := request(t, "")
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, "image/svg+xml", r.Header().Get("Content-Type"))
+		assert.Empty(t, cachedFiles(t, cachePath))
+
+		r = request(t, "?download=1")
+		assert.Equal(t, http.StatusNotFound, r.Code)
+	})
+	t.Run("Download", func(t *testing.T) {
+		setTestCachePath(t)
+		SetTestThumbUncached(t, true)
+		SetTestFileBounds(t, fileHash, 1024, 768)
+
+		r := request(t, "?download=1")
+		assert.Equal(t, image.Rect(0, 0, 1024, 341), decodeTestCover(t, r))
+		assert.Contains(t, r.Header().Get("Content-Disposition"), "_cover.webp")
+	})
+	t.Run("InsufficientStorage", func(t *testing.T) {
+		// A pre-generated size limit below the cover makes the fallback to the largest
+		// pre-generated size reachable, which thumb.Find(720) resolves to tile_500.
+		cachePath := setTestCachePath(t)
+		SetTestThumbUncached(t, true)
+		SetTestThumbSizes(t, thumb.SizeFit720.Width, thumb.SizeFit7680.Width)
+		CreateTestThumb(t, fileName, fileHash, thumb.SizeFit720)
+		CreateTestThumb(t, fileName, fileHash, thumb.SizeTile500)
+		files := cachedFiles(t, cachePath)
+		setTestInsufficientStorage(t, conf)
+
+		r := request(t, "")
+		assert.Equal(t, "image/svg+xml", r.Header().Get("Content-Type"))
+		assert.Equal(t, files, cachedFiles(t, cachePath))
+	})
+}
+
+// TestCoverFile checks that a missing cover is rendered only while storage is sufficient.
+func TestCoverFile(t *testing.T) {
+	const fileHash = "2cad9168fa6acc5c5c2965ddf6ec465ca42fd818"
+
+	conf := get.Config()
+	CreateTestFileOriginal(t, fileHash)
+	SetTestThumbUncached(t, true)
+	SetTestThumbSizes(t, thumb.SizeFit1920.Width, thumb.SizeFit7680.Width)
+	f, err := query.FileByHash(fileHash)
+	require.NoError(t, err)
+	f.FileWidth, f.FileHeight = 1024, 768
+	fileName := photoprism.FileName(f.FileRoot, f.FileName)
+
+	t.Run("Render", func(t *testing.T) {
+		cachePath := setTestCachePath(t)
+		name, err := coverFile(conf, fileName, f)
+		require.NoError(t, err)
+		assert.True(t, strings.HasSuffix(name, fileHash+"_1024x341_center.webp"))
+		assert.Len(t, cachedFiles(t, cachePath), 1)
+	})
+	t.Run("InsufficientStorage", func(t *testing.T) {
+		cachePath := setTestCachePath(t)
+		setTestInsufficientStorage(t, conf)
+		_, err := coverFile(conf, fileName, f)
+		assert.ErrorIs(t, err, thumb.ErrNotCached)
+		assertNoCacheEntries(t, cachePath)
+	})
+	t.Run("CachedWithInsufficientStorage", func(t *testing.T) {
+		setTestCachePath(t)
+		cached, err := coverFile(conf, fileName, f)
+		require.NoError(t, err)
+		setTestInsufficientStorage(t, conf)
+		name, err := coverFile(conf, fileName, f)
+		require.NoError(t, err)
+		assert.Equal(t, cached, name)
+	})
+	t.Run("SmallerCachedWithInsufficientStorage", func(t *testing.T) {
+		// Without thumb-uncached, the cover is limited by the cached fit_720 and named after its own size.
+		setTestCachePath(t)
+		SetTestThumbUncached(t, false)
+		CreateTestThumb(t, fileName, fileHash, thumb.SizeFit720)
+		cached, err := coverFile(conf, fileName, f)
+		require.NoError(t, err)
+		assert.True(t, strings.HasSuffix(cached, "_720x240_center.webp"))
+		setTestInsufficientStorage(t, conf)
+		name, err := coverFile(conf, fileName, f)
+		require.NoError(t, err)
+		assert.Equal(t, cached, name)
 	})
 }

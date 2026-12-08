@@ -6833,7 +6833,7 @@
         },
         "/api/v1/albums/{uid}/t/{token}/{size}": {
             "get": {
-                "description": "Returns a generic placeholder icon when a cover file is assigned to the album; request the picture from /api/v1/t/{hash}/{token}/{size} instead, using its hash. Covers are always served inline; use the download endpoints to obtain a file.",
+                "description": "Returns a generic placeholder icon when a cover file is assigned to the album; request the picture from /api/v1/t/{hash}/{token}/{size} instead, using its hash. Covers are always served inline; use the download endpoints to obtain a file. The cover size is a WebP image cropped to 3:1 for album headers.",
                 "operationId": "AlbumCover",
                 "parameters": [
                     {
@@ -6859,7 +6859,8 @@
                             "right_224",
                             "tile_224",
                             "tile_500",
-                            "fit_720"
+                            "fit_720",
+                            "cover"
                         ],
                         "in": "path",
                         "name": "size",
@@ -6869,6 +6870,7 @@
                 ],
                 "produces": [
                     "image/jpeg",
+                    "image/webp",
                     "image/svg+xml"
                 ],
                 "responses": {
@@ -13880,7 +13882,7 @@
                         "type": "string"
                     },
                     {
-                        "description": "thumbnail size; sizes above the server limit are reduced",
+                        "description": "thumbnail size; sizes above the server limit are reduced; cover is a WebP image cropped to 3:1",
                         "enum": [
                             "tile_50",
                             "tile_100",
@@ -13899,7 +13901,8 @@
                             "fit_4096",
                             "fit_5120",
                             "fit_7680",
-                            "fit_15360"
+                            "fit_15360",
+                            "cover"
                         ],
                         "in": "path",
                         "name": "size",
@@ -13921,6 +13924,7 @@
                 ],
                 "produces": [
                     "image/jpeg",
+                    " image/webp",
                     " image/svg+xml"
                 ],
                 "responses": {

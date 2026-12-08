@@ -75,6 +75,11 @@ func JpegQualitySmall() Quality {
 	}
 }
 
+// WebpQuality returns the WebP image quality derived from the JPEG quality, as WebP looks alike at a lower value.
+func WebpQuality() Quality {
+	return min(max(JpegQualityDefault-8, 1), 100)
+}
+
 // ParseQuality returns the matching quality based on a config value string.
 func ParseQuality(s string) Quality {
 	// Default if empty.

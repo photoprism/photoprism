@@ -302,6 +302,14 @@ func TestVipsJpegExportParams(t *testing.T) {
 	})
 }
 
+func TestVipsWebpExportParams(t *testing.T) {
+	result := VipsWebpExportParams()
+
+	require.NotNil(t, result)
+	assert.Equal(t, WebpQuality().Int(), result.Quality)
+	assert.False(t, result.Lossless)
+}
+
 func TestWrapVipsExportErr(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		inner := errors.New("vips2png: unable to write to target")

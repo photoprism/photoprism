@@ -143,6 +143,9 @@ func Vips(imageName string, imageBuffer []byte, hash, thumbPath string, width, h
 				log.Debugf("vips: %s in %s (export png without icc)", vipsErr(err), logName)
 			}
 		}
+	case fs.ImageWebp:
+		format = "webp"
+		thumbBuffer, _, err = img.ExportWebp(VipsWebpExportParams())
 	default:
 		format = "jpeg"
 		thumbBuffer, _, err = img.ExportJpeg(VipsJpegExportParams(width, height))
@@ -249,5 +252,12 @@ func VipsJpegExportParams(width, height int) *vips.JpegExportParams {
 		// params.OptimizeScans = true
 	}
 
+	return params
+}
+
+// VipsWebpExportParams returns WebP image encoding parameters for libvips.
+func VipsWebpExportParams() *vips.WebpExportParams {
+	params := vips.NewWebpExportParams()
+	params.Quality = WebpQuality().Int()
 	return params
 }

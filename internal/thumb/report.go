@@ -31,7 +31,7 @@ func Report(sizes SizeList, short bool) (rows [][]string, cols []string) {
 		if short {
 			rows = append(rows, []string{fmt.Sprintf("%d", s.Width), s.Usage})
 		} else {
-			aspectRatio := report.Bool(s.Fit, "Preserved", "1:1")
+			aspectRatio := report.Bool(s.Fit, "Preserved", aspectRatio(s.Width, s.Height))
 
 			available := "On-Demand"
 
@@ -46,4 +46,19 @@ func Report(sizes SizeList, short bool) (rows [][]string, cols []string) {
 	}
 
 	return rows, cols
+}
+
+// aspectRatio returns the reduced ratio of the width to the height, e.g. "3:1".
+func aspectRatio(w, h int) string {
+	a, b := w, h
+
+	for b != 0 {
+		a, b = b, a%b
+	}
+
+	if a <= 0 {
+		return ""
+	}
+
+	return fmt.Sprintf("%d:%d", w/a, h/a)
 }

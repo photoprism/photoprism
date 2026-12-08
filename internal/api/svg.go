@@ -34,6 +34,9 @@ var folderIconSvg []byte
 //go:embed embed/album.svg
 var albumIconSvg []byte
 
+//go:embed embed/album-header.svg
+var albumHeaderSvg []byte
+
 //go:embed embed/label.svg
 var labelIconSvg []byte
 

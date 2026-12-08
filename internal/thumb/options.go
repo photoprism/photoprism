@@ -17,6 +17,7 @@ const (
 	ResampleDefault
 	ResamplePng
 	ResampleStripICC
+	ResampleWebp
 )
 
 // ResampleMethods maps resample options to their string identifiers.
@@ -49,6 +50,8 @@ func ResampleOptions(opts ...ResampleOption) (method ResampleOption, filter Resa
 		switch option {
 		case ResamplePng:
 			format = fs.ImagePng
+		case ResampleWebp:
+			format = fs.ImageWebp
 		case ResampleNearestNeighbor:
 			filter = ResampleNearest
 		case ResampleDefault:

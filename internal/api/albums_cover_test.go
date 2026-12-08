@@ -1,17 +1,21 @@
 package api
 
 import (
+	"image"
 	"net/http"
+	"os"
 	"testing"
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/photoprism"
+	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/rnd"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestCoverSize(t *testing.T) {
@@ -25,6 +29,10 @@ func TestCoverSize(t *testing.T) {
 		assert.Equal(t, thumb.Tile500, coverSize(thumb.Sizes[thumb.Tile1080]).Name)
 		assert.Equal(t, thumb.Tile500, coverSize(thumb.Sizes[thumb.Tile500]).Name)
 		assert.Equal(t, thumb.Tile224, coverSize(thumb.Sizes[thumb.Tile224]).Name)
+	})
+	t.Run("Cover", func(t *testing.T) {
+		// The label and folder endpoints cap the cover size like any other cropped size.
+		assert.Equal(t, thumb.Tile500, coverSize(thumb.SizeCover).Name)
 	})
 	t.Run("NeverUncached", func(t *testing.T) {
 		// The cap relies on the pre-cached size never being configurable below fit_720.
@@ -110,10 +118,12 @@ func TestAlbumCover(t *testing.T) {
 		CreateTestAlbumCover(t, "as6sg6bxpogaaba8", "2023/11/IMG_57.jpg")
 		AlbumCover(router)
 		small := PerformRequest(app, "GET", "/api/v1/albums/as6sg6bxpogaaba8/t/"+conf.PreviewToken()+"/fit_720")
-		large := PerformRequest(app, "GET", "/api/v1/albums/as6sg6bxpogaaba8/t/"+conf.PreviewToken()+"/fit_1920")
-		assert.Equal(t, http.StatusOK, large.Code)
-		assert.Equal(t, "image/jpeg", large.Header().Get("Content-Type"))
-		assert.Equal(t, small.Body.Bytes(), large.Body.Bytes())
+		for _, size := range []string{"fit_1280", "fit_1920"} {
+			large := PerformRequest(app, "GET", "/api/v1/albums/as6sg6bxpogaaba8/t/"+conf.PreviewToken()+"/"+size)
+			assert.Equal(t, http.StatusOK, large.Code)
+			assert.Equal(t, "image/jpeg", large.Header().Get("Content-Type"))
+			assert.Equal(t, small.Body.Bytes(), large.Body.Bytes(), size)
+		}
 	})
 	t.Run("ServedInline", func(t *testing.T) {
 		// Cover responses are always inline.
@@ -179,5 +189,100 @@ func TestAlbumCover(t *testing.T) {
 			t.Fatal(err)
 		}
 		assert.EqualValues(t, 1, count)
+	})
+}
+
+// TestAlbumCover_Cover checks the cover size for albums without a cover file, its placeholder, and that the
+// other sizes are still capped.
+func TestAlbumCover_Cover(t *testing.T) {
+	const uid = "as6sg6bxpogaaba8"
+
+	app, router, conf := NewApiTest()
+	AlbumCover(router)
+	url := "/api/v1/albums/" + uid + "/t/" + conf.PreviewToken() + "/"
+	SetTestThumbSizes(t, thumb.SizeFit1920.Width, thumb.SizeFit7680.Width)
+	SetTestCoverFile(t, &entity.Album{}, "album_uid = ?", uid, "")
+	original := CreateTestAlbumCover(t, uid, "2023/11/IMG_57.jpg")
+	f, err := query.AlbumCoverByUID(uid, conf.Settings().Features.Private)
+	require.NoError(t, err)
+	// The fixture is stored as a portrait (orientation 6), which its 1024 x 768 original then shows.
+	SetTestFileBounds(t, f.FileHash, 768, 1024)
+	fileName := photoprism.FileName(f.FileRoot, f.FileName)
+
+	t.Run("FromOriginal", func(t *testing.T) {
+		setTestCachePath(t)
+		SetTestThumbUncached(t, true)
+		get.CoverCache().Flush()
+
+		// Repeated so that the cache hit is covered as well as the render path.
+		for range 2 {
+			r := PerformRequest(app, http.MethodGet, url+"cover")
+			assert.Equal(t, image.Rect(0, 0, 768, 256), decodeTestCover(t, r))
+			assert.NotEqual(t, original, r.Body.Bytes())
+			assert.Equal(t, "private, max-age=3600", r.Header().Get("Cache-Control"))
+		}
+	})
+	t.Run("UncachedDisabled", func(t *testing.T) {
+		setTestCachePath(t)
+		SetTestThumbUncached(t, false)
+		get.CoverCache().Flush()
+		CreateTestThumb(t, fileName, f.FileHash, thumb.SizeFit720)
+
+		assert.Equal(t, image.Rect(0, 0, 720, 240), decodeTestCover(t, PerformRequest(app, http.MethodGet, url+"cover")))
+	})
+	t.Run("OtherSizesUnchanged", func(t *testing.T) {
+		cachePath := setTestCachePath(t)
+		SetTestThumbUncached(t, false)
+		get.CoverCache().Flush()
+		CreateTestThumb(t, fileName, f.FileHash, thumb.SizeFit720)
+		CreateTestThumb(t, fileName, f.FileHash, thumb.SizeTile500)
+
+		for _, size := range []thumb.Size{thumb.SizeTile500, thumb.SizeFit720} {
+			cached, err := size.FromCache(fileName, f.FileHash, cachePath)
+			require.NoError(t, err)
+			data, err := os.ReadFile(cached) //nolint:gosec // test cache file
+			require.NoError(t, err)
+
+			r := PerformRequest(app, http.MethodGet, url+size.Name.String())
+			assert.Equal(t, http.StatusOK, r.Code)
+			assert.Equal(t, "image/jpeg", r.Header().Get("Content-Type"))
+			assert.Equal(t, data, r.Body.Bytes(), size.Name)
+		}
+
+		// Larger and optional sizes are still capped.
+		for capped, sizes := range map[thumb.Name][]string{thumb.Fit720: {"fit_1280", "fit_1600"}, thumb.Tile500: {"tile_1080"}} {
+			expected := PerformRequest(app, http.MethodGet, url+capped.String())
+			for _, size := range sizes {
+				r := PerformRequest(app, http.MethodGet, url+size)
+				assert.Equal(t, "image/jpeg", r.Header().Get("Content-Type"), size)
+				assert.Equal(t, expected.Body.Bytes(), r.Body.Bytes(), size)
+			}
+		}
+	})
+	t.Run("HasCoverFile", func(t *testing.T) {
+		SetTestThumbUncached(t, true)
+		CreateTestFileOriginal(t, "2cad9168fa6acc5c5c2965ddf6ec465ca42fd818")
+		SetTestCoverFile(t, &entity.Album{}, "album_uid = ?", uid, "2cad9168fa6acc5c5c2965ddf6ec465ca42fd818")
+
+		r := PerformRequest(app, http.MethodGet, url+"cover")
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, "image/svg+xml", r.Header().Get("Content-Type"))
+		assert.Equal(t, albumHeaderSvg, r.Body.Bytes())
+	})
+	t.Run("NoPictures", func(t *testing.T) {
+		r := PerformRequest(app, http.MethodGet, "/api/v1/albums/987-986435/t/"+conf.PreviewToken()+"/cover")
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, albumHeaderSvg, r.Body.Bytes())
+
+		r = PerformRequest(app, http.MethodGet, "/api/v1/albums/987-986435/t/"+conf.PreviewToken()+"/tile_500")
+		assert.Equal(t, albumIconSvg, r.Body.Bytes())
+	})
+	t.Run("InvalidToken", func(t *testing.T) {
+		conf.SetAuthMode(config.AuthModePasswd)
+		defer conf.SetAuthMode(config.AuthModePublic)
+
+		r := PerformRequest(app, http.MethodGet, "/api/v1/albums/"+uid+"/t/xxx/cover")
+		assert.Equal(t, http.StatusForbidden, r.Code)
+		assert.Equal(t, albumHeaderSvg, r.Body.Bytes())
 	})
 }
