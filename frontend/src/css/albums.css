@@ -264,7 +264,7 @@
 }
 
 .album-toolbar--cover {
-    --album-toolbar-ramp: 16px;
+    --album-toolbar-ramp: 24px;
     --album-toolbar-fade: 76px;
 }
 
