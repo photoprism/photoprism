@@ -513,7 +513,7 @@ func TestPostWithBackoff(t *testing.T) {
 		}))
 		defer ts.Close()
 
-		err := postWithBackoff(ts.URL, "", []byte("{}"), nil)
+		err := postWithBackoff(ts.URL, ts.URL, "", []byte("{}"), nil)
 
 		var httpErr *httpError
 		require.ErrorAs(t, err, &httpErr)
@@ -528,7 +528,7 @@ func TestPostWithBackoff(t *testing.T) {
 		defer ts.Close()
 
 		var out map[string]string
-		assert.Error(t, postWithBackoff(ts.URL, "", []byte("{}"), &out))
+		assert.Error(t, postWithBackoff(ts.URL, ts.URL, "", []byte("{}"), &out))
 	})
 	t.Run("Success", func(t *testing.T) {
 		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -537,7 +537,7 @@ func TestPostWithBackoff(t *testing.T) {
 		defer ts.Close()
 
 		var out map[string]string
-		require.NoError(t, postWithBackoff(ts.URL, "", []byte("{}"), &out))
+		require.NoError(t, postWithBackoff(ts.URL, ts.URL, "", []byte("{}"), &out))
 		assert.Equal(t, "pp-node-01", out["name"])
 	})
 }
