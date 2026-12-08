@@ -1109,3 +1109,24 @@ test.meta("testID", "settings-general-019").meta({ type: "short", mode: "auth" }
     await menu.checkMenuItemAvailability("archive", true);
   }
 );
+
+test.meta("testID", "settings-general-020").meta({ type: "short", mode: "auth" })("Common: Errors page follows the Logs switch", async (t) => {
+  await menu.checkMenuItemAvailability("errors", true);
+  await t.navigateTo("/library/errors");
+  await t.expect(getPageUrl()).contains("/errors");
+
+  await menu.openPage("settings");
+  await t.click(settings.logsCheckbox);
+  await t.eval(() => location.reload());
+
+  await menu.checkMenuItemAvailability("hidden", true);
+  await menu.checkMenuItemAvailability("errors", false);
+  await t.navigateTo("/library/errors");
+  await t.expect(getPageUrl()).notContains("/errors");
+  await t.expect(getPageUrl()).contains("browse");
+
+  await menu.openPage("settings");
+  await t.click(settings.logsCheckbox);
+  await t.eval(() => location.reload());
+  await menu.checkMenuItemAvailability("errors", true);
+});
