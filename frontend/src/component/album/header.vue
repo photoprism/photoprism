@@ -182,6 +182,9 @@ export default {
         // Cross-origin covers without CORS remain visible and use the default shade.
         canvas.width = header.clientWidth;
         canvas.height = header.clientHeight;
+        // A translucent cover, such as the placeholder, is sampled over the background it is shown on.
+        context.fillStyle = getComputedStyle(header).backgroundColor;
+        context.fillRect(0, 0, canvas.width, canvas.height);
         context.drawImage(image, left, top, width, height);
         const caption = this.blurredRegion(canvas, context, copyLeft, copyTop, copyWidth, copyHeight);
         const toolbar = toolbarFrames.reduce((samples, frame) => samples.concat(Array.from(this.blurredRegion(canvas, context, frame.left, 0, frame.width, toolbarHeight))), []);

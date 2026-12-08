@@ -70,11 +70,12 @@ const coverStyleNumber = ClientFunction((selector, property) =>
   Number(getComputedStyle(document.querySelector(selector)).getPropertyValue(property))
 );
 
-// scrimDeficit reads how much of the sampled black scrim is missing in the browser.
+// scrimDeficit reads how much of the sampled black scrim is missing in the browser, from the solid
+// first stop of its gradient, which is the part behind the text.
 const scrimDeficit = ClientFunction((selector, shadeProperty) => {
   const element = document.querySelector(selector);
   const scrim = getComputedStyle(element, "::before");
-  const color = scrim.backgroundColor.match(/^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/);
+  const color = scrim.backgroundImage.match(/rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/);
   const alpha = color && color.slice(1, 4).every((channel) => channel === "0") ? Number(color[4] ?? 1) : 0;
   return Number(getComputedStyle(element).getPropertyValue(shadeProperty)) - alpha * Number(scrim.opacity);
 });
@@ -106,7 +107,7 @@ async function scrollToCoverMidpoint(t) {
     const headerBottom = document.querySelector(".p-album-header").getBoundingClientRect().bottom;
     const toolbarHeight = document.querySelector(".album-toolbar--cover").offsetHeight;
     // The toolbar sticks to the viewport top once the app bar scrolls away.
-    document.scrollingElement.scrollTop += Math.round(headerBottom - toolbarHeight - 150);
+    document.scrollingElement.scrollTop += Math.round(headerBottom - toolbarHeight - 115);
   });
   await t.expect(coverStyleNumber(".album-toolbar--cover", "--album-toolbar-opacity")).within(0.35, 0.65);
 }
@@ -153,9 +154,9 @@ test.meta("testID", "albums-search-008").meta({ type: "short", mode: "public" })
   await t.expect(created.status).eql(201);
   t.ctx.testChanges.removeAlbums.push({ uid: created.body.UID });
 
-  // The placeholder lets the theme background show through, so the default shade keeps the caption readable.
+  // The translucent placeholder is sampled over the dark theme background, so it needs less than the default shade.
   await toolbar.openUrl(`/library/albums/${created.body.UID}/view`);
   await t.expect(album.headerCover.getAttribute("src")).contains(`/albums/${created.body.UID}/t/`).expect(album.headerCover.loaded).ok();
   await t.expect(coverRatio()).within(2.9, 3.1);
-  await t.expect(coverStyleNumber(".p-album-header", "--album-cover-shade")).eql(0.54);
+  await t.expect(coverStyleNumber(".p-album-header", "--album-cover-shade")).lt(0.54);
 });

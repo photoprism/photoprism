@@ -67,7 +67,7 @@ function albumCoverAppearance(pixels, ratio = 4.5) {
 }
 
 // albumCoverBlur is the standard deviation of the caption and toolbar backdrop blur in CSS pixels.
-export const albumCoverBlur = 12;
+export const albumCoverBlur = 8;
 
 // albumCoverBlurred returns the colors a Gaussian backdrop blur shows inside the inner rectangle of the region, at a
 // reduced resolution. The region should extend three deviations past it; translucent input is returned unchanged.
@@ -82,7 +82,7 @@ export function albumCoverBlurred(pixels, width, height, inner = { left: 0, top:
   }
 
   // Averages blocks first, which adds little blur and keeps the Gaussian passes small.
-  const scale = Math.max(1, Math.floor(sigma / 3));
+  const scale = Math.max(1, Math.round(sigma / 3));
   const w = Math.ceil(width / scale);
   const h = Math.ceil(height / scale);
   const grid = new Float32Array(w * h * 3);
@@ -163,7 +163,8 @@ export function albumCoverTone(caption = [], toolbar = caption, captionRatio = 4
   };
 }
 
-// albumCollapseProgress fades the toolbar over the final visible portion of the cover.
+// albumCollapseProgress fades the toolbar over the final visible portion of the cover. It starts once less than 170px
+// are left below the toolbar, which the lowest header still has at rest, and completes at 60px.
 export function albumCollapseProgress(bottom, toolbarBottom = 48) {
-  return Math.max(0, Math.min(1, (toolbarBottom + 240 - bottom) / 180));
+  return Math.max(0, Math.min(1, (toolbarBottom + 170 - bottom) / 110));
 }

@@ -82,14 +82,14 @@ describe("album cover framing", () => {
   const red = (samples) => samples.filter((_, i) => i % 4 === 0);
   it("estimates the colors a Gaussian backdrop blur shows", () => {
     const uniform = albumCoverBlurred(image(48, 24, () => [200, 100, 50, 255]), 48, 24);
-    expect(uniform.length).toBe(4 * 12 * 6);
+    expect(uniform.length).toBe(4 * 16 * 8);
     expect(uniform.slice(0, 4)).toEqual([200, 100, 50, 255]);
 
-    // A two-pixel bright line keeps about 7% of its brightness after a 12px blur.
+    // A two-pixel bright line keeps about 10% of its brightness after an 8px blur.
     const line = image(96, 96, (x) => (x === 47 || x === 48 ? [255, 255, 255, 255] : [0, 0, 0, 255]));
     const blurredLine = albumCoverBlurred(line, 96, 96);
-    expect(Math.max(...red(blurredLine))).toBeGreaterThan(12);
-    expect(Math.max(...red(blurredLine))).toBeLessThan(24);
+    expect(Math.max(...red(blurredLine))).toBeGreaterThan(18);
+    expect(Math.max(...red(blurredLine))).toBeLessThan(34);
     expect(Number(albumCoverTone(blurredLine)["--album-cover-shade"])).toBeLessThan(Number(albumCoverTone(line)["--album-cover-shade"]));
 
     // A bright area much wider than the blur stays bright at its center.
@@ -100,9 +100,9 @@ describe("album cover framing", () => {
     // White outside the inner rectangle still reaches its edge through the blur.
     const region = image(120, 84, (x) => (x >= 96 ? [255, 255, 255, 255] : [0, 0, 0, 255]));
     const inner = albumCoverBlurred(region, 120, 84, { left: 36, top: 36, width: 48, height: 12 });
-    expect(inner.length).toBe(4 * 12 * 3);
+    expect(inner.length).toBe(4 * 16 * 4);
     expect(red(inner)[0]).toBeLessThan(red(inner).at(-1));
-    expect(red(inner).at(-1)).toBeGreaterThan(30);
+    expect(red(inner).at(-1)).toBeGreaterThan(10);
   });
   it("keeps translucency and unexpected input unchanged", () => {
     const translucent = image(24, 24, (x) => [128, 128, 128, x === 3 ? 100 : 255]);
@@ -131,7 +131,9 @@ describe("album cover framing", () => {
 describe("album toolbar transition", () => {
   it("is transparent at the top and fades continuously before the cover disappears", () => {
     expect(albumCollapseProgress(350)).toBe(0);
-    expect(albumCollapseProgress(198)).toBe(0.5);
+    // The lowest header leaves 176px below a 64px toolbar at rest.
+    expect(albumCollapseProgress(64 + 176, 64)).toBe(0);
+    expect(albumCollapseProgress(163)).toBe(0.5);
     expect(albumCollapseProgress(108)).toBe(1);
     expect(albumCollapseProgress(-100)).toBe(1);
   });

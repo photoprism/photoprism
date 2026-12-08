@@ -54,7 +54,7 @@ describe("album cover header", () => {
   it("samples the centered crop and resamples after the caption expands", () => {
     const white = { data: new Uint8ClampedArray([255, 255, 255, 255]) };
     const black = { data: new Uint8ClampedArray([0, 0, 0, 255]) };
-    const context = { drawImage: vi.fn(), getImageData: vi.fn().mockReturnValue(white) };
+    const context = { drawImage: vi.fn(), fillRect: vi.fn(), getImageData: vi.fn().mockReturnValue(white) };
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);
     const wrapper = mountHeader();
     const image = wrapper.find("img").element;
@@ -66,15 +66,18 @@ describe("album cover header", () => {
     expect(wrapper.vm.tone["--album-cover-ink"]).toBe("#fff");
     expect(wrapper.vm.tone["--album-cover-shade"]).toBe("0.54");
     expect(context.drawImage).toHaveBeenCalledWith(image, 0, -50, 600, 450);
-    expect(context.getImageData).toHaveBeenNthCalledWith(1, 0, 210, 298, 140);
-    expect(context.getImageData).toHaveBeenNthCalledWith(2, 0, 0, 600, 84);
+    // The header background is filled first, so that translucent covers are sampled as shown.
+    expect(context.fillRect).toHaveBeenCalledWith(0, 0, 600, 350);
+    expect(context.fillRect.mock.invocationCallOrder[0]).toBeLessThan(context.drawImage.mock.invocationCallOrder[0]);
+    expect(context.getImageData).toHaveBeenNthCalledWith(1, 0, 222, 286, 128);
+    expect(context.getImageData).toHaveBeenNthCalledWith(2, 0, 0, 600, 72);
     wrapper.vm.measure();
     expect(context.getImageData).toHaveBeenCalledTimes(2);
 
     Object.defineProperty(copy, "offsetHeight", { value: 140 });
     context.getImageData.mockReturnValueOnce(black).mockReturnValueOnce(white);
     wrapper.vm.measure();
-    expect(context.getImageData).toHaveBeenNthCalledWith(3, 0, 210, 298, 140);
+    expect(context.getImageData).toHaveBeenNthCalledWith(3, 0, 222, 286, 128);
     expect(wrapper.emitted("appearance").at(-1)[0]).toMatchObject({
       "--album-cover-ink": "#fff", "--album-cover-shade": "0", "--album-toolbar-shade": "0.54",
     });
@@ -89,7 +92,7 @@ describe("album cover header", () => {
       }
       return { data };
     };
-    const context = { drawImage: vi.fn(), getImageData: vi.fn(line) };
+    const context = { drawImage: vi.fn(), fillRect: vi.fn(), getImageData: vi.fn(line) };
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);
     const wrapper = mountHeader();
     const image = wrapper.find("img").element;
@@ -103,7 +106,7 @@ describe("album cover header", () => {
   });
   it("lets a caption without a description use the contrast for large text", () => {
     const sky = { data: new Uint8ClampedArray([120, 160, 220, 255]) };
-    const context = { drawImage: vi.fn(), getImageData: vi.fn().mockReturnValue(sky) };
+    const context = { drawImage: vi.fn(), fillRect: vi.fn(), getImageData: vi.fn().mockReturnValue(sky) };
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);
     // shadeOf samples the sky behind a header and returns its caption and toolbar shades.
     const shadeOf = (description) => {
@@ -153,7 +156,7 @@ describe("album cover header", () => {
     expect(queueMeasure).toHaveBeenCalled();
   });
   it("defers sampling while the description changes its height", () => {
-    const context = { drawImage: vi.fn(), getImageData: vi.fn().mockReturnValue({ data: new Uint8ClampedArray([0, 0, 0, 255]) }) };
+    const context = { drawImage: vi.fn(), fillRect: vi.fn(), getImageData: vi.fn().mockReturnValue({ data: new Uint8ClampedArray([0, 0, 0, 255]) }) };
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);
     const wrapper = mountHeader();
     Object.defineProperties(wrapper.element, { clientWidth: { value: 600 }, clientHeight: { value: 350 } });
@@ -184,7 +187,7 @@ describe("album cover header", () => {
   });
   it("keeps the regular contrast while Show More is shown and resets it without a description", async () => {
     const sky = { data: new Uint8ClampedArray([120, 160, 220, 255]) };
-    const context = { drawImage: vi.fn(), getImageData: vi.fn().mockReturnValue(sky) };
+    const context = { drawImage: vi.fn(), fillRect: vi.fn(), getImageData: vi.fn().mockReturnValue(sky) };
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);
     const wrapper = mountHeader({ UID: "as6sg6bxpogaaba8", Title: "Album", Description: "", Thumb: "" });
     Object.defineProperties(wrapper.element, { clientWidth: { value: 600 }, clientHeight: { value: 350 } });
@@ -212,7 +215,7 @@ describe("album cover header", () => {
     };
     const context = { getImageData: vi.fn(stripe) };
     const samples = wrapper.vm.blurredRegion({ width: 600, height: 350 }, context, 100, 50, 24, 12);
-    expect(context.getImageData).toHaveBeenCalledWith(64, 14, 96, 84);
+    expect(context.getImageData).toHaveBeenCalledWith(76, 26, 72, 60);
     expect(Math.max(...samples.filter((_, i) => i % 4 === 0))).toBeGreaterThan(150);
   });
   it("samples the part of the full-width caption that its text can occupy", () => {
@@ -239,7 +242,7 @@ describe("album cover header", () => {
     expect(wrapper.vm.captionFrame()).toEqual({ left: 0, width: 256 });
   });
   it("keeps a cross-origin cover visible when canvas sampling is blocked", () => {
-    const context = { drawImage: vi.fn(), getImageData: vi.fn(() => { throw new DOMException("Canvas is tainted", "SecurityError"); }) };
+    const context = { drawImage: vi.fn(), fillRect: vi.fn(), getImageData: vi.fn(() => { throw new DOMException("Canvas is tainted", "SecurityError"); }) };
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);
     const wrapper = mountHeader();
     const image = wrapper.find("img");

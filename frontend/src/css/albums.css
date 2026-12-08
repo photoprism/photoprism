@@ -38,36 +38,56 @@
     text-align: start;
 }
 
-/* The scrims fade with an eased curve, and a weaker blur extends past each one so that their edges stay invisible. */
+/* The black is solid behind the text and ramps out on a long eased gradient; the blur tapers through a weaker one. */
 .album-header-copy::before,
 .album-header-copy::after,
 .album-toolbar--cover::before,
 .album-toolbar--cover::after {
     --album-scrim-ease:
-        transparent, rgb(0 0 0 / 0.02) calc(var(--album-scrim-fade) * 0.1), rgb(0 0 0 / 0.08) calc(var(--album-scrim-fade) * 0.2),
-        rgb(0 0 0 / 0.18) calc(var(--album-scrim-fade) * 0.3), rgb(0 0 0 / 0.32) calc(var(--album-scrim-fade) * 0.4),
-        rgb(0 0 0 / 0.5) calc(var(--album-scrim-fade) * 0.5), rgb(0 0 0 / 0.68) calc(var(--album-scrim-fade) * 0.6),
-        rgb(0 0 0 / 0.82) calc(var(--album-scrim-fade) * 0.7), rgb(0 0 0 / 0.92) calc(var(--album-scrim-fade) * 0.8),
-        rgb(0 0 0 / 0.98) calc(var(--album-scrim-fade) * 0.9), black var(--album-scrim-fade);
+        transparent, rgb(0 0 0 / 0.03) calc(var(--album-scrim-fade) * 0.1), rgb(0 0 0 / 0.1) calc(var(--album-scrim-fade) * 0.2),
+        rgb(0 0 0 / 0.21) calc(var(--album-scrim-fade) * 0.3), rgb(0 0 0 / 0.35) calc(var(--album-scrim-fade) * 0.4),
+        rgb(0 0 0 / 0.5) calc(var(--album-scrim-fade) * 0.5), rgb(0 0 0 / 0.65) calc(var(--album-scrim-fade) * 0.6),
+        rgb(0 0 0 / 0.79) calc(var(--album-scrim-fade) * 0.7), rgb(0 0 0 / 0.9) calc(var(--album-scrim-fade) * 0.8),
+        rgb(0 0 0 / 0.97) calc(var(--album-scrim-fade) * 0.9), black var(--album-scrim-fade);
+    --album-scrim-ramp:
+        rgb(0 0 0 / var(--album-scrim-shade)) var(--album-scrim-solid),
+        rgb(0 0 0 / calc(var(--album-scrim-shade) * 0.97)) calc(var(--album-scrim-solid) + var(--album-scrim-length) * 0.1),
+        rgb(0 0 0 / calc(var(--album-scrim-shade) * 0.9)) calc(var(--album-scrim-solid) + var(--album-scrim-length) * 0.2),
+        rgb(0 0 0 / calc(var(--album-scrim-shade) * 0.79)) calc(var(--album-scrim-solid) + var(--album-scrim-length) * 0.3),
+        rgb(0 0 0 / calc(var(--album-scrim-shade) * 0.65)) calc(var(--album-scrim-solid) + var(--album-scrim-length) * 0.4),
+        rgb(0 0 0 / calc(var(--album-scrim-shade) * 0.5)) calc(var(--album-scrim-solid) + var(--album-scrim-length) * 0.5),
+        rgb(0 0 0 / calc(var(--album-scrim-shade) * 0.35)) calc(var(--album-scrim-solid) + var(--album-scrim-length) * 0.6),
+        rgb(0 0 0 / calc(var(--album-scrim-shade) * 0.21)) calc(var(--album-scrim-solid) + var(--album-scrim-length) * 0.7),
+        rgb(0 0 0 / calc(var(--album-scrim-shade) * 0.1)) calc(var(--album-scrim-solid) + var(--album-scrim-length) * 0.8),
+        rgb(0 0 0 / calc(var(--album-scrim-shade) * 0.03)) calc(var(--album-scrim-solid) + var(--album-scrim-length) * 0.9),
+        transparent calc(var(--album-scrim-solid) + var(--album-scrim-length));
     position: absolute;
     z-index: -1;
     pointer-events: none;
     content: "";
 }
 
+.album-header-copy {
+    --album-caption-ramp: 112px;
+    --album-caption-fade: 72px;
+}
+
 .album-header-copy::before {
-    --album-scrim-fade: 48px;
-    inset: calc(-1 * var(--album-scrim-fade)) 0 0;
-    background: rgba(0, 0, 0, var(--album-cover-shade, 0.54));
+    --album-scrim-shade: var(--album-cover-shade, 0.54);
+    --album-scrim-length: var(--album-caption-ramp);
+    --album-scrim-solid: calc(100% - var(--album-scrim-length));
+    --album-scrim-fade: var(--album-caption-fade);
+    inset: calc(-1 * var(--album-scrim-length)) 0 0;
+    background: linear-gradient(to top, var(--album-scrim-ramp));
     /* The tone sampling in common/album-view.js assumes this standard deviation (albumCoverBlur). */
-    backdrop-filter: blur(12px);
+    backdrop-filter: blur(8px);
     mask-image: linear-gradient(to bottom, var(--album-scrim-ease));
 }
 
 .album-header-copy::after {
-    --album-scrim-fade: 56px;
-    inset: calc(-1 * var(--album-scrim-fade) - 16px) 0 0;
-    backdrop-filter: blur(4px);
+    --album-scrim-fade: var(--album-caption-fade);
+    inset: calc(-1 * var(--album-caption-ramp) - 16px) 0 0;
+    backdrop-filter: blur(3px);
     mask-image: linear-gradient(to bottom, var(--album-scrim-ease));
 }
 
@@ -243,21 +263,45 @@
     overflow: visible;
 }
 
+.album-toolbar--cover {
+    --album-toolbar-ramp: 76px;
+    --album-toolbar-fade: 48px;
+}
+
+/* The black is solid behind the toolbar content and ramps out below it, whatever the toolbar height. */
 .album-toolbar--cover::before {
-    --album-scrim-fade: 24px;
-    inset: 0 0 calc(-1 * var(--album-scrim-fade));
-    background: rgba(0, 0, 0, var(--album-toolbar-shade, 0.54));
+    --album-scrim-shade: var(--album-toolbar-shade, 0.54);
+    --album-scrim-solid: 44px;
+    --album-scrim-length: var(--album-toolbar-ramp);
+    --album-scrim-fade: var(--album-toolbar-fade);
+    inset: 0 0 auto;
+    height: calc(var(--album-scrim-solid) + var(--album-scrim-length));
+    background: linear-gradient(to bottom, var(--album-scrim-ramp));
     /* The tone sampling in common/album-view.js assumes this standard deviation (albumCoverBlur). */
-    backdrop-filter: blur(12px);
+    backdrop-filter: blur(8px);
     mask-image: linear-gradient(to top, var(--album-scrim-ease));
 }
 
 /* Stays within the 60px below the toolbar at which it leaves cover mode, so it never blurs the pictures. */
 .album-toolbar--cover::after {
-    --album-scrim-fade: 36px;
-    inset: 0 0 -40px;
-    backdrop-filter: blur(4px);
+    --album-scrim-fade: calc(var(--album-toolbar-fade) - 4px);
+    inset: 0 0 auto;
+    height: calc(48px + var(--album-toolbar-ramp));
+    backdrop-filter: blur(3px);
     mask-image: linear-gradient(to top, var(--album-scrim-ease));
+}
+
+/* Below this width the header has its minimum height, so the scrims ramp out sooner to leave the cover sharp in between. */
+@media (max-width: 1089px) {
+    .album-header-copy {
+        --album-caption-ramp: 64px;
+        --album-caption-fade: 40px;
+    }
+
+    .album-toolbar--cover {
+        --album-toolbar-ramp: 36px;
+        --album-toolbar-fade: 28px;
+    }
 }
 
 .v-list.album-overlay-menu {
