@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-06 13:09+0000\n"
+"PO-Revision-Date: 2026-12-08 15:36+0000\n"
 "Last-Translator: \n"
 "Language: vi\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -492,7 +492,7 @@ msgstr "Cho phép thu phóng trang"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr ""
+msgstr "Cho phép chỉnh sửa các thông tin chi tiết của ảnh như tiêu đề, mô tả, ngày tháng và địa điểm."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -4012,7 +4012,7 @@ msgstr "Hiển thị tất cả các khuôn mặt mới"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr ""
+msgstr "Hiển thị các ứng dụng và dịch vụ được kết nối để tải lên và đồng bộ từ xa trên giao diện web. Việc tắt tính năng này sẽ không làm dừng các tác vụ đồng bộ và chia sẻ."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4024,7 +4024,7 @@ msgstr "Hiển thị ẩn"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr ""
+msgstr "Hiển thị nhật ký và lỗi trên giao diện web để theo dõi hoạt động và khắc phục sự cố."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4032,43 +4032,43 @@ msgstr "Hiển thị trang Tài khoản để cậu có thể quản lý hồ s�
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr ""
+msgstr "Hiển thị phần “Album” trong thanh điều hướng để cậu có thể duyệt và sắp xếp ảnh theo cách thủ công."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr ""
+msgstr "Hiển thị chế độ xem Lịch trong thanh điều hướng để duyệt thư viện theo năm và tháng."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr ""
+msgstr "Hiển thị phần “Yêu thích” trong thanh điều hướng và các nút điều khiển để đánh dấu ảnh vào danh sách yêu thích."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr ""
+msgstr "Hiển thị phần “Thư mục” trong thanh điều hướng để duyệt ảnh theo cấu trúc thư mục."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr ""
+msgstr "Hiển thị phần “Nhãn” trong thanh điều hướng và các nhãn ở thanh bên, trong hộp thoại “Chỉnh sửa” cũng như khi chỉnh sửa hàng loạt."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr ""
+msgstr "Hiển thị phần “Thư viện” trong thanh điều hướng để lập chỉ mục, quản lý và theo dõi thư viện phương tiện."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr ""
+msgstr "Hiển thị mục “Phương tiện” trong thanh điều hướng để xem video, ảnh động và các đoạn phim hoạt hình."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr ""
+msgstr "Hiển thị chế độ xem “Khoảnh khắc” trong thanh điều hướng cùng với các album thông minh, giúp nhóm ảnh theo sự kiện, chuyến đi hoặc địa điểm."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr ""
+msgstr "Hãy mở phần “Người” để xem qua và đặt tên cho những người xuất hiện trong ảnh của cậu nhé."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr ""
+msgstr "Hiển thị chế độ xem “Địa điểm” trong thanh điều hướng, các địa điểm trên thẻ và bản đồ ở thanh bên cũng như khi chỉnh sửa ảnh."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

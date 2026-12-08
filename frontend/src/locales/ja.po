@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-06 13:09+0000\n"
+"PO-Revision-Date: 2026-12-08 15:36+0000\n"
 "Last-Translator: \n"
 "Language-Team: Japanese <https://translate.photoprism.app/projects/photoprism/frontend/ja/>\n"
 "Language: ja\n"
@@ -495,7 +495,7 @@ msgstr "ページのズームを許可する"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr ""
+msgstr "タイトル、説明、日付、場所などの画像の詳細情報を編集できるようにする。"
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -4015,7 +4015,7 @@ msgstr "すべての新しい顔を表示"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr ""
+msgstr "Webインターフェースで、リモートアップロードおよび同期に関連するアプリやサービスを表示する。これをオフにしても、同期や共有のジョブは停止しない。"
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4027,7 +4027,7 @@ msgstr "非表示項目を表示"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr ""
+msgstr "Webインターフェースでログやエラーを表示し、アクティビティを監視したり、問題のトラブルシューティングを行ったりする。"
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4035,43 +4035,43 @@ msgstr "ユーザーがプロフィールとセキュリティ設定を管理で
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr ""
+msgstr "ナビゲーションに「アルバム」セクションを表示し、手動で写真を閲覧・整理できるようにする。"
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr ""
+msgstr "ナビゲーションに「カレンダー」ビューを表示し、年や月ごとにライブラリを閲覧できるようにする。"
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr ""
+msgstr "ナビゲーションに「お気に入り」セクションを表示し、写真を「お気に入り」に登録するための操作ボタンを表示する。"
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr ""
+msgstr "ナビゲーションに「フォルダ」セクションを表示し、ディレクトリ構造に従って画像を閲覧できるようにする。"
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr ""
+msgstr "ナビゲーションに「ラベル」セクションを表示し、サイドバー、編集ダイアログ、および一括編集画面にラベルを表示する。"
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr ""
+msgstr "ナビゲーションに「ライブラリ」セクションを表示し、メディアライブラリのインデックス作成、管理、監視を行う。"
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr ""
+msgstr "ナビゲーションに「メディア」セクションを表示して、動画、ライブフォト、アニメーションを閲覧する。"
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr ""
+msgstr "ナビゲーションに「モーメント」ビューを表示し、イベント、旅行、場所ごとに写真をまとめたスマートアルバムを表示する。"
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr ""
+msgstr "「人物」セクションを表示して、写真に写っている人物を閲覧し、名前を付けよう。"
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr ""
+msgstr "ナビゲーションに「場所」ビューを表示し、カード上に場所を表示し、サイドバーや写真の編集時に地図を表示する。"
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

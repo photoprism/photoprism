@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-06 13:09+0000\n"
+"PO-Revision-Date: 2026-12-08 15:36+0000\n"
 "Last-Translator: \n"
 "Language-Team: Indonesian <https://translate.photoprism.app/projects/photoprism/frontend/id/>\n"
 "Language: id\n"
@@ -495,7 +495,7 @@ msgstr "Izinkan Pembesaran Halaman"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr ""
+msgstr "Izinkan pengeditan detail gambar seperti judul, deskripsi, tanggal, dan lokasi."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -4015,7 +4015,7 @@ msgstr "Tampilkan semua wajah baru"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr ""
+msgstr "Tampilkan aplikasi dan layanan yang terhubung untuk pengunggahan dan sinkronisasi jarak jauh di antarmuka web. Menonaktifkan opsi ini tidak akan menghentikan tugas sinkronisasi dan berbagi."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4027,7 +4027,7 @@ msgstr "Tampilkan yang tersembunyi"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr ""
+msgstr "Tampilkan log dan pesan kesalahan di antarmuka web untuk memantau aktivitas dan mengatasi masalah."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4035,43 +4035,43 @@ msgstr "Tampilkan halaman Akun agar pengguna dapat mengelola pengaturan profil d
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr ""
+msgstr "Tampilkan bagian Album di bilah navigasi untuk menelusuri dan mengatur foto secara manual."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr ""
+msgstr "Tampilkan tampilan Kalender di bilah navigasi untuk menelusuri perpustakaan berdasarkan tahun dan bulan."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr ""
+msgstr "Tampilkan bagian Favorit di bilah navigasi serta tombol-tombol untuk menandai gambar sebagai favorit."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr ""
+msgstr "Tampilkan bagian \"Folder\" di bilah navigasi untuk menelusuri gambar berdasarkan struktur direktori."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr ""
+msgstr "Tampilkan bagian Label di bilah navigasi serta label di bilah samping, kotak dialog Edit, dan pengeditan massal."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr ""
+msgstr "Tampilkan bagian Perpustakaan di bilah navigasi untuk mengindeks, mengelola, dan memantau perpustakaan media."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr ""
+msgstr "Tampilkan bagian Media di bilah navigasi untuk menjelajahi video, foto langsung, dan animasi."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr ""
+msgstr "Tampilkan tampilan \"Momen\" di bilah navigasi dengan album pintar yang mengelompokkan foto berdasarkan acara, perjalanan, atau lokasi."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr ""
+msgstr "Tampilkan bagian \"Orang\" untuk menelusuri dan memberi nama orang-orang yang muncul dalam foto-foto Anda."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr ""
+msgstr "Tampilkan tampilan \"Tempat\" di bilah navigasi, lokasi pada kartu, serta peta di bilah samping dan saat mengedit foto."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

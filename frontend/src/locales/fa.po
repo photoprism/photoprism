@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-06 13:09+0000\n"
+"PO-Revision-Date: 2026-12-08 15:36+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: fa\n"
@@ -495,7 +495,7 @@ msgstr "زوم صفحه را مجاز کنید"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr ""
+msgstr "ویرایش جزئیات تصویر مانند عنوان، توضیحات، تاریخ و مکان را مجاز کنید."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -4015,7 +4015,7 @@ msgstr "نمایش همه صورت ها"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr ""
+msgstr "نمایش برنامه‌ها و سرویس‌های متصل برای بارگذاری‌های از راه دور و همگام‌سازی در رابط کاربری وب. غیرفعال کردن این گزینه مانع انجام عملیات همگام‌سازی و اشتراک‌گذاری نمی‌شود."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4027,7 +4027,7 @@ msgstr "نمایش مخفی ها"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr ""
+msgstr "لاگ‌ها و خطاها را در رابط کاربری وب نمایش دهید تا فعالیت را نظارت کرده و مشکلات را عیب‌یابی کنید."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4035,43 +4035,43 @@ msgstr "صفحه حساب کاربری را نمایش دهید تا کاربر�
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr ""
+msgstr "بخش آلبوم‌ها را در ناوبری نمایش دهید تا به‌صورت دستی عکس‌ها را مرور و سازماندهی کنید."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr ""
+msgstr "نمایندگی نمای تقویم را در ناوبری نمایش دهید تا کتابخانه را بر اساس سال و ماه مرور کنید."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr ""
+msgstr "بخش علاقه‌مندی‌ها را در ناوبری نمایش دهید و کنترل‌های علامت‌گذاری تصاویر به‌عنوان علاقه‌مندی را نشان دهید."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr ""
+msgstr "بخش پوشه‌ها را در ناوبری نمایش دهید تا بتوانید تصاویر را بر اساس ساختار دایرکتوری مرور کنید."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr ""
+msgstr "بخش برچسب‌ها را در ناوبری و برچسب‌ها را در نوار کناری، کادر محاوره‌ای ویرایش و ویرایش دسته‌ای نمایش دهید."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr ""
+msgstr "بخش کتابخانه را در ناوبری نمایش دهید تا بتوانید رسانهٔ کتابخانه را فهرست‌بندی، مدیریت و نظارت کنید."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr ""
+msgstr "بخش رسانه را در ناوبری نمایش دهید تا ویدیوها، عکس‌های زنده و انیمیشن‌ها را مرور کنید."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr ""
+msgstr "نما «لحظات» را در ناوبری نمایش دهید، همراه با آلبوم‌های هوشمند که عکس‌ها را بر اساس مناسبت، سفر یا مکان گروه‌بندی می‌کنند."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr ""
+msgstr "بخش افراد را نمایش دهید تا افرادی را که در عکس‌هایتان شناسایی شده‌اند مرور کرده و نام‌گذاری کنید."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr ""
+msgstr "نما مکان‌ها را در ناوبری، مکان‌ها روی کارت‌ها و نقشه‌ها در نوار کناری و هنگام ویرایش تصاویر نمایش دهید."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

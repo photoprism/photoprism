@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-06 13:09+0000\n"
+"PO-Revision-Date: 2026-12-08 15:36+0000\n"
 "Last-Translator: \n"
 "Language-Team: Chinese (Simplified) <https://translate.photoprism.app/projects/photoprism/frontend/zh_Hans/>\n"
 "Language: zh\n"
@@ -495,7 +495,7 @@ msgstr "允许页面缩放"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr ""
+msgstr "允许编辑图片的详细信息，例如标题、描述、日期和位置。"
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -4022,7 +4022,7 @@ msgstr "显示所有的新面孔"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr ""
+msgstr "在 Web 界面中显示用于远程上传和同步的已连接应用和服务。关闭此功能不会停止同步和共享任务。"
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4034,7 +4034,7 @@ msgstr "显示隐藏"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr ""
+msgstr "在 Web 界面中显示日志和错误，以便监控活动并排查问题。"
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4042,43 +4042,43 @@ msgstr "显示账户页面，以便用户管理个人资料和安全设置。"
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr ""
+msgstr "在导航栏中显示“相册”部分，以便手动浏览和整理照片。"
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr ""
+msgstr "在导航栏中显示“日历”视图，以便按年和月浏览库中的内容。"
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr ""
+msgstr "在导航栏中显示“收藏”部分，并显示将图片标记为收藏的控件。"
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr ""
+msgstr "在导航栏中显示“文件夹”部分，以便按目录结构浏览图片。"
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr ""
+msgstr "在导航栏中显示“标签”部分，并在侧边栏、编辑对话框以及批量编辑界面中显示标签。"
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr ""
+msgstr "在导航栏中显示“媒体库”部分，以便对媒体库进行索引、管理和监控。"
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr ""
+msgstr "在导航栏中显示“媒体”部分，以便浏览视频、实时照片和动画。"
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr ""
+msgstr "在导航栏中显示“精彩瞬间”视图，其中包含按场合、旅行或地点对照片进行分类的智能相册。"
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr ""
+msgstr "显示“人物”部分，以便浏览并为照片中出现的人物命名。"
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr ""
+msgstr "在导航栏中显示“地点”视图，在卡片上显示位置信息，并在侧边栏以及编辑图片时显示地图。"
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
