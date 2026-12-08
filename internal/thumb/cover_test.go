@@ -443,3 +443,24 @@ func TestOrientedBounds(t *testing.T) {
 		assert.Error(t, err)
 	})
 }
+
+// TestCoverNeverSource checks that no other size, crop or AI input can be generated from cover thumbnails.
+func TestCoverNeverSource(t *testing.T) {
+	assert.False(t, SizeCover.Fit, "cover must not be a fit size")
+	assert.False(t, Sizes[Cover].Fit, "cover must not be a fit size")
+	assert.NotContains(t, Names, Cover, "cover must not be generated during indexing")
+
+	for name, size := range Sizes {
+		assert.NotEqual(t, Cover, size.Source, "%s must not name cover as source", name)
+	}
+
+	for _, size := range FitSizes {
+		assert.NotEqual(t, Cover, size.Name, "cover must not be in FitSizes")
+	}
+
+	for _, pixels := range []int{0, 224, 500, 720, 1500, 1920, 7680, 15360} {
+		name, _ := Find(pixels)
+		assert.NotEqual(t, Cover, name, "Find(%d)", pixels)
+		assert.NotEqual(t, Cover, Vision(pixels).Name, "Vision(%d)", pixels)
+	}
+}

@@ -1,6 +1,7 @@
 package crop
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -69,6 +70,17 @@ func TestThumbFileName(t *testing.T) {
 		// A sliver of a crop asks for a source no rendition has, so the widest one is used.
 		assert.True(t, strings.HasSuffix(r, "testdata/b/c/c/bccfeaa526a36e19b555fd4ca5e8f767d5604289_1280x1024_fit.jpg"), r)
 	})
+}
+
+// TestThumbFileSizes checks that crops are only taken from fit thumbnails, never from cover thumbnails.
+func TestThumbFileSizes(t *testing.T) {
+	require.Len(t, thumbFileSizes, len(thumbFileNames))
+
+	for i, size := range thumbFileSizes {
+		assert.True(t, size.Fit, "%s must be a fit size", size.Name)
+		assert.NotEqual(t, thumb.Cover, size.Name)
+		assert.Equal(t, fmt.Sprintf(thumbFileNames[i], "h"), "h_"+thumb.Suffix(size.Width, size.Height, size.Options...))
+	}
 }
 
 func TestFileWidth(t *testing.T) {
