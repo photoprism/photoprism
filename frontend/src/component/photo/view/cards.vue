@@ -146,7 +146,7 @@
             </button>
 
             <button
-              v-if="!isSharedView"
+              v-if="!isSharedView && featFavorites"
               class="input-favorite"
               @touchstart.stop="input.touchStart($event, index)"
               @touchend.stop="toggleLike($event, index)"
@@ -330,6 +330,7 @@ export default {
     const featPrivate = settings.features.private;
     const featDownload = settings.features.download;
     const featArchive = settings.features.archive;
+    const featFavorites = settings.features.favorites;
     const showTitles = settings.search.showTitles;
     const showCaptions = settings.search.showCaptions;
 
@@ -338,6 +339,7 @@ export default {
       featPrivate,
       featDownload,
       featArchive,
+      featFavorites,
       showTitles,
       showCaptions,
       input,

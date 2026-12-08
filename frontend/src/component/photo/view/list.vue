@@ -42,7 +42,7 @@
                 <th class="col-lg text-start hidden-md-and-down">
                   {{ showName ? $gettext("Name") : $gettext("Location") }}
                 </th>
-                <th v-if="!isSharedView" class="col-xs text-center"></th>
+                <th v-if="!isSharedView && featFavorites" class="col-xs text-center"></th>
               </tr>
             </thead>
             <tbody>
@@ -110,7 +110,7 @@
                     {{ m.locationInfo() }}
                   </span>
                 </td>
-                <td v-if="!isSharedView" class="text-center col-xs">
+                <td v-if="!isSharedView && featFavorites" class="text-center col-xs">
                   <div class="table-actions">
                     <template v-if="index < firstVisibleElementIndex || index > lastVisibleElementIndex">
                       <div class="v-btn v-btn--icon v-btn--small" />
@@ -204,6 +204,7 @@ export default {
       showName: this.filter.order === "name",
       showLocation: this.$config.values.settings.features.places,
       hidePrivate: this.$config.values.settings.features.private,
+      featFavorites: this.$config.feature("favorites"),
       contexts,
       mouseDown: {
         index: -1,

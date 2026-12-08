@@ -590,7 +590,7 @@ export default {
       previousFormData: {},
       deletedFields: {},
       toggleFieldsArray: ["Scan", "Favorite", "Private", "Panorama"],
-      toggleFeatures: { Private: "private" },
+      toggleFeatures: { Favorite: "favorites", Private: "private" },
       actions: { none: "none", update: "update", add: "add", remove: "remove" },
       locationDialog: false,
       placesDisabled: !this.$config.feature("places"),

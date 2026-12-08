@@ -349,7 +349,13 @@ describe("component/photo/batch-edit", () => {
       w.unmount();
     });
 
-    it("renders the Private toggle only while private is enabled", async () => {
+    it("visibleToggleFields omits Favorite while favorites are disabled", () => {
+      const w = mountWithConfig({ feature: (n) => n !== "favorites", allow: () => true });
+      expect(w.vm.visibleToggleFields).toEqual(["Scan", "Private", "Panorama"]);
+      w.unmount();
+    });
+
+    it("renders the Favorite and Private toggles only while their features are enabled", async () => {
       const renderSlots = VTUConfig.global.renderStubDefaultSlot;
       VTUConfig.global.renderStubDefaultSlot = true;
       onTestFinished(() => {
@@ -357,7 +363,8 @@ describe("component/photo/batch-edit", () => {
       });
       const enabled = mountWithConfig({ feature: () => true, allow: () => true });
       const disabled = mountWithConfig({ feature: (n) => n !== "private", allow: () => true });
-      for (const w of [enabled, disabled]) {
+      const noFavorites = mountWithConfig({ feature: (n) => n !== "favorites", allow: () => true });
+      for (const w of [enabled, disabled, noFavorites]) {
         w.vm.fetchAvailableOptions = vi.fn().mockResolvedValue();
         await w.setProps({ visible: true });
         w.vm.model = { ...w.vm.model, values: mockValues };
@@ -369,8 +376,11 @@ describe("component/photo/batch-edit", () => {
       expect(labels(enabled)).toEqual(expect.arrayContaining(["Scan", "Favorite", "Private", "Panorama"]));
       expect(labels(disabled)).toEqual(expect.arrayContaining(["Scan", "Favorite", "Panorama"]));
       expect(labels(disabled)).not.toContain("Private");
+      expect(labels(noFavorites)).toEqual(expect.arrayContaining(["Scan", "Private", "Panorama"]));
+      expect(labels(noFavorites)).not.toContain("Favorite");
       enabled.unmount();
       disabled.unmount();
+      noFavorites.unmount();
     });
 
     // canViewLabels gates the Labels section on the deployment's feature flag

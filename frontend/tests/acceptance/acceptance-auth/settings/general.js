@@ -1212,3 +1212,51 @@ test.meta("testID", "settings-general-022").meta({ type: "short", mode: "auth" }
     await menu.checkMenuItemAvailability("services", true);
   }
 );
+
+test.meta("testID", "settings-general-023").meta({ type: "short", mode: "auth" })(
+  "Common: Favorite controls follow the Favorites switch",
+  async (t) => {
+    const cardStar = Selector("div.is-photo button.input-favorite");
+    const listStar = Selector("div.p-page-photos td button.input-favorite");
+    const batchToggle = (name) => Selector("div.v-dialog--batch-edit label.form-label").withExactText(name);
+
+    const checkFavoriteControls = async (visible) => {
+      await menu.openPage("browse");
+      await toolbar.search("photo:true");
+      await t.click(toolbar.cardsViewAction);
+      await t.expect(Selector("div.is-photo").nth(0).visible).ok();
+      await t.expect(cardStar.exists).eql(visible);
+      await t.click(toolbar.listViewAction);
+      await t.expect(Selector("div.p-page-photos td.col-select").nth(0).exists).ok();
+      await t.expect(listStar.exists).eql(visible);
+      await t.click(toolbar.cardsViewAction);
+
+      await photo.triggerHoverAction("nth", 0, "select");
+      await contextmenu.triggerContextMenuAction("edit", "");
+      await t.click(photoedit.infoTab);
+      await t.expect(photoedit.privateInput.exists).ok();
+      await t.expect(photoedit.favoriteInput.exists).eql(visible);
+      await t.click(photoedit.dialogClose);
+
+      await photo.triggerHoverAction("nth", 1, "select");
+      await contextmenu.triggerContextMenuAction("edit", "");
+      await t.expect(photoedit.batchDialog.visible).ok();
+      await t.expect(batchToggle("Scan").exists).ok();
+      await t.expect(batchToggle("Favorite").exists).eql(visible);
+      await t.click(photoedit.batchDialogCloseAction);
+      await contextmenu.clearSelection();
+    };
+
+    await checkFavoriteControls(true);
+
+    await menu.openPage("settings");
+    await t.click(settings.favoritesCheckbox);
+    await t.eval(() => location.reload());
+    await checkFavoriteControls(false);
+
+    await menu.openPage("settings");
+    await t.click(settings.favoritesCheckbox);
+    await t.eval(() => location.reload());
+    await menu.checkMenuItemAvailability("favorites", true);
+  }
+);
