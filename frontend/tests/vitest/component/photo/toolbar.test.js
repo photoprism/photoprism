@@ -280,31 +280,19 @@ describe("component/photo/toolbar", () => {
       });
       expect(wrapper.get(".input-search").findComponent({ name: "PSortMenu" }).exists()).toBe(true);
     });
-    it("replaces the desktop view toggle with a menu on small displays", () => {
-      const { wrapper } = mountToolbar({ display: { smAndDown: true, mdAndUp: false } });
-      expect(wrapper.findComponent({ name: "VBtnToggle" }).exists()).toBe(false);
-      expect(wrapper.find(".action-view").exists()).toBe(true);
-      expect(wrapper.vm.viewOptions.map((item) => item.icon)).toEqual(["mdi-view-column", "mdi-view-list", "mdi-view-comfy"]);
+    it("passes the view and list setting to the shared view toggle", () => {
+      const { wrapper, refresh } = mountToolbar({ display: { smAndDown: true, mdAndUp: false } });
+      const toggle = wrapper.getComponent({ name: "PViewToggle" });
+      expect(toggle.props("modelValue")).toBe("mosaic");
+      expect(toggle.props("listView")).toBe(true);
+      toggle.vm.$emit("update:modelValue", "cards");
+      expect(refresh).toHaveBeenCalledWith({ view: "cards" });
     });
-    it("omits List from the compact menu when disabled", () => {
+    it("lists the views without List in the settings when disabled", () => {
       const { wrapper } = mountToolbar({ display: { smAndDown: true, mdAndUp: false }, searchOverrides: { listView: false } });
       expect(wrapper.vm.viewOptions.map((item) => item.value)).toEqual(["cards", "mosaic"]);
+      expect(wrapper.getComponent({ name: "PViewToggle" }).props("listView")).toBe(false);
     });
-    it("retains the view toggle on larger displays", () => {
-      const { wrapper } = mountToolbar({ display: { smAndDown: false, mdAndUp: true } });
-      expect(wrapper.findComponent({ name: "VBtnToggle" }).exists()).toBe(true);
-      expect(wrapper.find(".action-view").exists()).toBe(false);
-    });
-  });
-
-  it("updates the compact menu hover preference without remounting", async () => {
-    const hoverSettings = reactive({ enabled: false });
-    const { wrapper } = mountToolbar({ display: { smAndDown: true, mdAndUp: false }, hoverSettings });
-    const menu = wrapper.findComponent({ name: "VMenu" });
-    expect(menu.props("openOnHover")).toBe(false);
-    hoverSettings.enabled = true;
-    await wrapper.vm.$nextTick();
-    expect(menu.props("openOnHover")).toBe(true);
   });
 
   describe("media filters", () => {

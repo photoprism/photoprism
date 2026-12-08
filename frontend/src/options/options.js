@@ -543,5 +543,15 @@ export const SortOrderOptions = (keys) => {
   return keys.filter((key) => key in labels).map((key) => ({ value: key, text: labels[key] }));
 };
 
+// ViewOptions returns the photo views and their icons; the list view is optional.
+export const ViewOptions = (listView) => {
+  const views = [{ value: "cards", text: $gettext("Cards"), icon: "mdi-view-column" }];
+  if (listView) {
+    views.push({ value: "list", text: $gettext("List"), icon: "mdi-view-list" });
+  }
+  views.push({ value: "mosaic", text: $gettext("Mosaic"), icon: "mdi-view-comfy" });
+  return views;
+};
+
 // AlbumSortOrder returns the sort-order options offered for albums and collections.
 export const AlbumSortOrder = () => SortOrderOptions(["newest", "oldest", "added", "title", "name", "size", "duration", "relevance"]);

@@ -24,6 +24,7 @@ import {
   StartPages,
   ThumbSizes,
   Timeouts,
+  ViewOptions,
 } from "options/options";
 
 describe("options/options", () => {
@@ -480,6 +481,15 @@ describe("options/options", () => {
     expect(opts[0]).toEqual({ value: "relevance", text: "Most Relevant" });
     expect(opts[1]).toEqual({ value: "newest", text: "Newest First" });
     expect(opts[2]).toEqual({ value: "archived", text: "Recently Archived" });
+  });
+
+  it("should list the photo views with the list view only when enabled", () => {
+    expect(ViewOptions(false).map((o) => o.value)).toEqual(["cards", "mosaic"]);
+    expect(ViewOptions(true)).toEqual([
+      { value: "cards", text: "Cards", icon: "mdi-view-column" },
+      { value: "list", text: "List", icon: "mdi-view-list" },
+      { value: "mosaic", text: "Mosaic", icon: "mdi-view-comfy" },
+    ]);
   });
 
   it("should skip unknown sort order keys", () => {

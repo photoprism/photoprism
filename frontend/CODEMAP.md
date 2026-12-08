@@ -1,6 +1,6 @@
 PhotoPrism — Frontend CODEMAP
 
-**Last Updated:** December 05, 2026
+**Last Updated:** December 8, 2026
 
 Purpose
 - Help agents and contributors navigate the Vue 3 + Vuetify 4 app quickly and make safe changes.
@@ -30,6 +30,7 @@ Directory Map (src)
 - `src/common/sort.js` — photo, album and label menu options, direction transitions, URL and per-page storage restoration, and API sort parameter normalization.
 - `src/common/photo-types.js` — shared media type options filtered by page scope for the toolbar and URL validation.
 - `src/component/sort/menu.vue` — shared accessible sort menu with direction controls for photos, album overviews and labels.
+- `src/component/view/toggle.vue` — shared view switch (Cards, List, Mosaic) of the photo and album toolbars: a button group on larger screens, a menu on small ones.
 - `src/component/*` — Vue components; `src/component/components.js` registers global components
 - `src/page/*` — route views (Albums, Photos, Places, Settings, Admin, Discover, Help, Login, etc.)
 - `src/model/*` — REST models; base `Rest` class (`model/rest.js`) wraps Axios CRUD for collections and entities
