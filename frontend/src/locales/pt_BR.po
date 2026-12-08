@@ -660,7 +660,7 @@ msgstr "Áudio"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Áudio"
+msgstr "Registro de auditoria"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -3983,7 +3983,7 @@ msgstr "Mostrar"
 
 #: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
-msgstr "Mostrar todos os rótulos"
+msgstr "Mostrar todas as etiquetas"
 
 #: src/component/lightbox.vue:1831
 msgid "Show Caption"

@@ -660,7 +660,7 @@ msgstr "Audio"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Audio"
+msgstr "Jurnal de audit"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -864,7 +864,7 @@ msgstr "Legenda"
 
 #: src/component/photo/toolbar.vue:438
 msgid "Cards"
-msgstr "Cărți"
+msgstr "Carduri"
 
 #: src/locales.js:309
 msgid "Carousel slide {0} of {1}"
@@ -2538,7 +2538,7 @@ msgstr "Live Photo"
 
 #: src/app/routes.js:406 src/component/navigation.vue:247
 msgid "Live Photos"
-msgstr "Fotografii în direct"
+msgstr "Fotografii live"
 
 #: src/locales.js:358
 msgid "Load more"
@@ -3904,7 +3904,7 @@ msgstr "Denumire secvențială"
 
 #: src/options/admin.js:39 src/locales.js:409 src/options/auth.js:15
 msgid "Service"
-msgstr "Service"
+msgstr "Serviciu"
 
 #: src/component/service/add.vue:27 src/component/service/edit.vue:176
 msgid "Service URL"

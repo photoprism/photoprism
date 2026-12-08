@@ -660,7 +660,7 @@ msgstr "เสียง"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "เสียง"
+msgstr "บันทึกการตรวจสอบ"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -2403,7 +2403,7 @@ msgstr "แอลดีเอพี/ค.ศ"
 #: src/component/photo/edit/labels.vue:23
 #: src/component/photo/edit/labels.vue:230 src/model/label.js:122
 msgid "Label"
-msgstr "ฉลาก"
+msgstr "ป้ายกำกับ"
 
 #: src/locales.js:437
 msgid "Label not found"
@@ -2489,7 +2489,7 @@ msgstr "ไม่พบเลนส์"
 #: src/app/routes.js:625 src/app/routes.js:641 src/app/routes.js:657
 #: src/component/navigation.vue:483 src/page/settings/general.vue:364
 msgid "Library"
-msgstr "ห้องสมุด"
+msgstr "ไลบรารี"
 
 #: src/page/connect.vue:5 src/app/routes.js:95
 #: src/component/lightbox/sidebar.vue:863 src/component/navigation.vue:575
@@ -2530,7 +2530,7 @@ msgstr "มุมมองรายการ"
 #: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
-msgstr "สด"
+msgstr "Live"
 
 #: src/component/photo/export/dialog.vue:273
 msgid "Live Photo"
@@ -2538,7 +2538,7 @@ msgstr "Live Photo"
 
 #: src/app/routes.js:406 src/component/navigation.vue:247
 msgid "Live Photos"
-msgstr "ภาพถ่าย"
+msgstr "Live Photos"
 
 #: src/locales.js:358
 msgid "Load more"
@@ -2672,7 +2672,7 @@ msgstr "จำนวนบัญชีถึงขีดจำกัดแล้
 #: src/app/routes.js:399 src/component/navigation.vue:225
 #: src/options/options.js:276 src/page/settings/general.vue:126
 msgid "Media"
-msgstr "สื่อมวลชน"
+msgstr "สื่อ"
 
 #: src/options/options.js:298
 msgid "Medium"
@@ -3234,7 +3234,7 @@ msgstr "กำลังรอ"
 #: src/component/photo/edit/dialog.vue:62 src/options/options.js:277
 #: src/page/settings/general.vue:141
 msgid "People"
-msgstr "ประชากร"
+msgstr "บุคคล"
 
 #: src/component/share/dialog.vue:103
 msgid "People you share a link with will be able to view public contents."
@@ -3913,7 +3913,7 @@ msgstr "URL บริการ"
 #: src/component/navigation.vue:569 src/locales.js:410
 #: src/page/settings/general.vue:320
 msgid "Services"
-msgstr "URL บริการ"
+msgstr "บริการ"
 
 #: src/locales.js:393 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
@@ -4067,7 +4067,7 @@ msgstr "แสดงมุมมอง \"ช่วงเวลา\" ในเม
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "แสดงส่วน \"คน\" เพื่อดูและตั้งชื่อให้กับบุคคลที่ปรากฏในรูปภาพของคุณ"
+msgstr "แสดงส่วน \"บุคคล\" เพื่อดูและตั้งชื่อให้กับบุคคลที่ปรากฏในรูปภาพของคุณ"
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."

@@ -660,7 +660,7 @@ msgstr "Ljud"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Ljud"
+msgstr "Granskningslogg"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -2538,7 +2538,7 @@ msgstr "Livefoto"
 
 #: src/app/routes.js:406 src/component/navigation.vue:247
 msgid "Live Photos"
-msgstr "Foton"
+msgstr "Livefoton"
 
 #: src/locales.js:358
 msgid "Load more"
@@ -3904,7 +3904,7 @@ msgstr "Sekventiellt namn"
 
 #: src/options/admin.js:39 src/locales.js:409 src/options/auth.js:15
 msgid "Service"
-msgstr "Service"
+msgstr "Tjänst"
 
 #: src/component/service/add.vue:27 src/component/service/edit.vue:176
 msgid "Service URL"
@@ -3913,7 +3913,7 @@ msgstr "Tjänstens URL"
 #: src/component/navigation.vue:569 src/locales.js:410
 #: src/page/settings/general.vue:320
 msgid "Services"
-msgstr "Tjänstens URL"
+msgstr "Tjänster"
 
 #: src/locales.js:393 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
@@ -4059,7 +4059,7 @@ msgstr "Visa avsnittet ”Bibliotek” i navigeringsmenyn för att indexera, han
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Visa avsnittet ”Media” i navigeringsmenyn för att bläddra bland videor, livebilder och animationer."
+msgstr "Visa avsnittet ”Media” i navigeringsmenyn för att bläddra bland videor, livefoton och animationer."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."

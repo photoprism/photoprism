@@ -499,7 +499,7 @@ msgstr "Permet de modifier les détails d'une photo, comme le titre, la descript
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
-msgstr "Permettre de modifier simultanément les métadonnées, les catégories et les albums de plusieurs images."
+msgstr "Permettre de modifier simultanément les métadonnées, les étiquettes et les albums de plusieurs images."
 
 #: src/page/settings/general.vue:246
 msgid "Allow exporting pictures in different formats and sizes."
@@ -2403,7 +2403,7 @@ msgstr "LDAP/AD"
 #: src/component/photo/edit/labels.vue:23
 #: src/component/photo/edit/labels.vue:230 src/model/label.js:122
 msgid "Label"
-msgstr "Etiquette"
+msgstr "Étiquette"
 
 #: src/locales.js:437
 msgid "Label not found"
@@ -2672,7 +2672,7 @@ msgstr "Le nombre maximum de comptes a été atteint."
 #: src/app/routes.js:399 src/component/navigation.vue:225
 #: src/options/options.js:276 src/page/settings/general.vue:126
 msgid "Media"
-msgstr "Les médias"
+msgstr "Médias"
 
 #: src/options/options.js:298
 msgid "Medium"
@@ -4059,7 +4059,7 @@ msgstr "Affiche la section « Bibliothèque » dans le menu de navigation pour r
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Affiche la rubrique « Médias » dans le menu de navigation pour parcourir les vidéos, les photos en direct et les animations."
+msgstr "Affiche la section « Médias » dans le menu de navigation pour parcourir les vidéos, les photos en direct et les animations."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."

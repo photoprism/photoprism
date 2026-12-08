@@ -660,7 +660,7 @@ msgstr "音频"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "音频"
+msgstr "审计日志"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224

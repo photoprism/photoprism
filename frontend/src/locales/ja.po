@@ -660,7 +660,7 @@ msgstr "オーディオ"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "オーディオ"
+msgstr "監査ログ"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -1723,7 +1723,7 @@ msgstr "隠された項目を除外"
 
 #: src/page/settings/advanced.vue:175
 msgid "ExifTool is required for full support of XMP metadata, videos and Live Photos."
-msgstr "ビデオ、ライブフォト、XMP を完全にサポートするには、ExifTool が必要です。"
+msgstr "ビデオ、ライブ写真、XMP を完全にサポートするには、ExifTool が必要です。"
 
 #: src/common/map.js:146
 msgid "Exit Fullscreen"
@@ -4059,7 +4059,7 @@ msgstr "ナビゲーションに「ライブラリ」セクションを表示し
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "ナビゲーションに「メディア」セクションを表示して、動画、ライブフォト、アニメーションを閲覧する。"
+msgstr "ナビゲーションに「メディア」セクションを表示して、動画、ライブ写真、アニメーションを閲覧する。"
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."

@@ -657,7 +657,7 @@ msgstr "Audio"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Audio"
+msgstr "Revizijski dnevnik"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -1374,7 +1374,7 @@ msgstr "Onemogočite MCP"
 
 #: src/page/settings/advanced.vue:158
 msgid "Disable Places"
-msgstr "Onemogoči mesta"
+msgstr "Onemogoči kraje"
 
 #: src/page/settings/advanced.vue:356
 msgid "Disable RawTherapee"
@@ -2535,7 +2535,7 @@ msgstr "Živa fotografija"
 
 #: src/app/routes.js:406 src/component/navigation.vue:247
 msgid "Live Photos"
-msgstr "Fotografije"
+msgstr "Fotografije v živo"
 
 #: src/locales.js:358
 msgid "Load more"
@@ -3910,7 +3910,7 @@ msgstr "URL storitve"
 #: src/component/navigation.vue:569 src/locales.js:410
 #: src/page/settings/general.vue:320
 msgid "Services"
-msgstr "URL storitve"
+msgstr "Storitve"
 
 #: src/locales.js:393 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
@@ -3980,7 +3980,7 @@ msgstr "Prikaži"
 
 #: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
-msgstr "Prikaži vse oznake"
+msgstr "Prikaži vse značke"
 
 #: src/component/lightbox.vue:1831
 msgid "Show Caption"

@@ -660,7 +660,7 @@ msgstr "Audio"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Audio"
+msgstr "Audit-Log"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -1279,7 +1279,7 @@ msgstr "Standard"
 
 #: src/component/service/edit.vue:49
 msgid "Default Folder"
-msgstr "Standard Ordner"
+msgstr "Standardordner"
 
 #: src/component/session/remove/dialog.vue:22
 #: src/component/user/remove/dialog.vue:22 src/page/admin/sessions.vue:44
@@ -3789,7 +3789,7 @@ msgstr "Suchfilter"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr "Deine Fotos und Videos suchen und anzeigen, einschließlich ihrer Tags, Personen, Orte und Dateinamen"
+msgstr "Deine Fotos und Videos suchen und anzeigen, einschließlich ihrer Kategorien, Personen, Orte und Dateinamen"
 
 #: src/page/discover.vue:13
 msgid "Season"
@@ -3983,7 +3983,7 @@ msgstr "Anzeigen"
 
 #: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
-msgstr "Alle Labels anzeigen"
+msgstr "Alle Kategorien anzeigen"
 
 #: src/component/lightbox.vue:1831
 msgid "Show Caption"

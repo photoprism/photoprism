@@ -660,7 +660,7 @@ msgstr "Аудио"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Аудио"
+msgstr "Журнал аудита"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -2530,7 +2530,7 @@ msgstr "Вид списка"
 #: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
-msgstr "Прямой эфир"
+msgstr "Живое фото"
 
 #: src/component/photo/export/dialog.vue:273
 msgid "Live Photo"
@@ -3983,7 +3983,7 @@ msgstr "Показать"
 
 #: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
-msgstr "Показать все ярлыки"
+msgstr "Показать все метки"
 
 #: src/component/lightbox.vue:1831
 msgid "Show Caption"

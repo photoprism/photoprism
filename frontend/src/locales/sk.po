@@ -660,7 +660,7 @@ msgstr "Audio"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Audio"
+msgstr "Záznam auditu"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -1263,7 +1263,7 @@ msgstr "Deaktivovať"
 
 #: src/page/settings/advanced.vue:30
 msgid "Debug Logs"
-msgstr "Denníky ladenia"
+msgstr "Záznamy ladenia"
 
 #: src/page/admin/sessions.vue:258 src/page/admin/users.vue:249
 #: src/page/admin/groups.vue:35 src/page/admin/sessions.vue:373

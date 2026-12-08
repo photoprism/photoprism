@@ -657,7 +657,7 @@ msgstr "Audio"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Audio"
+msgstr "Auditilogi"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -2531,7 +2531,7 @@ msgstr "Live"
 
 #: src/component/photo/export/dialog.vue:273
 msgid "Live Photo"
-msgstr "Liikuvad fotod"
+msgstr "Liikuv foto"
 
 #: src/app/routes.js:406 src/component/navigation.vue:247
 msgid "Live Photos"
@@ -2886,7 +2886,7 @@ msgstr "Midagi pole valitud"
 
 #: src/component/photo/batch-edit.vue:452
 msgid "No labels assigned"
-msgstr "Märgistus puudub"
+msgstr "Silte pole määratud"
 
 #: src/page/labels.vue:54 src/page/labels.vue:909
 msgid "No labels found"
@@ -3930,7 +3930,7 @@ msgstr "Sessioonid"
 
 #: src/component/lightbox.vue:1754
 msgid "Set as Album Cover"
-msgstr "Komplekt albumikaanena"
+msgstr "Määra albumi kaanepildiks"
 
 #: src/component/photo/edit/people.vue:226
 msgid "Set as Cover Image"
@@ -3980,7 +3980,7 @@ msgstr "Näita"
 
 #: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
-msgstr "Näita kõiki etikette"
+msgstr "Näita kõiki silte"
 
 #: src/component/lightbox.vue:1831
 msgid "Show Caption"
@@ -4056,7 +4056,7 @@ msgstr "Näita navigeerimisribal jaotist „Fototeek”, et meediaraamatukogu si
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Näita navigeerimisribal jaotist „Meedia”, et sirvida videoid, elavaid fotosid ja animatsioone."
+msgstr "Näita navigeerimisribal jaotist „Meedia”, et sirvida videoid, liikuvaid fotosid ja animatsioone."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
@@ -4819,7 +4819,7 @@ msgstr "Vaata oma kaustu"
 
 #: src/page/auth/consent.vue:175
 msgid "View your labels"
-msgstr "Vaata oma etikette"
+msgstr "Vaata oma silte"
 
 #: src/page/auth/consent.vue:171
 msgid "View your moments"

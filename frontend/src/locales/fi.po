@@ -496,7 +496,7 @@ msgstr "Salli kuvan tietojen, kuten otsikon, kuvauksen, päivämäärän ja sija
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
-msgstr "Mahdollistaa useiden kuvien metatietojen, tarrojen ja albumien muokkaamisen kerralla."
+msgstr "Mahdollistaa useiden kuvien metatietojen, tunnisteiden ja albumien muokkaamisen kerralla."
 
 #: src/page/settings/general.vue:246
 msgid "Allow exporting pictures in different formats and sizes."
@@ -657,7 +657,7 @@ msgstr "Audio"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Audio"
+msgstr "Tarkastusloki"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -2404,11 +2404,11 @@ msgstr "Tunniste"
 
 #: src/locales.js:437
 msgid "Label not found"
-msgstr "Tarraa ei löydy"
+msgstr "Tunnistetta ei löydy"
 
 #: src/locales.js:503
 msgid "Label saved"
-msgstr "Tarra tallennettu"
+msgstr "Tunniste tallennettu"
 
 #: src/component/cluster/node/overview.vue:63 src/app/routes.js:571
 #: src/component/lightbox/sidebar.vue:351 src/component/navigation.vue:436
@@ -2527,7 +2527,7 @@ msgstr "Luettelonäkymä"
 #: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
-msgstr "Live Photo -kuva"
+msgstr "Live"
 
 #: src/component/photo/export/dialog.vue:273
 msgid "Live Photo"
@@ -2535,7 +2535,7 @@ msgstr "Live Photo"
 
 #: src/app/routes.js:406 src/component/navigation.vue:247
 msgid "Live Photos"
-msgstr "Kuvat"
+msgstr "Live-kuvat"
 
 #: src/locales.js:358
 msgid "Load more"
@@ -2886,7 +2886,7 @@ msgstr "Kohdetta ei ole valittu"
 
 #: src/component/photo/batch-edit.vue:452
 msgid "No labels assigned"
-msgstr "Merkintöjä ei ole annettu"
+msgstr "Tunnisteita ei ole määritetty"
 
 #: src/page/labels.vue:54 src/page/labels.vue:909
 msgid "No labels found"
@@ -2894,7 +2894,7 @@ msgstr "Tunnisteita ei löytynyt"
 
 #: src/locales.js:460
 msgid "No labels selected"
-msgstr "Ei valittuja tarroja"
+msgstr "Ei valittuja tunnisteita"
 
 #: src/locales.js:252
 msgid "No matching records found"
@@ -3841,7 +3841,7 @@ msgstr "Valitse tai luo albumeita"
 #: src/component/lightbox/sidebar.vue:393
 #: src/component/photo/batch-edit.vue:451
 msgid "Select or create labels"
-msgstr "Valitse tai luo tarroja"
+msgstr "Valitse tai luo tunnisteita"
 
 #: src/component/upload/dialog.vue:37
 msgid "Select or drop files to upload…"
@@ -3910,7 +3910,7 @@ msgstr "Palvelun URL-osoite"
 #: src/component/navigation.vue:569 src/locales.js:410
 #: src/page/settings/general.vue:320
 msgid "Services"
-msgstr "Palvelun URL-osoite"
+msgstr "Palvelut"
 
 #: src/locales.js:393 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
@@ -3980,7 +3980,7 @@ msgstr "Näytä"
 
 #: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
-msgstr "Näytä kaikki tarrat"
+msgstr "Näytä kaikki tunnisteet"
 
 #: src/component/lightbox.vue:1831
 msgid "Show Caption"
@@ -4819,7 +4819,7 @@ msgstr "Tarkastele kansioitasi"
 
 #: src/page/auth/consent.vue:175
 msgid "View your labels"
-msgstr "Tarkastele tarroja"
+msgstr "Tarkastele tunnisteita"
 
 #: src/page/auth/consent.vue:171
 msgid "View your moments"

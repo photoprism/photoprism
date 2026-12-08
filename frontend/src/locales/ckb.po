@@ -56,7 +56,7 @@ msgstr "ئەلبوم دۆزرایەوە %{n}"
 
 #: src/page/library/browse.vue:468
 msgid "%{n} folders found"
-msgstr "%{n} بوخچە دۆزرایەوە"
+msgstr "%{n} فۆڵدەر دۆزرایەوە"
 
 #: src/page/labels.vue:913
 msgid "%{n} labels found"
@@ -479,7 +479,7 @@ msgstr "هەموو ساڵەکان"
 
 #: src/page/library/import.vue:95
 msgid "All files from import folder"
-msgstr "هەموو پەڕگەکان لە بوخچەی هاوردەکردن"
+msgstr "هەموو پەڕگەکان لە فۆڵدەری هاوردەکردن"
 
 #: src/page/library/index.vue:92
 msgid "All originals"
@@ -499,7 +499,7 @@ msgstr "ڕێگە بدە بە دەستکاریکردنی وردەکارییەکا
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
-msgstr "ڕێگە بدە بە یەکجار دەستکاریکردنی مێتادەیتا، لێبێلەکان و ئەلبومەکانی چەندین وێنە."
+msgstr "ڕێگە بدە بە یەکجار دەستکاریکردنی مێتادەیتا، پێناسەکان و ئەلبومەکانی چەندین وێنە."
 
 #: src/page/settings/general.vue:246
 msgid "Allow exporting pictures in different formats and sizes."
@@ -1279,7 +1279,7 @@ msgstr "بنه‌ڕه‌ت"
 
 #: src/component/service/edit.vue:49
 msgid "Default Folder"
-msgstr "بوخچەی بنه‌ڕه‌تی"
+msgstr "فۆڵدەری بنه‌ڕه‌تی"
 
 #: src/component/session/remove/dialog.vue:22
 #: src/component/user/remove/dialog.vue:22 src/page/admin/sessions.vue:44
@@ -1723,7 +1723,7 @@ msgstr "شاراوەکان لابەرە"
 
 #: src/page/settings/advanced.vue:175
 msgid "ExifTool is required for full support of XMP metadata, videos and Live Photos."
-msgstr "ExifTool پێویستە بۆ پشتگیریی تەواو لە مێتادای XMP، ڤیدیۆکان و Live Photos."
+msgstr "ExifTool پێویستە بۆ پشتگیریی تەواو لە مێتادای XMP، ڤیدیۆکان و وێنە زیندووەکان."
 
 #: src/common/map.js:146
 msgid "Exit Fullscreen"
@@ -1796,7 +1796,7 @@ msgstr "شکست لە دروستکردنی پەڕگە، تکایە مۆڵەتە�
 
 #: src/locales.js:454
 msgid "Failed creating folder, please check permissions"
-msgstr "شکست لە دروستکردنی بوخچە، تکایە مۆڵەتەکان بپشکنە"
+msgstr "شکست لە دروستکردنی فۆڵدەر، تکایە مۆڵەتەکان بپشکنە"
 
 #: src/component/share/dialog.vue:232
 msgid "Failed removing link"
@@ -1979,21 +1979,21 @@ msgstr "درێژی فۆکەس"
 #: src/component/service/upload.vue:42 src/component/service/upload.vue:48
 #: src/model/folder.js:185 src/page/library/browse.vue:77
 msgid "Folder"
-msgstr "بوخچە"
+msgstr "فۆڵدەر"
 
 #: src/page/library/browse.vue:470
 msgid "Folder contains %{n} files"
-msgstr "بوخچە %{n} پەڕگەی تێدایە"
+msgstr "فۆڵدەر %{n} پەڕگەی تێدایە"
 
 #: src/page/library/browse.vue:462
 msgid "Folder is empty"
-msgstr "بوخچەکە بەتاڵە"
+msgstr "فۆڵدەرەکە بەتاڵە"
 
 #: src/app/routes.js:372 src/component/navigation.vue:463
 #: src/options/options.js:283 src/page/settings/collections.vue:128
 #: src/page/settings/general.vue:111
 msgid "Folders"
-msgstr "بوخچەکان"
+msgstr "فۆڵدەرەکان"
 
 #: src/page/auth/login.vue:178
 msgid "Forgot password?"
@@ -2578,7 +2578,7 @@ msgstr "کاتی ناوخۆیی"
 #: src/component/photo/view/cards.vue:256 src/component/photo/view/list.vue:43
 #: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
-msgstr "ناونیشان"
+msgstr "شوێن"
 
 #: src/common/map.js:148
 msgid "Location Not Available"
@@ -2672,7 +2672,7 @@ msgstr "زۆرترین ژمارەی هەژمارەکان پڕ بووەتەوە."
 #: src/app/routes.js:399 src/component/navigation.vue:225
 #: src/options/options.js:276 src/page/settings/general.vue:126
 msgid "Media"
-msgstr "ڕاگەیاندنەکان"
+msgstr "میدیا"
 
 #: src/options/options.js:298
 msgid "Medium"
@@ -2889,7 +2889,7 @@ msgstr "هیچ ئایتمێک دەستنیشان نەکراوە"
 
 #: src/component/photo/batch-edit.vue:452
 msgid "No labels assigned"
-msgstr "هیچ ناوێک دانەنراوە"
+msgstr "هیچ پێناسێک دانەنراوە"
 
 #: src/page/labels.vue:54 src/page/labels.vue:909
 msgid "No labels found"
@@ -2897,7 +2897,7 @@ msgstr "هیچ پێناسێکی نەدۆزیوەتەوە"
 
 #: src/locales.js:460
 msgid "No labels selected"
-msgstr "هیج لە پێناسەکان هەڵنەبژێردراوە"
+msgstr "هیچ لە پێناسەکان هەڵنەبژێردراوە"
 
 #: src/locales.js:252
 msgid "No matching records found"
@@ -3085,7 +3085,7 @@ msgstr "یەك فۆڵدەر دۆزرایەوە"
 
 #: src/page/labels.vue:911
 msgid "One label found"
-msgstr "یەک ناونیشان دۆزرایەوە"
+msgstr "یەک پێناس دۆزرایەوە"
 
 #: src/page/people/new.vue:247 src/page/people/recognized.vue:277
 msgid "One person found"
@@ -3234,7 +3234,7 @@ msgstr "چاوەڕوانکراو"
 #: src/component/photo/edit/dialog.vue:62 src/options/options.js:277
 #: src/page/settings/general.vue:141
 msgid "People"
-msgstr "خەڵك"
+msgstr "خەڵک"
 
 #: src/component/share/dialog.vue:103
 msgid "People you share a link with will be able to view public contents."
@@ -3789,7 +3789,7 @@ msgstr "پارێزەرەکانی گەڕان"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr "وێنە و ڤیدیۆکانت بگەڕێ و بیانبینە، لەگەڵ تاگەکان، کەسەکان، شوێنەکان و ناوی فایلەکانیان"
+msgstr "وێنە و ڤیدیۆکانت بگەڕێ و بیانبینە، لەگەڵ پێناسەکان، کەسەکان، شوێنەکان و ناوی فایلەکانیان"
 
 #: src/page/discover.vue:13
 msgid "Season"
@@ -3844,7 +3844,7 @@ msgstr "هەڵبژێرە یان دروستیان بکە"
 #: src/component/lightbox/sidebar.vue:393
 #: src/component/photo/batch-edit.vue:451
 msgid "Select or create labels"
-msgstr "ناونیشانەکان هەڵبژێرە یان دروستیان بکە"
+msgstr "پێناسەکان هەڵبژێرە یان دروستیان بکە"
 
 #: src/component/upload/dialog.vue:37
 msgid "Select or drop files to upload…"
@@ -3983,7 +3983,7 @@ msgstr "نیشاندان"
 
 #: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
-msgstr "نیشاندانی هەموو ناونیشانەکان"
+msgstr "نیشاندانی هەموو پێناسەکان"
 
 #: src/component/lightbox.vue:1831
 msgid "Show Caption"
@@ -4047,7 +4047,7 @@ msgstr "بەشی دڵخوازەکان لە ڕێڕەوەکەدا پیشان بد�
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "بەشی بوخچەکان لە ڕێڕەوەکەدا پیشان بدە بۆ گەڕان بەناو وێنەکاندا بەپێی پێکهاتەی دایرێکتۆری."
+msgstr "بەشی فۆڵدەرەکان لە ڕێڕەوەکەدا پیشان بدە بۆ گەڕان بەناو وێنەکاندا بەپێی پێکهاتەی دایرێکتۆری."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
@@ -4059,7 +4059,7 @@ msgstr "بەشی کتێبخانە لە ڕێڕەوەکەدا پیشان بدە ب
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "بەشی ڕاگەیاندنەکان لە ڕێڕەوەکەدا پیشان بدە بۆ گەڕان بەناو ڤیدیۆکان، وێنە زیندووەکان، و ئەنیمەیشنەکاندا."
+msgstr "بەشی میدیا لە ڕێڕەوەکەدا پیشان بدە بۆ گەڕان بەناو ڤیدیۆکان، وێنە زیندووەکان، و ئەنیمەیشنەکاندا."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
@@ -4822,7 +4822,7 @@ msgstr "بینینی فۆڵدەرەکانت"
 
 #: src/page/auth/consent.vue:175
 msgid "View your labels"
-msgstr "بینینی لێبێلەکانت"
+msgstr "بینینی پێناسەکانت"
 
 #: src/page/auth/consent.vue:171
 msgid "View your moments"

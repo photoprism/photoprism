@@ -660,7 +660,7 @@ msgstr "Ses"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Ses"
+msgstr "Denetim Kaydı"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -1263,7 +1263,7 @@ msgstr "Devre dışı bırak"
 
 #: src/page/settings/advanced.vue:30
 msgid "Debug Logs"
-msgstr "Hata Kayıtları"
+msgstr "Hata Ayıklama Kayıtları"
 
 #: src/page/admin/sessions.vue:258 src/page/admin/users.vue:249
 #: src/page/admin/groups.vue:35 src/page/admin/sessions.vue:373
@@ -3234,7 +3234,7 @@ msgstr "Beklemede"
 #: src/component/photo/edit/dialog.vue:62 src/options/options.js:277
 #: src/page/settings/general.vue:141
 msgid "People"
-msgstr "Kişi"
+msgstr "Kişiler"
 
 #: src/component/share/dialog.vue:103
 msgid "People you share a link with will be able to view public contents."
@@ -4067,7 +4067,7 @@ msgstr "Gezinti çubuğunda, fotoğrafları etkinlik, seyahat veya konuma göre 
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Fotoğraflarınızda tanınan kişilere göz atmak ve onları adlandırmak için “Kişi” bölümünü gösterin."
+msgstr "Fotoğraflarınızda tanınan kişilere göz atmak ve onları adlandırmak için “Kişiler” bölümünü gösterin."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."

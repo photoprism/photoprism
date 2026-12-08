@@ -660,7 +660,7 @@ msgstr "Аудіо"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Аудіо"
+msgstr "Журнал аудиту"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -3913,7 +3913,7 @@ msgstr "URL служби"
 #: src/component/navigation.vue:569 src/locales.js:410
 #: src/page/settings/general.vue:320
 msgid "Services"
-msgstr "Послуги"
+msgstr "Сервіси"
 
 #: src/locales.js:393 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
@@ -3983,7 +3983,7 @@ msgstr "Показати"
 
 #: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
-msgstr "Показати всі ярлики"
+msgstr "Показати всі мітки"
 
 #: src/component/lightbox.vue:1831
 msgid "Show Caption"

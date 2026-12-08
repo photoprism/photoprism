@@ -266,7 +266,7 @@ msgstr "Thêm tài khoản"
 
 #: src/page/albums.vue:53 src/page/albums.vue:149
 msgid "Add Album"
-msgstr "Thêm Anbom"
+msgstr "Thêm album"
 
 #: src/component/client/add/dialog.vue:16
 msgid "Add Client"
@@ -657,7 +657,7 @@ msgstr "Âm thanh"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Âm thanh"
+msgstr "Nhật ký kiểm tra"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -1583,7 +1583,7 @@ msgstr "Giới hạn kích thước động: %{n}px"
 #: src/component/photo/clipboard.vue:60 src/page/services.vue:77
 #: src/page/settings/general.vue:275
 msgid "Edit"
-msgstr "Biên tập"
+msgstr "Chỉnh sửa"
 
 #: src/component/album/edit/dialog.vue:17
 #: src/component/label/edit/dialog.vue:18
@@ -2527,7 +2527,7 @@ msgstr "Xem danh sách"
 #: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
-msgstr "Sống"
+msgstr "Trực tiếp"
 
 #: src/component/photo/export/dialog.vue:273
 msgid "Live Photo"

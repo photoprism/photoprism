@@ -660,7 +660,7 @@ msgstr "Audio"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Audio"
+msgstr "Registro de auditoría"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -2489,7 +2489,7 @@ msgstr "No se ha encontrado la lente"
 #: src/app/routes.js:625 src/app/routes.js:641 src/app/routes.js:657
 #: src/component/navigation.vue:483 src/page/settings/general.vue:364
 msgid "Library"
-msgstr "Librería"
+msgstr "Biblioteca"
 
 #: src/page/connect.vue:5 src/app/routes.js:95
 #: src/component/lightbox/sidebar.vue:863 src/component/navigation.vue:575
@@ -2597,7 +2597,7 @@ msgstr "Iniciar sesión"
 #: src/component/navigation.vue:764 src/page/library.vue:79
 #: src/page/settings/general.vue:394
 msgid "Logs"
-msgstr "Registro"
+msgstr "Registros"
 
 #: src/component/photo/edit/info.vue:236
 msgid "Longitude"
@@ -2673,7 +2673,7 @@ msgstr "Se ha alcanzado el número máximo de cuentas."
 #: src/app/routes.js:399 src/component/navigation.vue:225
 #: src/options/options.js:276 src/page/settings/general.vue:126
 msgid "Media"
-msgstr "Media"
+msgstr "Multimedia"
 
 #: src/options/options.js:298
 msgid "Medium"
@@ -4056,11 +4056,11 @@ msgstr "Muestra la sección «Etiquetas» en el menú de navegación y las etiqu
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Muestra la sección «Librería» en el menú de navegación para indexar, gestionar y supervisar la biblioteca multimedia."
+msgstr "Muestra la sección «Biblioteca» en el menú de navegación para indexar, gestionar y supervisar la biblioteca multimedia."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Muestra la sección «Media» en el menú de navegación para ver vídeos, fotos en directo y animaciones."
+msgstr "Muestra la sección «Multimedia» en el menú de navegación para ver vídeos, fotos en directo y animaciones."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."

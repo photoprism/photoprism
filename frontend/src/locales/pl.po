@@ -659,7 +659,7 @@ msgstr "Audio"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Audio"
+msgstr "Dziennik audytu"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -1978,7 +1978,7 @@ msgstr "Ogniskowa"
 #: src/component/service/upload.vue:42 src/component/service/upload.vue:48
 #: src/model/folder.js:185 src/page/library/browse.vue:77
 msgid "Folder"
-msgstr "Katalog"
+msgstr "Folder"
 
 #: src/page/library/browse.vue:470
 msgid "Folder contains %{n} files"
@@ -3903,7 +3903,7 @@ msgstr "Nazwa sekwencyjna"
 
 #: src/options/admin.js:39 src/locales.js:409 src/options/auth.js:15
 msgid "Service"
-msgstr "Serwis"
+msgstr "Usługa"
 
 #: src/component/service/add.vue:27 src/component/service/edit.vue:176
 msgid "Service URL"

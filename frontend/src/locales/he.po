@@ -660,7 +660,7 @@ msgstr "שמע"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "יומן שמע"
+msgstr "יומן ביקורת"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
