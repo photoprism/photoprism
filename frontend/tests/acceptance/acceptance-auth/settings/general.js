@@ -1015,3 +1015,41 @@ test.meta("testID", "settings-general-016").meta({ type: "short", mode: "auth" }
     }
   }
 );
+
+test.meta("testID", "settings-general-017").meta({ type: "short", mode: "auth" })(
+  "Common: People start page follows the People switch only",
+  async (t) => {
+    const peopleOption = Selector("div").withText("People").parent('div[role="option"]');
+    const defaultOption = Selector("div").withText("Default").parent('div[role="option"]');
+
+    await menu.openPage("settings");
+    await t.click(settings.editCheckbox);
+    await t.expect(Selector(".input-edit input[type='checkbox']").checked).notOk();
+    await t.click(settings.startpageOpenSelection);
+    await t.expect(peopleOption.getAttribute("aria-disabled")).notEql("true");
+    await t.hover(peopleOption).click(peopleOption);
+    await page.logout();
+    await page.login("admin", "photoprism");
+    await t.expect(getPageUrl()).contains("people");
+
+    await menu.openPage("settings");
+    await t.click(settings.peopleCheckbox);
+    await page.logout();
+    await page.login("admin", "photoprism");
+    await t.expect(getPageUrl()).contains("browse");
+
+    await menu.openPage("settings");
+    await t.click(settings.peopleCheckbox).click(settings.editCheckbox);
+    if (!(await Selector(".input-batch-edit input[type='checkbox']").checked)) {
+      await t.click(settings.batchCheckbox);
+    }
+    await t.click(settings.startpageOpenSelection).hover(defaultOption).click(defaultOption);
+    await page.logout();
+    await page.login("admin", "photoprism");
+    await t.expect(getPageUrl()).contains("browse");
+    await menu.openPage("settings");
+    await t.expect(Selector(".input-people input[type='checkbox']").checked).ok();
+    await t.expect(Selector(".input-edit input[type='checkbox']").checked).ok();
+    await t.expect(Selector(".input-batch-edit input[type='checkbox']").checked).ok();
+  }
+);

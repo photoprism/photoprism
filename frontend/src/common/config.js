@@ -687,7 +687,7 @@ export default class Config {
           case "videos":
             return features.videos ? "media" : defaultRoute;
           case "people":
-            return features.people && features.edit ? startPage : defaultRoute;
+            return features.people ? startPage : defaultRoute;
           case "favorites":
             return features.favorites ? startPage : defaultRoute;
           case "places":
