@@ -129,6 +129,22 @@ describe("album toolbar controls", () => {
     expect(wrapper.vm.searchOpen).toBe(false);
     expect(wrapper.find(".album-search-field").exists()).toBe(false);
   });
+  it("keeps the default title inset unless the breadcrumb starts with the back icon", async () => {
+    mountToolbar("admin", "");
+    const inset = () => !wrapper.find(".page__title").classes().includes("ms-0");
+    await wrapper.setProps({ compact: true });
+    await wrapper.setData({ narrowBreadcrumb: false });
+    expect(inset()).toBe(true);
+    await wrapper.setData({ narrowBreadcrumb: true });
+    expect(inset()).toBe(false);
+    await wrapper.setProps({ compact: false });
+    await wrapper.setData({ narrowBreadcrumb: false });
+    expect(inset()).toBe(false);
+  });
+  it("uses the shared search label", () => {
+    mountToolbar("admin", "");
+    expect(wrapper.find(".action-album-search").attributes("aria-label")).toBe("Search");
+  });
   it("measures how much space the compact breadcrumb has", () => {
     mountToolbar();
     const state = { $refs: { breadcrumb: { clientWidth: 100 }, breadcrumbLabel: { scrollWidth: 120 } } };

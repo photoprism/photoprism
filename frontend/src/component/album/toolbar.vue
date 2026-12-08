@@ -21,8 +21,8 @@
         v-if="canSearch && searchOpen"
         ref="search"
         v-model="searchText"
-        :placeholder="$gettext('Search This Album')"
-        :aria-label="$gettext('Search This Album')"
+        :placeholder="$gettext('Search')"
+        :aria-label="$gettext('Search')"
         prepend-inner-icon="mdi-magnify"
         clearable
         hide-details
@@ -37,7 +37,7 @@
         @click:clear="clearSearch"
         @keydown.esc.stop.prevent="closeSearch"
       ></v-text-field>
-      <v-toolbar-title v-else :title="compact ? album.Title : undefined" class="page__title ms-0">
+      <v-toolbar-title v-else :title="compact ? album.Title : undefined" class="page__title" :class="{ 'ms-0': !compact || narrowBreadcrumb }">
         <span ref="breadcrumb" class="album-breadcrumb">
           <span v-if="compact" ref="breadcrumbLabel" class="album-breadcrumb-measure" aria-hidden="true">
             {{ T(collectionTitle) }}<v-icon size="small">{{ navIcon }}</v-icon><bdi>{{ $util.balanceBidi(album.Title) }}</bdi>
@@ -52,7 +52,7 @@
       </v-toolbar-title>
 
       <div class="album-toolbar-actions">
-        <v-btn v-if="canSearch && !searchOpen" icon="mdi-magnify" :title="$gettext('Search This Album')" :aria-label="$gettext('Search This Album')" class="action-album-search" @click="openSearch"></v-btn>
+        <v-btn v-if="canSearch && !searchOpen" icon="mdi-magnify" :title="$gettext('Search')" :aria-label="$gettext('Search')" class="action-album-search" @click="openSearch"></v-btn>
         <p-sort-menu
           :options="sorting"
           :model-value="currentSort"
