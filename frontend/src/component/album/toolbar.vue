@@ -5,6 +5,7 @@
     autocomplete="off"
     class="p-photo-toolbar p-album-toolbar"
     :class="{ 'album-navigation--cover': !compact }"
+    :style="toolbarStyle"
     accept-charset="UTF-8"
     @focusout="onSearchFocusOut"
     @submit.prevent="submitSearch"
@@ -12,7 +13,6 @@
     <v-toolbar
       ref="toolbar"
       flat
-      :style="toolbarStyle"
       :class="{ 'album-toolbar--cover': !compact }"
       :density="$vuetify.display.smAndDown ? 'compact' : 'default'"
       class="page-toolbar"
@@ -32,7 +32,7 @@
         color="surface-variant"
         autocorrect="off"
         autocapitalize="none"
-        density="compact"
+        :density="$vuetify.display.smAndDown ? 'compact' : 'comfortable'"
         class="input-search background-inherit elevation-0 album-search-field"
         @click:clear="clearSearch"
         @keydown.esc.stop.prevent="closeSearch"
@@ -60,19 +60,7 @@
           @update:model-value="updateSort"
         ></p-sort-menu>
 
-        <v-menu>
-          <template #activator="{ props: menuProps }">
-            <v-btn v-bind="menuProps" :title="$gettext('Toggle View')" :aria-label="$gettext('Toggle View')" class="action-album-view" icon>
-              <v-icon>{{ settings.view === 'list' ? 'mdi-view-list' : settings.view === 'mosaic' ? 'mdi-view-comfy' : 'mdi-view-column' }}</v-icon>
-              <v-icon>mdi-menu-down</v-icon>
-            </v-btn>
-          </template>
-          <v-list :class="{ 'album-overlay-menu': !compact }" density="compact">
-            <v-list-item :active="settings.view === 'cards'" prepend-icon="mdi-view-column" :title="$gettext('Cards')" class="action-view-cards" @click="setView('cards')"></v-list-item>
-            <v-list-item v-if="listView" :active="settings.view === 'list'" prepend-icon="mdi-view-list" :title="$gettext('List')" class="action-view-list" @click="setView('list')"></v-list-item>
-            <v-list-item :active="settings.view === 'mosaic'" prepend-icon="mdi-view-comfy" :title="$gettext('Mosaic')" class="action-view-mosaic" @click="setView('mosaic')"></v-list-item>
-          </v-list>
-        </v-menu>
+        <p-view-toggle :model-value="settings.view" :list-view="!!listView" :list-class="compact ? '' : 'album-overlay-menu'" @update:model-value="setView"></p-view-toggle>
 
         <p-action-menu :items="menuActions" :list-class="compact ? '' : 'album-overlay-menu'"></p-action-menu>
       </div>
@@ -109,6 +97,7 @@ import { albumPhotoOptions, sortParams } from "common/sort";
 import PActionMenu from "component/action/menu.vue";
 import PConfirmDialog from "component/confirm/dialog.vue";
 import PSortMenu from "component/sort/menu.vue";
+import PViewToggle from "component/view/toggle.vue";
 
 export default {
   name: "PAlbumToolbar",
@@ -116,6 +105,7 @@ export default {
     PActionMenu,
     PConfirmDialog,
     PSortMenu,
+    PViewToggle,
   },
   props: {
     compact: { type: Boolean, default: true },

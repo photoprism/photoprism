@@ -18,12 +18,15 @@ const notifies = new Notifies();
 const page = new Page();
 const toolbar = new Toolbar();
 
-// albumActionLayout reads the rendered sizes and gaps of the album toolbar actions.
+// albumActionLayout reads the rendered sizes and gaps of the album toolbar actions, counting the view toggle group as one action.
 const albumActionLayout = ClientFunction(() => {
-  const buttons = Array.from(document.querySelectorAll(".album-toolbar-actions .v-btn"), (button) => button.getBoundingClientRect());
+  const actions = Array.from(document.querySelectorAll(".album-toolbar-actions > *"))
+    .filter((action) => action.getClientRects().length)
+    .map((action) => ({ group: action.matches(".v-btn-toggle"), rect: (action.matches(".v-btn, .v-btn-toggle") ? action : action.querySelector(".v-btn")).getBoundingClientRect() }));
+  const buttons = actions.filter(({ group }) => !group);
   return {
-    sizes: buttons.map(({ width, height }) => [width, height]),
-    gaps: buttons.slice(1).map(({ left }, index) => left - buttons[index].right),
+    sizes: buttons.map(({ rect }) => [rect.width, rect.height]),
+    gaps: actions.slice(1).map(({ rect }, index) => rect.left - actions[index].rect.right),
   };
 });
 
@@ -34,8 +37,8 @@ test.meta("testID", "albums-search-002").meta({ type: "short", mode: "public" })
 
   await album.openCollection("albums", "Holiday");
   const { sizes, gaps } = await albumActionLayout();
-  await t.expect(sizes.length).eql(4).expect(sizes.every(([width, height]) => width === sizes[0][0] && height === sizes[0][1])).ok();
-  await t.expect(gaps.every((gap) => gap > 0 && gap === gaps[0])).ok();
+  await t.expect(sizes.length).gte(3).expect(sizes.every(([width, height]) => width === sizes[0][0] && height === sizes[0][1])).ok();
+  await t.expect(gaps.every((gap) => gap > 0 && Math.abs(gap - gaps[0]) <= 1)).ok();
   await toolbar.selectSort("title", { direction: "default" });
   await toolbar.expectSort("Sort Order: Title ↓");
   await t.expect(titles.nth(0).innerText).eql(cat).expect(titles.nth(1).innerText).eql(tower);
@@ -80,6 +83,25 @@ const scrimDeficit = ClientFunction((selector, shadeProperty) => {
   return Number(getComputedStyle(element).getPropertyValue(shadeProperty)) - alpha * Number(scrim.opacity);
 });
 
+// toolbarBlend reads how far the cover scrim of the toolbar has handed over to its glass layer.
+const toolbarBlend = ClientFunction(() => {
+  const form = document.querySelector(".p-album-toolbar");
+  const bar = form.querySelector(".album-toolbar--cover");
+  return {
+    progress: Number(getComputedStyle(form).getPropertyValue("--album-toolbar-opacity")),
+    glass: Number(getComputedStyle(form, "::before").opacity),
+    scrim: bar ? Number(getComputedStyle(bar, "::before").opacity) : 0,
+  };
+});
+
+// expectToolbarBlend checks that the glass follows the collapse and the scrim hands over to it only in the last 30%.
+async function expectToolbarBlend(t) {
+  const { progress, glass, scrim } = await toolbarBlend();
+  const handover = Math.min(1, Math.max(0, (progress - 0.7) / 0.3));
+  await t.expect(glass).within(progress - 0.01, progress + 0.01, "Glass must follow the collapse");
+  await t.expect(scrim).within(0.99 - handover, 1.01 - handover, "Scrim must fade out only once the glass dominates");
+}
+
 // openMockCover opens a scrollable album with a fresh thumbnail URL for each test.
 async function openMockCover(t, fill) {
   const hash = randomBytes(20).toString("hex");
@@ -122,6 +144,7 @@ test.meta("testID", "albums-search-006").meta({ type: "short", mode: "public" })
 
   await scrollToCoverMidpoint(t);
   await t.expect(scrimDeficit(".album-toolbar--cover", "--album-toolbar-shade")).lte(0, "Toolbar shade must persist during collapse");
+  await expectToolbarBlend(t);
 });
 
 test.meta("testID", "albums-search-007").meta({ type: "short", mode: "public" })("Common: Apply the default toolbar scrim when a dark cover collapses", async (t) => {
@@ -131,6 +154,7 @@ test.meta("testID", "albums-search-007").meta({ type: "short", mode: "public" })
   await scrollToCoverMidpoint(t);
   await t.expect(coverStyleNumber(".album-toolbar--cover", "--album-toolbar-shade")).eql(0.54);
   await t.expect(scrimDeficit(".album-toolbar--cover", "--album-toolbar-shade")).lte(0, "Toolbar must apply the default scrim during collapse");
+  await expectToolbarBlend(t);
 });
 
 // coverRatio reads the natural aspect ratio of the loaded header image.

@@ -94,10 +94,10 @@
 .album-header-copy :is(h1, p, .album-header-more),
 .album-toolbar--cover :is(.album-toolbar-actions .v-icon, .album-back-link) {
     --album-outline-offset: 0.75px;
-    --album-outline-color: rgba(0, 0, 0, calc(var(--album-cover-outline, 0) * 0.8));
+    --album-outline-color: rgba(0, 0, 0, calc(var(--album-cover-outline, 0) * 0.8 * var(--album-shadow-strength, 1)));
     text-shadow:
-        0 0 1px #000c,
-        0 1px 3px #0009,
+        0 0 1px rgb(0 0 0 / calc(0.8 * var(--album-shadow-strength, 1))),
+        0 1px 3px rgb(0 0 0 / calc(0.6 * var(--album-shadow-strength, 1))),
         var(--album-outline-offset) 0 var(--album-outline-color),
         calc(-1 * var(--album-outline-offset)) 0 var(--album-outline-color),
         0 var(--album-outline-offset) var(--album-outline-color),
@@ -106,7 +106,8 @@
 
 .album-toolbar--cover :is(.album-toolbar-actions .v-icon, .album-back-link) {
     --album-outline-offset: 0.875px;
-    --album-outline-color: rgba(0, 0, 0, calc(var(--album-toolbar-outline, 0) * 0.8));
+    --album-outline-color: rgba(0, 0, 0, calc(var(--album-toolbar-outline, 0) * 0.8 * var(--album-shadow-strength, 1)));
+    --album-shadow-strength: calc(1 - var(--album-toolbar-handover, 0));
 }
 
 .album-header-copy h1 {
@@ -149,30 +150,44 @@
     cursor: pointer;
 }
 
+/* The toolbar turns into frosted glass as the cover scrolls away and stays translucent above the pictures. */
+.p-album-toolbar {
+    --album-toolbar-glass: 0.72;
+    --album-toolbar-edge: 16px;
+    /* The ink, scrims and shadows change only once the glass dominates, so the controls stay readable on light themes. */
+    --album-toolbar-handover: clamp(0, (var(--album-toolbar-opacity, 1) - 0.7) / 0.3, 1);
+}
+
+.p-album-toolbar::before {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: calc(100% + var(--album-toolbar-edge));
+    pointer-events: none;
+    content: "";
+    opacity: var(--album-toolbar-opacity, 1);
+    background: rgba(var(--v-theme-secondary), var(--album-toolbar-glass));
+    backdrop-filter: blur(16px) saturate(1.4);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--album-toolbar-edge)), transparent);
+}
+
 .p-album-toolbar .v-toolbar {
     color: rgb(var(--v-theme-on-secondary)) !important;
-    background: rgba(var(--v-theme-secondary), var(--album-toolbar-opacity, 1)) !important;
+    background: transparent !important;
 }
 
-.p-album-toolbar .album-toolbar-actions .v-btn {
-    --album-action-size: var(--v-btn-height);
+@media (prefers-reduced-transparency: reduce) {
+    .p-album-toolbar {
+        --album-toolbar-glass: 1;
+    }
+}
 
-    width: var(--album-action-size);
-    min-width: var(--album-action-size);
-    height: var(--album-action-size);
+/* All actions share one touch target size, as large as the view toggles of the photo toolbar. */
+.p-album-toolbar .album-toolbar-actions .v-btn:not(.v-btn-toggle .v-btn) {
+    width: 46px;
+    min-width: 46px;
+    height: 46px;
     padding-inline: 0 !important;
-}
-
-.p-album-toolbar .v-toolbar--density-compact .album-toolbar-actions .v-btn {
-    --album-action-size: calc(var(--v-btn-height) + 12px);
-}
-
-.p-album-toolbar .album-toolbar-actions .v-btn .v-icon {
-    font-size: 21px;
-}
-
-.p-album-toolbar .album-toolbar-actions .v-btn .v-icon + .v-icon {
-    font-size: 12px;
 }
 
 .album-back-link {
@@ -232,13 +247,33 @@
     }
 }
 
-.v-main > .p-page .p-page__navigation.album-navigation--cover {
-    margin-bottom: 0;
+.v-main > .p-page .p-page__navigation.p-album-toolbar {
     box-shadow: none !important;
 }
 
+.v-main > .p-page .p-page__navigation.album-navigation--cover {
+    margin-bottom: 0;
+}
+
+/* Over the cover and the glass, the view toggle is an outline in the toolbar ink rather than a solid group. */
+.p-album-toolbar .album-toolbar-actions .v-btn-toggle,
+.p-album-toolbar .album-toolbar-actions .action-view {
+    border-color: color-mix(in srgb, currentColor 45%, transparent) !important;
+}
+
+.p-album-toolbar .album-toolbar-actions .v-btn-toggle,
+.p-album-toolbar .album-toolbar-actions .v-btn-toggle .v-btn {
+    color: inherit !important;
+    background: transparent !important;
+}
+
+.p-album-toolbar .album-toolbar-actions .v-btn-toggle .v-btn:not(.v-btn--active) .v-btn__content .v-icon {
+    opacity: 0.6;
+}
+
+/* The toggle icons keep their own colors, which mark the current view. */
 .p-album-toolbar .album-toolbar-actions .v-btn,
-.p-album-toolbar .album-toolbar-actions .v-icon,
+.p-album-toolbar .album-toolbar-actions .v-icon:not(.v-btn-toggle .v-icon),
 .p-album-toolbar .album-back-link {
     color: inherit !important;
 }
@@ -255,12 +290,16 @@
     margin-inline-end: 4px;
 }
 
+/* The cover ink, scrims and shadows blend into the glass toolbar while the cover collapses. */
 .p-album-toolbar .album-toolbar--cover {
     isolation: isolate;
-    color: #fff !important;
-    background-color: rgba(0, 0, 0, var(--album-toolbar-opacity, 0)) !important;
-    transition: background-color 180ms ease;
+    color: color-mix(in srgb, #fff calc((1 - var(--album-toolbar-handover, 0)) * 100%), rgb(var(--v-theme-on-secondary))) !important;
     overflow: visible;
+}
+
+.album-toolbar--cover::before,
+.album-toolbar--cover::after {
+    opacity: calc(1 - var(--album-toolbar-handover, 0));
 }
 
 .album-toolbar--cover {

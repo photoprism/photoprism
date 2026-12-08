@@ -397,7 +397,7 @@ test.meta("testID", "albums-search-003").meta({ type: "short", mode: "public" })
   const compactToolbar = toolbar.sharedAlbumToolbar;
   await t.expect(compactToolbar.find(".action-album-search").visible).ok();
   await t.expect(compactToolbar.find(".action-sort").visible).ok();
-  await t.expect(compactToolbar.find(".action-album-view").visible).ok();
+  await t.expect(compactToolbar.find(".action-view, .p-view-toggle").visible).ok();
   await t.expect(compactToolbar.find(".action-menu__btn").visible).ok();
 });
 

@@ -141,6 +141,23 @@ describe("album toolbar controls", () => {
     await wrapper.setData({ narrowBreadcrumb: false });
     expect(inset()).toBe(false);
   });
+  it("uses the shared view toggle with the album menu style on the cover", async () => {
+    mountToolbar("admin", "");
+    const toggle = () => wrapper.getComponent({ name: "PViewToggle" });
+    expect(toggle().props("modelValue")).toBe("cards");
+    await wrapper.setProps({ compact: false });
+    expect(toggle().props("listClass")).toBe("album-overlay-menu");
+    await wrapper.setProps({ compact: true });
+    expect(toggle().props("listClass")).toBe("");
+  });
+  it("switches the view through the shared view toggle", async () => {
+    const { replace } = mountToolbar("admin", "");
+    const refresh = vi.fn();
+    await wrapper.setProps({ refresh });
+    wrapper.getComponent({ name: "PViewToggle" }).vm.$emit("update:modelValue", "mosaic");
+    expect(refresh).toHaveBeenCalledWith({ view: "mosaic" });
+    expect(replace).toHaveBeenCalledWith({ query: { q: "cat", order: "size", view: "mosaic" } });
+  });
   it("uses the shared search label", () => {
     mountToolbar("admin", "");
     expect(wrapper.find(".action-album-search").attributes("aria-label")).toBe("Search");

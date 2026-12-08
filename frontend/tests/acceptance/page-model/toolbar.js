@@ -27,7 +27,7 @@ export default class Page {
     this.listViewAction = Selector("button.action-view-list");
     this.albumSearchAction = Selector(".action-album-search");
     this.albumSearchInput = Selector(".album-search-field input");
-    this.albumViewAction = Selector(".action-album-view");
+    this.viewMenuAction = Selector("button.action-view");
     this.albumCoverToolbar = Selector(".album-toolbar--cover");
     this.albumBackAction = Selector(".album-back-link");
     this.compactAlbumTitle = Selector(".album-breadcrumb-title");
@@ -183,8 +183,8 @@ export default class Page {
   }
 
   async triggerToolbarAction(action) {
-    if (action.startsWith("view-") && (await this.albumViewAction.visible)) {
-      await t.click(this.albumViewAction).click(Selector(`.v-list-item.action-${action}`));
+    if (action.startsWith("view-") && (await this.viewMenuAction.visible)) {
+      await t.click(this.viewMenuAction).click(Selector(`.v-list-item.action-${action}`));
       return;
     }
     if (
