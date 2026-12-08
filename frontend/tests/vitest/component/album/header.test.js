@@ -31,7 +31,7 @@ describe("album cover header", () => {
     const album = wrapper.props("album");
     expect(wrapper.find("h1").text()).toBe("Album");
     expect(wrapper.text()).toContain("Description");
-    expect(wrapper.find("img").attributes("src")).toBe(album.thumbnailUrl("fit_1280"));
+    expect(wrapper.find("img").attributes("src")).toBe(album.thumbnailUrl("cover"));
     expect(wrapper.find("img").attributes("src")).toContain(`/albums/${album.UID}/t/`);
   });
   it("refreshes a fallback cover on revision and follows a new stored hash", async () => {
@@ -42,10 +42,10 @@ describe("album cover header", () => {
 
     const album = new Album({ UID: wrapper.props("album").UID, Thumb: "b".repeat(40) });
     await wrapper.setProps({ album, revision: 2 });
-    expect(wrapper.find("img").attributes("src")).toBe(album.thumbnailUrl("fit_1280"));
+    expect(wrapper.find("img").attributes("src")).toBe(album.thumbnailUrl("cover"));
     expect(wrapper.find("img").attributes("src")).toContain(`/t/${album.Thumb}/`);
     await wrapper.setProps({ revision: 3 });
-    expect(wrapper.find("img").attributes("src")).toBe(album.thumbnailUrl("fit_1280"));
+    expect(wrapper.find("img").attributes("src")).toBe(album.thumbnailUrl("cover"));
   });
   it("samples the centered crop and resamples after the caption expands", () => {
     const white = { data: new Uint8ClampedArray([255, 255, 255, 255]) };

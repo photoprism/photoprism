@@ -68,6 +68,13 @@ describe("album cover framing", () => {
     expect(albumCoverTone()["--album-cover-shade"]).toBe("0.54");
     expect(albumCoverTone([0, 0, 0, 0])["--album-toolbar-shade"]).toBe("0.54");
   });
+  it("uses the fallback shade for the translucent cover placeholder", () => {
+    const placeholder = [128, 128, 128, 102, 128, 128, 128, 15];
+    expect(albumCoverTone(placeholder, [0, 0, 0, 255, ...placeholder])).toMatchObject({
+      "--album-cover-shade": "0.54",
+      "--album-toolbar-shade": "0.54",
+    });
+  });
 });
 
 describe("album toolbar transition", () => {

@@ -85,7 +85,7 @@ async function openMockCover(t, fill) {
   const photoUids = ["pqmxlr13cfrqetk8", "pqmxlr12pi8arvey", "pqmxlr23mv73aj2f", "pqmxlr214fgxt1as", "pqmxlr21zjj8qdq6", "pqmxlr2336sct5nc"];
   const uid = await createCoverFixture(t, `Album Contrast ${Date.now()}`, photoUids, hash);
   const cover = RequestMock()
-    .onRequestTo(new RegExp(`/t/${hash}/[^/]+/fit_1280(?:\\?|$)`))
+    .onRequestTo(new RegExp(`/t/${hash}/[^/]+/cover(?:\\?|$)`))
     .respond(
       `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="${fill}"/></svg>`,
       200,
@@ -129,4 +129,32 @@ test.meta("testID", "albums-search-007").meta({ type: "short", mode: "public" })
   await scrollToCoverMidpoint(t);
   await t.expect(coverStyleNumber(".album-toolbar--cover", "--album-toolbar-shade")).eql(0.54);
   await t.expect(scrimDeficit(".album-toolbar--cover", "--album-toolbar-shade")).lte(0, "Toolbar must apply the default scrim during collapse");
+});
+
+// coverRatio reads the natural aspect ratio of the loaded header image.
+const coverRatio = ClientFunction(() => {
+  const image = document.querySelector(".album-header-image");
+  return image.naturalWidth / image.naturalHeight;
+});
+
+test.meta("testID", "albums-search-008").meta({ type: "short", mode: "public" })("Common: Show wide covers without an assigned cover file", async (t) => {
+  const moments = await t.request({ url: `${testcafeconfig.api}albums?count=1&type=moment`, method: "get" });
+  await t.expect(moments.status).eql(200).expect(moments.body.length).eql(1).expect(moments.body[0].Thumb).eql("");
+  const moment = moments.body[0].UID;
+
+  await toolbar.openUrl(`/library/moments/${moment}/view`);
+  await notifies.waitForPhotosToLoad(8000);
+  await t.expect(album.headerCover.getAttribute("src")).contains(`/albums/${moment}/t/`).expect(album.headerCover.getAttribute("src")).contains("/cover");
+  await t.expect(album.headerCover.loaded).ok();
+  await t.expect(coverRatio()).within(2.9, 3.1);
+
+  const created = await t.request({ url: `${testcafeconfig.api}albums`, method: "post", body: { Title: `Album Without Pictures ${Date.now()}` } });
+  await t.expect(created.status).eql(201);
+  t.ctx.testChanges.removeAlbums.push({ uid: created.body.UID });
+
+  // The placeholder lets the theme background show through, so the default shade keeps the caption readable.
+  await toolbar.openUrl(`/library/albums/${created.body.UID}/view`);
+  await t.expect(album.headerCover.getAttribute("src")).contains(`/albums/${created.body.UID}/t/`).expect(album.headerCover.loaded).ok();
+  await t.expect(coverRatio()).within(2.9, 3.1);
+  await t.expect(coverStyleNumber(".p-album-header", "--album-cover-shade")).eql(0.54);
 });

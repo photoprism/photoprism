@@ -17,7 +17,7 @@
 <script>
 import { albumCoverFrame, albumCoverTone, albumCollapseProgress } from "common/album-view";
 
-const albumCoverSize = "fit_1280";
+const albumCoverSize = "cover";
 
 export default {
   name: "PAlbumHeader",
