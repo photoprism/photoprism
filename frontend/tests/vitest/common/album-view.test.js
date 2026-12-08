@@ -113,6 +113,11 @@ describe("album cover framing", () => {
     expect(sharp).toBe(255);
     expect(half).toBeGreaterThan(blurred);
     expect(half).toBeLessThan(sharp);
+    // A dark cell next to bright detail keeps at least its blurred value, which deeper rows of text show.
+    const edge = image(96, 96, (x) => (x >= 48 ? [255, 255, 255, 255] : [0, 0, 0, 255]));
+    const blurredEdge = albumCoverBlurred(edge, 96, 96);
+    const weightedEdge = albumCoverBlurred(edge, 96, 96, undefined, undefined, 0.155);
+    expect(red(weightedEdge).every((value, i) => value >= red(blurredEdge)[i])).toBe(true);
   });
   it("follows the eased scrim mask", () => {
     expect(albumScrimWeight(0, 112)).toBe(0);
@@ -121,6 +126,8 @@ describe("album cover framing", () => {
     expect(albumScrimWeight(200, 112)).toBe(1);
     expect(albumScrimWeight(10, NaN)).toBe(1);
     expect(albumScrimWeight(10, 0)).toBe(1);
+    // An unknown distance assumes the text is on the unblurred cover.
+    expect(albumScrimWeight(NaN, 112)).toBe(0);
   });
   it("keeps translucency and unexpected input unchanged", () => {
     const translucent = image(24, 24, (x) => [128, 128, 128, x === 3 ? 100 : 255]);

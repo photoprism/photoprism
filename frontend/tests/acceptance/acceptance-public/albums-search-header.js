@@ -118,6 +118,9 @@ test.meta("testID", "albums-search-006").meta({ type: "short", mode: "public" })
   await t.expect(coverStyleNumber(".p-album-header", "--album-cover-shade")).eql(0.4);
   await t.expect(coverStyleNumber(".album-toolbar--cover", "--album-toolbar-shade")).eql(0.52);
   await t.expect(scrimDeficit(".album-header-copy", "--album-cover-shade")).lte(0, "Caption must apply its full sampled shade");
+  // The blur fades in on its own mask, which must not reduce the black behind the text.
+  await t.expect(ClientFunction(() => getComputedStyle(document.querySelector(".album-header-copy"), "::before").maskImage)()).eql("none");
+  await t.expect(ClientFunction(() => getComputedStyle(document.querySelector(".album-toolbar--cover"), "::before").maskImage)()).eql("none");
   await t.expect(scrimDeficit(".album-toolbar--cover", "--album-toolbar-shade")).lte(0, "Toolbar must apply its full sampled shade");
 
   await scrollToCoverMidpoint(t);

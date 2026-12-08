@@ -207,18 +207,15 @@ export default {
       return albumCoverBlurred(pixels, w, h, { left: left - x, top: top - y, width, height }, albumCoverBlur, weight);
     },
     // scrimWeights returns how much of the blur shows behind the least blurred text of the caption and of the toolbar,
-    // from the fade and ramp lengths of their scrims: the top of the title and the bottom of the toolbar content.
+    // from the ramp and fade lengths of their blur masks: at the top of the title and the bottom of the toolbar content.
     scrimWeights(bar) {
       const copy = this.$refs.copy;
-      const caption = getComputedStyle(copy, "::before");
-      const length = (style) => parseFloat(style.getPropertyValue("--album-scrim-length"));
-      const fade = (style) => parseFloat(style.getPropertyValue("--album-scrim-fade"));
-      const captionWeight = albumScrimWeight(length(caption) + (parseFloat(getComputedStyle(copy).paddingTop) || 0), fade(caption));
-      if (!bar) {
-        return [captionWeight, 1];
-      }
-      const toolbar = getComputedStyle(bar, "::before");
-      return [captionWeight, albumScrimWeight(length(toolbar), fade(toolbar))];
+      const value = (element, name) => parseFloat(getComputedStyle(element).getPropertyValue(name));
+      const captionWeight = albumScrimWeight(
+        value(copy, "--album-caption-ramp") + (parseFloat(getComputedStyle(copy).paddingTop) || 0),
+        value(copy, "--album-caption-fade"),
+      );
+      return [captionWeight, bar ? albumScrimWeight(value(bar, "--album-toolbar-ramp"), value(bar, "--album-toolbar-fade")) : 1];
     },
     // toolbarFrames returns the parts of the toolbar band that hold its back link and actions, which its tone is sampled from.
     toolbarFrames() {
