@@ -4,6 +4,7 @@ import (
 	"image"
 	"net/http"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/photoprism/photoprism/internal/config"
@@ -12,6 +13,7 @@ import (
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/thumb"
+	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
 
 	"github.com/stretchr/testify/assert"
@@ -267,12 +269,12 @@ func TestAlbumCover_Cover(t *testing.T) {
 		r := PerformRequest(app, http.MethodGet, url+"cover")
 		assert.Equal(t, http.StatusOK, r.Code)
 		assert.Equal(t, "image/svg+xml", r.Header().Get("Content-Type"))
-		assert.Equal(t, albumHeaderSvg, r.Body.Bytes())
+		assert.Equal(t, coverIconSvg, r.Body.Bytes())
 	})
 	t.Run("NoPictures", func(t *testing.T) {
 		r := PerformRequest(app, http.MethodGet, "/api/v1/albums/987-986435/t/"+conf.PreviewToken()+"/cover")
 		assert.Equal(t, http.StatusOK, r.Code)
-		assert.Equal(t, albumHeaderSvg, r.Body.Bytes())
+		assert.Equal(t, coverIconSvg, r.Body.Bytes())
 
 		r = PerformRequest(app, http.MethodGet, "/api/v1/albums/987-986435/t/"+conf.PreviewToken()+"/tile_500")
 		assert.Equal(t, albumIconSvg, r.Body.Bytes())
@@ -283,6 +285,51 @@ func TestAlbumCover_Cover(t *testing.T) {
 
 		r := PerformRequest(app, http.MethodGet, "/api/v1/albums/"+uid+"/t/xxx/cover")
 		assert.Equal(t, http.StatusForbidden, r.Code)
-		assert.Equal(t, albumHeaderSvg, r.Body.Bytes())
+		assert.Equal(t, coverIconSvg, r.Body.Bytes())
+	})
+	t.Run("NotCached", func(t *testing.T) {
+		setTestCachePath(t)
+		SetTestThumbUncached(t, false)
+		get.CoverCache().Flush()
+
+		r := PerformRequest(app, http.MethodGet, url+"cover")
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, coverIconSvg, r.Body.Bytes())
+	})
+	t.Run("CachedFileMissing", func(t *testing.T) {
+		get.CoverCache().Flush()
+		get.CoverCache().SetDefault(CacheKey(albumCover, uid, string(thumb.Cover)), ThumbCache{FileName: filepath.Join(t.TempDir(), "missing.webp")})
+		t.Cleanup(get.CoverCache().Flush)
+
+		r := PerformRequest(app, http.MethodGet, url+"cover")
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, coverIconSvg, r.Body.Bytes())
+	})
+	t.Run("RenderFailed", func(t *testing.T) {
+		setTestCachePath(t)
+		SetTestThumbUncached(t, true)
+		get.CoverCache().Flush()
+		data, err := os.ReadFile(fileName) //nolint:gosec // test original
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(fileName, []byte("not an image"), fs.ModeFile))
+		t.Cleanup(func() { _ = os.WriteFile(fileName, data, fs.ModeFile) }) //nolint:gosec // test original
+
+		r := PerformRequest(app, http.MethodGet, url+"cover")
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, coverIconSvg, r.Body.Bytes())
+	})
+	t.Run("OriginalMissing", func(t *testing.T) {
+		get.CoverCache().Flush()
+		data, err := os.ReadFile(fileName) //nolint:gosec // test original
+		require.NoError(t, err)
+		require.NoError(t, os.Remove(fileName))
+		t.Cleanup(func() {
+			_ = os.WriteFile(fileName, data, fs.ModeFile) //nolint:gosec // test original
+			_ = entity.UnscopedDb().Model(&entity.File{}).Where("file_hash = ?", f.FileHash).Update("file_missing", false).Error
+		})
+
+		r := PerformRequest(app, http.MethodGet, url+"cover")
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, coverIconSvg, r.Body.Bytes())
 	})
 }

@@ -34,7 +34,7 @@ func coverSize(size thumb.Size) thumb.Size {
 //
 //	@Summary		returns an album cover image
 //	@Id				AlbumCover
-//	@Description	Returns a generic placeholder icon when a cover file is assigned to the album; request the picture from /api/v1/t/{hash}/{token}/{size} instead, using its hash. Covers are always served inline; use the download endpoints to obtain a file. The cover size is a WebP image cropped to 3:1 for album headers.
+//	@Description	Returns a generic placeholder icon when a cover file is assigned to the album; request the picture from /api/v1/t/{hash}/{token}/{size} instead, using its hash. Covers are always served inline; use the download endpoints to obtain a file. The cover size is a WebP image cropped to 3:1 for album headers, and its placeholders are a 3:1 SVG.
 //	@Produce		image/jpeg
 //	@Produce		image/webp
 //	@Produce		image/svg+xml
@@ -53,7 +53,7 @@ func AlbumCover(router *gin.RouterGroup) {
 		icon := albumIconSvg
 
 		if thumbName == thumb.Cover {
-			icon = albumHeaderSvg
+			icon = coverIconSvg
 		}
 
 		if InvalidPreviewToken(c, acl.Resources{acl.ResourceAlbums, acl.ResourcePhotos}) {

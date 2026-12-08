@@ -23,6 +23,8 @@ import (
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/thumb"
+	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 // TestGetThumb checks thumbnail responses and missing-original handling.
@@ -483,5 +485,122 @@ func TestCoverFile(t *testing.T) {
 		name, err := coverFile(conf, fileName, f)
 		require.NoError(t, err)
 		assert.Equal(t, cached, name)
+	})
+}
+
+// TestGetThumb_CoverPlaceholder checks that every placeholder for the cover size is the 3:1 cover placeholder, with
+// the status codes of other sizes, while other sizes keep their icons.
+func TestGetThumb_CoverPlaceholder(t *testing.T) {
+	const fileHash = "2cad9168fa6acc5c5c2965ddf6ec465ca42fd818"
+
+	app, router, conf := NewApiTest()
+	GetThumb(router)
+	SetTestThumbSizes(t, thumb.SizeFit1920.Width, thumb.SizeFit7680.Width)
+
+	// request sends a thumbnail request without using the thumbnail cache of earlier requests.
+	request := func(t *testing.T, hash, token, size, query string) *httptest.ResponseRecorder {
+		get.ThumbCache().Delete(CacheKey("thumbs", hash, size))
+		t.Cleanup(func() { get.ThumbCache().Delete(CacheKey("thumbs", hash, size)) })
+		return PerformRequest(app, http.MethodGet, "/api/v1/t/"+hash+"/"+token+"/"+size+query)
+	}
+
+	// assertPlaceholder checks the cover placeholder and the status code with and without download.
+	assertPlaceholder := func(t *testing.T, hash, token string, code int, other []byte) {
+		t.Helper()
+		for _, query := range []string{"", "?download=1"} {
+			r := request(t, hash, token, "cover", query)
+			assert.Equal(t, "image/svg+xml", r.Header().Get("Content-Type"), query)
+			assert.Equal(t, coverIconSvg, r.Body.Bytes(), query)
+			assert.Empty(t, r.Header().Get("Cache-Control"), "a placeholder must not be cached")
+			if query == "" && code != http.StatusForbidden {
+				assert.Equal(t, http.StatusOK, r.Code, query)
+			} else {
+				assert.Equal(t, code, r.Code, query)
+			}
+		}
+		if other != nil {
+			assert.Equal(t, other, request(t, hash, token, "tile_500", "?download=1").Body.Bytes(), "other sizes keep their icons")
+		}
+	}
+
+	t.Run("Forbidden", func(t *testing.T) {
+		conf.SetAuthMode(config.AuthModePasswd)
+		defer conf.SetAuthMode(config.AuthModePublic)
+		assertPlaceholder(t, fileHash, "xxx", http.StatusForbidden, brokenIconSvg)
+	})
+	t.Run("CropBadRequest", func(t *testing.T) {
+		assertPlaceholder(t, fileHash+"-016014058037", conf.PreviewToken(), http.StatusBadRequest, nil)
+	})
+	t.Run("UnknownHash", func(t *testing.T) {
+		assertPlaceholder(t, "1234567890abcdef1234567890abcdef12345678", conf.PreviewToken(), http.StatusNotFound, photoIconSvg)
+	})
+	t.Run("FileError", func(t *testing.T) {
+		assertPlaceholder(t, "acad9168fa6acc5c5c2965ddf6ec465ca42fd818", conf.PreviewToken(), http.StatusNotFound, brokenIconSvg)
+	})
+	t.Run("NoPreviewImage", func(t *testing.T) {
+		// A video whose picture has no primary image file.
+		video := entity.File{
+			FileUID:  rnd.GenerateUID(entity.FileUID),
+			PhotoUID: rnd.GenerateUID(entity.PhotoUID),
+			FileHash: "c0be7a9e1f2d3c4b5a6978877665544332211001",
+			FileName: "cover-placeholder/video.mp4",
+			FileRoot: entity.RootOriginals,
+			FileType: "mp4",
+			FileMime: "video/mp4",
+		}
+		require.NoError(t, entity.Db().Create(&video).Error)
+		t.Cleanup(func() { _ = entity.UnscopedDb().Delete(&video).Error })
+		assertPlaceholder(t, video.FileHash, conf.PreviewToken(), http.StatusNotFound, fileIconSvg)
+	})
+	t.Run("NotCached", func(t *testing.T) {
+		setTestCachePath(t)
+		SetTestThumbUncached(t, false)
+		CreateTestFileOriginal(t, fileHash)
+		assertPlaceholder(t, fileHash, conf.PreviewToken(), http.StatusNotFound, brokenIconSvg)
+	})
+	t.Run("RenderFailed", func(t *testing.T) {
+		setTestCachePath(t)
+		SetTestThumbUncached(t, true)
+		CreateTestFileOriginal(t, fileHash)
+		f, err := query.FileByHash(fileHash)
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(photoprism.FileName(f.FileRoot, f.FileName), []byte("not an image"), fs.ModeFile))
+		assertPlaceholder(t, fileHash, conf.PreviewToken(), http.StatusInternalServerError, brokenIconSvg)
+	})
+	t.Run("OriginalMissing", func(t *testing.T) {
+		// The request flags the file as missing and may delete its picture, so both are restored.
+		var photo entity.Photo
+		require.NoError(t, entity.UnscopedDb().Where("photo_uid = ?", "ps6sg6be2lvl0yh7").First(&photo).Error)
+		var files []entity.File
+		require.NoError(t, entity.UnscopedDb().Where("photo_id = ?", photo.ID).Find(&files).Error)
+		restore := func() {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("id = ?", photo.ID).
+				Updates(entity.Values{"deleted_at": photo.DeletedAt, "photo_quality": photo.PhotoQuality}).Error)
+			for _, file := range files {
+				require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("id = ?", file.ID).
+					Updates(entity.Values{"deleted_at": file.DeletedAt, "file_missing": file.FileMissing}).Error)
+			}
+			entity.RegenerateIndexForPhotoIDs([]uint{photo.ID})
+		}
+		t.Cleanup(restore)
+		f, err := query.FileByHash(fileHash)
+		require.NoError(t, err)
+		require.NoFileExists(t, photoprism.FileName(f.FileRoot, f.FileName))
+
+		// Restored between the requests, so that both reach the missing original.
+		for _, q := range []string{"", "?download=1"} {
+			restore()
+			r := request(t, fileHash, conf.PreviewToken(), "cover", q)
+			assert.Equal(t, coverIconSvg, r.Body.Bytes(), q)
+			assert.Equal(t, map[string]int{"": http.StatusOK, "?download=1": http.StatusNotFound}[q], r.Code, q)
+		}
+	})
+	t.Run("CachedFileMissing", func(t *testing.T) {
+		cacheKey := CacheKey("thumbs", fileHash, string(thumb.Cover))
+		get.ThumbCache().SetDefault(cacheKey, ThumbCache{FileName: filepath.Join(t.TempDir(), fileHash+"_1500x500_center.webp")})
+		t.Cleanup(func() { get.ThumbCache().Delete(cacheKey) })
+		r := PerformRequest(app, http.MethodGet, "/api/v1/t/"+fileHash+"/"+conf.PreviewToken()+"/cover")
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, coverIconSvg, r.Body.Bytes())
 	})
 }
