@@ -1,6 +1,6 @@
 ## PhotoPrism — pkg/http/client
 
-**Last Updated:** December 6, 2026
+**Last Updated:** December 8, 2026
 
 ### Overview
 
@@ -22,7 +22,7 @@
 
 - Retry wrapper: `retry.go` — `Do`, `RetryPolicy`, and the `backoff` / `jitter` / `sleep` helpers.
 - Response closing: `close.go` — `DrainAndClose`, `MaxDrainBytes`.
-- Redirect policy: `redirect.go` — `NoRedirect`, a `CheckRedirect` function that returns a redirect response to the caller instead of following it; the places, hub and vision clients use it. `LimitRedirects` returns an error once a request has been redirected `MaxRedirects` (10) times, for `CheckRedirect` functions that also check each target (safe downloads, service clients).
+- Redirect policy: `redirect.go` — `NoRedirect`, a `CheckRedirect` function that returns a redirect response to the caller instead of following it; the places, hub and vision clients use it, as does `cluster.NewPortalClient` for requests to a Portal. `LimitRedirects` returns an error once a request has been redirected `MaxRedirects` (10) times, for `CheckRedirect` functions that also check each target (safe downloads, service clients).
 - `Retry-After` parsing: `retry_after.go` — `ParseRetryAfter` (both RFC 7231 forms: delta-seconds and HTTP-date).
 - Package doc & license header: `client.go`.
 - Tests: `retry_test.go`, `retry_after_test.go`, `close_test.go`, `redirect_test.go`.

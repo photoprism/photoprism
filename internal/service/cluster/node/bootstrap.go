@@ -251,16 +251,6 @@ func resolveNodeOIDCClient(c *config.Config) {
 	log.Infof("cluster: OIDC login configured via the Portal using node client %s", clean.Log(id))
 }
 
-// newHTTPClient returns a short-lived HTTP client configured with the provided
-// timeout. It is intentionally lightweight to avoid leaking transports between
-// bootstrap attempts.
-func newHTTPClient(timeout time.Duration) *http.Client {
-	// TODO: Consider reusing a shared *http.Transport with sane defaults and enabling
-	// proxy support explicitly if required. For now, rely on net/http defaults and
-	// the HTTPS_PROXY set in config.Init().
-	return &http.Client{Timeout: timeout}
-}
-
 // registerWithPortal attempts to register the node with the Portal, retrying on
 // transient errors up to the configured limits. Successful registrations update
 // local configuration and prime JWKS credentials.
@@ -313,7 +303,7 @@ func registerWithPortal(c *config.Config, portal *url.URL, joinToken string) (*c
 		req.Header.Set("Accept", "application/json")
 
 		// Endpoint is derived from the configured Portal URL.
-		resp, err := newHTTPClient(timeout).Do(req) //nolint:gosec
+		resp, err := cluster.NewPortalClient(timeout).Do(req) //nolint:gosec
 		if err != nil {
 			if attempt < maxAttempts {
 				log.Debugf("cluster: join attempt %d/%d failed with %s", attempt, maxAttempts, clean.ErrorFull(err))
@@ -329,6 +319,11 @@ func registerWithPortal(c *config.Config, portal *url.URL, joinToken string) (*c
 					log.Debugf("cluster: %s (close registration response body)", clean.ErrorFull(closeErr))
 				}
 			}()
+
+			// A redirect is terminal, since waiting does not change the URL the Portal serves.
+			if redirectErr := cluster.PortalRedirect(portal.String(), resp); redirectErr != nil {
+				return false, nil, redirectErr
+			}
 
 			switch resp.StatusCode {
 			case http.StatusOK, http.StatusCreated:
@@ -733,7 +728,7 @@ func syncNodeTheme(c *config.Config, portal *url.URL, registerResp *cluster.Regi
 	req.Header.Set("Accept", "application/zip")
 
 	// Endpoint is derived from the configured Portal URL.
-	resp, err := newHTTPClient(cluster.BootstrapRegisterTimeout).Do(req) //nolint:gosec
+	resp, err := cluster.NewPortalClient(cluster.BootstrapRegisterTimeout).Do(req) //nolint:gosec
 
 	if err != nil {
 		return err
@@ -744,6 +739,10 @@ func syncNodeTheme(c *config.Config, portal *url.URL, registerResp *cluster.Regi
 			log.Debugf("theme: %s (close theme response body)", clean.ErrorFull(closeErr))
 		}
 	}()
+
+	if redirectErr := cluster.PortalRedirect(portal.String(), resp); redirectErr != nil {
+		return &themeInstallError{Version: portalVersion, Err: redirectErr}
+	}
 
 	switch resp.StatusCode {
 	case http.StatusOK:
@@ -828,7 +827,7 @@ func OAuthAccessToken(portal *url.URL, clientID, clientSecret, scope string) (st
 }
 
 // requestAccessToken requests an OAuth access token via client_credentials and reports whether
-// a failed request may be retried: after a network error, 429 or a 5xx status.
+// a failed request may be retried: after a network error, 429 or a 5xx status, never after a redirect.
 func requestAccessToken(portal *url.URL, clientID, clientSecret, scope string) (token string, retry bool, err error) {
 	if portal == nil {
 		return "", false, fmt.Errorf("invalid portal url")
@@ -856,7 +855,7 @@ func requestAccessToken(portal *url.URL, clientID, clientSecret, scope string) (
 	req.Header.Set("Authorization", "Basic "+basic)
 
 	// Endpoint is derived from the configured Portal URL.
-	resp, err := newHTTPClient(cluster.BootstrapRegisterTimeout).Do(req) //nolint:gosec
+	resp, err := cluster.NewPortalClient(cluster.BootstrapRegisterTimeout).Do(req) //nolint:gosec
 
 	if err != nil {
 		return "", true, err
@@ -868,7 +867,9 @@ func requestAccessToken(portal *url.URL, clientID, clientSecret, scope string) (
 		}
 	}()
 
-	if resp.StatusCode != http.StatusOK {
+	if err = cluster.PortalRedirect(portal.String(), resp); err != nil {
+		return "", false, err
+	} else if resp.StatusCode != http.StatusOK {
 		return "", resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError, errors.New(resp.Status)
 	}
 
