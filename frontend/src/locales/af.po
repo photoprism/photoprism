@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-06 13:09+0000\n"
+"PO-Revision-Date: 2026-12-08 15:36+0000\n"
 "Last-Translator: \n"
 "Language: af\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -492,7 +492,7 @@ msgstr "Toelaat bladsy-zoom"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr ""
+msgstr "Toelaat dat prentbesonderhede soos titel, beskrywing, datum en ligging gewysig word."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -4012,7 +4012,7 @@ msgstr "Wys alle nuwe gesigte"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr ""
+msgstr "Wys gekoppelde toepassings en dienste vir afstandsoplaai en sinkronisering in die webkoppelvlak. Om dit af te skakel, stop nie sinkroniserings- en deelwerk nie."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4024,7 +4024,7 @@ msgstr "Wys versteek"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr ""
+msgstr "Wys loglê en foute in die webkoppelvlak om aktiwiteit te monitor en probleme op te spoor en op te los."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4032,43 +4032,43 @@ msgstr "Wys die Rekeningbladsy sodat gebruikers hul profiel en sekuriteitsinstel
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr ""
+msgstr "Wys die albums-afdeling in die navigasie om handmatig deur beelde te blaai en dit te organiseer."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr ""
+msgstr "Wys die kalenderuitsig in die navigasie om die biblioteek per jaar en maand te blaai."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr ""
+msgstr "Wys die gunstelingafdeling in die navigasie en die beheeropsies om prente as gunstelinge te merk."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr ""
+msgstr "Wys die vouersafdeling in die navigasie om beelde volgens die gidsstruktuur te blaai."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr ""
+msgstr "Wys die Labels-afdeling in die navigasie en die etikette in die sybalk, die wysigingsdialoog en groepswysiging."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr ""
+msgstr "Wys die Biblioteek-afdeling in die navigasie om die mediabiblioteek te indeks, te bestuur en te monitor."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr ""
+msgstr "Wys die Media-afdeling in die navigasie om video's, lewendige foto's en animasies te blaai."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr ""
+msgstr "Wys die Oomblikke-uitsig in die navigasie met slimalbums wat foto's volgens geleentheid, reis of ligging groepeer."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr ""
+msgstr "Wys die Mense-afdeling om deur die mense in jou foto's te blaai en hulle te noem."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr ""
+msgstr "Wys die Plekke-uitsig in die navigasie, plekke op kaarte en kaarte in die sybalk en wanneer jy foto's redigeer."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

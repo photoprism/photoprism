@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-06 13:09+0000\n"
+"PO-Revision-Date: 2026-12-08 15:36+0000\n"
 "Last-Translator: \n"
 "Language-Team: Russian <https://translate.photoprism.app/projects/photoprism/frontend/ru/>\n"
 "Language: ru\n"
@@ -495,7 +495,7 @@ msgstr "Разрешить масштабирование страницы"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr ""
+msgstr "Разреши редактировать данные о фотографиях, такие как название, описание, дата и место съёмки."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -4015,7 +4015,7 @@ msgstr "Показать все новые лица"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr ""
+msgstr "Показать в веб-интерфейсе подключенные приложения и сервисы для удаленной загрузки и синхронизации. Отключение этой функции не останавливает задания синхронизации и обмена данными."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4027,7 +4027,7 @@ msgstr "Показать скрытые"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr ""
+msgstr "Отображай журналы и ошибки в веб-интерфейсе, чтобы отслеживать активность и устранять неполадки."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4035,43 +4035,43 @@ msgstr "Покажи страницу \"Учетная запись\", чтоб�
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr ""
+msgstr "Отобрази раздел «Альбомы» в панели навигации, чтобы вручную просматривать и упорядочивать фотографии."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr ""
+msgstr "Отобрази вид «Календарь» в панели навигации, чтобы просматривать библиотеку по годам и месяцам."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr ""
+msgstr "Покажи раздел «Избранное» в панели навигации и кнопки для добавления картинок в избранное."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr ""
+msgstr "Покажи раздел «Папки» в панели навигации, чтобы просматривать картинки по структуре каталогов."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr ""
+msgstr "Отобразить раздел «Метки» в панели навигации, а также метки в боковой панели, диалоговом окне «Редактировать» и при пакетном редактировании."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr ""
+msgstr "Отобрази раздел «Библиотека» в панели навигации, чтобы индексировать, управлять и отслеживать медиабиблиотеку."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr ""
+msgstr "Покажи раздел «Медиа» в панели навигации, чтобы просматривать видео, живые фото и анимацию."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr ""
+msgstr "Отобрази в панели навигации раздел «Моменты» со смарт-альбомами, в которых фотографии сгруппированы по событиям, поездкам или местам."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr ""
+msgstr "Открой раздел «Люди», чтобы просмотреть и подписать людей, запечатлённых на твоих фотографиях."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr ""
+msgstr "Показывать вид «Места» в панели навигации, местоположения на карточках и карты в боковой панели, а также при редактировании фотографий."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

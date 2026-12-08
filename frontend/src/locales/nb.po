@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-06 13:09+0000\n"
+"PO-Revision-Date: 2026-12-08 15:36+0000\n"
 "Last-Translator: \n"
 "Language-Team: Norwegian Bokmål <https://translate.photoprism.app/projects/photoprism/frontend/nb_NO/>\n"
 "Language: nb\n"
@@ -495,7 +495,7 @@ msgstr "Tillat zooming på siden"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr ""
+msgstr "Tillat redigering av bildedetaljer som tittel, beskrivelse, dato og sted."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -4015,7 +4015,7 @@ msgstr "Vis alle nye ansikter"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr ""
+msgstr "Vis tilkoblede apper og tjenester for ekstern opplasting og synkronisering i nettgrensesnittet. Å deaktivere denne funksjonen stopper ikke synkroniserings- og delingsoppgaver."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4027,7 +4027,7 @@ msgstr "Vis skjult"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr ""
+msgstr "Vis logger og feilmeldinger i nettgrensesnittet for å overvåke aktiviteten og feilsøke problemer."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4035,43 +4035,43 @@ msgstr "Vis Kontosiden, slik at brukerne kan administrere profil- og sikkerhetsi
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr ""
+msgstr "Vis «Album»-delen i navigasjonen for å bla gjennom og organisere bilder manuelt."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr ""
+msgstr "Vis kalendervisningen i navigasjonsmenyen for å bla gjennom biblioteket etter år og måned."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr ""
+msgstr "Vis «Favoritter»-delen i navigasjonen og knappene for å merke bilder som favoritter."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr ""
+msgstr "Vis delen «Mapper» i navigasjonen for å bla gjennom bilder etter mappestruktur."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr ""
+msgstr "Vis seksjonen «Etiketter» i navigasjonen og etiketter i sidefeltet, i dialogboksen «Rediger» og i samredigering."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr ""
+msgstr "Vis «Bibliotek»-delen i navigasjonsmenyen for å indeksere, administrere og overvåke mediebiblioteket."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr ""
+msgstr "Vis «Media»-delen i navigasjonsmenyen for å bla gjennom videoer, livebilder og animasjoner."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr ""
+msgstr "Vis «Moments»-visningen i navigasjonsmenyen med smarte album som grupperer bilder etter begivenhet, reise eller sted."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr ""
+msgstr "Vis delen «Personer» for å bla gjennom og gi navn til personene som er avbildet på bildene dine."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr ""
+msgstr "Vis «Steder»-visningen i navigasjonen, steder på kort og kart i sidefeltet og når du redigerer bilder."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

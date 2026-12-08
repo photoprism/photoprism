@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-06 13:09+0000\n"
+"PO-Revision-Date: 2026-12-08 15:36+0000\n"
 "Last-Translator: \n"
 "Language-Team: none\n"
 "Language: lv\n"
@@ -491,7 +491,7 @@ msgstr "Atļaut lapas palielināšanu"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr ""
+msgstr "Atļaut rediģēt attēla informāciju, piemēram, nosaukumu, aprakstu, datumu un atrašanās vietu."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -4011,7 +4011,7 @@ msgstr "Rādīt visas jaunās sejas"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr ""
+msgstr "Rādīt tīmekļa saskarnē savienotās lietotnes un pakalpojumus attālinātai augšupielādei un sinhronizācijai. Šīs funkcijas atspējošana neaptur sinhronizācijas un koplietošanas uzdevumus."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4023,7 +4023,7 @@ msgstr "Rādīt paslēptos"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr ""
+msgstr "Rādīt žurnālus un kļūdas tīmekļa saskarnē, lai uzraudzītu darbību un novērstu problēmas."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4031,43 +4031,43 @@ msgstr "Rādīt konta lapu, lai lietotāji varētu pārvaldīt savu profilu un d
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr ""
+msgstr "Navigācijas joslā parādiet sadaļu „Albumi”, lai manuāli pārlūkotu un sakārtotu attēlus."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr ""
+msgstr "Navigācijas panelī parādiet skatu „Kalendārs”, lai pārlūkotu bibliotēku pēc gada un mēneša."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr ""
+msgstr "Parādīt sadaļu „Izlase” navigācijas joslā un vadības elementus, lai attēlus atzīmētu kā izlases."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr ""
+msgstr "Parādiet sadaļu „Mapes” navigācijas joslā, lai pārlūkotu attēlus pēc direktoriju struktūras."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr ""
+msgstr "Parādīt sadaļu „Etiķetes” navigācijas joslā, kā arī etiķetes sānu joslā, dialoglodziņā „Rediģēt” un masveida rediģēšanā."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr ""
+msgstr "Parādiet sadaļu „Bibliotēka” navigācijas joslā, lai indeksētu, pārvaldītu un uzraudzītu multivides bibliotēku."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr ""
+msgstr "Parādiet navigācijas joslā sadaļu „Multivides faili”, lai pārlūkotu videoklipus, dzīvos fotoattēlus un animācijas."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr ""
+msgstr "Navigācijas panelī parādiet skatu „Momenti” ar viedajiem albumiem, kuros attēli ir sagrupēti pēc notikumiem, ceļojumiem vai vietām."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr ""
+msgstr "Atveriet sadaļu „Cilvēki”, lai pārlūkotu un nosauktu cilvēkus, kas redzami jūsu attēlos."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr ""
+msgstr "Navigācijas panelī parādīt skatu „Vietas”, atrašanās vietas uz kartītēm, kā arī kartes sānu joslā un attēlu rediģēšanas laikā."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

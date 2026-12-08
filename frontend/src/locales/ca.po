@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-06 13:09+0000\n"
+"PO-Revision-Date: 2026-12-08 15:36+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ca\n"
@@ -495,7 +495,7 @@ msgstr "Permetre el zoom de pàgina"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr ""
+msgstr "Permetre editar els detalls de la imatge, com ara el títol, la descripció, la data i la ubicació."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -4015,7 +4015,7 @@ msgstr "Mostra totes les cares noves"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr ""
+msgstr "Mostra les aplicacions i serveis connectats per a pujades i sincronitzacions remotes a la interfície web. Desactivar-ho no atura les tasques de sincronització i compartició."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4027,7 +4027,7 @@ msgstr "Mostra ocult"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr ""
+msgstr "Mostra els registres i els errors a la interfície web per supervisar l'activitat i solucionar problemes."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4035,43 +4035,43 @@ msgstr "Mostra la pàgina del compte perquè els usuaris puguin gestionar el seu
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr ""
+msgstr "Mostra la secció d'àlbums a la navegació per navegar i organitzar manualment les imatges."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr ""
+msgstr "Mostra la vista de calendari a la navegació per navegar per la biblioteca per any i mes."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr ""
+msgstr "Mostra la secció de preferits a la navegació i els controls per marcar imatges com a preferides."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr ""
+msgstr "Mostra la secció de carpetes a la navegació per navegar per les imatges segons l'estructura de directoris."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr ""
+msgstr "Mostra la secció Etiquetes a la navegació i les etiquetes a la barra lateral, al diàleg d'edició i a l'edició massiva."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr ""
+msgstr "Mostra la secció de la biblioteca a la navegació per indexar, gestionar i supervisar la biblioteca de mitjans."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr ""
+msgstr "Mostra la secció Mitjans de comunicació a la navegació per navegar pels vídeos, les fotos en directe i les animacions."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr ""
+msgstr "Mostra la vista Moments a la navegació amb àlbums intel·ligents que agrupen les fotos per ocasió, viatge o ubicació."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr ""
+msgstr "Mostra la secció de Persones per navegar i anomenar les persones reconegudes a les teves fotos."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr ""
+msgstr "Mostra la vista de llocs a la navegació, les ubicacions a les targetes i els mapes a la barra lateral i en editar imatges."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

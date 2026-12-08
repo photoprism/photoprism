@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-06 13:09+0000\n"
+"PO-Revision-Date: 2026-12-08 15:36+0000\n"
 "Last-Translator: \n"
 "Language: el\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -492,7 +492,7 @@ msgstr "Επιτρέπεται η μεγέθυνση της σελίδας"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr ""
+msgstr "Να επιτρέπεται η επεξεργασία των στοιχείων της εικόνας, όπως ο τίτλος, η περιγραφή, η ημερομηνία και η τοποθεσία."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -4012,7 +4012,7 @@ msgstr "Εμφάνιση όλων των νέων προσώπων"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr ""
+msgstr "Εμφάνιση των συνδεδεμένων εφαρμογών και υπηρεσιών για απομακρυσμένες μεταφορτώσεις και συγχρονισμό στη διεπαφή ιστού. Η απενεργοποίηση αυτής της ρύθμισης δεν διακόπτει τις εργασίες συγχρονισμού και κοινοποίησης."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4024,7 +4024,7 @@ msgstr "Εμφάνιση κρυφών"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr ""
+msgstr "Εμφάνιση αρχείων καταγραφής και σφαλμάτων στη διεπαφή ιστού για την παρακολούθηση της δραστηριότητας και την επίλυση προβλημάτων."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4032,43 +4032,43 @@ msgstr "Εμφάνιση της σελίδας Λογαριασμός, ώστε 
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr ""
+msgstr "Εμφάνιση της ενότητας «Άλμπουμ» στην πλοήγηση, για να περιηγηθείτε και να οργανώσετε τις φωτογραφίες χειροκίνητα."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr ""
+msgstr "Εμφανίστε την προβολή «Ημερολόγιο» στην πλοήγηση για να περιηγηθείτε στη βιβλιοθήκη ανά έτος και μήνα."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr ""
+msgstr "Εμφάνιση της ενότητας «Αγαπημένα» στην πλοήγηση και των στοιχείων ελέγχου για την επισήμανση εικόνων ως αγαπημένων."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr ""
+msgstr "Εμφάνιση της ενότητας «Φάκελοι» στην πλοήγηση, για να περιηγηθείτε στις εικόνες σύμφωνα με τη δομή των φακέλων."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr ""
+msgstr "Εμφάνιση της ενότητας «Ετικέτες» στην πλοήγηση και των ετικετών στην πλευρική στήλη, στο παράθυρο διαλόγου «Επεξεργασία» και στην μαζική επεξεργασία."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr ""
+msgstr "Εμφάνιση της ενότητας «Βιβλιοθήκη» στην πλοήγηση, για την ευρετηρίαση, τη διαχείριση και την παρακολούθηση της βιβλιοθήκης πολυμέσων."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr ""
+msgstr "Εμφάνιση της ενότητας «Πολυμέσα» στην πλοήγηση για να περιηγηθείτε σε βίντεο, ζωντανές φωτογραφίες και κινούμενες εικόνες."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr ""
+msgstr "Εμφάνιση της προβολής «Στιγμές» στην πλοήγηση με έξυπνα άλμπουμ που ομαδοποιούν τις φωτογραφίες ανά περίσταση, ταξίδι ή τοποθεσία."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr ""
+msgstr "Εμφάνιση της ενότητας «Άτομα» για να περιηγηθείτε και να ονομάσετε τα άτομα που εμφανίζονται στις φωτογραφίες σας."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr ""
+msgstr "Εμφάνιση της προβολής «Τοποθεσίες» στην πλοήγηση, των τοποθεσιών σε κάρτες και των χαρτών στην πλευρική στήλη, καθώς και κατά την επεξεργασία φωτογραφιών."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
