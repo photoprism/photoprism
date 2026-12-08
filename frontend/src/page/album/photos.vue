@@ -193,7 +193,10 @@ export default {
         return;
       }
 
-      this.$view.focus(this.$refs?.page);
+      // Focus stays in the page controls, such as the search field, when only the query changes.
+      if (this.uid !== this.$route.params.album || !this.$refs?.page?.contains(document.activeElement)) {
+        this.$view.focus(this.$refs?.page);
+      }
 
       const query = this.$route.query;
 
@@ -222,8 +225,12 @@ export default {
         this.loading = true;
         this.uid = this.$route.params.album;
         this.loadAlbum();
-      } else if (!this.albumLoading) {
-        this.search();
+      } else {
+        // The router resets the document title after every navigation, including query changes.
+        this.updateTitle();
+        if (!this.albumLoading) {
+          this.search();
+        }
       }
     },
   },
@@ -674,7 +681,7 @@ export default {
           this.headerRevision = 0;
           this.model = m;
 
-          window.document.title = `${this.$config.get("siteTitle")}: ${this.$util.isolate(this.model.Title)}`;
+          this.updateTitle();
 
           return this.model;
         })
@@ -684,6 +691,12 @@ export default {
           }
           return null;
         });
+    },
+    // updateTitle shows the album title in the document title once the album is loaded.
+    updateTitle() {
+      if (this.model?.Title && this.model.UID === this.uid) {
+        window.document.title = `${this.$config.get("siteTitle")}: ${this.$util.isolate(this.model.Title)}`;
+      }
     },
     // onAlbumsUpdated reloads scoped album metadata without replacing the active photo view.
     onAlbumsUpdated(ev, data) {
@@ -704,7 +717,7 @@ export default {
         this.model = model;
         this.headerRevision = Math.max(Date.now(), this.headerRevision + 1);
         this.lightbox.dirty = true;
-        window.document.title = `${this.$config.get("siteTitle")}: ${this.$util.isolate(this.model.Title)}`;
+        this.updateTitle();
         if (!this.$route.query.order && oldOrder !== this.model.Order) {
           this.search();
         } else {

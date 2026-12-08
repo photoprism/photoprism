@@ -33,6 +33,50 @@ describe("album URL queries", () => {
     expect(saved.order).toBe("oldest");
     expect(saved).not.toHaveProperty("reverse");
   });
+  it("restores the album title after a query change within the album", () => {
+    const stub = {
+      ...queryStub(), routeName: "album", albumLoading: false, search: vi.fn(), getViewType: () => "cards", updateTitle: PAlbumPhotos.methods.updateTitle,
+      model: { UID: "as6sg6bxpogaaba8", Title: "Berlin" }, $view: { isActive: () => true, focus: vi.fn() },
+      $config: { get: () => "PhotoPrism" }, $util: { isolate: (text) => text },
+    };
+    stub.$route = { name: "album", params: { album: stub.uid }, query: { q: "dog" } };
+    window.document.title = "PhotoPrism";
+    PAlbumPhotos.watch.$route.call(stub);
+    expect(window.document.title).toBe("PhotoPrism: Berlin");
+    expect(stub.search).toHaveBeenCalled();
+    stub.model = { UID: stub.uid, Title: "" };
+    window.document.title = "PhotoPrism";
+    PAlbumPhotos.methods.updateTitle.call(stub);
+    expect(window.document.title).toBe("PhotoPrism");
+    stub.model = { UID: "as6sg6bxpogaaba7", Title: "Previous Album" };
+    PAlbumPhotos.methods.updateTitle.call(stub);
+    expect(window.document.title).toBe("PhotoPrism");
+  });
+  it("keeps focus in the page controls when the query changes", () => {
+    const field = document.createElement("input");
+    const page = document.createElement("div");
+    page.appendChild(field);
+    document.body.appendChild(page);
+    field.focus();
+    const stub = {
+      ...queryStub(), routeName: "album", albumLoading: false, search: vi.fn(), getViewType: () => "cards", updateTitle: vi.fn(),
+      $refs: { page }, $view: { isActive: () => true, focus: vi.fn() },
+    };
+    stub.$route = { name: "album", params: { album: stub.uid }, query: { q: "" } };
+    PAlbumPhotos.watch.$route.call(stub);
+    expect(stub.$view.focus).not.toHaveBeenCalled();
+    field.blur();
+    PAlbumPhotos.watch.$route.call(stub);
+    expect(stub.$view.focus).toHaveBeenCalledWith(page);
+    stub.$view.focus.mockClear();
+    field.focus();
+    Object.assign(stub, { resetLastFilter: vi.fn(), reset: vi.fn(), loadAlbum: vi.fn(), searchGeneration: 0, albumGeneration: 0 });
+    stub.$route = { name: "album", params: { album: "as6sg6bxpogaaba7" }, query: {} };
+    PAlbumPhotos.watch.$route.call(stub);
+    expect(stub.$view.focus).toHaveBeenCalledWith(page);
+    expect(stub.loadAlbum).toHaveBeenCalled();
+    page.remove();
+  });
   it("opens the full album map without the active query or the clicked location", () => {
     const stub = { ...queryStub(), hasPlaces: true, canAccessLibrary: true, results: [{ CellID: "47a851" }] };
     PAlbumPhotos.methods.openLocation.call(stub, 0);

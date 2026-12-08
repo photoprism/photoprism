@@ -296,6 +296,7 @@ describe("page/album/photos.vue onAlbumsUpdated", () => {
       $config: { get: () => "PhotoPrism" },
       $router: { push: vi.fn() },
       $util,
+      updateTitle: PAlbumPhotos.methods.updateTitle,
       updateQuery: vi.fn(),
       loadMore: vi.fn(),
     };
@@ -415,6 +416,7 @@ describe("page/album/photos.vue findAlbum", () => {
       $config: { get: () => "PhotoPrism" },
       $router: { push: vi.fn() },
       $util,
+      updateTitle: PAlbumPhotos.methods.updateTitle,
     };
   }
 
@@ -538,6 +540,7 @@ describe("page/album/photos.vue search lifecycle", () => {
     stub.settings = {};
     stub.getViewType = PAlbumPhotos.methods.getViewType;
     stub.search = vi.fn();
+    stub.updateTitle = vi.fn();
     const write = vi.spyOn(Storage.prototype, "setItem");
     PAlbumPhotos.watch.$route.call(stub);
     expect(stub.settings.view).toBe("cards");
