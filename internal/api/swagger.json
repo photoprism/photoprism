@@ -13831,7 +13831,8 @@
                             "folder",
                             "album",
                             "broken",
-                            "uncached"
+                            "uncached",
+                            "cover"
                         ],
                         "in": "path",
                         "name": "icon",
