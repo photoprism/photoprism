@@ -12,6 +12,14 @@
     background: rgb(var(--v-theme-secondary));
 }
 
+/* From Vuetify's md breakpoint, the toolbar has the default density and the height of the other page toolbars. */
+@media (min-width: 960px) {
+    .p-album-header {
+        margin-top: -64px;
+        padding-top: 88px;
+    }
+}
+
 .album-header-image {
     position: absolute;
     inset: 0;

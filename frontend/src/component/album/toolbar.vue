@@ -15,7 +15,6 @@
       :style="toolbarStyle"
       :class="{ 'album-toolbar--cover': !compact }"
       :density="$vuetify.display.smAndDown ? 'compact' : 'default'"
-      :height="$vuetify.display.smAndDown ? undefined : 48"
       class="page-toolbar"
     >
       <v-text-field
