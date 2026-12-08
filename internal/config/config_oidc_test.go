@@ -100,6 +100,39 @@ func TestConfig_ClusterOIDC(t *testing.T) {
 	assert.True(t, c.ClusterOIDC())
 }
 
+func TestConfig_OIDCPortal(t *testing.T) {
+	t.Run("NodeClient", func(t *testing.T) {
+		c := NewConfig(CliTestContext())
+		c.options.ClusterOIDC = true
+		c.options.NodeClientID = "cs5gfen1bgxz7s9i"
+		c.options.OIDCClient = "cs5gfen1bgxz7s9i"
+		assert.True(t, c.OIDCPortal())
+	})
+	t.Run("ConfiguredNodeClient", func(t *testing.T) {
+		// The node client configured by hand, without cluster OIDC, still has the Portal as issuer.
+		c := NewConfig(CliTestContext())
+		c.options.NodeClientID = "cs5gfen1bgxz7s9i"
+		c.options.OIDCClient = "cs5gfen1bgxz7s9i"
+		assert.True(t, c.OIDCPortal())
+	})
+	t.Run("OtherClient", func(t *testing.T) {
+		c := NewConfig(CliTestContext())
+		c.options.ClusterOIDC = true
+		c.options.NodeClientID = "cs5gfen1bgxz7s9i"
+		c.options.OIDCClient = "csg6yqvykh0780f9"
+		assert.False(t, c.OIDCPortal())
+	})
+	t.Run("NotRegistered", func(t *testing.T) {
+		c := NewConfig(CliTestContext())
+		c.options.ClusterOIDC = true
+		assert.False(t, c.OIDCPortal())
+	})
+	t.Run("NilConfig", func(t *testing.T) {
+		var c *Config
+		assert.False(t, c.OIDCPortal())
+	})
+}
+
 func TestConfig_OIDCIssuerOnSiteDomain(t *testing.T) {
 	t.Run("SharedDomainMatch", func(t *testing.T) {
 		// Instance under /i/pro-1 with the Portal OP at the shared-domain root.

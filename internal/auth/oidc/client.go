@@ -41,8 +41,9 @@ type Client struct {
 }
 
 // NewClient creates a new OpenID Connect (OIDC) Relying Party (RP) client using the provided discovery URL,
-// client credentials, scopes, authorization prompt, and site URL.
-func NewClient(issuerUri *url.URL, oidcClient, oidcSecret, oidcScopes, oidcPrompt, siteUrl string, insecure bool) (result *Client, err error) {
+// client credentials, scopes, authorization prompt, and site URL. With portal set, the issuer is the Portal
+// and no request follows a redirect.
+func NewClient(issuerUri *url.URL, oidcClient, oidcSecret, oidcScopes, oidcPrompt, siteUrl string, insecure, portal bool) (result *Client, err error) {
 	if issuerUri == nil {
 		err = errors.New("issuer uri required")
 		event.AuditErr([]string{"oidc", "provider", status.Error(err)})
@@ -90,6 +91,10 @@ func NewClient(issuerUri *url.URL, oidcClient, oidcSecret, oidcScopes, oidcPromp
 
 	// Create HTTP client.
 	httpClient := HttpClient(insecure)
+
+	if portal {
+		httpClient = PortalHttpClient(insecure)
+	}
 
 	// Set OIDC Relying Party client options.
 	clientOpt := []rp.Option{

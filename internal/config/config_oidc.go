@@ -34,6 +34,18 @@ func (c *Config) ClusterOIDC() bool {
 	return c.options.ClusterOIDC
 }
 
+// OIDCPortal reports whether the OIDC RP client is the node client of a cluster instance, so that
+// its issuer is the Portal that issued it.
+func (c *Config) OIDCPortal() bool {
+	if c == nil || c.options == nil {
+		return false
+	}
+
+	id := strings.TrimSpace(c.OIDCClient())
+
+	return id != "" && id == c.NodeClientID()
+}
+
 // OIDCEnabled checks if sign-on via OpenID Connect (OIDC) is fully configured and enabled.
 func (c *Config) OIDCEnabled() bool {
 	switch {
