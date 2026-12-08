@@ -183,7 +183,7 @@
 }
 
 /* All actions share one touch target size, as large as the view toggles of the photo toolbar. */
-.p-album-toolbar .album-toolbar-actions .v-btn:not(.v-btn-toggle .v-btn) {
+.p-album-toolbar .album-toolbar-actions .v-btn {
     width: 46px;
     min-width: 46px;
     height: 46px;
@@ -255,25 +255,8 @@
     margin-bottom: 0;
 }
 
-/* Over the cover and the glass, the view toggle is an outline in the toolbar ink rather than a solid group. */
-.p-album-toolbar .album-toolbar-actions .v-btn-toggle,
-.p-album-toolbar .album-toolbar-actions .action-view {
-    border-color: color-mix(in srgb, currentColor 45%, transparent) !important;
-}
-
-.p-album-toolbar .album-toolbar-actions .v-btn-toggle,
-.p-album-toolbar .album-toolbar-actions .v-btn-toggle .v-btn {
-    color: inherit !important;
-    background: transparent !important;
-}
-
-.p-album-toolbar .album-toolbar-actions .v-btn-toggle .v-btn:not(.v-btn--active) .v-btn__content .v-icon {
-    opacity: 0.6;
-}
-
-/* The toggle icons keep their own colors, which mark the current view. */
 .p-album-toolbar .album-toolbar-actions .v-btn,
-.p-album-toolbar .album-toolbar-actions .v-icon:not(.v-btn-toggle .v-icon),
+.p-album-toolbar .album-toolbar-actions .v-icon,
 .p-album-toolbar .album-back-link {
     color: inherit !important;
 }

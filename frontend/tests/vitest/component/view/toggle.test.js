@@ -35,6 +35,12 @@ describe("component/view/toggle", () => {
     expect(wrapper.find(".action-view-mosaic").attributes("color")).toBe("primary");
     expect(wrapper.find(".action-view-cards").attributes("active")).toBe("false");
   });
+  it("can always use the menu with a borderless button", () => {
+    const wrapper = mountToggle({ props: { menu: true, border: false } });
+    expect(wrapper.findComponent({ name: "VBtnToggle" }).exists()).toBe(false);
+    expect(wrapper.get(".action-view").attributes("border")).toBe("false");
+    expect(mountToggle({ smAndDown: true }).get(".action-view").attributes("border")).toBe("true");
+  });
   it("omits List when the list view is disabled", () => {
     const wrapper = mountToggle({ smAndDown: true, props: { listView: false, modelValue: "mosaic" } });
     expect(wrapper.find(".action-view-list").exists()).toBe(false);

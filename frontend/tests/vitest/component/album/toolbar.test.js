@@ -153,6 +153,7 @@ describe("album toolbar controls", () => {
     mountToolbar("admin", "");
     const toggle = () => wrapper.getComponent({ name: "PViewToggle" });
     expect(toggle().props("modelValue")).toBe("cards");
+    expect(toggle().props()).toMatchObject({ menu: true, border: false });
     await wrapper.setProps({ compact: false });
     expect(toggle().props("listClass")).toBe("album-overlay-menu");
     await wrapper.setProps({ compact: true });

@@ -59,7 +59,7 @@
         <v-btn v-if="canSearch && !searchOpen" icon="mdi-magnify" :title="$gettext('Search')" :aria-label="$gettext('Search')" class="action-album-search" @click="openSearch"></v-btn>
         <p-sort-menu v-if="!searchOpen" :options="sorting" :model-value="currentSort" :list-class="menuClass" @update:model-value="updateSort"></p-sort-menu>
 
-        <p-view-toggle :model-value="settings.view" :list-view="!!listView" :list-class="menuClass" @update:model-value="setView"></p-view-toggle>
+        <p-view-toggle :model-value="settings.view" :list-view="!!listView" :list-class="menuClass" :border="false" menu @update:model-value="setView"></p-view-toggle>
 
         <p-action-menu :items="menuActions" :list-class="menuClass"></p-action-menu>
       </div>

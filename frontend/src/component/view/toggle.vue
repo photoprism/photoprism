@@ -1,5 +1,5 @@
 <template>
-  <v-menu v-if="$vuetify.display.smAndDown" :open-on-hover="openOnHover" class="action-menu">
+  <v-menu v-if="menu || $vuetify.display.smAndDown" :open-on-hover="openOnHover" class="action-menu">
     <template #activator="{ props }">
       <v-btn
         v-bind="props"
@@ -8,7 +8,7 @@
         :icon="current.icon"
         variant="plain"
         rounded="pill"
-        border
+        :border="border"
         class="action-view"
         :class="buttonClass"
       ></v-btn>
@@ -63,6 +63,8 @@ export default {
   props: {
     modelValue: { type: String, default: "cards" },
     listView: { type: Boolean, default: false },
+    menu: { type: Boolean, default: false },
+    border: { type: Boolean, default: true },
     buttonClass: { type: [String, Object, Array], default: "" },
     listClass: { type: [String, Object, Array], default: "" },
   },
