@@ -464,3 +464,72 @@ func TestCoverNeverSource(t *testing.T) {
 		assert.NotEqual(t, Cover, Vision(pixels).Name, "Vision(%d)", pixels)
 	}
 }
+
+func TestCachedCover(t *testing.T) {
+	restoreSizeLimits(t)
+
+	SizeCached, SizeOnDemand = 1920, 7680
+
+	// writeCover writes a file named like a cover of the test hash.
+	writeCover := func(t *testing.T, thumbPath string, w, h int, data []byte) string {
+		fileName, err := FileName(coverTestHash, thumbPath, w, h, SizeCover.Options...)
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(fileName, data, fs.ModeFile))
+		return fileName
+	}
+
+	t.Run("Largest", func(t *testing.T) {
+		thumbPath := t.TempDir()
+		writeCover(t, thumbPath, 720, 240, []byte("small"))
+		expected := writeCover(t, thumbPath, 1024, 341, []byte("large"))
+		writeCachedFit(t, thumbPath, Fit1920, 1920, 1080, coverGreen)
+
+		fileName, err := CachedCover(coverTestHash, thumbPath)
+		require.NoError(t, err)
+		assert.Equal(t, expected, fileName)
+	})
+	t.Run("WithinLimits", func(t *testing.T) {
+		thumbPath := t.TempDir()
+		expected := writeCover(t, thumbPath, 720, 240, []byte("small"))
+		writeCover(t, thumbPath, CoverWidth+420, (CoverWidth+420)/CoverRatio, []byte("too large"))
+
+		fileName, err := CachedCover(coverTestHash, thumbPath)
+		require.NoError(t, err)
+		assert.Equal(t, expected, fileName)
+
+		SizeCached, SizeOnDemand = 720, 720
+		t.Cleanup(func() { SizeCached, SizeOnDemand = 1920, 7680 })
+		writeCover(t, thumbPath, 900, 300, []byte("above max size"))
+		fileName, err = CachedCover(coverTestHash, thumbPath)
+		require.NoError(t, err)
+		assert.Equal(t, expected, fileName)
+	})
+	t.Run("IgnoresOtherFiles", func(t *testing.T) {
+		thumbPath := t.TempDir()
+		writeCover(t, thumbPath, 900, 300, nil)
+		writeCachedFit(t, thumbPath, Fit720, 720, 540, coverGreen)
+		dir := filepath.Dir(writeCover(t, thumbPath, 600, 200, []byte("cover")))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, coverTestHash+"_1200x400_center.webp.tmp"), []byte("x"), fs.ModeFile))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, coverTestHash+"_1200x400_center.jpg"), []byte("x"), fs.ModeFile))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "c0be7a9e1f2d3c4b5a6978877665544332211999_1200x400_center.webp"), []byte("x"), fs.ModeFile))
+
+		fileName, err := CachedCover(coverTestHash, thumbPath)
+		require.NoError(t, err)
+		assert.True(t, strings.HasSuffix(fileName, coverTestHash+"_600x200_center.webp"), fileName)
+	})
+	t.Run("NoneCached", func(t *testing.T) {
+		thumbPath := t.TempDir()
+		writeCachedFit(t, thumbPath, Fit720, 720, 540, coverGreen)
+
+		fileName, err := CachedCover(coverTestHash, thumbPath)
+		assert.ErrorIs(t, err, ErrNotCached)
+		assert.Empty(t, fileName)
+
+		_, err = CachedCover(coverTestHash, filepath.Join(thumbPath, "missing"))
+		assert.ErrorIs(t, err, ErrNotCached)
+	})
+	t.Run("InvalidHash", func(t *testing.T) {
+		_, err := CachedCover("ab", t.TempDir())
+		assert.Error(t, err)
+	})
+}

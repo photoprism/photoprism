@@ -2,7 +2,13 @@ package thumb
 
 import (
 	"errors"
+	"fmt"
 	"image"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/photoprism/photoprism/pkg/fs"
 )
 
 // Cover thumbnail proportions.
@@ -110,4 +116,44 @@ func orientedBounds(fileName string, orientation int) (image.Rectangle, error) {
 	}
 
 	return image.Rect(0, 0, info.Width, info.Height), nil
+}
+
+// CachedCover returns the largest cached cover thumbnail of the file hash within the current size limits, whatever
+// it was rendered from, or an error if there is none.
+func CachedCover(hash, thumbPath string) (string, error) {
+	name, err := CacheName(hash, thumbPath, 1, 1, SizeCover.Options...)
+
+	if err != nil {
+		return "", err
+	}
+
+	dir, prefix := filepath.Dir(name), hash+"_"
+	entries, err := os.ReadDir(dir)
+
+	if err != nil {
+		return "", ErrNotCached
+	}
+
+	limit := min(CoverWidth, MaxSize())
+	result, width := "", 0
+
+	for _, entry := range entries {
+		var w, h int
+
+		if base := entry.Name(); !strings.HasPrefix(base, prefix) {
+			continue
+		} else if _, scanErr := fmt.Sscanf(strings.TrimPrefix(base, prefix), "%dx%d", &w, &h); scanErr != nil {
+			continue
+		} else if base != prefix+Suffix(w, h, SizeCover.Options...) || w > limit || w <= width {
+			continue
+		} else if fileName, resolveErr := fs.Resolve(filepath.Join(dir, base)); resolveErr == nil && fs.FileExistsNotEmpty(fileName) {
+			result, width = fileName, w
+		}
+	}
+
+	if result == "" {
+		return "", ErrNotCached
+	}
+
+	return result, nil
 }

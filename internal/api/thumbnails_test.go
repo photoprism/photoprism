@@ -24,6 +24,7 @@ import (
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -356,6 +357,57 @@ func TestGetThumb_Cover(t *testing.T) {
 		assert.NotEqual(t, original, r.Body.Bytes())
 		assert.NotEmpty(t, r.Header().Get("Cache-Control"))
 	})
+	t.Run("CachedWithOriginalMissing", func(t *testing.T) {
+		// While the original is unavailable, a cached cover is served and the file stays unflagged,
+		// whatever the cover was rendered from.
+		cases := []struct {
+			name     string
+			uncached bool
+			w, h     int
+			fit720   bool
+			rendered bool
+			expected image.Rectangle
+		}{
+			{"FromOriginal", true, 1024, 768, false, true, image.Rect(0, 0, 1024, 341)},
+			{"StaleDimensions", true, 3648, 2736, false, true, image.Rect(0, 0, 1024, 341)},
+			{"FromCachedThumb", false, 1024, 768, true, true, image.Rect(0, 0, 720, 240)},
+			{"NeverRendered", false, 1024, 768, true, false, image.Rect(0, 0, 720, 240)},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				setTestCachePath(t)
+				SetTestThumbUncached(t, tc.uncached)
+				SetTestFileBounds(t, fileHash, tc.w, tc.h)
+				if tc.fit720 {
+					CreateTestThumb(t, fileName, fileHash, thumb.SizeFit720)
+				}
+				var rendered *httptest.ResponseRecorder
+				if tc.rendered {
+					rendered = request(t, "")
+					assert.Equal(t, tc.expected, decodeTestCover(t, rendered))
+				}
+				require.NoError(t, os.Remove(fileName))
+				t.Cleanup(func() { _ = os.WriteFile(fileName, original, fs.ModeFile) }) //nolint:gosec // test original
+
+				// With thumb-uncached on, the stored size would now look for a larger cover from the original.
+				SetTestThumbUncached(t, true)
+				get.ThumbCache().Delete(CacheKey("thumbs", fileHash, string(thumb.Cover)))
+				r := PerformRequest(app, http.MethodGet, "/api/v1/t/"+fileHash+"/"+conf.PreviewToken()+"/cover")
+				assert.Equal(t, tc.expected, decodeTestCover(t, r))
+				if rendered != nil {
+					assert.Equal(t, rendered.Body.Bytes(), r.Body.Bytes())
+				}
+				assert.Equal(t, header.CacheControlNoStore, r.Header().Get(header.CacheControl))
+				_, cached := get.ThumbCache().Get(CacheKey("thumbs", fileHash, string(thumb.Cover)))
+				assert.False(t, cached, "a cover served without its original must not be remembered")
+				missing, err := query.FileByHash(fileHash)
+				require.NoError(t, err)
+				assert.False(t, missing.FileMissing)
+				require.NoError(t, os.WriteFile(fileName, original, fs.ModeFile)) //nolint:gosec // test original
+			})
+		}
+	})
 	t.Run("StaleDimensions", func(t *testing.T) {
 		// The fixture stores 3648 x 2736, while the original is 1024 x 768.
 		setTestCachePath(t)
@@ -569,6 +621,8 @@ func TestGetThumb_CoverPlaceholder(t *testing.T) {
 	})
 	t.Run("OriginalMissing", func(t *testing.T) {
 		// The request flags the file as missing and may delete its picture, so both are restored.
+		// The cache is empty, so no cover can be rendered without the original.
+		setTestCachePath(t)
 		var photo entity.Photo
 		require.NoError(t, entity.UnscopedDb().Where("photo_uid = ?", "ps6sg6be2lvl0yh7").First(&photo).Error)
 		var files []entity.File
@@ -602,5 +656,66 @@ func TestGetThumb_CoverPlaceholder(t *testing.T) {
 		r := PerformRequest(app, http.MethodGet, "/api/v1/t/"+fileHash+"/"+conf.PreviewToken()+"/cover")
 		assert.Equal(t, http.StatusOK, r.Code)
 		assert.Equal(t, coverIconSvg, r.Body.Bytes())
+	})
+}
+
+// TestCoverWithoutOriginal checks the cover served while the original is unavailable.
+func TestCoverWithoutOriginal(t *testing.T) {
+	const fileHash = "2cad9168fa6acc5c5c2965ddf6ec465ca42fd818"
+
+	conf := get.Config()
+	CreateTestFileOriginal(t, fileHash)
+	SetTestThumbSizes(t, thumb.SizeFit1920.Width, thumb.SizeFit7680.Width)
+	f, err := query.FileByHash(fileHash)
+	require.NoError(t, err)
+	f.FileWidth, f.FileHeight = 1024, 768
+	fileName := photoprism.FileName(f.FileRoot, f.FileName)
+	missing := filepath.Join(t.TempDir(), "missing.jpg")
+
+	t.Run("LargestCached", func(t *testing.T) {
+		setTestCachePath(t)
+		SetTestThumbUncached(t, true)
+		CreateTestThumb(t, fileName, fileHash, thumb.SizeFit720)
+		small, err := thumb.CoverFromFile(fileName, fileHash, conf.ThumbCachePath(), 1024, 768, 0, false, true)
+		require.NoError(t, err)
+		large, err := coverFile(conf, fileName, f)
+		require.NoError(t, err)
+		require.NotEqual(t, small, large)
+
+		// A render from the stored size would now yield the smaller cover from fit_720.
+		stale := *f
+		stale.FileWidth, stale.FileHeight = 3648, 2736
+		name, err := coverWithoutOriginal(conf, missing, &stale)
+		require.NoError(t, err)
+		assert.Equal(t, large, name)
+	})
+	t.Run("FromCachedThumb", func(t *testing.T) {
+		cachePath := setTestCachePath(t)
+		CreateTestThumb(t, fileName, fileHash, thumb.SizeFit720)
+
+		name, err := coverWithoutOriginal(conf, missing, f)
+		require.NoError(t, err)
+		assert.True(t, strings.HasSuffix(name, "_720x240_center.webp"), name)
+		assert.Len(t, cachedFiles(t, cachePath), 2)
+
+		again, err := coverWithoutOriginal(conf, missing, f)
+		require.NoError(t, err)
+		assert.Equal(t, name, again)
+		assert.Len(t, cachedFiles(t, cachePath), 2)
+	})
+	t.Run("InsufficientStorage", func(t *testing.T) {
+		cachePath := setTestCachePath(t)
+		CreateTestThumb(t, fileName, fileHash, thumb.SizeFit720)
+		setTestInsufficientStorage(t, conf)
+
+		_, err := coverWithoutOriginal(conf, missing, f)
+		assert.ErrorIs(t, err, thumb.ErrNotCached)
+		assert.Len(t, cachedFiles(t, cachePath), 1)
+	})
+	t.Run("NothingCached", func(t *testing.T) {
+		setTestCachePath(t)
+
+		_, err := coverWithoutOriginal(conf, missing, f)
+		assert.ErrorIs(t, err, thumb.ErrNotCached)
 	})
 }

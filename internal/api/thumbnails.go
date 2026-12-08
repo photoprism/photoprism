@@ -213,6 +213,17 @@ func GetThumb(router *gin.RouterGroup) {
 		fileName := photoprism.FileName(f.FileRoot, f.FileName)
 
 		if fileName, err = fs.Resolve(fileName); err != nil {
+			// Serve or render a cover from cached thumbnails instead, as other sizes are served from the cache above.
+			if cover && !attachment {
+				if thumbName, coverErr := coverWithoutOriginal(conf, photoprism.FileName(f.FileRoot, f.FileName), f); coverErr == nil {
+					c.Header(header.CacheControl, header.CacheControlNoStore)
+					c.File(thumbName)
+					return
+				} else if !errors.Is(coverErr, thumb.ErrNotCached) {
+					log.Debugf("%s: %s in cover of %s", logPrefix, clean.Error(coverErr), clean.Log(f.FileName))
+				}
+			}
+
 			log.Errorf("%s: file %s is missing", logPrefix, clean.Log(f.FileName))
 			abortThumb(c, attachment, http.StatusNotFound, icon(brokenIconSvg))
 
@@ -384,4 +395,15 @@ func coverFile(conf *config.Config, fileName string, f *entity.File) (string, er
 
 	return thumb.CoverFromFile(fileName, f.FileHash, conf.ThumbCachePath(), f.FileWidth, f.FileHeight, f.FileOrientation,
 		conf.ThumbUncached(), !conf.InsufficientStorage())
+}
+
+// coverWithoutOriginal returns the largest cached cover of the file, or else renders one from cached fit thumbnails
+// if storage is sufficient, for use while the original is unavailable.
+func coverWithoutOriginal(conf *config.Config, fileName string, f *entity.File) (string, error) {
+	if thumbName, err := thumb.CachedCover(f.FileHash, conf.ThumbCachePath()); err == nil {
+		return thumbName, nil
+	}
+
+	return thumb.CoverFromFile(fileName, f.FileHash, conf.ThumbCachePath(), f.FileWidth, f.FileHeight, f.FileOrientation,
+		false, !conf.InsufficientStorage())
 }
