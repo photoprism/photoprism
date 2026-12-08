@@ -1078,3 +1078,34 @@ test.meta("testID", "settings-general-018").meta({ type: "short", mode: "auth" }
     await menu.checkMenuItemAvailability("albums", true);
   }
 );
+
+test.meta("testID", "settings-general-019").meta({ type: "short", mode: "auth" })(
+  "Common: Review cards offer Archive only while Archive is on",
+  async (t) => {
+    const reviewArchive = Selector("div.is-photo .review button.action-archive");
+    const reviewApprove = Selector("div.is-photo .review button.action-approve");
+    const reviewBar = Selector("div.is-photo .review");
+
+    await menu.openPage("review");
+    await t.click(toolbar.cardsViewAction);
+    await t.expect(reviewApprove.nth(0).visible).ok();
+    await t.expect(reviewArchive.nth(0).visible).ok();
+    const barWidth = await reviewBar.nth(0).clientWidth;
+    await t.expect(reviewApprove.nth(0).clientWidth).lt(barWidth);
+
+    await menu.openPage("settings");
+    await t.click(settings.archiveCheckbox);
+    await t.eval(() => location.reload());
+    await menu.openPage("review");
+    await t.click(toolbar.cardsViewAction);
+    await t.expect(reviewApprove.nth(0).visible).ok();
+    await t.expect(reviewArchive.exists).notOk();
+    const fullWidth = await reviewBar.nth(0).clientWidth;
+    await t.expect(reviewApprove.nth(0).clientWidth).eql(fullWidth);
+
+    await menu.openPage("settings");
+    await t.click(settings.archiveCheckbox);
+    await t.eval(() => location.reload());
+    await menu.checkMenuItemAvailability("archive", true);
+  }
+);
