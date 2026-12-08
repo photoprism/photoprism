@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { shallowMount } from "@vue/test-utils";
 import PAlbumHeader from "component/album/header.vue";
 import Album from "model/album";
+import { albumCoverTone } from "common/album-view";
 
 let wrappers;
 
@@ -62,15 +63,15 @@ describe("album cover header", () => {
     expect(wrapper.vm.tone["--album-cover-ink"]).toBe("#fff");
     expect(wrapper.vm.tone["--album-cover-shade"]).toBe("0.54");
     expect(context.drawImage).toHaveBeenCalledWith(image, 0, -50, 600, 450);
-    expect(context.getImageData).toHaveBeenNthCalledWith(1, 12, 246, 250, 100);
-    expect(context.getImageData).toHaveBeenNthCalledWith(2, 0, 0, 600, 48);
+    expect(context.getImageData).toHaveBeenNthCalledWith(1, 0, 210, 298, 140);
+    expect(context.getImageData).toHaveBeenNthCalledWith(2, 0, 0, 600, 84);
     wrapper.vm.measure();
     expect(context.getImageData).toHaveBeenCalledTimes(2);
 
     Object.defineProperty(copy, "offsetHeight", { value: 140 });
     context.getImageData.mockReturnValueOnce(black).mockReturnValueOnce(white);
     wrapper.vm.measure();
-    expect(context.getImageData).toHaveBeenNthCalledWith(3, 12, 246, 250, 140);
+    expect(context.getImageData).toHaveBeenNthCalledWith(3, 0, 210, 298, 140);
     expect(wrapper.emitted("appearance").at(-1)[0]).toMatchObject({
       "--album-cover-ink": "#fff", "--album-cover-shade": "0", "--album-toolbar-shade": "0.54",
     });
@@ -96,6 +97,143 @@ describe("album cover header", () => {
     wrapper.vm.onImageLoad();
     expect(Number(wrapper.vm.tone["--album-cover-shade"])).toBeLessThan(0.54);
     expect(Number(wrapper.vm.tone["--album-toolbar-shade"])).toBeLessThan(0.54);
+  });
+  it("lets a caption without a description use the contrast for large text", () => {
+    const sky = { data: new Uint8ClampedArray([120, 160, 220, 255]) };
+    const context = { drawImage: vi.fn(), getImageData: vi.fn().mockReturnValue(sky) };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);
+    // shadeOf samples the sky behind a header and returns its caption and toolbar shades.
+    const shadeOf = (description) => {
+      const wrapper = mountHeader({ UID: "as6sg6bxpogaaba8", Title: "Album", Description: description, Thumb: "" });
+      const copy = wrapper.find(".album-header-copy").element;
+      Object.defineProperties(wrapper.element, { clientWidth: { value: 600 }, clientHeight: { value: 350 } });
+      Object.defineProperties(copy, { offsetLeft: { value: 12 }, offsetTop: { value: 246 }, offsetWidth: { value: 250 }, offsetHeight: { value: 100 } });
+      Object.defineProperties(wrapper.find("img").element, { naturalWidth: { value: 1500 }, naturalHeight: { value: 500 }, complete: { value: true } });
+      wrapper.vm.onImageLoad();
+      return [Number(wrapper.vm.tone["--album-cover-shade"]), Number(wrapper.vm.tone["--album-toolbar-shade"])];
+    };
+    const [titleOnly, titleOnlyToolbar] = shadeOf("");
+    const [withDescription, withDescriptionToolbar] = shadeOf("Description");
+    expect(titleOnly).toBeLessThan(withDescription);
+    expect(titleOnlyToolbar).toBe(withDescriptionToolbar);
+  });
+  it("samples the toolbar where its back link and actions are", () => {
+    const wrapper = mountHeader();
+    vi.spyOn(wrapper.element, "getBoundingClientRect").mockReturnValue({ left: 100 });
+    Object.defineProperty(wrapper.element, "clientWidth", { value: 1000 });
+    // Without a toolbar, the whole band is sampled.
+    expect(wrapper.vm.toolbarFrames()).toEqual([{ left: 0, width: 1000 }]);
+
+    const page = document.createElement("div");
+    page.innerHTML = '<div class="p-album-toolbar"><a class="album-back-link"></a><div class="album-toolbar-actions"></div></div>';
+    page.appendChild(wrapper.element);
+    vi.spyOn(page.querySelector(".album-back-link"), "getBoundingClientRect").mockReturnValue({ left: 104, width: 90 });
+    vi.spyOn(page.querySelector(".album-toolbar-actions"), "getBoundingClientRect").mockReturnValue({ left: 948, width: 148 });
+    expect(wrapper.vm.toolbarFrames()).toEqual([{ left: 0, width: 106 }, { left: 840, width: 164 }]);
+  });
+  it("remeasures after a title edit and after toolbar changes", async () => {
+    const measure = vi.spyOn(PAlbumHeader.methods, "measure");
+    const queueMeasure = vi.spyOn(PAlbumHeader.methods, "queueMeasure");
+    const wrapper = mountHeader({ UID: "as6sg6bxpogaaba8", Title: "Trip" });
+    const page = document.createElement("div");
+    page.innerHTML = '<div class="p-album-toolbar"><div class="album-toolbar-actions"></div></div>';
+    page.appendChild(wrapper.element);
+    wrapper.vm.observeToolbar();
+    measure.mockClear();
+    await wrapper.setProps({ album: new Album({ UID: "as6sg6bxpogaaba8", Title: "Summer Trip to the Snowy Alps" }) });
+    await wrapper.vm.$nextTick();
+    expect(measure).toHaveBeenCalled();
+
+    queueMeasure.mockClear();
+    page.querySelector(".album-toolbar-actions").appendChild(document.createElement("button"));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(queueMeasure).toHaveBeenCalled();
+  });
+  it("defers sampling while the description changes its height", () => {
+    const context = { drawImage: vi.fn(), getImageData: vi.fn().mockReturnValue({ data: new Uint8ClampedArray([0, 0, 0, 255]) }) };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);
+    const wrapper = mountHeader();
+    Object.defineProperties(wrapper.element, { clientWidth: { value: 600 }, clientHeight: { value: 350 } });
+    Object.defineProperties(wrapper.find(".album-header-copy").element, { offsetLeft: { value: 12 }, offsetTop: { value: 246 }, offsetWidth: { value: 250 }, offsetHeight: { value: 100 } });
+    Object.defineProperties(wrapper.find("img").element, { naturalWidth: { value: 1500 }, naturalHeight: { value: 500 }, complete: { value: true } });
+    const description = wrapper.find(".album-header-description");
+    description.trigger("transitionrun");
+    expect(wrapper.vm.resizing).toBe(true);
+    wrapper.vm.measure();
+    expect(context.getImageData).not.toHaveBeenCalled();
+    description.trigger("transitionend");
+    expect(wrapper.vm.resizing).toBe(false);
+    expect(context.getImageData).toHaveBeenCalled();
+
+    // An interrupted transition also ends the deferral.
+    description.trigger("transitionrun");
+    description.trigger("transitioncancel");
+    expect(wrapper.vm.resizing).toBe(false);
+
+    // The compact toolbar does not show the shade, so it is not resampled.
+    context.getImageData.mockClear();
+    wrapper.vm.toneLayout = "";
+    const page = document.createElement("div");
+    page.innerHTML = '<div class="p-album-toolbar"><div class="v-toolbar"></div></div>';
+    page.appendChild(wrapper.element);
+    wrapper.vm.measure();
+    expect(context.getImageData).not.toHaveBeenCalled();
+  });
+  it("keeps the regular contrast while Show More is shown and resets it without a description", async () => {
+    const sky = { data: new Uint8ClampedArray([120, 160, 220, 255]) };
+    const context = { drawImage: vi.fn(), getImageData: vi.fn().mockReturnValue(sky) };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);
+    const wrapper = mountHeader({ UID: "as6sg6bxpogaaba8", Title: "Album", Description: "", Thumb: "" });
+    Object.defineProperties(wrapper.element, { clientWidth: { value: 600 }, clientHeight: { value: 350 } });
+    Object.defineProperties(wrapper.find(".album-header-copy").element, { offsetLeft: { value: 12 }, offsetTop: { value: 246 }, offsetWidth: { value: 250 }, offsetHeight: { value: 100 } });
+    Object.defineProperties(wrapper.find("img").element, { naturalWidth: { value: 1500 }, naturalHeight: { value: 500 }, complete: { value: true } });
+    wrapper.vm.overflowing = true;
+    wrapper.vm.updateTone();
+    expect(wrapper.vm.tone["--album-cover-shade"]).toBe(albumCoverTone([120, 160, 220, 255])["--album-cover-shade"]);
+
+    // Without a description, measuring clears the stale flag and the title alone uses the contrast for large text.
+    wrapper.vm.measure();
+    expect(wrapper.vm.overflowing).toBe(false);
+    expect(wrapper.vm.tone["--album-cover-shade"]).toBe(albumCoverTone([120, 160, 220, 255], [120, 160, 220, 255], 3)["--album-cover-shade"]);
+  });
+  it("blurs the requested rectangle of a region sampled with a margin", () => {
+    const wrapper = mountHeader();
+    // stripe returns a black region that is white where x is between 100 and 124 on the canvas.
+    const stripe = (x, y, w, h) => {
+      const data = new Uint8ClampedArray(w * h * 4);
+      for (let i = 0; i < w * h; i++) {
+        const cx = x + (i % w);
+        data.set(cx >= 100 && cx < 124 ? [255, 255, 255, 255] : [0, 0, 0, 255], i * 4);
+      }
+      return { data };
+    };
+    const context = { getImageData: vi.fn(stripe) };
+    const samples = wrapper.vm.blurredRegion({ width: 600, height: 350 }, context, 100, 50, 24, 12);
+    expect(context.getImageData).toHaveBeenCalledWith(64, 14, 96, 84);
+    expect(Math.max(...samples.filter((_, i) => i % 4 === 0))).toBeGreaterThan(150);
+  });
+  it("samples the part of the full-width caption that its text can occupy", () => {
+    const wrapper = mountHeader();
+    const copy = wrapper.find(".album-header-copy").element;
+    const [title, description] = copy.children;
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({ paddingLeft: "28px", paddingRight: "28px" });
+    Object.defineProperties(copy, { offsetLeft: { value: 0 }, offsetWidth: { value: 1000 } });
+    // An empty layout falls back to the whole caption.
+    expect(wrapper.vm.captionFrame()).toEqual({ left: 0, width: 1000 });
+
+    Object.defineProperties(title, { offsetLeft: { value: 28, configurable: true }, offsetWidth: { value: 400, configurable: true } });
+    Object.defineProperties(description, { offsetLeft: { value: 28, configurable: true }, offsetWidth: { value: 600, configurable: true } });
+    expect(wrapper.vm.captionFrame()).toEqual({ left: 0, width: 656 });
+
+    // Right-to-left text starts at the far end of the caption.
+    Object.defineProperties(title, { offsetLeft: { value: 572 } });
+    Object.defineProperties(description, { offsetLeft: { value: 372 } });
+    expect(wrapper.vm.captionFrame()).toEqual({ left: 344, width: 656 });
+
+    // Rendered text narrower than its block element limits the frame to the text.
+    vi.spyOn(copy, "getBoundingClientRect").mockReturnValue({ left: 100 });
+    vi.spyOn(document, "createRange").mockReturnValue({ selectNodeContents() {}, getBoundingClientRect: () => ({ left: 128, width: 200 }) });
+    expect(wrapper.vm.captionFrame()).toEqual({ left: 0, width: 256 });
   });
   it("keeps a cross-origin cover visible when canvas sampling is blocked", () => {
     const context = { drawImage: vi.fn(), getImageData: vi.fn(() => { throw new DOMException("Canvas is tainted", "SecurityError"); }) };

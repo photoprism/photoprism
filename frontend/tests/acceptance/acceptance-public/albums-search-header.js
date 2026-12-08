@@ -113,7 +113,8 @@ async function scrollToCoverMidpoint(t) {
 
 test.meta("testID", "albums-search-006").meta({ type: "short", mode: "public" })("Common: Apply the sampled scrims to a bright cover throughout collapse", async (t) => {
   await openMockCover(t, "#f5f5f5");
-  await t.expect(coverStyleNumber(".p-album-header", "--album-cover-shade")).eql(0.52);
+  // The fixture album has no description, so its title only needs the contrast for large text.
+  await t.expect(coverStyleNumber(".p-album-header", "--album-cover-shade")).eql(0.4);
   await t.expect(coverStyleNumber(".album-toolbar--cover", "--album-toolbar-shade")).eql(0.52);
   await t.expect(scrimDeficit(".album-header-copy", "--album-cover-shade")).lte(0, "Caption must apply its full sampled shade");
   await t.expect(scrimDeficit(".album-toolbar--cover", "--album-toolbar-shade")).lte(0, "Toolbar must apply its full sampled shade");

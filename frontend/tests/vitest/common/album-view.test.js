@@ -78,37 +78,46 @@ describe("album cover framing", () => {
     }
     return pixels;
   };
-  it("averages the pixels a blurred backdrop shows", () => {
+  // red returns the red channel of each sample.
+  const red = (samples) => samples.filter((_, i) => i % 4 === 0);
+  it("estimates the colors a Gaussian backdrop blur shows", () => {
     const uniform = albumCoverBlurred(image(48, 24, () => [200, 100, 50, 255]), 48, 24);
-    expect(uniform.length).toBe(4 * 7 * 3);
+    expect(uniform.length).toBe(4 * 12 * 6);
     expect(uniform.slice(0, 4)).toEqual([200, 100, 50, 255]);
 
-    // A thin bright line on black needs far less shade once blurred.
-    const line = image(48, 24, (x) => (x === 20 || x === 21 ? [255, 255, 255, 255] : [0, 0, 0, 255]));
-    expect(Math.max(...albumCoverBlurred(line, 48, 24).filter((_, i) => i % 4 === 0))).toBe(43);
-    expect(Number(albumCoverTone(albumCoverBlurred(line, 48, 24))["--album-cover-shade"])).toBeLessThan(Number(albumCoverTone(line)["--album-cover-shade"]));
+    // A two-pixel bright line keeps about 7% of its brightness after a 12px blur.
+    const line = image(96, 96, (x) => (x === 47 || x === 48 ? [255, 255, 255, 255] : [0, 0, 0, 255]));
+    const blurredLine = albumCoverBlurred(line, 96, 96);
+    expect(Math.max(...red(blurredLine))).toBeGreaterThan(12);
+    expect(Math.max(...red(blurredLine))).toBeLessThan(24);
+    expect(Number(albumCoverTone(blurredLine)["--album-cover-shade"])).toBeLessThan(Number(albumCoverTone(line)["--album-cover-shade"]));
 
-    // A bright patch of one and a half blur radii keeps its full brightness at some step, wherever it is.
-    const patch = image(48, 24, (x, y) => (x >= 13 && x < 31 && y >= 3 && y < 21 ? [255, 255, 255, 255] : [0, 0, 0, 255]));
-    expect(albumCoverTone(albumCoverBlurred(patch, 48, 24))["--album-cover-shade"]).toBe(albumCoverTone([255, 255, 255, 255])["--album-cover-shade"]);
+    // A bright area much wider than the blur stays bright at its center.
+    const wide = image(160, 80, (x) => (x >= 20 && x < 140 ? [255, 255, 255, 255] : [0, 0, 0, 255]));
+    expect(Math.max(...red(albumCoverBlurred(wide, 160, 80)))).toBeGreaterThan(250);
   });
-  it("samples the far edges of the region", () => {
-    // Boxes at half-box steps end before the last columns and rows of a 50 x 31 region.
-    const edge = image(50, 31, (x, y) => (x >= 48 || y >= 30 ? [255, 255, 255, 255] : [0, 0, 0, 255]));
-    const blurred = albumCoverBlurred(edge, 50, 31);
-    expect(blurred.length).toBe(4 * 8 * 5);
-    expect(Math.max(...blurred.filter((_, i) => i % 4 === 0))).toBe(60);
-    const translucentEdge = albumCoverBlurred(image(50, 12, (x) => [0, 0, 0, x === 49 ? 100 : 255]), 50, 12);
-    expect(translucentEdge.filter((_, i) => i % 4 === 3)).toContain(100);
-    expect(albumCoverBlurred(edge, 50, 31, 1)).toBe(edge);
+  it("returns the inner rectangle of a region with a margin", () => {
+    // White outside the inner rectangle still reaches its edge through the blur.
+    const region = image(120, 84, (x) => (x >= 96 ? [255, 255, 255, 255] : [0, 0, 0, 255]));
+    const inner = albumCoverBlurred(region, 120, 84, { left: 36, top: 36, width: 48, height: 12 });
+    expect(inner.length).toBe(4 * 12 * 3);
+    expect(red(inner)[0]).toBeLessThan(red(inner).at(-1));
+    expect(red(inner).at(-1)).toBeGreaterThan(30);
   });
   it("keeps translucency and unexpected input unchanged", () => {
-    const translucent = albumCoverBlurred(image(24, 24, (x) => [128, 128, 128, x === 3 ? 100 : 255]), 24, 24);
-    expect(translucent.filter((_, i) => i % 4 === 3)).toContain(100);
+    const translucent = image(24, 24, (x) => [128, 128, 128, x === 3 ? 100 : 255]);
+    expect(albumCoverBlurred(translucent, 24, 24)).toBe(translucent);
     const pixels = [255, 255, 255, 255];
     expect(albumCoverBlurred(pixels, 10, 10)).toBe(pixels);
     expect(albumCoverBlurred(pixels, 0, 0)).toBe(pixels);
-    expect(albumCoverBlurred(image(6, 4, () => [10, 20, 30, 255]), 6, 4)).toEqual([10, 20, 30, 255, 10, 20, 30, 255]);
+    expect(albumCoverBlurred(image(4, 4, () => [10, 20, 30, 255]), 4, 4, undefined, 0)).toHaveLength(64);
+  });
+  it("uses a contrast ratio of 3 for large caption text only", () => {
+    const sky = [120, 160, 220, 255];
+    const regular = albumCoverTone(sky, sky);
+    const large = albumCoverTone(sky, sky, 3);
+    expect(Number(large["--album-cover-shade"])).toBeLessThan(Number(regular["--album-cover-shade"]));
+    expect(large["--album-toolbar-shade"]).toBe(regular["--album-toolbar-shade"]);
   });
   it("uses the fallback shade for the translucent cover placeholder", () => {
     const placeholder = [128, 128, 128, 102, 128, 128, 128, 15];

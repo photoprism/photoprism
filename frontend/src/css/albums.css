@@ -3,7 +3,7 @@
     position: relative;
     display: flex;
     align-items: flex-end;
-    min-height: max(clamp(300px, 28vw, 430px), var(--album-header-min-height, 0px));
+    min-height: max(clamp(240px, 22vw, 340px), var(--album-header-min-height, 0px));
     margin-top: -48px;
     padding-top: 72px;
     overflow: hidden;
@@ -33,43 +33,42 @@
 
 .album-header-copy {
     position: relative;
-    width: fit-content;
-    max-width: 100%;
-    padding: 24px 28px 34px;
+    width: 100%;
+    padding: 12px 28px 22px;
     text-align: start;
 }
 
-.album-header-copy::before {
-    --album-caption-fade-block: 72px;
-    --album-caption-fade-inline: clamp(48px, 12vw, 144px);
+/* The scrims fade with an eased curve, and a weaker blur extends past each one so that their edges stay invisible. */
+.album-header-copy::before,
+.album-header-copy::after,
+.album-toolbar--cover::before,
+.album-toolbar--cover::after {
+    --album-scrim-ease:
+        transparent, rgb(0 0 0 / 0.02) calc(var(--album-scrim-fade) * 0.1), rgb(0 0 0 / 0.08) calc(var(--album-scrim-fade) * 0.2),
+        rgb(0 0 0 / 0.18) calc(var(--album-scrim-fade) * 0.3), rgb(0 0 0 / 0.32) calc(var(--album-scrim-fade) * 0.4),
+        rgb(0 0 0 / 0.5) calc(var(--album-scrim-fade) * 0.5), rgb(0 0 0 / 0.68) calc(var(--album-scrim-fade) * 0.6),
+        rgb(0 0 0 / 0.82) calc(var(--album-scrim-fade) * 0.7), rgb(0 0 0 / 0.92) calc(var(--album-scrim-fade) * 0.8),
+        rgb(0 0 0 / 0.98) calc(var(--album-scrim-fade) * 0.9), black var(--album-scrim-fade);
     position: absolute;
     z-index: -1;
-    inset: calc(-1 * var(--album-caption-fade-block)) 0 0;
-    inset-inline-end: calc(-1 * var(--album-caption-fade-inline));
-    background: rgba(0, 0, 0, var(--album-cover-shade, 0.54));
-    /* The tone sampling in common/album-view.js assumes this blur radius (albumCoverBlur). */
-    backdrop-filter: blur(12px);
-    mask-image:
-        linear-gradient(
-            to top,
-            black calc(100% - var(--album-caption-fade-block)),
-            #0008 calc(100% - var(--album-caption-fade-block) / 2),
-            #0002 calc(100% - var(--album-caption-fade-block) / 4),
-            transparent
-        ),
-        linear-gradient(
-            to var(--album-caption-fade, right),
-            black calc(100% - var(--album-caption-fade-inline)),
-            #0008 calc(100% - var(--album-caption-fade-inline) / 2),
-            #0002 calc(100% - var(--album-caption-fade-inline) / 4),
-            transparent
-        );
-    mask-composite: intersect;
+    pointer-events: none;
     content: "";
 }
 
-:is([dir="rtl"], .v-locale--is-rtl) .p-album-header {
-    --album-caption-fade: left;
+.album-header-copy::before {
+    --album-scrim-fade: 48px;
+    inset: calc(-1 * var(--album-scrim-fade)) 0 0;
+    background: rgba(0, 0, 0, var(--album-cover-shade, 0.54));
+    /* The tone sampling in common/album-view.js assumes this standard deviation (albumCoverBlur). */
+    backdrop-filter: blur(12px);
+    mask-image: linear-gradient(to bottom, var(--album-scrim-ease));
+}
+
+.album-header-copy::after {
+    --album-scrim-fade: 56px;
+    inset: calc(-1 * var(--album-scrim-fade) - 16px) 0 0;
+    backdrop-filter: blur(4px);
+    mask-image: linear-gradient(to bottom, var(--album-scrim-ease));
 }
 
 .album-header-copy :is(h1, p, .album-header-more),
@@ -202,7 +201,7 @@
 
 @media (max-width: 599px) {
     .album-header-copy {
-        padding: 20px 16px 26px;
+        padding: 10px 16px 18px;
     }
 
     .album-header-copy h1 {
@@ -245,15 +244,20 @@
 }
 
 .album-toolbar--cover::before {
-    position: absolute;
-    z-index: -1;
-    inset: 0 0 -24px;
+    --album-scrim-fade: 24px;
+    inset: 0 0 calc(-1 * var(--album-scrim-fade));
     background: rgba(0, 0, 0, var(--album-toolbar-shade, 0.54));
-    /* The tone sampling in common/album-view.js assumes this blur radius (albumCoverBlur). */
+    /* The tone sampling in common/album-view.js assumes this standard deviation (albumCoverBlur). */
     backdrop-filter: blur(12px);
-    mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent);
-    pointer-events: none;
-    content: "";
+    mask-image: linear-gradient(to top, var(--album-scrim-ease));
+}
+
+/* Stays within the 60px below the toolbar at which it leaves cover mode, so it never blurs the pictures. */
+.album-toolbar--cover::after {
+    --album-scrim-fade: 36px;
+    inset: 0 0 -40px;
+    backdrop-filter: blur(4px);
+    mask-image: linear-gradient(to top, var(--album-scrim-ease));
 }
 
 .v-list.album-overlay-menu {

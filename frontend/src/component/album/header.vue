@@ -3,7 +3,14 @@
     <img v-if="imageUrl" ref="image" :key="imageUrl" class="album-header-image" :src="imageUrl" alt="" decoding="async" @load="onImageLoad" @error="onImageError" />
     <div ref="copy" class="album-header-copy">
       <h1><bdi>{{ $util.balanceBidi(album.Title) }}</bdi></h1>
-      <div v-if="album.Description" class="album-header-description" :style="descriptionHeight === null ? {} : { height: `${descriptionHeight}px` }">
+      <div
+        v-if="album.Description"
+        class="album-header-description"
+        :style="descriptionHeight === null ? {} : { height: `${descriptionHeight}px` }"
+        @transitionrun="resizing = true"
+        @transitionend="onDescriptionResized"
+        @transitioncancel="onDescriptionResized"
+      >
         <p ref="description">{{ album.Description }}</p>
       </div>
       <button v-if="overflowing || expanded" type="button" class="album-header-more" :aria-expanded="expanded" @click="toggleDescription">
@@ -15,7 +22,7 @@
 </template>
 
 <script>
-import { albumCoverBlurred, albumCoverFrame, albumCoverTone, albumCollapseProgress } from "common/album-view";
+import { albumCoverBlur, albumCoverBlurred, albumCoverFrame, albumCoverTone, albumCollapseProgress } from "common/album-view";
 
 const albumCoverSize = "cover";
 
@@ -28,7 +35,7 @@ export default {
   emits: ["appearance", "collapsed", "collapse-progress"],
   // data initializes cover error and layout state.
   data() {
-    return { failedCover: "", tone: albumCoverTone([]), expanded: false, overflowing: false, minimumHeight: 0, toneLayout: "", descriptionHeight: null };
+    return { failedCover: "", tone: albumCoverTone([]), expanded: false, overflowing: false, minimumHeight: 0, toneLayout: "", descriptionHeight: null, resizing: false };
   },
   computed: {
     // coverUrl uses the normal album thumbnail and refreshes automatic covers after album events.
@@ -53,6 +60,11 @@ export default {
     // album.Description recalculates truncation after metadata edits.
     "album.Description"() {
       this.expanded = false;
+      this.resizing = false;
+      this.$nextTick(this.measure);
+    },
+    // album.Title resamples the shade, as a new title can cover other parts of the full-width caption.
+    "album.Title"() {
       this.$nextTick(this.measure);
     },
   },
@@ -61,17 +73,28 @@ export default {
     this.resizeObserver = new ResizeObserver(this.queueMeasure);
     this.resizeObserver.observe(this.$refs.header);
     this.resizeObserver.observe(this.$refs.copy);
+    this.observeToolbar();
     window.addEventListener("scroll", this.queueScroll, { passive: true, capture: true });
     this.updateCollapse();
   },
   // beforeUnmount disconnects observers and cancels scheduled measurements.
   beforeUnmount() {
     this.resizeObserver?.disconnect();
+    this.toolbarObserver?.disconnect();
     window.removeEventListener("scroll", this.queueScroll, { capture: true });
     cancelAnimationFrame(this.scrollFrame);
     cancelAnimationFrame(this.layoutFrame);
   },
   methods: {
+    // observeToolbar remeasures when opening search or switching between compact and cover mode changes the toolbar.
+    observeToolbar() {
+      const toolbar = this.$refs.header?.parentElement?.querySelector(".p-album-toolbar");
+      this.toolbarObserver?.disconnect();
+      if (toolbar) {
+        this.toolbarObserver = new MutationObserver(this.queueMeasure);
+        this.toolbarObserver.observe(toolbar, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+      }
+    },
     // queueMeasure batches layout changes while the description expands.
     queueMeasure() {
       if (!this.layoutFrame) {
@@ -118,6 +141,9 @@ export default {
         const shortenedHeight = Math.min(description.scrollHeight, lineHeight * 2);
         this.overflowing = description.scrollHeight > shortenedHeight + 1;
         this.descriptionHeight = this.expanded ? description.scrollHeight : shortenedHeight;
+      } else {
+        this.overflowing = false;
+        this.descriptionHeight = null;
       }
       if (image?.complete && image.naturalWidth && image.getAttribute("src") === this.imageUrl) {
         this.updateTone();
@@ -132,14 +158,21 @@ export default {
       const header = this.$refs.header;
       const image = this.$refs.image;
       const copy = this.$refs.copy;
+      // The compact toolbar does not show the shade, and its narrower back link would only force a resample.
+      const bar = header.parentElement?.querySelector(".p-album-toolbar .v-toolbar");
+      if (bar && !bar.classList.contains("album-toolbar--cover")) {
+        return;
+      }
       const { width, height, left, top } = albumCoverFrame(header.clientWidth, header.clientHeight, image.naturalWidth, image.naturalHeight);
-      const copyLeft = copy.offsetLeft;
+      const { left: copyLeft, width: copyWidth } = this.captionFrame();
       const copyTop = copy.offsetTop;
-      const copyWidth = copy.offsetWidth;
       const copyHeight = copy.offsetHeight;
       const toolbarHeight = header.parentElement?.querySelector(".p-album-toolbar .v-toolbar")?.clientHeight || 48;
-      const layout = [this.imageUrl, width, height, left, top, header.clientWidth, header.clientHeight, copyLeft, copyTop, copyWidth, copyHeight, toolbarHeight].join(":");
-      if (layout === this.toneLayout || !width || !height || !copyWidth || !copyHeight) {
+      const toolbarFrames = this.toolbarFrames();
+      // Text other than the title, such as the description or Show More, needs the contrast for regular text.
+      const captionRatio = this.album.Description || this.overflowing || this.expanded ? 4.5 : 3;
+      const layout = [this.imageUrl, width, height, left, top, header.clientWidth, header.clientHeight, copyLeft, copyTop, copyWidth, copyHeight, toolbarHeight, JSON.stringify(toolbarFrames), captionRatio].join(":");
+      if (this.resizing || layout === this.toneLayout || !width || !height || !copyWidth || !copyHeight) {
         return;
       }
       try {
@@ -150,14 +183,57 @@ export default {
         canvas.width = header.clientWidth;
         canvas.height = header.clientHeight;
         context.drawImage(image, left, top, width, height);
-        const caption = context.getImageData(copyLeft, copyTop, copyWidth, copyHeight).data;
-        const toolbar = context.getImageData(0, 0, canvas.width, toolbarHeight).data;
-        this.tone = albumCoverTone(albumCoverBlurred(caption, copyWidth, copyHeight), albumCoverBlurred(toolbar, canvas.width, toolbarHeight));
+        const caption = this.blurredRegion(canvas, context, copyLeft, copyTop, copyWidth, copyHeight);
+        const toolbar = toolbarFrames.reduce((samples, frame) => samples.concat(Array.from(this.blurredRegion(canvas, context, frame.left, 0, frame.width, toolbarHeight))), []);
+        this.tone = albumCoverTone(caption, toolbar, captionRatio);
       } catch {
         this.tone = albumCoverTone([]);
       }
       this.toneLayout = layout;
       this.$emit("appearance", this.tone);
+    },
+    // blurredRegion samples a canvas region with a margin of three blur deviations and returns what the blur shows there.
+    blurredRegion(canvas, context, left, top, width, height) {
+      const margin = albumCoverBlur * 3;
+      const x = Math.max(0, Math.floor(left - margin));
+      const y = Math.max(0, Math.floor(top - margin));
+      const w = Math.min(canvas.width, Math.ceil(left + width + margin)) - x;
+      const h = Math.min(canvas.height, Math.ceil(top + height + margin)) - y;
+      const pixels = context.getImageData(x, y, w, h).data;
+      return albumCoverBlurred(pixels, w, h, { left: left - x, top: top - y, width, height });
+    },
+    // toolbarFrames returns the parts of the toolbar band that hold its back link and actions, which its tone is sampled from.
+    toolbarFrames() {
+      const header = this.$refs.header;
+      const origin = header.getBoundingClientRect().left;
+      const frames = [".album-back-link", ".album-toolbar-actions"]
+        .map((selector) => header.parentElement?.querySelector(`.p-album-toolbar ${selector}`)?.getBoundingClientRect())
+        .filter((rect) => rect?.width > 0)
+        .map((rect) => ({ left: Math.max(0, rect.left - origin - 8), width: rect.width + 16 }));
+      return frames.length ? frames : [{ left: 0, width: header.clientWidth }];
+    },
+    // captionFrame returns the part of the full-width caption that its text occupies, which the tone is sampled from.
+    captionFrame() {
+      const copy = this.$refs.copy;
+      const style = getComputedStyle(copy);
+      const origin = copy.getBoundingClientRect().left;
+      let start = copy.offsetWidth;
+      let end = 0;
+      for (const child of copy.children) {
+        const range = document.createRange();
+        range.selectNodeContents(child);
+        const text = range.getBoundingClientRect?.();
+        // Measures the rendered text, or the element where a layout gives no text geometry.
+        const [left, width] = text?.width ? [text.left - origin, text.width] : [child.offsetLeft, child.offsetWidth];
+        start = Math.min(start, left);
+        end = Math.max(end, left + width);
+      }
+      if (end <= start) {
+        return { left: copy.offsetLeft, width: copy.offsetWidth };
+      }
+      const left = Math.max(0, start - (parseFloat(style.paddingLeft) || 0));
+      const right = Math.min(copy.offsetWidth, end + (parseFloat(style.paddingRight) || 0));
+      return { left: copy.offsetLeft + left, width: right - left };
     },
     // onImageError supplies a readable themed placeholder when no cover can be loaded.
     onImageError(event) {
@@ -171,6 +247,11 @@ export default {
       this.toneLayout = "";
       this.tone = albumCoverTone([]);
       this.$emit("appearance", this.tone);
+    },
+    // onDescriptionResized samples the shade once the description has finished changing its height.
+    onDescriptionResized() {
+      this.resizing = false;
+      this.measure();
     },
     // toggleDescription expands or shortens the caption and measures the resulting frame.
     toggleDescription() {
