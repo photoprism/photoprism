@@ -1260,3 +1260,27 @@ test.meta("testID", "settings-general-023").meta({ type: "short", mode: "auth" }
     await menu.checkMenuItemAvailability("favorites", true);
   }
 );
+
+test.meta("testID", "settings-general-024").meta({ type: "short", mode: "auth" })("Common: Feature switch hints", async (t) => {
+  const hints = [
+    ["albums", "Show the Albums section in the navigation to manually browse and organize pictures."],
+    ["favorites", "Show the Favorites section in the navigation and the controls to mark pictures as favorites."],
+    ["folders", "Show the Folders section in the navigation to browse pictures by directory structure."],
+    ["videos", "Show the Media section in the navigation to browse videos, live photos, and animations."],
+    ["people", "Show the People section to browse and name the people recognized in your pictures."],
+    ["calendar", "Show the Calendar view in the navigation to browse the library by year and month."],
+    ["moments", "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."],
+    ["labels", "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."],
+    ["edit", "Allow editing of picture details such as title, description, date, and location."],
+    ["services", "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."],
+    ["library", "Show the Library section in the navigation to index, manage, and monitor the media library."],
+    ["logs", "Show logs and errors in the web interface to monitor activity and troubleshoot problems."],
+    ["places", "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."],
+  ];
+
+  await menu.openPage("settings");
+
+  for (const [name, hint] of hints) {
+    await t.expect(Selector(`.input-${name} .v-messages`).innerText).eql(hint);
+  }
+});
