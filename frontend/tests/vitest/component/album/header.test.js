@@ -31,6 +31,9 @@ describe("album cover header", () => {
     const wrapper = mountHeader();
     const album = wrapper.props("album");
     expect(wrapper.find("h1").text()).toBe("Album");
+    // The page disables text selection, so the title and description opt back in.
+    expect(wrapper.find("h1").classes()).toContain("text-selectable");
+    expect(wrapper.find(".album-header-description p").classes()).toContain("text-selectable");
     expect(wrapper.text()).toContain("Description");
     expect(wrapper.find("img").attributes("src")).toBe(album.thumbnailUrl("cover"));
     expect(wrapper.find("img").attributes("src")).toContain(`/albums/${album.UID}/t/`);

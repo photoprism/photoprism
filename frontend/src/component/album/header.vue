@@ -2,7 +2,7 @@
   <section ref="header" class="p-album-header" :class="{ 'album-header--placeholder': !imageUrl }" :style="[tone, { '--album-header-min-height': `${minimumHeight}px` }]" :aria-label="album.Title">
     <img v-if="imageUrl" ref="image" :key="imageUrl" class="album-header-image" :src="imageUrl" alt="" decoding="async" @load="onImageLoad" @error="onImageError" />
     <div ref="copy" class="album-header-copy">
-      <h1><bdi>{{ $util.balanceBidi(album.Title) }}</bdi></h1>
+      <h1 class="text-selectable"><bdi>{{ $util.balanceBidi(album.Title) }}</bdi></h1>
       <div
         v-if="album.Description"
         class="album-header-description"
@@ -11,7 +11,7 @@
         @transitionend="onDescriptionResized"
         @transitioncancel="onDescriptionResized"
       >
-        <p ref="description">{{ album.Description }}</p>
+        <p ref="description" class="text-selectable">{{ album.Description }}</p>
       </div>
       <button v-if="overflowing || expanded" type="button" class="album-header-more" :aria-expanded="expanded" @click="toggleDescription">
         {{ expanded ? $gettext("Show Less") : $gettext("Show More") }}
