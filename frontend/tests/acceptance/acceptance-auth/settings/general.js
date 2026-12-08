@@ -1130,3 +1130,52 @@ test.meta("testID", "settings-general-020").meta({ type: "short", mode: "auth" }
   await t.eval(() => location.reload());
   await menu.checkMenuItemAvailability("errors", true);
 });
+
+test.meta("testID", "settings-general-021").meta({ type: "short", mode: "auth" })(
+  "Common: Private toggles follow the Private switch",
+  async (t) => {
+    const batchToggle = (name) => Selector("div.v-dialog--batch-edit label.form-label").withExactText(name);
+
+    const checkEditDialog = async (privateVisible) => {
+      await toolbar.search("photo:true");
+      await photo.triggerHoverAction("nth", 0, "select");
+      await contextmenu.triggerContextMenuAction("edit", "");
+      await t.click(photoedit.infoTab);
+      await t.expect(photoedit.favoriteInput.exists).ok();
+      await t.expect(photoedit.privateInput.exists).eql(privateVisible);
+      await t.click(photoedit.dialogClose);
+      await contextmenu.clearSelection();
+    };
+
+    const checkBatchDialog = async (privateVisible) => {
+      await toolbar.search("photo:true");
+      await photo.triggerHoverAction("nth", 0, "select");
+      await photo.triggerHoverAction("nth", 1, "select");
+      await contextmenu.triggerContextMenuAction("edit", "");
+      await t.expect(photoedit.batchDialog.visible).ok();
+      await t.expect(batchToggle("Scan").exists).ok();
+      await t.expect(batchToggle("Private").exists).eql(privateVisible);
+      await t.click(photoedit.batchDialogCloseAction);
+      await contextmenu.clearSelection();
+    };
+
+    await menu.openPage("browse");
+    await checkEditDialog(true);
+    await checkBatchDialog(true);
+
+    await menu.openPage("settings");
+    await t.click(settings.privateCheckbox);
+    await menu.openPage("browse");
+    await checkEditDialog(false);
+    await checkBatchDialog(false);
+
+    await t.eval(() => location.reload());
+    await checkEditDialog(false);
+    await checkBatchDialog(false);
+
+    await menu.openPage("settings");
+    await t.click(settings.privateCheckbox);
+    await t.eval(() => location.reload());
+    await menu.checkMenuItemAvailability("private", true);
+  }
+);

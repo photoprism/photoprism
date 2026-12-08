@@ -459,7 +459,7 @@
                   </v-col>
                 </v-row>
                 <v-row density="compact">
-                  <v-col v-for="fieldName in toggleFieldsArray" :key="fieldName" cols="12" sm="12" md="6" lg="6" xl="3">
+                  <v-col v-for="fieldName in visibleToggleFields" :key="fieldName" cols="12" sm="12" md="6" lg="6" xl="3">
                     <div class="d-flex flex-column">
                       <label class="form-label mb-3 text-subtitle-2">{{ getFieldDisplayName(fieldName) }}</label>
                       <v-btn-toggle v-model="formData[fieldName].value" mandatory color="primary" density="compact">
@@ -590,6 +590,7 @@ export default {
       previousFormData: {},
       deletedFields: {},
       toggleFieldsArray: ["Scan", "Favorite", "Private", "Panorama"],
+      toggleFeatures: { Private: "private" },
       actions: { none: "none", update: "update", add: "add", remove: "remove" },
       locationDialog: false,
       placesDisabled: !this.$config.feature("places"),
@@ -747,6 +748,10 @@ export default {
     // sidebar appear/disappear together.
     canViewLabels() {
       return this.$config.feature("labels") && this.$config.allow("labels", "search");
+    },
+    // visibleToggleFields lists the toggle fields whose feature switch is enabled.
+    visibleToggleFields() {
+      return this.toggleFieldsArray.filter((fieldName) => !this.toggleFeatures[fieldName] || this.$config.feature(this.toggleFeatures[fieldName]));
     },
     // canChangeAlbums gates the Albums section on the permission the server checks before it changes albums.
     canChangeAlbums() {

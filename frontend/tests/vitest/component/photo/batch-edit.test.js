@@ -337,6 +337,42 @@ describe("component/photo/batch-edit", () => {
       expect(titles).toEqual(["alpha", "Zebra"]);
     });
 
+    it("visibleToggleFields lists every toggle while private is enabled", () => {
+      const w = mountWithConfig({ feature: () => true, allow: () => true });
+      expect(w.vm.visibleToggleFields).toEqual(["Scan", "Favorite", "Private", "Panorama"]);
+      w.unmount();
+    });
+
+    it("visibleToggleFields omits Private while private is disabled", () => {
+      const w = mountWithConfig({ feature: (n) => n !== "private", allow: () => true });
+      expect(w.vm.visibleToggleFields).toEqual(["Scan", "Favorite", "Panorama"]);
+      w.unmount();
+    });
+
+    it("renders the Private toggle only while private is enabled", async () => {
+      const renderSlots = VTUConfig.global.renderStubDefaultSlot;
+      VTUConfig.global.renderStubDefaultSlot = true;
+      onTestFinished(() => {
+        VTUConfig.global.renderStubDefaultSlot = renderSlots;
+      });
+      const enabled = mountWithConfig({ feature: () => true, allow: () => true });
+      const disabled = mountWithConfig({ feature: (n) => n !== "private", allow: () => true });
+      for (const w of [enabled, disabled]) {
+        w.vm.fetchAvailableOptions = vi.fn().mockResolvedValue();
+        await w.setProps({ visible: true });
+        w.vm.model = { ...w.vm.model, values: mockValues };
+        w.vm.values = { ...mockValues };
+        w.vm.setFormData();
+        await nextTick();
+      }
+      const labels = (w) => w.findAll("label.form-label").map((l) => l.text());
+      expect(labels(enabled)).toEqual(expect.arrayContaining(["Scan", "Favorite", "Private", "Panorama"]));
+      expect(labels(disabled)).toEqual(expect.arrayContaining(["Scan", "Favorite", "Panorama"]));
+      expect(labels(disabled)).not.toContain("Private");
+      enabled.unmount();
+      disabled.unmount();
+    });
+
     // canViewLabels gates the Labels section on the deployment's feature flag
     // and the session's grant, as lightbox/sidebar.vue does; canChangeAlbums
     // gates the Albums section through $config.allowAlbumChanges().
