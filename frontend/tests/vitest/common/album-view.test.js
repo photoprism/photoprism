@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { albumPhotoSort, albumCoverBlurred, albumCoverFrame, albumCoverTone, albumCollapseProgress } from "common/album-view";
+import { albumPhotoSort, albumCoverBlurred, albumCoverFrame, albumCoverTone, albumCollapseProgress, albumScrimWeight } from "common/album-view";
 
 describe("album view ordering", () => {
   it("uses the saved order without a URL override", () => {
@@ -103,6 +103,24 @@ describe("album cover framing", () => {
     expect(inner.length).toBe(4 * 16 * 4);
     expect(red(inner)[0]).toBeLessThan(red(inner).at(-1));
     expect(red(inner).at(-1)).toBeGreaterThan(10);
+  });
+  it("mixes in the unblurred colors where the blur shows only partly", () => {
+    const line = image(96, 96, (x) => (x === 47 || x === 48 ? [255, 255, 255, 255] : [0, 0, 0, 255]));
+    const blurred = Math.max(...red(albumCoverBlurred(line, 96, 96)));
+    const sharp = Math.max(...red(albumCoverBlurred(line, 96, 96, undefined, undefined, 0)));
+    const half = Math.max(...red(albumCoverBlurred(line, 96, 96, undefined, undefined, 0.5)));
+    // Unblurred, the line shows at full brightness.
+    expect(sharp).toBe(255);
+    expect(half).toBeGreaterThan(blurred);
+    expect(half).toBeLessThan(sharp);
+  });
+  it("follows the eased scrim mask", () => {
+    expect(albumScrimWeight(0, 112)).toBe(0);
+    expect(albumScrimWeight(56, 112)).toBeCloseTo(0.5);
+    expect(albumScrimWeight(28, 112)).toBeCloseTo(0.155);
+    expect(albumScrimWeight(200, 112)).toBe(1);
+    expect(albumScrimWeight(10, NaN)).toBe(1);
+    expect(albumScrimWeight(10, 0)).toBe(1);
   });
   it("keeps translucency and unexpected input unchanged", () => {
     const translucent = image(24, 24, (x) => [128, 128, 128, x === 3 ? 100 : 255]);

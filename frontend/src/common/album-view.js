@@ -69,9 +69,23 @@ function albumCoverAppearance(pixels, ratio = 4.5) {
 // albumCoverBlur is the standard deviation of the caption and toolbar backdrop blur in CSS pixels.
 export const albumCoverBlur = 8;
 
+// albumScrimEase lists the opacity of the scrim mask at each tenth of its fade, as --album-scrim-ease in albums.css does.
+export const albumScrimEase = [0, 0.03, 0.1, 0.21, 0.35, 0.5, 0.65, 0.79, 0.9, 0.97, 1];
+
+// albumScrimWeight returns the mask opacity at a distance into a fade of the given length, or 1 for an unknown fade.
+export function albumScrimWeight(distance, fade) {
+  if (!(fade > 0)) {
+    return 1;
+  }
+  const position = Math.min(1, Math.max(0, distance / fade)) * 10;
+  const index = Math.min(9, Math.floor(position));
+  return albumScrimEase[index] + (albumScrimEase[index + 1] - albumScrimEase[index]) * (position - index);
+}
+
 // albumCoverBlurred returns the colors a Gaussian backdrop blur shows inside the inner rectangle of the region, at a
-// reduced resolution. The region should extend three deviations past it; translucent input is returned unchanged.
-export function albumCoverBlurred(pixels, width, height, inner = { left: 0, top: 0, width, height }, sigma = albumCoverBlur) {
+// reduced resolution, mixed with the brightest unblurred colors where the blur shows only with the given weight. The region
+// should extend three deviations past the rectangle; translucent input is returned unchanged.
+export function albumCoverBlurred(pixels, width, height, inner = { left: 0, top: 0, width, height }, sigma = albumCoverBlur, weight = 1) {
   if (!(width > 0 && height > 0 && sigma > 0) || pixels.length !== width * height * 4) {
     return pixels;
   }
@@ -86,14 +100,16 @@ export function albumCoverBlurred(pixels, width, height, inner = { left: 0, top:
   const w = Math.ceil(width / scale);
   const h = Math.ceil(height / scale);
   const grid = new Float32Array(w * h * 3);
+  const peaks = new Float32Array(w * h * 3);
   const counts = new Float32Array(w * h);
   for (let y = 0; y < height; y++) {
     const row = Math.floor(y / scale) * w;
     for (let x = 0, i = y * width * 4; x < width; x++, i += 4) {
       const cell = row + Math.floor(x / scale);
-      grid[cell * 3] += pixels[i];
-      grid[cell * 3 + 1] += pixels[i + 1];
-      grid[cell * 3 + 2] += pixels[i + 2];
+      for (let channel = 0; channel < 3; channel++) {
+        grid[cell * 3 + channel] += pixels[i + channel];
+        peaks[cell * 3 + channel] = Math.max(peaks[cell * 3 + channel], pixels[i + channel]);
+      }
       counts[cell]++;
     }
   }
@@ -140,9 +156,11 @@ export function albumCoverBlurred(pixels, width, height, inner = { left: 0, top:
         g += rows[cell + 1] * weight;
         b += rows[cell + 2] * weight;
       }
-      result[n++] = Math.round(r);
-      result[n++] = Math.round(g);
-      result[n++] = Math.round(b);
+      // Where the blur shows only partly, the brightest unblurred pixel of the cell shows through.
+      const cell = (y * w + x) * 3;
+      result[n++] = Math.round(r * weight + peaks[cell] * (1 - weight));
+      result[n++] = Math.round(g * weight + peaks[cell + 1] * (1 - weight));
+      result[n++] = Math.round(b * weight + peaks[cell + 2] * (1 - weight));
       result[n++] = 255;
     }
   }

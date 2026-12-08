@@ -218,6 +218,25 @@ describe("album cover header", () => {
     expect(context.getImageData).toHaveBeenCalledWith(76, 26, 72, 60);
     expect(Math.max(...samples.filter((_, i) => i % 4 === 0))).toBeGreaterThan(150);
   });
+  it("weights the blur by the scrim masks behind the least blurred text", () => {
+    const wrapper = mountHeader();
+    const styles = new Map([
+      ["copy::before", { "--album-scrim-length": "16px", "--album-scrim-fade": "112px" }],
+      ["copy", { paddingTop: "12px" }],
+      ["bar::before", { "--album-scrim-length": "16px", "--album-scrim-fade": "76px" }],
+    ]);
+    const copy = wrapper.find(".album-header-copy").element;
+    const bar = document.createElement("div");
+    vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
+      const values = styles.get(`${element === copy ? "copy" : "bar"}${pseudo || ""}`) || {};
+      return { ...values, getPropertyValue: (name) => values[name] || "" };
+    });
+    const [caption, toolbar] = wrapper.vm.scrimWeights(bar);
+    // The title starts 28px into the caption fade of 112px, the toolbar content ends 16px into its fade of 76px.
+    expect(caption).toBeCloseTo(0.155);
+    expect(toolbar).toBeCloseTo(0.1116, 3);
+    expect(wrapper.vm.scrimWeights(null)[1]).toBe(1);
+  });
   it("samples the part of the full-width caption that its text can occupy", () => {
     const wrapper = mountHeader();
     const copy = wrapper.find(".album-header-copy").element;

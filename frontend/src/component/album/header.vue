@@ -22,7 +22,7 @@
 </template>
 
 <script>
-import { albumCoverBlur, albumCoverBlurred, albumCoverFrame, albumCoverTone, albumCollapseProgress } from "common/album-view";
+import { albumCoverBlur, albumCoverBlurred, albumCoverFrame, albumCoverTone, albumCollapseProgress, albumScrimWeight } from "common/album-view";
 
 const albumCoverSize = "cover";
 
@@ -171,7 +171,8 @@ export default {
       const toolbarFrames = this.toolbarFrames();
       // Text other than the title, such as the description or Show More, needs the contrast for regular text.
       const captionRatio = this.album.Description || this.overflowing || this.expanded ? 4.5 : 3;
-      const layout = [this.imageUrl, width, height, left, top, header.clientWidth, header.clientHeight, copyLeft, copyTop, copyWidth, copyHeight, toolbarHeight, JSON.stringify(toolbarFrames), captionRatio].join(":");
+      const [captionWeight, toolbarWeight] = this.scrimWeights(bar);
+      const layout = [this.imageUrl, width, height, left, top, header.clientWidth, header.clientHeight, copyLeft, copyTop, copyWidth, copyHeight, toolbarHeight, JSON.stringify(toolbarFrames), captionRatio, captionWeight, toolbarWeight].join(":");
       if (this.resizing || layout === this.toneLayout || !width || !height || !copyWidth || !copyHeight) {
         return;
       }
@@ -186,8 +187,8 @@ export default {
         context.fillStyle = getComputedStyle(header).backgroundColor;
         context.fillRect(0, 0, canvas.width, canvas.height);
         context.drawImage(image, left, top, width, height);
-        const caption = this.blurredRegion(canvas, context, copyLeft, copyTop, copyWidth, copyHeight);
-        const toolbar = toolbarFrames.reduce((samples, frame) => samples.concat(Array.from(this.blurredRegion(canvas, context, frame.left, 0, frame.width, toolbarHeight))), []);
+        const caption = this.blurredRegion(canvas, context, copyLeft, copyTop, copyWidth, copyHeight, captionWeight);
+        const toolbar = toolbarFrames.reduce((samples, frame) => samples.concat(Array.from(this.blurredRegion(canvas, context, frame.left, 0, frame.width, toolbarHeight, toolbarWeight))), []);
         this.tone = albumCoverTone(caption, toolbar, captionRatio);
       } catch {
         this.tone = albumCoverTone([]);
@@ -196,14 +197,28 @@ export default {
       this.$emit("appearance", this.tone);
     },
     // blurredRegion samples a canvas region with a margin of three blur deviations and returns what the blur shows there.
-    blurredRegion(canvas, context, left, top, width, height) {
+    blurredRegion(canvas, context, left, top, width, height, weight = 1) {
       const margin = albumCoverBlur * 3;
       const x = Math.max(0, Math.floor(left - margin));
       const y = Math.max(0, Math.floor(top - margin));
       const w = Math.min(canvas.width, Math.ceil(left + width + margin)) - x;
       const h = Math.min(canvas.height, Math.ceil(top + height + margin)) - y;
       const pixels = context.getImageData(x, y, w, h).data;
-      return albumCoverBlurred(pixels, w, h, { left: left - x, top: top - y, width, height });
+      return albumCoverBlurred(pixels, w, h, { left: left - x, top: top - y, width, height }, albumCoverBlur, weight);
+    },
+    // scrimWeights returns how much of the blur shows behind the least blurred text of the caption and of the toolbar,
+    // from the fade and ramp lengths of their scrims: the top of the title and the bottom of the toolbar content.
+    scrimWeights(bar) {
+      const copy = this.$refs.copy;
+      const caption = getComputedStyle(copy, "::before");
+      const length = (style) => parseFloat(style.getPropertyValue("--album-scrim-length"));
+      const fade = (style) => parseFloat(style.getPropertyValue("--album-scrim-fade"));
+      const captionWeight = albumScrimWeight(length(caption) + (parseFloat(getComputedStyle(copy).paddingTop) || 0), fade(caption));
+      if (!bar) {
+        return [captionWeight, 1];
+      }
+      const toolbar = getComputedStyle(bar, "::before");
+      return [captionWeight, albumScrimWeight(length(toolbar), fade(toolbar))];
     },
     // toolbarFrames returns the parts of the toolbar band that hold its back link and actions, which its tone is sampled from.
     toolbarFrames() {

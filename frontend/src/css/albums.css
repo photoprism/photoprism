@@ -68,8 +68,8 @@
 }
 
 .album-header-copy {
-    --album-caption-ramp: 112px;
-    --album-caption-fade: 72px;
+    --album-caption-ramp: 16px;
+    --album-caption-fade: 112px;
 }
 
 .album-header-copy::before {
@@ -264,8 +264,8 @@
 }
 
 .album-toolbar--cover {
-    --album-toolbar-ramp: 76px;
-    --album-toolbar-fade: 48px;
+    --album-toolbar-ramp: 16px;
+    --album-toolbar-fade: 76px;
 }
 
 /* The black is solid behind the toolbar content and ramps out below it, whatever the toolbar height. */
@@ -289,19 +289,6 @@
     height: calc(48px + var(--album-toolbar-ramp));
     backdrop-filter: blur(3px);
     mask-image: linear-gradient(to top, var(--album-scrim-ease));
-}
-
-/* Below this width the header has its minimum height, so the scrims ramp out sooner to leave the cover sharp in between. */
-@media (max-width: 1089px) {
-    .album-header-copy {
-        --album-caption-ramp: 64px;
-        --album-caption-fade: 40px;
-    }
-
-    .album-toolbar--cover {
-        --album-toolbar-ramp: 36px;
-        --album-toolbar-fade: 28px;
-    }
 }
 
 .v-list.album-overlay-menu {
