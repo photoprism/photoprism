@@ -39,7 +39,8 @@
     inset: calc(-1 * var(--album-caption-fade-block)) 0 0;
     inset-inline-end: calc(-1 * var(--album-caption-fade-inline));
     background: rgba(0, 0, 0, var(--album-cover-shade, 0.54));
-    backdrop-filter: blur(min(1.5px, calc(var(--album-cover-shade, 0.54) * 3px)));
+    /* The tone sampling in common/album-view.js assumes this blur radius (albumCoverBlur). */
+    backdrop-filter: blur(12px);
     mask-image:
         linear-gradient(
             to top,
@@ -240,7 +241,8 @@
     z-index: -1;
     inset: 0 0 -24px;
     background: rgba(0, 0, 0, var(--album-toolbar-shade, 0.54));
-    backdrop-filter: blur(min(1.5px, calc(var(--album-toolbar-shade, 0.54) * 3px)));
+    /* The tone sampling in common/album-view.js assumes this blur radius (albumCoverBlur). */
+    backdrop-filter: blur(12px);
     mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent);
     pointer-events: none;
     content: "";

@@ -75,6 +75,28 @@ describe("album cover header", () => {
       "--album-cover-ink": "#fff", "--album-cover-shade": "0", "--album-toolbar-shade": "0.54",
     });
   });
+  it("derives the shade from the blurred backdrop rather than single bright pixels", () => {
+    // line returns a black region with a two-pixel white column, as getImageData would.
+    const line = (x, y, w, h) => {
+      const data = new Uint8ClampedArray(w * h * 4);
+      for (let i = 0; i < w * h; i++) {
+        const white = i % w === 20 || i % w === 21;
+        data.set(white ? [255, 255, 255, 255] : [0, 0, 0, 255], i * 4);
+      }
+      return { data };
+    };
+    const context = { drawImage: vi.fn(), getImageData: vi.fn(line) };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);
+    const wrapper = mountHeader();
+    const image = wrapper.find("img").element;
+    const copy = wrapper.find(".album-header-copy").element;
+    Object.defineProperties(wrapper.element, { clientWidth: { value: 600 }, clientHeight: { value: 350 } });
+    Object.defineProperties(copy, { offsetLeft: { value: 12 }, offsetTop: { value: 246 }, offsetWidth: { value: 250 }, offsetHeight: { value: 100 } });
+    Object.defineProperties(image, { naturalWidth: { value: 1500 }, naturalHeight: { value: 500 }, complete: { value: true } });
+    wrapper.vm.onImageLoad();
+    expect(Number(wrapper.vm.tone["--album-cover-shade"])).toBeLessThan(0.54);
+    expect(Number(wrapper.vm.tone["--album-toolbar-shade"])).toBeLessThan(0.54);
+  });
   it("keeps a cross-origin cover visible when canvas sampling is blocked", () => {
     const context = { drawImage: vi.fn(), getImageData: vi.fn(() => { throw new DOMException("Canvas is tainted", "SecurityError"); }) };
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);

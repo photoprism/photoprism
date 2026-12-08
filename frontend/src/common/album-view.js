@@ -66,6 +66,47 @@ function albumCoverAppearance(pixels) {
   return { shade: String(max / 100), outline };
 }
 
+// albumCoverBlur is the standard deviation of the caption and toolbar backdrop blur in CSS pixels.
+export const albumCoverBlur = 12;
+
+// albumCoverBlurred returns the box averages a blurred backdrop shows, so isolated bright detail needs less shade.
+// Boxes as wide as the blur deviation start every half box and at the far edges; each keeps its least opaque alpha.
+export function albumCoverBlurred(pixels, width, height, size = albumCoverBlur) {
+  if (!(width > 0 && height > 0 && size > 1) || pixels.length !== width * height * 4) {
+    return pixels;
+  }
+  const box = Math.min(size, width, height);
+  // starts returns the box offsets along one axis, including one aligned to its far edge.
+  const starts = (length) => {
+    const step = Math.max(1, Math.floor(box / 2));
+    const result = [];
+    for (let start = 0; start + box <= length; start += step) {
+      result.push(start);
+    }
+    if (result.at(-1) !== length - box) {
+      result.push(length - box);
+    }
+    return result;
+  };
+  const result = [];
+  for (const y of starts(height)) {
+    for (const x of starts(width)) {
+      const sum = [0, 0, 0];
+      let alpha = 255;
+      for (let row = y; row < y + box; row++) {
+        for (let i = (row * width + x) * 4, end = i + box * 4; i < end; i += 4) {
+          sum[0] += pixels[i];
+          sum[1] += pixels[i + 1];
+          sum[2] += pixels[i + 2];
+          alpha = Math.min(alpha, pixels[i + 3]);
+        }
+      }
+      result.push(...sum.map((value) => Math.round(value / (box * box))), alpha);
+    }
+  }
+  return result;
+}
+
 // albumCoverTone styles the caption and toolbar independently for white foregrounds.
 export function albumCoverTone(caption = [], toolbar = caption) {
   const copy = albumCoverAppearance(caption);

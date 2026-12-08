@@ -15,7 +15,7 @@
 </template>
 
 <script>
-import { albumCoverFrame, albumCoverTone, albumCollapseProgress } from "common/album-view";
+import { albumCoverBlurred, albumCoverFrame, albumCoverTone, albumCollapseProgress } from "common/album-view";
 
 const albumCoverSize = "cover";
 
@@ -152,7 +152,7 @@ export default {
         context.drawImage(image, left, top, width, height);
         const caption = context.getImageData(copyLeft, copyTop, copyWidth, copyHeight).data;
         const toolbar = context.getImageData(0, 0, canvas.width, toolbarHeight).data;
-        this.tone = albumCoverTone(caption, toolbar);
+        this.tone = albumCoverTone(albumCoverBlurred(caption, copyWidth, copyHeight), albumCoverBlurred(toolbar, canvas.width, toolbarHeight));
       } catch {
         this.tone = albumCoverTone([]);
       }
