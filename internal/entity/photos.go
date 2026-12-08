@@ -27,10 +27,20 @@ func (m Photos) UIDs() []string {
 
 // Archived returns the photos that are archived and not removed.
 func (m Photos) Archived() Photos {
+	return m.filter((*Photo).IsArchived)
+}
+
+// Hidden returns the photos that are hidden and not removed.
+func (m Photos) Hidden() Photos {
+	return m.filter((*Photo).IsHidden)
+}
+
+// filter returns the photos for which keep returns true.
+func (m Photos) filter(keep func(*Photo) bool) Photos {
 	result := make(Photos, 0, len(m))
 
 	for _, photo := range m {
-		if photo.IsArchived() {
+		if keep(photo) {
 			result = append(result, photo)
 		}
 	}

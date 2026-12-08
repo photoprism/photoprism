@@ -21,6 +21,7 @@ func initOIDC() *oidc.Client {
 		Config().OIDCPrompt(),
 		Config().SiteUrl(),
 		false,
+		Config().OIDCPortal(),
 	)
 
 	if err != nil {

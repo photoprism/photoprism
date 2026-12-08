@@ -18,7 +18,7 @@ const baseFeatures = {
   albums: true,
 };
 
-function mountClipboard({ featureOverrides = {}, allowAccessAll = true } = {}) {
+function mountClipboard({ featureOverrides = {}, allowAccessAll = true, allowDelete = true, allowManage = true, props = {} } = {}) {
   const publish = vi.fn();
   const clipboard = {
     selection: ["pt5y3865st5p3k5l", "pt5y3863oyip9a2d"],
@@ -31,10 +31,17 @@ function mountClipboard({ featureOverrides = {}, allowAccessAll = true } = {}) {
     if (resource === "photos" && action === "access_all") {
       return allowAccessAll;
     }
+    if (resource === "photos" && action === "delete") {
+      return allowDelete;
+    }
+    if (resource === "photos" && action === "manage") {
+      return allowManage;
+    }
     return true;
   });
 
   const wrapper = shallowMount(PPhotoClipboard, {
+    props,
     global: {
       mocks: {
         $config: {
@@ -255,6 +262,121 @@ describe("component/photo/clipboard", () => {
       postSpy.mockRestore();
       successSpy.mockRestore();
       warnSpy.mockRestore();
+    });
+  });
+
+  describe("approve action", () => {
+    const approveButton = (wrapper) => wrapper.find(".action-approve");
+
+    it("is shown in the review", () => {
+      const { wrapper } = mountClipboard({ props: { context: "review" } });
+      expect(approveButton(wrapper).exists()).toBe(true);
+    });
+
+    it("is shown in the review while albums are disabled", () => {
+      const { wrapper } = mountClipboard({ props: { context: "review" }, featureOverrides: { albums: false } });
+      expect(approveButton(wrapper).exists()).toBe(true);
+    });
+
+    it("is not shown without permission to manage pictures", () => {
+      const { wrapper } = mountClipboard({ props: { context: "review" }, allowManage: false });
+      expect(approveButton(wrapper).exists()).toBe(false);
+    });
+
+    it("is not shown outside the review", () => {
+      const { wrapper } = mountClipboard({ props: { context: "photos" } });
+      expect(approveButton(wrapper).exists()).toBe(false);
+    });
+
+    it("approves the selection while albums are disabled", async () => {
+      const postSpy = vi.spyOn($api, "post").mockResolvedValue({ data: {} });
+      const { wrapper } = mountClipboard({ props: { context: "review" }, featureOverrides: { albums: false } });
+
+      wrapper.vm.batchApprove();
+      await flushPromises();
+
+      expect(postSpy).toHaveBeenCalledWith("batch/photos/approve", { photos: ["pt5y3865st5p3k5l", "pt5y3863oyip9a2d"] });
+      postSpy.mockRestore();
+    });
+  });
+
+  describe("album actions", () => {
+    it("are not shown while albums are disabled", () => {
+      const { wrapper } = mountClipboard({ props: { context: "review" }, featureOverrides: { albums: false } });
+      expect(wrapper.find(".action-album").exists()).toBe(false);
+    });
+
+    it("do not add pictures to an album while albums are disabled", () => {
+      const postSpy = vi.spyOn($api, "post").mockResolvedValue({ data: {} });
+      const { wrapper } = mountClipboard({ featureOverrides: { albums: false } });
+
+      wrapper.vm.addToAlbum("as6sg6bxpogaaba8");
+
+      expect(postSpy).not.toHaveBeenCalled();
+      postSpy.mockRestore();
+    });
+  });
+
+  describe("delete action", () => {
+    const deleteButton = (wrapper) => wrapper.find(".action-delete");
+
+    it("is shown in the archive", () => {
+      const { wrapper } = mountClipboard({ props: { context: "archive" } });
+      expect(deleteButton(wrapper).exists()).toBe(true);
+    });
+
+    it("is shown for hidden pictures while archiving is disabled", () => {
+      const { wrapper } = mountClipboard({ props: { context: "hidden" }, featureOverrides: { archive: false } });
+      expect(deleteButton(wrapper).exists()).toBe(true);
+    });
+
+    it("is not shown for hidden pictures while archiving is enabled", () => {
+      const { wrapper } = mountClipboard({ props: { context: "hidden" } });
+      expect(deleteButton(wrapper).exists()).toBe(false);
+    });
+
+    it("is not shown for hidden pictures when deleting is disabled", () => {
+      const { wrapper } = mountClipboard({ props: { context: "hidden" }, featureOverrides: { archive: false, delete: false } });
+      expect(deleteButton(wrapper).exists()).toBe(false);
+    });
+
+    it("is not shown for hidden pictures without permission to delete", () => {
+      const { wrapper } = mountClipboard({ props: { context: "hidden" }, featureOverrides: { archive: false }, allowDelete: false });
+      expect(deleteButton(wrapper).exists()).toBe(false);
+    });
+
+    it("is not shown for hidden pictures in an album", () => {
+      const { wrapper } = mountClipboard({ props: { context: "hidden", album: { UID: "as6sg6bxpogaaba7", Type: "album" } }, featureOverrides: { archive: false } });
+      expect(deleteButton(wrapper).exists()).toBe(false);
+    });
+
+    it("is not shown in other views while archiving is disabled", () => {
+      const { wrapper } = mountClipboard({ props: { context: "photos" }, featureOverrides: { archive: false } });
+      expect(deleteButton(wrapper).exists()).toBe(false);
+    });
+
+    it("sends the hidden selection to batch delete", async () => {
+      const { wrapper, clipboard } = mountClipboard({ props: { context: "hidden" }, featureOverrides: { archive: false } });
+      const post = vi.spyOn($api, "post").mockResolvedValue({ data: {} });
+
+      wrapper.vm.deletePhotos();
+      expect(wrapper.vm.dialog.delete).toBe(true);
+      wrapper.vm.batchDelete();
+      await flushPromises();
+
+      expect(post).toHaveBeenCalledWith("batch/photos/delete", { photos: clipboard.selection, state: "hidden" });
+      post.mockRestore();
+    });
+
+    it("sends the archived selection to batch delete", async () => {
+      const { wrapper, clipboard } = mountClipboard({ props: { context: "archive" } });
+      const post = vi.spyOn($api, "post").mockResolvedValue({ data: {} });
+
+      wrapper.vm.batchDelete();
+      await flushPromises();
+
+      expect(post).toHaveBeenCalledWith("batch/photos/delete", { photos: clipboard.selection, state: "archived" });
+      post.mockRestore();
     });
   });
 });

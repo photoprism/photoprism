@@ -242,7 +242,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		}
 
 		// Exclude hidden files.
-		if sess.Denies(acl.ResourceFiles, acl.AccessAll) {
+		if !SessionSeesHidden(sess) {
 			frm.Hidden = false
 		}
 
@@ -500,11 +500,9 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 
 	// Filter by status.
 	if frm.Hidden {
-		s = s.Where("photos.photo_quality = -1")
-		s = s.Where("photos.deleted_at IS NULL")
+		s = s.Where(entity.PhotoHiddenCond)
 	} else if frm.Archived {
-		s = s.Where("photos.photo_quality > -1")
-		s = s.Where("photos.deleted_at IS NOT NULL")
+		s = s.Where(entity.PhotoArchivedCond)
 	} else {
 		s = s.Where("photos.deleted_at IS NULL")
 

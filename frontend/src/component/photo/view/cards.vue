@@ -146,7 +146,7 @@
             </button>
 
             <button
-              v-if="!isSharedView"
+              v-if="!isSharedView && featFavorites"
               class="input-favorite"
               @touchstart.stop="input.touchStart($event, index)"
               @touchend.stop="toggleLike($event, index)"
@@ -160,6 +160,7 @@
 
           <div v-if="!isSharedView && m.Quality < 3 && context === contexts.Review" class="review">
             <button
+              v-if="featArchive"
               type="button"
               class="v-btn v-btn--flat bg-button v-btn--variant-tonal action-archive text-center"
               :title="$pgettext('Verb', 'Archive')"
@@ -328,6 +329,8 @@ export default {
     const featPlaces = settings.features.places;
     const featPrivate = settings.features.private;
     const featDownload = settings.features.download;
+    const featArchive = settings.features.archive;
+    const featFavorites = settings.features.favorites;
     const showTitles = settings.search.showTitles;
     const showCaptions = settings.search.showCaptions;
 
@@ -335,6 +338,8 @@ export default {
       featPlaces,
       featPrivate,
       featDownload,
+      featArchive,
+      featFavorites,
       showTitles,
       showCaptions,
       input,

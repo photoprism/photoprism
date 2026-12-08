@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-06 13:09+0000\n"
+"PO-Revision-Date: 2026-12-08 15:36+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech <https://translate.photoprism.app/projects/photoprism/frontend/cs/>\n"
 "Language: cs\n"
@@ -50,7 +50,7 @@ msgstr "%{n} GB z %{q} GB použito"
 msgid "%{n} Selected"
 msgstr "Vybráno: %{n}"
 
-#: src/page/albums.vue:1129
+#: src/page/albums.vue:1128
 msgid "%{n} albums found"
 msgstr "%{n} nalezených alb"
 
@@ -58,7 +58,7 @@ msgstr "%{n} nalezených alb"
 msgid "%{n} folders found"
 msgstr "%{n} nalezených složek"
 
-#: src/page/labels.vue:914
+#: src/page/labels.vue:913
 msgid "%{n} labels found"
 msgstr "%{n} nalezených štítků"
 
@@ -66,8 +66,8 @@ msgstr "%{n} nalezených štítků"
 msgid "%{n} people found"
 msgstr "%{n} nalezeno lidí"
 
-#: src/page/album/photos.vue:395 src/page/album/photos.vue:586
-#: src/page/photos.vue:528 src/page/photos.vue:746
+#: src/page/album/photos.vue:395 src/page/album/photos.vue:585
+#: src/page/photos.vue:528 src/page/photos.vue:745
 msgid "%{n} pictures found"
 msgstr "%{n} nalezených obrázků"
 
@@ -400,11 +400,11 @@ msgstr "Zálohy alb"
 msgid "Album contents cloned"
 msgstr "Obsah alba naklonován"
 
-#: src/locales.js:477 src/page/albums.vue:1225
+#: src/locales.js:477 src/page/albums.vue:1224
 msgid "Album created"
 msgstr "Album vytvořeno"
 
-#: src/page/album/photos.vue:687
+#: src/page/album/photos.vue:686
 msgid "Album deleted"
 msgstr "Album smazáno"
 
@@ -493,13 +493,9 @@ msgstr "Povolit"
 msgid "Allow Page Zoom"
 msgstr "Povolit přiblížení stránky"
 
-#: src/page/settings/general.vue:321
-msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
-msgstr "Umožňuje konfiguraci a používání připojených aplikací a služeb pro vzdálené nahrávání a synchronizaci."
-
 #: src/page/settings/general.vue:276
-msgid "Allow editing of metadata such as title, description, date, and location."
-msgstr "Umožňuje upravovat metadata, jako je název, popis, datum a umístění."
+msgid "Allow editing of picture details such as title, description, date, and location."
+msgstr "Umožnit úpravy podrobností o obrázku, jako jsou název, popis, datum a místo pořízení."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -533,7 +529,7 @@ msgstr "Umožnit uživatelům nahrávat nové fotografie a videa prostřednictv�
 msgid "Allow zooming with pinch gestures on mobile devices."
 msgstr "Povolit přibližování a oddalování pomocí gest přiblížení a oddálení na mobilních zařízeních."
 
-#: src/component/share/dialog.vue:106
+#: src/component/share/dialog.vue:107
 msgid "Alternatively, you can upload files directly to WebDAV servers like Nextcloud."
 msgstr "Alternativně lze nahrát soubory přímo do WebDAV serverů jako je Nextcloud."
 
@@ -551,7 +547,7 @@ msgstr "Nadmořská výška (m)"
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
-#: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
+#: src/component/photo/view/cards.vue:231 src/component/photo/view/list.vue:82
 #: src/component/photo/view/mosaic.vue:68 src/options/options.js:381
 msgid "Animated"
 msgstr "Animované"
@@ -579,7 +575,7 @@ msgstr "Aplikace"
 
 #: src/component/photo/clipboard.vue:36
 #: src/component/photo/edit/details.vue:396
-#: src/component/photo/view/cards.vue:177
+#: src/component/photo/view/cards.vue:178
 msgid "Approve"
 msgstr "Potvrdit"
 
@@ -599,7 +595,7 @@ msgid "Archive"
 msgstr "Archivovat"
 
 #: src/component/lightbox.vue:1779 src/component/photo/clipboard.vue:108
-#: src/component/photo/view/cards.vue:165
+#: src/component/photo/view/cards.vue:166
 msgctxt "Verb"
 msgid "Archive"
 msgstr "Archivovat"
@@ -793,7 +789,7 @@ msgstr "Kalendář"
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
 #: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
-#: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
+#: src/component/photo/view/cards.vue:205 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "Fotoaparát"
 
@@ -814,7 +810,7 @@ msgid "Can't load more, limit reached"
 msgstr "Nelze načíst více, dosaženo limitu"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/albums.vue:1234 src/page/albums.vue:1250 src/page/labels.vue:615
 #: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
@@ -862,7 +858,7 @@ msgstr "Nelze zkopírovat do schránky"
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
 #: src/component/photo/edit/details.vue:31
-#: src/component/photo/view/cards.vue:194
+#: src/component/photo/view/cards.vue:195
 msgid "Caption"
 msgstr "Popisek"
 
@@ -915,7 +911,7 @@ msgstr "Změnit soukromou vlaječku"
 #: src/component/label/edit/dialog.vue:109
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
-#: src/component/photo/batch-edit.vue:1471
+#: src/component/photo/batch-edit.vue:1472
 #: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
@@ -931,10 +927,10 @@ msgstr "Změny nemohly být uloženy"
 #: src/component/user/edit/dialog.vue:459
 #: src/component/album/edit/dialog.vue:177
 #: src/component/label/edit/dialog.vue:115 src/component/lightbox.vue:3278
-#: src/component/photo/batch-edit.vue:1503
+#: src/component/photo/batch-edit.vue:1504
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
-#: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
+#: src/component/share/dialog.vue:222 src/component/share/dialog.vue:241
+#: src/locales.js:476 src/page/albums.vue:1227 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -967,7 +963,7 @@ msgstr "Čištění"
 
 #: src/component/meta/location/input.vue:49
 #: src/component/meta/location/input.vue:67
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 msgid "Clear"
 msgstr "Přehledně"
 
@@ -1013,7 +1009,7 @@ msgstr "Klienti"
 #: src/component/settings/passcode.vue:67
 #: src/component/settings/passcode.vue:204
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
-#: src/component/share/dialog.vue:114 src/component/update.vue:25
+#: src/component/share/dialog.vue:116 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:120
 #: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
@@ -1415,7 +1411,7 @@ msgstr "Zakázat interaktivní mapy světa a reverzní geokódování."
 msgid "Disable the Model Context Protocol (MCP) API endpoint for AI agent integrations."
 msgstr "Zakázat koncový bod API protokolu MCP (Model Context Protocol) pro integraci agentů AI."
 
-#: src/component/photo/clipboard.vue:440
+#: src/component/photo/clipboard.vue:447
 msgid "Disabled"
 msgstr "Deaktivováno"
 
@@ -1485,7 +1481,7 @@ msgstr "Zobrazení názvů obrázků ve výsledcích vyhledávání."
 
 #: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
 #: src/options/options.js:389
 msgid "Document"
@@ -1542,9 +1538,9 @@ msgstr "Stahování začne po překódování."
 #: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:234
 #: src/component/file/clipboard.vue:138 src/component/label/clipboard.vue:149
 #: src/component/lightbox.vue:3372 src/component/people/clipboard.vue:125
-#: src/component/photo/clipboard.vue:403 src/component/photo/clipboard.vue:421
+#: src/component/photo/clipboard.vue:410 src/component/photo/clipboard.vue:428
 #: src/component/photo/edit/files.vue:531
-#: src/component/photo/view/cards.vue:449 src/component/photo/view/list.vue:284
+#: src/component/photo/view/cards.vue:454 src/component/photo/view/list.vue:285
 #: src/page/library/browse.vue:237
 msgid "Downloading…"
 msgstr "Stahování…"
@@ -1612,7 +1608,7 @@ msgstr "Upravit klienta"
 msgid "Edit Photo"
 msgstr "Upravit fotografii"
 
-#: src/component/photo/batch-edit.vue:650
+#: src/component/photo/batch-edit.vue:651
 msgid "Edit Photos (%{n})"
 msgstr "Úprava fotografií (%{n})"
 
@@ -1643,10 +1639,6 @@ msgstr "Povolením režimu ladění zobrazíte další protokoly a pomůžete p�
 #: src/page/settings/general.vue:231
 msgid "Enable downloading of original and sidecar files from the web interface."
 msgstr "Povolení stahování původních a vedlejších souborů z webového rozhraní."
-
-#: src/page/settings/general.vue:142
-msgid "Enable face recognition and the People view to easily find people you know."
-msgstr "Povolte rozpoznávání obličejů a zobrazení Lidé, abyste snadno našli známé."
 
 #: src/page/settings/advanced.vue:47
 msgid "Enable new features that may be incomplete or unstable."
@@ -1745,7 +1737,7 @@ msgstr "Experimentální funkce"
 #: src/page/admin/sessions.vue:205 src/page/admin/sessions.vue:301
 #: src/page/admin/sessions.vue:299 src/component/service/edit.vue:69
 #: src/component/settings/apps.vue:144 src/component/settings/apps.vue:302
-#: src/component/share/dialog.vue:177
+#: src/component/share/dialog.vue:185
 msgid "Expires"
 msgstr "Vyprší"
 
@@ -1806,7 +1798,7 @@ msgstr "Vytváření souboru selhalo, zkontrolujte prosím oprávnění"
 msgid "Failed creating folder, please check permissions"
 msgstr "Vytváření složky selhalo, zkontrolujte prosím oprávnění"
 
-#: src/component/share/dialog.vue:224
+#: src/component/share/dialog.vue:232
 msgid "Failed removing link"
 msgstr "Odstraňování odkazu selhalo"
 
@@ -1850,7 +1842,7 @@ msgstr "Nepodařilo se restartovat server"
 #: src/component/lightbox/sidebar.vue:2168
 #: src/component/lightbox/sidebar.vue:2191
 #: src/component/lightbox/sidebar.vue:2221
-#: src/component/photo/batch-edit.vue:1510
+#: src/component/photo/batch-edit.vue:1511
 msgid "Failed to save changes"
 msgstr "Nepodařilo se uložit změny"
 
@@ -1862,7 +1854,7 @@ msgstr "Nepovedlo se zachovat značku tváře"
 msgid "Failed to save name"
 msgstr "Nepodařilo se uložit název"
 
-#: src/component/share/dialog.vue:198
+#: src/component/share/dialog.vue:206
 msgid "Failed updating link"
 msgstr "Aktualizace odkazu selhalo"
 
@@ -1882,7 +1874,7 @@ msgstr "Rychlé"
 #: src/component/album/edit/dialog.vue:77
 #: src/component/label/edit/dialog.vue:37
 #: src/component/people/edit/dialog.vue:52
-#: src/component/photo/batch-edit.vue:1567
+#: src/component/photo/batch-edit.vue:1568
 #: src/component/photo/edit/info.vue:159
 msgid "Favorite"
 msgstr "Oblíbené"
@@ -1921,8 +1913,8 @@ msgstr "Prohlížeč souborů"
 msgid "File Conversion"
 msgstr "Převod souborů"
 
-#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
-#: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:622
+#: src/component/photo/batch-edit.vue:642 src/component/photo/view/list.vue:34
 #: src/options/options.js:533
 msgid "File Name"
 msgstr "Název souboru"
@@ -2178,7 +2170,7 @@ msgstr "Pokud ztratíte přístup ke své ověřovací aplikaci nebo zařízení
 
 #: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
-#: src/component/photo/view/cards.vue:246 src/model/file.js:205
+#: src/component/photo/view/cards.vue:247 src/model/file.js:205
 #: src/options/options.js:361
 msgid "Image"
 msgstr "Snímek"
@@ -2340,7 +2332,7 @@ msgstr "Neplatné údaje"
 msgid "Invalid date"
 msgstr "Neplatné datum"
 
-#: src/component/share/dialog.vue:205 src/locales.js:465
+#: src/component/share/dialog.vue:213 src/locales.js:465
 msgid "Invalid link"
 msgstr "Neplatný odkaz"
 
@@ -2486,7 +2478,7 @@ msgstr "Právní informace"
 #: src/component/lightbox/sidebar.vue:140
 #: src/component/meta/camera/dialog.vue:46
 #: src/component/photo/edit/details.vue:244
-#: src/component/photo/view/cards.vue:213
+#: src/component/photo/view/cards.vue:214
 msgid "Lens"
 msgstr "Objektiv"
 
@@ -2535,7 +2527,7 @@ msgstr "Zobrazení seznamu"
 #: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
-#: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
+#: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
 msgstr "Živé"
@@ -2579,11 +2571,11 @@ msgstr "Místní čas"
 #: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
-#: src/component/photo/batch-edit.vue:596
+#: src/component/photo/batch-edit.vue:597
 #: src/component/photo/edit/details.vue:452
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
-#: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
+#: src/component/photo/view/cards.vue:256 src/component/photo/view/list.vue:43
 #: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "Lokalita"
@@ -2858,7 +2850,7 @@ msgstr "Příští rok"
 
 #: src/component/people/merge/dialog.vue:19
 #: src/component/photo/archive/dialog.vue:19
-#: src/component/photo/batch-edit.vue:1139
+#: src/component/photo/batch-edit.vue:1140
 #: src/component/photo/edit/info.vue:152 src/component/photo/edit/info.vue:166
 #: src/component/photo/edit/info.vue:180 src/component/photo/edit/info.vue:194
 #: src/component/photo/edit/info.vue:208
@@ -2869,7 +2861,7 @@ msgstr "Ne"
 msgid "No albums assigned"
 msgstr "Žádná přidělená alba"
 
-#: src/page/albums.vue:134 src/page/albums.vue:1125
+#: src/page/albums.vue:134 src/page/albums.vue:1124
 msgid "No albums found"
 msgstr "Nenalezena žádná alba"
 
@@ -2886,7 +2878,7 @@ msgid "No data available"
 msgstr "Nejsou k dispozici žádné údaje"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
-#: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
+#: src/component/photo/clipboard.vue:412 src/component/photo/clipboard.vue:420
 #: src/locales.js:462
 msgid "No files available for download"
 msgstr "Žádné soubory ke stažení k dispozici"
@@ -2899,7 +2891,7 @@ msgstr "Nebyly vybrány žádné položky"
 msgid "No labels assigned"
 msgstr "Žádné přiřazené štítky"
 
-#: src/page/labels.vue:54 src/page/labels.vue:910
+#: src/page/labels.vue:54 src/page/labels.vue:909
 msgid "No labels found"
 msgstr "Nenalezeny žádné štítky"
 
@@ -2923,8 +2915,8 @@ msgstr "Nenalezeny žádné osoby"
 
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
-#: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
+#: src/page/album/photos.vue:581 src/page/library/browse.vue:31
+#: src/page/photos.vue:741 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "Nenalezeny žádné obrázky"
 
@@ -3071,7 +3063,7 @@ msgstr "Generování miniatur na vyžádání může způsobit vysoké využití
 msgid "Once a week"
 msgstr "Jednou týdně"
 
-#: src/page/albums.vue:1127
+#: src/page/albums.vue:1126
 msgid "One album found"
 msgstr "Nalezeno jedno album"
 
@@ -3091,7 +3083,7 @@ msgstr "Nalezen jeden soubor"
 msgid "One folder found"
 msgstr "Nalezena jedna složka"
 
-#: src/page/labels.vue:912
+#: src/page/labels.vue:911
 msgid "One label found"
 msgstr "Nalezen jeden štítek"
 
@@ -3099,7 +3091,7 @@ msgstr "Nalezen jeden štítek"
 msgid "One person found"
 msgstr "Nalezena jedna osoba"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:744
+#: src/page/album/photos.vue:583 src/page/photos.vue:743
 msgid "One picture found"
 msgstr "Nalezen jeden obrázek"
 
@@ -3194,7 +3186,7 @@ msgstr "Stránky"
 msgid "Pagination Navigation"
 msgstr "Stránkování Navigace"
 
-#: src/component/photo/batch-edit.vue:1569
+#: src/component/photo/batch-edit.vue:1570
 #: src/component/photo/edit/info.vue:201
 msgid "Panorama"
 msgstr "Panorama"
@@ -3248,7 +3240,7 @@ msgstr "Lidé"
 msgid "People you share a link with will be able to view public contents."
 msgstr "Lidé, se kterými sdílíte odkaz, budou moci zobrazit veřejný obsah."
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
+#: src/component/photo/clipboard.vue:311 src/component/photo/toolbar.vue:574
 #: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "Trvale smazáno"
@@ -3302,8 +3294,8 @@ msgstr "Členství v programu PhotoPrism+"
 msgid "Photos"
 msgstr "Fotografie"
 
-#: src/component/photo/batch-edit.vue:615
-#: src/component/photo/batch-edit.vue:635
+#: src/component/photo/batch-edit.vue:616
+#: src/component/photo/batch-edit.vue:636
 msgid "Picture"
 msgstr "Obrázek"
 
@@ -3445,7 +3437,7 @@ msgstr "Primární"
 
 #: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
-#: src/component/photo/batch-edit.vue:1568
+#: src/component/photo/batch-edit.vue:1569
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "Soukromé"
@@ -3752,7 +3744,7 @@ msgstr "Uložit"
 msgid "Save changes"
 msgstr "Uložení změn"
 
-#: src/component/photo/batch-edit.vue:1566
+#: src/component/photo/batch-edit.vue:1567
 #: src/component/photo/edit/info.vue:187
 msgid "Scan"
 msgstr "Sken"
@@ -3886,11 +3878,11 @@ msgstr "Výběr"
 msgid "Selection added to %s"
 msgstr "Výběr přidán do %s"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:512
+#: src/component/photo/clipboard.vue:256 src/locales.js:512
 msgid "Selection approved"
 msgstr "Výběr potvrzen"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:513
+#: src/component/photo/clipboard.vue:287 src/locales.js:513
 msgid "Selection archived"
 msgstr "Výběr archivován"
 
@@ -3902,7 +3894,7 @@ msgstr "Výběr označen jako Soukromý"
 msgid "Selection not found"
 msgstr "Výběr nenalezen"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:514
+#: src/component/photo/clipboard.vue:326 src/locales.js:514
 msgid "Selection restored"
 msgstr "Výběr obnoven"
 
@@ -4021,6 +4013,10 @@ msgstr "Zobrazit názvy"
 msgid "Show all new faces"
 msgstr "Zobrazit všechny nové tváře"
 
+#: src/page/settings/general.vue:321
+msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
+msgstr "Zobrazit ve webovém rozhraní připojené aplikace a služby pro vzdálené nahrávání a synchronizaci. Vypnutí této funkce nezastaví úlohy synchronizace a sdílení."
+
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
 msgstr "Zobrazit značky obličeje"
@@ -4030,48 +4026,52 @@ msgid "Show hidden"
 msgstr "Zobrazit skryté"
 
 #: src/page/settings/general.vue:395
-msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
-msgstr "Zobrazení protokolů ve webovém rozhraní pro sledování aktivity a řešení problémů."
-
-#: src/page/settings/general.vue:172
-msgid "Show smart albums that group pictures by occasion, trip, or location."
-msgstr "Zobrazit chytrá alba, která seskupují snímky podle příležitosti, cesty nebo místa."
+msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
+msgstr "Zobrazit protokoly a chyby ve webovém rozhraní za účelem sledování aktivity a řešení problémů."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
 msgstr "Zobrazit stránku Účet, aby uživatelé mohli spravovat svůj profil a nastavení zabezpečení."
 
 #: src/page/settings/general.vue:82
-msgid "Show the Albums section to manually browse and organize pictures."
-msgstr "Zobrazte sekci „Alba“, abyste mohli ručně procházet a třídit fotografie."
+msgid "Show the Albums section in the navigation to manually browse and organize pictures."
+msgstr "Zobrazte v navigační liště sekci „Alba“, abyste mohli ručně procházet a uspořádávat fotografie."
 
 #: src/page/settings/general.vue:157
-msgid "Show the Calendar view to browse the library by year and month."
-msgstr "Zobrazte zobrazení Kalendář a procházejte knihovnu podle roku a měsíce."
+msgid "Show the Calendar view in the navigation to browse the library by year and month."
+msgstr "Zobrazte v navigační liště zobrazení „Kalendář“, abyste mohli procházet knihovnu podle roku a měsíce."
 
 #: src/page/settings/general.vue:97
-msgid "Show the Favorites section to quickly access your starred pictures."
-msgstr "Zobrazte sekci „Oblíbené“, abyste měli rychlý přístup k obrázkům, které jste označili hvězdičkou."
+msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
+msgstr "Zobrazit v navigační liště sekci „Oblíbené“ a ovládací prvky pro označení obrázků jako oblíbené."
 
 #: src/page/settings/general.vue:112
-msgid "Show the Folders section to browse pictures by directory structure."
-msgstr "Zobrazte sekci „Složky“, abyste mohli procházet obrázky podle struktury adresářů."
+msgid "Show the Folders section in the navigation to browse pictures by directory structure."
+msgstr "Zobrazte v navigační liště sekci „Složky“, abyste mohli procházet obrázky podle struktury adresářů."
 
 #: src/page/settings/general.vue:187
-msgid "Show the Labels section to view and manage AI-generated labels."
-msgstr "Zobrazte část Štítky pro zobrazení a správu štítků vytvořených umělou inteligencí."
+msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
+msgstr "Zobrazit sekci „Štítky“ v navigační liště a štítky v postranním panelu, v dialogovém okně „Upravit“ a při hromadné úpravě."
 
 #: src/page/settings/general.vue:365
-msgid "Show the Library section to index, manage, and monitor the media library."
-msgstr "Zobrazit oddíl Knihovna pro indexování, správu a sledování knihovny médií."
+msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
+msgstr "Zobrazit sekci „Knihovna“ v navigačním panelu, aby bylo možné indexovat, spravovat a sledovat mediální knihovnu."
 
 #: src/page/settings/general.vue:127
-msgid "Show the Media section to browse videos, live photos, and animations."
-msgstr "Zobrazte sekci „Média“, kde můžete procházet videa, živé fotografie a animace."
+msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
+msgstr "Zobrazte v navigační liště sekci „Média“, abyste mohli procházet videa, živé fotografie a animace."
+
+#: src/page/settings/general.vue:172
+msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
+msgstr "V navigačním panelu zobrazte zobrazení „Momenty“ s inteligentními alby, která seskupují fotografie podle událostí, výletů nebo míst."
+
+#: src/page/settings/general.vue:142
+msgid "Show the People section to browse and name the people recognized in your pictures."
+msgstr "Zobrazte sekci „Lidé“, abyste mohli procházet a pojmenovávat osoby zachycené na vašich fotografiích."
 
 #: src/page/settings/general.vue:425
-msgid "Show the Places view with interactive maps so you can browse photos by location."
-msgstr "Zobrazit zobrazení Místa s interaktivními mapami, abyste mohli procházet fotografie podle místa."
+msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
+msgstr "Zobrazit zobrazení „Místa“ v navigační liště, polohy na kartách a mapy v postranním panelu a při úpravách obrázků."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
@@ -4129,7 +4129,7 @@ msgid "Some albums could not be created. Please edit the names and try again."
 msgstr "Některá alba nebylo možné vytvořit. Upravte prosím názvy a zkuste to znovu."
 
 #: src/component/file/clipboard.vue:124 src/component/label/clipboard.vue:115
-#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:348
+#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:355
 msgid "Some albums could not be updated"
 msgstr "Některá alba nebylo možné aktualizovat"
 
@@ -4287,7 +4287,7 @@ msgid "Sync raw and video files"
 msgstr "Synchronizovat raw a video soubory"
 
 #: src/component/lightbox/sidebar.vue:98 src/component/photo/edit/info.vue:91
-#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:199
+#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:200
 #: src/component/photo/view/list.vue:37
 msgid "Taken"
 msgstr "Pořízeno"
@@ -4450,7 +4450,7 @@ msgstr "Token"
 msgid "Token Limit"
 msgstr "Limit tokenů"
 
-#: src/component/upload/dialog.vue:410
+#: src/component/upload/dialog.vue:406
 msgid "Too many files selected"
 msgstr "Příliš mnoho vybraných souborů"
 
@@ -4503,7 +4503,7 @@ msgstr "Neoprávněné"
 #: src/component/lightbox/sidebar/toolbar.vue:11
 #: src/component/meta/location/input.vue:40
 #: src/component/meta/location/input.vue:58
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 #: src/component/photo/edit/people.vue:43
 msgid "Undo"
 msgstr "Vrátit"
@@ -4641,7 +4641,7 @@ msgstr "Cesta k nahrávání"
 msgid "Upload YAML sidecar files"
 msgstr "Nahrávání sidecarových souborů YAML"
 
-#: src/component/upload/dialog.vue:521
+#: src/component/upload/dialog.vue:517
 msgid "Upload complete"
 msgstr "Nahrávání dokončeno"
 
@@ -4649,8 +4649,8 @@ msgstr "Nahrávání dokončeno"
 msgid "Upload complete. Indexing…"
 msgstr "Nahrávání dokončeno. Indexování…"
 
-#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:491
-#: src/component/upload/dialog.vue:538 src/locales.js:450
+#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:487
+#: src/component/upload/dialog.vue:534 src/locales.js:450
 msgid "Upload failed"
 msgstr "Nahrávání selhalo"
 
@@ -4678,8 +4678,8 @@ msgstr "Nahrávání do %s se nezdařilo"
 msgid "Uploading %{n} of %{t}…"
 msgstr "Nahrávání %{n} z %{t}…"
 
-#: src/component/upload/dialog.vue:287 src/component/upload/dialog.vue:295
-#: src/component/upload/dialog.vue:443
+#: src/component/upload/dialog.vue:283 src/component/upload/dialog.vue:291
+#: src/component/upload/dialog.vue:439
 msgid "Uploading photos…"
 msgstr "Nahrávání fotografií…"
 
@@ -4747,7 +4747,7 @@ msgstr "Uživatelé"
 
 #: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:69 src/options/options.js:385
 msgid "Vector"
 msgstr "Vektor"
@@ -4776,7 +4776,7 @@ msgstr "Verze"
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
-#: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
+#: src/component/photo/view/cards.vue:221 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
 #: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:373
 msgid "Video"
@@ -4871,7 +4871,7 @@ msgstr "Webové přihlášení"
 msgid "WebDAV"
 msgstr "WebDAV"
 
-#: src/component/service/upload.vue:16 src/component/share/dialog.vue:111
+#: src/component/service/upload.vue:16 src/component/share/dialog.vue:113
 msgid "WebDAV Upload"
 msgstr "Nahrát přes WebDAV"
 
@@ -4909,7 +4909,7 @@ msgstr "Žlutá"
 
 #: src/component/confirm/dialog.vue:26 src/component/people/merge/dialog.vue:22
 #: src/component/photo/archive/dialog.vue:22
-#: src/component/photo/batch-edit.vue:1138
+#: src/component/photo/batch-edit.vue:1139
 #: src/component/photo/clipboard.vue:156 src/component/photo/edit/files.vue:197
 #: src/component/photo/edit/files.vue:229
 #: src/component/photo/edit/files.vue:237
@@ -5030,7 +5030,7 @@ msgstr "volitelné"
 msgid "or"
 msgstr "nebo"
 
-#: src/component/photo/clipboard.vue:360
+#: src/component/photo/clipboard.vue:367
 msgid "remove failed: unknown album"
 msgstr "odstranění selhalo: neznámé album"
 
@@ -5065,6 +5065,45 @@ msgstr "{0} vybráno"
 #: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} z {2}"
+
+#~ msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
+#~ msgstr "Umožňuje konfiguraci a používání připojených aplikací a služeb pro vzdálené nahrávání a synchronizaci."
+
+#~ msgid "Allow editing of metadata such as title, description, date, and location."
+#~ msgstr "Umožňuje upravovat metadata, jako je název, popis, datum a umístění."
+
+#~ msgid "Enable face recognition and the People view to easily find people you know."
+#~ msgstr "Povolte rozpoznávání obličejů a zobrazení Lidé, abyste snadno našli známé."
+
+#~ msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
+#~ msgstr "Zobrazení protokolů ve webovém rozhraní pro sledování aktivity a řešení problémů."
+
+#~ msgid "Show smart albums that group pictures by occasion, trip, or location."
+#~ msgstr "Zobrazit chytrá alba, která seskupují snímky podle příležitosti, cesty nebo místa."
+
+#~ msgid "Show the Albums section to manually browse and organize pictures."
+#~ msgstr "Zobrazte sekci „Alba“, abyste mohli ručně procházet a třídit fotografie."
+
+#~ msgid "Show the Calendar view to browse the library by year and month."
+#~ msgstr "Zobrazte zobrazení Kalendář a procházejte knihovnu podle roku a měsíce."
+
+#~ msgid "Show the Favorites section to quickly access your starred pictures."
+#~ msgstr "Zobrazte sekci „Oblíbené“, abyste měli rychlý přístup k obrázkům, které jste označili hvězdičkou."
+
+#~ msgid "Show the Folders section to browse pictures by directory structure."
+#~ msgstr "Zobrazte sekci „Složky“, abyste mohli procházet obrázky podle struktury adresářů."
+
+#~ msgid "Show the Labels section to view and manage AI-generated labels."
+#~ msgstr "Zobrazte část Štítky pro zobrazení a správu štítků vytvořených umělou inteligencí."
+
+#~ msgid "Show the Library section to index, manage, and monitor the media library."
+#~ msgstr "Zobrazit oddíl Knihovna pro indexování, správu a sledování knihovny médií."
+
+#~ msgid "Show the Media section to browse videos, live photos, and animations."
+#~ msgstr "Zobrazte sekci „Média“, kde můžete procházet videa, živé fotografie a animace."
+
+#~ msgid "Show the Places view with interactive maps so you can browse photos by location."
+#~ msgstr "Zobrazit zobrazení Místa s interaktivními mapami, abyste mohli procházet fotografie podle místa."
 
 #~ msgid "Search and view your photos"
 #~ msgstr "Vyhledávat a zobrazovat vaše fotografie"

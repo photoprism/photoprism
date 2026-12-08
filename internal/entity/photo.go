@@ -1219,9 +1219,20 @@ func (m *Photo) Archive() error {
 	return nil
 }
 
+// Photo states listed by the archive and hidden views; IsArchived and IsHidden check the same conditions.
+const (
+	PhotoArchivedCond = "photos.photo_quality > -1 AND photos.deleted_at IS NOT NULL"
+	PhotoHiddenCond   = "photos.photo_quality = -1 AND photos.deleted_at IS NULL"
+)
+
 // IsArchived reports whether the photo is archived and not removed.
 func (m *Photo) IsArchived() bool {
 	return m != nil && m.DeletedAt.Valid && m.PhotoQuality > -1
+}
+
+// IsHidden reports whether the photo is hidden because it has no valid primary file, and not removed.
+func (m *Photo) IsHidden() bool {
+	return m != nil && !m.DeletedAt.Valid && m.PhotoQuality == -1
 }
 
 // Restore removes the photo from the archive (reverses soft delete).

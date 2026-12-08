@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-06 13:09+0000\n"
+"PO-Revision-Date: 2026-12-08 15:36+0000\n"
 "Last-Translator: \n"
 "Language-Team: Romanian <https://translate.photoprism.app/projects/photoprism/frontend/ro/>\n"
 "Language: ro\n"
@@ -50,7 +50,7 @@ msgstr "%{n} GB de %{q} GB utilizați"
 msgid "%{n} Selected"
 msgstr "%{n} selectate"
 
-#: src/page/albums.vue:1129
+#: src/page/albums.vue:1128
 msgid "%{n} albums found"
 msgstr "%{n} albume găsite"
 
@@ -58,7 +58,7 @@ msgstr "%{n} albume găsite"
 msgid "%{n} folders found"
 msgstr "%{n} foldere găsite"
 
-#: src/page/labels.vue:914
+#: src/page/labels.vue:913
 msgid "%{n} labels found"
 msgstr "%{n} etichete găsite"
 
@@ -66,8 +66,8 @@ msgstr "%{n} etichete găsite"
 msgid "%{n} people found"
 msgstr "%{n} persoane găsite"
 
-#: src/page/album/photos.vue:395 src/page/album/photos.vue:586
-#: src/page/photos.vue:528 src/page/photos.vue:746
+#: src/page/album/photos.vue:395 src/page/album/photos.vue:585
+#: src/page/photos.vue:528 src/page/photos.vue:745
 msgid "%{n} pictures found"
 msgstr "%{n} imagini găsite"
 
@@ -400,11 +400,11 @@ msgstr "Copii de rezervă ale albumelor"
 msgid "Album contents cloned"
 msgstr "Conținutul albumului clonat"
 
-#: src/locales.js:477 src/page/albums.vue:1225
+#: src/locales.js:477 src/page/albums.vue:1224
 msgid "Album created"
 msgstr "Album creat"
 
-#: src/page/album/photos.vue:687
+#: src/page/album/photos.vue:686
 msgid "Album deleted"
 msgstr "Album șters"
 
@@ -493,13 +493,9 @@ msgstr "Permiteți"
 msgid "Allow Page Zoom"
 msgstr "Permite mărirea paginii"
 
-#: src/page/settings/general.vue:321
-msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
-msgstr "Permiteți configurarea și utilizarea aplicațiilor și serviciilor conectate pentru încărcarea și sincronizarea de la distanță."
-
 #: src/page/settings/general.vue:276
-msgid "Allow editing of metadata such as title, description, date, and location."
-msgstr "Permiteți editarea metadatelor, cum ar fi titlul, descrierea, data și locația."
+msgid "Allow editing of picture details such as title, description, date, and location."
+msgstr "Permiteți modificarea detaliilor imaginilor, cum ar fi titlul, descrierea, data și locația."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -533,7 +529,7 @@ msgstr "Permiteți utilizatorilor să încarce noi fotografii și videoclipuri p
 msgid "Allow zooming with pinch gestures on mobile devices."
 msgstr "Permiteți mărirea imaginii prin gesturi de strângere a degetelor pe dispozitivele mobile."
 
-#: src/component/share/dialog.vue:106
+#: src/component/share/dialog.vue:107
 msgid "Alternatively, you can upload files directly to WebDAV servers like Nextcloud."
 msgstr "Alternativ, puteți încărca fișiere direct pe servere WebDAV, cum ar fi Nextcloud."
 
@@ -551,7 +547,7 @@ msgstr "Altitudine (m)"
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
-#: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
+#: src/component/photo/view/cards.vue:231 src/component/photo/view/list.vue:82
 #: src/component/photo/view/mosaic.vue:68 src/options/options.js:381
 msgid "Animated"
 msgstr "Animat"
@@ -579,7 +575,7 @@ msgstr "Aplicații"
 
 #: src/component/photo/clipboard.vue:36
 #: src/component/photo/edit/details.vue:396
-#: src/component/photo/view/cards.vue:177
+#: src/component/photo/view/cards.vue:178
 msgid "Approve"
 msgstr "Aprobarea"
 
@@ -599,7 +595,7 @@ msgid "Archive"
 msgstr "Arhiva"
 
 #: src/component/lightbox.vue:1779 src/component/photo/clipboard.vue:108
-#: src/component/photo/view/cards.vue:165
+#: src/component/photo/view/cards.vue:166
 msgctxt "Verb"
 msgid "Archive"
 msgstr "Arhiva"
@@ -793,7 +789,7 @@ msgstr "Calendar"
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
 #: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
-#: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
+#: src/component/photo/view/cards.vue:205 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "Cameră"
 
@@ -814,7 +810,7 @@ msgid "Can't load more, limit reached"
 msgstr "Nu se poate încărca mai mult, limita a fost atinsă"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/albums.vue:1234 src/page/albums.vue:1250 src/page/labels.vue:615
 #: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
@@ -862,7 +858,7 @@ msgstr "Nu se poate copia în clipboard"
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
 #: src/component/photo/edit/details.vue:31
-#: src/component/photo/view/cards.vue:194
+#: src/component/photo/view/cards.vue:195
 msgid "Caption"
 msgstr "Legenda"
 
@@ -915,7 +911,7 @@ msgstr "Schimbarea steagului privat"
 #: src/component/label/edit/dialog.vue:109
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
-#: src/component/photo/batch-edit.vue:1471
+#: src/component/photo/batch-edit.vue:1472
 #: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
@@ -931,10 +927,10 @@ msgstr "Modificările nu au putut fi salvate"
 #: src/component/user/edit/dialog.vue:459
 #: src/component/album/edit/dialog.vue:177
 #: src/component/label/edit/dialog.vue:115 src/component/lightbox.vue:3278
-#: src/component/photo/batch-edit.vue:1503
+#: src/component/photo/batch-edit.vue:1504
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
-#: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
+#: src/component/share/dialog.vue:222 src/component/share/dialog.vue:241
+#: src/locales.js:476 src/page/albums.vue:1227 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -967,7 +963,7 @@ msgstr "Curățare"
 
 #: src/component/meta/location/input.vue:49
 #: src/component/meta/location/input.vue:67
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 msgid "Clear"
 msgstr "Clar"
 
@@ -1013,7 +1009,7 @@ msgstr "Clienți"
 #: src/component/settings/passcode.vue:67
 #: src/component/settings/passcode.vue:204
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
-#: src/component/share/dialog.vue:114 src/component/update.vue:25
+#: src/component/share/dialog.vue:116 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:120
 #: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
@@ -1415,7 +1411,7 @@ msgstr "Dezactivați hărțile lumii interactive și geocodarea inversă."
 msgid "Disable the Model Context Protocol (MCP) API endpoint for AI agent integrations."
 msgstr "Dezactivați punctul final al API Model Context Protocol (MCP) pentru integrarea agenților AI."
 
-#: src/component/photo/clipboard.vue:440
+#: src/component/photo/clipboard.vue:447
 msgid "Disabled"
 msgstr "Persoane cu handicap"
 
@@ -1485,7 +1481,7 @@ msgstr "Afișați titlurile imaginilor în rezultatele căutării."
 
 #: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
 #: src/options/options.js:389
 msgid "Document"
@@ -1542,9 +1538,9 @@ msgstr "Descărcarea începe după transcodare."
 #: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:234
 #: src/component/file/clipboard.vue:138 src/component/label/clipboard.vue:149
 #: src/component/lightbox.vue:3372 src/component/people/clipboard.vue:125
-#: src/component/photo/clipboard.vue:403 src/component/photo/clipboard.vue:421
+#: src/component/photo/clipboard.vue:410 src/component/photo/clipboard.vue:428
 #: src/component/photo/edit/files.vue:531
-#: src/component/photo/view/cards.vue:449 src/component/photo/view/list.vue:284
+#: src/component/photo/view/cards.vue:454 src/component/photo/view/list.vue:285
 #: src/page/library/browse.vue:237
 msgid "Downloading…"
 msgstr "Descărcarea…"
@@ -1612,7 +1608,7 @@ msgstr "Editare client"
 msgid "Edit Photo"
 msgstr "Editare fotografie"
 
-#: src/component/photo/batch-edit.vue:650
+#: src/component/photo/batch-edit.vue:651
 msgid "Edit Photos (%{n})"
 msgstr "Editarea fotografiilor (%{n})"
 
@@ -1643,10 +1639,6 @@ msgstr "Activați modul de depanare pentru a afișa jurnale suplimentare și pen
 #: src/page/settings/general.vue:231
 msgid "Enable downloading of original and sidecar files from the web interface."
 msgstr "Activați descărcarea fișierelor originale și sidecar din interfața web."
-
-#: src/page/settings/general.vue:142
-msgid "Enable face recognition and the People view to easily find people you know."
-msgstr "Activați recunoașterea facială și vizualizarea Persoane pentru a găsi cu ușurință persoanele pe care le cunoașteți."
 
 #: src/page/settings/advanced.vue:47
 msgid "Enable new features that may be incomplete or unstable."
@@ -1745,7 +1737,7 @@ msgstr "Caracteristici experimentale"
 #: src/page/admin/sessions.vue:205 src/page/admin/sessions.vue:301
 #: src/page/admin/sessions.vue:299 src/component/service/edit.vue:69
 #: src/component/settings/apps.vue:144 src/component/settings/apps.vue:302
-#: src/component/share/dialog.vue:177
+#: src/component/share/dialog.vue:185
 msgid "Expires"
 msgstr "Expiră"
 
@@ -1806,7 +1798,7 @@ msgstr "Nu a reușit să creeze fișierul, vă rugăm să verificați permisiuni
 msgid "Failed creating folder, please check permissions"
 msgstr "Nu s-a reușit crearea dosarului, vă rugăm să verificați permisiunile"
 
-#: src/component/share/dialog.vue:224
+#: src/component/share/dialog.vue:232
 msgid "Failed removing link"
 msgstr "Nu a reușit să elimine legătura"
 
@@ -1850,7 +1842,7 @@ msgstr "Nu s-a reușit repornirea serverului"
 #: src/component/lightbox/sidebar.vue:2168
 #: src/component/lightbox/sidebar.vue:2191
 #: src/component/lightbox/sidebar.vue:2221
-#: src/component/photo/batch-edit.vue:1510
+#: src/component/photo/batch-edit.vue:1511
 msgid "Failed to save changes"
 msgstr "A eșuat salvarea modificărilor"
 
@@ -1862,7 +1854,7 @@ msgstr "Nu a reușit să salveze fața marcatorului"
 msgid "Failed to save name"
 msgstr "Nu a reușit să salveze numele"
 
-#: src/component/share/dialog.vue:198
+#: src/component/share/dialog.vue:206
 msgid "Failed updating link"
 msgstr "Link de actualizare eșuat"
 
@@ -1882,7 +1874,7 @@ msgstr "Rapid"
 #: src/component/album/edit/dialog.vue:77
 #: src/component/label/edit/dialog.vue:37
 #: src/component/people/edit/dialog.vue:52
-#: src/component/photo/batch-edit.vue:1567
+#: src/component/photo/batch-edit.vue:1568
 #: src/component/photo/edit/info.vue:159
 msgid "Favorite"
 msgstr "Favorit"
@@ -1921,8 +1913,8 @@ msgstr "Browser de fișiere"
 msgid "File Conversion"
 msgstr "Conversia fișierelor"
 
-#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
-#: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:622
+#: src/component/photo/batch-edit.vue:642 src/component/photo/view/list.vue:34
 #: src/options/options.js:533
 msgid "File Name"
 msgstr "Numele fișierului"
@@ -2178,7 +2170,7 @@ msgstr "Dacă pierdeți accesul la aplicația sau dispozitivul dvs. de autentifi
 
 #: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
-#: src/component/photo/view/cards.vue:246 src/model/file.js:205
+#: src/component/photo/view/cards.vue:247 src/model/file.js:205
 #: src/options/options.js:361
 msgid "Image"
 msgstr "Imagine"
@@ -2340,7 +2332,7 @@ msgstr "Acreditări nevalabile"
 msgid "Invalid date"
 msgstr "Dată invalidă"
 
-#: src/component/share/dialog.vue:205 src/locales.js:465
+#: src/component/share/dialog.vue:213 src/locales.js:465
 msgid "Invalid link"
 msgstr "Legătură invalidă"
 
@@ -2486,7 +2478,7 @@ msgstr "Informații juridice"
 #: src/component/lightbox/sidebar.vue:140
 #: src/component/meta/camera/dialog.vue:46
 #: src/component/photo/edit/details.vue:244
-#: src/component/photo/view/cards.vue:213
+#: src/component/photo/view/cards.vue:214
 msgid "Lens"
 msgstr "Obiectiv"
 
@@ -2535,7 +2527,7 @@ msgstr "Vizualizare listă"
 #: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
-#: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
+#: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
 msgstr "Live"
@@ -2579,11 +2571,11 @@ msgstr "Ora locală"
 #: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
-#: src/component/photo/batch-edit.vue:596
+#: src/component/photo/batch-edit.vue:597
 #: src/component/photo/edit/details.vue:452
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
-#: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
+#: src/component/photo/view/cards.vue:256 src/component/photo/view/list.vue:43
 #: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "Locație"
@@ -2858,7 +2850,7 @@ msgstr "Anul viitor"
 
 #: src/component/people/merge/dialog.vue:19
 #: src/component/photo/archive/dialog.vue:19
-#: src/component/photo/batch-edit.vue:1139
+#: src/component/photo/batch-edit.vue:1140
 #: src/component/photo/edit/info.vue:152 src/component/photo/edit/info.vue:166
 #: src/component/photo/edit/info.vue:180 src/component/photo/edit/info.vue:194
 #: src/component/photo/edit/info.vue:208
@@ -2869,7 +2861,7 @@ msgstr "Nu"
 msgid "No albums assigned"
 msgstr "Niciun album atribuit"
 
-#: src/page/albums.vue:134 src/page/albums.vue:1125
+#: src/page/albums.vue:134 src/page/albums.vue:1124
 msgid "No albums found"
 msgstr "Nu s-au găsit albume"
 
@@ -2886,7 +2878,7 @@ msgid "No data available"
 msgstr "Nu există date disponibile"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
-#: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
+#: src/component/photo/clipboard.vue:412 src/component/photo/clipboard.vue:420
 #: src/locales.js:462
 msgid "No files available for download"
 msgstr "Nu există fișiere disponibile pentru descărcare"
@@ -2899,7 +2891,7 @@ msgstr "Niciun element selectat"
 msgid "No labels assigned"
 msgstr "Nu există etichete atribuite"
 
-#: src/page/labels.vue:54 src/page/labels.vue:910
+#: src/page/labels.vue:54 src/page/labels.vue:909
 msgid "No labels found"
 msgstr "Nu s-au găsit etichete"
 
@@ -2923,8 +2915,8 @@ msgstr "Nu s-au găsit persoane"
 
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
-#: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
+#: src/page/album/photos.vue:581 src/page/library/browse.vue:31
+#: src/page/photos.vue:741 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "Nu s-au găsit imagini"
 
@@ -3071,7 +3063,7 @@ msgstr "Generarea la cerere a miniaturilor poate cauza o utilizare ridicată a p
 msgid "Once a week"
 msgstr "O dată pe săptămână"
 
-#: src/page/albums.vue:1127
+#: src/page/albums.vue:1126
 msgid "One album found"
 msgstr "Un album găsit"
 
@@ -3091,7 +3083,7 @@ msgstr "Un fișier găsit"
 msgid "One folder found"
 msgstr "Un dosar găsit"
 
-#: src/page/labels.vue:912
+#: src/page/labels.vue:911
 msgid "One label found"
 msgstr "O etichetă găsită"
 
@@ -3099,7 +3091,7 @@ msgstr "O etichetă găsită"
 msgid "One person found"
 msgstr "O persoană găsită"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:744
+#: src/page/album/photos.vue:583 src/page/photos.vue:743
 msgid "One picture found"
 msgstr "O imagine găsită"
 
@@ -3194,7 +3186,7 @@ msgstr "Pagini"
 msgid "Pagination Navigation"
 msgstr "Paginare Navigare"
 
-#: src/component/photo/batch-edit.vue:1569
+#: src/component/photo/batch-edit.vue:1570
 #: src/component/photo/edit/info.vue:201
 msgid "Panorama"
 msgstr "Panoramă"
@@ -3248,7 +3240,7 @@ msgstr "Oameni"
 msgid "People you share a link with will be able to view public contents."
 msgstr "Persoanele cu care partajați un link vor putea vizualiza conținutul public."
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
+#: src/component/photo/clipboard.vue:311 src/component/photo/toolbar.vue:574
 #: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "Șterse definitiv"
@@ -3302,8 +3294,8 @@ msgstr "Abonament PhotoPrism+"
 msgid "Photos"
 msgstr "Fotografii"
 
-#: src/component/photo/batch-edit.vue:615
-#: src/component/photo/batch-edit.vue:635
+#: src/component/photo/batch-edit.vue:616
+#: src/component/photo/batch-edit.vue:636
 msgid "Picture"
 msgstr "Imagine"
 
@@ -3445,7 +3437,7 @@ msgstr "Primare"
 
 #: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
-#: src/component/photo/batch-edit.vue:1568
+#: src/component/photo/batch-edit.vue:1569
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "Privat"
@@ -3752,7 +3744,7 @@ msgstr "Salvați"
 msgid "Save changes"
 msgstr "Salvați modificările"
 
-#: src/component/photo/batch-edit.vue:1566
+#: src/component/photo/batch-edit.vue:1567
 #: src/component/photo/edit/info.vue:187
 msgid "Scan"
 msgstr "Scanare"
@@ -3886,11 +3878,11 @@ msgstr "Selecție"
 msgid "Selection added to %s"
 msgstr "Selecție adăugată la %s"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:512
+#: src/component/photo/clipboard.vue:256 src/locales.js:512
 msgid "Selection approved"
 msgstr "Selecție aprobată"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:513
+#: src/component/photo/clipboard.vue:287 src/locales.js:513
 msgid "Selection archived"
 msgstr "Selecție arhivată"
 
@@ -3902,7 +3894,7 @@ msgstr "Selecție marcată ca fiind privată"
 msgid "Selection not found"
 msgstr "Selecția nu a fost găsită"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:514
+#: src/component/photo/clipboard.vue:326 src/locales.js:514
 msgid "Selection restored"
 msgstr "Selecție restabilită"
 
@@ -4021,6 +4013,10 @@ msgstr "Afișați titlurile"
 msgid "Show all new faces"
 msgstr "Afișați toate fețele noi"
 
+#: src/page/settings/general.vue:321
+msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
+msgstr "Afișează aplicațiile și serviciile conectate pentru încărcări și sincronizări la distanță în interfața web. Dezactivarea acestei opțiuni nu oprește procesele de sincronizare și partajare."
+
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
 msgstr "Afișați marcajele feței"
@@ -4030,48 +4026,52 @@ msgid "Show hidden"
 msgstr "Arată ascuns"
 
 #: src/page/settings/general.vue:395
-msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
-msgstr "Afișați jurnalele în interfața web pentru a monitoriza activitatea și a depana problemele."
-
-#: src/page/settings/general.vue:172
-msgid "Show smart albums that group pictures by occasion, trip, or location."
-msgstr "Afișați albume inteligente care grupează fotografiile în funcție de ocazie, călătorie sau locație."
+msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
+msgstr "Afișați jurnalele și erorile în interfața web pentru a monitoriza activitatea și a rezolva problemele."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
 msgstr "Afișați pagina Cont, astfel încât utilizatorii să își poată gestiona profilul și setările de securitate."
 
 #: src/page/settings/general.vue:82
-msgid "Show the Albums section to manually browse and organize pictures."
-msgstr "Afișează secțiunea „Albume” pentru a răsfoi și a organiza manual fotografiile."
+msgid "Show the Albums section in the navigation to manually browse and organize pictures."
+msgstr "Afișează secțiunea „Albume” în bara de navigare pentru a răsfoi și a organiza manual fotografiile."
 
 #: src/page/settings/general.vue:157
-msgid "Show the Calendar view to browse the library by year and month."
-msgstr "Afișați vizualizarea Calendar pentru a răsfoi biblioteca în funcție de an și lună."
+msgid "Show the Calendar view in the navigation to browse the library by year and month."
+msgstr "Afișați vizualizarea „Calendar” în bara de navigare pentru a răsfoi biblioteca pe ani și luni."
 
 #: src/page/settings/general.vue:97
-msgid "Show the Favorites section to quickly access your starred pictures."
-msgstr "Afișează secțiunea „Favorite” pentru a accesa rapid fotografiile pe care le-ai marcat cu steluță."
+msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
+msgstr "Afișează secțiunea „Favorite” în bara de navigare și butoanele pentru a marca imaginile ca favorite."
 
 #: src/page/settings/general.vue:112
-msgid "Show the Folders section to browse pictures by directory structure."
-msgstr "Afișează secțiunea „Dosare” pentru a răsfoi imaginile în funcție de structura de directoare."
+msgid "Show the Folders section in the navigation to browse pictures by directory structure."
+msgstr "Afișează secțiunea „Dosare” în bara de navigare pentru a răsfoi imaginile în funcție de structura directorilor."
 
 #: src/page/settings/general.vue:187
-msgid "Show the Labels section to view and manage AI-generated labels."
-msgstr "Afișați secțiunea Etichete pentru a vizualiza și gestiona etichetele generate de AI."
+msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
+msgstr "Afișează secțiunea „Etichete” în bara de navigare și etichetele în bara laterală, în fereastra de dialog „Editare” și în funcția de editare în bloc."
 
 #: src/page/settings/general.vue:365
-msgid "Show the Library section to index, manage, and monitor the media library."
-msgstr "Afișați secțiunea Bibliotecă pentru a indexa, gestiona și monitoriza biblioteca media."
+msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
+msgstr "Afișează secțiunea „Bibliotecă” în bara de navigare pentru a indexa, gestiona și monitoriza biblioteca media."
 
 #: src/page/settings/general.vue:127
-msgid "Show the Media section to browse videos, live photos, and animations."
-msgstr "Afișează secțiunea „Media” pentru a răsfoi videoclipuri, fotografii live și animații."
+msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
+msgstr "Afișează secțiunea „Media” din bara de navigare pentru a răsfoi videoclipuri, fotografii live și animații."
+
+#: src/page/settings/general.vue:172
+msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
+msgstr "Afișează vizualizarea „Momente” în bara de navigare, cu albume inteligente care grupează fotografiile în funcție de eveniment, călătorie sau locație."
+
+#: src/page/settings/general.vue:142
+msgid "Show the People section to browse and name the people recognized in your pictures."
+msgstr "Afișează secțiunea „Persoane” pentru a răsfoi și a denumi persoanele identificate în fotografiile tale."
 
 #: src/page/settings/general.vue:425
-msgid "Show the Places view with interactive maps so you can browse photos by location."
-msgstr "Afișați vizualizarea Locuri cu hărți interactive, astfel încât să puteți răsfoi fotografiile în funcție de locație."
+msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
+msgstr "Afișează vizualizarea „Locuri” în bara de navigare, locațiile pe carduri și hărțile în bara laterală și atunci când editezi fotografii."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
@@ -4129,7 +4129,7 @@ msgid "Some albums could not be created. Please edit the names and try again."
 msgstr "Unele albume nu au putut fi create. Vă rugăm să editați numele și să încercați din nou."
 
 #: src/component/file/clipboard.vue:124 src/component/label/clipboard.vue:115
-#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:348
+#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:355
 msgid "Some albums could not be updated"
 msgstr "Unele albume nu au putut fi actualizate"
 
@@ -4287,7 +4287,7 @@ msgid "Sync raw and video files"
 msgstr "Sincronizarea fișierelor raw și video"
 
 #: src/component/lightbox/sidebar.vue:98 src/component/photo/edit/info.vue:91
-#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:199
+#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:200
 #: src/component/photo/view/list.vue:37
 msgid "Taken"
 msgstr "Luat"
@@ -4450,7 +4450,7 @@ msgstr "Jeton"
 msgid "Token Limit"
 msgstr "Limita de jetoane"
 
-#: src/component/upload/dialog.vue:410
+#: src/component/upload/dialog.vue:406
 msgid "Too many files selected"
 msgstr "Prea multe fișiere selectate"
 
@@ -4503,7 +4503,7 @@ msgstr "Neautorizat"
 #: src/component/lightbox/sidebar/toolbar.vue:11
 #: src/component/meta/location/input.vue:40
 #: src/component/meta/location/input.vue:58
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 #: src/component/photo/edit/people.vue:43
 msgid "Undo"
 msgstr "Înapoi"
@@ -4641,7 +4641,7 @@ msgstr "Cale de încărcare"
 msgid "Upload YAML sidecar files"
 msgstr "Încărcați fișiere YAML sidecar"
 
-#: src/component/upload/dialog.vue:521
+#: src/component/upload/dialog.vue:517
 msgid "Upload complete"
 msgstr "Încărcare completă"
 
@@ -4649,8 +4649,8 @@ msgstr "Încărcare completă"
 msgid "Upload complete. Indexing…"
 msgstr "Încărcare completă. Se indexează…"
 
-#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:491
-#: src/component/upload/dialog.vue:538 src/locales.js:450
+#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:487
+#: src/component/upload/dialog.vue:534 src/locales.js:450
 msgid "Upload failed"
 msgstr "Încărcarea a eșuat"
 
@@ -4678,8 +4678,8 @@ msgstr "Încărcarea pe %s a eșuat"
 msgid "Uploading %{n} of %{t}…"
 msgstr "Se încarcă %{n} din %{t}…"
 
-#: src/component/upload/dialog.vue:287 src/component/upload/dialog.vue:295
-#: src/component/upload/dialog.vue:443
+#: src/component/upload/dialog.vue:283 src/component/upload/dialog.vue:291
+#: src/component/upload/dialog.vue:439
 msgid "Uploading photos…"
 msgstr "Se încarcă fotografii…"
 
@@ -4747,7 +4747,7 @@ msgstr "Utilizatori"
 
 #: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:69 src/options/options.js:385
 msgid "Vector"
 msgstr "Vector"
@@ -4776,7 +4776,7 @@ msgstr "Versiune"
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
-#: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
+#: src/component/photo/view/cards.vue:221 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
 #: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:373
 msgid "Video"
@@ -4871,7 +4871,7 @@ msgstr "Autentificare Web"
 msgid "WebDAV"
 msgstr "WebDAV"
 
-#: src/component/service/upload.vue:16 src/component/share/dialog.vue:111
+#: src/component/service/upload.vue:16 src/component/share/dialog.vue:113
 msgid "WebDAV Upload"
 msgstr "Încărcare WebDAV"
 
@@ -4909,7 +4909,7 @@ msgstr "Galben"
 
 #: src/component/confirm/dialog.vue:26 src/component/people/merge/dialog.vue:22
 #: src/component/photo/archive/dialog.vue:22
-#: src/component/photo/batch-edit.vue:1138
+#: src/component/photo/batch-edit.vue:1139
 #: src/component/photo/clipboard.vue:156 src/component/photo/edit/files.vue:197
 #: src/component/photo/edit/files.vue:229
 #: src/component/photo/edit/files.vue:237
@@ -5030,7 +5030,7 @@ msgstr "opțional"
 msgid "or"
 msgstr "sau"
 
-#: src/component/photo/clipboard.vue:360
+#: src/component/photo/clipboard.vue:367
 msgid "remove failed: unknown album"
 msgstr "eliminarea eșuată: album necunoscut"
 
@@ -5065,6 +5065,45 @@ msgstr "{0} selectat"
 #: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} din {2}"
+
+#~ msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
+#~ msgstr "Permiteți configurarea și utilizarea aplicațiilor și serviciilor conectate pentru încărcarea și sincronizarea de la distanță."
+
+#~ msgid "Allow editing of metadata such as title, description, date, and location."
+#~ msgstr "Permiteți editarea metadatelor, cum ar fi titlul, descrierea, data și locația."
+
+#~ msgid "Enable face recognition and the People view to easily find people you know."
+#~ msgstr "Activați recunoașterea facială și vizualizarea Persoane pentru a găsi cu ușurință persoanele pe care le cunoașteți."
+
+#~ msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
+#~ msgstr "Afișați jurnalele în interfața web pentru a monitoriza activitatea și a depana problemele."
+
+#~ msgid "Show smart albums that group pictures by occasion, trip, or location."
+#~ msgstr "Afișați albume inteligente care grupează fotografiile în funcție de ocazie, călătorie sau locație."
+
+#~ msgid "Show the Albums section to manually browse and organize pictures."
+#~ msgstr "Afișează secțiunea „Albume” pentru a răsfoi și a organiza manual fotografiile."
+
+#~ msgid "Show the Calendar view to browse the library by year and month."
+#~ msgstr "Afișați vizualizarea Calendar pentru a răsfoi biblioteca în funcție de an și lună."
+
+#~ msgid "Show the Favorites section to quickly access your starred pictures."
+#~ msgstr "Afișează secțiunea „Favorite” pentru a accesa rapid fotografiile pe care le-ai marcat cu steluță."
+
+#~ msgid "Show the Folders section to browse pictures by directory structure."
+#~ msgstr "Afișează secțiunea „Dosare” pentru a răsfoi imaginile în funcție de structura de directoare."
+
+#~ msgid "Show the Labels section to view and manage AI-generated labels."
+#~ msgstr "Afișați secțiunea Etichete pentru a vizualiza și gestiona etichetele generate de AI."
+
+#~ msgid "Show the Library section to index, manage, and monitor the media library."
+#~ msgstr "Afișați secțiunea Bibliotecă pentru a indexa, gestiona și monitoriza biblioteca media."
+
+#~ msgid "Show the Media section to browse videos, live photos, and animations."
+#~ msgstr "Afișează secțiunea „Media” pentru a răsfoi videoclipuri, fotografii live și animații."
+
+#~ msgid "Show the Places view with interactive maps so you can browse photos by location."
+#~ msgstr "Afișați vizualizarea Locuri cu hărți interactive, astfel încât să puteți răsfoi fotografiile în funcție de locație."
 
 #~ msgid "Search and view your photos"
 #~ msgstr "Căutați și vizualizați fotografiile dvs."

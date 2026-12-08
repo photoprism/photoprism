@@ -15,5 +15,10 @@ func deniedPhotoState(sess *entity.Session, resource acl.Resource, private, arch
 
 	return private && sess.Denies(resource, acl.AccessPrivate) ||
 		(archived || review) && sess.Denies(resource, acl.ActionDelete) ||
-		hidden && sess.Denies(acl.ResourceFiles, acl.AccessAll)
+		hidden && !SessionSeesHidden(sess)
+}
+
+// SessionSeesHidden reports whether the session may see hidden pictures, i.e. those without a valid primary file.
+func SessionSeesHidden(sess *entity.Session) bool {
+	return sess == nil || !sess.Denies(acl.ResourceFiles, acl.AccessAll)
 }

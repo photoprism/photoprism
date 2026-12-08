@@ -100,7 +100,8 @@ func SaveConfigOptions(router *gin.RouterGroup) {
 			return
 		}
 
-		// Set restart flag.
+		// Set the restart flag even for an empty patch, so that admins can restart
+		// from the web UI without access to the server.
 		mutex.Restart.Store(true)
 
 		// Update package defaults.

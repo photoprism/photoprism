@@ -102,7 +102,7 @@
             </button>
 
             <button
-              v-if="!isSharedView"
+              v-if="!isSharedView && featFavorites"
               class="input-favorite"
               @touchstart.stop="input.touchStart($event, index)"
               @touchend.stop="toggleLike($event, index)"
@@ -174,6 +174,7 @@ export default {
       showTitles,
       showCaptions,
       hidePrivate: this.$config.getSettings().features.private,
+      featFavorites: settings.features.favorites,
       firstVisibleElementIndex: 0,
       lastVisibleElementIndex: 0,
       visibleElementIndices: new Set(),

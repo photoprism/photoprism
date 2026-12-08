@@ -1,6 +1,7 @@
 package thumb
 
 import (
+	"errors"
 	"fmt"
 	"image"
 	"image/draw"
@@ -64,6 +65,8 @@ func encodeImageFile(file *os.File, img image.Image, fileName string, quality Qu
 	switch fs.FileType(fileName) {
 	case fs.ImagePng:
 		return encodePNG(file, img)
+	case fs.ImageWebp:
+		return errors.New("thumb: webp encoding requires libvips")
 	default:
 		return encodeJPEG(file, img, quality)
 	}

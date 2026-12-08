@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-06 13:09+0000\n"
+"PO-Revision-Date: 2026-12-08 15:36+0000\n"
 "Last-Translator: \n"
 "Language-Team: Portuguese <https://translate.photoprism.app/projects/photoprism/frontend/pt/>\n"
 "Language: pt\n"
@@ -50,7 +50,7 @@ msgstr "%{n} GB de %{q} GB utilizados"
 msgid "%{n} Selected"
 msgstr "%{n} selecionados"
 
-#: src/page/albums.vue:1129
+#: src/page/albums.vue:1128
 msgid "%{n} albums found"
 msgstr "%{n} álbuns encontrados"
 
@@ -58,7 +58,7 @@ msgstr "%{n} álbuns encontrados"
 msgid "%{n} folders found"
 msgstr "%{n} pastas encontradas"
 
-#: src/page/labels.vue:914
+#: src/page/labels.vue:913
 msgid "%{n} labels found"
 msgstr "%{n} etiquetas encontradas"
 
@@ -66,8 +66,8 @@ msgstr "%{n} etiquetas encontradas"
 msgid "%{n} people found"
 msgstr "%{n} pessoas encontradas"
 
-#: src/page/album/photos.vue:395 src/page/album/photos.vue:586
-#: src/page/photos.vue:528 src/page/photos.vue:746
+#: src/page/album/photos.vue:395 src/page/album/photos.vue:585
+#: src/page/photos.vue:528 src/page/photos.vue:745
 msgid "%{n} pictures found"
 msgstr "%{n} fotos encontradas"
 
@@ -400,11 +400,11 @@ msgstr "Cópias de segurança de álbuns"
 msgid "Album contents cloned"
 msgstr "Conteúdo do álbum copiado"
 
-#: src/locales.js:477 src/page/albums.vue:1225
+#: src/locales.js:477 src/page/albums.vue:1224
 msgid "Album created"
 msgstr "Álbum criado"
 
-#: src/page/album/photos.vue:687
+#: src/page/album/photos.vue:686
 msgid "Album deleted"
 msgstr "Álbum eliminado"
 
@@ -493,13 +493,9 @@ msgstr "Permitir"
 msgid "Allow Page Zoom"
 msgstr "Permitir o zoom na página"
 
-#: src/page/settings/general.vue:321
-msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
-msgstr "Permite a configuração e utilização de aplicações e serviços ligados para carregamentos e sincronização remotos."
-
 #: src/page/settings/general.vue:276
-msgid "Allow editing of metadata such as title, description, date, and location."
-msgstr "Permite a edição de metadados como o título, a descrição, a data e a localização."
+msgid "Allow editing of picture details such as title, description, date, and location."
+msgstr "Permite editar os detalhes da imagem, como título, descrição, data e localização."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -533,7 +529,7 @@ msgstr "Permite que os utilizadores carreguem novas fotografias e vídeos atrav�
 msgid "Allow zooming with pinch gestures on mobile devices."
 msgstr "Permite o zoom com gestos de pinça em dispositivos móveis."
 
-#: src/component/share/dialog.vue:106
+#: src/component/share/dialog.vue:107
 msgid "Alternatively, you can upload files directly to WebDAV servers like Nextcloud."
 msgstr "Como alternativa, pode enviar arquivos diretamente para servidores WebDAV, como Nextcloud."
 
@@ -551,7 +547,7 @@ msgstr "Altitude (m)"
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
-#: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
+#: src/component/photo/view/cards.vue:231 src/component/photo/view/list.vue:82
 #: src/component/photo/view/mosaic.vue:68 src/options/options.js:381
 msgid "Animated"
 msgstr "Animado"
@@ -579,7 +575,7 @@ msgstr "Aplicações"
 
 #: src/component/photo/clipboard.vue:36
 #: src/component/photo/edit/details.vue:396
-#: src/component/photo/view/cards.vue:177
+#: src/component/photo/view/cards.vue:178
 msgid "Approve"
 msgstr "Aprovar"
 
@@ -599,7 +595,7 @@ msgid "Archive"
 msgstr "Arquivo"
 
 #: src/component/lightbox.vue:1779 src/component/photo/clipboard.vue:108
-#: src/component/photo/view/cards.vue:165
+#: src/component/photo/view/cards.vue:166
 msgctxt "Verb"
 msgid "Archive"
 msgstr "Arquivo"
@@ -793,7 +789,7 @@ msgstr "Calendário"
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
 #: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
-#: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
+#: src/component/photo/view/cards.vue:205 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "Câmera"
 
@@ -814,7 +810,7 @@ msgid "Can't load more, limit reached"
 msgstr "Não é possível carregar mais, limite alcançado"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/albums.vue:1234 src/page/albums.vue:1250 src/page/labels.vue:615
 #: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
@@ -862,7 +858,7 @@ msgstr "Não é possível copiar para a área de transferência"
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
 #: src/component/photo/edit/details.vue:31
-#: src/component/photo/view/cards.vue:194
+#: src/component/photo/view/cards.vue:195
 msgid "Caption"
 msgstr "Legenda"
 
@@ -915,7 +911,7 @@ msgstr "Mudar marcação como privado"
 #: src/component/label/edit/dialog.vue:109
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
-#: src/component/photo/batch-edit.vue:1471
+#: src/component/photo/batch-edit.vue:1472
 #: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
@@ -931,10 +927,10 @@ msgstr "As mudanças não foram salvas"
 #: src/component/user/edit/dialog.vue:459
 #: src/component/album/edit/dialog.vue:177
 #: src/component/label/edit/dialog.vue:115 src/component/lightbox.vue:3278
-#: src/component/photo/batch-edit.vue:1503
+#: src/component/photo/batch-edit.vue:1504
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
-#: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
+#: src/component/share/dialog.vue:222 src/component/share/dialog.vue:241
+#: src/locales.js:476 src/page/albums.vue:1227 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -967,7 +963,7 @@ msgstr "Limpeza"
 
 #: src/component/meta/location/input.vue:49
 #: src/component/meta/location/input.vue:67
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 msgid "Clear"
 msgstr "Limpa"
 
@@ -1013,7 +1009,7 @@ msgstr "Clientes"
 #: src/component/settings/passcode.vue:67
 #: src/component/settings/passcode.vue:204
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
-#: src/component/share/dialog.vue:114 src/component/update.vue:25
+#: src/component/share/dialog.vue:116 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:120
 #: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
@@ -1415,7 +1411,7 @@ msgstr "Desactiva os mapas mundiais interactivos e a geocodificação inversa."
 msgid "Disable the Model Context Protocol (MCP) API endpoint for AI agent integrations."
 msgstr "Desative o endpoint da API do Protocolo de Contexto do Modelo (MCP) para integrações de agentes de IA."
 
-#: src/component/photo/clipboard.vue:440
+#: src/component/photo/clipboard.vue:447
 msgid "Disabled"
 msgstr "Desativado"
 
@@ -1485,7 +1481,7 @@ msgstr "Apresenta os títulos das imagens nos resultados da pesquisa."
 
 #: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
 #: src/options/options.js:389
 msgid "Document"
@@ -1542,9 +1538,9 @@ msgstr "A transferência começa após a transcodificação."
 #: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:234
 #: src/component/file/clipboard.vue:138 src/component/label/clipboard.vue:149
 #: src/component/lightbox.vue:3372 src/component/people/clipboard.vue:125
-#: src/component/photo/clipboard.vue:403 src/component/photo/clipboard.vue:421
+#: src/component/photo/clipboard.vue:410 src/component/photo/clipboard.vue:428
 #: src/component/photo/edit/files.vue:531
-#: src/component/photo/view/cards.vue:449 src/component/photo/view/list.vue:284
+#: src/component/photo/view/cards.vue:454 src/component/photo/view/list.vue:285
 #: src/page/library/browse.vue:237
 msgid "Downloading…"
 msgstr "Descarregando…"
@@ -1612,7 +1608,7 @@ msgstr "Editar cliente"
 msgid "Edit Photo"
 msgstr "Editar Foto"
 
-#: src/component/photo/batch-edit.vue:650
+#: src/component/photo/batch-edit.vue:651
 msgid "Edit Photos (%{n})"
 msgstr "Editar fotografias (%{n})"
 
@@ -1643,10 +1639,6 @@ msgstr "Ativa o modo de depuração para apresentar registos adicionais e ajudar
 #: src/page/settings/general.vue:231
 msgid "Enable downloading of original and sidecar files from the web interface."
 msgstr "Permite a transferência de ficheiros originais e sidecar a partir da interface Web."
-
-#: src/page/settings/general.vue:142
-msgid "Enable face recognition and the People view to easily find people you know."
-msgstr "Ativa o reconhecimento facial e a vista Pessoas para encontrar facilmente pessoas que conheces."
 
 #: src/page/settings/advanced.vue:47
 msgid "Enable new features that may be incomplete or unstable."
@@ -1745,7 +1737,7 @@ msgstr "Funcionalidades experimentais"
 #: src/page/admin/sessions.vue:205 src/page/admin/sessions.vue:301
 #: src/page/admin/sessions.vue:299 src/component/service/edit.vue:69
 #: src/component/settings/apps.vue:144 src/component/settings/apps.vue:302
-#: src/component/share/dialog.vue:177
+#: src/component/share/dialog.vue:185
 msgid "Expires"
 msgstr "Expira"
 
@@ -1806,7 +1798,7 @@ msgstr "Falha ao criar arquivo, por favor cheque as permissões"
 msgid "Failed creating folder, please check permissions"
 msgstr "Falha ao criar pasta, por favor cheque as permissões"
 
-#: src/component/share/dialog.vue:224
+#: src/component/share/dialog.vue:232
 msgid "Failed removing link"
 msgstr "Falha ao remover o link"
 
@@ -1850,7 +1842,7 @@ msgstr "Não foi possível reiniciar o servidor"
 #: src/component/lightbox/sidebar.vue:2168
 #: src/component/lightbox/sidebar.vue:2191
 #: src/component/lightbox/sidebar.vue:2221
-#: src/component/photo/batch-edit.vue:1510
+#: src/component/photo/batch-edit.vue:1511
 msgid "Failed to save changes"
 msgstr "Falha ao guardar as alterações"
 
@@ -1862,7 +1854,7 @@ msgstr "Não conseguiste salvar a face do marcador"
 msgid "Failed to save name"
 msgstr "Falha ao guardar o nome"
 
-#: src/component/share/dialog.vue:198
+#: src/component/share/dialog.vue:206
 msgid "Failed updating link"
 msgstr "Falha ao atualizar o link"
 
@@ -1882,7 +1874,7 @@ msgstr "Rápido"
 #: src/component/album/edit/dialog.vue:77
 #: src/component/label/edit/dialog.vue:37
 #: src/component/people/edit/dialog.vue:52
-#: src/component/photo/batch-edit.vue:1567
+#: src/component/photo/batch-edit.vue:1568
 #: src/component/photo/edit/info.vue:159
 msgid "Favorite"
 msgstr "Favorito"
@@ -1921,8 +1913,8 @@ msgstr "Explorador de Arquivos"
 msgid "File Conversion"
 msgstr "Conversão de arquivo"
 
-#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
-#: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:622
+#: src/component/photo/batch-edit.vue:642 src/component/photo/view/list.vue:34
 #: src/options/options.js:533
 msgid "File Name"
 msgstr "Nome do arquivo"
@@ -2178,7 +2170,7 @@ msgstr "Se você perder o acesso ao seu aplicativo ou dispositivo autenticador, 
 
 #: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
-#: src/component/photo/view/cards.vue:246 src/model/file.js:205
+#: src/component/photo/view/cards.vue:247 src/model/file.js:205
 #: src/options/options.js:361
 msgid "Image"
 msgstr "Imagem"
@@ -2340,7 +2332,7 @@ msgstr "Credenciais inválidas"
 msgid "Invalid date"
 msgstr "Data inválida"
 
-#: src/component/share/dialog.vue:205 src/locales.js:465
+#: src/component/share/dialog.vue:213 src/locales.js:465
 msgid "Invalid link"
 msgstr "Link inválido"
 
@@ -2486,7 +2478,7 @@ msgstr "Informações legais"
 #: src/component/lightbox/sidebar.vue:140
 #: src/component/meta/camera/dialog.vue:46
 #: src/component/photo/edit/details.vue:244
-#: src/component/photo/view/cards.vue:213
+#: src/component/photo/view/cards.vue:214
 msgid "Lens"
 msgstr "Lente"
 
@@ -2535,7 +2527,7 @@ msgstr "Ver lista"
 #: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
-#: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
+#: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
 msgstr "Ao vivo"
@@ -2579,11 +2571,11 @@ msgstr "Hora Local"
 #: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
-#: src/component/photo/batch-edit.vue:596
+#: src/component/photo/batch-edit.vue:597
 #: src/component/photo/edit/details.vue:452
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
-#: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
+#: src/component/photo/view/cards.vue:256 src/component/photo/view/list.vue:43
 #: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "Localização"
@@ -2858,7 +2850,7 @@ msgstr "No próximo ano"
 
 #: src/component/people/merge/dialog.vue:19
 #: src/component/photo/archive/dialog.vue:19
-#: src/component/photo/batch-edit.vue:1139
+#: src/component/photo/batch-edit.vue:1140
 #: src/component/photo/edit/info.vue:152 src/component/photo/edit/info.vue:166
 #: src/component/photo/edit/info.vue:180 src/component/photo/edit/info.vue:194
 #: src/component/photo/edit/info.vue:208
@@ -2869,7 +2861,7 @@ msgstr "Não"
 msgid "No albums assigned"
 msgstr "Não há álbuns atribuídos"
 
-#: src/page/albums.vue:134 src/page/albums.vue:1125
+#: src/page/albums.vue:134 src/page/albums.vue:1124
 msgid "No albums found"
 msgstr "Nenhum álbum encontrado"
 
@@ -2886,7 +2878,7 @@ msgid "No data available"
 msgstr "Não existem dados disponíveis"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
-#: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
+#: src/component/photo/clipboard.vue:412 src/component/photo/clipboard.vue:420
 #: src/locales.js:462
 msgid "No files available for download"
 msgstr "Sem arquivos disponíveis para baixar"
@@ -2899,7 +2891,7 @@ msgstr "Sem itens selecionados"
 msgid "No labels assigned"
 msgstr "Não há etiquetas atribuídas"
 
-#: src/page/labels.vue:54 src/page/labels.vue:910
+#: src/page/labels.vue:54 src/page/labels.vue:909
 msgid "No labels found"
 msgstr "Nenhuma etiqueta encontrada"
 
@@ -2923,8 +2915,8 @@ msgstr "Nenhuma pessoa encontrada"
 
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
-#: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
+#: src/page/album/photos.vue:581 src/page/library/browse.vue:31
+#: src/page/photos.vue:741 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "Nenhuma foto encontrada"
 
@@ -3071,7 +3063,7 @@ msgstr "A geração de miniaturas a pedido pode causar uma utilização elevada 
 msgid "Once a week"
 msgstr "Uma vez por semana"
 
-#: src/page/albums.vue:1127
+#: src/page/albums.vue:1126
 msgid "One album found"
 msgstr "Um álbum encontrado"
 
@@ -3091,7 +3083,7 @@ msgstr "Um ficheiro encontrado"
 msgid "One folder found"
 msgstr "Uma pasta encontrada"
 
-#: src/page/labels.vue:912
+#: src/page/labels.vue:911
 msgid "One label found"
 msgstr "Um rótulo encontrado"
 
@@ -3099,7 +3091,7 @@ msgstr "Um rótulo encontrado"
 msgid "One person found"
 msgstr "Uma pessoa encontrada"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:744
+#: src/page/album/photos.vue:583 src/page/photos.vue:743
 msgid "One picture found"
 msgstr "Uma foto encontrada"
 
@@ -3194,7 +3186,7 @@ msgstr "Páginas"
 msgid "Pagination Navigation"
 msgstr "Navegação de paginação"
 
-#: src/component/photo/batch-edit.vue:1569
+#: src/component/photo/batch-edit.vue:1570
 #: src/component/photo/edit/info.vue:201
 msgid "Panorama"
 msgstr "Panorama"
@@ -3248,7 +3240,7 @@ msgstr "Pessoas"
 msgid "People you share a link with will be able to view public contents."
 msgstr "Pessoas com as quais partilha um link poderão ver os conteúdos públicos."
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
+#: src/component/photo/clipboard.vue:311 src/component/photo/toolbar.vue:574
 #: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "Permanentemente excluídas"
@@ -3302,8 +3294,8 @@ msgstr "Associação PhotoPrism+"
 msgid "Photos"
 msgstr "Fotos"
 
-#: src/component/photo/batch-edit.vue:615
-#: src/component/photo/batch-edit.vue:635
+#: src/component/photo/batch-edit.vue:616
+#: src/component/photo/batch-edit.vue:636
 msgid "Picture"
 msgstr "Imagem"
 
@@ -3445,7 +3437,7 @@ msgstr "Primário"
 
 #: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
-#: src/component/photo/batch-edit.vue:1568
+#: src/component/photo/batch-edit.vue:1569
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "Privado"
@@ -3752,7 +3744,7 @@ msgstr "Guardar"
 msgid "Save changes"
 msgstr "Guardar alterações"
 
-#: src/component/photo/batch-edit.vue:1566
+#: src/component/photo/batch-edit.vue:1567
 #: src/component/photo/edit/info.vue:187
 msgid "Scan"
 msgstr "Pesquisar"
@@ -3886,11 +3878,11 @@ msgstr "Seleção"
 msgid "Selection added to %s"
 msgstr "Seleção adicionada a %s"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:512
+#: src/component/photo/clipboard.vue:256 src/locales.js:512
 msgid "Selection approved"
 msgstr "Seleção aprovada"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:513
+#: src/component/photo/clipboard.vue:287 src/locales.js:513
 msgid "Selection archived"
 msgstr "Seleção arquivada"
 
@@ -3902,7 +3894,7 @@ msgstr "Seleção marcada como privada"
 msgid "Selection not found"
 msgstr "Seleção não encontrada"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:514
+#: src/component/photo/clipboard.vue:326 src/locales.js:514
 msgid "Selection restored"
 msgstr "Seleção restaurada"
 
@@ -4021,6 +4013,10 @@ msgstr "Mostra os títulos"
 msgid "Show all new faces"
 msgstr "Mostrar todos os rostos novos"
 
+#: src/page/settings/general.vue:321
+msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
+msgstr "Mostra as aplicações e serviços ligados para uploads e sincronizações remotas na interface web. Desativar esta opção não interrompe as tarefas de sincronização e partilha."
+
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
 msgstr "Mostra os marcadores de rosto"
@@ -4030,48 +4026,52 @@ msgid "Show hidden"
 msgstr "Mostrar oculto"
 
 #: src/page/settings/general.vue:395
-msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
-msgstr "Mostra os registos na interface Web para monitorizar a atividade e resolver problemas."
-
-#: src/page/settings/general.vue:172
-msgid "Show smart albums that group pictures by occasion, trip, or location."
-msgstr "Mostra álbuns inteligentes que agrupam fotografias por ocasião, viagem ou localização."
+msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
+msgstr "Mostra os registos e os erros na interface web para monitorizar a atividade e resolver problemas."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
 msgstr "Mostra a página Conta para que os utilizadores possam gerir o seu perfil e as definições de segurança."
 
 #: src/page/settings/general.vue:82
-msgid "Show the Albums section to manually browse and organize pictures."
-msgstr "Mostra a secção «Álbuns» para percorreres e organizares manualmente as fotos."
+msgid "Show the Albums section in the navigation to manually browse and organize pictures."
+msgstr "Mostra a secção «Álbuns» na barra de navegação para percorrer e organizar manualmente as fotos."
 
 #: src/page/settings/general.vue:157
-msgid "Show the Calendar view to browse the library by year and month."
-msgstr "Mostra a vista Calendário para navegar na biblioteca por ano e mês."
+msgid "Show the Calendar view in the navigation to browse the library by year and month."
+msgstr "Mostra a vista «Calendário» na barra de navegação para percorrer a biblioteca por ano e mês."
 
 #: src/page/settings/general.vue:97
-msgid "Show the Favorites section to quickly access your starred pictures."
-msgstr "Mostra a secção «Favoritos» para acederes rapidamente às tuas fotos marcadas com estrela."
+msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
+msgstr "Mostra a secção «Favoritos» na barra de navegação e os botões para marcar imagens como favoritas."
 
 #: src/page/settings/general.vue:112
-msgid "Show the Folders section to browse pictures by directory structure."
-msgstr "Mostra a secção «Pastas» para percorrer as imagens pela estrutura de diretórios."
+msgid "Show the Folders section in the navigation to browse pictures by directory structure."
+msgstr "Mostra a secção «Pastas» na barra de navegação para percorrer as imagens pela estrutura de diretórios."
 
 #: src/page/settings/general.vue:187
-msgid "Show the Labels section to view and manage AI-generated labels."
-msgstr "Mostra a secção Etiquetas para ver e gerir as etiquetas geradas pela IA."
+msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
+msgstr "Mostra a secção «Etiquetas» na navegação e as etiquetas na barra lateral, na caixa de diálogo «Editar» e na edição em lote."
 
 #: src/page/settings/general.vue:365
-msgid "Show the Library section to index, manage, and monitor the media library."
-msgstr "Mostra a secção Biblioteca para indexar, gerir e monitorizar a biblioteca multimédia."
+msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
+msgstr "Mostra a secção «Biblioteca» na barra de navegação para indexar, gerir e monitorizar a biblioteca multimédia."
 
 #: src/page/settings/general.vue:127
-msgid "Show the Media section to browse videos, live photos, and animations."
-msgstr "Abre a secção «Multimédia» para veres vídeos, fotos em movimento e animações."
+msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
+msgstr "Mostra a secção «Multimédia» na barra de navegação para veres vídeos, fotos em movimento e animações."
+
+#: src/page/settings/general.vue:172
+msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
+msgstr "Mostra a vista «Momentos» na barra de navegação, com álbuns inteligentes que agrupam as fotos por ocasião, viagem ou localização."
+
+#: src/page/settings/general.vue:142
+msgid "Show the People section to browse and name the people recognized in your pictures."
+msgstr "Abre a secção «Pessoas» para veres e dares um nome às pessoas que aparecem nas tuas fotos."
 
 #: src/page/settings/general.vue:425
-msgid "Show the Places view with interactive maps so you can browse photos by location."
-msgstr "Mostra a vista de Locais com mapas interactivos para que possas procurar fotografias por localização."
+msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
+msgstr "Mostra a vista «Locais» na navegação, as localizações nos cartões e os mapas na barra lateral e quando editas fotos."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
@@ -4129,7 +4129,7 @@ msgid "Some albums could not be created. Please edit the names and try again."
 msgstr "Não foi possível criar alguns álbuns. Edita os nomes e tenta novamente."
 
 #: src/component/file/clipboard.vue:124 src/component/label/clipboard.vue:115
-#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:348
+#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:355
 msgid "Some albums could not be updated"
 msgstr "Alguns álbuns não puderam ser actualizados"
 
@@ -4287,7 +4287,7 @@ msgid "Sync raw and video files"
 msgstr "Sincronizar ficheiros RAW e vídeos"
 
 #: src/component/lightbox/sidebar.vue:98 src/component/photo/edit/info.vue:91
-#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:199
+#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:200
 #: src/component/photo/view/list.vue:37
 msgid "Taken"
 msgstr "Tirado"
@@ -4450,7 +4450,7 @@ msgstr "Token"
 msgid "Token Limit"
 msgstr "Limite de tokens"
 
-#: src/component/upload/dialog.vue:410
+#: src/component/upload/dialog.vue:406
 msgid "Too many files selected"
 msgstr "Demasiados ficheiros seleccionados"
 
@@ -4503,7 +4503,7 @@ msgstr "Não autorizado"
 #: src/component/lightbox/sidebar/toolbar.vue:11
 #: src/component/meta/location/input.vue:40
 #: src/component/meta/location/input.vue:58
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 #: src/component/photo/edit/people.vue:43
 msgid "Undo"
 msgstr "Desfazer"
@@ -4641,7 +4641,7 @@ msgstr "Carregar Caminho"
 msgid "Upload YAML sidecar files"
 msgstr "Carregar arquivos YAML auxiliares"
 
-#: src/component/upload/dialog.vue:521
+#: src/component/upload/dialog.vue:517
 msgid "Upload complete"
 msgstr "Envio finalizado"
 
@@ -4649,8 +4649,8 @@ msgstr "Envio finalizado"
 msgid "Upload complete. Indexing…"
 msgstr "Envio finalizado. Indexando…"
 
-#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:491
-#: src/component/upload/dialog.vue:538 src/locales.js:450
+#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:487
+#: src/component/upload/dialog.vue:534 src/locales.js:450
 msgid "Upload failed"
 msgstr "Envio falhou"
 
@@ -4678,8 +4678,8 @@ msgstr "O envio para %s falhou"
 msgid "Uploading %{n} of %{t}…"
 msgstr "Enviando %{n} de %{t}…"
 
-#: src/component/upload/dialog.vue:287 src/component/upload/dialog.vue:295
-#: src/component/upload/dialog.vue:443
+#: src/component/upload/dialog.vue:283 src/component/upload/dialog.vue:291
+#: src/component/upload/dialog.vue:439
 msgid "Uploading photos…"
 msgstr "Enviando fotos…"
 
@@ -4747,7 +4747,7 @@ msgstr "Usuários"
 
 #: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:69 src/options/options.js:385
 msgid "Vector"
 msgstr "Vetor"
@@ -4776,7 +4776,7 @@ msgstr "Versão"
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
-#: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
+#: src/component/photo/view/cards.vue:221 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
 #: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:373
 msgid "Video"
@@ -4871,7 +4871,7 @@ msgstr "Login na Web"
 msgid "WebDAV"
 msgstr "WebDAV"
 
-#: src/component/service/upload.vue:16 src/component/share/dialog.vue:111
+#: src/component/service/upload.vue:16 src/component/share/dialog.vue:113
 msgid "WebDAV Upload"
 msgstr "Envio WebDAV"
 
@@ -4909,7 +4909,7 @@ msgstr "Amarelo"
 
 #: src/component/confirm/dialog.vue:26 src/component/people/merge/dialog.vue:22
 #: src/component/photo/archive/dialog.vue:22
-#: src/component/photo/batch-edit.vue:1138
+#: src/component/photo/batch-edit.vue:1139
 #: src/component/photo/clipboard.vue:156 src/component/photo/edit/files.vue:197
 #: src/component/photo/edit/files.vue:229
 #: src/component/photo/edit/files.vue:237
@@ -5030,7 +5030,7 @@ msgstr "opcional"
 msgid "or"
 msgstr "ou"
 
-#: src/component/photo/clipboard.vue:360
+#: src/component/photo/clipboard.vue:367
 msgid "remove failed: unknown album"
 msgstr "remoção falhou: álbum desconhecido"
 
@@ -5065,6 +5065,45 @@ msgstr "{0} selecionado"
 #: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} de {2}"
+
+#~ msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
+#~ msgstr "Permite a configuração e utilização de aplicações e serviços ligados para carregamentos e sincronização remotos."
+
+#~ msgid "Allow editing of metadata such as title, description, date, and location."
+#~ msgstr "Permite a edição de metadados como o título, a descrição, a data e a localização."
+
+#~ msgid "Enable face recognition and the People view to easily find people you know."
+#~ msgstr "Ativa o reconhecimento facial e a vista Pessoas para encontrar facilmente pessoas que conheces."
+
+#~ msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
+#~ msgstr "Mostra os registos na interface Web para monitorizar a atividade e resolver problemas."
+
+#~ msgid "Show smart albums that group pictures by occasion, trip, or location."
+#~ msgstr "Mostra álbuns inteligentes que agrupam fotografias por ocasião, viagem ou localização."
+
+#~ msgid "Show the Albums section to manually browse and organize pictures."
+#~ msgstr "Mostra a secção «Álbuns» para percorreres e organizares manualmente as fotos."
+
+#~ msgid "Show the Calendar view to browse the library by year and month."
+#~ msgstr "Mostra a vista Calendário para navegar na biblioteca por ano e mês."
+
+#~ msgid "Show the Favorites section to quickly access your starred pictures."
+#~ msgstr "Mostra a secção «Favoritos» para acederes rapidamente às tuas fotos marcadas com estrela."
+
+#~ msgid "Show the Folders section to browse pictures by directory structure."
+#~ msgstr "Mostra a secção «Pastas» para percorrer as imagens pela estrutura de diretórios."
+
+#~ msgid "Show the Labels section to view and manage AI-generated labels."
+#~ msgstr "Mostra a secção Etiquetas para ver e gerir as etiquetas geradas pela IA."
+
+#~ msgid "Show the Library section to index, manage, and monitor the media library."
+#~ msgstr "Mostra a secção Biblioteca para indexar, gerir e monitorizar a biblioteca multimédia."
+
+#~ msgid "Show the Media section to browse videos, live photos, and animations."
+#~ msgstr "Abre a secção «Multimédia» para veres vídeos, fotos em movimento e animações."
+
+#~ msgid "Show the Places view with interactive maps so you can browse photos by location."
+#~ msgstr "Mostra a vista de Locais com mapas interactivos para que possas procurar fotografias por localização."
 
 #~ msgid "Search and view your photos"
 #~ msgstr "Pesquisar e ver as tuas fotos"

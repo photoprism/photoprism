@@ -12,7 +12,9 @@ import (
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/i18n"
 )
@@ -100,6 +102,20 @@ func TestGetPhoto(t *testing.T) {
 }
 
 func TestUpdatePhoto(t *testing.T) {
+	t.Run("EditDisabled", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		UpdatePhoto(router)
+		setFeatures(t, func(f *customize.FeatureSettings) { f.Edit = false })
+
+		before, err := query.PhotoByUID("ps6sg6be2lvl0y13")
+		require.NoError(t, err)
+		r := PerformRequestWithBody(app, http.MethodPut, "/api/v1/photos/ps6sg6be2lvl0y13", `{"Title": "Edit Disabled"}`)
+		assert.Equal(t, http.StatusForbidden, r.Code)
+		assert.Equal(t, i18n.Msg(i18n.ErrFeatureDisabled), gjson.Get(r.Body.String(), "error").String())
+		after, err := query.PhotoByUID("ps6sg6be2lvl0y13")
+		require.NoError(t, err)
+		assert.Equal(t, before.PhotoTitle, after.PhotoTitle)
+	})
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		UpdatePhoto(router)

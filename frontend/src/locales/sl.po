@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-06 13:09+0000\n"
+"PO-Revision-Date: 2026-12-08 15:36+0000\n"
 "Last-Translator: \n"
 "Language: sl\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -47,7 +47,7 @@ msgstr "%{n} GB od %{q} GB uporabljenih"
 msgid "%{n} Selected"
 msgstr "Izbrano: %{n}"
 
-#: src/page/albums.vue:1129
+#: src/page/albums.vue:1128
 msgid "%{n} albums found"
 msgstr "%{n} najdenih albumov"
 
@@ -55,7 +55,7 @@ msgstr "%{n} najdenih albumov"
 msgid "%{n} folders found"
 msgstr "%{n} najdenih map"
 
-#: src/page/labels.vue:914
+#: src/page/labels.vue:913
 msgid "%{n} labels found"
 msgstr "%{n} najdenih značk"
 
@@ -63,8 +63,8 @@ msgstr "%{n} najdenih značk"
 msgid "%{n} people found"
 msgstr "%{n} najdenih oseb"
 
-#: src/page/album/photos.vue:395 src/page/album/photos.vue:586
-#: src/page/photos.vue:528 src/page/photos.vue:746
+#: src/page/album/photos.vue:395 src/page/album/photos.vue:585
+#: src/page/photos.vue:528 src/page/photos.vue:745
 msgid "%{n} pictures found"
 msgstr "%{n} najdenih slik"
 
@@ -397,11 +397,11 @@ msgstr "Varnostne kopije albumov"
 msgid "Album contents cloned"
 msgstr "Vsebina albuma klonirana"
 
-#: src/locales.js:477 src/page/albums.vue:1225
+#: src/locales.js:477 src/page/albums.vue:1224
 msgid "Album created"
 msgstr "Ustvarjen album"
 
-#: src/page/album/photos.vue:687
+#: src/page/album/photos.vue:686
 msgid "Album deleted"
 msgstr "Izbrisan album"
 
@@ -490,13 +490,9 @@ msgstr "Dovoli"
 msgid "Allow Page Zoom"
 msgstr "Omogoči povečavo strani"
 
-#: src/page/settings/general.vue:321
-msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
-msgstr "Omogočite konfiguracijo in uporabo povezanih aplikacij in storitev za oddaljeno nalaganje in sinhronizacijo."
-
 #: src/page/settings/general.vue:276
-msgid "Allow editing of metadata such as title, description, date, and location."
-msgstr "Omogočite urejanje metapodatkov, kot so naslov, opis, datum in lokacija."
+msgid "Allow editing of picture details such as title, description, date, and location."
+msgstr "Omogoči urejanje podrobnosti o sliki, kot so naslov, opis, datum in lokacija."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -530,7 +526,7 @@ msgstr "Uporabnikom omogočite nalaganje novih fotografij in videoposnetkov prek
 msgid "Allow zooming with pinch gestures on mobile devices."
 msgstr "Omogoči povečanje s kretnjami stiskanja na mobilnih napravah."
 
-#: src/component/share/dialog.vue:106
+#: src/component/share/dialog.vue:107
 msgid "Alternatively, you can upload files directly to WebDAV servers like Nextcloud."
 msgstr "Datoteke lahko prenesete tudi neposredno v strežnike WebDAV, kot je Nextcloud."
 
@@ -548,7 +544,7 @@ msgstr "Nadmorska višina (m)"
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
-#: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
+#: src/component/photo/view/cards.vue:231 src/component/photo/view/list.vue:82
 #: src/component/photo/view/mosaic.vue:68 src/options/options.js:381
 msgid "Animated"
 msgstr "Animirani"
@@ -576,7 +572,7 @@ msgstr "Aplikacije"
 
 #: src/component/photo/clipboard.vue:36
 #: src/component/photo/edit/details.vue:396
-#: src/component/photo/view/cards.vue:177
+#: src/component/photo/view/cards.vue:178
 msgid "Approve"
 msgstr "Potrdi"
 
@@ -596,7 +592,7 @@ msgid "Archive"
 msgstr "Arhiv"
 
 #: src/component/lightbox.vue:1779 src/component/photo/clipboard.vue:108
-#: src/component/photo/view/cards.vue:165
+#: src/component/photo/view/cards.vue:166
 msgctxt "Verb"
 msgid "Archive"
 msgstr "Arhiv"
@@ -790,7 +786,7 @@ msgstr "Koledar"
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
 #: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
-#: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
+#: src/component/photo/view/cards.vue:205 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "Fotoaparat"
 
@@ -811,7 +807,7 @@ msgid "Can't load more, limit reached"
 msgstr "Ne morem naložiti več, omejitev je dosežena"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/albums.vue:1234 src/page/albums.vue:1250 src/page/labels.vue:615
 #: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
@@ -859,7 +855,7 @@ msgstr "Ni mogoče kopirati v odložišče"
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
 #: src/component/photo/edit/details.vue:31
-#: src/component/photo/view/cards.vue:194
+#: src/component/photo/view/cards.vue:195
 msgid "Caption"
 msgstr "Naslov"
 
@@ -912,7 +908,7 @@ msgstr "Sprememba zasebne zastave"
 #: src/component/label/edit/dialog.vue:109
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
-#: src/component/photo/batch-edit.vue:1471
+#: src/component/photo/batch-edit.vue:1472
 #: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
@@ -928,10 +924,10 @@ msgstr "Sprememb ni bilo mogoče shraniti"
 #: src/component/user/edit/dialog.vue:459
 #: src/component/album/edit/dialog.vue:177
 #: src/component/label/edit/dialog.vue:115 src/component/lightbox.vue:3278
-#: src/component/photo/batch-edit.vue:1503
+#: src/component/photo/batch-edit.vue:1504
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
-#: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
+#: src/component/share/dialog.vue:222 src/component/share/dialog.vue:241
+#: src/locales.js:476 src/page/albums.vue:1227 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -964,7 +960,7 @@ msgstr "Čiščenje"
 
 #: src/component/meta/location/input.vue:49
 #: src/component/meta/location/input.vue:67
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 msgid "Clear"
 msgstr "Jasno"
 
@@ -1010,7 +1006,7 @@ msgstr "Odjemalci"
 #: src/component/settings/passcode.vue:67
 #: src/component/settings/passcode.vue:204
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
-#: src/component/share/dialog.vue:114 src/component/update.vue:25
+#: src/component/share/dialog.vue:116 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:120
 #: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
@@ -1412,7 +1408,7 @@ msgstr "Onemogočite interaktivne zemljevide sveta in obratno geokodiranje."
 msgid "Disable the Model Context Protocol (MCP) API endpoint for AI agent integrations."
 msgstr "Onemogočite končno točko API protokola MCP (Model Context Protocol) za integracije agentov umetne inteligence."
 
-#: src/component/photo/clipboard.vue:440
+#: src/component/photo/clipboard.vue:447
 msgid "Disabled"
 msgstr "Onemogočeno"
 
@@ -1482,7 +1478,7 @@ msgstr "Prikazovanje naslovov slik v rezultatih iskanja."
 
 #: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
 #: src/options/options.js:389
 msgid "Document"
@@ -1539,9 +1535,9 @@ msgstr "Prenos se začne po pretvorbi."
 #: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:234
 #: src/component/file/clipboard.vue:138 src/component/label/clipboard.vue:149
 #: src/component/lightbox.vue:3372 src/component/people/clipboard.vue:125
-#: src/component/photo/clipboard.vue:403 src/component/photo/clipboard.vue:421
+#: src/component/photo/clipboard.vue:410 src/component/photo/clipboard.vue:428
 #: src/component/photo/edit/files.vue:531
-#: src/component/photo/view/cards.vue:449 src/component/photo/view/list.vue:284
+#: src/component/photo/view/cards.vue:454 src/component/photo/view/list.vue:285
 #: src/page/library/browse.vue:237
 msgid "Downloading…"
 msgstr "Prenašanje…"
@@ -1609,7 +1605,7 @@ msgstr "Uredi odjemalca"
 msgid "Edit Photo"
 msgstr "Uredi fotografijo"
 
-#: src/component/photo/batch-edit.vue:650
+#: src/component/photo/batch-edit.vue:651
 msgid "Edit Photos (%{n})"
 msgstr "Urejanje fotografij (%{n})"
 
@@ -1640,10 +1636,6 @@ msgstr "Omogočite način za odpravljanje napak, da prikažete dodatne dnevnike 
 #: src/page/settings/general.vue:231
 msgid "Enable downloading of original and sidecar files from the web interface."
 msgstr "Omogočite prenos izvirnih in stranskih datotek iz spletnega vmesnika."
-
-#: src/page/settings/general.vue:142
-msgid "Enable face recognition and the People view to easily find people you know."
-msgstr "Omogočite prepoznavanje obrazov in prikaz Ljudje, da boste zlahka našli ljudi, ki jih poznate."
 
 #: src/page/settings/advanced.vue:47
 msgid "Enable new features that may be incomplete or unstable."
@@ -1742,7 +1734,7 @@ msgstr "Eksperimentalne funkcije"
 #: src/page/admin/sessions.vue:205 src/page/admin/sessions.vue:301
 #: src/page/admin/sessions.vue:299 src/component/service/edit.vue:69
 #: src/component/settings/apps.vue:144 src/component/settings/apps.vue:302
-#: src/component/share/dialog.vue:177
+#: src/component/share/dialog.vue:185
 msgid "Expires"
 msgstr "Velja do"
 
@@ -1803,7 +1795,7 @@ msgstr "Neuspešno ustvarjanje datoteke, preverite dovoljenja"
 msgid "Failed creating folder, please check permissions"
 msgstr "Neuspešno ustvarjanje mape, preverite dovoljenja"
 
-#: src/component/share/dialog.vue:224
+#: src/component/share/dialog.vue:232
 msgid "Failed removing link"
 msgstr "Neuspešno odstranjevanje povezave"
 
@@ -1847,7 +1839,7 @@ msgstr "Ponovni zagon strežnika ni uspel"
 #: src/component/lightbox/sidebar.vue:2168
 #: src/component/lightbox/sidebar.vue:2191
 #: src/component/lightbox/sidebar.vue:2221
-#: src/component/photo/batch-edit.vue:1510
+#: src/component/photo/batch-edit.vue:1511
 msgid "Failed to save changes"
 msgstr "Ni uspelo shraniti sprememb"
 
@@ -1859,7 +1851,7 @@ msgstr "Ni uspelo rešiti markerja za obraz"
 msgid "Failed to save name"
 msgstr "Ni uspelo shraniti imena"
 
-#: src/component/share/dialog.vue:198
+#: src/component/share/dialog.vue:206
 msgid "Failed updating link"
 msgstr "Neuspešno posodabljanje povezave"
 
@@ -1879,7 +1871,7 @@ msgstr "Hitro"
 #: src/component/album/edit/dialog.vue:77
 #: src/component/label/edit/dialog.vue:37
 #: src/component/people/edit/dialog.vue:52
-#: src/component/photo/batch-edit.vue:1567
+#: src/component/photo/batch-edit.vue:1568
 #: src/component/photo/edit/info.vue:159
 msgid "Favorite"
 msgstr "Najljubši"
@@ -1918,8 +1910,8 @@ msgstr "Brskalnik za datoteke"
 msgid "File Conversion"
 msgstr "Pretvarjanje datotek"
 
-#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
-#: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:622
+#: src/component/photo/batch-edit.vue:642 src/component/photo/view/list.vue:34
 #: src/options/options.js:533
 msgid "File Name"
 msgstr "Ime datoteke"
@@ -2175,7 +2167,7 @@ msgstr "Če izgubite dostop do aplikacije ali naprave za preverjanje pristnosti,
 
 #: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
-#: src/component/photo/view/cards.vue:246 src/model/file.js:205
+#: src/component/photo/view/cards.vue:247 src/model/file.js:205
 #: src/options/options.js:361
 msgid "Image"
 msgstr "Slika"
@@ -2337,7 +2329,7 @@ msgstr "Neveljavne poverilnice"
 msgid "Invalid date"
 msgstr "Nepravilen datum"
 
-#: src/component/share/dialog.vue:205 src/locales.js:465
+#: src/component/share/dialog.vue:213 src/locales.js:465
 msgid "Invalid link"
 msgstr "Neveljavna povezava"
 
@@ -2483,7 +2475,7 @@ msgstr "Pravne informacije"
 #: src/component/lightbox/sidebar.vue:140
 #: src/component/meta/camera/dialog.vue:46
 #: src/component/photo/edit/details.vue:244
-#: src/component/photo/view/cards.vue:213
+#: src/component/photo/view/cards.vue:214
 msgid "Lens"
 msgstr "Objektiv"
 
@@ -2532,7 +2524,7 @@ msgstr "Pogled na seznam"
 #: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
-#: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
+#: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
 msgstr "V živo"
@@ -2576,11 +2568,11 @@ msgstr "Lokalni čas"
 #: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
-#: src/component/photo/batch-edit.vue:596
+#: src/component/photo/batch-edit.vue:597
 #: src/component/photo/edit/details.vue:452
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
-#: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
+#: src/component/photo/view/cards.vue:256 src/component/photo/view/list.vue:43
 #: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "Lokacija"
@@ -2855,7 +2847,7 @@ msgstr "Prihodnje leto"
 
 #: src/component/people/merge/dialog.vue:19
 #: src/component/photo/archive/dialog.vue:19
-#: src/component/photo/batch-edit.vue:1139
+#: src/component/photo/batch-edit.vue:1140
 #: src/component/photo/edit/info.vue:152 src/component/photo/edit/info.vue:166
 #: src/component/photo/edit/info.vue:180 src/component/photo/edit/info.vue:194
 #: src/component/photo/edit/info.vue:208
@@ -2866,7 +2858,7 @@ msgstr "Ne"
 msgid "No albums assigned"
 msgstr "Ni dodeljenih albumov"
 
-#: src/page/albums.vue:134 src/page/albums.vue:1125
+#: src/page/albums.vue:134 src/page/albums.vue:1124
 msgid "No albums found"
 msgstr "Ni najdenih albumov"
 
@@ -2883,7 +2875,7 @@ msgid "No data available"
 msgstr "Podatki niso na voljo"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
-#: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
+#: src/component/photo/clipboard.vue:412 src/component/photo/clipboard.vue:420
 #: src/locales.js:462
 msgid "No files available for download"
 msgstr "Za prenos ni na voljo nobenih datotek"
@@ -2896,7 +2888,7 @@ msgstr "Ni izbranih elementov"
 msgid "No labels assigned"
 msgstr "Brez dodeljenih oznak"
 
-#: src/page/labels.vue:54 src/page/labels.vue:910
+#: src/page/labels.vue:54 src/page/labels.vue:909
 msgid "No labels found"
 msgstr "Ni najdenih nalepk"
 
@@ -2920,8 +2912,8 @@ msgstr "Ni bilo najdenih oseb"
 
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
-#: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
+#: src/page/album/photos.vue:581 src/page/library/browse.vue:31
+#: src/page/photos.vue:741 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "Ni bilo najdenih slik"
 
@@ -3068,7 +3060,7 @@ msgstr "Ustvarjanje sličic na zahtevo lahko povzroči veliko porabo procesorja 
 msgid "Once a week"
 msgstr "Enkrat na teden"
 
-#: src/page/albums.vue:1127
+#: src/page/albums.vue:1126
 msgid "One album found"
 msgstr "Najden je bil en album"
 
@@ -3088,7 +3080,7 @@ msgstr "Najdena je bila ena datoteka"
 msgid "One folder found"
 msgstr "Najdena je bila ena mapa"
 
-#: src/page/labels.vue:912
+#: src/page/labels.vue:911
 msgid "One label found"
 msgstr "Najdena je bila ena nalepka"
 
@@ -3096,7 +3088,7 @@ msgstr "Najdena je bila ena nalepka"
 msgid "One person found"
 msgstr "Ena oseba je našla"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:744
+#: src/page/album/photos.vue:583 src/page/photos.vue:743
 msgid "One picture found"
 msgstr "Najdena je bila ena slika"
 
@@ -3191,7 +3183,7 @@ msgstr "Strani"
 msgid "Pagination Navigation"
 msgstr "Navigacija po straneh"
 
-#: src/component/photo/batch-edit.vue:1569
+#: src/component/photo/batch-edit.vue:1570
 #: src/component/photo/edit/info.vue:201
 msgid "Panorama"
 msgstr "Panorama"
@@ -3245,7 +3237,7 @@ msgstr "Ljudje"
 msgid "People you share a link with will be able to view public contents."
 msgstr "Osebe, s katerimi delite povezavo, si bodo lahko ogledale javno vsebino."
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
+#: src/component/photo/clipboard.vue:311 src/component/photo/toolbar.vue:574
 #: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "Trajno izbrisano"
@@ -3299,8 +3291,8 @@ msgstr "Članstvo PhotoPrism+"
 msgid "Photos"
 msgstr "Fotografije"
 
-#: src/component/photo/batch-edit.vue:615
-#: src/component/photo/batch-edit.vue:635
+#: src/component/photo/batch-edit.vue:616
+#: src/component/photo/batch-edit.vue:636
 msgid "Picture"
 msgstr "Slika"
 
@@ -3442,7 +3434,7 @@ msgstr "Primarni"
 
 #: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
-#: src/component/photo/batch-edit.vue:1568
+#: src/component/photo/batch-edit.vue:1569
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "Zasebno"
@@ -3749,7 +3741,7 @@ msgstr "Shrani"
 msgid "Save changes"
 msgstr "Shranjevanje sprememb"
 
-#: src/component/photo/batch-edit.vue:1566
+#: src/component/photo/batch-edit.vue:1567
 #: src/component/photo/edit/info.vue:187
 msgid "Scan"
 msgstr "Skeniranje"
@@ -3883,11 +3875,11 @@ msgstr "Izbor"
 msgid "Selection added to %s"
 msgstr "Izbor dodan v %s"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:512
+#: src/component/photo/clipboard.vue:256 src/locales.js:512
 msgid "Selection approved"
 msgstr "Odobren izbor"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:513
+#: src/component/photo/clipboard.vue:287 src/locales.js:513
 msgid "Selection archived"
 msgstr "Arhiviran izbor"
 
@@ -3899,7 +3891,7 @@ msgstr "Izbor označen kot zasebni"
 msgid "Selection not found"
 msgstr "Izbor ni najden"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:514
+#: src/component/photo/clipboard.vue:326 src/locales.js:514
 msgid "Selection restored"
 msgstr "Obnovljen izbor"
 
@@ -4018,6 +4010,10 @@ msgstr "Prikaži naslove"
 msgid "Show all new faces"
 msgstr "Prikaži vse nove obraze"
 
+#: src/page/settings/general.vue:321
+msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
+msgstr "V spletnem vmesniku prikaži povezane aplikacije in storitve za oddaljeno nalaganje in sinhronizacijo. Izklop te funkcije ne ustavi sinhronizacijskih in delitvenih nalog."
+
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
 msgstr "Prikaži oznake obraza"
@@ -4027,48 +4023,52 @@ msgid "Show hidden"
 msgstr "Prikaži skrito"
 
 #: src/page/settings/general.vue:395
-msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
-msgstr "Prikažite dnevnike v spletnem vmesniku za spremljanje dejavnosti in odpravljanje težav."
-
-#: src/page/settings/general.vue:172
-msgid "Show smart albums that group pictures by occasion, trip, or location."
-msgstr "Prikažite pametne albume, ki združujejo slike po priložnostih, potovanjih ali lokacijah."
+msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
+msgstr "Prikaži dnevnike in napake v spletnem vmesniku, da lahko spremljaš dejavnosti in odpravljaš težave."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
 msgstr "Prikažite stran Račun, da lahko uporabniki upravljajo svoj profil in varnostne nastavitve."
 
 #: src/page/settings/general.vue:82
-msgid "Show the Albums section to manually browse and organize pictures."
-msgstr "Prikaži razdelek »Albumi«, da lahko ročno brskaš po slikah in jih urejaš."
+msgid "Show the Albums section in the navigation to manually browse and organize pictures."
+msgstr "V navigacijskem meniju prikaži razdelek »Albumi«, da lahko ročno pregleduješ in urejaš slike."
 
 #: src/page/settings/general.vue:157
-msgid "Show the Calendar view to browse the library by year and month."
-msgstr "Prikažite pogled Koledar, da brskate po knjižnici po letih in mesecih."
+msgid "Show the Calendar view in the navigation to browse the library by year and month."
+msgstr "V navigacijskem meniju prikaži pogled »Koledar«, da lahko brskate po knjižnici po letih in mesecih."
 
 #: src/page/settings/general.vue:97
-msgid "Show the Favorites section to quickly access your starred pictures."
-msgstr "Prikaži razdelek »Priljubljene«, da boš imel hiter dostop do slik, ki si jih označil z zvezdico."
+msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
+msgstr "Prikaži razdelek »Priljubljene« v navigacijskem meniju ter gumbe za označevanje slik kot priljubljenih."
 
 #: src/page/settings/general.vue:112
-msgid "Show the Folders section to browse pictures by directory structure."
-msgstr "Prikaži razdelek »Mape«, da si slike ogledaš po strukturi map."
+msgid "Show the Folders section in the navigation to browse pictures by directory structure."
+msgstr "V navigacijskem meniju prikaži razdelek »Mape«, da lahko slike pregledujete po strukturi map."
 
 #: src/page/settings/general.vue:187
-msgid "Show the Labels section to view and manage AI-generated labels."
-msgstr "Prikažite razdelek Nalepke za ogled in upravljanje nalepk, ustvarjenih z umetno inteligenco."
+msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
+msgstr "Prikaži razdelek »Oznake« v navigacijski vrstici ter oznake v stranskem meniju, pogovornem oknu »Uredi« in pri skupinskem urejanju."
 
 #: src/page/settings/general.vue:365
-msgid "Show the Library section to index, manage, and monitor the media library."
-msgstr "Če želite indeksirati, upravljati in spremljati medijsko knjižnico, prikažite razdelek Knjižnica."
+msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
+msgstr "Prikaži razdelek »Knjižnica« v navigacijskem meniju, da lahko indeksiraš, upravljaš in spremljaš medijsko knjižnico."
 
 #: src/page/settings/general.vue:127
-msgid "Show the Media section to browse videos, live photos, and animations."
-msgstr "Prikaži razdelek »Mediji«, da si ogledaš videoposnetke, fotografije v živo in animacije."
+msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
+msgstr "Prikaži razdelek »Mediji« v navigacijskem meniju, da si ogledaš videoposnetke, fotografije v živo in animacije."
+
+#: src/page/settings/general.vue:172
+msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
+msgstr "V navigacijskem meniju prikaži pogled »Trenutki« s pametnimi albumi, ki slike razvrščajo po dogodkih, potovanjih ali lokacijah."
+
+#: src/page/settings/general.vue:142
+msgid "Show the People section to browse and name the people recognized in your pictures."
+msgstr "Prikaži razdelek »Osebe«, da si ogledaš in poimenuješ osebe, ki so prepoznane na tvojih fotografijah."
 
 #: src/page/settings/general.vue:425
-msgid "Show the Places view with interactive maps so you can browse photos by location."
-msgstr "Prikažite pogled Mesta z interaktivnimi zemljevidi, da lahko brskate po fotografijah glede na lokacijo."
+msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
+msgstr "V navigacijskem meniju prikaži pogled »Krajev«, lokacije na karticah ter zemljevide v stranskem meniju in med urejanjem slik."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
@@ -4126,7 +4126,7 @@ msgid "Some albums could not be created. Please edit the names and try again."
 msgstr "Nekaterih albumov ni bilo mogoče ustvariti. Uredite imena in poskusite znova."
 
 #: src/component/file/clipboard.vue:124 src/component/label/clipboard.vue:115
-#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:348
+#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:355
 msgid "Some albums could not be updated"
 msgstr "Nekaterih albumov ni bilo mogoče posodobiti"
 
@@ -4284,7 +4284,7 @@ msgid "Sync raw and video files"
 msgstr "Sinhronizacija neobdelanih in video datotek"
 
 #: src/component/lightbox/sidebar.vue:98 src/component/photo/edit/info.vue:91
-#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:199
+#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:200
 #: src/component/photo/view/list.vue:37
 msgid "Taken"
 msgstr "Prevzeto"
@@ -4447,7 +4447,7 @@ msgstr "Žeton"
 msgid "Token Limit"
 msgstr "Omejitev števila žetonov"
 
-#: src/component/upload/dialog.vue:410
+#: src/component/upload/dialog.vue:406
 msgid "Too many files selected"
 msgstr "Izbranih je preveč datotek"
 
@@ -4500,7 +4500,7 @@ msgstr "Nepooblaščeno"
 #: src/component/lightbox/sidebar/toolbar.vue:11
 #: src/component/meta/location/input.vue:40
 #: src/component/meta/location/input.vue:58
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 #: src/component/photo/edit/people.vue:43
 msgid "Undo"
 msgstr "Razveljavi"
@@ -4638,7 +4638,7 @@ msgstr "Pot za nalaganje"
 msgid "Upload YAML sidecar files"
 msgstr "Nalaganje stranskih datotek YAML"
 
-#: src/component/upload/dialog.vue:521
+#: src/component/upload/dialog.vue:517
 msgid "Upload complete"
 msgstr "Nalaganje končano"
 
@@ -4646,8 +4646,8 @@ msgstr "Nalaganje končano"
 msgid "Upload complete. Indexing…"
 msgstr "Nalaganje je končano. Indeksiranje…"
 
-#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:491
-#: src/component/upload/dialog.vue:538 src/locales.js:450
+#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:487
+#: src/component/upload/dialog.vue:534 src/locales.js:450
 msgid "Upload failed"
 msgstr "Nalaganje ni uspelo"
 
@@ -4675,8 +4675,8 @@ msgstr "Nalaganje v %s ni uspelo"
 msgid "Uploading %{n} of %{t}…"
 msgstr "Nalaganje %{n} od %{t}…"
 
-#: src/component/upload/dialog.vue:287 src/component/upload/dialog.vue:295
-#: src/component/upload/dialog.vue:443
+#: src/component/upload/dialog.vue:283 src/component/upload/dialog.vue:291
+#: src/component/upload/dialog.vue:439
 msgid "Uploading photos…"
 msgstr "Nalaganje fotografij…"
 
@@ -4744,7 +4744,7 @@ msgstr "Uporabniki"
 
 #: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:69 src/options/options.js:385
 msgid "Vector"
 msgstr "Vektor"
@@ -4773,7 +4773,7 @@ msgstr "Različica"
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
-#: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
+#: src/component/photo/view/cards.vue:221 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
 #: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:373
 msgid "Video"
@@ -4868,7 +4868,7 @@ msgstr "Spletna prijava"
 msgid "WebDAV"
 msgstr "WebDAV"
 
-#: src/component/service/upload.vue:16 src/component/share/dialog.vue:111
+#: src/component/service/upload.vue:16 src/component/share/dialog.vue:113
 msgid "WebDAV Upload"
 msgstr "Nalaganje prek protokola WebDAV"
 
@@ -4906,7 +4906,7 @@ msgstr "Rumena"
 
 #: src/component/confirm/dialog.vue:26 src/component/people/merge/dialog.vue:22
 #: src/component/photo/archive/dialog.vue:22
-#: src/component/photo/batch-edit.vue:1138
+#: src/component/photo/batch-edit.vue:1139
 #: src/component/photo/clipboard.vue:156 src/component/photo/edit/files.vue:197
 #: src/component/photo/edit/files.vue:229
 #: src/component/photo/edit/files.vue:237
@@ -5027,7 +5027,7 @@ msgstr "neobvezno"
 msgid "or"
 msgstr "ali"
 
-#: src/component/photo/clipboard.vue:360
+#: src/component/photo/clipboard.vue:367
 msgid "remove failed: unknown album"
 msgstr "odstranitev ni uspela: neznan album"
 
@@ -5062,6 +5062,45 @@ msgstr "{0} izbrano"
 #: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} iz {2}"
+
+#~ msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
+#~ msgstr "Omogočite konfiguracijo in uporabo povezanih aplikacij in storitev za oddaljeno nalaganje in sinhronizacijo."
+
+#~ msgid "Allow editing of metadata such as title, description, date, and location."
+#~ msgstr "Omogočite urejanje metapodatkov, kot so naslov, opis, datum in lokacija."
+
+#~ msgid "Enable face recognition and the People view to easily find people you know."
+#~ msgstr "Omogočite prepoznavanje obrazov in prikaz Ljudje, da boste zlahka našli ljudi, ki jih poznate."
+
+#~ msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
+#~ msgstr "Prikažite dnevnike v spletnem vmesniku za spremljanje dejavnosti in odpravljanje težav."
+
+#~ msgid "Show smart albums that group pictures by occasion, trip, or location."
+#~ msgstr "Prikažite pametne albume, ki združujejo slike po priložnostih, potovanjih ali lokacijah."
+
+#~ msgid "Show the Albums section to manually browse and organize pictures."
+#~ msgstr "Prikaži razdelek »Albumi«, da lahko ročno brskaš po slikah in jih urejaš."
+
+#~ msgid "Show the Calendar view to browse the library by year and month."
+#~ msgstr "Prikažite pogled Koledar, da brskate po knjižnici po letih in mesecih."
+
+#~ msgid "Show the Favorites section to quickly access your starred pictures."
+#~ msgstr "Prikaži razdelek »Priljubljene«, da boš imel hiter dostop do slik, ki si jih označil z zvezdico."
+
+#~ msgid "Show the Folders section to browse pictures by directory structure."
+#~ msgstr "Prikaži razdelek »Mape«, da si slike ogledaš po strukturi map."
+
+#~ msgid "Show the Labels section to view and manage AI-generated labels."
+#~ msgstr "Prikažite razdelek Nalepke za ogled in upravljanje nalepk, ustvarjenih z umetno inteligenco."
+
+#~ msgid "Show the Library section to index, manage, and monitor the media library."
+#~ msgstr "Če želite indeksirati, upravljati in spremljati medijsko knjižnico, prikažite razdelek Knjižnica."
+
+#~ msgid "Show the Media section to browse videos, live photos, and animations."
+#~ msgstr "Prikaži razdelek »Mediji«, da si ogledaš videoposnetke, fotografije v živo in animacije."
+
+#~ msgid "Show the Places view with interactive maps so you can browse photos by location."
+#~ msgstr "Prikažite pogled Mesta z interaktivnimi zemljevidi, da lahko brskate po fotografijah glede na lokacijo."
 
 #~ msgid "Search and view your photos"
 #~ msgstr "Iskanje in pregledovanje fotografij"

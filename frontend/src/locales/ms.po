@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-06 13:09+0000\n"
+"PO-Revision-Date: 2026-12-08 15:36+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ms\n"
@@ -50,7 +50,7 @@ msgstr "%{n} GB daripada %{q} GB digunakan"
 msgid "%{n} Selected"
 msgstr "%{n} Dipilih"
 
-#: src/page/albums.vue:1129
+#: src/page/albums.vue:1128
 msgid "%{n} albums found"
 msgstr "%{n} album ditemui"
 
@@ -58,7 +58,7 @@ msgstr "%{n} album ditemui"
 msgid "%{n} folders found"
 msgstr "%{n} folder ditemui"
 
-#: src/page/labels.vue:914
+#: src/page/labels.vue:913
 msgid "%{n} labels found"
 msgstr "%{n} label ditemui"
 
@@ -66,8 +66,8 @@ msgstr "%{n} label ditemui"
 msgid "%{n} people found"
 msgstr "%{n} orang ditemui"
 
-#: src/page/album/photos.vue:395 src/page/album/photos.vue:586
-#: src/page/photos.vue:528 src/page/photos.vue:746
+#: src/page/album/photos.vue:395 src/page/album/photos.vue:585
+#: src/page/photos.vue:528 src/page/photos.vue:745
 msgid "%{n} pictures found"
 msgstr "%{n} gambar ditemui"
 
@@ -400,11 +400,11 @@ msgstr "Sandaran Album"
 msgid "Album contents cloned"
 msgstr "Kandungan album disalin"
 
-#: src/locales.js:477 src/page/albums.vue:1225
+#: src/locales.js:477 src/page/albums.vue:1224
 msgid "Album created"
 msgstr "Album dibuat"
 
-#: src/page/album/photos.vue:687
+#: src/page/album/photos.vue:686
 msgid "Album deleted"
 msgstr "Album dipadamkan"
 
@@ -493,13 +493,9 @@ msgstr "Benarkan"
 msgid "Allow Page Zoom"
 msgstr "Benarkan Zum Halaman"
 
-#: src/page/settings/general.vue:321
-msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
-msgstr "Benarkan konfigurasi dan penggunaan apl dan perkhidmatan yang disambungkan untuk muat naik dan penyegerakan jauh."
-
 #: src/page/settings/general.vue:276
-msgid "Allow editing of metadata such as title, description, date, and location."
-msgstr "Benarkan pengeditan metadata seperti tajuk, perihalan, tarikh dan lokasi."
+msgid "Allow editing of picture details such as title, description, date, and location."
+msgstr "Benarkan penyuntingan butiran gambar seperti tajuk, keterangan, tarikh, dan lokasi."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -533,7 +529,7 @@ msgstr "Benarkan pengguna memuat naik foto dan video baharu melalui antara muka 
 msgid "Allow zooming with pinch gestures on mobile devices."
 msgstr "Benarkan zum dengan isyarat mencubit pada peranti mudah alih."
 
-#: src/component/share/dialog.vue:106
+#: src/component/share/dialog.vue:107
 msgid "Alternatively, you can upload files directly to WebDAV servers like Nextcloud."
 msgstr "Sebagai alternatif, anda boleh memuat naik fail terus ke pelayan WebDAV seperti Nextcloud."
 
@@ -551,7 +547,7 @@ msgstr "Ketinggian (m)"
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
-#: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
+#: src/component/photo/view/cards.vue:231 src/component/photo/view/list.vue:82
 #: src/component/photo/view/mosaic.vue:68 src/options/options.js:381
 msgid "Animated"
 msgstr "Beranimasi"
@@ -579,7 +575,7 @@ msgstr "Aplikasi"
 
 #: src/component/photo/clipboard.vue:36
 #: src/component/photo/edit/details.vue:396
-#: src/component/photo/view/cards.vue:177
+#: src/component/photo/view/cards.vue:178
 msgid "Approve"
 msgstr "Terima"
 
@@ -599,7 +595,7 @@ msgid "Archive"
 msgstr "Arkib"
 
 #: src/component/lightbox.vue:1779 src/component/photo/clipboard.vue:108
-#: src/component/photo/view/cards.vue:165
+#: src/component/photo/view/cards.vue:166
 msgctxt "Verb"
 msgid "Archive"
 msgstr "Arkib"
@@ -793,7 +789,7 @@ msgstr "Kalendar"
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
 #: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
-#: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
+#: src/component/photo/view/cards.vue:205 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "Kamera"
 
@@ -814,7 +810,7 @@ msgid "Can't load more, limit reached"
 msgstr "Tidak dapat memuatkan lagi, had dicapai"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/albums.vue:1234 src/page/albums.vue:1250 src/page/labels.vue:615
 #: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
@@ -862,7 +858,7 @@ msgstr "Tidak boleh menyalin ke papan keratan"
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
 #: src/component/photo/edit/details.vue:31
-#: src/component/photo/view/cards.vue:194
+#: src/component/photo/view/cards.vue:195
 msgid "Caption"
 msgstr "Kapsyen"
 
@@ -915,7 +911,7 @@ msgstr "Tukar petanda peribadi"
 #: src/component/label/edit/dialog.vue:109
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
-#: src/component/photo/batch-edit.vue:1471
+#: src/component/photo/batch-edit.vue:1472
 #: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
@@ -931,10 +927,10 @@ msgstr "Perubahan tidak dapat disimpan"
 #: src/component/user/edit/dialog.vue:459
 #: src/component/album/edit/dialog.vue:177
 #: src/component/label/edit/dialog.vue:115 src/component/lightbox.vue:3278
-#: src/component/photo/batch-edit.vue:1503
+#: src/component/photo/batch-edit.vue:1504
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
-#: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
+#: src/component/share/dialog.vue:222 src/component/share/dialog.vue:241
+#: src/locales.js:476 src/page/albums.vue:1227 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -967,7 +963,7 @@ msgstr "Bersihkan"
 
 #: src/component/meta/location/input.vue:49
 #: src/component/meta/location/input.vue:67
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 msgid "Clear"
 msgstr "Jelas"
 
@@ -1013,7 +1009,7 @@ msgstr "Klien"
 #: src/component/settings/passcode.vue:67
 #: src/component/settings/passcode.vue:204
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
-#: src/component/share/dialog.vue:114 src/component/update.vue:25
+#: src/component/share/dialog.vue:116 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:120
 #: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
@@ -1415,7 +1411,7 @@ msgstr "Lumpuhkan peta dunia interaktif dan pengekodan geo terbalik."
 msgid "Disable the Model Context Protocol (MCP) API endpoint for AI agent integrations."
 msgstr "Lumpuhkan titik akhir API Model Context Protocol (MCP) untuk integrasi ejen AI."
 
-#: src/component/photo/clipboard.vue:440
+#: src/component/photo/clipboard.vue:447
 msgid "Disabled"
 msgstr "Dilumpuhkan"
 
@@ -1485,7 +1481,7 @@ msgstr "Paparkan tajuk gambar dalam hasil carian."
 
 #: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
 #: src/options/options.js:389
 msgid "Document"
@@ -1542,9 +1538,9 @@ msgstr "Muat turun bermula selepas penukaran."
 #: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:234
 #: src/component/file/clipboard.vue:138 src/component/label/clipboard.vue:149
 #: src/component/lightbox.vue:3372 src/component/people/clipboard.vue:125
-#: src/component/photo/clipboard.vue:403 src/component/photo/clipboard.vue:421
+#: src/component/photo/clipboard.vue:410 src/component/photo/clipboard.vue:428
 #: src/component/photo/edit/files.vue:531
-#: src/component/photo/view/cards.vue:449 src/component/photo/view/list.vue:284
+#: src/component/photo/view/cards.vue:454 src/component/photo/view/list.vue:285
 #: src/page/library/browse.vue:237
 msgid "Downloading…"
 msgstr "Memuat turun…"
@@ -1612,7 +1608,7 @@ msgstr "Sunting Klien"
 msgid "Edit Photo"
 msgstr "Edit Foto"
 
-#: src/component/photo/batch-edit.vue:650
+#: src/component/photo/batch-edit.vue:651
 msgid "Edit Photos (%{n})"
 msgstr "Edit Foto (%{n})"
 
@@ -1643,10 +1639,6 @@ msgstr "Dayakan mod nyahpepijat untuk memaparkan log tambahan dan membantu menye
 #: src/page/settings/general.vue:231
 msgid "Enable downloading of original and sidecar files from the web interface."
 msgstr "Dayakan muat turun fail asal dan fail sampingan daripada antara muka web."
-
-#: src/page/settings/general.vue:142
-msgid "Enable face recognition and the People view to easily find people you know."
-msgstr "Dayakan pengecaman muka dan paparan Orang untuk mencari orang yang anda kenali dengan mudah."
 
 #: src/page/settings/advanced.vue:47
 msgid "Enable new features that may be incomplete or unstable."
@@ -1745,7 +1737,7 @@ msgstr "Ciri-ciri Eksperimen"
 #: src/page/admin/sessions.vue:205 src/page/admin/sessions.vue:301
 #: src/page/admin/sessions.vue:299 src/component/service/edit.vue:69
 #: src/component/settings/apps.vue:144 src/component/settings/apps.vue:302
-#: src/component/share/dialog.vue:177
+#: src/component/share/dialog.vue:185
 msgid "Expires"
 msgstr "Luput"
 
@@ -1806,7 +1798,7 @@ msgstr "Gagal mencipta fail, sila semak kebenaran."
 msgid "Failed creating folder, please check permissions"
 msgstr "Gagal mencipta folder, sila semak kebenaran."
 
-#: src/component/share/dialog.vue:224
+#: src/component/share/dialog.vue:232
 msgid "Failed removing link"
 msgstr "Gagal mengalih keluar pautan"
 
@@ -1850,7 +1842,7 @@ msgstr "Gagal memulakan semula pelayan"
 #: src/component/lightbox/sidebar.vue:2168
 #: src/component/lightbox/sidebar.vue:2191
 #: src/component/lightbox/sidebar.vue:2221
-#: src/component/photo/batch-edit.vue:1510
+#: src/component/photo/batch-edit.vue:1511
 msgid "Failed to save changes"
 msgstr "Gagal menyimpan perubahan"
 
@@ -1862,7 +1854,7 @@ msgstr "Gagal menyimpan penanda muka"
 msgid "Failed to save name"
 msgstr "Gagal menyimpan nama"
 
-#: src/component/share/dialog.vue:198
+#: src/component/share/dialog.vue:206
 msgid "Failed updating link"
 msgstr "Gagal mengemas kini pautan"
 
@@ -1882,7 +1874,7 @@ msgstr "Cepat"
 #: src/component/album/edit/dialog.vue:77
 #: src/component/label/edit/dialog.vue:37
 #: src/component/people/edit/dialog.vue:52
-#: src/component/photo/batch-edit.vue:1567
+#: src/component/photo/batch-edit.vue:1568
 #: src/component/photo/edit/info.vue:159
 msgid "Favorite"
 msgstr "Kegemaran"
@@ -1921,8 +1913,8 @@ msgstr "Pelayar Fail"
 msgid "File Conversion"
 msgstr "Penukaran Fail"
 
-#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
-#: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:622
+#: src/component/photo/batch-edit.vue:642 src/component/photo/view/list.vue:34
 #: src/options/options.js:533
 msgid "File Name"
 msgstr "Nama Fail"
@@ -2178,7 +2170,7 @@ msgstr "Jika anda kehilangan akses kepada apl atau peranti pengesah anda, anda b
 
 #: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
-#: src/component/photo/view/cards.vue:246 src/model/file.js:205
+#: src/component/photo/view/cards.vue:247 src/model/file.js:205
 #: src/options/options.js:361
 msgid "Image"
 msgstr "Imej"
@@ -2340,7 +2332,7 @@ msgstr "Butiran log masuk tidak sah"
 msgid "Invalid date"
 msgstr "Tarikh tidak sah"
 
-#: src/component/share/dialog.vue:205 src/locales.js:465
+#: src/component/share/dialog.vue:213 src/locales.js:465
 msgid "Invalid link"
 msgstr "Pautan tidak sah"
 
@@ -2486,7 +2478,7 @@ msgstr "Maklumat Undang-undang"
 #: src/component/lightbox/sidebar.vue:140
 #: src/component/meta/camera/dialog.vue:46
 #: src/component/photo/edit/details.vue:244
-#: src/component/photo/view/cards.vue:213
+#: src/component/photo/view/cards.vue:214
 msgid "Lens"
 msgstr "Lensa"
 
@@ -2535,7 +2527,7 @@ msgstr "Paparan Senarai"
 #: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
-#: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
+#: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
 msgstr "Langsung"
@@ -2579,11 +2571,11 @@ msgstr "Waktu Tempatan"
 #: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
-#: src/component/photo/batch-edit.vue:596
+#: src/component/photo/batch-edit.vue:597
 #: src/component/photo/edit/details.vue:452
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
-#: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
+#: src/component/photo/view/cards.vue:256 src/component/photo/view/list.vue:43
 #: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "Lokasi"
@@ -2858,7 +2850,7 @@ msgstr "Tahun depan"
 
 #: src/component/people/merge/dialog.vue:19
 #: src/component/photo/archive/dialog.vue:19
-#: src/component/photo/batch-edit.vue:1139
+#: src/component/photo/batch-edit.vue:1140
 #: src/component/photo/edit/info.vue:152 src/component/photo/edit/info.vue:166
 #: src/component/photo/edit/info.vue:180 src/component/photo/edit/info.vue:194
 #: src/component/photo/edit/info.vue:208
@@ -2869,7 +2861,7 @@ msgstr "Tidak"
 msgid "No albums assigned"
 msgstr "Tiada album diberikan"
 
-#: src/page/albums.vue:134 src/page/albums.vue:1125
+#: src/page/albums.vue:134 src/page/albums.vue:1124
 msgid "No albums found"
 msgstr "Tiada album ditemui"
 
@@ -2886,7 +2878,7 @@ msgid "No data available"
 msgstr "Tiada data tersedia"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
-#: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
+#: src/component/photo/clipboard.vue:412 src/component/photo/clipboard.vue:420
 #: src/locales.js:462
 msgid "No files available for download"
 msgstr "Tiada fail tersedia untuk dimuat turun"
@@ -2899,7 +2891,7 @@ msgstr "Tiada item dipilih"
 msgid "No labels assigned"
 msgstr "Tiada label diberikan"
 
-#: src/page/labels.vue:54 src/page/labels.vue:910
+#: src/page/labels.vue:54 src/page/labels.vue:909
 msgid "No labels found"
 msgstr "Tiada label ditemui"
 
@@ -2923,8 +2915,8 @@ msgstr "Tiada orang ditemui"
 
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
-#: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
+#: src/page/album/photos.vue:581 src/page/library/browse.vue:31
+#: src/page/photos.vue:741 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "Tiada gambar ditemui"
 
@@ -3071,7 +3063,7 @@ msgstr "Penjanaan lakaran kecil atas permintaan boleh menyebabkan penggunaan CPU
 msgid "Once a week"
 msgstr "Sekali seminggu"
 
-#: src/page/albums.vue:1127
+#: src/page/albums.vue:1126
 msgid "One album found"
 msgstr "Satu album ditemui"
 
@@ -3091,7 +3083,7 @@ msgstr "Satu fail ditemui"
 msgid "One folder found"
 msgstr "Satu folder ditemui"
 
-#: src/page/labels.vue:912
+#: src/page/labels.vue:911
 msgid "One label found"
 msgstr "Satu label ditemui"
 
@@ -3099,7 +3091,7 @@ msgstr "Satu label ditemui"
 msgid "One person found"
 msgstr "Seorang ditemui"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:744
+#: src/page/album/photos.vue:583 src/page/photos.vue:743
 msgid "One picture found"
 msgstr "Satu gambar ditemui"
 
@@ -3194,7 +3186,7 @@ msgstr "muka surat"
 msgid "Pagination Navigation"
 msgstr "Navigasi Penomboran"
 
-#: src/component/photo/batch-edit.vue:1569
+#: src/component/photo/batch-edit.vue:1570
 #: src/component/photo/edit/info.vue:201
 msgid "Panorama"
 msgstr "Panorama"
@@ -3248,7 +3240,7 @@ msgstr "Orang ramai"
 msgid "People you share a link with will be able to view public contents."
 msgstr "Orang yang anda kongsikan pautan akan dapat melihat kandungan awam."
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
+#: src/component/photo/clipboard.vue:311 src/component/photo/toolbar.vue:574
 #: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "Dipadamkan secara kekal"
@@ -3302,8 +3294,8 @@ msgstr "Keahlian PhotoPrism+"
 msgid "Photos"
 msgstr "Foto"
 
-#: src/component/photo/batch-edit.vue:615
-#: src/component/photo/batch-edit.vue:635
+#: src/component/photo/batch-edit.vue:616
+#: src/component/photo/batch-edit.vue:636
 msgid "Picture"
 msgstr "Gambar"
 
@@ -3445,7 +3437,7 @@ msgstr "Utama"
 
 #: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
-#: src/component/photo/batch-edit.vue:1568
+#: src/component/photo/batch-edit.vue:1569
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "Sulit"
@@ -3752,7 +3744,7 @@ msgstr "Simpan"
 msgid "Save changes"
 msgstr "Simpan perubahan"
 
-#: src/component/photo/batch-edit.vue:1566
+#: src/component/photo/batch-edit.vue:1567
 #: src/component/photo/edit/info.vue:187
 msgid "Scan"
 msgstr "Imbas"
@@ -3886,11 +3878,11 @@ msgstr "Pemilihan"
 msgid "Selection added to %s"
 msgstr "Pilihan ditambah ke %s"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:512
+#: src/component/photo/clipboard.vue:256 src/locales.js:512
 msgid "Selection approved"
 msgstr "Pemilihan diluluskan"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:513
+#: src/component/photo/clipboard.vue:287 src/locales.js:513
 msgid "Selection archived"
 msgstr "Pemilihan diarkibkan"
 
@@ -3902,7 +3894,7 @@ msgstr "Pilihan yang ditandakan sebagai peribadi"
 msgid "Selection not found"
 msgstr "Pilihan tidak ditemui"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:514
+#: src/component/photo/clipboard.vue:326 src/locales.js:514
 msgid "Selection restored"
 msgstr "Pemilihan dipulihkan"
 
@@ -4021,6 +4013,10 @@ msgstr "Tajuk Tajuk"
 msgid "Show all new faces"
 msgstr "Tunjukkan semua muka baharu"
 
+#: src/page/settings/general.vue:321
+msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
+msgstr "Tunjukkan aplikasi dan perkhidmatan yang disambungkan untuk muat naik jauh dan penyegerakan dalam antara muka web. Mematikan ini tidak menghentikan tugas penyegerakan dan perkongsian."
+
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
 msgstr "Tunjukkan penanda muka"
@@ -4030,48 +4026,52 @@ msgid "Show hidden"
 msgstr "Tunjukkan tersembunyi"
 
 #: src/page/settings/general.vue:395
-msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
-msgstr "Tunjukkan log dalam antara muka web untuk memantau aktiviti dan menyelesaikan masalah."
-
-#: src/page/settings/general.vue:172
-msgid "Show smart albums that group pictures by occasion, trip, or location."
-msgstr "Tunjukkan album pintar yang mengumpulkan gambar mengikut acara, perjalanan atau lokasi."
+msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
+msgstr "Tunjukkan log dan ralat dalam antara muka web untuk memantau aktiviti dan menyelesaikan masalah."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
 msgstr "Tunjukkan halaman Akaun supaya pengguna boleh mengurus profil dan tetapan keselamatan mereka."
 
 #: src/page/settings/general.vue:82
-msgid "Show the Albums section to manually browse and organize pictures."
-msgstr "Tunjukkan bahagian Album untuk menelusuri dan menyusun gambar secara manual."
+msgid "Show the Albums section in the navigation to manually browse and organize pictures."
+msgstr "Tunjukkan bahagian Album dalam navigasi untuk menelusuri dan menyusun gambar secara manual."
 
 #: src/page/settings/general.vue:157
-msgid "Show the Calendar view to browse the library by year and month."
-msgstr "Tunjukkan paparan Kalendar untuk menyemak imbas perpustakaan mengikut tahun dan bulan."
+msgid "Show the Calendar view in the navigation to browse the library by year and month."
+msgstr "Tunjukkan paparan kalendar dalam navigasi untuk menelusuri perpustakaan mengikut tahun dan bulan."
 
 #: src/page/settings/general.vue:97
-msgid "Show the Favorites section to quickly access your starred pictures."
-msgstr "Tunjukkan bahagian Kegemaran untuk mengakses dengan cepat gambar yang diberi bintang."
+msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
+msgstr "Tunjukkan bahagian Kegemaran dalam navigasi dan kawalan untuk menandakan gambar sebagai kegemaran."
 
 #: src/page/settings/general.vue:112
-msgid "Show the Folders section to browse pictures by directory structure."
-msgstr "Tunjukkan bahagian Folder untuk menelusuri gambar mengikut struktur direktori."
+msgid "Show the Folders section in the navigation to browse pictures by directory structure."
+msgstr "Tunjukkan bahagian Folder dalam navigasi untuk menelusuri gambar mengikut struktur direktori."
 
 #: src/page/settings/general.vue:187
-msgid "Show the Labels section to view and manage AI-generated labels."
-msgstr "Tunjukkan bahagian Label untuk melihat dan mengurus label yang dijana AI."
+msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
+msgstr "Tunjukkan bahagian Label dalam navigasi dan label dalam bar sisi, dialog Sunting, dan suntingan pukal."
 
 #: src/page/settings/general.vue:365
-msgid "Show the Library section to index, manage, and monitor the media library."
-msgstr "Tunjukkan bahagian Perpustakaan untuk mengindeks, mengurus dan memantau pustaka media."
+msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
+msgstr "Tunjukkan bahagian Perpustakaan dalam navigasi untuk mengindeks, mengurus, dan memantau perpustakaan media."
 
 #: src/page/settings/general.vue:127
-msgid "Show the Media section to browse videos, live photos, and animations."
-msgstr "Tunjukkan bahagian Media untuk menelusuri video, foto langsung, dan animasi."
+msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
+msgstr "Tunjukkan bahagian Media dalam navigasi untuk menelusuri video, foto langsung, dan animasi."
+
+#: src/page/settings/general.vue:172
+msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
+msgstr "Tunjukkan paparan Moments dalam navigasi dengan album pintar yang mengelompokkan gambar mengikut acara, perjalanan, atau lokasi."
+
+#: src/page/settings/general.vue:142
+msgid "Show the People section to browse and name the people recognized in your pictures."
+msgstr "Tunjukkan bahagian Orang untuk menelusuri dan menamakan orang yang diiktiraf dalam gambar anda."
 
 #: src/page/settings/general.vue:425
-msgid "Show the Places view with interactive maps so you can browse photos by location."
-msgstr "Tunjukkan paparan Tempat dengan peta interaktif supaya anda boleh menyemak imbas foto mengikut lokasi."
+msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
+msgstr "Tunjukkan paparan Tempat dalam navigasi, lokasi pada kad, dan peta dalam bar sisi serta semasa menyunting gambar."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
@@ -4129,7 +4129,7 @@ msgid "Some albums could not be created. Please edit the names and try again."
 msgstr "Beberapa album tidak dapat dibuat. Sila edit nama dan cuba lagi."
 
 #: src/component/file/clipboard.vue:124 src/component/label/clipboard.vue:115
-#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:348
+#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:355
 msgid "Some albums could not be updated"
 msgstr "Beberapa album tidak dapat dikemas kini"
 
@@ -4287,7 +4287,7 @@ msgid "Sync raw and video files"
 msgstr "Segerakkan fail mentah dan video"
 
 #: src/component/lightbox/sidebar.vue:98 src/component/photo/edit/info.vue:91
-#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:199
+#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:200
 #: src/component/photo/view/list.vue:37
 msgid "Taken"
 msgstr "diambil"
@@ -4450,7 +4450,7 @@ msgstr "Token"
 msgid "Token Limit"
 msgstr "Had Token"
 
-#: src/component/upload/dialog.vue:410
+#: src/component/upload/dialog.vue:406
 msgid "Too many files selected"
 msgstr "Terlalu banyak fail dipilih"
 
@@ -4503,7 +4503,7 @@ msgstr "tanpa kebenaran"
 #: src/component/lightbox/sidebar/toolbar.vue:11
 #: src/component/meta/location/input.vue:40
 #: src/component/meta/location/input.vue:58
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 #: src/component/photo/edit/people.vue:43
 msgid "Undo"
 msgstr "Buat Asal"
@@ -4641,7 +4641,7 @@ msgstr "Laluan Muat Naik"
 msgid "Upload YAML sidecar files"
 msgstr "Muat naik fail kereta sisi YAML"
 
-#: src/component/upload/dialog.vue:521
+#: src/component/upload/dialog.vue:517
 msgid "Upload complete"
 msgstr "Muat naik selesai"
 
@@ -4649,8 +4649,8 @@ msgstr "Muat naik selesai"
 msgid "Upload complete. Indexing…"
 msgstr "Muat naik selesai. Pengindeksan…"
 
-#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:491
-#: src/component/upload/dialog.vue:538 src/locales.js:450
+#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:487
+#: src/component/upload/dialog.vue:534 src/locales.js:450
 msgid "Upload failed"
 msgstr "Muat naik gagal"
 
@@ -4678,8 +4678,8 @@ msgstr "Muat naik ke %s gagal"
 msgid "Uploading %{n} of %{t}…"
 msgstr "Memuat naik %{n} daripada %{t}…"
 
-#: src/component/upload/dialog.vue:287 src/component/upload/dialog.vue:295
-#: src/component/upload/dialog.vue:443
+#: src/component/upload/dialog.vue:283 src/component/upload/dialog.vue:291
+#: src/component/upload/dialog.vue:439
 msgid "Uploading photos…"
 msgstr "Memuat naik foto…"
 
@@ -4747,7 +4747,7 @@ msgstr "Pengguna"
 
 #: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:69 src/options/options.js:385
 msgid "Vector"
 msgstr "vektor"
@@ -4776,7 +4776,7 @@ msgstr "Versi"
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
-#: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
+#: src/component/photo/view/cards.vue:221 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
 #: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:373
 msgid "Video"
@@ -4871,7 +4871,7 @@ msgstr "Log Masuk Web"
 msgid "WebDAV"
 msgstr "WebDAV"
 
-#: src/component/service/upload.vue:16 src/component/share/dialog.vue:111
+#: src/component/service/upload.vue:16 src/component/share/dialog.vue:113
 msgid "WebDAV Upload"
 msgstr "Muat Naik WebDAV"
 
@@ -4909,7 +4909,7 @@ msgstr "Kuning"
 
 #: src/component/confirm/dialog.vue:26 src/component/people/merge/dialog.vue:22
 #: src/component/photo/archive/dialog.vue:22
-#: src/component/photo/batch-edit.vue:1138
+#: src/component/photo/batch-edit.vue:1139
 #: src/component/photo/clipboard.vue:156 src/component/photo/edit/files.vue:197
 #: src/component/photo/edit/files.vue:229
 #: src/component/photo/edit/files.vue:237
@@ -5030,7 +5030,7 @@ msgstr "pilihan"
 msgid "or"
 msgstr "atau"
 
-#: src/component/photo/clipboard.vue:360
+#: src/component/photo/clipboard.vue:367
 msgid "remove failed: unknown album"
 msgstr "gagal mengalih keluar: album tidak diketahui"
 
@@ -5065,6 +5065,45 @@ msgstr "{0} dipilih"
 #: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} daripada {2}"
+
+#~ msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
+#~ msgstr "Benarkan konfigurasi dan penggunaan apl dan perkhidmatan yang disambungkan untuk muat naik dan penyegerakan jauh."
+
+#~ msgid "Allow editing of metadata such as title, description, date, and location."
+#~ msgstr "Benarkan pengeditan metadata seperti tajuk, perihalan, tarikh dan lokasi."
+
+#~ msgid "Enable face recognition and the People view to easily find people you know."
+#~ msgstr "Dayakan pengecaman muka dan paparan Orang untuk mencari orang yang anda kenali dengan mudah."
+
+#~ msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
+#~ msgstr "Tunjukkan log dalam antara muka web untuk memantau aktiviti dan menyelesaikan masalah."
+
+#~ msgid "Show smart albums that group pictures by occasion, trip, or location."
+#~ msgstr "Tunjukkan album pintar yang mengumpulkan gambar mengikut acara, perjalanan atau lokasi."
+
+#~ msgid "Show the Albums section to manually browse and organize pictures."
+#~ msgstr "Tunjukkan bahagian Album untuk menelusuri dan menyusun gambar secara manual."
+
+#~ msgid "Show the Calendar view to browse the library by year and month."
+#~ msgstr "Tunjukkan paparan Kalendar untuk menyemak imbas perpustakaan mengikut tahun dan bulan."
+
+#~ msgid "Show the Favorites section to quickly access your starred pictures."
+#~ msgstr "Tunjukkan bahagian Kegemaran untuk mengakses dengan cepat gambar yang diberi bintang."
+
+#~ msgid "Show the Folders section to browse pictures by directory structure."
+#~ msgstr "Tunjukkan bahagian Folder untuk menelusuri gambar mengikut struktur direktori."
+
+#~ msgid "Show the Labels section to view and manage AI-generated labels."
+#~ msgstr "Tunjukkan bahagian Label untuk melihat dan mengurus label yang dijana AI."
+
+#~ msgid "Show the Library section to index, manage, and monitor the media library."
+#~ msgstr "Tunjukkan bahagian Perpustakaan untuk mengindeks, mengurus dan memantau pustaka media."
+
+#~ msgid "Show the Media section to browse videos, live photos, and animations."
+#~ msgstr "Tunjukkan bahagian Media untuk menelusuri video, foto langsung, dan animasi."
+
+#~ msgid "Show the Places view with interactive maps so you can browse photos by location."
+#~ msgstr "Tunjukkan paparan Tempat dengan peta interaktif supaya anda boleh menyemak imbas foto mengikut lokasi."
 
 #~ msgid "Search and view your photos"
 #~ msgstr "Cari dan lihat foto anda"

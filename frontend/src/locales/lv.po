@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-06 13:09+0000\n"
+"PO-Revision-Date: 2026-12-08 15:36+0000\n"
 "Last-Translator: \n"
 "Language-Team: none\n"
 "Language: lv\n"
@@ -46,7 +46,7 @@ msgstr "Izmantots %{n} GB no %{q} GB"
 msgid "%{n} Selected"
 msgstr "%{n} izvēlēts"
 
-#: src/page/albums.vue:1129
+#: src/page/albums.vue:1128
 msgid "%{n} albums found"
 msgstr "Atrasti %{n} albumi"
 
@@ -54,7 +54,7 @@ msgstr "Atrasti %{n} albumi"
 msgid "%{n} folders found"
 msgstr "Atrastas %{n} mapes"
 
-#: src/page/labels.vue:914
+#: src/page/labels.vue:913
 msgid "%{n} labels found"
 msgstr "Atrastas %{n} birkas"
 
@@ -62,8 +62,8 @@ msgstr "Atrastas %{n} birkas"
 msgid "%{n} people found"
 msgstr "Atrasti %{n} cilvēki"
 
-#: src/page/album/photos.vue:395 src/page/album/photos.vue:586
-#: src/page/photos.vue:528 src/page/photos.vue:746
+#: src/page/album/photos.vue:395 src/page/album/photos.vue:585
+#: src/page/photos.vue:528 src/page/photos.vue:745
 msgid "%{n} pictures found"
 msgstr "Atrasti %{n} attēli"
 
@@ -396,11 +396,11 @@ msgstr "Albuma dublējumkopijas"
 msgid "Album contents cloned"
 msgstr "Albuma saturs ir dublēts"
 
-#: src/locales.js:477 src/page/albums.vue:1225
+#: src/locales.js:477 src/page/albums.vue:1224
 msgid "Album created"
 msgstr "Albums izveidots"
 
-#: src/page/album/photos.vue:687
+#: src/page/album/photos.vue:686
 msgid "Album deleted"
 msgstr "Albums ir izdzēsts"
 
@@ -489,13 +489,9 @@ msgstr "Atļaut"
 msgid "Allow Page Zoom"
 msgstr "Atļaut lapas palielināšanu"
 
-#: src/page/settings/general.vue:321
-msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
-msgstr "Atļaut savienoto lietotņu un pakalpojumu konfigurēšanu un izmantošanu attālinātai augšupielādei un sinhronizācijai."
-
 #: src/page/settings/general.vue:276
-msgid "Allow editing of metadata such as title, description, date, and location."
-msgstr "Atļaut rediģēt metadatus, piemēram, nosaukumu, aprakstu, datumu un atrašanās vietu."
+msgid "Allow editing of picture details such as title, description, date, and location."
+msgstr "Atļaut rediģēt attēla informāciju, piemēram, nosaukumu, aprakstu, datumu un atrašanās vietu."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -529,7 +525,7 @@ msgstr "Ļaut lietotājiem augšupielādēt jaunus fotoattēlus un videoklipus, 
 msgid "Allow zooming with pinch gestures on mobile devices."
 msgstr "Atļaut tālummaiņu ar divu pirkstu saspiešanas žestiem mobilajās ierīcēs."
 
-#: src/component/share/dialog.vue:106
+#: src/component/share/dialog.vue:107
 msgid "Alternatively, you can upload files directly to WebDAV servers like Nextcloud."
 msgstr "Varat arī augšupielādēt failus tieši WebDAV serveros, piemēram, Nextcloud."
 
@@ -547,7 +543,7 @@ msgstr "Augstums (m)"
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
-#: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
+#: src/component/photo/view/cards.vue:231 src/component/photo/view/list.vue:82
 #: src/component/photo/view/mosaic.vue:68 src/options/options.js:381
 msgid "Animated"
 msgstr "Animēts"
@@ -575,7 +571,7 @@ msgstr "Programmas"
 
 #: src/component/photo/clipboard.vue:36
 #: src/component/photo/edit/details.vue:396
-#: src/component/photo/view/cards.vue:177
+#: src/component/photo/view/cards.vue:178
 msgid "Approve"
 msgstr "Apstiprināt"
 
@@ -595,7 +591,7 @@ msgid "Archive"
 msgstr "Arhīvs"
 
 #: src/component/lightbox.vue:1779 src/component/photo/clipboard.vue:108
-#: src/component/photo/view/cards.vue:165
+#: src/component/photo/view/cards.vue:166
 msgctxt "Verb"
 msgid "Archive"
 msgstr "Arhīvēt"
@@ -789,7 +785,7 @@ msgstr "Kalendārs"
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
 #: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
-#: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
+#: src/component/photo/view/cards.vue:205 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "Kamera"
 
@@ -810,7 +806,7 @@ msgid "Can't load more, limit reached"
 msgstr "Nevar ielādēt vairāk, sasniegts ierobežojums"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/albums.vue:1234 src/page/albums.vue:1250 src/page/labels.vue:615
 #: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
@@ -858,7 +854,7 @@ msgstr "Nevar nokopēt starpliktuvē"
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
 #: src/component/photo/edit/details.vue:31
-#: src/component/photo/view/cards.vue:194
+#: src/component/photo/view/cards.vue:195
 msgid "Caption"
 msgstr "Paraksts"
 
@@ -911,7 +907,7 @@ msgstr "Mainīt privāto atzīmi"
 #: src/component/label/edit/dialog.vue:109
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
-#: src/component/photo/batch-edit.vue:1471
+#: src/component/photo/batch-edit.vue:1472
 #: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
@@ -927,10 +923,10 @@ msgstr "Izmaiņas nevarēja saglabāt"
 #: src/component/user/edit/dialog.vue:459
 #: src/component/album/edit/dialog.vue:177
 #: src/component/label/edit/dialog.vue:115 src/component/lightbox.vue:3278
-#: src/component/photo/batch-edit.vue:1503
+#: src/component/photo/batch-edit.vue:1504
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
-#: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
+#: src/component/share/dialog.vue:222 src/component/share/dialog.vue:241
+#: src/locales.js:476 src/page/albums.vue:1227 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
 #: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
@@ -963,7 +959,7 @@ msgstr "Tīrīšana"
 
 #: src/component/meta/location/input.vue:49
 #: src/component/meta/location/input.vue:67
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 msgid "Clear"
 msgstr "Skaidrs"
 
@@ -1009,7 +1005,7 @@ msgstr "Klienti"
 #: src/component/settings/passcode.vue:67
 #: src/component/settings/passcode.vue:204
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
-#: src/component/share/dialog.vue:114 src/component/update.vue:25
+#: src/component/share/dialog.vue:116 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:120
 #: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
@@ -1411,7 +1407,7 @@ msgstr "Izslēgt interaktīvo pasaules karti un adreses noteikšanu pēc koordin
 msgid "Disable the Model Context Protocol (MCP) API endpoint for AI agent integrations."
 msgstr "AI aģentu integrācijai atspējojiet modeļa konteksta protokola (MCP) API galapunktu."
 
-#: src/component/photo/clipboard.vue:440
+#: src/component/photo/clipboard.vue:447
 msgid "Disabled"
 msgstr "Izslēgt"
 
@@ -1481,7 +1477,7 @@ msgstr "Rādīt attēlu nosaukumus meklēšanas rezultātos."
 
 #: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
 #: src/options/options.js:389
 msgid "Document"
@@ -1538,9 +1534,9 @@ msgstr "Lejupielāde sākas pēc transkodēšanas."
 #: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:234
 #: src/component/file/clipboard.vue:138 src/component/label/clipboard.vue:149
 #: src/component/lightbox.vue:3372 src/component/people/clipboard.vue:125
-#: src/component/photo/clipboard.vue:403 src/component/photo/clipboard.vue:421
+#: src/component/photo/clipboard.vue:410 src/component/photo/clipboard.vue:428
 #: src/component/photo/edit/files.vue:531
-#: src/component/photo/view/cards.vue:449 src/component/photo/view/list.vue:284
+#: src/component/photo/view/cards.vue:454 src/component/photo/view/list.vue:285
 #: src/page/library/browse.vue:237
 msgid "Downloading…"
 msgstr "Notiek lejupielāde…"
@@ -1608,7 +1604,7 @@ msgstr "Rediģēt klientu"
 msgid "Edit Photo"
 msgstr "Rediģēt fotoattēlu"
 
-#: src/component/photo/batch-edit.vue:650
+#: src/component/photo/batch-edit.vue:651
 msgid "Edit Photos (%{n})"
 msgstr "Rediģēt fotoattēlus (%{n})"
 
@@ -1639,10 +1635,6 @@ msgstr "Ieslēgt atkļūdošanas režīmu, lai parādītu papildu žurnālfailus
 #: src/page/settings/general.vue:231
 msgid "Enable downloading of original and sidecar files from the web interface."
 msgstr "Ieslēgt lietotāja saskarnē oriģinālo un blakusfailu lejupielādi."
-
-#: src/page/settings/general.vue:142
-msgid "Enable face recognition and the People view to easily find people you know."
-msgstr "Ieslēgt sejas atpazīšanu un personas skatu, lai viegli atrastu cilvēkus, kurus pazīstat."
 
 #: src/page/settings/advanced.vue:47
 msgid "Enable new features that may be incomplete or unstable."
@@ -1741,7 +1733,7 @@ msgstr "Eksperimentālās funkcijas"
 #: src/page/admin/sessions.vue:205 src/page/admin/sessions.vue:301
 #: src/page/admin/sessions.vue:299 src/component/service/edit.vue:69
 #: src/component/settings/apps.vue:144 src/component/settings/apps.vue:302
-#: src/component/share/dialog.vue:177
+#: src/component/share/dialog.vue:185
 msgid "Expires"
 msgstr "Derīguma termiņš beidzas"
 
@@ -1802,7 +1794,7 @@ msgstr "Neizdevās izveidot failu, lūdzu, pārbaudiet atļaujas"
 msgid "Failed creating folder, please check permissions"
 msgstr "Neizdevās izveidot mapi, lūdzu, pārbaudiet atļaujas"
 
-#: src/component/share/dialog.vue:224
+#: src/component/share/dialog.vue:232
 msgid "Failed removing link"
 msgstr "Neizdevās noņemt saiti"
 
@@ -1846,7 +1838,7 @@ msgstr "Neizdevās pārstartēt serveri"
 #: src/component/lightbox/sidebar.vue:2168
 #: src/component/lightbox/sidebar.vue:2191
 #: src/component/lightbox/sidebar.vue:2221
-#: src/component/photo/batch-edit.vue:1510
+#: src/component/photo/batch-edit.vue:1511
 msgid "Failed to save changes"
 msgstr "Neizdevās saglabāt izmaiņas"
 
@@ -1858,7 +1850,7 @@ msgstr "Neizdevās saglabāt sejas marķieri"
 msgid "Failed to save name"
 msgstr "Neizdevās saglabāt nosaukumu"
 
-#: src/component/share/dialog.vue:198
+#: src/component/share/dialog.vue:206
 msgid "Failed updating link"
 msgstr "Neizdevās atjaunināt saiti"
 
@@ -1878,7 +1870,7 @@ msgstr "Ātri"
 #: src/component/album/edit/dialog.vue:77
 #: src/component/label/edit/dialog.vue:37
 #: src/component/people/edit/dialog.vue:52
-#: src/component/photo/batch-edit.vue:1567
+#: src/component/photo/batch-edit.vue:1568
 #: src/component/photo/edit/info.vue:159
 msgid "Favorite"
 msgstr "Favorīts"
@@ -1917,8 +1909,8 @@ msgstr "Failu pārlūks"
 msgid "File Conversion"
 msgstr "Failu konvertēšana"
 
-#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
-#: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:622
+#: src/component/photo/batch-edit.vue:642 src/component/photo/view/list.vue:34
 #: src/options/options.js:533
 msgid "File Name"
 msgstr "Faila nosaukums"
@@ -2174,7 +2166,7 @@ msgstr "Ja zaudējat piekļuvi autentifikatora lietotnei vai ierīcei, varat izm
 
 #: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
-#: src/component/photo/view/cards.vue:246 src/model/file.js:205
+#: src/component/photo/view/cards.vue:247 src/model/file.js:205
 #: src/options/options.js:361
 msgid "Image"
 msgstr "Attēls"
@@ -2336,7 +2328,7 @@ msgstr "Nederīgs lietotājvārds vai parole"
 msgid "Invalid date"
 msgstr "Nederīgs datums"
 
-#: src/component/share/dialog.vue:205 src/locales.js:465
+#: src/component/share/dialog.vue:213 src/locales.js:465
 msgid "Invalid link"
 msgstr "Nederīga saite"
 
@@ -2482,7 +2474,7 @@ msgstr "Juridiskā informācija"
 #: src/component/lightbox/sidebar.vue:140
 #: src/component/meta/camera/dialog.vue:46
 #: src/component/photo/edit/details.vue:244
-#: src/component/photo/view/cards.vue:213
+#: src/component/photo/view/cards.vue:214
 msgid "Lens"
 msgstr "Objektīvs"
 
@@ -2531,7 +2523,7 @@ msgstr "Saraksta skats"
 #: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
-#: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
+#: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
 msgstr "Tiešraide"
@@ -2575,11 +2567,11 @@ msgstr "Vietējais laiks"
 #: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
-#: src/component/photo/batch-edit.vue:596
+#: src/component/photo/batch-edit.vue:597
 #: src/component/photo/edit/details.vue:452
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
-#: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
+#: src/component/photo/view/cards.vue:256 src/component/photo/view/list.vue:43
 #: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "Atrašanās vieta"
@@ -2854,7 +2846,7 @@ msgstr "Nākamgad"
 
 #: src/component/people/merge/dialog.vue:19
 #: src/component/photo/archive/dialog.vue:19
-#: src/component/photo/batch-edit.vue:1139
+#: src/component/photo/batch-edit.vue:1140
 #: src/component/photo/edit/info.vue:152 src/component/photo/edit/info.vue:166
 #: src/component/photo/edit/info.vue:180 src/component/photo/edit/info.vue:194
 #: src/component/photo/edit/info.vue:208
@@ -2865,7 +2857,7 @@ msgstr "Nē"
 msgid "No albums assigned"
 msgstr "Nav piešķirts neviens albums"
 
-#: src/page/albums.vue:134 src/page/albums.vue:1125
+#: src/page/albums.vue:134 src/page/albums.vue:1124
 msgid "No albums found"
 msgstr "Nav atrasts neviens albums"
 
@@ -2882,7 +2874,7 @@ msgid "No data available"
 msgstr "Dati nav pieejami"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
-#: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
+#: src/component/photo/clipboard.vue:412 src/component/photo/clipboard.vue:420
 #: src/locales.js:462
 msgid "No files available for download"
 msgstr "Nav pieejamu failu lejupielādei"
@@ -2895,7 +2887,7 @@ msgstr "Nav izvēlēts neviens ieraksts"
 msgid "No labels assigned"
 msgstr "Nav piešķirtas etiķetes"
 
-#: src/page/labels.vue:54 src/page/labels.vue:910
+#: src/page/labels.vue:54 src/page/labels.vue:909
 msgid "No labels found"
 msgstr "Nav atrastas etiķetes"
 
@@ -2919,8 +2911,8 @@ msgstr "Nav atrastas personas"
 
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
-#: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
+#: src/page/album/photos.vue:581 src/page/library/browse.vue:31
+#: src/page/photos.vue:741 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "Nav atrasts neviens attēls"
 
@@ -3067,7 +3059,7 @@ msgstr "Sīktēlu ģenerēšana pēc pieprasījuma var izraisīt lielu centrāl�
 msgid "Once a week"
 msgstr "Reizi nedēļā"
 
-#: src/page/albums.vue:1127
+#: src/page/albums.vue:1126
 msgid "One album found"
 msgstr "Atrasts viens albums"
 
@@ -3087,7 +3079,7 @@ msgstr "Atrasts viens fails"
 msgid "One folder found"
 msgstr "Atrasta viena mape"
 
-#: src/page/labels.vue:912
+#: src/page/labels.vue:911
 msgid "One label found"
 msgstr "Atrasta viena etiķete"
 
@@ -3095,7 +3087,7 @@ msgstr "Atrasta viena etiķete"
 msgid "One person found"
 msgstr "Atrasta viena persona"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:744
+#: src/page/album/photos.vue:583 src/page/photos.vue:743
 msgid "One picture found"
 msgstr "Atrasta viena bilde"
 
@@ -3190,7 +3182,7 @@ msgstr "Lapas"
 msgid "Pagination Navigation"
 msgstr "Lappušu navigācija"
 
-#: src/component/photo/batch-edit.vue:1569
+#: src/component/photo/batch-edit.vue:1570
 #: src/component/photo/edit/info.vue:201
 msgid "Panorama"
 msgstr "Panorāma"
@@ -3244,7 +3236,7 @@ msgstr "Cilvēki"
 msgid "People you share a link with will be able to view public contents."
 msgstr "Personas, ar kurām kopīgojat saiti, varēs skatīt publisko saturu."
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
+#: src/component/photo/clipboard.vue:311 src/component/photo/toolbar.vue:574
 #: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "Neatgriezeniski dzēsts"
@@ -3298,8 +3290,8 @@ msgstr "PhotoPrism+ dalība"
 msgid "Photos"
 msgstr "Fotogrāfijas"
 
-#: src/component/photo/batch-edit.vue:615
-#: src/component/photo/batch-edit.vue:635
+#: src/component/photo/batch-edit.vue:616
+#: src/component/photo/batch-edit.vue:636
 msgid "Picture"
 msgstr "Attēls"
 
@@ -3441,7 +3433,7 @@ msgstr "Primārā"
 
 #: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
-#: src/component/photo/batch-edit.vue:1568
+#: src/component/photo/batch-edit.vue:1569
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "Privāts"
@@ -3748,7 +3740,7 @@ msgstr "Saglabāt"
 msgid "Save changes"
 msgstr "Saglabāt izmaiņas"
 
-#: src/component/photo/batch-edit.vue:1566
+#: src/component/photo/batch-edit.vue:1567
 #: src/component/photo/edit/info.vue:187
 msgid "Scan"
 msgstr "Skenēt"
@@ -3882,11 +3874,11 @@ msgstr "Atlase"
 msgid "Selection added to %s"
 msgstr "Izvēle pievienota %s"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:512
+#: src/component/photo/clipboard.vue:256 src/locales.js:512
 msgid "Selection approved"
 msgstr "Atlase apstiprināta"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:513
+#: src/component/photo/clipboard.vue:287 src/locales.js:513
 msgid "Selection archived"
 msgstr "Atlase arhivēta"
 
@@ -3898,7 +3890,7 @@ msgstr "Atlase ir atzīmēta kā privāta"
 msgid "Selection not found"
 msgstr "Izvēle nav atrasta"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:514
+#: src/component/photo/clipboard.vue:326 src/locales.js:514
 msgid "Selection restored"
 msgstr "Atlase atjaunota"
 
@@ -4017,6 +4009,10 @@ msgstr "Rādīt nosaukumus"
 msgid "Show all new faces"
 msgstr "Rādīt visas jaunās sejas"
 
+#: src/page/settings/general.vue:321
+msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
+msgstr "Rādīt tīmekļa saskarnē savienotās lietotnes un pakalpojumus attālinātai augšupielādei un sinhronizācijai. Šīs funkcijas atspējošana neaptur sinhronizācijas un koplietošanas uzdevumus."
+
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
 msgstr "Rādīt sejas marķierus"
@@ -4026,48 +4022,52 @@ msgid "Show hidden"
 msgstr "Rādīt paslēptos"
 
 #: src/page/settings/general.vue:395
-msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
-msgstr "Rādīt žurnālus tīmekļa saskarnē, lai uzraudzītu aktivitātes un novērstu problēmas."
-
-#: src/page/settings/general.vue:172
-msgid "Show smart albums that group pictures by occasion, trip, or location."
-msgstr "Rādīt viedos albumus, kas grupē attēlus pēc notikuma, ceļojuma vai atrašanās vietas."
+msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
+msgstr "Rādīt žurnālus un kļūdas tīmekļa saskarnē, lai uzraudzītu darbību un novērstu problēmas."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
 msgstr "Rādīt konta lapu, lai lietotāji varētu pārvaldīt savu profilu un drošības iestatījumus."
 
 #: src/page/settings/general.vue:82
-msgid "Show the Albums section to manually browse and organize pictures."
-msgstr "Parādiet sadaļu „Albumi”, lai manuāli pārlūkotu un sakārtotu attēlus."
+msgid "Show the Albums section in the navigation to manually browse and organize pictures."
+msgstr "Navigācijas joslā parādiet sadaļu „Albumi”, lai manuāli pārlūkotu un sakārtotu attēlus."
 
 #: src/page/settings/general.vue:157
-msgid "Show the Calendar view to browse the library by year and month."
-msgstr "Rādīt kalendāra skatu, lai pārlūkotu bibliotēku pēc gada un mēneša."
+msgid "Show the Calendar view in the navigation to browse the library by year and month."
+msgstr "Navigācijas panelī parādiet skatu „Kalendārs”, lai pārlūkotu bibliotēku pēc gada un mēneša."
 
 #: src/page/settings/general.vue:97
-msgid "Show the Favorites section to quickly access your starred pictures."
-msgstr "Parādiet sadaļu „Izlase”, lai ātri piekļūtu saviem ar zvaigznīti atzīmētajiem attēliem."
+msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
+msgstr "Parādīt sadaļu „Izlase” navigācijas joslā un vadības elementus, lai attēlus atzīmētu kā izlases."
 
 #: src/page/settings/general.vue:112
-msgid "Show the Folders section to browse pictures by directory structure."
-msgstr "Parādiet sadaļu „Mapes”, lai pārlūkotu attēlus pēc direktoriju struktūras."
+msgid "Show the Folders section in the navigation to browse pictures by directory structure."
+msgstr "Parādiet sadaļu „Mapes” navigācijas joslā, lai pārlūkotu attēlus pēc direktoriju struktūras."
 
 #: src/page/settings/general.vue:187
-msgid "Show the Labels section to view and manage AI-generated labels."
-msgstr "Rādīt sadaļu Etiķetes, lai skatītu un pārvaldītu mākslīgā intelekta ģenerētās etiķetes."
+msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
+msgstr "Parādīt sadaļu „Etiķetes” navigācijas joslā, kā arī etiķetes sānu joslā, dialoglodziņā „Rediģēt” un masveida rediģēšanā."
 
 #: src/page/settings/general.vue:365
-msgid "Show the Library section to index, manage, and monitor the media library."
-msgstr "Rādīt sadaļu Bibliotēka, lai indeksētu, pārvaldītu un pārraudzītu multivides bibliotēku."
+msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
+msgstr "Parādiet sadaļu „Bibliotēka” navigācijas joslā, lai indeksētu, pārvaldītu un uzraudzītu multivides bibliotēku."
 
 #: src/page/settings/general.vue:127
-msgid "Show the Media section to browse videos, live photos, and animations."
-msgstr "Atveriet sadaļu „Multivides faili”, lai pārlūkotu videoklipus, dzīvos fotoattēlus un animācijas."
+msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
+msgstr "Parādiet navigācijas joslā sadaļu „Multivides faili”, lai pārlūkotu videoklipus, dzīvos fotoattēlus un animācijas."
+
+#: src/page/settings/general.vue:172
+msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
+msgstr "Navigācijas panelī parādiet skatu „Momenti” ar viedajiem albumiem, kuros attēli ir sagrupēti pēc notikumiem, ceļojumiem vai vietām."
+
+#: src/page/settings/general.vue:142
+msgid "Show the People section to browse and name the people recognized in your pictures."
+msgstr "Atveriet sadaļu „Cilvēki”, lai pārlūkotu un nosauktu cilvēkus, kas redzami jūsu attēlos."
 
 #: src/page/settings/general.vue:425
-msgid "Show the Places view with interactive maps so you can browse photos by location."
-msgstr "Rādīt vietu skatu ar interaktīvām kartēm, lai varētu pārlūkot fotoattēlus pēc atrašanās vietas."
+msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
+msgstr "Navigācijas panelī parādīt skatu „Vietas”, atrašanās vietas uz kartītēm, kā arī kartes sānu joslā un attēlu rediģēšanas laikā."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
@@ -4125,7 +4125,7 @@ msgid "Some albums could not be created. Please edit the names and try again."
 msgstr "Dažus albumus nevarēja izveidot. Lūdzu, rediģējiet nosaukumus un mēģiniet vēlreiz."
 
 #: src/component/file/clipboard.vue:124 src/component/label/clipboard.vue:115
-#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:348
+#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:355
 msgid "Some albums could not be updated"
 msgstr "Dažus albumus nevarēja atjaunināt"
 
@@ -4283,7 +4283,7 @@ msgid "Sync raw and video files"
 msgstr "Sinhronizēt neapstrādātus un video failus"
 
 #: src/component/lightbox/sidebar.vue:98 src/component/photo/edit/info.vue:91
-#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:199
+#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:200
 #: src/component/photo/view/list.vue:37
 msgid "Taken"
 msgstr "Paņemts"
@@ -4446,7 +4446,7 @@ msgstr "Žetons"
 msgid "Token Limit"
 msgstr "Žetonu limits"
 
-#: src/component/upload/dialog.vue:410
+#: src/component/upload/dialog.vue:406
 msgid "Too many files selected"
 msgstr "Atlasīts pārāk daudz failu"
 
@@ -4499,7 +4499,7 @@ msgstr "Neautorizēts"
 #: src/component/lightbox/sidebar/toolbar.vue:11
 #: src/component/meta/location/input.vue:40
 #: src/component/meta/location/input.vue:58
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 #: src/component/photo/edit/people.vue:43
 msgid "Undo"
 msgstr "Atsaukt"
@@ -4637,7 +4637,7 @@ msgstr "Augšupielādes ceļš"
 msgid "Upload YAML sidecar files"
 msgstr "Augšupielādējiet YAML blakusfailus"
 
-#: src/component/upload/dialog.vue:521
+#: src/component/upload/dialog.vue:517
 msgid "Upload complete"
 msgstr "Augšupielāde pabeigta"
 
@@ -4645,8 +4645,8 @@ msgstr "Augšupielāde pabeigta"
 msgid "Upload complete. Indexing…"
 msgstr "Augšupielāde pabeigta. Indeksēšana…"
 
-#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:491
-#: src/component/upload/dialog.vue:538 src/locales.js:450
+#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:487
+#: src/component/upload/dialog.vue:534 src/locales.js:450
 msgid "Upload failed"
 msgstr "Augšupielāde neizdevās"
 
@@ -4674,8 +4674,8 @@ msgstr "Augšupielāde uz %s neizdevās"
 msgid "Uploading %{n} of %{t}…"
 msgstr "Notiek %{n} no %{t} augšupielāde…"
 
-#: src/component/upload/dialog.vue:287 src/component/upload/dialog.vue:295
-#: src/component/upload/dialog.vue:443
+#: src/component/upload/dialog.vue:283 src/component/upload/dialog.vue:291
+#: src/component/upload/dialog.vue:439
 msgid "Uploading photos…"
 msgstr "Notiek fotoattēlu augšupielāde…"
 
@@ -4743,7 +4743,7 @@ msgstr "Lietotāji"
 
 #: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:69 src/options/options.js:385
 msgid "Vector"
 msgstr "Vektors"
@@ -4772,7 +4772,7 @@ msgstr "Versija"
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
-#: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
+#: src/component/photo/view/cards.vue:221 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
 #: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:373
 msgid "Video"
@@ -4867,7 +4867,7 @@ msgstr "Tīmekļa pieteikšanās"
 msgid "WebDAV"
 msgstr "WebDAV"
 
-#: src/component/service/upload.vue:16 src/component/share/dialog.vue:111
+#: src/component/service/upload.vue:16 src/component/share/dialog.vue:113
 msgid "WebDAV Upload"
 msgstr "WebDAV augšupielāde"
 
@@ -4905,7 +4905,7 @@ msgstr "Dzeltens"
 
 #: src/component/confirm/dialog.vue:26 src/component/people/merge/dialog.vue:22
 #: src/component/photo/archive/dialog.vue:22
-#: src/component/photo/batch-edit.vue:1138
+#: src/component/photo/batch-edit.vue:1139
 #: src/component/photo/clipboard.vue:156 src/component/photo/edit/files.vue:197
 #: src/component/photo/edit/files.vue:229
 #: src/component/photo/edit/files.vue:237
@@ -5026,7 +5026,7 @@ msgstr "neobligāts"
 msgid "or"
 msgstr "vai"
 
-#: src/component/photo/clipboard.vue:360
+#: src/component/photo/clipboard.vue:367
 msgid "remove failed: unknown album"
 msgstr "Neizdevās noņemt: nezināms albums"
 
@@ -5061,6 +5061,45 @@ msgstr "Atlasīts {0}"
 #: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} no {2}"
+
+#~ msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
+#~ msgstr "Atļaut savienoto lietotņu un pakalpojumu konfigurēšanu un izmantošanu attālinātai augšupielādei un sinhronizācijai."
+
+#~ msgid "Allow editing of metadata such as title, description, date, and location."
+#~ msgstr "Atļaut rediģēt metadatus, piemēram, nosaukumu, aprakstu, datumu un atrašanās vietu."
+
+#~ msgid "Enable face recognition and the People view to easily find people you know."
+#~ msgstr "Ieslēgt sejas atpazīšanu un personas skatu, lai viegli atrastu cilvēkus, kurus pazīstat."
+
+#~ msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
+#~ msgstr "Rādīt žurnālus tīmekļa saskarnē, lai uzraudzītu aktivitātes un novērstu problēmas."
+
+#~ msgid "Show smart albums that group pictures by occasion, trip, or location."
+#~ msgstr "Rādīt viedos albumus, kas grupē attēlus pēc notikuma, ceļojuma vai atrašanās vietas."
+
+#~ msgid "Show the Albums section to manually browse and organize pictures."
+#~ msgstr "Parādiet sadaļu „Albumi”, lai manuāli pārlūkotu un sakārtotu attēlus."
+
+#~ msgid "Show the Calendar view to browse the library by year and month."
+#~ msgstr "Rādīt kalendāra skatu, lai pārlūkotu bibliotēku pēc gada un mēneša."
+
+#~ msgid "Show the Favorites section to quickly access your starred pictures."
+#~ msgstr "Parādiet sadaļu „Izlase”, lai ātri piekļūtu saviem ar zvaigznīti atzīmētajiem attēliem."
+
+#~ msgid "Show the Folders section to browse pictures by directory structure."
+#~ msgstr "Parādiet sadaļu „Mapes”, lai pārlūkotu attēlus pēc direktoriju struktūras."
+
+#~ msgid "Show the Labels section to view and manage AI-generated labels."
+#~ msgstr "Rādīt sadaļu Etiķetes, lai skatītu un pārvaldītu mākslīgā intelekta ģenerētās etiķetes."
+
+#~ msgid "Show the Library section to index, manage, and monitor the media library."
+#~ msgstr "Rādīt sadaļu Bibliotēka, lai indeksētu, pārvaldītu un pārraudzītu multivides bibliotēku."
+
+#~ msgid "Show the Media section to browse videos, live photos, and animations."
+#~ msgstr "Atveriet sadaļu „Multivides faili”, lai pārlūkotu videoklipus, dzīvos fotoattēlus un animācijas."
+
+#~ msgid "Show the Places view with interactive maps so you can browse photos by location."
+#~ msgstr "Rādīt vietu skatu ar interaktīvām kartēm, lai varētu pārlūkot fotoattēlus pēc atrašanās vietas."
 
 #~ msgid "Search and view your photos"
 #~ msgstr "Meklējiet un apskatiet savas fotogrāfijas"

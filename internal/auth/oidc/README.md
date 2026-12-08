@@ -1,6 +1,6 @@
 ## PhotoPrism — OIDC Integration
 
-**Last Updated:** November 26, 2026
+**Last Updated:** December 8, 2026
 
 ### Overview
 
@@ -163,7 +163,7 @@ Impact:
 ### Operational Tips
 
 - Always call `RedirectURL(siteUrl)` to build callbacks that respect reverse proxies and base URIs.
-- Reuse `HttpClient(insecure)` so timeouts and TLS settings stay consistent.
+- Reuse `HttpClient(insecure)` so timeouts and TLS settings stay consistent. When the RP client is the node client and so the issuer is the Portal (`NewClient(..., portal=true)`, set from `Config.OIDCPortal()`), `PortalHttpClient` refuses every redirect, discovery and the key set included, and reports it as `*cluster.PortalRedirectError` naming the requested URL and the target (omitted when longer than `clean.LengthLimit`); other providers keep `HttpClient`.
 - When adding claims processing, keep parsing isolated (e.g., new helper) and ensure failures do not block sign‑in unless required.
 
 ### Test Guidelines

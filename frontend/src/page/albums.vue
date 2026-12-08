@@ -1067,25 +1067,24 @@ export default {
     },
     // search replaces the result list for the active album filters.
     search() {
+      const restoring = this.restoring && this.restoreTargetCount > 0;
+
+      // Don't query the same data more than once
+      if (!restoring && JSON.stringify(this.lastFilter) === JSON.stringify(this.filter)) {
+        return;
+      }
+
       /**
        * re-creating the last scroll-position should only ever happen when using
        * back-navigation. We therefore reset the remembered scroll-position
        * in any other scenario
        */
-      const restoring = this.restoring && this.restoreTargetCount > 0;
-
       if (!restoring && !this.$view.wasBackwardNavigation()) {
         this.setOffset(0);
         this.resetRestoreState();
       }
 
       this.scrollDisabled = true;
-
-      // Don't query the same data more than once
-      if (!restoring && JSON.stringify(this.lastFilter) === JSON.stringify(this.filter)) {
-        // this.$nextTick(() => this.$emit("scrollRefresh"));
-        return;
-      }
 
       Object.assign(this.lastFilter, this.filter);
 

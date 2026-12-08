@@ -356,6 +356,12 @@ describe("options/options", () => {
     expect(pages[pages.length - 1].props.disabled).toBe(true);
   });
 
+  it("should enable the people start page independently of edit", () => {
+    const people = (features) => StartPages(features).find((p) => p.value === "people");
+    expect(people({ people: true, edit: false }).props.disabled).toBe(false);
+    expect(people({ people: false, edit: true }).props.disabled).toBe(true);
+  });
+
   it("should enable the search start page when search is available", () => {
     const search = (features) => StartPages(features).find((p) => p.value === "browse");
     expect(search({ search: true, library: false }).props.disabled).toBe(false);

@@ -1,6 +1,6 @@
 ## API Package Guide
 
-**Last Updated:** December 6, 2026
+**Last Updated:** December 7, 2026
 
 ### Overview
 
@@ -14,7 +14,7 @@ The Swagger annotations in this package generate the public API reference. It is
 - Group endpoints by resource to match existing patterns: sessions, cluster, photos, labels, files, downloads, metadata, and technical routes.
 - Keep cross-cutting concerns in the router middleware of `internal/server` (`Security`, `Logger`, `Recovery`) and the shared limiter stacks (`limiter.Auth`, `limiter.Login`), so handlers stay focused on request handling.
 - Use `conf.BaseUri()` when constructing route prefixes so configuration overrides propagate consistently.
-- When new endpoints require feature toggles, gate them in the router rather than inside the handler so disabled routes remain undiscoverable.
+- When new endpoints require feature toggles set at startup, gate them in the router rather than inside the handler so disabled routes remain undiscoverable. The Delete, Archive, Share, Edit and Batch Edit switches in *Settings > General* can change at runtime, so the handlers check them with `featureSwitch.Disabled` (`features.go`), after authorization and before the request body is read; `featureGates` lists those endpoints.
 
 ### Handler Implementation Patterns
 

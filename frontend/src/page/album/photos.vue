@@ -578,7 +578,6 @@ export default {
 
       const key = { ...this.filter, s: this.uid, ...this.currentSort() };
       if (JSON.stringify(this.lastSearch) === JSON.stringify(key)) {
-        // this.$nextTick(() => this.$emit("scrollRefresh"));
         return;
       }
 

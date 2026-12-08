@@ -38,6 +38,17 @@ func TestSave(t *testing.T) {
 		mime := fs.MimeType(dst)
 		assert.Equal(t, "image/png", mime)
 	})
+	t.Run("WebpUnsupported", func(t *testing.T) {
+		dir := t.TempDir()
+		dst := filepath.Join(dir, "test.webp")
+
+		err := Save(image.NewNRGBA(image.Rect(0, 0, 10, 10)), dst)
+		assert.Error(t, err)
+		assert.NoFileExists(t, dst)
+
+		entries, _ := os.ReadDir(dir)
+		assert.Empty(t, entries, "the staged file must be removed")
+	})
 	t.Run("NilImage", func(t *testing.T) {
 		dst := filepath.Join(t.TempDir(), "test.jpg")
 		err := Save(nil, dst)

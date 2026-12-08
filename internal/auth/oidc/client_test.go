@@ -34,6 +34,7 @@ func TestNewClient(t *testing.T) {
 			"",
 			"https://app.localssl.dev/",
 			false,
+			false,
 		)
 
 		assert.Error(t, err)
@@ -52,6 +53,7 @@ func TestNewClient(t *testing.T) {
 			"",
 			"https://app.localssl.dev/",
 			true,
+			false,
 		)
 
 		assert.NoError(t, err)
@@ -70,6 +72,7 @@ func TestNewClient(t *testing.T) {
 			"",
 			"https://app.localssl.dev/",
 			true,
+			false,
 		)
 
 		assert.NoError(t, err)
@@ -84,6 +87,7 @@ func TestNewClient(t *testing.T) {
 			"",
 			"https://app.localssl.dev/",
 			true,
+			false,
 		)
 
 		assert.Error(t, err)
@@ -102,6 +106,7 @@ func TestNewClient(t *testing.T) {
 			"",
 			"",
 			true,
+			false,
 		)
 
 		assert.Nil(t, client)
@@ -119,6 +124,7 @@ func TestNewClient(t *testing.T) {
 			"",
 			"https://app.localssl.dev/",
 			true,
+			false,
 		)
 
 		assert.Error(t, err)
@@ -163,7 +169,7 @@ func TestNewClient_IssuerExact(t *testing.T) {
 			}
 			uri, err := url.Parse(raw)
 			require.NoError(t, err)
-			client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "", "https://app.localssl.dev/", true)
+			client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "", "https://app.localssl.dev/", true, false)
 			if tc.ok {
 				require.NoError(t, err)
 				assert.Equal(t, raw, client.Issuer())
@@ -187,7 +193,7 @@ func TestNewClient_LogsInvalidPrompt(t *testing.T) {
 
 	uri, err := url.Parse("http://dummy-oidc:9998")
 	require.NoError(t, err)
-	client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "login bogus", "https://app.localssl.dev/", true)
+	client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "login bogus", "https://app.localssl.dev/", true, false)
 	require.NoError(t, err)
 	require.NotNil(t, client)
 
@@ -320,7 +326,7 @@ func TestCodeExchangeRecorder(t *testing.T) {
 func TestClient_AuthURLHandler_SendsNonce(t *testing.T) {
 	uri, err := url.Parse("http://dummy-oidc:9998")
 	require.NoError(t, err)
-	client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "", "https://app.localssl.dev/", true)
+	client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "", "https://app.localssl.dev/", true, false)
 	require.NoError(t, err)
 	require.NotNil(t, client)
 
@@ -356,7 +362,7 @@ func TestClient_AuthURLHandler_SendsPrompt(t *testing.T) {
 	t.Run("ValidValue", func(t *testing.T) {
 		uri, err := url.Parse("http://dummy-oidc:9998")
 		require.NoError(t, err)
-		client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "select_account", "https://app.localssl.dev/", true)
+		client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "select_account", "https://app.localssl.dev/", true, false)
 		require.NoError(t, err)
 		require.NotNil(t, client)
 
@@ -376,7 +382,7 @@ func TestClient_AuthURLHandler_SendsPrompt(t *testing.T) {
 	t.Run("InvalidValueIgnored", func(t *testing.T) {
 		uri, err := url.Parse("http://dummy-oidc:9998")
 		require.NoError(t, err)
-		client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "bogus", "https://app.localssl.dev/", true)
+		client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "bogus", "https://app.localssl.dev/", true, false)
 		require.NoError(t, err)
 		require.NotNil(t, client)
 
@@ -409,7 +415,7 @@ func TestClient_CodeExchangeUserInfo_NoStateCookie(t *testing.T) {
 
 	uri, err := url.Parse("http://dummy-oidc:9998")
 	require.NoError(t, err)
-	client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "", "https://app.localssl.dev/", true)
+	client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "", "https://app.localssl.dev/", true, false)
 	require.NoError(t, err)
 	require.NotNil(t, client)
 
@@ -463,7 +469,7 @@ func TestClient_CodeExchangeUserInfo_MasksRequestValues(t *testing.T) {
 	uri, err := url.Parse(srv.URL)
 	require.NoError(t, err)
 	secret := "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h"
-	client, err := NewClient(uri, "csg6yqvykh0780f9", secret, authn.OidcDefaultScopes, "", "https://app.localssl.dev/", true)
+	client, err := NewClient(uri, "csg6yqvykh0780f9", secret, authn.OidcDefaultScopes, "", "https://app.localssl.dev/", true, false)
 	require.NoError(t, err)
 	require.True(t, client.IsPKCE())
 
