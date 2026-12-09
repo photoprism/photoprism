@@ -34,7 +34,7 @@
 .album-header-copy {
     position: relative;
     width: 100%;
-    padding: 12px 28px 22px;
+    padding: 12px 22px 22px;
     text-align: start;
 }
 
@@ -67,6 +67,10 @@
     content: "";
 }
 
+.v-toolbar.album-toolbar--cover .v-btn--variant-plain {
+    opacity: 1;
+}
+
 .album-header-copy {
     --album-caption-ramp: 16px;
     --album-caption-fade: 112px;
@@ -92,7 +96,7 @@
 }
 
 .album-header-copy :is(h1, p, .album-header-more),
-.album-toolbar--cover :is(.album-toolbar-actions .v-icon, .album-back-link) {
+.album-toolbar--cover :is(.album-toolbar-actions .v-icon, .action-album-back .v-icon, .album-back-link) {
     --album-outline-offset: 0.75px;
     --album-outline-color: rgba(0, 0, 0, calc(var(--album-cover-outline, 0) * 0.8 * var(--album-shadow-strength, 1)));
     text-shadow:
@@ -104,7 +108,7 @@
         0 calc(-1 * var(--album-outline-offset)) var(--album-outline-color);
 }
 
-.album-toolbar--cover :is(.album-toolbar-actions .v-icon, .album-back-link) {
+.album-toolbar--cover :is(.album-toolbar-actions .v-icon, .action-album-back .v-icon, .album-back-link) {
     --album-outline-offset: 0.875px;
     --album-outline-color: rgba(0, 0, 0, calc(var(--album-toolbar-outline, 0) * 0.8 * var(--album-shadow-strength, 1)));
     --album-shadow-strength: calc(1 - var(--album-toolbar-handover, 0));
@@ -229,7 +233,8 @@
 }
 
 /* All actions share one touch target size, as large as the view toggles of the photo toolbar. */
-.p-album-toolbar .album-toolbar-actions .v-btn {
+.p-album-toolbar .album-toolbar-actions .v-btn,
+.p-album-toolbar .action-album-back {
     width: 46px;
     min-width: 46px;
     height: 46px;
@@ -285,6 +290,15 @@
         padding: 10px 16px 18px;
     }
 
+    /* The 46px buttons touch on phones, which leaves more room for the search field. */
+    .p-album-toolbar .album-toolbar-actions {
+        gap: 0;
+    }
+
+    .p-album-toolbar .album-search-field {
+        margin-inline-end: 0;
+    }
+
     .album-header-copy h1 {
         display: -webkit-box;
         -webkit-box-orient: vertical;
@@ -303,6 +317,7 @@
 
 .p-album-toolbar .album-toolbar-actions .v-btn,
 .p-album-toolbar .album-toolbar-actions .v-icon,
+.p-album-toolbar .action-album-back,
 .p-album-toolbar .album-back-link {
     color: inherit !important;
 }
@@ -317,6 +332,35 @@
 .p-album-toolbar .v-toolbar--density-compact .album-toolbar-actions {
     /* Match Vuetify's inset for the last button in the compact photo toolbar. */
     margin-inline-end: 4px;
+}
+
+/* The back buttons are as far from the start as the action menu is from the end. */
+.p-album-toolbar .v-toolbar--density-default .v-toolbar__content > .action-album-back {
+    margin-inline-start: 0;
+}
+
+.p-album-toolbar .v-toolbar--density-compact .album-back-btn {
+    margin-inline-start: 4px;
+}
+
+/* The arrow sits where an icon-only button of the same size has its icon, followed by the collection name. */
+.p-album-toolbar .album-back-btn {
+    height: 46px;
+    min-width: 46px;
+    padding-inline: 11px 14px;
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
+    text-transform: none;
+}
+
+.p-album-toolbar .album-back-btn .v-btn__content {
+    gap: 4px;
+}
+
+.p-album-toolbar .album-back-btn--icon {
+    width: 46px;
+    padding-inline: 0;
 }
 
 /* The cover ink, scrims and shadows blend into the glass toolbar while the cover collapses. */

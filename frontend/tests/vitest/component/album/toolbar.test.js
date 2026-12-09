@@ -111,6 +111,37 @@ describe("album toolbar controls", () => {
     expect(wrapper.vm.searchText).toBe("");
     expect(updateQuery).not.toHaveBeenCalled();
   });
+  it("shows a back button next to the open search field", async () => {
+    mountToolbar();
+    const back = wrapper.find(".action-album-back");
+    expect(wrapper.find(".album-search-field").exists()).toBe(true);
+    expect(back.exists()).toBe(true);
+    expect(back.attributes("aria-label")).toBe(wrapper.vm.T(wrapper.vm.collectionTitle));
+    expect(back.attributes("variant")).toBe("plain");
+    await wrapper.setProps({ filter: { q: "" } });
+    await wrapper.setData({ searchOpen: false });
+    expect(wrapper.find(".action-album-back").exists()).toBe(false);
+  });
+  it("uses the back arrow in the back link", async () => {
+    mountToolbar("admin", "");
+    await wrapper.setProps({ compact: false });
+    await wrapper.setData({ searchOpen: false });
+    const back = wrapper.find(".album-back-link");
+    expect(back.text()).toContain("mdi-arrow-left");
+    expect(back.attributes("variant")).toBe("plain");
+    expect(back.attributes("density")).toBe("comfortable");
+  });
+  it("keeps an empty search field open while focus moves to the back button", async () => {
+    mountToolbar();
+    await wrapper.setProps({ filter: { q: "" } });
+    await wrapper.setData({ searchOpen: true, searchText: "" });
+    const back = document.createElement("a");
+    back.className = "action-album-back";
+    await wrapper.find(".album-search-field").trigger("focusout", { relatedTarget: back });
+    expect(wrapper.vm.searchOpen).toBe(true);
+    await wrapper.find(".album-search-field").trigger("focusout", { relatedTarget: document.body });
+    expect(wrapper.vm.searchOpen).toBe(false);
+  });
   it("keeps the submitted search visible when focus leaves the field", async () => {
     const { updateQuery } = mountToolbar();
     await wrapper.setData({ searchText: "unsubmitted" });
@@ -195,6 +226,12 @@ describe("album toolbar controls", () => {
   it("uses the shared search label", () => {
     mountToolbar("admin", "");
     expect(wrapper.find(".action-album-search").attributes("aria-label")).toBe("Search");
+  });
+  it("styles the search button like the sort and view buttons", () => {
+    mountToolbar("admin", "");
+    const search = wrapper.find(".action-album-search");
+    expect(search.attributes("variant")).toBe("plain");
+    expect(search.attributes("rounded")).toBe("pill");
   });
   it("measures how much space the compact breadcrumb has", () => {
     mountToolbar();

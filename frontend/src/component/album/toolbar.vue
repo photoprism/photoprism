@@ -17,6 +17,17 @@
       :density="$vuetify.display.smAndDown ? 'compact' : 'default'"
       class="page-toolbar"
     >
+      <v-btn
+        v-if="canSearch && searchOpen"
+        :to="{ name: collectionRoute }"
+        :icon="$isRtl ? 'mdi-arrow-right' : 'mdi-arrow-left'"
+        density="comfortable"
+        variant="plain"
+        rounded="pill"
+        :title="T(collectionTitle)"
+        :aria-label="T(collectionTitle)"
+        class="action-album-back"
+      ></v-btn>
       <v-text-field
         v-if="canSearch && searchOpen"
         ref="search"
@@ -46,9 +57,22 @@
           <span v-if="compact" ref="breadcrumbLabel" class="album-breadcrumb-measure" aria-hidden="true">
             {{ T(collectionTitle) }}<v-icon size="small">{{ navIcon }}</v-icon><bdi>{{ $util.balanceBidi(album.Title) }}</bdi>
           </span>
-          <router-link :to="{ name: collectionRoute }" class="album-back-link" :aria-label="T(collectionTitle)">
-            <v-icon v-if="!compact || narrowBreadcrumb">{{ $isRtl ? 'mdi-chevron-right' : 'mdi-chevron-left' }}</v-icon>
-            <bdi v-if="!compact || !narrowBreadcrumb">{{ T(collectionTitle) }}</bdi>
+          <v-btn
+            v-if="!compact || narrowBreadcrumb"
+            :to="{ name: collectionRoute }"
+            density="comfortable"
+            variant="plain"
+            rounded="pill"
+            :title="compact ? T(collectionTitle) : undefined"
+            :aria-label="T(collectionTitle)"
+            class="album-back-link album-back-btn"
+            :class="{ 'album-back-btn--icon': compact }"
+          >
+            <v-icon>{{ $isRtl ? 'mdi-arrow-right' : 'mdi-arrow-left' }}</v-icon>
+            <bdi v-if="!compact">{{ T(collectionTitle) }}</bdi>
+          </v-btn>
+          <router-link v-else :to="{ name: collectionRoute }" class="album-back-link" :aria-label="T(collectionTitle)">
+            <bdi>{{ T(collectionTitle) }}</bdi>
           </router-link>
           <v-icon v-if="compact && !narrowBreadcrumb" size="small" aria-hidden="true">{{ navIcon }}</v-icon>
           <bdi v-if="compact" class="album-breadcrumb-title">{{ $util.balanceBidi(album.Title) }}</bdi>
@@ -56,7 +80,16 @@
       </v-toolbar-title>
 
       <div class="album-toolbar-actions">
-        <v-btn v-if="canSearch && !searchOpen" icon="mdi-magnify" :title="$gettext('Search')" :aria-label="$gettext('Search')" class="action-album-search" @click="openSearch"></v-btn>
+        <v-btn
+          v-if="canSearch && !searchOpen"
+          icon="mdi-magnify"
+          variant="plain"
+          rounded="pill"
+          :title="$gettext('Search')"
+          :aria-label="$gettext('Search')"
+          class="action-album-search"
+          @click="openSearch"
+        ></v-btn>
         <p-sort-menu v-if="!searchOpen" :options="sorting" :model-value="currentSort" :list-class="menuClass" @update:model-value="updateSort"></p-sort-menu>
 
         <p-view-toggle :model-value="settings.view" :list-view="!!listView" :list-class="menuClass" :border="false" menu @update:model-value="setView"></p-view-toggle>
@@ -255,10 +288,11 @@ export default {
       this.updateQuery({ q: "" });
     },
     // onSearchFocusOut dismisses the draft when focus leaves the search controls.
-    // The sort menu inside the field renders its list outside of it, so moving focus there keeps the field open.
+    // The sort menu inside the field renders its list outside of it, so moving focus there keeps the field open,
+    // as does the back button, which would otherwise disappear before it is clicked.
     onSearchFocusOut(event) {
       const field = event.target.closest(".album-search-field");
-      if (field && !field.contains(event.relatedTarget) && !event.relatedTarget?.closest?.(".p-sort-menu__list")) {
+      if (field && !field.contains(event.relatedTarget) && !event.relatedTarget?.closest?.(".p-sort-menu__list, .action-album-back")) {
         this.closeSearch();
       }
     },
