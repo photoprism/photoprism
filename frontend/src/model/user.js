@@ -313,6 +313,12 @@ export class User extends RestModel {
     return this.AuthProvider;
   }
 
+  // removeAccount deletes the account like remove(), but resolves to the response data, e.g. to read a warning that
+  // the server adds to the confirmation.
+  removeAccount() {
+    return $api.delete(this.getEntityResource()).then((resp) => Promise.resolve(resp?.data || {}));
+  }
+
   // save creates a new account with the provider from newAccountProvider, leaving the form values as
   // entered, or updates an existing account.
   save() {
