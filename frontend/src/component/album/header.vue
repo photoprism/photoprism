@@ -39,6 +39,10 @@ export default {
     return { failedCover: "", tone: albumCoverTone([]), expanded: false, overflowing: false, minimumHeight: 0, toneLayout: "", descriptionHeight: null, descriptionLine: 0, moreWidth: 0, resizing: false, animating: false };
   },
   computed: {
+    // coverBand is the height of the cover shown between the toolbar and the caption, smaller on phones.
+    coverBand() {
+      return this.$vuetify?.display?.xs ? 56 : 120;
+    },
     // descriptionStyle passes the measured line height and Show More width to the description fade.
     descriptionStyle() {
       const style = {};
@@ -147,7 +151,7 @@ export default {
       this.updateCollapse();
       const toolbarHeight = header.parentElement?.querySelector(".p-album-toolbar .v-toolbar")?.clientHeight || 48;
       const captionHeight = this.$refs.copy?.clientHeight || 0;
-      this.minimumHeight = toolbarHeight + captionHeight + 120;
+      this.minimumHeight = toolbarHeight + captionHeight + this.coverBand;
       const description = this.$refs.description;
       if (description) {
         const lineHeight = parseFloat(getComputedStyle(description).lineHeight) || 24;

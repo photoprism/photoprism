@@ -82,6 +82,16 @@ describe("album cover header", () => {
       "--album-cover-ink": "#fff", "--album-cover-shade": "0", "--album-toolbar-shade": "0.54",
     });
   });
+  it("leaves a smaller band of the cover above the caption on phones", () => {
+    for (const [xs, band] of [[false, 120], [true, 56]]) {
+      const component = { ...PAlbumHeader, computed: { ...PAlbumHeader.computed, $vuetify: () => ({ display: { xs } }) } };
+      const wrapper = shallowMount(component, { props: { album: new Album({ UID: "as6sg6bxpogaaba8", Title: "Album", Description: "", Thumb: "" }) } });
+      wrappers.push(wrapper);
+      Object.defineProperty(wrapper.find(".album-header-copy").element, "clientHeight", { value: 60 });
+      wrapper.vm.measure();
+      expect(wrapper.vm.minimumHeight).toBe(48 + 60 + band);
+    }
+  });
   it("derives the shade from the blurred backdrop rather than single bright pixels", () => {
     // line returns a black region with a two-pixel white column, as getImageData would.
     const line = (x, y, w, h) => {

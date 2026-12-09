@@ -286,6 +286,11 @@
 }
 
 @media (max-width: 599px) {
+    /* Phones show a lower header, so more pictures fit below it. */
+    .p-album-header {
+        min-height: max(180px, var(--album-header-min-height, 0px));
+    }
+
     .album-header-copy {
         padding: 10px 16px 18px;
     }
