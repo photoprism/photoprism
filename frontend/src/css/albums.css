@@ -161,14 +161,16 @@
 }
 
 /* Only Show More and Show Less animate, not the first measurement or later layout changes. */
-.album-header-description--animated {
-    transition:
-        height 650ms cubic-bezier(0.22, 0.61, 0.36, 1),
-        --album-description-fade 650ms cubic-bezier(0.22, 0.61, 0.36, 1);
-}
+@media (prefers-reduced-motion: no-preference) {
+    .album-header-description--animated {
+        transition:
+            height 650ms cubic-bezier(0.22, 0.61, 0.36, 1),
+            --album-description-fade 650ms cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
 
-.album-header-description--animated + .album-header-more {
-    transition: margin-top 650ms cubic-bezier(0.22, 0.61, 0.36, 1);
+    .album-header-description--animated + .album-header-more {
+        transition: margin-top 650ms cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
 }
 
 .is-rtl .album-header-description {
@@ -221,8 +223,8 @@
 }
 
 .p-album-toolbar .v-toolbar {
-    color: rgb(var(--v-theme-on-secondary)) !important;
-    background: transparent !important;
+    color: rgb(var(--v-theme-on-secondary));
+    background: transparent;
 }
 
 /* All actions share one touch target size, as large as the view toggles of the photo toolbar. */
@@ -231,14 +233,17 @@
     width: 46px;
     min-width: 46px;
     height: 46px;
-    padding-inline: 0 !important;
 }
 
 .album-back-link {
     display: flex;
     align-items: center;
     min-width: 0;
-    color: inherit !important;
+}
+
+/* The back buttons are links, which otherwise take the page link color. */
+.p-album-toolbar :is(.album-back-link, .action-album-back) {
+    color: inherit;
 }
 
 .album-breadcrumb {
@@ -313,13 +318,6 @@
     margin-bottom: 0;
 }
 
-.p-album-toolbar .album-toolbar-actions .v-btn,
-.p-album-toolbar .album-toolbar-actions .v-icon,
-.p-album-toolbar .action-album-back,
-.p-album-toolbar .album-back-link {
-    color: inherit !important;
-}
-
 .album-toolbar-actions {
     display: flex;
     flex: 0 0 auto;
@@ -364,7 +362,7 @@
 /* The cover ink, scrims and shadows blend into the glass toolbar while the cover collapses. */
 .p-album-toolbar .album-toolbar--cover {
     isolation: isolate;
-    color: color-mix(in srgb, #fff calc((1 - var(--album-toolbar-handover, 0)) * 100%), rgb(var(--v-theme-on-secondary))) !important;
+    color: color-mix(in srgb, #fff calc((1 - var(--album-toolbar-handover, 0)) * 100%), rgb(var(--v-theme-on-secondary)));
     overflow: visible;
 }
 
@@ -418,9 +416,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .p-album-toolbar .v-toolbar,
-    .album-header-description,
-    .album-header-more {
-        transition: none !important;
+    .p-album-toolbar .v-toolbar {
+        transition: none;
     }
 }
