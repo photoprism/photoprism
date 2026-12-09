@@ -355,11 +355,17 @@ func checkRoot(root string) (findings []finding, err error) {
 		ast.Inspect(file, func(n ast.Node) bool {
 			call, ok := n.(*ast.CallExpr)
 
-			if !ok || !isEventCall(call) || len(call.Args) < 2 {
+			if !ok || !isEventCall(call) {
 				return true
 			}
 
-			lit, ok := call.Args[0].(*ast.CompositeLit)
+			idx := segmentsArg(call)
+
+			if len(call.Args) < idx+2 {
+				return true
+			}
+
+			lit, ok := call.Args[idx].(*ast.CompositeLit)
 
 			if !ok {
 				return true
@@ -432,6 +438,16 @@ func isEventCall(call *ast.CallExpr) bool {
 	}
 
 	return strings.HasPrefix(sel.Sel.Name, "Audit") || strings.HasPrefix(sel.Sel.Name, "System")
+}
+
+// segmentsArg returns the position of the segment list among the call's arguments, which follows
+// the rate.Sometimes of AuditWarnSometimes.
+func segmentsArg(call *ast.CallExpr) int {
+	if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "AuditWarnSometimes" {
+		return 1
+	}
+
+	return 0
 }
 
 // allowed reports whether a non-literal segment is one of the accepted constants or helpers.

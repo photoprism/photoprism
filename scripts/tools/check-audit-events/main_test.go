@@ -1,9 +1,12 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestMergeUnscanned(t *testing.T) {
@@ -61,5 +64,29 @@ func TestUnderRoot(t *testing.T) {
 		assert.False(t, underRoot("internal/api/a.go", nil))
 		assert.False(t, underRoot("internal/api/a.go.orig", []string{"internal/api/a.go"}))
 		assert.False(t, underRoot("internal/api/b.go", []string{"internal/api/a.go"}))
+	})
+}
+
+func TestCheckRoot(t *testing.T) {
+	t.Run("AuditWarnSometimes", func(t *testing.T) {
+		dir := t.TempDir()
+		src := `package x
+
+func f(s any, name string) {
+	event.AuditWarnSometimes(s, []string{"share", "user %s", name}, name)
+	event.AuditWarnSometimes(s, []string{"share", "user %s"}, name)
+	event.AuditWarnSometimes(s, []string{"share", name})
+	event.AuditWarn([]string{"share", name}, name)
+}
+`
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "x.go"), []byte(src), 0o600))
+
+		findings, err := checkRoot(dir)
+
+		require.NoError(t, err)
+		require.Len(t, findings, 2)
+		assert.Equal(t, "event.AuditWarnSometimes", findings[0].Call)
+		assert.Equal(t, 4, findings[0].Line)
+		assert.Equal(t, "event.AuditWarn", findings[1].Call)
 	})
 }

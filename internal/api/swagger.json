@@ -15337,7 +15337,7 @@
                             "type": "string"
                         }
                     },
-                    "302": {
+                    "307": {
                         "description": "Redirect to the base site when the token is invalid",
                         "schema": {
                             "type": "string"
@@ -15379,7 +15379,7 @@
                             "type": "string"
                         }
                     },
-                    "302": {
+                    "307": {
                         "description": "Redirect to the base site when the token is invalid",
                         "schema": {
                             "type": "string"
@@ -15421,7 +15421,7 @@
                             "type": "file"
                         }
                     },
-                    "302": {
+                    "307": {
                         "description": "Redirect to the default preview page",
                         "schema": {
                             "type": "string"

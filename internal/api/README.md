@@ -1,6 +1,6 @@
 ## API Package Guide
 
-**Last Updated:** December 7, 2026
+**Last Updated:** December 10, 2026
 
 ### Overview
 
@@ -35,7 +35,7 @@ The Swagger annotations in this package generate the public API reference. It is
 - Keep new JSON binding sites on the shared request-limit path by running `make check-api-request-limits` (also included in `make lint`) after adding or refactoring API handlers in the root repo or private overlays.
 - List `413` in the `@Failure` annotation of every handler that can answer it; `make check-api-failure-codes` (also included in `make lint`) reports a Swagger-documented handler that does not.
 - Never log secrets or tokens. Prefer structured logging through `event.Log` and redact sensitive values before logging.
-- Enforce rate limiting with the shared limiters (`limiter.Auth`, `limiter.Login`, and `limiter.Authorize` for the OAuth authorize endpoint, client metadata fetches, the token endpoint's client checks, and refresh tokens whose grant no longer exists at the token and revoke endpoints) and respond with `limiter.AbortJSON` to maintain consistent 429 JSON payloads.
+- Enforce rate limiting with the shared limiters (`limiter.Auth`, `limiter.Login`, and `limiter.Authorize` for the OAuth authorize endpoint, unknown share links on the `/s` pages, client metadata fetches, the token endpoint's client checks, and refresh tokens whose grant no longer exists at the token and revoke endpoints) and respond with `limiter.AbortJSON` to maintain consistent 429 JSON payloads.
 - Derive client IPs through `api.ClientIP` and extract bearer tokens with `header.BearerToken` or the helper setters. Use constant-time comparison for tokens and secrets.
 - For downloads or proxy endpoints, validate URLs against allowed schemes (`http`, `https`) and reject private or loopback addresses unless explicitly required.
 - **Upload file checks (`UploadCheckFile`)** — every saved upload, including files extracted from ZIP archives, is checked for a supported type and extension, the RAW setting, the total upload size, and the resolution limit: images whose dimensions exceed `PHOTOPRISM_RESOLUTION_LIMIT` are rejected and removed before screening. The dimensions are read from the file header of the image format detected from the content, so they cost no pixel decoding; formats whose dimensions cannot be read from such a header are not checked against the limit at upload.
@@ -100,7 +100,7 @@ for example after cleanup removed it or a previous request imported it.
 
 ### Audit Logging
 
-- Emit security events via `event.Audit*` (`AuditInfo`, `AuditWarn`, `AuditErr`, `AuditDebug`) and always build the slice as **Who → What → Outcome**.  
+- Emit security events via `event.Audit*` (`AuditInfo`, `AuditWarn`, `AuditErr`, `AuditDebug`, and `AuditWarnSometimes`, which warns at most as often as its `rate.Sometimes` runs and logs at debug level otherwise) and always build the slice as **Who → What → Outcome**.  
   - **Who:** `ClientIP(c)` followed by the most specific actor context (`"session %s"`, `"client %s"`, `"user %s"`).  
   - **What:** Resource constant plus action segments (for example, `string(acl.ResourceCluster)`, `"node", "%s"`). Place extra context such as counts or error placeholders in separate segments before the outcome.  
   - **Outcome:** End with a single token such as `status.Succeeded`, `status.Failed`, `status.Denied`, or `status.Error(err)` when the sanitized error message should be the outcome; nothing comes after it.
@@ -132,7 +132,7 @@ The two helpers have distinct subscribers; choose based on who the message is fo
 
 - **Short endpoints whose response the frontend reads** (single-shot CRUD, login, settings updates). The calling component renders the response, so `AuditErr` plus an HTTP error is enough — the UI gets the error string from the response body.
 - **Long-running endpoints that the UI drives via the event hub** (`POST /api/v1/index`, `POST /api/v1/import/*path`, and similar). The frontend cancels the in-flight HTTP request on the first `index.*` / `import.*` wire event, so the response body is invisible in normal operation. In-flight failures that need a specific toast MUST be published via `event.ErrorMsg(...)` on `notify.error`; an HTTP error alone produces the API client's error toast with the response message, followed by the page's generic fallback toast, which the index and import pages skip for a `409` (or nothing, if the cancel has already fired).
-- **Forensic events that don't need UI surfacing** (ACL denials, internal aborts whose user-visible signal comes from a sibling channel). `AuditErr` alone is the right call. Rate limit refusals use `event.AuditDebug` with `status.RateLimited`, or no audit line; other routine refusals of unauthenticated requests use `event.AuditDebug` as well.
+- **Forensic events that don't need UI surfacing** (ACL denials, internal aborts whose user-visible signal comes from a sibling channel). `AuditErr` alone is the right call. Rate limit refusals use `event.AuditDebug` with `status.RateLimited`, or no audit line, except on the share pages, which warn once per minute through `event.AuditWarnSometimes` (`shareRateLimitWarn`); other routine refusals of unauthenticated requests use `event.AuditDebug` as well.
 
 When in doubt, ask: "after this handler returns, what does the user see?" If the answer is "the frontend will read the response", `AuditErr` covers it. If the answer is "the page is already subscribed to wire events and the response is discarded", publish on `notify.*` as well.
 

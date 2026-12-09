@@ -3,14 +3,19 @@ package api
 import (
 	"net/http"
 	"path"
+	"time"
 
 	"github.com/gin-gonic/gin"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
 // shareBootstrapConfig clears the values the sharing bootstrap page does not use itself.
@@ -33,7 +38,7 @@ func shareBootstrapConfig(cfg *config.ClientConfig) *config.ClientConfig {
 //	@Produce	text/html
 //	@Param		token	path		string	true	"Share token"
 //	@Success	200		{string}	string	"Rendered HTML page"
-//	@Failure	302		{string}	string	"Redirect to the base site when the token is invalid"
+//	@Failure	307		{string}	string	"Redirect to the base site when the token is invalid"
 //	@Router		/s/{token} [get]
 func ShareToken(router *gin.RouterGroup) {
 	router.GET("/:token", func(c *gin.Context) {
@@ -45,13 +50,21 @@ func ShareToken(router *gin.RouterGroup) {
 			return
 		}
 
+		r := shareRequest(c, conf.BaseUri(""))
+
+		if r == nil {
+			return
+		}
+
 		links := entity.FindRedeemableLinksByToken(token, "")
 
 		if len(links) == 0 {
-			log.Debugf("share: invalid token")
+			event.AuditDebug([]string{ClientIP(c), "share", "invalid token", status.Denied})
 			c.Redirect(http.StatusTemporaryRedirect, conf.BaseUri(""))
 			return
 		}
+
+		r.Success()
 
 		clientConfig := shareBootstrapConfig(conf.ClientShare())
 		clientConfig.SiteUrl += path.Join("s", token)
@@ -70,7 +83,7 @@ func ShareToken(router *gin.RouterGroup) {
 //	@Param		token	path		string	true	"Share token"
 //	@Param		shared	path		string	true	"Shared resource UID"
 //	@Success	200		{string}	string	"Rendered HTML page"
-//	@Failure	302		{string}	string	"Redirect to the base site when the token is invalid"
+//	@Failure	307		{string}	string	"Redirect to the base site when the token is invalid"
 //	@Router		/s/{token}/{shared} [get]
 func ShareTokenShared(router *gin.RouterGroup) {
 	router.GET("/:token/:shared", func(c *gin.Context) {
@@ -83,13 +96,21 @@ func ShareTokenShared(router *gin.RouterGroup) {
 			return
 		}
 
+		r := shareRequest(c, conf.BaseUri(""))
+
+		if r == nil {
+			return
+		}
+
 		links := entity.FindRedeemableLinksByToken(token, shared)
 
 		if len(links) < 1 {
-			log.Debugf("share: invalid token or slug")
+			event.AuditDebug([]string{ClientIP(c), "share", "invalid token or slug", status.Denied})
 			c.Redirect(http.StatusTemporaryRedirect, conf.BaseUri(""))
 			return
 		}
+
+		r.Success()
 
 		uid := links[0].ShareUID
 		clientConfig := shareBootstrapConfig(conf.ClientShare())
@@ -120,4 +141,21 @@ func shareDisabled(c *gin.Context, location string) bool {
 	c.Redirect(http.StatusTemporaryRedirect, location)
 
 	return true
+}
+
+// shareRateLimitWarn lets the first share page refusal over the budget, and then one per minute for all
+// addresses together, be audited as a warning, and the others at debug level.
+var shareRateLimitWarn = &rate.Sometimes{Interval: time.Minute}
+
+// shareRequest takes a token from the client's limiter.Authorize budget for a link lookup, which the caller returns
+// with Success for a valid link. If the budget is used up, it redirects to location like an unknown link and returns nil.
+func shareRequest(c *gin.Context, location string) *limiter.Request {
+	if r := limiter.Authorize.Request(ClientIP(c)); r.Allow() {
+		return r
+	}
+
+	event.AuditWarnSometimes(shareRateLimitWarn, []string{ClientIP(c), "share", status.RateLimited})
+	c.Redirect(http.StatusTemporaryRedirect, location)
+
+	return nil
 }
