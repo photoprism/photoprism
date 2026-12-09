@@ -32,6 +32,13 @@
 }
 
 .album-header-copy {
+    --album-caption-ramp: 16px;
+    --album-caption-fade: 112px;
+    --album-scrim-direction: to top;
+    --album-scrim-mask-direction: to bottom;
+    --album-outline-offset: 0.75px;
+    --album-outline-alpha: var(--album-cover-outline, 0);
+    --album-description-motion: 650ms cubic-bezier(0.22, 0.61, 0.36, 1);
     position: relative;
     width: 100%;
     padding: 12px 22px 22px;
@@ -65,15 +72,19 @@
     z-index: -1;
     pointer-events: none;
     content: "";
+    mask-image: linear-gradient(var(--album-scrim-mask-direction), var(--album-scrim-ease));
 }
 
-.v-toolbar.album-toolbar--cover .v-btn--variant-plain {
-    opacity: 1;
+/* The tone sampling in common/album-view.js assumes this standard deviation (albumCoverBlur). */
+.album-header-copy::before,
+.album-toolbar--cover::before {
+    background: linear-gradient(var(--album-scrim-direction), var(--album-scrim-ramp));
+    backdrop-filter: blur(8px);
 }
 
-.album-header-copy {
-    --album-caption-ramp: 16px;
-    --album-caption-fade: 112px;
+.album-header-copy::after,
+.album-toolbar--cover::after {
+    backdrop-filter: blur(3px);
 }
 
 .album-header-copy::before {
@@ -82,23 +93,17 @@
     --album-scrim-solid: calc(100% - var(--album-scrim-length));
     --album-scrim-fade: var(--album-caption-fade);
     inset: calc(-1 * var(--album-scrim-length)) 0 0;
-    background: linear-gradient(to top, var(--album-scrim-ramp));
-    /* The tone sampling in common/album-view.js assumes this standard deviation (albumCoverBlur). */
-    backdrop-filter: blur(8px);
-    mask-image: linear-gradient(to bottom, var(--album-scrim-ease));
 }
 
 .album-header-copy::after {
     --album-scrim-fade: var(--album-caption-fade);
     inset: calc(-1 * var(--album-caption-ramp) - 16px) 0 0;
-    backdrop-filter: blur(3px);
-    mask-image: linear-gradient(to bottom, var(--album-scrim-ease));
 }
 
+/* Text and icons over the cover have a soft shadow and, where the cover is bright, a thin outline. */
 .album-header-copy :is(h1, p, .album-header-more),
 .album-toolbar--cover :is(.album-toolbar-actions .v-icon, .action-album-back .v-icon, .album-back-link) {
-    --album-outline-offset: 0.75px;
-    --album-outline-color: rgba(0, 0, 0, calc(var(--album-cover-outline, 0) * 0.8 * var(--album-shadow-strength, 1)));
+    --album-outline-color: rgba(0, 0, 0, calc(var(--album-outline-alpha) * 0.8 * var(--album-shadow-strength, 1)));
     text-shadow:
         0 0 1px rgb(0 0 0 / calc(0.8 * var(--album-shadow-strength, 1))),
         0 1px 3px rgb(0 0 0 / calc(0.6 * var(--album-shadow-strength, 1))),
@@ -108,14 +113,7 @@
         0 calc(-1 * var(--album-outline-offset)) var(--album-outline-color);
 }
 
-.album-toolbar--cover :is(.album-toolbar-actions .v-icon, .action-album-back .v-icon, .album-back-link) {
-    --album-outline-offset: 0.875px;
-    --album-outline-color: rgba(0, 0, 0, calc(var(--album-toolbar-outline, 0) * 0.8 * var(--album-shadow-strength, 1)));
-    --album-shadow-strength: calc(1 - var(--album-toolbar-handover, 0));
-}
-
 .album-header-copy h1 {
-    --album-outline-offset: 1px;
     max-width: 1040px;
     margin: 0;
     font-size: clamp(24px, 2.5vw, 38px);
@@ -164,12 +162,12 @@
 @media (prefers-reduced-motion: no-preference) {
     .album-header-description--animated {
         transition:
-            height 650ms cubic-bezier(0.22, 0.61, 0.36, 1),
-            --album-description-fade 650ms cubic-bezier(0.22, 0.61, 0.36, 1);
+            height var(--album-description-motion),
+            --album-description-fade var(--album-description-motion);
     }
 
     .album-header-description--animated + .album-header-more {
-        transition: margin-top 650ms cubic-bezier(0.22, 0.61, 0.36, 1);
+        transition: margin-top var(--album-description-motion);
     }
 }
 
@@ -360,6 +358,13 @@
 
 /* The cover ink, scrims and shadows blend into the glass toolbar while the cover collapses. */
 .p-album-toolbar .album-toolbar--cover {
+    --album-toolbar-ramp: 24px;
+    --album-toolbar-fade: 76px;
+    --album-scrim-direction: to bottom;
+    --album-scrim-mask-direction: to top;
+    --album-outline-offset: 0.875px;
+    --album-outline-alpha: var(--album-toolbar-outline, 0);
+    --album-shadow-strength: calc(1 - var(--album-toolbar-handover, 0));
     isolation: isolate;
     color: color-mix(in srgb, #fff calc((1 - var(--album-toolbar-handover, 0)) * 100%), rgb(var(--v-theme-on-secondary)));
     overflow: visible;
@@ -370,9 +375,8 @@
     opacity: calc(1 - var(--album-toolbar-handover, 0));
 }
 
-.album-toolbar--cover {
-    --album-toolbar-ramp: 24px;
-    --album-toolbar-fade: 76px;
+.v-toolbar.album-toolbar--cover .v-btn--variant-plain {
+    opacity: 1;
 }
 
 /* The black is solid behind the toolbar content and ramps out below it, whatever the toolbar height. */
@@ -383,10 +387,6 @@
     --album-scrim-fade: var(--album-toolbar-fade);
     inset: 0 0 auto;
     height: calc(var(--album-scrim-solid) + var(--album-scrim-length));
-    background: linear-gradient(to bottom, var(--album-scrim-ramp));
-    /* The tone sampling in common/album-view.js assumes this standard deviation (albumCoverBlur). */
-    backdrop-filter: blur(8px);
-    mask-image: linear-gradient(to top, var(--album-scrim-ease));
 }
 
 /* Stays within the 60px below the toolbar at which it leaves cover mode, so it never blurs the pictures. */
@@ -394,8 +394,6 @@
     --album-scrim-fade: calc(var(--album-toolbar-fade) - 4px);
     inset: 0 0 auto;
     height: calc(48px + var(--album-toolbar-ramp));
-    backdrop-filter: blur(3px);
-    mask-image: linear-gradient(to top, var(--album-scrim-ease));
 }
 
 /* Menus over the cover are frosted glass, nearly opaque so they stay readable on any cover. */
