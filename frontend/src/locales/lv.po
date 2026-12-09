@@ -434,7 +434,7 @@ msgstr "Visi %{n} albumi ir ielādēti"
 
 #: src/page/labels.vue:718
 msgid "All %{n} labels loaded"
-msgstr "Visas %{n} etiķetes ir ielādētas"
+msgstr "Visas %{n} birkas ir ielādētas"
 
 #: src/page/people/recognized.vue:577
 msgid "All %{n} people loaded"
@@ -495,7 +495,7 @@ msgstr "Atļaut rediģēt attēla informāciju, piemēram, nosaukumu, aprakstu, 
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
-msgstr "Ļauj vienlaikus rediģēt vairāku attēlu metadatus, etiķetes un albumus."
+msgstr "Ļauj vienlaikus rediģēt vairāku attēlu metadatus, birkas un albumus."
 
 #: src/page/settings/general.vue:246
 msgid "Allow exporting pictures in different formats and sizes."
@@ -709,7 +709,7 @@ msgstr "Partija"
 
 #: src/page/settings/general.vue:290
 msgid "Batch Edit"
-msgstr "Partijas rediģēšana"
+msgstr "Masveida rediģēšana"
 
 #: src/page/about/about.vue:45 src/page/about/about.vue:31
 #: src/page/connect.vue:94
@@ -2534,7 +2534,7 @@ msgstr "Dzīvā fotogrāfija"
 
 #: src/app/routes.js:406 src/component/navigation.vue:247
 msgid "Live Photos"
-msgstr "Tiešraides fotoattēli"
+msgstr "Dzīvās fotogrāfijas"
 
 #: src/locales.js:358
 msgid "Load more"
@@ -2885,11 +2885,11 @@ msgstr "Nav izvēlēts neviens ieraksts"
 
 #: src/component/photo/batch-edit.vue:452
 msgid "No labels assigned"
-msgstr "Nav piešķirtas etiķetes"
+msgstr "Nav piešķirtas birkas"
 
 #: src/page/labels.vue:54 src/page/labels.vue:909
 msgid "No labels found"
-msgstr "Nav atrastas etiķetes"
+msgstr "Nav atrastas birkas"
 
 #: src/locales.js:460
 msgid "No labels selected"
@@ -3081,7 +3081,7 @@ msgstr "Atrasta viena mape"
 
 #: src/page/labels.vue:911
 msgid "One label found"
-msgstr "Atrasta viena etiķete"
+msgstr "Atrasta viena birka"
 
 #: src/page/people/new.vue:247 src/page/people/recognized.vue:277
 msgid "One person found"
@@ -3840,7 +3840,7 @@ msgstr "Atlasīt vai izveidot albumus"
 #: src/component/lightbox/sidebar.vue:393
 #: src/component/photo/batch-edit.vue:451
 msgid "Select or create labels"
-msgstr "Atlasiet vai izveidojiet etiķetes"
+msgstr "Atlasiet vai izveidojiet birkas"
 
 #: src/component/upload/dialog.vue:37
 msgid "Select or drop files to upload…"
@@ -3979,7 +3979,7 @@ msgstr "Rādīt"
 
 #: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
-msgstr "Rādīt visas etiķetes"
+msgstr "Rādīt visas birkas"
 
 #: src/component/lightbox.vue:1831
 msgid "Show Caption"
@@ -4011,7 +4011,7 @@ msgstr "Rādīt visas jaunās sejas"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr "Rādīt tīmekļa saskarnē savienotās lietotnes un pakalpojumus attālinātai augšupielādei un sinhronizācijai. Šīs funkcijas atspējošana neaptur sinhronizācijas un koplietošanas uzdevumus."
+msgstr "Rādīt tīmekļa saskarnē saistītās lietotnes un pakalpojumus attālinātai augšupielādei un sinhronizācijai. Šīs funkcijas atspējošana neaptur sinhronizācijas un koplietošanas uzdevumus."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4031,43 +4031,43 @@ msgstr "Rādīt konta lapu, lai lietotāji varētu pārvaldīt savu profilu un d
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr "Navigācijas joslā parādiet sadaļu „Albumi”, lai manuāli pārlūkotu un sakārtotu attēlus."
+msgstr "Parādīt navigācijas joslā sadaļu „Albumi”, lai manuāli pārlūkotu un sakārtotu attēlus."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "Navigācijas panelī parādiet skatu „Kalendārs”, lai pārlūkotu bibliotēku pēc gada un mēneša."
+msgstr "Parādīt navigācijas joslā skatu „Kalendārs”, lai pārlūkotu bibliotēku pēc gada un mēneša."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "Parādīt sadaļu „Izlase” navigācijas joslā un vadības elementus, lai attēlus atzīmētu kā izlases."
+msgstr "Parādīt sadaļu „Favorīti” navigācijas joslā un vadības elementus, lai attēlus atzīmētu kā favorītus."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "Parādiet sadaļu „Mapes” navigācijas joslā, lai pārlūkotu attēlus pēc direktoriju struktūras."
+msgstr "Parādīt sadaļu „Mapes” navigācijas joslā, lai pārlūkotu attēlus pēc direktoriju struktūras."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Parādīt sadaļu „Etiķetes” navigācijas joslā, kā arī etiķetes sānu joslā, dialoglodziņā „Rediģēt” un masveida rediģēšanā."
+msgstr "Parādīt sadaļu „Birkas” navigācijas joslā, kā arī birkas sānu joslā, dialoglodziņā „Rediģēt” un masveida rediģēšanā."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Parādiet sadaļu „Bibliotēka” navigācijas joslā, lai indeksētu, pārvaldītu un uzraudzītu multivides bibliotēku."
+msgstr "Parādīt sadaļu „Bibliotēka” navigācijas joslā, lai indeksētu, pārvaldītu un uzraudzītu multivides bibliotēku."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Parādiet navigācijas joslā sadaļu „Multivides faili”, lai pārlūkotu videoklipus, dzīvos fotoattēlus un animācijas."
+msgstr "Parādīt navigācijas joslā sadaļu „Mediji”, lai pārlūkotu videoklipus, dzīvās fotogrāfijas un animācijas."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "Navigācijas panelī parādiet skatu „Momenti” ar viedajiem albumiem, kuros attēli ir sagrupēti pēc notikumiem, ceļojumiem vai vietām."
+msgstr "Parādīt navigācijas joslā skatu „Mirkļi” ar viedajiem albumiem, kuros attēli ir sagrupēti pēc notikumiem, ceļojumiem vai vietām."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Atveriet sadaļu „Cilvēki”, lai pārlūkotu un nosauktu cilvēkus, kas redzami jūsu attēlos."
+msgstr "Parādīt sadaļu „Cilvēki”, lai pārlūkotu un nosauktu jūsu attēlos atpazītos cilvēkus."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Navigācijas panelī parādīt skatu „Vietas”, atrašanās vietas uz kartītēm, kā arī kartes sānu joslā un attēlu rediģēšanas laikā."
+msgstr "Parādīt navigācijas joslā skatu „Vietas”, atrašanās vietas uz kartītēm, kā arī kartes sānu joslā un attēlu rediģēšanas laikā."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
@@ -4818,7 +4818,7 @@ msgstr "Apskatīt savas mapes"
 
 #: src/page/auth/consent.vue:175
 msgid "View your labels"
-msgstr "Apskatīt savas etiķetes"
+msgstr "Apskatīt savas birkas"
 
 #: src/page/auth/consent.vue:171
 msgid "View your moments"
@@ -4928,7 +4928,7 @@ msgstr "Varat lejupielādēt tikai vienu albumu"
 
 #: src/component/label/clipboard.vue:140
 msgid "You can only download one label"
-msgstr "Varat lejupielādēt tikai vienu etiķeti"
+msgstr "Varat lejupielādēt tikai vienu birku"
 
 #: src/component/meta/location/dialog.vue:91
 msgid "You can search for a location or move the marker on the map to change the position:"

@@ -2535,7 +2535,7 @@ msgstr "Live Photo"
 
 #: src/app/routes.js:406 src/component/navigation.vue:247
 msgid "Live Photos"
-msgstr "Ζωντανές Εικόνες"
+msgstr "Ζωντανές Φωτογραφίες"
 
 #: src/locales.js:358
 msgid "Load more"
@@ -3592,7 +3592,7 @@ msgstr "Διαγραφή τοποθεσίας"
 
 #: src/component/lightbox.vue:1764 src/component/photo/clipboard.vue:120
 msgid "Remove from Album"
-msgstr "Αφαιρέση από το άλμπουμ"
+msgstr "Αφαίρεση από το άλμπουμ"
 
 #: src/component/input/chip-selector.vue:192
 msgid "Remove from all"
@@ -4036,7 +4036,7 @@ msgstr "Εμφάνιση της ενότητας «Άλμπουμ» στην π�
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "Εμφανίστε την προβολή «Ημερολόγιο» στην πλοήγηση για να περιηγηθείτε στη βιβλιοθήκη ανά έτος και μήνα."
+msgstr "Εμφάνιση της προβολής «Ημερολόγιο» στην πλοήγηση για να περιηγηθείτε στη βιβλιοθήκη ανά έτος και μήνα."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
@@ -4048,7 +4048,7 @@ msgstr "Εμφάνιση της ενότητας «Φάκελοι» στην π�
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Εμφάνιση της ενότητας «Ετικέτες» στην πλοήγηση και των ετικετών στην πλευρική στήλη, στο παράθυρο διαλόγου «Επεξεργασία» και στην μαζική επεξεργασία."
+msgstr "Εμφάνιση της ενότητας «Ετικέτες» στην πλοήγηση και των ετικετών στην πλαϊνή γραμμή, στο παράθυρο διαλόγου «Επεξεργασία» και στην επεξεργασία παρτίδας."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
@@ -4056,7 +4056,7 @@ msgstr "Εμφάνιση της ενότητας «Βιβλιοθήκη» στη
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Εμφάνιση της ενότητας «Πολυμέσα» στην πλοήγηση για να περιηγηθείτε σε βίντεο, ζωντανές φωτογραφίες και κινούμενες εικόνες."
+msgstr "Εμφάνιση της ενότητας «Μέσα» στην πλοήγηση για να περιηγηθείτε σε βίντεο, ζωντανές φωτογραφίες και κινούμενες εικόνες."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
@@ -4068,7 +4068,7 @@ msgstr "Εμφάνιση της ενότητας «Άτομα» για να πε
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Εμφάνιση της προβολής «Τοποθεσίες» στην πλοήγηση, των τοποθεσιών σε κάρτες και των χαρτών στην πλευρική στήλη, καθώς και κατά την επεξεργασία φωτογραφιών."
+msgstr "Εμφάνιση της προβολής «Τοποθεσίες» στην πλοήγηση, των τοποθεσιών σε κάρτες και των χαρτών στην πλαϊνή γραμμή, καθώς και κατά την επεξεργασία φωτογραφιών."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

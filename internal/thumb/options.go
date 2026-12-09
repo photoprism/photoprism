@@ -18,6 +18,7 @@ const (
 	ResamplePng
 	ResampleStripICC
 	ResampleWebp
+	ResampleFillFocus
 )
 
 // ResampleMethods maps resample options to their string identifiers.
@@ -25,6 +26,7 @@ var ResampleMethods = map[ResampleOption]string{
 	ResampleFillCenter:      "center",
 	ResampleFillTopLeft:     "left",
 	ResampleFillBottomRight: "right",
+	ResampleFillFocus:       "focus",
 	ResampleFit:             "fit",
 	ResampleResize:          "resize",
 }
@@ -62,6 +64,8 @@ func ResampleOptions(opts ...ResampleOption) (method ResampleOption, filter Resa
 			method = ResampleFillCenter
 		case ResampleFillBottomRight:
 			method = ResampleFillBottomRight
+		case ResampleFillFocus:
+			method = ResampleFillFocus
 		case ResampleFit:
 			method = ResampleFit
 		case ResampleResize:

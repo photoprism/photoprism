@@ -660,7 +660,7 @@ msgstr "Audio"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Audio"
+msgstr "Záznam auditu"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -1263,7 +1263,7 @@ msgstr "Deaktivovať"
 
 #: src/page/settings/advanced.vue:30
 msgid "Debug Logs"
-msgstr "Denníky ladenia"
+msgstr "Záznamy ladenia"
 
 #: src/page/admin/sessions.vue:258 src/page/admin/users.vue:249
 #: src/page/admin/groups.vue:35 src/page/admin/sessions.vue:373
@@ -4027,7 +4027,7 @@ msgstr "Zobraziť skryté"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr "Zobrazovať protokoly a chyby vo webovom rozhraní na účely monitorovania činnosti a riešenia problémov."
+msgstr "Zobrazovať záznamy a chyby vo webovom rozhraní na účely monitorovania činnosti a riešenia problémov."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4051,7 +4051,7 @@ msgstr "Zobrazte sekciu „Zložky“ v navigačnom paneli, aby ste mohli prehli
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Zobraziť sekciu „Štítky“ v navigácii a štítky v bočnom paneli, v dialógovom okne „Upraviť“ a pri hromadnej úprave."
+msgstr "Zobraziť sekciu „Štítky“ v navigácii a štítky v bočnom paneli, v dialógovom okne „Upraviť“ a pri dávkovej úprave."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."

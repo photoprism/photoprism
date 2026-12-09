@@ -660,7 +660,7 @@ msgstr "Audio"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Audio"
+msgstr "Log di audit"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -4039,7 +4039,7 @@ msgstr "Mostra la sezione \"Album\" nella barra di navigazione per sfogliare e o
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "Mostra la vista Calendario nella barra di navigazione per sfogliare la libreria per anno e mese."
+msgstr "Mostra la vista \"Calendario\" nella barra di navigazione per sfogliare la libreria per anno e mese."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
@@ -4051,7 +4051,7 @@ msgstr "Mostra la sezione \"Cartelle\" nella barra di navigazione per sfogliare 
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Mostra la sezione \"Etichette\" nella barra di navigazione e le etichette nella barra laterale, nella finestra di dialogo \"Modifica\" e nella modifica in blocco."
+msgstr "Mostra la sezione \"Etichette\" nella barra di navigazione e le etichette nella barra laterale, nella finestra di dialogo \"Modifica\" e nella modifica batch."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
@@ -4059,7 +4059,7 @@ msgstr "Mostra la sezione \"Libreria\" nella barra di navigazione per indicizzar
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Mostra la sezione \"Media\" nella barra di navigazione per sfogliare video, foto in tempo reale e animazioni."
+msgstr "Mostra la sezione \"Media\" nella barra di navigazione per sfogliare video, foto dal vivo e animazioni."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
@@ -4067,7 +4067,7 @@ msgstr "Mostra la vista \"Momenti\" nella barra di navigazione con gli album int
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Apri la sezione \"Persone\" per sfogliare e dare un nome alle persone che compaiono nelle tue foto."
+msgstr "Mostra la sezione \"Persone\" per sfogliare e dare un nome alle persone riconosciute nelle tue foto."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."

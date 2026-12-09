@@ -495,7 +495,7 @@ msgstr "Omogući zumiranje stranice"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr "Omogućite uređivanje detalja slike kao što su naslov, opis, datum i lokacija."
+msgstr "Omogući uređivanje detalja slike kao što su naslov, opis, datum i lokacija."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
@@ -660,7 +660,7 @@ msgstr "Audio"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Audio"
+msgstr "Dnevnik revizije"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -754,7 +754,7 @@ msgstr "Smeđa"
 #: src/component/photo/edit/files.vue:115 src/component/photo/toolbar.vue:124
 #: src/component/upload/dialog.vue:46
 msgid "Browse"
-msgstr "pretraživati"
+msgstr "Pregledaj"
 
 #: src/locales.js:329
 msgid "Browse Files"
@@ -2538,7 +2538,7 @@ msgstr "Živa fotografija"
 
 #: src/app/routes.js:406 src/component/navigation.vue:247
 msgid "Live Photos"
-msgstr "Slike"
+msgstr "Žive fotografije"
 
 #: src/locales.js:358
 msgid "Load more"
@@ -3913,7 +3913,7 @@ msgstr "URL usluge"
 #: src/component/navigation.vue:569 src/locales.js:410
 #: src/page/settings/general.vue:320
 msgid "Services"
-msgstr "URL usluge"
+msgstr "Usluge"
 
 #: src/locales.js:393 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
@@ -4027,7 +4027,7 @@ msgstr "Prikaži skriveno"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr "Prikažite zapise i pogreške u web sučelju za praćenje aktivnosti i rješavanje problema."
+msgstr "Prikaži zapise i pogreške u web sučelju za praćenje aktivnosti i rješavanje problema."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4039,23 +4039,23 @@ msgstr "Prikaži odjeljak Albumi u navigaciji za ručno pregledavanje i organizi
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "Prikaži prikaz kalendara u navigaciji za pregledavanje biblioteke po godini i mjesecu."
+msgstr "Prikaži prikaz Kalendar u navigaciji za pregledavanje biblioteke po godini i mjesecu."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "Prikaži odjeljak Omiljeni u navigaciji i kontrole za označavanje slika kao omiljenih."
+msgstr "Prikaži odjeljak Favoriti u navigaciji i kontrole za označavanje slika kao favorita."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "Prikaži odjeljak mapa u navigaciji za pregled slika prema strukturi direktorija."
+msgstr "Prikaži odjeljak Mape u navigaciji za pregled slika prema strukturi direktorija."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Prikaži odjeljak Oznake u navigaciji te oznake u bočnoj traci, u dijalogu za uređivanje i pri masovnom uređivanju."
+msgstr "Prikaži odjeljak Oznake u navigaciji te oznake u bočnoj traci, u dijalogu Uredi i pri skupnom uređivanju."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Prikažite odjeljak Biblioteka u navigaciji za indeksiranje, upravljanje i nadzor medijske biblioteke."
+msgstr "Prikaži odjeljak Zbirka u navigaciji za indeksiranje, upravljanje i nadzor medijske biblioteke."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
@@ -4063,15 +4063,15 @@ msgstr "Prikaži odjeljak Mediji u navigaciji za pregledavanje videozapisa, živ
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "Prikaži prikaz trenutaka u navigaciji sa pametnim albumima koji grupiraju fotografije prema prigodi, putovanju ili lokaciji."
+msgstr "Prikaži prikaz Trenuci u navigaciji s pametnim albumima koji grupiraju fotografije prema prigodi, putovanju ili lokaciji."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Prikaži odjeljak Ljudi za pregled i imenovanje osoba prepoznatih na tvojim slikama."
+msgstr "Prikaži odjeljak Ljudi za pregled i imenovanje osoba prepoznatih na vašim slikama."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Prikaži prikaz mjesta u navigaciji, lokacije na karticama i karte u bočnoj traci te prilikom uređivanja slika."
+msgstr "Prikaži prikaz Mjesta u navigaciji, lokacije na karticama i karte u bočnoj traci te prilikom uređivanja slika."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

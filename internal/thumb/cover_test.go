@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/davidbyttow/govips/v2/vips"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -136,7 +137,7 @@ func TestSizeCover(t *testing.T) {
 	assert.False(t, SizeCover.Public)
 	assert.True(t, Skip(SizeCover, image.Rect(0, 0, 8000, 6000)))
 	assert.NotContains(t, Names, Cover)
-	assert.Equal(t, "1500x500_center.webp", Suffix(SizeCover.Width, SizeCover.Height, SizeCover.Options...))
+	assert.Equal(t, "1500x500_focus.webp", Suffix(SizeCover.Width, SizeCover.Height, SizeCover.Options...))
 
 	for name, size := range Sizes {
 		if name != Cover {
@@ -229,7 +230,7 @@ func TestCoverFromFile(t *testing.T) {
 
 		fileName, err := CoverFromFile(originalName, coverTestHash, thumbPath, 4000, 2250, OrientationNormal, true, true)
 		require.NoError(t, err)
-		assert.True(t, strings.HasSuffix(fileName, coverTestHash+"_1500x500_center.webp"))
+		assert.True(t, strings.HasSuffix(fileName, coverTestHash+"_1500x500_focus.webp"))
 
 		img := decodeCover(t, fileName)
 		assert.Equal(t, image.Rect(0, 0, 1500, 500), img.Bounds())
@@ -265,7 +266,7 @@ func TestCoverFromFile(t *testing.T) {
 
 			fileName, err := CoverFromFile(originalName, coverTestHash, thumbPath, 4000, 3000, OrientationNormal, false, true)
 			require.NoError(t, err)
-			assert.True(t, strings.HasSuffix(fileName, "_720x240_center.webp"))
+			assert.True(t, strings.HasSuffix(fileName, "_720x240_focus.webp"))
 			img := decodeCover(t, fileName)
 			assert.Equal(t, image.Rect(0, 0, 720, 240), img.Bounds())
 			assertCoverColor(t, img, 360, 120, coverGreen)
@@ -350,7 +351,7 @@ func TestCoverFromFile(t *testing.T) {
 
 		fileName, err := CoverFromFile(originalName, coverTestHash, thumbPath, 1800, 3200, OrientationRotate270, true, true)
 		require.NoError(t, err)
-		assert.True(t, strings.HasSuffix(fileName, "_900x300_center.webp"))
+		assert.True(t, strings.HasSuffix(fileName, "_900x300_focus.webp"))
 	})
 	t.Run("NoRender", func(t *testing.T) {
 		originalName, thumbPath := newOriginal(t, 3000, 4000)
@@ -369,7 +370,7 @@ func TestCoverFromFile(t *testing.T) {
 		fileName, err = CoverFromFile(originalName, coverTestHash, thumbPath, 3000, 4000, OrientationNormal, false, false)
 		require.NoError(t, err)
 		assert.Equal(t, rendered, fileName)
-		assert.True(t, strings.HasSuffix(fileName, "_900x300_center.webp"))
+		assert.True(t, strings.HasSuffix(fileName, "_900x300_focus.webp"))
 
 		// So is one rendered from the original with stale dimensions.
 		originalName, thumbPath = newOriginal(t, 1200, 900)
@@ -379,17 +380,98 @@ func TestCoverFromFile(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, rendered, fileName)
 	})
-	t.Run("PortraitCentered", func(t *testing.T) {
+	// renderBand renders the cover of a blue w x h original with a red band in rows y0 to y1.
+	renderBand := func(t *testing.T, w, h, y0, y1 int) image.Image {
 		dir := t.TempDir()
-		originalName, thumbPath := filepath.Join(dir, "portrait.jpg"), filepath.Join(dir, "cache")
-		writeCoverImage(t, originalName, 900, 1200, coverBlue, image.Rect(0, 450, 900, 750), coverRed)
+		originalName, thumbPath := filepath.Join(dir, "original.jpg"), filepath.Join(dir, "cache")
+		writeCoverImage(t, originalName, w, h, coverBlue, image.Rect(0, y0, w, y1), coverRed)
 
-		fileName, err := CoverFromFile(originalName, coverTestHash, thumbPath, 900, 1200, OrientationNormal, true, true)
+		fileName, err := CoverFromFile(originalName, coverTestHash, thumbPath, w, h, OrientationNormal, true, true)
 		require.NoError(t, err)
-		img := decodeCover(t, fileName)
+
+		return decodeCover(t, fileName)
+	}
+
+	t.Run("PortraitUpperThird", func(t *testing.T) {
+		// The 900 x 300 crop centers row 400 (a third of 1200) and covers rows 250 to 550.
+		img := renderBand(t, 900, 1200, 250, 550)
 		assert.Equal(t, image.Rect(0, 0, 900, 300), img.Bounds())
 		assertCoverColor(t, img, 450, 4, coverRed)
 		assertCoverColor(t, img, 450, 295, coverRed)
+	})
+	t.Run("LandscapeUpperThird", func(t *testing.T) {
+		// The 1200 x 400 crop centers row 300 (a third of 900) and covers rows 100 to 500.
+		img := renderBand(t, 1200, 900, 100, 500)
+		assert.Equal(t, image.Rect(0, 0, 1200, 400), img.Bounds())
+		assertCoverColor(t, img, 600, 4, coverRed)
+		assertCoverColor(t, img, 600, 395, coverRed)
+	})
+	t.Run("ClampedToTop", func(t *testing.T) {
+		// A third of 400 is less than half the 333 rows of the crop, so it starts at the top.
+		img := renderBand(t, 1000, 400, 0, 333)
+		assert.Equal(t, image.Rect(0, 0, 1000, 333), img.Bounds())
+		assertCoverColor(t, img, 500, 2, coverRed)
+		assertCoverColor(t, img, 500, 329, coverRed)
+	})
+	t.Run("UpperThirdOfUprightImage", func(t *testing.T) {
+		// The original is stored as 1200 x 900 with orientation 6 and shows a 900 x 1200 portrait.
+		for _, format := range []string{"jpg", "png", "webp"} {
+			t.Run(format, func(t *testing.T) {
+				dir := t.TempDir()
+				uprightName, thumbPath := filepath.Join(dir, "upright.jpg"), filepath.Join(dir, "cache")
+				originalName := filepath.Join(dir, "original."+format)
+				writeCoverImage(t, uprightName, 900, 1200, coverBlue, image.Rect(0, 250, 900, 550), coverRed)
+
+				VipsInit()
+				img, err := vips.LoadImageFromFile(uprightName, nil)
+				require.NoError(t, err)
+				defer img.Close()
+				require.NoError(t, img.Rotate(vips.Angle270))
+				require.NoError(t, img.SetOrientation(OrientationRotate270))
+
+				var buf []byte
+
+				switch format {
+				case "png":
+					params := vips.NewPngExportParams()
+					params.StripMetadata = false
+					buf, _, err = img.ExportPng(params)
+				case "webp":
+					params := vips.NewWebpExportParams()
+					params.StripMetadata = false
+					params.Lossless = true
+					buf, _, err = img.ExportWebp(params)
+				default:
+					params := vips.NewJpegExportParams()
+					params.StripMetadata = false
+					buf, _, err = img.ExportJpeg(params)
+				}
+
+				require.NoError(t, err)
+				require.NoError(t, os.WriteFile(originalName, buf, fs.ModeFile))
+
+				fileName, err := CoverFromFile(originalName, coverTestHash, thumbPath, 900, 1200, OrientationRotate270, true, true)
+				require.NoError(t, err)
+				cover := decodeCover(t, fileName)
+				assert.Equal(t, image.Rect(0, 0, 900, 300), cover.Bounds())
+				assertCoverColor(t, cover, 450, 4, coverRed)
+				assertCoverColor(t, cover, 450, 295, coverRed)
+			})
+		}
+	})
+	t.Run("UpperThirdOfDownscaledThumb", func(t *testing.T) {
+		// The fit_1920 is filled to 1500 x 1125; the crop centers row 375 there and covers rows 160 to 800 of the thumb.
+		originalName, thumbPath := newOriginal(t, 4000, 3000)
+		fitName, err := Sizes[Fit1920].FileName(coverTestHash, thumbPath)
+		require.NoError(t, err)
+		writeCoverImage(t, fitName, 1920, 1440, coverBlue, image.Rect(0, 160, 1920, 800), coverRed)
+
+		fileName, err := CoverFromFile(originalName, coverTestHash, thumbPath, 4000, 3000, OrientationNormal, false, true)
+		require.NoError(t, err)
+		img := decodeCover(t, fileName)
+		assert.Equal(t, image.Rect(0, 0, 1500, 500), img.Bounds())
+		assertCoverColor(t, img, 750, 4, coverRed)
+		assertCoverColor(t, img, 750, 495, coverRed)
 	})
 	t.Run("PanoramaCentered", func(t *testing.T) {
 		dir := t.TempDir()
@@ -509,13 +591,13 @@ func TestCachedCover(t *testing.T) {
 		writeCover(t, thumbPath, 900, 300, nil)
 		writeCachedFit(t, thumbPath, Fit720, 720, 540, coverGreen)
 		dir := filepath.Dir(writeCover(t, thumbPath, 600, 200, []byte("cover")))
-		require.NoError(t, os.WriteFile(filepath.Join(dir, coverTestHash+"_1200x400_center.webp.tmp"), []byte("x"), fs.ModeFile))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, coverTestHash+"_1200x400_focus.webp.tmp"), []byte("x"), fs.ModeFile))
 		require.NoError(t, os.WriteFile(filepath.Join(dir, coverTestHash+"_1200x400_center.jpg"), []byte("x"), fs.ModeFile))
-		require.NoError(t, os.WriteFile(filepath.Join(dir, "c0be7a9e1f2d3c4b5a6978877665544332211999_1200x400_center.webp"), []byte("x"), fs.ModeFile))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "c0be7a9e1f2d3c4b5a6978877665544332211999_1200x400_focus.webp"), []byte("x"), fs.ModeFile))
 
 		fileName, err := CachedCover(coverTestHash, thumbPath)
 		require.NoError(t, err)
-		assert.True(t, strings.HasSuffix(fileName, coverTestHash+"_600x200_center.webp"), fileName)
+		assert.True(t, strings.HasSuffix(fileName, coverTestHash+"_600x200_focus.webp"), fileName)
 	})
 	t.Run("NoneCached", func(t *testing.T) {
 		thumbPath := t.TempDir()

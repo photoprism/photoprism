@@ -506,7 +506,7 @@ func TestCoverFile(t *testing.T) {
 		cachePath := setTestCachePath(t)
 		name, err := coverFile(conf, fileName, f)
 		require.NoError(t, err)
-		assert.True(t, strings.HasSuffix(name, fileHash+"_1024x341_center.webp"))
+		assert.True(t, strings.HasSuffix(name, fileHash+"_1024x341_focus.webp"))
 		assert.Len(t, cachedFiles(t, cachePath), 1)
 	})
 	t.Run("InsufficientStorage", func(t *testing.T) {
@@ -532,7 +532,7 @@ func TestCoverFile(t *testing.T) {
 		CreateTestThumb(t, fileName, fileHash, thumb.SizeFit720)
 		cached, err := coverFile(conf, fileName, f)
 		require.NoError(t, err)
-		assert.True(t, strings.HasSuffix(cached, "_720x240_center.webp"))
+		assert.True(t, strings.HasSuffix(cached, "_720x240_focus.webp"))
 		setTestInsufficientStorage(t, conf)
 		name, err := coverFile(conf, fileName, f)
 		require.NoError(t, err)
@@ -651,7 +651,7 @@ func TestGetThumb_CoverPlaceholder(t *testing.T) {
 	})
 	t.Run("CachedFileMissing", func(t *testing.T) {
 		cacheKey := CacheKey("thumbs", fileHash, string(thumb.Cover))
-		get.ThumbCache().SetDefault(cacheKey, ThumbCache{FileName: filepath.Join(t.TempDir(), fileHash+"_1500x500_center.webp")})
+		get.ThumbCache().SetDefault(cacheKey, ThumbCache{FileName: filepath.Join(t.TempDir(), fileHash+"_1500x500_focus.webp")})
 		t.Cleanup(func() { get.ThumbCache().Delete(cacheKey) })
 		r := PerformRequest(app, http.MethodGet, "/api/v1/t/"+fileHash+"/"+conf.PreviewToken()+"/cover")
 		assert.Equal(t, http.StatusOK, r.Code)
@@ -695,7 +695,7 @@ func TestCoverWithoutOriginal(t *testing.T) {
 
 		name, err := coverWithoutOriginal(conf, missing, f)
 		require.NoError(t, err)
-		assert.True(t, strings.HasSuffix(name, "_720x240_center.webp"), name)
+		assert.True(t, strings.HasSuffix(name, "_720x240_focus.webp"), name)
 		assert.Len(t, cachedFiles(t, cachePath), 2)
 
 		again, err := coverWithoutOriginal(conf, missing, f)

@@ -3,6 +3,7 @@ package thumb
 import (
 	"image"
 	"image/color"
+	"image/draw"
 	"os"
 	"path/filepath"
 	"testing"
@@ -201,6 +202,51 @@ func TestFillImage(t *testing.T) {
 		result := fillImage(src, 0, 50, ResampleLanczos, cropAnchorCenter)
 		assert.Equal(t, 50, result.Bounds().Dx())
 		assert.Equal(t, 50, result.Bounds().Dy())
+	})
+}
+
+func TestFillResize(t *testing.T) {
+	t.Run("Covers", func(t *testing.T) {
+		result, ok := fillResize(image.NewNRGBA(image.Rect(0, 0, 90, 120)), 45, 10, ResampleNearest)
+		assert.True(t, ok)
+		assert.Equal(t, image.Rect(0, 0, 45, 60), result.Bounds())
+	})
+	t.Run("ZeroDimension", func(t *testing.T) {
+		result, ok := fillResize(image.NewNRGBA(image.Rect(0, 0, 50, 50)), 0, 10, ResampleNearest)
+		assert.False(t, ok)
+		assert.Equal(t, image.Rect(0, 0, 50, 50), result.Bounds())
+	})
+}
+
+func TestFillImageAt(t *testing.T) {
+	red := color.NRGBA{R: 255, A: 255}
+
+	// bandImage returns a 90 x 120 image with a red band in rows 25 to 55.
+	bandImage := func() *image.NRGBA {
+		src := image.NewNRGBA(image.Rect(0, 0, 90, 120))
+		draw.Draw(src, image.Rect(0, 25, 90, 55), &image.Uniform{C: red}, image.Point{}, draw.Src)
+		return src
+	}
+
+	t.Run("UpperThird", func(t *testing.T) {
+		// The 90 x 30 crop centers row 40 and covers rows 25 to 55.
+		src := bandImage()
+		result := fillImageAt(src, 90, 30, ResampleNearest, FocusUpperThird)
+		assert.Equal(t, image.Rect(0, 0, 90, 30), result.Bounds())
+		assert.Equal(t, red, color.NRGBAModel.Convert(result.At(45, 0)))
+		assert.Equal(t, red, color.NRGBAModel.Convert(result.At(45, 29)))
+		assert.Equal(t, result, Resample(src, 90, 30, ResampleFillFocus, ResampleNearestNeighbor))
+	})
+	t.Run("Downscaled", func(t *testing.T) {
+		// Halved to 45 x 60, the 45 x 10 crop centers row 21 and covers rows 16 to 26 (32 to 52 before).
+		result := fillImageAt(bandImage(), 45, 10, ResampleNearest, Focus{X: 0.5, Y: 0.35})
+		assert.Equal(t, image.Rect(0, 0, 45, 10), result.Bounds())
+		assert.Equal(t, red, color.NRGBAModel.Convert(result.At(22, 0)))
+		assert.Equal(t, red, color.NRGBAModel.Convert(result.At(22, 9)))
+	})
+	t.Run("ZeroDimension", func(t *testing.T) {
+		result := fillImageAt(image.NewNRGBA(image.Rect(0, 0, 50, 50)), 0, 50, ResampleNearest, FocusUpperThird)
+		assert.Equal(t, image.Rect(0, 0, 50, 50), result.Bounds())
 	})
 }
 

@@ -660,7 +660,7 @@ msgstr "聲音的"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "聲音的"
+msgstr "稽核日誌"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -1377,7 +1377,7 @@ msgstr "停用 MCP"
 
 #: src/page/settings/advanced.vue:158
 msgid "Disable Places"
-msgstr "停用位置"
+msgstr "停用地點"
 
 #: src/page/settings/advanced.vue:356
 msgid "Disable RawTherapee"
@@ -1723,7 +1723,7 @@ msgstr "排除隱藏"
 
 #: src/page/settings/advanced.vue:175
 msgid "ExifTool is required for full support of XMP metadata, videos and Live Photos."
-msgstr "要完全支持视频、实时照片和 XMP，需要使用 ExifTool 提取元数据。"
+msgstr "要完整支援影片、原況照片和 XMP，需要使用 ExifTool 擷取中繼資料。"
 
 #: src/common/map.js:146
 msgid "Exit Fullscreen"
@@ -2530,7 +2530,7 @@ msgstr "清單視圖"
 #: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
-msgstr "即時"
+msgstr "原況"
 
 #: src/component/photo/export/dialog.vue:273
 msgid "Live Photo"
@@ -3234,7 +3234,7 @@ msgstr "等待中"
 #: src/component/photo/edit/dialog.vue:62 src/options/options.js:277
 #: src/page/settings/general.vue:141
 msgid "People"
-msgstr "人"
+msgstr "人物"
 
 #: src/component/share/dialog.vue:103
 msgid "People you share a link with will be able to view public contents."
@@ -4039,11 +4039,11 @@ msgstr "在導覽列中顯示「相簿」區塊，以便手動瀏覽和整理照
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "在導覽列中顯示「日曆」檢視，以便按年份和月份瀏覽資料庫。"
+msgstr "在導覽列中顯示「日曆」檢視，以便按年份和月份瀏覽收藏庫。"
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "在導覽列中顯示「收藏」區塊，並顯示將圖片標記為收藏的控制項。"
+msgstr "在導覽列中顯示「我的最愛」區塊，並顯示將圖片加入我的最愛的控制項。"
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
@@ -4055,15 +4055,15 @@ msgstr "在導覽列中顯示「標籤」區段，並在側邊欄、編輯對話
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "在導覽列中顯示「媒體庫」區段，以便對媒體庫進行索引、管理及監控。"
+msgstr "在導覽列中顯示「收藏庫」區段，以便對媒體庫進行索引、管理及監控。"
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "在導覽列中顯示「媒體」區塊，以便瀏覽影片、即時照片和動畫。"
+msgstr "在導覽列中顯示「媒體」區塊，以便瀏覽影片、原況照片和動畫。"
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "在導覽列中顯示「精彩時刻」視圖，其中包含會根據場合、旅程或地點將照片分組的智慧相簿。"
+msgstr "在導覽列中顯示「回憶時刻」檢視，其中包含會根據場合、旅程或地點將照片分組的智慧相簿。"
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
@@ -4071,7 +4071,7 @@ msgstr "顯示「人物」區段，以便瀏覽並為照片中出現的人物命
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "在導覽列中顯示「地點」檢視，並在側邊欄及編輯照片時顯示卡片上的地點和地圖。"
+msgstr "在導覽列中顯示「地點」檢視、在卡片上顯示地點，並在側邊欄及編輯照片時顯示地圖。"
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

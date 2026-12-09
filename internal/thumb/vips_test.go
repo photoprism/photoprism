@@ -2,6 +2,7 @@ package thumb
 
 import (
 	"errors"
+	"image"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -410,5 +411,60 @@ func TestVipsReturnsReducedErr(t *testing.T) {
 		assert.NotContains(t, err.Error(), "goroutine ")
 		assert.NotContains(t, err.Error(), "runtime/debug.Stack")
 		assert.NotContains(t, err.Error(), "\n")
+	})
+}
+
+func TestVipsFill(t *testing.T) {
+	VipsInit()
+
+	// loadBand loads a blue 400 x 1200 image with a red band in rows y0 to y1.
+	loadBand := func(t *testing.T, y0, y1 int) *vips.ImageRef {
+		fileName := filepath.Join(t.TempDir(), "band.jpg")
+		writeCoverImage(t, fileName, 400, 1200, coverBlue, image.Rect(0, y0, 400, y1), coverRed)
+		img, err := vips.LoadImageFromFile(fileName, VipsImportParams())
+		require.NoError(t, err)
+		t.Cleanup(img.Close)
+		return img
+	}
+
+	// assertRed checks that the pixel at x, y is red rather than blue.
+	assertRed := func(t *testing.T, img *vips.ImageRef, x, y int) {
+		p, err := img.GetPoint(x, y)
+		require.NoError(t, err)
+		assert.True(t, p[0] > 150 && p[2] < 80, "pixel %d,%d is %v", x, y, p)
+	}
+
+	t.Run("Top", func(t *testing.T) {
+		img := loadBand(t, 0, 300)
+		require.NoError(t, vipsFill(img, 200, 100, Focus{X: 0.5, Y: 0}))
+		assert.Equal(t, 200, img.Width())
+		assert.Equal(t, 100, img.Height())
+		assertRed(t, img, 100, 95)
+	})
+	t.Run("Bottom", func(t *testing.T) {
+		img := loadBand(t, 900, 1200)
+		require.NoError(t, vipsFill(img, 200, 100, Focus{X: 0.5, Y: 1}))
+		assertRed(t, img, 100, 5)
+	})
+	t.Run("InvalidSize", func(t *testing.T) {
+		img := loadBand(t, 0, 0)
+		assert.Error(t, vipsFill(img, 0, 100, FocusUpperThird))
+	})
+	t.Run("Tiny", func(t *testing.T) {
+		for _, c := range [][4]int{{1, 2000, 1, 1}, {2000, 1, 3, 1}, {2, 1, 2, 1}} {
+			img, err := vips.Black(c[0], c[1])
+			require.NoError(t, err)
+			require.NoError(t, vipsFill(img, c[2], c[3], FocusUpperThird), "%v", c)
+			assert.Equal(t, c[2], img.Width(), "%v", c)
+			assert.Equal(t, c[3], img.Height(), "%v", c)
+			img.Close()
+		}
+	})
+	t.Run("BoxTooLarge", func(t *testing.T) {
+		// Filling 1500 x 500 from 1 x 70000 needs a box taller than libvips allows.
+		img, err := vips.Black(1, 70000)
+		require.NoError(t, err)
+		defer img.Close()
+		assert.Error(t, vipsFill(img, 1500, 500, FocusUpperThird))
 	})
 }

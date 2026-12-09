@@ -660,7 +660,7 @@ msgstr "Ses"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Ses"
+msgstr "Denetim Kaydı"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -1263,7 +1263,7 @@ msgstr "Devre dışı bırak"
 
 #: src/page/settings/advanced.vue:30
 msgid "Debug Logs"
-msgstr "Hata Kayıtları"
+msgstr "Hata Ayıklama Kayıtları"
 
 #: src/page/admin/sessions.vue:258 src/page/admin/users.vue:249
 #: src/page/admin/groups.vue:35 src/page/admin/sessions.vue:373
@@ -3234,7 +3234,7 @@ msgstr "Beklemede"
 #: src/component/photo/edit/dialog.vue:62 src/options/options.js:277
 #: src/page/settings/general.vue:141
 msgid "People"
-msgstr "Kişi"
+msgstr "Kişiler"
 
 #: src/component/share/dialog.vue:103
 msgid "People you share a link with will be able to view public contents."
@@ -4015,7 +4015,7 @@ msgstr "Tüm yeni yüzleri göster"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr "Web arayüzünde uzaktan yükleme ve senkronizasyon için bağlı uygulamaları ve hizmetleri göster. Bu seçeneği devre dışı bırakmak, senkronizasyon ve paylaşım işlemlerini durdurmaz."
+msgstr "Web arayüzünde uzaktan yükleme ve senkronizasyon için bağlı uygulamaları ve hizmetleri gösterin. Bu seçeneği devre dışı bırakmak, senkronizasyon ve paylaşım işlemlerini durdurmaz."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4027,7 +4027,7 @@ msgstr "Gizli göster"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr "Etkinlikleri izlemek ve sorunları gidermek için web arayüzünde günlükleri ve hataları görüntüleyin."
+msgstr "Etkinlikleri izlemek ve sorunları gidermek için web arayüzünde kayıtları ve hataları görüntüleyin."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4043,7 +4043,7 @@ msgstr "Kütüphaneyi yıl ve aya göre taramak için gezinme çubuğunda Takvim
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "Gezinti menüsünde “Favoriler” bölümünü ve resimleri favorilere eklemek için gerekli kontrolleri göster."
+msgstr "Gezinti menüsünde “Favoriler” bölümünü ve resimleri favorilere eklemek için gerekli kontrolleri gösterin."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
@@ -4051,7 +4051,7 @@ msgstr "Dizin yapısına göre resimlere göz atmak için gezinme çubuğunda �
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Gezinti menüsünde “Etiketler” bölümünü ve kenar çubuğunda, Düzenle iletişim kutusunda ve toplu düzenlemede etiketleri göster."
+msgstr "Gezinti menüsünde “Etiketler” bölümünü ve kenar çubuğunda, Düzenle iletişim kutusunda ve toplu düzenlemede etiketleri gösterin."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
@@ -4067,11 +4067,11 @@ msgstr "Gezinti çubuğunda, fotoğrafları etkinlik, seyahat veya konuma göre 
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "“Kişiler” bölümünü görüntüleyerek fotoğraflarınızda tanınan kişileri gözden geçirin ve isimlerini girin."
+msgstr "Fotoğraflarınızda tanınan kişilere göz atmak ve onları adlandırmak için “Kişiler” bölümünü gösterin."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Gezinti menüsünde “Yerler” görünümünü, kartlarda konumları ve yan çubukta ile resim düzenleme sırasında haritaları göster."
+msgstr "Gezinti menüsünde “Yerler” görünümünü, kartlarda konumları, yan çubukta ve resim düzenlerken de haritaları gösterin."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

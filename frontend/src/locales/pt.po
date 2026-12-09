@@ -660,7 +660,7 @@ msgstr "Áudio"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Áudio"
+msgstr "Registo de auditoria"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -2672,7 +2672,7 @@ msgstr "O número máximo de contas foi atingido."
 #: src/app/routes.js:399 src/component/navigation.vue:225
 #: src/options/options.js:276 src/page/settings/general.vue:126
 msgid "Media"
-msgstr "Meios de comunicação social"
+msgstr "Multimédia"
 
 #: src/options/options.js:298
 msgid "Medium"
@@ -4059,7 +4059,7 @@ msgstr "Mostra a secção «Biblioteca» na barra de navegação para indexar, g
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Mostra a secção «Multimédia» na barra de navegação para veres vídeos, fotos em movimento e animações."
+msgstr "Mostra a secção «Multimédia» na barra de navegação para ver vídeos, fotos ao vivo e animações."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
@@ -4067,11 +4067,11 @@ msgstr "Mostra a vista «Momentos» na barra de navegação, com álbuns intelig
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Abre a secção «Pessoas» para veres e dares um nome às pessoas que aparecem nas tuas fotos."
+msgstr "Mostra a secção «Pessoas» para ver e dar nome às pessoas reconhecidas nas fotos."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Mostra a vista «Locais» na navegação, as localizações nos cartões e os mapas na barra lateral e quando editas fotos."
+msgstr "Mostra a vista «Lugares» na navegação, as localizações nos cartões e os mapas na barra lateral e ao editar fotos."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

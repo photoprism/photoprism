@@ -17,9 +17,9 @@ const (
 	CoverWidth = 1500 // CoverWidth is the maximum width of a cover thumbnail.
 )
 
-// CoverSize returns the cover size for a picture of w x h pixels: its largest centered region with the cover ratio,
+// CoverSize returns the cover size for a picture of w x h pixels: its largest region with the cover ratio,
 // reduced to at most CoverWidth and MaxSize, so it is never larger than the picture. It is the zero Size if w or h
-// is not positive.
+// is not positive. The region is cropped around FocusUpperThird (ResampleFillFocus).
 func CoverSize(w, h int) Size {
 	if w <= 0 || h <= 0 {
 		return Size{}

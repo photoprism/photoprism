@@ -91,6 +91,8 @@ func Vips(imageName string, imageBuffer []byte, hash, thumbPath string, width, h
 	case ResampleFillCenter, ResampleResize:
 		crop = vips.InterestingCentre
 		size = vips.SizeBoth
+	case ResampleFillFocus:
+		// Cropped by vipsFill.
 	default:
 		// Use defaults.
 	}
@@ -101,7 +103,13 @@ func Vips(imageName string, imageBuffer []byte, hash, thumbPath string, width, h
 	}
 
 	// Create thumbnail image.
-	if err = img.ThumbnailWithSize(width, height, crop, size); err != nil {
+	if method == ResampleFillFocus {
+		err = vipsFill(img, width, height, FocusUpperThird)
+	} else {
+		err = img.ThumbnailWithSize(width, height, crop, size)
+	}
+
+	if err != nil {
 		log.Debugf("vips: %s in %s (create thumbnail)", vipsErr(err), logName)
 		return "", nil, err
 	}
@@ -166,6 +174,28 @@ func Vips(imageName string, imageBuffer []byte, hash, thumbPath string, width, h
 	}
 
 	return thumbName, thumbBuffer, nil
+}
+
+// vipsFill rotates an image upright, resizes it to cover width x height and crops it around the focal point.
+// The PNG and WebP loaders ignore VipsImportParams' AutoRotate, so the rotation is applied here.
+func vipsFill(img *vips.ImageRef, width, height int, focus Focus) error {
+	if err := img.AutoRotate(); err != nil {
+		return err
+	}
+
+	boxWidth, boxHeight, ok := fillBox(img.Width(), img.Height(), width, height)
+
+	if !ok {
+		return fmt.Errorf("vips: cannot fill %dx%d from %dx%d", width, height, img.Width(), img.Height())
+	} else if err := img.ThumbnailWithSize(boxWidth, boxHeight, vips.InterestingNone, vips.SizeBoth); err != nil {
+		return err
+	} else if img.Width() < width || img.Height() < height {
+		return fmt.Errorf("vips: cannot fill %dx%d from %dx%d", width, height, img.Width(), img.Height())
+	}
+
+	left, top := focus.Origin(img.Width(), img.Height(), width, height)
+
+	return img.ExtractArea(left, top, width, height)
 }
 
 // wrapVipsExportErr annotates a libvips export error with the target format and dimensions. The target

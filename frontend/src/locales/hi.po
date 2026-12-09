@@ -175,7 +175,7 @@ msgstr "पहुँच"
 #: src/locales.js:382 src/model/service.js:86 src/model/user.js:152
 #: src/page/settings.vue:112 src/page/settings/general.vue:409
 msgid "Account"
-msgstr "लेखा"
+msgstr "खाता"
 
 #: src/component/cluster/node/groups.vue:4 src/page/admin/groups.vue:4
 msgid "Account Group Mappings"
@@ -660,7 +660,7 @@ msgstr "ऑडियो"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "ऑडियो"
+msgstr "ऑडिट लॉग"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -784,7 +784,7 @@ msgstr "हमारे द्वारा प्रदान किए जा�
 #: src/options/options.js:280 src/page/settings/collections.vue:173
 #: src/page/settings/general.vue:156
 msgid "Calendar"
-msgstr "पंचांग"
+msgstr "कैलेंडर"
 
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
@@ -2489,7 +2489,7 @@ msgstr "लेंस नहीं मिला"
 #: src/app/routes.js:625 src/app/routes.js:641 src/app/routes.js:657
 #: src/component/navigation.vue:483 src/page/settings/general.vue:364
 msgid "Library"
-msgstr "पुस्तकालय"
+msgstr "लाइब्रेरी"
 
 #: src/page/connect.vue:5 src/app/routes.js:95
 #: src/component/lightbox/sidebar.vue:863 src/component/navigation.vue:575
@@ -2534,7 +2534,7 @@ msgstr "लाइव"
 
 #: src/component/photo/export/dialog.vue:273
 msgid "Live Photo"
-msgstr "लाइव तस्वीरें"
+msgstr "लाइव तस्वीर"
 
 #: src/app/routes.js:406 src/component/navigation.vue:247
 msgid "Live Photos"
@@ -2655,7 +2655,7 @@ msgstr "नक्शा शैली"
 
 #: src/page/settings/general.vue:520
 msgid "Maps"
-msgstr "एमएपीएस"
+msgstr "मानचित्र"
 
 #: src/component/map.vue:109 src/page/places.vue:489 src/page/places.vue:494
 msgid "Maps are unavailable. Try another browser or device."
@@ -2672,7 +2672,7 @@ msgstr "खातों की अधिकतम संख्या पहु�
 #: src/app/routes.js:399 src/component/navigation.vue:225
 #: src/options/options.js:276 src/page/settings/general.vue:126
 msgid "Media"
-msgstr "मिडिया"
+msgstr "मीडिया"
 
 #: src/options/options.js:298
 msgid "Medium"
@@ -4047,7 +4047,7 @@ msgstr "नेविगेशन में पसंदीदा अनुभा
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "निर्देशिका संरचना के अनुसार तस्वीरें ब्राउज़ करने के लिए नेविगेशन में फ़ोल्डर्स अनुभाग दिखाएँ।"
+msgstr "निर्देशिका संरचना के अनुसार तस्वीरें ब्राउज़ करने के लिए नेविगेशन में फ़ोल्डर अनुभाग दिखाएँ।"
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
@@ -4059,11 +4059,11 @@ msgstr "नेविगेशन में लाइब्रेरी अनु
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "वीडियो, लाइव फ़ोटो और एनिमेशन ब्राउज़ करने के लिए नेविगेशन में मीडिया अनुभाग दिखाएँ।"
+msgstr "वीडियो, लाइव तस्वीरें और एनिमेशन ब्राउज़ करने के लिए नेविगेशन में मीडिया अनुभाग दिखाएँ।"
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "नेविगेशन में स्मार्ट एल्बमों के साथ मोमेंट्स व्यू दिखाएँ, जो तस्वीरों को अवसर, यात्रा या स्थान के अनुसार समूहित करते हैं।"
+msgstr "नेविगेशन में स्मार्ट एल्बमों के साथ लम्हें दृश्य दिखाएँ, जो तस्वीरों को अवसर, यात्रा या स्थान के अनुसार समूहित करते हैं।"
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."

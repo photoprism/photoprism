@@ -1,6 +1,6 @@
 ## PhotoPrism — Thumbnails Package
 
-**Last Updated:** December 8, 2026
+**Last Updated:** December 9, 2026
 
 ### Overview
 
@@ -10,7 +10,7 @@
 
 `Names` lists sizes generated during indexing. It includes `tile_224` for the UI and local S2 center input. `left_224` and `right_224` remain registered in `Sizes` and render on demand, but are not generated eagerly. Indexing does not remove or replace existing side-crop cache files. API generation of missing thumbnails still honors `PHOTOPRISM_THUMB_UNCACHED` and is skipped while storage is insufficient (a files quota or `PHOTOPRISM_STORAGE_FREE`), when the largest pre-generated size is served with `Cache-Control: no-store`; cached files remain servable when generation is disabled.
 
-`cover` (`cover.go`) is the exception: a centered 3:1 WebP crop of at most 1500x500, `Optional` and not in `Names`. `CoverFromFile` renders it on first request from the smallest cached fit thumbnail whose actual dimensions cover it, from the original only with `PHOTOPRISM_THUMB_UNCACHED`, or else smaller from the largest cached fit thumbnail; it never falls back to another size. `CachedCover` finds the largest cached cover of a file within the current limits, which the API serves while the original is unavailable.
+`cover` (`cover.go`) is the exception: a 3:1 WebP crop of at most 1500x500 centered on a focal point (`Focus`, `ResampleFillFocus`), by default half the width and a third of the height (`FocusUpperThird`), `Optional` and not in `Names`. `CoverFromFile` renders it on first request from the smallest cached fit thumbnail whose actual dimensions cover it, from the original only with `PHOTOPRISM_THUMB_UNCACHED`, or else smaller from the largest cached fit thumbnail; it never falls back to another size. `CachedCover` finds the largest cached cover of a file within the current limits, which the API serves while the original is unavailable.
 
 `OpenInputSource` prepares oriented model sources with the configured renderer. Native inputs stay lazy until the selected region is cropped and resized; only the final input pixels are copied into Go. Enabled ICC profiles are converted to sRGB for model input, without changing thumbnail export policy.
 
@@ -46,6 +46,7 @@
 - `open.go`, `open_jpeg.go` — bounded file decode helpers for non-libvips paths, including explicit JPEG color handling and TIFF-safe dispatch via `pkg/fs`.
 - `resample.go`, `sizes.go`, `size.go` — resample options, the predefined size catalog (`MaxSize`, `MaxRenderSize`, `InvalidSize`), and the per-size helpers (`Uncached`, `ExceedsLimit`, `Clamp`, `Limit`).
 - `cover.go` — the 3:1 `cover` size (`CoverSize`, `CoverSource`, `CoverFromFile`).
+- `focus.go` — focal points for fill crops (`Focus`, `FocusUpperThird`, `Focus.Origin`).
 - `config.go` — package defaults for `SizeCached`, `SizeOnDemand` and `SizeFace`, assigned from the configuration by `Config.Propagate`.
 - `create.go` — cache paths (`CacheName` is read-only, `FileName` creates the folder), `FromCache`, `FromFile`, `Create`.
 - `thumb.go` — thumbnail URLs and the `Thumb` model (`Url`, `New`).

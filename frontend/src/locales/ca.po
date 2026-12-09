@@ -660,7 +660,7 @@ msgstr "Àudio"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Àudio"
+msgstr "Registre d'auditoria"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -1377,7 +1377,7 @@ msgstr "Desactiva l'MCP"
 
 #: src/page/settings/advanced.vue:158
 msgid "Disable Places"
-msgstr "Desactiva Places"
+msgstr "Desactiva Llocs"
 
 #: src/page/settings/advanced.vue:356
 msgid "Disable RawTherapee"
@@ -1598,7 +1598,7 @@ msgstr "Edita %{s}"
 #: src/component/cluster/node/user-edit.vue:16
 #: src/component/service/edit.vue:28
 msgid "Edit Account"
-msgstr "Editar Compte"
+msgstr "Edita el compte"
 
 #: src/component/client/edit/dialog.vue:17
 msgid "Edit Client"
@@ -2596,7 +2596,7 @@ msgstr "Iniciar sessió"
 #: src/component/navigation.vue:764 src/page/library.vue:79
 #: src/page/settings/general.vue:394
 msgid "Logs"
-msgstr "Logs"
+msgstr "Registres"
 
 #: src/component/photo/edit/info.vue:236
 msgid "Longitude"
@@ -2672,7 +2672,7 @@ msgstr "S'ha assolit el nombre màxim de comptes."
 #: src/app/routes.js:399 src/component/navigation.vue:225
 #: src/options/options.js:276 src/page/settings/general.vue:126
 msgid "Media"
-msgstr "Mitjans de comunicació"
+msgstr "Mitjans"
 
 #: src/options/options.js:298
 msgid "Medium"
@@ -4035,31 +4035,31 @@ msgstr "Mostra la pàgina del compte perquè els usuaris puguin gestionar el seu
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr "Mostra la secció d'àlbums a la navegació per navegar i organitzar manualment les imatges."
+msgstr "Mostra la secció Àlbums a la navegació per navegar i organitzar manualment les imatges."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "Mostra la vista de calendari a la navegació per navegar per la biblioteca per any i mes."
+msgstr "Mostra la vista Calendari a la navegació per navegar per la biblioteca per any i mes."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "Mostra la secció de preferits a la navegació i els controls per marcar imatges com a preferides."
+msgstr "Mostra la secció Favorits a la navegació i els controls per marcar imatges com a favorites."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "Mostra la secció de carpetes a la navegació per navegar per les imatges segons l'estructura de directoris."
+msgstr "Mostra la secció Carpetes a la navegació per navegar per les imatges segons l'estructura de directoris."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Mostra la secció Etiquetes a la navegació i les etiquetes a la barra lateral, al diàleg d'edició i a l'edició massiva."
+msgstr "Mostra la secció Etiquetes a la navegació i les etiquetes a la barra lateral, al diàleg d'edició i a l'edició per lots."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Mostra la secció de la biblioteca a la navegació per indexar, gestionar i supervisar la biblioteca de mitjans."
+msgstr "Mostra la secció Biblioteca a la navegació per indexar, gestionar i supervisar la biblioteca de mitjans."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Mostra la secció Mitjans de comunicació a la navegació per navegar pels vídeos, les fotos en directe i les animacions."
+msgstr "Mostra la secció Mitjans a la navegació per navegar pels vídeos, les fotos en directe i les animacions."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
@@ -4067,11 +4067,11 @@ msgstr "Mostra la vista Moments a la navegació amb àlbums intel·ligents que a
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Mostra la secció de Persones per navegar i anomenar les persones reconegudes a les teves fotos."
+msgstr "Mostra la secció Gent per navegar i anomenar les persones reconegudes a les teves fotos."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Mostra la vista de llocs a la navegació, les ubicacions a les targetes i els mapes a la barra lateral i en editar imatges."
+msgstr "Mostra la vista Llocs a la navegació, les ubicacions a les targetes i els mapes a la barra lateral i en editar imatges."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

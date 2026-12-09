@@ -265,7 +265,7 @@ msgstr "Tambah %{s}?"
 
 #: src/component/user/add/dialog.vue:16 src/component/service/add.vue:17
 msgid "Add Account"
-msgstr "Edit Akaun"
+msgstr "Tambah Akaun"
 
 #: src/page/albums.vue:53 src/page/albums.vue:149
 msgid "Add Album"
@@ -660,7 +660,7 @@ msgstr "Audio"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Audio"
+msgstr "Log Audit"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -1695,11 +1695,11 @@ msgstr "Entiti tidak ditemui"
 #: src/page/connect.vue:14 src/component/lightbox.vue:585
 #: src/page/library/errors.vue:361
 msgid "Error"
-msgstr "ralat"
+msgstr "Ralat"
 
 #: src/app/routes.js:556 src/component/navigation.vue:511
 msgid "Errors"
-msgstr "Kesilapan"
+msgstr "Ralat"
 
 #: src/common/util.js:979
 msgid "Estimate"
@@ -1993,7 +1993,7 @@ msgstr "Folder kosong"
 #: src/options/options.js:283 src/page/settings/collections.vue:128
 #: src/page/settings/general.vue:111
 msgid "Folders"
-msgstr "Folders"
+msgstr "Folder"
 
 #: src/page/auth/login.vue:178
 msgid "Forgot password?"
@@ -2538,7 +2538,7 @@ msgstr "Foto Langsung"
 
 #: src/app/routes.js:406 src/component/navigation.vue:247
 msgid "Live Photos"
-msgstr "Foto"
+msgstr "Foto Langsung"
 
 #: src/locales.js:358
 msgid "Load more"
@@ -3234,7 +3234,7 @@ msgstr "Menunggu"
 #: src/component/photo/edit/dialog.vue:62 src/options/options.js:277
 #: src/page/settings/general.vue:141
 msgid "People"
-msgstr "Orang ramai"
+msgstr "Orang"
 
 #: src/component/share/dialog.vue:103
 msgid "People you share a link with will be able to view public contents."
@@ -3913,7 +3913,7 @@ msgstr "URL perkhidmatan"
 #: src/component/navigation.vue:569 src/locales.js:410
 #: src/page/settings/general.vue:320
 msgid "Services"
-msgstr "URL perkhidmatan"
+msgstr "Perkhidmatan"
 
 #: src/locales.js:393 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
@@ -4051,7 +4051,7 @@ msgstr "Tunjukkan bahagian Folder dalam navigasi untuk menelusuri gambar mengiku
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Tunjukkan bahagian Label dalam navigasi dan label dalam bar sisi, dialog Sunting, dan suntingan pukal."
+msgstr "Tunjukkan bahagian Label dalam navigasi dan label dalam bar sisi, dialog Edit, dan Suntingan Kelompok."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
@@ -4063,11 +4063,11 @@ msgstr "Tunjukkan bahagian Media dalam navigasi untuk menelusuri video, foto lan
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "Tunjukkan paparan Moments dalam navigasi dengan album pintar yang mengelompokkan gambar mengikut acara, perjalanan, atau lokasi."
+msgstr "Tunjukkan paparan Detik-detik dalam navigasi dengan album pintar yang mengelompokkan gambar mengikut acara, perjalanan, atau lokasi."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Tunjukkan bahagian Orang untuk menelusuri dan menamakan orang yang diiktiraf dalam gambar anda."
+msgstr "Tunjukkan bahagian Orang untuk menelusuri dan menamakan orang yang dikenal pasti dalam gambar anda."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."

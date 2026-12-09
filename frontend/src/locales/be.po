@@ -492,11 +492,11 @@ msgstr "Дазволіць маштабаванне старонкі"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr "Дазволіць рэдагаванне звестак пра малюнак, такіх як загаловак, апісанне, дата і месцазнаходжанне."
+msgstr "Дазволіць рэдагаванне звестак пра малюнак, такіх як назва, апісанне, дата і месцазнаходжанне."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
-msgstr "Дазволіць рэдагаваць метададзеныя, цэтлікі і альбомы некалькіх малюнкаў адначасова."
+msgstr "Дазволіць рэдагаваць метададзеныя, меткі і альбомы некалькіх малюнкаў адначасова."
 
 #: src/page/settings/general.vue:246
 msgid "Allow exporting pictures in different formats and sizes."
@@ -657,7 +657,7 @@ msgstr "Аўдыё"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Аўдыё"
+msgstr "Журнал аўдыту"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -2404,11 +2404,11 @@ msgstr "Метка"
 
 #: src/locales.js:437
 msgid "Label not found"
-msgstr "Тэг не знойдзены"
+msgstr "Метка не знойдзена"
 
 #: src/locales.js:503
 msgid "Label saved"
-msgstr "Этыкетка захавана"
+msgstr "Метка захавана"
 
 #: src/component/cluster/node/overview.vue:63 src/app/routes.js:571
 #: src/component/lightbox/sidebar.vue:351 src/component/navigation.vue:436
@@ -2527,11 +2527,11 @@ msgstr "Спіс"
 #: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
-msgstr "жыць"
+msgstr "Жывыя"
 
 #: src/component/photo/export/dialog.vue:273
 msgid "Live Photo"
-msgstr "Жывая фота"
+msgstr "Жывое фота"
 
 #: src/app/routes.js:406 src/component/navigation.vue:247
 msgid "Live Photos"
@@ -2669,7 +2669,7 @@ msgstr "Дасягнута максімальная колькасць улік�
 #: src/app/routes.js:399 src/component/navigation.vue:225
 #: src/options/options.js:276 src/page/settings/general.vue:126
 msgid "Media"
-msgstr "СМІ"
+msgstr "Медыя"
 
 #: src/options/options.js:298
 msgid "Medium"
@@ -2886,7 +2886,7 @@ msgstr "Нічога не выбрана"
 
 #: src/component/photo/batch-edit.vue:452
 msgid "No labels assigned"
-msgstr "Няма прызначаных цэтлікаў"
+msgstr "Няма прызначаных метак"
 
 #: src/page/labels.vue:54 src/page/labels.vue:909
 msgid "No labels found"
@@ -2894,7 +2894,7 @@ msgstr "Меткі не знойдзены"
 
 #: src/locales.js:460
 msgid "No labels selected"
-msgstr "Ніводнай этыкеткі не выбрана"
+msgstr "Ніводнай меткі не выбрана"
 
 #: src/locales.js:252
 msgid "No matching records found"
@@ -3786,7 +3786,7 @@ msgstr "Фільтры пошуку"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr "Шукайце і праглядайце свае фатаграфіі і відэа, уключаючы іх тэгі, людзей, месцы і назвы файлаў"
+msgstr "Шукайце і праглядайце свае фатаграфіі і відэа, уключаючы іх меткі, людзей, месцы і назвы файлаў"
 
 #: src/page/discover.vue:13
 msgid "Season"
@@ -3841,7 +3841,7 @@ msgstr "Выберыце або стварыце альбомы"
 #: src/component/lightbox/sidebar.vue:393
 #: src/component/photo/batch-edit.vue:451
 msgid "Select or create labels"
-msgstr "Выберыце або стварыце этыкеткі"
+msgstr "Выберыце або стварыце меткі"
 
 #: src/component/upload/dialog.vue:37
 msgid "Select or drop files to upload…"
@@ -3901,11 +3901,11 @@ msgstr "Паслядоўнае імя"
 
 #: src/options/admin.js:39 src/locales.js:409 src/options/auth.js:15
 msgid "Service"
-msgstr "Абслугоўванне"
+msgstr "Сэрвіс"
 
 #: src/component/service/add.vue:27 src/component/service/edit.vue:176
 msgid "Service URL"
-msgstr "URL службы"
+msgstr "URL сэрвісу"
 
 #: src/component/navigation.vue:569 src/locales.js:410
 #: src/page/settings/general.vue:320
@@ -3980,7 +3980,7 @@ msgstr "Паказаць"
 
 #: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
-msgstr "Паказаць усе цэтлікі"
+msgstr "Паказаць усе меткі"
 
 #: src/component/lightbox.vue:1831
 msgid "Show Caption"
@@ -4012,7 +4012,7 @@ msgstr "Паказаць усе новыя твары"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr "Паказаць звязаныя праграмы і сэрвісы для аддаленай загрузкі і сінхранізацыі ў вэб-інтэрфейсе. Адключэнне гэтай опцыі не спыняе задачы сінхранізацыі і абмену."
+msgstr "Паказваць звязаныя праграмы і сэрвісы для аддаленай загрузкі і сінхранізацыі ў вэб-інтэрфейсе. Адключэнне гэтай опцыі не спыняе задачы сінхранізацыі і абмену."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4024,7 +4024,7 @@ msgstr "Паказаць схаванае"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr "Паказваць логі і памылкі ў вэб-інтэрфейсе для маніторынгу актыўнасці і выпраўлення праблем."
+msgstr "Паказваць журналы і памылкі ў вэб-інтэрфейсе для маніторынгу актыўнасці і выпраўлення праблем."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4032,43 +4032,43 @@ msgstr "Паказваць старонку ўліковага запісу, к�
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr "Пакажыце раздзел «Альбомы» ў навігацыі, каб уручную праглядаць і арганізоўваць выявы."
+msgstr "Паказваць раздзел «Альбомы» ў навігацыі, каб уручную праглядаць і арганізоўваць выявы."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "Пакажыце від календара ў навігацыі, каб праглядаць бібліятэку па гадах і месяцах."
+msgstr "Паказваць від «Каляндар» у навігацыі, каб праглядаць бібліятэку па гадах і месяцах."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "Пакажыце раздзел «Улюбёнае» ў навігацыі і элементы кіравання для адзнакі выяў як улюбёных."
+msgstr "Паказваць раздзел «Абраныя» ў навігацыі і элементы кіравання для адзнакі выяў як абраных."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "Пакажыце раздзел «Падзялікі» ў навігацыі, каб праглядаць выявы па структуры каталогаў."
+msgstr "Паказваць раздзел «Папкі» ў навігацыі, каб праглядаць выявы па структуры каталогаў."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Паказаць раздзел «Этыкеткі» ў навігацыі і этыкеткі ў бакавой калонцы, дыялогу рэдагавання і групавым рэдагаванні."
+msgstr "Паказваць раздзел «Меткі» ў навігацыі і меткі ў бакавой панэлі, дыялогу рэдагавання і пакетным рэдагаванні."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Пакажыце раздзел «Бібліятэка» ў навігацыі для індэксацыі, кіравання і маніторынгу медыятэкі."
+msgstr "Паказваць раздзел «Бібліятэка» ў навігацыі для індэксацыі, кіравання і маніторынгу медыятэкі."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Паказаць раздзел «Медыя» ў навігацыі для прагляду відэа, жывых фотаздымкаў і анімацый."
+msgstr "Паказваць раздзел «Медыя» ў навігацыі для прагляду відэа, жывых фотаздымкаў і анімацый."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "Пакажыце від «Моманты» ў навігацыі з разумнымі альбомамі, якія групуюць фатаграфіі паводле нагоды, паездкі або месцазнаходжання."
+msgstr "Паказваць від «Моманты» ў навігацыі з разумнымі альбомамі, якія групуюць фатаграфіі паводле нагоды, паездкі або месцазнаходжання."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Пакажыце раздзел «Людзі», каб праглядаць і называць людзей, распазнаных на вашых фотаздымках."
+msgstr "Паказваць раздзел «Людзі», каб праглядаць і называць людзей, распазнаных на вашых фотаздымках."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Паказваць від «Месцы» ў навігацыі, размяшчэнні на картачках і на картах у бакавой панэлі і пры рэдагаванні фотаздымкаў."
+msgstr "Паказваць від «Месцы» ў навігацыі, месцазнаходжанні на картачках, а таксама карты ў бакавой панэлі і пры рэдагаванні фотаздымкаў."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
@@ -4819,7 +4819,7 @@ msgstr "Прагледзець вашыя папкі"
 
 #: src/page/auth/consent.vue:175
 msgid "View your labels"
-msgstr "Прагледзець вашыя этыкеткі"
+msgstr "Прагледзець вашыя меткі"
 
 #: src/page/auth/consent.vue:171
 msgid "View your moments"

@@ -660,7 +660,7 @@ msgstr "音频"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "音频"
+msgstr "审计日志"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -4062,15 +4062,15 @@ msgstr "在导航栏中显示“标签”部分，并在侧边栏、编辑对话
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "在导航栏中显示“媒体库”部分，以便对媒体库进行索引、管理和监控。"
+msgstr "在导航栏中显示“资料库”部分，以便对媒体库进行索引、管理和监控。"
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "在导航栏中显示“媒体”部分，以便浏览视频、实时照片和动画。"
+msgstr "在导航栏中显示“媒体”部分，以便浏览视频、实况照片和动画。"
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "在导航栏中显示“精彩瞬间”视图，其中包含按场合、旅行或地点对照片进行分类的智能相册。"
+msgstr "在导航栏中显示“瞬间”视图，其中包含按场合、旅行或地点对照片进行分类的智能相册。"
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."

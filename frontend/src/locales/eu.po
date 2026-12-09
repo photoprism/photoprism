@@ -657,7 +657,7 @@ msgstr "Audioa"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Audioa"
+msgstr "Auditoria-erregistroa"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -2535,7 +2535,7 @@ msgstr "Argazki bizia"
 
 #: src/app/routes.js:406 src/component/navigation.vue:247
 msgid "Live Photos"
-msgstr "Zuzeneko Argazkiak"
+msgstr "Argazki biziak"
 
 #: src/locales.js:358
 msgid "Load more"
@@ -2669,7 +2669,7 @@ msgstr "Gehienezko kontu kopurura iritsi da."
 #: src/app/routes.js:399 src/component/navigation.vue:225
 #: src/options/options.js:276 src/page/settings/general.vue:126
 msgid "Media"
-msgstr "Komunikabideak"
+msgstr "Multimedia"
 
 #: src/options/options.js:298
 msgid "Medium"
@@ -4024,7 +4024,7 @@ msgstr "Erakutsi ezkutuan"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr "Web interfazean erregistroak eta erroreak erakutsi jarduera monitorizatzeko eta arazoak konpontzeko."
+msgstr "Web interfazean erregistroak eta akatsak erakutsi jarduera monitorizatzeko eta arazoak konpontzeko."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4032,7 +4032,7 @@ msgstr "Erakutsi Kontuaren orria erabiltzaileek beren profila eta segurtasun-eza
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr "Erakutsi nabigazioan Albumen atala, argazkiak eskuz arakatu eta antolatzeko."
+msgstr "Erakutsi navigazioan Albumen atala, argazkiak eskuz arakatu eta antolatzeko."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
@@ -4048,7 +4048,7 @@ msgstr "Navigazioan Karpeten atala erakutsi, karpeten egituraren arabera argazki
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Navigazioan, alboko barran, Editatzeko elkarrizketa-koadroan eta multzo-edizioan etiketen atala eta etiketak erakutsi."
+msgstr "Navigazioan Etiketak atala erakutsi, eta etiketak alboko barran, Editatu elkarrizketa-koadroan eta multzoka editatzean."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
@@ -4056,7 +4056,7 @@ msgstr "Navigazioan Liburutegiaren atala erakutsi, multimedia-liburutegia indiza
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Navigazioan agertu Media atala bideoak, bizidun argazkiak eta animazioak arakatzeko."
+msgstr "Navigazioan Multimedia atala erakutsi bideoak, argazki biziak eta animazioak arakatzeko."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
@@ -4064,11 +4064,11 @@ msgstr "Navigazioan Momentuak ikuspegia erakutsi, argazkiak ekitaldi, bidaia edo
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Erakutsi Pertsona atala zure argazkietan antzeman diren pertsonak arakatzeko eta izendatzeko."
+msgstr "Erakutsi Jendea atala zure argazkietan antzeman diren pertsonak arakatzeko eta izendatzeko."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Navigazioan, txarteletan eta alboko barran mapak erakutsi, baita argazkiak editatzeko orduan ere."
+msgstr "Navigazioan Lekuak ikuspegia erakutsi, baita kokapenak txarteletan eta mapak alboko barran eta argazkiak editatzean ere."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

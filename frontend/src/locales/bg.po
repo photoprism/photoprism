@@ -660,7 +660,7 @@ msgstr "Аудио"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Аудио"
+msgstr "Одитен дневник"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -1263,7 +1263,7 @@ msgstr "Деактивирайте"
 
 #: src/page/settings/advanced.vue:30
 msgid "Debug Logs"
-msgstr "Протоколи за отработване"
+msgstr "Дневници за отстраняване на грешки"
 
 #: src/page/admin/sessions.vue:258 src/page/admin/users.vue:249
 #: src/page/admin/groups.vue:35 src/page/admin/sessions.vue:373
@@ -1586,7 +1586,7 @@ msgstr "Ограничение на динамичния размер: %{n}px"
 #: src/component/photo/clipboard.vue:60 src/page/services.vue:77
 #: src/page/settings/general.vue:275
 msgid "Edit"
-msgstr "Редактиране на"
+msgstr "Редактиране"
 
 #: src/component/album/edit/dialog.vue:17
 #: src/component/label/edit/dialog.vue:18
@@ -2538,7 +2538,7 @@ msgstr "Live Photo"
 
 #: src/app/routes.js:406 src/component/navigation.vue:247
 msgid "Live Photos"
-msgstr "Снимки"
+msgstr "Снимки в реално време"
 
 #: src/locales.js:358
 msgid "Load more"
@@ -3913,7 +3913,7 @@ msgstr "URL адрес на услугата"
 #: src/component/navigation.vue:569 src/locales.js:410
 #: src/page/settings/general.vue:320
 msgid "Services"
-msgstr "URL адрес на услугата"
+msgstr "Услуги"
 
 #: src/locales.js:393 src/model/session.js:83 src/options/auth.js:75
 #: src/options/auth.js:125
@@ -4027,7 +4027,7 @@ msgstr "Покажи скритите"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr "Показване на логове и грешки в уеб интерфейса с цел наблюдение на активността и отстраняване на проблеми."
+msgstr "Показване на дневници и грешки в уеб интерфейса с цел наблюдение на активността и отстраняване на проблеми."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4043,19 +4043,19 @@ msgstr "Покажете изгледа „Календар“ в навигац
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "Покажи раздела „Избрани“ в менюто за навигация, както и бутоните за добавяне на снимки към избраните."
+msgstr "Покажете раздела „Любими“ в менюто за навигация, както и бутоните за добавяне на снимки към любимите."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "Покажи раздела „Папки“ в менюто за навигация, за да разглеждаш снимките според структурата на директориите."
+msgstr "Покажете раздела „Папки“ в менюто за навигация, за да разглеждате снимките според структурата на директориите."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Покажи раздела „Етикети“ в навигацията, както и етикетите в страничната лента, диалоговия прозорец „Редактиране“ и функцията за групово редактиране."
+msgstr "Покажете раздела „Етикети“ в навигацията, както и етикетите в страничната лента, диалоговия прозорец „Редактиране“ и функцията „Пакетно редактиране“."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Покажи раздела „Библиотека“ в менюто за навигация, за да индексираш, управляваш и следиш медийната библиотека."
+msgstr "Покажете раздела „Библиотека“ в менюто за навигация, за да индексирате, управлявате и следите медийната библиотека."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
@@ -4067,7 +4067,7 @@ msgstr "Покажете изгледа „Моменти“ в навигаци
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Отворете раздела „Хора“, за да разгледате и да посочите имената на лицата, които се виждат на снимките ви."
+msgstr "Покажете раздела „Хора“, за да разглеждате и да посочите имената на хората, разпознати на снимките ви."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."

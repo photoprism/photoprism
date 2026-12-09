@@ -660,7 +660,7 @@ msgstr "Audio"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Audio"
+msgstr "Jurnal de audit"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -864,7 +864,7 @@ msgstr "Legenda"
 
 #: src/component/photo/toolbar.vue:438
 msgid "Cards"
-msgstr "Cărți"
+msgstr "Carduri"
 
 #: src/locales.js:309
 msgid "Carousel slide {0} of {1}"
@@ -2538,7 +2538,7 @@ msgstr "Live Photo"
 
 #: src/app/routes.js:406 src/component/navigation.vue:247
 msgid "Live Photos"
-msgstr "Fotografii în direct"
+msgstr "Fotografii live"
 
 #: src/locales.js:358
 msgid "Load more"
@@ -3904,7 +3904,7 @@ msgstr "Denumire secvențială"
 
 #: src/options/admin.js:39 src/locales.js:409 src/options/auth.js:15
 msgid "Service"
-msgstr "Service"
+msgstr "Serviciu"
 
 #: src/component/service/add.vue:27 src/component/service/edit.vue:176
 msgid "Service URL"
@@ -4015,7 +4015,7 @@ msgstr "Afișați toate fețele noi"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr "Afișează aplicațiile și serviciile conectate pentru încărcări și sincronizări la distanță în interfața web. Dezactivarea acestei opțiuni nu oprește procesele de sincronizare și partajare."
+msgstr "Afișați aplicațiile și serviciile conectate pentru încărcări și sincronizări la distanță în interfața web. Dezactivarea acestei opțiuni nu oprește procesele de sincronizare și partajare."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4035,7 +4035,7 @@ msgstr "Afișați pagina Cont, astfel încât utilizatorii să își poată gest
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr "Afișează secțiunea „Albume” în bara de navigare pentru a răsfoi și a organiza manual fotografiile."
+msgstr "Afișați secțiunea „Albume” în bara de navigare pentru a răsfoi și a organiza manual fotografiile."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
@@ -4043,35 +4043,35 @@ msgstr "Afișați vizualizarea „Calendar” în bara de navigare pentru a răs
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "Afișează secțiunea „Favorite” în bara de navigare și butoanele pentru a marca imaginile ca favorite."
+msgstr "Afișați secțiunea „Favorite” în bara de navigare și butoanele pentru a marca imaginile ca favorite."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "Afișează secțiunea „Dosare” în bara de navigare pentru a răsfoi imaginile în funcție de structura directorilor."
+msgstr "Afișați secțiunea „Dosare” în bara de navigare pentru a răsfoi imaginile în funcție de structura directorilor."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Afișează secțiunea „Etichete” în bara de navigare și etichetele în bara laterală, în fereastra de dialog „Editare” și în funcția de editare în bloc."
+msgstr "Afișați secțiunea „Etichete” în bara de navigare și etichetele în bara laterală, în fereastra de dialog „Editare” și la editarea în lot."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Afișează secțiunea „Bibliotecă” în bara de navigare pentru a indexa, gestiona și monitoriza biblioteca media."
+msgstr "Afișați secțiunea „Bibliotecă” în bara de navigare pentru a indexa, gestiona și monitoriza biblioteca media."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Afișează secțiunea „Media” din bara de navigare pentru a răsfoi videoclipuri, fotografii live și animații."
+msgstr "Afișați secțiunea „Media” din bara de navigare pentru a răsfoi videoclipuri, fotografii live și animații."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "Afișează vizualizarea „Momente” în bara de navigare, cu albume inteligente care grupează fotografiile în funcție de eveniment, călătorie sau locație."
+msgstr "Afișați vizualizarea „Momente” în bara de navigare, cu albume inteligente care grupează fotografiile în funcție de eveniment, călătorie sau locație."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Afișează secțiunea „Persoane” pentru a răsfoi și a denumi persoanele identificate în fotografiile tale."
+msgstr "Afișați secțiunea „Oameni” pentru a răsfoi și a denumi persoanele identificate în fotografii."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Afișează vizualizarea „Locuri” în bara de navigare, locațiile pe carduri și hărțile în bara laterală și atunci când editezi fotografii."
+msgstr "Afișați vizualizarea „Locuri” în bara de navigare, locațiile pe carduri și hărțile în bara laterală și la editarea fotografiilor."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215

@@ -60,7 +60,7 @@ msgstr "تم العثور على %{n} من المجلدات"
 
 #: src/page/labels.vue:913
 msgid "%{n} labels found"
-msgstr "تم العثور على %{n} من التصنيفات"
+msgstr "تم العثور على %{n} من الملصقات"
 
 #: src/page/people/new.vue:249 src/page/people/recognized.vue:279
 msgid "%{n} people found"
@@ -438,7 +438,7 @@ msgstr "تم تحميل كافة الألبومات الـ %{n}"
 
 #: src/page/labels.vue:718
 msgid "All %{n} labels loaded"
-msgstr "تم تحميل كافة التسميات الـ %{n}"
+msgstr "تم تحميل كافة الملصقات الـ %{n}"
 
 #: src/page/people/recognized.vue:577
 msgid "All %{n} people loaded"
@@ -499,7 +499,7 @@ msgstr "السماح بتعديل تفاصيل الصورة مثل العنوا�
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
-msgstr "السماح بتحرير البيانات الوصفية والتسميات والألبومات لصور متعددة في وقت واحد."
+msgstr "السماح بتحرير البيانات الوصفية والملصقات والألبومات لصور متعددة في وقت واحد."
 
 #: src/page/settings/general.vue:246
 msgid "Allow exporting pictures in different formats and sizes."
@@ -614,7 +614,7 @@ msgstr "هل أنت متأكد أنك تريد حذف هذه الألبومات�
 
 #: src/component/label/delete/dialog.vue:15
 msgid "Are you sure you want to delete these labels?"
-msgstr "هل أنت متأكد أنك تريد حذف هذه التصنيفات؟"
+msgstr "هل أنت متأكد أنك تريد حذف هذه الملصقات؟"
 
 #: src/component/user/remove/dialog.vue:15 src/component/service/remove.vue:15
 msgid "Are you sure you want to delete this account?"
@@ -660,7 +660,7 @@ msgstr "صوتي"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "صوتي"
+msgstr "سجل التدقيق"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -1723,7 +1723,7 @@ msgstr "استبعاد مخفي"
 
 #: src/page/settings/advanced.vue:175
 msgid "ExifTool is required for full support of XMP metadata, videos and Live Photos."
-msgstr "يلزم استخراج البيانات التعريفية باستخدام ExifTool للحصول على دعم كامل للفيديو والصور المباشرة وXMP."
+msgstr "يلزم استخراج البيانات التعريفية باستخدام ExifTool للحصول على دعم كامل للفيديو والصور الحية وXMP."
 
 #: src/common/map.js:146
 msgid "Exit Fullscreen"
@@ -2407,11 +2407,11 @@ msgstr "مُلصَق"
 
 #: src/locales.js:437
 msgid "Label not found"
-msgstr "لا يمكن العثور على التصنيف"
+msgstr "لا يمكن العثور على الملصق"
 
 #: src/locales.js:503
 msgid "Label saved"
-msgstr "تم حفظ التصنيف"
+msgstr "تم حفظ الملصق"
 
 #: src/component/cluster/node/overview.vue:63 src/app/routes.js:571
 #: src/component/lightbox/sidebar.vue:351 src/component/navigation.vue:436
@@ -2424,7 +2424,7 @@ msgstr "ملصقات"
 
 #: src/component/label/clipboard.vue:131 src/locales.js:502
 msgid "Labels deleted"
-msgstr "تم حذف التصنيفات"
+msgstr "تم حذف الملصقات"
 
 #: src/page/settings/general.vue:32
 msgid "Language"
@@ -2530,15 +2530,15 @@ msgstr "عرض القائمة"
 #: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
-msgstr "يعيش"
+msgstr "حية"
 
 #: src/component/photo/export/dialog.vue:273
 msgid "Live Photo"
-msgstr "Live Photo"
+msgstr "صورة حية"
 
 #: src/app/routes.js:406 src/component/navigation.vue:247
 msgid "Live Photos"
-msgstr "Live Photos"
+msgstr "الصور الحية"
 
 #: src/locales.js:358
 msgid "Load more"
@@ -2889,11 +2889,11 @@ msgstr "لم يتم اختيار المحتوى"
 
 #: src/component/photo/batch-edit.vue:452
 msgid "No labels assigned"
-msgstr "لم يتم تعيين أي تسميات"
+msgstr "لم يتم تعيين أي ملصقات"
 
 #: src/page/labels.vue:54 src/page/labels.vue:909
 msgid "No labels found"
-msgstr "لم يتم العثور على تسميات"
+msgstr "لم يتم العثور على ملصقات"
 
 #: src/locales.js:460
 msgid "No labels selected"
@@ -3085,7 +3085,7 @@ msgstr "تم العثور على مجلد واحد"
 
 #: src/page/labels.vue:911
 msgid "One label found"
-msgstr "تم العثور على تسمية واحدة"
+msgstr "تم العثور على ملصق واحد"
 
 #: src/page/people/new.vue:247 src/page/people/recognized.vue:277
 msgid "One person found"
@@ -3789,7 +3789,7 @@ msgstr "معايير البحث"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr "ابحث عن صورك ومقاطع الفيديو الخاصة بك واعرضها، بما في ذلك العلامات المرتبطة بها والأشخاص والمواقع وأسماء الملفات"
+msgstr "ابحث عن صورك ومقاطع الفيديو الخاصة بك واعرضها، بما في ذلك الملصقات المرتبطة بها والأشخاص والمواقع وأسماء الملفات"
 
 #: src/page/discover.vue:13
 msgid "Season"
@@ -3844,7 +3844,7 @@ msgstr "تحديد ألبومات أو إنشاء ألبومات"
 #: src/component/lightbox/sidebar.vue:393
 #: src/component/photo/batch-edit.vue:451
 msgid "Select or create labels"
-msgstr "تحديد التسميات أو إنشاؤها"
+msgstr "تحديد الملصقات أو إنشاؤها"
 
 #: src/component/upload/dialog.vue:37
 msgid "Select or drop files to upload…"
@@ -3983,7 +3983,7 @@ msgstr "عرض"
 
 #: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
-msgstr "إظهار كافة التسميات"
+msgstr "إظهار كافة الملصقات"
 
 #: src/component/lightbox.vue:1831
 msgid "Show Caption"
@@ -4027,7 +4027,7 @@ msgstr "أظهر المخفي"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr "اعرض السجلات والأخطاء في واجهة الويب لمراقبة النشاط واستكشاف الأخطاء وإصلاحها."
+msgstr "عرض السجلات والأخطاء في واجهة الويب لمراقبة النشاط واستكشاف الأخطاء وإصلاحها."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4035,43 +4035,43 @@ msgstr "إظهار صفحة الحساب حتى يتمكن المستخدمون 
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr "اعرض قسم «الألبومات» في شريط التنقل لتصفح الصور وتنظيمها يدويًّا."
+msgstr "عرض قسم «الألبومات» في شريط التنقل لتصفح الصور وتنظيمها يدويًّا."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "اعرض «عرض التقويم» في شريط التنقل لتصفح المكتبة حسب السنة والشهر."
+msgstr "عرض طريقة عرض «التقويم» في شريط التنقل لتصفح المكتبة حسب السنة والشهر."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "اعرض قسم «المفضلة» في شريط التنقل، بالإضافة إلى عناصر التحكم الخاصة بوضع الصور ضمن قائمة «المفضلة»."
+msgstr "عرض قسم «المفضلة» في شريط التنقل، بالإضافة إلى عناصر التحكم الخاصة بوضع الصور ضمن قائمة «المفضلة»."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "اعرض قسم «المجلدات» في شريط التنقل لتصفح الصور وفقًا لهيكل المجلدات."
+msgstr "عرض قسم «المجلدات» في شريط التنقل لتصفح الصور وفقًا لهيكل المجلدات."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "اعرض قسم «التسميات» في شريط التنقل، وعرض التسميات في الشريط الجانبي، وفي مربع الحوار «تحرير»، وفي ميزة «التحرير الجماعي»."
+msgstr "عرض قسم «الملصقات» في شريط التنقل، وعرض الملصقات في الشريط الجانبي وفي مربع الحوار «تعديل» وفي «تحرير الدُفعات»."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "اعرض قسم «المكتبة» في شريط التنقل لفهرسة مكتبة الوسائط وإدارتها ومراقبتها."
+msgstr "عرض قسم «المكتبة» في شريط التنقل لفهرسة مكتبة الوسائط وإدارتها ومراقبتها."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "اعرض قسم «الوسائط» في شريط التنقل لتصفح مقاطع الفيديو والصور الحية والرسوم المتحركة."
+msgstr "عرض قسم «الوسائط» في شريط التنقل لتصفح مقاطع الفيديو والصور الحية والرسوم المتحركة."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "اعرض طريقة عرض «اللحظات» في شريط التنقل مع الألبومات الذكية التي تجمع الصور حسب المناسبة أو الرحلة أو الموقع."
+msgstr "عرض طريقة عرض «اللحظات» في شريط التنقل مع الألبومات الذكية التي تجمع الصور حسب المناسبة أو الرحلة أو الموقع."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "اعرض قسم «الأشخاص» لتصفح الصور وتسمية الأشخاص الذين تم التعرف عليهم فيها."
+msgstr "عرض قسم «الأشخاص» لتصفح الأشخاص الذين تم التعرف عليهم في صورك وتسميتهم."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "اعرض طريقة عرض «الأماكن» في شريط التنقل، والمواقع على البطاقات، والخرائط في الشريط الجانبي وأثناء تحرير الصور."
+msgstr "عرض طريقة عرض «الأماكن» في شريط التنقل، والمواقع على البطاقات، والخرائط في الشريط الجانبي وأثناء تحرير الصور."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
@@ -4932,7 +4932,7 @@ msgstr "يمكنك تنزيل ألبوم واحد فقط"
 
 #: src/component/label/clipboard.vue:140
 msgid "You can only download one label"
-msgstr "يمكنك فقط تحميل تسمية واحدة"
+msgstr "يمكنك فقط تحميل ملصق واحد"
 
 #: src/component/meta/location/dialog.vue:91
 msgid "You can search for a location or move the marker on the map to change the position:"
