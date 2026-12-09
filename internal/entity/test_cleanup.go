@@ -1,3 +1,5 @@
+//go:build develop
+
 package entity
 
 import (
@@ -44,10 +46,8 @@ func CleanupTestRemoveNewRecords(t *testing.T) {
 func CleanupTestRemoveAlbums(t *testing.T, al ...string) {
 	t.Helper()
 	t.Cleanup(func() {
-		for _, c := range al {
-			require.NoError(t, UnscopedDb().Delete(&PhotoAlbum{}, "album_uid in (select album_uid from albums where album_slug = ?)", c).Error)
-			require.NoError(t, UnscopedDb().Delete(&Album{}, "album_slug = ?", c).Error)
-		}
+		require.NoError(t, UnscopedDb().Delete(&PhotoAlbum{}, "album_uid in (select album_uid from albums where album_slug in (?))", al).Error)
+		require.NoError(t, UnscopedDb().Delete(&Album{}, "album_slug in (?)", al).Error)
 		FlushAlbumCache()
 	})
 }
@@ -56,9 +56,7 @@ func CleanupTestRemoveAlbums(t *testing.T, al ...string) {
 func CleanupTestRemoveCountries(t *testing.T, cl ...string) {
 	t.Helper()
 	t.Cleanup(func() {
-		for _, c := range cl {
-			require.NoError(t, UnscopedDb().Delete(&Country{}, "id = ?", c).Error)
-		}
+		require.NoError(t, UnscopedDb().Delete(&Country{}, "id in (?)", cl).Error)
 		FlushCountryCache()
 	})
 }
@@ -67,9 +65,7 @@ func CleanupTestRemoveCountries(t *testing.T, cl ...string) {
 func CleanupTestRemoveFolders(t *testing.T, root string, fl ...string) {
 	t.Helper()
 	t.Cleanup(func() {
-		for _, f := range fl {
-			require.NoError(t, UnscopedDb().Delete(&Folder{}, "path = ? and root = ?", f, root).Error)
-		}
+		require.NoError(t, UnscopedDb().Delete(&Folder{}, "root = ? and path in (?)", root, fl).Error)
 	})
 }
 
@@ -77,9 +73,7 @@ func CleanupTestRemoveFolders(t *testing.T, root string, fl ...string) {
 func CleanupTestRemoveCells(t *testing.T, cl ...string) {
 	t.Helper()
 	t.Cleanup(func() {
-		for _, c := range cl {
-			require.NoError(t, UnscopedDb().Delete(&Cell{}, "cell_name = ?", c).Error)
-		}
+		require.NoError(t, UnscopedDb().Delete(&Cell{}, "cell_name in (?)", cl).Error)
 	})
 }
 
@@ -87,9 +81,7 @@ func CleanupTestRemoveCells(t *testing.T, cl ...string) {
 func CleanupTestRemovePlaces(t *testing.T, pl ...string) {
 	t.Helper()
 	t.Cleanup(func() {
-		for _, p := range pl {
-			require.NoError(t, UnscopedDb().Delete(&Place{}, "place_label = ?", p).Error)
-		}
+		require.NoError(t, UnscopedDb().Delete(&Place{}, "place_label in (?)", pl).Error)
 	})
 }
 
@@ -97,13 +89,8 @@ func CleanupTestRemovePlaces(t *testing.T, pl ...string) {
 func CleanupTestRemoveKeywords(t *testing.T, keywords ...string) {
 	t.Helper()
 	t.Cleanup(func() {
-		for _, kw := range keywords {
-			var k Keyword
-			if UnscopedDb().First(&k, "keyword = ?", kw).Error == nil {
-				require.NoError(t, UnscopedDb().Delete(&PhotoKeyword{}, "keyword_id = ?", k.ID).Error)
-				require.NoError(t, UnscopedDb().Delete(&Keyword{}, "keyword = ?", kw).Error)
-			}
-		}
+		require.NoError(t, UnscopedDb().Delete(&PhotoKeyword{}, "keyword_id in (select id from keywords where keyword in (?))", keywords).Error)
+		require.NoError(t, UnscopedDb().Delete(&Keyword{}, "keyword in (?)", keywords).Error)
 		FlushKeywordCache()
 	})
 }
@@ -112,13 +99,9 @@ func CleanupTestRemoveKeywords(t *testing.T, keywords ...string) {
 func CleanupTestRemoveLabels(t *testing.T, labels ...string) {
 	t.Helper()
 	t.Cleanup(func() {
-		for _, lb := range labels {
-			var l Label
-			require.NoError(t, UnscopedDb().Where("label_slug = ?", lb).First(&l).Error)
-			require.NoError(t, UnscopedDb().Delete(&Category{}, "label_id = ?", l.ID).Error)
-			require.NoError(t, UnscopedDb().Delete(&PhotoLabel{}, "label_id = ?", l.ID).Error)
-			require.NoError(t, UnscopedDb().Delete(&l).Error)
-		}
+		require.NoError(t, UnscopedDb().Delete(&Category{}, "label_id in (select id from labels where label_slug in (?))", labels).Error)
+		require.NoError(t, UnscopedDb().Delete(&PhotoLabel{}, "label_id in (select id from labels where label_slug in (?))", labels).Error)
+		require.NoError(t, UnscopedDb().Delete(&Label{}, "label_slug in (?)", labels).Error)
 		FlushLabelCache()
 	})
 }
@@ -149,123 +132,11 @@ func CleanupTestRemovePhotoKeywords(t *testing.T, pl ...[]uint) {
 func CleanupTestRemovePhotoDetails(t *testing.T, pl ...string) {
 	t.Helper()
 	t.Cleanup(func() {
+		photoIDs := []uint{}
 		for _, p := range pl {
-			require.NoError(t, UnscopedDb().Delete(&Details{}, "photo_id = ?", PhotoFixtures.Get(p).ID).Error)
+			photoIDs = append(photoIDs, PhotoFixtures.Get(p).ID)
 		}
-	})
-}
-
-// CleanupTestRevertPlaces reverts Places to the Fixture values, removing any extra records
-func CleanupTestRevertPlaces(t *testing.T) {
-	t.Helper()
-	t.Cleanup(func() {
-		validIds := []string{}
-		for _, p := range PlaceFixtures {
-			require.NoError(t, UnscopedDb().Save(&p).Error)
-			validIds = append(validIds, p.ID)
-		}
-		p := UnknownPlace
-		p.PhotoCount = -1
-		require.NoError(t, UnscopedDb().Save(&p).Error)
-		require.NoError(t, UnscopedDb().Delete(&Cell{}, "place_id NOT IN (?) AND place_id <> ?", validIds, "zz").Error)
-		require.NoError(t, UnscopedDb().Delete(&Place{}, "id NOT IN (?) and id <> ?", validIds, "zz").Error)
-	})
-}
-
-// CleanupTestRevertCells reverts Cells to the Fixture values, removing any extra records
-func CleanupTestRevertCells(t *testing.T) {
-	t.Helper()
-	t.Cleanup(func() {
-		validIds := []string{}
-		for _, p := range CellFixtures {
-			require.NoError(t, UnscopedDb().Save(&p).Error)
-			validIds = append(validIds, p.ID)
-		}
-		require.NoError(t, UnscopedDb().Delete(&Cell{}, "id NOT IN (?) AND id <> ?", validIds, "zz").Error)
-	})
-}
-
-// CleanupTestRevertPhotos reverts Photos to the Fixture values, removing any extra records
-func CleanupTestRevertPhotos(t *testing.T) {
-	t.Helper()
-	t.Cleanup(func() {
-		validIds := []uint{}
-		validUIDs := []string{}
-		for _, p := range PhotoFixtures {
-			require.NoError(t, UnscopedDb().Save(&p).Error)
-			validIds = append(validIds, p.ID)
-			validUIDs = append(validUIDs, p.PhotoUID)
-		}
-		// If referential integrity is enabled, then all the child records will need to be clean up, similar to this.
-		// require.NoError(t, UnscopedDb().Delete(&File{}, "photo_id NOT IN (?) AND photo_id <> 0 AND photo_id IS NOT NULL", validIds).Error)
-		require.NoError(t, UnscopedDb().Delete(&Photo{}, "id NOT IN (?)", validIds).Error)
-	})
-}
-
-// CleanupTestRevertPhotoKeywords reverts PhotoKeywords to the Fixture values, removing any extra records
-func CleanupTestRevertPhotoKeywords(t *testing.T) {
-	t.Helper()
-	t.Cleanup(func() {
-		require.NoError(t, UnscopedDb().Delete(&PhotoKeyword{}, "photo_id IS NOT NULL").Error)
-		for _, p := range PhotoKeywordFixtures {
-			require.NoError(t, UnscopedDb().Create(&p).Error)
-		}
-		FlushPhotoKeywordCache()
-	})
-}
-
-// CleanupTestRevertDetails reverts Details to the Fixture values, removing any extra records
-func CleanupTestRevertDetails(t *testing.T) {
-	t.Helper()
-	t.Cleanup(func() {
-		require.NoError(t, UnscopedDb().Delete(&Details{}, "photo_id IS NOT NULL").Error)
-		for _, p := range DetailsFixtures {
-			require.NoError(t, UnscopedDb().Create(&p).Error)
-		}
-	})
-}
-
-// CleanupTestRevertFiles reverts Files to the Fixture values, removing any extra records
-func CleanupTestRevertFiles(t *testing.T) {
-	t.Helper()
-	t.Cleanup(func() {
-		require.NoError(t, UnscopedDb().Delete(&Files{}, "id IS NOT NULL").Error)
-		photoIds := []uint{}
-		for _, p := range FileFixtures {
-			require.NoError(t, UnscopedDb().Create(&p).Error)
-			photoIds = append(photoIds, p.PhotoID)
-		}
-		RegenerateIndexForPhotoIDs(photoIds)
-	})
-}
-
-// CleanupTestRevertDuplicates reverts Duplicates to the Fixture values, removing any extra records
-func CleanupTestRevertDuplicates(t *testing.T) {
-	t.Helper()
-	t.Cleanup(func() {
-		require.NoError(t, UnscopedDb().Delete(&Duplicate{}, "1=1").Error)
-	})
-}
-
-// CleanupTestRevertFaces reverts Faces to the Fixture values, removing any extra records
-func CleanupTestRevertFaces(t *testing.T) {
-	t.Helper()
-	t.Cleanup(func() {
-		require.NoError(t, UnscopedDb().Delete(&Face{}, "id IS NOT NULL").Error)
-		for _, f := range FaceFixtures {
-			require.NoError(t, UnscopedDb().Create(&f).Error)
-		}
-	})
-}
-
-// CleanupTestRevertMarkers reverts Markers to the Fixture values, removing any extra records
-func CleanupTestRevertMarkers(t *testing.T) {
-	t.Helper()
-	t.Cleanup(func() {
-		require.NoError(t, UnscopedDb().Delete(&Marker{}, "marker_uid IS NOT NULL").Error)
-		for _, m := range MarkerFixtures {
-			require.NoError(t, UnscopedDb().Create(&m).Error)
-		}
+		require.NoError(t, UnscopedDb().Delete(&Details{}, "photo_id in (?)", photoIDs).Error)
 	})
 }
 
@@ -273,9 +144,11 @@ func CleanupTestRevertMarkers(t *testing.T) {
 func CleanupTestSaveFaces(t *testing.T, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
+		faces := []Face{}
 		for _, fn := range names {
-			require.NoError(t, UnscopedDb().Save(FaceFixtures.Pointer(fn)).Error)
+			faces = append(faces, FaceFixtures.Get(fn))
 		}
+		require.NoError(t, UnscopedDb().Save(&faces).Error)
 	})
 }
 
@@ -283,9 +156,11 @@ func CleanupTestSaveFaces(t *testing.T, names ...string) {
 func CleanupTestSaveMarkers(t *testing.T, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
+		markers := []Marker{}
 		for _, fn := range names {
-			require.NoError(t, UnscopedDb().Save(MarkerFixtures.Pointer(fn)).Error)
+			markers = append(markers, MarkerFixtures.Get(fn))
 		}
+		require.NoError(t, UnscopedDb().Save(&markers).Error)
 	})
 }
 
@@ -293,9 +168,11 @@ func CleanupTestSaveMarkers(t *testing.T, names ...string) {
 func CleanupTestSaveSubjects(t *testing.T, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
+		subjects := []Subject{}
 		for _, fn := range names {
-			require.NoError(t, UnscopedDb().Save(SubjectFixtures.Pointer(fn)).Error)
+			subjects = append(subjects, SubjectFixtures.Get(fn))
 		}
+		require.NoError(t, UnscopedDb().Save(&subjects).Error)
 	})
 }
 
@@ -303,9 +180,11 @@ func CleanupTestSaveSubjects(t *testing.T, names ...string) {
 func CleanupTestSavePhotos(t *testing.T, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
+		photos := []Photo{}
 		for _, fn := range names {
-			require.NoError(t, UnscopedDb().Save(PhotoFixtures.Pointer(fn)).Error)
+			photos = append(photos, PhotoFixtures.Get(fn))
 		}
+		require.NoError(t, UnscopedDb().Save(&photos).Error)
 	})
 }
 
@@ -314,10 +193,12 @@ func CleanupTestSaveFiles(t *testing.T, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		photoIDs := []uint{}
+		files := []File{}
 		for _, fn := range names {
-			require.NoError(t, UnscopedDb().Save(FileFixtures.Pointer(fn)).Error)
+			files = append(files, FileFixtures.Get(fn))
 			photoIDs = append(photoIDs, FileFixtures.Get(fn).PhotoID)
 		}
+		require.NoError(t, UnscopedDb().Save(&files).Error)
 		RegenerateIndexForPhotoIDs(photoIDs)
 	})
 }
@@ -326,9 +207,11 @@ func CleanupTestSaveFiles(t *testing.T, names ...string) {
 func CleanupTestSaveAlbums(t *testing.T, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
+		albums := []Album{}
 		for _, fn := range names {
-			require.NoError(t, UnscopedDb().Save(AlbumFixtures.Pointer(fn)).Error)
+			albums = append(albums, AlbumFixtures.Get(fn))
 		}
+		require.NoError(t, UnscopedDb().Save(albums).Error)
 		FlushAlbumCache()
 	})
 }
@@ -337,9 +220,11 @@ func CleanupTestSaveAlbums(t *testing.T, names ...string) {
 func CleanupTestSaveFolders(t *testing.T, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
+		folders := []Folder{}
 		for _, fn := range names {
-			require.NoError(t, UnscopedDb().Save(FolderFixtures.Pointer(fn)).Error)
+			folders = append(folders, FolderFixtures.Get(fn))
 		}
+		require.NoError(t, UnscopedDb().Save(folders).Error)
 	})
 }
 
@@ -347,9 +232,11 @@ func CleanupTestSaveFolders(t *testing.T, names ...string) {
 func CleanupTestSaveLabels(t *testing.T, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
+		labels := []Label{}
 		for _, fn := range names {
-			require.NoError(t, UnscopedDb().Save(LabelFixtures.Pointer(fn)).Error)
+			labels = append(labels, LabelFixtures.Get(fn))
 		}
+		require.NoError(t, UnscopedDb().Save(labels).Error)
 		FlushLabelCache()
 	})
 }
@@ -358,23 +245,27 @@ func CleanupTestSaveLabels(t *testing.T, names ...string) {
 func CleanupTestSavePhotoAlbums(t *testing.T, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
+		pas := []PhotoAlbum{}
 		for _, fn := range names {
-			require.NoError(t, UnscopedDb().Save(PhotoAlbumFixtures.Pointer(fn, "", "")).Error)
+			pas = append(pas, PhotoAlbumFixtures.Get(fn, "", ""))
 		}
+		require.NoError(t, UnscopedDb().Save(&pas).Error)
 	})
 }
 
-// CleanupTestSavePhotoLabels saves the photo label based on the photo fixtures that are named
+// CleanupTestSavePhotoLabels saves all the photo labels based on the photo fixtures that are named
 func CleanupTestSavePhotoLabels(t *testing.T, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
+		pls := []PhotoLabel{}
 		for _, fn := range names {
 			photo := PhotoFixtures.Get(fn)
 			for _, pl := range photo.Labels {
 				pl.PhotoID, pl.Photo, pl.Label = photo.ID, nil, nil
-				require.NoError(t, UnscopedDb().Save(&pl).Error)
+				pls = append(pls, pl)
 			}
 		}
+		require.NoError(t, UnscopedDb().Save(&pls).Error)
 		FlushPhotoLabelCache()
 	})
 }
@@ -383,9 +274,11 @@ func CleanupTestSavePhotoLabels(t *testing.T, names ...string) {
 func CleanupTestSaveCameras(t *testing.T, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
+		cameras := []Camera{}
 		for _, fn := range names {
-			require.NoError(t, UnscopedDb().Save(CameraFixtures.Pointer(fn)).Error)
+			cameras = append(cameras, CameraFixtures.Get(fn))
 		}
+		require.NoError(t, UnscopedDb().Save(&cameras).Error)
 		FlushCameraCache()
 	})
 }
@@ -394,9 +287,11 @@ func CleanupTestSaveCameras(t *testing.T, names ...string) {
 func CleanupTestSaveLens(t *testing.T, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
+		lenses := []Lens{}
 		for _, fn := range names {
-			require.NoError(t, UnscopedDb().Save(LensFixtures.Pointer(fn)).Error)
+			lenses = append(lenses, LensFixtures.Get(fn))
 		}
+		require.NoError(t, UnscopedDb().Save(lenses).Error)
 		FlushLensCache()
 	})
 }
@@ -405,9 +300,11 @@ func CleanupTestSaveLens(t *testing.T, names ...string) {
 func CleanupTestSaveUsers(t *testing.T, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
+		users := []User{}
 		for _, fn := range names {
-			require.NoError(t, UnscopedDb().Save(UserFixtures.Pointer(fn)).Error)
+			users = append(users, UserFixtures.Get(fn))
 		}
+		require.NoError(t, UnscopedDb().Save(users).Error)
 	})
 }
 
@@ -415,9 +312,11 @@ func CleanupTestSaveUsers(t *testing.T, names ...string) {
 func CleanupTestSaveLinks(t *testing.T, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
+		links := []Link{}
 		for _, fn := range names {
-			require.NoError(t, UnscopedDb().Save(LinkFixtures.Pointer(fn)).Error)
+			links = append(links, LinkFixtures.Get(fn))
 		}
+		require.NoError(t, UnscopedDb().Save(&links).Error)
 	})
 }
 
@@ -425,10 +324,11 @@ func CleanupTestSaveLinks(t *testing.T, names ...string) {
 func CleanupTestSaveSessions(t *testing.T, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
+		sessions := []Session{}
 		for _, fn := range names {
-			t.Logf("Session = %+v", SessionFixtures.Pointer(fn))
-			require.NoError(t, UnscopedDb().Save(SessionFixtures.Pointer(fn)).Error)
+			sessions = append(sessions, SessionFixtures.Get(fn))
 		}
+		require.NoError(t, UnscopedDb().Save(&sessions).Error)
 	})
 }
 
@@ -436,9 +336,11 @@ func CleanupTestSaveSessions(t *testing.T, names ...string) {
 func CleanupTestSavePhotoKeywords(t *testing.T, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
+		pks := []PhotoKeyword{}
 		for _, fn := range names {
-			require.NoError(t, UnscopedDb().Save(PhotoKeywordFixtures.Pointer(fn)).Error)
+			pks = append(pks, PhotoKeywordFixtures.Get(fn))
 		}
+		require.NoError(t, UnscopedDb().Save(&pks).Error)
 	})
 }
 
@@ -446,9 +348,11 @@ func CleanupTestSavePhotoKeywords(t *testing.T, names ...string) {
 func CleanupTestSavePasscodes(t *testing.T, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
+		pcs := []Passcode{}
 		for _, fn := range names {
-			require.NoError(t, UnscopedDb().Save(PasscodeFixtures.Pointer(fn)).Error)
+			pcs = append(pcs, PasscodeFixtures.Get(fn))
 		}
+		require.NoError(t, UnscopedDb().Save(&pcs).Error)
 	})
 }
 
@@ -489,5 +393,13 @@ func CleanupTestResetThumbnails(t *testing.T) {
 			require.NoError(t, UnscopedDb().Model(&Subject{}).Where("subj_uid = ?", fs.SubjUID).Updates(Values{"thumb": fs.Thumb, "updated_at": fs.UpdatedAt}).Error)
 		}
 		FlushLabelCache()
+	})
+}
+
+// CleanupTestUsersClearLoginAt resets the LoginAt for the listed ID's to nil
+func CleanupTestUsersClearLoginAt(t *testing.T, idList ...uint) {
+	t.Helper()
+	t.Cleanup(func() {
+		require.NoError(t, UnscopedDb().Model(&User{}).Where("id in (?)", idList).UpdateColumn("login_at", nil).Error)
 	})
 }
