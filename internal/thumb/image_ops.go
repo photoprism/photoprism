@@ -156,26 +156,39 @@ func fitImage(img image.Image, width, height int, filter ResampleFilter) image.I
 
 // fillImage rescales an image to cover the requested bounds and then crops it.
 func fillImage(img image.Image, width, height int, filter ResampleFilter, anchor cropAnchor) image.Image {
-	bounds := img.Bounds()
-	srcWidth := bounds.Dx()
-	srcHeight := bounds.Dy()
+	resized, ok := fillResize(img, width, height, filter)
 
-	if srcWidth <= 0 || srcHeight <= 0 || width <= 0 || height <= 0 {
-		return cloneImage(img)
+	if !ok {
+		return resized
 	}
 
-	scale := math.Max(float64(width)/float64(srcWidth), float64(height)/float64(srcHeight))
-
-	if scale <= 0 {
-		return cloneImage(img)
-	}
-
-	targetWidth := maxInt(width, int(math.Ceil(float64(srcWidth)*scale)))
-	targetHeight := maxInt(height, int(math.Ceil(float64(srcHeight)*scale)))
-	resized := resizeImage(img, targetWidth, targetHeight, filter)
 	left, top := anchorOffset(resized.Bounds().Dx(), resized.Bounds().Dy(), width, height, anchor)
 
 	return cropImage(resized, image.Rect(left, top, left+width, top+height))
+}
+
+// fillImageAt rescales an image to cover the requested bounds and then crops it around the focal point.
+func fillImageAt(img image.Image, width, height int, filter ResampleFilter, focus Focus) image.Image {
+	resized, ok := fillResize(img, width, height, filter)
+
+	if !ok {
+		return resized
+	}
+
+	left, top := focus.Origin(resized.Bounds().Dx(), resized.Bounds().Dy(), width, height)
+
+	return cropImage(resized, image.Rect(left, top, left+width, top+height))
+}
+
+// fillResize rescales an image to cover the requested bounds, or returns a copy and false if a dimension is not positive.
+func fillResize(img image.Image, width, height int, filter ResampleFilter) (image.Image, bool) {
+	boxWidth, boxHeight, ok := fillBox(img.Bounds().Dx(), img.Bounds().Dy(), width, height)
+
+	if !ok {
+		return cloneImage(img), false
+	}
+
+	return resizeImage(img, boxWidth, boxHeight, filter), true
 }
 
 // normalizeResizeTarget derives the missing resize dimension when only one target edge is provided.

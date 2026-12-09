@@ -22,6 +22,8 @@ func ResampleWithFilter(img image.Image, width, height int, method ResampleOptio
 		return fillImage(img, width, height, filter, cropAnchorTopLeft)
 	case ResampleFillBottomRight:
 		return fillImage(img, width, height, filter, cropAnchorBottomRight)
+	case ResampleFillFocus:
+		return fillImageAt(img, width, height, filter, FocusUpperThird)
 	case ResampleResize:
 		return resizeImage(img, width, height, filter)
 	default:
