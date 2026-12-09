@@ -21,7 +21,7 @@ function mountToolbar(role = "admin", q = "cat") {
       VMenu: { template: '<div><slot name="activator" :props="{}" /><slot /></div>' },
       VTextField: {
         name: "VTextField",
-        props: ["variant", "color", "bgColor"],
+        props: ["variant", "rounded", "color", "bgColor"],
         methods: { focus() {} },
         template: '<div><slot name="append-inner" /></div>',
       },
@@ -70,7 +70,7 @@ describe("album toolbar controls", () => {
     expect(wrapper.vm.toolbarStyle["--album-toolbar-opacity"]).toBe(0.5);
     expect(wrapper.find(".album-toolbar--cover").exists()).toBe(true);
     const field = wrapper.findComponent({ name: "VTextField" });
-    expect(field.props()).toMatchObject({ variant: "solo-filled", color: "surface-variant", bgColor: undefined });
+    expect(field.props()).toMatchObject({ variant: "solo", rounded: "pill", color: "surface-variant", bgColor: "bg-transparent" });
     expect(field.classes()).toContain("background-inherit");
   });
   it("retains the selected view when sorting after a search", () => {

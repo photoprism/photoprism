@@ -39,8 +39,10 @@
         hide-details
         single-line
         rounded="pill"
-        variant="solo-filled"
+        variant="solo"
+        bg-color="bg-transparent"
         color="surface-variant"
+        flat
         autocorrect="off"
         autocapitalize="none"
         :density="$vuetify.display.smAndDown ? 'compact' : 'comfortable'"

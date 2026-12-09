@@ -403,9 +403,15 @@
     mask-image: linear-gradient(to top, var(--album-scrim-ease));
 }
 
+/* Menus over the cover use the frosted glass of the toolbar, nearly opaque so they stay readable on any cover. */
 .v-list.album-overlay-menu {
-    background: rgba(var(--v-theme-navigation), 0.76) !important;
-    backdrop-filter: blur(2px);
+    background: rgba(var(--v-theme-navigation), 0.95) !important;
+    backdrop-filter: blur(16px) saturate(1.4);
+}
+
+/* The transparent search field blurs what is behind it like the toolbar glass. */
+.album-search-field .v-field {
+    backdrop-filter: blur(16px) saturate(1.4);
 }
 
 .album-toolbar--cover .album-back-link {
