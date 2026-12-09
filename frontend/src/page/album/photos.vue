@@ -22,7 +22,7 @@
     <div v-else class="p-page__content">
       <div v-if="!results.length && !searchFailed" class="album-empty-state" role="status">
         <p>{{ $gettext("No pictures found") }}</p>
-        <v-btn v-if="filter.q" class="action-album-clear-search" @click="updateQuery({ q: '' })">{{ $gettext("Clear Search") }}</v-btn>
+        <v-btn v-if="filter.q" class="action-album-clear-search" @click="updateQuery({ q: '' })">{{ $gettext("Clear") }}</v-btn>
       </div>
       <p-scroll :load-more="loadMore" :load-disabled="scrollDisabled" :load-distance="scrollDistance" :loading="loading"> </p-scroll>
 

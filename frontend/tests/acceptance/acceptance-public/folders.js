@@ -230,6 +230,7 @@ test.meta("testID", "folders-007").meta({ type: "short", mode: "public" })("Comm
   await toolbar.searchAlbum("title:Bonifacio*");
   await t.expect(album.emptyResults.visible).ok();
   await photo.checkPhotoVisibility(outsidePhoto, false);
+  await t.expect(album.clearSearchAction.textContent).match(/^\s*Clear\s*$/);
   await t.click(album.clearSearchAction);
   await notifies.waitForPhotosToLoad(8000);
   await photo.checkPhotoVisibility(panorama, true);
