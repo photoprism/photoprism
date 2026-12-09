@@ -1,19 +1,20 @@
 <template>
   <section ref="header" class="p-album-header" :class="{ 'album-header--placeholder': !imageUrl }" :style="[tone, { '--album-header-min-height': `${minimumHeight}px` }]" :aria-label="album.Title">
     <img v-if="imageUrl" ref="image" :key="imageUrl" class="album-header-image" :src="imageUrl" alt="" decoding="async" @load="onImageLoad" @error="onImageError" />
-    <div ref="copy" class="album-header-copy">
+    <div ref="copy" class="album-header-copy" :style="descriptionStyle">
       <h1 class="text-selectable"><bdi>{{ $util.balanceBidi(album.Title) }}</bdi></h1>
       <div
         v-if="album.Description"
         class="album-header-description"
-        :style="descriptionHeight === null ? {} : { height: `${descriptionHeight}px` }"
-        @transitionrun="resizing = true"
+        :class="{ 'album-header-description--faded': overflowing && !expanded, 'album-header-description--animated': animating }"
+        :style="descriptionHeight === null ? {} : { height: `${descriptionHeight}px`, maxHeight: 'none' }"
+        @transitionrun="onDescriptionResizing"
         @transitionend="onDescriptionResized"
         @transitioncancel="onDescriptionResized"
       >
         <p ref="description" class="text-selectable">{{ album.Description }}</p>
       </div>
-      <button v-if="overflowing || expanded" type="button" class="album-header-more" :aria-expanded="expanded" @click="toggleDescription">
+      <button v-if="overflowing || expanded" ref="more" type="button" class="album-header-more" :aria-expanded="expanded" @click="toggleDescription">
         {{ expanded ? $gettext("Show Less") : $gettext("Show More") }}
         <v-icon size="16">{{ expanded ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
       </button>
@@ -35,9 +36,20 @@ export default {
   emits: ["appearance", "collapsed", "collapse-progress"],
   // data initializes cover error and layout state.
   data() {
-    return { failedCover: "", tone: albumCoverTone([]), expanded: false, overflowing: false, minimumHeight: 0, toneLayout: "", descriptionHeight: null, resizing: false };
+    return { failedCover: "", tone: albumCoverTone([]), expanded: false, overflowing: false, minimumHeight: 0, toneLayout: "", descriptionHeight: null, descriptionLine: 0, moreWidth: 0, resizing: false, animating: false };
   },
   computed: {
+    // descriptionStyle passes the measured line height and Show More width to the description fade.
+    descriptionStyle() {
+      const style = {};
+      if (this.descriptionLine) {
+        style["--album-description-line"] = `${this.descriptionLine}px`;
+      }
+      if (this.moreWidth) {
+        style["--album-description-more"] = `${this.moreWidth}px`;
+      }
+      return style;
+    },
     // coverUrl uses the normal album thumbnail and refreshes automatic covers after album events.
     coverUrl() {
       if (!this.album.UID) {
@@ -61,6 +73,7 @@ export default {
     "album.Description"() {
       this.expanded = false;
       this.resizing = false;
+      this.animating = false;
       this.$nextTick(this.measure);
     },
     // album.Title resamples the shade, as a new title can cover other parts of the full-width caption.
@@ -138,8 +151,13 @@ export default {
       const description = this.$refs.description;
       if (description) {
         const lineHeight = parseFloat(getComputedStyle(description).lineHeight) || 24;
-        const shortenedHeight = Math.min(description.scrollHeight, lineHeight * 2);
+        // Up to four lines are shown in full; longer text shows three and fades out the fourth behind Show More.
+        const shortenedHeight = Math.min(description.scrollHeight, lineHeight * 4);
         this.overflowing = description.scrollHeight > shortenedHeight + 1;
+        this.descriptionLine = lineHeight;
+        this.$nextTick(() => {
+          this.moreWidth = this.$refs.more?.offsetWidth || 0;
+        });
         this.descriptionHeight = this.expanded ? description.scrollHeight : shortenedHeight;
       } else {
         this.overflowing = false;
@@ -267,12 +285,23 @@ export default {
       this.$emit("appearance", this.tone);
     },
     // onDescriptionResized samples the shade once the description has finished changing its height.
-    onDescriptionResized() {
+    // onDescriptionResizing marks the caption as resizing while its height changes.
+    onDescriptionResizing(event) {
+      if (event?.propertyName === "height") {
+        this.resizing = true;
+      }
+    },
+    onDescriptionResized(event) {
+      if (event?.propertyName && event.propertyName !== "height") {
+        return;
+      }
       this.resizing = false;
+      this.animating = false;
       this.measure();
     },
     // toggleDescription expands or shortens the caption and measures the resulting frame.
     toggleDescription() {
+      this.animating = true;
       this.expanded = !this.expanded;
       this.$nextTick(this.measure);
     },

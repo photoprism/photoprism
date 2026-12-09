@@ -163,17 +163,24 @@ describe("album cover header", () => {
     Object.defineProperties(wrapper.find(".album-header-copy").element, { offsetLeft: { value: 12 }, offsetTop: { value: 246 }, offsetWidth: { value: 250 }, offsetHeight: { value: 100 } });
     Object.defineProperties(wrapper.find("img").element, { naturalWidth: { value: 1500 }, naturalHeight: { value: 500 }, complete: { value: true } });
     const description = wrapper.find(".album-header-description");
-    description.trigger("transitionrun");
+    const height = { propertyName: "height" };
+    description.trigger("transitionrun", height);
     expect(wrapper.vm.resizing).toBe(true);
     wrapper.vm.measure();
     expect(context.getImageData).not.toHaveBeenCalled();
-    description.trigger("transitionend");
+
+    // The fade of the last line ends at the same time, but only the height ends the deferral.
+    description.trigger("transitionend", { propertyName: "--album-description-fade" });
+    expect(wrapper.vm.resizing).toBe(true);
+    description.trigger("transitionend", height);
     expect(wrapper.vm.resizing).toBe(false);
     expect(context.getImageData).toHaveBeenCalled();
+    description.trigger("transitionrun", { propertyName: "--album-description-fade" });
+    expect(wrapper.vm.resizing).toBe(false);
 
     // An interrupted transition also ends the deferral.
-    description.trigger("transitionrun");
-    description.trigger("transitioncancel");
+    description.trigger("transitionrun", height);
+    description.trigger("transitioncancel", height);
     expect(wrapper.vm.resizing).toBe(false);
 
     // The compact toolbar does not show the shade, so it is not resampled.
@@ -291,12 +298,59 @@ describe("album cover header", () => {
     Object.defineProperty(text, "scrollHeight", { value: 120 });
     wrapper.vm.measure();
     await wrapper.vm.$nextTick();
-    expect(description.element.style.height).toBe("40px");
+    expect(description.element.style.height).toBe("80px");
+    expect(wrapper.find(".album-header-copy").element.style.getPropertyValue("--album-description-line")).toBe("20px");
+    expect(description.classes()).toContain("album-header-description--faded");
     await wrapper.find(".album-header-more").trigger("click");
     await wrapper.vm.$nextTick();
     expect(description.element.style.height).toBe("120px");
+    expect(description.classes()).not.toContain("album-header-description--faded");
     await wrapper.find(".album-header-more").trigger("click");
     await wrapper.vm.$nextTick();
-    expect(description.element.style.height).toBe("40px");
+    expect(description.element.style.height).toBe("80px");
+    expect(description.classes()).toContain("album-header-description--faded");
+  });
+  it("animates the description only while Show More or Show Less toggles it", async () => {
+    const wrapper = mountHeader();
+    const description = wrapper.find(".album-header-description");
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({ lineHeight: "20px" });
+    Object.defineProperty(description.find("p").element, "scrollHeight", { value: 120 });
+    wrapper.vm.measure();
+    await wrapper.vm.$nextTick();
+    expect(description.element.style.height).toBe("80px");
+    expect(description.element.style.maxHeight).toBe("none");
+    expect(description.classes()).not.toContain("album-header-description--animated");
+    await wrapper.find(".album-header-more").trigger("click");
+    expect(description.classes()).toContain("album-header-description--animated");
+    description.trigger("transitionend", { propertyName: "--album-description-fade" });
+    await wrapper.vm.$nextTick();
+    expect(description.classes()).toContain("album-header-description--animated");
+    description.trigger("transitionend", { propertyName: "height" });
+    await wrapper.vm.$nextTick();
+    expect(description.classes()).not.toContain("album-header-description--animated");
+  });
+  it("passes the Show More width to the fade behind it", async () => {
+    const wrapper = mountHeader();
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({ lineHeight: "20px" });
+    Object.defineProperty(wrapper.find(".album-header-description p").element, "scrollHeight", { value: 120 });
+    wrapper.vm.measure();
+    await wrapper.vm.$nextTick();
+    Object.defineProperty(wrapper.find(".album-header-more").element, "offsetWidth", { value: 96 });
+    wrapper.vm.measure();
+    await wrapper.vm.$nextTick();
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find(".album-header-copy").element.style.getPropertyValue("--album-description-more")).toBe("96px");
+  });
+  it("shows a four-line description in full without fading it", async () => {
+    const wrapper = mountHeader();
+    const description = wrapper.find(".album-header-description");
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({ lineHeight: "20px" });
+    Object.defineProperty(description.find("p").element, "scrollHeight", { value: 80 });
+    wrapper.vm.measure();
+    await wrapper.vm.$nextTick();
+    expect(wrapper.vm.overflowing).toBe(false);
+    expect(description.element.style.height).toBe("80px");
+    expect(description.classes()).not.toContain("album-header-description--faded");
+    expect(wrapper.find(".album-header-more").exists()).toBe(false);
   });
 });

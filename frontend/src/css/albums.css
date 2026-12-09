@@ -128,11 +128,55 @@
     overflow-wrap: anywhere;
 }
 
+/* The fade is registered so it can transition with the height when the description is expanded or shortened. */
+@property --album-description-fade {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 0;
+}
+
+/* The last line of a collapsed description is hidden behind Show More and fades in toward the end of the line. */
 .album-header-description {
-    height: 3.1em;
+    --album-description-direction: to right;
+    /* Four lines of the paragraph until the height is measured, so the first frame matches it. */
+    max-height: 5.425rem;
     margin-top: 12px;
     overflow: hidden;
-    transition: height 650ms cubic-bezier(0.22, 0.61, 0.36, 1);
+    mask-image:
+        linear-gradient(to bottom, #000 calc(100% - var(--album-description-line, 1.55em)), rgb(0 0 0 / calc(1 - var(--album-description-fade))) 0),
+        linear-gradient(
+            var(--album-description-direction),
+            transparent calc(var(--album-description-more, 7em) + 8px),
+            rgb(0 0 0 / calc(0.45 * var(--album-description-fade))) calc(var(--album-description-more, 7em) + 96px)
+        );
+    mask-size:
+        100% 100%,
+        100% var(--album-description-line, 1.55em);
+    mask-position: top, bottom;
+    mask-repeat: no-repeat;
+}
+
+/* Only Show More and Show Less animate, not the first measurement or later layout changes. */
+.album-header-description--animated {
+    transition:
+        height 650ms cubic-bezier(0.22, 0.61, 0.36, 1),
+        --album-description-fade 650ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.album-header-description--animated + .album-header-more {
+    transition: margin-top 650ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.is-rtl .album-header-description {
+    --album-description-direction: to left;
+}
+
+.album-header-description--faded {
+    --album-description-fade: 1;
+}
+
+.album-header-description--faded + .album-header-more {
+    margin-top: calc(-1 * var(--album-description-line, 1.55em));
 }
 
 .album-header-description p {
@@ -140,10 +184,12 @@
 }
 
 .album-header-more {
-    display: inline-flex;
+    display: flex;
+    width: fit-content;
     align-items: center;
+    position: relative;
     gap: 4px;
-    margin-top: 10px;
+    margin-top: 2px;
     color: inherit;
     font-size: 14px;
     font-weight: 500;
@@ -325,7 +371,8 @@
 
 @media (prefers-reduced-motion: reduce) {
     .p-album-toolbar .v-toolbar,
-    .album-header-description {
-        transition: none;
+    .album-header-description,
+    .album-header-more {
+        transition: none !important;
     }
 }
