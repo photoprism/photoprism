@@ -303,7 +303,7 @@
                 class="ma-0 pa-0 input-share"
                 density="compact"
                 :label="$gettext('Share')"
-                :hint="$gettext('Allow users to create and share links, and enable sharing with connected services.')"
+                :hint="$gettext('Allow creating and using share links, and enable sharing with connected services.')"
                 prepend-icon="mdi-share-variant"
                 persistent-hint
                 @update:model-value="onChange"

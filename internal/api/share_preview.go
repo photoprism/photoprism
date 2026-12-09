@@ -39,6 +39,11 @@ func SharePreview(router *gin.RouterGroup) {
 
 		token := clean.ShareToken(c.Param("token"))
 		shared := clean.UID(c.Param("shared"))
+
+		if shareDisabled(c, conf.SitePreview()) {
+			return
+		}
+
 		links := entity.FindRedeemableLinksByToken(token, shared)
 
 		if len(links) != 1 {

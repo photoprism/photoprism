@@ -40,6 +40,11 @@ func ShareToken(router *gin.RouterGroup) {
 		conf := get.Config()
 
 		token := clean.ShareToken(c.Param("token"))
+
+		if shareDisabled(c, conf.BaseUri("")) {
+			return
+		}
+
 		links := entity.FindRedeemableLinksByToken(token, "")
 
 		if len(links) == 0 {
@@ -74,6 +79,10 @@ func ShareTokenShared(router *gin.RouterGroup) {
 		token := clean.ShareToken(c.Param("token"))
 		shared := clean.Token(c.Param("shared"))
 
+		if shareDisabled(c, conf.BaseUri("")) {
+			return
+		}
+
 		links := entity.FindRedeemableLinksByToken(token, shared)
 
 		if len(links) < 1 {
@@ -99,4 +108,16 @@ func ShareTokenShared(router *gin.RouterGroup) {
 
 		c.HTML(http.StatusOK, "share.gohtml", gin.H{"shared": gin.H{"token": token, "uri": uri}, "config": clientConfig})
 	})
+}
+
+// shareDisabled redirects to location like an unknown share link and returns true if sharing is disabled.
+func shareDisabled(c *gin.Context, location string) bool {
+	if featureShare.Enabled() {
+		return false
+	}
+
+	log.Debugf("share: sharing is disabled")
+	c.Redirect(http.StatusTemporaryRedirect, location)
+
+	return true
 }

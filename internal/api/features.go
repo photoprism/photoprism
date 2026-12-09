@@ -28,10 +28,15 @@ var (
 	featureBatchEdit = featureSwitch{name: "batch edit", enabled: func(f customize.FeatureSettings) bool { return f.BatchEdit && f.Edit }}
 )
 
+// Enabled reports whether the switch is on in the global settings.
+func (f featureSwitch) Enabled() bool {
+	return f.enabled(get.Config().Settings().Features)
+}
+
 // Disabled aborts the request with 403 Forbidden and returns true if the switch is off in the global settings.
 // Roles and scopes are left to Auth, so the switch applies to every session alike.
 func (f featureSwitch) Disabled(c *gin.Context, s *entity.Session) bool {
-	if f.enabled(get.Config().Settings().Features) {
+	if f.Enabled() {
 		return false
 	}
 
