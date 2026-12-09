@@ -202,7 +202,6 @@
 
 /* The toolbar turns into frosted glass as the cover scrolls away and stays translucent above the pictures. */
 .p-album-toolbar {
-    --album-toolbar-glass: 0.72;
     --album-toolbar-edge: 16px;
     /* The ink, scrims and shadows change only once the glass dominates, so the controls stay readable on light themes. */
     --album-toolbar-handover: clamp(0, (var(--album-toolbar-opacity, 1) - 0.7) / 0.3, 1);
@@ -216,20 +215,14 @@
     pointer-events: none;
     content: "";
     opacity: var(--album-toolbar-opacity, 1);
-    background: rgba(var(--v-theme-secondary), var(--album-toolbar-glass));
-    backdrop-filter: blur(16px) saturate(1.4);
+    background: rgba(var(--v-theme-secondary), var(--glass-bar-opacity));
+    backdrop-filter: var(--glass-backdrop);
     mask-image: linear-gradient(to bottom, #000 calc(100% - var(--album-toolbar-edge)), transparent);
 }
 
 .p-album-toolbar .v-toolbar {
     color: rgb(var(--v-theme-on-secondary)) !important;
     background: transparent !important;
-}
-
-@media (prefers-reduced-transparency: reduce) {
-    .p-album-toolbar {
-        --album-toolbar-glass: 1;
-    }
 }
 
 /* All actions share one touch target size, as large as the view toggles of the photo toolbar. */
@@ -408,15 +401,15 @@
     mask-image: linear-gradient(to top, var(--album-scrim-ease));
 }
 
-/* Menus over the cover use the frosted glass of the toolbar, nearly opaque so they stay readable on any cover. */
+/* Menus over the cover are frosted glass, nearly opaque so they stay readable on any cover. */
 .v-list.album-overlay-menu {
-    background: rgba(var(--v-theme-navigation), 0.95) !important;
-    backdrop-filter: blur(16px) saturate(1.4);
+    background: rgba(var(--v-theme-navigation), var(--glass-menu-opacity)) !important;
+    backdrop-filter: var(--glass-backdrop);
 }
 
 /* The transparent search field blurs what is behind it like the toolbar glass. */
 .album-search-field .v-field {
-    backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: var(--glass-backdrop);
 }
 
 .album-toolbar--cover .album-back-link {
