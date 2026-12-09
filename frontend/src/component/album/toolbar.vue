@@ -67,7 +67,7 @@
             rounded="pill"
             :title="compact ? T(collectionTitle) : undefined"
             :aria-label="T(collectionTitle)"
-            class="album-back-link album-back-btn"
+            class="album-back-link album-back-btn text-none"
             :class="{ 'album-back-btn--icon': compact }"
           >
             <v-icon>{{ $isRtl ? 'mdi-arrow-right' : 'mdi-arrow-left' }}</v-icon>

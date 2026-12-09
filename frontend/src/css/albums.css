@@ -227,14 +227,6 @@
     background: transparent;
 }
 
-/* All actions share one touch target size, as large as the view toggles of the photo toolbar. */
-.p-album-toolbar .album-toolbar-actions .v-btn,
-.p-album-toolbar .action-album-back {
-    width: 46px;
-    min-width: 46px;
-    height: 46px;
-}
-
 .album-back-link {
     display: flex;
     align-items: center;
@@ -271,7 +263,7 @@
 .album-search-field {
     flex: 1 1 0;
     min-width: 0;
-    margin-inline: 0 4px;
+    margin-inline: 0 var(--album-action-gap);
 }
 
 .album-empty-state {
@@ -281,6 +273,12 @@
 
 .album-empty-state p {
     margin-bottom: 16px;
+}
+
+/* Button size and spacing, declared before the phone rules that remove the gap. */
+.p-album-toolbar {
+    --album-action-size: 46px;
+    --album-action-gap: 4px;
 }
 
 @media (max-width: 599px) {
@@ -293,13 +291,9 @@
         padding: 10px 16px 18px;
     }
 
-    /* The 46px buttons touch on phones, which leaves more room for the search field. */
-    .p-album-toolbar .album-toolbar-actions {
-        gap: 0;
-    }
-
-    .p-album-toolbar .album-search-field {
-        margin-inline-end: 0;
+    /* The buttons touch on phones, which leaves more room for the search field. */
+    .p-album-toolbar {
+        --album-action-gap: 0px;
     }
 
     .album-header-copy h1 {
@@ -318,19 +312,24 @@
     margin-bottom: 0;
 }
 
+/* All buttons share one touch target size, as large as the view toggles of the photo toolbar. */
+.p-album-toolbar :is(.album-toolbar-actions .v-btn, .action-album-back, .album-back-btn) {
+    min-width: var(--album-action-size);
+    height: var(--album-action-size);
+}
+
+.p-album-toolbar :is(.album-toolbar-actions .v-btn, .action-album-back, .album-back-btn--icon) {
+    width: var(--album-action-size);
+}
+
 .album-toolbar-actions {
     display: flex;
     flex: 0 0 auto;
     align-items: center;
-    gap: 4px;
+    gap: var(--album-action-gap);
 }
 
-.p-album-toolbar .v-toolbar--density-compact .album-toolbar-actions {
-    /* Match Vuetify's inset for the last button in the compact photo toolbar. */
-    margin-inline-end: 4px;
-}
-
-/* The back buttons are as far from the start as the action menu is from the end. */
+/* The back buttons are as far from the start as the action menu is from the end: in compact density, 4px like Vuetify's toolbar buttons. */
 .p-album-toolbar .v-toolbar--density-default .v-toolbar__content > .action-album-back {
     margin-inline-start: 0;
 }
@@ -339,15 +338,16 @@
     margin-inline-start: 4px;
 }
 
+.p-album-toolbar .v-toolbar--density-compact .album-toolbar-actions {
+    margin-inline-end: 4px;
+}
+
 /* The arrow sits where an icon-only button of the same size has its icon, followed by the collection name. */
 .p-album-toolbar .album-back-btn {
-    height: 46px;
-    min-width: 46px;
     padding-inline: 11px 14px;
     font-size: inherit;
     font-weight: inherit;
     letter-spacing: inherit;
-    text-transform: none;
 }
 
 .p-album-toolbar .album-back-btn .v-btn__content {
@@ -355,7 +355,6 @@
 }
 
 .p-album-toolbar .album-back-btn--icon {
-    width: 46px;
     padding-inline: 0;
 }
 
