@@ -965,7 +965,7 @@ msgstr "Pulizia"
 #: src/component/meta/location/input.vue:67
 #: src/component/photo/batch-edit.vue:1195
 msgid "Clear"
-msgstr "Libero"
+msgstr "Cancella"
 
 #: src/locales.js:317
 msgid "Clear {0}"

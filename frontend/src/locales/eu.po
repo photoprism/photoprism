@@ -962,7 +962,7 @@ msgstr "Garbitu"
 #: src/component/meta/location/input.vue:67
 #: src/component/photo/batch-edit.vue:1195
 msgid "Clear"
-msgstr "Argi"
+msgstr "Garbitu"
 
 #: src/locales.js:317
 msgid "Clear {0}"

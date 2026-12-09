@@ -965,11 +965,11 @@ msgstr "Прибирання"
 #: src/component/meta/location/input.vue:67
 #: src/component/photo/batch-edit.vue:1195
 msgid "Clear"
-msgstr "Чисто"
+msgstr "Очистити"
 
 #: src/locales.js:317
 msgid "Clear {0}"
-msgstr "Чисто {0}"
+msgstr "Очистити {0}"
 
 #: src/options/admin.js:40 src/model/client.js:181
 #: src/page/admin/clients.vue:211 src/options/auth.js:13 src/options/auth.js:46
