@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-08 15:36+0000\n"
+"PO-Revision-Date: 2026-12-09 11:50+0000\n"
 "Last-Translator: \n"
 "Language-Team: French <https://translate.photoprism.app/projects/photoprism/frontend/fr/>\n"
 "Language: fr\n"
@@ -3789,7 +3789,7 @@ msgstr "Filtres de recherche"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr "Recherche et consulte tes photos et vidéos, y compris leurs étiquettes, les personnes qui y figurent, les lieux et les noms de fichiers"
+msgstr "Recherchez et consultez vos photos et vidéos, avec leurs étiquettes, les personnes qui y figurent, les lieux et les noms de fichiers"
 
 #: src/page/discover.vue:13
 msgid "Season"
@@ -4027,7 +4027,7 @@ msgstr "Afficher les éléments masqués"
 
 #: src/page/settings/general.vue:395
 msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
-msgstr "Affiche les journaux et les erreurs dans l'interface web pour superviser l'activité et résoudre les problèmes."
+msgstr "Affichez les journaux et les erreurs dans l'interface web pour superviser l'activité et résoudre les problèmes."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
@@ -4035,19 +4035,19 @@ msgstr "Afficher la page Compte pour que l'utilisateur puisse gérer son profil 
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
-msgstr "Affiche la section « Albums » dans le menu de navigation pour parcourir et organiser manuellement vos photos."
+msgstr "Affichez la section « Albums » dans le menu de navigation pour parcourir et organiser manuellement vos photos."
 
 #: src/page/settings/general.vue:157
 msgid "Show the Calendar view in the navigation to browse the library by year and month."
-msgstr "Affiche la vue « Calendrier » dans le menu de navigation pour parcourir la bibliothèque par année et par mois."
+msgstr "Affichez la vue « Calendrier » dans le menu de navigation pour parcourir la bibliothèque par année et par mois."
 
 #: src/page/settings/general.vue:97
 msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
-msgstr "Affiche la section « Favoris » dans le menu de navigation, ainsi que les commandes permettant de marquer des photos comme favorites."
+msgstr "Affichez la section « Favoris » dans le menu de navigation, ainsi que les commandes permettant de marquer des photos comme favorites."
 
 #: src/page/settings/general.vue:112
 msgid "Show the Folders section in the navigation to browse pictures by directory structure."
-msgstr "Affiche la section « Dossiers » dans le menu de navigation pour parcourir les images selon la structure des dossiers."
+msgstr "Affichez la section « Dossiers » dans le menu de navigation pour parcourir les images selon la structure des dossiers."
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
@@ -4055,23 +4055,23 @@ msgstr "Affiche la section « Étiquettes » dans le menu de navigation, ainsi q
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Affiche la section « Bibliothèque » dans le menu de navigation pour répertorier, gérer et surveiller la médiathèque."
+msgstr "Affichez la section « Bibliothèque » dans le menu de navigation pour répertorier, gérer et surveiller la médiathèque."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
-msgstr "Affiche la section « Médias » dans le menu de navigation pour parcourir les vidéos, les photos en direct et les animations."
+msgstr "Affichez la section « Médias » dans le menu de navigation pour parcourir les vidéos, les photos en direct et les animations."
 
 #: src/page/settings/general.vue:172
 msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
-msgstr "Affiche la vue « Moments » dans le menu de navigation avec des albums intelligents qui regroupent les photos par événement, voyage ou lieu."
+msgstr "Affichez la vue « Moments » dans le menu de navigation avec des albums intelligents qui regroupent les photos par événement, voyage ou lieu."
 
 #: src/page/settings/general.vue:142
 msgid "Show the People section to browse and name the people recognized in your pictures."
-msgstr "Affiche la section « Personnes » pour parcourir et nommer les personnes qui apparaissent sur vos photos."
+msgstr "Affichez la section « Personnes » pour parcourir et nommer les personnes qui apparaissent sur vos photos."
 
 #: src/page/settings/general.vue:425
 msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
-msgstr "Affiche la vue « Lieux » dans le menu de navigation, les lieux sur les cartes des photos et les cartes géographiques dans la barre latérale et lors de la modification des photos."
+msgstr "Affichez la vue « Lieux » dans la navigation, les emplacements sur les fiches des images, ainsi que les cartes dans la barre latérale et lors de la modification d’images."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
@@ -4830,7 +4830,7 @@ msgstr "Afficher vos moments"
 
 #: src/page/auth/consent.vue:174
 msgid "View your place albums and exact coordinates"
-msgstr "Consulte tes albums de lieux et leurs coordonnées exactes"
+msgstr "Consultez vos albums par lieu et leurs coordonnées exactes"
 
 #: src/model/cluster-instance.js:36 src/options/auth.js:10
 msgid "Viewer"
