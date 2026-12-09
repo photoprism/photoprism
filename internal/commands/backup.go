@@ -3,7 +3,6 @@ package commands
 import (
 	"context"
 	"fmt"
-	"path/filepath"
 	"time"
 
 	"github.com/dustin/go-humanize/english"
@@ -54,7 +53,7 @@ var backupFlags = []cli.Flag{
 	&cli.BoolFlag{
 		Name:    "database",
 		Aliases: []string{"index", "i"},
-		Usage:   "creates an index database backup (in the backup path with the date as filename if no filename is passed, or sent to stdout if - is passed as filename)",
+		Usage:   "creates an index database backup (in the backup path with the date and time (UTC) as filename if no filename is passed, or sent to stdout if - is passed as filename)",
 	},
 	&cli.PathFlag{
 		Name:      "database-path",
@@ -139,8 +138,8 @@ func backupAction(ctx *cli.Context) error {
 	return nil
 }
 
-// backupIndex creates an index database backup in fileName, or in the backup path with the date as
-// filename if fileName is empty, and sends it to stdout if fileName is -.
+// backupIndex creates an index database backup in fileName, or in the backup path with the date and time
+// as filename if fileName is empty, and sends it to stdout if fileName is -.
 func backupIndex(conf *config.Config, databasePath, fileName string, force bool, retain int) error {
 	if fileName == "" {
 		if !fs.PathWritable(databasePath) {
@@ -150,9 +149,6 @@ func backupIndex(conf *config.Config, databasePath, fileName string, force bool,
 
 			databasePath = conf.BackupDatabasePath()
 		}
-
-		backupFile := time.Now().UTC().Format("2006-01-02") + ".sql"
-		fileName = filepath.Join(databasePath, backupFile)
 	} else {
 		retain = 0
 	}

@@ -141,9 +141,7 @@ func TestWriteDump(t *testing.T) {
 		require.True(t, found)
 		assert.Equal(t, "600", mode)
 		assert.True(t, strings.HasPrefix(stageName, ".2026-09-25.sql."), stageName)
-		matched, matchErr := filepath.Match(SqlBackupFileNamePattern, stageName)
-		require.NoError(t, matchErr)
-		assert.False(t, matched, stageName)
+		assert.False(t, isDumpName(stageName), stageName)
 		assert.Equal(t, []string{"2026-09-25.sql"}, dirNames(t, dir))
 	})
 	t.Run("FirstBackupWithRetain", func(t *testing.T) {
@@ -278,6 +276,27 @@ func TestWriteDump(t *testing.T) {
 		}
 
 		assert.Equal(t, []string{"2026-09-25.sql"}, dirNames(t, dir))
+	})
+	t.Run("PipeWithTimestampedDumpName", func(t *testing.T) {
+		dir := seedDumps(t)
+		name := DumpFileName(time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC))
+		fileName := filepath.Join(dir, name)
+		require.NoError(t, syscall.Mkfifo(fileName, 0o600))
+		done := make(chan error, 1)
+
+		go func() {
+			done <- writeDump(exec.Command("sh", "-c", "printf 'complete dump'"), dir, fileName, "", true, 0)
+		}()
+
+		select {
+		case err := <-done:
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "not a regular file")
+		case <-time.After(10 * time.Second):
+			t.Fatal("dump to pipe with a dump name was not refused")
+		}
+
+		assert.Equal(t, []string{name}, dirNames(t, dir))
 	})
 	t.Run("WriteErrorBeatsStderr", func(t *testing.T) {
 		dir := seedDumps(t, "2026-09-25.sql")
@@ -429,7 +448,11 @@ func (f fakeFileInfo) Mode() os.FileMode { return f.mode }
 
 func TestIsDumpName(t *testing.T) {
 	assert.True(t, isDumpName("2026-09-25.sql"))
+	assert.True(t, isDumpName("2026-09-25_235959.sql"))
 	assert.False(t, isDumpName(".2026-09-25.sql.abcd1234.tmp.sql"))
+	assert.False(t, isDumpName(".2026-09-25_120000.sql.abcd1234.tmp.sql"))
+	assert.False(t, isDumpName("2026-09-25_1200.sql"))
+	assert.False(t, isDumpName("2026-09-25-120000.sql"))
 	assert.False(t, isDumpName("manual.sql"))
 	assert.False(t, isDumpName("2026-09-25.sql.gz"))
 }
@@ -448,6 +471,20 @@ func TestRemoveStaleStages(t *testing.T) {
 		removeStaleStages(dir, 24*time.Hour)
 
 		assert.Equal(t, []string{fresh, other, dump}, dirNames(t, dir))
+	})
+	t.Run("TimestampedNames", func(t *testing.T) {
+		stale, fresh := ".2026-12-09_120000.sql.abcd1234.tmp.sql", ".2026-12-09_180000.sql.efgh5678.tmp.sql"
+		dump := "2026-12-09_120000.sql"
+		dir := seedDumps(t, stale, fresh, dump)
+		now := time.Now()
+
+		for name, age := range map[string]time.Duration{stale: 25 * time.Hour, fresh: 23 * time.Hour, dump: 48 * time.Hour} {
+			require.NoError(t, os.Chtimes(filepath.Join(dir, name), now.Add(-age), now.Add(-age)))
+		}
+
+		removeStaleStages(dir, 24*time.Hour)
+
+		assert.Equal(t, []string{fresh, dump}, dirNames(t, dir))
 	})
 	t.Run("RelativeDir", func(t *testing.T) {
 		stale := ".2026-09-23.sql.abcd1234.tmp.sql"
@@ -675,6 +712,26 @@ func logMessages(hook *test.Hook) []string {
 	return result
 }
 
+func TestRemoveDump(t *testing.T) {
+	t.Run("Removed", func(t *testing.T) {
+		dir := seedDumps(t, "2026-12-09_120000.sql")
+
+		require.NoError(t, removeDump(filepath.Join(dir, "2026-12-09_120000.sql")))
+		assert.Empty(t, dirNames(t, dir))
+	})
+	t.Run("AlreadyRemoved", func(t *testing.T) {
+		assert.NoError(t, removeDump(filepath.Join(t.TempDir(), "2026-12-09_120000.sql")))
+	})
+	t.Run("Error", func(t *testing.T) {
+		dir := seedDumps(t)
+		name := filepath.Join(dir, "2026-12-09_120000.sql")
+		require.NoError(t, os.Mkdir(name, fs.ModeDir))
+		require.NoError(t, os.WriteFile(filepath.Join(name, "keep"), []byte("x"), fs.ModeFile))
+
+		assert.Error(t, removeDump(name))
+	})
+}
+
 func TestRotateDumps(t *testing.T) {
 	t.Run("Retain", func(t *testing.T) {
 		dir := seedDumps(t, "2026-09-23.sql", "2026-09-24.sql", "2026-09-25.sql", ".2026-09-22.sql.abcd1234.tmp.sql", "manual.sql")
@@ -695,6 +752,24 @@ func TestRotateDumps(t *testing.T) {
 		require.NoError(t, rotateDumps(dir, 0))
 		require.NoError(t, rotateDumps("", 1))
 		assert.Equal(t, []string{"2026-09-24.sql", "2026-09-25.sql"}, dirNames(t, dir))
+	})
+	t.Run("MixedNames", func(t *testing.T) {
+		dir := seedDumps(t, "2026-12-08.sql", "2026-12-09.sql", "2026-12-09_120000.sql", "2026-12-09_180000.sql", "2026-12-10_120000.sql", ".2026-12-07_120000.sql.abcd1234.tmp.sql")
+
+		require.NoError(t, rotateDumps(dir, 3))
+		assert.Equal(t, []string{".2026-12-07_120000.sql.abcd1234.tmp.sql", "2026-12-09_120000.sql", "2026-12-09_180000.sql", "2026-12-10_120000.sql"}, dirNames(t, dir))
+	})
+	t.Run("OlderTimestampedName", func(t *testing.T) {
+		dir := seedDumps(t, "2026-12-08_120000.sql", "2026-12-09.sql", "2026-12-10_120000.sql")
+
+		require.NoError(t, rotateDumps(dir, 2))
+		assert.Equal(t, []string{"2026-12-09.sql", "2026-12-10_120000.sql"}, dirNames(t, dir))
+	})
+	t.Run("TimestampedOnly", func(t *testing.T) {
+		dir := seedDumps(t, "2026-12-09_120000.sql", "2026-12-09_180000.sql")
+
+		require.NoError(t, rotateDumps(dir, 1))
+		assert.Equal(t, []string{"2026-12-09_180000.sql"}, dirNames(t, dir))
 	})
 	t.Run("NoDumps", func(t *testing.T) {
 		dir := seedDumps(t, ".2026-09-25.sql.abcd1234.tmp.sql")
@@ -734,6 +809,28 @@ func TestRestoreDatabase_StageFiles(t *testing.T) {
 
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "failed to open 2026-09-24.sql")
+	})
+}
+
+func TestRestoreDatabase_Latest(t *testing.T) {
+	t.Run("MixedNames", func(t *testing.T) {
+		dir := seedDumps(t, "2026-12-08_180000.sql", "2026-12-09.sql", "2026-12-09_120000.sql")
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "2026-12-09_180000.sql"), nil, fs.ModeBackupFile))
+
+		// The newest dump is empty, so it is selected and refused before anything is restored.
+		err := RestoreDatabase(dir, "", false, false)
+
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "failed to open 2026-12-09_180000.sql")
+	})
+	t.Run("DatedNameAfterTimestamped", func(t *testing.T) {
+		dir := seedDumps(t, "2026-12-08_180000.sql")
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "2026-12-09.sql"), nil, fs.ModeBackupFile))
+
+		err := RestoreDatabase(dir, "", false, false)
+
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "failed to open 2026-12-09.sql")
 	})
 }
 
