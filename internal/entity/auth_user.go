@@ -118,7 +118,7 @@ func OidcUser(userInfo *oidc.UserInfo, issuer, userName string) User {
 
 	return User{
 		UserName:     userName,
-		DisplayName:  userInfo.Name,
+		DisplayName:  clean.Name(userInfo.Name),
 		UserEmail:    authn.VerifiedEmail(userInfo.Email, bool(userInfo.EmailVerified)),
 		AuthProvider: authn.ProviderOIDC.String(),
 		AuthIssuer:   clean.Uri(issuer),

@@ -79,6 +79,20 @@ func TestOidcUser(t *testing.T) {
 		assert.Equal(t, "", m.UserEmail)
 		assert.Equal(t, "jane.doe", m.UserName)
 	})
+	t.Run("DisplayName", func(t *testing.T) {
+		// The display name is sanitized like every other name the account stores.
+		for name, expected := range map[string]string{"  Jane   Doe ": "Jane Doe", "${a}<b>": ""} {
+			info := &oidc.UserInfo{}
+			info.Name = name
+			info.Subject = "e3a9f4a6-9d60-47cb-9bf5-02bd15b0c68d"
+			assert.Equal(t, expected, OidcUser(info, "", "jane.doe").DisplayName, name)
+		}
+
+		info := &oidc.UserInfo{}
+		info.Name = strings.Repeat("Jane ", 100)
+		info.Subject = "e3a9f4a6-9d60-47cb-9bf5-02bd15b0c68d"
+		assert.LessOrEqual(t, len(OidcUser(info, "", "jane.doe").DisplayName), 160)
+	})
 	t.Run("VerifiedEmailNotASCII", func(t *testing.T) {
 		info := &oidc.UserInfo{}
 		info.Email = "\u212Aate@doe.com"
