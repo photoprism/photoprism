@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/config"
@@ -17,6 +18,7 @@ import (
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 func TestBatchPhotosEdit(t *testing.T) {
@@ -1027,5 +1029,93 @@ func TestBatchPhotosEdit(t *testing.T) {
 		case <-time.After(200 * time.Millisecond):
 			// expected: nothing saved, nothing published.
 		}
+	})
+}
+
+// TestBatchPhotosEdit_AlbumCreator checks that an album created by batch edit records the user who sent the
+// request, and that an album with the same title is reused as it is, whoever created it.
+func TestBatchPhotosEdit_AlbumCreator(t *testing.T) {
+	app, router, conf := NewApiTest()
+	prevAuthMode := conf.AuthMode()
+	conf.SetAuthMode(config.AuthModePasswd)
+	t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
+	BatchPhotosEdit(router)
+
+	const photoUID = "ps6sg6be2lvl0yh7"
+	token := AuthenticateAdmin(app, router)
+	admin := entity.FindUserByName(entity.AdminUserName)
+	require.NotNil(t, admin)
+	require.True(t, rnd.IsUID(admin.UserUID, entity.UserUID))
+	alice := entity.UserFixtures.Pointer("alice")
+	require.NotEqual(t, admin.UserUID, alice.UserUID)
+
+	// albumsByTitle returns every album with the title, including deleted ones.
+	albumsByTitle := func(t *testing.T, title string) (albums []entity.Album) {
+		require.NoError(t, entity.UnscopedDb().Where("album_title = ?", title).Find(&albums).Error)
+		return albums
+	}
+
+	// addByTitle sends a batch edit that adds the picture to the album with the title, together with creator
+	// fields the request cannot set, and removes the albums and links with that title afterwards.
+	addByTitle := func(t *testing.T, title, creatorUid string) {
+		t.Cleanup(func() {
+			entity.UnscopedDb().Unscoped().Delete(&entity.PhotoAlbum{}, "photo_uid = ? AND album_uid IN (?)", photoUID,
+				entity.UnscopedDb().Model(&entity.Album{}).Select("album_uid").Where("album_title = ?", title))
+			entity.UnscopedDb().Unscoped().Delete(&entity.Album{}, "album_title = ?", title)
+			entity.FlushAlbumCache()
+		})
+
+		body := fmt.Sprintf(`{"photos":[%q],"values":{"CreatedBy":%q,"UserUID":%q,`+
+			`"Albums":{"items":[{"value":"","title":%q,"action":"add","CreatedBy":%q}],"action":"update"}}}`,
+			photoUID, creatorUid, creatorUid, title, creatorUid)
+		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/edit", body, token)
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+	}
+
+	// linked reports whether the picture is a visible member of the album.
+	linked := func(t *testing.T, albumUid string) bool {
+		var n int64
+		require.NoError(t, entity.UnscopedDb().Model(&entity.PhotoAlbum{}).
+			Where("photo_uid = ? AND album_uid = ? AND hidden = ?", photoUID, albumUid, false).Count(&n).Error)
+		return n == 1
+	}
+
+	t.Run("NewAlbumRecordsUser", func(t *testing.T) {
+		title := "Batch Creator " + rnd.Base36(8)
+
+		addByTitle(t, title, alice.UserUID)
+
+		albums := albumsByTitle(t, title)
+		require.Len(t, albums, 1)
+		assert.Equal(t, admin.UserUID, albums[0].CreatedBy)
+		assert.True(t, linked(t, albums[0].AlbumUID))
+	})
+	t.Run("ReusesAlbumOfAnotherUser", func(t *testing.T) {
+		title := "Batch Reused " + rnd.Base36(8)
+		existing := entity.NewUserAlbum(title, entity.AlbumManual, "", alice.UserUID)
+		require.NoError(t, existing.Create())
+
+		addByTitle(t, title, admin.UserUID)
+
+		albums := albumsByTitle(t, title)
+		require.Len(t, albums, 1)
+		assert.Equal(t, existing.AlbumUID, albums[0].AlbumUID)
+		assert.Equal(t, alice.UserUID, albums[0].CreatedBy)
+		assert.True(t, linked(t, existing.AlbumUID))
+	})
+	t.Run("RestoresDeletedAlbumOfAnotherUser", func(t *testing.T) {
+		title := "Batch Restored " + rnd.Base36(8)
+		existing := entity.NewUserAlbum(title, entity.AlbumManual, "", alice.UserUID)
+		require.NoError(t, existing.Create())
+		require.NoError(t, existing.Delete())
+
+		addByTitle(t, title, admin.UserUID)
+
+		albums := albumsByTitle(t, title)
+		require.Len(t, albums, 1)
+		assert.Equal(t, existing.AlbumUID, albums[0].AlbumUID)
+		assert.False(t, albums[0].Deleted())
+		assert.Equal(t, alice.UserUID, albums[0].CreatedBy)
+		assert.True(t, linked(t, existing.AlbumUID))
 	})
 }

@@ -98,7 +98,7 @@ func BatchPhotosEdit(router *gin.RouterGroup) {
 		}
 
 		if frm.Values != nil {
-			outcome, saveErr := batch.PrepareAndSavePhotos(photos, preloadedPhotos, frm.Values)
+			outcome, saveErr := batch.PrepareAndSavePhotos(photos, preloadedPhotos, frm.Values, s.UserUID)
 
 			switch {
 			case errors.Is(saveErr, batch.ErrBatchEditBusy), errors.Is(saveErr, batch.ErrBatchEditCanceled):

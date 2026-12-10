@@ -249,7 +249,7 @@ func TestNewPhotoSaveRequest(t *testing.T) {
 func TestPreparePhotoSaveRequests(t *testing.T) {
 	t.Run("NilValues", func(t *testing.T) {
 		preloaded := map[string]*entity.Photo{}
-		requests, updated, stats := PreparePhotoSaveRequests(nil, preloaded, nil)
+		requests, updated, stats := PreparePhotoSaveRequests(nil, preloaded, nil, "")
 		assert.Nil(t, requests)
 		assert.Equal(t, preloaded, updated)
 		assert.Equal(t, MutationStats{}, stats)
@@ -259,7 +259,7 @@ func TestPreparePhotoSaveRequests(t *testing.T) {
 		values := &PhotosForm{PhotoTitle: String{Value: "Prepared", Action: ActionUpdate}}
 		photos := search.PhotoResults{{PhotoUID: fixture.PhotoUID}}
 
-		requests, updated, stats := PreparePhotoSaveRequests(photos, nil, values)
+		requests, updated, stats := PreparePhotoSaveRequests(photos, nil, values, "")
 		require.Len(t, requests, 1)
 		assert.NotNil(t, requests[0].Photo)
 		assert.Equal(t, "Prepared", requests[0].Form.PhotoTitle)
@@ -270,7 +270,7 @@ func TestPreparePhotoSaveRequests(t *testing.T) {
 		values := &PhotosForm{PhotoTitle: String{Value: "Prepared", Action: ActionUpdate}}
 		photos := search.PhotoResults{{PhotoUID: "pt_does_not_exist"}}
 
-		requests, updated, stats := PreparePhotoSaveRequests(photos, nil, values)
+		requests, updated, stats := PreparePhotoSaveRequests(photos, nil, values, "")
 		assert.Len(t, requests, 0)
 		assert.Empty(t, updated)
 		assert.Equal(t, MutationStats{}, stats)
@@ -280,7 +280,7 @@ func TestPreparePhotoSaveRequests(t *testing.T) {
 // TestPrepareAndSavePhotos verifies the full helper workflow.
 func TestPrepareAndSavePhotos(t *testing.T) {
 	t.Run("NilValues", func(t *testing.T) {
-		result, err := PrepareAndSavePhotos(nil, nil, nil)
+		result, err := PrepareAndSavePhotos(nil, nil, nil, "")
 		require.NoError(t, err)
 		require.NotNil(t, result)
 		assert.NotNil(t, result.Preloaded)
@@ -299,7 +299,7 @@ func TestPrepareAndSavePhotos(t *testing.T) {
 		}
 		photos := search.PhotoResults{{PhotoUID: fixture.PhotoUID}}
 
-		result, err := PrepareAndSavePhotos(photos, nil, values)
+		result, err := PrepareAndSavePhotos(photos, nil, values, "")
 		require.NoError(t, err)
 		require.NotNil(t, result)
 		require.Len(t, result.Requests, 1)
@@ -351,7 +351,7 @@ func TestPrepareAndSavePhotos(t *testing.T) {
 		values := &PhotosForm{PhotoYear: Int{Value: newYear, Action: ActionUpdate}}
 		photos := search.PhotoResults{{PhotoUID: photo.PhotoUID}}
 
-		result, err := PrepareAndSavePhotos(photos, nil, values)
+		result, err := PrepareAndSavePhotos(photos, nil, values, "")
 		require.NoError(t, err)
 		require.NotNil(t, result)
 		require.True(t, result.SavedAny)
@@ -369,7 +369,7 @@ func TestPrepareAndSavePhotos(t *testing.T) {
 		require.NoError(t, mutex.BatchEdit.Start())
 		defer mutex.BatchEdit.Stop()
 
-		result, err := PrepareAndSavePhotos(search.PhotoResults{}, nil, &PhotosForm{})
+		result, err := PrepareAndSavePhotos(search.PhotoResults{}, nil, &PhotosForm{}, "")
 		assert.Nil(t, result)
 		assert.ErrorIs(t, err, ErrBatchEditBusy)
 	})
@@ -377,7 +377,7 @@ func TestPrepareAndSavePhotos(t *testing.T) {
 		require.NoError(t, mutex.MetaWorker.Start())
 		t.Cleanup(func() { mutex.MetaWorker.Stop() })
 
-		result, err := PrepareAndSavePhotos(search.PhotoResults{}, nil, &PhotosForm{})
+		result, err := PrepareAndSavePhotos(search.PhotoResults{}, nil, &PhotosForm{}, "")
 		require.NoError(t, err)
 		require.NotNil(t, result)
 

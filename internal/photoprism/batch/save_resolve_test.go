@@ -35,7 +35,7 @@ func TestPreparePhotoSaveRequestsResolvesItemTitles(t *testing.T) {
 		},
 	}
 
-	requests, _, _ := PreparePhotoSaveRequests(search.PhotoResults{}, nil, values)
+	requests, _, _ := PreparePhotoSaveRequests(search.PhotoResults{}, nil, values, "")
 	require.Len(t, requests, 0)
 
 	albumUID := values.Albums.Items[0].Value
@@ -61,16 +61,142 @@ func TestPreparePhotoSaveRequestsResolvesItemTitles(t *testing.T) {
 	})
 }
 
-func TestEnsureAlbumUIDCreatesAndReuses(t *testing.T) {
-	title := fmt.Sprintf("Resolver Album %d", time.Now().UnixNano())
+// TestEnsureAlbumUID verifies that albums created by batch edit record the requesting user,
+// while albums found by title are reused as they are, whoever created them.
+func TestEnsureAlbumUID(t *testing.T) {
+	t.Run("NewAlbumRecordsUser", func(t *testing.T) {
+		title := albumTitle("New")
+		userUid := rnd.GenerateUID(entity.UserUID)
+		t.Cleanup(func() { removeAlbums(title) })
 
-	uid := ensureAlbumUID(title)
-	require.True(t, rnd.IsUID(uid, entity.AlbumUID))
-	assert.Equal(t, uid, ensureAlbumUID(title))
+		uid := ensureAlbumUID(title, userUid)
+		require.True(t, rnd.IsUID(uid, entity.AlbumUID))
 
-	if album := entity.FindAlbum(entity.Album{AlbumUID: uid}); album != nil {
-		t.Cleanup(func() { _ = album.Delete() })
+		albums := findAlbums(t, title)
+		require.Len(t, albums, 1)
+		assert.Equal(t, uid, albums[0].AlbumUID)
+		assert.Equal(t, userUid, albums[0].CreatedBy)
+	})
+	t.Run("ReusesOwnAlbum", func(t *testing.T) {
+		title := albumTitle("Own")
+		userUid := rnd.GenerateUID(entity.UserUID)
+		t.Cleanup(func() { removeAlbums(title) })
+
+		uid := ensureAlbumUID(title, userUid)
+		require.True(t, rnd.IsUID(uid, entity.AlbumUID))
+		assert.Equal(t, uid, ensureAlbumUID(title, userUid))
+		assert.Equal(t, uid, ensureAlbumUID(title, entity.OwnerUnknown))
+		assert.Len(t, findAlbums(t, title), 1)
+	})
+	t.Run("NoUserKeepsOwnerUnknown", func(t *testing.T) {
+		title := albumTitle("Unknown")
+		t.Cleanup(func() { removeAlbums(title) })
+
+		uid := ensureAlbumUID(title, entity.OwnerUnknown)
+		require.True(t, rnd.IsUID(uid, entity.AlbumUID))
+
+		albums := findAlbums(t, title)
+		require.Len(t, albums, 1)
+		assert.Equal(t, entity.OwnerUnknown, albums[0].CreatedBy)
+	})
+	t.Run("ReusesAlbumOfAnotherUser", func(t *testing.T) {
+		title := albumTitle("Shared")
+		ownerUid := rnd.GenerateUID(entity.UserUID)
+		userUid := rnd.GenerateUID(entity.UserUID)
+		t.Cleanup(func() { removeAlbums(title) })
+
+		existing := entity.NewUserAlbum(title, entity.AlbumManual, entity.DefaultOrderAlbum, ownerUid)
+		require.NoError(t, existing.Create())
+		require.Nil(t, existing.PublishedAt)
+
+		assert.Equal(t, existing.AlbumUID, ensureAlbumUID(title, userUid))
+
+		albums := findAlbums(t, title)
+		require.Len(t, albums, 1)
+		assert.Equal(t, ownerUid, albums[0].CreatedBy)
+	})
+	t.Run("RestoresDeletedAlbumOfAnotherUser", func(t *testing.T) {
+		title := albumTitle("Deleted")
+		ownerUid := rnd.GenerateUID(entity.UserUID)
+		userUid := rnd.GenerateUID(entity.UserUID)
+		t.Cleanup(func() { removeAlbums(title) })
+
+		existing := entity.NewUserAlbum(title, entity.AlbumManual, entity.DefaultOrderAlbum, ownerUid)
+		require.NoError(t, existing.Create())
+		require.NoError(t, existing.Delete())
+
+		assert.Equal(t, existing.AlbumUID, ensureAlbumUID(title, userUid))
+
+		albums := findAlbums(t, title)
+		require.Len(t, albums, 1)
+		assert.False(t, albums[0].Deleted())
+		assert.Equal(t, ownerUid, albums[0].CreatedBy)
+	})
+	t.Run("EmptyTitle", func(t *testing.T) {
+		assert.Equal(t, "", ensureAlbumUID("", rnd.GenerateUID(entity.UserUID)))
+	})
+}
+
+// TestPreparePhotoSaveRequestsRecordsAlbumCreator verifies that the requesting user's UID reaches the albums
+// created for add actions, through both entry points of the package.
+func TestPreparePhotoSaveRequestsRecordsAlbumCreator(t *testing.T) {
+	// addValues returns batch values that add pictures to the album with the title.
+	addValues := func(title string) *PhotosForm {
+		return &PhotosForm{Albums: Items{Action: ActionUpdate, Items: []Item{{Title: title, Action: ActionAdd}}}}
 	}
+
+	// assertCreator checks that the album resolved for the first item records the user.
+	assertCreator := func(t *testing.T, values *PhotosForm, userUid string) {
+		albumUID := values.Albums.Items[0].Value
+		require.True(t, rnd.IsUID(albumUID, entity.AlbumUID))
+		album := entity.FindAlbum(entity.Album{AlbumUID: albumUID})
+		require.NotNil(t, album)
+		assert.Equal(t, userUid, album.CreatedBy)
+	}
+
+	t.Run("PreparePhotoSaveRequests", func(t *testing.T) {
+		title := albumTitle("Prepare")
+		userUid := rnd.GenerateUID(entity.UserUID)
+		t.Cleanup(func() { removeAlbums(title) })
+
+		values := addValues(title)
+		_, _, _ = PreparePhotoSaveRequests(search.PhotoResults{}, nil, values, userUid)
+		assertCreator(t, values, userUid)
+	})
+	t.Run("PrepareAndSavePhotos", func(t *testing.T) {
+		title := albumTitle("Save")
+		userUid := rnd.GenerateUID(entity.UserUID)
+		t.Cleanup(func() { removeAlbums(title) })
+
+		values := addValues(title)
+		_, err := PrepareAndSavePhotos(search.PhotoResults{}, nil, values, userUid)
+		require.NoError(t, err)
+		assertCreator(t, values, userUid)
+	})
+}
+
+// albumTitle returns an album title no other test uses.
+func albumTitle(name string) string {
+	return fmt.Sprintf("Batch %s %s", name, rnd.Base36(8))
+}
+
+// findAlbums returns every album with the title, including deleted ones.
+func findAlbums(t *testing.T, title string) []entity.Album {
+	t.Helper()
+	var albums []entity.Album
+	require.NoError(t, entity.UnscopedDb().Where("album_title = ?", title).Find(&albums).Error)
+	return albums
+}
+
+// removeAlbums permanently deletes the albums with the title.
+func removeAlbums(title string) {
+	var albums []entity.Album
+	if err := entity.UnscopedDb().Where("album_title = ?", title).Find(&albums).Error; err == nil {
+		for i := range albums {
+			_ = albums[i].DeletePermanently()
+		}
+	}
+	entity.FlushAlbumCache()
 }
 
 func TestEnsureLabelUIDCreatesAndReuses(t *testing.T) {
