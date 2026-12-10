@@ -79,6 +79,13 @@ func CreateSession(router *gin.RouterGroup) {
 			return
 		}
 
+		// Refuse a sign-in that the browser marks as cross-site, unless the CORS setting allows its origin.
+		if header.CrossSiteNotAllowed(c.Request, conf.CORSOrigin()) {
+			event.CrossSiteRefused(clientIp, "session")
+			AbortForbidden(c)
+			return
+		}
+
 		// Check request rate limit.
 		var r *limiter.Request
 		if frm.HasPasscode() {

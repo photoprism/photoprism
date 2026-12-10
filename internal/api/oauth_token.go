@@ -105,6 +105,13 @@ func OAuthToken(router *gin.RouterGroup) {
 			return
 		}
 
+		// Refuse a grant with credentials that the browser marks as cross-site, unless the CORS setting allows its origin.
+		if header.CrossSiteNotAllowed(c.Request, get.Config().CORSOrigin()) {
+			event.CrossSiteRefused(clientIp, "oauth2 token")
+			AbortForbidden(c)
+			return
+		}
+
 		// Token create request form.
 		var frm form.OAuthCreateToken
 		var sess *entity.Session

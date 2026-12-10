@@ -6,8 +6,9 @@ The first argument of event.Audit* and event.System* is joined into the format s
 render, so a value among the segments is interpreted rather than printed. The convention is that
 segments are structure and values are arguments. go vet cannot check it, because the format string
 is assembled inside event.Format rather than passed at the call site. It also reports an
-event.RateLimitExceeded call whose endpoint name is not written out, since each name keeps a throttle,
-and an event.SessionEvent without a constant Action, or with a Method or Source that is not written out.
+event.RateLimitExceeded or event.CrossSiteRefused call whose endpoint name is not written out, since
+each name keeps a throttle, and an event.SessionEvent without a constant Action, or with a Method or
+Source that is not written out.
 
 A local variable holding a constant reads the same here as one that does not, so the remaining call
 sites are a worklist rather than a verdict. They are held in baseline.txt as a count per file,
@@ -454,11 +455,12 @@ func isSystemCall(call *ast.CallExpr) bool {
 	return ok && strings.HasPrefix(sel.Sel.Name, "System")
 }
 
-// isRateLimitCall reports whether the call is event.RateLimitExceeded, whose endpoint name keeps a throttle.
+// isRateLimitCall reports whether the call is event.RateLimitExceeded or event.CrossSiteRefused, whose endpoint
+// name keeps a throttle.
 func isRateLimitCall(call *ast.CallExpr) bool {
 	sel, ok := call.Fun.(*ast.SelectorExpr)
 
-	if !ok || sel.Sel.Name != "RateLimitExceeded" {
+	if !ok || sel.Sel.Name != "RateLimitExceeded" && sel.Sel.Name != "CrossSiteRefused" {
 		return false
 	}
 

@@ -109,6 +109,25 @@ func f(ip, path string) {
 		assert.Equal(t, "path", findings[0].Segment)
 		assert.Equal(t, 6, findings[0].Line)
 	})
+	t.Run("CrossSiteRefused", func(t *testing.T) {
+		dir := t.TempDir()
+		src := `package x
+
+func f(ip, name string) {
+	event.CrossSiteRefused(ip, "session")
+	event.CrossSiteRefused(ip, name)
+}
+`
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "x.go"), []byte(src), 0o600))
+
+		findings, err := checkRoot(dir)
+
+		require.NoError(t, err)
+		require.Len(t, findings, 1)
+		assert.Equal(t, "event.CrossSiteRefused", findings[0].Call)
+		assert.Equal(t, "name", findings[0].Segment)
+		assert.Equal(t, 5, findings[0].Line)
+	})
 	t.Run("SessionEvent", func(t *testing.T) {
 		dir := t.TempDir()
 		src := `package x

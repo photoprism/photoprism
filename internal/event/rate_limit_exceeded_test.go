@@ -123,6 +123,28 @@ func TestHostNotAllowed(t *testing.T) {
 	assert.Equal(t, logrus.WarnLevel, entries[2].Level, "the rate limit endpoints keep their own interval")
 }
 
+func TestCrossSiteRefused(t *testing.T) {
+	orig := AuditLog
+	logger, hook := test.NewNullLogger()
+	logger.SetLevel(logrus.TraceLevel)
+	AuditLog = logger
+	ResetRateLimitWarnings()
+	t.Cleanup(func() { AuditLog = orig; ResetRateLimitWarnings() })
+
+	CrossSiteRefused("203.0.113.55", "session")
+	CrossSiteRefused("198.51.100.7", "session")
+	CrossSiteRefused("203.0.113.55", "oauth2 token")
+	RateLimitExceeded("203.0.113.55", "session")
+
+	entries := hook.AllEntries()
+	require.Len(t, entries, 4)
+	assert.Equal(t, logrus.WarnLevel, entries[0].Level)
+	assert.Equal(t, "audit: 203.0.113.55 › session › cross-site request › denied", entries[0].Message)
+	assert.Equal(t, logrus.DebugLevel, entries[1].Level, "one warning per interval for each endpoint")
+	assert.Equal(t, logrus.WarnLevel, entries[2].Level, "each endpoint keeps its own interval")
+	assert.Equal(t, logrus.WarnLevel, entries[3].Level, "the rate limit endpoints keep their own interval")
+}
+
 func TestThrottledLevel(t *testing.T) {
 	ResetRateLimitWarnings()
 	t.Cleanup(ResetRateLimitWarnings)

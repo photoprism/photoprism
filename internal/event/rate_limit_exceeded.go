@@ -39,6 +39,13 @@ func HostNotAllowed(clientIp, host string) {
 	auditOrSystem(throttledLevel("host not allowed"), []string{clientIp, "host %s", status.Denied}, host)
 }
 
+// CrossSiteRefused records that a request from clientIp to endpoint was refused because the browser marked it as
+// cross-site, as a warning at most once per RateLimitWarnInterval for each endpoint and at debug level otherwise, in
+// the system log where audit logs are not enabled. The endpoint must be a constant name, since each one keeps a throttle.
+func CrossSiteRefused(clientIp, endpoint string) {
+	auditOrSystem(throttledLevel("cross-site "+endpoint), []string{clientIp, "%s", "cross-site request", status.Denied}, endpoint)
+}
+
 // throttledLevel returns the warning level the first time and then once per RateLimitWarnInterval for the name,
 // and the debug level otherwise.
 func throttledLevel(name string) logrus.Level {
