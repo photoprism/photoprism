@@ -87,43 +87,74 @@ func TestIndex_MediaFile_LivePhotoPairing(t *testing.T) {
 	ind := NewIndex(cfg, NewConvert(cfg), NewFiles(), NewPhotos())
 
 	// check indexes a fresh MediaFile instance and checks the saved photo type.
-	check := func(want string) {
+	check := func(want, stackUID string) entity.Photo {
 		movie, err := NewMediaFile(movieName)
 		require.NoError(t, err)
-		res := ind.MediaFile(movie, opt, "", "")
+		res := ind.MediaFile(movie, opt, "", stackUID)
 		require.True(t, res.Success(), "%v", res.Err)
 		var photo entity.Photo
 		require.NoError(t, entity.UnscopedDb().First(&photo, "photo_uid = ?", res.PhotoUID).Error)
 		assert.Equal(t, want, photo.PhotoType)
+		return photo
 	}
 
 	cfg.Options().LivePhotoPairing = config.LivePhotoPairLegacy
-	check(entity.MediaLive)
+	check(entity.MediaLive, "")
 
 	cfg.Options().LivePhotoPairing = config.LivePhotoPairApple
 	opt.Rescan = true
-	check(entity.MediaVideo)
+	check(entity.MediaVideo, "")
 
 	cache(movieName, "2026:04:05 16:29:59Z", 2, "")
-	check(entity.MediaVideo)
+	check(entity.MediaVideo, "")
 
 	cfg.Options().LivePhotoPairing = config.LivePhotoPairMetadata
-	check(entity.MediaLive)
+	check(entity.MediaLive, "")
 
 	cache(movieName, "2026:04:05 16:29:59Z", 2, `,"ContentIdentifier":"11223344-5566-4788-99AA-BBCCDDEEFF01"`)
-	check(entity.MediaVideo)
+	check(entity.MediaVideo, "")
 
 	cfg.Options().LivePhotoPairing = config.LivePhotoPairApple
 	cache(movieName, "2026:04:06 16:29:59Z", 2, `,"ContentIdentifier":"11223344-5566-4788-99AA-BBCCDDEEFF00"`)
-	check(entity.MediaLive)
+	check(entity.MediaLive, "")
 
 	image, err := NewMediaFile(imageName)
 	require.NoError(t, err)
 	assert.True(t, image.IsLive(0))
 
+	// Add a second capture to the stack, with a different basename and matching asset metadata.
+	stack := check(entity.MediaLive, "")
+	otherImage := filepath.Join(cfg.OriginalsPath(), "other.jpg")
+	otherMovie := filepath.Join(cfg.OriginalsPath(), "other.mov")
+	require.NoError(t, fs.Copy("testdata/flash.jpg", otherImage, false))
+	require.NoError(t, fs.Copy("../../pkg/media/video/testdata/magicyuv.mov", otherMovie, false))
+	cache(otherImage, "2026:04:05 16:30:00Z", 0, `,"MediaGroupUUID":"11223344-5566-4788-99AA-BBCCDDEEFF02"`)
+	cache(otherMovie, "2026:04:05 16:30:00Z", 1, `,"ContentIdentifier":"11223344-5566-4788-99AA-BBCCDDEEFF02"`)
+	other, err := NewMediaFile(otherMovie)
+	require.NoError(t, err)
+	require.True(t, other.IsLive(0))
+	otherResult := ind.MediaFile(other, opt, "", stack.PhotoUID)
+	require.True(t, otherResult.Success(), "%v", otherResult.Err)
+	require.Equal(t, stack.PhotoUID, otherResult.PhotoUID)
+	var companion entity.File
+	require.NoError(t, entity.UnscopedDb().First(&companion, "file_uid = ?", otherResult.FileUID).Error)
+
+	// Reject the first pair and preserve the stack type in both rescan paths.
+	cache(movieName, "2026:04:06 16:29:59Z", 2, `,"ContentIdentifier":"11223344-5566-4788-99AA-BBCCDDEEFF01"`)
+	check(entity.MediaLive, "")
+	check(entity.MediaLive, stack.PhotoUID)
+
+	require.NoError(t, companion.Updates(entity.Values{"FileMissing": true}))
+	check(entity.MediaVideo, stack.PhotoUID)
+
+	require.NoError(t, companion.Updates(entity.Values{"FileMissing": false}))
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("id = ?", stack.ID).Update("photo_type", entity.MediaLive).Error)
+	require.NoError(t, entity.UnscopedDb().Model(&companion).Update("deleted_at", entity.Now()).Error)
+	check(entity.MediaVideo, stack.PhotoUID)
+
 	cfg.Options().LivePhotoPairing = config.LivePhotoPairOff
 	assert.False(t, image.IsLive(0))
-	check(entity.MediaVideo)
+	check(entity.MediaVideo, "")
 
 	motionName := filepath.Join(cfg.OriginalsPath(), "motion.jpg")
 	require.NoError(t, fs.Copy("../../assets/samples/samsung-motion-photo.jpg", motionName, false))
@@ -136,5 +167,4 @@ func TestIndex_MediaFile_LivePhotoPairing(t *testing.T) {
 	motion, err = NewMediaFile(motionName)
 	require.NoError(t, err)
 	assert.False(t, motion.IsLive(0))
-
 }

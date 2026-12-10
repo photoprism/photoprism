@@ -649,3 +649,55 @@ func TestIndex_MediaFile_OriginalNameControlCharacters(t *testing.T) {
 	require.NoError(t, entity.UnscopedDb().First(&photo, "photo_uid = ?", result.PhotoUID).Error)
 	assert.Equal(t, "card/IMG_1234", photo.OriginalName)
 }
+
+// TestIndex_MediaFile_HeicRejectedEmbeddedVideo verifies that a rejected video clears saved HEIC timing.
+func TestIndex_MediaFile_HeicRejectedEmbeddedVideo(t *testing.T) {
+	useTestDb(t, "heic-embedded-video")
+	cfg := config.NewMinimalTestConfigWithDb("heic-embedded-video", t.TempDir())
+	oldCfg := Config()
+	SetConfig(cfg)
+	t.Cleanup(func() {
+		SetConfig(oldCfg)
+		_ = cfg.CloseDb()
+		oldCfg.RegisterDb()
+	})
+
+	dst := filepath.Join(cfg.OriginalsPath(), "motion.heic")
+	require.NoError(t, fs.Copy("../../assets/samples/iphone_15_pro.heic", dst, false))
+	require.NoError(t, os.WriteFile(dst+".json", []byte(`[{"ExifToolVersion":13,"MIMEType":"image/heic","MotionPhoto":1}]`), fs.ModeFile))
+
+	opt := IndexOptionsSingle(cfg)
+	opt.Convert, opt.DetectFaces, opt.ImportFaceTags, opt.GenerateLabels, opt.DetectNsfw = false, false, false, false, false
+	ind := NewIndex(cfg, NewConvert(cfg), NewFiles(), NewPhotos())
+
+	mf, err := NewMediaFile(dst)
+	require.NoError(t, err)
+	require.True(t, mf.MetaData().HasVideoEmbedded)
+	mf.videoOnce.Do(func() {
+		mf.videoInfo = video.Info{
+			Compatible: true, VideoOffset: 1024, Duration: 2 * time.Second, FPS: 24, Frames: 48,
+			TrackSizes: []video.TrackSize{{Width: 640, Height: 480}},
+		}
+	})
+	res := ind.MediaFile(mf, opt, "", "")
+	require.True(t, res.Success(), "%v", res.Err)
+	var file entity.File
+	require.NoError(t, entity.UnscopedDb().First(&file, "file_uid = ?", res.FileUID).Error)
+	require.Equal(t, entity.MediaLive, file.MediaType)
+	require.Equal(t, 2*time.Second, file.FileDuration)
+	require.Equal(t, float64(24), file.FileFPS)
+	require.Equal(t, 48, file.FileFrames)
+
+	opt.Rescan = true
+	mf, err = NewMediaFile(dst)
+	require.NoError(t, err)
+	res = ind.MediaFile(mf, opt, "", "")
+	require.True(t, res.Success(), "%v", res.Err)
+	require.NoError(t, entity.UnscopedDb().First(&file, file.ID).Error)
+	assert.Equal(t, entity.MediaImage, file.MediaType)
+	assert.False(t, file.FileVideo)
+	assert.False(t, file.IsAnimated())
+	assert.Zero(t, file.FileDuration)
+	assert.Zero(t, file.FileFPS)
+	assert.Zero(t, file.FileFrames)
+}

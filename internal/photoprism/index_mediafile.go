@@ -477,6 +477,9 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 		}
 	}
 
+	// Remember whether a forced rescan needs to restore a live type from another file.
+	wasLive := photo.HasMediaType(media.Live)
+
 	// Reset photo metadata if this is a forced rescan.
 	if o.Rescan && photoUID == "" {
 		// Reset video duration.
@@ -739,6 +742,10 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 				// If the file also contains a video, set photo media type to "live".
 				photo.SetMediaType(media.Live, entity.SrcFile)
 			} else {
+				file.FileDuration = 0
+				file.FileFPS = 0
+				file.FileFrames = 0
+
 				// If the file does not contain a video, set the media type to "image".
 				photo.SetMediaType(media.Image, entity.SrcAuto)
 			}
@@ -935,14 +942,15 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 			livePhoto = photo.PhotoDuration > 0 && m.IsLive(photo.PhotoDuration)
 		}
 
+		// A forced rescan can reset a live stack to image before this file is processed.
+		repairLiveType := validateLivePair && m.IsMov() && wasLive && photo.TypeSrc == entity.SrcAuto
+
 		switch {
-		case livePhoto:
+		case livePhoto || repairLiveType && hasOtherLiveFile(&photo, file.ID):
 			photo.SetMediaType(media.Live, entity.SrcAuto)
-		case validateLivePair && m.IsMov() && photo.HasMediaType(media.Live) && photo.TypeSrc == entity.SrcAuto:
-			// Repair a legacy filename-only classification while keeping any other valid live files.
-			if !hasOtherLiveFile(&photo, file.ID) {
-				photo.PhotoType = entity.MediaVideo
-			}
+		case repairLiveType && photo.HasMediaType(media.Live):
+			// Replace a legacy automatic live type even though video has lower priority.
+			photo.PhotoType = entity.MediaVideo
 		default:
 			photo.SetMediaType(media.Video, entity.SrcAuto)
 		}
