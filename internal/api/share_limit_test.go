@@ -319,6 +319,34 @@ func TestShareRequest(t *testing.T) {
 			assert.LessOrEqual(t, logrus.DebugLevel, entry.Level, entry.Message)
 		}
 	})
+	t.Run("PreviewWithoutUID", func(t *testing.T) {
+		app, router, conf := NewApiTest()
+		SharePreview(router)
+		setSharing(t, true)
+		installShareBudget(t, 3)
+
+		logHook, auditHook := captureLog(t), captureAuditLog(t)
+
+		// A value that is not an album UID is an unknown link, even with a valid token and its slug.
+		for _, shared := range []string{"x", shareFixture.ShareSlug + "...."} {
+			r := PerformRequest(app, http.MethodGet, "/api/v1/"+shareFixture.LinkToken+"/"+shared+"/preview")
+
+			assert.Equal(t, http.StatusTemporaryRedirect, r.Code)
+			assert.Equal(t, conf.SitePreview(), r.Header().Get("Location"))
+		}
+
+		require.Len(t, auditHook.AllEntries(), 2)
+
+		for _, entry := range auditHook.AllEntries() {
+			assert.True(t, strings.HasSuffix(entry.Message, "share preview › invalid token › denied"), entry.Message)
+		}
+
+		for _, entry := range logHook.AllEntries() {
+			assert.LessOrEqual(t, logrus.DebugLevel, entry.Level, entry.Message)
+		}
+
+		assert.Less(t, limiter.Authorize.IP(header.UnknownIP).Tokens(), 1.5, "the tokens are kept")
+	})
 	t.Run("DisabledSharingTakesNoToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		app.LoadHTMLFiles(conf.TemplateFiles()...)

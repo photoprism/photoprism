@@ -22,6 +22,7 @@ import (
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/log/status"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 // SharePreview returns a preview image for the given share uid if the token is valid.
@@ -52,7 +53,12 @@ func SharePreview(router *gin.RouterGroup) {
 			return
 		}
 
-		links := entity.FindRedeemableLinksByToken(token, shared)
+		var links entity.Links
+
+		// Only an album UID is looked up, as the share page links its preview by UID.
+		if rnd.IsUID(shared, entity.AlbumUID) {
+			links = entity.FindRedeemableLinksByToken(token, shared)
+		}
 
 		if len(links) != 1 {
 			event.AuditDebug([]string{ClientIP(c), "share preview", "invalid token", status.Denied})
