@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-08 15:36+0000\n"
+"PO-Revision-Date: 2026-12-10 16:23+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech <https://translate.photoprism.app/projects/photoprism/frontend/cs/>\n"
 "Language: cs\n"
@@ -496,7 +496,7 @@ msgstr "Povolit přiblížení stránky"
 
 #: src/page/settings/general.vue:306
 msgid "Allow creating and using share links, and enable sharing with connected services."
-msgstr ""
+msgstr "Povolit vytváření a používání odkazů ke sdílení a povolit sdílení s propojenými službami."
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
@@ -3550,7 +3550,7 @@ msgstr "Registrace zakázána"
 
 #: src/common/sort.js:19 src/common/sort.js:53
 msgid "Relevance"
-msgstr ""
+msgstr "Relevance"
 
 #: src/component/navigation.vue:422 src/component/navigation.vue:692
 #: src/component/update.vue:28 src/page/services.vue:230

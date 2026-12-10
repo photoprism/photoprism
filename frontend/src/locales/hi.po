@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-08 15:36+0000\n"
+"PO-Revision-Date: 2026-12-10 16:23+0000\n"
 "Last-Translator: \n"
 "Language-Team: Hindi <https://translate.photoprism.app/projects/photoprism/frontend/hi/>\n"
 "Language: hi\n"
@@ -496,7 +496,7 @@ msgstr "पृष्ठ ज़ूम की अनुमति दें"
 
 #: src/page/settings/general.vue:306
 msgid "Allow creating and using share links, and enable sharing with connected services."
-msgstr ""
+msgstr "शेयर लिंक बनाने और उपयोग करने की अनुमति दें, और कनेक्टेड सेवाओं के साथ शेयरिंग सक्षम करें।"
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
@@ -3550,7 +3550,7 @@ msgstr "पंजीकरण अक्षम"
 
 #: src/common/sort.js:19 src/common/sort.js:53
 msgid "Relevance"
-msgstr ""
+msgstr "प्रासंगिकता"
 
 #: src/component/navigation.vue:422 src/component/navigation.vue:692
 #: src/component/update.vue:28 src/page/services.vue:230
