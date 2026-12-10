@@ -144,6 +144,13 @@ func OIDCRedirect(router *gin.RouterGroup) {
 		// Session line of this sign-in; each outcome below sets the account name, if known, and its Outcome.
 		login := event.SessionEvent{ClientIP: clientIp, RefID: refID, Action: event.SessionLogin, Method: authn.ProviderOIDC.String()}
 
+		// Refuse a callback that the browser does not load as a top-level document, as every provider redirect is.
+		if header.NotDocumentNavigation(c.Request) {
+			event.CrossSiteRefused(clientIp, "oidc redirect")
+			c.HTML(http.StatusForbidden, "auth.gohtml", CreateSessionError(http.StatusForbidden, i18n.ErrForbidden))
+			return
+		}
+
 		// Get global config.
 		conf := get.Config()
 

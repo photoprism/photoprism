@@ -81,6 +81,13 @@ func OAuthToken(router *gin.RouterGroup) {
 			}
 		}
 
+		// Refuse a request with credentials that the browser marks as cross-site, unless the CORS setting allows its origin.
+		if oauthTokenCredentials(c) && header.CrossSiteNotAllowed(c.Request, get.Config().CORSOrigin()) {
+			event.CrossSiteRefused(clientIp, "oauth2 token")
+			AbortForbidden(c)
+			return
+		}
+
 		// OAuthAuthorizationCodeHandler (the app flow; on Portal a dispatcher) parses the
 		// authorization_code grant itself. This runs before the binding, which rejects the
 		// grant, and is gated on a form content type per RFC 6749.
@@ -102,13 +109,6 @@ func OAuthToken(router *gin.RouterGroup) {
 		// so the grant is handled before HTTP Basic credentials select client_credentials.
 		if IsOAuthFormRequest(c) && authn.Grant(c.PostForm("grant_type")) == authn.GrantRefreshToken {
 			OAuthAppRefresh(c)
-			return
-		}
-
-		// Refuse a grant with credentials that the browser marks as cross-site, unless the CORS setting allows its origin.
-		if header.CrossSiteNotAllowed(c.Request, get.Config().CORSOrigin()) {
-			event.CrossSiteRefused(clientIp, "oauth2 token")
-			AbortForbidden(c)
 			return
 		}
 
@@ -320,4 +320,19 @@ func OAuthToken(router *gin.RouterGroup) {
 
 		c.JSON(http.StatusOK, response)
 	})
+}
+
+// oauthTokenCredentials reports whether a token request carries credentials: HTTP Basic credentials, a client
+// secret, or a grant other than an authorization_code or refresh_token form, which public apps send without one.
+func oauthTokenCredentials(c *gin.Context) bool {
+	if _, _, ok := c.Request.BasicAuth(); ok || !IsOAuthFormRequest(c) {
+		return true
+	}
+
+	switch authn.Grant(c.PostForm("grant_type")) {
+	case authn.GrantAuthorizationCode, authn.GrantRefreshToken:
+		return c.PostForm("client_secret") != ""
+	default:
+		return true
+	}
 }

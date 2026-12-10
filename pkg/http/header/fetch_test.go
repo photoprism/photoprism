@@ -55,3 +55,43 @@ func TestCrossSiteNotAllowed(t *testing.T) {
 		assert.False(t, CrossSiteNotAllowed(nil, ""))
 	})
 }
+
+func TestNotDocumentNavigation(t *testing.T) {
+	// request returns a request with the specified Sec-Fetch-Mode and Sec-Fetch-Dest headers, if not empty.
+	request := func(mode, dest string) *http.Request {
+		r := httptest.NewRequest(http.MethodGet, "/api/v1/oidc/redirect", nil)
+
+		if mode != "" {
+			r.Header.Set(FetchMode, mode)
+		}
+
+		if dest != "" {
+			r.Header.Set(FetchDest, dest)
+		}
+
+		return r
+	}
+
+	t.Run("ProviderRedirect", func(t *testing.T) {
+		assert.False(t, NotDocumentNavigation(request("navigate", "document")))
+		assert.False(t, NotDocumentNavigation(request(" Navigate ", " Document ")))
+	})
+	t.Run("NoHeaders", func(t *testing.T) {
+		assert.False(t, NotDocumentNavigation(request("", "")))
+		assert.False(t, NotDocumentNavigation(request("navigate", "")))
+		assert.False(t, NotDocumentNavigation(request("", "document")))
+		assert.False(t, NotDocumentNavigation(nil))
+	})
+	t.Run("Frames", func(t *testing.T) {
+		for _, dest := range []string{"iframe", "frame", "object", "embed"} {
+			assert.True(t, NotDocumentNavigation(request("navigate", dest)), dest)
+		}
+	})
+	t.Run("OtherModes", func(t *testing.T) {
+		for _, mode := range []string{"no-cors", "cors", "same-origin", "websocket"} {
+			assert.True(t, NotDocumentNavigation(request(mode, "")), mode)
+		}
+
+		assert.True(t, NotDocumentNavigation(request("no-cors", "image")))
+	})
+}

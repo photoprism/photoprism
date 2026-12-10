@@ -287,6 +287,37 @@ func TestOAuthToken_CrossSite(t *testing.T) {
 		r = crossSiteRequest(app, tokenPath, header.ContentTypeForm, clientForm("xcCbOrw6I0vcoXzhnOmXhjpVSyFq0l0e"), "cross-site", "https://other.example")
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
+	t.Run("AppGrantsWithSecret", func(t *testing.T) {
+		// A client secret or HTTP Basic credentials make every grant a credential check.
+		app, router, conf := NewApiTest()
+		conf.SetAuthMode(config.AuthModePasswd)
+		defer conf.SetAuthMode(config.AuthModePublic)
+
+		calls := 0
+		prev := OAuthAuthorizationCodeHandler
+		OAuthAuthorizationCodeHandler = func(c *gin.Context) { calls++; c.String(http.StatusOK, "delegated") }
+		t.Cleanup(func() { OAuthAuthorizationCodeHandler = prev })
+		OAuthToken(router)
+
+		code := url.Values{"grant_type": {authn.GrantAuthorizationCode.String()}, "code": {"raw-code"}, "client_id": {"cs5cpu17n6gj2qo5"}, "client_secret": {"wrong"}}.Encode()
+		r := crossSiteRequest(app, tokenPath, header.ContentTypeForm, code, "cross-site", "https://other.example")
+		assert.Equal(t, http.StatusForbidden, r.Code)
+
+		basic := func(req *http.Request) { req.SetBasicAuth("cs5cpu17n6gj2qo5", "wrong") }
+		code = url.Values{"grant_type": {authn.GrantAuthorizationCode.String()}, "code": {"raw-code"}}.Encode()
+		r = crossSiteRequest(app, tokenPath, header.ContentTypeForm, code, "cross-site", "https://other.example", basic)
+		assert.Equal(t, http.StatusForbidden, r.Code)
+		assert.Equal(t, 0, calls, "the authorization code handler is not reached")
+
+		refresh := url.Values{"grant_type": {authn.GrantRefreshToken.String()}, "refresh_token": {"invalid"}, "client_id": {"cs5cpu17n6gj2qo5"}, "client_secret": {"wrong"}}.Encode()
+		r = crossSiteRequest(app, tokenPath, header.ContentTypeForm, refresh, "cross-site", "https://other.example")
+		assert.Equal(t, http.StatusForbidden, r.Code)
+
+		// Server-side requests send no Sec-Fetch-Site.
+		r = crossSiteRequest(app, tokenPath, header.ContentTypeForm, code, "", "", basic)
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, 1, calls)
+	})
 	t.Run("AppGrants", func(t *testing.T) {
 		// The authorization_code and refresh_token grants answer cross-site requests as before.
 		app, router, conf := NewApiTest()
@@ -310,4 +341,114 @@ func TestOAuthToken_CrossSite(t *testing.T) {
 		assert.Equal(t, before.Code, after.Code)
 		assert.Equal(t, before.Body.String(), after.Body.String())
 	})
+}
+
+func TestOAuthTokenCredentials(t *testing.T) {
+	// credentials reports whether the token request with the body, content type and Basic credentials has credentials.
+	credentials := func(body, contentType string, basic bool) bool {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/oauth/token", strings.NewReader(body))
+		c.Request.Header.Set(header.ContentType, contentType)
+
+		if basic {
+			c.Request.SetBasicAuth("cs5cpu17n6gj2qo5", "secret")
+		}
+
+		return oauthTokenCredentials(c)
+	}
+
+	t.Run("PublicAppGrants", func(t *testing.T) {
+		assert.False(t, credentials("grant_type=authorization_code&code=c&client_id=x", header.ContentTypeForm, false))
+		assert.False(t, credentials("grant_type=refresh_token&refresh_token=r&client_id=x", header.ContentTypeForm, false))
+	})
+	t.Run("ClientSecret", func(t *testing.T) {
+		assert.True(t, credentials("grant_type=authorization_code&code=c&client_id=x&client_secret=s", header.ContentTypeForm, false))
+		assert.True(t, credentials("grant_type=refresh_token&refresh_token=r&client_id=x&client_secret=s", header.ContentTypeForm, false))
+	})
+	t.Run("BasicAuth", func(t *testing.T) {
+		assert.True(t, credentials("grant_type=authorization_code&code=c", header.ContentTypeForm, true))
+	})
+	t.Run("OtherGrants", func(t *testing.T) {
+		assert.True(t, credentials("grant_type=client_credentials&client_id=x&client_secret=s", header.ContentTypeForm, false))
+		assert.True(t, credentials("grant_type=password&username=u&password=p", header.ContentTypeForm, false))
+		assert.True(t, credentials("", header.ContentTypeForm, false))
+	})
+	t.Run("NotForm", func(t *testing.T) {
+		assert.True(t, credentials(`{"grant_type":"refresh_token"}`, header.ContentTypeJson, false))
+	})
+}
+
+func TestOIDCRedirect_NotDocumentNavigation(t *testing.T) {
+	// A callback that the browser does not load as a top-level document is refused before the sign-in limit.
+	conf := useOidcOptions(t, oidcUnreachableUri)
+	app := newOidcTestApp(conf)
+	hook := captureCrossSiteLog(t)
+
+	origLogin := limiter.Login
+	t.Cleanup(func() { limiter.Login = origLogin })
+	limiter.Login = limiter.NewLimit(rate.Every(24*time.Hour), 3)
+
+	// callback requests the callback with the specified Sec-Fetch-Mode and Sec-Fetch-Dest headers, if not empty.
+	callback := func(mode, dest string) int {
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/oidc/redirect?state=s1&code=c1", nil)
+
+		if mode != "" {
+			req.Header.Set(header.FetchMode, mode)
+		}
+
+		if dest != "" {
+			req.Header.Set(header.FetchDest, dest)
+		}
+
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, req)
+
+		return w.Code
+	}
+
+	assert.Equal(t, http.StatusForbidden, callback("no-cors", "image"))
+
+	for _, dest := range []string{"iframe", "object", "embed"} {
+		assert.Equal(t, http.StatusForbidden, callback("navigate", dest), dest)
+	}
+
+	assert.Equal(t, http.StatusForbidden, callback("no-cors", ""))
+
+	entries := hook.AllEntries()
+	require.NotEmpty(t, entries)
+	assert.Equal(t, logrus.WarnLevel, entries[0].Level)
+	assert.Regexp(t, `^audit: \S+ › oidc redirect › cross-site request › denied$`, entries[0].Message)
+
+	for _, e := range entries {
+		assert.NotContains(t, e.Message, "› session ses", "no session line")
+	}
+
+	// The refusals left the sign-in limit untouched, and provider redirects proceed as before.
+	for range 3 {
+		code := callback("navigate", "document")
+		assert.NotEqual(t, http.StatusForbidden, code)
+		assert.NotEqual(t, http.StatusTooManyRequests, code)
+	}
+
+	assert.Equal(t, http.StatusTooManyRequests, callback("", ""))
+}
+
+func TestOIDCRedirect_NotDocumentNavigationDisabled(t *testing.T) {
+	// The callback refuses a request that is not a navigation also while OIDC is disabled, before that refusal.
+	conf := useOidcOptions(t, "")
+	require.False(t, conf.OIDCEnabled())
+	app := newOidcTestApp(conf)
+
+	// callback requests the callback with the specified Sec-Fetch-Mode header.
+	callback := func(mode string) int {
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/oidc/redirect?error=x&state=s1", nil)
+		req.Header.Set(header.FetchMode, mode)
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, req)
+		return w.Code
+	}
+
+	assert.Equal(t, http.StatusForbidden, callback("no-cors"))
+	assert.Equal(t, http.StatusTemporaryRedirect, callback("navigate"))
 }
