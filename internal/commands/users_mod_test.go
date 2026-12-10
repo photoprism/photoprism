@@ -107,6 +107,38 @@ func TestUsersModCommand(t *testing.T) {
 		_, err = entity.FindSession(app.ID)
 		assert.NoError(t, err)
 	})
+	t.Run("RevokeSessionsOnProviderNone", func(t *testing.T) {
+		// Setting the provider to none ends the login sessions and keeps app passwords and client tokens.
+		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "mod-none"})
+		require.NoError(t, err)
+
+		deleteUserAfterTest(t, "mod-none")
+		m := entity.FindUserByName("mod-none")
+		require.NotNil(t, m)
+		require.True(t, m.CanLogIn())
+		t.Cleanup(func() { m.RevokeSessions(nil, authn.RevokeAllSessions) })
+
+		login := entity.NewSession(unix.Day, 0).SetUser(m)
+		require.NoError(t, login.Create())
+		app, err := entity.AddClientSession("Mod None Test", unix.Day, "*", authn.GrantPassword, m)
+		require.NoError(t, err)
+		client := entity.NewClient().SetName("Mod None Client").SetUser(m)
+		require.NoError(t, client.Create())
+		t.Cleanup(func() { _ = client.Delete() })
+		token := entity.NewSession(unix.Day, 0).SetClient(client).SetGrantType(authn.GrantClientCredentials)
+		require.NoError(t, token.Create())
+
+		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--auth=none", "mod-none"})
+		require.NoError(t, err)
+		assert.Equal(t, authn.ProviderNone, entity.FindUserByName("mod-none").Provider())
+
+		_, err = entity.FindSession(login.ID)
+		assert.Error(t, err)
+		_, err = entity.FindSession(app.ID)
+		assert.NoError(t, err)
+		_, err = entity.FindSession(token.ID)
+		assert.NoError(t, err)
+	})
 	t.Run("RevokeSessionsAfterPasswordChange", func(t *testing.T) {
 		// A new password ends the account's login sessions and keeps its app passwords.
 		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "mod-password"})

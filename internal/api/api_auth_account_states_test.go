@@ -1,0 +1,161 @@
+package api
+
+import (
+	"net/http"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"github.com/tidwall/gjson"
+
+	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/pkg/authn"
+	"github.com/photoprism/photoprism/pkg/rnd"
+)
+
+const (
+	accessTestPassword = "Access-Test-123"
+	accessTestMcpInit  = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test-client","version":"1.0"}}}`
+)
+
+// accessStates lists the account states in the order the access tests apply them.
+var accessStates = []struct {
+	name     string
+	canLogin bool
+	provider authn.ProviderType
+}{
+	{"Local", true, authn.ProviderLocal},
+	{"LoginDisabled", false, authn.ProviderLocal},
+	{"ProviderNone", true, authn.ProviderNone},
+	{"LocalAgain", true, authn.ProviderLocal},
+}
+
+// newAccessTestUser creates a local account with a password, and deletes it with its sessions and clients after
+// the test.
+func newAccessTestUser(t *testing.T, role string) *entity.User {
+	t.Helper()
+
+	u := entity.NewUser()
+	u.UserName = "access-" + rnd.Base36(8)
+	u.UserRole = role
+	u.AuthProvider = authn.ProviderLocal.String()
+	u.CanLogin = true
+	require.NoError(t, u.Create())
+	require.NoError(t, u.SetPassword(accessTestPassword))
+
+	t.Cleanup(func() {
+		entity.UnscopedDb().Unscoped().Delete(&entity.Session{}, "user_uid = ?", u.UserUID)
+		entity.UnscopedDb().Unscoped().Delete(&entity.Password{}, "uid = ?", u.UserUID)
+		entity.UnscopedDb().Unscoped().Delete(&entity.UserDetails{}, "user_uid = ?", u.UserUID)
+		entity.UnscopedDb().Unscoped().Delete(&entity.UserSettings{}, "user_uid = ?", u.UserUID)
+		entity.UnscopedDb().Unscoped().Delete(u)
+		entity.FlushUserSessionCache(u.UserUID)
+	})
+
+	require.True(t, u.CanLogIn())
+
+	return u
+}
+
+// setAccessState saves the login flag and provider of the state to a freshly loaded copy of the account, without
+// the session revocation that the user form and the CLI add.
+func setAccessState(t *testing.T, uid string, canLogin bool, provider authn.ProviderType) {
+	t.Helper()
+
+	m := entity.FindUserByUID(uid)
+	require.NotNil(t, m)
+	m.CanLogin = canLogin
+	m.SetProvider(provider)
+	require.NoError(t, m.Save())
+}
+
+// newAccessTestClient registers a client bound to the account and returns it with its secret.
+func newAccessTestClient(t *testing.T, u *entity.User, scope string) (*entity.Client, string) {
+	t.Helper()
+
+	client, secret := newTokenTestClient(t, scope)
+	require.NoError(t, client.SetUser(u).Save())
+
+	return client, secret
+}
+
+// accessTestLogin signs in with the password of the account and returns the status and access token.
+func accessTestLogin(app *gin.Engine, u *entity.User) (int, string) {
+	r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", form.AsJson(form.Login{
+		Username: u.UserName,
+		Password: accessTestPassword,
+	}))
+
+	return r.Code, gjson.Get(r.Body.String(), "access_token").String()
+}
+
+// accessTestAppToken connects an app to the account of the session and returns its access token.
+func accessTestAppToken(t *testing.T, app *gin.Engine, conf *config.Config, client *entity.Client, authToken string) string {
+	t.Helper()
+
+	id := authorizeRequestID(t, app, testAuthorizeQuery(conf, client.ClientUID))
+	code := approveRequest(t, app, id, authToken)
+
+	r := postTokenForm(app, "/api/v1/oauth/token", codeTokenForm(client.ClientUID, code), "", "")
+	require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+
+	return gjson.Get(r.Body.String(), "access_token").String()
+}
+
+// TestAuthAny_AccountAccessStates records which credentials of a local account work with login disabled and
+// with provider none, and that each works again once the account is local.
+func TestAuthAny_AccountAccessStates(t *testing.T) {
+	app, router, conf, appClient := prepareAppTokenTest(t)
+	CreateSession(router)
+
+	u := newAccessTestUser(t, acl.RoleAdmin.String())
+
+	loginStatus, loginToken := accessTestLogin(app, u)
+	require.Equal(t, http.StatusOK, loginStatus)
+	require.NotEmpty(t, loginToken)
+
+	appPassword, err := entity.AddClientSession("REST App", 3600, "photos", authn.GrantPassword, u)
+	require.NoError(t, err)
+	require.True(t, appPassword.IsApplication())
+
+	cliToken, err := entity.AddClientSession("CLI Token", 3600, "*", authn.GrantCLI, u)
+	require.NoError(t, err)
+	require.True(t, cliToken.IsApplication())
+
+	client, secret := newAccessTestClient(t, u, "photos")
+	r := clientTokenRequest(app, client.ClientUID, secret)
+	require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+	clientToken := gjson.Get(r.Body.String(), "access_token").String()
+
+	appToken := accessTestAppToken(t, app, conf, appClient, loginToken)
+
+	photos := func(token string) int {
+		return AuthenticatedRequest(app, http.MethodGet, "/api/v1/photos?count=1", token).Code
+	}
+
+	cases := []struct {
+		name    string
+		request func() int
+		want    [4]int
+	}{
+		{"LoginSession", func() int { return photos(loginToken) }, [4]int{200, 401, 401, 200}},
+		{"PasswordLogin", func() int { code, _ := accessTestLogin(app, u); return code }, [4]int{200, 401, 401, 200}},
+		{"AppPassword", func() int { return photos(appPassword.AuthToken()) }, [4]int{200, 403, 403, 200}},
+		{"CliToken", func() int { return photos(cliToken.AuthToken()) }, [4]int{200, 403, 403, 200}},
+		{"ClientToken", func() int { return photos(clientToken) }, [4]int{200, 200, 403, 200}},
+		{"ClientTokenRequest", func() int { return clientTokenRequest(app, client.ClientUID, secret).Code }, [4]int{200, 200, 401, 200}},
+		{"AppToken", func() int { return mcpPost(app, accessTestMcpInit, appToken, "").Code }, [4]int{200, 401, 401, 200}},
+	}
+
+	for i, state := range accessStates {
+		setAccessState(t, u.UserUID, state.canLogin, state.provider)
+
+		for _, tc := range cases {
+			assert.Equal(t, tc.want[i], tc.request(), "%s: %s", state.name, tc.name)
+		}
+	}
+}

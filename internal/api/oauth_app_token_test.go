@@ -37,7 +37,13 @@ func approvedCode(t *testing.T, app *gin.Engine, router *gin.RouterGroup, conf *
 	t.Helper()
 
 	id := authorizeRequestID(t, app, testAuthorizeQuery(conf, client.ClientUID))
-	authToken := AuthenticateAdmin(app, router)
+
+	return approveRequest(t, app, id, AuthenticateAdmin(app, router))
+}
+
+// approveRequest approves the pending authorization request with the session and returns the authorization code.
+func approveRequest(t *testing.T, app *gin.Engine, id, authToken string) string {
+	t.Helper()
 
 	r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/oauth/consent/approve", `{"request":"`+id+`","scopes":["mcp"]}`, authToken)
 	require.Equal(t, http.StatusOK, r.Code, r.Body.String())
