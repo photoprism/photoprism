@@ -13,6 +13,7 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/dsn"
+	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/time/unix"
 )
 
@@ -159,6 +160,55 @@ func TestUsersModCommand(t *testing.T) {
 			assert.Equal(t, provider, saved.AuthProvider)
 			assert.Equal(t, "Changed", saved.DisplayName)
 		}
+	})
+	t.Run("TwoFactor", func(t *testing.T) {
+		// newTwoFactorUser adds an account with an activated passcode and returns it.
+		newTwoFactorUser := func(t *testing.T, name string) *entity.User {
+			_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", name})
+			require.NoError(t, err)
+			deleteUserAfterTest(t, name)
+
+			m := entity.FindUserByName(name)
+			require.NotNil(t, m)
+			t.Cleanup(func() { entity.UnscopedDb().Delete(&entity.Passcode{}, "uid = ?", m.UserUID) })
+
+			passcode, err := entity.NewPasscode(m.UserUID, "otpauth://totp/PhotoPrism:"+name+"?secret=JBSWY3DPEHPK3PXP&issuer=PhotoPrism", rnd.RecoveryCode())
+			require.NoError(t, err)
+			passcode.VerifiedAt = entity.TimeStamp()
+			require.NoError(t, passcode.Create())
+			_, err = m.ActivatePasscode()
+			require.NoError(t, err)
+
+			return m
+		}
+
+		mod := func(t *testing.T, args ...string) {
+			_, err := RunWithTestContext(UsersModCommand, append([]string{"mod"}, args...))
+			require.NoError(t, err)
+		}
+
+		t.Run("BackOnAfterProviderNone", func(t *testing.T) {
+			m := newTwoFactorUser(t, "mod-twofa-back")
+			mod(t, "--auth=none", m.UserName)
+			assert.NotEqual(t, authn.Method2FA, entity.FindUserByName(m.UserName).Method())
+			mod(t, "--auth=local", m.UserName)
+			assert.Equal(t, authn.Method2FA, entity.FindUserByName(m.UserName).Method())
+		})
+		t.Run("DisabledStaysOffAfterProviderNone", func(t *testing.T) {
+			m := newTwoFactorUser(t, "mod-twofa-off")
+			mod(t, "--disable-2fa", m.UserName)
+			assert.Nil(t, entity.FindUserByName(m.UserName).Passcode(authn.KeyTOTP))
+			mod(t, "--auth=none", m.UserName)
+			mod(t, "--auth=local", m.UserName)
+			assert.NotEqual(t, authn.Method2FA, entity.FindUserByName(m.UserName).Method())
+		})
+		t.Run("DisabledTogetherWithProviderNone", func(t *testing.T) {
+			m := newTwoFactorUser(t, "mod-twofa-none")
+			mod(t, "--auth=none", "--disable-2fa", m.UserName)
+			assert.Nil(t, entity.FindUserByName(m.UserName).Passcode(authn.KeyTOTP))
+			mod(t, "--auth=local", m.UserName)
+			assert.NotEqual(t, authn.Method2FA, entity.FindUserByName(m.UserName).Method())
+		})
 	})
 	t.Run("RevokeSessionsAfterPasswordChange", func(t *testing.T) {
 		// A new password ends the account's login sessions and keeps its app passwords.

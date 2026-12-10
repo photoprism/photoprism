@@ -14,6 +14,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/authn"
+	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -190,6 +191,54 @@ func TestAuthAny_ProviderKeptAsStored(t *testing.T) {
 			assert.Equal(t, http.StatusOK, AuthenticatedRequest(app, http.MethodGet, "/api/v1/photos?count=1", gjson.Get(r.Body.String(), "access_token").String()).Code)
 
 			assert.Equal(t, provider, entity.FindUserByUID(u.UserUID).AuthProvider)
+		})
+	}
+}
+
+// TestCreateSession_TwoFactorAfterReactivation records that an account with an activated passcode needs it again to
+// sign in once its provider returns to one with passcodes.
+func TestCreateSession_TwoFactorAfterReactivation(t *testing.T) {
+	app, router, conf := NewApiTest()
+	conf.SetAuthMode(config.AuthModePasswd)
+	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+	CreateSession(router)
+
+	login := func(u *entity.User, code string) (int, string) {
+		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", form.AsJson(form.Login{Username: u.UserName, Password: accessTestPassword, Code: code}))
+		return r.Code, gjson.Get(r.Body.String(), "message").String()
+	}
+
+	for _, tc := range []struct {
+		name string
+		via  authn.ProviderType
+	}{{"None", authn.ProviderNone}, {"Unknown", "off"}, {"Oidc", authn.ProviderOIDC}} {
+		t.Run(tc.name, func(t *testing.T) {
+			u := newAccessTestUser(t, acl.RoleAdmin.String())
+			t.Cleanup(func() { entity.UnscopedDb().Unscoped().Delete(&entity.Passcode{}, "uid = ?", u.UserUID) })
+
+			passcode, err := entity.NewPasscode(u.UserUID, "otpauth://totp/PhotoPrism:"+u.UserName+"?secret=JBSWY3DPEHPK3PXP&issuer=PhotoPrism", rnd.RecoveryCode())
+			require.NoError(t, err)
+			passcode.VerifiedAt = entity.TimeStamp()
+			require.NoError(t, passcode.Create())
+			_, err = entity.FindUserByUID(u.UserUID).ActivatePasscode()
+			require.NoError(t, err)
+
+			code, message := login(u, "")
+			require.Equal(t, http.StatusUnauthorized, code)
+			require.Equal(t, i18n.Msg(i18n.ErrPasscodeRequired), message)
+
+			setAccessState(t, u.UserUID, true, tc.via)
+			setAccessState(t, u.UserUID, true, authn.ProviderLocal)
+			require.Equal(t, authn.Method2FA, entity.FindUserByUID(u.UserUID).Method())
+
+			code, message = login(u, "")
+			assert.Equal(t, http.StatusUnauthorized, code)
+			assert.Equal(t, i18n.Msg(i18n.ErrPasscodeRequired), message)
+
+			valid, err := passcode.GenerateCode()
+			require.NoError(t, err)
+			code, _ = login(u, valid)
+			assert.Equal(t, http.StatusOK, code)
 		})
 	}
 }

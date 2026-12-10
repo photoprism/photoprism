@@ -111,8 +111,9 @@ func (m *User) SetValuesFromCli(ctx *cli.Context) error {
 	}
 
 	// Disable two-factor authentication.
-	if ctx.IsSet("disable-2fa") && m.Method().Is(authn.Method2FA) {
+	if ctx.IsSet("disable-2fa") && (m.Method().Is(authn.Method2FA) || m.hasActivatedPasscode()) {
 		m.SetMethod(authn.MethodDefault)
+		m.dropPasscode = true
 		privilegeLevelChange = true
 	}
 
