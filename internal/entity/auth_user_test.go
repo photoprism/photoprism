@@ -3780,7 +3780,97 @@ func TestUser_SetValuesFromCliAuthID(t *testing.T) {
 	assert.Equal(t, authn.ProviderNone.String(), holder().AuthProvider)
 }
 
+func TestUser_SetValuesFromCliProvider(t *testing.T) {
+	const authId = "usersmod-provider-4f1a"
 
+	t.Cleanup(func() {
+		deleteTestUser(t, FindUserByName("usersmod-oidc"))
+		deleteTestUser(t, FindUserByName("usersmod-released"))
+	})
+
+	require.NoError(t, AddUser(form.User{UserName: "usersmod-oidc", UserRole: acl.RoleAdmin.String(),
+		AuthProvider: authn.ProviderOIDC.String(), AuthID: authId, Password: "usersmod-password"}))
+	require.NoError(t, AddUser(form.User{UserName: "usersmod-released", UserRole: acl.RoleAdmin.String(),
+		AuthProvider: authn.ProviderNone.String(), AuthID: authId, Password: "usersmod-password"}))
+
+	holder := FindUserByName("usersmod-oidc")
+	require.NotNil(t, holder)
+
+	modContext := func(args ...string) *cli.Context {
+		set := flag.NewFlagSet("users mod", flag.ContinueOnError)
+		_ = set.String("auth", "", "")
+		_ = set.String("auth-id", "", "")
+		_ = set.String("auth-issuer", "", "")
+		require.NoError(t, set.Parse(args))
+		return cli.NewContext(cli.NewApp(), set, nil)
+	}
+
+	released := func() *User {
+		u := FindUserByName("usersmod-released")
+		require.NotNil(t, u)
+		require.Equal(t, authId, u.AuthID)
+		return u
+	}
+
+	// The provider change is refused while another account holds the auth id, and names that account.
+	err := released().SetValuesFromCli(modContext("--auth", "oidc"))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "'usersmod-oidc'")
+	assert.Contains(t, err.Error(), holder.UserUID)
+	assert.Equal(t, authn.ProviderOIDC.String(), FindUserByName("usersmod-oidc").AuthProvider)
+
+	// An issuer change while the account holds the provider is refused as well.
+	oidc := released()
+	oidc.AuthProvider = authn.ProviderOIDC.String()
+	assert.Error(t, oidc.SetValuesFromCli(modContext("--auth-issuer", "https://issuer.example.com")))
+
+	// Other providers and the auth-id flag, which detaches the id once the account is saved, are not refused.
+	assert.NoError(t, released().SetValuesFromCli(modContext("--auth", "local")))
+	assert.NoError(t, released().SetValuesFromCli(modContext("--auth", "oidc", "--auth-id", authId)))
+
+	// Without another holder, the provider change is accepted.
+	require.NoError(t, UnscopedDb().Model(&User{}).Where("user_uid = ?", holder.UserUID).
+		Updates(Values{"auth_provider": authn.ProviderNone, "auth_id": ""}).Error)
+	assert.NoError(t, released().SetValuesFromCli(modContext("--auth", "oidc")))
+}
+
+func TestUser_AuthIDHolder(t *testing.T) {
+	const authId = "authid-holder-subject-2b7d"
+
+	t.Cleanup(func() { deleteTestUser(t, FindUserByName("authid-holder")) })
+	require.NoError(t, AddUser(form.User{UserName: "authid-holder", UserRole: acl.RoleAdmin.String(),
+		AuthProvider: authn.ProviderOIDC.String(), AuthID: authId}))
+	holder := FindUserByName("authid-holder")
+	require.NotNil(t, holder)
+
+	t.Run("Found", func(t *testing.T) {
+		m := &User{UserUID: "urqdrfb72479n0a1", AuthProvider: authn.ProviderOIDC.String(), AuthID: authId}
+		found, err := m.authIDHolder()
+		require.NoError(t, err)
+		require.NotNil(t, found)
+		assert.Equal(t, holder.UserUID, found.UserUID)
+	})
+	t.Run("Self", func(t *testing.T) {
+		found, err := holder.authIDHolder()
+		require.NoError(t, err)
+		assert.Nil(t, found)
+	})
+	t.Run("ProviderNone", func(t *testing.T) {
+		m := &User{UserUID: "urqdrfb72479n0a2", AuthProvider: authn.ProviderNone.String(), AuthID: authId}
+		found, err := m.authIDHolder()
+		require.NoError(t, err)
+		assert.Nil(t, found)
+	})
+	t.Run("NoAuthID", func(t *testing.T) {
+		found, err := (&User{UserUID: "urqdrfb72479n0a3", AuthProvider: authn.ProviderOIDC.String()}).authIDHolder()
+		require.NoError(t, err)
+		assert.Nil(t, found)
+
+		found, err = (*User)(nil).authIDHolder()
+		require.NoError(t, err)
+		assert.Nil(t, found)
+	})
+}
 
 // authIDTestContext returns a CLI context with the auth-id flag set to the arguments.
 func authIDTestContext(t *testing.T, args ...string) *cli.Context {

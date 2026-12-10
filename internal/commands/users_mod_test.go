@@ -10,6 +10,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/time/unix"
@@ -67,6 +68,21 @@ func TestUsersModCommand(t *testing.T) {
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "super admin must not have role none")
 		assert.False(t, entity.FindUserByName("mod-none").SuperAdmin)
+	})
+	t.Run("AuthHeldByOtherAccount", func(t *testing.T) {
+		// A provider change is refused while another account holds the auth id.
+		const authId = "mod-held-subject-91c3"
+		require.NoError(t, entity.AddUser(form.User{UserName: "mod-held-oidc", UserRole: "admin", AuthProvider: "oidc", AuthID: authId}))
+		deleteUserAfterTest(t, "mod-held-oidc")
+		require.NoError(t, entity.AddUser(form.User{UserName: "mod-held-none", UserRole: "admin", AuthProvider: "none", AuthID: authId}))
+		deleteUserAfterTest(t, "mod-held-none")
+
+		_, err := RunWithTestContext(UsersModCommand, []string{"mod", "--auth=oidc", "mod-held-none"})
+
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "'mod-held-oidc'")
+		assert.Equal(t, "none", entity.FindUserByName("mod-held-none").AuthProvider)
+		assert.Equal(t, "oidc", entity.FindUserByName("mod-held-oidc").AuthProvider)
 	})
 	t.Run("RevokeSessionsAfterSave", func(t *testing.T) {
 		// A privilege level change ends the account's login sessions and keeps its app passwords.
