@@ -9,6 +9,7 @@ import Util from "common/util";
 import Axios from "axios";
 import $api from "common/api";
 import { customDark, customLight } from "../../../helpers/themes";
+import { setViewportWidth } from "../../../helpers/viewport";
 
 const thumbs = [
   { size: "fit_720", usage: "SD TV, Mobile", w: 720, h: 720 },
@@ -90,8 +91,7 @@ describe("photo export dialog", () => {
   });
   it("keeps mobile fullscreen with a top close control and full-width primary action", async () => {
     await open();
-    window.innerWidth = 375;
-    wrapper.vm.$vuetify.display.update();
+    setViewportWidth(wrapper.vm.$vuetify.display, 375);
     await flushPromises();
     expect(wrapper.findComponent({ name: "ExportDialogStub" }).props("fullscreen")).toBe(true);
     expect(wrapper.find(".action-cancel").exists()).toBe(false);

@@ -1,21 +1,15 @@
-import { describe, it, expect, vi, afterEach, beforeEach, onTestFinished } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { shallowMount, config as VTUConfig } from "@vue/test-utils";
 import PNavigation from "component/navigation.vue";
 import { buildNamespace } from "common/storage";
 import clientConfig from "../config";
+import { setViewportWidth } from "../helpers/viewport";
 
 const navigationModeKey = `${buildNamespace(clientConfig.storageNamespace)}navigation.mode`;
 
 // setDisplayWidth resizes the window for one test, since the Vuetify display breakpoints are read-only.
 function setDisplayWidth(wrapper, width) {
-  const display = wrapper.vm.$vuetify.display;
-  const previous = window.innerWidth;
-  onTestFinished(() => {
-    window.innerWidth = previous;
-    display.update();
-  });
-  window.innerWidth = width;
-  display.update();
+  setViewportWidth(wrapper.vm.$vuetify.display, width);
 }
 
 function mountNavigation({
