@@ -13,6 +13,7 @@
   >
     <template #append>
       <v-btn
+        ref="direction"
         :icon="arrowIcon"
         :aria-label="directionLabel"
         :title="directionLabel"
@@ -21,6 +22,7 @@
         variant="plain"
         density="comfortable"
         class="action-sort-direction"
+        @keydown.enter.space.stop
         @click="toggleDirection"
       ></v-btn>
     </template>
@@ -39,6 +41,10 @@ export default {
     disabled: { type: Boolean, default: false },
   },
   emits: ["update:modelValue"],
+  // data tracks whether the direction button should get focus back once the form is enabled again.
+  data() {
+    return { restoreFocus: false };
+  },
   computed: {
     // key returns the option key of the current order.
     key() {
@@ -70,6 +76,19 @@ export default {
       return sortLabel(formatOrder(this.key, !this.reversed), item);
     },
   },
+  watch: {
+    // disabled returns focus to the direction button after a form disabled it while saving the change.
+    disabled(value) {
+      if (!value && this.restoreFocus) {
+        this.restoreFocus = false;
+        this.$nextTick(() => {
+          if (document.activeElement === document.body) {
+            this.$refs.direction?.$el?.focus();
+          }
+        });
+      }
+    },
+  },
   methods: {
     // chooseKey selects an option in the order it describes.
     chooseKey(key) {
@@ -78,7 +97,14 @@ export default {
     // toggleDirection switches the current option to its other direction.
     toggleDirection() {
       if (!this.disabled && this.directional) {
+        this.restoreFocus = true;
         this.emitOrder(formatOrder(this.key, !this.reversed));
+        // Only a form that disables its fields right away while saving needs the focus back.
+        this.$nextTick(() => {
+          if (!this.disabled) {
+            this.restoreFocus = false;
+          }
+        });
       }
     },
     // emitOrder emits a changed order string.
