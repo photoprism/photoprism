@@ -369,8 +369,8 @@ func checkUserPasscodePassword(c *gin.Context, user *entity.User, password strin
 		passcodeRequired := method == authn.Method2FA && errors.Is(authErr, authn.ErrPasscodeRequired)
 
 		switch {
-		case authErr != nil && !passcodeRequired && authErr.Error() == i18n.Error(i18n.ErrInvalidCredentials).Error():
-			// Report the generic refusal of a sign-in check, which also covers a directory that cannot be reached.
+		case authErr != nil && !passcodeRequired && errors.Is(authErr, authn.ErrInvalidCredentials):
+			// Report the generic refusal of a sign-in check, also when wrapped, which covers an unreachable directory too.
 			return code, msg, authn.ErrInvalidCredentials
 		case authErr != nil && !passcodeRequired:
 			// Abort if authentication has failed otherwise.

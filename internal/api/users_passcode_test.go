@@ -376,7 +376,7 @@ func TestCheckUserPasscodePassword(t *testing.T) {
 	})
 	t.Run("RefusedSignInCheck", func(t *testing.T) {
 		// The generic refusal of entity.Auth, e.g. for a wrong password of a default or LDAP account.
-		stubAuth(t, user, authn.MethodUndefined, i18n.Error(i18n.ErrInvalidCredentials))
+		stubAuth(t, user, authn.MethodUndefined, authn.ErrInvalidCredentials)
 		code, _, err := checkUserPasscodePassword(c, user, "wrong")
 		assert.ErrorIs(t, err, authn.ErrInvalidCredentials)
 		assert.Equal(t, http.StatusForbidden, code)
@@ -436,7 +436,7 @@ func TestConfirmUserPasscodePassword(t *testing.T) {
 		assert.Empty(t, auditLines)
 	})
 	t.Run("WrongPassword", func(t *testing.T) {
-		ok, code, lines, _ := confirm(t, i18n.Error(i18n.ErrInvalidCredentials), false)
+		ok, code, lines, _ := confirm(t, authn.ErrInvalidCredentials, false)
 		assert.False(t, ok)
 		assert.Equal(t, http.StatusForbidden, code)
 		require.Len(t, lines, 1)

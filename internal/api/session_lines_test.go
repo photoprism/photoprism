@@ -166,7 +166,7 @@ func TestSessionLines(t *testing.T) {
 		app.ServeHTTP(w, req)
 
 		assert.Equal(t, http.StatusUnauthorized, w.Code)
-		hasLine(t, lines(), "warning", " › confirm password as 'alice' › Invalid credentials")
+		hasLine(t, lines(), "warning", " › confirm password as 'alice' › invalid credentials")
 		assert.NotContains(t, lines()[0], "wrong-password-value")
 	})
 	t.Run("ConfirmPasswordChange", func(t *testing.T) {

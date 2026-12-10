@@ -102,7 +102,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 			s.Status = http.StatusUnauthorized
 		}
 
-		return provider, method, i18n.Error(i18n.ErrInvalidCredentials)
+		return provider, method, authn.ErrInvalidCredentials
 	}
 
 	// Login allowed?
@@ -116,7 +116,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 			s.Status = http.StatusUnauthorized
 		}
 
-		return provider, method, i18n.Error(i18n.ErrInvalidCredentials)
+		return provider, method, authn.ErrInvalidCredentials
 	}
 
 	// Authentication with personal access token if a valid secret has been provided as password.
@@ -133,7 +133,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 				s.Status = http.StatusUnauthorized
 			}
 
-			return provider, method, i18n.Error(i18n.ErrInvalidCredentials)
+			return provider, method, authn.ErrInvalidCredentials
 		} else if insufficientScope := authSess.InsufficientScope(acl.ResourceSessions, acl.Permissions{acl.ActionCreate}); insufficientScope || !authSess.IsClient() {
 			var message string
 			if insufficientScope {
@@ -149,7 +149,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 				s.Status = http.StatusUnauthorized
 			}
 
-			return provider, method, i18n.Error(i18n.ErrInvalidCredentials)
+			return provider, method, authn.ErrInvalidCredentials
 		} else {
 			provider = authn.ProviderApplication
 			method = authn.MethodSession
@@ -193,7 +193,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 			s.Status = http.StatusUnauthorized
 		}
 
-		return provider, method, i18n.Error(i18n.ErrInvalidCredentials)
+		return provider, method, authn.ErrInvalidCredentials
 	}
 
 	// Check password.
@@ -207,7 +207,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 			s.Status = http.StatusUnauthorized
 		}
 
-		return provider, method, i18n.Error(i18n.ErrInvalidCredentials)
+		return provider, method, authn.ErrInvalidCredentials
 	}
 
 	provider = authn.ProviderLocal
