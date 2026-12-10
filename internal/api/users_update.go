@@ -20,6 +20,9 @@ import (
 // UserAccessEndedHandler is called after UpdateUser saved an account that could sign in before and cannot now.
 var UserAccessEndedHandler func(c *gin.Context, m *entity.User)
 
+// UserAccessRestoredHandler is called after UpdateUser saved an account that could not sign in before and can now.
+var UserAccessRestoredHandler func(c *gin.Context, m *entity.User)
+
 // UpdateUser updates profile information for the specified user.
 //
 //	@Summary	update user profile information
@@ -197,9 +200,15 @@ func UpdateUser(router *gin.RouterGroup) {
 				english.Plural(revoked, "session", "sessions"))
 		}
 
-		// Notify the handler, if any, when the account can no longer sign in.
-		if handler := UserAccessEndedHandler; handler != nil && couldLogIn && !m.CanLogIn() {
-			handler(c, m)
+		// Notify the handlers, if any, when the account can no longer sign in, or can sign in again.
+		if canLogIn := m.CanLogIn(); couldLogIn && !canLogIn {
+			if handler := UserAccessEndedHandler; handler != nil {
+				handler(c, m)
+			}
+		} else if !couldLogIn && canLogIn {
+			if handler := UserAccessRestoredHandler; handler != nil {
+				handler(c, m)
+			}
 		}
 
 		// Refresh role-dependent usage and client configuration after an admin update.
