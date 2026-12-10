@@ -1210,7 +1210,7 @@ func TestConfig_Propagate_AlbumOrders(t *testing.T) {
 	c.Settings().Albums.Order.State = "-asc"
 	c.Propagate()
 
-	assert.Equal(t, "newest-asc", entity.DefaultOrderAlbum)
+	assert.Equal(t, "newest-desc", entity.DefaultOrderAlbum)
 	assert.Equal(t, "title", entity.DefaultOrderMoment)
 	assert.Equal(t, state, entity.DefaultOrderState)
 	assert.Equal(t, "oldest", c.Settings().Albums.Order.Album)

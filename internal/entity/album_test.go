@@ -270,11 +270,11 @@ func TestNewUserAlbum(t *testing.T) {
 		album := NewUserAlbum("Christmas 2024", AlbumManual, "", "uqxqg7i1kperxvu7")
 		assert.Equal(t, "Christmas 2024", album.AlbumTitle)
 		assert.Equal(t, "christmas-2024", album.AlbumSlug)
-		assert.Equal(t, "newest-asc", album.AlbumOrder)
+		assert.Equal(t, "newest-desc", album.AlbumOrder)
 	})
 	t.Run("CanonicalOrder", func(t *testing.T) {
 		assert.Equal(t, "title-desc", NewUserAlbum("Order", AlbumManual, "Title-DESC", "").AlbumOrder)
-		assert.Equal(t, "newest-asc", NewUserAlbum("Order", AlbumManual, "oldest", "").AlbumOrder)
+		assert.Equal(t, "newest-desc", NewUserAlbum("Order", AlbumManual, "oldest", "").AlbumOrder)
 	})
 }
 
@@ -301,7 +301,7 @@ func TestNewMomentsAlbum(t *testing.T) {
 		assert.Equal(t, "Dogs", album.AlbumTitle)
 		assert.Equal(t, "dogs", album.AlbumSlug)
 		assert.Equal(t, AlbumMoment, album.AlbumType)
-		assert.Equal(t, "newest-asc", album.AlbumOrder)
+		assert.Equal(t, "newest-desc", album.AlbumOrder)
 		assert.Equal(t, "label:dog", album.AlbumFilter)
 	})
 	t.Run("TitleEmpty", func(t *testing.T) {
@@ -333,7 +333,7 @@ func TestNewMonthAlbum(t *testing.T) {
 		assert.Equal(t, "Dogs", album.AlbumTitle)
 		assert.Equal(t, "dogs", album.AlbumSlug)
 		assert.Equal(t, AlbumMonth, album.AlbumType)
-		assert.Equal(t, "newest-asc", album.AlbumOrder)
+		assert.Equal(t, "newest-desc", album.AlbumOrder)
 		assert.Equal(t, "public:true year:2020 month:7", album.AlbumFilter)
 		assert.Equal(t, 7, album.AlbumMonth)
 		assert.Equal(t, 2020, album.AlbumYear)
@@ -1800,9 +1800,9 @@ func TestFindAlbum_TitleLiteral(t *testing.T) {
 func TestAlbum_normalizeOrder(t *testing.T) {
 	for in, out := range map[string]string{
 		"":                      "",
-		"oldest":                "newest-asc",
+		"oldest":                "newest-desc",
 		"newest":                "newest",
-		"newest-desc":           "newest",
+		"newest-asc":            "newest",
 		"name_reverse":          "name-desc",
 		"title-desc":            "title-desc",
 		"Added":                 "added",
@@ -1825,7 +1825,7 @@ func TestAlbum_SaveFormOrder(t *testing.T) {
 
 	found := FindAlbum(Album{AlbumUID: album.AlbumUID})
 	require.NotNil(t, found)
-	assert.Equal(t, "newest-asc", found.AlbumOrder)
+	assert.Equal(t, "newest-desc", found.AlbumOrder)
 
 	t.Run("UnchangedLegacyOrder", func(t *testing.T) {
 		require.NoError(t, UnscopedDb().Model(found).UpdateColumn("album_order", "name_reverse").Error)

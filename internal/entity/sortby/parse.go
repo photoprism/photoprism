@@ -10,38 +10,32 @@ const (
 	SuffixDesc = "desc"
 )
 
-// NewestAsc is the canonical form of the oldest-first order.
-const NewestAsc = "newest-asc"
+// NewestDesc is the canonical form of the oldest-first order.
+const NewestDesc = "newest-desc"
 
 // MaxLength is the size in bytes of the columns that store a sort order.
 const MaxLength = 32
 
-// descKeys lists the keys whose natural order is descending, e.g. newest or largest first.
+// descKeys lists the keys whose value sorts descending by default, i.e. largest, longest or favorites first.
+// The suffix names the direction of the key's value: age for newest, added and edited, so their default
+// "asc" lists the most recent first.
 var descKeys = map[string]bool{
-	Relevance: true,
 	Duration:  true,
 	Size:      true,
 	Count:     true,
-	Newest:    true,
-	Moment:    true,
-	Added:     true,
-	Imported:  true,
-	Archived:  true,
-	Edited:    true,
-	Updated:   true,
-	UpdatedAt: true,
 	Favorites: true,
 }
 
 // fixedKeys lists the keys without a direction.
 var fixedKeys = map[string]bool{
-	Default: true,
-	Random:  true,
+	Default:   true,
+	Random:    true,
+	Relevance: true,
 }
 
 // aliasKeys maps legacy keys to the key and the explicit suffix they stand for.
 var aliasKeys = map[string][2]string{
-	Oldest:      {Newest, SuffixAsc},
+	Oldest:      {Newest, SuffixDesc},
 	NameReverse: {Name, SuffixDesc},
 }
 
@@ -85,14 +79,15 @@ func NaturalSuffix(key string) string {
 	return SuffixAsc
 }
 
-// Resolve returns the key of a sort order string and whether it sorts against its natural direction.
-// The legacy reverse flag applies only to a string without an explicit suffix.
+// Resolve returns the key of a sort order string and whether it sorts against the key's default direction.
+// The legacy reverse flag applies only to a string without an explicit suffix and a key with a direction.
 func Resolve(s string, reverse bool) (key string, reversed bool) {
 	k, suffix, alias := parse(s)
 
 	switch {
 	case fixedKeys[k]:
-		return k, reverse
+		// Only the empty default order, which sorts by creation, keeps the legacy reverse flag.
+		return k, k == Default && reverse
 	case alias:
 		return k, (suffix != NaturalSuffix(k)) != reverse
 	case suffix == "":
@@ -114,7 +109,7 @@ func Normalize(s string) string {
 }
 
 // Canonical returns the stored form of a sort order: the bare key for its natural direction and the
-// key with the opposite suffix for the reverse, e.g. "newest" for "newest-desc" and "newest-asc" for "oldest".
+// key with the opposite suffix for the reverse, e.g. "newest" for "newest-asc" and "newest-desc" for "oldest".
 func Canonical(s string, reverse bool) string {
 	key, reversed := Resolve(s, reverse)
 	natural := NaturalSuffix(key)

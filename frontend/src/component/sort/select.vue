@@ -44,7 +44,7 @@
 import { canonicalOrder, formatOrder, naturalSuffix, orderKey, photoOptions, sortArrowIcon, sortLabel, sortReversed } from "common/sort";
 import PSortList from "component/sort/list.vue";
 
-// PSortSelect picks a sort option and its direction in forms, with one order string such as "newest-asc" as v-model.
+// PSortSelect picks a sort option and its direction in forms, with one order string such as "newest-desc" as v-model.
 export default {
   name: "PSortSelect",
   components: { PSortList },

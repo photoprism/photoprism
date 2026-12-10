@@ -11,7 +11,7 @@ function mountMenu(props = {}, hoverSettings = reactive({ enabled: false })) {
   const wrapper = mount(PSortMenu, {
     attachTo: document.body,
     global: { mocks: { $util: { shouldOpenOnHover: () => hoverSettings.enabled } } },
-    props: { options: photoOptions("browse"), modelValue: "newest-desc", ...props },
+    props: { options: photoOptions("browse"), modelValue: "newest-asc", ...props },
   });
   wrappers.push(wrapper);
   return wrapper;
@@ -80,7 +80,7 @@ describe("sort menu", () => {
     expect(row).not.toBeNull();
     row.click();
     await flushPromises();
-    expect(wrapper.emitted("update:modelValue")).toEqual([["newest-asc"]]);
+    expect(wrapper.emitted("update:modelValue")).toEqual([["newest-desc"]]);
     expect(wrapper.vm.open).toBe(false);
   });
   it("uses arrow buttons without also toggling the containing row", async () => {
@@ -99,10 +99,17 @@ describe("sort menu", () => {
     wrapper.vm.choose(wrapper.vm.options.find((item) => item.value === "added"), false);
     expect(wrapper.emitted("update:modelValue")).toBeUndefined();
     wrapper.vm.choose(wrapper.vm.options.find((item) => item.value === "added"));
-    expect(wrapper.emitted("update:modelValue")).toEqual([["added-asc"]]);
+    expect(wrapper.emitted("update:modelValue")).toEqual([["added-desc"]]);
+  });
+  it("shows no arrow for an active option without a direction", () => {
+    const wrapper = mountMenu({ modelValue: "relevance" });
+    const button = wrapper.get("button.action-sort");
+    expect(button.find(".mdi-arrow-down").exists()).toBe(false);
+    expect(button.find(".mdi-arrow-up").exists()).toBe(false);
+    expect(button.attributes("aria-label")).toBe("Sort Order: Most Relevant");
   });
   it("does not emit for an explicit natural suffix of the active direction", () => {
-    const wrapper = mountMenu({ modelValue: "added-desc" });
+    const wrapper = mountMenu({ modelValue: "added-asc" });
     wrapper.vm.choose(wrapper.vm.options.find((item) => item.value === "added"), false);
     expect(wrapper.emitted("update:modelValue")).toBeUndefined();
   });
@@ -136,7 +143,7 @@ describe("sort menu", () => {
     expect(wrapper.get(".action-sort").attributes("aria-label")).toBe("Sort Order: Newest ↑");
   });
   it("exposes row actions and their selected state to assistive technology", async () => {
-    const wrapper = mountMenu({ modelValue: "added-desc" });
+    const wrapper = mountMenu({ modelValue: "added-asc" });
     await wrapper.get(".action-sort").trigger("click");
     await flushPromises();
     const row = document.querySelector('.v-list-item[data-sort="added"]');

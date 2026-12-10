@@ -20,22 +20,22 @@ type orderPair struct {
 
 // photoOrderPairs covers the direction suffixes, the legacy aliases and the reverse flag.
 var photoOrderPairs = []orderPair{
-	{"newest", false, "newest-desc", false},
-	{"newest", true, "newest-asc", false},
-	{"oldest", false, "newest-asc", false},
-	{"oldest", true, "newest-desc", false},
-	{"newest-desc", true, "newest", false},
-	{"newest-asc", true, "oldest", false},
-	{"added", false, "added-desc", false},
-	{"added", true, "added-asc", false},
+	{"newest", false, "newest-asc", false},
+	{"newest", true, "newest-desc", false},
+	{"oldest", false, "newest-desc", false},
+	{"oldest", true, "newest-asc", false},
+	{"newest-asc", true, "newest", false},
+	{"newest-desc", true, "oldest", false},
+	{"added", false, "added-asc", false},
+	{"added", true, "added-desc", false},
 	{"title", false, "title-asc", false},
 	{"title", true, "title-desc", false},
 	{"name", true, "name-desc", false},
 	{"size", true, "size-asc", false},
 	{"duration", false, "duration-desc", false},
-	{"edited", true, "edited-asc", false},
-	{"relevance", true, "relevance-asc", false},
-	{"", false, "added-desc", false},
+	{"edited", true, "edited-desc", false},
+	{"relevance", true, "relevance", false},
+	{"", false, "added-asc", false},
 }
 
 func TestPhotos_OrderSuffix(t *testing.T) {
@@ -56,7 +56,7 @@ func TestPhotos_OrderSuffix(t *testing.T) {
 		}
 	})
 	t.Run("DirectionsDiffer", func(t *testing.T) {
-		assert.NotEqual(t, searchPhotoOrder(t, "newest-desc", false, false), searchPhotoOrder(t, "newest-asc", false, false))
+		assert.NotEqual(t, searchPhotoOrder(t, "newest-asc", false, false), searchPhotoOrder(t, "newest-desc", false, false))
 		assert.NotEqual(t, searchPhotoOrder(t, "title-asc", false, false), searchPhotoOrder(t, "title-desc", false, false))
 	})
 }
@@ -80,7 +80,7 @@ func TestPhotos_OrderAlbumFilter(t *testing.T) {
 	}
 
 	for legacy, canonical := range map[string]string{
-		"": "added-desc", "newest": "newest-desc", "oldest": "newest-asc", "added": "added-desc",
+		"": "added-asc", "newest": "newest-asc", "oldest": "newest-desc", "added": "added-asc",
 		"title": "title-asc", "name": "name-asc", "size": "size-desc", "duration": "duration-desc",
 		"relevance": "relevance-desc",
 	} {
@@ -105,15 +105,15 @@ func TestAlbums_OrderSuffix(t *testing.T) {
 	}
 
 	pairs := []orderPair{
-		{"oldest", false, "newest-asc", false},
-		{"oldest", true, "newest-desc", false},
-		{"newest", true, "newest-asc", false},
+		{"oldest", false, "newest-desc", false},
+		{"oldest", true, "newest-asc", false},
+		{"newest", true, "newest-desc", false},
 		{"name", false, "name-asc", false},
 		{"name", true, "name-desc", false},
 		{"favorites", true, "favorites-asc", false},
 		{"place", true, "place-desc", false},
-		{"added", true, "added-asc", false},
-		{"edited", false, "edited-desc", false},
+		{"added", true, "added-desc", false},
+		{"edited", false, "edited-asc", false},
 		{"count", true, "count-asc", false},
 		{"name-asc", true, "name", false},
 	}
@@ -160,7 +160,7 @@ func TestLabels_OrderSuffix(t *testing.T) {
 		{"slug", false, "slug-asc", false},
 		{"slug", true, "slug-desc", false},
 		{"count", true, "count-asc", false},
-		{"relevance", true, "relevance-asc", false},
+		{"relevance", true, "relevance", false},
 		{"slug-desc", true, "slug", true},
 	} {
 		t.Run(p.order+"/"+p.same, func(t *testing.T) {

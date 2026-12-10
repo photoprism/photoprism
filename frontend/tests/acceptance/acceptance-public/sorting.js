@@ -359,6 +359,20 @@ test.meta("testID", "sorting-015").meta({ type: "short", mode: "public" })(
 
     for (const [order, label, first] of labelSorts) {
       const forward = await labelNames(t, order, false);
+
+      // Most Relevant has no direction: the menu offers no arrows and the label shows none.
+      if (order === "relevance") {
+        await t.expect(forward[0]).eql(first).expect(await labelNames(t, order, true)).eql(forward);
+        await toolbar.selectSort(order);
+        await toolbar.expectSort(`Sort Order: ${label}`);
+        await t.expect(await visibleLabelNames()).eql(forward);
+        await toolbar.openSortMenu();
+        await t.expect(toolbar.sortMenu.find(`[role="button"][data-sort="${order}"]`).exists).ok();
+        await t.expect(toolbar.sortMenu.find(`button[data-sort="${order}"][data-direction]`).exists).notOk();
+        await t.pressKey("esc").expect(toolbar.sortMenu.exists).notOk();
+        continue;
+      }
+
       const reversed = await labelNames(t, order, true);
       await t.expect(forward[0]).eql(first).expect(reversed).notEql(forward);
 
@@ -400,8 +414,8 @@ test.meta("testID", "sorting-016").meta({ type: "short", mode: "public" })(
       await toolbar.checkToolbarActionAvailability(action, false);
     }
 
-    await toolbar.selectSort("relevance", { direction: "default" });
-    await toolbar.expectSort("Sort Order: Most Relevant \u2193");
+    await toolbar.selectSort("relevance");
+    await toolbar.expectSort("Sort Order: Most Relevant");
   }
 );
 

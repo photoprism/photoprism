@@ -299,7 +299,7 @@ func TestAlbum_LoadFromYaml(t *testing.T) {
 }
 
 func TestAlbum_YamlOrder(t *testing.T) {
-	for _, order := range []string{"title-desc", "newest-asc", "oldest", "name"} {
+	for _, order := range []string{"title-desc", "newest-desc", "oldest", "name"} {
 		t.Run(order, func(t *testing.T) {
 			m := AlbumFixtures.Get("berlin-2019")
 			m.AlbumOrder = order

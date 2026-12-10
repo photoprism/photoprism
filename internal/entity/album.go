@@ -43,11 +43,11 @@ func IsAlbumType(s string) bool {
 
 // Default sort orders, one per album type.
 var (
-	DefaultOrderAlbum  = sortby.NewestAsc
+	DefaultOrderAlbum  = sortby.NewestDesc
 	DefaultOrderFolder = sortby.Added
-	DefaultOrderMoment = sortby.NewestAsc
+	DefaultOrderMoment = sortby.NewestDesc
 	DefaultOrderState  = sortby.Newest
-	DefaultOrderMonth  = sortby.NewestAsc
+	DefaultOrderMonth  = sortby.NewestDesc
 )
 
 var (
@@ -216,7 +216,7 @@ func addPhotoToAlbumLocked(photoUid, album, sortOrder, userUid string) (err erro
 
 // NewAlbum creates a new album of the given type using default ownership.
 func NewAlbum(albumTitle, albumType string) *Album {
-	return NewUserAlbum(albumTitle, albumType, sortby.NewestAsc, OwnerUnknown)
+	return NewUserAlbum(albumTitle, albumType, sortby.NewestDesc, OwnerUnknown)
 }
 
 // NewUserAlbum creates a new album owned by a user and pre-fills timestamps/order defaults.

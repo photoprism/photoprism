@@ -18,8 +18,8 @@ func TestParse(t *testing.T) {
 		{"display_name-desc", "display_name", "desc"},
 		{"display_name", "display_name", ""},
 		{"name-foo", "name-foo", ""},
-		{"oldest", "newest", "asc"},
-		{"oldest-desc", "newest", "desc"},
+		{"oldest", "newest", "desc"},
+		{"oldest-asc", "newest", "asc"},
 		{"name_reverse", "name", "desc"},
 		{"name_reverse-asc", "name", "asc"},
 		{"-asc", "", "asc"},
@@ -34,18 +34,19 @@ func TestParse(t *testing.T) {
 
 func TestNaturalSuffix(t *testing.T) {
 	t.Run("Descending", func(t *testing.T) {
-		for _, key := range []string{Newest, Added, Imported, Edited, Updated, UpdatedAt, Relevance, Size, Duration, Count, Favorites, Moment, Archived} {
+		for _, key := range []string{Size, Duration, Count, Favorites} {
 			assert.Equal(t, SuffixDesc, NaturalSuffix(key), key)
 		}
 	})
 	t.Run("Ascending", func(t *testing.T) {
-		for _, key := range []string{Name, Title, Path, Slug, Category, Place, Similar, "unknown"} {
+		for _, key := range []string{Newest, Added, Imported, Edited, Updated, UpdatedAt, Archived, Moment, Name, Title, Path, Slug, Category, Place, Similar, "unknown"} {
 			assert.Equal(t, SuffixAsc, NaturalSuffix(key), key)
 		}
 	})
 	t.Run("Fixed", func(t *testing.T) {
-		assert.Equal(t, "", NaturalSuffix(Random))
-		assert.Equal(t, "", NaturalSuffix(Default))
+		for _, key := range []string{Random, Relevance, Default} {
+			assert.Equal(t, "", NaturalSuffix(key), key)
+		}
 	})
 }
 
@@ -58,19 +59,25 @@ func TestResolve(t *testing.T) {
 	}{
 		{"newest", false, "newest", false},
 		{"newest", true, "newest", true},
-		{"newest-desc", false, "newest", false},
-		{"newest-desc", true, "newest", false},
-		{"newest-asc", false, "newest", true},
-		{"newest-asc", true, "newest", true},
+		{"newest-asc", false, "newest", false},
+		{"newest-asc", true, "newest", false},
+		{"newest-desc", false, "newest", true},
+		{"newest-desc", true, "newest", true},
 		{"name-asc", true, "name", false},
 		{"name-desc", false, "name", true},
-		{"added-asc", false, "added", true},
+		{"added-desc", false, "added", true},
+		{"edited-desc", false, "edited", true},
+		{"size-asc", false, "size", true},
+		{"size-desc", true, "size", false},
+		{"duration-asc", false, "duration", true},
 		{"oldest", false, "newest", true},
 		{"oldest", true, "newest", false},
-		{"oldest-desc", true, "newest", false},
+		{"oldest-asc", true, "newest", false},
 		{"name_reverse", false, "name", true},
 		{"name_reverse", true, "name", false},
-		{"random", true, "random", true},
+		{"relevance", true, "relevance", false},
+		{"relevance-asc", false, "relevance", false},
+		{"random", true, "random", false},
 		{"random-desc", false, "random", false},
 		{"", true, "", true},
 	}
@@ -83,7 +90,7 @@ func TestResolve(t *testing.T) {
 
 func TestNormalize(t *testing.T) {
 	assert.Equal(t, "", Normalize(""))
-	assert.Equal(t, "newest-asc", Normalize("oldest"))
+	assert.Equal(t, "newest-desc", Normalize("oldest"))
 	assert.Equal(t, "added", Normalize("added"+strings.Repeat(" ", 30)))
 	assert.Equal(t, "title-desc", Normalize("Title-DESC"))
 	// Lowercasing grows "Ⱥ" from two to three bytes, so the canonical form would not fit.
@@ -97,16 +104,20 @@ func TestCanonical(t *testing.T) {
 		out     string
 	}{
 		{"newest", false, "newest"},
-		{"newest-desc", false, "newest"},
-		{"newest", true, "newest-asc"},
-		{"oldest", false, "newest-asc"},
+		{"newest-asc", false, "newest"},
+		{"newest", true, "newest-desc"},
+		{"oldest", false, "newest-desc"},
 		{"oldest", true, "newest"},
 		{"name", false, "name"},
 		{"name-asc", false, "name"},
 		{"name_reverse", false, "name-desc"},
 		{"added", false, "added"},
-		{"added-asc", true, "added-asc"},
+		{"added", true, "added-desc"},
+		{"edited-desc", false, "edited-desc"},
+		{"size", true, "size-asc"},
+		{"size-desc", false, "size"},
 		{"Title-DESC", false, "title-desc"},
+		{"relevance-desc", true, "relevance"},
 		{"random", true, "random"},
 		{"", false, ""},
 	}

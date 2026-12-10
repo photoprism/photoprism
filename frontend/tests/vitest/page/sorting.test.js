@@ -50,7 +50,7 @@ describe("page sort integration", () => {
     const moment = { staticFilter: { type: "moment" }, defaultOrder: "newest", $route: { query: {} } };
     expect(Albums.methods.resolveSort.call(moment)).toEqual({ order: "newest" });
     folder.$route.query = {};
-    expect(Albums.methods.resolveSort.call(folder)).toEqual({ order: "added-asc" });
+    expect(Albums.methods.resolveSort.call(folder)).toEqual({ order: "added-desc" });
   });
   it.each([Photos, Albums])("keeps filters intact and drops a legacy reverse flag from API requests", (component) => {
     const state = { filter: { order: "size", reverse: false, year: 2015, type: "raw", q: "cat" }, staticFilter: { favorite: "true" }, offset: 0, searchCount: () => 100 };
@@ -89,7 +89,7 @@ describe("page sort integration", () => {
     expect(state.$router.replace).toHaveBeenCalledExactlyOnceWith({ query: { view: "cards", q: "documents" } });
   });
   it.each([[Photos, Photo], [Albums, Album]])("normalizes pagination and refresh requests as well as initial searches", async (component, model) => {
-    for (const order of ["newest-desc", "newest-asc", "name-desc", "name"]) {
+    for (const order of ["newest-asc", "newest-desc", "name-desc", "name"]) {
       const search = vi.spyOn(model, "search").mockResolvedValue({ models: [], count: 0, limit: 1, offset: 0 });
       const state = {
         scrollDisabled: false, $view: { isHidden: () => false },

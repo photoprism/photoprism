@@ -29,7 +29,7 @@ import (
 //	@Param		count		query		int		true	"maximum number of results"	minimum(1)	maximum(100000)
 //	@Param		offset		query		int		false	"search result offset"		minimum(0)	maximum(100000)
 //	@Param		order		query		string	false	"sort order, optionally with an -asc or -desc suffix: favorites, name, added, edited, newest, oldest, moment, count, place, path, category, slug"
-//	@Param		reverse		query		bool	false	"reverses a sort order without a direction suffix"
+//	@Param		reverse		query		bool	false	"reverses a sort order without a direction suffix, except for relevance"
 //	@Param		q			query		string	false	"search query, matches album titles and locations"
 //	@Param		uid			query		string	false	"album uids (separate with |)"
 //	@Param		type		query		string	false	"album types: album, folder, moment, month, state (separate with |)"

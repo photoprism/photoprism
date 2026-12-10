@@ -14,14 +14,14 @@
         @keyup.stop
       >
         <v-icon icon="mdi-sort-variant"></v-icon>
-        <v-icon v-if="active" :icon="arrowIcon(isReversed)" size="small"></v-icon>
+        <v-icon v-if="active && directional" :icon="arrowIcon(isReversed)" size="small"></v-icon>
       </v-btn>
     </template>
     <p-sort-list :options="options" :model-value="modelValue" @choose="choose"></p-sort-list>
   </v-menu>
 </template>
 <script>
-import { canonicalOrder, orderKey, selectSort, sortArrowIcon, sortLabel, sortReversed } from "common/sort";
+import { canonicalOrder, naturalSuffix, orderKey, selectSort, sortArrowIcon, sortLabel, sortReversed } from "common/sort";
 import PSortList from "component/sort/list.vue";
 
 export default {
@@ -45,6 +45,10 @@ export default {
     // active returns the currently selected menu entry.
     active() {
       return this.options.find((item) => this.isActive(item));
+    },
+    // directional reports whether the active option has a direction.
+    directional() {
+      return !!naturalSuffix(this.active?.value);
     },
     // isReversed reports whether the current sort is reversed.
     isReversed() {

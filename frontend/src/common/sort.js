@@ -56,14 +56,15 @@ export function labelOptions() {
   ];
 }
 
-// descKeys lists the keys whose natural order is descending, as in internal/entity/sortby.
-const descKeys = new Set(["relevance", "duration", "size", "count", "newest", "moment", "added", "imported", "archived", "edited", "updated", "updated_at", "favorites"]);
+// descKeys lists the keys whose value sorts descending by default (largest, longest or favorites first), as in
+// internal/entity/sortby; age keys such as newest, added and edited default to "asc", the most recent first.
+const descKeys = new Set(["duration", "size", "count", "favorites"]);
 
 // fixedKeys lists the keys without a direction.
-const fixedKeys = new Set(["", "random"]);
+const fixedKeys = new Set(["", "random", "relevance"]);
 
 // aliasKeys maps legacy keys to the key and the explicit suffix they stand for.
-const aliasKeys = { oldest: ["newest", "asc"], name_reverse: ["name", "desc"] };
+const aliasKeys = { oldest: ["newest", "desc"], name_reverse: ["name", "desc"] };
 
 // parseOrder splits an order string such as "newest-asc" at its last dash into the key and its direction suffix.
 export function parseOrder(value) {
@@ -91,13 +92,16 @@ export function naturalSuffix(key) {
   return descKeys.has(key) ? "desc" : "asc";
 }
 
-// resolveOrder returns the key of an order string and whether it sorts against its natural direction.
-// The legacy reverse flag applies only to a string without an explicit suffix.
+// resolveOrder returns the key of an order string and whether it sorts against the key's default direction.
+// The legacy reverse flag applies only to a string without an explicit suffix and a key with a direction.
 export function resolveOrder(value, reverse = false) {
   reverse = reverse === true || reverse === "true";
   const { key, suffix } = parseOrder(value);
   const alias = Object.hasOwn(aliasKeys, String(value ?? "").trim().toLowerCase());
-  if (fixedKeys.has(key) || (!alias && suffix === "")) {
+  if (fixedKeys.has(key)) {
+    // Only the empty default order keeps the legacy reverse flag.
+    return { key, reversed: key === "" && reverse };
+  } else if (!alias && suffix === "") {
     return { key, reversed: reverse };
   } else if (alias) {
     return { key, reversed: (suffix !== naturalSuffix(key)) !== reverse };
@@ -106,7 +110,7 @@ export function resolveOrder(value, reverse = false) {
 }
 
 // formatOrder returns the bare key for its natural direction and the key with the opposite suffix for the reverse,
-// e.g. "newest" and "newest-asc", as sortby.Canonical stores them.
+// e.g. "newest" and "newest-desc", as sortby.Canonical stores them.
 export function formatOrder(key, reversed = false) {
   const natural = naturalSuffix(key);
   if (!natural || !reversed) {
@@ -115,7 +119,7 @@ export function formatOrder(key, reversed = false) {
   return `${key}-${natural === "desc" ? "asc" : "desc"}`;
 }
 
-// canonicalOrder returns the stored form of an order string, e.g. "newest" for "newest-desc" and "newest-asc" for "oldest".
+// canonicalOrder returns the stored form of an order string, e.g. "newest" for "newest-asc" and "newest-desc" for "oldest".
 export function canonicalOrder(value, reverse = false) {
   const { key, reversed } = resolveOrder(value, reverse);
   return formatOrder(key, reversed);
@@ -161,6 +165,8 @@ export function sortArrowIcon(reversed) {
 export function sortLabel(state, item) {
   if (!item) {
     return $gettext("Sort Order");
+  } else if (!naturalSuffix(item.value)) {
+    return `${$gettext("Sort Order")}: ${item.text}`;
   }
   return `${$gettext("Sort Order")}: ${item.text} ${sortReversed(state) ? "\u2191" : "\u2193"}`;
 }

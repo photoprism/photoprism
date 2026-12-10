@@ -9,7 +9,7 @@ const wrappers = [];
 function mountSelect(props = {}) {
   const wrapper = mount(PSortSelect, {
     attachTo: document.body,
-    props: { options: albumPhotoOptions(), modelValue: "newest-asc", label: "Sort Order", ...props },
+    props: { options: albumPhotoOptions(), modelValue: "newest-desc", label: "Sort Order", ...props },
   });
   wrappers.push(wrapper);
   return wrapper;
@@ -104,7 +104,7 @@ describe("sort select", () => {
     expect(document.activeElement).toBe(document.body);
   });
   it("offers the rows of the sort menu and applies a name or an arrow in one click", async () => {
-    const wrapper = mountSelect({ modelValue: "newest-asc" });
+    const wrapper = mountSelect({ modelValue: "newest-desc" });
     wrapper.vm.menuOpen = true;
     await flushPromises();
     const rows = document.querySelectorAll(".p-sort-select__menu .action-menu__row");
@@ -148,7 +148,7 @@ describe("sort select", () => {
     expect(document.activeElement).toBe(wrapper.get(".p-sort-select__field input").element);
   });
   it("selects another option by its name in the order its label describes", () => {
-    const wrapper = mountSelect({ modelValue: "newest-asc" });
+    const wrapper = mountSelect({ modelValue: "newest-desc" });
     wrapper.vm.chooseRow({ value: "size" });
     expect(wrapper.emitted("update:modelValue")).toEqual([["size"]]);
     expect(wrapper.vm.menuOpen).toBe(false);
@@ -167,7 +167,7 @@ describe("sort select", () => {
     expect(wrapper.emitted("update:modelValue")).toBeUndefined();
   });
   it("keeps an unlisted stored order visible with its menu label", () => {
-    expect(mountSelect({ modelValue: "edited-desc" }).vm.items.at(-1)).toMatchObject({ value: "edited", text: "Recently Edited" });
+    expect(mountSelect({ modelValue: "edited-asc" }).vm.items.at(-1)).toMatchObject({ value: "edited", text: "Recently Edited" });
     expect(mountSelect({ modelValue: "bogus" }).vm.items.at(-1)).toEqual({ value: "bogus", text: "bogus" });
   });
   it("disables the direction when the form is disabled or the order has none", async () => {

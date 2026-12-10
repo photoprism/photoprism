@@ -23,11 +23,11 @@ type AlbumsOrder struct {
 func NewAlbumSettings() AlbumsSettings {
 	return AlbumsSettings{
 		Order: AlbumsOrder{
-			Album:  sortby.NewestAsc,
+			Album:  sortby.NewestDesc,
 			Folder: sortby.Added,
-			Moment: sortby.NewestAsc,
+			Moment: sortby.NewestDesc,
 			State:  sortby.Newest,
-			Month:  sortby.NewestAsc,
+			Month:  sortby.NewestDesc,
 		},
 		Download: DownloadSettings{
 			Name:         DownloadNameShare,
