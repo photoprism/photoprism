@@ -476,7 +476,7 @@ describe("page/album/photos.vue search lifecycle", () => {
     };
   }
 
-  it.each([["newest", "oldest"], ["oldest", "newest"]])("normalizes reversed %s to %s without sending reverse", async (order, normalizedOrder) => {
+  it.each([["newest", "newest-desc"], ["oldest", "newest"]])("normalizes reversed %s to %s without sending reverse", async (order, normalizedOrder) => {
     const stub = searchState(order);
     const request = vi.spyOn(Photo, "search").mockResolvedValue({ count: 0, models: [] });
     await search.call(stub);

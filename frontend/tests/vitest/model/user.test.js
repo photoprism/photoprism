@@ -324,6 +324,44 @@ describe("model/user", () => {
     expect(result.new_password).toBe("new");
   });
 
+  describe("removeAccount", () => {
+    it("resolves to the response data of the delete request", async () => {
+      const { Mock } = await import("../fixtures");
+      const user = new User({ ID: 9, UID: "uqxetse3cy5eo9z9", Name: "remove-me" });
+      let deleted = false;
+      Mock.onDelete("api/v1/users/uqxetse3cy5eo9z9").reply(() => {
+        deleted = true;
+        return [200, { code: 200, message: "Account deleted", syncWarning: "revoke failed on 1 instance" }];
+      });
+
+      const data = await user.removeAccount();
+
+      expect(deleted).toBe(true);
+      expect(data.syncWarning).toBe("revoke failed on 1 instance");
+      expect(data.message).toBe("Account deleted");
+
+      Mock.resetHandlers();
+    });
+    it("resolves to an empty object without response data", async () => {
+      const { Mock } = await import("../fixtures");
+      const user = new User({ ID: 9, UID: "uqxetse3cy5eo9z7", Name: "no-body" });
+      Mock.onDelete("api/v1/users/uqxetse3cy5eo9z7").reply(204);
+
+      expect(await user.removeAccount()).toEqual({});
+
+      Mock.resetHandlers();
+    });
+    it("rejects when the request fails", async () => {
+      const { Mock } = await import("../fixtures");
+      const user = new User({ ID: 9, UID: "uqxetse3cy5eo9z8", Name: "keep-me" });
+      Mock.onDelete("api/v1/users/uqxetse3cy5eo9z8").reply(403, { error: "Permission denied" });
+
+      await expect(user.removeAccount()).rejects.toBeDefined();
+
+      Mock.resetHandlers();
+    });
+  });
+
   // A10 contract: isRemote / hasWebDAV must always return a Boolean, so a
   // `:disabled` binding to these methods never passes undefined / "" to a
   // Vuetify Boolean prop.
@@ -467,6 +505,35 @@ describe("model/user", () => {
     });
     it("returns false for a system user with ID below 1", () => {
       expect(new User({ ID: 0, Name: "max", Role: "user" }).canEnableLogin()).toBe(false);
+    });
+  });
+
+  // keepsLogin and hasLogin make the "Web Login" switch show super admins as enabled and read-only.
+  describe("keepsLogin", () => {
+    it("returns true for a super admin, also with web login disabled", () => {
+      expect(new User({ ID: 2, Name: "alice", Role: "admin", SuperAdmin: true, CanLogin: false, AuthProvider: "local" }).keepsLogin()).toBe(true);
+    });
+    it("returns false for an admin who is not a super admin", () => {
+      expect(new User({ ID: 2, Name: "bob", Role: "admin", SuperAdmin: false, CanLogin: true, AuthProvider: "local" }).keepsLogin()).toBe(false);
+    });
+    it("returns false for a super admin with provider none", () => {
+      expect(new User({ ID: 2, Name: "alice", Role: "admin", SuperAdmin: true, CanLogin: true, AuthProvider: "none" }).keepsLogin()).toBe(false);
+    });
+    it("returns false where login cannot be enabled", () => {
+      expect(new User({ ID: 0, Name: "alice", Role: "admin", SuperAdmin: true, AuthProvider: "local" }).keepsLogin()).toBe(false);
+      expect(new User({ ID: 2, Name: "alice", Role: "visitor", SuperAdmin: true, AuthProvider: "local" }).keepsLogin()).toBe(false);
+    });
+  });
+  describe("hasLogin", () => {
+    it("follows the web login setting of other accounts", () => {
+      expect(new User({ ID: 2, Name: "bob", Role: "admin", CanLogin: true, AuthProvider: "local" }).hasLogin()).toBe(true);
+      expect(new User({ ID: 2, Name: "bob", Role: "admin", CanLogin: false, AuthProvider: "local" }).hasLogin()).toBe(false);
+    });
+    it("returns true for a super admin with web login disabled", () => {
+      expect(new User({ ID: 2, Name: "alice", Role: "admin", SuperAdmin: true, CanLogin: false, AuthProvider: "local" }).hasLogin()).toBe(true);
+    });
+    it("returns false for a super admin with provider none", () => {
+      expect(new User({ ID: 2, Name: "alice", Role: "admin", SuperAdmin: true, CanLogin: false, AuthProvider: "none" }).hasLogin()).toBe(false);
     });
   });
 

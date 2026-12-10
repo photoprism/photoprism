@@ -1,8 +1,9 @@
 import { albumPhotoOptions, normalizeSort } from "common/sort";
 
-// albumPhotoSort resolves the URL override or the album's saved sort order.
+// albumPhotoSort resolves the URL override or the album's saved sort order as { order } with one order string;
+// a legacy URL reverse flag applies to an order without a suffix.
 export function albumPhotoSort(query, saved) {
-  return normalizeSort(query.order || saved, query.order && query.reverse, albumPhotoOptions(), "newest");
+  return { order: normalizeSort(query.order || saved, query.reverse, albumPhotoOptions(), "newest") };
 }
 
 // albumCoverFrame returns the centered cover crop used when sampling the header.

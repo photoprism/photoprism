@@ -1,6 +1,6 @@
 PhotoPrism — Frontend CODEMAP
 
-**Last Updated:** December 8, 2026
+**Last Updated:** December 10, 2026
 
 Purpose
 - Help agents and contributors navigate the Vue 3 + Vuetify 4 app quickly and make safe changes.
@@ -27,10 +27,13 @@ Directory Map (src)
 - `src/common/export-media.js` — metadata-based AVC choices for videos, animations, and live photos, marked ready when an indexed derivative has a name the server looks up; Insta360 only with such a derivative.
 - `src/common/export-download.js` — immutable selections and the attachment names the server uses (`<stem>.mp4`, `<stem>_<size>.jpg`), API attachment URLs (`/dl?format=avc`, `/t?download=1`), and a cancelable browser handoff queue with Retry.
 - `src/component/photo/export/dialog.vue` — Lightbox stack Export, matched thumbnails, a config refresh before the first handoff and each Retry that holds downloads when it returns the public config, output Retry, closure after browser handoff, and shared dialog focus.
-- `src/common/sort.js` — photo, album and label menu options, direction transitions, URL and per-page storage restoration, and API sort parameter normalization.
+- `src/common/sort.js` — order strings (`<key>[-asc|-desc]`, parsed like `internal/entity/sortby`), photo, album and label menu options, direction transitions, URL and per-page storage restoration, and API sort parameter normalization.
 - `src/common/photo-types.js` — shared media type options filtered by page scope for the toolbar and URL validation.
 - `src/component/sort/menu.vue` — shared accessible sort menu with direction controls for photos, album overviews and labels.
 - `src/component/view/toggle.vue` — shared view switch (Cards, List, Mosaic) of the photo and album toolbars: a button group on larger screens, a menu on small ones.
+- `src/component/sort/list.vue` — the list of sort options inside a menu, shared by the sort menu and the form select.
+- `src/component/sort/row.vue` — one sort option with its two direction arrows, shared by the sort menu and the form select.
+- `src/component/sort/select.vue` — form select for a sort option and its direction, used for the picture order of an album (Edit Album dialog) and the defaults per album type (Settings > Collections).
 - `src/component/*` — Vue components; `src/component/components.js` registers global components
 - `src/page/*` — route views (Albums, Photos, Places, Settings, Admin, Discover, Help, Login, etc.)
 - `src/model/*` — REST models; base `Rest` class (`model/rest.js`) wraps Axios CRUD for collections and entities

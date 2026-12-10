@@ -53,6 +53,48 @@ test.meta("testID", "albums-search-002").meta({ type: "short", mode: "public" })
   await t.expect(titles.nth(0).innerText).eql(tower).expect(titles.nth(1).innerText).eql(cat);
 });
 
+// albumPath returns the path of the album page without its query.
+const albumPath = ClientFunction(() => window.location.pathname);
+
+test.meta("testID", "albums-search-009").meta({ type: "short", mode: "public" })(
+  "Common: Sort an album by its stored order and by URL orders with and without a suffix",
+  async (t) => {
+    const cat = "Albums / 2015";
+    const tower = "Tower / Cilaos / 2015";
+    const titles = page.cardTitle.filterVisible();
+
+    // Holiday stores the legacy order "oldest", which is Newest with the up arrow: the oldest picture first.
+    await album.openCollection("albums", "Holiday");
+    await toolbar.expectSort("Sort Order: Newest \u2191");
+    await t.expect(titles.nth(0).innerText).eql(tower).expect(titles.nth(1).innerText).eql(cat);
+
+    const path = await albumPath();
+    for (const [query, label, first] of [
+      ["order=title", "Title \u2193", cat],
+      ["order=title-asc", "Title \u2193", cat],
+      ["order=title-desc", "Title \u2191", tower],
+      ["order=title&reverse=true", "Title \u2191", tower],
+      ["order=newest", "Newest \u2193", cat],
+      ["order=newest-desc", "Newest \u2191", tower],
+      ["order=oldest", "Newest \u2191", tower],
+      ["order=newest&reverse=true", "Newest \u2191", tower],
+      ["reverse=true", "Newest \u2193", cat],
+    ]) {
+      await toolbar.openUrl(`${path}?${query}`);
+      await toolbar.expectSort(`Sort Order: ${label}`);
+      await t.expect(titles.nth(0).innerText).eql(first, query);
+    }
+
+    // File Size sorts the largest first by default, which its up arrow shows; the down arrow lists the smallest first.
+    await toolbar.selectSort("size", { direction: "default" });
+    await toolbar.expectSort("Sort Order: File Size \u2191");
+    await t.expect(titles.nth(0).innerText).eql(cat);
+    await toolbar.selectSort("size", { direction: "reversed" });
+    await toolbar.expectSort("Sort Order: File Size \u2193");
+    await t.expect(titles.nth(0).innerText).eql(tower);
+  }
+);
+
 fixture`Test album cover contrast`
   .page`${testcafeconfig.url}`
   .before(helperBeforeFixture)

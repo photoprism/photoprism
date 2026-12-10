@@ -313,6 +313,12 @@ export class User extends RestModel {
     return this.AuthProvider;
   }
 
+  // removeAccount deletes the account like remove(), but resolves to the response data, e.g. to read a warning that
+  // the server adds to the confirmation.
+  removeAccount() {
+    return $api.delete(this.getEntityResource()).then((resp) => Promise.resolve(resp?.data || {}));
+  }
+
   // save creates a new account with the provider from newAccountProvider, leaving the form values as
   // entered, or updates an existing account.
   save() {
@@ -337,6 +343,17 @@ export class User extends RestModel {
     }
 
     return !!this.Role && this.Role !== "visitor";
+  }
+
+  // keepsLogin reports whether the account keeps web login whatever the switch says: super admins cannot be
+  // locked out where login can be enabled at all (canEnableLogin), e.g. not with provider "none".
+  keepsLogin() {
+    return !!this.SuperAdmin && this.canEnableLogin();
+  }
+
+  // hasLogin reports whether web login is enabled for the account, either by the switch or because it keeps it.
+  hasLogin() {
+    return !!this.CanLogin || this.keepsLogin();
   }
 
   // canHavePassword reports whether a local password can be set and used for this account.

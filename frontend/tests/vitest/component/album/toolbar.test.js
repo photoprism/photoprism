@@ -11,12 +11,12 @@ afterEach(() => {
 });
 
 // mountToolbar supplies the session and route state used by album controls.
-function mountToolbar(role = "admin", q = "cat") {
+function mountToolbar(role = "admin", q = "cat", order = "newest", query = { q: "cat", order: "size" }) {
   vi.spyOn($session, "getUser").mockReturnValue({ Role: role });
   const updateQuery = vi.fn();
   const replace = vi.fn();
   wrapper = shallowMount(PAlbumToolbar, {
-    props: { album: { UID: "as6sg6bxpogaaba8", Title: "Album", Order: "newest", getId: () => "as6sg6bxpogaaba8" }, filter: { q }, settings: { view: "cards" }, updateQuery },
+    props: { album: { UID: "as6sg6bxpogaaba8", Title: "Album", Order: order, getId: () => "as6sg6bxpogaaba8" }, filter: { q }, settings: { view: "cards" }, updateQuery },
     global: { renderStubDefaultSlot: true, stubs: {
       VMenu: { template: '<div><slot name="activator" :props="{}" /><slot /></div>' },
       VTextField: {
@@ -27,20 +27,28 @@ function mountToolbar(role = "admin", q = "cat") {
       },
     }, mocks: {
       $config: { ...config.global.mocks.$config, albumCategories: () => [] },
-      $route: { query: { q: "cat", order: "size" }, meta: {} }, $router: { replace },
+      $route: { query, meta: {} }, $router: { replace },
     } },
   });
   return { updateQuery, replace };
 }
 
 describe("album toolbar controls", () => {
-  it.each(["size", "added"])("keeps submitted search when selecting reversed %s order", async (order) => {
+  it.each([
+    ["oldest", {}, "newest-desc"],
+    ["oldest", { order: "title", reverse: "true" }, "title-desc"],
+    ["title", { reverse: "true" }, "title-desc"],
+  ])("passes the %s album order with URL %j to the sort menu as %s", (order, query, expected) => {
+    mountToolbar("admin", "cat", order, query);
+    expect(wrapper.findComponent(PSortMenu).props("modelValue")).toBe(expected);
+  });
+  it.each(["size-asc", "added-desc"])("keeps submitted search when selecting the %s order", async (order) => {
     const { replace } = mountToolbar();
     const write = vi.spyOn(Storage.prototype, "setItem");
-    await wrapper.findComponent(PSortMenu).vm.$emit("update:modelValue", { order, reverse: true });
+    await wrapper.findComponent(PSortMenu).vm.$emit("update:modelValue", order);
     expect(write).not.toHaveBeenCalled();
     expect(wrapper.props("album").Order).toBe("newest");
-    expect(replace).toHaveBeenCalledWith({ query: { q: "cat", order, reverse: "true" } });
+    expect(replace).toHaveBeenCalledWith({ query: { q: "cat", order } });
   });
   it.each([
     [0, "0.2", "0.2"],
@@ -79,7 +87,7 @@ describe("album toolbar controls", () => {
     expect(replace).toHaveBeenLastCalledWith({ query: { q: "cat", order: "size", view: "mosaic" } });
     wrapper.vm.$route.query.view = "mosaic";
     wrapper.vm.$route.query.reverse = "true";
-    wrapper.findComponent(PSortMenu).vm.$emit("update:modelValue", { order: "title", reverse: false });
+    wrapper.findComponent(PSortMenu).vm.$emit("update:modelValue", "title");
     expect(replace).toHaveBeenLastCalledWith({ query: { q: "cat", order: "title", view: "mosaic" } });
   });
   it("offers shared photo sort options and styles the cover menu", async () => {

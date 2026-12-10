@@ -77,7 +77,7 @@ import PPhotoViewMosaic from "component/photo/view/mosaic.vue";
 import PPhotoViewList from "component/photo/view/list.vue";
 import PLoading from "component/loading.vue";
 import PScroll from "component/scroll.vue";
-import { photoOptions, photoSortKeys, resolveSort, sortParams } from "common/sort";
+import { orderKey, photoOptions, photoSortKeys, resolveSort, sortParams } from "common/sort";
 import { getAppStorage } from "common/storage";
 import { fixedPhotoType, photoTypeOptions } from "common/photo-types";
 
@@ -148,7 +148,6 @@ export default {
       month: month,
       color: color,
       order: sort.order,
-      reverse: sort.reverse,
       type: this.mediaType(query),
       q: q,
     };
@@ -388,7 +387,7 @@ export default {
     // resolveSort restores the sort preference for this photo page.
     resolveSort() {
       if (this.embedded) {
-        return { order: "newest", reverse: false };
+        return { order: "newest" };
       }
       const defaults = { archive: "archived", hidden: "added", review: "added" };
       return resolveSort(this.$route.query, appStorage, photoSortKeys(this.$route.name), photoOptions(this.$route.name), defaults[this.$route.name] || "newest");
@@ -463,7 +462,7 @@ export default {
 
       if (showMerged) {
         this.$lightbox.openModels(Thumb.fromFiles([selected]), 0);
-      } else if (this.filter?.order === "random") {
+      } else if (orderKey(this.filter?.order) === "random") {
         this.$lightbox.openModels(Thumb.fromPhotos(this.results), index);
       } else {
         this.$lightbox.openView(this, index);

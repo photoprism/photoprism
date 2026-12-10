@@ -5,7 +5,8 @@ passing it as an argument.
 The first argument of event.Audit* and event.System* is joined into the format string those calls
 render, so a value among the segments is interpreted rather than printed. The convention is that
 segments are structure and values are arguments. go vet cannot check it, because the format string
-is assembled inside event.Format rather than passed at the call site.
+is assembled inside event.Format rather than passed at the call site. It also reports an
+event.RateLimitExceeded call whose endpoint name is not written out, since each name keeps a throttle.
 
 A local variable holding a constant reads the same here as one that does not, so the remaining call
 sites are a worklist rather than a verdict. They are held in baseline.txt as a count per file,
@@ -355,11 +356,36 @@ func checkRoot(root string) (findings []finding, err error) {
 		ast.Inspect(file, func(n ast.Node) bool {
 			call, ok := n.(*ast.CallExpr)
 
-			if !ok || !isEventCall(call) || len(call.Args) < 2 {
+			if !ok {
 				return true
 			}
 
-			lit, ok := call.Args[0].(*ast.CompositeLit)
+			// Each endpoint name keeps a throttle, so it must be written out.
+			if isRateLimitCall(call) {
+				if len(call.Args) > 1 && !isLiteral(call.Args[1]) {
+					findings = append(findings, finding{
+						File:     filepath.ToSlash(path),
+						Position: fset.Position(call.Args[1].Pos()).String(),
+						Line:     fset.Position(call.Args[1].Pos()).Line,
+						Call:     expr(fset, call.Fun),
+						Segment:  expr(fset, call.Args[1]),
+					})
+				}
+
+				return true
+			}
+
+			if !isEventCall(call) {
+				return true
+			}
+
+			idx := segmentsArg(call)
+
+			if len(call.Args) < idx+2 {
+				return true
+			}
+
+			lit, ok := call.Args[idx].(*ast.CompositeLit)
 
 			if !ok {
 				return true
@@ -417,6 +443,19 @@ func isSystemCall(call *ast.CallExpr) bool {
 	return ok && strings.HasPrefix(sel.Sel.Name, "System")
 }
 
+// isRateLimitCall reports whether the call is event.RateLimitExceeded, whose endpoint name keeps a throttle.
+func isRateLimitCall(call *ast.CallExpr) bool {
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+
+	if !ok || sel.Sel.Name != "RateLimitExceeded" {
+		return false
+	}
+
+	pkg, ok := sel.X.(*ast.Ident)
+
+	return ok && pkg.Name == "event"
+}
+
 // isEventCall reports whether the call is one of the event helpers that render a segment list.
 func isEventCall(call *ast.CallExpr) bool {
 	sel, ok := call.Fun.(*ast.SelectorExpr)
@@ -432,6 +471,16 @@ func isEventCall(call *ast.CallExpr) bool {
 	}
 
 	return strings.HasPrefix(sel.Sel.Name, "Audit") || strings.HasPrefix(sel.Sel.Name, "System")
+}
+
+// segmentsArg returns the position of the segment list among the call's arguments, which follows
+// the rate.Sometimes of AuditWarnSometimes.
+func segmentsArg(call *ast.CallExpr) int {
+	if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "AuditWarnSometimes" {
+		return 1
+	}
+
+	return 0
 }
 
 // allowed reports whether a non-literal segment is one of the accepted constants or helpers.

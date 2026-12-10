@@ -7,11 +7,15 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
+	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -46,6 +50,29 @@ func TestWebDAVAuth_AuthLimit(t *testing.T) {
 			assert.Equal(t, http.StatusTooManyRequests, w.Code)
 			assert.Empty(t, w.Header().Get("WWW-Authenticate"))
 		}
+	})
+	t.Run("AuditLevels", func(t *testing.T) {
+		exhaust := "198.51.100.89"
+		for !limiter.Auth.Reject(exhaust) {
+			limiter.Auth.Reserve(exhaust)
+		}
+
+		orig := event.AuditLog
+		logger, hook := test.NewNullLogger()
+		logger.SetLevel(logrus.TraceLevel)
+		event.AuditLog = logger
+		event.ResetRateLimitWarnings()
+		t.Cleanup(func() { event.AuditLog = orig; event.ResetRateLimitWarnings() })
+
+		// The first refusal is audited as a warning, and the next one within the interval at debug level.
+		request(exhaust, rnd.AuthToken())
+		request(exhaust, rnd.AuthToken())
+
+		entries := hook.AllEntries()
+		require.Len(t, entries, 2)
+		assert.Equal(t, logrus.WarnLevel, entries[0].Level)
+		assert.Equal(t, "audit: 198.51.100.89 › webdav › rate limit exceeded", entries[0].Message)
+		assert.Equal(t, logrus.DebugLevel, entries[1].Level)
 	})
 	t.Run("AppPasswordOverLimit", func(t *testing.T) {
 		exhaust := "198.51.100.73"

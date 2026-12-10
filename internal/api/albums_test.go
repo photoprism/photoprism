@@ -95,6 +95,26 @@ func TestUpdateAlbum(t *testing.T) {
 		assert.Equal(t, "false", val2.String())
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
+	t.Run("KeepsLegacyOrder", func(t *testing.T) {
+		fixture := entity.AlbumFixtures.Get("christmas2030")
+		require.Equal(t, "oldest", fixture.AlbumOrder)
+		t.Cleanup(func() {
+			_ = entity.UnscopedDb().Model(&entity.Album{}).Where("album_uid = ?", fixture.AlbumUID).
+				UpdateColumns(entity.Values{"album_title": fixture.AlbumTitle, "album_slug": fixture.AlbumSlug, "album_order": fixture.AlbumOrder}).Error
+			entity.FlushAlbumCache()
+		})
+
+		app, router, _ := NewApiTest()
+		UpdateAlbum(router)
+		r := PerformRequestWithBody(app, "PUT", "/api/v1/albums/"+fixture.AlbumUID, `{"Title": "Christmas 2030 Renamed"}`)
+		require.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, "oldest", gjson.Get(r.Body.String(), "Order").String())
+		assert.Equal(t, "oldest", entity.FindAlbum(entity.Album{AlbumUID: fixture.AlbumUID}).AlbumOrder)
+
+		r = PerformRequestWithBody(app, "PUT", "/api/v1/albums/"+fixture.AlbumUID, `{"Order": "title-asc"}`)
+		require.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, "title", gjson.Get(r.Body.String(), "Order").String())
+	})
 	t.Run("PublishesEvent", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		UpdateAlbum(router)

@@ -3,17 +3,24 @@ import { albumPhotoSort, albumCoverBlurred, albumCoverFrame, albumCoverTone, alb
 
 describe("album view ordering", () => {
   it("uses the saved order without a URL override", () => {
-    expect(albumPhotoSort({}, "oldest")).toEqual({ order: "oldest", reverse: false });
-    expect(albumPhotoSort({ reverse: "true" }, "size")).toEqual({ order: "size", reverse: false });
-    expect(albumPhotoSort({ order: "unknown" })).toEqual({ order: "newest", reverse: false });
+    expect(albumPhotoSort({}, "oldest")).toEqual({ order: "newest-desc" });
+    expect(albumPhotoSort({}, "title-desc")).toEqual({ order: "title-desc" });
+    expect(albumPhotoSort({ reverse: "true" }, "size")).toEqual({ order: "size-asc" });
+    expect(albumPhotoSort({ reverse: "true" }, "oldest")).toEqual({ order: "newest" });
+    expect(albumPhotoSort({ reverse: "true" }, "title-desc")).toEqual({ order: "title-desc" });
+    expect(albumPhotoSort({ order: "unknown" })).toEqual({ order: "newest" });
   });
 
-  it.each(["added", "relevance"])("normalizes the URL override for %s", (order) => {
-    expect(albumPhotoSort({ order, reverse: "true" }, "oldest")).toEqual({ order, reverse: true });
+  it.each([
+    ["added", "added-desc"],
+    ["relevance", "relevance-asc"],
+  ])("normalizes the reversed URL override for %s", (order, normalized) => {
+    expect(albumPhotoSort({ order, reverse: "true" }, "oldest")).toEqual({ order: normalized });
+    expect(albumPhotoSort({ order: normalized }, "oldest")).toEqual({ order: normalized });
   });
 
   it.each(["edited", "similar"])("ignores %s, which albums cannot save as their order", (order) => {
-    expect(albumPhotoSort({ order, reverse: "true" }, "oldest")).toEqual({ order: "newest", reverse: false });
+    expect(albumPhotoSort({ order, reverse: "true" }, "oldest")).toEqual({ order: "newest" });
   });
 });
 

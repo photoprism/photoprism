@@ -1,8 +1,11 @@
 package entity
 
 import (
+	"fmt"
+
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -26,8 +29,12 @@ func (m *User) SetValuesFromCli(ctx *cli.Context) error {
 		m.DisplayName = clean.Name(frm.DisplayName)
 	}
 
-	// User role.
+	// User role, where none disables the account.
 	if ctx.IsSet("role") {
+		if role := frm.Role(); role != acl.RoleAliasNone && acl.UserRoles[role] == "" {
+			return UserValidationError{Err: fmt.Errorf("unsupported user role")}
+		}
+
 		m.SetRole(frm.Role())
 		privilegeLevelChange = true
 	}
@@ -104,9 +111,15 @@ func (m *User) SetValuesFromCli(ctx *cli.Context) error {
 	}
 
 	// Disable two-factor authentication.
-	if ctx.IsSet("disable-2fa") && m.Method().Is(authn.Method2FA) {
+	if ctx.IsSet("disable-2fa") && (m.Method().Is(authn.Method2FA) || m.hasActivatedPasscode()) {
 		m.SetMethod(authn.MethodDefault)
+		m.dropPasscode = true
 		privilegeLevelChange = true
+	}
+
+	// Refuse role none for a super admin, whose role it would not change.
+	if (ctx.IsSet("role") || ctx.IsSet("superadmin")) && m.SuperAdmin && acl.RoleNone.Equal(m.UserRole) {
+		return UserValidationError{Err: fmt.Errorf("super admin must not have role none")}
 	}
 
 	// Validate properties.
@@ -117,6 +130,14 @@ func (m *User) SetValuesFromCli(ctx *cli.Context) error {
 
 	if ctx.IsSet("auth-id") && frm.AuthID != "" {
 		m.setAuthID(frm.AuthID, m.AuthIssuer)
+	} else if ctx.IsSet("auth") || ctx.IsSet("auth-issuer") {
+		// A provider or issuer change keeps the stored auth id, so refuse it while another account holds
+		// the id; the auth-id flag detaches it from that account instead.
+		if holder, err := m.authIDHolder(); err != nil {
+			return err
+		} else if holder != nil {
+			return fmt.Errorf("auth id is held by user %s (%s)", holder.String(), clean.Log(holder.UserUID))
+		}
 	}
 
 	if privilegeLevelChange {
@@ -124,6 +145,21 @@ func (m *User) SetValuesFromCli(ctx *cli.Context) error {
 	}
 
 	return nil
+}
+
+// authIDHolder returns another account that holds the auth id of the account for its provider, or nil if none does.
+func (m *User) authIDHolder() (*User, error) {
+	if m == nil || m.AuthID == "" || m.Provider().Is(authn.ProviderNone) {
+		return nil, nil
+	}
+
+	holders, err := FindAuthIDHolders(m.AuthProvider, m.AuthID, m.AuthIssuer, m.UserUID)
+
+	if err != nil || len(holders) == 0 {
+		return nil, err
+	}
+
+	return &holders[0], nil
 }
 
 // RevokeSessionsAfterCliSave marks the account so that RevokeSessionsFromCli revokes its sessions once it is saved,

@@ -5,8 +5,10 @@ import (
 	"time"
 
 	"github.com/sirupsen/logrus"
+	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -168,5 +170,59 @@ func TestSetAuditRecorder(t *testing.T) {
 
 		receiveAudit(t, logrus.WarnLevel, []string{"203.0.113.55", "session", status.Denied})
 		assert.Empty(t, recorded)
+	})
+}
+
+func TestAuditWarnSometimes(t *testing.T) {
+	// capture replaces AuditLog with a logger that records its entries.
+	capture := func(t *testing.T) *test.Hook {
+		t.Helper()
+
+		orig := AuditLog
+		logger, hook := test.NewNullLogger()
+		logger.SetLevel(logrus.TraceLevel)
+		AuditLog = logger
+		t.Cleanup(func() { AuditLog = orig })
+
+		return hook
+	}
+
+	ev := []string{"203.0.113.55", "share", status.RateLimited}
+
+	t.Run("WarnsOncePerInterval", func(t *testing.T) {
+		hook := capture(t)
+		s := &rate.Sometimes{Interval: time.Hour}
+
+		AuditWarnSometimes(s, ev)
+		AuditWarnSometimes(s, ev)
+		AuditWarnSometimes(s, ev)
+
+		entries := hook.AllEntries()
+		require.Len(t, entries, 3)
+		assert.Equal(t, logrus.WarnLevel, entries[0].Level)
+		assert.Equal(t, logrus.DebugLevel, entries[1].Level)
+		assert.Equal(t, logrus.DebugLevel, entries[2].Level)
+		assert.Equal(t, entries[0].Message, entries[1].Message)
+	})
+	t.Run("WarnsAgainAfterInterval", func(t *testing.T) {
+		hook := capture(t)
+		s := &rate.Sometimes{Interval: time.Millisecond}
+
+		AuditWarnSometimes(s, ev)
+		time.Sleep(5 * time.Millisecond)
+		AuditWarnSometimes(s, ev)
+
+		entries := hook.AllEntries()
+		require.Len(t, entries, 2)
+		assert.Equal(t, logrus.WarnLevel, entries[0].Level)
+		assert.Equal(t, logrus.WarnLevel, entries[1].Level)
+	})
+	t.Run("NilLogsAtDebugLevel", func(t *testing.T) {
+		hook := capture(t)
+
+		AuditWarnSometimes(nil, ev)
+
+		require.Len(t, hook.AllEntries(), 1)
+		assert.Equal(t, logrus.DebugLevel, hook.LastEntry().Level)
 	})
 }

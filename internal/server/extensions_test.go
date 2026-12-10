@@ -18,11 +18,11 @@ func resetExtensions(t *testing.T) {
 	t.Helper()
 
 	orig := Ext()
-	extInit = sync.Once{}
+	extInit, mwInit = sync.Once{}, sync.Once{}
 
 	t.Cleanup(func() {
 		extensions.Store(orig)
-		extInit = sync.Once{}
+		extInit, mwInit = sync.Once{}, sync.Once{}
 	})
 }
 
@@ -37,6 +37,7 @@ func TestRegister(t *testing.T) {
 		require.Len(t, ext, n+1)
 		assert.Equal(t, "zz-test", ext[n].name)
 		assert.NotNil(t, ext[n].init)
+		assert.False(t, ext[n].middleware)
 	})
 }
 
@@ -94,4 +95,39 @@ func TestExtensions_Init(t *testing.T) {
 
 		assert.True(t, warned)
 	})
+}
+
+func TestExtensions_InitMiddleware(t *testing.T) {
+	t.Run("RunsOnlyMiddlewareOnce", func(t *testing.T) {
+		resetExtensions(t)
+
+		router := gin.New()
+		conf := config.NewMinimalTestConfig(t.TempDir())
+
+		var calls []string
+
+		ext := Extensions{
+			{name: "zz-routes", init: func(*gin.Engine, *config.Config) error { calls = append(calls, "zz-routes"); return nil }},
+			{name: "zz-mw", middleware: true, init: func(*gin.Engine, *config.Config) error { calls = append(calls, "zz-mw"); return nil }},
+		}
+
+		ext.InitMiddleware(router, conf)
+		ext.InitMiddleware(router, conf)
+		assert.Equal(t, []string{"zz-mw"}, calls)
+
+		ext.Init(router, conf)
+		assert.Equal(t, []string{"zz-mw", "zz-routes"}, calls)
+	})
+}
+
+func TestRegisterMiddleware(t *testing.T) {
+	resetExtensions(t)
+	n := len(Ext())
+
+	RegisterMiddleware("zz-mw", func(router *gin.Engine, conf *config.Config) error { return nil })
+
+	ext := Ext()
+	require.Len(t, ext, n+1)
+	assert.Equal(t, "zz-mw", ext[n].name)
+	assert.True(t, ext[n].middleware)
 }

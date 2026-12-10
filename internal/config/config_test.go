@@ -17,6 +17,7 @@ import (
 	"github.com/urfave/cli/v2"
 	"gopkg.in/yaml.v2"
 
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/service/hub"
 	"github.com/photoprism/photoprism/internal/thumb"
@@ -695,6 +696,57 @@ func TestConfig_reportDownloadTokenOptions(t *testing.T) {
 	})
 }
 
+func TestConfig_reportDevelopMode(t *testing.T) {
+	develop := Develop
+	t.Cleanup(func() { Develop = develop })
+
+	// report returns the system log output of reportDevelopMode for the build flag, environment, command and test mode.
+	report := func(t *testing.T, build bool, env string, starting, test bool) string {
+		t.Helper()
+		var buf bytes.Buffer
+		logger := logrus.New()
+		logger.Out = &buf
+		logger.SetLevel(logrus.InfoLevel)
+		origLog := event.SystemLog
+		event.SystemLog = logger
+		t.Cleanup(func() { event.SystemLog = origLog })
+
+		Develop = build
+		t.Setenv(EnvVar(EnvDevelop), env)
+		c := NewMinimalTestConfig(t.TempDir())
+		c.options.Test = test
+		c.SetStarting(starting)
+		c.reportDevelopMode()
+
+		return buf.String()
+	}
+
+	t.Run("ReleaseBuild", func(t *testing.T) {
+		out := report(t, false, "true", true, false)
+		assert.Contains(t, out, "level=warning")
+		assert.Contains(t, out, "config: develop › development mode is enabled in a release build")
+	})
+	t.Run("TestMode", func(t *testing.T) {
+		out := report(t, false, "", true, true)
+		assert.Contains(t, out, "level=warning")
+		assert.Contains(t, out, "config: test › test mode is enabled in a release build")
+	})
+	t.Run("DevelopAndTestMode", func(t *testing.T) {
+		out := report(t, false, "true", true, true)
+		assert.Contains(t, out, "config: develop › development mode is enabled in a release build")
+		assert.NotContains(t, out, "test mode is enabled")
+	})
+	t.Run("DevelopBuild", func(t *testing.T) {
+		assert.Empty(t, report(t, true, "true", true, true))
+	})
+	t.Run("NotSet", func(t *testing.T) {
+		assert.Empty(t, report(t, false, "", true, false))
+	})
+	t.Run("NotStarting", func(t *testing.T) {
+		assert.Empty(t, report(t, false, "true", false, true))
+	})
+}
+
 func TestConfig_SerialChecksum(t *testing.T) {
 	c := NewConfig(CliTestContext())
 
@@ -1141,4 +1193,25 @@ func TestNewConfig_OptionsFileTooLarge(t *testing.T) {
 	}
 
 	assert.True(t, logged, "expected the ignored options file to be logged")
+}
+
+func TestConfig_Propagate_AlbumOrders(t *testing.T) {
+	album, moment, state := entity.DefaultOrderAlbum, entity.DefaultOrderMoment, entity.DefaultOrderState
+	t.Cleanup(func() {
+		entity.DefaultOrderAlbum, entity.DefaultOrderMoment, entity.DefaultOrderState = album, moment, state
+	})
+
+	c := NewConfig(CliTestContext())
+	orders := c.Settings().Albums.Order
+	t.Cleanup(func() { c.Settings().Albums.Order = orders })
+
+	c.Settings().Albums.Order.Album = "oldest"
+	c.Settings().Albums.Order.Moment = "title-asc"
+	c.Settings().Albums.Order.State = "-asc"
+	c.Propagate()
+
+	assert.Equal(t, "newest-desc", entity.DefaultOrderAlbum)
+	assert.Equal(t, "title", entity.DefaultOrderMoment)
+	assert.Equal(t, state, entity.DefaultOrderState)
+	assert.Equal(t, "oldest", c.Settings().Albums.Order.Album)
 }

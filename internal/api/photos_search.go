@@ -54,8 +54,8 @@ func searchPhotosForm(c *gin.Context) (frm form.SearchPhotos, s *entity.Session,
 //	@Failure		400,401,403,404,429	{object}	i18n.Response
 //	@Param			count				query		int		true	"maximum number of files"	minimum(1)	maximum(100000)
 //	@Param			offset				query		int		false	"file offset"				minimum(0)	maximum(100000)
-//	@Param			order				query		string	false	"sort order"				Enums(name, title, added, imported, edited, updated, updated_at, archived, newest, oldest, size, similar, random, duration, relevance)
-//	@Param			reverse				query		bool	false	"reverses the sort order, except for random"
+//	@Param			order				query		string	false	"sort order, optionally with an -asc or -desc suffix: name, title, added, imported, edited, updated, updated_at, archived, newest, oldest, size, similar, random, duration, relevance"
+//	@Param			reverse				query		bool	false	"reverses a sort order without a direction suffix, except for random"
 //	@Param			merged				query		bool	false	"groups consecutive files that belong to the same photo"
 //	@Param			public				query		bool	false	"excludes private pictures"
 //	@Param			quality				query		int		false	"minimum quality score (1-7)"	Enums(0, 1, 2, 3, 4, 5, 6, 7)
@@ -111,8 +111,8 @@ func SearchPhotos(router *gin.RouterGroup) {
 //	@Failure		400,401,403,404,429	{object}	i18n.Response
 //	@Param			count				query		int		true	"maximum number of files"	minimum(1)	maximum(100000)
 //	@Param			offset				query		int		false	"file offset"				minimum(0)	maximum(100000)
-//	@Param			order				query		string	false	"sort order"				Enums(name, title, added, imported, edited, updated, updated_at, archived, newest, oldest, size, similar, random, duration, relevance)
-//	@Param			reverse				query		bool	false	"reverses the sort order, except for random"
+//	@Param			order				query		string	false	"sort order, optionally with an -asc or -desc suffix: name, title, added, imported, edited, updated, updated_at, archived, newest, oldest, size, similar, random, duration, relevance"
+//	@Param			reverse				query		bool	false	"reverses a sort order without a direction suffix, except for random"
 //	@Param			merged				query		bool	false	"groups consecutive files that belong to the same photo"
 //	@Param			public				query		bool	false	"excludes private pictures"
 //	@Param			quality				query		int		false	"minimum quality score (1-7)"	Enums(0, 1, 2, 3, 4, 5, 6, 7)

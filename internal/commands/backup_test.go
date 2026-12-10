@@ -5,12 +5,12 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/photoprism/backup"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -69,7 +69,7 @@ func TestBackupIndex(t *testing.T) {
 		dir := t.TempDir()
 
 		require.NoError(t, backupIndex(get.Config(), dir, "", false, 0))
-		assert.True(t, fs.FileExistsNotEmpty(filepath.Join(dir, time.Now().UTC().Format("2006-01-02")+".sql")))
+		assertDumpCreated(t, dir)
 	})
 	t.Run("FileNameKeepsBackups", func(t *testing.T) {
 		dir := t.TempDir()
@@ -104,6 +104,16 @@ func TestBackupCommand(t *testing.T) {
 		_, err := RunWithTestContext(BackupCommand, []string{"backup", "-i", "--database-path", dir})
 
 		require.NoError(t, err)
-		assert.True(t, fs.FileExistsNotEmpty(filepath.Join(dir, time.Now().UTC().Format("2006-01-02")+".sql")))
+		assertDumpCreated(t, dir)
 	})
+}
+
+// assertDumpCreated checks that dir holds exactly one non-empty database dump with a timestamped name.
+func assertDumpCreated(t *testing.T, dir string) {
+	t.Helper()
+
+	files, err := filepath.Glob(filepath.Join(dir, backup.SqlBackupFileTimePattern))
+	require.NoError(t, err)
+	require.Len(t, files, 1)
+	assert.True(t, fs.FileExistsNotEmpty(files[0]), files[0])
 }

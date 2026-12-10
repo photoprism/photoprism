@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -185,7 +184,7 @@ func TestDatabaseBackupCommand(t *testing.T) {
 		_, err := RunWithTestContext(DatabaseBackupCommand, []string{"backup", "--path", dir})
 
 		require.NoError(t, err)
-		assert.True(t, fs.FileExistsNotEmpty(filepath.Join(dir, time.Now().UTC().Format("2006-01-02")+".sql")))
+		assertDumpCreated(t, dir)
 	})
 	t.Run("FileName", func(t *testing.T) {
 		fileName := filepath.Join(t.TempDir(), "index.sql")
@@ -201,7 +200,7 @@ func TestDatabaseBackupCommand(t *testing.T) {
 		_, err := RunWithTestContext(DatabaseBackupCommand, []string{"backup", "--path", dir})
 
 		require.NoError(t, err)
-		assert.True(t, fs.FileExistsNotEmpty(filepath.Join(dir, time.Now().UTC().Format("2006-01-02")+".sql")))
+		assertDumpCreated(t, dir)
 	})
 	t.Run("PathAlias", func(t *testing.T) {
 		dir := t.TempDir()
@@ -209,7 +208,7 @@ func TestDatabaseBackupCommand(t *testing.T) {
 		_, err := RunWithTestContext(DatabaseBackupCommand, []string{"backup", "--database-path", dir})
 
 		require.NoError(t, err)
-		assert.True(t, fs.FileExistsNotEmpty(filepath.Join(dir, time.Now().UTC().Format("2006-01-02")+".sql")))
+		assertDumpCreated(t, dir)
 	})
 	t.Run("ExistingFile", func(t *testing.T) {
 		fileName := filepath.Join(t.TempDir(), "index.sql")

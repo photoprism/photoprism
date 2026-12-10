@@ -51,7 +51,7 @@
         @keydown.esc.stop.prevent="closeSearch"
       >
         <template #append-inner>
-          <p-sort-menu :options="sorting" :model-value="currentSort" :list-class="menuClass" @update:model-value="updateSort"></p-sort-menu>
+          <p-sort-menu :options="sorting" :model-value="currentSort.order" :list-class="menuClass" @update:model-value="updateSort"></p-sort-menu>
         </template>
       </v-text-field>
       <v-toolbar-title v-else :title="compact ? album.Title : undefined" class="page__title" :class="{ 'ms-0': !compact || narrowBreadcrumb }">
@@ -92,7 +92,7 @@
           class="action-album-search"
           @click="openSearch"
         ></v-btn>
-        <p-sort-menu v-if="!searchOpen" :options="sorting" :model-value="currentSort" :list-class="menuClass" @update:model-value="updateSort"></p-sort-menu>
+        <p-sort-menu v-if="!searchOpen" :options="sorting" :model-value="currentSort.order" :list-class="menuClass" @update:model-value="updateSort"></p-sort-menu>
 
         <p-view-toggle :model-value="settings.view" :list-view="!!listView" :list-class="menuClass" :border="false" menu @update:model-value="setView"></p-view-toggle>
 
@@ -304,8 +304,8 @@ export default {
       this.searchOpen = this.canSearch && !!this.filter.q;
     },
     // updateSort stores the temporary order in the URL while preserving submitted search.
-    updateSort({ order, reverse }) {
-      this.$router.replace({ query: sortParams({ ...this.$route.query, order, reverse: reverse ? "true" : undefined }) });
+    updateSort(order) {
+      this.$router.replace({ query: sortParams({ ...this.$route.query, order }) });
     },
     showExpansionPanel() {
       if (!this.expanded) {

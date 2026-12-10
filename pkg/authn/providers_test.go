@@ -167,6 +167,7 @@ func TestProvider(t *testing.T) {
 	assert.Equal(t, ProviderApplication, Provider("app"))
 	assert.Equal(t, ProviderDefault, Provider("default"))
 	assert.Equal(t, ProviderClient, Provider("oauth2"))
+	assert.Equal(t, ProviderType("off"), Provider("off"))
 }
 
 func TestProviders(t *testing.T) {

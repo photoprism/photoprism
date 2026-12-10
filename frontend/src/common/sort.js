@@ -16,16 +16,16 @@ export function photoOptions(route) {
   } else if (route !== "hidden" && route !== "review") {
     items.push(
       { value: "similar", text: $gettext("Visual Similarity"), icon: "mdi-image-search-outline" },
-      { value: "relevance", text: $gettext("Most Relevant"), icon: "mdi-bullseye-arrow" }
+      { value: "relevance", text: $gettext("Relevance"), icon: "mdi-bullseye-arrow" }
     );
   }
   return items;
 }
 
-// albumPhotoOptions returns the sort menu entries for the pictures of an album, matching the album sort orders.
+// albumPhotoOptions returns the options for the order of the pictures inside an album, labeled like the sort menu.
 export function albumPhotoOptions() {
-  const orders = ["newest", "title", "name", "size", "duration", "added", "relevance"];
-  return photoOptions("album").filter((item) => orders.includes(item.value));
+  const keys = ["newest", "added", "title", "name", "size", "duration", "relevance"];
+  return photoOptions("albums").filter((item) => keys.includes(item.value));
 }
 
 // albumOptions returns the sort menu entries for an album type.
@@ -50,41 +50,124 @@ export function albumOptions(type) {
 // labelOptions returns the sort menu entries for labels.
 export function labelOptions() {
   return [
-    { value: "relevance", text: $gettext("Most Relevant"), icon: "mdi-bullseye-arrow" },
+    { value: "relevance", text: $gettext("Relevance"), icon: "mdi-bullseye-arrow" },
     { value: "slug", text: $gettext("Name"), icon: "mdi-format-letter-case" },
     { value: "count", text: $gettext("Photo Count"), icon: "mdi-image-multiple-outline" },
   ];
 }
 
-// normalizeSort maps stored and URL sort values to an available menu option.
-export function normalizeSort(order, reverse, items, defaultOrder) {
+// descKeys lists the keys whose value sorts descending by default (largest, longest, most relevant, most pictures or favorites
+// first), as in internal/entity/sortby; age keys such as newest, added and edited default to "asc", the most recent first.
+const descKeys = new Set(["relevance", "duration", "size", "count", "favorites"]);
+
+// fixedKeys lists the keys without a direction.
+const fixedKeys = new Set(["", "random"]);
+
+// aliasKeys maps legacy keys to the key and the explicit suffix they stand for.
+const aliasKeys = { oldest: ["newest", "desc"], name_reverse: ["name", "desc"] };
+
+// parseOrder splits an order string such as "newest-asc" at its last dash into the key and its direction suffix.
+export function parseOrder(value) {
+  let key = String(value ?? "")
+    .trim()
+    .toLowerCase();
+  let suffix = "";
+  const i = key.lastIndexOf("-");
+  if (i >= 0 && (key.slice(i + 1) === "asc" || key.slice(i + 1) === "desc")) {
+    suffix = key.slice(i + 1);
+    key = key.slice(0, i);
+  }
+  if (Object.hasOwn(aliasKeys, key)) {
+    suffix = suffix || aliasKeys[key][1];
+    key = aliasKeys[key][0];
+  }
+  return { key, suffix };
+}
+
+// naturalSuffix returns the direction a key sorts in without a suffix, or "" for a key without a direction.
+export function naturalSuffix(key) {
+  if (fixedKeys.has(key)) {
+    return "";
+  }
+  return descKeys.has(key) ? "desc" : "asc";
+}
+
+// resolveOrder returns the key of an order string and whether it sorts against the key's default direction.
+// The legacy reverse flag applies only to a string without an explicit suffix and a key with a direction.
+export function resolveOrder(value, reverse = false) {
   reverse = reverse === true || reverse === "true";
-  if ((order === "newest" || order === "oldest") && !items.some((item) => item.value === "newest")) {
-    reverse = (order === "oldest") !== reverse;
-    order = "added";
-  } else if (order === "oldest" || order === "newest") {
-    order = (order === "oldest") !== reverse ? "oldest" : "newest";
-    reverse = false;
+  const { key, suffix } = parseOrder(value);
+  const alias = Object.hasOwn(aliasKeys, String(value ?? "").trim().toLowerCase());
+  if (fixedKeys.has(key)) {
+    // Only the empty default order keeps the legacy reverse flag.
+    return { key, reversed: key === "" && reverse };
+  } else if (!alias && suffix === "") {
+    return { key, reversed: reverse };
+  } else if (alias) {
+    return { key, reversed: (suffix !== naturalSuffix(key)) !== reverse };
   }
-  const item = items.find((entry) => entry.value === (order === "oldest" ? "newest" : order));
-  if (!item) {
-    return { order: defaultOrder, reverse: false };
+  return { key, reversed: suffix !== naturalSuffix(key) };
+}
+
+// formatOrder returns the bare key for its natural direction and the key with the opposite suffix for the reverse,
+// e.g. "newest" and "newest-desc", as sortby.Canonical stores them.
+export function formatOrder(key, reversed = false) {
+  const natural = naturalSuffix(key);
+  if (!natural || !reversed) {
+    return key;
   }
-  return { order, reverse };
+  return `${key}-${natural === "desc" ? "asc" : "desc"}`;
+}
+
+// canonicalOrder returns the stored form of an order string, e.g. "newest" for "newest-asc" and "newest-desc" for "oldest".
+export function canonicalOrder(value, reverse = false) {
+  const { key, reversed } = resolveOrder(value, reverse);
+  return formatOrder(key, reversed);
+}
+
+// orderKey returns the key of an order string without its direction.
+export function orderKey(value) {
+  return parseOrder(value).key;
+}
+
+// normalizeSort maps stored and URL sort values to the order string of an available menu option.
+export function normalizeSort(order, reverse, items, defaultOrder) {
+  let { key, reversed } = resolveOrder(order, reverse);
+  if (key === "newest" && !items.some((item) => item.value === "newest")) {
+    key = "added";
+  }
+  if (!items.some((item) => item.value === key)) {
+    return canonicalOrder(defaultOrder);
+  }
+  return formatOrder(key, reversed);
 }
 
 // selectSort toggles the active row or applies an explicit default or reversed order.
 export function selectSort(current, item, reversed) {
   if (reversed === undefined) {
-    const active = current.order === item.value || (item.value === "newest" && current.order === "oldest");
-    reversed = active && !sortReversed(current);
+    reversed = orderKey(current) === item.value && !sortReversed(current);
   }
-  return item.value === "newest" ? { order: reversed ? "oldest" : "newest", reverse: false } : { order: item.value, reverse: reversed };
+  return formatOrder(item.value, reversed);
 }
 
-// sortReversed reports whether a sort is in the reverse of the order its option describes.
-export function sortReversed(state) {
-  return state.order === "oldest" || !!state.reverse;
+// sortReversed reports whether an order string sorts in the reverse of the order its option describes.
+export function sortReversed(value) {
+  return resolveOrder(value).reversed;
+}
+
+// sortDescending reports whether a key in the given direction sorts its value descending, i.e. with a "-desc" suffix.
+export function sortDescending(key, reversed) {
+  return (naturalSuffix(key) === "desc") !== !!reversed;
+}
+
+// sortArrowIcon points down for an ascending ("-asc") and up for a descending ("-desc") sort of the key's value.
+export function sortArrowIcon(key, reversed) {
+  return sortDescending(key, reversed) ? "mdi-arrow-up" : "mdi-arrow-down";
+}
+
+// sortArrow returns the arrow character of sortArrowIcon for labels.
+export function sortArrow(key, reversed) {
+  return sortDescending(key, reversed) ? "\u2191" : "\u2193";
 }
 
 // sortLabel names the active sort option and the arrow of its direction after the translated "Sort Order" label.
@@ -92,8 +175,10 @@ export function sortReversed(state) {
 export function sortLabel(state, item) {
   if (!item) {
     return $gettext("Sort Order");
+  } else if (!naturalSuffix(item.value)) {
+    return `${$gettext("Sort Order")}: ${item.text}`;
   }
-  return `${$gettext("Sort Order")}: ${item.text} ${sortReversed(state) ? "\u2191" : "\u2193"}`;
+  return `${$gettext("Sort Order")}: ${item.text} ${sortArrow(item.value, sortReversed(state))}`;
 }
 
 // photoSortKeys preserves existing preference keys and isolates other photo routes.
@@ -107,22 +192,21 @@ export function photoSortKeys(route) {
   return { order: `photos.order.${route}`, reverse: `photos.reverse.${route}`, legacy: "photos.order" };
 }
 
-// resolveSort restores and remembers a normalized per-page sort preference.
+// resolveSort restores and remembers a normalized per-page sort preference as an order string.
+// A stored reverse flag is read only with a stored order that has no suffix, and reset once the order is saved.
 export function resolveSort(query, storage, keys, items, defaultOrder) {
   const stored = storage.getItem(keys.order);
   const order = query.order || stored || (keys.legacy && storage.getItem(keys.legacy)) || defaultOrder;
   const reverse = query.order ? query.reverse : query.reverse ?? (stored ? storage.getItem(keys.reverse) : false);
-  const state = normalizeSort(order, reverse, items, defaultOrder);
-  storage.setItem(keys.order, state.order);
-  storage.setItem(keys.reverse, state.reverse);
-  return state;
+  const value = normalizeSort(order, reverse, items, defaultOrder);
+  storage.setItem(keys.order, value);
+  storage.setItem(keys.reverse, false);
+  return { order: value };
 }
 
-// sortParams omits reverse unless the selected option needs it.
+// sortParams removes the legacy reverse flag, since the order string carries the direction.
 export function sortParams(params) {
   const result = { ...params };
-  if (!result.reverse || result.order === "newest" || result.order === "oldest") {
-    delete result.reverse;
-  }
+  delete result.reverse;
   return result;
 }

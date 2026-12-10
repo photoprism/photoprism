@@ -2,7 +2,7 @@
   <div>
     <div v-if="photos.length === 0" class="pa-3">
       <v-alert color="surface-variant" :icon="isSharedView ? 'mdi-image-off' : 'mdi-lightbulb-outline'" class="no-results" variant="outlined">
-        <div v-if="filter.order === 'edited'" class="font-weight-bold">
+        <div v-if="sortedByEdited" class="font-weight-bold">
           {{ $gettext(`No recently edited pictures`) }}
         </div>
         <div v-else class="font-weight-bold">
@@ -133,6 +133,7 @@
   </div>
 </template>
 <script>
+import { orderKey } from "common/sort";
 import download from "common/download";
 import $notify from "common/notify";
 import { virtualizationTools } from "common/virtualization-tools";
@@ -201,7 +202,7 @@ export default {
       showCaptions,
       config: this.$config.values,
       notFoundMessage: m,
-      showName: this.filter.order === "name",
+      showName: orderKey(this.filter.order) === "name",
       showLocation: this.$config.values.settings.features.places,
       hidePrivate: this.$config.values.settings.features.private,
       featFavorites: this.$config.feature("favorites"),
@@ -215,6 +216,12 @@ export default {
       lastVisibleElementIndex: 0,
       visibleElementIndices: new Set(),
     };
+  },
+  computed: {
+    // sortedByEdited reports whether the pictures are sorted by their edit time.
+    sortedByEdited() {
+      return orderKey(this.filter?.order) === "edited";
+    },
   },
   watch: {
     photos: {

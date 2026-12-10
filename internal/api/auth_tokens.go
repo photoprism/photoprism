@@ -147,8 +147,13 @@ func AuthDownload(c *gin.Context, resources acl.Resources) (sess *entity.Session
 		return nil, true
 	}
 
-	// Audit the unauthorized request centrally, mirroring AuthAny, so the endpoints do not each log it.
-	event.AuditWarn([]string{ClientIP(c), resources.First().String(), "download", status.Denied})
+	// Audit the unauthorized request centrally, so the endpoints do not each log it. It charges no limit, so a
+	// refusal is audited at debug level, as AuthAny audits requests without authentication.
+	if DownloadRateLimited(c) {
+		event.RateLimitExceeded(ClientIP(c), "download")
+	} else {
+		event.AuditDebug([]string{ClientIP(c), resources.First().String(), "download", status.Denied})
+	}
 
 	return nil, false
 }

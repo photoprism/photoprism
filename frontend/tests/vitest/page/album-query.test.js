@@ -22,15 +22,20 @@ describe("album URL queries", () => {
     PAlbumPhotos.methods.updateQuery.call(stub, { q: "" });
     expect(stub.$router.replace).toHaveBeenLastCalledWith({ query: { order: "size", reverse: "true", view: "cards" } });
   });
-  it.each(["added", "relevance"])("requests the reversed album sort for %s", (order) => {
+  it.each([
+    ["added", "added-desc"],
+    ["relevance", "relevance-asc"],
+  ])("requests the reversed album sort for %s", (order, normalized) => {
     const stub = {
       ...queryStub(), model: { Order: "oldest" }, currentSort: PAlbumPhotos.methods.currentSort,
       $route: { query: { order, reverse: "true" } },
     };
-    expect(PAlbumPhotos.methods.searchParams.call(stub)).toMatchObject({ s: stub.uid, order, reverse: true });
+    const reversed = PAlbumPhotos.methods.searchParams.call(stub);
+    expect(reversed).toMatchObject({ s: stub.uid, order: normalized });
+    expect(reversed).not.toHaveProperty("reverse");
     stub.$route.query = {};
     const saved = PAlbumPhotos.methods.searchParams.call(stub);
-    expect(saved.order).toBe("oldest");
+    expect(saved.order).toBe("newest-desc");
     expect(saved).not.toHaveProperty("reverse");
   });
   it("restores the album title after a query change within the album", () => {

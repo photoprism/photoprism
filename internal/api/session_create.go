@@ -24,9 +24,9 @@ import (
 //	@Tags		Authentication
 //	@Accept		json
 //	@Produce	json
-//	@Param		credentials		body		form.Login	true	"login credentials"
-//	@Success	200				{object}	gin.H
-//	@Failure	400,401,413,429	{object}	i18n.Response
+//	@Param		credentials			body		form.Login	true	"login credentials"
+//	@Success	200					{object}	gin.H
+//	@Failure	400,401,403,413,429	{object}	i18n.Response
 //	@Router		/api/v1/session [post]
 //	@Router		/api/v1/sessions [post]
 func CreateSession(router *gin.RouterGroup) {
@@ -89,6 +89,7 @@ func CreateSession(router *gin.RouterGroup) {
 
 		// Abort if failure rate limit is exceeded.
 		if r.Reject() || limiter.Auth.Reject(clientIp) {
+			event.RateLimitExceeded(clientIp, "session")
 			limiter.AbortJSON(c)
 			return
 		}
@@ -105,6 +106,15 @@ func CreateSession(router *gin.RouterGroup) {
 			// Create new session.
 			sess = get.Session().New(c)
 			isNew = true
+		}
+
+		// Share tokens are redeemed only while sharing is enabled; a sign-in with credentials proceeds without one.
+		if frm.HasShareToken() && !featureShare.Enabled() {
+			if !frm.HasCredentials() && featureShare.Disabled(c, sess) {
+				return
+			}
+
+			frm.Token = ""
 		}
 
 		// Check authentication credentials.

@@ -11,7 +11,7 @@ function mountMenu(props = {}, hoverSettings = reactive({ enabled: false })) {
   const wrapper = mount(PSortMenu, {
     attachTo: document.body,
     global: { mocks: { $util: { shouldOpenOnHover: () => hoverSettings.enabled } } },
-    props: { options: photoOptions("browse"), modelValue: { order: "newest", reverse: false }, ...props },
+    props: { options: photoOptions("browse"), modelValue: "newest-asc", ...props },
   });
   wrappers.push(wrapper);
   return wrapper;
@@ -81,29 +81,54 @@ describe("sort menu", () => {
     expect(row).not.toBeNull();
     row.click();
     await flushPromises();
-    expect(wrapper.emitted("update:modelValue")).toEqual([[{ order: "oldest", reverse: false }]]);
+    expect(wrapper.emitted("update:modelValue")).toEqual([["newest-desc"]]);
     expect(wrapper.vm.open).toBe(false);
   });
-  it.each([["size", "File Size"], ["edited", "Recently Edited"]])("uses the %s arrow without toggling its row", async (order, label) => {
+  it.each([
+    ["size", "File Size", "\u2193", "mdi-arrow-down", "size-asc"],
+    ["edited", "Recently Edited", "\u2191", "mdi-arrow-up", "edited-desc"],
+  ])("uses the %s arrow without toggling its row", async (order, label, arrowChar, icon, emitted) => {
     const wrapper = mountMenu();
     await wrapper.get(".action-sort").trigger("click");
     await flushPromises();
     const arrow = document.querySelector(`button[data-sort="${order}"][data-direction="reversed"]`);
-    expect(arrow.getAttribute("aria-label")).toBe(`Sort Order: ${label} ↑`);
+    expect(arrow.getAttribute("aria-label")).toBe(`Sort Order: ${label} ${arrowChar}`);
+    expect(arrow.querySelector(`.${icon}`)).not.toBeNull();
     expect(arrow.closest(".v-list-item")).toBeNull();
     arrow.click();
     await flushPromises();
-    expect(wrapper.emitted("update:modelValue")).toEqual([[{ order, reverse: true }]]);
+    expect(wrapper.emitted("update:modelValue")).toEqual([[emitted]]);
   });
   it("does not emit when the active direction is selected", () => {
-    const wrapper = mountMenu({ modelValue: { order: "added", reverse: false } });
+    const wrapper = mountMenu({ modelValue: "added" });
     wrapper.vm.choose(wrapper.vm.options.find((item) => item.value === "added"), false);
     expect(wrapper.emitted("update:modelValue")).toBeUndefined();
     wrapper.vm.choose(wrapper.vm.options.find((item) => item.value === "added"));
-    expect(wrapper.emitted("update:modelValue")).toEqual([[{ order: "added", reverse: true }]]);
+    expect(wrapper.emitted("update:modelValue")).toEqual([["added-desc"]]);
+  });
+  it.each([
+    ["size", "mdi-arrow-up"],
+    ["size-asc", "mdi-arrow-down"],
+    ["title", "mdi-arrow-down"],
+    ["title-desc", "mdi-arrow-up"],
+  ])("shows the SQL direction of %s on the menu button", (modelValue, icon) => {
+    const wrapper = mountMenu({ modelValue });
+    expect(wrapper.get("button.action-sort").find(`.${icon}`).exists()).toBe(true);
+  });
+  it("shows no arrow for an active option without a direction", () => {
+    const wrapper = mountMenu({ options: [{ value: "random", text: "Random", icon: "mdi-shuffle" }], modelValue: "random" });
+    const button = wrapper.get("button.action-sort");
+    expect(button.find(".mdi-arrow-down").exists()).toBe(false);
+    expect(button.find(".mdi-arrow-up").exists()).toBe(false);
+    expect(button.attributes("aria-label")).toBe("Sort Order: Random");
+  });
+  it("does not emit for an explicit natural suffix of the active direction", () => {
+    const wrapper = mountMenu({ modelValue: "added-asc" });
+    wrapper.vm.choose(wrapper.vm.options.find((item) => item.value === "added"), false);
+    expect(wrapper.emitted("update:modelValue")).toBeUndefined();
   });
   it("offers both directions for every option, including location", async () => {
-    const wrapper = mountMenu({ options: albumOptions("album"), modelValue: { order: "place", reverse: false } });
+    const wrapper = mountMenu({ options: albumOptions("album"), modelValue: "place-asc" });
     await wrapper.get(".action-sort").trigger("click");
     await flushPromises();
     for (const item of albumOptions("album")) {
@@ -113,7 +138,7 @@ describe("sort menu", () => {
     expect(reversed.getAttribute("aria-label")).toBe("Sort Order: Location ↑");
     reversed.click();
     await flushPromises();
-    expect(wrapper.emitted("update:modelValue")).toEqual([[{ order: "place", reverse: true }]]);
+    expect(wrapper.emitted("update:modelValue")).toEqual([["place-desc"]]);
   });
   it("points the default order down and its reverse up", async () => {
     const wrapper = mountMenu();
@@ -122,17 +147,17 @@ describe("sort menu", () => {
     await flushPromises();
     expect(document.querySelector('button[data-sort="title"][data-direction="default"] .mdi-arrow-down')).not.toBeNull();
     expect(document.querySelector('button[data-sort="title"][data-direction="reversed"] .mdi-arrow-up')).not.toBeNull();
-    await wrapper.setProps({ modelValue: { order: "oldest", reverse: false } });
+    await wrapper.setProps({ modelValue: "oldest" });
     expect(wrapper.get(".action-sort").find(".mdi-arrow-up").exists()).toBe(true);
   });
   it("reacts to route-driven direction changes", async () => {
     const wrapper = mountMenu();
-    await wrapper.setProps({ modelValue: { order: "oldest", reverse: false } });
+    await wrapper.setProps({ modelValue: "oldest" });
     expect(wrapper.vm.isReversed).toBe(true);
     expect(wrapper.get(".action-sort").attributes("aria-label")).toBe("Sort Order: Newest ↑");
   });
   it("exposes row actions and their selected state to assistive technology", async () => {
-    const wrapper = mountMenu({ modelValue: { order: "added", reverse: false } });
+    const wrapper = mountMenu({ modelValue: "added-asc" });
     await wrapper.get(".action-sort").trigger("click");
     await flushPromises();
     const row = document.querySelector('.v-list-item[data-sort="added"]');
@@ -177,7 +202,7 @@ describe("sort menu", () => {
     row.focus();
     row.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
     await flushPromises();
-    expect(wrapper.emitted("update:modelValue")).toEqual([[{ order: "title", reverse: false }]]);
+    expect(wrapper.emitted("update:modelValue")).toEqual([["title"]]);
   });
   it("closes on Escape without changing the sort", async () => {
     const wrapper = mountMenu();

@@ -87,6 +87,7 @@ type User struct {
 	UpdatedAt    time.Time     `json:"UpdatedAt" yaml:"-"`
 	DeletedAt    DeletedAt     `gorm:"index" json:"DeletedAt,omitzero" yaml:"-"`
 	cliRevoke    bool
+	dropPasscode bool
 }
 
 // TableName returns the entity table name.
@@ -484,6 +485,7 @@ func (m *User) Save() (err error) {
 
 	if err == nil {
 		m.SaveRelated()
+		m.deleteDisabledPasscode()
 		FlushUserSessionCache(m.UserUID)
 	}
 
@@ -839,10 +841,15 @@ func (m *User) SetProvider(t authn.ProviderType) *User {
 		return m
 	}
 
+	returns := !m.Provider().SupportsPasscodeAuthentication() && t.SupportsPasscodeAuthentication()
+
 	m.AuthProvider = t.String()
 
 	if !m.Provider().SupportsPasscodeAuthentication() && m.Method().Is(authn.Method2FA) {
 		m.AuthMethod = ""
+	} else if returns && m.Method() == authn.MethodUndefined && m.hasActivatedPasscode() {
+		// An account that returns to a provider with passcodes keeps the 2FA that a provider change cleared.
+		m.AuthMethod = authn.Method2FA.String()
 	}
 
 	return m
@@ -866,9 +873,59 @@ func (m *User) SetMethod(method authn.MethodType) *User {
 		return m
 	}
 
+	// Disabling 2FA deletes the passcode once the account is saved, so a provider change cannot enable it again.
+	if method.Is(authn.Method2FA) {
+		m.dropPasscode = false
+	} else if m.Method().Is(authn.Method2FA) {
+		m.dropPasscode = true
+	}
+
 	m.AuthMethod = method.String()
 
 	return m
+}
+
+// setProviderAndMethod sets the provider and method of the form, so that disabling 2FA in the same form deletes the
+// passcode also when the provider change clears the method first.
+func (m *User) setProviderAndMethod(frm form.User) {
+	twoFactor := m.Method().Is(authn.Method2FA)
+
+	m.SetProvider(frm.Provider())
+	m.SetMethod(frm.Method())
+
+	if method := frm.Method(); twoFactor && method != authn.MethodUndefined && !method.Is(authn.Method2FA) {
+		m.dropPasscode = true
+	}
+}
+
+// hasActivatedPasscode reports whether the account has an activated passcode.
+func (m *User) hasActivatedPasscode() bool {
+	if m == nil || !m.HasUID() {
+		return false
+	}
+
+	passcode := m.Passcode(authn.KeyTOTP)
+
+	return passcode != nil && passcode.ActivatedAt != nil
+}
+
+// deleteDisabledPasscode deletes the TOTP passcode of a saved account whose 2FA has been disabled.
+func (m *User) deleteDisabledPasscode() {
+	if m == nil || !m.dropPasscode {
+		return
+	}
+
+	m.dropPasscode = false
+
+	if m.Method().Is(authn.Method2FA) {
+		return
+	}
+
+	if res := UnscopedDb().Delete(&Passcode{}, "uid = ? AND key_type = ?", m.UserUID, authn.KeyTOTP.String()); res.Error != nil {
+		event.AuditErr([]string{"user %s", "passcode", "delete", status.Error(res.Error)}, m.RefID)
+	} else if res.RowsAffected > 0 {
+		event.AuditInfo([]string{"user %s", "passcode", status.Deleted}, m.RefID)
+	}
 }
 
 // SetAuthID sets a custom authentication identifier and detaches it from other accounts.
@@ -1578,8 +1635,8 @@ func (m *User) Validate() (err error) {
 		return UserValidationError{Err: fmt.Errorf("username %s is not supported", clean.LogQuote(m.UserName))}
 	}
 
-	// Check user role.
-	if acl.UserRoles[m.UserRole] == "" {
+	// Check user role. An existing account may have role none, which disables it.
+	if role, ok := acl.UserRoles[m.UserRole]; !ok || role == acl.RoleNone && m.ID <= 0 {
 		return UserValidationError{Err: fmt.Errorf("unsupported user role")}
 	}
 
@@ -1697,8 +1754,7 @@ func (m *User) storedEmail() string {
 // accounts once the account is saved.
 func (m *User) SetFormValues(frm form.User) *User {
 	m.UserName = frm.Username()
-	m.SetProvider(frm.Provider())
-	m.SetMethod(frm.Method())
+	m.setProviderAndMethod(frm)
 	m.setAuthID(frm.AuthID, frm.AuthIssuer)
 	m.UserEmail = frm.Email()
 	m.DisplayName = frm.DisplayName
@@ -1989,10 +2045,10 @@ func (m *User) SaveForm(frm form.User, u *User, byAdmin, bySuperAdmin bool) erro
 			}
 
 			if !u.Equal(m) || frm.Provider() != authn.ProviderNone {
-				m.SetProvider(frm.Provider())
+				m.setProviderAndMethod(frm)
+			} else {
+				m.SetMethod(frm.Method())
 			}
-
-			m.SetMethod(frm.Method())
 			detachAuthID = m.setAuthID(frm.AuthID, frm.AuthIssuer)
 		}
 
@@ -2014,6 +2070,8 @@ func (m *User) SaveForm(frm form.User, u *User, byAdmin, bySuperAdmin bool) erro
 	if err := UnscopedDb().Save(m).Error; err != nil {
 		return err
 	}
+
+	m.deleteDisabledPasscode()
 
 	// Other accounts are detached only once this one holds the auth id.
 	if detachAuthID {

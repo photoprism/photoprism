@@ -12,7 +12,7 @@ import (
 )
 
 const databaseBackupDescription = `A custom filename for the backup (or - to send the backup to stdout) can optionally be passed as argument.
-If nothing else is specified, the backup is saved in the database backup path with the date as filename.
+If nothing else is specified, the backup is saved in the database backup path with the date and time (UTC) as filename.
 A relative filename is saved in the path specified with --path, if any, and older backups are only removed
 according to --retain when no filename is passed.
 When using Docker, please run the docker command with the -T flag to prevent log messages from being sent to stdout.

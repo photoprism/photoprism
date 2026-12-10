@@ -14,63 +14,22 @@
         @keyup.stop
       >
         <v-icon icon="mdi-sort-variant"></v-icon>
-        <v-icon v-if="active" :icon="arrowIcon(isReversed)" size="small"></v-icon>
+        <v-icon v-if="active && directional" :icon="arrowIcon(active.value, isReversed)" size="small"></v-icon>
       </v-btn>
     </template>
-    <v-list
-      role="group"
-      :aria-label="$gettext('Sort Order')"
-      bg-color="navigation"
-      density="compact"
-      slim
-      nav
-      class="action-menu__list p-sort-menu__list"
-      :class="listClass"
-    >
-      <div
-        v-for="item in options"
-        :key="item.value"
-        class="action-menu__row d-flex align-center rounded"
-        :class="{ 'action-menu__row--active': isActive(item) }"
-      >
-        <v-list-item
-          :title="item.text"
-          :prepend-icon="item.icon"
-          role="button"
-          :aria-pressed="isActive(item)"
-          :active="isActive(item)"
-          :data-sort="item.value"
-          color="primary"
-          class="flex-grow-1"
-          @click="choose(item)"
-        ></v-list-item>
-        <v-btn
-          v-for="reversed in [true, false]"
-          :key="String(reversed)"
-          :icon="arrowIcon(reversed)"
-          :aria-label="directionLabel(item, reversed)"
-          :title="directionLabel(item, reversed)"
-          :aria-pressed="isActive(item) && isReversed === reversed"
-          :data-direction="reversed ? 'reversed' : 'default'"
-          :data-sort="item.value"
-          :variant="isActive(item) && isReversed === reversed ? 'tonal' : 'plain'"
-          :color="isActive(item) && isReversed === reversed ? 'primary' : undefined"
-          size="small"
-          density="compact"
-          @click.stop="choose(item, reversed)"
-        ></v-btn>
-      </div>
-    </v-list>
+    <p-sort-list :options="options" :model-value="modelValue" :list-class="listClass" @choose="choose"></p-sort-list>
   </v-menu>
 </template>
 <script>
-import { selectSort, sortLabel, sortReversed } from "common/sort";
+import { canonicalOrder, naturalSuffix, orderKey, selectSort, sortArrowIcon, sortLabel, sortReversed } from "common/sort";
+import PSortList from "component/sort/list.vue";
 
 export default {
   name: "PSortMenu",
+  components: { PSortList },
   props: {
     options: { type: Array, required: true },
-    modelValue: { type: Object, required: true },
+    modelValue: { type: String, required: true },
     listClass: { type: String, default: "" },
     disabled: { type: Boolean, default: false },
   },
@@ -87,6 +46,10 @@ export default {
     // active returns the currently selected menu entry.
     active() {
       return this.options.find((item) => this.isActive(item));
+    },
+    // directional reports whether the active option has a direction.
+    directional() {
+      return !!naturalSuffix(this.active?.value);
     },
     // isReversed reports whether the current sort is reversed.
     isReversed() {
@@ -116,17 +79,10 @@ export default {
         this.restoreFocus = false;
       }
     },
-    // arrowIcon points down for the order an option describes and up for its reverse.
-    arrowIcon(reversed) {
-      return reversed ? "mdi-arrow-up" : "mdi-arrow-down";
-    },
-    // isActive matches a menu entry including the oldest date alias.
+    arrowIcon: sortArrowIcon,
+    // isActive matches a menu entry by the key of the current order, including legacy aliases.
     isActive(item) {
-      return this.modelValue.order === item.value || (item.value === "newest" && this.modelValue.order === "oldest");
-    },
-    // directionLabel describes the result of selecting a direction arrow.
-    directionLabel(item, reversed) {
-      return sortLabel(selectSort(this.modelValue, item, reversed), item);
+      return orderKey(this.modelValue) === item.value;
     },
     // choose closes the menu and emits only a changed sort selection.
     choose(item, reversed) {
@@ -135,7 +91,7 @@ export default {
       }
       const next = selectSort(this.modelValue, item, reversed);
       this.open = false;
-      if (next.order !== this.modelValue.order || next.reverse !== this.modelValue.reverse) {
+      if (next !== canonicalOrder(this.modelValue)) {
         this.restoreFocus = true;
         this.$emit("update:modelValue", next);
         this.$nextTick(() => {

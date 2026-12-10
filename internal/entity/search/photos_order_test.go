@@ -67,6 +67,8 @@ func TestPhotos_OrderNewestOldest(t *testing.T) {
 			oldest := searchPhotoOrder(t, sortby.Oldest, false, merged)
 			newestReverse := searchPhotoOrder(t, sortby.Newest, true, merged)
 			oldestReverse := searchPhotoOrder(t, sortby.Oldest, true, merged)
+			newestDefault := searchPhotoOrder(t, "newest-asc", false, merged)
+			newestOther := searchPhotoOrder(t, "newest-desc", false, merged)
 
 			t.Run("NewestForward", func(t *testing.T) {
 				for i := 1; i < len(newest); i++ {
@@ -84,9 +86,14 @@ func TestPhotos_OrderNewestOldest(t *testing.T) {
 			t.Run("OldestReverse", func(t *testing.T) {
 				assert.Equal(t, newest, oldestReverse)
 			})
+			t.Run("Suffix", func(t *testing.T) {
+				assert.Equal(t, newest, newestDefault)
+				assert.Equal(t, oldest, newestOther)
+			})
 			t.Run("PrimaryFirst", func(t *testing.T) {
 				for name, rows := range map[string][]photoOrderRow{
 					"newest": newest, "oldest": oldest, "newest reverse": newestReverse, "oldest reverse": oldestReverse,
+					"newest-asc": newestDefault, "newest-desc": newestOther,
 				} {
 					first := make(map[uint]photoOrderRow, len(rows))
 					primary := make(map[uint]bool, len(rows))

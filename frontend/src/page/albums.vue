@@ -44,7 +44,7 @@
             <v-icon v-else icon="mdi-magnify"></v-icon>
           </template>
           <template #append-inner>
-            <p-sort-menu :options="sortOptions" :model-value="filter" :disabled="loading || !listen" @update:model-value="updateQuery"></p-sort-menu>
+            <p-sort-menu :options="sortOptions" :model-value="filter.order" :disabled="loading || !listen" @update:model-value="(order) => updateQuery({ order })"></p-sort-menu>
           </template>
         </v-text-field>
 
@@ -320,11 +320,11 @@ export default {
   data() {
     const query = this.$route.query;
     const routeName = this.$route.name;
-    const { order, reverse } = this.resolveSort();
+    const { order } = this.resolveSort();
     const q = query["q"] ? query["q"] : "";
     const category = query["category"] ? query["category"] : "";
     const year = query["year"] ? parseInt(query["year"]) : "";
-    const filter = { q, category, order, reverse, year };
+    const filter = { q, category, order, year };
     const settings = {};
     const features = this.$config.getSettings().features;
 

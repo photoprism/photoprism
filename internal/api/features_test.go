@@ -91,6 +91,12 @@ func TestFeatureSwitch_Enabled(t *testing.T) {
 			assert.False(t, tc.feature.enabled(f), tc.feature.name)
 		}
 	})
+	t.Run("GlobalSettings", func(t *testing.T) {
+		setFeatures(t, func(f *customize.FeatureSettings) { f.Share = true })
+		assert.True(t, featureShare.Enabled())
+		setFeatures(t, func(f *customize.FeatureSettings) { f.Share = false })
+		assert.False(t, featureShare.Enabled())
+	})
 }
 
 func TestFeatureGateConflicts(t *testing.T) {

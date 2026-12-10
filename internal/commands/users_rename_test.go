@@ -480,3 +480,24 @@ func TestWarnRenamedFolder(t *testing.T) {
 		assert.False(t, WarnRenamedFolder(&entity.User{UserName: "jane-new", BasePath: "users/jane"}, ""))
 	})
 }
+
+func TestTwoFactorNotice(t *testing.T) {
+	twoFactor := &entity.User{UserName: "twofa", AuthProvider: authn.ProviderLocal.String(), AuthMethod: authn.Method2FA.String()}
+	standard := &entity.User{UserName: "standard", AuthProvider: authn.ProviderLocal.String()}
+
+	t.Run("AuthSet", func(t *testing.T) {
+		assert.Contains(t, twoFactorNotice(newCommandContext(t, UsersModCommand, "--auth=local", "twofa"), twoFactor), "two-factor authentication remains enabled")
+	})
+	t.Run("AuthNotSet", func(t *testing.T) {
+		assert.Empty(t, twoFactorNotice(newCommandContext(t, UsersModCommand, "--name=Changed", "twofa"), twoFactor))
+	})
+	t.Run("Disabled", func(t *testing.T) {
+		assert.Empty(t, twoFactorNotice(newCommandContext(t, UsersModCommand, "--auth=local", "--disable-2fa", "twofa"), twoFactor))
+	})
+	t.Run("NoTwoFactor", func(t *testing.T) {
+		assert.Empty(t, twoFactorNotice(newCommandContext(t, UsersModCommand, "--auth=local", "standard"), standard))
+	})
+	t.Run("Nil", func(t *testing.T) {
+		assert.Empty(t, twoFactorNotice(nil, nil))
+	})
+}

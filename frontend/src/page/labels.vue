@@ -32,7 +32,7 @@
           "
         >
           <template #append-inner>
-            <p-sort-menu :options="sortOptions" :model-value="filter" :disabled="loading || !listen" @update:model-value="updateQuery"></p-sort-menu>
+            <p-sort-menu :options="sortOptions" :model-value="filter.order" :disabled="loading || !listen" @update:model-value="(order) => updateQuery({ order })"></p-sort-menu>
           </template>
         </v-text-field>
 
@@ -170,7 +170,7 @@ export default {
   expose: ["onShortCut"],
   data() {
     const routeName = this.$route.name;
-    const { order, reverse } = this.resolveSort();
+    const { order } = this.resolveSort();
     const q = this.queryParam("q");
     const all = this.queryParam("all");
     const settings = {};
@@ -197,7 +197,7 @@ export default {
       page: 0,
       selection: [],
       settings: settings,
-      filter: { q, order, all, reverse },
+      filter: { q, order, all },
       lastFilter: {},
       routeName: routeName,
       input: new Input(),

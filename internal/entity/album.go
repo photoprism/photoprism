@@ -43,11 +43,11 @@ func IsAlbumType(s string) bool {
 
 // Default sort orders, one per album type.
 var (
-	DefaultOrderAlbum  = sortby.Oldest
+	DefaultOrderAlbum  = sortby.NewestDesc
 	DefaultOrderFolder = sortby.Added
-	DefaultOrderMoment = sortby.Oldest
+	DefaultOrderMoment = sortby.NewestDesc
 	DefaultOrderState  = sortby.Newest
-	DefaultOrderMonth  = sortby.Oldest
+	DefaultOrderMonth  = sortby.NewestDesc
 )
 
 var (
@@ -216,7 +216,7 @@ func addPhotoToAlbumLocked(photoUid, album, sortOrder, userUid string) (err erro
 
 // NewAlbum creates a new album of the given type using default ownership.
 func NewAlbum(albumTitle, albumType string) *Album {
-	return NewUserAlbum(albumTitle, albumType, sortby.Oldest, OwnerUnknown)
+	return NewUserAlbum(albumTitle, albumType, sortby.NewestDesc, OwnerUnknown)
 }
 
 // NewUserAlbum creates a new album owned by a user and pre-fills timestamps/order defaults.
@@ -241,6 +241,8 @@ func NewUserAlbum(albumTitle, albumType, sortOrder, userUid string) *Album {
 		UpdatedAt:  now,
 		CreatedBy:  userUid,
 	}
+
+	result.normalizeOrder()
 
 	// Set album title.
 	result.SetTitle(albumTitle)
@@ -753,11 +755,18 @@ func (m *Album) SaveForm(f *form.Album) error {
 		return fmt.Errorf("form is nil")
 	}
 
+	order := m.AlbumOrder
+
 	if err := deepcopier.Copy(m).From(f); err != nil {
 		return err
 	}
 
 	m.normalizeText()
+
+	// Keeps a stored order as it is unless the form changes it.
+	if m.AlbumOrder != order {
+		m.normalizeOrder()
+	}
 
 	if m.AlbumCategory != "" {
 		m.AlbumCategory = txt.Clip(txt.Title(m.AlbumCategory), txt.ClipCategory)
@@ -768,6 +777,11 @@ func (m *Album) SaveForm(f *form.Album) error {
 	}
 
 	return m.Save()
+}
+
+// normalizeOrder stores the sort order in its canonical form if that fits the column.
+func (m *Album) normalizeOrder() {
+	m.AlbumOrder = sortby.Normalize(m.AlbumOrder)
 }
 
 // normalizeText removes control characters from the text values a form or backup file sets directly,
