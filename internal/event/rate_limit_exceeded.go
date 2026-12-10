@@ -55,23 +55,48 @@ func throttledLevel(name string) logrus.Level {
 	return level
 }
 
-// auditOrSystem records an audit entry where audit logs are enabled, and otherwise writes the same line, prefix
-// included, to the system log, so one parser reads it in every edition.
+// auditOrSystem records an audit entry where audit logs are enabled, and writes the line once, see auditOnce.
 func auditOrSystem(level logrus.Level, ev []string, args ...any) {
-	if auditEnabled() {
-		Audit(level, ev, args...)
-	} else if SystemLog != nil && len(ev) > 0 {
-		SystemLog.Log(level, AuditPrefix+Format(ev, args...))
+	auditOnce(auditEnabled(), level, ev, args...)
+}
+
+// auditOnce calls Audit if record is true and writes the same line, prefix included, to the system log when the
+// audit logger does not print it, so it appears at most once and one parser reads it in every edition.
+func auditOnce(record bool, level logrus.Level, ev []string, args ...any) {
+	if len(ev) == 0 {
+		return
 	}
+
+	if record {
+		Audit(level, ev, args...)
+	}
+
+	if auditPrints(level) || SystemLog == nil {
+		return
+	}
+
+	SystemLog.Log(level, AuditPrefix+Format(ev, args...))
+}
+
+// auditPrints reports whether Audit prints an entry of the level, which needs an enabled audit logger that admits it.
+func auditPrints(level logrus.Level) bool {
+	l := AuditLog
+
+	return auditLogger(l) && l.IsLevelEnabled(level)
 }
 
 // auditEnabled reports whether audit events are logged, which an edition turns on by replacing the dummy logger.
 func auditEnabled() bool {
-	if AuditLog == nil {
+	return auditLogger(AuditLog)
+}
+
+// auditLogger reports whether l is an audit logger that prints, which neither nil nor the dummy logger does.
+func auditLogger(l Logger) bool {
+	if l == nil {
 		return false
 	}
 
-	_, isDummy := AuditLog.(*dummy.Logger)
+	_, isDummy := l.(*dummy.Logger)
 
 	return !isDummy
 }
