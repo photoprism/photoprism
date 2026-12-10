@@ -16,6 +16,9 @@ import {
   selectSort,
   sortLabel,
   sortParams,
+  sortArrow,
+  sortArrowIcon,
+  sortDescending,
   sortReversed,
 } from "common/sort";
 
@@ -245,6 +248,31 @@ describe("translated sort descriptions", () => {
   ])("describes %s", (order, label) => {
     const item = photos.find((entry) => entry.value === orderKey(order));
     expect(sortLabel(order, item)).toBe(label);
+  });
+  it.each([
+    ["size", "Sort Order: File Size \u2191"],
+    ["size-asc", "Sort Order: File Size \u2193"],
+    ["duration", "Sort Order: Video Duration \u2191"],
+    ["duration-asc", "Sort Order: Video Duration \u2193"],
+  ])("shows the SQL direction of %s", (order, label) => {
+    expect(sortLabel(order, photos.find((entry) => entry.value === orderKey(order)))).toBe(label);
+  });
+  it.each([
+    ["favorites", "Sort Order: Favorites \u2191"],
+    ["favorites-asc", "Sort Order: Favorites \u2193"],
+  ])("shows the SQL direction of the album option %s", (order, label) => {
+    expect(sortLabel(order, albums.find((entry) => entry.value === "favorites"))).toBe(label);
+  });
+  it.each([
+    ["newest", false, false, "mdi-arrow-down", "\u2193"],
+    ["newest", true, true, "mdi-arrow-up", "\u2191"],
+    ["size", false, true, "mdi-arrow-up", "\u2191"],
+    ["size", true, false, "mdi-arrow-down", "\u2193"],
+    ["count", false, true, "mdi-arrow-up", "\u2191"],
+  ])("shows %s reversed=%s as the SQL direction", (key, reversed, descending, icon, arrow) => {
+    expect(sortDescending(key, reversed)).toBe(descending);
+    expect(sortArrowIcon(key, reversed)).toBe(icon);
+    expect(sortArrow(key, reversed)).toBe(arrow);
   });
   it("names an option without a direction without an arrow", () => {
     const relevance = photos.find((item) => item.value === "relevance");

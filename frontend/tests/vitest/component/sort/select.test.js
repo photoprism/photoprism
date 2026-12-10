@@ -35,6 +35,13 @@ describe("sort select", () => {
     expect(button.attributes("aria-label")).toBe("Sort Order: Newest ↓");
     expect(button.attributes("title")).toBe(button.attributes("aria-label"));
   });
+  it("shows the SQL direction of an option whose default is descending", () => {
+    const wrapper = mountSelect({ modelValue: "size" });
+    expect(wrapper.get(".p-sort-select__field input").attributes("aria-label")).toBe("Sort Order: File Size ↑");
+    const button = wrapper.get("button.action-sort-direction");
+    expect(button.find(".mdi-arrow-up").exists()).toBe(true);
+    expect(button.attributes("aria-label")).toBe("Sort Order: File Size ↓");
+  });
   it.each([
     ["oldest", "newest", true],
     ["newest", "newest", false],

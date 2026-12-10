@@ -41,7 +41,7 @@
   </div>
 </template>
 <script>
-import { canonicalOrder, formatOrder, naturalSuffix, orderKey, photoOptions, sortArrowIcon, sortLabel, sortReversed } from "common/sort";
+import { canonicalOrder, formatOrder, naturalSuffix, orderKey, photoOptions, sortArrow, sortArrowIcon, sortLabel, sortReversed } from "common/sort";
 import PSortList from "component/sort/list.vue";
 
 // PSortSelect picks a sort option and its direction in forms, with one order string such as "newest-desc" as v-model.
@@ -78,7 +78,7 @@ export default {
     },
     // fieldLabel names the field with its current option and direction for assistive technology.
     fieldLabel() {
-      const arrow = this.directional ? (this.reversed ? " \u2191" : " \u2193") : "";
+      const arrow = this.directional ? ` ${sortArrow(this.key, this.reversed)}` : "";
       return `${this.label ? this.label + ": " : ""}${this.selectedText}${arrow}`;
     },
     // reversed reports whether the current order is the reverse of what its option describes.
@@ -89,9 +89,9 @@ export default {
     directional() {
       return !!naturalSuffix(this.key);
     },
-    // arrowIcon points down for the order the option describes and up for its reverse, as in the sort menu.
+    // arrowIcon shows the SQL direction of the current order, as in the sort menu.
     arrowIcon() {
-      return sortArrowIcon(this.reversed);
+      return sortArrowIcon(this.key, this.reversed);
     },
     // directionLabel describes the order that pressing the direction button selects.
     directionLabel() {

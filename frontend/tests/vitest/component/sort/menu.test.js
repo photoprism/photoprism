@@ -88,7 +88,8 @@ describe("sort menu", () => {
     await wrapper.get(".action-sort").trigger("click");
     await flushPromises();
     const arrow = document.querySelector('button[data-sort="size"][data-direction="reversed"]');
-    expect(arrow.getAttribute("aria-label")).toBe("Sort Order: File Size ↑");
+    expect(arrow.getAttribute("aria-label")).toBe("Sort Order: File Size ↓");
+    expect(arrow.querySelector(".mdi-arrow-down")).not.toBeNull();
     expect(arrow.closest(".v-list-item")).toBeNull();
     arrow.click();
     await flushPromises();
@@ -100,6 +101,15 @@ describe("sort menu", () => {
     expect(wrapper.emitted("update:modelValue")).toBeUndefined();
     wrapper.vm.choose(wrapper.vm.options.find((item) => item.value === "added"));
     expect(wrapper.emitted("update:modelValue")).toEqual([["added-desc"]]);
+  });
+  it.each([
+    ["size", "mdi-arrow-up"],
+    ["size-asc", "mdi-arrow-down"],
+    ["title", "mdi-arrow-down"],
+    ["title-desc", "mdi-arrow-up"],
+  ])("shows the SQL direction of %s on the menu button", (modelValue, icon) => {
+    const wrapper = mountMenu({ modelValue });
+    expect(wrapper.get("button.action-sort").find(`.${icon}`).exists()).toBe(true);
   });
   it("shows no arrow for an active option without a direction", () => {
     const wrapper = mountMenu({ modelValue: "relevance" });

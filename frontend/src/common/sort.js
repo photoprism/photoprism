@@ -155,9 +155,19 @@ export function sortReversed(value) {
   return resolveOrder(value).reversed;
 }
 
-// sortArrowIcon points down for the order an option describes and up for its reverse.
-export function sortArrowIcon(reversed) {
-  return reversed ? "mdi-arrow-up" : "mdi-arrow-down";
+// sortDescending reports whether a key in the given direction sorts its value descending, i.e. with a "-desc" suffix.
+export function sortDescending(key, reversed) {
+  return (naturalSuffix(key) === "desc") !== !!reversed;
+}
+
+// sortArrowIcon points down for an ascending ("-asc") and up for a descending ("-desc") sort of the key's value.
+export function sortArrowIcon(key, reversed) {
+  return sortDescending(key, reversed) ? "mdi-arrow-up" : "mdi-arrow-down";
+}
+
+// sortArrow returns the arrow character of sortArrowIcon for labels.
+export function sortArrow(key, reversed) {
+  return sortDescending(key, reversed) ? "\u2191" : "\u2193";
 }
 
 // sortLabel names the active sort option and the arrow of its direction after the translated "Sort Order" label.
@@ -168,7 +178,7 @@ export function sortLabel(state, item) {
   } else if (!naturalSuffix(item.value)) {
     return `${$gettext("Sort Order")}: ${item.text}`;
   }
-  return `${$gettext("Sort Order")}: ${item.text} ${sortReversed(state) ? "\u2191" : "\u2193"}`;
+  return `${$gettext("Sort Order")}: ${item.text} ${sortArrow(item.value, sortReversed(state))}`;
 }
 
 // photoSortKeys preserves existing preference keys and isolates other photo routes.

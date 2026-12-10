@@ -14,7 +14,7 @@
         @keyup.stop
       >
         <v-icon icon="mdi-sort-variant"></v-icon>
-        <v-icon v-if="active && directional" :icon="arrowIcon(isReversed)" size="small"></v-icon>
+        <v-icon v-if="active && directional" :icon="arrowIcon(active.value, isReversed)" size="small"></v-icon>
       </v-btn>
     </template>
     <p-sort-list :options="options" :model-value="modelValue" @choose="choose"></p-sort-list>

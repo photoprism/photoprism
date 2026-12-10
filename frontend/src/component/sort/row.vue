@@ -14,7 +14,7 @@
     <v-btn
       v-for="reversed in directions"
       :key="String(reversed)"
-      :icon="arrowIcon(reversed)"
+      :icon="arrowIcon(item.value, reversed)"
       :aria-label="directionLabel(reversed)"
       :title="directionLabel(reversed)"
       :aria-pressed="active && isReversed === reversed"
@@ -44,9 +44,11 @@ export default {
     active() {
       return orderKey(this.modelValue) === this.item.value;
     },
-    // directions lists the arrows of the row, none for an option without a direction such as random.
+    // directions lists the arrows of the row, up ("-desc") before down ("-asc"), as whether each one reverses the
+    // option's default; an option without a direction such as random has none.
     directions() {
-      return naturalSuffix(this.item.value) ? [true, false] : [];
+      const natural = naturalSuffix(this.item.value);
+      return natural ? [natural === "asc", natural === "desc"] : [];
     },
     // isReversed reports whether the current order is the reverse of what its option describes.
     isReversed() {

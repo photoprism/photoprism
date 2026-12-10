@@ -74,7 +74,7 @@ test.meta("testID", "sorting-001").meta({ type: "short", mode: "public" })(
     await menu.openPage("videos");
     await toolbar.search("name:Gopher|panorama_video_360");
     await toolbar.selectSort("size", { direction: "reversed" });
-    await toolbar.expectSort("Sort Order: File Size ↑");
+    await toolbar.expectSort("Sort Order: File Size ↓");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Website / Berlin / 2020");
 
     await menu.openPage("browse");
@@ -96,7 +96,7 @@ test.meta("testID", "sorting-002").meta({ type: "short", mode: "public" })(
     await toolbar.search(photoSearch);
 
     await toolbar.selectSort("size", { direction: "reversed" });
-    await toolbar.expectSort("Sort Order: File Size ↑");
+    await toolbar.expectSort("Sort Order: File Size ↓");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Tower / Cilaos / 2015");
 
     await toolbar.selectSort("added");
@@ -201,11 +201,11 @@ test.meta("testID", "sorting-007").meta({ type: "short", mode: "public" })(
     await t.expect(page.cardTitle.nth(0).innerText).eql("Website / Berlin / 2020");
 
     await toolbar.selectSort("duration");
-    await toolbar.expectSort("Sort Order: Video Duration ↓");
+    await toolbar.expectSort("Sort Order: Video Duration ↑");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Panorama Video / 2020");
 
     await toolbar.selectSort("duration", { direction: "reversed" });
-    await toolbar.expectSort("Sort Order: Video Duration ↑");
+    await toolbar.expectSort("Sort Order: Video Duration ↓");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Website / Berlin / 2020");
   }
 );
@@ -219,7 +219,7 @@ test.after(deleteCreatedAlbums).meta("testID", "sorting-008").meta({ type: "shor
     await t.expect(page.cardTitleOrder(fixtureAlbums)).eql(["Christmas", "Garden", "Holiday"]);
 
     await toolbar.selectSort("favorites");
-    await toolbar.expectSort("Sort Order: Favorites ↓");
+    await toolbar.expectSort("Sort Order: Favorites ↑");
     await t.expect(page.cardTitleOrder(fixtureAlbums)).eql(["Christmas", "Holiday", "Garden"]);
 
     t.ctx.albumUids = await getAlbumUids(t);
@@ -270,7 +270,7 @@ test.meta("testID", "sorting-010").meta({ type: "short", mode: "public" })(
     await t.expect(page.cardTitle.nth(0).innerText).eql("San Diego / United States / 2015");
 
     await toolbar.openUrl("/library/videos?order=size&reverse=true&q=name:Gopher%7Cpanorama_video_360&view=cards");
-    await toolbar.expectSort("Sort Order: File Size ↑");
+    await toolbar.expectSort("Sort Order: File Size ↓");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Website / Berlin / 2020");
   }
 );
@@ -376,13 +376,15 @@ test.meta("testID", "sorting-015").meta({ type: "short", mode: "public" })(
       const reversed = await labelNames(t, order, true);
       await t.expect(forward[0]).eql(first).expect(reversed).notEql(forward);
 
+      // The arrow shows the SQL direction: Photo Count sorts descending by default.
+      const [defaultArrow, otherArrow] = order === "count" ? ["\u2191", "\u2193"] : ["\u2193", "\u2191"];
       await toolbar.selectSort(order, { direction: "default" });
-      await toolbar.expectSort(`Sort Order: ${label} \u2193`);
+      await toolbar.expectSort(`Sort Order: ${label} ${defaultArrow}`);
       await t.expect(labelTitle.nth(0).innerText).eql(forward[0]).expect(labelTitle.count).eql(forward.length);
       await t.expect(await visibleLabelNames()).eql(forward);
 
       await toolbar.selectSort(order, { direction: "reversed" });
-      await toolbar.expectSort(`Sort Order: ${label} \u2191`);
+      await toolbar.expectSort(`Sort Order: ${label} ${otherArrow}`);
       await t.expect(labelTitle.nth(0).innerText).eql(reversed[0]).expect(labelTitle.count).eql(reversed.length);
       await t.expect(await visibleLabelNames()).eql(reversed);
     }
@@ -396,16 +398,16 @@ test.meta("testID", "sorting-016").meta({ type: "short", mode: "public" })(
     const expected = (await labelNames(t, "count", true))[0];
 
     await toolbar.selectSort("count", { direction: "reversed" });
-    await toolbar.expectSort("Sort Order: Photo Count \u2191");
+    await toolbar.expectSort("Sort Order: Photo Count \u2193");
     await t.expect(labelTitle.nth(0).innerText).eql(expected);
 
     await t.eval(() => location.reload());
-    await toolbar.expectSort("Sort Order: Photo Count \u2191");
+    await toolbar.expectSort("Sort Order: Photo Count \u2193");
     await t.expect(labelTitle.nth(0).innerText).eql(expected);
 
     await menu.openPage("browse");
     await menu.openPage("labels");
-    await toolbar.expectSort("Sort Order: Photo Count \u2191");
+    await toolbar.expectSort("Sort Order: Photo Count \u2193");
     await t.expect(labelTitle.nth(0).innerText).eql(expected);
 
     // Waits for the open menu and its permanent entry, so the missing entries are checked in the open menu.
