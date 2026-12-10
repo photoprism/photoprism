@@ -109,4 +109,27 @@ func f(ip, path string) {
 		assert.Equal(t, "path", findings[0].Segment)
 		assert.Equal(t, 6, findings[0].Line)
 	})
+	t.Run("SessionEvent", func(t *testing.T) {
+		dir := t.TempDir()
+		src := `package x
+
+func f(ip, name, action, method string, err error) {
+	event.SessionWarn(event.SessionEvent{ClientIP: ip, UserName: name, Action: event.SessionLogin, Method: "ldap", Outcome: status.Error(err)})
+	event.SessionWarn(event.SessionEvent{ClientIP: ip, UserName: name, Outcome: "invalid password"})
+	event.SessionWarn(event.SessionEvent{ClientIP: ip, Action: action, Method: method, Outcome: name + "!"})
+}
+`
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "x.go"), []byte(src), 0o600))
+
+		findings, err := checkRoot(dir)
+
+		require.NoError(t, err)
+		require.Len(t, findings, 4)
+		assert.Equal(t, "Action: missing", findings[0].Segment)
+		assert.Equal(t, 5, findings[0].Line)
+		assert.Equal(t, "Action: action", findings[1].Segment)
+		assert.Equal(t, "Method: method", findings[2].Segment)
+		assert.Equal(t, `Outcome: name + "!"`, findings[3].Segment)
+		assert.Equal(t, "event.SessionEvent", findings[3].Call)
+	})
 }

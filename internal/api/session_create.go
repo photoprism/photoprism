@@ -136,7 +136,8 @@ func CreateSession(router *gin.RouterGroup) {
 
 		// App passwords can only be used while they are enabled.
 		if sess.IsApplication() && conf.DisableAppPasswords() {
-			event.AuditWarn([]string{clientIp, "session %s", "sign in with app password", status.Disabled}, sess.RefID)
+			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: sess.RefID, UserName: sess.GetUserName(),
+				Action: event.SessionLogin, Method: "app password", Outcome: status.Disabled})
 			AbortFeatureDisabled(c)
 			return
 		}

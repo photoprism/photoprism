@@ -165,23 +165,23 @@ func OAuthToken(router *gin.RouterGroup) {
 
 			// Check if a client has been found, it is enabled, and the credentials are valid.
 			if client == nil {
-				event.AuditWarn([]string{clientIp, "oauth2", actor, action, authn.ErrInvalidClientID.Error()})
+				event.SessionWarn(event.SessionEvent{ClientIP: clientIp, Source: "oauth2", UserName: frm.ClientID, Action: event.SessionLogin, Method: "client credentials", Outcome: authn.ErrInvalidClientID.Error()})
 				AbortInvalidCredentials(c)
 				return
 			} else if client.Disabled() {
-				event.AuditWarn([]string{clientIp, "oauth2", actor, action, authn.ErrAuthenticationDisabled.Error()})
+				event.SessionWarn(event.SessionEvent{ClientIP: clientIp, Source: "oauth2", UserName: frm.ClientID, Action: event.SessionLogin, Method: "client credentials", Outcome: authn.ErrAuthenticationDisabled.Error()})
 				AbortInvalidCredentials(c)
 				return
 			} else if method := client.Method(); !method.IsDefault() && method != authn.MethodOAuth2 {
-				event.AuditWarn([]string{clientIp, "oauth2", actor, action, "method %s", status.Unsupported}, clean.LogQuote(method.String()))
+				event.SessionWarn(event.SessionEvent{ClientIP: clientIp, Source: "oauth2", UserName: frm.ClientID, Action: event.SessionLogin, Method: "client credentials", Outcome: "unsupported method"})
 				AbortInvalidCredentials(c)
 				return
 			} else if client.InvalidSecret(frm.ClientSecret) {
-				event.AuditWarn([]string{clientIp, "oauth2", actor, action, authn.ErrInvalidClientSecret.Error()})
+				event.SessionWarn(event.SessionEvent{ClientIP: clientIp, Source: "oauth2", UserName: frm.ClientID, Action: event.SessionLogin, Method: "client credentials", Outcome: authn.ErrInvalidClientSecret.Error()})
 				AbortInvalidCredentials(c)
 				return
 			} else if client.HasInactiveUser() {
-				event.AuditWarn([]string{clientIp, "oauth2", actor, action, authn.ErrAccountDisabled.Error()})
+				event.SessionWarn(event.SessionEvent{ClientIP: clientIp, Source: "oauth2", UserName: frm.ClientID, Action: event.SessionLogin, Method: "client credentials", Outcome: authn.ErrAccountDisabled.Error()})
 				AbortInvalidCredentials(c)
 				return
 			}
@@ -239,7 +239,8 @@ func OAuthToken(router *gin.RouterGroup) {
 				case authMethod.Is(authn.Method2FA) && errors.Is(authErr, authn.ErrPasscodeRequired):
 					// Ok.
 				case authErr != nil:
-					event.AuditErr([]string{clientIp, "oauth2", actor, action, status.Error(authErr)})
+					event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: s.GetUserName(),
+						Action: event.SessionConfirmPassword, Outcome: status.Error(authErr)})
 					AbortInvalidCredentials(c)
 					return
 				case !authUser.Equal(s.GetUser()):
@@ -284,6 +285,9 @@ func OAuthToken(router *gin.RouterGroup) {
 			event.AuditWarn([]string{clientIp, "oauth2", actor, action, "client changed", status.Denied})
 			AbortInvalidCredentials(c)
 			return
+		case frm.GrantType == authn.GrantClientCredentials || frm.GrantType == authn.GrantUndefined:
+			event.SessionInfo(event.SessionEvent{ClientIP: clientIp, Source: "oauth2", UserName: frm.ClientID,
+				Action: event.SessionLogin, Method: "client credentials", Outcome: status.Created})
 		default:
 			event.AuditInfo([]string{clientIp, "oauth2", actor, action, status.Created})
 		}

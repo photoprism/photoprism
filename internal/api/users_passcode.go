@@ -56,7 +56,12 @@ func CreateUserPasscode(router *gin.RouterGroup) {
 		}
 
 		// Check user password and abort if invalid.
-		if code, msg, err := checkUserPasscodePassword(c, user, frm.Password); err != nil {
+		if code, msg, err := checkUserPasscodePassword(c, user, frm.Password); errors.Is(err, authn.ErrInvalidPassword) || errors.Is(err, authn.ErrInvalidCredentials) {
+			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: user.UserName,
+				Action: event.SessionConfirmPassword, Outcome: status.Error(err)})
+			Abort(c, code, msg)
+			return
+		} else if err != nil {
 			event.AuditErr([]string{clientIp, "session %s", authn.Users, "%s", authn.ErrPasscodeGenerateFailed.Error(), strings.ToLower(clean.Error(err))}, s.RefID, clean.LogQuote(user.UserName))
 			Abort(c, code, msg)
 			return
@@ -223,7 +228,12 @@ func DeactivateUserPasscode(router *gin.RouterGroup) {
 		}
 
 		// Check user password and abort if invalid.
-		if code, msg, err := checkUserPasscodePassword(c, user, frm.Password); err != nil {
+		if code, msg, err := checkUserPasscodePassword(c, user, frm.Password); errors.Is(err, authn.ErrInvalidPassword) || errors.Is(err, authn.ErrInvalidCredentials) {
+			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: user.UserName,
+				Action: event.SessionConfirmPassword, Outcome: status.Error(err)})
+			Abort(c, code, msg)
+			return
+		} else if err != nil {
 			event.AuditErr([]string{clientIp, "session %s", authn.Users, "%s", authn.ErrPasscodeDeactivationFailed.Error(), strings.ToLower(clean.Error(err))}, s.RefID, clean.LogQuote(user.UserName))
 			Abort(c, code, msg)
 			return
@@ -353,6 +363,9 @@ func checkUserPasscodePassword(c *gin.Context, user *entity.User, password strin
 		passcodeRequired := method == authn.Method2FA && errors.Is(authErr, authn.ErrPasscodeRequired)
 
 		switch {
+		case authErr != nil && !passcodeRequired && authErr.Error() == i18n.Error(i18n.ErrInvalidCredentials).Error():
+			// Report the generic refusal of a sign-in check, which also covers a directory that cannot be reached.
+			return code, msg, authn.ErrInvalidCredentials
 		case authErr != nil && !passcodeRequired:
 			// Abort if authentication has failed otherwise.
 			return code, msg, authErr

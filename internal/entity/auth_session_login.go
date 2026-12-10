@@ -12,7 +12,6 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/authn"
-	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -91,7 +90,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 		message := authn.ErrAccountNotFound.Error()
 
 		if s != nil {
-			event.AuditWarn([]string{clientIp, "session %s", "login as %s", message}, s.RefID, clean.LogQuote(username))
+			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: username, Action: event.SessionLogin, Outcome: message})
 			event.LoginError(clientIp, "api", username, s.UserAgent, message)
 			s.Status = http.StatusUnauthorized
 		}
@@ -104,7 +103,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 		message := authn.ErrAccountDisabled.Error()
 
 		if s != nil {
-			event.AuditWarn([]string{clientIp, "session %s", "login as %s", message}, s.RefID, clean.LogQuote(username))
+			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: username, Action: event.SessionLogin, Outcome: message})
 			event.LoginError(clientIp, "api", username, s.UserAgent, message)
 			s.Status = http.StatusUnauthorized
 		}
@@ -118,7 +117,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 			message := authn.ErrInvalidUser.Error()
 
 			if s != nil {
-				event.AuditErr([]string{clientIp, "session %s", "login as %s", "app password", message}, s.RefID, clean.LogQuote(username))
+				event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: username, Action: event.SessionLogin, Method: "app password", Outcome: message})
 				event.LoginError(clientIp, "api", username, s.UserAgent, message)
 				s.Status = http.StatusUnauthorized
 			}
@@ -133,7 +132,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 			}
 
 			if s != nil {
-				event.AuditErr([]string{clientIp, "session %s", "login as %s", "app password", message}, s.RefID, clean.LogQuote(username))
+				event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: username, Action: event.SessionLogin, Method: "app password", Outcome: message})
 				event.LoginError(clientIp, "api", username, s.UserAgent, message)
 				s.Status = http.StatusUnauthorized
 			}
@@ -161,7 +160,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 					s.SessExpires = authSess.SessExpires
 				}
 
-				event.AuditInfo([]string{clientIp, "session %s", "login as %s", "app password", status.Succeeded}, s.RefID, clean.LogQuote(username))
+				event.SessionInfo(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: username, Action: event.SessionLogin, Method: "app password", Outcome: status.Succeeded})
 				event.LoginInfo(clientIp, "api", username, s.UserAgent)
 			}
 
@@ -174,7 +173,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 		message := fmt.Sprintf("%s authentication disabled", authn.ProviderLocal.String())
 
 		if s != nil {
-			event.AuditWarn([]string{clientIp, "session %s", "login as %s", message}, s.RefID, clean.LogQuote(username))
+			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: username, Action: event.SessionLogin, Outcome: message})
 			event.LoginError(clientIp, "api", username, s.UserAgent, message)
 			s.Status = http.StatusUnauthorized
 		}
@@ -187,7 +186,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 		message := authn.ErrInvalidPassword.Error()
 
 		if s != nil {
-			event.AuditErr([]string{clientIp, "session %s", "login as %s", message}, s.RefID, clean.LogQuote(username))
+			event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: username, Action: event.SessionLogin, Outcome: message})
 			event.LoginError(clientIp, "api", username, s.UserAgent, message)
 			s.Status = http.StatusUnauthorized
 		}
@@ -203,14 +202,14 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 			err = authn.ErrPasscodeRequired
 
 			if s != nil {
-				event.AuditInfo([]string{clientIp, "session %s", "login as %s", status.Error(err)}, s.RefID, clean.LogQuote(username))
+				event.SessionInfo(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: username, Action: event.SessionLogin, Outcome: status.Error(err)})
 				s.Status = http.StatusUnauthorized
 			}
 
 			return provider, method, err
 		} else if valid, _, codeErr := user.VerifyPasscode(code); codeErr != nil {
 			if s != nil {
-				event.AuditWarn([]string{clientIp, "session %s", "login as %s", status.Error(codeErr)}, s.RefID, clean.LogQuote(username))
+				event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: username, Action: event.SessionLogin, Outcome: status.Error(codeErr)})
 				event.LoginError(clientIp, "api", username, s.UserAgent, codeErr.Error())
 				s.Status = http.StatusUnauthorized
 			}
@@ -220,7 +219,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 			err = authn.ErrInvalidPasscode
 
 			if s != nil {
-				event.AuditErr([]string{clientIp, "session %s", "login as %s", status.Error(err)}, s.RefID, clean.LogQuote(username))
+				event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: username, Action: event.SessionLogin, Outcome: status.Error(err)})
 				event.LoginError(clientIp, "api", username, s.UserAgent, err.Error())
 				s.Status = http.StatusUnauthorized
 			}
@@ -232,7 +231,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 	}
 
 	if s != nil {
-		event.AuditInfo([]string{clientIp, "session %s", "login as %s", status.Succeeded}, s.RefID, clean.LogQuote(username))
+		event.SessionInfo(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: username, Action: event.SessionLogin, Outcome: status.Succeeded})
 		event.LoginInfo(clientIp, "api", username, s.UserAgent)
 	}
 

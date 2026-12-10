@@ -17,6 +17,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/authn"
+	"github.com/photoprism/photoprism/pkg/i18n"
 )
 
 func TestCreateUserPasscode(t *testing.T) {
@@ -366,6 +367,13 @@ func TestCheckUserPasscodePassword(t *testing.T) {
 		stubAuth(t, user, authn.MethodDefault, authn.ErrInvalidPassword)
 		code, _, err := checkUserPasscodePassword(c, user, "wrong")
 		assert.ErrorIs(t, err, authn.ErrInvalidPassword)
+		assert.Equal(t, http.StatusForbidden, code)
+	})
+	t.Run("RefusedSignInCheck", func(t *testing.T) {
+		// The generic refusal of entity.Auth, e.g. for a wrong password of a default or LDAP account.
+		stubAuth(t, user, authn.MethodUndefined, i18n.Error(i18n.ErrInvalidCredentials))
+		code, _, err := checkUserPasscodePassword(c, user, "wrong")
+		assert.ErrorIs(t, err, authn.ErrInvalidCredentials)
 		assert.Equal(t, http.StatusForbidden, code)
 	})
 	t.Run("Verified", func(t *testing.T) {
