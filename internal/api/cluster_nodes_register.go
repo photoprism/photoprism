@@ -65,7 +65,7 @@ func ClusterNodesRegister(router *gin.RouterGroup) {
 		r := limiter.Auth.Request(clientIp)
 
 		if r.Reject() {
-			event.AuditDebug([]string{clientIp, string(acl.ResourceCluster), "register", status.RateLimited})
+			event.RateLimitExceeded(clientIp, "cluster register")
 			limiter.AbortJSON(c)
 			return
 		}

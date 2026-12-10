@@ -89,4 +89,24 @@ func f(s any, name string) {
 		assert.Equal(t, 4, findings[0].Line)
 		assert.Equal(t, "event.AuditWarn", findings[1].Call)
 	})
+	t.Run("RateLimitExceeded", func(t *testing.T) {
+		dir := t.TempDir()
+		src := `package x
+
+func f(ip, path string) {
+	event.RateLimitExceeded(ip, "share")
+	event.RateLimitExceeded(ip, "ips", path)
+	event.RateLimitExceeded(ip, path)
+}
+`
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "x.go"), []byte(src), 0o600))
+
+		findings, err := checkRoot(dir)
+
+		require.NoError(t, err)
+		require.Len(t, findings, 1)
+		assert.Equal(t, "event.RateLimitExceeded", findings[0].Call)
+		assert.Equal(t, "path", findings[0].Segment)
+		assert.Equal(t, 6, findings[0].Line)
+	})
 }

@@ -89,6 +89,7 @@ func CreateSession(router *gin.RouterGroup) {
 
 		// Abort if failure rate limit is exceeded.
 		if r.Reject() || limiter.Auth.Reject(clientIp) {
+			event.RateLimitExceeded(clientIp, "session")
 			limiter.AbortJSON(c)
 			return
 		}

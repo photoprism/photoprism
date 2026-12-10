@@ -19,6 +19,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/tokens"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -613,6 +614,8 @@ func TestOAuthRevoke_RateLimitedRefreshToken(t *testing.T) {
 	}
 
 	hook := captureAuditLog(t)
+	event.ResetRateLimitWarnings()
+	t.Cleanup(event.ResetRateLimitWarnings)
 	gone := tokens.SignRefresh(rnd.RefreshToken(rnd.GenerateUID(entity.GrantUID)), time.Now().Add(time.Hour))
 	req, _ := http.NewRequest(http.MethodPost, "/api/v1/oauth/revoke", strings.NewReader(url.Values{"token": {gone}, "token_type_hint": {"refresh_token"}}.Encode()))
 	req.Header.Set(header.ContentType, header.ContentTypeForm)
@@ -621,25 +624,37 @@ func TestOAuthRevoke_RateLimitedRefreshToken(t *testing.T) {
 	app.ServeHTTP(w, req)
 
 	// The refusal over limiter.Authorize still counts the header token that resolved to no session, and is
-	// audited at debug level only.
+	// audited as a warning, the first of the interval.
 	assert.Equal(t, http.StatusTooManyRequests, w.Code)
 	assert.InDelta(t, 2, limiter.Auth.IP(header.UnknownIP).Tokens(), 0.01)
 
-	for _, e := range hook.AllEntries() {
-		if strings.Contains(e.Message, status.RateLimited) {
-			assert.Equal(t, logrus.DebugLevel, e.Level, e.Message)
+	// rateLimited returns the levels of the rate-limit audit lines.
+	rateLimited := func() (levels []logrus.Level) {
+		for _, e := range hook.AllEntries() {
+			if strings.HasSuffix(e.Message, "oauth2 revoke › "+status.RateLimited) {
+				levels = append(levels, e.Level)
+			}
 		}
+		return levels
 	}
 
-	// A request over limiter.Auth is refused first, also audited at debug level only.
+	assert.Equal(t, []logrus.Level{logrus.WarnLevel}, rateLimited())
+
+	// A request over limiter.Auth is refused first: at debug level within the interval, as a warning after a reset.
 	for !limiter.Auth.Reject(header.UnknownIP) {
 		limiter.Auth.Reserve(header.UnknownIP)
 	}
 
-	hook.Reset()
-	w = httptest.NewRecorder()
-	app.ServeHTTP(w, req)
-	assert.Equal(t, http.StatusTooManyRequests, w.Code)
-	require.Len(t, hook.AllEntries(), 1)
-	assert.Equal(t, logrus.DebugLevel, hook.LastEntry().Level)
+	for _, want := range []logrus.Level{logrus.DebugLevel, logrus.WarnLevel} {
+		if want == logrus.WarnLevel {
+			event.ResetRateLimitWarnings()
+		}
+
+		hook.Reset()
+		w = httptest.NewRecorder()
+		app.ServeHTTP(w, req)
+		assert.Equal(t, http.StatusTooManyRequests, w.Code)
+		require.Len(t, hook.AllEntries(), 1)
+		assert.Equal(t, want, hook.LastEntry().Level)
+	}
 }

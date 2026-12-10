@@ -52,6 +52,7 @@ func UpdateUserPassword(router *gin.RouterGroup) {
 		r := limiter.Login.Request(clientIp)
 
 		if r.Reject() {
+			event.RateLimitExceeded(clientIp, "password")
 			limiter.AbortJSON(c)
 			return
 		}

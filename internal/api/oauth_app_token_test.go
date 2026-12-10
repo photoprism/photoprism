@@ -22,6 +22,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/tokens"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/mcp"
 	"github.com/photoprism/photoprism/internal/server/limiter"
@@ -1237,17 +1238,20 @@ func TestOAuthAppTokenClient_ConstantAuditMessages(t *testing.T) {
 			limiter.Authorize.Reserve(ip)
 		}
 
-		// Requests refused over the limit are audited at debug level only.
+		// The first refusal is audited as a warning, and the next ones within the interval at debug level.
 		hook := captureAuditLog(t)
+		event.ResetRateLimitWarnings()
+		t.Cleanup(event.ResetRateLimitWarnings)
 		code := tokens.SignCode(rnd.AuthToken(), time.Now().Add(time.Minute))
 		assert.Equal(t, http.StatusTooManyRequests, tokenRequest(app, codeTokenForm("https://claude.ai/oauth/audit-a.json", code))().Code)
 		assert.Equal(t, http.StatusTooManyRequests, tokenRequest(app, codeTokenForm(rnd.GenerateUID(entity.ClientUID), code))().Code)
 		conf.Options().OAuthApps = config.OAuthAppsNone
 		assert.Equal(t, http.StatusTooManyRequests, tokenRequest(app, codeTokenForm(rnd.GenerateUID(entity.ClientUID), code))().Code)
-		require.Len(t, hook.AllEntries(), 3)
-		for _, e := range hook.AllEntries() {
-			assert.Equal(t, logrus.DebugLevel, e.Level, e.Message)
-		}
+		entries := hook.AllEntries()
+		require.Len(t, entries, 3)
+		assert.Equal(t, logrus.WarnLevel, entries[0].Level, entries[0].Message)
+		assert.Equal(t, logrus.DebugLevel, entries[1].Level, entries[1].Message)
+		assert.Equal(t, logrus.DebugLevel, entries[2].Level, entries[2].Message)
 	})
 	t.Run("MetadataNotAllowed", func(t *testing.T) {
 		app, _, conf, _ := prepareAppTokenTest(t)
@@ -1319,17 +1323,26 @@ func TestOAuthAppRefresh_RefusedBeforeGrantLookup(t *testing.T) {
 
 func TestOAuthAbortRateLimited(t *testing.T) {
 	hook := captureAuditLog(t)
-	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
-	c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/oauth/token", nil)
+	event.ResetRateLimitWarnings()
+	t.Cleanup(event.ResetRateLimitWarnings)
 
-	oauthAbortRateLimited(c, "refresh token")
+	for range 2 {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/oauth/token", nil)
 
-	assert.Equal(t, http.StatusTooManyRequests, w.Code)
-	assert.True(t, c.IsAborted())
-	require.Len(t, hook.AllEntries(), 1)
-	assert.Equal(t, logrus.DebugLevel, hook.LastEntry().Level)
-	assert.Contains(t, hook.LastEntry().Message, status.RateLimited)
+		oauthAbortRateLimited(c, "refresh token")
+
+		assert.Equal(t, http.StatusTooManyRequests, w.Code)
+		assert.True(t, c.IsAborted())
+	}
+
+	// The first refusal is audited as a warning, and the next one within the interval at debug level.
+	entries := hook.AllEntries()
+	require.Len(t, entries, 2)
+	assert.Equal(t, logrus.WarnLevel, entries[0].Level)
+	assert.True(t, strings.HasSuffix(entries[0].Message, "oauth2 token › refresh token › "+status.RateLimited), entries[0].Message)
+	assert.Equal(t, logrus.DebugLevel, entries[1].Level)
 }
 
 func TestOAuthAppRefresh_InvalidValueOverBudget(t *testing.T) {

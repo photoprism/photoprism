@@ -50,6 +50,7 @@ func CreateUserPasscode(router *gin.RouterGroup) {
 		r := limiter.Login.Request(clientIp)
 
 		if r.Reject() {
+			event.RateLimitExceeded(clientIp, "passcode")
 			limiter.AbortJSON(c)
 			return
 		}
@@ -115,6 +116,7 @@ func ConfirmUserPasscode(router *gin.RouterGroup) {
 		r := limiter.Login.RequestN(ClientIP(c), 3)
 
 		if r.Reject() {
+			event.RateLimitExceeded(ClientIP(c), "passcode")
 			limiter.AbortJSON(c)
 			return
 		}
@@ -215,6 +217,7 @@ func DeactivateUserPasscode(router *gin.RouterGroup) {
 		r := limiter.Login.Request(clientIp)
 
 		if r.Reject() {
+			event.RateLimitExceeded(clientIp, "passcode")
 			limiter.AbortJSON(c)
 			return
 		}
@@ -260,6 +263,7 @@ func checkUserPasscodeAuth(c *gin.Context, action acl.Permission) (*entity.Sessi
 
 	// Enforce the failed authentication rate limit.
 	if limiter.Login.Reject(ClientIP(c)) {
+		event.RateLimitExceeded(ClientIP(c), "passcode")
 		limiter.AbortJSON(c)
 		return nil, nil, nil, authn.ErrRateLimitExceeded
 	}

@@ -56,6 +56,7 @@ func OAuthToken(router *gin.RouterGroup) {
 
 		// Abort if the client has exhausted its authentication failure budget, checked before the body is read.
 		if limiter.Auth.Reject(clientIp) {
+			event.RateLimitExceeded(clientIp, "oauth2 token")
 			limiter.AbortJSON(c)
 			return
 		}
@@ -68,6 +69,7 @@ func OAuthToken(router *gin.RouterGroup) {
 			// An oversized form counts towards limiter.Authorize.
 			if err := c.Request.ParseForm(); IsRequestBodyTooLarge(err) {
 				if limiter.Authorize.Reject(clientIp) {
+					event.RateLimitExceeded(clientIp, "oauth2 token")
 					limiter.AbortJSON(c)
 					return
 				}
@@ -141,6 +143,7 @@ func OAuthToken(router *gin.RouterGroup) {
 		r := limiter.Login.Request(clientIp)
 
 		if r.Reject() || limiter.Auth.Reject(clientIp) {
+			event.RateLimitExceeded(clientIp, "oauth2 token")
 			limiter.AbortJSON(c)
 			return
 		}

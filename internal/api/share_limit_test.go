@@ -17,6 +17,7 @@ import (
 	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -34,17 +35,6 @@ func installShareBudget(t *testing.T, n int) {
 	limiter.Authorize = limiter.NewLimit(rate.Every(24*time.Hour), n)
 	limiter.Auth = limiter.NewLimit(rate.Every(24*time.Hour), n)
 	limiter.Login = limiter.NewLimit(rate.Every(24*time.Hour), n)
-}
-
-// installShareRateLimitWarn replaces the share rate limit warning with one that has not run yet.
-func installShareRateLimitWarn(t *testing.T) {
-	t.Helper()
-
-	prev := shareRateLimitWarn
-	t.Cleanup(func() { shareRateLimitWarn = prev })
-
-	require.Equal(t, time.Minute, prev.Interval)
-	shareRateLimitWarn = &rate.Sometimes{Interval: prev.Interval}
 }
 
 // newShareTestLink creates a share link for an album UID that is deleted when the test ends.
@@ -269,7 +259,8 @@ func TestShareRequest(t *testing.T) {
 		SharePreview(router)
 		setSharing(t, true)
 		installShareBudget(t, 3)
-		installShareRateLimitWarn(t)
+		event.ResetRateLimitWarnings()
+		t.Cleanup(event.ResetRateLimitWarnings)
 
 		// requestFrom sends a request for path from the client address.
 		requestFrom := func(path, addr string) {

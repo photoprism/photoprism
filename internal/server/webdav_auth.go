@@ -94,6 +94,7 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 		// credential prompt, before any of them is accepted, including cached basic auth credentials.
 		if limiter.Auth.Reject(clientIp) {
 			if _, _, key := header.BasicAuth(c); key != "" || authToken != "" && rnd.IsAuthAny(authToken) {
+				event.RateLimitExceeded(clientIp, "webdav")
 				limiter.Abort(c)
 				return
 			}
@@ -201,6 +202,7 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 
 		// Abort if request rate limit is exceeded.
 		if r.Reject() || limiter.Auth.Reject(clientIp) {
+			event.RateLimitExceeded(clientIp, "webdav")
 			limiter.Abort(c)
 			return
 		}

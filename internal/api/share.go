@@ -3,10 +3,8 @@ package api
 import (
 	"net/http"
 	"path"
-	"time"
 
 	"github.com/gin-gonic/gin"
-	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
@@ -143,10 +141,6 @@ func shareDisabled(c *gin.Context, location string) bool {
 	return true
 }
 
-// shareRateLimitWarn lets the first share page refusal over the budget, and then one per minute for all
-// addresses together, be audited as a warning, and the others at debug level.
-var shareRateLimitWarn = &rate.Sometimes{Interval: time.Minute}
-
 // shareRequest takes a token from the client's limiter.Authorize budget for a link lookup, which the caller returns
 // with Success for a valid link. If the budget is used up, it redirects to location like an unknown link and returns nil.
 func shareRequest(c *gin.Context, location string) *limiter.Request {
@@ -154,7 +148,7 @@ func shareRequest(c *gin.Context, location string) *limiter.Request {
 		return r
 	}
 
-	event.AuditWarnSometimes(shareRateLimitWarn, []string{ClientIP(c), "share", status.RateLimited})
+	event.RateLimitExceeded(ClientIP(c), "share")
 	c.Redirect(http.StatusTemporaryRedirect, location)
 
 	return nil

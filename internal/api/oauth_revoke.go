@@ -94,7 +94,7 @@ func OAuthRevoke(router *gin.RouterGroup) {
 		// session lookup and the body are read. Reject only reads the budget; the charging
 		// rule is set up below.
 		if limiter.Auth.Reject(clientIp) {
-			event.AuditDebug([]string{clientIp, "oauth2", "%s", "%s", status.RateLimited}, actor, action)
+			event.RateLimitExceeded(clientIp, "oauth2 revoke")
 			limiter.AbortJSON(c)
 			return
 		}
@@ -201,7 +201,7 @@ func OAuthRevoke(router *gin.RouterGroup) {
 					charge()
 				}
 
-				event.AuditDebug([]string{clientIp, "oauth2", "%s", "%s", status.RateLimited}, actor, action)
+				event.RateLimitExceeded(clientIp, "oauth2 revoke")
 				limiter.AbortJSON(c)
 				return
 			}
