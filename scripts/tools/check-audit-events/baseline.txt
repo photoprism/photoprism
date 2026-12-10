@@ -23,5 +23,3 @@
 4	internal/server/webdav_auth.go	event.AuditWarn	message
 1	portal/internal/api/cluster_nodes_access.go	event.AuditInfo	outcome
 1	portal/internal/api/cluster_users_access.go	event.AuditInfo	outcome
-1	portal/internal/auth/auth.go	event.AuditWarn	message
-1	pro/internal/auth/auth.go	event.AuditWarn	message
