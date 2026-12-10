@@ -36,7 +36,7 @@
 - `redirect_url.go` — builds the redirect/callback URL from site config.
 - `register.go` — provider registration glue; tests in `register_test.go`.
 - `username.go` — derives usernames from claims; tests in `username_test.go`.
-- `userinfo.go` — `UsernameClaims` returns the claims that derive the username of a new account: those of `preferred_username`, `name` and `nickname` the userinfo response lacks (neither a value nor the key) come from the verified ID token of the same subject, and with `PHOTOPRISM_OIDC_USERNAME=email` also `email_verified` for the same address; tests in `userinfo_test.go`. Profile updates, the stored email and the `PHOTOPRISM_OIDC_DOMAIN` check use the userinfo claims only.
+- `userinfo.go` — `UserInfoWithIDToken` returns the userinfo claims with those it lacks (neither a value nor the key) taken from the verified ID token of the same subject: `preferred_username`, `name`, `nickname` and `email`, and `email_verified` only as a JSON `true` for the address used (userinfo's, else the ID token's), with both addresses ASCII as provided; the redirect calls it once, so every later step uses one claim set; tests in `userinfo_test.go`.
 - `email.go` — `VerifiedEmail` returns the address a login may store as verified; tests in `email_test.go`.
 - `client_test.go`, `oidc_test.go` — happy-path and error-path coverage for discovery, auth URL, and code exchange.
 
@@ -108,7 +108,7 @@ The following features are supported by the current implementation:
    ```
 8. Restart PhotoPrism; on login the service will:
    - Read groups from the ID token and the userinfo response and merge them.
-   - Take `preferred_username` (requested with the `profile` scope) from the ID token when deriving the username of a new account, since Entra's userinfo endpoint returns only `sub`, `name`, `given_name`, `family_name`, `picture` and `email`; with the default `PHOTOPRISM_OIDC_USERNAME`, new accounts therefore get it as username, while existing accounts are matched by issuer and subject and keep theirs.
+   - Complete the userinfo claims from the ID token, since Entra's userinfo endpoint returns only `sub`, `name`, `given_name`, `family_name`, `picture` and `email`: with the default `PHOTOPRISM_OIDC_USERNAME`, new accounts get the ID token's `preferred_username` (requested with the `profile` scope) as username; existing accounts are matched by issuer and subject and keep theirs.
    - Deny login if required groups are configured but none are present (and overage is signaled).
    - Give new accounts the first matching group→role mapping, otherwise the fallback role; update existing accounts other than super admins to a matching mapped role.
 

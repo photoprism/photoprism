@@ -31,7 +31,7 @@ func testIDToken(t *testing.T, data string) *oidc.IDTokenClaims {
 	return claims
 }
 
-func TestUsernameClaims(t *testing.T) {
+func TestUserInfoWithIDToken(t *testing.T) {
 	const sub = "OQwbK4n9H1u2xqN8yZJ4h3l7aPzX0c5vR6sT2eW1dYk"
 
 	t.Run("EntraShaped", func(t *testing.T) {
@@ -43,7 +43,7 @@ func TestUsernameClaims(t *testing.T) {
 		assert.Empty(t, Username(info, authn.OidcClaimPreferredUsername))
 		assert.True(t, SkipsClaim(info, authn.OidcClaimPreferredUsername))
 
-		result := UsernameClaims(info, idToken, authn.OidcClaimPreferredUsername)
+		result := UserInfoWithIDToken(info, idToken)
 		assert.Equal(t, "soren.moller@example.com", result.PreferredUsername)
 		assert.Equal(t, "Søren Møller", result.Name)
 		assert.False(t, bool(result.EmailVerified))
@@ -51,36 +51,33 @@ func TestUsernameClaims(t *testing.T) {
 		assert.Empty(t, info.PreferredUsername, "userinfo unchanged")
 	})
 	t.Run("UserInfoValuesKept", func(t *testing.T) {
-		info := testUserInfo(t, `{"sub":"`+sub+`","name":"Jane Doe","nickname":"jd","preferred_username":"jane"}`)
-		idToken := testIDToken(t, `{"sub":"`+sub+`","name":"Other","nickname":"other","preferred_username":"other"}`)
+		info := testUserInfo(t, `{"sub":"`+sub+`","name":"Jane Doe","nickname":"jd","preferred_username":"jane","email":"jane@example.com"}`)
+		idToken := testIDToken(t, `{"sub":"`+sub+`","name":"Other","nickname":"other","preferred_username":"other","email":"other@example.com"}`)
 
-		result := UsernameClaims(info, idToken, authn.OidcClaimPreferredUsername)
+		result := UserInfoWithIDToken(info, idToken)
 		assert.Equal(t, "jane", result.PreferredUsername)
 		assert.Equal(t, "Jane Doe", result.Name)
 		assert.Equal(t, "jd", result.Nickname)
+		assert.Equal(t, "jane@example.com", result.Email)
 		assert.Equal(t, "jane", Username(result, authn.OidcClaimPreferredUsername))
 	})
 	t.Run("EmptyUserInfoValuesKept", func(t *testing.T) {
 		// A claim the userinfo returns, even empty, is not taken from the ID token.
-		info := testUserInfo(t, `{"sub":"`+sub+`","name":"","nickname":"","preferred_username":""}`)
-		idToken := testIDToken(t, `{"sub":"`+sub+`","name":"Jane Doe","nickname":"jd","preferred_username":"jane"}`)
+		info := testUserInfo(t, `{"sub":"`+sub+`","name":"","nickname":"","preferred_username":"","email":""}`)
+		idToken := testIDToken(t, `{"sub":"`+sub+`","name":"Jane Doe","nickname":"jd","preferred_username":"jane","email":"jane@example.com","email_verified":true}`)
 
-		result := UsernameClaims(info, idToken, authn.OidcClaimPreferredUsername)
+		result := UserInfoWithIDToken(info, idToken)
 		assert.Empty(t, result.PreferredUsername)
 		assert.Empty(t, result.Name)
 		assert.Empty(t, result.Nickname)
-	})
-	t.Run("NoSubject", func(t *testing.T) {
-		info := testUserInfo(t, `{"email":"jane@example.com"}`)
-		idToken := testIDToken(t, `{"preferred_username":"jane"}`)
-
-		assert.Same(t, info, UsernameClaims(info, idToken, authn.OidcClaimPreferredUsername))
+		assert.Empty(t, result.Email)
+		assert.False(t, bool(result.EmailVerified))
 	})
 	t.Run("NameAndNickname", func(t *testing.T) {
 		info := testUserInfo(t, `{"sub":"`+sub+`"}`)
 		idToken := testIDToken(t, `{"sub":"`+sub+`","name":"Jane Doe","nickname":"jd"}`)
 
-		result := UsernameClaims(info, idToken, authn.OidcClaimPreferredUsername)
+		result := UserInfoWithIDToken(info, idToken)
 		assert.Equal(t, "Jane Doe", result.Name)
 		assert.Equal(t, "jd", result.Nickname)
 		assert.Equal(t, "jd", Username(result, authn.OidcClaimNickname))
@@ -90,7 +87,7 @@ func TestUsernameClaims(t *testing.T) {
 		info := testUserInfo(t, entraUserInfo)
 		idToken := testIDToken(t, `{"sub":"`+sub+`","preferred_username":"søren"}`)
 
-		result := UsernameClaims(info, idToken, authn.OidcClaimPreferredUsername)
+		result := UserInfoWithIDToken(info, idToken)
 		assert.Equal(t, "søren", result.PreferredUsername)
 		assert.Empty(t, Username(result, authn.OidcClaimPreferredUsername))
 		assert.True(t, SkipsClaim(result, authn.OidcClaimPreferredUsername))
@@ -99,65 +96,83 @@ func TestUsernameClaims(t *testing.T) {
 		info := testUserInfo(t, entraUserInfo)
 		idToken := testIDToken(t, `{"sub":"other","preferred_username":"soren.moller@example.com"}`)
 
-		assert.Same(t, info, UsernameClaims(info, idToken, authn.OidcClaimPreferredUsername))
+		assert.Same(t, info, UserInfoWithIDToken(info, idToken))
+	})
+	t.Run("NoSubject", func(t *testing.T) {
+		info := testUserInfo(t, `{"email":"jane@example.com"}`)
+		idToken := testIDToken(t, `{"preferred_username":"jane","email":"jane@example.com","email_verified":true}`)
+
+		assert.Same(t, info, UserInfoWithIDToken(info, idToken))
 	})
 	t.Run("NoIDToken", func(t *testing.T) {
 		info := testUserInfo(t, entraUserInfo)
 
-		assert.Same(t, info, UsernameClaims(info, nil, authn.OidcClaimPreferredUsername))
-		assert.Nil(t, UsernameClaims(nil, testIDToken(t, `{"sub":"`+sub+`"}`), authn.OidcClaimPreferredUsername))
+		assert.Same(t, info, UserInfoWithIDToken(info, nil))
+		assert.Nil(t, UserInfoWithIDToken(nil, testIDToken(t, `{"sub":"`+sub+`"}`)))
 	})
 	t.Run("EmailVerified", func(t *testing.T) {
 		info := testUserInfo(t, `{"sub":"`+sub+`","email":"Jane@Example.com"}`)
 		idToken := testIDToken(t, `{"sub":"`+sub+`","email":"jane@example.com","email_verified":true}`)
 
-		result := UsernameClaims(info, idToken, authn.OidcClaimEmail)
+		result := UserInfoWithIDToken(info, idToken)
 		assert.True(t, bool(result.EmailVerified))
 		assert.Equal(t, "jane@example.com", VerifiedEmail(result))
 		assert.False(t, bool(info.EmailVerified), "userinfo unchanged")
+		assert.Equal(t, "jane@example.com", Username(result, authn.OidcClaimEmail))
 	})
-	t.Run("EmailVerifiedOtherClaim", func(t *testing.T) {
-		// Other username claims do not take the verification from the ID token.
-		info := testUserInfo(t, `{"sub":"`+sub+`","email":"jane@example.com"}`)
+	t.Run("EmailFromIDToken", func(t *testing.T) {
+		// Without an address in userinfo, the ID token's address and its verification are used.
+		info := testUserInfo(t, `{"sub":"`+sub+`"}`)
 		idToken := testIDToken(t, `{"sub":"`+sub+`","email":"jane@example.com","email_verified":true}`)
 
-		for _, claim := range []string{authn.OidcClaimPreferredUsername, authn.OidcClaimName, authn.OidcClaimNickname} {
-			assert.False(t, bool(UsernameClaims(info, idToken, claim).EmailVerified), claim)
+		result := UserInfoWithIDToken(info, idToken)
+		assert.Equal(t, "jane@example.com", result.Email)
+		assert.Equal(t, "jane@example.com", VerifiedEmail(result))
+	})
+	t.Run("EmailFromIDTokenVerifiedInUserInfo", func(t *testing.T) {
+		// A userinfo that verifies no address does not verify the address of the ID token.
+		for _, idToken := range []string{
+			`{"sub":"` + sub + `","email":"jane@example.com","email_verified":false}`,
+			`{"sub":"` + sub + `","email":"jane@example.com"}`,
+		} {
+			result := UserInfoWithIDToken(testUserInfo(t, `{"sub":"`+sub+`","email_verified":true}`), testIDToken(t, idToken))
+			assert.Equal(t, "jane@example.com", result.Email, idToken)
+			assert.Empty(t, VerifiedEmail(result), idToken)
 		}
 	})
-	t.Run("EmailUsername", func(t *testing.T) {
-		info := testUserInfo(t, `{"sub":"`+sub+`","email":"jane@example.com"}`)
-		idToken := testIDToken(t, `{"sub":"`+sub+`","email":"jane@example.com","email_verified":true}`)
+	t.Run("EmailFromIDTokenNotVerifiedInUserInfo", func(t *testing.T) {
+		result := UserInfoWithIDToken(testUserInfo(t, `{"sub":"`+sub+`","email_verified":false}`),
+			testIDToken(t, `{"sub":"`+sub+`","email":"jane@example.com","email_verified":true}`))
+		assert.Empty(t, VerifiedEmail(result))
+	})
+	t.Run("EmailFromIDTokenNotVerified", func(t *testing.T) {
+		info := testUserInfo(t, `{"sub":"`+sub+`"}`)
+		idToken := testIDToken(t, `{"sub":"`+sub+`","email":"jane@example.com"}`)
 
-		assert.Empty(t, Username(info, authn.OidcClaimEmail))
-		assert.Equal(t, "jane@example.com", Username(UsernameClaims(info, idToken, authn.OidcClaimEmail), authn.OidcClaimEmail))
+		result := UserInfoWithIDToken(info, idToken)
+		assert.Equal(t, "jane@example.com", result.Email)
+		assert.Empty(t, VerifiedEmail(result))
 	})
 	t.Run("EmailVerifiedString", func(t *testing.T) {
 		info := testUserInfo(t, `{"sub":"`+sub+`","email":"jane@example.com"}`)
 		idToken := testIDToken(t, `{"sub":"`+sub+`","email":"jane@example.com","email_verified":"true"}`)
 
-		assert.False(t, bool(UsernameClaims(info, idToken, authn.OidcClaimEmail).EmailVerified))
+		assert.False(t, bool(UserInfoWithIDToken(info, idToken).EmailVerified))
 	})
 	t.Run("EmailVerifiedOtherAddress", func(t *testing.T) {
 		info := testUserInfo(t, `{"sub":"`+sub+`","email":"jane@example.com"}`)
 		idToken := testIDToken(t, `{"sub":"`+sub+`","email":"john@example.com","email_verified":true}`)
 
-		assert.False(t, bool(UsernameClaims(info, idToken, authn.OidcClaimEmail).EmailVerified))
-	})
-	t.Run("EmailVerifiedNoAddress", func(t *testing.T) {
-		info := testUserInfo(t, `{"sub":"`+sub+`"}`)
-		idToken := testIDToken(t, `{"sub":"`+sub+`","email":"jane@example.com","email_verified":true}`)
-
-		result := UsernameClaims(info, idToken, authn.OidcClaimEmail)
+		result := UserInfoWithIDToken(info, idToken)
+		assert.Equal(t, "jane@example.com", result.Email)
 		assert.False(t, bool(result.EmailVerified))
-		assert.Empty(t, result.Email)
 	})
 	t.Run("EmailNotVerifiedInUserInfo", func(t *testing.T) {
 		// A userinfo that states the address is not verified keeps that.
 		info := testUserInfo(t, `{"sub":"`+sub+`","email":"jane@example.com","email_verified":false}`)
 		idToken := testIDToken(t, `{"sub":"`+sub+`","email":"jane@example.com","email_verified":true}`)
 
-		assert.False(t, bool(UsernameClaims(info, idToken, authn.OidcClaimEmail).EmailVerified))
+		assert.False(t, bool(UserInfoWithIDToken(info, idToken).EmailVerified))
 	})
 }
 

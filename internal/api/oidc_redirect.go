@@ -75,6 +75,20 @@ func oidcUsernameAvailable(userName string) bool {
 	return entity.FindUserByName(userName) == nil
 }
 
+// oidcDomainRefusal returns the outcome and message of a sign-in that the domain restriction refuses, i.e. one
+// without a verified email address or with an address outside the domain or its subdomains.
+func oidcDomainRefusal(domain, verifiedEmail string) (outcome string, msg i18n.Message, refused bool) {
+	if domain == "" {
+		return "", 0, false
+	} else if _, emailDomain, _ := strings.Cut(verifiedEmail, "@"); emailDomain == "" {
+		return authn.ErrVerifiedEmailRequired.Error(), i18n.ErrVerifiedEmailRequired, true
+	} else if !strings.HasSuffix("."+emailDomain, "."+domain) {
+		return fmt.Sprintf("%s '%s'", authn.ErrDomainMustMatch, domain), i18n.ErrForbidden, true
+	}
+
+	return "", 0, false
+}
+
 // oidcSuffixedUsername appends a random six-digit number to the username, shortening it first so that the
 // result fits the length a login accepts.
 func oidcSuffixedUsername(userName string) string {
@@ -206,6 +220,9 @@ func OIDCRedirect(router *gin.RouterGroup) {
 
 		if tokens != nil && tokens.IDTokenClaims != nil {
 			idTokenClaims = tokens.IDTokenClaims.Claims
+
+			// Take the claims the userinfo lacks from the verified ID token, so the later steps use one claim set.
+			userInfo = oidc.UserInfoWithIDToken(userInfo, tokens.IDTokenClaims)
 		}
 
 		groups, groupOverage := oidc.GroupsFromClaims(idTokenClaims, groupClaim)
@@ -293,51 +310,35 @@ func OIDCRedirect(router *gin.RouterGroup) {
 		var user *entity.User
 		var err error
 
-		// The username of a new account may use claims the userinfo lacks from the verified ID token.
-		usernameInfo := userInfo
-
-		if tokens != nil {
-			usernameInfo = oidc.UsernameClaims(userInfo, tokens.IDTokenClaims, conf.OIDCUsername())
-		}
-
 		userEmail := clean.Email(userInfo.Email)
 
 		// Optionally check if the email domain matches.
-		if domain := conf.OIDCDomain(); domain == "" {
-			// Do nothing.
-		} else if _, emailDomain, _ := strings.Cut(oidc.VerifiedEmail(userInfo), "@"); emailDomain == "" {
-			login.UserName, login.Outcome = userEmail, authn.ErrVerifiedEmailRequired.Error()
+		if outcome, msg, refused := oidcDomainRefusal(conf.OIDCDomain(), oidc.VerifiedEmail(userInfo)); refused {
+			login.UserName, login.Outcome = userEmail, outcome
 			event.SessionErr(login)
-			event.LoginError(clientIp, authn.ProviderOIDC.String(), userEmail, userAgent, authn.ErrVerifiedEmailRequired.Error())
-			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrVerifiedEmailRequired))
-			return
-		} else if !strings.HasSuffix("."+emailDomain, "."+domain) {
-			message := fmt.Sprintf("%s '%s'", authn.ErrDomainMustMatch, domain)
-			login.UserName, login.Outcome = userEmail, message
-			event.SessionErr(login)
-			event.LoginError(clientIp, authn.ProviderOIDC.String(), userEmail, userAgent, message)
-			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrForbidden))
+			event.LoginError(clientIp, authn.ProviderOIDC.String(), userEmail, userAgent, outcome)
+			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, msg))
 			return
 		}
 
 		// Refuse a subject that cleaning would change, so it is matched exactly as sent.
 		if !entity.ValidOIDCSignInSub(userInfo.Subject) {
-			login.UserName, login.Outcome = oidc.Username(usernameInfo, conf.OIDCUsername()), authn.ErrInvalidAuthID.Error()
+			login.UserName, login.Outcome = oidc.Username(userInfo, conf.OIDCUsername()), authn.ErrInvalidAuthID.Error()
 			event.SessionErr(login)
-			event.LoginError(clientIp, authn.ProviderOIDC.String(), oidc.Username(usernameInfo, conf.OIDCUsername()), userAgent, authn.ErrInvalidAuthID.Error())
+			event.LoginError(clientIp, authn.ProviderOIDC.String(), oidc.Username(userInfo, conf.OIDCUsername()), userAgent, authn.ErrInvalidAuthID.Error())
 			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 			return
 		}
 
 		// Find existing user record and update it, if necessary.
-		if oidcUser := entity.OidcUser(userInfo, provider.Issuer(), oidc.Username(usernameInfo, conf.OIDCUsername())); authn.ProviderOIDC.NotEqual(oidcUser.AuthProvider) {
+		if oidcUser := entity.OidcUser(userInfo, provider.Issuer(), oidc.Username(userInfo, conf.OIDCUsername())); authn.ProviderOIDC.NotEqual(oidcUser.AuthProvider) {
 			login.UserName, login.Outcome = oidcUser.UserName, authn.ErrAuthProviderIsNotOIDC.Error()
 			event.SessionErr(login)
 			event.LoginError(clientIp, authn.ProviderOIDC.String(), oidcUser.UserName, userAgent, authn.ErrAuthProviderIsNotOIDC.Error())
 			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 			return
 		} else if oidcUser.UserName == "" && entity.FindUser(oidcUser) == nil {
-			auditOidcSkippedClaim(clientIp, conf.OIDCRegister() && oidc.SkipsClaim(usernameInfo, conf.OIDCUsername()))
+			auditOidcSkippedClaim(clientIp, conf.OIDCRegister() && oidc.SkipsClaim(userInfo, conf.OIDCUsername()))
 			login.UserName, login.Outcome = oidcUser.UserName, authn.ErrUsernameRequiredToRegister.Error()
 			event.SessionErr(login)
 			event.LoginError(clientIp, authn.ProviderOIDC.String(), oidcUser.UserName, userAgent, authn.ErrUsernameRequiredToRegister.Error())
@@ -503,10 +504,10 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			user = &oidcUser
 
 			userName = oidcUser.Username()
-			auditOidcSkippedClaim(clientIp, oidc.SkipsClaim(usernameInfo, conf.OIDCUsername()))
+			auditOidcSkippedClaim(clientIp, oidc.SkipsClaim(userInfo, conf.OIDCUsername()))
 
 			// A username taken from the email address must match it, so it is never changed to resolve a conflict.
-			emailUsername, validEmailUsername := oidcEmailUsername(conf.OIDCUsername(), oidcUser.UserName, oidc.VerifiedEmail(usernameInfo))
+			emailUsername, validEmailUsername := oidcEmailUsername(conf.OIDCUsername(), oidcUser.UserName, oidc.VerifiedEmail(userInfo))
 
 			if emailUsername && !validEmailUsername {
 				login.UserName, login.Outcome = userName, authn.ErrInvalidUsername.Error()
