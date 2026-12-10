@@ -24,7 +24,7 @@ func TestIndex_MediaFile_JpegFrames(t *testing.T) {
 		t.Skip("skipping test in short mode.")
 	}
 
-	for _, name := range []string{"Static", "MetadataError", "EmbeddedVideo", "UnreadableVideo"} {
+	for _, name := range []string{"Static", "MetadataError", "EmbeddedVideo", "UnreadableVideo", "NoEmbeddedOffset", "NoVisualTrack"} {
 		t.Run(name, func(t *testing.T) {
 			useTestDb(t, "jpeg-frames")
 			cfg := config.NewMinimalTestConfigWithDb("jpeg-frames", filepath.Join(t.TempDir(), "storage"))
@@ -73,15 +73,19 @@ func TestIndex_MediaFile_JpegFrames(t *testing.T) {
 				switch name {
 				case "MetadataError":
 					mf.metaData.Error = errors.New("metadata unavailable")
-				case "EmbeddedVideo":
+				case "EmbeddedVideo", "UnreadableVideo", "NoEmbeddedOffset", "NoVisualTrack":
 					mf.metaData.HasVideoEmbedded = true
 					mf.videoOnce.Do(func() {
-						mf.videoInfo = video.Info{Compatible: true, Frames: 48, FPS: 24, Duration: 2 * time.Second}
-					})
-				case "UnreadableVideo":
-					mf.metaData.HasVideoEmbedded = true
-					mf.videoOnce.Do(func() {
-						mf.videoInfo = video.Info{Compatible: false}
+						mf.videoInfo = video.Info{
+							Compatible:  name != "UnreadableVideo",
+							VideoOffset: 1024, Frames: 48, FPS: 24, Duration: 2 * time.Second,
+							TrackSizes: []video.TrackSize{{Width: 640, Height: 480}},
+						}
+						if name == "NoEmbeddedOffset" {
+							mf.videoInfo.VideoOffset = 0
+						} else if name == "NoVisualTrack" {
+							mf.videoInfo.TrackSizes = nil
+						}
 					})
 				}
 
@@ -104,7 +108,7 @@ func TestIndex_MediaFile_JpegFrames(t *testing.T) {
 					assert.Equal(t, 2*time.Second, file.FileDuration)
 					assert.Equal(t, entity.MediaLive, file.MediaType)
 					assert.True(t, file.FileVideo)
-				case "UnreadableVideo":
+				case "UnreadableVideo", "NoEmbeddedOffset", "NoVisualTrack":
 					assert.Zero(t, file.FileFrames)
 					assert.Zero(t, file.FileFPS)
 					assert.Zero(t, file.FileDuration)

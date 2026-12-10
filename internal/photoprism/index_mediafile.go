@@ -11,6 +11,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/ai/classify"
 	"github.com/photoprism/photoprism/internal/ai/vision"
+	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
@@ -550,7 +551,7 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 				file.SetDuration(data.Duration)
 				file.SetFPS(data.FPS)
 				file.SetFrames(data.Frames)
-			} else if info := m.VideoInfo(); info.Compatible {
+			} else if info := m.VideoInfo(); isMotionPhotoVideo(info) {
 				file.SetDuration(info.Duration)
 				file.SetFPS(info.FPS)
 				file.SetFrames(info.Frames)
@@ -722,7 +723,7 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 				file.SetDuration(data.Duration)
 				file.SetFPS(data.FPS)
 				file.SetFrames(data.Frames)
-			} else if info := m.VideoInfo(); info.Compatible {
+			} else if info := m.VideoInfo(); isMotionPhotoVideo(info) {
 				file.SetDuration(info.Duration)
 				file.SetFPS(info.FPS)
 				file.SetFrames(info.Frames)
@@ -925,11 +926,24 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 			photo.SetExposure(m.FocalLength(), m.FNumber(), m.Iso(), m.Exposure(), entity.SrcMeta)
 		}
 
-		// Set the media type to "live" instead of "video" if the video duration
-		// is less than 3.1 seconds and a JPEG or HEIC image exists.
-		if photo.PhotoDuration > 0 && m.IsLive(photo.PhotoDuration) {
-			photo.SetMediaType(media.Live, entity.SrcAuto)
+		// Strict matching checks the duration in the companion MOV itself.
+		validateLivePair := Config().LivePhotoPairing() != config.LivePhotoPairLegacy
+		var livePhoto bool
+		if validateLivePair {
+			livePhoto = m.IsLive(0)
 		} else {
+			livePhoto = photo.PhotoDuration > 0 && m.IsLive(photo.PhotoDuration)
+		}
+
+		switch {
+		case livePhoto:
+			photo.SetMediaType(media.Live, entity.SrcAuto)
+		case validateLivePair && m.IsMov() && photo.HasMediaType(media.Live) && photo.TypeSrc == entity.SrcAuto:
+			// Repair a legacy filename-only classification while keeping any other valid live files.
+			if !hasOtherLiveFile(&photo, file.ID) {
+				photo.PhotoType = entity.MediaVideo
+			}
+		default:
 			photo.SetMediaType(media.Video, entity.SrcAuto)
 		}
 

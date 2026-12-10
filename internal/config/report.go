@@ -154,6 +154,7 @@ func (c *Config) Report() (rows [][]string, cols []string) {
 	rows = append(rows, [][]string{
 		{"disable-ffmpeg", fmt.Sprintf("%t", c.DisableFFmpeg())},
 		{"disable-exiftool", fmt.Sprintf("%t", c.DisableExifTool())},
+		{"live-photo-pairing", c.LivePhotoPairing()},
 		{"disable-sips", fmt.Sprintf("%t", c.DisableSips())},
 		{"disable-darktable", fmt.Sprintf("%t", c.DisableDarktable())},
 		{"disable-rawtherapee", fmt.Sprintf("%t", c.DisableRawTherapee())},
