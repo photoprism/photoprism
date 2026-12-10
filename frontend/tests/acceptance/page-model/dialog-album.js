@@ -8,8 +8,8 @@ export default class Page {
     this.description = Selector(".input-description textarea", { timeout: 15000 });
     this.category = Selector(".input-category input:not([type='hidden'])", { timeout: 15000 });
     this.location = Selector(".input-location input", { timeout: 15000 });
-    this.sortOrderSelect = Selector(".form-album-edit .v-select", { timeout: 15000 });
-    this.sortOrderValue = Selector(".form-album-edit .v-select .v-field__input", { timeout: 15000 });
+    this.sortOrderSelect = Selector(".form-album-edit .input-order .v-input__control", { timeout: 15000 });
+    this.sortOrderValue = Selector(".form-album-edit .input-order input", { timeout: 15000 });
     this.sortOrderDirection = Selector(".form-album-edit .input-order button.action-sort-direction", { timeout: 15000 });
   }
 }

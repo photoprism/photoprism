@@ -151,6 +151,11 @@ export function sortReversed(value) {
   return resolveOrder(value).reversed;
 }
 
+// sortArrowIcon points down for the order an option describes and up for its reverse.
+export function sortArrowIcon(reversed) {
+  return reversed ? "mdi-arrow-up" : "mdi-arrow-down";
+}
+
 // sortLabel names the active sort option and the arrow of its direction after the translated "Sort Order" label.
 // The option name stands alone, since composing it into a sentence would require inflection in some languages.
 export function sortLabel(state, item) {

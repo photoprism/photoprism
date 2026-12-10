@@ -445,11 +445,15 @@ test.meta("testID", "sorting-018").meta({ type: "short", mode: "public" })(
     }
 
     await toolbar.triggerToolbarAction("edit");
-    await t.expect(albumDialog.sortOrderValue.innerText).contains("Title");
+    await t.expect(albumDialog.sortOrderValue.value).contains("Title");
     await t.expect(albumDialog.sortOrderDirection.getAttribute("data-direction")).eql("default");
     await t.expect(albumDialog.sortOrderDirection.getAttribute("aria-label")).eql("Sort Order: Title \u2191");
     await t.click(albumDialog.sortOrderDirection);
     await t.expect(albumDialog.sortOrderDirection.getAttribute("data-direction")).eql("reversed");
+    // The menu rows show the current order with its arrow.
+    await t.click(albumDialog.sortOrderSelect);
+    await t.expect(Selector('.p-sort-select__menu button[data-sort="title"][data-direction="reversed"]').getAttribute("aria-pressed")).eql("true");
+    await t.pressKey("esc").expect(Selector(".p-sort-select__menu").visible).notOk();
     await t.click(albumDialog.dialogSave);
 
     await t.expect((await albumByTitle(t, "Christmas")).Order).eql("title-desc");
@@ -458,11 +462,17 @@ test.meta("testID", "sorting-018").meta({ type: "short", mode: "public" })(
     await t.expect(page.cardTitle.nth(count - 1).innerText).eql(forward[0]);
 
     await toolbar.triggerToolbarAction("edit");
-    await t.click(albumDialog.sortOrderSelect);
-    await t.click(Selector(".v-list-item").withText("Newest"));
+    await page.chooseSortSelect(albumDialog.sortOrderSelect, "newest");
     await t.expect(albumDialog.sortOrderDirection.getAttribute("data-direction")).eql("default");
     await t.click(albumDialog.dialogSave);
     await t.expect((await albumByTitle(t, "Christmas")).Order).eql("newest");
+
+    // Chooses order and direction in one click with the arrow of the menu row.
+    await toolbar.triggerToolbarAction("edit");
+    await page.chooseSortSelect(albumDialog.sortOrderSelect, "name", "reversed");
+    await t.expect(albumDialog.sortOrderDirection.getAttribute("data-direction")).eql("reversed");
+    await t.click(albumDialog.dialogSave);
+    await t.expect((await albumByTitle(t, "Christmas")).Order).eql("name-desc");
   }
 ).after(async (t) => {
   if (t.ctx.restoreOrder !== undefined) {

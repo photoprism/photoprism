@@ -29,6 +29,8 @@ Directory Map (src)
 - `src/common/sort.js` — order strings (`<key>[-asc|-desc]`, parsed like `internal/entity/sortby`), photo, album and label menu options, direction transitions, URL and per-page storage restoration, and API sort parameter normalization.
 - `src/common/photo-types.js` — shared media type options filtered by page scope for the toolbar and URL validation.
 - `src/component/sort/menu.vue` — shared accessible sort menu with direction controls for photos, album overviews and labels.
+- `src/component/sort/list.vue` — the list of sort options inside a menu, shared by the sort menu and the form select.
+- `src/component/sort/row.vue` — one sort option with its two direction arrows, shared by the sort menu and the form select.
 - `src/component/sort/select.vue` — form select for a sort option and its direction, used for the picture order of an album (Edit Album dialog) and the defaults per album type (Settings > Collections).
 - `src/component/*` — Vue components; `src/component/components.js` registers global components
 - `src/page/*` — route views (Albums, Photos, Places, Settings, Admin, Discover, Help, Login, etc.)
