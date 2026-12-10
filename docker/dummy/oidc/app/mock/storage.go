@@ -456,7 +456,7 @@ func (s *AuthStorage) SetUserinfoFromToken(_ context.Context, info *oidc.UserInf
 	if tok.expiration.Before(time.Now().UTC()) {
 		return errors.New("token expired")
 	}
-	IdentityBySubject(tok.subject).SetUserInfo(info)
+	IdentityBySubject(tok.subject).SetUserInfoResponse(info)
 	return nil
 }
 

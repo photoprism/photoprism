@@ -143,3 +143,47 @@ func TestCreateAuthRequest_LoginHint(t *testing.T) {
 		}
 	})
 }
+
+func TestIdentity_SetUserInfoResponse(t *testing.T) {
+	t.Run("Omits", func(t *testing.T) {
+		id, err := IdentityByHint("soren")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		info := &oidc.UserInfo{}
+		id.SetUserInfoResponse(info)
+
+		if info.PreferredUsername != "" || info.Name != "Søren Møller" || info.Email != "soren.moller@example.com" {
+			t.Errorf("unexpected userinfo: %+v", info)
+		}
+
+		claims := &oidc.UserInfo{}
+		id.SetUserInfo(claims)
+
+		if claims.PreferredUsername != "soren.moller@example.com" {
+			t.Errorf("preferred_username = %q", claims.PreferredUsername)
+		}
+	})
+	t.Run("OmitsEmailVerified", func(t *testing.T) {
+		id, err := IdentityByHint("erik")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		info := &oidc.UserInfo{}
+		id.SetUserInfoResponse(info)
+
+		if info.EmailVerified || info.Email != "erik@example.com" || info.PreferredUsername != "erik" {
+			t.Errorf("unexpected userinfo: %+v", info)
+		}
+	})
+	t.Run("KeepsAll", func(t *testing.T) {
+		info := &oidc.UserInfo{}
+		IdentityBySubject("sub00000002").SetUserInfoResponse(info)
+
+		if info.PreferredUsername != "olivia" {
+			t.Errorf("preferred_username = %q", info.PreferredUsername)
+		}
+	})
+}

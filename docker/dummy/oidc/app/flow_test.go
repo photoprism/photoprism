@@ -254,6 +254,52 @@ func TestCodeFlow(t *testing.T) {
 			t.Errorf("unexpected userinfo: %v", info)
 		}
 	})
+	t.Run("UserInfoOmits", func(t *testing.T) {
+		// The ID token keeps the preferred username that the userinfo response leaves out.
+		f := newTestFlow(t)
+		tokens := f.tokens(f.authorize("soren").Query().Get("code"))
+		claims := jwtClaims(t, tokens["id_token"].(string))
+
+		if claims["sub"] != "sub00000016" || claims["preferred_username"] != "soren.moller@example.com" {
+			t.Errorf("unexpected id token claims: %v", claims)
+		}
+
+		header := http.Header{}
+		header.Set("Authorization", "Bearer "+tokens["access_token"].(string))
+
+		var info map[string]any
+
+		if err := json.NewDecoder(f.do(http.MethodGet, "/userinfo", nil, header).Body).Decode(&info); err != nil {
+			t.Fatalf("decode userinfo: %v", err)
+		}
+
+		if _, found := info["preferred_username"]; found || info["name"] != "Søren Møller" || info["sub"] != "sub00000016" {
+			t.Errorf("unexpected userinfo: %v", info)
+		}
+	})
+	t.Run("UserInfoOmitsEmailVerified", func(t *testing.T) {
+		// The ID token states the verification that the userinfo response leaves out.
+		f := newTestFlow(t)
+		tokens := f.tokens(f.authorize("erik").Query().Get("code"))
+		claims := jwtClaims(t, tokens["id_token"].(string))
+
+		if claims["sub"] != "sub00000019" || claims["email_verified"] != true {
+			t.Errorf("unexpected id token claims: %v", claims)
+		}
+
+		header := http.Header{}
+		header.Set("Authorization", "Bearer "+tokens["access_token"].(string))
+
+		var info map[string]any
+
+		if err := json.NewDecoder(f.do(http.MethodGet, "/userinfo", nil, header).Body).Decode(&info); err != nil {
+			t.Fatalf("decode userinfo: %v", err)
+		}
+
+		if _, found := info["email_verified"]; found || info["email"] != "erik@example.com" {
+			t.Errorf("unexpected userinfo: %v", info)
+		}
+	})
 	t.Run("DefaultIdentity", func(t *testing.T) {
 		f := newTestFlow(t)
 		claims := jwtClaims(t, f.tokens(f.authorize("").Query().Get("code"))["id_token"].(string))
