@@ -23,6 +23,8 @@ type Identity struct {
 	Claims            map[string]any
 	// UserInfoOmits lists claims the userinfo response leaves out while the ID token keeps them.
 	UserInfoOmits []string
+	// IDTokenClaims replaces or adds claims in the ID token only.
+	IDTokenClaims map[string]any
 }
 
 // DefaultSubject is the subject of the identity used when a request has no login_hint.
@@ -196,6 +198,42 @@ var identities = map[string]Identity{
 		EmailVerified: true,
 		UserInfoOmits: []string{"email_verified"},
 	},
+	// tove has a name and nickname in the ID token only.
+	"tove": {
+		Subject:           "sub00000021",
+		Name:              "Tove Berg",
+		PreferredUsername: "tove",
+		Nickname:          "Tovi",
+		Email:             "tove@example.com",
+		EmailVerified:     true,
+		UserInfoOmits:     []string{"name", "nickname"},
+	},
+	// ulla has another name and nickname in the ID token than in the userinfo response.
+	"ulla": {
+		Subject:           "sub00000022",
+		Name:              "Ulla Lund",
+		PreferredUsername: "ulla",
+		Nickname:          "Ulli",
+		Email:             "ulla@example.com",
+		EmailVerified:     true,
+		IDTokenClaims:     map[string]any{"name": "Ulla Token", "nickname": "Token"},
+	},
+	// vera has an ID token that verifies another email address than the userinfo response has.
+	"vera": {
+		Subject:           "sub00000023",
+		PreferredUsername: "vera",
+		Email:             "vera@example.com",
+		EmailVerified:     true,
+		UserInfoOmits:     []string{"email_verified"},
+		IDTokenClaims:     map[string]any{"email": "vera.other@example.com"},
+	},
+	// wanda has an ID token that states email_verified as a string.
+	"wanda": {
+		Subject:           "sub00000024",
+		PreferredUsername: "wanda",
+		Email:             "wanda@example.com",
+		IDTokenClaims:     map[string]any{"email_verified": "true"},
+	},
 }
 
 // IdentityByHint returns the identity selected by a login_hint, or an error if the hint is unknown.
@@ -260,6 +298,28 @@ func (id Identity) SetUserInfo(info *oidc.UserInfo) {
 	}
 
 	info.AppendClaims("private_claim", "test")
+}
+
+// SetIDTokenClaims populates the user claims of an ID token, applying IDTokenClaims.
+func (id Identity) SetIDTokenClaims(info *oidc.UserInfo) {
+	id.SetUserInfo(info)
+
+	for k, v := range id.IDTokenClaims {
+		s, isString := v.(string)
+
+		switch {
+		case k == "name" && isString:
+			info.Name = s
+		case k == "nickname" && isString:
+			info.Nickname = s
+		case k == "preferred_username" && isString:
+			info.PreferredUsername = s
+		case k == "email" && isString:
+			info.Email = s
+		default:
+			info.AppendClaims(k, v)
+		}
+	}
 }
 
 // SetUserInfoResponse populates a userinfo endpoint response, which leaves out the claims in UserInfoOmits.

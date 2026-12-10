@@ -300,6 +300,38 @@ func TestCodeFlow(t *testing.T) {
 			t.Errorf("unexpected userinfo: %v", info)
 		}
 	})
+	t.Run("IDTokenClaims", func(t *testing.T) {
+		// The ID token has its own values and a string email_verified, which the userinfo response does not have.
+		for hint, want := range map[string]map[string]any{
+			"ulla":  {"sub": "sub00000022", "name": "Ulla Token", "nickname": "Token"},
+			"wanda": {"sub": "sub00000024", "email_verified": "true"},
+		} {
+			f := newTestFlow(t)
+			tokens := f.tokens(f.authorize(hint).Query().Get("code"))
+			claims := jwtClaims(t, tokens["id_token"].(string))
+
+			for k, v := range want {
+				if claims[k] != v {
+					t.Errorf("%s: id token %s = %v", hint, k, claims[k])
+				}
+			}
+
+			header := http.Header{}
+			header.Set("Authorization", "Bearer "+tokens["access_token"].(string))
+
+			var info map[string]any
+
+			if err := json.NewDecoder(f.do(http.MethodGet, "/userinfo", nil, header).Body).Decode(&info); err != nil {
+				t.Fatalf("decode userinfo: %v", err)
+			}
+
+			if _, found := info["email_verified"]; hint == "wanda" && found {
+				t.Errorf("%s: unexpected userinfo: %v", hint, info)
+			} else if hint == "ulla" && (info["name"] != "Ulla Lund" || info["nickname"] != "Ulli") {
+				t.Errorf("%s: unexpected userinfo: %v", hint, info)
+			}
+		}
+	})
 	t.Run("DefaultIdentity", func(t *testing.T) {
 		f := newTestFlow(t)
 		claims := jwtClaims(t, f.tokens(f.authorize("").Query().Get("code"))["id_token"].(string))

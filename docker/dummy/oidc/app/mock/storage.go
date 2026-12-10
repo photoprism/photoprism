@@ -439,9 +439,9 @@ func (s *AuthStorage) AuthorizeClientIDSecret(_ context.Context, _, _ string) er
 	return nil
 }
 
-// SetUserinfoFromScopes populates the claims of the user, which the ID token includes as well.
+// SetUserinfoFromScopes populates the claims of the user that the ID token includes.
 func (s *AuthStorage) SetUserinfoFromScopes(_ context.Context, info *oidc.UserInfo, userID, _ string, _ []string) error {
-	IdentityBySubject(userID).SetUserInfo(info)
+	IdentityBySubject(userID).SetIDTokenClaims(info)
 	return nil
 }
 

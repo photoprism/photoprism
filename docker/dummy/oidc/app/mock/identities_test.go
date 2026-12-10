@@ -187,3 +187,39 @@ func TestIdentity_SetUserInfoResponse(t *testing.T) {
 		}
 	})
 }
+
+func TestIdentity_SetIDTokenClaims(t *testing.T) {
+	t.Run("Replaces", func(t *testing.T) {
+		id, err := IdentityByHint("vera")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		claims := &oidc.UserInfo{}
+		id.SetIDTokenClaims(claims)
+
+		if claims.Email != "vera.other@example.com" || !claims.EmailVerified {
+			t.Errorf("unexpected id token claims: %+v", claims)
+		}
+
+		info := &oidc.UserInfo{}
+		id.SetUserInfoResponse(info)
+
+		if info.Email != "vera@example.com" || info.EmailVerified {
+			t.Errorf("unexpected userinfo: %+v", info)
+		}
+	})
+	t.Run("Adds", func(t *testing.T) {
+		id, err := IdentityByHint("wanda")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		claims := &oidc.UserInfo{}
+		id.SetIDTokenClaims(claims)
+
+		if claims.Claims["email_verified"] != "true" || claims.EmailVerified {
+			t.Errorf("unexpected id token claims: %+v", claims)
+		}
+	})
+}
