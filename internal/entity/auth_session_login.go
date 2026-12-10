@@ -173,7 +173,15 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 		message := fmt.Sprintf("%s authentication disabled", authn.ProviderLocal.String())
 
 		if s != nil {
-			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: username, Action: event.SessionLogin, Outcome: message})
+			// Name the stored provider, which stays unchanged, and an unknown value as such.
+			outcome := message
+
+			if !user.Provider().IsKnown() {
+				outcome = "unknown provider"
+			}
+
+			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: username, Action: event.SessionLogin,
+				Provider: string(user.Provider()), Outcome: outcome})
 			event.LoginError(clientIp, "api", username, s.UserAgent, message)
 			s.Status = http.StatusUnauthorized
 		}

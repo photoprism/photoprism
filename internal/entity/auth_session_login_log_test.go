@@ -104,3 +104,43 @@ func TestAuthLocal_SessionLines(t *testing.T) {
 		assert.Empty(t, lines())
 	})
 }
+
+func TestAuthLocal_ProviderLine(t *testing.T) {
+	// provider stores an account with the provider and returns it, removing it after the test.
+	provider := func(t *testing.T, name, value string) *User {
+		t.Helper()
+		m := NewUser()
+		m.UserName, m.UserRole, m.AuthProvider, m.CanLogin = name, "admin", value, true
+		require.NoError(t, Db().Create(m).Error)
+		t.Cleanup(func() { assert.NoError(t, UnscopedDb().Delete(&User{}, "user_uid = ?", m.UserUID).Error) })
+		return m
+	}
+
+	// login signs in as the account and returns the session lines and the stored provider afterwards.
+	login := func(t *testing.T, m *User) (*Session, []string, string) {
+		t.Helper()
+		lines := captureSessionLines(t)
+		s := NewSession(unix.Day, 0)
+		frm := form.Login{Username: m.UserName, Password: "provider-line-password"}
+		_, _, err := AuthLocal(FindUserByName(m.UserName), frm, s, loginContext(frm))
+		require.Error(t, err)
+		return s, lines(), FindUserByUID(m.UserUID).AuthProvider
+	}
+
+	t.Run("Unsupported", func(t *testing.T) {
+		// An LDAP account in an edition that signs it in only locally, e.g. the Community Edition.
+		s, lines, stored := login(t, provider(t, "provider-line-ldap", "ldap"))
+		assert.Equal(t, []string{"warning audit: 1.2.3.4 › session " + s.RefID + " › login as 'provider-line-ldap' › provider 'ldap' › local authentication disabled"}, lines)
+		assert.Equal(t, "ldap", stored)
+	})
+	t.Run("Unknown", func(t *testing.T) {
+		s, lines, stored := login(t, provider(t, "provider-line-typo", "ldpa"))
+		assert.Equal(t, []string{"warning audit: 1.2.3.4 › session " + s.RefID + " › login as 'provider-line-typo' › provider 'ldpa' › unknown provider"}, lines)
+		assert.Equal(t, "ldpa", stored)
+	})
+	t.Run("LegacyValue", func(t *testing.T) {
+		// A value written without SetProvider is printed as stored, not as ProviderType.String normalizes it.
+		s, lines, _ := login(t, provider(t, "provider-line-legacy", "password"))
+		assert.Equal(t, []string{"warning audit: 1.2.3.4 › session " + s.RefID + " › login as 'provider-line-legacy' › provider 'password' › unknown provider"}, lines)
+	})
+}

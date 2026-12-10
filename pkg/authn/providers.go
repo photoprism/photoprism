@@ -1,6 +1,7 @@
 package authn
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -148,6 +149,15 @@ func (t ProviderType) Is(providerType ProviderType) bool {
 // IsNot checks if the provider is not the specified type.
 func (t ProviderType) IsNot(providerType ProviderType) bool {
 	return t != providerType
+}
+
+// KnownProviders contains every provider type defined in this package.
+var KnownProviders = []ProviderType{ProviderUndefined, ProviderDefault, ProviderClient, ProviderApplication,
+	ProviderAccessToken, ProviderOAuthApp, ProviderLocal, ProviderOIDC, ProviderLDAP, ProviderLink, ProviderNone}
+
+// IsKnown checks if the provider is one of the KnownProviders.
+func (t ProviderType) IsKnown() bool {
+	return slices.Contains(KnownProviders, t)
 }
 
 // IsUndefined checks if the provider is undefined.
