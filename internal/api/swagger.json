@@ -5738,28 +5738,13 @@
                         "type": "integer"
                     },
                     {
-                        "description": "sort order",
-                        "enum": [
-                            "favorites",
-                            "name",
-                            "name_reverse",
-                            "added",
-                            "edited",
-                            "newest",
-                            "oldest",
-                            "moment",
-                            "count",
-                            "place",
-                            "path",
-                            "category",
-                            "slug"
-                        ],
+                        "description": "sort order, optionally with an -asc or -desc suffix: favorites, name, added, edited, newest, oldest, moment, count, place, path, category, slug",
                         "in": "query",
                         "name": "order",
                         "type": "string"
                     },
                     {
-                        "description": "reverses the sort order",
+                        "description": "reverses a sort order without a direction suffix",
                         "in": "query",
                         "name": "reverse",
                         "type": "boolean"
@@ -9473,18 +9458,13 @@
                         "type": "string"
                     },
                     {
-                        "description": "sort order",
-                        "enum": [
-                            "relevance",
-                            "slug",
-                            "count"
-                        ],
+                        "description": "sort order, optionally with an -asc or -desc suffix: relevance, slug, count",
                         "in": "query",
                         "name": "order",
                         "type": "string"
                     },
                     {
-                        "description": "reverses the sort order",
+                        "description": "reverses a sort order without a direction suffix",
                         "in": "query",
                         "name": "reverse",
                         "type": "boolean"
@@ -11015,30 +10995,13 @@
                         "type": "integer"
                     },
                     {
-                        "description": "sort order",
-                        "enum": [
-                            "name",
-                            "title",
-                            "added",
-                            "imported",
-                            "edited",
-                            "updated",
-                            "updated_at",
-                            "archived",
-                            "newest",
-                            "oldest",
-                            "size",
-                            "similar",
-                            "random",
-                            "duration",
-                            "relevance"
-                        ],
+                        "description": "sort order, optionally with an -asc or -desc suffix: name, title, added, imported, edited, updated, updated_at, archived, newest, oldest, size, similar, random, duration, relevance",
                         "in": "query",
                         "name": "order",
                         "type": "string"
                     },
                     {
-                        "description": "reverses the sort order, except for random",
+                        "description": "reverses a sort order without a direction suffix, except for random",
                         "in": "query",
                         "name": "reverse",
                         "type": "boolean"
@@ -11183,30 +11146,13 @@
                         "type": "integer"
                     },
                     {
-                        "description": "sort order",
-                        "enum": [
-                            "name",
-                            "title",
-                            "added",
-                            "imported",
-                            "edited",
-                            "updated",
-                            "updated_at",
-                            "archived",
-                            "newest",
-                            "oldest",
-                            "size",
-                            "similar",
-                            "random",
-                            "duration",
-                            "relevance"
-                        ],
+                        "description": "sort order, optionally with an -asc or -desc suffix: name, title, added, imported, edited, updated, updated_at, archived, newest, oldest, size, similar, random, duration, relevance",
                         "in": "query",
                         "name": "order",
                         "type": "string"
                     },
                     {
-                        "description": "reverses the sort order, except for random",
+                        "description": "reverses a sort order without a direction suffix, except for random",
                         "in": "query",
                         "name": "reverse",
                         "type": "boolean"
