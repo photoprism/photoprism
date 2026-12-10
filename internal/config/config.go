@@ -335,6 +335,7 @@ func (c *Config) Init() error {
 
 	// Report the download token configuration.
 	c.reportDownloadTokenOptions()
+	c.reportDevelopMode()
 
 	// Report an issuer override that is not OIDC compliant.
 	c.reportPortalOIDCIssuer()
@@ -362,6 +363,14 @@ func (c *Config) reportDownloadTokenOptions() {
 
 	if raw := c.options.DownloadTokenMaxAge; raw > 0 && raw < int64(ttl.DownloadTokenMinAge) {
 		event.SystemWarn([]string{"config", "download-token-maxage", "%ds is below the %ds minimum and has been raised to it"}, raw, int64(ttl.DownloadTokenMinAge))
+	}
+}
+
+// reportDevelopMode warns when the server of a release build starts in development mode, which turns off
+// security checks of the editions, such as the Host allowlist, HSTS and the HTTPS redirect.
+func (c *Config) reportDevelopMode() {
+	if c.Starting() && !Develop && c.Develop() {
+		event.SystemWarn([]string{"config", "develop", "development mode is enabled in a release build, do not use it in production"})
 	}
 }
 

@@ -695,6 +695,46 @@ func TestConfig_reportDownloadTokenOptions(t *testing.T) {
 	})
 }
 
+func TestConfig_reportDevelopMode(t *testing.T) {
+	develop := Develop
+	t.Cleanup(func() { Develop = develop })
+
+	// report returns the system log output of reportDevelopMode for the build flag, environment and command.
+	report := func(t *testing.T, build bool, env string, starting bool) string {
+		t.Helper()
+		var buf bytes.Buffer
+		logger := logrus.New()
+		logger.Out = &buf
+		logger.SetLevel(logrus.InfoLevel)
+		origLog := event.SystemLog
+		event.SystemLog = logger
+		t.Cleanup(func() { event.SystemLog = origLog })
+
+		Develop = build
+		t.Setenv(EnvVar(EnvDevelop), env)
+		c := NewMinimalTestConfig(t.TempDir())
+		c.SetStarting(starting)
+		c.reportDevelopMode()
+
+		return buf.String()
+	}
+
+	t.Run("ReleaseBuild", func(t *testing.T) {
+		out := report(t, false, "true", true)
+		assert.Contains(t, out, "level=warning")
+		assert.Contains(t, out, "config: develop › development mode is enabled in a release build")
+	})
+	t.Run("DevelopBuild", func(t *testing.T) {
+		assert.Empty(t, report(t, true, "true", true))
+	})
+	t.Run("NotSet", func(t *testing.T) {
+		assert.Empty(t, report(t, false, "", true))
+	})
+	t.Run("NotStarting", func(t *testing.T) {
+		assert.Empty(t, report(t, false, "true", false))
+	})
+}
+
 func TestConfig_SerialChecksum(t *testing.T) {
 	c := NewConfig(CliTestContext())
 
