@@ -859,16 +859,18 @@ test.meta("testID", "settings-general-012").meta({ type: "short", mode: "auth" }
 );
 
 test.meta("testID", "settings-general-013").meta({ type: "short", mode: "auth" })(
-  "Common: Default album sort order is applied to newly created albums",
+  "Common: Default album sort order and direction are applied to newly created albums",
   async (t) => {
     await menu.openPage("settings");
     await t.click(Selector(settings.collectionsTab));
     await t.wait(500);
 
     await t.click(settings.albumOrderSelect);
-    await t.click(Selector(".v-list-item").withText("Oldest First"));
+    await t.click(Selector(".v-list-item").withText("Title"));
+    await t.click(settings.albumOrderDirection);
     await t.wait(500);
-    await t.expect(Selector(".input-album-order .v-field__input").innerText).contains("Oldest");
+    await t.expect(Selector(".input-album-order .v-field__input").innerText).contains("Title");
+    await t.expect(settings.albumOrderDirection.getAttribute("data-direction")).eql("reversed");
 
     await menu.openPage("albums");
     await notifies.waitForAlbumsToLoad(7000);
@@ -888,7 +890,9 @@ test.meta("testID", "settings-general-013").meta({ type: "short", mode: "auth" }
     await toolbar.triggerToolbarAction("edit");
     await t.wait(500);
 
-    await t.expect(albumdialog.sortOrderValue.innerText).contains("Oldest");
+    await t.expect(albumdialog.sortOrderValue.innerText).contains("Title");
+    await t.expect(albumdialog.sortOrderDirection.getAttribute("data-direction")).eql("reversed");
+    await t.expect(albumdialog.sortOrderDirection.getAttribute("aria-label")).eql("Sort Order: Title \u2193");
 
     await t.click(albumdialog.dialogCancel);
     await t.wait(300);
@@ -901,9 +905,11 @@ test.meta("testID", "settings-general-013").meta({ type: "short", mode: "auth" }
     await t.wait(500);
 
     await t.click(settings.albumOrderSelect);
-    await t.click(Selector(".v-list-item").withText("Newest First"));
+    await t.click(Selector(".v-list-item").withText("Newest"));
+    await t.click(settings.albumOrderDirection);
     await t.wait(500);
     await t.expect(Selector(".input-album-order .v-field__input").innerText).contains("Newest");
+    await t.expect(settings.albumOrderDirection.getAttribute("data-direction")).eql("reversed");
   }
 );
 
@@ -914,32 +920,37 @@ test.meta("testID", "settings-general-014").meta({ type: "short", mode: "auth" }
     await t.click(Selector(settings.collectionsTab));
     await t.wait(500);
 
-    await t.click(settings.albumOrderSelect);
-    await t.click(Selector(".v-list-item").withText("Oldest First"));
+    await t.expect(Selector(".input-album-order .v-field__input").innerText).contains("Newest");
+    await t.expect(settings.albumOrderDirection.getAttribute("data-direction")).eql("reversed");
+    await t.expect(Selector(".input-folder-order .v-field__input").innerText).contains("Recently Added");
+    await t.expect(settings.folderOrderDirection.getAttribute("data-direction")).eql("default");
+
+    await t.click(settings.albumOrderDirection);
     await t.wait(500);
-    await t.expect(Selector(".input-album-order .v-field__input").innerText).contains("Oldest");
+    await t.expect(settings.albumOrderDirection.getAttribute("data-direction")).eql("default");
 
     await t.click(settings.folderOrderSelect);
     await t.click(Selector(".v-list-item").withText("File Name"));
+    await t.click(settings.folderOrderDirection);
     await t.wait(500);
     await t.expect(Selector(".input-folder-order .v-field__input").innerText).contains("File Name");
 
     await t.eval(() => location.reload());
     await t.click(Selector(settings.collectionsTab));
     await t.wait(500);
-    await t.expect(Selector(".input-album-order .v-field__input").innerText).contains("Oldest");
-    await t.expect(Selector(".input-folder-order .v-field__input").innerText).contains("File Name");
-
-    await t.click(settings.albumOrderSelect);
-    await t.click(Selector(".v-list-item").withText("Newest First"));
-    await t.wait(500);
-
-    await t.click(settings.folderOrderSelect);
-    await t.click(Selector(".v-list-item").withText("Newest First"));
-    await t.wait(500);
-
     await t.expect(Selector(".input-album-order .v-field__input").innerText).contains("Newest");
-    await t.expect(Selector(".input-folder-order .v-field__input").innerText).contains("Newest");
+    await t.expect(settings.albumOrderDirection.getAttribute("data-direction")).eql("default");
+    await t.expect(Selector(".input-folder-order .v-field__input").innerText).contains("File Name");
+    await t.expect(settings.folderOrderDirection.getAttribute("data-direction")).eql("reversed");
+
+    await t.click(settings.albumOrderDirection);
+    await t.click(settings.folderOrderSelect);
+    await t.click(Selector(".v-list-item").withText("Recently Added"));
+    await t.wait(500);
+
+    await t.expect(settings.albumOrderDirection.getAttribute("data-direction")).eql("reversed");
+    await t.expect(Selector(".input-folder-order .v-field__input").innerText).contains("Recently Added");
+    await t.expect(settings.folderOrderDirection.getAttribute("data-direction")).eql("default");
   }
 );
 

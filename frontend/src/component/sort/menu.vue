@@ -55,13 +55,13 @@
   </v-menu>
 </template>
 <script>
-import { selectSort, sortLabel, sortReversed } from "common/sort";
+import { orderKey, selectSort, sortLabel, sortReversed } from "common/sort";
 
 export default {
   name: "PSortMenu",
   props: {
     options: { type: Array, required: true },
-    modelValue: { type: Object, required: true },
+    modelValue: { type: String, required: true },
     disabled: { type: Boolean, default: false },
   },
   emits: ["update:modelValue"],
@@ -110,9 +110,9 @@ export default {
     arrowIcon(reversed) {
       return reversed ? "mdi-arrow-up" : "mdi-arrow-down";
     },
-    // isActive matches a menu entry including the oldest date alias.
+    // isActive matches a menu entry by the key of the current order, including legacy aliases.
     isActive(item) {
-      return this.modelValue.order === item.value || (item.value === "newest" && this.modelValue.order === "oldest");
+      return orderKey(this.modelValue) === item.value;
     },
     // directionLabel describes the result of selecting a direction arrow.
     directionLabel(item, reversed) {
@@ -125,7 +125,7 @@ export default {
       }
       const next = selectSort(this.modelValue, item, reversed);
       this.open = false;
-      if (next.order !== this.modelValue.order || next.reverse !== this.modelValue.reverse) {
+      if (next !== this.modelValue) {
         this.restoreFocus = true;
         this.$emit("update:modelValue", next);
         this.$nextTick(() => {

@@ -10,5 +10,6 @@ export default class Page {
     this.location = Selector(".input-location input", { timeout: 15000 });
     this.sortOrderSelect = Selector(".form-album-edit .v-select", { timeout: 15000 });
     this.sortOrderValue = Selector(".form-album-edit .v-select .v-field__input", { timeout: 15000 });
+    this.sortOrderDirection = Selector(".form-album-edit .input-order button.action-sort-direction", { timeout: 15000 });
   }
 }

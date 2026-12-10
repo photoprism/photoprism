@@ -2,10 +2,12 @@ package entity
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -294,4 +296,20 @@ func TestAlbum_LoadFromYaml(t *testing.T) {
 
 		assert.Error(t, err)
 	})
+}
+
+func TestAlbum_YamlOrder(t *testing.T) {
+	for _, order := range []string{"title-desc", "newest-asc", "oldest", "name"} {
+		t.Run(order, func(t *testing.T) {
+			m := AlbumFixtures.Get("berlin-2019")
+			m.AlbumOrder = order
+
+			fileName := filepath.Join(t.TempDir(), "album.yml")
+			require.NoError(t, m.SaveAsYaml(fileName))
+
+			restored := Album{}
+			require.NoError(t, restored.LoadFromYaml(fileName))
+			assert.Equal(t, order, restored.AlbumOrder)
+		})
+	}
 }

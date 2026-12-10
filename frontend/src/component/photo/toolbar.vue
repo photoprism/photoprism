@@ -56,7 +56,7 @@
           </template>
           <template #append-inner>
             <p-input-action v-if="filter.latlng" icon="mdi-map-marker-off" :label="$gettext('Remove Location')" @click.stop="clearLocation"></p-input-action>
-            <p-sort-menu :options="sortOptions" :model-value="filter" :disabled="loading || paginating" @update:model-value="onUpdate"></p-sort-menu>
+            <p-sort-menu :options="sortOptions" :model-value="filter.order" :disabled="loading || paginating" @update:model-value="(order) => onUpdate({ order })"></p-sort-menu>
           </template>
         </v-text-field>
 

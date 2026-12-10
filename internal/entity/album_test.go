@@ -270,7 +270,11 @@ func TestNewUserAlbum(t *testing.T) {
 		album := NewUserAlbum("Christmas 2024", AlbumManual, "", "uqxqg7i1kperxvu7")
 		assert.Equal(t, "Christmas 2024", album.AlbumTitle)
 		assert.Equal(t, "christmas-2024", album.AlbumSlug)
-		assert.Equal(t, "oldest", album.AlbumOrder)
+		assert.Equal(t, "newest-asc", album.AlbumOrder)
+	})
+	t.Run("CanonicalOrder", func(t *testing.T) {
+		assert.Equal(t, "title-desc", NewUserAlbum("Order", AlbumManual, "Title-DESC", "").AlbumOrder)
+		assert.Equal(t, "newest-asc", NewUserAlbum("Order", AlbumManual, "oldest", "").AlbumOrder)
 	})
 }
 
@@ -281,7 +285,7 @@ func TestNewFolderAlbum(t *testing.T) {
 		assert.Equal(t, "Dogs", album.AlbumTitle)
 		assert.Equal(t, "dogs", album.AlbumSlug)
 		assert.Equal(t, AlbumFolder, album.AlbumType)
-		assert.Equal(t, sortby.Added, album.AlbumOrder)
+		assert.Equal(t, "added-desc", album.AlbumOrder)
 		assert.Equal(t, "label:dog", album.AlbumFilter)
 	})
 	t.Run("TitleEmpty", func(t *testing.T) {
@@ -297,7 +301,7 @@ func TestNewMomentsAlbum(t *testing.T) {
 		assert.Equal(t, "Dogs", album.AlbumTitle)
 		assert.Equal(t, "dogs", album.AlbumSlug)
 		assert.Equal(t, AlbumMoment, album.AlbumType)
-		assert.Equal(t, sortby.Oldest, album.AlbumOrder)
+		assert.Equal(t, "newest-asc", album.AlbumOrder)
 		assert.Equal(t, "label:dog", album.AlbumFilter)
 	})
 	t.Run("TitleEmpty", func(t *testing.T) {
@@ -313,7 +317,7 @@ func TestNewStateAlbum(t *testing.T) {
 		assert.Equal(t, "Dogs", album.AlbumTitle)
 		assert.Equal(t, "dogs", album.AlbumSlug)
 		assert.Equal(t, AlbumState, album.AlbumType)
-		assert.Equal(t, sortby.Newest, album.AlbumOrder)
+		assert.Equal(t, "newest-desc", album.AlbumOrder)
 		assert.Equal(t, "label:dog", album.AlbumFilter)
 	})
 	t.Run("TitleEmpty", func(t *testing.T) {
@@ -329,7 +333,7 @@ func TestNewMonthAlbum(t *testing.T) {
 		assert.Equal(t, "Dogs", album.AlbumTitle)
 		assert.Equal(t, "dogs", album.AlbumSlug)
 		assert.Equal(t, AlbumMonth, album.AlbumType)
-		assert.Equal(t, sortby.Oldest, album.AlbumOrder)
+		assert.Equal(t, "newest-asc", album.AlbumOrder)
 		assert.Equal(t, "public:true year:2020 month:7", album.AlbumFilter)
 		assert.Equal(t, 7, album.AlbumMonth)
 		assert.Equal(t, 2020, album.AlbumYear)
@@ -1791,4 +1795,34 @@ func TestFindAlbum_TitleLiteral(t *testing.T) {
 			assert.Equal(t, album.AlbumUID, found.AlbumUID)
 		}
 	})
+}
+
+func TestAlbum_normalizeOrder(t *testing.T) {
+	for in, out := range map[string]string{
+		"":                      "",
+		"oldest":                "newest-asc",
+		"newest":                "newest-desc",
+		"name_reverse":          "name-desc",
+		"title-desc":            "title-desc",
+		"Added":                 "added-desc",
+		strings.Repeat("x", 30): strings.Repeat("x", 30),
+	} {
+		m := Album{AlbumOrder: in}
+		m.normalizeOrder()
+		assert.Equal(t, out, m.AlbumOrder, in)
+	}
+}
+
+func TestAlbum_SaveFormOrder(t *testing.T) {
+	album := NewAlbum("Order Suffix Test", AlbumManual)
+	require.NoError(t, album.Save())
+	t.Cleanup(func() { _ = album.DeletePermanently() })
+
+	frm, err := form.NewAlbum(Album{AlbumTitle: album.AlbumTitle, AlbumOrder: "oldest"})
+	require.NoError(t, err)
+	require.NoError(t, album.SaveForm(frm))
+
+	found := FindAlbum(Album{AlbumUID: album.AlbumUID})
+	require.NotNil(t, found)
+	assert.Equal(t, "newest-asc", found.AlbumOrder)
 }

@@ -77,10 +77,10 @@ Albums:
     MediaRaw: false
     MediaSidecar: false
   Order:
-    Album: oldest
-    Folder: added
-    Moment: oldest
-    State: newest
-    Month: oldest
+    Album: newest-asc
+    Folder: added-desc
+    Moment: newest-asc
+    State: newest-desc
+    Month: newest-asc
 Templates:
   Default: index.gohtml

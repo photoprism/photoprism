@@ -1,5 +1,6 @@
-import { Selector } from "testcafe";
+import { ClientFunction, Selector } from "testcafe";
 import testcafeconfig from "../../testcafeconfig.json";
+import Album from "../page-model/album";
 import AlbumDialog from "../page-model/dialog-album";
 import { deleteCreatedAlbums, getAlbumUids, seedLegacySort } from "../page-model/helpers";
 import Menu from "../page-model/menu";
@@ -8,6 +9,7 @@ import Photo from "../page-model/photo";
 import Toolbar from "../page-model/toolbar";
 
 const menu = new Menu();
+const album = new Album();
 const albumDialog = new AlbumDialog();
 const page = new Page();
 const photo = new Photo();
@@ -21,6 +23,21 @@ const labelSorts = [
   ["count", "Photo Count", "People"],
   ["relevance", "Most Relevant", "Cat"],
 ];
+
+const locationSearch = ClientFunction(() => window.location.search);
+
+// albumByTitle returns the album with the given title from the API.
+async function albumByTitle(t, title) {
+  const response = await t.request({ url: `${testcafeconfig.api}albums?count=1000&type=album&q=${encodeURIComponent(title)}`, method: "get" });
+  await t.expect(response.status).eql(200);
+  return response.body.find((item) => item.Title === title);
+}
+
+// setAlbumOrder stores a sort order for an album through the API.
+async function setAlbumOrder(t, uid, order) {
+  const response = await t.request({ url: `${testcafeconfig.api}albums/${uid}`, method: "put", body: { Order: order } });
+  await t.expect(response.status).eql(200);
+}
 
 // labelNames returns the names of the labels the API lists for an order and direction.
 async function labelNames(t, order, reverse) {
@@ -387,3 +404,67 @@ test.meta("testID", "sorting-016").meta({ type: "short", mode: "public" })(
     await toolbar.expectSort("Sort Order: Most Relevant \u2193");
   }
 );
+
+test.meta("testID", "sorting-017").meta({ type: "short", mode: "public" })(
+  "Common: Send the sort direction as an order suffix",
+  async (t) => {
+    await menu.openPage("browse");
+    await t.click(toolbar.cardsViewAction);
+    await toolbar.search(photoSearch);
+    await toolbar.selectSort("size", { direction: "reversed" });
+    await t.expect(locationSearch()).contains("order=size-asc").expect(locationSearch()).notContains("reverse");
+    await toolbar.selectSort("title", { direction: "default" });
+    await t.expect(locationSearch()).contains("order=title-asc");
+    await toolbar.selectSort("newest", { direction: "default" });
+    await t.expect(locationSearch()).contains("order=newest-desc");
+
+    await toolbar.openUrl("/library/labels?order=relevance");
+    await toolbar.selectSort("count", { direction: "reversed" });
+    await t.expect(locationSearch()).contains("order=count-asc").expect(locationSearch()).notContains("reverse");
+    await t.expect(await labelNames(t, "count-asc", false)).eql(await labelNames(t, "count", true));
+  }
+);
+
+test.meta("testID", "sorting-018").meta({ type: "short", mode: "public" })(
+  "Common: Choose the order and direction of an album in the Edit Album dialog",
+  async (t) => {
+    const christmas = await albumByTitle(t, "Christmas");
+    await t.expect(christmas).ok();
+    t.ctx.restoreOrder = christmas.Order;
+    await setAlbumOrder(t, christmas.UID, "title");
+
+    await menu.openPage("albums");
+    await album.openAlbumWithUid(christmas.UID);
+    const forward = [];
+    const count = await page.cardTitle.count;
+    await t.expect(count).gt(1);
+    for (let index = 0; index < count; index++) {
+      forward.push(await page.cardTitle.nth(index).innerText);
+    }
+
+    await toolbar.triggerToolbarAction("edit");
+    await t.expect(albumDialog.sortOrderValue.innerText).contains("Title");
+    await t.expect(albumDialog.sortOrderDirection.getAttribute("data-direction")).eql("default");
+    await t.expect(albumDialog.sortOrderDirection.getAttribute("aria-label")).eql("Sort Order: Title \u2191");
+    await t.click(albumDialog.sortOrderDirection);
+    await t.expect(albumDialog.sortOrderDirection.getAttribute("data-direction")).eql("reversed");
+    await t.click(albumDialog.dialogSave);
+
+    await t.expect((await albumByTitle(t, "Christmas")).Order).eql("title-desc");
+    await t.eval(() => location.reload());
+    await t.expect(page.cardTitle.nth(0).innerText).eql(forward[forward.length - 1]);
+    await t.expect(page.cardTitle.nth(count - 1).innerText).eql(forward[0]);
+
+    await toolbar.triggerToolbarAction("edit");
+    await t.click(albumDialog.sortOrderSelect);
+    await t.click(Selector(".v-list-item").withText("Newest"));
+    await t.expect(albumDialog.sortOrderDirection.getAttribute("data-direction")).eql("default");
+    await t.click(albumDialog.dialogSave);
+    await t.expect((await albumByTitle(t, "Christmas")).Order).eql("newest-desc");
+  }
+).after(async (t) => {
+  if (t.ctx.restoreOrder !== undefined) {
+    const christmas = await albumByTitle(t, "Christmas");
+    await setAlbumOrder(t, christmas.UID, t.ctx.restoreOrder);
+  }
+});

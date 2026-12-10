@@ -10,6 +10,16 @@ const (
 	SuffixDesc = "desc"
 )
 
+// Canonical default orders of the album types.
+const (
+	NewestAsc  = "newest-asc"
+	NewestDesc = "newest-desc"
+	AddedDesc  = "added-desc"
+)
+
+// MaxLength is the size in bytes of the columns that store a sort order.
+const MaxLength = 32
+
 // descKeys lists the keys whose natural order is descending, e.g. newest or largest first.
 var descKeys = map[string]bool{
 	Relevance: true,

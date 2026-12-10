@@ -9,8 +9,8 @@ import { getAppStorage } from "common/storage";
 beforeEach(() => getAppStorage().clear());
 
 describe("page sort integration", () => {
-  it.each([[Photos, "browse", "newest"], [Photos, "archive", "archived"], [Photos, "review", "added"], [Photos, "hidden", "added"]])("uses photo route defaults", (component, name, order) => {
-    expect(component.methods.resolveSort.call({ $route: { name, query: {} } })).toEqual({ order, reverse: false });
+  it.each([[Photos, "browse", "newest-desc"], [Photos, "archive", "archived-desc"], [Photos, "review", "added-desc"], [Photos, "hidden", "added-desc"]])("uses photo route defaults", (component, name, order) => {
+    expect(component.methods.resolveSort.call({ $route: { name, query: {} } })).toEqual({ order });
   });
   it("shows album sorting without management access or filter-panel access", () => {
     const wrapper = shallowMount({ ...Albums, created() {}, mounted() {} }, {
@@ -38,21 +38,21 @@ describe("page sort integration", () => {
   });
   it("keeps embedded photos newest first without changing storage", () => {
     const keysBefore = getAppStorage().getItem("photos.order");
-    expect(Photos.methods.resolveSort.call({ embedded: true, $route: { name: "browse", query: { order: "oldest" } } })).toEqual({ order: "newest", reverse: false });
+    expect(Photos.methods.resolveSort.call({ embedded: true, $route: { name: "browse", query: { order: "oldest" } } })).toEqual({ order: "newest-desc" });
     expect(getAppStorage().getItem("photos.order")).toBe(keysBefore);
   });
-  it.each([["album", "favorites"], ["folder", "name"], ["state", "place"], ["moment", "newest"], ["month", "newest"]])("uses the album type default for %s", (type, defaultOrder) => {
-    expect(Albums.methods.resolveSort.call({ staticFilter: { type }, defaultOrder, $route: { query: {} } })).toEqual({ order: defaultOrder, reverse: false });
+  it.each([["album", "favorites", "favorites-desc"], ["folder", "name", "name-asc"], ["state", "place", "place-asc"], ["moment", "newest", "newest-desc"], ["month", "newest", "newest-desc"]])("uses the album type default for %s", (type, defaultOrder, order) => {
+    expect(Albums.methods.resolveSort.call({ staticFilter: { type }, defaultOrder, $route: { query: {} } })).toEqual({ order });
   });
   it("persists album direction independently of other album types", () => {
     const folder = { staticFilter: { type: "folder" }, defaultOrder: "name", $route: { query: { order: "added", reverse: "true" } } };
     Albums.methods.resolveSort.call(folder);
     const moment = { staticFilter: { type: "moment" }, defaultOrder: "newest", $route: { query: {} } };
-    expect(Albums.methods.resolveSort.call(moment)).toEqual({ order: "newest", reverse: false });
+    expect(Albums.methods.resolveSort.call(moment)).toEqual({ order: "newest-desc" });
     folder.$route.query = {};
-    expect(Albums.methods.resolveSort.call(folder)).toEqual({ order: "added", reverse: true });
+    expect(Albums.methods.resolveSort.call(folder)).toEqual({ order: "added-asc" });
   });
-  it.each([Photos, Albums])("keeps filters intact and drops false reverse from API requests", (component) => {
+  it.each([Photos, Albums])("keeps filters intact and drops a legacy reverse flag from API requests", (component) => {
     const state = { filter: { order: "size", reverse: false, year: 2015, type: "raw", q: "cat" }, staticFilter: { favorite: "true" }, offset: 0, searchCount: () => 100 };
     const params = component.methods.searchParams.call(state);
     expect(params).toMatchObject({ order: "size", year: 2015, type: "raw", q: "cat", favorite: "true" });
@@ -67,14 +67,14 @@ describe("page sort integration", () => {
   it.each([Photos, Albums])("updates the route once, preserving unrelated filters", (component) => {
     const state = {
       loading: false,
-      filter: { order: "size", reverse: false, year: 2015, type: "raw", q: "cat" },
+      filter: { order: "size-desc", year: 2015, type: "raw", q: "cat" },
       settings: { view: "cards" },
       $route: { query: {} },
       $router: { replace: vi.fn() },
     };
     state.updateFilter = component.methods.updateFilter.bind(state);
-    expect(component.methods.updateQuery.call(state, { order: "name", reverse: true })).toBe(true);
-    expect(state.$router.replace).toHaveBeenCalledExactlyOnceWith({ query: { view: "cards", order: "name", reverse: true, year: 2015, type: "raw", q: "cat" } });
+    expect(component.methods.updateQuery.call(state, { order: "name-desc" })).toBe(true);
+    expect(state.$router.replace).toHaveBeenCalledExactlyOnceWith({ query: { view: "cards", order: "name-desc", year: 2015, type: "raw", q: "cat" } });
   });
   it("does not carry the current media filter into a fixed-type search", () => {
     const state = {
@@ -89,22 +89,18 @@ describe("page sort integration", () => {
     expect(state.$router.replace).toHaveBeenCalledExactlyOnceWith({ query: { view: "cards", q: "documents" } });
   });
   it.each([[Photos, Photo], [Albums, Album]])("normalizes pagination and refresh requests as well as initial searches", async (component, model) => {
-    for (const [order, reverse, expected] of [["newest", false, undefined], ["oldest", false, undefined], ["name", true, true], ["name", false, undefined]]) {
+    for (const order of ["newest-desc", "newest-asc", "name-desc", "name-asc"]) {
       const search = vi.spyOn(model, "search").mockResolvedValue({ models: [], count: 0, limit: 1, offset: 0 });
       const state = {
         scrollDisabled: false, $view: { isHidden: () => false },
-        lastFilter: { order, reverse, type: "raw" }, staticFilter: { favorite: "true" },
+        lastFilter: { order, reverse: true, type: "raw" }, staticFilter: { favorite: "true" },
         dirty: false, page: 0, batchSize: 10, offset: 0, results: [], lightbox: { open: false },
         restorePending: 0, setOffset: vi.fn(), $nextTick: vi.fn(), finishRestore: vi.fn(),
       };
       component.methods.loadMore.call(state);
       const params = search.mock.calls[0][0];
       expect(params).toMatchObject({ order, type: "raw", favorite: "true" });
-      if (expected) {
-        expect(params.reverse).toBe(true);
-      } else {
-        expect(params).not.toHaveProperty("reverse");
-      }
+      expect(params).not.toHaveProperty("reverse");
       await flushPromises();
       search.mockRestore();
     }

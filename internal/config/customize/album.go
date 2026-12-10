@@ -23,11 +23,11 @@ type AlbumsOrder struct {
 func NewAlbumSettings() AlbumsSettings {
 	return AlbumsSettings{
 		Order: AlbumsOrder{
-			Album:  sortby.Oldest,
-			Folder: sortby.Added,
-			Moment: sortby.Oldest,
-			State:  sortby.Newest,
-			Month:  sortby.Oldest,
+			Album:  sortby.NewestAsc,
+			Folder: sortby.AddedDesc,
+			Moment: sortby.NewestAsc,
+			State:  sortby.NewestDesc,
+			Month:  sortby.NewestAsc,
 		},
 		Download: DownloadSettings{
 			Name:         DownloadNameShare,
@@ -36,5 +36,17 @@ func NewAlbumSettings() AlbumsSettings {
 			MediaRaw:     false,
 			MediaSidecar: false,
 		},
+	}
+}
+
+// Canonicalize writes each order that is set as a string with an explicit direction suffix,
+// changing a value only if the canonical form differs and fits the album order column.
+func (o *AlbumsOrder) Canonicalize() {
+	for _, v := range []*string{&o.Album, &o.Folder, &o.Moment, &o.State, &o.Month} {
+		if *v == "" {
+			continue
+		} else if order := sortby.Canonical(*v, false); order != *v && len(order) <= sortby.MaxLength {
+			*v = order
+		}
 	}
 }

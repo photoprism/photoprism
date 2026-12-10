@@ -104,78 +104,58 @@
         <v-card-actions>
           <v-row class="align-start" density="compact">
             <v-col cols="12" sm="6" md="4">
-              <v-select
+              <p-sort-select
                 v-model="settings.albums.order.album"
                 :disabled="busy"
-                :items="options.AlbumSortOrder()"
-                item-title="text"
-                item-value="value"
+                :options="sortOptions"
                 :label="$gettext('Albums')"
-                :menu-props="{ maxHeight: 346 }"
-                hide-details
                 class="input-album-order"
                 @update:model-value="onChange"
-              ></v-select>
+              ></p-sort-select>
             </v-col>
 
             <v-col cols="12" sm="6" md="4">
-              <v-select
+              <p-sort-select
                 v-model="settings.albums.order.folder"
                 :disabled="busy"
-                :items="options.AlbumSortOrder()"
-                item-title="text"
-                item-value="value"
+                :options="sortOptions"
                 :label="$gettext('Folders')"
-                :menu-props="{ maxHeight: 346 }"
-                hide-details
                 class="input-folder-order"
                 @update:model-value="onChange"
-              ></v-select>
+              ></p-sort-select>
             </v-col>
 
             <v-col cols="12" sm="6" md="4">
-              <v-select
+              <p-sort-select
                 v-model="settings.albums.order.moment"
                 :disabled="busy"
-                :items="options.AlbumSortOrder()"
-                item-title="text"
-                item-value="value"
+                :options="sortOptions"
                 :label="$gettext('Moments')"
-                :menu-props="{ maxHeight: 346 }"
-                hide-details
                 class="input-moment-order"
                 @update:model-value="onChange"
-              ></v-select>
+              ></p-sort-select>
             </v-col>
 
             <v-col cols="12" sm="6" md="4">
-              <v-select
+              <p-sort-select
                 v-model="settings.albums.order.state"
                 :disabled="busy"
-                :items="options.AlbumSortOrder()"
-                item-title="text"
-                item-value="value"
+                :options="sortOptions"
                 :label="$gettext('Places')"
-                :menu-props="{ maxHeight: 346 }"
-                hide-details
                 class="input-state-order"
                 @update:model-value="onChange"
-              ></v-select>
+              ></p-sort-select>
             </v-col>
 
             <v-col cols="12" sm="6" md="4">
-              <v-select
+              <p-sort-select
                 v-model="settings.albums.order.month"
                 :disabled="busy"
-                :items="options.AlbumSortOrder()"
-                item-title="text"
-                item-value="value"
+                :options="sortOptions"
                 :label="$gettext('Calendar')"
-                :menu-props="{ maxHeight: 346 }"
-                hide-details
                 class="input-month-order"
                 @update:model-value="onChange"
-              ></v-select>
+              ></p-sort-select>
             </v-col>
           </v-row>
         </v-card-actions>
@@ -190,11 +170,14 @@
 import Settings from "model/settings";
 import * as options from "options/options";
 import PAboutFooter from "component/about/footer.vue";
+import PSortSelect from "component/sort/select.vue";
+import { albumPhotoOptions } from "common/sort";
 
 export default {
   name: "PSettingsCollections",
   components: {
     PAboutFooter,
+    PSortSelect,
   },
   data() {
     return {
@@ -202,6 +185,7 @@ export default {
       hasScope: this.$session.hasScope(),
       settings: new Settings(this.$config.getSettings()),
       options: options,
+      sortOptions: albumPhotoOptions(),
       busy: this.$config.loading(),
       subscriptions: [],
     };
