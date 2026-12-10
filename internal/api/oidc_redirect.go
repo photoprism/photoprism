@@ -47,8 +47,7 @@ func oidcRedirectErrorMessage(code string) i18n.Message {
 
 // oidcReconcileHint returns an operator-facing message explaining how to adopt a
 // pre-existing account into the OIDC identity it collided with at login. Linking
-// stays manual on purpose: auto-binding an OIDC subject onto an existing local or
-// 2FA account would be an account-takeover vector.
+// stays manual so that an existing account is only adopted by an operator.
 func oidcReconcileHint(userName, provider, subject string) string {
 	if provider == "" {
 		provider = authn.ProviderDefault.String()
