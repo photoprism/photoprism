@@ -853,6 +853,7 @@ test-sh:
 	bash scripts/test/acceptance-db-test.sh
 	bash scripts/test/acceptance-hub-test.sh
 	bash scripts/test/git-checkout-test.sh
+	bash scripts/test/gettext-lint-test.sh
 	bash scripts/test/time-test.sh
 test-js:
 	$(info Running JS unit tests...)

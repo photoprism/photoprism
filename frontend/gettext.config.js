@@ -36,6 +36,7 @@ const mergeEnv = (process.env.GETTEXT_MERGE || "").toLowerCase();
 const shouldMergeLocales = mergeEnv !== "0" && mergeEnv !== "false";
 
 // Generates one JSON file per locale from the gettext *.po files located in src/locales.
+// GETTEXT_JSON_PATH redirects the JSON output, so scripts/gettext-lint.mjs can compare a fresh compile.
 module.exports = {
   input: {
     path: ".",
@@ -45,7 +46,7 @@ module.exports = {
   output: {
     path: localesPath,
     potPath: "translations.pot",
-    jsonPath: "json",
+    jsonPath: process.env.GETTEXT_JSON_PATH || "json",
     locales: shouldMergeLocales ? languageCodes : [],
     splitJson: true,
     flat: true,
