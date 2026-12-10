@@ -1,8 +1,11 @@
 package entity
 
 import (
+	"fmt"
+
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -26,8 +29,12 @@ func (m *User) SetValuesFromCli(ctx *cli.Context) error {
 		m.DisplayName = clean.Name(frm.DisplayName)
 	}
 
-	// User role.
+	// User role, where none disables the account.
 	if ctx.IsSet("role") {
+		if role := frm.Role(); role != acl.RoleAliasNone && acl.UserRoles[role] == "" {
+			return UserValidationError{Err: fmt.Errorf("unsupported user role")}
+		}
+
 		m.SetRole(frm.Role())
 		privilegeLevelChange = true
 	}
@@ -109,6 +116,11 @@ func (m *User) SetValuesFromCli(ctx *cli.Context) error {
 		privilegeLevelChange = true
 	}
 
+	// Refuse role none for a super admin, whose role it would not change.
+	if (ctx.IsSet("role") || ctx.IsSet("superadmin")) && m.SuperAdmin && acl.RoleNone.Equal(m.UserRole) {
+		return UserValidationError{Err: fmt.Errorf("super admin must not have role none")}
+	}
+
 	// Validate properties.
 	if err := m.Validate(); err != nil {
 		// Invalid.
@@ -125,6 +137,7 @@ func (m *User) SetValuesFromCli(ctx *cli.Context) error {
 
 	return nil
 }
+
 
 // RevokeSessionsAfterCliSave marks the account so that RevokeSessionsFromCli revokes its sessions once it is saved,
 // e.g. after a password change; a privilege level change set from CLI flags marks it as well.

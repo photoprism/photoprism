@@ -1090,6 +1090,18 @@ func TestUser_Validate(t *testing.T) {
 
 		assert.NoError(t, u.Validate())
 	})
+	t.Run("RoleNone", func(t *testing.T) {
+		// An existing account may have role none, which disables it, while a new account may not.
+		u := &User{UserName: "validate-none", DisplayName: "Validate"}
+		u.SetRole(acl.RoleAliasNone)
+		assert.Error(t, u.Validate())
+
+		u.ID = 987650
+		assert.NoError(t, u.Validate())
+
+		u.UserRole = "unknown-role"
+		assert.Error(t, u.Validate())
+	})
 	t.Run("NameWithoutHandle", func(t *testing.T) {
 		for _, name := range []string{"..", "...", ".gitignore", "..@example.com", "@example.com"} {
 			u := &User{UserName: name, DisplayName: "Validate", UserRole: acl.RoleAdmin.String()}
@@ -3767,6 +3779,8 @@ func TestUser_SetValuesFromCliAuthID(t *testing.T) {
 	assert.Equal(t, "", holder().AuthID)
 	assert.Equal(t, authn.ProviderNone.String(), holder().AuthProvider)
 }
+
+
 
 // authIDTestContext returns a CLI context with the auth-id flag set to the arguments.
 func authIDTestContext(t *testing.T, args ...string) *cli.Context {

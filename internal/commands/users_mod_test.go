@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
+	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/dsn"
@@ -35,6 +36,37 @@ func TestUsersModCommand(t *testing.T) {
 
 		assert.Equal(t, 1, ExitCode(err))
 		assert.True(t, entity.FindUserByName("deleted").IsDeleted())
+	})
+	t.Run("RoleNone", func(t *testing.T) {
+		// Role none disables the account, and another role lets it sign in again.
+		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "mod-none"})
+		require.NoError(t, err)
+		deleteUserAfterTest(t, "mod-none")
+
+		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--role=none", "mod-none"})
+		require.NoError(t, err)
+
+		m := entity.FindUserByName("mod-none")
+		require.NotNil(t, m)
+		assert.Equal(t, acl.RoleNone, m.AclRole())
+		assert.False(t, m.CanLogIn())
+
+		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--role=admin", "mod-none"})
+		require.NoError(t, err)
+		assert.True(t, entity.FindUserByName("mod-none").CanLogIn())
+
+		// An unknown role is refused and changes nothing.
+		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--role=admn", "mod-none"})
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "unsupported user role")
+		assert.Equal(t, acl.RoleAdmin, entity.FindUserByName("mod-none").AclRole())
+		assert.True(t, entity.FindUserByName("mod-none").CanLogIn())
+
+		// A super admin cannot get role none, which would not change its role.
+		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--superadmin", "--role=none", "mod-none"})
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "super admin must not have role none")
+		assert.False(t, entity.FindUserByName("mod-none").SuperAdmin)
 	})
 	t.Run("RevokeSessionsAfterSave", func(t *testing.T) {
 		// A privilege level change ends the account's login sessions and keeps its app passwords.

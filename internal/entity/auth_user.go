@@ -1578,8 +1578,8 @@ func (m *User) Validate() (err error) {
 		return UserValidationError{Err: fmt.Errorf("username %s is not supported", clean.LogQuote(m.UserName))}
 	}
 
-	// Check user role.
-	if acl.UserRoles[m.UserRole] == "" {
+	// Check user role. An existing account may have role none, which disables it.
+	if role, ok := acl.UserRoles[m.UserRole]; !ok || role == acl.RoleNone && m.ID <= 0 {
 		return UserValidationError{Err: fmt.Errorf("unsupported user role")}
 	}
 
