@@ -493,7 +493,7 @@ msgstr "Toelaat bladsy-zoom"
 
 #: src/page/settings/general.vue:306
 msgid "Allow creating and using share links, and enable sharing with connected services."
-msgstr "Magtig die skep en gebruik van deelskakels en maak deel te deel met gekoppelde dienste moontlik."
+msgstr "Laat die skep en gebruik van deelskakels toe, en aktiveer deling met gekoppelde dienste."
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."

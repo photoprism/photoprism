@@ -496,7 +496,7 @@ msgstr "Разреши мащабиране на страницата"
 
 #: src/page/settings/general.vue:306
 msgid "Allow creating and using share links, and enable sharing with connected services."
-msgstr "Разрешете създаването и използването на линкове за споделяне, както и споделянето с свързани услуги."
+msgstr "Разрешете създаването и използването на линкове за споделяне, както и споделянето със свързани услуги."
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
@@ -3550,7 +3550,7 @@ msgstr "Регистрацията е деактивирана"
 
 #: src/common/sort.js:19 src/common/sort.js:53
 msgid "Relevance"
-msgstr "Актуалност"
+msgstr "Релевантност"
 
 #: src/component/navigation.vue:422 src/component/navigation.vue:692
 #: src/component/update.vue:28 src/page/services.vue:230
