@@ -44,9 +44,9 @@ func IsAlbumType(s string) bool {
 // Default sort orders, one per album type.
 var (
 	DefaultOrderAlbum  = sortby.NewestAsc
-	DefaultOrderFolder = sortby.AddedDesc
+	DefaultOrderFolder = sortby.Added
 	DefaultOrderMoment = sortby.NewestAsc
-	DefaultOrderState  = sortby.NewestDesc
+	DefaultOrderState  = sortby.Newest
 	DefaultOrderMonth  = sortby.NewestAsc
 )
 
@@ -755,12 +755,18 @@ func (m *Album) SaveForm(f *form.Album) error {
 		return fmt.Errorf("form is nil")
 	}
 
+	order := m.AlbumOrder
+
 	if err := deepcopier.Copy(m).From(f); err != nil {
 		return err
 	}
 
 	m.normalizeText()
-	m.normalizeOrder()
+
+	// Keeps a stored order as it is unless the form changes it.
+	if m.AlbumOrder != order {
+		m.normalizeOrder()
+	}
 
 	if m.AlbumCategory != "" {
 		m.AlbumCategory = txt.Clip(txt.Title(m.AlbumCategory), txt.ClipCategory)
@@ -773,13 +779,9 @@ func (m *Album) SaveForm(f *form.Album) error {
 	return m.Save()
 }
 
-// normalizeOrder stores the sort order with an explicit direction suffix if it fits the column.
+// normalizeOrder stores the sort order in its canonical form if that fits the column.
 func (m *Album) normalizeOrder() {
-	if m.AlbumOrder == "" {
-		return
-	} else if order := sortby.Canonical(m.AlbumOrder, false); len(order) <= sortby.MaxLength {
-		m.AlbumOrder = order
-	}
+	m.AlbumOrder = sortby.Normalize(m.AlbumOrder)
 }
 
 // normalizeText removes control characters from the text values a form or backup file sets directly,

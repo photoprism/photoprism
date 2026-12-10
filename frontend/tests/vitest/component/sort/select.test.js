@@ -48,7 +48,7 @@ describe("sort select", () => {
     expect(wrapper.emitted("update:modelValue")).toEqual([["title-desc"]]);
     await wrapper.setProps({ modelValue: "title-desc" });
     await wrapper.get("button.action-sort-direction").trigger("click");
-    expect(wrapper.emitted("update:modelValue")[1]).toEqual(["title-asc"]);
+    expect(wrapper.emitted("update:modelValue")[1]).toEqual(["title"]);
   });
   it("keeps keys on the direction button from reaching the select", async () => {
     const wrapper = mountSelect();
@@ -102,12 +102,14 @@ describe("sort select", () => {
   it("selects another option in the order its label describes", () => {
     const wrapper = mountSelect({ modelValue: "newest-asc" });
     wrapper.findComponent({ name: "VSelect" }).vm.$emit("update:modelValue", "size");
-    expect(wrapper.emitted("update:modelValue")).toEqual([["size-desc"]]);
+    expect(wrapper.emitted("update:modelValue")).toEqual([["size"]]);
   });
   it("emits nothing when the selected option stays the same", () => {
-    const wrapper = mountSelect({ modelValue: "name-asc" });
-    wrapper.findComponent({ name: "VSelect" }).vm.$emit("update:modelValue", "name");
-    expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+    for (const modelValue of ["name", "name-asc"]) {
+      const wrapper = mountSelect({ modelValue });
+      wrapper.findComponent({ name: "VSelect" }).vm.$emit("update:modelValue", "name");
+      expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+    }
   });
   it("keeps an unlisted stored order visible with its menu label", () => {
     expect(mountSelect({ modelValue: "edited-desc" }).vm.items.at(-1)).toMatchObject({ value: "edited", text: "Recently Edited" });

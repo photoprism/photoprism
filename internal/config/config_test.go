@@ -17,6 +17,7 @@ import (
 	"github.com/urfave/cli/v2"
 	"gopkg.in/yaml.v2"
 
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/service/hub"
 	"github.com/photoprism/photoprism/internal/thumb"
@@ -1192,4 +1193,25 @@ func TestNewConfig_OptionsFileTooLarge(t *testing.T) {
 	}
 
 	assert.True(t, logged, "expected the ignored options file to be logged")
+}
+
+func TestConfig_Propagate_AlbumOrders(t *testing.T) {
+	album, moment, state := entity.DefaultOrderAlbum, entity.DefaultOrderMoment, entity.DefaultOrderState
+	t.Cleanup(func() {
+		entity.DefaultOrderAlbum, entity.DefaultOrderMoment, entity.DefaultOrderState = album, moment, state
+	})
+
+	c := NewConfig(CliTestContext())
+	orders := c.Settings().Albums.Order
+	t.Cleanup(func() { c.Settings().Albums.Order = orders })
+
+	c.Settings().Albums.Order.Album = "oldest"
+	c.Settings().Albums.Order.Moment = "title-asc"
+	c.Settings().Albums.Order.State = "-asc"
+	c.Propagate()
+
+	assert.Equal(t, "newest-asc", entity.DefaultOrderAlbum)
+	assert.Equal(t, "title", entity.DefaultOrderMoment)
+	assert.Equal(t, state, entity.DefaultOrderState)
+	assert.Equal(t, "oldest", c.Settings().Albums.Order.Album)
 }

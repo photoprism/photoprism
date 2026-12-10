@@ -285,7 +285,7 @@ func TestNewFolderAlbum(t *testing.T) {
 		assert.Equal(t, "Dogs", album.AlbumTitle)
 		assert.Equal(t, "dogs", album.AlbumSlug)
 		assert.Equal(t, AlbumFolder, album.AlbumType)
-		assert.Equal(t, "added-desc", album.AlbumOrder)
+		assert.Equal(t, "added", album.AlbumOrder)
 		assert.Equal(t, "label:dog", album.AlbumFilter)
 	})
 	t.Run("TitleEmpty", func(t *testing.T) {
@@ -317,7 +317,7 @@ func TestNewStateAlbum(t *testing.T) {
 		assert.Equal(t, "Dogs", album.AlbumTitle)
 		assert.Equal(t, "dogs", album.AlbumSlug)
 		assert.Equal(t, AlbumState, album.AlbumType)
-		assert.Equal(t, "newest-desc", album.AlbumOrder)
+		assert.Equal(t, "newest", album.AlbumOrder)
 		assert.Equal(t, "label:dog", album.AlbumFilter)
 	})
 	t.Run("TitleEmpty", func(t *testing.T) {
@@ -1801,11 +1801,12 @@ func TestAlbum_normalizeOrder(t *testing.T) {
 	for in, out := range map[string]string{
 		"":                      "",
 		"oldest":                "newest-asc",
-		"newest":                "newest-desc",
+		"newest":                "newest",
+		"newest-desc":           "newest",
 		"name_reverse":          "name-desc",
 		"title-desc":            "title-desc",
-		"Added":                 "added-desc",
-		strings.Repeat("x", 30): strings.Repeat("x", 30),
+		"Added":                 "added",
+		strings.Repeat("Ⱥ", 16): strings.Repeat("Ⱥ", 16),
 	} {
 		m := Album{AlbumOrder: in}
 		m.normalizeOrder()
@@ -1825,4 +1826,22 @@ func TestAlbum_SaveFormOrder(t *testing.T) {
 	found := FindAlbum(Album{AlbumUID: album.AlbumUID})
 	require.NotNil(t, found)
 	assert.Equal(t, "newest-asc", found.AlbumOrder)
+
+	t.Run("UnchangedLegacyOrder", func(t *testing.T) {
+		require.NoError(t, UnscopedDb().Model(found).UpdateColumn("album_order", "name_reverse").Error)
+		found.AlbumOrder = "name_reverse"
+
+		frm, err := form.NewAlbum(Album{AlbumTitle: "Order Suffix Test Renamed", AlbumOrder: "name_reverse"})
+		require.NoError(t, err)
+		require.NoError(t, found.SaveForm(frm))
+
+		assert.Equal(t, "name_reverse", FindAlbum(Album{AlbumUID: album.AlbumUID}).AlbumOrder)
+	})
+	t.Run("PickedNaturalSuffix", func(t *testing.T) {
+		frm, err := form.NewAlbum(Album{AlbumTitle: "Order Suffix Test Renamed", AlbumOrder: "title-asc"})
+		require.NoError(t, err)
+		require.NoError(t, found.SaveForm(frm))
+
+		assert.Equal(t, "title", FindAlbum(Album{AlbumUID: album.AlbumUID}).AlbumOrder)
+	})
 }

@@ -387,7 +387,7 @@ export default {
     // resolveSort restores the sort preference for this photo page.
     resolveSort() {
       if (this.embedded) {
-        return { order: "newest-desc" };
+        return { order: "newest" };
       }
       const defaults = { archive: "archived", hidden: "added", review: "added" };
       return resolveSort(this.$route.query, appStorage, photoSortKeys(this.$route.name), photoOptions(this.$route.name), defaults[this.$route.name] || "newest");

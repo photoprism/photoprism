@@ -55,7 +55,7 @@
   </v-menu>
 </template>
 <script>
-import { orderKey, selectSort, sortLabel, sortReversed } from "common/sort";
+import { canonicalOrder, orderKey, selectSort, sortLabel, sortReversed } from "common/sort";
 
 export default {
   name: "PSortMenu",
@@ -125,7 +125,7 @@ export default {
       }
       const next = selectSort(this.modelValue, item, reversed);
       this.open = false;
-      if (next !== this.modelValue) {
+      if (next !== canonicalOrder(this.modelValue)) {
         this.restoreFocus = true;
         this.$emit("update:modelValue", next);
         this.$nextTick(() => {

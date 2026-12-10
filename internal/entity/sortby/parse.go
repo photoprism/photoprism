@@ -10,12 +10,8 @@ const (
 	SuffixDesc = "desc"
 )
 
-// Canonical default orders of the album types.
-const (
-	NewestAsc  = "newest-asc"
-	NewestDesc = "newest-desc"
-	AddedDesc  = "added-desc"
-)
+// NewestAsc is the canonical form of the oldest-first order.
+const NewestAsc = "newest-asc"
 
 // MaxLength is the size in bytes of the columns that store a sort order.
 const MaxLength = 32
@@ -106,16 +102,26 @@ func Resolve(s string, reverse bool) (key string, reversed bool) {
 	}
 }
 
-// Canonical returns a sort order string with an explicit suffix, e.g. "newest-asc" for "oldest".
+// Normalize returns the canonical form of a stored sort order, or s itself if that is empty or would not fit MaxLength.
+func Normalize(s string) string {
+	if s == "" {
+		return s
+	} else if order := Canonical(s, false); len(order) <= MaxLength {
+		return order
+	}
+
+	return s
+}
+
+// Canonical returns the stored form of a sort order: the bare key for its natural direction and the
+// key with the opposite suffix for the reverse, e.g. "newest" for "newest-desc" and "newest-asc" for "oldest".
 func Canonical(s string, reverse bool) string {
 	key, reversed := Resolve(s, reverse)
 	natural := NaturalSuffix(key)
 
 	switch {
-	case natural == "":
+	case natural == "", !reversed:
 		return key
-	case !reversed:
-		return key + "-" + natural
 	case natural == SuffixAsc:
 		return key + "-" + SuffixDesc
 	default:

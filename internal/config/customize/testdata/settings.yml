@@ -78,9 +78,9 @@ Albums:
     MediaSidecar: false
   Order:
     Album: newest-asc
-    Folder: added-desc
+    Folder: added
     Moment: newest-asc
-    State: newest-desc
+    State: newest
     Month: newest-asc
 Templates:
   Default: index.gohtml

@@ -1,6 +1,7 @@
 package sortby
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -80,19 +81,30 @@ func TestResolve(t *testing.T) {
 	}
 }
 
+func TestNormalize(t *testing.T) {
+	assert.Equal(t, "", Normalize(""))
+	assert.Equal(t, "newest-asc", Normalize("oldest"))
+	assert.Equal(t, "added", Normalize("added"+strings.Repeat(" ", 30)))
+	assert.Equal(t, "title-desc", Normalize("Title-DESC"))
+	// Lowercasing grows "Ⱥ" from two to three bytes, so the canonical form would not fit.
+	assert.Equal(t, strings.Repeat("Ⱥ", 16), Normalize(strings.Repeat("Ⱥ", 16)))
+}
+
 func TestCanonical(t *testing.T) {
 	cases := []struct {
 		in      string
 		reverse bool
 		out     string
 	}{
-		{"newest", false, "newest-desc"},
+		{"newest", false, "newest"},
+		{"newest-desc", false, "newest"},
 		{"newest", true, "newest-asc"},
 		{"oldest", false, "newest-asc"},
-		{"oldest", true, "newest-desc"},
-		{"name", false, "name-asc"},
+		{"oldest", true, "newest"},
+		{"name", false, "name"},
+		{"name-asc", false, "name"},
 		{"name_reverse", false, "name-desc"},
-		{"added", false, "added-desc"},
+		{"added", false, "added"},
 		{"added-asc", true, "added-asc"},
 		{"Title-DESC", false, "title-desc"},
 		{"random", true, "random"},

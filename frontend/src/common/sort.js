@@ -105,16 +105,17 @@ export function resolveOrder(value, reverse = false) {
   return { key, reversed: suffix !== naturalSuffix(key) };
 }
 
-// formatOrder returns the order string of a key with the suffix of its direction, e.g. "newest-asc".
+// formatOrder returns the bare key for its natural direction and the key with the opposite suffix for the reverse,
+// e.g. "newest" and "newest-asc", as sortby.Canonical stores them.
 export function formatOrder(key, reversed = false) {
   const natural = naturalSuffix(key);
-  if (!natural) {
+  if (!natural || !reversed) {
     return key;
   }
-  return `${key}-${reversed === (natural === "desc") ? "asc" : "desc"}`;
+  return `${key}-${natural === "desc" ? "asc" : "desc"}`;
 }
 
-// canonicalOrder returns an order string with an explicit suffix, e.g. "newest-asc" for "oldest".
+// canonicalOrder returns the stored form of an order string, e.g. "newest" for "newest-desc" and "newest-asc" for "oldest".
 export function canonicalOrder(value, reverse = false) {
   const { key, reversed } = resolveOrder(value, reverse);
   return formatOrder(key, reversed);
@@ -171,13 +172,14 @@ export function photoSortKeys(route) {
 }
 
 // resolveSort restores and remembers a normalized per-page sort preference as an order string.
-// A stored reverse flag is read only with a stored order that has no suffix.
+// A stored reverse flag is read only with a stored order that has no suffix, and reset once the order is saved.
 export function resolveSort(query, storage, keys, items, defaultOrder) {
   const stored = storage.getItem(keys.order);
   const order = query.order || stored || (keys.legacy && storage.getItem(keys.legacy)) || defaultOrder;
   const reverse = query.order ? query.reverse : query.reverse ?? (stored ? storage.getItem(keys.reverse) : false);
   const value = normalizeSort(order, reverse, items, defaultOrder);
   storage.setItem(keys.order, value);
+  storage.setItem(keys.reverse, false);
   return { order: value };
 }
 

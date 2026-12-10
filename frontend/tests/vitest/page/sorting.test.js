@@ -9,7 +9,7 @@ import { getAppStorage } from "common/storage";
 beforeEach(() => getAppStorage().clear());
 
 describe("page sort integration", () => {
-  it.each([[Photos, "browse", "newest-desc"], [Photos, "archive", "archived-desc"], [Photos, "review", "added-desc"], [Photos, "hidden", "added-desc"]])("uses photo route defaults", (component, name, order) => {
+  it.each([[Photos, "browse", "newest"], [Photos, "archive", "archived"], [Photos, "review", "added"], [Photos, "hidden", "added"]])("uses photo route defaults", (component, name, order) => {
     expect(component.methods.resolveSort.call({ $route: { name, query: {} } })).toEqual({ order });
   });
   it("shows album sorting without management access or filter-panel access", () => {
@@ -38,17 +38,17 @@ describe("page sort integration", () => {
   });
   it("keeps embedded photos newest first without changing storage", () => {
     const keysBefore = getAppStorage().getItem("photos.order");
-    expect(Photos.methods.resolveSort.call({ embedded: true, $route: { name: "browse", query: { order: "oldest" } } })).toEqual({ order: "newest-desc" });
+    expect(Photos.methods.resolveSort.call({ embedded: true, $route: { name: "browse", query: { order: "oldest" } } })).toEqual({ order: "newest" });
     expect(getAppStorage().getItem("photos.order")).toBe(keysBefore);
   });
-  it.each([["album", "favorites", "favorites-desc"], ["folder", "name", "name-asc"], ["state", "place", "place-asc"], ["moment", "newest", "newest-desc"], ["month", "newest", "newest-desc"]])("uses the album type default for %s", (type, defaultOrder, order) => {
+  it.each([["album", "favorites", "favorites"], ["folder", "name", "name"], ["state", "place", "place"], ["moment", "newest", "newest"], ["month", "newest", "newest"]])("uses the album type default for %s", (type, defaultOrder, order) => {
     expect(Albums.methods.resolveSort.call({ staticFilter: { type }, defaultOrder, $route: { query: {} } })).toEqual({ order });
   });
   it("persists album direction independently of other album types", () => {
     const folder = { staticFilter: { type: "folder" }, defaultOrder: "name", $route: { query: { order: "added", reverse: "true" } } };
     Albums.methods.resolveSort.call(folder);
     const moment = { staticFilter: { type: "moment" }, defaultOrder: "newest", $route: { query: {} } };
-    expect(Albums.methods.resolveSort.call(moment)).toEqual({ order: "newest-desc" });
+    expect(Albums.methods.resolveSort.call(moment)).toEqual({ order: "newest" });
     folder.$route.query = {};
     expect(Albums.methods.resolveSort.call(folder)).toEqual({ order: "added-asc" });
   });
@@ -89,7 +89,7 @@ describe("page sort integration", () => {
     expect(state.$router.replace).toHaveBeenCalledExactlyOnceWith({ query: { view: "cards", q: "documents" } });
   });
   it.each([[Photos, Photo], [Albums, Album]])("normalizes pagination and refresh requests as well as initial searches", async (component, model) => {
-    for (const order of ["newest-desc", "newest-asc", "name-desc", "name-asc"]) {
+    for (const order of ["newest-desc", "newest-asc", "name-desc", "name"]) {
       const search = vi.spyOn(model, "search").mockResolvedValue({ models: [], count: 0, limit: 1, offset: 0 });
       const state = {
         scrollDisabled: false, $view: { isHidden: () => false },

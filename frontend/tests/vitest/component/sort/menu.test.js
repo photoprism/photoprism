@@ -95,11 +95,16 @@ describe("sort menu", () => {
     expect(wrapper.emitted("update:modelValue")).toEqual([["size-asc"]]);
   });
   it("does not emit when the active direction is selected", () => {
-    const wrapper = mountMenu({ modelValue: "added-desc" });
+    const wrapper = mountMenu({ modelValue: "added" });
     wrapper.vm.choose(wrapper.vm.options.find((item) => item.value === "added"), false);
     expect(wrapper.emitted("update:modelValue")).toBeUndefined();
     wrapper.vm.choose(wrapper.vm.options.find((item) => item.value === "added"));
     expect(wrapper.emitted("update:modelValue")).toEqual([["added-asc"]]);
+  });
+  it("does not emit for an explicit natural suffix of the active direction", () => {
+    const wrapper = mountMenu({ modelValue: "added-desc" });
+    wrapper.vm.choose(wrapper.vm.options.find((item) => item.value === "added"), false);
+    expect(wrapper.emitted("update:modelValue")).toBeUndefined();
   });
   it("offers both directions for every option, including location", async () => {
     const wrapper = mountMenu({ options: albumOptions("album"), modelValue: "place-asc" });
@@ -176,7 +181,7 @@ describe("sort menu", () => {
     row.focus();
     row.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
     await flushPromises();
-    expect(wrapper.emitted("update:modelValue")).toEqual([["title-asc"]]);
+    expect(wrapper.emitted("update:modelValue")).toEqual([["title"]]);
   });
   it("closes on Escape without changing the sort", async () => {
     const wrapper = mountMenu();

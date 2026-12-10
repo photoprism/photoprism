@@ -29,7 +29,7 @@
   </v-select>
 </template>
 <script>
-import { formatOrder, naturalSuffix, orderKey, photoOptions, sortLabel, sortReversed } from "common/sort";
+import { canonicalOrder, formatOrder, naturalSuffix, orderKey, photoOptions, sortLabel, sortReversed } from "common/sort";
 
 // PSortSelect picks a sort option and its direction in forms, with one order string such as "newest-asc" as v-model.
 export default {
@@ -107,9 +107,9 @@ export default {
         });
       }
     },
-    // emitOrder emits a changed order string.
+    // emitOrder emits an order string that differs from the current one in more than its spelling.
     emitOrder(value) {
-      if (value !== this.modelValue) {
+      if (value !== canonicalOrder(this.modelValue)) {
         this.$emit("update:modelValue", value);
       }
     },

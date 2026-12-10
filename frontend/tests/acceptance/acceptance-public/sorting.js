@@ -414,9 +414,11 @@ test.meta("testID", "sorting-017").meta({ type: "short", mode: "public" })(
     await toolbar.selectSort("size", { direction: "reversed" });
     await t.expect(locationSearch()).contains("order=size-asc").expect(locationSearch()).notContains("reverse");
     await toolbar.selectSort("title", { direction: "default" });
-    await t.expect(locationSearch()).contains("order=title-asc");
+    await t.expect(locationSearch()).match(/order=title(&|$)/);
+    await toolbar.selectSort("title", { direction: "reversed" });
+    await t.expect(locationSearch()).contains("order=title-desc");
     await toolbar.selectSort("newest", { direction: "default" });
-    await t.expect(locationSearch()).contains("order=newest-desc");
+    await t.expect(locationSearch()).match(/order=newest(&|$)/);
 
     await toolbar.openUrl("/library/labels?order=relevance");
     await toolbar.selectSort("count", { direction: "reversed" });
@@ -460,7 +462,7 @@ test.meta("testID", "sorting-018").meta({ type: "short", mode: "public" })(
     await t.click(Selector(".v-list-item").withText("Newest"));
     await t.expect(albumDialog.sortOrderDirection.getAttribute("data-direction")).eql("default");
     await t.click(albumDialog.dialogSave);
-    await t.expect((await albumByTitle(t, "Christmas")).Order).eql("newest-desc");
+    await t.expect((await albumByTitle(t, "Christmas")).Order).eql("newest");
   }
 ).after(async (t) => {
   if (t.ctx.restoreOrder !== undefined) {

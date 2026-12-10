@@ -56,6 +56,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/config/ttl"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/entity/sortby"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/ffmpeg"
 	"github.com/photoprism/photoprism/internal/mutex"
@@ -578,25 +579,25 @@ func (c *Config) Propagate() {
 	// Propagate settings.
 	c.Settings().Propagate()
 
-	// Set default album sort orders.
-	if c.settings.Albums.Order.Album != "" {
-		entity.DefaultOrderAlbum = c.settings.Albums.Order.Album
+	// Set default album sort orders in canonical form, leaving the settings file as saved.
+	if order := sortby.Normalize(c.settings.Albums.Order.Album); order != "" {
+		entity.DefaultOrderAlbum = order
 	}
 
-	if c.settings.Albums.Order.Folder != "" {
-		entity.DefaultOrderFolder = c.settings.Albums.Order.Folder
+	if order := sortby.Normalize(c.settings.Albums.Order.Folder); order != "" {
+		entity.DefaultOrderFolder = order
 	}
 
-	if c.settings.Albums.Order.Moment != "" {
-		entity.DefaultOrderMoment = c.settings.Albums.Order.Moment
+	if order := sortby.Normalize(c.settings.Albums.Order.Moment); order != "" {
+		entity.DefaultOrderMoment = order
 	}
 
-	if c.settings.Albums.Order.State != "" {
-		entity.DefaultOrderState = c.settings.Albums.Order.State
+	if order := sortby.Normalize(c.settings.Albums.Order.State); order != "" {
+		entity.DefaultOrderState = order
 	}
 
-	if c.settings.Albums.Order.Month != "" {
-		entity.DefaultOrderMonth = c.settings.Albums.Order.Month
+	if order := sortby.Normalize(c.settings.Albums.Order.Month); order != "" {
+		entity.DefaultOrderMonth = order
 	}
 
 	c.Hub().Propagate()

@@ -96,22 +96,24 @@ describe("order strings", () => {
     expect(resolveOrder(value, reverse)).toEqual({ key, reversed });
   });
   it.each([
-    ["newest", false, "newest-desc"],
+    ["newest", false, "newest"],
+    ["newest-desc", false, "newest"],
     ["newest", true, "newest-asc"],
     ["oldest", false, "newest-asc"],
-    ["name", false, "name-asc"],
+    ["name", false, "name"],
+    ["name-asc", true, "name"],
     ["name", true, "name-desc"],
     ["name_reverse", false, "name-desc"],
-    ["added", false, "added-desc"],
+    ["added", false, "added"],
     ["Title-DESC", true, "title-desc"],
     ["random", true, "random"],
   ])("canonicalizes %s with reverse=%s", (value, reverse, result) => {
     expect(canonicalOrder(value, reverse)).toBe(result);
   });
   it("formats both directions of a key", () => {
-    expect(formatOrder("newest", false)).toBe("newest-desc");
+    expect(formatOrder("newest", false)).toBe("newest");
     expect(formatOrder("newest", true)).toBe("newest-asc");
-    expect(formatOrder("title", false)).toBe("title-asc");
+    expect(formatOrder("title", false)).toBe("title");
     expect(formatOrder("title", true)).toBe("title-desc");
   });
 });
@@ -145,7 +147,7 @@ describe("sort transitions and wire values", () => {
     }
   });
   it("toggles a legacy oldest order to newest first", () => {
-    expect(selectSort("oldest", photos[0])).toBe("newest-desc");
+    expect(selectSort("oldest", photos[0])).toBe("newest");
   });
   it("drops a legacy reverse flag from the request", () => {
     const state = { order: "name-desc", reverse: true };
@@ -157,7 +159,7 @@ describe("sort transitions and wire values", () => {
 describe("legacy sort normalization", () => {
   it.each(["album", "state"])("maps oldest/newest to creation dates for %s", (type) => {
     expect(normalizeSort("oldest", false, albumOptions(type), "name")).toBe("added-asc");
-    expect(normalizeSort("newest", false, albumOptions(type), "name")).toBe("added-desc");
+    expect(normalizeSort("newest", false, albumOptions(type), "name")).toBe("added");
     expect(normalizeSort("newest-asc", false, albumOptions(type), "name")).toBe("added-asc");
   });
   it.each(["moment", "month", "folder"])("keeps the dated sort on %s", (type) => {
@@ -165,10 +167,10 @@ describe("legacy sort normalization", () => {
   });
   it("normalizes reversed date URLs and refuses unsupported menu values", () => {
     expect(normalizeSort("newest", "true", photos, "added")).toBe("newest-asc");
-    expect(normalizeSort("oldest", "true", photos, "added")).toBe("newest-desc");
-    expect(normalizeSort("newest-desc", "true", photos, "added")).toBe("newest-desc");
-    expect(normalizeSort("random", true, photos, "newest")).toBe("newest-desc");
-    expect(normalizeSort("edited", true, albumOptions("folder"), "name")).toBe("name-asc");
+    expect(normalizeSort("oldest", "true", photos, "added")).toBe("newest");
+    expect(normalizeSort("newest-desc", "true", photos, "added")).toBe("newest");
+    expect(normalizeSort("random", true, photos, "newest")).toBe("newest");
+    expect(normalizeSort("edited", true, albumOptions("folder"), "name")).toBe("name");
     expect(normalizeSort("place", true, albums, "favorites")).toBe("place-desc");
   });
 });
@@ -177,13 +179,13 @@ describe("per-page preference restoration", () => {
   it("lets a URL order reset a stored reverse direction", () => {
     const store = storage({ "photos.order": "size", "photos.reverse": "true" });
     const keys = photoSortKeys("browse");
-    expect(resolveSort({ order: "title" }, store, keys, photos, "newest")).toEqual({ order: "title-asc" });
-    expect(store.getItem(keys.order)).toBe("title-asc");
+    expect(resolveSort({ order: "title" }, store, keys, photos, "newest")).toEqual({ order: "title" });
+    expect(store.getItem(keys.order)).toBe("title");
   });
   it("restores legacy directions, supports reverse-only URLs and explicit false", () => {
     const keys = photoSortKeys("browse");
     expect(resolveSort({}, storage({ "photos.order": "size", "photos.reverse": "true" }), keys, photos, "newest")).toEqual({ order: "size-asc" });
-    expect(resolveSort({ reverse: "false" }, storage({ "photos.order": "size", "photos.reverse": "true" }), keys, photos, "newest")).toEqual({ order: "size-desc" });
+    expect(resolveSort({ reverse: "false" }, storage({ "photos.order": "size", "photos.reverse": "true" }), keys, photos, "newest")).toEqual({ order: "size" });
     expect(resolveSort({ reverse: "true" }, storage({ "photos.order": "size" }), keys, photos, "newest")).toEqual({ order: "size-asc" });
   });
   it("ignores a stale stored reverse flag once the order has a suffix", () => {
@@ -191,8 +193,15 @@ describe("per-page preference restoration", () => {
     const keys = photoSortKeys("browse");
     expect(resolveSort({}, store, keys, photos, "newest")).toEqual({ order: "size-asc" });
     expect(resolveSort({}, store, keys, photos, "newest")).toEqual({ order: "size-asc" });
-    expect(resolveSort({ order: "size-desc" }, store, keys, photos, "newest")).toEqual({ order: "size-desc" });
-    expect(resolveSort({}, store, keys, photos, "newest")).toEqual({ order: "size-desc" });
+    expect(resolveSort({ order: "size-desc" }, store, keys, photos, "newest")).toEqual({ order: "size" });
+    expect(resolveSort({}, store, keys, photos, "newest")).toEqual({ order: "size" });
+  });
+  it("resets a stale stored reverse flag once the natural order is saved without a suffix", () => {
+    const store = storage({ "photos.order": "size-desc", "photos.reverse": "true" });
+    const keys = photoSortKeys("browse");
+    expect(resolveSort({}, store, keys, photos, "newest")).toEqual({ order: "size" });
+    expect(store.getItem(keys.reverse)).toBe("false");
+    expect(resolveSort({}, store, keys, photos, "newest")).toEqual({ order: "size" });
   });
   it("seeds new route preferences once from the old shared key", () => {
     const store = storage({ "photos.order": "oldest" });
@@ -208,7 +217,7 @@ describe("per-page preference restoration", () => {
     expect(photoSortKeys(route)).toEqual({ order: `${route}.order`, reverse: `${route}.reverse` });
   });
   it("uses the supplied page default when no preference exists", () => {
-    expect(resolveSort({}, storage(), photoSortKeys("archive"), photoOptions("archive"), "archived")).toEqual({ order: "archived-desc" });
+    expect(resolveSort({}, storage(), photoSortKeys("archive"), photoOptions("archive"), "archived")).toEqual({ order: "archived" });
   });
 });
 
@@ -240,8 +249,10 @@ const naturalDesc = ["newest", "size", "duration", "added", "edited", "archived"
 
 // expectedOrder states the request each menu choice must send, written out rather than derived from the helpers.
 function expectedOrder(key, reversed) {
-  const desc = naturalDesc.includes(key);
-  return `${key}-${desc !== reversed ? "desc" : "asc"}`;
+  if (!reversed) {
+    return key;
+  }
+  return `${key}-${naturalDesc.includes(key) ? "asc" : "desc"}`;
 }
 
 describe("request parameters of every menu choice", () => {
@@ -263,14 +274,14 @@ describe("request parameters of every menu choice", () => {
   });
   it.each([
     [{ order: "oldest" }, photos, "newest-asc"],
-    [{ order: "oldest", reverse: "true" }, photos, "newest-desc"],
+    [{ order: "oldest", reverse: "true" }, photos, "newest"],
     [{ order: "oldest", reverse: "false" }, photos, "newest-asc"],
     [{ order: "newest", reverse: "true" }, photos, "newest-asc"],
-    [{ order: "newest" }, photos, "newest-desc"],
+    [{ order: "newest" }, photos, "newest"],
     [{ order: "newest-asc", reverse: "true" }, photos, "newest-asc"],
     [{ order: "title", reverse: "true" }, photos, "title-desc"],
-    [{ order: "title", reverse: "false" }, photos, "title-asc"],
-    [{ order: "title" }, photos, "title-asc"],
+    [{ order: "title", reverse: "false" }, photos, "title"],
+    [{ order: "title" }, photos, "title"],
     [{ order: "oldest" }, albums, "added-asc"],
     [{ order: "newest", reverse: "true" }, albums, "added-asc"],
     [{ order: "oldest" }, albumOptions("moment"), "newest-asc"],
@@ -281,10 +292,10 @@ describe("request parameters of every menu choice", () => {
   });
   it.each([
     [{ o: "oldest" }, photos, "newest-asc"],
-    [{ o: "oldest", r: "true" }, photos, "newest-desc"],
+    [{ o: "oldest", r: "true" }, photos, "newest"],
     [{ o: "size", r: "true" }, photos, "size-asc"],
-    [{ o: "size", r: "false" }, photos, "size-desc"],
-    [{ o: "size" }, photos, "size-desc"],
+    [{ o: "size", r: "false" }, photos, "size"],
+    [{ o: "size" }, photos, "size"],
     [{ o: "size-asc", r: "false" }, photos, "size-asc"],
   ])("resolves the stored order %o to the same request", (stored, items, order) => {
     expect(sortParams(resolveSort({}, storage(stored), { order: "o", reverse: "r" }, items, "added"))).toEqual({ order });
@@ -297,7 +308,7 @@ describe("label sort options", () => {
     expect(labelOptions().map((item) => item.value)).toEqual(["relevance", "slug", "count"]);
   });
   it("keeps a stored labels order that has no stored direction", () => {
-    expect(resolveSort({}, storage({ "labels.order": "slug" }), keys, labelOptions(), "relevance")).toEqual({ order: "slug-asc" });
+    expect(resolveSort({}, storage({ "labels.order": "slug" }), keys, labelOptions(), "relevance")).toEqual({ order: "slug" });
   });
   it("restores and remembers a reversed order", () => {
     const store = storage();
@@ -306,7 +317,7 @@ describe("label sort options", () => {
   });
   it.each([[{ order: "random" }], [{ order: "newest" }], [{ order: ["slug", "count"] }]])("refuses the URL order %o and stores the default", (query) => {
     const store = storage({ "labels.order": "slug" });
-    expect(resolveSort(query, store, keys, labelOptions(), "relevance")).toEqual({ order: "relevance-desc" });
-    expect(store.getItem("labels.order")).toBe("relevance-desc");
+    expect(resolveSort(query, store, keys, labelOptions(), "relevance")).toEqual({ order: "relevance" });
+    expect(store.getItem("labels.order")).toBe("relevance");
   });
 });
