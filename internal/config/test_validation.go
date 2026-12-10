@@ -1,38 +1,26 @@
 package config
 
 import (
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
+	gcmp "github.com/google/go-cmp/cmp"
 	"github.com/stretchr/testify/require"
 )
 
-// countFilesAndFoldersRecursive counts all files and folders, including the root.  An empty root folder has a count of 1 (itself).
-func countFilesAndFoldersRecursive(root string) (int, error) {
-	count := 0
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+// listFilesAndFoldersRecursive lists all files and folders.
+func listFilesAndFoldersRecursive(root string) (files []string, err error) {
+	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		count++
+		files = append(files, fmt.Sprintf("%s\t%s", path, d.Type().String()))
 		return nil
 	})
-	return count, err
-}
-
-// logFilesInFolderRecursive reports all the files and folders found as a warning
-func logFilesInFolderRecursive(root string) error {
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		log.Warnf("%s %s", path, d.Type().String())
-		return nil
-	})
-	return err
+	return
 }
 
 // TestValidateFiles checks that there are not extra files left behind in ImportPath, OriginalPath and SidecarPath.
@@ -43,12 +31,12 @@ func TestValidateFiles(t *testing.T) {
 		// Count the number of files so we can check if some have been created/removed.
 		// ToDo: refactor this so it will not fail to detect cases where a file is created and another file is deleted.
 		c := TestConfig()
-		importCount, err := countFilesAndFoldersRecursive(c.ImportPath())
-		require.NoError(t, err, "counting ImportPath")
-		originalsCount, err := countFilesAndFoldersRecursive(c.OriginalsPath())
-		require.NoError(t, err, "counting OriginalsPath")
-		sidecarCount, err := countFilesAndFoldersRecursive(c.SidecarPath())
-		require.NoError(t, err, "counting SidecarPath")
+		importFiles, err := listFilesAndFoldersRecursive(c.ImportPath())
+		require.NoError(t, err, "listing ImportPath")
+		originalFiles, err := listFilesAndFoldersRecursive(c.OriginalsPath())
+		require.NoError(t, err, "listing OriginalsPath")
+		sidecarFiles, err := listFilesAndFoldersRecursive(c.SidecarPath())
+		require.NoError(t, err, "listing SidecarPath")
 
 		t.Cleanup(func() {
 			t.Helper()
@@ -56,29 +44,23 @@ func TestValidateFiles(t *testing.T) {
 			failed := false
 			// Validate the files on the file system
 			c := TestConfig()
-			if count, err := countFilesAndFoldersRecursive(c.ImportPath()); err != nil {
+			importFilesAfter, err := listFilesAndFoldersRecursive(c.ImportPath())
+			require.NoError(t, err, "listing ImportPath")
+			if diff := gcmp.Diff(importFiles, importFilesAfter); diff != "" {
 				failed = true
-				t.Log(err)
-			} else {
-				if !assert.Equal(t, importCount, count, "files in %s", c.ImportPath()) {
-					logFilesInFolderRecursive(c.ImportPath())
-				}
+				t.Logf("Import: Difference is %s", diff)
 			}
-			if count, err := countFilesAndFoldersRecursive(c.OriginalsPath()); err != nil {
+			originalFilesAfter, err := listFilesAndFoldersRecursive(c.OriginalsPath())
+			require.NoError(t, err, "listing OriginalsPath")
+			if diff := gcmp.Diff(originalFiles, originalFilesAfter); diff != "" {
 				failed = true
-				t.Log(err)
-			} else {
-				if !assert.Equal(t, originalsCount, count, "files in %s", c.OriginalsPath()) {
-					logFilesInFolderRecursive(c.OriginalsPath())
-				}
+				t.Logf("Original: Difference is %s", diff)
 			}
-			if count, err := countFilesAndFoldersRecursive(c.SidecarPath()); err != nil {
+			sidecarFilesAfter, err := listFilesAndFoldersRecursive(c.SidecarPath())
+			require.NoError(t, err, "listing SidecarPath")
+			if diff := gcmp.Diff(sidecarFiles, sidecarFilesAfter); diff != "" {
 				failed = true
-				t.Log(err)
-			} else {
-				if !assert.Equal(t, sidecarCount, count, "files in %s", c.SidecarPath()) {
-					logFilesInFolderRecursive(c.SidecarPath())
-				}
+				t.Logf("Sidecar: Difference is %s", diff)
 			}
 
 			if failed {

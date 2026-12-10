@@ -1,0 +1,559 @@
+package testentity
+
+// This file is a clone of the equivalent file in internal/entity.
+// With the exception that all the functions are Public,
+// and that it includes an import of internal/entity
+//
+// The following case sensitive search and replaces were used to fix the code after copy:
+//  UnscopedDb						 entity.UnscopedDb
+// Delete\(&([A-Z][a-z]+\{\})     	Delete(&entity.$1
+// Model\(&([A-Z][a-z]+\{\})      	Model(&entity.$1
+// \tFlush							\tentity.Flush
+// (\t| )([A-Z][A-Za-z]+)Fixtures	$1entity.$2Fixtures
+// \[\]([A-Z][A-Za-z]+)\{\}			[]entity.$1{}
+// Updates\(Values					Updates(entity.Values
+// \t(WaitForAsync|RegenerateInd)	\tentity.$1
+// cleanupTest						CleanupTest
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/mutex"
+)
+
+// CleanupTestRemoveNewAlbumRecords attempts to remove all new Album's and associated records.
+func CleanupTestRemoveNewAlbumRecords(t *testing.T) {
+	t.Helper()
+	var albumId uint
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Select("max(id)").Scan(&albumId).Error)
+
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "album_uid in (select album_uid from albums where id > ?)", albumId).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "id > ?", albumId).Error)
+		entity.FlushAlbumCache()
+	})
+}
+
+// CleanupTestRemoveNewKeywordRecords attempts to remove all new Keyword's and associated records.
+func CleanupTestRemoveNewKeywordRecords(t *testing.T) {
+	t.Helper()
+	var keywordId uint
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&keywordId).Error)
+
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "keyword_id > ?", keywordId).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Keyword{}, "id > ?", keywordId).Error)
+		entity.FlushKeywordCache()
+		entity.FlushPhotoKeywordCache()
+	})
+}
+
+// CleanupTestRemoveNewSubjectRecords attempts to remove all new Subject's and associated records.
+func CleanupTestRemoveNewSubjectRecords(t *testing.T) {
+	t.Helper()
+	startTime := time.Now().Truncate(time.Second)
+	t.Cleanup(func() {
+		sl := []string{"dangling-subject", "jane-doe", "actress-a", "actor-a", "john-doe", "joe-biden"}
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Subject{}, "created_at >= ? AND subj_slug NOT IN (?)", startTime, sl).Error)
+	})
+}
+
+// CleanupTestRemoveNewPhotoRecords attempts to remove all new Photo's and associated records.
+func CleanupTestRemoveNewPhotoRecords(t *testing.T) {
+	t.Helper()
+	var photoId uint
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Select("max(id)").Scan(&photoId).Error)
+
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "photo_id > ?", photoId).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "photo_id > ?", photoId).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "photo_uid in (select photo_uid from photos where id > ?)", photoId).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.File{}, "photo_id > ?", photoId).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id > ?", photoId).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Photo{}, "id > ?", photoId).Error)
+		entity.FlushAlbumCache()
+		entity.FlushKeywordCache()
+		entity.FlushPhotoKeywordCache()
+		entity.FlushLabelCache()
+		entity.FlushPhotoLabelCache()
+	})
+}
+
+// CleanupTestRemoveNewLabelRecords attempts to remove all new Label's and associated records.
+func CleanupTestRemoveNewLabelRecords(t *testing.T) {
+	t.Helper()
+	var labelId uint
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Label{}).Select("max(id)").Scan(&labelId).Error)
+
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "label_id > ?", labelId).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Category{}, "label_id > ?", labelId).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Label{}, "id > ?", labelId).Error)
+		entity.FlushLabelCache()
+		entity.FlushPhotoLabelCache()
+	})
+}
+
+// CleanupTestRemoveNewLensRecords attempts to remove all new Lens's and associated records.
+func CleanupTestRemoveNewLensRecords(t *testing.T) {
+	t.Helper()
+	var lensId uint
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Lens{}).Select("max(id)").Scan(&lensId).Error)
+
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Lens{}, "id > ?", lensId).Error)
+		entity.FlushLensCache()
+	})
+}
+
+// CleanupTestRemoveAlbums removes the countries that are listed by AlbumSlug
+func CleanupTestRemoveAlbums(t *testing.T, al ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "album_uid in (select album_uid from albums where album_slug in (?))", al).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_slug in (?)", al).Error)
+		entity.FlushAlbumCache()
+	})
+}
+
+// CleanupTestRemoveCountries removes the countries that are listed
+func CleanupTestRemoveCountries(t *testing.T, cl ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Country{}, "id in (?)", cl).Error)
+		entity.FlushCountryCache()
+	})
+}
+
+// CleanupTestRemoveFolders removes the folders that are listed
+func CleanupTestRemoveFolders(t *testing.T, root string, fl ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Folder{}, "root = ? and path in (?)", root, fl).Error)
+	})
+}
+
+// CleanupTestRemoveCells removes the cells that are listed (by CellName)
+func CleanupTestRemoveCells(t *testing.T, cl ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Cell{}, "cell_name in (?)", cl).Error)
+	})
+}
+
+// CleanupTestRemovePlaces removes the places that are listed (by PlaceLabel)
+func CleanupTestRemovePlaces(t *testing.T, pl ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Place{}, "place_label in (?)", pl).Error)
+	})
+}
+
+// CleanupTestRemoveKeywords removes any Keyword listed, and any PhotoKeywords associated.
+func CleanupTestRemoveKeywords(t *testing.T, keywords ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "keyword_id in (select id from keywords where keyword in (?))", keywords).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Keyword{}, "keyword in (?)", keywords).Error)
+		entity.FlushKeywordCache()
+	})
+}
+
+// CleanupTestRemoveLabels removes any Label listed by LabelSlug, and the Category and any PhotoLabels associated.
+func CleanupTestRemoveLabels(t *testing.T, labels ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Category{}, "label_id in (select id from labels where label_slug in (?))", labels).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "label_id in (select id from labels where label_slug in (?))", labels).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Label{}, "label_slug in (?)", labels).Error)
+		entity.FlushLabelCache()
+	})
+}
+
+// CleanupTestRemovePhotoLabels removes the photo labels that are listed by []{PhotoID, LabelID}
+func CleanupTestRemovePhotoLabels(t *testing.T, pl ...[]uint) {
+	t.Helper()
+	t.Cleanup(func() {
+		db := entity.UnscopedDb().Where("1 = 0") // get the chain ready, as everything else is an OR statement
+		for _, p := range pl {
+			db.Or("photo_id = ? and label_id = ?", p[0], p[1])
+		}
+		require.NoError(t, db.Delete(&entity.PhotoLabel{}).Error)
+		entity.FlushPhotoLabelCache()
+	})
+}
+
+// CleanupTestRemovePhotoKeywords removes the photo keywords that are listed by []{PhotoID, KeywordID}
+func CleanupTestRemovePhotoKeywords(t *testing.T, pl ...[]uint) {
+	t.Helper()
+	t.Cleanup(func() {
+		db := entity.UnscopedDb().Where("1 = 0") // get the chain ready, as everything else is an OR statement
+		for _, p := range pl {
+			db.Or("photo_id = ? and keyword_id = ?", p[0], p[1])
+		}
+		require.NoError(t, db.Delete(&entity.PhotoKeyword{}).Error)
+		entity.FlushPhotoKeywordCache()
+	})
+}
+
+// CleanupTestRemovePhotoDetails removes the photo details record for the photofixtures that are named
+func CleanupTestRemovePhotoDetails(t *testing.T, pl ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		photoIDs := []uint{}
+		for _, p := range pl {
+			photoIDs = append(photoIDs, entity.PhotoFixtures.Get(p).ID)
+		}
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id in (?)", photoIDs).Error)
+	})
+}
+
+// CleanupTestSaveFaces saves the face fixtures that are named
+func CleanupTestSaveFaces(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		faces := []entity.Face{}
+		for _, fn := range names {
+			faces = append(faces, entity.FaceFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&faces).Error)
+	})
+}
+
+// CleanupTestSaveMarkers saves the marker fixtures that are named
+func CleanupTestSaveMarkers(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		markers := []entity.Marker{}
+		for _, fn := range names {
+			markers = append(markers, entity.MarkerFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&markers).Error)
+	})
+}
+
+// CleanupTestSaveSubjects saves the subject fixtures that are named
+func CleanupTestSaveSubjects(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		subjects := []entity.Subject{}
+		for _, fn := range names {
+			subjects = append(subjects, entity.SubjectFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&subjects).Error)
+	})
+}
+
+// CleanupTestSavePhotos saves the photo fixtures that are named
+func CleanupTestSavePhotos(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		photos := []entity.Photo{}
+		for _, fn := range names {
+			photos = append(photos, entity.PhotoFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&photos).Error)
+	})
+}
+
+// CleanupTestSavePlaces saves the place fixtures that are named
+func CleanupTestSavePlaces(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		places := []entity.Place{}
+		for _, fn := range names {
+			if fn != "zz" {
+				places = append(places, entity.PlaceFixtures.Get(fn))
+			} else {
+				place := entity.UnknownPlace
+				place.PhotoCount = -1
+				places = append(places, place)
+			}
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&places).Error)
+	})
+}
+
+// CleanupTestSaveFiles saves the file fixtures that are named
+func CleanupTestSaveFiles(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		photoIDs := []uint{}
+		files := []entity.File{}
+		for _, fn := range names {
+			files = append(files, entity.FileFixtures.Get(fn))
+			photoIDs = append(photoIDs, entity.FileFixtures.Get(fn).PhotoID)
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&files).Error)
+		entity.RegenerateIndexForPhotoIDs(photoIDs)
+	})
+}
+
+// CleanupTestSaveAlbums saves the album fixtures that are named
+func CleanupTestSaveAlbums(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		albums := []entity.Album{}
+		for _, fn := range names {
+			albums = append(albums, entity.AlbumFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(albums).Error)
+		entity.FlushAlbumCache()
+	})
+}
+
+// CleanupTestSaveFolders saves the folder fixtures that are named
+func CleanupTestSaveFolders(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		folders := []entity.Folder{}
+		for _, fn := range names {
+			folders = append(folders, entity.FolderFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(folders).Error)
+	})
+}
+
+// CleanupTestSaveLabels saves the label fixtures that are named
+func CleanupTestSaveLabels(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		labels := []entity.Label{}
+		for _, fn := range names {
+			labels = append(labels, entity.LabelFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(labels).Error)
+		entity.FlushLabelCache()
+	})
+}
+
+// CleanupTestSavePhotoAlbums saves the photo album fixtures that are named, MUST match an existing Photoentity.AlbumFixtures record!
+func CleanupTestSavePhotoAlbums(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		pas := []entity.PhotoAlbum{}
+		for _, fn := range names {
+			pas = append(pas, entity.PhotoAlbumFixtures.Get(fn, "", ""))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&pas).Error)
+	})
+}
+
+// CleanupTestSavePhotoLabels saves all the photo labels based on the photo fixtures that are named
+func CleanupTestSavePhotoLabels(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		pls := []entity.PhotoLabel{}
+		for _, fn := range names {
+			photo := entity.PhotoFixtures.Get(fn)
+			for _, pl := range photo.Labels {
+				pl.PhotoID, pl.Photo, pl.Label = photo.ID, nil, nil
+				pls = append(pls, pl)
+			}
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&pls).Error)
+		entity.FlushPhotoLabelCache()
+	})
+}
+
+// CleanupTestSaveCameras saves the camera fixtures that are named
+func CleanupTestSaveCameras(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		cameras := []entity.Camera{}
+		for _, fn := range names {
+			cameras = append(cameras, entity.CameraFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&cameras).Error)
+		entity.FlushCameraCache()
+	})
+}
+
+// CleanupTestSaveLenses saves the lens fixtures that are named
+func CleanupTestSaveLenses(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		lenses := []entity.Lens{}
+		for _, fn := range names {
+			lenses = append(lenses, entity.LensFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(lenses).Error)
+		entity.FlushLensCache()
+	})
+}
+
+// CleanupTestSaveUsers saves the user fixtures that are named
+func CleanupTestSaveUsers(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		users := []entity.User{}
+		for _, fn := range names {
+			users = append(users, entity.UserFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(users).Error)
+	})
+}
+
+// CleanupTestSaveLinks saves the link fixtures that are named
+func CleanupTestSaveLinks(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		links := []entity.Link{}
+		for _, fn := range names {
+			links = append(links, entity.LinkFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&links).Error)
+	})
+}
+
+// CleanupTestSaveSessions saves the session fixtures that are named
+func CleanupTestSaveSessions(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		sessions := []entity.Session{}
+		for _, fn := range names {
+			sessions = append(sessions, entity.SessionFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&sessions).Error)
+	})
+}
+
+// CleanupTestSavePhotoKeywords saves the PhotoKeyword fixtures that are named
+func CleanupTestSavePhotoKeywords(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		pks := []entity.PhotoKeyword{}
+		for _, fn := range names {
+			pks = append(pks, entity.PhotoKeywordFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&pks).Error)
+	})
+}
+
+// CleanupTestSavePasscodes saves the Passcode fixtures that are named
+func CleanupTestSavePasscodes(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		pcs := []entity.Passcode{}
+		for _, fn := range names {
+			pcs = append(pcs, entity.PasscodeFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&pcs).Error)
+	})
+}
+
+// CleanupTestResetPhotoCounts resets fixtures that are impacted by counts.
+func CleanupTestResetPhotoCounts(t *testing.T) {
+	t.Helper()
+	t.Cleanup(func() {
+		entity.WaitForAsyncJobsTimeout(15 * time.Second)
+		// All label fixtures as at 2026-12-10 have their count reset.
+		labels := []entity.Label{}
+		for fn := range entity.LabelFixtures {
+			labels = append(labels, entity.LabelFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&labels).Error)
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Label{}).Where("id = 1").Updates(entity.Values{"photo_count": -1}).Error)
+		entity.FlushLabelCache()
+
+		// All place fixtures as at 2026-12-10 have their count reset.
+		places := []entity.Place{}
+		for fn := range entity.PlaceFixtures {
+			places = append(places, entity.PlaceFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&places).Error)
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Place{}).Where("id = ?", "zz").Updates(entity.Values{"photo_count": -1}).Error)
+
+		sl := []string{"actress-1", "actor-1", "jane-doe", "joe-biden"}
+		subjects := []entity.Subject{}
+		for _, sn := range sl {
+			subjects = append(subjects, entity.SubjectFixtures.Get(sn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&subjects).Error)
+	})
+}
+
+// CleanupTestResetThumbnails resets resets fixtures that are impacted by covers.
+func CleanupTestResetThumbnails(t *testing.T) {
+	t.Helper()
+	t.Cleanup(func() {
+		entity.WaitForAsyncJobsTimeout(15 * time.Second)
+		mutex.Index.Lock()
+		defer mutex.Index.Unlock()
+		al := []string{"holiday-2030", "berlin-2019", "april-1990", "&ilikefood", "i-love-%-dog", "%gold", "sale%", "pets&dogs", "light&", "'family", "father's-day", "ice-cream'", "*forrest", "my*kids", "yoga***", "|banana", "blue|", "345-shirt", "color-555-blue", "route-66", "red|green"}
+		albums := []entity.Album{}
+		for _, an := range al {
+			albums = append(albums, entity.AlbumFixtures.Get(an))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&albums).Error)
+		entity.FlushAlbumCache()
+
+		ll := []string{"landscape", "flower", "cake", "cow", "batchdelete", "updatePhotoLabel", "likeLabel", "%tennis", "chem%stry", "cell%", "&friendship", "construction&failure", "goal&", "'activity", "funera'l", "technology'", "*tea", "soup*menu", "proposal*", "|college", "potato|couch", "mall|", "2020-world", "sport-2021-event", "oven-3000", "\"king", "town\"ship", "ladder\""}
+		labels := []entity.Label{}
+		for _, ln := range ll {
+			labels = append(labels, entity.LabelFixtures.Get(ln))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&labels).Error)
+		entity.FlushLabelCache()
+
+		sl := []string{"actress-1", "actor-1", "john-doe"}
+		subjects := []entity.Subject{}
+		for _, sn := range sl {
+			subjects = append(subjects, entity.SubjectFixtures.Get(sn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&subjects).Error)
+	})
+}
+
+// CleanupTestResetPhotoThumbCounts resets fixtures that are impacted by counts and covers.
+func CleanupTestResetPhotoThumbCounts(t *testing.T) {
+	t.Helper()
+	t.Cleanup(func() {
+		entity.WaitForAsyncJobsTimeout(15 * time.Second)
+		mutex.Index.Lock()
+		defer mutex.Index.Unlock()
+		al := []string{"holiday-2030", "berlin-2019", "april-1990", "&ilikefood", "i-love-%-dog", "%gold", "sale%", "pets&dogs", "light&", "'family", "father's-day", "ice-cream'", "*forrest", "my*kids", "yoga***", "|banana", "blue|", "345-shirt", "color-555-blue", "route-66", "red|green"}
+		albums := []entity.Album{}
+		for _, an := range al {
+			albums = append(albums, entity.AlbumFixtures.Get(an))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&albums).Error)
+		entity.FlushAlbumCache()
+
+		// All label fixtures as at 2026-12-10 have their count reset.
+		labels := []entity.Label{}
+		for fn := range entity.LabelFixtures {
+			labels = append(labels, entity.LabelFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&labels).Error)
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Label{}).Where("id = 1").Updates(entity.Values{"photo_count": -1}).Error)
+		entity.FlushLabelCache()
+
+		// All place fixtures as at 2026-12-10 have their count reset.
+		places := []entity.Place{}
+		for fn := range entity.PlaceFixtures {
+			places = append(places, entity.PlaceFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&places).Error)
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Place{}).Where("id = ?", "zz").Updates(entity.Values{"photo_count": -1}).Error)
+
+		sl := []string{"actress-1", "actor-1", "jane-doe", "joe-biden", "john-doe"}
+		subjects := []entity.Subject{}
+		for _, sn := range sl {
+			subjects = append(subjects, entity.SubjectFixtures.Get(sn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&subjects).Error)
+	})
+}
+
+// CleanupTestUsersClearLoginAt resets the LoginAt for the listed ID's to nil
+func CleanupTestUsersClearLoginAt(t *testing.T, idList ...uint) {
+	t.Helper()
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Model(&entity.User{}).Where("id in (?)", idList).UpdateColumn("login_at", nil).Error)
+	})
+}
