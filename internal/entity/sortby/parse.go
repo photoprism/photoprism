@@ -16,10 +16,11 @@ const NewestDesc = "newest-desc"
 // MaxLength is the size in bytes of the columns that store a sort order.
 const MaxLength = 32
 
-// descKeys lists the keys whose value sorts descending by default, i.e. largest, longest or favorites first.
-// The suffix names the direction of the key's value: age for newest, added and edited, so their default
-// "asc" lists the most recent first.
+// descKeys lists the keys whose value sorts descending by default: largest, longest, most relevant, most pictures or
+// favorites first. The suffix names the direction of the key's value, e.g. age for newest, added and edited,
+// so their default "asc" lists the most recent first.
 var descKeys = map[string]bool{
+	Relevance: true,
 	Duration:  true,
 	Size:      true,
 	Count:     true,
@@ -28,9 +29,8 @@ var descKeys = map[string]bool{
 
 // fixedKeys lists the keys without a direction.
 var fixedKeys = map[string]bool{
-	Default:   true,
-	Random:    true,
-	Relevance: true,
+	Default: true,
+	Random:  true,
 }
 
 // aliasKeys maps legacy keys to the key and the explicit suffix they stand for.

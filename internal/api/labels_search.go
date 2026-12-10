@@ -29,7 +29,7 @@ import (
 //	@Param		all				query		bool	false	"show all"
 //	@Param		q				query		string	false	"search query"
 //	@Param		order			query		string	false	"sort order, optionally with an -asc or -desc suffix: relevance, slug, count"
-//	@Param		reverse			query		bool	false	"reverses a sort order without a direction suffix, except for relevance"
+//	@Param		reverse			query		bool	false	"reverses a sort order without a direction suffix"
 //	@Router		/api/v1/labels  [get]
 func SearchLabels(router *gin.RouterGroup) {
 	router.GET("/labels", func(c *gin.Context) {

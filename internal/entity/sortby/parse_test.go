@@ -34,7 +34,7 @@ func TestParse(t *testing.T) {
 
 func TestNaturalSuffix(t *testing.T) {
 	t.Run("Descending", func(t *testing.T) {
-		for _, key := range []string{Size, Duration, Count, Favorites} {
+		for _, key := range []string{Relevance, Size, Duration, Count, Favorites} {
 			assert.Equal(t, SuffixDesc, NaturalSuffix(key), key)
 		}
 	})
@@ -44,7 +44,7 @@ func TestNaturalSuffix(t *testing.T) {
 		}
 	})
 	t.Run("Fixed", func(t *testing.T) {
-		for _, key := range []string{Random, Relevance, Default} {
+		for _, key := range []string{Random, Default} {
 			assert.Equal(t, "", NaturalSuffix(key), key)
 		}
 	})
@@ -75,8 +75,9 @@ func TestResolve(t *testing.T) {
 		{"oldest-asc", true, "newest", false},
 		{"name_reverse", false, "name", true},
 		{"name_reverse", true, "name", false},
-		{"relevance", true, "relevance", false},
-		{"relevance-asc", false, "relevance", false},
+		{"relevance", true, "relevance", true},
+		{"relevance-desc", true, "relevance", false},
+		{"relevance-asc", false, "relevance", true},
 		{"random", true, "random", false},
 		{"random-desc", false, "random", false},
 		{"", true, "", true},
@@ -117,7 +118,8 @@ func TestCanonical(t *testing.T) {
 		{"size", true, "size-asc"},
 		{"size-desc", false, "size"},
 		{"Title-DESC", false, "title-desc"},
-		{"relevance-desc", true, "relevance"},
+		{"relevance", true, "relevance-asc"},
+		{"relevance-desc", false, "relevance"},
 		{"random", true, "random"},
 		{"", false, ""},
 	}

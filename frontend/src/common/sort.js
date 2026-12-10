@@ -16,7 +16,7 @@ export function photoOptions(route) {
   } else if (route !== "hidden" && route !== "review") {
     items.push(
       { value: "similar", text: $gettext("Visual Similarity"), icon: "mdi-image-search-outline" },
-      { value: "relevance", text: $gettext("Most Relevant"), icon: "mdi-bullseye-arrow" }
+      { value: "relevance", text: $gettext("Relevance"), icon: "mdi-bullseye-arrow" }
     );
   }
   return items;
@@ -50,18 +50,18 @@ export function albumOptions(type) {
 // labelOptions returns the sort menu entries for labels.
 export function labelOptions() {
   return [
-    { value: "relevance", text: $gettext("Most Relevant"), icon: "mdi-bullseye-arrow" },
+    { value: "relevance", text: $gettext("Relevance"), icon: "mdi-bullseye-arrow" },
     { value: "slug", text: $gettext("Name"), icon: "mdi-format-letter-case" },
     { value: "count", text: $gettext("Photo Count"), icon: "mdi-image-multiple-outline" },
   ];
 }
 
-// descKeys lists the keys whose value sorts descending by default (largest, longest or favorites first), as in
-// internal/entity/sortby; age keys such as newest, added and edited default to "asc", the most recent first.
-const descKeys = new Set(["duration", "size", "count", "favorites"]);
+// descKeys lists the keys whose value sorts descending by default (largest, longest, most relevant, most pictures or favorites
+// first), as in internal/entity/sortby; age keys such as newest, added and edited default to "asc", the most recent first.
+const descKeys = new Set(["relevance", "duration", "size", "count", "favorites"]);
 
 // fixedKeys lists the keys without a direction.
-const fixedKeys = new Set(["", "random", "relevance"]);
+const fixedKeys = new Set(["", "random"]);
 
 // aliasKeys maps legacy keys to the key and the explicit suffix they stand for.
 const aliasKeys = { oldest: ["newest", "desc"], name_reverse: ["name", "desc"] };

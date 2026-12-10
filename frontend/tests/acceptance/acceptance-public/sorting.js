@@ -21,7 +21,7 @@ const labelTitle = Selector("div.is-label .meta-title", { timeout: 7000 });
 const labelSorts = [
   ["slug", "Name", "Beach"],
   ["count", "Photo Count", "People"],
-  ["relevance", "Most Relevant", "Cat"],
+  ["relevance", "Relevance", "Cat"],
 ];
 
 const locationSearch = ClientFunction(() => window.location.search);
@@ -355,29 +355,15 @@ test.meta("testID", "sorting-015").meta({ type: "short", mode: "public" })(
   "Common: Sort labels by every option in both directions",
   async (t) => {
     await toolbar.openUrl("/library/labels?order=relevance");
-    await t.expect(await toolbar.getSortOptions()).eql(["Most Relevant", "Name", "Photo Count"]);
+    await t.expect(await toolbar.getSortOptions()).eql(["Relevance", "Name", "Photo Count"]);
 
     for (const [order, label, first] of labelSorts) {
       const forward = await labelNames(t, order, false);
-
-      // Most Relevant has no direction: the menu offers no arrows and the label shows none.
-      if (order === "relevance") {
-        await t.expect(forward[0]).eql(first).expect(await labelNames(t, order, true)).eql(forward);
-        await toolbar.selectSort(order);
-        await toolbar.expectSort(`Sort Order: ${label}`);
-        await t.expect(await visibleLabelNames()).eql(forward);
-        await toolbar.openSortMenu();
-        await t.expect(toolbar.sortMenu.find(`[role="button"][data-sort="${order}"]`).exists).ok();
-        await t.expect(toolbar.sortMenu.find(`button[data-sort="${order}"][data-direction]`).exists).notOk();
-        await t.pressKey("esc").expect(toolbar.sortMenu.exists).notOk();
-        continue;
-      }
-
       const reversed = await labelNames(t, order, true);
       await t.expect(forward[0]).eql(first).expect(reversed).notEql(forward);
 
-      // The arrow shows the SQL direction: Photo Count sorts descending by default.
-      const [defaultArrow, otherArrow] = order === "count" ? ["\u2191", "\u2193"] : ["\u2193", "\u2191"];
+      // The arrow shows the SQL direction: Relevance and Photo Count sort descending by default.
+      const [defaultArrow, otherArrow] = order === "count" || order === "relevance" ? ["\u2191", "\u2193"] : ["\u2193", "\u2191"];
       await toolbar.selectSort(order, { direction: "default" });
       await toolbar.expectSort(`Sort Order: ${label} ${defaultArrow}`);
       await t.expect(labelTitle.nth(0).innerText).eql(forward[0]).expect(labelTitle.count).eql(forward.length);
@@ -416,8 +402,8 @@ test.meta("testID", "sorting-016").meta({ type: "short", mode: "public" })(
       await toolbar.checkToolbarActionAvailability(action, false);
     }
 
-    await toolbar.selectSort("relevance");
-    await toolbar.expectSort("Sort Order: Most Relevant");
+    await toolbar.selectSort("relevance", { direction: "default" });
+    await toolbar.expectSort("Sort Order: Relevance \u2191");
   }
 );
 

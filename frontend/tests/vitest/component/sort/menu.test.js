@@ -112,11 +112,11 @@ describe("sort menu", () => {
     expect(wrapper.get("button.action-sort").find(`.${icon}`).exists()).toBe(true);
   });
   it("shows no arrow for an active option without a direction", () => {
-    const wrapper = mountMenu({ modelValue: "relevance" });
+    const wrapper = mountMenu({ options: [{ value: "random", text: "Random", icon: "mdi-shuffle" }], modelValue: "random" });
     const button = wrapper.get("button.action-sort");
     expect(button.find(".mdi-arrow-down").exists()).toBe(false);
     expect(button.find(".mdi-arrow-up").exists()).toBe(false);
-    expect(button.attributes("aria-label")).toBe("Sort Order: Most Relevant");
+    expect(button.attributes("aria-label")).toBe("Sort Order: Random");
   });
   it("does not emit for an explicit natural suffix of the active direction", () => {
     const wrapper = mountMenu({ modelValue: "added-asc" });

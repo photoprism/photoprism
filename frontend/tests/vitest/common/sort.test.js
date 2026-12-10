@@ -76,13 +76,13 @@ describe("order strings", () => {
     expect(orderKey(value)).toBe(key);
   });
   it("knows the natural direction of each key like the backend", () => {
-    for (const key of ["size", "duration", "count", "favorites"]) {
+    for (const key of ["relevance", "size", "duration", "count", "favorites"]) {
       expect(naturalSuffix(key)).toBe("desc");
     }
     for (const key of ["newest", "added", "imported", "edited", "updated", "updated_at", "archived", "moment", "name", "title", "slug", "place", "path", "category", "similar"]) {
       expect(naturalSuffix(key)).toBe("asc");
     }
-    for (const key of ["random", "relevance", ""]) {
+    for (const key of ["random", ""]) {
       expect(naturalSuffix(key)).toBe("");
     }
   });
@@ -97,8 +97,9 @@ describe("order strings", () => {
     ["oldest", "true", "newest", false],
     ["name_reverse", false, "name", true],
     ["random", true, "random", false],
-    ["relevance", true, "relevance", false],
-    ["relevance-asc", false, "relevance", false],
+    ["relevance", true, "relevance", true],
+    ["relevance-desc", true, "relevance", false],
+    ["relevance-asc", false, "relevance", true],
     ["", true, "", true],
   ])("resolves %s with reverse=%s", (value, reverse, key, reversed) => {
     expect(resolveOrder(value, reverse)).toEqual({ key, reversed });
@@ -136,11 +137,14 @@ describe("album picture options", () => {
 });
 
 describe("sort transitions and wire values", () => {
-  it("keeps relevance without a direction", () => {
+  it("reverses relevance to the least relevant first", () => {
     const item = photos.find((entry) => entry.value === "relevance");
-    expect(selectSort("relevance", item)).toBe("relevance");
-    expect(selectSort("newest", item, true)).toBe("relevance");
-    expect(sortReversed("relevance-desc")).toBe(false);
+    expect(item.text).toBe("Relevance");
+    expect(selectSort("relevance", item)).toBe("relevance-asc");
+    expect(selectSort("newest", item, true)).toBe("relevance-asc");
+    expect(sortReversed("relevance-asc")).toBe(true);
+    expect(canonicalOrder("relevance", "true")).toBe("relevance-asc");
+    expect(canonicalOrder("relevance-desc")).toBe("relevance");
   });
   it.each(photos.filter((item) => naturalSuffix(item.value)).map((item) => item.value))("toggles %s and returns to its default direction", (order) => {
     const item = photos.find((entry) => entry.value === order);
@@ -274,10 +278,11 @@ describe("translated sort descriptions", () => {
     expect(sortArrowIcon(key, reversed)).toBe(icon);
     expect(sortArrow(key, reversed)).toBe(arrow);
   });
-  it("names an option without a direction without an arrow", () => {
+  it("names relevance with its arrow and an option without a direction without one", () => {
     const relevance = photos.find((item) => item.value === "relevance");
-    expect(sortLabel("relevance", relevance)).toBe("Sort Order: Most Relevant");
-    expect(sortLabel("relevance-desc", relevance)).toBe("Sort Order: Most Relevant");
+    expect(sortLabel("relevance", relevance)).toBe("Sort Order: Relevance \u2191");
+    expect(sortLabel("relevance-asc", relevance)).toBe("Sort Order: Relevance \u2193");
+    expect(sortLabel("random", { value: "random", text: "Random" })).toBe("Sort Order: Random");
   });
   it("describes reversed album locations", () => {
     const location = albums.find((item) => item.value === "place");
@@ -289,11 +294,11 @@ describe("translated sort descriptions", () => {
 });
 
 // naturalDesc lists the menu keys that sort in descending order by default, written out rather than derived.
-const naturalDesc = ["size", "duration", "favorites", "count"];
+const naturalDesc = ["relevance", "size", "duration", "favorites", "count"];
 
 // expectedOrder states the request each menu choice must send, written out rather than derived from the helpers.
 function expectedOrder(key, reversed) {
-  if (!reversed || key === "relevance") {
+  if (!reversed) {
     return key;
   }
   return `${key}-${naturalDesc.includes(key) ? "asc" : "desc"}`;

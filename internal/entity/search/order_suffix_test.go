@@ -1,6 +1,7 @@
 package search
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -34,7 +35,7 @@ var photoOrderPairs = []orderPair{
 	{"size", true, "size-asc", false},
 	{"duration", false, "duration-desc", false},
 	{"edited", true, "edited-desc", false},
-	{"relevance", true, "relevance", false},
+	{"relevance", true, "relevance-asc", false},
 	{"", false, "added-asc", false},
 }
 
@@ -58,6 +59,26 @@ func TestPhotos_OrderSuffix(t *testing.T) {
 	t.Run("DirectionsDiffer", func(t *testing.T) {
 		assert.NotEqual(t, searchPhotoOrder(t, "newest-asc", false, false), searchPhotoOrder(t, "newest-desc", false, false))
 		assert.NotEqual(t, searchPhotoOrder(t, "title-asc", false, false), searchPhotoOrder(t, "title-desc", false, false))
+		assert.NotEqual(t, searchPhotoOrder(t, "relevance-asc", false, false), searchPhotoOrder(t, "relevance-desc", false, false))
+	})
+	t.Run("RelevanceWithLabel", func(t *testing.T) {
+		// A label filter adds the label uncertainty to the relevance order; the default lists the best quality first.
+		quality := func(order string) (result []int) {
+			photos, _, err := Photos(form.SearchPhotos{Label: "landscape", Order: order, Count: 1000})
+			require.NoError(t, err)
+
+			for _, p := range photos {
+				result = append(result, p.PhotoQuality)
+			}
+
+			return result
+		}
+
+		natural, reversed := quality("relevance"), quality("relevance-asc")
+		require.Greater(t, len(slices.Compact(slices.Sorted(slices.Values(natural)))), 1)
+		assert.True(t, slices.IsSortedFunc(natural, func(a, b int) int { return b - a }), "%v", natural)
+		assert.True(t, slices.IsSorted(reversed), "%v", reversed)
+		assert.Equal(t, natural, quality("relevance-desc"))
 	})
 }
 
@@ -160,7 +181,7 @@ func TestLabels_OrderSuffix(t *testing.T) {
 		{"slug", false, "slug-asc", false},
 		{"slug", true, "slug-desc", false},
 		{"count", true, "count-asc", false},
-		{"relevance", true, "relevance", false},
+		{"relevance", true, "relevance-asc", false},
 		{"slug-desc", true, "slug", true},
 	} {
 		t.Run(p.order+"/"+p.same, func(t *testing.T) {
@@ -171,5 +192,6 @@ func TestLabels_OrderSuffix(t *testing.T) {
 	}
 	t.Run("DirectionsDiffer", func(t *testing.T) {
 		assert.NotEqual(t, slugs("slug-asc", false), slugs("slug-desc", false))
+		assert.NotEqual(t, slugs("relevance-asc", false), slugs("relevance-desc", false))
 	})
 }

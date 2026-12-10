@@ -130,14 +130,7 @@ func TestPhotos_AlbumOrderMatrix(t *testing.T) {
 				}
 
 				natural := keys(o.order)
-				other := sortby.Canonical(o.order, true)
-
-				// A key without a direction keeps its order with a suffix.
-				if sortby.NaturalSuffix(o.order) == "" {
-					other = o.order + "-" + sortby.SuffixAsc
-				}
-
-				reversed := keys(other)
+				reversed := keys(sortby.Canonical(o.order, true))
 
 				// Size leaves out files in the sidecar folder, but no picture of the album.
 				if o.order == sortby.Size {
@@ -156,13 +149,9 @@ func TestPhotos_AlbumOrderMatrix(t *testing.T) {
 					assert.Equal(t, sorted, natural, "%s %s", albumType, o.order)
 				}
 
-				// The reverse lists the same keys mirrored, or the same order for a key without a direction.
-				if sortby.NaturalSuffix(o.order) == "" {
-					assert.Equal(t, natural, reversed, "%s %s has no direction", albumType, o.order)
-				} else {
-					slices.Reverse(reversed)
-					assert.Equal(t, natural, reversed, "%s %s reversed", albumType, o.order)
-				}
+				// The reverse lists the same keys mirrored.
+				slices.Reverse(reversed)
+				assert.Equal(t, natural, reversed, "%s %s reversed", albumType, o.order)
 			})
 		}
 	}

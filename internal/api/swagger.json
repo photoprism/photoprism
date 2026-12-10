@@ -5744,7 +5744,7 @@
                         "type": "string"
                     },
                     {
-                        "description": "reverses a sort order without a direction suffix, except for relevance",
+                        "description": "reverses a sort order without a direction suffix",
                         "in": "query",
                         "name": "reverse",
                         "type": "boolean"
@@ -9464,7 +9464,7 @@
                         "type": "string"
                     },
                     {
-                        "description": "reverses a sort order without a direction suffix, except for relevance",
+                        "description": "reverses a sort order without a direction suffix",
                         "in": "query",
                         "name": "reverse",
                         "type": "boolean"
@@ -11001,7 +11001,7 @@
                         "type": "string"
                     },
                     {
-                        "description": "reverses a sort order without a direction suffix, except for relevance and random",
+                        "description": "reverses a sort order without a direction suffix, except for random",
                         "in": "query",
                         "name": "reverse",
                         "type": "boolean"
@@ -11152,7 +11152,7 @@
                         "type": "string"
                     },
                     {
-                        "description": "reverses a sort order without a direction suffix, except for relevance and random",
+                        "description": "reverses a sort order without a direction suffix, except for random",
                         "in": "query",
                         "name": "reverse",
                         "type": "boolean"
