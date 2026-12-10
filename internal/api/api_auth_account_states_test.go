@@ -159,3 +159,37 @@ func TestAuthAny_AccountAccessStates(t *testing.T) {
 		}
 	}
 }
+
+// TestAuthAny_ProviderKeptAsStored records that an account with a provider the edition does not support or
+// know keeps it as stored, cannot sign in with its password, and keeps its sessions, app passwords and clients.
+func TestAuthAny_ProviderKeptAsStored(t *testing.T) {
+	app, router, _, _ := prepareAppTokenTest(t)
+	CreateSession(router)
+
+	for _, tc := range []struct{ name, provider string }{{"Ldap", authn.ProviderLDAP.String()}, {"Unknown", "off"}} {
+		t.Run(tc.name, func(t *testing.T) {
+			provider := tc.provider
+			u := newAccessTestUser(t, acl.RoleAdmin.String())
+			appPassword, err := entity.AddClientSession("REST App", 3600, "photos", authn.GrantPassword, u)
+			require.NoError(t, err)
+			client, secret := newAccessTestClient(t, u, "photos")
+
+			code, loginToken := accessTestLogin(app, u)
+			require.Equal(t, http.StatusOK, code)
+
+			setAccessState(t, u.UserUID, true, authn.ProviderType(provider))
+
+			assert.Equal(t, http.StatusOK, AuthenticatedRequest(app, http.MethodGet, "/api/v1/photos?count=1", loginToken).Code)
+
+			code, _ = accessTestLogin(app, u)
+			assert.Equal(t, http.StatusUnauthorized, code)
+			assert.Equal(t, http.StatusOK, AuthenticatedRequest(app, http.MethodGet, "/api/v1/photos?count=1", appPassword.AuthToken()).Code)
+
+			r := clientTokenRequest(app, client.ClientUID, secret)
+			require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+			assert.Equal(t, http.StatusOK, AuthenticatedRequest(app, http.MethodGet, "/api/v1/photos?count=1", gjson.Get(r.Body.String(), "access_token").String()).Code)
+
+			assert.Equal(t, provider, entity.FindUserByUID(u.UserUID).AuthProvider)
+		})
+	}
+}

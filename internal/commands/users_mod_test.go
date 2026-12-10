@@ -139,6 +139,27 @@ func TestUsersModCommand(t *testing.T) {
 		_, err = entity.FindSession(token.ID)
 		assert.NoError(t, err)
 	})
+	t.Run("KeepsProviderAsStored", func(t *testing.T) {
+		// A provider the edition does not support or know is stored as given with --auth, and kept when other
+		// properties change.
+		for _, provider := range []string{authn.ProviderLDAP.String(), "off"} {
+			name := "mod-keep-" + provider
+			_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", name})
+			require.NoError(t, err)
+			deleteUserAfterTest(t, name)
+
+			_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--auth=" + provider, name})
+			require.NoError(t, err)
+			require.Equal(t, provider, entity.FindUserByName(name).AuthProvider)
+
+			_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--name=Changed", "--webdav", name})
+			require.NoError(t, err)
+
+			saved := entity.FindUserByName(name)
+			assert.Equal(t, provider, saved.AuthProvider)
+			assert.Equal(t, "Changed", saved.DisplayName)
+		}
+	})
 	t.Run("RevokeSessionsAfterPasswordChange", func(t *testing.T) {
 		// A new password ends the account's login sessions and keeps its app passwords.
 		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "mod-password"})

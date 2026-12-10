@@ -1930,6 +1930,29 @@ func TestUser_SaveForm(t *testing.T) {
 		assert.True(t, saved.EmailVerified())
 		assert.Equal(t, "Changed By Owner", saved.DisplayName)
 	})
+	t.Run("KeepsProviderAsStored", func(t *testing.T) {
+		// A super admin saving the form applies the provider, which keeps a value the edition does not support.
+		superAdmin := UserFixtures.Pointer("alice")
+		require.True(t, superAdmin.IsSuperAdmin())
+
+		for _, provider := range []string{authn.ProviderLDAP.String(), "off"} {
+			m := FirstOrCreateUser(&User{UserName: "saveform" + provider, AuthProvider: provider, UserRole: acl.RoleGuest.String()})
+			require.NotNil(t, m)
+			t.Cleanup(func() { deleteTestUser(t, m) })
+
+			frm, err := m.Form()
+			require.NoError(t, err)
+			frm.DisplayName = "Changed By Super Admin"
+			frm.AuthID = "saveform-" + provider
+			require.NoError(t, m.SaveForm(frm, superAdmin, true, false))
+
+			// The auth ID is applied in the same branch as the provider, so it shows that the branch ran.
+			saved := FindUserByUID(m.UserUID)
+			assert.Equal(t, provider, saved.AuthProvider)
+			assert.Equal(t, "saveform-"+provider, saved.AuthID)
+			assert.Equal(t, "Changed By Super Admin", saved.DisplayName)
+		}
+	})
 	t.Run("UnknownUser", func(t *testing.T) {
 		frm, err := UnknownUser.Form()
 		assert.NoError(t, err)
