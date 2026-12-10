@@ -342,8 +342,9 @@ func registerWithPortal(c *config.Config, portal *url.URL, joinToken string) (*c
 					log.Infof("cluster: membership confirmed")
 				}
 				return false, &r, nil
-			case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound:
-				// Terminal errors (no retry). 404 likely indicates a Portal without cluster endpoints.
+			case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusMisdirectedRequest:
+				// Terminal errors (no retry). 404 likely indicates a Portal without cluster endpoints, and 421 a Portal
+				// that does not answer for the host in the Portal URL.
 				return false, nil, errors.New(resp.Status)
 			case http.StatusTooManyRequests:
 				if attempt < maxAttempts {
