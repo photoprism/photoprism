@@ -315,7 +315,7 @@ const (
 
 // oidcTestSubjects lists the subjects of the dummy-oidc test identities, so cleanup finds the
 // accounts they create even when registration renamed them.
-var oidcTestSubjects = []string{"sub00000001", "sub00000002", "sub00000003", "sub00000004", "sub00000005", "sub00000006", "sub00000007", "sub00000008", "sub00000009", "sub00000010", "sub00000011", "sub00000012", "sub00000013", "sub00000014", "sub00000015"}
+var oidcTestSubjects = []string{"sub00000001", "sub00000002", "sub00000003", "sub00000004", "sub00000005", "sub00000006", "sub00000007", "sub00000008", "sub00000009", "sub00000010", "sub00000011", "sub00000012", "sub00000013", "sub00000014", "sub00000015", "sub00000016", "sub00000017", "sub00000018", "sub00000019", "sub00000020"}
 
 // oidcUnreachableUri is an https provider address that refuses connections, so discovery fails.
 const oidcUnreachableUri = "https://127.0.0.1:1"
@@ -1371,6 +1371,139 @@ func TestOIDCRedirect_NotASCII(t *testing.T) {
 		assert.Equal(t, m.UserUID, user.UserUID)
 		assert.Equal(t, "jesús", user.UserName)
 		assert.False(t, oidcAuditContains(audit, "username claim"))
+	})
+}
+
+// TestOIDCRedirect_IDTokenUsername checks the username of accounts whose userinfo has no username claim, as
+// with Microsoft Entra ID, while their ID token has one.
+func TestOIDCRedirect_IDTokenUsername(t *testing.T) {
+	t.Run("NewAccount", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "soren")
+		app := newOidcTestApp(conf)
+		audit := captureAuditLog(t)
+
+		r := oidcLogin(t, app, "soren")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		user := findOidcTestUser("sub00000016")
+		require.NotNil(t, user)
+		assert.Equal(t, "soren.moller", user.UserName)
+		assert.Equal(t, "Søren Møller", user.DisplayName)
+		assert.False(t, oidcAuditContains(audit, "username claim"))
+	})
+	t.Run("ExistingAccount", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "soren")
+		app := newOidcTestApp(conf)
+
+		m := entity.NewUser()
+		m.UserName = "smoller"
+		m.UserRole = "guest"
+		m.AuthProvider = authn.ProviderOIDC.String()
+		m.AuthIssuer = oidcTestIssuer
+		m.AuthID = "sub00000016"
+		m.CanLogin = true
+		require.NoError(t, entity.Db().Create(m).Error)
+
+		// An account with the name the ID token suggests is not the one that matches.
+		other := entity.NewUser()
+		other.UserName = "soren.moller"
+		other.UserRole = "guest"
+		require.NoError(t, other.Create())
+		t.Cleanup(func() {
+			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", other.UserUID).Error)
+			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", other.UserUID).Error)
+			assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", other.UserUID).Error)
+		})
+
+		r := oidcLogin(t, app, "soren")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		user := findOidcTestUser("sub00000016")
+		require.NotNil(t, user)
+		assert.Equal(t, m.UserUID, user.UserUID)
+		assert.Equal(t, "smoller", user.UserName)
+		assert.Equal(t, 0, oidcSessionCount(t, other))
+	})
+	t.Run("NotASCII", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "sigrid")
+		app := newOidcTestApp(conf)
+		audit := captureAuditLog(t)
+
+		r := oidcLogin(t, app, "sigrid")
+
+		assertOidcLoginRefused(t, r, i18n.ErrInvalidCredentials)
+		assert.Nil(t, findOidcTestUser("sub00000017"))
+		assert.True(t, oidcAuditContains(audit, "create user › username claim › username may only contain ASCII characters › skipped"))
+	})
+	t.Run("EmailUsername", func(t *testing.T) {
+		// With the email claim, an address only the ID token verifies is the username, and is not stored.
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "erik")
+		conf.Options().OIDCUsername = authn.OidcClaimEmail
+		app := newOidcTestApp(conf)
+
+		r := oidcLogin(t, app, "erik")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		user := findOidcTestUser("sub00000019")
+		require.NotNil(t, user)
+		assert.Equal(t, "erik@example.com", user.UserName)
+		assert.Empty(t, user.UserEmail)
+	})
+	t.Run("EmailUsernameHeld", func(t *testing.T) {
+		// The address the username is made of must not belong to another account.
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "erik")
+		conf.Options().OIDCUsername = authn.OidcClaimEmail
+		app := newOidcTestApp(conf)
+		holder := newOidcEmailHolder(t, "erik.holder", "erik@example.com")
+		audit := captureAuditLog(t)
+
+		r := oidcLogin(t, app, "erik")
+
+		assertOidcLoginRefused(t, r, i18n.ErrInvalidCredentials)
+		assert.Nil(t, findOidcTestUser("sub00000019"))
+		assert.Equal(t, "erik@example.com", entity.FindUserByUID(holder.UserUID).UserEmail)
+		assert.True(t, oidcAuditContains(audit, authn.ErrEmailAlreadyExists.Error()))
+	})
+	t.Run("EmailVerifiedOtherClaim", func(t *testing.T) {
+		// Other username claims do not take the verification from the ID token, so no email handle is derived.
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "nils")
+		app := newOidcTestApp(conf)
+
+		r := oidcLogin(t, app, "nils")
+
+		assertOidcLoginRefused(t, r, i18n.ErrInvalidCredentials)
+		assert.Nil(t, findOidcTestUser("sub00000020"))
+	})
+	t.Run("EmailVerifiedEmailClaim", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "nils")
+		conf.Options().OIDCUsername = authn.OidcClaimEmail
+		app := newOidcTestApp(conf)
+
+		r := oidcLogin(t, app, "nils")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		user := findOidcTestUser("sub00000020")
+		require.NotNil(t, user)
+		assert.Equal(t, "nils@example.com", user.UserName)
+	})
+	t.Run("Reserved", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "ingrid")
+		app := newOidcTestApp(conf)
+
+		r := oidcLogin(t, app, "ingrid")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		user := findOidcTestUser("sub00000018")
+		require.NotNil(t, user)
+		assert.Regexp(t, `^cs5gfen1bgxz7s9i[0-9]{6}$`, user.UserName)
 	})
 }
 

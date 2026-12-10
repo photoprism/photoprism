@@ -293,6 +293,13 @@ func OIDCRedirect(router *gin.RouterGroup) {
 		var user *entity.User
 		var err error
 
+		// The username of a new account may use claims the userinfo lacks from the verified ID token.
+		usernameInfo := userInfo
+
+		if tokens != nil {
+			usernameInfo = oidc.UsernameClaims(userInfo, tokens.IDTokenClaims, conf.OIDCUsername())
+		}
+
 		userEmail := clean.Email(userInfo.Email)
 
 		// Optionally check if the email domain matches.
@@ -315,22 +322,22 @@ func OIDCRedirect(router *gin.RouterGroup) {
 
 		// Refuse a subject that cleaning would change, so it is matched exactly as sent.
 		if !entity.ValidOIDCSignInSub(userInfo.Subject) {
-			login.UserName, login.Outcome = oidc.Username(userInfo, conf.OIDCUsername()), authn.ErrInvalidAuthID.Error()
+			login.UserName, login.Outcome = oidc.Username(usernameInfo, conf.OIDCUsername()), authn.ErrInvalidAuthID.Error()
 			event.SessionErr(login)
-			event.LoginError(clientIp, authn.ProviderOIDC.String(), oidc.Username(userInfo, conf.OIDCUsername()), userAgent, authn.ErrInvalidAuthID.Error())
+			event.LoginError(clientIp, authn.ProviderOIDC.String(), oidc.Username(usernameInfo, conf.OIDCUsername()), userAgent, authn.ErrInvalidAuthID.Error())
 			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 			return
 		}
 
 		// Find existing user record and update it, if necessary.
-		if oidcUser := entity.OidcUser(userInfo, provider.Issuer(), oidc.Username(userInfo, conf.OIDCUsername())); authn.ProviderOIDC.NotEqual(oidcUser.AuthProvider) {
+		if oidcUser := entity.OidcUser(userInfo, provider.Issuer(), oidc.Username(usernameInfo, conf.OIDCUsername())); authn.ProviderOIDC.NotEqual(oidcUser.AuthProvider) {
 			login.UserName, login.Outcome = oidcUser.UserName, authn.ErrAuthProviderIsNotOIDC.Error()
 			event.SessionErr(login)
 			event.LoginError(clientIp, authn.ProviderOIDC.String(), oidcUser.UserName, userAgent, authn.ErrAuthProviderIsNotOIDC.Error())
 			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 			return
 		} else if oidcUser.UserName == "" && entity.FindUser(oidcUser) == nil {
-			auditOidcSkippedClaim(clientIp, conf.OIDCRegister() && oidc.SkipsClaim(userInfo, conf.OIDCUsername()))
+			auditOidcSkippedClaim(clientIp, conf.OIDCRegister() && oidc.SkipsClaim(usernameInfo, conf.OIDCUsername()))
 			login.UserName, login.Outcome = oidcUser.UserName, authn.ErrUsernameRequiredToRegister.Error()
 			event.SessionErr(login)
 			event.LoginError(clientIp, authn.ProviderOIDC.String(), oidcUser.UserName, userAgent, authn.ErrUsernameRequiredToRegister.Error())
@@ -496,10 +503,10 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			user = &oidcUser
 
 			userName = oidcUser.Username()
-			auditOidcSkippedClaim(clientIp, oidc.SkipsClaim(userInfo, conf.OIDCUsername()))
+			auditOidcSkippedClaim(clientIp, oidc.SkipsClaim(usernameInfo, conf.OIDCUsername()))
 
 			// A username taken from the email address must match it, so it is never changed to resolve a conflict.
-			emailUsername, validEmailUsername := oidcEmailUsername(conf.OIDCUsername(), oidcUser.UserName, oidc.VerifiedEmail(userInfo))
+			emailUsername, validEmailUsername := oidcEmailUsername(conf.OIDCUsername(), oidcUser.UserName, oidc.VerifiedEmail(usernameInfo))
 
 			if emailUsername && !validEmailUsername {
 				login.UserName, login.Outcome = userName, authn.ErrInvalidUsername.Error()
@@ -522,7 +529,9 @@ func OIDCRedirect(router *gin.RouterGroup) {
 
 			// An email address used as username must not be assigned to another account.
 			if emailUsername {
-				if count, _, err := oidcUser.OtherEmailHolders(); err != nil {
+				holder := entity.User{UserEmail: userName}
+
+				if count, _, err := holder.OtherEmailHolders(); err != nil {
 					login.UserName, login.Outcome = userName, status.Error(fmt.Errorf("%w: %w", authn.ErrAccountCreateFailed, err))
 					event.SessionErr(login)
 					event.LoginError(clientIp, authn.ProviderOIDC.String(), userName, userAgent, authn.ErrAccountCreateFailed.Error())
