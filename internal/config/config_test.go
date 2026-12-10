@@ -699,8 +699,8 @@ func TestConfig_reportDevelopMode(t *testing.T) {
 	develop := Develop
 	t.Cleanup(func() { Develop = develop })
 
-	// report returns the system log output of reportDevelopMode for the build flag, environment and command.
-	report := func(t *testing.T, build bool, env string, starting bool) string {
+	// report returns the system log output of reportDevelopMode for the build flag, environment, command and test mode.
+	report := func(t *testing.T, build bool, env string, starting, test bool) string {
 		t.Helper()
 		var buf bytes.Buffer
 		logger := logrus.New()
@@ -713,6 +713,7 @@ func TestConfig_reportDevelopMode(t *testing.T) {
 		Develop = build
 		t.Setenv(EnvVar(EnvDevelop), env)
 		c := NewMinimalTestConfig(t.TempDir())
+		c.options.Test = test
 		c.SetStarting(starting)
 		c.reportDevelopMode()
 
@@ -720,18 +721,28 @@ func TestConfig_reportDevelopMode(t *testing.T) {
 	}
 
 	t.Run("ReleaseBuild", func(t *testing.T) {
-		out := report(t, false, "true", true)
+		out := report(t, false, "true", true, false)
 		assert.Contains(t, out, "level=warning")
 		assert.Contains(t, out, "config: develop › development mode is enabled in a release build")
 	})
+	t.Run("TestMode", func(t *testing.T) {
+		out := report(t, false, "", true, true)
+		assert.Contains(t, out, "level=warning")
+		assert.Contains(t, out, "config: test › test mode is enabled in a release build")
+	})
+	t.Run("DevelopAndTestMode", func(t *testing.T) {
+		out := report(t, false, "true", true, true)
+		assert.Contains(t, out, "config: develop › development mode is enabled in a release build")
+		assert.NotContains(t, out, "test mode is enabled")
+	})
 	t.Run("DevelopBuild", func(t *testing.T) {
-		assert.Empty(t, report(t, true, "true", true))
+		assert.Empty(t, report(t, true, "true", true, true))
 	})
 	t.Run("NotSet", func(t *testing.T) {
-		assert.Empty(t, report(t, false, "", true))
+		assert.Empty(t, report(t, false, "", true, false))
 	})
 	t.Run("NotStarting", func(t *testing.T) {
-		assert.Empty(t, report(t, false, "true", false))
+		assert.Empty(t, report(t, false, "true", false, true))
 	})
 }
 

@@ -366,11 +366,17 @@ func (c *Config) reportDownloadTokenOptions() {
 	}
 }
 
-// reportDevelopMode warns when the server of a release build starts in development mode, which turns off
+// reportDevelopMode warns when the server of a release build starts in development or test mode, which turns off
 // security checks of the editions, such as the Host allowlist, HSTS and the HTTPS redirect.
 func (c *Config) reportDevelopMode() {
-	if c.Starting() && !Develop && c.Develop() {
+	if !c.Starting() || Develop {
+		return
+	}
+
+	if c.Develop() {
 		event.SystemWarn([]string{"config", "develop", "development mode is enabled in a release build, do not use it in production"})
+	} else if c.Test() {
+		event.SystemWarn([]string{"config", "test", "test mode is enabled in a release build, do not use it in production"})
 	}
 }
 
