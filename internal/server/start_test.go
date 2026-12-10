@@ -633,3 +633,38 @@ func TestStartHttp(t *testing.T) {
 		assert.Equal(t, logrus.ErrorLevel, hook.LastEntry().Level)
 	})
 }
+
+// TestNewRouter_ExtensionMiddleware checks that middleware added by an extension covers the API routes as well as the
+// other routes.
+func TestNewRouter_ExtensionMiddleware(t *testing.T) {
+	mode := gin.Mode()
+	apiV1 := APIv1
+	resetExtensions(t)
+	t.Cleanup(func() {
+		gin.SetMode(mode)
+		APIv1 = apiV1
+	})
+	gin.SetMode(gin.TestMode)
+
+	RegisterMiddleware("zz-mw", func(router *gin.Engine, conf *config.Config) error {
+		router.Use(func(c *gin.Context) { c.Header("X-Zz-Middleware", "1") })
+		return nil
+	})
+
+	// A route extension registered before the middleware extension still gets its middleware.
+	conf := config.TestConfig()
+	extensions.Store(append(Extensions{{name: "zz-routes", init: func(router *gin.Engine, c *config.Config) error {
+		router.GET(c.BaseUri("/zz-route"), func(ctx *gin.Context) { ctx.Status(http.StatusOK) })
+		return nil
+	}}}, Ext()...))
+
+	router := newRouter(conf)
+
+	for _, path := range []string{conf.BaseUri(config.ApiUri + "/status"), conf.BaseUri("/livez"), conf.BaseUri("/zz-route")} {
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+
+		assert.Equal(t, http.StatusOK, w.Code, path)
+		assert.Equal(t, "1", w.Header().Get("X-Zz-Middleware"), path)
+	}
+}

@@ -1,6 +1,6 @@
 ## PhotoPrism — HTTP Server
 
-**Last Updated:** December 6, 2026
+**Last Updated:** December 10, 2026
 
 ### Overview
 
@@ -26,7 +26,7 @@
 
 ### Package Layout (Code Map)
 
-- `start.go` — main startup flow: `newRouter` builds the Gin engine with middleware, extensions, application routes, and health endpoints (`registerHealthRoutes`); `Start` then selects the listener (HTTP/HTTPS/AutoTLS/Unix socket via `listenUnixSocket`) and handles graceful shutdown.
+- `start.go` — main startup flow: `newRouter` builds the Gin engine with middleware, extensions, application routes, and health endpoints (`registerHealthRoutes`). Extensions that add middleware register with `RegisterMiddleware` and run before the route groups are created, since a Gin group keeps only the middleware the router has at that time; extensions that add routes register with `Register` and run after `APIv1` exists; `Start` then selects the listener (HTTP/HTTPS/AutoTLS/Unix socket via `listenUnixSocket`) and handles graceful shutdown.
 - `autotls.go` — Let's Encrypt certificate manager for automatic HTTPS (`AutoTLS`).
 - `routes_webapp.go` — Web UI routes and shared method helpers (`MethodsGetHead`).
 - `routes_wellknown.go` & `wellknown/` — discovery documents: OpenID and OAuth authorization server metadata, and the protected resource metadata of the MCP endpoint.

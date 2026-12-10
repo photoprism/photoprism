@@ -1,6 +1,6 @@
 PhotoPrism — Backend CODEMAP
 
-**Last Updated:** December 8, 2026
+**Last Updated:** December 10, 2026
 
 Purpose
 - Give agents and contributors a fast, reliable map of where things live and how they fit together, so you can add features, fix bugs, and write tests without spelunking.
@@ -27,7 +27,7 @@ Executables & Entry Points
   - Startup: `internal/commands/start.go` → `server.Start` (starts HTTP(S), workers, session cleanup)
   - HTTP server: `internal/server/start.go` (compression, security, healthz, readiness, TLS/AutoTLS/unix socket)
   - Routes: `internal/server/routes.go` (registers all v1 API groups + UI, WebDAV, sharing, .well-known)
-  - API group: `APIv1 = router.Group(conf.BaseUri("/api/v1"), Api(conf))`
+  - API group: `APIv1 = router.Group(conf.BaseUri("/api/v1"), APIMiddleware(conf))`, created after the middleware of extensions (`server.RegisterMiddleware`) and before the route extensions (`server.Register`)
 
 High-Level Package Map (Go)
 - `internal/api` — Gin handlers and Swagger annotations; only glue, no business logic
