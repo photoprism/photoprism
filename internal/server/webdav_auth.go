@@ -219,20 +219,26 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 		// Name recorded in login events, sanitized as for API logins.
 		loginName := f.CleanUsername()
 
+		// Session line of this Basic authentication; each outcome below sets its Outcome, and the app-password one its Method.
+		login := event.SessionEvent{ClientIP: clientIp, Source: authn.SourceWebDAV, UserName: loginName, Action: event.SessionLogin}
+
 		// Check credentials and authorization.
 		if user, provider, _, err := entity.Auth(f, nil, c); err != nil {
 			// Abort if authentication has failed.
 			message := authn.ErrInvalidCredentials.Error()
-			event.SessionErr(event.SessionEvent{ClientIP: clientIp, Source: authn.SourceWebDAV, UserName: loginName, Action: event.SessionLogin, Outcome: message})
+			login.Outcome = message
+			event.SessionErr(login)
 			event.LoginError(clientIp, authn.SourceWebDAV.String(), loginName, api.UserAgent(c), message)
 		} else if provider.IsApplication() {
 			// App passwords are authenticated as auth tokens above.
-			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, Source: authn.SourceWebDAV, UserName: loginName, Action: event.SessionLogin, Method: authn.AppPassword, Outcome: status.Denied})
+			login.Method, login.Outcome = authn.AppPassword, status.Denied
+			event.SessionWarn(login)
 			event.LoginError(clientIp, authn.SourceWebDAV.String(), loginName, api.UserAgent(c), authn.ErrInvalidCredentials.Error())
 		} else if user == nil {
 			// Abort if account was not found.
 			message := authn.ErrAccountNotFound.Error()
-			event.SessionErr(event.SessionEvent{ClientIP: clientIp, Source: authn.SourceWebDAV, UserName: loginName, Action: event.SessionLogin, Outcome: message})
+			login.Outcome = message
+			event.SessionErr(login)
 			event.LoginError(clientIp, authn.SourceWebDAV.String(), loginName, api.UserAgent(c), message)
 		} else if !user.CanUseWebDAV() {
 			// Return the reserved request rate limit tokens, even if account isn't allowed to use WebDAV.
@@ -240,7 +246,8 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 
 			// Abort if WebDAV is disabled for this account.
 			message := authn.ErrWebDAVAccessDisabled.Error()
-			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, Source: authn.SourceWebDAV, UserName: loginName, Action: event.SessionLogin, Outcome: message})
+			login.Outcome = message
+			event.SessionWarn(login)
 			event.LoginError(clientIp, authn.SourceWebDAV.String(), loginName, api.UserAgent(c), message)
 		} else if err = fs.MkdirAll(filepath.Join(conf.OriginalsPath(), user.GetUploadPath())); err != nil {
 			// Return the reserved request rate limit tokens, even if path could not be created.
@@ -248,7 +255,8 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 
 			// Abort if upload path could not be created.
 			message := authn.ErrFailedToCreateUploadPath.Error()
-			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, Source: authn.SourceWebDAV, UserName: loginName, Action: event.SessionLogin, Outcome: message})
+			login.Outcome = message
+			event.SessionWarn(login)
 			event.LoginError(clientIp, authn.SourceWebDAV.String(), loginName, api.UserAgent(c), message)
 			WebDAVAbortServerError(c)
 			return
@@ -257,7 +265,8 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 			r.Success()
 
 			// Log successful authentication.
-			event.SessionInfo(event.SessionEvent{ClientIP: clientIp, Source: authn.SourceWebDAV, UserName: loginName, Action: event.SessionLogin, Outcome: status.Succeeded})
+			login.Outcome = status.Succeeded
+			event.SessionInfo(login)
 			event.LoginInfo(clientIp, authn.SourceWebDAV.String(), loginName, api.UserAgent(c))
 
 			// Cache authentication to improve performance.

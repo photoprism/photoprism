@@ -56,14 +56,7 @@ func CreateUserPasscode(router *gin.RouterGroup) {
 		}
 
 		// Check user password and abort if invalid.
-		if code, msg, err := checkUserPasscodePassword(c, user, frm.Password); errors.Is(err, authn.ErrInvalidPassword) || errors.Is(err, authn.ErrInvalidCredentials) {
-			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: user.UserName,
-				Action: event.SessionConfirmPassword, Outcome: status.Error(err)})
-			Abort(c, code, msg)
-			return
-		} else if err != nil {
-			event.AuditErr([]string{clientIp, "session %s", authn.Users, "%s", authn.ErrPasscodeGenerateFailed.Error(), strings.ToLower(clean.Error(err))}, s.RefID, clean.LogQuote(user.UserName))
-			Abort(c, code, msg)
+		if !confirmUserPasscodePassword(c, s, user, frm.Password, authn.ErrPasscodeGenerateFailed) {
 			return
 		}
 
@@ -228,14 +221,7 @@ func DeactivateUserPasscode(router *gin.RouterGroup) {
 		}
 
 		// Check user password and abort if invalid.
-		if code, msg, err := checkUserPasscodePassword(c, user, frm.Password); errors.Is(err, authn.ErrInvalidPassword) || errors.Is(err, authn.ErrInvalidCredentials) {
-			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: user.UserName,
-				Action: event.SessionConfirmPassword, Outcome: status.Error(err)})
-			Abort(c, code, msg)
-			return
-		} else if err != nil {
-			event.AuditErr([]string{clientIp, "session %s", authn.Users, "%s", authn.ErrPasscodeDeactivationFailed.Error(), strings.ToLower(clean.Error(err))}, s.RefID, clean.LogQuote(user.UserName))
-			Abort(c, code, msg)
+		if !confirmUserPasscodePassword(c, s, user, frm.Password, authn.ErrPasscodeDeactivationFailed) {
 			return
 		}
 
@@ -322,6 +308,26 @@ func checkUserPasscodeAuth(c *gin.Context, action acl.Permission) (*entity.Sessi
 	}
 
 	return s, user, frm, nil
+}
+
+// confirmUserPasscodePassword checks the password of the account before its passcode changes, and logs and answers
+// a refusal: a wrong password as a failed confirmation, any other error with failed. It reports whether to proceed.
+func confirmUserPasscodePassword(c *gin.Context, s *entity.Session, user *entity.User, password string, failed error) bool {
+	code, msg, err := checkUserPasscodePassword(c, user, password)
+
+	switch {
+	case err == nil:
+		return true
+	case errors.Is(err, authn.ErrInvalidPassword) || errors.Is(err, authn.ErrInvalidCredentials):
+		event.SessionWarn(event.SessionEvent{ClientIP: ClientIP(c), RefID: s.RefID, UserName: user.UserName,
+			Action: event.SessionConfirmPassword, Outcome: status.Error(err)})
+	default:
+		event.AuditErr([]string{ClientIP(c), "session %s", authn.Users, "%s", "%s", strings.ToLower(clean.Error(err))}, s.RefID, clean.LogQuote(user.UserName), failed.Error())
+	}
+
+	Abort(c, code, msg)
+
+	return false
 }
 
 // checkUserPasscodePassword checks if the specified password is valid.
