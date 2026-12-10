@@ -10,7 +10,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
-	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -43,7 +43,7 @@ func TestGetAlbum(t *testing.T) {
 
 		GetAlbum(router)
 		sessId := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
-		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error) })
+		testentity.CleanupTestSaveUsers(t, "gandalf")
 		// An album outside the guest's shared scope is reported as not found.
 		r := AuthenticatedRequest(app, "GET", "/api/v1/albums/as6sg6bxpogaaba8", sessId)
 		assert.Equal(t, http.StatusNotFound, r.Code)
@@ -192,9 +192,7 @@ func TestDeleteAlbum(t *testing.T) {
 		DeleteAlbum(router)
 		r := PerformRequest(app, "DELETE", "/api/v1/albums/as6sg6bipotaaj10")
 		assert.Equal(t, http.StatusOK, r.Code)
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Create(entity.AlbumFixtures.Pointer("mexico")).Error)
-		})
+		testentity.CleanupTestSaveAlbums(t, "mexico")
 		val := gjson.Get(r.Body.String(), "Slug")
 		assert.Equal(t, "mexico", val.String())
 		SearchAlbums(router)
@@ -291,18 +289,8 @@ func TestAddPhotosToAlbum(t *testing.T) {
 	assert.NotEmpty(t, uid)
 	t.Cleanup(func() {
 		require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_uid = ?", uid).Error)
-		entity.WaitForAsyncJobsTimeout(15 * time.Second)
-		for _, fl := range entity.LabelFixtures {
-			require.NoError(t, entity.UnscopedDb().Model(&entity.Label{}).Where("id = ?", fl.ID).Updates(entity.Values{"photo_count": fl.PhotoCount}).Error)
-		}
-		for _, fp := range entity.PlaceFixtures {
-			require.NoError(t, entity.UnscopedDb().Model(&entity.Place{}).Where("id = ?", fp.ID).Updates(entity.Values{"photo_count": fp.PhotoCount}).Error)
-		}
-		for _, fs := range entity.SubjectFixtures {
-			require.NoError(t, entity.UnscopedDb().Model(&entity.Subject{}).Where("subj_uid = ?", fs.SubjUID).Updates(entity.Values{"photo_count": fs.PhotoCount, "file_count": fs.FileCount}).Error)
-		}
-
 	})
+	testentity.CleanupTestResetPhotoCounts(t)
 	assert.Equal(t, "/api/v1/albums/"+uid, r.Header().Get("Location"))
 
 	t.Run("AddMultiplePhotos", func(t *testing.T) {
@@ -490,25 +478,5 @@ func TestCloneAlbums(t *testing.T) {
 		val := gjson.Get(r.Body.String(), "error")
 		assert.Equal(t, "Unable to do that", val.String())
 		assert.Equal(t, http.StatusBadRequest, r.Code)
-	})
-}
-
-// cleanupTestThumbnails resets Thumb and UpdatedAt to the value in the fixtures, must not be used within a t.Cleanup func
-func cleanupTestThumbnails(t *testing.T) {
-	t.Helper()
-	t.Cleanup(func() {
-		entity.WaitForAsyncJobsTimeout(15 * time.Second)
-		mutex.Index.Lock()
-		defer mutex.Index.Unlock()
-		for _, fa := range entity.AlbumFixtures {
-			require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Where("id = ?", fa.ID).Updates(entity.Values{"thumb": fa.Thumb, "updated_at": fa.UpdatedAt}).Error)
-		}
-		for _, fl := range entity.LabelFixtures {
-			require.NoError(t, entity.UnscopedDb().Model(&entity.Label{}).Where("id = ?", fl.ID).Updates(entity.Values{"thumb": fl.Thumb, "updated_at": fl.UpdatedAt}).Error)
-		}
-		for _, fs := range entity.SubjectFixtures {
-			require.NoError(t, entity.UnscopedDb().Model(&entity.Subject{}).Where("subj_uid = ?", fs.SubjUID).Updates(entity.Values{"thumb": fs.Thumb, "updated_at": fs.UpdatedAt}).Error)
-		}
-		entity.FlushLabelCache()
 	})
 }

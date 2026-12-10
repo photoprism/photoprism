@@ -9,11 +9,12 @@ import (
 	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/i18n"
 )
 
 func TestAddPhotoLabel(t *testing.T) {
-	cleanupTestPhotoCounts(t)
+	testentity.CleanupTestResetPhotoCounts(t)
 	var kwId int
 	require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&kwId).Error)
 	t.Cleanup(func() {
@@ -74,7 +75,7 @@ func TestAddPhotoLabel(t *testing.T) {
 }
 
 func TestRemovePhotoLabel(t *testing.T) {
-	cleanupTestPhotoCounts(t)
+	testentity.CleanupTestResetPhotoCounts(t)
 	var kwId int
 	require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&kwId).Error)
 	t.Cleanup(func() {
@@ -148,7 +149,7 @@ func TestRemovePhotoLabel(t *testing.T) {
 }
 
 func TestUpdatePhotoLabel(t *testing.T) {
-	cleanupTestPhotoCounts(t)
+	testentity.CleanupTestResetPhotoCounts(t)
 	var kwId int
 	require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&kwId).Error)
 	t.Cleanup(func() {

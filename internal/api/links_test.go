@@ -14,6 +14,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
 func TestCreateAlbumLink(t *testing.T) {
@@ -74,8 +75,8 @@ func TestCreateAlbumLink(t *testing.T) {
 		var link entity.Link
 
 		CreateAlbumLink(router)
+		testentity.CleanupTestUsersClearLoginAt(t, 5)
 		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Model(&entity.User{}).Where("id = ?", 5).UpdateColumn("login_at", nil).Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Link{}, "share_uid = ? and share_slug = ?", "as6sg6bxpogaaba7", "").Error)
 		})
 

@@ -8,6 +8,8 @@ import (
 
 	"github.com/tidwall/gjson"
 
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
+
 	"github.com/stretchr/testify/assert"
 )
 
@@ -15,7 +17,7 @@ func TestSearchLabels(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		SearchLabels(router)
-		cleanupTestPhotoCounts(t)
+		testentity.CleanupTestResetPhotoCounts(t)
 		r := PerformRequest(app, "GET", "/api/v1/labels?count=15")
 		count := gjson.Get(r.Body.String(), "#")
 		assert.LessOrEqual(t, int64(4), count.Int())

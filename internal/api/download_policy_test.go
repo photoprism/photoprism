@@ -13,6 +13,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 )
 
@@ -169,6 +170,8 @@ func TestDownloadRoleDenied(t *testing.T) {
 // TestDownloadSettings checks that the download settings apply to single-file downloads, except for sessions
 // that may export pictures.
 func TestDownloadSettings(t *testing.T) {
+	testentity.CleanupTestSaveSessions(t, "alice_app_password_full_access")
+	testentity.CleanupTestSaveFiles(t, "Video.mp4")
 	app, router, conf := NewApiTest()
 	options := *conf.Options()
 	t.Cleanup(func() { *conf.Options() = options; conf.Propagate() })

@@ -19,6 +19,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/mcp"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
@@ -202,6 +203,7 @@ func TestServeMCP_ToolAuthorization(t *testing.T) {
 		prepareMCPTest(t)
 		ServeMCP(router)
 
+		testentity.CleanupTestUsersClearLoginAt(t, 1)
 		token := AuthenticateAdmin(t, app, router)
 		sessionID := mcpInitSession(t, app, token)
 		w := mcpPost(app, callBody, token, sessionID)

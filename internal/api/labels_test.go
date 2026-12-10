@@ -7,6 +7,7 @@ import (
 	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -19,7 +20,7 @@ func TestUpdateLabel(t *testing.T) {
 		t.Cleanup(func() {
 			require.NoError(t, entity.UnscopedDb().Save(entity.LabelFixtures.Pointer("updateLabel")).Error)
 		})
-		cleanupTestPhotoCounts(t)
+		testentity.CleanupTestResetPhotoCounts(t)
 		r := PerformRequestWithBody(app, "PUT", "/api/v1/labels/ls6sg6b1wowuy3c7", `{"Name": "Updated01", "Priority": 2, "Favorite": true}`)
 		val := gjson.Get(r.Body.String(), "Name")
 		assert.Equal(t, "Updated01", val.String())
@@ -44,7 +45,7 @@ func TestUpdateLabel(t *testing.T) {
 }
 
 func TestLikeLabel(t *testing.T) {
-	cleanupTestPhotoCounts(t)
+	testentity.CleanupTestResetPhotoCounts(t)
 	t.Cleanup(func() {
 		require.NoError(t, entity.UnscopedDb().Save(entity.LabelFixtures.Pointer("likeLabel")).Error)
 		require.NoError(t, entity.UnscopedDb().Save(entity.LabelFixtures.Pointer("apilikeLabel")).Error)
@@ -102,7 +103,7 @@ func TestDislikeLabel(t *testing.T) {
 		assert.Equal(t, http.StatusNotFound, r.Code)
 	})
 	t.Run("DislikeExistingLabel", func(t *testing.T) {
-		cleanupTestPhotoCounts(t)
+		testentity.CleanupTestResetPhotoCounts(t)
 		app, router, _ := NewApiTest()
 
 		// Register routes.

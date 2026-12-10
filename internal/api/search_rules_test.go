@@ -9,6 +9,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 )
 
@@ -42,7 +43,8 @@ func searchablePhotoUID(t *testing.T, cond string, args ...any) string {
 // TestSearchLabels_PrivateLabels checks that the labels endpoint returns private labels only to sessions
 // whose user role may see private content.
 func TestSearchLabels_PrivateLabels(t *testing.T) {
-	cleanupTestPhotoCounts(t)
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
+	testentity.CleanupTestResetPhotoCounts(t)
 	label := privateLabelFixture(t)
 	url := "/api/v1/labels?count=100&all=true&uid=" + label.LabelUID
 

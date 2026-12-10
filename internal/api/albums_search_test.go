@@ -7,13 +7,13 @@ import (
 	"github.com/tidwall/gjson"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
-	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
 func TestSearchAlbums(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		SearchAlbums(router)
@@ -74,9 +74,7 @@ func TestSearchAlbums(t *testing.T) {
 
 		SearchAlbums(router)
 		sessId := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "gandalf")
 		// A lookup by album UID is authorized via the albums resource (the share-link dialog
 		// case), so it must not return "Permission denied".
 		r := AuthenticatedRequest(app, "GET", "/api/v1/albums?count=1&uid=as6sg6bxpogaaba8", sessId)
@@ -90,7 +88,7 @@ func TestSearchAlbums(t *testing.T) {
 
 		SearchAlbums(router)
 		sessId := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
-		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error) })
+		testentity.CleanupTestSaveUsers(t, "gandalf")
 		// A typed album search is authorized via the albums resource and scoped to shared albums.
 		r := AuthenticatedRequest(app, "GET", "/api/v1/albums?count=10&type=album", sessId)
 		assert.Equal(t, http.StatusOK, r.Code)

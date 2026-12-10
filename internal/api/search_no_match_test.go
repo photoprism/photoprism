@@ -9,12 +9,13 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
 // TestSearch_NoMatch checks that list endpoints answer a filter value whose removed NUL bytes and invalid
 // UTF-8 leave nothing usable with an empty array, and the same request without it with results.
 func TestSearch_NoMatch(t *testing.T) {
-	cleanupTestPhotoCounts(t)
+	testentity.CleanupTestResetPhotoCounts(t)
 	values := []string{"%00", "%FF%FE", "%00%20", "%FF%7C", "%FF*"}
 
 	t.Run("AlbumsLabels", func(t *testing.T) {

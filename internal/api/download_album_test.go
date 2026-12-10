@@ -17,6 +17,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
 func TestAlbumDownloadName(t *testing.T) {
@@ -54,6 +55,7 @@ func TestAlbumDownloadName(t *testing.T) {
 
 // TestDownloadAlbum covers album download admission and archive contents.
 func TestDownloadAlbum(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	t.Run("DownloadNotExistingAlbum", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 

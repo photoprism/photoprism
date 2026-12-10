@@ -21,6 +21,7 @@ import (
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
@@ -242,15 +243,14 @@ func TestUpdateUser(t *testing.T) {
 }
 
 func TestUpdateUser_Guards(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
+	testentity.CleanupTestSaveUsers(t, "alice")
 	t.Run("SelfRoleChangeForbidden", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUser(router)
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
 		body, _ := json.Marshal(form.User{UserName: "alice", UserRole: "user"}) //nolint:gosec // test marshals a form with a password field to build the request body
 		r := AuthenticatedRequestWithBody(app, "PUT", "/api/v1/users/uqxetse3cy5eo9z2", string(body), sessId)
 		assert.Equal(t, http.StatusForbidden, r.Code)
@@ -319,9 +319,6 @@ func TestUpdateUser_Guards(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUser(router)
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
 		body, _ := json.Marshal(form.User{DisplayName: "Hacked"}) //nolint:gosec // test marshals a form with a password field to build the request body
 		r := AuthenticatedRequestWithBody(app, "PUT", "/api/v1/users/"+entity.UnknownUser.UserUID, string(body), sessId)
 		assert.Equal(t, http.StatusForbidden, r.Code)

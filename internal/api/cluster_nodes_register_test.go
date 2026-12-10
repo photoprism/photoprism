@@ -30,6 +30,7 @@ import (
 	"github.com/photoprism/photoprism/internal/service/cluster"
 	"github.com/photoprism/photoprism/internal/service/cluster/provisioner"
 	reg "github.com/photoprism/photoprism/internal/service/cluster/registry"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -1636,6 +1637,7 @@ func TestClusterNodesRegister_GroupConfig(t *testing.T) {
 	conf.Options().JoinToken = cluster.ExampleJoinToken
 	ClusterNodesRegister(router)
 	ClusterUpdateNode(router)
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 
 	groupData := func(uuid string) *entity.ClientData {
 		client := entity.FindClientByNodeUUID(uuid)

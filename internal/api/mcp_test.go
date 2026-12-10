@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/mcp"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
@@ -113,6 +114,7 @@ func mcpInitSession(t *testing.T, app http.Handler, authToken string) string {
 // the full admin round-trip through initialize, notifications/initialized,
 // and tools/call.
 func TestServeMCP(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	t.Run("AllowedPublicMode", func(t *testing.T) {
 		// In public mode, Session() returns the default public session and
 		// the currently registered MCP tools only surface static reference

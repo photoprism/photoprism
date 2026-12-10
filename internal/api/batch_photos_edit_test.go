@@ -15,14 +15,13 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
 )
 
 func TestBatchPhotosEdit(t *testing.T) {
-	cleanupTestPhotoCounts(t)
-	cleanupTestThumbnails(t)
-
+	testentity.CleanupTestResetPhotoThumbCounts(t)
 	t.Run("FeatureDisabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 

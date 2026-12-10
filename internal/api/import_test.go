@@ -17,6 +17,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/i18n"
@@ -153,47 +154,17 @@ func TestStartImport(t *testing.T) {
 }
 
 func TestStartImportAlbums(t *testing.T) {
-	cleanupTestPhotoCounts(t)
-	cleanupTestThumbnails(t)
-	var maxPhotoID int
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Select("max(id)").Scan(&maxPhotoID).Error)
-	var maxKeywordID int
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&maxKeywordID).Error)
-	var maxLabelID int
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Label{}).Select("max(id)").Scan(&maxLabelID).Error)
-	var maxAlbumID int
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Select("max(id)").Scan(&maxAlbumID).Error)
-	cleanupRefreshSubjects(t, "dangling", "jane-doe")
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "photo_id > ? or label_id > ?", maxPhotoID, maxLabelID).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "photo_id > ? or keyword_id > ?", maxPhotoID, maxKeywordID).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id > ?", maxPhotoID).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Keyword{}, "id > ?", maxKeywordID).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Label{}, "id > ?", maxLabelID).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Photo{}, "id > ?", maxPhotoID).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "id > ?", maxAlbumID).Error)
-		albumList := []string{"april-1990", "california-usa", "california-duplicate-1", "california-duplicate-2"}
-		for _, al := range albumList {
-			require.NoError(t, entity.UnscopedDb().Save(entity.AlbumFixtures.Pointer(al)).Error)
-		}
-		faceList := []string{"actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr"}
-		for _, fl := range faceList {
-			require.NoError(t, entity.UnscopedDb().Save(entity.FaceFixtures.Pointer(fl)).Error)
-		}
-		folderList := []string{"1990/04", "2007/12"}
-		for _, fl := range folderList {
-			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer(fl)).Error)
-		}
-		datePath := fmt.Sprintf("%4d/%2d", time.Now().Year(), time.Now().Month())
-		require.NoError(t, entity.UnscopedDb().Delete(entity.Folder{}, "path = ? or path like ?", datePath, "zz-import-%").Error)
-		markerList := []string{"1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2"}
-		for _, ml := range markerList {
-			require.NoError(t, entity.UnscopedDb().Save(entity.MarkerFixtures.Pointer(ml)).Error)
-		}
-		entity.FlushKeywordCache()
-		entity.FlushLabelCache()
-		entity.FlushAlbumCache()
-	})
+	testentity.CleanupTestRemoveNewAlbumRecords(t)
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewSubjectRecords(t)
+	testentity.CleanupTestResetPhotoThumbCounts(t)
+	testentity.CleanupTestSaveAlbums(t, "april-1990", "california-usa", "california-duplicate-1", "california-duplicate-2")
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	testentity.CleanupTestSaveFolders(t, "1990/04", "2007/12")
+	testentity.CleanupTestSaveMarkers(t, "1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2")
+	testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
+	testentity.CleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()))
+
 	app, router, conf := NewApiTest()
 	StartImport(router)
 	options := *conf.Options()
@@ -215,6 +186,7 @@ func TestStartImportAlbums(t *testing.T) {
 	missing := rnd.GenerateUID(entity.AlbumUID)
 
 	folder := "zz-import-" + rnd.Base36(8)
+	testentity.CleanupTestRemoveFolders(t, entity.RootImport, folder)
 	dir := filepath.Join(conf.ImportPath(), folder)
 	require.NoError(t, fs.MkdirAll(dir))
 	filename := filepath.Join(dir, "import.jpg")
@@ -251,6 +223,16 @@ func TestStartImportAlbumsSkipped(t *testing.T) {
 		t.Skip("skipping test in short mode.")
 	}
 
+	testentity.CleanupTestRemoveNewAlbumRecords(t)
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestResetPhotoThumbCounts(t)
+	testentity.CleanupTestSaveAlbums(t, "april-1990", "california-usa", "california-duplicate-1", "california-duplicate-2")
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	testentity.CleanupTestSaveFolders(t, "1990/04", "2007/12")
+	testentity.CleanupTestSaveMarkers(t, "1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2")
+	testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
+	testentity.CleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%4d/%2d", time.Now().Year(), time.Now().Month()))
+
 	app, router, conf := NewApiTest()
 	StartImport(router)
 	options := *conf.Options()
@@ -268,6 +250,7 @@ func TestStartImportAlbumsSkipped(t *testing.T) {
 
 	// The picture is imported without changing albums.
 	folder := "zz-import-" + rnd.Base36(8)
+	testentity.CleanupTestRemoveFolders(t, entity.RootImport, folder)
 	dir := filepath.Join(conf.ImportPath(), folder)
 	require.NoError(t, fs.MkdirAll(dir))
 	filename := filepath.Join(dir, "import.jpg")
@@ -339,8 +322,7 @@ func TestStartImportUploadFolder(t *testing.T) {
 		return hash
 	}
 
-	cleanupTestPhotoCounts(t)
-	cleanupTestThumbnails(t)
+	testentity.CleanupTestResetPhotoThumbCounts(t)
 	var maxPhotoID int
 	require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Select("max(id)").Scan(&maxPhotoID).Error)
 	var maxKeywordID int
@@ -349,7 +331,7 @@ func TestStartImportUploadFolder(t *testing.T) {
 	require.NoError(t, entity.UnscopedDb().Model(&entity.Label{}).Select("max(id)").Scan(&maxLabelID).Error)
 	var maxAlbumID int
 	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Select("max(id)").Scan(&maxAlbumID).Error)
-	cleanupRefreshSubjects(t, "dangling", "jane-doe")
+	testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
 	t.Cleanup(func() {
 		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "photo_id > ? or label_id > ?", maxPhotoID, maxLabelID).Error)
 		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "photo_id > ? or keyword_id > ?", maxPhotoID, maxKeywordID).Error)

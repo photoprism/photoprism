@@ -22,6 +22,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -62,7 +63,7 @@ func (h *uploadLifecycleHook) Fire(entry *logrus.Entry) error {
 
 // TestUploadRequestLifecycle checks shared holds and release on success, failure, and panic.
 func TestUploadRequestLifecycle(t *testing.T) {
-	cleanupTestThumbnails(t)
+	testentity.CleanupTestResetThumbnails(t)
 	for _, tc := range []struct {
 		name, method, marker    string
 		folderError, panicAfter bool
@@ -273,8 +274,7 @@ func TestUploadUserFilesBatchUnderLock(t *testing.T) {
 
 // TestUploadProcessingDuringIndexing imports a staged image while an unrelated worker is active.
 func TestUploadProcessingDuringIndexing(t *testing.T) {
-	cleanupTestPhotoCounts(t)
-	cleanupTestThumbnails(t)
+	testentity.CleanupTestResetPhotoThumbCounts(t)
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
@@ -307,8 +307,8 @@ func TestUploadProcessingDuringIndexing(t *testing.T) {
 	filename := filepath.Join(conf.UsersStoragePath(), user.UserUID, fs.UploadDir, uploadBatchName(session, token), "upload.jpg")
 	require.FileExists(t, filename)
 	hash := fs.Hash(filename)
-	cleanupKeywords(t, "purple")
-	cleanupRefreshSubjects(t, "dangling", "jane-doe")
+	testentity.CleanupTestRemoveKeywords(t, "purple")
+	testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
 	t.Cleanup(func() {
 		file, err := entity.FirstFileByHash(hash)
 		if err != nil {

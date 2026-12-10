@@ -126,6 +126,10 @@ func TestClusterNodes_Redaction_UserBoundClient(t *testing.T) {
 	n.Database = &cluster.NodeDatabase{Name: "pp_db3", User: "pp_user3"}
 	require.NoError(t, regy.Put(n))
 
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Client{}, "client_uid = ?", n.ClientID).Error)
+	})
+
 	admin := newUpdateTestUser(t, acl.RoleAdmin, true)
 
 	// nodeViews returns the listed and the fetched node for the token.

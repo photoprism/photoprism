@@ -14,6 +14,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/time/unix"
@@ -41,6 +42,7 @@ func TestCreateSession_RotationTokens(t *testing.T) {
 	const albumUID = "as6sg6bxpogaaba8"
 	shareToken := entity.LinkFixtures["1jxf3jfn2k"].LinkToken
 	unknownHash := rnd.Base36(40)
+	testentity.CleanupTestSaveLinks(t, "1jxf3jfn2k")
 
 	// newAccount creates an account that signs in with password.
 	newAccount := func(t *testing.T) *entity.User {

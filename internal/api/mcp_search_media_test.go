@@ -17,6 +17,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity/sortby"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/mcp"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 )
 
@@ -119,6 +120,7 @@ func TestServeMCP_SearchMedia(t *testing.T) {
 	ServeMCP(router)
 	SearchPhotos(router)
 
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	token := AuthenticateAdmin(t, app, router)
 	sessionID := mcpInitSession(t, app, token)
 
@@ -299,6 +301,7 @@ func TestServeMCP_SearchMediaScopes(t *testing.T) {
 func TestServeMCP_SearchMediaStepUp(t *testing.T) {
 	app, router, conf, client := prepareAppTokenTest(t)
 	require.NoError(t, client.SetScope("mcp photos").Save())
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	adminToken := AuthenticateAdmin(t, app, router)
 
 	token := func(scopes ...string) string {
@@ -340,6 +343,7 @@ func TestServeMCP_GetMedia(t *testing.T) {
 	ServeMCP(router)
 	GetPhoto(router)
 
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	token := AuthenticateAdmin(t, app, router)
 	sessionID := mcpInitSession(t, app, token)
 
@@ -412,6 +416,7 @@ func TestServeMCP_Collections(t *testing.T) {
 	ServeMCP(router)
 	SearchAlbums(router)
 
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	token := AuthenticateAdmin(t, app, router)
 	sessionID := mcpInitSession(t, app, token)
 
@@ -460,13 +465,14 @@ func TestServeMCP_Collections(t *testing.T) {
 // TestServeMCP_PeopleAndLabels checks that list_people and list_labels return the people and labels the
 // subjects and labels endpoints return for the same session.
 func TestServeMCP_PeopleAndLabels(t *testing.T) {
-	cleanupTestPhotoCounts(t)
+	testentity.CleanupTestResetPhotoCounts(t)
 	app, router, conf := NewApiTest()
 	prepareMCPTest(t)
 	ServeMCP(router)
 	SearchSubjects(router)
 	SearchLabels(router)
 
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	token := AuthenticateAdmin(t, app, router)
 	sessionID := mcpInitSession(t, app, token)
 

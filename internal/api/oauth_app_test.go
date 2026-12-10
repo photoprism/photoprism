@@ -21,6 +21,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
@@ -144,6 +145,7 @@ func errorRedirect(t *testing.T, conf *config.Config, r interface{ Header() http
 }
 
 func TestOAuthAppAuthorize(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	t.Run("Success", func(t *testing.T) {
 		app, _, conf, client := prepareAppFlowTest(t, "mcp photos")
 		id := authorizeRequestID(t, app, testAuthorizeQuery(conf, client.ClientUID))
@@ -311,6 +313,7 @@ func TestOAuthAppAuthorize(t *testing.T) {
 }
 
 func TestOAuthConsent(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	t.Run("ApproveAdmin", func(t *testing.T) {
 		app, router, conf, client := prepareAppFlowTest(t, "mcp photos")
 		q := testAuthorizeQuery(conf, client.ClientUID)
@@ -525,6 +528,7 @@ func TestOAuthConsentScopesWithoutTool(t *testing.T) {
 }
 
 func TestOAuthConsentRequest(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	t.Run("LoginDisabled", func(t *testing.T) {
 		app, _, conf, client := prepareAppFlowTest(t, "mcp")
 		id := authorizeRequestID(t, app, testAuthorizeQuery(conf, client.ClientUID))

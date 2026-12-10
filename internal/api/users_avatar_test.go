@@ -19,6 +19,9 @@ import (
 )
 
 func TestUploadUserAvatar(t *testing.T) {
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Model(&entity.User{}).Where("id = 1").UpdateColumns(entity.Values{"login_at": nil, "thumb": "", "thumb_src": ""}).Error)
+	})
 	t.Run("InvalidRequestBody", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		adminUid := entity.Admin.UserUID

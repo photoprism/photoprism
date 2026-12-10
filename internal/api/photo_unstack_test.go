@@ -12,13 +12,16 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 // TestPhotoUnstack checks file separation and capture-file boundaries.
 func TestPhotoUnstack(t *testing.T) {
+	config.CleanupTestRemoveOriginalsSidecar(t)
 	var kwId int
 	require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&kwId).Error)
 	t.Cleanup(func() {
@@ -46,7 +49,7 @@ func TestPhotoUnstack(t *testing.T) {
 		primaryFolder := folder + "/1990/04"
 		secondaryFolder := folder + "/London"
 		require.NoError(t, fs.MkdirAll(dir))
-		cleanupLabels(t, "portrait", "water", "architecture", "pier")
+		testentity.CleanupTestRemoveLabels(t, "portrait", "water", "architecture", "pier")
 		t.Cleanup(func() {
 			db := entity.UnscopedDb().Unscoped().Session(&gorm.Session{})
 			var photos []entity.Photo
@@ -112,7 +115,7 @@ func TestPhotoUnstack(t *testing.T) {
 		primaryFolder := folder + "/1990/04"
 		secondaryFolder := folder + "/London"
 		require.NoError(t, fs.MkdirAll(dir))
-		cleanupLabels(t, "portrait", "water", "architecture", "pier")
+		testentity.CleanupTestRemoveLabels(t, "portrait", "water", "architecture", "pier")
 		t.Cleanup(func() {
 			db := entity.UnscopedDb().Unscoped().Session(&gorm.Session{})
 			var photos []entity.Photo
@@ -339,7 +342,7 @@ func TestPhotoUnstack(t *testing.T) {
 		folder := "unstackedit" + rnd.Base36(6)
 		dir := filepath.Join(conf.OriginalsPath(), folder)
 		require.NoError(t, fs.MkdirAll(dir))
-		cleanupLabels(t, "water", "architecture", "pier")
+		testentity.CleanupTestRemoveLabels(t, "water", "architecture", "pier")
 		t.Cleanup(func() {
 			db := entity.UnscopedDb().Unscoped().Session(&gorm.Session{})
 			var photos []entity.Photo

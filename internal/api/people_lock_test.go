@@ -14,6 +14,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
@@ -54,6 +55,7 @@ func holdPeopleLock(t *testing.T) {
 // update lock, so a request that is refused never holds it, while concurrent authorized edits
 // are still answered busy.
 func TestPeopleLockOrder(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	app, router, conf := NewApiTest()
 
 	UpdateMarker(router)

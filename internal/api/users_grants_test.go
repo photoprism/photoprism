@@ -12,6 +12,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -25,6 +26,7 @@ func allowSessionManagement(t *testing.T) {
 }
 
 func TestFindUserGrants(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	app, router, conf, client := prepareAppTokenTest(t)
 	FindUserGrants(router)
 	DeleteUserGrant(router)
@@ -88,6 +90,7 @@ func TestFindUserGrants(t *testing.T) {
 }
 
 func TestDeleteUserGrant(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	initBody := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test-client","version":"1.0"}}}`
 
 	t.Run("EndsTokensAndMCPSessions", func(t *testing.T) {
@@ -157,6 +160,7 @@ func TestDeleteUserGrant(t *testing.T) {
 }
 
 func TestGrantLifecycle(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	initBody := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test-client","version":"1.0"}}}`
 
 	t.Run("PastSessionMaxAge", func(t *testing.T) {
@@ -240,6 +244,7 @@ func TestGrantLifecycle(t *testing.T) {
 }
 
 func TestDeleteUserGrant_KeepsOtherMCPSessions(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	initBody := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test-client","version":"1.0"}}}`
 	callBody := `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_config_keys","arguments":{"query":"database","limit":5}}}`
 
@@ -290,6 +295,7 @@ func TestNewUserGrant(t *testing.T) {
 }
 
 func TestUserGrantsAuth(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	app, router, conf, _ := prepareAppTokenTest(t)
 	FindUserGrants(router)
 	adminToken := AuthenticateAdmin(t, app, router)
@@ -314,6 +320,7 @@ func TestUserGrantsAuth(t *testing.T) {
 }
 
 func TestMcpGrantSessions_GrantRevokedMeanwhile(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	initBody := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test-client","version":"1.0"}}}`
 	callBody := `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_config_keys","arguments":{"query":"database","limit":5}}}`
 

@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
 // TestAlbumViewableBySession checks album visibility for session roles and shares.
@@ -25,36 +26,34 @@ func TestAlbumViewableBySession(t *testing.T) {
 		sess, err := entity.FindSession(created.ID)
 		assert.NoError(t, err)
 		assert.True(t, albumViewableBySession(sess, unshared))
-		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("alice")).Error) })
+		testentity.CleanupTestSaveSessions(t, "alice")
 	})
 	t.Run("VisitorSharedAlbum", func(t *testing.T) {
 		sess, err := entity.FindSession(entity.SessionFixtures.Get("visitor").ID)
 		assert.NoError(t, err)
 		assert.True(t, albumViewableBySession(sess, shared))
-		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("visitor")).Error) })
+		testentity.CleanupTestSaveSessions(t, "visitor")
 	})
 	t.Run("VisitorUnsharedAlbum", func(t *testing.T) {
 		sess, err := entity.FindSession(entity.SessionFixtures.Get("visitor").ID)
 		assert.NoError(t, err)
 		assert.False(t, albumViewableBySession(sess, unshared))
-		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("visitor")).Error) })
+		testentity.CleanupTestSaveSessions(t, "visitor")
 	})
 	t.Run("SharedAccessOnlyOwnAlbum", func(t *testing.T) {
 		// A registered, shared-access-only user (guest role) may view an album it created even without
 		// a share — the self-owned exception the mutation gate deliberately omits.
-		guest := entity.UserFixtures.Pointer("guest")
+		guest := entity.FindUser(entity.UserFixtures.Get("guest"))
 		sess := (&entity.Session{}).SetUser(guest)
 		own := entity.Album{AlbumUID: unshared.AlbumUID, CreatedBy: guest.UserUID}
 		assert.False(t, sess.NotRegistered())
 		assert.True(t, albumViewableBySession(sess, own))
-		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("guest")).Error) })
 	})
 	t.Run("SharedAccessOnlyOtherAlbum", func(t *testing.T) {
-		guest := entity.UserFixtures.Pointer("guest")
+		guest := entity.FindUser(entity.UserFixtures.Get("guest"))
 		sess := (&entity.Session{}).SetUser(guest)
 		other := entity.Album{AlbumUID: unshared.AlbumUID, CreatedBy: "us000000000000zz"}
 		assert.False(t, albumViewableBySession(sess, other))
-		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("guest")).Error) })
 	})
 }
 

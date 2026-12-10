@@ -15,6 +15,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -179,10 +180,9 @@ func TestUploadUserFilesSidecars(t *testing.T) {
 func TestProcessUserUploadSidecarPolicy(t *testing.T) {
 	var albumID uint
 	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Select("max(id)").Scan(&albumID).Error)
-	cleanupTestThumbnails(t)
-	cleanupTestPhotoCounts(t)
-	cleanupKeywords(t, "purple")
-	cleanupRefreshSubjects(t, "dangling", "jane-doe")
+	testentity.CleanupTestResetPhotoThumbCounts(t)
+	testentity.CleanupTestRemoveKeywords(t, "purple")
+	testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
 	t.Cleanup(func() {
 		var albums []entity.Album
 		require.NoError(t, entity.UnscopedDb().Find(&albums, "id > ?", albumID).Error)
@@ -208,7 +208,7 @@ func TestProcessUserUploadSidecarPolicy(t *testing.T) {
 			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer(f)).Error)
 		}
 	})
-	cleanupTestThumbnails(t)
+	testentity.CleanupTestResetThumbnails(t)
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
 	options := *conf.Options()

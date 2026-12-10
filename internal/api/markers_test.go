@@ -19,6 +19,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/internal/thumb/crop"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -81,7 +82,7 @@ func TestCreateMarker(t *testing.T) {
 		GetPhoto(router)
 		CreateMarker(router)
 		cleanupPhoto04(t)
-		cleanupKnownSubjects(t)
+		testentity.CleanupTestSaveSubjects(t, "joe-biden", "jane-doe", "actress-1", "actor-1")
 
 		r := PerformRequest(app, "GET", "/api/v1/photos/ps6sg6be2lvl0y11")
 
@@ -179,7 +180,7 @@ func TestUpdateMarker(t *testing.T) {
 		GetPhoto(router)
 		UpdateMarker(router)
 		cleanupPhoto04(t)
-		cleanupKnownSubjects(t)
+		testentity.CleanupTestSaveSubjects(t, "joe-biden", "jane-doe", "actress-1", "actor-1")
 		t.Cleanup(func() {
 			require.NoError(t, entity.UnscopedDb().Save(entity.FaceFixtures.Pointer("unknown")).Error)
 			require.NoError(t, entity.UnscopedDb().Save(entity.MarkerFixtures.Pointer("1000003-5")).Error)
@@ -268,7 +269,7 @@ func TestUpdateMarker(t *testing.T) {
 
 		UpdateMarker(router)
 
-		cleanupKeywords(t, "label", "landscape", "phototobebatchapproved2")
+		testentity.CleanupTestRemoveKeywords(t, "label", "landscape", "phototobebatchapproved2")
 		t.Cleanup(func() {
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", 1000027).Error)
 			fl := []string{"joe-biden", "jane-doe", "fa-gr"}
@@ -285,7 +286,7 @@ func TestUpdateMarker(t *testing.T) {
 			}
 			require.NoError(t, entity.UnscopedDb().Model(&entity.Subject{}).Where("subj_slug in (?, ?, ?)", "jane-doe", "dangling-subject", "joe-biden").UpdateColumn("deleted_at", nil).Error)
 		})
-		cleanupKnownSubjects(t)
+		testentity.CleanupTestSaveSubjects(t, "joe-biden", "jane-doe", "actress-1", "actor-1")
 
 		var m = form.Marker{
 			SubjSrc:       "manual",
@@ -312,7 +313,7 @@ func TestUpdateMarker(t *testing.T) {
 
 		UpdateMarker(router)
 
-		cleanupKeywords(t, "label", "landscape", "phototobebatchapproved2")
+		testentity.CleanupTestRemoveKeywords(t, "label", "landscape", "phototobebatchapproved2")
 		t.Cleanup(func() {
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", 1000027).Error)
 			fl := []string{"joe-biden", "jane-doe", "fa-gr"}
@@ -329,7 +330,7 @@ func TestUpdateMarker(t *testing.T) {
 			}
 			require.NoError(t, entity.UnscopedDb().Model(&entity.Subject{}).Where("subj_slug in (?, ?, ?)", "jane-doe", "dangling-subject", "joe-biden").UpdateColumn("deleted_at", nil).Error)
 		})
-		cleanupKnownSubjects(t)
+		testentity.CleanupTestSaveSubjects(t, "joe-biden", "jane-doe", "actress-1", "actor-1")
 
 		var m = form.Marker{
 			SubjSrc:       "manual",
@@ -382,30 +383,18 @@ func TestUpdateMarker(t *testing.T) {
 }
 
 func TestClearMarkerSubject(t *testing.T) {
-	cleanupKeywords(t, "germany")
-	t.Cleanup(func() {
-		fl := []string{"joe-biden", "jane-doe", "fa-gr", "actress-1"}
-		for _, fn := range fl {
-			require.NoError(t, entity.UnscopedDb().Save(entity.FaceFixtures.Pointer(fn)).Error)
-		}
-		ml := []string{"1000003-5", "actress-a-2", "actress-a-3"}
-		for _, mn := range ml {
-			require.NoError(t, entity.UnscopedDb().Save(entity.MarkerFixtures.Pointer(mn)).Error)
-		}
-		require.NoError(t, entity.UnscopedDb().Model(&entity.Subject{}).Where("subj_slug in (?, ?, ?)", "jane-doe", "dangling-subject", "joe-biden").UpdateColumn("deleted_at", nil).Error)
-		pl := []string{"19800101_000002_D640C559"}
-		for _, pn := range pl {
-			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer(pn)).Error)
-		}
-	})
-	cleanupKnownSubjects(t)
+	testentity.CleanupTestSaveFaces(t, "joe-biden", "jane-doe", "fa-gr", "actress-1")
+	testentity.CleanupTestSaveMarkers(t, "1000003-5", "actress-a-2", "actress-a-3")
+	testentity.CleanupTestSavePhotos(t, "19800101_000002_D640C559", "Photo04")
+	testentity.CleanupTestSaveSubjects(t, "joe-biden", "jane-doe", "actress-1", "actor-1", "dangling")
+	testentity.CleanupTestRemoveKeywords(t, "germany", "batch", "corn", "delete", "jens", "mander", "mccornface")
+	testentity.CleanupTestRemovePhotoDetails(t, "Photo04")
+	testentity.CleanupTestSavePhotoKeywords(t, "1", "41")
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 
 		GetPhoto(router)
 		ClearMarkerSubject(router)
-		cleanupPhoto04(t)
-		cleanupKnownSubjects(t)
 		photoResp := PerformRequest(app, "GET", "/api/v1/photos/ps6sg6be2lvl0y11")
 
 		if photoResp == nil {
@@ -448,7 +437,7 @@ func TestClearMarkerSubject(t *testing.T) {
 // TestUpdateMarker_NamedCluster pins that naming one marker in a cluster named after another
 // person relabels no other marker.
 func TestUpdateMarker_NamedCluster(t *testing.T) {
-	cleanupKnownSubjects(t)
+	testentity.CleanupTestSaveSubjects(t, "joe-biden", "jane-doe", "actress-1", "actor-1")
 	app, router, conf := NewApiTest()
 	UpdateMarker(router)
 
@@ -527,7 +516,7 @@ func TestUpdateMarker_Correction(t *testing.T) {
 			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer(pn)).Error)
 		}
 	})
-	cleanupKnownSubjects(t)
+	testentity.CleanupTestSaveSubjects(t, "joe-biden", "jane-doe", "actress-1", "actor-1")
 	app, router, _ := NewApiTest()
 	UpdateMarker(router)
 
@@ -588,8 +577,7 @@ func TestUpdateMarker_Correction(t *testing.T) {
 
 // TestUpdateMarker_Review covers approve, reject, and compatible review payloads.
 func TestUpdateMarker_Review(t *testing.T) {
-	cleanupTestPhotoCounts(t)
-	cleanupTestThumbnails(t)
+	testentity.CleanupTestResetPhotoThumbCounts(t)
 	app, router, _ := NewApiTest()
 	UpdateMarker(router)
 	for _, tc := range []struct {

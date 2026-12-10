@@ -11,12 +11,13 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 // TestUpdatePhotoLabel_RetryDeadlock checks that each write of a label update is retried after a deadlock.
 func TestUpdatePhotoLabel_RetryDeadlock(t *testing.T) {
-	cleanupTestPhotoCounts(t)
+	testentity.CleanupTestResetPhotoCounts(t)
 	photo := entity.NewPhoto(false)
 	require.NoError(t, photo.Save())
 	label := entity.NewLabel("Retry "+rnd.GenerateUID('l'), 0)

@@ -18,6 +18,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -81,7 +82,7 @@ func photoLabelBoundFixture(t *testing.T) (entity.Photo, entity.Label) {
 
 // TestPhotoLabelUpdateBounds checks the editable fields and existing assignment operations.
 func TestPhotoLabelUpdateBounds(t *testing.T) {
-	cleanupTestPhotoCounts(t)
+	testentity.CleanupTestResetPhotoCounts(t)
 	app, router, conf := NewApiTest()
 	UpdatePhotoLabel(router)
 	RemovePhotoLabel(router)
@@ -164,7 +165,7 @@ func TestPhotoLabelUpdateBounds(t *testing.T) {
 
 // TestUpdatePhotoLabelScope checks assignment and name edits with resource-scoped credentials.
 func TestUpdatePhotoLabelScope(t *testing.T) {
-	cleanupTestPhotoCounts(t)
+	testentity.CleanupTestResetPhotoCounts(t)
 	app, router, conf := NewApiTest()
 	UpdatePhotoLabel(router)
 	mode := conf.AuthMode()
@@ -231,7 +232,7 @@ func TestUpdatePhotoLabelScope(t *testing.T) {
 
 // TestUpdatePhotoLabelRouteIdentity checks that submitted identifiers do not select a different assignment.
 func TestUpdatePhotoLabelRouteIdentity(t *testing.T) {
-	cleanupTestPhotoCounts(t)
+	testentity.CleanupTestResetPhotoCounts(t)
 	app, router, _ := NewApiTest()
 	UpdatePhotoLabel(router)
 	photo, label := photoLabelBoundFixture(t)
@@ -257,7 +258,7 @@ func TestUpdatePhotoLabelRouteIdentity(t *testing.T) {
 
 // TestUpdatePhotoLabelNameFields checks that a permitted rename only changes the naming columns.
 func TestUpdatePhotoLabelNameFields(t *testing.T) {
-	cleanupTestPhotoCounts(t)
+	testentity.CleanupTestResetPhotoCounts(t)
 	app, router, _ := NewApiTest()
 	UpdatePhotoLabel(router)
 	photo, before := photoLabelBoundFixture(t)
@@ -294,7 +295,7 @@ func TestUpdatePhotoLabelInvalidName(t *testing.T) {
 
 // TestUpdatePhotoLabelPartialInput preserves omitted values for a photos-scoped credential.
 func TestUpdatePhotoLabelPartialInput(t *testing.T) {
-	cleanupTestPhotoCounts(t)
+	testentity.CleanupTestResetPhotoCounts(t)
 	app, router, conf := NewApiTest()
 	UpdatePhotoLabel(router)
 	mode := conf.AuthMode()
@@ -330,7 +331,7 @@ func TestUpdatePhotoLabelPartialInput(t *testing.T) {
 
 // TestPhotoLabelOperationErrors checks generic responses and unchanged state after rename and delete failures.
 func TestPhotoLabelOperationErrors(t *testing.T) {
-	cleanupTestPhotoCounts(t)
+	testentity.CleanupTestResetPhotoCounts(t)
 	for _, operation := range []string{"Rename", "DeleteManual", "DeleteBatch"} {
 		t.Run(operation, func(t *testing.T) {
 			app, router, _ := NewApiTest()
@@ -378,7 +379,7 @@ func TestPhotoLabelOperationErrors(t *testing.T) {
 
 // TestUpdatePhotoLabelClientRole checks the client role ceiling independently of credential scope.
 func TestUpdatePhotoLabelClientRole(t *testing.T) {
-	cleanupTestPhotoCounts(t)
+	testentity.CleanupTestResetPhotoCounts(t)
 	app, router, conf := NewApiTest()
 	UpdatePhotoLabel(router)
 	mode := conf.AuthMode()

@@ -23,6 +23,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -30,8 +31,7 @@ import (
 
 // TestBatchPhotosArchive checks selection archiving and request validation.
 func TestBatchPhotosArchive(t *testing.T) {
-	cleanupTestPhotoCounts(t)
-	cleanupTestThumbnails(t)
+	testentity.CleanupTestResetPhotoThumbCounts(t)
 	t.Run("Success", func(t *testing.T) {
 		uids := []string{"ps6sg6be2lvl0yh7", "ps6sg6be2lvl0ycc"}
 		var photos []entity.Photo
@@ -106,8 +106,7 @@ func TestBatchPhotosArchive(t *testing.T) {
 }
 
 func TestBatchPhotosRestore(t *testing.T) {
-	cleanupTestPhotoCounts(t)
-	cleanupTestThumbnails(t)
+	testentity.CleanupTestResetPhotoThumbCounts(t)
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 
@@ -213,8 +212,7 @@ func TestBatchAlbumsDelete(t *testing.T) {
 }
 
 func TestBatchPhotosPrivate(t *testing.T) {
-	cleanupTestPhotoCounts(t)
-	cleanupTestThumbnails(t)
+	testentity.CleanupTestResetPhotoThumbCounts(t)
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 
@@ -262,7 +260,7 @@ func TestBatchPhotosPrivate(t *testing.T) {
 }
 
 func TestBatchLabelsDelete(t *testing.T) {
-	cleanupTestPhotoCounts(t)
+	testentity.CleanupTestResetPhotoCounts(t)
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 
@@ -330,7 +328,7 @@ func TestBatchPhotosApprove(t *testing.T) {
 		GetPhoto(router)
 		BatchPhotosApprove(router)
 
-		cleanupTestPhotoCounts(t)
+		testentity.CleanupTestResetPhotoCounts(t)
 		t.Cleanup(func() {
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id in (?,?)", 1000026, 1000027).Error)
 			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo26")).Error)
@@ -457,7 +455,8 @@ func assertBatchDeleteTestPhotoKept(t *testing.T, photo *entity.Photo, fileName 
 }
 
 func TestBatchPhotosDelete(t *testing.T) {
-	cleanupTestPhotoCounts(t)
+	testentity.CleanupTestResetPhotoCounts(t)
+	config.CleanupTestRemoveOriginalsSidecar(t)
 	t.Run("ErrNoItemsSelected", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		BatchPhotosDelete(router)
@@ -579,6 +578,7 @@ func TestBatchPhotosDelete(t *testing.T) {
 }
 
 func TestDeleteArchivedPhotos(t *testing.T) {
+	config.CleanupTestRemoveOriginalsSidecar(t)
 	t.Run("StaleSelection", func(t *testing.T) {
 		_, _, conf := NewApiTest()
 		folder := batchDeleteTestFolder(t, conf)

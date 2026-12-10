@@ -17,6 +17,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -47,6 +48,7 @@ func stubAppMetadata(t *testing.T) *int {
 }
 
 func TestOAuthApp_MetadataClient(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	initBody := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test-client","version":"1.0"}}}`
 
 	t.Run("RefusedByDefaultWithoutFetch", func(t *testing.T) {

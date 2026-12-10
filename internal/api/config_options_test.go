@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -51,6 +52,7 @@ func TestGetConfigOptions(t *testing.T) {
 }
 
 func TestSaveConfigOptions(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	t.Run("Forbidden", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 
@@ -276,6 +278,7 @@ func prepareConfigOptionsSuccessTest(t *testing.T, conf *config.Config) {
 }
 
 func TestSaveConfigOptionsIgnoredKeys(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	app, router, conf := NewApiTest()
 
 	SaveConfigOptions(router)

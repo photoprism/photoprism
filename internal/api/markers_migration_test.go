@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -65,43 +66,12 @@ func markerFixtureUIDs(t *testing.T, app http.Handler, router *gin.RouterGroup) 
 	return fileUID, markerUID
 }
 
-// cleanupKeywords removes any Keyword listed, and any PhotoKeywords associated.
-func cleanupKeywords(t *testing.T, keywords ...string) {
-	t.Cleanup(func() {
-		for _, kw := range keywords {
-			var k entity.Keyword
-			if entity.UnscopedDb().First(&k, "keyword = ?", kw).Error == nil {
-				require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "keyword_id = ?", k.ID).Error)
-				require.NoError(t, entity.UnscopedDb().Delete(&entity.Keyword{}, "keyword = ?", kw).Error)
-			}
-		}
-		entity.FlushKeywordCache()
-	})
-}
-
-// cleanupLabels removes any Label listed by LabelSlug, and the Category and any PhotoLabels associated.
-func cleanupLabels(t *testing.T, labels ...string) {
-	t.Cleanup(func() {
-		for _, lb := range labels {
-			var l entity.Label
-			require.NoError(t, entity.UnscopedDb().Where("label_slug = ?", lb).First(&l).Error)
-			require.NoError(t, entity.UnscopedDb().Delete(&entity.Category{}, "label_id = ?", l.ID).Error)
-			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "label_id = ?", l.ID).Error)
-			require.NoError(t, entity.UnscopedDb().Delete(&l).Error)
-		}
-		entity.FlushLabelCache()
-	})
-}
-
 // cleanupPhoto04 replaces records associated with Photo04.
 func cleanupPhoto04(t *testing.T) {
-	cleanupKeywords(t, "batch", "corn", "delete", "jens", "mander", "mccornface")
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{PhotoID: 1000004}).Error)
-		require.NoError(t, entity.UnscopedDb().Create(entity.PhotoKeywordFixtures.Pointer("1")).Error)
-		require.NoError(t, entity.UnscopedDb().Create(entity.PhotoKeywordFixtures.Pointer("41")).Error)
-		require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo04")).Error)
-	})
+	testentity.CleanupTestRemoveKeywords(t, "batch", "corn", "delete", "jens", "mander", "mccornface")
+	testentity.CleanupTestRemovePhotoDetails(t, "Photo04")
+	testentity.CleanupTestSavePhotoKeywords(t, "1", "41")
+	testentity.CleanupTestSavePhotos(t, "Photo04")
 }
 
 // TestFaceMigrationRefusesWrites covers the gate on the marker and subject write paths. A migration

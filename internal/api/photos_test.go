@@ -14,6 +14,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/i18n"
 )
 
@@ -119,12 +120,11 @@ func TestGetPhoto(t *testing.T) {
 }
 
 func TestUpdatePhoto(t *testing.T) {
-	cleanupTestPhotoCounts(t)
-	cleanupTestThumbnails(t)
+	testentity.CleanupTestResetPhotoThumbCounts(t)
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		UpdatePhoto(router)
-		cleanupKeywords(t, "label", "update", "updated01")
+		testentity.CleanupTestRemoveKeywords(t, "label", "update", "updated01")
 		t.Cleanup(func() {
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", 1000006).Error)
 			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo06")).Error)
@@ -172,6 +172,13 @@ func storedDetails(t *testing.T, photoID uint) func() entity.Details {
 }
 
 func TestUpdatePhoto_Details(t *testing.T) {
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestSavePhotos(t, "Photo56", "Photo57")
+	testentity.CleanupTestSavePhotoKeywords(t, "35", "38")
+	testentity.CleanupTestRemovePhotoKeywords(t, []uint{1000057, 1000002}, []uint{1000058, 1000002})
+	testentity.CleanupTestSaveLabels(t, "landscape", "flower", "cake", "batchdelete", "updateLabel", "likeLabel", "no-jpeg", "apilikeLabel", "apidislikeLabel", "ladder\"")
+	testentity.CleanupTestSavePlaces(t, "holidaypark", "mexico", "emptyNameLongCity", "emptyNameShortCity", "veryLongLocName", "mediumLongLocName", "Germany", "California", "Mandemi", "zinkwazi", "zz")
+	testentity.CleanupTestSaveSubjects(t, "jane-doe", "actress-1", "actor-1", "joe-biden")
 	const uid, otherUid = "pqkm36fjqvset8uy", "pqkm36fjqvset9uy"
 	const photoID, otherID = 1000057, 1000058
 
@@ -530,7 +537,7 @@ func TestApprovePhoto(t *testing.T) {
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{PhotoID: 1000020}).Error)
 			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo20")).Error)
 		})
-		cleanupTestPhotoCounts(t)
+		testentity.CleanupTestResetPhotoCounts(t)
 		app, router, _ := NewApiTest()
 		GetPhoto(router)
 		r3 := PerformRequest(app, "GET", "/api/v1/photos/ps6sg6bexxvl0y20")
@@ -594,8 +601,8 @@ func TestUpdatePhoto_TimeZone(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			cleanupKeywords(t, "updated")
-			cleanupTestPhotoCounts(t)
+			testentity.CleanupTestRemoveKeywords(t, "updated")
+			testentity.CleanupTestResetPhotoCounts(t)
 			app, router, _ := NewApiTest()
 			UpdatePhoto(router)
 			local, _ := time.Parse(time.RFC3339, tc.local)
@@ -626,24 +633,4 @@ func TestUpdatePhoto_TimeZone(t *testing.T) {
 			}
 		})
 	}
-}
-
-// cleanupTestPhotoCounts resets PhotoCount to the value in the fixtures, must not be used within a t.Cleanup func
-func cleanupTestPhotoCounts(t *testing.T) {
-	t.Helper()
-	t.Cleanup(func() {
-		entity.WaitForAsyncJobs()
-		for _, fl := range entity.LabelFixtures {
-			require.NoError(t, entity.UnscopedDb().Model(&entity.Label{}).Where("id = ?", fl.ID).Updates(entity.Values{"photo_count": fl.PhotoCount}).Error)
-		}
-		for _, fp := range entity.PlaceFixtures {
-			require.NoError(t, entity.UnscopedDb().Model(&entity.Place{}).Where("id = ?", fp.ID).Updates(entity.Values{"photo_count": fp.PhotoCount}).Error)
-		}
-		for _, fs := range entity.SubjectFixtures {
-			require.NoError(t, entity.UnscopedDb().Model(&entity.Subject{}).Where("subj_uid = ?", fs.SubjUID).Updates(entity.Values{"photo_count": fs.PhotoCount, "file_count": fs.FileCount}).Error)
-		}
-		require.NoError(t, entity.UnscopedDb().Model(&entity.Label{}).Where("id = 1").Updates(entity.Values{"photo_count": -1}).Error)
-		require.NoError(t, entity.UnscopedDb().Model(&entity.Place{}).Where("id = ?", "zz").Updates(entity.Values{"photo_count": -1}).Error)
-		entity.FlushLabelCache()
-	})
 }

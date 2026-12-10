@@ -18,6 +18,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
@@ -63,6 +64,7 @@ func appTokens(t *testing.T, app *gin.Engine, conf *config.Config, adminToken, c
 }
 
 func TestOAuthApp_StepUpWithDefaultClient(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	app, router, conf, _ := prepareAppTokenTest(t)
 
 	// Register the app client as "photoprism clients add --name ... --redirect-uri ..." does, without a scope.
@@ -110,6 +112,7 @@ func TestOAuthApp_StepUpWithDefaultClient(t *testing.T) {
 }
 
 func TestOAuthAppToken_NarrowedClientScope(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	app, router, conf, client := prepareAppTokenTest(t)
 	require.NoError(t, client.SetScope("*").Save())
 	adminToken := AuthenticateAdmin(t, app, router)
