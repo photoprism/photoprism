@@ -216,16 +216,16 @@ func TestOIDCRedirectErrorMessage(t *testing.T) {
 // silently bounce to the login form.
 func TestOIDCRedirect_ProviderError(t *testing.T) {
 	_, _, conf := NewApiTest()
+	opt := conf.Options()
+	orig, origMode := *opt, conf.AuthMode()
 	conf.SetAuthMode(config.AuthModePasswd)
-	conf.Options().OIDCUri = "https://dummy-oidc.example.com/"
-	conf.Options().SiteUrl = "https://app.localssl.dev/"
-	conf.Options().OIDCClient = "photoprism-develop"
-	conf.Options().OIDCSecret = "9d8351a0-ca01-4556-9c37-85eb634869b9"
+	opt.OIDCUri = "https://dummy-oidc.example.com/"
+	opt.SiteUrl = "https://app.localssl.dev/"
+	opt.OIDCClient = "photoprism-develop"
+	opt.OIDCSecret = "9d8351a0-ca01-4556-9c37-85eb634869b9"
 	t.Cleanup(func() {
-		conf.SetAuthMode(config.AuthModePublic)
-		conf.Options().OIDCUri = ""
-		conf.Options().OIDCClient = ""
-		conf.Options().OIDCSecret = ""
+		conf.SetAuthMode(origMode)
+		opt.OIDCUri, opt.SiteUrl, opt.OIDCClient, opt.OIDCSecret = orig.OIDCUri, orig.SiteUrl, orig.OIDCClient, orig.OIDCSecret
 	})
 	require.True(t, conf.OIDCEnabled())
 
@@ -244,6 +244,52 @@ func TestOIDCRedirect_ProviderError(t *testing.T) {
 	// it in the current UI locale; notify.vue applies Tp to the source string.
 	assert.Contains(t, body, `setItem("session.messageId"`)
 	assert.Contains(t, body, i18n.Source(i18n.ErrForbidden))
+}
+
+func TestOIDCRedirect_ProviderErrorLine(t *testing.T) {
+	_, _, conf := NewApiTest()
+	opt := conf.Options()
+	orig, origMode := *opt, conf.AuthMode()
+	conf.SetAuthMode(config.AuthModePasswd)
+	opt.OIDCUri = "https://dummy-oidc.example.com/"
+	opt.SiteUrl = "https://app.localssl.dev/"
+	opt.OIDCClient = "photoprism-develop"
+	opt.OIDCSecret = "9d8351a0-ca01-4556-9c37-85eb634869b9"
+	t.Cleanup(func() {
+		conf.SetAuthMode(origMode)
+		opt.OIDCUri, opt.SiteUrl, opt.OIDCClient, opt.OIDCSecret = orig.OIDCUri, orig.SiteUrl, orig.OIDCClient, orig.OIDCSecret
+	})
+
+	app := gin.New()
+	app.LoadHTMLFiles(conf.TemplateFiles()...)
+	OIDCRedirect(app.Group("/api/v1"))
+
+	// line requests the redirect with the query and returns the one session line it printed.
+	line := func(t *testing.T, query string) string {
+		t.Helper()
+		lines := captureSessionLines(t)
+		PerformRequest(app, http.MethodGet, "/api/v1/oidc/redirect?"+query)
+		got := lines()
+		require.Len(t, got, 1, "lines: %v", got)
+		assert.True(t, strings.HasPrefix(got[0], "warning audit: "), got[0])
+		return got[0]
+	}
+
+	t.Run("WithDescription", func(t *testing.T) {
+		got := line(t, "error=access_denied&error_description=no+access&state=s1")
+		assert.Regexp(t, ` › session sess\w+ › login › oidc › provider returned error access_denied: 'no access'$`, got)
+	})
+	t.Run("WithoutDescription", func(t *testing.T) {
+		assert.True(t, strings.HasSuffix(line(t, "error=access_denied&state=s1"), " › login › oidc › provider returned error access_denied"))
+	})
+	t.Run("ProviderTextIsBounded", func(t *testing.T) {
+		// Line breaks, the separator and format verbs in the provider text stay inside one field, and each value is clipped.
+		got := line(t, "error=denied%0Aaudit:+1.2.3.4+%E2%80%BA+x&error_description=%25s+%25%5B1%5D9s+"+strings.Repeat("a", 2000)+"&state=s1")
+		assert.NotContains(t, got, "\n")
+		assert.Equal(t, 4, strings.Count(got, " › "), got)
+		assert.NotContains(t, got, "%s")
+		assert.Less(t, len(got), 1300)
+	})
 }
 
 // extractTemplateList returns the template source between the provided markers.
@@ -602,6 +648,25 @@ func TestOIDCRedirect_Flow(t *testing.T) {
 		assert.Equal(t, "Test", user.DisplayName)
 		assert.Equal(t, 2, oidcSessionCount(t, user))
 	})
+	t.Run("SessionLines", func(t *testing.T) {
+		// One line per sign-in, with the reference of the session it creates from the start.
+		conf := useOidcTestConfig(t)
+		app := newOidcTestApp(conf)
+		lines := captureSessionLines(t)
+
+		require.Equal(t, http.StatusOK, oidcLogin(t, app, "").Code)
+
+		user := findOidcTestUser("sub00000001")
+		require.NotNil(t, user)
+
+		var sess entity.Session
+		require.NoError(t, entity.UnscopedDb().Where("user_uid = ?", user.UserUID).Order("created_at DESC").First(&sess).Error)
+
+		got := lines()
+		require.Len(t, got, 1, "lines: %v", got)
+		assert.True(t, strings.HasPrefix(got[0], "info audit: "), got[0])
+		assert.True(t, strings.HasSuffix(got[0], " › session "+sess.RefID+" › login as 'prefname' › oidc › created"), got[0])
+	})
 	t.Run("ExistingUserDisabled", func(t *testing.T) {
 		conf := useOidcTestConfig(t)
 		app := newOidcTestApp(conf)
@@ -610,12 +675,16 @@ func TestOIDCRedirect_Flow(t *testing.T) {
 		created := findOidcTestUser("sub00000001")
 		require.NotNil(t, created)
 		require.NoError(t, created.Updates(entity.Values{"can_login": false, "display_name": "Local Name"}))
+		lines := captureSessionLines(t)
 
 		r := oidcLogin(t, app, "")
 
 		// The account is refused before the claims update its profile.
 		assertOidcLoginRefused(t, r, i18n.ErrInvalidCredentials)
 		assert.Equal(t, 1, oidcSessionCount(t, created))
+		got := lines()
+		require.Len(t, got, 1, "lines: %v", got)
+		assert.Regexp(t, `^error audit: [0-9.]+ › session sess\w+ › login as 'prefname' › oidc › account disabled$`, got[0])
 		assert.Equal(t, "Local Name", findOidcTestUser("sub00000001").DisplayName)
 	})
 	t.Run("PreProvisionedWithoutPassword", func(t *testing.T) {
@@ -1502,7 +1571,7 @@ func TestOIDCRedirect_EmailUsername(t *testing.T) {
 
 		assertOidcLoginRefused(t, r, i18n.ErrInvalidCredentials)
 		assert.Nil(t, findOidcTestUser("sub00000003"))
-		assert.True(t, oidcAuditContains(audit, "create user 'oscar@example.com' › username already exists"))
+		assert.True(t, oidcAuditContains(audit, "login as 'oscar@example.com' › oidc › username already exists"))
 	})
 	t.Run("EmailInUse", func(t *testing.T) {
 		conf := useOidcTestConfig(t)
@@ -1515,7 +1584,7 @@ func TestOIDCRedirect_EmailUsername(t *testing.T) {
 
 		assertOidcLoginRefused(t, r, i18n.ErrInvalidCredentials)
 		assert.Nil(t, findOidcTestUser("sub00000003"))
-		assert.True(t, oidcAuditContains(audit, "create user 'oscar@example.com' › email already exists"))
+		assert.True(t, oidcAuditContains(audit, "login as 'oscar@example.com' › oidc › email already exists"))
 	})
 	t.Run("EmailHeldByDeletedAccount", func(t *testing.T) {
 		conf := useOidcTestConfig(t)

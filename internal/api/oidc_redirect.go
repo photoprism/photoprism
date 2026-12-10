@@ -124,6 +124,9 @@ func OIDCRedirect(router *gin.RouterGroup) {
 		userAgent := UserAgent(c)
 		userName := "unknown user"
 
+		// Reference of the session this sign-in creates, so its log lines share it from the start.
+		refID := rnd.RefID(entity.SessionPrefix)
+
 		// Get global config.
 		conf := get.Config()
 
@@ -151,14 +154,20 @@ func OIDCRedirect(router *gin.RouterGroup) {
 		// The provider may redirect back with an OAuth error instead of a code (e.g.
 		// access_denied). Surface it in the instance's branded UI, not a silent bounce.
 		if oauthErr := c.Query("error"); oauthErr != "" {
-			event.AuditWarn([]string{clientIp, "create session", "oidc", "provider returned error", clean.Log(oauthErr), clean.Log(c.Query("error_description"))})
+			detail := clean.Log(oauthErr)
+
+			if description := c.Query("error_description"); description != "" {
+				detail += ": " + clean.Log(description)
+			}
+
+			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: refID, Action: event.SessionLogin, Method: "oidc", Outcome: status.Error(fmt.Errorf("provider returned error %s", detail))})
 			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, oidcRedirectErrorMessage(oauthErr)))
 			return
 		}
 
 		// Check if the required request parameters are present and the code is within its length limit.
 		if code := c.Query("code"); c.Query("state") == "" || code == "" || len(code) > MaxOIDCCodeLength {
-			event.AuditErr([]string{clientIp, "create session", "oidc", authn.ErrAuthCodeRequired.Error()})
+			event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, Action: event.SessionLogin, Method: "oidc", Outcome: authn.ErrAuthCodeRequired.Error()})
 			c.Redirect(http.StatusTemporaryRedirect, conf.LoginUri())
 			return
 		}
@@ -179,7 +188,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			// The code exchange failed (e.g. a missing/expired state cookie). Render a
 			// branded page that returns the user to login instead of leaving them on a
 			// raw, dead-end error with no way forward.
-			event.AuditErr([]string{clientIp, "create session", "oidc", status.Error(claimErr)})
+			event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, Action: event.SessionLogin, Method: "oidc", Outcome: status.Error(claimErr)})
 			event.LoginError(clientIp, "oidc", userName, userAgent, clean.Error(claimErr))
 			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrUnexpected))
 			return
@@ -221,19 +230,19 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			switch {
 			case len(requiredGroups) == 0:
 				message := "required groups are not valid group IDs"
-				event.AuditErr([]string{clientIp, "create session", "oidc", message})
+				event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, Action: event.SessionLogin, Method: "oidc", Outcome: message})
 				event.LoginError(clientIp, "oidc", userName, userAgent, message)
 				c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrForbidden))
 				return
 			case groupOverage && len(groups) == 0:
 				message := "IdP omitted some or all groups; cannot validate required groups"
-				event.AuditErr([]string{clientIp, "create session", "oidc", message})
+				event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, Action: event.SessionLogin, Method: "oidc", Outcome: message})
 				event.LoginError(clientIp, "oidc", userName, userAgent, message)
 				c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrForbidden))
 				return
 			case !oidc.HasAnyGroup(groups, requiredGroups):
 				message := "missing required group membership"
-				event.AuditErr([]string{clientIp, "create session", "oidc", message})
+				event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, Action: event.SessionLogin, Method: "oidc", Outcome: message})
 				event.LoginError(clientIp, "oidc", userName, userAgent, message)
 				c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrForbidden))
 				return
@@ -281,13 +290,13 @@ func OIDCRedirect(router *gin.RouterGroup) {
 		if domain := conf.OIDCDomain(); domain == "" {
 			// Do nothing.
 		} else if _, emailDomain, _ := strings.Cut(oidc.VerifiedEmail(userInfo), "@"); emailDomain == "" {
-			event.AuditErr([]string{clientIp, "create session", "oidc", authn.ErrVerifiedEmailRequired.Error()})
+			event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: userEmail, Action: event.SessionLogin, Method: "oidc", Outcome: authn.ErrVerifiedEmailRequired.Error()})
 			event.LoginError(clientIp, "oidc", userEmail, userAgent, authn.ErrVerifiedEmailRequired.Error())
 			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrVerifiedEmailRequired))
 			return
 		} else if !strings.HasSuffix("."+emailDomain, "."+domain) {
 			message := fmt.Sprintf("domain must match '%s'", domain)
-			event.AuditErr([]string{clientIp, "create session", "oidc", userEmail, message})
+			event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: userEmail, Action: event.SessionLogin, Method: "oidc", Outcome: message})
 			event.LoginError(clientIp, "oidc", userEmail, userAgent, message)
 			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrForbidden))
 			return
@@ -295,7 +304,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 
 		// Refuse a subject that cleaning would change, so it is matched exactly as sent.
 		if !entity.ValidOIDCSignInSub(userInfo.Subject) {
-			event.AuditErr([]string{clientIp, "create session", "oidc", authn.ErrInvalidAuthID.Error()})
+			event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: oidc.Username(userInfo, conf.OIDCUsername()), Action: event.SessionLogin, Method: "oidc", Outcome: authn.ErrInvalidAuthID.Error()})
 			event.LoginError(clientIp, "oidc", oidc.Username(userInfo, conf.OIDCUsername()), userAgent, authn.ErrInvalidAuthID.Error())
 			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 			return
@@ -303,20 +312,20 @@ func OIDCRedirect(router *gin.RouterGroup) {
 
 		// Find existing user record and update it, if necessary.
 		if oidcUser := entity.OidcUser(userInfo, provider.Issuer(), oidc.Username(userInfo, conf.OIDCUsername())); authn.ProviderOIDC.NotEqual(oidcUser.AuthProvider) {
-			event.AuditErr([]string{clientIp, "create session", "oidc", authn.ErrAuthProviderIsNotOIDC.Error()})
+			event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: oidcUser.UserName, Action: event.SessionLogin, Method: "oidc", Outcome: authn.ErrAuthProviderIsNotOIDC.Error()})
 			event.LoginError(clientIp, "oidc", oidcUser.UserName, userAgent, authn.ErrAuthProviderIsNotOIDC.Error())
 			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 			return
 		} else if oidcUser.UserName == "" && entity.FindUser(oidcUser) == nil {
 			auditOidcSkippedClaim(clientIp, conf.OIDCRegister() && oidc.SkipsClaim(userInfo, conf.OIDCUsername()))
-			event.AuditErr([]string{clientIp, "create session", "oidc", authn.ErrUsernameRequiredToRegister.Error()})
+			event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: oidcUser.UserName, Action: event.SessionLogin, Method: "oidc", Outcome: authn.ErrUsernameRequiredToRegister.Error()})
 			event.LoginError(clientIp, "oidc", oidcUser.UserName, userAgent, authn.ErrUsernameRequiredToRegister.Error())
 			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 			return
 		} else if user = entity.FindUser(oidcUser); user != nil {
 			// Ensure user has a username.
 			if user.Username() == "" {
-				event.AuditErr([]string{clientIp, "create session", "oidc", clean.LogQuote(oidcUser.UserName), authn.ErrUsernameRequired.Error()})
+				event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: oidcUser.UserName, Action: event.SessionLogin, Method: "oidc", Outcome: authn.ErrUsernameRequired.Error()})
 				event.LoginError(clientIp, "oidc", oidcUser.UserName, userAgent, authn.ErrUsernameRequired.Error())
 				c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 				return
@@ -328,7 +337,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			// Check if the account is enabled and the OIDC Subject ID matches.
 			switch {
 			case !user.CanLogIn():
-				event.AuditErr([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), authn.ErrAccountDisabled.Error()})
+				event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: userName, Action: event.SessionLogin, Method: "oidc", Outcome: authn.ErrAccountDisabled.Error()})
 				event.LoginError(clientIp, "oidc", userName, userAgent, authn.ErrAccountDisabled.Error())
 				c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 				return
@@ -338,12 +347,12 @@ func OIDCRedirect(router *gin.RouterGroup) {
 				// "provider is not oidc"; the user-facing message stays generic to
 				// avoid disclosing the account exists.
 				hint := oidcReconcileHint(userName, user.AuthProvider, oidcUser.AuthID)
-				event.AuditErr([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), authn.ErrAuthProviderIsNotOIDC.Error(), hint})
+				event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: userName, Action: event.SessionLogin, Method: "oidc", Outcome: status.Error(fmt.Errorf("%w: %s", authn.ErrAuthProviderIsNotOIDC, hint))})
 				event.LoginError(clientIp, "oidc", userName, userAgent, authn.ErrAuthProviderIsNotOIDC.Error()+": "+hint)
 				c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 				return
 			case user.AuthID == "" || oidcUser.AuthID == "" || user.AuthID != oidcUser.AuthID:
-				event.AuditErr([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), authn.ErrInvalidAuthID.Error()})
+				event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: userName, Action: event.SessionLogin, Method: "oidc", Outcome: authn.ErrInvalidAuthID.Error()})
 				event.LoginError(clientIp, "oidc", userName, userAgent, authn.ErrInvalidAuthID.Error())
 				c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 				return
@@ -436,7 +445,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 
 			// Update existing user account.
 			if err = user.Save(); err != nil {
-				event.AuditErr([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), authn.ErrAccountUpdateFailed.Error(), status.Error(err)})
+				event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: userName, Action: event.SessionLogin, Method: "oidc", Outcome: status.Error(fmt.Errorf("%w: %w", authn.ErrAccountUpdateFailed, err))})
 				event.LoginError(clientIp, "oidc", userName, userAgent, authn.ErrAccountUpdateFailed.Error()+" ("+clean.Error(err)+")")
 				c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 				return
@@ -457,7 +466,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			}
 		} else if conf.UsersQuotaReached(newUserRole) { //nolint:gocritic
 			userName = oidcUser.Username()
-			event.AuditWarn([]string{clientIp, "create session", "oidc", "create user", clean.LogQuote(userName), authn.ErrUsersQuotaExceeded.Error()})
+			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: userName, Action: event.SessionLogin, Method: "oidc", Outcome: authn.ErrUsersQuotaExceeded.Error()})
 			event.LoginError(clientIp, "oidc", userName, userAgent, authn.ErrUsersQuotaExceeded.Error())
 			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrQuotaExceeded))
 			return
@@ -472,14 +481,14 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			emailUsername, validEmailUsername := oidcEmailUsername(conf.OIDCUsername(), oidcUser.UserName, oidc.VerifiedEmail(userInfo))
 
 			if emailUsername && !validEmailUsername {
-				event.AuditWarn([]string{clientIp, "create session", "oidc", "create user %s", authn.ErrInvalidUsername.Error()}, clean.LogQuote(userName))
+				event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: userName, Action: event.SessionLogin, Method: "oidc", Outcome: authn.ErrInvalidUsername.Error()})
 				event.LoginError(clientIp, "oidc", userName, userAgent, authn.ErrInvalidUsername.Error())
 				c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 				return
 			} else if oidcUsernameAvailable(userName) {
 				// The username is available.
 			} else if emailUsername {
-				event.AuditWarn([]string{clientIp, "create session", "oidc", "create user %s", authn.ErrUsernameAlreadyExists.Error()}, clean.LogQuote(userName))
+				event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: userName, Action: event.SessionLogin, Method: "oidc", Outcome: authn.ErrUsernameAlreadyExists.Error()})
 				event.LoginError(clientIp, "oidc", userName, userAgent, authn.ErrUsernameAlreadyExists.Error())
 				c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 				return
@@ -491,12 +500,12 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			// An email address used as username must not be assigned to another account.
 			if emailUsername {
 				if count, _, err := oidcUser.OtherEmailHolders(); err != nil {
-					event.AuditErr([]string{clientIp, "create session", "oidc", "create user %s", authn.ErrAccountCreateFailed.Error(), status.Error(err)}, clean.LogQuote(userName))
+					event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: userName, Action: event.SessionLogin, Method: "oidc", Outcome: status.Error(fmt.Errorf("%w: %w", authn.ErrAccountCreateFailed, err))})
 					event.LoginError(clientIp, "oidc", userName, userAgent, authn.ErrAccountCreateFailed.Error())
 					c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 					return
 				} else if count > 0 {
-					event.AuditWarn([]string{clientIp, "create session", "oidc", "create user %s", authn.ErrEmailAlreadyExists.Error()}, clean.LogQuote(userName))
+					event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: userName, Action: event.SessionLogin, Method: "oidc", Outcome: authn.ErrEmailAlreadyExists.Error()})
 					event.LoginError(clientIp, "oidc", userName, userAgent, authn.ErrEmailAlreadyExists.Error())
 					c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 					return
@@ -553,12 +562,12 @@ func OIDCRedirect(router *gin.RouterGroup) {
 
 			// Create new user account, and then update the Subject ID to make sure it is unique.
 			if err = user.Create(); err != nil {
-				event.AuditErr([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), authn.ErrAccountCreateFailed.Error(), status.Error(err)})
+				event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: userName, Action: event.SessionLogin, Method: "oidc", Outcome: status.Error(fmt.Errorf("%w: %w", authn.ErrAccountCreateFailed, err))})
 				event.LoginError(clientIp, "oidc", userName, userAgent, authn.ErrAccountCreateFailed.Error()+" ("+clean.Error(err)+")")
 				c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 				return
 			} else if err = user.UpdateAuthID(userInfo.Subject, provider.Issuer()); err != nil {
-				event.AuditErr([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), authn.ErrAccountUpdateFailed.Error(), status.Error(err)})
+				event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: userName, Action: event.SessionLogin, Method: "oidc", Outcome: status.Error(fmt.Errorf("%w: %w", authn.ErrAccountUpdateFailed, err))})
 				event.LoginError(clientIp, "oidc", userName, userAgent, authn.ErrAccountUpdateFailed.Error()+" ("+clean.Error(err)+")")
 				c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 				return
@@ -578,7 +587,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 				event.AuditWarn([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), "failed to set avatar image", status.Error(err)})
 			}
 		} else {
-			event.AuditErr([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), authn.ErrRegistrationDisabled.Error()})
+			event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: oidcUser.UserName, Action: event.SessionLogin, Method: "oidc", Outcome: authn.ErrRegistrationDisabled.Error()})
 			event.LoginError(clientIp, "oidc", userName, userAgent, authn.ErrRegistrationDisabled.Error())
 			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrRegistrationDisabled))
 			return
@@ -586,7 +595,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 
 		// Check if login is allowed.
 		if !user.CanLogIn() {
-			event.AuditErr([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), authn.ErrAccountDisabled.Error()})
+			event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: userName, Action: event.SessionLogin, Method: "oidc", Outcome: authn.ErrAccountDisabled.Error()})
 			event.LoginError(clientIp, "oidc", userName, userAgent, authn.ErrAccountDisabled.Error())
 			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 			return
@@ -594,6 +603,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 
 		// Step 2: Create user session.
 		sess := get.Session().New(c)
+		sess.RefID = refID
 		sess.SetProvider(authn.ProviderOIDC)
 		sess.SetMethod(authn.MethodDefault)
 		sess.SetAuthID(user.AuthID, provider.Issuer())
@@ -625,11 +635,11 @@ func OIDCRedirect(router *gin.RouterGroup) {
 
 		// Save session after successful authentication.
 		if sess, err = get.Session().Save(sess); err != nil {
-			event.AuditErr([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), status.Error(err)})
+			event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: userName, Action: event.SessionLogin, Method: "oidc", Outcome: status.Error(err)})
 			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 			return
 		} else if sess == nil {
-			event.AuditErr([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), status.Failed})
+			event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: userName, Action: event.SessionLogin, Method: "oidc", Outcome: status.Failed})
 			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrUnexpected))
 			return
 		}
@@ -641,7 +651,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 		response := CreateSessionResponse(sess.AuthToken(), sess, conf.ClientSession(sess))
 
 		// Log session created event.
-		event.AuditInfo([]string{clientIp, "session %s", "oidc", "%s", status.Created}, sess.RefID, clean.LogQuote(userName))
+		event.SessionInfo(event.SessionEvent{ClientIP: clientIp, RefID: refID, UserName: userName, Action: event.SessionLogin, Method: "oidc", Outcome: status.Created})
 
 		// Log session expiration time.
 		if expires := sess.ExpiresAt(); !expires.IsZero() {
