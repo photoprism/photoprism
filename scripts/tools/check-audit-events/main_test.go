@@ -115,8 +115,11 @@ func f(ip, path string) {
 
 func f(ip, name, action, method string, err error) {
 	event.SessionWarn(event.SessionEvent{ClientIP: ip, UserName: name, Action: event.SessionLogin, Method: "ldap", Outcome: status.Error(err)})
+	event.SessionWarn(event.SessionEvent{ClientIP: ip, Source: authn.SourceWebDAV, Action: event.SessionLogin, Method: authn.ProviderLDAP.String(), Outcome: authn.ErrInvalidPassword.Error()})
 	event.SessionWarn(event.SessionEvent{ClientIP: ip, UserName: name, Outcome: "invalid password"})
 	event.SessionWarn(event.SessionEvent{ClientIP: ip, Action: action, Method: method, Outcome: name + "!"})
+	event.SessionWarn(event.SessionEvent{ClientIP: ip, Action: event.SessionLogin, Method: authn.Provider(name).String(), Outcome: "x"})
+	event.SessionWarn(event.SessionEvent{ClientIP: ip, Action: event.SessionLogin, Method: event.MessageSep, Outcome: "x"})
 }
 `
 		require.NoError(t, os.WriteFile(filepath.Join(dir, "x.go"), []byte(src), 0o600))
@@ -124,12 +127,14 @@ func f(ip, name, action, method string, err error) {
 		findings, err := checkRoot(dir)
 
 		require.NoError(t, err)
-		require.Len(t, findings, 4)
+		require.Len(t, findings, 6)
 		assert.Equal(t, "Action: missing", findings[0].Segment)
-		assert.Equal(t, 5, findings[0].Line)
+		assert.Equal(t, 6, findings[0].Line)
 		assert.Equal(t, "Action: action", findings[1].Segment)
 		assert.Equal(t, "Method: method", findings[2].Segment)
 		assert.Equal(t, `Outcome: name + "!"`, findings[3].Segment)
 		assert.Equal(t, "event.SessionEvent", findings[3].Call)
+		assert.Equal(t, "Method: authn.Provider(name).String()", findings[4].Segment, "a call that takes a value is not a named value")
+		assert.Equal(t, "Method: event.MessageSep", findings[5].Segment, "only event.Session values are named values")
 	})
 }

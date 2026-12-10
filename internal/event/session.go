@@ -5,6 +5,7 @@ import (
 
 	"github.com/sirupsen/logrus"
 
+	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -20,14 +21,14 @@ const (
 //
 //	<ip> › session <ref> › <action> as '<name>' › [<method> ›] [provider '<provider>' ›] <outcome>
 type SessionEvent struct {
-	ClientIP string // Client address, the first segment.
-	RefID    string // Session reference; left out unless it is a valid RefID.
-	Source   string // Constant written instead of the session reference when there is none, e.g. "webdav".
-	UserName string // Account or login name; quoted by the helper.
-	Action   string // SessionLogin or SessionLogout.
-	Method   string // Optional constant, e.g. "app password", "ldap" or "oidc".
-	Provider string // Optional stored provider of the account; quoted by the helper.
-	Outcome  string // Constant or status value, e.g. status.Succeeded or status.Error(err).
+	ClientIP string           // Client address, the first segment.
+	RefID    string           // Session reference; left out unless it is a valid RefID.
+	Source   authn.SourceType // Written instead of the session reference when there is none, e.g. authn.SourceWebDAV.
+	UserName string           // Account or login name; quoted by the helper.
+	Action   string           // SessionLogin or SessionLogout.
+	Method   string           // Optional constant, e.g. authn.AppPassword or authn.ProviderLDAP.String().
+	Provider string           // Optional stored provider of the account; quoted by the helper.
+	Outcome  string           // Constant or status value, e.g. status.Succeeded or status.Error(err).
 }
 
 // segments returns the audit segments and arguments of the event. Every value except the client address, which
@@ -48,7 +49,7 @@ func (e SessionEvent) segments() (ev []string, args []any) {
 	if rnd.IsRefID(e.RefID) {
 		add("session %s", e.RefID)
 	} else if e.Source != "" {
-		add("%s", e.Source)
+		add("%s", e.Source.String())
 	}
 
 	if e.UserName != "" {

@@ -480,8 +480,8 @@ func isSessionEvent(lit *ast.CompositeLit) bool {
 	return ok && pkg.Name == "event"
 }
 
-// sessionEventFindings reports a session event whose Action is missing or not a constant, or whose Method is not
-// written out; the Outcome is checked like a segment.
+// sessionEventFindings reports a session event whose Action is missing or not a constant, or whose Method or Source
+// is neither written out nor a named value (see isNamedValue); the Outcome is checked like a segment.
 func sessionEventFindings(fset *token.FileSet, lit *ast.CompositeLit) (findings []finding) {
 	report := func(e ast.Node, segment string) {
 		findings = append(findings, finding{
@@ -515,7 +515,9 @@ func sessionEventFindings(fset *token.FileSet, lit *ast.CompositeLit) (findings 
 				report(kv.Value, "Action: "+expr(fset, kv.Value))
 			}
 		case "Method", "Source":
-			if !isLiteral(kv.Value) {
+			if isNamedValue(kv.Value) {
+				continue
+			} else if !isLiteral(kv.Value) {
 				report(kv.Value, key.Name+": "+expr(fset, kv.Value))
 			}
 		case "Outcome":
@@ -530,6 +532,25 @@ func sessionEventFindings(fset *token.FileSet, lit *ast.CompositeLit) (findings 
 	}
 
 	return findings
+}
+
+// isNamedValue reports whether e is a value of the authn package or an event.Session value, matched by name, or a
+// method without arguments called on one, such as authn.ProviderLDAP.String(); these hold no request value.
+func isNamedValue(e ast.Expr) bool {
+	if call, ok := e.(*ast.CallExpr); ok {
+		sel, isSel := call.Fun.(*ast.SelectorExpr)
+		return isSel && len(call.Args) == 0 && isNamedValue(sel.X)
+	}
+
+	sel, ok := e.(*ast.SelectorExpr)
+
+	if !ok {
+		return false
+	}
+
+	pkg, ok := sel.X.(*ast.Ident)
+
+	return ok && (pkg.Name == "authn" || pkg.Name == "event" && strings.HasPrefix(sel.Sel.Name, "Session"))
 }
 
 // isOutcomeValue reports whether a session outcome is a local variable, as the sign-in paths keep a message

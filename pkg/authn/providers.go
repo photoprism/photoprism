@@ -160,6 +160,15 @@ func (t ProviderType) IsKnown() bool {
 	return slices.Contains(KnownProviders, t)
 }
 
+// LocalAuthError returns why an account with this provider cannot sign in with a local password.
+func (t ProviderType) LocalAuthError() error {
+	if !t.IsKnown() {
+		return ErrUnknownProvider
+	}
+
+	return ErrLocalAuthDisabled
+}
+
 // IsUndefined checks if the provider is undefined.
 func (t ProviderType) IsUndefined() bool {
 	return t == ""

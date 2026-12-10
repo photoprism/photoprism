@@ -197,3 +197,10 @@ func TestProviderType_IsKnown(t *testing.T) {
 		}
 	})
 }
+
+func TestProviderType_LocalAuthError(t *testing.T) {
+	assert.Equal(t, "local authentication disabled", ProviderLDAP.LocalAuthError().Error())
+	assert.Equal(t, "local authentication disabled", ProviderLink.LocalAuthError().Error())
+	assert.Equal(t, "unknown provider", ProviderType("ldpa").LocalAuthError().Error())
+	assert.ErrorIs(t, ProviderType("password").LocalAuthError(), ErrUnknownProvider)
+}
