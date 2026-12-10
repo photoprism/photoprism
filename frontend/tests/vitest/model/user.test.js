@@ -508,6 +508,35 @@ describe("model/user", () => {
     });
   });
 
+  // keepsLogin and hasLogin make the "Web Login" switch show super admins as enabled and read-only.
+  describe("keepsLogin", () => {
+    it("returns true for a super admin, also with web login disabled", () => {
+      expect(new User({ ID: 2, Name: "alice", Role: "admin", SuperAdmin: true, CanLogin: false, AuthProvider: "local" }).keepsLogin()).toBe(true);
+    });
+    it("returns false for an admin who is not a super admin", () => {
+      expect(new User({ ID: 2, Name: "bob", Role: "admin", SuperAdmin: false, CanLogin: true, AuthProvider: "local" }).keepsLogin()).toBe(false);
+    });
+    it("returns false for a super admin with provider none", () => {
+      expect(new User({ ID: 2, Name: "alice", Role: "admin", SuperAdmin: true, CanLogin: true, AuthProvider: "none" }).keepsLogin()).toBe(false);
+    });
+    it("returns false where login cannot be enabled", () => {
+      expect(new User({ ID: 0, Name: "alice", Role: "admin", SuperAdmin: true, AuthProvider: "local" }).keepsLogin()).toBe(false);
+      expect(new User({ ID: 2, Name: "alice", Role: "visitor", SuperAdmin: true, AuthProvider: "local" }).keepsLogin()).toBe(false);
+    });
+  });
+  describe("hasLogin", () => {
+    it("follows the web login setting of other accounts", () => {
+      expect(new User({ ID: 2, Name: "bob", Role: "admin", CanLogin: true, AuthProvider: "local" }).hasLogin()).toBe(true);
+      expect(new User({ ID: 2, Name: "bob", Role: "admin", CanLogin: false, AuthProvider: "local" }).hasLogin()).toBe(false);
+    });
+    it("returns true for a super admin with web login disabled", () => {
+      expect(new User({ ID: 2, Name: "alice", Role: "admin", SuperAdmin: true, CanLogin: false, AuthProvider: "local" }).hasLogin()).toBe(true);
+    });
+    it("returns false for a super admin with provider none", () => {
+      expect(new User({ ID: 2, Name: "alice", Role: "admin", SuperAdmin: true, CanLogin: false, AuthProvider: "none" }).hasLogin()).toBe(false);
+    });
+  });
+
   // isCurrentUser drives the admin-UI self-lockout guards: the table login
   // toggle and the dialog role/auth/login fields lock for the signed-in user so
   // an operator cannot lock themselves out.

@@ -345,6 +345,17 @@ export class User extends RestModel {
     return !!this.Role && this.Role !== "visitor";
   }
 
+  // keepsLogin reports whether the account keeps web login whatever the switch says: super admins cannot be
+  // locked out where login can be enabled at all (canEnableLogin), e.g. not with provider "none".
+  keepsLogin() {
+    return !!this.SuperAdmin && this.canEnableLogin();
+  }
+
+  // hasLogin reports whether web login is enabled for the account, either by the switch or because it keeps it.
+  hasLogin() {
+    return !!this.CanLogin || this.keepsLogin();
+  }
+
   // canHavePassword reports whether a local password can be set and used for this account.
   // Requires login eligibility plus a local provider — remote accounts (LDAP) have their
   // credentials managed externally, so a local password would be inert.
