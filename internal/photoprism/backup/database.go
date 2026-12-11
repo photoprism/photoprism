@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/dustin/go-humanize"
 	"github.com/dustin/go-humanize/english"
 	"gorm.io/gorm"
 
@@ -41,8 +42,7 @@ func Database(backupPath, fileName string, toStdOut, force bool, retain int) (er
 	// Storage-gate the on-disk path only: when toStdOut is true the dump
 	// streams to stdout and does not consume the local storage volume, so an
 	// operator can still offload a backup over ssh or similar when the disk
-	// is full. Path validation and the InsufficientStorage check therefore
-	// run inside this branch only.
+	// is full. Path validation and the free space check run inside this branch only.
 	if !toStdOut {
 		if backupPath == "" {
 			backupPath = c.BackupDatabasePath()
@@ -79,16 +79,14 @@ func Database(backupPath, fileName string, toStdOut, force bool, retain int) (er
 			backupAction = "replacing"
 		}
 
-		// Refuse to write a new database dump if storage is over quota or critically low on free disk space.
-		if c.InsufficientStorage() {
-			return status.ErrInsufficientStorage
+		// Create the directory of the backup file if it does not exist.
+		if err = fs.MkdirAll(filepath.Dir(fileName)); err != nil {
+			return err
 		}
 
-		// Create backup path if not exists.
-		if dir := filepath.Dir(fileName); dir != "." {
-			if err = fs.MkdirAll(dir); err != nil {
-				return err
-			}
+		// Refuse to write a new database dump if its directory is low on free space. The files quota limits originals only.
+		if free, low, _ := c.StorageLowAt(filepath.Dir(fileName)); low {
+			return fmt.Errorf("%w (%s free)", status.ErrInsufficientStorage, humanize.Bytes(free))
 		}
 	}
 

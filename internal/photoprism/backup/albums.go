@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/dustin/go-humanize"
+
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
@@ -64,10 +66,10 @@ func Albums(backupPath string, force bool) (count int, err error) {
 			continue
 		}
 
-		// Stop writing new backups if storage is over quota or critically low on free disk space.
-		// The disk-free cache rate-limits this to one actual probe per CacheTTL.
-		if c.InsufficientStorage() {
-			err = status.ErrInsufficientStorage
+		// Stop writing new backups if the backup path is critically low on free disk space; the files quota limits
+		// originals only. The disk-free cache rate-limits this to one actual probe per CacheTTL.
+		if free, low, _ := c.StorageLowAt(backupPath); low {
+			err = fmt.Errorf("%w (%s free)", status.ErrInsufficientStorage, humanize.Bytes(free))
 			break
 		}
 

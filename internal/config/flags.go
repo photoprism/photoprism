@@ -269,7 +269,7 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.Float64Flag{
 			Name:    "storage-free",
-			Usage:   "minimum free storage in `PERCENT` required for indexing, importing, uploads, and on-demand thumbnails (1-99; -1 to disable)",
+			Usage:   "minimum free storage in `PERCENT` required for indexing, importing, uploads, on-demand thumbnails, and backups (1-99; -1 to disable)",
 			Value:   DefaultStorageFree,
 			EnvVars: EnvVars("STORAGE_FREE"),
 		}}, {

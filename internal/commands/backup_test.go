@@ -10,9 +10,12 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/photoprism/backup"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/fs/disk"
+	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
 // newBackupContext parses args against the backup command's own flags. The command is attached
@@ -105,6 +108,28 @@ func TestBackupCommand(t *testing.T) {
 
 		require.NoError(t, err)
 		assertDumpCreated(t, dir)
+	})
+	t.Run("BackupPathLow", func(t *testing.T) {
+		dir := t.TempDir()
+		for _, name := range []string{"2026-09-01_120000.sql", "2026-09-02_120000.sql", "2026-09-03_120000.sql", "2026-09-04_120000.sql"} {
+			require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte("good "+name), fs.ModeBackupFile))
+		}
+		prev := config.DisableStorageCheck.Load()
+		t.Cleanup(func() { config.DisableStorageCheck.Store(prev); disk.FlushFree() })
+		config.DisableStorageCheck.Store(false)
+		disk.FlushFree()
+		disk.SetFree(dir, 1*disk.MB, 1000*disk.MB)
+
+		_, err := RunWithTestContext(BackupCommand, []string{"backup", "-i", "--database-path", dir})
+
+		require.ErrorIs(t, err, status.ErrInsufficientStorage)
+		assert.Contains(t, err.Error(), "insufficient storage (1.0 MB free)")
+		var exitErr cli.ExitCoder
+		require.ErrorAs(t, err, &exitErr)
+		assert.Equal(t, 1, exitErr.ExitCode())
+		entries, readErr := os.ReadDir(dir)
+		require.NoError(t, readErr)
+		assert.Len(t, entries, 4)
 	})
 }
 
