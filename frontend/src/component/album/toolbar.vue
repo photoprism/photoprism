@@ -7,6 +7,8 @@
     :class="{ 'album-navigation--cover': !compact }"
     :style="toolbarStyle"
     accept-charset="UTF-8"
+    @pointerdown="onSearchPointerDown"
+    @focusin="onSearchFocusIn"
     @focusout="onSearchFocusOut"
     @submit.prevent="submitSearch"
   >
@@ -45,6 +47,7 @@
         flat
         autocorrect="off"
         autocapitalize="none"
+        enterkeyhint="search"
         :density="$vuetify.display.smAndDown ? 'compact' : 'comfortable'"
         class="input-search background-inherit elevation-0 album-search-field"
         @click:clear="clearSearch"
@@ -133,6 +136,9 @@ import PConfirmDialog from "component/confirm/dialog.vue";
 import PSortMenu from "component/sort/menu.vue";
 import PViewToggle from "component/view/toggle.vue";
 
+// searchScrollDistance is how far a touch must move outside the toolbar to count as scrolling, in pixels.
+const searchScrollDistance = 12;
+
 export default {
   name: "PAlbumToolbar",
   components: {
@@ -175,6 +181,7 @@ export default {
     const features = settings.features;
     return {
       searchOpen: false,
+      searchTouch: false,
       narrowBreadcrumb: false,
       searchText: this.filter.q || "",
       expanded: false,
@@ -263,9 +270,10 @@ export default {
     this.breadcrumbObserver.observe(this.$refs.toolbar.$el);
     this.measureBreadcrumb();
   },
-  // beforeUnmount disconnects the toolbar observer.
+  // beforeUnmount disconnects the toolbar observer and the scroll gesture listeners.
   beforeUnmount() {
     this.breadcrumbObserver?.disconnect();
+    this.unwatchSearchScroll();
   },
   methods: {
     // measureBreadcrumb chooses the back link layout by its available width.
@@ -281,25 +289,96 @@ export default {
       this.$nextTick(() => this.$refs.search?.focus());
     },
     // submitSearch commits the draft without disturbing the selected order.
+    // On touch devices, it also closes the keyboard so that the results scroll below a sticky toolbar.
     submitSearch() {
       this.updateQuery({ q: this.searchText || "" });
+      if (this.searchTouch) {
+        this.blurSearch();
+      }
+    },
+    // applySearchDraft submits the draft if it differs from the active query.
+    applySearchDraft() {
+      if ((this.searchText || "") !== (this.filter.q || "")) {
+        this.updateQuery({ q: this.searchText || "" });
+      }
+    },
+    // blurSearch removes the focus from the search field, which closes the on-screen keyboard.
+    blurSearch() {
+      this.$refs.search?.blur?.();
+    },
+    // onSearchPointerDown records whether the search controls are used by touch.
+    onSearchPointerDown(event) {
+      this.searchTouch = event.pointerType === "touch";
+    },
+    // onSearchFocusIn watches for scroll gestures while the field has focus on a touch device.
+    onSearchFocusIn(event) {
+      if (this.searchTouch && event.target.closest(".album-search-field")) {
+        this.watchSearchScroll();
+      }
+    },
+    // watchSearchScroll listens for touch gestures outside the toolbar.
+    watchSearchScroll() {
+      if (this.searchScrollWatched) {
+        return;
+      }
+      this.searchScrollWatched = true;
+      this.searchScrollStart = null;
+      document.addEventListener("touchstart", this.onSearchTouchStart, { capture: true, passive: true });
+      document.addEventListener("touchmove", this.onSearchTouchMove, { capture: true, passive: true });
+    },
+    // unwatchSearchScroll removes the touch gesture listeners.
+    unwatchSearchScroll() {
+      if (!this.searchScrollWatched) {
+        return;
+      }
+      this.searchScrollWatched = false;
+      this.searchScrollStart = null;
+      document.removeEventListener("touchstart", this.onSearchTouchStart, { capture: true });
+      document.removeEventListener("touchmove", this.onSearchTouchMove, { capture: true });
+    },
+    // onSearchTouchStart remembers where a touch outside the toolbar begins.
+    onSearchTouchStart(event) {
+      const touch = event.touches?.[0];
+      this.searchScrollStart = touch && !this.$el?.contains(event.target) ? { x: touch.clientX, y: touch.clientY } : null;
+    },
+    // onSearchTouchMove closes the keyboard once a touch outside the toolbar moves far enough to scroll.
+    // The toolbar sticks to the layout viewport, which an open keyboard lets scroll out of view.
+    onSearchTouchMove(event) {
+      const start = this.searchScrollStart;
+      const touch = event.touches?.[0];
+      if (!start || !touch) {
+        return;
+      }
+      if (Math.max(Math.abs(touch.clientX - start.x), Math.abs(touch.clientY - start.y)) > searchScrollDistance) {
+        this.searchScrollStart = null;
+        this.blurSearch();
+      }
     },
     // clearSearch removes the submitted query and keeps the field available.
     clearSearch() {
       this.searchText = "";
       this.updateQuery({ q: "" });
     },
-    // onSearchFocusOut dismisses the draft when focus leaves the search controls.
+    // onSearchFocusOut dismisses the draft when focus leaves the search controls, or applies it on touch devices,
+    // where closing the keyboard (e.g. with the iOS checkmark) moves the focus away.
     // The sort menu inside the field renders its list outside of it, so moving focus there keeps the field open,
     // as does the back button, which would otherwise disappear before it is clicked.
     onSearchFocusOut(event) {
       const field = event.target.closest(".album-search-field");
-      if (field && !field.contains(event.relatedTarget) && !event.relatedTarget?.closest?.(".p-sort-menu__list, .action-album-back")) {
+      if (!field || field.contains(event.relatedTarget)) {
+        return;
+      }
+      this.unwatchSearchScroll();
+      if (!event.relatedTarget?.closest?.(".p-sort-menu__list, .action-album-back")) {
+        if (this.searchTouch) {
+          this.applySearchDraft();
+        }
         this.closeSearch();
       }
     },
     // closeSearch restores the submitted query and closes the field when no query is active.
     closeSearch() {
+      this.unwatchSearchScroll();
       this.searchText = this.filter.q || "";
       this.searchOpen = this.canSearch && !!this.filter.q;
     },

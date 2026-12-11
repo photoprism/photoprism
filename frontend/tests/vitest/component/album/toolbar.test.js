@@ -22,7 +22,7 @@ function mountToolbar(role = "admin", q = "cat", order = "newest", query = { q: 
       VTextField: {
         name: "VTextField",
         props: ["variant", "rounded", "color", "bgColor"],
-        methods: { focus() {} },
+        methods: { focus() {}, blur() {} },
         template: '<div><slot name="append-inner" /></div>',
       },
     }, mocks: {
@@ -118,6 +118,80 @@ describe("album toolbar controls", () => {
     expect(wrapper.find(".action-album-search").exists()).toBe(true);
     expect(wrapper.vm.searchText).toBe("");
     expect(updateQuery).not.toHaveBeenCalled();
+  });
+  it("applies an unsubmitted search when the keyboard closes on a touch device", async () => {
+    const { updateQuery } = mountToolbar();
+    await wrapper.setProps({ filter: { q: "" } });
+    await wrapper.setData({ searchOpen: true, searchText: "zebra" });
+    wrapper.vm.onSearchPointerDown({ pointerType: "touch" });
+    await wrapper.find(".album-search-field").trigger("focusout");
+    expect(updateQuery).toHaveBeenCalledWith({ q: "zebra" });
+  });
+  it("discards an unsubmitted search when a mouse user leaves the field", async () => {
+    const { updateQuery } = mountToolbar();
+    await wrapper.setProps({ filter: { q: "" } });
+    await wrapper.setData({ searchOpen: true, searchText: "zebra" });
+    wrapper.vm.onSearchPointerDown({ pointerType: "mouse" });
+    await wrapper.find(".album-search-field").trigger("focusout");
+    expect(updateQuery).not.toHaveBeenCalled();
+    expect(wrapper.vm.searchText).toBe("");
+  });
+  it("keeps the active query when the keyboard closes without changes", async () => {
+    const { updateQuery } = mountToolbar();
+    wrapper.vm.onSearchPointerDown({ pointerType: "touch" });
+    await wrapper.find(".album-search-field").trigger("focusout");
+    expect(updateQuery).not.toHaveBeenCalled();
+    expect(wrapper.vm.searchOpen).toBe(true);
+  });
+  it.each([
+    ["touch", 1],
+    ["mouse", 0],
+  ])("closes the keyboard after a %s user submits a search", (pointerType, blurs) => {
+    const { updateQuery } = mountToolbar();
+    const blur = vi.spyOn(wrapper.vm.$refs.search, "blur");
+    wrapper.vm.onSearchPointerDown({ pointerType });
+    wrapper.vm.searchText = "zebra";
+    wrapper.vm.submitSearch();
+    expect(updateQuery).toHaveBeenLastCalledWith({ q: "zebra" });
+    expect(blur).toHaveBeenCalledTimes(blurs);
+  });
+  it("offers a search key on the on-screen keyboard", () => {
+    mountToolbar();
+    expect(wrapper.find(".album-search-field").attributes("enterkeyhint")).toBe("search");
+  });
+  it("closes the keyboard when a touch outside the toolbar scrolls the page", () => {
+    mountToolbar();
+    const blur = vi.spyOn(wrapper.vm.$refs.search, "blur");
+    const add = vi.spyOn(document, "addEventListener");
+    const field = wrapper.find(".album-search-field").element;
+    wrapper.vm.onSearchPointerDown({ pointerType: "touch" });
+    wrapper.vm.onSearchFocusIn({ target: field });
+    expect(add).toHaveBeenCalledWith("touchmove", wrapper.vm.onSearchTouchMove, { capture: true, passive: true });
+    wrapper.vm.onSearchTouchStart({ target: document.body, touches: [{ clientX: 100, clientY: 400 }] });
+    wrapper.vm.onSearchTouchMove({ touches: [{ clientX: 100, clientY: 390 }] });
+    expect(blur).not.toHaveBeenCalled();
+    wrapper.vm.onSearchTouchMove({ touches: [{ clientX: 100, clientY: 380 }] });
+    expect(blur).toHaveBeenCalledTimes(1);
+  });
+  it("keeps the keyboard open for touches inside the toolbar and after focus leaves the field", () => {
+    mountToolbar();
+    const blur = vi.spyOn(wrapper.vm.$refs.search, "blur");
+    const remove = vi.spyOn(document, "removeEventListener");
+    const field = wrapper.find(".album-search-field").element;
+    wrapper.vm.onSearchPointerDown({ pointerType: "touch" });
+    wrapper.vm.onSearchFocusIn({ target: field });
+    wrapper.vm.onSearchTouchStart({ target: field, touches: [{ clientX: 100, clientY: 20 }] });
+    wrapper.vm.onSearchTouchMove({ touches: [{ clientX: 100, clientY: 200 }] });
+    expect(blur).not.toHaveBeenCalled();
+    wrapper.vm.onSearchFocusOut({ target: field, relatedTarget: document.body });
+    expect(remove).toHaveBeenCalledWith("touchmove", wrapper.vm.onSearchTouchMove, { capture: true });
+  });
+  it("ignores scroll gestures while a mouse user types", () => {
+    mountToolbar();
+    const add = vi.spyOn(document, "addEventListener");
+    wrapper.vm.onSearchPointerDown({ pointerType: "mouse" });
+    wrapper.vm.onSearchFocusIn({ target: wrapper.find(".album-search-field").element });
+    expect(add).not.toHaveBeenCalledWith("touchmove", expect.anything(), expect.anything());
   });
   it("shows a back button next to the open search field", async () => {
     mountToolbar();
