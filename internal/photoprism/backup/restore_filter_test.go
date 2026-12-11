@@ -211,14 +211,18 @@ func sqliteDropped(dump string) string {
 	return strings.Replace(dump, "CREATE TABLE t(", "DROP TABLE IF EXISTS t;\nCREATE TABLE t(", 1)
 }
 
-// filterSqliteDump returns what restoreReader passes on for a SQLite dump.
+// filterSqliteDump returns what restoreReader passes on for a SQLite dump, without the sentinel, which it checks
+// is appended.
 func filterSqliteDump(t *testing.T, r io.Reader) string {
 	t.Helper()
 
 	out, err := io.ReadAll(restoreReader(dsn.DriverSQLite3, r))
 	require.NoError(t, err)
 
-	return string(out)
+	result, found := strings.CutSuffix(string(out), string(sqliteSentinel))
+	require.True(t, found, "sentinel missing")
+
+	return result
 }
 
 func TestSqliteSequenceReader(t *testing.T) {
@@ -233,7 +237,7 @@ func TestSqliteSequenceReader(t *testing.T) {
 	t.Run("OneByteReads", func(t *testing.T) {
 		out, err := io.ReadAll(iotest.OneByteReader(restoreReader(dsn.DriverSQLite3, iotest.OneByteReader(strings.NewReader(sqliteDump(seq, "\n"))))))
 		require.NoError(t, err)
-		assert.Equal(t, sqliteDropped(sqliteDump("", "\n")), string(out))
+		assert.Equal(t, sqliteDropped(sqliteDump("", "\n"))+string(sqliteSentinel), string(out))
 	})
 	t.Run("NoLine", func(t *testing.T) {
 		dump := sqliteDump("", "\n")

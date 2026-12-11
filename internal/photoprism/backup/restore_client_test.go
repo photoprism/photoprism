@@ -284,7 +284,7 @@ func TestPreparedRestore_Run(t *testing.T) {
 		}
 	})
 	t.Run("Sqlite", func(t *testing.T) {
-		assert.Equal(t, dump, received(t, dsn.DriverSQLite3))
+		assert.Equal(t, dump+string(sqliteSentinel), received(t, dsn.DriverSQLite3))
 	})
 	t.Run("SqliteSequenceTable", func(t *testing.T) {
 		out := filepath.Join(t.TempDir(), "stdin")
@@ -292,7 +292,30 @@ func TestPreparedRestore_Run(t *testing.T) {
 		require.NoError(t, restore.run(strings.NewReader(sqliteDump(string(sqliteSequenceTable), "\n"))))
 		data, err := os.ReadFile(out) //nolint:gosec // G304: test-owned path
 		require.NoError(t, err)
-		assert.Equal(t, sqliteDropped(sqliteDump("", "\n")), string(data))
+		assert.Equal(t, sqliteDropped(sqliteDump("", "\n"))+string(sqliteSentinel), string(data))
+	})
+	t.Run("SqliteSentinel", func(t *testing.T) {
+		// The input "SELECT 1;\n" puts the sentinel's BEGIN on line 4.
+		stub := func(stderr string) preparedRestore {
+			return preparedRestore{cmd: exec.Command("sh", "-c", `cat >/dev/null; printf "$0" >&2; exit 1`, stderr), driver: dsn.DriverSQLite3} //nolint:gosec // G204: test command
+		}
+		sentinelErr := "Error near line 4: cannot start a transaction within a transaction\n"
+
+		t.Run("Only", func(t *testing.T) {
+			assert.ErrorIs(t, stub(sentinelErr).run(strings.NewReader("SELECT 1;\n")), errBackupIncomplete)
+		})
+		t.Run("AfterOtherError", func(t *testing.T) {
+			err := stub("Error near line 1: database is locked\n" + sentinelErr).run(strings.NewReader("SELECT 1;\n"))
+			require.Error(t, err)
+			assert.NotErrorIs(t, err, errBackupIncomplete)
+			assert.Contains(t, err.Error(), "database is locked")
+		})
+		t.Run("AfterManyLines", func(t *testing.T) {
+			err := stub(strings.Repeat("Parse error near line 1: x\n", 6) + sentinelErr).run(strings.NewReader("SELECT 1;\n"))
+			require.Error(t, err)
+			assert.NotErrorIs(t, err, errBackupIncomplete)
+			assert.Contains(t, err.Error(), "Parse error near line 1: x")
+		})
 	})
 	t.Run("Failed", func(t *testing.T) {
 		restore := preparedRestore{cmd: exec.Command("sh", "-c", "cat >/dev/null; echo 'ERROR 2002 (HY000): x' >&2; exit 1"), driver: dsn.DriverMySQL}

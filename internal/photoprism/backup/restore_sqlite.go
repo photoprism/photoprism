@@ -3,6 +3,11 @@ package backup
 import (
 	"bufio"
 	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"strings"
+	"sync/atomic"
 )
 
 var (
@@ -12,17 +17,27 @@ var (
 	sqliteIfNotExists = []byte("IF NOT EXISTS ")
 	// sqliteDropTable starts the statement sqliteTableReader inserts before a table is created.
 	sqliteDropTable = []byte("DROP TABLE IF EXISTS ")
+	// sqliteSentinel follows a SQLite dump, ending any statement it left open, so that an open transaction fails the restore.
+	sqliteSentinel = []byte("\n;\nBEGIN;\n")
+	// sqliteCommentEnd precedes sqliteSentinel when the dump ends within a block comment.
+	sqliteCommentEnd = []byte("*/")
+	// errBackupIncomplete is returned for a dump that ended before it was complete.
+	errBackupIncomplete = errors.New("backup ended before it was complete")
 )
 
 // sqliteTableReader passes a SQLite dump on unchanged, except that each statement creating a table is preceded
 // by one dropping that table if it exists, so a restore replaces the tables in the dump and leaves others as
-// they are. Statements are found with sqlScanner, so text in quotes or comments that looks like one is passed on.
+// they are. Statements are found with sqlScanner, so text in quotes or comments that looks like one is passed on,
+// and lines the client handles itself (# comments, dot-commands) are not scanned. The dump is followed by sqliteSentinel.
 type sqliteTableReader struct {
-	r       *bufio.Reader
-	scan    sqlScanner
-	pending []byte
-	err     error
-	partial bool
+	r         *bufio.Reader
+	scan      sqlScanner
+	pending   []byte
+	err       error
+	partial   bool
+	shellLine bool
+	lines     int
+	sentinel  atomic.Int64 // The line number of sqliteSentinel's BEGIN, or 0 if it was not appended.
 }
 
 // newSqliteTableReader returns a sqliteTableReader that reads the dump from r.
@@ -45,11 +60,32 @@ func (s *sqliteTableReader) Read(p []byte) (int, error) {
 				drop := make([]byte, 0, len(sqliteDropTable)+len(name)+2+len(line))
 				drop = append(append(append(drop, sqliteDropTable...), name...), ";\n"...)
 				line = append(drop, line...)
+			} else if len(line) > 0 && (line[0] == '#' || line[0] == '.') {
+				s.shellLine = true
 			}
 		}
 
-		s.scan.scan(line)
+		if !s.shellLine {
+			s.scan.scan(line)
+		}
+
 		s.partial = err == bufio.ErrBufferFull
+		s.shellLine = s.shellLine && s.partial
+		s.lines += bytes.Count(line, []byte("\n"))
+
+		if err == io.EOF {
+			end := append([]byte(nil), line...)
+
+			if s.scan.comment == '*' {
+				end = append(end, sqliteCommentEnd...)
+			}
+
+			// BEGIN follows the two line breaks of sqliteSentinel that precede it.
+			end = append(end, sqliteSentinel...)
+			s.sentinel.Store(int64(s.lines + 3))
+			line = end
+		}
+
 		s.pending = line
 
 		if err != nil && err != bufio.ErrBufferFull {
@@ -61,6 +97,21 @@ func (s *sqliteTableReader) Read(p []byte) (int, error) {
 	s.pending = s.pending[n:]
 
 	return n, nil
+}
+
+// endedInTransaction reports whether err is only the error of sqliteSentinel, i.e. the dump left a transaction
+// open and nothing else failed; client errors are joined with "; ", so one with another error is not.
+func (s *sqliteTableReader) endedInTransaction(err error) bool {
+	line := s.sentinel.Load()
+
+	if err == nil || line <= 0 {
+		return false
+	}
+
+	msg := err.Error()
+
+	return !strings.Contains(msg, "; ") &&
+		strings.Contains(msg, fmt.Sprintf("line %d: cannot start a transaction within a transaction", line))
 }
 
 // sqliteCreatedTable returns the table name, as written, of a line that starts a statement creating a table, or nil

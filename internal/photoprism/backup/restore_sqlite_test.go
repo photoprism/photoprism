@@ -2,11 +2,13 @@ package backup
 
 import (
 	"bufio"
+	"errors"
 	"io"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -15,14 +17,18 @@ import (
 	"github.com/photoprism/photoprism/pkg/dsn"
 )
 
-// readSqliteTables returns dump as read through a sqliteTableReader with a buffer of size bytes.
+// readSqliteTables returns dump as read through a sqliteTableReader with a buffer of size bytes, without the
+// sentinel, which it checks is appended.
 func readSqliteTables(t *testing.T, dump string, size int) string {
 	t.Helper()
 
 	out, err := io.ReadAll(newSqliteTableReader(bufio.NewReaderSize(strings.NewReader(dump), size)))
 	require.NoError(t, err)
 
-	return string(out)
+	result, found := strings.CutSuffix(string(out), string(sqliteSentinel))
+	require.True(t, found, "sentinel missing")
+
+	return result
 }
 
 func TestSqliteTableReader(t *testing.T) {
@@ -84,6 +90,100 @@ func TestSqliteTableReader(t *testing.T) {
 		dump := "PRAGMA foreign_keys=OFF;\nBEGIN TRANSACTION;\nINSERT INTO t VALUES(1,'x');\nCREATE INDEX i ON t(v);\nCOMMIT;\n"
 
 		assert.Equal(t, dump, readSqliteTables(t, dump, 16))
+	})
+}
+
+func TestSqliteTableReader_Sentinel(t *testing.T) {
+	read := func(dump string) (*sqliteTableReader, string, error) {
+		r := newSqliteTableReader(bufio.NewReaderSize(strings.NewReader(dump), 16))
+		out, err := io.ReadAll(r)
+		return r, string(out), err
+	}
+
+	t.Run("LineNumber", func(t *testing.T) {
+		for dump, line := range map[string]int64{
+			"":                                3,
+			"SELECT 1;":                       3,
+			"SELECT 1;\n":                     4,
+			"SELECT 1;\r\nSELECT 2;\r\n":      5,
+			"CREATE TABLE t(a);\nSELECT 1;\n": 6,
+			strings.Repeat("x", 40) + "\n;\n": 5,
+			"SELECT 1; /* open":               3,
+		} {
+			r, out, err := read(dump)
+			require.NoError(t, err, "%q", dump)
+			assert.Equal(t, line, r.sentinel.Load(), "%q", dump)
+			assert.Equal(t, "BEGIN;", strings.Split(out, "\n")[line-1], "%q", dump)
+		}
+	})
+	t.Run("EndsInLineComment", func(t *testing.T) {
+		_, out, err := read("COMMIT;\n-- end")
+		require.NoError(t, err)
+		assert.Equal(t, "COMMIT;\n-- end"+string(sqliteSentinel), out)
+	})
+	t.Run("EndsWithinStatement", func(t *testing.T) {
+		for _, dump := range []string{
+			"BEGIN TRANSACTION;\nINSERT INTO t VALUES(1",
+			"BEGIN TRANSACTION;\nINSERT INTO t VALUES('a;\n",
+			"CREATE TABLE [a",
+			"COMMIT",
+		} {
+			_, out, err := read(dump)
+			require.NoError(t, err, "%q", dump)
+			assert.Equal(t, dump+string(sqliteSentinel), out, "%q", dump)
+		}
+	})
+	t.Run("EndsWithinBlockComment", func(t *testing.T) {
+		_, out, err := read("BEGIN TRANSACTION;\n/* ;")
+		require.NoError(t, err)
+		assert.Equal(t, "BEGIN TRANSACTION;\n/* ;*/"+string(sqliteSentinel), out)
+	})
+	t.Run("ShellLines", func(t *testing.T) {
+		for _, line := range []string{"# it's a comment", ".print it's", "#" + strings.Repeat("'", 40)} {
+			dump := line + "\nCREATE TABLE t(a);\n"
+			_, out, err := read(dump)
+			require.NoError(t, err)
+			assert.Equal(t, line+"\nDROP TABLE IF EXISTS t;\nCREATE TABLE t(a);\n"+string(sqliteSentinel), out, "%q", line)
+		}
+	})
+	t.Run("DotInStatement", func(t *testing.T) {
+		_, out, err := read("INSERT INTO t VALUES(1,\n.5, 'it''s');\nCREATE TABLE u(a);\n")
+		require.NoError(t, err)
+		assert.Contains(t, out, "\nDROP TABLE IF EXISTS u;\nCREATE TABLE u(a);\n")
+	})
+	t.Run("ReadError", func(t *testing.T) {
+		r := newSqliteTableReader(bufio.NewReaderSize(io.MultiReader(strings.NewReader("SELECT 1;\n"), iotest.ErrReader(io.ErrUnexpectedEOF)), 16))
+		out, err := io.ReadAll(r)
+		assert.ErrorIs(t, err, io.ErrUnexpectedEOF)
+		assert.Equal(t, "SELECT 1;\n", string(out))
+		assert.Zero(t, r.sentinel.Load())
+	})
+}
+
+func TestSqliteTableReader_EndedInTransaction(t *testing.T) {
+	r := newSqliteTableReader(bufio.NewReader(strings.NewReader("SELECT 1;\n")))
+	_, err := io.ReadAll(r)
+	require.NoError(t, err)
+	require.Equal(t, int64(4), r.sentinel.Load())
+
+	t.Run("Sentinel", func(t *testing.T) {
+		assert.True(t, r.endedInTransaction(errors.New("Error near line 4: cannot start a transaction within a transaction")))
+		assert.True(t, r.endedInTransaction(errors.New("Error: near line 4: cannot start a transaction within a transaction")))
+	})
+	t.Run("OtherLine", func(t *testing.T) {
+		assert.False(t, r.endedInTransaction(errors.New("Error near line 3: cannot start a transaction within a transaction")))
+		assert.False(t, r.endedInTransaction(errors.New("Error near line 44: cannot start a transaction within a transaction")))
+	})
+	t.Run("OtherError", func(t *testing.T) {
+		assert.False(t, r.endedInTransaction(errors.New("Error near line 4: no such table: t")))
+		assert.False(t, r.endedInTransaction(nil))
+	})
+	t.Run("WithOtherError", func(t *testing.T) {
+		assert.False(t, r.endedInTransaction(errors.New("Error near line 1: database is locked; Error near line 4: cannot start a transaction within a transaction")))
+	})
+	t.Run("NoSentinel", func(t *testing.T) {
+		empty := newSqliteTableReader(bufio.NewReader(strings.NewReader("")))
+		assert.False(t, empty.endedInTransaction(errors.New("Error near line 0: cannot start a transaction within a transaction")))
 	})
 }
 
@@ -207,13 +307,9 @@ func TestSqliteTableReader_Restore(t *testing.T) {
 		return string(out)
 	}
 
-	restore := func(t *testing.T, dbFile, dump string) {
+	restore := func(t *testing.T, dbFile, dump string) error {
 		t.Helper()
-		cmd := sqliteRestoreCmd(bin, dbFile)
-		cmd.Stdin = restoreReader(dsn.DriverSQLite3, strings.NewReader(dump))
-		out, err := cmd.CombinedOutput()
-		require.NoError(t, err, string(out))
-		assert.Empty(t, string(out))
+		return preparedRestore{cmd: sqliteRestoreCmd(bin, dbFile), driver: dsn.DriverSQLite3}.run(strings.NewReader(dump))
 	}
 
 	dir := t.TempDir()
@@ -226,13 +322,14 @@ func TestSqliteTableReader_Restore(t *testing.T) {
 
 	t.Run("EmptyAndPopulated", func(t *testing.T) {
 		emptyFile := filepath.Join(dir, "empty.db")
-		restore(t, emptyFile, dump)
+		require.NoError(t, restore(t, emptyFile, dump))
+		assert.NoFileExists(t, emptyFile+"-journal")
 
 		populatedFile := filepath.Join(dir, "populated.db")
-		restore(t, populatedFile, dump)
+		require.NoError(t, restore(t, populatedFile, dump))
 		sqlite(t, populatedFile, "UPDATE users SET name = 'changed'; INSERT INTO photos(title) VALUES('c');"+
 			"CREATE TABLE keep (id integer); INSERT INTO keep VALUES(7);")
-		restore(t, populatedFile, dump)
+		require.NoError(t, restore(t, populatedFile, dump))
 
 		assert.Equal(t, dump, sqlite(t, emptyFile, ".dump"))
 		assert.Equal(t, "1|admin\n", sqlite(t, populatedFile, "SELECT * FROM users;"))
@@ -240,16 +337,62 @@ func TestSqliteTableReader_Restore(t *testing.T) {
 		assert.Equal(t, "photos|2\n", sqlite(t, populatedFile, "SELECT * FROM sqlite_sequence;"))
 		assert.Equal(t, "7\n", sqlite(t, populatedFile, "SELECT * FROM keep;"))
 	})
-	t.Run("CutBeforeCommit", func(t *testing.T) {
+	t.Run("Cut", func(t *testing.T) {
 		dbFile := filepath.Join(dir, "cut.db")
-		restore(t, dbFile, dump)
+		require.NoError(t, restore(t, dbFile, dump))
 		sqlite(t, dbFile, "UPDATE users SET name = 'kept';")
 
-		cut, _, found := strings.Cut(dump, "COMMIT;")
+		beforeCommit, _, found := strings.Cut(dump, "COMMIT;")
 		require.True(t, found)
-		restore(t, dbFile, cut)
+		withinStatement, _, found := strings.Cut(dump, "'admin'")
+		require.True(t, found)
 
-		assert.Equal(t, "1|kept\n", sqlite(t, dbFile, "SELECT * FROM users;"))
-		assert.Equal(t, "1|a\n2|b\n", sqlite(t, dbFile, "SELECT * FROM photos ORDER BY id;"))
+		// A cut between statements fails at the sentinel, one within a statement with the client's error.
+		withinComment := beforeCommit + "/* cut"
+
+		for _, cut := range []string{beforeCommit, strings.TrimSuffix(beforeCommit, "\n"), withinStatement, withinComment} {
+			err := restore(t, dbFile, cut)
+
+			if cut == withinStatement {
+				require.Error(t, err)
+				assert.NotErrorIs(t, err, errBackupIncomplete)
+			} else {
+				require.ErrorIs(t, err, errBackupIncomplete, "%q", cut[len(cut)-20:])
+			}
+
+			assert.Equal(t, "1|kept\n", sqlite(t, dbFile, "SELECT * FROM users;"))
+			assert.Equal(t, "1|a\n2|b\n", sqlite(t, dbFile, "SELECT * FROM photos ORDER BY id;"))
+		}
+	})
+	t.Run("CutCrLf", func(t *testing.T) {
+		dbFile := filepath.Join(dir, "cut-crlf.db")
+		require.NoError(t, restore(t, dbFile, dump))
+
+		crlf := strings.ReplaceAll(dump, "\n", "\r\n")
+		cut, _, found := strings.Cut(crlf, "COMMIT;")
+		require.True(t, found)
+
+		require.ErrorIs(t, restore(t, dbFile, cut), errBackupIncomplete)
+		require.NoError(t, restore(t, dbFile, crlf))
+	})
+	t.Run("CompleteWithTrailingLines", func(t *testing.T) {
+		dbFile := filepath.Join(dir, "trailing.db")
+		require.NoError(t, restore(t, dbFile, dump))
+		complete, _, found := strings.Cut(dump, "COMMIT;")
+		require.True(t, found)
+
+		for _, end := range []string{"COMMIT;\n# end", "COMMIT;\n.print done\n", "COMMIT\nGO\n", "COMMIT;\n/* end", "COMMIT"} {
+			sqlite(t, dbFile, "UPDATE users SET name = 'changed';")
+			require.NoError(t, restore(t, dbFile, complete+end), "%q", end)
+			assert.Equal(t, "1|admin\n", sqlite(t, dbFile, "SELECT * FROM users;"), "%q", end)
+		}
+	})
+	t.Run("CompleteWithoutCommit", func(t *testing.T) {
+		dbFile := filepath.Join(dir, "autocommit.db")
+
+		require.NoError(t, restore(t, dbFile, "CREATE TABLE a (id integer);\nINSERT INTO a VALUES(1);"))
+		assert.Equal(t, "1\n", sqlite(t, dbFile, "SELECT * FROM a;"))
+		assert.Equal(t, "ok\n", sqlite(t, dbFile, "PRAGMA quick_check;"))
+		assert.NoFileExists(t, dbFile+"-journal")
 	})
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/migrate"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -339,6 +340,42 @@ func TestDatabaseRestoreCommand(t *testing.T) {
 		require.NoError(t, err)
 
 		check()
+	})
+	t.Run("CutDump", func(t *testing.T) {
+		if get.Config().DatabaseDriver() != dsn.DriverSQLite3 {
+			t.Skip("skipping test because only a SQLite dump is restored in one transaction")
+		}
+
+		fileName := filepath.Join(t.TempDir(), "index.sql")
+		_, err := RunWithTestContext(DatabaseBackupCommand, []string{"backup", fileName})
+		require.NoError(t, err)
+
+		data, err := os.ReadFile(fileName) //nolint:gosec // G304: test-owned path
+		require.NoError(t, err)
+		end := bytes.LastIndex(data, []byte("COMMIT;"))
+		require.Positive(t, end)
+		require.NoError(t, os.WriteFile(fileName, data[:end], fs.ModeBackupFile)) //nolint:gosec // G703: test-owned path
+		gzipDump(t, fileName, fileName+".gz")
+		require.NoError(t, os.WriteFile(fileName, data[:end], fs.ModeBackupFile)) //nolint:gosec // G703: test-owned path
+
+		var photo entity.Photo
+		require.NoError(t, entity.UnscopedDb().Where("photo_uid = ?", restoreTestPhoto).Take(&photo).Error)
+		t.Cleanup(func() {
+			entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", restoreTestPhoto).UpdateColumn("photo_title", photo.PhotoTitle)
+		})
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", restoreTestPhoto).
+			UpdateColumn("photo_title", "Changed After Backup").Error)
+
+		for _, name := range []string{fileName, fileName + ".gz"} {
+			_, err = RunWithTestContext(DatabaseRestoreCommand, []string{"restore", "--force", name})
+			require.Error(t, err, name)
+			assert.Equal(t, 1, ExitCode(err), name)
+			assert.Contains(t, err.Error(), "backup ended before it was complete", name)
+
+			var restored entity.Photo
+			require.NoError(t, entity.UnscopedDb().Where("photo_uid = ?", restoreTestPhoto).Take(&restored).Error)
+			assert.Equal(t, "Changed After Backup", restored.PhotoTitle, name)
+		}
 	})
 	t.Run("CompressedNewest", func(t *testing.T) {
 		dir := t.TempDir()
