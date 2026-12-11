@@ -221,6 +221,11 @@ func TestMediaFile_GenerateThumbnails(t *testing.T) {
 
 		assert.FileExists(t, thumbFilename)
 		assert.NoError(t, m.GenerateThumbnails(thumbsPath, false))
+
+		// Cover thumbnails are rendered on request only.
+		covers, err := filepath.Glob(filepath.Join(filepath.Dir(thumbFilename), m.Hash()+"_*.webp"))
+		require.NoError(t, err)
+		assert.Empty(t, covers)
 	})
 	t.Run("AnimatedEarthJpg", func(t *testing.T) {
 		m, err := NewMediaFile("testdata/animated-earth.jpg")

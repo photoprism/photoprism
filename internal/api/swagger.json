@@ -2831,6 +2831,59 @@
             },
             "type": "object"
         },
+        "form.DeleteSelection": {
+            "properties": {
+                "albums": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "all": {
+                    "type": "boolean"
+                },
+                "files": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "labels": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "photos": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "places": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "state": {
+                    "description": "Optional: \"archived\" (default if missing or empty) or \"hidden\".",
+                    "enum": [
+                        "archived",
+                        "hidden"
+                    ],
+                    "example": "archived",
+                    "type": "string"
+                },
+                "subjects": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
         "form.Details": {
             "properties": {
                 "Artist": {
@@ -5691,28 +5744,13 @@
                         "type": "integer"
                     },
                     {
-                        "description": "sort order",
-                        "enum": [
-                            "favorites",
-                            "name",
-                            "name_reverse",
-                            "added",
-                            "edited",
-                            "newest",
-                            "oldest",
-                            "moment",
-                            "count",
-                            "place",
-                            "path",
-                            "category",
-                            "slug"
-                        ],
+                        "description": "sort order, optionally with an -asc or -desc suffix: favorites, name, added, edited, newest, oldest, moment, count, place, path, category, slug",
                         "in": "query",
                         "name": "order",
                         "type": "string"
                     },
                     {
-                        "description": "reverses the sort order",
+                        "description": "reverses a sort order without a direction suffix",
                         "in": "query",
                         "name": "reverse",
                         "type": "boolean"
@@ -6786,7 +6824,7 @@
         },
         "/api/v1/albums/{uid}/t/{token}/{size}": {
             "get": {
-                "description": "Returns a generic placeholder icon when a cover file is assigned to the album; request the picture from /api/v1/t/{hash}/{token}/{size} instead, using its hash. Covers are always served inline; use the download endpoints to obtain a file.",
+                "description": "Returns a generic placeholder icon when a cover file is assigned to the album; request the picture from /api/v1/t/{hash}/{token}/{size} instead, using its hash. Covers are always served inline; use the download endpoints to obtain a file. The cover size is a WebP image cropped to 3:1 for album headers, and its placeholders are a 3:1 SVG.",
                 "operationId": "AlbumCover",
                 "parameters": [
                     {
@@ -6812,7 +6850,8 @@
                             "right_224",
                             "tile_224",
                             "tile_500",
-                            "fit_720"
+                            "fit_720",
+                            "cover"
                         ],
                         "in": "path",
                         "name": "size",
@@ -6822,6 +6861,7 @@
                 ],
                 "produces": [
                     "image/jpeg",
+                    "image/webp",
                     "image/svg+xml"
                 ],
                 "responses": {
@@ -7125,7 +7165,7 @@
                         }
                     }
                 },
-                "summary": "moves multiple photos to the archive",
+                "summary": "moves multiple photos to the archive; hidden photos are skipped",
                 "tags": [
                     "Photos"
                 ]
@@ -7139,12 +7179,12 @@
                 "operationId": "BatchPhotosDelete",
                 "parameters": [
                     {
-                        "description": "All or Photo Selection",
+                        "description": "All or Photo Selection; optional state: archived (default if missing or empty) or hidden",
                         "in": "body",
                         "name": "photos",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/form.Selection"
+                            "$ref": "#/definitions/form.DeleteSelection"
                         }
                     }
                 ],
@@ -7195,7 +7235,7 @@
                         }
                     }
                 },
-                "summary": "permanently removes multiple or all photos from the archive",
+                "summary": "permanently removes selected archived photos, hidden photos with state \"hidden\" while archiving is disabled, or all archived photos",
                 "tags": [
                     "Photos"
                 ]
@@ -9424,18 +9464,13 @@
                         "type": "string"
                     },
                     {
-                        "description": "sort order",
-                        "enum": [
-                            "relevance",
-                            "slug",
-                            "count"
-                        ],
+                        "description": "sort order, optionally with an -asc or -desc suffix: relevance, slug, count",
                         "in": "query",
                         "name": "order",
                         "type": "string"
                     },
                     {
-                        "description": "reverses the sort order",
+                        "description": "reverses a sort order without a direction suffix",
                         "in": "query",
                         "name": "reverse",
                         "type": "boolean"
@@ -10966,30 +11001,13 @@
                         "type": "integer"
                     },
                     {
-                        "description": "sort order",
-                        "enum": [
-                            "name",
-                            "title",
-                            "added",
-                            "imported",
-                            "edited",
-                            "updated",
-                            "updated_at",
-                            "archived",
-                            "newest",
-                            "oldest",
-                            "size",
-                            "similar",
-                            "random",
-                            "duration",
-                            "relevance"
-                        ],
+                        "description": "sort order, optionally with an -asc or -desc suffix: name, title, added, imported, edited, updated, updated_at, archived, newest, oldest, size, similar, random, duration, relevance",
                         "in": "query",
                         "name": "order",
                         "type": "string"
                     },
                     {
-                        "description": "reverses the sort order, except for random",
+                        "description": "reverses a sort order without a direction suffix, except for random",
                         "in": "query",
                         "name": "reverse",
                         "type": "boolean"
@@ -11134,30 +11152,13 @@
                         "type": "integer"
                     },
                     {
-                        "description": "sort order",
-                        "enum": [
-                            "name",
-                            "title",
-                            "added",
-                            "imported",
-                            "edited",
-                            "updated",
-                            "updated_at",
-                            "archived",
-                            "newest",
-                            "oldest",
-                            "size",
-                            "similar",
-                            "random",
-                            "duration",
-                            "relevance"
-                        ],
+                        "description": "sort order, optionally with an -asc or -desc suffix: name, title, added, imported, edited, updated, updated_at, archived, newest, oldest, size, similar, random, duration, relevance",
                         "in": "query",
                         "name": "order",
                         "type": "string"
                     },
                     {
-                        "description": "reverses the sort order, except for random",
+                        "description": "reverses a sort order without a direction suffix, except for random",
                         "in": "query",
                         "name": "reverse",
                         "type": "boolean"
@@ -12987,6 +12988,12 @@
                             "$ref": "#/definitions/i18n.Response"
                         }
                     },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
                     "413": {
                         "description": "Request Entity Too Large",
                         "schema": {
@@ -13142,6 +13149,12 @@
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }
@@ -13782,7 +13795,8 @@
                             "folder",
                             "album",
                             "broken",
-                            "uncached"
+                            "uncached",
+                            "cover"
                         ],
                         "in": "path",
                         "name": "icon",
@@ -13833,7 +13847,7 @@
                         "type": "string"
                     },
                     {
-                        "description": "thumbnail size; sizes above the server limit are reduced",
+                        "description": "thumbnail size; sizes above the server limit are reduced; cover is a WebP image cropped to 3:1, and its placeholders are a 3:1 SVG",
                         "enum": [
                             "tile_50",
                             "tile_100",
@@ -13852,7 +13866,8 @@
                             "fit_4096",
                             "fit_5120",
                             "fit_7680",
-                            "fit_15360"
+                            "fit_15360",
+                            "cover"
                         ],
                         "in": "path",
                         "name": "size",
@@ -13880,6 +13895,7 @@
                 ],
                 "produces": [
                     "image/jpeg",
+                    " image/webp",
                     " image/svg+xml"
                 ],
                 "responses": {
@@ -15279,7 +15295,7 @@
                             "type": "string"
                         }
                     },
-                    "302": {
+                    "307": {
                         "description": "Redirect to the base site when the token is invalid",
                         "schema": {
                             "type": "string"
@@ -15321,7 +15337,7 @@
                             "type": "string"
                         }
                     },
-                    "302": {
+                    "307": {
                         "description": "Redirect to the base site when the token is invalid",
                         "schema": {
                             "type": "string"
@@ -15363,7 +15379,7 @@
                             "type": "file"
                         }
                     },
-                    "302": {
+                    "307": {
                         "description": "Redirect to the default preview page",
                         "schema": {
                             "type": "string"

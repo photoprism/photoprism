@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-06 13:09+0000\n"
+"PO-Revision-Date: 2026-12-10 16:23+0000\n"
 "Last-Translator: \n"
 "Language: be\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -47,7 +47,7 @@ msgstr "%{n} ГБ з %{q} ГБ выкарыстана"
 msgid "%{n} Selected"
 msgstr "%{n} выбрана"
 
-#: src/page/albums.vue:1129
+#: src/page/albums.vue:1128
 msgid "%{n} albums found"
 msgstr "%{n} альбомаў знойдзена"
 
@@ -55,7 +55,7 @@ msgstr "%{n} альбомаў знойдзена"
 msgid "%{n} folders found"
 msgstr "%{n} папак знойдзена"
 
-#: src/page/labels.vue:914
+#: src/page/labels.vue:913
 msgid "%{n} labels found"
 msgstr "%{n} метак знойдзена"
 
@@ -63,8 +63,8 @@ msgstr "%{n} метак знойдзена"
 msgid "%{n} people found"
 msgstr "Знойдзена %{n} чалавек"
 
-#: src/page/album/photos.vue:395 src/page/album/photos.vue:586
-#: src/page/photos.vue:528 src/page/photos.vue:746
+#: src/page/album/photos.vue:395 src/page/album/photos.vue:585
+#: src/page/photos.vue:527 src/page/photos.vue:744
 msgid "%{n} pictures found"
 msgstr "Знойдзена %{n} відарысаў"
 
@@ -88,18 +88,18 @@ msgstr "1 гадзіна"
 msgid "12 hours"
 msgstr "12 гадзін"
 
-#: src/component/user/edit/dialog.vue:303
-#: src/component/cluster/node/user-edit.vue:245
-#: src/component/user/edit/dialog.vue:326 src/page/settings/account.vue:175
-#: src/component/user/edit/dialog.vue:319
+#: src/component/user/edit/dialog.vue:304
+#: src/component/cluster/node/user-edit.vue:246
+#: src/component/user/edit/dialog.vue:327 src/page/settings/account.vue:175
+#: src/component/user/edit/dialog.vue:320
 #: src/component/settings/passcode.vue:18 src/page/settings/account.vue:159
 msgid "2-Factor Authentication"
 msgstr "2-фактарная аўтэнтыфікацыя"
 
-#: src/component/user/edit/dialog.vue:302
-#: src/component/cluster/node/user-edit.vue:244
-#: src/component/user/edit/dialog.vue:325
-#: src/component/user/edit/dialog.vue:318 src/options/auth.js:81
+#: src/component/user/edit/dialog.vue:303
+#: src/component/cluster/node/user-edit.vue:245
+#: src/component/user/edit/dialog.vue:326
+#: src/component/user/edit/dialog.vue:319 src/options/auth.js:81
 msgid "2FA"
 msgstr "2FA"
 
@@ -183,7 +183,8 @@ msgstr "Карціраванне груп уліковых запісаў"
 msgid "Account created"
 msgstr "Уліковы запіс створаны"
 
-#: src/component/user/remove/dialog.vue:63 src/component/service/remove.vue:74
+#: src/component/user/remove/dialog.vue:63
+#: src/component/user/remove/dialog.vue:69 src/component/service/remove.vue:74
 #: src/locales.js:490
 msgid "Account deleted"
 msgstr "Уліковы запіс выдалены"
@@ -192,7 +193,7 @@ msgstr "Уліковы запіс выдалены"
 msgid "Account not found"
 msgstr "Уліковы запіс не знойдзены"
 
-#: src/page/admin/users.vue:616 src/page/admin/users.vue:559
+#: src/page/admin/users.vue:625 src/page/admin/users.vue:568
 msgid "Account restored"
 msgstr "Уліковы запіс адноўлены"
 
@@ -397,11 +398,11 @@ msgstr "Рэзервовыя копіі альбомаў"
 msgid "Album contents cloned"
 msgstr "Змесціва альбома скапіявана"
 
-#: src/locales.js:477 src/page/albums.vue:1225
+#: src/locales.js:477 src/page/albums.vue:1224
 msgid "Album created"
 msgstr "Альбом створаны"
 
-#: src/page/album/photos.vue:687
+#: src/page/album/photos.vue:686
 msgid "Album deleted"
 msgstr "Альбом выдалены"
 
@@ -417,7 +418,7 @@ msgstr "Альбом захаваны"
 #: src/component/lightbox/sidebar.vue:286 src/component/navigation.vue:197
 #: src/component/navigation.vue:734 src/component/photo/batch-edit.vue:428
 #: src/component/photo/edit/info.vue:107 src/options/options.js:275
-#: src/page/settings/collections.vue:113 src/page/settings/general.vue:81
+#: src/page/settings/collections.vue:111 src/page/settings/general.vue:81
 msgid "Albums"
 msgstr "Альбомы"
 
@@ -490,17 +491,17 @@ msgstr "Дазволіць"
 msgid "Allow Page Zoom"
 msgstr "Дазволіць маштабаванне старонкі"
 
-#: src/page/settings/general.vue:321
-msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
-msgstr "Дазволіць канфігурацыю і выкарыстанне падлучаных праграм і сэрвісаў для дыстанцыйнай загрузкі і сінхранізацыі."
+#: src/page/settings/general.vue:306
+msgid "Allow creating and using share links, and enable sharing with connected services."
+msgstr "Дазволіць стварэнне і выкарыстанне спасылак для абмену, а таксама абмен з падключанымі сэрвісамі."
 
 #: src/page/settings/general.vue:276
-msgid "Allow editing of metadata such as title, description, date, and location."
-msgstr "Дазволіць рэдагаванне метададзеных, такіх як назва, апісанне, дата і месцазнаходжанне."
+msgid "Allow editing of picture details such as title, description, date, and location."
+msgstr "Дазволіць рэдагаванне звестак пра малюнак, такіх як назва, апісанне, дата і месцазнаходжанне."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
-msgstr "Дазволіць рэдагаваць метададзеныя, цэтлікі і альбомы некалькіх малюнкаў адначасова."
+msgstr "Дазволіць рэдагаваць метададзеныя, меткі і альбомы некалькіх малюнкаў адначасова."
 
 #: src/page/settings/general.vue:246
 msgid "Allow exporting pictures in different formats and sizes."
@@ -518,10 +519,6 @@ msgstr "Дазволіць выдаленне файлаў назаўсёды, �
 msgid "Allow users to archive photos and videos so they are hidden without being deleted."
 msgstr "Дазволіць карыстальнікам архіваваць фота і відэа, каб яны былі схаваныя, але не выдаленыя."
 
-#: src/page/settings/general.vue:306
-msgid "Allow users to create and share links, and enable sharing with connected services."
-msgstr "Дазволіць карыстальнікам ствараць і дзяліцца спасылкамі, а таксама ўключыць абмен з падлучанымі сэрвісамі."
-
 #: src/page/settings/general.vue:216
 msgid "Allow users to upload new photos and videos through the web interface."
 msgstr "Дазволіць карыстальнікам загружаць новыя фатаграфіі і відэа праз вэб-інтэрфейс."
@@ -530,7 +527,7 @@ msgstr "Дазволіць карыстальнікам загружаць но�
 msgid "Allow zooming with pinch gestures on mobile devices."
 msgstr "Дазволіць маштабаванне сціскальнымі жэстамі на мабільных прыладах."
 
-#: src/component/share/dialog.vue:106
+#: src/component/share/dialog.vue:107
 msgid "Alternatively, you can upload files directly to WebDAV servers like Nextcloud."
 msgstr "Акрамя таго, вы можаце запампаваць файлы непасрэдна на серверы WebDAV, такія як Nextcloud."
 
@@ -548,7 +545,7 @@ msgstr "Вышыня (м)"
 #: src/component/photo/edit/files.vue:194
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:113
-#: src/component/photo/view/cards.vue:230 src/component/photo/view/list.vue:82
+#: src/component/photo/view/cards.vue:231 src/component/photo/view/list.vue:82
 #: src/component/photo/view/mosaic.vue:68 src/options/options.js:381
 msgid "Animated"
 msgstr "Аніміраваныя"
@@ -576,7 +573,7 @@ msgstr "Прыкладанні"
 
 #: src/component/photo/clipboard.vue:36
 #: src/component/photo/edit/details.vue:396
-#: src/component/photo/view/cards.vue:177
+#: src/component/photo/view/cards.vue:178
 msgid "Approve"
 msgstr "Зацвердзіць"
 
@@ -596,7 +593,7 @@ msgid "Archive"
 msgstr "Архіў"
 
 #: src/component/lightbox.vue:1779 src/component/photo/clipboard.vue:108
-#: src/component/photo/view/cards.vue:165
+#: src/component/photo/view/cards.vue:166
 msgctxt "Verb"
 msgid "Archive"
 msgstr "Архіў"
@@ -661,7 +658,7 @@ msgstr "Аўдыё"
 
 #: src/model/logs.js:137
 msgid "Audit Log"
-msgstr "Аўдыё"
+msgstr "Журнал аўдыту"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
@@ -782,7 +779,7 @@ msgid "By using the software and services we provide, you agree to our terms of 
 msgstr "Выкарыстоўваючы праграмнае забеспячэнне і паслугі, якія мы прадстаўляем, вы згаджаецеся з нашымі ўмовамі абслугоўвання, палітыкай прыватнасці і кодэксам паводзін."
 
 #: src/app/routes.js:359 src/component/navigation.vue:396
-#: src/options/options.js:280 src/page/settings/collections.vue:173
+#: src/options/options.js:280 src/page/settings/collections.vue:155
 #: src/page/settings/general.vue:156
 msgid "Calendar"
 msgstr "Каляндар"
@@ -790,7 +787,7 @@ msgstr "Каляндар"
 #: src/component/lightbox/sidebar.vue:119
 #: src/component/meta/camera/dialog.vue:30
 #: src/component/photo/edit/details.vue:196 src/component/photo/toolbar.vue:179
-#: src/component/photo/view/cards.vue:204 src/component/photo/view/list.vue:40
+#: src/component/photo/view/cards.vue:205 src/component/photo/view/list.vue:40
 msgid "Camera"
 msgstr "Камера"
 
@@ -806,12 +803,12 @@ msgstr "Камера не знойдзена"
 msgid "Can't access your authenticator app or device?"
 msgstr "Не можаце атрымаць доступ да праграмы або прылады аўтэнтыфікатара?"
 
-#: src/page/album/photos.vue:403 src/page/photos.vue:536
+#: src/page/album/photos.vue:403 src/page/photos.vue:535
 msgid "Can't load more, limit reached"
 msgstr "Немагчыма загрузіць больш, дасягнуты ліміт"
 
 #: src/common/clipboard.js:103 src/common/clipboard.js:139
-#: src/page/albums.vue:1235 src/page/albums.vue:1251 src/page/labels.vue:615
+#: src/page/albums.vue:1234 src/page/albums.vue:1250 src/page/labels.vue:615
 #: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
 #: src/page/people/new.vue:454 src/page/people/recognized.vue:510
@@ -820,15 +817,15 @@ msgid "Can't select more items"
 msgstr "Немагчыма выбраць больш элементаў"
 
 #: src/component/session/remove/dialog.vue:19
-#: src/component/user/add/dialog.vue:209 src/component/user/edit/dialog.vue:314
+#: src/component/user/add/dialog.vue:209 src/component/user/edit/dialog.vue:315
 #: src/component/user/remove/dialog.vue:19
-#: src/component/cluster/node/user-edit.vue:253
-#: src/component/user/add/dialog.vue:216 src/component/user/edit/dialog.vue:344
+#: src/component/cluster/node/user-edit.vue:254
+#: src/component/user/add/dialog.vue:216 src/component/user/edit/dialog.vue:345
 #: src/page/connect.vue:39 src/component/client/add/dialog.vue:126
 #: src/component/client/edit/dialog.vue:205
-#: src/component/user/edit/dialog.vue:330 src/page/connect.vue:46
+#: src/component/user/edit/dialog.vue:331 src/page/connect.vue:46
 #: src/component/album/delete/dialog.vue:19
-#: src/component/album/edit/dialog.vue:86 src/component/confirm/dialog.vue:23
+#: src/component/album/edit/dialog.vue:77 src/component/confirm/dialog.vue:23
 #: src/component/file/delete/dialog.vue:19
 #: src/component/label/delete/dialog.vue:19
 #: src/component/label/edit/dialog.vue:43
@@ -859,7 +856,7 @@ msgstr "Немагчыма скапіраваць у буфер абмену"
 #: src/component/photo/batch-edit.vue:178
 #: src/component/photo/edit/details.vue:28
 #: src/component/photo/edit/details.vue:31
-#: src/component/photo/view/cards.vue:194
+#: src/component/photo/view/cards.vue:195
 msgid "Caption"
 msgstr "Надпіс"
 
@@ -898,42 +895,42 @@ msgid "Change private flag"
 msgstr "Змяніць прыватны тэг"
 
 #: src/component/user/add/dialog.vue:299 src/component/user/add/dialog.vue:304
-#: src/component/user/edit/dialog.vue:441
-#: src/component/user/edit/dialog.vue:446
+#: src/component/user/edit/dialog.vue:451
+#: src/component/user/edit/dialog.vue:456
 #: src/component/cluster/node/overview.vue:141
-#: src/component/cluster/node/user-edit.vue:362
-#: src/component/cluster/node/user-edit.vue:367
+#: src/component/cluster/node/user-edit.vue:374
+#: src/component/cluster/node/user-edit.vue:379
 #: src/component/user/add/dialog.vue:313 src/component/user/add/dialog.vue:318
-#: src/component/user/edit/dialog.vue:540
-#: src/component/user/edit/dialog.vue:545 src/page/settings/account.vue:564
-#: src/page/settings/account.vue:569 src/component/user/edit/dialog.vue:466
-#: src/component/user/edit/dialog.vue:471
-#: src/component/album/edit/dialog.vue:171
+#: src/component/user/edit/dialog.vue:550
+#: src/component/user/edit/dialog.vue:555 src/page/settings/account.vue:564
+#: src/page/settings/account.vue:569 src/component/user/edit/dialog.vue:476
+#: src/component/user/edit/dialog.vue:481
+#: src/component/album/edit/dialog.vue:166
 #: src/component/label/edit/dialog.vue:109
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
-#: src/component/photo/batch-edit.vue:1471
+#: src/component/photo/batch-edit.vue:1472
 #: src/component/photo/edit/details.vue:670 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
 msgstr "Не ўдалося захаваць змены"
 
-#: src/component/user/edit/dialog.vue:434
-#: src/component/user/edit/dialog.vue:535
+#: src/component/user/edit/dialog.vue:444
+#: src/component/user/edit/dialog.vue:550
 #: src/component/cluster/node/overview.vue:140
-#: src/component/cluster/node/user-edit.vue:355
-#: src/component/user/edit/dialog.vue:533
-#: src/component/user/edit/dialog.vue:619
+#: src/component/cluster/node/user-edit.vue:367
+#: src/component/user/edit/dialog.vue:543
+#: src/component/user/edit/dialog.vue:634
 #: src/component/client/edit/dialog.vue:457
-#: src/component/user/edit/dialog.vue:459
-#: src/component/album/edit/dialog.vue:177
+#: src/component/user/edit/dialog.vue:469
+#: src/component/album/edit/dialog.vue:172
 #: src/component/label/edit/dialog.vue:115 src/component/lightbox.vue:3278
-#: src/component/photo/batch-edit.vue:1503
+#: src/component/photo/batch-edit.vue:1504
 #: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
-#: src/component/share/dialog.vue:214 src/component/share/dialog.vue:233
-#: src/locales.js:476 src/page/albums.vue:1228 src/page/people/new.vue:814
+#: src/component/share/dialog.vue:222 src/component/share/dialog.vue:241
+#: src/locales.js:476 src/page/albums.vue:1227 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
-#: src/page/settings/collections.vue:247 src/page/settings/content.vue:313
+#: src/page/settings/collections.vue:231 src/page/settings/content.vue:313
 #: src/page/settings/general.vue:662
 msgid "Changes successfully saved"
 msgstr "Змены паспяхова захаваны"
@@ -964,9 +961,9 @@ msgstr "Прыбіраць"
 
 #: src/component/meta/location/input.vue:49
 #: src/component/meta/location/input.vue:67
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 msgid "Clear"
-msgstr "Выразны"
+msgstr "Ачысціць"
 
 #: src/locales.js:317
 msgid "Clear {0}"
@@ -985,13 +982,13 @@ msgstr "Кліенты"
 #: src/component/user/add/dialog.vue:18 src/component/user/edit/dialog.vue:25
 #: src/page/admin/sessions.vue:186 src/component/cluster/node/dialog.vue:15
 #: src/component/cluster/node/user-edit.vue:18
-#: src/component/cluster/node/user-edit.vue:253
-#: src/component/user/edit/dialog.vue:30 src/component/user/edit/dialog.vue:344
+#: src/component/cluster/node/user-edit.vue:254
+#: src/component/user/edit/dialog.vue:30 src/component/user/edit/dialog.vue:345
 #: src/page/admin/sessions.vue:226 src/component/client/add/dialog.vue:18
 #: src/component/client/edit/dialog.vue:19
 #: src/component/client/edit/dialog.vue:205
 #: src/component/client/edit/dialog.vue:219
-#: src/component/user/edit/dialog.vue:330
+#: src/component/user/edit/dialog.vue:331
 #: src/component/album/edit/dialog.vue:19
 #: src/component/label/edit/dialog.vue:20 src/component/lightbox.vue:580
 #: src/component/lightbox.vue:1582 src/component/lightbox.vue:1583
@@ -1010,7 +1007,7 @@ msgstr "Кліенты"
 #: src/component/settings/passcode.vue:67
 #: src/component/settings/passcode.vue:204
 #: src/component/settings/passcode.vue:219 src/component/settings/webdav.vue:74
-#: src/component/share/dialog.vue:114 src/component/update.vue:25
+#: src/component/share/dialog.vue:116 src/component/update.vue:25
 #: src/component/upload/dialog.vue:20 src/component/upload/dialog.vue:120
 #: src/locales.js:245 src/page/library/errors.vue:105
 msgid "Close"
@@ -1175,7 +1172,7 @@ msgstr "Злучэнне не ўсталявана, калі ласка, пас�
 msgid "Could not update person cover"
 msgstr "Не атрымалася абнавіць вокладку чалавека"
 
-#: src/component/photo/view/list.vue:188
+#: src/component/photo/view/list.vue:189
 msgid "Couldn't find anything."
 msgstr "Нічога не знайшоў."
 
@@ -1271,7 +1268,7 @@ msgstr "Журналы адладкі"
 #: src/page/admin/users.vue:448 src/page/admin/sessions.vue:371
 #: src/page/admin/users.vue:392 src/common/util.js:977
 #: src/component/photo/edit/info.vue:23 src/model/session.js:42
-#: src/model/user.js:396 src/options/auth.js:43 src/options/auth.js:44
+#: src/model/user.js:413 src/options/auth.js:43 src/options/auth.js:44
 #: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:270
 #: src/options/options.js:273 src/options/options.js:312
 #: src/options/options.js:396 src/options/themes.js:863
@@ -1412,7 +1409,7 @@ msgstr "Адключыць інтэрактыўныя карты свету і �
 msgid "Disable the Model Context Protocol (MCP) API endpoint for AI agent integrations."
 msgstr "Адключыце эндпойнт API пратакола кантэксту мадэлі (MCP) для інтэграцый штучных агентаў."
 
-#: src/component/photo/clipboard.vue:440
+#: src/component/photo/clipboard.vue:447
 msgid "Disabled"
 msgstr "Інвалід"
 
@@ -1482,7 +1479,7 @@ msgstr "Паказаць назвы малюнкаў у выніках пошу�
 
 #: src/common/util.js:959 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:115
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:70 src/model/thumb.js:247
 #: src/options/options.js:389
 msgid "Document"
@@ -1539,9 +1536,9 @@ msgstr "Спампоўка пачынаецца пасля транскадзі�
 #: src/component/album/clipboard.vue:203 src/component/album/toolbar.vue:234
 #: src/component/file/clipboard.vue:138 src/component/label/clipboard.vue:149
 #: src/component/lightbox.vue:3372 src/component/people/clipboard.vue:125
-#: src/component/photo/clipboard.vue:403 src/component/photo/clipboard.vue:421
+#: src/component/photo/clipboard.vue:410 src/component/photo/clipboard.vue:428
 #: src/component/photo/edit/files.vue:531
-#: src/component/photo/view/cards.vue:449 src/component/photo/view/list.vue:284
+#: src/component/photo/view/cards.vue:461 src/component/photo/view/list.vue:292
 #: src/page/library/browse.vue:237
 msgid "Downloading…"
 msgstr "Спампоўка…"
@@ -1609,7 +1606,7 @@ msgstr "Рэдагаваць кліента"
 msgid "Edit Photo"
 msgstr "Рэдагаваць фота"
 
-#: src/component/photo/batch-edit.vue:650
+#: src/component/photo/batch-edit.vue:651
 msgid "Edit Photos (%{n})"
 msgstr "Рэдагаваць фатаграфіі (%{n})"
 
@@ -1640,10 +1637,6 @@ msgstr "Уключыце рэжым адладкі, каб паказаць да
 #: src/page/settings/general.vue:231
 msgid "Enable downloading of original and sidecar files from the web interface."
 msgstr "Уключыць загрузку арыгінальных і дадатковых файлаў з вэб-інтэрфейсу."
-
-#: src/page/settings/general.vue:142
-msgid "Enable face recognition and the People view to easily find people you know."
-msgstr "Уключыце распазнаванне твараў і рэжым «Людзі», каб лёгка знаходзіць людзей, якіх вы ведаеце."
 
 #: src/page/settings/advanced.vue:47
 msgid "Enable new features that may be incomplete or unstable."
@@ -1742,7 +1735,7 @@ msgstr "Эксперыментальныя функцыі"
 #: src/page/admin/sessions.vue:205 src/page/admin/sessions.vue:301
 #: src/page/admin/sessions.vue:299 src/component/service/edit.vue:69
 #: src/component/settings/apps.vue:144 src/component/settings/apps.vue:302
-#: src/component/share/dialog.vue:177
+#: src/component/share/dialog.vue:185
 msgid "Expires"
 msgstr "Заканчваецца тэрмін дзеяння"
 
@@ -1803,7 +1796,7 @@ msgstr "Стварэнне файла не ўдалося, калі ласка, 
 msgid "Failed creating folder, please check permissions"
 msgstr "Стварэнне тэчкі правалена, калі ласка, праверце дазволы."
 
-#: src/component/share/dialog.vue:224
+#: src/component/share/dialog.vue:232
 msgid "Failed removing link"
 msgstr "Не атрымалася выдаліць спасылку"
 
@@ -1847,7 +1840,7 @@ msgstr "Адновленне сервера не ўдалося"
 #: src/component/lightbox/sidebar.vue:2168
 #: src/component/lightbox/sidebar.vue:2191
 #: src/component/lightbox/sidebar.vue:2221
-#: src/component/photo/batch-edit.vue:1510
+#: src/component/photo/batch-edit.vue:1511
 msgid "Failed to save changes"
 msgstr "Не атрымалася захаваць змены"
 
@@ -1859,7 +1852,7 @@ msgstr "Не ўдалося захаваць маркер твару"
 msgid "Failed to save name"
 msgstr "Не ўдалося захаваць імя"
 
-#: src/component/share/dialog.vue:198
+#: src/component/share/dialog.vue:206
 msgid "Failed updating link"
 msgstr "Не ўдалося абнавіць спасылку"
 
@@ -1876,15 +1869,15 @@ msgstr "Прозвішча"
 msgid "Fast"
 msgstr "Хуткі"
 
-#: src/component/album/edit/dialog.vue:77
+#: src/component/album/edit/dialog.vue:68
 #: src/component/label/edit/dialog.vue:37
 #: src/component/people/edit/dialog.vue:52
-#: src/component/photo/batch-edit.vue:1567
+#: src/component/photo/batch-edit.vue:1568
 #: src/component/photo/edit/info.vue:159
 msgid "Favorite"
 msgstr "Любімая"
 
-#: src/app/routes.js:392 src/common/sort.js:29 src/component/navigation.vue:316
+#: src/app/routes.js:392 src/common/sort.js:35 src/component/navigation.vue:316
 #: src/options/options.js:278 src/page/settings/general.vue:96
 msgid "Favorites"
 msgstr "Абраныя"
@@ -1918,13 +1911,12 @@ msgstr "Файлавы браўзер"
 msgid "File Conversion"
 msgstr "Канвертацыя файлаў"
 
-#: src/common/sort.js:8 src/component/photo/batch-edit.vue:621
-#: src/component/photo/batch-edit.vue:641 src/component/photo/view/list.vue:34
-#: src/options/options.js:533
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:622
+#: src/component/photo/batch-edit.vue:642 src/component/photo/view/list.vue:34
 msgid "File Name"
 msgstr "Імя файла"
 
-#: src/common/sort.js:9 src/options/options.js:534
+#: src/common/sort.js:9
 msgid "File Size"
 msgstr "Памер файла"
 
@@ -1995,7 +1987,7 @@ msgid "Folder is empty"
 msgstr "Папка пустая"
 
 #: src/app/routes.js:372 src/component/navigation.vue:463
-#: src/options/options.js:283 src/page/settings/collections.vue:128
+#: src/options/options.js:283 src/page/settings/collections.vue:122
 #: src/page/settings/general.vue:111
 msgid "Folders"
 msgstr "Папкі"
@@ -2175,7 +2167,7 @@ msgstr "Калі вы страціце доступ да праграмы або
 
 #: src/common/util.js:945 src/common/util.js:987
 #: src/component/photo/export/dialog.vue:273
-#: src/component/photo/view/cards.vue:246 src/model/file.js:205
+#: src/component/photo/view/cards.vue:247 src/model/file.js:205
 #: src/options/options.js:361
 msgid "Image"
 msgstr "Малюнак"
@@ -2337,7 +2329,7 @@ msgstr "Няправільныя ўліковыя даныя"
 msgid "Invalid date"
 msgstr "Няправільная дата"
 
-#: src/component/share/dialog.vue:205 src/locales.js:465
+#: src/component/share/dialog.vue:213 src/locales.js:465
 msgid "Invalid link"
 msgstr "Няправільная спасылка"
 
@@ -2412,11 +2404,11 @@ msgstr "Метка"
 
 #: src/locales.js:437
 msgid "Label not found"
-msgstr "Тэг не знойдзены"
+msgstr "Метка не знойдзена"
 
 #: src/locales.js:503
 msgid "Label saved"
-msgstr "Этыкетка захавана"
+msgstr "Метка захавана"
 
 #: src/component/cluster/node/overview.vue:63 src/app/routes.js:571
 #: src/component/lightbox/sidebar.vue:351 src/component/navigation.vue:436
@@ -2483,7 +2475,7 @@ msgstr "Прававая інфармацыя"
 #: src/component/lightbox/sidebar.vue:140
 #: src/component/meta/camera/dialog.vue:46
 #: src/component/photo/edit/details.vue:244
-#: src/component/photo/view/cards.vue:213
+#: src/component/photo/view/cards.vue:214
 msgid "Lens"
 msgstr "Аб'ектыў"
 
@@ -2532,14 +2524,14 @@ msgstr "Спіс"
 #: src/common/util.js:949 src/component/photo/batch-edit.vue:65
 #: src/component/photo/batch-edit.vue:124
 #: src/component/photo/view/cards.vue:112
-#: src/component/photo/view/cards.vue:224 src/component/photo/view/list.vue:81
+#: src/component/photo/view/cards.vue:225 src/component/photo/view/list.vue:81
 #: src/component/photo/view/mosaic.vue:67 src/options/options.js:369
 msgid "Live"
-msgstr "жыць"
+msgstr "Жывыя"
 
 #: src/component/photo/export/dialog.vue:273
 msgid "Live Photo"
-msgstr "Жывая фота"
+msgstr "Жывое фота"
 
 #: src/app/routes.js:406 src/component/navigation.vue:247
 msgid "Live Photos"
@@ -2572,15 +2564,15 @@ msgid "Local Time"
 msgstr "Мясцовы час"
 
 #: src/page/settings/account.vue:372 src/page/settings/account.vue:374
-#: src/common/sort.js:35 src/common/util.js:989
+#: src/common/sort.js:41 src/common/util.js:989
 #: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
 #: src/component/photo/batch-edit.vue:267
-#: src/component/photo/batch-edit.vue:596
+#: src/component/photo/batch-edit.vue:597
 #: src/component/photo/edit/details.vue:452
 #: src/component/photo/edit/details.vue:597
 #: src/component/photo/edit/details.vue:719
-#: src/component/photo/view/cards.vue:255 src/component/photo/view/list.vue:43
+#: src/component/photo/view/cards.vue:256 src/component/photo/view/list.vue:43
 #: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
 msgstr "Месцазнаходжанне"
@@ -2677,7 +2669,7 @@ msgstr "Дасягнута максімальная колькасць улік�
 #: src/app/routes.js:399 src/component/navigation.vue:225
 #: src/options/options.js:276 src/page/settings/general.vue:126
 msgid "Media"
-msgstr "СМІ"
+msgstr "Медыя"
 
 #: src/options/options.js:298
 msgid "Medium"
@@ -2721,7 +2713,7 @@ msgid "Modified"
 msgstr "Зменены"
 
 #: src/app/routes.js:333 src/component/navigation.vue:423
-#: src/options/options.js:281 src/page/settings/collections.vue:143
+#: src/options/options.js:281 src/page/settings/collections.vue:133
 #: src/page/settings/general.vue:171
 msgid "Moments"
 msgstr "Моманты"
@@ -2744,10 +2736,6 @@ msgstr "Больш варыянтаў"
 #: src/component/photo/toolbar.vue:442
 msgid "Mosaic"
 msgstr "Мазаіка"
-
-#: src/common/sort.js:19 src/common/sort.js:47 src/options/options.js:537
-msgid "Most Relevant"
-msgstr "Самы актуальны"
 
 #: src/page/library/import.vue:43
 msgid "Move Files"
@@ -2772,8 +2760,8 @@ msgstr "Адключыць гук"
 #: src/component/client/add/dialog.vue:61
 #: src/component/client/add/dialog.vue:62
 #: src/component/client/edit/dialog.vue:77
-#: src/component/client/edit/dialog.vue:78 src/common/sort.js:28
-#: src/common/sort.js:48 src/common/util.js:985
+#: src/component/client/edit/dialog.vue:78 src/common/sort.js:34
+#: src/common/sort.js:54 src/common/util.js:985
 #: src/component/album/edit/dialog.vue:30
 #: src/component/album/edit/dialog.vue:31
 #: src/component/input/chip-selector.vue:277
@@ -2804,9 +2792,9 @@ msgstr "Імя"
 msgid "Name too long"
 msgstr "Назва занадта доўгая"
 
-#: src/page/admin/users.vue:286 src/page/admin/users.vue:485
+#: src/page/admin/users.vue:295 src/page/admin/users.vue:494
 #: src/component/client/edit/dialog.vue:440 src/page/admin/clients.vue:309
-#: src/page/admin/users.vue:429 src/options/options.js:441
+#: src/page/admin/users.vue:438 src/options/options.js:441
 #: src/options/options.js:451 src/page/services.vue:253
 msgid "Never"
 msgstr "ніколі"
@@ -2819,13 +2807,9 @@ msgstr "Новыя"
 msgid "New Password"
 msgstr "Новы пароль"
 
-#: src/common/sort.js:6 src/common/sort.js:32
+#: src/common/sort.js:6 src/common/sort.js:38
 msgid "Newest"
 msgstr "Найноўшыя"
-
-#: src/options/options.js:527
-msgid "Newest First"
-msgstr "Спачатку найноўшыя"
 
 #: src/component/lightbox.vue:583 src/component/lightbox.vue:584
 #: src/component/pdf-viewer.vue:127 src/component/pdf-viewer.vue:128
@@ -2855,7 +2839,7 @@ msgstr "Наступны год"
 
 #: src/component/people/merge/dialog.vue:19
 #: src/component/photo/archive/dialog.vue:19
-#: src/component/photo/batch-edit.vue:1139
+#: src/component/photo/batch-edit.vue:1140
 #: src/component/photo/edit/info.vue:152 src/component/photo/edit/info.vue:166
 #: src/component/photo/edit/info.vue:180 src/component/photo/edit/info.vue:194
 #: src/component/photo/edit/info.vue:208
@@ -2866,7 +2850,7 @@ msgstr "няма"
 msgid "No albums assigned"
 msgstr "Няма прызначаных альбомаў"
 
-#: src/page/albums.vue:134 src/page/albums.vue:1125
+#: src/page/albums.vue:134 src/page/albums.vue:1124
 msgid "No albums found"
 msgstr "Альбомы не знойдзены"
 
@@ -2883,7 +2867,7 @@ msgid "No data available"
 msgstr "Дадзеных няма"
 
 #: src/component/lightbox.vue:3374 src/component/lightbox.vue:3382
-#: src/component/photo/clipboard.vue:405 src/component/photo/clipboard.vue:413
+#: src/component/photo/clipboard.vue:412 src/component/photo/clipboard.vue:420
 #: src/locales.js:462
 msgid "No files available for download"
 msgstr "Няма файлаў для спампоўвання"
@@ -2894,15 +2878,15 @@ msgstr "Нічога не выбрана"
 
 #: src/component/photo/batch-edit.vue:452
 msgid "No labels assigned"
-msgstr "Няма прызначаных цэтлікаў"
+msgstr "Няма прызначаных метак"
 
-#: src/page/labels.vue:54 src/page/labels.vue:910
+#: src/page/labels.vue:54 src/page/labels.vue:909
 msgid "No labels found"
 msgstr "Меткі не знойдзены"
 
 #: src/locales.js:460
 msgid "No labels selected"
-msgstr "Ніводнай этыкеткі не выбрана"
+msgstr "Ніводнай меткі не выбрана"
 
 #: src/locales.js:252
 msgid "No matching records found"
@@ -2920,8 +2904,8 @@ msgstr "Людзей не знойдзена"
 
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
-#: src/page/album/photos.vue:582 src/page/library/browse.vue:31
-#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
+#: src/page/album/photos.vue:581 src/page/library/browse.vue:31
+#: src/page/photos.vue:740 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "Фота не знойдзена"
 
@@ -2979,7 +2963,7 @@ msgid "Nodes"
 msgstr "Вузлы"
 
 #: src/component/photo/view/cards.vue:16 src/component/photo/view/list.vue:16
-#: src/component/photo/view/list.vue:193 src/component/photo/view/mosaic.vue:16
+#: src/component/photo/view/list.vue:194 src/component/photo/view/mosaic.vue:16
 #: src/component/upload/dialog.vue:112
 msgid "Non-photographic and low-quality images require a review before they appear in search results."
 msgstr "Нефатаграфічныя і нізкаякасныя выявы патрабуюць праверкі, перш чым яны з'явяцца ў выніках пошуку."
@@ -3052,10 +3036,6 @@ msgstr "добра"
 msgid "Offline"
 msgstr "У аўтаномным рэжыме"
 
-#: src/options/options.js:528
-msgid "Oldest First"
-msgstr "Спачатку самыя старыя"
-
 #: src/component/settings/webdav.vue:38
 msgid "On Windows, enter the following resource in the connection dialog:"
 msgstr "У Windows увядзіце наступны рэсурс у дыялогавым акне злучэння:"
@@ -3068,7 +3048,7 @@ msgstr "Стварэнне мініяцюр па патрабаванні мож
 msgid "Once a week"
 msgstr "Раз на тыдзень"
 
-#: src/page/albums.vue:1127
+#: src/page/albums.vue:1126
 msgid "One album found"
 msgstr "Адзін альбом знойдзены"
 
@@ -3088,7 +3068,7 @@ msgstr "Знойдзены адзін файл"
 msgid "One folder found"
 msgstr "Знойдзена адна папка"
 
-#: src/page/labels.vue:912
+#: src/page/labels.vue:911
 msgid "One label found"
 msgstr "Знойдзена адна метка"
 
@@ -3096,7 +3076,7 @@ msgstr "Знойдзена адна метка"
 msgid "One person found"
 msgstr "Знайшоўся адзін чалавек"
 
-#: src/page/album/photos.vue:584 src/page/photos.vue:744
+#: src/page/album/photos.vue:583 src/page/photos.vue:742
 msgid "One picture found"
 msgstr "Адзін здымак знойдзены"
 
@@ -3191,7 +3171,7 @@ msgstr "старонкі"
 msgid "Pagination Navigation"
 msgstr "Навігацыя па пагінацыі"
 
-#: src/component/photo/batch-edit.vue:1569
+#: src/component/photo/batch-edit.vue:1570
 #: src/component/photo/edit/info.vue:201
 msgid "Panorama"
 msgstr "Панарама"
@@ -3245,7 +3225,7 @@ msgstr "Людзі"
 msgid "People you share a link with will be able to view public contents."
 msgstr "Людзі, з якімі вы абагульваеце спасылку, змогуць праглядаць агульнадаступнае змесціва."
 
-#: src/component/photo/clipboard.vue:304 src/component/photo/toolbar.vue:574
+#: src/component/photo/clipboard.vue:311 src/component/photo/toolbar.vue:574
 #: src/locales.js:518
 msgid "Permanently deleted"
 msgstr "Выдалены назаўсёды"
@@ -3283,7 +3263,7 @@ msgstr "Асабісты"
 msgid "Photo"
 msgstr "Фота"
 
-#: src/common/sort.js:49
+#: src/common/sort.js:55
 msgid "Photo Count"
 msgstr "Колькасць фотаздымкаў"
 
@@ -3299,14 +3279,10 @@ msgstr "Членства ў PhotoPrism+"
 msgid "Photos"
 msgstr "Фатаграфіі"
 
-#: src/component/photo/batch-edit.vue:615
-#: src/component/photo/batch-edit.vue:635
+#: src/component/photo/batch-edit.vue:616
+#: src/component/photo/batch-edit.vue:636
 msgid "Picture"
 msgstr "Малюнак"
-
-#: src/options/options.js:532
-msgid "Picture Title"
-msgstr "Назва выявы"
 
 #: src/options/options.js:464
 msgid "Pink"
@@ -3327,7 +3303,7 @@ msgstr "Месца і час"
 #: src/app/routes.js:485 src/app/routes.js:491 src/app/routes.js:497
 #: src/app/routes.js:512 src/component/navigation.vue:352
 #: src/component/navigation.vue:746 src/options/options.js:279
-#: src/page/places.vue:7 src/page/settings/collections.vue:158
+#: src/page/places.vue:7 src/page/settings/collections.vue:144
 #: src/page/settings/general.vue:424 src/page/settings/general.vue:508
 msgid "Places"
 msgstr "Месцы"
@@ -3440,9 +3416,9 @@ msgstr "Папярэдні год"
 msgid "Primary"
 msgstr "Першасны"
 
-#: src/app/routes.js:450 src/component/album/edit/dialog.vue:80
+#: src/app/routes.js:450 src/component/album/edit/dialog.vue:71
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
-#: src/component/photo/batch-edit.vue:1568
+#: src/component/photo/batch-edit.vue:1569
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "Прыватныя"
@@ -3506,15 +3482,15 @@ msgstr "Чытаць рэгіёны твараў і імёны з XMP-метад
 msgid "Read-Only Mode"
 msgstr "Рэжым толькі для чытання"
 
-#: src/common/sort.js:11 src/common/sort.js:36 src/options/options.js:529
+#: src/common/sort.js:11 src/common/sort.js:42
 msgid "Recently Added"
 msgstr "Нядаўна дададзены"
 
-#: src/common/sort.js:15 src/options/options.js:530
+#: src/common/sort.js:15
 msgid "Recently Archived"
 msgstr "Нядаўна заархівавана"
 
-#: src/common/sort.js:12 src/common/sort.js:39 src/options/options.js:531
+#: src/common/sort.js:12 src/common/sort.js:45
 msgid "Recently Edited"
 msgstr "Нядаўна адрэдагавана"
 
@@ -3568,6 +3544,10 @@ msgstr "Зарэгіструйцеся"
 #: src/locales.js:473
 msgid "Registration disabled"
 msgstr "Рэгістрацыя адключана"
+
+#: src/common/sort.js:19 src/common/sort.js:53
+msgid "Relevance"
+msgstr "Рэлевантнасць"
 
 #: src/component/navigation.vue:422 src/component/navigation.vue:692
 #: src/component/update.vue:28 src/page/services.vue:230
@@ -3664,8 +3644,8 @@ msgstr "дазвол"
 msgid "Restart"
 msgstr "Перазапуск"
 
-#: src/component/user/edit/dialog.vue:354 src/page/admin/users.vue:137
-#: src/component/user/edit/dialog.vue:340 src/page/admin/users.vue:134
+#: src/component/user/edit/dialog.vue:355 src/page/admin/users.vue:137
+#: src/component/user/edit/dialog.vue:341 src/page/admin/users.vue:134
 #: src/component/lightbox.vue:1794 src/component/photo/clipboard.vue:48
 msgid "Restore"
 msgstr "Аднавіць"
@@ -3726,12 +3706,12 @@ msgstr "Радкоў на старонцы:"
 msgid "Satellite"
 msgstr "Спадарожнік"
 
-#: src/component/user/edit/dialog.vue:317
-#: src/component/cluster/node/user-edit.vue:264
-#: src/component/user/edit/dialog.vue:354
+#: src/component/user/edit/dialog.vue:318
+#: src/component/cluster/node/user-edit.vue:265
+#: src/component/user/edit/dialog.vue:355
 #: src/component/client/edit/dialog.vue:215
-#: src/component/user/edit/dialog.vue:340
-#: src/component/album/edit/dialog.vue:89
+#: src/component/user/edit/dialog.vue:341
+#: src/component/album/edit/dialog.vue:80
 #: src/component/label/edit/dialog.vue:46
 #: src/component/lightbox/sidebar/toolbar.vue:22
 #: src/component/meta/camera/dialog.vue:121
@@ -3749,7 +3729,7 @@ msgstr "Захаваць"
 msgid "Save changes"
 msgstr "Захаваць змены"
 
-#: src/component/photo/batch-edit.vue:1566
+#: src/component/photo/batch-edit.vue:1567
 #: src/component/photo/edit/info.vue:187
 msgid "Scan"
 msgstr "сканаваць"
@@ -3794,7 +3774,7 @@ msgstr "Фільтры пошуку"
 
 #: src/page/auth/consent.vue:169
 msgid "Search and view your photos and videos, including their labels, people, locations, and file names"
-msgstr "Шукайце і праглядайце свае фатаграфіі і відэа, уключаючы іх тэгі, людзей, месцы і назвы файлаў"
+msgstr "Шукайце і праглядайце свае фатаграфіі і відэа, уключаючы іх меткі, людзей, месцы і назвы файлаў"
 
 #: src/page/discover.vue:13
 msgid "Season"
@@ -3849,7 +3829,7 @@ msgstr "Выберыце або стварыце альбомы"
 #: src/component/lightbox/sidebar.vue:393
 #: src/component/photo/batch-edit.vue:451
 msgid "Select or create labels"
-msgstr "Выберыце або стварыце этыкеткі"
+msgstr "Выберыце або стварыце меткі"
 
 #: src/component/upload/dialog.vue:37
 msgid "Select or drop files to upload…"
@@ -3883,11 +3863,11 @@ msgstr "Выбар"
 msgid "Selection added to %s"
 msgstr "Выбар дададзены ў %s"
 
-#: src/component/photo/clipboard.vue:252 src/locales.js:512
+#: src/component/photo/clipboard.vue:256 src/locales.js:512
 msgid "Selection approved"
 msgstr "Выбар ухвалены"
 
-#: src/component/photo/clipboard.vue:283 src/locales.js:513
+#: src/component/photo/clipboard.vue:287 src/locales.js:513
 msgid "Selection archived"
 msgstr "Выбранае заархівавана"
 
@@ -3899,7 +3879,7 @@ msgstr "Выбарка пазначана як прыватная"
 msgid "Selection not found"
 msgstr "Выбар не знойдзены"
 
-#: src/component/photo/clipboard.vue:319 src/locales.js:514
+#: src/component/photo/clipboard.vue:326 src/locales.js:514
 msgid "Selection restored"
 msgstr "Выбар адноўлены"
 
@@ -3909,11 +3889,11 @@ msgstr "Паслядоўнае імя"
 
 #: src/options/admin.js:39 src/locales.js:409 src/options/auth.js:15
 msgid "Service"
-msgstr "Абслугоўванне"
+msgstr "Сэрвіс"
 
 #: src/component/service/add.vue:27 src/component/service/edit.vue:176
 msgid "Service URL"
-msgstr "URL службы"
+msgstr "URL сэрвісу"
 
 #: src/component/navigation.vue:569 src/locales.js:410
 #: src/page/settings/general.vue:320
@@ -3988,7 +3968,7 @@ msgstr "Паказаць"
 
 #: src/page/labels.vue:124 src/page/labels.vue:288
 msgid "Show All Labels"
-msgstr "Паказаць усе цэтлікі"
+msgstr "Паказаць усе меткі"
 
 #: src/component/lightbox.vue:1831
 msgid "Show Caption"
@@ -4018,6 +3998,10 @@ msgstr "Паказаць загалоўкі"
 msgid "Show all new faces"
 msgstr "Паказаць усе новыя твары"
 
+#: src/page/settings/general.vue:321
+msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
+msgstr "Паказваць звязаныя праграмы і сэрвісы для аддаленай загрузкі і сінхранізацыі ў вэб-інтэрфейсе. Адключэнне гэтай опцыі не спыняе задачы сінхранізацыі і абмену."
+
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
 msgstr "Паказаць маркеры твару"
@@ -4027,48 +4011,52 @@ msgid "Show hidden"
 msgstr "Паказаць схаванае"
 
 #: src/page/settings/general.vue:395
-msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
-msgstr "Паказваць журналы ў вэб-інтэрфейсе для маніторынгу актыўнасці і ліквідацыі праблем."
-
-#: src/page/settings/general.vue:172
-msgid "Show smart albums that group pictures by occasion, trip, or location."
-msgstr "Паказваць разумныя альбомы, якія групуюць здымкі па падзеі, паездцы або месцы."
+msgid "Show logs and errors in the web interface to monitor activity and troubleshoot problems."
+msgstr "Паказваць журналы і памылкі ў вэб-інтэрфейсе для маніторынгу актыўнасці і выпраўлення праблем."
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
 msgstr "Паказваць старонку ўліковага запісу, каб карыстальнікі маглі кіраваць сваім профілем і наладамі бяспекі."
 
 #: src/page/settings/general.vue:82
-msgid "Show the Albums section to manually browse and organize pictures."
-msgstr "Пакажыце раздзел «Альбомы», каб уручную праглядаць і арганізоўваць выявы."
+msgid "Show the Albums section in the navigation to manually browse and organize pictures."
+msgstr "Паказваць раздзел «Альбомы» ў навігацыі, каб уручную праглядаць і арганізоўваць выявы."
 
 #: src/page/settings/general.vue:157
-msgid "Show the Calendar view to browse the library by year and month."
-msgstr "Паказаць выгляд «Каляндар», каб праглядаць бібліятэку па годзе і месяцы."
+msgid "Show the Calendar view in the navigation to browse the library by year and month."
+msgstr "Паказваць від «Каляндар» у навігацыі, каб праглядаць бібліятэку па гадах і месяцах."
 
 #: src/page/settings/general.vue:97
-msgid "Show the Favorites section to quickly access your starred pictures."
-msgstr "Пакажыце раздзел «Улюбёнае», каб хутка атрымаць доступ да вашых адзначаных фатаграфій."
+msgid "Show the Favorites section in the navigation and the controls to mark pictures as favorites."
+msgstr "Паказваць раздзел «Абраныя» ў навігацыі і элементы кіравання для адзнакі выяў як абраных."
 
 #: src/page/settings/general.vue:112
-msgid "Show the Folders section to browse pictures by directory structure."
-msgstr "Паказаць раздзел «Падкаталогі», каб праглядаць выявы па структуры каталогаў."
+msgid "Show the Folders section in the navigation to browse pictures by directory structure."
+msgstr "Паказваць раздзел «Папкі» ў навігацыі, каб праглядаць выявы па структуры каталогаў."
 
 #: src/page/settings/general.vue:187
-msgid "Show the Labels section to view and manage AI-generated labels."
-msgstr "Паказаць раздзел «Пазнакі», каб праглядаць і кіраваць меткамі, створанымі штучным інтэлектам."
+msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
+msgstr "Паказваць раздзел «Меткі» ў навігацыі і меткі ў бакавой панэлі, дыялогу рэдагавання і пакетным рэдагаванні."
 
 #: src/page/settings/general.vue:365
-msgid "Show the Library section to index, manage, and monitor the media library."
-msgstr "Паказаць раздзел «Бібліятэка» для індэксавання, кіравання і маніторынгу медыябібліятэкі."
+msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
+msgstr "Паказваць раздзел «Бібліятэка» ў навігацыі для індэксацыі, кіравання і маніторынгу медыятэкі."
 
 #: src/page/settings/general.vue:127
-msgid "Show the Media section to browse videos, live photos, and animations."
-msgstr "Пакажыце раздзел «Медыя», каб праглядаць відэа, жывыя фота і анімацыі."
+msgid "Show the Media section in the navigation to browse videos, live photos, and animations."
+msgstr "Паказваць раздзел «Медыя» ў навігацыі для прагляду відэа, жывых фотаздымкаў і анімацый."
+
+#: src/page/settings/general.vue:172
+msgid "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."
+msgstr "Паказваць від «Моманты» ў навігацыі з разумнымі альбомамі, якія групуюць фатаграфіі паводле нагоды, паездкі або месцазнаходжання."
+
+#: src/page/settings/general.vue:142
+msgid "Show the People section to browse and name the people recognized in your pictures."
+msgstr "Паказваць раздзел «Людзі», каб праглядаць і называць людзей, распазнаных на вашых фотаздымках."
 
 #: src/page/settings/general.vue:425
-msgid "Show the Places view with interactive maps so you can browse photos by location."
-msgstr "Пакажыце рэжым прагляду «Месцы» з інтэрактыўнымі картамі, каб вы маглі праглядаць фатаграфіі па месцазнаходжанні."
+msgid "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."
+msgstr "Паказваць від «Месцы» ў навігацыі, месцазнаходжанні на картачках, а таксама карты ў бакавой панэлі і пры рэдагаванні фотаздымкаў."
 
 #: src/common/util.js:961 src/model/file.js:201
 #: src/page/settings/collections.vue:72 src/page/settings/content.vue:215
@@ -4126,7 +4114,7 @@ msgid "Some albums could not be created. Please edit the names and try again."
 msgstr "Не ўдалося стварыць некаторыя альбомы. Калі ласка, адрэдагуйце назвы і паспрабуйце яшчэ раз."
 
 #: src/component/file/clipboard.vue:124 src/component/label/clipboard.vue:115
-#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:348
+#: src/component/people/clipboard.vue:113 src/component/photo/clipboard.vue:355
 msgid "Some albums could not be updated"
 msgstr "Некаторыя альбомы не ўдалося абнавіць"
 
@@ -4141,8 +4129,8 @@ msgstr "Некаторыя файлы не змаглі быць экспарт�
 msgid "Something went wrong, try again"
 msgstr "Нешта пайшло не так, паўтарыце спробу"
 
-#: src/common/sort.js:88 src/common/sort.js:90
-#: src/component/album/edit/dialog.vue:67 src/component/sort/menu.vue:20
+#: src/common/sort.js:177 src/common/sort.js:179 src/common/sort.js:181
+#: src/component/album/edit/dialog.vue:65 src/component/sort/list.vue:2
 #: src/page/settings/collections.vue:101
 msgid "Sort Order"
 msgstr "Парадак сартавання"
@@ -4284,7 +4272,7 @@ msgid "Sync raw and video files"
 msgstr "Сінхранізацыя неапрацаваных і відэафайлаў"
 
 #: src/component/lightbox/sidebar.vue:98 src/component/photo/edit/info.vue:91
-#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:199
+#: src/component/photo/view/cards.vue:36 src/component/photo/view/cards.vue:200
 #: src/component/photo/view/list.vue:37
 msgid "Taken"
 msgstr "Узяты"
@@ -4447,7 +4435,7 @@ msgstr "Жэтон"
 msgid "Token Limit"
 msgstr "Абмежаванне токенаў"
 
-#: src/component/upload/dialog.vue:410
+#: src/component/upload/dialog.vue:406
 msgid "Too many files selected"
 msgstr "Выбрана занадта шмат файлаў"
 
@@ -4460,7 +4448,7 @@ msgid "Troubleshooting"
 msgstr "Ліквідацыю непаладак"
 
 #: src/component/photo/view/cards.vue:12 src/component/photo/view/list.vue:12
-#: src/component/photo/view/list.vue:190 src/component/photo/view/mosaic.vue:12
+#: src/component/photo/view/list.vue:191 src/component/photo/view/mosaic.vue:12
 #: src/page/albums.vue:137 src/page/labels.vue:57
 #: src/page/people/recognized.vue:58
 msgid "Try again using other filters or keywords."
@@ -4500,7 +4488,7 @@ msgstr "Несанкцыянаваны"
 #: src/component/lightbox/sidebar/toolbar.vue:11
 #: src/component/meta/location/input.vue:40
 #: src/component/meta/location/input.vue:58
-#: src/component/photo/batch-edit.vue:1194
+#: src/component/photo/batch-edit.vue:1195
 #: src/component/photo/edit/people.vue:43
 msgid "Undo"
 msgstr "Адмяніць"
@@ -4541,7 +4529,7 @@ msgstr "Невядомы"
 msgid "Unknown App"
 msgstr "Невядомая праграма"
 
-#: src/page/photos.vue:437
+#: src/page/photos.vue:436
 msgid "Unknown location"
 msgstr "Невядомае месца"
 
@@ -4588,8 +4576,8 @@ msgstr "Абнаўленне індэкса"
 msgid "Updating moments"
 msgstr "Абнаўленне момантаў"
 
-#: src/component/user/edit/dialog.vue:530
-#: src/component/user/edit/dialog.vue:614
+#: src/component/user/edit/dialog.vue:545
+#: src/component/user/edit/dialog.vue:629
 msgid "Updating picture…"
 msgstr "Абнаўленне выявы…"
 
@@ -4638,7 +4626,7 @@ msgstr "Шлях загрузкі"
 msgid "Upload YAML sidecar files"
 msgstr "Загрузіць дадатковыя файлы YAML"
 
-#: src/component/upload/dialog.vue:521
+#: src/component/upload/dialog.vue:517
 msgid "Upload complete"
 msgstr "Запампоўка завершана"
 
@@ -4646,8 +4634,8 @@ msgstr "Запампоўка завершана"
 msgid "Upload complete. Indexing…"
 msgstr "Запампоўка завершана. Індэксацыя…"
 
-#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:491
-#: src/component/upload/dialog.vue:538 src/locales.js:450
+#: src/component/upload/dialog.vue:27 src/component/upload/dialog.vue:487
+#: src/component/upload/dialog.vue:534 src/locales.js:450
 msgid "Upload failed"
 msgstr "Памылка загрузкі"
 
@@ -4675,8 +4663,8 @@ msgstr "Памылка загрузкі ў %s"
 msgid "Uploading %{n} of %{t}…"
 msgstr "Загрузка %{n} з %{t}…"
 
-#: src/component/upload/dialog.vue:287 src/component/upload/dialog.vue:295
-#: src/component/upload/dialog.vue:443
+#: src/component/upload/dialog.vue:283 src/component/upload/dialog.vue:291
+#: src/component/upload/dialog.vue:439
 msgid "Uploading photos…"
 msgstr "Загрузка фатаграфій…"
 
@@ -4708,7 +4696,7 @@ msgstr "Выкарыстоўвайце свой код аднаўлення аб
 #: src/component/cluster/node/overview.vue:77 src/model/cluster-instance.js:32
 #: src/page/admin/sessions.vue:140 src/page/admin/sessions.vue:296
 #: src/component/client/edit/dialog.vue:135 src/page/admin/sessions.vue:294
-#: src/locales.js:380 src/model/user.js:529 src/options/auth.js:9
+#: src/locales.js:380 src/model/user.js:546 src/options/auth.js:9
 msgid "User"
 msgstr "Карыстальнік"
 
@@ -4744,7 +4732,7 @@ msgstr "Карыстальнікі"
 
 #: src/common/util.js:957 src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:114
-#: src/component/photo/view/cards.vue:239
+#: src/component/photo/view/cards.vue:240
 #: src/component/photo/view/mosaic.vue:69 src/options/options.js:385
 msgid "Vector"
 msgstr "вектар"
@@ -4773,13 +4761,13 @@ msgstr "Версія"
 #: src/component/photo/batch-edit.vue:128
 #: src/component/photo/export/dialog.vue:273
 #: src/component/photo/view/cards.vue:122
-#: src/component/photo/view/cards.vue:220 src/component/photo/view/list.vue:83
+#: src/component/photo/view/cards.vue:221 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
 #: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:373
 msgid "Video"
 msgstr "Відэа"
 
-#: src/common/sort.js:10 src/options/options.js:535
+#: src/common/sort.js:10
 msgid "Video Duration"
 msgstr "Працягласць відэа"
 
@@ -4819,7 +4807,7 @@ msgstr "Прагледзець вашыя папкі"
 
 #: src/page/auth/consent.vue:175
 msgid "View your labels"
-msgstr "Прагледзець вашыя этыкеткі"
+msgstr "Прагледзець вашыя меткі"
 
 #: src/page/auth/consent.vue:171
 msgid "View your moments"
@@ -4842,7 +4830,7 @@ msgstr "Зрок"
 msgid "Visitor"
 msgstr "Наведвальнік"
 
-#: src/common/sort.js:18 src/options/options.js:536
+#: src/common/sort.js:18
 msgid "Visual Similarity"
 msgstr "Візуальнае падабенства"
 
@@ -4850,25 +4838,25 @@ msgstr "Візуальнае падабенства"
 msgid "Warning"
 msgstr "Папярэджанне"
 
-#: src/component/user/add/dialog.vue:140 src/component/user/edit/dialog.vue:272
-#: src/page/admin/users.vue:201 src/component/cluster/node/user-edit.vue:222
+#: src/component/user/add/dialog.vue:140 src/component/user/edit/dialog.vue:273
+#: src/page/admin/users.vue:201 src/component/cluster/node/user-edit.vue:223
 #: src/component/cluster/node/users.vue:155
-#: src/component/user/add/dialog.vue:146 src/component/user/edit/dialog.vue:295
-#: src/page/admin/users.vue:311 src/component/user/edit/dialog.vue:288
+#: src/component/user/add/dialog.vue:146 src/component/user/edit/dialog.vue:296
+#: src/page/admin/users.vue:311 src/component/user/edit/dialog.vue:289
 #: src/page/admin/users.vue:295 src/locales.js:385
 msgid "Web Login"
 msgstr "Інтэрнэт-уваход"
 
-#: src/component/user/add/dialog.vue:149 src/component/user/edit/dialog.vue:282
-#: src/page/admin/users.vue:203 src/component/cluster/node/user-edit.vue:232
-#: src/component/user/add/dialog.vue:155 src/component/user/edit/dialog.vue:305
-#: src/page/admin/users.vue:313 src/component/user/edit/dialog.vue:298
+#: src/component/user/add/dialog.vue:149 src/component/user/edit/dialog.vue:283
+#: src/page/admin/users.vue:203 src/component/cluster/node/user-edit.vue:233
+#: src/component/user/add/dialog.vue:155 src/component/user/edit/dialog.vue:306
+#: src/page/admin/users.vue:313 src/component/user/edit/dialog.vue:299
 #: src/page/admin/users.vue:297 src/options/auth.js:90 src/options/auth.js:103
 #: src/options/options.js:517
 msgid "WebDAV"
 msgstr "WebDAV"
 
-#: src/component/service/upload.vue:16 src/component/share/dialog.vue:111
+#: src/component/service/upload.vue:16 src/component/share/dialog.vue:113
 msgid "WebDAV Upload"
 msgstr "Загрузка WebDAV"
 
@@ -4906,7 +4894,7 @@ msgstr "Жоўты"
 
 #: src/component/confirm/dialog.vue:26 src/component/people/merge/dialog.vue:22
 #: src/component/photo/archive/dialog.vue:22
-#: src/component/photo/batch-edit.vue:1138
+#: src/component/photo/batch-edit.vue:1139
 #: src/component/photo/clipboard.vue:156 src/component/photo/edit/files.vue:197
 #: src/component/photo/edit/files.vue:229
 #: src/component/photo/edit/files.vue:237
@@ -5027,7 +5015,7 @@ msgstr "неабавязковы"
 msgid "or"
 msgstr "або"
 
-#: src/component/photo/clipboard.vue:360
+#: src/component/photo/clipboard.vue:367
 msgid "remove failed: unknown album"
 msgstr "выдаліць не атрымалася: невядомы альбом"
 
@@ -5062,6 +5050,60 @@ msgstr "{0} выбрана"
 #: src/locales.js:277
 msgid "{0}-{1} of {2}"
 msgstr "{0}-{1} з {2}"
+
+#~ msgid "Allow users to create and share links, and enable sharing with connected services."
+#~ msgstr "Дазволіць карыстальнікам ствараць і дзяліцца спасылкамі, а таксама ўключыць абмен з падлучанымі сэрвісамі."
+
+#~ msgid "Most Relevant"
+#~ msgstr "Самы актуальны"
+
+#~ msgid "Newest First"
+#~ msgstr "Спачатку найноўшыя"
+
+#~ msgid "Oldest First"
+#~ msgstr "Спачатку самыя старыя"
+
+#~ msgid "Picture Title"
+#~ msgstr "Назва выявы"
+
+#~ msgid "Allow configuration and use of connected apps and services for remote uploads and sync."
+#~ msgstr "Дазволіць канфігурацыю і выкарыстанне падлучаных праграм і сэрвісаў для дыстанцыйнай загрузкі і сінхранізацыі."
+
+#~ msgid "Allow editing of metadata such as title, description, date, and location."
+#~ msgstr "Дазволіць рэдагаванне метададзеных, такіх як назва, апісанне, дата і месцазнаходжанне."
+
+#~ msgid "Enable face recognition and the People view to easily find people you know."
+#~ msgstr "Уключыце распазнаванне твараў і рэжым «Людзі», каб лёгка знаходзіць людзей, якіх вы ведаеце."
+
+#~ msgid "Show logs in the web interface to monitor activity and troubleshoot problems."
+#~ msgstr "Паказваць журналы ў вэб-інтэрфейсе для маніторынгу актыўнасці і ліквідацыі праблем."
+
+#~ msgid "Show smart albums that group pictures by occasion, trip, or location."
+#~ msgstr "Паказваць разумныя альбомы, якія групуюць здымкі па падзеі, паездцы або месцы."
+
+#~ msgid "Show the Albums section to manually browse and organize pictures."
+#~ msgstr "Пакажыце раздзел «Альбомы», каб уручную праглядаць і арганізоўваць выявы."
+
+#~ msgid "Show the Calendar view to browse the library by year and month."
+#~ msgstr "Паказаць выгляд «Каляндар», каб праглядаць бібліятэку па годзе і месяцы."
+
+#~ msgid "Show the Favorites section to quickly access your starred pictures."
+#~ msgstr "Пакажыце раздзел «Улюбёнае», каб хутка атрымаць доступ да вашых адзначаных фатаграфій."
+
+#~ msgid "Show the Folders section to browse pictures by directory structure."
+#~ msgstr "Паказаць раздзел «Падкаталогі», каб праглядаць выявы па структуры каталогаў."
+
+#~ msgid "Show the Labels section to view and manage AI-generated labels."
+#~ msgstr "Паказаць раздзел «Пазнакі», каб праглядаць і кіраваць меткамі, створанымі штучным інтэлектам."
+
+#~ msgid "Show the Library section to index, manage, and monitor the media library."
+#~ msgstr "Паказаць раздзел «Бібліятэка» для індэксавання, кіравання і маніторынгу медыябібліятэкі."
+
+#~ msgid "Show the Media section to browse videos, live photos, and animations."
+#~ msgstr "Пакажыце раздзел «Медыя», каб праглядаць відэа, жывыя фота і анімацыі."
+
+#~ msgid "Show the Places view with interactive maps so you can browse photos by location."
+#~ msgstr "Пакажыце рэжым прагляду «Месцы» з інтэрактыўнымі картамі, каб вы маглі праглядаць фатаграфіі па месцазнаходжанні."
 
 #~ msgid "Search and view your photos"
 #~ msgstr "Шукаць і праглядаць вашыя фотаздымкі"

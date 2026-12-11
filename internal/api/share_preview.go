@@ -13,6 +13,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/entity/search"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
@@ -20,6 +21,8 @@ import (
 	"github.com/photoprism/photoprism/internal/thumb/frame"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/log/status"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 // SharePreview returns a preview image for the given share uid if the token is valid.
@@ -31,7 +34,7 @@ import (
 //	@Param		token	path		string	true	"Share token"
 //	@Param		shared	path		string	true	"Shared resource UID"
 //	@Success	200		{file}		file	"Preview image"
-//	@Failure	302		{string}	string	"Redirect to the default preview page"
+//	@Failure	307		{string}	string	"Redirect to the default preview page"
 //	@Router		/s/{token}/{shared}/preview [get]
 func SharePreview(router *gin.RouterGroup) {
 	router.GET("/:token/:shared/preview", func(c *gin.Context) {
@@ -39,13 +42,31 @@ func SharePreview(router *gin.RouterGroup) {
 
 		token := clean.ShareToken(c.Param("token"))
 		shared := clean.UID(c.Param("shared"))
-		links := entity.FindRedeemableLinksByToken(token, shared)
+
+		if shareDisabled(c, conf.SitePreview()) {
+			return
+		}
+
+		r := shareRequest(c, conf.SitePreview())
+
+		if r == nil {
+			return
+		}
+
+		var links entity.Links
+
+		// Only an album UID is looked up, as the share page links its preview by UID.
+		if rnd.IsUID(shared, entity.AlbumUID) {
+			links = entity.FindRedeemableLinksByToken(token, shared)
+		}
 
 		if len(links) != 1 {
-			log.Warn("share: invalid token (preview)")
+			event.AuditDebug([]string{ClientIP(c), "share preview", "invalid token", status.Denied})
 			c.Redirect(http.StatusTemporaryRedirect, conf.SitePreview())
 			return
 		}
+
+		r.Success()
 
 		thumbPath := path.Join(conf.ThumbCachePath(), "share")
 		previewFilename := filepath.Join(thumbPath, shared+fs.ExtJpeg)

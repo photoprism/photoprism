@@ -34,22 +34,33 @@ import (
 //	@Description	For more information see:
 //	@Description	- https://docs.photoprism.app/developer-guide/api/thumbnails/#image-endpoint-uri
 //	@Id				GetThumb
-//	@Produce		image/jpeg, image/svg+xml
+//	@Produce		image/jpeg, image/webp, image/svg+xml
 //	@Tags			Images, Files
 //	@Failure		400,403,404,500	{file}	image/svg+xml
 //	@Success		200				{file}	image/svg+xml
 //	@Success		200				{file}	image/jpg
+//	@Success		200				{file}	image/webp
 //	@Param			thumb			path	string	true	"SHA1 file hash, optionally with a crop area suffixed, e.g. '-016014058037'"
 //	@Param			token			path	string	true	"user-specific security token provided with session or 'public' when running PhotoPrism in public mode"
-//	@Param			size			path	string	true	"thumbnail size; sizes above the server limit are reduced"	Enums(tile_50, tile_100, left_224, right_224, tile_224, tile_500, fit_720, tile_1080, fit_1280, fit_1600, fit_1920, fit_2048, fit_2560, fit_3840, fit_4096, fit_5120, fit_7680, fit_15360)
+//	@Param			size			path	string	true	"thumbnail size; sizes above the server limit are reduced; cover is a WebP image cropped to 3:1, and its placeholders are a 3:1 SVG"	Enums(tile_50, tile_100, left_224, right_224, tile_224, tile_500, fit_720, tile_1080, fit_1280, fit_1600, fit_1920, fit_2048, fit_2560, fit_3840, fit_4096, fit_5120, fit_7680, fit_15360, cover)
 //	@Param			download		query	string	false	"returns the thumbnail as an attachment named <stem>_<size> with the extension of the thumbnail, or after the crop size for a cropped thumbnail; placeholders then use 400, 404, or 500"
 //	@Param			name			query	string	false	"attachment name type (file, share, original)"
 //	@Param			filename		query	string	false	"set to 1 to request a download name for a non-cropped thumbnail while retaining normal preview cache lookup"
 //	@Router			/api/v1/t/{thumb}/{token}/{size} [get]
 func GetThumb(router *gin.RouterGroup) {
 	router.GET("/t/:thumb/:token/:size", func(c *gin.Context) {
+		// The cover size gets a placeholder of its shape whenever no image can be returned.
+		cover := thumb.Name(clean.Token(c.Param("size"))) == thumb.Cover
+		icon := func(svg []byte) []byte {
+			if cover {
+				return coverIconSvg
+			}
+
+			return svg
+		}
+
 		if InvalidPreviewToken(c, acl.Resources{acl.ResourcePhotos, acl.ResourceFiles}) {
-			c.Data(http.StatusForbidden, "image/svg+xml", brokenIconSvg)
+			c.Data(http.StatusForbidden, "image/svg+xml", icon(brokenIconSvg))
 			return
 		}
 
@@ -68,7 +79,7 @@ func GetThumb(router *gin.RouterGroup) {
 
 			if !ok {
 				log.Errorf("%s: invalid size %s", logPrefix, clean.Log(string(cropName)))
-				abortThumb(c, attachment, http.StatusBadRequest, photoIconSvg)
+				abortThumb(c, attachment, http.StatusBadRequest, icon(photoIconSvg))
 				return
 			}
 
@@ -78,11 +89,11 @@ func GetThumb(router *gin.RouterGroup) {
 			if err != nil {
 				if name := fileHash + "-" + cropArea; clean.ThumbCrop(name) != name || !query.CropThumbExists(name) {
 					log.Debugf("%s: crop %s not found", logPrefix, clean.Log(name))
-					abortThumb(c, attachment, http.StatusNotFound, brokenIconSvg)
+					abortThumb(c, attachment, http.StatusNotFound, icon(brokenIconSvg))
 					return
 				} else if conf.InsufficientStorage() {
 					log.Debugf("%s: crop %s not rendered, insufficient storage", logPrefix, clean.Log(name))
-					abortThumb(c, attachment, http.StatusNotFound, brokenIconSvg)
+					abortThumb(c, attachment, http.StatusNotFound, icon(brokenIconSvg))
 					return
 				}
 
@@ -91,11 +102,11 @@ func GetThumb(router *gin.RouterGroup) {
 
 			if err != nil {
 				log.Warnf("%s: %s in %s", logPrefix, clean.Error(err), thumbLogName(fileHash))
-				abortThumb(c, attachment, http.StatusNotFound, brokenIconSvg)
+				abortThumb(c, attachment, http.StatusNotFound, icon(brokenIconSvg))
 				return
 			} else if fileName == "" {
 				log.Errorf("%s: empty file name - you may have found a bug", logPrefix)
-				abortThumb(c, attachment, http.StatusInternalServerError, brokenIconSvg)
+				abortThumb(c, attachment, http.StatusInternalServerError, icon(brokenIconSvg))
 				return
 			}
 
@@ -117,7 +128,7 @@ func GetThumb(router *gin.RouterGroup) {
 
 		if !ok {
 			log.Errorf("%s: invalid size %s", logPrefix, clean.Log(sizeName.String()))
-			abortThumb(c, attachment, http.StatusBadRequest, photoIconSvg)
+			abortThumb(c, attachment, http.StatusBadRequest, icon(photoIconSvg))
 			return
 		}
 
@@ -127,18 +138,19 @@ func GetThumb(router *gin.RouterGroup) {
 			c.Header(header.CacheControl, header.CacheControlNoStore)
 		}
 
-		if size.Uncached() && !conf.ThumbUncached() {
+		// The cover size depends on the picture and is bounded by thumb.CoverSize.
+		if !cover && size.Uncached() && !conf.ThumbUncached() {
 			sizeName, size = thumb.Find(conf.ThumbSizePrecached())
 
 			if sizeName == "" {
 				log.Errorf("%s: invalid size %d", logPrefix, conf.ThumbSizePrecached())
-				abortThumb(c, attachment, http.StatusInternalServerError, photoIconSvg)
+				abortThumb(c, attachment, http.StatusInternalServerError, icon(photoIconSvg))
 				return
 			}
 		}
 
 		// Reduce the size to the largest one that can be rendered, if needed.
-		if size.ExceedsLimit() {
+		if !cover && size.ExceedsLimit() {
 			size = size.Clamp()
 			sizeName = size.Name
 			log.Debugf("%s: using %s, requested size exceeds limit", logPrefix, sizeName)
@@ -160,7 +172,7 @@ func GetThumb(router *gin.RouterGroup) {
 				log.Errorf("%s: cached %s of %s is missing", logPrefix, sizeName, thumbLogName(fileHash))
 				event.SystemWarn([]string{"thumb", "cached file %s is missing"}, clean.Log(cached.FileName))
 				cache.Delete(cacheKey)
-				c.Data(http.StatusOK, "image/svg+xml", brokenIconSvg)
+				c.Data(http.StatusOK, "image/svg+xml", icon(brokenIconSvg))
 				return
 			}
 
@@ -170,7 +182,7 @@ func GetThumb(router *gin.RouterGroup) {
 		}
 
 		// Return existing thumbs straight away.
-		if !attachment {
+		if !attachment && !cover {
 			if fileName, err := size.ResolvedName(fileHash, conf.ThumbCachePath()); err == nil {
 				sendCachedThumb(c, fileName, fileHash, sizeName, withName)
 				return
@@ -181,26 +193,41 @@ func GetThumb(router *gin.RouterGroup) {
 		f, err := query.FileByHash(fileHash)
 
 		if err != nil {
-			abortThumb(c, attachment, http.StatusNotFound, photoIconSvg)
+			abortThumb(c, attachment, http.StatusNotFound, icon(photoIconSvg))
 			return
 		}
 
 		if f, err = thumbPreviewFile(f); err != nil {
-			abortThumb(c, attachment, http.StatusNotFound, fileIconSvg)
+			abortThumb(c, attachment, http.StatusNotFound, icon(fileIconSvg))
 			return
 		}
 
 		// Return SVG icon as placeholder if file has errors.
 		if f.FileError != "" {
-			abortThumb(c, attachment, http.StatusNotFound, brokenIconSvg)
+			abortThumb(c, attachment, http.StatusNotFound, icon(brokenIconSvg))
 			return
 		}
 
 		fileName := photoprism.FileName(f.FileRoot, f.FileName)
 
 		if fileName, err = fs.Resolve(fileName); err != nil {
+			// Serve or render a cover from cached thumbnails instead, as other sizes are served from the cache above.
+			if cover && !attachment {
+				if thumbName, coverErr := coverWithoutOriginal(conf, photoprism.FileName(f.FileRoot, f.FileName), f); coverErr == nil {
+					c.Header(header.CacheControl, header.CacheControlNoStore)
+					if withName {
+						c.FileAttachment(thumbName, thumbDownloadName(f, DownloadName(c), sizeName, thumbName))
+					} else {
+						c.File(thumbName)
+					}
+					return
+				} else if !errors.Is(coverErr, thumb.ErrNotCached) {
+					log.Debugf("%s: %s in cover of %s", logPrefix, clean.Error(coverErr), clean.Log(f.FileName))
+				}
+			}
+
 			log.Errorf("%s: file %s is missing", logPrefix, clean.Log(f.FileName))
-			abortThumb(c, attachment, http.StatusNotFound, brokenIconSvg)
+			abortThumb(c, attachment, http.StatusNotFound, icon(brokenIconSvg))
 
 			// Set missing flag so that the file doesn't show up in search results anymore.
 			logErr(logPrefix, f.Update("FileMissing", true))
@@ -227,12 +254,16 @@ func GetThumb(router *gin.RouterGroup) {
 		var thumbName string
 
 		// Try to find or create thumbnail image.
-		thumbName, err = thumbFile(conf, conf.ThumbUncached() || size.Uncached(), fileName, f.FileHash, size, f.FileOrientation)
+		if cover {
+			thumbName, err = coverFile(conf, fileName, f)
+		} else {
+			thumbName, err = thumbFile(conf, conf.ThumbUncached() || size.Uncached(), fileName, f.FileHash, size, f.FileOrientation)
+		}
 
 		// Without storage for rendering a size on demand, use the largest pre-generated size instead.
 		fallback := false
 
-		if errors.Is(err, thumb.ErrNotCached) && size.Uncached() {
+		if errors.Is(err, thumb.ErrNotCached) && !cover && size.Uncached() {
 			if name, s := thumb.Find(conf.ThumbSizePrecached()); name != "" {
 				sizeName, size, fallback = name, s, true
 				thumbName, err = thumbFile(conf, false, fileName, f.FileHash, size, f.FileOrientation)
@@ -243,15 +274,15 @@ func GetThumb(router *gin.RouterGroup) {
 		switch {
 		case errors.Is(err, thumb.ErrNotCached):
 			log.Debugf("%s: %s in %s", logPrefix, clean.Error(err), clean.Log(f.FileName))
-			abortThumb(c, attachment, http.StatusNotFound, brokenIconSvg)
+			abortThumb(c, attachment, http.StatusNotFound, icon(brokenIconSvg))
 			return
 		case err != nil:
 			log.Errorf("%s: %s in %s", logPrefix, clean.Error(err), clean.Log(f.FileName))
-			abortThumb(c, attachment, http.StatusInternalServerError, brokenIconSvg)
+			abortThumb(c, attachment, http.StatusInternalServerError, icon(brokenIconSvg))
 			return
 		case thumbName == "":
 			log.Errorf("%s: %s has empty thumb name - you may have found a bug", logPrefix, filepath.Base(fileName))
-			abortThumb(c, attachment, http.StatusInternalServerError, brokenIconSvg)
+			abortThumb(c, attachment, http.StatusInternalServerError, icon(brokenIconSvg))
 			return
 		}
 
@@ -375,4 +406,29 @@ func thumbFile(conf *config.Config, render bool, fileName, fileHash string, size
 	}
 
 	return size.FromFile(fileName, fileHash, conf.ThumbCachePath(), orientation)
+}
+
+// coverFile returns the cover thumbnail of the file, and renders a missing one only if storage is sufficient. It is
+// rendered from the original only if thumb-uncached is enabled, see thumb.CoverFromFile.
+func coverFile(conf *config.Config, fileName string, f *entity.File) (string, error) {
+	// Checks the cache first, so that storage is only checked on a miss.
+	thumbName, err := thumb.CoverSize(f.FileWidth, f.FileHeight).FromCache(fileName, f.FileHash, conf.ThumbCachePath())
+
+	if !errors.Is(err, thumb.ErrNotCached) {
+		return thumbName, err
+	}
+
+	return thumb.CoverFromFile(fileName, f.FileHash, conf.ThumbCachePath(), f.FileWidth, f.FileHeight, f.FileOrientation,
+		conf.ThumbUncached(), !conf.InsufficientStorage())
+}
+
+// coverWithoutOriginal returns the largest cached cover of the file, or else renders one from cached fit thumbnails
+// if storage is sufficient, for use while the original is unavailable.
+func coverWithoutOriginal(conf *config.Config, fileName string, f *entity.File) (string, error) {
+	if thumbName, err := thumb.CachedCover(f.FileHash, conf.ThumbCachePath()); err == nil {
+		return thumbName, nil
+	}
+
+	return thumb.CoverFromFile(fileName, f.FileHash, conf.ThumbCachePath(), f.FileWidth, f.FileHeight, f.FileOrientation,
+		false, !conf.InsufficientStorage())
 }

@@ -56,6 +56,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/config/ttl"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/entity/sortby"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/ffmpeg"
 	"github.com/photoprism/photoprism/internal/mutex"
@@ -335,6 +336,7 @@ func (c *Config) Init() error {
 
 	// Report the download token configuration.
 	c.reportDownloadTokenOptions()
+	c.reportDevelopMode()
 
 	// Report an issuer override that is not OIDC compliant.
 	c.reportPortalOIDCIssuer()
@@ -362,6 +364,20 @@ func (c *Config) reportDownloadTokenOptions() {
 
 	if raw := c.options.DownloadTokenMaxAge; raw > 0 && raw < int64(ttl.DownloadTokenMinAge) {
 		event.SystemWarn([]string{"config", "download-token-maxage", "%ds is below the %ds minimum and has been raised to it"}, raw, int64(ttl.DownloadTokenMinAge))
+	}
+}
+
+// reportDevelopMode warns when the server of a release build starts in development or test mode, which turns off
+// security checks of the editions, such as the Host allowlist, HSTS and the HTTPS redirect.
+func (c *Config) reportDevelopMode() {
+	if !c.Starting() || Develop {
+		return
+	}
+
+	if c.Develop() {
+		event.SystemWarn([]string{"config", "develop", "development mode is enabled in a release build, do not use it in production"})
+	} else if c.Test() {
+		event.SystemWarn([]string{"config", "test", "test mode is enabled in a release build, do not use it in production"})
 	}
 }
 
@@ -563,25 +579,25 @@ func (c *Config) Propagate() {
 	// Propagate settings.
 	c.Settings().Propagate()
 
-	// Set default album sort orders.
-	if c.settings.Albums.Order.Album != "" {
-		entity.DefaultOrderAlbum = c.settings.Albums.Order.Album
+	// Set default album sort orders in canonical form, leaving the settings file as saved.
+	if order := sortby.Normalize(c.settings.Albums.Order.Album); order != "" {
+		entity.DefaultOrderAlbum = order
 	}
 
-	if c.settings.Albums.Order.Folder != "" {
-		entity.DefaultOrderFolder = c.settings.Albums.Order.Folder
+	if order := sortby.Normalize(c.settings.Albums.Order.Folder); order != "" {
+		entity.DefaultOrderFolder = order
 	}
 
-	if c.settings.Albums.Order.Moment != "" {
-		entity.DefaultOrderMoment = c.settings.Albums.Order.Moment
+	if order := sortby.Normalize(c.settings.Albums.Order.Moment); order != "" {
+		entity.DefaultOrderMoment = order
 	}
 
-	if c.settings.Albums.Order.State != "" {
-		entity.DefaultOrderState = c.settings.Albums.Order.State
+	if order := sortby.Normalize(c.settings.Albums.Order.State); order != "" {
+		entity.DefaultOrderState = order
 	}
 
-	if c.settings.Albums.Order.Month != "" {
-		entity.DefaultOrderMonth = c.settings.Albums.Order.Month
+	if order := sortby.Normalize(c.settings.Albums.Order.Month); order != "" {
+		entity.DefaultOrderMonth = order
 	}
 
 	c.Hub().Propagate()

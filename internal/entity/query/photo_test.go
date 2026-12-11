@@ -208,6 +208,20 @@ func TestArchivedPhotos(t *testing.T) {
 	}
 }
 
+func TestArchivedPhotos_Hidden(t *testing.T) {
+	hidden := likeTestPhoto(t, "zz-archived-hidden-"+rnd.Base36(6), "photo")
+	require.NoError(t, hidden.Update("photo_quality", -1))
+	archived := likeTestPhoto(t, "zz-archived-hidden-"+rnd.Base36(6), "photo")
+	require.NoError(t, archived.Archive())
+
+	results, err := ArchivedPhotos(1000000, 0)
+	require.NoError(t, err)
+
+	uids := results.UIDs()
+	assert.Contains(t, uids, archived.PhotoUID)
+	assert.NotContains(t, uids, hidden.PhotoUID)
+}
+
 // TestPhotosMetadataUpdate validates photo query behavior.
 func TestPhotosMetadataUpdate(t *testing.T) {
 	interval := entity.MetadataUpdateInterval
@@ -524,33 +538,81 @@ func TestPhotoPathMaxDates(t *testing.T) {
 	})
 }
 
-func TestArchivedPhoto(t *testing.T) {
-	photo := likeTestPhoto(t, "zz-archived-"+rnd.Base36(6), "photo")
+func TestHiddenPhotoUIDs(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		dir := "zz-hidden-uids-" + rnd.Base36(6)
+		normal := likeTestPhoto(t, dir, "normal")
+		hidden := likeTestPhoto(t, dir, "hidden")
+		archived := likeTestPhoto(t, dir, "archived")
+		removed := likeTestPhoto(t, dir, "removed")
+		require.NoError(t, hidden.Update("photo_quality", -1))
+		require.NoError(t, archived.Archive())
+		require.NoError(t, removed.Archive())
+		require.NoError(t, removed.Update("photo_quality", -1))
 
-	result, err := ArchivedPhoto(photo.ID)
-	require.NoError(t, err)
-	assert.Nil(t, result)
+		result, err := HiddenPhotoUIDs([]string{normal.PhotoUID, hidden.PhotoUID, archived.PhotoUID, removed.PhotoUID, "ps6sg6be2lvl0y99"})
+		require.NoError(t, err)
+		assert.Equal(t, []string{hidden.PhotoUID}, result)
+	})
+	t.Run("Empty", func(t *testing.T) {
+		result, err := HiddenPhotoUIDs(nil)
+		require.NoError(t, err)
+		assert.NotNil(t, result)
+		assert.Empty(t, result)
+	})
+}
 
-	require.NoError(t, photo.Archive())
-	result, err = ArchivedPhoto(photo.ID)
-	require.NoError(t, err)
-	require.NotNil(t, result)
-	assert.Equal(t, photo.PhotoUID, result.PhotoUID)
+func TestDeletablePhoto(t *testing.T) {
+	t.Run("Archived", func(t *testing.T) {
+		photo := likeTestPhoto(t, "zz-archived-"+rnd.Base36(6), "photo")
 
-	// The row is read again, so later changes are returned.
-	require.NoError(t, photo.Update("photo_name", "renamed"))
-	require.NoError(t, photo.Update("photo_quality", 0))
-	result, err = ArchivedPhoto(photo.ID)
-	require.NoError(t, err)
-	require.NotNil(t, result)
-	assert.Equal(t, "renamed", result.PhotoName)
+		result, err := DeletablePhoto(photo.ID, true)
+		require.NoError(t, err)
+		assert.Nil(t, result)
 
-	require.NoError(t, photo.Update("photo_quality", -1))
-	result, err = ArchivedPhoto(photo.ID)
-	require.NoError(t, err)
-	assert.Nil(t, result)
+		require.NoError(t, photo.Archive())
+		result, err = DeletablePhoto(photo.ID, false)
+		require.NoError(t, err)
+		require.NotNil(t, result)
+		assert.Equal(t, photo.PhotoUID, result.PhotoUID)
 
-	result, err = ArchivedPhoto(0)
-	require.NoError(t, err)
-	assert.Nil(t, result)
+		// Archived photos are not returned when hidden ones are requested.
+		result, err = DeletablePhoto(photo.ID, true)
+		require.NoError(t, err)
+		assert.Nil(t, result)
+
+		// The row is read again, so later changes are returned.
+		require.NoError(t, photo.Update("photo_name", "renamed"))
+		require.NoError(t, photo.Update("photo_quality", 0))
+		result, err = DeletablePhoto(photo.ID, false)
+		require.NoError(t, err)
+		require.NotNil(t, result)
+		assert.Equal(t, "renamed", result.PhotoName)
+
+		// Removed photos are neither archived nor hidden.
+		require.NoError(t, photo.Update("photo_quality", -1))
+		for _, hidden := range []bool{false, true} {
+			result, err = DeletablePhoto(photo.ID, hidden)
+			require.NoError(t, err)
+			assert.Nil(t, result)
+		}
+	})
+	t.Run("Hidden", func(t *testing.T) {
+		photo := likeTestPhoto(t, "zz-hidden-"+rnd.Base36(6), "photo")
+		require.NoError(t, photo.Update("photo_quality", -1))
+
+		result, err := DeletablePhoto(photo.ID, false)
+		require.NoError(t, err)
+		assert.Nil(t, result)
+
+		result, err = DeletablePhoto(photo.ID, true)
+		require.NoError(t, err)
+		require.NotNil(t, result)
+		assert.Equal(t, photo.PhotoUID, result.PhotoUID)
+	})
+	t.Run("NotFound", func(t *testing.T) {
+		result, err := DeletablePhoto(0, true)
+		require.NoError(t, err)
+		assert.Nil(t, result)
+	})
 }

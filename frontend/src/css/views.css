@@ -887,6 +887,11 @@
     border-radius: 0;
 }
 
+.cards-view .result .review .v-btn:only-child {
+    flex-basis: 100%;
+    max-width: 100%;
+}
+
 .list-view td.is-selected,
 .list-view td.is-selected ~ td {
     color: rgb(var(--v-theme-on-selected, --v-theme-on-highlight)) !important;

@@ -1020,12 +1020,20 @@ func TestClusterNodesRegister_RateLimit(t *testing.T) {
 	}
 
 	hook := captureAuditLog(t)
-	r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/cluster/nodes/register", `{"NodeName":""}`)
-	assert.Equal(t, http.StatusTooManyRequests, r.Code)
+	event.ResetRateLimitWarnings()
+	t.Cleanup(event.ResetRateLimitWarnings)
 
-	// The refusal is audited at debug level only.
-	require.Len(t, hook.AllEntries(), 1)
-	assert.Equal(t, logrus.DebugLevel, hook.LastEntry().Level)
+	for range 2 {
+		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/cluster/nodes/register", `{"NodeName":""}`)
+		assert.Equal(t, http.StatusTooManyRequests, r.Code)
+	}
+
+	// The first refusal is audited as a warning, and the next one within the interval at debug level.
+	entries := hook.AllEntries()
+	require.Len(t, entries, 2)
+	assert.Equal(t, logrus.WarnLevel, entries[0].Level)
+	assert.True(t, strings.HasSuffix(entries[0].Message, "cluster register › rate limit exceeded"), entries[0].Message)
+	assert.Equal(t, logrus.DebugLevel, entries[1].Level)
 }
 
 // TestBuildPortalLoginURL covers the browser-facing Portal login URL reported

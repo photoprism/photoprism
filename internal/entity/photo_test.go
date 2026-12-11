@@ -1912,6 +1912,68 @@ func TestPhoto_IsArchived(t *testing.T) {
 	})
 }
 
+func TestPhoto_IsHidden(t *testing.T) {
+	deletedAt := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+
+	t.Run("Hidden", func(t *testing.T) {
+		assert.True(t, (&Photo{PhotoQuality: -1}).IsHidden())
+	})
+	t.Run("NotHidden", func(t *testing.T) {
+		assert.False(t, (&Photo{}).IsHidden())
+		assert.False(t, (&Photo{PhotoQuality: 3}).IsHidden())
+		assert.False(t, (&Photo{DeletedAt: DeletedAtTime(deletedAt), PhotoQuality: 3}).IsHidden())
+	})
+	t.Run("Removed", func(t *testing.T) {
+		assert.False(t, (&Photo{DeletedAt: DeletedAtTime(deletedAt), PhotoQuality: -1}).IsHidden())
+	})
+	t.Run("Nil", func(t *testing.T) {
+		var m *Photo
+		assert.False(t, m.IsHidden())
+	})
+}
+
+// TestPhotoStateConds checks that IsArchived and IsHidden agree with the SQL conditions of the views.
+func TestPhotoStateConds(t *testing.T) {
+	path := "zz-photo-state-" + rnd.Base36(6)
+	t.Cleanup(func() {
+		ids := UnscopedDb().Table(Photo{}.TableName()).Select("id").Where("photo_path = ?", path)
+		_ = UnscopedDb().Where("photo_id IN (?)", ids).Delete(&Details{}).Error
+		_ = UnscopedDb().Where("photo_path = ?", path).Delete(&Photo{}).Error
+	})
+
+	states := map[string]func(m *Photo) error{
+		"Normal":   func(m *Photo) error { return nil },
+		"Archived": func(m *Photo) error { return m.Archive() },
+		"Hidden":   func(m *Photo) error { return m.Update("photo_quality", -1) },
+		"Removed": func(m *Photo) error {
+			if err := m.Archive(); err != nil {
+				return err
+			}
+			return m.Update("photo_quality", -1)
+		},
+	}
+
+	for name, apply := range states {
+		t.Run(name, func(t *testing.T) {
+			m := &Photo{PhotoPath: path, PhotoName: name, PhotoType: MediaImage, PhotoQuality: 3}
+			require.NoError(t, m.Create())
+			require.NoError(t, apply(m))
+
+			var row Photo
+			require.NoError(t, UnscopedDb().First(&row, "id = ?", m.ID).Error)
+
+			for cond, want := range map[string]bool{PhotoArchivedCond: row.IsArchived(), PhotoHiddenCond: row.IsHidden()} {
+				var count int64
+				require.NoError(t, UnscopedDb().Model(&Photo{}).Where("photos.id = ?", m.ID).Where(cond).Count(&count).Error)
+				assert.Equal(t, want, count == 1, cond)
+			}
+
+			assert.Equal(t, name == "Archived", row.IsArchived())
+			assert.Equal(t, name == "Hidden", row.IsHidden())
+		})
+	}
+}
+
 func TestPhoto_SetCameraSerial(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		m := &Photo{}

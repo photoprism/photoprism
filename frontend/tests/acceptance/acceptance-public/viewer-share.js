@@ -25,7 +25,7 @@ test.meta({ mode: "public", type: "short", testID: "viewer-share-002" }).clientS
   await expectSharedFile("elephantRAW_fit_1920.jpg", "image/jpeg");
 });
 
-test.meta({ mode: "public", type: "short", testID: "viewer-share-png" }).clientScripts(shareClientScript())("Common: Share a JPEG rendition of PNG", async (t) => {
+test.meta({ mode: "public", type: "short", testID: "viewer-share-007" }).clientScripts(shareClientScript())("Common: Share a JPEG rendition of PNG", async (t) => {
   const viewerResponses = RequestLogger(/\/api\/v1\/photos\/view\?/, { logResponseBody: true, stringifyResponseBody: true });
   await t.resizeWindow(1280, 800).addRequestHooks(viewerResponses);
   await viewer.openPhotoViewerForSearch("name:Shot_1", { path: "/library/all" });
@@ -34,7 +34,7 @@ test.meta({ mode: "public", type: "short", testID: "viewer-share-png" }).clientS
   await expectSharedFile("Shot_1_fit_1920.jpg", "image/jpeg");
 });
 
-test.meta({ mode: "public", type: "short", testID: "viewer-share-video" }).clientScripts(shareClientScript())("Common: Share an AVC rendition of a video", async (t) => {
+test.meta({ mode: "public", type: "short", testID: "viewer-share-008" }).clientScripts(shareClientScript())("Common: Share an AVC rendition of a video", async (t) => {
   await t.resizeWindow(1280, 800);
   await viewer.openPhotoViewerForSearch("name:Gopher");
   await viewer.checkPhotoViewerActionAvailability("share", true);
@@ -79,7 +79,7 @@ test.meta({ mode: "public", type: "short", testID: "viewer-share-004" }).clientS
   await expectSharedFile("elephantRAW_fit_1920.jpg", "image/jpeg", 2);
 });
 
-test.meta({ mode: "public", type: "short", testID: "viewer-share-keyboard" }).clientScripts(shareClientScript())("Common: Keep the current slide while Share confirmation is open", async (t) => {
+test.meta({ mode: "public", type: "short", testID: "viewer-share-009" }).clientScripts(shareClientScript())("Common: Keep the current slide while Share confirmation is open", async (t) => {
   await t.resizeWindow(1280, 800);
   await viewer.openPhotoViewerForSearch("name:Shot_1|elephantRAW|albums-002_3", { path: "/library/all", index: 1 });
   await t.expect(viewer.dynamicCaption.withText("ElephantRAW / 2018").visible).ok();
@@ -107,7 +107,7 @@ test.meta({ mode: "public", type: "short", testID: "viewer-share-005" }).clientS
   await expectSharedFile("albums-002_3_fit_1920.jpg", "image/jpeg");
 });
 
-test.meta({ mode: "public", type: "short", testID: "viewer-share-api-missing" }).clientScripts(shareClientScript("missing"))("Common: Hide Share when file sharing is unavailable", async (t) => {
+test.meta({ mode: "public", type: "short", testID: "viewer-share-010" }).clientScripts(shareClientScript("missing"))("Common: Hide Share when file sharing is unavailable", async (t) => {
   await t.resizeWindow(390, 844);
   await viewer.openPhotoViewerForSearch("name:elephantRAW");
   await viewer.checkPhotoViewerActionAvailability("download", true);
@@ -115,7 +115,7 @@ test.meta({ mode: "public", type: "short", testID: "viewer-share-api-missing" })
   await t.expect(shareRequestPaths()).eql([]);
 });
 
-test.meta({ mode: "public", type: "short", testID: "viewer-share-api-no" }).clientScripts(shareClientScript("no"))("Common: Hide Share when file sharing is refused", async (t) => {
+test.meta({ mode: "public", type: "short", testID: "viewer-share-011" }).clientScripts(shareClientScript("no"))("Common: Hide Share when file sharing is refused", async (t) => {
   await t.resizeWindow(1280, 800);
   await viewer.openPhotoViewerForSearch("name:elephantRAW");
   await viewer.checkPhotoViewerActionAvailability("download", true);
@@ -123,7 +123,7 @@ test.meta({ mode: "public", type: "short", testID: "viewer-share-api-no" }).clie
   await t.expect(shareRequestPaths()).eql([]);
 });
 
-test.meta({ mode: "public", type: "short", testID: "viewer-share-error-image" }).clientScripts(shareClientScript())("Common: A failed JPEG share leaves the viewer usable", async (t) => {
+test.meta({ mode: "public", type: "short", testID: "viewer-share-012" }).clientScripts(shareClientScript())("Common: A failed JPEG share leaves the viewer usable", async (t) => {
   await t.resizeWindow(1280, 800);
   await viewer.openPhotoViewerForSearch("name:elephantRAW|albums-002_3");
   await controlShareFetch({ fail: true });
@@ -134,7 +134,7 @@ test.meta({ mode: "public", type: "short", testID: "viewer-share-error-image" })
   await t.expect(viewer.dynamicCaption.withText("Albums / 2015").visible).ok();
 });
 
-test.meta({ mode: "public", type: "short", testID: "viewer-share-error-video" }).clientScripts(shareClientScript())("Common: A failed video share leaves the viewer usable", async (t) => {
+test.meta({ mode: "public", type: "short", testID: "viewer-share-013" }).clientScripts(shareClientScript())("Common: A failed video share leaves the viewer usable", async (t) => {
   await t.resizeWindow(1280, 800);
   await viewer.openPhotoViewerForSearch("name:Gopher|albums-002_3");
   await controlShareFetch({ video: true, fail: true });
@@ -145,7 +145,7 @@ test.meta({ mode: "public", type: "short", testID: "viewer-share-error-video" })
   await t.expect(viewer.dynamicCaption.withText("Albums / 2015").visible).ok();
 });
 
-test.meta({ mode: "public", type: "short", testID: "viewer-share-places" }).clientScripts(shareClientScript())("Common: Share a JPEG from Places", async (t) => {
+test.meta({ mode: "public", type: "short", testID: "viewer-share-014" }).clientScripts(shareClientScript())("Common: Share a JPEG from Places", async (t) => {
   await t.resizeWindow(1280, 800).navigateTo("/library/places");
   await places.search("name:IMG_4557");
   await t.click(places.photoMarker.withAttribute("title", "Cape / Bowen Island / 2019"));

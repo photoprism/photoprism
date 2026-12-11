@@ -860,16 +860,17 @@ test.meta("testID", "settings-general-012").meta({ type: "short", mode: "auth" }
 );
 
 test.meta("testID", "settings-general-013").meta({ type: "short", mode: "auth" })(
-  "Common: Default album sort order is applied to newly created albums",
+  "Common: Default album sort order and direction are applied to newly created albums",
   async (t) => {
     await menu.openPage("settings");
     await t.click(Selector(settings.collectionsTab));
     await t.wait(500);
 
-    await t.click(settings.albumOrderSelect);
-    await t.click(Selector(".v-list-item").withText("Oldest First"));
+    // Chooses order and direction in one click with the arrow of the menu row.
+    await page.chooseSortSelect(settings.albumOrderSelect, "title", "reversed");
     await t.wait(500);
-    await t.expect(Selector(".input-album-order .v-field__input").innerText).contains("Oldest");
+    await t.expect(Selector(".input-album-order input").value).contains("Title");
+    await t.expect(settings.albumOrderDirection.getAttribute("data-direction")).eql("reversed");
 
     await menu.openPage("albums");
     await notifies.waitForAlbumsToLoad(7000);
@@ -889,7 +890,9 @@ test.meta("testID", "settings-general-013").meta({ type: "short", mode: "auth" }
     await toolbar.triggerToolbarAction("edit");
     await t.wait(500);
 
-    await t.expect(albumdialog.sortOrderValue.innerText).contains("Oldest");
+    await t.expect(albumdialog.sortOrderValue.value).contains("Title");
+    await t.expect(albumdialog.sortOrderDirection.getAttribute("data-direction")).eql("reversed");
+    await t.expect(albumdialog.sortOrderDirection.getAttribute("aria-label")).eql("Sort Order: Title \u2193");
 
     await t.click(albumdialog.dialogCancel);
     await t.wait(300);
@@ -901,10 +904,14 @@ test.meta("testID", "settings-general-013").meta({ type: "short", mode: "auth" }
     await t.click(Selector(settings.collectionsTab));
     await t.wait(500);
 
-    await t.click(settings.albumOrderSelect);
-    await t.click(Selector(".v-list-item").withText("Newest First"));
+    // Selects the option by its name in the direction it describes, then reverses it with the field's arrow.
+    await page.chooseSortSelect(settings.albumOrderSelect, "newest");
     await t.wait(500);
-    await t.expect(Selector(".input-album-order .v-field__input").innerText).contains("Newest");
+    await t.expect(settings.albumOrderDirection.getAttribute("data-direction")).eql("default");
+    await t.click(settings.albumOrderDirection);
+    await t.wait(500);
+    await t.expect(Selector(".input-album-order input").value).contains("Newest");
+    await t.expect(settings.albumOrderDirection.getAttribute("data-direction")).eql("reversed");
   }
 );
 
@@ -915,32 +922,34 @@ test.meta("testID", "settings-general-014").meta({ type: "short", mode: "auth" }
     await t.click(Selector(settings.collectionsTab));
     await t.wait(500);
 
-    await t.click(settings.albumOrderSelect);
-    await t.click(Selector(".v-list-item").withText("Oldest First"));
-    await t.wait(500);
-    await t.expect(Selector(".input-album-order .v-field__input").innerText).contains("Oldest");
+    await t.expect(Selector(".input-album-order input").value).contains("Newest");
+    await t.expect(settings.albumOrderDirection.getAttribute("data-direction")).eql("reversed");
+    await t.expect(Selector(".input-folder-order input").value).contains("Recently Added");
+    await t.expect(settings.folderOrderDirection.getAttribute("data-direction")).eql("default");
 
-    await t.click(settings.folderOrderSelect);
-    await t.click(Selector(".v-list-item").withText("File Name"));
+    await t.click(settings.albumOrderDirection);
     await t.wait(500);
-    await t.expect(Selector(".input-folder-order .v-field__input").innerText).contains("File Name");
+    await t.expect(settings.albumOrderDirection.getAttribute("data-direction")).eql("default");
+
+    await page.chooseSortSelect(settings.folderOrderSelect, "name", "reversed");
+    await t.wait(500);
+    await t.expect(Selector(".input-folder-order input").value).contains("File Name");
 
     await t.eval(() => location.reload());
     await t.click(Selector(settings.collectionsTab));
     await t.wait(500);
-    await t.expect(Selector(".input-album-order .v-field__input").innerText).contains("Oldest");
-    await t.expect(Selector(".input-folder-order .v-field__input").innerText).contains("File Name");
+    await t.expect(Selector(".input-album-order input").value).contains("Newest");
+    await t.expect(settings.albumOrderDirection.getAttribute("data-direction")).eql("default");
+    await t.expect(Selector(".input-folder-order input").value).contains("File Name");
+    await t.expect(settings.folderOrderDirection.getAttribute("data-direction")).eql("reversed");
 
-    await t.click(settings.albumOrderSelect);
-    await t.click(Selector(".v-list-item").withText("Newest First"));
+    await t.click(settings.albumOrderDirection);
+    await page.chooseSortSelect(settings.folderOrderSelect, "added");
     await t.wait(500);
 
-    await t.click(settings.folderOrderSelect);
-    await t.click(Selector(".v-list-item").withText("Newest First"));
-    await t.wait(500);
-
-    await t.expect(Selector(".input-album-order .v-field__input").innerText).contains("Newest");
-    await t.expect(Selector(".input-folder-order .v-field__input").innerText).contains("Newest");
+    await t.expect(settings.albumOrderDirection.getAttribute("data-direction")).eql("reversed");
+    await t.expect(Selector(".input-folder-order input").value).contains("Recently Added");
+    await t.expect(settings.folderOrderDirection.getAttribute("data-direction")).eql("default");
   }
 );
 
@@ -1038,5 +1047,274 @@ test.meta({ mode: "auth", type: "short", testID: "settings-general-017" }).clien
       await t.click(settings.shareCheckbox).expect(settings.shareInput.checked).ok();
       await t.expect(settings.changesSaved.visible).ok();
     }
+  }
+});
+
+test.meta("testID", "settings-general-025").meta({ type: "short", mode: "auth" })(
+  "Common: People start page follows the People switch only",
+  async (t) => {
+    const peopleOption = Selector("div").withText("People").parent('div[role="option"]');
+    const defaultOption = Selector("div").withText("Default").parent('div[role="option"]');
+
+    await menu.openPage("settings");
+    await t.click(settings.editCheckbox);
+    await t.expect(Selector(".input-edit input[type='checkbox']").checked).notOk();
+    await t.click(settings.startpageOpenSelection);
+    await t.expect(peopleOption.getAttribute("aria-disabled")).notEql("true");
+    await t.hover(peopleOption).click(peopleOption);
+    await page.logout();
+    await page.login("admin", "photoprism");
+    await t.expect(getPageUrl()).contains("people");
+
+    await menu.openPage("settings");
+    await t.click(settings.peopleCheckbox);
+    await page.logout();
+    await page.login("admin", "photoprism");
+    await t.expect(getPageUrl()).contains("browse");
+
+    await menu.openPage("settings");
+    await t.click(settings.peopleCheckbox).click(settings.editCheckbox);
+    if (!(await Selector(".input-batch-edit input[type='checkbox']").checked)) {
+      await t.click(settings.batchCheckbox);
+    }
+    await t.click(settings.startpageOpenSelection).hover(defaultOption).click(defaultOption);
+    await page.logout();
+    await page.login("admin", "photoprism");
+    await t.expect(getPageUrl()).contains("browse");
+    await menu.openPage("settings");
+    await t.expect(Selector(".input-people input[type='checkbox']").checked).ok();
+    await t.expect(Selector(".input-edit input[type='checkbox']").checked).ok();
+    await t.expect(Selector(".input-batch-edit input[type='checkbox']").checked).ok();
+  }
+);
+
+test.meta("testID", "settings-general-018").meta({ type: "short", mode: "auth" })(
+  "Common: Approve stays available in the review while Albums is off",
+  async (t) => {
+    await menu.openPage("review");
+    await photo.triggerHoverAction("nth", 0, "select");
+    await contextmenu.checkContextMenuActionAvailability("approve", true);
+    await contextmenu.checkContextMenuActionAvailability("album", true);
+    await contextmenu.clearSelection();
+
+    await menu.openPage("settings");
+    await t.click(settings.albumsCheckbox);
+    await t.eval(() => location.reload());
+    await menu.openPage("review");
+    await photo.triggerHoverAction("nth", 0, "select");
+    await contextmenu.checkContextMenuActionAvailability("approve", true);
+    await contextmenu.checkContextMenuActionAvailability("album", false);
+    await contextmenu.clearSelection();
+
+    await menu.openPage("settings");
+    await t.click(settings.albumsCheckbox);
+    await t.eval(() => location.reload());
+    await menu.checkMenuItemAvailability("albums", true);
+  }
+);
+
+test.meta("testID", "settings-general-019").meta({ type: "short", mode: "auth" })(
+  "Common: Review cards offer Archive only while Archive is on",
+  async (t) => {
+    const reviewArchive = Selector("div.is-photo .review button.action-archive");
+    const reviewApprove = Selector("div.is-photo .review button.action-approve");
+    const reviewBar = Selector("div.is-photo .review");
+
+    await menu.openPage("review");
+    await t.click(toolbar.cardsViewAction);
+    await t.expect(reviewApprove.nth(0).visible).ok();
+    await t.expect(reviewArchive.nth(0).visible).ok();
+    const barWidth = await reviewBar.nth(0).clientWidth;
+    await t.expect(reviewApprove.nth(0).clientWidth).lt(barWidth);
+
+    await menu.openPage("settings");
+    await t.click(settings.archiveCheckbox);
+    await t.eval(() => location.reload());
+    await menu.openPage("review");
+    await t.click(toolbar.cardsViewAction);
+    await t.expect(reviewApprove.nth(0).visible).ok();
+    await t.expect(reviewArchive.exists).notOk();
+    const fullWidth = await reviewBar.nth(0).clientWidth;
+    await t.expect(reviewApprove.nth(0).clientWidth).eql(fullWidth);
+
+    await menu.openPage("settings");
+    await t.click(settings.archiveCheckbox);
+    await t.eval(() => location.reload());
+    await menu.checkMenuItemAvailability("archive", true);
+  }
+);
+
+test.meta("testID", "settings-general-020").meta({ type: "short", mode: "auth" })("Common: Errors page follows the Logs switch", async (t) => {
+  await menu.checkMenuItemAvailability("errors", true);
+  await t.navigateTo("/library/errors");
+  await t.expect(getPageUrl()).contains("/errors");
+
+  await menu.openPage("settings");
+  await t.click(settings.logsCheckbox);
+  await t.eval(() => location.reload());
+
+  await menu.checkMenuItemAvailability("hidden", true);
+  await menu.checkMenuItemAvailability("errors", false);
+  await t.navigateTo("/library/errors");
+  await t.expect(getPageUrl()).notContains("/errors");
+  await t.expect(getPageUrl()).contains("browse");
+
+  await menu.openPage("settings");
+  await t.click(settings.logsCheckbox);
+  await t.eval(() => location.reload());
+  await menu.checkMenuItemAvailability("errors", true);
+});
+
+test.meta("testID", "settings-general-021").meta({ type: "short", mode: "auth" })(
+  "Common: Private toggles follow the Private switch",
+  async (t) => {
+    const batchToggle = (name) => Selector("div.v-dialog--batch-edit label.form-label").withExactText(name);
+
+    const checkEditDialog = async (privateVisible) => {
+      await toolbar.search("photo:true");
+      await photo.triggerHoverAction("nth", 0, "select");
+      await contextmenu.triggerContextMenuAction("edit", "");
+      await t.click(photoedit.infoTab);
+      await t.expect(photoedit.favoriteInput.exists).ok();
+      await t.expect(photoedit.privateInput.exists).eql(privateVisible);
+      await t.click(photoedit.dialogClose);
+      await contextmenu.clearSelection();
+    };
+
+    const checkBatchDialog = async (privateVisible) => {
+      await toolbar.search("photo:true");
+      await photo.triggerHoverAction("nth", 0, "select");
+      await photo.triggerHoverAction("nth", 1, "select");
+      await contextmenu.triggerContextMenuAction("edit", "");
+      await t.expect(photoedit.batchDialog.visible).ok();
+      await t.expect(batchToggle("Scan").exists).ok();
+      await t.expect(batchToggle("Private").exists).eql(privateVisible);
+      await t.click(photoedit.batchDialogCloseAction);
+      await contextmenu.clearSelection();
+    };
+
+    await menu.openPage("browse");
+    await checkEditDialog(true);
+    await checkBatchDialog(true);
+
+    await menu.openPage("settings");
+    await t.click(settings.privateCheckbox);
+    await menu.openPage("browse");
+    await checkEditDialog(false);
+    await checkBatchDialog(false);
+
+    await t.eval(() => location.reload());
+    await checkEditDialog(false);
+    await checkBatchDialog(false);
+
+    await menu.openPage("settings");
+    await t.click(settings.privateCheckbox);
+    await t.eval(() => location.reload());
+    await menu.checkMenuItemAvailability("private", true);
+  }
+);
+
+test.meta("testID", "settings-general-022").meta({ type: "short", mode: "auth" })(
+  "Common: Album share dialog offers WebDAV upload only while Services is on",
+  async (t) => {
+    const shareDialog = Selector("div.p-share-dialog");
+    const webdavUpload = Selector("div.p-share-dialog button.action-webdav");
+
+    const openShareDialog = async () => {
+      await menu.openPage("albums");
+      await notifies.waitForAlbumsToLoad(7000);
+      await album.openNthAlbum(0);
+      await toolbar.triggerToolbarAction("share");
+      await t.expect(shareDialog.visible).ok();
+    };
+
+    await openShareDialog();
+    await t.expect(webdavUpload.visible).ok();
+    await t.click(Selector("div.p-share-dialog button.action-close"));
+
+    await menu.openPage("settings");
+    await t.click(settings.servicesCheckbox);
+    await t.eval(() => location.reload());
+    await openShareDialog();
+    await t.expect(Selector("div.p-share-dialog button.action-close").visible).ok();
+    await t.expect(webdavUpload.exists).notOk();
+    await t.click(Selector("div.p-share-dialog button.action-close"));
+
+    await menu.openPage("settings");
+    await t.click(settings.servicesCheckbox);
+    await t.eval(() => location.reload());
+    await menu.checkMenuItemAvailability("services", true);
+  }
+);
+
+test.meta("testID", "settings-general-023").meta({ type: "short", mode: "auth" })(
+  "Common: Favorite controls follow the Favorites switch",
+  async (t) => {
+    const cardStar = Selector("div.is-photo button.input-favorite");
+    const listStar = Selector("div.p-page-photos td button.input-favorite");
+    const batchToggle = (name) => Selector("div.v-dialog--batch-edit label.form-label").withExactText(name);
+
+    const checkFavoriteControls = async (visible) => {
+      await menu.openPage("browse");
+      await toolbar.search("photo:true");
+      await t.click(toolbar.cardsViewAction);
+      await t.expect(Selector("div.is-photo").nth(0).visible).ok();
+      await t.expect(cardStar.exists).eql(visible);
+      await t.click(toolbar.listViewAction);
+      await t.expect(Selector("div.p-page-photos td.col-select").nth(0).exists).ok();
+      await t.expect(listStar.exists).eql(visible);
+      await t.click(toolbar.cardsViewAction);
+
+      await photo.triggerHoverAction("nth", 0, "select");
+      await contextmenu.triggerContextMenuAction("edit", "");
+      await t.click(photoedit.infoTab);
+      await t.expect(photoedit.privateInput.exists).ok();
+      await t.expect(photoedit.favoriteInput.exists).eql(visible);
+      await t.click(photoedit.dialogClose);
+
+      await photo.triggerHoverAction("nth", 1, "select");
+      await contextmenu.triggerContextMenuAction("edit", "");
+      await t.expect(photoedit.batchDialog.visible).ok();
+      await t.expect(batchToggle("Scan").exists).ok();
+      await t.expect(batchToggle("Favorite").exists).eql(visible);
+      await t.click(photoedit.batchDialogCloseAction);
+      await contextmenu.clearSelection();
+    };
+
+    await checkFavoriteControls(true);
+
+    await menu.openPage("settings");
+    await t.click(settings.favoritesCheckbox);
+    await t.eval(() => location.reload());
+    await checkFavoriteControls(false);
+
+    await menu.openPage("settings");
+    await t.click(settings.favoritesCheckbox);
+    await t.eval(() => location.reload());
+    await menu.checkMenuItemAvailability("favorites", true);
+  }
+);
+
+test.meta("testID", "settings-general-024").meta({ type: "short", mode: "auth" })("Common: Feature switch hints", async (t) => {
+  const hints = [
+    ["albums", "Show the Albums section in the navigation to manually browse and organize pictures."],
+    ["favorites", "Show the Favorites section in the navigation and the controls to mark pictures as favorites."],
+    ["folders", "Show the Folders section in the navigation to browse pictures by directory structure."],
+    ["videos", "Show the Media section in the navigation to browse videos, live photos, and animations."],
+    ["people", "Show the People section to browse and name the people recognized in your pictures."],
+    ["calendar", "Show the Calendar view in the navigation to browse the library by year and month."],
+    ["moments", "Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location."],
+    ["labels", "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."],
+    ["edit", "Allow editing of picture details such as title, description, date, and location."],
+    ["services", "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."],
+    ["library", "Show the Library section in the navigation to index, manage, and monitor the media library."],
+    ["logs", "Show logs and errors in the web interface to monitor activity and troubleshoot problems."],
+    ["places", "Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures."],
+  ];
+
+  await menu.openPage("settings");
+
+  for (const [name, hint] of hints) {
+    await t.expect(Selector(`.input-${name} .v-messages`).innerText).eql(hint);
   }
 });

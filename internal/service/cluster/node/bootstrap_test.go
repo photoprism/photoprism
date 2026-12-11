@@ -392,7 +392,7 @@ func TestRequestAccessToken(t *testing.T) {
 			assert.True(t, retry)
 		})
 	}
-	for _, status := range []int{http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusRequestTimeout} {
+	for _, status := range []int{http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusMisdirectedRequest, http.StatusRequestTimeout} {
 		t.Run(fmt.Sprintf("Status%dNoRetry", status), func(t *testing.T) {
 			portal := tokenServer(t, status, `{"error":"invalid_client"}`)
 			_, retry, err := requestAccessToken(portal, cluster.ExampleClientID, cluster.ExampleClientSecret, OAuthScope)
@@ -1198,26 +1198,32 @@ func TestBuildRegisterPayload_GroupConfig(t *testing.T) {
 }
 
 func TestRegister_404_NoRetry(t *testing.T) {
-	var hits int
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/api/v1/cluster/nodes/register" {
-			hits++
-			http.NotFound(w, r)
-			return
-		}
-		http.NotFound(w, r)
-	}))
-	defer srv.Close()
+	for _, status := range []int{http.StatusNotFound, http.StatusMisdirectedRequest} {
+		t.Run(fmt.Sprintf("Status%d", status), func(t *testing.T) {
+			setBootstrapRetryPolicy(t, 3, time.Millisecond)
 
-	c := newBootstrapTestConfig(t, "bootstrap")
+			var hits int
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/api/v1/cluster/nodes/register" {
+					hits++
+					w.WriteHeader(status)
+					return
+				}
+				http.NotFound(w, r)
+			}))
+			defer srv.Close()
 
-	c.Options().PortalUrl = srv.URL
-	c.Options().JoinToken = cluster.ExampleJoinToken
+			c := newBootstrapTestConfig(t, "bootstrap")
 
-	// Run bootstrap; registration should attempt once and stop on 404.
-	_ = InitConfig(c)
+			c.Options().PortalUrl = srv.URL
+			c.Options().JoinToken = cluster.ExampleJoinToken
 
-	assert.Equal(t, 1, hits)
+			// Run bootstrap; registration should attempt once and stop.
+			_ = InitConfig(c)
+
+			assert.Equal(t, 1, hits)
+		})
+	}
 }
 
 func TestThemeInstall_SkipWhenAppJsExists(t *testing.T) {

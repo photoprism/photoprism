@@ -10,7 +10,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
 	"strings"
 	"syscall"
 	"time"
@@ -68,8 +67,7 @@ func Database(backupPath, fileName string, toStdOut, force bool, retain int) (er
 		}
 
 		if fileName == "" {
-			backupFile := time.Now().UTC().Format("2006-01-02") + ".sql"
-			fileName = filepath.Join(backupPath, backupFile)
+			fileName = filepath.Join(backupPath, DumpFileName(time.Now()))
 		}
 
 		log.Debugf("backup: database backups will be stored in %s", clean.Log(backupPath))
@@ -321,25 +319,25 @@ func dumpTargetOwned(info os.FileInfo, uid int) bool {
 	return owner == uid || owner == 0
 }
 
-// isDumpName reports whether a base name matches the dated names of rotated database dumps.
-func isDumpName(baseName string) bool {
-	matched, _ := filepath.Match(SqlBackupFileNamePattern, baseName)
-	return matched
-}
-
 // removeStaleStages removes staged dumps in dir that were last written more than maxAge ago.
 // A younger stage may belong to a run in another process, so it is kept.
 func removeStaleStages(dir string, maxAge time.Duration) {
-	files, err := globIn(dir, "."+SqlBackupFileNamePattern+".*"+fs.ExtTmp+".sql")
+	var files []string
 
-	if err != nil {
-		return
+	for _, pattern := range sqlBackupFilePatterns {
+		found, err := globIn(dir, "."+pattern+".*"+fs.ExtTmp+".sql")
+
+		if err != nil {
+			return
+		}
+
+		files = append(files, found...)
 	}
 
 	for _, name := range files {
 		if info, statErr := os.Lstat(name); statErr != nil || !info.Mode().IsRegular() || time.Since(info.ModTime()) <= maxAge {
 			continue
-		} else if err = os.Remove(name); err != nil {
+		} else if err := os.Remove(name); err != nil {
 			log.Warnf("backup: failed to remove stale database backup file %s (%s)", clean.Log(filepath.Base(name)), err)
 		} else {
 			log.Infof("backup: removed stale database backup file %s", clean.Log(filepath.Base(name)))
@@ -392,7 +390,7 @@ func rotateDumps(backupPath string, retain int) error {
 		return nil
 	}
 
-	files, err := globIn(backupPath, SqlBackupFileNamePattern)
+	files, err := globDumps(backupPath)
 
 	if err != nil {
 		return err
@@ -404,17 +402,26 @@ func rotateDumps(backupPath string, retain int) error {
 		return nil
 	}
 
-	sort.Strings(files)
-
 	log.Infof("backup: retaining %s", english.Plural(retain, "database backup", "database backups"))
 
 	for i := 0; i < len(files)-retain; i++ {
-		if err = os.Remove(files[i]); err != nil {
+		if err = removeDump(files[i]); err != nil {
 			return err
 		}
-
-		log.Infof("backup: removed database backup file %s", clean.Log(filepath.Base(files[i])))
 	}
+
+	return nil
+}
+
+// removeDump removes a rotated dump; a dump that another run has already removed is not an error.
+func removeDump(fileName string) error {
+	if err := os.Remove(fileName); errors.Is(err, os.ErrNotExist) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+
+	log.Infof("backup: removed database backup file %s", clean.Log(filepath.Base(fileName)))
 
 	return nil
 }
@@ -434,7 +441,7 @@ func RestoreDatabase(backupPath, fileName string, fromStdIn, force bool) (err er
 				backupPath = c.BackupDatabasePath()
 			}
 
-			files, globErr := globIn(backupPath, SqlBackupFileNamePattern)
+			files, globErr := globDumps(backupPath)
 
 			if globErr != nil {
 				return globErr
@@ -443,8 +450,6 @@ func RestoreDatabase(backupPath, fileName string, fromStdIn, force bool) (err er
 			if len(files) == 0 {
 				return fmt.Errorf("failed to find a backup in %s, index cannot be restored", backupPath)
 			}
-
-			sort.Strings(files)
 
 			fileName = files[len(files)-1]
 

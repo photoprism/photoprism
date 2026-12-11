@@ -79,7 +79,7 @@
                 class="ma-0 pa-0 input-albums"
                 density="compact"
                 :label="$gettext('Albums')"
-                :hint="$gettext('Show the Albums section to manually browse and organize pictures.')"
+                :hint="$gettext('Show the Albums section in the navigation to manually browse and organize pictures.')"
                 prepend-icon="mdi-bookmark"
                 persistent-hint
                 @update:model-value="onChange"
@@ -94,7 +94,7 @@
                 class="ma-0 pa-0 input-favorites"
                 density="compact"
                 :label="$gettext('Favorites')"
-                :hint="$gettext('Show the Favorites section to quickly access your starred pictures.')"
+                :hint="$gettext('Show the Favorites section in the navigation and the controls to mark pictures as favorites.')"
                 prepend-icon="mdi-star"
                 persistent-hint
                 @update:model-value="onChange"
@@ -109,7 +109,7 @@
                 class="ma-0 pa-0 input-folders"
                 density="compact"
                 :label="$gettext('Folders')"
-                :hint="$gettext('Show the Folders section to browse pictures by directory structure.')"
+                :hint="$gettext('Show the Folders section in the navigation to browse pictures by directory structure.')"
                 prepend-icon="mdi-folder"
                 persistent-hint
                 @update:model-value="onChange"
@@ -124,7 +124,7 @@
                 class="ma-0 pa-0 input-videos"
                 density="compact"
                 :label="$gettext('Media')"
-                :hint="$gettext('Show the Media section to browse videos, live photos, and animations.')"
+                :hint="$gettext('Show the Media section in the navigation to browse videos, live photos, and animations.')"
                 prepend-icon="mdi-play-circle"
                 persistent-hint
                 @update:model-value="onChange"
@@ -139,7 +139,7 @@
                 class="ma-0 pa-0 input-people"
                 density="compact"
                 :label="$gettext('People')"
-                :hint="$gettext('Enable face recognition and the People view to easily find people you know.')"
+                :hint="$gettext('Show the People section to browse and name the people recognized in your pictures.')"
                 prepend-icon="mdi-account"
                 persistent-hint
                 @update:model-value="onChange"
@@ -154,7 +154,7 @@
                 class="ma-0 pa-0 input-calendar"
                 density="compact"
                 :label="$gettext('Calendar')"
-                :hint="$gettext('Show the Calendar view to browse the library by year and month.')"
+                :hint="$gettext('Show the Calendar view in the navigation to browse the library by year and month.')"
                 prepend-icon="mdi-calendar"
                 persistent-hint
                 @update:model-value="onChange"
@@ -169,7 +169,7 @@
                 class="ma-0 pa-0 input-moments"
                 density="compact"
                 :label="$gettext('Moments')"
-                :hint="$gettext('Show smart albums that group pictures by occasion, trip, or location.')"
+                :hint="$gettext('Show the Moments view in the navigation with smart albums that group pictures by occasion, trip, or location.')"
                 prepend-icon="mdi-filmstrip-box"
                 persistent-hint
                 @update:model-value="onChange"
@@ -184,7 +184,7 @@
                 class="ma-0 pa-0 input-labels"
                 density="compact"
                 :label="$gettext('Labels')"
-                :hint="$gettext('Show the Labels section to view and manage AI-generated labels.')"
+                :hint="$gettext('Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit.')"
                 prepend-icon="mdi-label"
                 persistent-hint
                 @update:model-value="onChange"
@@ -273,7 +273,7 @@
                 class="ma-0 pa-0 input-edit"
                 density="compact"
                 :label="$gettext('Edit')"
-                :hint="$gettext('Allow editing of metadata such as title, description, date, and location.')"
+                :hint="$gettext('Allow editing of picture details such as title, description, date, and location.')"
                 prepend-icon="mdi-pencil"
                 persistent-hint
                 @update:model-value="onChange"
@@ -303,7 +303,7 @@
                 class="ma-0 pa-0 input-share"
                 density="compact"
                 :label="$gettext('Share')"
-                :hint="$gettext('Allow users to create and share links, and enable sharing with connected services.')"
+                :hint="$gettext('Allow creating and using share links, and enable sharing with connected services.')"
                 prepend-icon="mdi-share-variant"
                 persistent-hint
                 @update:model-value="onChange"
@@ -318,7 +318,7 @@
                 class="ma-0 pa-0 input-services"
                 density="compact"
                 :label="$gettext('Services')"
-                :hint="$gettext('Allow configuration and use of connected apps and services for remote uploads and sync.')"
+                :hint="$gettext('Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs.')"
                 prepend-icon="mdi-sync"
                 persistent-hint
                 @update:model-value="onChange"
@@ -362,7 +362,7 @@
                 class="ma-0 pa-0 input-library"
                 density="compact"
                 :label="$gettext('Library')"
-                :hint="$gettext('Show the Library section to index, manage, and monitor the media library.')"
+                :hint="$gettext('Show the Library section in the navigation to index, manage, and monitor the media library.')"
                 prepend-icon="mdi-film"
                 persistent-hint
                 @update:model-value="onChange"
@@ -392,7 +392,7 @@
                 class="ma-0 pa-0 input-logs"
                 density="compact"
                 :label="$gettext('Logs')"
-                :hint="$gettext('Show logs in the web interface to monitor activity and troubleshoot problems.')"
+                :hint="$gettext('Show logs and errors in the web interface to monitor activity and troubleshoot problems.')"
                 prepend-icon="mdi-playlist-check"
                 persistent-hint
                 @update:model-value="onChange"
@@ -422,7 +422,7 @@
                 class="ma-0 pa-0 input-places"
                 density="compact"
                 :label="$gettext('Places')"
-                :hint="$gettext('Show the Places view with interactive maps so you can browse photos by location.')"
+                :hint="$gettext('Show the Places view in the navigation, locations on cards, and maps in the sidebar and when editing pictures.')"
                 prepend-icon="mdi-map-marker"
                 persistent-hint
                 @update:model-value="onChange"

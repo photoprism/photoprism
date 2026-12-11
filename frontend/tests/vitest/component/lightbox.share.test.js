@@ -13,17 +13,19 @@ async function setup(type = "image", name = "beach.jpg", canDownload = true, mim
   const notify = { error: vi.fn() };
   const wrapper = mount(Lightbox, {
     global: {
+      components: {
+        VDialog: { props: ["modelValue"], template: '<div><slot v-if="modelValue" /></div>' },
+        VMenu: { props: ["modelValue"], template: '<div v-if="modelValue"><slot /></div>' },
+        VListItem: { props: ["disabled", "title"], template: '<button :disabled="disabled">{{ title }}</button>' },
+        VProgressLinear: { template: "<div></div>" },
+        VList: { template: "<div><slot /></div>" },
+        VCard: { template: "<div><slot /></div>" },
+        VCardTitle: { template: "<div><slot /></div>" },
+        VCardActions: { template: "<div><slot /></div>" },
+        VIcon: { template: "<span></span>" },
+        VBtn: { template: "<button><slot /></button>" },
+      },
       stubs: {
-        "v-dialog": { props: ["modelValue"], template: '<div v-if="modelValue"><slot /></div>' },
-        "v-menu": { props: ["modelValue"], template: '<div v-if="modelValue"><slot /></div>' },
-        "v-list-item": { props: ["disabled", "title"], template: '<button :disabled="disabled">{{ title }}</button>' },
-        "v-progress-linear": true,
-        "v-list": { template: "<div><slot /></div>" },
-        "v-card": { template: "<div><slot /></div>" },
-        "v-card-title": { template: "<div><slot /></div>" },
-        "v-card-actions": { template: "<div><slot /></div>" },
-        "v-icon": true,
-        "v-btn": { template: "<button><slot /></button>" },
         "p-photo-export-dialog": true,
         "p-meta-face-markers": true,
         "p-pdf-viewer": true,
@@ -38,7 +40,7 @@ async function setup(type = "image", name = "beach.jpg", canDownload = true, mim
     wrapper.findComponent(Menu).vm.show();
     await flushPromises();
   };
-  return { wrapper, notify, openMenu, loadPhoto };
+  return { wrapper, lightbox: wrapper.vm.$.proxy, notify, openMenu, loadPhoto };
 }
 
 // mediaResponse creates a minimal rendition with the requested MIME type.
@@ -84,17 +86,17 @@ describe("Lightbox share", () => {
     wrapper = ctx.wrapper;
     await ctx.openMenu();
     expect(fetchMedia).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\/t\/[^/]+\/[^/]*\/fit_\d+\?filename=1$/), expect.any(Object));
-    expect(wrapper.vm.shareFile).toMatchObject({ name: "cat.jpg", type: "image/jpeg" });
+    expect(ctx.lightbox.shareFile).toMatchObject({ name: "cat.jpg", type: "image/jpeg" });
   });
 
   it.each(["shareLoading", "shareInProgress"])("blocks a direct onShare call while %s is set", async (guard) => {
     const ctx = await setup();
     wrapper = ctx.wrapper;
     await ctx.openMenu();
-    expect(wrapper.vm.shareFile).toBeInstanceOf(File);
-    expect(wrapper.vm.isCurrentShare(wrapper.vm.shareJob)).toBe(true);
+    expect(ctx.lightbox.shareFile).toBeInstanceOf(File);
+    expect(ctx.lightbox.isCurrentShare(ctx.lightbox.shareJob)).toBe(true);
     await wrapper.setData({ [guard]: true });
-    await wrapper.vm.onShare();
+    await ctx.lightbox.onShare();
     expect(share).not.toHaveBeenCalled();
   });
 
@@ -102,16 +104,16 @@ describe("Lightbox share", () => {
     const ctx = await setup();
     wrapper = ctx.wrapper;
     await ctx.openMenu();
-    const { controller } = wrapper.vm.shareJob;
+    const { controller } = ctx.lightbox.shareJob;
     const next = new Thumb({ UID: "ps6sg6be2lvl0yh8", Type: "image", OriginalName: "next.jpg" });
-    await wrapper.setData({ index: 0, models: [wrapper.vm.model, next] });
+    await wrapper.setData({ index: 0, models: [ctx.lightbox.model, next] });
     await wrapper.setData({ lightbox: { pswp: { currIndex: 1 } } });
     try {
-      wrapper.vm.onChange();
-      expect(wrapper.vm.model.UID).toBe(next.UID);
+      ctx.lightbox.onChange();
+      expect(ctx.lightbox.model.UID).toBe(next.UID);
       expect(controller.signal.aborted).toBe(true);
-      expect(wrapper.vm.shareJob).toBeNull();
-      expect(wrapper.vm.shareFile).toBeNull();
+      expect(ctx.lightbox.shareJob).toBeNull();
+      expect(ctx.lightbox.shareFile).toBeNull();
     } finally {
       await wrapper.setData({ lightbox: null });
     }
@@ -124,21 +126,21 @@ describe("Lightbox share", () => {
     const second = Promise.withResolvers();
     share.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
     await ctx.openMenu();
-    const firstShare = wrapper.vm.onShare();
-    expect(wrapper.vm.shareInProgress).toBe(true);
-    wrapper.vm.resetShare();
-    expect(wrapper.vm.shareInProgress).toBe(false);
+    const firstShare = ctx.lightbox.onShare();
+    expect(ctx.lightbox.shareInProgress).toBe(true);
+    ctx.lightbox.resetShare();
+    expect(ctx.lightbox.shareInProgress).toBe(false);
 
-    wrapper.vm.prepareShare();
+    ctx.lightbox.prepareShare();
     await flushPromises();
-    const secondShare = wrapper.vm.onShare();
+    const secondShare = ctx.lightbox.onShare();
     expect(share).toHaveBeenCalledTimes(2);
     first.resolve();
     await firstShare;
-    expect(wrapper.vm.shareInProgress).toBe(true);
+    expect(ctx.lightbox.shareInProgress).toBe(true);
     second.resolve();
     await secondShare;
-    expect(wrapper.vm.shareInProgress).toBe(false);
+    expect(ctx.lightbox.shareInProgress).toBe(false);
   });
 
   it.each(["denied", "unsupported", "insecure", "mime refused"])("hides Share when %s", async (reason) => {
@@ -198,7 +200,7 @@ describe("Lightbox share", () => {
     expect(share).toHaveBeenCalledTimes(2);
     expect(dialog.props("visible")).toBe(false);
     expect(wrapper.get(".action-share").attributes("disabled")).toBeUndefined();
-    expect(wrapper.vm.model.Hash).toBe(slideHash);
+    expect(ctx.lightbox.model.Hash).toBe(slideHash);
     expect(ctx.notify.error).not.toHaveBeenCalled();
   });
 
@@ -255,6 +257,6 @@ describe("Lightbox share", () => {
     await flushPromises();
     expect(share).not.toHaveBeenCalled();
     expect(ctx.notify.error).not.toHaveBeenCalled();
-    expect(wrapper.vm.shareFile).toBeNull();
+    expect(ctx.lightbox.shareFile).toBeNull();
   });
 });

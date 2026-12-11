@@ -34,6 +34,9 @@ var folderIconSvg []byte
 //go:embed embed/album.svg
 var albumIconSvg []byte
 
+//go:embed embed/cover.svg
+var coverIconSvg []byte
+
 //go:embed embed/label.svg
 var labelIconSvg []byte
 
@@ -52,7 +55,7 @@ var uncachedIconSvg []byte
 //	@Id			GetSvg
 //	@Tags		Assets
 //	@Produce	image/svg+xml
-//	@Param		icon	path		string	true	"SVG icon name"	Enums(user,face,camera,photo,raw,file,video,label,portrait,folder,album,broken,uncached)
+//	@Param		icon	path		string	true	"SVG icon name"	Enums(user,face,camera,photo,raw,file,video,label,portrait,folder,album,broken,uncached,cover)
 //	@Success	200		{string}	string	"SVG icon"
 //	@Failure	404		{object}	gin.H	"Icon not found"
 //	@Router		/api/v1/svg/{icon} [get]
@@ -107,5 +110,9 @@ func GetSvg(router *gin.RouterGroup) {
 
 	router.GET("/svg/uncached", func(c *gin.Context) {
 		c.Data(http.StatusOK, "image/svg+xml", uncachedIconSvg)
+	})
+
+	router.GET("/svg/cover", func(c *gin.Context) {
+		c.Data(http.StatusOK, "image/svg+xml", coverIconSvg)
 	})
 }

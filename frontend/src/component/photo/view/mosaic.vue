@@ -2,7 +2,7 @@
   <div class="p-photos p-photo-view-mosaic">
     <div v-if="photos.length === 0" class="pa-3">
       <v-alert color="surface-variant" :icon="isSharedView ? 'mdi-image-off' : 'mdi-lightbulb-outline'" class="no-results" variant="outlined">
-        <div v-if="filter.order === 'edited'" class="font-weight-bold">
+        <div v-if="sortedByEdited" class="font-weight-bold">
           {{ $gettext(`No recently edited pictures`) }}
         </div>
         <div v-else class="font-weight-bold">
@@ -102,7 +102,7 @@
             </button>
 
             <button
-              v-if="!isSharedView"
+              v-if="!isSharedView && featFavorites"
               class="input-favorite"
               @touchstart.stop="input.touchStart($event, index)"
               @touchend.stop="toggleLike($event, index)"
@@ -119,6 +119,7 @@
   </div>
 </template>
 <script>
+import { orderKey } from "common/sort";
 import { Input, InputInvalid, ClickShort, ClickLong } from "common/input";
 import { virtualizationTools } from "common/virtualization-tools";
 import IconLivePhoto from "component/icon/live-photo.vue";
@@ -174,10 +175,17 @@ export default {
       showTitles,
       showCaptions,
       hidePrivate: this.$config.getSettings().features.private,
+      featFavorites: settings.features.favorites,
       firstVisibleElementIndex: 0,
       lastVisibleElementIndex: 0,
       visibleElementIndices: new Set(),
     };
+  },
+  computed: {
+    // sortedByEdited reports whether the pictures are sorted by their edit time.
+    sortedByEdited() {
+      return orderKey(this.filter?.order) === "edited";
+    },
   },
   watch: {
     photos: {

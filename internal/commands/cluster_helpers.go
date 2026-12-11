@@ -40,7 +40,7 @@ func obtainClientCredentialsViaRegister(portalURL, joinToken, nodeName string) (
 	req.Header.Set("Content-Type", "application/json")
 	header.SetAuthorization(req, joinToken)
 
-	resp, err := (&http.Client{}).Do(req) //nolint:gosec
+	resp, err := cluster.NewPortalClient(cluster.BootstrapRegisterTimeout).Do(req) //nolint:gosec
 	if err != nil {
 		return "", "", err
 	}
@@ -49,6 +49,9 @@ func obtainClientCredentialsViaRegister(portalURL, joinToken, nodeName string) (
 			log.Debugf("cluster: %s (close register response body)", clean.ErrorFull(closeErr))
 		}
 	}()
+	if err = cluster.PortalRedirect(portalURL, resp); err != nil {
+		return "", "", err
+	}
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusConflict {
 		return "", "", fmt.Errorf("%s", resp.Status)
 	}
@@ -74,9 +77,18 @@ var ErrMissingPortalToken = errors.New("portal token is required (use --join-tok
 func clusterTokenExitCode(err error) int {
 	if errors.Is(err, ErrMissingPortalToken) {
 		return 2
+	} else if isPortalRedirect(err) {
+		return 1
 	}
 
 	return 4
+}
+
+// isPortalRedirect reports whether err is a redirect the configured Portal URL answered with.
+func isPortalRedirect(err error) bool {
+	var redirectErr *cluster.PortalRedirectError
+
+	return errors.As(err, &redirectErr)
 }
 
 // clusterRegisterToken returns the bearer token for a register request against the Portal.
@@ -106,7 +118,8 @@ func clusterRegisterToken(conf *config.Config, portalURL, joinToken, nodeName st
 		return token, nil
 	}
 
-	if joinToken == "" {
+	// A redirect answers the join token the same way, so it is reported rather than retried.
+	if joinToken == "" || isPortalRedirect(err) {
 		return "", fmt.Errorf("portal access token request failed: %w", err)
 	}
 

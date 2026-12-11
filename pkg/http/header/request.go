@@ -15,6 +15,8 @@ const (
 	Browser   = "Sec-Ch-Ua"
 	Platform  = "Sec-Ch-Ua-Platform"
 	FetchMode = "Sec-Fetch-Mode"
+	FetchDest = "Sec-Fetch-Dest"
+	FetchSite = "Sec-Fetch-Site"
 	UserAgent = "User-Agent"
 )
 

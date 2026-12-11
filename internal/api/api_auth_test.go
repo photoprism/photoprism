@@ -928,10 +928,20 @@ func TestAuthAnyVisionServiceKeyLimit(t *testing.T) {
 		event.AuditLog = auditLogger
 		t.Cleanup(func() { event.AuditLog = origAudit })
 
+		event.ResetRateLimitWarnings()
+		t.Cleanup(event.ResetRateLimitWarnings)
+
+		// The first refusal is audited as a warning, and the next one within the interval at debug level.
+		assert.Equal(t, http.StatusTooManyRequests, AuthAny(c, acl.ResourcePhotos, acl.Permissions{acl.ActionView}).HttpStatus())
 		assert.Equal(t, http.StatusTooManyRequests, AuthAny(c, acl.ResourcePhotos, acl.Permissions{acl.ActionView}).HttpStatus())
 		assert.Empty(t, logHook.AllEntries())
 		assert.Empty(t, systemHook.AllEntries())
-		assert.Empty(t, auditHook.AllEntries())
+
+		entries := auditHook.AllEntries()
+		require.Len(t, entries, 2)
+		assert.Equal(t, logrus.WarnLevel, entries[0].Level)
+		assert.Equal(t, "audit: 198.51.100.43 › auth › rate limit exceeded", entries[0].Message)
+		assert.Equal(t, logrus.DebugLevel, entries[1].Level)
 	})
 	t.Run("NoToken", func(t *testing.T) {
 		resetLimit()

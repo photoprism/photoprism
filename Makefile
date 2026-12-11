@@ -752,6 +752,7 @@ claude-playwright:
 	  claude mcp add playwright --scope local -- npx --yes @playwright/mcp@latest --browser chrome; \
 	fi
 dep-go:
+	go mod download
 	go build -v ./...
 dep-upgrade:
 	go get -u -t ./...
@@ -853,6 +854,7 @@ test-sh:
 	bash scripts/test/acceptance-db-test.sh
 	bash scripts/test/acceptance-hub-test.sh
 	bash scripts/test/git-checkout-test.sh
+	bash scripts/test/gettext-lint-test.sh
 	bash scripts/test/time-test.sh
 test-js:
 	$(info Running JS unit tests...)
@@ -1020,7 +1022,7 @@ docker-develop: docker-develop-latest
 docker-develop-all: docker-develop-latest docker-develop-other
 docker-develop-latest: docker-develop-ubuntu
 docker-develop-debian: docker-develop-bookworm docker-develop-bookworm-slim
-docker-develop-ubuntu: docker-develop-stonking docker-develop-stonking-slim docker-develop-resolute docker-develop-resolute-slim
+docker-develop-ubuntu: docker-develop-stonking docker-develop-stonking-slim
 docker-develop-legacy: docker-develop-jammy docker-develop-jammy-slim
 docker-develop-other: docker-develop-debian docker-develop-bullseye docker-develop-bullseye-slim docker-develop-buster
 docker-develop-bookworm:

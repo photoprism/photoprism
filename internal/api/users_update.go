@@ -17,6 +17,12 @@ import (
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
+// UserAccessEndedHandler is called after UpdateUser saved an account that could sign in before and cannot now.
+var UserAccessEndedHandler func(c *gin.Context, m *entity.User)
+
+// UserAccessRestoredHandler is called after UpdateUser saved an account that could not sign in before and can now.
+var UserAccessRestoredHandler func(c *gin.Context, m *entity.User)
+
 // UpdateUser updates profile information for the specified user.
 //
 //	@Summary	update user profile information
@@ -102,6 +108,7 @@ func UpdateUser(router *gin.RouterGroup) {
 		}
 
 		privilegeLevelChange := isAdmin && m.PrivilegeLevelChange(f)
+		couldLogIn := m.CanLogIn()
 
 		// Check if the user account quota has been exceeded.
 		if f.UserRole != "" && m.UserRole != f.UserRole && !conf.UsersQuotaReached(acl.ParseRole(m.UserRole)) && conf.UsersQuotaReached(acl.ParseRole(f.UserRole)) {
@@ -191,6 +198,17 @@ func UpdateUser(router *gin.RouterGroup) {
 			revoked := m.RevokeDerivedSessions([]string{s.ID})
 			event.AuditInfo([]string{ClientIP(c), "session %s", "users", "%s", "revoked %s"}, s.RefID, clean.LogQuote(m.UserName),
 				english.Plural(revoked, "session", "sessions"))
+		}
+
+		// Notify the handlers, if any, when the account can no longer sign in, or can sign in again.
+		if canLogIn := m.CanLogIn(); couldLogIn && !canLogIn {
+			if handler := UserAccessEndedHandler; handler != nil {
+				handler(c, m)
+			}
+		} else if !couldLogIn && canLogIn {
+			if handler := UserAccessRestoredHandler; handler != nil {
+				handler(c, m)
+			}
 		}
 
 		// Refresh role-dependent usage and client configuration after an admin update.

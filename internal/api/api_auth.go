@@ -86,6 +86,7 @@ func authAny(c *gin.Context, audience string, resource acl.Resource, perms acl.P
 
 	// Refuse clients that exceeded the authentication failure rate limit.
 	if limiter.Auth.Reject(clientIp) {
+		event.RateLimitExceeded(clientIp, "auth")
 		return entity.SessionStatusTooManyRequests()
 	}
 
@@ -101,8 +102,9 @@ func authAny(c *gin.Context, audience string, resource acl.Resource, perms acl.P
 	var err error
 
 	if s, err = lookupSession(clientIp, authToken, audience); s == nil {
-		// Refuse a client that exceeded the rate limit after the check above, again without an audit event.
+		// Refuse a client that exceeded the rate limit after the check above.
 		if errors.Is(err, authn.ErrRateLimitExceeded) {
+			event.RateLimitExceeded(clientIp, "auth")
 			return entity.SessionStatusTooManyRequests()
 		}
 

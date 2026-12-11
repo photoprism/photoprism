@@ -7,20 +7,26 @@ import (
 
 // Cross-Origin Resource Sharing (CORS) headers.
 const (
-	AccessControlAllowOrigin  = "Access-Control-Allow-Origin"  // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Origin
-	AccessControlAllowHeaders = "Access-Control-Allow-Headers" // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Headers
-	AccessControlAllowMethods = "Access-Control-Allow-Methods" // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Methods
-	AccessControlMaxAge       = "Access-Control-Max-Age"       // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Max-Age
+	AccessControlAllowOrigin      = "Access-Control-Allow-Origin"      // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Origin
+	AccessControlAllowCredentials = "Access-Control-Allow-Credentials" // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Credentials
+	AccessControlRequestMethod    = "Access-Control-Request-Method"    // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Request-Method
+	AccessControlAllowHeaders     = "Access-Control-Allow-Headers"     // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Headers
+	AccessControlAllowMethods     = "Access-Control-Allow-Methods"     // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Methods
+	AccessControlExposeHeaders    = "Access-Control-Expose-Headers"    // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Expose-Headers
+	AccessControlMaxAge           = "Access-Control-Max-Age"           // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Max-Age
 )
 
-// CORS header defaults.
+// CORS header defaults: CorsHeaders lists the request headers a preflight allows, and CorsExposeHeaders the
+// response headers that scripts on the allowed origin may read in addition to the CORS-safelisted ones.
 var (
-	DefaultAccessControlAllowOrigin  = ""
-	CorsHeaders                      = []string{Accept, AcceptRanges, ContentDisposition, ContentEncoding, ContentRange, Location}
-	DefaultAccessControlAllowHeaders = strings.Join(CorsHeaders, ", ")
-	CorsMethods                      = []string{http.MethodGet, http.MethodHead, http.MethodOptions}
-	DefaultAccessControlAllowMethods = strings.Join(CorsMethods, ", ")
-	DefaultAccessControlMaxAge       = "3600"
+	DefaultAccessControlAllowOrigin   = ""
+	CorsHeaders                       = []string{Accept, Range}
+	DefaultAccessControlAllowHeaders  = strings.Join(CorsHeaders, ", ")
+	CorsExposeHeaders                 = []string{AcceptRanges, ContentDisposition, ContentEncoding, ContentRange, Location}
+	DefaultAccessControlExposeHeaders = strings.Join(CorsExposeHeaders, ", ")
+	CorsMethods                       = []string{http.MethodGet, http.MethodHead, http.MethodOptions}
+	DefaultAccessControlAllowMethods  = strings.Join(CorsMethods, ", ")
+	DefaultAccessControlMaxAge        = "3600"
 )
 
 // CorsExt contains all static asset extensions for which a CORS header may be added automatically.

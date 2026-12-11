@@ -62,16 +62,7 @@
               ></v-combobox>
             </v-col>
             <v-col cols="12" sm="6">
-              <v-select
-                v-model="model.Order"
-                :label="$gettext('Sort Order')"
-                :menu-props="{ maxHeight: 400 }"
-                hide-details
-                :items="sorting"
-                :disabled="disabled"
-                item-value="value"
-                item-title="text"
-              ></v-select>
+              <p-sort-select v-model="model.Order" :label="$gettext('Sort Order')" :options="sorting" :disabled="disabled" class="input-order"></p-sort-select>
             </v-col>
             <v-col sm="3">
               <v-checkbox v-model="model.Favorite" :disabled="disabled" :label="$gettext('Favorite')" density="comfortable" hide-details></v-checkbox>
@@ -96,10 +87,14 @@
 <script>
 import Album, { MaxLength as AlbumMaxLength } from "model/album";
 import { rules } from "common/form";
-import { AlbumSortOrder } from "options/options";
+import { albumPhotoOptions } from "common/sort";
+import PSortSelect from "component/sort/select.vue";
 
 export default {
   name: "PAlbumEditDialog",
+  components: {
+    PSortSelect,
+  },
   props: {
     visible: {
       type: Boolean,
@@ -119,7 +114,7 @@ export default {
       model: new Album(),
       growDesc: false,
       loading: false,
-      sorting: AlbumSortOrder(),
+      sorting: albumPhotoOptions(),
       category: null,
       categories: this.$config.albumCategories(),
       rules,

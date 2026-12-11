@@ -85,6 +85,7 @@ var (
 	SizeFit5120  = Size{Fit5120, "", "Retina 5K", 5120, 5120, true, true, false, false, Options{ResampleFit, ResampleDefault}}
 	SizeFit7680  = Size{Fit7680, Fit15360, "8K Ultra HD 2", 7680, 4320, true, true, false, false, Options{ResampleFit, ResampleDefault}}
 	SizeFit15360 = Size{Fit15360, "", "16K UHD", 15360, 8640, true, true, false, false, Options{ResampleFit, ResampleDefault}}
+	SizeCover    = Size{Cover, "", "Album Header", CoverWidth, CoverWidth / CoverRatio, false, false, true, false, Options{ResampleFillFocus, ResampleDefault, ResampleWebp}}
 )
 
 // Sizes contains the properties of all thumbnail sizes.
@@ -114,6 +115,7 @@ var Sizes = SizeMap{
 	Fit5120:  SizeFit5120,
 	Fit7680:  SizeFit7680,
 	Fit15360: SizeFit15360, // On-demand only by default; for 8K+ 360° media.
+	Cover:    SizeCover,    // On request only, see CoverFromFile.
 }
 
 // All contains all thumbnail sizes sorted by width.

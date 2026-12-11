@@ -50,14 +50,13 @@ func CreateUserPasscode(router *gin.RouterGroup) {
 		r := limiter.Login.Request(clientIp)
 
 		if r.Reject() {
+			event.RateLimitExceeded(clientIp, "passcode")
 			limiter.AbortJSON(c)
 			return
 		}
 
 		// Check user password and abort if invalid.
-		if code, msg, err := checkUserPasscodePassword(c, user, frm.Password); err != nil {
-			event.AuditErr([]string{clientIp, "session %s", authn.Users, "%s", authn.ErrPasscodeGenerateFailed.Error(), strings.ToLower(clean.Error(err))}, s.RefID, clean.LogQuote(user.UserName))
-			Abort(c, code, msg)
+		if !confirmUserPasscodePassword(c, s, user, frm.Password, authn.ErrPasscodeGenerateFailed) {
 			return
 		}
 
@@ -115,6 +114,7 @@ func ConfirmUserPasscode(router *gin.RouterGroup) {
 		r := limiter.Login.RequestN(ClientIP(c), 3)
 
 		if r.Reject() {
+			event.RateLimitExceeded(ClientIP(c), "passcode")
 			limiter.AbortJSON(c)
 			return
 		}
@@ -215,14 +215,13 @@ func DeactivateUserPasscode(router *gin.RouterGroup) {
 		r := limiter.Login.Request(clientIp)
 
 		if r.Reject() {
+			event.RateLimitExceeded(clientIp, "passcode")
 			limiter.AbortJSON(c)
 			return
 		}
 
 		// Check user password and abort if invalid.
-		if code, msg, err := checkUserPasscodePassword(c, user, frm.Password); err != nil {
-			event.AuditErr([]string{clientIp, "session %s", authn.Users, "%s", authn.ErrPasscodeDeactivationFailed.Error(), strings.ToLower(clean.Error(err))}, s.RefID, clean.LogQuote(user.UserName))
-			Abort(c, code, msg)
+		if !confirmUserPasscodePassword(c, s, user, frm.Password, authn.ErrPasscodeDeactivationFailed) {
 			return
 		}
 
@@ -260,6 +259,7 @@ func checkUserPasscodeAuth(c *gin.Context, action acl.Permission) (*entity.Sessi
 
 	// Enforce the failed authentication rate limit.
 	if limiter.Login.Reject(ClientIP(c)) {
+		event.RateLimitExceeded(ClientIP(c), "passcode")
 		limiter.AbortJSON(c)
 		return nil, nil, nil, authn.ErrRateLimitExceeded
 	}
@@ -310,6 +310,26 @@ func checkUserPasscodeAuth(c *gin.Context, action acl.Permission) (*entity.Sessi
 	return s, user, frm, nil
 }
 
+// confirmUserPasscodePassword checks the password of the account before its passcode changes, and logs and answers
+// a refusal: a wrong password as a failed confirmation, any other error with failed. It reports whether to proceed.
+func confirmUserPasscodePassword(c *gin.Context, s *entity.Session, user *entity.User, password string, failed error) bool {
+	code, msg, err := checkUserPasscodePassword(c, user, password)
+
+	switch {
+	case err == nil:
+		return true
+	case errors.Is(err, authn.ErrInvalidPassword) || errors.Is(err, authn.ErrInvalidCredentials):
+		event.SessionWarn(event.SessionEvent{ClientIP: ClientIP(c), RefID: s.RefID, UserName: user.UserName,
+			Action: event.SessionConfirmPassword, Outcome: status.Error(err)})
+	default:
+		event.AuditErr([]string{ClientIP(c), "session %s", authn.Users, "%s", "%s", strings.ToLower(clean.Error(err))}, s.RefID, clean.LogQuote(user.UserName), failed.Error())
+	}
+
+	Abort(c, code, msg)
+
+	return false
+}
+
 // checkUserPasscodePassword checks if the specified password is valid.
 func checkUserPasscodePassword(c *gin.Context, user *entity.User, password string) (code int, msg i18n.Message, err error) {
 	// Set result defaults.
@@ -349,6 +369,9 @@ func checkUserPasscodePassword(c *gin.Context, user *entity.User, password strin
 		passcodeRequired := method == authn.Method2FA && errors.Is(authErr, authn.ErrPasscodeRequired)
 
 		switch {
+		case authErr != nil && !passcodeRequired && errors.Is(authErr, authn.ErrInvalidCredentials):
+			// Report the generic refusal of a sign-in check, also when wrapped, which covers an unreachable directory too.
+			return code, msg, authn.ErrInvalidCredentials
 		case authErr != nil && !passcodeRequired:
 			// Abort if authentication has failed otherwise.
 			return code, msg, authErr

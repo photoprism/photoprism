@@ -138,6 +138,10 @@ func TestBuildThumbnailSizes(t *testing.T) {
 	require.Equal(t, "1:1", tile500.AspectRatio)
 	require.Equal(t, "always", tile500.Available)
 	require.False(t, tile500.Video)
+
+	cover := findItem(t, items, func(s ThumbnailSize) bool { return s.Name == thumb.Cover.String() })
+	require.Equal(t, "3:1", cover.AspectRatio)
+	require.Equal(t, "optional", cover.Available)
 }
 
 // TestSplitList covers trimming and dropping empty parts.

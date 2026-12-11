@@ -10,13 +10,19 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/pquerna/otp/totp"
+	"github.com/sirupsen/logrus"
+	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/authn"
+	"github.com/photoprism/photoprism/pkg/i18n"
+	"github.com/photoprism/photoprism/pkg/log/dummy"
 )
 
 func TestCreateUserPasscode(t *testing.T) {
@@ -368,10 +374,81 @@ func TestCheckUserPasscodePassword(t *testing.T) {
 		assert.ErrorIs(t, err, authn.ErrInvalidPassword)
 		assert.Equal(t, http.StatusForbidden, code)
 	})
+	t.Run("RefusedSignInCheck", func(t *testing.T) {
+		// The generic refusal of entity.Auth, e.g. for a wrong password of a default or LDAP account.
+		stubAuth(t, user, authn.MethodUndefined, authn.ErrInvalidCredentials)
+		code, _, err := checkUserPasscodePassword(c, user, "wrong")
+		assert.ErrorIs(t, err, authn.ErrInvalidCredentials)
+		assert.Equal(t, http.StatusForbidden, code)
+	})
 	t.Run("Verified", func(t *testing.T) {
 		stubAuth(t, user, authn.MethodDefault, nil)
 		code, _, err := checkUserPasscodePassword(c, user, "photoprism")
 		assert.NoError(t, err)
 		assert.Equal(t, http.StatusOK, code)
+	})
+}
+
+func TestConfirmUserPasscodePassword(t *testing.T) {
+	user := &entity.User{UserUID: "uqxc08w3d0ej2283", UserName: "jane", AuthProvider: authn.ProviderLDAP.String()}
+	s := entity.NewSession(0, 0)
+
+	// confirm runs the check with the stubbed sign-in result and returns its result, status, system and audit lines.
+	confirm := func(t *testing.T, authErr error, auditEnabled bool) (bool, int, []string, []string) {
+		t.Helper()
+		auth := entity.Auth
+		t.Cleanup(func() { entity.Auth = auth })
+		entity.Auth = func(frm form.Login, s *entity.Session, c *gin.Context) (*entity.User, authn.ProviderType, authn.MethodType, error) {
+			return user, authn.ProviderLDAP, authn.MethodDefault, authErr
+		}
+
+		origAudit, origSystem := event.AuditLog, event.SystemLog
+		logger, hook := test.NewNullLogger()
+		logger.SetLevel(logrus.InfoLevel)
+		auditLogger, auditHook := test.NewNullLogger()
+		auditLogger.SetLevel(logrus.InfoLevel)
+		event.AuditLog, event.SystemLog = dummy.NewLogger(), logger
+		if auditEnabled {
+			event.AuditLog = auditLogger
+		}
+		t.Cleanup(func() { event.AuditLog, event.SystemLog = origAudit, origSystem })
+
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request = httptest.NewRequest(http.MethodPost, "/", nil)
+		ok := confirmUserPasscodePassword(c, s, user, "password", authn.ErrPasscodeGenerateFailed)
+
+		var lines, auditLines []string
+		for _, e := range hook.AllEntries() {
+			lines = append(lines, e.Message)
+		}
+		for _, e := range auditHook.AllEntries() {
+			auditLines = append(auditLines, e.Message)
+		}
+
+		return ok, w.Code, lines, auditLines
+	}
+
+	t.Run("Confirmed", func(t *testing.T) {
+		ok, _, lines, auditLines := confirm(t, nil, true)
+		assert.True(t, ok)
+		assert.Empty(t, lines)
+		assert.Empty(t, auditLines)
+	})
+	t.Run("WrongPassword", func(t *testing.T) {
+		ok, code, lines, _ := confirm(t, authn.ErrInvalidCredentials, false)
+		assert.False(t, ok)
+		assert.Equal(t, http.StatusForbidden, code)
+		require.Len(t, lines, 1)
+		assert.True(t, strings.HasSuffix(lines[0], " › session "+s.RefID+" › confirm password as 'jane' › invalid credentials"), lines[0])
+	})
+	t.Run("OtherError", func(t *testing.T) {
+		// Other refusals are audited with the failure the caller names.
+		ok, code, lines, auditLines := confirm(t, i18n.Error(i18n.ErrUnexpected), true)
+		assert.False(t, ok)
+		assert.Equal(t, http.StatusForbidden, code)
+		assert.Empty(t, lines)
+		require.Len(t, auditLines, 1)
+		assert.Contains(t, auditLines[0], " › session "+s.RefID+" › users › 'jane' › "+authn.ErrPasscodeGenerateFailed.Error()+" › ")
 	})
 }

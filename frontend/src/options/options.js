@@ -274,7 +274,7 @@ export const StartPages = (features, isPortal) => {
     { value: "browse", text: $gettext("Search"), props: { disabled: !features?.search } },
     { value: "albums", text: $gettext("Albums"), props: { disabled: !features?.albums } },
     { value: "media", text: $gettext("Media"), props: { disabled: !features?.videos } },
-    { value: "people", text: $gettext("People"), props: { disabled: !(features?.people && features?.edit) } },
+    { value: "people", text: $gettext("People"), props: { disabled: !features?.people } },
     { value: "favorites", text: $gettext("Favorites"), props: { disabled: !features?.favorites } },
     { value: "places", text: $gettext("Places"), props: { disabled: !features?.places } },
     { value: "calendar", text: $gettext("Calendar"), props: { disabled: !features?.calendar } },
@@ -521,27 +521,3 @@ export const DownloadName = () => [
   { value: "original", text: $gettext("Original Name") },
   { value: "share", text: $gettext("Share Friendly") },
 ];
-
-// SortOrderLabels maps the picture sort-order keys to their translated display labels.
-const SortOrderLabels = () => ({
-  newest: $gettext("Newest First"),
-  oldest: $gettext("Oldest First"),
-  added: $gettext("Recently Added"),
-  archived: $gettext("Recently Archived"),
-  edited: $gettext("Recently Edited"),
-  title: $gettext("Picture Title"),
-  name: $gettext("File Name"),
-  size: $gettext("File Size"),
-  duration: $gettext("Video Duration"),
-  similar: $gettext("Visual Similarity"),
-  relevance: $gettext("Most Relevant"),
-});
-
-// SortOrderOptions builds sort-order select items for the given keys, in the order provided.
-export const SortOrderOptions = (keys) => {
-  const labels = SortOrderLabels();
-  return keys.filter((key) => key in labels).map((key) => ({ value: key, text: labels[key] }));
-};
-
-// AlbumSortOrder returns the sort-order options offered for albums and collections.
-export const AlbumSortOrder = () => SortOrderOptions(["newest", "oldest", "added", "title", "name", "size", "duration", "relevance"]);

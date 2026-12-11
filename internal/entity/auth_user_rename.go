@@ -166,6 +166,7 @@ func (m *User) SaveRename(oldName string) error {
 	}
 
 	m.SaveRelated()
+	m.deleteDisabledPasscode()
 	FlushUserSessionCache(m.UserUID)
 	FlushClientCache()
 

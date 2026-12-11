@@ -2,6 +2,7 @@ package workers
 
 import (
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/photoprism/backup"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
@@ -37,22 +39,31 @@ func TestBackup_Start(t *testing.T) {
 
 	mutex.BackupWorker.Stop()
 
-	day := time.Now().UTC().Format("2006-01-02")
+	databasePath := conf.BackupDatabasePath()
 
 	// Start worker.
 	if err := worker.Start(true, true, true, 2); err != nil {
 		t.Fatal(err)
 	}
 
-	// Rerun worker without force, which cannot replace the database backup of the same day.
-	err := worker.Start(true, true, false, 2)
+	before, err := filepath.Glob(filepath.Join(databasePath, backup.SqlBackupFileTimePattern))
+	require.NoError(t, err)
+	require.NotEmpty(t, before)
 
-	if time.Now().UTC().Format("2006-01-02") != day {
-		t.Skip("the date changed between the runs")
+	// Rerun worker without force: a dump created in another second is added, while one created in the
+	// same second cannot replace the existing dump of that name.
+	name := backup.DumpFileName(time.Now())
+	err = worker.Start(true, true, false, 2)
+
+	if err != nil {
+		assert.Equal(t, "database backup failed", err.Error())
+		assert.FileExists(t, filepath.Join(databasePath, name))
+	} else {
+		after, globErr := filepath.Glob(filepath.Join(databasePath, backup.SqlBackupFileTimePattern))
+		require.NoError(t, globErr)
+		assert.Len(t, after, 2)
+		assert.Contains(t, after, before[len(before)-1])
 	}
-
-	require.Error(t, err)
-	assert.Equal(t, "database backup failed", err.Error())
 }
 
 // stubCall records the arguments a backup step was called with.

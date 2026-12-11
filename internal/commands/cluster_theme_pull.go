@@ -1,8 +1,6 @@
 package commands
 
 import (
-	"encoding/base64"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -16,6 +14,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/service/cluster"
+	"github.com/photoprism/photoprism/internal/service/cluster/node"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -88,9 +87,13 @@ func clusterThemePullAction(ctx *cli.Context) error {
 		if clientID != "" && clientSecret != "" {
 			// OAuth client_credentials
 			t, err := obtainOAuthToken(portalURL, clientID, clientSecret)
-			if err != nil {
+
+			switch {
+			case isPortalRedirect(err):
+				return cli.Exit(err, 1)
+			case err != nil:
 				event.SystemWarn([]string{"cluster", "oauth token failed, falling back to join token", "%s"}, clean.ErrorFull(err))
-			} else {
+			default:
 				token = t
 			}
 		}
@@ -107,10 +110,18 @@ func clusterThemePullAction(ctx *cli.Context) error {
 			}
 
 			if jt != "" && (clientID == "" || clientSecret == "") {
-				if id, sec, err := obtainClientCredentialsViaRegister(portalURL, jt, conf.NodeName()); err == nil {
-					if t, err := obtainOAuthToken(portalURL, id, sec); err == nil {
+				id, sec, err := obtainClientCredentialsViaRegister(portalURL, jt, conf.NodeName())
+
+				if err == nil {
+					var t string
+
+					if t, err = obtainOAuthToken(portalURL, id, sec); err == nil {
 						token = t
 					}
+				}
+
+				if isPortalRedirect(err) {
+					return cli.Exit(err, 1)
 				}
 			}
 
@@ -172,8 +183,7 @@ func clusterThemePullAction(ctx *cli.Context) error {
 		req.Header.Set(header.Accept, header.ContentTypeZip)
 
 		// Use a short timeout for responsiveness; align with bootstrap defaults.
-		client := &http.Client{Timeout: cluster.BootstrapRegisterTimeout}
-		resp, err := client.Do(req) //nolint:gosec
+		resp, err := cluster.NewPortalClient(cluster.BootstrapRegisterTimeout).Do(req) //nolint:gosec
 		if err != nil {
 			return err
 		}
@@ -182,7 +192,9 @@ func clusterThemePullAction(ctx *cli.Context) error {
 				log.Debugf("cluster: %s (close theme response body)", clean.ErrorFull(closeErr))
 			}
 		}()
-		if resp.StatusCode != http.StatusOK {
+		if redirectErr := cluster.PortalRedirect(portalURL, resp); redirectErr != nil {
+			return cli.Exit(redirectErr, 1)
+		} else if resp.StatusCode != http.StatusOK {
 			// Map common codes to clearer messages
 			switch resp.StatusCode {
 			case http.StatusUnauthorized, http.StatusForbidden:
@@ -231,48 +243,8 @@ func obtainOAuthToken(portalURL, clientID, clientSecret string) (string, error) 
 	if err != nil || u.Scheme == "" || u.Host == "" {
 		return "", fmt.Errorf("invalid portal-url: %s", portalURL)
 	}
-	tokenURL := *u
-	tokenURL.Path = strings.TrimRight(tokenURL.Path, "/") + "/api/v1/oauth/token"
 
-	form := url.Values{}
-	form.Set("grant_type", "client_credentials")
-	// tokenURL is derived from a parsed portal URL with explicit scheme/host validation above.
-	req, _ := http.NewRequest(http.MethodPost, tokenURL.String(), strings.NewReader(form.Encode())) //nolint:gosec
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Accept", "application/json")
-	basic := base64.StdEncoding.EncodeToString([]byte(clientID + ":" + clientSecret))
-	req.Header.Set("Authorization", "Basic "+basic)
-
-	client := &http.Client{Timeout: cluster.BootstrapRegisterTimeout}
-	resp, err := client.Do(req) //nolint:gosec
-
-	if err != nil {
-		return "", err
-	}
-
-	defer func() {
-		if closeErr := resp.Body.Close(); closeErr != nil {
-			log.Debugf("cluster: %s (close oauth response body)", clean.ErrorFull(closeErr))
-		}
-	}()
-
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("%s", resp.Status)
-	}
-
-	var tok map[string]any
-
-	if err = json.NewDecoder(resp.Body).Decode(&tok); err != nil {
-		return "", err
-	}
-
-	accessToken, _ := tok["access_token"].(string)
-
-	if accessToken == "" {
-		return "", fmt.Errorf("empty access_token")
-	}
-
-	return accessToken, nil
+	return node.OAuthAccessToken(u, clientID, clientSecret, node.OAuthScope)
 }
 
 func dirNonEmpty(dir string) (bool, error) {

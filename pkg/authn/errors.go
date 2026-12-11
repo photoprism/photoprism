@@ -33,6 +33,10 @@ var (
 	ErrAuthenticationDisabled = errors.New("authentication disabled")
 	ErrRateLimitExceeded      = errors.New("rate limit exceeded")
 	ErrUsersQuotaExceeded     = errors.New("users quota exceeded")
+	ErrUsernameReserved       = errors.New("username is reserved")
+	ErrUnknownProvider        = errors.New("unknown provider")
+	ErrUnsupportedMethod      = errors.New("unsupported method")
+	ErrLocalAuthDisabled      = errors.New("local authentication disabled")
 )
 
 // OIDC and OAuth2-related error messages:
@@ -49,6 +53,11 @@ var (
 	ErrClientSecretRequired         = errors.New("client secret required")
 	ErrVerifiedEmailRequired        = errors.New("verified email required")
 	ErrRegistrationDisabled         = errors.New("registration disabled")
+	ErrProviderReturnedError        = errors.New("provider returned error")
+	ErrDomainMustMatch              = errors.New("domain must match")
+	ErrRequiredGroupsInvalid        = errors.New("required groups are not valid group IDs")
+	ErrRequiredGroupsUnknown        = errors.New("IdP omitted some or all groups; cannot validate required groups")
+	ErrRequiredGroupMissing         = errors.New("missing required group membership")
 )
 
 // User-related error messages:

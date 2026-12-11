@@ -3,7 +3,6 @@ import "../fixtures";
 import * as options from "options/options";
 import {
   AccountTypes,
-  AlbumSortOrder,
   Colors,
   DownloadName,
   Expires,
@@ -20,7 +19,6 @@ import {
   PhotoTypes,
   RetryLimits,
   SetDefaultLocale,
-  SortOrderOptions,
   StartPages,
   ThumbSizes,
   Timeouts,
@@ -356,6 +354,12 @@ describe("options/options", () => {
     expect(pages[pages.length - 1].props.disabled).toBe(true);
   });
 
+  it("should enable the people start page independently of edit", () => {
+    const people = (features) => StartPages(features).find((p) => p.value === "people");
+    expect(people({ people: true, edit: false }).props.disabled).toBe(false);
+    expect(people({ people: false, edit: true }).props.disabled).toBe(true);
+  });
+
   it("should enable the search start page when search is available", () => {
     const search = (features) => StartPages(features).find((p) => p.value === "browse");
     expect(search({ search: true, library: false }).props.disabled).toBe(false);
@@ -451,34 +455,5 @@ describe("options/options", () => {
     expect(downloadNames[1].text).toBe("Original Name");
     expect(downloadNames[2].value).toBe("share");
     expect(downloadNames[2].text).toBe("Share Friendly");
-  });
-
-  it("should return album sort order options", () => {
-    const sortOrders = AlbumSortOrder();
-    expect(sortOrders).toHaveLength(8);
-    expect(sortOrders[0].value).toBe("newest");
-    expect(sortOrders[0].text).toBe("Newest First");
-    expect(sortOrders[1].value).toBe("oldest");
-    expect(sortOrders[1].text).toBe("Oldest First");
-    expect(sortOrders[2].value).toBe("added");
-    expect(sortOrders[3].value).toBe("title");
-    expect(sortOrders[4].value).toBe("name");
-    expect(sortOrders[5].value).toBe("size");
-    expect(sortOrders[6].value).toBe("duration");
-    expect(sortOrders[7].value).toBe("relevance");
-  });
-
-  it("should build sort order options for the requested keys, in order", () => {
-    const opts = SortOrderOptions(["relevance", "newest", "archived"]);
-    expect(opts).toHaveLength(3);
-    expect(opts[0]).toEqual({ value: "relevance", text: "Most Relevant" });
-    expect(opts[1]).toEqual({ value: "newest", text: "Newest First" });
-    expect(opts[2]).toEqual({ value: "archived", text: "Recently Archived" });
-  });
-
-  it("should skip unknown sort order keys", () => {
-    const opts = SortOrderOptions(["newest", "bogus", "similar"]);
-    expect(opts.map((o) => o.value)).toEqual(["newest", "similar"]);
-    expect(opts[1].text).toBe("Visual Similarity");
   });
 });

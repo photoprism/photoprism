@@ -32,7 +32,7 @@
           "
         >
           <template #append-inner>
-            <p-sort-menu :options="sortOptions" :model-value="filter" :disabled="loading || !listen" @update:model-value="updateQuery"></p-sort-menu>
+            <p-sort-menu :options="sortOptions" :model-value="filter.order" :disabled="loading || !listen" @update:model-value="(order) => updateQuery({ order })"></p-sort-menu>
           </template>
         </v-text-field>
 
@@ -170,7 +170,7 @@ export default {
   expose: ["onShortCut"],
   data() {
     const routeName = this.$route.name;
-    const { order, reverse } = this.resolveSort();
+    const { order } = this.resolveSort();
     const q = this.queryParam("q");
     const all = this.queryParam("all");
     const settings = {};
@@ -197,7 +197,7 @@ export default {
       page: 0,
       selection: [],
       settings: settings,
-      filter: { q, order, all, reverse },
+      filter: { q, order, all },
       lastFilter: {},
       routeName: routeName,
       input: new Input(),
@@ -865,25 +865,24 @@ export default {
       this.$view.clearRestoreState(this.buildRestoreKey());
     },
     search() {
+      const restoring = this.restoring && this.restoreTargetCount > 0;
+
+      // Don't query the same data more than once
+      if (!restoring && JSON.stringify(this.lastFilter) === JSON.stringify(this.filter)) {
+        return;
+      }
+
       /**
        * re-creating the last scroll-position should only ever happen when using
        * back-navigation. We therefore reset the remembered scroll-position
        * in any other scenario
        */
-      const restoring = this.restoring && this.restoreTargetCount > 0;
-
       if (!restoring && !this.$view.wasBackwardNavigation()) {
         this.setOffset(0);
         this.resetRestoreState();
       }
 
       this.scrollDisabled = true;
-
-      // Don't query the same data more than once
-      if (!restoring && JSON.stringify(this.lastFilter) === JSON.stringify(this.filter)) {
-        // this.$nextTick(() => this.$emit("scrollRefresh"));
-        return;
-      }
 
       Object.assign(this.lastFilter, this.filter);
 

@@ -284,3 +284,20 @@ func TestPhotosVisibilityGate(t *testing.T) {
 		assert.False(t, statesWarned(hook, states["private"].AlbumUID))
 	})
 }
+
+func TestSessionSeesHidden(t *testing.T) {
+	t.Run("Admin", func(t *testing.T) {
+		assert.True(t, SessionSeesHidden(entity.SessionFixtures.Pointer("alice")))
+	})
+	t.Run("Visitor", func(t *testing.T) {
+		assert.False(t, SessionSeesHidden(entity.SessionFixtures.Pointer("visitor")))
+	})
+	t.Run("FilesAccessAll", func(t *testing.T) {
+		sess := entity.SessionFixtures.Pointer("visitor")
+		overrideGrant(t, acl.ResourceFiles, acl.RoleVisitor, acl.Grant{acl.AccessAll: true})
+		assert.True(t, SessionSeesHidden(sess))
+	})
+	t.Run("NoSession", func(t *testing.T) {
+		assert.True(t, SessionSeesHidden(nil))
+	})
+}

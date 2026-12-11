@@ -64,13 +64,14 @@ func NewPhotoSaveRequest(photo *entity.Photo, values *PhotosForm) (*PhotoSaveReq
 // PreparePhotoSaveRequests converts the given selection into save requests, ensuring each photo
 // entity is hydrated and album/label actions are applied once per selection. The returned map is
 // the (possibly newly populated) preloaded set so callers can reuse it for response rendering.
-func PreparePhotoSaveRequests(photos search.PhotoResults, preloaded map[string]*entity.Photo, values *PhotosForm) ([]*PhotoSaveRequest, map[string]*entity.Photo, MutationStats) {
+// Albums it creates record userUid, the UID of the user who sent the request, as their creator.
+func PreparePhotoSaveRequests(photos search.PhotoResults, preloaded map[string]*entity.Photo, values *PhotosForm, userUid string) ([]*PhotoSaveRequest, map[string]*entity.Photo, MutationStats) {
 	if values == nil {
 		return nil, preloaded, MutationStats{}
 	}
 
 	// Pre-create any album/label add targets so Apply* can reuse resolved UIDs per photo.
-	resolveBatchItemValues(values)
+	resolveBatchItemValues(values, userUid)
 
 	if preloaded == nil {
 		preloaded = map[string]*entity.Photo{}
@@ -137,8 +138,9 @@ func PreparePhotoSaveRequests(photos search.PhotoResults, preloaded map[string]*
 
 // PrepareAndSavePhotos hydrates the photo selection, applies album/label mutations, builds save
 // requests, and persists the changes in one step. It returns a SaveBatchResult so callers can run
-// follow-up work (events, cache flushes) without re-querying state.
-func PrepareAndSavePhotos(photos search.PhotoResults, preloaded map[string]*entity.Photo, values *PhotosForm) (*SaveBatchResult, error) {
+// follow-up work (events, cache flushes) without re-querying state. Albums it creates record
+// userUid as their creator.
+func PrepareAndSavePhotos(photos search.PhotoResults, preloaded map[string]*entity.Photo, values *PhotosForm, userUid string) (*SaveBatchResult, error) {
 	start := time.Now()
 	result := &SaveBatchResult{Preloaded: preloaded}
 
@@ -158,7 +160,7 @@ func PrepareAndSavePhotos(photos search.PhotoResults, preloaded map[string]*enti
 	// Prevent concurrent metadata worker runs while batch updates are being applied.
 	mutex.MetaWorker.Cancel()
 
-	requests, preloaded, mutationStats := PreparePhotoSaveRequests(photos, result.Preloaded, values)
+	requests, preloaded, mutationStats := PreparePhotoSaveRequests(photos, result.Preloaded, values, userUid)
 
 	result.Requests = requests
 	result.Preloaded = preloaded

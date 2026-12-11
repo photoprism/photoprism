@@ -318,9 +318,9 @@ func oauthAppClientActive(client *oauth.Client) {
 	(&entity.Client{ClientUID: client.ID}).UpdateLastActive(true)
 }
 
-// oauthAbortRateLimited aborts a token request from an address over a limit and audits the refusal at debug level.
+// oauthAbortRateLimited aborts a token request from an address over a limit and audits the refusal.
 func oauthAbortRateLimited(c *gin.Context, action string) {
-	event.AuditDebug([]string{ClientIP(c), "oauth2", "%s", status.RateLimited}, action)
+	event.RateLimitExceeded(ClientIP(c), "oauth2 token", action)
 	limiter.AbortJSON(c)
 }
 
