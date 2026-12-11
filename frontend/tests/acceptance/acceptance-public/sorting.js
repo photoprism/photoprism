@@ -397,7 +397,7 @@ test.meta("testID", "sorting-016").meta({ type: "short", mode: "public" })(
     await t.expect(labelTitle.nth(0).innerText).eql(expected);
 
     // Waits for the open menu and its permanent entry, so the missing entries are checked in the open menu.
-    await t.hover(Selector("button.action-menu__btn")).expect(Selector(".action-docs").visible).ok();
+    await t.hover(toolbar.menuButton).expect(Selector(".action-docs").visible).ok();
     for (const action of ["sort-by-relevance", "sort-by-name", "sort-by-count"]) {
       await toolbar.checkToolbarActionAvailability(action, false);
     }
