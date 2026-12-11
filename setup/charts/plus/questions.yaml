@@ -382,9 +382,9 @@ questions:
   - variable: config.PHOTOPRISM_BACKUP_RETAIN
     group: "Backup"
     label: "Backups to Keep"
-    description: "Number of backup archives to retain (-1 keeps all). Example: 3."
+    description: "Keeps the N newest database backups, the newest of each of the last N days with backups, and all of the latest day, compressing backups of earlier days (-1 keeps all). Example: 7."
     type: int
-    default: "3"
+    default: "7"
   - variable: config.PHOTOPRISM_BACKUP_PATH
     group: "Backup"
     label: "Backup Path"
