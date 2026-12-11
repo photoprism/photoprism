@@ -19,6 +19,7 @@ Entry point for agents. Humans read [`README.md`](README.md).
 - Frontend dependency pins, override layer, and orphan-audit pattern: [`frontend/README.md`](frontend/README.md) (read before bumping any non-caret pin or adding/removing a top-level dep)
 - AI/Vision docs: [`internal/ai/face/README.md`](internal/ai/face/README.md), [`internal/ai/onnx/README.md`](internal/ai/onnx/README.md), [`internal/ai/vision/README.md`](internal/ai/vision/README.md), [`internal/ai/vision/openai/README.md`](internal/ai/vision/openai/README.md), [`internal/ai/vision/ollama/README.md`](internal/ai/vision/ollama/README.md)
 - Glossary: [`GLOSSARY.md`](GLOSSARY.md)
+- Go references and diagnostics: the gopls MCP tools, when configured (see `.mcp.json.example` and `make tools-mcp`). Before changing a shared Go function or type, list its references with `go_symbol_references` or `go_search`, which include `plus/`, `pro/` and `portal/`; after Go edits, run `go_diagnostics` on the edited files. Load them first if your client defers MCP tools.
 - When dependencies change, regenerate `NOTICE` files with `make notice`; do not edit `NOTICE` or `frontend/NOTICE` manually.
 
 ## Subtree Guides
