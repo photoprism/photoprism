@@ -3,11 +3,17 @@ package backup
 import (
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 )
 
-// sqlBackupFilePatterns lists the patterns of database backup filenames, the dated form first.
-var sqlBackupFilePatterns = []string{SqlBackupFileNamePattern, SqlBackupFileTimePattern}
+// sqlBackupFilePatterns lists the patterns of database backup filenames, the dated form first, plain and compressed.
+var sqlBackupFilePatterns = []string{
+	SqlBackupFileNamePattern,
+	SqlBackupFileTimePattern,
+	SqlBackupFileNamePattern + SqlBackupGzExt,
+	SqlBackupFileTimePattern + SqlBackupGzExt,
+}
 
 // DumpFileName returns the database backup filename for the specified time in UTC, e.g. 2026-12-09_120000.sql.
 func DumpFileName(t time.Time) string {
@@ -25,22 +31,38 @@ func isDumpName(baseName string) bool {
 	return false
 }
 
-// globDumps returns the database dumps in dir with both filename forms, sorted by name,
-// so a dated dump comes before the timestamped dumps of the same day.
+// globDumps returns the database dumps in dir with both filename forms, sorted by name, so a dated dump comes
+// before the timestamped dumps of the same day. A dump that exists plain and compressed is listed once, as plain.
 func globDumps(dir string) (files []string, err error) {
+	var found []string
+
 	for _, pattern := range sqlBackupFilePatterns {
-		found, globErr := globIn(dir, pattern)
+		matches, globErr := globIn(dir, pattern)
 
 		if globErr != nil {
 			return nil, globErr
 		}
 
-		files = append(files, found...)
+		found = append(found, matches...)
 	}
 
-	sort.Strings(files)
+	// A compressed name sorts right after its plain name, since it only adds the extension.
+	sort.Strings(found)
+
+	for _, name := range found {
+		if n := len(files); n > 0 && files[n-1] == dumpStem(name) {
+			continue
+		}
+
+		files = append(files, name)
+	}
 
 	return files, nil
+}
+
+// dumpStem returns the name of a dump without the compression extension, e.g. 2026-12-09_120000.sql.
+func dumpStem(fileName string) string {
+	return strings.TrimSuffix(fileName, SqlBackupGzExt)
 }
 
 // dumpDate returns the UTC date of a dump name as YYYY-MM-DD, if the name is a dump with a valid date.
