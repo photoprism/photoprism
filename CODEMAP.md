@@ -295,6 +295,7 @@ Downloads (CLI) & yt-dlp helpers
 Useful Make Targets (selection)
 - `make help` — overview of the most common targets (`make list` shows all)
 - `make dep` — install Go/JS deps in container
+- `make dep-go` — download Go modules and build; run it after pulls that change `go.mod` or `go.sum`
 - `make build-go` — build backend
 - `make test-go` — backend tests (SQLite)
 - `make swag` — generate Swagger JSON in `internal/api/swagger.json`

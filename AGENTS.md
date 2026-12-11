@@ -151,6 +151,7 @@ Use US English spelling in all code comments (`parameterized`, `behavior`, `colo
   - `docker compose --profile=all down --remove-orphans` or `make down`
 - Container mode:
   - `make dep`
+  - `make dep-go` after every pull or upgrade that changes `go.mod` or `go.sum`, so that gopls and GoLand find the modules
   - `make build-js` and `make build-go`
   - `make watch-js` or `cd frontend && npm run watch`
   - `./photoprism start`

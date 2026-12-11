@@ -752,6 +752,7 @@ claude-playwright:
 	  claude mcp add playwright --scope local -- npx --yes @playwright/mcp@latest --browser chrome; \
 	fi
 dep-go:
+	go mod download
 	go build -v ./...
 dep-upgrade:
 	go get -u -t ./...
