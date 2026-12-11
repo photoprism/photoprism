@@ -7,6 +7,7 @@ import ContextMenu from "../page-model/context-menu";
 import Photo from "../page-model/photo";
 import Page from "../page-model/page";
 import AlbumDialog from "../page-model/dialog-album";
+import Notifies from "../page-model/notifications";
 import { helperBeforeFixture, helperBeforeEach, helperAfterEach } from "../page-model/helpers";
 
 fixture`Test moments`
@@ -28,6 +29,7 @@ const contextmenu = new ContextMenu();
 const photo = new Photo();
 const page = new Page();
 const albumdialog = new AlbumDialog();
+const notifies = new Notifies();
 
 test.meta("testID", "moments-001").meta({ mode: "public" })("Common: Update moment details", async (t) => {
   await menu.openPage("moments");
@@ -223,4 +225,16 @@ test.meta("testID", "moments-006").meta({ type: "short", mode: "public" })("Comm
   await toolbar.searchAlbum("title:Tower*");
   await t.expect(album.emptyResults.visible).ok();
   await photo.checkPhotoVisibility(outsidePhoto, false);
+});
+
+test.meta("testID", "moments-007").meta({ type: "short", mode: "public" })("Common: Show a wide moment cover without an assigned cover file", async (t) => {
+  const moments = await t.request({ url: `${testcafeconfig.api}albums?count=1&type=moment`, method: "get" });
+  await t.expect(moments.status).eql(200).expect(moments.body.length).eql(1).expect(moments.body[0].Thumb).eql("");
+  const moment = moments.body[0].UID;
+
+  await toolbar.openUrl(`/library/moments/${moment}/view`);
+  await notifies.waitForPhotosToLoad(8000);
+  await t.expect(album.headerCover.getAttribute("src")).contains(`/albums/${moment}/t/`).expect(album.headerCover.getAttribute("src")).contains("/cover");
+  await t.expect(album.headerCover.loaded).ok();
+  await t.expect(album.coverRatio()).within(2.9, 3.1);
 });

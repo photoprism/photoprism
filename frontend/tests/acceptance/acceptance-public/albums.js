@@ -373,10 +373,28 @@ test.meta("testID", "albums-009").meta({ type: "short", mode: "public" })("Commo
   await page.testSetAlbumCover("albums");
 });
 
+test.meta("testID", "albums-010").meta({ type: "short", mode: "public" })("Common: Limit title searches to the Holiday album", async (t) => {
+  const tower = "pqmxlr12pi8arvey";
+  const viewpoint = "pqmxlr7188hz4bih";
+
+  await album.openCollection("albums", "Christmas");
+  await photo.checkPhotoVisibility(viewpoint, true);
+
+  await album.openCollection("albums", "Holiday");
+  await toolbar.searchAlbum("title:Tower*");
+  await photo.checkPhotoVisibility(tower, true);
+
+  await toolbar.searchAlbum("title:Viewpoint*");
+  await t.expect(album.emptyResults.visible).ok().expect(photo.results.count).eql(0);
+  await t.click(album.clearSearchAction);
+  await t.expect(photo.results.count).eql(2);
+  await photo.checkPhotoVisibility(tower, true);
+});
+
 const headerPhotoUids = ["pqmxlr23mv73aj2f", "pqmxlr12pi8arvey"];
 const initialHeaderCover = "034df4b8198eed40096e35d11a6eb8ac6f7f9773";
 
-test.meta("testID", "albums-search-003").meta({ type: "short", mode: "public" })("Common: Expand an album description and keep compact navigation usable", async (t) => {
+test.meta("testID", "albums-011").meta({ type: "short", mode: "public" })("Common: Clip and expand a long album description", async (t) => {
   const uid = await createCoverFixture(t, `Album Header ${Date.now()}`, headerPhotoUids, initialHeaderCover);
 
   await menu.openPage("albums");
@@ -388,20 +406,9 @@ test.meta("testID", "albums-search-003").meta({ type: "short", mode: "public" })
   await t.expect(album.headerDescription.clipped).ok();
   await t.click(album.headerMoreAction).expect(album.headerDescription.clipped).notOk();
   await t.click(album.headerMoreAction).expect(album.headerDescription.clipped).ok();
-
-  await album.openCollection("folders", "Images");
-  await t.expect(toolbar.albumCoverToolbar.visible).ok();
-  await t.scrollBy(0, 700);
-  await t.expect(toolbar.albumCoverToolbar.exists).notOk();
-  await t.expect(toolbar.albumBackAction.visible).ok().expect(toolbar.compactAlbumTitle.withText("Images").visible).ok();
-  const compactToolbar = toolbar.sharedAlbumToolbar;
-  await t.expect(compactToolbar.find(".action-album-search").visible).ok();
-  await t.expect(compactToolbar.find(".action-sort").visible).ok();
-  await t.expect(compactToolbar.find(".action-view, .p-view-toggle").visible).ok();
-  await t.expect(compactToolbar.find(".action-menu__btn").visible).ok();
 });
 
-test.meta("testID", "albums-search-005").meta({ type: "short", mode: "public" })("Common: Show the new cover after changing it in the photo viewer", async (t) => {
+test.meta("testID", "albums-012").meta({ type: "short", mode: "public" })("Common: Show the new cover after changing it in the photo viewer", async (t) => {
   const nextCover = "d6b4bae772d416d26ad2f13caa35ea06ac58792a";
   const uid = await createCoverFixture(t, `Album Cover ${Date.now()}`, headerPhotoUids, initialHeaderCover);
 
@@ -417,4 +424,54 @@ test.meta("testID", "albums-search-005").meta({ type: "short", mode: "public" })
   await photoviewer.triggerPhotoViewerAction("close-button");
   await t.expect(album.headerCover.getAttribute("src")).contains(`/t/${nextCover}/`);
   await t.expect(album.headerCover.loaded).ok();
+});
+
+fixture`Test album cover contrast`
+  .page`${testcafeconfig.url}`
+  .before(helperBeforeFixture)
+  .beforeEach(helperBeforeEach)
+  .afterEach(async (t) => {
+    try {
+      if (t.ctx.coverViewport) {
+        const { width, height } = t.ctx.coverViewport;
+        await t.resizeWindow(width, height);
+      }
+    } finally {
+      await helperAfterEach(t);
+    }
+  });
+
+test.meta("testID", "albums-013").meta({ type: "short", mode: "public" })("Common: Apply the sampled scrims to a bright cover throughout collapse", async (t) => {
+  await album.openMockCover("#f5f5f5", page.cardTitle);
+  // The fixture album has no description, so its title only needs the contrast for large text.
+  await t.expect(album.coverStyleNumber(".p-album-header", "--album-cover-shade")).eql(0.4);
+  await t.expect(album.coverStyleNumber(".album-toolbar--cover", "--album-toolbar-shade")).eql(0.52);
+  await t.expect(album.scrimDeficit(".album-header-copy", "--album-cover-shade")).lte(0, "Caption must apply its full sampled shade");
+  await t.expect(album.scrimDeficit(".album-toolbar--cover", "--album-toolbar-shade")).lte(0, "Toolbar must apply its full sampled shade");
+
+  await album.scrollToCoverMidpoint();
+  await t.expect(album.scrimDeficit(".album-toolbar--cover", "--album-toolbar-shade")).lte(0, "Toolbar shade must persist during collapse");
+  await album.expectToolbarBlend();
+});
+
+test.meta("testID", "albums-014").meta({ type: "short", mode: "public" })("Common: Apply the default toolbar scrim when a dark cover collapses", async (t) => {
+  await album.openMockCover("#222", page.cardTitle);
+  await t.expect(album.coverStyleNumber(".album-toolbar--cover", "--album-toolbar-shade")).eql(0);
+
+  await album.scrollToCoverMidpoint();
+  await t.expect(album.coverStyleNumber(".album-toolbar--cover", "--album-toolbar-shade")).eql(0.54);
+  await t.expect(album.scrimDeficit(".album-toolbar--cover", "--album-toolbar-shade")).lte(0, "Toolbar must apply the default scrim during collapse");
+  await album.expectToolbarBlend();
+});
+
+test.meta("testID", "albums-015").meta({ type: "short", mode: "public" })("Common: Show a wide cover for an album without pictures", async (t) => {
+  const created = await t.request({ url: `${testcafeconfig.api}albums`, method: "post", body: { Title: `Album Without Pictures ${Date.now()}` } });
+  await t.expect(created.status).eql(201);
+  t.ctx.testChanges.removeAlbums.push({ uid: created.body.UID });
+
+  // The translucent placeholder is sampled over the dark theme background, so it needs less than the default shade.
+  await toolbar.openUrl(`/library/albums/${created.body.UID}/view`);
+  await t.expect(album.headerCover.getAttribute("src")).contains(`/albums/${created.body.UID}/t/`).expect(album.headerCover.loaded).ok();
+  await t.expect(album.coverRatio()).within(2.9, 3.1);
+  await t.expect(album.coverStyleNumber(".p-album-header", "--album-cover-shade")).lt(0.54);
 });

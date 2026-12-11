@@ -28,6 +28,7 @@ export default class Page {
     this.albumSearchAction = Selector(".action-album-search");
     this.albumSearchInput = Selector(".album-search-field input");
     this.viewMenuAction = Selector("button.action-view");
+    this.menuButton = Selector("button.action-menu__btn");
     this.albumCoverToolbar = Selector(".album-toolbar--cover");
     this.albumBackAction = Selector(".album-back-link");
     this.compactAlbumTitle = Selector(".album-breadcrumb-title");
@@ -122,7 +123,7 @@ export default class Page {
       ) {
         await t.expect(Selector("button.action-" + action).visible).ok();
       } else {
-        await t.hover(Selector("button.action-menu__btn"));
+        await t.hover(this.menuButton);
         await t.expect(Selector("div.action-" + action).visible).ok();
       }
     } else {
@@ -138,7 +139,7 @@ export default class Page {
       ) {
         await t.expect(Selector("button.action-" + action).visible).notOk();
       } else {
-        await t.hover(Selector("button.action-menu__btn"));
+        await t.hover(this.menuButton);
         await t.expect(Selector("div.action-" + action).visible).notOk();
       }
     }
@@ -211,7 +212,7 @@ export default class Page {
       ) {
         await t.click(Selector("button.action-" + action));
       } else {
-        await t.hover(Selector("button.action-menu__btn"));
+        await t.hover(this.menuButton);
         await t.click(Selector("div.action-" + action));
         if (action === "delete") {
           await t.click(Selector("button.action-confirm"));

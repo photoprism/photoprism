@@ -235,3 +235,15 @@ test.meta("testID", "folders-007").meta({ type: "short", mode: "public" })("Comm
   await notifies.waitForPhotosToLoad(8000);
   await photo.checkPhotoVisibility(panorama, true);
 });
+
+test.meta("testID", "folders-008").meta({ type: "short", mode: "public" })("Common: Keep the compact Images folder toolbar usable", async (t) => {
+  await album.openCollection("folders", "Images");
+  await t.expect(toolbar.albumCoverToolbar.visible).ok();
+  await t.scrollBy(0, 700);
+  await t.expect(toolbar.albumCoverToolbar.exists).notOk();
+  await t.expect(toolbar.albumBackAction.visible).ok().expect(toolbar.compactAlbumTitle.withText("Images").visible).ok();
+  await t.expect(toolbar.albumSearchAction.visible).ok();
+  await t.expect(toolbar.albumSortAction.visible).ok();
+  await t.expect(toolbar.viewMenuAction.visible).ok();
+  await t.expect(toolbar.menuButton.visible).ok();
+});
