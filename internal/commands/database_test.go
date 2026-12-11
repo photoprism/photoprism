@@ -1,8 +1,12 @@
 package commands
 
 import (
+	"bytes"
+	"compress/gzip"
+	"errors"
 	"os"
 	"path/filepath"
+	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -12,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/migrate"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -202,6 +207,13 @@ func TestDatabaseBackupCommand(t *testing.T) {
 		require.NoError(t, err)
 		assertDumpCreated(t, dir)
 	})
+	t.Run("PathNotWritable", func(t *testing.T) {
+		_, err := RunWithTestContext(DatabaseBackupCommand, []string{"backup", "--path", notWritablePath(t)})
+
+		require.Error(t, err)
+		assert.Equal(t, 1, ExitCode(err))
+		assert.Contains(t, err.Error(), "failed to create backup path")
+	})
 	t.Run("PathAlias", func(t *testing.T) {
 		dir := t.TempDir()
 
@@ -314,6 +326,161 @@ func TestDatabaseRestoreCommand(t *testing.T) {
 
 		check()
 	})
+	t.Run("CompressedFileName", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "index.sql")
+		change, check := prepareRestoreTest(t)
+
+		_, err := RunWithTestContext(DatabaseBackupCommand, []string{"backup", fileName})
+		require.NoError(t, err)
+		gzipDump(t, fileName, fileName+".gz")
+
+		change()
+
+		_, err = RunWithTestContext(DatabaseRestoreCommand, []string{"restore", "--force", fileName + ".gz"})
+		require.NoError(t, err)
+
+		check()
+	})
+	t.Run("CutDump", func(t *testing.T) {
+		if get.Config().DatabaseDriver() != dsn.DriverSQLite3 {
+			t.Skip("skipping test because only a SQLite dump is restored in one transaction")
+		}
+
+		fileName := filepath.Join(t.TempDir(), "index.sql")
+		_, err := RunWithTestContext(DatabaseBackupCommand, []string{"backup", fileName})
+		require.NoError(t, err)
+
+		data, err := os.ReadFile(fileName) //nolint:gosec // G304: test-owned path
+		require.NoError(t, err)
+		end := bytes.LastIndex(data, []byte("COMMIT;"))
+		require.Positive(t, end)
+		require.NoError(t, os.WriteFile(fileName, data[:end], fs.ModeBackupFile)) //nolint:gosec // G703: test-owned path
+		gzipDump(t, fileName, fileName+".gz")
+		require.NoError(t, os.WriteFile(fileName, data[:end], fs.ModeBackupFile)) //nolint:gosec // G703: test-owned path
+
+		var photo entity.Photo
+		require.NoError(t, entity.UnscopedDb().Where("photo_uid = ?", restoreTestPhoto).Take(&photo).Error)
+		t.Cleanup(func() {
+			entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", restoreTestPhoto).UpdateColumn("photo_title", photo.PhotoTitle)
+		})
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", restoreTestPhoto).
+			UpdateColumn("photo_title", "Changed After Backup").Error)
+
+		for _, name := range []string{fileName, fileName + ".gz"} {
+			_, err = RunWithTestContext(DatabaseRestoreCommand, []string{"restore", "--force", name})
+			require.Error(t, err, name)
+			assert.Equal(t, 1, ExitCode(err), name)
+			assert.Contains(t, err.Error(), "backup ended before it was complete", name)
+
+			var restored entity.Photo
+			require.NoError(t, entity.UnscopedDb().Where("photo_uid = ?", restoreTestPhoto).Take(&restored).Error)
+			assert.Equal(t, "Changed After Backup", restored.PhotoTitle, name)
+		}
+	})
+	t.Run("CompressedNewest", func(t *testing.T) {
+		dir := t.TempDir()
+		change, check := prepareRestoreTest(t)
+
+		_, err := RunWithTestContext(DatabaseBackupCommand, []string{"backup", "--path", dir})
+		require.NoError(t, err)
+		names, err := filepath.Glob(filepath.Join(dir, "*.sql"))
+		require.NoError(t, err)
+		require.Len(t, names, 1)
+		gzipDump(t, names[0], names[0]+".gz")
+
+		change()
+
+		_, err = RunWithTestContext(DatabaseRestoreCommand, []string{"restore", "--force", "--path", dir})
+		require.NoError(t, err)
+
+		check()
+	})
+	t.Run("CompressedStdin", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "index.sql")
+		change, check := prepareRestoreTest(t)
+
+		_, err := RunWithTestContext(DatabaseBackupCommand, []string{"backup", fileName})
+		require.NoError(t, err)
+		gzipDump(t, fileName, fileName+".gz")
+
+		stdin, err := os.Open(fileName + ".gz") //nolint:gosec // G304: test-owned path
+		require.NoError(t, err)
+		orig := os.Stdin
+		os.Stdin = stdin
+		t.Cleanup(func() {
+			os.Stdin = orig
+			_ = stdin.Close()
+		})
+
+		change()
+
+		_, err = RunWithTestContext(DatabaseRestoreCommand, []string{"restore", "--force", "-"})
+		require.NoError(t, err)
+
+		check()
+	})
+	t.Run("CompressedNamedSql", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "index.sql")
+		change, check := prepareRestoreTest(t)
+
+		_, err := RunWithTestContext(DatabaseBackupCommand, []string{"backup", fileName})
+		require.NoError(t, err)
+		gzipDump(t, fileName, fileName+".gz")
+		require.NoError(t, os.Rename(fileName+".gz", fileName))
+
+		change()
+
+		_, err = RunWithTestContext(DatabaseRestoreCommand, []string{"restore", "--force", fileName})
+		require.NoError(t, err)
+
+		check()
+	})
+	t.Run("CompressedNamedPipe", func(t *testing.T) {
+		dir := t.TempDir()
+		fileName, pipeName := filepath.Join(dir, "index.sql"), filepath.Join(dir, "pipe.sql.gz")
+		change, check := prepareRestoreTest(t)
+
+		_, err := RunWithTestContext(DatabaseBackupCommand, []string{"backup", fileName})
+		require.NoError(t, err)
+		gzipDump(t, fileName, fileName+".gz")
+		data, err := os.ReadFile(fileName + ".gz") //nolint:gosec // G304: test-owned path
+		require.NoError(t, err)
+		require.NoError(t, syscall.Mkfifo(pipeName, 0o600))
+
+		written := make(chan error, 1)
+		go func() {
+			w, openErr := os.OpenFile(pipeName, os.O_WRONLY, 0) //nolint:gosec // G304: test-owned path
+			if openErr != nil {
+				written <- openErr
+				return
+			}
+			_, writeErr := w.Write(data)
+			written <- errors.Join(writeErr, w.Close())
+		}()
+
+		change()
+
+		_, err = RunWithTestContext(DatabaseRestoreCommand, []string{"restore", "--force", pipeName})
+		require.NoError(t, err)
+		require.NoError(t, <-written)
+
+		check()
+	})
+	t.Run("PlainNamedGz", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "index.sql")
+		change, check := prepareRestoreTest(t)
+
+		_, err := RunWithTestContext(DatabaseBackupCommand, []string{"backup", fileName})
+		require.NoError(t, err)
+		require.NoError(t, os.Rename(fileName, fileName+".gz"))
+
+		change()
+
+		_, err = RunWithTestContext(DatabaseRestoreCommand, []string{"restore", "--force", fileName + ".gz"})
+		require.NoError(t, err)
+
+		check()
+	})
 	t.Run("ExistingIndex", func(t *testing.T) {
 		fileName := filepath.Join(t.TempDir(), "index.sql")
 		require.NoError(t, os.WriteFile(fileName, []byte("SELECT 1;\n"), fs.ModeFile))
@@ -345,4 +512,21 @@ func TestDatabaseRestoreCommand(t *testing.T) {
 		assert.Equal(t, 2, ExitCode(err))
 		assert.Contains(t, err.Error(), "--force")
 	})
+}
+
+// gzipDump writes the file src compressed with gzip to dst and removes src.
+func gzipDump(t *testing.T, src, dst string) {
+	t.Helper()
+
+	data, err := os.ReadFile(src) //nolint:gosec // G304: test-owned path
+	require.NoError(t, err)
+
+	var buf bytes.Buffer
+
+	gz := gzip.NewWriter(&buf)
+	_, err = gz.Write(data)
+	require.NoError(t, err)
+	require.NoError(t, gz.Close())
+	require.NoError(t, os.WriteFile(dst, buf.Bytes(), fs.ModeBackupFile))
+	require.NoError(t, os.Remove(src))
 }

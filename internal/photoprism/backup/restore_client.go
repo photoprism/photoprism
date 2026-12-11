@@ -110,7 +110,13 @@ type preparedRestore struct {
 
 // run restores the dump read from r through restoreReader and logs the outcome.
 func (p preparedRestore) run(r io.Reader) error {
-	failed, err := runRestore(p.cmd, restoreReader(p.driver, r), p.password)
+	in := restoreReader(p.driver, r)
+	failed, err := runRestore(p.cmd, in, p.password)
+
+	// A SQLite dump that left its transaction open fails only at the sentinel, which is reported as an incomplete backup.
+	if t, ok := in.(*sqliteTableReader); ok && t.endedInTransaction(err) {
+		err = errBackupIncomplete
+	}
 
 	if err != nil {
 		log.Errorf("restore: failed to restore index database")

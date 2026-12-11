@@ -1,9 +1,15 @@
 package config
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"github.com/urfave/cli/v2"
+
+	"github.com/photoprism/photoprism/pkg/fs"
 )
 
 func TestConfig_BackupPath(t *testing.T) {
@@ -33,6 +39,7 @@ func TestConfig_BackupSchedule(t *testing.T) {
 
 func TestConfig_BackupRetain(t *testing.T) {
 	c := NewConfig(CliTestContext())
+	assert.Equal(t, 7, DefaultBackupRetain)
 	assert.Equal(t, DefaultBackupRetain, c.BackupRetain())
 	retain := c.options.BackupRetain
 	c.options.BackupRetain = -3
@@ -40,6 +47,65 @@ func TestConfig_BackupRetain(t *testing.T) {
 	c.options.BackupRetain = 0
 	assert.Equal(t, DefaultBackupRetain, c.BackupRetain())
 	c.options.BackupRetain = retain
+}
+
+// backupRetainFromCli returns the BackupRetain option that a copy of the global flag sets for args.
+func backupRetainFromCli(t *testing.T, args ...string) int {
+	t.Helper()
+
+	var o Options
+
+	app := cli.NewApp()
+
+	for _, f := range Flags {
+		if intFlag, ok := f.Flag.(*cli.IntFlag); ok && intFlag.Name == "backup-retain" {
+			flagCopy := *intFlag
+			app.Flags = append(app.Flags, &flagCopy)
+		}
+	}
+
+	require.Len(t, app.Flags, 1)
+	app.Action = func(ctx *cli.Context) error { return ApplyCliContext(&o, ctx) }
+	require.NoError(t, app.Run(append([]string{"photoprism"}, args...)))
+
+	return o.BackupRetain
+}
+
+func TestBackupRetainFlag(t *testing.T) {
+	t.Run("Default", func(t *testing.T) {
+		unsetEnv(t, "PHOTOPRISM_BACKUP_RETAIN")
+		assert.Equal(t, DefaultBackupRetain, backupRetainFromCli(t))
+	})
+	t.Run("Number", func(t *testing.T) {
+		unsetEnv(t, "PHOTOPRISM_BACKUP_RETAIN")
+		assert.Equal(t, 7, backupRetainFromCli(t, "--backup-retain", "7"))
+	})
+	t.Run("KeepAll", func(t *testing.T) {
+		unsetEnv(t, "PHOTOPRISM_BACKUP_RETAIN")
+		assert.Equal(t, -1, backupRetainFromCli(t, "--backup-retain", "-1"))
+	})
+	t.Run("Environment", func(t *testing.T) {
+		t.Setenv("PHOTOPRISM_BACKUP_RETAIN", "5")
+		assert.Equal(t, 5, backupRetainFromCli(t))
+	})
+}
+
+func TestOptions_LoadBackupRetain(t *testing.T) {
+	cases := map[string]int{
+		"BackupRetain: 3":  3,
+		"BackupRetain: 14": 14,
+		"BackupRetain: -1": -1,
+		"BackupRetain: 0":  0,
+	}
+
+	for content, want := range cases {
+		fileName := filepath.Join(t.TempDir(), "options.yml")
+		require.NoError(t, os.WriteFile(fileName, []byte(content+"\n"), fs.ModeFile))
+
+		var o Options
+		require.NoError(t, o.Load(fileName), content)
+		assert.Equal(t, want, o.BackupRetain, content)
+	}
 }
 
 func TestConfig_BackupDatabase(t *testing.T) {

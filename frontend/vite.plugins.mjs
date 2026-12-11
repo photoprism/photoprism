@@ -94,10 +94,10 @@ export function overlayResolver({ roots, importers = [] }) {
 // Folding selectors into :is() can move a combinator into the list, so it is off.
 // Rule merging stays off pending output and browser comparisons.
 export function postcssOptions({ browsers, minify }) {
-  const preset = ["default", { overrideBrowserslist: browsers, minifySelectors: { convertToIs: false }, mergeRules: false }];
+  const minifier = { browserslist: { query: browsers }, options: { minifySelectors: { convertToIs: false }, merge: { rules: false } } };
   return {
     map: false,
-    plugins: [postcssPresetEnv({ browsers }), minify && cssnano({ preset })].filter(Boolean),
+    plugins: [postcssPresetEnv({ browsers }), minify && cssnano(minifier)].filter(Boolean),
   };
 }
 

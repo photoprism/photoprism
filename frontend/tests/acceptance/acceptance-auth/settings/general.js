@@ -31,6 +31,7 @@ const albumdialog = new AlbumDialog();
 const settings = new Settings();
 const library = new Library();
 const getPageUrl = ClientFunction(() => window.location.href);
+const batchToggle = (name) => Selector("div.v-dialog--batch-edit label.form-label").withExactText(name);
 const notifies = new Notifies();
 
 test.meta("testID", "settings-general-001").meta({ type: "short", mode: "auth" })("Common: Disable delete", async (t) => {
@@ -97,6 +98,19 @@ test.meta("testID", "settings-general-002").meta({ type: "short", mode: "auth" }
 test.meta("testID", "settings-general-003").meta({ type: "short", mode: "auth" })(
   "Common: Disable pages: import, originals, logs, moments, places, library, calendar, services, account",
   async (t) => {
+    const shareDialog = Selector("div.p-share-dialog");
+    const shareClose = Selector("div.p-share-dialog button.action-close");
+    const webdavUpload = Selector("div.p-share-dialog button.action-webdav");
+
+    // openAlbumShareDialog opens the share dialog of the first album.
+    const openAlbumShareDialog = async () => {
+      await menu.openPage("albums");
+      await notifies.waitForAlbumsToLoad(7000);
+      await album.openNthAlbum(0);
+      await toolbar.triggerToolbarAction("share");
+      await t.expect(shareDialog.visible).ok();
+    };
+
     await t.click(toolbar.cardsViewAction);
 
     await toolbar.search("Tübingen");
@@ -160,6 +174,13 @@ test.meta("testID", "settings-general-003").meta({ type: "short", mode: "auth" }
     await menu.checkMenuItemAvailability("places", true);
     await menu.checkMenuItemAvailability("library", true);
     await menu.checkMenuItemAvailability("calendar", true);
+    await menu.checkMenuItemAvailability("errors", true);
+    await t.navigateTo("/library/errors");
+    await t.expect(getPageUrl()).contains("/errors");
+
+    await openAlbumShareDialog();
+    await t.expect(webdavUpload.visible).ok();
+    await t.click(shareClose);
 
     await menu.openPage("settings");
     await t
@@ -213,6 +234,16 @@ test.meta("testID", "settings-general-003").meta({ type: "short", mode: "auth" }
     await menu.checkMenuItemAvailability("calendar", false);
     await menu.checkMenuItemAvailability("places", false);
     await menu.checkMenuItemAvailability("library", true);
+    await menu.checkMenuItemAvailability("hidden", true);
+    await menu.checkMenuItemAvailability("errors", false);
+    await t.navigateTo("/library/errors");
+    await t.expect(getPageUrl()).notContains("/errors");
+    await t.expect(getPageUrl()).contains("browse");
+
+    await openAlbumShareDialog();
+    await t.expect(shareClose.visible).ok();
+    await t.expect(webdavUpload.exists).notOk();
+    await t.click(shareClose);
 
     await menu.openPage("settings");
 
@@ -264,6 +295,8 @@ test.meta("testID", "settings-general-003").meta({ type: "short", mode: "auth" }
 
     await menu.checkMenuItemAvailability("originals", true);
     await menu.checkMenuItemAvailability("library", true);
+    await menu.checkMenuItemAvailability("errors", true);
+    await menu.checkMenuItemAvailability("services", true);
 
     if (t.browser.platform === "mobile") {
       if (await toolbar.openMobileToolbar.visible) {
@@ -374,6 +407,35 @@ test.meta("testID", "settings-general-004").meta({ type: "short", mode: "auth" }
 });
 
 test.meta("testID", "settings-general-005").meta({ type: "short", mode: "auth" })("Common: Disable private, archive and quality filter", async (t) => {
+  const reviewArchive = Selector("div.is-photo .review button.action-archive");
+  const reviewApprove = Selector("div.is-photo .review button.action-approve");
+  const reviewBar = Selector("div.is-photo .review");
+
+  // checkEditDialog checks that the Edit dialog shows the Private toggle only while Private is on.
+  const checkEditDialog = async (privateVisible) => {
+    await toolbar.search("photo:true");
+    await photo.triggerHoverAction("nth", 0, "select");
+    await contextmenu.triggerContextMenuAction("edit", "");
+    await t.click(photoedit.infoTab);
+    await t.expect(photoedit.favoriteInput.exists).ok();
+    await t.expect(photoedit.privateInput.exists).eql(privateVisible);
+    await t.click(photoedit.dialogClose);
+    await contextmenu.clearSelection();
+  };
+
+  // checkBatchDialog checks that batch edit shows the Private toggle only while Private is on.
+  const checkBatchDialog = async (privateVisible) => {
+    await toolbar.search("photo:true");
+    await photo.triggerHoverAction("nth", 0, "select");
+    await photo.triggerHoverAction("nth", 1, "select");
+    await contextmenu.triggerContextMenuAction("edit", "");
+    await t.expect(photoedit.batchDialog.visible).ok();
+    await t.expect(batchToggle("Scan").exists).ok();
+    await t.expect(batchToggle("Private").exists).eql(privateVisible);
+    await t.click(photoedit.batchDialogCloseAction);
+    await contextmenu.clearSelection();
+  };
+
   await menu.checkMenuItemAvailability("archive", true);
   await menu.checkMenuItemAvailability("review", true);
   await menu.checkMenuItemAvailability("private", true);
@@ -409,6 +471,17 @@ test.meta("testID", "settings-general-005").meta({ type: "short", mode: "auth" }
   await t.navigateTo("/library/archive");
   await toolbar.checkToolbarActionAvailability("delete-all", true);
 
+  await menu.openPage("browse");
+  await checkEditDialog(true);
+  await checkBatchDialog(true);
+
+  await menu.openPage("review");
+  await t.click(toolbar.cardsViewAction);
+  await t.expect(reviewApprove.nth(0).visible).ok();
+  await t.expect(reviewArchive.nth(0).visible).ok();
+  const barWidth = await reviewBar.nth(0).clientWidth;
+  await t.expect(reviewApprove.nth(0).clientWidth).lt(barWidth);
+
   await menu.openPage("settings");
   await t.click(settings.archiveCheckbox).click(settings.privateCheckbox).click(Selector(settings.libraryTab)).click(settings.reviewCheckbox);
 
@@ -416,6 +489,8 @@ test.meta("testID", "settings-general-005").meta({ type: "short", mode: "auth" }
   await menu.checkMenuItemAvailability("review", false);
   await menu.checkMenuItemAvailability("private", false);
   await menu.openPage("browse");
+  await checkEditDialog(false);
+  await checkBatchDialog(false);
   await t.eval(() => location.reload());
 
   await toolbar.search("photo:true");
@@ -426,11 +501,11 @@ test.meta("testID", "settings-general-005").meta({ type: "short", mode: "auth" }
 
   await contextmenu.triggerContextMenuAction("edit", "");
   await t.click(photoedit.infoTab);
-
-  //await photoedit.checkFieldDisabled(photoedit.privateInput, true);
-
+  await t.expect(photoedit.favoriteInput.exists).ok();
+  await t.expect(photoedit.privateInput.exists).notOk();
   await t.click(photoedit.dialogClose);
   await contextmenu.clearSelection();
+  await checkBatchDialog(false);
   await toolbar.search("Viewpoint / Mexico / 2017");
 
   await photo.checkPhotoVisibility("pqmxlr7188hz4bih", true);
@@ -446,11 +521,23 @@ test.meta("testID", "settings-general-005").meta({ type: "short", mode: "auth" }
   await t.navigateTo("/library/archive");
   await toolbar.checkToolbarActionAvailability("delete-all", false);
 
+  // The Review menu item is hidden while the quality filter is off, so open the page directly.
+  await t.navigateTo("/library/review");
+  await t.click(toolbar.cardsViewAction);
+  await t.expect(reviewApprove.nth(0).visible).ok();
+  await t.expect(reviewArchive.exists).notOk();
+  const fullWidth = await reviewBar.nth(0).clientWidth;
+  await t.expect(reviewApprove.nth(0).clientWidth).eql(fullWidth);
+
   await menu.openPage("settings");
   await t.click(settings.privateCheckbox).click(settings.archiveCheckbox).click(Selector(settings.libraryTab)).click(settings.reviewCheckbox);
 
   await menu.checkMenuItemAvailability("archive", true);
   await menu.checkMenuItemAvailability("review", true);
+  await menu.checkMenuItemAvailability("private", true);
+
+  await t.eval(() => location.reload());
+  await menu.checkMenuItemAvailability("archive", true);
   await menu.checkMenuItemAvailability("private", true);
 });
 
@@ -674,10 +761,42 @@ test.meta("testID", "settings-general-007").meta({ type: "short", mode: "auth" }
 test.meta("testID", "settings-general-008").meta({ type: "short", mode: "auth" })(
   "Common: Disable albums, favorites, folders, and media",
   async (t) => {
+    const cardStar = Selector("div.is-photo button.input-favorite");
+    const listStar = Selector("div.p-page-photos td button.input-favorite");
+
+    // checkFavoriteControls checks the stars in cards and list view and the Favorite toggles when editing.
+    const checkFavoriteControls = async (visible) => {
+      await menu.openPage("browse");
+      await toolbar.search("photo:true");
+      await t.click(toolbar.cardsViewAction);
+      await t.expect(Selector("div.is-photo").nth(0).visible).ok();
+      await t.expect(cardStar.exists).eql(visible);
+      await t.click(toolbar.listViewAction);
+      await t.expect(Selector("div.p-page-photos td.col-select").nth(0).exists).ok();
+      await t.expect(listStar.exists).eql(visible);
+      await t.click(toolbar.cardsViewAction);
+
+      await photo.triggerHoverAction("nth", 0, "select");
+      await contextmenu.triggerContextMenuAction("edit", "");
+      await t.click(photoedit.infoTab);
+      await t.expect(photoedit.privateInput.exists).ok();
+      await t.expect(photoedit.favoriteInput.exists).eql(visible);
+      await t.click(photoedit.dialogClose);
+
+      await photo.triggerHoverAction("nth", 1, "select");
+      await contextmenu.triggerContextMenuAction("edit", "");
+      await t.expect(photoedit.batchDialog.visible).ok();
+      await t.expect(batchToggle("Scan").exists).ok();
+      await t.expect(batchToggle("Favorite").exists).eql(visible);
+      await t.click(photoedit.batchDialogCloseAction);
+      await contextmenu.clearSelection();
+    };
+
     await menu.checkMenuItemAvailability("albums", true);
     await menu.checkMenuItemAvailability("favorites", true);
     await menu.checkMenuItemAvailability("folders", true);
     await menu.checkMenuItemAvailability("media", true);
+    await checkFavoriteControls(true);
 
     await menu.openPage("settings");
     await t
@@ -691,6 +810,7 @@ test.meta("testID", "settings-general-008").meta({ type: "short", mode: "auth" }
     await menu.checkMenuItemAvailability("favorites", false);
     await menu.checkMenuItemAvailability("folders", false);
     await menu.checkMenuItemAvailability("media", false);
+    await checkFavoriteControls(false);
 
     await menu.openPage("settings");
     await t
@@ -703,6 +823,9 @@ test.meta("testID", "settings-general-008").meta({ type: "short", mode: "auth" }
     await menu.checkMenuItemAvailability("favorites", true);
     await menu.checkMenuItemAvailability("folders", true);
     await menu.checkMenuItemAvailability("media", true);
+
+    await t.eval(() => location.reload());
+    await menu.checkMenuItemAvailability("favorites", true);
   }
 );
 
@@ -1110,188 +1233,6 @@ test.meta("testID", "settings-general-018").meta({ type: "short", mode: "auth" }
     await t.click(settings.albumsCheckbox);
     await t.eval(() => location.reload());
     await menu.checkMenuItemAvailability("albums", true);
-  }
-);
-
-test.meta("testID", "settings-general-019").meta({ type: "short", mode: "auth" })(
-  "Common: Review cards offer Archive only while Archive is on",
-  async (t) => {
-    const reviewArchive = Selector("div.is-photo .review button.action-archive");
-    const reviewApprove = Selector("div.is-photo .review button.action-approve");
-    const reviewBar = Selector("div.is-photo .review");
-
-    await menu.openPage("review");
-    await t.click(toolbar.cardsViewAction);
-    await t.expect(reviewApprove.nth(0).visible).ok();
-    await t.expect(reviewArchive.nth(0).visible).ok();
-    const barWidth = await reviewBar.nth(0).clientWidth;
-    await t.expect(reviewApprove.nth(0).clientWidth).lt(barWidth);
-
-    await menu.openPage("settings");
-    await t.click(settings.archiveCheckbox);
-    await t.eval(() => location.reload());
-    await menu.openPage("review");
-    await t.click(toolbar.cardsViewAction);
-    await t.expect(reviewApprove.nth(0).visible).ok();
-    await t.expect(reviewArchive.exists).notOk();
-    const fullWidth = await reviewBar.nth(0).clientWidth;
-    await t.expect(reviewApprove.nth(0).clientWidth).eql(fullWidth);
-
-    await menu.openPage("settings");
-    await t.click(settings.archiveCheckbox);
-    await t.eval(() => location.reload());
-    await menu.checkMenuItemAvailability("archive", true);
-  }
-);
-
-test.meta("testID", "settings-general-020").meta({ type: "short", mode: "auth" })("Common: Errors page follows the Logs switch", async (t) => {
-  await menu.checkMenuItemAvailability("errors", true);
-  await t.navigateTo("/library/errors");
-  await t.expect(getPageUrl()).contains("/errors");
-
-  await menu.openPage("settings");
-  await t.click(settings.logsCheckbox);
-  await t.eval(() => location.reload());
-
-  await menu.checkMenuItemAvailability("hidden", true);
-  await menu.checkMenuItemAvailability("errors", false);
-  await t.navigateTo("/library/errors");
-  await t.expect(getPageUrl()).notContains("/errors");
-  await t.expect(getPageUrl()).contains("browse");
-
-  await menu.openPage("settings");
-  await t.click(settings.logsCheckbox);
-  await t.eval(() => location.reload());
-  await menu.checkMenuItemAvailability("errors", true);
-});
-
-test.meta("testID", "settings-general-021").meta({ type: "short", mode: "auth" })(
-  "Common: Private toggles follow the Private switch",
-  async (t) => {
-    const batchToggle = (name) => Selector("div.v-dialog--batch-edit label.form-label").withExactText(name);
-
-    const checkEditDialog = async (privateVisible) => {
-      await toolbar.search("photo:true");
-      await photo.triggerHoverAction("nth", 0, "select");
-      await contextmenu.triggerContextMenuAction("edit", "");
-      await t.click(photoedit.infoTab);
-      await t.expect(photoedit.favoriteInput.exists).ok();
-      await t.expect(photoedit.privateInput.exists).eql(privateVisible);
-      await t.click(photoedit.dialogClose);
-      await contextmenu.clearSelection();
-    };
-
-    const checkBatchDialog = async (privateVisible) => {
-      await toolbar.search("photo:true");
-      await photo.triggerHoverAction("nth", 0, "select");
-      await photo.triggerHoverAction("nth", 1, "select");
-      await contextmenu.triggerContextMenuAction("edit", "");
-      await t.expect(photoedit.batchDialog.visible).ok();
-      await t.expect(batchToggle("Scan").exists).ok();
-      await t.expect(batchToggle("Private").exists).eql(privateVisible);
-      await t.click(photoedit.batchDialogCloseAction);
-      await contextmenu.clearSelection();
-    };
-
-    await menu.openPage("browse");
-    await checkEditDialog(true);
-    await checkBatchDialog(true);
-
-    await menu.openPage("settings");
-    await t.click(settings.privateCheckbox);
-    await menu.openPage("browse");
-    await checkEditDialog(false);
-    await checkBatchDialog(false);
-
-    await t.eval(() => location.reload());
-    await checkEditDialog(false);
-    await checkBatchDialog(false);
-
-    await menu.openPage("settings");
-    await t.click(settings.privateCheckbox);
-    await t.eval(() => location.reload());
-    await menu.checkMenuItemAvailability("private", true);
-  }
-);
-
-test.meta("testID", "settings-general-022").meta({ type: "short", mode: "auth" })(
-  "Common: Album share dialog offers WebDAV upload only while Services is on",
-  async (t) => {
-    const shareDialog = Selector("div.p-share-dialog");
-    const webdavUpload = Selector("div.p-share-dialog button.action-webdav");
-
-    const openShareDialog = async () => {
-      await menu.openPage("albums");
-      await notifies.waitForAlbumsToLoad(7000);
-      await album.openNthAlbum(0);
-      await toolbar.triggerToolbarAction("share");
-      await t.expect(shareDialog.visible).ok();
-    };
-
-    await openShareDialog();
-    await t.expect(webdavUpload.visible).ok();
-    await t.click(Selector("div.p-share-dialog button.action-close"));
-
-    await menu.openPage("settings");
-    await t.click(settings.servicesCheckbox);
-    await t.eval(() => location.reload());
-    await openShareDialog();
-    await t.expect(Selector("div.p-share-dialog button.action-close").visible).ok();
-    await t.expect(webdavUpload.exists).notOk();
-    await t.click(Selector("div.p-share-dialog button.action-close"));
-
-    await menu.openPage("settings");
-    await t.click(settings.servicesCheckbox);
-    await t.eval(() => location.reload());
-    await menu.checkMenuItemAvailability("services", true);
-  }
-);
-
-test.meta("testID", "settings-general-023").meta({ type: "short", mode: "auth" })(
-  "Common: Favorite controls follow the Favorites switch",
-  async (t) => {
-    const cardStar = Selector("div.is-photo button.input-favorite");
-    const listStar = Selector("div.p-page-photos td button.input-favorite");
-    const batchToggle = (name) => Selector("div.v-dialog--batch-edit label.form-label").withExactText(name);
-
-    const checkFavoriteControls = async (visible) => {
-      await menu.openPage("browse");
-      await toolbar.search("photo:true");
-      await t.click(toolbar.cardsViewAction);
-      await t.expect(Selector("div.is-photo").nth(0).visible).ok();
-      await t.expect(cardStar.exists).eql(visible);
-      await t.click(toolbar.listViewAction);
-      await t.expect(Selector("div.p-page-photos td.col-select").nth(0).exists).ok();
-      await t.expect(listStar.exists).eql(visible);
-      await t.click(toolbar.cardsViewAction);
-
-      await photo.triggerHoverAction("nth", 0, "select");
-      await contextmenu.triggerContextMenuAction("edit", "");
-      await t.click(photoedit.infoTab);
-      await t.expect(photoedit.privateInput.exists).ok();
-      await t.expect(photoedit.favoriteInput.exists).eql(visible);
-      await t.click(photoedit.dialogClose);
-
-      await photo.triggerHoverAction("nth", 1, "select");
-      await contextmenu.triggerContextMenuAction("edit", "");
-      await t.expect(photoedit.batchDialog.visible).ok();
-      await t.expect(batchToggle("Scan").exists).ok();
-      await t.expect(batchToggle("Favorite").exists).eql(visible);
-      await t.click(photoedit.batchDialogCloseAction);
-      await contextmenu.clearSelection();
-    };
-
-    await checkFavoriteControls(true);
-
-    await menu.openPage("settings");
-    await t.click(settings.favoritesCheckbox);
-    await t.eval(() => location.reload());
-    await checkFavoriteControls(false);
-
-    await menu.openPage("settings");
-    await t.click(settings.favoritesCheckbox);
-    await t.eval(() => location.reload());
-    await menu.checkMenuItemAvailability("favorites", true);
   }
 );
 

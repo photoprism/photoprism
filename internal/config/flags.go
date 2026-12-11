@@ -269,7 +269,7 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.Float64Flag{
 			Name:    "storage-free",
-			Usage:   "minimum free storage in `PERCENT` required for indexing, importing, uploads, and on-demand thumbnails (1-99; -1 to disable)",
+			Usage:   "minimum free storage in `PERCENT` required for indexing, importing, uploads, on-demand thumbnails, and backups (1-99; -1 to disable)",
 			Value:   DefaultStorageFree,
 			EnvVars: EnvVars("STORAGE_FREE"),
 		}}, {
@@ -447,7 +447,7 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.IntFlag{
 			Name:    "backup-retain",
-			Usage:   "`NUMBER` of index backups to keep (-1 to keep all)",
+			Usage:   "keeps the `NUMBER` newest database backups, the newest of each of the last NUMBER days with backups, and all of the latest day, compressing backups of earlier days (-1 keeps all)",
 			Value:   DefaultBackupRetain,
 			EnvVars: EnvVars("BACKUP_RETAIN"),
 		}}, {

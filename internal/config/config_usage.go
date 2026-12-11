@@ -15,7 +15,7 @@ import (
 	"github.com/photoprism/photoprism/pkg/fs/duf"
 )
 
-// DisableStorageCheck turns off the free storage probe by StorageLow. Init sets it from the
+// DisableStorageCheck turns off the free storage probes by StorageLow and StorageLowAt. Init sets it from the
 // configured threshold (StorageFree <= 0), and StorageLow latches it true after a probe error
 // so a storage path whose free space cannot be read is not probed repeatedly. Exported so
 // tests with synthetic storage paths can reset it; atomic because StorageLow is called
@@ -198,15 +198,22 @@ func (c *Config) UsersQuotaReached(role acl.Role) bool {
 
 // StorageLow reports whether the storage folder is critically low on free disk space for safe indexing writes.
 func (c *Config) StorageLow() (free uint64, low bool, err error) {
+	if free, low, err = c.StorageLowAt(c.StoragePath()); err != nil {
+		DisableStorageCheck.Store(true)
+	}
+
+	return free, low, err
+}
+
+// StorageLowAt reports whether the file system of path is critically low on free space, with the threshold
+// StorageLow uses. A path whose free space cannot be read is not reported as low and does not disable the check.
+func (c *Config) StorageLowAt(path string) (free uint64, low bool, err error) {
 	if DisableStorageCheck.Load() {
 		return 0, false, nil
 	}
 
-	free, low, err = disk.StorageLow(c.StoragePath())
-
-	if err != nil {
-		DisableStorageCheck.Store(true)
-		log.Debugf("storage: failed to detect free disk space (%s)", clean.Error(err))
+	if free, low, err = disk.StorageLow(path); err != nil {
+		log.Debugf("storage: failed to detect free disk space in %s (%s)", clean.Log(path), clean.Error(err))
 	}
 
 	return free, low, err
