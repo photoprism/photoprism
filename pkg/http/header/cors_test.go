@@ -40,3 +40,20 @@ func TestAllowCORS(t *testing.T) {
 		assert.False(t, AllowCORS("/originals/photo.jpg"))
 	})
 }
+
+// TestCorsDefaults checks that the defaults allow request headers on preflights and expose response headers
+// separately, and that the methods stay limited to reading.
+func TestCorsDefaults(t *testing.T) {
+	assert.Equal(t, "", DefaultAccessControlAllowOrigin)
+	assert.Equal(t, "Accept, Range", DefaultAccessControlAllowHeaders)
+	assert.Equal(t, "Accept-Ranges, Content-Disposition, Content-Encoding, Content-Range, Location", DefaultAccessControlExposeHeaders)
+	assert.Equal(t, "GET, HEAD, OPTIONS", DefaultAccessControlAllowMethods)
+	assert.Equal(t, "3600", DefaultAccessControlMaxAge)
+	assert.Equal(t, "Access-Control-Expose-Headers", AccessControlExposeHeaders)
+	assert.Equal(t, "Access-Control-Allow-Credentials", AccessControlAllowCredentials)
+	assert.Equal(t, "Access-Control-Request-Method", AccessControlRequestMethod)
+
+	for _, h := range CorsExposeHeaders {
+		assert.NotContains(t, []string{"*", "X-Preview-Token", "X-Download-Token", "X-Auth-Token", "Authorization"}, h)
+	}
+}

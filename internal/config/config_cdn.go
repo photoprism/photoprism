@@ -71,6 +71,11 @@ func (c *Config) CORSHeaders() string {
 	return clean.Header(c.options.CORSHeaders)
 }
 
+// CORSExpose returns the value for the Access-Control-Expose-Headers header, if any.
+func (c *Config) CORSExpose() string {
+	return clean.Header(c.options.CORSExpose)
+}
+
 // CORSMethods returns the value for the Access-Control-Allow-Methods header, if any.
 func (c *Config) CORSMethods() string {
 	return clean.Header(c.options.CORSMethods)

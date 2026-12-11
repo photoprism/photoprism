@@ -1,6 +1,7 @@
-// Vuetify settings that keep the Vuetify 3 breakpoints and Material Design 2 typography, compiled by
-// vite-plugin-vuetify. Based on the Vuetify 4 upgrade and typography migration guides
-// (https://vuetifyjs.com/), Copyright (c) 2016-now Vuetify, LLC, released under the MIT License.
+// Vuetify settings that keep the Vuetify 3 breakpoints, Material Design 2 typography, and progress
+// track and sort badge fills that follow the theme's border opacity, compiled by vite-plugin-vuetify. Based on the Vuetify 4
+// upgrade and typography migration guides (https://vuetifyjs.com/), Copyright (c) 2016-now Vuetify, LLC,
+// released under the MIT License.
 
 @use "sass:map";
 @use "./typography" as *;
@@ -53,6 +54,7 @@
     $card-text-line-height: map.get($typography, "body-2", "line-height"),
     $card-text-text-transform: map.get($typography, "body-2", "text-transform"),
     $chip-font-size: map.get($typography, "button", "size"),
+    $data-table-header-sort-badge-color: rgba(var(--v-border-color), var(--v-border-opacity)),
     $dialog-card-text-letter-spacing: map.get($typography, "body-1", "letter-spacing"),
     $empty-state-headline-font-size: map.get($typography, "h2", "size"),
     $empty-state-headline-font-weight: map.get($typography, "h2", "weight"),
@@ -76,6 +78,8 @@
     $list-item-title-font-weight: map.get($typography, "body-1", "weight"),
     $list-item-title-letter-spacing: map.get($typography, "subtitle-1", "letter-spacing"),
     $list-item-title-line-height: map.get($typography, "body-1", "line-height"),
+    $progress-circular-underlay-color: rgba(var(--v-border-color), var(--v-border-opacity)),
+    $progress-linear-background-opacity: var(--v-border-opacity),
     $slider-thumb-label-font-size: map.get($typography, "caption", "size"),
     $snackbar-font-size: map.get($typography, "body-2", "size"),
     $snackbar-font-weight: map.get($typography, "body-2", "weight"),

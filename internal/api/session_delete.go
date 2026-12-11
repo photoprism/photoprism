@@ -93,11 +93,20 @@ func DeleteSession(router *gin.RouterGroup) {
 			return
 		}
 
-		// Delete session cache and database record.
-		if err := s.Delete(); err != nil {
-			event.AuditErr([]string{clientIp, "session %s", "delete session as %s", status.Error(err)}, s.RefID, s.GetUserRole())
-		} else {
+		// Delete session cache and database record; deleting the caller's own session is a sign-out.
+		deleteErr := s.Delete()
+
+		switch {
+		case rnd.IsRefID(id) && deleteErr != nil:
+			event.AuditErr([]string{clientIp, "session %s", "delete session as %s", status.Error(deleteErr)}, s.RefID, s.GetUserRole())
+		case rnd.IsRefID(id):
 			event.AuditDebug([]string{clientIp, "session %s", "deleted"}, s.RefID)
+		case deleteErr != nil:
+			event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: s.GetUserName(),
+				Action: event.SessionLogout, Outcome: status.Error(deleteErr)})
+		default:
+			event.SessionInfo(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: s.GetUserName(),
+				Action: event.SessionLogout, Outcome: status.Succeeded})
 		}
 
 		resp := DeleteSessionResponse(s.ID)

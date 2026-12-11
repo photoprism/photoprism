@@ -12,6 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
 )
@@ -96,6 +97,8 @@ func UpdateUserPassword(router *gin.RouterGroup) {
 		if isSuperAdmin && f.OldPassword == "" {
 			// Ignore if a super admin performs the change for another account.
 		} else if u.InvalidPassword(f.OldPassword) {
+			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: u.Username(),
+				Action: event.SessionConfirmPassword, Outcome: authn.ErrInvalidPassword.Error()})
 			Abort(c, http.StatusBadRequest, i18n.ErrInvalidPassword)
 			return
 		}

@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-08 15:36+0000\n"
+"PO-Revision-Date: 2026-12-10 16:23+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ms\n"
@@ -496,7 +496,7 @@ msgstr "Benarkan Zum Halaman"
 
 #: src/page/settings/general.vue:306
 msgid "Allow creating and using share links, and enable sharing with connected services."
-msgstr ""
+msgstr "Benarkan mencipta dan menggunakan pautan kongsi, serta aktifkan perkongsian dengan perkhidmatan yang disambungkan."
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
@@ -3550,7 +3550,7 @@ msgstr "Pendaftaran dilumpuhkan"
 
 #: src/common/sort.js:19 src/common/sort.js:53
 msgid "Relevance"
-msgstr ""
+msgstr "Kerelevanan"
 
 #: src/component/navigation.vue:422 src/component/navigation.vue:692
 #: src/component/update.vue:28 src/page/services.vue:230

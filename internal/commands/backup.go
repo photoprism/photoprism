@@ -64,12 +64,12 @@ var backupFlags = []cli.Flag{
 	&cli.IntFlag{
 		Name:        "retain",
 		Aliases:     []string{"r"},
-		Usage:       "`NUMBER` of database backups to keep (-1 to keep all)",
+		Usage:       "keeps the `NUMBER` newest database backups, the newest of each of the last NUMBER days with backups, and all of the latest day (-1 to keep all)",
 		DefaultText: "global value",
 	},
 }
 
-// backupRetain returns the number of database backups to keep. The command flag is an override,
+// backupRetain returns the number of newest database backups and recent days with backups to keep. The command flag is an override,
 // so an unset flag takes the configured value that defaults.yml, options.yml and the environment
 // also set, rather than the flag's own zero value.
 func backupRetain(ctx *cli.Context, configured int) int {

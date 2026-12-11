@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-08 15:36+0000\n"
+"PO-Revision-Date: 2026-12-10 16:23+0000\n"
 "Last-Translator: \n"
 "Language: af\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -493,7 +493,7 @@ msgstr "Toelaat bladsy-zoom"
 
 #: src/page/settings/general.vue:306
 msgid "Allow creating and using share links, and enable sharing with connected services."
-msgstr ""
+msgstr "Laat die skep en gebruik van deelskakels toe, en aktiveer deling met gekoppelde dienste."
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
@@ -3547,7 +3547,7 @@ msgstr "Registrasie gedeaktiveer"
 
 #: src/common/sort.js:19 src/common/sort.js:53
 msgid "Relevance"
-msgstr ""
+msgstr "Relevansie"
 
 #: src/component/navigation.vue:422 src/component/navigation.vue:692
 #: src/component/update.vue:28 src/page/services.vue:230

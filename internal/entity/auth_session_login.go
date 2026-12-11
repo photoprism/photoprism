@@ -1,7 +1,6 @@
 package entity
 
 import (
-	"fmt"
 	"net/http"
 	"time"
 
@@ -12,7 +11,6 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/authn"
-	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -86,17 +84,25 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 	// Get sanitized username from login form.
 	username := frm.CleanUsername()
 
+	// Session line of this sign-in; each outcome below sets the fields it adds.
+	login := event.SessionEvent{ClientIP: clientIp, UserName: username, Action: event.SessionLogin}
+
+	if s != nil {
+		login.RefID = s.RefID
+	}
+
 	// Check if user account exists.
 	if user == nil {
 		message := authn.ErrAccountNotFound.Error()
 
 		if s != nil {
-			event.AuditWarn([]string{clientIp, "session %s", "login as %s", message}, s.RefID, clean.LogQuote(username))
-			event.LoginError(clientIp, "api", username, s.UserAgent, message)
+			login.Outcome = message
+			event.SessionWarn(login)
+			event.LoginError(clientIp, authn.SourceAPI.String(), username, s.UserAgent, message)
 			s.Status = http.StatusUnauthorized
 		}
 
-		return provider, method, i18n.Error(i18n.ErrInvalidCredentials)
+		return provider, method, authn.ErrInvalidCredentials
 	}
 
 	// Login allowed?
@@ -104,26 +110,30 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 		message := authn.ErrAccountDisabled.Error()
 
 		if s != nil {
-			event.AuditWarn([]string{clientIp, "session %s", "login as %s", message}, s.RefID, clean.LogQuote(username))
-			event.LoginError(clientIp, "api", username, s.UserAgent, message)
+			login.Outcome = message
+			event.SessionWarn(login)
+			event.LoginError(clientIp, authn.SourceAPI.String(), username, s.UserAgent, message)
 			s.Status = http.StatusUnauthorized
 		}
 
-		return provider, method, i18n.Error(i18n.ErrInvalidCredentials)
+		return provider, method, authn.ErrInvalidCredentials
 	}
 
 	// Authentication with personal access token if a valid secret has been provided as password.
 	if authSess, authUser, authErr := AuthSession(frm, c); authSess != nil && authUser != nil && authErr == nil {
+		login.Method = authn.AppPassword
+
 		if !authUser.IsRegistered() || authUser.UserUID != user.UserUID {
 			message := authn.ErrInvalidUser.Error()
 
 			if s != nil {
-				event.AuditErr([]string{clientIp, "session %s", "login as %s", "app password", message}, s.RefID, clean.LogQuote(username))
-				event.LoginError(clientIp, "api", username, s.UserAgent, message)
+				login.Outcome = message
+				event.SessionErr(login)
+				event.LoginError(clientIp, authn.SourceAPI.String(), username, s.UserAgent, message)
 				s.Status = http.StatusUnauthorized
 			}
 
-			return provider, method, i18n.Error(i18n.ErrInvalidCredentials)
+			return provider, method, authn.ErrInvalidCredentials
 		} else if insufficientScope := authSess.InsufficientScope(acl.ResourceSessions, acl.Permissions{acl.ActionCreate}); insufficientScope || !authSess.IsClient() {
 			var message string
 			if insufficientScope {
@@ -133,12 +143,13 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 			}
 
 			if s != nil {
-				event.AuditErr([]string{clientIp, "session %s", "login as %s", "app password", message}, s.RefID, clean.LogQuote(username))
-				event.LoginError(clientIp, "api", username, s.UserAgent, message)
+				login.Outcome = message
+				event.SessionErr(login)
+				event.LoginError(clientIp, authn.SourceAPI.String(), username, s.UserAgent, message)
 				s.Status = http.StatusUnauthorized
 			}
 
-			return provider, method, i18n.Error(i18n.ErrInvalidCredentials)
+			return provider, method, authn.ErrInvalidCredentials
 		} else {
 			provider = authn.ProviderApplication
 			method = authn.MethodSession
@@ -161,8 +172,9 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 					s.SessExpires = authSess.SessExpires
 				}
 
-				event.AuditInfo([]string{clientIp, "session %s", "login as %s", "app password", status.Succeeded}, s.RefID, clean.LogQuote(username))
-				event.LoginInfo(clientIp, "api", username, s.UserAgent)
+				login.Outcome = status.Succeeded
+				event.SessionInfo(login)
+				event.LoginInfo(clientIp, authn.SourceAPI.String(), username, s.UserAgent)
 			}
 
 			return provider, method, authErr
@@ -171,15 +183,17 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 
 	// Abort if user does not have a local authentication providers (signing up with OIDC creates a local user account).
 	if !user.Provider().IsDefault() && !user.Provider().IsLocal() {
-		message := fmt.Sprintf("%s authentication disabled", authn.ProviderLocal.String())
+		message := authn.ErrLocalAuthDisabled.Error()
 
 		if s != nil {
-			event.AuditWarn([]string{clientIp, "session %s", "login as %s", message}, s.RefID, clean.LogQuote(username))
-			event.LoginError(clientIp, "api", username, s.UserAgent, message)
+			// Name the stored provider, which stays unchanged, and the reason it allows no local password.
+			login.Provider, login.Outcome = string(user.Provider()), status.Error(user.Provider().LocalAuthError())
+			event.SessionWarn(login)
+			event.LoginError(clientIp, authn.SourceAPI.String(), username, s.UserAgent, message)
 			s.Status = http.StatusUnauthorized
 		}
 
-		return provider, method, i18n.Error(i18n.ErrInvalidCredentials)
+		return provider, method, authn.ErrInvalidCredentials
 	}
 
 	// Check password.
@@ -187,12 +201,13 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 		message := authn.ErrInvalidPassword.Error()
 
 		if s != nil {
-			event.AuditErr([]string{clientIp, "session %s", "login as %s", message}, s.RefID, clean.LogQuote(username))
-			event.LoginError(clientIp, "api", username, s.UserAgent, message)
+			login.Outcome = message
+			event.SessionErr(login)
+			event.LoginError(clientIp, authn.SourceAPI.String(), username, s.UserAgent, message)
 			s.Status = http.StatusUnauthorized
 		}
 
-		return provider, method, i18n.Error(i18n.ErrInvalidCredentials)
+		return provider, method, authn.ErrInvalidCredentials
 	}
 
 	provider = authn.ProviderLocal
@@ -203,15 +218,17 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 			err = authn.ErrPasscodeRequired
 
 			if s != nil {
-				event.AuditInfo([]string{clientIp, "session %s", "login as %s", status.Error(err)}, s.RefID, clean.LogQuote(username))
+				login.Outcome = status.Error(err)
+				event.SessionInfo(login)
 				s.Status = http.StatusUnauthorized
 			}
 
 			return provider, method, err
 		} else if valid, _, codeErr := user.VerifyPasscode(code); codeErr != nil {
 			if s != nil {
-				event.AuditWarn([]string{clientIp, "session %s", "login as %s", status.Error(codeErr)}, s.RefID, clean.LogQuote(username))
-				event.LoginError(clientIp, "api", username, s.UserAgent, codeErr.Error())
+				login.Outcome = status.Error(codeErr)
+				event.SessionWarn(login)
+				event.LoginError(clientIp, authn.SourceAPI.String(), username, s.UserAgent, codeErr.Error())
 				s.Status = http.StatusUnauthorized
 			}
 
@@ -220,8 +237,9 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 			err = authn.ErrInvalidPasscode
 
 			if s != nil {
-				event.AuditErr([]string{clientIp, "session %s", "login as %s", status.Error(err)}, s.RefID, clean.LogQuote(username))
-				event.LoginError(clientIp, "api", username, s.UserAgent, err.Error())
+				login.Outcome = status.Error(err)
+				event.SessionErr(login)
+				event.LoginError(clientIp, authn.SourceAPI.String(), username, s.UserAgent, err.Error())
 				s.Status = http.StatusUnauthorized
 			}
 
@@ -232,8 +250,9 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 	}
 
 	if s != nil {
-		event.AuditInfo([]string{clientIp, "session %s", "login as %s", status.Succeeded}, s.RefID, clean.LogQuote(username))
-		event.LoginInfo(clientIp, "api", username, s.UserAgent)
+		login.Outcome = status.Succeeded
+		event.SessionInfo(login)
+		event.LoginInfo(clientIp, authn.SourceAPI.String(), username, s.UserAgent)
 	}
 
 	return provider, method, nil
@@ -299,7 +318,7 @@ func (m *Session) LogIn(frm form.Login, c *gin.Context) (err error) {
 		} else if shares := data.RedeemToken(frm.Token); shares == 0 {
 			message := authn.ErrInvalidShareToken.Error()
 			event.AuditWarn([]string{m.IP(), "session %s", message}, m.RefID)
-			event.LoginError(m.IP(), "api", "", m.UserAgent, message)
+			event.LoginError(m.IP(), authn.SourceAPI.String(), "", m.UserAgent, message)
 			m.Status = http.StatusNotFound
 			return i18n.Error(i18n.ErrInvalidLink)
 		} else {

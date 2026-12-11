@@ -34,7 +34,7 @@ var DatabaseBackupCommand = &cli.Command{
 		&cli.IntFlag{
 			Name:        "retain",
 			Aliases:     []string{"r"},
-			Usage:       "`NUMBER` of database backups to keep (-1 to keep all)",
+			Usage:       "keeps the `NUMBER` newest database backups, the newest of each of the last NUMBER days with backups, and all of the latest day (-1 to keep all)",
 			DefaultText: "global value",
 		},
 	}, databasePathFlags()...),

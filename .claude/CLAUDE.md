@@ -17,6 +17,7 @@ Run `make help` for an overview of the most common targets, and `make list` to l
 
 **Dependencies:**
 - `make dep` — install all dependencies (TensorFlow models, ONNX models, JS packages)
+- `make dep-go` — download the Go modules and build all packages. Run it after every pull or upgrade that changes `go.mod` or `go.sum`: gopls loads packages without network access and keeps failing until the modules are in the cache, and GoLand needs them too
 - `make dep-js` — install JS dependencies only (`npm ci`). The `photoprism/develop` image and the repo `Makefile` both set `NPM_CONFIG_IGNORE_SCRIPTS=true`, so install scripts are skipped automatically; when running npm directly in an env without that default, pass `--ignore-scripts`. Rebuild native addons with `npm rebuild --ignore-scripts=false <pkg>` — a bare `npm rebuild` no-ops wherever the env default is active.
 
 **Docker dev environment:**

@@ -269,7 +269,7 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.Float64Flag{
 			Name:    "storage-free",
-			Usage:   "minimum free storage in `PERCENT` required for indexing, importing, uploads, and on-demand thumbnails (1-99; -1 to disable)",
+			Usage:   "minimum free storage in `PERCENT` required for indexing, importing, uploads, on-demand thumbnails, and backups (1-99; -1 to disable)",
 			Value:   DefaultStorageFree,
 			EnvVars: EnvVars("STORAGE_FREE"),
 		}}, {
@@ -447,7 +447,7 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.IntFlag{
 			Name:    "backup-retain",
-			Usage:   "`NUMBER` of index backups to keep (-1 to keep all)",
+			Usage:   "keeps the `NUMBER` newest database backups, the newest of each of the last NUMBER days with backups, and all of the latest day (-1 to keep all)",
 			Value:   DefaultBackupRetain,
 			EnvVars: EnvVars("BACKUP_RETAIN"),
 		}}, {
@@ -760,9 +760,15 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.StringFlag{
 			Name:    "cors-headers",
-			Usage:   "one or more `HEADERS` that browsers should see when performing a cross-origin request",
+			Usage:   "request `HEADERS` that cross-origin requests may send, e.g. Authorization, Content-Type and X-Auth-Token for API clients",
 			EnvVars: EnvVars("CORS_HEADERS"),
 			Value:   header.DefaultAccessControlAllowHeaders,
+		}}, {
+		Flag: &cli.StringFlag{
+			Name:    "cors-expose",
+			Usage:   "response `HEADERS` that scripts on the allowed origin may read",
+			EnvVars: EnvVars("CORS_EXPOSE"),
+			Value:   header.DefaultAccessControlExposeHeaders,
 		}}, {
 		Flag: &cli.StringFlag{
 			Name:    "cors-methods",

@@ -105,7 +105,7 @@ func GetAlbum(router *gin.RouterGroup) {
 			return
 		}
 
-		c.JSON(http.StatusOK, album)
+		c.JSON(http.StatusOK, album.RedactForSession(s))
 	})
 }
 
@@ -169,7 +169,7 @@ func CreateAlbum(router *gin.RouterGroup) {
 			// Exists, restore if necessary.
 			album = found
 			if !album.Deleted() {
-				c.JSON(http.StatusOK, album)
+				c.JSON(http.StatusOK, album.RedactForSession(s))
 				return
 			} else if err := album.Restore(); err != nil {
 				// Report unexpected error.
@@ -190,7 +190,7 @@ func CreateAlbum(router *gin.RouterGroup) {
 		}
 
 		// Return as JSON.
-		c.JSON(code, album)
+		c.JSON(code, album.RedactForSession(s))
 	})
 }
 
@@ -271,7 +271,7 @@ func UpdateAlbum(router *gin.RouterGroup) {
 		// Update album YAML backup.
 		SaveAlbumYaml(&album)
 
-		c.JSON(http.StatusOK, album)
+		c.JSON(http.StatusOK, album.RedactForSession(s))
 	})
 }
 
@@ -351,7 +351,7 @@ func DeleteAlbum(router *gin.RouterGroup) {
 
 		UpdateClientConfig()
 
-		c.JSON(http.StatusOK, album)
+		c.JSON(http.StatusOK, album.RedactForSession(s))
 	})
 }
 
@@ -540,7 +540,7 @@ func CloneAlbums(router *gin.RouterGroup) {
 
 		resp := i18n.NewResponse(http.StatusOK, i18n.MsgAlbumCloned)
 
-		c.JSON(http.StatusOK, gin.H{"code": resp.Code, "message": resp.Message, "messageId": resp.MessageID, "messageParams": resp.MessageParams, "album": album, "added": added})
+		c.JSON(http.StatusOK, gin.H{"code": resp.Code, "message": resp.Message, "messageId": resp.MessageID, "messageParams": resp.MessageParams, "album": album.RedactForSession(s), "added": added})
 	})
 }
 
@@ -657,7 +657,7 @@ func AddPhotosToAlbum(router *gin.RouterGroup) {
 
 		resp := i18n.NewResponse(http.StatusOK, i18n.MsgChangesSaved)
 
-		c.JSON(http.StatusOK, gin.H{"code": resp.Code, "message": resp.Message, "messageId": resp.MessageID, "messageParams": resp.MessageParams, "album": album, "photos": photos.UIDs(), "added": added})
+		c.JSON(http.StatusOK, gin.H{"code": resp.Code, "message": resp.Message, "messageId": resp.MessageID, "messageParams": resp.MessageParams, "album": album.RedactForSession(s), "photos": photos.UIDs(), "added": added})
 	})
 }
 
@@ -740,6 +740,6 @@ func RemovePhotosFromAlbum(router *gin.RouterGroup) {
 
 		resp := i18n.NewResponse(http.StatusOK, i18n.MsgChangesSaved)
 
-		c.JSON(http.StatusOK, gin.H{"code": resp.Code, "message": resp.Message, "messageId": resp.MessageID, "messageParams": resp.MessageParams, "album": album, "photos": frm.Photos, "removed": removed})
+		c.JSON(http.StatusOK, gin.H{"code": resp.Code, "message": resp.Message, "messageId": resp.MessageID, "messageParams": resp.MessageParams, "album": album.RedactForSession(s), "photos": frm.Photos, "removed": removed})
 	})
 }

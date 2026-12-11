@@ -160,6 +160,7 @@ type Options struct {
 	CdnVideo                  bool          `yaml:"CdnVideo" json:"CdnVideo" flag:"cdn-video"`
 	CORSOrigin                string        `yaml:"CORSOrigin" json:"-" flag:"cors-origin"`
 	CORSHeaders               string        `yaml:"CORSHeaders" json:"-" flag:"cors-headers"`
+	CORSExpose                string        `yaml:"CORSExpose" json:"-" flag:"cors-expose"`
 	CORSMethods               string        `yaml:"CORSMethods" json:"-" flag:"cors-methods"`
 	ClusterDomain             string        `yaml:"ClusterDomain" json:"-" flag:"cluster-domain"`
 	ClusterCIDR               string        `yaml:"ClusterCIDR" json:"-" flag:"cluster-cidr"`

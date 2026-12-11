@@ -123,6 +123,28 @@ func TestHostNotAllowed(t *testing.T) {
 	assert.Equal(t, logrus.WarnLevel, entries[2].Level, "the rate limit endpoints keep their own interval")
 }
 
+func TestCrossSiteRefused(t *testing.T) {
+	orig := AuditLog
+	logger, hook := test.NewNullLogger()
+	logger.SetLevel(logrus.TraceLevel)
+	AuditLog = logger
+	ResetRateLimitWarnings()
+	t.Cleanup(func() { AuditLog = orig; ResetRateLimitWarnings() })
+
+	CrossSiteRefused("203.0.113.55", "session")
+	CrossSiteRefused("198.51.100.7", "session")
+	CrossSiteRefused("203.0.113.55", "oauth2 token")
+	RateLimitExceeded("203.0.113.55", "session")
+
+	entries := hook.AllEntries()
+	require.Len(t, entries, 4)
+	assert.Equal(t, logrus.WarnLevel, entries[0].Level)
+	assert.Equal(t, "audit: 203.0.113.55 › session › cross-site request › denied", entries[0].Message)
+	assert.Equal(t, logrus.DebugLevel, entries[1].Level, "one warning per interval for each endpoint")
+	assert.Equal(t, logrus.WarnLevel, entries[2].Level, "each endpoint keeps its own interval")
+	assert.Equal(t, logrus.WarnLevel, entries[3].Level, "the rate limit endpoints keep their own interval")
+}
+
 func TestThrottledLevel(t *testing.T) {
 	ResetRateLimitWarnings()
 	t.Cleanup(ResetRateLimitWarnings)
@@ -136,16 +158,13 @@ func TestAuditOrSystem(t *testing.T) {
 	ev := []string{"203.0.113.55", "host %s", "denied"}
 
 	t.Run("Audit", func(t *testing.T) {
-		orig := AuditLog
-		logger, hook := test.NewNullLogger()
-		logger.SetLevel(logrus.TraceLevel)
-		AuditLog = logger
-		t.Cleanup(func() { AuditLog = orig })
+		l := useSessionLoggers(t, false, logrus.TraceLevel, logrus.TraceLevel)
 
 		auditOrSystem(logrus.WarnLevel, ev, "a.example")
 
-		require.Len(t, hook.AllEntries(), 1)
-		assert.Equal(t, "audit: 203.0.113.55 › host a.example › denied", hook.LastEntry().Message)
+		require.Len(t, l.audit.AllEntries(), 1)
+		assert.Equal(t, "audit: 203.0.113.55 › host a.example › denied", l.audit.LastEntry().Message)
+		assert.Empty(t, l.system.AllEntries(), "printed once")
 	})
 	t.Run("System", func(t *testing.T) {
 		origAudit, origSystem := AuditLog, SystemLog
@@ -159,5 +178,27 @@ func TestAuditOrSystem(t *testing.T) {
 		require.Len(t, hook.AllEntries(), 1)
 		assert.Equal(t, logrus.WarnLevel, hook.LastEntry().Level)
 		assert.Equal(t, "audit: 203.0.113.55 › host a.example › denied", hook.LastEntry().Message, "the same line")
+	})
+	t.Run("NoAuditEventWithoutAuditLog", func(t *testing.T) {
+		// Where audit logs are not enabled, the line goes to the system log and no audit event is published.
+		l := useSessionLoggers(t, true, logrus.InfoLevel, logrus.InfoLevel)
+
+		assert.Zero(t, published(t, func() { auditOrSystem(logrus.WarnLevel, ev, "a.example") }))
+		assert.Len(t, l.system.AllEntries(), 1)
+		assert.Zero(t, l.recorded)
+	})
+	t.Run("SystemWhenAuditLevelExcludes", func(t *testing.T) {
+		// An audit logger at warning level records and publishes a debug entry it does not print, so the system
+		// log prints it if its level admits it.
+		l := useSessionLoggers(t, false, logrus.WarnLevel, logrus.DebugLevel)
+
+		auditOrSystem(logrus.DebugLevel, ev, "a.example")
+		auditOrSystem(logrus.WarnLevel, ev, "b.example")
+
+		require.Len(t, l.audit.AllEntries(), 1)
+		assert.Equal(t, "audit: 203.0.113.55 › host b.example › denied", l.audit.LastEntry().Message)
+		require.Len(t, l.system.AllEntries(), 1)
+		assert.Equal(t, logrus.DebugLevel, l.system.LastEntry().Level)
+		assert.Equal(t, "audit: 203.0.113.55 › host a.example › denied", l.system.LastEntry().Message)
 	})
 }

@@ -76,10 +76,6 @@ func (w *Backup) Start(database, albums bool, force bool, retain int) (err error
 	// Reset the cached disk usage so a freshly freed disk is detected immediately.
 	disk.FlushFree()
 
-	if w.conf.InsufficientStorage() {
-		return status.ErrInsufficientStorage
-	}
-
 	// Return error if backup worker is already running.
 	if err = mutex.BackupWorker.Start(); err != nil {
 		return err
@@ -90,12 +86,16 @@ func (w *Backup) Start(database, albums bool, force bool, retain int) (err error
 	// Start creating backups.
 	start := time.Now()
 	failed := &backupError{}
+	var skipped []string
 
 	// Create database backup.
 	if database {
 		databasePath := w.conf.BackupDatabasePath()
 
-		if dbErr := w.database(databasePath, "", false, force, retain); dbErr != nil {
+		if dbErr := w.database(databasePath, "", false, force, retain); errors.Is(dbErr, status.ErrInsufficientStorage) {
+			log.Warnf("backup: skipped database backup (%s)", dbErr)
+			skipped = append(skipped, "database")
+		} else if dbErr != nil {
 			log.Errorf("backup: %s (database)", dbErr)
 			failed.add("database", dbErr)
 		}
@@ -109,7 +109,10 @@ func (w *Backup) Start(database, albums bool, force bool, retain int) (err error
 	if albums {
 		albumsPath := w.conf.BackupAlbumsPath()
 
-		if count, backupErr := w.albums(albumsPath, false); backupErr != nil {
+		if count, backupErr := w.albums(albumsPath, false); errors.Is(backupErr, status.ErrInsufficientStorage) {
+			log.Warnf("backup: skipped album backup (%s)", backupErr)
+			skipped = append(skipped, "album")
+		} else if backupErr != nil {
 			log.Errorf("backup: %s (albums)", backupErr.Error())
 			failed.add("album", backupErr)
 		} else if count > 0 {
@@ -126,7 +129,11 @@ func (w *Backup) Start(database, albums bool, force bool, retain int) (err error
 	elapsed := time.Since(start)
 
 	// Log success message.
-	log.Infof("backup: completed in %s", elapsed)
+	if len(skipped) > 0 {
+		log.Infof("backup: completed in %s without %s backup", elapsed, english.WordSeries(skipped, "and"))
+	} else {
+		log.Infof("backup: completed in %s", elapsed)
+	}
 
 	return nil
 }

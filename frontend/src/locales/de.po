@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-08 15:36+0000\n"
+"PO-Revision-Date: 2026-12-10 16:23+0000\n"
 "Last-Translator: \n"
 "Language-Team: German <https://translate.photoprism.app/projects/photoprism/frontend/de/>\n"
 "Language: de\n"
@@ -496,7 +496,7 @@ msgstr "Seitenzoom zulassen"
 
 #: src/page/settings/general.vue:306
 msgid "Allow creating and using share links, and enable sharing with connected services."
-msgstr ""
+msgstr "Erlaube das Erstellen und Verwenden von Freigabelinks und aktiviere die Freigabe für verbundene Dienste."
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
@@ -520,11 +520,11 @@ msgstr "Erlaube das dauerhafte Löschen von Dateien, um Speicherplatz freizugebe
 
 #: src/page/settings/general.vue:336
 msgid "Allow users to archive photos and videos so they are hidden without being deleted."
-msgstr "Benutzern ermöglichen, Bilder und Videos zu archivieren, sodass sie ausgeblendet, aber nicht dauerhaft gelöscht werden."
+msgstr "Erlaube Benutzern, Bilder und Videos zu archivieren, sodass sie ausgeblendet, aber nicht dauerhaft gelöscht werden."
 
 #: src/page/settings/general.vue:216
 msgid "Allow users to upload new photos and videos through the web interface."
-msgstr "Benutzern das Hochladen neuer Bilder und Videos über die Weboberfläche ermöglichen."
+msgstr "Erlaube Benutzern das Hochladen neuer Bilder und Videos über die Weboberfläche."
 
 #: src/page/settings/general.vue:495
 msgid "Allow zooming with pinch gestures on mobile devices."
@@ -714,7 +714,7 @@ msgstr "Batch"
 
 #: src/page/settings/general.vue:290
 msgid "Batch Edit"
-msgstr "Batch Bearbeitung"
+msgstr "Batch-Bearbeitung"
 
 #: src/page/about/about.vue:45 src/page/about/about.vue:31
 #: src/page/connect.vue:94
@@ -1639,7 +1639,7 @@ msgstr "Debug-Modus aktivieren, um zusätzliche Logs anzuzeigen und die Fehlersu
 
 #: src/page/settings/general.vue:231
 msgid "Enable downloading of original and sidecar files from the web interface."
-msgstr "Aktiviere das Herunterladen von Original- und Sidecar-Dateien über das Webinterface."
+msgstr "Aktiviere das Herunterladen von Original- und Sidecar-Dateien über die Weboberfläche."
 
 #: src/page/settings/advanced.vue:47
 msgid "Enable new features that may be incomplete or unstable."
@@ -2141,7 +2141,7 @@ msgstr "Gesichtsmarkierungen ausblenden"
 
 #: src/page/settings/general.vue:201
 msgid "Hide private content from global views while keeping it accessible in the Private section."
-msgstr "Private Inhalte in den globalen Ansichten ausblenden, während sie im Bereich „Privat“ weiterhin zugänglich bleiben."
+msgstr "Blende private Inhalte in den globalen Ansichten aus, während sie im Bereich „Privat“ weiterhin zugänglich bleiben."
 
 #: src/page/settings/general.vue:480
 msgid "Hide the permanent scrollbar shown by some desktop browsers."
@@ -3550,7 +3550,7 @@ msgstr "Registrierung deaktiviert"
 
 #: src/common/sort.js:19 src/common/sort.js:53
 msgid "Relevance"
-msgstr ""
+msgstr "Relevanz"
 
 #: src/component/navigation.vue:422 src/component/navigation.vue:692
 #: src/component/update.vue:28 src/page/services.vue:230
@@ -4019,7 +4019,7 @@ msgstr "Zeige Logs und Fehler in der Weboberfläche an, um Aktivitäten zu über
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
-msgstr "Die Kontoseite anzeigen, damit Benutzer ihr Profil und ihre Sicherheitseinstellungen verwalten können."
+msgstr "Zeige die Kontoseite an, damit Benutzer ihr Profil und ihre Sicherheitseinstellungen verwalten können."
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
@@ -4039,11 +4039,11 @@ msgstr "Zeige den Bereich „Ordner“ in der Navigation an, um Bilder nach Verz
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Zeige den Bereich „Kategorien“ in der Navigation an und die Kategorien in der Seitenleiste, im Bearbeitungsdialog und bei der Batch Bearbeitung."
+msgstr "Zeige den Bereich „Kategorien“ in der Navigation an und die Kategorien in der Seitenleiste, im Bearbeitungsdialog und bei der Batch-Bearbeitung."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."
-msgstr "Zeige den Bereich „Dateien“ in der Navigation an, um die Medienbibliothek zu indizieren, zu verwalten und zu überwachen."
+msgstr "Zeige den Bereich „Dateien“ in der Navigation an, um die Dateien zu indizieren, zu verwalten und zu überwachen."
 
 #: src/page/settings/general.vue:127
 msgid "Show the Media section in the navigation to browse videos, live photos, and animations."

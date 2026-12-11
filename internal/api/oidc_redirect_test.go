@@ -216,16 +216,16 @@ func TestOIDCRedirectErrorMessage(t *testing.T) {
 // silently bounce to the login form.
 func TestOIDCRedirect_ProviderError(t *testing.T) {
 	_, _, conf := NewApiTest()
+	opt := conf.Options()
+	orig, origMode := *opt, conf.AuthMode()
 	conf.SetAuthMode(config.AuthModePasswd)
-	conf.Options().OIDCUri = "https://dummy-oidc.example.com/"
-	conf.Options().SiteUrl = "https://app.localssl.dev/"
-	conf.Options().OIDCClient = "photoprism-develop"
-	conf.Options().OIDCSecret = "9d8351a0-ca01-4556-9c37-85eb634869b9"
+	opt.OIDCUri = "https://dummy-oidc.example.com/"
+	opt.SiteUrl = "https://app.localssl.dev/"
+	opt.OIDCClient = "photoprism-develop"
+	opt.OIDCSecret = "9d8351a0-ca01-4556-9c37-85eb634869b9"
 	t.Cleanup(func() {
-		conf.SetAuthMode(config.AuthModePublic)
-		conf.Options().OIDCUri = ""
-		conf.Options().OIDCClient = ""
-		conf.Options().OIDCSecret = ""
+		conf.SetAuthMode(origMode)
+		opt.OIDCUri, opt.SiteUrl, opt.OIDCClient, opt.OIDCSecret = orig.OIDCUri, orig.SiteUrl, orig.OIDCClient, orig.OIDCSecret
 	})
 	require.True(t, conf.OIDCEnabled())
 
@@ -244,6 +244,52 @@ func TestOIDCRedirect_ProviderError(t *testing.T) {
 	// it in the current UI locale; notify.vue applies Tp to the source string.
 	assert.Contains(t, body, `setItem("session.messageId"`)
 	assert.Contains(t, body, i18n.Source(i18n.ErrForbidden))
+}
+
+func TestOIDCRedirect_ProviderErrorLine(t *testing.T) {
+	_, _, conf := NewApiTest()
+	opt := conf.Options()
+	orig, origMode := *opt, conf.AuthMode()
+	conf.SetAuthMode(config.AuthModePasswd)
+	opt.OIDCUri = "https://dummy-oidc.example.com/"
+	opt.SiteUrl = "https://app.localssl.dev/"
+	opt.OIDCClient = "photoprism-develop"
+	opt.OIDCSecret = "9d8351a0-ca01-4556-9c37-85eb634869b9"
+	t.Cleanup(func() {
+		conf.SetAuthMode(origMode)
+		opt.OIDCUri, opt.SiteUrl, opt.OIDCClient, opt.OIDCSecret = orig.OIDCUri, orig.SiteUrl, orig.OIDCClient, orig.OIDCSecret
+	})
+
+	app := gin.New()
+	app.LoadHTMLFiles(conf.TemplateFiles()...)
+	OIDCRedirect(app.Group("/api/v1"))
+
+	// line requests the redirect with the query and returns the one session line it printed.
+	line := func(t *testing.T, query string) string {
+		t.Helper()
+		lines := captureSessionLines(t)
+		PerformRequest(app, http.MethodGet, "/api/v1/oidc/redirect?"+query)
+		got := lines()
+		require.Len(t, got, 1, "lines: %v", got)
+		assert.True(t, strings.HasPrefix(got[0], "warning audit: "), got[0])
+		return got[0]
+	}
+
+	t.Run("WithDescription", func(t *testing.T) {
+		got := line(t, "error=access_denied&error_description=no+access&state=s1")
+		assert.Regexp(t, ` › session sess\w+ › login › oidc › provider returned error access_denied: 'no access'$`, got)
+	})
+	t.Run("WithoutDescription", func(t *testing.T) {
+		assert.True(t, strings.HasSuffix(line(t, "error=access_denied&state=s1"), " › login › oidc › provider returned error access_denied"))
+	})
+	t.Run("ProviderTextIsBounded", func(t *testing.T) {
+		// Line breaks, the separator and format verbs in the provider text stay inside one field, and each value is clipped.
+		got := line(t, "error=denied%0Aaudit:+1.2.3.4+%E2%80%BA+x&error_description=%25s+%25%5B1%5D9s+"+strings.Repeat("a", 2000)+"&state=s1")
+		assert.NotContains(t, got, "\n")
+		assert.Equal(t, 4, strings.Count(got, " › "), got)
+		assert.NotContains(t, got, "%s")
+		assert.Less(t, len(got), 1300)
+	})
 }
 
 // extractTemplateList returns the template source between the provided markers.
@@ -269,7 +315,7 @@ const (
 
 // oidcTestSubjects lists the subjects of the dummy-oidc test identities, so cleanup finds the
 // accounts they create even when registration renamed them.
-var oidcTestSubjects = []string{"sub00000001", "sub00000002", "sub00000003", "sub00000004", "sub00000005", "sub00000006", "sub00000007", "sub00000008", "sub00000009", "sub00000010", "sub00000011", "sub00000012", "sub00000013", "sub00000014", "sub00000015"}
+var oidcTestSubjects = []string{"sub00000001", "sub00000002", "sub00000003", "sub00000004", "sub00000005", "sub00000006", "sub00000007", "sub00000008", "sub00000009", "sub00000010", "sub00000011", "sub00000012", "sub00000013", "sub00000014", "sub00000015", "sub00000016", "sub00000017", "sub00000018", "sub00000019", "sub00000020", "sub00000021", "sub00000022", "sub00000023", "sub00000024"}
 
 // oidcUnreachableUri is an https provider address that refuses connections, so discovery fails.
 const oidcUnreachableUri = "https://127.0.0.1:1"
@@ -371,6 +417,22 @@ func deleteOidcTestUsers(t *testing.T) {
 	}
 
 	config.FlushUsageCache()
+}
+
+// newOidcTestAccount creates an OIDC account of the dummy-oidc issuer with the subject and no profile values.
+func newOidcTestAccount(t *testing.T, name, subject string) *entity.User {
+	t.Helper()
+
+	m := entity.NewUser()
+	m.UserName = name
+	m.UserRole = "guest"
+	m.AuthProvider = authn.ProviderOIDC.String()
+	m.AuthIssuer = oidcTestIssuer
+	m.AuthID = subject
+	m.CanLogin = true
+	require.NoError(t, entity.Db().Create(m).Error)
+
+	return m
 }
 
 // findOidcTestUser returns the account a dummy-oidc login created for the subject, or nil.
@@ -602,6 +664,25 @@ func TestOIDCRedirect_Flow(t *testing.T) {
 		assert.Equal(t, "Test", user.DisplayName)
 		assert.Equal(t, 2, oidcSessionCount(t, user))
 	})
+	t.Run("SessionLines", func(t *testing.T) {
+		// One line per sign-in, with the reference of the session it creates from the start.
+		conf := useOidcTestConfig(t)
+		app := newOidcTestApp(conf)
+		lines := captureSessionLines(t)
+
+		require.Equal(t, http.StatusOK, oidcLogin(t, app, "").Code)
+
+		user := findOidcTestUser("sub00000001")
+		require.NotNil(t, user)
+
+		var sess entity.Session
+		require.NoError(t, entity.UnscopedDb().Where("user_uid = ?", user.UserUID).Order("created_at DESC").First(&sess).Error)
+
+		got := lines()
+		require.Len(t, got, 1, "lines: %v", got)
+		assert.True(t, strings.HasPrefix(got[0], "info audit: "), got[0])
+		assert.True(t, strings.HasSuffix(got[0], " › session "+sess.RefID+" › login as 'prefname' › oidc › created"), got[0])
+	})
 	t.Run("ExistingUserDisabled", func(t *testing.T) {
 		conf := useOidcTestConfig(t)
 		app := newOidcTestApp(conf)
@@ -610,12 +691,16 @@ func TestOIDCRedirect_Flow(t *testing.T) {
 		created := findOidcTestUser("sub00000001")
 		require.NotNil(t, created)
 		require.NoError(t, created.Updates(entity.Values{"can_login": false, "display_name": "Local Name"}))
+		lines := captureSessionLines(t)
 
 		r := oidcLogin(t, app, "")
 
 		// The account is refused before the claims update its profile.
 		assertOidcLoginRefused(t, r, i18n.ErrInvalidCredentials)
 		assert.Equal(t, 1, oidcSessionCount(t, created))
+		got := lines()
+		require.Len(t, got, 1, "lines: %v", got)
+		assert.Regexp(t, `^error audit: [0-9.]+ › session sess\w+ › login as 'prefname' › oidc › account disabled$`, got[0])
 		assert.Equal(t, "Local Name", findOidcTestUser("sub00000001").DisplayName)
 	})
 	t.Run("PreProvisionedWithoutPassword", func(t *testing.T) {
@@ -1305,6 +1390,223 @@ func TestOIDCRedirect_NotASCII(t *testing.T) {
 	})
 }
 
+// TestOIDCRedirect_IDTokenUsername checks the username of accounts whose userinfo has no username claim, as
+// with Microsoft Entra ID, while their ID token has one.
+func TestOIDCRedirect_IDTokenUsername(t *testing.T) {
+	t.Run("NewAccount", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "soren")
+		app := newOidcTestApp(conf)
+		audit := captureAuditLog(t)
+
+		r := oidcLogin(t, app, "soren")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		user := findOidcTestUser("sub00000016")
+		require.NotNil(t, user)
+		assert.Equal(t, "soren.moller", user.UserName)
+		assert.Equal(t, "Søren Møller", user.DisplayName)
+		assert.False(t, oidcAuditContains(audit, "username claim"))
+	})
+	t.Run("ExistingAccount", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "soren")
+		app := newOidcTestApp(conf)
+
+		m := entity.NewUser()
+		m.UserName = "smoller"
+		m.UserRole = "guest"
+		m.AuthProvider = authn.ProviderOIDC.String()
+		m.AuthIssuer = oidcTestIssuer
+		m.AuthID = "sub00000016"
+		m.CanLogin = true
+		require.NoError(t, entity.Db().Create(m).Error)
+
+		// An account with the name the ID token suggests is not the one that matches.
+		other := entity.NewUser()
+		other.UserName = "soren.moller"
+		other.UserRole = "guest"
+		require.NoError(t, other.Create())
+		t.Cleanup(func() {
+			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", other.UserUID).Error)
+			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", other.UserUID).Error)
+			assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", other.UserUID).Error)
+		})
+
+		r := oidcLogin(t, app, "soren")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		user := findOidcTestUser("sub00000016")
+		require.NotNil(t, user)
+		assert.Equal(t, m.UserUID, user.UserUID)
+		assert.Equal(t, "smoller", user.UserName)
+		assert.Equal(t, 0, oidcSessionCount(t, other))
+	})
+	t.Run("NotASCII", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "sigrid")
+		app := newOidcTestApp(conf)
+		audit := captureAuditLog(t)
+
+		r := oidcLogin(t, app, "sigrid")
+
+		assertOidcLoginRefused(t, r, i18n.ErrInvalidCredentials)
+		assert.Nil(t, findOidcTestUser("sub00000017"))
+		assert.True(t, oidcAuditContains(audit, "create user › username claim › username may only contain ASCII characters › skipped"))
+	})
+	t.Run("EmailUsername", func(t *testing.T) {
+		// With the email claim, an address only the ID token verifies is the username and the stored address.
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "erik")
+		conf.Options().OIDCUsername = authn.OidcClaimEmail
+		app := newOidcTestApp(conf)
+
+		r := oidcLogin(t, app, "erik")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		user := findOidcTestUser("sub00000019")
+		require.NotNil(t, user)
+		assert.Equal(t, "erik@example.com", user.UserName)
+		assert.Equal(t, "erik@example.com", user.UserEmail)
+	})
+	t.Run("EmailUsernameHeld", func(t *testing.T) {
+		// The address the username is made of must not belong to another account.
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "erik")
+		conf.Options().OIDCUsername = authn.OidcClaimEmail
+		app := newOidcTestApp(conf)
+		holder := newOidcEmailHolder(t, "erik.holder", "erik@example.com")
+		audit := captureAuditLog(t)
+
+		r := oidcLogin(t, app, "erik")
+
+		assertOidcLoginRefused(t, r, i18n.ErrInvalidCredentials)
+		assert.Nil(t, findOidcTestUser("sub00000019"))
+		assert.Equal(t, "erik@example.com", entity.FindUserByUID(holder.UserUID).UserEmail)
+		assert.True(t, oidcAuditContains(audit, authn.ErrEmailAlreadyExists.Error()))
+	})
+	t.Run("EmailVerifiedOtherClaim", func(t *testing.T) {
+		// Without a name claim, the handle of an address the ID token verifies is the username.
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "nils")
+		app := newOidcTestApp(conf)
+
+		r := oidcLogin(t, app, "nils")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		user := findOidcTestUser("sub00000020")
+		require.NotNil(t, user)
+		assert.Equal(t, "nils", user.UserName)
+		assert.Equal(t, "nils@example.com", user.UserEmail)
+	})
+	t.Run("EmailVerifiedEmailClaim", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "nils")
+		conf.Options().OIDCUsername = authn.OidcClaimEmail
+		app := newOidcTestApp(conf)
+
+		r := oidcLogin(t, app, "nils")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		user := findOidcTestUser("sub00000020")
+		require.NotNil(t, user)
+		assert.Equal(t, "nils@example.com", user.UserName)
+	})
+	t.Run("ProfileFromIDToken", func(t *testing.T) {
+		// An existing account gets the name and nickname that only the ID token has.
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "tove")
+		app := newOidcTestApp(conf)
+		m := newOidcTestAccount(t, "tove", "sub00000021")
+
+		r := oidcLogin(t, app, "tove")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		user := findOidcTestUser("sub00000021")
+		require.NotNil(t, user)
+		assert.Equal(t, m.UserUID, user.UserUID)
+		assert.Equal(t, "Tove Berg", user.DisplayName)
+		assert.Equal(t, "Tovi", user.Details().NickName)
+	})
+	t.Run("EmailFromIDTokenExistingAccount", func(t *testing.T) {
+		// An existing account stores the address that only the ID token verifies.
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "erik")
+		app := newOidcTestApp(conf)
+		m := newOidcTestAccount(t, "erik", "sub00000019")
+
+		r := oidcLogin(t, app, "erik")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		user := findOidcTestUser("sub00000019")
+		require.NotNil(t, user)
+		assert.Equal(t, m.UserUID, user.UserUID)
+		assert.Equal(t, "erik@example.com", user.UserEmail)
+		assert.NotNil(t, user.VerifiedAt)
+	})
+	t.Run("ProfileFromUserInfo", func(t *testing.T) {
+		// Values the userinfo has are kept when the ID token has others.
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "ulla")
+		app := newOidcTestApp(conf)
+		newOidcTestAccount(t, "ulla", "sub00000022")
+
+		r := oidcLogin(t, app, "ulla")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		user := findOidcTestUser("sub00000022")
+		require.NotNil(t, user)
+		assert.Equal(t, "Ulla Lund", user.DisplayName)
+		assert.Equal(t, "Ulli", user.Details().NickName)
+	})
+	t.Run("DomainVerifiedByIDToken", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "erik")
+		conf.Options().OIDCDomain = "example.com"
+		app := newOidcTestApp(conf)
+
+		r := oidcLogin(t, app, "erik")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		require.NotNil(t, findOidcTestUser("sub00000019"))
+	})
+	t.Run("DomainOtherAddress", func(t *testing.T) {
+		// The ID token's verification of another address does not count.
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "vera")
+		conf.Options().OIDCDomain = "example.com"
+		app := newOidcTestApp(conf)
+
+		r := oidcLogin(t, app, "vera")
+
+		assertOidcLoginRefused(t, r, i18n.ErrVerifiedEmailRequired)
+		assert.Nil(t, findOidcTestUser("sub00000023"))
+	})
+	t.Run("DomainNotBoolean", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "wanda")
+		conf.Options().OIDCDomain = "example.com"
+		app := newOidcTestApp(conf)
+
+		r := oidcLogin(t, app, "wanda")
+
+		assertOidcLoginRefused(t, r, i18n.ErrVerifiedEmailRequired)
+		assert.Nil(t, findOidcTestUser("sub00000024"))
+	})
+	t.Run("Reserved", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "ingrid")
+		app := newOidcTestApp(conf)
+
+		r := oidcLogin(t, app, "ingrid")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		user := findOidcTestUser("sub00000018")
+		require.NotNil(t, user)
+		assert.Regexp(t, `^cs5gfen1bgxz7s9i[0-9]{6}$`, user.UserName)
+	})
+}
+
 func TestAuditOidcSkippedClaim(t *testing.T) {
 	t.Run("Skipped", func(t *testing.T) {
 		audit := captureAuditLog(t)
@@ -1502,7 +1804,7 @@ func TestOIDCRedirect_EmailUsername(t *testing.T) {
 
 		assertOidcLoginRefused(t, r, i18n.ErrInvalidCredentials)
 		assert.Nil(t, findOidcTestUser("sub00000003"))
-		assert.True(t, oidcAuditContains(audit, "create user 'oscar@example.com' › username already exists"))
+		assert.True(t, oidcAuditContains(audit, "login as 'oscar@example.com' › oidc › username already exists"))
 	})
 	t.Run("EmailInUse", func(t *testing.T) {
 		conf := useOidcTestConfig(t)
@@ -1515,7 +1817,7 @@ func TestOIDCRedirect_EmailUsername(t *testing.T) {
 
 		assertOidcLoginRefused(t, r, i18n.ErrInvalidCredentials)
 		assert.Nil(t, findOidcTestUser("sub00000003"))
-		assert.True(t, oidcAuditContains(audit, "create user 'oscar@example.com' › email already exists"))
+		assert.True(t, oidcAuditContains(audit, "login as 'oscar@example.com' › oidc › email already exists"))
 	})
 	t.Run("EmailHeldByDeletedAccount", func(t *testing.T) {
 		conf := useOidcTestConfig(t)

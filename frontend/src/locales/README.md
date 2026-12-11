@@ -11,7 +11,7 @@ other variables.
 
 We strongly recommend [Poedit](https://poedit.net/download) for creating and updating translations.
 Download is free for Mac, Windows, and Linux.
-It's source code can be obtained on [GitHub](https://github.com/vslavik/poedit).
+Its source code can be obtained on [GitHub](https://github.com/vslavik/poedit).
 
 `*.po` files contain localized messages for each 
 [language](https://www.gnu.org/software/gettext/manual/html_node/Usual-Language-Codes.html) identified 
@@ -24,10 +24,10 @@ the language. Now you can start translating.
 When done, save your translation as `*.po` file using the [locale](https://www.gnu.org/software/gettext/manual/html_node/Locale-Names.html) as name.
 In addition, the new language needs to be added to `Options` in `/frontend/src/locales.js`.
 
-A binary `*.mo` (machine object) file will be automatically saved along with every `*.po` file. 
-You won't be able to open those in a text editor, but please include them in git commits or when sending
-translations via email. The compiled `*.json` files are not required for pull requests 
-and often causes merge conflicts.
+Poedit also saves a binary `*.mo` (machine object) file next to each `*.po` file; the frontend does not use it,
+and git ignores it. The compiled `*.json` files are not required for pull requests and often cause merge conflicts.
+Maintainers recompile them with `npm run gettext-compile`, and `make gettext-lint` reports JSON files that no longer
+match their `*.po` files.
 
 If you have a working development environment in place:
 

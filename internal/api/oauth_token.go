@@ -81,6 +81,13 @@ func OAuthToken(router *gin.RouterGroup) {
 			}
 		}
 
+		// Refuse a request with credentials that the browser marks as cross-site, unless the CORS setting allows its origin.
+		if oauthTokenCredentials(c) && header.CrossSiteNotAllowed(c.Request, get.Config().CORSOrigin()) {
+			event.CrossSiteRefused(clientIp, "oauth2 token")
+			AbortForbidden(c)
+			return
+		}
+
 		// OAuthAuthorizationCodeHandler (the app flow; on Portal a dispatcher) parses the
 		// authorization_code grant itself. This runs before the binding, which rejects the
 		// grant, and is gated on a form content type per RFC 6749.
@@ -165,23 +172,23 @@ func OAuthToken(router *gin.RouterGroup) {
 
 			// Check if a client has been found, it is enabled, and the credentials are valid.
 			if client == nil {
-				event.AuditWarn([]string{clientIp, "oauth2", actor, action, authn.ErrInvalidClientID.Error()})
+				event.SessionWarn(event.SessionEvent{ClientIP: clientIp, Source: authn.SourceOAuth2, UserName: frm.ClientID, Action: event.SessionLogin, Method: authn.ClientCredentials, Outcome: authn.ErrInvalidClientID.Error()})
 				AbortInvalidCredentials(c)
 				return
 			} else if client.Disabled() {
-				event.AuditWarn([]string{clientIp, "oauth2", actor, action, authn.ErrAuthenticationDisabled.Error()})
+				event.SessionWarn(event.SessionEvent{ClientIP: clientIp, Source: authn.SourceOAuth2, UserName: frm.ClientID, Action: event.SessionLogin, Method: authn.ClientCredentials, Outcome: authn.ErrAuthenticationDisabled.Error()})
 				AbortInvalidCredentials(c)
 				return
 			} else if method := client.Method(); !method.IsDefault() && method != authn.MethodOAuth2 {
-				event.AuditWarn([]string{clientIp, "oauth2", actor, action, "method %s", status.Unsupported}, clean.LogQuote(method.String()))
+				event.SessionWarn(event.SessionEvent{ClientIP: clientIp, Source: authn.SourceOAuth2, UserName: frm.ClientID, Action: event.SessionLogin, Method: authn.ClientCredentials, Outcome: authn.ErrUnsupportedMethod.Error()})
 				AbortInvalidCredentials(c)
 				return
 			} else if client.InvalidSecret(frm.ClientSecret) {
-				event.AuditWarn([]string{clientIp, "oauth2", actor, action, authn.ErrInvalidClientSecret.Error()})
+				event.SessionWarn(event.SessionEvent{ClientIP: clientIp, Source: authn.SourceOAuth2, UserName: frm.ClientID, Action: event.SessionLogin, Method: authn.ClientCredentials, Outcome: authn.ErrInvalidClientSecret.Error()})
 				AbortInvalidCredentials(c)
 				return
 			} else if client.HasInactiveUser() {
-				event.AuditWarn([]string{clientIp, "oauth2", actor, action, authn.ErrAccountDisabled.Error()})
+				event.SessionWarn(event.SessionEvent{ClientIP: clientIp, Source: authn.SourceOAuth2, UserName: frm.ClientID, Action: event.SessionLogin, Method: authn.ClientCredentials, Outcome: authn.ErrAccountDisabled.Error()})
 				AbortInvalidCredentials(c)
 				return
 			}
@@ -239,7 +246,8 @@ func OAuthToken(router *gin.RouterGroup) {
 				case authMethod.Is(authn.Method2FA) && errors.Is(authErr, authn.ErrPasscodeRequired):
 					// Ok.
 				case authErr != nil:
-					event.AuditErr([]string{clientIp, "oauth2", actor, action, status.Error(authErr)})
+					event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: s.GetUserName(),
+						Action: event.SessionConfirmPassword, Outcome: status.Error(authErr)})
 					AbortInvalidCredentials(c)
 					return
 				case !authUser.Equal(s.GetUser()):
@@ -284,6 +292,9 @@ func OAuthToken(router *gin.RouterGroup) {
 			event.AuditWarn([]string{clientIp, "oauth2", actor, action, "client changed", status.Denied})
 			AbortInvalidCredentials(c)
 			return
+		case frm.GrantType == authn.GrantClientCredentials || frm.GrantType == authn.GrantUndefined:
+			event.SessionInfo(event.SessionEvent{ClientIP: clientIp, Source: authn.SourceOAuth2, UserName: frm.ClientID,
+				Action: event.SessionLogin, Method: authn.ClientCredentials, Outcome: status.Created})
 		default:
 			event.AuditInfo([]string{clientIp, "oauth2", actor, action, status.Created})
 		}
@@ -309,4 +320,19 @@ func OAuthToken(router *gin.RouterGroup) {
 
 		c.JSON(http.StatusOK, response)
 	})
+}
+
+// oauthTokenCredentials reports whether a token request carries credentials: HTTP Basic credentials, a client
+// secret, or a grant other than an authorization_code or refresh_token form, which public apps send without one.
+func oauthTokenCredentials(c *gin.Context) bool {
+	if _, _, ok := c.Request.BasicAuth(); ok || !IsOAuthFormRequest(c) {
+		return true
+	}
+
+	switch authn.Grant(c.PostForm("grant_type")) {
+	case authn.GrantAuthorizationCode, authn.GrantRefreshToken:
+		return c.PostForm("client_secret") != ""
+	default:
+		return true
+	}
 }

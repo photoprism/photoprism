@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-09 11:50+0000\n"
+"PO-Revision-Date: 2026-12-10 16:23+0000\n"
 "Last-Translator: \n"
 "Language-Team: French <https://translate.photoprism.app/projects/photoprism/frontend/fr/>\n"
 "Language: fr\n"
@@ -496,39 +496,39 @@ msgstr "Permettre le zoom sur la page"
 
 #: src/page/settings/general.vue:306
 msgid "Allow creating and using share links, and enable sharing with connected services."
-msgstr ""
+msgstr "Autorisez la création et l'utilisation de liens de partage, et activez le partage avec les services connectés."
 
 #: src/page/settings/general.vue:276
 msgid "Allow editing of picture details such as title, description, date, and location."
-msgstr "Permet de modifier les détails d'une photo, comme le titre, la description, la date et le lieu."
+msgstr "Permettez la modification des détails d'une photo, comme le titre, la description, la date et le lieu."
 
 #: src/page/settings/general.vue:291
 msgid "Allow editing the metadata, labels, and albums of multiple pictures at once."
-msgstr "Permettre de modifier simultanément les métadonnées, les étiquettes et les albums de plusieurs images."
+msgstr "Permettez la modification simultanée des métadonnées, des étiquettes et des albums de plusieurs images."
 
 #: src/page/settings/general.vue:246
 msgid "Allow exporting pictures in different formats and sizes."
-msgstr "Permettre l'exportation d'images dans différents formats et tailles."
+msgstr "Permettez l'exportation d'images dans différents formats et tailles."
 
 #: src/page/settings/general.vue:261
 msgid "Allow files to be copied or moved from the Import to the Originals folder."
-msgstr "Autoriser la copie ou le déplacement de fichiers du dossier d'importation vers le dossier d'origine."
+msgstr "Autorisez la copie ou le déplacement de fichiers du dossier d'importation vers le dossier d'origine."
 
 #: src/page/settings/general.vue:351
 msgid "Allow files to be permanently deleted to free up storage space."
-msgstr "Autoriser la suppression définitive des fichiers afin de libérer de l'espace de stockage."
+msgstr "Autorisez la suppression définitive des fichiers afin de libérer de l'espace de stockage."
 
 #: src/page/settings/general.vue:336
 msgid "Allow users to archive photos and videos so they are hidden without being deleted."
-msgstr "Permets aux utilisateurs d'archiver les photos et les vidéos pour qu'elles soient cachées sans être supprimées."
+msgstr "Permettez aux utilisateurs d'archiver les photos et les vidéos pour qu'elles soient cachées sans être supprimées."
 
 #: src/page/settings/general.vue:216
 msgid "Allow users to upload new photos and videos through the web interface."
-msgstr "Permettez aux utilisateurs de charger photos et vidéos via l'interface web."
+msgstr "Permettez aux utilisateurs de charger des photos et des vidéos via l'interface web."
 
 #: src/page/settings/general.vue:495
 msgid "Allow zooming with pinch gestures on mobile devices."
-msgstr "Permettre le zoom par pincement sur les appareils mobiles."
+msgstr "Permettez le zoom par pincement sur les appareils mobiles."
 
 #: src/component/share/dialog.vue:107
 msgid "Alternatively, you can upload files directly to WebDAV servers like Nextcloud."
@@ -2141,11 +2141,11 @@ msgstr "Masquer les marqueurs de visage"
 
 #: src/page/settings/general.vue:201
 msgid "Hide private content from global views while keeping it accessible in the Private section."
-msgstr "Masquer les contenus privés dans les vues globales tout en les laissant accessibles dans la section « Privé »."
+msgstr "Masquez les contenus privés dans les vues globales tout en les laissant accessibles dans la section « Privé »."
 
 #: src/page/settings/general.vue:480
 msgid "Hide the permanent scrollbar shown by some desktop browsers."
-msgstr "Masquer la barre de défilement permanente affichée par certains navigateurs de bureau."
+msgstr "Masquez la barre de défilement permanente affichée par certains navigateurs de bureau."
 
 #: src/options/options.js:400
 msgid "High"
@@ -3099,7 +3099,7 @@ msgstr "Ouvrir"
 
 #: src/page/settings/general.vue:450
 msgid "Open menus on hover instead of on click when using a desktop browser."
-msgstr "Ouvrir les menus au passage de la souris plutôt qu'au clic en cas d'utilisation d'un navigateur de bureau."
+msgstr "Ouvrez les menus au passage de la souris plutôt qu'au clic en cas d'utilisation d'un navigateur de bureau."
 
 #: src/page/settings/general.vue:449
 msgid "Open on Hover"
@@ -3520,7 +3520,7 @@ msgstr "Réduire le mouvement"
 
 #: src/page/settings/general.vue:465
 msgid "Reduce interface animations and motion effects."
-msgstr "Réduire les animations de l'interface utilisateur et les effets de mouvement."
+msgstr "Réduisez les animations de l'interface utilisateur et les effets de mouvement."
 
 #: src/component/cluster/node/groups.vue:6
 #: src/component/cluster/node/users.vue:25 src/page/admin/groups.vue:7
@@ -3550,7 +3550,7 @@ msgstr "Inscription désactivée"
 
 #: src/common/sort.js:19 src/common/sort.js:53
 msgid "Relevance"
-msgstr ""
+msgstr "Pertinence"
 
 #: src/component/navigation.vue:422 src/component/navigation.vue:692
 #: src/component/update.vue:28 src/page/services.vue:230
@@ -4003,7 +4003,7 @@ msgstr "Montrer tous les nouveaux visages"
 
 #: src/page/settings/general.vue:321
 msgid "Show connected apps and services for remote uploads and sync in the web interface. Turning this off does not stop sync and share jobs."
-msgstr "Affiche les applications et services connectés pour les chargements à distance et la synchronisation dans l'interface web. La désactivation de cette option n'interrompt pas les tâches de synchronisation et de partage."
+msgstr "Affichez les applications et services connectés pour les chargements à distance et la synchronisation dans l'interface web. La désactivation de cette option n'interrompt pas les tâches de synchronisation et de partage."
 
 #: src/component/lightbox/sidebar.vue:208
 msgid "Show face markers"
@@ -4019,7 +4019,7 @@ msgstr "Affichez les journaux et les erreurs dans l'interface web pour supervise
 
 #: src/page/settings/general.vue:410
 msgid "Show the Account page so users can manage their profile and security settings."
-msgstr "Afficher la page Compte pour que l'utilisateur puisse gérer son profil et ses paramètres de sécurité."
+msgstr "Affichez la page Compte pour que l'utilisateur puisse gérer son profil et ses paramètres de sécurité."
 
 #: src/page/settings/general.vue:82
 msgid "Show the Albums section in the navigation to manually browse and organize pictures."
@@ -4039,7 +4039,7 @@ msgstr "Affichez la section « Dossiers » dans le menu de navigation pour parco
 
 #: src/page/settings/general.vue:187
 msgid "Show the Labels section in the navigation and labels in the sidebar, the Edit dialog, and batch edit."
-msgstr "Affiche la section « Étiquettes » dans le menu de navigation, ainsi que les étiquettes dans la barre latérale, dans la boîte de dialogue « Modifier » et dans l'édition par lots."
+msgstr "Affichez la section « Étiquettes » dans le menu de navigation, ainsi que les étiquettes dans la barre latérale, dans la boîte de dialogue « Modifier » et dans l'édition par lots."
 
 #: src/page/settings/general.vue:365
 msgid "Show the Library section in the navigation to index, manage, and monitor the media library."

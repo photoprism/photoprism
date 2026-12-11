@@ -760,9 +760,15 @@
         },
         "PHOTOPRISM_CORS_HEADERS": {
           "type": "string",
-          "default": "Accept, Accept-Ranges, Content-Disposition, Content-Encoding, Content-Range, Location",
+          "default": "Accept, Range",
           "title": "CORS Headers",
-          "description": "Comma-separated headers exposed for cross-origin requests."
+          "description": "Comma-separated request headers that cross-origin requests may send, e.g. Authorization, Content-Type and X-Auth-Token for API clients."
+        },
+        "PHOTOPRISM_CORS_EXPOSE": {
+          "type": "string",
+          "default": "Accept-Ranges, Content-Disposition, Content-Encoding, Content-Range, Location",
+          "title": "CORS Exposed Headers",
+          "description": "Comma-separated response headers that scripts on the allowed origin may read."
         },
         "PHOTOPRISM_CORS_METHODS": {
           "type": "string",

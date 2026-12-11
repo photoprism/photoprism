@@ -15,12 +15,18 @@
 //      sources must exist in translations.pot. The extractor drops some call and
 //      markup forms silently, and a string it never sees renders English in every
 //      locale with no other symptom.
+//   4. Compiled catalogs - frontend/src/locales/json/*.json must hold what
+//      `npm run gettext-compile` produces from the .po files. The check runs
+//      that script into a temporary directory and compares content, not file
+//      times, which git checkouts do not keep.
 //
 // It also shells out to `msgfmt -c --check-format` to surface gettext's own
 // c-format fatals. Human summary to stderr, JSONL findings to stdout, and a
 // non-zero exit when any finding exists (so it can gate CI if desired).
 //
-// Dependency-free (Node stdlib only). Run from the repository root:
+// Node stdlib only, apart from the frontend's installed gettext compiler that
+// the compiled check runs; without it, that check is skipped with a warning.
+// Run from the repository root:
 //
 //   node scripts/gettext-lint.mjs            # lint everything
 //   node scripts/gettext-lint.mjs --json     # JSONL findings only (no summary)
@@ -28,9 +34,10 @@
 // Frontend catalogs: frontend/src/locales/*.po
 // Backend catalogs:  assets/locales/<locale>/default.po
 
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { basename, join } from "node:path";
+import { tmpdir } from "node:os";
+import { basename, dirname, join, resolve } from "node:path";
 
 const FRONTEND_DIR = "frontend/src/locales";
 const BACKEND_DIR = "assets/locales";
@@ -38,7 +45,9 @@ const BACKEND_DIR = "assets/locales";
 // whichever private edition overlays are present in this clone.
 const SOURCE_DIRS = ["frontend/src", "plus/frontend", "pro/frontend", "portal/frontend"];
 const POT_PATH = join(FRONTEND_DIR, "translations.pot");
+const JSON_DIR = join(FRONTEND_DIR, "json");
 const jsonOnly = process.argv.includes("--json");
+let compiledSkipped = false;
 
 // --- Minimal, multiline-aware .po parser -----------------------------------
 // Returns [{ msgctxt, msgid, msgstr, plurals: [msgstr[0], msgstr[1], …] }, …],
@@ -300,6 +309,110 @@ function lintCoverage() {
   return findings;
 }
 
+// --- Compiled catalogs (.po -> json) ---------------------------------------
+// Serializes a value with sorted object keys, so formatting and key order do not count as a difference.
+function canonicalJson(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    const keys = Object.keys(value).sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(value[k])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+// Reads a compiled catalog as { locale: { msgid: translation } }, or null if it does not parse.
+function readCatalog(path) {
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+// Lists the msgids whose translation differs between two compiled catalogs of one locale.
+function changedMsgids(locale, a, b) {
+  const x = (a && a[locale]) || {};
+  const y = (b && b[locale]) || {};
+  return [...new Set([...Object.keys(x), ...Object.keys(y)])].filter(
+    (id) => canonicalJson(x[id]) !== canonicalJson(y[id])
+  );
+}
+
+// Reports whether vue-gettext-compile is installed where npm run looks for it, from dir upwards.
+function hasCompiler(dir) {
+  for (let d = dir; ; d = dirname(d)) {
+    if (existsSync(join(d, "node_modules", ".bin", "vue-gettext-compile"))) return true;
+    if (dirname(d) === d) return false;
+  }
+}
+
+// Returns the first error line of a failed compile, since Node prints the stack trace after it.
+function compileError(r) {
+  if (r.error) return r.error.message;
+  const lines = (r.stderr || "").split("\n").map((l) => l.trim()).filter(Boolean);
+  return lines.find((l) => /^\w*Error\b.*:/.test(l)) || lines[0] || `exit status ${r.status}`;
+}
+
+
+// Compiles the .po files into a temporary directory with the frontend's own script and flags
+// every committed json/*.json whose content differs, is missing, or has no .po file.
+function lintCompiled() {
+  if (!existsSync(join("frontend", "gettext.config.js"))) return [];
+  if (!hasCompiler(resolve("frontend"))) {
+    process.stderr.write("gettext-lint: compiled check skipped, run 'make -C frontend install' first\n");
+    compiledSkipped = true;
+    return [];
+  }
+  let tmp;
+  try {
+    tmp = resolve(mkdtempSync(join(tmpdir(), "gettext-lint-")));
+    const r = spawnSync("npm", ["run", "--silent", "gettext-compile"], {
+      cwd: "frontend",
+      env: { ...process.env, GETTEXT_JSON_PATH: tmp },
+      encoding: "utf8",
+      stdio: ["ignore", "ignore", "pipe"],
+    });
+    if (r.error || r.status !== 0) {
+      return [{ file: JSON_DIR, side: "frontend", check: "compiled", detail: `gettext-compile failed: ${compileError(r)}` }];
+    }
+    const findings = [];
+    const compiled = readdirSync(tmp).filter((f) => f.endsWith(".json")).sort();
+    const committed = existsSync(JSON_DIR) ? readdirSync(JSON_DIR).filter((f) => f.endsWith(".json")) : [];
+    for (const name of compiled) {
+      const locale = basename(name, ".json");
+      const file = join(JSON_DIR, name);
+      const want = readCatalog(join(tmp, name));
+      const have = existsSync(file) ? readCatalog(file) : undefined;
+      if (have === undefined || have === null || canonicalJson(have) !== canonicalJson(want)) {
+        const msgids = have ? changedMsgids(locale, have, want) : [];
+        const state = have === undefined ? "missing" : have === null ? "unreadable" : msgids.length ? `stale (${msgids.length} messages differ)` : "stale";
+        findings.push({
+          file,
+          side: "frontend",
+          check: "compiled",
+          locale,
+          detail: `${state}, run 'make gettext-compile'`,
+          msgids: msgids.length ? msgids.slice(0, 5) : undefined,
+        });
+      }
+    }
+    for (const name of committed.filter((f) => !compiled.includes(f)).sort()) {
+      findings.push({
+        file: join(JSON_DIR, name),
+        side: "frontend",
+        check: "compiled",
+        locale: basename(name, ".json"),
+        detail: "no matching .po file, remove it or add the .po file",
+      });
+    }
+    return findings;
+  } catch (err) {
+    return [{ file: JSON_DIR, side: "frontend", check: "compiled", detail: `compiled check failed: ${err.message}` }];
+  } finally {
+    if (tmp) rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 // --- Collect catalogs -------------------------------------------------------
 function frontendFiles() {
   if (!existsSync(FRONTEND_DIR)) return [];
@@ -324,6 +437,7 @@ const raw = [];
 for (const f of frontendFiles()) raw.push(...lintFile(f, "frontend"));
 for (const f of backendFiles()) raw.push(...lintFile(f, "backend"));
 raw.push(...lintCoverage());
+raw.push(...lintCompiled());
 
 // Collapse source-whitespace findings to one per (side, msgid): the same stray
 // space in the source string surfaces once per locale, but it's a single defect.
@@ -353,6 +467,7 @@ if (!jsonOnly) {
   w(`  source-whitespace frontend=${by("frontend", "source-whitespace")}  backend=${by("backend", "source-whitespace")}  (distinct source strings — fix in source, verify rendering)`);
   w(`  msgfmt            frontend=${by("frontend", "msgfmt")}  backend=${by("backend", "msgfmt")}`);
   w(`  coverage          frontend=${by("frontend", "coverage")}  (live $gettext literals missing from the POT)`);
+  w(`  compiled          ${compiledSkipped ? "skipped (frontend dependencies missing)" : `frontend=${by("frontend", "compiled")}`}  (json/*.json differing from the .po files — make -C frontend install, then make gettext-compile)`);
   w(`  TOTAL findings: ${all.length}`);
   w("");
 }

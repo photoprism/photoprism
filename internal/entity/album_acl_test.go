@@ -79,6 +79,43 @@ func TestAlbum_VisibleToSession(t *testing.T) {
 	})
 }
 
+// TestAlbum_RedactForSession checks that only sessions with full album detail keep an album's creator.
+func TestAlbum_RedactForSession(t *testing.T) {
+	const creator = "uqxetse3cy5eo9z2"
+
+	t.Run("Admin", func(t *testing.T) {
+		s := &Session{}
+		s.SetUser(UserFixtures.Pointer("alice"))
+		album := &Album{AlbumUID: sharedAlbumUID, CreatedBy: creator}
+		assert.Same(t, album, album.RedactForSession(s))
+		assert.Equal(t, creator, album.CreatedBy)
+	})
+	t.Run("FullAccessClient", func(t *testing.T) {
+		album := &Album{AlbumUID: sharedAlbumUID, CreatedBy: creator}
+		assert.Equal(t, creator, album.RedactForSession(fullAccessClientSession()).CreatedBy)
+	})
+	t.Run("Visitor", func(t *testing.T) {
+		album := &Album{AlbumUID: sharedAlbumUID, CreatedBy: creator, AlbumTitle: "Shared"}
+		assert.Same(t, album, album.RedactForSession(SessionFixtures.Pointer("visitor")))
+		assert.Equal(t, "", album.CreatedBy)
+		assert.Equal(t, "Shared", album.AlbumTitle)
+	})
+	t.Run("Guest", func(t *testing.T) {
+		s := &Session{}
+		s.SetUser(UserFixtures.Pointer("guest"))
+		album := &Album{AlbumUID: sharedAlbumUID, CreatedBy: creator}
+		assert.Equal(t, "", album.RedactForSession(s).CreatedBy)
+	})
+	t.Run("NilSession", func(t *testing.T) {
+		album := &Album{AlbumUID: sharedAlbumUID, CreatedBy: creator}
+		assert.Equal(t, creator, album.RedactForSession(nil).CreatedBy)
+	})
+	t.Run("NilAlbum", func(t *testing.T) {
+		var album *Album
+		assert.Nil(t, album.RedactForSession(SessionFixtures.Pointer("visitor")))
+	})
+}
+
 func TestSharedAlbums(t *testing.T) {
 	albums := []Album{{AlbumUID: sharedAlbumUID}, {AlbumUID: "as6sg6bxpogaaba9"}}
 
@@ -86,6 +123,13 @@ func TestSharedAlbums(t *testing.T) {
 		kept := SharedAlbums(append([]Album{}, albums...), SessionFixtures.Pointer("visitor"))
 		assert.Len(t, kept, 1)
 		assert.Equal(t, sharedAlbumUID, kept[0].AlbumUID)
+	})
+	t.Run("CreatorRemoved", func(t *testing.T) {
+		in := []Album{{AlbumUID: sharedAlbumUID, CreatedBy: "uqxetse3cy5eo9z2"}}
+		kept := SharedAlbums(in, SessionFixtures.Pointer("visitor"))
+		require.Len(t, kept, 1)
+		assert.Equal(t, "", kept[0].CreatedBy)
+		assert.Equal(t, "uqxetse3cy5eo9z2", in[0].CreatedBy, "the caller's records are left alone")
 	})
 	t.Run("None", func(t *testing.T) {
 		// Nil rather than an empty slice, so a picture that keeps no album serializes as it always

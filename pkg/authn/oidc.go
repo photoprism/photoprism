@@ -7,6 +7,7 @@ const (
 	OidcClaimEmail             = "email"
 	OidcClaimName              = "name"
 	OidcClaimNickname          = "nickname"
+	OidcClaimEmailVerified     = "email_verified"
 	OidcRequiredScopes         = "openid email profile"
 	OidcDefaultScopes          = "openid email profile address"
 )

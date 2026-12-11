@@ -1,0 +1,93 @@
+package event
+
+import (
+	"strings"
+
+	"github.com/sirupsen/logrus"
+
+	"github.com/photoprism/photoprism/pkg/authn"
+	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/rnd"
+)
+
+// Session actions for SessionEvent; SessionConfirmPassword is a password re-entered by a signed-in session.
+const (
+	SessionLogin           = "login"
+	SessionLogout          = "logout"
+	SessionConfirmPassword = "confirm password"
+)
+
+// SessionEvent describes a sign-in or sign-out, rendered as one line in a fixed order:
+//
+//	<ip> › session <ref> › <action> as '<name>' › [<method> ›] [provider '<provider>' ›] <outcome>
+type SessionEvent struct {
+	ClientIP string           // Client address, the first segment.
+	RefID    string           // Session reference; left out unless it is a valid RefID.
+	Source   authn.SourceType // Written instead of the session reference when there is none, e.g. authn.SourceWebDAV.
+	UserName string           // Account or login name; quoted by the helper.
+	Action   string           // SessionLogin or SessionLogout.
+	Method   string           // Optional constant, e.g. authn.AppPassword or authn.ProviderLDAP.String().
+	Provider string           // Optional stored provider of the account; quoted by the helper.
+	Outcome  string           // Constant or status value, e.g. status.Succeeded or status.Error(err).
+}
+
+// segments returns the audit segments and arguments of the event. Every value except the client address, which
+// Audit reads from the first segment, is an argument, so no value is read as a format verb; since the outcome is
+// always one, the % doubled in the address is rendered once.
+func (e SessionEvent) segments() (ev []string, args []any) {
+	ev = []string{strings.ReplaceAll(e.ClientIP, "%", "%%")}
+
+	// add appends a segment with the values, folding the separator in each one as Format does for segments.
+	add := func(segment string, values ...string) {
+		ev = append(ev, segment)
+
+		for _, v := range values {
+			args = append(args, formatSegments([]string{v})[0])
+		}
+	}
+
+	if rnd.IsRefID(e.RefID) {
+		add("session %s", e.RefID)
+	} else if e.Source != "" {
+		add("%s", e.Source.String())
+	}
+
+	if e.UserName != "" {
+		ev, args = append(ev, "%s as %s"), append(args, formatSegments([]string{e.Action})[0], clean.LogQuote(e.UserName))
+	} else {
+		add("%s", e.Action)
+	}
+
+	if e.Method != "" {
+		add("%s", e.Method)
+	}
+
+	if e.Provider != "" {
+		ev, args = append(ev, "provider %s"), append(args, clean.LogQuote(e.Provider))
+	}
+
+	add("%s", e.Outcome)
+
+	return ev, args
+}
+
+// record records the event in the audit log, as Audit does in every edition, and writes its line once.
+func (e SessionEvent) record(level logrus.Level) {
+	ev, args := e.segments()
+	auditOnce(true, level, ev, args...)
+}
+
+// SessionInfo records a successful sign-in or sign-out, or another step that is not a failure.
+func SessionInfo(e SessionEvent) {
+	e.record(logrus.InfoLevel)
+}
+
+// SessionWarn records a failed sign-in or sign-out attempt.
+func SessionWarn(e SessionEvent) {
+	e.record(logrus.WarnLevel)
+}
+
+// SessionErr records a failed sign-in or sign-out attempt that is reported as an error.
+func SessionErr(e SessionEvent) {
+	e.record(logrus.ErrorLevel)
+}

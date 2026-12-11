@@ -207,6 +207,7 @@ func (c *Config) Report() (rows [][]string, cols []string) {
 		{"cdn-video", fmt.Sprintf("%t", c.CdnVideo())},
 		{"cors-origin", c.CORSOrigin()},
 		{"cors-headers", c.CORSHeaders()},
+		{"cors-expose", c.CORSExpose()},
 		{"cors-methods", c.CORSMethods()},
 
 		// URIs.

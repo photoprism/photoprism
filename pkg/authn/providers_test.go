@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestProviderType_String(t *testing.T) {
@@ -179,4 +180,27 @@ func TestProviders(t *testing.T) {
 func TestProviderType_IsApplication(t *testing.T) {
 	assert.True(t, ProviderApplication.IsApplication())
 	assert.False(t, ProviderLocal.IsApplication())
+}
+
+func TestProviderType_IsKnown(t *testing.T) {
+	t.Run("Known", func(t *testing.T) {
+		require.Len(t, KnownProviders, 11)
+
+		for _, p := range KnownProviders {
+			assert.True(t, p.IsKnown(), p)
+		}
+	})
+	t.Run("Unknown", func(t *testing.T) {
+		// Values that ProviderType.String normalizes are not known as stored.
+		for _, p := range []ProviderType{"ldpa", "LDAP", "password", "token", "oauth2"} {
+			assert.False(t, p.IsKnown(), p)
+		}
+	})
+}
+
+func TestProviderType_LocalAuthError(t *testing.T) {
+	assert.Equal(t, "local authentication disabled", ProviderLDAP.LocalAuthError().Error())
+	assert.Equal(t, "local authentication disabled", ProviderLink.LocalAuthError().Error())
+	assert.Equal(t, "unknown provider", ProviderType("ldpa").LocalAuthError().Error())
+	assert.ErrorIs(t, ProviderType("password").LocalAuthError(), ErrUnknownProvider)
 }

@@ -6,7 +6,9 @@ The first argument of event.Audit* and event.System* is joined into the format s
 render, so a value among the segments is interpreted rather than printed. The convention is that
 segments are structure and values are arguments. go vet cannot check it, because the format string
 is assembled inside event.Format rather than passed at the call site. It also reports an
-event.RateLimitExceeded call whose endpoint name is not written out, since each name keeps a throttle.
+event.RateLimitExceeded or event.CrossSiteRefused call whose endpoint name is not written out, since
+each name keeps a throttle, and an event.SessionEvent without a constant Action, or with a Method or
+Source that is not written out.
 
 A local variable holding a constant reads the same here as one that does not, so the remaining call
 sites are a worklist rather than a verdict. They are held in baseline.txt as a count per file,
@@ -354,6 +356,16 @@ func checkRoot(root string) (findings []finding, err error) {
 		}
 
 		ast.Inspect(file, func(n ast.Node) bool {
+			// A session event names a constant action and method, so its line keeps its format.
+			if lit, ok := n.(*ast.CompositeLit); ok && isSessionEvent(lit) {
+				for _, f := range sessionEventFindings(fset, lit) {
+					f.File = filepath.ToSlash(path)
+					findings = append(findings, f)
+				}
+
+				return true
+			}
+
 			call, ok := n.(*ast.CallExpr)
 
 			if !ok {
@@ -443,17 +455,112 @@ func isSystemCall(call *ast.CallExpr) bool {
 	return ok && strings.HasPrefix(sel.Sel.Name, "System")
 }
 
-// isRateLimitCall reports whether the call is event.RateLimitExceeded, whose endpoint name keeps a throttle.
+// isRateLimitCall reports whether the call is event.RateLimitExceeded or event.CrossSiteRefused, whose endpoint
+// name keeps a throttle.
 func isRateLimitCall(call *ast.CallExpr) bool {
 	sel, ok := call.Fun.(*ast.SelectorExpr)
 
-	if !ok || sel.Sel.Name != "RateLimitExceeded" {
+	if !ok || sel.Sel.Name != "RateLimitExceeded" && sel.Sel.Name != "CrossSiteRefused" {
 		return false
 	}
 
 	pkg, ok := sel.X.(*ast.Ident)
 
 	return ok && pkg.Name == "event"
+}
+
+// isSessionEvent reports whether the literal is an event.SessionEvent.
+func isSessionEvent(lit *ast.CompositeLit) bool {
+	sel, ok := lit.Type.(*ast.SelectorExpr)
+
+	if !ok || sel.Sel.Name != "SessionEvent" {
+		return false
+	}
+
+	pkg, ok := sel.X.(*ast.Ident)
+
+	return ok && pkg.Name == "event"
+}
+
+// sessionEventFindings reports a session event whose Action is missing or not a constant, or whose Method or Source
+// is neither written out nor a named value (see isNamedValue); the Outcome is checked like a segment.
+func sessionEventFindings(fset *token.FileSet, lit *ast.CompositeLit) (findings []finding) {
+	report := func(e ast.Node, segment string) {
+		findings = append(findings, finding{
+			Position: fset.Position(e.Pos()).String(),
+			Line:     fset.Position(e.Pos()).Line,
+			Call:     "event.SessionEvent",
+			Segment:  segment,
+		})
+	}
+
+	hasAction := false
+
+	for _, elt := range lit.Elts {
+		kv, ok := elt.(*ast.KeyValueExpr)
+
+		if !ok {
+			continue
+		}
+
+		key, ok := kv.Key.(*ast.Ident)
+
+		if !ok {
+			continue
+		}
+
+		switch key.Name {
+		case "Action":
+			hasAction = true
+
+			if sel, ok := kv.Value.(*ast.SelectorExpr); !ok || !strings.HasPrefix(expr(fset, sel), "event.Session") {
+				report(kv.Value, "Action: "+expr(fset, kv.Value))
+			}
+		case "Method", "Source":
+			if isNamedValue(kv.Value) {
+				continue
+			} else if !isLiteral(kv.Value) {
+				report(kv.Value, key.Name+": "+expr(fset, kv.Value))
+			}
+		case "Outcome":
+			if !isLiteral(kv.Value) && !allowed(fset, kv.Value) && !isOutcomeValue(kv.Value) {
+				report(kv.Value, "Outcome: "+expr(fset, kv.Value))
+			}
+		}
+	}
+
+	if !hasAction {
+		report(lit, "Action: missing")
+	}
+
+	return findings
+}
+
+// isNamedValue reports whether e is a value of the authn package or an event.Session value, matched by name, or a
+// method without arguments called on one, such as authn.ProviderLDAP.String(); these hold no request value.
+func isNamedValue(e ast.Expr) bool {
+	if call, ok := e.(*ast.CallExpr); ok {
+		sel, isSel := call.Fun.(*ast.SelectorExpr)
+		return isSel && len(call.Args) == 0 && isNamedValue(sel.X)
+	}
+
+	sel, ok := e.(*ast.SelectorExpr)
+
+	if !ok {
+		return false
+	}
+
+	pkg, ok := sel.X.(*ast.Ident)
+
+	return ok && (pkg.Name == "authn" || pkg.Name == "event" && strings.HasPrefix(sel.Sel.Name, "Session"))
+}
+
+// isOutcomeValue reports whether a session outcome is a local variable, as the sign-in paths keep a message
+// built from a constant; like the segment check, a variable is accepted and left to the reader.
+func isOutcomeValue(e ast.Expr) bool {
+	_, ok := e.(*ast.Ident)
+
+	return ok
 }
 
 // isEventCall reports whether the call is one of the event helpers that render a segment list.

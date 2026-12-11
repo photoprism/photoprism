@@ -79,6 +79,13 @@ func CreateSession(router *gin.RouterGroup) {
 			return
 		}
 
+		// Refuse a sign-in that the browser marks as cross-site, unless the CORS setting allows its origin.
+		if header.CrossSiteNotAllowed(c.Request, conf.CORSOrigin()) {
+			event.CrossSiteRefused(clientIp, "session")
+			AbortForbidden(c)
+			return
+		}
+
 		// Check request rate limit.
 		var r *limiter.Request
 		if frm.HasPasscode() {
@@ -136,7 +143,8 @@ func CreateSession(router *gin.RouterGroup) {
 
 		// App passwords can only be used while they are enabled.
 		if sess.IsApplication() && conf.DisableAppPasswords() {
-			event.AuditWarn([]string{clientIp, "session %s", "sign in with app password", status.Disabled}, sess.RefID)
+			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: sess.RefID, UserName: sess.GetUserName(),
+				Action: event.SessionLogin, Method: authn.AppPassword, Outcome: status.Disabled})
 			AbortFeatureDisabled(c)
 			return
 		}
