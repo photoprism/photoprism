@@ -187,11 +187,15 @@ func TestSqliteRestoreCmd(t *testing.T) {
 		require.NoError(t, err)
 		require.Contains(t, string(dump), "CREATE TABLE")
 
+		// The second restore replaces the tables of the first.
 		dbFile := filepath.Join(t.TempDir(), "restored.db")
-		cmd := sqliteRestoreCmd(bin, dbFile)
-		cmd.Stdin = restoreReader(dsn.DriverSQLite3, strings.NewReader(string(dump)))
-		out, err := cmd.CombinedOutput()
-		require.NoError(t, err, string(out))
+
+		for range 2 {
+			cmd := sqliteRestoreCmd(bin, dbFile)
+			cmd.Stdin = restoreReader(dsn.DriverSQLite3, strings.NewReader(string(dump)))
+			out, err := cmd.CombinedOutput()
+			require.NoError(t, err, string(out))
+		}
 
 		restored, err := exec.Command(bin, dbFile, ".dump").Output() //nolint:gosec // G204: test command
 		require.NoError(t, err)
@@ -288,7 +292,7 @@ func TestPreparedRestore_Run(t *testing.T) {
 		require.NoError(t, restore.run(strings.NewReader(sqliteDump(string(sqliteSequenceTable), "\n"))))
 		data, err := os.ReadFile(out) //nolint:gosec // G304: test-owned path
 		require.NoError(t, err)
-		assert.Equal(t, sqliteDump("", "\n"), string(data))
+		assert.Equal(t, sqliteDropped(sqliteDump("", "\n")), string(data))
 	})
 	t.Run("Failed", func(t *testing.T) {
 		restore := preparedRestore{cmd: exec.Command("sh", "-c", "cat >/dev/null; echo 'ERROR 2002 (HY000): x' >&2; exit 1"), driver: dsn.DriverMySQL}

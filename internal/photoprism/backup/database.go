@@ -20,7 +20,6 @@ import (
 	"github.com/dustin/go-humanize/english"
 	"gorm.io/gorm"
 
-	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/dsn"
@@ -558,11 +557,6 @@ func RestoreDatabase(backupPath, fileName string, fromStdIn, force bool) (err er
 	}
 
 	log.Infof("restore: restoring database backup from %s", clean.Log(inputName))
-
-	if c.DatabaseDriver() == dsn.DriverSQLite3 {
-		log.Infoln("restore: dropping existing sqlite database tables")
-		entity.Entities.Drop(c.Db())
-	}
 
 	return restore.run(input)
 }

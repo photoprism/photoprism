@@ -206,6 +206,11 @@ func sqliteDump(sequence, eol string) string {
 	return strings.Join(lines, eol)
 }
 
+// sqliteDropped returns a dump from sqliteDump with the statement sqliteTableReader inserts before its table.
+func sqliteDropped(dump string) string {
+	return strings.Replace(dump, "CREATE TABLE t(", "DROP TABLE IF EXISTS t;\nCREATE TABLE t(", 1)
+}
+
 // filterSqliteDump returns what restoreReader passes on for a SQLite dump.
 func filterSqliteDump(t *testing.T, r io.Reader) string {
 	t.Helper()
@@ -220,22 +225,22 @@ func TestSqliteSequenceReader(t *testing.T) {
 	seq := string(sqliteSequenceTable)
 
 	t.Run("LineDropped", func(t *testing.T) {
-		assert.Equal(t, sqliteDump("", "\n"), filterSqliteDump(t, strings.NewReader(sqliteDump(seq, "\n"))))
+		assert.Equal(t, sqliteDropped(sqliteDump("", "\n")), filterSqliteDump(t, strings.NewReader(sqliteDump(seq, "\n"))))
 	})
 	t.Run("LineDroppedCrLf", func(t *testing.T) {
-		assert.Equal(t, sqliteDump("", "\r\n"), filterSqliteDump(t, strings.NewReader(sqliteDump(seq, "\r\n"))))
+		assert.Equal(t, sqliteDropped(sqliteDump("", "\r\n")), filterSqliteDump(t, strings.NewReader(sqliteDump(seq, "\r\n"))))
 	})
 	t.Run("OneByteReads", func(t *testing.T) {
 		out, err := io.ReadAll(iotest.OneByteReader(restoreReader(dsn.DriverSQLite3, iotest.OneByteReader(strings.NewReader(sqliteDump(seq, "\n"))))))
 		require.NoError(t, err)
-		assert.Equal(t, sqliteDump("", "\n"), string(out))
+		assert.Equal(t, sqliteDropped(sqliteDump("", "\n")), string(out))
 	})
 	t.Run("NoLine", func(t *testing.T) {
 		dump := sqliteDump("", "\n")
-		assert.Equal(t, dump, filterSqliteDump(t, strings.NewReader(dump)))
+		assert.Equal(t, sqliteDropped(dump), filterSqliteDump(t, strings.NewReader(dump)))
 	})
 	t.Run("OnceOnly", func(t *testing.T) {
-		assert.Equal(t, sqliteDump("", "\n")+seq+"\n", filterSqliteDump(t, strings.NewReader(sqliteDump(seq, "\n")+seq+"\n")))
+		assert.Equal(t, sqliteDropped(sqliteDump("", "\n"))+seq+"\n", filterSqliteDump(t, strings.NewReader(sqliteDump(seq, "\n")+seq+"\n")))
 	})
 	t.Run("PartialLines", func(t *testing.T) {
 		// Only a whole line is dropped, with a line break and nothing else around it.
@@ -254,7 +259,7 @@ func TestSqliteSequenceReader(t *testing.T) {
 		// The line is found anywhere in the dump, after table data of any size.
 		long := strings.Repeat("x", 2*uniqueChecksLineBytes+5) + "\n"
 		rows := strings.Repeat("INSERT INTO t VALUES(1,'"+strings.Repeat("v", 5000)+"');\n", 100)
-		assert.Equal(t, long+rows+sqliteDump("", "\n"), filterSqliteDump(t, strings.NewReader(long+rows+sqliteDump(seq, "\n"))))
+		assert.Equal(t, long+rows+sqliteDropped(sqliteDump("", "\n")), filterSqliteDump(t, strings.NewReader(long+rows+sqliteDump(seq, "\n"))))
 	})
 	t.Run("Empty", func(t *testing.T) {
 		assert.Empty(t, filterSqliteDump(t, strings.NewReader("")))
