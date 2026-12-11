@@ -385,10 +385,11 @@ func runDump(cmd *exec.Cmd, w io.Writer, password string) error {
 	return nil
 }
 
-// rotateDumps removes the dumps in backupPath that expiredDumps selects for retain, if retain is positive.
-// The published dump is kept even if a clock step sorts it before older dumps.
+// rotateDumps removes the dumps in backupPath that expiredDumps selects for a positive retain, keeps all for a
+// negative one, and then compresses the kept dumps of older dates; retain 0 rotates nothing. The published
+// dump is kept and stays plain, even if a clock step sorts it before older dumps.
 func rotateDumps(backupPath string, retain int, published string) error {
-	if backupPath == "" || retain <= 0 {
+	if backupPath == "" || retain == 0 {
 		return nil
 	}
 
@@ -410,17 +411,17 @@ func rotateDumps(backupPath string, retain int, published string) error {
 
 	remove := slices.DeleteFunc(expiredDumps(files, retain), func(fileName string) bool { return dumpStem(fileName) == dumpStem(published) })
 
-	if len(remove) == 0 {
-		return nil
-	}
+	if len(remove) > 0 {
+		log.Infof("backup: retaining %s, the newest of each of the last %s, and all of the latest day", english.Plural(retain, "database backup", "database backups"), english.Plural(retain, "day with backups", "days with backups"))
 
-	log.Infof("backup: retaining %s, the newest of each of the last %s, and all of the latest day", english.Plural(retain, "database backup", "database backups"), english.Plural(retain, "day with backups", "days with backups"))
-
-	for _, fileName := range remove {
-		if err = removeDump(fileName); err != nil {
-			return err
+		for _, fileName := range remove {
+			if err = removeDump(fileName); err != nil {
+				return err
+			}
 		}
 	}
+
+	compressDumps(backupPath, slices.DeleteFunc(files, func(fileName string) bool { return slices.Contains(remove, fileName) }), published)
 
 	return nil
 }

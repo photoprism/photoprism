@@ -76,7 +76,7 @@ func TestWriteDump(t *testing.T) {
 		cmd := exec.Command("sh", "-c", "printf 'complete dump'")
 
 		require.NoError(t, writeDump(cmd, dir, filepath.Join(dir, "2026-12-10_020000.sql"), "", false, 2))
-		assert.Equal(t, []string{"2026-12-10_020000.sql", "2026-12-10_030000.sql", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-12-10_020000.sql", "2026-12-10_030000.sql.gz", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
 	})
 	t.Run("KeepsPublishedDumpInGlobPath", func(t *testing.T) {
 		dir := filepath.Join(t.TempDir(), "backup[1]")
@@ -87,7 +87,7 @@ func TestWriteDump(t *testing.T) {
 		cmd := exec.Command("sh", "-c", "printf 'complete dump'")
 
 		require.NoError(t, writeDump(cmd, dir, filepath.Join(dir, "2026-12-10_020000.sql"), "", false, 2))
-		assert.Equal(t, []string{"2026-12-10_020000.sql", "2026-12-10_030000.sql", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-12-10_020000.sql", "2026-12-10_030000.sql.gz", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
 	})
 	t.Run("SuccessReplacesAndRotates", func(t *testing.T) {
 		dir := seedDumps(t, "2026-09-23.sql", "2026-09-24.sql", "2026-09-25.sql")
@@ -104,7 +104,7 @@ func TestWriteDump(t *testing.T) {
 		info, statErr := os.Stat(fileName)
 		require.NoError(t, statErr)
 		assert.Equal(t, fs.ModeBackupFile, info.Mode().Perm())
-		assert.Equal(t, []string{"2026-09-24.sql", "2026-09-25.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-09-24.sql.gz", "2026-09-25.sql"}, dirNames(t, dir))
 	})
 	t.Run("NewFile", func(t *testing.T) {
 		dir := seedDumps(t)
@@ -808,20 +808,20 @@ func TestRotateDumps(t *testing.T) {
 		dir := seedDumps(t, "2026-12-08.sql", "2026-12-09.sql", "2026-12-09_120000.sql", "2026-12-09_180000.sql", "2026-12-10_120000.sql", ".2026-12-07_120000.sql.abcd1234.tmp.sql")
 
 		require.NoError(t, rotateDumps(dir, 3, ""))
-		assert.Equal(t, []string{".2026-12-07_120000.sql.abcd1234.tmp.sql", "2026-12-08.sql", "2026-12-09_120000.sql", "2026-12-09_180000.sql", "2026-12-10_120000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{".2026-12-07_120000.sql.abcd1234.tmp.sql", "2026-12-08.sql.gz", "2026-12-09_120000.sql.gz", "2026-12-09_180000.sql.gz", "2026-12-10_120000.sql"}, dirNames(t, dir))
 	})
 	t.Run("OlderTimestampedName", func(t *testing.T) {
 		dir := seedDumps(t, "2026-12-08_120000.sql", "2026-12-09.sql", "2026-12-10_120000.sql")
 
 		require.NoError(t, rotateDumps(dir, 2, ""))
-		assert.Equal(t, []string{"2026-12-09.sql", "2026-12-10_120000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-12-09.sql.gz", "2026-12-10_120000.sql"}, dirNames(t, dir))
 	})
 	t.Run("OlderCompressedNamesRotate", func(t *testing.T) {
 		// A compressed name counts as a dump, also one that was not written by PhotoPrism.
 		dir := seedDumps(t, "2026-09-01_120000.sql.gz", "2026-09-02.sql.gz", "2026-12-09_120000.sql", "2026-12-10_120000.sql")
 
 		require.NoError(t, rotateDumps(dir, 2, ""))
-		assert.Equal(t, []string{"2026-12-09_120000.sql", "2026-12-10_120000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-12-09_120000.sql.gz", "2026-12-10_120000.sql"}, dirNames(t, dir))
 	})
 	t.Run("KeepsPublishedStem", func(t *testing.T) {
 		dir := seedDumps(t, "2026-12-08_120000.sql", "2026-12-08_120000.sql.gz", "2026-12-09_120000.sql", "2026-12-10_120000.sql")
@@ -832,11 +832,12 @@ func TestRotateDumps(t *testing.T) {
 	t.Run("CompressedCountsOnce", func(t *testing.T) {
 		dir := seedDumps(t, "2026-12-07_120000.sql.gz", "2026-12-08_120000.sql", "2026-12-08_120000.sql.gz", "2026-12-09_120000.sql", "2026-12-10_120000.sql")
 
+		// The seeded .gz is not valid gzip, so the plain file is compressed again and replaces it.
 		require.NoError(t, rotateDumps(dir, 3, ""))
-		assert.Equal(t, []string{"2026-12-08_120000.sql", "2026-12-08_120000.sql.gz", "2026-12-09_120000.sql", "2026-12-10_120000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-12-08_120000.sql.gz", "2026-12-09_120000.sql.gz", "2026-12-10_120000.sql"}, dirNames(t, dir))
 
 		require.NoError(t, rotateDumps(dir, 2, ""))
-		assert.Equal(t, []string{"2026-12-09_120000.sql", "2026-12-10_120000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-12-09_120000.sql.gz", "2026-12-10_120000.sql"}, dirNames(t, dir))
 	})
 	t.Run("LatestDayKeepsAll", func(t *testing.T) {
 		dir := seedDumps(t, "2026-12-08_120000.sql", "2026-12-09_120000.sql", "2026-12-09_180000.sql")
@@ -849,37 +850,38 @@ func TestRotateDumps(t *testing.T) {
 		hook := captureLog(t)
 
 		require.NoError(t, rotateDumps(dir, 2, ""))
-		assert.Equal(t, []string{"2026-09-10_080000.sql", "2026-09-30_110000.sql", "2026-09-30_115000.sql", "manual.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-09-10_080000.sql.gz", "2026-09-30_110000.sql", "2026-09-30_115000.sql", "manual.sql"}, dirNames(t, dir))
 		assert.Contains(t, logMessages(hook), "backup: retaining 2 database backups, the newest of each of the last 2 days with backups, and all of the latest day")
 	})
 	t.Run("LongPause", func(t *testing.T) {
 		dir := seedDumps(t, "2025-01-01_120000.sql", "2025-06-01_120000.sql")
 
 		require.NoError(t, rotateDumps(dir, 3, ""))
-		assert.Equal(t, []string{"2025-01-01_120000.sql", "2025-06-01_120000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2025-01-01_120000.sql.gz", "2025-06-01_120000.sql"}, dirNames(t, dir))
 	})
 	t.Run("KeepsPublished", func(t *testing.T) {
 		// A clock that stepped back wrote the new dump under an earlier day that is thinned otherwise.
 		dir := seedDumps(t, "2026-12-10_020000.sql", "2026-12-10_030000.sql", "2026-12-11_030000.sql", "2026-12-11_040000.sql")
 
 		require.NoError(t, rotateDumps(dir, 2, filepath.Join(dir, "2026-12-10_020000.sql")))
-		assert.Equal(t, []string{"2026-12-10_020000.sql", "2026-12-10_030000.sql", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-12-10_020000.sql", "2026-12-10_030000.sql.gz", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
 
 		require.NoError(t, rotateDumps(dir, 2, ""))
-		assert.Equal(t, []string{"2026-12-10_030000.sql", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-12-10_030000.sql.gz", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
 	})
 	t.Run("KeepsPublishedRelativeName", func(t *testing.T) {
 		dir := seedDumps(t, "2026-12-10_020000.sql", "2026-12-10_030000.sql", "2026-12-11_030000.sql", "2026-12-11_040000.sql")
 		t.Chdir(dir)
 
 		require.NoError(t, rotateDumps(dir, 2, "./2026-12-10_020000.sql"))
-		assert.Equal(t, []string{"2026-12-10_020000.sql", "2026-12-10_030000.sql", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-12-10_020000.sql", "2026-12-10_030000.sql.gz", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
 	})
 	t.Run("KeepAll", func(t *testing.T) {
 		dir := seedDumps(t, "2026-09-24.sql", "2026-09-25.sql")
 
+		// Keeping all still compresses the dumps of older dates.
 		require.NoError(t, rotateDumps(dir, -1, ""))
-		assert.Equal(t, []string{"2026-09-24.sql", "2026-09-25.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-09-24.sql.gz", "2026-09-25.sql"}, dirNames(t, dir))
 	})
 	t.Run("NoDumps", func(t *testing.T) {
 		dir := seedDumps(t, ".2026-09-25.sql.abcd1234.tmp.sql")
