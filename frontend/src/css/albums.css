@@ -264,15 +264,6 @@
     margin-inline: 0 var(--album-action-gap);
 }
 
-.album-empty-state {
-    padding: 48px 16px;
-    text-align: center;
-}
-
-.album-empty-state p {
-    margin-bottom: 16px;
-}
-
 /* Button size and spacing, declared before the phone rules that remove the gap. */
 .p-album-toolbar {
     --album-action-size: 46px;

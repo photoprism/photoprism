@@ -20,9 +20,14 @@
       <p-loading></p-loading>
     </div>
     <div v-else class="p-page__content">
-      <div v-if="!results.length && !searchFailed" class="album-empty-state" role="status">
-        <p>{{ $gettext("No pictures found") }}</p>
-        <v-btn v-if="filter.q" class="action-album-clear-search" @click="updateQuery({ q: '' })">{{ $gettext("Clear") }}</v-btn>
+      <div v-if="!results.length && !searchFailed" class="album-empty-state pa-3" role="status">
+        <v-alert color="surface-variant" :icon="filter.q ? 'mdi-lightbulb-outline' : 'mdi-image-off'" class="no-results" variant="outlined">
+          <div class="font-weight-bold">{{ $gettext("No pictures found") }}</div>
+          <template v-if="filter.q">
+            <div class="mt-2">{{ $gettext("Try again using other filters or keywords.") }}</div>
+            <v-btn variant="outlined" class="action-album-clear-search mt-3" @click="updateQuery({ q: '' })">{{ $gettext("Clear") }}</v-btn>
+          </template>
+        </v-alert>
       </div>
       <p-scroll :load-more="loadMore" :load-disabled="scrollDisabled" :load-distance="scrollDistance" :loading="loading"> </p-scroll>
 
