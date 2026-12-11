@@ -154,20 +154,23 @@ describe("vite.plugins", () => {
       return (await postcss(plugins).process(css, { from: path.join(tmp, "dep/index.css"), map })).css;
     };
     it("keeps numbers at full precision", async () => {
-      expect(await run(".a { letter-spacing: .0178571429em; }")).toBe(".a{letter-spacing:.0178571429em}");
+      expect(await run(".a { letter-spacing: .0178571429em; width: .1666666667em; }")).toBe(".a{letter-spacing:.0178571429em;width:.1666666667em}");
     });
-    it("minifies multiple rules without changing their declarations", async () => {
-      const css = await run(".a { color: red; } .b { margin: 0px; } .a { padding: 0px; }");
-      const declarations = {};
-      postcss.parse(css).walkDecls((decl) => {
-        declarations[`${decl.parent.selector}:${decl.prop}`] = decl.value;
-      });
-      expect(declarations).toEqual({ ".a:color": "red", ".b:margin": "0", ".a:padding": "0" });
+    it("does not merge rules", async () => {
+      expect(await run(".a { color: red; } .b { margin: 0px; } .a { padding: 0px; }")).toBe(".a{color:red}.b{margin:0}.a{padding:0}");
+      expect(await run(".a { color: red; } .c { top: 0; } .b { color: red; }")).toBe(".a{color:red}.c{top:0}.b{color:red}");
+      expect(await run(".a { color: red; } @media (min-width: 600px) { .x { top: 0; } } .a { margin: 0; }")).toBe(".a{color:red}@media(min-width:600px){.x{top:0}}.a{margin:0}");
+    });
+    it("merges longhands and removes duplicates", async () => {
+      expect(await run(".a { margin-top: 0; margin-right: 1px; margin-bottom: 0; margin-left: 1px; }")).toBe(".a{margin:0 1px}");
+      expect(await run(".a { color: red; } .a { color: red; }")).toBe(".a{color:red}");
     });
     it("does not fold selector lists into :is()", async () => {
       const css = await run(".t > .w > table > tbody > tr > td, .t > .w > table > thead > tr > th { padding: 0 16px; }");
       expect(css).not.toContain(":is(");
       expect(css).toContain(".t>.w>table>tbody>tr>td");
+      const bodies = ".t > .w > table > tbody > tr > td, .t > .w > table > tfoot > tr > td, .t > .w > table > thead > tr > th { padding: 0 16px; }";
+      expect(await run(bodies)).toBe(".t>.w>table>tbody>tr>td,.t>.w>table>tfoot>tr>td,.t>.w>table>thead>tr>th{padding:0 16px}");
     });
     it("preserves the axes of two-keyword positions", async () => {
       const css = await run(".a { background-position: bottom center; } .b { background: url(x.png) top center no-repeat; }");
@@ -178,6 +181,9 @@ describe("vite.plugins", () => {
     });
     it("minifies values for the browser range", async () => {
       expect(await run(".a { color: rgba(0, 0, 0, .5); }")).toBe(".a{color:#00000080}");
+    });
+    it("removes comments other than /*! ... */", async () => {
+      expect(await run("/* note */ .a { color: red; } /*! license */")).toBe(".a{color:red} /*! license */");
     });
     it("carries over no source map of the input", async () => {
       const inline = Buffer.from(JSON.stringify({ version: 3, sources: ["src.css"], sourcesContent: [".a{}"], names: [], mappings: "AAAA" })).toString("base64");
