@@ -1,6 +1,6 @@
 # PhotoPrism® Security Policy
 
-If you discover a potential security issue, please contact us at [security@photoprism.app](mailto:security@photoprism.app). Alternatively, for vulnerabilities in this repository, you may use GitHub's [private vulnerability reporting](https://github.com/photoprism/photoprism/security/advisories/new). Please do not submit the same report through multiple channels.
+If you discover a potential security issue, please contact us at [security@photoprism.app](mailto:security@photoprism.app). Alternatively, for vulnerabilities in this repository, you may use GitHub's [private vulnerability reporting](https://github.com/photoprism/photoprism/security/advisories/new). Please do not submit the same report through multiple channels. Please write your report in English or German, so that we can review it accurately.
 
 At a minimum, your report should include the following:
 
@@ -13,7 +13,7 @@ When we receive a meaningful and verifiable vulnerability report from you, we wi
 
 We kindly ask you not to send HTML emails for this purpose, but only plain text. Confirmed vulnerabilities will be fixed within 90 days, depending on the severity and, where a third-party component is affected, on when its maintainers publish a fix we can ship.
 
-*This Security Policy was last updated on October 10, 2026.*
+*This Security Policy was last updated on December 11, 2026.*
 
 ## Responsible Disclosure
 
