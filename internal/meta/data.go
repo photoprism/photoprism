@@ -95,6 +95,9 @@ type Data struct {
 	Error            error         `meta:"-"`
 	json             map[string]string
 	exif             map[string]string
+
+	// MotionPhotoDisabled indicates that metadata explicitly disables embedded video.
+	MotionPhotoDisabled bool `meta:"-" report:"-"`
 }
 
 // NewData returns a new Data struct with default values.

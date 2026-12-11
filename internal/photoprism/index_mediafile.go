@@ -723,9 +723,15 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 
 			// Get video metadata from embedded file?
 			if !m.IsHeic() || !data.HasVideoEmbedded {
-				file.SetDuration(data.Duration)
-				file.SetFPS(data.FPS)
-				file.SetFrames(data.Frames)
+				if m.IsHeic() && data.MotionPhotoDisabled {
+					file.FileDuration = 0
+					file.FileFPS = 0
+					file.FileFrames = 0
+				} else {
+					file.SetDuration(data.Duration)
+					file.SetFPS(data.FPS)
+					file.SetFrames(data.Frames)
+				}
 			} else if info := m.VideoInfo(); isMotionPhotoVideo(info) {
 				file.SetDuration(info.Duration)
 				file.SetFPS(info.FPS)
@@ -943,7 +949,7 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 		}
 
 		// A forced rescan can reset a live stack to image before this file is processed.
-		repairLiveType := validateLivePair && m.IsMov() && wasLive && photo.TypeSrc == entity.SrcAuto
+		repairLiveType := validateLivePair && m.IsMov() && (wasLive || o.Rescan) && photo.TypeSrc == entity.SrcAuto
 
 		switch {
 		case livePhoto || repairLiveType && hasOtherLiveFile(&photo, file.ID):

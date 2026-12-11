@@ -139,6 +139,39 @@ func TestIndex_MediaFile_LivePhotoPairing(t *testing.T) {
 	var companion entity.File
 	require.NoError(t, entity.UnscopedDb().First(&companion, "file_uid = ?", otherResult.FileUID).Error)
 
+	// Rescanning an HEIC-led group must preserve another valid pair after the HEIC resets the stack type.
+	badImageName := filepath.Join(cfg.OriginalsPath(), "rejected.heic")
+	badMovieName := filepath.Join(cfg.OriginalsPath(), "rejected.mov")
+	require.NoError(t, fs.Copy("../../assets/samples/iphone_15_pro.heic", badImageName, false))
+	require.NoError(t, fs.Copy("../../pkg/media/video/testdata/quicktime-hvc1.mov", badMovieName, false))
+	f, err := os.OpenFile(badMovieName, os.O_APPEND|os.O_WRONLY, 0)
+	require.NoError(t, err)
+	_, err = f.Write([]byte("distinct capture"))
+	require.NoError(t, err)
+	require.NoError(t, f.Close())
+	validID := "11223344-5566-4788-99AA-BBCCDDEEFF03"
+	cache(badImageName, "2026:04:05 16:30:00Z", 0, `,"MIMEType":"image/heic","MediaGroupUUID":"`+validID+`"`)
+	cache(badMovieName, "2026:04:05 16:30:00Z", 2, `,"ContentIdentifier":"`+validID+`"`)
+	badImage, err := NewMediaFile(badImageName)
+	require.NoError(t, err)
+	badImageResult := ind.MediaFile(badImage, opt, "", stack.PhotoUID)
+	require.True(t, badImageResult.Success(), "%v", badImageResult.Err)
+	badMovie, err := NewMediaFile(badMovieName)
+	require.NoError(t, err)
+	badMovieResult := ind.MediaFile(badMovie, opt, "", stack.PhotoUID)
+	require.True(t, badMovieResult.Success(), "%v", badMovieResult.Err)
+
+	cache(badMovieName, "2026:04:05 16:30:00Z", 2, `,"ContentIdentifier":"11223344-5566-4788-99AA-BBCCDDEEFF04"`)
+	badImage, err = NewMediaFile(badImageName)
+	require.NoError(t, err)
+	badMovie, err = NewMediaFile(badMovieName)
+	require.NoError(t, err)
+	rescan := IndexRelated(RelatedFiles{Main: badImage, Files: MediaFiles{badMovie}}, ind, opt)
+	require.True(t, rescan.Success(), "%v", rescan.Err)
+	var afterRescan entity.Photo
+	require.NoError(t, entity.UnscopedDb().First(&afterRescan, "photo_uid = ?", stack.PhotoUID).Error)
+	require.Equal(t, entity.MediaLive, afterRescan.PhotoType)
+
 	// Reject the first pair and preserve the stack type in both rescan paths.
 	cache(movieName, "2026:04:06 16:29:59Z", 2, `,"ContentIdentifier":"11223344-5566-4788-99AA-BBCCDDEEFF01"`)
 	check(entity.MediaLive, "")
