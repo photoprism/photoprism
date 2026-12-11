@@ -1,6 +1,6 @@
 # PhotoPrism® Security Policy
 
-If you discover a potential security issue, please contact us at [security@photoprism.app](mailto:security@photoprism.app). Alternatively, for vulnerabilities in this repository, you may use GitHub's [private vulnerability reporting](https://github.com/photoprism/photoprism/security/advisories/new). Please do not submit the same report through multiple channels. Please write your report in English or German, so that we can review it accurately.
+If you discover a potential security issue, please email us at [security@photoprism.app](mailto:security@photoprism.app). You may also use GitHub's [private reporting system](https://github.com/photoprism/photoprism/security/advisories/new) for vulnerabilities in this repository. We kindly ask that you not submit the same report through multiple channels and that you write your report in English or German so that we can review it accurately.
 
 At a minimum, your report should include the following:
 
