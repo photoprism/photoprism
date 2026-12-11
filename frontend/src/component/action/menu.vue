@@ -1,6 +1,6 @@
 <template>
   <div class="p-action-menu">
-    <v-menu :model-value="visible" :open-on-hover="openOnHover" class="action-menu action-menu--default" @update:model-value="onMenu">
+    <v-menu ref="menu" :model-value="visible" :open-on-hover="openOnHover" class="action-menu action-menu--default" @update:model-value="onMenu">
       <template #activator="{ props }">
         <v-btn v-bind="props" density="comfortable" :icon="buttonIcon" :tabindex="tabindex" class="action-menu__btn" :class="buttonClass"></v-btn>
       </template>
@@ -33,6 +33,8 @@
   </div>
 </template>
 <script>
+import { inertWhenClosed } from "common/menu";
+
 export default {
   name: "PActionMenu",
   props: {
@@ -70,6 +72,12 @@ export default {
     // change applies without a page reload (persistent menus keep no mount-time snapshot).
     openOnHover() {
       return this.$util.shouldOpenOnHover();
+    },
+  },
+  watch: {
+    // visible makes the closed menu inert, so a pointer resting over it cannot open it again.
+    visible(value) {
+      inertWhenClosed(this.$refs.menu, value);
     },
   },
   methods: {

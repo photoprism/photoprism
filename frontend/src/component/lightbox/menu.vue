@@ -1,6 +1,7 @@
 <template>
   <div v-if="activator" class="p-lightbox-menu">
     <v-menu
+      ref="menu"
       :model-value="visible"
       :open-on-hover="openOnHover"
       :activator="activator"
@@ -34,6 +35,8 @@
   </div>
 </template>
 <script>
+import { inertWhenClosed } from "common/menu";
+
 export default {
   name: "PLightboxMenu",
   props: {
@@ -63,6 +66,12 @@ export default {
     // change applies without a page reload (persistent menus keep no mount-time snapshot).
     openOnHover() {
       return this.$util.shouldOpenOnHover();
+    },
+  },
+  watch: {
+    // visible makes the closed menu inert, so a pointer resting over it cannot open it again.
+    visible(value) {
+      inertWhenClosed(this.$refs.menu, value);
     },
   },
   methods: {
