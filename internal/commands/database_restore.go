@@ -14,6 +14,7 @@ If nothing else is specified, the most recent backup in the database backup path
 A relative filename is read from the path specified with --path, if any.
 
 A backup can only be restored into the same kind of database it was created from.
+Backups compressed as .sql.gz are restored as well; pass the filename with .gz to restore one of them by name.
 
 A database restore brings back the accounts, passwords, 2FA keys, sessions, app passwords, client credentials,
 and app connections stored in the backup. Anything revoked or changed since then must be revoked or changed again,

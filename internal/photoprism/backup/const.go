@@ -1,6 +1,6 @@
 package backup
 
-// SqlBackupFileNamePattern matches YYYY-MM-DD.sql database backup filenames, as written by earlier versions.
+// SqlBackupFileNamePattern matches YYYY-MM-DD.sql database backup filenames.
 const SqlBackupFileNamePattern = "[2-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9].sql"
 
 // SqlBackupFileTimePattern matches YYYY-MM-DD_HHMMSS.sql database backup filenames.

@@ -16,7 +16,9 @@ import (
 const backupDescription = `A custom filename for the database backup (or - to send the backup to stdout) can optionally be passed as argument.
 The --database flag can be omitted in this case. When using Docker, please run the docker command with the -T flag
 to prevent log messages from being sent to stdout. If nothing else is specified, the database and album backup paths
-will be automatically determined based on the current configuration.
+will be automatically determined based on the current configuration. When no filename is passed, older database backups
+are removed according to --retain, and backups of earlier days are compressed as .sql.gz files.
+A filename that is passed is written uncompressed, whatever its extension.
 
 Backups to stdout (-) bypass the insufficient storage check, so dumps can be streamed even when the local storage is full.
 A backup file is replaced only once the new dump is complete. The filename must not be a symbolic link, even with --force,
@@ -64,7 +66,7 @@ var backupFlags = []cli.Flag{
 	&cli.IntFlag{
 		Name:        "retain",
 		Aliases:     []string{"r"},
-		Usage:       "keeps the `NUMBER` newest database backups, the newest of each of the last NUMBER days with backups, and all of the latest day (-1 to keep all)",
+		Usage:       "keeps the `NUMBER` newest database backups, the newest of each of the last NUMBER days with backups, and all of the latest day, compressing backups of earlier days (-1 keeps all, 0 changes none)",
 		DefaultText: "global value",
 	},
 }

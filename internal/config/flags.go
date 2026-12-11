@@ -447,7 +447,7 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.IntFlag{
 			Name:    "backup-retain",
-			Usage:   "keeps the `NUMBER` newest database backups, the newest of each of the last NUMBER days with backups, and all of the latest day (-1 to keep all)",
+			Usage:   "keeps the `NUMBER` newest database backups, the newest of each of the last NUMBER days with backups, and all of the latest day, compressing backups of earlier days (-1 keeps all)",
 			Value:   DefaultBackupRetain,
 			EnvVars: EnvVars("BACKUP_RETAIN"),
 		}}, {
