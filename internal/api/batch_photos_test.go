@@ -23,6 +23,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/i18n"
@@ -456,7 +457,7 @@ func assertBatchDeleteTestPhotoKept(t *testing.T, photo *entity.Photo, fileName 
 
 func TestBatchPhotosDelete(t *testing.T) {
 	testentity.CleanupTestResetPhotoCounts(t)
-	config.CleanupTestRemoveOriginalsSidecar(t)
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	t.Run("ErrNoItemsSelected", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		BatchPhotosDelete(router)
@@ -578,7 +579,7 @@ func TestBatchPhotosDelete(t *testing.T) {
 }
 
 func TestDeleteArchivedPhotos(t *testing.T) {
-	config.CleanupTestRemoveOriginalsSidecar(t)
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	t.Run("StaleSelection", func(t *testing.T) {
 		_, _, conf := NewApiTest()
 		folder := batchDeleteTestFolder(t, conf)

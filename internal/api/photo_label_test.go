@@ -15,16 +15,10 @@ import (
 
 func TestAddPhotoLabel(t *testing.T) {
 	testentity.CleanupTestResetPhotoCounts(t)
-	var kwId int
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&kwId).Error)
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestSavePhotoKeywords(t, "2")
 	t.Cleanup(func() {
 		entity.WaitForAsyncJobs()
-		entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "keyword_id is not null")
-		entity.UnscopedDb().Delete(&entity.Keyword{}, "id > ?", kwId)
-		for _, kw := range entity.PhotoKeywordFixtures {
-			require.NoError(t, entity.UnscopedDb().Create(&kw).Error)
-		}
-		entity.FlushKeywordCache()
 	})
 
 	t.Run("AddNewLabel", func(t *testing.T) {
@@ -46,13 +40,9 @@ func TestAddPhotoLabel(t *testing.T) {
 		assert.Equal(t, http.StatusOK, r.Code)
 		val := gjson.Get(r.Body.String(), "Labels.#(LabelID==1000001).Uncertainty")
 		assert.Equal(t, "10", val.String())
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo01")).Error)
-			var kwId int
-			require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Where("keyword = ?", "flower").Select("id").Scan(&kwId).Error)
-			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "photo_id = ? and keyword_id = ?", entity.PhotoFixtures.Get("Photo01").ID, kwId).Error)
-			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "photo_id = ? and label_id = ?", entity.PhotoFixtures.Get("Photo01").ID, entity.LabelFixtures.Get("flower").ID).Error)
-		})
+		testentity.CleanupTestRemovePhotoKeywords(t, []uint{1000001, 1000002})
+		testentity.CleanupTestRemovePhotoLabels(t, []uint{1000001, 1000001})
+		testentity.CleanupTestSavePhotos(t, "Photo01")
 	})
 	t.Run("NotFound", func(t *testing.T) {
 		app, router, _ := NewApiTest()
@@ -76,16 +66,11 @@ func TestAddPhotoLabel(t *testing.T) {
 
 func TestRemovePhotoLabel(t *testing.T) {
 	testentity.CleanupTestResetPhotoCounts(t)
-	var kwId int
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&kwId).Error)
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestSavePhotoKeywords(t, "3")
+	testentity.CleanupTestRemovePhotoKeywords(t, []uint{1000000, 1000002}, []uint{1000000, 1000004})
 	t.Cleanup(func() {
 		entity.WaitForAsyncJobs()
-		entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "keyword_id is not null")
-		entity.UnscopedDb().Delete(&entity.Keyword{}, "id > ?", kwId)
-		for _, kw := range entity.PhotoKeywordFixtures {
-			require.NoError(t, entity.UnscopedDb().Create(&kw).Error)
-		}
-		entity.FlushKeywordCache()
 	})
 	t.Run("PhotoWithLabel", func(t *testing.T) {
 		app, router, _ := NewApiTest()
@@ -150,26 +135,18 @@ func TestRemovePhotoLabel(t *testing.T) {
 
 func TestUpdatePhotoLabel(t *testing.T) {
 	testentity.CleanupTestResetPhotoCounts(t)
-	var kwId int
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&kwId).Error)
+	testentity.CleanupTestRemovePhotoDetails(t, "Photo02")
+	testentity.CleanupTestSavePhotos(t, "Photo02", "Photo03")
+	testentity.CleanupTestSaveLabels(t, "updatePhotoLabel")
+	testentity.CleanupTestSavePhotoLabels(t, "Photo02")
+	testentity.CleanupTestSavePhotoKeywords(t, "5")
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
 	t.Cleanup(func() {
 		entity.WaitForAsyncJobs()
-		entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "keyword_id is not null")
-		entity.UnscopedDb().Delete(&entity.Keyword{}, "id > ?", kwId)
-		for _, kw := range entity.PhotoKeywordFixtures {
-			require.NoError(t, entity.UnscopedDb().Create(&kw).Error)
-		}
-		entity.FlushKeywordCache()
 	})
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		UpdatePhotoLabel(router)
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", 1000002).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo02")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo03")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.LabelFixtures.Pointer("updatePhotoLabel")).Error)
-		})
 		r := PerformRequestWithBody(app, "PUT", "/api/v1/photos/ps6sg6be2lvl0yh0/label/1000006", `{"Label": {"Name": "NewLabelName"}}`)
 		assert.Equal(t, http.StatusOK, r.Code)
 		val := gjson.Get(r.Body.String(), "Title")
@@ -178,12 +155,6 @@ func TestUpdatePhotoLabel(t *testing.T) {
 	t.Run("ReactivateRemovedLabel", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		UpdatePhotoLabel(router)
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", 1000002).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo02")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo03")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(&entity.PhotoLabel{PhotoID: 1000002, LabelID: 1000003, LabelSrc: entity.SrcManual, Uncertainty: 100, Topicality: 0, NSFW: 0}).Error)
-		})
 		r := PerformRequestWithBody(app, "PUT", "/api/v1/photos/ps6sg6be2lvl0yh9/label/1000003", `{"Uncertainty": 0}`)
 		uncertainty := gjson.Get(r.Body.String(), "Labels.#(LabelID==1000003).Uncertainty")
 		src := gjson.Get(r.Body.String(), "Labels.#(LabelID==1000003).LabelSrc")

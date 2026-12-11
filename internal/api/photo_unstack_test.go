@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -21,17 +21,10 @@ import (
 
 // TestPhotoUnstack checks file separation and capture-file boundaries.
 func TestPhotoUnstack(t *testing.T) {
-	config.CleanupTestRemoveOriginalsSidecar(t)
-	var kwId int
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&kwId).Error)
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
 	t.Cleanup(func() {
 		entity.WaitForAsyncJobs()
-		entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "keyword_id is not null")
-		entity.UnscopedDb().Delete(&entity.Keyword{}, "id > ?", kwId)
-		for _, kw := range entity.PhotoKeywordFixtures {
-			require.NoError(t, entity.UnscopedDb().Create(&kw).Error)
-		}
-		entity.FlushKeywordCache()
 	})
 	t.Run("UnstackXmpSidecarFile", func(t *testing.T) {
 		app, router, _ := NewApiTest()

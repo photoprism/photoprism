@@ -323,44 +323,18 @@ func TestStartImportUploadFolder(t *testing.T) {
 	}
 
 	testentity.CleanupTestResetPhotoThumbCounts(t)
-	var maxPhotoID int
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Select("max(id)").Scan(&maxPhotoID).Error)
-	var maxKeywordID int
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&maxKeywordID).Error)
-	var maxLabelID int
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Label{}).Select("max(id)").Scan(&maxLabelID).Error)
-	var maxAlbumID int
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Select("max(id)").Scan(&maxAlbumID).Error)
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewLabelRecords(t)
+	testentity.CleanupTestRemoveNewPhotoRecords(t)
+	testentity.CleanupTestRemoveNewAlbumRecords(t)
 	testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
+	testentity.CleanupTestSaveAlbums(t, "april-1990", "california-usa", "california-duplicate-1", "california-duplicate-2")
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	testentity.CleanupTestSaveFolders(t, "1990/04", "2007/12")
+	testentity.CleanupTestSaveMarkers(t, "1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2")
 	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "photo_id > ? or label_id > ?", maxPhotoID, maxLabelID).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "photo_id > ? or keyword_id > ?", maxPhotoID, maxKeywordID).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id > ?", maxPhotoID).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Keyword{}, "id > ?", maxKeywordID).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Label{}, "id > ?", maxLabelID).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Photo{}, "id > ?", maxPhotoID).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "id > ?", maxAlbumID).Error)
-		albumList := []string{"april-1990", "california-usa", "california-duplicate-1", "california-duplicate-2"}
-		for _, al := range albumList {
-			require.NoError(t, entity.UnscopedDb().Save(entity.AlbumFixtures.Pointer(al)).Error)
-		}
-		faceList := []string{"actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr"}
-		for _, fl := range faceList {
-			require.NoError(t, entity.UnscopedDb().Save(entity.FaceFixtures.Pointer(fl)).Error)
-		}
-		folderList := []string{"1990/04", "2007/12"}
-		for _, fl := range folderList {
-			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer(fl)).Error)
-		}
 		datePath := fmt.Sprintf("%4d/%2d", time.Now().Year(), time.Now().Month())
 		require.NoError(t, entity.UnscopedDb().Delete(entity.Folder{}, "path = ? or path like ?", datePath, "upload/%").Error)
-		markerList := []string{"1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2"}
-		for _, ml := range markerList {
-			require.NoError(t, entity.UnscopedDb().Save(entity.MarkerFixtures.Pointer(ml)).Error)
-		}
-		entity.FlushKeywordCache()
-		entity.FlushLabelCache()
-		entity.FlushAlbumCache()
 	})
 
 	t.Run("Admin", func(t *testing.T) {

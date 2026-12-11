@@ -61,13 +61,11 @@ func photoLabelBoundFixture(t *testing.T) (entity.Photo, entity.Label) {
 	require.NoError(t, label.Create())
 	link := entity.NewPhotoLabel(photo.ID, label.ID, 40, entity.SrcImage)
 	require.NoError(t, link.Create())
-	var kwId int
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&kwId).Error)
 
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
 	t.Cleanup(func() {
 		entity.WaitForAsyncJobs()
 		entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "photo_id = ?", photo.ID)
-		entity.UnscopedDb().Delete(&entity.Keyword{}, "id > ?", kwId)
 		entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "photo_id = ?", photo.ID)
 		entity.UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", photo.ID)
 		entity.UnscopedDb().Delete(&photo)

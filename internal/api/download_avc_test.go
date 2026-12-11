@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/fs/disk"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -85,29 +86,14 @@ func TestGetDownload_FormatAvc(t *testing.T) {
 		t.Skip("skipping test in short mode.")
 	}
 
-	var maxPhotoID int
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Select("max(id)").Scan(&maxPhotoID).Error)
-	var maxKeywordID int
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&maxKeywordID).Error)
-	var maxLabelID int
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Label{}).Select("max(id)").Scan(&maxLabelID).Error)
-
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Camera{}, "camera_slug = ?", "apple-ipad-mini").Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Camera{}, "camera_slug = ?", "samsung-sm-g973f").Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Lens{}, "lens_slug = ?", "ipad-mini-3mm-f-1-8").Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Cell{}, "id = ?", "s2:4876034f7a4c").Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Place{}, "id = ?", "gb:pGqi5c8xeZ1p").Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Country{}, "id = ?", "gb").Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "photo_id > ? or label_id > ?", maxPhotoID, maxLabelID).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "photo_id > ? or keyword_id > ?", maxPhotoID, maxKeywordID).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id > ?", maxPhotoID).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Keyword{}, "id > ?", maxKeywordID).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Label{}, "id > ?", maxLabelID).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Photo{}, "id > ?", maxPhotoID).Error)
-		entity.FlushKeywordCache()
-		entity.FlushLabelCache()
-	})
+	testentity.CleanupTestRemoveCountries(t, "gb")
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewLabelRecords(t)
+	testentity.CleanupTestRemoveNewPhotoRecords(t)
+	testentity.CleanupTestRemoveCameras(t, "apple-ipad-mini", "samsung-sm-g973f")
+	testentity.CleanupTestRemoveLenses(t, "ipad-mini-3mm-f-1-8")
+	testentity.CleanupTestRemoveCells(t, "Visitor Center")
+	testentity.CleanupTestRemovePlaces(t, "London, England, United Kingdom")
 
 	app, router, conf := NewApiTest()
 	GetDownload(router)

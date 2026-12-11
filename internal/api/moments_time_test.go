@@ -48,7 +48,6 @@ func TestGetMomentsTime(t *testing.T) {
 // TestGetMomentsTime_Access checks that the counts reach only sessions that may see the library,
 // and that a restricted scope must include read access to the calendar.
 func TestGetMomentsTime_Access(t *testing.T) {
-
 	testentity.CleanupTestSaveSessions(t, "visitor")
 	testentity.CleanupTestUsersClearLoginAt(t, 1)
 

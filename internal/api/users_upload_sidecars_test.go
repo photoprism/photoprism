@@ -178,36 +178,15 @@ func TestUploadUserFilesSidecars(t *testing.T) {
 
 // TestProcessUserUploadSidecarPolicy checks staged files before metadata discovery and import.
 func TestProcessUserUploadSidecarPolicy(t *testing.T) {
-	var albumID uint
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Select("max(id)").Scan(&albumID).Error)
+	testentity.CleanupTestRemoveNewAlbumRecords(t)
 	testentity.CleanupTestResetPhotoThumbCounts(t)
 	testentity.CleanupTestRemoveKeywords(t, "purple")
 	testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
-	t.Cleanup(func() {
-		var albums []entity.Album
-		require.NoError(t, entity.UnscopedDb().Find(&albums, "id > ?", albumID).Error)
-		for _, a := range albums {
-			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "album_uid = ?", a.AlbumUID).Error)
-			require.NoError(t, entity.UnscopedDb().Delete(&a).Error)
-		}
-		al := []string{"april-1990", "california-usa", "california-duplicate-1", "california-duplicate-2"}
-		for _, a := range al {
-			require.NoError(t, entity.UnscopedDb().Save(entity.AlbumFixtures.Pointer(a)).Error)
-		}
-		for _, f := range entity.FaceFixtures {
-			require.NoError(t, entity.UnscopedDb().Save(&f).Error)
-		}
-		for _, m := range entity.MarkerFixtures {
-			require.NoError(t, entity.UnscopedDb().Save(&m).Error)
-		}
-		now := time.Now()
-		folderPath := fmt.Sprintf("%4d/%2d", now.Year(), now.Month())
-		require.NoError(t, entity.UnscopedDb().Unscoped().Delete(&entity.Folder{}, "path = ? and root = ?", folderPath, "/").Error)
-		fl := []string{"1990/04", "2007/12"}
-		for _, f := range fl {
-			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer(f)).Error)
-		}
-	})
+	testentity.CleanupTestSaveAlbums(t, "april-1990", "california-usa", "california-duplicate-1", "california-duplicate-2")
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	testentity.CleanupTestSaveFolders(t, "1990/04", "2007/12")
+	testentity.CleanupTestSaveMarkers(t, "1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2")
+	testentity.CleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%4d/%2d", time.Now().Year(), time.Now().Month()))
 	testentity.CleanupTestResetThumbnails(t)
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
