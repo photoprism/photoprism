@@ -27,6 +27,8 @@ type Result struct {
 	Codec        string        `json:"Codec,omitempty"`
 	Mime         string        `json:"Mime,omitempty"`
 	Thumbs       *thumb.Viewer `json:"Thumbs,omitempty"`
+	OriginalName string        `json:"OriginalName,omitempty"`
+	PreviewHash  string        `json:"PreviewHash,omitempty"`
 	DownloadUrl  string        `json:"DownloadUrl,omitempty"`
 }
 

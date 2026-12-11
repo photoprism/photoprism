@@ -5146,11 +5146,17 @@
                 "Mime": {
                     "type": "string"
                 },
+                "OriginalName": {
+                    "type": "string"
+                },
                 "Panorama": {
                     "type": "boolean"
                 },
                 "Playable": {
                     "type": "boolean"
+                },
+                "PreviewHash": {
+                    "type": "string"
                 },
                 "Projection": {
                     "type": "string"
@@ -13878,6 +13884,12 @@
                         "description": "attachment name type (file, share, original)",
                         "in": "query",
                         "name": "name",
+                        "type": "string"
+                    },
+                    {
+                        "description": "set to 1 to request a download name for a non-cropped thumbnail while retaining normal preview cache lookup",
+                        "in": "query",
+                        "name": "filename",
                         "type": "string"
                     }
                 ],

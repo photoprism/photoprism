@@ -24,6 +24,7 @@ Directory Map (src)
 - `src/common/*` — framework-agnostic helpers: `$api` (Axios), `$notify`, `$view`, `$event` (PubSub), i18n (`gettext`), util, fullscreen, map utils, websocket, `sphere.js` (lazy-loaded 360° viewer wrapper)
 - `src/common/export.js` — server-filtered Export capability check and pure file-group/size choices from full picture details.
 - `src/common/export-media.js` — metadata-based AVC choices for videos, animations, and live photos, marked ready when an indexed derivative has a name the server looks up; Insta360 only with such a derivative.
+- `src/common/viewer-share.js` — native share capability checks, JPEG and AVC rendition selection, and file validation for the viewer.
 - `src/common/export-download.js` — immutable selections and the attachment names the server uses (`<stem>.mp4`, `<stem>_<size>.jpg`), API attachment URLs (`/dl?format=avc`, `/t?download=1`), and a cancelable browser handoff queue with Retry.
 - `src/component/photo/export/dialog.vue` — Lightbox stack Export, matched thumbnails, a config refresh before the first handoff and each Retry that holds downloads when it returns the public config, output Retry, closure after browser handoff, and shared dialog focus.
 - `src/common/sort.js` — order strings (`<key>[-asc|-desc]`, parsed like `internal/entity/sortby`), photo, album and label menu options, direction transitions, URL and per-page storage restoration, and API sort parameter normalization.
@@ -84,6 +85,7 @@ Auth, Session, and Config
 - `$session`: `src/common/session.js` — restores and persists namespaced browser session state (`session.token`, `session.id`, user/provider/scope/data), selects `localStorage` vs `sessionStorage` from the namespaced `session` preference flag, resolves `storageNamespace` from the actual client config payload, and provides guards/default routes
 - Browser storage helper: `src/common/storage.js` — applies the `pp:<storageNamespace>:` prefix, supports legacy key migration, and exposes app-local wrappers for `localStorage` and `sessionStorage`
 - `$config`: `src/common/config.js` — reactive view of server config and user settings; sets theme, language, limits; exposes `deny()` for feature flags
+- Client config includes `thumbLimit` for the maximum served thumbnail size and `thumbPrecacheLimit` for the pre-generated size ceiling used by viewer Share. User and share configs supply the configured ceiling. The public bootstrap config omits `thumbPrecacheLimit`, and Share uses a 720 px default when the value is absent.
 - Route guards live in `src/app.js` (router `beforeEach`/`afterEach`) and use `$session` + `$config`
 - `$view`: `src/common/view.js` — manages focus/scroll helpers; use `saveWindowScrollPos()` / `restoreWindowScrollPos()` when navigating so infinite-scroll pages land back where users left them; behavior is covered by `tests/vitest/common/view.test.js`
 - OAuth consent page: `src/page/auth/consent.vue` (route `consent`, `/oauth/consent`) — approve or deny an app's authorization request; connected apps: `src/component/settings/connected-apps.vue` (Settings > Account)

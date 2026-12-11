@@ -11,6 +11,8 @@ import PhotoViewer from "../page-model/photoviewer";
 import ShareDialog from "../page-model/dialog-share";
 import Photo from "../page-model/photo";
 import Places from "../page-model/places";
+import Settings from "../page-model/settings";
+import { expectSharedFile, shareClientScript } from "../page-model/share";
 
 fixture`Test link sharing`.page`${testcafeconfig.url}`;
 
@@ -23,6 +25,7 @@ const photoviewer = new PhotoViewer();
 const sharedialog = new ShareDialog();
 const photo = new Photo();
 const places = new Places();
+const settings = new Settings();
 
 test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view, delete shared albums", async (t) => {
   await page.login("admin", "photoprism");
@@ -212,21 +215,14 @@ test.meta("testID", "sharing-002").meta({ type: "short", mode: "auth" })("Multi-
   await contextmenu.clearSelection();
 });
 
-test.meta("testID", "sharing-003").meta({ type: "short", mode: "auth" })("Common: Lightbox sidebar shows only restricted metadata on share links", async (t) => {
-  await t.useRole(Role.anonymous());
+test.meta("testID", "sharing-003").meta({ type: "short", mode: "auth" }).clientScripts(shareClientScript())("Common: Lightbox sidebar shows only restricted metadata on share links", async (t) => {
+  await t.resizeWindow(1280, 800).useRole(Role.anonymous());
   await t.navigateTo("http://localhost:2343/s/2t6124pb6d/holiday");
   await t.expect(toolbar.toolbarSecondTitle.withText("Holiday").visible).ok();
 
   // The album's fully-populated photo, so every "must not be visible" assertion below has real
   // data to withhold. Anchored by title: editions differ in both UID and photo order.
   await photoviewer.openPhotoViewerByTitle("Albums / 2015");
-  await t.hover(photoviewer.menuButton);
-  await t.expect(Selector(".action-menu--lightbox.v-overlay--active").visible).ok();
-  await t.expect(Selector(".action-menu--lightbox .action-export").visible).notOk();
-  await t.hover(photoviewer.viewer);
-  await t.expect(Selector(".action-menu--lightbox.v-overlay--active").visible).notOk();
-  await triggerExportShortcut();
-  await t.expect(Selector(".p-photo-export-dialog.v-overlay--active").visible).notOk();
   await photoviewer.openSidebar();
 
   // Visitors hold view access on photos and places but not access_library, so the EXIF fields,
@@ -257,5 +253,40 @@ test.meta("testID", "sharing-003").meta({ type: "short", mode: "auth" })("Common
   });
   await t.expect(photoviewer.sidebarAddPrompts.exists).notOk();
 
-  await photoviewer.triggerPhotoViewerAction("close-button");
+  await t.pressKey("esc").expect(photoviewer.viewer.exists).notOk();
+  await photoviewer.openPhotoViewerByTitle("Albums / 2015");
+  await photoviewer.checkPhotoViewerActionAvailability("export", false);
+  await photoviewer.checkPhotoViewerActionAvailability("share", true);
+  await t.hover(photoviewer.viewer).expect(photoviewer.menu.exists).notOk();
+  await triggerExportShortcut();
+  await t.expect(photoviewer.exportDialog.exists).notOk();
+  await photoviewer.triggerPhotoViewerAction("share");
+  await expectSharedFile("albums-002_3_fit_1920.jpg", "image/jpeg");
+  await t.pressKey("esc").expect(photoviewer.viewer.exists).notOk();
+});
+
+test.meta({ mode: "auth", type: "short", testID: "viewer-share-006" }).clientScripts(shareClientScript())("Common: Hide viewer Share on album links when downloads are disabled", async (t) => {
+  const admin = Role(testcafeconfig.url, async (t) => {
+    await page.login("admin", "photoprism");
+    await t.expect(toolbar.viewControl.exists).ok();
+  });
+  await t.resizeWindow(1280, 800).useRole(admin);
+  await menu.openPage("settings");
+  await t.expect(settings.downloadInput.checked).ok();
+  try {
+    await t.click(settings.downloadCheckbox).expect(settings.downloadInput.checked).notOk();
+    await t.expect(settings.changesSaved.visible).ok();
+    await t.useRole(Role.anonymous()).navigateTo("/s/2t6124pb6d/holiday");
+    await t.expect(toolbar.toolbarSecondTitle.withText("Holiday").visible).ok();
+    await photoviewer.openPhotoViewerByTitle("Albums / 2015");
+    await photoviewer.checkPhotoViewerActionAvailability("download", false);
+    await photoviewer.checkPhotoViewerActionAvailability("share", false);
+  } finally {
+    await t.useRole(admin);
+    await menu.openPage("settings");
+    if (!(await settings.downloadInput.checked)) {
+      await t.click(settings.downloadCheckbox).expect(settings.downloadInput.checked).ok();
+      await t.expect(settings.changesSaved.visible).ok();
+    }
+  }
 });

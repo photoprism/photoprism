@@ -29,6 +29,9 @@ import (
 // GeoCols specifies the UserPhotosGeo result column names.
 var GeoCols = SelectString(GeoResult{}, []string{"*"})
 
+// geoViewerCols adds the primary file names needed by the Places viewer.
+var geoViewerCols = GeoCols + ", files.file_name, files.original_name"
+
 // PhotosGeo finds GeoResults based on the search form without checking rights or permissions.
 func PhotosGeo(frm form.SearchPhotosGeo) (results GeoResults, err error) {
 	return UserPhotosGeo(frm, nil)
@@ -36,6 +39,16 @@ func PhotosGeo(frm form.SearchPhotosGeo) (results GeoResults, err error) {
 
 // UserPhotosGeo finds photos based on the search form and user session then returns them as GeoResults.
 func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoResults, err error) {
+	return userPhotosGeo(frm, sess, GeoCols)
+}
+
+// UserPhotosGeoViewer finds geo results and includes the primary file names for the viewer.
+func UserPhotosGeoViewer(frm form.SearchPhotosGeo, sess *entity.Session) (GeoResults, error) {
+	return userPhotosGeo(frm, sess, geoViewerCols)
+}
+
+// userPhotosGeo applies the same filters and session scope to each geo projection.
+func userPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session, cols string) (results GeoResults, err error) {
 	start := time.Now()
 
 	// Parse query string and filter. A search that can match nothing still runs the scope check below.
@@ -128,7 +141,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 	}
 
 	// Specify table names and joins.
-	s := UnscopedDb().Table(entity.Photo{}.TableName()).Select(GeoCols).
+	s := UnscopedDb().Table(entity.Photo{}.TableName()).Select(cols).
 		Joins(`JOIN files ON files.photo_id = photos.id AND files.file_primary = TRUE AND files.media_id IS NOT NULL`).
 		Joins("LEFT JOIN places ON photos.place_id = places.id").
 		Where("photos.deleted_at IS NULL").

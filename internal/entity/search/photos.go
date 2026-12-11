@@ -37,9 +37,11 @@ const (
 // PhotosColsAll contains all supported result column names.
 var PhotosColsAll = SelectString(Photo{}, []string{"*"})
 
-// PhotosColsView contains the result column names necessary for the photo viewer, derived from the
-// GeoResult select tags so the map and the lightbox load the same fields.
-var PhotosColsView = SelectString(Photo{}, SelectCols(GeoResult{}, []string{"*"}))
+// PhotosColsView contains the base geo columns and the file metadata needed by the photo viewer.
+var PhotosColsView = SelectString(Photo{}, append(SelectCols(GeoResult{}, []string{"*"}),
+	"files.file_root", "files.file_type", "files.file_sidecar", "files.file_missing",
+	"files.file_duration", "files.file_frames", "files.file_name", "files.original_name",
+))
 
 // Photos finds PhotoResults based on the search form without checking rights or permissions.
 func Photos(frm form.SearchPhotos) (results PhotoResults, count int, err error) {

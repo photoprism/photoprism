@@ -2,12 +2,14 @@ import { Selector } from "testcafe";
 
 export default class Page {
   constructor() {
+    this.changesSaved = Selector(".p-notify__text").withText("Changes successfully saved");
     this.generalTab = Selector("#tab-settings_general");
     this.languageInput = Selector(".input-language input:not([type='hidden'])");
     this.languageOpenSelection = Selector(".input-language div.v-input__control");
     this.startpageOpenSelection = Selector(".input-startpage div.v-input__control");
     this.uploadCheckbox = Selector(".input-upload div.v-selection-control__input");
     this.downloadCheckbox = Selector(".input-download div.v-selection-control__input");
+    this.downloadInput = this.downloadCheckbox.find('input[type="checkbox"]');
     this.exportCheckbox = Selector(".input-export div.v-selection-control__input");
     this.importCheckbox = Selector(".input-import div.v-selection-control__input");
     this.archiveCheckbox = Selector(".input-archive div.v-selection-control__input");
@@ -21,6 +23,7 @@ export default class Page {
     this.labelsCheckbox = Selector(".input-labels div.v-selection-control__input");
     this.logsCheckbox = Selector(".input-logs div.v-selection-control__input");
     this.shareCheckbox = Selector(".input-share div.v-selection-control__input");
+    this.shareInput = this.shareCheckbox.find('input[type="checkbox"]');
     this.placesCheckbox = Selector(".input-places div.v-selection-control__input");
     this.privateCheckbox = Selector(".input-private div.v-selection-control__input");
     this.peopleCheckbox = Selector(".input-people div.v-selection-control__input");

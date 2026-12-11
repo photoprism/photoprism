@@ -399,6 +399,12 @@ func TestGetThumb_Cover(t *testing.T) {
 					assert.Equal(t, rendered.Body.Bytes(), r.Body.Bytes())
 				}
 				assert.Equal(t, header.CacheControlNoStore, r.Header().Get(header.CacheControl))
+
+				named := request(t, "?filename=1")
+				assert.Equal(t, r.Body.Bytes(), named.Body.Bytes())
+				assert.Contains(t, named.Header().Get("Content-Disposition"), "_cover.webp")
+				assert.Equal(t, header.CacheControlNoStore, named.Header().Get(header.CacheControl))
+
 				_, cached := get.ThumbCache().Get(CacheKey("thumbs", fileHash, string(thumb.Cover)))
 				assert.False(t, cached, "a cover served without its original must not be remembered")
 				missing, err := query.FileByHash(fileHash)
