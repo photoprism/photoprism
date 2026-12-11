@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -266,7 +267,7 @@ func writeDump(cmd *exec.Cmd, backupPath, fileName, password string, force bool,
 
 	published = true
 
-	return rotateDumps(backupPath, retain)
+	return rotateDumps(backupPath, retain, fileName)
 }
 
 // writeDumpTo runs the dump command into an existing pipe or device owned by uid, without following
@@ -384,8 +385,9 @@ func runDump(cmd *exec.Cmd, w io.Writer, password string) error {
 	return nil
 }
 
-// rotateDumps removes the oldest dumps in backupPath until only retain remain, if retain is set.
-func rotateDumps(backupPath string, retain int) error {
+// rotateDumps removes the dumps in backupPath that expiredDumps selects for retain, if retain is positive.
+// The published dump is kept even if a clock step sorts it before older dumps.
+func rotateDumps(backupPath string, retain int, published string) error {
 	if backupPath == "" || retain <= 0 {
 		return nil
 	}
@@ -398,14 +400,24 @@ func rotateDumps(backupPath string, retain int) error {
 
 	if len(files) == 0 {
 		return fmt.Errorf("found no database backup files in %s", backupPath)
-	} else if len(files) <= retain {
+	}
+
+	if published != "" {
+		if published, err = filepath.Abs(published); err != nil {
+			return err
+		}
+	}
+
+	remove := slices.DeleteFunc(expiredDumps(files, retain), func(fileName string) bool { return fileName == published })
+
+	if len(remove) == 0 {
 		return nil
 	}
 
-	log.Infof("backup: retaining %s", english.Plural(retain, "database backup", "database backups"))
+	log.Infof("backup: retaining %s, the newest of each of the last %s, and all of the latest day", english.Plural(retain, "database backup", "database backups"), english.Plural(retain, "day with backups", "days with backups"))
 
-	for i := 0; i < len(files)-retain; i++ {
-		if err = removeDump(files[i]); err != nil {
+	for _, fileName := range remove {
+		if err = removeDump(fileName); err != nil {
 			return err
 		}
 	}

@@ -42,3 +42,64 @@ func globDumps(dir string) (files []string, err error) {
 
 	return files, nil
 }
+
+// dumpDate returns the UTC date of a dump name as YYYY-MM-DD, if the name is a dump with a valid date.
+func dumpDate(baseName string) (string, bool) {
+	if !isDumpName(baseName) {
+		return "", false
+	}
+
+	date := baseName[:len(time.DateOnly)]
+
+	if _, err := time.Parse(time.DateOnly, date); err != nil {
+		return "", false
+	}
+
+	return date, true
+}
+
+// expiredDumps returns the dumps in files, sorted by name as globDumps returns them, that rotation removes:
+// it keeps the retain newest dumps, the newest dump of each of the retain most recent dates with dumps, and
+// all dumps of the latest date. A positive retain is required; a name that is not a valid date is never removed.
+func expiredDumps(files []string, retain int) []string {
+	if len(files) <= 1 || retain <= 0 {
+		return nil
+	}
+
+	// Names start with their date, so scanning backwards finds the newest dump of each date first.
+	latest := ""
+	newest := make(map[string]string, min(retain, len(files)))
+
+	for i := len(files) - 1; i >= 0; i-- {
+		date, ok := dumpDate(filepath.Base(files[i]))
+
+		if !ok {
+			continue
+		} else if latest == "" {
+			latest = date
+		}
+
+		if _, found := newest[date]; !found {
+			if len(newest) == retain {
+				break
+			}
+
+			newest[date] = files[i]
+		}
+	}
+
+	var expired []string
+
+	// The retain newest dumps are kept by count, so only the names before them can expire.
+	for _, fileName := range files[:max(len(files)-retain, 0)] {
+		date, ok := dumpDate(filepath.Base(fileName))
+
+		if !ok || date == latest || newest[date] == fileName {
+			continue
+		}
+
+		expired = append(expired, fileName)
+	}
+
+	return expired
+}

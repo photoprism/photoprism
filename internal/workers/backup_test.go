@@ -267,6 +267,18 @@ func TestBackup_StartScheduled(t *testing.T) {
 
 		assert.Equal(t, []string{"backup: database step error (database)", "backup: database backup failed"}, errorMessages(hook))
 	})
+	t.Run("PassesConfiguredRetention", func(t *testing.T) {
+		w, calls, _ := newStubBackup(t, nil, nil)
+		retain := opt.BackupRetain
+		t.Cleanup(func() { opt.BackupRetain = retain })
+		opt.BackupDatabase = true
+		opt.BackupRetain = 5
+
+		w.StartScheduled()
+
+		require.NotEmpty(t, *calls)
+		assert.Equal(t, 5, (*calls)[0].retain)
+	})
 	t.Run("PanicLogged", func(t *testing.T) {
 		w, _, hook := newStubBackup(t, nil, nil)
 		opt.BackupDatabase = true
