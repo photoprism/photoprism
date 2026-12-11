@@ -100,3 +100,21 @@ func TestAbsPathArg(t *testing.T) {
 		assert.Equal(t, filepath.Dir(dir), absPathArg(".."))
 	})
 }
+
+func TestRejectEmptyFlags(t *testing.T) {
+	t.Run("Unset", func(t *testing.T) {
+		assert.NoError(t, rejectEmptyFlags(newCommandContext(t, BackupCommand), "database-path", "albums-path"))
+	})
+	t.Run("NotEmpty", func(t *testing.T) {
+		assert.NoError(t, rejectEmptyFlags(newCommandContext(t, BackupCommand, "--database-path", t.TempDir()), "database-path"))
+	})
+	t.Run("Empty", func(t *testing.T) {
+		err := rejectEmptyFlags(newCommandContext(t, BackupCommand, "--albums-path="), "database-path", "albums-path")
+
+		assertExitCode(t, err, 2)
+		assert.Contains(t, err.Error(), "--albums-path must not be empty")
+	})
+	t.Run("NotListed", func(t *testing.T) {
+		assert.NoError(t, rejectEmptyFlags(newCommandContext(t, BackupCommand, "--albums-path="), "database-path"))
+	})
+}

@@ -206,6 +206,13 @@ func TestDatabaseBackupCommand(t *testing.T) {
 		require.NoError(t, err)
 		assertDumpCreated(t, dir)
 	})
+	t.Run("PathNotWritable", func(t *testing.T) {
+		_, err := RunWithTestContext(DatabaseBackupCommand, []string{"backup", "--path", notWritablePath(t)})
+
+		require.Error(t, err)
+		assert.Equal(t, 1, ExitCode(err))
+		assert.Contains(t, err.Error(), "failed to create backup path")
+	})
 	t.Run("PathAlias", func(t *testing.T) {
 		dir := t.TempDir()
 

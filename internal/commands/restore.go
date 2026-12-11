@@ -68,6 +68,10 @@ var restoreFlags = []cli.Flag{
 
 // restoreAction restores a database backup.
 func restoreAction(ctx *cli.Context) error {
+	if err := rejectEmptyFlags(ctx, "database-path", "albums-path"); err != nil {
+		return err
+	}
+
 	// Use command argument as backup file name.
 	databaseFile := ctx.Args().First()
 	databasePath := absPathArg(ctx.String("database-path"))
