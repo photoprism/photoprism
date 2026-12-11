@@ -27,6 +27,9 @@ var Static = func(conf *config.Config) gin.HandlerFunc {
 				c.Header(header.AccessControlAllowHeaders, conf.CORSHeaders())
 				c.Header(header.AccessControlAllowMethods, conf.CORSMethods())
 				c.Header(header.AccessControlMaxAge, header.DefaultAccessControlMaxAge)
+			} else if expose := conf.CORSExpose(); origin != "" && expose != "" {
+				// Allow scripts on the configured origin to read the configured response headers.
+				c.Header(header.AccessControlExposeHeaders, expose)
 			}
 		}
 	}

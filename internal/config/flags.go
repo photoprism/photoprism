@@ -760,9 +760,15 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.StringFlag{
 			Name:    "cors-headers",
-			Usage:   "one or more `HEADERS` that browsers should see when performing a cross-origin request",
+			Usage:   "request `HEADERS` that cross-origin requests may send, e.g. Authorization, Content-Type and X-Auth-Token for API clients",
 			EnvVars: EnvVars("CORS_HEADERS"),
 			Value:   header.DefaultAccessControlAllowHeaders,
+		}}, {
+		Flag: &cli.StringFlag{
+			Name:    "cors-expose",
+			Usage:   "response `HEADERS` that scripts on the allowed origin may read",
+			EnvVars: EnvVars("CORS_EXPOSE"),
+			Value:   header.DefaultAccessControlExposeHeaders,
 		}}, {
 		Flag: &cli.StringFlag{
 			Name:    "cors-methods",
