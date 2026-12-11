@@ -10,8 +10,8 @@ import (
 const (
 	// DefaultBackupSchedule defines the default cron schedule for backups.
 	DefaultBackupSchedule = "daily"
-	// DefaultBackupRetain keeps the 3 newest database backups, the newest of each of the last 3 days with backups, and all of the latest day.
-	DefaultBackupRetain = 3
+	// DefaultBackupRetain keeps the 7 newest database backups, the newest of each of the last 7 days with backups, and all of the latest day.
+	DefaultBackupRetain = 7
 )
 
 // DisableBackups checks if database and album backups as well as YAML sidecar files should not be created.

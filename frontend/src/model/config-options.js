@@ -15,7 +15,7 @@ export class ConfigOptions extends Model {
       BackupAlbums: true,
       BackupDatabase: true,
       BackupSchedule: "",
-      BackupRetain: 3,
+      BackupRetain: 7,
       SidecarYaml: true,
       DisableRestart: true,
       DisableWebDAV: $config.values.disable.webdav,
