@@ -14,7 +14,8 @@ import (
 const databaseBackupDescription = `A custom filename for the backup (or - to send the backup to stdout) can optionally be passed as argument.
 If nothing else is specified, the backup is saved in the database backup path with the date and time (UTC) as filename.
 A relative filename is saved in the path specified with --path, if any, and older backups are only removed
-according to --retain when no filename is passed.
+according to --retain when no filename is passed. Backups of earlier days are then compressed as .sql.gz files.
+A filename that is passed is written uncompressed, whatever its extension.
 When using Docker, please run the docker command with the -T flag to prevent log messages from being sent to stdout.
 
 Backups to stdout (-) bypass the insufficient storage check, so dumps can be streamed even when the local storage is full.
@@ -34,7 +35,7 @@ var DatabaseBackupCommand = &cli.Command{
 		&cli.IntFlag{
 			Name:        "retain",
 			Aliases:     []string{"r"},
-			Usage:       "keeps the `NUMBER` newest database backups, the newest of each of the last NUMBER days with backups, and all of the latest day (-1 to keep all)",
+			Usage:       "keeps the `NUMBER` newest database backups, the newest of each of the last NUMBER days with backups, and all of the latest day, compressing backups of earlier days (-1 keeps all, 0 changes none)",
 			DefaultText: "global value",
 		},
 	}, databasePathFlags()...),

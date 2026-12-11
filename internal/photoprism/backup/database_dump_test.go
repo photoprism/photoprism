@@ -1,6 +1,9 @@
 package backup
 
 import (
+	"bufio"
+	"bytes"
+	"compress/gzip"
 	"errors"
 	"io"
 	"os"
@@ -73,7 +76,7 @@ func TestWriteDump(t *testing.T) {
 		cmd := exec.Command("sh", "-c", "printf 'complete dump'")
 
 		require.NoError(t, writeDump(cmd, dir, filepath.Join(dir, "2026-12-10_020000.sql"), "", false, 2))
-		assert.Equal(t, []string{"2026-12-10_020000.sql", "2026-12-10_030000.sql", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-12-10_020000.sql", "2026-12-10_030000.sql.gz", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
 	})
 	t.Run("KeepsPublishedDumpInGlobPath", func(t *testing.T) {
 		dir := filepath.Join(t.TempDir(), "backup[1]")
@@ -84,7 +87,7 @@ func TestWriteDump(t *testing.T) {
 		cmd := exec.Command("sh", "-c", "printf 'complete dump'")
 
 		require.NoError(t, writeDump(cmd, dir, filepath.Join(dir, "2026-12-10_020000.sql"), "", false, 2))
-		assert.Equal(t, []string{"2026-12-10_020000.sql", "2026-12-10_030000.sql", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-12-10_020000.sql", "2026-12-10_030000.sql.gz", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
 	})
 	t.Run("SuccessReplacesAndRotates", func(t *testing.T) {
 		dir := seedDumps(t, "2026-09-23.sql", "2026-09-24.sql", "2026-09-25.sql")
@@ -101,7 +104,7 @@ func TestWriteDump(t *testing.T) {
 		info, statErr := os.Stat(fileName)
 		require.NoError(t, statErr)
 		assert.Equal(t, fs.ModeBackupFile, info.Mode().Perm())
-		assert.Equal(t, []string{"2026-09-24.sql", "2026-09-25.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-09-24.sql.gz", "2026-09-25.sql"}, dirNames(t, dir))
 	})
 	t.Run("NewFile", func(t *testing.T) {
 		dir := seedDumps(t)
@@ -472,7 +475,11 @@ func TestIsDumpName(t *testing.T) {
 	assert.False(t, isDumpName("2026-09-25_1200.sql"))
 	assert.False(t, isDumpName("2026-09-25-120000.sql"))
 	assert.False(t, isDumpName("manual.sql"))
-	assert.False(t, isDumpName("2026-09-25.sql.gz"))
+	assert.True(t, isDumpName("2026-09-25.sql.gz"))
+	assert.True(t, isDumpName("2026-09-25_235959.sql.gz"))
+	assert.False(t, isDumpName("2026-09-25.gz"))
+	assert.False(t, isDumpName("2026-09-25.sql.gz.gz"))
+	assert.False(t, isDumpName(".2026-09-25_120000.sql.gz.abcd1234.tmp.gz"))
 }
 
 func TestRemoveStaleStages(t *testing.T) {
@@ -489,6 +496,20 @@ func TestRemoveStaleStages(t *testing.T) {
 		removeStaleStages(dir, 24*time.Hour)
 
 		assert.Equal(t, []string{fresh, other, dump}, dirNames(t, dir))
+	})
+	t.Run("CompressedNames", func(t *testing.T) {
+		stale, fresh := ".2026-12-08_120000.sql.gz.abcd1234.tmp.gz", ".2026-12-08.sql.gz.efgh5678.tmp.gz"
+		dump := "2026-12-08_120000.sql.gz"
+		dir := seedDumps(t, stale, fresh, dump)
+		now := time.Now()
+
+		for name, age := range map[string]time.Duration{stale: 25 * time.Hour, fresh: 23 * time.Hour, dump: 48 * time.Hour} {
+			require.NoError(t, os.Chtimes(filepath.Join(dir, name), now.Add(-age), now.Add(-age)))
+		}
+
+		removeStaleStages(dir, 24*time.Hour)
+
+		assert.Equal(t, []string{fresh, dump}, dirNames(t, dir))
 	})
 	t.Run("TimestampedNames", func(t *testing.T) {
 		stale, fresh := ".2026-12-09_120000.sql.abcd1234.tmp.sql", ".2026-12-09_180000.sql.efgh5678.tmp.sql"
@@ -740,6 +761,18 @@ func TestRemoveDump(t *testing.T) {
 	t.Run("AlreadyRemoved", func(t *testing.T) {
 		assert.NoError(t, removeDump(filepath.Join(t.TempDir(), "2026-12-09_120000.sql")))
 	})
+	t.Run("BothForms", func(t *testing.T) {
+		dir := seedDumps(t, "2026-12-09_120000.sql", "2026-12-09_120000.sql.gz", "2026-12-09_180000.sql")
+
+		require.NoError(t, removeDump(filepath.Join(dir, "2026-12-09_120000.sql")))
+		assert.Equal(t, []string{"2026-12-09_180000.sql"}, dirNames(t, dir))
+	})
+	t.Run("Compressed", func(t *testing.T) {
+		dir := seedDumps(t, "2026-12-09_120000.sql.gz")
+
+		require.NoError(t, removeDump(filepath.Join(dir, "2026-12-09_120000.sql.gz")))
+		assert.Empty(t, dirNames(t, dir))
+	})
 	t.Run("Error", func(t *testing.T) {
 		dir := seedDumps(t)
 		name := filepath.Join(dir, "2026-12-09_120000.sql")
@@ -775,13 +808,36 @@ func TestRotateDumps(t *testing.T) {
 		dir := seedDumps(t, "2026-12-08.sql", "2026-12-09.sql", "2026-12-09_120000.sql", "2026-12-09_180000.sql", "2026-12-10_120000.sql", ".2026-12-07_120000.sql.abcd1234.tmp.sql")
 
 		require.NoError(t, rotateDumps(dir, 3, ""))
-		assert.Equal(t, []string{".2026-12-07_120000.sql.abcd1234.tmp.sql", "2026-12-08.sql", "2026-12-09_120000.sql", "2026-12-09_180000.sql", "2026-12-10_120000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{".2026-12-07_120000.sql.abcd1234.tmp.sql", "2026-12-08.sql.gz", "2026-12-09_120000.sql.gz", "2026-12-09_180000.sql.gz", "2026-12-10_120000.sql"}, dirNames(t, dir))
 	})
 	t.Run("OlderTimestampedName", func(t *testing.T) {
 		dir := seedDumps(t, "2026-12-08_120000.sql", "2026-12-09.sql", "2026-12-10_120000.sql")
 
 		require.NoError(t, rotateDumps(dir, 2, ""))
-		assert.Equal(t, []string{"2026-12-09.sql", "2026-12-10_120000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-12-09.sql.gz", "2026-12-10_120000.sql"}, dirNames(t, dir))
+	})
+	t.Run("OlderCompressedNamesRotate", func(t *testing.T) {
+		// A compressed name counts as a dump, also one that was not written by PhotoPrism.
+		dir := seedDumps(t, "2026-09-01_120000.sql.gz", "2026-09-02.sql.gz", "2026-12-09_120000.sql", "2026-12-10_120000.sql")
+
+		require.NoError(t, rotateDumps(dir, 2, ""))
+		assert.Equal(t, []string{"2026-12-09_120000.sql.gz", "2026-12-10_120000.sql"}, dirNames(t, dir))
+	})
+	t.Run("KeepsPublishedStem", func(t *testing.T) {
+		dir := seedDumps(t, "2026-12-08_120000.sql", "2026-12-08_120000.sql.gz", "2026-12-09_120000.sql", "2026-12-10_120000.sql")
+
+		require.NoError(t, rotateDumps(dir, 1, filepath.Join(dir, "2026-12-08_120000.sql.gz")))
+		assert.Equal(t, []string{"2026-12-08_120000.sql", "2026-12-08_120000.sql.gz", "2026-12-10_120000.sql"}, dirNames(t, dir))
+	})
+	t.Run("CompressedCountsOnce", func(t *testing.T) {
+		dir := seedDumps(t, "2026-12-07_120000.sql.gz", "2026-12-08_120000.sql", "2026-12-08_120000.sql.gz", "2026-12-09_120000.sql", "2026-12-10_120000.sql")
+
+		// The seeded .gz is not valid gzip, so the plain file is compressed again and replaces it.
+		require.NoError(t, rotateDumps(dir, 3, ""))
+		assert.Equal(t, []string{"2026-12-08_120000.sql.gz", "2026-12-09_120000.sql.gz", "2026-12-10_120000.sql"}, dirNames(t, dir))
+
+		require.NoError(t, rotateDumps(dir, 2, ""))
+		assert.Equal(t, []string{"2026-12-09_120000.sql.gz", "2026-12-10_120000.sql"}, dirNames(t, dir))
 	})
 	t.Run("LatestDayKeepsAll", func(t *testing.T) {
 		dir := seedDumps(t, "2026-12-08_120000.sql", "2026-12-09_120000.sql", "2026-12-09_180000.sql")
@@ -794,37 +850,38 @@ func TestRotateDumps(t *testing.T) {
 		hook := captureLog(t)
 
 		require.NoError(t, rotateDumps(dir, 2, ""))
-		assert.Equal(t, []string{"2026-09-10_080000.sql", "2026-09-30_110000.sql", "2026-09-30_115000.sql", "manual.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-09-10_080000.sql.gz", "2026-09-30_110000.sql", "2026-09-30_115000.sql", "manual.sql"}, dirNames(t, dir))
 		assert.Contains(t, logMessages(hook), "backup: retaining 2 database backups, the newest of each of the last 2 days with backups, and all of the latest day")
 	})
 	t.Run("LongPause", func(t *testing.T) {
 		dir := seedDumps(t, "2025-01-01_120000.sql", "2025-06-01_120000.sql")
 
 		require.NoError(t, rotateDumps(dir, 3, ""))
-		assert.Equal(t, []string{"2025-01-01_120000.sql", "2025-06-01_120000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2025-01-01_120000.sql.gz", "2025-06-01_120000.sql"}, dirNames(t, dir))
 	})
 	t.Run("KeepsPublished", func(t *testing.T) {
 		// A clock that stepped back wrote the new dump under an earlier day that is thinned otherwise.
 		dir := seedDumps(t, "2026-12-10_020000.sql", "2026-12-10_030000.sql", "2026-12-11_030000.sql", "2026-12-11_040000.sql")
 
 		require.NoError(t, rotateDumps(dir, 2, filepath.Join(dir, "2026-12-10_020000.sql")))
-		assert.Equal(t, []string{"2026-12-10_020000.sql", "2026-12-10_030000.sql", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-12-10_020000.sql", "2026-12-10_030000.sql.gz", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
 
 		require.NoError(t, rotateDumps(dir, 2, ""))
-		assert.Equal(t, []string{"2026-12-10_030000.sql", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-12-10_030000.sql.gz", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
 	})
 	t.Run("KeepsPublishedRelativeName", func(t *testing.T) {
 		dir := seedDumps(t, "2026-12-10_020000.sql", "2026-12-10_030000.sql", "2026-12-11_030000.sql", "2026-12-11_040000.sql")
 		t.Chdir(dir)
 
 		require.NoError(t, rotateDumps(dir, 2, "./2026-12-10_020000.sql"))
-		assert.Equal(t, []string{"2026-12-10_020000.sql", "2026-12-10_030000.sql", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-12-10_020000.sql", "2026-12-10_030000.sql.gz", "2026-12-11_030000.sql", "2026-12-11_040000.sql"}, dirNames(t, dir))
 	})
 	t.Run("KeepAll", func(t *testing.T) {
 		dir := seedDumps(t, "2026-09-24.sql", "2026-09-25.sql")
 
+		// Keeping all still compresses the dumps of older dates.
 		require.NoError(t, rotateDumps(dir, -1, ""))
-		assert.Equal(t, []string{"2026-09-24.sql", "2026-09-25.sql"}, dirNames(t, dir))
+		assert.Equal(t, []string{"2026-09-24.sql.gz", "2026-09-25.sql"}, dirNames(t, dir))
 	})
 	t.Run("NoDumps", func(t *testing.T) {
 		dir := seedDumps(t, ".2026-09-25.sql.abcd1234.tmp.sql")
@@ -878,6 +935,24 @@ func TestRestoreDatabase_Latest(t *testing.T) {
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "failed to open 2026-12-09_180000.sql")
 	})
+	t.Run("Compressed", func(t *testing.T) {
+		dir := seedDumps(t, "2026-12-08_180000.sql")
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "2026-12-09_120000.sql.gz"), nil, fs.ModeBackupFile))
+
+		err := RestoreDatabase(dir, "", false, false)
+
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "failed to open 2026-12-09_120000.sql.gz")
+	})
+	t.Run("PlainPreferred", func(t *testing.T) {
+		dir := seedDumps(t, "2026-12-09_120000.sql.gz")
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "2026-12-09_120000.sql"), nil, fs.ModeBackupFile))
+
+		err := RestoreDatabase(dir, "", false, false)
+
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "failed to open 2026-12-09_120000.sql,")
+	})
 	t.Run("DatedNameAfterTimestamped", func(t *testing.T) {
 		dir := seedDumps(t, "2026-12-08_180000.sql")
 		require.NoError(t, os.WriteFile(filepath.Join(dir, "2026-12-09.sql"), nil, fs.ModeBackupFile))
@@ -912,6 +987,69 @@ func TestRestoreDatabase_Input(t *testing.T) {
 		require.NoError(t, os.WriteFile(filepath.Join(dir, "2026-10-08.sql"), nil, fs.ModeBackupFile))
 
 		err := RestoreDatabase(dir, "2026-10-08.sql", false, true)
+
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "is empty")
+		assert.Equal(t, before, photoCount(t))
+	})
+	t.Run("EmptyGzip", func(t *testing.T) {
+		dir := t.TempDir()
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "2026-10-08.sql.gz"), gzipBytes(t, nil), fs.ModeBackupFile))
+
+		err := RestoreDatabase(dir, "2026-10-08.sql.gz", false, true)
+
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "is empty")
+		assert.Equal(t, before, photoCount(t))
+	})
+	t.Run("TruncatedGzip", func(t *testing.T) {
+		dir := t.TempDir()
+		data := gzipBytes(t, []byte(strings.Repeat("DROP TABLE IF EXISTS photos;\n", 1000)))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "2026-10-08.sql.gz"), data[:len(data)/2], fs.ModeBackupFile))
+
+		err := RestoreDatabase(dir, "2026-10-08.sql.gz", false, true)
+
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "failed to read 2026-10-08.sql.gz")
+		assert.Equal(t, before, photoCount(t))
+	})
+	t.Run("CorruptGzip", func(t *testing.T) {
+		dir := t.TempDir()
+		data := gzipBytes(t, []byte("DROP TABLE IF EXISTS photos;\n"))
+		data[len(data)-5] ^= 0xff // Corrupts the checksum in the trailer.
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "2026-10-08.sql.gz"), data, fs.ModeBackupFile))
+
+		err := RestoreDatabase(dir, "2026-10-08.sql.gz", false, true)
+
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "failed to read 2026-10-08.sql.gz")
+		assert.Equal(t, before, photoCount(t))
+	})
+	t.Run("TrailingZerosGzip", func(t *testing.T) {
+		dir := t.TempDir()
+		data := append(gzipBytes(t, []byte("DROP TABLE IF EXISTS photos;\n")), make([]byte, 64)...)
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "2026-10-08.sql.gz"), data, fs.ModeBackupFile))
+
+		err := RestoreDatabase(dir, "2026-10-08.sql.gz", false, true)
+
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "failed to read 2026-10-08.sql.gz")
+		assert.Equal(t, before, photoCount(t))
+	})
+	t.Run("EmptyGzipStdin", func(t *testing.T) {
+		name := filepath.Join(t.TempDir(), "stdin.gz")
+		require.NoError(t, os.WriteFile(name, gzipBytes(t, nil), fs.ModeBackupFile))
+		stdin, err := os.Open(name) //nolint:gosec // G304: test-owned path
+		require.NoError(t, err)
+
+		orig := os.Stdin
+		os.Stdin = stdin
+		t.Cleanup(func() {
+			os.Stdin = orig
+			_ = stdin.Close()
+		})
+
+		err = RestoreDatabase("", "", true, true)
 
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "is empty")
@@ -965,5 +1103,104 @@ func TestRestoreDatabase_Input(t *testing.T) {
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "is empty")
 		assert.Equal(t, before, photoCount(t))
+	})
+}
+
+// gzipBytes returns data compressed with gzip.
+func gzipBytes(t *testing.T, data []byte) []byte {
+	t.Helper()
+
+	var buf bytes.Buffer
+
+	gz := gzip.NewWriter(&buf)
+	_, err := gz.Write(data)
+	require.NoError(t, err)
+	require.NoError(t, gz.Close())
+
+	return buf.Bytes()
+}
+
+func TestVerifyGzip(t *testing.T) {
+	data := gzipBytes(t, []byte("SELECT 1;\n"))
+
+	t.Run("Complete", func(t *testing.T) {
+		assert.NoError(t, verifyGzip(bytes.NewReader(data)))
+	})
+	t.Run("Multistream", func(t *testing.T) {
+		assert.NoError(t, verifyGzip(bytes.NewReader(append(append([]byte{}, data...), data...))))
+	})
+	t.Run("Truncated", func(t *testing.T) {
+		assert.Error(t, verifyGzip(bytes.NewReader(data[:len(data)-4])))
+	})
+	t.Run("Checksum", func(t *testing.T) {
+		corrupt := append([]byte{}, data...)
+		corrupt[len(corrupt)-8] ^= 0xff
+		assert.ErrorIs(t, verifyGzip(bytes.NewReader(corrupt)), gzip.ErrChecksum)
+	})
+	t.Run("NotGzip", func(t *testing.T) {
+		assert.Error(t, verifyGzip(strings.NewReader("SELECT 1;\n")))
+	})
+	t.Run("TrailingZeros", func(t *testing.T) {
+		assert.Error(t, verifyGzip(bytes.NewReader(append(append([]byte{}, data...), make([]byte, 64)...))))
+	})
+	t.Run("MemberBoundaryCut", func(t *testing.T) {
+		// A two-member file cut after the first member is byte-identical to a complete one-member file, so it
+		// verifies: each checksum covers its own member. This documents the limit rather than pinning code.
+		twoMembers := append(append([]byte{}, data...), gzipBytes(t, []byte("SELECT 2;\n"))...)
+		assert.NoError(t, verifyGzip(bytes.NewReader(twoMembers[:len(data)])))
+	})
+}
+
+func TestVerifyGzipFile(t *testing.T) {
+	dir := t.TempDir()
+	data := gzipBytes(t, []byte("SELECT 1;\n"))
+
+	t.Run("RewindsRegularFile", func(t *testing.T) {
+		name := filepath.Join(dir, "complete.sql.gz")
+		require.NoError(t, os.WriteFile(name, data, fs.ModeBackupFile))
+		f, err := os.Open(name) //nolint:gosec // G304: test-owned path
+		require.NoError(t, err)
+		defer f.Close()
+		// A small buffer leaves most of the file unread by Peek, so the rewind is what makes it readable.
+		input := bufio.NewReaderSize(f, 16)
+		_, err = input.Peek(2)
+		require.NoError(t, err)
+
+		require.NoError(t, verifyGzipFile(f, input))
+		rest, err := io.ReadAll(input)
+		require.NoError(t, err)
+		assert.Equal(t, data, rest)
+	})
+	t.Run("ReadsVerifiedLength", func(t *testing.T) {
+		name := filepath.Join(dir, "growing.sql.gz")
+		require.NoError(t, os.WriteFile(name, data, fs.ModeBackupFile))
+		f, err := os.OpenFile(name, os.O_RDWR, 0) //nolint:gosec // G304: test-owned path
+		require.NoError(t, err)
+		defer f.Close()
+		input := bufio.NewReaderSize(f, 16)
+
+		require.NoError(t, verifyGzipFile(f, input))
+		_, err = f.WriteAt([]byte("appended"), int64(len(data)))
+		require.NoError(t, err)
+		rest, err := io.ReadAll(input)
+		require.NoError(t, err)
+		assert.Equal(t, data, rest)
+	})
+	t.Run("Truncated", func(t *testing.T) {
+		name := filepath.Join(dir, "truncated.sql.gz")
+		require.NoError(t, os.WriteFile(name, data[:len(data)/2], fs.ModeBackupFile))
+		f, err := os.Open(name) //nolint:gosec // G304: test-owned path
+		require.NoError(t, err)
+		defer f.Close()
+
+		assert.Error(t, verifyGzipFile(f, bufio.NewReader(f)))
+	})
+	t.Run("Pipe", func(t *testing.T) {
+		r, w, err := os.Pipe()
+		require.NoError(t, err)
+		defer r.Close()
+		require.NoError(t, w.Close())
+
+		assert.NoError(t, verifyGzipFile(r, bufio.NewReader(r)))
 	})
 }

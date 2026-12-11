@@ -1,6 +1,6 @@
 PhotoPrism — Frontend CODEMAP
 
-**Last Updated:** December 10, 2026
+**Last Updated:** December 11, 2026
 
 Purpose
 - Help agents and contributors navigate the Vue 3 + Vuetify 4 app quickly and make safe changes.
@@ -56,6 +56,7 @@ Runtime & Plugins
   - **Counter fields:** with the project default `hideDetails: "auto"`, Vuetify 4 renders a field's counter row only while the field has focus or shows messages, so fields with `counter` set `:hide-details="false"` to keep the row reserved as in Vuetify 3.
   - **Raw component markup:** tables built from raw `v-table` classes add `v-table--gridlines-horizontal`, which the component sets by default and which Vuetify 4 needs for row borders.
   - **Overlay scroll variables:** `src/css/app.css` registers `--v-body-scroll-x` and `--v-body-scroll-y` as non-inherited with `@property`, because Vuetify 4 sets them on the root and then reads a computed style, which otherwise restyles the whole page when a dialog opens. A `sticky` `v-navigation-drawer` reads them from a descendant; using one requires dropping the registration.
+  - **Hover menus:** Vuetify 4.4 leaves the content of a menu that opens on hover interactive while it closes, so a pointer resting over it opens it again, e.g. after an entry was chosen with the keyboard. The hover menus (`component/sort/menu.vue`, `action/menu.vue`, `lightbox/menu.vue`, `auth/menu.vue`) watch their open state and call `inertWhenClosed` from `src/common/menu.js`; a new hover menu needs the same watcher and a `ref="menu"` on its `v-menu`.
   - **Known caveat at 4.2.2:** Vuetify upstream issue #22828 — `v-select`'s `@blur` fires when the menu opens. PhotoPrism is not affected because we only bind `@blur` on `v-text-field`, `v-textarea`, and `v-combobox`; if you ever attach `@blur` to a `v-select`, expect spurious calls until that upstream bug is fixed.
 - Router: Vue Router 4, history base at `$config.frontendUri` (default `/library` for CE/Plus/Pro and `/portal` for Portal)
 - I18n: `vue3-gettext` via `common/gettext.js`; canonical extraction via root `make gettext-extract` (scans `frontend/src` plus available overlays in `plus/frontend`, `pro/frontend`, and `portal/frontend`), compile with `npm run gettext-compile`

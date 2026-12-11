@@ -32,6 +32,17 @@ describe("sort menu", () => {
     await wrapper.vm.$nextTick();
     expect(menu.props("openOnHover")).toBe(true);
   });
+  it("makes the content of the closed hover menu inert", async () => {
+    const wrapper = mountMenu({}, reactive({ enabled: true }));
+    wrapper.vm.open = true;
+    await flushPromises();
+    const content = wrapper.vm.$refs.menu.contentEl;
+    expect(content).toBeInstanceOf(HTMLElement);
+    expect(content.inert).not.toBe(true);
+    wrapper.vm.open = false;
+    await flushPromises();
+    expect(content.inert).toBe(true);
+  });
   it("uses shared compact action menu styles and a single native tooltip", async () => {
     const wrapper = mountMenu({ listClass: "album-overlay-menu" });
     expect(wrapper.get(".action-sort").attributes("title")).toBe("Sort Order: Newest ↓");

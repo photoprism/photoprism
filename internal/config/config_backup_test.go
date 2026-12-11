@@ -39,6 +39,7 @@ func TestConfig_BackupSchedule(t *testing.T) {
 
 func TestConfig_BackupRetain(t *testing.T) {
 	c := NewConfig(CliTestContext())
+	assert.Equal(t, 7, DefaultBackupRetain)
 	assert.Equal(t, DefaultBackupRetain, c.BackupRetain())
 	retain := c.options.BackupRetain
 	c.options.BackupRetain = -3

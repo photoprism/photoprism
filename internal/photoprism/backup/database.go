@@ -3,6 +3,7 @@ package backup
 import (
 	"bufio"
 	"bytes"
+	"compress/gzip"
 	"context"
 	"errors"
 	"fmt"
@@ -324,7 +325,8 @@ func removeStaleStages(dir string, maxAge time.Duration) {
 	var files []string
 
 	for _, pattern := range sqlBackupFilePatterns {
-		found, err := globIn(dir, "."+pattern+".*"+fs.ExtTmp+".sql")
+		// A staged name ends with the extension of the name it is published under, .sql or .gz.
+		found, err := globIn(dir, "."+pattern+".*"+fs.ExtTmp+filepath.Ext(pattern))
 
 		if err != nil {
 			return
@@ -383,10 +385,11 @@ func runDump(cmd *exec.Cmd, w io.Writer, password string) error {
 	return nil
 }
 
-// rotateDumps removes the dumps in backupPath that expiredDumps selects for retain, if retain is positive.
-// The published dump is kept even if a clock step sorts it before older dumps.
+// rotateDumps removes the dumps in backupPath that expiredDumps selects for a positive retain, keeps all for a
+// negative one, and then compresses the kept dumps of older dates; retain 0 rotates nothing. The published
+// dump is kept and stays plain, even if a clock step sorts it before older dumps.
 func rotateDumps(backupPath string, retain int, published string) error {
-	if backupPath == "" || retain <= 0 {
+	if backupPath == "" || retain == 0 {
 		return nil
 	}
 
@@ -406,32 +409,36 @@ func rotateDumps(backupPath string, retain int, published string) error {
 		}
 	}
 
-	remove := slices.DeleteFunc(expiredDumps(files, retain), func(fileName string) bool { return fileName == published })
+	remove := slices.DeleteFunc(expiredDumps(files, retain), func(fileName string) bool { return dumpStem(fileName) == dumpStem(published) })
 
-	if len(remove) == 0 {
-		return nil
-	}
+	if len(remove) > 0 {
+		log.Infof("backup: retaining %s, the newest of each of the last %s, and all of the latest day", english.Plural(retain, "database backup", "database backups"), english.Plural(retain, "day with backups", "days with backups"))
 
-	log.Infof("backup: retaining %s, the newest of each of the last %s, and all of the latest day", english.Plural(retain, "database backup", "database backups"), english.Plural(retain, "day with backups", "days with backups"))
-
-	for _, fileName := range remove {
-		if err = removeDump(fileName); err != nil {
-			return err
+		for _, fileName := range remove {
+			if err = removeDump(fileName); err != nil {
+				return err
+			}
 		}
 	}
+
+	compressDumps(backupPath, slices.DeleteFunc(files, func(fileName string) bool { return slices.Contains(remove, fileName) }), published)
 
 	return nil
 }
 
-// removeDump removes a rotated dump; a dump that another run has already removed is not an error.
+// removeDump removes a rotated dump, plain and compressed; a dump that another run has already removed is not an error.
 func removeDump(fileName string) error {
-	if err := os.Remove(fileName); errors.Is(err, os.ErrNotExist) {
-		return nil
-	} else if err != nil {
-		return err
-	}
+	stem := dumpStem(fileName)
 
-	log.Infof("backup: removed database backup file %s", clean.Log(filepath.Base(fileName)))
+	for _, name := range []string{stem, stem + SqlBackupGzExt} {
+		if err := os.Remove(name); errors.Is(err, os.ErrNotExist) {
+			continue
+		} else if err != nil {
+			return err
+		}
+
+		log.Infof("backup: removed database backup file %s", clean.Log(filepath.Base(name)))
+	}
 
 	return nil
 }
@@ -524,6 +531,26 @@ func RestoreDatabase(backupPath, fileName string, fromStdIn, force bool) (err er
 	// index as it is.
 	input := bufio.NewReader(in)
 
+	// A gzip stream is detected by its magic bytes, so the extension does not matter. A compressed regular
+	// file is read once to the end first, since a truncated or corrupt stream is only detected there.
+	if magic, _ := input.Peek(len(gzipMagic)); bytes.Equal(magic, gzipMagic) {
+		if f, isFile := in.(*os.File); isFile && !fromStdIn {
+			if err = verifyGzipFile(f, input); err != nil {
+				return fmt.Errorf("failed to read %s: %s, index cannot be restored", clean.Log(inputName), err)
+			}
+		}
+
+		gz, gzErr := gzip.NewReader(input)
+
+		if gzErr != nil {
+			return fmt.Errorf("failed to read %s: %s", clean.Log(inputName), gzErr)
+		}
+
+		defer gz.Close()
+
+		input = bufio.NewReader(gz)
+	}
+
 	if _, err = input.Peek(1); errors.Is(err, io.EOF) {
 		return fmt.Errorf("backup %s is empty, index cannot be restored", clean.Log(inputName))
 	} else if err != nil {
@@ -538,6 +565,50 @@ func RestoreDatabase(backupPath, fileName string, fromStdIn, force bool) (err er
 	}
 
 	return restore.run(input)
+}
+
+// gzipMagic are the first bytes of a gzip stream.
+var gzipMagic = []byte{0x1f, 0x8b}
+
+// verifyGzipFile reads the gzip stream in f to the end and resets input to the verified bytes of f. A file
+// that is not a regular file, such as a pipe, cannot be read twice and is not verified.
+func verifyGzipFile(f *os.File, input *bufio.Reader) error {
+	if info, err := f.Stat(); err != nil {
+		return err
+	} else if !info.Mode().IsRegular() {
+		log.Debugf("restore: %s is not a regular file and is restored without verifying it first", clean.Log(filepath.Base(f.Name())))
+		return nil
+	} else if _, err = f.Seek(0, io.SeekStart); err != nil {
+		return err
+	} else if err = verifyGzip(f); err != nil {
+		return err
+	}
+
+	// The restore reads only what was verified, even if the file grows meanwhile.
+	verified, err := f.Seek(0, io.SeekCurrent)
+
+	if err != nil {
+		return err
+	}
+
+	input.Reset(io.NewSectionReader(f, 0, verified))
+
+	return nil
+}
+
+// verifyGzip reads the gzip stream r to the end, returning an error if it is truncated or corrupt.
+func verifyGzip(r io.Reader) error {
+	gz, err := gzip.NewReader(r)
+
+	if err != nil {
+		return err
+	}
+
+	defer gz.Close()
+
+	_, err = io.Copy(io.Discard, gz) //nolint:gosec // G110: the restore reads the same stream to the end afterwards.
+
+	return err
 }
 
 // logRestoreResult logs the outcome of a restore that completed, with a warning if statements failed.

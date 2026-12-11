@@ -50,6 +50,19 @@ func TestGlobDumps(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, []string{filepath.Join(dir, "2026-12-08_120000.sql"), filepath.Join(dir, "2026-12-09.sql"), filepath.Join(dir, "2026-12-10_120000.sql")}, files)
 	})
+	t.Run("CompressedOnce", func(t *testing.T) {
+		dir := seedDumps(t, "2026-12-08.sql.gz", "2026-12-08_120000.sql.gz", "2026-12-09_120000.sql", "2026-12-09_120000.sql.gz", "2026-12-09_180000.sql", ".2026-12-09_120000.sql.gz.abcd1234.tmp.gz")
+
+		files, err := globDumps(dir)
+
+		require.NoError(t, err)
+		assert.Equal(t, []string{
+			filepath.Join(dir, "2026-12-08.sql.gz"),
+			filepath.Join(dir, "2026-12-08_120000.sql.gz"),
+			filepath.Join(dir, "2026-12-09_120000.sql"),
+			filepath.Join(dir, "2026-12-09_180000.sql"),
+		}, files)
+	})
 	t.Run("Empty", func(t *testing.T) {
 		files, err := globDumps(t.TempDir())
 
@@ -69,6 +82,11 @@ func TestDumpDate(t *testing.T) {
 		require.True(t, ok)
 		assert.Equal(t, "2026-12-09", date)
 	})
+	t.Run("Compressed", func(t *testing.T) {
+		date, ok := dumpDate("2026-12-09_120005.sql.gz")
+		require.True(t, ok)
+		assert.Equal(t, "2026-12-09", date)
+	})
 	t.Run("InvalidDate", func(t *testing.T) {
 		for _, name := range []string{"2026-13-39.sql", "2026-00-00_120000.sql", "2026-02-30.sql"} {
 			_, ok := dumpDate(name)
@@ -76,7 +94,7 @@ func TestDumpDate(t *testing.T) {
 		}
 	})
 	t.Run("NotADump", func(t *testing.T) {
-		for _, name := range []string{"", "2026-12-09", "2026-12-09.sql.gz", "manual.sql", ".2026-12-09.sql.abcd1234.tmp.sql", "2026-12-09_1200.sql"} {
+		for _, name := range []string{"", "2026-12-09", "2026-12-09.sql.bz2", "manual.sql", ".2026-12-09.sql.abcd1234.tmp.sql", "2026-12-09_1200.sql"} {
 			_, ok := dumpDate(name)
 			assert.False(t, ok, name)
 		}
@@ -178,4 +196,10 @@ func TestExpiredDumps(t *testing.T) {
 	t.Run("LargeRetain", func(t *testing.T) {
 		assert.Nil(t, expiredDumps(files, int(^uint(0)>>1)))
 	})
+}
+
+func TestDumpStem(t *testing.T) {
+	assert.Equal(t, "/b/2026-12-09_120000.sql", dumpStem("/b/2026-12-09_120000.sql.gz"))
+	assert.Equal(t, "/b/2026-12-09_120000.sql", dumpStem("/b/2026-12-09_120000.sql"))
+	assert.Equal(t, "2026-12-09.sql", dumpStem("2026-12-09.sql.gz"))
 }

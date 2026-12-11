@@ -22,6 +22,7 @@
 </template>
 <script>
 import { canonicalOrder, naturalSuffix, orderKey, selectSort, sortArrowIcon, sortLabel, sortReversed } from "common/sort";
+import { inertWhenClosed } from "common/menu";
 import PSortList from "component/sort/list.vue";
 
 export default {
@@ -61,6 +62,10 @@ export default {
     },
   },
   watch: {
+    // open makes the closed menu inert, so a pointer resting over it cannot open it again.
+    open(value) {
+      inertWhenClosed(this.$refs.menu, value);
+    },
     // disabled restores keyboard focus after the selected sort finishes loading.
     disabled(value) {
       if (!value && this.restoreFocus) {
