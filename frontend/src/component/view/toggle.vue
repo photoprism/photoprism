@@ -1,5 +1,5 @@
 <template>
-  <v-menu v-if="menu || $vuetify.display.smAndDown" :open-on-hover="openOnHover" class="action-menu">
+  <v-menu v-if="menu || $vuetify.display.smAndDown" ref="menu" v-model="open" :open-on-hover="openOnHover" class="action-menu">
     <template #activator="{ props }">
       <v-btn
         v-bind="props"
@@ -56,6 +56,7 @@
   </v-btn-toggle>
 </template>
 <script>
+import { inertWhenClosed } from "common/menu";
 import { ViewOptions } from "options/options";
 
 export default {
@@ -69,6 +70,10 @@ export default {
     listClass: { type: [String, Object, Array], default: "" },
   },
   emits: ["update:modelValue"],
+  // data initializes the menu visibility.
+  data() {
+    return { open: false };
+  },
   computed: {
     // openOnHover reflects the current accessibility preference.
     openOnHover() {
@@ -81,6 +86,12 @@ export default {
     // current returns the shown view, which may be the list view even when it is not offered.
     current() {
       return ViewOptions(true).find((item) => item.value === this.modelValue) || this.options[0];
+    },
+  },
+  watch: {
+    // open makes the closed menu inert, so a pointer resting over it cannot open it again.
+    open(value) {
+      inertWhenClosed(this.$refs.menu, value);
     },
   },
   methods: {

@@ -12,7 +12,14 @@ function mountToggle({ smAndDown = false, props = {}, hover = reactive({ enabled
     global: {
       renderStubDefaultSlot: true,
       mocks: { $util: { ...(VTUConfig.global.mocks.$util || {}), shouldOpenOnHover: () => hover.enabled } },
-      stubs: { VMenu: { name: "VMenu", props: ["openOnHover"], template: '<div><slot name="activator" :props="{}" /><slot /></div>' } },
+      stubs: {
+        VMenu: {
+          name: "VMenu",
+          props: ["openOnHover"],
+          data: () => ({ contentEl: document.createElement("div") }),
+          template: '<div><slot name="activator" :props="{}" /><slot /></div>',
+        },
+      },
     },
   });
 }
@@ -61,6 +68,14 @@ describe("component/view/toggle", () => {
   it("shows the list icon for a list view that is not offered", () => {
     const wrapper = mountToggle({ smAndDown: true, props: { listView: false, modelValue: "list" } });
     expect(wrapper.get(".action-view").attributes("icon")).toBe("mdi-view-list");
+  });
+  it("makes the content of the closed menu inert", async () => {
+    const wrapper = mountToggle({ smAndDown: true, hover: reactive({ enabled: true }) });
+    const content = wrapper.vm.$refs.menu.contentEl;
+    await wrapper.setData({ open: true });
+    expect(content.inert).not.toBe(true);
+    await wrapper.setData({ open: false });
+    expect(content.inert).toBe(true);
   });
   it("updates the menu hover preference without remounting", async () => {
     const hover = reactive({ enabled: false });
