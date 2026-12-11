@@ -1586,7 +1586,7 @@ func (m *User) ActivatePasscode() (passcode *Passcode, err error) {
 		// Enable 2FA after passcode has been activated.
 		err = m.SetMethod(authn.Method2FA).Save()
 		FlushSessionCache()
-	} else if err != nil {
+	} else {
 		log.Debugf("passcode: %s", clean.Error(err))
 	}
 
