@@ -3,6 +3,7 @@ package photoprism
 import (
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
@@ -87,19 +88,37 @@ func matchingLivePhotoMetadata(image, movie meta.Data, mode string) bool {
 	return true
 }
 
-// hasOtherLiveFile reports whether another active file still qualifies the photo as live.
-func hasOtherLiveFile(photo *entity.Photo, fileID uint) bool {
+// otherLiveFiles reports whether other active files qualify the photo as live and their longest duration.
+func otherLiveFiles(photo *entity.Photo, fileID uint) (found bool, duration time.Duration) {
 	for _, file := range photo.AllFiles() {
 		if file.ID == fileID || file.FileMissing || file.DeletedAt.Valid || !file.FileVideo {
 			continue
 		}
-		if file.MediaType == entity.MediaLive {
-			return true
+		live := file.MediaType == entity.MediaLive
+		fileDuration := file.FileDuration
+		if live && fileDuration <= 0 {
+			if embedded, err := NewMediaFile(FileName(file.FileRoot, file.FileName)); err == nil {
+				if info := embedded.VideoInfo(); isMotionPhotoVideo(info) {
+					fileDuration = info.Duration
+				}
+			}
 		}
-		if movie, err := NewMediaFile(FileName(file.FileRoot, file.FileName)); err == nil && movie.IsMov() && movie.IsLive(0) {
-			return true
+		if !live {
+			if movie, err := NewMediaFile(FileName(file.FileRoot, file.FileName)); err == nil && movie.IsMov() &&
+				(Config().LivePhotoPairing() != config.LivePhotoPairLegacy || file.FileDuration > 0) && movie.IsLive(file.FileDuration) {
+				live = true
+				if Config().LivePhotoPairing() != config.LivePhotoPairLegacy {
+					fileDuration = movie.VideoInfo().Duration
+				}
+			}
+		}
+		if live {
+			found = true
+			if fileDuration > duration {
+				duration = fileDuration
+			}
 		}
 	}
 
-	return false
+	return found, duration
 }

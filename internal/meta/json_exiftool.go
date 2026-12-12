@@ -313,8 +313,6 @@ func parseExiftoolFaces(j gjson.Result, options FaceOptions) FaceRegions {
 
 // Exiftool parses JSON sidecar data as created by Exiftool.
 func (data *Data) Exiftool(jsonData []byte, originalName string) (err error) {
-	data.MotionPhotoDisabled = false
-
 	defer func() {
 		if e := recover(); e != nil {
 			err = fmt.Errorf("metadata: %s (exiftool panic)\nstack: %s", e, debug.Stack())
@@ -609,6 +607,8 @@ func (data *Data) Exiftool(jsonData []byte, originalName string) (err error) {
 	// An explicit Motion Photo setting overrides legacy video indicators.
 	if motionPhoto, ok := jsonValues["MotionPhoto"]; ok && motionPhoto.String() != "1" {
 		data.MotionPhotoDisabled = true
+	}
+	if data.MotionPhotoDisabled {
 		data.HasVideoEmbedded = false
 		if data.MediaType == media.Live {
 			data.MediaType = media.Unknown

@@ -37,6 +37,9 @@ func TestData_ExiftoolJpegFrames(t *testing.T) {
 		require.NoError(t, data.Exiftool([]byte(`[{"MIMEType":"image/jpeg","MotionPhoto":0,"EmbeddedVideoFile":"binary data","MicroVideo":1}]`), ""))
 		assert.False(t, data.HasVideoEmbedded)
 		assert.True(t, data.MotionPhotoDisabled)
+		require.NoError(t, data.Exiftool([]byte(`[{"MIMEType":"image/jpeg","MicroVideo":1}]`), ""))
+		assert.False(t, data.HasVideoEmbedded)
+		assert.True(t, data.MotionPhotoDisabled)
 	})
 	t.Run("AnimationAndVideo", func(t *testing.T) {
 		for _, mime := range []string{"image/gif", "image/png", "image/webp", "image/avif", "video/mp4"} {

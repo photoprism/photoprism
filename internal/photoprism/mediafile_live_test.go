@@ -172,6 +172,43 @@ func TestIndex_MediaFile_LivePhotoPairing(t *testing.T) {
 	require.NoError(t, entity.UnscopedDb().First(&afterRescan, "photo_uid = ?", stack.PhotoUID).Error)
 	require.Equal(t, entity.MediaLive, afterRescan.PhotoType)
 
+	// A separate still image can be indexed last in the same stack.
+	stillName := filepath.Join(cfg.OriginalsPath(), "still.jpg")
+	require.NoError(t, fs.Copy("../../assets/samples/limes.jpg", stillName, false))
+	still, err := NewMediaFile(stillName)
+	require.NoError(t, err)
+	stillResult := ind.MediaFile(still, opt, "", stack.PhotoUID)
+	require.True(t, stillResult.Success(), "%v", stillResult.Err)
+	still, err = NewMediaFile(stillName)
+	require.NoError(t, err)
+	stillResult = ind.MediaFile(still, opt, "", "")
+	require.True(t, stillResult.Success(), "%v", stillResult.Err)
+	require.NoError(t, entity.UnscopedDb().First(&afterRescan, "photo_uid = ?", stack.PhotoUID).Error)
+	assert.Equal(t, entity.MediaLive, afterRescan.PhotoType)
+	assert.Positive(t, afterRescan.PhotoDuration)
+
+	// A RAW file indexed last restores duration from the MOV when its saved duration is missing.
+	require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("photo_uid = ? AND file_name IN ?", stack.PhotoUID, []string{"capture.mov", "other.mov"}).Update("file_duration", 0).Error)
+	firstMovie, err := NewMediaFile(movieName)
+	require.NoError(t, err)
+	other, err = NewMediaFile(otherMovie)
+	require.NoError(t, err)
+	wantDuration := max(firstMovie.VideoInfo().Duration, other.VideoInfo().Duration)
+	require.Positive(t, wantDuration)
+	rawName := filepath.Join(cfg.OriginalsPath(), "still.dng")
+	require.NoError(t, fs.Copy("../../assets/samples/canon_eos_6d.dng", rawName, false))
+	raw, err := NewMediaFile(rawName)
+	require.NoError(t, err)
+	rawResult := ind.MediaFile(raw, opt, "", stack.PhotoUID)
+	require.True(t, rawResult.Success(), "%v", rawResult.Err)
+	raw, err = NewMediaFile(rawName)
+	require.NoError(t, err)
+	rawResult = ind.MediaFile(raw, opt, "", "")
+	require.True(t, rawResult.Success(), "%v", rawResult.Err)
+	require.NoError(t, entity.UnscopedDb().First(&afterRescan, "photo_uid = ?", stack.PhotoUID).Error)
+	assert.Equal(t, entity.MediaLive, afterRescan.PhotoType)
+	assert.Equal(t, wantDuration, afterRescan.PhotoDuration)
+
 	// Reject the first pair and preserve the stack type in both rescan paths.
 	cache(movieName, "2026:04:06 16:29:59Z", 2, `,"ContentIdentifier":"11223344-5566-4788-99AA-BBCCDDEEFF01"`)
 	check(entity.MediaLive, "")
@@ -189,6 +226,18 @@ func TestIndex_MediaFile_LivePhotoPairing(t *testing.T) {
 	assert.False(t, image.IsLive(0))
 	check(entity.MediaVideo, "")
 
+	// Legacy mode does not pair long or unknown-duration videos during an image rescan.
+	cfg.Options().LivePhotoPairing = config.LivePhotoPairLegacy
+	require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("file_uid = ?", badMovieResult.FileUID).Update("file_duration", 10*time.Second).Error)
+	require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("photo_uid = ? AND file_name = ?", stack.PhotoUID, "capture.mov").Update("file_duration", 0).Error)
+	still, err = NewMediaFile(stillName)
+	require.NoError(t, err)
+	stillResult = ind.MediaFile(still, opt, "", "")
+	require.True(t, stillResult.Success(), "%v", stillResult.Err)
+	require.NoError(t, entity.UnscopedDb().First(&afterRescan, "photo_uid = ?", stack.PhotoUID).Error)
+	assert.NotEqual(t, entity.MediaLive, afterRescan.PhotoType)
+	cfg.Options().LivePhotoPairing = config.LivePhotoPairOff
+
 	motionName := filepath.Join(cfg.OriginalsPath(), "motion.jpg")
 	require.NoError(t, fs.Copy("../../assets/samples/samsung-motion-photo.jpg", motionName, false))
 	cache(motionName, "", 0, `,"MIMEType":"image/jpeg","MotionPhoto":1`)
@@ -200,4 +249,23 @@ func TestIndex_MediaFile_LivePhotoPairing(t *testing.T) {
 	motion, err = NewMediaFile(motionName)
 	require.NoError(t, err)
 	assert.False(t, motion.IsLive(0))
+
+	// Recover an embedded video's duration when its file record has none.
+	cache(motionName, "", 0, `,"MIMEType":"image/jpeg","MotionPhoto":1`)
+	motion, err = NewMediaFile(motionName)
+	require.NoError(t, err)
+	info := motion.VideoInfo()
+	require.True(t, isMotionPhotoVideo(info))
+	motionFile := entity.File{PhotoID: stack.ID, PhotoUID: stack.PhotoUID, FileRoot: entity.RootOriginals, FileName: "motion.jpg", FileVideo: true, MediaType: entity.MediaLive}
+	require.NoError(t, motionFile.Create())
+	found, duration := otherLiveFiles(&stack, 0)
+	assert.True(t, found)
+	assert.Equal(t, info.Duration, duration)
+	still, err = NewMediaFile(stillName)
+	require.NoError(t, err)
+	stillResult = ind.MediaFile(still, opt, "", "")
+	require.True(t, stillResult.Success(), "%v", stillResult.Err)
+	require.NoError(t, entity.UnscopedDb().First(&afterRescan, "photo_uid = ?", stack.PhotoUID).Error)
+	assert.Equal(t, entity.MediaLive, afterRescan.PhotoType)
+	assert.Equal(t, info.Duration, afterRescan.PhotoDuration)
 }

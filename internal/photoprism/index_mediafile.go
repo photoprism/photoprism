@@ -950,9 +950,17 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 
 		// A forced rescan can reset a live stack to image before this file is processed.
 		repairLiveType := validateLivePair && m.IsMov() && (wasLive || o.Rescan) && photo.TypeSrc == entity.SrcAuto
+		otherLive := false
+		if repairLiveType && !livePhoto {
+			var duration time.Duration
+			otherLive, duration = otherLiveFiles(&photo, file.ID)
+			if duration > photo.PhotoDuration {
+				photo.PhotoDuration = duration
+			}
+		}
 
 		switch {
-		case livePhoto || repairLiveType && hasOtherLiveFile(&photo, file.ID):
+		case livePhoto || otherLive:
 			photo.SetMediaType(media.Live, entity.SrcAuto)
 		case repairLiveType && photo.HasMediaType(media.Live):
 			// Replace a legacy automatic live type even though video has lower priority.
@@ -985,6 +993,16 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 			file.FileLuminance = primaryFile.FileLuminance
 			file.FileDiff = primaryFile.FileDiff
 			file.FileChroma = primaryFile.FileChroma
+		}
+	}
+
+	// Restore live media from another capture after resetting a main still file's type and duration.
+	if o.Rescan && photoUID == "" && (m.IsImage() || m.IsRaw()) && photo.TypeSrc == entity.SrcAuto {
+		if found, duration := otherLiveFiles(&photo, file.ID); found {
+			photo.SetMediaType(media.Live, entity.SrcAuto)
+			if duration > photo.PhotoDuration {
+				photo.PhotoDuration = duration
+			}
 		}
 	}
 
