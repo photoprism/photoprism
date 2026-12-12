@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/photoprism/photoprism/internal/thumb"
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -37,7 +38,7 @@ func FromRequest(hash, area string, size Size, thumbPath string) (fileName strin
 	min, max, dim := a.Bounds(img)
 
 	if dim < size.Width {
-		log.Debugf("crop: %s is too small, upscaling %dpx to %dpx", filepath.Base(thumbName), dim, size.Width)
+		log.Debugf("crop: %s is too small, upscaling %dpx to %dpx", logName(thumbName), dim, size.Width)
 	}
 
 	// Crop area from image.
@@ -48,10 +49,10 @@ func FromRequest(hash, area string, size Size, thumbPath string) (fileName strin
 
 	// Save crop image.
 	if err := thumb.Save(img, cropName); err != nil {
-		log.Errorf("failed saving %s - no permission or disk full?", filepath.Base(cropName))
-		log.Debug(err.Error())
+		log.Errorf("crop: failed saving %s - no permission or disk full?", logName(cropName))
+		log.Debugf("crop: %s", clean.Error(err))
 	} else {
-		log.Debugf("saved %s", filepath.Base(cropName))
+		log.Debugf("crop: saved %s", logName(cropName))
 	}
 
 	return cropName, nil

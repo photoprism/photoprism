@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/thumb"
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -343,6 +344,8 @@ func TestOpenIdealThumbFile(t *testing.T) {
 		require.Len(t, hook.AllEntries(), 1)
 		assert.Contains(t, hook.LastEntry().Message, "needs an estimated")
 		assert.Contains(t, hook.LastEntry().Message, "_1280x1024_fit.jpg, using smaller thumbnails where needed")
+		assert.NotContains(t, hook.LastEntry().Message, hash, "the thumbnail must be named without its full hash")
+		assert.Contains(t, hook.LastEntry().Message, " in "+hash[:clean.HashHexPrefixLen]+"***_1280x1024_fit.jpg")
 	})
 	t.Run("SmallerWhenBusy", func(t *testing.T) {
 		// The 720x720 rendition is admitted at once while the 1280x1024 one would wait for the held budget.

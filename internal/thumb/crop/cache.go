@@ -3,7 +3,6 @@ package crop
 import (
 	"fmt"
 	"path"
-	"path/filepath"
 
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -21,7 +20,7 @@ func FromCache(hash, area string, size Size, thumbPath string) (fileName string,
 		return fileName, nil
 	}
 
-	return fileName, fmt.Errorf("%s not found", filepath.Base(fileName))
+	return fileName, fmt.Errorf("%s not found", logName(fileName))
 }
 
 // FileName returns the crop file name based on cache path, size, and area.

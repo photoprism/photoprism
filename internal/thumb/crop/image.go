@@ -134,7 +134,7 @@ func cropFromThumb(thumbName string, area Area, size Size, cache, reuse bool) (i
 	} else if !fs.FileExists(cropName) {
 		// Do nothing.
 	} else if cropImg, _, cropErr := fs.DecodeImageFile(cropName); cropErr != nil {
-		log.Errorf("crop: failed loading %s", filepath.Base(cropName))
+		log.Errorf("crop: failed loading %s", logName(cropName))
 	} else {
 		// Zero rather than resolved: the crop's name records its area and dimensions but not its
 		// source, and a rendition cached since would predict a wider one than this crop came from.
@@ -158,7 +158,7 @@ func cropFromThumb(thumbName string, area Area, size Size, cache, reuse bool) (i
 	// The rendition that was opened, which the selection may have swapped for a wider one: naming
 	// the requested file instead reports an upscale from a source that was never read.
 	if dim < size.Width {
-		log.Debugf("crop: %s is too small, upscaling %dpx to %dpx", filepath.Base(srcName), dim, size.Width)
+		log.Debugf("crop: %s is too small, upscaling %dpx to %dpx", logName(srcName), dim, size.Width)
 	}
 
 	// Crop area from image.
@@ -170,9 +170,9 @@ func cropFromThumb(thumbName string, area Area, size Size, cache, reuse bool) (i
 	// Cache crop image?
 	if cache {
 		if err = thumb.Save(img, cropName); err != nil {
-			log.Errorf("crop: failed caching %s", filepath.Base(cropName))
+			log.Errorf("crop: failed caching %s", logName(cropName))
 		} else {
-			log.Debugf("crop: saved %s", filepath.Base(cropName))
+			log.Debugf("crop: saved %s", logName(cropName))
 		}
 	}
 
@@ -292,7 +292,7 @@ func openIdealThumbFile(fileName, hash string, area Area, size Size) (result ima
 	if errors.Is(err, fs.ErrImageTooLarge) || errors.Is(err, fs.ErrDecodeBusy) {
 		if smaller, name := openSmallerThumbFile(hash, fileName); smaller != nil {
 			smallerThumbLog.Do(func() {
-				log.Infof("crop: %s in %s, using smaller thumbnails where needed", err, clean.Log(filepath.Base(fileName)))
+				log.Infof("crop: %s in %s, using smaller thumbnails where needed", err, logName(fileName))
 			})
 
 			return smaller, name, nil
