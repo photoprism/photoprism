@@ -436,7 +436,7 @@ func resolveDownloadSession(c *gin.Context) *entity.Session {
 	// can't back a "?t=" token). Only JWTs qualify (authAnyJWT rejects other tokens), and their scope and the
 	// instance allow-list must permit downloading files; every other client presents a "?t=".
 	if AuthToken(c) != "" {
-		if s := authAnyJWT(c, ClientIP(c), AuthToken(c), acl.ResourceFiles, acl.Permissions{acl.ActionDownload, acl.AccessAll}); s != nil && s.Valid() {
+		if s, _ := authAnyJWT(c, ClientIP(c), AuthToken(c), acl.ResourceFiles, acl.Permissions{acl.ActionDownload, acl.AccessAll}); s != nil && s.Valid() {
 			c.Set(downloadHeaderAuthKey, true)
 			return s
 		} else if limiter.Auth.Reject(ClientIP(c)) {

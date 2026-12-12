@@ -21,17 +21,13 @@ import (
 	"github.com/photoprism/photoprism/pkg/list"
 )
 
-// authAnyJWT attempts to authenticate a Portal-issued JWT when an instance or service
-// receives a request without an existing session. It verifies the token against
-// the local cached JWKS, ensures the issuer/audience/scope match the expected
-// portal values, and, if valid, returns a client session mirroring the JWT
-// claims. It returns nil on any validation failure so the caller can fall back
-// to existing auth flows. By default, only cluster and vision resources are
-// eligible, but instances may opt in to additional scopes via PHOTOPRISM_JWT_SCOPE.
-func authAnyJWT(c *gin.Context, clientIP, authToken string, resource acl.Resource, perms acl.Permissions) *entity.Session {
+// authAnyJWT returns a client session for a Portal-issued JWT that verifies against the cached JWKS and whose
+// issuer, audience and scope the instance accepts, or nil so the caller can fall back to other flows. It also
+// reports whether it checked the token's signature: one that failed is charged to the failure limit.
+func authAnyJWT(c *gin.Context, clientIP, authToken string, resource acl.Resource, perms acl.Permissions) (sess *entity.Session, checked bool) {
 	// Check if token may be a JWT, and skip verification for clients over the authentication rate limit.
 	if !shouldAttemptJWT(c, authToken) || limiter.Auth.Reject(clientIP) {
-		return nil
+		return nil, false
 	}
 
 	conf := get.Config()
@@ -40,13 +36,13 @@ func authAnyJWT(c *gin.Context, clientIP, authToken string, resource acl.Resourc
 		if log.IsLevelEnabled(logrus.DebugLevel) {
 			log.Debug("auth: skipping portal jwt (config unavailable)")
 		}
-		return nil
+		return nil, false
 	}
 
 	// Determine whether JWT authentication is possible
 	// based on the local config and client IP address.
 	if !shouldAllowJWT(conf, clientIP) {
-		return nil
+		return nil, false
 	}
 
 	requiredScope := resource.String()
@@ -56,12 +52,14 @@ func authAnyJWT(c *gin.Context, clientIP, authToken string, resource acl.Resourc
 	// audience, temporal claims) and enforces that the token includes any scopes
 	// listed in expected.Scope. Local authorization still happens below so instances
 	// can apply their own allow-list semantics.
-	claims, unverified := verifyTokenFromPortal(c.Request.Context(), authToken, expected, jwtIssuerCandidates(conf))
+	claims, unverified, refused := verifyTokenFromPortal(c.Request.Context(), authToken, expected, jwtIssuerCandidates(conf))
 
 	// A token whose signature could not be verified counts against the authentication rate limit.
 	if unverified {
 		limiter.Auth.Reserve(clientIP)
 	}
+
+	checked = unverified || refused
 
 	if claims == nil {
 		if log.IsLevelEnabled(logrus.DebugLevel) {
@@ -73,7 +71,7 @@ func authAnyJWT(c *gin.Context, clientIP, authToken string, resource acl.Resourc
 				perms.String(),
 			)
 		}
-		return nil
+		return nil, checked
 	}
 
 	rememberPortalPeer(c)
@@ -84,7 +82,7 @@ func authAnyJWT(c *gin.Context, clientIP, authToken string, resource acl.Resourc
 		if log.IsLevelEnabled(logrus.DebugLevel) {
 			log.Debugf("auth: portal jwt scope blocked by instance allow-list (allowed=%q resource=%s perms=%s)", allowedScopes.String(), resource, perms.String())
 		}
-		return nil
+		return nil, true
 	}
 
 	// Check if token allows access to specified resource.
@@ -93,7 +91,7 @@ func authAnyJWT(c *gin.Context, clientIP, authToken string, resource acl.Resourc
 		if log.IsLevelEnabled(logrus.DebugLevel) {
 			log.Debugf("auth: portal jwt missing required scope (token_scope=%q resource=%s perms=%s)", clean.Scope(claims.Scope), resource, perms.String())
 		}
-		return nil
+		return nil, true
 	}
 
 	// The session keeps only the token scopes the instance allow-list admits, so later scope checks use both.
@@ -101,7 +99,7 @@ func authAnyJWT(c *gin.Context, clientIP, authToken string, resource acl.Resourc
 		if log.IsLevelEnabled(logrus.DebugLevel) {
 			log.Debugf("auth: portal jwt scope has no resource the instance allow-list admits (resource=%s)", resource)
 		}
-		return nil
+		return nil, true
 	} else {
 		claims.Scope = sessionScope
 	}
@@ -130,7 +128,7 @@ func authAnyJWT(c *gin.Context, clientIP, authToken string, resource acl.Resourc
 		IssuedAt:  issuedAt,
 		NotBefore: notBefore,
 		ExpiresAt: expiresAt,
-	})
+	}), false
 }
 
 // jwtSessionScope returns the scope a cluster JWT session keeps: the token scopes the allow-list admits. It reports
@@ -214,13 +212,14 @@ func expectedClaimsFor(conf *config.Config, requiredScope string) clusterjwt.Exp
 }
 
 // verifyTokenFromPortal verifies the token against each issuer candidate and returns its claims, or nil.
-// unverified reports that its signature could not be verified, see clusterjwt.Unverified.
-func verifyTokenFromPortal(ctx context.Context, token string, expected clusterjwt.ExpectedClaims, issuers []string) (claims *clusterjwt.Claims, unverified bool) {
+// unverified reports that its signature could not be verified, see clusterjwt.Unverified, and refused that it
+// verified but its claims or scopes were refused, see clusterjwt.ClaimsRefused.
+func verifyTokenFromPortal(ctx context.Context, token string, expected clusterjwt.ExpectedClaims, issuers []string) (claims *clusterjwt.Claims, unverified, refused bool) {
 	if len(issuers) == 0 {
 		if log.IsLevelEnabled(logrus.DebugLevel) {
 			log.Debug("auth: portal jwt verification skipped (no issuer candidates)")
 		}
-		return nil, false
+		return nil, false, false
 	}
 
 	var lastErr error
@@ -229,7 +228,7 @@ func verifyTokenFromPortal(ctx context.Context, token string, expected clusterjw
 		expected.Issuer = issuer
 		verified, err := get.VerifyJWT(ctx, token, expected)
 		if err == nil {
-			return verified, false
+			return verified, false, false
 		}
 		lastErr = err
 		if log.IsLevelEnabled(logrus.DebugLevel) {
@@ -237,7 +236,7 @@ func verifyTokenFromPortal(ctx context.Context, token string, expected clusterjw
 		}
 		// The key and signature checks do not depend on the issuer, so the other candidates would fail the same way.
 		if clusterjwt.SignatureFailed(err) {
-			return nil, clusterjwt.Unverified(err)
+			return nil, clusterjwt.Unverified(err), false
 		}
 	}
 
@@ -245,7 +244,7 @@ func verifyTokenFromPortal(ctx context.Context, token string, expected clusterjw
 		log.Debugf("auth: portal jwt verification failed after %d issuer attempts (%s)", len(issuers), clean.Error(lastErr))
 	}
 
-	return nil, false
+	return nil, false, clusterjwt.ClaimsRefused(lastErr)
 }
 
 // jwtIssuerCandidates returns the possible issuer values the node should accept

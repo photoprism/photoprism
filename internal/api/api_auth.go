@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/gin-gonic/gin"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/ai/vision"
 	"github.com/photoprism/photoprism/internal/auth/acl"
@@ -23,6 +24,10 @@ import (
 func Auth(c *gin.Context, resource acl.Resource, perm acl.Permission) *entity.Session {
 	return AuthAny(c, resource, acl.Permissions{perm})
 }
+
+// malformedTokenWarning logs a refused auth token that is neither well-formed nor a JWT whose signature was
+// checked as a warning at most once per event.RateLimitWarnInterval, and at debug level otherwise.
+var malformedTokenWarning = &rate.Sometimes{Interval: event.RateLimitWarnInterval}
 
 // AuthAny checks if the user is authorized to access a resource with any of the specified permissions
 // and returns the session or nil otherwise.
@@ -108,16 +113,22 @@ func authAny(c *gin.Context, audience string, resource acl.Resource, perms acl.P
 			return entity.SessionStatusTooManyRequests()
 		}
 
-		if s = authAnyJWT(c, clientIp, authToken, resource, perms); s != nil {
+		jwtSess, jwtChecked := authAnyJWT(c, clientIp, authToken, resource, perms)
+
+		if s = jwtSess; s != nil {
 			event.AuditInfo([]string{clientIp, "session %s", "%s %s as %s", status.Granted}, s.RefID, perms.First(), string(resource), s.GetClientRole().String())
 			return s
 		}
 
-		// Log routine anonymous requests at debug level; warn only on a rejected token.
-		if authToken == "" {
+		// Log routine anonymous requests at debug level, a refused token that was looked up or whose signature was
+		// checked as a warning, and any other token, which is not charged, as a warning at most once per interval.
+		switch {
+		case authToken == "":
 			event.AuditDebug([]string{clientIp, "%s %s without authentication", status.Denied}, perms.String(), string(resource))
-		} else {
+		case jwtChecked || SessionTokenRefused(authToken, err):
 			event.AuditWarn([]string{clientIp, "%s %s with invalid authentication", status.Denied}, perms.String(), string(resource))
+		default:
+			event.AuditWarnSometimes(malformedTokenWarning, []string{clientIp, "%s %s with invalid authentication", status.Denied}, perms.String(), string(resource))
 		}
 
 		return entity.SessionStatusUnauthorized()
