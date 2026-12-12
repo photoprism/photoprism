@@ -15,6 +15,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/raw"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/media/projection"
@@ -24,7 +25,7 @@ func TestConvert_ToImage(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
-	cleanupTestRemoveOriginalsSidecar(t)
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 
 	cnf := config.TestConfig()
 	initErr := cnf.InitializeTestData()

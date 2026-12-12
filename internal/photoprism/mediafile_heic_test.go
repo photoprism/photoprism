@@ -9,13 +9,14 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/meta"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 )
 
 func TestMediaFile_Heic(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
-	cleanupTestRemoveOriginalsSidecar(t)
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 
 	c := config.TestConfig()
 

@@ -12,6 +12,8 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -20,19 +22,25 @@ func TestResample_Start(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
-	cleanupTestRemoveNewRecords(t)
-	cleanupTestResetPhotoCounts(t)
-	cleanupTestSaveAlbums(t, "november-2015")
-	cleanupTestRemoveCountries(t, "za", "jp", "fr", "us")
-	cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
-	cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
-	cleanupTestSaveSubjects(t, "jane-doe", "dangling")
-	cleanupTestRemoveFolders(t, entity.RootImport, "", "iphone", "raw")
-	cleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()), "2020/01", "2019/05", "2015/11", "2011/10", "2013/11", "2013/06", "2015-02", "2012/05", "2019/04", "2013/12", "2019/06", "2019/07", "2018/09", "2015/02")
-	cleanupTestRevertDuplicates(t)
-	cleanupTestRevertCells(t)
-	cleanupTestRevertPlaces(t)
-	cleanupTestRemoveOriginalsSidecar(t)
+	testentity.CleanupTestRemoveNewPhotoKeywordRecords(t)
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewCellRecords(t)
+	testentity.CleanupTestRemoveNewLensRecords(t)
+	testentity.CleanupTestRemoveNewLabelRecords(t)
+	testentity.CleanupTestRemoveNewPlaceRecords(t)
+	testentity.CleanupTestRemoveNewPhotoRecords(t)
+	testentity.CleanupTestRemoveNewDetailsRecords(t)
+	testentity.CleanupTestRemoveNewAlbumRecords(t)
+	testentity.CleanupTestRemoveNewDuplicateRecords(t) // 2nd pass in full suite
+	testentity.CleanupTestResetPhotoCounts(t)
+	testentity.CleanupTestSaveAlbums(t, "november-2015")
+	testentity.CleanupTestRemoveCountries(t, "za", "jp", "fr", "us")
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	testentity.CleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+	testentity.CleanupTestSaveSubjects(t, "jane-doe", "dangling")
+	testentity.CleanupTestRemoveFolders(t, entity.RootImport, "", "iphone", "raw")
+	testentity.CleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()), "2020/01", "2019/05", "2015/11", "2011/10", "2013/11", "2013/06", "2015-02", "2012/05", "2019/04", "2013/12", "2019/06", "2019/07", "2018/09", "2015/02")
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	t.Cleanup(func() {
 		cfg := config.TestConfig()
 

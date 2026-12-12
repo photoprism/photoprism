@@ -16,13 +16,14 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 func TestFaces_Audit(t *testing.T) {
-	cleanupTestSaveFaces(t, "joe-biden", "jane-doe")
-	cleanupTestSaveMarkers(t, "1000003-2")
-	cleanupTestSaveSubjects(t, "joe-biden", "jane-doe", "dangling")
+	testentity.CleanupTestSaveFaces(t, "joe-biden", "jane-doe")
+	testentity.CleanupTestSaveMarkers(t, "1000003-2")
+	testentity.CleanupTestSaveSubjects(t, "joe-biden", "jane-doe", "dangling")
 
 	t.Run("FixEqualTrue", func(t *testing.T) {
 		c := config.TestConfig()

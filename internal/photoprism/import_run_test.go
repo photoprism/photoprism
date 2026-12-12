@@ -20,6 +20,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/fs/disk"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -46,20 +47,17 @@ func (h *importRunHook) Fire(entry *logrus.Entry) error {
 
 // TestImport_Run verifies that Run reports an import that did not run or refused files.
 func TestImport_Run(t *testing.T) {
-	cleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
-	cleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
-	cleanupTestSaveSubjects(t, "jane-doe", "dangling", "actress-1", "actor-1")
-	cleanupTestRemoveKeywords(t, "purple", "runmovefailed", "testimport", "blue", "landscape", "runsourcenotremoved")
-	cleanupTestResetPhotoCounts(t)
-	cleanupTestRemoveNewRecords(t)
-	t.Cleanup(func() {
-		now := time.Now()
-		albumSlug := fmt.Sprintf("%04d-%02d", now.Year(), now.Month())
-		require.NoError(t, entity.UnscopedDb().Unscoped().Delete(&entity.Album{}, "album_slug = ?", albumSlug).Error)
-		entity.FlushAlbumCache()
-	})
-	cleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()))
-	cleanupTestSaveLabels(t, "flower")
+
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	testentity.CleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+	testentity.CleanupTestSaveSubjects(t, "jane-doe", "dangling", "actress-1", "actor-1")
+	testentity.CleanupTestRemoveKeywords(t, "purple", "runmovefailed", "testimport", "blue", "landscape", "runsourcenotremoved")
+	testentity.CleanupTestResetPhotoCounts(t)
+	testentity.CleanupTestRemoveAlbums(t, fmt.Sprintf("%04d-%02d", time.Now().Year(), time.Now().Month()))
+	testentity.CleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()))
+	testentity.CleanupTestSaveLabels(t, "flower")
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewPhotoRecords(t)
 
 	cfg := config.NewMinimalTestConfig(t.TempDir())
 	convert := NewConvert(cfg)

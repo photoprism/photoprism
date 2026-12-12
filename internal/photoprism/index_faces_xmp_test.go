@@ -203,7 +203,6 @@ const ratingOnlyXmp = `<?xpacket begin='' id='W5M0MpCehiHzreSzNTczkc9d'?>
 <?xpacket end='w'?>`
 
 func TestReconcileXmpFaces(t *testing.T) {
-	cleanupTestRemoveNewRecords(t)
 	config.TestConfig()
 
 	t.Run("Case1_NoMarker_CreatesXmp", func(t *testing.T) {

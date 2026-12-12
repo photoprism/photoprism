@@ -15,6 +15,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/sqlcount"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -87,7 +88,7 @@ func TestIndex_UserMediaFileStatements(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
-	cleanupTestRemoveKeywords(t, "grey", "statements")
+	testentity.CleanupTestRemoveKeywords(t, "grey", "statements")
 	c := config.TestConfig()
 
 	var added, updated int

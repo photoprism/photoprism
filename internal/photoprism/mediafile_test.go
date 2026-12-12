@@ -16,6 +16,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -3095,7 +3096,7 @@ func TestMediaFile_NeedsTranscoding(t *testing.T) {
 }
 
 func TestMediaFile_AvcFile(t *testing.T) {
-	cleanupTestRemoveOriginalsSidecar(t)
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	c := config.TestConfig()
 
 	t.Run("Existing", func(t *testing.T) {
