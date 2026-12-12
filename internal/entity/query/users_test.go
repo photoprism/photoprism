@@ -1,6 +1,7 @@
 package query
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -180,4 +181,45 @@ func TestUsers_Literal(t *testing.T) {
 	if assert.Len(t, result, 1) {
 		assert.Equal(t, base+"_a", result[0].UserName)
 	}
+}
+
+func TestUsers_SearchInput(t *testing.T) {
+	// names returns the user names of the accounts the search finds.
+	names := func(t *testing.T, search string) (result []string) {
+		t.Helper()
+		users, err := Users(1000, 0, "", search, false)
+		require.NoError(t, err)
+
+		for _, u := range users {
+			result = append(result, u.UserName)
+		}
+
+		return result
+	}
+
+	t.Run("Name", func(t *testing.T) {
+		found := names(t, " alice ")
+		assert.Contains(t, found, "alice")
+		assert.NotContains(t, found, "bob")
+	})
+	t.Run("Email", func(t *testing.T) {
+		found := names(t, "alice@example.com")
+		assert.Contains(t, found, "alice")
+		assert.NotContains(t, found, "bob")
+	})
+	t.Run("RemovedBytes", func(t *testing.T) {
+		found := names(t, "ali\x00ce\xff")
+		assert.Contains(t, found, "alice")
+		assert.NotContains(t, found, "bob")
+	})
+	t.Run("NothingUsableLeft", func(t *testing.T) {
+		assert.NotEmpty(t, names(t, ""))
+		assert.Empty(t, names(t, "\x00\xff"))
+		assert.Empty(t, names(t, " \x00 "))
+	})
+	t.Run("LeadingWhitespaceBeyondBound", func(t *testing.T) {
+		found := names(t, strings.Repeat(" ", 5000)+"alice")
+		assert.Contains(t, found, "alice")
+		assert.NotContains(t, found, "bob")
+	})
 }
