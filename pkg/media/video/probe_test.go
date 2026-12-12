@@ -118,6 +118,13 @@ func TestProbeFile(t *testing.T) {
 		assert.Equal(t, 0, info.VideoWidth)
 		assert.Equal(t, []TrackSize{{Width: 1280, Height: 720}}, info.TrackSizes)
 	})
+	t.Run("SubtitleTrackSize", func(t *testing.T) {
+		info, err := ProbeFile("testdata/subtitle-only.mov")
+		require.NoError(t, err)
+		assert.True(t, info.Compatible)
+		assert.Positive(t, info.Duration)
+		assert.Empty(t, info.TrackSizes)
+	})
 	t.Run("MagicYuvMov", func(t *testing.T) {
 		fileName := "testdata/magicyuv.mov"
 		info, err := ProbeFile(fileName)

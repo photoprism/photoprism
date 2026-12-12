@@ -604,6 +604,17 @@ func (data *Data) Exiftool(jsonData []byte, originalName string) (err error) {
 		data.LensModel = ""
 	}
 
+	// An explicit Motion Photo setting overrides legacy video indicators.
+	if motionPhoto, ok := jsonValues["MotionPhoto"]; ok && motionPhoto.String() != "1" {
+		data.MotionPhotoDisabled = true
+	}
+	if data.MotionPhotoDisabled {
+		data.HasVideoEmbedded = false
+		if data.MediaType == media.Live {
+			data.MediaType = media.Unknown
+		}
+	}
+
 	// Flag Samsung/Google Motion Photos as live media.
 	if data.HasVideoEmbedded && (data.MimeType == header.ContentTypeJpeg || data.MimeType == header.ContentTypeHeic) {
 		data.MediaType = media.Live

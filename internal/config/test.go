@@ -489,6 +489,7 @@ func CliTestContext() *cli.Context {
 	globalSet.String("nsfw-model", "auto", "doc")
 	globalSet.Bool("detect-nsfw", config.DetectNSFW, "doc")
 	globalSet.Bool("xmp-faces", config.XMPFaces, "doc")
+	globalSet.String("live-photo-pairing", LivePhotoPairApple, "doc")
 	globalSet.Bool("debug", false, "doc")
 	globalSet.Bool("sponsor", true, "doc")
 	globalSet.Bool("test", true, "doc")

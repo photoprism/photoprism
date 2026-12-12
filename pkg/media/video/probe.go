@@ -163,10 +163,22 @@ func Probe(file io.ReadSeeker) (info Info, err error) {
 
 	// Track headers store the frame size of every visual track, whatever its codec.
 	if _, seekErr := videoFile.Seek(0, io.SeekStart); seekErr == nil {
-		if boxes, boxErr := mp4.ExtractBoxWithPayload(videoFile, nil, mp4.BoxPath{mp4.BoxTypeMoov(), mp4.BoxTypeTrak(), mp4.BoxTypeTkhd()}); boxErr == nil {
-			for _, box := range boxes {
-				if tkhd, ok := box.Payload.(*mp4.Tkhd); ok && tkhd.GetWidthInt() > 0 && tkhd.GetHeightInt() > 0 {
-					info.TrackSizes = append(info.TrackSizes, TrackSize{Width: int(tkhd.GetWidthInt()), Height: int(tkhd.GetHeightInt())})
+		if tracks, boxErr := mp4.ExtractBox(videoFile, nil, mp4.BoxPath{mp4.BoxTypeMoov(), mp4.BoxTypeTrak()}); boxErr == nil {
+			for _, track := range tracks {
+				handlers, handlerErr := mp4.ExtractBoxWithPayload(videoFile, track, mp4.BoxPath{mp4.BoxTypeMdia(), mp4.BoxTypeHdlr()})
+				if handlerErr != nil || len(handlers) != 1 {
+					continue
+				}
+				handler, ok := handlers[0].Payload.(*mp4.Hdlr)
+				if !ok || string(handler.HandlerType[:]) != "vide" {
+					continue
+				}
+				if headers, headerErr := mp4.ExtractBoxWithPayload(videoFile, track, mp4.BoxPath{mp4.BoxTypeTkhd()}); headerErr == nil {
+					for _, header := range headers {
+						if tkhd, ok := header.Payload.(*mp4.Tkhd); ok && tkhd.GetWidthInt() > 0 && tkhd.GetHeightInt() > 0 {
+							info.TrackSizes = append(info.TrackSizes, TrackSize{Width: int(tkhd.GetWidthInt()), Height: int(tkhd.GetHeightInt())})
+						}
+					}
 				}
 			}
 		}

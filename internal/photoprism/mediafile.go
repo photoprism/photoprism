@@ -28,6 +28,7 @@ import (
 	"github.com/dustin/go-humanize"
 	"github.com/mandykoh/prism/meta/autometa"
 
+	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/meta"
 	"github.com/photoprism/photoprism/internal/thumb"
@@ -1149,6 +1150,11 @@ func (m *MediaFile) IsHeicS() bool {
 	return m.HasFileType(fs.ImageHeicS)
 }
 
+// isStillHeic excludes image sequences saved with a regular HEIC extension.
+func (m *MediaFile) isStillHeic() bool {
+	return m.IsHeic() && !strings.HasSuffix(m.BaseType(), "-sequence")
+}
+
 // IsAvif checks if the file is an AV1 Image File Format image with a supported file type extension.
 func (m *MediaFile) IsAvif() bool {
 	if t := fs.FileType(m.fileName); t != fs.ImageAvif {
@@ -1200,7 +1206,17 @@ func (m *MediaFile) Duration() time.Duration {
 
 // IsAnimatedImage checks if the file is an animated image.
 func (m *MediaFile) IsAnimatedImage() bool {
-	return fs.IsAnimatedImage(m.fileName) && (m.MetaData().Frames > 1 || m.MetaData().Duration > 0)
+	if !fs.IsAnimatedImage(m.fileName) {
+		return false
+	}
+
+	data := m.MetaData()
+	if (data.MotionPhotoDisabled || data.HasVideoEmbedded) && m.isStillHeic() {
+		// The timing belongs to the embedded video, not the still image.
+		return false
+	}
+
+	return data.Frames > 1 || data.Duration > 0
 }
 
 // IsJSON checks if the file is a JSON sidecar file with a supported file type extension.
@@ -1473,32 +1489,32 @@ func (m *MediaFile) IsLive(videoDuration time.Duration) bool {
 	case !m.HasMediaType(media.Video, media.Image, media.Live):
 		// Live Photos may only consist of video, image, or live files.
 		return false
-	case videoDuration > media.LiveMaxDuration:
-		// Live Photos can include a maximum of 3.1 seconds of video.
-		return false
 	}
 
 	// Check for related image or video files in the expected formats.
-	switch m.MediaType() {
-	case media.Video:
-		// Live Photos may only have MOV video sidecar files.
-		if m.IsMov() {
-			if fs.ImageHeic.FindFirst(m.FileName(), []string{}, Config().OriginalsPath(), false) != "" ||
-				fs.ImageJpeg.FindFirst(m.FileName(), []string{}, Config().OriginalsPath(), false) != "" {
-				return true
+	mode := Config().LivePhotoPairing()
+	if mode != config.LivePhotoPairOff && (mode != config.LivePhotoPairLegacy || videoDuration <= media.LiveMaxDuration) {
+		var accept func(string) bool
+		if mode != config.LivePhotoPairLegacy {
+			accept = func(fileName string) bool {
+				return m.matchesLivePhotoFile(fileName, mode)
 			}
 		}
-	case media.Image:
-		// Live Photos must be either HEIC or JPEG image files.
-		if m.IsHeic() || m.IsJpeg() {
-			if fs.VideoMov.FindFirst(m.FileName(), []string{}, Config().OriginalsPath(), false) != "" {
+
+		switch {
+		case m.IsMov():
+			if fs.ImageHeic.FindEach(m.FileName(), nil, Config().OriginalsPath(), false, accept) != "" ||
+				fs.ImageJpeg.FindEach(m.FileName(), nil, Config().OriginalsPath(), false, accept) != "" {
+				return true
+			}
+		case m.IsHeic(), m.IsJpeg():
+			if fs.VideoMov.FindEach(m.FileName(), nil, Config().OriginalsPath(), false, accept) != "" {
 				return true
 			}
 		}
 	}
 
-	// If none of the above applies, check the metadata for embedded videos.
-	return m.MetaData().MediaType == media.Live && m.VideoInfo().Compatible
+	return (m.IsHeic() || m.IsJpeg()) && m.MetaData().HasVideoEmbedded && isMotionPhotoVideo(m.VideoInfo())
 }
 
 // ExifSupported returns true if parsing exif metadata is supported for the media file type.

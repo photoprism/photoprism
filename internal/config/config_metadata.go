@@ -1,6 +1,26 @@
 package config
 
-import "time"
+import (
+	"strings"
+	"time"
+)
+
+const (
+	LivePhotoPairApple    = "apple"
+	LivePhotoPairMetadata = "metadata"
+	LivePhotoPairLegacy   = "legacy"
+	LivePhotoPairOff      = "off"
+)
+
+// LivePhotoPairing returns the validation mode for separate Live Photo files.
+func (c *Config) LivePhotoPairing() string {
+	switch mode := strings.ToLower(strings.TrimSpace(c.options.LivePhotoPairing)); mode {
+	case LivePhotoPairMetadata, LivePhotoPairLegacy, LivePhotoPairOff:
+		return mode
+	default:
+		return LivePhotoPairApple
+	}
+}
 
 // ConvertTimeout returns the budget for converting one still image, document, or RAW file,
 // or 0 when no limit applies. The budget covers the whole file: the converters tried for it

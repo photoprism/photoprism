@@ -11,6 +11,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/ai/classify"
 	"github.com/photoprism/photoprism/internal/ai/vision"
+	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
@@ -476,6 +477,9 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 		}
 	}
 
+	// Remember whether a forced rescan needs to restore a live type from another file.
+	wasLive := photo.HasMediaType(media.Live)
+
 	// Reset photo metadata if this is a forced rescan.
 	if o.Rescan && photoUID == "" {
 		// Reset video duration.
@@ -547,17 +551,15 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 
 			// Get video metadata from embedded file?
 			if !data.HasVideoEmbedded {
-				file.SetDuration(data.Duration)
-				file.SetFPS(data.FPS)
-				file.SetFrames(data.Frames)
-			} else if info := m.VideoInfo(); info.Compatible {
+				if !data.MotionPhotoDisabled || !m.IsJpeg() {
+					file.SetDuration(data.Duration)
+					file.SetFPS(data.FPS)
+					file.SetFrames(data.Frames)
+				}
+			} else if info := m.VideoInfo(); isMotionPhotoVideo(info) {
 				file.SetDuration(info.Duration)
 				file.SetFPS(info.FPS)
 				file.SetFrames(info.Frames)
-
-				if file.FileDuration > photo.PhotoDuration {
-					photo.PhotoDuration = file.FileDuration
-				}
 
 				// Change file and photo type to "live" if the file has a video embedded.
 				file.FileVideo = true
@@ -717,19 +719,21 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 				file.SetProjection(m.FisheyeDngProjection().String())
 			}
 
-			// Get video metadata from embedded file?
-			if !m.IsHeic() || !data.HasVideoEmbedded {
+			// Keep image sequence timing separate from embedded video timing.
+			switch {
+			case !m.isStillHeic() || (!data.MotionPhotoDisabled && !data.HasVideoEmbedded):
 				file.SetDuration(data.Duration)
 				file.SetFPS(data.FPS)
 				file.SetFrames(data.Frames)
-			} else if info := m.VideoInfo(); info.Compatible {
+
+				if m.IsAnimatedImage() {
+					photo.PhotoDuration = max(photo.PhotoDuration, file.FileDuration)
+				}
+			case data.HasVideoEmbedded && isMotionPhotoVideo(m.VideoInfo()):
+				info := m.VideoInfo()
 				file.SetDuration(info.Duration)
 				file.SetFPS(info.FPS)
 				file.SetFrames(info.Frames)
-
-				if file.FileDuration > photo.PhotoDuration {
-					photo.PhotoDuration = file.FileDuration
-				}
 
 				// Change file and photo type to "live" if the file has a video embedded.
 				file.FileVideo = true
@@ -737,7 +741,11 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 
 				// If the file also contains a video, set photo media type to "live".
 				photo.SetMediaType(media.Live, entity.SrcFile)
-			} else {
+			default:
+				file.FileDuration = 0
+				file.FileFPS = 0
+				file.FileFrames = 0
+
 				// If the file does not contain a video, set the media type to "image".
 				photo.SetMediaType(media.Image, entity.SrcAuto)
 			}
@@ -869,6 +877,14 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 		// Set photo media type to "document".
 		photo.SetMediaType(media.Document, entity.SrcAuto)
 	case m.IsVideo():
+		// Use the verified MOV duration before deriving timing from the frame rate.
+		validateLivePair := Config().LivePhotoPairing() != config.LivePhotoPairLegacy
+		var liveDuration time.Duration
+		if validateLivePair && m.IsLive(0) {
+			liveDuration = m.VideoInfo().Duration
+			file.SetDuration(liveDuration)
+		}
+
 		if data := m.MetaData(); data.Error == nil {
 			photo.SetTitle(data.Title, entity.SrcMeta)
 			photo.SetCaption(data.Caption, entity.SrcMeta)
@@ -903,7 +919,9 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 			file.FileAspectRatio = m.AspectRatio()
 			file.FilePortrait = m.Portrait()
 			file.SetMediaUTC(mediaTimeUTC(data))
-			file.SetDuration(data.Duration)
+			if liveDuration == 0 {
+				file.SetDuration(data.Duration)
+			}
 			file.SetFPS(data.FPS)
 			file.SetFrames(data.Frames)
 			file.SetProjection(m.VisualProjection(data.Projection).String())
@@ -925,11 +943,22 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 			photo.SetExposure(m.FocalLength(), m.FNumber(), m.Iso(), m.Exposure(), entity.SrcMeta)
 		}
 
-		// Set the media type to "live" instead of "video" if the video duration
-		// is less than 3.1 seconds and a JPEG or HEIC image exists.
-		if photo.PhotoDuration > 0 && m.IsLive(photo.PhotoDuration) {
+		// Rebuild the live duration without the old value of the current MOV.
+		checkLiveStack := validateLivePair && m.IsMov() && (wasLive || o.Rescan)
+		if liveDuration > 0 || checkLiveStack {
+			liveDuration = max(liveDuration, ind.otherLiveDuration(&photo, file.ID))
+		} else if !validateLivePair && photo.PhotoDuration > 0 && m.IsLive(photo.PhotoDuration) {
+			liveDuration = photo.PhotoDuration
+		}
+
+		switch {
+		case liveDuration > 0:
+			photo.PhotoDuration = liveDuration
 			photo.SetMediaType(media.Live, entity.SrcAuto)
-		} else {
+		case checkLiveStack && photo.TypeSrc == entity.SrcAuto && photo.HasMediaType(media.Live):
+			// Replace a legacy automatic live type even though video has lower priority.
+			photo.PhotoType = entity.MediaVideo
+		default:
 			photo.SetMediaType(media.Video, entity.SrcAuto)
 		}
 
@@ -957,6 +986,16 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 			file.FileLuminance = primaryFile.FileLuminance
 			file.FileDiff = primaryFile.FileDiff
 			file.FileChroma = primaryFile.FileChroma
+		}
+	}
+
+	// Only live captures contribute to the duration of an embedded Motion Photo.
+	if file.MediaType == entity.MediaLive {
+		photo.PhotoDuration = max(m.VideoInfo().Duration, ind.otherLiveDuration(&photo, file.ID))
+	} else if o.Rescan && photoUID == "" && (m.IsImage() || m.IsRaw()) && photo.TypeSrc == entity.SrcAuto {
+		if duration := ind.otherLiveDuration(&photo, file.ID); duration > 0 {
+			photo.SetMediaType(media.Live, entity.SrcAuto)
+			photo.PhotoDuration = max(photo.PhotoDuration, duration)
 		}
 	}
 
