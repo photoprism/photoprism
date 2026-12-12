@@ -751,11 +751,8 @@ func removeScreenedUploads(uploads []string) {
 
 var nsfwUploadPreview = uploadScreeningPreview
 
-// uploadScreeningPreview returns a directly decodable image or a temporary JPEG derivative.
+// uploadScreeningPreview returns a temporary JPEG rendition of an uploaded media file for screening.
 func uploadScreeningPreview(fileName string) (string, func(), error) {
-	if _, _, err := fs.DecodeImageFile(fileName); err == nil {
-		return fileName, func() {}, nil
-	}
 	mediaFile, err := photoprism.NewMediaFile(fileName)
 	if err != nil {
 		return "", nil, err

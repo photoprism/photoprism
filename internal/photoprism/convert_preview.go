@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/proc"
@@ -17,7 +18,17 @@ import (
 // temporary preview; conversion is stopped when it is reached.
 const UploadPreviewTimeout = time.Minute
 
-// TempPreview creates a request-scoped JPEG for media that the native image decoder cannot read.
+// uploadPreviewSize is the size of the rendition that upload screening classifies, the same as for indexing.
+var uploadPreviewSize = thumb.SizeFit720
+
+// uploadPreviewMinSide is the short side the default detector crops its input from, which a rendition of a
+// wide or tall image keeps where the original has it.
+const uploadPreviewMinSide = 256
+
+// previewRendition renders screening renditions, overridden only in tests.
+var previewRendition = thumb.Rendition
+
+// TempPreview renders a request-scoped JPEG rendition of a media file for upload screening.
 func (w *Convert) TempPreview(f *MediaFile) (fileName string, cleanup func(), err error) {
 	if w == nil || w.conf == nil {
 		return "", nil, fmt.Errorf("convert: no configuration provided")
@@ -44,8 +55,8 @@ func uploadPreviewBudget(convertTimeout, limit time.Duration) time.Duration {
 	return limit
 }
 
-// tempPreview creates a temporary JPEG preview, running all converters within the given budget,
-// or within a new preview budget if it is nil.
+// tempPreview renders a temporary JPEG rendition with libvips from images it reads natively and from
+// the output of the converters otherwise, running them within the given budget or a new one if nil.
 func (w *Convert) tempPreview(f *MediaFile, budget *ConvertBudget) (fileName string, cleanup func(), err error) {
 	if w == nil || w.conf == nil {
 		return "", nil, fmt.Errorf("convert: no configuration provided")
@@ -59,12 +70,6 @@ func (w *Convert) tempPreview(f *MediaFile, budget *ConvertBudget) (fileName str
 		return "", nil, fmt.Errorf("convert: invalid media file")
 	}
 	logName := clean.Log(filepath.Base(f.FileName()))
-
-	if _, _, decodeErr := fs.DecodeImageFile(f.FileName()); decodeErr == nil {
-		return f.FileName(), func() {}, nil
-	} else if errors.Is(decodeErr, fs.ErrImageTooLarge) {
-		log.Infof("convert: %s in %s, creating a preview", decodeErr, logName)
-	}
 
 	tempDir, err := os.MkdirTemp(w.conf.TempPath(), "nsfw-preview-")
 	if err != nil {
@@ -84,19 +89,39 @@ func (w *Convert) tempPreview(f *MediaFile, budget *ConvertBudget) (fileName str
 		}
 	}()
 
+	renditionName := filepath.Join(tempDir, "rendition.jpg")
+
+	native := f.IsImageNative() || w.vipsJpegXL(f)
+
+	if native {
+		_, renderErr := previewRendition(f.FileName(), renditionName, uploadPreviewSize.Width, uploadPreviewSize.Height, uploadPreviewMinSide)
+		if renderErr == nil {
+			owned = true
+			return renditionName, removeDir, nil
+		}
+		if errors.Is(renderErr, fs.ErrImageTooLarge) {
+			log.Infof("convert: %s, creating a preview", clean.Error(renderErr))
+		} else {
+			log.Debugf("convert: creating a preview of %s (%s)", logName, clean.Error(renderErr))
+		}
+	}
+
 	previewName := filepath.Join(tempDir, "preview.jpg")
 	cmds, useMutex, err := w.JpegConvertCmds(f, previewName, "")
 	if err != nil {
 		return "", nil, err
+	} else if native || !f.IsRaw() && w.conf.ImageMagickEnabled() && w.imageMagickExclude.Allow(f.Extension()) {
+		// Embedded previews are screened only where indexing would show them too.
+		cmds = withoutCmd(cmds, w.conf.ExifToolBin())
 	}
 	if useMutex {
 		w.cmdMutex.Lock()
 		defer w.cmdMutex.Unlock()
 	}
 
-	if previewFromCmds(cmds, previewName, logName, budget, w.cmdEnv()) {
+	if previewFromCmds(cmds, previewName, renditionName, logName, budget, w.cmdEnv()) {
 		owned = true
-		return previewName, removeDir, nil
+		return renditionName, removeDir, nil
 	}
 
 	if budget.Exhausted() {
@@ -104,6 +129,19 @@ func (w *Convert) tempPreview(f *MediaFile, budget *ConvertBudget) (fileName str
 	}
 
 	return "", nil, fmt.Errorf("convert: no usable preview for %s", logName)
+}
+
+// withoutCmd returns the conversion candidates that do not run the named program.
+func withoutCmd(cmds ConvertCmds, bin string) ConvertCmds {
+	result := NewConvertCmds()
+
+	for _, candidate := range cmds {
+		if bin == "" || filepath.Base(candidate.Cmd.Path) != filepath.Base(bin) {
+			result = append(result, candidate)
+		}
+	}
+
+	return result
 }
 
 // cmdEnv returns the environment variables for running conversion commands.
@@ -114,10 +152,10 @@ func (w *Convert) cmdEnv() []string {
 	}
 }
 
-// previewFromCmds runs the candidates within the budget until one writes a decodable JPEG to
-// previewName, either directly or to stdout, and reports whether one did. A nil env gives the
-// commands an empty environment rather than the process environment.
-func previewFromCmds(cmds ConvertCmds, previewName, logName string, budget *ConvertBudget, env []string) bool {
+// previewFromCmds runs the candidates within the budget until one writes a JPEG to previewName, either
+// directly or to stdout, from which a rendition can be rendered to renditionName, and reports whether one
+// did. A nil env gives the commands an empty environment rather than the process environment.
+func previewFromCmds(cmds ConvertCmds, previewName, renditionName, logName string, budget *ConvertBudget, env []string) bool {
 	for _, candidate := range cmds {
 		if budget.Exhausted() {
 			return false
@@ -125,6 +163,7 @@ func previewFromCmds(cmds ConvertCmds, previewName, logName string, budget *Conv
 
 		// Each candidate is judged on its own output, never on a file a previous one left behind.
 		_ = os.Remove(previewName)
+		_ = os.Remove(renditionName)
 		var stdout, stderr bytes.Buffer
 		candidate.Cmd.Stdout = &stdout
 		candidate.Cmd.Stderr = &stderr
@@ -144,16 +183,19 @@ func previewFromCmds(cmds ConvertCmds, previewName, logName string, budget *Conv
 		}
 		if !fs.FileExistsNotEmpty(previewName) {
 			data := stdout.Bytes()
-			if _, format, decodeErr := fs.DecodeImageData(data); decodeErr != nil || format != "jpeg" {
+			if _, format, configErr := fs.DecodeImageConfigData(data); configErr != nil || format != "jpeg" {
 				continue
 			}
 			if writeErr := os.WriteFile(previewName, data, fs.ModeFile); writeErr != nil {
 				continue
 			}
 		}
-		if _, _, decodeErr := fs.DecodeImageFile(previewName); decodeErr == nil {
+		_, renderErr := previewRendition(previewName, renditionName, uploadPreviewSize.Width, uploadPreviewSize.Height, uploadPreviewMinSide)
+		if renderErr == nil {
+			_ = os.Remove(previewName)
 			return true
 		}
+		log.Debugf("convert: %s in the %s preview of %s", clean.Error(renderErr), cmdName, logName)
 	}
 
 	return false

@@ -87,10 +87,8 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 
 	start := time.Now()
 
-	// PNG, GIF, BMP, TIFF, HEIC/HEIF, AVIF, and WebP are handled natively. JPEG XL only when
-	// "djxl" is unavailable: some libvips builds report JPEG XL support but mis-render files
-	// without erroring, so the reference "djxl" decoder is preferred when present.
-	if f.IsImageOther() || (f.IsJpegXL() && thumb.JpegXLSupported() && w.conf.JpegXLEnabled() && w.conf.JpegXLDecoderBin() == "") {
+	// PNG, GIF, BMP, TIFF, HEIC/HEIF, AVIF, and WebP are handled natively, JPEG XL where vipsJpegXL allows.
+	if f.IsImageOther() || w.vipsJpegXL(f) {
 		log.Infof("convert: converting %s to %s (%s)", clean.Log(filepath.Base(fileName)), clean.Log(filepath.Base(imageName)), f.FileType())
 
 		// Create PNG or JPEG image from source file.
@@ -438,4 +436,10 @@ func (w *Convert) publishImageOutput(c *ConvertCmd, data []byte, imageName strin
 	}
 
 	return err
+}
+
+// vipsJpegXL reports whether a JPEG XL file is read with libvips, which is only the case when "djxl"
+// is unavailable: some libvips builds report JPEG XL support but mis-render files without erroring.
+func (w *Convert) vipsJpegXL(f *MediaFile) bool {
+	return f.IsJpegXL() && thumb.JpegXLSupported() && w.conf.JpegXLEnabled() && w.conf.JpegXLDecoderBin() == ""
 }

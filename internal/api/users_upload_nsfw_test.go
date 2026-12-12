@@ -42,15 +42,45 @@ func stubNSFW(t *testing.T, results []nsfw.Result, err error) {
 	})
 }
 
-// TestUploadScreeningPreview verifies sidecars are not sent to the image detector.
+// TestUploadScreeningPreview verifies that images are screened from a temporary rendition and sidecars
+// are not sent to the image detector.
 func TestUploadScreeningPreview(t *testing.T) {
-	fileName := filepath.Join(t.TempDir(), "photo.xmp")
-	require.NoError(t, os.WriteFile(fileName, []byte("<x:xmpmeta/>"), fs.ModeFile))
-	preview, cleanup, err := uploadScreeningPreview(fileName)
-	require.NoError(t, err)
-	assert.Empty(t, preview)
-	require.NotNil(t, cleanup)
-	cleanup()
+	t.Run("Sidecar", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "photo.xmp")
+		require.NoError(t, os.WriteFile(fileName, []byte("<x:xmpmeta/>"), fs.ModeFile))
+		preview, cleanup, err := uploadScreeningPreview(fileName)
+		require.NoError(t, err)
+		assert.Empty(t, preview)
+		require.NotNil(t, cleanup)
+		cleanup()
+	})
+	t.Run("DecodableImage", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "photo.jpg")
+		require.NoError(t, fs.Copy(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive-444.jpg"), fileName, false))
+		preview, cleanup, err := uploadScreeningPreview(fileName)
+		require.NoError(t, err)
+		require.NotNil(t, cleanup)
+		assert.NotEqual(t, fileName, preview, "images are screened from a rendition, not the original")
+		cleanup()
+	})
+	t.Run("Rendition", func(t *testing.T) {
+		// The budget admits the 5 MiB libvips needs but not the 12 MiB of a Go decode.
+		maxBytes := fs.MaxDecodeBytes
+		fs.MaxDecodeBytes = 8 << 20
+		t.Cleanup(func() { fs.MaxDecodeBytes = maxBytes })
+		fileName := filepath.Join(t.TempDir(), "progressive.jpg")
+		require.NoError(t, fs.Copy(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive-444.jpg"), fileName, false))
+		preview, cleanup, err := uploadScreeningPreview(fileName)
+		require.NoError(t, err)
+		require.NotNil(t, cleanup)
+		assert.NotEqual(t, fileName, preview)
+		cfg, _, err := fs.DecodeImageConfigFile(preview)
+		require.NoError(t, err)
+		assert.Equal(t, 720, cfg.Width)
+		cleanup()
+		assert.NoFileExists(t, preview)
+		assert.FileExists(t, fileName)
+	})
 }
 
 // TestNsfwUploadStatus verifies that screening distinguishes unsafe and unavailable files.

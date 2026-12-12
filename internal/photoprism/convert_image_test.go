@@ -1534,3 +1534,29 @@ func TestConvert_ToImageLogsFirstAttempt(t *testing.T) {
 	assert.Equal(t, []string{"info", "debug"}, order)
 	assert.True(t, created)
 }
+
+// TestConvert_VipsJpegXL verifies that only JPEG XL files are read with libvips, and only without "djxl".
+func TestConvert_VipsJpegXL(t *testing.T) {
+	conf := config.TestConfig()
+	converter := NewConvert(conf)
+
+	t.Run("Jpeg", func(t *testing.T) {
+		mediaFile, err := NewMediaFile(filepath.Join("testdata", "flash.jpg"))
+		require.NoError(t, err)
+		assert.False(t, converter.vipsJpegXL(mediaFile))
+	})
+	t.Run("JpegXL", func(t *testing.T) {
+		mediaFile, err := NewMediaFile(filepath.Join(conf.SamplesPath(), "dice.jxl"))
+		require.NoError(t, err)
+		expected := thumb.JpegXLSupported() && conf.JpegXLEnabled() && conf.JpegXLDecoderBin() == ""
+		assert.Equal(t, expected, converter.vipsJpegXL(mediaFile))
+	})
+	t.Run("Disabled", func(t *testing.T) {
+		mediaFile, err := NewMediaFile(filepath.Join(conf.SamplesPath(), "dice.jxl"))
+		require.NoError(t, err)
+		disabled := conf.Options().DisableJpegXL
+		conf.Options().DisableJpegXL = true
+		t.Cleanup(func() { conf.Options().DisableJpegXL = disabled })
+		assert.False(t, converter.vipsJpegXL(mediaFile))
+	})
+}
