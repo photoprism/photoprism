@@ -11,6 +11,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/ai/classify"
 	"github.com/photoprism/photoprism/internal/ai/vision"
+	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
@@ -476,6 +477,9 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 		}
 	}
 
+	// Remember whether a forced rescan needs to restore a live type from another file.
+	wasLive := photo.HasMediaType(media.Live)
+
 	// Reset photo metadata if this is a forced rescan.
 	if o.Rescan && photoUID == "" {
 		// Reset video duration.
@@ -550,7 +554,7 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 				file.SetDuration(data.Duration)
 				file.SetFPS(data.FPS)
 				file.SetFrames(data.Frames)
-			} else if info := m.VideoInfo(); info.Compatible {
+			} else if info := m.VideoInfo(); isMotionPhotoVideo(info) {
 				file.SetDuration(info.Duration)
 				file.SetFPS(info.FPS)
 				file.SetFrames(info.Frames)
@@ -719,10 +723,16 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 
 			// Get video metadata from embedded file?
 			if !m.IsHeic() || !data.HasVideoEmbedded {
-				file.SetDuration(data.Duration)
-				file.SetFPS(data.FPS)
-				file.SetFrames(data.Frames)
-			} else if info := m.VideoInfo(); info.Compatible {
+				if m.IsHeic() && data.MotionPhotoDisabled {
+					file.FileDuration = 0
+					file.FileFPS = 0
+					file.FileFrames = 0
+				} else {
+					file.SetDuration(data.Duration)
+					file.SetFPS(data.FPS)
+					file.SetFrames(data.Frames)
+				}
+			} else if info := m.VideoInfo(); isMotionPhotoVideo(info) {
 				file.SetDuration(info.Duration)
 				file.SetFPS(info.FPS)
 				file.SetFrames(info.Frames)
@@ -738,6 +748,10 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 				// If the file also contains a video, set photo media type to "live".
 				photo.SetMediaType(media.Live, entity.SrcFile)
 			} else {
+				file.FileDuration = 0
+				file.FileFPS = 0
+				file.FileFrames = 0
+
 				// If the file does not contain a video, set the media type to "image".
 				photo.SetMediaType(media.Image, entity.SrcAuto)
 			}
@@ -925,11 +939,33 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 			photo.SetExposure(m.FocalLength(), m.FNumber(), m.Iso(), m.Exposure(), entity.SrcMeta)
 		}
 
-		// Set the media type to "live" instead of "video" if the video duration
-		// is less than 3.1 seconds and a JPEG or HEIC image exists.
-		if photo.PhotoDuration > 0 && m.IsLive(photo.PhotoDuration) {
-			photo.SetMediaType(media.Live, entity.SrcAuto)
+		// Strict matching checks the duration in the companion MOV itself.
+		validateLivePair := Config().LivePhotoPairing() != config.LivePhotoPairLegacy
+		var livePhoto bool
+		if validateLivePair {
+			livePhoto = m.IsLive(0)
 		} else {
+			livePhoto = photo.PhotoDuration > 0 && m.IsLive(photo.PhotoDuration)
+		}
+
+		// A forced rescan can reset a live stack to image before this file is processed.
+		repairLiveType := validateLivePair && m.IsMov() && (wasLive || o.Rescan) && photo.TypeSrc == entity.SrcAuto
+		otherLive := false
+		if repairLiveType && !livePhoto {
+			var duration time.Duration
+			otherLive, duration = otherLiveFiles(&photo, file.ID)
+			if duration > photo.PhotoDuration {
+				photo.PhotoDuration = duration
+			}
+		}
+
+		switch {
+		case livePhoto || otherLive:
+			photo.SetMediaType(media.Live, entity.SrcAuto)
+		case repairLiveType && photo.HasMediaType(media.Live):
+			// Replace a legacy automatic live type even though video has lower priority.
+			photo.PhotoType = entity.MediaVideo
+		default:
 			photo.SetMediaType(media.Video, entity.SrcAuto)
 		}
 
@@ -957,6 +993,16 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 			file.FileLuminance = primaryFile.FileLuminance
 			file.FileDiff = primaryFile.FileDiff
 			file.FileChroma = primaryFile.FileChroma
+		}
+	}
+
+	// Restore live media from another capture after resetting a main still file's type and duration.
+	if o.Rescan && photoUID == "" && (m.IsImage() || m.IsRaw()) && photo.TypeSrc == entity.SrcAuto {
+		if found, duration := otherLiveFiles(&photo, file.ID); found {
+			photo.SetMediaType(media.Live, entity.SrcAuto)
+			if duration > photo.PhotoDuration {
+				photo.PhotoDuration = duration
+			}
 		}
 	}
 

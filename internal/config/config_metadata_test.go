@@ -78,3 +78,17 @@ func TestConfig_TranscodeTimeout(t *testing.T) {
 		assert.Equal(t, 600*time.Minute, c.TranscodeTimeout())
 	})
 }
+
+// TestConfig_LivePhotoPairing checks the default, CLI modes, and invalid values.
+func TestConfig_LivePhotoPairing(t *testing.T) {
+	ctx := CliTestContext()
+	assert.Equal(t, LivePhotoPairApple, NewConfig(ctx).LivePhotoPairing())
+	for input, want := range map[string]string{
+		" APPLE ": LivePhotoPairApple, "metadata": LivePhotoPairMetadata,
+		"legacy": LivePhotoPairLegacy, "off": LivePhotoPairOff, "invalid": LivePhotoPairApple,
+	} {
+		if assert.NoError(t, ctx.Set("live-photo-pairing", input)) {
+			assert.Equal(t, want, NewConfig(ctx).LivePhotoPairing())
+		}
+	}
+}

@@ -566,6 +566,12 @@ var Flags = CliFlags{
 			Usage:   "disables metadata extraction with ExifTool (required for full Video, Live Photo, and XMP support)",
 			EnvVars: EnvVars("DISABLE_EXIFTOOL"),
 		}}, {
+		Flag: &cli.StringFlag{
+			Name:    "live-photo-pairing",
+			Value:   LivePhotoPairApple,
+			Usage:   "validation for separate Live Photo files (apple, metadata, legacy, or off)",
+			EnvVars: EnvVars("LIVE_PHOTO_PAIRING"),
+		}}, {
 		Flag: &cli.BoolFlag{
 			Name:    "disable-sips",
 			Usage:   "disables file conversion using the sips command under macOS",

@@ -32,6 +32,8 @@ type Data struct {
 	MimeType         string        `meta:"MIMEType" report:"-"`
 	DocumentID       string        `meta:"ContentIdentifier,MediaGroupUUID,BurstUUID,OriginalDocumentID,DocumentID,ImageUniqueID,DigitalImageGUID" xmp:"xmpMM:OriginalDocumentID,xmpMM:DocumentID,dc:identifier" dc:"identifier"` // see https://exiftool.org/forum/index.php?topic=14874.0
 	InstanceID       string        `meta:"InstanceID,DocumentID" xmp:"xmpMM:InstanceID"`
+	LivePhotoID      string        `meta:"ContentIdentifier"`
+	MediaGroupUUID   string        `meta:"MediaGroupUUID"`
 	CreatedAt        time.Time     `meta:"SubSecCreateDate,CreationTime,CreationDate,CreateDate,MediaCreateDate,ContentCreateDate,TrackCreateDate" xmp:"xmp:CreateDate,xmpDM:CreationDate"`
 	ModifiedAt       time.Time     `meta:"ModifyDate,DateTime"`
 	TakenAt          time.Time     `meta:"SubSecDateTimeOriginal,SubSecDateTimeCreated,DateTimeOriginal,CreationTime,CreationDate,DateTimeCreated,DateTimeDigitized" xmp:"photoshop:DateCreated,exif:DateTimeOriginal,xmp:CreateDate"`
@@ -93,6 +95,9 @@ type Data struct {
 	Error            error         `meta:"-"`
 	json             map[string]string
 	exif             map[string]string
+
+	// MotionPhotoDisabled indicates that metadata explicitly disables embedded video.
+	MotionPhotoDisabled bool `meta:"-" report:"-"`
 }
 
 // NewData returns a new Data struct with default values.
