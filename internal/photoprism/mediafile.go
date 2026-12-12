@@ -1150,6 +1150,11 @@ func (m *MediaFile) IsHeicS() bool {
 	return m.HasFileType(fs.ImageHeicS)
 }
 
+// isStillHeic excludes image sequences saved with a regular HEIC extension.
+func (m *MediaFile) isStillHeic() bool {
+	return m.IsHeic() && !strings.HasSuffix(m.BaseType(), "-sequence")
+}
+
 // IsAvif checks if the file is an AV1 Image File Format image with a supported file type extension.
 func (m *MediaFile) IsAvif() bool {
 	if t := fs.FileType(m.fileName); t != fs.ImageAvif {
@@ -1201,7 +1206,17 @@ func (m *MediaFile) Duration() time.Duration {
 
 // IsAnimatedImage checks if the file is an animated image.
 func (m *MediaFile) IsAnimatedImage() bool {
-	return fs.IsAnimatedImage(m.fileName) && (m.MetaData().Frames > 1 || m.MetaData().Duration > 0)
+	if !fs.IsAnimatedImage(m.fileName) {
+		return false
+	}
+
+	data := m.MetaData()
+	if (data.MotionPhotoDisabled || data.HasVideoEmbedded) && m.isStillHeic() {
+		// The timing belongs to the embedded video, not the still image.
+		return false
+	}
+
+	return data.Frames > 1 || data.Duration > 0
 }
 
 // IsJSON checks if the file is a JSON sidecar file with a supported file type extension.

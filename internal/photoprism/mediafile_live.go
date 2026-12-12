@@ -8,6 +8,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/meta"
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/media"
 	"github.com/photoprism/photoprism/pkg/media/video"
 )
@@ -88,37 +89,49 @@ func matchingLivePhotoMetadata(image, movie meta.Data, mode string) bool {
 	return true
 }
 
-// otherLiveFiles reports whether other active files qualify the photo as live and their longest duration.
-func otherLiveFiles(photo *entity.Photo, fileID uint) (found bool, duration time.Duration) {
+// otherLiveDuration returns the longest verified duration of another live capture in the stack.
+func (ind *Index) otherLiveDuration(photo *entity.Photo, fileID uint) (duration time.Duration) {
+	if !photo.HasID() {
+		return 0
+	}
+
+	legacy := Config().LivePhotoPairing() == config.LivePhotoPairLegacy
 	for _, file := range photo.AllFiles() {
 		if file.ID == fileID || file.FileMissing || file.DeletedAt.Valid || !file.FileVideo {
 			continue
 		}
-		live := file.MediaType == entity.MediaLive
+
+		other, err := NewMediaFile(FileName(file.FileRoot, file.FileName))
+		if err != nil {
+			continue
+		}
+
+		// Cleanup can run after the rescan, so check the current file before restoring its timing.
 		fileDuration := file.FileDuration
-		if live && fileDuration <= 0 {
-			if embedded, err := NewMediaFile(FileName(file.FileRoot, file.FileName)); err == nil {
-				if info := embedded.VideoInfo(); isMotionPhotoVideo(info) {
-					fileDuration = info.Duration
-				}
+		switch {
+		case file.MediaType == entity.MediaLive:
+			// A partial rescan may not visit the directory with this image.
+			if jsonErr := other.CreateExifToolJson(ind.convert); jsonErr != nil {
+				log.Warnf("index: %s", clean.Error(jsonErr))
 			}
-		}
-		if !live {
-			if movie, err := NewMediaFile(FileName(file.FileRoot, file.FileName)); err == nil && movie.IsMov() &&
-				(Config().LivePhotoPairing() != config.LivePhotoPairLegacy || file.FileDuration > 0) && movie.IsLive(file.FileDuration) {
-				live = true
-				if Config().LivePhotoPairing() != config.LivePhotoPairLegacy {
-					fileDuration = movie.VideoInfo().Duration
-				}
+			if !other.MetaData().HasVideoEmbedded {
+				continue
 			}
-		}
-		if live {
-			found = true
-			if fileDuration > duration {
-				duration = fileDuration
+			info := other.VideoInfo()
+			if !isMotionPhotoVideo(info) {
+				continue
 			}
+			fileDuration = info.Duration
+		case other.IsMov() && (!legacy || fileDuration > 0) && other.IsLive(fileDuration):
+			if !legacy {
+				fileDuration = other.VideoInfo().Duration
+			}
+		default:
+			continue
 		}
+
+		duration = max(duration, fileDuration)
 	}
 
-	return found, duration
+	return duration
 }

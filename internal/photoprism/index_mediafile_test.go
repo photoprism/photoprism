@@ -24,7 +24,7 @@ func TestIndex_MediaFile_JpegFrames(t *testing.T) {
 		t.Skip("skipping test in short mode.")
 	}
 
-	for _, name := range []string{"Static", "MetadataError", "EmbeddedVideo", "UnreadableVideo", "NoEmbeddedOffset", "NoVisualTrack"} {
+	for _, name := range []string{"Static", "MetadataError", "EmbeddedVideo", "DisabledVideo", "UnreadableVideo", "NoEmbeddedOffset", "NoVisualTrack"} {
 		t.Run(name, func(t *testing.T) {
 			useTestDb(t, "jpeg-frames")
 			cfg := config.NewMinimalTestConfigWithDb("jpeg-frames", filepath.Join(t.TempDir(), "storage"))
@@ -66,6 +66,10 @@ func TestIndex_MediaFile_JpegFrames(t *testing.T) {
 			}
 			require.NoError(t, companion.Create())
 
+			if name == "DisabledVideo" {
+				require.NoError(t, os.WriteFile(dst+".json", []byte(`[{"ExifToolVersion":13,"MIMEType":"image/jpeg","MotionPhoto":0,"MicroVideo":1,"Duration":2,"VideoFrameRate":24}]`), fs.ModeFile))
+			}
+
 			for pass := 0; pass < 2; pass++ {
 				mf, err = NewMediaFile(dst)
 				require.NoError(t, err)
@@ -81,9 +85,10 @@ func TestIndex_MediaFile_JpegFrames(t *testing.T) {
 							VideoOffset: 1024, Frames: 48, FPS: 24, Duration: 2 * time.Second,
 							TrackSizes: []video.TrackSize{{Width: 640, Height: 480}},
 						}
-						if name == "NoEmbeddedOffset" {
+						switch name {
+						case "NoEmbeddedOffset":
 							mf.videoInfo.VideoOffset = 0
-						} else if name == "NoVisualTrack" {
+						case "NoVisualTrack":
 							mf.videoInfo.TrackSizes = nil
 						}
 					})
@@ -108,7 +113,7 @@ func TestIndex_MediaFile_JpegFrames(t *testing.T) {
 					assert.Equal(t, 2*time.Second, file.FileDuration)
 					assert.Equal(t, entity.MediaLive, file.MediaType)
 					assert.True(t, file.FileVideo)
-				case "UnreadableVideo", "NoEmbeddedOffset", "NoVisualTrack":
+				case "DisabledVideo", "UnreadableVideo", "NoEmbeddedOffset", "NoVisualTrack":
 					assert.Zero(t, file.FileFrames)
 					assert.Zero(t, file.FileFPS)
 					assert.Zero(t, file.FileDuration)
@@ -654,6 +659,7 @@ func TestIndex_MediaFile_OriginalNameControlCharacters(t *testing.T) {
 func TestIndex_MediaFile_HeicRejectedEmbeddedVideo(t *testing.T) {
 	useTestDb(t, "heic-embedded-video")
 	cfg := config.NewMinimalTestConfigWithDb("heic-embedded-video", t.TempDir())
+	cfg.Options().ExifToolBin = "/usr/bin/false"
 	oldCfg := Config()
 	SetConfig(cfg)
 	t.Cleanup(func() {
@@ -664,7 +670,7 @@ func TestIndex_MediaFile_HeicRejectedEmbeddedVideo(t *testing.T) {
 
 	dst := filepath.Join(cfg.OriginalsPath(), "motion.heic")
 	require.NoError(t, fs.Copy("../../assets/samples/iphone_15_pro.heic", dst, false))
-	require.NoError(t, os.WriteFile(dst+".json", []byte(`[{"ExifToolVersion":13,"MIMEType":"image/heic","MotionPhoto":1}]`), fs.ModeFile))
+	require.NoError(t, os.WriteFile(dst+".json", []byte(`[{"ExifToolVersion":13,"MIMEType":"image/heic","MotionPhoto":1,"Duration":2,"FrameCount":48}]`), fs.ModeFile))
 
 	opt := IndexOptionsSingle(cfg)
 	opt.Convert, opt.DetectFaces, opt.ImportFaceTags, opt.GenerateLabels, opt.DetectNsfw = false, false, false, false, false
@@ -700,6 +706,10 @@ func TestIndex_MediaFile_HeicRejectedEmbeddedVideo(t *testing.T) {
 	assert.Zero(t, file.FileDuration)
 	assert.Zero(t, file.FileFPS)
 	assert.Zero(t, file.FileFrames)
+	var photo entity.Photo
+	require.NoError(t, entity.UnscopedDb().First(&photo, file.PhotoID).Error)
+	assert.Equal(t, entity.MediaImage, photo.PhotoType)
+	assert.False(t, mf.IsAnimatedImage())
 
 	require.NoError(t, os.WriteFile(dst+".json", []byte(`[{"ExifToolVersion":13,"MIMEType":"image/heic","MotionPhoto":1}]`), fs.ModeFile))
 	mf, err = NewMediaFile(dst)
@@ -724,7 +734,7 @@ func TestIndex_MediaFile_HeicRejectedEmbeddedVideo(t *testing.T) {
 	cacheName, err := mf.ExifToolJsonName()
 	require.NoError(t, err)
 	require.NoError(t, os.MkdirAll(filepath.Dir(cacheName), fs.ModeDir))
-	require.NoError(t, os.WriteFile(cacheName, []byte(`[{"ExifToolVersion":13,"MIMEType":"image/heic"}]`), fs.ModeFile))
+	require.NoError(t, os.WriteFile(cacheName, []byte(`[{"ExifToolVersion":13,"MIMEType":"image/heic","MicroVideo":1,"Duration":2,"FrameCount":48}]`), fs.ModeFile))
 	res = ind.MediaFile(mf, opt, "", "")
 	require.True(t, res.Success(), "%v", res.Err)
 	require.NoError(t, entity.UnscopedDb().First(&file, file.ID).Error)
@@ -734,4 +744,27 @@ func TestIndex_MediaFile_HeicRejectedEmbeddedVideo(t *testing.T) {
 	assert.Zero(t, file.FileDuration)
 	assert.Zero(t, file.FileFPS)
 	assert.Zero(t, file.FileFrames)
+	require.NoError(t, entity.UnscopedDb().First(&photo, file.PhotoID).Error)
+	assert.Equal(t, entity.MediaImage, photo.PhotoType)
+	assert.False(t, mf.IsAnimatedImage())
+
+	// A HEIC sequence has its own timing even when Motion Photo is disabled.
+	for _, source := range []string{entity.SrcAuto, entity.SrcManual} {
+		if source == entity.SrcManual {
+			require.NoError(t, entity.UnscopedDb().Model(&photo).Update("type_src", source).Error)
+		}
+		mf, err = NewMediaFile(dst)
+		require.NoError(t, err)
+		mf.mimeType = "image/heic-sequence"
+		require.True(t, mf.IsAnimatedImage())
+		res = ind.MediaFile(mf, opt, "", "")
+		require.True(t, res.Success(), "%v", res.Err)
+		require.NoError(t, entity.UnscopedDb().First(&file, file.ID).Error)
+		assert.Equal(t, 2*time.Second, file.FileDuration)
+		assert.Equal(t, 48, file.FileFrames)
+		require.NoError(t, entity.UnscopedDb().First(&photo, file.PhotoID).Error)
+		assert.Equal(t, entity.MediaAnimated, photo.PhotoType)
+		assert.Equal(t, source, photo.TypeSrc)
+		assert.Equal(t, 2*time.Second, photo.PhotoDuration)
+	}
 }
