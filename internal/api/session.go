@@ -1,6 +1,8 @@
 package api
 
 import (
+	"errors"
+
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
@@ -19,6 +21,12 @@ func Session(clientIp, authToken string) *entity.Session {
 // A failed database query also returns authn.ErrInvalidToken, without counting against the limit.
 func LookupSession(clientIp, authToken string) (*entity.Session, error) {
 	return lookupSession(clientIp, authToken, "")
+}
+
+// SessionTokenRefused reports whether LookupSession refused a well-formed auth token, as it does for a token without
+// an active session, which it charges to the authentication failure limit, and after a failed query, which it does not.
+func SessionTokenRefused(authToken string, err error) bool {
+	return errors.Is(err, authn.ErrInvalidToken) && rnd.IsAuthAny(authToken)
 }
 
 // lookupSession finds the session for the auth token like LookupSession, and also accepts a session that was

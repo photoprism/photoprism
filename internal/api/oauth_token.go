@@ -223,12 +223,18 @@ func OAuthToken(router *gin.RouterGroup) {
 			}
 
 			// Generate an app password for a user account and check the password for confirmation.
-			s := Session(clientIp, AuthToken(c))
+			authToken := AuthToken(c)
+			s, lookupErr := LookupSession(clientIp, authToken)
 
-			if s == nil || s.VerifyStored() != nil {
+			switch {
+			case SessionTokenRefused(authToken, lookupErr):
+				event.AuditWarn([]string{clientIp, "oauth2", actor, action, "no active session for header token", status.Denied})
 				AbortInvalidCredentials(c)
 				return
-			} else if s.GetUserName() == "" || s.IsClient() || !s.IsRegistered() {
+			case s == nil || s.VerifyStored() != nil:
+				AbortInvalidCredentials(c)
+				return
+			case s.GetUserName() == "" || s.IsClient() || !s.IsRegistered():
 				event.AuditErr([]string{clientIp, "oauth2", actor, action, authn.ErrInvalidGrantType.Error()})
 				AbortInvalidCredentials(c)
 				return
