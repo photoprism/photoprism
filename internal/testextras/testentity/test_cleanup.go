@@ -27,90 +27,169 @@ import (
 
 // CleanupTestRemoveNewAlbumRecords attempts to remove all new Album's and associated records.
 func CleanupTestRemoveNewAlbumRecords(t *testing.T) {
-	t.Helper()
-	var albumId uint
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Select("max(id)").Scan(&albumId).Error)
+	if allowRemoveNew {
+		t.Helper()
+		var albumId uint
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Select("max(id)").Scan(&albumId).Error)
 
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "album_uid in (select album_uid from albums where id > ?)", albumId).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "id > ?", albumId).Error)
-		entity.FlushAlbumCache()
-	})
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "album_uid in (select album_uid from albums where id > ?)", albumId).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "id > ?", albumId).Error)
+			entity.FlushAlbumCache()
+		})
+	}
+}
+
+// CleanupTestRemoveNewDetailsRecords removes and Detail that is not in the fixtures.
+func CleanupTestRemoveNewDetailsRecords(t *testing.T) {
+	if allowRemoveNew {
+		t.Helper()
+		t.Cleanup(func() {
+			uintIDs := []uint{}
+			for _, fd := range entity.DetailsFixtures {
+				uintIDs = append(uintIDs, fd.PhotoID)
+			}
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id not in (?)", uintIDs).Error)
+		})
+	}
+}
+
+// CleanupTestRemoveNewDuplicateRecords removes all duplicate records, as there isn't a fixture.
+func CleanupTestRemoveNewDuplicateRecords(t *testing.T) {
+	if allowRemoveNew {
+		t.Helper()
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Duplicate{}, "file_name is not null").Error)
+		})
+	}
+}
+
+// CleanupTestRemoveNewCellRecords removes any Cell that is not in the fixtures.
+func CleanupTestRemoveNewCellRecords(t *testing.T) {
+	if allowRemoveNew {
+		t.Helper()
+		t.Cleanup(func() {
+			stringIDs := []string{"zz"}
+			for _, fd := range entity.CellFixtures {
+				stringIDs = append(stringIDs, fd.ID)
+			}
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Cell{}, "id not in (?)", stringIDs).Error)
+		})
+	}
+}
+
+// CleanupTestRemoveNewPlaceRecords removes any Place that is not in the fixtures.
+func CleanupTestRemoveNewPlaceRecords(t *testing.T) {
+	if allowRemoveNew {
+		t.Helper()
+		t.Cleanup(func() {
+			stringIDs := []string{"zz"}
+			for _, fd := range entity.PlaceFixtures {
+				stringIDs = append(stringIDs, fd.ID)
+			}
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Place{}, "id not in (?)", stringIDs).Error)
+		})
+	}
 }
 
 // CleanupTestRemoveNewKeywordRecords attempts to remove all new Keyword's and associated records.
 func CleanupTestRemoveNewKeywordRecords(t *testing.T) {
-	t.Helper()
-	var keywordId uint
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&keywordId).Error)
+	if allowRemoveNew {
+		t.Helper()
+		var keywordId uint
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Keyword{}).Select("max(id)").Scan(&keywordId).Error)
 
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "keyword_id > ?", keywordId).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Keyword{}, "id > ?", keywordId).Error)
-		entity.FlushKeywordCache()
-		entity.FlushPhotoKeywordCache()
-	})
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "keyword_id > ?", keywordId).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Keyword{}, "id > ?", keywordId).Error)
+			entity.FlushKeywordCache()
+			entity.FlushPhotoKeywordCache()
+		})
+	}
 }
 
-// CleanupTestRemoveNewSubjectRecords attempts to remove all new Subject's and associated records.
+// CleanupTestRemoveNewPhotoKeywordRecords attempts to remove all PhotoKeywords that are not in the fixtures.
+func CleanupTestRemoveNewPhotoKeywordRecords(t *testing.T) {
+	if allowRemoveNew {
+		t.Helper()
+		t.Cleanup(func() {
+			q := entity.UnscopedDb().Model(&entity.PhotoKeyword{})
+			for _, kwf := range entity.PhotoKeywordFixtures {
+				q.Not("photo_id = ? and keyword_id = ?", kwf.PhotoID, kwf.KeywordID)
+			}
+			require.NoError(t, q.Delete(&entity.PhotoKeyword{}).Error)
+		})
+	}
+}
+
+// CleanupTestRemoveNewSubjectRecords removes all new Subject's that are not a fixture record.
 func CleanupTestRemoveNewSubjectRecords(t *testing.T) {
-	t.Helper()
-	startTime := time.Now().Truncate(time.Second)
-	t.Cleanup(func() {
-		sl := []string{"dangling-subject", "jane-doe", "actress-a", "actor-a", "john-doe", "joe-biden"}
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Subject{}, "created_at >= ? AND subj_slug NOT IN (?)", startTime, sl).Error)
-	})
+	if allowRemoveNew {
+		t.Helper()
+		startTime := time.Now().Truncate(time.Second)
+		t.Cleanup(func() {
+			sl := []string{"dangling-subject", "jane-doe", "actress-a", "actor-a", "john-doe", "joe-biden"}
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Subject{}, "created_at >= ? AND subj_slug NOT IN (?)", startTime, sl).Error)
+		})
+	}
 }
 
 // CleanupTestRemoveNewPhotoRecords attempts to remove all new Photo's and associated records.
 func CleanupTestRemoveNewPhotoRecords(t *testing.T) {
-	t.Helper()
-	var photoId uint
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Select("max(id)").Scan(&photoId).Error)
+	if allowRemoveNew {
+		t.Helper()
+		var photoId uint
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Select("max(id)").Scan(&photoId).Error)
 
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "photo_id > ?", photoId).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "photo_id > ?", photoId).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "photo_uid in (select photo_uid from photos where id > ?)", photoId).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.File{}, "photo_id > ?", photoId).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id > ?", photoId).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Photo{}, "id > ?", photoId).Error)
-		entity.FlushAlbumCache()
-		entity.FlushKeywordCache()
-		entity.FlushPhotoKeywordCache()
-		entity.FlushLabelCache()
-		entity.FlushPhotoLabelCache()
-	})
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "photo_id > ?", photoId).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "photo_id > ?", photoId).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "photo_uid in (select photo_uid from photos where id > ?)", photoId).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Marker{}, "file_uid in (select file_uid from files where photo_id > ?)", photoId).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.File{}, "photo_id > ?", photoId).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id > ?", photoId).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Photo{}, "id > ?", photoId).Error)
+			entity.FlushAlbumCache()
+			entity.FlushKeywordCache()
+			entity.FlushPhotoKeywordCache()
+			entity.FlushLabelCache()
+			entity.FlushPhotoLabelCache()
+		})
+	}
 }
 
 // CleanupTestRemoveNewLabelRecords attempts to remove all new Label's and associated records.
 func CleanupTestRemoveNewLabelRecords(t *testing.T) {
-	t.Helper()
-	var labelId uint
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Label{}).Select("max(id)").Scan(&labelId).Error)
+	if allowRemoveNew {
+		t.Helper()
+		var labelId uint
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Label{}).Select("max(id)").Scan(&labelId).Error)
 
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "label_id > ?", labelId).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Category{}, "label_id > ?", labelId).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Label{}, "id > ?", labelId).Error)
-		entity.FlushLabelCache()
-		entity.FlushPhotoLabelCache()
-	})
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "label_id > ?", labelId).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Category{}, "label_id > ?", labelId).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Label{}, "id > ?", labelId).Error)
+			entity.FlushLabelCache()
+			entity.FlushPhotoLabelCache()
+		})
+	}
 }
 
 // CleanupTestRemoveNewLensRecords attempts to remove all new Lens's and associated records.
 func CleanupTestRemoveNewLensRecords(t *testing.T) {
-	t.Helper()
-	var lensId uint
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Lens{}).Select("max(id)").Scan(&lensId).Error)
+	if allowRemoveNew {
+		t.Helper()
+		var lensId uint
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Lens{}).Select("max(id)").Scan(&lensId).Error)
 
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Lens{}, "id > ?", lensId).Error)
-		entity.FlushLensCache()
-	})
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Lens{}, "id > ?", lensId).Error)
+			entity.FlushLensCache()
+		})
+	}
 }
 
-// CleanupTestRemoveAlbums removes the countries that are listed by AlbumSlug
+// CleanupTestRemoveAlbums removes the albums that are listed by AlbumSlug
 func CleanupTestRemoveAlbums(t *testing.T, al ...string) {
 	t.Helper()
 	t.Cleanup(func() {
@@ -134,6 +213,22 @@ func CleanupTestRemoveFolders(t *testing.T, root string, fl ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		require.NoError(t, entity.UnscopedDb().Delete(&entity.Folder{}, "root = ? and path in (?)", root, fl).Error)
+	})
+}
+
+// CleanupTestRemoveLenses removes the Lens that are listed (by LensSlug)
+func CleanupTestRemoveLenses(t *testing.T, ls ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Lens{}, "lens_slug in (?)", ls).Error)
+	})
+}
+
+// CleanupTestRemoveCameras removes the cameras that are listed (by CameraSlug)
+func CleanupTestRemoveCameras(t *testing.T, cs ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Camera{}, "camera_slug in (?)", cs).Error)
 	})
 }
 
@@ -386,6 +481,34 @@ func CleanupTestSaveLenses(t *testing.T, names ...string) {
 	})
 }
 
+// CleanupTestSaveCells saves the Cell fixtures that are named
+func CleanupTestSaveCells(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		cells := []entity.Cell{}
+		for _, fn := range names {
+			cells = append(cells, entity.CellFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(cells).Error)
+	})
+}
+
+// CleanupTestSaveDetails saves the detail fixtures that are named
+func CleanupTestSaveDetails(t *testing.T, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		details := []entity.Details{}
+		for _, fn := range names {
+			// Can't use DetailsFixtures.Get as it resets the PhotoID and we don't know it.
+			if result, ok := entity.DetailsFixtures[fn]; ok {
+				details = append(details, result)
+			}
+		}
+		require.NoError(t, entity.UnscopedDb().Save(details).Error)
+	})
+
+}
+
 // CleanupTestSaveUsers saves the user fixtures that are named
 func CleanupTestSaveUsers(t *testing.T, names ...string) {
 	t.Helper()
@@ -484,7 +607,7 @@ func CleanupTestResetThumbnails(t *testing.T) {
 		entity.WaitForAsyncJobsTimeout(15 * time.Second)
 		mutex.Index.Lock()
 		defer mutex.Index.Unlock()
-		al := []string{"holiday-2030", "berlin-2019", "april-1990", "&ilikefood", "i-love-%-dog", "%gold", "sale%", "pets&dogs", "light&", "'family", "father's-day", "ice-cream'", "*forrest", "my*kids", "yoga***", "|banana", "blue|", "345-shirt", "color-555-blue", "route-66", "red|green"}
+		al := []string{"holiday-2030", "berlin-2019", "april-1990", "&ilikefood", "i-love-%-dog", "%gold", "sale%", "pets&dogs", "light&", "'family", "father's-day", "ice-cream'", "*forrest", "my*kids", "yoga***", "|banana", "blue|", "345-shirt", "color-555-blue", "route-66", "red|green", "november-2015"}
 		albums := []entity.Album{}
 		for _, an := range al {
 			albums = append(albums, entity.AlbumFixtures.Get(an))

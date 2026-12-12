@@ -26,7 +26,18 @@ Additional information can be found in our Developer Guide:
 package testentity
 
 import (
+	"os"
+	"strings"
+
 	"github.com/photoprism/photoprism/internal/event"
 )
 
 var log = event.Log
+var allowRemoveNew = false
+
+func init() {
+	cn := os.Getenv("PHOTOPRISM_TEST_CLEANUPNEW")
+	if strings.ToLower(cn) == "true" {
+		allowRemoveNew = true
+	}
+}

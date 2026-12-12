@@ -10,7 +10,6 @@ package testentity
 // ([ \[\],\(&])(Subject|Service|Marker|Link|Folder|Place|Photo|Admin|FindUser|Lens|Keyword|Label|UnknownPlace|UnknownID|MakeNone|ModelUnknown|Face|Password|Passcode|Country|File|FileShare|FileSync|Details|Duplicate|Reaction|Camera|Cell|Album|Client|User|PhotoLabel|Category|Session)		$1entity.$2
 
 import (
-	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -56,313 +55,355 @@ func TestValidateFixtures(t *testing.T) {
 			failed := false
 
 			// Validate the fixtures in the database
-			var optSS gcmp.Option
 			var optIU gcmp.Option
 			var optIF gcmp.Option
 			var r DiffReporter
 			optRep := gcmp.Reporter(&r)
 
+			// Repeat the following for each Structure associated with Fixtures
+			// Set reporter to false
+			// Load the database data for the Structure
+			// Add the database data into a map, keyed by the Structure's primary key(s)
+			// Load the fixture data into a map, keyed by the Structure's primary key(s)
+			// Set compare options to ignore unexported fields, and fields that are not controlled by the Fixture definition
+			// Execute the differencing
+			// Report the result IF there was a difference detected, and set flag about failure.
+
 			r.root = false
 			var albumDBFixtures []entity.Album
-			albumFixtures := slices.Collect(maps.Values(entity.AlbumFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&albumDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Album) int { return cmp.Compare(a.ID, b.ID) })
+			albumDBMap := KeyBy(albumDBFixtures, func(pk entity.Album) string { return fmt.Sprintf("%d", pk.ID) })
+			albumFixturesMap := KeyBy(slices.Collect(maps.Values(entity.AlbumFixtures)), func(pk entity.Album) string { return fmt.Sprintf("%d", pk.ID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Album{})
 			optIF = cmpopts.IgnoreFields(entity.Album{}, "UpdatedAt", "CreatedAt")
-			if diff := gcmp.Diff(albumFixtures, albumDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(albumFixturesMap, albumDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Album: Fixture vs Database failed with %s", r.String())
+				t.Logf("Album: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var clientDBFixtures []entity.Client
-			clientFixtures := slices.Collect(maps.Values(entity.ClientFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&clientDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Client) int { return cmp.Compare(a.ClientUID, b.ClientUID) })
+			clientDBMap := KeyBy(clientDBFixtures, func(pk entity.Client) string { return fmt.Sprintf("%s", pk.ClientUID) })
+			clientFixturesMap := KeyBy(slices.Collect(maps.Values(entity.ClientFixtures)), func(pk entity.Client) string { return fmt.Sprintf("%s", pk.ClientUID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Client{})
 			optIF = cmpopts.IgnoreFields(entity.Client{}, "UpdatedAt", "CreatedAt")
-			if diff := gcmp.Diff(clientFixtures, clientDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(clientFixturesMap, clientDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Client: Fixture vs Database failed with %s", r.String())
+				t.Logf("Client: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var sessionDBFixtures []entity.Session
-			sessionFixtures := slices.Collect(maps.Values(entity.SessionFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&sessionDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Session) int { return cmp.Compare(a.ID, b.ID) })
+			sessionDBMap := KeyBy(sessionDBFixtures, func(pk entity.Session) string { return fmt.Sprintf("%s", pk.ID) })
+			sessionFixturesMap := KeyBy(slices.Collect(maps.Values(entity.SessionFixtures)), func(pk entity.Session) string { return fmt.Sprintf("%s", pk.ID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Session{})
 			optIF = cmpopts.IgnoreFields(entity.Session{}, "UpdatedAt", "CreatedAt")
-			if diff := gcmp.Diff(sessionFixtures, sessionDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(sessionFixturesMap, sessionDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Session: Fixture vs Database failed with %s", r.String())
+				t.Logf("Session: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var userDBFixtures []entity.User
+			require.NoError(t, entity.UnscopedDb().Find(&userDBFixtures).Error)
+			userDBMap := KeyBy(userDBFixtures, func(pk entity.User) string { return fmt.Sprintf("%d", pk.ID) })
 			userFixtures := slices.Collect(maps.Values(entity.UserFixtures))
 			// Add the 3 default users
 			userFixtures = append(userFixtures, preUserFixtures...)
-			require.NoError(t, entity.UnscopedDb().Find(&userDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.User) int { return cmp.Compare(a.ID, b.ID) })
+			userFixturesMap := KeyBy(userFixtures, func(pk entity.User) string { return fmt.Sprintf("%d", pk.ID) })
 			optIU = cmpopts.IgnoreUnexported(entity.User{})
 			optIF = cmpopts.IgnoreFields(entity.User{}, "UpdatedAt", "CreatedAt", "UserDetails", "UserSettings", "PreviewToken", "RefID")
-			if diff := gcmp.Diff(userFixtures, userDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(userFixturesMap, userDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("User: Fixture vs Database failed with %s", r.String())
+				t.Logf("User: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var userShareDBFixtures []entity.UserShare
-			userShareFixtures := slices.Collect(maps.Values(entity.UserShareFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&userShareDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.UserShare) int {
-				return cmp.Or(cmp.Compare(a.UserUID, b.UserUID), cmp.Compare(a.ShareUID, b.ShareUID))
-			})
+			userShareDBMap := KeyBy(userShareDBFixtures, func(pk entity.UserShare) string { return fmt.Sprintf("%s, %s", pk.UserUID, pk.ShareUID) })
+			userShareFixturesMap := KeyBy(slices.Collect(maps.Values(entity.UserShareFixtures)), func(pk entity.UserShare) string { return fmt.Sprintf("%s, %s", pk.UserUID, pk.ShareUID) })
 			optIU = cmpopts.IgnoreUnexported(entity.UserShare{})
 			optIF = cmpopts.IgnoreFields(entity.UserShare{}, "UpdatedAt", "CreatedAt")
-			if diff := gcmp.Diff(userShareFixtures, userShareDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(userShareFixturesMap, userShareDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("UserShare: Fixture vs Database failed with %s", r.String())
+				t.Logf("UserShare: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var cameraDBFixtures []entity.Camera
+			require.NoError(t, entity.UnscopedDb().Find(&cameraDBFixtures).Error)
+			cameraDBMap := KeyBy(cameraDBFixtures, func(pk entity.Camera) string { return fmt.Sprintf("%d", pk.ID) })
+			// Add the unknown fixture in
 			cameraFixtures := slices.Collect(maps.Values(entity.CameraFixtures))
 			cameraFixtures = append(cameraFixtures, entity.Camera{ID: 1, CameraSlug: entity.UnknownID, CameraName: "Unknown", CameraMake: entity.MakeNone, CameraModel: entity.ModelUnknown})
-			require.NoError(t, entity.UnscopedDb().Find(&cameraDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Camera) int { return cmp.Compare(a.ID, b.ID) })
+			cameraFixturesMap := KeyBy(cameraFixtures, func(pk entity.Camera) string { return fmt.Sprintf("%d", pk.ID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Camera{})
 			optIF = cmpopts.IgnoreFields(entity.Camera{}, "UpdatedAt", "CreatedAt")
-			if diff := gcmp.Diff(cameraFixtures, cameraDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(cameraFixturesMap, cameraDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Camera: Fixture vs Database failed with %s", r.String())
+				t.Logf("Camera: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var categoryDBFixtures []entity.Category
-			categoryFixtures := slices.Collect(maps.Values(entity.CategoryFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&categoryDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Category) int {
-				return cmp.Or(cmp.Compare(a.LabelID, b.LabelID), cmp.Compare(a.CategoryID, b.CategoryID))
-			})
+			categoryDBMap := KeyBy(categoryDBFixtures, func(pk entity.Category) string { return fmt.Sprintf("%d, %d", pk.LabelID, pk.CategoryID) })
+			categoryFixturesMap := KeyBy(slices.Collect(maps.Values(entity.CategoryFixtures)), func(pk entity.Category) string { return fmt.Sprintf("%d, %d", pk.LabelID, pk.CategoryID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Category{})
 			optIF = cmpopts.IgnoreFields(entity.Category{}, "Label", "Category")
-			if diff := gcmp.Diff(categoryFixtures, categoryDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(categoryFixturesMap, categoryDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Category: Fixture vs Database failed with %s", r.String())
+				t.Logf("Category: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var cellDBFixtures []entity.Cell
+			require.NoError(t, entity.UnscopedDb().Find(&cellDBFixtures).Error)
+			cellDBMap := KeyBy(cellDBFixtures, func(pk entity.Cell) string { return fmt.Sprintf("%s", pk.ID) })
+			// Add the unknown fixture in
 			cellFixtures := slices.Collect(maps.Values(entity.CellFixtures))
 			cellFixtures = append(cellFixtures, entity.Cell{ID: entity.UnknownID, Place: &entity.UnknownPlace, PlaceID: entity.UnknownID, CellName: "", CellStreet: "", CellPostcode: "", CellCategory: ""})
-			require.NoError(t, entity.UnscopedDb().Find(&cellDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Cell) int { return cmp.Compare(a.ID, b.ID) })
+			cellFixturesMap := KeyBy(cellFixtures, func(pk entity.Cell) string { return fmt.Sprintf("%s", pk.ID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Cell{})
 			optIF = cmpopts.IgnoreFields(entity.Cell{}, "UpdatedAt", "CreatedAt", "Place")
-			if diff := gcmp.Diff(cellFixtures, cellDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(cellFixturesMap, cellDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Cell: Fixture vs Database failed with %s", r.String())
+				t.Logf("Cell: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var countryDBFixtures []entity.Country
+			require.NoError(t, entity.UnscopedDb().Find(&countryDBFixtures).Error)
+			countryDBMap := KeyBy(countryDBFixtures, func(pk entity.Country) string { return fmt.Sprintf("%s", pk.ID) })
+			// Add the unknown fixture in
 			countryFixtures := slices.Collect(maps.Values(entity.CountryFixtures))
 			countryFixtures = append(countryFixtures, entity.Country{ID: entity.UnknownID, CountryName: pmaps.CountryNames[entity.UnknownID], CountrySlug: entity.UnknownID})
-			require.NoError(t, entity.UnscopedDb().Find(&countryDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Country) int { return cmp.Compare(a.ID, b.ID) })
+			countryFixturesMap := KeyBy(countryFixtures, func(pk entity.Country) string { return fmt.Sprintf("%s", pk.ID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Country{})
-			if diff := gcmp.Diff(countryFixtures, countryDBFixtures, optRep, optSS, optIU); diff != "" {
+			gcmp.Diff(countryFixturesMap, countryDBMap, optRep, optIU)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Country: Fixture vs Database failed with %s", r.String())
+				t.Logf("Country: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var detailsDBFixtures []entity.Details
-			detailsFixtures := slices.Collect(maps.Values(entity.DetailsFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&detailsDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Details) int { return cmp.Compare(a.PhotoID, b.PhotoID) })
+			detailsDBMap := KeyBy(detailsDBFixtures, func(pk entity.Details) string { return fmt.Sprintf("%d", pk.PhotoID) })
+			detailsFixturesMap := KeyBy(slices.Collect(maps.Values(entity.DetailsFixtures)), func(pk entity.Details) string { return fmt.Sprintf("%d", pk.PhotoID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Details{})
 			optIF = cmpopts.IgnoreFields(entity.Details{}, "UpdatedAt", "CreatedAt")
-			if diff := gcmp.Diff(detailsFixtures, detailsDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(detailsFixturesMap, detailsDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Details: Fixture vs Database failed with %s", r.String())
+				t.Logf("Details: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var duplicateDBFixtures []entity.Duplicate
-			duplicateFixtures := []entity.Duplicate{} // slices.Collect(maps.Values(entity.DuplicateFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&duplicateDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Duplicate) int {
-				return cmp.Or(cmp.Compare(a.FileName, b.FileName), cmp.Compare(a.FileRoot, b.FileRoot))
-			})
+			duplicateDBMap := KeyBy(duplicateDBFixtures, func(pk entity.Duplicate) string { return fmt.Sprintf("%s, %s", pk.FileName, pk.FileRoot) })
+			// There are no duplicate fixtures as at 2026-12-12
+			duplicateFixturesMap := make(map[string]entity.Duplicate, 0)
+			// duplicateFixturesMap := KeyBy([]entity.Duplicate{}, func(pk entity.Duplicate) string { return fmt.Sprintf("%s, %s", pk.FileName, pk.FileRoot) })
 			optIU = cmpopts.IgnoreUnexported(entity.Duplicate{})
-			if diff := gcmp.Diff(duplicateFixtures, duplicateDBFixtures, optRep, optSS, optIU); diff != "" {
+			gcmp.Diff(duplicateFixturesMap, duplicateDBMap, optRep, optIU)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Duplicate: Fixture vs Database failed with %s", r.String())
+				t.Logf("Duplicate: Fixture vs Database failed with %s", diff)
 			}
 
+			r.root = false
 			var faceDBFixtures []entity.Face
-			faceFixtures := slices.Collect(maps.Values(entity.FaceFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&faceDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Face) int { return cmp.Compare(a.ID, b.ID) })
+			faceDBMap := KeyBy(faceDBFixtures, func(pk entity.Face) string { return fmt.Sprintf("%s", pk.ID) })
+			faceFixturesMap := KeyBy(slices.Collect(maps.Values(entity.FaceFixtures)), func(pk entity.Face) string { return fmt.Sprintf("%s", pk.ID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Face{})
 			optIF = cmpopts.IgnoreFields(entity.Face{}, "UpdatedAt", "CreatedAt")
-			if diff := gcmp.Diff(faceFixtures, faceDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(faceFixturesMap, faceDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Face: Fixture vs Database failed with %s", r.String())
+				t.Logf("Face: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var fileDBFixtures []entity.File
-			fileFixtures := slices.Collect(maps.Values(entity.FileFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&fileDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.File) int { return cmp.Compare(a.ID, b.ID) })
+			fileDBMap := KeyBy(fileDBFixtures, func(pk entity.File) string { return fmt.Sprintf("%d", pk.ID) })
+			fileFixturesMap := KeyBy(slices.Collect(maps.Values(entity.FileFixtures)), func(pk entity.File) string { return fmt.Sprintf("%d", pk.ID) })
 			optIU = cmpopts.IgnoreUnexported(entity.File{})
 			optIF = cmpopts.IgnoreFields(entity.File{}, "UpdatedAt", "CreatedAt", "PhotoTakenAt", "TimeIndex", "MediaID", "FileColors", "Photo", "Share", "Sync")
-			if diff := gcmp.Diff(fileFixtures, fileDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(fileFixturesMap, fileDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("File: Fixture vs Database failed with %s", r.String())
+				t.Logf("File: Fixture vs Database failed with %s", diff)
 			}
 			r.root = false
 			var filesNullMediaID []entity.File
-			require.NoError(t, entity.UnscopedDb().Where("media_id is null").Find(&filesNullMediaID).Error)
-			if !assert.Equal(t, 1, len(filesNullMediaID), "MediaID has been nulled on a record") {
-				t.Logf("Missing MediaID discoveredin File, ignore ID:1000006: %+v", filesNullMediaID)
+			if allowRemoveNew {
+				require.NoError(t, entity.UnscopedDb().Where("media_id IS NULL AND ID <> ?", 1000006).Find(&filesNullMediaID).Error)
+			} else {
+				fixtureIds := []uint{}
+				for _, f := range entity.FileFixtures {
+					if f.ID != 1000006 {
+						fixtureIds = append(fixtureIds, f.ID)
+					}
+				}
+				require.NoError(t, entity.UnscopedDb().Where("media_id IS NULL AND ID IN (?)", fixtureIds).Find(&filesNullMediaID).Error)
+			}
+			if !assert.Equal(t, 0, len(filesNullMediaID), "MediaID has been nulled on a record") {
+				t.Logf("Missing MediaID discoveredin File(s): %+v", filesNullMediaID)
 				failed = true
 			}
 
 			r.root = false
 			var fileShareDBFixtures []entity.FileShare
-			fileShareFixtures := slices.Collect(maps.Values(entity.FileShareFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&fileShareDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.FileShare) int {
-				return cmp.Or(cmp.Compare(a.FileID, b.FileID), cmp.Compare(a.ServiceID, b.ServiceID), cmp.Compare(a.RemoteName, b.RemoteName))
+			fileShareDBMap := KeyBy(fileShareDBFixtures, func(pk entity.FileShare) string {
+				return fmt.Sprintf("%d, %d, %s", pk.FileID, pk.ServiceID, pk.RemoteName)
+			})
+			fileShareFixturesMap := KeyBy(slices.Collect(maps.Values(entity.FileShareFixtures)), func(pk entity.FileShare) string {
+				return fmt.Sprintf("%d, %d, %s", pk.FileID, pk.ServiceID, pk.RemoteName)
 			})
 			optIU = cmpopts.IgnoreUnexported(entity.FileShare{})
 			optIF = cmpopts.IgnoreFields(entity.FileShare{}, "UpdatedAt", "CreatedAt", "File", "Account")
-			if diff := gcmp.Diff(fileShareFixtures, fileShareDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(fileShareFixturesMap, fileShareDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("FileShare: Fixture vs Database failed with %s", r.String())
+				t.Logf("FileShare: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var fileSyncDBFixtures []entity.FileSync
-			fileSyncFixtures := slices.Collect(maps.Values(entity.FileSyncFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&fileSyncDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.FileSync) int {
-				return cmp.Or(cmp.Compare(a.RemoteName, b.RemoteName), cmp.Compare(a.ServiceID, b.ServiceID))
-			})
+			fileSyncDBMap := KeyBy(fileSyncDBFixtures, func(pk entity.FileSync) string { return fmt.Sprintf("%s, %d", pk.RemoteName, pk.ServiceID) })
+			fileSyncFixturesMap := KeyBy(slices.Collect(maps.Values(entity.FileSyncFixtures)), func(pk entity.FileSync) string { return fmt.Sprintf("%s, %d", pk.RemoteName, pk.ServiceID) })
 			optIU = cmpopts.IgnoreUnexported(entity.FileSync{})
 			optIF = cmpopts.IgnoreFields(entity.FileSync{}, "UpdatedAt", "CreatedAt", "File", "Account")
-			if diff := gcmp.Diff(fileSyncFixtures, fileSyncDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(fileSyncFixturesMap, fileSyncDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("FileSync: Fixture vs Database failed with %s", r.String())
+				t.Logf("FileSync: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var folderDBFixtures []entity.Folder
-			folderFixtures := slices.Collect(maps.Values(entity.FolderFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&folderDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Folder) int { return cmp.Compare(a.FolderUID, b.FolderUID) })
+			folderDBMap := KeyBy(folderDBFixtures, func(pk entity.Folder) string { return fmt.Sprintf("%s", pk.FolderUID) })
+			folderFixturesMap := KeyBy(slices.Collect(maps.Values(entity.FolderFixtures)), func(pk entity.Folder) string { return fmt.Sprintf("%s", pk.FolderUID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Folder{})
 			optIF = cmpopts.IgnoreFields(entity.Folder{}, "UpdatedAt", "CreatedAt")
-			if diff := gcmp.Diff(folderFixtures, folderDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(folderFixturesMap, folderDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Folder: Fixture vs Database failed with %s", r.String())
+				t.Logf("Folder: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var keywordDBFixtures []entity.Keyword
-			keywordFixtures := slices.Collect(maps.Values(entity.KeywordFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&keywordDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Keyword) int { return cmp.Compare(a.ID, b.ID) })
+			keywordDBMap := KeyBy(keywordDBFixtures, func(pk entity.Keyword) string { return fmt.Sprintf("%d", pk.ID) })
+			keywordFixturesMap := KeyBy(slices.Collect(maps.Values(entity.KeywordFixtures)), func(pk entity.Keyword) string { return fmt.Sprintf("%d", pk.ID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Keyword{})
-			if diff := gcmp.Diff(keywordFixtures, keywordDBFixtures, optRep, optSS, optIU); diff != "" {
+			gcmp.Diff(keywordFixturesMap, keywordDBMap, optRep, optIU)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Keyword: Fixture vs Database failed with %s", r.String())
+				t.Logf("Keyword: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var labelDBFixtures []entity.Label
-			labelFixtures := slices.Collect(maps.Values(entity.LabelFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&labelDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Label) int { return cmp.Compare(a.ID, b.ID) })
+			labelDBMap := KeyBy(labelDBFixtures, func(pk entity.Label) string { return fmt.Sprintf("%d", pk.ID) })
+			labelFixturesMap := KeyBy(slices.Collect(maps.Values(entity.LabelFixtures)), func(pk entity.Label) string { return fmt.Sprintf("%d", pk.ID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Label{})
 			optIF = cmpopts.IgnoreFields(entity.Label{}, "UpdatedAt", "CreatedAt", "LabelCategories")
-			if diff := gcmp.Diff(labelFixtures, labelDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(labelFixturesMap, labelDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Label: Fixture vs Database failed with %s", r.String())
+				t.Logf("Label: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var lensDBFixtures []entity.Lens
+			require.NoError(t, entity.UnscopedDb().Find(&lensDBFixtures).Error)
+			lensDBMap := KeyBy(lensDBFixtures, func(pk entity.Lens) string { return fmt.Sprintf("%d", pk.ID) })
+			// Add unknown fixture
 			lensFixtures := slices.Collect(maps.Values(entity.LensFixtures))
 			lensFixtures = append(lensFixtures, entity.Lens{ID: 1, LensSlug: entity.UnknownID, LensName: "Unknown", LensMake: "", LensModel: "Unknown"})
-			require.NoError(t, entity.UnscopedDb().Find(&lensDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Lens) int { return cmp.Compare(a.ID, b.ID) })
+			lensFixturesMap := KeyBy(lensFixtures, func(pk entity.Lens) string { return fmt.Sprintf("%d", pk.ID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Lens{})
 			optIF = cmpopts.IgnoreFields(entity.Lens{}, "UpdatedAt", "CreatedAt")
-			if diff := gcmp.Diff(lensFixtures, lensDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(lensFixturesMap, lensDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Lens: Fixture vs Database failed with %s", r.String())
+				t.Logf("Lens: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var linkDBFixtures []entity.Link
-			linkFixtures := slices.Collect(maps.Values(entity.LinkFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&linkDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Link) int { return cmp.Compare(a.LinkUID, b.LinkUID) })
+			linkDBMap := KeyBy(linkDBFixtures, func(pk entity.Link) string { return fmt.Sprintf("%s", pk.LinkUID) })
+			linkFixturesMap := KeyBy(slices.Collect(maps.Values(entity.LinkFixtures)), func(pk entity.Link) string { return fmt.Sprintf("%s", pk.LinkUID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Link{})
 			optIF = cmpopts.IgnoreFields(entity.Link{}, "ModifiedAt", "RefID")
-			if diff := gcmp.Diff(linkFixtures, linkDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(linkFixturesMap, linkDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Link: Fixture vs Database failed with %s", r.String())
+				t.Logf("Link: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var markerDBFixtures []entity.Marker
-			markerFixtures := slices.Collect(maps.Values(entity.MarkerFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&markerDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Marker) int { return cmp.Compare(a.MarkerUID, b.MarkerUID) })
+			markerDBMap := KeyBy(markerDBFixtures, func(pk entity.Marker) string { return fmt.Sprintf("%s", pk.MarkerUID) })
+			markerFixturesMap := KeyBy(slices.Collect(maps.Values(entity.MarkerFixtures)), func(pk entity.Marker) string { return fmt.Sprintf("%s", pk.MarkerUID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Marker{})
 			optIF = cmpopts.IgnoreFields(entity.Marker{}, "UpdatedAt", "CreatedAt")
+			// Add custom comparator for json.RawMessage so that it compares correctly
 			optJSON := gcmp.Comparer(func(x, y json.RawMessage) bool {
 				xs := x.String()
 				ys := x.String()
 				return xs == ys
 			})
-			if diff := gcmp.Diff(markerFixtures, markerDBFixtures, optRep, optSS, optIU, optIF, optJSON); diff != "" {
+			gcmp.Diff(markerFixturesMap, markerDBMap, optRep, optIU, optIF, optJSON)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Marker: Fixture vs Database failed with %s", r.String())
+				t.Logf("Marker: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var passcodeDBFixtures []entity.Passcode
-			passcodeFixtures := slices.Collect(maps.Values(entity.PasscodeFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&passcodeDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Passcode) int {
-				return cmp.Or(cmp.Compare(a.UID, b.UID), cmp.Compare(a.KeyType, b.KeyType))
-			})
+			passcodeDBMap := KeyBy(passcodeDBFixtures, func(pk entity.Passcode) string { return fmt.Sprintf("%s, %s", pk.UID, pk.KeyType) })
+			passcodeFixturesMap := KeyBy(slices.Collect(maps.Values(entity.PasscodeFixtures)), func(pk entity.Passcode) string { return fmt.Sprintf("%s, %s", pk.UID, pk.KeyType) })
 			optIU = cmpopts.IgnoreUnexported(entity.Passcode{})
 			optIF = cmpopts.IgnoreFields(entity.Passcode{}, "UpdatedAt", "CreatedAt")
-			if diff := gcmp.Diff(passcodeFixtures, passcodeDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(passcodeFixturesMap, passcodeDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Passcode: Fixture vs Database failed with %s", r.String())
+				t.Logf("Passcode: Fixture vs Database failed with %s", diff)
 			}
 
-			r.root = false
+			// Passwords in the database are hashed, so need to use the Password.Valid function to check if they are correct.
 			var passwordDBFixtures []entity.Password
 			passwordFixtures := slices.Collect(maps.Values(entity.PasswordFixtures))
 			admin := entity.FindUser(entity.Admin)
 			require.NotNil(t, admin)
 			passwordFixtures = append(passwordFixtures, entity.PasswordFixture{UID: admin.UserUID, Password: "photoprism"})
 			require.NoError(t, entity.UnscopedDb().Find(&passwordDBFixtures).Error)
-			passwordDBMap := make(map[string]entity.Password)
-			for _, p := range passwordDBFixtures {
-				passwordDBMap[p.UID] = p
-			}
+			passwordDBMap := KeyBy(passwordDBFixtures, func(pk entity.Password) string { return fmt.Sprintf("%s", pk.UID) })
 			for _, p := range passwordFixtures {
 				if m, ok := passwordDBMap[p.UID]; ok {
 					if !m.Valid(p.Password) {
@@ -374,102 +415,104 @@ func TestValidateFixtures(t *testing.T) {
 					t.Logf("Password: Fixture %s not found", p.UID)
 				}
 			}
-			if len(passwordDBMap) > 0 {
+			if len(passwordDBMap) > 0 && allowRemoveNew {
 				t.Logf("Password: Extra Password records found %+v", passwordDBMap)
+				for _, p := range passcodeDBMap {
+					t.Logf("%+v", p)
+				}
 			}
 
 			r.root = false
 			var photoAlbumDBFixtures []entity.PhotoAlbum
-			photoAlbumFixtures := slices.Collect(maps.Values(entity.PhotoAlbumFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&photoAlbumDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.PhotoAlbum) int {
-				return cmp.Or(cmp.Compare(a.PhotoUID, b.PhotoUID), cmp.Compare(a.AlbumUID, b.AlbumUID))
-			})
+			photoAlbumDBMap := KeyBy(photoAlbumDBFixtures, func(pk entity.PhotoAlbum) string { return fmt.Sprintf("%s, %s", pk.PhotoUID, pk.AlbumUID) })
+			photoAlbumFixturesMap := KeyBy(slices.Collect(maps.Values(entity.PhotoAlbumFixtures)), func(pk entity.PhotoAlbum) string { return fmt.Sprintf("%s, %s", pk.PhotoUID, pk.AlbumUID) })
 			optIU = cmpopts.IgnoreUnexported(entity.PhotoAlbum{})
 			optIF = cmpopts.IgnoreFields(entity.PhotoAlbum{}, "UpdatedAt", "CreatedAt", "Photo", "Album")
-			if diff := gcmp.Diff(photoAlbumFixtures, photoAlbumDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(photoAlbumFixturesMap, photoAlbumDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("PhotoAlbum: Fixture vs Database failed with %s", r.String())
+				t.Logf("PhotoAlbum: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var photoDBFixtures []entity.Photo
-			photoFixtures := slices.Collect(maps.Values(entity.PhotoFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&photoDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Photo) int { return cmp.Compare(a.ID, b.ID) })
+			photoDBMap := KeyBy(photoDBFixtures, func(pk entity.Photo) string { return fmt.Sprintf("%d", pk.ID) })
+			photoFixturesMap := KeyBy(slices.Collect(maps.Values(entity.PhotoFixtures)), func(pk entity.Photo) string { return fmt.Sprintf("%d", pk.ID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Photo{})
 			optIF = cmpopts.IgnoreFields(entity.Photo{}, "UpdatedAt", "CreatedAt", "Details", "Camera", "Cell", "Lens", "Place", "Keywords", "Albums", "Files", "Labels", "PhotoDescription", "DescriptionSrc", "TakenAt", "TakenAtLocal")
-			if diff := gcmp.Diff(photoFixtures, photoDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(photoFixturesMap, photoDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Photo: Fixture vs Database failed with %s", r.String())
+				t.Logf("Photo: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var photoKeywordDBFixtures []entity.PhotoKeyword
 			photoKeywordFixtures := slices.Collect(maps.Values(entity.PhotoKeywordFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&photoKeywordDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.PhotoKeyword) int {
-				return cmp.Or(cmp.Compare(a.PhotoID, b.PhotoID), cmp.Compare(a.KeywordID, b.KeywordID))
-			})
+			photoKeywordDBMap := KeyBy(photoKeywordDBFixtures, func(pk entity.PhotoKeyword) string { return fmt.Sprintf("%d, %d", pk.PhotoID, pk.KeywordID) })
+			photoKeywordFixtureMap := KeyBy(photoKeywordFixtures, func(pk entity.PhotoKeyword) string { return fmt.Sprintf("%d, %d", pk.PhotoID, pk.KeywordID) })
 			optIU = cmpopts.IgnoreUnexported(entity.PhotoKeyword{})
-			if diff := gcmp.Diff(photoKeywordFixtures, photoKeywordDBFixtures, optRep, optSS, optIU); diff != "" {
+			gcmp.Diff(photoKeywordFixtureMap, photoKeywordDBMap, optRep, optIU)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("PhotoKeyword: Fixture vs Database failed with %s", r.String())
+				t.Logf("PhotoKeyword: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var placeDBFixtures []entity.Place
+			require.NoError(t, entity.UnscopedDb().Find(&placeDBFixtures).Error)
+			placeDBMap := KeyBy(placeDBFixtures, func(pk entity.Place) string { return fmt.Sprintf("%s", pk.ID) })
+			// Add unknown fixture
 			placeFixtures := slices.Collect(maps.Values(entity.PlaceFixtures))
 			placeFixtures = append(placeFixtures, entity.Place{ID: entity.UnknownID, PlaceLabel: "Unknown", PlaceDistrict: "Unknown", PlaceCity: "Unknown", PlaceState: "Unknown", PlaceCountry: entity.UnknownID, PlaceKeywords: "", PlaceFavorite: false, PhotoCount: -1})
-			require.NoError(t, entity.UnscopedDb().Find(&placeDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Place) int { return cmp.Compare(a.ID, b.ID) })
+			placeFixturesMap := KeyBy(placeFixtures, func(pk entity.Place) string { return fmt.Sprintf("%s", pk.ID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Place{})
 			optIF = cmpopts.IgnoreFields(entity.Place{}, "UpdatedAt", "CreatedAt")
-			if diff := gcmp.Diff(placeFixtures, placeDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(placeFixturesMap, placeDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Place: Fixture vs Database failed with %s", r.String())
+				t.Logf("Place: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var reactionDBFixtures []entity.Reaction
-			reactionFixtures := slices.Collect(maps.Values(entity.ReactionFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&reactionDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Reaction) int {
-				return cmp.Or(cmp.Compare(a.UID, b.UID), cmp.Compare(a.UserUID, b.UserUID), cmp.Compare(a.Reaction, b.Reaction))
-			})
+			reactionDBMap := KeyBy(reactionDBFixtures, func(pk entity.Reaction) string { return fmt.Sprintf("%s, %s, %s", pk.UID, pk.UserUID, pk.Reaction) })
+			reactionFixturesMap := KeyBy(slices.Collect(maps.Values(entity.ReactionFixtures)), func(pk entity.Reaction) string { return fmt.Sprintf("%s, %s, %s", pk.UID, pk.UserUID, pk.Reaction) })
 			optIU = cmpopts.IgnoreUnexported(entity.Reaction{})
-			if diff := gcmp.Diff(reactionFixtures, reactionDBFixtures, optRep, optSS, optIU); diff != "" {
+			gcmp.Diff(reactionFixturesMap, reactionDBMap, optRep, optIU)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Reaction: Fixture vs Database failed with %s", r.String())
+				t.Logf("Reaction: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var serviceDBFixtures []entity.Service
-			serviceFixtures := slices.Collect(maps.Values(entity.ServiceFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&serviceDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Service) int { return cmp.Compare(a.ID, b.ID) })
+			serviceDBMap := KeyBy(serviceDBFixtures, func(pk entity.Service) string { return fmt.Sprintf("%d", pk.ID) })
+			serviceFixturesMap := KeyBy(slices.Collect(maps.Values(entity.ServiceFixtures)), func(pk entity.Service) string { return fmt.Sprintf("%d", pk.ID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Service{})
 			optIF = cmpopts.IgnoreFields(entity.Service{}, "UpdatedAt", "CreatedAt", "SyncDate")
-			if diff := gcmp.Diff(serviceFixtures, serviceDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(serviceFixturesMap, serviceDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				t.Logf("Service: Fixture vs Database failed with %s", r.String())
+				t.Logf("Service: Fixture vs Database failed with %s", diff)
 			}
 
 			r.root = false
 			var subjectDBFixtures []entity.Subject
-			subjectFixtures := slices.Collect(maps.Values(entity.SubjectFixtures))
 			require.NoError(t, entity.UnscopedDb().Find(&subjectDBFixtures).Error)
-			optSS = cmpopts.SortSlices(func(a, b entity.Subject) int { return cmp.Compare(a.SubjUID, b.SubjUID) })
+			subjectDBMap := KeyBy(subjectDBFixtures, func(pk entity.Subject) string { return fmt.Sprintf("%s", pk.SubjUID) })
+			subjectFixturesMap := KeyBy(slices.Collect(maps.Values(entity.SubjectFixtures)), func(pk entity.Subject) string { return fmt.Sprintf("%s", pk.SubjUID) })
 			optIU = cmpopts.IgnoreUnexported(entity.Subject{})
 			optIF = cmpopts.IgnoreFields(entity.Subject{}, "UpdatedAt", "CreatedAt")
-			if diff := gcmp.Diff(subjectFixtures, subjectDBFixtures, optRep, optSS, optIU, optIF); diff != "" {
+			gcmp.Diff(subjectFixturesMap, subjectDBMap, optRep, optIU, optIF)
+			if diff := r.String(); diff != "" {
 				failed = true
-				diffs := r.String()
-				if len(diffs) == 0 {
-					t.Logf("Subject: Fixture vs Database failed with %s", diff)
-				} else {
-					t.Logf("Subject: Fixture vs Database failed with %s", diffs)
-				}
+				t.Logf("Subject: Fixture vs Database failed with %s", diff)
 			}
 
 			if failed && strings.ToLower(validateMode) == "fail" {
@@ -479,21 +522,33 @@ func TestValidateFixtures(t *testing.T) {
 	}
 }
 
+// KeyBy converts any slice into a map using a key-selector function.
+func KeyBy[T any, K comparable](items []T, keyFn func(T) K) map[K]T {
+	result := make(map[K]T, len(items))
+	for _, item := range items {
+		result[keyFn(item)] = item
+	}
+	return result
+}
+
+// DiffReporter is the struct to hold the information generated by the diff process
 type DiffReporter struct {
 	path       gcmp.Path
 	diffs      []string
 	currs      gcmp.PathStep
-	firstThree []string
+	firstField []string
 	notEqual   []string
 	root       bool
 	baseLen    int
 }
 
+// PushStep pushes the current PathStep into the DiffReporter struct
 func (r *DiffReporter) PushStep(ps gcmp.PathStep) {
 	r.path = append(r.path, ps)
 	r.currs = ps
 }
 
+// safeFormat formats the reflect.Value with specific handling for uints.
 func safeFormat(v reflect.Value) string {
 	if !v.IsValid() {
 		return ""
@@ -506,10 +561,13 @@ func safeFormat(v reflect.Value) string {
 	}
 }
 
+// Report processes the current record from the Diff and updates the DiffReporter if needed.
+// The 1st field in the struct is kept so that the Map's key is reported out to allow
+// the reader to know what record was impacted.
 func (r *DiffReporter) Report(rs gcmp.Result) {
 	if !r.root {
 		r.root = true
-		r.firstThree = nil
+		r.firstField = nil
 		r.notEqual = nil
 		r.baseLen = len(r.path) - 1
 	}
@@ -517,15 +575,18 @@ func (r *DiffReporter) Report(rs gcmp.Result) {
 	case 0:
 		// Append if there was a previous not matched record
 		if len(r.notEqual) > 0 {
-			r.diffs = append(r.diffs, r.firstThree...)
+			r.diffs = append(r.diffs, r.firstField...)
 			r.diffs = append(r.diffs, r.notEqual...)
 		}
-		r.firstThree = nil
+		r.firstField = nil
 		r.notEqual = nil
 		if !rs.Equal() {
 			// We are on a record that doesn't exist on the other side, so append this record
 			vx, vy := r.path.Last().Values()
-			r.diffs = append(r.diffs, fmt.Sprintf("%#v:\n\t-: %+v\n\t+: %+v", r.path, safeFormat(vx), safeFormat(vy)))
+			// Ignore if it is invalid and we can't remove new records.
+			if allowRemoveNew || vx.IsValid() {
+				r.diffs = append(r.diffs, fmt.Sprintf("%#v:\n\t-: %+v\n\t+: %+v", r.path, safeFormat(vx), safeFormat(vy)))
+			}
 		}
 	case 1:
 		if sf, ok := r.currs.(gcmp.StructField); ok {
@@ -534,52 +595,58 @@ func (r *DiffReporter) Report(rs gcmp.Result) {
 			switch idx {
 			case 0:
 				if len(r.notEqual) > 0 {
-					r.diffs = append(r.diffs, r.firstThree...)
+					r.diffs = append(r.diffs, r.firstField...)
 					r.diffs = append(r.diffs, r.notEqual...)
 				}
-				r.firstThree = nil
+				r.firstField = nil
 				r.notEqual = nil
 
 				if rs.Equal() {
-					r.firstThree = append(r.firstThree, fmt.Sprintf("%#v\t : %v", r.path, safeFormat(vx)))
+					r.firstField = append(r.firstField, fmt.Sprintf("%#v\t : %v", r.path, safeFormat(vx)))
 				} else {
-					r.notEqual = append(r.notEqual, fmt.Sprintf("%#v:\n\t-: %+v\n\t+: %+v", r.path, safeFormat(vx), safeFormat(vy)))
-				}
-			case 1:
-				fallthrough
-			case 2:
-				if rs.Equal() {
-					r.firstThree = append(r.firstThree, fmt.Sprintf("\t%+v\t : %v", r.path, safeFormat(vx)))
-				} else {
-					r.notEqual = append(r.notEqual, fmt.Sprintf("%+v:\n\t-: %+v\n\t+: %+v", r.path, safeFormat(vx), safeFormat(vy)))
+					if allowRemoveNew || vx.IsValid() {
+						r.notEqual = append(r.notEqual, fmt.Sprintf("%#v:\n\t-: %+v\n\t+: %+v", r.path, safeFormat(vx), safeFormat(vy)))
+					}
 				}
 			default:
 				if !rs.Equal() {
-					r.notEqual = append(r.notEqual, fmt.Sprintf("%+v:\n\t-: %+v\n\t+: %+v", r.path, safeFormat(vx), safeFormat(vy)))
+					if allowRemoveNew || vx.IsValid() {
+						r.notEqual = append(r.notEqual, fmt.Sprintf("%+v:\n\t-: %+v\n\t+: %+v", r.path, safeFormat(vx), safeFormat(vy)))
+					}
 				}
 			}
+		} else {
+			// We are on a record that doesn't exist on the other side, so append this record
+			vx, vy := r.path.Last().Values()
+			// Ignore if it is invalid and we can't remove new records.
+			if allowRemoveNew || vx.IsValid() {
+				r.diffs = append(r.diffs, fmt.Sprintf("%#v:\n\t-: %+v\n\t+: %+v", r.path, safeFormat(vx), safeFormat(vy)))
+			}
 		}
-
 	default:
 		if !rs.Equal() {
 			vx, vy := r.path.Last().Values()
-			r.notEqual = append(r.notEqual, fmt.Sprintf("%#v:\n\t-: %+v\n\t+: %+v", r.path, safeFormat(vx), safeFormat(vy)))
+			if allowRemoveNew || vx.IsValid() {
+				r.notEqual = append(r.notEqual, fmt.Sprintf("%#v:\n\t-: %+v\n\t+: %+v", r.path, safeFormat(vx), safeFormat(vy)))
+			}
 		}
 	}
 }
 
+// PopStep is called after PushStep/Report to move back up the path
 func (r *DiffReporter) PopStep() {
 	r.path = r.path[:len(r.path)-1]
 }
 
+// String converts the information in the DiffReporter into a string for display to the user.
 func (r *DiffReporter) String() string {
 	if len(r.notEqual) > 0 {
-		r.diffs = append(r.diffs, r.firstThree...)
+		r.diffs = append(r.diffs, r.firstField...)
 		r.diffs = append(r.diffs, r.notEqual...)
 	}
 	result := strings.Join(r.diffs, "\n")
 	r.diffs = nil
-	r.firstThree = nil
+	r.firstField = nil
 	r.notEqual = nil
 	r.root = false
 	return result
