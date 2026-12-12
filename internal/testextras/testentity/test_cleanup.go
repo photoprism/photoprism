@@ -191,82 +191,100 @@ func CleanupTestRemoveNewLensRecords(t *testing.T) {
 
 // CleanupTestRemoveAlbums removes the albums that are listed by AlbumSlug
 func CleanupTestRemoveAlbums(t *testing.T, al ...string) {
-	t.Helper()
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "album_uid in (select album_uid from albums where album_slug in (?))", al).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_slug in (?)", al).Error)
-		entity.FlushAlbumCache()
-	})
+	if allowRemoveNew {
+		t.Helper()
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "album_uid in (select album_uid from albums where album_slug in (?))", al).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_slug in (?)", al).Error)
+			entity.FlushAlbumCache()
+		})
+	}
 }
 
 // CleanupTestRemoveCountries removes the countries that are listed
 func CleanupTestRemoveCountries(t *testing.T, cl ...string) {
-	t.Helper()
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Country{}, "id in (?)", cl).Error)
-		entity.FlushCountryCache()
-	})
+	if allowRemoveNew {
+		t.Helper()
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Country{}, "id in (?)", cl).Error)
+			entity.FlushCountryCache()
+		})
+	}
 }
 
 // CleanupTestRemoveFolders removes the folders that are listed
 func CleanupTestRemoveFolders(t *testing.T, root string, fl ...string) {
-	t.Helper()
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Folder{}, "root = ? and path in (?)", root, fl).Error)
-	})
+	if allowRemoveNew {
+		t.Helper()
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Folder{}, "root = ? and path in (?)", root, fl).Error)
+		})
+	}
 }
 
 // CleanupTestRemoveLenses removes the Lens that are listed (by LensSlug)
 func CleanupTestRemoveLenses(t *testing.T, ls ...string) {
-	t.Helper()
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Lens{}, "lens_slug in (?)", ls).Error)
-	})
+	if allowRemoveNew {
+		t.Helper()
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Lens{}, "lens_slug in (?)", ls).Error)
+		})
+	}
 }
 
 // CleanupTestRemoveCameras removes the cameras that are listed (by CameraSlug)
 func CleanupTestRemoveCameras(t *testing.T, cs ...string) {
-	t.Helper()
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Camera{}, "camera_slug in (?)", cs).Error)
-	})
+	if allowRemoveNew {
+		t.Helper()
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Camera{}, "camera_slug in (?)", cs).Error)
+		})
+	}
 }
 
 // CleanupTestRemoveCells removes the cells that are listed (by CellName)
 func CleanupTestRemoveCells(t *testing.T, cl ...string) {
-	t.Helper()
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Cell{}, "cell_name in (?)", cl).Error)
-	})
+	if allowRemoveNew {
+		t.Helper()
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Cell{}, "cell_name in (?)", cl).Error)
+		})
+	}
 }
 
 // CleanupTestRemovePlaces removes the places that are listed (by PlaceLabel)
 func CleanupTestRemovePlaces(t *testing.T, pl ...string) {
-	t.Helper()
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Place{}, "place_label in (?)", pl).Error)
-	})
+	if allowRemoveNew {
+		t.Helper()
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Place{}, "place_label in (?)", pl).Error)
+		})
+	}
 }
 
 // CleanupTestRemoveKeywords removes any Keyword listed, and any PhotoKeywords associated.
 func CleanupTestRemoveKeywords(t *testing.T, keywords ...string) {
-	t.Helper()
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "keyword_id in (select id from keywords where keyword in (?))", keywords).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Keyword{}, "keyword in (?)", keywords).Error)
-		entity.FlushKeywordCache()
-	})
+	if allowRemoveNew {
+		t.Helper()
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "keyword_id in (select id from keywords where keyword in (?))", keywords).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Keyword{}, "keyword in (?)", keywords).Error)
+			entity.FlushKeywordCache()
+		})
+	}
 }
 
 // CleanupTestRemoveLabels removes any Label listed by LabelSlug, and the Category and any PhotoLabels associated.
 func CleanupTestRemoveLabels(t *testing.T, labels ...string) {
-	t.Helper()
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Category{}, "label_id in (select id from labels where label_slug in (?))", labels).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "label_id in (select id from labels where label_slug in (?))", labels).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Label{}, "label_slug in (?)", labels).Error)
-		entity.FlushLabelCache()
-	})
+	if allowRemoveNew {
+		t.Helper()
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Category{}, "label_id in (select id from labels where label_slug in (?))", labels).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "label_id in (select id from labels where label_slug in (?))", labels).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Label{}, "label_slug in (?)", labels).Error)
+			entity.FlushLabelCache()
+		})
+	}
 }
 
 // CleanupTestRemovePhotoLabels removes the photo labels that are listed by []{PhotoID, LabelID}
@@ -297,14 +315,16 @@ func CleanupTestRemovePhotoKeywords(t *testing.T, pl ...[]uint) {
 
 // CleanupTestRemovePhotoDetails removes the photo details record for the photofixtures that are named
 func CleanupTestRemovePhotoDetails(t *testing.T, pl ...string) {
-	t.Helper()
-	t.Cleanup(func() {
-		photoIDs := []uint{}
-		for _, p := range pl {
-			photoIDs = append(photoIDs, entity.PhotoFixtures.Get(p).ID)
-		}
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id in (?)", photoIDs).Error)
-	})
+	if allowRemoveNew {
+		t.Helper()
+		t.Cleanup(func() {
+			photoIDs := []uint{}
+			for _, p := range pl {
+				photoIDs = append(photoIDs, entity.PhotoFixtures.Get(p).ID)
+			}
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id in (?)", photoIDs).Error)
+		})
+	}
 }
 
 // CleanupTestSaveFaces saves the face fixtures that are named

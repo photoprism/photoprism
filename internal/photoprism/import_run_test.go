@@ -47,7 +47,6 @@ func (h *importRunHook) Fire(entry *logrus.Entry) error {
 
 // TestImport_Run verifies that Run reports an import that did not run or refused files.
 func TestImport_Run(t *testing.T) {
-
 	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
 	testentity.CleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
 	testentity.CleanupTestSaveSubjects(t, "jane-doe", "dangling", "actress-1", "actor-1")
