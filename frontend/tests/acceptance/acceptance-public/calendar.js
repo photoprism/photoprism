@@ -67,8 +67,8 @@ test.meta("testID", "calendar-002").meta({ mode: "public" })("Common: Update cal
 
   await album.openNthAlbum(0);
 
-  await t.expect(toolbar.toolbarSecondTitle.innerText).contains("March 2014");
-  await t.expect(toolbar.toolbarDescription.innerText).contains("We went to ski");
+  await t.expect(album.headerTitle.innerText).contains("March 2014");
+  await t.expect(album.headerDescription.innerText).contains("We went to ski");
   await menu.openPage("calendar");
   if (t.browser.platform === "mobile") {
     await toolbar.search("category:Mountains");
@@ -203,3 +203,21 @@ test.meta("testID", "calendar-006").meta({ type: "short", mode: "public" })(
     await page.testSetAlbumCover("calendar");
   }
 );
+
+test.meta("testID", "calendar-007").meta({ type: "short", mode: "public" })("Common: Limit title searches to May 2021", async (t) => {
+  const insidePhoto = "prkguqi23t3te6bc";
+  const outsidePhoto = "pqmxlr12pi8arvey";
+
+  await menu.openPage("browse");
+  await toolbar.search("title:Tower*");
+  await photo.checkPhotoVisibility(outsidePhoto, true);
+
+  await album.openCollection("calendar", "May 2021");
+  await toolbar.searchAlbum("title:Memorial*");
+  await photo.checkPhotoVisibility(insidePhoto, true);
+
+  await toolbar.searchAlbum("title:Tower*");
+  await t.expect(album.emptyResults.visible).ok().expect(photo.results.count).eql(0);
+  await t.click(album.clearSearchAction);
+  await photo.checkPhotoVisibility(insidePhoto, true);
+});

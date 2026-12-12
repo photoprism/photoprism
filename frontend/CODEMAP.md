@@ -17,6 +17,7 @@ Directory Map (src)
 - `src/app.vue` — root component; UI shell
 - `src/app.js` — app bootstrap: creates Vue app, installs Vuetify + plugins, configures router, mounts to `#app`
 - `src/app/routes.js` — all route definitions (guards, titles, meta)
+- Album details: `src/page/album/photos.vue` manages scoped search and URL preferences. `src/component/album/header.vue` renders the album cover and `src/component/album/toolbar.vue` renders the controls.
 - `src/app/session.js` — `$config` and `$session` singletons wired from server-provided `window.__CONFIG__` and storage
 - `src/common/map.js`, `src/common/maplibregl.js` — shared WebGL2 capability probe, concurrent lazy loading, MapLibre 6 worker URL, and language-label adapter; the worker is emitted into a versioned directory by `vite.config.mjs`.
 - `src/component/map.vue`, `src/page/places.vue` — mini-maps/location controls and Places; map-unavailable UI is confined to the map surface.
@@ -29,6 +30,7 @@ Directory Map (src)
 - `src/common/sort.js` — order strings (`<key>[-asc|-desc]`, parsed like `internal/entity/sortby`), photo, album and label menu options, direction transitions, URL and per-page storage restoration, and API sort parameter normalization.
 - `src/common/photo-types.js` — shared media type options filtered by page scope for the toolbar and URL validation.
 - `src/component/sort/menu.vue` — shared accessible sort menu with direction controls for photos, album overviews and labels.
+- `src/component/view/toggle.vue` — shared view switch (Cards, List, Mosaic) of the photo and album toolbars: a button group on larger screens, a menu on small ones.
 - `src/component/sort/list.vue` — the list of sort options inside a menu, shared by the sort menu and the form select.
 - `src/component/sort/row.vue` — one sort option with its two direction arrows, shared by the sort menu and the form select.
 - `src/component/sort/select.vue` — form select for a sort option and its direction, used for the picture order of an album (Edit Album dialog) and the defaults per album type (Settings > Collections).
@@ -54,7 +56,7 @@ Runtime & Plugins
   - **Counter fields:** with the project default `hideDetails: "auto"`, Vuetify 4 renders a field's counter row only while the field has focus or shows messages, so fields with `counter` set `:hide-details="false"` to keep the row reserved as in Vuetify 3.
   - **Raw component markup:** tables built from raw `v-table` classes add `v-table--gridlines-horizontal`, which the component sets by default and which Vuetify 4 needs for row borders.
   - **Overlay scroll variables:** `src/css/app.css` registers `--v-body-scroll-x` and `--v-body-scroll-y` as non-inherited with `@property`, because Vuetify 4 sets them on the root and then reads a computed style, which otherwise restyles the whole page when a dialog opens. A `sticky` `v-navigation-drawer` reads them from a descendant; using one requires dropping the registration.
-  - **Hover menus:** Vuetify 4.4 leaves the content of a menu that opens on hover interactive while it closes, so a pointer resting over it opens it again, e.g. after an entry was chosen with the keyboard. The hover menus (`component/sort/menu.vue`, `action/menu.vue`, `lightbox/menu.vue`, `auth/menu.vue`) watch their open state and call `inertWhenClosed` from `src/common/menu.js`; a new hover menu needs the same watcher and a `ref="menu"` on its `v-menu`.
+  - **Hover menus:** Vuetify 4.4 leaves the content of a menu that opens on hover interactive while it closes, so a pointer resting over it opens it again, e.g. after an entry was chosen with the keyboard. The hover menus (`component/sort/menu.vue`, `action/menu.vue`, `lightbox/menu.vue`, `auth/menu.vue`, `view/toggle.vue`) watch their open state and call `inertWhenClosed` from `src/common/menu.js`; a new hover menu needs the same watcher and a `ref="menu"` on its `v-menu`.
   - **Known caveat at 4.2.2:** Vuetify upstream issue #22828 — `v-select`'s `@blur` fires when the menu opens. PhotoPrism is not affected because we only bind `@blur` on `v-text-field`, `v-textarea`, and `v-combobox`; if you ever attach `@blur` to a `v-select`, expect spurious calls until that upstream bug is fixed.
 - Router: Vue Router 4, history base at `$config.frontendUri` (default `/library` for CE/Plus/Pro and `/portal` for Portal)
 - I18n: `vue3-gettext` via `common/gettext.js`; canonical extraction via root `make gettext-extract` (scans `frontend/src` plus available overlays in `plus/frontend`, `pro/frontend`, and `portal/frontend`), compile with `npm run gettext-compile`

@@ -3,6 +3,22 @@ import testcafeconfig from "../../testcafeconfig.json";
 
 export const showLogs = process.env.SHOW_LOGS === "true";
 
+// createCoverFixture creates an album with known photos and a manual cover.
+export async function createCoverFixture(t, title, photoUids, coverHash) {
+  const collection = `${testcafeconfig.api}albums`;
+  const created = await t.request({ url: collection, method: "post", body: { Title: title } });
+  await t.expect(created.status).eql(201);
+  const uid = created.body.UID;
+  t.ctx.testChanges.removeAlbums.push({ uid });
+
+  const url = `${collection}/${uid}`;
+  const membership = await t.request({ url: `${url}/photos`, method: "post", body: { photos: photoUids } });
+  await t.expect(membership.status).eql(200);
+  const updated = await t.request({ url, method: "put", body: { Thumb: coverHash, ThumbSrc: "manual" } });
+  await t.expect(updated.status).eql(200).expect(updated.body.Thumb).eql(coverHash);
+  return uid;
+}
+
 // seedLegacySort sets a saved oldest preference without a separate reverse value.
 export const seedLegacySort = ClientFunction((orderKey, reverseKey) => {
   const prefix = `pp:${window.__CONFIG__?.storageNamespace || "root"}:`;

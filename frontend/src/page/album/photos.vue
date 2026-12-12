@@ -2,6 +2,9 @@
   <div ref="page" tabindex="-1" class="p-page p-page-album-photos" :class="$config.aclClasses('photos')">
     <p-album-toolbar
       ref="toolbar"
+      :compact="headerCollapsed"
+      :collapse-progress="headerProgress"
+      :cover-style="headerStyle"
       :filter="filter"
       :album="model"
       :settings="settings"
@@ -11,16 +14,27 @@
       class="p-page__navigation"
     ></p-album-toolbar>
 
+    <p-album-header :album="model" :revision="headerRevision" @appearance="headerStyle = $event" @collapsed="headerCollapsed = $event" @collapse-progress="headerProgress = $event"></p-album-header>
+
     <div v-if="loading" class="p-page__loading">
       <p-loading></p-loading>
     </div>
     <div v-else class="p-page__content">
+      <div v-if="!results.length && !searchFailed" class="album-empty-state pa-3" role="status">
+        <v-alert color="surface-variant" :icon="filter.q ? 'mdi-lightbulb-outline' : 'mdi-image-off'" class="no-results" variant="outlined">
+          <div class="font-weight-bold">{{ $gettext("No pictures found") }}</div>
+          <template v-if="filter.q">
+            <div class="mt-2">{{ $gettext("Try again using other filters or keywords.") }}</div>
+            <v-btn variant="outlined" class="action-album-clear-search mt-3" @click="updateQuery({ q: '' })">{{ $gettext("Clear") }}</v-btn>
+          </template>
+        </v-alert>
+      </div>
       <p-scroll :load-more="loadMore" :load-disabled="scrollDisabled" :load-distance="scrollDistance" :loading="loading"> </p-scroll>
 
       <p-photo-clipboard :refresh="refresh" :album="model" :context="contexts.Album"></p-photo-clipboard>
 
       <p-photo-view-mosaic
-        v-if="settings.view === 'mosaic'"
+        v-if="results.length && settings.view === 'mosaic'"
         :context="contexts.Album"
         :photos="results"
         :select-mode="selectMode"
@@ -31,7 +45,7 @@
         :is-shared-view="isShared"
       ></p-photo-view-mosaic>
       <p-photo-view-list
-        v-else-if="settings.view === 'list'"
+        v-else-if="results.length && settings.view === 'list'"
         :context="contexts.Album"
         :photos="results"
         :select-mode="selectMode"
@@ -44,7 +58,7 @@
         :is-shared-view="isShared"
       ></p-photo-view-list>
       <p-photo-view-cards
-        v-else
+        v-else-if="results.length"
         :context="contexts.Album"
         :photos="results"
         :select-mode="selectMode"
@@ -67,6 +81,9 @@ import Thumb from "model/thumb";
 import { ACTION_UPDATED, ACTION_DELETED, ACTION_ARCHIVED, ACTION_RESTORED } from "common/event";
 import * as contexts from "options/contexts";
 import PAlbumToolbar from "component/album/toolbar.vue";
+import PAlbumHeader from "component/album/header.vue";
+import { albumCoverTone, albumPhotoSort } from "common/album-view";
+import { sortParams } from "common/sort";
 import PPhotoClipboard from "component/photo/clipboard.vue";
 import PPhotoViewCards from "component/photo/view/cards.vue";
 import PPhotoViewMosaic from "component/photo/view/mosaic.vue";
@@ -96,6 +113,7 @@ export default {
   components: {
     PLoading,
     PAlbumToolbar,
+    PAlbumHeader,
     PPhotoClipboard,
     PPhotoViewCards,
     PPhotoViewMosaic,
@@ -109,6 +127,7 @@ export default {
     },
   },
   expose: ["onShortCut"],
+  // data initializes album-scoped photo loading and URL state.
   data() {
     const uid = this.$route.params.album;
     const query = this.$route.query;
@@ -122,6 +141,15 @@ export default {
     const batchSize = Photo.batchSize();
 
     return {
+      headerCollapsed: false,
+      headerProgress: 0,
+      headerRevision: 0,
+      headerStyle: albumCoverTone([]),
+      pendingAlbumUpdate: false,
+      searchGeneration: 0,
+      albumGeneration: 0,
+      albumLoading: true,
+      searchFailed: false,
       isShared: this.$config.deny("photos", "manage"),
       canEdit: this.$config.allow("photos", "update") && this.$config.feature("edit"),
       hasPlaces: this.$config.allow("places", "view") && this.$config.feature("places"),
@@ -164,12 +192,16 @@ export default {
     },
   },
   watch: {
+    // $route restores search and ordering before loading the current album.
     $route() {
       if (!this.$view.isActive(this)) {
         return;
       }
 
-      this.$view.focus(this.$refs?.page);
+      // Focus stays in the page controls, such as the search field, when only the query changes.
+      if (this.uid !== this.$route.params.album || !this.$refs?.page?.contains(document.activeElement)) {
+        this.$view.focus(this.$refs?.page);
+      }
 
       const query = this.$route.query;
 
@@ -178,19 +210,7 @@ export default {
       this.filter.country = query["country"] ? query["country"] : "";
       this.settings.view = this.getViewType();
 
-      /**
-       * Even if the filter is unchanged, if the route is changed (for example
-       * from `/review` to `/browse`), then the lastFilter must be reset, so that
-       * a new search is actually triggered. That is because both routes use
-       * this component, so it is reused by vue. See
-       * https://github.com/photoprism/photoprism/pull/2782#issuecomment-1279821448.
-       *
-       * However, if the route is unchanged, the not resetting lastFilter prevents
-       * unnecessary search-api-calls! These search-calls would otherwise reset
-       * the view, even if we for example just returned from a fullscreen-download
-       * in the ios-pwa. See
-       * https://github.com/photoprism/photoprism/pull/2782#issue-1409954466
-       */
+      // Reused routes must invalidate a query even when their visible filters match.
       const routeChanged = this.routeName !== this.$route.name;
 
       if (routeChanged) {
@@ -200,13 +220,26 @@ export default {
       this.routeName = this.$route.name;
 
       if (this.uid !== this.$route.params.album) {
+        this.searchGeneration++;
+        this.albumGeneration++;
+        this.pendingAlbumUpdate = false;
+        this.listen = false;
+        this.scrollDisabled = true;
+        this.resetLastFilter();
+        this.reset();
+        this.loading = true;
         this.uid = this.$route.params.album;
         this.loadAlbum();
       } else {
-        this.search();
+        // The router resets the document title after every navigation, including query changes.
+        this.updateTitle();
+        if (!this.albumLoading) {
+          this.search();
+        }
       }
     },
   },
+  // created loads the album and subscribes to metadata and photo changes.
   created() {
     this.loadAlbum();
 
@@ -231,7 +264,10 @@ export default {
   mounted() {
     this.$view.enter(this, this.$refs?.page);
   },
+  // beforeUnmount invalidates requests and releases event subscriptions.
   beforeUnmount() {
+    this.albumGeneration++;
+    this.searchGeneration++;
     for (let i = 0; i < this.subscriptions.length; i++) {
       this.$event.unsubscribe(this.subscriptions[i]);
     }
@@ -240,7 +276,9 @@ export default {
     this.$view.leave(this);
   },
   methods: {
+    // resetLastFilter invalidates the previous search signature.
     resetLastFilter() {
+      this.lastSearch = null;
       this.lastFilter = {};
     },
     onShortCut(ev) {
@@ -258,13 +296,13 @@ export default {
     hideExpansionPanel() {
       return this.$refs?.toolbar?.hideExpansionPanel();
     },
+    // getViewType resolves the URL or saved view without writing a preference.
     getViewType() {
-      let queryParam = this.$route.query["view"] ? this.$route.query["view"] : "";
-      let defaultType = appStorage.getItem("photos.view");
-      let storedType = appStorage.getItem("album.photos.view");
+      const queryParam = this.$route.query["view"];
+      const defaultType = appStorage.getItem("photos.view");
+      const storedType = appStorage.getItem("album.photos.view");
 
       if (queryParam) {
-        appStorage.setItem("album.photos.view", queryParam);
         return queryParam;
       } else if (storedType) {
         return storedType;
@@ -276,12 +314,9 @@ export default {
 
       return "cards";
     },
-    sortOrder() {
-      const query = this.$route.query;
-      return query["order"] ? query["order"] : this.model?.Order;
-    },
-    sortReverse() {
-      return !!this.$route?.query["reverse"] && this.$route.query["reverse"] === "true";
+    // currentSort resolves the temporary URL order or the album default.
+    currentSort() {
+      return albumPhotoSort(this.$route.query, this.model?.Order);
     },
     openDate(index) {
       if (!this.canEdit) {
@@ -299,6 +334,7 @@ export default {
 
       this.$router.push({ query: { q: "taken:" + photo.TakenAt.substring(0, 10) } });
     },
+    // openLocation opens the full album map or centers the general map on the selected photo.
     openLocation(index) {
       if (!this.hasPlaces) {
         return;
@@ -310,10 +346,10 @@ export default {
         return;
       }
 
-      if (this.canAccessLibrary && photo.CellID && photo.CellID !== "zz") {
+      if (!this.uid && this.canAccessLibrary && photo.CellID && photo.CellID !== "zz") {
         this.$router.push({ name: "places", query: { q: photo.CellID } });
       } else if (this.uid) {
-        this.$router.push({ name: "places_view", params: { s: this.uid }, query: { q: photo.CellID } });
+        this.$router.push({ name: "places_view", params: { s: this.uid } });
       }
     },
     editPhoto(index, tab) {
@@ -342,7 +378,7 @@ export default {
 
       if (showMerged) {
         this.$lightbox.openModels(Thumb.fromFiles([selected]), 0, this.model);
-      } else if (this.sortOrder() === "random") {
+      } else if (this.currentSort().order === "random") {
         this.$lightbox.openModels(Thumb.fromPhotos(this.results), index, this.model);
       } else {
         this.$lightbox.openView(this, index);
@@ -350,6 +386,7 @@ export default {
 
       return true;
     },
+    // loadMore refreshes or extends the current scoped result window.
     loadMore(force) {
       if (!force && (this.scrollDisabled || this.$view.isHidden(this))) {
         return;
@@ -370,8 +407,7 @@ export default {
         offset: offset,
         s: this.uid,
         merged: true,
-        order: this.sortOrder(),
-        reverse: this.sortReverse(),
+        ...this.currentSort(),
       };
 
       Object.assign(params, this.lastFilter);
@@ -380,10 +416,14 @@ export default {
         Object.assign(params, this.staticFilter);
       }
 
-      this.lastParams = params;
+      this.lastParams = sortParams(params);
 
-      Photo.search(params)
+      const generation = this.searchGeneration;
+      return Photo.search(this.lastParams)
         .then((response) => {
+          if (generation !== this.searchGeneration) {
+            return;
+          }
           this.results = Photo.mergeResponse(this.results, response);
           this.complete = response.count < count;
           this.scrollDisabled = this.complete;
@@ -413,12 +453,22 @@ export default {
           }
         })
         .catch(() => {
+          if (generation !== this.searchGeneration) {
+            return;
+          }
           this.scrollDisabled = false;
         })
         .finally(() => {
+          if (generation !== this.searchGeneration) {
+            return;
+          }
           this.dirty = false;
           this.loading = false;
           this.listen = true;
+          if (this.pendingAlbumUpdate) {
+            this.pendingAlbumUpdate = false;
+            this.onAlbumsUpdated("albums.updated", { entities: [this.uid] });
+          }
         });
     },
     updateSettings(props) {
@@ -441,6 +491,7 @@ export default {
         appStorage.setItem("album.photos." + key, this.settings[key]);
       }
     },
+    // updateFilter applies supported user search fields.
     updateFilter(props) {
       if (!props || typeof props !== "object" || props.target) {
         return;
@@ -459,14 +510,12 @@ export default {
         }
       }
     },
+    // updateQuery writes search changes while retaining temporary ordering.
     updateQuery(props) {
       this.updateFilter(props);
 
-      if (this.loading) {
-        return false;
-      }
-
       const query = {
+        ...this.$route.query,
         view: this.settings.view,
       };
 
@@ -486,14 +535,14 @@ export default {
 
       return true;
     },
+    // searchParams builds the active album request without unsupported direction flags.
     searchParams() {
       const params = {
         count: this.batchSize,
         offset: this.offset,
         s: this.uid,
         merged: true,
-        order: this.sortOrder(),
-        reverse: this.sortReverse(),
+        ...this.currentSort(),
       };
 
       Object.assign(params, this.filter);
@@ -502,7 +551,7 @@ export default {
         Object.assign(params, this.staticFilter);
       }
 
-      return params;
+      return sortParams(params);
     },
     refresh(props) {
       this.updateSettings(props);
@@ -533,24 +582,22 @@ export default {
       this.results = [];
       this.lightbox.results = [];
     },
+    // search reloads changed album queries and ignores superseded responses.
     search() {
-      /**
-       * search is called on mount or route change. If the route changed to an
-       * open lightbox, no search is required. There is no reason to do an
-       * initial results load, if the results aren't currently visible
-       */
       if (this.lightbox.open) {
         return;
       }
 
-      // Don't query the same data more than once
-      if (JSON.stringify(this.lastFilter) === JSON.stringify(this.filter)) {
+      const key = { ...this.filter, s: this.uid, ...this.currentSort() };
+      if (JSON.stringify(this.lastSearch) === JSON.stringify(key)) {
         return;
       }
 
       this.scrollDisabled = true;
-
-      Object.assign(this.lastFilter, this.filter);
+      this.lastSearch = key;
+      this.lastFilter = { ...this.filter };
+      const generation = ++this.searchGeneration;
+      this.searchFailed = false;
 
       this.offset = 0;
       this.page = 0;
@@ -562,8 +609,11 @@ export default {
 
       this.lastParams = params;
 
-      Photo.search(params)
+      return Photo.search(params)
         .then((response) => {
+          if (generation !== this.searchGeneration) {
+            return;
+          }
           // Hide search toolbar expansion panel when matching pictures were found.
           if (this.offset === 0 && response.count > 0) {
             this.hideExpansionPanel();
@@ -593,82 +643,105 @@ export default {
           }
         })
         .catch(() => {
+          if (generation !== this.searchGeneration) {
+            return;
+          }
+          this.searchFailed = true;
+          this.lastSearch = null;
           this.reset();
         })
         .finally(() => {
+          if (generation !== this.searchGeneration) {
+            return;
+          }
           this.dirty = false;
           this.loading = false;
           this.listen = true;
+          if (this.pendingAlbumUpdate) {
+            this.pendingAlbumUpdate = false;
+            this.onAlbumsUpdated("albums.updated", { entities: [this.uid] });
+          }
         });
     },
     // loadAlbum finds the album and searches its photos once it was found.
     loadAlbum() {
-      return this.findAlbum().then((m) => {
-        if (m) {
+      this.albumLoading = true;
+      return this.findAlbum().then((album) => {
+        if (album && album.UID === this.uid) {
+          this.albumLoading = false;
           this.search();
         }
       });
     },
     // findAlbum fetches the album by its UID, or leaves the view and resolves with null if that fails.
     findAlbum() {
+      const uid = this.uid;
+      const generation = ++this.albumGeneration;
       return this.model
-        .find(this.uid)
+        .find(uid)
         .then((m) => {
+          if (uid !== this.uid || generation !== this.albumGeneration) {
+            return null;
+          }
+          this.headerRevision = 0;
           this.model = m;
 
-          window.document.title = `${this.$config.get("siteTitle")}: ${this.$util.isolate(this.model.Title)}`;
+          this.updateTitle();
 
           return this.model;
         })
         .catch(() => {
-          this.$router.push({ name: this.collectionRoute });
+          if (uid === this.uid && generation === this.albumGeneration) {
+            this.$router.push({ name: this.collectionRoute });
+          }
           return null;
         });
     },
-    // onAlbumsUpdated reloads the open album when an albums.updated event
-    // reports it changed; the event carries only UIDs, so the refreshed
-    // values are fetched through the scoped REST API. When the album is
-    // no longer visible to this session, the view is left instead of
-    // rendering stale data.
+    // updateTitle shows the album title in the document title once the album is loaded.
+    updateTitle() {
+      if (this.model?.Title && this.model.UID === this.uid) {
+        window.document.title = `${this.$config.get("siteTitle")}: ${this.$util.isolate(this.model.Title)}`;
+      }
+    },
+    // onAlbumsUpdated reloads scoped album metadata without replacing the active photo view.
     onAlbumsUpdated(ev, data) {
+      if (!Array.isArray(data?.entities) || !data.entities.includes(this.uid)) {
+        return;
+      }
       if (!this.listen) {
+        this.pendingAlbumUpdate = true;
         return;
       }
-
-      if (!data || !data.entities || !Array.isArray(data.entities)) {
-        return;
-      }
-
-      if (!data.entities.includes(this.model.UID)) {
-        return;
-      }
-
-      this.model
-        .load()
-        .then(() => {
-          window.document.title = `${this.$config.get("siteTitle")}: ${this.$util.isolate(this.model.Title)}`;
-
+      const uid = this.uid;
+      const oldOrder = this.model.Order;
+      const generation = ++this.albumGeneration;
+      return this.model.find(uid).then((model) => {
+        if (this.uid !== uid || generation !== this.albumGeneration) {
+          return;
+        }
+        this.model = model;
+        this.headerRevision = Math.max(Date.now(), this.headerRevision + 1);
+        this.lightbox.dirty = true;
+        this.updateTitle();
+        if (!this.$route.query.order && oldOrder !== this.model.Order) {
+          this.search();
+        } else {
           this.dirty = true;
           this.complete = false;
           this.scrollDisabled = false;
-
-          if (this.lastParams?.order !== this.model?.Order) {
-            this.updateQuery();
-          }
-
           this.loadMore(true);
-        })
-        .catch((err) => {
-          if (err?.response?.status === 404) {
-            this.$router.push({ name: this.collectionRoute });
-            return;
-          }
-
-          // Transient failure: flag the view dirty so the next
-          // interaction refetches instead of trusting stale state.
+        }
+      }).catch((err) => {
+        if (generation !== this.albumGeneration) {
+          return;
+        }
+        if (this.uid === uid && err?.response?.status === 404) {
+          this.$router.push({ name: this.collectionRoute });
+        } else if (this.uid === uid) {
           this.dirty = true;
           this.complete = false;
-        });
+        }
+      });
     },
     onAlbumsDeleted(ev, data) {
       if (!this.listen) {
@@ -731,8 +804,12 @@ export default {
         return;
       }
 
+      const generation = this.searchGeneration;
       Photo.search({ uid: affected.join("|"), merged: true, count: affected.length * maxRefetchFilesPerPhoto })
         .then((resp) => {
+          if (generation !== this.searchGeneration) {
+            return;
+          }
           const found = new Set();
 
           resp.models.forEach((values) => {
@@ -757,8 +834,10 @@ export default {
           }
         })
         .catch(() => {
-          this.dirty = true;
-          this.complete = false;
+          if (generation === this.searchGeneration) {
+            this.dirty = true;
+            this.complete = false;
+          }
         });
     },
     removeResult(results, uid) {
