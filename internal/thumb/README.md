@@ -37,8 +37,8 @@
 
 ### Package Layout (Code Map)
 
-- `vips.go` — main `Vips` entry: load, resize/crop, strip metadata, export; `vipsErr` error reduction.
-- `vips_load.go` — shared sequential and shrink-on-load helpers (`vipsLoadShrunk`, `vipsReloadShrunk`, `vipsLoadShrink`, `vipsShrunkHeader`): a JPEG or WebP fitted into a box at least four times smaller is loaded shrunk, from the same open file, after a header check.
+- `vips.go` — main `Vips` entry: load, admission within the decode memory budget, resize/crop, strip metadata, export; `vipsErr` error reduction.
+- `vips_load.go` — shared sequential and shrink-on-load helpers (`vipsLoadShrunk`, `vipsReloadShrunk`, `vipsLoadShrink`, `vipsShrunkHeader`): a JPEG or WebP fitted into a box at least four times smaller is loaded shrunk, from the same open file, after a header check; decode memory estimates for sequential and random-access loads (`vipsSequentialBytes`, `vipsRandomBytes`).
 - `verify.go` — `Verify` decode probe; returns the libvips error unreduced.
 - `vips_convert.go` — HEIC/HEIF/AVIF and other format conversion via libvips (`vipsConvert`).
 - `vips_rendition.go` — `Rendition`, the small JPEG upload screening classifies: header and pixel checks first, admitted within the decode memory budget, shrink-on-load for JPEG and WebP.

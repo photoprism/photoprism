@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/davidbyttow/govips/v2/vips"
+	"github.com/photoprism/photoprism/pkg/fs"
 )
 
 // vipsShrinkOnLoad lists the loaders that shrink the main image while loading it.
@@ -59,15 +60,16 @@ func vipsReloadShrunk(file *os.File, img *vips.ImageRef, shrink int, logName str
 }
 
 // vipsLoadShrunk loads a JPEG or WebP file sequentially, shrunk while loading, where a width x height box is
-// at least four times smaller (vipsLoadShrink), and returns a function that closes it. It returns no image
-// for other files, including those without a JPEG or WebP signature, so that they are loaded as before.
-func vipsLoadShrunk(imageName, logName string, width, height int) (*vips.ImageRef, func(), error) {
+// at least four times smaller (vipsLoadShrink), and returns a function that closes it and the memory its
+// decode is estimated to need at full size (vipsSequentialBytes). It returns no image for other files,
+// including those without a JPEG or WebP signature, so that they are loaded as before.
+func vipsLoadShrunk(imageName, logName string, width, height int) (*vips.ImageRef, func(), int64, error) {
 	file, err := os.Open(imageName) //nolint:gosec // callers pass media and thumbnail files they selected
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, 0, err
 	} else if !vipsShrinkSignature(file) {
 		_ = file.Close()
-		return nil, nil, nil
+		return nil, nil, 0, nil
 	}
 
 	img, err := vipsLoadReader(file, vipsSequentialImportParams())
@@ -75,11 +77,11 @@ func vipsLoadShrunk(imageName, logName string, width, height int) (*vips.ImageRe
 	if err != nil {
 		// The file is left to the loader that reads it whole, which reports the error.
 		_ = file.Close()
-		return nil, nil, nil //nolint:nilerr // see above
+		return nil, nil, 0, nil //nolint:nilerr // see above
 	} else if err = vipsCheckPixels(img, logName); err != nil {
 		img.Close()
 		_ = file.Close()
-		return nil, nil, err
+		return nil, nil, 0, err
 	}
 
 	shrink := vipsLoadShrink(img.Width(), img.PageHeight(), width, height)
@@ -87,15 +89,17 @@ func vipsLoadShrunk(imageName, logName string, width, height int) (*vips.ImageRe
 	if !vipsShrinkable(img, shrink) {
 		img.Close()
 		_ = file.Close()
-		return nil, nil, nil
+		return nil, nil, 0, nil
 	}
+
+	estimate := vipsSequentialBytes(img)
 
 	if img, err = vipsReloadShrunk(file, img, shrink, logName); err != nil {
 		_ = file.Close()
-		return nil, nil, err
+		return nil, nil, 0, err
 	}
 
-	return img, func() { img.Close(); _ = file.Close() }, nil
+	return img, func() { img.Close(); _ = file.Close() }, estimate, nil
 }
 
 // vipsShrinkSignature reports whether a file starts with the signature of a JPEG or WebP image, the only
@@ -182,4 +186,77 @@ func vipsShrunkHeader(checked vipsHeader, shrunk *vips.ImageRef, shrink int) boo
 	return got.loader == checked.loader && got.bands == checked.bands && got.format == checked.format &&
 		got.multiscan == checked.multiscan && got.interlaced == checked.interlaced &&
 		near(checked.width, got.width) && near(checked.height, got.height)
+}
+
+// vipsSequentialBytes estimates the memory a loader holds to render an image loaded with sequential access,
+// from its header: the coefficients of a JPEG with several scans, the frame of an interlaced PNG, a WebP or
+// a GIF, and the whole frame of other loaders. Single-scan JPEGs and non-interlaced PNGs are read row by row
+// and charged nothing; an EXIF rotation applies to the shrunk image.
+func vipsSequentialBytes(img *vips.ImageRef) int64 {
+	pixels := int64(img.Width()) * int64(img.PageHeight())
+	frame := vipsFrameBytes(img)
+	loader := img.GetString("vips-loader")
+
+	switch {
+	case strings.HasPrefix(loader, "jpegload"):
+		if vipsIntField(img, "jpeg-multiscan") == 0 && vipsIntField(img, "interlaced") == 0 {
+			return 0
+		}
+		// libjpeg keeps one 16-bit coefficient per sample of every component for more than one scan.
+		return pixels * int64(img.Bands()) * 2
+	case strings.HasPrefix(loader, "pngload"):
+		if vipsIntField(img, "interlaced") == 0 {
+			return 0
+		}
+		return frame
+	case strings.HasPrefix(loader, "webpload"), strings.HasPrefix(loader, "gifload"):
+		return pixels * 4
+	default:
+		return frame
+	}
+}
+
+// vipsRandomBytes estimates the memory libvips holds to render an image loaded with random access, which
+// decodes the whole frame first: the frame, plus the coefficients of a JPEG with several scans or the
+// buffer of the WebP decoder, and at least what vipsSequentialBytes charges.
+func vipsRandomBytes(img *vips.ImageRef) int64 {
+	frame := vipsFrameBytes(img)
+
+	switch loader := img.GetString("vips-loader"); {
+	case strings.HasPrefix(loader, "jpegload"), strings.HasPrefix(loader, "webpload"):
+		return frame + vipsSequentialBytes(img)
+	default:
+		return max(frame, vipsSequentialBytes(img))
+	}
+}
+
+// vipsFrameBytes returns the size of the decoded frame of a loaded image.
+func vipsFrameBytes(img *vips.ImageRef) int64 {
+	return int64(img.Width()) * int64(img.PageHeight()) * int64(img.Bands()) * vipsSampleBytes(img.BandFormat())
+}
+
+// vipsAdmit waits until a decode estimated to need estimate bytes fits in the decode memory budget next to
+// the decodes already running (fs.AcquireDecode), and returns the function that releases its share.
+func vipsAdmit(estimate int64, logName string) (release func(), err error) {
+	if release, err = fs.AcquireDecode(estimate); err != nil {
+		return release, fmt.Errorf("%w in %s", err, logName)
+	}
+
+	return release, nil
+}
+
+// vipsSampleBytes returns the size of one sample in the given libvips band format.
+func vipsSampleBytes(format vips.BandFormat) int64 {
+	switch format {
+	case vips.BandFormatUshort, vips.BandFormatShort:
+		return 2
+	case vips.BandFormatUint, vips.BandFormatInt, vips.BandFormatFloat:
+		return 4
+	case vips.BandFormatDouble, vips.BandFormatComplex:
+		return 8
+	case vips.BandFormatDpComplex:
+		return 16
+	default:
+		return 1
+	}
 }

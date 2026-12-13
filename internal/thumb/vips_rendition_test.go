@@ -361,52 +361,6 @@ func meanPixelDiff(a, b image.Image) float64 {
 	return sum / float64(3*bounds.Dx()*bounds.Dy())
 }
 
-// TestVipsRenditionBytes verifies the decode memory charged for each kind of loader.
-func TestVipsRenditionBytes(t *testing.T) {
-	VipsInit()
-
-	estimate := func(t *testing.T, name string) int64 {
-		t.Helper()
-		file, err := os.Open(name) //nolint:gosec // test fixtures
-		require.NoError(t, err)
-		defer file.Close()
-		img, err := vips.LoadImageFromReader(file, vipsSequentialImportParams())
-		require.NoError(t, err)
-		defer img.Close()
-		return vipsRenditionBytes(img)
-	}
-
-	t.Run("ProgressiveJpeg", func(t *testing.T) {
-		assert.Equal(t, int64(1001*753*3*2), estimate(t, filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive-444.jpg")))
-	})
-	t.Run("BaselineJpeg", func(t *testing.T) {
-		assert.Equal(t, int64(0), estimate(t, filepath.Join("..", "photoprism", "testdata", "xmp-faces", "rotated-o6.jpg")))
-	})
-	t.Run("InterlacedPng", func(t *testing.T) {
-		assert.Equal(t, int64(1001*753*4*2), estimate(t, filepath.Join("..", "..", "pkg", "fs", "testdata", "decode-interlaced.png")))
-	})
-	t.Run("Png", func(t *testing.T) {
-		assert.Equal(t, int64(0), estimate(t, filepath.Join("testdata", "example.png")))
-	})
-	t.Run("WebP", func(t *testing.T) {
-		assert.Equal(t, int64(1001*753*4), estimate(t, filepath.Join("..", "..", "pkg", "fs", "testdata", "decode-lossy.webp")))
-	})
-	t.Run("Gif", func(t *testing.T) {
-		assert.Equal(t, int64(100*67*4), estimate(t, filepath.Join("testdata", "example.gif")))
-	})
-	t.Run("Tiff", func(t *testing.T) {
-		assert.Equal(t, int64(100*67*3), estimate(t, filepath.Join("testdata", "example.tif")))
-	})
-	t.Run("Tiff16", func(t *testing.T) {
-		name := filepath.Join("..", "..", "assets", "samples", "layered-16bit-small.tif")
-		img, err := vips.LoadImageFromFile(name, vipsSequentialImportParams())
-		require.NoError(t, err)
-		defer img.Close()
-		require.Equal(t, vips.BandFormatUshort, img.BandFormat())
-		assert.Equal(t, int64(img.Width()*img.PageHeight()*img.Bands()*2), estimate(t, name))
-	})
-}
-
 // TestVipsRenditionBox verifies that boxes are enlarged only for a short side below the minimum.
 func TestVipsRenditionBox(t *testing.T) {
 	t.Run("Square", func(t *testing.T) {
@@ -444,37 +398,5 @@ func TestVipsRenditionBox(t *testing.T) {
 	t.Run("UnknownSize", func(t *testing.T) {
 		w, h := vipsRenditionBox(0, 0, 720, 720, 256)
 		assert.Equal(t, []int{720, 720}, []int{w, h})
-	})
-}
-
-// TestVipsSampleBytes verifies the sample sizes of the libvips band formats.
-func TestVipsSampleBytes(t *testing.T) {
-	t.Run("Uchar", func(t *testing.T) {
-		assert.Equal(t, int64(1), vipsSampleBytes(vips.BandFormatUchar))
-	})
-	t.Run("Char", func(t *testing.T) {
-		assert.Equal(t, int64(1), vipsSampleBytes(vips.BandFormatChar))
-	})
-	t.Run("Ushort", func(t *testing.T) {
-		assert.Equal(t, int64(2), vipsSampleBytes(vips.BandFormatUshort))
-	})
-	t.Run("Short", func(t *testing.T) {
-		assert.Equal(t, int64(2), vipsSampleBytes(vips.BandFormatShort))
-	})
-	t.Run("Uint", func(t *testing.T) {
-		assert.Equal(t, int64(4), vipsSampleBytes(vips.BandFormatUint))
-	})
-	t.Run("Int", func(t *testing.T) {
-		assert.Equal(t, int64(4), vipsSampleBytes(vips.BandFormatInt))
-	})
-	t.Run("Float", func(t *testing.T) {
-		assert.Equal(t, int64(4), vipsSampleBytes(vips.BandFormatFloat))
-	})
-	t.Run("Complex", func(t *testing.T) {
-		assert.Equal(t, int64(8), vipsSampleBytes(vips.BandFormatComplex))
-		assert.Equal(t, int64(16), vipsSampleBytes(vips.BandFormatDpComplex))
-	})
-	t.Run("Double", func(t *testing.T) {
-		assert.Equal(t, int64(8), vipsSampleBytes(vips.BandFormatDouble))
 	})
 }

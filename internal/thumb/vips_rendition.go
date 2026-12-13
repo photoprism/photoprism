@@ -7,7 +7,6 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/davidbyttow/govips/v2/vips"
 
@@ -60,15 +59,15 @@ func Rendition(srcFile, dstFile string, width, height, minSide int) (_ image.Con
 		return image.Config{}, err
 	}
 
-	estimate := vipsRenditionBytes(img)
+	estimate := vipsSequentialBytes(img)
 
 	if err = fs.ExceedsDecodeBudget(estimate, fmt.Sprintf("%dx%d image", img.Width(), img.PageHeight())); err != nil {
 		return image.Config{}, fmt.Errorf("%w in %s", err, logName)
 	}
 
-	release, err := fs.AcquireDecode(estimate)
+	release, err := vipsAdmit(estimate, logName)
 	if err != nil {
-		return image.Config{}, fmt.Errorf("%w in %s", err, logName)
+		return image.Config{}, err
 	}
 	defer release()
 
@@ -113,34 +112,6 @@ func Rendition(srcFile, dstFile string, width, height, minSide int) (_ image.Con
 	return cfg, nil
 }
 
-// vipsRenditionBytes estimates the memory a loader holds to render a rendition from the image header:
-// the coefficients of a JPEG with several scans, the frame of an interlaced PNG, a WebP or a GIF, and the
-// whole frame of other loaders. Single-scan JPEGs and non-interlaced PNGs are read row by row and charged
-// nothing; an EXIF rotation applies to the shrunk image.
-func vipsRenditionBytes(img *vips.ImageRef) int64 {
-	pixels := int64(img.Width()) * int64(img.PageHeight())
-	frame := pixels * int64(img.Bands()) * vipsSampleBytes(img.BandFormat())
-	loader := img.GetString("vips-loader")
-
-	switch {
-	case strings.HasPrefix(loader, "jpegload"):
-		if vipsIntField(img, "jpeg-multiscan") == 0 && vipsIntField(img, "interlaced") == 0 {
-			return 0
-		}
-		// libjpeg keeps one 16-bit coefficient per sample of every component for more than one scan.
-		return pixels * int64(img.Bands()) * 2
-	case strings.HasPrefix(loader, "pngload"):
-		if vipsIntField(img, "interlaced") == 0 {
-			return 0
-		}
-		return frame
-	case strings.HasPrefix(loader, "webpload"), strings.HasPrefix(loader, "gifload"):
-		return pixels * 4
-	default:
-		return frame
-	}
-}
-
 // vipsRenditionBox returns the box a rendition of a srcWidth x srcHeight image fits in: width x height,
 // enlarged up to RenditionMaxSide so that the short side keeps minSide pixels where the source has them.
 func vipsRenditionBox(srcWidth, srcHeight, width, height, minSide int) (int, int) {
@@ -163,20 +134,4 @@ func vipsRenditionBox(srcWidth, srcHeight, width, height, minSide int) (int, int
 	}
 
 	return enlarge(width), enlarge(height)
-}
-
-// vipsSampleBytes returns the size of one sample in the given libvips band format.
-func vipsSampleBytes(format vips.BandFormat) int64 {
-	switch format {
-	case vips.BandFormatUshort, vips.BandFormatShort:
-		return 2
-	case vips.BandFormatUint, vips.BandFormatInt, vips.BandFormatFloat:
-		return 4
-	case vips.BandFormatDouble, vips.BandFormatComplex:
-		return 8
-	case vips.BandFormatDpComplex:
-		return 16
-	default:
-		return 1
-	}
 }
