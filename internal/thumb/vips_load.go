@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/davidbyttow/govips/v2/vips"
+
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -62,7 +63,7 @@ func vipsReloadShrunk(file *os.File, img *vips.ImageRef, shrink int, logName str
 // vipsLoadShrunk loads a JPEG or WebP file sequentially, shrunk while loading, where a width x height box is
 // at least four times smaller (vipsLoadShrink), and returns a function that closes it and the memory its
 // decode is estimated to need at full size (vipsSequentialBytes). It returns no image for other files,
-// including those without a JPEG or WebP signature, so that they are loaded as before.
+// including those without a JPEG or WebP signature, so that they are loaded with random access.
 func vipsLoadShrunk(imageName, logName string, width, height int) (*vips.ImageRef, func(), int64, error) {
 	file, err := os.Open(imageName) //nolint:gosec // callers pass media and thumbnail files they selected
 	if err != nil {
