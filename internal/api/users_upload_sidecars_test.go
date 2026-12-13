@@ -271,6 +271,9 @@ func TestProcessUserUploadPruneError(t *testing.T) {
 	data := NewTestJpeg(t, 153, 103)
 	require.NoError(t, os.WriteFile(filename, data, fs.ModeFile))
 	hash := fs.Hash(filename)
+	// With non fixture cleanup disabled, this hashed file could be there already.
+	testentity.PreTestRemoveFileByHash(t, hash)
+
 	target := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(target, "kept.jpg"), data, fs.ModeFile))
 	require.NoError(t, os.Symlink(target, filepath.Join(dir, "linked")))

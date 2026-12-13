@@ -327,6 +327,34 @@ func CleanupTestRemovePhotoDetails(t *testing.T, pl ...string) {
 	}
 }
 
+// PreTestRemoveFileByHash removes everything associated with the files identified by hash.
+// This must be able to be executed as it's removing items that break other tests.
+func PreTestRemoveFileByHash(t *testing.T, hashes ...string) {
+	t.Helper()
+	var files []entity.File
+	require.NoError(t, entity.UnscopedDb().Select("file_uid, photo_id, photo_uid").Where("file_hash in (?)", hashes).Find(&files).Error)
+	var fileUIDs []string
+	var photoIDs []uint
+	var photoUIDs []string
+	for _, f := range files {
+		fileUIDs = append(fileUIDs, f.FileUID)
+		photoIDs = append(photoIDs, f.PhotoID)
+		photoUIDs = append(photoUIDs, f.PhotoUID)
+	}
+	require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "photo_id in (?)", photoIDs).Error)
+	require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "photo_id in (?)", photoIDs).Error)
+	require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "photo_uid in (?)", photoUIDs).Error)
+	require.NoError(t, entity.UnscopedDb().Delete(&entity.Marker{}, "file_uid in (?)", fileUIDs).Error)
+	require.NoError(t, entity.UnscopedDb().Delete(&entity.File{}, "photo_id in (?)", photoIDs).Error)
+	require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id in (?)", photoIDs).Error)
+	require.NoError(t, entity.UnscopedDb().Delete(&entity.Photo{}, "id in (?)", photoIDs).Error)
+	entity.FlushAlbumCache()
+	entity.FlushKeywordCache()
+	entity.FlushPhotoKeywordCache()
+	entity.FlushLabelCache()
+	entity.FlushPhotoLabelCache()
+}
+
 // CleanupTestSaveFaces saves the face fixtures that are named
 func CleanupTestSaveFaces(t *testing.T, names ...string) {
 	t.Helper()

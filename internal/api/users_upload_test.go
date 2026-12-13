@@ -439,6 +439,12 @@ func TestProcessUserUploadAlbumLimit(t *testing.T) {
 	require.NoError(t, os.WriteFile(filename, NewTestJpeg(t, 157, 107), fs.ModeFile))
 	hash := fs.Hash(filename)
 
+	// Handle the test being run many times without non fixture cleanup.
+	currentAlbumCount := int64(0)
+	if file, err := entity.FirstFileByHash(hash); err == nil {
+		require.NoError(t, entity.UnscopedDb().Model(&entity.PhotoAlbum{}).Where("photo_uid = ?", file.PhotoUID).Count(&currentAlbumCount).Error)
+	}
+
 	body, err := json.Marshal(form.UploadOptions{Albums: titles})
 	require.NoError(t, err)
 
@@ -452,7 +458,7 @@ func TestProcessUserUploadAlbumLimit(t *testing.T) {
 	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Where("album_title LIKE ?", prefix+"%").Count(&count).Error)
 	assert.EqualValues(t, MaxUploadAlbums, count)
 	require.NoError(t, entity.UnscopedDb().Model(&entity.PhotoAlbum{}).Where("photo_uid = ?", file.PhotoUID).Count(&count).Error)
-	assert.EqualValues(t, MaxUploadAlbums, count)
+	assert.EqualValues(t, MaxUploadAlbums+currentAlbumCount, count)
 	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Where("album_title = ?", titles[MaxUploadAlbums]).Count(&count).Error)
 	assert.EqualValues(t, 0, count)
 }
