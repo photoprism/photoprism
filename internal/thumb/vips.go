@@ -51,30 +51,15 @@ func Vips(imageName string, imageBuffer []byte, hash, thumbPath string, width, h
 	// Initialize libvips before using it.
 	VipsInit()
 
-	// Load image from file or buffer.
-	var img *vips.ImageRef
+	method, _, _ := ResampleOptions(opts...)
 
-	if len(imageBuffer) == 0 {
-		if img, err = vips.LoadImageFromFile(imageName, VipsImportParams()); err != nil {
-			log.Debugf("vips: %s in %s (load image from file)", vipsErr(err), logName)
-			return "", nil, err
-		}
-	} else if img, err = vips.LoadImageFromBuffer(imageBuffer, VipsImportParams()); err != nil {
-		log.Debugf("vips: %s in %s (load image from buffer)", vipsErr(err), logName)
+	img, closeImg, err := vipsLoad(imageName, imageBuffer, logName, width, height, method == ResampleFit)
+	if err != nil {
 		return "", nil, err
 	}
-	defer img.Close()
+	defer closeImg()
 
-	if err = vipsCheckPixels(img, logName); err != nil {
-		log.Debugf("vips: %s (check resolution)", err)
-		return "", nil, err
-	}
-
-	// Set resample options.
-	var method ResampleOption
 	var size vips.Size
-
-	method, _, _ = ResampleOptions(opts...)
 
 	// Choose thumbnail crop.
 	var crop vips.Interesting
@@ -174,6 +159,40 @@ func Vips(imageName string, imageBuffer []byte, hash, thumbPath string, width, h
 	}
 
 	return thumbName, thumbBuffer, nil
+}
+
+// vipsLoad loads a thumbnail source from imageBuffer or, if it is empty, from the file, checks its resolution,
+// and returns a function that closes it. A JPEG or WebP file fitted into a box is shrunk while loading where
+// it can be (vipsLoadShrunk).
+func vipsLoad(imageName string, imageBuffer []byte, logName string, width, height int, fit bool) (img *vips.ImageRef, closeImg func(), err error) {
+	if len(imageBuffer) > 0 {
+		if img, err = vips.LoadImageFromBuffer(imageBuffer, VipsImportParams()); err != nil {
+			log.Debugf("vips: %s in %s (load image from buffer)", vipsErr(err), logName)
+			return nil, nil, err
+		}
+	} else if fit {
+		if img, closeImg, err = vipsLoadShrunk(imageName, logName, width, height); err != nil {
+			log.Debugf("vips: %s (load shrunk image from file)", vipsErr(err))
+			return nil, nil, err
+		} else if img != nil {
+			return img, closeImg, nil
+		}
+	}
+
+	if img == nil {
+		if img, err = vips.LoadImageFromFile(imageName, VipsImportParams()); err != nil {
+			log.Debugf("vips: %s in %s (load image from file)", vipsErr(err), logName)
+			return nil, nil, err
+		}
+	}
+
+	if err = vipsCheckPixels(img, logName); err != nil {
+		log.Debugf("vips: %s (check resolution)", err)
+		img.Close()
+		return nil, nil, err
+	}
+
+	return img, img.Close, nil
 }
 
 // vipsFill rotates an image upright, resizes it to cover width x height and crops it around the focal point.
