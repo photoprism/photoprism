@@ -188,7 +188,7 @@ func vipsLoad(imageName string, imageBuffer []byte, logName string, width, heigh
 	}
 
 	if img == nil {
-		if img, err = vips.LoadImageFromFile(imageName, VipsImportParams()); err != nil {
+		if img, err = vipsLoadFile(imageName, VipsImportParams(), logName); err != nil {
 			log.Debugf("vips: %s in %s (load image from file)", vipsErr(err), logName)
 			return nil, nil, 0, err
 		}

@@ -1285,8 +1285,8 @@ func (m *MediaFile) CheckType() error {
 	case fs.ImageHeic, fs.ImageHeif:
 		valid = isHeifType(mimeType)
 	case fs.ImageBmp:
-		// Some legacy BMP header versions are not identified, so only other formats are rejected.
-		valid = mimeType == header.ContentTypeBmp || mimeType == fs.MimeTypeUnknown
+		// Some legacy BMP header versions are not identified, so their header fields are read instead.
+		valid = mimeType == header.ContentTypeBmp || mimeType == fs.MimeTypeUnknown && m.bmpHeaderReadable()
 	case fs.ImageWebp:
 		valid = mimeType == header.ContentTypeWebp
 	case fs.ImageJpegXL:
@@ -1668,6 +1668,11 @@ func (m *MediaFile) Megapixels() (resolution int) {
 
 	if cfg, err := m.DecodeConfig(); err == nil {
 		resolution = int(math.Round(float64(cfg.Width*cfg.Height) / 1000000))
+	} else if m.FileType() == fs.ImageBmp {
+		// BMP headers the MIME detector does not identify are read from their header fields.
+		if bmpCfg, _, bmpErr := fs.DecodeImageConfigFile(m.FileName()); bmpErr == nil {
+			resolution = int(math.Round(float64(bmpCfg.Width) * float64(bmpCfg.Height) / 1000000))
+		}
 	}
 
 	if resolution <= 0 {
@@ -1716,6 +1721,20 @@ func (m *MediaFile) ExceedsResolution(limit int) (resolution int, err error) {
 
 		return resolution, fmt.Errorf("%s exceeds resolution limit (%d / %d MP)", clean.Log(m.RootRelName()), resolution, limit)
 	}
+}
+
+// bmpHeaderReadable reports whether the file starts with a BMP header whose dimensions can be read.
+func (m *MediaFile) bmpHeaderReadable() bool {
+	file, err := os.Open(m.FileName())
+	if err != nil {
+		return false
+	}
+
+	defer file.Close()
+
+	_, err = fs.BmpHeaderConfig(file)
+
+	return err == nil
 }
 
 // AspectRatio returns the aspect ratio of a MediaFile.

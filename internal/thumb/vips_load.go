@@ -19,6 +19,9 @@ var vipsShrinkOnLoad = []string{"jpegload", "webpload"}
 // vipsLoadReader loads an image from a reader, overridden only in tests.
 var vipsLoadReader = vips.LoadImageFromReader
 
+// vipsLoadFromBuffer loads an image from a buffer, overridden only in tests.
+var vipsLoadFromBuffer = vips.LoadImageFromBuffer
+
 // vipsSequentialImportParams returns VipsImportParams with sequential access, so an image is read with
 // its header first and its pixels once, in order.
 func vipsSequentialImportParams() *vips.ImportParams {

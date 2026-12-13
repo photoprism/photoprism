@@ -1,6 +1,7 @@
 package photoprism
 
 import (
+	"encoding/binary"
 	"errors"
 	"image"
 	iofs "io/fs"
@@ -1577,6 +1578,35 @@ func TestMediaFile_IsImageOther(t *testing.T) {
 	})
 }
 
+func TestMediaFile_bmpHeaderReadable(t *testing.T) {
+	core := []byte{'B', 'M', 0x22, 0, 0, 0, 0, 0, 0, 0, 0x1A, 0, 0, 0, 0x0C, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0x18, 0, 0, 0, 0xFF, 0, 0, 0, 0, 0}
+
+	// newFile writes data to a temporary BMP file.
+	newFile := func(t *testing.T, data []byte) *MediaFile {
+		t.Helper()
+		fileName := filepath.Join(t.TempDir(), "image.bmp")
+		require.NoError(t, os.WriteFile(fileName, data, fs.ModeFile))
+		f, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		return f
+	}
+
+	t.Run("CoreHeader", func(t *testing.T) {
+		assert.True(t, newFile(t, core).bmpHeaderReadable())
+	})
+	t.Run("OtherSignature", func(t *testing.T) {
+		assert.False(t, newFile(t, append([]byte("CI"), core[2:]...)).bmpHeaderReadable())
+	})
+	t.Run("Truncated", func(t *testing.T) {
+		assert.False(t, newFile(t, core[:16]).bmpHeaderReadable())
+	})
+	t.Run("Missing", func(t *testing.T) {
+		f := newFile(t, core)
+		require.NoError(t, os.Remove(f.FileName()))
+		assert.False(t, f.bmpHeaderReadable())
+	})
+}
+
 func TestMediaFile_CheckType(t *testing.T) {
 	c := config.TestConfig()
 	t.Run("JPEG", func(t *testing.T) {
@@ -1707,6 +1737,11 @@ func TestMediaFile_CheckType(t *testing.T) {
 			// A bitmap with a 12-byte core header is not identified and is accepted.
 			core := []byte{'B', 'M', 0x22, 0, 0, 0, 0, 0, 0, 0, 0x1A, 0, 0, 0, 0x0C, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0x18, 0, 0, 0, 0xFF, 0, 0, 0, 0, 0}
 			assert.NoError(t, copyAs(t, "core.bmp", core).CheckType())
+			// Other signatures, which ImageMagick also decodes as bitmaps, are refused.
+			for _, sig := range []string{"bm", "Bm", "BA", "CI"} {
+				other := append([]byte(sig), core[2:]...)
+				assert.Error(t, copyAs(t, "other.bmp", other).CheckType(), sig)
+			}
 		})
 		t.Run("WebP", func(t *testing.T) {
 			assert.Error(t, copyAs(t, "image.webp", pngData).CheckType())
@@ -2680,6 +2715,45 @@ func TestMediaFile_ExceedsResolution(t *testing.T) {
 			assert.NoError(t, err)
 			assert.Equal(t, 0, actual)
 		}
+	})
+	t.Run("Rle8Bmp", func(t *testing.T) {
+		le := binary.LittleEndian
+		data := []byte{'B', 'M'}
+		data = le.AppendUint32(data, 56)
+		data = le.AppendUint32(data, 0)
+		data = le.AppendUint32(data, 54)
+		data = le.AppendUint32(data, 40)
+		data = le.AppendUint32(data, 13000)
+		data = le.AppendUint32(data, 13000)
+		data = le.AppendUint16(data, 1)
+		data = le.AppendUint16(data, 8)
+		data = le.AppendUint32(data, 1)
+		data = append(data, make([]byte, 20)...)
+		data = append(data, 0, 1)
+
+		fileName := filepath.Join(t.TempDir(), "rle8.bmp")
+		require.NoError(t, os.WriteFile(fileName, data, fs.ModeFile))
+
+		f, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+
+		actual, err := f.ExceedsResolution(150)
+		assert.Error(t, err)
+		assert.Equal(t, 169, actual)
+		assert.Equal(t, 13000, f.Width())
+		assert.Equal(t, 13000, f.Height())
+
+		// A header size the MIME detector does not identify.
+		binary.LittleEndian.PutUint32(data[14:18], 100)
+		require.NoError(t, os.WriteFile(fileName, data, fs.ModeFile))
+
+		f, err = NewMediaFile(fileName)
+		require.NoError(t, err)
+		require.NoError(t, f.CheckType())
+
+		actual, err = f.ExceedsResolution(150)
+		assert.Error(t, err)
+		assert.Equal(t, 169, actual)
 	})
 }
 

@@ -38,7 +38,9 @@ func Rendition(srcFile, dstFile string, width, height, minSide int) (_ image.Con
 	}
 	defer file.Close()
 
-	if err = fs.CheckJpegScans(file); err != nil {
+	if err = vipsCheckHeader(file, logName); err != nil {
+		return image.Config{}, err
+	} else if err = fs.CheckJpegScans(file); err != nil {
 		return image.Config{}, fmt.Errorf("%w in %s", err, logName)
 	} else if _, err = file.Seek(0, io.SeekStart); err != nil {
 		return image.Config{}, fmt.Errorf("thumb: failed to read %s (%w)", logName, err)

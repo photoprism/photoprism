@@ -325,3 +325,147 @@ func checkJpegPixelsErr(reader io.ReadSeeker, logName string) error {
 	_, err := checkJpegPixels(reader, logName)
 	return err
 }
+
+// writeRle8Bmp writes an 8-bit run-length encoded BMP of width x height with a gray palette to a temporary
+// file, with only the end-of-bitmap marker as pixel data if headerOnly is set.
+func writeRle8Bmp(t *testing.T, width, height int32, headerOnly bool) string {
+	t.Helper()
+
+	le := binary.LittleEndian
+	var pixels []byte
+	for y := int32(0); y < height && !headerOnly; y++ {
+		for left := width; left > 0; left -= 255 {
+			pixels = append(pixels, byte(min(left, 255)), byte(y%256))
+		}
+		pixels = append(pixels, 0, 0)
+	}
+	pixels = append(pixels, 0, 1)
+
+	palette := make([]byte, 0, 1024)
+	for i := 0; i < 256; i++ {
+		palette = append(palette, byte(i), byte(i), byte(i), 0)
+	}
+
+	offset := uint32(54 + len(palette))
+	data := []byte{'B', 'M'}
+	data = le.AppendUint32(data, offset+uint32(len(pixels)))
+	data = le.AppendUint32(data, 0)
+	data = le.AppendUint32(data, offset)
+	data = le.AppendUint32(data, 40)
+	data = le.AppendUint32(data, uint32(width))
+	data = le.AppendUint32(data, uint32(height))
+	data = le.AppendUint16(data, 1)
+	data = le.AppendUint16(data, 8)
+	data = le.AppendUint32(data, 1)
+	data = le.AppendUint32(data, uint32(len(pixels)))
+	data = le.AppendUint32(data, 2835)
+	data = le.AppendUint32(data, 2835)
+	data = le.AppendUint32(data, 256)
+	data = le.AppendUint32(data, 0)
+	data = append(data, palette...)
+	data = append(data, pixels...)
+
+	fileName := filepath.Join(t.TempDir(), "rle8.bmp")
+	require.NoError(t, os.WriteFile(fileName, data, fs.ModeFile))
+
+	return fileName
+}
+
+func TestVipsCheckHeader(t *testing.T) {
+	maxPixels := fs.MaxImagePixels
+	t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
+
+	bmpName := writeRle8Bmp(t, 6000, 6000, false)
+
+	bmpData, err := os.ReadFile(bmpName)
+	require.NoError(t, err)
+	jpegData, err := os.ReadFile("testdata/example.jpg")
+	require.NoError(t, err)
+
+	t.Run("AboveBudget", func(t *testing.T) {
+		fs.MaxImagePixels = 10000000
+		assert.ErrorIs(t, vipsCheckHeader(bytes.NewReader(bmpData), "rle8.bmp"), fs.ErrImageTooLarge)
+	})
+	t.Run("WithinBudget", func(t *testing.T) {
+		fs.MaxImagePixels = 36000000
+		assert.NoError(t, vipsCheckHeader(bytes.NewReader(bmpData), "rle8.bmp"))
+	})
+	t.Run("OtherFormat", func(t *testing.T) {
+		fs.MaxImagePixels = 4
+		assert.NoError(t, vipsCheckHeader(bytes.NewReader(jpegData), "example.jpg"))
+	})
+	t.Run("Truncated", func(t *testing.T) {
+		fs.MaxImagePixels = 4
+		assert.NoError(t, vipsCheckHeader(bytes.NewReader(bmpData[:20]), "rle8.bmp"))
+	})
+}
+
+// TestVipsLoadFile_BmpPixelBudget verifies that every libvips entry point refuses a BMP above the pixel
+// budget without loading it, and loads one within the budget.
+func TestVipsLoadFile_BmpPixelBudget(t *testing.T) {
+	maxPixels, lib := fs.MaxImagePixels, Library
+	loadBuffer, loadReader := vipsLoadFromBuffer, vipsLoadReader
+	t.Cleanup(func() {
+		fs.MaxImagePixels, Library = maxPixels, lib
+		vipsLoadFromBuffer, vipsLoadReader = loadBuffer, loadReader
+	})
+
+	Library = LibVips
+	VipsInit()
+
+	// libvips refuses the header-only file itself, so only the header check can refuse it as too large.
+	bmpName := writeRle8Bmp(t, 6000, 6000, true)
+	loads := 0
+
+	vipsLoadFromBuffer = func(data []byte, params *vips.ImportParams) (*vips.ImageRef, error) {
+		loads++
+		return loadBuffer(data, params)
+	}
+	vipsLoadReader = func(r io.Reader, params *vips.ImportParams) (*vips.ImageRef, error) {
+		loads++
+		return loadReader(r, params)
+	}
+
+	entryPoints := map[string]func() error{
+		"Jpeg": func() error {
+			_, err := Jpeg(bmpName, filepath.Join(t.TempDir(), "out.jpg"), OrientationNormal)
+			return err
+		},
+		"Vips": func() error {
+			_, _, err := Vips(bmpName, nil, "193456789012345678901234567890abcdef1234", t.TempDir(), 150, 150, ResampleFillCenter)
+			return err
+		},
+		"Verify": func() error {
+			return Verify(bmpName)
+		},
+		"OpenInputSource": func() error {
+			_, err := OpenInputSource(bmpName, OrientationNormal)
+			return err
+		},
+		"Rendition": func() error {
+			_, err := Rendition(bmpName, filepath.Join(t.TempDir(), "out.jpg"), 720, 720, 0)
+			return err
+		},
+	}
+
+	fs.MaxImagePixels = 10000000
+
+	for name, run := range entryPoints {
+		t.Run(name, func(t *testing.T) {
+			loads = 0
+			assert.ErrorIs(t, run(), fs.ErrImageTooLarge)
+			assert.Zero(t, loads)
+		})
+	}
+
+	t.Run("WithinBudget", func(t *testing.T) {
+		fs.MaxImagePixels = maxPixels
+		small := writeRle8Bmp(t, 600, 400, false)
+		loads = 0
+		cfg, err := Jpeg(small, filepath.Join(t.TempDir(), "small.jpg"), OrientationNormal)
+		require.NoError(t, err)
+		assert.Equal(t, 1, loads)
+		assert.Equal(t, 600, cfg.Width)
+		assert.Equal(t, 400, cfg.Height)
+	})
+}

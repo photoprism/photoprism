@@ -1,9 +1,11 @@
 package thumb
 
 import (
+	"bytes"
 	"fmt"
 	"image/jpeg"
 	"io"
+	"os"
 
 	"github.com/davidbyttow/govips/v2/vips"
 
@@ -27,13 +29,39 @@ func vipsLoadedPages(img *vips.ImageRef) int {
 
 // vipsCheckPixels reports an error when a loaded image exceeds the supported pixel budget.
 // libvips reads the header first and defers the pixel work, so calling this directly after
-// loading rejects an oversized geometry before anything is materialized from it.
+// loading rejects an oversized geometry before anything is materialized from it, except for
+// BMP, which vipsCheckHeader checks before loading.
 func vipsCheckPixels(img *vips.ImageRef, logName string) error {
 	if img == nil {
 		return fmt.Errorf("vips: image not loaded")
 	}
 
 	if err := fs.ExceedsPixelBudget(img.Width(), img.PageHeight(), vipsLoadedPages(img)); err != nil {
+		return fmt.Errorf("%w in %s", err, logName)
+	}
+
+	return nil
+}
+
+// vipsLoadFile reads an image file and loads it with libvips after vipsCheckHeader.
+func vipsLoadFile(fileName string, params *vips.ImportParams, logName string) (*vips.ImageRef, error) {
+	data, err := os.ReadFile(fileName) //nolint:gosec // callers pass media and thumbnail files they selected
+	if err != nil {
+		return nil, err
+	} else if err = vipsCheckHeader(bytes.NewReader(data), logName); err != nil {
+		return nil, err
+	}
+
+	return vipsLoadFromBuffer(data, params)
+}
+
+// vipsCheckHeader reports an error when a BMP image declares a geometry above the pixel budget. libvips
+// loads BMP through ImageMagick, which decodes the pixels with the header, so they are checked first.
+func vipsCheckHeader(reader io.ReaderAt, logName string) error {
+	// Other formats, and a header that cannot be read, are left to the loader.
+	if cfg, err := fs.BmpHeaderConfig(reader); err != nil {
+		return nil //nolint:nilerr // see above
+	} else if err = fs.ExceedsPixelBudget(cfg.Width, cfg.Height, 1); err != nil {
 		return fmt.Errorf("%w in %s", err, logName)
 	}
 

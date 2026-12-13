@@ -46,7 +46,7 @@
 - `icc.go` — lists bundled ICC filenames (`IccProfiles`) and `GetIccProfile` helper.
 - `open_input.go` — lazy oriented model-input sources, bounded region resampling, and source cleanup.
 - `open.go`, `open_jpeg.go` — bounded file decode helpers for non-libvips paths, including explicit JPEG color handling and TIFF-safe dispatch via `pkg/fs`; the JPEG color path is admitted to the shared decode budget through `fs.BeginDecode`.
-- `vips_limits.go` — `vipsCheckPixels` and `checkJpegPixels`: pixel budget, JPEG scan count, and decode memory estimate, checked before pixels are read.
+- `vips_limits.go` — `vipsCheckPixels` and `checkJpegPixels`: pixel budget, JPEG scan count, and decode memory estimate, checked before pixels are read; `vipsLoadFile` and `vipsCheckHeader` check a BMP's header geometry before libvips loads it, since ImageMagick decodes BMP pixels with the header.
 - `resample.go`, `sizes.go`, `size.go` — resample options, the predefined size catalog (`MaxSize`, `MaxRenderSize`, `InvalidSize`), and the per-size helpers (`Uncached`, `ExceedsLimit`, `Clamp`, `Limit`).
 - `cover.go` — the 3:1 `cover` size (`CoverSize`, `CoverSource`, `CoverFromFile`).
 - `focus.go` — focal points for fill crops (`Focus`, `FocusUpperThird`, `Focus.Origin`).

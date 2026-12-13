@@ -199,6 +199,14 @@ func decodeConfig(reader *io.SectionReader, format imageFormat) (image.Config, s
 		return cfg, "gif", err
 	case imageFormatBMP:
 		cfg, err := bmp.DecodeConfig(reader)
+
+		// Read the header fields directly if the Go decoder cannot, e.g. for run-length encoding.
+		if err != nil {
+			if headerCfg, headerErr := BmpHeaderConfig(reader); headerErr == nil {
+				return headerCfg, "bmp", nil
+			}
+		}
+
 		return cfg, "bmp", err
 	case imageFormatTIFF:
 		cfg, err := tiff.DecodeConfig(reader)

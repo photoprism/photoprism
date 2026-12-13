@@ -25,7 +25,7 @@
 - Permissions & paths: `mode.go`, `filepath.go`, `canonical.go`, `case.go`.
 - Copy/Move & write helpers: `copy_move.go`, `write.go`, `cache.go`, `purge.go`.
 - Archive extraction: `zip.go` (size limits, safe join), `zip_dir.go` (entry count before parsing), tests in `zip_test.go`, `zip_dir_test.go`.
-- Bounded image decode helpers: `image_decode.go` (direct JPEG/PNG/GIF/BMP/TIFF/WEBP dispatch with TIFF offset validation), `image_limits.go` (`MaxImagePixels`, `MaxDecodeBytes`), `image_jpeg.go` (JPEG marker walk for scan counts, frame size, and decode memory estimates), `image_estimate.go` (decode memory estimates for PNG, GIF, BMP, TIFF, and WebP headers), and `image_admission.go` (`AcquireDecode`/`BeginDecode`: large decodes share `MaxDecodeBytes` and wait up to `DecodeWaitTimeout`).
+- Bounded image decode helpers: `image_decode.go` (direct JPEG/PNG/GIF/BMP/TIFF/WEBP dispatch with TIFF offset validation), `image_limits.go` (`MaxImagePixels`, `MaxDecodeBytes`), `image_jpeg.go` (JPEG marker walk for scan counts, frame size, and decode memory estimates), `image_bmp.go` (`BmpHeaderConfig`: BMP dimensions from the fixed header fields for every compression), `image_estimate.go` (decode memory estimates for PNG, GIF, BMP, TIFF, and WebP headers), and `image_admission.go` (`AcquireDecode`/`BeginDecode`: large decodes share `MaxDecodeBytes` and wait up to `DecodeWaitTimeout`).
 - File info & types: `file_type*.go`, `mime.go`, `file_ext*.go`, `name.go`, `case_dups.go` (`CaseDuplicates`), `raw_check.go` (`CheckRawFile`).
 - Stacking names: `stack.go` (`StackPrefix`, `StackGroup`, `KeepStacked`, `Insta360VideoPattern`, `Insta360ProxyPattern`).
 - Hashing & IDs: `hash.go`, `id.go`, `file_id.go`.

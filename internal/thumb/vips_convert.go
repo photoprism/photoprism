@@ -30,7 +30,7 @@ func vipsConvert(srcFile, dstFile string, orientation int) (_ image.Config, err 
 
 	logName := clean.Log(filepath.Base(dstFile))
 
-	img, err := vips.LoadImageFromFile(srcFile, vipsConvertImportParams())
+	img, err := vipsLoadFile(srcFile, vipsConvertImportParams(), logName)
 	if err != nil {
 		return image.Config{}, err
 	}
