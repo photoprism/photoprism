@@ -1,9 +1,11 @@
 package api
 
 import (
+	"errors"
 	"mime/multipart"
 	"net/http"
-	"path"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/dustin/go-humanize/english"
@@ -16,10 +18,12 @@ import (
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/thumb/avatar"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/fs/disk"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/log/status"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 // UploadUserAvatar updates the avatar image of the specified user.
@@ -140,11 +144,14 @@ func UploadUserAvatar(router *gin.RouterGroup) {
 			}
 		}
 
-		// Get absolute file path.
-		filePath := path.Join(uploadDir, fileName)
+		// Get absolute file path, and a unique name to save and check the upload under until it is set.
+		filePath := filepath.Join(uploadDir, fileName)
+		stagePath := filepath.Join(uploadDir, "."+rnd.Base36(16)+"-"+fileName)
+
+		defer func() { _ = os.Remove(stagePath) }()
 
 		// Save avatar image.
-		if err = c.SaveUploadedFile(file, filePath); err != nil {
+		if err = c.SaveUploadedFile(file, stagePath); err != nil {
 			// Report a disk-full write failure as insufficient storage so the cause is clear.
 			if disk.IsNoSpace(err) {
 				disk.FlushFree()
@@ -156,13 +163,27 @@ func UploadUserAvatar(router *gin.RouterGroup) {
 			event.AuditErr([]string{ClientIP(c), "session %s", "upload avatar", "failed to save %s"}, s.RefID, clean.Log(filePath))
 			Abort(c, http.StatusBadRequest, i18n.ErrUploadFailed)
 			return
-		} else {
-			event.AuditInfo([]string{ClientIP(c), "session %s", "upload avatar", "saved as %s"}, s.RefID, clean.Log(filePath))
 		}
 
 		// Set user avatar image.
-		if err = avatar.SetUserImage(m, filePath, entity.SrcManual, conf.ThumbCachePath()); err != nil {
+		if err = avatar.SetUserImage(m, stagePath, entity.SrcManual, conf.ThumbCachePath()); errors.Is(err, fs.ErrImageTooLarge) {
+			event.AuditWarn([]string{ClientIP(c), "session %s", "upload avatar", status.Error(err)}, s.RefID)
+			Abort(c, http.StatusBadRequest, i18n.ErrFileTooLarge)
+			return
+		} else if errors.Is(err, avatar.ErrUnsupportedImage) || errors.Is(err, fs.ErrImageTooComplex) {
+			event.AuditWarn([]string{ClientIP(c), "session %s", "upload avatar", status.Error(err)}, s.RefID)
+			Abort(c, http.StatusBadRequest, i18n.ErrUnsupportedFormat)
+			return
+		} else if err != nil {
 			event.AuditErr([]string{ClientIP(c), "session %s", "upload avatar", status.Error(err)}, s.RefID)
+			Abort(c, http.StatusBadRequest, i18n.ErrUploadFailed)
+			return
+		} else if fs.IsSymlink(filePath) {
+			log.Warnf("avatar: %s is a symbolic link and was not replaced", clean.Log(fileName))
+		} else if renameErr := os.Rename(stagePath, filePath); renameErr != nil {
+			log.Warnf("avatar: %s", clean.Error(renameErr))
+		} else {
+			event.AuditInfo([]string{ClientIP(c), "session %s", "upload avatar", "saved as %s"}, s.RefID, clean.Log(filePath))
 		}
 
 		// Clear session cache to update user details.

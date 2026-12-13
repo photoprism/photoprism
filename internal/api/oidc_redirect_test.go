@@ -2,6 +2,8 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -28,6 +30,7 @@ import (
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -1910,4 +1913,54 @@ func TestOIDCRedirect_SessionCookie(t *testing.T) {
 	sess, err := entity.FindSession(id)
 	require.NoError(t, err)
 	assert.Equal(t, findOidcTestUser("sub00000001").UserUID, sess.UserUID)
+}
+
+// auditEntryAt reports whether the audit log has an entry at the level that contains text.
+func auditEntryAt(hook *logtest.Hook, level logrus.Level, text string) bool {
+	for _, entry := range hook.AllEntries() {
+		if entry.Level == level && strings.Contains(entry.Message, text) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// useOidcAvatarResult makes setting an OIDC avatar return err and records the URLs it was called with.
+func useOidcAvatarResult(t *testing.T, err error) *[]string {
+	t.Helper()
+	var urls []string
+	orig := oidcSetUserImageURL
+	oidcSetUserImageURL = func(_ *entity.User, imageUrl, _, _ string) error {
+		urls = append(urls, imageUrl)
+		return err
+	}
+	t.Cleanup(func() { oidcSetUserImageURL = orig })
+	return &urls
+}
+
+// TestSetOidcAvatar verifies that an image above the resolution limit is skipped at debug level and other
+// failures are audited as warnings.
+func TestSetOidcAvatar(t *testing.T) {
+	user := entity.NewUser()
+	t.Run("Success", func(t *testing.T) {
+		audit := captureAuditLog(t)
+		urls := useOidcAvatarResult(t, nil)
+		setOidcAvatar("1.2.3.4", "oscar", user, "https://example.com/oscar.jpg", t.TempDir())
+		assert.Equal(t, []string{"https://example.com/oscar.jpg"}, *urls)
+		assert.Empty(t, audit.AllEntries())
+	})
+	t.Run("TooLarge", func(t *testing.T) {
+		audit := captureAuditLog(t)
+		useOidcAvatarResult(t, fmt.Errorf("failed to set avatar image (%w)", fmt.Errorf("%w (576 MP)", fs.ErrImageTooLarge)))
+		setOidcAvatar("1.2.3.4", "oscar", user, "https://example.com/oscar.jpg", t.TempDir())
+		assert.True(t, auditEntryAt(audit, logrus.DebugLevel, "avatar image skipped"))
+		assert.False(t, auditEntryAt(audit, logrus.WarnLevel, "avatar"))
+	})
+	t.Run("Failed", func(t *testing.T) {
+		audit := captureAuditLog(t)
+		useOidcAvatarResult(t, errors.New("failed to download avatar image"))
+		setOidcAvatar("1.2.3.4", "oscar", user, "https://example.com/oscar.jpg", t.TempDir())
+		assert.True(t, auditEntryAt(audit, logrus.WarnLevel, "failed to set avatar image"))
+	})
 }

@@ -2,7 +2,11 @@ package api
 
 import (
 	"bytes"
+	"encoding/binary"
 	"fmt"
+	"image"
+	"image/jpeg"
+	"image/png"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -19,7 +23,9 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
+	"github.com/photoprism/photoprism/pkg/i18n"
 )
 
 func TestUploadUserAvatar(t *testing.T) {
@@ -60,6 +66,7 @@ func TestUploadUserAvatar(t *testing.T) {
 		assert.Equal(t, http.StatusForbidden, r.Code)
 	})
 	t.Run("AnimatedPng", func(t *testing.T) {
+		restoreAvatar(t, entity.Admin.UserUID)
 		app, router, conf := NewApiTest()
 		adminUid := entity.Admin.UserUID
 
@@ -88,6 +95,92 @@ func TestUploadUserAvatar(t *testing.T) {
 		app.ServeHTTP(w, req)
 
 		assert.Equal(t, http.StatusOK, w.Code)
+		uploadDir, err := conf.UserUploadPath(adminUid, "")
+		require.NoError(t, err)
+		assert.FileExists(t, filepath.Join(uploadDir, "avatar.png"))
+		assert.Empty(t, avatarStageFiles(t, conf, adminUid))
+	})
+	t.Run("ResolutionTooLarge", func(t *testing.T) {
+		app, router, conf := NewApiTest()
+		adminUid := entity.Admin.UserUID
+
+		conf.SetAuthMode(config.AuthModePasswd)
+		defer conf.SetAuthMode(config.AuthModePublic)
+
+		reqUrl := fmt.Sprintf("/api/v1/users/%s/avatar", adminUid)
+		UploadUserAvatar(router)
+		authToken := AuthenticateAdmin(app, router)
+		before := entity.FindUserByUID(adminUid).Thumb
+
+		// A small JPEG whose frame header declares 24000x24000 pixels.
+		var buf bytes.Buffer
+		require.NoError(t, jpeg.Encode(&buf, image.NewGray(image.Rect(0, 0, 16, 16)), nil))
+		data := buf.Bytes()
+		sof := bytes.Index(data, []byte{0xFF, 0xC0})
+		require.Positive(t, sof)
+		binary.BigEndian.PutUint16(data[sof+5:], 24000)
+		binary.BigEndian.PutUint16(data[sof+7:], 24000)
+
+		body, ctype, err := buildMultipart(map[string][]byte{"avatar.jpg": data})
+		require.NoError(t, err)
+
+		req := httptest.NewRequest(http.MethodPost, reqUrl, body)
+		req.Header.Set("Content-Type", ctype)
+		header.SetAuthorization(req, authToken)
+
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, req)
+
+		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Contains(t, w.Body.String(), i18n.Msg(i18n.ErrFileTooLarge))
+		assert.Equal(t, before, entity.FindUserByUID(adminUid).Thumb)
+		assert.Empty(t, avatarStageFiles(t, conf, adminUid))
+	})
+	t.Run("Jpeg", func(t *testing.T) {
+		restoreAvatar(t, entity.Admin.UserUID)
+		for _, name := range []string{"cat_224x224.jpg", "arithmetic.jpg"} {
+			app, router, conf := NewApiTest()
+			adminUid := entity.Admin.UserUID
+			conf.SetAuthMode(config.AuthModePasswd)
+			t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+			UploadUserAvatar(router)
+			authToken := AuthenticateAdmin(app, router)
+			before := entity.FindUserByUID(adminUid).Thumb
+
+			data, err := os.ReadFile(filepath.Join("testdata", name))
+			require.NoError(t, err)
+			w := postAvatar(t, app, adminUid, authToken, "avatar.jpg", data)
+
+			assert.Equal(t, http.StatusOK, w.Code, name)
+			assert.NotEqual(t, before, entity.FindUserByUID(adminUid).Thumb, name)
+			uploadDir, err := conf.UserUploadPath(adminUid, "")
+			require.NoError(t, err)
+			assert.FileExists(t, filepath.Join(uploadDir, "avatar.jpg"), name)
+			assert.Empty(t, avatarStageFiles(t, conf, adminUid), name)
+		}
+	})
+	t.Run("UnsupportedImage", func(t *testing.T) {
+		restoreAvatar(t, entity.Admin.UserUID)
+		app, router, conf := NewApiTest()
+		adminUid := entity.Admin.UserUID
+		conf.SetAuthMode(config.AuthModePasswd)
+		defer conf.SetAuthMode(config.AuthModePublic)
+		UploadUserAvatar(router)
+		authToken := AuthenticateAdmin(app, router)
+		before := entity.FindUserByUID(adminUid).Thumb
+
+		// A PNG whose header checksum is wrong.
+		var buf bytes.Buffer
+		require.NoError(t, png.Encode(&buf, image.NewGray(image.Rect(0, 0, 16, 16))))
+		data := buf.Bytes()
+		data[29] ^= 0xFF
+
+		w := postAvatar(t, app, adminUid, authToken, "avatar.png", data)
+
+		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Contains(t, w.Body.String(), i18n.Msg(i18n.ErrUnsupportedFormat))
+		assert.Equal(t, before, entity.FindUserByUID(adminUid).Thumb)
+		assert.Empty(t, avatarStageFiles(t, conf, adminUid))
 	})
 	t.Run("LargeFileNotBuffered", func(t *testing.T) {
 		tempDir := t.TempDir()
@@ -305,4 +398,72 @@ func TestDetectUploadedFileType(t *testing.T) {
 		_, err = detectUploadedFileType(f.File["files"][0])
 		assert.Error(t, err)
 	})
+}
+
+// avatarStageFiles returns the names of avatar uploads that were saved under a unique name and not removed.
+func avatarStageFiles(t *testing.T, conf *config.Config, uid string) (names []string) {
+	t.Helper()
+	uploadDir, err := conf.UserUploadPath(uid, "")
+	require.NoError(t, err)
+	entries, err := os.ReadDir(uploadDir)
+	require.NoError(t, err)
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), ".") && strings.Contains(entry.Name(), "-avatar.") {
+			names = append(names, entry.Name())
+		}
+	}
+	return names
+}
+
+// postAvatar uploads data as the avatar of the user and returns the response.
+func postAvatar(t *testing.T, app http.Handler, uid, authToken, fileName string, data []byte) *httptest.ResponseRecorder {
+	t.Helper()
+	body, ctype, err := buildMultipart(map[string][]byte{fileName: data})
+	require.NoError(t, err)
+	req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/v1/users/%s/avatar", uid), body)
+	req.Header.Set("Content-Type", ctype)
+	header.SetAuthorization(req, authToken)
+	w := httptest.NewRecorder()
+	app.ServeHTTP(w, req)
+	return w
+}
+
+// restoreAvatar restores the avatar of the user when the test ends.
+func restoreAvatar(t *testing.T, uid string) {
+	t.Helper()
+	before := *entity.FindUserByUID(uid)
+	t.Cleanup(func() {
+		assert.NoError(t, entity.UnscopedDb().Model(&before).Updates(entity.Values{"thumb": before.Thumb, "thumb_src": before.ThumbSrc}).Error)
+	})
+}
+
+// TestUploadUserAvatar_Symlink verifies that an avatar is set, but a symbolic link at the name of the kept upload is not replaced.
+func TestUploadUserAvatar_Symlink(t *testing.T) {
+	app, router, conf := NewApiTest()
+	adminUid := entity.Admin.UserUID
+	conf.SetAuthMode(config.AuthModePasswd)
+	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+	restoreAvatar(t, adminUid)
+	UploadUserAvatar(router)
+	authToken := AuthenticateAdmin(app, router)
+
+	uploadDir, err := conf.UserUploadPath(adminUid, "")
+	require.NoError(t, err)
+	target := filepath.Join(t.TempDir(), "target.jpg")
+	require.NoError(t, os.WriteFile(target, []byte("target"), fs.ModeFile))
+	link := filepath.Join(uploadDir, "avatar.jpg")
+	_ = os.Remove(link)
+	require.NoError(t, os.Symlink(target, link))
+	t.Cleanup(func() { _ = os.Remove(link) })
+
+	data, err := os.ReadFile(filepath.Join("testdata", "cat_224x224.jpg"))
+	require.NoError(t, err)
+	w := postAvatar(t, app, adminUid, authToken, "avatar.jpg", data)
+
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.True(t, fs.IsSymlink(link))
+	content, err := os.ReadFile(target) //nolint:gosec // test file
+	require.NoError(t, err)
+	assert.Equal(t, "target", string(content))
+	assert.Empty(t, avatarStageFiles(t, conf, adminUid))
 }
