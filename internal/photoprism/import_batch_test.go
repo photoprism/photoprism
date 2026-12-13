@@ -54,6 +54,13 @@ func TestImport_StartBatchFiles(t *testing.T) {
 		return int(count)
 	}
 
+	// Previews are extracted from the embedded JPEG, which is much faster than developing the RAW files.
+	opt := *cfg.Options()
+	cfg.Options().DisableDarktable = true
+	cfg.Options().DisableRawTherapee = true
+	cfg.Options().DisableSips = true
+	t.Cleanup(func() { *cfg.Options() = opt })
+
 	convert := NewConvert(cfg)
 	imp := NewImport(cfg, NewIndex(cfg, convert, NewFiles(), NewPhotos()), convert)
 

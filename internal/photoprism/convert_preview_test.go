@@ -743,7 +743,7 @@ esac`)
 
 		origBin, origLimit := conf.Options().ExifToolBin, uploadPreviewLimit
 		conf.Options().ExifToolBin = writeScript(t, "exiftool", "exec sleep 30")
-		uploadPreviewLimit = 6 * time.Second
+		uploadPreviewLimit = 3 * time.Second
 		t.Cleanup(func() {
 			conf.Options().ExifToolBin = origBin
 			uploadPreviewLimit = origLimit
@@ -889,6 +889,12 @@ esac`)
 		if conf.DisableExifTool() {
 			t.Skip("ExifTool must be enabled")
 		}
+
+		// The embedded preview is enough to screen the file, so it is not developed.
+		opt := *conf.Options()
+		conf.Options().DisableDarktable = true
+		conf.Options().DisableRawTherapee = true
+		t.Cleanup(func() { *conf.Options() = opt })
 
 		fileName := filepath.Join(t.TempDir(), "raw.dng")
 		require.NoError(t, fs.Copy(filepath.Join(conf.SamplesPath(), "canon_eos_6d.dng"), fileName, false))

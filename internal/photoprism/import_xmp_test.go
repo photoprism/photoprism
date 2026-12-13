@@ -271,17 +271,21 @@ func TestImportWorker_XmpPairing(t *testing.T) {
 
 	// importRounds imports the group of the first file of each round, and returns the name in originals of each
 	// original name, the original name of the last main file, and the number of files in originals.
-	importRounds := func(t *testing.T, name string, rounds ...[]string) (dests map[string]string, main string, count int) {
-		useTestDb(t, name)
-		cfg := config.NewMinimalTestConfigWithDb(name, filepath.Join(t.TempDir(), "storage"))
-		oldCfg := Config()
-		SetConfig(cfg)
-		t.Cleanup(func() {
-			SetConfig(oldCfg)
-			_ = cfg.CloseDb()
-			oldCfg.RegisterDb()
-		})
+	useTestDb(t, "import-xmp")
+	cfg := config.NewMinimalTestConfigWithDb("import-xmp", filepath.Join(t.TempDir(), "storage"))
+	oldCfg := Config()
+	SetConfig(cfg)
+	t.Cleanup(func() {
+		SetConfig(oldCfg)
+		_ = cfg.CloseDb()
+		oldCfg.RegisterDb()
+	})
 
+	// Placing files is what these cases check, so the import creates no previews.
+	indexOpt := IndexOptionsAll(cfg)
+	indexOpt.Convert = false
+
+	importRounds := func(t *testing.T, name string, rounds ...[]string) (dests map[string]string, main string, count int) {
 		importDir := filepath.Join(t.TempDir(), "import")
 		convert := NewConvert(cfg)
 
@@ -294,8 +298,8 @@ func TestImportWorker_XmpPairing(t *testing.T) {
 
 			before := slices.Clone(related.Files)
 			jobs := make(chan ImportJob, 1)
-			jobs <- ImportJob{FileName: files[0].FileName(), Related: related, IndexOpt: IndexOptionsAll(cfg),
-				ImportOpt: ImportOptionsMove(importDir, ""), Imp: NewImport(cfg, NewIndex(cfg, convert, NewFiles(), NewPhotos()), convert)}
+			jobs <- ImportJob{FileName: files[0].FileName(), Related: related, IndexOpt: indexOpt,
+				ImportOpt: ImportOptionsMove(importDir, name), Imp: NewImport(cfg, NewIndex(cfg, convert, NewFiles(), NewPhotos()), convert)}
 			close(jobs)
 			ImportWorker(jobs)
 
@@ -303,7 +307,7 @@ func TestImportWorker_XmpPairing(t *testing.T) {
 		}
 
 		dests = make(map[string]string)
-		require.NoError(t, filepath.Walk(cfg.OriginalsPath(), func(fileName string, info os.FileInfo, walkErr error) error {
+		require.NoError(t, filepath.Walk(filepath.Join(cfg.OriginalsPath(), name), func(fileName string, info os.FileInfo, walkErr error) error {
 			if walkErr == nil && !info.IsDir() {
 				data, readErr := os.ReadFile(fileName) //nolint:gosec // G304: test-owned path
 				require.NoError(t, readErr)
@@ -347,8 +351,8 @@ func TestImportWorker_XmpPairing(t *testing.T) {
 		assert.Equal(t, "IMG_1.xmp", developedWith(t, dests["IMG_1.dng"]))
 	})
 	t.Run("MainFile", func(t *testing.T) {
-		dests, main, _ := importGroup(t, "import-xmp-main", 1, "IMG_1.DNG", "IMG_1.dng", "IMG_1.xmp")
-		assert.Equal(t, "IMG_1.xmp", developedWith(t, dests[main]))
+		dests, main, _ := importGroup(t, "import-xmp-main", 1, "IMG_8.DNG", "IMG_8.dng", "IMG_8.xmp")
+		assert.Equal(t, "IMG_8.xmp", developedWith(t, dests[main]))
 	})
 	t.Run("SharedBaseName", func(t *testing.T) {
 		dests, _, _ := importGroup(t, "import-xmp-shared", 1, "IMG_1.CR2", "IMG_1.xmp", "IMG_1_abcd.NEF")
