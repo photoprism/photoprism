@@ -692,3 +692,61 @@ func TestImportWorker_ArchivedBackup(t *testing.T) {
 	mainName := fs.RelName(destName, cfg.OriginalsPath())
 	assert.ElementsMatch(t, []string{mainName, fs.StripExt(mainName) + fs.ExtYml, mainName + fs.ExtJpeg}, files)
 }
+
+// TestImportWorker_ResolutionLimitBeforeConvert checks that an original above the resolution limit is refused
+// before a preview is converted from it.
+func TestImportWorker_ResolutionLimitBeforeConvert(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	useTestDb(t, "import-resolution-limit")
+
+	cfg := config.NewMinimalTestConfigWithDb("import-resolution-limit", filepath.Join(t.TempDir(), "storage"))
+	oldCfg := Config()
+	SetConfig(cfg)
+	t.Cleanup(func() {
+		SetConfig(oldCfg)
+		_ = cfg.CloseDb()
+		oldCfg.RegisterDb()
+	})
+
+	importDir := filepath.Join(cfg.ImportPath(), "large")
+	heicName := filepath.Join(importDir, "IMG_0002.heic")
+	require.NoError(t, os.MkdirAll(importDir, fs.ModeDir))
+	require.NoError(t, fs.Copy(filepath.Join(cfg.SamplesPath(), "iphone_7.heic"), heicName, false))
+
+	mainFile, err := NewMediaFile(heicName)
+	require.NoError(t, err)
+	related, err := mainFile.RelatedFiles(false)
+	require.NoError(t, err)
+
+	convert := NewConvert(cfg)
+	imp := NewImport(cfg, NewIndex(cfg, convert, NewFiles(), NewPhotos()), convert)
+	indexOpt := IndexOptionsAll(cfg)
+	indexOpt.ResolutionLimit = 5
+	jobs := make(chan ImportJob, 1)
+	jobs <- ImportJob{FileName: heicName, Related: related, IndexOpt: indexOpt, ImportOpt: ImportOptionsMove(cfg.ImportPath(), ""), Imp: imp}
+	close(jobs)
+	ImportWorker(jobs)
+
+	// No preview is converted from the 12 MP original, and no file row is created for it.
+	for _, dir := range []string{cfg.SidecarPath(), cfg.OriginalsPath()} {
+		err = filepath.WalkDir(dir, func(name string, d iofs.DirEntry, walkErr error) error {
+			if walkErr == nil && !d.IsDir() {
+				assert.False(t, strings.HasSuffix(strings.ToLower(name), ".heic.jpg"), name)
+			}
+			return nil
+		})
+		require.NoError(t, err)
+	}
+
+	// The original was moved to originals, so the import ran up to the conversion.
+	heicImported := false
+	err = filepath.WalkDir(cfg.OriginalsPath(), func(name string, d iofs.DirEntry, walkErr error) error {
+		heicImported = heicImported || walkErr == nil && !d.IsDir() && strings.EqualFold(filepath.Ext(name), ".heic")
+		return nil
+	})
+	require.NoError(t, err)
+	assert.True(t, heicImported)
+}

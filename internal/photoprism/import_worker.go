@@ -474,9 +474,13 @@ func ImportWorker(jobs <-chan ImportJob) {
 				log.Warnf("import: %s", clean.Error(jsonErr))
 			}
 
-			// Create JPEG sidecar for media files in other formats so that thumbnails can be created.
+			// Create JPEG sidecar for media files in other formats so that thumbnails can be created,
+			// unless the original exceeds the resolution limit.
 			if o.Convert && f.IsMedia() && !f.HasPreviewImage() {
-				if img, imgErr := imp.convert.ToImage(f, false); imgErr != nil {
+				if _, limitErr := f.ExceedsResolution(o.ResolutionLimit); limitErr != nil {
+					log.Errorf("import: %s", limitErr)
+					continue
+				} else if img, imgErr := imp.convert.ToImage(f, false); imgErr != nil {
 					log.Errorf("import: failed to create preview image for %s (%s)", clean.Log(f.RootRelName()), clean.Error(imgErr))
 					failedPreviews[f.FileName()] = true
 
