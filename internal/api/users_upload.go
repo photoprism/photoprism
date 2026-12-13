@@ -413,10 +413,11 @@ func UploadCheckFile(destName string, rejectRaw bool, resolutionLimit int, total
 	}
 }
 
-// uploadMegapixels returns the resolution in megapixels from the header of the image format
-// detected from the file content, or 0 if no such header can be read.
+// uploadMegapixels returns the resolution in megapixels, decoded from the format of the content where the
+// file type is not decoded natively, and otherwise read by MediaFile.Megapixels. Videos return 0, and RAW files
+// too unless their content is a PNG, GIF, BMP or WebP image, since RAW formats can be TIFF or embed a JPEG.
 func uploadMegapixels(m *photoprism.MediaFile) (resolution int) {
-	if m == nil {
+	if m == nil || m.IsVideo() {
 		return 0
 	}
 
@@ -426,11 +427,24 @@ func uploadMegapixels(m *photoprism.MediaFile) (resolution int) {
 		}
 	}()
 
-	if cfg, _, err := fs.DecodeImageConfigFile(m.FileName()); err == nil {
-		resolution = int(math.Round(float64(cfg.Width) * float64(cfg.Height) / 1000000))
+	raw := m.IsRaw()
+
+	if raw || !m.IsImageNative() {
+		cfg, format, err := fs.DecodeImageConfigFile(m.FileName())
+
+		switch {
+		case err != nil:
+		case raw && (format == "jpeg" || format == "tiff"):
+		default:
+			return int(math.Round(float64(cfg.Width) * float64(cfg.Height) / 1000000))
+		}
 	}
 
-	return resolution
+	if raw {
+		return 0
+	}
+
+	return m.Megapixels()
 }
 
 // ProcessUserUpload triggers processing and import of previously uploaded files.
