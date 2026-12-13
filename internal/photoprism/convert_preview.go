@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/photoprism/photoprism/internal/thumb"
@@ -25,16 +26,21 @@ var uploadPreviewSize = thumb.SizeFit720
 // wide or tall image keeps where the original has it.
 const uploadPreviewMinSide = 256
 
+// maxPreviewSidecars is the number of related XMP sidecars a RAW file is developed with for screening.
+const maxPreviewSidecars = 4
+
 // previewRendition renders screening renditions, overridden only in tests.
 var previewRendition = thumb.Rendition
 
-// TempPreview renders a request-scoped JPEG rendition of a media file for upload screening.
-func (w *Convert) TempPreview(f *MediaFile) (fileName string, cleanup func(), err error) {
+// TempPreviews renders request-scoped JPEG renditions of the previews indexing may show for a media file: one
+// for most files, and for RAW files each embedded preview and the developed image, with and without a sidecar.
+// Names returned with an error are the renditions rendered before it occurred; cleanup removes them.
+func (w *Convert) TempPreviews(f *MediaFile) (fileNames []string, cleanup func(), err error) {
 	if w == nil || w.conf == nil {
-		return "", nil, fmt.Errorf("convert: no configuration provided")
+		return nil, nil, fmt.Errorf("convert: no configuration provided")
 	}
 
-	return w.tempPreview(f, NewConvertBudget(w.previewBudget()))
+	return w.tempPreviews(f, NewConvertBudget(w.previewBudget()))
 }
 
 // uploadPreviewLimit is the screening bound applied by previewBudget, overridden only in tests.
@@ -55,11 +61,11 @@ func uploadPreviewBudget(convertTimeout, limit time.Duration) time.Duration {
 	return limit
 }
 
-// tempPreview renders a temporary JPEG rendition with libvips from images it reads natively and from
+// tempPreviews renders temporary JPEG renditions with libvips from images it reads natively and from
 // the output of the converters otherwise, running them within the given budget or a new one if nil.
-func (w *Convert) tempPreview(f *MediaFile, budget *ConvertBudget) (fileName string, cleanup func(), err error) {
+func (w *Convert) tempPreviews(f *MediaFile, budget *ConvertBudget) (fileNames []string, cleanup func(), err error) {
 	if w == nil || w.conf == nil {
-		return "", nil, fmt.Errorf("convert: no configuration provided")
+		return nil, nil, fmt.Errorf("convert: no configuration provided")
 	}
 
 	if budget == nil {
@@ -67,13 +73,13 @@ func (w *Convert) tempPreview(f *MediaFile, budget *ConvertBudget) (fileName str
 	}
 
 	if f == nil || !f.Exists() || f.Empty() {
-		return "", nil, fmt.Errorf("convert: invalid media file")
+		return nil, nil, fmt.Errorf("convert: invalid media file")
 	}
 	logName := clean.Log(filepath.Base(f.FileName()))
 
 	tempDir, err := os.MkdirTemp(w.conf.TempPath(), "nsfw-preview-")
 	if err != nil {
-		return "", nil, fmt.Errorf("convert: failed to create preview directory for %s", logName)
+		return nil, nil, fmt.Errorf("convert: failed to create preview directory for %s", logName)
 	}
 
 	// The directory is removed on every way out, including a panic, unless the caller owns it.
@@ -97,7 +103,7 @@ func (w *Convert) tempPreview(f *MediaFile, budget *ConvertBudget) (fileName str
 		_, renderErr := previewRendition(f.FileName(), renditionName, uploadPreviewSize.Width, uploadPreviewSize.Height, uploadPreviewMinSide)
 		if renderErr == nil {
 			owned = true
-			return renditionName, removeDir, nil
+			return []string{renditionName}, removeDir, nil
 		}
 		if errors.Is(renderErr, fs.ErrImageTooLarge) {
 			log.Infof("convert: %s, creating a preview", clean.Error(renderErr))
@@ -106,42 +112,149 @@ func (w *Convert) tempPreview(f *MediaFile, budget *ConvertBudget) (fileName str
 		}
 	}
 
+	// RAW files are developed with the XMP sidecars the import may pair with them, and otherwise with one
+	// without edits, since Darktable reads a sidecar named after the file when it is given none.
+	var xmpNames []string
+	xmpName, emptyName := "", ""
+	if f.IsRaw() {
+		if emptyName, err = writeEmptyXmp(tempDir); err != nil {
+			return nil, nil, fmt.Errorf("convert: failed to prepare a preview of %s", logName)
+		}
+		if xmpNames = w.relatedXmps(f); len(xmpNames) > 0 {
+			xmpName = xmpNames[0]
+		} else {
+			xmpName = emptyName
+		}
+	}
+
 	previewName := filepath.Join(tempDir, "preview.jpg")
-	cmds, useMutex, err := w.JpegConvertCmds(f, previewName, "")
+	cmds, useMutex, err := w.JpegConvertCmds(f, previewName, xmpName)
 	if err != nil {
-		return "", nil, err
+		return nil, nil, err
 	} else if native || !f.IsRaw() && w.conf.ImageMagickEnabled() && w.imageMagickExclude.Allow(f.Extension()) {
 		// Embedded previews are screened only where indexing would show them too.
-		cmds = withoutCmd(cmds, w.conf.ExifToolBin())
+		_, cmds = splitCmds(cmds, w.conf.ExifToolBin())
 	}
 	if useMutex {
 		w.cmdMutex.Lock()
 		defer w.cmdMutex.Unlock()
 	}
 
-	if previewFromCmds(cmds, previewName, renditionName, logName, budget, w.cmdEnv()) {
-		owned = true
-		return renditionName, removeDir, nil
+	// Indexing shows the first usable candidate, so one rendition stands for all of them; for RAW files
+	// each embedded preview indexing falls back to is rendered as well.
+	sidecarsExceeded := false
+	type group struct {
+		cmds ConvertCmds
+		name string
 	}
+	groups := []group{{cmds, renditionName}}
+	if f.IsRaw() {
+		embedded, developers := splitCmds(cmds, w.conf.ExifToolBin())
+		groups = nil
+		for i, candidate := range embedded {
+			groups = append(groups, group{ConvertCmds{candidate}, filepath.Join(tempDir, fmt.Sprintf("embedded-%d.jpg", i+1))})
+		}
+		groups = append(groups, group{developers, renditionName})
 
-	if budget.Exhausted() {
-		return "", nil, fmt.Errorf("convert: %w creating a preview of %s", proc.ErrTimeout, logName)
-	}
-
-	return "", nil, fmt.Errorf("convert: no usable preview for %s", logName)
-}
-
-// withoutCmd returns the conversion candidates that do not run the named program.
-func withoutCmd(cmds ConvertCmds, bin string) ConvertCmds {
-	result := NewConvertCmds()
-
-	for _, candidate := range cmds {
-		if bin == "" || filepath.Base(candidate.Cmd.Path) != filepath.Base(bin) {
-			result = append(result, candidate)
+		// Darktable, which alone reads sidecars, also develops the file with each other related sidecar and
+		// without one, since the import may pair any of them with it.
+		if darktable, _ := splitCmds(developers, w.conf.DarktableBin()); len(xmpNames) > 0 && len(darktable) > 0 {
+			others := append(slices.Clone(xmpNames[1:min(len(xmpNames), maxPreviewSidecars)]), emptyName)
+			for i, other := range others {
+				name := fmt.Sprintf("rendition-%d.jpg", i+2)
+				if other == emptyName {
+					name = "rendition-default.jpg"
+				}
+				if otherCmds, _, otherErr := w.JpegConvertCmds(f, previewName, other); otherErr == nil {
+					_, otherDevelopers := splitCmds(otherCmds, w.conf.ExifToolBin())
+					groups = append(groups, group{otherDevelopers, filepath.Join(tempDir, name)})
+				}
+			}
+			sidecarsExceeded = len(xmpNames) > maxPreviewSidecars
 		}
 	}
 
-	return result
+	missed, refused := false, false
+	for _, g := range groups {
+		if len(g.cmds) == 0 {
+			continue
+		}
+		rendered, limited := previewFromCmds(g.cmds, previewName, g.name, logName, budget, w.cmdEnv())
+		refused = refused || limited
+		switch {
+		case rendered:
+			fileNames = append(fileNames, g.name)
+		case budget.Exhausted():
+			missed = true
+		}
+	}
+
+	switch {
+	case missed:
+		err = fmt.Errorf("convert: %w creating a preview of %s", proc.ErrTimeout, logName)
+	case sidecarsExceeded:
+		err = fmt.Errorf("convert: %s has more sidecars than are screened", logName)
+	case refused:
+		err = fmt.Errorf("convert: a preview of %s could not be rendered within the decode limits", logName)
+	case len(fileNames) == 0:
+		err = fmt.Errorf("convert: no usable preview for %s", logName)
+	}
+
+	if len(fileNames) == 0 {
+		return nil, nil, err
+	}
+
+	owned = true
+	return fileNames, removeDir, err
+}
+
+// emptyXmp is an XMP sidecar with an empty Darktable history, which develops a file without edits.
+const emptyXmp = `<?xml version="1.0" encoding="UTF-8"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:darktable="http://darktable.sf.net/" darktable:xmp_version="5" darktable:history_end="0"><darktable:history><rdf:Seq/></darktable:history></rdf:Description></rdf:RDF></x:xmpmeta>
+`
+
+// writeEmptyXmp writes the empty sidecar to dir and returns its file name.
+func writeEmptyXmp(dir string) (string, error) {
+	fileName := filepath.Join(dir, "empty.xmp")
+
+	if err := os.WriteFile(fileName, []byte(emptyXmp), fs.ModeFile); err != nil {
+		return "", err
+	}
+
+	return fileName, nil
+}
+
+// relatedXmps returns the XMP sidecars among the related files the import moves with a media file, in the
+// order it renames them: the first gets the file's new name, and any of them may be paired with a RAW file.
+func (w *Convert) relatedXmps(f *MediaFile) (fileNames []string) {
+	related, err := f.RelatedFiles(w.conf.Settings().StackSequences())
+
+	if err != nil {
+		return nil
+	}
+
+	for _, file := range related.Files {
+		if file.IsXMP() {
+			fileNames = append(fileNames, file.FileName())
+		}
+	}
+
+	return fileNames
+}
+
+// splitCmds separates the conversion candidates that run the named program from the others, keeping their order.
+func splitCmds(cmds ConvertCmds, bin string) (matching, other ConvertCmds) {
+	matching, other = NewConvertCmds(), NewConvertCmds()
+
+	for _, candidate := range cmds {
+		if bin != "" && filepath.Base(candidate.Cmd.Path) == filepath.Base(bin) {
+			matching = append(matching, candidate)
+		} else {
+			other = append(other, candidate)
+		}
+	}
+
+	return matching, other
 }
 
 // cmdEnv returns the environment variables for running conversion commands.
@@ -154,11 +267,11 @@ func (w *Convert) cmdEnv() []string {
 
 // previewFromCmds runs the candidates within the budget until one writes a JPEG to previewName, either
 // directly or to stdout, from which a rendition can be rendered to renditionName, and reports whether one
-// did. A nil env gives the commands an empty environment rather than the process environment.
-func previewFromCmds(cmds ConvertCmds, previewName, renditionName, logName string, budget *ConvertBudget, env []string) bool {
+// did and whether a JPEG was refused by the decode limits. A nil env gives the commands an empty environment.
+func previewFromCmds(cmds ConvertCmds, previewName, renditionName, logName string, budget *ConvertBudget, env []string) (rendered, limited bool) {
 	for _, candidate := range cmds {
 		if budget.Exhausted() {
-			return false
+			return false, limited
 		}
 
 		// Each candidate is judged on its own output, never on a file a previous one left behind.
@@ -193,10 +306,11 @@ func previewFromCmds(cmds ConvertCmds, previewName, renditionName, logName strin
 		_, renderErr := previewRendition(previewName, renditionName, uploadPreviewSize.Width, uploadPreviewSize.Height, uploadPreviewMinSide)
 		if renderErr == nil {
 			_ = os.Remove(previewName)
-			return true
+			return true, limited
 		}
+		limited = limited || errors.Is(renderErr, fs.ErrImageTooLarge) || errors.Is(renderErr, fs.ErrImageTooComplex) || errors.Is(renderErr, fs.ErrDecodeBusy)
 		log.Debugf("convert: %s in the %s preview of %s", clean.Error(renderErr), cmdName, logName)
 	}
 
-	return false
+	return false, limited
 }

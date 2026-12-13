@@ -692,45 +692,56 @@ func nsfwUploadStatus(fileName string) nsfw.Status {
 		log.Debugf("nsfw: no detector configured, %s was not screened", clean.Log(filepath.Base(fileName)))
 		return nsfw.StatusSafe
 	}
-	previewName, cleanup, previewErr := nsfwUploadPreview(fileName)
+	previews, cleanup, previewErr := nsfwUploadPreview(fileName)
+	if cleanup != nil {
+		defer cleanup()
+	}
+
+	// Each preview is classified on its own, as some request formats carry one image, and an unsafe one decides.
+	screening, undecided := nsfw.StatusSafe, previewErr
 	if previewErr != nil {
-		logUploadNsfwErr(fileName, previewErr)
-		return nsfw.StatusUnavailable
+		screening = nsfw.StatusUnavailable
 	}
-	if previewName == "" {
-		return nsfw.StatusSafe
+	for _, preview := range previews {
+		results, err := vision.DetectNSFWUpload([]string{preview}, media.SrcLocal)
+
+		if errors.Is(err, nsfw.ErrNotConfigured) {
+			log.Debugf("nsfw: no detector configured, %s was not screened", clean.Log(filepath.Base(fileName)))
+			return nsfw.StatusSafe
+		}
+
+		var result nsfw.Result
+
+		switch {
+		case err != nil:
+			result = nsfw.Unavailable(clean.Error(err))
+		case len(results) < 1:
+			result = nsfw.Unavailable("no result")
+		default:
+			result = results[0]
+		}
+
+		if result.IsUnsafe() {
+			log.Infof("nsfw: %s might be offensive", clean.Log(filepath.Base(fileName)))
+			return nsfw.StatusUnsafe
+		} else if !result.IsSafe() {
+			screening = nsfw.StatusUnavailable
+			if undecided == nil {
+				undecided = errors.New(result.Reason)
+			}
+		}
+
+		// A detector that failed is not asked again for the remaining previews.
+		if err != nil {
+			break
+		}
 	}
-	defer cleanup()
 
-	results, err := vision.DetectNSFWUpload([]string{previewName}, media.SrcLocal)
-
-	if errors.Is(err, nsfw.ErrNotConfigured) {
-		log.Debugf("nsfw: no detector configured, %s was not screened", clean.Log(filepath.Base(fileName)))
-		return nsfw.StatusSafe
+	if undecided != nil {
+		logUploadNsfwErr(fileName, undecided)
 	}
 
-	var result nsfw.Result
-
-	switch {
-	case err != nil:
-		result = nsfw.Unavailable(clean.Error(err))
-	case len(results) < 1:
-		result = nsfw.Unavailable("no result")
-	default:
-		result = results[0]
-	}
-
-	if result.IsSafe() {
-		return nsfw.StatusSafe
-	}
-
-	if result.IsUnavailable() {
-		logUploadNsfwErr(fileName, errors.New(result.Reason))
-	} else {
-		log.Infof("nsfw: %s might be offensive", clean.Log(filepath.Base(fileName)))
-	}
-
-	return result.Status
+	return screening
 }
 
 // discardUnscreenedUploads removes the files a request wrote before it ended without screening them, in
@@ -754,14 +765,15 @@ func removeScreenedUploads(uploads []string) {
 
 var nsfwUploadPreview = uploadScreeningPreview
 
-// uploadScreeningPreview returns a temporary JPEG rendition of an uploaded media file for screening.
-func uploadScreeningPreview(fileName string) (string, func(), error) {
+// uploadScreeningPreview returns temporary JPEG renditions of the previews indexing may show for an
+// uploaded media file; names returned with an error are classified as well.
+func uploadScreeningPreview(fileName string) ([]string, func(), error) {
 	mediaFile, err := photoprism.NewMediaFile(fileName)
 	if err != nil {
-		return "", nil, err
+		return nil, nil, err
 	}
 	if !mediaFile.IsMedia() {
-		return "", func() {}, nil
+		return nil, func() {}, nil
 	}
-	return get.Convert().TempPreview(mediaFile)
+	return get.Convert().TempPreviews(mediaFile)
 }

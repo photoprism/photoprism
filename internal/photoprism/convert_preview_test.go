@@ -43,9 +43,48 @@ func assertPreviewLogsBaseNames(t *testing.T, messages []string) {
 	}
 }
 
-// TestConvert_TempPreview verifies that images are rendered with libvips, other media are converted within
+// singlePreview returns the rendition TempPreviews renders for a file that indexing shows one preview of.
+func singlePreview(t *testing.T, w *Convert, f *MediaFile) (string, func(), error) {
+	t.Helper()
+
+	previews, cleanup, err := w.TempPreviews(f)
+	require.LessOrEqual(t, len(previews), 1)
+
+	if len(previews) == 0 {
+		return "", cleanup, err
+	}
+
+	return previews[0], cleanup, err
+}
+
+// rawPreviewOptions replaces the RAW developers with the given program for the duration of a test.
+func rawPreviewOptions(t *testing.T, conf *config.Config, bin string) {
+	t.Helper()
+
+	opt := conf.Options()
+	darktableBin, rawTherapeeBin := opt.DarktableBin, opt.RawTherapeeBin
+	disableDarktable, disableRawTherapee := opt.DisableDarktable, opt.DisableRawTherapee
+	opt.DarktableBin, opt.RawTherapeeBin = bin, bin
+	opt.DisableDarktable, opt.DisableRawTherapee = false, false
+	t.Cleanup(func() {
+		opt.DarktableBin, opt.RawTherapeeBin = darktableBin, rawTherapeeBin
+		opt.DisableDarktable, opt.DisableRawTherapee = disableDarktable, disableRawTherapee
+	})
+}
+
+// writeScript writes an executable shell script for a test.
+func writeScript(t *testing.T, name, script string) string {
+	t.Helper()
+
+	fileName := filepath.Join(t.TempDir(), name)
+	require.NoError(t, os.WriteFile(fileName, []byte("#!/bin/sh\n"+script+"\n"), 0o700)) //nolint:gosec // test script
+
+	return fileName
+}
+
+// TestConvert_TempPreviews verifies that images are rendered with libvips, other media are converted within
 // the screening budget, and temporary files never outlive the call or its cleanup.
-func TestConvert_TempPreview(t *testing.T) {
+func TestConvert_TempPreviews(t *testing.T) {
 	conf := config.TestConfig()
 	converter := NewConvert(conf)
 
@@ -53,7 +92,7 @@ func TestConvert_TempPreview(t *testing.T) {
 		before := tempPreviewDirs(t, conf)
 		mediaFile, err := NewMediaFile(filepath.Join("testdata", "flash.jpg"))
 		require.NoError(t, err)
-		preview, cleanup, err := converter.TempPreview(mediaFile)
+		preview, cleanup, err := singlePreview(t, converter, mediaFile)
 		require.NoError(t, err)
 		require.NotNil(t, cleanup)
 		assert.NotEqual(t, mediaFile.FileName(), preview)
@@ -75,7 +114,7 @@ func TestConvert_TempPreview(t *testing.T) {
 		hook := captureLog(t)
 		mediaFile, err := NewMediaFile(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive-444.jpg"))
 		require.NoError(t, err)
-		preview, cleanup, err := converter.TempPreview(mediaFile)
+		preview, cleanup, err := singlePreview(t, converter, mediaFile)
 		require.NoError(t, err)
 		require.NotNil(t, cleanup)
 		cfg, _, err := fs.DecodeImageConfigFile(preview)
@@ -97,7 +136,7 @@ func TestConvert_TempPreview(t *testing.T) {
 		hook := captureLog(t)
 		mediaFile, err := NewMediaFile(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive-444.jpg"))
 		require.NoError(t, err)
-		preview, cleanup, err := converter.TempPreview(mediaFile)
+		preview, cleanup, err := singlePreview(t, converter, mediaFile)
 		require.NoError(t, err, "the baseline converter preview is rendered within the budget")
 		require.NotNil(t, cleanup)
 		assert.FileExists(t, preview)
@@ -127,7 +166,7 @@ func TestConvert_TempPreview(t *testing.T) {
 			names = append(names, cmd.String())
 		}
 		require.Contains(t, strings.Join(names, "\n"), "-PhotoshopThumbnail", "the thumbnail must be a candidate")
-		preview, cleanup, err := NewConvert(conf).TempPreview(mediaFile)
+		preview, cleanup, err := singlePreview(t, NewConvert(conf), mediaFile)
 		require.Error(t, err)
 		assert.Equal(t, "convert: no usable preview for layered.tif", err.Error())
 		assert.Empty(t, preview)
@@ -158,7 +197,7 @@ func TestConvert_TempPreview(t *testing.T) {
 				names = append(names, cmd.String())
 			}
 			require.Contains(t, strings.Join(names, "\n"), "-PhotoshopThumbnail", "the thumbnail must be a candidate")
-			preview, cleanup, err := converter.TempPreview(mediaFile)
+			preview, cleanup, err := singlePreview(t, converter, mediaFile)
 			if err != nil {
 				return 0, err
 			}
@@ -200,7 +239,7 @@ func TestConvert_TempPreview(t *testing.T) {
 		t.Cleanup(func() { previewRendition = prevRendition })
 
 		hook := captureLog(t)
-		preview, cleanup, err := converter.TempPreview(mediaFile)
+		preview, cleanup, err := singlePreview(t, converter, mediaFile)
 		require.NoError(t, err)
 		require.NotNil(t, cleanup)
 		assert.Equal(t, "rendition.jpg", filepath.Base(preview))
@@ -220,7 +259,7 @@ func TestConvert_TempPreview(t *testing.T) {
 
 		hook := captureLog(t)
 		before := tempPreviewDirs(t, conf)
-		_, cleanup, err := converter.TempPreview(mediaFile)
+		_, cleanup, err := singlePreview(t, converter, mediaFile)
 		require.Error(t, err)
 		assert.False(t, errors.Is(err, proc.ErrTimeout))
 		if conf.ImageMagickEnabled() {
@@ -233,37 +272,382 @@ func TestConvert_TempPreview(t *testing.T) {
 		assertPreviewLogsBaseNames(t, messages)
 	})
 	t.Run("Nil", func(t *testing.T) {
-		_, cleanup, err := converter.TempPreview(nil)
+		_, cleanup, err := converter.TempPreviews(nil)
 		require.Error(t, err)
 		assert.Nil(t, cleanup)
 	})
 	t.Run("Raw", func(t *testing.T) {
-		if !conf.RawEnabled() {
-			t.Skip("RAW conversion must be enabled")
+		if !conf.RawEnabled() || conf.DisableExifTool() {
+			t.Skip("RAW conversion and ExifTool must be enabled")
 		}
 
 		hook := captureLog(t)
 		before := tempPreviewDirs(t, conf)
-		mediaFile, err := NewMediaFile(filepath.Join(conf.SamplesPath(), "canon_eos_6d.dng"))
+		fileName := filepath.Join(t.TempDir(), "camera.dng")
+		require.NoError(t, fs.Copy(filepath.Join(conf.SamplesPath(), "canon_eos_6d.dng"), fileName, false))
+		mediaFile, err := NewMediaFile(fileName)
 		require.NoError(t, err)
 
 		start := time.Now()
-		preview, cleanup, err := converter.TempPreview(mediaFile)
+		previews, cleanup, err := converter.TempPreviews(mediaFile)
 		require.NoError(t, err)
-		t.Logf("raw preview created in %s", time.Since(start))
+		t.Logf("raw previews created in %s", time.Since(start))
 
+		// The embedded previews indexing falls back to are screened as well as the developed image.
 		require.NotNil(t, cleanup)
-		assert.FileExists(t, preview)
-		assert.NotEqual(t, mediaFile.FileName(), preview)
-		assert.True(t, strings.HasPrefix(preview, conf.TempPath()))
+		require.Len(t, previews, 2)
+		assert.Regexp(t, `^embedded-\d\.jpg$`, filepath.Base(previews[0]))
+		assert.Equal(t, "rendition.jpg", filepath.Base(previews[1]))
+		for _, preview := range previews {
+			assert.FileExists(t, preview)
+			assert.True(t, strings.HasPrefix(preview, conf.TempPath()))
+		}
+		assert.NoFileExists(t, filepath.Join(filepath.Dir(previews[0]), "preview.jpg"))
 		// A converter renders the RAW image rather than the small preview in its first TIFF directory.
-		cfg, _, err := fs.DecodeImageConfigFile(preview)
+		cfg, _, err := fs.DecodeImageConfigFile(previews[1])
 		require.NoError(t, err)
 		assert.Equal(t, uploadPreviewSize.Width, cfg.Width)
 		cleanup()
-		assert.NoDirExists(t, filepath.Dir(preview))
+		assert.NoDirExists(t, filepath.Dir(previews[0]))
 		assert.Equal(t, before, tempPreviewDirs(t, conf))
 		assertPreviewLogsBaseNames(t, loggedMessages(hook, logrus.DebugLevel))
+	})
+	t.Run("RawWithSidecar", func(t *testing.T) {
+		// A RAW file with a sidecar is developed with and without it.
+		if !conf.RawEnabled() || conf.DisableExifTool() {
+			t.Skip("RAW conversion and ExifTool must be enabled")
+		}
+
+		dir := t.TempDir()
+		fileName := filepath.Join(dir, "camera.dng")
+		require.NoError(t, fs.Copy(filepath.Join(conf.SamplesPath(), "canon_eos_6d.dng"), fileName, false))
+		require.NoError(t, fs.Copy(filepath.Join(conf.SamplesPath(), "canon_eos_6d.xmp"), filepath.Join(dir, "camera.xmp"), false))
+		mediaFile, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+
+		start := time.Now()
+		previews, cleanup, err := converter.TempPreviews(mediaFile)
+		require.NoError(t, err)
+		t.Logf("raw previews with sidecar created in %s", time.Since(start))
+		require.NotNil(t, cleanup)
+		defer cleanup()
+		require.Len(t, previews, 3)
+		assert.Regexp(t, `^embedded-\d\.jpg$`, filepath.Base(previews[0]))
+		assert.Equal(t, "rendition.jpg", filepath.Base(previews[1]))
+		assert.Equal(t, "rendition-default.jpg", filepath.Base(previews[2]))
+	})
+	t.Run("RawSidecar", func(t *testing.T) {
+		// RAW files are developed with the XMP sidecar next to them, as indexing does.
+		if !conf.RawEnabled() || conf.DisableExifTool() {
+			t.Skip("RAW conversion and ExifTool must be enabled")
+		}
+
+		argsLog := filepath.Join(t.TempDir(), "args.log")
+		rawPreviewOptions(t, conf, writeScript(t, "developer", "echo \"$@\" >> '"+argsLog+"'; exit 1"))
+		dir := t.TempDir()
+		fileName := filepath.Join(dir, "raw.dng")
+		require.NoError(t, fs.Copy(filepath.Join(conf.SamplesPath(), "canon_eos_6d.dng"), fileName, false))
+		mediaFile, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+
+		screen := func(t *testing.T) string {
+			t.Helper()
+			require.NoError(t, os.WriteFile(argsLog, nil, 0o600))
+			previews, cleanup, err := NewConvert(conf).TempPreviews(mediaFile)
+			require.NoError(t, err)
+			require.NotNil(t, cleanup)
+			defer cleanup()
+			// The developers fail, so only the embedded preview is screened.
+			require.Len(t, previews, 1)
+			assert.Regexp(t, `^embedded-\d\.jpg$`, filepath.Base(previews[0]))
+			args, err := os.ReadFile(argsLog) //nolint:gosec // test log in a temporary directory
+			require.NoError(t, err)
+			return string(args)
+		}
+		// darktable counts the darktable-cli runs, which pass --core.
+		darktable := func(args string) int { return strings.Count(args, "--core") }
+		t.Run("Without", func(t *testing.T) {
+			// Darktable gets the sidecar without edits, as it would otherwise read one named after the file.
+			args := screen(t)
+			assert.Contains(t, args, "raw.dng")
+			assert.Equal(t, 1, strings.Count(args, ".xmp"))
+			assert.Equal(t, 1, strings.Count(args, "empty.xmp"))
+			assert.Equal(t, 1, darktable(args))
+		})
+		for _, name := range []string{"raw.xmp", "raw.dng.xmp", "raw.XMP"} {
+			t.Run(name, func(t *testing.T) {
+				// The import groups and renames the sidecar with the RAW file, and indexing applies it.
+				xmpName := filepath.Join(dir, name)
+				require.NoError(t, os.WriteFile(xmpName, []byte("<x:xmpmeta/>"), 0o600))
+				t.Cleanup(func() { _ = os.Remove(xmpName) })
+				args := screen(t)
+				assert.Equal(t, 1, strings.Count(args, xmpName))
+				assert.Equal(t, 1, strings.Count(args, "empty.xmp"))
+				assert.Equal(t, 2, darktable(args), "developed with and without the sidecar")
+			})
+		}
+		t.Run("NotRelated", func(t *testing.T) {
+			// A sidecar the import does not group with the RAW file is not applied at indexing either.
+			xmpName := filepath.Join(dir, "RAW.xmp")
+			require.NoError(t, os.WriteFile(xmpName, []byte("<x:xmpmeta/>"), 0o600))
+			t.Cleanup(func() { _ = os.Remove(xmpName) })
+			require.Equal(t, xmpName, fs.SidecarXMP.Find(fileName, false), "a name lookup would apply it")
+			args := screen(t)
+			assert.NotContains(t, args, xmpName)
+			assert.Equal(t, 1, darktable(args))
+		})
+	})
+	t.Run("RawPartial", func(t *testing.T) {
+		// A developer that runs out of time leaves the embedded preview to be classified, and an error.
+		if !conf.RawEnabled() || conf.DisableExifTool() {
+			t.Skip("RAW conversion and ExifTool must be enabled")
+		}
+
+		rawPreviewOptions(t, conf, writeScript(t, "developer", "sleep 10"))
+		mediaFile, err := NewMediaFile(filepath.Join(conf.SamplesPath(), "canon_eos_6d.dng"))
+		require.NoError(t, err)
+		before := tempPreviewDirs(t, conf)
+
+		previews, cleanup, err := NewConvert(conf).tempPreviews(mediaFile, NewConvertBudget(2*time.Second))
+		require.Error(t, err)
+		assert.True(t, errors.Is(err, proc.ErrTimeout))
+		require.NotNil(t, cleanup)
+		require.Len(t, previews, 1)
+		assert.Regexp(t, `^embedded-\d\.jpg$`, filepath.Base(previews[0]))
+		assert.FileExists(t, previews[0])
+		cleanup()
+		assert.Equal(t, before, tempPreviewDirs(t, conf))
+	})
+	t.Run("RawSidecarNamedAfterFile", func(t *testing.T) {
+		// Darktable reads a sidecar named after the file when it is given none, so it always gets one.
+		if !conf.RawEnabled() || conf.DisableExifTool() || conf.DisableDarktable() {
+			t.Skip("RAW conversion, Darktable and ExifTool must be enabled")
+		}
+
+		dir := t.TempDir()
+		fileName := filepath.Join(dir, "camera.dng")
+		require.NoError(t, fs.Copy(filepath.Join(conf.SamplesPath(), "canon_eos_6d.dng"), fileName, false))
+		// A Darktable history that rotates the image by 90 degrees.
+		const flip = `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:darktable="http://darktable.sf.net/" darktable:xmp_version="5" darktable:history_end="1"><darktable:history><rdf:Seq><rdf:li darktable:num="0" darktable:operation="flip" darktable:enabled="1" darktable:modversion="2" darktable:params="05000000" darktable:multi_name="" darktable:multi_priority="0"/></rdf:Seq></darktable:history></rdf:Description></rdf:RDF></x:xmpmeta>`
+		require.NoError(t, os.WriteFile(fileName+".xmp", []byte(flip), 0o600))
+		mediaFile, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+
+		previews, cleanup, err := converter.TempPreviews(mediaFile)
+		require.NoError(t, err)
+		require.NotNil(t, cleanup)
+		defer cleanup()
+		require.Len(t, previews, 3)
+		withSidecar, _, err := fs.DecodeImageConfigFile(previews[1])
+		require.NoError(t, err)
+		withoutSidecar, _, err := fs.DecodeImageConfigFile(previews[2])
+		require.NoError(t, err)
+		assert.Equal(t, "rendition-default.jpg", filepath.Base(previews[2]))
+		assert.Less(t, withSidecar.Width, withSidecar.Height, "developed with the sidecar")
+		assert.Greater(t, withoutSidecar.Width, withoutSidecar.Height, "developed without the sidecar")
+	})
+	t.Run("RawSidecars", func(t *testing.T) {
+		// A RAW file is developed with each related sidecar and without one.
+		if !conf.RawEnabled() || conf.DisableExifTool() {
+			t.Skip("RAW conversion and ExifTool must be enabled")
+		}
+
+		argsLog := filepath.Join(t.TempDir(), "args.log")
+		rawPreviewOptions(t, conf, writeScript(t, "developer", "echo \"$@\" >> '"+argsLog+"'; exit 1"))
+		dir := t.TempDir()
+		fileName := filepath.Join(dir, "raw.dng")
+		require.NoError(t, fs.Copy(filepath.Join(conf.SamplesPath(), "canon_eos_6d.dng"), fileName, false))
+		screen := func(t *testing.T, sidecars ...string) (string, error) {
+			t.Helper()
+			for _, name := range sidecars {
+				sidecar := filepath.Join(dir, name)
+				require.NoError(t, os.WriteFile(sidecar, []byte("<x:xmpmeta/>"), 0o600))
+				t.Cleanup(func() { _ = os.Remove(sidecar) })
+			}
+			require.NoError(t, os.WriteFile(argsLog, nil, 0o600))
+			mediaFile, err := NewMediaFile(fileName)
+			require.NoError(t, err)
+			previews, cleanup, err := NewConvert(conf).TempPreviews(mediaFile)
+			require.NotNil(t, cleanup)
+			defer cleanup()
+			require.Len(t, previews, 1)
+			args, readErr := os.ReadFile(argsLog) //nolint:gosec // test log in a temporary directory
+			require.NoError(t, readErr)
+			return string(args), err
+		}
+		t.Run("Two", func(t *testing.T) {
+			args, err := screen(t, "raw.xmp", "raw.dng.xmp")
+			require.NoError(t, err)
+			assert.Equal(t, 3, strings.Count(args, "--core"))
+			assert.Equal(t, 1, strings.Count(args, filepath.Join(dir, "raw.xmp")))
+			assert.Equal(t, 1, strings.Count(args, filepath.Join(dir, "raw.dng.xmp")))
+		})
+		t.Run("AtLimit", func(t *testing.T) {
+			args, err := screen(t, "raw.xmp", "raw.a.xmp", "raw.b.xmp", "raw.dng.xmp")
+			require.NoError(t, err)
+			assert.Equal(t, maxPreviewSidecars+1, strings.Count(args, "--core"))
+		})
+		t.Run("AboveLimit", func(t *testing.T) {
+			// Sidecars beyond the limit leave the file undecided.
+			args, err := screen(t, "raw.xmp", "raw.a.xmp", "raw.b.xmp", "raw.c.xmp", "raw.dng.xmp")
+			require.Error(t, err)
+			assert.Equal(t, "convert: raw.dng has more sidecars than are screened", err.Error())
+			assert.Equal(t, maxPreviewSidecars+1, strings.Count(args, "--core"))
+			assert.NotContains(t, args, "raw.dng.xmp", "the longest name is not applied")
+		})
+	})
+	t.Run("RawWithSidecarNoDarktable", func(t *testing.T) {
+		// Without Darktable, which alone reads the sidecar, the file is developed once.
+		if !conf.RawEnabled() || conf.DisableExifTool() {
+			t.Skip("RAW conversion and ExifTool must be enabled")
+		}
+
+		argsLog := filepath.Join(t.TempDir(), "args.log")
+		rawPreviewOptions(t, conf, writeScript(t, "developer", "echo \"$@\" >> '"+argsLog+"'; exit 1"))
+		conf.Options().RawTherapeeBin = writeScript(t, "rawtherapee-cli", "echo \"$@\" >> '"+argsLog+"'; exit 1")
+		rawTherapeeExclude := conf.Options().RawTherapeeExclude
+		conf.Options().DisableDarktable, conf.Options().RawTherapeeExclude = true, ""
+		t.Cleanup(func() { conf.Options().RawTherapeeExclude = rawTherapeeExclude })
+		dir := t.TempDir()
+		fileName := filepath.Join(dir, "raw.dng")
+		require.NoError(t, fs.Copy(filepath.Join(conf.SamplesPath(), "canon_eos_6d.dng"), fileName, false))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "raw.xmp"), []byte("<x:xmpmeta/>"), 0o600))
+		mediaFile, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+
+		_, cleanup, err := NewConvert(conf).TempPreviews(mediaFile)
+		require.NoError(t, err)
+		require.NotNil(t, cleanup)
+		cleanup()
+		args, err := os.ReadFile(argsLog) //nolint:gosec // test log in a temporary directory
+		require.NoError(t, err)
+		assert.Equal(t, 1, strings.Count(string(args), "\n"), "RawTherapee runs once: %s", args)
+	})
+	t.Run("RawDefaultRenderPartial", func(t *testing.T) {
+		// A render without the sidecar that runs out of time leaves the file undecided.
+		if !conf.RawEnabled() || conf.DisableExifTool() {
+			t.Skip("RAW conversion and ExifTool must be enabled")
+		}
+
+		rawPreviewOptions(t, conf, writeScript(t, "developer", `case "$*" in
+*empty.xmp*) sleep 10;;
+*) exit 1;;
+esac`))
+		dir := t.TempDir()
+		fileName := filepath.Join(dir, "raw.dng")
+		require.NoError(t, fs.Copy(filepath.Join(conf.SamplesPath(), "canon_eos_6d.dng"), fileName, false))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "raw.xmp"), []byte("<x:xmpmeta/>"), 0o600))
+		mediaFile, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+
+		previews, cleanup, err := NewConvert(conf).tempPreviews(mediaFile, NewConvertBudget(2*time.Second))
+		require.Error(t, err)
+		assert.True(t, errors.Is(err, proc.ErrTimeout))
+		require.NotNil(t, cleanup)
+		defer cleanup()
+		require.Len(t, previews, 1)
+		assert.Regexp(t, `^embedded-\d\.jpg$`, filepath.Base(previews[0]))
+	})
+	t.Run("RawEachEmbeddedPreview", func(t *testing.T) {
+		// Each embedded preview is rendered, since indexing may fall back to any of them.
+		if !conf.RawEnabled() || conf.DisableExifTool() {
+			t.Skip("RAW conversion and ExifTool must be enabled")
+		}
+
+		safeName, err := filepath.Abs(filepath.Join("testdata", "flash.jpg"))
+		require.NoError(t, err)
+		otherName, err := filepath.Abs(filepath.Join("..", "ai", "nsfw", "testdata", "cat_brown.jpg"))
+		require.NoError(t, err)
+		rawPreviewOptions(t, conf, writeScript(t, "developer", "exit 1"))
+		exifToolBin, disableExifTool := conf.Options().ExifToolBin, conf.Options().DisableExifTool
+		conf.Options().ExifToolBin = writeScript(t, "exiftool", `case "$*" in
+*-JpgFromRaw*) cat '`+safeName+`';;
+*-PreviewImage*) cat '`+otherName+`';;
+esac`)
+		t.Cleanup(func() { conf.Options().ExifToolBin, conf.Options().DisableExifTool = exifToolBin, disableExifTool })
+		mediaFile, err := NewMediaFile(filepath.Join(conf.SamplesPath(), "canon_eos_6d.dng"))
+		require.NoError(t, err)
+
+		previews, cleanup, err := NewConvert(conf).TempPreviews(mediaFile)
+		require.NoError(t, err)
+		require.NotNil(t, cleanup)
+		defer cleanup()
+		require.Len(t, previews, 2)
+		assert.Equal(t, "embedded-1.jpg", filepath.Base(previews[0]))
+		assert.Equal(t, "embedded-2.jpg", filepath.Base(previews[1]))
+		first, _, err := fs.DecodeImageConfigFile(previews[0])
+		require.NoError(t, err)
+		second, _, err := fs.DecodeImageConfigFile(previews[1])
+		require.NoError(t, err)
+		assert.NotEqual(t, first, second, "each preview is rendered from its own source")
+	})
+	t.Run("RawDecodeLimit", func(t *testing.T) {
+		// An embedded preview refused by the decode limits leaves the file undecided.
+		if !conf.RawEnabled() || conf.DisableExifTool() {
+			t.Skip("RAW conversion and ExifTool must be enabled")
+		}
+
+		progressiveName, err := filepath.Abs(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive-444.jpg"))
+		require.NoError(t, err)
+		safeName, err := filepath.Abs(filepath.Join("testdata", "flash.jpg"))
+		require.NoError(t, err)
+		rawPreviewOptions(t, conf, writeScript(t, "developer", "exit 1"))
+		exifToolBin, disableExifTool := conf.Options().ExifToolBin, conf.Options().DisableExifTool
+		conf.Options().ExifToolBin = writeScript(t, "exiftool", `case "$*" in
+*-JpgFromRaw*) cat '`+progressiveName+`';;
+*-PreviewImage*) cat '`+safeName+`';;
+esac`)
+		t.Cleanup(func() { conf.Options().ExifToolBin, conf.Options().DisableExifTool = exifToolBin, disableExifTool })
+		maxScans := fs.MaxJpegScans
+		fs.MaxJpegScans = 1
+		t.Cleanup(func() { fs.MaxJpegScans = maxScans })
+		mediaFile, err := NewMediaFile(filepath.Join(conf.SamplesPath(), "canon_eos_6d.dng"))
+		require.NoError(t, err)
+
+		previews, cleanup, err := NewConvert(conf).TempPreviews(mediaFile)
+		require.Error(t, err)
+		assert.Equal(t, "convert: a preview of canon_eos_6d.dng could not be rendered within the decode limits", err.Error())
+		require.NotNil(t, cleanup)
+		defer cleanup()
+		require.Len(t, previews, 1)
+		assert.Equal(t, "embedded-2.jpg", filepath.Base(previews[0]))
+	})
+	t.Run("ConverterDecodeLimit", func(t *testing.T) {
+		// A refused candidate leaves any file undecided, while the next one is still screened.
+		if !conf.FFmpegEnabled() || !conf.ImageMagickEnabled() {
+			t.Skip("FFmpeg and ImageMagick must be enabled")
+		}
+
+		progressiveName, err := filepath.Abs(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive-444.jpg"))
+		require.NoError(t, err)
+		mediaFile, err := NewMediaFile(filepath.Join(conf.SamplesPath(), "pythagoras.gif"))
+		require.NoError(t, err)
+		require.True(t, mediaFile.IsAnimated())
+		prevRendition := previewRendition
+		previewRendition = func(srcFile, dstFile string, width, height, minSide int) (image.Config, error) {
+			if srcFile == mediaFile.FileName() {
+				return image.Config{}, errors.New("unsupported image format")
+			}
+			return prevRendition(srcFile, dstFile, width, height, minSide)
+		}
+		t.Cleanup(func() { previewRendition = prevRendition })
+		ffmpegBin, disableFFmpeg := conf.Options().FFmpegBin, conf.Options().DisableFFmpeg
+		conf.Options().FFmpegBin = writeScript(t, "ffmpeg", `for a; do last="$a"; done; cp '`+progressiveName+`' "$last"`)
+		conf.Options().DisableFFmpeg = false
+		t.Cleanup(func() { conf.Options().FFmpegBin, conf.Options().DisableFFmpeg = ffmpegBin, disableFFmpeg })
+		maxScans := fs.MaxJpegScans
+		fs.MaxJpegScans = 1
+		t.Cleanup(func() { fs.MaxJpegScans = maxScans })
+		before := tempPreviewDirs(t, conf)
+
+		previews, cleanup, err := NewConvert(conf).TempPreviews(mediaFile)
+		require.Error(t, err)
+		assert.Equal(t, "convert: a preview of pythagoras.gif could not be rendered within the decode limits", err.Error())
+		require.NotNil(t, cleanup)
+		require.Len(t, previews, 1)
+		assert.Equal(t, "rendition.jpg", filepath.Base(previews[0]))
+		cleanup()
+		assert.Equal(t, before, tempPreviewDirs(t, conf))
 	})
 	t.Run("Video", func(t *testing.T) {
 		if !conf.FFmpegEnabled() {
@@ -274,7 +658,7 @@ func TestConvert_TempPreview(t *testing.T) {
 		require.NoError(t, err)
 
 		start := time.Now()
-		preview, cleanup, err := converter.TempPreview(mediaFile)
+		preview, cleanup, err := singlePreview(t, converter, mediaFile)
 		require.NoError(t, err)
 		t.Logf("video preview created in %s", time.Since(start))
 
@@ -304,10 +688,11 @@ func TestConvert_TempPreview(t *testing.T) {
 			require.Equal(t, "exiftool", filepath.Base(cmd.Cmd.Path))
 		}
 
-		preview, cleanup, err := converter.TempPreview(mediaFile)
+		preview, cleanup, err := singlePreview(t, converter, mediaFile)
 		require.NoError(t, err)
 		require.NotNil(t, cleanup)
 		assert.FileExists(t, preview)
+		assert.Regexp(t, `^embedded-\d\.jpg$`, filepath.Base(preview))
 		cleanup()
 		assert.NoDirExists(t, filepath.Dir(preview))
 	})
@@ -320,10 +705,10 @@ func TestConvert_TempPreview(t *testing.T) {
 		uploadPreviewLimit = time.Millisecond
 		t.Cleanup(func() { uploadPreviewLimit = prevLimit })
 
-		preview, cleanup, err := converter.tempPreview(mediaFile, nil)
+		previews, cleanup, err := converter.tempPreviews(mediaFile, nil)
 		require.Error(t, err)
 		assert.True(t, errors.Is(err, proc.ErrTimeout))
-		assert.Empty(t, preview)
+		assert.Empty(t, previews)
 		assert.Nil(t, cleanup)
 	})
 	t.Run("BudgetExhausted", func(t *testing.T) {
@@ -342,13 +727,13 @@ func TestConvert_TempPreview(t *testing.T) {
 		hook := captureLog(t)
 		before := tempPreviewDirs(t, conf)
 
-		preview, cleanup, err := converter.tempPreview(mediaFile, NewConvertBudget(time.Millisecond))
+		previews, cleanup, err := converter.tempPreviews(mediaFile, NewConvertBudget(time.Millisecond))
 		require.True(t, converter.cmdMutex.TryLock(), "the converter mutex must be released")
 		converter.cmdMutex.Unlock()
 		require.Error(t, err)
 		assert.True(t, errors.Is(err, proc.ErrTimeout))
 		assert.NotContains(t, err.Error(), "/")
-		assert.Empty(t, preview)
+		assert.Empty(t, previews)
 		assert.Nil(t, cleanup)
 		assert.Equal(t, before, tempPreviewDirs(t, conf))
 
@@ -367,7 +752,7 @@ func TestConvert_TempPreview(t *testing.T) {
 		mediaFile, err := NewMediaFile(filepath.Join(conf.SamplesPath(), "canon_eos_6d.dng"))
 		require.NoError(t, err)
 
-		_, cleanup, err := converter.TempPreview(mediaFile)
+		_, cleanup, err := singlePreview(t, converter, mediaFile)
 		require.Error(t, err)
 		assert.True(t, errors.Is(err, proc.ErrTimeout))
 		assert.Nil(t, cleanup)
@@ -380,7 +765,7 @@ func TestConvert_TempPreview(t *testing.T) {
 		mediaFile, err := NewMediaFile(fileName)
 		require.NoError(t, err)
 
-		_, cleanup, err := converter.TempPreview(mediaFile)
+		_, cleanup, err := singlePreview(t, converter, mediaFile)
 		require.Error(t, err)
 		assert.False(t, errors.Is(err, proc.ErrTimeout))
 		assert.NotContains(t, err.Error(), "/")
@@ -444,7 +829,9 @@ func TestPreviewFromCmds(t *testing.T) {
 		previewName := filepath.Join(t.TempDir(), "preview.jpg")
 		renditionName := filepath.Join(filepath.Dir(previewName), "rendition.jpg")
 		cmds := testPreviewCmds("cat '" + jpegName + "'")
-		assert.True(t, previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil))
+		rendered, limited := previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil)
+		assert.True(t, rendered)
+		assert.False(t, limited)
 		assert.FileExists(t, renditionName)
 		assert.NoFileExists(t, previewName)
 	})
@@ -455,7 +842,9 @@ func TestPreviewFromCmds(t *testing.T) {
 			"printf partial > '"+previewName+"'; exit 1",
 			"cat '"+jpegName+"'",
 		)
-		assert.True(t, previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil))
+		rendered, limited := previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil)
+		assert.True(t, rendered)
+		assert.False(t, limited)
 	})
 	t.Run("RemovesUndecodableOutput", func(t *testing.T) {
 		previewName := filepath.Join(t.TempDir(), "preview.jpg")
@@ -464,7 +853,9 @@ func TestPreviewFromCmds(t *testing.T) {
 			"printf partial > '"+previewName+"'",
 			"cat '"+jpegName+"'",
 		)
-		assert.True(t, previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil))
+		rendered, limited := previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil)
+		assert.True(t, rendered)
+		assert.False(t, limited)
 	})
 	t.Run("UnrenderableOutput", func(t *testing.T) {
 		corruptName, err := filepath.Abs(filepath.Join("..", "thumb", "testdata", "corrupt-preview.jpg"))
@@ -476,9 +867,39 @@ func TestPreviewFromCmds(t *testing.T) {
 			"cat '"+corruptName+"' > '"+previewName+"'",
 			"touch '"+marker+"'; cat '"+jpegName+"'",
 		)
-		assert.True(t, previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil))
+		rendered, limited := previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil)
+		assert.True(t, rendered)
+		assert.False(t, limited)
 		assert.FileExists(t, marker, "a preview that cannot be rendered must not end the search")
 		assert.FileExists(t, renditionName)
+	})
+	t.Run("DecodeLimit", func(t *testing.T) {
+		// Output refused by the decode limits is reported, so the other candidates cannot clear the file.
+		progressiveName, err := filepath.Abs(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive-444.jpg"))
+		require.NoError(t, err)
+		maxScans := fs.MaxJpegScans
+		fs.MaxJpegScans = 1
+		t.Cleanup(func() { fs.MaxJpegScans = maxScans })
+		previewName := filepath.Join(t.TempDir(), "preview.jpg")
+		renditionName := filepath.Join(filepath.Dir(previewName), "rendition.jpg")
+		cmds := testPreviewCmds("cat '"+progressiveName+"'", "cat '"+jpegName+"'")
+		rendered, limited := previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil)
+		assert.True(t, rendered)
+		assert.True(t, limited)
+		assert.FileExists(t, renditionName)
+	})
+	t.Run("DecodeBudget", func(t *testing.T) {
+		progressiveName, err := filepath.Abs(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive-444.jpg"))
+		require.NoError(t, err)
+		maxBytes := fs.MaxDecodeBytes
+		fs.MaxDecodeBytes = 1 << 20
+		t.Cleanup(func() { fs.MaxDecodeBytes = maxBytes })
+		previewName := filepath.Join(t.TempDir(), "preview.jpg")
+		renditionName := filepath.Join(filepath.Dir(previewName), "rendition.jpg")
+		cmds := testPreviewCmds("cat '"+progressiveName+"'", "cat '"+jpegName+"'")
+		rendered, limited := previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil)
+		assert.True(t, rendered)
+		assert.True(t, limited)
 	})
 	t.Run("StdoutNotJpeg", func(t *testing.T) {
 		pngName, err := filepath.Abs(filepath.Join("..", "thumb", "testdata", "example.png"))
@@ -486,20 +907,26 @@ func TestPreviewFromCmds(t *testing.T) {
 		previewName := filepath.Join(t.TempDir(), "preview.jpg")
 		renditionName := filepath.Join(filepath.Dir(previewName), "rendition.jpg")
 		cmds := testPreviewCmds("cat '" + pngName + "'")
-		assert.False(t, previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil))
+		rendered, limited := previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil)
+		assert.False(t, rendered)
+		assert.False(t, limited)
 		assert.NoFileExists(t, renditionName)
 	})
 	t.Run("NoUsableOutput", func(t *testing.T) {
 		previewName := filepath.Join(t.TempDir(), "preview.jpg")
 		renditionName := filepath.Join(filepath.Dir(previewName), "rendition.jpg")
 		cmds := testPreviewCmds("printf invalid", "exit 1")
-		assert.False(t, previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil))
+		rendered, limited := previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil)
+		assert.False(t, rendered)
+		assert.False(t, limited)
 	})
 	t.Run("EmptyEnv", func(t *testing.T) {
 		previewName := filepath.Join(t.TempDir(), "preview.jpg")
 		renditionName := filepath.Join(filepath.Dir(previewName), "rendition.jpg")
 		cmds := testPreviewCmds("cat '" + jpegName + "'")
-		assert.True(t, previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil))
+		rendered, limited := previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil)
+		assert.True(t, rendered)
+		assert.False(t, limited)
 		assert.NotNil(t, cmds[0].Cmd.Env, "commands must not inherit the process environment")
 		assert.Empty(t, cmds[0].Cmd.Env)
 	})
@@ -508,7 +935,9 @@ func TestPreviewFromCmds(t *testing.T) {
 		renditionName := filepath.Join(filepath.Dir(previewName), "rendition.jpg")
 		cmds := testPreviewCmds("cat '"+jpegName+"'; echo unsupported >&2", "exit 1")
 		cmds[0].WithStderrRejection("unsupported")
-		assert.False(t, previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil))
+		rendered, limited := previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil)
+		assert.False(t, rendered)
+		assert.False(t, limited)
 	})
 	t.Run("BudgetExhausted", func(t *testing.T) {
 		previewName := filepath.Join(t.TempDir(), "preview.jpg")
@@ -516,24 +945,89 @@ func TestPreviewFromCmds(t *testing.T) {
 		marker := filepath.Join(t.TempDir(), "ran")
 		cmds := testPreviewCmds("sleep 5", "touch '"+marker+"'; cat '"+jpegName+"'")
 		budget := NewConvertBudget(200 * time.Millisecond)
-		assert.False(t, previewFromCmds(cmds, previewName, renditionName, "test.raw", budget, nil))
+		rendered, limited := previewFromCmds(cmds, previewName, renditionName, "test.raw", budget, nil)
+		assert.False(t, rendered)
+		assert.False(t, limited)
 		assert.True(t, budget.Exhausted())
 		assert.NoFileExists(t, marker, "no candidate may run once the budget is used up")
 	})
 }
 
-// TestWithoutCmd verifies that the candidates running the named program are removed.
-func TestWithoutCmd(t *testing.T) {
+// TestConvert_RelatedXmps verifies that sidecars are resolved from the files the import groups with a RAW file.
+func TestConvert_RelatedXmps(t *testing.T) {
+	conf := config.TestConfig()
+	converter := NewConvert(conf)
+	setup := func(t *testing.T, names ...string) *MediaFile {
+		t.Helper()
+		dir := t.TempDir()
+		fileName := filepath.Join(dir, "raw.dng")
+		require.NoError(t, fs.Copy(filepath.Join(conf.SamplesPath(), "canon_eos_6d.dng"), fileName, false))
+		for _, name := range names {
+			require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte("<x:xmpmeta/>"), 0o600))
+		}
+		mediaFile, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		return mediaFile
+	}
+	baseNames := func(fileNames []string) (result []string) {
+		for _, fileName := range fileNames {
+			result = append(result, filepath.Base(fileName))
+		}
+		return result
+	}
+	t.Run("Success", func(t *testing.T) {
+		assert.Equal(t, []string{"raw.xmp"}, baseNames(converter.relatedXmps(setup(t, "raw.xmp"))))
+	})
+	t.Run("ImportOrder", func(t *testing.T) {
+		// The import renames them in this order, so the first gets the name indexing looks for.
+		assert.Equal(t, []string{"raw.xmp", "raw.dng.xmp"}, baseNames(converter.relatedXmps(setup(t, "raw.dng.xmp", "raw.xmp"))))
+	})
+	t.Run("None", func(t *testing.T) {
+		assert.Empty(t, converter.relatedXmps(setup(t)))
+	})
+	t.Run("NotRelated", func(t *testing.T) {
+		assert.Empty(t, converter.relatedXmps(setup(t, "RAW.xmp")))
+	})
+}
+
+// TestWriteEmptyXmp verifies that the sidecar without edits is written to the given folder.
+func TestWriteEmptyXmp(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		dir := t.TempDir()
+		fileName, err := writeEmptyXmp(dir)
+		require.NoError(t, err)
+		assert.Equal(t, filepath.Join(dir, "empty.xmp"), fileName)
+		data, err := os.ReadFile(fileName) //nolint:gosec // test file in a temporary directory
+		require.NoError(t, err)
+		assert.Contains(t, string(data), `darktable:history_end="0"`)
+		assert.NotContains(t, string(data), "rdf:li", "the history has no entries")
+	})
+	t.Run("MissingFolder", func(t *testing.T) {
+		_, err := writeEmptyXmp(filepath.Join(t.TempDir(), "missing"))
+		assert.Error(t, err)
+	})
+}
+
+// TestSplitCmds verifies that the candidates running the named program are separated from the others.
+func TestSplitCmds(t *testing.T) {
 	cmds := NewConvertCmds()
+	cmds = append(cmds, NewConvertCmd(exec.Command("/usr/bin/darktable-cli", "in.dng", "out.jpg")))
+	cmds = append(cmds, NewConvertCmd(exec.Command("/usr/bin/exiftool", "-b", "-JpgFromRaw", "in.dng")))
 	cmds = append(cmds, NewConvertCmd(exec.Command("/usr/bin/magick", "in.tif", "out.jpg")))
-	cmds = append(cmds, NewConvertCmd(exec.Command("/usr/bin/exiftool", "-b", "-PhotoshopThumbnail", "in.tif")))
-	t.Run("Removed", func(t *testing.T) {
-		result := withoutCmd(cmds, "/usr/local/bin/exiftool")
-		require.Len(t, result, 1)
-		assert.Equal(t, "magick", filepath.Base(result[0].Cmd.Path))
+	cmds = append(cmds, NewConvertCmd(exec.Command("/usr/bin/exiftool", "-b", "-PreviewImage", "in.dng")))
+	t.Run("Split", func(t *testing.T) {
+		matching, other := splitCmds(cmds, "/usr/local/bin/exiftool")
+		require.Len(t, matching, 2)
+		assert.Contains(t, matching[0].String(), "-JpgFromRaw")
+		assert.Contains(t, matching[1].String(), "-PreviewImage")
+		require.Len(t, other, 2)
+		assert.Equal(t, "darktable-cli", filepath.Base(other[0].Cmd.Path))
+		assert.Equal(t, "magick", filepath.Base(other[1].Cmd.Path))
 	})
 	t.Run("NoBin", func(t *testing.T) {
-		assert.Len(t, withoutCmd(cmds, ""), 2)
+		matching, other := splitCmds(cmds, "")
+		assert.Empty(t, matching)
+		assert.Len(t, other, 4)
 	})
 }
 
@@ -574,18 +1068,46 @@ func TestConvert_TempPreviewVerdicts(t *testing.T) {
 		require.NoError(t, os.WriteFile(fileName, buf.Bytes(), 0o600)) //nolint:gosec // test file in a temporary directory
 		mediaFile, err := NewMediaFile(fileName)
 		require.NoError(t, err)
-		preview, cleanup, err := converter.TempPreview(mediaFile)
+		preview, cleanup, err := singlePreview(t, converter, mediaFile)
 		require.NoError(t, err)
 		t.Cleanup(cleanup)
 		rendition, err := model.File(preview, 0)
 		require.NoError(t, err)
 		assert.True(t, rendition.IsUnsafe())
 	})
+	t.Run("RawEmbeddedPreview", func(t *testing.T) {
+		// The embedded preview of a RAW file is classified as well as the developed image.
+		if !conf.RawEnabled() || conf.DisableExifTool() {
+			t.Skip("RAW conversion and ExifTool must be enabled")
+		}
+
+		fileName := filepath.Join(t.TempDir(), "embedded.dng")
+		require.NoError(t, fs.Copy(filepath.Join(conf.SamplesPath(), "canon_eos_6d.dng"), fileName, false))
+		unsafeName, err := filepath.Abs(filepath.Join("..", "ai", "nsfw", "testdata", "hentai_2.jpg"))
+		require.NoError(t, err)
+		// #nosec G204 -- test command with fixed arguments.
+		cmd := exec.Command(conf.ExifToolBin(), "-q", "-overwrite_original", "-PreviewImage<="+unsafeName, fileName)
+		out, err := cmd.CombinedOutput()
+		require.NoError(t, err, string(out))
+		mediaFile, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+
+		previews, cleanup, err := converter.TempPreviews(mediaFile)
+		require.NoError(t, err)
+		t.Cleanup(cleanup)
+		require.Len(t, previews, 2)
+		embedded, err := model.File(previews[0], 0)
+		require.NoError(t, err)
+		developed, err := model.File(previews[1], 0)
+		require.NoError(t, err)
+		assert.True(t, embedded.IsUnsafe())
+		assert.False(t, developed.IsUnsafe())
+	})
 	for name, unsafe := range map[string]bool{"hentai_2.jpg": true, "cat_brown.jpg": false, "beach_sand.jpg": false} {
 		t.Run(name, func(t *testing.T) {
 			mediaFile, err := NewMediaFile(filepath.Join("..", "ai", "nsfw", "testdata", name))
 			require.NoError(t, err)
-			preview, cleanup, err := converter.TempPreview(mediaFile)
+			preview, cleanup, err := singlePreview(t, converter, mediaFile)
 			require.NoError(t, err)
 			t.Cleanup(cleanup)
 			original, err := model.File(mediaFile.FileName(), 0)
