@@ -81,7 +81,9 @@ Other image and video formats do not use this normalization.
 
 ImageMagick is a fallback converter and is not run for a file whose path contains `%` or whose
 base name contains one of `*?[]{}`, since it reads such names as patterns. Other converters still
-apply where they support the format; an animated WebP with such a name gets no video.
+apply where they support the format; an animated WebP with such a name gets no video. It is also
+not run for a file whose content starts with markup or is gzip- or bzip2-compressed, and never for
+SVG, which is rendered with rsvg-convert only.
 
 ### Operational Notes
 
