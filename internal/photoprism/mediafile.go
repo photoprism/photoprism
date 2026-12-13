@@ -1715,7 +1715,8 @@ func nonNegativeUint64(v int64) uint64 {
 	return uint64(v)
 }
 
-// ExceedsResolution checks if an image in a natively supported format exceeds the configured resolution limit in megapixels.
+// ExceedsResolution checks if an image exceeds the configured resolution limit in megapixels, as read from its
+// header (see Megapixels); it returns 0 without an error for other media, such as RAW files and videos.
 func (m *MediaFile) ExceedsResolution(limit int) (resolution int, err error) {
 	switch {
 	case limit <= 0:
