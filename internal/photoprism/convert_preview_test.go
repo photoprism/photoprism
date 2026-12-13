@@ -108,6 +108,20 @@ func TestConvert_TempPreviews(t *testing.T) {
 		assert.NoDirExists(t, filepath.Dir(preview))
 		assert.Equal(t, before, tempPreviewDirs(t, conf))
 	})
+	t.Run("AbovePixelBudget", func(t *testing.T) {
+		// An image whose header declares more pixels than the budget is not rendered by any converter.
+		before := tempPreviewDirs(t, conf)
+		mediaFile, err := NewMediaFile(writeTiff12Bit(t, t.TempDir(), 25000, 25000))
+		require.NoError(t, err)
+		maxPixels := fs.MaxImagePixels
+		fs.MaxImagePixels = 600000000
+		t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
+		fileNames, cleanup, err := converter.tempPreviews(mediaFile, nil)
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.Empty(t, fileNames)
+		assert.Nil(t, cleanup)
+		assert.Equal(t, before, tempPreviewDirs(t, conf))
+	})
 	t.Run("NoGoDecode", func(t *testing.T) {
 		// The budget admits the 5 MiB libvips needs but not the 12 MiB of a Go decode.
 		maxBytes := fs.MaxDecodeBytes

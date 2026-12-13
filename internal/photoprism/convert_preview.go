@@ -79,6 +79,12 @@ func (w *Convert) tempPreviews(f *MediaFile, budget *ConvertBudget) (fileNames [
 	}
 	logName := clean.Log(filepath.Base(f.FileName()))
 
+	// An image that indexing refuses for its declared geometry is not rendered by the converters either.
+	if err = f.CheckPixelBudget(); err != nil {
+		log.Infof("convert: %s", clean.Error(err))
+		return nil, nil, err
+	}
+
 	tempDir, err := os.MkdirTemp(w.conf.TempPath(), "nsfw-preview-")
 	if err != nil {
 		return nil, nil, fmt.Errorf("convert: failed to create preview directory for %s", logName)

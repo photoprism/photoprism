@@ -46,18 +46,26 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 
 	var imageName string
 
-	// Replace existing sidecar if "force" is true.
-	if mediaFile := findPreviewImage(f.FileName(), w.conf.SidecarPath(), w.conf.OriginalsPath(), false, fs.ImagePng, fs.ImageJpeg); mediaFile != nil {
-		if force && mediaFile.InSidecar() {
-			if removeErr := mediaFile.Remove(); removeErr != nil {
-				return mediaFile, fmt.Errorf("convert: failed removing %s (%s)", clean.Log(mediaFile.RootRelName()), removeErr)
-			}
+	// An existing preview is returned unless "force" is true and it is a sidecar that can be replaced.
+	preview := findPreviewImage(f.FileName(), w.conf.SidecarPath(), w.conf.OriginalsPath(), false, fs.ImagePng, fs.ImageJpeg)
 
-			log.Infof("convert: replacing %s", clean.Log(mediaFile.RootRelName()))
-			imageName = mediaFile.FileName()
-		} else {
-			return mediaFile, nil
+	if preview != nil && (!force || !preview.InSidecar()) {
+		return preview, nil
+	}
+
+	// Refuse an image whose header declares more pixels than any decoder or converter may read.
+	if err = f.CheckPixelBudget(); err != nil {
+		log.Infof("convert: %s", clean.Error(err))
+		return nil, err
+	}
+
+	if preview != nil {
+		if removeErr := preview.Remove(); removeErr != nil {
+			return preview, fmt.Errorf("convert: failed removing %s (%s)", clean.Log(preview.RootRelName()), removeErr)
 		}
+
+		log.Infof("convert: replacing %s", clean.Log(preview.RootRelName()))
+		imageName = preview.FileName()
 	} else {
 		switch {
 		case f.IsVector():
@@ -102,14 +110,14 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 		}
 
 		// Check result.
-		if err == nil {
+		switch {
+		case err == nil:
 			log.Infof("convert: %s created in %s (%s)", clean.Log(filepath.Base(imageName)), time.Since(start), f.FileType())
 			return NewMediaFile(imageName)
-		} else if !f.IsTiff() && !f.IsWebp() && !f.IsHeic() && !f.IsAvif() && !f.IsJpegXL() {
-			// See https://github.com/photoprism/photoprism/issues/1612
-			// for TIFF file format compatibility. HEIC/HEIF, AVIF, and JPEG XL keep
-			// the external conversion fallback until we can rely on native libvips
-			// support in every supported runtime.
+		case errors.Is(err, fs.ErrImageTooLarge):
+			log.Infof("convert: %s", clean.Error(err))
+			return nil, err
+		case !convertFallback(f, err):
 			return nil, disk.AsInsufficientStorage(err)
 		}
 	}
@@ -288,6 +296,18 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 	}
 
 	return result, nil
+}
+
+// convertFallback reports whether external converters may create the preview after libvips failed with err.
+// TIFF, WebP, HEIC/HEIF, AVIF and JPEG XL keep the fallback, since libvips support varies between runtimes,
+// unless libvips refused the image as too large, which is final.
+func convertFallback(f *MediaFile, err error) bool {
+	switch {
+	case errors.Is(err, fs.ErrImageTooLarge):
+		return false
+	default:
+		return f.IsTiff() || f.IsWebp() || f.IsHeic() || f.IsAvif() || f.IsJpegXL()
+	}
 }
 
 // writeEquirectangularProjection tags the specified file as an equirectangular 360° image using

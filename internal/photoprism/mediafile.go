@@ -1668,11 +1668,8 @@ func (m *MediaFile) Megapixels() (resolution int) {
 
 	if cfg, err := m.DecodeConfig(); err == nil {
 		resolution = int(math.Round(float64(cfg.Width*cfg.Height) / 1000000))
-	} else if m.FileType() == fs.ImageBmp {
-		// BMP headers the MIME detector does not identify are read from their header fields.
-		if bmpCfg, _, bmpErr := fs.DecodeImageConfigFile(m.FileName()); bmpErr == nil {
-			resolution = int(math.Round(float64(bmpCfg.Width) * float64(bmpCfg.Height) / 1000000))
-		}
+	} else if headerCfg, headerErr := m.headerConfig(); headerErr == nil {
+		resolution = int(math.Round(float64(headerCfg.Width) * float64(headerCfg.Height) / 1000000))
 	}
 
 	if resolution <= 0 {

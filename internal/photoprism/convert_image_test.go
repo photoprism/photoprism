@@ -1,6 +1,7 @@
 package photoprism
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -1606,5 +1607,121 @@ func TestConvert_JpegConvertCmds_VideoOffsets(t *testing.T) {
 		require.NotNil(t, img)
 		t.Cleanup(func() { _ = os.Remove(img.FileName()) })
 		assert.True(t, fs.FileExistsNotEmpty(img.FileName()))
+	})
+}
+
+// TestConvert_ToImage_SizeRefusal verifies that a size refusal by libvips is final, so no external
+// converter creates a preview instead.
+func TestConvert_ToImage_SizeRefusal(t *testing.T) {
+	cnf := config.TestConfig()
+	convert := NewConvert(cnf)
+
+	// The converters that would otherwise create the preview must be available.
+	if !cnf.ImageMagickEnabled() || !cnf.HeifConvertEnabled() {
+		t.Skip("requires ImageMagick and heif-dec")
+	}
+
+	maxPixels := fs.MaxImagePixels
+	t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
+
+	for _, name := range []string{"layered-16bit-small.tif", "purple.tiff", "iphone_7.heic", "fox.profile0.8bpc.yuv420.avif"} {
+		t.Run(name, func(t *testing.T) {
+			srcName := filepath.Join(t.TempDir(), name)
+			require.NoError(t, fs.Copy(filepath.Join(cnf.SamplesPath(), name), srcName, false))
+
+			mediaFile, err := NewMediaFile(srcName)
+			require.NoError(t, err)
+
+			fs.MaxImagePixels = 100
+			imageFile, err := convert.ToImage(mediaFile, false)
+			fs.MaxImagePixels = maxPixels
+
+			assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+			assert.Nil(t, imageFile)
+
+			previewName, _ := fs.FileName(srcName, cnf.SidecarPath(), cnf.OriginalsPath(), fs.ExtJpeg)
+			assert.NoFileExists(t, previewName)
+		})
+	}
+	t.Run("UnsupportedTiffHeader", func(t *testing.T) {
+		mediaFile, err := NewMediaFile(writeTiff12Bit(t, t.TempDir(), 25000, 25000))
+		require.NoError(t, err)
+
+		fs.MaxImagePixels = 600000000
+		imageFile, err := convert.ToImage(mediaFile, false)
+		fs.MaxImagePixels = maxPixels
+
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.Nil(t, imageFile)
+
+		previewName, _ := fs.FileName(mediaFile.FileName(), cnf.SidecarPath(), cnf.OriginalsPath(), fs.ExtJpeg)
+		assert.NoFileExists(t, previewName)
+	})
+	t.Run("ExistingPreview", func(t *testing.T) {
+		dir := filepath.Join(cnf.OriginalsPath(), "size-refusal")
+		require.NoError(t, os.MkdirAll(dir, fs.ModeDir))
+		t.Cleanup(func() { _ = os.RemoveAll(dir) })
+
+		mediaFile, err := NewMediaFile(writeTiff12Bit(t, dir, 25000, 25000))
+		require.NoError(t, err)
+
+		previewName, _ := fs.FileName(mediaFile.FileName(), cnf.SidecarPath(), cnf.OriginalsPath(), fs.ExtJpeg)
+		require.True(t, strings.HasPrefix(previewName, cnf.SidecarPath()))
+		require.NoError(t, fs.Copy("testdata/flash.jpg", previewName, false))
+		t.Cleanup(func() { _ = os.Remove(previewName) })
+
+		fs.MaxImagePixels = 600000000
+		t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
+
+		// Without force, the existing preview is returned.
+		imageFile, err := convert.ToImage(mediaFile, false)
+		require.NoError(t, err)
+		assert.Equal(t, previewName, imageFile.FileName())
+
+		// With force, the refusal keeps the existing preview.
+		imageFile, err = convert.ToImage(mediaFile, true)
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.Nil(t, imageFile)
+		assert.FileExists(t, previewName)
+	})
+	t.Run("WithinBudget", func(t *testing.T) {
+		srcName := filepath.Join(t.TempDir(), "purple.tiff")
+		require.NoError(t, fs.Copy(filepath.Join(cnf.SamplesPath(), "purple.tiff"), srcName, false))
+
+		mediaFile, err := NewMediaFile(srcName)
+		require.NoError(t, err)
+
+		imageFile, err := convert.ToImage(mediaFile, false)
+		require.NoError(t, err)
+		assert.FileExists(t, imageFile.FileName())
+		_ = imageFile.Remove()
+	})
+}
+
+func TestConvertFallback(t *testing.T) {
+	samplesPath := config.TestConfig().SamplesPath()
+	failed := errors.New("vips: unable to load")
+	tooLarge := fmt.Errorf("%w in image", fs.ErrImageTooLarge)
+
+	t.Run("Fallback", func(t *testing.T) {
+		for _, name := range []string{"purple.tiff", "iphone_7.heic", "fox.profile0.8bpc.yuv420.avif", "dice.jxl"} {
+			f, err := NewMediaFile(filepath.Join(samplesPath, name))
+			require.NoError(t, err)
+			assert.True(t, convertFallback(f, failed), name)
+			assert.False(t, convertFallback(f, tooLarge), name)
+		}
+	})
+	t.Run("Webp", func(t *testing.T) {
+		f, err := NewMediaFile(fs.Abs("./testdata/windows95.webp"))
+		require.NoError(t, err)
+		assert.True(t, convertFallback(f, failed))
+		assert.False(t, convertFallback(f, tooLarge))
+	})
+	t.Run("NoFallback", func(t *testing.T) {
+		for _, name := range []string{"example.bmp", "example.gif"} {
+			f, err := NewMediaFile(filepath.Join(samplesPath, name))
+			require.NoError(t, err)
+			assert.False(t, convertFallback(f, failed), name)
+		}
 	})
 }
