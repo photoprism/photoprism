@@ -1127,3 +1127,58 @@ func TestUploadUserFiles_Multipart_AboveMemoryThreshold(t *testing.T) {
 	assert.Equal(t, 1, spy.seen)
 	assert.Zero(t, countTempFiles(t, tempDir))
 }
+
+func TestUploadUserFiles_Multipart_ZipUnsafeAndNestedEntries(t *testing.T) {
+	app, router, conf := NewApiTest()
+	conf.Options().UploadArchives = true
+	conf.Options().UploadAllow = "jpg,zip"
+	conf.Options().UploadNSFW = true
+	UploadUserFiles(router)
+	token := AuthenticateAdmin(app, router)
+
+	adminUid := entity.Admin.UserUID
+	defer removeUploadDirsForToken(t, filepath.Join(conf.UserStoragePath(adminUid), "upload"), "zipunsafe")
+
+	data, err := os.ReadFile(filepath.Clean("../../pkg/fs/testdata/directory/example.jpg"))
+	require.NoError(t, err)
+
+	inner := buildZipWithDirsAndFiles(nil, map[string][]byte{"inner.jpg": data})
+
+	var zbuf bytes.Buffer
+	zw := zip.NewWriter(&zbuf)
+	for _, e := range []struct {
+		name string
+		data []byte
+	}{{"a.jpg", data}, {"/abs.jpg", data}, {"inner.zip", inner}, {"album.zip/", nil}, {"album.zip/c.jpg", data}, {"b.jpg", data}} {
+		f, createErr := zw.Create(e.name)
+		require.NoError(t, createErr)
+		_, writeErr := f.Write(e.data)
+		require.NoError(t, writeErr)
+	}
+	require.NoError(t, zw.Close())
+
+	body, ctype, err := buildMultipart(map[string][]byte{"outer.zip": zbuf.Bytes()})
+	require.NoError(t, err)
+
+	hook := captureLog(t)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/users/"+adminUid+"/upload/zipunsafe", body)
+	req.Header.Set("Content-Type", ctype)
+	header.SetAuthorization(req, token)
+	w := httptest.NewRecorder()
+	app.ServeHTTP(w, req)
+	assert.Equal(t, http.StatusOK, w.Code)
+
+	var names []string
+	for _, f := range findUploadedFilesForToken(t, filepath.Join(conf.UserStoragePath(adminUid), "upload"), "zipunsafe") {
+		names = append(names, filepath.Base(f))
+	}
+	assert.ElementsMatch(t, []string{"a.jpg", "b.jpg", "c.jpg"}, names)
+
+	var messages []string
+	for _, entry := range hook.AllEntries() {
+		messages = append(messages, entry.Message)
+	}
+	assert.Contains(t, messages, "upload: rejected unzipped file inner.zip because archives in archives are not extracted")
+	assert.NotContains(t, messages, "upload: rejected unzipped file album.zip because archives in archives are not extracted")
+	assert.Contains(t, messages, "upload: could not extract 1 entries from outer.zip due to upload restrictions (/abs.jpg)")
+}

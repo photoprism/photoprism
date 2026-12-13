@@ -143,8 +143,12 @@ func Unzip(zipName, dir string, fileSizeLimit, totalSizeLimit int64, filters ...
 			return files, skipped, zipEntryLimitError(entryLimit)
 		}
 
-		// Skip directories like __OSX and potentially malicious file names containing "..".
+		// Skip directories like __MACOSX, names containing "..", and names that do not join safely, e.g. absolute ones.
 		skipEntry := strings.HasPrefix(zipFile.Name, "__") || strings.Contains(zipFile.Name, "..") || HasReservedComponent(zipFile.Name) || zipFile.Mode()&os.ModeSymlink != 0
+
+		if _, joinErr := SafeJoin(dir, zipFile.Name); joinErr != nil {
+			skipEntry = true
+		}
 
 		for _, filter := range filters {
 			if filter != nil && !filter(zipFile.Name, zipFile.FileInfo().IsDir()) {

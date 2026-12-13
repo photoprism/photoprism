@@ -247,6 +247,9 @@ func UploadUserFiles(router *gin.RouterGroup) {
 					} else if fs.FileNameHidden(baseName) {
 						logWarn("upload", os.Remove(destName))
 						log.Errorf("upload: rejected unzipped file %s because it is hidden", clean.Log(baseName))
+					} else if fs.ArchiveExt(baseName) != "" && fs.FileExists(destName) {
+						logWarn("upload", os.Remove(destName))
+						log.Errorf("upload: rejected unzipped file %s because archives in archives are not extracted", clean.Log(baseName))
 					} else if fileType == fs.TypeUnknown {
 						logWarn("upload", os.Remove(destName))
 						log.Errorf("upload: rejected unzipped file %s because it has an unsupported file extension", clean.Log(baseName))
