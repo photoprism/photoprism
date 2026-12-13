@@ -250,7 +250,7 @@ func TestShareFeatureSwitch_CreateSession(t *testing.T) {
 		installAuthBudget(t, 10)
 		alice := entity.UserFixtures.Pointer("alice")
 		withoutUserShare(t, alice, shareFixture.ShareUID)
-		authToken := AuthenticateUser(app, router, "alice", "Alice123!")
+		authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		deleteSessionOnCleanup(t, authToken)
 		GetSession(router)
 		setSharing(t, false)

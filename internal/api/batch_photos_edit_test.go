@@ -1146,7 +1146,7 @@ func TestBatchPhotosEdit_AlbumCreator(t *testing.T) {
 	BatchPhotosEdit(router)
 
 	const photoUID = "ps6sg6be2lvl0yh7"
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 	admin := entity.FindUserByName(entity.AdminUserName)
 	require.NotNil(t, admin)
 	require.True(t, rnd.IsUID(admin.UserUID, entity.UserUID))

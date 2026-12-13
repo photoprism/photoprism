@@ -250,7 +250,7 @@ func TestSaveConfigOptions(t *testing.T) {
 
 		prepareConfigOptionsSuccessTest(t, conf)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		tempCfg := t.TempDir()
 		conf.Options().ConfigPath = tempCfg

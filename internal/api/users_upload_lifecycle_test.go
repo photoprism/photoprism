@@ -548,7 +548,7 @@ func TestUploadUserFilesDiscardsUnscreenedFiles(t *testing.T) {
 			conf.Options().UploadAllow = "jpg,zip"
 			conf.Options().UploadArchives = true
 			UploadUserFiles(router)
-			authToken := AuthenticateAdmin(app, router)
+			authToken := AuthenticateAdmin(t, app, router)
 			stubNSFW(t, []nsfw.Result{nsfw.NewResult(0.99, nsfw.DefaultThreshold)}, nil)
 			token := "unscreened" + strings.ToLower(tc.name)
 			base := filepath.Join(conf.UserStoragePath(entity.Admin.UserUID), fs.UploadDir)

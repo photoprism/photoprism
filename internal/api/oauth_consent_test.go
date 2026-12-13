@@ -63,7 +63,7 @@ func TestOAuthConsentRequest_HeaderToken(t *testing.T) {
 		assert.Len(t, refusals(), 3)
 	})
 	t.Run("ValidSession", func(t *testing.T) {
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 		hook.Reset()
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/oauth/consent", body, authToken)
 		assert.Equal(t, http.StatusNotFound, r.Code)

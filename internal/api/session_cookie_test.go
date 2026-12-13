@@ -329,7 +329,7 @@ func TestDeleteSession_SessionCookie(t *testing.T) {
 		setTestSessionCookie(t, conf, true)
 
 		DeleteSession(router)
-		authToken := AuthenticateUser(app, router, "alice", "Alice123!")
+		authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
 		req := sessionCookieRequest("/api/v1/session", authToken)
 		req.Method = http.MethodDelete
@@ -351,7 +351,7 @@ func TestDeleteSession_SessionCookie(t *testing.T) {
 
 		DeleteSession(router)
 		allowSessionManagement(t)
-		adminToken := AuthenticateAdmin(app, router)
+		adminToken := AuthenticateAdmin(t, app, router)
 		userToken := gjson.Get(PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", form.AsJson(form.Login{Username: "alice", Password: "Alice123!"})).Body.String(), "access_token").String()
 
 		userSess, err := entity.FindSession(rnd.SessionID(userToken))
@@ -374,7 +374,7 @@ func TestDeleteSession_SessionCookie(t *testing.T) {
 		setTestSessionCookie(t, conf, true)
 
 		DeleteSession(router)
-		authToken := AuthenticateUser(app, router, "alice", "Alice123!")
+		authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		otherToken := gjson.Get(PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", form.AsJson(form.Login{Username: "alice", Password: "Alice123!"})).Body.String(), "access_token").String()
 		t.Cleanup(func() {
 			if other, err := entity.FindSession(rnd.SessionID(otherToken)); err == nil {
@@ -396,7 +396,7 @@ func TestDeleteSession_SessionCookie(t *testing.T) {
 		setTestSessionCookie(t, conf, false)
 
 		DeleteSession(router)
-		authToken := AuthenticateUser(app, router, "alice", "Alice123!")
+		authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
 		r := AuthenticatedRequest(app, http.MethodDelete, "/api/v1/session", authToken)
 		require.Equal(t, http.StatusOK, r.Code)

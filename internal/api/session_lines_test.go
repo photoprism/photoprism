@@ -60,7 +60,7 @@ func TestSessionLines(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 		DeleteSession(router)
 
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		lines := captureSessionLines(t)
 
 		r := AuthenticatedRequest(app, http.MethodDelete, "/api/v1/session", sessId)
@@ -124,7 +124,7 @@ func TestSessionLines(t *testing.T) {
 		app, router, conf := NewApiTest()
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		OAuthToken(router)
 		lines := captureSessionLines(t)
 
@@ -148,7 +148,7 @@ func TestSessionLines(t *testing.T) {
 		app, router, conf := NewApiTest()
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		OAuthToken(router)
 		lines := captureSessionLines(t)
 
@@ -174,7 +174,7 @@ func TestSessionLines(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUserPassword(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		lines := captureSessionLines(t)
 
 		body, err := json.Marshal(form.ChangePassword{OldPassword: "wrong-password-value", NewPassword: "aliceinwonderland"})
@@ -189,7 +189,7 @@ func TestSessionLines(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		CreateUserPasscode(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		lines := captureSessionLines(t)
 
 		body, err := json.Marshal(form.Passcode{Type: "totp", Password: "wrong-password-value"}) //nolint:gosec // test form

@@ -1080,7 +1080,7 @@ func TestUploadUserFiles_Multipart_AboveMemoryThreshold(t *testing.T) {
 	conf.Options().UploadAllow = "jpg"
 	conf.Options().UploadNSFW = true
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 	uploadBase := filepath.Join(conf.UserStoragePath(adminUid), "upload")

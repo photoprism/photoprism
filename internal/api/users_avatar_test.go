@@ -106,7 +106,7 @@ func TestUploadUserAvatar(t *testing.T) {
 
 		reqUrl := fmt.Sprintf("/api/v1/users/%s/avatar", adminUid)
 		UploadUserAvatar(router)
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		// A JPEG followed by padding, so the part exceeds the in-memory threshold of the parser.
 		large := append(NewTestJpeg(t, 160, 160), bytes.Repeat([]byte("A"), 16<<20)...)

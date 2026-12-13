@@ -432,7 +432,7 @@ func TestUploadUserFilesScreensRawPreviews(t *testing.T) {
 	conf.Options().UploadAllow = ""
 	conf.Options().UploadNSFW = false
 	UploadUserFiles(router)
-	authToken := AuthenticateAdmin(app, router)
+	authToken := AuthenticateAdmin(t, app, router)
 
 	// Darktable is replaced by a program that records its arguments and writes a JPEG.
 	argsLog := filepath.Join(t.TempDir(), "args.log")
