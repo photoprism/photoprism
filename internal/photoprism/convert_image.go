@@ -159,6 +159,20 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 	// single file can occupy does not grow with the number of candidates.
 	budget := NewConvertBudget(w.conf.ConvertTimeout())
 
+	// Temporary files of the converters, which a stopped converter leaves behind, are removed with this folder.
+	tempDir, tempErr := os.MkdirTemp(w.conf.TempPath(), "convert-")
+
+	if tempErr != nil {
+		log.Debugf("convert: %s (create temporary folder)", clean.Error(tempErr))
+		tempDir = ""
+	} else {
+		defer func() {
+			if removeErr := os.RemoveAll(tempDir); removeErr != nil {
+				log.Debugf("convert: %s (remove temporary folder)", clean.Error(removeErr))
+			}
+		}()
+	}
+
 	// Try compatible converters.
 	for i, c := range cmds {
 		// Fetch command output.
@@ -168,10 +182,7 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 		cmd := c.Cmd
 		cmd.Stdout = &out
 		cmd.Stderr = &stderr
-		cmd.Env = append(cmd.Env, []string{
-			fmt.Sprintf("HOME=%s", w.conf.CmdCachePath()),
-			fmt.Sprintf("LD_LIBRARY_PATH=%s", w.conf.CmdLibPath()),
-		}...)
+		cmd.Env = append(cmd.Env, w.cmdEnv(tempDir)...)
 
 		// Further candidates, e.g. a second ExifTool extraction, are logged at debug level.
 		if i == 0 {

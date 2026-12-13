@@ -205,7 +205,7 @@ func (w *Convert) tempPreviews(f *MediaFile, budget *ConvertBudget) (fileNames [
 		if len(g.cmds) == 0 {
 			continue
 		}
-		rendered, limited := previewFromCmds(g.cmds, previewName, g.name, logName, budget, w.cmdEnv())
+		rendered, limited := previewFromCmds(g.cmds, previewName, g.name, logName, budget, w.cmdEnv(tempDir))
 		refused = refused || limited
 		switch {
 		case rendered:
@@ -292,12 +292,19 @@ func splitCmds(cmds ConvertCmds, bin string) (matching, other ConvertCmds) {
 	return matching, other
 }
 
-// cmdEnv returns the environment variables for running conversion commands.
-func (w *Convert) cmdEnv() []string {
-	return []string{
+// cmdEnv returns the environment variables for running conversion commands, with tempDir as the folder for
+// the temporary files of ImageMagick and its delegates, if not empty, so that they are removed with it.
+func (w *Convert) cmdEnv(tempDir string) []string {
+	env := []string{
 		fmt.Sprintf("HOME=%s", w.conf.CmdCachePath()),
 		fmt.Sprintf("LD_LIBRARY_PATH=%s", w.conf.CmdLibPath()),
 	}
+
+	if tempDir != "" {
+		env = append(env, fmt.Sprintf("MAGICK_TEMPORARY_PATH=%s", tempDir), fmt.Sprintf("TMPDIR=%s", tempDir))
+	}
+
+	return env
 }
 
 // previewFromCmds runs the candidates within the budget until one writes a JPEG to previewName, either

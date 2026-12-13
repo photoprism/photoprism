@@ -1299,10 +1299,17 @@ func TestSplitCmds(t *testing.T) {
 func TestConvert_CmdEnv(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		conf := config.NewMinimalTestConfig(t.TempDir())
-		env := NewConvert(conf).cmdEnv()
+		env := NewConvert(conf).cmdEnv("")
 		require.Len(t, env, 2)
 		assert.Equal(t, "HOME="+conf.CmdCachePath(), env[0])
 		assert.Equal(t, "LD_LIBRARY_PATH="+conf.CmdLibPath(), env[1])
+	})
+	t.Run("TempDir", func(t *testing.T) {
+		conf := config.NewMinimalTestConfig(t.TempDir())
+		env := NewConvert(conf).cmdEnv("/tmp/convert-123")
+		require.Len(t, env, 4)
+		assert.Equal(t, "MAGICK_TEMPORARY_PATH=/tmp/convert-123", env[2])
+		assert.Equal(t, "TMPDIR=/tmp/convert-123", env[3])
 	})
 }
 
