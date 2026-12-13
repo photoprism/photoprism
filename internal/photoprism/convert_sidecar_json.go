@@ -16,6 +16,11 @@ import (
 
 // ToJson uses exiftool to export metadata to a json file, or returns the name of a valid cached export.
 func (w *Convert) ToJson(f *MediaFile, force bool) (jsonName string, err error) {
+	return w.toJson(f, nil)
+}
+
+// toJson works like ToJson, but runs ExifTool within the given budget instead of the conversion timeout if it is not nil.
+func (w *Convert) toJson(f *MediaFile, budget *ConvertBudget) (jsonName string, err error) {
 	if f == nil {
 		return "", fmt.Errorf("exiftool: no media file provided for processing - you may have found a bug")
 	}
@@ -60,14 +65,18 @@ func (w *Convert) ToJson(f *MediaFile, force bool) (jsonName string, err error) 
 	log.Trace(clean.Cmd(cmd))
 
 	// Run convert command.
-	err = proc.Run(cmd, w.conf.ConvertTimeout())
+	if budget != nil {
+		err = budget.Run(cmd, func() string { return string(stderr.data) })
+	} else {
+		err = proc.Run(cmd, w.conf.ConvertTimeout())
+	}
 
 	if out.exceeded {
 		err = meta.ErrJSONFileTooLarge
 	}
 
 	if err != nil {
-		if s := string(stderr.data); s != "" {
+		if s := string(stderr.data); s != "" && budget == nil {
 			if stderr.exceeded {
 				s += " [truncated]"
 			}

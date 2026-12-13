@@ -9,6 +9,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/photoprism/photoprism/internal/ffmpeg"
+	"github.com/photoprism/photoprism/internal/ffmpeg/encode"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -127,6 +129,15 @@ func (w *Convert) tempPreviews(f *MediaFile, budget *ConvertBudget) (fileNames [
 		}
 	}
 
+	// The preview of a video is taken at an offset that depends on the duration in the ExifTool JSON, which indexing
+	// reads too, so it is created first and stays cached for the import. It gets half of the budget, so that the
+	// previews can still be rendered if it does not finish.
+	if f.IsVideo() || fs.IsAnimatedImage(f.FileName()) {
+		if jsonErr := f.createExifToolJson(w, budget.Half()); jsonErr != nil {
+			log.Debugf("convert: %s", clean.Error(jsonErr))
+		}
+	}
+
 	previewName := filepath.Join(tempDir, "preview.jpg")
 	cmds, useMutex, err := w.JpegConvertCmds(f, previewName, xmpName)
 	if err != nil {
@@ -174,6 +185,15 @@ func (w *Convert) tempPreviews(f *MediaFile, budget *ConvertBudget) (fileNames [
 		}
 	}
 
+	// Without the duration from its ExifTool JSON, a video is also screened at each other offset its preview may be
+	// taken from.
+	if f.IsVideo() && f.Duration() <= 0 && !w.conf.DisableExifTool() && w.conf.FFmpegEnabled() && w.FFmpegAllowed(f) {
+		for i, d := range previewOffsetDurations {
+			cmd := NewConvertCmd(ffmpeg.ExtractJpegImageCmd(f.FileName(), previewName, encode.NewPreviewImageOptions(w.conf.FFmpegBin(), d)))
+			groups = append(groups, group{ConvertCmds{cmd}, filepath.Join(tempDir, fmt.Sprintf("offset-%d.jpg", i+1))})
+		}
+	}
+
 	missed, refused := false, false
 	for _, g := range groups {
 		if len(g.cmds) == 0 {
@@ -207,6 +227,9 @@ func (w *Convert) tempPreviews(f *MediaFile, budget *ConvertBudget) (fileNames [
 	owned = true
 	return fileNames, removeDir, err
 }
+
+// previewOffsetDurations are durations for which encode.NewPreviewImageOptions returns each nonzero preview offset.
+var previewOffsetDurations = []time.Duration{2 * time.Minute, 5 * time.Minute, 30 * time.Minute, 2 * time.Hour}
 
 // emptyXmp is an XMP sidecar with an empty Darktable history, which develops a file without edits.
 const emptyXmp = `<?xml version="1.0" encoding="UTF-8"?>

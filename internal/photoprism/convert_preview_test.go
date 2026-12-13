@@ -20,6 +20,7 @@ import (
 	"github.com/photoprism/photoprism/internal/ai/nsfw"
 	"github.com/photoprism/photoprism/internal/ai/onnx"
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/ffmpeg/encode"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/proc"
 )
@@ -658,6 +659,10 @@ esac`)
 		mediaFile, err := NewMediaFile(filepath.Join(conf.SamplesPath(), "earth.mov"))
 		require.NoError(t, err)
 
+		if jsonName, jsonErr := mediaFile.ExifToolJsonName(); jsonErr == nil && !fs.FileExists(jsonName) {
+			t.Cleanup(func() { _ = os.Remove(jsonName) })
+		}
+
 		start := time.Now()
 		preview, cleanup, err := singlePreview(t, converter, mediaFile)
 		require.NoError(t, err)
@@ -667,6 +672,213 @@ esac`)
 		assert.FileExists(t, preview)
 		cleanup()
 		assert.NoDirExists(t, filepath.Dir(preview))
+	})
+	t.Run("VideoPreviewOffset", func(t *testing.T) {
+		// A video is screened on the frame its preview is taken from at indexing, which depends on its duration.
+		if !conf.FFmpegEnabled() || conf.DisableExifTool() {
+			t.Skip("FFmpeg and ExifTool must be enabled")
+		}
+
+		fileName := filepath.Join(t.TempDir(), "long.mp4")
+		// #nosec G204 -- arguments are the configured FFmpeg binary, fixed values, and a test file path.
+		require.NoError(t, exec.Command(conf.FFmpegBin(), "-loglevel", "error", "-f", "lavfi", "-i", "color=c=blue:s=32x32:r=1:d=70",
+			"-c:v", "libx264", "-pix_fmt", "yuv420p", fileName).Run())
+
+		argsLog := filepath.Join(t.TempDir(), "args.log")
+		origBin := conf.Options().FFmpegBin
+		conf.Options().FFmpegBin = writeScript(t, "ffmpeg", "echo \"$@\" >> '"+argsLog+"'; exec '"+conf.FFmpegBin()+"' \"$@\"")
+		t.Cleanup(func() { conf.Options().FFmpegBin = origBin })
+
+		mediaFile, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		jsonName, err := mediaFile.ExifToolJsonName()
+		require.NoError(t, err)
+		_ = os.Remove(jsonName)
+		require.NoFileExists(t, jsonName)
+		t.Cleanup(func() { _ = os.Remove(jsonName) })
+
+		preview, cleanup, err := singlePreview(t, NewConvert(conf), mediaFile)
+		require.NoError(t, err)
+		require.NotNil(t, cleanup)
+		assert.FileExists(t, preview)
+		cleanup()
+		require.FileExists(t, jsonName, "the import reuses the cached ExifTool JSON")
+
+		// The import reads the duration from the same cached ExifTool JSON and builds the same command.
+		imported, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		require.NoError(t, imported.CreateExifToolJson(NewConvert(conf)))
+		require.Greater(t, imported.Duration(), time.Minute)
+		cmds, _, err := NewConvert(conf).JpegConvertCmds(imported, filepath.Join(t.TempDir(), "preview.jpg"), "")
+		require.NoError(t, err)
+		require.NotEmpty(t, cmds)
+		var offsets []string
+		for i, arg := range cmds[0].Cmd.Args {
+			if arg == "-ss" && i+1 < len(cmds[0].Cmd.Args) {
+				offsets = append(offsets, cmds[0].Cmd.Args[i+1])
+			}
+		}
+		require.Contains(t, offsets, encode.PreviewTimeOffset(imported.Duration()))
+		args, err := os.ReadFile(argsLog) //nolint:gosec // test log in a temporary directory
+		require.NoError(t, err)
+		for _, offset := range offsets {
+			assert.Contains(t, string(args), "-ss "+offset)
+		}
+		assert.NotContains(t, string(args), "-ss "+encode.PreviewTimeOffset(0))
+		assert.NotContains(t, string(args), "-ss "+encode.PreviewTimeOffset(5*time.Minute), "no other offsets with a duration")
+	})
+	t.Run("VideoExportStopped", func(t *testing.T) {
+		// An export that does not finish leaves time for the previews, which are then rendered at every offset.
+		if testing.Short() {
+			t.Skip("skipping test in short mode, since it waits for half of the screening budget")
+		} else if !conf.FFmpegEnabled() || conf.DisableExifTool() {
+			t.Skip("FFmpeg and ExifTool must be enabled")
+		}
+
+		fileName := filepath.Join(t.TempDir(), "export-stopped.mp4")
+		// #nosec G204 -- arguments are the configured FFmpeg binary, fixed values, and a test file path.
+		require.NoError(t, exec.Command(conf.FFmpegBin(), "-loglevel", "error", "-f", "lavfi", "-i", "color=c=green:s=32x32:r=1:d=70",
+			"-c:v", "libx264", "-pix_fmt", "yuv420p", fileName).Run())
+
+		origBin, origLimit := conf.Options().ExifToolBin, uploadPreviewLimit
+		conf.Options().ExifToolBin = writeScript(t, "exiftool", "exec sleep 30")
+		uploadPreviewLimit = 6 * time.Second
+		t.Cleanup(func() {
+			conf.Options().ExifToolBin = origBin
+			uploadPreviewLimit = origLimit
+		})
+
+		mediaFile, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		jsonName, err := mediaFile.ExifToolJsonName()
+		require.NoError(t, err)
+		_ = os.Remove(jsonName)
+		t.Cleanup(func() { _ = os.Remove(jsonName) })
+
+		previews, cleanup, err := NewConvert(conf).TempPreviews(mediaFile)
+		require.NoError(t, err)
+		require.NotNil(t, cleanup)
+		defer cleanup()
+		var names []string
+		for _, preview := range previews {
+			names = append(names, filepath.Base(preview))
+		}
+		assert.Equal(t, []string{"rendition.jpg", "offset-1.jpg", "offset-2.jpg"}, names)
+	})
+	t.Run("VideoExportFailed", func(t *testing.T) {
+		// A video whose metadata cannot be exported is also screened at the other preview offsets.
+		if !conf.FFmpegEnabled() || conf.DisableExifTool() {
+			t.Skip("FFmpeg and ExifTool must be enabled")
+		}
+
+		fileName := filepath.Join(t.TempDir(), "export-failed.mp4")
+		// #nosec G204 -- arguments are the configured FFmpeg binary, fixed values, and a test file path.
+		require.NoError(t, exec.Command(conf.FFmpegBin(), "-loglevel", "error", "-f", "lavfi", "-i", "color=c=red:s=32x32:r=1:d=70",
+			"-c:v", "libx264", "-pix_fmt", "yuv420p", fileName).Run())
+
+		origBin := conf.Options().ExifToolBin
+		conf.Options().ExifToolBin = writeScript(t, "exiftool", "exit 1")
+		t.Cleanup(func() { conf.Options().ExifToolBin = origBin })
+
+		mediaFile, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		jsonName, err := mediaFile.ExifToolJsonName()
+		require.NoError(t, err)
+		_ = os.Remove(jsonName)
+		t.Cleanup(func() { _ = os.Remove(jsonName) })
+
+		previews, cleanup, err := NewConvert(conf).TempPreviews(mediaFile)
+		require.NoError(t, err)
+		require.NotNil(t, cleanup)
+		defer cleanup()
+		var names []string
+		for _, preview := range previews {
+			names = append(names, filepath.Base(preview))
+		}
+		assert.Equal(t, []string{"rendition.jpg", "offset-1.jpg", "offset-2.jpg"}, names, "offsets within the 70 s stream")
+		assert.NoFileExists(t, jsonName)
+	})
+	t.Run("VideoExifToolError", func(t *testing.T) {
+		// A video whose ExifTool JSON cannot be read is still screened, also at the other offsets.
+		if !conf.FFmpegEnabled() || conf.DisableExifTool() {
+			t.Skip("FFmpeg and ExifTool must be enabled")
+		}
+
+		origBin := conf.Options().ExifToolBin
+		conf.Options().ExifToolBin = writeScript(t, "exiftool", `echo '["x"]'`)
+		t.Cleanup(func() { conf.Options().ExifToolBin = origBin })
+
+		fileName := filepath.Join(t.TempDir(), "json-error.mp4")
+		// #nosec G204 -- arguments are the configured FFmpeg binary, fixed values, and a test file path.
+		require.NoError(t, exec.Command(conf.FFmpegBin(), "-loglevel", "error", "-f", "lavfi", "-i", "color=c=yellow:s=32x32:r=1:d=70",
+			"-c:v", "libx264", "-pix_fmt", "yuv420p", fileName).Run())
+
+		mediaFile, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		jsonName, err := mediaFile.ExifToolJsonName()
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = os.Remove(jsonName) })
+
+		previews, cleanup, err := NewConvert(conf).TempPreviews(mediaFile)
+		require.NoError(t, err)
+		require.NotNil(t, cleanup)
+		defer cleanup()
+		var names []string
+		for _, preview := range previews {
+			names = append(names, filepath.Base(preview))
+		}
+		assert.Equal(t, []string{"rendition.jpg", "offset-1.jpg", "offset-2.jpg"}, names)
+	})
+	t.Run("VideoExifToolDisabled", func(t *testing.T) {
+		// Without ExifTool, indexing takes the preview of a video at the start, so only that frame is screened.
+		if !conf.FFmpegEnabled() {
+			t.Skip("FFmpeg must be enabled")
+		}
+
+		origDisable := conf.Options().DisableExifTool
+		conf.Options().DisableExifTool = true
+		t.Cleanup(func() { conf.Options().DisableExifTool = origDisable })
+
+		fileName := filepath.Join(t.TempDir(), "no-exiftool.mp4")
+		// #nosec G204 -- arguments are the configured FFmpeg binary, fixed values, and a test file path.
+		require.NoError(t, exec.Command(conf.FFmpegBin(), "-loglevel", "error", "-f", "lavfi", "-i", "color=c=white:s=32x32:r=1:d=70",
+			"-c:v", "libx264", "-pix_fmt", "yuv420p", fileName).Run())
+
+		mediaFile, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		previews, cleanup, err := NewConvert(conf).TempPreviews(mediaFile)
+		require.NoError(t, err)
+		require.NotNil(t, cleanup)
+		defer cleanup()
+		require.Len(t, previews, 1)
+		assert.Equal(t, "rendition.jpg", filepath.Base(previews[0]))
+	})
+	t.Run("RawWithoutExifToolJson", func(t *testing.T) {
+		// Files that are neither videos nor possibly animated get no ExifTool JSON for screening.
+		if conf.DisableExifTool() {
+			t.Skip("ExifTool must be enabled")
+		}
+
+		fileName := filepath.Join(t.TempDir(), "raw.dng")
+		require.NoError(t, fs.Copy(filepath.Join(conf.SamplesPath(), "canon_eos_6d.dng"), fileName, false))
+		f, err := os.OpenFile(fileName, os.O_APPEND|os.O_WRONLY, 0) //nolint:gosec // test file in a temporary directory
+		require.NoError(t, err)
+		_, err = f.WriteString("RawWithoutExifToolJson")
+		require.NoError(t, err)
+		require.NoError(t, f.Close())
+
+		mediaFile, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		jsonName, err := mediaFile.ExifToolJsonName()
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = os.Remove(jsonName) })
+
+		previews, cleanup, _ := NewConvert(conf).TempPreviews(mediaFile)
+		if cleanup != nil {
+			cleanup()
+		}
+		require.NotEmpty(t, previews)
+		assert.NoFileExists(t, jsonName)
 	})
 	t.Run("Stdout", func(t *testing.T) {
 		if conf.DisableExifTool() {
@@ -1119,4 +1331,20 @@ func TestConvert_TempPreviewVerdicts(t *testing.T) {
 			assert.Equal(t, unsafe, rendition.IsUnsafe())
 		})
 	}
+}
+
+// TestPreviewOffsetDurations verifies that the durations cover every preview offset a video may get.
+func TestPreviewOffsetDurations(t *testing.T) {
+	covered := map[string]bool{encode.PreviewSeekOffset(0) + encode.PreviewTimeOffset(0): true}
+
+	for _, d := range previewOffsetDurations {
+		covered[encode.PreviewSeekOffset(d)+encode.PreviewTimeOffset(d)] = true
+	}
+
+	for d := time.Duration(0); d <= 24*time.Hour; d += 500 * time.Millisecond {
+		key := encode.PreviewSeekOffset(d) + encode.PreviewTimeOffset(d)
+		require.True(t, covered[key], "offset for %s is not screened", d)
+	}
+
+	assert.Len(t, covered, len(previewOffsetDurations)+1, "each duration gives another offset")
 }

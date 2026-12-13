@@ -107,3 +107,23 @@ func TestLogConvertError(t *testing.T) {
 		assert.NotPanics(t, func() { LogConvertError(proc.ErrTimeout, nil, "example.jpg") })
 	})
 }
+
+func TestConvertBudget_Half(t *testing.T) {
+	t.Run("Limited", func(t *testing.T) {
+		parent := NewConvertBudget(time.Minute)
+		half := parent.Half()
+		assert.Equal(t, 30*time.Second, half.Remaining())
+		require.NoError(t, half.Run(exec.Command("true"), nil))
+		assert.Less(t, half.Remaining(), 30*time.Second)
+		assert.Less(t, parent.Remaining(), time.Minute)
+		assert.Greater(t, parent.Remaining(), 59*time.Second)
+	})
+	t.Run("Unlimited", func(t *testing.T) {
+		parent := NewConvertBudget(0)
+		assert.Same(t, parent, parent.Half())
+	})
+	t.Run("Nil", func(t *testing.T) {
+		var parent *ConvertBudget
+		assert.Nil(t, parent.Half())
+	})
+}

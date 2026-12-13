@@ -22,6 +22,7 @@ import (
 type ConvertBudget struct {
 	remaining time.Duration
 	limited   bool
+	parent    *ConvertBudget
 }
 
 // NewConvertBudget returns a budget for the given total, which may be 0 for no limit.
@@ -40,6 +41,16 @@ func (b *ConvertBudget) Remaining() time.Duration {
 	}
 
 	return b.remaining
+}
+
+// Half returns a budget for half of the remaining time, whose runs are charged to this budget as well, or this
+// budget if it is not limited.
+func (b *ConvertBudget) Half() *ConvertBudget {
+	if b == nil || !b.limited {
+		return b
+	}
+
+	return &ConvertBudget{remaining: b.Remaining() / 2, limited: true, parent: b}
 }
 
 // Exhausted reports whether a limited budget has no time left.
@@ -64,8 +75,10 @@ func (b *ConvertBudget) Run(cmd *exec.Cmd, stderr func() string) error {
 	start := time.Now()
 	err := proc.Run(cmd, b.Remaining())
 
-	if b.limited {
-		b.remaining -= time.Since(start)
+	for p, elapsed := b, time.Since(start); p != nil; p = p.parent {
+		if p.limited {
+			p.remaining -= elapsed
+		}
 	}
 
 	if err == nil {
