@@ -81,11 +81,11 @@ func IndexRelated(related RelatedFiles, ind *Index, o IndexOptions) (result Inde
 			typeErr = fmt.Errorf("index: skipped %s because it %w", clean.Log(f.RootRelName()), typeErr)
 
 			// The group only fails if it has no other image to show; other related files are optional.
+			warnSkipped(f.FileName(), typeErr)
+
 			if fs.IsPreviewImageExt(f.FileName()) && !related.HasPreview() {
 				result.Err = typeErr
 				result.Status = IndexFailed
-			} else {
-				log.Warn(typeErr)
 			}
 
 			continue
