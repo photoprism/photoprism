@@ -475,3 +475,121 @@ func TestImport_DestinationFilenameNextToXmp(t *testing.T) {
 		assert.Equal(t, canonical+".cr2", dest)
 	})
 }
+
+func TestNamedXmps(t *testing.T) {
+	names := func(files MediaFiles) (result []string) {
+		for _, f := range files {
+			result = append(result, f.BaseName())
+		}
+		return result
+	}
+
+	t.Run("EditedFile", func(t *testing.T) {
+		dir := t.TempDir()
+		files := writeXmpTestFiles(t, dir, "IMG_1234.dng", "IMG_E1234.dng")
+		writeXmpTestFiles(t, dir, "IMG_E1234.xmp", "IMG_E1234.dng.XMP", "Img_e1234.xmp")
+		related := RelatedFiles{Main: files[1], Files: files}
+		assert.ElementsMatch(t, []string{"IMG_E1234.xmp", "IMG_E1234.dng.XMP"}, names(namedXmps(related, nil)))
+	})
+	t.Run("NamedOutside", func(t *testing.T) {
+		dir := t.TempDir()
+		files := writeXmpTestFiles(t, dir, "IMG_1234.jpg", "IMG_E1234.jpg")
+		writeXmpTestFiles(t, dir, "IMG_E1234.dng", "IMG_E1234.xmp")
+		assert.Empty(t, namedXmps(RelatedFiles{Main: files[0], Files: files}, nil))
+	})
+	t.Run("CaseDiffers", func(t *testing.T) {
+		dir := t.TempDir()
+		if insensitive, err := fs.CaseInsensitiveDir(dir); err != nil || !insensitive {
+			t.Skip("the folder does not ignore case")
+		}
+		files := writeXmpTestFiles(t, dir, "x.dng")
+		writeXmpTestFiles(t, dir, "X.xmp")
+		assert.Empty(t, namedXmps(RelatedFiles{Main: files[0], Files: files}, nil))
+	})
+	t.Run("AlreadyInGroup", func(t *testing.T) {
+		dir := t.TempDir()
+		files := writeXmpTestFiles(t, dir, "IMG_1.dng", "IMG_1.xmp")
+		assert.Empty(t, namedXmps(RelatedFiles{Main: files[0], Files: files}, nil))
+	})
+	t.Run("Skip", func(t *testing.T) {
+		dir := t.TempDir()
+		files := writeXmpTestFiles(t, dir, "IMG_2.dng")
+		writeXmpTestFiles(t, dir, "IMG_2.xmp")
+		skip := func(fileName string) bool { return filepath.Base(fileName) == "IMG_2.xmp" }
+		assert.Empty(t, namedXmps(RelatedFiles{Main: files[0], Files: files}, skip))
+	})
+}
+
+func TestPlacedOutside(t *testing.T) {
+	dir := t.TempDir()
+	files := writeXmpTestFiles(t, dir, "c.00001.dng", "c.00001.xmp", "c.dng", "c.xmp")
+	related := RelatedFiles{Main: files[0], Files: files[:2]}
+
+	t.Run("Success", func(t *testing.T) {
+		var result []string
+		for _, f := range placedOutside(related, []string{files[0].FileName(), files[2].FileName(), files[3].FileName(), files[2].FileName()}) {
+			result = append(result, f.BaseName())
+		}
+		assert.Equal(t, []string{"c.dng", "c.xmp"}, result)
+	})
+	t.Run("Missing", func(t *testing.T) {
+		assert.Empty(t, placedOutside(related, []string{filepath.Join(dir, "missing.dng")}))
+	})
+	t.Run("NotAllowed", func(t *testing.T) {
+		other := writeXmpTestFiles(t, t.TempDir(), "GOPR0124.LRV", "c.zip")
+		empty := filepath.Join(t.TempDir(), "empty.jpg")
+		require.NoError(t, os.WriteFile(empty, nil, fs.ModeFile))
+		assert.Empty(t, placedOutside(related, []string{other[0].FileName(), other[1].FileName(), empty}))
+	})
+}
+
+func TestRelatedFileAllowed(t *testing.T) {
+	files := writeXmpTestFiles(t, t.TempDir(), "a.dng", "GOPR0124.LRV", "a.zip")
+
+	t.Run("Allowed", func(t *testing.T) {
+		assert.True(t, relatedFileAllowed(files[0], true))
+		assert.True(t, relatedFileAllowed(files[1], false))
+	})
+	t.Run("ProxyWithoutPartner", func(t *testing.T) {
+		assert.False(t, relatedFileAllowed(files[1], true))
+	})
+	t.Run("Archive", func(t *testing.T) {
+		assert.False(t, relatedFileAllowed(files[2], true))
+	})
+	t.Run("RawDisabled", func(t *testing.T) {
+		disabled := Config().Options().DisableRaw
+		Config().Options().DisableRaw = true
+		t.Cleanup(func() { Config().Options().DisableRaw = disabled })
+		assert.False(t, relatedFileAllowed(files[0], true))
+	})
+	t.Run("Nil", func(t *testing.T) {
+		assert.False(t, relatedFileAllowed(nil, true))
+	})
+}
+
+func TestMainCandidates(t *testing.T) {
+	t.Run("MainFirst", func(t *testing.T) {
+		assert.Equal(t, []string{"/o/c.00001.dng", "/o/c.dng", "/o/c.jpg"}, mainCandidates("/o/c.00001.dng", []string{"/o/c.dng", "/o/c.00001.dng", "/o/c.xmp", "/o/c.jpg", "/o/c.dng"}, nil))
+	})
+	t.Run("NoMain", func(t *testing.T) {
+		assert.Equal(t, []string{"/o/c.dng"}, mainCandidates("", []string{"/o/c.dng", "/o/c.json"}, nil))
+	})
+	t.Run("Allowed", func(t *testing.T) {
+		allowed := func(name string) bool { return name != "/o/c.jpg" }
+		assert.Equal(t, []string{"/o/c.00001.dng", "/o/c.dng"}, mainCandidates("/o/c.00001.dng", []string{"/o/c.dng", "/o/c.jpg"}, allowed))
+	})
+	t.Run("None", func(t *testing.T) {
+		assert.Empty(t, mainCandidates("", nil, nil))
+	})
+}
+
+func TestFileNameSet(t *testing.T) {
+	files := writeXmpTestFiles(t, t.TempDir(), "a.jpg", "b.jpg")
+
+	t.Run("Success", func(t *testing.T) {
+		assert.Equal(t, map[string]bool{files[0].FileName(): true, files[1].FileName(): true}, fileNameSet(append(files, nil)))
+	})
+	t.Run("Empty", func(t *testing.T) {
+		assert.Empty(t, fileNameSet(nil))
+	})
+}

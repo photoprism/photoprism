@@ -139,3 +139,27 @@ func TestUploadArchiveEntryAllowed(t *testing.T) {
 	assert.True(t, uploadArchiveEntryAllowed("ordinary", true))
 	assert.True(t, uploadArchiveEntryAllowed("ordinary/photo.md", false))
 }
+
+func TestRemoveCaseDuplicates(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		dir := t.TempDir()
+		for _, name := range []string{"IMG_1.DNG", "IMG_1.dng", "IMG_1.xmp", "sub/a.JPG", "sub/a.jpg", "sub/b.jpg"} {
+			require.NoError(t, os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o700))
+			require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(name), 0o600))
+		}
+		assert.Equal(t, []string{"IMG_1.dng", "sub/a.jpg"}, removeCaseDuplicates(dir))
+		assert.FileExists(t, filepath.Join(dir, "IMG_1.DNG"))
+		assert.NoFileExists(t, filepath.Join(dir, "IMG_1.dng"))
+		assert.FileExists(t, filepath.Join(dir, "sub", "a.JPG"))
+		assert.NoFileExists(t, filepath.Join(dir, "sub", "a.jpg"))
+		assert.FileExists(t, filepath.Join(dir, "sub", "b.jpg"))
+	})
+	t.Run("None", func(t *testing.T) {
+		dir := t.TempDir()
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "a.jpg"), []byte("a"), 0o600))
+		assert.Empty(t, removeCaseDuplicates(dir))
+	})
+	t.Run("Missing", func(t *testing.T) {
+		assert.Empty(t, removeCaseDuplicates(filepath.Join(t.TempDir(), "missing")))
+	})
+}

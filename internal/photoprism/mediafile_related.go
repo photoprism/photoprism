@@ -15,21 +15,17 @@ import (
 
 // RelatedFiles returns files which are related to this file.
 func (m *MediaFile) RelatedFiles(stripSequence bool) (result RelatedFiles, err error) {
+	return m.relatedFiles(stripSequence, nil)
+}
+
+// relatedFiles works like RelatedFiles, but leaves out the files for which skip returns true if it is not nil.
+func (m *MediaFile) relatedFiles(stripSequence bool, skip func(fileName string) bool) (result RelatedFiles, err error) {
 	// Related file path prefix without ignored file name extensions and suffixes.
 	filePathPrefix := m.AbsPrefix(stripSequence)
 
 	// Storage folder path prefixes.
 	sidecarPrefix := Config().SidecarPath() + "/"
 	originalsPrefix := Config().OriginalsPath() + "/"
-
-	// Ignore RAW images?
-	skipRaw := Config().DisableRaw()
-
-	// Ignore JPEG XL files?
-	skipJpegXL := Config().DisableJpegXL()
-
-	// Ignore vector graphics?
-	skipVectors := Config().DisableVectors()
 
 	// Replace sidecar with originals path in search prefix.
 	if len(sidecarPrefix) > 1 && sidecarPrefix != originalsPrefix && strings.HasPrefix(filePathPrefix, sidecarPrefix) {
@@ -113,6 +109,10 @@ func (m *MediaFile) RelatedFiles(stripSequence bool) (result RelatedFiles, err e
 
 		processedMatches[fileName] = true
 
+		if skip != nil && skip(fileName) {
+			continue
+		}
+
 		// The pattern also matches folders whose names start with the prefix.
 		if !fs.FileExists(fileName) {
 			continue
@@ -120,25 +120,7 @@ func (m *MediaFile) RelatedFiles(stripSequence bool) (result RelatedFiles, err e
 
 		f, fileErr := NewMediaFile(fileName)
 
-		if fileErr != nil || f.Empty() || f.IsArchive() {
-			continue
-		}
-
-		// An LRV proxy in originals only belongs to the group of the video it was recorded with.
-		if inOriginals && f.HasFileType(fs.VideoLrv) && insta360ProxyPartner(f) == "" {
-			continue
-		}
-
-		// Skip file if its format must be ignored based on the configuration.
-		switch {
-		case skipRaw && f.IsRaw():
-			log.Debugf("media: skipped related raw image %s", clean.Log(f.RootRelName()))
-			continue
-		case skipJpegXL && f.IsJpegXL():
-			log.Debugf("media: skipped related JPEG XL file %s", clean.Log(f.RootRelName()))
-			continue
-		case skipVectors && f.IsVector():
-			log.Debugf("media: skipped related vector graphic %s", clean.Log(f.RootRelName()))
+		if fileErr != nil || !relatedFileAllowed(f, inOriginals) {
 			continue
 		}
 
@@ -256,4 +238,26 @@ func sidecarPathFor(f *MediaFile) string {
 	}
 
 	return Config().SidecarPath()
+}
+
+// relatedFileAllowed reports whether a file may be part of a group: it is not empty or an archive, its format is
+// not ignored by the configuration, and an LRV proxy in originals belongs to the video it was recorded with.
+func relatedFileAllowed(f *MediaFile, inOriginals bool) bool {
+	switch {
+	case f == nil || f.Empty() || f.IsArchive():
+		return false
+	case inOriginals && f.HasFileType(fs.VideoLrv) && insta360ProxyPartner(f) == "":
+		return false
+	case f.IsRaw() && Config().DisableRaw():
+		log.Debugf("media: skipped related raw image %s", clean.Log(f.RootRelName()))
+		return false
+	case f.IsJpegXL() && Config().DisableJpegXL():
+		log.Debugf("media: skipped related JPEG XL file %s", clean.Log(f.RootRelName()))
+		return false
+	case f.IsVector() && Config().DisableVectors():
+		log.Debugf("media: skipped related vector graphic %s", clean.Log(f.RootRelName()))
+		return false
+	}
+
+	return true
 }

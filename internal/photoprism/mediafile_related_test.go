@@ -673,3 +673,20 @@ func TestSidecarPathFor(t *testing.T) {
 		assert.Equal(t, "", sidecarPathFor(nil))
 	})
 }
+
+func TestMediaFile_relatedFiles(t *testing.T) {
+	dir := t.TempDir()
+	files := writeXmpTestFiles(t, dir, "IMG_1.DNG", "IMG_1.dng", "IMG_1.xmp")
+
+	t.Run("Skip", func(t *testing.T) {
+		related, err := files[0].relatedFiles(false, func(fileName string) bool { return filepath.Base(fileName) == "IMG_1.dng" })
+		require.NoError(t, err)
+		require.Len(t, related.Files, 2)
+		assert.Equal(t, "IMG_1.DNG", related.Main.BaseName())
+	})
+	t.Run("NoSkip", func(t *testing.T) {
+		related, err := files[0].relatedFiles(false, nil)
+		require.NoError(t, err)
+		assert.Len(t, related.Files, 3)
+	})
+}

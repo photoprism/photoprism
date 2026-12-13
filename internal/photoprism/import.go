@@ -3,11 +3,13 @@ package photoprism
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -234,6 +236,23 @@ func (imp *Import) Run(opt ImportOptions) (done fs.Done, result error) {
 	var stopped error
 	var failures ImportFailures
 
+	// XMP sidecars the walk finds, and the files that are part of a group.
+	walkedXmps, groupedFiles := make(map[string]bool), make(map[string]bool)
+
+	// Files whose names equal the name of another file in the same folder, ignoring case, stay in the import folder.
+	caseDups := make(map[string]map[string]bool)
+	caseDuplicate := func(fileName string) bool {
+		dir, name := filepath.Split(fileName)
+		dups, ok := caseDups[dir]
+
+		if !ok {
+			dups, _ = fs.CaseDuplicates(dir)
+			caseDups[dir] = dups
+		}
+
+		return dups[name]
+	}
+
 	err := godirwalk.Walk(importPath, &godirwalk.Options{
 		ErrorCallback: func(fileName string, err error) godirwalk.ErrorAction {
 			return godirwalk.SkipNode
@@ -304,6 +323,15 @@ func (imp *Import) Run(opt ImportOptions) (done fs.Done, result error) {
 				return nil
 			}
 
+			if caseDuplicate(fileName) {
+				log.Warnf("import: skipped %s because another file has the same name in a different case", clean.Log(fs.RelName(fileName, nameRoot)))
+				return nil
+			}
+
+			if fs.FileType(fileName) == fs.SidecarXMP {
+				walkedXmps[fileName] = true
+			}
+
 			done[fileName] = fs.Found
 
 			if !media.MainFile(fileName) {
@@ -351,7 +379,7 @@ func (imp *Import) Run(opt ImportOptions) (done fs.Done, result error) {
 			}
 
 			// Find related files to import.
-			related, err := mf.RelatedFiles(imp.conf.Settings().StackSequences())
+			related, err := mf.relatedFiles(imp.conf.Settings().StackSequences(), caseDuplicate)
 
 			if err != nil {
 				event.Error(fmt.Sprintf("import: %s", err))
@@ -367,7 +395,14 @@ func (imp *Import) Run(opt ImportOptions) (done fs.Done, result error) {
 				return nil
 			}
 
+			// XMP sidecars named after a file of the group are imported with it.
+			related.Files = append(related.Files, namedXmps(related, caseDuplicate)...)
+
 			var files MediaFiles
+
+			for _, f := range related.Files {
+				groupedFiles[f.FileName()] = true
+			}
 
 			for _, f := range related.Files {
 				if f.FileSize() == 0 || done[f.FileName()].Processed() {
@@ -406,6 +441,13 @@ func (imp *Import) Run(opt ImportOptions) (done fs.Done, result error) {
 
 	close(jobs)
 	wg.Wait()
+
+	// XMP sidecars that belong to no imported file stay in the import folder.
+	for _, fileName := range slices.Sorted(maps.Keys(walkedXmps)) {
+		if !groupedFiles[fileName] {
+			log.Warnf("import: skipped %s, as it does not belong to an imported file", clean.Log(fs.RelName(fileName, nameRoot)))
+		}
+	}
 
 	sort.Slice(directories, func(i, j int) bool {
 		return len(directories[i]) > len(directories[j])

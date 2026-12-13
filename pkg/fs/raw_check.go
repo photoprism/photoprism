@@ -1,0 +1,114 @@
+package fs
+
+import (
+	"encoding/binary"
+	"errors"
+	"io"
+	"os"
+	"strings"
+
+	"github.com/gabriel-vasile/mimetype"
+)
+
+// ErrRawContent is returned when the content of a RAW file does not match its extension.
+var ErrRawContent = errors.New("content does not match its raw format")
+
+// dngVersionTag is the TIFF tag that every DNG file has in its first IFD.
+const dngVersionTag = 0xC612
+
+// maxTiffEntries limits the IFD entries read to find a tag.
+const maxTiffEntries = 4096
+
+// CheckRawFile returns ErrRawContent if the content of a RAW file does not match its extension: a DNG file must be
+// a TIFF file whose first IFD has the DNGVersion tag, and other RAW files must not be text.
+func CheckRawFile(fileName string) error {
+	if FileType(fileName) == ImageDng {
+		if hasDngVersion(fileName) {
+			return nil
+		}
+
+		return ErrRawContent
+	}
+
+	if mime, err := mimetype.DetectFile(fileName); err == nil && mime != nil && strings.HasPrefix(mime.String(), "text/") {
+		return ErrRawContent
+	}
+
+	return nil
+}
+
+// hasDngVersion reports whether a file is a TIFF or BigTIFF file whose first IFD has the DNGVersion tag.
+func hasDngVersion(fileName string) bool {
+	f, err := os.Open(fileName) //nolint:gosec // the caller checks the file it names
+	if err != nil {
+		return false
+	}
+
+	defer f.Close()
+
+	head := make([]byte, 16)
+
+	if _, err = io.ReadFull(f, head); err != nil {
+		return false
+	}
+
+	var order binary.ByteOrder
+
+	switch string(head[:2]) {
+	case "II":
+		order = binary.LittleEndian
+	case "MM":
+		order = binary.BigEndian
+	default:
+		return false
+	}
+
+	// Classic TIFF has 12-byte entries with a 2-byte count, BigTIFF 20-byte entries with an 8-byte count.
+	var offset int64
+	var countLen, entryLen int
+
+	switch order.Uint16(head[2:]) {
+	case 42:
+		offset, countLen, entryLen = int64(order.Uint32(head[4:])), 2, 12
+	case 43:
+		if order.Uint16(head[4:]) != 8 {
+			return false
+		}
+
+		offset, countLen, entryLen = int64(order.Uint64(head[8:])), 8, 20 //nolint:gosec // checked below
+	default:
+		return false
+	}
+
+	if offset < 8 {
+		return false
+	}
+
+	countBuf := make([]byte, countLen)
+
+	if _, err = f.ReadAt(countBuf, offset); err != nil {
+		return false
+	}
+
+	var count uint64
+
+	if countLen == 2 {
+		count = uint64(order.Uint16(countBuf))
+	} else {
+		count = order.Uint64(countBuf)
+	}
+
+	entries := make([]byte, int(min(count, maxTiffEntries))*entryLen)
+
+	if _, err = f.ReadAt(entries, offset+int64(countLen)); err != nil {
+		return false
+	}
+
+	for i := 0; i+entryLen <= len(entries); i += entryLen {
+		if order.Uint16(entries[i:]) == dngVersionTag {
+			return true
+		}
+	}
+
+	return false
+}

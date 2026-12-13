@@ -394,6 +394,9 @@ func UploadCheckFile(destName string, rejectRaw bool, resolutionLimit int, total
 	} else if rejectRaw && mediaFile.IsRaw() {
 		logWarn("upload", os.Remove(destName))
 		return totalSizeLimit, fmt.Errorf("rejected %s because raw support is disabled", clean.Log(baseName))
+	} else if mediaFile.IsRaw() && fs.CheckRawFile(destName) != nil {
+		logWarn("upload", os.Remove(destName))
+		return totalSizeLimit, fmt.Errorf("rejected %s because its format is not supported", clean.Log(baseName))
 	} else if resolution := uploadMegapixels(mediaFile); resolutionLimit > 0 && resolution > resolutionLimit {
 		logWarn("upload", os.Remove(destName))
 		return totalSizeLimit, fmt.Errorf("rejected %s because it exceeds the resolution limit (%d / %d MP)", clean.Log(baseName), resolution, resolutionLimit)
@@ -535,6 +538,12 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 
 			Abort(c, http.StatusBadRequest, i18n.ErrUploadFailed)
 			return
+		}
+
+		// Files whose names equal the name of another file in the same folder, ignoring case, are not imported.
+		if dups := removeCaseDuplicates(uploadPath); len(dups) > 0 {
+			event.AuditWarn([]string{ClientIP(c), "session %s", "upload files", "skipped %s whose names differ only in case (%s)", status.Skipped}, s.RefID, english.Plural(len(dups), "file", "files"), clean.LogNames(dups))
+			log.Warnf("upload: skipped %s whose names differ only in case (%s)", english.Plural(len(dups), "file", "files"), clean.LogNames(dups))
 		}
 
 		// Wait for a free processing slot, unless the number of uploads processed at the same time is unlimited.
