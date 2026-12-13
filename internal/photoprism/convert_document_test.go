@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -66,6 +67,47 @@ func TestPdfContent(t *testing.T) {
 	require.NoError(t, os.WriteFile(fileName, []byte("%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 300 200\n"), fs.ModeFile))
 	assert.False(t, pdfContent(fileName))
 	assert.False(t, pdfContent(filepath.Join(dir, "missing.pdf")))
+}
+
+func TestMarkupContent(t *testing.T) {
+	dir := t.TempDir()
+
+	// write returns the name of a file with data in dir.
+	write := func(name string, data []byte) string {
+		fileName := filepath.Join(dir, name)
+		require.NoError(t, os.WriteFile(fileName, data, fs.ModeFile))
+		return fileName
+	}
+
+	assert.True(t, markupContent(write("svg.eps", []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`))))
+	assert.True(t, markupContent(write("xml.psd", []byte("\xEF\xBB\xBF \n<?xml version=\"1.0\"?><svg/>"))))
+	assert.True(t, markupContent(write("doctype.cin", []byte("<!DOCTYPE svg><svg/>"))))
+	assert.True(t, markupContent(write("gzip.ai", []byte{0x1F, 0x8B, 0x08, 0x00})))
+	assert.True(t, markupContent(write("bzip2.cin", []byte("BZh91AY&SY"))))
+	assert.False(t, markupContent(write("tga.tga", []byte{0x3C, 0x00, 0x02, 0x00})))
+	assert.False(t, markupContent(write("eps.eps", []byte("%!PS-Adobe-3.0 EPSF-3.0\n"))))
+	assert.False(t, markupContent(filepath.Join(dir, "missing.eps")))
+}
+
+func TestConvert_svgSizeArgs(t *testing.T) {
+	conf := config.NewMinimalTestConfig(t.TempDir())
+	w := NewConvert(conf)
+	dir := t.TempDir()
+	fitBox := strconv.Itoa(pageBox(conf.PngSize(), conf.ResolutionLimit()))
+
+	// svg returns a media file with an SVG document.
+	svg := func(name, data string) *MediaFile {
+		fileName := filepath.Join(dir, name)
+		require.NoError(t, os.WriteFile(fileName, []byte(data), fs.ModeFile))
+		f, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		return f
+	}
+
+	assert.Equal(t, []string{"-a", "-w", "400", "-h", "300"}, w.svgSizeArgs(svg("small.svg", `<svg width="400" height="300"/>`)))
+	assert.Equal(t, []string{"-a", "-w", "11", "-h", "8"}, w.svgSizeArgs(svg("css.svg", `<svg width="10.5" height="7.2" style="width:30000px;height:30000px"/>`)))
+	assert.Equal(t, []string{"-a", "-w", fitBox, "-h", fitBox}, w.svgSizeArgs(svg("large.svg", `<svg width="40000" height="300"/>`)))
+	assert.Equal(t, []string{"-a", "-w", fitBox, "-h", fitBox}, w.svgSizeArgs(svg("unknown.svg", `<svg width="10em" height="10em"/>`)))
 }
 
 func TestPostScriptSide(t *testing.T) {
@@ -217,11 +259,6 @@ func TestPageArgs(t *testing.T) {
 		fileName := filepath.Join(dir, "print.ai")
 		require.NoError(t, os.WriteFile(fileName, []byte("%!PS-Adobe-3.0\n(Page 1 MediaBox: [0 0 10 10]\n) print\n"), fs.ModeFile))
 		assert.Equal(t, fitArgs(843), w.vectorPageArgs(newFile(t, fileName), 7680))
-	})
-	t.Run("Svg", func(t *testing.T) {
-		fileName := filepath.Join(dir, "image.svg")
-		require.NoError(t, os.WriteFile(fileName, []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"/>`), fs.ModeFile))
-		assert.Equal(t, fitArgs(fitBox), w.vectorPageArgs(newFile(t, fileName), 7680))
 	})
 	t.Run("Image", func(t *testing.T) {
 		assert.Equal(t, fitArgs(fitBox), w.imagePageArgs(7680))

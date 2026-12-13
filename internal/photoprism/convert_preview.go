@@ -144,8 +144,7 @@ func (w *Convert) tempPreviews(f *MediaFile, budget *ConvertBudget) (fileNames [
 		}
 	}
 
-	previewName := filepath.Join(tempDir, "preview.jpg")
-	cmds, useMutex, err := w.JpegConvertCmds(f, previewName, xmpName)
+	cmds, previewName, useMutex, err := w.previewCmds(f, tempDir, xmpName)
 	if err != nil {
 		return nil, nil, err
 	} else if native || !f.IsRaw() && w.conf.ImageMagickEnabled() && w.imageMagickExclude.Allow(f.Extension()) {
@@ -292,6 +291,20 @@ func splitCmds(cmds ConvertCmds, bin string) (matching, other ConvertCmds) {
 	return matching, other
 }
 
+// previewCmds returns the converter commands for a screening preview in tempDir and the preview file name:
+// those that render the PNG preview indexing shows for vector graphics, and the JPEG commands otherwise.
+func (w *Convert) previewCmds(f *MediaFile, tempDir, xmpName string) (cmds ConvertCmds, previewName string, useMutex bool, err error) {
+	if f.IsVector() {
+		previewName = filepath.Join(tempDir, "preview.png")
+		cmds, useMutex, err = w.PngConvertCmds(f, previewName)
+	} else {
+		previewName = filepath.Join(tempDir, "preview.jpg")
+		cmds, useMutex, err = w.JpegConvertCmds(f, previewName, xmpName)
+	}
+
+	return cmds, previewName, useMutex, err
+}
+
 // cmdEnv returns the environment variables for running conversion commands, with tempDir as the folder for
 // the temporary files of ImageMagick and its delegates, if not empty, so that they are removed with it.
 func (w *Convert) cmdEnv(tempDir string) []string {
@@ -307,9 +320,9 @@ func (w *Convert) cmdEnv(tempDir string) []string {
 	return env
 }
 
-// previewFromCmds runs the candidates within the budget until one writes a JPEG to previewName, either
-// directly or to stdout, from which a rendition can be rendered to renditionName, and reports whether one
-// did and whether a JPEG was refused by the decode limits. A nil env gives the commands an empty environment.
+// previewFromCmds runs the candidates within the budget until one writes an image to previewName, or a JPEG to
+// stdout, from which a rendition can be rendered to renditionName, and reports whether one did and whether an
+// image was refused by the decode limits. A nil env gives the commands an empty environment.
 func previewFromCmds(cmds ConvertCmds, previewName, renditionName, logName string, budget *ConvertBudget, env []string) (rendered, limited bool) {
 	for _, candidate := range cmds {
 		if budget.Exhausted() {

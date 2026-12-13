@@ -63,7 +63,7 @@ func (w *Convert) PngConvertCmds(f *MediaFile, pngName string) (result ConvertCm
 
 	// Use librsvg to convert SVG vector graphics to PNG if installed and enabled.
 	if w.conf.RsvgConvertEnabled() && f.IsSVG() {
-		args := []string{"-a", "-f", "png", "-o", pngName, f.FileName()}
+		args := append(w.svgSizeArgs(f), "-f", "png", "-o", pngName, f.FileName())
 		result = append(result, NewConvertCmd(
 			// #nosec G204 -- arguments are built from validated config and file paths.
 			exec.Command(w.conf.RsvgConvertBin(), args...)),
@@ -71,7 +71,7 @@ func (w *Convert) PngConvertCmds(f *MediaFile, pngName string) (result ConvertCm
 	}
 
 	// Use ImageMagick for other media file formats if the type, extension, and file names are allowed.
-	if w.conf.ImageMagickEnabled() && w.imageMagickExclude.Allow(fileExt) && magickNames(f.FileName(), pngName) {
+	if w.conf.ImageMagickEnabled() && w.imageMagickExclude.Allow(fileExt) && magickNames(f.FileName(), pngName) && !markupContent(f.FileName()) {
 		resize := fmt.Sprintf("%dx%d>", w.conf.PngSize(), w.conf.PngSize())
 		switch {
 		case f.IsImage() && !f.IsJpegXL() && !f.IsRaw() && !f.IsHeif():
@@ -80,7 +80,8 @@ func (w *Convert) PngConvertCmds(f *MediaFile, pngName string) (result ConvertCm
 				// #nosec G204 -- arguments are built from validated config and file paths.
 				exec.Command(w.conf.ImageMagickBin(), args...)),
 			)
-		case f.IsVector() && w.conf.VectorEnabled():
+		case f.IsVector() && !f.IsSVG() && w.conf.VectorEnabled():
+			// SVG is rendered with rsvg-convert only.
 			args := append(w.vectorPageArgs(f, w.conf.PngSize()), f.FileName()+"[0]", "-resize", resize, pngName)
 			result = append(result, NewConvertCmd(
 				// #nosec G204 -- arguments are built from validated config and file paths.

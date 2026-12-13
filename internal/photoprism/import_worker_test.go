@@ -161,7 +161,7 @@ func TestImportWorker_StackedVectorPreviews(t *testing.T) {
 	cfg := config.NewMinimalTestConfigWithDb("import-stacked-vectors", filepath.Join(t.TempDir(), "storage"))
 
 	if !cfg.VectorEnabled() {
-		t.Skip("requires vector support (rsvg-convert or ImageMagick)")
+		t.Skip("requires vector support (rsvg-convert)")
 	}
 
 	// MediaFile.Root() and RelatedFiles() resolve paths against the package-level config.

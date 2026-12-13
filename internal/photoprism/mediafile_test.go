@@ -1743,6 +1743,12 @@ func TestMediaFile_CheckType(t *testing.T) {
 				assert.Error(t, copyAs(t, "other.bmp", other).CheckType(), sig)
 			}
 		})
+		t.Run("SvgUnderOtherExtensions", func(t *testing.T) {
+			svgData := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>`)
+			assert.NoError(t, copyAs(t, "image.svg", svgData).CheckType())
+			assert.Error(t, copyAs(t, "image.cin", svgData).CheckType())
+			assert.Error(t, copyAs(t, "image.avif", svgData).CheckType())
+		})
 		t.Run("WebP", func(t *testing.T) {
 			assert.Error(t, copyAs(t, "image.webp", pngData).CheckType())
 			assert.Error(t, copyAs(t, "image.webp", jpegData).CheckType())

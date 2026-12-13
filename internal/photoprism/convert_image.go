@@ -66,6 +66,11 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 
 		log.Infof("convert: replacing %s", clean.Log(preview.RootRelName()))
 		imageName = preview.FileName()
+
+		// Vector graphics are rendered to PNG, also when an older preview is a JPEG.
+		if f.IsVector() && fs.LowerExt(imageName) != fs.ExtPng {
+			imageName, _ = fs.FileName(f.FileName(), w.conf.SidecarPath(), w.conf.OriginalsPath(), fs.ExtPng)
+		}
 	} else {
 		switch {
 		case f.IsVector():

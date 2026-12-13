@@ -108,6 +108,18 @@ func TestConvert_TempPreviews(t *testing.T) {
 		assert.NoDirExists(t, filepath.Dir(preview))
 		assert.Equal(t, before, tempPreviewDirs(t, conf))
 	})
+	t.Run("Svg", func(t *testing.T) {
+		// Vector graphics are screened from the PNG rsvg-convert renders, as indexing shows it.
+		if !conf.VectorEnabled() {
+			t.Skip("vector graphics support must be enabled")
+		}
+		mediaFile, err := NewMediaFile(filepath.Join("testdata", "agpl.svg"))
+		require.NoError(t, err)
+		_, cleanup, err := singlePreview(t, converter, mediaFile)
+		require.NoError(t, err)
+		require.NotNil(t, cleanup)
+		cleanup()
+	})
 	t.Run("AbovePixelBudget", func(t *testing.T) {
 		// An image whose header declares more pixels than the budget is not rendered by any converter.
 		before := tempPreviewDirs(t, conf)
@@ -1418,4 +1430,34 @@ func centerColor(t *testing.T, fileName string) color.RGBA {
 	b := img.Bounds()
 	r, g, bl, a := img.At(b.Min.X+b.Dx()/2, b.Min.Y+b.Dy()/2).RGBA()
 	return color.RGBA{R: uint8(r >> 8), G: uint8(g >> 8), B: uint8(bl >> 8), A: uint8(a >> 8)} //nolint:gosec // 16-bit to 8-bit
+}
+
+// TestConvert_previewCmds verifies that vector graphics are screened from the PNG preview indexing renders.
+func TestConvert_previewCmds(t *testing.T) {
+	conf := config.TestConfig()
+	converter := NewConvert(conf)
+	dir := t.TempDir()
+
+	t.Run("Svg", func(t *testing.T) {
+		if !conf.VectorEnabled() {
+			t.Skip("vector graphics support must be enabled")
+		}
+		mediaFile, err := NewMediaFile(filepath.Join("testdata", "agpl.svg"))
+		require.NoError(t, err)
+		cmds, previewName, _, err := converter.previewCmds(mediaFile, dir, "")
+		require.NoError(t, err)
+		assert.Equal(t, filepath.Join(dir, "preview.png"), previewName)
+		require.Len(t, cmds, 1)
+		assert.Equal(t, filepath.Base(conf.RsvgConvertBin()), filepath.Base(cmds[0].Cmd.Path))
+	})
+	t.Run("Image", func(t *testing.T) {
+		if !conf.ImageMagickEnabled() && !conf.ExifToolEnabled() {
+			t.Skip("ImageMagick or ExifTool must be enabled")
+		}
+		mediaFile, err := NewMediaFile(filepath.Join(conf.SamplesPath(), "purple.tiff"))
+		require.NoError(t, err)
+		_, previewName, _, err := converter.previewCmds(mediaFile, dir, "")
+		require.NoError(t, err)
+		assert.Equal(t, filepath.Join(dir, "preview.jpg"), previewName)
+	})
 }

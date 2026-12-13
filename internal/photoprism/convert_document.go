@@ -45,6 +45,52 @@ func pdfContent(fileName string) bool {
 	return bytes.HasPrefix(head, []byte("%PDF-"))
 }
 
+// markupContent reports whether a file starts with markup, such as XML or SVG, after an optional byte order mark
+// and whitespace, or is compressed with gzip or bzip2, so that ImageMagick does not render it as SVG whatever its
+// extension.
+func markupContent(fileName string) bool {
+	file, err := os.Open(fileName) //nolint:gosec // callers pass media files they selected
+
+	if err != nil {
+		return false
+	}
+
+	defer file.Close()
+
+	head := make([]byte, 64)
+	n, _ := file.Read(head)
+	head = head[:n]
+
+	// ImageMagick decompresses gzip and bzip2 by itself.
+	if bytes.HasPrefix(head, []byte{0x1F, 0x8B}) || bytes.HasPrefix(head, []byte("BZh")) {
+		return true
+	}
+
+	head = bytes.TrimLeft(bytes.TrimPrefix(head, []byte{0xEF, 0xBB, 0xBF}), " \t\r\n")
+
+	// A tag, declaration or processing instruction, not a binary header that starts with "<".
+	return len(head) > 1 && head[0] == '<' && (head[1] == '?' || head[1] == '!' || head[1] >= 'a' && head[1] <= 'z' || head[1] >= 'A' && head[1] <= 'Z')
+}
+
+// svgSizeArgs returns the rsvg-convert arguments that render an SVG file within the size its root element
+// declares, or within pageBox if it is larger or cannot be read for certain, keeping the aspect ratio. Explicit
+// dimensions also apply when CSS sets a different size.
+func (w *Convert) svgSizeArgs(f *MediaFile) []string {
+	fitBox := pageBox(w.conf.PngSize(), w.conf.ResolutionLimit())
+	width, height := fitBox, fitBox
+
+	if file, err := os.Open(f.FileName()); err == nil {
+		svgWidth, svgHeight, ok := fs.SvgSize(file)
+		_ = file.Close()
+
+		if ok && svgWidth <= float64(fitBox) && svgHeight <= float64(fitBox) {
+			width, height = max(int(math.Ceil(svgWidth)), 1), max(int(math.Ceil(svgHeight)), 1)
+		}
+	}
+
+	return []string{"-a", "-w", strconv.Itoa(width), "-h", strconv.Itoa(height)}
+}
+
 // postScriptSide returns the longest side in points that the bounding box comments of a PostScript or EPS file
 // declare, and false if there are none.
 func postScriptSide(fileName string) (float64, bool) {
@@ -158,7 +204,7 @@ func (w *Convert) documentPageArgs(f *MediaFile, box int) []string {
 	return append(args, fitArgs(pageBox(box, w.conf.ResolutionLimit())*72/documentDensity)...)
 }
 
-// vectorPageArgs returns the arguments for rendering an Illustrator, PostScript, EPS or SVG file at the default
+// vectorPageArgs returns the arguments for rendering an Illustrator, PostScript or EPS file at the default
 // density of 72 dpi with a page fit: to the size of the first page Ghostscript reports for PDF-compatible content
 // or the bounding box of PostScript, if smaller than pageBox, and otherwise to pageBox.
 func (w *Convert) vectorPageArgs(f *MediaFile, box int) []string {
@@ -170,7 +216,7 @@ func (w *Convert) vectorPageArgs(f *MediaFile, box int) []string {
 		if side, ok := w.pdfPageSide(f.FileName()); ok && side < float64(fitBox) {
 			return fitArgs(int(math.Ceil(side)) + 1)
 		}
-	case !f.IsSVG():
+	default:
 		// A point more keeps the size Ghostscript rounds down to. Without a bounding box, ImageMagick renders
 		// about the default paper size, which fits into one point more than an A4 page.
 		if side, ok := postScriptSide(f.FileName()); ok && side < float64(fitBox) {

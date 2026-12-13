@@ -1271,6 +1271,29 @@ func (m *MediaFile) CheckType() error {
 
 	// Perform mime type checks for selected file types.
 	var valid bool
+	switch {
+	case mimeType == header.ContentTypeSVG && fileType != fs.VectorSVG:
+		// SVG content is valid only as an SVG file.
+		valid = false
+	default:
+		valid = m.checkFileType(fileType, mimeType)
+	}
+
+	// Ok?
+	if valid {
+		return nil
+	}
+
+	// If the MIME type is empty, it is usually because the file could not be read.
+	if mimeType == fs.MimeTypeUnknown {
+		return fmt.Errorf("could not be identified")
+	}
+
+	return fmt.Errorf("has an invalid extension for media type %s", clean.LogQuote(mimeType))
+}
+
+// checkFileType reports whether the detected media type is valid for the file type.
+func (m *MediaFile) checkFileType(fileType fs.Type, mimeType string) (valid bool) {
 	switch fileType {
 	case fs.ImageJpeg:
 		valid = mimeType == header.ContentTypeJpeg
@@ -1301,17 +1324,7 @@ func (m *MediaFile) CheckType() error {
 		valid = !m.IsVideo() || !isImageType(mimeType)
 	}
 
-	// Ok?
-	if valid {
-		return nil
-	}
-
-	// If the MIME type is empty, it is usually because the file could not be read.
-	if mimeType == fs.MimeTypeUnknown {
-		return fmt.Errorf("could not be identified")
-	}
-
-	return fmt.Errorf("has an invalid extension for media type %s", clean.LogQuote(mimeType))
+	return valid
 }
 
 // MediaType returns the media content type, e.g. video, image, raw, or sidecar.

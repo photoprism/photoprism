@@ -370,6 +370,32 @@ func TestConvert_ToImage(t *testing.T) {
 
 		_ = imageFile.Remove()
 	})
+	t.Run("SvgReplacesJpegPreview", func(t *testing.T) {
+		if !cnf.VectorEnabled() {
+			t.Skip("vector graphics support must be enabled")
+		}
+
+		dir := filepath.Join(cnf.OriginalsPath(), "svg-replace")
+		require.NoError(t, os.MkdirAll(dir, fs.ModeDir))
+		t.Cleanup(func() { _ = os.RemoveAll(dir) })
+
+		svgName := filepath.Join(dir, "agpl.svg")
+		require.NoError(t, fs.Copy(fs.Abs("./testdata/agpl.svg"), svgName, false))
+		mediaFile, err := NewMediaFile(svgName)
+		require.NoError(t, err)
+
+		// A JPEG preview in the sidecar folder, as older versions rendered with ImageMagick.
+		jpegName, _ := fs.FileName(svgName, cnf.SidecarPath(), cnf.OriginalsPath(), fs.ExtJpeg)
+		require.NoError(t, fs.Copy("testdata/flash.jpg", jpegName, false))
+		t.Cleanup(func() { _ = os.RemoveAll(filepath.Dir(jpegName)) })
+
+		imageFile, err := convert.ToImage(mediaFile, true)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = imageFile.Remove() })
+
+		assert.Equal(t, fs.ExtPng, fs.LowerExt(imageFile.FileName()))
+		assert.NoFileExists(t, jpegName)
+	})
 	t.Run("SvgWithVectorsDisabled", func(t *testing.T) {
 		svgFile := fs.Abs("./testdata/agpl.svg")
 
@@ -1275,6 +1301,45 @@ func TestConvert_PngConvertCmds(t *testing.T) {
 		assert.True(t, strings.Contains(cmds[0].String(), "rsvg"))
 
 		t.Logf("commands: %#v", cmds)
+	})
+	t.Run("SvgWithRsvgOnly", func(t *testing.T) {
+		if !cnf.ImageMagickEnabled() || !cnf.VectorEnabled() {
+			t.Skip("ImageMagick and vector graphics support must be enabled")
+		}
+
+		mediaFile, err := NewMediaFile(fs.Abs("./testdata/agpl.svg"))
+		require.NoError(t, err)
+
+		cmds, _, err := convert.PngConvertCmds(mediaFile, filepath.Join(t.TempDir(), "agpl.png"))
+		require.NoError(t, err)
+		require.Len(t, cmds, 1)
+		assert.Equal(t, filepath.Base(cnf.RsvgConvertBin()), filepath.Base(cmds[0].Cmd.Path))
+
+		cmds, _, err = convert.JpegConvertCmds(mediaFile, filepath.Join(t.TempDir(), "agpl.jpg"), "")
+		assert.Error(t, err)
+		assert.Empty(t, cmds)
+	})
+	t.Run("MarkupUnderOtherExtensions", func(t *testing.T) {
+		if !cnf.ImageMagickEnabled() || !cnf.VectorEnabled() {
+			t.Skip("ImageMagick and vector graphics support must be enabled")
+		}
+
+		svgData, err := os.ReadFile("./testdata/agpl.svg")
+		require.NoError(t, err)
+
+		for _, name := range []string{"agpl.eps", "agpl.ai", "agpl.psd"} {
+			fileName := filepath.Join(t.TempDir(), name)
+			require.NoError(t, os.WriteFile(fileName, svgData, fs.ModeFile))
+			mediaFile, mediaErr := NewMediaFile(fileName)
+			require.NoError(t, mediaErr)
+
+			pngCmds, _, _ := convert.PngConvertCmds(mediaFile, filepath.Join(t.TempDir(), "out.png"))
+			jpegCmds, _, _ := convert.JpegConvertCmds(mediaFile, filepath.Join(t.TempDir(), "out.jpg"), "")
+
+			for _, c := range append(pngCmds, jpegCmds...) {
+				assert.NotEqual(t, filepath.Base(cnf.ImageMagickBin()), filepath.Base(c.Cmd.Path), name)
+			}
+		}
 	})
 	t.Run("Raw", func(t *testing.T) {
 		// RAW is converted to JPEG, not PNG: no converter command is emitted and the call reports
