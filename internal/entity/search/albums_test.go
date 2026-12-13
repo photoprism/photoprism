@@ -603,7 +603,7 @@ func TestAlbums(t *testing.T) {
 		// Clear the year of an existing folder, since folders are listed only if they contain pictures.
 		require.NoError(t, entity.Db().Model(&entity.Album{}).Where("album_uid = ?", folder.AlbumUID).UpdateColumn("album_year", 0).Error)
 		t.Cleanup(func() {
-			_ = entity.Db().Model(&entity.Album{}).Where("album_uid = ?", folder.AlbumUID).UpdateColumn("album_year", folder.AlbumYear).Error
+			_ = entity.UnscopedDb().Model(&entity.Album{}).Where("album_uid = ?", folder.AlbumUID).UpdateColumn("album_year", folder.AlbumYear).Error
 		})
 
 		for _, order := range []string{"newest", "oldest"} {

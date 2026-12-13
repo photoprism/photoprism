@@ -32,10 +32,10 @@ func createHomophoneSearchFixtures(t *testing.T) (first, second *entity.Label, p
 	require.NotNil(t, relationB)
 
 	t.Cleanup(func() {
-		_ = entity.Db().Where("photo_id = ? AND label_id = ?", photoA.ID, first.ID).Delete(&entity.PhotoLabel{}).Error
-		_ = entity.Db().Where("photo_id = ? AND label_id = ?", photoB.ID, second.ID).Delete(&entity.PhotoLabel{}).Error
-		_ = entity.Db().Unscoped().Delete(second).Error
-		_ = entity.Db().Unscoped().Delete(first).Error
+		_ = entity.UnscopedDb().Where("photo_id = ? AND label_id = ?", photoA.ID, first.ID).Delete(&entity.PhotoLabel{}).Error
+		_ = entity.UnscopedDb().Where("photo_id = ? AND label_id = ?", photoB.ID, second.ID).Delete(&entity.PhotoLabel{}).Error
+		_ = entity.UnscopedDb().Delete(second).Error
+		_ = entity.UnscopedDb().Delete(first).Error
 		entity.FlushLabelCache()
 		entity.FlushPhotoLabelCache()
 	})
