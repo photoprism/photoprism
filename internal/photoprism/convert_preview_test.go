@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"image"
+	"image/color"
 	"image/draw"
 	"image/jpeg"
 	"os"
@@ -798,6 +799,36 @@ esac`)
 		assert.Equal(t, []string{"rendition.jpg", "offset-1.jpg", "offset-2.jpg"}, names, "offsets within the 70 s stream")
 		assert.NoFileExists(t, jsonName)
 	})
+	t.Run("AnimatedGif", func(t *testing.T) {
+		// An animated GIF is screened on its first frame, which indexing converts to its preview too.
+		if !conf.FFmpegEnabled() {
+			t.Skip("FFmpeg must be enabled to create the test file")
+		}
+
+		fileName := filepath.Join(t.TempDir(), "animated.gif")
+		// #nosec G204 -- arguments are the configured FFmpeg binary, fixed values, and a test file path.
+		require.NoError(t, exec.Command(conf.FFmpegBin(), "-loglevel", "error", "-f", "lavfi", "-i", "color=c=red:s=32x32:r=1:d=5",
+			"-f", "lavfi", "-i", "color=c=blue:s=32x32:r=1:d=70", "-filter_complex", "[0:v][1:v]concat=n=2:v=1", fileName).Run())
+
+		mediaFile, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		jsonName, err := mediaFile.ExifToolJsonName()
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = os.Remove(jsonName) })
+
+		preview, cleanup, err := singlePreview(t, NewConvert(conf), mediaFile)
+		require.NoError(t, err)
+		require.NotNil(t, cleanup)
+		defer cleanup()
+		screened := centerColor(t, preview)
+		assert.Greater(t, screened.R, screened.B, "first frame")
+
+		indexed, err := NewConvert(conf).ToImage(mediaFile, true)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = os.Remove(indexed.FileName()) })
+		shown := centerColor(t, indexed.FileName())
+		assert.Greater(t, shown.R, shown.B, "the preview indexing creates shows the first frame too")
+	})
 	t.Run("VideoExifToolError", func(t *testing.T) {
 		// A video whose ExifTool JSON cannot be read is still screened, also at the other offsets.
 		if !conf.FFmpegEnabled() || conf.DisableExifTool() {
@@ -1347,4 +1378,17 @@ func TestPreviewOffsetDurations(t *testing.T) {
 	}
 
 	assert.Len(t, covered, len(previewOffsetDurations)+1, "each duration gives another offset")
+}
+
+// centerColor returns the color of the pixel in the center of a JPEG file.
+func centerColor(t *testing.T, fileName string) color.RGBA {
+	t.Helper()
+	f, err := os.Open(fileName) //nolint:gosec // test file in a temporary directory
+	require.NoError(t, err)
+	defer f.Close()
+	img, err := jpeg.Decode(f)
+	require.NoError(t, err)
+	b := img.Bounds()
+	r, g, bl, a := img.At(b.Min.X+b.Dx()/2, b.Min.Y+b.Dy()/2).RGBA()
+	return color.RGBA{R: uint8(r >> 8), G: uint8(g >> 8), B: uint8(bl >> 8), A: uint8(a >> 8)} //nolint:gosec // 16-bit to 8-bit
 }
