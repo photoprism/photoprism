@@ -498,8 +498,6 @@ func TestSubjectReports_NameWithWildcard(t *testing.T) {
 		t.Skip("skipping test in short mode.")
 	}
 
-	t.Cleanup(entity.ResetTestFixtures)
-
 	literal := entity.NewSubject("ZZ Ann_Marie Wildcard", entity.SubjPerson, entity.SrcManual)
 	decoy := entity.NewSubject("ZZ AnnXMarie Wildcard", entity.SubjPerson, entity.SrcManual)
 	require.NotNil(t, literal)

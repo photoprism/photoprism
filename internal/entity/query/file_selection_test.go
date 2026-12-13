@@ -288,9 +288,9 @@ func TestShareSelection_Yaml(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", photo.ID)
-		entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", photo.ID)
-		entity.UnscopedDb().Unscoped().Delete(&photo)
+		entity.UnscopedDb().Delete(&entity.File{}, "photo_id = ?", photo.ID)
+		entity.UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", photo.ID)
+		entity.UnscopedDb().Delete(&photo)
 	})
 	for i, name := range []string{"share-control.jpg", "share-control.yml"} {
 		fileType, mediaType := fs.ImageJpeg, media.Image
@@ -325,9 +325,9 @@ func TestSelectedFilesForSessionYaml(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", photo.ID)
-		entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", photo.ID)
-		entity.UnscopedDb().Unscoped().Delete(&photo)
+		entity.UnscopedDb().Delete(&entity.File{}, "photo_id = ?", photo.ID)
+		entity.UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", photo.ID)
+		entity.UnscopedDb().Delete(&photo)
 	})
 	file := entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileName: "selection-control.yml", FileType: "yml", FileRoot: entity.RootOriginals, FileHash: "ce1a3d09c704ab1c7519c0edee4a835f661c3aa1"}
 	if err := file.Create(); err != nil {
@@ -388,9 +388,9 @@ func videoRuleTestPhoto(t *testing.T, photoType media.Type, files []entity.File)
 	require.NoError(t, photo.Save())
 
 	t.Cleanup(func() {
-		entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", photo.ID)
-		entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", photo.ID)
-		entity.UnscopedDb().Unscoped().Delete(&photo)
+		entity.UnscopedDb().Delete(&entity.File{}, "photo_id = ?", photo.ID)
+		entity.UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", photo.ID)
+		entity.UnscopedDb().Delete(&photo)
 	})
 
 	for i := range files {

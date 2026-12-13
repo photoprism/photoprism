@@ -288,7 +288,7 @@ func TestSetFileError(t *testing.T) {
 
 	SetFileError(file.FileUID, "errorFromTest")
 	t.Cleanup(func() {
-		require.NoError(t, Db().Model(&entity.File{}).Where("id = ?", file.ID).UpdateColumns(entity.Values{"file_error": "", "photo_taken_at": expected.PhotoTakenAt, "time_index": expected.TimeIndex, "media_id": expected.MediaID}).Error)
+		require.NoError(t, UnscopedDb().Model(&entity.File{}).Where("id = ?", file.ID).UpdateColumns(entity.Values{"file_error": "", "photo_taken_at": expected.PhotoTakenAt, "time_index": expected.TimeIndex, "media_id": expected.MediaID}).Error)
 	})
 	require.NoError(t, Db().Model(&entity.File{}).Where("id = ?", file.ID).First(&actual).Error)
 	assert.Equal(t, "errorFromTest", actual.FileError)

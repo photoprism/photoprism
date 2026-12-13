@@ -27,18 +27,18 @@ func TestPurgeOrphans(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		require.NoError(t, Db().Create(entity.CameraFixtures.Pointer("canon-eos-5d")).Error)
-		require.NoError(t, Db().Create(entity.CameraFixtures.Pointer("canon-eos-7d")).Error)
-		require.NoError(t, Db().Create(entity.CameraFixtures.Pointer("apple-iphone-6")).Error)
-		require.NoError(t, Db().Create(entity.FileFixtures.Pointer("FileWithoutPhoto.mp4")).Error)
-		require.NoError(t, Db().Create(entity.LensFixtures.Pointer("4-37")).Error)
+		require.NoError(t, UnscopedDb().Create(entity.CameraFixtures.Pointer("canon-eos-5d")).Error)
+		require.NoError(t, UnscopedDb().Create(entity.CameraFixtures.Pointer("canon-eos-7d")).Error)
+		require.NoError(t, UnscopedDb().Create(entity.CameraFixtures.Pointer("apple-iphone-6")).Error)
+		require.NoError(t, UnscopedDb().Create(entity.FileFixtures.Pointer("FileWithoutPhoto.mp4")).Error)
+		require.NoError(t, UnscopedDb().Create(entity.LensFixtures.Pointer("4-37")).Error)
 		entity.RegenerateIndexForPhotoIDs([]uint{entity.FileFixtures.Get("FileWithoutPhoto.mp4").PhotoID})
 	})
 }
 
 func TestPurgeOrphanFiles(t *testing.T) {
 	t.Cleanup(func() {
-		require.NoError(t, Db().Create(entity.FileFixtures.Pointer("FileWithoutPhoto.mp4")).Error)
+		require.NoError(t, UnscopedDb().Create(entity.FileFixtures.Pointer("FileWithoutPhoto.mp4")).Error)
 		entity.RegenerateIndexForPhotoIDs([]uint{entity.FileFixtures.Get("FileWithoutPhoto.mp4").PhotoID})
 	})
 	files, err := OrphanFiles()
@@ -111,9 +111,9 @@ func TestPurgeUnusedCameras(t *testing.T) {
 	t.Cleanup(func() {
 		entity.FlushCameraCache()
 		require.NoError(t, UnscopedDb().Delete(&entity.Camera{}, "id IN (?)", []uint{added.ID, orphan.ID}).Error)
-		require.NoError(t, Db().Create(entity.CameraFixtures.Pointer("canon-eos-5d")).Error)
-		require.NoError(t, Db().Create(entity.CameraFixtures.Pointer("canon-eos-7d")).Error)
-		require.NoError(t, Db().Create(entity.CameraFixtures.Pointer("apple-iphone-6")).Error)
+		require.NoError(t, UnscopedDb().Create(entity.CameraFixtures.Pointer("canon-eos-5d")).Error)
+		require.NoError(t, UnscopedDb().Create(entity.CameraFixtures.Pointer("canon-eos-7d")).Error)
+		require.NoError(t, UnscopedDb().Create(entity.CameraFixtures.Pointer("apple-iphone-6")).Error)
 	})
 
 	if err = PurgeOrphanCameras(); err != nil {
@@ -137,7 +137,7 @@ func TestPurgeUnusedLenses(t *testing.T) {
 	t.Cleanup(func() {
 		entity.FlushLensCache()
 		require.NoError(t, UnscopedDb().Delete(&entity.Lens{}, "id IN (?)", []uint{added.ID, orphan.ID}).Error)
-		require.NoError(t, Db().Create(entity.LensFixtures.Pointer("4-37")).Error)
+		require.NoError(t, UnscopedDb().Create(entity.LensFixtures.Pointer("4-37")).Error)
 	})
 
 	if err = PurgeOrphanLenses(); err != nil {

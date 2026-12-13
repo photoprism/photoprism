@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
 func TestFolderCoverByUID(t *testing.T) {
@@ -109,10 +110,7 @@ func TestUpdateFolderDates(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		actual := entity.FindFolder("/", "1990/04")
 		assert.Equal(t, 0, actual.FolderDay)
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer("1990/04")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer("2007/12")).Error)
-		})
+		testentity.CleanupTestSaveFolders(t, "1990/04", "2007/12")
 		records, err := UpdateFolderDates()
 		require.NoError(t, err)
 		assert.Equal(t, 2, records)
@@ -138,11 +136,10 @@ func TestUpdateFolderDates(t *testing.T) {
 			PhotoQuality: 3,
 		}
 		require.NoError(t, entity.UnscopedDb().Create(&photo).Error)
+		testentity.CleanupTestSaveFolders(t, "1990/04", "2007/12")
 		t.Cleanup(func() {
 			require.NoError(t, entity.UnscopedDb().Exec("DELETE FROM folders WHERE path = ?", "1990/03").Error)
 			require.NoError(t, entity.UnscopedDb().Exec("DELETE FROM photos WHERE photo_uid = ?", "ps6sg6bxpogaabz9").Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer("1990/04")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer("2007/12")).Error)
 		})
 		_, err := UpdateFolderDates()
 		require.NoError(t, err)
@@ -175,11 +172,10 @@ func TestUpdateFolderDates(t *testing.T) {
 			PhotoQuality: 3,
 		}
 		require.NoError(t, entity.UnscopedDb().Create(&name).Error)
+		testentity.CleanupTestSaveFolders(t, "1990/04", "2007/12")
 		t.Cleanup(func() {
 			require.NoError(t, entity.UnscopedDb().Exec("DELETE FROM folders WHERE path = ?", "1990/02").Error)
 			require.NoError(t, entity.UnscopedDb().Exec("DELETE FROM photos WHERE photo_uid IN (?, ?)", "ps6sg6bxpogaabz7", "ps6sg6bxpogaabz8").Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer("1990/04")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer("2007/12")).Error)
 		})
 		_, err := UpdateFolderDates()
 		require.NoError(t, err)
@@ -191,10 +187,7 @@ func TestUpdateFolderDates(t *testing.T) {
 	t.Run("MaxWithTimeOffset", func(t *testing.T) {
 		actual := entity.FindFolder("/", "1990/04")
 		assert.Equal(t, 0, actual.FolderDay)
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer("1990/04")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer("2007/12")).Error)
-		})
+		testentity.CleanupTestSaveFolders(t, "1990/04", "2007/12")
 		photoPhoto17 := entity.PhotoFixtures.Get("Photo17")
 		// Set a timestamp that would sort (by string) BEFORE 1990-04-18 01:00:00+08:00 in SQLite, but is actually a GREATER date.
 		photoPhoto17.TakenAtLocal = time.Date(1990, 4, 18, 1, 0, 0, 0, time.UTC)
@@ -202,9 +195,7 @@ func TestUpdateFolderDates(t *testing.T) {
 		photoPhoto17.PhotoQuality = 4
 
 		entity.Db().Save(&photoPhoto17)
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo17")).Error)
-		})
+		testentity.CleanupTestSavePhotos(t, "Photo17")
 
 		records, err := UpdateFolderDates()
 		require.NoError(t, err)
@@ -218,10 +209,7 @@ func TestUpdateFolderDates(t *testing.T) {
 	t.Run("DeleteRecord", func(t *testing.T) {
 		actual := entity.FindFolder("/", "1990/04")
 		assert.Equal(t, 0, actual.FolderDay)
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer("1990/04")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer("2007/12")).Error)
-		})
+		testentity.CleanupTestSaveFolders(t, "1990/04", "2007/12")
 		photoPhoto17 := entity.PhotoFixtures.Get("Photo17")
 		// Set a timestamp that would sort (by string) BEFORE 1990-04-18 01:00:00+08:00 in SQLite, but is actually a GREATER date.
 		photoPhoto17.TakenAtLocal = time.Date(1990, 4, 18, 1, 0, 0, 0, time.UTC)
@@ -229,9 +217,7 @@ func TestUpdateFolderDates(t *testing.T) {
 		photoPhoto17.PhotoQuality = 4
 
 		entity.Db().Save(&photoPhoto17)
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo17")).Error)
-		})
+		testentity.CleanupTestSavePhotos(t, "Photo17")
 
 		records, err := UpdateFolderDates()
 		require.NoError(t, err)
@@ -253,10 +239,7 @@ func TestUpdateFolderDates(t *testing.T) {
 		actual.FolderYear = 0
 		require.NoError(t, entity.UnscopedDb().Save(actual).Error)
 
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer("1990/04")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer("2007/12")).Error)
-		})
+		testentity.CleanupTestSaveFolders(t, "1990/04", "2007/12")
 		records, err := UpdateFolderDates()
 		require.NoError(t, err)
 		assert.Equal(t, 2, records)
@@ -281,9 +264,8 @@ func TestUpdateFolderDates(t *testing.T) {
 		require.NoError(t, entity.Db().Save(&importF).Error)
 		assert.Equal(t, 0, importF.FolderDay)
 
+		testentity.CleanupTestSaveFolders(t, "1990/04", "2007/12")
 		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer("1990/04")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.FolderFixtures.Pointer("2007/12")).Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&importF).Error)
 		})
 

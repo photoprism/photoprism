@@ -14,6 +14,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/ai/face"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -245,10 +246,7 @@ func TestMatchFaceMarkers_ReturnsUpdateError(t *testing.T) {
 }
 
 func TestRemoveAnonymousFaceClusters(t *testing.T) {
-	t.Cleanup(func() {
-		require.NoError(t, Db().Save(entity.FaceFixtures.Pointer("unknown")).Error)
-		require.NoError(t, Db().Save(entity.FaceFixtures.Pointer("fa-gr")).Error)
-	})
+	testentity.CleanupTestSaveFaces(t, "unknown", "fa-gr")
 	removed, err := RemoveAnonymousFaceClusters()
 
 	if err != nil {
@@ -497,7 +495,7 @@ func TestMergeFacesRetainedClusters(t *testing.T) {
 			if m, err := entity.FindMarkers(marker.FileUID); err != nil {
 				t.Fatal(err)
 			} else {
-				require.NoError(t, entity.Db().Delete(&m).Error)
+				require.NoError(t, entity.UnscopedDb().Delete(&m).Error)
 			}
 		}
 	})
@@ -674,8 +672,10 @@ func TestRemovePeopleAndFaces(t *testing.T) {
 		t.Skip("skipping test in short mode.")
 	}
 
-	// Replace all fixtures afterwards, as this removes data other tests depend on.
-	t.Cleanup(entity.ResetTestFixtures)
+	testentity.CleanupTestSaveFaces(t, "actress-1", "unknown", "actor-1", "john-doe", "fa-gr", "joe-biden", "jane-doe")
+	testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe", "actress-1", "actor-1", "john-doe", "joe-biden")
+	testentity.CleanupTestSaveMarkers(t, "ms6sg6b14ahkyd24", "actress-a-3", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-4", "1000003-5", "1000003-2", "1000003-6", "ma-ba-1", "fa-gr-1", "fa-gr-2", "fa-gr-3", "actress-a-1")
+	testentity.CleanupTestSavePhotos(t, "19800101_000002_D640C559", "Photo02", "Photo03", "Photo04", "Photo05", "Photo10", "Photo27")
 
 	// A NULL face count is reset as well.
 	if err := UnscopedDb().Exec("UPDATE photos SET photo_faces = NULL WHERE photo_uid = ?", entity.PhotoFixtures.Get("Photo01").PhotoUID).Error; err != nil {
@@ -727,7 +727,7 @@ func TestMarkerDetectModels(t *testing.T) {
 		}
 
 		require.NoError(t, entity.Db().Create(m).Error)
-		t.Cleanup(func() { entity.Db().Delete(m) })
+		t.Cleanup(func() { entity.UnscopedDb().Delete(m) })
 	}
 
 	// detectorCounts maps the reported detector names to their marker counts.
@@ -773,7 +773,7 @@ func TestMarkerEmbeddingModels(t *testing.T) {
 		}
 
 		require.NoError(t, entity.Db().Create(m).Error)
-		t.Cleanup(func() { entity.Db().Delete(m) })
+		t.Cleanup(func() { entity.UnscopedDb().Delete(m) })
 
 		return m
 	}
@@ -838,7 +838,7 @@ func TestLegacyFaceMarkersWithVectors(t *testing.T) {
 		}
 
 		require.NoError(t, entity.Db().Create(m).Error)
-		t.Cleanup(func() { entity.Db().Delete(m) })
+		t.Cleanup(func() { entity.UnscopedDb().Delete(m) })
 
 		return m
 	}
@@ -1018,7 +1018,7 @@ func TestFacesFromOtherModels(t *testing.T) {
 		m.EmbedModel = face.ModelSFace
 		require.NoError(t, entity.Db().Create(m).Error)
 
-		t.Cleanup(func() { entity.Db().Delete(m) })
+		t.Cleanup(func() { entity.UnscopedDb().Delete(m) })
 
 		after, err := FacesFromOtherModels()
 		require.NoError(t, err)
@@ -1037,7 +1037,7 @@ func TestFacesFromOtherModels(t *testing.T) {
 		before, err := FacesFromOtherModels()
 		require.NoError(t, err)
 		require.NoError(t, entity.Db().Create(m).Error)
-		t.Cleanup(func() { entity.Db().Delete(m) })
+		t.Cleanup(func() { entity.UnscopedDb().Delete(m) })
 
 		after, err := FacesFromOtherModels()
 		require.NoError(t, err)
@@ -1099,7 +1099,7 @@ func TestRetainedFaceIDs(t *testing.T) {
 		f := entity.NewFace(rnd.GenerateUID('j'), entity.SrcManual, face.RandomEmbeddings(1, face.RegularFace), face.EmbeddingModelName())
 		require.NotNil(t, f)
 		require.NoError(t, f.Create())
-		t.Cleanup(func() { entity.Db().Delete(f) })
+		t.Cleanup(func() { entity.UnscopedDb().Delete(f) })
 
 		result, err := retainedFaceIDs([]string{f.ID, "MISSINGFACECLUSTERID"})
 
@@ -1123,7 +1123,7 @@ func TestRemoveAllFaceClusters(t *testing.T) {
 		t.Skip("skipping test in short mode.")
 	}
 
-	t.Cleanup(entity.ResetTestFixtures)
+	testentity.CleanupTestSaveFaces(t, "actress-1", "unknown", "actor-1", "john-doe", "fa-gr", "joe-biden", "jane-doe")
 
 	var manual int64
 

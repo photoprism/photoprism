@@ -9,6 +9,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/ai/face"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -404,6 +405,8 @@ func TestRemoveNonExistentMarkerFaces(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	testentity.CleanupTestSaveFaces(t, "actress-1", "unknown", "actor-1", "john-doe", "fa-gr", "joe-biden", "jane-doe")
+	testentity.CleanupTestSaveMarkers(t, "actress-a-2", "actress-a-3", "actor-a-1", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "1000003-6", "ma-ba-1", "fa-gr-1", "fa-gr-2", "fa-gr-3", "actress-a-1")
 
 	// Make sure that the data is valid for the test.
 	_, err := RemoveAutoFaceClusters()
@@ -413,20 +416,18 @@ func TestRemoveNonExistentMarkerFaces(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.GreaterOrEqual(t, affected, int64(1))
-	// Post test cleanup
-	entity.ResetTestFixtures()
 }
 
 func TestRemoveNonExistentMarkerSubjects(t *testing.T) {
 	affected, err := RemoveNonExistentMarkerSubjects()
-	t.Cleanup(func() { require.NoError(t, UnscopedDb().Save(entity.MarkerFixtures.Pointer("1000003-2")).Error) })
+	testentity.CleanupTestSaveMarkers(t, "1000003-2")
 	assert.NoError(t, err)
 	assert.GreaterOrEqual(t, affected, int64(1))
 }
 
 func TestFixMarkerReferences(t *testing.T) {
 	affected, err := FixMarkerReferences()
-	t.Cleanup(func() { require.NoError(t, UnscopedDb().Save(entity.MarkerFixtures.Pointer("1000003-2")).Error) })
+	testentity.CleanupTestSaveMarkers(t, "1000003-2")
 
 	assert.NoError(t, err)
 	assert.GreaterOrEqual(t, affected, int64(0))
@@ -555,8 +556,7 @@ func TestResetAllFaceMarkerMatches(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
-
-	t.Cleanup(entity.ResetTestFixtures)
+	testentity.CleanupTestSaveMarkers(t, "ms6sg6b14ahkyd24", "actress-a-2", "actress-a-3", "actor-a-1", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-4", "1000003-5", "1000003-6", "ma-ba-1", "fa-gr-1", "fa-gr-2", "fa-gr-3", "actress-a-1")
 
 	named := entity.MarkerFixtures.Get("actress-a-1")
 	require.Equal(t, entity.SrcManual, named.SubjSrc, "the fixture this pins must be hand-named")

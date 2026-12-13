@@ -12,6 +12,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
@@ -340,10 +341,7 @@ func TestRemoveDuplicateMoments(t *testing.T) {
 		if removed, err := RemoveDuplicateMoments(); err != nil {
 			t.Fatal(err)
 		} else {
-			t.Cleanup(func() {
-				require.NoError(t, UnscopedDb().Save(entity.AlbumFixtures.Pointer("california-duplicate-1")).Error)
-				require.NoError(t, UnscopedDb().Save(entity.AlbumFixtures.Pointer("california-duplicate-2")).Error)
-			})
+			testentity.CleanupTestSaveAlbums(t, "california-duplicate-1", "california-duplicate-2")
 			t.Logf("moments: removed %s", english.Plural(removed, "duplicate", "duplicates"))
 
 			assert.GreaterOrEqual(t, removed, 2)
@@ -378,10 +376,7 @@ func TestRemoveDuplicateMoments(t *testing.T) {
 		if _, err := RemoveDuplicateMoments(); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() {
-			require.NoError(t, UnscopedDb().Save(entity.AlbumFixtures.Pointer("california-duplicate-1")).Error)
-			require.NoError(t, UnscopedDb().Save(entity.AlbumFixtures.Pointer("california-duplicate-2")).Error)
-		})
+		testentity.CleanupTestSaveAlbums(t, "california-duplicate-1", "california-duplicate-2")
 
 		assert.NotNil(t, entity.FindFolderAlbum(pathA), "albumA should survive RemoveDuplicateMoments")
 		assert.NotNil(t, entity.FindFolderAlbum(pathB), "albumB should survive RemoveDuplicateMoments")
@@ -415,10 +410,7 @@ func TestRemoveDuplicateMoments(t *testing.T) {
 		if _, err := RemoveDuplicateMoments(); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() {
-			require.NoError(t, UnscopedDb().Save(entity.AlbumFixtures.Pointer("california-duplicate-1")).Error)
-			require.NoError(t, UnscopedDb().Save(entity.AlbumFixtures.Pointer("california-duplicate-2")).Error)
-		})
+		testentity.CleanupTestSaveAlbums(t, "california-duplicate-1", "california-duplicate-2")
 
 		assert.NotNil(t, entity.FindFolderAlbum(pathMirror), "mirror album should survive RemoveDuplicateMoments")
 		assert.NotNil(t, entity.FindFolderAlbum(pathPumpkin), "pumpkin album should survive RemoveDuplicateMoments")
@@ -454,10 +446,7 @@ func TestRemoveDuplicateMoments(t *testing.T) {
 		if _, err := RemoveDuplicateMoments(); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() {
-			require.NoError(t, UnscopedDb().Save(entity.AlbumFixtures.Pointer("california-duplicate-1")).Error)
-			require.NoError(t, UnscopedDb().Save(entity.AlbumFixtures.Pointer("california-duplicate-2")).Error)
-		})
+		testentity.CleanupTestSaveAlbums(t, "california-duplicate-1", "california-duplicate-2")
 
 		assert.True(t, albumRowExists(albumA.AlbumUID), "albumA should survive RemoveDuplicateMoments")
 		assert.True(t, albumRowExists(albumB.AlbumUID), "albumB should survive RemoveDuplicateMoments")
@@ -485,10 +474,7 @@ func TestRemoveDuplicateMoments(t *testing.T) {
 		if _, err := RemoveDuplicateMoments(); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() {
-			require.NoError(t, UnscopedDb().Save(entity.AlbumFixtures.Pointer("california-duplicate-1")).Error)
-			require.NoError(t, UnscopedDb().Save(entity.AlbumFixtures.Pointer("california-duplicate-2")).Error)
-		})
+		testentity.CleanupTestSaveAlbums(t, "california-duplicate-1", "california-duplicate-2")
 
 		remaining := 0
 		if albumRowExists(first.AlbumUID) {
@@ -543,10 +529,7 @@ func TestRemoveDuplicateMoments(t *testing.T) {
 		if _, err := RemoveDuplicateMoments(); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() {
-			require.NoError(t, UnscopedDb().Save(entity.AlbumFixtures.Pointer("california-duplicate-1")).Error)
-			require.NoError(t, UnscopedDb().Save(entity.AlbumFixtures.Pointer("california-duplicate-2")).Error)
-		})
+		testentity.CleanupTestSaveAlbums(t, "california-duplicate-1", "california-duplicate-2")
 
 		links := func(albumUID string) (n int64) {
 			UnscopedDb().Model(&entity.PhotoAlbum{}).Where("album_uid = ?", albumUID).Count(&n)

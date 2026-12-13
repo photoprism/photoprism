@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/media"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -115,8 +116,35 @@ func assertAlbumCover(t *testing.T, a entity.Album) {
 	assert.Contains(t, albumCoverCandidates(t, a), refreshed.Thumb, "cover of %s album %s", a.AlbumType, a.AlbumUID)
 }
 
+func cleanupClearAlbumThumb(t *testing.T) {
+	t.Helper()
+	t.Cleanup(func() {
+		albumIds := []uint{1000001, 1000002, 1000003, 1000011, 1000012, 1000013, 1000014, 1000015, 1000016, 1000017, 1000018, 1000019, 1000020, 1000021, 1000022, 1000023, 1000024, 1000025, 1000026, 1000027, 1000028}
+		require.NoError(t, UnscopedDb().Model(&entity.Album{}).Where("id in (?)", albumIds).UpdateColumn("thumb", "").Error)
+		entity.FlushAlbumCache()
+	})
+}
+
+func cleanupClearLabelThumb(t *testing.T) {
+	t.Helper()
+	t.Cleanup(func() {
+		labelIds := []uint{1000000, 1000001, 1000002, 1000003, 1000004, 1000006, 1000007, 1000011, 1000012, 1000013, 1000014, 1000015, 1000016, 1000017, 1000018, 1000019, 1000020, 1000021, 1000022, 1000023, 1000024, 1000025, 1000026, 1000027, 1000028, 1000029, 1000030, 1000031}
+		require.NoError(t, UnscopedDb().Model(&entity.Label{}).Where("id in (?)", labelIds).UpdateColumn("thumb", "").Error)
+		entity.FlushLabelCache()
+	})
+
+}
+
+func cleanupClearSubjectThumb(t *testing.T) {
+	t.Helper()
+	t.Cleanup(func() {
+		subjectUIDs := []string{"js6sg6b1h1njaaac", "js6sg6b1h1njaaad"}
+		require.NoError(t, UnscopedDb().Model(&entity.Subject{}).Where("subj_uid in (?)", subjectUIDs).UpdateColumn("thumb", "").Error)
+	})
+}
+
 func TestUpdateAlbumManualCovers(t *testing.T) {
-	cleanupTestAlbumFixtures(t)
+	cleanupClearAlbumThumb(t)
 	album := autoCoverAlbum(t, entity.AlbumManual)
 
 	require.NoError(t, UpdateAlbumManualCovers())
@@ -126,7 +154,7 @@ func TestUpdateAlbumManualCovers(t *testing.T) {
 }
 
 func TestUpdateAlbumManualCoversFiltered(t *testing.T) {
-	cleanupTestAlbumFixtures(t)
+	cleanupClearAlbumThumb(t)
 	var album entity.Album
 
 	assert.NoError(t, UpdateAlbumManualCovers())
@@ -208,7 +236,7 @@ func TestUpdateAlbumFolderCoversFiltered(t *testing.T) {
 
 	if err := UnscopedDb().Where("album_type = ? AND thumb_src = ? AND album_path <> '' AND thumb <> ''", entity.AlbumFolder, entity.SrcAuto).First(&album).Error; err != nil {
 		// Make the data look like it is needed for the test.  Updating the fixtures directly breaks to many other tests.
-		require.NoError(t, Db().Save(entity.AlbumFixtures.Pointer("april-1990")).Error)
+		require.NoError(t, UnscopedDb().Save(entity.AlbumFixtures.Pointer("april-1990")).Error)
 		require.NoError(t, UnscopedDb().Model(&entity.Album{}).Where("id = ?", entity.AlbumFixtures.Get("april-1990").ID).UpdateColumns(entity.Values{"thumb": "justtestdata", "thumb_src": entity.SrcAuto}).Error)
 		require.NoError(t, UnscopedDb().Model(&entity.Photo{}).Where("id = ?", entity.PhotoFixtures.Get("pho44to").ID).UpdateColumns(entity.Values{"photo_year": 1990, "photo_month": 4}).Error)
 		require.NoError(t, UnscopedDb().Where("album_type = ? AND thumb_src = ? AND album_path <> '' AND thumb <> ''", entity.AlbumFolder, entity.SrcAuto).First(&album).Error)
@@ -219,9 +247,9 @@ func TestUpdateAlbumFolderCoversFiltered(t *testing.T) {
 		origSrc = album.ThumbSrc
 	}
 
+	testentity.CleanupTestSaveAlbums(t, "april-1990")
+	testentity.CleanupTestSavePhotos(t, "pho44to")
 	t.Cleanup(func() {
-		require.NoError(t, Db().Save(entity.AlbumFixtures.Pointer("april-1990")).Error)
-		require.NoError(t, Db().Save(entity.PhotoFixtures.Pointer("pho44to")).Error)
 		_ = entity.UpdateAlbum(album.AlbumUID, entity.Values{"thumb": origThumb, "thumb_src": origSrc})
 		entity.FlushAlbumCache()
 	})
@@ -265,9 +293,9 @@ func TestUpdateAlbumMonthCoversFiltered(t *testing.T) {
 		origSrc = album.ThumbSrc
 	}
 
+	testentity.CleanupTestSaveAlbums(t, "september-2021")
+	testentity.CleanupTestSavePhotos(t, "pho44to")
 	t.Cleanup(func() {
-		require.NoError(t, Db().Save(entity.AlbumFixtures.Pointer("september-2021")).Error)
-		require.NoError(t, Db().Save(entity.PhotoFixtures.Pointer("pho44to")).Error)
 		_ = entity.UpdateAlbum(album.AlbumUID, entity.Values{"thumb": origThumb, "thumb_src": origSrc})
 		entity.FlushAlbumCache()
 	})
@@ -284,7 +312,7 @@ func TestUpdateAlbumMonthCoversFiltered(t *testing.T) {
 }
 
 func TestUpdateAlbumCovers(t *testing.T) {
-	cleanupTestAlbumFixtures(t)
+	cleanupClearAlbumThumb(t)
 	albums := []entity.Album{
 		autoCoverAlbum(t, entity.AlbumManual),
 		autoCoverAlbum(t, entity.AlbumFolder),
@@ -300,7 +328,8 @@ func TestUpdateAlbumCovers(t *testing.T) {
 }
 
 func TestUpdateLabelCovers(t *testing.T) {
-	cleanupTestLabelFixtures(t)
+	cleanupClearLabelThumb(t)
+
 	var labels entity.Labels
 	var label entity.Label
 	var candidates []string
@@ -334,7 +363,7 @@ func TestUpdateLabelCovers(t *testing.T) {
 }
 
 func TestUpdateLabelCovers_CategoryParent(t *testing.T) {
-	cleanupTestLabelFixtures(t)
+	cleanupClearLabelThumb(t)
 	// Two pictures that can be covers, the second with the higher photo id.
 	var photos []struct {
 		ID       uint
@@ -567,7 +596,7 @@ func coverThumb(t *testing.T, subjUID string) string {
 }
 
 func TestUpdateSubjectCovers(t *testing.T) {
-	cleanupTestSubjectFixtures(t)
+	cleanupClearSubjectThumb(t)
 	t.Run("Success", func(t *testing.T) {
 		assert.NoError(t, UpdateSubjectCovers(false))
 		assert.NoError(t, UpdateSubjectCovers(true))
@@ -662,9 +691,9 @@ func TestUpdateSubjectCovers(t *testing.T) {
 }
 
 func TestUpdateCovers(t *testing.T) {
-	cleanupTestAlbumFixtures(t)
-	cleanupTestLabelFixtures(t)
-	cleanupTestSubjectFixtures(t)
+	cleanupClearAlbumThumb(t)
+	cleanupClearLabelThumb(t)
+	cleanupClearSubjectThumb(t)
 	// coversBusy.Store(true)
 	UpdateCoversAsync()
 	// Drain the async goroutine so it doesn't race the next test that
