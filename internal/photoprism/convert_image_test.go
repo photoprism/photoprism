@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/ffmpeg/encode"
 	"github.com/photoprism/photoprism/internal/raw"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -1558,5 +1559,52 @@ func TestConvert_VipsJpegXL(t *testing.T) {
 		conf.Options().DisableJpegXL = true
 		t.Cleanup(func() { conf.Options().DisableJpegXL = disabled })
 		assert.False(t, converter.vipsJpegXL(mediaFile))
+	})
+}
+
+func TestConvert_JpegConvertCmds_VideoOffsets(t *testing.T) {
+	cnf := config.TestConfig()
+
+	if !cnf.FFmpegEnabled() {
+		t.Skip("FFmpeg must be enabled")
+	}
+
+	convert := NewConvert(cnf)
+	fileName := filepath.Join(t.TempDir(), "short.mp4")
+	// #nosec G204 -- arguments are the configured FFmpeg binary, fixed values, and a test file path.
+	require.NoError(t, exec.Command(cnf.FFmpegBin(), "-loglevel", "error", "-f", "lavfi", "-i", "color=c=blue:s=32x32:r=1:d=2",
+		"-c:v", "libx264", "-pix_fmt", "yuv420p", fileName).Run())
+
+	// video returns the video with a declared duration, as its metadata may give one longer than its stream.
+	video := func(t *testing.T, d time.Duration) *MediaFile {
+		t.Helper()
+		f, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		f.MetaData()
+		f.metaData.Duration = d
+		return f
+	}
+
+	t.Run("Short", func(t *testing.T) {
+		cmds, _, err := convert.JpegConvertCmds(video(t, 2*time.Second), filepath.Join(t.TempDir(), "preview.jpg"), "")
+		require.NoError(t, err)
+		ffmpegCmds, _ := splitCmds(cmds, cnf.FFmpegBin())
+		assert.Len(t, ffmpegCmds, 1)
+	})
+	t.Run("Long", func(t *testing.T) {
+		cmds, _, err := convert.JpegConvertCmds(video(t, 2*time.Minute), filepath.Join(t.TempDir(), "preview.jpg"), "")
+		require.NoError(t, err)
+		ffmpegCmds, _ := splitCmds(cmds, cnf.FFmpegBin())
+		require.Len(t, ffmpegCmds, 2)
+		assert.Contains(t, ffmpegCmds[0].String(), "-ss 00:00:09.000")
+		assert.Contains(t, ffmpegCmds[1].String(), "-ss "+encode.PreviewTimeOffset(0))
+	})
+	t.Run("StreamEndsBeforeOffset", func(t *testing.T) {
+		f := video(t, 2*time.Minute)
+		img, err := convert.ToImage(f, true)
+		require.NoError(t, err)
+		require.NotNil(t, img)
+		t.Cleanup(func() { _ = os.Remove(img.FileName()) })
+		assert.True(t, fs.FileExistsNotEmpty(img.FileName()))
 	})
 }

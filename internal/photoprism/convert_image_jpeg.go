@@ -69,6 +69,13 @@ func (w *Convert) JpegConvertCmds(f *MediaFile, jpegName string, xmpName string)
 		result = append(result, NewConvertCmd(
 			ffmpeg.ExtractJpegImageCmd(f.FileName(), jpegName, encode.NewPreviewImageOptions(w.conf.FFmpegBin(), f.Duration()))),
 		)
+
+		// A stream that ends before the offset its duration gives still gets a preview from its start.
+		if encode.PreviewTimeOffset(f.Duration()) != encode.PreviewTimeOffset(0) {
+			result = append(result, NewConvertCmd(
+				ffmpeg.ExtractJpegImageCmd(f.FileName(), jpegName, encode.NewPreviewImageOptions(w.conf.FFmpegBin(), 0))),
+			)
+		}
 	}
 
 	// Use "heif-dec" or "heif-convert" to convert HEIC/HEIF and AVIF image files to JPEG.
