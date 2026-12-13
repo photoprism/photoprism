@@ -1,6 +1,6 @@
 PhotoPrism — Backend CODEMAP
 
-**Last Updated:** December 12, 2026
+**Last Updated:** December 13, 2026
 
 Purpose
 - Give agents and contributors a fast, reliable map of where things live and how they fit together, so you can add features, fix bugs, and write tests without spelunking.
@@ -199,7 +199,7 @@ Testing
 
 Security & Hot Spots (Where to Look)
 - Zip extraction (path traversal prevention): `pkg/fs/zip.go`
-  - Uses `fs.SafeJoin` (`pkg/fs/join.go`) to reject absolute/volume paths and `..` traversal; enforces per-file and total size limits.
+  - Uses `fs.SafeJoin` (`pkg/fs/join.go`) to skip absolute/volume paths and `..` traversal; enforces per-file and total size limits; bounds the entry count before the central directory is parsed (`pkg/fs/zip_dir.go`).
   - Tests: `pkg/fs/zip_test.go` covers abs/volume/.. cases and limits.
 - Force-aware Copy/Move and truncation-safe writes:
   - App helpers: `internal/photoprism/mediafile.go` (`MediaFile.Copy/Move` with `force`).
