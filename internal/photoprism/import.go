@@ -884,23 +884,39 @@ func (imp *Import) destinationFilename(mainFile, mediaFile *MediaFile, folder st
 		}
 	}
 
-	// Find and return the next available file name if the default name is already being used by another
-	// file. A symbolic link holds the name whether or not it resolves, so the search steps over one.
-	i := 0
+	// Find and return the next available file name if the default name is already being used by another file.
 	pathName := filepath.Join(imp.originalsPath(), folder, dateCreated.Format(pathPattern))
-	filePath := filepath.Join(pathName, fileName+fileExtension)
 
-	for fs.FileExists(filePath) || fs.IsSymlink(filePath) {
-		// Both sides hash to the empty string when they cannot be read, so a hash is compared only
-		// once there is one.
-		if h := mediaFile.Hash(); h != "" && h == fs.Hash(filePath) {
-			return filePath, fmt.Errorf("%s %w", clean.Log(fs.RelName(filePath, imp.originalsPath())), errDestinationExists)
+	for i := 0; ; i++ {
+		filePath := numberedName(pathName, fileName, i, fileExtension)
+
+		// A RAW file does not take a name next to an XMP sidecar it would be developed with.
+		if taken, err := imp.destinationTaken(filePath, mediaFile); err != nil || !taken && (!mediaFile.IsRaw() || xmpFor(filePath) == "") {
+			return filePath, err
 		}
+	}
+}
 
-		i++
-
-		filePath = filepath.Join(pathName, fileName+"."+fmt.Sprintf("%05d", i)+fileExtension)
+// destinationTaken reports whether a destination name is held, and returns errDestinationExists if it holds the
+// content of f. A symbolic link holds the name whether or not it resolves.
+func (imp *Import) destinationTaken(name string, f *MediaFile) (bool, error) {
+	if !fs.FileExists(name) && !fs.IsSymlink(name) {
+		return false, nil
 	}
 
-	return filePath, nil
+	// Both sides hash to the empty string when they cannot be read, so a hash is compared only once there is one.
+	if h := f.Hash(); h != "" && h == fs.Hash(name) {
+		return true, fmt.Errorf("%s %w", clean.Log(fs.RelName(name, imp.originalsPath())), errDestinationExists)
+	}
+
+	return true, nil
+}
+
+// numberedName returns a destination name in a folder, with sequence number i if it is not 0.
+func numberedName(pathName, fileName string, i int, ext string) string {
+	if i == 0 {
+		return filepath.Join(pathName, fileName+ext)
+	}
+
+	return filepath.Join(pathName, fmt.Sprintf("%s.%05d%s", fileName, i, ext))
 }

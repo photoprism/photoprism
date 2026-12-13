@@ -493,7 +493,8 @@ func TestConvert_TempPreviews(t *testing.T) {
 			require.Error(t, err)
 			assert.Equal(t, "convert: raw.dng has more sidecars than are screened", err.Error())
 			assert.Equal(t, maxPreviewSidecars+1, strings.Count(args, "--core"))
-			assert.NotContains(t, args, "raw.dng.xmp", "the longest name is not applied")
+			assert.Contains(t, args, filepath.Join(dir, "raw.dng.xmp"), "the paired sidecar is applied first")
+			assert.NotContains(t, args, "raw.c.xmp", "the longest other name is not applied")
 		})
 	})
 	t.Run("RawWithSidecarNoDarktable", func(t *testing.T) {
@@ -978,9 +979,9 @@ func TestConvert_RelatedXmps(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		assert.Equal(t, []string{"raw.xmp"}, baseNames(converter.relatedXmps(setup(t, "raw.xmp"))))
 	})
-	t.Run("ImportOrder", func(t *testing.T) {
-		// The import renames them in this order, so the first gets the name indexing looks for.
-		assert.Equal(t, []string{"raw.xmp", "raw.dng.xmp"}, baseNames(converter.relatedXmps(setup(t, "raw.dng.xmp", "raw.xmp"))))
+	t.Run("PairedFirst", func(t *testing.T) {
+		assert.Equal(t, []string{"raw.dng.xmp", "raw.xmp"}, baseNames(converter.relatedXmps(setup(t, "raw.dng.xmp", "raw.xmp"))))
+		assert.Equal(t, []string{"raw.xmp", "raw.a.xmp"}, baseNames(converter.relatedXmps(setup(t, "raw.a.xmp", "raw.xmp"))))
 	})
 	t.Run("None", func(t *testing.T) {
 		assert.Empty(t, converter.relatedXmps(setup(t)))

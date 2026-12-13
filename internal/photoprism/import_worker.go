@@ -255,7 +255,17 @@ func ImportWorker(jobs <-chan ImportJob) {
 
 		keepSidecars := mainHeld && !allowedNew
 
-		for _, f := range insta360ImportOrder(related) {
+		// XMP sidecars are placed last, next to the file they are paired with, and compared with the sidecars
+		// next to a paired file that is already in originals.
+		pairs := xmpPairs(related.Files)
+		placed := make(map[*MediaFile]string, len(related.Files))
+		stored := make(map[*MediaFile]string, len(related.Files))
+		isXmp := func(f *MediaFile) bool { return f != nil && f.IsXMP() }
+		order := slices.Clone(insta360ImportOrder(related))
+		xmps := slices.DeleteFunc(slices.Clone(order), func(f *MediaFile) bool { return !isXmp(f) })
+		order = append(slices.DeleteFunc(order, isXmp), xmps...)
+
+		for _, f := range order {
 			relFileName := f.RelName(src)
 			checked := results[f.FileName()].match
 			destFileName, err := "", error(nil)
@@ -270,8 +280,14 @@ func ImportWorker(jobs <-chan ImportJob) {
 			case checked == storedSame || checked == storedMaybeSame:
 			case mainDestKnown && related.Main.HasSameName(f):
 				destFileName, err = mainDest, mainDestErr
+			case f.IsXMP():
+				destFileName, err = imp.xmpDestination(related.Main, f, opt.DestFolder, xmpTargets(f, related, pairs, placed), xmpTargets(f, related, pairs, stored))
 			default:
 				destFileName, err = imp.destinationFilename(related.Main, f, opt.DestFolder, results[f.FileName()])
+			}
+
+			if err != nil && destFileName != "" && !f.IsSidecar() {
+				stored[f] = destFileName
 			}
 
 			// A sidecar that would get a free name stays too, while one whose content is there is a duplicate.
@@ -342,6 +358,10 @@ func ImportWorker(jobs <-chan ImportJob) {
 					}
 
 					continue
+				}
+
+				if !f.IsSidecar() {
+					placed[f] = destFileName
 				}
 
 				if destOtherFileName == "" && !f.IsSidecar() && !related.Main.HasSameName(f) && mainTypeRefused(f, allowExt) == "" {

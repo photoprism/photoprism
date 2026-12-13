@@ -224,8 +224,8 @@ func writeEmptyXmp(dir string) (string, error) {
 	return fileName, nil
 }
 
-// relatedXmps returns the XMP sidecars among the related files the import moves with a media file, in the
-// order it renames them: the first gets the file's new name, and any of them may be paired with a RAW file.
+// relatedXmps returns the XMP sidecars among the related files the import moves with a media file, the one the
+// import pairs with the file first, since any of them may be paired with a RAW file.
 func (w *Convert) relatedXmps(f *MediaFile) (fileNames []string) {
 	related, err := f.RelatedFiles(w.conf.Settings().StackSequences())
 
@@ -233,8 +233,14 @@ func (w *Convert) relatedXmps(f *MediaFile) (fileNames []string) {
 		return nil
 	}
 
+	for file, sidecar := range xmpPairs(related.Files) {
+		if file.FileName() == f.FileName() {
+			fileNames = append(fileNames, sidecar.FileName())
+		}
+	}
+
 	for _, file := range related.Files {
-		if file.IsXMP() {
+		if file.IsXMP() && !slices.Contains(fileNames, file.FileName()) {
 			fileNames = append(fileNames, file.FileName())
 		}
 	}
