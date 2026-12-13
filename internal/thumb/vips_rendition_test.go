@@ -400,3 +400,80 @@ func TestVipsRenditionBox(t *testing.T) {
 		assert.Equal(t, []int{720, 720}, []int{w, h})
 	})
 }
+
+func TestCheckRendition(t *testing.T) {
+	maxPixels, maxBytes := fs.MaxImagePixels, fs.MaxDecodeBytes
+	t.Cleanup(func() { fs.MaxImagePixels, fs.MaxDecodeBytes = maxPixels, maxBytes })
+
+	t.Run("WithinLimits", func(t *testing.T) {
+		assert.NoError(t, CheckRendition("testdata/example.jpg"))
+	})
+	t.Run("AbovePixelBudget", func(t *testing.T) {
+		fs.MaxImagePixels = 100
+		assert.ErrorIs(t, CheckRendition("testdata/example.jpg"), fs.ErrImageTooLarge)
+		fs.MaxImagePixels = maxPixels
+	})
+	t.Run("AboveDecodeBudget", func(t *testing.T) {
+		fs.MaxDecodeBytes = 1
+		assert.ErrorIs(t, CheckRendition(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive.jpg")), fs.ErrImageTooLarge)
+		fs.MaxDecodeBytes = maxBytes
+	})
+	t.Run("AboveScanLimit", func(t *testing.T) {
+		maxScans := fs.MaxJpegScans
+		fs.MaxJpegScans = 9
+		t.Cleanup(func() { fs.MaxJpegScans = maxScans })
+		assert.ErrorIs(t, CheckRendition(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive.jpg")), fs.ErrImageTooComplex)
+		fs.MaxJpegScans = maxScans
+	})
+	t.Run("NotAnImage", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "text.jpg")
+		require.NoError(t, os.WriteFile(fileName, []byte("not an image"), fs.ModeFile))
+		err := CheckRendition(fileName)
+		assert.Error(t, err)
+		assert.NotErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.NotErrorIs(t, err, fs.ErrImageTooComplex)
+	})
+	t.Run("NotFound", func(t *testing.T) {
+		err := CheckRendition(filepath.Join(t.TempDir(), "missing.jpg"))
+		assert.Error(t, err)
+		assert.NotErrorIs(t, err, fs.ErrImageTooLarge)
+	})
+}
+
+func TestVipsRenditionSource(t *testing.T) {
+	VipsInit()
+
+	maxPixels := fs.MaxImagePixels
+	t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
+
+	// open returns an open file that is closed when the test ends.
+	open := func(t *testing.T, name string) *os.File {
+		file, err := os.Open(name)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = file.Close() })
+		return file
+	}
+
+	t.Run("Success", func(t *testing.T) {
+		img, estimate, err := vipsRenditionSource(open(t, "testdata/example.jpg"), "example.jpg")
+		require.NoError(t, err)
+		require.NotNil(t, img)
+		defer img.Close()
+		assert.Greater(t, img.Width(), 0)
+		assert.GreaterOrEqual(t, estimate, int64(0))
+	})
+	t.Run("AbovePixelBudget", func(t *testing.T) {
+		fs.MaxImagePixels = 100
+		img, _, err := vipsRenditionSource(open(t, "testdata/example.jpg"), "example.jpg")
+		fs.MaxImagePixels = maxPixels
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.Nil(t, img)
+	})
+	t.Run("NotAnImage", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "text.jpg")
+		require.NoError(t, os.WriteFile(fileName, []byte("not an image"), fs.ModeFile))
+		img, _, err := vipsRenditionSource(open(t, fileName), "text.jpg")
+		assert.Error(t, err)
+		assert.Nil(t, img)
+	})
+}

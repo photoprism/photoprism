@@ -218,6 +218,11 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 				log.Debugf("convert: discarding %s from %s (%s)", clean.Log(filepath.Base(imageName)), filepath.Base(cmd.Path), clean.Error(err))
 				continue
 			}
+		} else if err = checkOutputLimits(imageName); err != nil {
+			// The limits are checked before the verification, which decodes the image.
+			log.Debugf("convert: discarding %s from %s (%s)", clean.Log(filepath.Base(imageName)), filepath.Base(cmd.Path), clean.Error(err))
+			RemoveConvertOutput(imageName, cmd)
+			continue
 		} else if c.VerifyImage {
 			// Reject undecodable output so the loop tries the next converter instead of indexing a
 			// file whose thumbnails will fail.
@@ -296,6 +301,16 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 	}
 
 	return result, nil
+}
+
+// checkOutputLimits returns an error if converter output exceeds the pixel budget, the JPEG scan limit or the
+// decode memory budget checked by thumb.CheckRendition.
+func checkOutputLimits(fileName string) error {
+	if err := thumb.CheckRendition(fileName); errors.Is(err, fs.ErrImageTooLarge) || errors.Is(err, fs.ErrImageTooComplex) {
+		return err
+	}
+
+	return nil
 }
 
 // convertFallback reports whether external converters may create the preview after libvips failed with err.
@@ -432,7 +447,10 @@ func (w *Convert) publishImageOutput(c *ConvertCmd, data []byte, imageName strin
 		return err
 	}
 
-	if c.VerifyImage {
+	// The limits are checked before the verification, which decodes the image.
+	if err = checkOutputLimits(stagedName); err != nil {
+		return err
+	} else if c.VerifyImage {
 		if err = thumb.Verify(stagedName); err != nil {
 			return fmt.Errorf("undecodable (%w)", err)
 		}

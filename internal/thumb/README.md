@@ -41,7 +41,7 @@
 - `vips_load.go` — shared sequential and shrink-on-load helpers (`vipsLoadShrunk`, `vipsReloadShrunk`, `vipsLoadShrink`, `vipsShrunkHeader`): a JPEG or WebP fitted into a box at least four times smaller is loaded shrunk, from the same open file, after a header check; decode memory estimates for sequential and random-access loads (`vipsSequentialBytes`, `vipsRandomBytes`).
 - `verify.go` — `Verify` decode probe; returns the libvips error unreduced.
 - `vips_convert.go` — HEIC/HEIF/AVIF and other format conversion via libvips (`vipsConvert`).
-- `vips_rendition.go` — `Rendition`, the small JPEG upload screening classifies: header and pixel checks first, admitted within the decode memory budget, shrink-on-load for JPEG and WebP.
+- `vips_rendition.go` — `Rendition`, the small JPEG upload screening classifies: header and pixel checks first, admitted within the decode memory budget, shrink-on-load for JPEG and WebP; `CheckRendition` runs the same checks without rendering, for converter output at indexing.
 - `vips_icc.go` — EXIF InteroperabilityIndex handling and ICC embedding.
 - `icc.go` — lists bundled ICC filenames (`IccProfiles`) and `GetIccProfile` helper.
 - `open_input.go` — lazy oriented model-input sources, bounded region resampling, and source cleanup.

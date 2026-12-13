@@ -17,6 +17,62 @@ import (
 // RenditionMaxSide limits the width and height of a rendition enlarged to keep its short side.
 const RenditionMaxSide = 4096
 
+// CheckRendition reports an error if Rendition would refuse an image file for the pixel budget, the JPEG scan
+// limit or the decode memory budget (fs.ErrImageTooLarge, fs.ErrImageTooComplex), without rendering it.
+// Other errors mean that the file or its header could not be read.
+func CheckRendition(srcFile string) (err error) {
+	// Reduce libvips errors, which callers may log at info level or above.
+	defer func() { err = vipsErr(err) }()
+
+	VipsInit()
+
+	logName := clean.Log(filepath.Base(srcFile))
+
+	file, err := os.Open(srcFile) //nolint:gosec // callers pass media files they selected
+	if err != nil {
+		return fmt.Errorf("thumb: failed to open %s (%w)", logName, err)
+	}
+	defer file.Close()
+
+	img, _, err := vipsRenditionSource(file, logName)
+
+	if img != nil {
+		img.Close()
+	}
+
+	return err
+}
+
+// vipsRenditionSource checks an open image file for Rendition and returns it loaded with sequential access,
+// which reads the header now and the pixels only when they are rendered, and the decode memory estimate.
+func vipsRenditionSource(file *os.File, logName string) (*vips.ImageRef, int64, error) {
+	if err := vipsCheckHeader(file, logName); err != nil {
+		return nil, 0, err
+	} else if err = fs.CheckJpegScans(file); err != nil {
+		return nil, 0, fmt.Errorf("%w in %s", err, logName)
+	} else if _, err = file.Seek(0, io.SeekStart); err != nil {
+		return nil, 0, fmt.Errorf("thumb: failed to read %s (%w)", logName, err)
+	}
+
+	img, err := vipsLoadReader(file, vipsSequentialImportParams())
+
+	if err != nil {
+		return nil, 0, err
+	} else if err = vipsCheckPixels(img, logName); err != nil {
+		img.Close()
+		return nil, 0, err
+	}
+
+	estimate := vipsSequentialBytes(img)
+
+	if err = fs.ExceedsDecodeBudget(estimate, fmt.Sprintf("%dx%d image", img.Width(), img.PageHeight())); err != nil {
+		img.Close()
+		return nil, 0, fmt.Errorf("%w in %s", err, logName)
+	}
+
+	return img, estimate, nil
+}
+
 // Rendition writes a JPEG rendered from an image file with libvips to dstFile, replacing it, and returns its
 // size: at most width x height pixels, or more for a short side below minSide (vipsRenditionBox). The header
 // is checked and the decode admitted within the decode memory budget before the rendition is rendered.
@@ -38,16 +94,7 @@ func Rendition(srcFile, dstFile string, width, height, minSide int) (_ image.Con
 	}
 	defer file.Close()
 
-	if err = vipsCheckHeader(file, logName); err != nil {
-		return image.Config{}, err
-	} else if err = fs.CheckJpegScans(file); err != nil {
-		return image.Config{}, fmt.Errorf("%w in %s", err, logName)
-	} else if _, err = file.Seek(0, io.SeekStart); err != nil {
-		return image.Config{}, fmt.Errorf("thumb: failed to read %s (%w)", logName, err)
-	}
-
-	// A sequential load reads the header now and the pixels only when the rendition is rendered.
-	img, err := vipsLoadReader(file, vipsSequentialImportParams())
+	img, estimate, err := vipsRenditionSource(file, logName)
 	if err != nil {
 		return image.Config{}, err
 	}
@@ -56,16 +103,6 @@ func Rendition(srcFile, dstFile string, width, height, minSide int) (_ image.Con
 			img.Close()
 		}
 	}()
-
-	if err = vipsCheckPixels(img, logName); err != nil {
-		return image.Config{}, err
-	}
-
-	estimate := vipsSequentialBytes(img)
-
-	if err = fs.ExceedsDecodeBudget(estimate, fmt.Sprintf("%dx%d image", img.Width(), img.PageHeight())); err != nil {
-		return image.Config{}, fmt.Errorf("%w in %s", err, logName)
-	}
 
 	release, err := vipsAdmit(estimate, logName)
 	if err != nil {

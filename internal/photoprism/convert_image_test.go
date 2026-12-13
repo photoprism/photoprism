@@ -1386,6 +1386,42 @@ func TestConvert_publishImageOutput(t *testing.T) {
 		assert.Equal(t, "6", exifOrientationTag(t, cnf, imageName))
 		noSiblings(t, dir, "raw.dng.jpg")
 	})
+	t.Run("AbovePixelBudget", func(t *testing.T) {
+		dir := t.TempDir()
+		imageName := filepath.Join(dir, "raw.dng.jpg")
+		maxPixels := fs.MaxImagePixels
+		fs.MaxImagePixels = 100
+		t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
+		err := convert.publishImageOutput(NewConvertCmd(exec.Command("exiftool")), data, imageName, nil)
+		fs.MaxImagePixels = maxPixels
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		noSiblings(t, dir)
+	})
+	t.Run("AboveScanLimit", func(t *testing.T) {
+		progressive, readErr := os.ReadFile(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive.jpg"))
+		require.NoError(t, readErr)
+		dir := t.TempDir()
+		imageName := filepath.Join(dir, "raw.dng.jpg")
+		maxScans := fs.MaxJpegScans
+		fs.MaxJpegScans = 9
+		t.Cleanup(func() { fs.MaxJpegScans = maxScans })
+		err := convert.publishImageOutput(NewConvertCmd(exec.Command("exiftool")), progressive, imageName, nil)
+		fs.MaxJpegScans = maxScans
+		assert.ErrorIs(t, err, fs.ErrImageTooComplex)
+		noSiblings(t, dir)
+	})
+	t.Run("LimitsBeforeVerification", func(t *testing.T) {
+		dir := t.TempDir()
+		imageName := filepath.Join(dir, "raw.dng.jpg")
+		maxPixels := fs.MaxImagePixels
+		fs.MaxImagePixels = 100
+		t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
+		err := convert.publishImageOutput(NewConvertCmd(exec.Command("exiftool")).WithImageVerification(), data, imageName, nil)
+		fs.MaxImagePixels = maxPixels
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.NotContains(t, err.Error(), "undecodable")
+		noSiblings(t, dir)
+	})
 	t.Run("NoSourceOrientation", func(t *testing.T) {
 		dir := t.TempDir()
 		imageName := filepath.Join(dir, "raw.dng.jpg")
@@ -1724,4 +1760,71 @@ func TestConvertFallback(t *testing.T) {
 			assert.False(t, convertFallback(f, failed), name)
 		}
 	})
+}
+
+func TestCheckOutputLimits(t *testing.T) {
+	maxPixels := fs.MaxImagePixels
+	t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
+
+	t.Run("WithinLimits", func(t *testing.T) {
+		assert.NoError(t, checkOutputLimits("testdata/flash.jpg"))
+	})
+	t.Run("AbovePixelBudget", func(t *testing.T) {
+		fs.MaxImagePixels = 100
+		assert.ErrorIs(t, checkOutputLimits("testdata/flash.jpg"), fs.ErrImageTooLarge)
+		fs.MaxImagePixels = maxPixels
+	})
+	t.Run("AboveScanLimit", func(t *testing.T) {
+		maxScans := fs.MaxJpegScans
+		fs.MaxJpegScans = 9
+		t.Cleanup(func() { fs.MaxJpegScans = maxScans })
+		assert.ErrorIs(t, checkOutputLimits(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive.jpg")), fs.ErrImageTooComplex)
+		fs.MaxJpegScans = maxScans
+	})
+	t.Run("AboveDecodeBudget", func(t *testing.T) {
+		maxBytes := fs.MaxDecodeBytes
+		fs.MaxDecodeBytes = 1
+		t.Cleanup(func() { fs.MaxDecodeBytes = maxBytes })
+		assert.ErrorIs(t, checkOutputLimits(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive.jpg")), fs.ErrImageTooLarge)
+		fs.MaxDecodeBytes = maxBytes
+	})
+	t.Run("Unreadable", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "broken.jpg")
+		require.NoError(t, os.WriteFile(fileName, []byte("not an image"), fs.ModeFile))
+		assert.NoError(t, checkOutputLimits(fileName))
+	})
+}
+
+// TestConvert_ToImage_OutputLimits verifies that converter output outside the decode limits is discarded, so
+// that no preview is created when every candidate exceeds them.
+func TestConvert_ToImage_OutputLimits(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	cnf := config.TestConfig()
+	convert := NewConvert(cnf)
+
+	if !cnf.ExifToolEnabled() {
+		t.Skip("ExifTool must be available")
+	}
+
+	srcName := filepath.Join(t.TempDir(), "canon_eos_6d.dng")
+	require.NoError(t, fs.Copy(filepath.Join(cnf.SamplesPath(), "canon_eos_6d.dng"), srcName, false))
+
+	mediaFile, err := NewMediaFile(srcName)
+	require.NoError(t, err)
+
+	maxPixels := fs.MaxImagePixels
+	fs.MaxImagePixels = 100
+	t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
+
+	imageFile, err := convert.ToImage(mediaFile, false)
+	fs.MaxImagePixels = maxPixels
+
+	assert.Error(t, err)
+	assert.Nil(t, imageFile)
+
+	previewName, _ := fs.FileName(srcName, cnf.SidecarPath(), cnf.OriginalsPath(), fs.ExtJpeg)
+	assert.NoFileExists(t, previewName)
 }
