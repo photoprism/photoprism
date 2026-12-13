@@ -88,8 +88,22 @@ func TestUser_RevokeSessionsFromCli(t *testing.T) {
 		assert.False(t, exists(login))
 		assert.True(t, exists(app))
 	})
+	t.Run("AfterSave", func(t *testing.T) {
+		m, login, app := newCliTestUser(t)
+
+		m.RevokeSessionsAfterCliSave()
+		require.NoError(t, m.SetValuesFromCli(cliContext(t, "--name", "CLI Revoke")))
+		assert.True(t, exists(login), "sessions are kept until the account is saved")
+
+		require.NoError(t, m.Save())
+		m.RevokeSessionsFromCli()
+		assert.False(t, exists(login))
+		assert.True(t, exists(app))
+		assert.False(t, m.cliRevoke)
+	})
 	t.Run("Nil", func(t *testing.T) {
 		var m *User
 		assert.NotPanics(t, m.RevokeSessionsFromCli)
+		assert.NotPanics(t, m.RevokeSessionsAfterCliSave)
 	})
 }

@@ -55,10 +55,9 @@ func FindAudienceSession(id, audience string) (*Session, error) {
 // FindAnySession finds a session based on the id string regardless of its audience, e.g. to revoke it.
 func FindAnySession(id string) (*Session, error) {
 	generation := CurrentAuthCacheGeneration()
-	found := &Session{}
 
 	if !rnd.IsSessionID(id) {
-		return found, ErrSessionIdInvalid
+		return &Session{}, ErrSessionIdInvalid
 	}
 
 	// Find the session in the cache with a fallback to the database.
@@ -70,31 +69,80 @@ func FindAnySession(id string) (*Session, error) {
 		} else if err := cached.Delete(); err != nil {
 			event.AuditErr([]string{cached.IP(), "session %s", "failed to delete after expiration", status.Error(err)}, cached.RefID)
 		}
-	} else if res := Db().First(&found, "id = ?", id); errors.Is(res.Error, gorm.ErrRecordNotFound) {
+
+		return &Session{}, ErrSessionExpired
+	}
+
+	found, err := loadSession(id)
+
+	if err != nil {
+		return found, err
+	} else if found.Expired() {
+		if err = found.Delete(); err != nil {
+			event.AuditErr([]string{found.IP(), "session %s", "failed to delete after expiration", status.Error(err)}, found.RefID)
+		}
+
+		return found, ErrSessionExpired
+	}
+
+	found.cacheGeneration = &generation
+	found.stored = true
+	// Set session activity timestamp and update the last_active column in the sessions table.
+	found.UpdateLastActive(true)
+
+	// Cache the session with its client and owner resolved, or with a client that no longer exists, after
+	// resolving its account, which CacheSession reads before registering the preview token.
+	if err = found.resolveClient(); err == nil || errors.Is(err, ErrClientNotFound) {
+		found.GetUser()
+		CacheSession(found, SessionCacheDuration)
+	}
+
+	return found, nil
+}
+
+// PeekSession finds an active session like FindSession, but neither records activity nor adds the session
+// to the cache, so frequent checks such as preview requests do not change how activity is saved.
+func PeekSession(id string) (*Session, error) {
+	if !rnd.IsSessionID(id) {
+		return &Session{}, ErrSessionIdInvalid
+	}
+
+	var found *Session
+
+	if cacheData, ok := sessionCache.Get(id); ok && cacheData != nil {
+		found = cacheData.(*Session)
+	} else if loaded, err := loadSession(id); err != nil {
+		return loaded, err
+	} else if err = loaded.resolveClient(); err != nil && !errors.Is(err, ErrClientNotFound) {
+		return loaded, err
+	} else {
+		// Callers load the account when they need it, e.g. with PeekUser.
+		found = loaded
+	}
+
+	switch {
+	case found.Expired():
+		return found, ErrSessionExpired
+	case found.HasAudience():
+		return &Session{}, ErrSessionNotFound
+	}
+
+	return found, nil
+}
+
+// loadSession reads the session with the specified ID from the database.
+func loadSession(id string) (*Session, error) {
+	found := &Session{}
+
+	if res := Db().First(found, "id = ?", id); errors.Is(res.Error, gorm.ErrRecordNotFound) {
 		return found, ErrSessionNotFound
 	} else if res.Error != nil {
 		return found, res.Error
 	} else if !rnd.IsSessionID(found.ID) {
 		return found, fmt.Errorf("%w %s", ErrSessionIdInvalid, clean.LogQuote(found.ID))
-	} else if !found.Expired() {
-		found.cacheGeneration = &generation
-		found.stored = true
-		// Set session activity timestamp and update the last_active column in the sessions table.
-		found.UpdateLastActive(true)
-
-		// Cache the session with its client and owner resolved, or with a client that no longer exists, after
-		// resolving its account, which CacheSession reads before registering the preview token.
-		if err := found.resolveClient(); err == nil || errors.Is(err, ErrClientNotFound) {
-			found.GetUser()
-			CacheSession(found, SessionCacheDuration)
-		}
-
-		return found, nil
-	} else if err := found.Delete(); err != nil {
-		event.AuditErr([]string{found.IP(), "session %s", "failed to delete after expiration", status.Error(err)}, found.RefID)
 	}
 
-	return found, ErrSessionExpired
+	return found, nil
 }
 
 // FlushSessionCache resets session and WebDAV authentication caches.

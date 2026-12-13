@@ -104,6 +104,32 @@ func TestVerifierPrimeAndVerify(t *testing.T) {
 		JWKSURL:  nodeCfg.JWKSUrl(),
 	})
 	require.Error(t, err)
+	assert.Equal(t, "jwt: missing scope unknown", err.Error())
+	assert.True(t, ClaimsRefused(err))
+	assert.False(t, Unverified(err))
+
+	// Another audience is a claim refusal of a token whose signature verified.
+	_, err = verifier.VerifyToken(ctx, token, ExpectedClaims{
+		Issuer:   spec.Issuer,
+		Audience: "node:" + rnd.UUIDv7(),
+		Scope:    []string{"cluster"},
+		JWKSURL:  nodeCfg.JWKSUrl(),
+	})
+	require.Error(t, err)
+	assert.True(t, ClaimsRefused(err))
+
+	// A forged signature is not.
+	parts := strings.Split(token, ".")
+	require.Len(t, parts, 3)
+	_, err = verifier.VerifyToken(ctx, parts[0]+"."+parts[1]+"."+strings.Repeat("A", len(parts[2])), ExpectedClaims{
+		Issuer:   spec.Issuer,
+		Audience: spec.Audience,
+		Scope:    []string{"cluster"},
+		JWKSURL:  nodeCfg.JWKSUrl(),
+	})
+	require.Error(t, err)
+	assert.False(t, ClaimsRefused(err))
+	assert.True(t, Unverified(err))
 }
 
 func TestVerifyTokenWithKeys(t *testing.T) {
@@ -297,5 +323,32 @@ func TestSignatureFailed(t *testing.T) {
 		assert.False(t, SignatureFailed(nil))
 		assert.False(t, SignatureFailed(fmt.Errorf("%w: token has invalid issuer", gojwt.ErrTokenInvalidIssuer)))
 		assert.False(t, SignatureFailed(errors.New("jwt: missing scope vision")))
+	})
+}
+
+// TestClaimsRefused checks which verification errors show that a token's signature verified but its claims were refused.
+func TestClaimsRefused(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{name: "Nil", err: nil, want: false},
+		{name: "Expired", err: fmt.Errorf("%w: %w", gojwt.ErrTokenInvalidClaims, gojwt.ErrTokenExpired), want: true},
+		{name: "WrongIssuer", err: fmt.Errorf("%w: %w", gojwt.ErrTokenInvalidClaims, gojwt.ErrTokenInvalidIssuer), want: true},
+		{name: "TemporalClaims", err: claimsRefusedError{errors.New("jwt: missing temporal claims")}, want: true},
+		{name: "MissingScope", err: claimsRefusedError{errors.New("jwt: missing scope vision")}, want: true},
+		{name: "SignatureInvalid", err: fmt.Errorf("%w: signature is invalid", gojwt.ErrTokenSignatureInvalid), want: false},
+		{name: "Malformed", err: fmt.Errorf("%w: token contains an invalid number of segments", gojwt.ErrTokenMalformed), want: false},
+		{name: "KeysUnavailable", err: fmt.Errorf("%w: %w", gojwt.ErrTokenUnverifiable, errors.New("jwt: jwks fetch failed: 503")), want: false},
+		{name: "NotConfigured", err: errors.New("jwt: jwks url not configured"), want: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, ClaimsRefused(tc.err))
+		})
+	}
+
+	t.Run("KeepsText", func(t *testing.T) {
+		assert.Equal(t, "jwt: missing scope vision", claimsRefusedError{errors.New("jwt: missing scope vision")}.Error())
 	})
 }

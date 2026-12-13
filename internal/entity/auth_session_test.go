@@ -1661,3 +1661,35 @@ func TestSession_JSON(t *testing.T) {
 		assert.NotContains(t, string(data), "header.payload.signature")
 	})
 }
+
+func TestSession_LogRole(t *testing.T) {
+	t.Run("Nil", func(t *testing.T) {
+		var m *Session
+		assert.Equal(t, acl.RoleNone, m.LogRole())
+	})
+	t.Run("Login", func(t *testing.T) {
+		m := SessionFixtures.Pointer("alice")
+		require.False(t, m.IsClient())
+		assert.Equal(t, acl.RoleAdmin, m.LogRole())
+	})
+	t.Run("ClientWithAccount", func(t *testing.T) {
+		m := SessionFixtures.Pointer("alice_token")
+		require.True(t, m.IsClient())
+		require.NotEqual(t, m.GetUserRole(), m.GetClientRole())
+		assert.Equal(t, m.GetClientRole(), m.LogRole())
+	})
+	t.Run("ClientWithoutAccount", func(t *testing.T) {
+		m := SessionFixtures.Pointer("client_metrics")
+		require.True(t, m.IsClient())
+		assert.Equal(t, m.GetClientRole(), m.LogRole())
+		assert.NotEqual(t, acl.RoleNone, m.LogRole())
+	})
+}
+
+func TestSession_SetAuthID_Issuer(t *testing.T) {
+	for _, issuer := range []string{"https://keycloak.localssl.dev/realms/master", "https://accounts.google.com", "https://portal.photoprism.berlin/"} {
+		m := &Session{}
+		m.SetAuthID("sub", issuer)
+		assert.Equal(t, issuer, m.AuthIssuer)
+	}
+}

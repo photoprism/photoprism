@@ -1,9 +1,11 @@
 package config
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -144,6 +146,42 @@ func TestConfig_StorageLow_SkipCheck(t *testing.T) {
 	assert.NoError(t, err)
 	assert.False(t, low, "skip flag must bypass the disk probe")
 	assert.Zero(t, free)
+}
+
+func TestConfig_StorageLowAt(t *testing.T) {
+	c := TestConfig()
+	dir := t.TempDir()
+	prev := DisableStorageCheck.Load()
+	t.Cleanup(func() { DisableStorageCheck.Store(prev); disk.FlushFree() })
+	DisableStorageCheck.Store(false)
+
+	t.Run("Low", func(t *testing.T) {
+		disk.SetFree(dir, 1*disk.MB, 1000*disk.MB)
+		free, low, err := c.StorageLowAt(dir)
+		assert.NoError(t, err)
+		assert.True(t, low)
+		assert.Equal(t, 1*disk.MB, free)
+	})
+	t.Run("NotLow", func(t *testing.T) {
+		disk.SetFree(dir, 900*disk.MB, 1000*disk.MB)
+		_, low, err := c.StorageLowAt(dir)
+		assert.NoError(t, err)
+		assert.False(t, low)
+	})
+	t.Run("SkipCheck", func(t *testing.T) {
+		disk.SetFree(dir, 1*disk.MB, 1000*disk.MB)
+		DisableStorageCheck.Store(true)
+		t.Cleanup(func() { DisableStorageCheck.Store(false) })
+		_, low, err := c.StorageLowAt(dir)
+		assert.NoError(t, err)
+		assert.False(t, low)
+	})
+	t.Run("UnreadablePath", func(t *testing.T) {
+		_, low, err := c.StorageLowAt(filepath.Join(dir, "missing", "\x00"))
+		require.Error(t, err)
+		assert.False(t, low)
+		assert.False(t, DisableStorageCheck.Load(), "a backup path error must not disable the check")
+	})
 }
 
 func TestConfig_InsufficientStorage(t *testing.T) {

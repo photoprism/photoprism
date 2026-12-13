@@ -6,8 +6,8 @@ import $util from "common/util";
 // copyText records the values the tab copies to the clipboard.
 const copyText = vi.fn();
 
-// makeWrapper mounts the info tab with a photo whose time has the given source.
-const makeWrapper = (takenSrc, name = "", albums = []) => {
+// makeWrapper mounts the info tab with a photo whose time has the given source and the given enabled features.
+const makeWrapper = (takenSrc, name = "", albums = [], features = {}) => {
   const model = {
     UID: "ps6sg6be2lvl0yh7",
     Name: name,
@@ -31,7 +31,7 @@ const makeWrapper = (takenSrc, name = "", albums = []) => {
           values: {},
           getTimeZone: () => "UTC",
           get: () => false,
-          feature: () => false,
+          feature: (f) => features[f] === true,
         },
         $view: { getData: () => ({ model }) },
       },
@@ -48,6 +48,20 @@ const makeWrapper = (takenSrc, name = "", albums = []) => {
 const takenIcons = (wrapper) => wrapper.findAll("v-icon-stub.src").map((icon) => icon.attributes("icon"));
 
 describe("component/photo/edit/info", () => {
+  it("shows the favorite and private switches only while their features are enabled", () => {
+    const enabled = makeWrapper("meta", "", [], { favorites: true, private: true });
+    expect(enabled.find(".input-favorite").exists()).toBe(true);
+    expect(enabled.find(".input-private").exists()).toBe(true);
+
+    const noFavorites = makeWrapper("meta", "", [], { private: true });
+    expect(noFavorites.find(".input-favorite").exists()).toBe(false);
+    expect(noFavorites.find(".input-private").exists()).toBe(true);
+
+    const noPrivate = makeWrapper("meta", "", [], { favorites: true });
+    expect(noPrivate.find(".input-favorite").exists()).toBe(true);
+    expect(noPrivate.find(".input-private").exists()).toBe(false);
+  });
+
   it("removes bidi controls from displayed names", async () => {
     const wrapper = makeWrapper("meta", "2026/photo\u202Eabc.jpg");
     expect(wrapper.vm.visibleName("صورة.jpg")).toBe("صورة.jpg");

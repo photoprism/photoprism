@@ -81,6 +81,7 @@ func OAuthAppAuthorize(c *gin.Context) {
 
 	// Refuse clients that exceeded the authorization request rate limit.
 	if limiter.Authorize.Reject(clientIp) {
+		event.RateLimitExceeded(clientIp, "oauth2 authorize")
 		RenderOAuthError(c, http.StatusTooManyRequests, oauth.ErrCodeTemporarilyUnavailable, authn.ErrRateLimitExceeded.Error())
 		return
 	}
@@ -101,7 +102,7 @@ func OAuthAppAuthorize(c *gin.Context) {
 
 	switch {
 	case errors.Is(clientErr, oauth.ErrMetadataRateLimited):
-		event.AuditDebug([]string{clientIp, "oauth2", "%s", status.RateLimited}, action)
+		event.RateLimitExceeded(clientIp, "oauth2 authorize", "client metadata")
 		RenderOAuthError(c, http.StatusTooManyRequests, oauth.ErrCodeTemporarilyUnavailable, authn.ErrRateLimitExceeded.Error())
 		return
 	case clientErr != nil:

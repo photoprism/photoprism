@@ -80,4 +80,12 @@ func TestGetSvg(t *testing.T) {
 		assert.Equal(t, uncachedIconSvg, r.Body.Bytes())
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
+	t.Run("Cover", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		GetSvg(router)
+		r := PerformRequest(app, "GET", "/api/v1/svg/cover")
+		assert.Equal(t, coverIconSvg, r.Body.Bytes())
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, "image/svg+xml", r.Header().Get("Content-Type"))
+	})
 }

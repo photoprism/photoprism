@@ -27,16 +27,17 @@ require (
 	github.com/go-jose/go-jose/v4 v4.1.9 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
-	github.com/go-openapi/jsonpointer v0.23.2 // indirect
+	github.com/go-openapi/jsonpointer v1.0.3 // indirect
 	github.com/go-openapi/jsonreference v0.21.6 // indirect
 	github.com/go-openapi/spec v0.22.6 // indirect
-	github.com/go-openapi/swag/conv v0.26.1 // indirect
-	github.com/go-openapi/swag/jsonname v0.26.1 // indirect
-	github.com/go-openapi/swag/jsonutils v0.26.1 // indirect
-	github.com/go-openapi/swag/loading v0.26.1 // indirect
-	github.com/go-openapi/swag/stringutils v0.26.1 // indirect
-	github.com/go-openapi/swag/typeutils v0.26.1 // indirect
-	github.com/go-openapi/swag/yamlutils v0.26.1 // indirect
+	github.com/go-openapi/swag/conv v0.29.3 // indirect
+	github.com/go-openapi/swag/jsonname v0.29.3 // indirect
+	github.com/go-openapi/swag/jsonutils v0.29.3 // indirect
+	github.com/go-openapi/swag/loading v0.29.3 // indirect
+	github.com/go-openapi/swag/pools v0.29.3 // indirect
+	github.com/go-openapi/swag/stringutils v0.29.3 // indirect
+	github.com/go-openapi/swag/typeutils v0.29.3 // indirect
+	github.com/go-openapi/swag/yamlutils v0.29.3 // indirect
 	github.com/go-playground/locales v0.14.1 // indirect
 	github.com/go-playground/universal-translator v0.18.2 // indirect
 	github.com/go-playground/validator/v10 v10.30.5 // indirect
@@ -74,7 +75,7 @@ require (
 	github.com/segmentio/encoding v0.5.4 // indirect
 	github.com/swaggo/swag v1.16.6 // indirect
 	github.com/tidwall/match v1.2.0 // indirect
-	github.com/tidwall/pretty v1.3.0 // indirect
+	github.com/tidwall/pretty v1.3.1 // indirect
 	github.com/twitchyliquid64/golang-asm v0.15.1 // indirect
 	github.com/ugorji/go/codec v1.3.2 // indirect
 	github.com/xrash/smetrics v0.0.0-20250705151800-55b8f293f342 // indirect
@@ -86,15 +87,15 @@ require (
 	go.opentelemetry.io/otel/log v1.47.0 // indirect
 	go.opentelemetry.io/otel/metric v1.47.0 // indirect
 	go.opentelemetry.io/otel/trace v1.47.0 // indirect
-	go.yaml.in/yaml/v3 v3.0.5 // indirect
+	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	go4.org v0.0.0-20260112195520-a5071408f32f // indirect
 	golang.org/x/arch v0.27.0 // indirect
-	golang.org/x/tools v0.52.0 // indirect
+	golang.org/x/tools v0.53.0 // indirect
 )
 
 require (
 	github.com/IGLOU-EU/go-wildcard v1.0.3
-	github.com/abema/go-mp4 v1.7.4
+	github.com/abema/go-mp4 v1.8.0
 	github.com/antchfx/xmlquery v1.5.2
 	github.com/antchfx/xpath v1.3.9
 	github.com/davidbyttow/govips/v2 v2.20.0
@@ -106,16 +107,16 @@ require (
 	github.com/dsoprea/go-tiff-image-structure/v2 v2.0.0-20221003165014-8ecc4f52edca
 	github.com/dustin/go-humanize v1.1.0
 	github.com/dustinkirkland/golang-petname v0.0.0-20261016130456-fdd95a3d0543
-	github.com/emersion/go-webdav v0.8.0
+	github.com/emersion/go-webdav v0.8.1
 	github.com/gabriel-vasile/mimetype v1.4.16
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-co-op/gocron/v2 v2.23.2
 	github.com/go-ldap/ldap/v3 v3.4.15
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/golang-jwt/jwt/v5 v5.4.0
-	github.com/golang/geo v0.0.0-20261106073233-5e8d6967632a
+	github.com/golang/geo v0.0.0-20261211231113-b8a198b3c317
 	github.com/google/go-cmp v0.7.0
-	github.com/google/open-location-code/go v0.0.0-20250620134813-83986da0156b
+	github.com/google/open-location-code/go v0.0.0-20261207110827-448c1cb287d2
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/websocket v1.5.3
 	github.com/gosimple/slug v1.15.0
@@ -131,8 +132,8 @@ require (
 	github.com/mandykoh/prism v0.35.3
 	github.com/manifoldco/promptui v0.9.0
 	github.com/mattn/go-isatty v0.0.24
-	github.com/mattn/go-sqlite3 v1.14.53
-	github.com/modelcontextprotocol/go-sdk v1.9.0
+	github.com/mattn/go-sqlite3 v1.14.54
+	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/montanaflynn/stats v0.15.0
 	github.com/olekukonko/tablewriter v1.1.5
 	github.com/patrickmn/go-cache v2.1.0+incompatible
@@ -149,21 +150,21 @@ require (
 	github.com/sunfish-shogi/bufseekio v0.1.0
 	github.com/swaggo/files v1.0.1
 	github.com/swaggo/gin-swagger v1.6.1
-	github.com/tidwall/gjson v1.21.0
+	github.com/tidwall/gjson v1.21.3
 	github.com/ugjka/go-tz/v2 v2.2.10
 	github.com/ulule/deepcopier v0.0.0-20200430083143-45decc6639b6
 	github.com/urfave/cli/v2 v2.27.7
 	github.com/wamuir/graft v0.10.0
 	github.com/yalue/onnxruntime_go v1.38.0
-	github.com/zitadel/oidc/v3 v3.53.2
-	golang.org/x/crypto v0.59.0
-	golang.org/x/image v0.48.0
-	golang.org/x/mod v0.43.0
-	golang.org/x/net v0.63.0
+	github.com/zitadel/oidc/v3 v3.55.1
+	golang.org/x/crypto v0.61.0
+	golang.org/x/image v0.49.0
+	golang.org/x/mod v0.44.0
+	golang.org/x/net v0.65.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sync v0.25.0
-	golang.org/x/sys v0.50.0
-	golang.org/x/text v0.44.0
+	golang.org/x/sys v0.51.0
+	golang.org/x/text v0.45.0
 	golang.org/x/time v0.16.0
 	gonum.org/v1/gonum v0.17.0
 	google.golang.org/protobuf v1.36.12

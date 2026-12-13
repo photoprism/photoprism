@@ -54,6 +54,18 @@ func resetProviderFailures() {
 	clear(providerFailures)
 }
 
+// assertSpinningDisabled checks that idle intra-op and inter-op threads of a session built with opts do not spin.
+func assertSpinningDisabled(t *testing.T, opts *onnxruntime.SessionOptions) {
+	t.Helper()
+	require.NotNil(t, opts)
+
+	for _, key := range []string{"session.intra_op.allow_spinning", "session.inter_op.allow_spinning"} {
+		value, err := opts.GetSessionConfigEntry(key)
+		require.NoError(t, err, key)
+		assert.Equal(t, "0", value, key)
+	}
+}
+
 // requireSessionRuntime skips a test when the ONNX Runtime cannot be loaded, which is the case
 // in build environments that did not run "make dep".
 func requireSessionRuntime(t *testing.T) {
@@ -131,6 +143,53 @@ func TestNewSessionOptions(t *testing.T) {
 		t.Cleanup(func() { DestroySessionOptions(opts) })
 		assert.Equal(t, ProviderCPU, applied)
 		assert.Empty(t, hook.AllEntries())
+	})
+	t.Run("ThreadSpinningDisabled", func(t *testing.T) {
+		requireSessionRuntime(t)
+		captureProviderLog(t)
+
+		opts, _, err := NewSessionOptions(SessionSettings{})
+		require.NoError(t, err)
+		t.Cleanup(func() { DestroySessionOptions(opts) })
+		assertSpinningDisabled(t, opts)
+	})
+	t.Run("ThreadSpinningDisabledCUDA", func(t *testing.T) {
+		requireSessionRuntime(t)
+		captureProviderLog(t)
+		stubAppendProvider(t, func(*onnxruntime.SessionOptions) error { return nil })
+
+		opts, applied, err := NewSessionOptions(SessionSettings{Provider: ProviderCUDA})
+		require.NoError(t, err)
+		t.Cleanup(func() { DestroySessionOptions(opts) })
+		require.Equal(t, ProviderCUDA, applied)
+		assertSpinningDisabled(t, opts)
+	})
+	t.Run("ThreadSpinningDisabledRebuilt", func(t *testing.T) {
+		// Options that failed to take a provider are rebuilt for the CPU.
+		requireSessionRuntime(t)
+		captureProviderLog(t)
+		stubAppendProvider(t, func(*onnxruntime.SessionOptions) error { return errors.New("no device") })
+
+		opts, applied, err := NewSessionOptions(SessionSettings{Provider: ProviderCUDA})
+		require.NoError(t, err)
+		t.Cleanup(func() { DestroySessionOptions(opts) })
+		require.Equal(t, ProviderCPU, applied)
+		assertSpinningDisabled(t, opts)
+	})
+	t.Run("ThreadSpinningError", func(t *testing.T) {
+		requireSessionRuntime(t)
+		captureProviderLog(t)
+		orig := spinningConfigKeys
+		spinningConfigKeys = []string{""}
+		t.Cleanup(func() { spinningConfigKeys = orig })
+
+		opts, err := newBaseSessionOptions(SessionSettings{})
+		assert.Nil(t, opts)
+		assert.ErrorContains(t, err, "configure thread spinning")
+
+		opts, _, err = NewSessionOptions(SessionSettings{})
+		assert.Nil(t, opts)
+		assert.ErrorContains(t, err, "configure thread spinning")
 	})
 	t.Run("DefaultThreads", func(t *testing.T) {
 		// Zero leaves the runtime's own defaults, so an unconfigured caller still gets options.

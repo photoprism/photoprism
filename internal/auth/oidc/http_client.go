@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/service/cluster"
+	httpclient "github.com/photoprism/photoprism/pkg/http/client"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
@@ -19,6 +21,44 @@ func HttpClient(debug bool) *http.Client {
 	}
 
 	return &http.Client{Timeout: 30 * time.Second}
+}
+
+// PortalHttpClient returns an HTTP client like HttpClient for a Portal issuer, which reports a redirect
+// response as a *cluster.PortalRedirectError instead of following it.
+func PortalHttpClient(debug bool) *http.Client {
+	c := HttpClient(debug)
+
+	base := c.Transport
+
+	if base == nil {
+		base = http.DefaultTransport
+	}
+
+	c.Transport = portalTransport{base: base}
+
+	return c
+}
+
+// portalTransport is an http.RoundTripper that reports every redirect response as an error, so requests
+// to a Portal issuer reach only the URLs it serves.
+type portalTransport struct {
+	base http.RoundTripper
+}
+
+// RoundTrip performs the request and returns a redirect response as an error naming the requested URL.
+func (t portalTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	resp, err := t.base.RoundTrip(req)
+
+	if err != nil {
+		return resp, err
+	}
+
+	if redirectErr := cluster.PortalRedirect(req.URL.String(), resp); redirectErr != nil {
+		httpclient.DrainAndClose(resp)
+		return nil, redirectErr
+	}
+
+	return resp, nil
 }
 
 // LoggingRoundTripper wraps an http.RoundTripper and emits audit logs for OIDC requests.

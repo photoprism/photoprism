@@ -14,6 +14,7 @@ import (
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/zitadel/oidc/v3/pkg/oidc"
 
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/pkg/authn"
@@ -33,6 +34,7 @@ func TestNewClient(t *testing.T) {
 			"",
 			"https://app.localssl.dev/",
 			false,
+			false,
 		)
 
 		assert.Error(t, err)
@@ -51,6 +53,7 @@ func TestNewClient(t *testing.T) {
 			"",
 			"https://app.localssl.dev/",
 			true,
+			false,
 		)
 
 		assert.NoError(t, err)
@@ -69,6 +72,7 @@ func TestNewClient(t *testing.T) {
 			"",
 			"https://app.localssl.dev/",
 			true,
+			false,
 		)
 
 		assert.NoError(t, err)
@@ -83,6 +87,7 @@ func TestNewClient(t *testing.T) {
 			"",
 			"https://app.localssl.dev/",
 			true,
+			false,
 		)
 
 		assert.Error(t, err)
@@ -101,6 +106,7 @@ func TestNewClient(t *testing.T) {
 			"",
 			"",
 			true,
+			false,
 		)
 
 		assert.Nil(t, client)
@@ -118,11 +124,61 @@ func TestNewClient(t *testing.T) {
 			"",
 			"https://app.localssl.dev/",
 			true,
+			false,
 		)
 
 		assert.Error(t, err)
 		assert.Nil(t, client)
 	})
+}
+
+func TestNewClient_IssuerExact(t *testing.T) {
+	// newProvider returns a local provider whose discovery document publishes the issuer with or without a trailing slash.
+	newProvider := func(t *testing.T, slash bool) *httptest.Server {
+		var srv *httptest.Server
+		srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/.well-known/openid-configuration" {
+				http.NotFound(w, r)
+				return
+			}
+			issuer := srv.URL
+			if slash {
+				issuer += "/"
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"issuer":"` + issuer + `","authorization_endpoint":"` + srv.URL + `/authorize","token_endpoint":"` + srv.URL + `/token","userinfo_endpoint":"` + srv.URL + `/userinfo","jwks_uri":"` + srv.URL + `/keys"}`))
+		}))
+		t.Cleanup(srv.Close)
+		return srv
+	}
+
+	for name, tc := range map[string]struct {
+		published, configured bool
+		ok                    bool
+	}{
+		"WithSlash":         {published: true, configured: true, ok: true},
+		"WithoutSlash":      {published: false, configured: false, ok: true},
+		"ConfiguredSlash":   {published: false, configured: true, ok: false},
+		"ConfiguredNoSlash": {published: true, configured: false, ok: false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := newProvider(t, tc.published)
+			raw := srv.URL
+			if tc.configured {
+				raw += "/"
+			}
+			uri, err := url.Parse(raw)
+			require.NoError(t, err)
+			client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "", "https://app.localssl.dev/", true, false)
+			if tc.ok {
+				require.NoError(t, err)
+				assert.Equal(t, raw, client.Issuer())
+			} else {
+				assert.ErrorIs(t, err, oidc.ErrIssuerInvalid)
+				assert.Nil(t, client)
+			}
+		})
+	}
 }
 
 func TestNewClient_LogsInvalidPrompt(t *testing.T) {
@@ -137,7 +193,7 @@ func TestNewClient_LogsInvalidPrompt(t *testing.T) {
 
 	uri, err := url.Parse("http://dummy-oidc:9998")
 	require.NoError(t, err)
-	client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "login bogus", "https://app.localssl.dev/", true)
+	client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "login bogus", "https://app.localssl.dev/", true, false)
 	require.NoError(t, err)
 	require.NotNil(t, client)
 
@@ -270,7 +326,7 @@ func TestCodeExchangeRecorder(t *testing.T) {
 func TestClient_AuthURLHandler_SendsNonce(t *testing.T) {
 	uri, err := url.Parse("http://dummy-oidc:9998")
 	require.NoError(t, err)
-	client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "", "https://app.localssl.dev/", true)
+	client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "", "https://app.localssl.dev/", true, false)
 	require.NoError(t, err)
 	require.NotNil(t, client)
 
@@ -306,7 +362,7 @@ func TestClient_AuthURLHandler_SendsPrompt(t *testing.T) {
 	t.Run("ValidValue", func(t *testing.T) {
 		uri, err := url.Parse("http://dummy-oidc:9998")
 		require.NoError(t, err)
-		client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "select_account", "https://app.localssl.dev/", true)
+		client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "select_account", "https://app.localssl.dev/", true, false)
 		require.NoError(t, err)
 		require.NotNil(t, client)
 
@@ -326,7 +382,7 @@ func TestClient_AuthURLHandler_SendsPrompt(t *testing.T) {
 	t.Run("InvalidValueIgnored", func(t *testing.T) {
 		uri, err := url.Parse("http://dummy-oidc:9998")
 		require.NoError(t, err)
-		client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "bogus", "https://app.localssl.dev/", true)
+		client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "bogus", "https://app.localssl.dev/", true, false)
 		require.NoError(t, err)
 		require.NotNil(t, client)
 
@@ -359,7 +415,7 @@ func TestClient_CodeExchangeUserInfo_NoStateCookie(t *testing.T) {
 
 	uri, err := url.Parse("http://dummy-oidc:9998")
 	require.NoError(t, err)
-	client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "", "https://app.localssl.dev/", true)
+	client, err := NewClient(uri, "csg6yqvykh0780f9", "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h", authn.OidcDefaultScopes, "", "https://app.localssl.dev/", true, false)
 	require.NoError(t, err)
 	require.NotNil(t, client)
 
@@ -413,7 +469,7 @@ func TestClient_CodeExchangeUserInfo_MasksRequestValues(t *testing.T) {
 	uri, err := url.Parse(srv.URL)
 	require.NoError(t, err)
 	secret := "nd09wkee0ElsMvzLGkgWS9wJAttHwF2h"
-	client, err := NewClient(uri, "csg6yqvykh0780f9", secret, authn.OidcDefaultScopes, "", "https://app.localssl.dev/", true)
+	client, err := NewClient(uri, "csg6yqvykh0780f9", secret, authn.OidcDefaultScopes, "", "https://app.localssl.dev/", true, false)
 	require.NoError(t, err)
 	require.True(t, client.IsPKCE())
 

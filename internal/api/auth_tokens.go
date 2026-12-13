@@ -1,10 +1,14 @@
 package api
 
 import (
+	"crypto/subtle"
+	"errors"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/auth/tokens"
@@ -14,6 +18,7 @@ import (
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
@@ -24,22 +29,168 @@ const PreviewSignedSegment = "signed"
 // previewSessionKey is the gin context key under which the session of a signed preview token is memoized.
 const previewSessionKey = "preview_session"
 
+// previewRequestSessionKey is the gin context key under which the session shown by a preview request's auth
+// header or session cookie is memoized.
+const previewRequestSessionKey = "preview_request_session"
+
+// previewWithoutSessionWarning and previewCookieInvalidWarning log the warnings about preview requests
+// without a session cookie, and with session cookies that do not verify, at most once an hour each.
+var (
+	previewWithoutSessionWarning = &rate.Sometimes{Interval: time.Hour}
+	previewCookieInvalidWarning  = &rate.Sometimes{Interval: time.Hour}
+)
+
 // InvalidPreviewToken checks if the request carries no token that authorizes previews of the resources.
 // A registered preview token and the coarse download token are matched by value; a signed download token
 // matches neither. A signed preview token must belong to an admitted session whose scope and client role
 // cover one of the resources.
+// With preview-access session, a per-user or visitor token also requires a signed-in session of its user,
+// and a refused response must not be stored.
 func InvalidPreviewToken(c *gin.Context, resources acl.Resources) bool {
 	if !entity.ValidateTokens {
 		return false
 	}
 
+	if invalidPreviewToken(c, resources) {
+		AddPreviewRefusalHeader(c)
+		return true
+	}
+
+	return false
+}
+
+// AddPreviewRefusalHeader marks a refused preview response as not to be stored while previews require a session.
+func AddPreviewRefusalHeader(c *gin.Context) {
+	if entity.PreviewSessionRequired {
+		c.Header(header.CacheControl, header.CacheControlNoStore)
+	}
+}
+
+// invalidPreviewToken implements InvalidPreviewToken.
+func invalidPreviewToken(c *gin.Context, resources acl.Resources) bool {
 	if signed, static := previewTokens(c); signed == "" {
-		return entity.InvalidPreviewToken(static) && !tokens.IsCoarseDownload(static)
+		if entity.InvalidPreviewToken(static) && !tokens.IsCoarseDownload(static) {
+			return true
+		}
+
+		return entity.PreviewSessionRequired && previewSessionDenied(c, static, resources)
 	}
 
 	sess := PreviewSession(c)
 
 	return sess == nil || downloadNotAdmitted(c, sess) || previewOutOfScope(sess, resources) || previewRoleDenied(sess, resources)
+}
+
+// previewSessionDenied reports whether the request shows no session of the user the preview token belongs
+// to. The instance token and the coarse download token are operator credentials and need no session.
+func previewSessionDenied(c *gin.Context, token string, resources acl.Resources) bool {
+	if previewOperatorToken(token) {
+		return false
+	}
+
+	return previewRequestSession(c, token, resources) == nil
+}
+
+// previewSessionAdmitted reports whether the session owns the token and may load previews of the resources.
+// The token is compared first, so a session that does not own it costs no account lookup, and an account
+// that is not loaded yet is read without its related records.
+func previewSessionAdmitted(c *gin.Context, sess *entity.Session, token string, resources acl.Resources) bool {
+	if sess == nil || !previewTokenEqual(token, SessionPreviewToken(sess)) {
+		return false
+	}
+
+	sess.PeekUser()
+
+	switch {
+	case !sess.Valid(), downloadNotAdmitted(c, sess), previewOutOfScope(sess, resources):
+		return false
+	case sess.IsClient() && previewRoleDenied(sess, resources):
+		return false
+	}
+
+	return true
+}
+
+// previewTokenEqual compares preview tokens in constant time, ignoring case as the token registry does.
+func previewTokenEqual(token, expected string) bool {
+	return expected != "" && subtle.ConstantTimeCompare([]byte(strings.ToLower(token)), []byte(strings.ToLower(expected))) == 1
+}
+
+// previewOperatorToken reports whether the token is the instance preview token or the coarse download token.
+func previewOperatorToken(token string) bool {
+	if token == "" {
+		return false
+	} else if tokens.IsCoarseDownload(token) {
+		return true
+	}
+
+	return previewTokenEqual(token, entity.PreviewToken.Get(entity.TokenConfig))
+}
+
+// previewRequestSession returns the session that the request shows by its auth header or, if the header
+// resolves none, by a session cookie, and that may load previews of the resources with the token. The
+// result is memoized on the request context under a key of its own, apart from signed preview tokens.
+func previewRequestSession(c *gin.Context, token string, resources acl.Resources) *entity.Session {
+	if v, ok := c.Get(previewRequestSessionKey); ok {
+		sess, _ := v.(*entity.Session)
+		return sess
+	}
+
+	sess := resolvePreviewRequestSession(c, token, resources)
+	c.Set(previewRequestSessionKey, sess)
+
+	return sess
+}
+
+// resolvePreviewRequestSession implements previewRequestSession without recording activity. An auth token
+// that resolves no session is charged to the authentication failure limit, and a client over it is refused.
+func resolvePreviewRequestSession(c *gin.Context, token string, resources acl.Resources) *entity.Session {
+	// Requests from a CDN are never authorized by a session.
+	if header.IsCdn(c.Request) {
+		return nil
+	}
+
+	authToken := AuthToken(c)
+
+	if sess, err := findSessionByToken(ClientIP(c), authToken, entity.PeekSession); err == nil {
+		if previewSessionAdmitted(c, sess, token, resources) {
+			return sess
+		}
+
+		return nil
+	} else if errors.Is(err, authn.ErrRateLimitExceeded) {
+		return nil
+	}
+
+	// Of several cookies, e.g. from another path or subdomain, the first one whose session owns the token is used.
+	ids := SessionCookieIDs(c)
+
+	for _, id := range ids {
+		if sess, err := entity.PeekSession(id); err == nil && previewSessionAdmitted(c, sess, token, resources) {
+			return sess
+		}
+	}
+
+	if len(ids) == 0 {
+		warnPreviewWithoutSession(c, authToken)
+	}
+
+	return nil
+}
+
+// warnPreviewWithoutSession logs a warning at most once per hour, and at debug level otherwise, when preview
+// requests carry no auth header and no valid session cookie, e.g. behind a proxy that removes cookies or with
+// replicas using different keys.
+func warnPreviewWithoutSession(c *gin.Context, authToken string) {
+	if authToken != "" {
+		return
+	}
+
+	if _, err := c.Request.Cookie(SessionCookie); err == nil {
+		event.SystemWarnSometimes(previewCookieInvalidWarning, []string{"api", "preview", "session cookies do not verify, check that all replicas use the same signing key"})
+	} else {
+		event.SystemWarnSometimes(previewWithoutSessionWarning, []string{"api", "preview", "requests arrive without a session cookie, check that your proxy forwards the Cookie header"})
+	}
 }
 
 // previewTokens returns the cleaned preview token of the request, either as one to verify as a signed
@@ -147,8 +298,13 @@ func AuthDownload(c *gin.Context, resources acl.Resources) (sess *entity.Session
 		return nil, true
 	}
 
-	// Audit the unauthorized request centrally, mirroring AuthAny, so the endpoints do not each log it.
-	event.AuditWarn([]string{ClientIP(c), resources.First().String(), "download", status.Denied})
+	// Audit the unauthorized request centrally, so the endpoints do not each log it. It charges no limit, so a
+	// refusal is audited at debug level, as AuthAny audits requests without authentication.
+	if DownloadRateLimited(c) {
+		event.RateLimitExceeded(ClientIP(c), "download")
+	} else {
+		event.AuditDebug([]string{ClientIP(c), resources.First().String(), "download", status.Denied})
+	}
 
 	return nil, false
 }
@@ -216,7 +372,7 @@ func downloadNotAdmitted(c *gin.Context, sess *entity.Session) bool {
 		return u.IsUnknown() || u.IsDisabled() || u.DenyClientAccess()
 	}
 
-	return u.IsUnknown() || u.IsDisabled() || u.IsRegistered() && u.DenyLogIn()
+	return u.IsUnknown() || u.IsDisabled() || u.DenyLoginSession(get.Config().Public())
 }
 
 // InvalidDownloadToken checks if the request is not authorized to download any of the resources. It is a
@@ -280,7 +436,7 @@ func resolveDownloadSession(c *gin.Context) *entity.Session {
 	// can't back a "?t=" token). Only JWTs qualify (authAnyJWT rejects other tokens), and their scope and the
 	// instance allow-list must permit downloading files; every other client presents a "?t=".
 	if AuthToken(c) != "" {
-		if s := authAnyJWT(c, ClientIP(c), AuthToken(c), acl.ResourceFiles, acl.Permissions{acl.ActionDownload, acl.AccessAll}); s != nil && s.Valid() {
+		if s, _ := authAnyJWT(c, ClientIP(c), AuthToken(c), acl.ResourceFiles, acl.Permissions{acl.ActionDownload, acl.AccessAll}); s != nil && s.Valid() {
 			c.Set(downloadHeaderAuthKey, true)
 			return s
 		} else if limiter.Auth.Reject(ClientIP(c)) {

@@ -47,3 +47,13 @@ func TestFileName(t *testing.T) {
 		assert.Empty(t, result)
 	})
 }
+
+// TestFromCache verifies that a missing crop is reported without its full file hash.
+func TestFromCache(t *testing.T) {
+	t.Run("NotFound", func(t *testing.T) {
+		fileName, err := FromCache("147da9f0261e2d81e9a52b266f1945556588bb78", "042008007010", Sizes[Tile160], t.TempDir())
+		assert.Error(t, err)
+		assert.Contains(t, fileName, "147da9f0261e2d81e9a52b266f1945556588bb78")
+		assert.Equal(t, "147***_160x160_crop_042008007010.jpg not found", err.Error())
+	})
+}

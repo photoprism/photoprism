@@ -1,5 +1,6 @@
-import { Selector } from "testcafe";
+import { ClientFunction, Selector } from "testcafe";
 import testcafeconfig from "../../testcafeconfig.json";
+import Album from "../page-model/album";
 import AlbumDialog from "../page-model/dialog-album";
 import { deleteCreatedAlbums, getAlbumUids, seedLegacySort } from "../page-model/helpers";
 import Menu from "../page-model/menu";
@@ -8,6 +9,7 @@ import Photo from "../page-model/photo";
 import Toolbar from "../page-model/toolbar";
 
 const menu = new Menu();
+const album = new Album();
 const albumDialog = new AlbumDialog();
 const page = new Page();
 const photo = new Photo();
@@ -19,8 +21,23 @@ const labelTitle = Selector("div.is-label .meta-title", { timeout: 7000 });
 const labelSorts = [
   ["slug", "Name", "Beach"],
   ["count", "Photo Count", "People"],
-  ["relevance", "Most Relevant", "Cat"],
+  ["relevance", "Relevance", "Cat"],
 ];
+
+const locationSearch = ClientFunction(() => window.location.search);
+
+// albumByTitle returns the album with the given title from the API.
+async function albumByTitle(t, title) {
+  const response = await t.request({ url: `${testcafeconfig.api}albums?count=1000&type=album&q=${encodeURIComponent(title)}`, method: "get" });
+  await t.expect(response.status).eql(200);
+  return response.body.find((item) => item.Title === title);
+}
+
+// setAlbumOrder stores a sort order for an album through the API.
+async function setAlbumOrder(t, uid, order) {
+  const response = await t.request({ url: `${testcafeconfig.api}albums/${uid}`, method: "put", body: { Order: order } });
+  await t.expect(response.status).eql(200);
+}
 
 // labelNames returns the names of the labels the API lists for an order and direction.
 async function labelNames(t, order, reverse) {
@@ -57,7 +74,7 @@ test.meta("testID", "sorting-001").meta({ type: "short", mode: "public" })(
     await menu.openPage("videos");
     await toolbar.search("name:Gopher|panorama_video_360");
     await toolbar.selectSort("size", { direction: "reversed" });
-    await toolbar.expectSort("Sort Order: File Size ↑");
+    await toolbar.expectSort("Sort Order: File Size ↓");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Website / Berlin / 2020");
 
     await menu.openPage("browse");
@@ -79,7 +96,7 @@ test.meta("testID", "sorting-002").meta({ type: "short", mode: "public" })(
     await toolbar.search(photoSearch);
 
     await toolbar.selectSort("size", { direction: "reversed" });
-    await toolbar.expectSort("Sort Order: File Size ↑");
+    await toolbar.expectSort("Sort Order: File Size ↓");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Tower / Cilaos / 2015");
 
     await toolbar.selectSort("added");
@@ -184,11 +201,11 @@ test.meta("testID", "sorting-007").meta({ type: "short", mode: "public" })(
     await t.expect(page.cardTitle.nth(0).innerText).eql("Website / Berlin / 2020");
 
     await toolbar.selectSort("duration");
-    await toolbar.expectSort("Sort Order: Video Duration ↓");
+    await toolbar.expectSort("Sort Order: Video Duration ↑");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Panorama Video / 2020");
 
     await toolbar.selectSort("duration", { direction: "reversed" });
-    await toolbar.expectSort("Sort Order: Video Duration ↑");
+    await toolbar.expectSort("Sort Order: Video Duration ↓");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Website / Berlin / 2020");
   }
 );
@@ -202,7 +219,7 @@ test.after(deleteCreatedAlbums).meta("testID", "sorting-008").meta({ type: "shor
     await t.expect(page.cardTitleOrder(fixtureAlbums)).eql(["Christmas", "Garden", "Holiday"]);
 
     await toolbar.selectSort("favorites");
-    await toolbar.expectSort("Sort Order: Favorites ↓");
+    await toolbar.expectSort("Sort Order: Favorites ↑");
     await t.expect(page.cardTitleOrder(fixtureAlbums)).eql(["Christmas", "Holiday", "Garden"]);
 
     t.ctx.albumUids = await getAlbumUids(t);
@@ -253,7 +270,7 @@ test.meta("testID", "sorting-010").meta({ type: "short", mode: "public" })(
     await t.expect(page.cardTitle.nth(0).innerText).eql("San Diego / United States / 2015");
 
     await toolbar.openUrl("/library/videos?order=size&reverse=true&q=name:Gopher%7Cpanorama_video_360&view=cards");
-    await toolbar.expectSort("Sort Order: File Size ↑");
+    await toolbar.expectSort("Sort Order: File Size ↓");
     await t.expect(page.cardTitle.nth(0).innerText).eql("Website / Berlin / 2020");
   }
 );
@@ -338,20 +355,22 @@ test.meta("testID", "sorting-015").meta({ type: "short", mode: "public" })(
   "Common: Sort labels by every option in both directions",
   async (t) => {
     await toolbar.openUrl("/library/labels?order=relevance");
-    await t.expect(await toolbar.getSortOptions()).eql(["Most Relevant", "Name", "Photo Count"]);
+    await t.expect(await toolbar.getSortOptions()).eql(["Relevance", "Name", "Photo Count"]);
 
     for (const [order, label, first] of labelSorts) {
       const forward = await labelNames(t, order, false);
       const reversed = await labelNames(t, order, true);
       await t.expect(forward[0]).eql(first).expect(reversed).notEql(forward);
 
+      // The arrow shows the SQL direction: Relevance and Photo Count sort descending by default.
+      const [defaultArrow, otherArrow] = order === "count" || order === "relevance" ? ["\u2191", "\u2193"] : ["\u2193", "\u2191"];
       await toolbar.selectSort(order, { direction: "default" });
-      await toolbar.expectSort(`Sort Order: ${label} \u2193`);
+      await toolbar.expectSort(`Sort Order: ${label} ${defaultArrow}`);
       await t.expect(labelTitle.nth(0).innerText).eql(forward[0]).expect(labelTitle.count).eql(forward.length);
       await t.expect(await visibleLabelNames()).eql(forward);
 
       await toolbar.selectSort(order, { direction: "reversed" });
-      await toolbar.expectSort(`Sort Order: ${label} \u2191`);
+      await toolbar.expectSort(`Sort Order: ${label} ${otherArrow}`);
       await t.expect(labelTitle.nth(0).innerText).eql(reversed[0]).expect(labelTitle.count).eql(reversed.length);
       await t.expect(await visibleLabelNames()).eql(reversed);
     }
@@ -365,16 +384,16 @@ test.meta("testID", "sorting-016").meta({ type: "short", mode: "public" })(
     const expected = (await labelNames(t, "count", true))[0];
 
     await toolbar.selectSort("count", { direction: "reversed" });
-    await toolbar.expectSort("Sort Order: Photo Count \u2191");
+    await toolbar.expectSort("Sort Order: Photo Count \u2193");
     await t.expect(labelTitle.nth(0).innerText).eql(expected);
 
     await t.eval(() => location.reload());
-    await toolbar.expectSort("Sort Order: Photo Count \u2191");
+    await toolbar.expectSort("Sort Order: Photo Count \u2193");
     await t.expect(labelTitle.nth(0).innerText).eql(expected);
 
     await menu.openPage("browse");
     await menu.openPage("labels");
-    await toolbar.expectSort("Sort Order: Photo Count \u2191");
+    await toolbar.expectSort("Sort Order: Photo Count \u2193");
     await t.expect(labelTitle.nth(0).innerText).eql(expected);
 
     // Waits for the open menu and its permanent entry, so the missing entries are checked in the open menu.
@@ -384,6 +403,82 @@ test.meta("testID", "sorting-016").meta({ type: "short", mode: "public" })(
     }
 
     await toolbar.selectSort("relevance", { direction: "default" });
-    await toolbar.expectSort("Sort Order: Most Relevant \u2193");
+    await toolbar.expectSort("Sort Order: Relevance \u2191");
   }
 );
+
+test.meta("testID", "sorting-017").meta({ type: "short", mode: "public" })(
+  "Common: Send the sort direction as an order suffix",
+  async (t) => {
+    await menu.openPage("browse");
+    await t.click(toolbar.cardsViewAction);
+    await toolbar.search(photoSearch);
+    await toolbar.selectSort("size", { direction: "reversed" });
+    await t.expect(locationSearch()).contains("order=size-asc").expect(locationSearch()).notContains("reverse");
+    await toolbar.selectSort("title", { direction: "default" });
+    await t.expect(locationSearch()).match(/order=title(&|$)/);
+    await toolbar.selectSort("title", { direction: "reversed" });
+    await t.expect(locationSearch()).contains("order=title-desc");
+    await toolbar.selectSort("newest", { direction: "default" });
+    await t.expect(locationSearch()).match(/order=newest(&|$)/);
+
+    await toolbar.openUrl("/library/labels?order=relevance");
+    await toolbar.selectSort("count", { direction: "reversed" });
+    await t.expect(locationSearch()).contains("order=count-asc").expect(locationSearch()).notContains("reverse");
+    await t.expect(await labelNames(t, "count-asc", false)).eql(await labelNames(t, "count", true));
+  }
+);
+
+test.meta("testID", "sorting-018").meta({ type: "short", mode: "public" })(
+  "Common: Choose the order and direction of an album in the Edit Album dialog",
+  async (t) => {
+    const christmas = await albumByTitle(t, "Christmas");
+    await t.expect(christmas).ok();
+    t.ctx.restoreOrder = christmas.Order;
+    await setAlbumOrder(t, christmas.UID, "title");
+
+    await menu.openPage("albums");
+    await album.openAlbumWithUid(christmas.UID);
+    const forward = [];
+    const count = await page.cardTitle.count;
+    await t.expect(count).gt(1);
+    for (let index = 0; index < count; index++) {
+      forward.push(await page.cardTitle.nth(index).innerText);
+    }
+
+    await toolbar.triggerToolbarAction("edit");
+    await t.expect(albumDialog.sortOrderValue.value).contains("Title");
+    await t.expect(albumDialog.sortOrderDirection.getAttribute("data-direction")).eql("default");
+    await t.expect(albumDialog.sortOrderDirection.getAttribute("aria-label")).eql("Sort Order: Title \u2191");
+    await t.click(albumDialog.sortOrderDirection);
+    await t.expect(albumDialog.sortOrderDirection.getAttribute("data-direction")).eql("reversed");
+    // The menu rows show the current order with its arrow.
+    await t.click(albumDialog.sortOrderSelect);
+    await t.expect(Selector('.p-sort-select__menu button[data-sort="title"][data-direction="reversed"]').getAttribute("aria-pressed")).eql("true");
+    await t.pressKey("esc").expect(Selector(".p-sort-select__menu").visible).notOk();
+    await t.click(albumDialog.dialogSave);
+
+    await t.expect((await albumByTitle(t, "Christmas")).Order).eql("title-desc");
+    await t.eval(() => location.reload());
+    await t.expect(page.cardTitle.nth(0).innerText).eql(forward[forward.length - 1]);
+    await t.expect(page.cardTitle.nth(count - 1).innerText).eql(forward[0]);
+
+    await toolbar.triggerToolbarAction("edit");
+    await page.chooseSortSelect(albumDialog.sortOrderSelect, "newest");
+    await t.expect(albumDialog.sortOrderDirection.getAttribute("data-direction")).eql("default");
+    await t.click(albumDialog.dialogSave);
+    await t.expect((await albumByTitle(t, "Christmas")).Order).eql("newest");
+
+    // Chooses order and direction in one click with the arrow of the menu row.
+    await toolbar.triggerToolbarAction("edit");
+    await page.chooseSortSelect(albumDialog.sortOrderSelect, "name", "reversed");
+    await t.expect(albumDialog.sortOrderDirection.getAttribute("data-direction")).eql("reversed");
+    await t.click(albumDialog.dialogSave);
+    await t.expect((await albumByTitle(t, "Christmas")).Order).eql("name-desc");
+  }
+).after(async (t) => {
+  if (t.ctx.restoreOrder !== undefined) {
+    const christmas = await albumByTitle(t, "Christmas");
+    await setAlbumOrder(t, christmas.UID, t.ctx.restoreOrder);
+  }
+});

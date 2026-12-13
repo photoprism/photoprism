@@ -45,15 +45,10 @@ func TestPasswdCommand(t *testing.T) {
 		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "passwd-change"})
 		require.NoError(t, err)
 
+		deleteUserAfterTest(t, "passwd-change")
 		m := entity.FindUserByName("passwd-change")
 		require.NotNil(t, m)
-		t.Cleanup(func() {
-			m.RevokeSessions(nil, authn.RevokeAllSessions)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid = ?", m.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", m.UserUID).Error)
-		})
+		t.Cleanup(func() { m.RevokeSessions(nil, authn.RevokeAllSessions) })
 
 		prevGetPassword := getPassword
 		t.Cleanup(func() { getPassword = prevGetPassword })
@@ -104,15 +99,10 @@ func TestPasswdCommand(t *testing.T) {
 		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "passwd-revoke"})
 		require.NoError(t, err)
 
+		deleteUserAfterTest(t, "passwd-revoke")
 		m := entity.FindUserByName("passwd-revoke")
 		require.NotNil(t, m)
-		t.Cleanup(func() {
-			m.RevokeSessions(nil, authn.RevokeAllSessions)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid = ?", m.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", m.UserUID).Error)
-		})
+		t.Cleanup(func() { m.RevokeSessions(nil, authn.RevokeAllSessions) })
 
 		login := entity.NewSession(unix.Day, 0).SetUser(m)
 		require.NoError(t, login.Create())

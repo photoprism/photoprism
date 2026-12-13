@@ -22,6 +22,7 @@ const untranslatedPaths = [
   "colorPicker",
   "rangeSlider",
   "splitBtn",
+  "passwordInput",
 ];
 
 // keyPaths returns the dot-separated paths of all leaf values in a message tree.

@@ -262,14 +262,22 @@ func oauthConsentRequest(c *gin.Context, action string) (s *entity.Session, user
 		AbortFeatureDisabled(c)
 		return s, user, m, frm, false
 	case limiter.Auth.Reject(clientIp):
+		event.RateLimitExceeded(clientIp, "oauth2 consent")
 		limiter.AbortJSON(c)
 		return s, user, m, frm, false
 	}
 
 	var err error
 
-	if s, err = LookupSession(clientIp, AuthToken(c)); errors.Is(err, authn.ErrRateLimitExceeded) {
+	authToken := AuthToken(c)
+
+	if s, err = LookupSession(clientIp, authToken); errors.Is(err, authn.ErrRateLimitExceeded) {
+		event.RateLimitExceeded(clientIp, "oauth2 consent")
 		limiter.AbortJSON(c)
+		return s, user, m, frm, false
+	} else if SessionTokenRefused(authToken, err) {
+		event.AuditWarn([]string{clientIp, "oauth2", "%s", "no active session for header token", status.Denied}, action)
+		AbortUnauthorized(c)
 		return s, user, m, frm, false
 	} else if s == nil || s.VerifyStored() != nil {
 		AbortUnauthorized(c)
@@ -304,7 +312,11 @@ func oauthConsentRequest(c *gin.Context, action string) (s *entity.Session, user
 	}
 
 	// The app client or its redirect URI may have been disabled or removed since the request was made.
-	if client, clientErr := oauth.FindClient(conf, m.ClientID, oauth.ClientLookup{AllowFetch: oauthMetadataFetchAllowed(clientIp)}); clientErr != nil {
+	if client, clientErr := oauth.FindClient(conf, m.ClientID, oauth.ClientLookup{AllowFetch: oauthMetadataFetchAllowed(clientIp)}); errors.Is(clientErr, oauth.ErrMetadataRateLimited) {
+		event.RateLimitExceeded(clientIp, "oauth2 consent", "client metadata")
+		AbortEntityNotFound(c)
+		return s, user, m, frm, false
+	} else if clientErr != nil {
 		event.AuditWarn([]string{clientIp, "session %s", "oauth2", "client %s", "%s", status.Error(clientErr)}, s.RefID, clean.Log(m.ClientID), action)
 		AbortEntityNotFound(c)
 		return s, user, m, frm, false

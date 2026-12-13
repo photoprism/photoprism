@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 
@@ -47,4 +48,16 @@ func absPathArg(raw string) string {
 	}
 
 	return raw
+}
+
+// rejectEmptyFlags returns an exit-coded error if one of the named flags is set to an empty value, e.g. from an
+// unset variable, so the command does not fall back to its default.
+func rejectEmptyFlags(ctx *cli.Context, names ...string) error {
+	for _, name := range names {
+		if ctx.IsSet(name) && ctx.String(name) == "" {
+			return cli.Exit(fmt.Errorf("--%s must not be empty", name), 2)
+		}
+	}
+
+	return nil
 }

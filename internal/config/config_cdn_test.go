@@ -128,6 +128,18 @@ func TestConfig_CORSHeaders(t *testing.T) {
 	assert.Equal(t, "", c.CORSHeaders())
 }
 
+func TestConfig_CORSExpose(t *testing.T) {
+	c := NewConfig(CliTestContext())
+
+	assert.Equal(t, "", c.CORSExpose())
+	c.Options().CORSExpose = header.DefaultAccessControlExposeHeaders
+	assert.Equal(t, header.DefaultAccessControlExposeHeaders, c.CORSExpose())
+	c.Options().CORSExpose = "X-Count,\tX-Limit"
+	assert.Equal(t, "X-Count,X-Limit", c.CORSExpose())
+	c.Options().CORSExpose = ""
+	assert.Equal(t, "", c.CORSExpose())
+}
+
 func TestConfig_CORSMethods(t *testing.T) {
 	c := NewConfig(CliTestContext())
 

@@ -1,6 +1,6 @@
 ## ONNX Model Description
 
-**Last Updated:** October 12, 2026
+**Last Updated:** December 6, 2026
 
 ### Overview
 
@@ -57,6 +57,10 @@ Official ONNX Runtime builds for Linux and macOS include Microsoft's telemetry c
 
 The `github.com/yalue/onnxruntime_go` binding requests the exact C API version of the headers it vendors, so it fails to initialize against an older shared library. Bumping that module therefore requires a matching `ONNX_DEFAULT_VERSION` and checksum update in `scripts/dist/install-onnx.sh`, plus a rebuild of the base images that ship `libonnxruntime.so`.
 
+#### Thread Pools
+
+`newBaseSessionOptions` builds the options of every inference and graph-inspection session, including the CPU fall back, and sets `session.intra_op.allow_spinning` and `session.inter_op.allow_spinning` to `0`. Idle pool threads then wait without spinning between runs, so a session uses no CPU while it is not running inference. The setting only changes how idle threads wait, not how work is divided, so results are the same. The thread counts themselves come from the callers' `SessionSettings`. `Metadata` reads the model metadata through a short-lived session with the runtime's default options, which runs no inference.
+
 #### CUDA Library Installation
 
 Run `make cuda` (alias: `make install-cuda`) from the repository root to install the NVIDIA CUDA runtime libraries and cuDNN through `sudo`. This installs the CUDA dependencies only; selecting the GPU ONNX Runtime build and enabling the CUDA provider are separate steps.
@@ -73,10 +77,12 @@ Run `make check-cuda-install` to verify installation and recovery using syntheti
 
 Build a session through `NewSessionConfig`, whose `Options` also serve the metadata call a loader makes first, and create the session with `SessionConfig.NewSession`. A provider that cannot be applied falls back to the CPU with one warning per process: `NewSessionOptions` remembers the failure and does not try that provider again until restart, whereas a provider that was applied is applied again for each model. An applied provider that then fails to load a particular model adds one warning for that model, and `SessionConfig.Provider` reports what is actually in force so a loader can log it.
 
-Three properties are worth knowing before changing this:
+Five properties are worth knowing before changing this:
 
 - **Every step that opens a session goes through `SessionConfig.WithFallback`,** not just the inference session. Reading the graph opens one too, and it is where the provider's cost is paid first, so a GPU that is momentarily too busy would otherwise fail the whole model load — and a caller that drops the model it already had is worse off than one that keeps running on the CPU.
 - **A CUDA session is verified with one warm-up inference** on a zero tensor of the model's input geometry, because provider options and the session itself are built successfully by an installation that only fails once a node runs. A failed warm-up reloads the model CPU-only, which costs one inference per model rather than one per image. Geometry the caller could not resolve reports `ErrGeometryUnknown`, which skips verification and keeps the session: an unverifiable model is not evidence against the GPU.
+- **Runs on a GPU are bounded per session.** Each consumer passes the provider its session was loaded with to `RunLimit.Acquire` around `Run`, which lets at most `GPURunsPerSession` (4) runs of one GPU session execute at once and leaves CPU runs unbounded. A CUDA session retains device memory for the most runs it has executed at once until it is destroyed, so the limit bounds what each session retains; four at a time keep the throughput of unbounded runs for the models in use with up to 14 callers. Gate on the applied provider, not the configured one, so a session that fell back to the CPU stays unbounded.
+- **A GPU run that fails runs again on the CPU.** Each consumer of a GPU session runs through its `CPUFallback`, which repeats a run on the CPU whatever the GPU error was, since a result matters more than which error prevented it. On the first such failure the fallback verifies the model file against the checksum of its registered description, where the consumer has one (the face detector does not, as it accepts other exports), creates a CPU session of the same model with the same thread settings, and keeps it until the model is closed; the failed run is repeated there and its result used as is, and a system log warning naming the GPU error is written at most once a minute per model. Every run still tries the GPU session first, so inference returns to the GPU as soon as it works again. Errors before the run, such as building the input, and a run that fails on the CPU as well are returned as errors.
 - **TF32 is switched off** in the CUDA provider options. The runtime enables it by default on Ampere and later, and the reduced mantissa moves an embedding by roughly `3e-4` per dimension, against `5e-7` for ordinary kernel-order differences. Embeddings are persisted and compared by distance, so both providers must compute the same graph in FP32; the measured cost of disabling it is a few percent of GPU inference time. `cudaProviderOptions` is separate from the code that applies it so the guard can be asserted without a device.
 
 ### Consumers

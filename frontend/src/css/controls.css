@@ -250,6 +250,11 @@ table td > .action-buttons {
 
 /* Sort Menu */
 
+.p-sort-select__field .v-field,
+.p-sort-select__field input {
+    cursor: pointer;
+}
+
 .v-menu.action-menu .p-sort-menu__list {
     max-width: calc(100vw - 24px);
 }

@@ -59,6 +59,8 @@ type Options struct {
 	SessionMaxAge             int64         `yaml:"SessionMaxAge" json:"-" flag:"session-maxage"`
 	SessionTimeout            int64         `yaml:"SessionTimeout" json:"-" flag:"session-timeout"`
 	SessionCache              int64         `yaml:"SessionCache" json:"-" flag:"session-cache"`
+	SessionCookie             bool          `yaml:"SessionCookie" json:"-" flag:"session-cookie"`
+	PreviewAccess             string        `yaml:"PreviewAccess" json:"-" flag:"preview-access"`
 	DownloadToken             string        `yaml:"DownloadToken" json:"-" flag:"download-token"`
 	DownloadTokenMaxAge       int64         `yaml:"DownloadTokenMaxAge" json:"-" flag:"download-token-maxage"`
 	PreviewToken              string        `yaml:"PreviewToken" json:"-" flag:"preview-token"`
@@ -89,6 +91,7 @@ type Options struct {
 	UploadArchives            bool          `yaml:"UploadArchives" json:"-" flag:"upload-archives"`
 	UploadLimit               int           `yaml:"UploadLimit" json:"-" flag:"upload-limit"`
 	UploadMaxAge              int64         `yaml:"UploadMaxAge" json:"-" flag:"upload-maxage"`
+	UploadWorkers             int           `yaml:"UploadWorkers" json:"-" flag:"upload-workers"`
 	CachePath                 string        `yaml:"CachePath" json:"-" flag:"cache-path"`
 	TempPath                  string        `yaml:"TempPath" json:"-" flag:"temp-path"`
 	AssetsPath                string        `yaml:"AssetsPath" json:"-" flag:"assets-path"`
@@ -159,6 +162,7 @@ type Options struct {
 	CdnVideo                  bool          `yaml:"CdnVideo" json:"CdnVideo" flag:"cdn-video"`
 	CORSOrigin                string        `yaml:"CORSOrigin" json:"-" flag:"cors-origin"`
 	CORSHeaders               string        `yaml:"CORSHeaders" json:"-" flag:"cors-headers"`
+	CORSExpose                string        `yaml:"CORSExpose" json:"-" flag:"cors-expose"`
 	CORSMethods               string        `yaml:"CORSMethods" json:"-" flag:"cors-methods"`
 	ClusterDomain             string        `yaml:"ClusterDomain" json:"-" flag:"cluster-domain"`
 	ClusterCIDR               string        `yaml:"ClusterCIDR" json:"-" flag:"cluster-cidr"`

@@ -14,6 +14,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	httpclient "github.com/photoprism/photoprism/pkg/http/client"
 )
 
 func TestParseCIDRs(t *testing.T) {
@@ -47,7 +49,7 @@ func TestIPAllowed(t *testing.T) {
 		cidrs, err := ParseCIDRs("169.254.0.0/16, 100.100.100.0/24, 168.63.129.0/24, fd00::/8, fd20::/16")
 		require.NoError(t, err)
 
-		for _, ip := range []string{"169.254.169.254", "169.254.170.2", "169.254.170.23", "fd00:ec2::254", "fd00:ec2::23", "fd20:ce::254", "fe80::a9fe:a9fe", "168.63.129.16", "169.254.42.42", "fd00:42::42", "169.254.0.23", "100.100.100.200", "::ffff:169.254.169.254"} {
+		for _, ip := range []string{"169.254.169.254", "169.254.170.2", "169.254.170.23", "fd00:ec2::254", "fd00:ec2::23", "fd20:ce::254", "fe80::a9fe:a9fe", "168.63.129.16", "169.254.42.42", "fd00:42::42", "169.254.0.23", "100.100.100.200", "fd00:c1::a9fe:a9fe", "fd00:a9fe:a9fe::1", "::ffff:169.254.169.254"} {
 			assert.False(t, IPAllowed(net.ParseIP(ip), nil), ip)
 			assert.False(t, IPAllowed(net.ParseIP(ip), cidrs), ip)
 		}
@@ -134,23 +136,43 @@ func TestNewHTTPClient(t *testing.T) {
 	})
 }
 
-func TestIsMetadataAddr(t *testing.T) {
+func TestIPAllowed_Metadata(t *testing.T) {
 	t.Run("Metadata", func(t *testing.T) {
-		assert.True(t, isMetadataAddr(net.ParseIP("169.254.169.254")))
-		assert.True(t, isMetadataAddr(net.ParseIP("::ffff:169.254.169.254")))
-		assert.True(t, isMetadataAddr(net.ParseIP("fd00:ec2::254")))
-		assert.True(t, isMetadataAddr(net.ParseIP("168.63.129.16")))
+		for _, ip := range []string{"169.254.169.254", "::ffff:169.254.169.254", "fd00:ec2::254", "168.63.129.16", "100.100.100.200", "fd00:c1::a9fe:a9fe", "fd00:a9fe:a9fe::1"} {
+			require.NotNil(t, net.ParseIP(ip), ip)
+			assert.False(t, IPAllowed(net.ParseIP(ip), nil), ip)
+		}
+	})
+	t.Run("Translated", func(t *testing.T) {
+		// NAT64, 6to4, IPv4-compatible and IPv4-translated forms of metadata addresses.
+		for _, ip := range []string{"64:ff9b::a83f:8110", "64:ff9b::6464:64c8", "2002:a83f:8110::1", "2002:6464:64c8::", "64:ff9b::a9fe:a9fe", "::a9fe:a9fe", "::a83f:8110", "::ffff:0:a9fe:a9fe", "::ffff:0:6464:64c8"} {
+			require.NotNil(t, net.ParseIP(ip), ip)
+			assert.False(t, IPAllowed(net.ParseIP(ip), nil), ip)
+		}
+
+		cidrs, err := ParseCIDRs("64:ff9b::/96, 2002::/16")
+		require.NoError(t, err)
+		assert.False(t, IPAllowed(net.ParseIP("64:ff9b::a83f:8110"), cidrs))
+		assert.True(t, IPAllowed(net.ParseIP("64:ff9b::808:808"), cidrs))
+
+		cidrs, err = ParseCIDRs("::/8")
+		require.NoError(t, err)
+		assert.False(t, IPAllowed(net.ParseIP("::a9fe:a9fe"), cidrs))
+		assert.False(t, IPAllowed(net.ParseIP("::ffff:0:a9fe:a9fe"), cidrs))
+		assert.True(t, IPAllowed(net.ParseIP("::808:808"), cidrs))
 	})
 	t.Run("Other", func(t *testing.T) {
-		assert.False(t, isMetadataAddr(net.ParseIP("169.254.169.253")))
-		assert.False(t, isMetadataAddr(net.ParseIP("192.168.1.10")))
-		assert.False(t, isMetadataAddr(nil))
+		for _, ip := range []string{"169.254.169.253", "192.168.1.10", "64:ff9b::808:808", "2002:808:808::1"} {
+			require.NotNil(t, net.ParseIP(ip), ip)
+			assert.True(t, IPAllowed(net.ParseIP(ip), nil), ip)
+		}
+		assert.False(t, IPAllowed(nil, nil))
 	})
 }
 
 func TestValidateURLHost_Metadata(t *testing.T) {
 	t.Run("Literal", func(t *testing.T) {
-		for _, raw := range []string{"http://169.254.169.254/latest/", "http://[fd00:ec2::254]/", "http://100.100.100.200/", "http://168.63.129.16/"} {
+		for _, raw := range []string{"http://169.254.169.254/latest/", "http://[fd00:ec2::254]/", "http://100.100.100.200/", "http://168.63.129.16/", "http://[fd00:c1::a9fe:a9fe]/", "http://[fd00:a9fe:a9fe::1]/"} {
 			u, err := url.Parse(raw)
 			require.NoError(t, err)
 			assert.ErrorIs(t, ValidateURLHost(u, nil, time.Second), errServiceHostNotAllowed, raw)
@@ -208,6 +230,15 @@ func TestNewHTTPClient_Peer(t *testing.T) {
 	})
 }
 
+// testAddr is a net.Addr that returns its value as the address string.
+type testAddr string
+
+// Network returns the network name of the test address.
+func (a testAddr) Network() string { return "test" }
+
+// String returns the test address.
+func (a testAddr) String() string { return string(a) }
+
 func TestPeerIP(t *testing.T) {
 	t.Run("TCPAddrWithZone", func(t *testing.T) {
 		assert.Equal(t, "fe80::1", peerIP(&net.TCPAddr{IP: net.ParseIP("fe80::1"), Port: 80, Zone: "eth0"}).String())
@@ -218,7 +249,18 @@ func TestPeerIP(t *testing.T) {
 		assert.Equal(t, "fe80::1", peerIP(addr).String())
 	})
 	t.Run("OtherAddrMetadata", func(t *testing.T) {
-		assert.True(t, isMetadataAddr(peerIP(&net.UDPAddr{IP: net.ParseIP("fd00:ec2::254"), Port: 80, Zone: "eth0"})))
+		ip := peerIP(&net.UDPAddr{IP: net.ParseIP("fd00:ec2::254"), Port: 80, Zone: "eth0"})
+		assert.Equal(t, "fd00:ec2::254", ip.String())
+		assert.False(t, IPAllowed(ip, nil))
+	})
+	t.Run("OtherAddrMapped", func(t *testing.T) {
+		ip := peerIP(testAddr("[::ffff:169.254.169.254]:80"))
+		assert.Len(t, ip, net.IPv4len)
+		assert.Equal(t, "169.254.169.254", ip.String())
+		assert.False(t, IPAllowed(ip, nil))
+	})
+	t.Run("OtherAddrWithoutPort", func(t *testing.T) {
+		assert.Equal(t, "fe80::1", peerIP(&net.IPAddr{IP: net.ParseIP("fe80::1"), Zone: "eth0"}).String())
 	})
 	t.Run("Invalid", func(t *testing.T) {
 		assert.Nil(t, peerIP(&net.UnixAddr{Name: "/tmp/socket", Net: "unix"}))
@@ -280,13 +322,13 @@ func TestNewHTTPClient_Redirects(t *testing.T) {
 	client := NewHTTPClient(5*time.Second, nil)
 
 	t.Run("Followed", func(t *testing.T) {
-		resp, err := client.Get(server.URL + "/hop/" + strconv.Itoa(maxRedirects-1))
+		resp, err := client.Get(server.URL + "/hop/" + strconv.Itoa(httpclient.MaxRedirects-1))
 		require.NoError(t, err)
 		_ = resp.Body.Close()
 		assert.Equal(t, http.StatusNoContent, resp.StatusCode)
 	})
 	t.Run("Stopped", func(t *testing.T) {
-		resp, err := client.Get(server.URL + "/hop/" + strconv.Itoa(maxRedirects))
+		resp, err := client.Get(server.URL + "/hop/" + strconv.Itoa(httpclient.MaxRedirects))
 		if resp != nil {
 			_ = resp.Body.Close()
 		}

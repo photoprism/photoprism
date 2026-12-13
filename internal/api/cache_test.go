@@ -38,6 +38,16 @@ func TestAddVideoCacheHeader(t *testing.T) {
 		s := h[header.CacheControl][0]
 		assert.Equal(t, "private, max-age=21600, immutable", s)
 	})
+	t.Run("PreviewSessionRequired", func(t *testing.T) {
+		prev := entity.PreviewSessionRequired
+		t.Cleanup(func() { entity.PreviewSessionRequired = prev })
+		entity.PreviewSessionRequired = true
+
+		r := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(r)
+		AddVideoCacheHeader(c, true)
+		assert.Equal(t, "private, max-age=21600, immutable", r.Header().Get(header.CacheControl))
+	})
 }
 
 // TestCoverThumbName pins the name the cover-file flag is keyed under. The flag and the cached

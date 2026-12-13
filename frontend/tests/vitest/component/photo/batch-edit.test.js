@@ -7,6 +7,7 @@ import { Batch } from "model/batch";
 import Thumb from "model/thumb";
 import { Deleted, Mixed } from "options/options";
 import typeaheadCache from "common/typeahead-cache";
+import Config from "common/config";
 
 // Mock the models and dependencies
 vi.mock("model/batch");
@@ -37,6 +38,10 @@ describe("component/photo/batch-edit", () => {
           $config: {
             feature,
             allow,
+            allowAny(resource, perms) {
+              return perms.some((perm) => this.allow(resource, perm));
+            },
+            allowAlbumChanges: Config.prototype.allowAlbumChanges,
             get: () => false,
             getSettings: () => ({ features: {} }),
             deny: () => false,
@@ -332,10 +337,55 @@ describe("component/photo/batch-edit", () => {
       expect(titles).toEqual(["alpha", "Zebra"]);
     });
 
-    // canViewLabels / canViewAlbums gate the Labels and Albums sections
-    // on the deployment's feature flags + the session's resource grants.
-    // Mirrors the lightbox/sidebar.vue pattern so the dialog and the sidebar
-    // appear/disappear together.
+    it("visibleToggleFields lists every toggle while private is enabled", () => {
+      const w = mountWithConfig({ feature: () => true, allow: () => true });
+      expect(w.vm.visibleToggleFields).toEqual(["Scan", "Favorite", "Private", "Panorama"]);
+      w.unmount();
+    });
+
+    it("visibleToggleFields omits Private while private is disabled", () => {
+      const w = mountWithConfig({ feature: (n) => n !== "private", allow: () => true });
+      expect(w.vm.visibleToggleFields).toEqual(["Scan", "Favorite", "Panorama"]);
+      w.unmount();
+    });
+
+    it("visibleToggleFields omits Favorite while favorites are disabled", () => {
+      const w = mountWithConfig({ feature: (n) => n !== "favorites", allow: () => true });
+      expect(w.vm.visibleToggleFields).toEqual(["Scan", "Private", "Panorama"]);
+      w.unmount();
+    });
+
+    it("renders the Favorite and Private toggles only while their features are enabled", async () => {
+      const renderSlots = VTUConfig.global.renderStubDefaultSlot;
+      VTUConfig.global.renderStubDefaultSlot = true;
+      onTestFinished(() => {
+        VTUConfig.global.renderStubDefaultSlot = renderSlots;
+      });
+      const enabled = mountWithConfig({ feature: () => true, allow: () => true });
+      const disabled = mountWithConfig({ feature: (n) => n !== "private", allow: () => true });
+      const noFavorites = mountWithConfig({ feature: (n) => n !== "favorites", allow: () => true });
+      for (const w of [enabled, disabled, noFavorites]) {
+        w.vm.fetchAvailableOptions = vi.fn().mockResolvedValue();
+        await w.setProps({ visible: true });
+        w.vm.model = { ...w.vm.model, values: mockValues };
+        w.vm.values = { ...mockValues };
+        w.vm.setFormData();
+        await nextTick();
+      }
+      const labels = (w) => w.findAll("label.form-label").map((l) => l.text());
+      expect(labels(enabled)).toEqual(expect.arrayContaining(["Scan", "Favorite", "Private", "Panorama"]));
+      expect(labels(disabled)).toEqual(expect.arrayContaining(["Scan", "Favorite", "Panorama"]));
+      expect(labels(disabled)).not.toContain("Private");
+      expect(labels(noFavorites)).toEqual(expect.arrayContaining(["Scan", "Private", "Panorama"]));
+      expect(labels(noFavorites)).not.toContain("Favorite");
+      enabled.unmount();
+      disabled.unmount();
+      noFavorites.unmount();
+    });
+
+    // canViewLabels gates the Labels section on the deployment's feature flag
+    // and the session's grant, as lightbox/sidebar.vue does; canChangeAlbums
+    // gates the Albums section through $config.allowAlbumChanges().
     it("canViewLabels is true when feature and ACL both admit", () => {
       const w = mountWithConfig({
         feature: (n) => (n === "labels" ? true : true),
@@ -363,21 +413,12 @@ describe("component/photo/batch-edit", () => {
       w.unmount();
     });
 
-    it("canViewAlbums is false when feature albums is disabled", () => {
+    it("canChangeAlbums is false when feature albums is disabled", () => {
       const w = mountWithConfig({
         feature: (n) => (n === "albums" ? false : true),
         allow: () => true,
       });
-      expect(w.vm.canViewAlbums).toBe(false);
-      w.unmount();
-    });
-
-    it("canViewAlbums is false when ACL denies albums:search", () => {
-      const w = mountWithConfig({
-        feature: () => true,
-        allow: (r, p) => !(r === "albums" && p === "search"),
-      });
-      expect(w.vm.canViewAlbums).toBe(false);
+      expect(w.vm.canChangeAlbums).toBe(false);
       w.unmount();
     });
 
@@ -395,12 +436,11 @@ describe("component/photo/batch-edit", () => {
         feature: () => true,
         allow: (r, p) => !(r === "albums" && (p === "create" || p === "upload")),
       });
-      expect(w.vm.canViewAlbums).toBe(true);
       expect(w.vm.canChangeAlbums).toBe(false);
       w.unmount();
     });
 
-    it("canChangeAlbums is false when canViewAlbums is false", () => {
+    it("canChangeAlbums is false when ACL denies albums:search", () => {
       const w = mountWithConfig({ feature: () => true, allow: (r, p) => !(r === "albums" && p === "search") });
       expect(w.vm.canChangeAlbums).toBe(false);
       w.unmount();

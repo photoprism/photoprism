@@ -75,6 +75,10 @@ func UploadToService(router *gin.RouterGroup) {
 			return
 		}
 
+		if featureShare.Disabled(c, s) {
+			return
+		}
+
 		id := clean.IdUint(c.Param("id"))
 
 		m, err := query.AccountByID(id)

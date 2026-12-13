@@ -6,7 +6,6 @@ import (
 	"net"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -22,6 +21,7 @@ import (
 	"github.com/photoprism/photoprism/internal/service/cluster"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/dsn"
+	"github.com/photoprism/photoprism/pkg/env"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
@@ -419,7 +419,7 @@ func (c *Config) DatabaseConns() int {
 	limit := c.options.DatabaseConns
 
 	if limit <= 0 {
-		limit = (runtime.NumCPU() * 2) + 16
+		limit = (env.CPUs() * 2) + 16
 	}
 
 	if limit > 1024 {
@@ -434,7 +434,7 @@ func (c *Config) DatabaseConnsIdle() int {
 	limit := c.options.DatabaseConnsIdle
 
 	if limit <= 0 {
-		limit = runtime.NumCPU() + 8
+		limit = env.CPUs() + 8
 	}
 
 	if limit > c.DatabaseConns() {

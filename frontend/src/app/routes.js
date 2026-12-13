@@ -557,7 +557,7 @@ export default [
     beforeEnter: (to, from, next) => {
       if ($session.loginRequired()) {
         next({ name: loginRoute });
-      } else if ($config.deny("logs", "access_all")) {
+      } else if ($config.deny("logs", "access_all") || !$config.feature("logs")) {
         next({ name: $session.getDefaultRoute() });
       } else {
         next();

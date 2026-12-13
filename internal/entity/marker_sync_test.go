@@ -83,10 +83,11 @@ func syncTestMarkers(t *testing.T, f *Face, n int, subjUID, fileUID string) []st
 	t.Helper()
 
 	uids := make([]string, 0, n)
+	markers := make([]Marker, 0, n)
 
 	for i := range n {
 		dist := 0.5 * f.AcceptDist()
-		m := Marker{
+		markers = append(markers, Marker{
 			MarkerUID:      rnd.GenerateUID('m'),
 			FileUID:        fileUID,
 			MarkerType:     MarkerFace,
@@ -100,13 +101,12 @@ func syncTestMarkers(t *testing.T, f *Face, n int, subjUID, fileUID string) []st
 			MatchedAt:      TimeStamp(),
 			W:              0.1,
 			H:              0.1,
-		}
-
-		require.NoError(t, UnscopedDb().Create(&m).Error)
-		t.Cleanup(func() { UnscopedDb().Delete(&Marker{}, "marker_uid = ?", m.MarkerUID) })
-
-		uids = append(uids, m.MarkerUID)
+		})
+		uids = append(uids, markers[i].MarkerUID)
 	}
+
+	require.NoError(t, UnscopedDb().CreateInBatches(&markers, 250).Error)
+	t.Cleanup(func() { UnscopedDb().Delete(&Marker{}, "marker_uid IN (?)", uids) })
 
 	return uids
 }

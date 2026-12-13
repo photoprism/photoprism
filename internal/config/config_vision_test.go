@@ -74,6 +74,39 @@ func TestConfig_ModelsPath(t *testing.T) {
 
 // TestConfig_LabelModel verifies automatic, named, disabled, and custom model selection.
 func TestConfig_LabelModel(t *testing.T) {
+	t.Run("AutoKeepsUnchangedEntry", func(t *testing.T) {
+		withVisionConfig(t, vision.NewConfig())
+		c := NewConfig(CliTestContext())
+		c.options.ModelsPath = t.TempDir()
+		installVisionTestArtifact(t, c.ModelsPath(), string(classify.DefaultModelName()), classify.FindModel(classify.DefaultModelName()).ONNX.File)
+		c.options.LabelsModel = "auto"
+		c.applyLabelModel()
+		first := configuredVisionModel(vision.Config, vision.ModelTypeLabels)
+		require.NotNil(t, first)
+		c.applyLabelModel()
+		assert.Same(t, first, configuredVisionModel(vision.Config, vision.ModelTypeLabels))
+		first.Resolution = 1
+		c.applyLabelModel()
+		replaced := configuredVisionModel(vision.Config, vision.ModelTypeLabels)
+		assert.NotSame(t, first, replaced)
+		assert.Equal(t, classify.FindModel(classify.DefaultModelName()).ONNX.Input.Width, replaced.Resolution)
+	})
+	t.Run("AutoReplacesFailedEntry", func(t *testing.T) {
+		withVisionConfig(t, vision.NewConfig())
+		withVisionModelsPath(t)
+		c := NewConfig(CliTestContext())
+		c.options.ModelsPath = t.TempDir()
+		vision.SetModelsPath(c.ModelsPath())
+		installVisionTestArtifact(t, c.ModelsPath(), string(classify.DefaultModelName()), classify.FindModel(classify.DefaultModelName()).ONNX.File)
+		c.options.LabelsModel = "auto"
+		c.applyLabelModel()
+		first := configuredVisionModel(vision.Config, vision.ModelTypeLabels)
+		require.NotNil(t, first)
+		// The stub artifact cannot be loaded, so the entry records a load error.
+		require.Nil(t, first.ClassifyModel())
+		c.applyLabelModel()
+		assert.NotSame(t, first, configuredVisionModel(vision.Config, vision.ModelTypeLabels))
+	})
 	t.Run("Auto", func(t *testing.T) {
 		withVisionConfig(t, vision.NewConfig())
 		c := NewConfig(CliTestContext())
@@ -233,6 +266,39 @@ func TestConfig_NSFWModelPath(t *testing.T) {
 
 // TestConfig_NSFWModel verifies automatic, named, disabled, and custom model selection.
 func TestConfig_NSFWModel(t *testing.T) {
+	t.Run("AutoKeepsUnchangedEntry", func(t *testing.T) {
+		withVisionConfig(t, vision.NewConfig())
+		c := NewConfig(CliTestContext())
+		c.options.ModelsPath = t.TempDir()
+		installVisionTestArtifact(t, c.ModelsPath(), string(nsfw.DefaultModelName()), nsfw.FindModel(nsfw.DefaultModelName()).ONNX.File)
+		c.options.NsfwModel = "auto"
+		c.applyNSFWModel()
+		first := configuredVisionModel(vision.Config, vision.ModelTypeNsfw)
+		require.NotNil(t, first)
+		c.applyNSFWModel()
+		assert.Same(t, first, configuredVisionModel(vision.Config, vision.ModelTypeNsfw))
+		first.Resolution = 1
+		c.applyNSFWModel()
+		replaced := configuredVisionModel(vision.Config, vision.ModelTypeNsfw)
+		assert.NotSame(t, first, replaced)
+		assert.Equal(t, nsfw.FindModel(nsfw.DefaultModelName()).ONNX.Input.Width, replaced.Resolution)
+	})
+	t.Run("AutoReplacesFailedEntry", func(t *testing.T) {
+		withVisionConfig(t, vision.NewConfig())
+		withVisionModelsPath(t)
+		c := NewConfig(CliTestContext())
+		c.options.ModelsPath = t.TempDir()
+		vision.SetModelsPath(c.ModelsPath())
+		installVisionTestArtifact(t, c.ModelsPath(), string(nsfw.DefaultModelName()), nsfw.FindModel(nsfw.DefaultModelName()).ONNX.File)
+		c.options.NsfwModel = "auto"
+		c.applyNSFWModel()
+		first := configuredVisionModel(vision.Config, vision.ModelTypeNsfw)
+		require.NotNil(t, first)
+		// The stub artifact cannot be loaded, so the entry records a load error.
+		require.Nil(t, first.NsfwModel())
+		c.applyNSFWModel()
+		assert.NotSame(t, first, configuredVisionModel(vision.Config, vision.ModelTypeNsfw))
+	})
 	t.Run("Auto", func(t *testing.T) {
 		withVisionConfig(t, vision.NewConfig())
 		c := NewConfig(CliTestContext())
@@ -435,6 +501,13 @@ func TestConfig_installedVisionModels(t *testing.T) {
 		installVisionTestArtifact(t, c.ModelsPath(), string(nsfw.ModelYahoo), nsfw.FindModel(nsfw.ModelYahoo).ONNX.File)
 		assert.Equal(t, nsfw.ModelYahoo, c.installedNSFWModel())
 	})
+}
+
+// withVisionModelsPath restores the models path of the vision package after the test.
+func withVisionModelsPath(t *testing.T) {
+	t.Helper()
+	previous := vision.ModelsPath
+	t.Cleanup(func() { vision.ModelsPath = previous })
 }
 
 // installVisionTestArtifact creates a non-empty file for installed-model selection tests.

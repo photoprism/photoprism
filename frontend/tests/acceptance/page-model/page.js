@@ -43,6 +43,16 @@ export default class Page {
     this.snackbar = Selector(".v-snackbar__content");
   }
 
+  // chooseSortSelect opens a form sort select and clicks the name of an option, or one of its arrows ("default" or "reversed").
+  async chooseSortSelect(field, value, direction) {
+    await t.click(field);
+    const menu = Selector(".p-sort-select__menu", { timeout: 7000 });
+    const target = direction
+      ? menu.find(`button[data-sort="${value}"][data-direction="${direction}"]`)
+      : menu.find(`.v-list-item[data-sort="${value}"]`);
+    await t.click(target).expect(menu.visible).notOk();
+  }
+
   async login(username, password, handleTMR = true) {
     await t
       .typeText(Selector(".input-username input"), username, { replace: true })

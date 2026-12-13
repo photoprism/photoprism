@@ -107,3 +107,42 @@ func TestFindLegacyUser_NoTable(t *testing.T) {
 		assert.NotRegexp(t, "(?i)FROM [`\"]?users[`\"]?", s)
 	}
 }
+
+func TestFindLegacyUsers_SearchInput(t *testing.T) {
+	require.NoError(t, Db().AutoMigrate(&legacy.User{}))
+	t.Cleanup(func() { _ = Db().Migrator().DropTable(&legacy.User{}) })
+
+	base := "zzs" + rnd.Base36(5)
+	decoy := "decoy" + rnd.Base36(5)
+
+	// The second account is a decoy, so an unfiltered list cannot pass for a match.
+	for _, name := range []string{base + "_a", decoy} {
+		require.NoError(t, Db().Create(&legacy.User{UserUID: rnd.GenerateUID(UserUID), UserName: name, PrimaryEmail: name + "@example.com"}).Error)
+	}
+
+	// names returns the user names the search finds.
+	names := func(search string) (result []string) {
+		for _, u := range FindLegacyUsers(search) {
+			result = append(result, u.UserName)
+		}
+
+		return result
+	}
+
+	t.Run("Empty", func(t *testing.T) {
+		found := names("")
+		assert.Contains(t, found, base+"_a")
+		assert.Contains(t, found, decoy)
+	})
+	t.Run("Email", func(t *testing.T) {
+		assert.Equal(t, []string{base + "_a"}, names(" "+base+"_a@example.com "))
+	})
+	t.Run("RemovedBytesKeepTheRest", func(t *testing.T) {
+		assert.Equal(t, []string{base + "_a"}, names("zzs\x00"+base[3:]+"\xff"))
+	})
+	t.Run("NothingUsableLeft", func(t *testing.T) {
+		for _, search := range []string{"\x00", "\xff\xfe", " \x00 "} {
+			assert.Empty(t, names(search), "search %q", search)
+		}
+	})
+}

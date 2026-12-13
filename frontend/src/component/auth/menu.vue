@@ -1,5 +1,6 @@
 <template>
   <v-menu
+    ref="menu"
     v-model="open"
     location="top"
     offset="6"
@@ -46,6 +47,7 @@
 
 <script>
 import { listReachableInstances, instancePath } from "common/instances";
+import { inertWhenClosed } from "common/menu";
 
 // defaultIcon is shown when a peer has no recorded app icon, or its icon fails to
 // load; it is the bundled PhotoPrism logo served at the origin root.
@@ -68,6 +70,12 @@ export default {
     // change applies without a page reload (persistent menus keep no mount-time snapshot).
     openOnHover() {
       return this.$util.shouldOpenOnHover();
+    },
+  },
+  watch: {
+    // open makes the closed menu inert, so a pointer resting over it cannot open it again.
+    open(value) {
+      inertWhenClosed(this.$refs.menu, value);
     },
   },
   mounted() {

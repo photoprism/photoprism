@@ -1,15 +1,14 @@
 package query
 
 import (
-	"strings"
-
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 // Clients finds clients and returns them. When deleted is true it reports the retired
-// records instead of the current ones, so an operator can see what a deletion left behind.
+// records instead of the current ones, so an operator can see what a deletion left behind. A search whose removed
+// NUL bytes and invalid UTF-8 leave nothing usable matches nothing, and its length is bounded like other terms.
 func Clients(limit, offset int, sortOrder, search string, deleted bool) (result entity.Clients, err error) {
 	result = entity.Clients{}
 	stmt := Db()
@@ -18,7 +17,11 @@ func Clients(limit, offset int, sortOrder, search string, deleted bool) (result 
 		stmt = UnscopedDb().Where("deleted_at IS NOT NULL")
 	}
 
-	search = strings.TrimSpace(search)
+	var ok bool
+
+	if search, ok = clean.SearchFilterTerms(search); !ok {
+		return result, nil
+	}
 
 	switch {
 	case search == "all":

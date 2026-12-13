@@ -106,3 +106,33 @@ func TestClients_Literal(t *testing.T) {
 		assert.Equal(t, base+"_a", result[0].ClientName)
 	}
 }
+
+func TestClients_SearchInput(t *testing.T) {
+	// names returns the names of the clients the search finds.
+	names := func(t *testing.T, search string) (result []string) {
+		t.Helper()
+		clients, err := Clients(1000, 0, "", search, false)
+		require.NoError(t, err)
+
+		for _, c := range clients {
+			result = append(result, c.ClientName)
+		}
+
+		return result
+	}
+
+	t.Run("Name", func(t *testing.T) {
+		found := names(t, " Monitoring ")
+		assert.Contains(t, found, "Monitoring")
+		assert.NotContains(t, found, "Alice")
+	})
+	t.Run("RemovedBytes", func(t *testing.T) {
+		found := names(t, "Moni\x00toring\xff")
+		assert.Contains(t, found, "Monitoring")
+		assert.NotContains(t, found, "Alice")
+	})
+	t.Run("NothingUsableLeft", func(t *testing.T) {
+		assert.NotEmpty(t, names(t, ""))
+		assert.Empty(t, names(t, "\x00\xff"))
+	})
+}

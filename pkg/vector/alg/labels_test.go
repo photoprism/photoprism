@@ -3,6 +3,7 @@ package alg
 import (
 	"math"
 	"math/rand"
+	"runtime"
 	"sync/atomic"
 	"testing"
 
@@ -113,4 +114,16 @@ func TestCoreDistancesAboveTheParallelThreshold(t *testing.T) {
 	assert.Equal(t,
 		coreDistances(data, 5, math.Inf(1), 1, EuclideanDist),
 		coreDistances(data, 5, math.Inf(1), 8, EuclideanDist))
+}
+
+func TestNumCPU(t *testing.T) {
+	t.Run("Configured", func(t *testing.T) {
+		assert.Equal(t, 3, numCPU(3))
+	})
+	t.Run("FollowsGOMAXPROCS", func(t *testing.T) {
+		prev := runtime.GOMAXPROCS(1)
+		t.Cleanup(func() { runtime.GOMAXPROCS(prev) })
+		assert.Equal(t, 1, numCPU(0))
+		assert.Equal(t, 1, numCPU(-1))
+	})
 }

@@ -17,6 +17,7 @@ Run `make help` for an overview of the most common targets, and `make list` to l
 
 **Dependencies:**
 - `make dep` — install all dependencies (TensorFlow models, ONNX models, JS packages)
+- `make dep-go` — download the Go modules and build all packages. Run it after every pull or upgrade that changes `go.mod` or `go.sum`: gopls loads packages without network access and keeps failing until the modules are in the cache, and GoLand needs them too
 - `make dep-js` — install JS dependencies only (`npm ci`). The `photoprism/develop` image and the repo `Makefile` both set `NPM_CONFIG_IGNORE_SCRIPTS=true`, so install scripts are skipped automatically; when running npm directly in an env without that default, pass `--ignore-scripts`. Rebuild native addons with `npm rebuild --ignore-scripts=false <pkg>` — a bare `npm rebuild` no-ops wherever the env default is active.
 
 **Docker dev environment:**
@@ -33,7 +34,7 @@ Run `make help` for an overview of the most common targets, and `make list` to l
 - `make test-mariadb` — the same Go suite against MariaDB (~5-20 min)
 - `make test-postgres` — the same Go suite against the optional PostgreSQL service (experimental)
 - `make test-js` — frontend unit tests (Vitest)
-- `make test-short` — short Go tests in parallel (~3-5 min); skips tests that run the indexer or importer on fixture media. Its `-timeout 5m` applies per package, and under full-suite load `internal/api` (~3.5 min) and `internal/photoprism` (~2.5 min) come closest to it
+- `make test-short` — short Go tests in parallel (~3-5 min); skips heavy tests that `make test-go` covers, such as indexer, importer and worker runs, database transfers and resets, and schema migrations on a database server. Its `-timeout 10m` applies per package, and under full-suite load `internal/api` (~4.5 min) comes closest to it
 
 Go runs packages concurrently, so wall-clock time depends on the core count, on how warm the build cache is, and on what else is using the host. Treat the ranges as orders of magnitude.
 

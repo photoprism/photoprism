@@ -405,6 +405,45 @@ func (c *Config) PortalOIDCIssuer() string {
 	return c.SiteUrl()
 }
 
+// portalOIDCIssuerProblem returns why the issuer is not an https URL with a host and without user info,
+// query and fragment, as OIDC requires, or an empty string if it is one.
+func portalOIDCIssuerProblem(iss string) string {
+	u, err := urlpkg.Parse(iss)
+
+	switch {
+	case err != nil:
+		return "cannot be parsed"
+	case u.Scheme != "https" || u.Hostname() == "":
+		return "is not an https URL"
+	case u.User != nil:
+		return "has user info"
+	case u.RawQuery != "" || u.ForceQuery:
+		return "has a query"
+	case strings.Contains(iss, "#"):
+		return "has a fragment"
+	}
+
+	return ""
+}
+
+// reportPortalOIDCIssuer warns a Portal at startup if its issuer override is not OIDC compliant; the
+// value is still used as written.
+func (c *Config) reportPortalOIDCIssuer() {
+	if !c.Portal() {
+		return
+	}
+
+	iss := strings.TrimSpace(c.options.PortalOIDCIssuer)
+
+	if iss == "" {
+		return
+	}
+
+	if problem := portalOIDCIssuerProblem(iss); problem != "" {
+		event.SystemWarn([]string{"config", "portal-oidc-issuer", "%s %s, so instances may refuse it"}, clean.LogUri(iss), problem)
+	}
+}
+
 // portalOIDCTTLBounds are the configurable lower / upper bounds for the
 // Portal OIDC OP token and code TTLs. Going below the floor would push
 // past the recommended single-request window for an interactive login;

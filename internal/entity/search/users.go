@@ -57,10 +57,9 @@ func Users(frm form.SearchUsers) (result entity.Users, err error) {
 		stmt = stmt.Where("id > 0")
 	}
 
-	// Find accounts linked to an OIDC subject of the issuer, or of no recorded issuer.
+	// Find accounts linked to an OIDC subject of the issuer, or of no recorded issuer; without an issuer, of any.
 	if authID := frm.Auth(); authID != "" {
-		issuers := append([]string{""}, clean.UriVariants(frm.Issuer())...)
-		stmt = stmt.Where("auth_provider = ? AND auth_id = ? AND auth_issuer IN (?)", authn.ProviderOIDC.String(), authID, issuers)
+		stmt = entity.WhereAuthIssuer(stmt.Where("auth_provider = ? AND auth_id = ?", authn.ProviderOIDC.String(), authID), frm.Issuer())
 	}
 
 	// Find deleted user accounts?

@@ -199,3 +199,23 @@ func TestSettings_Export(t *testing.T) {
 		})
 	}
 }
+
+func TestSettings_DownloadEnabled(t *testing.T) {
+	t.Run("Default", func(t *testing.T) {
+		assert.True(t, NewDefaultSettings().DownloadEnabled())
+	})
+	t.Run("FeatureDisabled", func(t *testing.T) {
+		s := NewDefaultSettings()
+		s.Features.Download = false
+		assert.False(t, s.DownloadEnabled())
+	})
+	t.Run("DownloadDisabled", func(t *testing.T) {
+		s := NewDefaultSettings()
+		s.Download.Disabled = true
+		assert.False(t, s.DownloadEnabled())
+	})
+	t.Run("Nil", func(t *testing.T) {
+		var s *Settings
+		assert.False(t, s.DownloadEnabled())
+	})
+}

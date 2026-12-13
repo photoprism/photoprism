@@ -305,6 +305,30 @@ describe("common/config", () => {
     expect(cfg.featOAuthApps()).toBe(false);
   });
 
+  describe("allowAlbumChanges", () => {
+    const albumConfig = (features, albums) => {
+      const cfg = createTestConfig();
+      const settings = JSON.parse(JSON.stringify(cfg.getSettings()));
+      settings.features = { ...settings.features, ...features };
+      cfg.set("settings", settings);
+      cfg.set("acl", { albums });
+      return cfg;
+    };
+
+    it("allows changes with search and create or upload", () => {
+      expect(albumConfig({ albums: true }, { search: true, create: true }).allowAlbumChanges()).toBe(true);
+      expect(albumConfig({ albums: true }, { search: true, upload: true }).allowAlbumChanges()).toBe(true);
+      expect(albumConfig({ albums: true }, { full_access: true }).allowAlbumChanges()).toBe(true);
+    });
+
+    it("refuses changes without the feature, search, or a change permission", () => {
+      expect(albumConfig({ albums: false }, { full_access: true }).allowAlbumChanges()).toBe(false);
+      expect(albumConfig({ albums: true }, { create: true, upload: true }).allowAlbumChanges()).toBe(false);
+      expect(albumConfig({ albums: true }, { search: true, update: true, manage: true }).allowAlbumChanges()).toBe(false);
+      expect(albumConfig({ albums: true }, undefined).allowAlbumChanges()).toBe(false);
+    });
+  });
+
   it("returns albums when library access is restricted", () => {
     const cfg = createTestConfig();
     const settings = JSON.parse(JSON.stringify(cfg.getSettings()));
@@ -406,8 +430,9 @@ describe("common/config", () => {
       ["browse", {}, "browse"],
       ["albums", { albums: true }, "albums"],
       ["media", { videos: true }, "media"],
-      ["videos", { videos: true }, "videos"],
-      ["people", { people: true, edit: true }, "people"],
+      ["videos", { videos: true }, "media"],
+      ["people", { people: true }, "people"],
+      ["people", { people: true, edit: false }, "people"],
       ["favorites", { favorites: true }, "favorites"],
       ["places", { places: true }, "places"],
       ["calendar", { calendar: true }, "calendar"],
@@ -423,7 +448,7 @@ describe("common/config", () => {
       ["albums", { albums: false }],
       ["media", { videos: false }],
       ["videos", { videos: false, library: true }],
-      ["people", { people: true, edit: false }],
+      ["people", { people: false, edit: true }],
       ["favorites", { favorites: false }],
       ["places", { places: false }],
       ["calendar", { calendar: false }],
@@ -442,6 +467,8 @@ describe("common/config", () => {
       const acl = { photos: { full_access: false, access_library: false } };
       expect(startPageConfig("default", { videos: true, albums: true }, acl).getDefaultRoute()).toBe("albums");
       expect(startPageConfig("media", { videos: true, albums: true }, acl).getDefaultRoute()).toBe("media");
+      expect(startPageConfig("browse", { search: true, albums: true }, acl).getDefaultRoute()).toBe("browse");
+      expect(startPageConfig("browse", { search: false, albums: true }, acl).getDefaultRoute()).toBe("albums");
     });
 
     it("falls back to the default route for an unknown start page", () => {

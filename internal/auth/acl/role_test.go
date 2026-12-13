@@ -98,3 +98,12 @@ func TestParseRole(t *testing.T) {
 		assert.Equal(t, RoleNone, ParseRole(""))
 	})
 }
+
+func TestRole_RequiresBasePath(t *testing.T) {
+	assert.True(t, RoleContributor.RequiresBasePath())
+	assert.False(t, Role("uploader").RequiresBasePath(), "unresolved alias")
+
+	for _, role := range []Role{RoleDefault, RoleClusterAdmin, RoleAdmin, RoleManager, RoleUser, RoleViewer, RoleGuest, RoleVisitor, RoleInstance, RoleService, RolePortal, RoleClient, RoleNone, RoleAliasNone} {
+		assert.False(t, role.RequiresBasePath(), role.String())
+	}
+}

@@ -6,7 +6,8 @@ import (
 	"strings"
 )
 
-// findMounts returns the mounts that contain path, closest (longest mountpoint) first.
+// findMounts returns the mounts that contain path, closest (longest mountpoint) first. A device node, such as
+// /dev/sda1, returns the mount of that device instead; any other path is matched by mount point only.
 func findMounts(mounts []Mount, path string) ([]Mount, error) {
 	var err error
 	path, err = filepath.Abs(path)
@@ -19,14 +20,16 @@ func findMounts(mounts []Mount, path string) ([]Mount, error) {
 		return nil, err
 	}
 
-	_, err = os.Stat(path)
+	info, err := os.Stat(path)
 	if err != nil {
 		return nil, err
 	}
 
+	isDevice := isDeviceMode(info.Mode())
+
 	var m []Mount
 	for _, v := range mounts {
-		if path == v.Device {
+		if isDevice && path == v.Device {
 			return []Mount{v}, nil
 		}
 
@@ -49,6 +52,11 @@ func findMounts(mounts []Mount, path string) ([]Mount, error) {
 	}
 
 	return m, nil
+}
+
+// isDeviceMode reports whether mode is a block or character device; FreeBSD disks are character devices.
+func isDeviceMode(mode os.FileMode) bool {
+	return mode&os.ModeDevice != 0
 }
 
 // mountContains reports whether path is at or below mountpoint, comparing on path

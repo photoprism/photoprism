@@ -17,6 +17,12 @@ import (
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
+// UserAccessEndedHandler is called after UpdateUser saved an account that could sign in before and cannot now.
+var UserAccessEndedHandler func(c *gin.Context, m *entity.User)
+
+// UserAccessRestoredHandler is called after UpdateUser saved an account that could not sign in before and can now.
+var UserAccessRestoredHandler func(c *gin.Context, m *entity.User)
+
 // UpdateUser updates profile information for the specified user.
 //
 //	@Summary	update user profile information
@@ -53,7 +59,7 @@ func UpdateUser(router *gin.RouterGroup) {
 		isClusterJWT := s.GrantType == authn.GrantJwtBearer.String() && s.ValidateScope(acl.ResourceUsers, acl.Permissions{acl.ActionManage})
 
 		// Check whether the session may manage all user accounts.
-		isAdmin := isClusterJWT || s.GrantsAll(acl.ResourceUsers, acl.Permissions{acl.AccessAll, acl.ActionManage})
+		isAdmin := isClusterJWT || s.GrantsAll(acl.ResourceUsers, acl.ManageAllPermissions)
 		uid := clean.UID(c.Param("uid"))
 
 		// Client sessions need permission to manage user accounts, and sessions that do not manage all accounts
@@ -102,6 +108,7 @@ func UpdateUser(router *gin.RouterGroup) {
 		}
 
 		privilegeLevelChange := isAdmin && m.PrivilegeLevelChange(f)
+		couldLogIn := m.CanLogIn()
 
 		// Check if the user account quota has been exceeded.
 		if f.UserRole != "" && m.UserRole != f.UserRole && !conf.UsersQuotaReached(acl.ParseRole(m.UserRole)) && conf.UsersQuotaReached(acl.ParseRole(f.UserRole)) {
@@ -156,8 +163,14 @@ func UpdateUser(router *gin.RouterGroup) {
 
 		previousEmail, wasDeleted := m.UserEmail, m.IsDeleted()
 
-		// Only sessions that may manage user accounts can change email addresses.
-		if !userEmailChangeAllowed(s, isClusterJWT) {
+		// Admin-level fields require a session that manages all accounts without an account of its own, or an admin
+		// account and a session granted to update accounts. Super-admin-level fields also require a super admin account
+		// or the cluster JWT, which u.IsSuperAdmin() cannot reflect.
+		byAdmin := userUpdateByAdmin(s, isClusterJWT, isAdmin)
+
+		// Only sessions that may manage user accounts can change email addresses; a refused change is logged and never
+		// saved.
+		if !userEmailChangeAllowed(s, isClusterJWT, byAdmin) {
 			if email := f.Email(); email != "" && email != m.UserEmail {
 				event.AuditWarn([]string{ClientIP(c), "session %s", "users", "%s", "change email", status.Denied}, s.RefID, clean.LogQuote(m.UserName))
 			}
@@ -165,11 +178,7 @@ func UpdateUser(router *gin.RouterGroup) {
 			f.UserEmail = ""
 		}
 
-		// Persist form values. Admin-level fields require a session that manages all accounts without an
-		// account of its own, or an admin account and a session granted to update accounts. Super-admin-level
-		// fields also require a super admin account or the cluster JWT, which u.IsSuperAdmin() cannot reflect.
-		byAdmin := isClusterJWT || isAdmin && s.NoUser() || u.IsAdmin() && s.GrantsAny(acl.ResourceUsers, acl.Permissions{acl.ActionManage, acl.ActionUpdate})
-
+		// Persist form values.
 		if err = m.SaveForm(f, u, byAdmin, isClusterJWT); err != nil {
 			event.AuditErr([]string{ClientIP(c), "session %s", "users", "%s", "update", status.Error(err)}, s.RefID, clean.LogQuote(m.UserName))
 			AbortSaveFailed(c)
@@ -191,6 +200,17 @@ func UpdateUser(router *gin.RouterGroup) {
 				english.Plural(revoked, "session", "sessions"))
 		}
 
+		// Notify the handlers, if any, when the account can no longer sign in, or can sign in again.
+		if canLogIn := m.CanLogIn(); couldLogIn && !canLogIn {
+			if handler := UserAccessEndedHandler; handler != nil {
+				handler(c, m)
+			}
+		} else if !couldLogIn && canLogIn {
+			if handler := UserAccessRestoredHandler; handler != nil {
+				handler(c, m)
+			}
+		}
+
 		// Refresh role-dependent usage and client configuration after an admin update.
 		if isAdmin && f.UserRole != "" {
 			config.FlushUsageCache()
@@ -207,4 +227,19 @@ func UpdateUser(router *gin.RouterGroup) {
 
 		c.JSON(http.StatusOK, m)
 	})
+}
+
+// userUpdateByAdmin checks if a user update may change admin-level fields: the cluster service principal, a session
+// without an account that manages all accounts, or an admin account with a session granted to manage or update accounts.
+func userUpdateByAdmin(s *entity.Session, isClusterJWT, isAdmin bool) bool {
+	switch {
+	case s == nil:
+		return false
+	case isClusterJWT:
+		return true
+	case isAdmin && s.NoUser():
+		return true
+	default:
+		return s.GetUser().IsAdmin() && s.GrantsAny(acl.ResourceUsers, acl.Permissions{acl.ActionManage, acl.ActionUpdate})
+	}
 }

@@ -46,6 +46,7 @@ func GetVideo(router *gin.RouterGroup) {
 
 		// Sending the video as an attachment is a download, which the download settings may refuse.
 		if c.Query("download") != "" && downloadRefused(c, PreviewSession(c)) {
+			AddPreviewRefusalHeader(c)
 			c.Data(http.StatusForbidden, "image/svg+xml", videoIconSvg)
 			return
 		}

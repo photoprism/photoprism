@@ -214,7 +214,7 @@ func clusterRegisterAction(ctx *cli.Context) error {
 		endpointUrl := stringsTrimRightSlash(portalURL) + "/api/v1/cluster/nodes/register"
 
 		var resp cluster.RegisterResponse
-		if err := postWithBackoff(endpointUrl, token, b, &resp); err != nil {
+		if err := postWithBackoff(portalURL, endpointUrl, token, b, &resp); err != nil {
 			var httpErr *httpError
 			if errors.As(err, &httpErr) && httpErr.Status == http.StatusTooManyRequests {
 				return cli.Exit(fmt.Errorf("portal rate-limited registration attempts"), 6)
@@ -345,7 +345,8 @@ type httpError struct {
 func (e *httpError) Error() string { return fmt.Sprintf("http %d: %s", e.Status, e.Body) }
 
 // postWithBackoff executes the register HTTP POST with bounded retries for 429 responses.
-func postWithBackoff(url, token string, payload []byte, out any) error {
+// A redirect is reported with the configured portalURL and not retried.
+func postWithBackoff(portalURL, url, token string, payload []byte, out any) error {
 	// backoff: 500ms -> max ~8s, 6 attempts with jitter
 	delay := 500 * time.Millisecond
 	for range 6 {
@@ -354,8 +355,7 @@ func postWithBackoff(url, token string, payload []byte, out any) error {
 		header.SetAuthorization(req, token)
 		req.Header.Set(header.ContentType, "application/json")
 
-		client := &http.Client{Timeout: cluster.BootstrapRegisterTimeout}
-		resp, err := client.Do(req) //nolint:gosec
+		resp, err := cluster.NewPortalClient(cluster.BootstrapRegisterTimeout).Do(req) //nolint:gosec
 		if err != nil {
 			return err
 		}
@@ -366,6 +366,10 @@ func postWithBackoff(url, token string, payload []byte, out any) error {
 					log.Debugf("cluster: %s (close register response body)", clean.ErrorFull(closeErr))
 				}
 			}()
+
+			if redirectErr := cluster.PortalRedirect(portalURL, resp); redirectErr != nil {
+				return false, redirectErr
+			}
 
 			if resp.StatusCode == http.StatusTooManyRequests {
 				// backoff and retry

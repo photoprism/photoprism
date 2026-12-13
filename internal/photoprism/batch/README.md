@@ -1,6 +1,6 @@
 ## PhotoPrism — Batch Edit Package
 
-**Last Updated:** December 6, 2026
+**Last Updated:** December 10, 2026
 
 ### Overview
 
@@ -38,7 +38,7 @@ The `internal/photoprism/batch` package implements the form schema (`PhotosForm`
 3. The handler always reuses the ordered `search.BatchPhotos` results when serializing the `models` array so every response mirrors the original selection and exposes the full `search.Photo` schema (thumbnail hashes, files, etc.) required by the lightbox.
 4. After persisting updates, the handler issues a follow-up `query.PhotoPreloadByUIDs` call so `batch.PrepareAndSavePhotos` gets hydrated entities for album/label mutations without disrupting the frontend-facing payload.
 5. `batch.PrepareAndSavePhotos` iterates over the preloaded entities, applies requested album/label changes, builds `PhotoSaveRequest` instances via `batch.NewPhotoSaveRequest`, and persists the updates before returning a summary (requests, results, updated count, `MutationStats`) to the API layer.
-6. `resolveBatchItemValues` runs before per-photo work so album/label additions referenced by title are looked up or created once per batch (rather than per photo) and deleted albums/labels are restored before use.
+6. `resolveBatchItemValues` runs before per-photo work so album/label additions referenced by title are looked up or created once per batch (rather than per photo) and deleted albums/labels are restored before use. Albums are found by title among all accounts' manual albums and reused as they are, including their creator; an album created here records the requesting user's UID in `CreatedBy`, which the handler passes to `PrepareAndSavePhotos` from the session (`s.UserUID`) rather than through the request-bound `PhotosForm`. The lookup itself runs without a creator, because `Album.Find` limits it to the creator's albums once `CreatedBy` is set. If creating the album fails, `ApplyAlbums` falls back to adding each picture by title through `entity.AddPhotoToAlbums`, and an album created on that path has no creator.
 7. `SavePhotos` (invoked by the helper) loops once per request, updates only the columns that changed, clears `checked_at`, touches `edited_at`, and queues `entity.UpdateCountsAsync()` once if any photo saved. When album mutations occurred and YAML backups are enabled, the resolved album list is written back to disk via `updateAlbumBackups` after all database work succeeds.
 8. When the batch changed any date or time zone field (`batchChangesTime`), `PrepareAndSavePhotos` calls `entity.RegenerateIndexForPhotoIDs` once for the saved photos. This rewrites the denormalized `files.time_index` sort key immediately so newest/oldest ordering reflects the new dates without waiting for the metadata worker ([#5739](https://github.com/photoprism/photoprism/issues/5739)).
 9. Refreshed models and values are sent back in the response form so the frontend can merge and display the changes, and the mutation stats drive the production log line (`updated photo metadata (1/3) and labels (3/3)`) so operators can see which parts of the request succeeded even when metadata columns remained untouched.
@@ -129,15 +129,15 @@ The SPA consumes the endpoint through a dedicated REST model, dialog component, 
 
 ### Gating & Configuration
 
-- ACL: only sessions allowed to `update` the `photos` resource with `access_all` may call this endpoint; read-only tokens fail early. Album changes additionally require `albumChangesAllowed`, and any other caller of `PrepareAndSavePhotos` must drop `values.Albums` itself unless the rule holds, since the package takes no session.
+- ACL: only sessions allowed to `update` the `photos` resource with `access_all` may call this endpoint; read-only tokens fail early. Album changes additionally require `albumChangesAllowed`, and any other caller of `PrepareAndSavePhotos` must drop `values.Albums` itself unless the rule holds and pass the requesting user's UID (or `entity.OwnerUnknown`), since the package takes no session. In Pro and Portal, the `contributor` role lacks `update` on photos and cannot use batch edit.
 - Selection limits: `search.BatchPhotos` caps the request using `form.SearchPhotos.MaxResults` (default 5,000) to prevent runaway updates, and the ordered list returned there is reused verbatim for the API response so we avoid desynchronizing the frontend selection.
 - Workers: clearing `CheckedAt` ensures the metadata worker (`internal/workers/meta.go`) and downstream indexers revisit the files within the configured worker interval (default 10–20 minutes).
-- Environment flags: standard safety toggles (`PHOTOPRISM_READONLY`, maintenance mode, etc.) still apply because the handler runs in the main API process.
+- Read-only mode is not checked by this endpoint; it applies to the endpoints that change the originals folder.
 
 #### Feature Flags & Permissions
 
 - Batch edit is controlled via the `Features.BatchEdit` flag exposed in `customize.FeatureSettings`. The flag defaults to `true` alongside `Features.Edit`, but administrators can disable it in settings.
-- The `/api/v1/batch/photos/edit` handler returns `ErrFeatureDisabled` (HTTP 403) whenever the flag is off, so automation cannot bypass the UI toggle.
+- The `/api/v1/batch/photos/edit` handler returns `ErrFeatureDisabled` (HTTP 403) whenever `BatchEdit` or `Edit` is off, checked after authorization and before the request body is read, so automation cannot bypass the UI toggle.
 - `Settings.ApplyACL` and `Settings.ApplyScope` only keep `BatchEdit` enabled when the current role can update photos **and** has `acl.AccessAll`; this prevents scoped API clients from invoking bulk edits outside their visibility window.
 - The clipboard action (`component/photo/clipboard.vue`) checks the same flag and requires `photos/access_all` before publishing `dialog.batchedit`. If either requirement fails—or the selection only includes a single photo—the component falls back to the single-photo edit dialog so metadata edits remain available.
 - Because the clipboard is our only UI entry point, disabling the flag hides the floating button, un-subscribes the dialog, and keeps backend enforcement consistent with the visible capabilities.
@@ -159,7 +159,7 @@ Each field embeds one of the typed wrappers (`String`, `Bool`, `Time`, `Int`, et
 
 - `Action` enums (`none`, `update`, `add`, `remove`) describe intent. Strings treat `remove` the same as `update` plus empty values, allowing the backend to wipe titles/captions clean.
 - Source columns (`TitleSrc`, `CaptionSrc`, `TypeSrc`, `PlaceSrc`, details `*_src`) keep track of provenance. `SavePhotos` updates them whenever batch edits win over prior metadata (EXIF, AI, manual, etc.).
-- Album & label updates respect UID validation: `ApplyAlbums` verifies `PhotoUID` / `AlbumUID`, creates albums by title when needed, and delegates to `entity.AddPhotoToAlbums`, which now uses per-album keyed locks to avoid blocking unrelated requests. `Items.ResolveValuesByTitle` plus `resolveBatchItemValues` ensure those creations happen once per batch, so per-photo calls operate on cached UIDs instead of repeating lookups.
+- Album & label updates respect UID validation: `ApplyAlbums` verifies `PhotoUID` / `AlbumUID` and delegates to `entity.AddPhotoToAlbums`, which uses per-album keyed locks to avoid blocking unrelated requests. `Items.ResolveValuesByTitle` plus `resolveBatchItemValues` create or restore title targets once per batch, so per-photo calls operate on cached UIDs; a title that could not be resolved there reaches `AddPhotoToAlbums` as a title, which creates the album without a creator.
 - Label writes reuse existing `PhotoLabel` rows when possible, force 100 % confidence for manual/batch additions, and demote AI suggestions by setting `uncertainty = 100` when users explicitly remove them.
 - Keyword keywords stay consistent because label removals call `photo.RemoveKeyword` and `SaveDetails` immediately, while location edits append unique place keywords via `txt.UniqueWords`.
 

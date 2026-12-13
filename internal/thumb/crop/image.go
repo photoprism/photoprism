@@ -1,6 +1,7 @@
 package crop
 
 import (
+	"errors"
 	"fmt"
 	"image"
 	"image/draw"
@@ -8,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -25,6 +27,9 @@ var thumbFileNames = []string{
 	"%s_7680x4320_fit.jpg",
 	"%s_15360x8640_fit.jpg",
 }
+
+// smallerThumbLog reports once per process that crops fall back to smaller renditions.
+var smallerThumbLog sync.Once
 
 // Suitable thumb file sizes, in the same order as thumbFileNames.
 var thumbFileSizes = []thumb.Size{
@@ -83,7 +88,7 @@ func CachedSizeExists(size thumb.Size, hash, thumbPath string) bool {
 		}
 
 		filePath := path.Join(thumbPath, hash[0:1], hash[1:2], hash[2:3])
-		name, err := fs.Resolve(filepath.Join(filePath, fmt.Sprintf(thumbFileNames[i], hash)))
+		name, err := thumbRenditionName(filePath, hash, i)
 
 		return err == nil && fs.FileExistsNotEmpty(name)
 	}
@@ -129,7 +134,7 @@ func cropFromThumb(thumbName string, area Area, size Size, cache, reuse bool) (i
 	} else if !fs.FileExists(cropName) {
 		// Do nothing.
 	} else if cropImg, _, cropErr := fs.DecodeImageFile(cropName); cropErr != nil {
-		log.Errorf("crop: failed loading %s", filepath.Base(cropName))
+		log.Errorf("crop: failed loading %s", logName(cropName))
 	} else {
 		// Zero rather than resolved: the crop's name records its area and dimensions but not its
 		// source, and a rendition cached since would predict a wider one than this crop came from.
@@ -153,7 +158,7 @@ func cropFromThumb(thumbName string, area Area, size Size, cache, reuse bool) (i
 	// The rendition that was opened, which the selection may have swapped for a wider one: naming
 	// the requested file instead reports an upscale from a source that was never read.
 	if dim < size.Width {
-		log.Debugf("crop: %s is too small, upscaling %dpx to %dpx", filepath.Base(srcName), dim, size.Width)
+		log.Debugf("crop: %s is too small, upscaling %dpx to %dpx", logName(srcName), dim, size.Width)
 	}
 
 	// Crop area from image.
@@ -165,19 +170,19 @@ func cropFromThumb(thumbName string, area Area, size Size, cache, reuse bool) (i
 	// Cache crop image?
 	if cache {
 		if err = thumb.Save(img, cropName); err != nil {
-			log.Errorf("crop: failed caching %s", filepath.Base(cropName))
+			log.Errorf("crop: failed caching %s", logName(cropName))
 		} else {
-			log.Debugf("crop: saved %s", filepath.Base(cropName))
+			log.Debugf("crop: saved %s", logName(cropName))
 		}
 	}
 
 	return img, cropName, srcWidth, nil
 }
 
-// ImageFromIdealThumb decodes the smallest cached thumbnail that can still supply the
-// requested crop size for an area, falling back to the given thumbnail when there is
-// none. Callers that need the whole image rather than the crop use this, so that a face
-// warped onto a template is not upscaled from a rendition it outgrew.
+// ImageFromIdealThumb decodes the smallest cached thumbnail that can still supply the requested crop
+// size for an area, falling back to the given thumbnail when there is none, or to a smaller one when
+// the decode budget refuses it. Callers that need the whole image rather than the crop use this, so
+// that a face warped onto a template is not upscaled from a rendition it outgrew.
 func ImageFromIdealThumb(thumbName string, area Area, size Size) (img image.Image, err error) {
 	img, _, err = openIdealThumbFile(thumbName, thumbHash(thumbName), area, size)
 
@@ -242,7 +247,7 @@ func findIdealThumbFileName(hash string, width int, filePath string) (fileName s
 
 	for i, s := range thumbFileSizes {
 		// Resolve symlinks.
-		name, err := fs.Resolve(filepath.Join(filePath, fmt.Sprintf(thumbFileNames[i], hash)))
+		name, err := thumbRenditionName(filePath, hash, i)
 
 		if err != nil || !fs.FileExists(name) {
 			continue
@@ -283,7 +288,46 @@ func openIdealThumbFile(fileName, hash string, area Area, size Size) (result ima
 
 	result, _, err = fs.DecodeImageFile(fileName)
 
+	// A rendition that needs more memory to decode than allowed, or than is free, is replaced by a smaller one.
+	if errors.Is(err, fs.ErrImageTooLarge) || errors.Is(err, fs.ErrDecodeBusy) {
+		if smaller, name := openSmallerThumbFile(hash, fileName); smaller != nil {
+			smallerThumbLog.Do(func() {
+				log.Infof("crop: %s in %s, using smaller thumbnails where needed", err, logName(fileName))
+			})
+
+			return smaller, name, nil
+		}
+	}
+
 	return result, fileName, err
+}
+
+// thumbRenditionName returns the resolved name of the usable rendition i of a thumbnail in filePath.
+func thumbRenditionName(filePath, hash string, i int) (string, error) {
+	return fs.Resolve(filepath.Join(filePath, fmt.Sprintf(thumbFileNames[i], hash)))
+}
+
+// openSmallerThumbFile decodes the widest cached rendition narrower than fileName that fits the decode
+// budget, and returns it with its name, or nil when there is none.
+func openSmallerThumbFile(hash, fileName string) (image.Image, string) {
+	below := false
+
+	for i := len(thumbFileNames) - 1; i >= 0; i-- {
+		name, err := thumbRenditionName(filepath.Dir(fileName), hash, i)
+
+		if err != nil || !fs.FileExists(name) {
+			continue
+		} else if !below {
+			below = name == fileName
+			continue
+		}
+
+		if img, _, decodeErr := fs.DecodeImageFile(name); decodeErr == nil {
+			return img, name
+		}
+	}
+
+	return nil, ""
 }
 
 // imageCrop returns a copy of the requested crop rectangle.

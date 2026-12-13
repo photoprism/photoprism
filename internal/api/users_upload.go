@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"syscall"
 	"time"
 
@@ -100,7 +101,7 @@ func UploadUserFiles(router *gin.RouterGroup) {
 			LimitRequestBodyBytes(c, totalSizeLimit+MaxMultipartOverheadBytes)
 		}
 
-		f, err := c.MultipartForm()
+		f, err := multipartForm(c)
 
 		if err != nil {
 			if IsRequestBodyTooLarge(err) {
@@ -114,15 +115,26 @@ func UploadUserFiles(router *gin.RouterGroup) {
 			return
 		}
 
+		// Remove the temporary files of the form once the request has been handled.
+		defer removeMultipartForm(f)
+
 		// Publish upload start event.
 		event.Publish("upload.start", event.Data{"uid": s.UserUID, "time": start})
 
 		files := f.File["files"]
 
-		var uploads []string
+		var uploads, written []string
+		var screened bool
 
 		mutex.BeginUploadRequest(batch)
 		defer mutex.EndUploadRequest(batch)
+
+		// Removes the files of a request that ends before its files were screened, also on a panic.
+		defer func() {
+			if !screened {
+				discardUnscreenedUploads(written)
+			}
+		}()
 
 		// Compose upload path.
 		uploadDir, err := conf.UserUploadBatchPath(s.UserUID, batch)
@@ -173,6 +185,8 @@ func UploadUserFiles(router *gin.RouterGroup) {
 			}
 
 			// Save uploaded file in the user upload path.
+			written = append(written, destName)
+
 			if err = c.SaveUploadedFile(file, destName); err != nil {
 				log.Debugf("upload: %s in %s", clean.Error(err), clean.Log(baseName))
 
@@ -207,6 +221,7 @@ func UploadUserFiles(router *gin.RouterGroup) {
 				}
 
 				zipFiles, skippedFiles, zipErr := fs.Unzip(destName, uploadDir, fileSizeLimit, totalSizeLimit, uploadArchiveEntryAllowed)
+				written = append(written, zipFiles...)
 
 				logWarn("upload", os.Remove(destName))
 
@@ -272,6 +287,7 @@ func UploadUserFiles(router *gin.RouterGroup) {
 			}
 		}
 
+		screened = true
 		elapsed := time.Since(start)
 
 		// Log number of successfully uploaded files.
@@ -469,6 +485,9 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 			return
 		}
 
+		// Reads the rest of the body, so that a disconnect ends the wait for a processing slot.
+		discardRequestBody(c)
+
 		token := clean.Token(c.Param("token"))
 		batch := uploadBatchName(s, token)
 
@@ -477,8 +496,8 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 			return
 		}
 
-		mutex.BeginUploadRequest(batch)
-		defer mutex.EndUploadRequest(batch)
+		mutex.BeginUploadProcessing(batch)
+		defer mutex.EndUploadProcessing(batch)
 
 		uploadPath, err := conf.UserUploadBatchDir(s.UserUID, batch)
 
@@ -513,6 +532,19 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 
 			Abort(c, http.StatusBadRequest, i18n.ErrUploadFailed)
 			return
+		}
+
+		// Wait for a free processing slot, unless the number of uploads processed at the same time is unlimited.
+		if limit := conf.UploadWorkers(); limit > 0 {
+			release, waitErr := mutex.AcquireUploadWorker(c.Request.Context(), limit)
+
+			if waitErr != nil {
+				log.Debugf("upload: stopped waiting to process upload %s (%s)", clean.Log(batch), clean.Error(waitErr))
+				Abort(c, http.StatusServiceUnavailable, i18n.ErrBusy)
+				return
+			}
+
+			defer release()
 		}
 
 		imp := get.Import()
@@ -660,48 +692,69 @@ func nsfwUploadStatus(fileName string) nsfw.Status {
 		log.Debugf("nsfw: no detector configured, %s was not screened", clean.Log(filepath.Base(fileName)))
 		return nsfw.StatusSafe
 	}
-	previewName, cleanup, previewErr := nsfwUploadPreview(fileName)
+	previews, cleanup, previewErr := nsfwUploadPreview(fileName)
+	if cleanup != nil {
+		defer cleanup()
+	}
+
+	// Each preview is classified on its own, as some request formats carry one image, and an unsafe one decides.
+	screening, undecided := nsfw.StatusSafe, previewErr
 	if previewErr != nil {
-		logUploadNsfwErr(fileName, previewErr)
-		return nsfw.StatusUnavailable
+		screening = nsfw.StatusUnavailable
 	}
-	if previewName == "" {
-		return nsfw.StatusSafe
+	for _, preview := range previews {
+		results, err := vision.DetectNSFWUpload([]string{preview}, media.SrcLocal)
+
+		if errors.Is(err, nsfw.ErrNotConfigured) {
+			log.Debugf("nsfw: no detector configured, %s was not screened", clean.Log(filepath.Base(fileName)))
+			return nsfw.StatusSafe
+		}
+
+		var result nsfw.Result
+
+		switch {
+		case err != nil:
+			result = nsfw.Unavailable(clean.Error(err))
+		case len(results) < 1:
+			result = nsfw.Unavailable("no result")
+		default:
+			result = results[0]
+		}
+
+		if result.IsUnsafe() {
+			log.Infof("nsfw: %s might be offensive", clean.Log(filepath.Base(fileName)))
+			return nsfw.StatusUnsafe
+		} else if !result.IsSafe() {
+			screening = nsfw.StatusUnavailable
+			if undecided == nil {
+				undecided = errors.New(result.Reason)
+			}
+		}
+
+		// A detector that failed is not asked again for the remaining previews.
+		if err != nil {
+			break
+		}
 	}
-	defer cleanup()
 
-	results, err := vision.DetectNSFWUpload([]string{previewName}, media.SrcLocal)
-
-	if errors.Is(err, nsfw.ErrNotConfigured) {
-		log.Debugf("nsfw: no detector configured, %s was not screened", clean.Log(filepath.Base(fileName)))
-		return nsfw.StatusSafe
+	if undecided != nil {
+		logUploadNsfwErr(fileName, undecided)
 	}
 
-	var result nsfw.Result
-
-	switch {
-	case err != nil:
-		result = nsfw.Unavailable(clean.Error(err))
-	case len(results) < 1:
-		result = nsfw.Unavailable("no result")
-	default:
-		result = results[0]
-	}
-
-	if result.IsSafe() {
-		return nsfw.StatusSafe
-	}
-
-	if result.IsUnavailable() {
-		logUploadNsfwErr(fileName, errors.New(result.Reason))
-	} else {
-		log.Infof("nsfw: %s might be offensive", clean.Log(filepath.Base(fileName)))
-	}
-
-	return result.Status
+	return screening
 }
 
-// removeScreenedUploads deletes a temporary upload batch rejected by content screening.
+// discardUnscreenedUploads removes the files a request wrote before it ended without screening them, in
+// reverse order so that extracted folders are empty when their turn comes.
+func discardUnscreenedUploads(files []string) {
+	for _, filename := range slices.Backward(files) {
+		if err := os.Remove(filename); err != nil && !os.IsNotExist(err) && !errors.Is(err, syscall.ENAMETOOLONG) {
+			log.Warnf("upload: failed to remove unscreened file %s", clean.Log(filepath.Base(filename)))
+		}
+	}
+}
+
+// removeScreenedUploads deletes the files of an upload request rejected by content screening.
 func removeScreenedUploads(uploads []string) {
 	for _, filename := range uploads {
 		if err := os.Remove(filename); err != nil {
@@ -712,17 +765,15 @@ func removeScreenedUploads(uploads []string) {
 
 var nsfwUploadPreview = uploadScreeningPreview
 
-// uploadScreeningPreview returns a directly decodable image or a temporary JPEG derivative.
-func uploadScreeningPreview(fileName string) (string, func(), error) {
-	if _, _, err := fs.DecodeImageFile(fileName); err == nil {
-		return fileName, func() {}, nil
-	}
+// uploadScreeningPreview returns temporary JPEG renditions of the previews indexing may show for an
+// uploaded media file; names returned with an error are classified as well.
+func uploadScreeningPreview(fileName string) ([]string, func(), error) {
 	mediaFile, err := photoprism.NewMediaFile(fileName)
 	if err != nil {
-		return "", nil, err
+		return nil, nil, err
 	}
 	if !mediaFile.IsMedia() {
-		return "", func() {}, nil
+		return nil, func() {}, nil
 	}
-	return get.Convert().TempPreview(mediaFile)
+	return get.Convert().TempPreviews(mediaFile)
 }

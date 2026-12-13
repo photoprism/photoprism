@@ -18,7 +18,7 @@ type NodeOpts struct {
 // Sessions of admin users that are granted full cluster access see the OAuth client identifier,
 // AdvertiseUrl, DB metadata, and group-based access rules; others get a redacted view.
 func NodeOptsForSession(s *entity.Session) NodeOpts {
-	if s != nil && s.GetUser() != nil && s.GetUser().IsAdmin() && s.GrantsAll(acl.ResourceCluster, acl.Permissions{acl.AccessAll, acl.ActionManage}) {
+	if s != nil && s.GetUser() != nil && s.GetUser().IsAdmin() && s.GrantsAll(acl.ResourceCluster, acl.ManageAllPermissions) {
 		return NodeOpts{IncludeClientID: true, IncludeAdvertiseUrl: true, IncludeDatabase: true, IncludeAccessRules: true}
 	}
 

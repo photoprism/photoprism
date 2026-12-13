@@ -148,6 +148,7 @@ func TestWebDAVAccountPermits(t *testing.T) {
 		contributor := &entity.User{UserName: "jane", UserRole: role.String()}
 		assert.True(t, webDAVAccountPermits(contributor, header.MethodPut))
 		assert.False(t, webDAVAccountPermits(contributor, header.MethodDelete))
+		assert.True(t, webDAVAccountPermits(contributor, header.MethodOptions))
 	})
 	t.Run("NoWebDAVGrant", func(t *testing.T) {
 		guest := &entity.User{UserName: "guest", UserRole: acl.RoleGuest.String()}

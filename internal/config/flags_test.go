@@ -171,3 +171,63 @@ func TestFlagsEditionAdminOptions(t *testing.T) {
 		assert.NotContains(t, []string{"admin-scope", "admin-oidc-sub"}, f.Name())
 	}
 }
+
+// TestCORSFlagDefaults verifies that CORS stays off by default, allows reading methods only, and keeps the
+// request headers a preflight allows apart from the response headers scripts may read.
+func TestCORSFlagDefaults(t *testing.T) {
+	expected := map[string]string{
+		"cors-origin":  "",
+		"cors-headers": "Accept, Range",
+		"cors-expose":  "Accept-Ranges, Content-Disposition, Content-Encoding, Content-Range, Location",
+		"cors-methods": "GET, HEAD, OPTIONS",
+	}
+
+	for _, flag := range Flags {
+		if want, ok := expected[flag.Name()]; ok {
+			assert.Equal(t, want, flag.Default(), flag.Name())
+			assert.NotEmpty(t, flag.Usage(), flag.Name())
+			delete(expected, flag.Name())
+		}
+	}
+
+	assert.Empty(t, expected, "flags not found")
+}
+
+// TestCORSOptions verifies that the CORS flags and environment variables reach the options and the report.
+func TestCORSOptions(t *testing.T) {
+	t.Setenv("PHOTOPRISM_CORS_ORIGIN", "https://app.example.com")
+	t.Setenv("PHOTOPRISM_CORS_EXPOSE", "X-Count, X-Limit")
+	t.Setenv("PHOTOPRISM_CORS_METHODS", "GET, HEAD")
+
+	var opts *Options
+
+	app := cli.NewApp()
+	app.Flags = Flags.Cli()
+	app.Action = func(ctx *cli.Context) error {
+		opts = &Options{}
+		return opts.ApplyCliContext(ctx)
+	}
+
+	require.NoError(t, app.Run([]string{"photoprism", "--cors-headers", "Accept, Authorization"}))
+	require.NotNil(t, opts)
+
+	c := &Config{options: opts}
+	assert.Equal(t, "https://app.example.com", c.CORSOrigin())
+	assert.Equal(t, "Accept, Authorization", c.CORSHeaders())
+	assert.Equal(t, "X-Count, X-Limit", c.CORSExpose())
+	assert.Equal(t, "GET, HEAD", c.CORSMethods())
+
+	m := NewConfig(CliTestContext())
+	m.options.CORSExpose = "X-Count, X-Limit"
+	rows, _ := m.Report()
+	found := false
+
+	for _, row := range rows {
+		if len(row) > 1 && row[0] == "cors-expose" {
+			assert.Equal(t, "X-Count, X-Limit", row[1])
+			found = true
+		}
+	}
+
+	assert.True(t, found, "cors-expose report row")
+}

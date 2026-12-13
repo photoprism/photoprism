@@ -1,17 +1,20 @@
 package query
 
 import (
-	"strings"
-
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/clean"
 )
 
-// Errors returns the error log filtered with an optional search string.
+// Errors returns the error log filtered with an optional search string. A search whose removed NUL bytes and
+// invalid UTF-8 leave nothing usable matches nothing, and its length is bounded like other search terms.
 func Errors(limit, offset int, search string) (results entity.Errors, err error) {
 	stmt := Db()
 
-	search = strings.TrimSpace(search)
+	var ok bool
+
+	if search, ok = clean.SearchFilterTerms(search); !ok {
+		return entity.Errors{}, nil
+	}
 
 	switch {
 	case search == "error" || search == "errors":

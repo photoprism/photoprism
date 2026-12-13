@@ -22,7 +22,7 @@ const (
 	UserPasswordUsage   = "`PASSWORD` for local authentication (8-72 characters)"
 	UserAuthUsage       = "authentication `PROVIDER` (default, local, oidc, or none)"
 	UserAuthIDUsage     = "authentication `ID`, e.g. Subject ID or Distinguished Name (DN)"
-	UserAuthIssuerUsage = "authentication `ISSUER` URL, e.g. the Portal base URL for OIDC accounts"
+	UserAuthIssuerUsage = "authentication `ISSUER` URL, exactly as the identity provider publishes it, e.g. the Portal base URL with its trailing slash"
 	UserAdminUsage      = "makes user super admin with full access"
 	UserNoLoginUsage    = "disables login on the web interface"
 	UserWebDAVUsage     = "allows to sync files via WebDAV"

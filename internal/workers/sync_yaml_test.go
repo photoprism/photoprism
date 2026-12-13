@@ -69,17 +69,7 @@ func TestSyncYaml(t *testing.T) {
 		entity.UnscopedDb().Unscoped().Delete(&a)
 	})
 
-	// Mark existing fixture files as already considered for this test-owned service.
-	var fixtures entity.Files
-
-	require.NoError(t, entity.Db().Find(&fixtures).Error)
-
-	for _, file := range fixtures {
-		record := entity.NewFileSync(a.ID, fmt.Sprintf("fixture/%d", file.ID))
-		record.FileID = file.ID
-		record.Status = entity.FileSyncIgnore
-		require.NoError(t, record.Create())
-	}
+	ignoreFixtureFiles(t, a.ID)
 
 	photo := entity.NewPhoto(false)
 

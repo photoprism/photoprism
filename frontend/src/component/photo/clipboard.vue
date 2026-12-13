@@ -31,7 +31,7 @@
           @click.stop="dialog.share = true"
         ></v-btn>
         <v-btn
-          v-if="canManage && context === contexts.Review"
+          v-if="canApprove && context === contexts.Review"
           key="action-approve"
           :title="$gettext('Approve')"
           icon="mdi-check-bold"
@@ -127,7 +127,7 @@
           @click.stop="removeFromAlbum"
         ></v-btn>
         <v-btn
-          v-if="canDelete && !album && context === contexts.Archive"
+          v-if="!album && ((canDelete && context === contexts.Archive) || (canDeleteHidden && context === contexts.Hidden))"
           key="action-delete"
           :title="$gettext('Delete')"
           icon="mdi-delete"
@@ -202,17 +202,21 @@ export default {
   data() {
     const features = this.$config.getSettings().features;
     const canEdit = this.$config.allow("photos", "update") && features.edit;
+    const canDelete = this.$config.allow("photos", "delete") && features.delete;
+    const canManagePhotos = this.$config.allow("photos", "manage");
 
     return {
       contexts,
       selection: this.$clipboard.selection,
-      canTogglePrivate: this.$config.allow("photos", "manage") && features.private,
+      canTogglePrivate: canManagePhotos && features.private,
       canArchive: this.$config.allow("photos", "delete") && features.archive,
-      canDelete: this.$config.allow("photos", "delete") && features.delete,
+      canDelete: canDelete,
+      canDeleteHidden: canDelete && !features.archive,
       canDownload: this.$config.allow("photos", "download") && features.download,
       canShare: this.$config.allow("photos", "share") && features.share,
       canServiceUpload: this.$config.feature("services") && this.$config.allow("services", "upload"),
-      canManage: this.$config.allow("photos", "manage") && features.albums,
+      canApprove: canManagePhotos,
+      canManage: canManagePhotos && features.albums,
       canEdit: canEdit,
       canBatchEdit: canEdit && this.$config.allow("photos", "access_all") && features.batchEdit,
       canEditAlbum: this.$config.allow("albums", "update") && features.albums,
@@ -235,7 +239,7 @@ export default {
       this.expanded = false;
     },
     batchApprove() {
-      if (this.busy || !this.canManage) {
+      if (this.busy || !this.canApprove) {
         return;
       }
 
@@ -298,7 +302,10 @@ export default {
 
       this.dialog.delete = false;
 
-      $api.post("batch/photos/delete", { photos: this.selection }).then(() => this.onDeleted());
+      // Limit the deletion to pictures in this view's state, as the selection may include others.
+      const state = this.context === contexts.Hidden ? "hidden" : "archived";
+
+      $api.post("batch/photos/delete", { photos: this.selection, state }).then(() => this.onDeleted());
     },
     onDeleted() {
       $notify.success(this.$gettext("Permanently deleted"));

@@ -112,6 +112,8 @@ func UserAlbums(frm form.SearchAlbums, sess *entity.Session) (results AlbumResul
 	}
 
 	// Set sort order.
+	frm.Order, frm.Reverse = sortby.Resolve(frm.Order, frm.Reverse)
+
 	switch frm.Order {
 	case sortby.Count:
 		s = s.Order(OrderExprNulls("photo_count DESC, albums.album_title, albums.album_uid DESC", frm.Reverse))
@@ -122,13 +124,6 @@ func UserAlbums(frm form.SearchAlbums, sess *entity.Session) (results AlbumResul
 		default:
 			// Albums without a year stay last in both directions.
 			s = s.Order("has_year DESC").Order(OrderExpr("albums.album_year DESC, albums.album_month DESC, albums.album_day DESC, albums.album_title, albums.album_uid DESC", frm.Reverse))
-		}
-	case sortby.Oldest:
-		switch frm.Type {
-		case entity.AlbumManual, entity.AlbumState:
-			s = s.Order(OrderExpr("albums.album_uid ASC", frm.Reverse))
-		default:
-			s = s.Order("has_year DESC").Order(OrderExpr("albums.album_year ASC, albums.album_month ASC, albums.album_day ASC, albums.album_title, albums.album_uid ASC", frm.Reverse))
 		}
 	case sortby.Added:
 		s = s.Order(OrderExpr("albums.album_uid DESC", frm.Reverse))
@@ -157,12 +152,6 @@ func UserAlbums(frm form.SearchAlbums, sess *entity.Session) (results AlbumResul
 			s = s.Order(OrderExpr("albums.album_path ASC, albums.album_uid DESC", frm.Reverse))
 		} else {
 			s = s.Order(OrderExpr("albums.album_title ASC, albums.album_uid DESC", frm.Reverse))
-		}
-	case sortby.NameReverse:
-		if frm.Type == entity.AlbumFolder {
-			s = s.Order(OrderExpr("albums.album_path DESC, albums.album_uid DESC", frm.Reverse))
-		} else {
-			s = s.Order(OrderExpr("albums.album_title DESC, albums.album_uid DESC", frm.Reverse))
 		}
 	default:
 		s = s.Order(OrderExpr("albums.album_favorite DESC, albums.album_title ASC, albums.album_uid DESC", frm.Reverse))

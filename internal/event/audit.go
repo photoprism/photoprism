@@ -6,6 +6,7 @@ import (
 	"sync/atomic"
 
 	"github.com/sirupsen/logrus"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 )
@@ -112,6 +113,22 @@ func AuditInfo(ev []string, args ...any) {
 // AuditWarn records an audit entry at warning level.
 func AuditWarn(ev []string, args ...any) {
 	Audit(logrus.WarnLevel, ev, args...)
+}
+
+// AuditWarnSometimes records an audit entry at warning level when s runs, and at debug level otherwise, so the
+// entries that share s are written above debug no more often than s allows. The entry is written after s.Do returns.
+func AuditWarnSometimes(s *rate.Sometimes, ev []string, args ...any) {
+	warn := false
+
+	if s != nil {
+		s.Do(func() { warn = true })
+	}
+
+	if warn {
+		AuditWarn(ev, args...)
+	} else {
+		AuditDebug(ev, args...)
+	}
 }
 
 // AuditErr records an audit entry at error level.

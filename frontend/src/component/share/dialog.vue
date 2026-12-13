@@ -103,11 +103,13 @@
           {{ $gettext(`People you share a link with will be able to view public contents.`, { name: model.modelName() }) }}
           {{ $gettext(`A click will copy it to your clipboard.`) }}
           {{ $gettext(`Any private photos and videos remain private and won't be shared.`) }}
-          {{ $gettext(`Alternatively, you can upload files directly to WebDAV servers like Nextcloud.`) }}
+          <template v-if="canServiceUpload">
+            {{ $gettext(`Alternatively, you can upload files directly to WebDAV servers like Nextcloud.`) }}
+          </template>
         </div>
       </v-card-text>
       <v-card-actions>
-        <v-btn variant="flat" color="button" class="action-webdav" @click.stop="upload">
+        <v-btn v-if="canServiceUpload" variant="flat" color="button" class="action-webdav" @click.stop="upload">
           {{ $gettext(`WebDAV Upload`) }}
         </v-btn>
         <v-btn variant="flat" color="button" class="action-close" @click.stop="confirm">
@@ -145,6 +147,12 @@ export default {
       tokenRules: [Link.validateToken],
       rtl: this.$isRtl,
     };
+  },
+  computed: {
+    // canServiceUpload shows the WebDAV upload option while the Services feature is enabled.
+    canServiceUpload() {
+      return this.$config.feature("services");
+    },
   },
   watch: {
     visible: function (show) {
@@ -236,6 +244,10 @@ export default {
         .finally(() => (this.loading = false));
     },
     upload() {
+      if (!this.canServiceUpload) {
+        return;
+      }
+
       this.$emit("upload");
     },
     close() {

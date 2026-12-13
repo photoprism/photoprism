@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -1063,4 +1064,66 @@ func TestUploadUserFiles_Multipart_TokenTooLong(t *testing.T) {
 	// Nothing is written to the user's upload folder.
 	entries, _ := os.ReadDir(filepath.Join(conf.UserStoragePath(adminUid), "upload"))
 	assert.Empty(t, entries)
+}
+
+// TestUploadUserFiles_Multipart_AboveMemoryThreshold checks that files above and below the in-memory
+// threshold of the multipart parser are saved unchanged from the same request, that the larger ones
+// are written to a temporary file, and that the handler removes it.
+func TestUploadUserFiles_Multipart_AboveMemoryThreshold(t *testing.T) {
+	flag := mutex.UserUploads.Load()
+	t.Cleanup(func() { mutex.UserUploads.Store(flag) })
+	tempDir := t.TempDir()
+	t.Setenv("TMPDIR", tempDir)
+	app, router, conf := NewApiTest()
+	options := *conf.Options()
+	t.Cleanup(func() { *conf.Options() = options })
+	conf.Options().UploadAllow = "jpg"
+	conf.Options().UploadNSFW = true
+	UploadUserFiles(router)
+	token := AuthenticateAdmin(app, router)
+
+	adminUid := entity.Admin.UserUID
+	uploadBase := filepath.Join(conf.UserStoragePath(adminUid), "upload")
+	t.Cleanup(func() { removeUploadDirsForToken(t, uploadBase, "mem123") })
+
+	small := NewTestJpeg(t, 160, 160)
+	large := append(NewTestJpeg(t, 200, 120), bytes.Repeat([]byte("A"), 24<<20)...)
+	second := append(NewTestJpeg(t, 120, 200), bytes.Repeat([]byte("B"), int(MaxMultipartMemoryBytes))...)
+	body, ctype, err := buildMultipartParts(
+		uploadPart{name: "small.jpg", data: small},
+		uploadPart{name: "large.jpg", data: large},
+		uploadPart{name: "second.jpg", data: second},
+	)
+	require.NoError(t, err)
+
+	spy := &tempFileSpy{r: body, dir: tempDir}
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/users/"+adminUid+"/upload/mem123", spy)
+	req.Header.Set("Content-Type", ctype)
+	header.SetAuthorization(req, token)
+	w := httptest.NewRecorder()
+
+	var before, after runtime.MemStats
+	runtime.GC()
+	runtime.ReadMemStats(&before)
+	app.ServeHTTP(w, req)
+	runtime.ReadMemStats(&after)
+
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	t.Logf("allocated %d MiB", (after.TotalAlloc-before.TotalAlloc)>>20)
+	assert.Less(t, after.TotalAlloc-before.TotalAlloc, uint64(48<<20))
+
+	saved := map[string][]byte{}
+	for _, fileName := range findUploadedFilesForToken(t, uploadBase, "mem123") {
+		data, readErr := os.ReadFile(fileName) //nolint:gosec // test reads files it uploaded
+		require.NoError(t, readErr)
+		saved[filepath.Base(fileName)] = data
+	}
+
+	assert.Equal(t, small, saved["small.jpg"])
+	assert.Equal(t, large, saved["large.jpg"])
+	assert.Equal(t, second, saved["second.jpg"])
+
+	// The large parts shared one temporary file while the body was read, and it is gone afterwards.
+	assert.Equal(t, 1, spy.seen)
+	assert.Zero(t, countTempFiles(t, tempDir))
 }

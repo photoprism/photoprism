@@ -10,7 +10,7 @@ var ScopeDescriptions = map[string]string{
 	ResourceShares.String():    "Manage share links and published collections.",
 	ResourcePhotos.String():    "Operate on pictures and videos, their metadata, and the favorite flag.",
 	ResourceVideos.String():    "Show the Media section in the web interface.",
-	ResourceFavorites.String(): "Show the Favorites section and the like button in the photo viewer.",
+	ResourceFavorites.String(): "Show the Favorites section and the controls to mark pictures as favorites.",
 	ResourceAlbums.String():    "Create and manage albums.",
 	ResourceMoments.String():   "Access automatically grouped moments and events.",
 	ResourceCalendar.String():  "Access calendar-based timelines.",

@@ -1,124 +1,34 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { shallowMount } from "@vue/test-utils";
+import { describe, it, expect, beforeEach } from "vitest";
 import PPhotoViewCards from "component/photo/view/cards.vue";
 import PPhotoViewList from "component/photo/view/list.vue";
 import * as contexts from "options/contexts";
+import { createPhotoStub as createViewPhoto, createViewConfig, mountPhotoView, stubIntersectionObserver } from "../../helpers/photo-views";
 import "../../fixtures";
 
+// createPhotoStub returns a photo with right-to-left title, caption and file name.
 function createPhotoStub(reason = "", overrides = {}) {
-  return {
-    ID: 1,
-    UID: "ps123",
+  return createViewPhoto({
     Title: "صورة من العائلة",
     Caption: "شاطئ البحر",
-    Quality: 5,
-    Type: "image",
-    Year: 0,
-    CameraID: 0,
-    Iso: 0,
-    LensID: 0,
-    FocalLength: 0,
-    Country: "zz",
-    Favorite: false,
-    Private: false,
-    CameraMake: "",
-    CameraModel: "",
-    classes: () => "",
-    thumbnailUrl: () => "/thumb.jpg",
-    isStack: () => false,
     getOriginalName: () => "صورة.dng",
-    getDateString: () => "Sunday, July 8, 2012",
-    shortDateString: () => "Jul 8, 2012",
-    getImageInfo: () => "10 MP",
-    getVideoInfo: () => "00:03",
-    getVectorInfo: () => "PDF",
-    locationInfo: () => "Unknown",
     getHiddenReason: () => reason,
     ...overrides,
-  };
+  });
 }
 
-function createConfigMock(showTitles = true) {
-  return {
-    getSettings: () => ({
-      features: {
-        places: true,
-        private: true,
-        download: true,
-      },
-      search: {
-        showTitles,
-        showCaptions: true,
-      },
-    }),
-    feature: () => true,
-    get: () => false,
-    values: {
-      settings: {
-        features: {
-          places: true,
-          private: true,
-        },
-      },
-    },
-  };
-}
-
+// mountCards mounts the cards view with one photo.
 function mountCards(context, showTitles = true, photo = createPhotoStub()) {
-  return shallowMount(PPhotoViewCards, {
-    props: {
-      photos: [photo],
-      context,
-      filter: { order: "newest" },
-      selectMode: false,
-      isSharedView: false,
-      openPhoto: vi.fn(),
-      editPhoto: vi.fn(),
-      openDate: vi.fn(),
-      openLocation: vi.fn(),
-    },
-    global: {
-      mocks: {
-        $config: createConfigMock(showTitles),
-      },
-      stubs: {
-        IconLivePhoto: true,
-      },
-    },
-  });
+  return mountPhotoView(PPhotoViewCards, { context, photo, config: createViewConfig({ showTitles }) });
 }
 
+// mountList mounts the list view with one photo.
 function mountList(context, showTitles = true, photo = createPhotoStub()) {
-  return shallowMount(PPhotoViewList, {
-    props: {
-      photos: [photo],
-      context,
-      filter: { order: "newest" },
-      selectMode: false,
-      isSharedView: false,
-      openPhoto: vi.fn(),
-      editPhoto: vi.fn(),
-      openDate: vi.fn(),
-      openLocation: vi.fn(),
-    },
-    global: {
-      mocks: {
-        $config: createConfigMock(showTitles),
-      },
-      stubs: {
-        IconLivePhoto: true,
-      },
-    },
-  });
+  return mountPhotoView(PPhotoViewList, { context, photo, config: createViewConfig({ showTitles }) });
 }
 
 describe("component/photo/view text isolation", () => {
   beforeEach(() => {
-    global.IntersectionObserver = class IntersectionObserver {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    };
+    stubIntersectionObserver();
   });
 
   it("isolates titles, captions and file names in cards view", async () => {

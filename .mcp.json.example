@@ -1,8 +1,12 @@
 {
   "mcpServers": {
     "gopls": {
-      "command": "gopls",
-      "args": ["mcp"]
+      "command": "nice",
+      "args": ["-n", "10", "gopls", "mcp"],
+      "env": {
+        "GOFLAGS": "-p=2",
+        "GOMAXPROCS": "4"
+      }
     }
   }
 }

@@ -34,6 +34,9 @@ var (
 	errorMarker = regexp.MustCompile(`\[ONNXRuntimeError\]\s*:\s*\d+\s*:\s*[A-Z_]+\s*:\s*`)
 )
 
+// spinningConfigKeys are the session config entries that let idle intra-op and inter-op threads spin.
+var spinningConfigKeys = []string{"session.intra_op.allow_spinning", "session.inter_op.allow_spinning"}
+
 // Providers lists the execution providers that may be configured.
 var Providers = []Provider{ProviderCPU, ProviderCUDA}
 
@@ -179,6 +182,14 @@ func newBaseSessionOptions(settings SessionSettings) (*onnxruntime.SessionOption
 		if err = opts.SetInterOpNumThreads(settings.InterOpThreads); err != nil {
 			DestroySessionOptions(opts)
 			return nil, fmt.Errorf("configure inter-op threads: %w", err)
+		}
+	}
+
+	// Idle pool threads wait without spinning, so a session uses no CPU between runs.
+	for _, key := range spinningConfigKeys {
+		if err = opts.AddSessionConfigEntry(key, "0"); err != nil {
+			DestroySessionOptions(opts)
+			return nil, fmt.Errorf("configure thread spinning: %w", err)
 		}
 	}
 

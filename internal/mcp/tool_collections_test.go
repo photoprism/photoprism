@@ -349,11 +349,11 @@ func TestRegisterCollectionTools(t *testing.T) {
 
 	access, ok := ToolDeclaration("list_collections")
 	assert.True(t, ok)
-	assert.Equal(t, ToolAccess{Resource: acl.ResourceAlbums, Action: acl.ActionSearch, Details: "albums folders moments calendar places"}, access)
+	assert.Equal(t, ToolAccess{Resource: acl.ResourceAlbums, Action: acl.ActionSearch, Details: []string{"albums", "folders", "moments", "calendar", "places"}}, access)
 
 	access, ok = ToolDeclaration("get_collection")
 	assert.True(t, ok)
-	assert.Equal(t, ToolAccess{Resource: acl.ResourceAlbums, Action: acl.ActionView, Details: "albums folders moments calendar places"}, access)
+	assert.Equal(t, ToolAccess{Resource: acl.ResourceAlbums, Action: acl.ActionView, Details: []string{"albums", "folders", "moments", "calendar", "places"}}, access)
 
 	assert.ElementsMatch(t, []string{"list_collections", "get_collection"}, toolNames(t, connectServer(t, server)))
 }

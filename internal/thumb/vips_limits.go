@@ -40,35 +40,35 @@ func vipsCheckPixels(img *vips.ImageRef, logName string) error {
 	return nil
 }
 
-// checkJpegPixels reads the geometry and structure of a JPEG stream and reports an error when
-// either exceeds a supported limit, leaving the reader positioned at the start either way.
-func checkJpegPixels(reader io.ReadSeeker, logName string) error {
+// checkJpegPixels reads the geometry, structure and estimated decode memory of a JPEG stream, returns
+// the estimate, and reports an error when one exceeds a supported limit, leaving the reader at the start.
+func checkJpegPixels(reader io.ReadSeeker, logName string) (int64, error) {
 	if _, err := reader.Seek(0, io.SeekStart); err != nil {
-		return err
+		return 0, err
 	}
 
 	cfg, cfgErr := jpeg.DecodeConfig(reader)
 
 	if _, err := reader.Seek(0, io.SeekStart); err != nil {
-		return err
+		return 0, err
 	}
 
 	// A header that cannot be read is left to the decoder, which reports the real reason.
 	if cfgErr != nil {
-		return nil
+		return 0, nil
 	}
 
 	if err := fs.ExceedsPixelBudget(cfg.Width, cfg.Height, 1); err != nil {
-		return fmt.Errorf("%w in %s", err, logName)
+		return 0, fmt.Errorf("%w in %s", err, logName)
 	}
 
-	scanErr := fs.CheckJpegScans(reader)
+	estimate, checkErr := fs.CheckJpegDecode(reader)
 
 	if _, err := reader.Seek(0, io.SeekStart); err != nil {
-		return err
-	} else if scanErr != nil {
-		return fmt.Errorf("%w in %s", scanErr, logName)
+		return 0, err
+	} else if checkErr != nil {
+		return 0, fmt.Errorf("%w in %s", checkErr, logName)
 	}
 
-	return nil
+	return estimate, nil
 }

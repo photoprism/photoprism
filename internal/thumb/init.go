@@ -9,8 +9,9 @@ const (
 	GiB = 1024 * MiB
 	// DefaultCacheMem specifies the default libvips cache memory limit.
 	DefaultCacheMem = 128 * MiB
-	// DefaultCacheSize is the default number of cached operations.
-	DefaultCacheSize = 128
+	// DefaultCacheSize is the default number of cached operations. 0 disables the operation cache, as its
+	// entries keep the memory of the decoders they used, which MaxCacheMem does not count.
+	DefaultCacheSize = 0
 	// DefaultCacheFiles is the default number of cached files.
 	DefaultCacheFiles = 16
 	// DefaultWorkers is the default worker count when not specified.
@@ -61,7 +62,7 @@ func Init(availableMemory uint64, maxWorkers int, imgLib string) {
 	switch imgLib {
 	case LibVips, "libvips":
 		Library = LibVips
-		log.Debugf("vips: max cache size is %d MB, using up to %s", MaxCacheMem/MiB, english.Plural(NumWorkers, "worker", "workers"))
+		log.Debugf("vips: operation cache disabled, using up to %s", english.Plural(NumWorkers, "worker", "workers"))
 	default:
 		Library = LibVips
 	}

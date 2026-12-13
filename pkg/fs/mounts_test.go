@@ -11,6 +11,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/photoprism/photoprism/pkg/fs/mountinfo"
 )
 
 // testMountInfo is a mountinfo table with mounts below, at, and next to /photoprism/originals.
@@ -118,7 +120,7 @@ func (r *onceErrReader) Read([]byte) (int, error) {
 }
 
 func TestMountPoints(t *testing.T) {
-	if _, err := os.Stat(MountInfoFile); err != nil {
+	if _, err := os.Stat(mountinfo.File); err != nil {
 		t.Skip("requires a mount table")
 	}
 
@@ -141,12 +143,4 @@ func TestMountPoints(t *testing.T) {
 	for _, p := range result {
 		assert.True(t, strings.HasPrefix(p, link+"/"), p)
 	}
-}
-
-func TestUnescapeMountPath(t *testing.T) {
-	assert.Equal(t, "/mnt/My Photos", unescapeMountPath(`/mnt/My\040Photos`))
-	assert.Equal(t, "/mnt/a\tb\\c", unescapeMountPath(`/mnt/a\011b\134c`))
-	assert.Equal(t, "/mnt/plain", unescapeMountPath("/mnt/plain"))
-	assert.Equal(t, `/mnt/x\9`, unescapeMountPath(`/mnt/x\9`))
-	assert.Equal(t, `/mnt/x\999`, unescapeMountPath(`/mnt/x\999`))
 }

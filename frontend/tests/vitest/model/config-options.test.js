@@ -10,6 +10,7 @@ describe("model/config-options", () => {
     expect(result.Debug).toBe(false);
     expect(result.ReadOnly).toBe(false);
     expect(result.ThumbSize).toBe(0);
+    expect(result.BackupRetain).toBe(7);
   });
 
   it("should test changed", () => {

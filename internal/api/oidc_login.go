@@ -55,6 +55,7 @@ func OIDCLogin(router *gin.RouterGroup) {
 
 		// Abort if failure rate limit is exceeded.
 		if r.Reject() || limiter.Auth.Reject(clientIp) {
+			event.RateLimitExceeded(clientIp, "oidc login")
 			c.HTML(http.StatusTooManyRequests, "auth.gohtml", CreateSessionError(http.StatusTooManyRequests, i18n.ErrTooManyRequests))
 			return
 		}

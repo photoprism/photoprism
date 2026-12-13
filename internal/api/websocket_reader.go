@@ -55,6 +55,7 @@ func wsReader(ws *websocket.Conn, writeMutex *sync.Mutex, connId string, conf *c
 
 			// Tell a client over the authentication failure limit to try again later, and close.
 			if errors.Is(err, authn.ErrRateLimitExceeded) {
+				event.RateLimitExceeded(clientIp, "websocket")
 				wsSendMessage(wsRateLimitedEvent, event.Data{"code": http.StatusTooManyRequests}, ws, writeMutex)
 				wsClose(ws, writeMutex, websocket.CloseTryAgainLater, authn.ErrRateLimitExceeded.Error())
 				return

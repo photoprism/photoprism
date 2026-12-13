@@ -3,6 +3,7 @@ package backup
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -143,9 +144,17 @@ func TestDatabase_SymlinkedWorkingDir(t *testing.T) {
 	// The working dir is entered through the link, so "../x" names a different dir than the kernel resolves.
 	t.Chdir(filepath.Join(logical, "cwdlink"))
 
+	start := time.Now().UTC().Truncate(time.Second)
 	require.NoError(t, Database("../x", "", false, true, 1))
 
-	today := time.Now().UTC().Format("2006-01-02") + ".sql"
-	assert.Equal(t, []string{today}, dirNames(t, filepath.Join(logical, "x")))
+	created := dirNames(t, filepath.Join(logical, "x"))
+	require.Len(t, created, 1)
+	matched, err := filepath.Match(SqlBackupFileTimePattern, created[0])
+	require.NoError(t, err)
+	require.True(t, matched, created[0])
+	createdAt, err := time.Parse(SqlBackupFileTimeLayout, strings.TrimSuffix(created[0], ".sql"))
+	require.NoError(t, err)
+	assert.False(t, createdAt.Before(start), created[0])
+	assert.False(t, createdAt.After(time.Now().UTC()), created[0])
 	assert.Equal(t, []string{"2026-09-20.sql", "2026-09-21.sql"}, dirNames(t, filepath.Join(physical, "x")))
 }

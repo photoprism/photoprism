@@ -62,13 +62,9 @@ func DeleteSession(router *gin.RouterGroup) {
 		// Only sessions with an account that may manage all sessions can delete sessions by ref ID.
 		if rnd.IsRefID(id) {
 			// Name the client role in the audit log for a client session, since its grants are checked as well.
-			role := s.GetUserRole()
+			role := s.LogRole()
 
-			if s.IsClient() {
-				role = s.GetClientRole()
-			}
-
-			if !s.HasUser() || !s.GrantsAll(acl.ResourceSessions, acl.Permissions{acl.AccessAll, acl.ActionManage}) {
+			if !s.HasUser() || !s.GrantsAll(acl.ResourceSessions, acl.ManageAllPermissions) {
 				event.AuditErr([]string{clientIp, "session %s", "delete %s as %s", status.Denied}, s.RefID, acl.ResourceSessions.String(), role)
 				Abort(c, http.StatusForbidden, i18n.ErrForbidden)
 				return
@@ -97,18 +93,29 @@ func DeleteSession(router *gin.RouterGroup) {
 			return
 		}
 
-		// Delete session cache and database record.
-		if err := s.Delete(); err != nil {
-			event.AuditErr([]string{clientIp, "session %s", "delete session as %s", status.Error(err)}, s.RefID, s.GetUserRole())
-		} else {
+		// Delete session cache and database record; deleting the caller's own session is a sign-out.
+		deleteErr := s.Delete()
+
+		switch {
+		case rnd.IsRefID(id) && deleteErr != nil:
+			event.AuditErr([]string{clientIp, "session %s", "delete session as %s", status.Error(deleteErr)}, s.RefID, s.GetUserRole())
+		case rnd.IsRefID(id):
 			event.AuditDebug([]string{clientIp, "session %s", "deleted"}, s.RefID)
+		case deleteErr != nil:
+			event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: s.GetUserName(),
+				Action: event.SessionLogout, Outcome: status.Error(deleteErr)})
+		default:
+			event.SessionInfo(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: s.GetUserName(),
+				Action: event.SessionLogout, Outcome: status.Succeeded})
 		}
 
 		resp := DeleteSessionResponse(s.ID)
 
-		// On the caller's own logout (not a manager deleting by ref id), end the provider
-		// session too when PHOTOPRISM_OIDC_LOGOUT is enabled.
+		// On the caller's own logout (not a manager deleting by ref id), clear the session cookie and
+		// end the provider session too when PHOTOPRISM_OIDC_LOGOUT is enabled.
 		if conf := get.Config(); !rnd.IsRefID(id) {
+			ClearSessionCookie(c, s.ID)
+
 			if logoutUri := oidcLogoutURL(conf, get.OIDC, s); logoutUri != "" {
 				// Delegate to the provider's end-session endpoint (the Portal OP in a cluster),
 				// which clears the OP session cookie itself — clearing it here would strip the

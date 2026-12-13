@@ -12,6 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
 )
@@ -52,12 +53,13 @@ func UpdateUserPassword(router *gin.RouterGroup) {
 		r := limiter.Login.Request(clientIp)
 
 		if r.Reject() {
+			event.RateLimitExceeded(clientIp, "password")
 			limiter.AbortJSON(c)
 			return
 		}
 
 		// Check whether the session has an account and may manage all user accounts.
-		isAdmin := s.HasUser() && s.GrantsAll(acl.ResourceUsers, acl.Permissions{acl.AccessAll, acl.ActionManage})
+		isAdmin := s.HasUser() && s.GrantsAll(acl.ResourceUsers, acl.ManageAllPermissions)
 		isSuperAdmin := isAdmin && s.GetUser().IsSuperAdmin()
 		uid := clean.UID(c.Param("uid"))
 
@@ -95,6 +97,8 @@ func UpdateUserPassword(router *gin.RouterGroup) {
 		if isSuperAdmin && f.OldPassword == "" {
 			// Ignore if a super admin performs the change for another account.
 		} else if u.InvalidPassword(f.OldPassword) {
+			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: u.Username(),
+				Action: event.SessionConfirmPassword, Outcome: authn.ErrInvalidPassword.Error()})
 			Abort(c, http.StatusBadRequest, i18n.ErrInvalidPassword)
 			return
 		}

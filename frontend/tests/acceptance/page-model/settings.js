@@ -63,6 +63,8 @@ export default class Page {
     this.momentOrderSelect = Selector(".input-moment-order div.v-input__control");
     this.stateOrderSelect = Selector(".input-state-order div.v-input__control");
     this.monthOrderSelect = Selector(".input-month-order div.v-input__control");
+    this.albumOrderDirection = Selector(".input-album-order button.action-sort-direction");
+    this.folderOrderDirection = Selector(".input-folder-order button.action-sort-direction");
 
     this.advancedTab = Selector("#tab-settings_advanced");
     this.debugCheckbox = Selector("label").withText("Debug Logs");

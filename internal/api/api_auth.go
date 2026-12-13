@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/gin-gonic/gin"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/ai/vision"
 	"github.com/photoprism/photoprism/internal/auth/acl"
@@ -23,6 +24,10 @@ import (
 func Auth(c *gin.Context, resource acl.Resource, perm acl.Permission) *entity.Session {
 	return AuthAny(c, resource, acl.Permissions{perm})
 }
+
+// malformedTokenWarning logs a refused auth token that is neither well-formed nor a JWT whose signature was
+// checked as a warning at most once per event.RateLimitWarnInterval, and at debug level otherwise.
+var malformedTokenWarning = &rate.Sometimes{Interval: event.RateLimitWarnInterval}
 
 // AuthAny checks if the user is authorized to access a resource with any of the specified permissions
 // and returns the session or nil otherwise.
@@ -86,6 +91,7 @@ func authAny(c *gin.Context, audience string, resource acl.Resource, perms acl.P
 
 	// Refuse clients that exceeded the authentication failure rate limit.
 	if limiter.Auth.Reject(clientIp) {
+		event.RateLimitExceeded(clientIp, "auth")
 		return entity.SessionStatusTooManyRequests()
 	}
 
@@ -101,21 +107,28 @@ func authAny(c *gin.Context, audience string, resource acl.Resource, perms acl.P
 	var err error
 
 	if s, err = lookupSession(clientIp, authToken, audience); s == nil {
-		// Refuse a client that exceeded the rate limit after the check above, again without an audit event.
+		// Refuse a client that exceeded the rate limit after the check above.
 		if errors.Is(err, authn.ErrRateLimitExceeded) {
+			event.RateLimitExceeded(clientIp, "auth")
 			return entity.SessionStatusTooManyRequests()
 		}
 
-		if s = authAnyJWT(c, clientIp, authToken, resource, perms); s != nil {
+		jwtSess, jwtChecked := authAnyJWT(c, clientIp, authToken, resource, perms)
+
+		if s = jwtSess; s != nil {
 			event.AuditInfo([]string{clientIp, "session %s", "%s %s as %s", status.Granted}, s.RefID, perms.First(), string(resource), s.GetClientRole().String())
 			return s
 		}
 
-		// Log routine anonymous requests at debug level; warn only on a rejected token.
-		if authToken == "" {
+		// Log routine anonymous requests at debug level, a refused token that was looked up or whose signature was
+		// checked as a warning, and any other token, which is not charged, as a warning at most once per interval.
+		switch {
+		case authToken == "":
 			event.AuditDebug([]string{clientIp, "%s %s without authentication", status.Denied}, perms.String(), string(resource))
-		} else {
+		case jwtChecked || SessionTokenRefused(authToken, err):
 			event.AuditWarn([]string{clientIp, "%s %s with invalid authentication", status.Denied}, perms.String(), string(resource))
+		default:
+			event.AuditWarnSometimes(malformedTokenWarning, []string{clientIp, "%s %s with invalid authentication", status.Denied}, perms.String(), string(resource))
 		}
 
 		return entity.SessionStatusUnauthorized()
@@ -124,7 +137,12 @@ func authAny(c *gin.Context, audience string, resource acl.Resource, perms acl.P
 	// Set client IP.
 	s.SetClientIP(clientIp)
 
-	return authorizeSession(clientIp, s, resource, perms)
+	// Set the session cookie of an authorized session if the request carries none for it.
+	if s = authorizeSession(clientIp, s, resource, perms); s.Valid() {
+		RefreshSessionCookie(c, s)
+	}
+
+	return s
 }
 
 // authorizeSession applies the credential, scope, owner, and ACL checks to a resolved session, and returns
@@ -198,9 +216,8 @@ func authorizeSession(clientIp string, s *entity.Session, resource acl.Resource,
 	// Perform a regular ACL authorization check based on the user role.
 	u := s.GetUser()
 
-	// Reject requests from unknown or disabled users, and app tokens of users who may not sign in. Outside public
-	// mode, any other session of an account requires an account that may sign in.
-	if u.IsUnknown() || u.IsDisabled() || (s.IsOAuthApp() || u.IsRegistered() && !get.Config().Public()) && u.DenyLogIn() {
+	// Reject requests from unknown or disabled users, app tokens of users who may not sign in, and refused login sessions.
+	if sessionUserDenied(s, u) {
 		event.AuditWarn([]string{clientIp, "session %s", "%s %s as unauthorized user", status.Denied}, s.RefID, perms.String(), string(resource))
 		return entity.SessionStatusUnauthorized()
 	}
@@ -222,6 +239,11 @@ func authorizeSession(clientIp string, s *entity.Session, resource acl.Resource,
 	// Permit access if all checks pass.
 	event.AuditInfo([]string{clientIp, "session %s", "%s %s as %s", status.Granted}, s.RefID, perms.String(), string(resource), u.AclRole().String())
 	return s
+}
+
+// sessionUserDenied reports whether a session's account is refused by the rules for login sessions and app tokens.
+func sessionUserDenied(s *entity.Session, u *entity.User) bool {
+	return u.IsUnknown() || u.IsDisabled() || s.IsOAuthApp() && u.DenyLogIn() || u.DenyLoginSession(get.Config().Public())
 }
 
 // AuthorizeSuperAdmin reports whether the session may grant super-admin status.

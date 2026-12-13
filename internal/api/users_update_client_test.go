@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -215,5 +216,72 @@ func TestUpdateUser_Credentials(t *testing.T) {
 		assert.Equal(t, "changed", stored.UploadPath)
 		assert.True(t, stored.WebDAV)
 		assert.Equal(t, authn.MethodDefault.String(), stored.AuthMethod)
+	})
+}
+
+// TestUpdateUser_EmailDecision checks that a refused email change is logged and never saved, and an allowed one is saved.
+func TestUpdateUser_EmailDecision(t *testing.T) {
+	app, router, conf := NewApiTest()
+	conf.SetAuthMode(config.AuthModePasswd)
+	defer conf.SetAuthMode(config.AuthModePublic)
+	UpdateUser(router)
+
+	// withUserGrant grants the role the permissions on user accounts until the test ends.
+	withUserGrant := func(t *testing.T, role acl.Role, grant acl.Grant) {
+		prev, had := acl.Rules[acl.ResourceUsers][role]
+		acl.Rules[acl.ResourceUsers][role] = grant
+		t.Cleanup(func() {
+			if had {
+				acl.Rules[acl.ResourceUsers][role] = prev
+			} else {
+				delete(acl.Rules[acl.ResourceUsers], role)
+			}
+		})
+	}
+
+	// update changes the email address of the account with its own login session and reports whether a refusal was
+	// logged and the address was saved.
+	update := func(t *testing.T, m *entity.User) (refused, saved bool) {
+		sess := entity.NewSession(unix.Day, 0).SetUser(m)
+		require.NoError(t, sess.Create())
+		audit := captureAuditLog(t)
+
+		r := AuthenticatedRequestWithBody(app, http.MethodPut, "/api/v1/users/"+m.UserUID, `{"Email":"decision@example.com"}`, sess.AuthToken())
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+
+		for _, entry := range audit.AllEntries() {
+			if strings.Contains(entry.Message, "change email") {
+				refused = true
+			}
+		}
+
+		return refused, entity.FindUserByUID(m.UserUID).UserEmail == "decision@example.com"
+	}
+
+	t.Run("AdminOwnAccount", func(t *testing.T) {
+		refused, saved := update(t, newUpdateTestUser(t, acl.RoleAdmin, false))
+		assert.False(t, refused)
+		assert.True(t, saved)
+	})
+	t.Run("ManageOwnWithoutAdmin", func(t *testing.T) {
+		// A role that manages its own account, but is not an admin, may not change its address; the refusal is logged.
+		withUserGrant(t, acl.RoleGuest, acl.GrantManageOwn)
+		refused, saved := update(t, newUpdateTestUser(t, acl.RoleGuest, false))
+		assert.True(t, refused)
+		assert.False(t, saved)
+	})
+	t.Run("AdminUpdateWithoutManage", func(t *testing.T) {
+		// An admin granted to update, but not to manage, accounts may not change its address; the refusal is logged.
+		// This is the grant of the Portal's end-user admin role, which the manage permissions keep from changing it.
+		withUserGrant(t, acl.RoleAdmin, acl.Grant{acl.AccessOwn: true, acl.ActionView: true, acl.ActionUpdate: true})
+		refused, saved := update(t, newUpdateTestUser(t, acl.RoleAdmin, false))
+		assert.True(t, refused)
+		assert.False(t, saved)
+	})
+	t.Run("SuperAdminUpdateWithoutManage", func(t *testing.T) {
+		withUserGrant(t, acl.RoleAdmin, acl.Grant{acl.AccessOwn: true, acl.ActionView: true, acl.ActionUpdate: true})
+		refused, saved := update(t, newUpdateTestUser(t, acl.RoleAdmin, true))
+		assert.False(t, refused)
+		assert.True(t, saved)
 	})
 }

@@ -21,6 +21,21 @@ func TestJpegQualitySmall(t *testing.T) {
 	})
 }
 
+func TestWebpQuality(t *testing.T) {
+	t.Run("Default", func(t *testing.T) {
+		assert.Equal(t, Quality(75), WebpQuality())
+	})
+	t.Run("FollowsJpegQuality", func(t *testing.T) {
+		q := JpegQualityDefault
+		t.Cleanup(func() { JpegQualityDefault = q })
+
+		JpegQualityDefault = QualityMax
+		assert.Equal(t, Quality(83), WebpQuality())
+		JpegQualityDefault = 5
+		assert.Equal(t, Quality(1), WebpQuality())
+	})
+}
+
 func TestParseQuality(t *testing.T) {
 	t.Run("Max", func(t *testing.T) {
 		assert.Equal(t, QualityMax, ParseQuality("max"))

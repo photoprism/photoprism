@@ -2,6 +2,9 @@ package workers
 
 import (
 	"errors"
+	"fmt"
+	"math"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -14,6 +17,8 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/photoprism/backup"
+	"github.com/photoprism/photoprism/pkg/fs/disk"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
@@ -37,22 +42,31 @@ func TestBackup_Start(t *testing.T) {
 
 	mutex.BackupWorker.Stop()
 
-	day := time.Now().UTC().Format("2006-01-02")
+	databasePath := conf.BackupDatabasePath()
 
 	// Start worker.
 	if err := worker.Start(true, true, true, 2); err != nil {
 		t.Fatal(err)
 	}
 
-	// Rerun worker without force, which cannot replace the database backup of the same day.
-	err := worker.Start(true, true, false, 2)
+	before, err := filepath.Glob(filepath.Join(databasePath, backup.SqlBackupFileTimePattern))
+	require.NoError(t, err)
+	require.NotEmpty(t, before)
 
-	if time.Now().UTC().Format("2006-01-02") != day {
-		t.Skip("the date changed between the runs")
+	// Rerun worker without force: a dump created in another second is added, while one created in the
+	// same second cannot replace the existing dump of that name.
+	name := backup.DumpFileName(time.Now())
+	err = worker.Start(true, true, false, 2)
+
+	if err != nil {
+		assert.Equal(t, "database backup failed", err.Error())
+		assert.FileExists(t, filepath.Join(databasePath, name))
+	} else {
+		after, globErr := filepath.Glob(filepath.Join(databasePath, backup.SqlBackupFileTimePattern))
+		require.NoError(t, globErr)
+		assert.Len(t, after, 2)
+		assert.Contains(t, after, before[len(before)-1])
 	}
-
-	require.Error(t, err)
-	assert.Equal(t, "database backup failed", err.Error())
 }
 
 // stubCall records the arguments a backup step was called with.
@@ -108,6 +122,19 @@ func logged(hook *test.Hook, level logrus.Level, s string) bool {
 	}
 
 	return false
+}
+
+// warnMessages returns the messages of all entries logged at warning level.
+func warnMessages(hook *test.Hook) []string {
+	var messages []string
+
+	for _, e := range hook.AllEntries() {
+		if e.Level == logrus.WarnLevel {
+			messages = append(messages, e.Message)
+		}
+	}
+
+	return messages
 }
 
 // errorMessages returns the messages of all entries logged at error level.
@@ -255,6 +282,99 @@ func TestBackup_StartScheduled(t *testing.T) {
 		w.StartScheduled()
 
 		assert.Equal(t, []string{"backup: database step error (database)", "backup: database backup failed"}, errorMessages(hook))
+	})
+	t.Run("PassesConfiguredRetention", func(t *testing.T) {
+		w, calls, _ := newStubBackup(t, nil, nil)
+		retain := opt.BackupRetain
+		t.Cleanup(func() { opt.BackupRetain = retain })
+		opt.BackupDatabase = true
+		opt.BackupRetain = 5
+
+		w.StartScheduled()
+
+		require.NotEmpty(t, *calls)
+		assert.Equal(t, 5, (*calls)[0].retain)
+	})
+	t.Run("BackupPathLowWarnsOnce", func(t *testing.T) {
+		w, calls, hook := newStubBackup(t, fmt.Errorf("%w (1.0 MB free)", status.ErrInsufficientStorage), nil)
+		albums := opt.BackupAlbums
+		t.Cleanup(func() { opt.BackupAlbums = albums })
+		opt.BackupDatabase, opt.BackupAlbums = true, true
+
+		w.StartScheduled()
+
+		assert.Empty(t, errorMessages(hook))
+		require.Len(t, warnMessages(hook), 1)
+		assert.Contains(t, warnMessages(hook)[0], "skipped database backup")
+		assert.Equal(t, []string{"database", "album"}, steps(calls))
+		assert.True(t, logged(hook, logrus.InfoLevel, "without database backup"))
+	})
+	t.Run("AlbumStorageWarnsOnce", func(t *testing.T) {
+		w, calls, hook := newStubBackup(t, nil, status.ErrInsufficientStorage)
+		albums := opt.BackupAlbums
+		t.Cleanup(func() { opt.BackupAlbums = albums })
+		opt.BackupDatabase, opt.BackupAlbums = true, true
+
+		w.StartScheduled()
+
+		assert.Empty(t, errorMessages(hook))
+		assert.Equal(t, []string{"backup: skipped album backup (insufficient storage)"}, warnMessages(hook))
+		assert.Equal(t, []string{"database", "album"}, steps(calls))
+		assert.True(t, logged(hook, logrus.InfoLevel, "without album backup"))
+	})
+	t.Run("BothStepsLowWarnTwice", func(t *testing.T) {
+		w, calls, hook := newStubBackup(t, status.ErrInsufficientStorage, status.ErrInsufficientStorage)
+		albums := opt.BackupAlbums
+		t.Cleanup(func() { opt.BackupAlbums = albums })
+		opt.BackupDatabase, opt.BackupAlbums = true, true
+
+		w.StartScheduled()
+
+		assert.Empty(t, errorMessages(hook))
+		assert.Len(t, warnMessages(hook), 2)
+		assert.Equal(t, []string{"database", "album"}, steps(calls))
+		assert.True(t, logged(hook, logrus.InfoLevel, "without database and album backup"))
+	})
+	t.Run("AlbumFailureIsNoSkip", func(t *testing.T) {
+		w, _, hook := newStubBackup(t, nil, errors.New("album step error"))
+		albums := opt.BackupAlbums
+		t.Cleanup(func() { opt.BackupAlbums = albums })
+		opt.BackupDatabase, opt.BackupAlbums = true, true
+
+		w.StartScheduled()
+
+		assert.Empty(t, warnMessages(hook))
+		assert.Equal(t, []string{"backup: album step error (albums)", "backup: album backup failed"}, errorMessages(hook))
+	})
+	t.Run("StorageFolderLowDoesNotBlock", func(t *testing.T) {
+		w, calls, hook := newStubBackup(t, nil, nil)
+		opt.BackupDatabase = true
+		// Start flushes the free space cache, so the floor is raised above any real free space instead.
+		prev, prevBytes := config.DisableStorageCheck.Load(), disk.StorageLowBytes
+		t.Cleanup(func() { config.DisableStorageCheck.Store(prev); disk.StorageLowBytes = prevBytes })
+		config.DisableStorageCheck.Store(false)
+		disk.StorageLowBytes = math.MaxUint64
+
+		w.StartScheduled()
+
+		assert.Empty(t, warnMessages(hook))
+		assert.Empty(t, errorMessages(hook))
+		assert.Equal(t, []string{"database"}, steps(calls))
+	})
+	t.Run("QuotaReachedDoesNotBlock", func(t *testing.T) {
+		w, calls, hook := newStubBackup(t, nil, nil)
+		opt.BackupDatabase = true
+		quota := opt.FilesQuota
+		t.Cleanup(func() { opt.FilesQuota = quota; config.FlushUsageCache() })
+		opt.FilesQuota = 1
+		config.FlushUsageCache()
+		require.True(t, w.conf.FilesQuotaReached())
+
+		w.StartScheduled()
+
+		assert.Empty(t, warnMessages(hook))
+		assert.Empty(t, errorMessages(hook))
+		assert.Equal(t, []string{"database"}, steps(calls))
 	})
 	t.Run("PanicLogged", func(t *testing.T) {
 		w, _, hook := newStubBackup(t, nil, nil)

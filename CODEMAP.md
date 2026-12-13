@@ -1,6 +1,6 @@
 PhotoPrism — Backend CODEMAP
 
-**Last Updated:** November 29, 2026
+**Last Updated:** December 12, 2026
 
 Purpose
 - Give agents and contributors a fast, reliable map of where things live and how they fit together, so you can add features, fix bugs, and write tests without spelunking.
@@ -27,7 +27,7 @@ Executables & Entry Points
   - Startup: `internal/commands/start.go` → `server.Start` (starts HTTP(S), workers, session cleanup)
   - HTTP server: `internal/server/start.go` (compression, security, healthz, readiness, TLS/AutoTLS/unix socket)
   - Routes: `internal/server/routes.go` (registers all v1 API groups + UI, WebDAV, sharing, .well-known)
-  - API group: `APIv1 = router.Group(conf.BaseUri("/api/v1"), Api(conf))`
+  - API group: `APIv1 = router.Group(conf.BaseUri("/api/v1"), APIMiddleware(conf))`, created after the middleware of extensions (`server.RegisterMiddleware`) and before the route extensions (`server.Register`)
 
 High-Level Package Map (Go)
 - `internal/api` — Gin handlers and Swagger annotations; only glue, no business logic
@@ -40,7 +40,7 @@ High-Level Package Map (Go)
 - `internal/ai/vision` — multi-engine computer vision pipeline (models, adapters, schema). Adapter docs: [`internal/ai/vision/openai/README.md`](internal/ai/vision/openai/README.md) and [`internal/ai/vision/ollama/README.md`](internal/ai/vision/ollama/README.md).
 - `internal/ai/classify` — fixed-taxonomy ONNX image labeling, model registry, embedded vocabulary, and preprocessing. See [`internal/ai/classify/README.md`](internal/ai/classify/README.md).
 - `internal/ai/nsfw` — local ONNX offensive-content detection, calibrated model registry, and safe/unsafe/unavailable results. See [`internal/ai/nsfw/README.md`](internal/ai/nsfw/README.md).
-- `internal/ai/onnx` — shared ONNX model description and session construction: artifact identity and checksum, graph inspection and verification, preprocessing contract, runtime loading, and execution-provider selection. Consumed by `internal/ai/face`, `internal/ai/classify`, and `internal/ai/nsfw`. See [`internal/ai/onnx/README.md`](internal/ai/onnx/README.md).
+- `internal/ai/onnx` — shared ONNX model description and session construction: artifact identity and checksum, graph inspection and verification, preprocessing contract, runtime loading, execution-provider selection, the per-session GPU run limit, and the CPU fallback for failed GPU runs. Consumed by `internal/ai/face`, `internal/ai/classify`, and `internal/ai/nsfw`. See [`internal/ai/onnx/README.md`](internal/ai/onnx/README.md).
 - `internal/ai/face` — face detection and embedding: the detector registry selected by `FACE_DETECTOR`, the embedding-model registry selected by `FACE_MODEL`, landmark alignment, and distance thresholds. See [`internal/ai/face/README.md`](internal/ai/face/README.md).
 - `internal/workers` — background schedulers (index, vision, sync, meta, backup)
 - `internal/auth` — ACL, sessions, OIDC, OAuth app flow
@@ -79,7 +79,7 @@ HTTP API
 - Hidden search behavior (used by the hidden route under the configured frontend URI, default `/library/hidden` for CE/Plus/Pro and `/portal/hidden` for Portal) is implemented in `internal/entity/search/photos.go`:
   - `frm.Hidden` enforces `photos.photo_quality = -1` and `photos.deleted_at IS NULL`.
   - Non-hidden searches exclude errored files by default (`files.file_error = ''`) unless `frm.Error` is explicitly set.
-- Downloads: `internal/api/download.go` (`GET /api/v1/dl/{hash}`); `?format=avc` returns the AVC rendition of a video, live photo, or animation (`download_avc.go`), resolved like playback by `resolveVideo` (`video_source.go`, shared with `video.go`). Thumbnail attachments (`/t/...?download=1`) are named `<stem>_<size>.jpg` by `thumbDownloadName` in `thumbnails.go`. The Lightbox Export dialog uses both; see `frontend/CODEMAP.md`.
+- Downloads: `internal/api/download.go` (`GET /api/v1/dl/{hash}`); `?format=avc` returns the AVC rendition of a video, live photo, or animation (`download_avc.go`), resolved like playback by `resolveVideo` (`video_source.go`, shared with `video.go`). Single-file downloads (`/dl/{hash}`, `/photos/{uid}/dl` and the video `?download` attachment) check the download settings through `downloadRefused`, which exempts sessions that may export (`exportEligible`, `download_policy.go`). Thumbnail attachments (`/t/...?download=1`) are named `<stem>_<size>.jpg` by `thumbDownloadName` in `thumbnails.go`. The Lightbox Export dialog uses both; see `frontend/CODEMAP.md`.
 - Search DTOs in `internal/entity/search/photos_results.go` expose `FileError` (`files.file_error`) so clients can render hidden reasons without loading full file details first.
 
 Configuration & Flags
@@ -123,7 +123,7 @@ AuthN/Z & Sessions
 - ACL: `internal/auth/acl/*` — roles, grants, scopes; use constants; avoid logging secrets, compare tokens constant‑time; for scope checks use `acl.ScopePermits` / `ScopeAttrPermits` instead of rolling your own parsing.
 - OIDC: `internal/auth/oidc/*`.
 - OAuth app flow (authorization code with PKCE for apps and MCP clients): `internal/auth/oauth/*` — PKCE, authorize parameter bounds, redirect URI rules, hashed single-use codes stored as `entity.AuthCode` (`auth_codes`), app grants with rotating refresh tokens (`entity.Grant`, `auth_grants`) and one-hour access tokens confined to the MCP endpoint by their audience (`entity.FindSession` refuses them; `FindAudienceSession`, `api.AuthAudience`); see `internal/auth/oauth/README.md`.
-- URL tokens (signed downloads and previews): `pkg/authn/authtoken` mints/verifies the bunny.net-compatible HMAC-SHA256 format; `internal/auth/tokens` (a Propagate-configured leaf) holds the per-kind signers `Download`, `Preview` and `OAuth` (codes and refresh tokens of the app flow), the delivery policy, and `Derive` for the instance preview token. Request side in `internal/api/auth_tokens.go`: `AuthDownload`/`DownloadSession` for downloads, and `InvalidPreviewToken(c, resources)`/`PreviewSession` for previews. Delivery: `Config.ClientSession`/`ClientOAuth` and `SessionDownloadToken`/`SessionPreviewToken`/`SessionContentUri` (`internal/api/api_response_headers.go`). Details, the JWT precedence, the scoped consumers and test gotchas: `internal/auth/tokens/README.md`.
+- URL tokens (signed downloads and previews): `pkg/authn/authtoken` mints/verifies the bunny.net-compatible HMAC-SHA256 format; `internal/auth/tokens` (a Propagate-configured leaf) holds the per-kind signers `Download`, `Preview`, `OAuth` (codes and refresh tokens of the app flow) and `Cookie` (session cookie values), the delivery policy, and `Derive` for the instance preview token. Request side in `internal/api/auth_tokens.go`: `AuthDownload`/`DownloadSession` for downloads, and `InvalidPreviewToken(c, resources)`/`PreviewSession` for previews, with the optional session check (`previewRequestSession`) and the `photoprism_session` cookie (`internal/api/session_cookie.go`). Delivery: `Config.ClientSession`/`ClientOAuth` and `SessionDownloadToken`/`SessionPreviewToken`/`SessionContentUri` (`internal/api/api_response_headers.go`). Details, the JWT precedence, the scoped consumers and test gotchas: `internal/auth/tokens/README.md`.
 
 Media Processing
 - Thumbnails: `internal/thumb/*` and helpers in `internal/photoprism/mediafile_thumbs.go`.
@@ -143,7 +143,7 @@ Cluster / Portal
 - Node types: `internal/service/cluster/const.go` (`cluster.RoleInstance`, `cluster.RolePortal`, `cluster.RoleService`).
 - Node bootstrap & registration: `internal/service/cluster/node/*` (HTTP to Portal; do not import Portal internals).
   - Only `start` joins the cluster and syncs the theme (`Config.Starting()`), but not `start --config` (`Config.StartReport()`); other commands on a node that has not joined yet log a warning instead.
-  - Bootstrap treats 400, 401, 403, 404 and 409 as final and retries 429, 5xx and network errors (6 attempts, 15 s apart), then reports the Portal's reason; `cluster register` retries only 429, with backoff.
+  - Bootstrap does not follow redirects (`cluster.NewPortalClient`) and treats 3xx, 400, 401, 403, 404 and 409 as final; it retries 429, 5xx and network errors (6 attempts, 15 s apart), then reports the Portal's reason; on a node that has joined, the access token request draws on the same attempts and is retried only on 429, 5xx and network errors. `cluster register` retries only 429, with backoff, and exits `1` on a redirect. The OIDC RP client refuses every redirect when its client is the node client (`Config.OIDCPortal()`, `oidc.PortalHttpClient`).
   - Theme sync logs at info level when it downloads, updates, or skips a bundle, so operators can trace it in standard log levels. When the Portal refuses the download, or the archive cannot be saved or extracted, it logs one system warning with the version and cause; a Portal that cannot be reached logs at debug.
 - Registry/provisioner: `internal/service/cluster/registry/*`, `internal/service/cluster/provisioner/*`.
 - Theme endpoint (server): GET `/api/v1/cluster/theme`; client/CLI installs theme only if missing or no `app.js`.
@@ -189,7 +189,7 @@ Common How‑Tos
   - Tests: run against SQLite by default; for MySQL cases, gate appropriately
 
 Testing
-- Full suite: `make test` (frontend + backend). Backend only: `make test-go`. `make test-short` skips tests that run the indexer or importer on fixture media.
+- Full suite: `make test` (frontend + backend). Backend only: `make test-go`. `make test-short` skips heavy tests that `make test-go` covers: indexer, importer and worker runs, database transfers and resets, and schema migrations on a database server.
 - Focused packages: `go test ./internal/<pkg> -run <Name>`.
 - CLI tests: `PHOTOPRISM_CLI=noninteractive` or pass `--yes` to avoid prompts; use `RunWithTestContext` to prevent `os.Exit`.
 - SQLite DSN in tests is per‑suite (not empty). Clean up files if you capture the DSN.
@@ -208,10 +208,11 @@ Security & Hot Spots (Where to Look)
   - Core: `internal/ffmpeg/transcode_cmd.go`, `internal/ffmpeg/remux.go`, `internal/ffmpeg/v360.go`, `internal/ffmpeg/probe.go` (display orientation and crop for the VA-API and Quick Sync GPU paths).
   - Encoders (string builders only): `internal/ffmpeg/{apple,intel,nvidia,vaapi,vulkan,v4l}/avc.go`.
   - Tests guard HW runs with `PHOTOPRISM_FFMPEG_TEST_ENCODER`; otherwise assert command strings and negative paths.
+- Bounded image decodes: `pkg/fs/image_decode.go` (`DecodeImageFile`/`DecodeImageData`); header-first pixel and memory checks in `image_limits.go`, `image_jpeg.go`, `image_estimate.go`; shared decode budget in `image_admission.go`; tests: `go test ./pkg/fs -run 'Decode|Estimate|Jpeg' -count=1`.
 - libvips thumbnails:
-  - Pipeline: `internal/thumb/vips.go` (`Vips` render entry, export params); init `internal/thumb/vips_init.go` (`VipsInit`); rotation `internal/thumb/vips_rotate.go` (`VipsRotate`); format conversion `internal/thumb/vips_convert.go` (`vipsConvert`, HEIC/AVIF via libheif).
-  - Sizes & names: `internal/thumb/create.go` (`CacheName` read-only cache path, `FileName` creates the folder), `internal/thumb/sizes.go` (`MaxSize`, `MaxRenderSize`, `InvalidSize`), `internal/thumb/size.go` (`Uncached`, `ExceedsLimit`, `Clamp`, `Limit`), `internal/thumb/fit.go` (`FitSizes`, `FitBounds`), `internal/thumb/names.go`, `internal/thumb/filter.go`; face/marker crop helpers live in `internal/thumb/crop` (e.g., `ParseThumb`, `IsCroppedThumb`).
-  - Endpoints: `internal/api/thumbnails.go` (`GetThumb`), `internal/api/albums_cover.go` (`AlbumCover`, shared `coverSize`), `internal/api/labels_cover.go` (`LabelCover`), `internal/api/folders_cover.go` (`FolderCover`); response and cover caching in `internal/api/cache.go`.
+  - Pipeline: `internal/thumb/vips.go` (`Vips` render entry, export params); init `internal/thumb/vips_init.go` (`VipsInit`); rotation `internal/thumb/vips_rotate.go` (`VipsRotate`); format conversion `internal/thumb/vips_convert.go` (`vipsConvert`, HEIC/AVIF via libheif); upload screening renditions `internal/thumb/vips_rendition.go` (`Rendition`).
+  - Sizes & names: `internal/thumb/create.go` (`CacheName` read-only cache path, `FileName` creates the folder), `internal/thumb/sizes.go` (`MaxSize`, `MaxRenderSize`, `InvalidSize`), `internal/thumb/size.go` (`Uncached`, `ExceedsLimit`, `Clamp`, `Limit`), `internal/thumb/fit.go` (`FitSizes`, `FitBounds`), `internal/thumb/names.go`, `internal/thumb/filter.go`, `internal/thumb/cover.go` (`CoverSize`, `CoverFromFile`: the 3:1 WebP `cover` size); face/marker crop helpers live in `internal/thumb/crop` (e.g., `ParseThumb`, `IsCroppedThumb`).
+  - Endpoints: `internal/api/thumbnails.go` (`GetThumb`), `internal/api/albums_cover.go` (`AlbumCover`, shared `coverSize`, which `cover` bypasses), `internal/api/labels_cover.go` (`LabelCover`), `internal/api/folders_cover.go` (`FolderCover`); response and cover caching in `internal/api/cache.go`; crop rendering is limited to names a thumb source holds (`internal/entity/query/crops.go`: `ThumbSources`, `CropThumbExists`, also read by `ThumbHashMap` for cache cleanup).
 
 - Safe HTTP downloader:
   - Shared utility: `pkg/http/safe` (`Download`, `Options`); `Fetch` reads small documents into memory with the same checks (OAuth client metadata documents).
@@ -228,6 +229,7 @@ Performance & Limits
 
 Conventions & Rules of Thumb
 - Respect package boundaries: code in `pkg/*` must not import `internal/*`.
+- Size CPU- and memory-based defaults with `pkg/env` (`env.CPUs()`, `env.DetectMemory()`), which follow container CPU quotas and memory limits, not with `runtime.NumCPU()` or the host memory.
 - Prefer constants/helpers from `pkg/http/header` over string literals.
 - Never log secrets; compare tokens constant‑time.
 - Don’t import Portal internals from cluster instance/service bootstraps; use HTTP.
@@ -294,6 +296,7 @@ Downloads (CLI) & yt-dlp helpers
 Useful Make Targets (selection)
 - `make help` — overview of the most common targets (`make list` shows all)
 - `make dep` — install Go/JS deps in container
+- `make dep-go` — download Go modules and build; run it after pulls that change `go.mod` or `go.sum`
 - `make build-go` — build backend
 - `make test-go` — backend tests (SQLite)
 - `make swag` — generate Swagger JSON in `internal/api/swagger.json`

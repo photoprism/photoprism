@@ -933,10 +933,20 @@ func TestAuthAnyVisionServiceKeyLimit(t *testing.T) {
 		event.AuditLog = auditLogger
 		t.Cleanup(func() { event.AuditLog = origAudit })
 
+		event.ResetRateLimitWarnings()
+		t.Cleanup(event.ResetRateLimitWarnings)
+
+		// The first refusal is audited as a warning, and the next one within the interval at debug level.
+		assert.Equal(t, http.StatusTooManyRequests, AuthAny(c, acl.ResourcePhotos, acl.Permissions{acl.ActionView}).HttpStatus())
 		assert.Equal(t, http.StatusTooManyRequests, AuthAny(c, acl.ResourcePhotos, acl.Permissions{acl.ActionView}).HttpStatus())
 		assert.Empty(t, logHook.AllEntries())
 		assert.Empty(t, systemHook.AllEntries())
-		assert.Empty(t, auditHook.AllEntries())
+
+		entries := auditHook.AllEntries()
+		require.Len(t, entries, 2)
+		assert.Equal(t, logrus.WarnLevel, entries[0].Level)
+		assert.Equal(t, "audit: 198.51.100.43 › auth › rate limit exceeded", entries[0].Message)
+		assert.Equal(t, logrus.DebugLevel, entries[1].Level)
 	})
 	t.Run("NoToken", func(t *testing.T) {
 		resetLimit()
@@ -1214,5 +1224,149 @@ func TestAuditAccessDenied(t *testing.T) {
 		messages := audit(t, s)
 		require.Len(t, messages, 1)
 		assert.Equal(t, "audit: 198.51.100.80 › client "+clean.Log(s.GetClientInfo())+" › session "+s.RefID+" › access all, access library calendar › denied", messages[0])
+	})
+}
+
+func TestAuthAny_InvalidTokenAuditLevel(t *testing.T) {
+	_, _, conf := NewApiTest()
+	conf.SetAuthMode(config.AuthModePasswd)
+	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+
+	require.NotNil(t, malformedTokenWarning)
+	assert.Equal(t, event.RateLimitWarnInterval, malformedTokenWarning.Interval)
+	assert.Zero(t, malformedTokenWarning.First)
+	assert.Zero(t, malformedTokenWarning.Every)
+
+	origWarning, origAuth := malformedTokenWarning, limiter.Auth
+	limiter.Auth = limiter.NewLimit(rate.Every(time.Second), 100)
+	t.Cleanup(func() { malformedTokenWarning, limiter.Auth = origWarning, origAuth })
+
+	auditHook := captureAuditLog(t)
+
+	// levels sends each token to AuthAny and returns the level of the "invalid authentication" entry it writes.
+	levels := func(t *testing.T, tokens ...string) (result []logrus.Level) {
+		t.Helper()
+		malformedTokenWarning = &rate.Sometimes{Interval: time.Hour}
+
+		for _, token := range tokens {
+			auditHook.Reset()
+			gin.SetMode(gin.TestMode)
+			c, _ := gin.CreateTestContext(httptest.NewRecorder())
+			req := httptest.NewRequest(http.MethodGet, "/api/v1/cluster/theme", nil)
+
+			if token != "" {
+				header.SetAuthorization(req, token)
+			}
+
+			req.RemoteAddr = "198.51.100.61:1234"
+			c.Request = req
+
+			assert.Equal(t, http.StatusUnauthorized, AuthAny(c, acl.ResourceCluster, acl.Permissions{acl.ActionView}).HttpStatus())
+
+			for _, e := range auditHook.AllEntries() {
+				if strings.Contains(e.Message, "with invalid authentication") {
+					result = append(result, e.Level)
+				}
+			}
+		}
+
+		return result
+	}
+
+	t.Run("Malformed", func(t *testing.T) {
+		assert.Equal(t, []logrus.Level{logrus.WarnLevel, logrus.DebugLevel, logrus.DebugLevel}, levels(t, "x", "not-a-token", "x"))
+	})
+	t.Run("JWTShapedWithoutVerification", func(t *testing.T) {
+		assert.Equal(t, []logrus.Level{logrus.WarnLevel, logrus.DebugLevel}, levels(t, "a.b.c", "a.b.c"))
+	})
+	t.Run("WellFormedUnknown", func(t *testing.T) {
+		assert.Equal(t, []logrus.Level{logrus.WarnLevel, logrus.WarnLevel}, levels(t, rnd.AuthToken(), rnd.AuthToken()))
+	})
+	t.Run("ChargedAfterMalformed", func(t *testing.T) {
+		assert.Equal(t, []logrus.Level{logrus.WarnLevel, logrus.WarnLevel, logrus.DebugLevel}, levels(t, "x", rnd.AuthToken(), "x"))
+	})
+	t.Run("Missing", func(t *testing.T) {
+		assert.Empty(t, levels(t, ""))
+
+		var anonymous []logrus.Level
+
+		for _, e := range auditHook.AllEntries() {
+			if strings.Contains(e.Message, "without authentication") {
+				anonymous = append(anonymous, e.Level)
+			}
+		}
+
+		assert.Equal(t, []logrus.Level{logrus.DebugLevel}, anonymous)
+	})
+	t.Run("JWTWithInvalidSignature", func(t *testing.T) {
+		fx := newPortalJWTFixture(t, "invalid-signature")
+		token := fx.issue(t, fx.defaultClaimsSpec())
+		parts := strings.Split(token, ".")
+		require.Len(t, parts, 3)
+		forged := parts[0] + "." + parts[1] + "." + strings.Repeat("A", len(parts[2]))
+		assert.Equal(t, []logrus.Level{logrus.WarnLevel, logrus.WarnLevel}, levels(t, forged, forged))
+	})
+	t.Run("JWTVerifiedButRefused", func(t *testing.T) {
+		fx := newPortalJWTFixture(t, "verified-refused")
+		spec := fx.defaultClaimsSpec()
+		spec.Scope = []string{"vision"}
+		wrongScope := fx.issue(t, spec)
+		spec = fx.defaultClaimsSpec()
+		spec.Issuer = "https://portal.invalid.test"
+		wrongIssuer := fx.issue(t, spec)
+		assert.Equal(t, []logrus.Level{logrus.WarnLevel, logrus.WarnLevel, logrus.WarnLevel, logrus.WarnLevel}, levels(t, wrongScope, wrongScope, wrongIssuer, wrongIssuer))
+	})
+}
+
+func TestAuthAnyJWT_Checked(t *testing.T) {
+	fx := newPortalJWTFixture(t, "checked")
+
+	// check returns whether authAnyJWT found a session for the token and whether it checked its signature.
+	check := func(token string, resource acl.Resource) (bool, bool) {
+		gin.SetMode(gin.TestMode)
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodGet, "/api/v1/cluster/theme", nil)
+		sess, checked := authAnyJWT(c, "192.0.2.71", token, resource, nil)
+		return sess != nil, checked
+	}
+
+	token := fx.issue(t, fx.defaultClaimsSpec())
+	parts := strings.Split(token, ".")
+	require.Len(t, parts, 3)
+
+	t.Run("Valid", func(t *testing.T) {
+		found, checked := check(token, acl.ResourceCluster)
+		assert.True(t, found)
+		assert.False(t, checked)
+	})
+	t.Run("ForgedSignature", func(t *testing.T) {
+		found, checked := check(parts[0]+"."+parts[1]+"."+strings.Repeat("A", len(parts[2])), acl.ResourceCluster)
+		assert.False(t, found)
+		assert.True(t, checked)
+	})
+	t.Run("ScopeRefused", func(t *testing.T) {
+		found, checked := check(token, acl.ResourcePhotos)
+		assert.False(t, found)
+		assert.True(t, checked)
+	})
+	t.Run("AllowListRefused", func(t *testing.T) {
+		orig := fx.nodeConf.Options().JWTScope
+		fx.nodeConf.Options().JWTScope = "cluster"
+		t.Cleanup(func() { fx.nodeConf.Options().JWTScope = orig })
+		found, checked := check(token, acl.ResourceVision)
+		assert.False(t, found)
+		assert.True(t, checked)
+	})
+	t.Run("NotAToken", func(t *testing.T) {
+		found, checked := check("a.b", acl.ResourceCluster)
+		assert.False(t, found)
+		assert.False(t, checked)
+	})
+	t.Run("NoKeySet", func(t *testing.T) {
+		fx.nodeConf.SetJWKSUrl("")
+		get.SetConfig(fx.nodeConf)
+		found, checked := check("a.b.c", acl.ResourceCluster)
+		assert.False(t, found)
+		assert.False(t, checked)
 	})
 }

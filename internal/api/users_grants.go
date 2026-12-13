@@ -134,7 +134,7 @@ func userGrantsAuth(c *gin.Context) (s *entity.Session, uid string, ok bool) {
 		return s, uid, false
 	case s.UserUID == uid && s.HasRegisteredUser():
 		return s, uid, true
-	case !s.IsClient() && s.HasRegisteredUser() && acl.Rules.AllowAll(acl.ResourceSessions, s.GetUserRole(), acl.Permissions{acl.AccessAll, acl.ActionManage}):
+	case !s.IsClient() && s.HasRegisteredUser() && s.GrantsAll(acl.ResourceSessions, acl.ManageAllPermissions):
 		return s, uid, true
 	}
 

@@ -157,7 +157,8 @@ func AddImmutableCacheHeader(c *gin.Context) {
 	header.SetCacheControlImmutable(c, ttl.CacheDefault.Int(), thumb.CachePublic)
 }
 
-// AddVideoCacheHeader adds video cache control headers to the response.
+// AddVideoCacheHeader adds video cache control headers to the response, which stay private while
+// previews require a session.
 func AddVideoCacheHeader(c *gin.Context, cdn bool) {
-	header.SetCacheControlImmutable(c, ttl.CacheVideo.Int(), cdn || thumb.CachePublic)
+	header.SetCacheControlImmutable(c, ttl.CacheVideo.Int(), (cdn || thumb.CachePublic) && !entity.PreviewSessionRequired)
 }

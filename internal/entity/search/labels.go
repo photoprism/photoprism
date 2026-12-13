@@ -61,6 +61,8 @@ func Labels(frm form.SearchLabels) (results []Label, err error) {
 	}
 
 	// Set sort order.
+	frm.Order, frm.Reverse = sortby.Resolve(frm.Order, frm.Reverse)
+
 	switch frm.Order {
 	case sortby.Slug:
 		s = s.Order(OrderExpr("custom_slug ASC, labels.photo_count DESC", frm.Reverse))

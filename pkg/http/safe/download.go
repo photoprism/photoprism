@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/photoprism/photoprism/pkg/http/client"
 )
 
 // Download fetches a URL to a destination file with timeouts, size limits, and optional SSRF protection.
@@ -63,7 +65,7 @@ func Download(destPath, rawURL string, opt *Options) error {
 	}
 
 	// Enforce redirect validation when private networks are disallowed.
-	client := &http.Client{
+	httpClient := &http.Client{
 		Timeout:       o.Timeout,
 		Transport:     newTransport(o.AllowPrivate),
 		CheckRedirect: checkRedirect(o.AllowPrivate),
@@ -91,7 +93,7 @@ func Download(destPath, rawURL string, opt *Options) error {
 	req = req.WithContext(httptrace.WithClientTrace(req.Context(), trace))
 
 	// #nosec G704 URL is parsed and validated (scheme, host, optional private-IP checks).
-	resp, err := client.Do(req)
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return err
 	}
@@ -143,15 +145,12 @@ func Download(destPath, rawURL string, opt *Options) error {
 	return os.Rename(tmp, destPath)
 }
 
-// maxRedirects is the number of requests after which a download stops following redirects.
-const maxRedirects = 10
-
 // checkRedirect returns the redirect policy of a download, which checks each target address when
 // private networks are disallowed and keeps the Accept header of the first request.
 func checkRedirect(allowPrivate bool) func(req *http.Request, via []*http.Request) error {
 	return func(req *http.Request, via []*http.Request) error {
-		if len(via) >= maxRedirects {
-			return fmt.Errorf("stopped after %d redirects", maxRedirects)
+		if err := client.LimitRedirects(via); err != nil {
+			return err
 		} else if !allowPrivate {
 			ctx, cancel := context.WithTimeout(req.Context(), 5*time.Second)
 			defer cancel()

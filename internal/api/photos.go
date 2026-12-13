@@ -102,6 +102,10 @@ func UpdatePhoto(router *gin.RouterGroup) {
 			return
 		}
 
+		if featureEdit.Disabled(c, s) {
+			return
+		}
+
 		uid := clean.UID(c.Param("uid"))
 
 		// Limit access to pictures within the session's shared scope, mirroring album updates. This

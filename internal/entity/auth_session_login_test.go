@@ -267,6 +267,7 @@ func TestAuthLocal(t *testing.T) {
 		if provider, method, err := AuthLocal(u, frm, m, c); err == nil {
 			t.Fatal("auth should fail")
 		} else {
+			assert.ErrorIs(t, err, authn.ErrInvalidCredentials)
 			assert.Equal(t, provider, authn.ProviderNone)
 			assert.Equal(t, method, authn.MethodUndefined)
 		}
@@ -292,6 +293,7 @@ func TestAuthLocal(t *testing.T) {
 		if provider, method, err := AuthLocal(u, frm, m, c); err == nil {
 			t.Fatal("auth should fail")
 		} else {
+			assert.ErrorIs(t, err, authn.ErrInvalidCredentials)
 			assert.Equal(t, provider, authn.ProviderNone)
 			assert.Equal(t, method, authn.MethodUndefined)
 		}
@@ -319,6 +321,7 @@ func TestAuthLocal(t *testing.T) {
 		if provider, method, err := AuthLocal(u, frm, m, c); err == nil {
 			t.Fatal("auth should fail")
 		} else {
+			assert.ErrorIs(t, err, authn.ErrInvalidCredentials)
 			assert.Equal(t, provider, authn.ProviderNone)
 			assert.Equal(t, method, authn.MethodUndefined)
 		}
@@ -375,6 +378,7 @@ func TestAuthLocal(t *testing.T) {
 		if provider, method, err := AuthLocal(u, frm, m, c); err == nil {
 			t.Fatal("auth should fail")
 		} else {
+			assert.ErrorIs(t, err, authn.ErrInvalidCredentials)
 			assert.Equal(t, provider, authn.ProviderNone)
 			assert.Equal(t, method, authn.MethodUndefined)
 		}
@@ -402,6 +406,7 @@ func TestAuthLocal(t *testing.T) {
 		if provider, method, err := AuthLocal(u, frm, m, c); err == nil {
 			t.Fatal("auth should fail")
 		} else {
+			assert.ErrorIs(t, err, authn.ErrInvalidCredentials)
 			assert.Equal(t, provider, authn.ProviderNone)
 			assert.Equal(t, method, authn.MethodUndefined)
 		}
@@ -423,7 +428,7 @@ func TestAuthLocal(t *testing.T) {
 
 		// Check authentication result.
 		provider, _, err := AuthLocal(u, frm, m, c)
-		assert.Error(t, err)
+		assert.ErrorIs(t, err, authn.ErrInvalidCredentials)
 		assert.Equal(t, provider, authn.ProviderNone)
 	})
 }

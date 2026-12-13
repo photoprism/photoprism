@@ -242,7 +242,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		}
 
 		// Exclude hidden files.
-		if sess.Denies(acl.ResourceFiles, acl.AccessAll) {
+		if !SessionSeesHidden(sess) {
 			frm.Hidden = false
 		}
 
@@ -266,6 +266,8 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 	}
 
 	// Set sort order.
+	frm.Order, frm.Reverse = sortby.Resolve(frm.Order, frm.Reverse)
+
 	switch frm.Order {
 	case sortby.Edited:
 		s = s.Where("photos.edited_at IS NOT NULL").Order(OrderExpr("photos.edited_at DESC, files.media_id", frm.Reverse))
@@ -289,12 +291,6 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 			s = s.Order(orderOldest)
 		} else {
 			s = s.Order(orderNewest)
-		}
-	case sortby.Oldest:
-		if frm.Reverse {
-			s = s.Order(orderNewest)
-		} else {
-			s = s.Order(orderOldest)
 		}
 	case sortby.Similar:
 		s = s.Where("files.file_diff > 0")
@@ -500,11 +496,9 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 
 	// Filter by status.
 	if frm.Hidden {
-		s = s.Where("photos.photo_quality = -1")
-		s = s.Where("photos.deleted_at IS NULL")
+		s = s.Where(entity.PhotoHiddenCond)
 	} else if frm.Archived {
-		s = s.Where("photos.photo_quality > -1")
-		s = s.Where("photos.deleted_at IS NOT NULL")
+		s = s.Where(entity.PhotoArchivedCond)
 	} else {
 		s = s.Where("photos.deleted_at IS NULL")
 

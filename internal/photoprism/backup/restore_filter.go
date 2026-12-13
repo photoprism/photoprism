@@ -29,7 +29,7 @@ const (
 
 // restoreReader returns the input a dump is restored from with the specified driver. A MariaDB or MySQL
 // dump is read through uniqueChecksReader, a PostgreSQL dump through postgresRestrictedReader, a SQLite
-// dump through sqliteSequenceReader, and other dumps are returned as they are.
+// dump through sqliteSequenceReader and sqliteTableReader, and other dumps are returned as they are.
 func restoreReader(driver string, r io.Reader) io.Reader {
 	switch driver {
 	case dsn.DriverMySQL, dsn.DriverMariaDB:
@@ -37,7 +37,7 @@ func restoreReader(driver string, r io.Reader) io.Reader {
 	case dsn.DriverPostgres:
 		return newPostgresRestrictedReader(r)
 	case dsn.DriverSQLite3:
-		return &sqliteSequenceReader{r: bufio.NewReaderSize(r, uniqueChecksLineBytes)}
+		return newSqliteTableReader(bufio.NewReaderSize(&sqliteSequenceReader{r: bufio.NewReaderSize(r, uniqueChecksLineBytes)}, uniqueChecksLineBytes))
 	default:
 		return r
 	}

@@ -70,6 +70,29 @@ func TestWebDAVWrite_MKCOL_PUT(t *testing.T) {
 	assert.Equal(t, "hello", string(b))
 }
 
+func TestWebDAVWrite_DELETE_DeleteDisabled(t *testing.T) {
+	conf := newWebDAVTestConfig(t)
+	if err := conf.CreateDirectories(); err != nil {
+		t.Fatalf("failed to create test directories: %v", err)
+	}
+
+	// The Delete switch in Settings > General applies to the web UI and API, not to WebDAV.
+	features := conf.Settings().Features
+	t.Cleanup(func() { conf.Settings().Features = features })
+	conf.Settings().Features.Delete = false
+
+	path := filepath.Join(conf.OriginalsPath(), "wdvdelete.txt")
+	assert.NoError(t, os.WriteFile(path, []byte("delete"), fs.ModeFile)) //nolint:gosec // Test writes to its own temporary folder.
+
+	r := setupWebDAVRouter(conf)
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(header.MethodDelete, conf.BaseUri(WebDAVOriginals)+"/wdvdelete.txt", nil)
+	authBearer(req)
+	r.ServeHTTP(w, req)
+	assert.Equal(t, http.StatusNoContent, w.Code)
+	assert.NoFileExists(t, path)
+}
+
 // logCapture is a logrus hook that records emitted entries for assertions.
 type logCapture struct{ entries []*logrus.Entry }
 

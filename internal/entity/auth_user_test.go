@@ -61,6 +61,14 @@ func TestNewUser(t *testing.T) {
 }
 
 func TestOidcUser(t *testing.T) {
+	t.Run("IssuerTrailingSlash", func(t *testing.T) {
+		for _, issuer := range authIssuerExamples {
+			info := &oidc.UserInfo{}
+			info.Subject = "e3a9f4a6-9d60-47cb-9bf5-02bd15b0c68d"
+			m := OidcUser(info, issuer, "jane.doe")
+			assert.Equal(t, issuer, m.AuthIssuer)
+		}
+	})
 	t.Run("UnverifiedEmail", func(t *testing.T) {
 		info := &oidc.UserInfo{}
 		info.Email = "jane@doe.com"
@@ -70,6 +78,20 @@ func TestOidcUser(t *testing.T) {
 
 		assert.Equal(t, "", m.UserEmail)
 		assert.Equal(t, "jane.doe", m.UserName)
+	})
+	t.Run("DisplayName", func(t *testing.T) {
+		// The display name is sanitized like every other name the account stores.
+		for name, expected := range map[string]string{"  Jane   Doe ": "Jane Doe", "${a}<b>": ""} {
+			info := &oidc.UserInfo{}
+			info.Name = name
+			info.Subject = "e3a9f4a6-9d60-47cb-9bf5-02bd15b0c68d"
+			assert.Equal(t, expected, OidcUser(info, "", "jane.doe").DisplayName, name)
+		}
+
+		info := &oidc.UserInfo{}
+		info.Name = strings.Repeat("Jane ", 100)
+		info.Subject = "e3a9f4a6-9d60-47cb-9bf5-02bd15b0c68d"
+		assert.LessOrEqual(t, len(OidcUser(info, "", "jane.doe").DisplayName), 160)
 	})
 	t.Run("VerifiedEmailNotASCII", func(t *testing.T) {
 		info := &oidc.UserInfo{}
@@ -1104,6 +1126,18 @@ func TestUser_Validate(t *testing.T) {
 
 		assert.NoError(t, u.Validate())
 	})
+	t.Run("RoleNone", func(t *testing.T) {
+		// An existing account may have role none, which disables it, while a new account may not.
+		u := &User{UserName: "validate-none", DisplayName: "Validate"}
+		u.SetRole(acl.RoleAliasNone)
+		assert.Error(t, u.Validate())
+
+		u.ID = 987650
+		assert.NoError(t, u.Validate())
+
+		u.UserRole = "unknown-role"
+		assert.Error(t, u.Validate())
+	})
 	t.Run("NameWithoutHandle", func(t *testing.T) {
 		for _, name := range []string{"..", "...", ".gitignore", "..@example.com", "@example.com"} {
 			u := &User{UserName: name, DisplayName: "Validate", UserRole: acl.RoleAdmin.String()}
@@ -1951,6 +1985,29 @@ func TestUser_SaveForm(t *testing.T) {
 		assert.True(t, saved.EmailVerified())
 		assert.Equal(t, "Changed By Owner", saved.DisplayName)
 	})
+	t.Run("KeepsProviderAsStored", func(t *testing.T) {
+		// A super admin saving the form applies the provider, which keeps a value the edition does not support.
+		superAdmin := UserFixtures.Pointer("alice")
+		require.True(t, superAdmin.IsSuperAdmin())
+
+		for _, provider := range []string{authn.ProviderLDAP.String(), "off"} {
+			m := FirstOrCreateUser(&User{UserName: "saveform" + provider, AuthProvider: provider, UserRole: acl.RoleGuest.String()})
+			require.NotNil(t, m)
+			t.Cleanup(func() { deleteTestUser(t, m) })
+
+			frm, err := m.Form()
+			require.NoError(t, err)
+			frm.DisplayName = "Changed By Super Admin"
+			frm.AuthID = "saveform-" + provider
+			require.NoError(t, m.SaveForm(frm, superAdmin, true, false))
+
+			// The auth ID is applied in the same branch as the provider, so it shows that the branch ran.
+			saved := FindUserByUID(m.UserUID)
+			assert.Equal(t, provider, saved.AuthProvider)
+			assert.Equal(t, "saveform-"+provider, saved.AuthID)
+			assert.Equal(t, "Changed By Super Admin", saved.DisplayName)
+		}
+	})
 	t.Run("UnknownUser", func(t *testing.T) {
 		frm, err := UnknownUser.Form()
 		assert.NoError(t, err)
@@ -2707,6 +2764,12 @@ func TestFindAuthIDHolders(t *testing.T) {
 	})
 	t.Run("OtherIssuer", func(t *testing.T) {
 		holders, err := FindAuthIDHolders(authn.ProviderOIDC.String(), sub, "https://b.example.com", "")
+		require.NoError(t, err)
+		assert.Equal(t, []string{plain.UserUID}, uids(holders))
+	})
+	t.Run("ExactIssuer", func(t *testing.T) {
+		// An issuer that differs only by a trailing slash is another issuer.
+		holders, err := FindAuthIDHolders(authn.ProviderOIDC.String(), sub, "https://a.example.com/", "")
 		require.NoError(t, err)
 		assert.Equal(t, []string{plain.UserUID}, uids(holders))
 	})
@@ -3836,6 +3899,98 @@ func TestUser_SetValuesFromCliAuthID(t *testing.T) {
 	assert.Equal(t, authn.ProviderNone.String(), holder().AuthProvider)
 }
 
+func TestUser_SetValuesFromCliProvider(t *testing.T) {
+	const authId = "usersmod-provider-4f1a"
+
+	t.Cleanup(func() {
+		deleteTestUser(t, FindUserByName("usersmod-oidc"))
+		deleteTestUser(t, FindUserByName("usersmod-released"))
+	})
+
+	require.NoError(t, AddUser(form.User{UserName: "usersmod-oidc", UserRole: acl.RoleAdmin.String(),
+		AuthProvider: authn.ProviderOIDC.String(), AuthID: authId, Password: "usersmod-password"}))
+	require.NoError(t, AddUser(form.User{UserName: "usersmod-released", UserRole: acl.RoleAdmin.String(),
+		AuthProvider: authn.ProviderNone.String(), AuthID: authId, Password: "usersmod-password"}))
+
+	holder := FindUserByName("usersmod-oidc")
+	require.NotNil(t, holder)
+
+	modContext := func(args ...string) *cli.Context {
+		set := flag.NewFlagSet("users mod", flag.ContinueOnError)
+		_ = set.String("auth", "", "")
+		_ = set.String("auth-id", "", "")
+		_ = set.String("auth-issuer", "", "")
+		require.NoError(t, set.Parse(args))
+		return cli.NewContext(cli.NewApp(), set, nil)
+	}
+
+	released := func() *User {
+		u := FindUserByName("usersmod-released")
+		require.NotNil(t, u)
+		require.Equal(t, authId, u.AuthID)
+		return u
+	}
+
+	// The provider change is refused while another account holds the auth id, and names that account.
+	err := released().SetValuesFromCli(modContext("--auth", "oidc"))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "'usersmod-oidc'")
+	assert.Contains(t, err.Error(), holder.UserUID)
+	assert.Equal(t, authn.ProviderOIDC.String(), FindUserByName("usersmod-oidc").AuthProvider)
+
+	// An issuer change while the account holds the provider is refused as well.
+	oidc := released()
+	oidc.AuthProvider = authn.ProviderOIDC.String()
+	assert.Error(t, oidc.SetValuesFromCli(modContext("--auth-issuer", "https://issuer.example.com")))
+
+	// Other providers and the auth-id flag, which detaches the id once the account is saved, are not refused.
+	assert.NoError(t, released().SetValuesFromCli(modContext("--auth", "local")))
+	assert.NoError(t, released().SetValuesFromCli(modContext("--auth", "oidc", "--auth-id", authId)))
+
+	// Without another holder, the provider change is accepted.
+	require.NoError(t, UnscopedDb().Model(&User{}).Where("user_uid = ?", holder.UserUID).
+		Updates(Values{"auth_provider": authn.ProviderNone, "auth_id": ""}).Error)
+	assert.NoError(t, released().SetValuesFromCli(modContext("--auth", "oidc")))
+}
+
+func TestUser_AuthIDHolder(t *testing.T) {
+	const authId = "authid-holder-subject-2b7d"
+
+	t.Cleanup(func() { deleteTestUser(t, FindUserByName("authid-holder")) })
+	require.NoError(t, AddUser(form.User{UserName: "authid-holder", UserRole: acl.RoleAdmin.String(),
+		AuthProvider: authn.ProviderOIDC.String(), AuthID: authId}))
+	holder := FindUserByName("authid-holder")
+	require.NotNil(t, holder)
+
+	t.Run("Found", func(t *testing.T) {
+		m := &User{UserUID: "urqdrfb72479n0a1", AuthProvider: authn.ProviderOIDC.String(), AuthID: authId}
+		found, err := m.authIDHolder()
+		require.NoError(t, err)
+		require.NotNil(t, found)
+		assert.Equal(t, holder.UserUID, found.UserUID)
+	})
+	t.Run("Self", func(t *testing.T) {
+		found, err := holder.authIDHolder()
+		require.NoError(t, err)
+		assert.Nil(t, found)
+	})
+	t.Run("ProviderNone", func(t *testing.T) {
+		m := &User{UserUID: "urqdrfb72479n0a2", AuthProvider: authn.ProviderNone.String(), AuthID: authId}
+		found, err := m.authIDHolder()
+		require.NoError(t, err)
+		assert.Nil(t, found)
+	})
+	t.Run("NoAuthID", func(t *testing.T) {
+		found, err := (&User{UserUID: "urqdrfb72479n0a3", AuthProvider: authn.ProviderOIDC.String()}).authIDHolder()
+		require.NoError(t, err)
+		assert.Nil(t, found)
+
+		found, err = (*User)(nil).authIDHolder()
+		require.NoError(t, err)
+		assert.Nil(t, found)
+	})
+}
+
 // authIDTestContext returns a CLI context with the auth-id flag set to the arguments.
 func authIDTestContext(t *testing.T, args ...string) *cli.Context {
 	t.Helper()
@@ -4054,6 +4209,38 @@ func TestUser_DenyClientAccess(t *testing.T) {
 	})
 }
 
+func TestUser_DenyLoginSession(t *testing.T) {
+	t.Run("Nil", func(t *testing.T) {
+		var m *User
+		assert.False(t, m.DenyLoginSession(false))
+	})
+	t.Run("Active", func(t *testing.T) {
+		m := UserFixtures.Get("bob")
+		assert.False(t, m.DenyLoginSession(false))
+	})
+	t.Run("WebLoginDisabled", func(t *testing.T) {
+		m := UserFixtures.Get("bob")
+		m.CanLogin = false
+		assert.True(t, m.DenyLoginSession(false))
+		assert.False(t, m.DenyLoginSession(true))
+	})
+	t.Run("ProviderNone", func(t *testing.T) {
+		m := UserFixtures.Get("bob")
+		m.AuthProvider = authn.ProviderNone.String()
+		assert.True(t, m.DenyLoginSession(false))
+	})
+	t.Run("SuperAdminWebLoginDisabled", func(t *testing.T) {
+		m := UserFixtures.Get("alice")
+		require.True(t, m.SuperAdmin)
+		m.CanLogin = false
+		assert.False(t, m.DenyLoginSession(false))
+	})
+	t.Run("NotRegistered", func(t *testing.T) {
+		assert.False(t, Visitor.DenyLoginSession(false))
+		assert.False(t, UnknownUser.DenyLoginSession(false))
+	})
+}
+
 // registerContributorRole registers the contributor role, which only some editions provide, until
 // the test ends.
 func registerContributorRole(t *testing.T) {
@@ -4074,7 +4261,7 @@ func TestUser_RequiresBasePath(t *testing.T) {
 		assert.True(t, (&User{UserName: "jane", UserRole: acl.RoleContributor.String()}).RequiresBasePath())
 	})
 	t.Run("OtherRoles", func(t *testing.T) {
-		for _, role := range []acl.Role{acl.RoleAdmin, acl.RoleUser, acl.RoleGuest, acl.RoleNone} {
+		for _, role := range []acl.Role{acl.RoleAdmin, acl.RoleManager, acl.RoleUser, acl.RoleViewer, acl.RoleGuest, acl.RoleNone} {
 			assert.False(t, (&User{UserName: "jane", UserRole: role.String()}).RequiresBasePath(), role.String())
 		}
 	})
@@ -4543,5 +4730,57 @@ func TestUser_saveRelated(t *testing.T) {
 		m.Details().UserLocation = "Rome"
 		assert.Error(t, m.saveRelated())
 		assert.Same(t, m, m.SaveRelated())
+	})
+}
+
+// authIssuerExamples lists issuers seen in practice; normalization must never add or remove a trailing slash.
+var authIssuerExamples = []string{
+	"https://keycloak.localssl.dev/realms/master",
+	"https://accounts.google.com",
+	"https://portal.photoprism.berlin/",
+}
+
+func TestUser_SetAuthID_Issuer(t *testing.T) {
+	for _, issuer := range authIssuerExamples {
+		m := &User{UserUID: rnd.GenerateUID(UserUID), AuthProvider: authn.ProviderOIDC.String()}
+		m.SetAuthID(rnd.UUID(), issuer)
+		assert.Equal(t, issuer, m.AuthIssuer)
+	}
+}
+
+func TestWhereAuthIssuer(t *testing.T) {
+	for i, issuer := range authIssuerExamples {
+		t.Run([]string{"Keycloak", "Google", "Portal"}[i], func(t *testing.T) {
+			sub := rnd.UUID()
+			holder := newAuthIDTestUser(t, "where-issuer", sub, false)
+			require.NoError(t, holder.Updates(Values{"auth_issuer": issuer}))
+
+			// count returns the number of accounts of the subject the condition matches.
+			count := func(issuer string) (n int64) {
+				require.NoError(t, WhereAuthIssuer(UnscopedDb().Model(&User{}).Where("auth_id = ?", sub), issuer).Count(&n).Error)
+				return n
+			}
+
+			variant := strings.TrimSuffix(issuer, "/")
+			if variant == issuer {
+				variant = issuer + "/"
+			}
+
+			assert.Equal(t, int64(1), count(issuer))
+			assert.Equal(t, int64(0), count(variant))
+			assert.Equal(t, int64(1), count(""))
+
+			found := FindUser(User{AuthProvider: authn.ProviderOIDC.String(), AuthID: sub, AuthIssuer: issuer})
+			require.NotNil(t, found)
+			assert.Equal(t, holder.UserUID, found.UserUID)
+			assert.Nil(t, FindUser(User{AuthProvider: authn.ProviderOIDC.String(), AuthID: sub, AuthIssuer: variant}))
+		})
+	}
+	t.Run("NoRecordedIssuer", func(t *testing.T) {
+		sub := rnd.UUID()
+		holder := newAuthIDTestUser(t, "where-noissuer", sub, false)
+		found := FindUser(User{AuthProvider: authn.ProviderOIDC.String(), AuthID: sub, AuthIssuer: authIssuerExamples[0]})
+		require.NotNil(t, found)
+		assert.Equal(t, holder.UserUID, found.UserUID)
 	})
 }

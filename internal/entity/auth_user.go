@@ -87,6 +87,7 @@ type User struct {
 	UpdatedAt    time.Time     `json:"UpdatedAt" yaml:"-"`
 	DeletedAt    DeletedAt     `gorm:"index" json:"DeletedAt,omitzero" yaml:"-"`
 	cliRevoke    bool
+	dropPasscode bool
 }
 
 // TableName returns the entity table name.
@@ -117,7 +118,7 @@ func OidcUser(userInfo *oidc.UserInfo, issuer, userName string) User {
 
 	return User{
 		UserName:     userName,
-		DisplayName:  userInfo.Name,
+		DisplayName:  clean.Name(userInfo.Name),
 		UserEmail:    authn.VerifiedEmail(userInfo.Email, bool(userInfo.EmailVerified)),
 		AuthProvider: authn.ProviderOIDC.String(),
 		AuthIssuer:   clean.Uri(issuer),
@@ -125,8 +126,27 @@ func OidcUser(userInfo *oidc.UserInfo, issuer, userName string) User {
 	}
 }
 
+// WhereAuthIssuer limits a query on accounts to those of the OIDC issuer or of no recorded issuer, comparing the
+// issuer exactly as OIDC requires; without an issuer, accounts of every issuer match.
+func WhereAuthIssuer(stmt *gorm.DB, issuer string) *gorm.DB {
+	if issuer == "" {
+		return stmt
+	}
+
+	return stmt.Where("(auth_issuer = '' OR auth_issuer = ?)", issuer)
+}
+
 // FindUser returns the matching user or nil if it was not found.
 func FindUser(find User) *User {
+	if m := findUserRow(find); m != nil {
+		return m.LoadRelated()
+	}
+
+	return nil
+}
+
+// findUserRow finds a user like FindUser, without loading its details, settings and shares.
+func findUserRow(find User) *User {
 	m := &User{}
 
 	// Build query.
@@ -138,11 +158,7 @@ func FindUser(find User) *User {
 	} else if find.HasUID() {
 		stmt = stmt.Where("user_uid = ?", find.UserUID)
 	} else if authn.ProviderOIDC.Equal(find.AuthProvider) && find.AuthID != "" {
-		if find.AuthIssuer == "" {
-			stmt = stmt.Where("auth_provider = ? AND auth_id = ?", find.AuthProvider, find.AuthID)
-		} else {
-			stmt = stmt.Where("auth_provider = ? AND (auth_issuer = '' OR auth_issuer = ?) AND auth_id = ?", find.AuthProvider, find.AuthIssuer, find.AuthID)
-		}
+		stmt = WhereAuthIssuer(stmt.Where("auth_provider = ? AND auth_id = ?", find.AuthProvider, find.AuthID), find.AuthIssuer)
 	} else if find.AuthProvider != "" && find.AuthID != "" && find.UserName != "" {
 		stmt = stmt.Where("auth_provider = ? AND auth_id = ? OR user_name = ?", find.AuthProvider, find.AuthID, find.UserName)
 	} else if find.UserName != "" {
@@ -158,8 +174,7 @@ func FindUser(find User) *User {
 		return nil
 	}
 
-	// Fetch related records.
-	return m.LoadRelated()
+	return m
 }
 
 // FirstOrCreateUser returns an existing record, inserts a new record, or returns nil in case of an error.
@@ -478,6 +493,7 @@ func (m *User) Save() (err error) {
 
 	if err == nil {
 		m.SaveRelated()
+		m.deleteDisabledPasscode()
 		FlushUserSessionCache(m.UserUID)
 	}
 
@@ -667,6 +683,12 @@ func (m *User) DenyClientAccess() bool {
 	return m.IsDisabled() || m.IsUnknown() || !m.IsRegistered() || m.HasProvider(authn.ProviderNone)
 }
 
+// DenyLoginSession checks if a login session of the account must be refused: outside public mode, a registered
+// account must be able to sign in.
+func (m *User) DenyLoginSession(public bool) bool {
+	return !public && m.IsRegistered() && m.DenyLogIn()
+}
+
 // CanUseWebDAV checks whether the user is allowed to use WebDAV to synchronize files.
 func (m *User) CanUseWebDAV() bool {
 	if m == nil {
@@ -726,7 +748,7 @@ func (m *User) ValidHandle() bool {
 // RequiresBasePath reports whether the user may only access files in their own base path, so that
 // access requires one.
 func (m *User) RequiresBasePath() bool {
-	return m.HasRole(acl.RoleContributor)
+	return m.AclRole().RequiresBasePath()
 }
 
 // GetBasePath returns the user's relative base path. A default resolved from a username without a
@@ -827,10 +849,15 @@ func (m *User) SetProvider(t authn.ProviderType) *User {
 		return m
 	}
 
+	returns := !m.Provider().SupportsPasscodeAuthentication() && t.SupportsPasscodeAuthentication()
+
 	m.AuthProvider = t.String()
 
 	if !m.Provider().SupportsPasscodeAuthentication() && m.Method().Is(authn.Method2FA) {
 		m.AuthMethod = ""
+	} else if returns && m.Method() == authn.MethodUndefined && m.hasActivatedPasscode() {
+		// An account that returns to a provider with passcodes keeps the 2FA that a provider change cleared.
+		m.AuthMethod = authn.Method2FA.String()
 	}
 
 	return m
@@ -854,9 +881,59 @@ func (m *User) SetMethod(method authn.MethodType) *User {
 		return m
 	}
 
+	// Disabling 2FA deletes the passcode once the account is saved, so a provider change cannot enable it again.
+	if method.Is(authn.Method2FA) {
+		m.dropPasscode = false
+	} else if m.Method().Is(authn.Method2FA) {
+		m.dropPasscode = true
+	}
+
 	m.AuthMethod = method.String()
 
 	return m
+}
+
+// setProviderAndMethod sets the provider and method of the form, so that disabling 2FA in the same form deletes the
+// passcode also when the provider change clears the method first.
+func (m *User) setProviderAndMethod(frm form.User) {
+	twoFactor := m.Method().Is(authn.Method2FA)
+
+	m.SetProvider(frm.Provider())
+	m.SetMethod(frm.Method())
+
+	if method := frm.Method(); twoFactor && method != authn.MethodUndefined && !method.Is(authn.Method2FA) {
+		m.dropPasscode = true
+	}
+}
+
+// hasActivatedPasscode reports whether the account has an activated passcode.
+func (m *User) hasActivatedPasscode() bool {
+	if m == nil || !m.HasUID() {
+		return false
+	}
+
+	passcode := m.Passcode(authn.KeyTOTP)
+
+	return passcode != nil && passcode.ActivatedAt != nil
+}
+
+// deleteDisabledPasscode deletes the TOTP passcode of a saved account whose 2FA has been disabled.
+func (m *User) deleteDisabledPasscode() {
+	if m == nil || !m.dropPasscode {
+		return
+	}
+
+	m.dropPasscode = false
+
+	if m.Method().Is(authn.Method2FA) {
+		return
+	}
+
+	if res := UnscopedDb().Delete(&Passcode{}, "uid = ? AND key_type = ?", m.UserUID, authn.KeyTOTP.String()); res.Error != nil {
+		event.AuditErr([]string{"user %s", "passcode", "delete", status.Error(res.Error)}, m.RefID)
+	} else if res.RowsAffected > 0 {
+		event.AuditInfo([]string{"user %s", "passcode", status.Deleted}, m.RefID)
+	}
 }
 
 // SetAuthID sets a custom authentication identifier and detaches it from other accounts.
@@ -889,11 +966,7 @@ func FindAuthIDHolders(provider, authId, issuer, uid string) (holders Users, err
 		return holders, nil
 	}
 
-	stmt := UnscopedDb().Where("user_uid <> ? AND auth_provider = ? AND auth_id = ?", uid, provider, authId)
-
-	if issuer != "" {
-		stmt = stmt.Where("(auth_issuer = '' OR auth_issuer = ?)", issuer)
-	}
+	stmt := WhereAuthIssuer(UnscopedDb().Where("user_uid <> ? AND auth_provider = ? AND auth_id = ?", uid, provider, authId), issuer)
 
 	err = stmt.Find(&holders).Error
 
@@ -1521,7 +1594,7 @@ func (m *User) ActivatePasscode() (passcode *Passcode, err error) {
 		// Enable 2FA after passcode has been activated.
 		err = m.SetMethod(authn.Method2FA).Save()
 		FlushSessionCache()
-	} else if err != nil {
+	} else {
 		log.Debugf("passcode: %s", clean.Error(err))
 	}
 
@@ -1570,8 +1643,8 @@ func (m *User) Validate() (err error) {
 		return UserValidationError{Err: fmt.Errorf("username %s is not supported", clean.LogQuote(m.UserName))}
 	}
 
-	// Check user role.
-	if acl.UserRoles[m.UserRole] == "" {
+	// Check user role. An existing account may have role none, which disables it.
+	if role, ok := acl.UserRoles[m.UserRole]; !ok || role == acl.RoleNone && m.ID <= 0 {
 		return UserValidationError{Err: fmt.Errorf("unsupported user role")}
 	}
 
@@ -1689,8 +1762,7 @@ func (m *User) storedEmail() string {
 // accounts once the account is saved.
 func (m *User) SetFormValues(frm form.User) *User {
 	m.UserName = frm.Username()
-	m.SetProvider(frm.Provider())
-	m.SetMethod(frm.Method())
+	m.setProviderAndMethod(frm)
 	m.setAuthID(frm.AuthID, frm.AuthIssuer)
 	m.UserEmail = frm.Email()
 	m.DisplayName = frm.DisplayName
@@ -1981,10 +2053,10 @@ func (m *User) SaveForm(frm form.User, u *User, byAdmin, bySuperAdmin bool) erro
 			}
 
 			if !u.Equal(m) || frm.Provider() != authn.ProviderNone {
-				m.SetProvider(frm.Provider())
+				m.setProviderAndMethod(frm)
+			} else {
+				m.SetMethod(frm.Method())
 			}
-
-			m.SetMethod(frm.Method())
 			detachAuthID = m.setAuthID(frm.AuthID, frm.AuthIssuer)
 		}
 
@@ -2006,6 +2078,8 @@ func (m *User) SaveForm(frm form.User, u *User, byAdmin, bySuperAdmin bool) erro
 	if err := UnscopedDb().Save(m).Error; err != nil {
 		return err
 	}
+
+	m.deleteDisabledPasscode()
 
 	// Other accounts are detached only once this one holds the auth id.
 	if detachAuthID {

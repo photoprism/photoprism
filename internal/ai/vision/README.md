@@ -1,6 +1,6 @@
 ## PhotoPrism — Vision Package
 
-**Last Updated:** November 30, 2026
+**Last Updated:** December 6, 2026
 
 ### Overview
 
@@ -296,7 +296,7 @@ The indexer, metadata worker, and vision worker apply label-derived NSFW flags o
 
 ### Model Unload on Idle
 
-PhotoPrism currently keeps local ONNX and TensorFlow models resident for the lifetime of the process to avoid repeated load costs. A future “model unload on idle” mode would track last-use timestamps and close the session after a configurable idle period. The trade-off is higher latency and CPU overhead on the next request, so it is not enabled today.
+PhotoPrism keeps local ONNX and TensorFlow models resident for the lifetime of the process, and a config reload keeps an unchanged model loaded unless `vision.yml` lists the models, to avoid repeated load costs. Closing a model is final, so a future “model unload on idle” mode would release the idle model and load a new instance on the next request. The trade-off is higher latency and CPU overhead on that request, so it is not enabled today.
 
 ### Troubleshooting
 

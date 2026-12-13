@@ -7,10 +7,15 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/sirupsen/logrus"
+	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/ai/onnx"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -398,5 +403,70 @@ func TestONNXEmbedder_Close(t *testing.T) {
 		embedder := newTestONNXEmbedder(t, ModelSFace)
 		require.NoError(t, embedder.Close())
 		assert.True(t, embedder.Run(image.NewRGBA(image.Rect(0, 0, 112, 112))).Empty())
+	})
+	t.Run("RunsAfterCloseWarnOnce", func(t *testing.T) {
+		hook := closedEmbedderLogHook(t)
+		embedder := newTestONNXEmbedder(t, ModelSFace)
+		assert.Equal(t, closedWarnInterval, embedder.(*onnxEmbedder).closedWarn.Interval)
+		require.NoError(t, embedder.Close())
+
+		for i := 0; i < 5; i++ {
+			assert.True(t, embedder.Run(image.NewRGBA(image.Rect(0, 0, 112, 112))).Empty())
+		}
+
+		assert.Equal(t, map[logrus.Level]int{logrus.WarnLevel: 1, logrus.DebugLevel: 4}, closedEmbedderLogLevels(hook))
+	})
+}
+
+// closedEmbedderLogHook captures log entries at debug level for the duration of a test.
+func closedEmbedderLogHook(t *testing.T) *test.Hook {
+	t.Helper()
+	logger, ok := log.(*logrus.Logger)
+	require.True(t, ok)
+
+	prevLevel := logger.GetLevel()
+	logger.SetLevel(logrus.DebugLevel)
+	hook := test.NewLocal(logger)
+
+	t.Cleanup(func() {
+		logger.SetLevel(prevLevel)
+		hook.Reset()
+	})
+
+	return hook
+}
+
+// closedEmbedderLogLevels counts the closed-embedder log entries per level.
+func closedEmbedderLogLevels(hook *test.Hook) map[logrus.Level]int {
+	levels := make(map[logrus.Level]int)
+
+	for _, entry := range hook.AllEntries() {
+		if strings.Contains(entry.Message, "was closed while generating embeddings") {
+			levels[entry.Level]++
+		}
+	}
+
+	return levels
+}
+
+func TestONNXEmbedder_warnClosed(t *testing.T) {
+	t.Run("OncePerInterval", func(t *testing.T) {
+		hook := closedEmbedderLogHook(t)
+		e := &onnxEmbedder{model: FindEmbeddingModel(ModelSFace), closedWarn: rate.Sometimes{Interval: closedWarnInterval}}
+
+		e.warnClosed()
+		e.warnClosed()
+		assert.Equal(t, map[logrus.Level]int{logrus.WarnLevel: 1, logrus.DebugLevel: 1}, closedEmbedderLogLevels(hook))
+
+		// Once the interval has passed, the next call warns again.
+		e.closedWarn.Interval = time.Nanosecond
+		e.warnClosed()
+		assert.Equal(t, map[logrus.Level]int{logrus.WarnLevel: 2, logrus.DebugLevel: 1}, closedEmbedderLogLevels(hook))
+	})
+	t.Run("PerEmbedder", func(t *testing.T) {
+		hook := closedEmbedderLogHook(t)
+		(&onnxEmbedder{model: FindEmbeddingModel(ModelSFace), closedWarn: rate.Sometimes{Interval: closedWarnInterval}}).warnClosed()
+		(&onnxEmbedder{model: FindEmbeddingModel(ModelSFace), closedWarn: rate.Sometimes{Interval: closedWarnInterval}}).warnClosed()
+		assert.Equal(t, map[logrus.Level]int{logrus.WarnLevel: 2}, closedEmbedderLogLevels(hook))
 	})
 }

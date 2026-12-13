@@ -313,6 +313,14 @@ func (e *identityChangingEmbedder) Run(img image.Image) face.Embeddings {
 // refused, rolled back or stopped before hiding the replacements, and that the run completing the
 // migration applies them, while a cluster a person un-hid between the runs stays visible.
 func TestFaces_migrateHiddenClusters(t *testing.T) {
+	// skipShort skips a subtest in short mode, since each migrates a test library; Interrupted and
+	// CommittedUntilRestored keep the carry-over and the commit of the record covered there.
+	skipShort := func(t *testing.T) {
+		if testing.Short() {
+			t.Skip("skipping test in short mode: migrates a test library")
+		}
+	}
+
 	// hiddenLibrary is the library of TestFaces_migrate with three markers in a hidden cluster. With
 	// checkpointed > 0, a first run records them, re-embeds that many markers and is interrupted.
 	hiddenLibrary := func(t *testing.T, name string, checkpointed int) (w *Faces, hiddenID string, uids []string) {
@@ -380,6 +388,8 @@ func TestFaces_migrateHiddenClusters(t *testing.T) {
 		completes(t, w, hidden)
 	})
 	t.Run("Refused", func(t *testing.T) {
+		skipShort(t)
+
 		// A face found and not embedded is a fault of the run, which refuses the finalize.
 		w, _, hidden := hiddenLibrary(t, "migratehiddenrefused", 12)
 
@@ -392,6 +402,8 @@ func TestFaces_migrateHiddenClusters(t *testing.T) {
 		completes(t, w, hidden)
 	})
 	t.Run("RolledBack", func(t *testing.T) {
+		skipShort(t)
+
 		w, _, hidden := hiddenLibrary(t, "migratehiddenrolledback", 0)
 
 		var file entity.File
@@ -408,6 +420,8 @@ func TestFaces_migrateHiddenClusters(t *testing.T) {
 		completes(t, w, hidden)
 	})
 	t.Run("StoppedBeforeRestoring", func(t *testing.T) {
+		skipShort(t)
+
 		w, _, hidden := hiddenLibrary(t, "migratehiddenstopped", 12)
 
 		restore := migrationRestoreHiddenFaces
@@ -423,6 +437,8 @@ func TestFaces_migrateHiddenClusters(t *testing.T) {
 		completes(t, w, hidden)
 	})
 	t.Run("UnhiddenBetweenRuns", func(t *testing.T) {
+		skipShort(t)
+
 		// The interrupted run detached the markers; the person then un-hides the cluster, which still exists.
 		w, hiddenID, _ := hiddenLibrary(t, "migratehiddenunhid", 5)
 		require.NoError(t, entity.UnscopedDb().Model(&entity.Face{}).Where("id = ?", hiddenID).
@@ -453,6 +469,8 @@ func TestFaces_migrateHiddenClusters(t *testing.T) {
 		assert.NoFileExists(t, w.conf.FacesHiddenFile())
 	})
 	t.Run("NothingHidden", func(t *testing.T) {
+		skipShort(t)
+
 		c := newMigrateTestConfig(t, "migratehiddennone")
 		addMigrateTestLibrary(t, c, 13, false)
 		completes(t, NewFaces(c), nil)

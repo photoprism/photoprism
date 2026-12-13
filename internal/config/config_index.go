@@ -1,7 +1,7 @@
 package config
 
 import (
-	"runtime"
+	"math"
 	"strconv"
 	"strings"
 	"sync"
@@ -10,7 +10,12 @@ import (
 	"github.com/dustin/go-humanize/english"
 
 	"github.com/photoprism/photoprism/pkg/dsn"
+	"github.com/photoprism/photoprism/pkg/env"
+	"github.com/photoprism/photoprism/pkg/fs"
 )
+
+// DecodeMemoryPercent is the share of the detected memory that a single decode may be estimated to need.
+const DecodeMemoryPercent = 50
 
 // indexWorkersLogOnce gates the per-process startup log emitted by IndexWorkers,
 // so the chosen worker count and reason appear once instead of on every call.
@@ -25,7 +30,7 @@ func (c *Config) IndexWorkers() int {
 		log.Debugf("config: %s (%s, %s, driver %s)",
 			english.Plural(num, "indexing worker", "indexing workers"),
 			reason,
-			english.Plural(runtime.NumCPU(), "cpu", "cpus"),
+			english.Plural(env.CPUs(), "cpu", "cpus"),
 			c.DatabaseDriver())
 	})
 	return num
@@ -39,19 +44,16 @@ func (c *Config) IndexWorkersReason() string {
 	return reason
 }
 
-// indexWorkers derives the indexing worker count from the configured option,
-// runtime.NumCPU(), and the database driver. Returns the count and a reason
-// tag (low-memory, sqlite-cap, configured, configured-clamped, auto, single-cpu)
-// so callers can surface the rationale without re-deriving it. Uses
-// runtime.NumCPU() (cgroup- and affinity-aware) rather than CPUID-based
-// physical-core probes, which are unreliable under virtualization.
+// indexWorkers derives the indexing worker count from the configured option, the usable CPUs, and the
+// database driver, and returns it with a reason tag for the report and log. env.CPUs() follows CPU
+// affinity and a CPU quota, unlike CPUID-based core probes, which are unreliable under virtualization.
 func (c *Config) indexWorkers() (n int, reason string) {
 	// Cap to one worker on systems below the recommended memory threshold.
 	if TotalMem < RecommendedMem {
 		return 1, "low-memory"
 	}
 
-	cpus := runtime.NumCPU()
+	cpus := env.CPUs()
 	configured := parseIndexWorkers(c.options.IndexWorkers)
 
 	// SQLite serializes writes, so we cap workers to avoid lock contention.
@@ -193,6 +195,17 @@ func DecodeLimitPixels(megapixels int) int {
 	}
 
 	return megapixels * 1000000 * DecodeHeadroom
+}
+
+// DecodeLimitBytes returns the memory budget of a single decode for the detected total memory in bytes,
+// or fs.DefaultDecodeBytes when it is unknown.
+func DecodeLimitBytes(total uint64) int64 {
+	if total == 0 {
+		return fs.DefaultDecodeBytes
+	}
+
+	// Computed like env.GoMemoryLimit, and clamped in case the share is ever raised above 50%.
+	return int64(min(total/100*DecodeMemoryPercent+total%100*DecodeMemoryPercent/100, math.MaxInt64))
 }
 
 // ResolutionLimit returns the maximum resolution of originals in megapixels (width x height).

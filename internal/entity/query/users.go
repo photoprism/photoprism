@@ -1,8 +1,6 @@
 package query
 
 import (
-	"strings"
-
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -49,12 +47,17 @@ func CountUsers(registered, active bool, includeRoles, excludeRoles []string) (c
 	return int(n)
 }
 
-// Users finds user accounts based on the specified parameters.
+// Users finds user accounts based on the specified parameters. A search whose removed NUL bytes and invalid
+// UTF-8 leave nothing usable matches nothing, and its length is bounded like other search terms.
 func Users(limit, offset int, sortOrder, search string, deleted bool) (result entity.Users, err error) {
 	result = entity.Users{}
 	stmt := UnscopedDb()
 
-	search = strings.TrimSpace(search)
+	var ok bool
+
+	if search, ok = clean.SearchFilterTerms(search); !ok {
+		return result, nil
+	}
 
 	// Filter user accounts to be returned.
 	switch id := txt.Int(search); {

@@ -40,6 +40,9 @@ const (
 	Default = English
 )
 
+// catalogDomain is the gotext domain, and so the base name of each catalog file.
+const catalogDomain = "default"
+
 var localeDir = "../../assets/locales"
 var locale = Default
 
@@ -48,16 +51,16 @@ func SetDir(dir string) {
 	localeDir = dir
 }
 
-// SetLocale sets the current locale to the first of ll_CC and ll that has a catalog directory, or else the default.
+// SetLocale sets the current locale to the first of ll_CC and ll that has a catalog, or else the default.
 // A language alias such as "ku" selects the catalog of the language it stands for.
 func SetLocale(loc string) {
 	locale = catalogLocale(clean.LocaleAlias(clean.Locale(loc, "")))
 
-	gotext.Configure(localeDir, string(locale), "default")
+	gotext.Configure(localeDir, string(locale), catalogDomain)
 }
 
-// catalogLocale returns the first of the normalized locale and its language subtag that has a catalog directory,
-// or Default otherwise. A matching directory that holds the catalog keeps gotext from retrying the first two letters.
+// catalogLocale returns the first of the normalized locale and its language subtag that has a catalog,
+// or Default otherwise. Passing gotext only names with a catalog keeps it from retrying the first two letters.
 func catalogLocale(loc string) Locale {
 	if loc == "" {
 		return Default
@@ -70,12 +73,26 @@ func catalogLocale(loc string) Locale {
 	}
 
 	for _, c := range candidates {
-		if info, err := os.Stat(filepath.Join(localeDir, c)); err == nil && info.IsDir() {
+		if hasCatalog(filepath.Join(localeDir, c)) {
 			return Locale(c)
 		}
 	}
 
 	return Default
+}
+
+// hasCatalog reports whether dir holds a catalog file in one of the places gotext loads it from,
+// so a directory left with only stray files, such as editor backups, does not count as a locale.
+func hasCatalog(dir string) bool {
+	for _, sub := range []string{"", "LC_MESSAGES"} {
+		for _, ext := range []string{".po", ".mo"} {
+			if info, err := os.Stat(filepath.Join(dir, sub, catalogDomain+ext)); err == nil && info.Mode().IsRegular() {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // Locale returns the string value of the locale.

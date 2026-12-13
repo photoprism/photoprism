@@ -46,6 +46,7 @@ const (
 	Fit5120  Name = "fit_5120"
 	Fit7680  Name = "fit_7680"
 	Fit15360 Name = "fit_15360"
+	Cover    Name = "cover"
 )
 
 // Names lists thumbnail sizes generated during indexing.

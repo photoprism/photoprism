@@ -65,19 +65,11 @@ func FileHashMap() (result HashMap, err error) {
 
 // ThumbHashMap returns a map of all known thumb file hashes.
 func ThumbHashMap() (result HashMap, err error) {
-	tables := []string{
-		entity.Album{}.TableName(),
-		entity.Label{}.TableName(),
-		entity.Marker{}.TableName(),
-		entity.Subject{}.TableName(),
-		entity.User{}.TableName(),
-	}
-
 	result = make(HashMap)
 
-	for i := range tables {
+	for _, src := range ThumbSources {
 		if rows, err := UnscopedDb().
-			Table(tables[i]).
+			Table(src.TableName()).
 			Where("thumb IS NOT NULL AND thumb <> ''").
 			Select("thumb").Rows(); err != nil {
 			return result, err

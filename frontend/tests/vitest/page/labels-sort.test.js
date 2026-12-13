@@ -37,14 +37,14 @@ describe("page/labels.vue sort", () => {
   });
 
   it("takes order and direction from the URL", () => {
-    expect(PPageLabels.data.call(newStub({ order: "slug", reverse: "true" })).filter).toEqual({ q: "", order: "slug", all: "", reverse: true });
+    expect(PPageLabels.data.call(newStub({ order: "slug", reverse: "true" })).filter).toEqual({ q: "", order: "slug-desc", all: "" });
   });
   it("lists by relevance without a URL or stored order", () => {
-    expect(PPageLabels.data.call(newStub({})).filter).toEqual({ q: "", order: "relevance", all: "", reverse: false });
+    expect(PPageLabels.data.call(newStub({})).filter).toEqual({ q: "", order: "relevance", all: "" });
   });
   it("reads a stored labels order", () => {
     appStorage.setItem("labels.order", "count");
-    expect(PPageLabels.data.call(newStub({})).filter).toEqual({ q: "", order: "count", all: "", reverse: false });
+    expect(PPageLabels.data.call(newStub({})).filter).toEqual({ q: "", order: "count", all: "" });
   });
   it("stores only orders of the sort menu", () => {
     expect(PPageLabels.data.call(newStub({ order: "x" })).filter.order).toBe("relevance");
@@ -58,28 +58,28 @@ describe("page/labels.vue sort", () => {
   });
   it("updates the search and sort when the route changes", () => {
     const stub = newStub({ q: "cat", all: "true", order: "count", reverse: "true" });
-    stub.filter = { q: "", order: "relevance", all: "", reverse: false };
+    stub.filter = { q: "", order: "relevance-desc", all: "" };
 
     PPageLabels.watch.$route.call(stub);
 
-    expect(stub.filter).toEqual({ q: "cat", order: "count", all: "true", reverse: true });
+    expect(stub.filter).toEqual({ q: "cat", order: "count-asc", all: "true" });
     expect(stub.search).toHaveBeenCalledTimes(1);
   });
-  it("keeps the direction in the URL only when reversed", () => {
+  it("keeps the direction in the order of the URL", () => {
     const replace = vi.fn();
     const page = {
       loading: false,
       settings: { view: "" },
-      filter: { q: "", order: "slug", all: "", reverse: false },
+      filter: { q: "", order: "slug-asc", all: "" },
       $route: { query: {} },
       $router: { replace },
       updateFilter: PPageLabels.methods.updateFilter,
     };
 
-    PPageLabels.methods.updateQuery.call(page, { order: "count", reverse: true });
-    expect(replace).toHaveBeenLastCalledWith({ query: { order: "count", reverse: true } });
+    PPageLabels.methods.updateQuery.call(page, { order: "count-asc" });
+    expect(replace).toHaveBeenLastCalledWith({ query: { order: "count-asc" } });
 
-    PPageLabels.methods.updateQuery.call(page, { order: "slug", reverse: false });
+    PPageLabels.methods.updateQuery.call(page, { order: "slug" });
     expect(replace).toHaveBeenLastCalledWith({ query: { order: "slug" } });
   });
   it("loads more results with the same sort", () => {
@@ -93,23 +93,23 @@ describe("page/labels.vue sort", () => {
       results: [],
       restoring: false,
       restorePending: 0,
-      lastFilter: { q: "", order: "count", all: "", reverse: false },
+      lastFilter: { q: "", order: "count", all: "" },
       searchCount: () => 60,
     };
 
     PPageLabels.methods.loadMore.call(page, true);
     expect(search).toHaveBeenLastCalledWith({ count: 60, offset: 60, q: "", order: "count", all: "" });
 
-    page.lastFilter.reverse = true;
+    page.lastFilter.order = "count-asc";
     page.loading = false;
     PPageLabels.methods.loadMore.call(page, true);
-    expect(search.mock.lastCall[0]).toMatchObject({ order: "count", reverse: true });
+    expect(search).toHaveBeenLastCalledWith({ count: 60, offset: 60, q: "", order: "count-asc", all: "" });
   });
-  it("sends reverse with the search only when set", () => {
+  it("sends the direction with the order and never a reverse flag", () => {
     const params = (filter) => PPageLabels.methods.searchParams.call({ offset: 0, searchCount: () => 60, filter });
 
-    expect(params({ q: "", order: "slug", all: "", reverse: true })).toEqual({ count: 60, offset: 0, q: "", order: "slug", all: "", reverse: true });
-    expect(params({ q: "", order: "slug", all: "", reverse: false })).toEqual({ count: 60, offset: 0, q: "", order: "slug", all: "" });
+    expect(params({ q: "", order: "slug-desc", all: "", reverse: true })).toEqual({ count: 60, offset: 0, q: "", order: "slug-desc", all: "" });
+    expect(params({ q: "", order: "slug", all: "" })).toEqual({ count: 60, offset: 0, q: "", order: "slug", all: "" });
   });
   it("has no sort entries in the action menu", () => {
     const stub = { ...newStub({}), filter: { all: "" }, canUpload: true, $vuetify: { display: { mdAndUp: true } }, $gettext: (s) => s };

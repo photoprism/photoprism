@@ -46,6 +46,8 @@ func (c *Config) Report() (rows [][]string, cols []string) {
 		{"session-maxage", fmt.Sprintf("%d", c.SessionMaxAge())},
 		{"session-timeout", fmt.Sprintf("%d", c.SessionTimeout())},
 		{"session-cache", fmt.Sprintf("%d", c.SessionCache())},
+		{"session-cookie", fmt.Sprintf("%t", c.SessionCookie())},
+		{"preview-access", c.PreviewAccess()},
 		{"download-token", c.DownloadToken()},
 		{"download-token-maxage", fmt.Sprintf("%d", int64(c.DownloadTokenMaxAge().Seconds()))},
 		{"preview-token", c.PreviewToken()},
@@ -93,6 +95,7 @@ func (c *Config) Report() (rows [][]string, cols []string) {
 		{"upload-archives", fmt.Sprintf("%t", c.UploadArchives())},
 		{"upload-limit", fmt.Sprintf("%d", c.UploadLimit())},
 		{"upload-maxage", fmt.Sprintf("%d", c.UploadMaxAge())},
+		{"upload-workers", fmt.Sprintf("%d", c.UploadWorkers())},
 		{"cache-path", c.CachePath()},
 		{"cmd-cache-path", c.CmdCachePath()},
 		{"media-cache-path", c.MediaCachePath()},
@@ -206,6 +209,7 @@ func (c *Config) Report() (rows [][]string, cols []string) {
 		{"cdn-video", fmt.Sprintf("%t", c.CdnVideo())},
 		{"cors-origin", c.CORSOrigin()},
 		{"cors-headers", c.CORSHeaders()},
+		{"cors-expose", c.CORSExpose()},
 		{"cors-methods", c.CORSMethods()},
 
 		// URIs.

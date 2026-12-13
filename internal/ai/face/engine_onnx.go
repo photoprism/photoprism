@@ -8,7 +8,6 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"runtime"
 	"sort"
 	"sync"
 
@@ -17,6 +16,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/ai/onnx"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/env"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -90,7 +90,9 @@ type onnxEngine struct {
 	scoreThreshold float32
 	nmsThreshold   float32
 	provider       onnx.Provider
-	sessionMu      sync.Mutex
+	sessionMu      sync.RWMutex
+	runLimit       onnx.RunLimit
+	cpuFallback    *onnx.CPUFallback
 	centerMu       sync.Mutex
 	centerCache    map[anchorCacheKey][]float32
 }
@@ -150,14 +152,16 @@ func NewONNXEngine(opts ONNXOptions) (DetectionEngine, error) {
 
 	threads := opts.Threads
 	if threads == 0 {
-		threads = max(runtime.NumCPU()/2, 1)
+		threads = max(env.CPUs()/2, 1)
 	}
 
-	sessionConf, err := onnx.NewSessionConfig(onnx.SessionSettings{
+	settings := onnx.SessionSettings{
 		Provider:       opts.Provider,
 		IntraOpThreads: threads,
 		InterOpThreads: InterOpThreads,
-	})
+	}
+
+	sessionConf, err := onnx.NewSessionConfig(settings)
 	if err != nil {
 		return nil, fmt.Errorf("faces: %w", err)
 	}
@@ -234,6 +238,11 @@ func NewONNXEngine(opts ONNXOptions) (DetectionEngine, error) {
 		centerCache:    make(map[anchorCacheKey][]float32),
 	}
 
+	// The detector accepts another export at load, so its fallback does not verify the checksum either.
+	if sessionConf.Provider != onnx.ProviderCPU {
+		engine.cpuFallback = onnx.NewCPUFallback(opts.ModelPath, nil, []string{inputName}, outputNames, settings)
+	}
+
 	return engine, nil
 }
 
@@ -300,6 +309,9 @@ func (o *onnxEngine) Close() error {
 		return nil
 	}
 
+	o.cpuFallback.Destroy()
+	o.cpuFallback = nil
+
 	err := o.session.Destroy()
 	o.session = nil
 
@@ -338,17 +350,27 @@ func (o *onnxEngine) Detect(fileName string, minSize int) (Faces, error) {
 	inputs := []onnxruntime.Value{tensor}
 	outputs := make([]onnxruntime.Value, len(o.outputNames))
 
-	// Reconfiguring the detector closes this session while indexing workers may still
-	// hold it, so the nil check has to happen under the lock that Close takes.
-	o.sessionMu.Lock()
+	// Detections share the read lock and run concurrently, a few at a time on a GPU, while Close
+	// takes the write lock, so a session is never destroyed during a run and the nil check
+	// reports a closed one. A GPU run that fails runs again on the CPU fallback.
+	var closed bool
 
-	if o.session == nil {
-		o.sessionMu.Unlock()
+	closed, err = func() (bool, error) {
+		o.sessionMu.RLock()
+		defer o.sessionMu.RUnlock()
+
+		if o.session == nil {
+			return true, nil
+		}
+
+		release := o.runLimit.Acquire(o.provider)
+		defer release()
+		return false, o.cpuFallback.Run(o.session, inputs, outputs)
+	}()
+
+	if closed {
 		return Faces{}, fmt.Errorf("faces: detector was closed while detecting")
 	}
-
-	err = o.session.Run(inputs, outputs)
-	o.sessionMu.Unlock()
 
 	if err != nil {
 		return Faces{}, fmt.Errorf("faces: run session: %w", err)

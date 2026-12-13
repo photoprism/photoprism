@@ -6,4 +6,8 @@ const (
 	Session  = "session"
 	Sessions = "sessions"
 	Users    = "users"
+
+	// AppPassword and ClientCredentials name sign-in methods in log lines.
+	AppPassword       = "app password"
+	ClientCredentials = "client credentials"
 )

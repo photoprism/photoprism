@@ -83,7 +83,7 @@ func TestOIDC(t *testing.T) {
 		calls := 0
 		expected := &oidc.Client{}
 
-		newOIDCClient = func(_ *url.URL, _ string, _ string, _ string, _ string, _ string, _ bool) (*oidc.Client, error) {
+		newOIDCClient = func(_ *url.URL, _ string, _ string, _ string, _ string, _ string, _ bool, _ bool) (*oidc.Client, error) {
 			calls++
 			return expected, nil
 		}
@@ -101,7 +101,7 @@ func TestOIDC(t *testing.T) {
 		calls := 0
 		expected := &oidc.Client{}
 
-		newOIDCClient = func(_ *url.URL, _ string, _ string, _ string, _ string, _ string, _ bool) (*oidc.Client, error) {
+		newOIDCClient = func(_ *url.URL, _ string, _ string, _ string, _ string, _ string, _ bool, _ bool) (*oidc.Client, error) {
 			calls++
 			if calls == 1 {
 				return nil, errors.New("service discovery failed")
@@ -118,5 +118,29 @@ func TestOIDC(t *testing.T) {
 		assert.Equal(t, 2, calls)
 		assert.Same(t, expected, OIDC())
 		assert.Equal(t, 2, calls)
+	})
+	t.Run("PortalIssuer", func(t *testing.T) {
+		for _, nodeClient := range []bool{true, false} {
+			tempConf := config.NewMinimalTestConfig(t.TempDir())
+			tempConf.Options().ClusterOIDC = true
+			tempConf.Options().NodeClientID = "cs5gfen1bgxz7s9i"
+			tempConf.Options().OIDCClient = "csg6yqvykh0780f9"
+
+			if nodeClient {
+				tempConf.Options().OIDCClient = "cs5gfen1bgxz7s9i"
+			}
+
+			SetConfig(tempConf)
+
+			gotPortal := !nodeClient
+
+			newOIDCClient = func(_ *url.URL, _ string, _ string, _ string, _ string, _ string, _ bool, portal bool) (*oidc.Client, error) {
+				gotPortal = portal
+				return &oidc.Client{}, nil
+			}
+
+			assert.NotNil(t, OIDC())
+			assert.Equal(t, nodeClient, gotPortal)
+		}
 	})
 }

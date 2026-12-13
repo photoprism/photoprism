@@ -59,17 +59,7 @@ func TestSyncPathPolicy(t *testing.T) {
 		entity.UnscopedDb().Unscoped().Delete(&a)
 	})
 
-	// Mark existing fixture files as already considered for this test-owned service.
-	var fixtures entity.Files
-
-	require.NoError(t, entity.Db().Find(&fixtures).Error)
-
-	for _, file := range fixtures {
-		record := entity.NewFileSync(a.ID, fmt.Sprintf("fixture/%d", file.ID))
-		record.FileID = file.ID
-		record.Status = entity.FileSyncIgnore
-		require.NoError(t, record.Create())
-	}
+	ignoreFixtureFiles(t, a.ID)
 
 	photo := entity.NewPhoto(false)
 
@@ -94,10 +84,16 @@ func TestSyncPathPolicy(t *testing.T) {
 	external := filepath.Join(t.TempDir(), "external.jpg")
 	require.NoError(t, os.WriteFile(external, []byte("linked-control"), fs.ModeFile))
 
+	files := make([]entity.File, 0, len(names))
+
 	for i, name := range names {
-		file := &entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileRoot: entity.RootOriginals, FileName: name, FileType: "jpg", MediaType: entity.MediaImage, FileHash: fmt.Sprintf("%040d", i+700)}
-		require.NoError(t, file.Create())
-		owned = append(owned, file)
+		files = append(files, entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileRoot: entity.RootOriginals, FileName: name, FileType: "jpg", MediaType: entity.MediaImage, FileHash: fmt.Sprintf("%040d", i+700)})
+	}
+
+	require.NoError(t, entity.UnscopedDb().CreateInBatches(&files, 250).Error)
+
+	for i, name := range names {
+		owned = append(owned, &files[i])
 		filename := filepath.Join(conf.OriginalsPath(), name)
 		require.NoError(t, fs.MkdirAll(filepath.Dir(filename)))
 		switch name {

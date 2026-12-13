@@ -602,6 +602,10 @@ func TestMigrationFailureCause(t *testing.T) {
 }
 
 func TestFaces_migrate(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode: migrates a test library in each subtest")
+	}
+
 	t.Run("ResumeFinalizesWithinTheBound", func(t *testing.T) {
 		c := newMigrateTestConfig(t, "migrateresume")
 		w := NewFaces(c)

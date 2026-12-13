@@ -1,6 +1,6 @@
 ## PhotoPrism — Metadata Pipeline
 
-**Last Updated:** November 17, 2026
+**Last Updated:** December 13, 2026
 
 ### Overview
 
@@ -27,6 +27,7 @@ The `internal/meta` package extracts, normalizes, and reports metadata from imag
 
 - Capture time: Exif → XMP → JSON (ExifTool/GPhotos/motion) → filename → metadata modify time (`ModifiedAt`: Exif `DateTime`, ExifTool `ModifyDate`, via `Data.TakenOrModified`, source `modified`) → filesystem mtime. `TakenAt` holds capture times only. Each stage logs source and errors but continues when safe.
 - Brute-force Exif search is used when native parsers fail; errors are logged with context.
+- The JPEG Exif parser keeps only the segments before the first scan in memory and checks the rest of the file for an end-of-image marker without buffering it, so it accepts and refuses the same files as a full parse, except that it stops after 65,536 segments. The PNG, HEIC and TIFF parsers and the brute-force search read the whole file, up to `ExifMaxFileBytes`.
 - GPS parsing supports decimal, DMS (`51 deg 15' 17.47" N`), and the 2-component Adobe XMP form (`52,30.4567N`); regexes are kept simple and precompiled.
 
 ### JSON Sidecar Reader

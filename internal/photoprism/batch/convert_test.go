@@ -226,4 +226,28 @@ func TestConvertToPhotoForm(t *testing.T) {
 		assert.Equal(t, "", form.Details.License)
 		assert.Equal(t, entity.SrcBatch, form.Details.LicenseSrc)
 	})
+	t.Run("KeepUnchangedDetails", func(t *testing.T) {
+		stored := entity.Details{
+			Keywords: "beach, sea", KeywordsSrc: entity.SrcMeta,
+			Notes: "Notes", NotesSrc: entity.SrcManual,
+			Subject: "Subject", SubjectSrc: entity.SrcMeta,
+			Artist: "Artist", ArtistSrc: entity.SrcManual,
+			Copyright: "Copyright", CopyrightSrc: entity.SrcMeta,
+			License: "License", LicenseSrc: entity.SrcManual,
+		}
+		photo := &entity.Photo{ID: 42, Details: &stored}
+
+		v := &PhotosForm{}
+		v.DetailsSubject.Action = ActionUpdate
+		v.DetailsSubject.Value = "New Subject"
+
+		form, err := ConvertToPhotoForm(photo, v)
+		assert.NoError(t, err)
+
+		expected := stored.Form()
+		expected.Subject, expected.SubjectSrc, expected.PhotoID = "New Subject", entity.SrcBatch, photo.ID
+		assert.Equal(t, expected, form.Details)
+		assert.Equal(t, "beach, sea", form.Details.Keywords)
+		assert.Equal(t, entity.SrcManual, form.Details.NotesSrc)
+	})
 }

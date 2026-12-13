@@ -315,8 +315,7 @@ func TestFindVisibleMarkers(t *testing.T) {
 func TestMarkers_SubjectNamesOmitsWithheldPeople(t *testing.T) {
 	public := SubjectFixtures.Pointer("john-doe")
 
-	names := func(t *testing.T, withheld *Subject) []string {
-		t.Helper()
+	names := func(withheld *Subject) []string {
 		markers := Markers{
 			{MarkerType: MarkerFace, SubjUID: public.SubjUID, SubjSrc: SrcManual, MarkerName: public.SubjName},
 			{MarkerType: MarkerFace, SubjUID: withheld.SubjUID, SubjSrc: SrcManual, MarkerName: withheld.SubjName},
@@ -327,11 +326,11 @@ func TestMarkers_SubjectNamesOmitsWithheldPeople(t *testing.T) {
 
 	t.Run("Private", func(t *testing.T) {
 		withheld := createWithheldSubject(t, "Private Nadia", false)
-		assert.Equal(t, []string{public.SubjName}, names(t, withheld))
+		assert.Equal(t, []string{public.SubjName}, names(withheld))
 	})
 	t.Run("Hidden", func(t *testing.T) {
 		withheld := createWithheldSubject(t, "Hidden Nadia", true)
-		assert.Equal(t, []string{public.SubjName}, names(t, withheld))
+		assert.Equal(t, []string{public.SubjName}, names(withheld))
 	})
 	t.Run("Visible", func(t *testing.T) {
 		other := SubjectFixtures.Pointer("joe-biden")

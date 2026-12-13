@@ -8,7 +8,6 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"runtime"
 	"runtime/debug"
 	"sync"
 
@@ -17,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/ai/onnx"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/env"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/scheme"
 	"github.com/photoprism/photoprism/pkg/media"
@@ -36,7 +36,12 @@ type Model struct {
 	disabled          bool
 	mean              [onnx.Channels]float32
 	scales            [onnx.Channels]float32
-	mutex             sync.Mutex
+	closed            bool
+	mutex             sync.RWMutex
+	// sessionProvider is the provider the session was loaded with, which differs from provider after a fall back.
+	sessionProvider onnx.Provider
+	runLimit        onnx.RunLimit
+	cpuFallback     *onnx.CPUFallback
 }
 
 // Settings contains the artifact, preprocessing, and output semantics for a detector.
@@ -105,9 +110,13 @@ func (m *Model) Close() error {
 	}
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
+	// A closed model does not load again, so later runs report the close.
+	m.closed = true
 	if m.session == nil {
 		return nil
 	}
+	m.cpuFallback.Destroy()
+	m.cpuFallback = nil
 	err := m.session.Destroy()
 	m.session = nil
 	return err
@@ -181,8 +190,8 @@ func (m *Model) ModelLoaded() bool {
 	if m == nil {
 		return false
 	}
-	m.mutex.Lock()
-	defer m.mutex.Unlock()
+	m.mutex.RLock()
+	defer m.mutex.RUnlock()
 	return m.session != nil
 }
 
@@ -209,13 +218,22 @@ func (m *Model) infer(data []byte) (float32, error) {
 		}
 	}()
 	outputs := []onnxruntime.Value{nil}
-	m.mutex.Lock()
-	if m.session == nil {
-		m.mutex.Unlock()
+	// Runs share the read lock and run concurrently, a few at a time on a GPU, while Close and
+	// loading take the write lock. A GPU run that fails runs again on the CPU fallback.
+	var closed bool
+	closed, err = func() (bool, error) {
+		m.mutex.RLock()
+		defer m.mutex.RUnlock()
+		if m.session == nil {
+			return true, nil
+		}
+		release := m.runLimit.Acquire(m.sessionProvider)
+		defer release()
+		return false, m.cpuFallback.Run(m.session, []onnxruntime.Value{inputTensor}, outputs)
+	}()
+	if closed {
 		return 0, fmt.Errorf("nsfw: model was closed while running")
 	}
-	err = m.session.Run([]onnxruntime.Value{inputTensor}, outputs)
-	m.mutex.Unlock()
 	defer func() {
 		if outputs[0] != nil {
 			if destroyErr := outputs[0].Destroy(); destroyErr != nil {
@@ -285,11 +303,22 @@ func (m *Model) reduceOutput(values []float32) (float32, error) {
 	return score, nil
 }
 
-// loadModel initializes and validates the ONNX graph exactly once.
+// loadModel initializes and validates the ONNX graph once, and refuses after Close.
 func (m *Model) loadModel() error {
+	// A loaded model is checked under the read lock, so runs in progress do not block the next one.
+	m.mutex.RLock()
+	loaded, closed := m.session != nil || m.disabled, m.closed
+	m.mutex.RUnlock()
+	if closed {
+		return fmt.Errorf("nsfw: model is closed")
+	} else if loaded {
+		return nil
+	}
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
-	if m.session != nil || m.disabled {
+	if m.closed {
+		return fmt.Errorf("nsfw: model is closed")
+	} else if m.session != nil || m.disabled {
 		return nil
 	}
 	if m.modelPath == "" {
@@ -304,11 +333,12 @@ func (m *Model) loadModel() error {
 	if err := onnx.EnsureRuntime(""); err != nil {
 		return fmt.Errorf("nsfw: %w", err)
 	}
-	sessionConfig, err := onnx.NewSessionConfig(onnx.SessionSettings{
+	settings := onnx.SessionSettings{
 		Provider:       m.provider,
-		IntraOpThreads: max(runtime.NumCPU()/2, 1),
+		IntraOpThreads: max(env.CPUs()/2, 1),
 		InterOpThreads: 1,
-	})
+	}
+	sessionConfig, err := onnx.NewSessionConfig(settings)
 	if err != nil {
 		return fmt.Errorf("nsfw: %w", err)
 	}
@@ -353,6 +383,10 @@ func (m *Model) loadModel() error {
 	m.mean = m.meta.Input.Normalization.Mean
 	m.scales = m.meta.Input.Normalization.Scales()
 	m.session = session
+	m.sessionProvider = sessionConfig.Provider
+	if sessionConfig.Provider != onnx.ProviderCPU {
+		m.cpuFallback = onnx.NewCPUFallback(m.modelPath, m.meta, []string{m.meta.Input.Name}, []string{m.meta.Output.Name}, settings)
+	}
 	log.Infof("nsfw: loading %s on the %s with ONNX Runtime", clean.Log(string(m.name)), sessionConfig.Provider)
 	return nil
 }

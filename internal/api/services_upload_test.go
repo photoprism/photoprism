@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 
+	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -22,6 +23,14 @@ import (
 )
 
 func TestUploadToService(t *testing.T) {
+	t.Run("ShareDisabled", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		UploadToService(router)
+		setFeatures(t, func(f *customize.FeatureSettings) { f.Share = false })
+		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/services/1000000/upload", `{"folder": "/Photos"}`)
+		assert.Equal(t, i18n.Msg(i18n.ErrFeatureDisabled), gjson.Get(r.Body.String(), "error").String())
+		assert.Equal(t, http.StatusForbidden, r.Code)
+	})
 	t.Run("InvalidRequest", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		UploadToService(router)

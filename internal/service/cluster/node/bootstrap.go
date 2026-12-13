@@ -251,20 +251,10 @@ func resolveNodeOIDCClient(c *config.Config) {
 	log.Infof("cluster: OIDC login configured via the Portal using node client %s", clean.Log(id))
 }
 
-// newHTTPClient returns a short-lived HTTP client configured with the provided
-// timeout. It is intentionally lightweight to avoid leaking transports between
-// bootstrap attempts.
-func newHTTPClient(timeout time.Duration) *http.Client {
-	// TODO: Consider reusing a shared *http.Transport with sane defaults and enabling
-	// proxy support explicitly if required. For now, rely on net/http defaults and
-	// the HTTPS_PROXY set in config.Init().
-	return &http.Client{Timeout: timeout}
-}
-
 // registerWithPortal attempts to register the node with the Portal, retrying on
 // transient errors up to the configured limits. Successful registrations update
 // local configuration and prime JWKS credentials.
-func registerWithPortal(c *config.Config, portal *url.URL, token string) (*cluster.RegisterResponse, error) {
+func registerWithPortal(c *config.Config, portal *url.URL, joinToken string) (*cluster.RegisterResponse, error) {
 	maxAttempts := cluster.BootstrapRegisterMaxAttempts
 	delay := cluster.BootstrapRegisterRetryDelay
 	timeout := cluster.BootstrapRegisterTimeout
@@ -284,22 +274,36 @@ func registerWithPortal(c *config.Config, portal *url.URL, token string) (*clust
 		payload.RotateDatabase = true
 	}
 
-	authToken, err := registerAuthToken(c, portal, token)
-
-	if err != nil {
-		return nil, err
-	}
-
 	bodyBytes, _ := json.Marshal(payload)
+	authToken := ""
+
+	// The credentials are read once, so every attempt uses the same auth mode.
+	clientID, clientSecret := strings.TrimSpace(c.NodeClientID()), strings.TrimSpace(c.NodeClientSecret())
 
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
+		// The token request shares the attempt budget with the register request.
+		if authToken == "" {
+			token, retry, err := registerAuthToken(portal, clientID, clientSecret, joinToken)
+
+			switch {
+			case err == nil:
+				authToken = token
+			case retry && attempt < maxAttempts:
+				log.Debugf("cluster: join attempt %d/%d failed with %s", attempt, maxAttempts, clean.ErrorFull(err))
+				time.Sleep(delay)
+				continue
+			default:
+				return nil, err
+			}
+		}
+
 		req, _ := http.NewRequest(http.MethodPost, endpoint.String(), strings.NewReader(string(bodyBytes)))
 		header.SetAuthorization(req, authToken)
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Accept", "application/json")
 
 		// Endpoint is derived from the configured Portal URL.
-		resp, err := newHTTPClient(timeout).Do(req) //nolint:gosec
+		resp, err := cluster.NewPortalClient(timeout).Do(req) //nolint:gosec
 		if err != nil {
 			if attempt < maxAttempts {
 				log.Debugf("cluster: join attempt %d/%d failed with %s", attempt, maxAttempts, clean.ErrorFull(err))
@@ -315,6 +319,11 @@ func registerWithPortal(c *config.Config, portal *url.URL, token string) (*clust
 					log.Debugf("cluster: %s (close registration response body)", clean.ErrorFull(closeErr))
 				}
 			}()
+
+			// A redirect is terminal, since waiting does not change the URL the Portal serves.
+			if redirectErr := cluster.PortalRedirect(portal.String(), resp); redirectErr != nil {
+				return false, nil, redirectErr
+			}
 
 			switch resp.StatusCode {
 			case http.StatusOK, http.StatusCreated:
@@ -333,8 +342,9 @@ func registerWithPortal(c *config.Config, portal *url.URL, token string) (*clust
 					log.Infof("cluster: membership confirmed")
 				}
 				return false, &r, nil
-			case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound:
-				// Terminal errors (no retry). 404 likely indicates a Portal without cluster endpoints.
+			case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusMisdirectedRequest:
+				// Terminal errors (no retry). 404 likely indicates a Portal without cluster endpoints, and 421 a Portal
+				// that does not answer for the host in the Portal URL.
 				return false, nil, errors.New(resp.Status)
 			case http.StatusTooManyRequests:
 				if attempt < maxAttempts {
@@ -391,28 +401,27 @@ func registerError(resp *http.Response) error {
 	return errors.New(resp.Status)
 }
 
-// registerAuthToken returns the bearer token used for register requests.
-// Existing-node mutations use an OAuth access token, while first-time joins
-// use the configured join token when no node credentials exist yet.
-func registerAuthToken(c *config.Config, portal *url.URL, joinToken string) (string, error) {
-	if c == nil || portal == nil {
-		return "", fmt.Errorf("invalid cluster bootstrap config")
+// registerAuthToken returns the bearer token used for register requests, and whether a failed
+// token request may be retried. Existing-node mutations use an OAuth access token, while
+// first-time joins use the configured join token when no node credentials exist yet.
+func registerAuthToken(portal *url.URL, clientID, clientSecret, joinToken string) (token string, retry bool, err error) {
+	if portal == nil {
+		return "", false, fmt.Errorf("invalid cluster bootstrap config")
 	}
 
-	if id, secret := strings.TrimSpace(c.NodeClientID()), strings.TrimSpace(c.NodeClientSecret()); id != "" && secret != "" {
-		token, err := OAuthAccessToken(portal, id, secret, OAuthScope)
-		if err != nil {
-			return "", fmt.Errorf("portal access token request failed: %w", err)
+	if clientID != "" && clientSecret != "" {
+		if token, retry, err = requestAccessToken(portal, clientID, clientSecret, OAuthScope); err != nil {
+			return "", retry, fmt.Errorf("portal access token request failed: %w", err)
 		}
 
-		return token, nil
+		return token, false, nil
 	}
 
-	if token := strings.TrimSpace(joinToken); token != "" {
-		return token, nil
+	if token = strings.TrimSpace(joinToken); token != "" {
+		return token, false, nil
 	}
 
-	return "", fmt.Errorf("missing join token and node client credentials")
+	return "", false, fmt.Errorf("missing join token and node client credentials")
 }
 
 // defaultClusterDomain returns the configured cluster domain or, if absent,
@@ -720,7 +729,7 @@ func syncNodeTheme(c *config.Config, portal *url.URL, registerResp *cluster.Regi
 	req.Header.Set("Accept", "application/zip")
 
 	// Endpoint is derived from the configured Portal URL.
-	resp, err := newHTTPClient(cluster.BootstrapRegisterTimeout).Do(req) //nolint:gosec
+	resp, err := cluster.NewPortalClient(cluster.BootstrapRegisterTimeout).Do(req) //nolint:gosec
 
 	if err != nil {
 		return err
@@ -731,6 +740,10 @@ func syncNodeTheme(c *config.Config, portal *url.URL, registerResp *cluster.Regi
 			log.Debugf("theme: %s (close theme response body)", clean.ErrorFull(closeErr))
 		}
 	}()
+
+	if redirectErr := cluster.PortalRedirect(portal.String(), resp); redirectErr != nil {
+		return &themeInstallError{Version: portalVersion, Err: redirectErr}
+	}
 
 	switch resp.StatusCode {
 	case http.StatusOK:
@@ -810,8 +823,15 @@ func activateNodeThemeIfPresent(c *config.Config) {
 
 // OAuthAccessToken requests an OAuth access token via client_credentials using Basic auth.
 func OAuthAccessToken(portal *url.URL, clientID, clientSecret, scope string) (string, error) {
+	token, _, err := requestAccessToken(portal, clientID, clientSecret, scope)
+	return token, err
+}
+
+// requestAccessToken requests an OAuth access token via client_credentials and reports whether
+// a failed request may be retried: after a network error, 429 or a 5xx status, never after a redirect.
+func requestAccessToken(portal *url.URL, clientID, clientSecret, scope string) (token string, retry bool, err error) {
 	if portal == nil {
-		return "", fmt.Errorf("invalid portal url")
+		return "", false, fmt.Errorf("invalid portal url")
 	}
 
 	tokenURL := *portal
@@ -825,7 +845,7 @@ func OAuthAccessToken(portal *url.URL, clientID, clientSecret, scope string) (st
 	req, err := http.NewRequest(http.MethodPost, tokenURL.String(), strings.NewReader(form.Encode()))
 
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -836,10 +856,10 @@ func OAuthAccessToken(portal *url.URL, clientID, clientSecret, scope string) (st
 	req.Header.Set("Authorization", "Basic "+basic)
 
 	// Endpoint is derived from the configured Portal URL.
-	resp, err := newHTTPClient(cluster.BootstrapRegisterTimeout).Do(req) //nolint:gosec
+	resp, err := cluster.NewPortalClient(cluster.BootstrapRegisterTimeout).Do(req) //nolint:gosec
 
 	if err != nil {
-		return "", err
+		return "", true, err
 	}
 
 	defer func() {
@@ -848,8 +868,10 @@ func OAuthAccessToken(portal *url.URL, clientID, clientSecret, scope string) (st
 		}
 	}()
 
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("%s", resp.Status)
+	if err = cluster.PortalRedirect(portal.String(), resp); err != nil {
+		return "", false, err
+	} else if resp.StatusCode != http.StatusOK {
+		return "", resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError, errors.New(resp.Status)
 	}
 
 	var tok map[string]any
@@ -857,14 +879,14 @@ func OAuthAccessToken(portal *url.URL, clientID, clientSecret, scope string) (st
 	dec := json.NewDecoder(resp.Body)
 
 	if err = dec.Decode(&tok); err != nil {
-		return "", err
+		return "", false, err
 	}
 
 	accessToken, _ := tok["access_token"].(string)
 
 	if accessToken == "" {
-		return "", fmt.Errorf("empty access_token")
+		return "", false, fmt.Errorf("empty access_token")
 	}
 
-	return accessToken, nil
+	return accessToken, false, nil
 }

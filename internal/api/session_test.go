@@ -752,3 +752,26 @@ func TestCreateSession_ExactName(t *testing.T) {
 		assert.Equal(t, http.StatusUnauthorized, code)
 	})
 }
+
+func TestSessionTokenRefused(t *testing.T) {
+	token := rnd.AuthToken()
+
+	t.Run("WithoutSession", func(t *testing.T) {
+		assert.True(t, SessionTokenRefused(token, authn.ErrInvalidToken))
+	})
+	t.Run("AppPassword", func(t *testing.T) {
+		assert.True(t, SessionTokenRefused(rnd.AppPassword(), authn.ErrInvalidToken))
+	})
+	t.Run("Malformed", func(t *testing.T) {
+		assert.False(t, SessionTokenRefused("not-a-token", authn.ErrInvalidToken))
+	})
+	t.Run("Missing", func(t *testing.T) {
+		assert.False(t, SessionTokenRefused("", authn.ErrTokenRequired))
+	})
+	t.Run("RateLimited", func(t *testing.T) {
+		assert.False(t, SessionTokenRefused(token, authn.ErrRateLimitExceeded))
+	})
+	t.Run("Found", func(t *testing.T) {
+		assert.False(t, SessionTokenRefused(token, nil))
+	})
+}

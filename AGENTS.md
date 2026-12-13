@@ -19,6 +19,8 @@ Entry point for agents. Humans read [`README.md`](README.md).
 - Frontend dependency pins, override layer, and orphan-audit pattern: [`frontend/README.md`](frontend/README.md) (read before bumping any non-caret pin or adding/removing a top-level dep)
 - AI/Vision docs: [`internal/ai/face/README.md`](internal/ai/face/README.md), [`internal/ai/onnx/README.md`](internal/ai/onnx/README.md), [`internal/ai/vision/README.md`](internal/ai/vision/README.md), [`internal/ai/vision/openai/README.md`](internal/ai/vision/openai/README.md), [`internal/ai/vision/ollama/README.md`](internal/ai/vision/ollama/README.md)
 - Glossary: [`GLOSSARY.md`](GLOSSARY.md)
+- Go references and diagnostics: the gopls MCP tools, when configured (see `.mcp.json.example` and `make tools-mcp`). Before changing a shared Go function or type, list its references with `go_symbol_references` or `go_search`, which include `plus/`, `pro/` and `portal/`; after Go edits, run `go_diagnostics` on the edited files. Load them first if your client defers MCP tools.
+- Searches across editions: `plus/`, `pro/`, `portal/` and `specs/` are gitignored in the main checkout, so a plain `rg` skips them. Use `rg --no-ignore -g '!**/node_modules/**' -g '!.local/**' -g '!storage/**' -g '!*/storage/**' -g '!assets/static/build/**' -g '!specs/generated/**' <pattern>`.
 - When dependencies change, regenerate `NOTICE` files with `make notice`; do not edit `NOTICE` or `frontend/NOTICE` manually.
 
 ## Subtree Guides
@@ -151,6 +153,7 @@ Use US English spelling in all code comments (`parameterized`, `behavior`, `colo
   - `docker compose --profile=all down --remove-orphans` or `make down`
 - Container mode:
   - `make dep`
+  - `make dep-go` after every pull or upgrade that changes `go.mod` or `go.sum`, so that gopls and GoLand find the modules
   - `make build-js` and `make build-go`
   - `make watch-js` or `cd frontend && npm run watch`
   - `./photoprism start`

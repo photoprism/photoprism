@@ -57,13 +57,31 @@ func TestPortalOpenIDConfiguration(t *testing.T) {
 		assert.Equal(t, "http://foo:2342/foo/api/v1/oauth/logout", result.EndSessionEndpoint)
 		assert.Equal(t, "http://foo:2342/foo/.well-known/jwks.json", result.JwksUri)
 	})
-	t.Run("IssuerWithTrailingSlashIsNormalized", func(t *testing.T) {
-		// The Portal-issuer accessor falls through to SiteUrl which already
-		// includes a trailing slash; the generator must not double it.
+	t.Run("IssuerWithTrailingSlash", func(t *testing.T) {
+		// The Portal-issuer accessor falls through to SiteUrl, which includes a trailing slash; the endpoints must
+		// not double it.
 		result := NewPortalOpenIDConfiguration(conf)
-		assert.Equal(t, "http://localhost:2342/", result.Issuer, "issuer must end with exactly one slash")
+		assert.Equal(t, conf.PortalOIDCIssuer(), result.Issuer)
+		assert.Equal(t, "http://localhost:2342/", result.Issuer)
 		assert.NotContains(t, result.AuthorizationEndpoint, "//api")
 		assert.NotContains(t, result.TokenEndpoint, "//api")
 		assert.NotContains(t, result.UserinfoEndpoint, "//api")
+	})
+	t.Run("IssuerVerbatim", func(t *testing.T) {
+		// The issuer is published exactly as configured, with or without a trailing slash.
+		for name, issuer := range map[string]string{
+			"WithSlash":    "https://portal.photoprism.berlin/",
+			"WithoutSlash": "https://portal.photoprism.berlin",
+		} {
+			t.Run(name, func(t *testing.T) {
+				c := config.NewConfig(config.CliTestContext())
+				c.Options().PortalOIDCIssuer = issuer
+				result := NewPortalOpenIDConfiguration(c)
+				assert.Equal(t, issuer, result.Issuer)
+				assert.Equal(t, c.PortalOIDCIssuer(), result.Issuer)
+				assert.Equal(t, "https://portal.photoprism.berlin/api/v1/oauth/token", result.TokenEndpoint)
+				assert.Equal(t, "https://portal.photoprism.berlin/.well-known/jwks.json", result.JwksUri)
+			})
+		}
 	})
 }

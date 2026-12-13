@@ -170,6 +170,9 @@ func newRouter(conf *config.Config) *gin.Engine {
 	// Register security middleware.
 	router.Use(Security(conf))
 
+	// Add the middleware of package extensions before the route groups are created, so they cover every route.
+	Ext().InitMiddleware(router, conf)
+
 	// Create REST API router group.
 	APIv1 = router.Group(conf.BaseUri(config.ApiUri), APIMiddleware(conf))
 

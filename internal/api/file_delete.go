@@ -36,10 +36,12 @@ func DeleteFile(router *gin.RouterGroup) {
 			return
 		}
 
-		conf := get.Config()
-
-		if conf.ReadOnly() || !conf.Settings().Features.Edit {
+		if get.Config().ReadOnly() {
 			Abort(c, http.StatusForbidden, i18n.ErrReadOnly)
+			return
+		}
+
+		if featureDelete.Disabled(c, s) {
 			return
 		}
 

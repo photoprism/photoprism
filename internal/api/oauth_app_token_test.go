@@ -22,7 +22,9 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/tokens"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/mcp"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
@@ -36,7 +38,13 @@ func approvedCode(t *testing.T, app *gin.Engine, router *gin.RouterGroup, conf *
 	t.Helper()
 
 	id := authorizeRequestID(t, app, testAuthorizeQuery(conf, client.ClientUID))
-	authToken := AuthenticateAdmin(t, app, router)
+
+	return approveRequest(t, app, id, AuthenticateAdmin(t, app, router))
+}
+
+// approveRequest approves the pending authorization request with the session and returns the authorization code.
+func approveRequest(t *testing.T, app *gin.Engine, id, authToken string) string {
+	t.Helper()
 
 	r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/oauth/consent/approve", `{"request":"`+id+`","scopes":["mcp"]}`, authToken)
 	require.Equal(t, http.StatusOK, r.Code, r.Body.String())
@@ -520,6 +528,23 @@ func TestOAuthAppToken_Rechecks(t *testing.T) {
 		r = postTokenForm(app, "/api/v1/oauth/token", url.Values{"grant_type": {"refresh_token"}, "client_id": {client.ClientUID}, "refresh_token": {refreshToken}}, "", "")
 		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
 		assert.Equal(t, "mcp", gjson.Get(r.Body.String(), "scope").String())
+	})
+	t.Run("RefreshKeepsApprovedScopes", func(t *testing.T) {
+		app, router, conf, client := prepareAppTokenTest(t)
+		require.NoError(t, client.SetScope("mcp photos videos").Save())
+		_, refreshToken := tokenPair(t, app, router, conf, client)
+
+		// A grant keeps the scopes the user approved, including those no MCP tool declares.
+		require.False(t, mcp.ScopeUsed("videos"))
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Grant{}).Where("client_id = ?", client.ClientUID).UpdateColumn("scope", "mcp photos videos").Error)
+
+		r := postTokenForm(app, "/api/v1/oauth/token", url.Values{"grant_type": {"refresh_token"}, "client_id": {client.ClientUID}, "refresh_token": {refreshToken}}, "", "")
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		assert.Equal(t, "mcp photos videos", gjson.Get(r.Body.String(), "scope").String())
+
+		sess, err := entity.FindAnySession(rnd.SessionID(gjson.Get(r.Body.String(), "access_token").String()))
+		require.NoError(t, err)
+		assert.Equal(t, "mcp photos videos", sess.AuthScope)
 	})
 	t.Run("RefreshRefusedUserKeepsGrant", func(t *testing.T) {
 		app, router, conf, client := prepareAppTokenTest(t)
@@ -1232,17 +1257,20 @@ func TestOAuthAppTokenClient_ConstantAuditMessages(t *testing.T) {
 			limiter.Authorize.Reserve(ip)
 		}
 
-		// Requests refused over the limit are audited at debug level only.
+		// The first refusal is audited as a warning, and the next ones within the interval at debug level.
 		hook := captureAuditLog(t)
+		event.ResetRateLimitWarnings()
+		t.Cleanup(event.ResetRateLimitWarnings)
 		code := tokens.SignCode(rnd.AuthToken(), time.Now().Add(time.Minute))
 		assert.Equal(t, http.StatusTooManyRequests, tokenRequest(app, codeTokenForm("https://claude.ai/oauth/audit-a.json", code))().Code)
 		assert.Equal(t, http.StatusTooManyRequests, tokenRequest(app, codeTokenForm(rnd.GenerateUID(entity.ClientUID), code))().Code)
 		conf.Options().OAuthApps = config.OAuthAppsNone
 		assert.Equal(t, http.StatusTooManyRequests, tokenRequest(app, codeTokenForm(rnd.GenerateUID(entity.ClientUID), code))().Code)
-		require.Len(t, hook.AllEntries(), 3)
-		for _, e := range hook.AllEntries() {
-			assert.Equal(t, logrus.DebugLevel, e.Level, e.Message)
-		}
+		entries := hook.AllEntries()
+		require.Len(t, entries, 3)
+		assert.Equal(t, logrus.WarnLevel, entries[0].Level, entries[0].Message)
+		assert.Equal(t, logrus.DebugLevel, entries[1].Level, entries[1].Message)
+		assert.Equal(t, logrus.DebugLevel, entries[2].Level, entries[2].Message)
 	})
 	t.Run("MetadataNotAllowed", func(t *testing.T) {
 		app, _, conf, _ := prepareAppTokenTest(t)
@@ -1314,17 +1342,26 @@ func TestOAuthAppRefresh_RefusedBeforeGrantLookup(t *testing.T) {
 
 func TestOAuthAbortRateLimited(t *testing.T) {
 	hook := captureAuditLog(t)
-	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
-	c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/oauth/token", nil)
+	event.ResetRateLimitWarnings()
+	t.Cleanup(event.ResetRateLimitWarnings)
 
-	oauthAbortRateLimited(c, "refresh token")
+	for range 2 {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/oauth/token", nil)
 
-	assert.Equal(t, http.StatusTooManyRequests, w.Code)
-	assert.True(t, c.IsAborted())
-	require.Len(t, hook.AllEntries(), 1)
-	assert.Equal(t, logrus.DebugLevel, hook.LastEntry().Level)
-	assert.Contains(t, hook.LastEntry().Message, status.RateLimited)
+		oauthAbortRateLimited(c, "refresh token")
+
+		assert.Equal(t, http.StatusTooManyRequests, w.Code)
+		assert.True(t, c.IsAborted())
+	}
+
+	// The first refusal is audited as a warning, and the next one within the interval at debug level.
+	entries := hook.AllEntries()
+	require.Len(t, entries, 2)
+	assert.Equal(t, logrus.WarnLevel, entries[0].Level)
+	assert.True(t, strings.HasSuffix(entries[0].Message, "oauth2 token › refresh token › "+status.RateLimited), entries[0].Message)
+	assert.Equal(t, logrus.DebugLevel, entries[1].Level)
 }
 
 func TestOAuthAppRefresh_InvalidValueOverBudget(t *testing.T) {

@@ -41,13 +41,26 @@ func TestFindMounts(t *testing.T) {
 		require.Len(t, result, 1)
 		assert.Equal(t, mediaDir, result[0].Mountpoint)
 	})
-	t.Run("ExactDevice", func(t *testing.T) {
-		// A path equal to a mount's device returns that mount directly.
-		devMounts := []Mount{{Device: mediaDir, Mountpoint: base}}
-		result, err := findMounts(devMounts, mediaDir)
+	t.Run("Device", func(t *testing.T) {
+		// A device node equal to a mount's source returns that mount.
+		if _, statErr := os.Stat("/dev/null"); statErr != nil {
+			t.Skip("skipping test: /dev/null is not available")
+		}
+
+		devMounts := []Mount{{Device: "/dev/root", Mountpoint: base}, {Device: "/dev/null", Mountpoint: mediaDir}}
+		result, err := findMounts(devMounts, "/dev/null")
 		require.NoError(t, err)
 		require.Len(t, result, 1)
-		assert.Equal(t, mediaDir, result[0].Device)
+		assert.Equal(t, mediaDir, result[0].Mountpoint)
+	})
+	t.Run("SourceEqualsPath", func(t *testing.T) {
+		// A directory is matched by mount point, also when another mount names it as its source.
+		srcMounts := []Mount{{Device: "/dev/root", Mountpoint: base}, {Device: nestedDir, Mountpoint: mediaDataDir}}
+		result, err := findMounts(srcMounts, nestedDir)
+		require.NoError(t, err)
+		require.Len(t, result, 1)
+		assert.Equal(t, base, result[0].Mountpoint)
+		assert.Equal(t, "/dev/root", result[0].Device)
 	})
 	t.Run("NotFound", func(t *testing.T) {
 		// A path that does not exist cannot be resolved.
@@ -62,6 +75,21 @@ func TestFindMounts(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, result, 1)
 		assert.Equal(t, base, result[0].Mountpoint, "sibling path must not match the /media mount")
+	})
+}
+
+func TestIsDeviceMode(t *testing.T) {
+	t.Run("BlockDevice", func(t *testing.T) {
+		assert.True(t, isDeviceMode(os.ModeDevice|0o660))
+	})
+	t.Run("CharDevice", func(t *testing.T) {
+		assert.True(t, isDeviceMode(os.ModeDevice|os.ModeCharDevice|0o666))
+	})
+	t.Run("Directory", func(t *testing.T) {
+		assert.False(t, isDeviceMode(os.ModeDir|0o755))
+	})
+	t.Run("RegularFile", func(t *testing.T) {
+		assert.False(t, isDeviceMode(0o644))
 	})
 }
 

@@ -19,12 +19,10 @@ func vipsConvertImportParams() *vips.ImportParams {
 	return params
 }
 
-// vipsConvert loads a source image with libvips, applies the explicit
-// orientation, and exports it. EXIF orientation is skipped for HEIF/AVIF
-// (libheif already applied any irot/imir during decode — the HEIF spec treats
-// EXIF orientation as informational only). Non-conformant HEIC files that
-// carry EXIF orientation without irot will not be auto-rotated by this path.
-func vipsConvert(srcFile, dstFile string, orientation int) (_ image.Image, err error) {
+// vipsConvert loads a source image with libvips, applies the explicit orientation, exports it, and
+// returns the size read from the exported header. EXIF orientation is skipped for HEIF/AVIF, since
+// libheif already applied irot/imir, so HEIC files with EXIF orientation but no irot stay unrotated.
+func vipsConvert(srcFile, dstFile string, orientation int) (_ image.Config, err error) {
 	// Reduce libvips errors, which callers may log at info level or above.
 	defer func() { err = vipsErr(err) }()
 
@@ -34,23 +32,23 @@ func vipsConvert(srcFile, dstFile string, orientation int) (_ image.Image, err e
 
 	img, err := vips.LoadImageFromFile(srcFile, vipsConvertImportParams())
 	if err != nil {
-		return nil, err
+		return image.Config{}, err
 	}
 	defer img.Close()
 
 	if err = vipsCheckPixels(img, logName); err != nil {
-		return nil, err
+		return image.Config{}, err
 	}
 
 	// Skip EXIF orientation for HEIF/AVIF — libheif already applied irot/imir during decode.
 	if orientation > OrientationNormal && !vipsLoadedViaHeif(img) {
 		if err = VipsRotate(img, orientation); err != nil {
-			return nil, err
+			return image.Config{}, err
 		}
 	}
 
 	if err = img.RemoveOrientation(); err != nil {
-		return nil, err
+		return image.Config{}, err
 	}
 
 	width, height := img.Width(), img.Height()
@@ -76,20 +74,20 @@ func vipsConvert(srcFile, dstFile string, orientation int) (_ image.Image, err e
 	}
 
 	if err != nil {
-		return nil, err
+		return image.Config{}, err
 	}
 
 	if err = os.WriteFile(dstFile, imageBytes, fs.ModeFile); err != nil {
-		return nil, err
+		return image.Config{}, err
 	}
 
-	decoded, _, err := fs.DecodeImageData(imageBytes)
+	cfg, _, err := fs.DecodeImageConfigData(imageBytes)
 
 	if err != nil {
-		return nil, fmt.Errorf("vips: %s in %s (decode exported image)", err, logName)
+		return image.Config{}, fmt.Errorf("vips: %s in %s (read exported image)", err, logName)
 	}
 
-	return decoded, nil
+	return cfg, nil
 }
 
 // vipsLoadedViaHeif reports whether the image was decoded by the libheif loader.

@@ -32,14 +32,27 @@ func (m *Album) VisibleToSession(sess *Session) bool {
 	return m.SharedWithSession(sess)
 }
 
+// RedactForSession removes the creator from the album in place if the session lacks full album detail,
+// as Photo.RedactForSession does for pictures, and returns it; call it on copies, never on cached records.
+func (m *Album) RedactForSession(sess *Session) *Album {
+	if m == nil || sess == nil || sess.SeesFullDetail(acl.ResourceAlbums) {
+		return m
+	}
+
+	m.CreatedBy = ""
+
+	return m
+}
+
 // SharedAlbums returns the albums of the given list the session reaches through a share or its own
-// ownership, in a new slice, or nil when it reaches none.
+// ownership, in a new slice of reduced records, or nil when it reaches none.
 func SharedAlbums(albums []Album, sess *Session) []Album {
 	var kept []Album
 
 	for i := range albums {
 		if albums[i].SharedWithSession(sess) {
 			kept = append(kept, albums[i])
+			kept[len(kept)-1].RedactForSession(sess)
 		}
 	}
 

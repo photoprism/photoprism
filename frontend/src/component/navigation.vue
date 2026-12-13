@@ -506,7 +506,7 @@
                   <span v-show="config.count.hidden > 0" class="nav-count-item">{{ config.count.hidden }}</span>
                 </v-list-item>
 
-                <v-list-item :to="{ name: 'errors' }" variant="text" class="nav-errors" @click.stop="">
+                <v-list-item v-show="$config.feature('logs')" :to="{ name: 'errors' }" variant="text" class="nav-errors" @click.stop="">
                   <v-list-item-title :class="`nav-menu-item menu-item`">
                     {{ $gettext(`Errors`) }}
                   </v-list-item-title>

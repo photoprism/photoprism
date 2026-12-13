@@ -142,6 +142,19 @@ func TestWebDAVAuth(t *testing.T) {
 		assert.Equal(t, http.StatusUnauthorized, c.Writer.Status())
 		assert.Equal(t, BasicAuthRealm, c.Writer.Header().Get("WWW-Authenticate"))
 	})
+	t.Run("WrongPassword", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request = &http.Request{Header: make(http.Header), RemoteAddr: "198.51.100.91:1234"}
+		c.Request.SetBasicAuth("alice", "wrong-password-value")
+
+		entity.FlushSessionCache()
+		webdavHandler(c)
+
+		assert.Equal(t, http.StatusUnauthorized, w.Code)
+		assert.Equal(t, BasicAuthRealm, w.Header().Get("WWW-Authenticate"))
+		assert.Empty(t, w.Body.String())
+	})
 	t.Run("InvalidAppPassword", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		c, _ := gin.CreateTestContext(w)

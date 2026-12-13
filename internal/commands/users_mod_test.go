@@ -1,14 +1,19 @@
 package commands
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
+	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/dsn"
+	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/time/unix"
 )
 
@@ -34,20 +39,61 @@ func TestUsersModCommand(t *testing.T) {
 		assert.Equal(t, 1, ExitCode(err))
 		assert.True(t, entity.FindUserByName("deleted").IsDeleted())
 	})
+	t.Run("RoleNone", func(t *testing.T) {
+		// Role none disables the account, and another role lets it sign in again.
+		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "mod-none"})
+		require.NoError(t, err)
+		deleteUserAfterTest(t, "mod-none")
+
+		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--role=none", "mod-none"})
+		require.NoError(t, err)
+
+		m := entity.FindUserByName("mod-none")
+		require.NotNil(t, m)
+		assert.Equal(t, acl.RoleNone, m.AclRole())
+		assert.False(t, m.CanLogIn())
+
+		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--role=admin", "mod-none"})
+		require.NoError(t, err)
+		assert.True(t, entity.FindUserByName("mod-none").CanLogIn())
+
+		// An unknown role is refused and changes nothing.
+		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--role=admn", "mod-none"})
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "unsupported user role")
+		assert.Equal(t, acl.RoleAdmin, entity.FindUserByName("mod-none").AclRole())
+		assert.True(t, entity.FindUserByName("mod-none").CanLogIn())
+
+		// A super admin cannot get role none, which would not change its role.
+		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--superadmin", "--role=none", "mod-none"})
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "super admin must not have role none")
+		assert.False(t, entity.FindUserByName("mod-none").SuperAdmin)
+	})
+	t.Run("AuthHeldByOtherAccount", func(t *testing.T) {
+		// A provider change is refused while another account holds the auth id.
+		const authId = "mod-held-subject-91c3"
+		require.NoError(t, entity.AddUser(form.User{UserName: "mod-held-oidc", UserRole: "admin", AuthProvider: "oidc", AuthID: authId}))
+		deleteUserAfterTest(t, "mod-held-oidc")
+		require.NoError(t, entity.AddUser(form.User{UserName: "mod-held-none", UserRole: "admin", AuthProvider: "none", AuthID: authId}))
+		deleteUserAfterTest(t, "mod-held-none")
+
+		_, err := RunWithTestContext(UsersModCommand, []string{"mod", "--auth=oidc", "mod-held-none"})
+
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "'mod-held-oidc'")
+		assert.Equal(t, "none", entity.FindUserByName("mod-held-none").AuthProvider)
+		assert.Equal(t, "oidc", entity.FindUserByName("mod-held-oidc").AuthProvider)
+	})
 	t.Run("RevokeSessionsAfterSave", func(t *testing.T) {
 		// A privilege level change ends the account's login sessions and keeps its app passwords.
 		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "mod-revoke"})
 		require.NoError(t, err)
 
+		deleteUserAfterTest(t, "mod-revoke")
 		m := entity.FindUserByName("mod-revoke")
 		require.NotNil(t, m)
-		t.Cleanup(func() {
-			m.RevokeSessions(nil, authn.RevokeAllSessions)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid = ?", m.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", m.UserUID).Error)
-		})
+		t.Cleanup(func() { m.RevokeSessions(nil, authn.RevokeAllSessions) })
 
 		login := entity.NewSession(unix.Day, 0).SetUser(m)
 		require.NoError(t, login.Create())
@@ -62,20 +108,117 @@ func TestUsersModCommand(t *testing.T) {
 		_, err = entity.FindSession(app.ID)
 		assert.NoError(t, err)
 	})
+	t.Run("RevokeSessionsOnProviderNone", func(t *testing.T) {
+		// Setting the provider to none ends the login sessions and keeps app passwords and client tokens.
+		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "mod-none"})
+		require.NoError(t, err)
+
+		deleteUserAfterTest(t, "mod-none")
+		m := entity.FindUserByName("mod-none")
+		require.NotNil(t, m)
+		require.True(t, m.CanLogIn())
+		t.Cleanup(func() { m.RevokeSessions(nil, authn.RevokeAllSessions) })
+
+		login := entity.NewSession(unix.Day, 0).SetUser(m)
+		require.NoError(t, login.Create())
+		app, err := entity.AddClientSession("Mod None Test", unix.Day, "*", authn.GrantPassword, m)
+		require.NoError(t, err)
+		client := entity.NewClient().SetName("Mod None Client").SetUser(m)
+		require.NoError(t, client.Create())
+		t.Cleanup(func() { _ = client.Delete() })
+		token := entity.NewSession(unix.Day, 0).SetClient(client).SetGrantType(authn.GrantClientCredentials)
+		require.NoError(t, token.Create())
+
+		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--auth=none", "mod-none"})
+		require.NoError(t, err)
+		assert.Equal(t, authn.ProviderNone, entity.FindUserByName("mod-none").Provider())
+
+		_, err = entity.FindSession(login.ID)
+		assert.Error(t, err)
+		_, err = entity.FindSession(app.ID)
+		assert.NoError(t, err)
+		_, err = entity.FindSession(token.ID)
+		assert.NoError(t, err)
+	})
+	t.Run("KeepsProviderAsStored", func(t *testing.T) {
+		// A provider the edition does not support or know is stored as given with --auth, and kept when other
+		// properties change.
+		for _, provider := range []string{authn.ProviderLDAP.String(), "off"} {
+			name := "mod-keep-" + provider
+			_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", name})
+			require.NoError(t, err)
+			deleteUserAfterTest(t, name)
+
+			_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--auth=" + provider, name})
+			require.NoError(t, err)
+			require.Equal(t, provider, entity.FindUserByName(name).AuthProvider)
+
+			_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--name=Changed", "--webdav", name})
+			require.NoError(t, err)
+
+			saved := entity.FindUserByName(name)
+			assert.Equal(t, provider, saved.AuthProvider)
+			assert.Equal(t, "Changed", saved.DisplayName)
+		}
+	})
+	t.Run("TwoFactor", func(t *testing.T) {
+		// newTwoFactorUser adds an account with an activated passcode and returns it.
+		newTwoFactorUser := func(t *testing.T, name string) *entity.User {
+			_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", name})
+			require.NoError(t, err)
+			deleteUserAfterTest(t, name)
+
+			m := entity.FindUserByName(name)
+			require.NotNil(t, m)
+			t.Cleanup(func() { entity.UnscopedDb().Delete(&entity.Passcode{}, "uid = ?", m.UserUID) })
+
+			passcode, err := entity.NewPasscode(m.UserUID, "otpauth://totp/PhotoPrism:"+name+"?secret=JBSWY3DPEHPK3PXP&issuer=PhotoPrism", rnd.RecoveryCode())
+			require.NoError(t, err)
+			passcode.VerifiedAt = entity.TimeStamp()
+			require.NoError(t, passcode.Create())
+			_, err = m.ActivatePasscode()
+			require.NoError(t, err)
+
+			return m
+		}
+
+		mod := func(t *testing.T, args ...string) {
+			_, err := RunWithTestContext(UsersModCommand, append([]string{"mod"}, args...))
+			require.NoError(t, err)
+		}
+
+		t.Run("BackOnAfterProviderNone", func(t *testing.T) {
+			m := newTwoFactorUser(t, "mod-twofa-back")
+			mod(t, "--auth=none", m.UserName)
+			assert.NotEqual(t, authn.Method2FA, entity.FindUserByName(m.UserName).Method())
+			mod(t, "--auth=local", m.UserName)
+			assert.Equal(t, authn.Method2FA, entity.FindUserByName(m.UserName).Method())
+		})
+		t.Run("DisabledStaysOffAfterProviderNone", func(t *testing.T) {
+			m := newTwoFactorUser(t, "mod-twofa-off")
+			mod(t, "--disable-2fa", m.UserName)
+			assert.Nil(t, entity.FindUserByName(m.UserName).Passcode(authn.KeyTOTP))
+			mod(t, "--auth=none", m.UserName)
+			mod(t, "--auth=local", m.UserName)
+			assert.NotEqual(t, authn.Method2FA, entity.FindUserByName(m.UserName).Method())
+		})
+		t.Run("DisabledTogetherWithProviderNone", func(t *testing.T) {
+			m := newTwoFactorUser(t, "mod-twofa-none")
+			mod(t, "--auth=none", "--disable-2fa", m.UserName)
+			assert.Nil(t, entity.FindUserByName(m.UserName).Passcode(authn.KeyTOTP))
+			mod(t, "--auth=local", m.UserName)
+			assert.NotEqual(t, authn.Method2FA, entity.FindUserByName(m.UserName).Method())
+		})
+	})
 	t.Run("RevokeSessionsAfterPasswordChange", func(t *testing.T) {
 		// A new password ends the account's login sessions and keeps its app passwords.
 		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "mod-password"})
 		require.NoError(t, err)
 
+		deleteUserAfterTest(t, "mod-password")
 		m := entity.FindUserByName("mod-password")
 		require.NotNil(t, m)
-		t.Cleanup(func() {
-			m.RevokeSessions(nil, authn.RevokeAllSessions)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid = ?", m.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", m.UserUID).Error)
-		})
+		t.Cleanup(func() { m.RevokeSessions(nil, authn.RevokeAllSessions) })
 
 		login := entity.NewSession(unix.Day, 0).SetUser(m)
 		require.NoError(t, login.Create())
@@ -90,11 +233,40 @@ func TestUsersModCommand(t *testing.T) {
 		_, err = entity.FindSession(app.ID)
 		assert.NoError(t, err)
 	})
+	t.Run("RevokeSessionsWhenSaveFails", func(t *testing.T) {
+		// A new password is stored before the account is saved, so its sessions end also when the save fails.
+		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", "mod-savefail"})
+		require.NoError(t, err)
+		deleteUserAfterTest(t, "mod-savefail")
+
+		m := entity.FindUserByName("mod-savefail")
+		require.NotNil(t, m)
+		t.Cleanup(func() { m.RevokeSessions(nil, authn.RevokeAllSessions) })
+
+		login := entity.NewSession(unix.Day, 0).SetUser(m)
+		require.NoError(t, login.Create())
+		app, err := entity.AddClientSession("Mod Save Fails Test", unix.Day, "*", authn.GrantPassword, m)
+		require.NoError(t, err)
+
+		const table = "test_mod_save_fails"
+		entity.UserRenameHandlers[table] = func(*gorm.DB, *entity.User, string, string) error { return errors.New("rename failed") }
+		t.Cleanup(func() { delete(entity.UserRenameHandlers, table) })
+
+		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--password=changed1234", "--username=mod-savefail-new", "mod-savefail"})
+		require.Error(t, err)
+		assert.True(t, entity.FindPassword(m.UserUID).Valid("changed1234"))
+
+		_, err = entity.FindSession(login.ID)
+		assert.Error(t, err)
+		_, err = entity.FindSession(app.ID)
+		assert.NoError(t, err)
+	})
 	t.Run("AdoptOidcIdentityWithIssuer", func(t *testing.T) {
 		// Create a fresh local account, then adopt it into an OIDC identity with a
 		// pinned issuer — the documented reconcile path for a pre-existing account.
 		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--name=Adopt Me", "--email=adopt@example.com", "--password=test1234", "--role=admin", "adoptme"})
 		require.NoError(t, err)
+		deleteUserAfterTest(t, "adoptme")
 
 		_, err = RunWithTestContext(UsersModCommand, []string{"mod", "--auth=oidc", "--auth-id=us9k2lqd8m3n7abc", "--auth-issuer=https://portal.example.com/", "adoptme"})
 		require.NoError(t, err)
@@ -111,16 +283,11 @@ func TestUsersModCommand(t *testing.T) {
 		for _, name := range []string{"takeover-holder", "takeover-taker"} {
 			_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--password=test1234", "--role=admin", name})
 			require.NoError(t, err)
+			deleteUserAfterTest(t, name)
 
 			m := entity.FindUserByName(name)
 			require.NotNil(t, m)
-			t.Cleanup(func() {
-				m.RevokeSessions(nil, authn.RevokeAllSessions)
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid = ?", m.UserUID).Error)
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID).Error)
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID).Error)
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", m.UserUID).Error)
-			})
+			t.Cleanup(func() { m.RevokeSessions(nil, authn.RevokeAllSessions) })
 		}
 
 		_, err := RunWithTestContext(UsersModCommand, []string{"mod", "--auth=oidc", "--auth-id=" + sub, "takeover-holder"})
@@ -141,14 +308,8 @@ func TestUsersModCommand(t *testing.T) {
 		for _, name := range []string{"sharedmail1", "sharedmail2"} {
 			_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--email=shared@example.com", "--password=test1234", "--role=guest", name})
 			require.NoError(t, err)
-
-			m := entity.FindUserByName(name)
-			require.NotNil(t, m)
-			t.Cleanup(func() {
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID).Error)
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID).Error)
-				assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", m.UserUID).Error)
-			})
+			deleteUserAfterTest(t, name)
+			require.NotNil(t, entity.FindUserByName(name))
 		}
 
 		_, err := RunWithTestContext(UsersModCommand, []string{"mod", "--role=admin", "sharedmail1"})

@@ -4,31 +4,39 @@ import (
 	"fmt"
 	"image"
 	"os"
-	"runtime"
 	"sync"
+	"time"
 
 	onnxruntime "github.com/yalue/onnxruntime_go"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/ai/onnx"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/env"
 )
 
 // onnxEmbedder generates face embeddings with an ONNX Runtime session. The preprocessing
 // values are copied out of the model description so the inner loop stays free of pointer
 // hops and of the division that a standard deviation would otherwise cost per pixel.
 type onnxEmbedder struct {
-	session    *onnxruntime.DynamicAdvancedSession
-	model      *EmbeddingModel
-	colorOrder onnx.ColorOrder
-	mean       [onnx.Channels]float32
-	scales     [onnx.Channels]float32
-	width      int
-	height     int
-	dims       int
-	provider   onnx.Provider
-	mutex      sync.Mutex
+	session     *onnxruntime.DynamicAdvancedSession
+	model       *EmbeddingModel
+	colorOrder  onnx.ColorOrder
+	mean        [onnx.Channels]float32
+	scales      [onnx.Channels]float32
+	width       int
+	height      int
+	dims        int
+	provider    onnx.Provider
+	mutex       sync.RWMutex
+	runLimit    onnx.RunLimit
+	cpuFallback *onnx.CPUFallback
+	closedWarn  rate.Sometimes // Interval set by NewONNXEmbedder.
 }
+
+// closedWarnInterval is how often an embedder may warn that it was closed while generating embeddings.
+const closedWarnInterval = time.Minute
 
 // NewONNXEmbedder loads an ONNX face embedding model and returns it as an Embedder.
 func NewONNXEmbedder(settings EmbedderSettings) (Embedder, error) {
@@ -64,14 +72,16 @@ func NewONNXEmbedder(settings EmbedderSettings) (Embedder, error) {
 	threads := settings.Threads
 
 	if threads <= 0 {
-		threads = max(runtime.NumCPU()/2, 1)
+		threads = max(env.CPUs()/2, 1)
 	}
 
-	sessionConf, err := onnx.NewSessionConfig(onnx.SessionSettings{
+	sessionSettings := onnx.SessionSettings{
 		Provider:       settings.Provider,
 		IntraOpThreads: threads,
 		InterOpThreads: InterOpThreads,
-	})
+	}
+
+	sessionConf, err := onnx.NewSessionConfig(sessionSettings)
 
 	if err != nil {
 		return nil, fmt.Errorf("faces: %w", err)
@@ -120,7 +130,7 @@ func NewONNXEmbedder(settings EmbedderSettings) (Embedder, error) {
 
 	log.Infof("faces: loading %s on the %s", clean.Log(m.Name), sessionConf.Provider)
 
-	return &onnxEmbedder{
+	embedder := &onnxEmbedder{
 		session:    session,
 		model:      m,
 		colorOrder: m.ONNX.Input.ColorOrder,
@@ -130,7 +140,14 @@ func NewONNXEmbedder(settings EmbedderSettings) (Embedder, error) {
 		height:     height,
 		dims:       dims,
 		provider:   sessionConf.Provider,
-	}, nil
+		closedWarn: rate.Sometimes{Interval: closedWarnInterval},
+	}
+
+	if sessionConf.Provider != onnx.ProviderCPU {
+		embedder.cpuFallback = onnx.NewCPUFallback(settings.ModelPath, m.ONNX, []string{graph.Input.Name}, []string{graph.Output.Name}, sessionSettings)
+	}
+
+	return embedder, nil
 }
 
 // embedderInputSize returns the crop size the model expects, preferring the graph's own
@@ -191,6 +208,9 @@ func (e *onnxEmbedder) Close() error {
 		return nil
 	}
 
+	e.cpuFallback.Destroy()
+	e.cpuFallback = nil
+
 	err := e.session.Destroy()
 	e.session = nil
 
@@ -237,21 +257,28 @@ func (e *onnxEmbedder) Run(img image.Image) Embeddings {
 		}
 	}()
 
-	// ONNX Runtime sessions are not documented as safe for concurrent Run calls with
-	// preallocated outputs, and indexing workers share a single embedder instance.
-	// Reconfiguring the embedder closes this session while workers may still hold it,
-	// so the nil check must happen under the lock that Close takes.
-	e.mutex.Lock()
+	// Runs share the read lock and may overlap, a few at a time on a GPU, since the tensors belong
+	// to this call, while Close takes the write lock, so a session is never destroyed during a run.
+	// A GPU run that fails runs again on the CPU fallback.
+	var closed bool
 
-	if e.session == nil {
-		e.mutex.Unlock()
-		log.Warnf("faces: %s was closed while generating embeddings", clean.Log(e.model.Name))
+	closed, err = func() (bool, error) {
+		e.mutex.RLock()
+		defer e.mutex.RUnlock()
 
+		if e.session == nil {
+			return true, nil
+		}
+
+		release := e.runLimit.Acquire(e.provider)
+		defer release()
+		return false, e.cpuFallback.Run(e.session, []onnxruntime.Value{inputTensor}, []onnxruntime.Value{outputTensor})
+	}()
+
+	if closed {
+		e.warnClosed()
 		return nil
 	}
-
-	err = e.session.Run([]onnxruntime.Value{inputTensor}, []onnxruntime.Value{outputTensor})
-	e.mutex.Unlock()
 
 	if err != nil {
 		log.Errorf("faces: run embedding session: %s", err)
@@ -269,6 +296,21 @@ func (e *onnxEmbedder) Run(img image.Image) Embeddings {
 	copy(result, data)
 
 	return NewEmbeddings([][]float32{result})
+}
+
+// warnClosed reports a run of a closed embedder, as a warning at most once per closedWarnInterval and at
+// debug level otherwise, since every run that follows reports it as well.
+func (e *onnxEmbedder) warnClosed() {
+	warned := false
+
+	e.closedWarn.Do(func() {
+		log.Warnf("faces: %s was closed while generating embeddings", clean.Log(e.model.Name))
+		warned = true
+	})
+
+	if !warned {
+		log.Debugf("faces: %s was closed while generating embeddings", clean.Log(e.model.Name))
+	}
 }
 
 // buildBlob converts a face crop into the NCHW tensor layout the model expects.

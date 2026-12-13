@@ -5,6 +5,9 @@ import "strings"
 // Permissions represents a list of permissions.
 type Permissions []Permission
 
+// ManageAllPermissions lists the permissions a role needs to manage every record of a resource, not only its own.
+var ManageAllPermissions = Permissions{AccessAll, ActionManage}
+
 // String returns the permissions as a comma-separated string.
 func (perm Permissions) String() string {
 	s := make([]string, len(perm))

@@ -3,6 +3,7 @@ package backup
 import (
 	"bufio"
 	"bytes"
+	"compress/gzip"
 	"context"
 	"errors"
 	"fmt"
@@ -10,15 +11,15 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
 
+	"github.com/dustin/go-humanize"
 	"github.com/dustin/go-humanize/english"
 	"gorm.io/gorm"
 
-	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/dsn"
@@ -41,8 +42,7 @@ func Database(backupPath, fileName string, toStdOut, force bool, retain int) (er
 	// Storage-gate the on-disk path only: when toStdOut is true the dump
 	// streams to stdout and does not consume the local storage volume, so an
 	// operator can still offload a backup over ssh or similar when the disk
-	// is full. Path validation and the InsufficientStorage check therefore
-	// run inside this branch only.
+	// is full. Path validation and the free space check run inside this branch only.
 	if !toStdOut {
 		if backupPath == "" {
 			backupPath = c.BackupDatabasePath()
@@ -68,8 +68,7 @@ func Database(backupPath, fileName string, toStdOut, force bool, retain int) (er
 		}
 
 		if fileName == "" {
-			backupFile := time.Now().UTC().Format("2006-01-02") + ".sql"
-			fileName = filepath.Join(backupPath, backupFile)
+			fileName = filepath.Join(backupPath, DumpFileName(time.Now()))
 		}
 
 		log.Debugf("backup: database backups will be stored in %s", clean.Log(backupPath))
@@ -80,16 +79,14 @@ func Database(backupPath, fileName string, toStdOut, force bool, retain int) (er
 			backupAction = "replacing"
 		}
 
-		// Refuse to write a new database dump if storage is over quota or critically low on free disk space.
-		if c.InsufficientStorage() {
-			return status.ErrInsufficientStorage
+		// Create the directory of the backup file if it does not exist.
+		if err = fs.MkdirAll(filepath.Dir(fileName)); err != nil {
+			return err
 		}
 
-		// Create backup path if not exists.
-		if dir := filepath.Dir(fileName); dir != "." {
-			if err = fs.MkdirAll(dir); err != nil {
-				return err
-			}
+		// Refuse to write a new database dump if its directory is low on free space. The files quota limits originals only.
+		if free, low, _ := c.StorageLowAt(filepath.Dir(fileName)); low {
+			return fmt.Errorf("%w (%s free)", status.ErrInsufficientStorage, humanize.Bytes(free))
 		}
 	}
 
@@ -268,7 +265,7 @@ func writeDump(cmd *exec.Cmd, backupPath, fileName, password string, force bool,
 
 	published = true
 
-	return rotateDumps(backupPath, retain)
+	return rotateDumps(backupPath, retain, fileName)
 }
 
 // writeDumpTo runs the dump command into an existing pipe or device owned by uid, without following
@@ -321,25 +318,26 @@ func dumpTargetOwned(info os.FileInfo, uid int) bool {
 	return owner == uid || owner == 0
 }
 
-// isDumpName reports whether a base name matches the dated names of rotated database dumps.
-func isDumpName(baseName string) bool {
-	matched, _ := filepath.Match(SqlBackupFileNamePattern, baseName)
-	return matched
-}
-
 // removeStaleStages removes staged dumps in dir that were last written more than maxAge ago.
 // A younger stage may belong to a run in another process, so it is kept.
 func removeStaleStages(dir string, maxAge time.Duration) {
-	files, err := globIn(dir, "."+SqlBackupFileNamePattern+".*"+fs.ExtTmp+".sql")
+	var files []string
 
-	if err != nil {
-		return
+	for _, pattern := range sqlBackupFilePatterns {
+		// A staged name ends with the extension of the name it is published under, .sql or .gz.
+		found, err := globIn(dir, "."+pattern+".*"+fs.ExtTmp+filepath.Ext(pattern))
+
+		if err != nil {
+			return
+		}
+
+		files = append(files, found...)
 	}
 
 	for _, name := range files {
 		if info, statErr := os.Lstat(name); statErr != nil || !info.Mode().IsRegular() || time.Since(info.ModTime()) <= maxAge {
 			continue
-		} else if err = os.Remove(name); err != nil {
+		} else if err := os.Remove(name); err != nil {
 			log.Warnf("backup: failed to remove stale database backup file %s (%s)", clean.Log(filepath.Base(name)), err)
 		} else {
 			log.Infof("backup: removed stale database backup file %s", clean.Log(filepath.Base(name)))
@@ -386,13 +384,15 @@ func runDump(cmd *exec.Cmd, w io.Writer, password string) error {
 	return nil
 }
 
-// rotateDumps removes the oldest dumps in backupPath until only retain remain, if retain is set.
-func rotateDumps(backupPath string, retain int) error {
-	if backupPath == "" || retain <= 0 {
+// rotateDumps removes the dumps in backupPath that expiredDumps selects for a positive retain, keeps all for a
+// negative one, and then compresses the kept dumps of older dates; retain 0 rotates nothing. The published
+// dump is kept and stays plain, even if a clock step sorts it before older dumps.
+func rotateDumps(backupPath string, retain int, published string) error {
+	if backupPath == "" || retain == 0 {
 		return nil
 	}
 
-	files, err := globIn(backupPath, SqlBackupFileNamePattern)
+	files, err := globDumps(backupPath)
 
 	if err != nil {
 		return err
@@ -400,20 +400,43 @@ func rotateDumps(backupPath string, retain int) error {
 
 	if len(files) == 0 {
 		return fmt.Errorf("found no database backup files in %s", backupPath)
-	} else if len(files) <= retain {
-		return nil
 	}
 
-	sort.Strings(files)
+	if published != "" {
+		if published, err = filepath.Abs(published); err != nil {
+			return err
+		}
+	}
 
-	log.Infof("backup: retaining %s", english.Plural(retain, "database backup", "database backups"))
+	remove := slices.DeleteFunc(expiredDumps(files, retain), func(fileName string) bool { return dumpStem(fileName) == dumpStem(published) })
 
-	for i := 0; i < len(files)-retain; i++ {
-		if err = os.Remove(files[i]); err != nil {
+	if len(remove) > 0 {
+		log.Infof("backup: retaining %s, the newest of each of the last %s, and all of the latest day", english.Plural(retain, "database backup", "database backups"), english.Plural(retain, "day with backups", "days with backups"))
+
+		for _, fileName := range remove {
+			if err = removeDump(fileName); err != nil {
+				return err
+			}
+		}
+	}
+
+	compressDumps(backupPath, slices.DeleteFunc(files, func(fileName string) bool { return slices.Contains(remove, fileName) }), published)
+
+	return nil
+}
+
+// removeDump removes a rotated dump, plain and compressed; a dump that another run has already removed is not an error.
+func removeDump(fileName string) error {
+	stem := dumpStem(fileName)
+
+	for _, name := range []string{stem, stem + SqlBackupGzExt} {
+		if err := os.Remove(name); errors.Is(err, os.ErrNotExist) {
+			continue
+		} else if err != nil {
 			return err
 		}
 
-		log.Infof("backup: removed database backup file %s", clean.Log(filepath.Base(files[i])))
+		log.Infof("backup: removed database backup file %s", clean.Log(filepath.Base(name)))
 	}
 
 	return nil
@@ -434,7 +457,7 @@ func RestoreDatabase(backupPath, fileName string, fromStdIn, force bool) (err er
 				backupPath = c.BackupDatabasePath()
 			}
 
-			files, globErr := globIn(backupPath, SqlBackupFileNamePattern)
+			files, globErr := globDumps(backupPath)
 
 			if globErr != nil {
 				return globErr
@@ -443,8 +466,6 @@ func RestoreDatabase(backupPath, fileName string, fromStdIn, force bool) (err er
 			if len(files) == 0 {
 				return fmt.Errorf("failed to find a backup in %s, index cannot be restored", backupPath)
 			}
-
-			sort.Strings(files)
 
 			fileName = files[len(files)-1]
 
@@ -509,6 +530,26 @@ func RestoreDatabase(backupPath, fileName string, fromStdIn, force bool) (err er
 	// index as it is.
 	input := bufio.NewReader(in)
 
+	// A gzip stream is detected by its magic bytes, so the extension does not matter. A compressed regular
+	// file is read once to the end first, since a truncated or corrupt stream is only detected there.
+	if magic, _ := input.Peek(len(gzipMagic)); bytes.Equal(magic, gzipMagic) {
+		if f, isFile := in.(*os.File); isFile && !fromStdIn {
+			if err = verifyGzipFile(f, input); err != nil {
+				return fmt.Errorf("failed to read %s: %s, index cannot be restored", clean.Log(inputName), err)
+			}
+		}
+
+		gz, gzErr := gzip.NewReader(input)
+
+		if gzErr != nil {
+			return fmt.Errorf("failed to read %s: %s", clean.Log(inputName), gzErr)
+		}
+
+		defer gz.Close()
+
+		input = bufio.NewReader(gz)
+	}
+
 	if _, err = input.Peek(1); errors.Is(err, io.EOF) {
 		return fmt.Errorf("backup %s is empty, index cannot be restored", clean.Log(inputName))
 	} else if err != nil {
@@ -517,12 +558,51 @@ func RestoreDatabase(backupPath, fileName string, fromStdIn, force bool) (err er
 
 	log.Infof("restore: restoring database backup from %s", clean.Log(inputName))
 
-	if c.DatabaseDriver() == dsn.DriverSQLite3 {
-		log.Infoln("restore: dropping existing sqlite database tables")
-		entity.Entities.Drop(c.Db())
+	return restore.run(input)
+}
+
+// gzipMagic are the first bytes of a gzip stream.
+var gzipMagic = []byte{0x1f, 0x8b}
+
+// verifyGzipFile reads the gzip stream in f to the end and resets input to the verified bytes of f. A file
+// that is not a regular file, such as a pipe, cannot be read twice and is not verified.
+func verifyGzipFile(f *os.File, input *bufio.Reader) error {
+	if info, err := f.Stat(); err != nil {
+		return err
+	} else if !info.Mode().IsRegular() {
+		log.Debugf("restore: %s is not a regular file and is restored without verifying it first", clean.Log(filepath.Base(f.Name())))
+		return nil
+	} else if _, err = f.Seek(0, io.SeekStart); err != nil {
+		return err
+	} else if err = verifyGzip(f); err != nil {
+		return err
 	}
 
-	return restore.run(input)
+	// The restore reads only what was verified, even if the file grows meanwhile.
+	verified, err := f.Seek(0, io.SeekCurrent)
+
+	if err != nil {
+		return err
+	}
+
+	input.Reset(io.NewSectionReader(f, 0, verified))
+
+	return nil
+}
+
+// verifyGzip reads the gzip stream r to the end, returning an error if it is truncated or corrupt.
+func verifyGzip(r io.Reader) error {
+	gz, err := gzip.NewReader(r)
+
+	if err != nil {
+		return err
+	}
+
+	defer gz.Close()
+
+	_, err = io.Copy(io.Discard, gz) //nolint:gosec // G110: the restore reads the same stream to the end afterwards.
+
+	return err
 }
 
 // logRestoreResult logs the outcome of a restore that completed, with a warning if statements failed.

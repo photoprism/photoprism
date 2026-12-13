@@ -61,6 +61,7 @@ func runTestMain(m *testing.M) int {
 	// failed-auth cases across the suite don't exhaust the shared per-IP buckets.
 	limiter.Login = limiter.NewLimit(1, 10000)
 	limiter.Auth = limiter.NewLimit(1, 10000)
+	limiter.Authorize = limiter.NewLimit(1, 10000)
 
 	// Run unit tests.
 	return m.Run()

@@ -509,3 +509,59 @@ func TestErrorNil(t *testing.T) {
 		assert.NotEqual(t, "no error", Error(&iofs.PathError{Op: "open", Path: "/tmp/x", Err: os.ErrNotExist}))
 	})
 }
+
+func TestErrorUrlQuery(t *testing.T) {
+	// The credentials a URL carries in its query are masked in both renderings, while the host, the
+	// path, the other parameters and text that holds no URL stay as they are.
+	//nolint:gosec // G101: Example credentials in fixture URLs, which are the subject of the test.
+	cases := []struct {
+		name     string
+		err      error
+		expected string
+	}{
+		{"QuerySecret", errors.New("request to https://api.example.com/v1/items?limit=10&access_token=notreal failed"),
+			"request to https://api.example.com/v1/items?access_token=***&limit=10 failed"},
+		{"Userinfo", errors.New("PROPFIND https://sync-user:notreal@dav.example.com/photos: timeout"),
+			"PROPFIND https://sync-user:***@dav.example.com/photos: timeout"},
+		{"QuotedUrl", errors.New(`fetch "https://api.example.com/v1?api_key=notreal&page=2": i/o timeout`),
+			"fetch 'https://api.example.com/v1?api_key=***&page=2': i/o timeout"},
+		{"QueryWithoutSecret", errors.New("GET https://api.example.com/v1?page=2&sort=name: 404 Not Found"),
+			"GET https://api.example.com/v1?page=2&sort=name: 404 Not Found"},
+		{"ApostropheInUserinfo", errors.New("PROPFIND https://sync-user:not'real@dav.example.com/photos: timeout"),
+			"PROPFIND https://sync-user:***@dav.example.com/photos: timeout"},
+		{"PlainMessage", errors.New("connection refused"), "connection refused"},
+		{"NestedUrl", errors.New("GET https://h/p?token=x&next=https://u:hunter2@inner/ failed"), ""},
+		{"DnsError", errors.New("dial tcp: lookup db.internal on 127.0.0.11:53: no such host"),
+			"dial tcp: lookup db.internal on 127.0.0.11:53: no such host"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.expected == "" {
+				assert.NotContains(t, ErrorFull(tc.err), "hunter2")
+				assert.NotContains(t, Error(tc.err), "hunter2")
+				return
+			}
+
+			assert.Equal(t, tc.expected, ErrorFull(tc.err))
+			assert.Equal(t, tc.expected, Error(tc.err))
+		})
+	}
+
+	t.Run("Path", func(t *testing.T) {
+		err := &iofs.PathError{Op: "open", Path: "/photos/originals/2026/a.jpg", Err: os.ErrNotExist}
+		assert.Equal(t, "open /photos/originals/2026/a.jpg: file does not exist", ErrorFull(err))
+		assert.Equal(t, "open "+errorPathPlaceholder+": file does not exist", Error(err))
+	})
+	t.Run("UrlError", func(t *testing.T) {
+		//nolint:gosec // G101: Example credential in a fixture URL, which is the subject of the test.
+		err := fmt.Errorf("sync failed (%w)", &url.Error{Op: "Get", URL: "https://cdn.example.com/a.zip?sig=notreal&v=1", Err: errors.New("i/o timeout")})
+
+		full := ErrorFull(err)
+		assert.NotContains(t, full, "notreal")
+		assert.Contains(t, full, "https://cdn.example.com/a.zip?sig=***&v=1")
+
+		// Error still replaces the location the chain carries as a whole.
+		assert.Equal(t, "sync failed (Get '"+errorPathPlaceholder+"': i/o timeout)", Error(err))
+	})
+}

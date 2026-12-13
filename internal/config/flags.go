@@ -187,6 +187,17 @@ var Flags = CliFlags{
 			Usage:   "session cache duration in `SECONDS` (60-3600)",
 			EnvVars: EnvVars("SESSION_CACHE"),
 		}}, {
+		Flag: &cli.BoolFlag{
+			Name:    "session-cookie",
+			Usage:   "sets an HttpOnly session cookie at sign-in",
+			EnvVars: EnvVars("SESSION_COOKIE"),
+		}}, {
+		Flag: &cli.StringFlag{
+			Name:    "preview-access",
+			Value:   PreviewAccessToken,
+			Usage:   "`ACCESS` that preview requests require besides the URL token (token, session)",
+			EnvVars: EnvVars("PREVIEW_ACCESS"),
+		}}, {
 		Flag: &cli.StringFlag{
 			Name:    "download-token",
 			Usage:   "shared static `TOKEN` for permanent download URLs (leave blank to accept signed tokens only)",
@@ -269,7 +280,7 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.Float64Flag{
 			Name:    "storage-free",
-			Usage:   "minimum free storage in `PERCENT` required for indexing, importing, and uploads (1-99; -1 to disable)",
+			Usage:   "minimum free storage in `PERCENT` required for indexing, importing, uploads, on-demand thumbnails, and backups (1-99; -1 to disable)",
 			Value:   DefaultStorageFree,
 			EnvVars: EnvVars("STORAGE_FREE"),
 		}}, {
@@ -371,6 +382,12 @@ var Flags = CliFlags{
 			Usage:   fmt.Sprintf("maximum age of staged uploads that were not imported in `SECONDS` (%d-%d; -1 to keep them)", MinUploadMaxAge, MaxUploadMaxAge),
 			EnvVars: EnvVars("UPLOAD_MAXAGE"),
 		}}, {
+		Flag: &cli.IntFlag{
+			Name:    "upload-workers",
+			Value:   DefaultUploadWorkers,
+			Usage:   "maximum `NUMBER` of uploads processed at the same time (-1 to disable)",
+			EnvVars: EnvVars("UPLOAD_WORKERS"),
+		}}, {
 		Flag: &cli.PathFlag{
 			Name:      "cache-path",
 			Aliases:   []string{"ca"},
@@ -423,7 +440,7 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.Uint64Flag{
 			Name:    "files-quota",
-			Usage:   "maximum total size of all indexed files in `GB` (0 for unlimited)",
+			Usage:   "maximum total size of all indexed files in `GB`, above which indexing, imports, uploads, and on-demand thumbnails stop (0 for unlimited)",
 			EnvVars: EnvVars("FILES_QUOTA"),
 		}}, {
 		Flag: &cli.PathFlag{
@@ -441,7 +458,7 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.IntFlag{
 			Name:    "backup-retain",
-			Usage:   "`NUMBER` of index backups to keep (-1 to keep all)",
+			Usage:   "keeps the `NUMBER` newest database backups, the newest of each of the last NUMBER days with backups, and all of the latest day, compressing backups of earlier days (-1 keeps all)",
 			Value:   DefaultBackupRetain,
 			EnvVars: EnvVars("BACKUP_RETAIN"),
 		}}, {
@@ -458,7 +475,7 @@ var Flags = CliFlags{
 		Flag: &cli.StringFlag{
 			Name:    "index-workers",
 			Aliases: []string{"workers"},
-			Usage:   "maximum `NUMBER` of indexing workers, or 'auto' to derive from the available CPU cores",
+			Usage:   "maximum `NUMBER` of indexing workers, or 'auto' to derive from the usable CPUs",
 			Value:   IndexWorkersAuto,
 			EnvVars: EnvVars("INDEX_WORKERS", "WORKERS"),
 		}}, {
@@ -754,9 +771,15 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.StringFlag{
 			Name:    "cors-headers",
-			Usage:   "one or more `HEADERS` that browsers should see when performing a cross-origin request",
+			Usage:   "request `HEADERS` that cross-origin requests may send, e.g. Authorization, Content-Type and X-Auth-Token for API clients",
 			EnvVars: EnvVars("CORS_HEADERS"),
 			Value:   header.DefaultAccessControlAllowHeaders,
+		}}, {
+		Flag: &cli.StringFlag{
+			Name:    "cors-expose",
+			Usage:   "response `HEADERS` that scripts on the allowed origin may read",
+			EnvVars: EnvVars("CORS_EXPOSE"),
+			Value:   header.DefaultAccessControlExposeHeaders,
 		}}, {
 		Flag: &cli.StringFlag{
 			Name:    "cors-methods",
@@ -1424,7 +1447,7 @@ var Flags = CliFlags{
 		DocDefault: face.DefaultDetectorName()}, {
 		Flag: &cli.IntFlag{
 			Name:    "face-detector-threads",
-			Usage:   "face detection thread `COUNT` per indexing worker, derived from the CPU cores when unset",
+			Usage:   "intra-op thread `COUNT` of the shared face detection session, derived from the usable CPUs and indexing workers when unset",
 			EnvVars: EnvVars("FACE_DETECTOR_THREADS"),
 		}, DocDefault: "auto"}, {
 		Flag: &cli.IntFlag{
@@ -1475,7 +1498,7 @@ var Flags = CliFlags{
 		DocDefault: face.DefaultModelName()}, {
 		Flag: &cli.IntFlag{
 			Name:    "face-model-threads",
-			Usage:   "face embedding thread `COUNT`, derived from the CPU cores when unset",
+			Usage:   "face embedding thread `COUNT`, derived from the usable CPUs when unset",
 			EnvVars: EnvVars("FACE_MODEL_THREADS"),
 		}, DocDefault: "auto"}, {
 		Flag: &cli.IntFlag{

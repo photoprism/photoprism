@@ -1,6 +1,6 @@
 ## PhotoPrism — OIDC Integration
 
-**Last Updated:** November 26, 2026
+**Last Updated:** December 10, 2026
 
 ### Overview
 
@@ -36,6 +36,7 @@
 - `redirect_url.go` — builds the redirect/callback URL from site config.
 - `register.go` — provider registration glue; tests in `register_test.go`.
 - `username.go` — derives usernames from claims; tests in `username_test.go`.
+- `userinfo.go` — `UserInfoWithIDToken` returns the userinfo claims with those it lacks (neither a value nor the key) taken from the verified ID token of the same subject: `preferred_username`, `name`, `nickname` and `email`, and `email_verified` only as a JSON `true` for the address used (userinfo's, else the ID token's), with both addresses ASCII as provided; the redirect calls it once, so every later step uses one claim set; tests in `userinfo_test.go`.
 - `email.go` — `VerifiedEmail` returns the address a login may store as verified; tests in `email_test.go`.
 - `client_test.go`, `oidc_test.go` — happy-path and error-path coverage for discovery, auth URL, and code exchange.
 
@@ -107,6 +108,7 @@ The following features are supported by the current implementation:
    ```
 8. Restart PhotoPrism; on login the service will:
    - Read groups from the ID token and the userinfo response and merge them.
+   - Complete the userinfo claims from the ID token, since Entra's userinfo endpoint returns only `sub`, `name`, `given_name`, `family_name`, `picture` and `email`: with the default `PHOTOPRISM_OIDC_USERNAME`, new accounts get the ID token's `preferred_username` (requested with the `profile` scope) as username; existing accounts are matched by issuer and subject and keep theirs.
    - Deny login if required groups are configured but none are present (and overage is signaled).
    - Give new accounts the first matching group→role mapping, otherwise the fallback role; update existing accounts other than super admins to a matching mapped role.
 
@@ -163,7 +165,7 @@ Impact:
 ### Operational Tips
 
 - Always call `RedirectURL(siteUrl)` to build callbacks that respect reverse proxies and base URIs.
-- Reuse `HttpClient(insecure)` so timeouts and TLS settings stay consistent.
+- Reuse `HttpClient(insecure)` so timeouts and TLS settings stay consistent. When the RP client is the node client and so the issuer is the Portal (`NewClient(..., portal=true)`, set from `Config.OIDCPortal()`), `PortalHttpClient` refuses every redirect, discovery and the key set included, and reports it as `*cluster.PortalRedirectError` naming the requested URL and the target (omitted when longer than `clean.LengthLimit`); other providers keep `HttpClient`.
 - When adding claims processing, keep parsing isolated (e.g., new helper) and ensure failures do not block sign‑in unless required.
 
 ### Test Guidelines

@@ -157,6 +157,26 @@ func TestSync_downloadStalls(t *testing.T) {
 	})
 }
 
+// ignoreFixtureFiles records every existing file as handled for the account, so only the files of a test are
+// uploaded. The records are inserted in batches, since a commit per row dominates the test on SQLite.
+func ignoreFixtureFiles(t *testing.T, serviceID uint) {
+	t.Helper()
+
+	var fixtures entity.Files
+	require.NoError(t, entity.Db().Find(&fixtures).Error)
+	require.NotEmpty(t, fixtures)
+
+	records := make([]entity.FileSync, 0, len(fixtures))
+
+	for _, file := range fixtures {
+		record := entity.NewFileSync(serviceID, fmt.Sprintf("fixture/%d", file.ID))
+		record.FileID, record.Status = file.ID, entity.FileSyncIgnore
+		records = append(records, *record)
+	}
+
+	require.NoError(t, entity.Db().CreateInBatches(&records, 250).Error)
+}
+
 // newStallUploadAccount creates an upload or share account on the server with local files of the specified
 // names, and records the fixture files as handled, so only those files are transferred.
 func newStallUploadAccount(t *testing.T, conf *config.Config, server *httptest.Server, share bool, names ...string) (entity.Service, []*entity.File) {
@@ -179,13 +199,7 @@ func newStallUploadAccount(t *testing.T, conf *config.Config, server *httptest.S
 	})
 
 	if !share {
-		var fixtures entity.Files
-		require.NoError(t, entity.Db().Find(&fixtures).Error)
-		for _, file := range fixtures {
-			record := entity.NewFileSync(a.ID, fmt.Sprintf("fixture/%d", file.ID))
-			record.FileID, record.Status = file.ID, entity.FileSyncIgnore
-			require.NoError(t, record.Create())
-		}
+		ignoreFixtureFiles(t, a.ID)
 	}
 
 	var files []*entity.File

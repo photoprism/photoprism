@@ -262,9 +262,7 @@ func TestFace_ReviseMatches_Batches(t *testing.T) {
 		})
 	}
 
-	for i := range markers {
-		require.NoError(t, UnscopedDb().Create(&markers[i]).Error)
-	}
+	require.NoError(t, UnscopedDb().CreateInBatches(&markers, 250).Error)
 
 	t.Cleanup(func() { UnscopedDb().Delete(&Marker{}, "face_id = ? OR marker_uid IN (?)", f.ID, markerUIDs(markers)) })
 

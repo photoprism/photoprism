@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -38,9 +39,11 @@ func PrepareUserRename(ctx *cli.Context, m *entity.User) (oldName string, err er
 }
 
 // SaveUserRename saves the account and the copies of a changed username in one transaction, and
-// reports the rename. A forced rename is audited as a warning.
+// reports the rename. A forced rename is audited as a warning. Sessions marked for revocation are
+// revoked also when the save fails, since a new password is stored before it.
 func SaveUserRename(ctx *cli.Context, conf *config.Config, m *entity.User, oldName string, forced bool) error {
 	if err := m.SaveRename(oldName); err != nil {
+		m.RevokeSessionsFromCli()
 		return err
 	}
 
@@ -66,7 +69,20 @@ func SaveUserRename(ctx *cli.Context, conf *config.Config, m *entity.User, oldNa
 		log.Infof("user %s (%s) has been updated", m.String(), clean.Log(m.UserUID))
 	}
 
+	if msg := twoFactorNotice(ctx, m); msg != "" {
+		log.Info(msg)
+	}
+
 	return nil
+}
+
+// twoFactorNotice returns a notice if two-factor authentication remains enabled after setting the provider with --auth.
+func twoFactorNotice(ctx *cli.Context, m *entity.User) string {
+	if ctx == nil || m == nil || !ctx.IsSet("auth") || ctx.IsSet("disable-2fa") || !m.Method().Is(authn.Method2FA) {
+		return ""
+	}
+
+	return fmt.Sprintf("two-factor authentication remains enabled for %s, disable it with --disable-2fa if needed", m.String())
 }
 
 // WarnOidcEmailUsername logs a warning and returns true if the username of an OIDC account is an

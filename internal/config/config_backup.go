@@ -10,8 +10,8 @@ import (
 const (
 	// DefaultBackupSchedule defines the default cron schedule for backups.
 	DefaultBackupSchedule = "daily"
-	// DefaultBackupRetain sets how many backup sets are kept by default.
-	DefaultBackupRetain = 3
+	// DefaultBackupRetain keeps the 7 newest database backups, the newest of each of the last 7 days with backups, and all of the latest day.
+	DefaultBackupRetain = 7
 )
 
 // DisableBackups checks if database and album backups as well as YAML sidecar files should not be created.
@@ -55,7 +55,7 @@ func (c *Config) BackupSchedule() string {
 	return Schedule(c.options.BackupSchedule)
 }
 
-// BackupRetain returns the maximum number of SQL database dumps to keep, or -1 to keep all.
+// BackupRetain returns the number of newest database dumps and recent days with dumps to keep, or -1 to keep all.
 func (c *Config) BackupRetain() int {
 	if c.options.BackupRetain < 0 || c.DisableBackups() {
 		return -1

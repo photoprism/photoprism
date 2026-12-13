@@ -33,6 +33,11 @@ var APIMiddleware = func(conf *config.Config) gin.HandlerFunc {
 				c.AbortWithStatus(http.StatusNoContent)
 				return
 			}
+
+			// Allow scripts on the origin to read the configured response headers.
+			if expose := conf.CORSExpose(); expose != "" {
+				c.Header(header.AccessControlExposeHeaders, expose)
+			}
 		}
 	}
 }

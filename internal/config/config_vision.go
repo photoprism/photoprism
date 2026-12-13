@@ -146,7 +146,11 @@ func (c *Config) applyNSFWModel() {
 	if selected := c.installedNSFWModel(); selected != nsfw.ModelNone {
 		registered := vision.NewNsfwModel(selected)
 		registered.Default, registered.Run, registered.Disabled = true, current.Run, current.Disabled
-		vision.Config.SetModel(registered)
+
+		// An unchanged entry is kept with the sessions it holds, which a replacement would leave open.
+		if !current.ReusableFor(registered) {
+			vision.Config.SetModel(registered)
+		}
 	}
 }
 
@@ -264,7 +268,11 @@ func (c *Config) applyLabelModel() {
 	if selected := c.installedLabelModel(); selected != classify.ModelNone {
 		registered := vision.NewLabelModel(selected)
 		registered.Default, registered.Run, registered.Disabled = true, current.Run, current.Disabled
-		vision.Config.SetModel(registered)
+
+		// An unchanged entry is kept with the sessions it holds, which a replacement would leave open.
+		if !current.ReusableFor(registered) {
+			vision.Config.SetModel(registered)
+		}
 	}
 }
 

@@ -4,8 +4,10 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/oauth"
 )
 
 func TestToolAccess_Scopes(t *testing.T) {
@@ -13,7 +15,7 @@ func TestToolAccess_Scopes(t *testing.T) {
 		assert.Equal(t, []string{"mcp", "labels"}, ToolAccess{Resource: acl.ResourceLabels, Action: acl.ActionSearch}.Scopes())
 	})
 	t.Run("Details", func(t *testing.T) {
-		access := ToolAccess{Resource: acl.ResourcePhotos, Action: acl.ActionView, Details: "people  places"}
+		access := ToolAccess{Resource: acl.ResourcePhotos, Action: acl.ActionView, Details: []string{"people", "places"}}
 		assert.Equal(t, []string{"mcp", "photos", "people", "places"}, access.Scopes())
 	})
 	t.Run("Static", func(t *testing.T) {
@@ -22,15 +24,15 @@ func TestToolAccess_Scopes(t *testing.T) {
 }
 
 func TestCollectionTypeScopes(t *testing.T) {
-	assert.Equal(t, "albums folders moments calendar places", collectionTypeScopes())
+	assert.Equal(t, []string{"albums", "folders", "moments", "calendar", "places"}, collectionTypeScopes())
 }
 
 func TestMediaDetailScopes(t *testing.T) {
 	t.Run("Default", func(t *testing.T) {
-		assert.Equal(t, "people albums folders moments calendar places", mediaDetailScopes())
+		assert.Equal(t, []string{"people", "albums", "folders", "moments", "calendar", "places"}, mediaDetailScopes())
 	})
 	t.Run("Extra", func(t *testing.T) {
-		assert.Equal(t, "people albums folders moments calendar places labels", mediaDetailScopes(acl.ResourcePlaces, acl.ResourceLabels))
+		assert.Equal(t, []string{"people", "albums", "folders", "moments", "calendar", "places", "labels"}, mediaDetailScopes(acl.ResourcePlaces, acl.ResourceLabels))
 	})
 }
 
@@ -59,6 +61,8 @@ func TestLibraryScopes(t *testing.T) {
 		toolAccessMu.Unlock()
 	})
 
+	// The consent page has a label for each of these scopes (scopeLabel in frontend/src/page/auth/consent.vue, pinned
+	// by frontend/tests/vitest/page/auth/consent.test.js), so change both lists together.
 	expected := map[string]struct{}{}
 	for _, scope := range []string{"mcp", "photos", "albums", "folders", "moments", "calendar", "places", "people", "labels"} {
 		expected[scope] = struct{}{}
@@ -67,10 +71,20 @@ func TestLibraryScopes(t *testing.T) {
 	assert.Equal(t, expected, libraryScopes())
 }
 
+// TestScopeUsed_AppScopes checks that apps can request every scope the library tools declare.
+func TestScopeUsed_AppScopes(t *testing.T) {
+	used := usedScopes()
+	require.NotEmpty(t, used)
+
+	for scope := range used {
+		assert.Contains(t, oauth.AppScopes, scope)
+	}
+}
+
 func TestDeclaredScopes(t *testing.T) {
 	const name = "test_declared_scopes_videos"
 
-	declareTool(name, ToolAccess{Resource: acl.ResourceVideos, Action: acl.ActionSearch, Details: "favorites"})
+	declareTool(name, ToolAccess{Resource: acl.ResourceVideos, Action: acl.ActionSearch, Details: []string{"favorites"}})
 	t.Cleanup(func() {
 		toolAccessMu.Lock()
 		delete(toolAccess, name)
