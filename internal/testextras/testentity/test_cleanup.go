@@ -313,8 +313,8 @@ func CleanupTestRemovePhotoKeywords(t *testing.T, pl ...[]uint) {
 	})
 }
 
-// CleanupTestRemovePhotoDetails removes the photo details record for the photofixtures that are named
-func CleanupTestRemovePhotoDetails(t *testing.T, pl ...string) {
+// CleanupTestRemoveDetails removes the photo details record for the photofixtures that are named
+func CleanupTestRemoveDetails(t *testing.T, pl ...string) {
 	if allowRemoveNew {
 		t.Helper()
 		t.Cleanup(func() {

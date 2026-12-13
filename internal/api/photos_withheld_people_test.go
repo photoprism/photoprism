@@ -578,7 +578,7 @@ func TestMarkerHandlers_RefuseWithheldPeople(t *testing.T) {
 	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	testentity.CleanupTestRemoveKeywords(t, "label", "reunion", "update", "phototobebatchapproved2", "actor", "landscape", "tobeupdated")
 	testentity.CleanupTestSaveSubjects(t, "jane-doe", "joe-biden", "actor-1", "actress-1")
-	testentity.CleanupTestRemovePhotoDetails(t, "Photo05", "Photo07", "Photo27")
+	testentity.CleanupTestRemoveDetails(t, "Photo05", "Photo07", "Photo27")
 	testentity.CleanupTestSaveMarkers(t, "actor-a-1")
 	testentity.CleanupTestSavePhotos(t, "Photo05", "Photo07")
 	testentity.CleanupTestSavePhotoKeywords(t, "7")

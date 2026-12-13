@@ -135,7 +135,7 @@ func TestRemovePhotoLabel(t *testing.T) {
 
 func TestUpdatePhotoLabel(t *testing.T) {
 	testentity.CleanupTestResetPhotoCounts(t)
-	testentity.CleanupTestRemovePhotoDetails(t, "Photo02")
+	testentity.CleanupTestRemoveDetails(t, "Photo02")
 	testentity.CleanupTestSavePhotos(t, "Photo02", "Photo03")
 	testentity.CleanupTestSaveLabels(t, "updatePhotoLabel")
 	testentity.CleanupTestSavePhotoLabels(t, "Photo02")

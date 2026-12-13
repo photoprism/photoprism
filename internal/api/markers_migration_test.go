@@ -69,7 +69,7 @@ func markerFixtureUIDs(t *testing.T, app http.Handler, router *gin.RouterGroup) 
 // cleanupPhoto04 replaces records associated with Photo04.
 func cleanupPhoto04(t *testing.T) {
 	testentity.CleanupTestRemoveKeywords(t, "batch", "corn", "delete", "jens", "mander", "mccornface")
-	testentity.CleanupTestRemovePhotoDetails(t, "Photo04")
+	testentity.CleanupTestRemoveDetails(t, "Photo04")
 	testentity.CleanupTestSavePhotoKeywords(t, "1", "41")
 	testentity.CleanupTestSavePhotos(t, "Photo04")
 }

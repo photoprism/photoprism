@@ -10,6 +10,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -74,7 +75,7 @@ func TestEnsureAlbumUIDCreatesAndReuses(t *testing.T) {
 		t.Cleanup(func() {
 			_ = album.Delete()
 		})
-		cleanupTestRemoveAlbums(t, album.AlbumSlug)
+		testentity.CleanupTestRemoveAlbums(t, album.AlbumSlug)
 	}
 }
 
@@ -89,7 +90,7 @@ func TestEnsureLabelUIDCreatesAndReuses(t *testing.T) {
 		var label entity.Label
 		if err := entity.Db().Where("label_uid = ?", uid).First(&label).Error; err == nil {
 			_ = label.Delete()
-			cleanupTestRemoveLabels(t, label.LabelSlug)
+			testentity.CleanupTestRemoveLabels(t, label.LabelSlug)
 		}
 	})
 }

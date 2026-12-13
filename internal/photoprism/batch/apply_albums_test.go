@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
 // TestApplyAlbums exercises batch action logic.
@@ -50,7 +51,7 @@ func TestApplyAlbums(t *testing.T) {
 		if err := entity.Db().Where("album_title = ?", albumTitle).First(&album).Error; err != nil {
 			t.Fatal(err)
 		}
-		cleanupTestRemoveAlbums(t, "test-album-for-actions")
+		testentity.CleanupTestRemoveAlbums(t, "test-album-for-actions")
 
 		if album.AlbumTitle != albumTitle {
 			t.Errorf("expected album title %s, got %s", albumTitle, album.AlbumTitle)
@@ -62,7 +63,7 @@ func TestApplyAlbums(t *testing.T) {
 		}
 	})
 	t.Run("RemovePhotoFromAlbum", func(t *testing.T) {
-		cleanupTestSavePhotoAlbums(t, "6")
+		testentity.CleanupTestSavePhotoAlbums(t, "6")
 		// First add photo to album
 		photo := entity.PhotoFixtures.Get("Photo03")
 		album := entity.AlbumFixtures.Get("holiday-2030")

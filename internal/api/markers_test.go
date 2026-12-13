@@ -388,7 +388,7 @@ func TestClearMarkerSubject(t *testing.T) {
 	testentity.CleanupTestSavePhotos(t, "19800101_000002_D640C559", "Photo04")
 	testentity.CleanupTestSaveSubjects(t, "joe-biden", "jane-doe", "actress-1", "actor-1", "dangling")
 	testentity.CleanupTestRemoveKeywords(t, "germany", "batch", "corn", "delete", "jens", "mander", "mccornface")
-	testentity.CleanupTestRemovePhotoDetails(t, "Photo04")
+	testentity.CleanupTestRemoveDetails(t, "Photo04")
 	testentity.CleanupTestSavePhotoKeywords(t, "1", "41")
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
