@@ -1,6 +1,6 @@
 ## API Package Guide
 
-**Last Updated:** December 12, 2026
+**Last Updated:** December 13, 2026
 
 ### Overview
 
@@ -32,7 +32,7 @@ The Swagger annotations in this package generate the public API reference. It is
 - Generated photo YAML requires both `AccessAll` and effective photo-view permission, including credential scope. Row visibility is checked before complete metadata is serialized; export checks do not change stored sidecars.
 - Authenticate and admit requests with `Auth`, `AuthAny`, `AuthAccess` or `AuthDownload` (`api_auth.go`, `auth_tokens.go`), then decide what the request may do on the session's permissions (`Session.Grants`, `GrantsAny`, `GrantsAll`, `Denies`), never from role names. These read the roles; a decision about a resource other than the admitted one also checks the credential scope (`SeesAnyDetail`, `SeesFullDetail`, `SeesPrivatePeople`); `acl.ParseRole` parses roles, and `acl.ScopePermits` and `acl.ScopeAttrPermits` check scopes.
 - Preview endpoints admit requests with `InvalidPreviewToken` (`auth_tokens.go`). The `photoprism_session` cookie (`session_cookie.go`) is accepted as a credential only for preview requests in session mode (`preview-access: session`), never as general authentication; `authAny` and sign-out also read it to refresh or expire it.
-- Bound request bodies before parsing JSON or multipart payloads. Use `LimitRequestBodyBytes(...)` with a route-appropriate cap before `BindJSON(...)` / `ShouldBindJSON(...)`, detect `IsRequestBodyTooLarge(err)`, and return `413 Request Entity Too Large` via `AbortRequestTooLarge(...)`.
+- Bound request bodies before parsing JSON or multipart payloads. Use `LimitRequestBodyBytes(...)` with a route-appropriate cap before `BindJSON(...)` / `ShouldBindJSON(...)`, detect `IsRequestBodyTooLarge(err)`, and return `413 Request Entity Too Large` via `AbortRequestTooLarge(...)`. Parse multipart uploads with `multipartForm(c)`, which keeps at most `MaxMultipartMemoryBytes` of file data in memory and writes the rest to a temporary file, and `defer removeMultipartForm(f)` right after a successful parse, so that those files do not outlive the request.
 - Keep new JSON binding sites on the shared request-limit path by running `make check-api-request-limits` (also included in `make lint`) after adding or refactoring API handlers in the root repo or private overlays.
 - List `413` in the `@Failure` annotation of every handler that can answer it; `make check-api-failure-codes` (also included in `make lint`) reports a Swagger-documented handler that does not.
 - Never log secrets or tokens. Prefer structured logging through `event.Log` and redact sensitive values before logging.

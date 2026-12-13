@@ -1,6 +1,7 @@
 package api
 
 import (
+	"mime/multipart"
 	"net/http"
 	"path"
 	"time"
@@ -72,7 +73,7 @@ func UploadUserAvatar(router *gin.RouterGroup) {
 		// Parse upload form.
 		LimitRequestBodyBytes(c, MaxAvatarUploadBytes)
 
-		f, err := c.MultipartForm()
+		f, err := multipartForm(c)
 
 		if err != nil {
 			if IsRequestBodyTooLarge(err) {
@@ -85,6 +86,9 @@ func UploadUserAvatar(router *gin.RouterGroup) {
 			Abort(c, http.StatusBadRequest, i18n.ErrUploadFailed)
 			return
 		}
+
+		// Remove the temporary files of the form once the request has been handled.
+		defer removeMultipartForm(f)
 
 		// Check number of files.
 		files := f.File["files"]
@@ -119,11 +123,7 @@ func UploadUserAvatar(router *gin.RouterGroup) {
 			event.AuditWarn([]string{ClientIP(c), "session %s", "upload avatar", "file size exceeded"}, s.RefID)
 			Abort(c, http.StatusBadRequest, i18n.ErrFileTooLarge)
 			return
-		} else if fReader, fErr := file.Open(); fErr != nil {
-			event.AuditErr([]string{ClientIP(c), "session %s", "upload avatar", status.Error(fErr)}, s.RefID)
-			Abort(c, http.StatusBadRequest, i18n.ErrUploadFailed)
-			return
-		} else if mimeType, mimeErr := mimetype.DetectReader(fReader); mimeErr != nil {
+		} else if mimeType, mimeErr := detectUploadedFileType(file); mimeErr != nil {
 			event.AuditErr([]string{ClientIP(c), "session %s", "upload avatar", status.Error(mimeErr)}, s.RefID)
 			Abort(c, http.StatusBadRequest, i18n.ErrUploadFailed)
 			return
@@ -174,4 +174,18 @@ func UploadUserAvatar(router *gin.RouterGroup) {
 		// Return updated user profile.
 		c.JSON(http.StatusOK, entity.FindUserByUID(uid))
 	})
+}
+
+// detectUploadedFileType returns the content type of an uploaded file and closes it again, since a
+// file above the in-memory threshold of the multipart parser is opened as a temporary file.
+func detectUploadedFileType(file *multipart.FileHeader) (*mimetype.MIME, error) {
+	f, err := file.Open()
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer f.Close()
+
+	return mimetype.DetectReader(f)
 }

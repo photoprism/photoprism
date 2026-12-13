@@ -101,7 +101,7 @@ func UploadUserFiles(router *gin.RouterGroup) {
 			LimitRequestBodyBytes(c, totalSizeLimit+MaxMultipartOverheadBytes)
 		}
 
-		f, err := c.MultipartForm()
+		f, err := multipartForm(c)
 
 		if err != nil {
 			if IsRequestBodyTooLarge(err) {
@@ -114,6 +114,9 @@ func UploadUserFiles(router *gin.RouterGroup) {
 			Abort(c, http.StatusBadRequest, i18n.ErrUploadFailed)
 			return
 		}
+
+		// Remove the temporary files of the form once the request has been handled.
+		defer removeMultipartForm(f)
 
 		// Publish upload start event.
 		event.Publish("upload.start", event.Data{"uid": s.UserUID, "time": start})
