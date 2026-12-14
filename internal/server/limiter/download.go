@@ -14,8 +14,8 @@ const (
 	DownloadArchiveInterval = 500 * time.Millisecond // average interval between archives
 )
 
-// Download limits original and archive downloads per client network (200 per second on average, with a burst
-// of 2000 by default).
+// Download limits single downloads and archive creation per client network (200 per second on average,
+// with a burst of 2000 by default).
 var Download = NewLimit(rate.Every(DefaultDownloadInterval), DefaultDownloadLimit)
 
 // DownloadArchiveTokens returns the tokens creating an archive takes from limiter.Download (see ArchiveTokens).
