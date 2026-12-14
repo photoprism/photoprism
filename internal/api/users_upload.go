@@ -3,7 +3,6 @@ package api
 import (
 	"errors"
 	"fmt"
-	"math"
 	"net/http"
 	"os"
 	"path"
@@ -436,7 +435,7 @@ func uploadMegapixels(m *photoprism.MediaFile) (resolution int) {
 		case err != nil:
 		case raw && (format == "jpeg" || format == "tiff"):
 		default:
-			return int(math.Round(float64(cfg.Width) * float64(cfg.Height) / 1000000))
+			return media.Megapixels(cfg.Width, cfg.Height)
 		}
 	}
 

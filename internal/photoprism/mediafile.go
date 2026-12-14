@@ -1689,9 +1689,9 @@ func (m *MediaFile) Megapixels() (resolution int) {
 	}
 
 	if cfg, err := m.DecodeConfig(); err == nil {
-		resolution = int(math.Round(float64(cfg.Width*cfg.Height) / 1000000))
+		resolution = media.Megapixels(cfg.Width, cfg.Height)
 	} else if headerCfg, headerErr := m.headerConfig(); headerErr == nil {
-		resolution = int(math.Round(float64(headerCfg.Width) * float64(headerCfg.Height) / 1000000))
+		resolution = media.Megapixels(headerCfg.Width, headerCfg.Height)
 	}
 
 	if resolution <= 0 {

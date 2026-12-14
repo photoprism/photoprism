@@ -124,7 +124,7 @@ func (data Data) IsHDR() bool {
 
 // Megapixels returns the resolution in megapixels.
 func (data Data) Megapixels() int {
-	return int(math.Round(float64(data.Width*data.Height) / 1000000))
+	return media.Megapixels(data.Width, data.Height)
 }
 
 // HasDocumentID returns true if a DocumentID exists.
