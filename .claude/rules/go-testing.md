@@ -2,6 +2,7 @@
 
 - Every new Go function (including unexported helpers) must have focused coverage in a sibling `*_test.go`. Refactors count: each new helper needs its own `Test<Name>` with at least a Success and an error/InvalidRequest case — don't rely on the old test covering the new path.
 - Before reporting a change done, grep your diff for `^func ` additions and confirm each has a matching `Test*`. Swagger or route regeneration is not a substitute — Swagger documents shape, tests prove behavior.
+- Cover each behavior change with a unit test wherever one is possible without significant runtime cost or real external services, otherwise with a TestCafe acceptance test if it is an important user-facing flow. Where neither is possible, say why in the pull request and, for an important change, describe how to check it by hand. A test counts only if it would fail when the change regressed. This adds to the per-function rule above, it does not replace it.
 
 ## Go Testing Patterns
 
