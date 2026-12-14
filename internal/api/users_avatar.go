@@ -29,7 +29,7 @@ import (
 // UploadUserAvatar updates the avatar image of the specified user.
 //
 //	@Summary		upload a new avatar image for a user
-//	@Description	Accepts a single PNG or JPEG file (max 20 MB and 150 megapixels, or the lower resolution limit) in a multipart form field named "files" and sets it as the user's avatar.
+//	@Description	Accepts a single PNG or JPEG file (max 20 MB and 50 megapixels, or the lower resolution limit) in a multipart form field named "files" and sets it as the user's avatar.
 //	@Id				UploadUserAvatar
 //	@Tags			Users
 //	@Accept			multipart/form-data

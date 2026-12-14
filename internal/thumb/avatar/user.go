@@ -19,6 +19,9 @@ import (
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
+// ResolutionLimit is the maximum resolution of avatar images in megapixels.
+const ResolutionLimit = 50
+
 // ErrUnsupportedImage is returned for an avatar image whose header cannot be read.
 var ErrUnsupportedImage = errors.New("unsupported avatar image")
 
@@ -109,11 +112,11 @@ func SetUserImage(m *entity.User, imageName, imageSrc, thumbPath string) error {
 }
 
 // checkImage returns ErrUnsupportedImage for an avatar image whose header cannot be read, fs.ErrImageTooLarge
-// for one above the resolution limit, at most config.DefaultResolutionLimit, and fs.ErrImageTooComplex for a
-// JPEG with more than fs.MaxJpegScans scans.
+// for one above the given limit, at most ResolutionLimit, and fs.ErrImageTooComplex for a JPEG with more
+// than fs.MaxJpegScans scans.
 func checkImage(m *photoprism.MediaFile, limit int) error {
-	if limit <= 0 || limit > config.DefaultResolutionLimit {
-		limit = config.DefaultResolutionLimit
+	if limit <= 0 || limit > ResolutionLimit {
+		limit = ResolutionLimit
 	}
 
 	cfg, err := m.DecodeConfig()
