@@ -29,7 +29,7 @@
 - File info & types: `file_type*.go`, `mime.go`, `file_ext*.go`, `name.go`, `case_dups.go` (`CaseDuplicates`), `raw_check.go` (`CheckRawFile`, `CheckRawContent`).
 - Stacking names: `stack.go` (`StackPrefix`, `StackGroup`, `KeepStacked`, `Insta360VideoPattern`, `Insta360ProxyPattern`).
 - Hashing & IDs: `hash.go`, `id.go`, `file_id.go`.
-- Walkers & ignore rules: `walk.go`, `ignore.go`, `done.go`.
+- Walkers, ignore rules & storage folders: `walk.go`, `ignore.go`, `done.go`, `storage_folder.go` (`IsStorageFolder`, `InStorageFolder`, `StorageFolders`).
 - Utilities: `bytes.go`, `resolve.go`, `symlink.go`, `modtime.go`, `readlines.go`.
 
 ### Usage & Test Guidelines

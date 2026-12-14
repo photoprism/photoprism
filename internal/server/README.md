@@ -127,7 +127,9 @@ logical ancestor restrictions still apply. Matching is case-insensitive and appl
 A backslash in any component is refused outright rather than cleaned, so a name is never rewritten
 into one that differs from the name the handler opens.
 Entries with reserved logical components are hidden from reads and directory listings,
-and cannot be written. Ordinary dot files and eligible linked originals remain supported;
+and cannot be written. Folders holding the storage marker `.ppstorage` are hidden the same way at
+any depth, also when reached through a link, and a DELETE or MOVE of a tree that contains one is
+refused while COPY omits it. Ordinary dot files and eligible linked originals remain supported;
 the configured mount root's own ancestry is not part of its served namespace.
 
 Directory MOVE/DELETE and overwrite destinations are inspected before mutation, with a
@@ -142,6 +144,7 @@ writes, renames, and affected logical descendants. YAML/ignore-file reads and or
 retain their prior admission. An explicit COPY Depth 0 can create an empty collection
 without copying its managed-file descendants.
 
-Name checks do not resolve operator-managed symlinks. Existing filesystem mappings are trusted;
+Name checks do not resolve operator-managed symlinks; only the storage marker check follows them.
+Existing filesystem mappings are trusted;
 WebDAV provides no operation for creating filesystem symlinks. Normal filesystem errors and
 permissions still apply when following an operator-configured path.
