@@ -677,3 +677,126 @@ func TestUserPhotos_FilterAlbumOwner(t *testing.T) {
 		})
 	}
 }
+
+// TestFilterAlbumShare checks that a shared album with a stored filter admits the pictures its filter
+// matches, while a shared album without one admits its visible photos_albums entries.
+func TestFilterAlbumShare(t *testing.T) {
+	const folderAlbumUID = "as6sg6bipogaaba1" // "april-1990" folder album shared by scopeFolderShareToken
+
+	// A non-private picture outside the album's folder, with a visible entry added to the album.
+	addedPhotoUID := entity.PhotoFixtures.Pointer("19800101_000002_D640C559").PhotoUID
+	addedFileHash := scopeNormalFileHash
+
+	// addEntry creates an entry of photoUID in the folder album and removes it when the test ends.
+	addEntry := func(t *testing.T, photoUID string, hidden bool) *entity.PhotoAlbum {
+		t.Helper()
+		entry := entity.NewPhotoAlbum(photoUID, folderAlbumUID)
+		entry.Hidden = hidden
+		require.NoError(t, entry.Create())
+		t.Cleanup(func() {
+			assert.NoError(t, UnscopedDb().Where("photo_uid = ? AND album_uid = ?", photoUID, folderAlbumUID).Delete(&entity.PhotoAlbum{}).Error)
+		})
+		return entry
+	}
+
+	folder := scopeVisitorWithShares(scopeFolderShareToken)
+
+	t.Run("AddedEntryOutsideFilter", func(t *testing.T) {
+		addEntry(t, addedPhotoUID, false)
+		ok, err := PhotoVisibleToSession(addedPhotoUID, folder)
+		assert.NoError(t, err)
+		assert.False(t, ok)
+		ok, err = FileVisibleToSession(addedFileHash, folder)
+		assert.NoError(t, err)
+		assert.False(t, ok)
+		var count int64
+		stmt := UnscopedDb().Table("files").Joins("JOIN photos ON photos.id = files.photo_id").Where("files.file_hash = ?", addedFileHash)
+		assert.NoError(t, ScopeVisibleSelection(stmt, folder, []string{addedPhotoUID}).Count(&count).Error)
+		assert.EqualValues(t, 0, count)
+		results, _, err := UserPhotos(form.SearchPhotos{Scope: folderAlbumUID, UID: addedPhotoUID, Count: 10}, folder)
+		assert.NoError(t, err)
+		assert.Empty(t, results)
+	})
+	t.Run("AddedEntryMatchingFilter", func(t *testing.T) {
+		addEntry(t, scopeFolderPhotoUID, false)
+		ok, err := PhotoVisibleToSession(scopeFolderPhotoUID, folder)
+		assert.NoError(t, err)
+		assert.True(t, ok)
+		ok, err = FileVisibleToSession(scopeFolderFileHash, folder)
+		assert.NoError(t, err)
+		assert.True(t, ok)
+	})
+	t.Run("HideAndRestore", func(t *testing.T) {
+		entry := addEntry(t, scopeFolderPhotoUID, true)
+		ok, err := PhotoVisibleToSession(scopeFolderPhotoUID, folder)
+		assert.NoError(t, err)
+		assert.False(t, ok)
+		require.NoError(t, UnscopedDb().Model(entry).Where("photo_uid = ? AND album_uid = ?", scopeFolderPhotoUID, folderAlbumUID).UpdateColumn("hidden", false).Error)
+		ok, err = PhotoVisibleToSession(scopeFolderPhotoUID, folder)
+		assert.NoError(t, err)
+		assert.True(t, ok)
+	})
+	t.Run("GuestSearch", func(t *testing.T) {
+		// Photo08 has coordinates and lies outside the album's folder; Photo14 is in a shared regular album.
+		geoAddedUID := entity.PhotoFixtures.Pointer("Photo08").PhotoUID
+		addEntry(t, geoAddedUID, false)
+		user := entity.UserFixtures.Get("guest")
+		for _, albumUID := range []string{folderAlbumUID, "as6sg6bxpogaaba7"} {
+			link := entity.NewUserLink(albumUID, entity.UserFixtures.Pointer("alice").UserUID)
+			require.NoError(t, link.Save())
+			t.Cleanup(func() { assert.NoError(t, UnscopedDb().Delete(&link).Error) })
+			require.Positive(t, user.RedeemToken(link.LinkToken))
+		}
+		t.Cleanup(func() {
+			assert.NoError(t, UnscopedDb().Where("share_uid IN (?) AND user_uid = ?", []string{folderAlbumUID, "as6sg6bxpogaaba7"}, user.UserUID).Delete(&entity.UserShare{}).Error)
+		})
+		guest := &entity.Session{}
+		guest.SetUser(&user)
+		geo, err := UserPhotosGeo(form.SearchPhotosGeo{UID: geoAddedUID + "|" + scopeRegularPhotoUID}, guest)
+		require.NoError(t, err)
+		var geoUIDs []string
+		for _, r := range geo {
+			geoUIDs = append(geoUIDs, r.PhotoUID)
+		}
+		assert.Contains(t, geoUIDs, scopeRegularPhotoUID)
+		assert.NotContains(t, geoUIDs, geoAddedUID)
+		photos, _, err := UserPhotos(form.SearchPhotos{UID: geoAddedUID + "|" + scopeRegularPhotoUID, Count: 10}, guest)
+		require.NoError(t, err)
+		var photoUIDs []string
+		for _, r := range photos {
+			photoUIDs = append(photoUIDs, r.PhotoUID)
+		}
+		assert.Contains(t, photoUIDs, scopeRegularPhotoUID)
+		assert.NotContains(t, photoUIDs, geoAddedUID)
+	})
+	t.Run("RegularAlbumEntry", func(t *testing.T) {
+		ok, err := PhotoVisibleToSession(scopeRegularPhotoUID, scopeVisitorWithShares(scopeRegularShareToken))
+		assert.NoError(t, err)
+		assert.True(t, ok)
+		var count int64
+		base := UnscopedDb().Table("photos").Where("photos.photo_uid = ?", scopeRegularPhotoUID)
+		assert.NoError(t, ScopePhotosForSession(base, scopeVisitorWithShares(scopeRegularShareToken)).Count(&count).Error)
+		assert.EqualValues(t, 1, count)
+	})
+}
+
+func TestRegularAlbumUIDs(t *testing.T) {
+	t.Run("Empty", func(t *testing.T) {
+		assert.Nil(t, regularAlbumUIDs(nil))
+	})
+	t.Run("KeepsAlbumsWithoutFilter", func(t *testing.T) {
+		// "christmas-2030" has no filter; "april-1990" (folder) and "california-usa" (state) have one.
+		uids := regularAlbumUIDs([]string{"as6sg6bxpogaaba7", "as6sg6bipogaaba1", "as6sg6bipogaab11", "as6sg6bxpogaaba8"})
+		assert.ElementsMatch(t, []string{"as6sg6bxpogaaba7", "as6sg6bxpogaaba8"}, uids)
+	})
+	t.Run("UnknownAlbum", func(t *testing.T) {
+		assert.Empty(t, regularAlbumUIDs([]string{"as6sg6bxpogzzzzz"}))
+	})
+	t.Run("NullFilter", func(t *testing.T) {
+		album := entity.NewAlbum("Null Filter "+rnd.Base36(6), entity.AlbumManual)
+		require.NoError(t, album.Create())
+		t.Cleanup(func() { assert.NoError(t, UnscopedDb().Delete(album).Error) })
+		require.NoError(t, UnscopedDb().Exec("UPDATE albums SET album_filter = NULL WHERE album_uid = ?", album.AlbumUID).Error)
+		assert.Equal(t, []string{album.AlbumUID}, regularAlbumUIDs([]string{album.AlbumUID}))
+	})
+}

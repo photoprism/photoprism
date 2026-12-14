@@ -215,14 +215,15 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 
 		// Limit results for external users.
 		if (frm.Scope == "" || filterAlbumNeedsScope(album, sess)) && sess.DeniesAll(acl.ResourcePlaces, acl.Permissions{acl.AccessAll, acl.AccessLibrary}) {
-			sharedAlbums := "photos.photo_uid IN (SELECT photo_uid FROM photos_albums WHERE hidden = FALSE AND missing = FALSE AND album_uid IN (?)) OR "
+			sharedAlbums := sharedAlbumPhotosCond + " OR "
+			sharedUIDs := regularAlbumUIDs(sess.SharedUIDs())
 
 			if sess.IsVisitor() || sess.NotRegistered() {
-				s = s.Where(sharedAlbums+"photos.published_at > ?", sess.SharedUIDs(), entity.Now())
+				s = s.Where(sharedAlbums+"photos.published_at > ?", sharedUIDs, entity.Now())
 			} else if basePath := user.GetBasePath(); basePath == "" {
-				s = s.Where(sharedAlbums+"photos.created_by = ? OR photos.published_at > ?", sess.SharedUIDs(), user.UserUID, entity.Now())
+				s = s.Where(sharedAlbums+"photos.created_by = ? OR photos.published_at > ?", sharedUIDs, user.UserUID, entity.Now())
 			} else {
-				args := append([]any{sess.SharedUIDs(), user.UserUID, entity.Now(), basePath}, clean.SqlPrefixArgs(basePath+"/")...)
+				args := append([]any{sharedUIDs, user.UserUID, entity.Now(), basePath}, clean.SqlPrefixArgs(basePath+"/")...)
 				s = s.Where(sharedAlbums+"photos.created_by = ? OR photos.published_at > ? OR photos.photo_path = ? OR "+clean.SqlPrefixCond(entity.DbDialect(), true, "photos.photo_path"), args...)
 			}
 		}

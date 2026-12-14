@@ -13,6 +13,27 @@ import (
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
+// sharedAlbumPhotosCond matches pictures with a visible entry in one of the given albums; callers pass
+// the albums without a stored filter (regularAlbumUIDs), since the filter decides what the others contain.
+const sharedAlbumPhotosCond = "photos.photo_uid IN (SELECT photo_uid FROM photos_albums WHERE hidden = FALSE AND missing = FALSE AND album_uid IN (?))"
+
+// regularAlbumUIDs returns the album UIDs that have no stored filter, resolved in one query. It
+// returns nil if the query fails, so the shared-album condition then matches nothing.
+func regularAlbumUIDs(albumUIDs []string) (result []string) {
+	if len(albumUIDs) == 0 {
+		return nil
+	}
+
+	if err := UnscopedDb().Table("albums").
+		Where("album_uid IN (?) AND (album_filter = '' OR album_filter IS NULL)", albumUIDs).
+		Pluck("album_uid", &result).Error; err != nil {
+		log.Warnf("scope: %s while resolving shared albums", clean.Error(err))
+		return nil
+	}
+
+	return result
+}
+
 // libraryAccess is the permission set that distinguishes whole-library reach from shared access, used
 // by the scope gates that admit only an album a session owns or has a share for.
 var libraryAccess = acl.Permissions{acl.AccessAll, acl.AccessLibrary}
@@ -83,8 +104,8 @@ func ScopePhotosForSession(stmt *gorm.DB, sess *entity.Session) *gorm.DB {
 
 // scopePhotosForSession builds the shared-scope predicate for ScopePhotosForSession, additionally
 // allowing the photo UIDs in allowUIDs regardless of the predicate. The allow-list carries pictures
-// shared only through filter-based smart albums (folder, moment, calendar, region), whose membership
-// the photos_albums predicate cannot resolve; callers pass those UIDs via sharedSmartAlbumPhotoUIDs.
+// shared through filter-based smart albums (folder, moment, calendar, region), whose stored filter
+// decides their membership; callers pass those UIDs via sharedSmartAlbumPhotoUIDs.
 func scopePhotosForSession(stmt *gorm.DB, sess *entity.Session, allowUIDs []string) *gorm.DB {
 	// Library and admin access (or no session) requires no shared-scope limitation. For client
 	// sessions this considers the client role too, so a restricted client cannot inherit a
@@ -96,8 +117,8 @@ func scopePhotosForSession(stmt *gorm.DB, sess *entity.Session, allowUIDs []stri
 	user := sess.GetUser()
 
 	// Pictures shared through a regular album resolve via their photos_albums rows.
-	conds := []string{"photos.photo_uid IN (SELECT photo_uid FROM photos_albums WHERE hidden = FALSE AND missing = FALSE AND album_uid IN (?))"}
-	args := []interface{}{sess.SharedUIDs()}
+	conds := []string{sharedAlbumPhotosCond}
+	args := []interface{}{regularAlbumUIDs(sess.SharedUIDs())}
 
 	// Explicitly-allowed photo UIDs (e.g. members of shared smart albums resolved by their filter).
 	if len(allowUIDs) > 0 {
@@ -150,9 +171,9 @@ func ScopeVisiblePhotos(stmt *gorm.DB, sess *entity.Session) *gorm.DB {
 // ScopeVisibleSelection restricts a photos or files query to what a session may view for a bulk
 // selection (e.g. a multi-file download), like ScopeVisiblePhotos but additionally allowing the
 // selected photo UIDs shared through filter-based smart albums (folder, moment, calendar, region).
-// Those albums have no photos_albums rows, so ScopePhotosForSession alone would drop them and the
-// download would return no files; this keeps multi-select downloads aligned with single-item access
-// (FileVisibleToSession) and album browsing. Full-access sessions are returned unchanged.
+// ScopePhotosForSession counts only entries of albums without a filter, so it alone would drop them;
+// this keeps multi-select downloads aligned with single-item access (FileVisibleToSession) and album
+// browsing. Full-access sessions are returned unchanged.
 func ScopeVisibleSelection(stmt *gorm.DB, sess *entity.Session, photoUIDs []string) *gorm.DB {
 	if PhotoSessionSeesEverything(sess) {
 		return stmt

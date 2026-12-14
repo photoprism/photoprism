@@ -89,6 +89,37 @@ func TestSelectedFilesForSession(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Empty(t, files)
 	})
+	t.Run("VisitorFolderAlbumDownload", func(t *testing.T) {
+		// An album download through a folder album link contains the pictures its filter matches,
+		// not an entry added for a picture outside the folder.
+		//nolint:gosec // G101: deterministic fixture share-link token for tests only.
+		const folderShareToken = "8jxf3jfn2k"
+		const folderAlbumUID = "as6sg6bipogaaba1"
+		const addedPhotoUID = "ps6sg6be2lvl0y15" // "Photo08", path 2016/11
+		require.NoError(t, entity.NewPhotoAlbum(addedPhotoUID, folderAlbumUID).Create())
+		t.Cleanup(func() {
+			assert.NoError(t, UnscopedDb().Where("photo_uid = ? AND album_uid = ?", addedPhotoUID, folderAlbumUID).Delete(&entity.PhotoAlbum{}).Error)
+		})
+		files, err := SelectedFilesForSession(form.Selection{Albums: []string{folderAlbumUID}}, AlbumDownloadSelection(true, true, false, false), visitorSessionWithShares(folderShareToken))
+		require.NoError(t, err)
+		uids := make(map[string]bool, len(files))
+		for _, f := range files {
+			uids[f.PhotoUID] = true
+		}
+		assert.True(t, uids["ps6sg6be2lvl0yh0"]) // "Photo03", path 1990/04
+		assert.False(t, uids[addedPhotoUID])
+	})
+	t.Run("VisitorRegularAlbumDownload", func(t *testing.T) {
+		//nolint:gosec // G101: deterministic fixture share-link token for tests only.
+		const regularShareToken = "4jxf3jfn2k" // link to the "christmas-2030" regular album
+		files, err := SelectedFilesForSession(form.Selection{Albums: []string{"as6sg6bxpogaaba7"}}, AlbumDownloadSelection(true, true, false, false), visitorSessionWithShares(regularShareToken))
+		require.NoError(t, err)
+		uids := make(map[string]bool, len(files))
+		for _, f := range files {
+			uids[f.PhotoUID] = true
+		}
+		assert.True(t, uids["ps6sg6be2lvl0y21"]) // "Photo14", entry of the regular album
+	})
 }
 
 func TestFileSelection(t *testing.T) {
