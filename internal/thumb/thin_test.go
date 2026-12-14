@@ -116,7 +116,7 @@ func TestThinOrigin(t *testing.T) {
 		left, top := thinOrigin(vips.InterestingHigh)(100, 4000, 100, 100)
 		assert.Equal(t, [2]int{0, 3900}, [2]int{left, top})
 	})
-	t.Run("Centre", func(t *testing.T) {
+	t.Run("Center", func(t *testing.T) {
 		left, top := thinOrigin(vips.InterestingCentre)(4000, 100, 100, 100)
 		assert.Equal(t, [2]int{1950, 0}, [2]int{left, top})
 	})

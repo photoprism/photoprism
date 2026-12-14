@@ -59,7 +59,7 @@ func (info HeifInfo) ExternalDecode() bool {
 }
 
 // ExternalDecodeBytes returns the memory an external converter is estimated to need for the images, or 0 if
-// they are decoded in-process. More than 8 bits per channel are measured to need about 2.3 times as much.
+// they are decoded in-process. More than 8 bits per channel are charged 2.5 times as much.
 func (info HeifInfo) ExternalDecodeBytes() int64 {
 	return info.decodeBytes(info.externalBytesPerPixel())
 }
