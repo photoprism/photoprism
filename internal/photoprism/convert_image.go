@@ -99,8 +99,9 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 
 	start := time.Now()
 
-	// PNG, GIF, BMP, TIFF, HEIC/HEIF, AVIF, and WebP are handled natively, JPEG XL where vipsJpegXL allows.
-	if f.IsImageOther() || w.vipsJpegXL(f) {
+	// PNG, GIF, BMP, TIFF, HEIC/HEIF, AVIF, and WebP are handled natively, JPEG XL where vipsJpegXL allows, and
+	// HEIC/HEIF and AVIF only with item codings libvips decodes in-process.
+	if f.IsImageOther() && !f.heifExternal() || w.vipsJpegXL(f) {
 		log.Infof("convert: converting %s to %s (%s)", clean.Log(filepath.Base(fileName)), clean.Log(filepath.Base(imageName)), f.FileType())
 
 		// Create PNG or JPEG image from source file.
@@ -198,17 +199,17 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 
 		// Further candidates, e.g. a second ExifTool extraction, are logged at debug level.
 		if i == 0 {
-			log.Infof("convert: converting %s to %s (%s)", clean.Log(filepath.Base(fileName)), clean.Log(filepath.Base(imageName)), filepath.Base(cmd.Path))
+			log.Infof("convert: converting %s to %s (%s)", clean.Log(filepath.Base(fileName)), clean.Log(filepath.Base(imageName)), proc.Name(cmd))
 		} else {
-			log.Debugf("convert: trying %s for %s", filepath.Base(cmd.Path), clean.Log(filepath.Base(imageName)))
+			log.Debugf("convert: trying %s for %s", proc.Name(cmd), clean.Log(filepath.Base(imageName)))
 		}
 
 		// Log exact command in debug mode.
 		log.Debug(clean.Cmd(cmd))
 
-		// Run convert command; output above the limit stops it and is reported as the reason.
-		if err = budget.Run(cmd, stderr.String); out.Exceeded() {
-			err = fmt.Errorf("%s: %w", filepath.Base(cmd.Path), proc.ErrOutputTooLarge)
+		// Run convert command within the decode memory budget; output above the limit stops it and is reported as the reason.
+		if err = runConvertCmd(c, budget, stderr.String, tempDir); out.Exceeded() {
+			err = fmt.Errorf("%s: %w", proc.Name(cmd), proc.ErrOutputTooLarge)
 		}
 
 		if err != nil {
@@ -233,7 +234,7 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 		// Reject output flagged untrustworthy by its stderr (e.g. a RawTherapee render of an
 		// unsupported sensor) so the loop falls back to the next converter.
 		if c.StderrRejected(stderr.String()) {
-			log.Debugf("convert: discarding %s from %s (untrustworthy output)", clean.Log(filepath.Base(imageName)), filepath.Base(cmd.Path))
+			log.Debugf("convert: discarding %s from %s (untrustworthy output)", clean.Log(filepath.Base(imageName)), proc.Name(cmd))
 			if direct {
 				RemoveConvertOutput(imageName, cmd)
 			}
@@ -242,7 +243,7 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 
 		if !direct {
 			if err = w.publishImageOutput(c, res, imageName, budget); err != nil {
-				log.Debugf("convert: discarding %s from %s (%s)", clean.Log(filepath.Base(imageName)), filepath.Base(cmd.Path), clean.Error(err))
+				log.Debugf("convert: discarding %s from %s (%s)", clean.Log(filepath.Base(imageName)), proc.Name(cmd), clean.Error(err))
 
 				// Output above the resolution limit ends the list, so upload screening classifies the same candidate.
 				if errors.As(err, &resolutionLimitError{}) {
@@ -253,7 +254,7 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 			}
 		} else if err = checkOutputLimits(imageName, w.conf.ResolutionLimit()); err != nil {
 			// The limits are checked before the verification, which decodes the image.
-			log.Debugf("convert: discarding %s from %s (%s)", clean.Log(filepath.Base(imageName)), filepath.Base(cmd.Path), clean.Error(err))
+			log.Debugf("convert: discarding %s from %s (%s)", clean.Log(filepath.Base(imageName)), proc.Name(cmd), clean.Error(err))
 			RemoveConvertOutput(imageName, cmd)
 
 			// Output above the resolution limit ends the list, so upload screening classifies the same candidate.
@@ -266,13 +267,13 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 			// Reject undecodable output so the loop tries the next converter instead of indexing a
 			// file whose thumbnails will fail.
 			if err = thumb.Verify(imageName); err != nil {
-				log.Debugf("convert: discarding undecodable %s from %s (%s)", clean.Log(filepath.Base(imageName)), filepath.Base(cmd.Path), clean.Error(err))
+				log.Debugf("convert: discarding undecodable %s from %s (%s)", clean.Log(filepath.Base(imageName)), proc.Name(cmd), clean.Error(err))
 				RemoveConvertOutput(imageName, cmd)
 				continue
 			}
 		}
 
-		log.Infof("convert: %s created in %s (%s)", clean.Log(filepath.Base(imageName)), time.Since(start), filepath.Base(cmd.Path))
+		log.Infof("convert: %s created in %s (%s)", clean.Log(filepath.Base(imageName)), time.Since(start), proc.Name(cmd))
 		fileOrientation = c.Orientation
 		fileProjection = c.Projection
 		created = true

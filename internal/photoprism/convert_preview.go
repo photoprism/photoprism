@@ -104,7 +104,7 @@ func (w *Convert) tempPreviews(f *MediaFile, budget *ConvertBudget) (fileNames [
 
 	renditionName := filepath.Join(tempDir, "rendition.jpg")
 
-	native := f.IsImageNative() || w.vipsJpegXL(f)
+	native := f.IsImageNative() && !f.heifExternal() || w.vipsJpegXL(f)
 
 	if native {
 		_, renderErr := previewRendition(f.FileName(), renditionName, uploadPreviewSize.Width, uploadPreviewSize.Height, uploadPreviewMinSide)
@@ -280,7 +280,7 @@ func splitCmds(cmds ConvertCmds, bin string) (matching, other ConvertCmds) {
 	matching, other = NewConvertCmds(), NewConvertCmds()
 
 	for _, candidate := range cmds {
-		if bin != "" && filepath.Base(candidate.Cmd.Path) == filepath.Base(bin) {
+		if bin != "" && proc.Name(candidate.Cmd) == filepath.Base(bin) {
 			matching = append(matching, candidate)
 		} else {
 			other = append(other, candidate)
@@ -336,8 +336,8 @@ func previewFromCmds(cmds ConvertCmds, previewName, renditionName, logName strin
 		candidate.Cmd.Stdout = stdout
 		candidate.Cmd.Stderr = stderr
 		candidate.Cmd.Env = append([]string{}, env...)
-		cmdName := filepath.Base(candidate.Cmd.Path)
-		if runErr := budget.Run(candidate.Cmd, nil); runErr != nil {
+		cmdName := proc.Name(candidate.Cmd)
+		if runErr := runConvertCmd(candidate, budget, nil, filepath.Dir(previewName)); runErr != nil {
 			if errors.Is(runErr, proc.ErrTimeout) {
 				log.Warnf("convert: %s did not finish a preview of %s within the time allowed", cmdName, logName)
 			} else if stdout.Exceeded() {

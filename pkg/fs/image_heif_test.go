@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"io"
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -31,6 +32,8 @@ type testItem struct {
 	Width, Height uint32
 	Hidden        bool
 	Aux           string
+	Aux2          string // A second auxC property, if not empty.
+	Depth         byte   // Bits per channel of a pixi property with three channels, if not zero.
 	Canvas        [2]uint16
 }
 
@@ -85,8 +88,15 @@ func heifMetaBytes(primary uint16, items []testItem, refs []testRef) []byte {
 			count++
 			indices = append(indices, count)
 		}
-		if item.Aux != "" {
-			ipco = append(ipco, heifFullBox("auxC", 0, 0, []byte(item.Aux), []byte{0})...)
+		for _, aux := range []string{item.Aux, item.Aux2} {
+			if aux != "" {
+				ipco = append(ipco, heifFullBox("auxC", 0, 0, []byte(aux), []byte{0})...)
+				count++
+				indices = append(indices, count)
+			}
+		}
+		if item.Depth > 0 {
+			ipco = append(ipco, heifFullBox("pixi", 0, 0, []byte{3, item.Depth, item.Depth, item.Depth})...)
 			count++
 			indices = append(indices, count)
 		}
@@ -116,7 +126,13 @@ func heifMetaBytes(primary uint16, items []testItem, refs []testRef) []byte {
 			indices = append(indices, next)
 			next++
 		}
-		if item.Aux != "" {
+		for _, aux := range []string{item.Aux, item.Aux2} {
+			if aux != "" {
+				indices = append(indices, next)
+				next++
+			}
+		}
+		if item.Depth > 0 {
 			indices = append(indices, next)
 			next++
 		}
@@ -194,7 +210,7 @@ func TestHeifHeader(t *testing.T) {
 		assert.Equal(t, int64(1024*1024+4*512*512), info.Pixels)
 	})
 	t.Run("OverlayCanvas", func(t *testing.T) {
-		items := []testItem{{ID: 1, Type: "iovl", Width: 64, Height: 64, Canvas: [2]uint16{8192, 8192}}, {ID: 2, Width: 64, Height: 64}}
+		items := []testItem{{ID: 1, Type: "iovl", Width: 64, Height: 64, Canvas: [2]uint16{8192, 8192}}, {ID: 2, Width: 64, Height: 64, Hidden: true}}
 		info, err := readHeif(heifFile("heic", 1, items, []testRef{{"dimg", 1, []uint16{2}}}))
 		require.NoError(t, err)
 		assert.Equal(t, int64(8192*8192+64*64), info.Pixels)
@@ -205,7 +221,7 @@ func TestHeifHeader(t *testing.T) {
 		assert.ErrorIs(t, err, errUnsupportedImageFormat)
 	})
 	t.Run("DerivedChain", func(t *testing.T) {
-		items := []testItem{{ID: 1, Type: "iden", Width: 64, Height: 64}, {ID: 2, Type: "grid", Width: 64, Height: 64, Hidden: true, Canvas: [2]uint16{8192, 8192}}, {ID: 3, Width: 512, Height: 512}}
+		items := []testItem{{ID: 1, Type: "iden", Width: 64, Height: 64}, {ID: 2, Type: "grid", Width: 64, Height: 64, Hidden: true, Canvas: [2]uint16{8192, 8192}}, {ID: 3, Width: 512, Height: 512, Hidden: true}}
 		info, err := readHeif(heifFile("heic", 1, items, []testRef{{"dimg", 1, []uint16{2}}, {"dimg", 2, []uint16{3}}}))
 		require.NoError(t, err)
 		assert.Equal(t, 1, info.Images)
@@ -719,5 +735,161 @@ func TestHeifAssociations(t *testing.T) {
 		data = append(data, 1, 0x81)
 		_, err := collect(data)
 		assert.ErrorIs(t, err, errUnsupportedImageFormat)
+	})
+}
+
+func TestHeifHeader_Codings(t *testing.T) {
+	t.Run("Primary", func(t *testing.T) {
+		info, err := readHeif(heifFile("heic", 1, []testItem{{ID: 1, Width: 640, Height: 480}}, nil))
+		require.NoError(t, err)
+		assert.Equal(t, []string{"hvc1"}, info.Codings)
+		assert.False(t, info.ExternalDecode())
+		assert.Zero(t, info.ExternalDecodeBytes())
+	})
+	t.Run("GridInputs", func(t *testing.T) {
+		items := []testItem{{ID: 1, Type: "grid", Width: 64, Height: 64, Canvas: [2]uint16{1024, 1024}}, {ID: 2, Type: "unci", Width: 512, Height: 512, Hidden: true}}
+		info, err := readHeif(heifFile("mif1", 1, items, []testRef{{"dimg", 1, []uint16{2, 2, 2, 2}}}))
+		require.NoError(t, err)
+		assert.Equal(t, []string{"unci"}, info.Codings)
+		assert.True(t, info.ExternalDecode())
+		assert.Equal(t, 10*info.Pixels, info.ExternalDecodeBytes())
+	})
+	t.Run("AlphaInput", func(t *testing.T) {
+		items := []testItem{{ID: 1, Type: "av01", Width: 64, Height: 64}, {ID: 2, Type: "j2k1", Width: 64, Height: 64, Aux: "urn:mpeg:mpegB:cicp:systems:auxiliary:alpha"}}
+		info, err := readHeif(heifFile("avif", 1, items, []testRef{{"auxl", 2, []uint16{1}}}))
+		require.NoError(t, err)
+		assert.Equal(t, []string{"av01", "j2k1"}, info.Codings)
+		assert.True(t, info.ExternalDecode())
+		assert.Equal(t, int64(17*2*64*64), info.ExternalDecodeBytes())
+	})
+	t.Run("OtherTopLevelImage", func(t *testing.T) {
+		items := []testItem{{ID: 1, Width: 640, Height: 480}, {ID: 2, Type: "avc1", Width: 64, Height: 64}}
+		info, err := readHeif(heifFile("heic", 1, items, nil))
+		require.NoError(t, err)
+		assert.Equal(t, []string{"avc1", "hvc1"}, info.Codings)
+		assert.Equal(t, 5*info.Pixels, info.ExternalDecodeBytes())
+	})
+	t.Run("AnyItem", func(t *testing.T) {
+		// The codings of all coded items count, also of thumbnails, which decoders do not read for the image.
+		items := []testItem{{ID: 1, Width: 640, Height: 480}, {ID: 2, Type: "vvc1", Width: 96, Height: 72}}
+		info, err := readHeif(heifFile("heic", 1, items, []testRef{{"thmb", 2, []uint16{1}}}))
+		require.NoError(t, err)
+		assert.Equal(t, []string{"hvc1", "vvc1"}, info.Codings)
+		assert.True(t, info.ExternalDecode())
+		assert.Equal(t, int64(5*640*480), info.ExternalDecodeBytes())
+	})
+	t.Run("TwoAuxC", func(t *testing.T) {
+		// An item with two auxiliary types is refused, since decoders may read it as either.
+		items := []testItem{{ID: 1, Width: 64, Height: 64}, {ID: 2, Type: "unci", Width: 64, Height: 64, Hidden: true, Aux: "urn:mpeg:mpegB:cicp:systems:auxiliary:alpha", Aux2: "urn:mpeg:hevc:2015:auxid:2"}}
+		_, err := readHeif(heifFile("heic", 1, items, []testRef{{"auxl", 2, []uint16{1}}}))
+		assert.Error(t, err)
+	})
+	t.Run("PrimaryIsThumbnail", func(t *testing.T) {
+		// A primary image that is a thumbnail or auxiliary image of another item is refused.
+		for _, refType := range []string{"thmb", "auxl"} {
+			items := []testItem{{ID: 1, Width: 64, Height: 64, Aux: "urn:mpeg:hevc:2015:auxid:2"}, {ID: 2, Type: "iden", Width: 16000, Height: 12000, Hidden: true}, {ID: 3, Type: "unci", Width: 16000, Height: 12000}}
+			_, err := readHeif(heifFile("heic", 1, items, []testRef{{refType, 1, []uint16{2}}, {"dimg", 2, []uint16{3}}}))
+			assert.Error(t, err, refType)
+		}
+	})
+	t.Run("VisibleInput", func(t *testing.T) {
+		// A visible input of a derived image is also an image of its own.
+		items := []testItem{{ID: 1, Type: "iden", Width: 64, Height: 64}, {ID: 2, Type: "unci", Width: 4000, Height: 3000}}
+		info, err := readHeif(heifFile("heic", 1, items, []testRef{{"dimg", 1, []uint16{2}}}))
+		require.NoError(t, err)
+		assert.Equal(t, 2, info.Images)
+		assert.Equal(t, int64(64*64+2*4000*3000), info.Pixels)
+		assert.True(t, info.ExternalDecode())
+	})
+	t.Run("EachExternalCoding", func(t *testing.T) {
+		for coding, bytes := range map[string]int64{"j2k1": 17, "avc1": 5, "vvc1": 5, "unci": 10} {
+			info, err := readHeif(heifFile("mif1", 1, []testItem{{ID: 1, Type: coding, Width: 100, Height: 100}}, nil))
+			require.NoError(t, err, coding)
+			assert.True(t, info.ExternalDecode(), coding)
+			assert.Equal(t, bytes*100*100, info.ExternalDecodeBytes(), coding)
+		}
+		for _, coding := range []string{"hvc1", "hev1", "av01", "jpeg"} {
+			info, err := readHeif(heifFile("mif1", 1, []testItem{{ID: 1, Type: coding, Width: 100, Height: 100}}, nil))
+			require.NoError(t, err, coding)
+			assert.False(t, info.ExternalDecode(), coding)
+		}
+	})
+}
+
+func TestHeifInfo_ExternalDecode(t *testing.T) {
+	t.Run("InProcess", func(t *testing.T) {
+		info := HeifInfo{Pixels: 100, Codings: []string{"av01", "hvc1"}}
+		assert.False(t, info.ExternalDecode())
+		assert.Zero(t, info.ExternalDecodeBytes())
+	})
+	t.Run("CostliestCoding", func(t *testing.T) {
+		info := HeifInfo{Pixels: 100, Codings: []string{"avc1", "j2k1", "unci"}}
+		assert.True(t, info.ExternalDecode())
+		assert.Equal(t, int64(1700), info.ExternalDecodeBytes())
+	})
+	t.Run("HighBitDepth", func(t *testing.T) {
+		assert.Equal(t, int64(1000), HeifInfo{Pixels: 100, Codings: []string{"unci"}, Depth: 8}.ExternalDecodeBytes())
+		assert.Equal(t, int64(2500), HeifInfo{Pixels: 100, Codings: []string{"unci"}, Depth: 10}.ExternalDecodeBytes())
+	})
+	t.Run("Saturates", func(t *testing.T) {
+		info := HeifInfo{Pixels: math.MaxInt64 / 2, Codings: []string{"j2k1"}, Depth: 16}
+		assert.Positive(t, info.ExternalDecodeBytes())
+	})
+}
+
+func TestHeifHeader_Depth(t *testing.T) {
+	t.Run("Declared", func(t *testing.T) {
+		items := []testItem{{ID: 1, Type: "unci", Width: 100, Height: 100, Depth: 10}}
+		info, err := readHeif(heifFile("mif1", 1, items, nil))
+		require.NoError(t, err)
+		assert.Equal(t, 10, info.Depth)
+		assert.Equal(t, int64(25*100*100), info.ExternalDecodeBytes())
+	})
+	t.Run("LargestItem", func(t *testing.T) {
+		items := []testItem{{ID: 1, Width: 64, Height: 64, Depth: 8}, {ID: 2, Type: "unci", Width: 64, Height: 64, Depth: 12}}
+		info, err := readHeif(heifFile("heic", 1, items, nil))
+		require.NoError(t, err)
+		assert.Equal(t, 12, info.Depth)
+	})
+	t.Run("Undeclared", func(t *testing.T) {
+		info, err := readHeif(heifFile("mif1", 1, []testItem{{ID: 1, Type: "unci", Width: 100, Height: 100}}, nil))
+		require.NoError(t, err)
+		assert.Zero(t, info.Depth)
+		assert.Equal(t, int64(10*100*100), info.ExternalDecodeBytes())
+	})
+}
+
+func TestHeifHeader_Index(t *testing.T) {
+	t.Run("First", func(t *testing.T) {
+		info, err := readHeif(heifFile("heic", 1, []testItem{{ID: 1, Width: 64, Height: 48}, {ID: 2, Width: 64, Height: 48}}, nil))
+		require.NoError(t, err)
+		assert.Equal(t, 1, info.Index)
+	})
+	t.Run("Second", func(t *testing.T) {
+		info, err := readHeif(heifFile("heic", 2, []testItem{{ID: 1, Width: 64, Height: 48}, {ID: 2, Width: 64, Height: 48}}, nil))
+		require.NoError(t, err)
+		assert.Equal(t, 2, info.Index)
+	})
+	t.Run("ItemIDOrder", func(t *testing.T) {
+		// The position follows the item IDs, not the order in which the file lists the items.
+		info, err := readHeif(heifFile("heic", 1, []testItem{{ID: 2, Width: 64, Height: 48}, {ID: 1, Width: 64, Height: 48}}, nil))
+		require.NoError(t, err)
+		assert.Equal(t, 1, info.Index)
+		assert.Equal(t, 2, info.Outputs)
+	})
+	t.Run("UnlistedTypes", func(t *testing.T) {
+		// hev1 and tmap items are not listed as top-level images and do not count.
+		items := []testItem{{ID: 1, Type: "hev1", Width: 64, Height: 48}, {ID: 2, Type: "tmap", Width: 64, Height: 48}, {ID: 3, Width: 64, Height: 48}}
+		info, err := readHeif(heifFile("heic", 3, items, nil))
+		require.NoError(t, err)
+		assert.Equal(t, 1, info.Index)
+		assert.Equal(t, 1, info.Outputs)
+		assert.Equal(t, 3, info.Images)
+	})
+	t.Run("HiddenAndThumbnailsNotCounted", func(t *testing.T) {
+		items := []testItem{{ID: 1, Width: 64, Height: 48, Hidden: true}, {ID: 2, Width: 32, Height: 24}, {ID: 3, Width: 64, Height: 48}}
+		info, err := readHeif(heifFile("heic", 3, items, []testRef{{"thmb", 2, []uint16{3}}}))
+		require.NoError(t, err)
+		assert.Equal(t, 1, info.Index)
 	})
 }
