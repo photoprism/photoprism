@@ -35,6 +35,13 @@ var heifDerivedTypes = []string{"grid", "iovl", "iden", "tmap"}
 // with the bytes per pixel it was measured to use; all other codings are decoded in-process.
 var heifExternalCodings = map[string]int64{"j2k1": 17, "avc1": 5, "vvc1": 5, "unci": 10}
 
+// heifDecoderCodings lists what heif-dec was measured to need per pixel for codings decoded in-process when
+// libvips fails; other in-process codings are charged heifDecoderBytesPerPixel.
+var heifDecoderCodings = map[string]int64{"av01": 10}
+
+// heifDecoderBytesPerPixel is the least memory per pixel charged for a file decoded by heif-dec.
+const heifDecoderBytesPerPixel = 5
+
 // HeifInfo describes the images a HEIF or AVIF file declares in its meta box.
 type HeifInfo struct {
 	Primary image.Config // Size of the primary image.
@@ -54,7 +61,24 @@ func (info HeifInfo) ExternalDecode() bool {
 // ExternalDecodeBytes returns the memory an external converter is estimated to need for the images, or 0 if
 // they are decoded in-process. More than 8 bits per channel are measured to need about 2.3 times as much.
 func (info HeifInfo) ExternalDecodeBytes() int64 {
-	bytes := heifMul(info.Pixels, info.externalBytesPerPixel())
+	return info.decodeBytes(info.externalBytesPerPixel())
+}
+
+// DecodeBytes returns the memory heif-dec is estimated to need for the images, whichever coding they use:
+// at least 5 bytes per pixel, the rate of the costliest coding, and 2.5 times that above 8 bits.
+func (info HeifInfo) DecodeBytes() int64 {
+	perPixel := int64(heifDecoderBytesPerPixel)
+
+	for _, coding := range info.Codings {
+		perPixel = max(perPixel, heifExternalCodings[coding], heifDecoderCodings[coding])
+	}
+
+	return info.decodeBytes(perPixel)
+}
+
+// decodeBytes returns the memory the images need at the given bytes per pixel, 2.5 times that above 8 bits.
+func (info HeifInfo) decodeBytes(perPixel int64) int64 {
+	bytes := heifMul(info.Pixels, perPixel)
 
 	if info.Depth > 8 {
 		bytes = heifMul(bytes/2, 5)
@@ -351,6 +375,23 @@ func heifMeta(meta []byte, fileRead func([]byte, int64) error) (info HeifInfo, e
 					if len(property) > 5 {
 						for _, bits := range property[5:min(len(property), 5+int(property[4]))] {
 							item.Depth = max(item.Depth, int(bits))
+						}
+					}
+				case "hvcC":
+					// The luma and chroma bit depths minus 8 of the HEVC configuration, in case pixi is missing.
+					if len(property) > 18 {
+						item.Depth = max(item.Depth, 8+int(property[17]&7), 8+int(property[18]&7))
+					}
+				case "av1C":
+					// The high_bitdepth and twelve_bit flags of the AV1 configuration.
+					if len(property) > 2 {
+						switch {
+						case property[2]&0x60 == 0x60:
+							item.Depth = max(item.Depth, 12)
+						case property[2]&0x40 != 0:
+							item.Depth = max(item.Depth, 10)
+						default:
+							item.Depth = max(item.Depth, 8)
 						}
 					}
 				case "auxC":

@@ -5,6 +5,8 @@ import (
 	"encoding/binary"
 	"io"
 	"math"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -34,6 +36,7 @@ type testItem struct {
 	Aux           string
 	Aux2          string // A second auxC property, if not empty.
 	Depth         byte   // Bits per channel of a pixi property with three channels, if not zero.
+	Config        []byte // Content of an hvcC or av1C property, by the item type, if not nil.
 	Canvas        [2]uint16
 }
 
@@ -100,6 +103,15 @@ func heifMetaBytes(primary uint16, items []testItem, refs []testRef) []byte {
 			count++
 			indices = append(indices, count)
 		}
+		if item.Config != nil {
+			typ := "hvcC"
+			if item.Type == "av01" {
+				typ = "av1C"
+			}
+			ipco = append(ipco, heifBoxBytes(typ, item.Config)...)
+			count++
+			indices = append(indices, count)
+		}
 		_ = indices
 		if item.Canvas != [2]uint16{} {
 			descriptor := []byte{0, 0, 0, 0}
@@ -133,6 +145,10 @@ func heifMetaBytes(primary uint16, items []testItem, refs []testRef) []byte {
 			}
 		}
 		if item.Depth > 0 {
+			indices = append(indices, next)
+			next++
+		}
+		if item.Config != nil {
 			indices = append(indices, next)
 			next++
 		}
@@ -837,6 +853,33 @@ func TestHeifInfo_ExternalDecode(t *testing.T) {
 	})
 }
 
+func TestHeifInfo_DecodeBytes(t *testing.T) {
+	t.Run("Hevc", func(t *testing.T) {
+		assert.Equal(t, int64(500), HeifInfo{Pixels: 100, Codings: []string{"hvc1"}}.DecodeBytes())
+	})
+	t.Run("Av1", func(t *testing.T) {
+		assert.Equal(t, int64(1000), HeifInfo{Pixels: 100, Codings: []string{"av01", "hvc1"}}.DecodeBytes())
+	})
+	t.Run("Av1WithExternalCoding", func(t *testing.T) {
+		// An AVC thumbnail does not lower the charge of an AV1 primary image.
+		assert.Equal(t, int64(1000), HeifInfo{Pixels: 100, Codings: []string{"av01", "avc1"}}.DecodeBytes())
+	})
+	t.Run("ExternalCoding", func(t *testing.T) {
+		assert.Equal(t, int64(1700), HeifInfo{Pixels: 100, Codings: []string{"av01", "j2k1"}}.DecodeBytes())
+	})
+	t.Run("HighBitDepth", func(t *testing.T) {
+		assert.Equal(t, int64(1250), HeifInfo{Pixels: 100, Codings: []string{"hvc1"}, Depth: 10}.DecodeBytes())
+		assert.Equal(t, int64(2500), HeifInfo{Pixels: 100, Codings: []string{"av01"}, Depth: 10}.DecodeBytes())
+	})
+	t.Run("NoCodings", func(t *testing.T) {
+		assert.Equal(t, int64(500), HeifInfo{Pixels: 100}.DecodeBytes())
+		assert.Zero(t, HeifInfo{}.DecodeBytes())
+	})
+	t.Run("Saturates", func(t *testing.T) {
+		assert.Positive(t, HeifInfo{Pixels: math.MaxInt64 / 2, Codings: []string{"av01"}, Depth: 16}.DecodeBytes())
+	})
+}
+
 func TestHeifHeader_Depth(t *testing.T) {
 	t.Run("Declared", func(t *testing.T) {
 		items := []testItem{{ID: 1, Type: "unci", Width: 100, Height: 100, Depth: 10}}
@@ -856,6 +899,43 @@ func TestHeifHeader_Depth(t *testing.T) {
 		require.NoError(t, err)
 		assert.Zero(t, info.Depth)
 		assert.Equal(t, int64(10*100*100), info.ExternalDecodeBytes())
+	})
+	t.Run("HevcConfig", func(t *testing.T) {
+		// Without pixi, the depth comes from bitDepthLumaMinus8 and bitDepthChromaMinus8 of hvcC.
+		for luma, chroma := range map[byte]byte{0xF8: 0xFA, 0xFA: 0xF8} {
+			config := make([]byte, 23)
+			config[16], config[17], config[18] = 0xFD, luma, chroma
+			info, err := readHeif(heifFile("heic", 1, []testItem{{ID: 1, Type: "hvc1", Width: 64, Height: 64, Config: config}}, nil))
+			require.NoError(t, err)
+			assert.Equal(t, 10, info.Depth)
+			assert.Equal(t, int64(25*64*64/2), info.DecodeBytes())
+		}
+	})
+	t.Run("Av1Config", func(t *testing.T) {
+		for flags, depth := range map[byte]int{0x00: 8, 0x40: 10, 0x60: 12, 0x20: 8} {
+			config := []byte{0x81, 0, flags, 0}
+			info, err := readHeif(heifFile("avif", 1, []testItem{{ID: 1, Type: "av01", Width: 64, Height: 64, Config: config}}, nil))
+			require.NoError(t, err)
+			assert.Equal(t, depth, info.Depth, flags)
+		}
+	})
+	t.Run("ShortConfig", func(t *testing.T) {
+		info, err := readHeif(heifFile("heic", 1, []testItem{{ID: 1, Type: "hvc1", Width: 64, Height: 64, Config: make([]byte, 18)}}, nil))
+		require.NoError(t, err)
+		assert.Zero(t, info.Depth)
+		info, err = readHeif(heifFile("avif", 1, []testItem{{ID: 1, Type: "av01", Width: 64, Height: 64, Config: []byte{0x81, 0}}}, nil))
+		require.NoError(t, err)
+		assert.Zero(t, info.Depth)
+	})
+	t.Run("Samples", func(t *testing.T) {
+		// Encoders write pixi, so this checks that real files read as 8-bit, not the configuration parsing.
+		for name, depth := range map[string]int{"iphone_7.heic": 8, "fox.profile0.8bpc.yuv420.avif": 8} {
+			data, err := os.ReadFile(filepath.Join("..", "..", "assets", "samples", name)) //nolint:gosec // test samples
+			require.NoError(t, err)
+			info, err := readHeif(data)
+			require.NoError(t, err)
+			assert.Equal(t, depth, info.Depth, name)
+		}
 	})
 }
 

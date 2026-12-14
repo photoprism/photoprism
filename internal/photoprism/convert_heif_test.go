@@ -155,11 +155,7 @@ func TestConvert_HeifRoute(t *testing.T) {
 			for _, c := range cmds {
 				if proc.Name(c.Cmd) == filepath.Base(conf.HeifConvertBin()) {
 					found = true
-					if mf == unci {
-						assert.Positive(t, c.DecodeEstimate)
-					} else {
-						assert.Zero(t, c.DecodeEstimate)
-					}
+					assert.Positive(t, c.DecodeEstimate)
 					if runtime.GOOS == "linux" {
 						assert.Equal(t, "sh", filepath.Base(c.Cmd.Path))
 						assert.Contains(t, c.Cmd.Args, "2097152")
@@ -324,7 +320,9 @@ func TestMediaFile_heifDecodeCmd(t *testing.T) {
 		hevc, err := NewMediaFile("../../assets/samples/iphone_7.heic")
 		require.NoError(t, err)
 		c := hevc.heifDecodeCmd(exec.Command("true"))
-		assert.Zero(t, c.DecodeEstimate)
+		info, err := hevc.heifInfo()
+		require.NoError(t, err)
+		assert.Equal(t, 5*info.Pixels, c.DecodeEstimate)
 		assert.Contains(t, c.Cmd.Args, "2097152")
 	})
 }
@@ -470,12 +468,23 @@ func TestHeifDecode(t *testing.T) {
 	t.Cleanup(func() { fs.MaxDecodeBytes = maxBytes })
 	fs.MaxDecodeBytes = 6 << 30
 	t.Run("InProcessCoding", func(t *testing.T) {
-		// HEVC files get no estimate, but a limit that grows with their pixels.
+		// HEVC files that heif-dec decodes when libvips failed are admitted and limited at 5 bytes per pixel.
 		limits, estimate := heifDecode(fs.HeifInfo{Pixels: 500000000, Codings: []string{"hvc1"}})
-		assert.Zero(t, estimate)
+		assert.Equal(t, int64(5*500000000), estimate)
 		assert.Equal(t, int64(2*5*500000000), limits.AddressSpace)
 		limits, _ = heifDecode(fs.HeifInfo{Pixels: 12000000, Codings: []string{"hvc1"}})
 		assert.Equal(t, int64(2<<30), limits.AddressSpace)
+	})
+	t.Run("InProcessCodingAv1", func(t *testing.T) {
+		limits, estimate := heifDecode(fs.HeifInfo{Pixels: 300000000, Codings: []string{"av01"}})
+		assert.Equal(t, int64(10*300000000), estimate)
+		assert.Equal(t, int64(2*10*300000000), limits.AddressSpace)
+	})
+	t.Run("InProcessCodingTenBit", func(t *testing.T) {
+		_, estimate := heifDecode(fs.HeifInfo{Pixels: 24000000, Codings: []string{"hvc1"}, Depth: 10})
+		assert.Equal(t, int64(25*24000000/2), estimate)
+		_, estimate = heifDecode(fs.HeifInfo{Pixels: 24000000, Codings: []string{"av01"}, Depth: 10})
+		assert.Equal(t, int64(25*24000000), estimate)
 	})
 	t.Run("ExternalCoding", func(t *testing.T) {
 		limits, estimate := heifDecode(fs.HeifInfo{Pixels: 144000000, Codings: []string{"unci"}, Depth: 10})

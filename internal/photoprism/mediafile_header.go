@@ -167,14 +167,11 @@ func (m *MediaFile) heifDecodeCmd(cmd *exec.Cmd) *ConvertCmd {
 	return c
 }
 
-// heifFallbackBytesPerPixel is the memory per pixel the limit of heif-dec allows for files of any coding.
-const heifFallbackBytesPerPixel = 5
-
-// heifDecode returns the limits and the admitted decode estimate of heif-dec for a file. HEVC and AV1 files have no
-// estimate, as they are decoded in-process unless libvips fails, but a limit that also grows with their pixels.
+// heifDecode returns the limits and the admitted decode estimate of heif-dec for a file, including HEVC and
+// AV1 files, which heif-dec decodes when libvips failed.
 func heifDecode(info fs.HeifInfo) (proc.Limits, int64) {
-	estimate := info.ExternalDecodeBytes()
-	return heifDecodeLimits(max(estimate, min(info.Pixels, 1<<40)*heifFallbackBytesPerPixel)), estimate
+	estimate := info.DecodeBytes()
+	return heifDecodeLimits(estimate), estimate
 }
 
 // heifExternal reports whether a HEIC/HEIF or AVIF file is decoded by an external converter.

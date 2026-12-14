@@ -3,10 +3,15 @@ package thumb
 import (
 	"errors"
 	"fmt"
+	"image"
+	"image/color"
+	"image/draw"
+	"image/png"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
@@ -275,6 +280,28 @@ func TestVipsIntField(t *testing.T) {
 	})
 	t.Run("Missing", func(t *testing.T) {
 		assert.Equal(t, 0, vipsIntField(img, "missing-field"))
+	})
+}
+
+func TestVipsStringField(t *testing.T) {
+	img, err := vips.LoadImageFromFile(filepath.Join("..", "..", "assets", "samples", "fox.profile0.8bpc.yuv420.avif"), VipsImportParams())
+	require.NoError(t, err)
+	defer img.Close()
+	t.Run("Set", func(t *testing.T) {
+		assert.Equal(t, "av1", vipsStringField(img, "heif-compression"))
+	})
+	t.Run("Missing", func(t *testing.T) {
+		assert.Equal(t, "", vipsStringField(img, "missing-field"))
+		// The next libvips error must not carry a message about the missing field.
+		data, err := os.ReadFile(filepath.Join("testdata", "corrupt-preview.jpg"))
+		require.NoError(t, err)
+		corrupt, err := vips.LoadImageFromBuffer(data, nil)
+		if err == nil {
+			defer corrupt.Close()
+			_, _, err = corrupt.ExportJpeg(nil)
+		}
+		require.Error(t, err)
+		assert.NotContains(t, err.Error(), "missing-field")
 	})
 }
 
@@ -555,6 +582,33 @@ func TestVipsSequentialBytes(t *testing.T) {
 	t.Run("WebP", func(t *testing.T) {
 		assert.Equal(t, int64(1001*753*4), estimate(t, filepath.Join("..", "..", "pkg", "fs", "testdata", "decode-lossy.webp")))
 	})
+	t.Run("Heic", func(t *testing.T) {
+		assert.Equal(t, int64(4032*3024*3*7/2), estimate(t, filepath.Join("..", "..", "assets", "samples", "iphone_7.heic")))
+	})
+	t.Run("Heic10Bit", func(t *testing.T) {
+		// A 10-bit image is decoded to 16-bit samples, which doubles the frame.
+		name := writeTestHeic(t, 10, 65535)
+		img, err := vips.LoadImageFromFile(name, vipsSequentialImportParams())
+		require.NoError(t, err)
+		defer img.Close()
+		require.Equal(t, vips.BandFormatUshort, img.BandFormat())
+		assert.Equal(t, int64(64*48*3*2*7/2), estimate(t, name))
+	})
+	t.Run("HeicAlpha", func(t *testing.T) {
+		name := writeTestHeic(t, 8, 30000)
+		img, err := vips.LoadImageFromFile(name, vipsSequentialImportParams())
+		require.NoError(t, err)
+		defer img.Close()
+		require.Equal(t, 4, img.Bands())
+		assert.Equal(t, int64(64*48*4*7/2), estimate(t, name))
+	})
+	t.Run("Avif", func(t *testing.T) {
+		name := filepath.Join("..", "..", "assets", "samples", "fox.profile0.8bpc.yuv420.avif")
+		img, err := vips.LoadImageFromFile(name, vipsSequentialImportParams())
+		require.NoError(t, err)
+		defer img.Close()
+		assert.Equal(t, vipsFrameBytes(img)*19/4, estimate(t, name))
+	})
 	t.Run("Gif", func(t *testing.T) {
 		assert.Equal(t, int64(100*67*4), estimate(t, filepath.Join("testdata", "example.gif")))
 	})
@@ -701,6 +755,46 @@ func TestVipsRandomBytes(t *testing.T) {
 		defer img.Close()
 		assert.Equal(t, int64(2880*2160*img.Bands()+2880*2160*4), vipsRandomBytes(img))
 	})
+	t.Run("Heic", func(t *testing.T) {
+		assert.Equal(t, int64(4032*3024*3*9/2), estimate(t, filepath.Join("..", "..", "assets", "samples", "iphone_7.heic")))
+	})
+	t.Run("Avif", func(t *testing.T) {
+		img, err := vips.LoadImageFromFile(filepath.Join("..", "..", "assets", "samples", "fox.profile0.8bpc.yuv420.avif"), VipsImportParams())
+		require.NoError(t, err)
+		defer img.Close()
+		assert.Equal(t, vipsFrameBytes(img)*23/4, vipsRandomBytes(img))
+	})
+}
+
+// writeTestHeic writes a 64x48 HEIC file with the given bit depth and alpha value, and returns its name.
+// heif-enc keeps 8 bits for an 8-bit PNG and refuses -b 8, so higher depths need a 16-bit PNG.
+func writeTestHeic(t *testing.T, depth int, alpha uint16) string {
+	t.Helper()
+	bin, err := exec.LookPath("heif-enc")
+	if err != nil {
+		t.Skip("heif-enc is required to create a HEIC file")
+	}
+	dir := t.TempDir()
+	pngName, heicName := filepath.Join(dir, "src.png"), filepath.Join(dir, "test.heic")
+	var src draw.Image = image.NewNRGBA(image.Rect(0, 0, 64, 48))
+	args := []string{"-o", heicName, pngName}
+	if depth > 8 {
+		src = image.NewNRGBA64(src.Bounds())
+		args = append([]string{"-b", strconv.Itoa(depth)}, args...)
+	}
+	for x := 0; x < 64; x++ {
+		for y := 0; y < 48; y++ {
+			src.Set(x, y, color.NRGBA64{R: uint16(x * 1000), G: uint16(y * 1000), B: 30000, A: alpha})
+		}
+	}
+	file, err := os.Create(pngName) //nolint:gosec // test writes its own file
+	require.NoError(t, err)
+	require.NoError(t, png.Encode(file, src))
+	require.NoError(t, file.Close())
+	// #nosec G204 -- test runs heif-enc with constant flags on its own files.
+	out, err := exec.Command(bin, args...).CombinedOutput()
+	require.NoError(t, err, string(out))
+	return heicName
 }
 
 // TestVipsFrameBytes verifies the size of decoded frames.

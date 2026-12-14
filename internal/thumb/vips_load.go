@@ -139,6 +139,16 @@ func vipsIntField(img *vips.ImageRef, name string) int {
 	return img.GetInt(name)
 }
 
+// vipsStringField returns a string field of the image header, or "" if it is not set, without recording
+// a libvips error for a missing field.
+func vipsStringField(img *vips.ImageRef, name string) string {
+	if !slices.Contains(img.GetFields(), name) {
+		return ""
+	}
+
+	return img.GetString(name)
+}
+
 // vipsLoadShrink returns the factor of 1, 2, 4 or 8 by which an image is shrunk while loading, leaving at
 // least a factor of 2 for the final resize to fit the box, as the libvips thumbnail operation does.
 func vipsLoadShrink(srcWidth, srcHeight, width, height int) int {
@@ -194,8 +204,8 @@ func vipsShrunkHeader(checked vipsHeader, shrunk *vips.ImageRef, shrink int) boo
 
 // vipsSequentialBytes estimates the memory a loader holds to render an image loaded with sequential access,
 // from its header: the coefficients of a JPEG with several scans, the frame of an interlaced PNG, a WebP or
-// a GIF, and the whole frame of other loaders. Single-scan JPEGs and non-interlaced PNGs are read row by row
-// and charged nothing; an EXIF rotation applies to the shrunk image.
+// a GIF, 3.5 frames for HEIF (4.75 for AV1), and the whole frame of other loaders. Single-scan JPEGs and
+// non-interlaced PNGs are read row by row and charged nothing; an EXIF rotation applies to the shrunk image.
 func vipsSequentialBytes(img *vips.ImageRef) int64 {
 	pixels := int64(img.Width()) * int64(img.PageHeight())
 	frame := vipsFrameBytes(img)
@@ -215,6 +225,14 @@ func vipsSequentialBytes(img *vips.ImageRef) int64 {
 		return frame
 	case strings.HasPrefix(loader, "webpload"), strings.HasPrefix(loader, "gifload"):
 		return pixels * 4
+	case strings.HasPrefix(loader, "heifload"):
+		// libheif decodes the whole image and holds its planes next to the output, most for 4:4:4 and
+		// alpha, and more for AV1, whose decoder keeps frames per thread.
+		if vipsStringField(img, "heif-compression") == "av1" {
+			return frame * 19 / 4
+		}
+
+		return frame * 7 / 2
 	default:
 		return frame
 	}
@@ -222,12 +240,12 @@ func vipsSequentialBytes(img *vips.ImageRef) int64 {
 
 // vipsRandomBytes estimates the memory libvips holds to render an image loaded with random access, which
 // decodes the whole frame first: the frame, plus the coefficients of a JPEG with several scans or the
-// buffer of the WebP decoder, and at least what vipsSequentialBytes charges.
+// buffers of the WebP decoder or libheif, and at least what vipsSequentialBytes charges.
 func vipsRandomBytes(img *vips.ImageRef) int64 {
 	frame := vipsFrameBytes(img)
 
 	switch loader := img.GetString("vips-loader"); {
-	case strings.HasPrefix(loader, "jpegload"), strings.HasPrefix(loader, "webpload"):
+	case strings.HasPrefix(loader, "jpegload"), strings.HasPrefix(loader, "webpload"), strings.HasPrefix(loader, "heifload"):
 		return frame + vipsSequentialBytes(img)
 	default:
 		return max(frame, vipsSequentialBytes(img))
