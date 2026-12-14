@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"encoding/json"
 	"math"
 	"strings"
 	"testing"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -413,5 +415,46 @@ func TestUserSettings_ApplyTimeZone(t *testing.T) {
 		for _, zone := range []string{"Europe/Berlin\x00", "Europe/\x1bBerlin", "UTC+99", "Europe//Berlin", strings.Repeat("A", 65)} {
 			assert.Equal(t, "Asia/Tokyo", apply("Asia/Tokyo", zone), "%q", zone)
 		}
+	})
+}
+
+func TestUserSettings_MarshalJSON(t *testing.T) {
+	t.Run("Alias", func(t *testing.T) {
+		for in, want := range map[string]string{"ku": "ckb", "ku_IQ": "ckb_IQ"} {
+			m := UserSettings{UserUID: "uqxetse3cy5eo9z2", UILanguage: in}
+			data, err := json.Marshal(m)
+			require.NoError(t, err)
+			assert.Equal(t, want, gjson.GetBytes(data, "UILanguage").String(), in)
+			assert.Equal(t, in, m.UILanguage)
+		}
+	})
+	t.Run("Unchanged", func(t *testing.T) {
+		for _, in := range []string{"en", "de", "ckb", "pt_BR"} {
+			data, err := json.Marshal(&UserSettings{UILanguage: in})
+			require.NoError(t, err)
+			assert.Equal(t, in, gjson.GetBytes(data, "UILanguage").String(), in)
+		}
+	})
+	t.Run("Fields", func(t *testing.T) {
+		m := &UserSettings{UserUID: "uqxetse3cy5eo9z2", UITheme: "onyx", UILanguage: "ku", UITimeZone: "Asia/Baghdad", SearchListView: 1}
+		data, err := json.Marshal(m)
+		require.NoError(t, err)
+		assert.False(t, gjson.GetBytes(data, "UserUID").Exists())
+		assert.Equal(t, "onyx", gjson.GetBytes(data, "UITheme").String())
+		assert.Equal(t, "Asia/Baghdad", gjson.GetBytes(data, "UITimeZone").String())
+		assert.Equal(t, int64(1), gjson.GetBytes(data, "SearchListView").Int())
+		assert.False(t, gjson.GetBytes(data, "UIStartPage").Exists())
+	})
+	t.Run("User", func(t *testing.T) {
+		u := User{UserUID: "uqxetse3cy5eo9z2", UserName: "kurdish", UserSettings: &UserSettings{UILanguage: "ku"}}
+		data, err := json.Marshal(u)
+		require.NoError(t, err)
+		assert.Equal(t, "ckb", gjson.GetBytes(data, "Settings.UILanguage").String())
+		assert.Equal(t, "ku", u.UserSettings.UILanguage)
+	})
+	t.Run("Empty", func(t *testing.T) {
+		data, err := json.Marshal(UserSettings{})
+		require.NoError(t, err)
+		assert.False(t, gjson.GetBytes(data, "UILanguage").Exists())
 	})
 }

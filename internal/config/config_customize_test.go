@@ -36,6 +36,12 @@ func TestConfig_DefaultLocale(t *testing.T) {
 	assert.Equal(t, "en", c.DefaultLocale())
 	c.options.DefaultLocale = "de"
 	assert.Equal(t, "de", c.DefaultLocale())
+	c.options.DefaultLocale = "ku"
+	assert.Equal(t, "ckb", c.DefaultLocale())
+	c.options.DefaultLocale = "ku_IQ"
+	assert.Equal(t, "ckb_IQ", c.DefaultLocale())
+	c.options.DefaultLocale = "ckb"
+	assert.Equal(t, "ckb", c.DefaultLocale())
 	c.options.DefaultLocale = ""
 	assert.Equal(t, "en", c.DefaultLocale())
 }

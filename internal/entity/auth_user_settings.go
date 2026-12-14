@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"time"
@@ -41,6 +42,15 @@ const userSettingsTypeBytes = 32
 // TableName returns the entity table name.
 func (UserSettings) TableName() string {
 	return "auth_users_settings"
+}
+
+// MarshalJSON returns the settings as JSON, with a language alias such as "ku" replaced by the code it stands for.
+// The stored value is kept, as in customize.UISettings.
+func (m UserSettings) MarshalJSON() ([]byte, error) {
+	type userSettings UserSettings
+	v := userSettings(m)
+	v.UILanguage = clean.LocaleAlias(v.UILanguage)
+	return json.Marshal(v)
 }
 
 // NewUserSettings allocates a settings record bound to the provided user UID.
