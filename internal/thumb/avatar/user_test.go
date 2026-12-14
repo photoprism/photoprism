@@ -22,7 +22,7 @@ import (
 )
 
 func TestSetUserAvatarURL(t *testing.T) {
-	thumbPath := fs.Abs("testdata/cache")
+	thumbPath := t.TempDir()
 
 	t.Run("PNG", func(t *testing.T) {
 		admin := entity.UserFixtures.Get("alice")
@@ -83,13 +83,14 @@ func TestSetUserAvatarURL(t *testing.T) {
 }
 
 func TestSetUserAvatarImage(t *testing.T) {
-	thumbPath := fs.Abs("testdata/cache")
+	thumbPath := t.TempDir()
 
 	t.Run("Admin", func(t *testing.T) {
 		admin := entity.UserFixtures.Get("friend")
 		fileName := fs.Abs("testdata/avatar.png")
 		err := SetUserImage(&admin, fileName, entity.SrcAuto, thumbPath)
 		assert.NoError(t, err)
+		assert.False(t, fs.DirIsEmpty(thumbPath))
 	})
 	t.Run("FileNotFound", func(t *testing.T) {
 		admin := entity.UserFixtures.Get("friend")

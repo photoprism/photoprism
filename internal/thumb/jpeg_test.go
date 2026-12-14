@@ -18,7 +18,7 @@ func TestJpeg(t *testing.T) {
 	for _, ext := range formats {
 		t.Run(ext, func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
@@ -40,7 +40,7 @@ func TestJpeg(t *testing.T) {
 		})
 		t.Run("OrientationFlipH", func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
@@ -62,7 +62,7 @@ func TestJpeg(t *testing.T) {
 		})
 		t.Run("OrientationFlipV", func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
@@ -84,7 +84,7 @@ func TestJpeg(t *testing.T) {
 		})
 		t.Run("OrientationRotate90", func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
@@ -106,7 +106,7 @@ func TestJpeg(t *testing.T) {
 		})
 		t.Run("OrientationRotate180", func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
@@ -128,7 +128,7 @@ func TestJpeg(t *testing.T) {
 		})
 		t.Run("OrientationTranspose", func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
@@ -150,7 +150,7 @@ func TestJpeg(t *testing.T) {
 		})
 		t.Run("OrientationTransverse", func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
@@ -172,7 +172,7 @@ func TestJpeg(t *testing.T) {
 		})
 		t.Run("OrientationUnspecified", func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
@@ -194,7 +194,7 @@ func TestJpeg(t *testing.T) {
 		})
 		t.Run("OrientationNormal", func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
@@ -216,7 +216,7 @@ func TestJpeg(t *testing.T) {
 		})
 		t.Run("InvalidOrientation", func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
@@ -251,7 +251,7 @@ func TestJpeg(t *testing.T) {
 	})
 	t.Run("Foo", func(t *testing.T) {
 		src := "testdata/example.foo"
-		dst := "testdata/example.foo.jpg"
+		dst := filepath.Join(t.TempDir(), "example.foo.jpg")
 
 		assert.NoFileExists(t, dst)
 
