@@ -83,6 +83,9 @@ func ZipCreate(router *gin.RouterGroup) {
 			return
 		}
 
+		// Read the rest of the body, so the server notices when the client leaves while the archive is built.
+		discardRequestBody(c)
+
 		if frm.Empty() {
 			Abort(c, http.StatusBadRequest, i18n.ErrNoItemsSelected)
 			return
@@ -162,9 +165,13 @@ func ZipCreate(router *gin.RouterGroup) {
 
 		aliases := newZipAliases()
 
-		// Add files to zip.
+		// Add files to zip, and stop if the request ends, so the archive is removed.
 		for _, file := range files {
-			if file.FileName == "" {
+			if c.Request.Context().Err() != nil {
+				auditArchiveAccess(c, s, "create archive %s", status.Canceled, zipBaseName)
+				c.Abort()
+				return
+			} else if file.FileName == "" {
 				log.Warnf("download: %s cannot be downloaded (empty file name)", clean.Log(file.FileUID))
 				continue
 			} else if file.FileHash == "" {
@@ -187,6 +194,13 @@ func ZipCreate(router *gin.RouterGroup) {
 				log.Warnf("download: %s not found", clean.Log(file.FileName))
 				logErr("download", file.Update("FileMissing", true))
 			}
+		}
+
+		// Keep no archive the client can no longer fetch.
+		if c.Request.Context().Err() != nil {
+			auditArchiveAccess(c, s, "create archive %s", status.Canceled, zipBaseName)
+			c.Abort()
+			return
 		}
 
 		// Ensure all data is flushed to disk before responding to the client

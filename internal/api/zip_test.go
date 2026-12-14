@@ -3,11 +3,13 @@ package api
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -20,6 +22,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism"
@@ -341,6 +344,100 @@ func TestZipCreate_UserPreferences(t *testing.T) {
 	t.Run("CannotWiden", func(t *testing.T) {
 		conf.Settings().Download.MediaSidecar = false
 		assert.ElementsMatch(t, []string{"clip.mp4", "clip.jpg"}, archive(t, 1))
+	})
+}
+
+// endingContext reports no error for the first checks calls of Err and context.Canceled after that.
+type endingContext struct {
+	context.Context
+	checks int
+	calls  int
+}
+
+// Err returns context.Canceled once the context has been checked the given number of times.
+func (c *endingContext) Err() error {
+	c.calls++
+
+	if c.checks > 0 {
+		c.checks--
+		return nil
+	}
+
+	return context.Canceled
+}
+
+// TestZipCreate_RequestEnded checks that an archive whose request has ended leaves no file and is audited as canceled.
+func TestZipCreate_RequestEnded(t *testing.T) {
+	app, router, conf := NewApiTest()
+	ZipCreate(router)
+
+	const photoUid = "ps6sg6be2lvl0yh7"
+	f, err := query.FileByPhotoUID(photoUid)
+	require.NoError(t, err)
+	CreateTestOriginal(t, f)
+
+	// listArchives returns the names of the archives in the zip folder.
+	zipPath := filepath.Join(conf.TempPath(), fs.ZipDir)
+	listArchives := func() []string {
+		entries, _ := os.ReadDir(zipPath)
+		names := make([]string, 0, len(entries))
+		for _, entry := range entries {
+			names = append(names, entry.Name())
+		}
+		return names
+	}
+
+	// create sends the request with the given context.
+	create := func(ctx context.Context) *httptest.ResponseRecorder {
+		req, _ := http.NewRequestWithContext(ctx, http.MethodPost, "/api/v1/zip", strings.NewReader(`{"photos": ["`+photoUid+`"]}`))
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, req)
+		return w
+	}
+
+	t.Run("Ended", func(t *testing.T) {
+		before := listArchives()
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		w := create(ctx)
+		assert.Empty(t, w.Body.String(), "nothing is sent to a client that is gone")
+		assert.ElementsMatch(t, before, listArchives())
+	})
+	t.Run("EndedAfterLastFile", func(t *testing.T) {
+		// The request ends while the only file is added: the archive is removed instead of being completed.
+		before := listArchives()
+		hook := captureAuditLog(t)
+		ctx := &endingContext{Context: context.Background(), checks: 1}
+		w := create(ctx)
+		assert.Empty(t, w.Body.String())
+		assert.ElementsMatch(t, before, listArchives())
+		// One check before the file, one before the archive is completed.
+		assert.Equal(t, 2, ctx.calls)
+		var canceled bool
+		for _, entry := range hook.AllEntries() {
+			canceled = canceled || strings.Contains(entry.Message, "create archive") && strings.Contains(entry.Message, "canceled")
+		}
+		assert.True(t, canceled)
+	})
+	t.Run("TrailingBody", func(t *testing.T) {
+		// The body is read to its end, so the server can notice when the client leaves.
+		body := strings.NewReader(`{"photos": ["` + photoUid + `"]}` + strings.Repeat(" ", 4096))
+		req, _ := http.NewRequest(http.MethodPost, "/api/v1/zip", body)
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, req)
+		require.Equal(t, http.StatusOK, w.Code)
+		assert.Zero(t, body.Len())
+		if name := gjson.Get(w.Body.String(), "filename").String(); name != "" {
+			_ = os.Remove(filepath.Join(zipPath, name))
+		}
+	})
+	t.Run("Active", func(t *testing.T) {
+		w := create(context.Background())
+		require.Equal(t, http.StatusOK, w.Code)
+		name := gjson.Get(w.Body.String(), "filename").String()
+		require.NotEmpty(t, name)
+		assert.Contains(t, listArchives(), name)
+		_ = os.Remove(filepath.Join(zipPath, name))
 	})
 }
 
