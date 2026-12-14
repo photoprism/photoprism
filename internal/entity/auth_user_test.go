@@ -300,6 +300,48 @@ func TestFindLocalUser(t *testing.T) {
 	})
 }
 
+// TestExactUserMatch checks the ranking of accounts whose sanitized username matches, without a database.
+func TestExactUserMatch(t *testing.T) {
+	deleted := DeletedAtTime(time.Now())
+
+	user := func(id int, name string, del bool) User {
+		u := User{ID: id, UserName: name, UserDetails: &UserDetails{}, UserSettings: &UserSettings{}}
+
+		if del {
+			u.DeletedAt = deleted
+		}
+
+		return u
+	}
+
+	cases := []struct {
+		name  string
+		found []User
+		want  int
+	}{
+		{"StoredNameBeforeSanitized", []User{user(1, " bob", false), user(2, "bob", false)}, 2},
+		{"ActiveBeforeDeleted", []User{user(1, "bob", true), user(2, " bob", false)}, 2},
+		{"DeletedStoredNameBeforeSanitized", []User{user(1, " bob", true), user(2, "bob", true)}, 2},
+		{"LowestIdOnTie", []User{user(1, "bob", false), user(2, "bob", false)}, 1},
+		{"TrailingSpaceSanitized", []User{user(1, "bob ", false), user(2, "bob", false)}, 2},
+		{"OtherNamesIgnored", []User{user(1, "alice", false), user(2, " bob", true)}, 2},
+		{"NoMatch", []User{user(1, "alice", false)}, 0},
+		{"Empty", nil, 0},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			result := exactUserMatch(c.found, "bob")
+
+			if c.want == 0 {
+				assert.Nil(t, result)
+			} else if assert.NotNil(t, result) {
+				assert.Equal(t, c.want, result.ID)
+			}
+		})
+	}
+}
+
 func TestFindUserByName(t *testing.T) {
 	t.Run("Admin", func(t *testing.T) {
 		m := FindUserByName("admin")
