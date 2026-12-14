@@ -120,14 +120,14 @@ func (w *Convert) pdfPageSide(fileName string) (float64, bool) {
 		return 0, false
 	}
 
-	var out limitedBuffer
+	out := proc.NewHead(fs.MB)
 
 	// #nosec G204 -- the file name is passed as a single argument.
 	cmd := exec.Command(bin, "-q", "-dNODISPLAY", "-dSAFER", "-dBATCH", "-dNOPAUSE", "-dPDFINFO", "-dFirstPage=1", "-dLastPage=1", "-f"+fileName)
-	cmd.Stdout, cmd.Stderr, cmd.Env = &out, io.Discard, w.cmdEnv("")
+	cmd.Stdout, cmd.Stderr, cmd.Env = out, io.Discard, w.cmdEnv("")
 
-	// Output that reached the limit may lack the page size.
-	if err = proc.Run(cmd, pageInfoTimeout); err != nil || out.Len() >= fs.MB {
+	// Output above the limit fails the command, since it may lack the page size.
+	if err = proc.Run(cmd, pageInfoTimeout); err != nil {
 		return 0, false
 	}
 
@@ -154,20 +154,6 @@ func (w *Convert) pdfPageSide(fileName string) (float64, bool) {
 	}
 
 	return side, side > 0
-}
-
-// limitedBuffer keeps the first MB written to it and discards the rest.
-type limitedBuffer struct {
-	bytes.Buffer
-}
-
-// Write implements io.Writer.
-func (b *limitedBuffer) Write(p []byte) (int, error) {
-	if room := fs.MB - b.Len(); room > 0 {
-		b.Buffer.Write(p[:min(len(p), room)])
-	}
-
-	return len(p), nil
 }
 
 // fitArgs returns the ImageMagick defines with which Ghostscript scales a PDF or PostScript page to fit into

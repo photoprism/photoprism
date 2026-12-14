@@ -1,7 +1,6 @@
 package photoprism
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"os"
@@ -181,11 +180,11 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 	// Try compatible converters.
 	for i, c := range cmds {
 		// Fetch command output.
-		var out bytes.Buffer
+		out := proc.NewHead(previewOutputLimit(w.conf.OriginalsLimitBytes()))
 		stderr := proc.NewTail(0)
 
 		cmd := c.Cmd
-		cmd.Stdout = &out
+		cmd.Stdout = out
 		cmd.Stderr = stderr
 		cmd.Env = append(cmd.Env, w.cmdEnv(tempDir)...)
 
@@ -199,8 +198,12 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 		// Log exact command in debug mode.
 		log.Debug(clean.Cmd(cmd))
 
-		// Run convert command.
-		if err = budget.Run(cmd, stderr.String); err != nil {
+		// Run convert command; output above the limit stops it and is reported as the reason.
+		if err = budget.Run(cmd, stderr.String); out.Exceeded() {
+			err = fmt.Errorf("%s: %w", filepath.Base(cmd.Path), proc.ErrOutputTooLarge)
+		}
+
+		if err != nil {
 			LogConvertError(err, cmd, clean.Log(filepath.Base(imageName)))
 
 			// A command that was stopped, or that failed after it began writing, can leave an

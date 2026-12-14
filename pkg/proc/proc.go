@@ -1,7 +1,8 @@
 /*
 Package proc runs external commands with a deadline and terminates the process group they create,
 so that a tool which delegates work to a helper cannot outlive the call that started it. Tail keeps
-the end of their log and error output within a fixed size.
+the end of their log and error output, and Head the start of output that carries a result, within a
+fixed size.
 */
 package proc
 

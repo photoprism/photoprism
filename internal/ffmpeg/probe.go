@@ -1,7 +1,6 @@
 package ffmpeg
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +10,7 @@ import (
 	"time"
 
 	"github.com/photoprism/photoprism/internal/ffmpeg/encode"
+	"github.com/photoprism/photoprism/internal/meta"
 	"github.com/photoprism/photoprism/pkg/proc"
 )
 
@@ -83,12 +83,14 @@ func ProbeDisplay(ffprobeBin, fileName, mapVideo string) (display Display, err e
 	// #nosec G204 -- command arguments are built from validated options and paths.
 	cmd := exec.Command(ffprobeBin, args...)
 
-	var stdout bytes.Buffer
+	stdout := proc.NewHead(meta.JSONFileLimit())
 	stderr := proc.NewTail(0)
-	cmd.Stdout = &stdout
+	cmd.Stdout = stdout
 	cmd.Stderr = stderr
 
-	if err = proc.Run(cmd, ProbeTimeout); err != nil {
+	if err = proc.Run(cmd, ProbeTimeout); stdout.Exceeded() {
+		return display, fmt.Errorf("ffprobe failed: %w", proc.ErrOutputTooLarge)
+	} else if err != nil {
 		if s := strings.TrimSpace(stderr.String()); s != "" {
 			return display, fmt.Errorf("ffprobe failed: %s", s)
 		}

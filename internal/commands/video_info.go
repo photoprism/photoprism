@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"os/exec"
@@ -159,12 +158,14 @@ func videoRunFFprobe(ffprobeBin, filePath string) (any, string, error) {
 	args := append([]string{"-v", "quiet", "-print_format", "json", "-show_format", "-show_streams"}, encode.InputFormatArgs(filePath)...)
 	cmd := exec.Command(ffprobeBin, append(args, filePath)...) //nolint:gosec // args are validated paths
 
-	var stdout bytes.Buffer
+	stdout := proc.NewHead(meta.JSONFileLimit())
 	stderr := proc.NewTail(0)
-	cmd.Stdout = &stdout
+	cmd.Stdout = stdout
 	cmd.Stderr = stderr
 
-	if err := cmd.Run(); err != nil {
+	if err := cmd.Run(); stdout.Exceeded() {
+		return nil, "", fmt.Errorf("ffprobe failed: %w", proc.ErrOutputTooLarge)
+	} else if err != nil {
 		return nil, strings.TrimSpace(stdout.String()), fmt.Errorf("ffprobe failed: %s", strings.TrimSpace(stderr.String()))
 	}
 

@@ -8,7 +8,6 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -18,43 +17,6 @@ import (
 	"github.com/photoprism/photoprism/internal/meta"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
-
-// TestJSONOutputBuffer checks inclusive capture limits and diagnostic truncation.
-func TestJSONOutputBuffer(t *testing.T) {
-	t.Run("JSONOutput", func(t *testing.T) {
-		b := jsonOutputBuffer{limit: 4, failOnLimit: true}
-		n, err := b.Write([]byte("ab"))
-		require.NoError(t, err)
-		assert.Equal(t, 2, n)
-		n, err = b.Write([]byte("cd"))
-		require.NoError(t, err)
-		assert.Equal(t, 2, n)
-		assert.False(t, b.exceeded)
-		n, err = b.Write([]byte("ef"))
-		assert.ErrorIs(t, err, meta.ErrJSONFileTooLarge)
-		assert.Zero(t, n)
-		assert.True(t, b.exceeded)
-		assert.Equal(t, "abcd", string(b.data))
-	})
-	t.Run("PartialWrite", func(t *testing.T) {
-		b := jsonOutputBuffer{limit: 4, failOnLimit: true}
-		n, err := b.Write([]byte("abcdef"))
-		assert.ErrorIs(t, err, meta.ErrJSONFileTooLarge)
-		assert.Equal(t, 4, n)
-		assert.Equal(t, "abcd", string(b.data))
-	})
-	t.Run("Diagnostics", func(t *testing.T) {
-		b := jsonOutputBuffer{limit: 4}
-		n, err := b.Write([]byte("abcdef"))
-		require.NoError(t, err)
-		assert.Equal(t, 6, n)
-		n, err = b.Write([]byte(strings.Repeat("x", 100)))
-		require.NoError(t, err)
-		assert.Equal(t, 100, n)
-		assert.True(t, b.exceeded)
-		assert.Equal(t, "abcd", string(b.data))
-	})
-}
 
 // writeJSONMetadataPNG creates a PNG with a sized text field for ExifTool export tests.
 func writeJSONMetadataPNG(t *testing.T, name string, textBytes int) {

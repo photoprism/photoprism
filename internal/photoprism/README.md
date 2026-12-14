@@ -110,7 +110,8 @@ written through a staged sibling.
 Operators can override the shared JSON byte limit with `PHOTOPRISM_JSON_LIMIT` (positive
 decimal bytes, for example `4194304` for 4 MiB). Empty, invalid, zero, negative, or
 out-of-range values retain the 1 MiB default; there is no unlimited setting. The override
-applies to both sidecar reads and ExifTool stdout capture, not the 64 KiB stderr bound.
+applies to sidecar reads, ExifTool stdout capture, and the ffprobe output of the display probe
+(`ffmpeg.ProbeDisplay`) and `photoprism video info`, not the 64 KiB stderr bound.
 
 ### Test Coverage
 

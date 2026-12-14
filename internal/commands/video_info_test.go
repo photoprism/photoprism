@@ -1,10 +1,12 @@
 package commands
 
 import (
+	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
 
+	"github.com/photoprism/photoprism/pkg/proc"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -43,5 +45,15 @@ func TestVideoRunFFprobe(t *testing.T) {
 
 		_, _, probeErr := videoRunFFprobe(ffprobeBin, fileName)
 		assert.Error(t, probeErr)
+	})
+}
+
+func TestVideoRunFFprobe_OutputLimit(t *testing.T) {
+	t.Run("AboveLimit", func(t *testing.T) {
+		t.Setenv("PHOTOPRISM_JSON_LIMIT", "1024")
+		script := filepath.Join(t.TempDir(), "ffprobe")
+		require.NoError(t, os.WriteFile(script, []byte("#!/bin/sh\nhead -c 100000 /dev/zero | tr '\\0' ' '\necho '{}'\n"), 0o700)) //nolint:gosec // test script
+		_, _, err := videoRunFFprobe(script, filepath.Join(t.TempDir(), "clip.mp4"))
+		assert.ErrorIs(t, err, proc.ErrOutputTooLarge)
 	})
 }

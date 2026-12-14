@@ -199,13 +199,17 @@ func (result Metadata) DownloadToFileWithOptions(
 	}
 
 	// Capture stdout/stderr for parsing results and errors
-	stdoutBuf := &bytes.Buffer{}
+	stdoutBuf := proc.NewHead(MaxInfoJSONBytes)
 	stderrBuf := proc.NewTail(0)
 	cmd.Stdout = stdoutBuf
 	cmd.Stderr = stderrBuf
 
 	log.Trace("cmd", " ", redactArgs(cmd.Args))
 	err := cmd.Run()
+
+	if stdoutBuf.Exceeded() {
+		return nil, fmt.Errorf("yt-dlp: %w", proc.ErrOutputTooLarge)
+	}
 
 	// Parse printed file paths from stdout
 	var files []string

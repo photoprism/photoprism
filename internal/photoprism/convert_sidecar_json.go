@@ -53,9 +53,9 @@ func (w *Convert) toJson(f *MediaFile, budget *ConvertBudget) (jsonName string, 
 	cmd := exec.Command(w.conf.ExifToolBin(), args...)
 
 	// Command environment, output and errors.
-	out := jsonOutputBuffer{limit: int(meta.JSONFileLimit()), failOnLimit: true}
+	out := proc.NewHead(meta.JSONFileLimit())
 	stderr := proc.NewTail(0)
-	cmd.Stdout = &out
+	cmd.Stdout = out
 	cmd.Stderr = stderr
 	cmd.Env = append(cmd.Env, []string{
 		fmt.Sprintf("HOME=%s", w.conf.CmdCachePath()),
@@ -71,7 +71,7 @@ func (w *Convert) toJson(f *MediaFile, budget *ConvertBudget) (jsonName string, 
 		err = proc.Run(cmd, w.conf.ConvertTimeout())
 	}
 
-	if out.exceeded {
+	if out.Exceeded() {
 		err = meta.ErrJSONFileTooLarge
 	}
 
@@ -85,9 +85,9 @@ func (w *Convert) toJson(f *MediaFile, budget *ConvertBudget) (jsonName string, 
 		return "", err
 	}
 
-	if !jsonArrayBounds(out.data, out.data) {
+	if !jsonArrayBounds(out.Bytes(), out.Bytes()) {
 		return "", fmt.Errorf("exiftool: unexpected output for %s", clean.Log(f.RootRelName()))
-	} else if err = writeExifToolCache(jsonName, out.data); err != nil {
+	} else if err = writeExifToolCache(jsonName, out.Bytes()); err != nil {
 		return "", err
 	}
 

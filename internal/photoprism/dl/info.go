@@ -193,7 +193,7 @@ func infoFromURL(
 	tempPath, _ := os.MkdirTemp("", "ydls")
 	defer os.RemoveAll(tempPath)
 
-	stdoutBuf := &bytes.Buffer{}
+	stdoutBuf := proc.NewHead(MaxInfoJSONBytes)
 	stderrBuf := proc.NewTail(0)
 	stderrWriter := io.Discard
 	if options.StderrFn != nil {
@@ -209,6 +209,10 @@ func infoFromURL(
 	cmdErr := cmd.Run()
 
 	errMessage := stderrError(stderrBuf.String())
+
+	if stdoutBuf.Exceeded() {
+		return Info{}, nil, fmt.Errorf("yt-dlp: %w", proc.ErrOutputTooLarge)
+	}
 
 	infoSeemsOk := false
 	if len(stdoutBuf.Bytes()) > 0 {
