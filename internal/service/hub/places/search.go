@@ -42,7 +42,7 @@ func Search(q, locale string, count int) (results SearchResults, err error) {
 	cacheKey := fmt.Sprintf("search:%s:%s", params, locale)
 
 	// Are location results cached?
-	if hit, ok := clientCache.Get(cacheKey); ok {
+	if hit, ok := searchCache.Get(cacheKey); ok {
 		log.Tracef("places: cache hit for %s [%s]", cacheKey, time.Since(start))
 		cached := hit.(SearchResults)
 		return cached, nil
@@ -83,7 +83,7 @@ func Search(q, locale string, count int) (results SearchResults, err error) {
 		return results, err
 	}
 
-	clientCache.SetDefault(cacheKey, results)
+	searchCache.SetDefault(cacheKey, results)
 	log.Tracef("places: cached %s [%s]", clean.Log(cacheKey), time.Since(start))
 
 	return results, nil

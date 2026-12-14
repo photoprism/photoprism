@@ -211,12 +211,12 @@ func newConnCountServer(t *testing.T, status int, body string) (*httptest.Server
 	prevRetries, prevDelay := Retries, RetryDelay
 	t.Cleanup(func() {
 		Retries, RetryDelay = prevRetries, prevDelay
-		clientCache.Flush()
+		flushCaches()
 	})
 
 	Retries = 1
 	RetryDelay = 0
-	clientCache.Flush()
+	flushCaches()
 
 	return server, conns
 }
@@ -239,12 +239,12 @@ func newRedirectServer(t *testing.T) (string, *atomic.Int32) {
 	prevRetries, prevDelay := Retries, RetryDelay
 	t.Cleanup(func() {
 		Retries, RetryDelay = prevRetries, prevDelay
-		clientCache.Flush()
+		flushCaches()
 	})
 
 	Retries = 1
 	RetryDelay = 0
-	clientCache.Flush()
+	flushCaches()
 
 	return server.URL, hits
 }
