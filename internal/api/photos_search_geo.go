@@ -51,7 +51,7 @@ func SearchGeo(router *gin.RouterGroup) {
 
 		// Abort if request params are invalid.
 		if err = c.MustBindWith(&frm, QueryForm); err != nil {
-			event.AuditWarn([]string{ClientIP(c), "session %s", string(acl.ResourcePlaces), "form invalid", status.Error(err)}, s.RefID)
+			event.AuditWarnSometimes(placesSearchWarning, []string{ClientIP(c), "session %s", string(acl.ResourcePlaces), "form invalid", status.Failed}, s.RefID)
 			AbortBadRequest(c, err)
 			return
 		}
@@ -66,7 +66,7 @@ func SearchGeo(router *gin.RouterGroup) {
 
 		// Ok?
 		if err != nil {
-			event.AuditWarn([]string{ClientIP(c), "session %s", string(acl.ResourcePlaces), "search", status.Error(err)}, s.RefID)
+			event.AuditWarnSometimes(placesSearchWarning, []string{ClientIP(c), "session %s", string(acl.ResourcePlaces), "search", status.Failed}, s.RefID)
 			AbortBadRequest(c, err)
 			return
 		}

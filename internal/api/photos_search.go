@@ -26,7 +26,7 @@ func searchPhotosForm(c *gin.Context) (frm form.SearchPhotos, s *entity.Session,
 
 	// Abort if request params are invalid.
 	if err = c.MustBindWith(&frm, QueryForm); err != nil {
-		event.AuditWarn([]string{ClientIP(c), "session %s", string(acl.ResourcePhotos), "form invalid", status.Error(err)}, s.RefID)
+		event.AuditWarnSometimes(photosSearchWarning, []string{ClientIP(c), "session %s", string(acl.ResourcePhotos), "form invalid", status.Failed}, s.RefID)
 		AbortBadRequest(c, err)
 		return frm, s, err
 	}
@@ -77,7 +77,7 @@ func SearchPhotos(router *gin.RouterGroup) {
 
 		// Ok?
 		if err != nil {
-			event.AuditWarn([]string{ClientIP(c), "session %s", string(acl.ResourcePhotos), "search", status.Error(err)}, s.RefID)
+			event.AuditWarnSometimes(photosSearchWarning, []string{ClientIP(c), "session %s", string(acl.ResourcePhotos), "search", status.Failed}, s.RefID)
 			AbortBadRequest(c, err)
 			return
 		}
@@ -134,7 +134,7 @@ func SearchPhotosView(router *gin.RouterGroup) {
 		result, count, err := search.UserPhotosViewerResults(f, s, SessionContentUri(s), conf.ApiUri(), SessionPreviewToken(s), SessionDownloadToken(s))
 
 		if err != nil {
-			event.AuditWarn([]string{ClientIP(c), "session %s", string(acl.ResourcePhotos), "view", status.Error(err)}, s.RefID)
+			event.AuditWarnSometimes(photosSearchWarning, []string{ClientIP(c), "session %s", string(acl.ResourcePhotos), "view", status.Failed}, s.RefID)
 			AbortBadRequest(c, err)
 			return
 		}
