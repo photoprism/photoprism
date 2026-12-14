@@ -64,7 +64,8 @@ func (s *InputSource) Resample(region image.Rectangle, width, height int) (image
 	return pixels, nil
 }
 
-// OpenInputSource opens an oriented source without materializing native pixels.
+// OpenInputSource opens an oriented source. libvips decodes a PNG or TIFF file of at least 64 MiB while it
+// loads it (vipsLoadFile), and other images on the first region read.
 func OpenInputSource(fileName string, orientation int) (_ *InputSource, err error) {
 	if Library != LibVips {
 		img, openErr := Open(fileName, orientation)
@@ -77,7 +78,7 @@ func OpenInputSource(fileName string, orientation int) (_ *InputSource, err erro
 	}
 	VipsInit()
 	logName := clean.Log(filepath.Base(fileName))
-	img, err := vipsLoadFile(fileName, vipsConvertImportParams(), logName)
+	img, _, err := vipsLoadFile(fileName, vipsConvertImportParams(), logName, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -86,9 +87,6 @@ func OpenInputSource(fileName string, orientation int) (_ *InputSource, err erro
 			img.Close()
 		}
 	}()
-	if err = vipsCheckPixels(img, logName); err != nil {
-		return nil, err
-	}
 	if orientation > OrientationNormal && !vipsLoadedViaHeif(img) {
 		if err = VipsRotate(img, orientation); err != nil {
 			return nil, err

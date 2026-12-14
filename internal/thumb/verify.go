@@ -25,16 +25,12 @@ func Verify(fileName string) error {
 	if Library == LibVips {
 		VipsInit()
 
-		img, err := vipsLoadFile(fileName, VipsImportParams(), clean.Log(filepath.Base(fileName)))
+		img, _, err := vipsLoadFile(fileName, VipsImportParams(), clean.Log(filepath.Base(fileName)), nil)
 		if err != nil {
 			return err
 		}
 
 		defer img.Close()
-
-		if err = vipsCheckPixels(img, clean.Log(filepath.Base(fileName))); err != nil {
-			return err
-		}
 
 		// libvips loads JPEGs lazily, so force the decode now (it would otherwise fail later in
 		// GenerateThumbnails and mark the photo IndexFailed). Mirror the center-crop tile path,

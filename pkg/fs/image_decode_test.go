@@ -177,3 +177,30 @@ func TestValidateTIFFOffset(t *testing.T) {
 		require.NoError(t, err)
 	})
 }
+
+func TestIsPNGHeader(t *testing.T) {
+	t.Run("Png", func(t *testing.T) {
+		assert.True(t, IsPNGHeader([]byte("\x89PNG\r\n\x1a\n\x00")))
+	})
+	t.Run("Short", func(t *testing.T) {
+		assert.False(t, IsPNGHeader([]byte("\x89PNG")))
+	})
+	t.Run("Jpeg", func(t *testing.T) {
+		assert.False(t, IsPNGHeader([]byte("\xff\xd8\xff\xe0\x00\x10JFIF")))
+	})
+}
+
+func TestIsTIFFHeader(t *testing.T) {
+	t.Run("LittleEndian", func(t *testing.T) {
+		assert.True(t, IsTIFFHeader([]byte("II*\x00\x08\x00\x00\x00")))
+	})
+	t.Run("BigEndian", func(t *testing.T) {
+		assert.True(t, IsTIFFHeader([]byte("MM\x00*\x00\x00\x00\x08")))
+	})
+	t.Run("BigTiff", func(t *testing.T) {
+		assert.False(t, IsTIFFHeader([]byte("II+\x00\x08\x00\x00\x00")))
+	})
+	t.Run("Short", func(t *testing.T) {
+		assert.False(t, IsTIFFHeader([]byte("II*\x00")))
+	})
+}

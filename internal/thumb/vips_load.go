@@ -239,6 +239,12 @@ func vipsFrameBytes(img *vips.ImageRef) int64 {
 	return int64(img.Width()) * int64(img.PageHeight()) * int64(img.Bands()) * vipsSampleBytes(img.BandFormat())
 }
 
+// vipsAdmitFunc admits a decode estimated to need estimate bytes and returns the function that releases it.
+type vipsAdmitFunc func(estimate int64, logName string) (release func(), err error)
+
+// vipsLoadAdmit admits the decodes of thumbnail sources, overridden only in tests.
+var vipsLoadAdmit vipsAdmitFunc = vipsAdmit
+
 // vipsAdmit waits until a decode estimated to need estimate bytes fits in the decode memory budget next to
 // the decodes already running (fs.AcquireDecode), and returns the function that releases its share.
 func vipsAdmit(estimate int64, logName string) (release func(), err error) {

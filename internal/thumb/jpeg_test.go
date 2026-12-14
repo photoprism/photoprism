@@ -13,6 +13,16 @@ import (
 )
 
 func TestJpeg(t *testing.T) {
+	t.Run("OrientedTiff", func(t *testing.T) {
+		// A 65x43 TIFF with an EXIF orientation of 6 is converted with the orientation it is given.
+		loadFromFileSource(t)
+		dst := filepath.Join(t.TempDir(), "6.jpg")
+		cfg, err := Jpeg(filepath.Join("..", "photoprism", "testdata", "rotate", "6.tiff"), dst, OrientationRotate90)
+		require.NoError(t, err)
+		assert.Equal(t, 43, cfg.Width)
+		assert.Equal(t, 65, cfg.Height)
+	})
+
 	formats := []string{"bmp", "gif", "png", "tif"}
 
 	for _, ext := range formats {

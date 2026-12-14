@@ -234,7 +234,7 @@ func detectImageFormat(reader *io.SectionReader) (imageFormat, error) {
 	switch {
 	case isJPEGHeader(header):
 		return imageFormatJPEG, nil
-	case isPNGHeader(header):
+	case IsPNGHeader(header):
 		return imageFormatPNG, nil
 	case isGIFHeader(header):
 		return imageFormatGIF, nil
@@ -242,7 +242,7 @@ func detectImageFormat(reader *io.SectionReader) (imageFormat, error) {
 		return imageFormatBMP, nil
 	case isWEBPHeader(header):
 		return imageFormatWEBP, nil
-	case isTIFFHeader(header):
+	case IsTIFFHeader(header):
 		if err := validateTIFFOffset(header, reader.Size()); err != nil {
 			return imageFormatUnknown, err
 		}
@@ -257,8 +257,8 @@ func isJPEGHeader(header []byte) bool {
 	return len(header) >= 2 && header[0] == 0xff && header[1] == 0xd8
 }
 
-// isPNGHeader reports whether the header matches the PNG signature.
-func isPNGHeader(header []byte) bool {
+// IsPNGHeader reports whether the header matches the PNG signature.
+func IsPNGHeader(header []byte) bool {
 	return len(header) >= 8 && bytes.Equal(header[:8], []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a})
 }
 
@@ -277,8 +277,8 @@ func isWEBPHeader(header []byte) bool {
 	return len(header) >= 12 && bytes.Equal(header[:4], []byte("RIFF")) && bytes.Equal(header[8:12], []byte("WEBP"))
 }
 
-// isTIFFHeader reports whether the header matches a classic TIFF signature.
-func isTIFFHeader(header []byte) bool {
+// IsTIFFHeader reports whether the header matches a classic TIFF signature.
+func IsTIFFHeader(header []byte) bool {
 	return len(header) >= 8 && (bytes.Equal(header[:4], []byte{0x49, 0x49, 0x2a, 0x00}) || bytes.Equal(header[:4], []byte{0x4d, 0x4d, 0x00, 0x2a}))
 }
 
