@@ -250,53 +250,7 @@ func facesMigrateAction(ctx *cli.Context) error {
 			Force:  ctx.Bool("force"),
 			Plan:   &plan,
 		})
-		log.Infof(
-			"faces: migrated %d markers, skipped %d, failed %d, %d without a file; preserved %d people, %d assignments and %d hidden clusters, rebuilt %d clusters, %d need attention",
-			result.Migrated, result.Skipped, result.Failed, result.Unlinked,
-			result.PreservedSubjects, result.PreservedMarkers, result.HiddenClusters,
-			result.RebuiltSubjects, result.AttentionSubjects,
-		)
-		// The cache is what a crop is taken from, so a run that had to render is the difference
-		// between this library's vectors and the ones a pre-generated cache would have produced.
-		if result.RenderedThumbs > 0 {
-			log.Infof("faces: rendered %d thumbnail(s) from originals so their face crops were not upscaled",
-				result.RenderedThumbs)
-		}
-		// The one part of the run whose cost is not visible in the result afterwards: these
-		// markers hold a vector drawn from fewer pixels than their original could supply.
-		if result.FailedThumbs > 0 {
-			event.SystemWarn([]string{"faces", "migrate", "%d file(s) could not be given the wider thumbnail their face crops need, " +
-				"so those markers were embedded from upscaled crops, which later runs to the same model keep"},
-				result.FailedThumbs)
-		}
-		// The other cost that leaves no trace in the vectors: an aligned model was trained on
-		// pose-normalized faces, and these reached it as a plain box crop instead.
-		if result.UnalignedCrops > 0 {
-			log.Infof("faces: %d marker(s) could not be aligned and were embedded from a plain box crop",
-				result.UnalignedCrops)
-		}
-		// Reported apart from both, because a retained marker is neither work done nor a loss:
-		// detection did not find it again, most often because a person drew it by hand.
-		if result.Retained > 0 {
-			log.Infof("faces: %d markers kept the vector another detector's crop produced", result.Retained)
-		}
-		// A person removed these names under the previous model, which the new one may recognize.
-		if result.LiftedRejections > 0 {
-			log.Infof("faces: %d re-embedded marker(s) whose name a person had removed can be recognized again",
-				result.LiftedRejections)
-		}
-		// Excluded assignments keep their person but seed no cluster, so the count is what
-		// tells an operator how much of a curated library did not shape its own centroids.
-		if result.ExcludedMarkers > 0 || result.LowQualityMarkers > 0 {
-			log.Infof("faces: %d assignment(s) were left out of a cluster as outliers, and %d as too low-quality to seed one",
-				result.ExcludedMarkers, result.LowQualityMarkers)
-		}
-
-		// The setting is written by a run that replaced the clusters, including one that reports
-		// failed markers or fails afterwards. A write that failed carries its own error instead.
-		if result.ModelRecorded {
-			log.Info(faceModelSwitchedMessage(plan.Target))
-		}
+		reportMigrationResult(result, plan.Target)
 
 		return facesMigrateExit(migrateErr)
 	})
@@ -308,6 +262,57 @@ func reportOriginalsUnavailable(originalsPath string) {
 	event.SystemWarn([]string{"faces", "migrate", "originals path %s is empty or cannot be read: markers are re-embedded " +
 		"from cached thumbnails, upscaled where those are smaller than their crops need and kept that way by later runs " +
 		"to the same model, and those of files without one fail as read errors"}, clean.Log(originalsPath))
+}
+
+// reportMigrationResult logs what a migration run did, after it has finished or failed.
+func reportMigrationResult(result photoprism.FacesMigrateResult, target string) {
+	log.Infof(
+		"faces: migrated %d markers, skipped %d, failed %d, %d without a file; preserved %d people, %d assignments and %d hidden clusters, rebuilt %d clusters, %d need attention",
+		result.Migrated, result.Skipped, result.Failed, result.Unlinked,
+		result.PreservedSubjects, result.PreservedMarkers, result.HiddenClusters,
+		result.RebuiltSubjects, result.AttentionSubjects,
+	)
+	// The cache is what a crop is taken from, so a run that had to render is the difference
+	// between this library's vectors and the ones a pre-generated cache would have produced.
+	if result.RenderedThumbs > 0 {
+		log.Infof("faces: rendered %d thumbnail(s) from originals so their face crops were not upscaled",
+			result.RenderedThumbs)
+	}
+	// The one part of the run whose cost is not visible in the result afterwards: these
+	// markers hold a vector drawn from fewer pixels than their original could supply.
+	if result.FailedThumbs > 0 {
+		event.SystemWarn([]string{"faces", "migrate", "%d file(s) could not be given the wider thumbnail their face crops need, " +
+			"so those markers were embedded from upscaled crops, which later runs to the same model keep"},
+			result.FailedThumbs)
+	}
+	// The other cost that leaves no trace in the vectors: an aligned model was trained on
+	// pose-normalized faces, and these reached it as a plain box crop instead.
+	if result.UnalignedCrops > 0 {
+		log.Infof("faces: %d marker(s) could not be aligned and were embedded from a plain box crop",
+			result.UnalignedCrops)
+	}
+	// Reported apart from both, because a retained marker is neither work done nor a loss:
+	// detection did not find it again, most often because a person drew it by hand.
+	if result.Retained > 0 {
+		log.Infof("faces: %d markers kept the vector another detector's crop produced", result.Retained)
+	}
+	// A person removed these names under the previous model, which the new one may recognize.
+	if result.LiftedRejections > 0 {
+		log.Infof("faces: %d re-embedded marker(s) whose name a person had removed can be recognized again",
+			result.LiftedRejections)
+	}
+	// Excluded assignments keep their person but seed no cluster, so the count is what
+	// tells an operator how much of a curated library did not shape its own centroids.
+	if result.ExcludedMarkers > 0 || result.LowQualityMarkers > 0 {
+		log.Infof("faces: %d assignment(s) were left out of a cluster as outliers, and %d as too low-quality to seed one",
+			result.ExcludedMarkers, result.LowQualityMarkers)
+	}
+
+	// The setting is written by a run that replaced the clusters, including one that reports
+	// failed markers or fails afterwards. A write that failed carries its own error instead.
+	if result.ModelRecorded {
+		log.Info(faceModelSwitchedMessage(target))
+	}
 }
 
 // reportStaleMarkers states how many markers the run re-embeds that hold a vector it clears if that
