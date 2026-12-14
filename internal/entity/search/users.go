@@ -39,6 +39,9 @@ func Users(frm form.SearchUsers) (result entity.Users, err error) {
 
 	stmt := UnscopedDb()
 
+	// Normalize the order key and apply an explicit "-asc" or "-desc" suffix.
+	frm.Order, frm.Reverse = sortby.Resolve(frm.Order, frm.Reverse)
+
 	search := strings.TrimSpace(frm.Query)
 	sortOrder := frm.Order
 	limit := frm.Count
