@@ -16,8 +16,9 @@ import (
 
 // InputSource holds an oriented image until its selected region is resampled.
 type InputSource struct {
-	pixels image.Image
-	native *vips.ImageRef
+	pixels  image.Image
+	native  *vips.ImageRef
+	release func()
 }
 
 // NewInputSource wraps decoded pixels for input resampling.
@@ -34,11 +35,15 @@ func (s *InputSource) Bounds() image.Rectangle {
 	return image.Rectangle{}
 }
 
-// Close releases the native source when it is no longer needed.
+// Close releases the native source and its share of the decode memory budget when it is no longer needed.
 func (s *InputSource) Close() {
 	if s.native != nil {
 		s.native.Close()
 		s.native = nil
+	}
+	if s.release != nil {
+		s.release()
+		s.release = nil
 	}
 	s.pixels = nil
 }
@@ -64,8 +69,9 @@ func (s *InputSource) Resample(region image.Rectangle, width, height int) (image
 	return pixels, nil
 }
 
-// OpenInputSource opens an oriented source. libvips decodes a PNG or TIFF file of at least 64 MiB while it
-// loads it (vipsLoadFile), and other images on the first region read.
+// OpenInputSource opens an oriented source, admitted to the decode memory budget until it is closed. libvips
+// decodes a PNG or TIFF file of at least 64 MiB while it loads it (vipsLoadFile), and other images on the
+// first region read.
 func OpenInputSource(fileName string, orientation int) (_ *InputSource, err error) {
 	if Library != LibVips {
 		img, openErr := Open(fileName, orientation)
@@ -78,13 +84,14 @@ func OpenInputSource(fileName string, orientation int) (_ *InputSource, err erro
 	}
 	VipsInit()
 	logName := clean.Log(filepath.Base(fileName))
-	img, _, err := vipsLoadFile(fileName, vipsConvertImportParams(), logName, nil)
+	img, release, err := vipsLoadFile(fileName, vipsConvertImportParams(), logName, vipsLoadAdmit)
 	if err != nil {
 		return nil, err
 	}
 	defer func() {
 		if err != nil {
 			img.Close()
+			release()
 		}
 	}()
 	if orientation > OrientationNormal && !vipsLoadedViaHeif(img) {
@@ -102,5 +109,5 @@ func OpenInputSource(fileName string, orientation int) (_ *InputSource, err erro
 			}
 		}
 	}
-	return &InputSource{native: img}, nil
+	return &InputSource{native: img, release: release}, nil
 }

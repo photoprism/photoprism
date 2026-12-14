@@ -1821,10 +1821,24 @@ func TestConvert_ToImage_SizeRefusal(t *testing.T) {
 	})
 }
 
+func TestConvertCandidateFinal(t *testing.T) {
+	t.Run("ResolutionLimit", func(t *testing.T) {
+		assert.True(t, convertCandidateFinal(fmt.Errorf("checked (%w)", resolutionLimitError{})))
+	})
+	t.Run("Busy", func(t *testing.T) {
+		assert.True(t, convertCandidateFinal(fmt.Errorf("undecodable (%w)", fs.ErrDecodeBusy)))
+	})
+	t.Run("Other", func(t *testing.T) {
+		assert.False(t, convertCandidateFinal(errors.New("exit status 1")))
+		assert.False(t, convertCandidateFinal(fs.ErrImageTooLarge))
+	})
+}
+
 func TestConvertFallback(t *testing.T) {
 	samplesPath := config.TestConfig().SamplesPath()
 	failed := errors.New("vips: unable to load")
 	tooLarge := fmt.Errorf("%w in image", fs.ErrImageTooLarge)
+	busy := fmt.Errorf("%w in image", fs.ErrDecodeBusy)
 
 	t.Run("Fallback", func(t *testing.T) {
 		for _, name := range []string{"purple.tiff", "iphone_7.heic", "fox.profile0.8bpc.yuv420.avif", "dice.jxl"} {
@@ -1832,6 +1846,7 @@ func TestConvertFallback(t *testing.T) {
 			require.NoError(t, err)
 			assert.True(t, convertFallback(f, failed), name)
 			assert.False(t, convertFallback(f, tooLarge), name)
+			assert.False(t, convertFallback(f, busy), name)
 		}
 	})
 	t.Run("Webp", func(t *testing.T) {

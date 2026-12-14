@@ -25,11 +25,12 @@ func Verify(fileName string) error {
 	if Library == LibVips {
 		VipsInit()
 
-		img, _, err := vipsLoadFile(fileName, VipsImportParams(), clean.Log(filepath.Base(fileName)), nil)
+		img, release, err := vipsLoadFile(fileName, VipsImportParams(), clean.Log(filepath.Base(fileName)), vipsLoadAdmit)
 		if err != nil {
 			return err
 		}
 
+		defer release()
 		defer img.Close()
 
 		// libvips loads JPEGs lazily, so force the decode now (it would otherwise fail later in

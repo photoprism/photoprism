@@ -220,6 +220,10 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 			// output and a later pass does not adopt it as a finished rendition.
 			RemoveConvertOutput(imageName, cmd)
 
+			if convertCandidateFinal(err) {
+				break
+			}
+
 			continue
 		}
 
@@ -245,8 +249,7 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 			if err = w.publishImageOutput(c, res, imageName, budget); err != nil {
 				log.Debugf("convert: discarding %s from %s (%s)", clean.Log(filepath.Base(imageName)), proc.Name(cmd), clean.Error(err))
 
-				// Output above the resolution limit ends the list, so upload screening classifies the same candidate.
-				if errors.As(err, &resolutionLimitError{}) {
+				if convertCandidateFinal(err) {
 					break
 				}
 
@@ -257,8 +260,7 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 			log.Debugf("convert: discarding %s from %s (%s)", clean.Log(filepath.Base(imageName)), proc.Name(cmd), clean.Error(err))
 			RemoveConvertOutput(imageName, cmd)
 
-			// Output above the resolution limit ends the list, so upload screening classifies the same candidate.
-			if errors.As(err, &resolutionLimitError{}) {
+			if convertCandidateFinal(err) {
 				break
 			}
 
@@ -269,6 +271,11 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 			if err = thumb.Verify(imageName); err != nil {
 				log.Debugf("convert: discarding undecodable %s from %s (%s)", clean.Log(filepath.Base(imageName)), proc.Name(cmd), clean.Error(err))
 				RemoveConvertOutput(imageName, cmd)
+
+				if convertCandidateFinal(err) {
+					break
+				}
+
 				continue
 			}
 		}
@@ -386,12 +393,20 @@ func checkOutputLimits(fileName string, resolutionLimit int) error {
 	return nil
 }
 
+// convertCandidateFinal reports whether a candidate's error ends the list of converters: output above the
+// resolution limit, so that upload screening classifies the same candidate, or a wait for decode memory that
+// timed out, which the next candidate would wait for too.
+func convertCandidateFinal(err error) bool {
+	return errors.As(err, &resolutionLimitError{}) || errors.Is(err, fs.ErrDecodeBusy)
+}
+
 // convertFallback reports whether external converters may create the preview after libvips failed with err.
 // TIFF, WebP, HEIC/HEIF, AVIF and JPEG XL keep the fallback, since libvips support varies between runtimes,
-// unless libvips refused the image as too large, which is final.
+// unless libvips refused the image as too large, which is final, or timed out waiting for decode memory, since
+// a converter would add another full decode to the load.
 func convertFallback(f *MediaFile, err error) bool {
 	switch {
-	case errors.Is(err, fs.ErrImageTooLarge):
+	case errors.Is(err, fs.ErrImageTooLarge), errors.Is(err, fs.ErrDecodeBusy):
 		return false
 	default:
 		return f.IsTiff() || f.IsWebp() || f.IsHeic() || f.IsAvif() || f.IsJpegXL()
