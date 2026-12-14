@@ -87,6 +87,7 @@ type SearchPhotosGeo struct {
 	Day         string    `form:"day" example:"day:3|13" notes:"Days 1-31, separated by |"`
 	Count       int       `form:"count" serialize:"-"`
 	Offset      int       `form:"offset" serialize:"-"`
+	MinQuality  int       `form:"-" serialize:"-"` // Minimum quality applied after the query is parsed
 }
 
 // GetQuery returns the query parameter as string.

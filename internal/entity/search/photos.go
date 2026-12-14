@@ -81,6 +81,9 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		return PhotoResults{}, 0, ErrBadRequest
 	}
 
+	// A minimum quality the caller requires holds whatever the query text sets; a stored album filter still applies.
+	frm.Quality = max(frm.Quality, frm.MinQuality)
+
 	// The filter the caller passed, whose loose words ParseQueryString has put in place of the query.
 	callerFilter := frm.Filter
 
@@ -503,7 +506,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		s = s.Where("photos.deleted_at IS NULL")
 
 		if frm.Review {
-			s = s.Where("photos.photo_quality < 3")
+			s = s.Where("photos.photo_quality < ?", reviewedQuality)
 		} else if frm.Quality != 0 && !frm.Private {
 			s = s.Where("photos.photo_quality >= ?", frm.Quality)
 		}

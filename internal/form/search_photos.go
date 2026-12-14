@@ -102,6 +102,7 @@ type SearchPhotos struct {
 	Reverse     bool      `form:"reverse" serialize:"-"`                                                                                                                                                 // Reverse sort order
 	Merged      bool      `form:"merged" serialize:"-"`                                                                                                                                                  // Merge FILES in response
 	Details     bool      `form:"-" serialize:"-"`                                                                                                                                                       // Include additional information from details table
+	MinQuality  int       `form:"-" serialize:"-"`                                                                                                                                                       // Minimum quality applied after the query is parsed
 }
 
 // GetQuery returns the current search query string.

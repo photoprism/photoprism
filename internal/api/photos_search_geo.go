@@ -56,20 +56,10 @@ func SearchGeo(router *gin.RouterGroup) {
 			return
 		}
 
+		// Apply the feature settings.
 		conf := get.Config()
-		settings := conf.Settings()
-
-		// Ignore private flag if feature is disabled.
-		if !settings.Features.Private {
-			frm.Public = false
-		}
-
-		// Ignore private flag if feature is disabled.
-		if frm.Scope == "" &&
-			settings.Features.Review &&
-			s.Denies(acl.ResourcePhotos, acl.ActionManage) {
-			frm.Quality = 3
-		}
+		features := conf.Settings().Features
+		search.ApplyGeoFeatures(&frm, s, features.Private, features.Review)
 
 		// Find matching pictures.
 		photos, err := search.UserPhotosGeo(frm, s)
