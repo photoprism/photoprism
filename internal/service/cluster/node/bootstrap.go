@@ -10,7 +10,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -666,7 +665,6 @@ func syncNodeTheme(c *config.Config, portal *url.URL, registerResp *cluster.Regi
 	shouldProbe := registerResp == nil
 
 	needsDownload := false
-	requiresOverwrite := false
 
 	switch {
 	case portalVersion != "":
@@ -677,7 +675,6 @@ func syncNodeTheme(c *config.Config, portal *url.URL, registerResp *cluster.Regi
 		case localVersion != portalVersion:
 			log.Infof("theme: update detected (local %s, portal %s); scheduling download", clean.Log(localVersion), clean.Log(portalVersion))
 			needsDownload = true
-			requiresOverwrite = true
 		default:
 			log.Infof("theme: version %s already installed", clean.Log(localVersion))
 		}
@@ -747,7 +744,7 @@ func syncNodeTheme(c *config.Config, portal *url.URL, registerResp *cluster.Regi
 
 	switch resp.StatusCode {
 	case http.StatusOK:
-		if err = installNodeTheme(c, resp.Body, themeDir, requiresOverwrite); err != nil {
+		if err = cluster.InstallTheme(resp.Body, themeDir); err != nil {
 			return &themeInstallError{Version: portalVersion, Err: err}
 		}
 
@@ -757,40 +754,6 @@ func syncNodeTheme(c *config.Config, portal *url.URL, registerResp *cluster.Regi
 	default:
 		return &themeInstallError{Version: portalVersion, Err: errors.New(resp.Status)}
 	}
-}
-
-// installNodeTheme saves a theme archive downloaded from the Portal and extracts it into themeDir,
-// replacing an installed theme if requiresOverwrite is set.
-func installNodeTheme(c *config.Config, body io.Reader, themeDir string, requiresOverwrite bool) error {
-	if err := fs.MkdirAll(c.TempPath()); err != nil {
-		return err
-	}
-
-	zipName := filepath.Join(c.TempPath(), "cluster-theme.zip")
-	out, err := os.Create(zipName) //nolint:gosec
-
-	if err != nil {
-		return err
-	}
-
-	if _, err = io.Copy(out, body); err != nil {
-		_ = out.Close()
-		return err
-	}
-
-	_ = out.Close()
-
-	if requiresOverwrite && fs.PathExists(themeDir) {
-		if err = os.RemoveAll(themeDir); err != nil {
-			return err
-		}
-	}
-
-	if err = fs.MkdirAll(themeDir); err != nil {
-		return err
-	}
-
-	return cluster.ExtractTheme(zipName, themeDir)
 }
 
 // activateNodeThemeIfPresent switches the active theme path to the instance-specific

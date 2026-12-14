@@ -215,7 +215,7 @@ func TestThemeInstall_UpdateFailed(t *testing.T) {
 		assert.Equal(t, "theme-v1", c.NodeThemeVersion())
 		assert.Equal(t, nodeThemeDir, c.ThemePath())
 	})
-	t.Run("InvalidArchiveUsesDefaultTheme", func(t *testing.T) {
+	t.Run("InvalidArchiveKeepsPreviousTheme", func(t *testing.T) {
 		archive := newThemeArchive(t, "theme-v2", func(zw *zip.Writer) {
 			w, err := zw.Create("css/../style.css")
 			require.NoError(t, err)
@@ -232,10 +232,9 @@ func TestThemeInstall_UpdateFailed(t *testing.T) {
 		require.NoError(t, InitConfig(c))
 
 		require.Len(t, logMessages(hook, logrus.WarnLevel), 1)
-		assert.NoFileExists(t, filepath.Join(nodeThemeDir, fs.AppJsFile))
-		assert.NoFileExists(t, filepath.Join(nodeThemeDir, "v1-only.css"))
-		assert.Empty(t, c.NodeThemeVersion())
-		assert.NotEqual(t, nodeThemeDir, c.ThemePath())
+		assert.FileExists(t, filepath.Join(nodeThemeDir, "v1-only.css"))
+		assert.Equal(t, "theme-v1", c.NodeThemeVersion())
+		assert.Equal(t, nodeThemeDir, c.ThemePath())
 	})
 }
 
@@ -368,23 +367,5 @@ func TestThemeInstallError(t *testing.T) {
 		err := &themeInstallError{Version: "theme-v1", Err: cause}
 		assert.Equal(t, "403 Forbidden", err.Error())
 		assert.ErrorIs(t, err, cause)
-	})
-}
-
-func TestInstallNodeTheme(t *testing.T) {
-	t.Run("Success", func(t *testing.T) {
-		c := newBootstrapTestConfig(t, "bootstrap-theme-install")
-		dir := filepath.Join(t.TempDir(), "theme")
-
-		require.NoError(t, installNodeTheme(c, bytes.NewReader(newThemeArchive(t, "theme-v1", nil)), dir, false))
-
-		assert.FileExists(t, filepath.Join(dir, fs.AppJsFile))
-	})
-	t.Run("InvalidArchive", func(t *testing.T) {
-		c := newBootstrapTestConfig(t, "bootstrap-theme-install-invalid")
-		dir := filepath.Join(t.TempDir(), "theme")
-
-		assert.Error(t, installNodeTheme(c, strings.NewReader("not a zip"), dir, false))
-		assert.NoFileExists(t, filepath.Join(dir, fs.AppJsFile))
 	})
 }
