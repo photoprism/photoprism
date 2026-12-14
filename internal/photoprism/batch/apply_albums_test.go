@@ -140,19 +140,28 @@ func TestApplyAlbums(t *testing.T) {
 			}
 		})
 
-		// hidden returns the hidden flag of the album entry.
-		hidden := func(t *testing.T) bool {
+		// entries returns the number of album entries and how many of them hide the picture.
+		entries := func(t *testing.T) (total, hidden int) {
 			t.Helper()
-			var entry entity.PhotoAlbum
-			require.NoError(t, entity.UnscopedDb().Where("album_uid = ? AND photo_uid = ?", albumUID, photo.PhotoUID).First(&entry).Error)
-			return entry.Hidden
+			var rows []entity.PhotoAlbum
+			require.NoError(t, entity.UnscopedDb().Where("album_uid = ? AND photo_uid = ?", albumUID, photo.PhotoUID).Find(&rows).Error)
+			for _, r := range rows {
+				if r.Hidden {
+					hidden++
+				}
+			}
+			return len(rows), hidden
 		}
 
+		// Adding removes the entry that hides the picture and stores none, since the filter decides membership.
 		assert.Empty(t, ApplyAlbums(photo, Items{Items: []Item{{Action: ActionRemove, Value: albumUID}}}))
-		assert.True(t, hidden(t))
+		total, hidden := entries(t)
+		assert.Equal(t, 1, total)
+		assert.Equal(t, 1, hidden)
 		assert.False(t, inAlbum(t, photo.PhotoUID))
 		assert.Empty(t, ApplyAlbums(photo, Items{Items: []Item{{Action: ActionAdd, Value: albumUID}}}))
-		assert.False(t, hidden(t))
+		total, _ = entries(t)
+		assert.Equal(t, 0, total)
 		assert.True(t, inAlbum(t, photo.PhotoUID))
 	})
 	// Error cases

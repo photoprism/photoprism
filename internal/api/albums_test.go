@@ -305,6 +305,28 @@ func TestAddPhotosToAlbum(t *testing.T) {
 		assert.Equal(t, i18n.Msg(i18n.MsgChangesSaved), val.String())
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
+	t.Run("AddToFilterAlbum", func(t *testing.T) {
+		// An album with a filter stores no entry for an added picture and reports none as added.
+		const filterAlbumUID = "as6sg6bipotaajfa" // "cows" moment album
+		const reviewPhotoUID = "ps6sg6be2lvl0y50" // "Photo27", in review
+		before, err := query.PhotoByUID(reviewPhotoUID)
+		require.NoError(t, err)
+		require.Less(t, before.PhotoQuality, 3)
+		t.Cleanup(func() {
+			assert.NoError(t, entity.UnscopedDb().Where("album_uid = ? AND photo_uid = ?", filterAlbumUID, reviewPhotoUID).Delete(&entity.PhotoAlbum{}).Error)
+		})
+		app, router, _ := NewApiTest()
+		AddPhotosToAlbum(router)
+		r := PerformRequestWithBody(app, "POST", "/api/v1/albums/"+filterAlbumUID+"/photos", `{"photos": ["`+reviewPhotoUID+`"]}`)
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.Empty(t, gjson.Get(r.Body.String(), "added").Array())
+		var count int64
+		require.NoError(t, entity.UnscopedDb().Model(&entity.PhotoAlbum{}).Where("album_uid = ? AND photo_uid = ?", filterAlbumUID, reviewPhotoUID).Count(&count).Error)
+		assert.Zero(t, count)
+		after, err := query.PhotoByUID(reviewPhotoUID)
+		require.NoError(t, err)
+		assert.Equal(t, before.PhotoQuality, after.PhotoQuality)
+	})
 	t.Run("AddPhotoFromReview", func(t *testing.T) {
 		p, err := query.PhotoByUID("ps6sg6byk7wrbk44")
 
