@@ -859,4 +859,23 @@ func TestUploadCheckFile_RawContent(t *testing.T) {
 	t.Run("TiffNamedCr2", func(t *testing.T) {
 		assert.NoError(t, check(t, "tiff.cr2", tiff))
 	})
+	t.Run("TextNamedNef", func(t *testing.T) {
+		err := check(t, "text.nef", []byte("not a raw file\n"))
+		require.Error(t, err)
+		assert.Equal(t, "rejected text.nef because its format is not supported", err.Error())
+	})
+	t.Run("RawDisabled", func(t *testing.T) {
+		// RAW content that does not match is refused for its format before the RAW setting is checked.
+		dst := filepath.Join(t.TempDir(), "text.dng")
+		require.NoError(t, os.WriteFile(dst, []byte("not a raw file\n"), 0o600)) //nolint:gosec // test writes to a temp path under the test's control
+		_, err := UploadCheckFile(dst, true, -1, -1)
+		require.Error(t, err)
+		assert.Equal(t, "rejected text.dng because its format is not supported", err.Error())
+		assert.NoFileExists(t, dst)
+		dst = filepath.Join(t.TempDir(), "raw.dng")
+		require.NoError(t, os.WriteFile(dst, dng, 0o600)) //nolint:gosec // test writes to a temp path under the test's control
+		_, err = UploadCheckFile(dst, true, -1, -1)
+		require.Error(t, err)
+		assert.Equal(t, "rejected raw.dng because raw support is disabled", err.Error())
+	})
 }

@@ -106,13 +106,33 @@ func TestCheckRawFile(t *testing.T) {
 		require.NoError(t, os.WriteFile(fileName, []byte("not a raw file\n"), ModeFile))
 		assert.ErrorIs(t, CheckRawFile(fileName), ErrRawContent)
 	})
+	t.Run("TextTypesNamedNef", func(t *testing.T) {
+		// Formats the detector derives from plain text are text as well.
+		for name, data := range map[string]string{
+			"json.nef": `{"a": 1}`,
+			"ppm.nef":  "P3\n1 1\n255\n0 0 0\n",
+			"kml.nef":  `<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"></kml>`,
+			"svg.nef":  `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>`,
+		} {
+			fileName := filepath.Join(dir, name)
+			require.NoError(t, os.WriteFile(fileName, []byte(data), ModeFile))
+			assert.ErrorIs(t, CheckRawFile(fileName), ErrRawContent, name)
+		}
+	})
+	t.Run("BinaryNamedNef", func(t *testing.T) {
+		fileName := filepath.Join(dir, "binary.nef")
+		require.NoError(t, os.WriteFile(fileName, []byte("\x00not text"), ModeFile))
+		assert.NoError(t, CheckRawFile(fileName))
+	})
 	t.Run("TiffNamedCr2", func(t *testing.T) {
 		fileName := filepath.Join(dir, "tiff.cr2")
 		writeTiff(t, fileName, binary.LittleEndian, false, 0x0100)
 		assert.NoError(t, CheckRawFile(fileName))
 	})
 	t.Run("Missing", func(t *testing.T) {
-		assert.ErrorIs(t, CheckRawFile(filepath.Join(dir, "missing.dng")), ErrRawContent)
+		err := CheckRawFile(filepath.Join(dir, "missing.dng"))
+		assert.ErrorIs(t, err, os.ErrNotExist)
+		assert.NotErrorIs(t, err, ErrRawContent)
 	})
 }
 
@@ -126,6 +146,14 @@ func copyNamed(t *testing.T, src, dst string) string {
 func TestHasDngVersion(t *testing.T) {
 	dir := t.TempDir()
 
+	// hasDngVersion opens a file and reports whether it has the DNGVersion tag.
+	hasDngVersion := func(fileName string) bool {
+		f, err := os.Open(fileName) //nolint:gosec // test file
+		require.NoError(t, err)
+		defer f.Close()
+		return hasDngVersion(f)
+	}
+
 	t.Run("Found", func(t *testing.T) {
 		fileName := filepath.Join(dir, "found.dng")
 		writeTiff(t, fileName, binary.BigEndian, false, 0x0100, 0x0101, dngVersionTag)
@@ -138,5 +166,37 @@ func TestHasDngVersion(t *testing.T) {
 	})
 	t.Run("NoTiff", func(t *testing.T) {
 		assert.False(t, hasDngVersion(filepath.Join("testdata", "directory", "example.jpg")))
+	})
+}
+
+func TestCheckRawContent(t *testing.T) {
+	t.Run("Text", func(t *testing.T) {
+		assert.ErrorIs(t, CheckRawContent("a.nef", "text/plain; charset=utf-8"), ErrRawContent)
+		assert.ErrorIs(t, CheckRawContent("a.nef", "application/json"), ErrRawContent)
+		assert.ErrorIs(t, CheckRawContent("a.cr2", "image/x-portable-pixmap"), ErrRawContent)
+	})
+	t.Run("Binary", func(t *testing.T) {
+		assert.NoError(t, CheckRawContent("a.nef", "image/tiff"))
+		assert.NoError(t, CheckRawContent("a.raw", "image/jpeg"))
+		assert.NoError(t, CheckRawContent("a.nef", "application/octet-stream"))
+		assert.NoError(t, CheckRawContent("a.nef", ""))
+	})
+	t.Run("Dng", func(t *testing.T) {
+		// A DNG is checked by content, whatever its media type.
+		assert.NoError(t, CheckRawContent(filepath.Join("..", "..", "assets", "samples", "canon_eos_6d.dng"), "text/plain"))
+		assert.ErrorIs(t, CheckRawContent(filepath.Join(t.TempDir(), "tiff.dng"), "image/dng"), os.ErrNotExist)
+	})
+}
+
+func TestIsTextType(t *testing.T) {
+	t.Run("Text", func(t *testing.T) {
+		for _, mimeType := range []string{"text/plain", "text/html", "application/json", "application/rss+xml", "image/svg+xml", "image/x-portable-bitmap", "text/plain; charset=utf-8"} {
+			assert.True(t, isTextType(mimeType), mimeType)
+		}
+	})
+	t.Run("Other", func(t *testing.T) {
+		for _, mimeType := range []string{"", "application/octet-stream", "image/tiff", "image/jpeg", "image/x-canon-cr2", "unknown/type"} {
+			assert.False(t, isTextType(mimeType), mimeType)
+		}
 	})
 }

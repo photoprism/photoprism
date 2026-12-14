@@ -388,15 +388,15 @@ func UploadCheckFile(destName string, rejectRaw bool, resolutionLimit int, total
 	if mediaFile, mediaErr := photoprism.NewMediaFile(destName); mediaErr != nil {
 		logWarn("upload", os.Remove(destName))
 		return totalSizeLimit, fmt.Errorf("rejected %s (%w)", clean.Log(baseName), mediaErr)
-	} else if typeErr := mediaFile.CheckType(); typeErr != nil {
+	} else if typeErr := mediaFile.CheckType(); errors.Is(typeErr, fs.ErrRawContent) {
+		logWarn("upload", os.Remove(destName))
+		return totalSizeLimit, fmt.Errorf("rejected %s because its format is not supported", clean.Log(baseName))
+	} else if typeErr != nil {
 		logWarn("upload", os.Remove(destName))
 		return totalSizeLimit, fmt.Errorf("rejected %s (%w)", clean.Log(baseName), typeErr)
 	} else if rejectRaw && mediaFile.IsRaw() {
 		logWarn("upload", os.Remove(destName))
 		return totalSizeLimit, fmt.Errorf("rejected %s because raw support is disabled", clean.Log(baseName))
-	} else if mediaFile.IsRaw() && fs.CheckRawFile(destName) != nil {
-		logWarn("upload", os.Remove(destName))
-		return totalSizeLimit, fmt.Errorf("rejected %s because its format is not supported", clean.Log(baseName))
 	} else if resolution := uploadMegapixels(mediaFile); resolutionLimit > 0 && resolution > resolutionLimit {
 		logWarn("upload", os.Remove(destName))
 		return totalSizeLimit, fmt.Errorf("rejected %s because it exceeds the resolution limit (%d / %d MP)", clean.Log(baseName), resolution, resolutionLimit)

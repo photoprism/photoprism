@@ -484,6 +484,35 @@ func TestMediaFile_RelatedFiles_MislabeledPreview(t *testing.T) {
 		assert.Equal(t, "IMG_2.jpg", related.Main.BaseName())
 		assert.Len(t, related.Files, 2)
 	})
+	t.Run("RawContent", func(t *testing.T) {
+		// A RAW file whose content does not match its format does not displace the JPEG of the same name.
+		jpg, readErr := os.ReadFile("testdata/flash.jpg")
+		require.NoError(t, readErr)
+		dir := t.TempDir()
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "IMG_4.jpg"), jpg, fs.ModeFile))                        //nolint:gosec // G703: test-owned path
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "IMG_4.dng"), []byte("not a raw file\n"), fs.ModeFile)) //nolint:gosec // G703: test-owned path
+		f, newErr := NewMediaFile(filepath.Join(dir, "IMG_4.dng"))
+		require.NoError(t, newErr)
+		related, relErr := f.RelatedFiles(false)
+		require.NoError(t, relErr)
+		require.NotNil(t, related.Main)
+		assert.Equal(t, "IMG_4.jpg", related.Main.BaseName())
+		assert.Len(t, related.Files, 2)
+	})
+	t.Run("RawContentAfterJpeg", func(t *testing.T) {
+		// A text RAW file whose name sorts after the JPEG does not replace it as main file.
+		jpg, readErr := os.ReadFile("testdata/flash.jpg")
+		require.NoError(t, readErr)
+		dir := t.TempDir()
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "IMG_5.jpg"), jpg, fs.ModeFile))                        //nolint:gosec // G703: test-owned path
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "IMG_5.nef"), []byte("not a raw file\n"), fs.ModeFile)) //nolint:gosec // G703: test-owned path
+		f, newErr := NewMediaFile(filepath.Join(dir, "IMG_5.nef"))
+		require.NoError(t, newErr)
+		related, relErr := f.RelatedFiles(false)
+		require.NoError(t, relErr)
+		require.NotNil(t, related.Main)
+		assert.Equal(t, "IMG_5.jpg", related.Main.BaseName())
+	})
 	t.Run("Alone", func(t *testing.T) {
 		dir := writeGroup(t, nil)
 		f, newErr := NewMediaFile(filepath.Join(dir, "IMG_1.jpg"))

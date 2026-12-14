@@ -750,3 +750,62 @@ func TestImportWorker_ResolutionLimitBeforeConvert(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, heicImported)
 }
+
+// TestImportWorker_ResolutionLimitStack checks that an original above the resolution limit gets no preview when
+// the import tries the next file of its stack as main file, and that its group is not tried again.
+func TestImportWorker_ResolutionLimitStack(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	useTestDb(t, "import-resolution-stack")
+
+	cfg := config.NewMinimalTestConfigWithDb("import-resolution-stack", filepath.Join(t.TempDir(), "storage"))
+	oldCfg := Config()
+	SetConfig(cfg)
+	t.Cleanup(func() {
+		SetConfig(oldCfg)
+		_ = cfg.CloseDb()
+		oldCfg.RegisterDb()
+	})
+
+	importDir := filepath.Join(cfg.ImportPath(), "large")
+	heicName := filepath.Join(importDir, "IMG_0003.heic")
+	require.NoError(t, os.MkdirAll(importDir, fs.ModeDir))
+	require.NoError(t, fs.Copy(filepath.Join(cfg.SamplesPath(), "iphone_7.heic"), heicName, false))
+	require.NoError(t, fs.Copy(filepath.Join(cfg.SamplesPath(), "christmas.mp4"), filepath.Join(importDir, "IMG_0003.mp4"), false))
+
+	mainFile, err := NewMediaFile(heicName)
+	require.NoError(t, err)
+	related, err := mainFile.RelatedFiles(false)
+	require.NoError(t, err)
+	require.Len(t, related.Files, 2)
+
+	hook := captureLog(t)
+	convert := NewConvert(cfg)
+	imp := NewImport(cfg, NewIndex(cfg, convert, NewFiles(), NewPhotos()), convert)
+	indexOpt := IndexOptionsAll(cfg)
+	indexOpt.ResolutionLimit = 5
+	jobs := make(chan ImportJob, 1)
+	jobs <- ImportJob{FileName: heicName, Related: related, IndexOpt: indexOpt, ImportOpt: ImportOptionsMove(cfg.ImportPath(), ""), Imp: imp}
+	close(jobs)
+	ImportWorker(jobs)
+
+	// The video is converted, but no preview is converted from the 12 MP original.
+	videoPreview := false
+	for _, dir := range []string{cfg.SidecarPath(), cfg.OriginalsPath()} {
+		err = filepath.WalkDir(dir, func(name string, d iofs.DirEntry, walkErr error) error {
+			if walkErr == nil && !d.IsDir() {
+				assert.False(t, strings.HasSuffix(strings.ToLower(name), ".heic.jpg"), name)
+				videoPreview = videoPreview || strings.HasSuffix(strings.ToLower(name), ".mp4.jpg")
+			}
+			return nil
+		})
+		require.NoError(t, err)
+	}
+	assert.True(t, videoPreview)
+	assert.Zero(t, countMessages(hook, "could not create preview image for"))
+
+	// The group of the refused original is not tried again with the video.
+	assert.Equal(t, 1, countMessages(hook, "exceeds resolution limit"))
+}

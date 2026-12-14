@@ -5,13 +5,14 @@ import (
 	"errors"
 	"io"
 	"os"
-	"strings"
 
 	"github.com/gabriel-vasile/mimetype"
+
+	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
 // ErrRawContent is returned when the content of a RAW file does not match its extension.
-var ErrRawContent = errors.New("content does not match its raw format")
+var ErrRawContent = errors.New("content that does not match its raw format")
 
 // dngVersionTag is the TIFF tag that every DNG file has in its first IFD.
 const dngVersionTag = 0xC612
@@ -22,33 +23,60 @@ const maxTiffEntries = 4096
 // CheckRawFile returns ErrRawContent if the content of a RAW file does not match its extension: a DNG file must be
 // a TIFF file whose first IFD has the DNGVersion tag, and other RAW files must not be text.
 func CheckRawFile(fileName string) error {
+	mimeType := ""
+
+	if FileType(fileName) != ImageDng {
+		if mime, err := mimetype.DetectFile(fileName); err == nil && mime != nil {
+			mimeType = mime.String()
+		}
+	}
+
+	return CheckRawContent(fileName, mimeType)
+}
+
+// CheckRawContent works like CheckRawFile, but takes the media type detected from the content of a file that
+// is not a DNG, so that it is not read again. A DNG file that cannot be opened returns the error of the open.
+func CheckRawContent(fileName, mimeType string) error {
 	if FileType(fileName) == ImageDng {
-		if hasDngVersion(fileName) {
+		f, err := os.Open(fileName) //nolint:gosec // the caller checks the file it names
+		if err != nil {
+			return err
+		}
+
+		defer f.Close()
+
+		if hasDngVersion(f) {
 			return nil
 		}
 
 		return ErrRawContent
-	}
-
-	if mime, err := mimetype.DetectFile(fileName); err == nil && mime != nil && strings.HasPrefix(mime.String(), "text/") {
+	} else if isTextType(mimeType) {
 		return ErrRawContent
 	}
 
 	return nil
 }
 
-// hasDngVersion reports whether a file is a TIFF or BigTIFF file whose first IFD has the DNGVersion tag.
-func hasDngVersion(fileName string) bool {
-	f, err := os.Open(fileName) //nolint:gosec // the caller checks the file it names
-	if err != nil {
+// isTextType reports whether the detector derives a media type from plain text, e.g. JSON, XML or ASCII PNM.
+func isTextType(mimeType string) bool {
+	if mimeType == "" {
 		return false
 	}
 
-	defer f.Close()
+	for mime := mimetype.Lookup(BaseType(mimeType)); mime != nil; mime = mime.Parent() {
+		if mime.Is(BaseType(header.ContentTypeText)) {
+			return true
+		}
+	}
 
+	return false
+}
+
+// hasDngVersion reports whether a file is a TIFF or BigTIFF file whose first IFD has the DNGVersion tag.
+func hasDngVersion(f io.ReaderAt) bool {
 	head := make([]byte, 16)
 
-	if _, err = io.ReadFull(f, head); err != nil {
+	if _, err := f.ReadAt(head, 0); err != nil {
 		return false
 	}
 
@@ -86,7 +114,7 @@ func hasDngVersion(fileName string) bool {
 
 	countBuf := make([]byte, countLen)
 
-	if _, err = f.ReadAt(countBuf, offset); err != nil {
+	if _, err := f.ReadAt(countBuf, offset); err != nil {
 		return false
 	}
 
@@ -100,7 +128,7 @@ func hasDngVersion(fileName string) bool {
 
 	entries := make([]byte, int(min(count, maxTiffEntries))*entryLen)
 
-	if _, err = f.ReadAt(entries, offset+int64(countLen)); err != nil {
+	if _, err := f.ReadAt(entries, offset+int64(countLen)); err != nil {
 		return false
 	}
 

@@ -13,6 +13,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/media"
 )
 
 // xmpTestTime is the modification time of the files written by writeXmpTestFiles, which names them on import.
@@ -28,7 +29,7 @@ func writeXmpTestFiles(t *testing.T, dir string, names ...string) MediaFiles {
 
 	for _, name := range names {
 		fileName := filepath.Join(dir, name)
-		require.NoError(t, os.WriteFile(fileName, []byte("content of "+name), fs.ModeFile)) //nolint:gosec // G703: test-owned path
+		require.NoError(t, os.WriteFile(fileName, []byte(xmpTestContent(name)), fs.ModeFile)) //nolint:gosec // G703: test-owned path
 		require.NoError(t, os.Chtimes(fileName, xmpTestTime, xmpTestTime))
 		f, err := NewMediaFile(fileName)
 		require.NoError(t, err)
@@ -36,6 +37,21 @@ func writeXmpTestFiles(t *testing.T, dir string, names ...string) MediaFiles {
 	}
 
 	return files
+}
+
+// xmpTestContent returns the content of a test file, which starts with a NUL byte for RAW files, so that
+// RAW formats other than DNG pass the type check.
+func xmpTestContent(name string) string {
+	if media.FromName(name) == media.Raw {
+		return "\x00content of " + name
+	}
+
+	return "content of " + name
+}
+
+// xmpTestName returns the name of the file whose content xmpTestContent returned.
+func xmpTestName(data []byte) string {
+	return strings.TrimPrefix(strings.TrimPrefix(string(data), "\x00"), "content of ")
 }
 
 // xmpPairNames returns the base names of the pairs returned by xmpPairs.
@@ -311,7 +327,7 @@ func TestImportWorker_XmpPairing(t *testing.T) {
 			if walkErr == nil && !info.IsDir() {
 				data, readErr := os.ReadFile(fileName) //nolint:gosec // G304: test-owned path
 				require.NoError(t, readErr)
-				dests[strings.TrimPrefix(string(data), "content of ")] = fileName
+				dests[xmpTestName(data)] = fileName
 				count++
 			}
 			return nil
@@ -342,7 +358,7 @@ func TestImportWorker_XmpPairing(t *testing.T) {
 		data, err := os.ReadFile(xmpName) //nolint:gosec // G304: test-owned path
 		require.NoError(t, err)
 
-		return strings.TrimPrefix(string(data), "content of ")
+		return xmpTestName(data)
 	}
 
 	t.Run("NumberedFiles", func(t *testing.T) {

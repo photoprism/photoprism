@@ -1748,6 +1748,7 @@ func TestMediaFile_CheckType(t *testing.T) {
 			assert.NoError(t, copyAs(t, "image.svg", svgData).CheckType())
 			assert.Error(t, copyAs(t, "image.cin", svgData).CheckType())
 			assert.Error(t, copyAs(t, "image.avif", svgData).CheckType())
+			assert.Error(t, copyAs(t, "image.nef", svgData).CheckType())
 		})
 		t.Run("WebP", func(t *testing.T) {
 			assert.Error(t, copyAs(t, "image.webp", pngData).CheckType())
@@ -1790,6 +1791,30 @@ func TestMediaFile_CheckType(t *testing.T) {
 		t.Run("VideoWithJpeg2000", func(t *testing.T) {
 			jp2 := []byte{0, 0, 0, 0x0C, 'j', 'P', ' ', ' ', 0x0D, 0x0A, 0x87, 0x0A, 0, 0, 0, 0x14, 'f', 't', 'y', 'p', 'j', 'p', '2', ' ', 0, 0, 0, 0, 'j', 'p', '2', ' '}
 			assert.Error(t, copyAs(t, "video.mp4", jp2).CheckType())
+		})
+		t.Run("Raw", func(t *testing.T) {
+			assert.NoError(t, sample(t, "canon_eos_6d.dng").CheckType())
+			tiffData, readErr := os.ReadFile("../../pkg/fs/testdata/decode-lzw.tif")
+			require.NoError(t, readErr)
+			textData := []byte("not a raw file\n")
+			// A DNG must have the DNGVersion tag, so text, JPEG and plain TIFF content is refused.
+			err := copyAs(t, "text.dng", textData).CheckType()
+			require.Error(t, err)
+			assert.Equal(t, "has content that does not match its raw format", err.Error())
+			assert.Error(t, copyAs(t, "jpeg.dng", jpegData).CheckType())
+			assert.Error(t, copyAs(t, "tiff.dng", tiffData).CheckType())
+			// Other RAW formats vary by maker, so only text content is refused.
+			assert.Error(t, copyAs(t, "text.nef", textData).CheckType())
+			assert.Error(t, copyAs(t, "text.CR2", textData).CheckType())
+			assert.Error(t, copyAs(t, "json.nef", []byte(`{"a": 1}`)).CheckType())
+			if os.Geteuid() != 0 {
+				// A DNG that cannot be read is not reported as content that does not match.
+				unreadable := copyAs(t, "unreadable.dng", textData)
+				require.NoError(t, os.Chmod(unreadable.FileName(), 0o200))
+				assert.Equal(t, "could not be read", unreadable.CheckType().Error())
+			}
+			assert.NoError(t, copyAs(t, "tiff.cr2", tiffData).CheckType())
+			assert.NoError(t, copyAs(t, "jpeg.raw", jpegData).CheckType())
 		})
 		t.Run("OtherFormats", func(t *testing.T) {
 			assert.NoError(t, sample(t, "fox.profile0.8bpc.yuv420.avif").CheckType())

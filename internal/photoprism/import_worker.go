@@ -479,6 +479,7 @@ func ImportWorker(jobs <-chan ImportJob) {
 			if o.Convert && f.IsMedia() && !f.HasPreviewImage() {
 				if _, limitErr := f.ExceedsResolution(o.ResolutionLimit); limitErr != nil {
 					log.Errorf("import: %s", limitErr)
+					triedMains[f.FileName()], failedPreviews[f.FileName()] = true, true
 					continue
 				} else if img, imgErr := imp.convert.ToImage(f, false); imgErr != nil {
 					log.Errorf("import: failed to create preview image for %s (%s)", clean.Log(f.RootRelName()), clean.Error(imgErr))

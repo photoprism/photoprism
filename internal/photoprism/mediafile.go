@@ -1275,6 +1275,15 @@ func (m *MediaFile) CheckType() error {
 	case mimeType == header.ContentTypeSVG && fileType != fs.VectorSVG:
 		// SVG content is valid only as an SVG file.
 		valid = false
+	case m.IsRaw():
+		// RAW formats are checked by content, since their media types vary by maker.
+		if err := fs.CheckRawContent(m.fileName, mimeType); errors.Is(err, fs.ErrRawContent) {
+			return fmt.Errorf("has %w", err)
+		} else if err != nil {
+			return fmt.Errorf("could not be read")
+		}
+
+		valid = true
 	default:
 		valid = m.checkFileType(fileType, mimeType)
 	}

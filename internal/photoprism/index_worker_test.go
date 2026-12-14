@@ -103,6 +103,14 @@ func TestIndexMain_Skipped(t *testing.T) {
 		assert.Equal(t, fileName, skippedFile(t, result.Err))
 		assert.Contains(t, result.Err.Error(), "index: skipped")
 	})
+	t.Run("RawContent", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "text.dng")
+		require.NoError(t, os.WriteFile(fileName, []byte("not a raw file"), fs.ModeFile))
+		result := IndexMain(related(t, fileName), nil, IndexOptions{Convert: true})
+		assert.Equal(t, IndexFailed, result.Status)
+		assert.Equal(t, fileName, skippedFile(t, result.Err))
+		assert.Contains(t, result.Err.Error(), "because it has content that does not match its raw format")
+	})
 	t.Run("Bytes", func(t *testing.T) {
 		fileName := filepath.Join("testdata", "flash.jpg")
 		result := IndexMain(related(t, fileName), nil, IndexOptions{ByteLimit: 1})
@@ -150,7 +158,7 @@ func TestIndex_StartSkippedOnce(t *testing.T) {
 	t.Cleanup(func() { _ = os.RemoveAll(root) })
 	cleanupIndexed(t, dir)
 
-	// A mislabeled JPEG and PNG next to a RAW file, and a mislabeled JPEG on its own.
+	// A mislabeled JPEG, PNG and RAW file of the same name, and a mislabeled JPEG on its own.
 	require.NoError(t, fs.MkdirAll(root))
 	for name, data := range map[string]string{"DSC_0001.jpg": "jpg", "DSC_0001.png": "png", "DSC_0001.nef": "nef", "DSC_0002.jpg": "alone"} {
 		require.NoError(t, os.WriteFile(filepath.Join(root, name), []byte("not an image: "+data), fs.ModeFile)) //nolint:gosec // G703: test-owned path
@@ -162,13 +170,13 @@ func TestIndex_StartSkippedOnce(t *testing.T) {
 
 	ind.Start(opt)
 
-	for _, name := range []string{"DSC_0001.jpg", "DSC_0001.png", "DSC_0002.jpg"} {
+	for _, name := range []string{"DSC_0001.jpg", "DSC_0001.png", "DSC_0001.nef", "DSC_0002.jpg"} {
 		assert.Equal(t, 1, countMessages(hook, "index: skipped "+dir+"/"+name+" because"), name)
 	}
 
 	ind.Start(opt)
 
-	for _, name := range []string{"DSC_0001.jpg", "DSC_0001.png", "DSC_0002.jpg"} {
+	for _, name := range []string{"DSC_0001.jpg", "DSC_0001.png", "DSC_0001.nef", "DSC_0002.jpg"} {
 		assert.Equal(t, 1, countMessages(hook, "index: skipped "+dir+"/"+name+" because"), "%s not logged again in the next run", name)
 	}
 

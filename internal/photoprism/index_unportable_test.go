@@ -384,7 +384,8 @@ func TestIndex_FileNameUnportable(t *testing.T) {
 	t.Cleanup(func() { cfg.Options().DisableRaw = disableRaw })
 	cfg.Options().DisableRaw = true
 
-	require.NoError(t, os.WriteFile(filepath.Join(root, "R.cr2"), []byte("raw"), fs.ModeFile))
+	// The placeholder starts with a NUL byte, so that it passes the RAW content check.
+	require.NoError(t, os.WriteFile(filepath.Join(root, "R.cr2"), []byte("\x00raw"), fs.ModeFile))
 	writeTestJpeg(t, filepath.Join(root, "R.x|y.jpg"), 94)
 
 	result = ind.FileName(filepath.Join(root, "R.cr2"), IndexOptionsSingle(cfg))
