@@ -141,7 +141,7 @@ State management uses reactive singleton modules in `src/common/` and `src/app/`
 
 - REST API v1 base path: `/api/v1/` (configured via `conf.BaseUri()`)
 - Authentication: Bearer token (`Authorization` header) or `X-Auth-Token` header
-- Pagination: `count`, `offset`, `limit` parameters (default 100, max 1000)
+- Pagination: `count`, `offset`, `limit` parameters (new list endpoints: default 100, max 1000; most existing searches accept up to 100000)
 - After adding/changing API handlers, regenerate Swagger docs: `make fmt-go swag-fmt swag`
 - New routes must be registered in `internal/server/routes.go`
 
