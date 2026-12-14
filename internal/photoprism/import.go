@@ -162,16 +162,18 @@ func (imp *Import) Run(opt ImportOptions) (done fs.Done, result error) {
 	// subfolder is recorded relative to it. A walk rooted elsewhere, such as a per-session upload
 	// directory, has no place in that namespace and records none. Names are checked below the
 	// configured import folder, or below the folder the walk starts in if it is elsewhere.
-	folderBase, nameRoot := "", filepath.Clean(importPath)
+	folderBase, nameRoot, storageFolder := "", filepath.Clean(importPath), false
 
 	if base := imp.conf.ImportPath(); base != "" {
-		if _, ok := relBelow(base, importPath, false); ok {
+		if rel, ok := relBelow(base, importPath, false); ok {
 			folderBase, nameRoot = base, base
+			// Uploads are staged in the storage folder, which may be inside the import folder.
+			storageFolder = opt.Action != ActionUpload && fs.InStorageFolder(base, rel)
 		}
 	}
 
-	// Check if the import folder exists.
-	if !fs.PathExists(importPath) {
+	// Check if the import folder exists; a subfolder in a storage folder is not there, as in a walk.
+	if storageFolder || !fs.PathExists(importPath) {
 		event.Error(fmt.Sprintf("import: directory %s not found", clean.Log(displayFolder(importPath, folderBase))))
 		return done, errors.New("directory not found")
 	}
@@ -836,12 +838,12 @@ func walkSkips(dir, rel string) bool {
 	}
 
 	for _, name := range strings.Split(rel, string(filepath.Separator)) {
-		if dir = filepath.Join(dir, name); fs.FileNameHidden(name) || fs.FileExists(filepath.Join(dir, fs.PPStorageFilename)) {
+		if fs.FileNameHidden(name) {
 			return true
 		}
 	}
 
-	return false
+	return fs.InStorageFolder(dir, rel)
 }
 
 // resolvedPath returns the absolute path of a folder with symbolic links resolved, or cleaned if it cannot be resolved.

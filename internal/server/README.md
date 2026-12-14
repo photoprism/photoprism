@@ -36,7 +36,7 @@
 - `recovery.go` — panic recovery middleware with stack trace logging.
 - `logger.go` — request logging middleware (enabled in debug mode).
 - `security.go` — security headers and trusted proxy/platform handling.
-- `webdav_*.go` & tests — WebDAV handlers and regression tests for overwrite, traversal, and metadata flags.
+- `webdav_*.go` & tests — WebDAV handlers and regression tests for overwrite, traversal, and metadata flags. `webdav_filesystem.go` treats reserved names and storage folders, i.e. folders holding `.ppstorage`, as not there at any depth.
 - `webdav_path.go` — shared helper to classify built-in and path-proxied WebDAV routes.
 - `webdav_destination.go` — shared collection and account-path validation for edition COPY/MOVE handlers.
 - `process/` — light wrappers for server process metadata.

@@ -12,7 +12,7 @@
 - Enforce shared permission defaults (`ModeDir`, `ModeFile`, `ModeConfigFile`, `ModeSecretFile`, `ModeBackupFile`).
 - Protect against common filesystem attacks (path traversal, overwrite of non-empty files without `force`, unsafe zip extraction).
 - Provide bounded image decode helpers that do not route TIFF through generic `image.Decode()` dispatch.
-- Provide consistent file-type detection (extensions/MIME), hashing, and fast walkers with skip logic for caches and `.ppstorage` markers.
+- Provide consistent file-type detection (extensions/MIME), hashing, and fast walkers with skip logic for caches and `.ppstorage` markers; `InStorageFolder` checks the folders between a root and a path that starts below it the same way.
 
 #### Non-Goals
 

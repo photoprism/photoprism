@@ -290,7 +290,7 @@ func TestWebDAVFileSystemMutations(t *testing.T) {
 	assert.NoDirExists(t, filepath.Join(root, "ordinary"))
 	assert.FileExists(t, filepath.Join(root, "tree/.config/settings"))
 	require.NoError(t, os.Symlink("cycle", filepath.Join(root, "cycle")))
-	assert.True(t, d.allowed("cycle"))
+	assert.True(t, d.allowed(ctx, "cycle"))
 	_, err = d.Stat(ctx, "cycle")
 	assert.Error(t, err)
 }

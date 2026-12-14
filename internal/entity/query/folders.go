@@ -15,7 +15,12 @@ import (
 )
 
 // FoldersByPath returns a slice of folders in a given directory incl subfolders in recursive mode.
+// A path in a storage folder has no folders, like the storage folder itself in the listing above it.
 func FoldersByPath(rootName, rootPath, path string, recursive bool) (folders entity.Folders, err error) {
+	if fs.InStorageFolder(rootPath, path) {
+		return folders, nil
+	}
+
 	dirs, err := fs.Dirs(filepath.Join(rootPath, path), recursive, true)
 
 	// Failed?

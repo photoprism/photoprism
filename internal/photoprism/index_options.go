@@ -70,10 +70,9 @@ func NewIndexOptions(path string, rescan, convert, stack, facesOnly, skipArchive
 	return result
 }
 
-// ResolveIndexPath resolves the index subpath under originalsPath and returns the
-// absolute directory to scan. Empty, ".", and "/" resolve to the originals root;
-// paths that would escape the originals directory via parent-directory traversal
-// or absolute/volume references are rejected.
+// ResolveIndexPath resolves the index subpath under originalsPath and returns the absolute directory to
+// scan. Empty, ".", and "/" resolve to the originals root; paths that would escape the originals directory
+// are rejected, and so are paths in a storage folder, which an index run of the root skips as well.
 func ResolveIndexPath(originalsPath, subPath string) (string, error) {
 	sub := strings.Trim(filepath.ToSlash(subPath), "/")
 
@@ -81,7 +80,15 @@ func ResolveIndexPath(originalsPath, subPath string) (string, error) {
 		return filepath.Clean(originalsPath), nil
 	}
 
-	return fs.SafeJoin(originalsPath, sub)
+	dir, err := fs.SafeJoin(originalsPath, sub)
+
+	if err != nil {
+		return "", err
+	} else if rel, relErr := filepath.Rel(filepath.Clean(originalsPath), dir); relErr != nil || fs.InStorageFolder(originalsPath, rel) {
+		return "", fs.ErrReservedPath
+	}
+
+	return dir, nil
 }
 
 // SkipUnchanged checks if unchanged media files should be skipped.

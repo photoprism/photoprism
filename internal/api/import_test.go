@@ -303,6 +303,19 @@ func TestStartImportUploadFolder(t *testing.T) {
 		_, err := entity.FirstFileByHash(hash)
 		assert.NoError(t, err)
 	})
+	t.Run("StorageFolder", func(t *testing.T) {
+		// An empty folder in a storage folder inside the import path is not removed.
+		sess := clientCredentialSession(t, conf, "client", "*", entity.UserFixtures.Pointer("alice"))
+		storage := filepath.Join(conf.ImportPath(), "nested", "storage")
+		require.NoError(t, fs.MkdirAll(filepath.Join(storage, "empty")))
+		require.NoError(t, os.WriteFile(filepath.Join(storage, fs.PPStorageFilename), []byte("1"), fs.ModeFile))
+		AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/import/nested/storage/empty", `{}`, sess.AuthToken())
+		assert.DirExists(t, filepath.Join(storage, "empty"))
+		// An empty folder elsewhere is removed as before.
+		require.NoError(t, fs.MkdirAll(filepath.Join(conf.ImportPath(), "nested", "empty")))
+		AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/import/nested/empty", `{}`, sess.AuthToken())
+		assert.NoDirExists(t, filepath.Join(conf.ImportPath(), "nested", "empty"))
+	})
 	t.Run("Contributor", func(t *testing.T) {
 		role := acl.RoleContributor
 		if _, ok := acl.UserRoles[role.String()]; !ok {

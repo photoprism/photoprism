@@ -166,7 +166,7 @@ func Dirs(root string, recursive bool, followLinks bool) (result []string, err e
 			// Skip if directory should be ignored.
 			if _ = ignore.Path(dir); ignore.Ignore(dir) {
 				return filepath.SkipDir
-			} else if FileExists(filepath.Join(dir, PPStorageFilename)) {
+			} else if IsStorageFolder(dir) {
 				return filepath.SkipDir
 			}
 
