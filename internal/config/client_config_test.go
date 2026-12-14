@@ -479,6 +479,7 @@ func TestConfig_ClientRoleConfig(t *testing.T) {
 
 func TestConfig_ClientSessionConfig(t *testing.T) {
 	c := NewTestConfig("config")
+	t.Cleanup(c.CleanupTestFolder)
 	assert.Equal(t, filepath.Dir(c.StoragePath()), c.testFolder, "test folder")
 	c.SetAuthMode(AuthModePasswd)
 
@@ -866,6 +867,7 @@ func TestConfig_Flags(t *testing.T) {
 
 func TestConfig_ClientLanguageAlias(t *testing.T) {
 	c := NewTestConfig("config")
+	t.Cleanup(c.CleanupTestFolder)
 
 	prev := c.Settings().UI.Language
 	t.Cleanup(func() { c.Settings().UI.Language = prev })

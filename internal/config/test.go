@@ -259,6 +259,14 @@ func OnceTestConfig(c *Config) {
 	testConfigOnce.Do(func() { testConfig = c })
 }
 
+// dropRemovedTempPath clears the cached temp path if its folder was removed with the storage of an
+// earlier test config, so the next config does not use a folder that no longer exists.
+func dropRemovedTempPath() {
+	if tempPath != "" && !fs.PathExists(tempPath) {
+		tempPath = ""
+	}
+}
+
 // NewMinimalTestConfig creates a lightweight test Config (no DB, minimal filesystem).
 //
 // Not suitable for tests requiring a database or pre-created storage directories.
@@ -341,6 +349,8 @@ func NewIsolatedTestConfig(dbName, dataPath string, createDirs bool) *Config {
 
 	opts := NewTestOptionsForPath(dbName, dataPath)
 
+	dropRemovedTempPath()
+
 	c := &Config{
 		options: opts,
 		token:   rnd.Base36(8),
@@ -380,6 +390,8 @@ func NewTestConfig(dbName string) *Config {
 
 	testFolder := tp
 	tp = filepath.Join(tp, fs.TestdataDir)
+
+	dropRemovedTempPath()
 
 	c := &Config{
 		cliCtx:     CliTestContext(),
