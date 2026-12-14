@@ -1,9 +1,15 @@
 package batch
 
 import (
+	"slices"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/entity/search"
+	"github.com/photoprism/photoprism/internal/form"
 )
 
 // TestApplyAlbums exercises batch action logic.
@@ -108,6 +114,46 @@ func TestApplyAlbums(t *testing.T) {
 		if !removedEntry.Hidden {
 			t.Error("expected photo to be marked as hidden in album")
 		}
+	})
+	t.Run("HideAndRestoreInFilterAlbum", func(t *testing.T) {
+		// Removing a picture from an album with a filter hides it there, and adding it again shows it.
+		albumUID := entity.AlbumFixtures.Get("cows").AlbumUID
+		inAlbum := func(t *testing.T, photoUID string) bool {
+			t.Helper()
+			results, _, err := search.Photos(form.SearchPhotos{Scope: albumUID, Count: 1000})
+			require.NoError(t, err)
+			return slices.ContainsFunc(results, func(r search.Photo) bool { return r.PhotoUID == photoUID })
+		}
+
+		results, _, err := search.Photos(form.SearchPhotos{Scope: albumUID, Count: 1})
+		require.NoError(t, err)
+		require.NotEmpty(t, results)
+		photo := entity.FindPhoto(entity.Photo{PhotoUID: results[0].PhotoUID})
+		require.NotNil(t, photo)
+
+		var saved []entity.PhotoAlbum
+		require.NoError(t, entity.UnscopedDb().Where("album_uid = ? AND photo_uid = ?", albumUID, photo.PhotoUID).Find(&saved).Error)
+		t.Cleanup(func() {
+			assert.NoError(t, entity.UnscopedDb().Where("album_uid = ? AND photo_uid = ?", albumUID, photo.PhotoUID).Delete(&entity.PhotoAlbum{}).Error)
+			for i := range saved {
+				assert.NoError(t, entity.UnscopedDb().Create(&saved[i]).Error)
+			}
+		})
+
+		// hidden returns the hidden flag of the album entry.
+		hidden := func(t *testing.T) bool {
+			t.Helper()
+			var entry entity.PhotoAlbum
+			require.NoError(t, entity.UnscopedDb().Where("album_uid = ? AND photo_uid = ?", albumUID, photo.PhotoUID).First(&entry).Error)
+			return entry.Hidden
+		}
+
+		assert.Empty(t, ApplyAlbums(photo, Items{Items: []Item{{Action: ActionRemove, Value: albumUID}}}))
+		assert.True(t, hidden(t))
+		assert.False(t, inAlbum(t, photo.PhotoUID))
+		assert.Empty(t, ApplyAlbums(photo, Items{Items: []Item{{Action: ActionAdd, Value: albumUID}}}))
+		assert.False(t, hidden(t))
+		assert.True(t, inAlbum(t, photo.PhotoUID))
 	})
 	// Error cases
 	t.Run("AddPhotoToNonExistingAlbumByUID", func(t *testing.T) {
