@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gin-gonic/gin/binding"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity/search"
@@ -54,7 +53,7 @@ func SearchAlbums(router *gin.RouterGroup) {
 		var frm form.SearchAlbums
 
 		// Abort if request params are invalid.
-		if err = c.MustBindWith(&frm, binding.Form); err != nil {
+		if err = c.MustBindWith(&frm, QueryForm); err != nil {
 			event.AuditWarn([]string{ClientIP(c), "session %s", "albums", "search", "form invalid", status.Error(err)}, s.RefID)
 			AbortBadRequest(c, err)
 			return

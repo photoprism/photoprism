@@ -115,7 +115,7 @@ func UploadUserFiles(router *gin.RouterGroup) {
 		}
 
 		// Remove the temporary files of the form once the request has been handled.
-		defer removeMultipartForm(f)
+		defer RemoveMultipartForm(f)
 
 		// Publish upload start event.
 		event.Publish("upload.start", event.Data{"uid": s.UserUID, "time": start})

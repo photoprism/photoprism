@@ -32,6 +32,7 @@
 - `routes_wellknown.go` & `wellknown/` — discovery documents: OpenID and OAuth authorization server metadata, and the protected resource metadata of the MCP endpoint.
 - `api.go` & `static.go` — `APIMiddleware` and `Static` set the CORS headers from `cors-origin`, `cors-headers`, `cors-methods` and `cors-expose` (defaults in `pkg/http/header/cors.go`); static assets also get `Access-Control-Allow-Origin: *` for CDN requests (`header.AllowCORS`).
 - `static_precompressed.go` — `PrecompressedStatic` handler that serves bundled `/static/*` assets from precompressed siblings emitted by `frontend/scripts/precompress.js`; the same handler accepts operator-supplied siblings for `/c/static/*` and falls back to identity when none exist. Range requests always serve identity, and `http.ServeContent` continues to handle `Last-Modified` + `If-Modified-Since` revalidation for both encoded and identity responses (the handler does not set an `ETag`, so `If-None-Match` is latent rather than active).
+- `multipart.go` — `RemoveMultipartForms`, registered first in `newRouter`, removes the temporary files of a parsed multipart form once a request has been handled, also after a panic or when a handler replaced the request.
 - `recovery.go` — panic recovery middleware with stack trace logging.
 - `logger.go` — request logging middleware (enabled in debug mode).
 - `security.go` — security headers and trusted proxy/platform handling.

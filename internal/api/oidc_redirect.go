@@ -208,6 +208,9 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			return
 		}
 
+		// Read the callback parameters from the URL query only.
+		_ = c.Request.ParseForm()
+
 		// Check the auth request and, if successful, get user information and tokens.
 		userInfo, tokens, claimErr := provider.CodeExchangeUserInfo(c)
 

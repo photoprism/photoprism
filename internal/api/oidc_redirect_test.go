@@ -1964,3 +1964,28 @@ func TestSetOidcAvatar(t *testing.T) {
 		assert.True(t, auditEntryAt(audit, logrus.WarnLevel, "failed to set avatar image"))
 	})
 }
+
+// TestOIDCRedirect_QueryOnly checks that the redirect endpoint reads its parameters from the URL query only.
+func TestOIDCRedirect_QueryOnly(t *testing.T) {
+	conf := useOidcTestConfig(t)
+	app := newOidcTestApp(conf)
+	tempDir := t.TempDir()
+	t.Setenv("TMPDIR", tempDir)
+
+	login := PerformRequest(app, http.MethodGet, "/api/v1/oidc/login")
+	require.Equal(t, http.StatusFound, login.Code)
+	authUrl, err := url.Parse(login.Header().Get("Location"))
+	require.NoError(t, err)
+	state := authUrl.Query().Get("state")
+	require.NotEmpty(t, state)
+
+	req := newMultipartSearchRequest(t, http.MethodGet, "/api/v1/oidc/redirect?"+url.Values{"state": {state}, "code": {"invalid"}}.Encode())
+	for _, c := range login.Result().Cookies() {
+		req.AddCookie(c)
+	}
+	w := httptest.NewRecorder()
+	app.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, 0, countTempFiles(t, tempDir))
+}

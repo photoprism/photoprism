@@ -92,7 +92,7 @@ func UploadUserAvatar(router *gin.RouterGroup) {
 		}
 
 		// Remove the temporary files of the form once the request has been handled.
-		defer removeMultipartForm(f)
+		defer RemoveMultipartForm(f)
 
 		// Check number of files.
 		files := f.File["files"]

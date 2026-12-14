@@ -461,6 +461,18 @@ func TestNewRouter(t *testing.T) {
 
 		assert.Equal(t, http.StatusNotFound, w.Code)
 	})
+	t.Run("RemovesMultipartForms", func(t *testing.T) {
+		tempDir := t.TempDir()
+		t.Setenv("TMPDIR", tempDir)
+		seen := 0
+		router.POST(conf.BaseUri("/zz-multipart"), parseMultipartHandler(t, tempDir, &seen))
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, newMultipartRequest(t, conf.BaseUri("/zz-multipart")))
+
+		assert.Equal(t, http.StatusNoContent, w.Code)
+		assert.Equal(t, 1, seen)
+		assert.Equal(t, 0, multipartTempFiles(t, tempDir))
+	})
 }
 
 func TestRegisterHealthRoutes(t *testing.T) {

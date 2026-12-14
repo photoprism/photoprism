@@ -225,12 +225,12 @@ func TestRemoveMultipartForm(t *testing.T) {
 		require.NoError(t, err)
 		matches, _ := filepath.Glob(filepath.Join(tempDir, "multipart-*"))
 		require.Len(t, matches, 1)
-		removeMultipartForm(f)
+		RemoveMultipartForm(f)
 		matches, _ = filepath.Glob(filepath.Join(tempDir, "multipart-*"))
 		assert.Empty(t, matches)
-		removeMultipartForm(f)
+		RemoveMultipartForm(f)
 	})
 	t.Run("Nil", func(t *testing.T) {
-		assert.NotPanics(t, func() { removeMultipartForm(nil) })
+		assert.NotPanics(t, func() { RemoveMultipartForm(nil) })
 	})
 }

@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gin-gonic/gin/binding"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
@@ -26,7 +25,7 @@ func searchPhotosForm(c *gin.Context) (frm form.SearchPhotos, s *entity.Session,
 	}
 
 	// Abort if request params are invalid.
-	if err = c.MustBindWith(&frm, binding.Form); err != nil {
+	if err = c.MustBindWith(&frm, QueryForm); err != nil {
 		event.AuditWarn([]string{ClientIP(c), "session %s", string(acl.ResourcePhotos), "form invalid", status.Error(err)}, s.RefID)
 		AbortBadRequest(c, err)
 		return frm, s, err

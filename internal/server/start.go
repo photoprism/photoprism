@@ -148,6 +148,9 @@ func newRouter(conf *config.Config) *gin.Engine {
 		router.UseH2C = true
 	}
 
+	// Remove the temporary files of parsed multipart forms once a request has been handled.
+	router.Use(RemoveMultipartForms())
+
 	// Register panic recovery middleware.
 	router.Use(Recovery())
 

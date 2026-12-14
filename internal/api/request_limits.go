@@ -64,7 +64,7 @@ func LimitRequestBodyBytes(c *gin.Context, limit int64) {
 }
 
 // multipartForm parses the multipart form of the request with MaxMultipartMemoryBytes as its
-// in-memory threshold and returns it. The caller removes its temporary files with removeMultipartForm;
+// in-memory threshold and returns it. The caller removes its temporary files with RemoveMultipartForm;
 // when parsing fails, they are removed here, since the form may have been read despite the error.
 func multipartForm(c *gin.Context) (*multipart.Form, error) {
 	if c == nil || c.Request == nil {
@@ -72,7 +72,7 @@ func multipartForm(c *gin.Context) (*multipart.Form, error) {
 	}
 
 	if err := c.Request.ParseMultipartForm(MaxMultipartMemoryBytes); err != nil {
-		removeMultipartForm(c.Request.MultipartForm)
+		RemoveMultipartForm(c.Request.MultipartForm)
 		c.Request.MultipartForm = nil
 		return nil, err
 	}
@@ -80,15 +80,15 @@ func multipartForm(c *gin.Context) (*multipart.Form, error) {
 	return c.Request.MultipartForm, nil
 }
 
-// removeMultipartForm removes the temporary files of a parsed multipart form, so that they do not
+// RemoveMultipartForm removes the temporary files of a parsed multipart form, so that they do not
 // outlive the request.
-func removeMultipartForm(f *multipart.Form) {
+func RemoveMultipartForm(f *multipart.Form) {
 	if f == nil {
 		return
 	}
 
 	if err := f.RemoveAll(); err != nil {
-		log.Warnf("upload: %s", clean.Error(err))
+		log.Warnf("multipart: %s", clean.Error(err))
 	}
 }
 
