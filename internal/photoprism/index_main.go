@@ -6,6 +6,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
@@ -54,6 +55,13 @@ func IndexMain(related *RelatedFiles, ind *Index, o IndexOptions) (result IndexR
 			if errors.Is(imgErr, status.ErrInsufficientStorage) {
 				ind.abortInsufficientStorage()
 				result.Err = imgErr
+				result.Status = IndexFailed
+				return result
+			}
+
+			// A size refusal, e.g. of converter output above the resolution limit, is reported like an original above it.
+			if errors.Is(imgErr, fs.ErrImageTooLarge) {
+				result.Err = indexSkipped{fmt.Errorf("index: no preview for %s (%w)", clean.Log(f.RootRelName()), imgErr), f.FileName()}
 				result.Status = IndexFailed
 				return result
 			}

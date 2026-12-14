@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/jpeg"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -186,4 +187,47 @@ func TestIndex_StartSkippedOnce(t *testing.T) {
 	ind.Start(opt)
 	ind.Start(opt)
 	assert.Equal(t, 1, countMessages(hook, dir+"/large.jpg exceeds file size limit"))
+}
+
+// TestIndexMain_RefusedPreview verifies that a RAW whose embedded preview is above the resolution limit is
+// reported as skipped from the preview's header, before any decode.
+func TestIndexMain_RefusedPreview(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	cfg := config.TestConfig()
+
+	if !cfg.ExifToolEnabled() {
+		t.Skip("ExifTool must be available")
+	}
+
+	opt := cfg.Options()
+	darktable, rawTherapee, limit := opt.DisableDarktable, opt.DisableRawTherapee, opt.ResolutionLimit
+	t.Cleanup(func() {
+		opt.DisableDarktable, opt.DisableRawTherapee, opt.ResolutionLimit = darktable, rawTherapee, limit
+	})
+	opt.DisableDarktable, opt.DisableRawTherapee, opt.ResolutionLimit = true, true, 2
+
+	fileName := filepath.Join(t.TempDir(), "large-preview.dng")
+	raw, err := os.ReadFile(filepath.Join(cfg.SamplesPath(), "canon_eos_6d.dng"))
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(fileName, raw, fs.ModeFile))
+	// #nosec G204 -- arguments are the configured ExifTool binary and test file paths.
+	out, err := exec.Command(cfg.ExifToolBin(), "-q", "-overwrite_original", "-PreviewImage<="+writeSizedJpeg(t, 2000, 1500), fileName).CombinedOutput()
+	require.NoError(t, err, string(out))
+
+	f, err := NewMediaFile(fileName)
+	require.NoError(t, err)
+
+	ind := NewIndex(cfg, NewConvert(cfg), NewFiles(), NewPhotos())
+	result := IndexMain(&RelatedFiles{Main: f, Files: MediaFiles{f}}, ind, IndexOptions{Convert: true, ResolutionLimit: 2})
+
+	assert.Equal(t, IndexFailed, result.Status)
+	var skipped indexSkipped
+	require.True(t, errors.As(result.Err, &skipped), "got %v", result.Err)
+	assert.Equal(t, fileName, skipped.fileName)
+	assert.ErrorIs(t, result.Err, fs.ErrImageTooLarge)
+	assert.Contains(t, result.Err.Error(), "no preview for")
+	assert.Contains(t, result.Err.Error(), "(3 / 2 MP)")
 }

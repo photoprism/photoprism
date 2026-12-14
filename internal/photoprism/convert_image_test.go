@@ -1,8 +1,12 @@
 package photoprism
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"image"
+	"image/color"
+	"image/jpeg"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -1487,6 +1491,24 @@ func TestConvert_publishImageOutput(t *testing.T) {
 		assert.NotContains(t, err.Error(), "undecodable")
 		noSiblings(t, dir)
 	})
+	t.Run("AboveResolutionLimit", func(t *testing.T) {
+		// A preview above the resolution limit is refused from its header, before the verification decodes it,
+		// so truncated image data is never reported as undecodable.
+		large, readErr := os.ReadFile(writeSizedJpeg(t, 2000, 1500))
+		require.NoError(t, readErr)
+		large = large[:len(large)/2]
+		dir := t.TempDir()
+		imageName := filepath.Join(dir, "raw.dng.jpg")
+		limit := cnf.Options().ResolutionLimit
+		cnf.Options().ResolutionLimit = 2
+		t.Cleanup(func() { cnf.Options().ResolutionLimit = limit })
+		err := convert.publishImageOutput(NewConvertCmd(exec.Command("exiftool")).WithImageVerification(), large, imageName, nil)
+		cnf.Options().ResolutionLimit = limit
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.ErrorContains(t, err, "(3 / 2 MP)")
+		assert.NotContains(t, err.Error(), "undecodable")
+		noSiblings(t, dir)
+	})
 	t.Run("NoSourceOrientation", func(t *testing.T) {
 		dir := t.TempDir()
 		imageName := filepath.Join(dir, "raw.dng.jpg")
@@ -1827,37 +1849,149 @@ func TestConvertFallback(t *testing.T) {
 	})
 }
 
+// writeSizedJpeg writes a baseline JPEG of the given size to a temporary folder and returns its name.
+func writeSizedJpeg(t *testing.T, width, height int) string {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	for y := 0; y < height; y += 7 {
+		for x := 0; x < width; x += 7 {
+			img.Set(x, y, color.RGBA{R: uint8(x), G: uint8(y), B: 128, A: 255}) //nolint:gosec // test pattern
+		}
+	}
+	var buf bytes.Buffer
+	require.NoError(t, jpeg.Encode(&buf, img, nil))
+	fileName := filepath.Join(t.TempDir(), "sized.jpg")
+	require.NoError(t, os.WriteFile(fileName, buf.Bytes(), fs.ModeFile))
+	return fileName
+}
+
 func TestCheckOutputLimits(t *testing.T) {
 	maxPixels := fs.MaxImagePixels
 	t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
 
 	t.Run("WithinLimits", func(t *testing.T) {
-		assert.NoError(t, checkOutputLimits("testdata/flash.jpg"))
+		assert.NoError(t, checkOutputLimits("testdata/flash.jpg", 0))
 	})
 	t.Run("AbovePixelBudget", func(t *testing.T) {
 		fs.MaxImagePixels = 100
-		assert.ErrorIs(t, checkOutputLimits("testdata/flash.jpg"), fs.ErrImageTooLarge)
+		assert.ErrorIs(t, checkOutputLimits("testdata/flash.jpg", 0), fs.ErrImageTooLarge)
 		fs.MaxImagePixels = maxPixels
 	})
 	t.Run("AboveScanLimit", func(t *testing.T) {
 		maxScans := fs.MaxJpegScans
 		fs.MaxJpegScans = 9
 		t.Cleanup(func() { fs.MaxJpegScans = maxScans })
-		assert.ErrorIs(t, checkOutputLimits(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive.jpg")), fs.ErrImageTooComplex)
+		assert.ErrorIs(t, checkOutputLimits(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive.jpg"), 0), fs.ErrImageTooComplex)
 		fs.MaxJpegScans = maxScans
 	})
 	t.Run("AboveDecodeBudget", func(t *testing.T) {
 		maxBytes := fs.MaxDecodeBytes
 		fs.MaxDecodeBytes = 1
 		t.Cleanup(func() { fs.MaxDecodeBytes = maxBytes })
-		assert.ErrorIs(t, checkOutputLimits(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive.jpg")), fs.ErrImageTooLarge)
+		assert.ErrorIs(t, checkOutputLimits(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive.jpg"), 0), fs.ErrImageTooLarge)
 		fs.MaxDecodeBytes = maxBytes
+	})
+	t.Run("AboveResolutionLimit", func(t *testing.T) {
+		// The header is checked against the resolution limit before anything decodes the image.
+		fileName := writeSizedJpeg(t, 2000, 1500)
+		err := checkOutputLimits(fileName, 2)
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.ErrorContains(t, err, "(3 / 2 MP)")
+		assert.NoError(t, checkOutputLimits(fileName, 3))
+		assert.NoError(t, checkOutputLimits(fileName, -1))
+	})
+	t.Run("RoundedMegapixels", func(t *testing.T) {
+		// 3.25 MP count as 3 MP, as MediaFile.ExceedsResolution counts them.
+		assert.NoError(t, checkOutputLimits(writeSizedJpeg(t, 2600, 1250), 3))
 	})
 	t.Run("Unreadable", func(t *testing.T) {
 		fileName := filepath.Join(t.TempDir(), "broken.jpg")
 		require.NoError(t, os.WriteFile(fileName, []byte("not an image"), fs.ModeFile))
-		assert.NoError(t, checkOutputLimits(fileName))
+		assert.NoError(t, checkOutputLimits(fileName, 1))
 	})
+}
+
+// TestConvert_ToImage_ResolutionLimit verifies that converter output above the resolution limit is discarded and
+// ends the candidate list.
+func TestConvert_ToImage_ResolutionLimit(t *testing.T) {
+	cnf := config.TestConfig()
+	convert := NewConvert(cnf)
+	largeName, smallName := writeSizedJpeg(t, 2000, 1500), writeSizedJpeg(t, 1000, 500)
+
+	opt := cnf.Options()
+	limit, ffmpegBin, exifToolBin, darktableBin := opt.ResolutionLimit, opt.FFmpegBin, opt.ExifToolBin, opt.DarktableBin
+	darktable, rawTherapee, maxPixels := opt.DisableDarktable, opt.DisableRawTherapee, fs.MaxImagePixels
+	t.Cleanup(func() {
+		opt.ResolutionLimit, opt.FFmpegBin, opt.ExifToolBin, opt.DarktableBin = limit, ffmpegBin, exifToolBin, darktableBin
+		opt.DisableDarktable, opt.DisableRawTherapee, fs.MaxImagePixels = darktable, rawTherapee, maxPixels
+	})
+	opt.ResolutionLimit, opt.DisableRawTherapee = 2, true
+
+	// rawFile returns a copy of a RAW sample, so that no preview exists yet.
+	rawFile := func(t *testing.T) *MediaFile {
+		srcName := filepath.Join(t.TempDir(), "canon_eos_6d.dng")
+		require.NoError(t, fs.Copy(filepath.Join(cnf.SamplesPath(), "canon_eos_6d.dng"), srcName, false))
+		mf, err := NewMediaFile(srcName)
+		require.NoError(t, err)
+		return mf
+	}
+
+	// exifTool returns an ExifTool stub that writes the JpgFromRaw and PreviewImage files given to stdout.
+	exifTool := func(t *testing.T, jpgFromRaw, previewImage string) string {
+		return writeScript(t, "exiftool", `case "$*" in *-JpgFromRaw*) f="`+jpgFromRaw+`";; *-PreviewImage*) f="`+previewImage+`";; esac; [ -n "$f" ] && cat "$f"; exit 0`)
+	}
+
+	t.Run("DirectOutput", func(t *testing.T) {
+		// Darktable writes the target file itself; the ExifTool candidates after it do not run.
+		if !cnf.ExifToolEnabled() {
+			t.Skip("ExifTool must be available")
+		}
+		mf := rawFile(t)
+		opt.DisableDarktable = false
+		opt.DarktableBin = writeScript(t, "darktable-cli", `for a; do case "$a" in *.jpg) out="$a";; esac; done; cp "`+largeName+`" "$out"`)
+		opt.ExifToolBin = exifTool(t, smallName, smallName)
+		result, err := convert.ToImage(mf, false)
+		opt.DisableDarktable, opt.DarktableBin, opt.ExifToolBin = true, darktableBin, exifToolBin
+		assert.Nil(t, result)
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.ErrorContains(t, err, "(3 / 2 MP)")
+	})
+	t.Run("Stdout", func(t *testing.T) {
+		// The PreviewImage extraction does not run after the JpgFromRaw output was refused.
+		if !cnf.ExifToolEnabled() {
+			t.Skip("ExifTool must be available")
+		}
+		mf := rawFile(t)
+		opt.DisableDarktable = true
+		opt.ExifToolBin = exifTool(t, largeName, smallName)
+		result, err := convert.ToImage(mf, false)
+		opt.ExifToolBin = exifToolBin
+		assert.Nil(t, result)
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.ErrorContains(t, err, "(3 / 2 MP)")
+	})
+	t.Run("LaterCandidateWithoutOutput", func(t *testing.T) {
+		// The refusal of an earlier candidate is returned when the last one writes nothing.
+		if !cnf.ExifToolEnabled() {
+			t.Skip("ExifTool must be available")
+		}
+		mf := rawFile(t)
+		opt.DisableDarktable, opt.ResolutionLimit, fs.MaxImagePixels = true, -1, 100
+		opt.ExifToolBin = exifTool(t, largeName, "")
+		result, err := convert.ToImage(mf, false)
+		opt.ExifToolBin, opt.ResolutionLimit, fs.MaxImagePixels = exifToolBin, 2, maxPixels
+		assert.Nil(t, result)
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+	})
+}
+
+// TestResolutionLimitError verifies the message of the error and that it wraps fs.ErrImageTooLarge.
+func TestResolutionLimitError(t *testing.T) {
+	err := error(resolutionLimitError{mp: 576, limit: 150})
+	assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+	assert.Equal(t, fs.ErrImageTooLarge.Error()+" (576 / 150 MP)", err.Error())
+	assert.True(t, errors.As(fmt.Errorf("convert: %w", err), &resolutionLimitError{}))
+	assert.False(t, errors.As(fs.ErrImageTooLarge, &resolutionLimitError{}))
 }
 
 // TestConvert_ToImage_OutputLimits verifies that converter output outside the decode limits is discarded, so

@@ -177,8 +177,16 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 		}()
 	}
 
+	// The error of an earlier candidate is returned when the last one writes no output.
+	var candidateErr error
+	created := false
+
 	// Try compatible converters.
 	for i, c := range cmds {
+		if err != nil {
+			candidateErr = err
+		}
+
 		// Fetch command output.
 		out := proc.NewHead(previewOutputLimit(w.conf.OriginalsLimitBytes()))
 		stderr := proc.NewTail(0)
@@ -235,12 +243,24 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 		if !direct {
 			if err = w.publishImageOutput(c, res, imageName, budget); err != nil {
 				log.Debugf("convert: discarding %s from %s (%s)", clean.Log(filepath.Base(imageName)), filepath.Base(cmd.Path), clean.Error(err))
+
+				// Output above the resolution limit ends the list, so upload screening classifies the same candidate.
+				if errors.As(err, &resolutionLimitError{}) {
+					break
+				}
+
 				continue
 			}
-		} else if err = checkOutputLimits(imageName); err != nil {
+		} else if err = checkOutputLimits(imageName, w.conf.ResolutionLimit()); err != nil {
 			// The limits are checked before the verification, which decodes the image.
 			log.Debugf("convert: discarding %s from %s (%s)", clean.Log(filepath.Base(imageName)), filepath.Base(cmd.Path), clean.Error(err))
 			RemoveConvertOutput(imageName, cmd)
+
+			// Output above the resolution limit ends the list, so upload screening classifies the same candidate.
+			if errors.As(err, &resolutionLimitError{}) {
+				break
+			}
+
 			continue
 		} else if c.VerifyImage {
 			// Reject undecodable output so the loop tries the next converter instead of indexing a
@@ -255,7 +275,12 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 		log.Infof("convert: %s created in %s (%s)", clean.Log(filepath.Base(imageName)), time.Since(start), filepath.Base(cmd.Path))
 		fileOrientation = c.Orientation
 		fileProjection = c.Projection
+		created = true
 		break
+	}
+
+	if !created && err == nil {
+		err = candidateErr
 	}
 
 	// Ok? The temporary files of the converters are removed before free space is checked for a full disk.
@@ -326,9 +351,33 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 	return result, nil
 }
 
-// checkOutputLimits returns an error if converter output exceeds the pixel budget, the JPEG scan limit or the
-// decode memory budget checked by thumb.CheckRendition.
-func checkOutputLimits(fileName string) error {
+// resolutionLimitError reports converter output above the resolution limit.
+type resolutionLimitError struct {
+	mp, limit int
+}
+
+// Error returns the error message with the megapixels of the output and the limit.
+func (e resolutionLimitError) Error() string {
+	return fmt.Sprintf("%s (%d / %d MP)", fs.ErrImageTooLarge, e.mp, e.limit)
+}
+
+// Unwrap returns fs.ErrImageTooLarge.
+func (e resolutionLimitError) Unwrap() error {
+	return fs.ErrImageTooLarge
+}
+
+// checkOutputLimits returns an error if the header of converter output exceeds resolutionLimit megapixels, if the
+// limit is positive, or if the output exceeds the pixel budget, the JPEG scan limit or the decode memory budget
+// checked by thumb.CheckRendition.
+func checkOutputLimits(fileName string, resolutionLimit int) error {
+	if resolutionLimit > 0 {
+		if cfg, _, err := fs.DecodeImageConfigFile(fileName); err == nil {
+			if mp := media.Megapixels(cfg.Width, cfg.Height); mp > resolutionLimit {
+				return resolutionLimitError{mp: mp, limit: resolutionLimit}
+			}
+		}
+	}
+
 	if err := thumb.CheckRendition(fileName); errors.Is(err, fs.ErrImageTooLarge) || errors.Is(err, fs.ErrImageTooComplex) {
 		return err
 	}
@@ -471,7 +520,7 @@ func (w *Convert) publishImageOutput(c *ConvertCmd, data []byte, imageName strin
 	}
 
 	// The limits are checked before the verification, which decodes the image.
-	if err = checkOutputLimits(stagedName); err != nil {
+	if err = checkOutputLimits(stagedName, w.conf.ResolutionLimit()); err != nil {
 		return err
 	} else if c.VerifyImage {
 		if err = thumb.Verify(stagedName); err != nil {
