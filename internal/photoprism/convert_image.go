@@ -122,7 +122,7 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 			log.Infof("convert: %s", clean.Error(err))
 			return nil, err
 		case !convertFallback(f, err):
-			return nil, disk.AsInsufficientStorage(err)
+			return nil, disk.AsInsufficientStorage(err, filepath.Dir(imageName))
 		}
 	}
 
@@ -258,9 +258,13 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 		break
 	}
 
-	// Ok?
+	// Ok? The temporary files of the converters are removed before free space is checked for a full disk.
 	if err != nil {
-		return nil, disk.AsInsufficientStorage(err)
+		if tempDir != "" {
+			_ = os.RemoveAll(tempDir)
+		}
+
+		return nil, disk.AsInsufficientStorage(err, filepath.Dir(imageName))
 	}
 
 	// Create a MediaFile instance from the generated file.

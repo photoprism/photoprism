@@ -110,7 +110,7 @@ func (m *MediaFile) generateThumbnails(thumbPath string, force bool, srcBounds f
 	// Surface a disk-full write failure as the shared insufficient-storage sentinel,
 	// so the indexer and thumbs worker can abort the run instead of failing every file.
 	defer func() {
-		err = disk.AsInsufficientStorage(err)
+		err = disk.AsInsufficientStorage(err, thumbPath)
 	}()
 
 	defer func() {

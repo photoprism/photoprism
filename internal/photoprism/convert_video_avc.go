@@ -167,10 +167,12 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 
 	// Transcode into a staged sibling that is published only on success, so a partial file is never
 	// found under the transcode name.
+	avcDir := filepath.Dir(avcName)
 	stagedName, err := fs.CreateStageFile(avcName)
 
-	if disk.IsNoSpace(err) {
-		return nil, disk.AsInsufficientStorage(err)
+	if disk.IsNoSpace(err, avcDir) {
+		disk.FlushFree()
+		return nil, status.ErrInsufficientStorage
 	} else if err != nil {
 		return nil, fmt.Errorf("convert: %s in %s (stage)", clean.Error(err), logFileName)
 	}
@@ -257,7 +259,7 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 
 	// Keeping VA-API frames on the GPU needs video processing features that some drivers lack, and fails if
 	// the display matrix changes within the video, so it is retried with frames in system memory first.
-	if err != nil && encoder == encode.VaapiAvc && !disk.IsNoSpace(err) && slices.Contains(cmd.Args, "-hwaccel_output_format") {
+	if err != nil && encoder == encode.VaapiAvc && slices.Contains(cmd.Args, "-hwaccel_output_format") && !disk.IsNoSpace(err, avcDir) {
 		failed = stderr.String()
 		log.Debugf("%s: %s for %s, retrying with frames in system memory", encoder, strings.TrimSpace(failed), logFileName)
 
@@ -269,6 +271,8 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 	}
 
 	if err != nil {
+		noSpace := disk.IsNoSpace(err, avcDir)
+
 		// Log the transcoder output for debugging.
 		if s := strings.TrimSpace(stderr.String()); s != "" {
 			log.Debugf("%s: %s for %s", encoder, s, logFileName)
@@ -281,16 +285,17 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 
 		// Log filename and transcoding time. A hardware encoder that falls back to software below is
 		// logged as a warning only until it succeeds again, since an unusable GPU fails for every file.
-		if encoder != encode.SoftwareAvc && !disk.IsNoSpace(err) && !firstTranscodeFallback(encoder) {
+		if encoder != encode.SoftwareAvc && !noSpace && !firstTranscodeFallback(encoder) {
 			log.Debugf("%s: failed to transcode %s [%s]", encoder, clean.Log(relName), time.Since(start))
 		} else {
 			log.Warnf("%s: failed to transcode %s [%s]", encoder, clean.Log(relName), time.Since(start))
 		}
 
 		switch {
-		case disk.IsNoSpace(err):
+		case noSpace:
 			// Do not retry on a full disk; surface the cause so the worker can abort the run.
-			return nil, disk.AsInsufficientStorage(err)
+			disk.FlushFree()
+			return nil, status.ErrInsufficientStorage
 		case encoder != encode.SoftwareAvc:
 			// Retry in software within the current destination operation, which still replaces a
 			// forced transcode, as the existing one is kept until a new one is published.
@@ -308,8 +313,9 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 	// appeared while this one was written is used rather than replaced.
 	if err = fs.PublishFile(stagedName, avcName, force); errors.Is(err, os.ErrExist) && regularNotEmpty(avcName) {
 		return NewMediaFile(avcName)
-	} else if disk.IsNoSpace(err) {
-		return nil, disk.AsInsufficientStorage(err)
+	} else if disk.IsNoSpace(err, avcDir) {
+		disk.FlushFree()
+		return nil, status.ErrInsufficientStorage
 	} else if err != nil {
 		return nil, fmt.Errorf("convert: %s in %s (publish)", clean.Error(err), logFileName)
 	}

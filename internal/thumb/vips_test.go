@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/pkg/clean"
-	"github.com/photoprism/photoprism/pkg/fs/disk"
 )
 
 func TestVips(t *testing.T) {
@@ -392,7 +391,7 @@ func TestVipsErr(t *testing.T) {
 		err := vipsErr(errors.New("VipsImage: unable to write to \"/tmp/vips-0-267872348.v\"\nsystem error: No space left on device" + dump))
 
 		assert.Contains(t, err.Error(), "No space left on device")
-		assert.True(t, disk.IsNoSpace(err), "a full disk must stay detectable after reduction")
+		assert.True(t, strings.Contains(strings.ToLower(err.Error()), "no space left on device"), "a full disk must stay detectable after reduction")
 	})
 	t.Run("EmptyBuffer", func(t *testing.T) {
 		assert.Equal(t, "unknown libvips error", vipsErr(errors.New("  "+dump)).Error())
