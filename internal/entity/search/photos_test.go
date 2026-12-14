@@ -768,6 +768,23 @@ func TestPhotos(t *testing.T) {
 		assert.LessOrEqual(t, 10, len(photos))
 
 	})
+	t.Run("BeforeExcludesMidnight", func(t *testing.T) {
+		// Photo02 is taken at midnight on 1990-03-02, which is not before that date.
+		found := func(query string) bool {
+			t.Helper()
+			photos, _, err := Photos(form.SearchPhotos{Query: query, Count: 5000, Merged: true})
+			require.NoError(t, err)
+			for _, p := range photos {
+				if p.PhotoUID == "ps6sg6be2lvl0yh9" {
+					return true
+				}
+			}
+			return false
+		}
+		assert.False(t, found("before:1990-03-02"))
+		assert.True(t, found("before:1990-03-03"))
+		assert.True(t, found("after:1990-03-02 before:1990-03-03"))
+	})
 	t.Run("FormBeforeAndFormAfterOrderRelevance", func(t *testing.T) {
 		var f form.SearchPhotos
 		f.Query = "Before:2016-01-01 After:2013-01-01"

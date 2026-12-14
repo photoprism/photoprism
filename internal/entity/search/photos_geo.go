@@ -682,7 +682,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 
 	// Finds pictures taken before this date.
 	if !frm.Before.IsZero() {
-		s = s.Where("photos.taken_at <= ?", frm.Before.UTC().Format("2006-01-02"))
+		s = s.Where("photos.taken_at < ?", frm.Before.UTC().Format("2006-01-02"))
 	}
 
 	// Finds pictures taken on or after this date.
