@@ -73,8 +73,8 @@ Optional nested repositories such as `plus/`, `pro/`, `portal/`, and `specs/` ma
 - Name environment variables in full in user-facing docs, READMEs, examples, and templates (`PHOTOPRISM_DETECT_NSFW`, not `DETECT_NSFW`), since readers copy them verbatim. CLI flags (`--detect-nsfw`) and YAML option keys keep their own names.
 - Use RFC 3339 UTC timestamps and valid ID, UID, and UUID examples in docs and tests.
 - The nested `specs/` repository may be absent. Do not add main-repo `Makefile` targets that depend on it; when present, you may run its tools manually.
-- Testing guides live at `specs/dev/backend-testing.md` and `specs/dev/frontend-testing.md`.
-- Do not read, analyze, or modify `specs/generated/`; refer humans to `specs/generated/README.md` when regeneration is needed.
+- Where the `specs/` repository is present, the related specs include backend and frontend testing guides.
+- Do not read, analyze, or modify `specs/generated/`; refer humans to its README when regeneration is needed.
 - Refresh `**Last Updated:**` when you change document contents, but leave it unchanged for whitespace-only or formatting-only edits.
 - Nested Git repositories may appear ignored; change into them before staging or committing updates.
 
