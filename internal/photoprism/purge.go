@@ -16,6 +16,9 @@ import (
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
+// purgeBatchSize is the number of rows Purge.Start reads per query.
+var purgeBatchSize = 10000
+
 // Purge represents a worker that removes missing files from search results.
 type Purge struct {
 	conf  *config.Config
@@ -78,7 +81,7 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 
 	// Check files.
 	startFiles := time.Now()
-	limit := 10000
+	limit := purgeBatchSize
 	offset := 0
 	for {
 		files, err := query.Files(limit, offset, opt.Path, true)
@@ -90,6 +93,9 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 		if len(files) == 0 {
 			break
 		}
+
+		// Rows flagged as missing leave the result set, so the next page starts that much earlier.
+		removed := 0
 
 		for _, file := range files {
 			if mutex.IndexWorker.Canceled() {
@@ -135,6 +141,7 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 
 				w.files.Remove(file.FileName, file.FileRoot)
 				purgedFiles[fileName] = true
+				removed++
 				log.Infof("purge: flagged file %s as missing", clean.Log(file.FileName))
 
 				if !wasPrimary {
@@ -151,14 +158,13 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 			return purgedFiles, purgedPhotos, updates(), errors.New("purge canceled")
 		}
 
-		offset += limit
+		offset += limit - removed
 	}
 
 	log.Debugf("purge: updated %s [%s]", english.Plural(updatedFiles, "file", "files"), time.Since(startFiles))
 
 	// Check duplicates.
 	startDuplicates := time.Now()
-	limit = 10000
 	offset = 0
 	for {
 		files, err := query.Duplicates(limit, offset, opt.Path)
@@ -170,6 +176,9 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 		if len(files) == 0 {
 			break
 		}
+
+		// Removed duplicates leave the result set, so the next page starts that much earlier.
+		removed := 0
 
 		for _, file := range files {
 			if mutex.IndexWorker.Canceled() {
@@ -196,6 +205,7 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 				} else {
 					w.files.Remove(file.FileName, file.FileRoot)
 					purgedFiles[fileName] = true
+					removed++
 					log.Infof("purge: removed duplicate %s from index", clean.Log(file.FileName))
 				}
 			}
@@ -205,14 +215,13 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 			return purgedFiles, purgedPhotos, updates(), errors.New("purge canceled")
 		}
 
-		offset += limit
+		offset += limit - removed
 	}
 
 	log.Debugf("purge: updated %s [%s]", english.Plural(updatedDuplicates, "duplicate", "duplicates"), time.Since(startDuplicates))
 
 	// Check photos.
 	startPhotos := time.Now()
-	limit = 10000
 	offset = 0
 	for {
 		photos, err := query.MissingPhotos(limit, offset)
@@ -224,6 +233,9 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 		if len(photos) == 0 {
 			break
 		}
+
+		// Deleted photos leave the result set, so the next page starts that much earlier.
+		removed := 0
 
 		for _, photo := range photos {
 			if mutex.IndexWorker.Canceled() {
@@ -246,6 +258,7 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 				log.Errorf("purge: %s (delete photo)", err)
 			} else {
 				purgedPhotos[photo.PhotoUID] = true
+				removed++
 
 				if opt.Hard {
 					log.Infof("purge: permanently removed %s", photo.String())
@@ -264,7 +277,7 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 			return purgedFiles, purgedPhotos, updates(), errors.New("purge canceled")
 		}
 
-		offset += limit
+		offset += limit - removed
 	}
 
 	log.Debugf("purge: updated %s [%s]", english.Plural(updatedPhotos, "photo", "photos"), time.Since(startPhotos))
