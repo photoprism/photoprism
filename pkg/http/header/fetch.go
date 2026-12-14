@@ -7,10 +7,13 @@ import (
 
 // Sec-Fetch-Site, Sec-Fetch-Mode and Sec-Fetch-Dest values.
 const (
-	FetchSiteCrossSite = "cross-site"
-	FetchModeNavigate  = "navigate"
-	FetchDestDocument  = "document"
-	FetchDestEmpty     = "empty"
+	FetchSiteCrossSite  = "cross-site"
+	FetchSiteSameSite   = "same-site"
+	FetchSiteSameOrigin = "same-origin"
+	FetchSiteNone       = "none"
+	FetchModeNavigate   = "navigate"
+	FetchDestDocument   = "document"
+	FetchDestEmpty      = "empty"
 )
 
 // CrossSiteNotAllowed reports whether the browser marked the request as cross-site and its origin is not the one
@@ -54,4 +57,19 @@ func SubresourceRequest(r *http.Request) bool {
 	dest := strings.TrimSpace(r.Header.Get(FetchDest))
 
 	return dest != "" && !strings.EqualFold(dest, FetchDestDocument) && !strings.EqualFold(dest, FetchDestEmpty)
+}
+
+// FetchSiteValue returns the Sec-Fetch-Site value the browser sent, in lower case, if it is one the
+// specification defines (cross-site, same-site, same-origin or none), and an empty string otherwise.
+func FetchSiteValue(r *http.Request) string {
+	if r == nil {
+		return ""
+	}
+
+	switch site := strings.ToLower(strings.TrimSpace(r.Header.Get(FetchSite))); site {
+	case FetchSiteCrossSite, FetchSiteSameSite, FetchSiteSameOrigin, FetchSiteNone:
+		return site
+	default:
+		return ""
+	}
 }

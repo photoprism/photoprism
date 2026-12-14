@@ -325,6 +325,32 @@ func TestDownloadLimitExceeded(t *testing.T) {
 		assert.Equal(t, http.StatusTooManyRequests, code)
 		assert.Equal(t, "86400", retryAfter)
 	})
+	t.Run("FetchSite", func(t *testing.T) {
+		// The refusal names where the browser says the request comes from, if it is a defined value.
+		for i, tc := range []struct{ site, want string }{
+			{"cross-site", "download limit › cross-site › rate limit exceeded"},
+			{"Evil", "download limit › rate limit exceeded"},
+			{"", "download limit › rate limit exceeded"},
+		} {
+			clientIp := fmt.Sprintf("198.51.100.%d", 152+i)
+			for limiter.Download.Allow(clientIp) {
+			}
+			hook := captureAuditLog(t)
+			w := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(w)
+			c.Request, _ = http.NewRequest(http.MethodGet, "/api/v1/dl/x", nil)
+			c.Request.RemoteAddr = clientIp + ":1234"
+			if tc.site != "" {
+				c.Request.Header.Set(header.FetchSite, tc.site)
+			}
+			require.True(t, DownloadLimitExceeded(c))
+			var found bool
+			for _, entry := range hook.AllEntries() {
+				found = found || strings.HasSuffix(entry.Message, tc.want) && strings.Contains(entry.Message, clientIp)
+			}
+			assert.True(t, found, tc.site)
+		}
+	})
 }
 
 // TestDownload_ArchiveWeight checks that creating an archive takes limiter.DownloadArchiveTokens tokens.

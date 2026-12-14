@@ -8,6 +8,7 @@ import (
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
 // downloadRefused reports whether the download settings refuse the session the download of an original file.
@@ -52,7 +53,13 @@ func ArchiveLimitExceeded(c *gin.Context) bool {
 // downloadLimitExceeded takes n tokens from the download limit l and refuses the request with 429 if they are not left.
 func downloadLimitExceeded(c *gin.Context, l *limiter.Limit, n int) bool {
 	if clientIp := ClientIP(c); !l.AllowN(clientIp, n) {
-		event.RateLimitExceeded(clientIp, "download limit")
+		// Name where the browser says the request comes from, e.g. another site.
+		if site := header.FetchSiteValue(c.Request); site != "" {
+			event.RateLimitExceeded(clientIp, "download limit", site)
+		} else {
+			event.RateLimitExceeded(clientIp, "download limit")
+		}
+
 		limiter.AbortRetryJSON(c, l, n)
 		return true
 	}
