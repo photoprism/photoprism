@@ -115,6 +115,7 @@ Title Case rules (Chicago-style, with code- and path-aware normalization):
 - Shared JS/Vue rules:
   - Added/modified JavaScript functions, including helpers, should be tested whenever practical; update existing tests or add new ones as needed.
   - Added/modified Vue components should have component-test coverage, and existing component tests should be updated as needed when behavior changes.
+- Cover each behavior change with a unit test, an acceptance test, or a stated reason, in the order `.claude/rules/go-testing.md` § Go Test Coverage describes.
 - When adding a metadata source such as `SrcOllama` or `SrcOpenAI`, update both `internal/entity/src.go` and `frontend/src/common/util.js` so backend and UI stay aligned.
 
 ### JS/Go Code Comments

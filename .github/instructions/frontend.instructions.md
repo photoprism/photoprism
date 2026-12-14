@@ -24,6 +24,7 @@ Detailed rules live in `frontend/AGENTS.md`; dependency pins and the override la
 ## Tests
 
 - New functions, including helpers, and new components need Vitest coverage; update the existing tests when behavior changes.
+- Cover each behavior change with a unit test, an acceptance test, or a stated reason, in the order `.claude/rules/go-testing.md` § Go Test Coverage describes.
 - Run the tests with `make test-js` (watch mode: `make vitest-watch`). Do not suggest a bare `npx vitest run`: the npm script sets `TZ`, `BUILD_ENV`, `NODE_ENV`, and `BABEL_ENV`, and dozens of component and date tests fail spuriously without them.
 
 ## Translations
