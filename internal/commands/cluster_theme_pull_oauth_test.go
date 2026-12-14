@@ -199,3 +199,48 @@ func TestClusterThemePull_ForceKeepsFilesOnFailure(t *testing.T) {
 		})
 	}
 }
+
+// Verifies the exit code that each refused theme download returns.
+func TestClusterThemePull_ExitCodes(t *testing.T) {
+	cases := []struct {
+		name   string
+		status int
+		code   int
+	}{
+		{"BadRequest", http.StatusBadRequest, 2},
+		{"Unauthorized", http.StatusUnauthorized, 4},
+		{"Forbidden", http.StatusForbidden, 4},
+		{"NotFound", http.StatusNotFound, 3},
+		{"TooManyRequests", http.StatusTooManyRequests, 6},
+		{"ServerError", http.StatusInternalServerError, 1},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/api/v1/oauth/token":
+					w.Header().Set("Content-Type", "application/json")
+					_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "tok", "token_type": "Bearer", "scope": "cluster"})
+				case "/api/v1/cluster/theme":
+					w.WriteHeader(c.status)
+				default:
+					http.NotFound(w, r)
+				}
+			}))
+			defer ts.Close()
+
+			_, err := RunWithTestContext(ClusterThemePullCommand.Subcommands[0], []string{
+				"pull", "--dest", t.TempDir(), "-f",
+				"--portal-url=" + ts.URL,
+				"--client-id=nodeid",
+				"--client-secret=secret",
+			})
+
+			var exitErr cli.ExitCoder
+			if assert.ErrorAs(t, err, &exitErr) {
+				assert.Equal(t, c.code, exitErr.ExitCode())
+			}
+		})
+	}
+}
