@@ -35,6 +35,10 @@ func Verify(fileName string) error {
 		// libvips loads JPEGs lazily, so force the decode now (it would otherwise fail later in
 		// GenerateThumbnails and mark the photo IndexFailed). Mirror the center-crop tile path,
 		// which rejects bogus-Huffman previews a plain fit resize can skip.
+		if err = vipsFillThin(img, VerifySize, VerifySize, thinOrigin(vips.InterestingCentre)); err != nil {
+			return err
+		}
+
 		return img.ThumbnailWithSize(VerifySize, VerifySize, vips.InterestingCentre, vips.SizeBoth)
 	}
 

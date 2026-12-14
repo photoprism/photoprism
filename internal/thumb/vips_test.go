@@ -461,11 +461,13 @@ func TestVipsFill(t *testing.T) {
 			img.Close()
 		}
 	})
-	t.Run("BoxTooLarge", func(t *testing.T) {
-		// Filling 1500 x 500 from 1 x 70000 needs a box taller than libvips allows.
+	t.Run("ThinSource", func(t *testing.T) {
+		// Filling 1500 x 500 from 1 x 70000 crops the source first, so the box stays within what libvips allows.
 		img, err := vips.Black(1, 70000)
 		require.NoError(t, err)
 		defer img.Close()
-		assert.Error(t, vipsFill(img, 1500, 500, FocusUpperThird))
+		require.NoError(t, vipsFill(img, 1500, 500, FocusUpperThird))
+		assert.Equal(t, 1500, img.Width())
+		assert.Equal(t, 500, img.Height())
 	})
 }

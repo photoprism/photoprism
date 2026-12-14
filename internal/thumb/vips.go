@@ -87,10 +87,15 @@ func Vips(imageName string, imageBuffer []byte, hash, thumbPath string, width, h
 		log.Debugf("vips: %s in %s (set icc profile for interop index tag)", vipsErr(err), logName)
 	}
 
-	// Create thumbnail image.
-	if method == ResampleFillFocus {
+	// Create thumbnail image; a crop of a thin image is filled from the part of it the box shows.
+	switch {
+	case method == ResampleFillFocus:
 		err = vipsFill(img, width, height, FocusUpperThird)
-	} else {
+	case crop != vips.InterestingNone && size == vips.SizeBoth:
+		if err = vipsFillThin(img, width, height, thinOrigin(crop)); err == nil {
+			err = img.ThumbnailWithSize(width, height, crop, size)
+		}
+	default:
 		err = img.ThumbnailWithSize(width, height, crop, size)
 	}
 
@@ -208,6 +213,8 @@ func vipsLoad(imageName string, imageBuffer []byte, logName string, width, heigh
 // The PNG and WebP loaders ignore VipsImportParams' AutoRotate, so the rotation is applied here.
 func vipsFill(img *vips.ImageRef, width, height int, focus Focus) error {
 	if err := img.AutoRotate(); err != nil {
+		return err
+	} else if err = vipsFillThin(img, width, height, focus.Origin); err != nil {
 		return err
 	}
 

@@ -50,6 +50,7 @@
 - `resample.go`, `sizes.go`, `size.go` — resample options, the predefined size catalog (`MaxSize`, `MaxRenderSize`, `InvalidSize`), and the per-size helpers (`Uncached`, `ExceedsLimit`, `Clamp`, `Limit`).
 - `cover.go` — the 3:1 `cover` size (`CoverSize`, `CoverSource`, `CoverFromFile`).
 - `focus.go` — focal points for fill crops (`Focus`, `FocusUpperThird`, `Focus.Origin`).
+- `thin.go` — fill crops of thin images: where covering a box would enlarge an image to more than `ThinFactor` times the area of the box, only the part the crop keeps is scaled (`thinFill`, `vipsFillThin` for libvips, `fillThin` for the Go fill, `ThinCenterPart` for the short-edge center crop of AI models).
 - `config.go` — package defaults for `SizeCached`, `SizeOnDemand` and `SizeFace`, assigned from the configuration by `Config.Propagate`.
 - `create.go` — cache paths (`CacheName` is read-only, `FileName` creates the folder), `FromCache`, `FromFile`, `Create`.
 - `thumb.go` — thumbnail URLs and the `Thumb` model (`Url`, `New`).
