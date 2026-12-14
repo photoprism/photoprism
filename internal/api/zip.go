@@ -307,7 +307,10 @@ func ZipDownload(router *gin.RouterGroup) {
 			}
 		}(zipFileName, zipBaseName)
 
-		c.FileAttachment(zipFileName, zipBaseName)
+		if err := sendArchive(c, zipFileName, zipBaseName); err != nil {
+			auditArchiveAccess(c, sess, "download %s", status.Canceled, zipBaseName)
+			return
+		}
 
 		auditArchiveAccess(c, sess, "download %s", status.Succeeded, zipBaseName)
 	})
