@@ -20,7 +20,7 @@ import (
 )
 
 // ResolutionLimit is the maximum resolution of avatar images in megapixels.
-const ResolutionLimit = 50
+const ResolutionLimit = 64
 
 // ErrUnsupportedImage is returned for an avatar image whose header cannot be read.
 var ErrUnsupportedImage = errors.New("unsupported avatar image")

@@ -128,9 +128,9 @@ func TestSetUserAvatarImage(t *testing.T) {
 		conf.Options().ResolutionLimit = 3
 		assert.NoError(t, SetUserImage(&user, fileName, entity.SrcAuto, t.TempDir()))
 	})
-	t.Run("PhonePhotos", func(t *testing.T) {
+	t.Run("CameraPhotos", func(t *testing.T) {
 		if testing.Short() {
-			t.Skip("skipping test in short mode: renders a 48 MP photo")
+			t.Skip("skipping test in short mode: renders photos of up to 61 MP")
 		}
 		conf := get.Config()
 		limit := conf.Options().ResolutionLimit
@@ -141,7 +141,7 @@ func TestSetUserAvatarImage(t *testing.T) {
 			assert.NoError(t, entity.UnscopedDb().Model(&before).Updates(entity.Values{"thumb": before.Thumb, "thumb_src": before.ThumbSrc}).Error)
 		})
 		conf.Options().ResolutionLimit = 0
-		for _, size := range []image.Point{{X: 4032, Y: 3024}, {X: 8064, Y: 6048}} {
+		for _, size := range []image.Point{{X: 4032, Y: 3024}, {X: 8064, Y: 6048}, {X: 9504, Y: 6336}} {
 			fileName := writeJpegPhoto(t, size.X, size.Y)
 			thumbPath := t.TempDir()
 			require.NoError(t, SetUserImage(&user, fileName, entity.SrcAuto, thumbPath), size)
@@ -166,15 +166,17 @@ func TestCheckImage(t *testing.T) {
 		assert.NoError(t, check(t, writeJpegHeader(t, 4032, 3024), 150))
 		assert.NoError(t, check(t, writeJpegHeader(t, 8064, 6048), 150))
 		assert.NoError(t, check(t, writeJpegHeader(t, 8640, 5760), 0))
-		assert.NoError(t, check(t, writeJpegHeader(t, 8192, 6144), 0))
+		assert.NoError(t, check(t, writeJpegHeader(t, 9504, 6336), 0))
+		assert.NoError(t, check(t, writeJpegHeader(t, 8256, 6192), 0))
+		assert.NoError(t, check(t, writeJpegHeader(t, 8192, 7872), 0))
 	})
 	t.Run("AboveResolutionLimit", func(t *testing.T) {
 		for _, limit := range []int{-1, 0, 150, 900} {
-			err := check(t, writeJpegHeader(t, 8000, 7000), limit)
+			err := check(t, writeJpegHeader(t, 8000, 8100), limit)
 			assert.ErrorIs(t, err, fs.ErrImageTooLarge, limit)
-			assert.ErrorContains(t, err, "(56 / 50 MP)", limit)
+			assert.ErrorContains(t, err, "(65 / 64 MP)", limit)
 		}
-		assert.ErrorContains(t, check(t, writeJpegHeader(t, 8200, 6200), 0), "(51 / 50 MP)")
+		assert.ErrorContains(t, check(t, writeJpegHeader(t, 8000, 8070), 0), "(65 / 64 MP)")
 	})
 	t.Run("AboveLimit", func(t *testing.T) {
 		err := check(t, writeJpegHeader(t, 6000, 4000), 20)
@@ -185,7 +187,7 @@ func TestCheckImage(t *testing.T) {
 		for _, limit := range []int{-1, 0, 900} {
 			err := check(t, writeJpegHeader(t, 24000, 24000), limit)
 			assert.ErrorIs(t, err, fs.ErrImageTooLarge, limit)
-			assert.ErrorContains(t, err, "(576 / 50 MP)", limit)
+			assert.ErrorContains(t, err, "(576 / 64 MP)", limit)
 		}
 	})
 	t.Run("UnreadableJpeg", func(t *testing.T) {
