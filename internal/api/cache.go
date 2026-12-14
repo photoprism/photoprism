@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path"
-	"path/filepath"
 
 	"github.com/gin-gonic/gin"
 
@@ -59,19 +58,10 @@ func CachedCoverHasThumb(ns, uid string, hasThumb func(string) bool) bool {
 	return true
 }
 
-// folderCacheKey returns the folder cache key of a folder search for the specified root, path and options.
-func folderCacheKey(rootName, path string, recursive, files, public bool) string {
-	return fmt.Sprintf("folder:%s:%t:%t:%t", filepath.Join(rootName, path), recursive, files, public)
-}
-
 // RemoveFromFolderCache removes the cached recursive folder list of a root, e.g. after indexing,
 // both the one with private content and the one without.
 func RemoveFromFolderCache(rootName string) {
-	cache := get.FolderCache()
-
-	for _, public := range []bool{false, true} {
-		cache.Delete(folderCacheKey(rootName, "", true, false, public))
-	}
+	get.FlushFolderLists(rootName)
 
 	if err := query.UpdateAlbumFolderCovers(); err != nil {
 		log.Errorf("covers: %s (update folders)", clean.Error(err))

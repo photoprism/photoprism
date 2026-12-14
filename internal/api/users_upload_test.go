@@ -395,6 +395,18 @@ func TestProcessUserUploadAlbumsSkipped(t *testing.T) {
 		entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
 	})
 
+	// The cached folder lists of the originals are removed once files have been imported.
+	cache := get.FolderCache()
+	keys := []string{get.FolderCacheKey(entity.RootOriginals, "", true, false, false), get.FolderCacheKey(entity.RootOriginals, "", true, false, true)}
+	for _, key := range keys {
+		cache.SetDefault(key, FoldersResponse{Root: entity.RootOriginals})
+	}
+	t.Cleanup(func() {
+		for _, key := range keys {
+			cache.Delete(key)
+		}
+	})
+
 	audit := captureAuditLog(t)
 	body := fmt.Sprintf(`{"albums":[%q]}`, title)
 	result := AuthenticatedRequestWithBody(app, http.MethodPut, "/api/v1/users/"+user.UserUID+"/upload/"+token, body, sess.AuthToken())
@@ -402,6 +414,11 @@ func TestProcessUserUploadAlbumsSkipped(t *testing.T) {
 
 	file, err := entity.FirstFileByHash(hash)
 	require.NoError(t, err)
+
+	for _, key := range keys {
+		_, found := cache.Get(key)
+		assert.False(t, found, key)
+	}
 
 	var count int64
 	require.NoError(t, entity.UnscopedDb().Model(&entity.PhotoAlbum{}).Where("photo_uid = ?", file.PhotoUID).Count(&count).Error)

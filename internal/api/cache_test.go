@@ -105,32 +105,23 @@ func TestRemoveFromFolderCache(t *testing.T) {
 		require.Equal(t, 2, cache.ItemCount())
 
 		// A folder list of a subfolder is kept.
-		cache.SetDefault(folderCacheKey(entity.RootOriginals, "2021", true, false, false), FoldersResponse{Root: entity.RootOriginals})
+		cache.SetDefault(get.FolderCacheKey(entity.RootOriginals, "2021", true, false, false), FoldersResponse{Root: entity.RootOriginals})
 
 		RemoveFromFolderCache(entity.RootOriginals)
 
 		assert.Equal(t, 1, cache.ItemCount())
-		_, kept := cache.Get(folderCacheKey(entity.RootOriginals, "2021", true, false, false))
+		_, kept := cache.Get(get.FolderCacheKey(entity.RootOriginals, "2021", true, false, false))
 		assert.True(t, kept)
 	})
 	t.Run("OtherRoot", func(t *testing.T) {
 		cache := get.FolderCache()
 		cache.Flush()
 		t.Cleanup(cache.Flush)
-		key := folderCacheKey(entity.RootImport, "", true, false, false)
+		key := get.FolderCacheKey(entity.RootImport, "", true, false, false)
 		cache.SetDefault(key, FoldersResponse{Root: entity.RootImport})
 		RemoveFromFolderCache(entity.RootOriginals)
 		_, kept := cache.Get(key)
 		assert.True(t, kept)
-	})
-}
-
-func TestFolderCacheKey(t *testing.T) {
-	t.Run("Root", func(t *testing.T) {
-		assert.Equal(t, "folder:/:true:false:false", folderCacheKey(entity.RootOriginals, "", true, false, false))
-	})
-	t.Run("Subfolder", func(t *testing.T) {
-		assert.Equal(t, "folder:import/2021/05:false:true:true", folderCacheKey(entity.RootImport, "2021/05", false, true, true))
 	})
 }
 

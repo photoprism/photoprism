@@ -184,6 +184,9 @@ func StartImport(router *gin.RouterGroup) {
 			} else if err := moments.Start(); err != nil {
 				log.Warnf("moments: %s", clean.Error(err))
 			}
+
+			// Show the folders files were imported to; the covers are updated below.
+			get.FlushFolderLists(entity.RootOriginals)
 		}
 
 		elapsed := time.Since(start)

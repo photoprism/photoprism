@@ -621,6 +621,9 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 			} else if workerErr := moments.Start(); workerErr != nil {
 				log.Warnf("moments: %s", clean.Error(workerErr))
 			}
+
+			// Show the folders files were imported to; the covers are updated below.
+			get.FlushFolderLists(entity.RootOriginals)
 		}
 
 		elapsed := time.Since(start)
