@@ -1,6 +1,6 @@
 ## PhotoPrism — Core Package
 
-**Last Updated:** December 13, 2026
+**Last Updated:** December 14, 2026
 
 ### Overview
 
@@ -100,7 +100,7 @@ SVG, which is rendered with rsvg-convert only.
 
 ExifTool JSON output is captured with the shared `meta.JSONFileLimit()` limit (1 MiB by default).
 Output beyond that limit returns `meta.ErrJSONFileTooLarge` without publishing a partial
-cache file. Diagnostic output is retained up to 64 KiB, with a truncation marker on errors;
+cache file. Diagnostic output keeps its last 64 KiB (`proc.Tail`), starting with `[...] ` when earlier output was discarded;
 normal conversion timeouts and process cleanup remain in effect. Cached/external sidecars
 are independently bounded by the [metadata JSON reader](../meta/README.md#json-sidecar-reader).
 A cached export is reused only when it is a regular file enclosed in `[`...`]`; an empty or truncated

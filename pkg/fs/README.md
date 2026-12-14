@@ -1,6 +1,6 @@
 ## PhotoPrism — pkg/fs
 
-**Last Updated:** December 13, 2026
+**Last Updated:** December 14, 2026
 
 ### Overview
 
@@ -30,7 +30,7 @@
 - Stacking names: `stack.go` (`StackPrefix`, `StackGroup`, `KeepStacked`, `Insta360VideoPattern`, `Insta360ProxyPattern`).
 - Hashing & IDs: `hash.go`, `id.go`, `file_id.go`.
 - Walkers, ignore rules & storage folders: `walk.go`, `ignore.go`, `done.go`, `storage_folder.go` (`IsStorageFolder`, `InStorageFolder`, `StorageFolders`).
-- Utilities: `bytes.go`, `resolve.go`, `symlink.go`, `modtime.go`, `readlines.go`.
+- Utilities: `bytes.go`, `resolve.go`, `symlink.go`, `modtime.go`, `change_time*.go` (`ChangeTime`, per platform), `readlines.go`.
 
 ### Usage & Test Guidelines
 

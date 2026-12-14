@@ -1,6 +1,6 @@
 ## PhotoPrism — Download Helpers
 
-**Last Updated:** October 14, 2026
+**Last Updated:** December 14, 2026
 
 ### Overview
 
@@ -53,4 +53,5 @@ It currently supports two invocation methods:
 - yt-dlp needs a JavaScript runtime to extract YouTube video formats and only uses Deno by default. `scripts/dist/install-yt-dlp.sh` therefore also installs Deno via `scripts/dist/install-deno.sh` (pass `--no-deno` to skip it); in containers, `make -C /scripts deno` installs or updates it separately. Without Deno, yt-dlp warns that "some formats may be missing".
 - If a YouTube change breaks stable releases, you can install the latest nightly build using `scripts/dist/install-yt-dlp.sh --nightly` (or set `PHOTOPRISM_YTDLP_CHANNEL=nightly` before running the script).
 - If you need the master build, use `scripts/dist/install-yt-dlp.sh --master` (or set `PHOTOPRISM_YTDLP_CHANNEL=master` before running the script).
+- yt-dlp stdout for info requests and printed file paths is capped at `MaxInfoJSONBytes` (64 MiB); larger output fails with "command output exceeds the size limit", which a playlist of many hundred entries can reach. Stderr keeps its last 64 KiB, and a failed info request or file-method download reports the last `ERROR: ` line yt-dlp printed.
 - Users who favor one approach can set `PHOTOPRISM_DL_METHOD=file` (or `pipe`) in the environment to change the default without touching CLI flags.

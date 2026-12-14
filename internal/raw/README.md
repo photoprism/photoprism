@@ -1,6 +1,6 @@
 ## PhotoPrism — RAW Image Conversion
 
-**Last Updated:** October 17, 2026
+**Last Updated:** December 14, 2026
 
 ### Overview
 

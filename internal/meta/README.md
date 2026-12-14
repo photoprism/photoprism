@@ -1,6 +1,6 @@
 ## PhotoPrism — Metadata Pipeline
 
-**Last Updated:** December 13, 2026
+**Last Updated:** December 14, 2026
 
 ### Overview
 
