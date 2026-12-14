@@ -37,11 +37,11 @@ func exportEligible(sess *entity.Session) bool {
 }
 
 // DownloadLimitExceeded reports whether the client network is over the download rate limit and, if so,
-// refuses the request with 429. Each call takes one token from limiter.Download.
+// refuses the request with 429 and a Retry-After header. Each call takes one token from limiter.Download.
 func DownloadLimitExceeded(c *gin.Context) bool {
 	if clientIp := ClientIP(c); !limiter.Download.Allow(clientIp) {
 		event.RateLimitExceeded(clientIp, "download limit")
-		limiter.AbortJSON(c)
+		limiter.AbortRetryJSON(c, limiter.Download, 1)
 		return true
 	}
 

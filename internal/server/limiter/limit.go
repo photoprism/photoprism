@@ -1,6 +1,7 @@
 package limiter
 
 import (
+	"math"
 	"sync"
 	"time"
 
@@ -138,6 +139,18 @@ func (i *Limit) Reserve(ip string) *rate.Reservation {
 // ReserveN increments the request counter by n and returns a rate.Reservation.
 func (i *Limit) ReserveN(ip string, n int) *rate.Reservation {
 	return i.IP(ip).ReserveN(time.Now(), n)
+}
+
+// RetryAfter returns the time the limit takes to refill n tokens, which does not depend on the state of any
+// client's bucket, or 0 if the limit is disabled or does not refill.
+func (i *Limit) RetryAfter(n int) time.Duration {
+	if i.rateLimit == rate.Inf || i.rateLimit <= 0 || n <= 0 {
+		return 0
+	} else if seconds := float64(n) / float64(i.rateLimit); seconds < float64(math.MaxInt64/int64(time.Second)) {
+		return time.Duration(seconds * float64(time.Second))
+	}
+
+	return time.Duration(math.MaxInt64)
 }
 
 // Reject checks if the request rate limit has been exceeded, but does not modify the counter.

@@ -198,7 +198,9 @@ func TestDownload_RateLimit(t *testing.T) {
 		event.ResetRateLimitWarnings()
 		t.Cleanup(event.ResetRateLimitWarnings)
 		for _, r := range routes {
-			assert.Equal(t, http.StatusTooManyRequests, request("198.51.100.92", r.method, r.path, r.body).Code, r.path)
+			w := request("198.51.100.92", r.method, r.path, r.body)
+			assert.Equal(t, http.StatusTooManyRequests, w.Code, r.path)
+			assert.NotEmpty(t, w.Header().Get(header.RetryAfter), r.path)
 		}
 		var audited bool
 		for _, entry := range hook.AllEntries() {
@@ -254,23 +256,25 @@ func TestDownloadLimitExceeded(t *testing.T) {
 	limiter.Download = limiter.NewLimit(rate.Every(24*time.Hour), 3)
 
 	// check calls DownloadLimitExceeded for a request from the client address.
-	check := func(clientIp string) (bool, int) {
+	check := func(clientIp string) (bool, int, string) {
 		w := httptest.NewRecorder()
 		c, _ := gin.CreateTestContext(w)
 		c.Request, _ = http.NewRequest(http.MethodGet, "/api/v1/dl/x", nil)
 		c.Request.RemoteAddr = clientIp + ":1234"
-		return DownloadLimitExceeded(c), w.Code
+		exceeded := DownloadLimitExceeded(c)
+		return exceeded, w.Code, w.Header().Get(header.RetryAfter)
 	}
 
 	t.Run("Success", func(t *testing.T) {
 		for i := 0; i < 3; i++ {
-			exceeded, _ := check("198.51.100.151")
+			exceeded, _, _ := check("198.51.100.151")
 			assert.False(t, exceeded)
 		}
 	})
 	t.Run("Exceeded", func(t *testing.T) {
-		exceeded, code := check("198.51.100.151")
+		exceeded, code, retryAfter := check("198.51.100.151")
 		assert.True(t, exceeded)
 		assert.Equal(t, http.StatusTooManyRequests, code)
+		assert.Equal(t, "86400", retryAfter)
 	})
 }
