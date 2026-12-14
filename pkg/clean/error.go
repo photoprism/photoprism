@@ -86,15 +86,16 @@ func ErrorBytes(err error, maxBytes int) string {
 	return shortenBytes(Error(err), maxBytes, "")
 }
 
-// errorText renders an error message for a reader. The credential scrub runs before the character
-// map, which would otherwise hide a percent-encoded credential from it.
+// errorText renders an error message for a reader, removing URL credentials as UriRedactedText does. The
+// userinfo is scrubbed on the raw text first, since re-encoding a query would hide a URL nested in a value,
+// and both run before the character map, which would otherwise hide a percent-encoded credential.
 func errorText(s string) string {
 	if s = strings.TrimSpace(s); s == "" {
 		return "unknown error"
 	}
 
 	// Applied to the whole message, since a URL can appear in one in more than one spelling.
-	s = UriCredentials(s)
+	s = UriRedactedText(UriCredentials(s))
 
 	// Limit error message length without splitting a character.
 	s = shortenBytes(s, LengthLimit, "")

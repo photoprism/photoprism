@@ -593,8 +593,17 @@ export default [
           if ($config.values.count.people === 0) {
             if ($config.allow("people", "manage")) {
               next({ name: "people_faces" });
-            } else {
+            } else if ($config.feature("albums") && $config.allow("albums", "view")) {
               next({ name: "albums" });
+            } else {
+              const defaultRoute = $session.getDefaultRoute();
+
+              // Opens the people page rather than redirecting to itself or to the current page.
+              if (defaultRoute === "people" || defaultRoute === from.name) {
+                next();
+              } else {
+                next({ name: defaultRoute });
+              }
             }
           } else {
             next();

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
@@ -727,11 +728,42 @@ func TestOAuthToken_SessionGrantAccount(t *testing.T) {
 		return w
 	}
 
+	t.Run("HeaderTokenWithoutSession", func(t *testing.T) {
+		hook := captureAuditLog(t)
+		w := request("session-grant-"+rnd.Base36(8), rnd.AuthToken())
+		assert.Equal(t, http.StatusUnauthorized, w.Code, "body=%s", w.Body.String())
+
+		var warnings int
+
+		for _, e := range hook.AllEntries() {
+			if strings.Contains(e.Message, "no active session for header token") {
+				assert.Equal(t, logrus.WarnLevel, e.Level)
+				warnings++
+			}
+		}
+
+		assert.Equal(t, 1, warnings)
+	})
+	t.Run("MalformedHeaderToken", func(t *testing.T) {
+		hook := captureAuditLog(t)
+		w := request("session-grant-"+rnd.Base36(8), "not-a-token")
+		assert.Equal(t, http.StatusUnauthorized, w.Code, "body=%s", w.Body.String())
+
+		for _, e := range hook.AllEntries() {
+			assert.NotContains(t, e.Message, "no active session for header token")
+		}
+	})
 	t.Run("ActiveAccount", func(t *testing.T) {
 		name := "session-grant-" + rnd.Base36(8)
 		authToken := newSessionGrantUser(t, name, nil)
+		hook := captureAuditLog(t)
 		w := request(name, authToken)
 		assert.Equal(t, http.StatusOK, w.Code, "body=%s", w.Body.String())
+
+		for _, e := range hook.AllEntries() {
+			assert.NotContains(t, e.Message, "no active session for header token")
+		}
+
 		assert.NotEmpty(t, gjson.Get(w.Body.String(), "access_token").String())
 		if sid := gjson.Get(w.Body.String(), "session_id").String(); sid != "" {
 			t.Cleanup(func() {

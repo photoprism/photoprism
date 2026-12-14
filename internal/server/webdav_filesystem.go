@@ -33,10 +33,54 @@ func newWebDAVFileSystem(dir string) *webDAVFileSystem {
 	return &webDAVFileSystem{base: webdav.Dir(dir), root: dir}
 }
 
-// allowed checks logical path components without resolving operator-managed links.
-func (d *webDAVFileSystem) allowed(name string) bool {
-	policy := fs.ReservedPathPolicy{AllowIgnoreNames: true}
-	return !policy.HasReservedComponent(path.Clean("/" + name))
+// webDAVPathPolicy admits ignore files, which users may manage, and refuses other reserved names.
+var webDAVPathPolicy = fs.ReservedPathPolicy{AllowIgnoreNames: true}
+
+// webDAVStorageFoldersKey carries the storage folder checks of one request, so each folder is checked once.
+type webDAVStorageFoldersKey struct{}
+
+// withStorageFolders returns a request whose context remembers storage folder checks for its lifetime.
+func withStorageFolders(r *http.Request) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), webDAVStorageFoldersKey{}, &fs.StorageFolders{}))
+}
+
+// storageFolders returns the storage folder checks of the request, or nil to check without remembering.
+func storageFolders(ctx context.Context) *fs.StorageFolders {
+	if ctx == nil {
+		return nil
+	}
+	folders, _ := ctx.Value(webDAVStorageFoldersKey{}).(*fs.StorageFolders)
+	return folders
+}
+
+// notExist returns the error for a path that is not there, which the WebDAV handler skips in listings.
+func notExist(op, name string) error {
+	return &os.PathError{Op: op, Path: name, Err: os.ErrNotExist}
+}
+
+// abs returns the filesystem path of a logical name in the mount.
+func (d *webDAVFileSystem) abs(name string) string {
+	return filepath.Join(d.root, filepath.FromSlash(path.Clean("/"+name)))
+}
+
+// allowed checks logical path components and treats storage folders, at any depth, as not there.
+func (d *webDAVFileSystem) allowed(ctx context.Context, name string) bool {
+	name = path.Clean("/" + name)
+	return !webDAVPathPolicy.HasReservedComponent(name) && !storageFolders(ctx).In(d.root, filepath.FromSlash(name))
+}
+
+// allowedEntry checks an entry of an allowed folder: its name, and whether it is or links to a storage folder.
+func (d *webDAVFileSystem) allowedEntry(folders *fs.StorageFolders, logical string, info os.FileInfo) bool {
+	switch {
+	case webDAVPathPolicy.HasReservedComponent(path.Base(logical)):
+		return false
+	case info != nil && info.Mode().IsRegular():
+		folders.File(d.abs(logical))
+		return true
+	case info != nil && !info.IsDir() && info.Mode()&os.ModeSymlink == 0:
+		return true
+	}
+	return !folders.Holds(d.abs(logical))
 }
 
 // canWriteManagedFiles reports effective full photo authority for managed-file mutations.
@@ -64,16 +108,16 @@ func (d *webDAVFileSystem) managedFile(ctx context.Context, name string) bool {
 
 // Stat returns metadata only for visible paths.
 func (d *webDAVFileSystem) Stat(ctx context.Context, name string) (os.FileInfo, error) {
-	if !d.allowed(name) {
-		return nil, os.ErrNotExist
+	if !d.allowed(ctx, name) {
+		return nil, notExist("stat", name)
 	}
 	return d.base.Stat(ctx, name)
 }
 
 // OpenFile opens eligible files and filters directory enumeration.
 func (d *webDAVFileSystem) OpenFile(ctx context.Context, name string, flag int, perm os.FileMode) (webdav.File, error) {
-	if !d.allowed(name) {
-		return nil, os.ErrNotExist
+	if !d.allowed(ctx, name) {
+		return nil, notExist("open", name)
 	}
 	if flag&os.O_CREATE != 0 && strings.Contains(name, "\\") {
 		// LOCK creates a placeholder for a name that does not exist yet, which is the one
@@ -87,12 +131,12 @@ func (d *webDAVFileSystem) OpenFile(ctx context.Context, name string, flag int, 
 	if err != nil {
 		return nil, err
 	}
-	return &webDAVFile{File: f, fs: d, name: name}, nil
+	return &webDAVFile{File: f, fs: d, name: name, folders: storageFolders(ctx)}, nil
 }
 
 // Mkdir creates eligible collections.
 func (d *webDAVFileSystem) Mkdir(ctx context.Context, name string, perm os.FileMode) error {
-	if !d.allowed(name) {
+	if !d.allowed(ctx, name) {
 		return os.ErrPermission
 	}
 	return d.base.Mkdir(ctx, name, perm)
@@ -109,7 +153,7 @@ func (d *webDAVFileSystem) RemoveAll(ctx context.Context, name string) error {
 // Rename validates both trees before moving a file or collection.
 func (d *webDAVFileSystem) Rename(ctx context.Context, oldName, newName string) error {
 	if !canWriteManagedFiles(ctx) && managedFileName(path.Clean("/"+newName)) {
-		info, err := os.Lstat(filepath.Join(d.root, filepath.FromSlash(path.Clean("/"+oldName))))
+		info, err := os.Lstat(d.abs(oldName))
 		if err != nil {
 			return err
 		}
@@ -134,10 +178,10 @@ func (d *webDAVFileSystem) checkMutation(ctx context.Context, name string, limit
 
 // checkTree inspects mutation eligibility, optionally omitting invisible COPY source children.
 func (d *webDAVFileSystem) checkTree(ctx context.Context, name string, limit int, skipReserved bool) error {
-	if !d.allowed(name) {
+	if !d.allowed(ctx, name) {
 		return os.ErrPermission
 	}
-	root := filepath.Join(d.root, filepath.FromSlash(path.Clean("/"+name)))
+	root := d.abs(name)
 	remaining := limit
 	var visit func(string, string, int) error
 	visit = func(filename, logical string, depth int) error {
@@ -148,7 +192,7 @@ func (d *webDAVFileSystem) checkTree(ctx context.Context, name string, limit int
 		if remaining < 0 || depth > 128 {
 			return os.ErrPermission
 		}
-		if !d.allowed(logical) {
+		if depth > 0 && webDAVPathPolicy.HasReservedComponent(path.Base(logical)) {
 			if skipReserved {
 				return nil
 			}
@@ -172,6 +216,12 @@ func (d *webDAVFileSystem) checkTree(ctx context.Context, name string, limit int
 				return os.ErrPermission
 			}
 			return nil
+		}
+		if depth > 0 && storageFolders(ctx).Holds(filename) {
+			if skipReserved {
+				return nil
+			}
+			return os.ErrPermission
 		}
 		dir, err := os.Open(filename) //nolint:gosec // Path follows the checked mount namespace and eligible linked originals.
 		if err != nil {
@@ -199,7 +249,7 @@ func (d *webDAVFileSystem) checkTree(ctx context.Context, name string, limit int
 // preflight validates request paths before upstream COPY/MOVE can replace a destination.
 func (d *webDAVFileSystem) preflight(r *http.Request, prefix string) int {
 	name := strings.TrimPrefix(r.URL.Path, prefix)
-	if !d.allowed(name) {
+	if !d.allowed(r.Context(), name) {
 		return http.StatusNotFound
 	}
 	if WebDAVWriteMethod(r.Method) && r.Method != "MKCOL" && r.Method != "COPY" && !canWriteManagedFiles(r.Context()) && d.managedFile(r.Context(), name) {
@@ -236,7 +286,7 @@ func (d *webDAVFileSystem) preflight(r *http.Request, prefix string) int {
 				return http.StatusNotFound
 			}
 		}
-		if !d.allowed(target) {
+		if !d.allowed(r.Context(), target) {
 			return http.StatusForbidden
 		}
 		if !canWriteManagedFiles(r.Context()) {
@@ -245,7 +295,7 @@ func (d *webDAVFileSystem) preflight(r *http.Request, prefix string) int {
 				return http.StatusNotFound
 			}
 			if r.Method == "MOVE" {
-				info, err = os.Lstat(filepath.Join(d.root, filepath.FromSlash(path.Clean("/"+name))))
+				info, err = os.Lstat(d.abs(name))
 				if err != nil {
 					return http.StatusNotFound
 				}
@@ -271,8 +321,9 @@ func (d *webDAVFileSystem) preflight(r *http.Request, prefix string) int {
 // webDAVFile filters reserved directory entries while retaining ordinary file operations.
 type webDAVFile struct {
 	webdav.File
-	fs   *webDAVFileSystem
-	name string
+	fs      *webDAVFileSystem
+	name    string
+	folders *fs.StorageFolders
 }
 
 // Readdir returns only visible entries and preserves count and EOF semantics.
@@ -285,7 +336,7 @@ func (f *webDAVFile) Readdir(count int) ([]os.FileInfo, error) {
 		}
 		entries, err := f.File.Readdir(batch)
 		for _, entry := range entries {
-			if f.fs.allowed(path.Join(f.name, entry.Name())) {
+			if f.fs.allowedEntry(f.folders, path.Join(f.name, entry.Name()), entry) {
 				result = append(result, entry)
 			}
 		}

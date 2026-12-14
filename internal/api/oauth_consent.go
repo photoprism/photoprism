@@ -255,7 +255,7 @@ func oauthConsentRequest(c *gin.Context, action string) (s *entity.Session, user
 
 	switch {
 	case conf.Public():
-		event.AuditErr([]string{clientIp, "oauth2", "%s", authn.ErrDisabledInPublicMode.Error()}, action)
+		event.AuditThrottled("public mode oauth consent", []string{clientIp, "oauth2", "%s", authn.ErrDisabledInPublicMode.Error()}, action)
 		AbortForbidden(c)
 		return s, user, m, frm, false
 	case !conf.OAuthAppsEnabled():
@@ -269,9 +269,15 @@ func oauthConsentRequest(c *gin.Context, action string) (s *entity.Session, user
 
 	var err error
 
-	if s, err = LookupSession(clientIp, AuthToken(c)); errors.Is(err, authn.ErrRateLimitExceeded) {
+	authToken := AuthToken(c)
+
+	if s, err = LookupSession(clientIp, authToken); errors.Is(err, authn.ErrRateLimitExceeded) {
 		event.RateLimitExceeded(clientIp, "oauth2 consent")
 		limiter.AbortJSON(c)
+		return s, user, m, frm, false
+	} else if SessionTokenRefused(authToken, err) {
+		event.AuditWarn([]string{clientIp, "oauth2", "%s", "no active session for header token", status.Denied}, action)
+		AbortUnauthorized(c)
 		return s, user, m, frm, false
 	} else if s == nil || s.VerifyStored() != nil {
 		AbortUnauthorized(c)

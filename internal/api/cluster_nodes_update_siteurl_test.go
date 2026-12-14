@@ -35,6 +35,16 @@ func TestClusterUpdateNode_SiteUrl(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, "", n2.SiteUrl)
 
+	// User info and a query are rejected.
+	for _, site := range []string{"https://user:secret@photos.example.com", "https://photos.example.com/?a=b"} {
+		r = PerformRequestWithBody(app, http.MethodPatch, "/api/v1/cluster/nodes/"+n.UUID, `{"SiteUrl":"`+site+`"}`)
+		assert.Equal(t, http.StatusBadRequest, r.Code, "site=%q", site)
+	}
+
+	n2, err = regy.FindByNodeUUID(n.UUID)
+	assert.NoError(t, err)
+	assert.Equal(t, "", n2.SiteUrl)
+
 	// Valid https URL: persisted and normalized
 	r = PerformRequestWithBody(app, http.MethodPatch, "/api/v1/cluster/nodes/"+n.UUID, `{"SiteUrl":"HTTPS://PHOTOS.EXAMPLE.COM"}`)
 	assert.Equal(t, http.StatusOK, r.Code)

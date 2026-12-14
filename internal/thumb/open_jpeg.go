@@ -12,16 +12,27 @@ import (
 	"github.com/mandykoh/prism/meta/autometa"
 
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/media/colors"
 )
 
 // decodeImage opens an image and decodes its color metadata.
 func decodeImage(reader io.ReadSeeker, logName string) (metaData *meta.Data, img image.Image, err error) {
 	// The geometry is validated before the pixel data is read, so an image is only decoded at
-	// a resolution the configured limit allows.
-	if err = checkJpegPixels(reader, logName); err != nil {
+	// a resolution the configured limit allows, and a large decode waits for memory others hold.
+	estimate, err := checkJpegPixels(reader, logName)
+
+	if err != nil {
 		return nil, nil, err
 	}
+
+	end, err := fs.BeginDecode(estimate, estimate)
+
+	if err != nil {
+		return nil, nil, fmt.Errorf("%w in %s", err, logName)
+	}
+
+	defer end()
 
 	// Read color metadata.
 	metaData, imgReader, err := autometa.Load(reader)

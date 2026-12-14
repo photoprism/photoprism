@@ -8,6 +8,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/internal/service/hub/places"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/txt"
@@ -27,6 +28,7 @@ import (
 //	@Success	200		{object}	places.SearchResults
 //	@Failure	400		{object}	i18n.Response
 //	@Failure	401		{object}	i18n.Response
+//	@Failure	429		{object}	i18n.Response
 //	@Failure	500		{object}	i18n.Response
 //	@Router		/api/v1/places/search [get]
 func GetPlacesSearch(router *gin.RouterGroup) {
@@ -54,6 +56,13 @@ func GetPlacesSearch(router *gin.RouterGroup) {
 
 		if query == "" {
 			AbortBadRequest(c)
+			return
+		}
+
+		// Refuse the search if the client network is over the places rate limit.
+		if clientIp := ClientIP(c); !limiter.Places.Allow(clientIp) {
+			event.RateLimitExceeded(clientIp, "places search")
+			limiter.AbortJSON(c)
 			return
 		}
 

@@ -46,17 +46,30 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 
 	var imageName string
 
-	// Replace existing sidecar if "force" is true.
-	if mediaFile := findPreviewImage(f.FileName(), w.conf.SidecarPath(), w.conf.OriginalsPath(), false, fs.ImagePng, fs.ImageJpeg); mediaFile != nil {
-		if force && mediaFile.InSidecar() {
-			if removeErr := mediaFile.Remove(); removeErr != nil {
-				return mediaFile, fmt.Errorf("convert: failed removing %s (%s)", clean.Log(mediaFile.RootRelName()), removeErr)
-			}
+	// An existing preview is returned unless "force" is true and it is a sidecar that can be replaced.
+	preview := findPreviewImage(f.FileName(), w.conf.SidecarPath(), w.conf.OriginalsPath(), false, fs.ImagePng, fs.ImageJpeg)
 
-			log.Infof("convert: replacing %s", clean.Log(mediaFile.RootRelName()))
-			imageName = mediaFile.FileName()
-		} else {
-			return mediaFile, nil
+	if preview != nil && (!force || !preview.InSidecar()) {
+		return preview, nil
+	}
+
+	// Refuse an image whose header declares more pixels than any decoder or converter may read.
+	if err = f.CheckPixelBudget(); err != nil {
+		log.Infof("convert: %s", clean.Error(err))
+		return nil, err
+	}
+
+	if preview != nil {
+		if removeErr := preview.Remove(); removeErr != nil {
+			return preview, fmt.Errorf("convert: failed removing %s (%s)", clean.Log(preview.RootRelName()), removeErr)
+		}
+
+		log.Infof("convert: replacing %s", clean.Log(preview.RootRelName()))
+		imageName = preview.FileName()
+
+		// Vector graphics are rendered to PNG, also when an older preview is a JPEG.
+		if f.IsVector() && fs.LowerExt(imageName) != fs.ExtPng {
+			imageName, _ = fs.FileName(f.FileName(), w.conf.SidecarPath(), w.conf.OriginalsPath(), fs.ExtPng)
 		}
 	} else {
 		switch {
@@ -87,10 +100,8 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 
 	start := time.Now()
 
-	// PNG, GIF, BMP, TIFF, HEIC/HEIF, AVIF, and WebP are handled natively. JPEG XL only when
-	// "djxl" is unavailable: some libvips builds report JPEG XL support but mis-render files
-	// without erroring, so the reference "djxl" decoder is preferred when present.
-	if f.IsImageOther() || (f.IsJpegXL() && thumb.JpegXLSupported() && w.conf.JpegXLEnabled() && w.conf.JpegXLDecoderBin() == "") {
+	// PNG, GIF, BMP, TIFF, HEIC/HEIF, AVIF, and WebP are handled natively, JPEG XL where vipsJpegXL allows.
+	if f.IsImageOther() || w.vipsJpegXL(f) {
 		log.Infof("convert: converting %s to %s (%s)", clean.Log(filepath.Base(fileName)), clean.Log(filepath.Base(imageName)), f.FileType())
 
 		// Create PNG or JPEG image from source file.
@@ -104,14 +115,14 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 		}
 
 		// Check result.
-		if err == nil {
+		switch {
+		case err == nil:
 			log.Infof("convert: %s created in %s (%s)", clean.Log(filepath.Base(imageName)), time.Since(start), f.FileType())
 			return NewMediaFile(imageName)
-		} else if !f.IsTiff() && !f.IsWebp() && !f.IsHeic() && !f.IsAvif() && !f.IsJpegXL() {
-			// See https://github.com/photoprism/photoprism/issues/1612
-			// for TIFF file format compatibility. HEIC/HEIF, AVIF, and JPEG XL keep
-			// the external conversion fallback until we can rely on native libvips
-			// support in every supported runtime.
+		case errors.Is(err, fs.ErrImageTooLarge):
+			log.Infof("convert: %s", clean.Error(err))
+			return nil, err
+		case !convertFallback(f, err):
 			return nil, disk.AsInsufficientStorage(err)
 		}
 	}
@@ -153,6 +164,20 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 	// single file can occupy does not grow with the number of candidates.
 	budget := NewConvertBudget(w.conf.ConvertTimeout())
 
+	// Temporary files of the converters, which a stopped converter leaves behind, are removed with this folder.
+	tempDir, tempErr := os.MkdirTemp(w.conf.TempPath(), "convert-")
+
+	if tempErr != nil {
+		log.Debugf("convert: %s (create temporary folder)", clean.Error(tempErr))
+		tempDir = ""
+	} else {
+		defer func() {
+			if removeErr := os.RemoveAll(tempDir); removeErr != nil {
+				log.Debugf("convert: %s (remove temporary folder)", clean.Error(removeErr))
+			}
+		}()
+	}
+
 	// Try compatible converters.
 	for i, c := range cmds {
 		// Fetch command output.
@@ -162,10 +187,7 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 		cmd := c.Cmd
 		cmd.Stdout = &out
 		cmd.Stderr = &stderr
-		cmd.Env = append(cmd.Env, []string{
-			fmt.Sprintf("HOME=%s", w.conf.CmdCachePath()),
-			fmt.Sprintf("LD_LIBRARY_PATH=%s", w.conf.CmdLibPath()),
-		}...)
+		cmd.Env = append(cmd.Env, w.cmdEnv(tempDir)...)
 
 		// Further candidates, e.g. a second ExifTool extraction, are logged at debug level.
 		if i == 0 {
@@ -212,6 +234,11 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 				log.Debugf("convert: discarding %s from %s (%s)", clean.Log(filepath.Base(imageName)), filepath.Base(cmd.Path), clean.Error(err))
 				continue
 			}
+		} else if err = checkOutputLimits(imageName); err != nil {
+			// The limits are checked before the verification, which decodes the image.
+			log.Debugf("convert: discarding %s from %s (%s)", clean.Log(filepath.Base(imageName)), filepath.Base(cmd.Path), clean.Error(err))
+			RemoveConvertOutput(imageName, cmd)
+			continue
 		} else if c.VerifyImage {
 			// Reject undecodable output so the loop tries the next converter instead of indexing a
 			// file whose thumbnails will fail.
@@ -290,6 +317,28 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 	}
 
 	return result, nil
+}
+
+// checkOutputLimits returns an error if converter output exceeds the pixel budget, the JPEG scan limit or the
+// decode memory budget checked by thumb.CheckRendition.
+func checkOutputLimits(fileName string) error {
+	if err := thumb.CheckRendition(fileName); errors.Is(err, fs.ErrImageTooLarge) || errors.Is(err, fs.ErrImageTooComplex) {
+		return err
+	}
+
+	return nil
+}
+
+// convertFallback reports whether external converters may create the preview after libvips failed with err.
+// TIFF, WebP, HEIC/HEIF, AVIF and JPEG XL keep the fallback, since libvips support varies between runtimes,
+// unless libvips refused the image as too large, which is final.
+func convertFallback(f *MediaFile, err error) bool {
+	switch {
+	case errors.Is(err, fs.ErrImageTooLarge):
+		return false
+	default:
+		return f.IsTiff() || f.IsWebp() || f.IsHeic() || f.IsAvif() || f.IsJpegXL()
+	}
 }
 
 // writeEquirectangularProjection tags the specified file as an equirectangular 360° image using
@@ -414,7 +463,10 @@ func (w *Convert) publishImageOutput(c *ConvertCmd, data []byte, imageName strin
 		return err
 	}
 
-	if c.VerifyImage {
+	// The limits are checked before the verification, which decodes the image.
+	if err = checkOutputLimits(stagedName); err != nil {
+		return err
+	} else if c.VerifyImage {
 		if err = thumb.Verify(stagedName); err != nil {
 			return fmt.Errorf("undecodable (%w)", err)
 		}
@@ -438,4 +490,10 @@ func (w *Convert) publishImageOutput(c *ConvertCmd, data []byte, imageName strin
 	}
 
 	return err
+}
+
+// vipsJpegXL reports whether a JPEG XL file is read with libvips, which is only the case when "djxl"
+// is unavailable: some libvips builds report JPEG XL support but mis-render files without erroring.
+func (w *Convert) vipsJpegXL(f *MediaFile) bool {
+	return f.IsJpegXL() && thumb.JpegXLSupported() && w.conf.JpegXLEnabled() && w.conf.JpegXLDecoderBin() == ""
 }

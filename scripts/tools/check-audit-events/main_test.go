@@ -89,6 +89,28 @@ func f(s any, name string) {
 		assert.Equal(t, 4, findings[0].Line)
 		assert.Equal(t, "event.AuditWarn", findings[1].Call)
 	})
+	t.Run("AuditThrottled", func(t *testing.T) {
+		dir := t.TempDir()
+		src := `package x
+
+func f(name string) {
+	event.AuditThrottled("public mode oauth token", []string{"oauth2", "user %s", name}, name)
+	event.AuditThrottled("public mode oauth token", []string{"oauth2", "user %s"}, name)
+	event.AuditThrottled(name, []string{"oauth2", "user %s"}, name)
+}
+`
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "x.go"), []byte(src), 0o600))
+
+		findings, err := checkRoot(dir)
+
+		require.NoError(t, err)
+		require.Len(t, findings, 2)
+		assert.Equal(t, "event.AuditThrottled", findings[0].Call)
+		assert.Equal(t, 4, findings[0].Line)
+		assert.Equal(t, "event.AuditThrottled", findings[1].Call)
+		assert.Equal(t, 6, findings[1].Line)
+		assert.Equal(t, "name", findings[1].Segment)
+	})
 	t.Run("RateLimitExceeded", func(t *testing.T) {
 		dir := t.TempDir()
 		src := `package x

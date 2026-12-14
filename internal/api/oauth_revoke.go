@@ -85,7 +85,7 @@ func OAuthRevoke(router *gin.RouterGroup) {
 
 		// Abort if running in public mode.
 		if get.Config().Public() {
-			event.AuditErr([]string{clientIp, "oauth2", "%s", action, authn.ErrDisabledInPublicMode.Error()}, actor)
+			event.AuditThrottled("public mode oauth revoke", []string{clientIp, "oauth2", "%s", "%s", authn.ErrDisabledInPublicMode.Error()}, actor, action)
 			Abort(c, http.StatusForbidden, i18n.ErrForbidden)
 			return
 		}

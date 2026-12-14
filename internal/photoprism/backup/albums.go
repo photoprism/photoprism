@@ -22,14 +22,20 @@ func Albums(backupPath string, force bool) (count int, err error) {
 	backupAlbumsMutex.Lock()
 	defer backupAlbumsMutex.Unlock()
 
+	c := get.Config()
+
+	// Skip the backup when the database is not connected, e.g. while the server shuts down.
+	if c.DbIfConnected() == nil {
+		log.Debugf("backup: skipped album backup, as the database is not connected")
+		return count, nil
+	}
+
 	// Get albums from database.
 	albums, queryErr := query.Albums(0, 1000000)
 
 	if queryErr != nil {
 		return count, queryErr
 	}
-
-	c := get.Config()
 
 	if !fs.PathExists(backupPath) {
 		backupPath = c.BackupAlbumsPath()

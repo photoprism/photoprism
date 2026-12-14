@@ -59,6 +59,8 @@ type Options struct {
 	SessionMaxAge             int64         `yaml:"SessionMaxAge" json:"-" flag:"session-maxage"`
 	SessionTimeout            int64         `yaml:"SessionTimeout" json:"-" flag:"session-timeout"`
 	SessionCache              int64         `yaml:"SessionCache" json:"-" flag:"session-cache"`
+	SessionCookie             bool          `yaml:"SessionCookie" json:"-" flag:"session-cookie"`
+	PreviewAccess             string        `yaml:"PreviewAccess" json:"-" flag:"preview-access"`
 	DownloadToken             string        `yaml:"DownloadToken" json:"-" flag:"download-token"`
 	DownloadTokenMaxAge       int64         `yaml:"DownloadTokenMaxAge" json:"-" flag:"download-token-maxage"`
 	PreviewToken              string        `yaml:"PreviewToken" json:"-" flag:"preview-token"`

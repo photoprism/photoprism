@@ -107,27 +107,48 @@ func ZipFile(zipWriter *zip.Writer, fileName, fileAlias string, compress bool) (
 
 // Unzip extracts the contents of a zip file to the target directory, and optional filters select entries.
 // A negative total size limit is unlimited and 0 leaves no budget. Each file must leave at least one byte
-// of the budget, and once one does not fit, no later file entry is extracted.
+// of the budget, and once one does not fit, no later file entry is extracted. An archive with more than
+// MaxUnzipEntries entries returns ErrZipEntryLimit before any entry is read.
 func Unzip(zipName, dir string, fileSizeLimit, totalSizeLimit int64, filters ...func(string, bool) bool) (files []string, skipped []string, err error) {
-	zipReader, err := zip.OpenReader(zipName)
+	archive, err := os.Open(zipName) //nolint:gosec // archive path is chosen by the caller
 
 	if err != nil {
 		return files, skipped, err
 	}
 
 	defer func() {
-		err = errors.Join(err, zipReader.Close())
+		err = errors.Join(err, archive.Close())
 	}()
+
+	info, err := archive.Stat()
+
+	if err != nil {
+		return files, skipped, err
+	}
 
 	entryLimit := MaxUnzipEntries
 
+	if err = checkZipEntries(archive, info.Size(), entryLimit); err != nil {
+		return files, skipped, err
+	}
+
+	zipReader, err := zip.NewReader(archive, info.Size())
+
+	if err != nil {
+		return files, skipped, err
+	}
+
 	for i, zipFile := range zipReader.File {
 		if entryLimit > 0 && i >= entryLimit {
-			return files, skipped, fmt.Errorf("zip entry limit exceeded (%d)", entryLimit)
+			return files, skipped, zipEntryLimitError(entryLimit)
 		}
 
-		// Skip directories like __OSX and potentially malicious file names containing "..".
+		// Skip directories like __MACOSX, names containing "..", and names that do not join safely, e.g. absolute ones.
 		skipEntry := strings.HasPrefix(zipFile.Name, "__") || strings.Contains(zipFile.Name, "..") || HasReservedComponent(zipFile.Name) || zipFile.Mode()&os.ModeSymlink != 0
+
+		if _, joinErr := SafeJoin(dir, zipFile.Name); joinErr != nil {
+			skipEntry = true
+		}
 
 		for _, filter := range filters {
 			if filter != nil && !filter(zipFile.Name, zipFile.FileInfo().IsDir()) {

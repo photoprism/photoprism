@@ -9,6 +9,7 @@ import (
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/pkg/clean"
 )
@@ -193,4 +194,52 @@ func TestSystemPublishesWithoutLogger(t *testing.T) {
 	require.IsType(t, time.Time{}, msg.Fields["time"])
 	timeValue := msg.Fields["time"].(time.Time)
 	assert.False(t, timeValue.IsZero())
+}
+
+func TestSystemWarnSometimes(t *testing.T) {
+	ev := []string{"api", "preview", "requests arrive without a session cookie"}
+
+	capture := func(t *testing.T) *systemTestLogger {
+		t.Helper()
+
+		logger := newSystemTestLogger()
+		orig := SystemLog
+		SystemLog = logger
+		t.Cleanup(func() { SystemLog = orig })
+
+		return logger
+	}
+
+	t.Run("WarnsOncePerInterval", func(t *testing.T) {
+		logger := capture(t)
+		s := &rate.Sometimes{Interval: time.Hour}
+
+		SystemWarnSometimes(s, ev)
+		SystemWarnSometimes(s, ev)
+
+		require.Equal(t, 2, logger.entryCount())
+		assert.Equal(t, logrus.WarnLevel, logger.entries[0].level)
+		assert.Equal(t, logrus.DebugLevel, logger.entries[1].level)
+		assert.Equal(t, logger.entries[0].args, logger.entries[1].args)
+	})
+	t.Run("WarnsAgainAfterInterval", func(t *testing.T) {
+		logger := capture(t)
+		s := &rate.Sometimes{Interval: time.Millisecond}
+
+		SystemWarnSometimes(s, ev)
+		time.Sleep(5 * time.Millisecond)
+		SystemWarnSometimes(s, ev)
+
+		require.Equal(t, 2, logger.entryCount())
+		assert.Equal(t, logrus.WarnLevel, logger.entries[1].level)
+	})
+	t.Run("NilLogsAtDebugLevel", func(t *testing.T) {
+		logger := capture(t)
+
+		SystemWarnSometimes(nil, ev)
+
+		entry, ok := logger.lastEntry()
+		require.True(t, ok)
+		assert.Equal(t, logrus.DebugLevel, entry.level)
+	})
 }

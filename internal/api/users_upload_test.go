@@ -820,3 +820,62 @@ func TestLogUploadNsfwErr(t *testing.T) {
 	assert.Equal(t, logrus.WarnLevel, systemHook.LastEntry().Level)
 	assert.Equal(t, "nsfw: upload › could not check cat.jpg › service uri of nsfw model custom does not resolve", systemHook.LastEntry().Message)
 }
+
+func TestUploadCheckFile_RawContent(t *testing.T) {
+	check := func(t *testing.T, name string, data []byte) error {
+		t.Helper()
+		dst := filepath.Join(t.TempDir(), name)
+		require.NoError(t, os.WriteFile(dst, data, 0o600)) //nolint:gosec // test writes to a temp path under the test's control
+		_, err := UploadCheckFile(dst, false, -1, -1)
+		if err != nil {
+			assert.NoFileExists(t, dst)
+		} else {
+			assert.FileExists(t, dst)
+		}
+		return err
+	}
+
+	dng, err := os.ReadFile(filepath.Clean("../../assets/samples/canon_eos_6d.dng"))
+	require.NoError(t, err)
+	tiff, err := os.ReadFile(filepath.Clean("../../pkg/fs/testdata/decode-lzw.tif"))
+	require.NoError(t, err)
+	jpeg, err := os.ReadFile(filepath.Clean("../../pkg/fs/testdata/directory/example.jpg"))
+	require.NoError(t, err)
+
+	t.Run("Dng", func(t *testing.T) {
+		assert.NoError(t, check(t, "raw.dng", dng))
+	})
+	t.Run("TextNamedDng", func(t *testing.T) {
+		err := check(t, "text.dng", []byte("not a raw file\n"))
+		require.Error(t, err)
+		assert.Equal(t, "rejected text.dng because its format is not supported", err.Error())
+	})
+	t.Run("TiffNamedDng", func(t *testing.T) {
+		assert.Error(t, check(t, "tiff.dng", tiff))
+	})
+	t.Run("JpegNamedDng", func(t *testing.T) {
+		assert.Error(t, check(t, "jpeg.dng", jpeg))
+	})
+	t.Run("TiffNamedCr2", func(t *testing.T) {
+		assert.NoError(t, check(t, "tiff.cr2", tiff))
+	})
+	t.Run("TextNamedNef", func(t *testing.T) {
+		err := check(t, "text.nef", []byte("not a raw file\n"))
+		require.Error(t, err)
+		assert.Equal(t, "rejected text.nef because its format is not supported", err.Error())
+	})
+	t.Run("RawDisabled", func(t *testing.T) {
+		// RAW content that does not match is refused for its format before the RAW setting is checked.
+		dst := filepath.Join(t.TempDir(), "text.dng")
+		require.NoError(t, os.WriteFile(dst, []byte("not a raw file\n"), 0o600)) //nolint:gosec // test writes to a temp path under the test's control
+		_, err := UploadCheckFile(dst, true, -1, -1)
+		require.Error(t, err)
+		assert.Equal(t, "rejected text.dng because its format is not supported", err.Error())
+		assert.NoFileExists(t, dst)
+		dst = filepath.Join(t.TempDir(), "raw.dng")
+		require.NoError(t, os.WriteFile(dst, dng, 0o600)) //nolint:gosec // test writes to a temp path under the test's control
+		_, err = UploadCheckFile(dst, true, -1, -1)
+		require.Error(t, err)
+		assert.Equal(t, "rejected raw.dng because raw support is disabled", err.Error())
+	})
+}

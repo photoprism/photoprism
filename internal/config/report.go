@@ -46,6 +46,8 @@ func (c *Config) Report() (rows [][]string, cols []string) {
 		{"session-maxage", fmt.Sprintf("%d", c.SessionMaxAge())},
 		{"session-timeout", fmt.Sprintf("%d", c.SessionTimeout())},
 		{"session-cache", fmt.Sprintf("%d", c.SessionCache())},
+		{"session-cookie", fmt.Sprintf("%t", c.SessionCookie())},
+		{"preview-access", c.PreviewAccess()},
 		{"download-token", c.DownloadToken()},
 		{"download-token-maxage", fmt.Sprintf("%d", int64(c.DownloadTokenMaxAge().Seconds()))},
 		{"preview-token", c.PreviewToken()},

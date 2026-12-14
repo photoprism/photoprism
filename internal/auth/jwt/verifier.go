@@ -53,6 +53,18 @@ func Unverified(err error) bool {
 	}
 }
 
+// claimsRefusedError marks the refusal of a token whose signature verified, and keeps the text of the wrapped error.
+type claimsRefusedError struct{ error }
+
+// Unwrap returns the wrapped error.
+func (e claimsRefusedError) Unwrap() error { return e.error }
+
+// ClaimsRefused reports whether err shows that a token's signature verified but its claims or scopes were refused.
+func ClaimsRefused(err error) bool {
+	var refused claimsRefusedError
+	return errors.Is(err, gojwt.ErrTokenInvalidClaims) || errors.As(err, &refused)
+}
+
 // maxJWKSResponseBytes bounds how much of a JWKS response is read so a malicious
 // or compromised IdP endpoint cannot exhaust memory; real key sets are a few KB.
 const maxJWKSResponseBytes = 1 << 20 // 1 MiB
@@ -225,7 +237,7 @@ func (v *Verifier) VerifyToken(ctx context.Context, tokenString string, expected
 	}
 
 	if err := verifyTemporalClaims(claims); err != nil {
-		return nil, err
+		return nil, claimsRefusedError{err}
 	}
 
 	scopeSet := map[string]struct{}{}
@@ -236,7 +248,7 @@ func (v *Verifier) VerifyToken(ctx context.Context, tokenString string, expected
 
 	for _, req := range expected.Scope {
 		if _, ok := scopeSet[req]; !ok {
-			return nil, fmt.Errorf("jwt: missing scope %s", req)
+			return nil, claimsRefusedError{fmt.Errorf("jwt: missing scope %s", req)}
 		}
 	}
 

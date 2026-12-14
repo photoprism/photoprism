@@ -7,7 +7,9 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/sirupsen/logrus"
 	logtest "github.com/sirupsen/logrus/hooks/test"
@@ -19,6 +21,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/media"
@@ -32,8 +35,8 @@ func stubNSFW(t *testing.T, results []nsfw.Result, err error) {
 		return results, err
 	})
 	previousPreview := nsfwUploadPreview
-	nsfwUploadPreview = func(fileName string) (string, func(), error) {
-		return fileName, func() {}, nil
+	nsfwUploadPreview = func(fileName string) ([]string, func(), error) {
+		return []string{fileName}, func() {}, nil
 	}
 
 	t.Cleanup(func() {
@@ -42,15 +45,67 @@ func stubNSFW(t *testing.T, results []nsfw.Result, err error) {
 	})
 }
 
-// TestUploadScreeningPreview verifies sidecars are not sent to the image detector.
+// TestUploadScreeningPreview verifies that images are screened from a temporary rendition and sidecars
+// are not sent to the image detector.
 func TestUploadScreeningPreview(t *testing.T) {
-	fileName := filepath.Join(t.TempDir(), "photo.xmp")
-	require.NoError(t, os.WriteFile(fileName, []byte("<x:xmpmeta/>"), fs.ModeFile))
-	preview, cleanup, err := uploadScreeningPreview(fileName)
-	require.NoError(t, err)
-	assert.Empty(t, preview)
-	require.NotNil(t, cleanup)
-	cleanup()
+	t.Run("Sidecar", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "photo.xmp")
+		require.NoError(t, os.WriteFile(fileName, []byte("<x:xmpmeta/>"), fs.ModeFile))
+		previews, cleanup, err := uploadScreeningPreview(fileName)
+		require.NoError(t, err)
+		assert.Empty(t, previews)
+		require.NotNil(t, cleanup)
+		cleanup()
+	})
+	t.Run("DecodableImage", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "photo.jpg")
+		require.NoError(t, fs.Copy(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive-444.jpg"), fileName, false))
+		previews, cleanup, err := uploadScreeningPreview(fileName)
+		require.NoError(t, err)
+		require.NotNil(t, cleanup)
+		require.Len(t, previews, 1)
+		assert.NotEqual(t, fileName, previews[0], "images are screened from a rendition, not the original")
+		cleanup()
+	})
+	t.Run("Rendition", func(t *testing.T) {
+		// The budget admits the 5 MiB libvips needs but not the 12 MiB of a Go decode.
+		maxBytes := fs.MaxDecodeBytes
+		fs.MaxDecodeBytes = 8 << 20
+		t.Cleanup(func() { fs.MaxDecodeBytes = maxBytes })
+		fileName := filepath.Join(t.TempDir(), "progressive.jpg")
+		require.NoError(t, fs.Copy(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive-444.jpg"), fileName, false))
+		previews, cleanup, err := uploadScreeningPreview(fileName)
+		require.NoError(t, err)
+		require.NotNil(t, cleanup)
+		require.Len(t, previews, 1)
+		assert.NotEqual(t, fileName, previews[0])
+		cfg, _, err := fs.DecodeImageConfigFile(previews[0])
+		require.NoError(t, err)
+		assert.Equal(t, 720, cfg.Width)
+		cleanup()
+		assert.NoFileExists(t, previews[0])
+		assert.FileExists(t, fileName)
+	})
+	t.Run("Raw", func(t *testing.T) {
+		// A RAW file is screened from its developed image and the embedded preview indexing falls back to.
+		conf := get.Config()
+		if !conf.RawEnabled() || conf.DisableExifTool() {
+			t.Skip("RAW conversion and ExifTool must be enabled")
+		}
+
+		fileName := filepath.Join(t.TempDir(), "camera.dng")
+		require.NoError(t, fs.Copy(filepath.Join(conf.SamplesPath(), "canon_eos_6d.dng"), fileName, false))
+		start := time.Now()
+		previews, cleanup, err := uploadScreeningPreview(fileName)
+		require.NoError(t, err)
+		t.Logf("raw previews created in %s", time.Since(start))
+		require.NotNil(t, cleanup)
+		require.Len(t, previews, 2)
+		cleanup()
+		for _, preview := range previews {
+			assert.NoFileExists(t, preview)
+		}
+	})
 }
 
 // TestNsfwUploadStatus verifies that screening distinguishes unsafe and unavailable files.
@@ -96,10 +151,74 @@ func TestNsfwUploadStatus(t *testing.T) {
 		stubNSFW(t, nil, fmt.Errorf("%w: missing nsfw model", nsfw.ErrNotConfigured))
 		assert.Equal(t, nsfw.StatusSafe, nsfwUploadStatus("unscreened.jpg"))
 	})
+	safe, unsafe := nsfw.NewResult(0.01, nsfw.DefaultThreshold), nsfw.NewResult(0.99, nsfw.DefaultThreshold)
+	// screen stubs one preview and one result per detector call, as single-image request formats send.
+	screen := func(t *testing.T, previewErr error, results map[string]nsfw.Result, names ...string) (status nsfw.Status, seen []string, cleaned int) {
+		t.Helper()
+		stubNSFW(t, nil, nil)
+		vision.SetNSFWUploadFunc(func(images vision.Files, _ media.Src) ([]nsfw.Result, error) {
+			require.Len(t, images, 1)
+			seen = append(seen, images[0])
+			result, ok := results[images[0]]
+			if !ok {
+				return nil, nil
+			}
+			return []nsfw.Result{result}, nil
+		})
+		nsfwUploadPreview = func(string) ([]string, func(), error) {
+			return names, func() { cleaned++ }, previewErr
+		}
+		status = nsfwUploadStatus("camera.dng")
+		return status, seen, cleaned
+	}
+	t.Run("UnsafePreviewWins", func(t *testing.T) {
+		for _, order := range [][]string{{"embedded-1.jpg", "rendition.jpg"}, {"rendition.jpg", "embedded-1.jpg"}} {
+			status, seen, cleaned := screen(t, nil, map[string]nsfw.Result{"embedded-1.jpg": safe, "rendition.jpg": unsafe}, order...)
+			assert.Equal(t, nsfw.StatusUnsafe, status, order)
+			assert.Contains(t, seen, "rendition.jpg")
+			assert.Equal(t, 1, cleaned)
+		}
+	})
+	t.Run("SafePreviewsAreAdmitted", func(t *testing.T) {
+		status, seen, _ := screen(t, nil, map[string]nsfw.Result{"embedded-1.jpg": safe, "rendition.jpg": safe}, "embedded-1.jpg", "rendition.jpg")
+		assert.Equal(t, nsfw.StatusSafe, status)
+		assert.Equal(t, []string{"embedded-1.jpg", "rendition.jpg"}, seen)
+	})
+	t.Run("MissingPreviewResultIsUnavailable", func(t *testing.T) {
+		status, _, _ := screen(t, nil, map[string]nsfw.Result{"embedded-1.jpg": safe}, "embedded-1.jpg", "rendition.jpg")
+		assert.Equal(t, nsfw.StatusUnavailable, status)
+	})
+	t.Run("UnsafeWinsOverUndecided", func(t *testing.T) {
+		status, _, _ := screen(t, nil, map[string]nsfw.Result{"embedded-1.jpg": nsfw.Unavailable("unreadable"), "rendition.jpg": unsafe}, "embedded-1.jpg", "rendition.jpg")
+		assert.Equal(t, nsfw.StatusUnsafe, status)
+	})
+	t.Run("DetectorErrorEndsScreening", func(t *testing.T) {
+		calls := 0
+		stubNSFW(t, nil, nil)
+		vision.SetNSFWUploadFunc(func(vision.Files, media.Src) ([]nsfw.Result, error) {
+			calls++
+			return nil, errors.New("service timeout")
+		})
+		nsfwUploadPreview = func(string) ([]string, func(), error) {
+			return []string{"embedded-1.jpg", "rendition.jpg"}, func() {}, nil
+		}
+		assert.Equal(t, nsfw.StatusUnavailable, nsfwUploadStatus("camera.dng"))
+		assert.Equal(t, 1, calls)
+	})
+	t.Run("PartialPreviewsUnsafeWins", func(t *testing.T) {
+		status, _, cleaned := screen(t, errors.New("preview timeout"), map[string]nsfw.Result{"embedded-1.jpg": unsafe}, "embedded-1.jpg")
+		assert.Equal(t, nsfw.StatusUnsafe, status)
+		assert.Equal(t, 1, cleaned, "partial previews are removed")
+	})
+	t.Run("PartialPreviewsSafeIsUnavailable", func(t *testing.T) {
+		status, _, cleaned := screen(t, errors.New("preview timeout"), map[string]nsfw.Result{"embedded-1.jpg": safe}, "embedded-1.jpg")
+		assert.Equal(t, nsfw.StatusUnavailable, status)
+		assert.Equal(t, 1, cleaned, "partial previews are removed")
+	})
 	t.Run("PreviewFailureIsUnavailable", func(t *testing.T) {
 		stubNSFW(t, []nsfw.Result{nsfw.NewResult(0.01, nsfw.DefaultThreshold)}, nil)
-		nsfwUploadPreview = func(string) (string, func(), error) {
-			return "", nil, errors.New("preview failed")
+		nsfwUploadPreview = func(string) ([]string, func(), error) {
+			return nil, nil, errors.New("preview failed")
 		}
 		assert.Equal(t, nsfw.StatusUnavailable, nsfwUploadStatus("camera.raw"))
 	})
@@ -229,8 +348,8 @@ func TestNsfwUploadStatusSystemLog(t *testing.T) {
 	})
 	t.Run("PreviewFailure", func(t *testing.T) {
 		stubNSFW(t, []nsfw.Result{nsfw.NewResult(0.01, nsfw.DefaultThreshold)}, nil)
-		nsfwUploadPreview = func(string) (string, func(), error) {
-			return "", nil, errors.New("preview failed")
+		nsfwUploadPreview = func(string) ([]string, func(), error) {
+			return nil, nil, errors.New("preview failed")
 		}
 		hook := captureLog(t)
 		systemHook := captureSystemLog(t)
@@ -239,6 +358,34 @@ func TestNsfwUploadStatusSystemLog(t *testing.T) {
 		assert.Empty(t, hook.AllEntries())
 		require.Len(t, systemHook.AllEntries(), 1)
 		assert.Equal(t, "nsfw: upload › could not check broken.heic › preview failed", systemHook.LastEntry().Message)
+	})
+}
+
+// TestNsfwUploadStatusSystemLogPreviews verifies that a file with several undecided previews is logged once.
+func TestNsfwUploadStatusSystemLogPreviews(t *testing.T) {
+	for name, previewErr := range map[string]error{"Undecided": nil, "Partial": errors.New("preview timeout")} {
+		t.Run(name, func(t *testing.T) {
+			stubNSFW(t, []nsfw.Result{nsfw.Unavailable("model is missing")}, nil)
+			nsfwUploadPreview = func(string) ([]string, func(), error) {
+				return []string{"embedded-1.jpg", "rendition.jpg"}, func() {}, previewErr
+			}
+			hook := captureLog(t)
+			systemHook := captureSystemLog(t)
+
+			assert.Equal(t, nsfw.StatusUnavailable, nsfwUploadStatus("/tmp/upload/camera.dng"))
+			assert.Empty(t, hook.AllEntries())
+			require.Len(t, systemHook.AllEntries(), 1)
+			assert.Contains(t, systemHook.LastEntry().Message, "could not check camera.dng")
+		})
+	}
+	t.Run("PartialUnsafe", func(t *testing.T) {
+		stubNSFW(t, []nsfw.Result{nsfw.NewResult(0.99, nsfw.DefaultThreshold)}, nil)
+		nsfwUploadPreview = func(string) ([]string, func(), error) {
+			return []string{"embedded-1.jpg"}, func() {}, errors.New("preview timeout")
+		}
+		systemHook := captureSystemLog(t)
+		assert.Equal(t, nsfw.StatusUnsafe, nsfwUploadStatus("/tmp/upload/camera.dng"))
+		assert.Empty(t, systemHook.AllEntries(), "an unsafe file is not reported as unchecked")
 	})
 }
 
@@ -269,4 +416,145 @@ func TestUploadNSFWModes(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestUploadUserFilesScreensRawPreviews verifies that a RAW upload is developed with the sidecar uploaded
+// with it and refused when one of the previews indexing may show is unsafe.
+func TestUploadUserFilesScreensRawPreviews(t *testing.T) {
+	app, router, conf := NewApiTest()
+	if !conf.RawEnabled() || conf.DisableExifTool() {
+		t.Skip("RAW conversion and ExifTool must be enabled")
+	}
+
+	options := *conf.Options()
+	t.Cleanup(func() { *conf.Options() = options })
+	conf.Options().StoragePath = t.TempDir()
+	conf.Options().UploadAllow = ""
+	conf.Options().UploadNSFW = false
+	UploadUserFiles(router)
+	authToken := AuthenticateAdmin(app, router)
+
+	// Darktable is replaced by a program that records its arguments and writes a JPEG.
+	argsLog := filepath.Join(t.TempDir(), "args.log")
+	jpegName, err := filepath.Abs(filepath.Join("..", "photoprism", "testdata", "flash.jpg"))
+	require.NoError(t, err)
+	developer := filepath.Join(t.TempDir(), "darktable-cli")
+	script := "#!/bin/sh\necho \"$@\" >> '" + argsLog + "'\nfor a; do case \"$a\" in *.jpg) cp '" + jpegName + "' \"$a\"; exit 0;; esac; done\nexit 1\n"
+	require.NoError(t, os.WriteFile(developer, []byte(script), 0o700)) //nolint:gosec // test script
+	conf.Options().DarktableBin, conf.Options().DisableDarktable = developer, false
+
+	raw, err := os.ReadFile(filepath.Join(conf.SamplesPath(), "canon_eos_6d.dng"))
+	require.NoError(t, err)
+	const xmp = `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description/></rdf:RDF></x:xmpmeta>`
+
+	// send uploads the files in one request and returns the status and the base names of the screened previews.
+	send := func(t *testing.T, token, unsafeName string, files map[string][]byte) (int, []string, string) {
+		t.Helper()
+		var screened []string
+		stubNSFW(t, nil, nil)
+		nsfwUploadPreview = uploadScreeningPreview
+		vision.SetNSFWUploadFunc(func(images vision.Files, _ media.Src) ([]nsfw.Result, error) {
+			results := make([]nsfw.Result, len(images))
+			for i, image := range images {
+				screened = append(screened, filepath.Base(image))
+				results[i] = nsfw.NewResult(0.01, nsfw.DefaultThreshold)
+				if unsafeName != "" && strings.HasPrefix(filepath.Base(image), unsafeName) {
+					results[i] = nsfw.NewResult(0.99, nsfw.DefaultThreshold)
+				}
+			}
+			return results, nil
+		})
+		require.NoError(t, os.WriteFile(argsLog, nil, 0o600))
+		body, contentType, err := buildMultipart(files)
+		require.NoError(t, err)
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/users/"+entity.Admin.UserUID+"/upload/"+token, body)
+		req.Header.Set("Content-Type", contentType)
+		header.SetAuthorization(req, authToken)
+		out := httptest.NewRecorder()
+		start := time.Now()
+		app.ServeHTTP(out, req)
+		t.Logf("raw upload screened in %s", time.Since(start))
+		args, err := os.ReadFile(argsLog) //nolint:gosec // test log in a temporary directory
+		require.NoError(t, err)
+		return out.Code, screened, string(args)
+	}
+	upload := func(t *testing.T, token, unsafeName, xmpName string, applied bool) (int, []string) {
+		t.Helper()
+		code, screened, args := send(t, token, unsafeName, map[string][]byte{"camera.dng": raw, xmpName: []byte(xmp)})
+		if applied {
+			assert.Contains(t, args, xmpName, "the RAW file is developed with the sidecar indexing applies")
+		} else {
+			assert.NotContains(t, args, xmpName, "a sidecar the import does not group with the RAW file is not applied")
+		}
+		return code, screened
+	}
+	uploadBase := filepath.Join(conf.UserStoragePath(entity.Admin.UserUID), "upload")
+
+	t.Run("Admitted", func(t *testing.T) {
+		code, screened := upload(t, "rawpreviews1", "", "camera.xmp", true)
+		assert.Equal(t, http.StatusOK, code)
+		require.Len(t, screened, 3)
+		assert.Contains(t, screened, "rendition.jpg")
+		assert.Contains(t, screened, "rendition-default.jpg")
+		assert.NotEmpty(t, findUploadedFilesForToken(t, uploadBase, "rawpreviews1"))
+	})
+	t.Run("DarktableSidecarName", func(t *testing.T) {
+		code, _ := upload(t, "rawpreviews3", "", "camera.dng.xmp", true)
+		assert.Equal(t, http.StatusOK, code)
+	})
+	t.Run("UnrelatedSidecarName", func(t *testing.T) {
+		code, _ := upload(t, "rawpreviews4", "", "CAMERA.xmp", false)
+		assert.Equal(t, http.StatusOK, code)
+	})
+	// The import can develop a RAW file of these groups without the sidecar, so both renders are classified.
+	shapes := []struct {
+		name        string
+		files       []string
+		withSidecar int
+	}{
+		{"SameExtension", []string{"camera.dng", "camera.DNG", "camera.xmp"}, 2},
+		{"EditedVersion", []string{"IMG_1234.DNG", "IMG_E1234.DNG", "IMG_E1234.xmp"}, 1},
+	}
+	for _, shape := range shapes {
+		payload := make(map[string][]byte, len(shape.files))
+		for _, fileName := range shape.files {
+			if strings.HasSuffix(fileName, ".xmp") {
+				payload[fileName] = []byte(xmp)
+			} else {
+				payload[fileName] = raw
+			}
+		}
+		token := strings.ToLower(shape.name)
+		t.Run(shape.name+"Admitted", func(t *testing.T) {
+			code, screened, args := send(t, "rawgroup1"+token, "", payload)
+			assert.Equal(t, http.StatusOK, code)
+			assert.Equal(t, shape.withSidecar, strings.Count(args, shape.files[2]))
+			assert.Equal(t, 2, strings.Count(strings.Join(screened, " "), "rendition.jpg"))
+			assert.Equal(t, shape.withSidecar, strings.Count(strings.Join(screened, " "), "rendition-default.jpg"))
+		})
+		t.Run(shape.name+"UnsafeDefaultRender", func(t *testing.T) {
+			code, _, _ := send(t, "rawgroup2"+token, "rendition-default", payload)
+			assert.Equal(t, http.StatusForbidden, code)
+			assert.Empty(t, findUploadedFilesForToken(t, uploadBase, "rawgroup2"+token))
+		})
+	}
+	// The import can pair either sidecar of this group with either RAW file, so each is developed with both.
+	t.Run("TwoSidecars", func(t *testing.T) {
+		payload := map[string][]byte{"camera.DNG": raw, "camera.dng": raw, "camera.xmp": []byte(xmp), "camera.dng.xmp": []byte(xmp)}
+		code, screened, args := send(t, "rawsidecars1", "", payload)
+		assert.Equal(t, http.StatusOK, code)
+		assert.Equal(t, 2, strings.Count(args, "camera.xmp "))
+		assert.Equal(t, 2, strings.Count(args, "camera.dng.xmp"))
+		assert.Equal(t, 2, strings.Count(strings.Join(screened, " "), "rendition-2.jpg"))
+		code, _, _ = send(t, "rawsidecars2", "rendition-2", payload)
+		assert.Equal(t, http.StatusForbidden, code)
+		assert.Empty(t, findUploadedFilesForToken(t, uploadBase, "rawsidecars2"))
+	})
+	t.Run("UnsafeEmbeddedPreview", func(t *testing.T) {
+		code, screened := upload(t, "rawpreviews2", "embedded-", "camera.xmp", true)
+		assert.Equal(t, http.StatusForbidden, code)
+		require.NotEmpty(t, screened)
+		assert.Regexp(t, `^embedded-\d\.jpg$`, screened[len(screened)-1])
+		assert.Empty(t, findUploadedFilesForToken(t, uploadBase, "rawpreviews2"))
+	})
 }

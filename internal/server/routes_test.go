@@ -173,6 +173,9 @@ func TestStaticRoutesWebOverlay(t *testing.T) {
 		require.NoError(t, os.WriteFile(filepath.Join(webDir, "join_token"), []byte("blocked"), fs.ModeFile))
 		require.NoError(t, os.WriteFile(filepath.Join(webDir, "tls", "server.pem"), []byte("blocked"), fs.ModeFile))
 		require.NoError(t, os.WriteFile(filepath.Join(webDir, "db", "dump.sql"), []byte("blocked"), fs.ModeFile))
+		require.NoError(t, os.WriteFile(filepath.Join(webDir, "db", "2026-12-01_120000.sql.gz"), []byte("blocked"), fs.ModeFile))
+		require.NoError(t, os.WriteFile(filepath.Join(webDir, "db", "Dump.SQL.GZ"), []byte("blocked"), fs.ModeFile))
+		require.NoError(t, os.WriteFile(filepath.Join(webDir, "docs", "app.js.gz"), []byte("ok"), fs.ModeFile))
 		require.NoError(t, os.WriteFile(filepath.Join(webDir, "docs", "public.toml"), []byte("blocked"), fs.ModeFile))
 		require.NoError(t, os.WriteFile(filepath.Join(webDir, "docs", "client_secret"), []byte("blocked"), fs.ModeFile))
 		require.NoError(t, os.WriteFile(filepath.Join(webDir, "node", "secrets", "token.txt"), []byte("blocked"), fs.ModeFile))
@@ -193,6 +196,9 @@ func TestStaticRoutesWebOverlay(t *testing.T) {
 			"/join_token",
 			"/tls/server.pem",
 			"/db/dump.sql",
+			"/db/2026-12-01_120000.sql.gz",
+			"/db/2026-12-01_120000.sql.gz/",
+			"/db/Dump.SQL.GZ",
 			"/docs/public.toml",
 			"/docs/client_secret",
 			"/node/secrets/token.txt",
@@ -209,6 +215,12 @@ func TestStaticRoutesWebOverlay(t *testing.T) {
 
 		w := httptest.NewRecorder()
 		req := httptest.NewRequest(header.MethodGet, "/docs/public.txt", nil)
+		r.ServeHTTP(w, req)
+		assert.Equal(t, http.StatusOK, w.Code)
+		assert.Equal(t, "ok", w.Body.String())
+
+		w = httptest.NewRecorder()
+		req = httptest.NewRequest(header.MethodGet, "/docs/app.js.gz", nil)
 		r.ServeHTTP(w, req)
 		assert.Equal(t, http.StatusOK, w.Code)
 		assert.Equal(t, "ok", w.Body.String())

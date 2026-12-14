@@ -524,7 +524,7 @@ msgstr "Permettez aux utilisateurs d'archiver les photos et les vidéos pour qu'
 
 #: src/page/settings/general.vue:216
 msgid "Allow users to upload new photos and videos through the web interface."
-msgstr "Permettez aux utilisateurs de charger des photos et des vidéos via l'interface web."
+msgstr "Permettez aux utilisateurs de charger de nouvelles photos et vidéos via l'interface web."
 
 #: src/page/settings/general.vue:495
 msgid "Allow zooming with pinch gestures on mobile devices."
@@ -1639,7 +1639,7 @@ msgstr "Activer le mode débogage pour afficher des journaux supplémentaires et
 
 #: src/page/settings/general.vue:231
 msgid "Enable downloading of original and sidecar files from the web interface."
-msgstr "Activez le téléchargement des fichiers originaux et side-car via l'interface Web."
+msgstr "Activez le téléchargement des fichiers originaux et side-car via l'interface web."
 
 #: src/page/settings/advanced.vue:47
 msgid "Enable new features that may be incomplete or unstable."
@@ -2141,7 +2141,7 @@ msgstr "Masquer les marqueurs de visage"
 
 #: src/page/settings/general.vue:201
 msgid "Hide private content from global views while keeping it accessible in the Private section."
-msgstr "Masquez les contenus privés dans les vues globales tout en les laissant accessibles dans la section « Privé »."
+msgstr "Masquez les contenus privés dans les vues globales tout en les laissant accessibles dans la section « Privée »."
 
 #: src/page/settings/general.vue:480
 msgid "Hide the permanent scrollbar shown by some desktop browsers."

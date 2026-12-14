@@ -1,6 +1,7 @@
 package photoprism
 
 import (
+	"encoding/binary"
 	"errors"
 	"image"
 	iofs "io/fs"
@@ -1577,6 +1578,35 @@ func TestMediaFile_IsImageOther(t *testing.T) {
 	})
 }
 
+func TestMediaFile_bmpHeaderReadable(t *testing.T) {
+	core := []byte{'B', 'M', 0x22, 0, 0, 0, 0, 0, 0, 0, 0x1A, 0, 0, 0, 0x0C, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0x18, 0, 0, 0, 0xFF, 0, 0, 0, 0, 0}
+
+	// newFile writes data to a temporary BMP file.
+	newFile := func(t *testing.T, data []byte) *MediaFile {
+		t.Helper()
+		fileName := filepath.Join(t.TempDir(), "image.bmp")
+		require.NoError(t, os.WriteFile(fileName, data, fs.ModeFile))
+		f, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		return f
+	}
+
+	t.Run("CoreHeader", func(t *testing.T) {
+		assert.True(t, newFile(t, core).bmpHeaderReadable())
+	})
+	t.Run("OtherSignature", func(t *testing.T) {
+		assert.False(t, newFile(t, append([]byte("CI"), core[2:]...)).bmpHeaderReadable())
+	})
+	t.Run("Truncated", func(t *testing.T) {
+		assert.False(t, newFile(t, core[:16]).bmpHeaderReadable())
+	})
+	t.Run("Missing", func(t *testing.T) {
+		f := newFile(t, core)
+		require.NoError(t, os.Remove(f.FileName()))
+		assert.False(t, f.bmpHeaderReadable())
+	})
+}
+
 func TestMediaFile_CheckType(t *testing.T) {
 	c := config.TestConfig()
 	t.Run("JPEG", func(t *testing.T) {
@@ -1707,6 +1737,18 @@ func TestMediaFile_CheckType(t *testing.T) {
 			// A bitmap with a 12-byte core header is not identified and is accepted.
 			core := []byte{'B', 'M', 0x22, 0, 0, 0, 0, 0, 0, 0, 0x1A, 0, 0, 0, 0x0C, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0x18, 0, 0, 0, 0xFF, 0, 0, 0, 0, 0}
 			assert.NoError(t, copyAs(t, "core.bmp", core).CheckType())
+			// Other signatures, which ImageMagick also decodes as bitmaps, are refused.
+			for _, sig := range []string{"bm", "Bm", "BA", "CI"} {
+				other := append([]byte(sig), core[2:]...)
+				assert.Error(t, copyAs(t, "other.bmp", other).CheckType(), sig)
+			}
+		})
+		t.Run("SvgUnderOtherExtensions", func(t *testing.T) {
+			svgData := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>`)
+			assert.NoError(t, copyAs(t, "image.svg", svgData).CheckType())
+			assert.Error(t, copyAs(t, "image.cin", svgData).CheckType())
+			assert.Error(t, copyAs(t, "image.avif", svgData).CheckType())
+			assert.Error(t, copyAs(t, "image.nef", svgData).CheckType())
 		})
 		t.Run("WebP", func(t *testing.T) {
 			assert.Error(t, copyAs(t, "image.webp", pngData).CheckType())
@@ -1749,6 +1791,30 @@ func TestMediaFile_CheckType(t *testing.T) {
 		t.Run("VideoWithJpeg2000", func(t *testing.T) {
 			jp2 := []byte{0, 0, 0, 0x0C, 'j', 'P', ' ', ' ', 0x0D, 0x0A, 0x87, 0x0A, 0, 0, 0, 0x14, 'f', 't', 'y', 'p', 'j', 'p', '2', ' ', 0, 0, 0, 0, 'j', 'p', '2', ' '}
 			assert.Error(t, copyAs(t, "video.mp4", jp2).CheckType())
+		})
+		t.Run("Raw", func(t *testing.T) {
+			assert.NoError(t, sample(t, "canon_eos_6d.dng").CheckType())
+			tiffData, readErr := os.ReadFile("../../pkg/fs/testdata/decode-lzw.tif")
+			require.NoError(t, readErr)
+			textData := []byte("not a raw file\n")
+			// A DNG must have the DNGVersion tag, so text, JPEG and plain TIFF content is refused.
+			err := copyAs(t, "text.dng", textData).CheckType()
+			require.Error(t, err)
+			assert.Equal(t, "has content that does not match its raw format", err.Error())
+			assert.Error(t, copyAs(t, "jpeg.dng", jpegData).CheckType())
+			assert.Error(t, copyAs(t, "tiff.dng", tiffData).CheckType())
+			// Other RAW formats vary by maker, so only text content is refused.
+			assert.Error(t, copyAs(t, "text.nef", textData).CheckType())
+			assert.Error(t, copyAs(t, "text.CR2", textData).CheckType())
+			assert.Error(t, copyAs(t, "json.nef", []byte(`{"a": 1}`)).CheckType())
+			if os.Geteuid() != 0 {
+				// A DNG that cannot be read is not reported as content that does not match.
+				unreadable := copyAs(t, "unreadable.dng", textData)
+				require.NoError(t, os.Chmod(unreadable.FileName(), 0o200))
+				assert.Equal(t, "could not be read", unreadable.CheckType().Error())
+			}
+			assert.NoError(t, copyAs(t, "tiff.cr2", tiffData).CheckType())
+			assert.NoError(t, copyAs(t, "jpeg.raw", jpegData).CheckType())
 		})
 		t.Run("OtherFormats", func(t *testing.T) {
 			assert.NoError(t, sample(t, "fox.profile0.8bpc.yuv420.avif").CheckType())
@@ -2413,6 +2479,40 @@ func TestMediaFile_Height(t *testing.T) {
 	})
 }
 
+func TestSidecarSearchable(t *testing.T) {
+	dir := t.TempDir()
+	originals, imports := filepath.Join(dir, "originals"), filepath.Join(dir, "import")
+	t.Run("Success", func(t *testing.T) {
+		assert.True(t, sidecarSearchable(filepath.Join(dir, "storage/sidecar"), originals, imports))
+		assert.True(t, sidecarSearchable(filepath.Join(originals, ".photoprism"), originals, imports))
+		assert.True(t, sidecarSearchable(filepath.Join(dir, "storage/sidecar"), originals, ""))
+	})
+	t.Run("Refused", func(t *testing.T) {
+		assert.False(t, sidecarSearchable(".", originals, imports))
+		assert.False(t, sidecarSearchable("sidecar", originals, imports))
+		assert.False(t, sidecarSearchable(originals, originals, imports))
+		assert.False(t, sidecarSearchable(dir, originals, imports))
+		assert.False(t, sidecarSearchable(imports+"/", originals, imports))
+	})
+}
+
+func TestEvalPath(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "target")
+	link := filepath.Join(dir, "link")
+	require.NoError(t, os.Mkdir(target, fs.ModeDir))
+	require.NoError(t, os.Symlink(target, link))
+	resolved, err := filepath.EvalSymlinks(target)
+	require.NoError(t, err)
+
+	t.Run("Link", func(t *testing.T) {
+		assert.Equal(t, resolved, evalPath(link))
+	})
+	t.Run("Missing", func(t *testing.T) {
+		assert.Equal(t, filepath.Join(dir, "missing"), evalPath(dir+"/missing/../missing/"))
+	})
+}
+
 func TestMediaFile_Megapixels(t *testing.T) {
 	conf := config.TestConfig()
 
@@ -2680,6 +2780,45 @@ func TestMediaFile_ExceedsResolution(t *testing.T) {
 			assert.NoError(t, err)
 			assert.Equal(t, 0, actual)
 		}
+	})
+	t.Run("Rle8Bmp", func(t *testing.T) {
+		le := binary.LittleEndian
+		data := []byte{'B', 'M'}
+		data = le.AppendUint32(data, 56)
+		data = le.AppendUint32(data, 0)
+		data = le.AppendUint32(data, 54)
+		data = le.AppendUint32(data, 40)
+		data = le.AppendUint32(data, 13000)
+		data = le.AppendUint32(data, 13000)
+		data = le.AppendUint16(data, 1)
+		data = le.AppendUint16(data, 8)
+		data = le.AppendUint32(data, 1)
+		data = append(data, make([]byte, 20)...)
+		data = append(data, 0, 1)
+
+		fileName := filepath.Join(t.TempDir(), "rle8.bmp")
+		require.NoError(t, os.WriteFile(fileName, data, fs.ModeFile))
+
+		f, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+
+		actual, err := f.ExceedsResolution(150)
+		assert.Error(t, err)
+		assert.Equal(t, 169, actual)
+		assert.Equal(t, 13000, f.Width())
+		assert.Equal(t, 13000, f.Height())
+
+		// A header size the MIME detector does not identify.
+		binary.LittleEndian.PutUint32(data[14:18], 100)
+		require.NoError(t, os.WriteFile(fileName, data, fs.ModeFile))
+
+		f, err = NewMediaFile(fileName)
+		require.NoError(t, err)
+		require.NoError(t, f.CheckType())
+
+		actual, err = f.ExceedsResolution(150)
+		assert.Error(t, err)
+		assert.Equal(t, 169, actual)
 	})
 }
 
@@ -3231,6 +3370,10 @@ func TestMediaFile_RemoveSidecarFiles(t *testing.T) {
 		}
 
 		sidecarName := filepath.Join(c.SidecarPath(), "2020/12/foobar.jpg.json")
+
+		if mkdirErr := fs.MkdirAll(filepath.Dir(sidecarName)); mkdirErr != nil {
+			t.Fatal(mkdirErr)
+		}
 
 		if writeErr := os.WriteFile(sidecarName, []byte("{}"), 0o600); writeErr != nil {
 			t.Fatal(writeErr)

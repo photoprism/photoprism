@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gin-gonic/gin/binding"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity/search"
@@ -39,7 +38,7 @@ func SearchLenses(router *gin.RouterGroup) {
 
 		var frm form.SearchLenses
 
-		err := c.MustBindWith(&frm, binding.Form)
+		err := c.MustBindWith(&frm, QueryForm)
 
 		if err != nil {
 			AbortBadRequest(c, err)

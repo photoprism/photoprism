@@ -1,12 +1,19 @@
 package api
 
 import (
+	"fmt"
+	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
+	"time"
+
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/internal/service/hub/places"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -139,6 +146,42 @@ func TestGetPlacesReverse(t *testing.T) {
 		assert.Equal(t, http.StatusBadRequest, r.Code)
 
 	})
+	t.Run("RateLimited", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		var requests atomic.Int32
+
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			requests.Add(1)
+			_, _ = w.Write([]byte(`{"id":"s2:47a85a63f"}`))
+		}))
+		t.Cleanup(server.Close)
+
+		reverse, retries, prevLimit := places.ReverseServiceUrls, places.Retries, limiter.Places
+		places.ReverseServiceUrls, places.Retries = []string{server.URL + "/v1/reverse"}, 1
+		limiter.Places = limiter.NewLimit(rate.Every(24*time.Hour), 3)
+		t.Cleanup(func() { places.ReverseServiceUrls, places.Retries, limiter.Places = reverse, retries, prevLimit })
+
+		GetPlacesReverse(router)
+
+		// Random coordinates, since the location cache outlives the test.
+		lat, lng := 10+rand.Float64()*40, 10+rand.Float64()*40
+		uri := func(lat, lng float64) string {
+			return fmt.Sprintf("/api/v1/places/reverse?lat=%f&lng=%f&locale=de", lat, lng)
+		}
+
+		// Cached results are charged as well.
+		for i := 0; i < 3; i++ {
+			r := PerformRequest(app, http.MethodGet, uri(lat, lng))
+			assert.Equal(t, http.StatusOK, r.Code, i)
+		}
+
+		r := PerformRequest(app, http.MethodGet, uri(lat, lng))
+		assert.Equal(t, http.StatusTooManyRequests, r.Code)
+
+		r = PerformRequest(app, http.MethodGet, uri(lat+0.01, lng+0.01))
+		assert.Equal(t, http.StatusTooManyRequests, r.Code)
+		assert.Equal(t, int32(1), requests.Load())
+	})
 }
 
 func TestGetPlacesSearch(t *testing.T) {
@@ -209,6 +252,39 @@ func TestGetPlacesSearch(t *testing.T) {
 		for _, msg := range browser {
 			assert.NotContains(t, msg, "Neuschwanstein")
 		}
+	})
+	t.Run("RateLimited", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		var requests atomic.Int32
+
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			requests.Add(1)
+			_, _ = w.Write([]byte("[]"))
+		}))
+		t.Cleanup(server.Close)
+
+		search, retries, prevLimit := places.SearchServiceUrls, places.Retries, limiter.Places
+		places.SearchServiceUrls, places.Retries = []string{server.URL + "/v1/search"}, 1
+		limiter.Places = limiter.NewLimit(rate.Every(24*time.Hour), 3)
+		t.Cleanup(func() { places.SearchServiceUrls, places.Retries, limiter.Places = search, retries, prevLimit })
+
+		GetPlacesSearch(router)
+
+		// Cached results are charged as well.
+		q := rnd.UUID()
+
+		for i := 0; i < 3; i++ {
+			r := PerformRequest(app, http.MethodGet, "/api/v1/places/search?q="+q)
+			assert.Equal(t, http.StatusOK, r.Code, i)
+		}
+
+		r := PerformRequest(app, http.MethodGet, "/api/v1/places/search?q="+q)
+		assert.Equal(t, http.StatusTooManyRequests, r.Code)
+		assert.Equal(t, int32(1), requests.Load())
+
+		r = PerformRequest(app, http.MethodGet, "/api/v1/places/search?q="+rnd.UUID())
+		assert.Equal(t, http.StatusTooManyRequests, r.Code)
+		assert.Equal(t, int32(1), requests.Load())
 	})
 	t.Run("EmptyQuery", func(t *testing.T) {
 		app, router, _ := NewApiTest()

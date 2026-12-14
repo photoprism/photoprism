@@ -9,7 +9,7 @@ The following 3rd-party software packages may be used by or distributed with
 PhotoPrism. Any information relevant to third-party vendors listed below are
 collected using common, reasonable means.
 
-Date generated: 2026-12-10
+Date generated: 2026-12-12
 
 ================================================================================
 
@@ -2433,8 +2433,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 --------------------------------------------------------------------------------
 
 Package: github.com/golang/geo
-Version: v0.0.0-20261209081950-c75c431eaa28
-License: Apache-2.0 (https://github.com/golang/geo/blob/c75c431eaa28/LICENSE)
+Version: v0.0.0-20261211231113-b8a198b3c317
+License: Apache-2.0 (https://github.com/golang/geo/blob/b8a198b3c317/LICENSE)
 
 
                                  Apache License
@@ -5055,8 +5055,8 @@ SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/mattn/go-sqlite3
-Version: v1.14.53
-License: MIT (https://github.com/mattn/go-sqlite3/blob/v1.14.53/LICENSE)
+Version: v1.14.54
+License: MIT (https://github.com/mattn/go-sqlite3/blob/v1.14.54/LICENSE)
 
 The MIT License (MIT)
 

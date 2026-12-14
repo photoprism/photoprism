@@ -173,6 +173,7 @@ func (ind *Index) Run(o IndexOptions) (found fs.Done, updated int, runErr error)
 
 	defer mutex.IndexWorker.Stop()
 	defer flushUnportable("index")
+	defer flushSkipped()
 
 	jobs := make(chan IndexJob)
 
@@ -255,7 +256,7 @@ func (ind *Index) Run(o IndexOptions) (found fs.Done, updated int, runErr error)
 					log.Infof("index: %s", limitErr)
 				default:
 					// Main file is too large, skip all.
-					log.Warnf("index: %s", limitErr)
+					warnSkipped(f.FileName(), fmt.Errorf("index: %w", limitErr))
 					skip = true
 				}
 			}
@@ -431,7 +432,7 @@ func (ind *Index) Run(o IndexOptions) (found fs.Done, updated int, runErr error)
 			// Skip files if the filename extension does not match their mime type,
 			// see https://github.com/photoprism/photoprism/issues/3518 for details.
 			if typeErr := mf.CheckType(); typeErr != nil {
-				log.Warnf("index: skipped %s because it %s", clean.Log(mf.RootRelName()), typeErr)
+				warnSkipped(fileName, fmt.Errorf("index: skipped %s because it %w", clean.Log(mf.RootRelName()), typeErr))
 				return nil
 			}
 

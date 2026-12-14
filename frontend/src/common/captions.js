@@ -409,7 +409,7 @@ class PhotoSwipeDynamicCaption {
       }
       slide.dynamicCaption.element = document.createElement("div");
       slide.dynamicCaption.element.className = "pswp__dynamic-caption pswp__hide-on-close";
-      slide.dynamicCaption.element.innerHTML = captionHTML; // security-reviewed: captionHTML is sanitized or HTML-encoded.
+      slide.dynamicCaption.element.innerHTML = captionHTML; // security-reviewed: captionHTML is sanitized.
       slide.holderElement?.appendChild(slide.dynamicCaption.element);
       this.pswp.dispatch("dynamicCaptionUpdateHTML", {
         captionElement: slide.dynamicCaption.element,
@@ -422,7 +422,7 @@ class PhotoSwipeDynamicCaption {
       return;
     }
 
-    slide.dynamicCaption.element.innerHTML = captionHTML; // security-reviewed: captionHTML is sanitized or HTML-encoded.
+    slide.dynamicCaption.element.innerHTML = captionHTML; // security-reviewed: captionHTML is sanitized.
     this.pswp.dispatch("dynamicCaptionUpdateHTML", {
       captionElement: slide.dynamicCaption.element,
       slide,
@@ -451,7 +451,7 @@ class PhotoSwipeDynamicCaption {
     }
 
     if (typeof this.options.captionContent === "function") {
-      return this.options.captionContent.call(this, slide);
+      return $util.sanitizeHtml(this.options.captionContent.call(this, slide));
     }
 
     const currSlideElement = slide.data?.element;
@@ -465,7 +465,7 @@ class PhotoSwipeDynamicCaption {
         const img = currSlideElement.querySelector("img");
         if (img) {
           // get caption from alt attribute
-          captionHTML = $util.encodeHTML(img.getAttribute("alt") || "");
+          captionHTML = $util.sanitizeHtml($util.encodeHTML(img.getAttribute("alt") || ""));
         }
       }
     }

@@ -1,7 +1,6 @@
 package api
 
 import (
-	"fmt"
 	"net/http/httptest"
 	"os"
 	"path"
@@ -37,6 +36,16 @@ func TestAddVideoCacheHeader(t *testing.T) {
 		h := r.Header()
 		s := h[header.CacheControl][0]
 		assert.Equal(t, "private, max-age=21600, immutable", s)
+	})
+	t.Run("PreviewSessionRequired", func(t *testing.T) {
+		prev := entity.PreviewSessionRequired
+		t.Cleanup(func() { entity.PreviewSessionRequired = prev })
+		entity.PreviewSessionRequired = true
+
+		r := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(r)
+		AddVideoCacheHeader(c, true)
+		assert.Equal(t, "private, max-age=21600, immutable", r.Header().Get(header.CacheControl))
 	})
 }
 
@@ -80,18 +89,49 @@ func TestCachedCoverHasThumb(t *testing.T) {
 }
 
 func TestRemoveFromFolderCache(t *testing.T) {
-	cache := get.FolderCache()
-	cache.Flush()
+	t.Run("Search", func(t *testing.T) {
+		app, router, conf := NewApiTest()
+		require.NoError(t, conf.CreateDirectories())
+		SearchFoldersOriginals(router)
+		cache := get.FolderCache()
+		cache.Flush()
+		t.Cleanup(cache.Flush)
 
-	root := "originals"
-	key := fmt.Sprintf("folder:%s:%t:%t", root, true, false)
+		// The recursive folder list the Index page requests, with and without private content.
+		for _, target := range []string{"/api/v1/folders/originals?recursive=true&public=false", "/api/v1/folders/originals/?recursive=true", "/api/v1/folders/originals?recursive=true&public=true"} {
+			r := PerformRequest(app, "GET", target)
+			require.Equal(t, 200, r.Code)
+		}
+		require.Equal(t, 2, cache.ItemCount())
 
-	cache.SetDefault(key, FoldersResponse{Root: root})
+		// A folder list of a subfolder is kept.
+		cache.SetDefault(folderCacheKey(entity.RootOriginals, "2021", true, false, false), FoldersResponse{Root: entity.RootOriginals})
 
-	RemoveFromFolderCache(root)
+		RemoveFromFolderCache(entity.RootOriginals)
 
-	_, ok := cache.Get(key)
-	assert.False(t, ok)
+		assert.Equal(t, 1, cache.ItemCount())
+		_, kept := cache.Get(folderCacheKey(entity.RootOriginals, "2021", true, false, false))
+		assert.True(t, kept)
+	})
+	t.Run("OtherRoot", func(t *testing.T) {
+		cache := get.FolderCache()
+		cache.Flush()
+		t.Cleanup(cache.Flush)
+		key := folderCacheKey(entity.RootImport, "", true, false, false)
+		cache.SetDefault(key, FoldersResponse{Root: entity.RootImport})
+		RemoveFromFolderCache(entity.RootOriginals)
+		_, kept := cache.Get(key)
+		assert.True(t, kept)
+	})
+}
+
+func TestFolderCacheKey(t *testing.T) {
+	t.Run("Root", func(t *testing.T) {
+		assert.Equal(t, "folder:/:true:false:false", folderCacheKey(entity.RootOriginals, "", true, false, false))
+	})
+	t.Run("Subfolder", func(t *testing.T) {
+		assert.Equal(t, "folder:import/2021/05:false:true:true", folderCacheKey(entity.RootImport, "2021/05", false, true, true))
+	})
 }
 
 func TestRemoveFromAlbumCoverCache(t *testing.T) {

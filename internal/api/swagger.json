@@ -9064,12 +9064,10 @@
                 "operationId": "SearchGeo",
                 "parameters": [
                     {
-                        "description": "maximum number of files",
+                        "description": "maximum number of files, 0 returns up to 1000000",
                         "in": "query",
-                        "maximum": 100000,
-                        "minimum": 1,
+                        "minimum": 0,
                         "name": "count",
-                        "required": true,
                         "type": "integer"
                     },
                     {
@@ -9100,7 +9098,6 @@
                         ],
                         "in": "query",
                         "name": "quality",
-                        "required": true,
                         "type": "integer"
                     },
                     {
@@ -9173,8 +9170,8 @@
                             "$ref": "#/definitions/i18n.Response"
                         }
                     },
-                    "404": {
-                        "description": "Not Found",
+                    "429": {
+                        "description": "Too Many Requests",
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }
@@ -11104,12 +11101,6 @@
                             "$ref": "#/definitions/i18n.Response"
                         }
                     },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/i18n.Response"
-                        }
-                    },
                     "429": {
                         "description": "Too Many Requests",
                         "schema": {
@@ -11251,12 +11242,6 @@
                     },
                     "403": {
                         "description": "Forbidden",
-                        "schema": {
-                            "$ref": "#/definitions/i18n.Response"
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }
@@ -12300,6 +12285,12 @@
                             "$ref": "#/definitions/i18n.Response"
                         }
                     },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -12358,6 +12349,12 @@
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }
@@ -13841,13 +13838,15 @@
                         "type": "string"
                     },
                     {
-                        "description": "thumbnail size; sizes above the server limit are reduced; cover is a WebP image cropped to 3:1, and its placeholders are a 3:1 SVG",
+                        "description": "thumbnail size; sizes above the server limit are reduced; with a crop area, only tile_50, tile_100, tile_160, tile_224, tile_320 and tile_500 are valid (tile_160 and tile_320 only there), and a crop is rendered only if a stored thumbnail names it; cover is a WebP image cropped to 3:1, and its placeholders are a 3:1 SVG",
                         "enum": [
                             "tile_50",
                             "tile_100",
+                            "tile_160",
                             "left_224",
                             "right_224",
                             "tile_224",
+                            "tile_320",
                             "tile_500",
                             "fit_720",
                             "tile_1080",
@@ -14013,7 +14012,7 @@
                 "consumes": [
                     "multipart/form-data"
                 ],
-                "description": "Accepts a single PNG or JPEG file (max 20 MB) in a multipart form field named \"files\" and sets it as the user's avatar.",
+                "description": "Accepts a single PNG or JPEG file (max 20 MB and 64 megapixels, or the lower resolution limit) in a multipart form field named \"files\" and sets it as the user's avatar.",
                 "operationId": "UploadUserAvatar",
                 "parameters": [
                     {
@@ -14593,6 +14592,7 @@
                     {
                         "description": "result offset",
                         "in": "query",
+                        "maximum": 100000,
                         "minimum": 0,
                         "name": "offset",
                         "type": "integer"
@@ -14623,6 +14623,12 @@
                             "type": "array"
                         }
                     },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
@@ -14631,6 +14637,12 @@
                     },
                     "403": {
                         "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }

@@ -1,13 +1,10 @@
 package api
 
 import (
-	"fmt"
 	"net/http"
-	"path/filepath"
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gin-gonic/gin/binding"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
@@ -75,7 +72,7 @@ func SearchFolders(router *gin.RouterGroup, urlPath, rootName, rootPath string) 
 		var frm form.SearchFolders
 
 		start := time.Now()
-		err := c.MustBindWith(&frm, binding.Form)
+		err := c.MustBindWith(&frm, QueryForm)
 
 		if err != nil {
 			AbortBadRequest(c, err)
@@ -97,7 +94,7 @@ func SearchFolders(router *gin.RouterGroup, urlPath, rootName, rootPath string) 
 		resp := FoldersResponse{Root: rootName, Recursive: recursive, Cached: !uncached}
 		path := clean.UserPath(c.Param("path"))
 
-		cacheKey := fmt.Sprintf("folder:%s:%t:%t:%t", filepath.Join(rootName, path), recursive, listFiles, frm.Public)
+		cacheKey := folderCacheKey(rootName, path, recursive, listFiles, frm.Public)
 
 		if !uncached {
 			if cacheData, ok := cache.Get(cacheKey); ok {
@@ -105,6 +102,7 @@ func SearchFolders(router *gin.RouterGroup, urlPath, rootName, rootPath string) 
 
 				log.Tracef("api: cache hit for %s [%s]", clean.Log(cacheKey), time.Since(start))
 
+				addFoldersHeaders(c, s, frm, cached)
 				c.JSON(http.StatusOK, cached)
 				return
 			}
@@ -131,15 +129,19 @@ func SearchFolders(router *gin.RouterGroup, urlPath, rootName, rootPath string) 
 			log.Debugf("cached %s [%s]", clean.Log(cacheKey), time.Since(start))
 		}
 
-		AddFileCountHeaders(c, len(resp.Files), len(resp.Folders))
-		AddCountHeader(c, len(resp.Files)+len(resp.Folders))
-		AddLimitHeader(c, frm.Count)
-		AddOffsetHeader(c, frm.Offset)
-		AddTokenHeaders(c, s)
-
+		addFoldersHeaders(c, s, frm, resp)
 		c.JSON(http.StatusOK, resp)
 	}
 
 	router.GET("/folders/"+urlPath, handler)
 	router.GET("/folders/"+urlPath+"/*path", handler)
+}
+
+// addFoldersHeaders adds the count, pagination and token headers of a folder search response, cached or not.
+func addFoldersHeaders(c *gin.Context, s *entity.Session, frm form.SearchFolders, resp FoldersResponse) {
+	AddFileCountHeaders(c, len(resp.Files), len(resp.Folders))
+	AddCountHeader(c, len(resp.Files)+len(resp.Folders))
+	AddLimitHeader(c, frm.Count)
+	AddOffsetHeader(c, frm.Offset)
+	AddTokenHeaders(c, s)
 }

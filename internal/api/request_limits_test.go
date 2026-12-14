@@ -1,9 +1,16 @@
 package api
 
 import (
+	"bytes"
 	"errors"
+	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -105,5 +112,125 @@ func TestDiscardRequestBody(t *testing.T) {
 		assert.NotPanics(t, func() { discardRequestBody(nil) })
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		assert.NotPanics(t, func() { discardRequestBody(c) })
+	})
+}
+
+func TestMultipartForm(t *testing.T) {
+	newContext := func(t *testing.T, build func(mw *multipart.Writer)) *gin.Context {
+		t.Helper()
+		var body bytes.Buffer
+		mw := multipart.NewWriter(&body)
+		build(mw)
+		require.NoError(t, mw.Close())
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPost, "/", &body)
+		c.Request.Header.Set("Content-Type", mw.FormDataContentType())
+		return c
+	}
+	addFile := func(t *testing.T, mw *multipart.Writer, name string, data []byte) {
+		t.Helper()
+		fw, err := mw.CreateFormFile("files", name)
+		require.NoError(t, err)
+		_, err = fw.Write(data)
+		require.NoError(t, err)
+	}
+
+	t.Run("Success", func(t *testing.T) {
+		small := bytes.Repeat([]byte{'s'}, 1024)
+		large := bytes.Repeat([]byte{'l'}, int(MaxMultipartMemoryBytes)+1)
+		c := newContext(t, func(mw *multipart.Writer) {
+			addFile(t, mw, "small.jpg", small)
+			addFile(t, mw, "large.jpg", large)
+		})
+		f, err := multipartForm(c)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = f.RemoveAll() })
+		require.Len(t, f.File["files"], 2)
+		for i, want := range [][]byte{small, large} {
+			r, err := f.File["files"][i].Open()
+			require.NoError(t, err)
+			got, err := io.ReadAll(r)
+			require.NoError(t, err)
+			assert.NoError(t, r.Close())
+			assert.Equal(t, want, got)
+		}
+	})
+	t.Run("LargeFileNotBuffered", func(t *testing.T) {
+		data := bytes.Repeat([]byte{'x'}, 24<<20)
+		c := newContext(t, func(mw *multipart.Writer) { addFile(t, mw, "large.jpg", data) })
+
+		var before, after runtime.MemStats
+		runtime.GC()
+		runtime.ReadMemStats(&before)
+		f, err := multipartForm(c)
+		runtime.ReadMemStats(&after)
+
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = f.RemoveAll() })
+		r, err := f.File["files"][0].Open()
+		require.NoError(t, err)
+		_, onDisk := r.(*os.File)
+		assert.NoError(t, r.Close())
+		assert.True(t, onDisk)
+		assert.Less(t, after.TotalAlloc-before.TotalAlloc, uint64(8*MaxMultipartMemoryBytes))
+	})
+	t.Run("ValuesAboveBound", func(t *testing.T) {
+		c := newContext(t, func(mw *multipart.Writer) {
+			require.NoError(t, mw.WriteField("note", strings.Repeat("v", int(MaxMultipartMemoryBytes)+11<<20)))
+		})
+		_, err := multipartForm(c)
+		assert.True(t, IsRequestBodyTooLarge(err), "%v", err)
+	})
+	t.Run("InvalidQuery", func(t *testing.T) {
+		tempDir := t.TempDir()
+		t.Setenv("TMPDIR", tempDir)
+		c := newContext(t, func(mw *multipart.Writer) {
+			addFile(t, mw, "large.jpg", bytes.Repeat([]byte{'x'}, int(MaxMultipartMemoryBytes)+1))
+		})
+		c.Request.URL.RawQuery = "x=%zz"
+		f, err := multipartForm(c)
+		assert.ErrorAs(t, err, new(url.EscapeError))
+		assert.Nil(t, f)
+		assert.Nil(t, c.Request.MultipartForm)
+		matches, _ := filepath.Glob(filepath.Join(tempDir, "multipart-*"))
+		assert.Empty(t, matches)
+	})
+	t.Run("NotMultipart", func(t *testing.T) {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPost, "/", strings.NewReader("{}"))
+		_, err := multipartForm(c)
+		assert.ErrorIs(t, err, http.ErrNotMultipart)
+	})
+	t.Run("NoRequest", func(t *testing.T) {
+		_, err := multipartForm(nil)
+		assert.ErrorIs(t, err, http.ErrNotMultipart)
+	})
+}
+
+func TestRemoveMultipartForm(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		tempDir := t.TempDir()
+		t.Setenv("TMPDIR", tempDir)
+		var body bytes.Buffer
+		mw := multipart.NewWriter(&body)
+		fw, err := mw.CreateFormFile("files", "large.jpg")
+		require.NoError(t, err)
+		_, err = fw.Write(bytes.Repeat([]byte{'x'}, int(MaxMultipartMemoryBytes)+1))
+		require.NoError(t, err)
+		require.NoError(t, mw.Close())
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPost, "/", &body)
+		c.Request.Header.Set("Content-Type", mw.FormDataContentType())
+		f, err := multipartForm(c)
+		require.NoError(t, err)
+		matches, _ := filepath.Glob(filepath.Join(tempDir, "multipart-*"))
+		require.Len(t, matches, 1)
+		RemoveMultipartForm(f)
+		matches, _ = filepath.Glob(filepath.Join(tempDir, "multipart-*"))
+		assert.Empty(t, matches)
+		RemoveMultipartForm(f)
+	})
+	t.Run("Nil", func(t *testing.T) {
+		assert.NotPanics(t, func() { RemoveMultipartForm(nil) })
 	})
 }

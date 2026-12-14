@@ -323,8 +323,8 @@ func TestClusterUpdateNode_GroupRules(t *testing.T) {
 }
 
 // TestClusterUpdateNode_RedirectURIs_Invalid rejects malformed entries with
-// 400. Validation policy mirrors validateSiteURL: HTTPS always, HTTP only
-// on loopback / cluster-internal hosts, no fragment.
+// 400. Validation shares validateSiteURL's policy (HTTPS always, HTTP only on loopback / cluster-internal
+// hosts, no user info or fragment) but allows a query.
 func TestClusterUpdateNode_RedirectURIs_Invalid(t *testing.T) {
 	app, router, conf := NewApiTest()
 	enablePortalAPIs(t, conf)
@@ -345,6 +345,8 @@ func TestClusterUpdateNode_RedirectURIs_Invalid(t *testing.T) {
 		{"FtpScheme", `{"RedirectURIs":["ftp://example.com/cb"]}`},
 		{"HttpNonLoopback", `{"RedirectURIs":["http://photos.example.com/cb"]}`},
 		{"WithFragment", `{"RedirectURIs":["https://example.com/cb#frag"]}`},
+		{"WithEmptyFragment", `{"RedirectURIs":["https://example.com/cb#"]}`},
+		{"WithUserInfo", `{"RedirectURIs":["https://user:secret@example.com/cb"]}`},
 		{"NoHost", `{"RedirectURIs":["https://"]}`},
 	}
 	for _, tc := range cases {
@@ -407,6 +409,11 @@ func TestValidateRedirectURI(t *testing.T) {
 		{"http://photoprism.svc/cb", true},
 		{"http://example.com/cb", false},
 		{"https://example.com/cb#frag", false},
+		{"https://example.com/cb#", false},
+		{"https://example.com/cb?tenant=a&x=1", true},
+		{"https://app.example.com/i/pro-1/api/v1/oidc/redirect", true},
+		{"https://user:secret@example.com/cb", false},
+		{"https://user@example.com/cb", false},
 		{"ftp://example.com/cb", false},
 		{"/relative", false},
 		{"", false},

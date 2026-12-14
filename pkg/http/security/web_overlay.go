@@ -40,6 +40,12 @@ var overlayBlockedFileExt = map[string]struct{}{
 	".toml": {},
 }
 
+// overlayBlockedFileSuffixes lists sensitive multi-part file extensions that must
+// never be served by the web overlay.
+var overlayBlockedFileSuffixes = []string{
+	".sql.gz",
+}
+
 // overlayBlockedPathPrefixes lists sensitive slash paths rooted under the
 // overlay tree that must always be denied (path-prefix match).
 var overlayBlockedPathPrefixes = []string{
@@ -139,6 +145,13 @@ func OverlayPathBlocked(webPath string) bool {
 	// Block file extensions commonly used for private keys or backups.
 	if _, blocked := overlayBlockedFileExt[path.Ext(lowerBase)]; blocked {
 		return true
+	}
+
+	// Block multi-part extensions such as ".sql.gz", which path.Ext reports as ".gz".
+	for _, suffix := range overlayBlockedFileSuffixes {
+		if strings.HasSuffix(lowerBase, suffix) {
+			return true
+		}
 	}
 
 	// Additionally check for sensitive path prefixes that should not be served.

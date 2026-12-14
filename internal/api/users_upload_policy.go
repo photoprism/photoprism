@@ -3,7 +3,10 @@ package api
 import (
 	"errors"
 	iofs "io/fs"
+	"maps"
 	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -84,4 +87,30 @@ func pruneUploadSidecars(dir string) error {
 
 		return root.Remove(name)
 	})
+}
+
+// removeCaseDuplicates removes the staged files whose names equal the name of another file in the same folder,
+// ignoring case, keeping the one that sorts first, and returns their paths relative to dir.
+func removeCaseDuplicates(dir string) (removed []string) {
+	_ = filepath.WalkDir(dir, func(fileName string, d iofs.DirEntry, err error) error {
+		if err != nil || !d.IsDir() {
+			return nil
+		}
+
+		dups, _ := fs.CaseDuplicates(fileName)
+
+		for _, name := range slices.Sorted(maps.Keys(dups)) {
+			dupName := filepath.Join(fileName, name)
+
+			if removeErr := os.Remove(dupName); removeErr != nil {
+				log.Warnf("upload: %s", clean.Error(removeErr))
+			} else {
+				removed = append(removed, fs.RelName(dupName, dir))
+			}
+		}
+
+		return nil
+	})
+
+	return removed
 }

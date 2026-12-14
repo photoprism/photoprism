@@ -343,3 +343,32 @@ func TestConfig_Propagate_MaxImagePixels(t *testing.T) {
 		assert.Equal(t, 0, fs.MaxImagePixels)
 	})
 }
+
+func TestDecodeLimitBytes(t *testing.T) {
+	t.Run("Detected", func(t *testing.T) {
+		assert.Equal(t, int64(2*GigaByte), DecodeLimitBytes(4*GigaByte))
+	})
+	t.Run("ProgressiveAtTheDefaultLimit", func(t *testing.T) {
+		// A progressive 4:4:4 JPEG at the default resolution limit needs about 2.25 GB.
+		assert.Greater(t, DecodeLimitBytes(8*GigaByte), int64(2250000000))
+		assert.Greater(t, fs.DefaultDecodeBytes, int64(2250000000))
+	})
+	t.Run("Unknown", func(t *testing.T) {
+		assert.Equal(t, fs.DefaultDecodeBytes, DecodeLimitBytes(0))
+	})
+	t.Run("NoOverflow", func(t *testing.T) {
+		assert.Equal(t, int64(math.MaxInt64), DecodeLimitBytes(math.MaxUint64))
+		assert.Equal(t, int64(50), DecodeLimitBytes(101))
+	})
+}
+
+func TestConfig_Propagate_MaxDecodeBytes(t *testing.T) {
+	maxBytes, maxPixels := fs.MaxDecodeBytes, fs.MaxImagePixels
+	t.Cleanup(func() { fs.MaxDecodeBytes, fs.MaxImagePixels = maxBytes, maxPixels })
+	c := NewConfig(CliTestContext())
+	fs.MaxDecodeBytes = 1
+	// The memory budget follows the detected memory, also with the resolution limit disabled.
+	c.options.ResolutionLimit = -1
+	c.Propagate()
+	assert.Equal(t, DecodeLimitBytes(TotalMem), fs.MaxDecodeBytes)
+}

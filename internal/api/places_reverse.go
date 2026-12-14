@@ -8,6 +8,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/internal/service/hub/places"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/txt"
@@ -27,6 +28,7 @@ import (
 //	@Success	200		{object}	places.Location
 //	@Failure	400		{object}	gin.H	"Missing latitude or longitude"
 //	@Failure	401		{object}	i18n.Response
+//	@Failure	429		{object}	i18n.Response
 //	@Failure	500		{object}	i18n.Response
 //	@Router		/api/v1/places/reverse [get]
 func GetPlacesReverse(router *gin.RouterGroup) {
@@ -65,6 +67,13 @@ func GetPlacesReverse(router *gin.RouterGroup) {
 		}
 
 		locale := clean.WebLocale(c.Query("locale"), conf.PlacesLocale())
+
+		// Refuse the lookup if the client network is over the places rate limit.
+		if clientIp := ClientIP(c); !limiter.Places.Allow(clientIp) {
+			event.RateLimitExceeded(clientIp, "places reverse")
+			limiter.AbortJSON(c)
+			return
+		}
 
 		// Perform service request.
 		result, err := places.LatLng(txt.Float64(lat), txt.Float64(lng), locale)

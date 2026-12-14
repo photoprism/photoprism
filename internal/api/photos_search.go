@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gin-gonic/gin/binding"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
@@ -26,7 +25,7 @@ func searchPhotosForm(c *gin.Context) (frm form.SearchPhotos, s *entity.Session,
 	}
 
 	// Abort if request params are invalid.
-	if err = c.MustBindWith(&frm, binding.Form); err != nil {
+	if err = c.MustBindWith(&frm, QueryForm); err != nil {
 		event.AuditWarn([]string{ClientIP(c), "session %s", string(acl.ResourcePhotos), "form invalid", status.Error(err)}, s.RefID)
 		AbortBadRequest(c, err)
 		return frm, s, err
@@ -47,22 +46,22 @@ func searchPhotosForm(c *gin.Context) (frm form.SearchPhotos, s *entity.Session,
 //	@Id				SearchPhotos
 //	@Tags			Photos
 //	@Produce		json
-//	@Success		200					{object}	search.PhotoResults
-//	@Header			200					{number}	X-Count		"The actual number of files returned"
-//	@Header			200					{number}	X-Limit		"The limit of the number of files to be returned"
-//	@Header			200					{number}	X-Offset	"The offset that was used"
-//	@Failure		400,401,403,404,429	{object}	i18n.Response
-//	@Param			count				query		int		true	"maximum number of files"	minimum(1)	maximum(100000)
-//	@Param			offset				query		int		false	"file offset"				minimum(0)	maximum(100000)
-//	@Param			order				query		string	false	"sort order, optionally with an -asc or -desc suffix: name, title, added, imported, edited, updated, updated_at, archived, newest, oldest, size, similar, random, duration, relevance"
-//	@Param			reverse				query		bool	false	"reverses a sort order without a direction suffix, except for random"
-//	@Param			merged				query		bool	false	"groups consecutive files that belong to the same photo"
-//	@Param			public				query		bool	false	"excludes private pictures"
-//	@Param			quality				query		int		false	"minimum quality score (1-7)"	Enums(0, 1, 2, 3, 4, 5, 6, 7)
-//	@Param			q					query		string	false	"search query"
-//	@Param			s					query		string	false	"album uid"
-//	@Param			path				query		string	false	"photo path"
-//	@Param			video				query		bool	false	"is type video"
+//	@Success		200				{object}	search.PhotoResults
+//	@Header			200				{number}	X-Count		"The actual number of files returned"
+//	@Header			200				{number}	X-Limit		"The limit of the number of files to be returned"
+//	@Header			200				{number}	X-Offset	"The offset that was used"
+//	@Failure		400,401,403,429	{object}	i18n.Response
+//	@Param			count			query		int		true	"maximum number of files"	minimum(1)	maximum(100000)
+//	@Param			offset			query		int		false	"file offset"				minimum(0)	maximum(100000)
+//	@Param			order			query		string	false	"sort order, optionally with an -asc or -desc suffix: name, title, added, imported, edited, updated, updated_at, archived, newest, oldest, size, similar, random, duration, relevance"
+//	@Param			reverse			query		bool	false	"reverses a sort order without a direction suffix, except for random"
+//	@Param			merged			query		bool	false	"groups consecutive files that belong to the same photo"
+//	@Param			public			query		bool	false	"excludes private pictures"
+//	@Param			quality			query		int		false	"minimum quality score (1-7)"	Enums(0, 1, 2, 3, 4, 5, 6, 7)
+//	@Param			q				query		string	false	"search query"
+//	@Param			s				query		string	false	"album uid"
+//	@Param			path			query		string	false	"photo path"
+//	@Param			video			query		bool	false	"is type video"
 //	@Router			/api/v1/photos [get]
 func SearchPhotos(router *gin.RouterGroup) {
 	router.GET("/photos", func(c *gin.Context) {
@@ -104,22 +103,22 @@ func SearchPhotos(router *gin.RouterGroup) {
 //	@Id				SearchPhotosView
 //	@Tags			Photos
 //	@Produce		json
-//	@Success		200					{object}	viewer.Results
-//	@Header			200					{number}	X-Count		"The actual number of files returned"
-//	@Header			200					{number}	X-Limit		"The limit of the number of files to be returned"
-//	@Header			200					{number}	X-Offset	"The offset that was used"
-//	@Failure		400,401,403,404,429	{object}	i18n.Response
-//	@Param			count				query		int		true	"maximum number of files"	minimum(1)	maximum(100000)
-//	@Param			offset				query		int		false	"file offset"				minimum(0)	maximum(100000)
-//	@Param			order				query		string	false	"sort order, optionally with an -asc or -desc suffix: name, title, added, imported, edited, updated, updated_at, archived, newest, oldest, size, similar, random, duration, relevance"
-//	@Param			reverse				query		bool	false	"reverses a sort order without a direction suffix, except for random"
-//	@Param			merged				query		bool	false	"groups consecutive files that belong to the same photo"
-//	@Param			public				query		bool	false	"excludes private pictures"
-//	@Param			quality				query		int		false	"minimum quality score (1-7)"	Enums(0, 1, 2, 3, 4, 5, 6, 7)
-//	@Param			q					query		string	false	"search query"
-//	@Param			s					query		string	false	"album uid"
-//	@Param			path				query		string	false	"photo path"
-//	@Param			video				query		bool	false	"is type video"
+//	@Success		200				{object}	viewer.Results
+//	@Header			200				{number}	X-Count		"The actual number of files returned"
+//	@Header			200				{number}	X-Limit		"The limit of the number of files to be returned"
+//	@Header			200				{number}	X-Offset	"The offset that was used"
+//	@Failure		400,401,403,429	{object}	i18n.Response
+//	@Param			count			query		int		true	"maximum number of files"	minimum(1)	maximum(100000)
+//	@Param			offset			query		int		false	"file offset"				minimum(0)	maximum(100000)
+//	@Param			order			query		string	false	"sort order, optionally with an -asc or -desc suffix: name, title, added, imported, edited, updated, updated_at, archived, newest, oldest, size, similar, random, duration, relevance"
+//	@Param			reverse			query		bool	false	"reverses a sort order without a direction suffix, except for random"
+//	@Param			merged			query		bool	false	"groups consecutive files that belong to the same photo"
+//	@Param			public			query		bool	false	"excludes private pictures"
+//	@Param			quality			query		int		false	"minimum quality score (1-7)"	Enums(0, 1, 2, 3, 4, 5, 6, 7)
+//	@Param			q				query		string	false	"search query"
+//	@Param			s				query		string	false	"album uid"
+//	@Param			path			query		string	false	"photo path"
+//	@Param			video			query		bool	false	"is type video"
 //	@Router			/api/v1/photos/view [get]
 func SearchPhotosView(router *gin.RouterGroup) {
 	router.GET("/photos/view", func(c *gin.Context) {

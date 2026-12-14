@@ -62,9 +62,13 @@ func DeleteFiles(files entity.Files, originals bool) (numFiles int) {
 		// Open media file.
 		f, err := NewMediaFile(fileName)
 
-		// Log media file error if any.
+		// A missing original keeps its indexed name, so that its sidecar files are found.
 		if err != nil {
 			log.Tracef("files: %s", err)
+
+			if f == nil || f.FileName() == "" {
+				f, _ = NewMediaFileSkipResolve(fileName, fileName)
+			}
 		}
 
 		// Remove original JSON sidecar file, if any.

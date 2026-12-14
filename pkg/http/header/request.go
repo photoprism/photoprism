@@ -8,9 +8,10 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// Optional HTTP request header names.
+// Optional HTTP request and response header names.
 const (
 	Cookie    = "Cookie"
+	SetCookie = "Set-Cookie"
 	Referer   = "Referer"
 	Browser   = "Sec-Ch-Ua"
 	Platform  = "Sec-Ch-Ua-Platform"

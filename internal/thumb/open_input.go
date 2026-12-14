@@ -76,7 +76,8 @@ func OpenInputSource(fileName string, orientation int) (_ *InputSource, err erro
 		return nil, err
 	}
 	VipsInit()
-	img, err := vips.LoadImageFromFile(fileName, vipsConvertImportParams())
+	logName := clean.Log(filepath.Base(fileName))
+	img, err := vipsLoadFile(fileName, vipsConvertImportParams(), logName)
 	if err != nil {
 		return nil, err
 	}
@@ -85,7 +86,6 @@ func OpenInputSource(fileName string, orientation int) (_ *InputSource, err erro
 			img.Close()
 		}
 	}()
-	logName := clean.Log(filepath.Base(fileName))
 	if err = vipsCheckPixels(img, logName); err != nil {
 		return nil, err
 	}

@@ -1518,6 +1518,11 @@ export default {
       const filtered = {};
 
       for (const [key, field] of Object.entries(this.formData)) {
+        // A toggle whose feature switch is off is not sent, even if it was changed before.
+        if (this.toggleFeatures[key] && !this.$config.feature(this.toggleFeatures[key])) {
+          continue;
+        }
+
         if (field) {
           // For Albums and Labels (Items type)
           if (key === "Albums" || key === "Labels") {

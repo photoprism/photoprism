@@ -1,6 +1,6 @@
 ## PhotoPrism — Core Package
 
-**Last Updated:** November 30, 2026
+**Last Updated:** December 13, 2026
 
 ### Overview
 
@@ -20,7 +20,7 @@
 
 ### Package Layout (Code Map)
 
-- Indexing/import: `index.go`, `index_main.go`, `index_mediafile.go`, `index_related.go`, `import.go`, `import_worker.go`, `unportable.go`, `files.go`, `photos.go`.
+- Indexing/import: `index.go`, `index_main.go`, `index_mediafile.go`, `index_related.go`, `index_worker.go`, `import.go`, `import_worker.go`, `import_xmp.go` (XMP sidecar pairing), `unportable.go`, `files.go`, `photos.go`.
 - Media files & helpers: `mediafile*.go`, `mediafile_thumbs.go`, `mediafile_vision.go`, `convert_*.go`, `colors.go`, `label.go`.
 - 360° originals: `mediafile_insta360.go` and `mediafile_projection.go` detect fisheye/dual-fisheye sources, `convert_image*.go` / `convert_video_avc.go` dewarp them to equirectangular derivatives, `index_mediafile.go` stacks late lens and proxy files by their stack name (`fs.StackPrefix`), and `index_insta360.go` merges photos that older versions created for separate lens files whenever a capture is indexed in rescan mode, keeping the lowest-ID photo's archive state. `import_worker.go` recognizes imported captures by their original names and rebuilds their combined preview after indexing.
 - Faces/people: `faces_*.go` (audit, clustering, matching, consensus naming, optimize, migrate, crop source); face-marker persistence and XMP face-tag import in `index_faces.go` / `index_faces_xmp.go` (gated by `PHOTOPRISM_XMP_FACES`).
@@ -47,7 +47,7 @@
 
 - Indexing: use `IndexMain` / `IndexRelated`; prefer `IndexOptions` factories.
 - Import: run via `ImportWorker` with `ImportOptions`; files imported together are stacked as one related set, files from separate batches only through a shared document ID or matching capture metadata.
-- Converters: use `Convert.ToImage` / `Convert.ToAvc` / `Convert.ToJson` / `Convert.TempPreview`; options come from `config.Config`.
+- Converters: use `Convert.ToImage` / `Convert.ToAvc` / `Convert.ToJson` / `Convert.TempPreviews`; options come from `config.Config`.
 - Vision: thumbnails for vision models are selected in `mediafile_vision.go`; ensure models exist in `internal/ai/vision`.
 - NSFW: `index_mediafile.go` flags new photos as `PhotoPrivate` when `PHOTOPRISM_DETECT_NSFW=true` and the selected NSFW source reports unsafe content. `PHOTOPRISM_NSFW_MODEL=labels` uses only LLM labels; `auto` uses the dedicated detector, whose `m.DetectNSFW()` returns an `nsfw.Result`; a new photo whose main file is not a JPEG or PNG is checked through its preview image (`detectNsfwOnIndex`). `none` disables both sources. Label NSFW fields are ignored outside `labels` mode. Full call-graph + flag matrix in [`internal/ai/nsfw/README.md`](../ai/nsfw/README.md).
 - Tests: targeted runs keep iteration fast, e.g.  
@@ -81,7 +81,9 @@ Other image and video formats do not use this normalization.
 
 ImageMagick is a fallback converter and is not run for a file whose path contains `%` or whose
 base name contains one of `*?[]{}`, since it reads such names as patterns. Other converters still
-apply where they support the format; an animated WebP with such a name gets no video.
+apply where they support the format; an animated WebP with such a name gets no video. It is also
+not run for a file whose content starts with markup or is gzip- or bzip2-compressed, and never for
+SVG, which is rendered with rsvg-convert only.
 
 ### Operational Notes
 

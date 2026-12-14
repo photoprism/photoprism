@@ -5,12 +5,17 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
+	"github.com/sirupsen/logrus"
+	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/thumb"
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -318,6 +323,77 @@ func TestOpenIdealThumbFile(t *testing.T) {
 		require.NoError(t, err)
 		assert.True(t, strings.HasSuffix(opened, "_720x720_fit.jpg"), opened)
 	})
+	t.Run("SmallerWhenTooLargeToDecode", func(t *testing.T) {
+		// A budget between the two renditions refuses the 1280x1024 one, so the 720x720 one is used.
+		fit720, fit1280 := decodeEstimate(t, requested), decodeEstimate(t, strings.Replace(requested, "720x720", "1280x1024", 1))
+		require.Less(t, fit720, fit1280)
+		maxBytes := fs.MaxDecodeBytes
+		fs.MaxDecodeBytes = (fit720 + fit1280) / 2
+		t.Cleanup(func() { fs.MaxDecodeBytes = maxBytes })
+		logger := log.(*logrus.Logger)
+		hooks := logger.ReplaceHooks(make(logrus.LevelHooks))
+		t.Cleanup(func() { logger.ReplaceHooks(hooks) })
+		hook := test.NewLocal(logger)
+		smallerThumbLog = sync.Once{}
+		img, opened, err := openIdealThumbFile(requested, hash, NewArea("face", 0.5, 0.5, 0.32, 0.32), size)
+		require.NoError(t, err)
+		require.NotNil(t, img)
+		assert.True(t, strings.HasSuffix(opened, "_720x720_fit.jpg"), opened)
+		_, _, err = openIdealThumbFile(requested, hash, NewArea("face", 0.5, 0.5, 0.32, 0.32), size)
+		require.NoError(t, err)
+		require.Len(t, hook.AllEntries(), 1)
+		assert.Contains(t, hook.LastEntry().Message, "needs an estimated")
+		assert.Contains(t, hook.LastEntry().Message, "_1280x1024_fit.jpg, using smaller thumbnails where needed")
+		assert.NotContains(t, hook.LastEntry().Message, hash, "the thumbnail must be named without its full hash")
+		assert.Contains(t, hook.LastEntry().Message, " in "+hash[:clean.HashHexPrefixLen]+"***_1280x1024_fit.jpg")
+	})
+	t.Run("SmallerWhenBusy", func(t *testing.T) {
+		// The 720x720 rendition is admitted at once while the 1280x1024 one would wait for the held budget.
+		fit720, fit1280 := decodeEstimate(t, requested), decodeEstimate(t, strings.Replace(requested, "720x720", "1280x1024", 1))
+		admit, maxBytes, wait := fs.MinDecodeAdmitBytes, fs.MaxDecodeBytes, fs.DecodeWaitTimeout
+		fs.MinDecodeAdmitBytes, fs.MaxDecodeBytes, fs.DecodeWaitTimeout = (fit720+fit1280)/2, 64<<20, 20*time.Millisecond
+		t.Cleanup(func() { fs.MinDecodeAdmitBytes, fs.MaxDecodeBytes, fs.DecodeWaitTimeout = admit, maxBytes, wait })
+		release, err := fs.AcquireDecode(64 << 20)
+		require.NoError(t, err)
+		t.Cleanup(release)
+		img, opened, err := openIdealThumbFile(requested, hash, NewArea("face", 0.5, 0.5, 0.32, 0.32), size)
+		require.NoError(t, err)
+		require.NotNil(t, img)
+		assert.True(t, strings.HasSuffix(opened, "_720x720_fit.jpg"), opened)
+	})
+	t.Run("NoSmallerRendition", func(t *testing.T) {
+		maxBytes := fs.MaxDecodeBytes
+		fs.MaxDecodeBytes = 1
+		t.Cleanup(func() { fs.MaxDecodeBytes = maxBytes })
+		_, _, err := openIdealThumbFile(requested, hash, NewArea("face", 0.5, 0.5, 0.32, 0.32), size)
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+	})
+	t.Run("OtherErrorsKeepTheRendition", func(t *testing.T) {
+		// Only a refusal for size falls back; a rendition that cannot be read reports its error.
+		dir := t.TempDir()
+		for _, name := range []string{hash + "_720x720_fit.jpg", hash + "_1280x1024_fit.jpg"} {
+			data, err := os.ReadFile(filepath.Join("testdata", "b", "c", "c", name)) //nolint:gosec // G304: test fixture path
+			require.NoError(t, err)
+			if strings.Contains(name, "1280") {
+				data = data[:64]
+			}
+			require.NoError(t, os.WriteFile(filepath.Join(dir, name), data, fs.ModeFile)) //nolint:gosec // G703: test temp dir
+		}
+		img, opened, err := openIdealThumbFile(filepath.Join(dir, hash+"_720x720_fit.jpg"), hash, NewArea("face", 0.5, 0.5, 0.32, 0.32), size)
+		require.Error(t, err)
+		assert.NotErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.Nil(t, img)
+		assert.True(t, strings.HasSuffix(opened, "_1280x1024_fit.jpg"), opened)
+	})
+	t.Run("NotAThumbNameRefused", func(t *testing.T) {
+		// Without a standard name there is no rendition to fall back to.
+		maxBytes := fs.MaxDecodeBytes
+		fs.MaxDecodeBytes = 1
+		t.Cleanup(func() { fs.MaxDecodeBytes = maxBytes })
+		_, opened, err := openIdealThumbFile(requested, "", NewArea("face", 0.5, 0.5, 0.32, 0.32), size)
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.True(t, strings.HasSuffix(opened, "_720x720_fit.jpg"), opened)
+	})
 	t.Run("NotAThumbName", func(t *testing.T) {
 		// Decoded as passed, so the name reported is the one that was opened here too.
 		_, opened, err := openIdealThumbFile(requested, "", NewArea("face", 0.5, 0.5, 0.32, 0.32), size)
@@ -372,4 +448,52 @@ func TestCachedSizeExists(t *testing.T) {
 		assert.False(t, CachedSizeExists(thumb.Sizes[thumb.Fit720], "abc", "testdata"))
 		assert.False(t, CachedSizeExists(thumb.Sizes[thumb.Fit720], hash, ""))
 	})
+}
+
+// decodeEstimate returns the memory a JPEG file is estimated to need to decode.
+func decodeEstimate(t *testing.T, fileName string) int64 {
+	t.Helper()
+
+	f, err := os.Open(fileName) //nolint:gosec // G304: test fixture path
+	require.NoError(t, err)
+	defer f.Close()
+	estimate, err := fs.CheckJpegDecode(f)
+	require.NoError(t, err)
+
+	return estimate
+}
+
+// TestOpenSmallerThumbFile verifies that only renditions narrower than the refused one are considered.
+func TestOpenSmallerThumbFile(t *testing.T) {
+	const hash = "bccfeaa526a36e19b555fd4ca5e8f767d5604289"
+	dir := filepath.Join("testdata", "b", "c", "c")
+	fit720, err := fs.Resolve(filepath.Join(dir, hash+"_720x720_fit.jpg"))
+	require.NoError(t, err)
+	fit1280, err := fs.Resolve(filepath.Join(dir, hash+"_1280x1024_fit.jpg"))
+	require.NoError(t, err)
+	t.Run("Smaller", func(t *testing.T) {
+		img, name := openSmallerThumbFile(hash, fit1280)
+		require.NotNil(t, img)
+		assert.Equal(t, fit720, name)
+	})
+	t.Run("NoneSmaller", func(t *testing.T) {
+		img, name := openSmallerThumbFile(hash, fit720)
+		assert.Nil(t, img)
+		assert.Empty(t, name)
+	})
+	t.Run("NotARendition", func(t *testing.T) {
+		img, _ := openSmallerThumbFile(hash, filepath.Join(dir, "other.jpg"))
+		assert.Nil(t, img)
+	})
+}
+
+// TestThumbRenditionName verifies that rendition names are built from the hash and resolved.
+func TestThumbRenditionName(t *testing.T) {
+	const hash = "bccfeaa526a36e19b555fd4ca5e8f767d5604289"
+	name, err := thumbRenditionName(filepath.Join("testdata", "b", "c", "c"), hash, 1)
+	require.NoError(t, err)
+	assert.True(t, filepath.IsAbs(name))
+	assert.True(t, strings.HasSuffix(name, hash+"_1280x1024_fit.jpg"), name)
+	_, err = thumbRenditionName(filepath.Join("testdata", "missing"), hash, 0)
+	assert.Error(t, err)
 }

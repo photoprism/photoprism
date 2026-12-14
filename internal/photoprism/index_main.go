@@ -24,15 +24,15 @@ func IndexMain(related *RelatedFiles, ind *Index, o IndexOptions) (result IndexR
 	if typeErr := f.CheckType(); typeErr != nil {
 		// Skip files if the filename extension does not match their mime type,
 		// see https://github.com/photoprism/photoprism/issues/3518 for details.
-		result.Err = fmt.Errorf("index: skipped %s because it %w", clean.Log(f.RootRelName()), typeErr)
+		result.Err = indexSkipped{fmt.Errorf("index: skipped %s because it %w", clean.Log(f.RootRelName()), typeErr), f.FileName()}
 		result.Status = IndexFailed
 		return result
 	} else if _, limitErr := f.ExceedsBytes(o.ByteLimit); limitErr != nil {
-		result.Err = fmt.Errorf("index: %s", limitErr)
+		result.Err = indexSkipped{fmt.Errorf("index: %w", limitErr), f.FileName()}
 		result.Status = IndexFailed
 		return result
 	} else if _, limitErr = f.ExceedsResolution(o.ResolutionLimit); limitErr != nil {
-		result.Err = fmt.Errorf("index: %s", limitErr)
+		result.Err = indexSkipped{fmt.Errorf("index: %w", limitErr), f.FileName()}
 		result.Status = IndexFailed
 		return result
 	}
@@ -65,7 +65,7 @@ func IndexMain(related *RelatedFiles, ind *Index, o IndexOptions) (result IndexR
 		} else if img == nil {
 			log.Debugf("index: skipped creating preview image for %s", clean.Log(f.RootRelName()))
 		} else if _, limitErr := img.ExceedsResolution(o.ResolutionLimit); limitErr != nil {
-			result.Err = fmt.Errorf("index: %s", limitErr)
+			result.Err = indexSkipped{fmt.Errorf("index: %w", limitErr), f.FileName()}
 			result.Status = IndexFailed
 			return result
 		} else {
@@ -86,6 +86,7 @@ func IndexMain(related *RelatedFiles, ind *Index, o IndexOptions) (result IndexR
 				}
 
 				result.Err = fmt.Errorf("index: failed to generate thumbnails for %s (%s)", clean.Log(f.RootRelName()), imgErr.Error())
+				log.Error(result.Err)
 				result.Status = IndexFailed
 				return result
 			}

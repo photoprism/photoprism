@@ -229,6 +229,15 @@ func (w *Sync) download(a entity.Service) (complete bool, err error) {
 				continue
 			}
 
+			// A remote name in a storage folder is skipped like an excluded path, as a walk skips the folder.
+			if fs.InStorageFolder(baseDir, strings.TrimPrefix(file.RemoteName, "/")) {
+				log.Debugf("sync: skipping excluded path %s", clean.Log(file.RemoteName))
+				file.Status, file.Error, file.Errors = entity.FileSyncIgnore, "", 0
+				w.logFileErr(entity.Db().Save(&file).Error, file.RemoteName, a)
+				files[i] = file
+				continue
+			}
+
 			stalled := false
 
 			if _, err = os.Stat(localName); err == nil {

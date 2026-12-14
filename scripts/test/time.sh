@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Reports elapsed wall time and preserves the wrapped command's exit status.
+# Reports elapsed wall time and the CPU time of the processes the command waited for, and preserves its exit status.
 # With --timeout and stdout not a terminal, it also warns about each Go test package that took more
 # than half of that timeout; terminal output stays as the command prints it.
 set -u
@@ -22,8 +22,22 @@ duration_seconds() {
       unit = part; sub(/^[0-9.]+/, "", unit); value = part + 0
       total += value * (unit == "h" ? 3600 : unit == "m" ? 60 : unit == "s" ? 1 : 0.001)
     }
-    print total
+    printf "%.10g\n", total
   }'
+}
+
+# child_cpu prints the user and system CPU seconds of the waited-for children of this shell from the output of
+# bash's times builtin in a file, which the caller writes itself, since times in a subshell reports its own.
+child_cpu() {
+  local user sys
+  { read -r _ && read -r user sys; } <"$1" || return 1
+  user=$(duration_seconds "${user//,/.}") && sys=$(duration_seconds "${sys//,/.}") || return 1
+  echo "$user $sys"
+}
+
+# hms prints a number of whole seconds as hours, minutes and seconds.
+hms() {
+  printf '%dh %02dm %02ds' "$(($1 / 3600))" "$(($1 / 60 % 60))" "$(($1 % 60))"
 }
 
 timeout=""
@@ -51,7 +65,17 @@ fi
 
 label=$1
 shift
+
+# The CPU time is read from two snapshots of times, parsed only after the command so parsing is not counted.
+cpu_dir=$(mktemp -d 2>/dev/null) || cpu_dir=""
+cpu_started=""
+if [[ -n $cpu_dir ]]; then
+  trap 'rm -rf -- "$cpu_dir"' EXIT
+  { times >"$cpu_dir/start"; } 2>/dev/null && cpu_started=1
+fi
+
 SECONDS=0
+wall_start=${EPOCHREALTIME:-}
 
 if [[ ! -t 1 ]] && awk -v l="$limit" 'BEGIN { exit !(l > 0) }'; then
   # awk reads a copy of the output on fd 4 and scans the package results go test prints as text or with -json,
@@ -82,11 +106,28 @@ else
 fi
 
 elapsed=$SECONDS
-printf '\n%s: elapsed %dh %02dm %02ds (%ds)' \
-  "$label" "$((elapsed / 3600))" "$((elapsed / 60 % 60))" \
-  "$((elapsed % 60))" "$elapsed" >&2
+wall_end=${EPOCHREALTIME:-}
+cpu_start="" cpu_end=""
+if [[ -n $cpu_started ]] && { times >"$cpu_dir/end"; } 2>/dev/null; then
+  cpu_start=$(child_cpu "$cpu_dir/start") && cpu_end=$(child_cpu "$cpu_dir/end") || cpu_end=""
+fi
+
+printf '\n%s: elapsed %s (%ds)' "$label" "$(hms "$elapsed")" "$elapsed" >&2
 if (( status != 0 )); then
   printf ', exit status %d' "$status" >&2
+fi
+if [[ -n $cpu_end ]]; then
+  # The average number of busy cores is the CPU time divided by the wall time, measured in microseconds where bash has them.
+  read -r cpu user sys cores < <(awk -v start="$cpu_start" -v end="$cpu_end" -v w0="${wall_start/,/.}" -v w1="${wall_end/,/.}" -v secs="$elapsed" 'BEGIN {
+    split(start, a, " "); split(end, b, " ")
+    user = b[1] - a[1]; sys = b[2] - a[2]
+    wall = (w0 != "" && w1 != "") ? w1 - w0 : secs
+    printf "%d %.1f %.1f %s\n", user + sys + 0.5, user, sys, (wall > 0 ? sprintf("%.1f", (user + sys) / wall) : "-")
+  }')
+  printf ', CPU %s (user %ss, sys %ss)' "$(hms "$cpu")" "$user" "$sys" >&2
+  if [[ $cores != - ]]; then
+    printf ', %s cores on average' "$cores" >&2
+  fi
 fi
 printf '\n' >&2
 exit "$status"

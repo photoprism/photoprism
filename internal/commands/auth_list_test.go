@@ -57,6 +57,16 @@ func TestAuthListCommand(t *testing.T) {
 		assert.NotContains(t, output, "bob ")
 		assert.NotContains(t, output, "visitor")
 	})
+	t.Run("SearchInput", func(t *testing.T) {
+		output, err := RunWithTestContext(AuthListCommand, []string{"ls", "--md", "ali\x00ce\xff"})
+		assert.NoError(t, err)
+		assert.Contains(t, output, "alice")
+		assert.NotContains(t, output, "bob")
+
+		output, err = RunWithTestContext(AuthListCommand, []string{"ls", "--md", "\x00\xff"})
+		assert.NoError(t, err)
+		assert.NotContains(t, output, "alice")
+	})
 	t.Run("NoResult", func(t *testing.T) {
 		// Run command with test context.
 		output, err := RunWithTestContext(AuthListCommand, []string{"ls", "--tokens", "notexisting"})

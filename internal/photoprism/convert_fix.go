@@ -82,10 +82,7 @@ func (w *Convert) FixJpeg(f *MediaFile, force bool) (*MediaFile, error) {
 	var stderr bytes.Buffer
 	cmd.Stdout = &out
 	cmd.Stderr = &stderr
-	cmd.Env = append(cmd.Env, []string{
-		fmt.Sprintf("HOME=%s", w.conf.CmdCachePath()),
-		fmt.Sprintf("LD_LIBRARY_PATH=%s", w.conf.CmdLibPath()),
-	}...)
+	cmd.Env = append(cmd.Env, w.cmdEnv("")...)
 
 	log.Infof("convert: re-encoding %s (%s)", logName, filepath.Base(cmd.Path))
 

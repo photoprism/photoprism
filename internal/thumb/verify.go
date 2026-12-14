@@ -25,7 +25,7 @@ func Verify(fileName string) error {
 	if Library == LibVips {
 		VipsInit()
 
-		img, err := vips.LoadImageFromFile(fileName, VipsImportParams())
+		img, err := vipsLoadFile(fileName, VipsImportParams(), clean.Log(filepath.Base(fileName)))
 		if err != nil {
 			return err
 		}

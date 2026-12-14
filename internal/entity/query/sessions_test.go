@@ -147,3 +147,33 @@ func TestSessions_Literal(t *testing.T) {
 		assert.Equal(t, base+"_a", result[0].UserName)
 	}
 }
+
+func TestSessions_SearchInput(t *testing.T) {
+	// users returns the user names of the sessions the search finds.
+	users := func(t *testing.T, search string) (result []string) {
+		t.Helper()
+		sessions, err := Sessions(1000, 0, "", search)
+		require.NoError(t, err)
+
+		for _, s := range sessions {
+			result = append(result, s.UserName)
+		}
+
+		return result
+	}
+
+	t.Run("Name", func(t *testing.T) {
+		found := users(t, " alice ")
+		assert.Contains(t, found, "alice")
+		assert.NotContains(t, found, "bob")
+	})
+	t.Run("RemovedBytes", func(t *testing.T) {
+		found := users(t, "ali\x00ce\xff")
+		assert.Contains(t, found, "alice")
+		assert.NotContains(t, found, "bob")
+	})
+	t.Run("NothingUsableLeft", func(t *testing.T) {
+		assert.NotEmpty(t, users(t, ""))
+		assert.Empty(t, users(t, "\x00\xff"))
+	})
+}

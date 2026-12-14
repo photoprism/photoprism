@@ -2,17 +2,14 @@ package commands
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/urfave/cli/v2"
-
-	"github.com/photoprism/photoprism/pkg/clean"
-	"github.com/photoprism/photoprism/pkg/fs"
 )
 
 const databaseBackupDescription = `A custom filename for the backup (or - to send the backup to stdout) can optionally be passed as argument.
 If nothing else is specified, the backup is saved in the database backup path with the date and time (UTC) as filename.
+A path specified with --path is created if needed, and the command fails if it cannot be written.
 A relative filename is saved in the path specified with --path, if any, and older backups are only removed
 according to --retain when no filename is passed. Backups of earlier days are then compressed as .sql.gz files.
 A filename that is passed is written uncompressed, whatever its extension.
@@ -63,16 +60,14 @@ func databaseBackupAction(ctx *cli.Context) error {
 
 	defer conf.Shutdown()
 
-	// A path that was specified is created, rather than replaced by the default path if it does not exist.
+	// A path that was specified is created and must be writable.
 	if path != "" && fileName == "" {
-		if err = fs.MkdirAll(path); err != nil {
-			return cli.Exit(fmt.Errorf("failed to create backup path %s: %w", clean.Log(path), err), 1)
-		} else if !fs.PathWritable(path) {
-			return cli.Exit(fmt.Errorf("backup path %s is not writable", clean.Log(path)), 1)
+		if err = ensureBackupPath(path); err != nil {
+			return err
 		}
 	}
 
-	if err = backupIndex(conf, path, fileName, ctx.Bool("force"), backupRetain(ctx, conf.BackupRetain())); err != nil {
+	if err = backupIndex(path, fileName, ctx.Bool("force"), backupRetain(ctx, conf.BackupRetain())); err != nil {
 		return err
 	}
 

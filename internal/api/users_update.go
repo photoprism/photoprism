@@ -171,7 +171,7 @@ func UpdateUser(router *gin.RouterGroup) {
 		// Only sessions that may manage user accounts can change email addresses; a refused change is logged and never
 		// saved.
 		if !userEmailChangeAllowed(s, isClusterJWT, byAdmin) {
-			if email := f.Email(); email != "" && email != m.UserEmail {
+			if email := f.Email(); email != "" && !m.HasEmail(email) {
 				event.AuditWarn([]string{ClientIP(c), "session %s", "users", "%s", "change email", status.Denied}, s.RefID, clean.LogQuote(m.UserName))
 			}
 

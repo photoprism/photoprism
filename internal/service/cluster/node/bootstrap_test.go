@@ -1025,11 +1025,13 @@ func TestThemeInstall_VersionMismatch(t *testing.T) {
 	assert.NoError(t, os.MkdirAll(nodeThemeDir, fs.ModeDir))
 	assert.NoError(t, os.WriteFile(filepath.Join(nodeThemeDir, fs.AppJsFile), []byte("console.log('theme-v1');\n"), fs.ModeFile))
 	assert.NoError(t, os.WriteFile(filepath.Join(nodeThemeDir, fs.VersionTxtFile), []byte("theme-v1"), fs.ModeFile))
+	assert.NoError(t, os.WriteFile(filepath.Join(nodeThemeDir, "v1-only.css"), []byte("body{}\n"), fs.ModeFile))
 	assert.Equal(t, "theme-v1", c.NodeThemeVersion())
 
 	assert.NoError(t, InitConfig(c))
 
 	assert.Equal(t, "theme-v2", c.NodeThemeVersion())
+	assert.NoFileExists(t, filepath.Join(nodeThemeDir, "v1-only.css"))
 	assert.Equal(t, 1, themeHits)
 	assert.Equal(t, nodeThemeDir, c.ThemePath())
 }

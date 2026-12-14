@@ -1,6 +1,8 @@
 package query
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -8,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/pkg/fs"
 )
 
 func TestFolderCoverByUID(t *testing.T) {
@@ -82,6 +85,24 @@ func TestFoldersByPath(t *testing.T) {
 		}
 
 		assert.Len(t, folders, 2)
+	})
+	t.Run("StorageFolder", func(t *testing.T) {
+		root := t.TempDir()
+		storage := filepath.Join(root, "zz-storage-test", "storage")
+		require.NoError(t, fs.MkdirAll(filepath.Join(storage, "cache", "thumbnails")))
+		require.NoError(t, fs.MkdirAll(filepath.Join(root, "zz-storage-test", "visible")))
+		require.NoError(t, os.WriteFile(filepath.Join(storage, fs.PPStorageFilename), []byte("1"), fs.ModeFile))
+		require.NoError(t, fs.MkdirAll(filepath.Join(root, fs.PPHiddenPathname, "storage", "cache", "thumbnails")))
+		for _, path := range []string{"zz-storage-test/storage", "zz-storage-test/storage/cache", ".photoprism/storage/cache"} {
+			folders, err := FoldersByPath(entity.RootOriginals, root, path, false)
+			require.NoError(t, err, path)
+			assert.Empty(t, folders, path)
+			assert.Nil(t, entity.FindFolder(entity.RootOriginals, filepath.Join(path, "thumbnails")), path)
+		}
+		folders, err := FoldersByPath(entity.RootOriginals, root, "zz-storage-test", false)
+		require.NoError(t, err)
+		require.Len(t, folders, 1)
+		assert.Equal(t, "zz-storage-test/visible", folders[0].Path)
 	})
 }
 

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"sync/atomic"
 	"testing"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/service/cluster"
+	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -62,8 +64,9 @@ func TestClusterThemePull_OAuth(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	// Prepare destination
+	// Prepare destination with a file the theme does not have.
 	dest := t.TempDir()
+	assert.NoError(t, os.WriteFile(filepath.Join(dest, "old.txt"), []byte("old\n"), fs.ModeFile))
 	// Run CLI with OAuth creds
 	out, err := RunWithTestContext(ClusterThemePullCommand.Subcommands[0], []string{
 		"pull", "--dest", dest, "-f",
@@ -75,6 +78,7 @@ func TestClusterThemePull_OAuth(t *testing.T) {
 	assert.NoError(t, err)
 	// Verify file extracted
 	assert.FileExists(t, filepath.Join(dest, "ok.txt"))
+	assert.NoFileExists(t, filepath.Join(dest, "old.txt"))
 	// Verify Basic header format
 	expect := "Basic " + base64.StdEncoding.EncodeToString([]byte("nodeid:secret"))
 	assert.Equal(t, expect, gotBasic)
@@ -141,4 +145,57 @@ func TestClusterThemePull_JoinTokenToOAuth(t *testing.T) {
 	_ = out
 	assert.NoError(t, err)
 	assert.True(t, sawRotateSecret)
+}
+
+// Verifies that a forced pull keeps the destination files when the theme cannot be downloaded or extracted.
+func TestClusterThemePull_ForceKeepsFilesOnFailure(t *testing.T) {
+	cases := map[string]http.HandlerFunc{
+		"InvalidArchive": func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/zip")
+			_, _ = w.Write([]byte("not a zip"))
+		},
+		"Interrupted": func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Length", "1024")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte("PK"))
+		},
+		"Forbidden": func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusForbidden)
+		},
+	}
+
+	for name, theme := range cases {
+		t.Run(name, func(t *testing.T) {
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/api/v1/oauth/token":
+					w.Header().Set("Content-Type", "application/json")
+					_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "tok", "token_type": "Bearer", "scope": "cluster"})
+				case "/api/v1/cluster/theme":
+					theme(w, r)
+				default:
+					http.NotFound(w, r)
+				}
+			}))
+			defer ts.Close()
+
+			dest := t.TempDir()
+			assert.NoError(t, os.WriteFile(filepath.Join(dest, fs.AppJsFile), []byte("v1\n"), fs.ModeFile))
+
+			_, err := RunWithTestContext(ClusterThemePullCommand.Subcommands[0], []string{
+				"pull", "--dest", dest, "-f",
+				"--portal-url=" + ts.URL,
+				"--client-id=nodeid",
+				"--client-secret=secret",
+			})
+
+			assert.Error(t, err)
+			data, readErr := os.ReadFile(filepath.Join(dest, fs.AppJsFile)) //nolint:gosec // test temp directory
+			assert.NoError(t, readErr)
+			assert.Equal(t, "v1\n", string(data))
+			entries, readErr := os.ReadDir(dest)
+			assert.NoError(t, readErr)
+			assert.Len(t, entries, 1)
+		})
+	}
 }

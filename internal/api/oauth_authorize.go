@@ -68,7 +68,7 @@ func OAuthAppAuthorize(c *gin.Context) {
 
 	// Abort if running in public mode.
 	if conf.Public() {
-		event.AuditErr([]string{clientIp, "oauth2", actor, action, authn.ErrDisabledInPublicMode.Error()})
+		event.AuditThrottled("public mode oauth authorize", []string{clientIp, "oauth2", actor, action, authn.ErrDisabledInPublicMode.Error()})
 		Abort(c, http.StatusForbidden, i18n.ErrForbidden)
 		return
 	}

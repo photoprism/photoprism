@@ -59,10 +59,8 @@ func databaseBackupArgs(ctx *cli.Context) (path, fileName string, err error) {
 		return "", "", cli.Exit(err, 2)
 	}
 
-	for _, name := range []string{"path", "database-path"} {
-		if ctx.IsSet(name) && ctx.String(name) == "" {
-			return "", "", cli.Exit(fmt.Errorf("--%s must not be empty", name), 2)
-		}
+	if err = rejectEmptyFlags(ctx, "path", "database-path"); err != nil {
+		return "", "", err
 	}
 
 	path = databasePathArg(ctx)

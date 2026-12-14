@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gin-gonic/gin/binding"
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search"
@@ -26,7 +25,7 @@ func RespondSearchUsers(c *gin.Context, s *entity.Session) {
 
 	var f form.SearchUsers
 
-	if err := c.MustBindWith(&f, binding.Form); err != nil {
+	if err := c.MustBindWith(&f, QueryForm); err != nil {
 		AbortBadRequest(c, err)
 		return
 	}

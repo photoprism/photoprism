@@ -241,6 +241,31 @@ func TestSaveConfigOptions(t *testing.T) {
 
 		assert.Equal(t, http.StatusBadRequest, r.Code)
 	})
+	t.Run("PreviewSessionRefusesPublicCaching", func(t *testing.T) {
+		app, router, conf := NewApiTest()
+
+		SaveConfigOptions(router)
+
+		prepareConfigOptionsSuccessTest(t, conf)
+
+		authToken := AuthenticateAdmin(app, router)
+
+		tempCfg := t.TempDir()
+		conf.Options().ConfigPath = tempCfg
+		conf.Options().OptionsYaml = filepath.Join(tempCfg, "options.yml")
+		conf.Options().SessionCookie = true
+		conf.Options().PreviewAccess = config.PreviewAccessSession
+		conf.Options().CdnUrl = ""
+		conf.Options().HttpCachePublic = false
+
+		for _, body := range []string{`{"CdnUrl":"https://cdn.example.com/"}`, `{"HttpCachePublic":true}`} {
+			r := AuthenticatedRequestWithBody(app, "POST", "/api/v1/config/options", body, authToken)
+			assert.Equal(t, http.StatusBadRequest, r.Code, body)
+		}
+
+		assert.False(t, conf.HttpCachePublic())
+		assert.NoFileExists(t, conf.OptionsYaml())
+	})
 	t.Run("RequestTooLarge", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 

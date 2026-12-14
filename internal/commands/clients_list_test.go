@@ -45,6 +45,16 @@ func TestClientsListCommand(t *testing.T) {
 		assert.NotContains(t, output, "bob")
 		assert.NotContains(t, output, "alice")
 	})
+	t.Run("SearchInput", func(t *testing.T) {
+		output, err := RunWithTestContext(ClientsListCommand, []string{"ls", "--md", "Moni\x00toring\xff"})
+		assert.NoError(t, err)
+		assert.Contains(t, output, "Monitoring")
+		assert.NotContains(t, output, "Alice")
+
+		output, err = RunWithTestContext(ClientsListCommand, []string{"ls", "--md", "\x00\xff"})
+		assert.NoError(t, err)
+		assert.NotContains(t, output, "Monitoring")
+	})
 	t.Run("NoResult", func(t *testing.T) {
 		// Run command with test context.
 		output, err := RunWithTestContext(ClientsListCommand, []string{"ls", "notexisting"})

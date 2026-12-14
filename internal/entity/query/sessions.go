@@ -2,7 +2,6 @@ package query
 
 import (
 	"errors"
-	"strings"
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -29,12 +28,17 @@ func Session(id string) (result entity.Session, err error) {
 	return result, err
 }
 
-// Sessions finds user sessions and returns them.
+// Sessions finds user sessions and returns them. A search whose removed NUL bytes and invalid UTF-8 leave
+// nothing usable matches nothing, and its length is bounded like other search terms.
 func Sessions(limit, offset int, sortOrder, search string) (result entity.Sessions, err error) {
 	result = entity.Sessions{}
 	stmt := Db()
 
-	search = strings.TrimSpace(search)
+	var ok bool
+
+	if search, ok = clean.SearchFilterTerms(search); !ok {
+		return result, nil
+	}
 
 	switch {
 	case search == "expired":

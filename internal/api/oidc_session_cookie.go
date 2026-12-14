@@ -18,6 +18,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -41,6 +42,8 @@ const (
 var (
 	oidcSessionKeyOnce sync.Once
 	oidcSessionKey     []byte
+	// oidcSessionRandomBytes generates the process-local key.
+	oidcSessionRandomBytes = rnd.RandomBytes
 )
 
 // OIDCSessionCookiePath returns the URL path the OP session cookie is scoped to,
@@ -76,16 +79,22 @@ func OIDCSessionCookieClearPath(conf *config.Config) string {
 // oidcSessionSignalKey loads (or generates and persists) the HMAC key used to
 // sign the OP session-signal cookie, kept under the Portal config keys
 // directory. It falls back to a process-local random key when persistence is
-// unavailable so sign and verify still agree within a single process.
+// unavailable so sign and verify still agree within a single process, and returns nil if no key
+// could be generated either, in which case no cookie is signed or accepted.
 func oidcSessionSignalKey() []byte {
 	oidcSessionKeyOnce.Do(func() {
 		if key := loadOrCreateOIDCSessionKey(); len(key) >= oidcSessionKeyLen {
 			oidcSessionKey = key
 			return
 		}
-		oidcSessionKey, _ = rnd.RandomBytes(oidcSessionKeyLen)
+
 		// Console-only: identity-provider key management must not reach the browser log viewer.
-		event.SystemWarn([]string{"oidc", "session signal key", "persist", "using a process-local key, so OP session cookies will not verify across restarts or replicas"})
+		if key, err := oidcSessionRandomBytes(oidcSessionKeyLen); err != nil || len(key) < oidcSessionKeyLen {
+			event.SystemError([]string{"oidc", "session signal key", "generate", "%s"}, clean.Error(err))
+		} else {
+			oidcSessionKey = key
+			event.SystemWarn([]string{"oidc", "session signal key", "persist", "using a process-local key, so OP session cookies will not verify across restarts or replicas"})
+		}
 	})
 	return oidcSessionKey
 }
@@ -120,8 +129,12 @@ func loadOrCreateOIDCSessionKey() []byte {
 // (a hash of the bearer token, not the token itself), so the value is opaque to
 // the browser and cannot be replayed against any other endpoint.
 func signOIDCSession(sessionID string, exp time.Time) string {
+	key := oidcSessionSignalKey()
+	if len(key) < oidcSessionKeyLen {
+		return ""
+	}
 	payload := sessionID + "|" + strconv.FormatInt(exp.Unix(), 10)
-	mac := hmac.New(sha256.New, oidcSessionSignalKey())
+	mac := hmac.New(sha256.New, key)
 	mac.Write([]byte(payload))
 	return base64.RawURLEncoding.EncodeToString([]byte(payload)) + "." +
 		base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
@@ -132,6 +145,10 @@ func signOIDCSession(sessionID string, exp time.Time) string {
 // constant-time, so a forged or tampered value cannot be distinguished by
 // response timing.
 func parseOIDCSession(value string) (sessionID string, ok bool) {
+	key := oidcSessionSignalKey()
+	if len(key) < oidcSessionKeyLen {
+		return "", false
+	}
 	encPayload, encSig, found := strings.Cut(value, ".")
 	if !found {
 		return "", false
@@ -144,7 +161,7 @@ func parseOIDCSession(value string) (sessionID string, ok bool) {
 	if err != nil {
 		return "", false
 	}
-	mac := hmac.New(sha256.New, oidcSessionSignalKey())
+	mac := hmac.New(sha256.New, key)
 	mac.Write(payload)
 	if !hmac.Equal(sig, mac.Sum(nil)) {
 		return "", false
@@ -178,6 +195,9 @@ func SetOIDCSessionCookie(c *gin.Context, sess *entity.Session, cookiePath strin
 	}
 
 	value := signOIDCSession(sess.ID, time.Now().Add(OIDCSessionCookieTTL))
+	if value == "" {
+		return
+	}
 
 	http.SetCookie(c.Writer, &http.Cookie{ //nolint:gosec // HttpOnly and SameSite are set; Secure is caller-controlled (HTTP is allowed only for loopback/cluster-internal advertise URLs)
 		Name:     OIDCSessionCookie,

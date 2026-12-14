@@ -44,7 +44,7 @@ func TestAuthAnyJWT(t *testing.T) {
 		c.Request = req
 		resetPortalPeers(t)
 
-		session := authAnyJWT(c, "192.0.2.10", token, acl.ResourceCluster, nil)
+		session, _ := authAnyJWT(c, "192.0.2.10", token, acl.ResourceCluster, nil)
 		require.NotNil(t, session)
 		_, found := portalPeers.Get("192.0.2.10")
 		assert.True(t, found)
@@ -91,7 +91,7 @@ func TestAuthAnyJWT(t *testing.T) {
 		req.RemoteAddr = "192.0.2.50:4567"
 		c.Request = req
 
-		session := authAnyJWT(c, "192.0.2.50", token, acl.ResourceFiles, acl.Permissions{acl.AccessLibrary})
+		session, _ := authAnyJWT(c, "192.0.2.50", token, acl.ResourceFiles, acl.Permissions{acl.AccessLibrary})
 		require.NotNil(t, session)
 		assert.Equal(t, http.StatusOK, session.HttpStatus())
 		assert.Empty(t, session.PreviewToken)
@@ -125,7 +125,7 @@ func TestAuthAnyJWT(t *testing.T) {
 		req.RemoteAddr = "192.0.2.51:1234"
 		c.Request = req
 
-		session := authAnyJWT(c, "192.0.2.51", token, acl.ResourceConfig, acl.Permissions{acl.ActionView})
+		session, _ := authAnyJWT(c, "192.0.2.51", token, acl.ResourceConfig, acl.Permissions{acl.ActionView})
 		require.NotNil(t, session)
 		assert.Equal(t, http.StatusOK, session.HttpStatus())
 		assert.Equal(t, acl.RolePortal, session.GetClientRole())
@@ -156,7 +156,7 @@ func TestAuthAnyJWT(t *testing.T) {
 		req.RemoteAddr = "192.0.2.10:2222"
 		c.Request = req
 
-		session := authAnyJWT(c, "192.0.2.10", token, acl.ResourceCluster, nil)
+		session, _ := authAnyJWT(c, "192.0.2.10", token, acl.ResourceCluster, nil)
 		require.NotNil(t, session)
 		assert.Empty(t, session.ClientUID)
 		assert.Equal(t, spec.Subject, session.GetClientName())
@@ -182,7 +182,8 @@ func TestAuthAnyJWT(t *testing.T) {
 		req.RemoteAddr = "203.0.113.10:2222"
 		c.Request = req
 
-		assert.Nil(t, authAnyJWT(c, "203.0.113.10", token, acl.ResourceCluster, nil))
+		sess, _ := authAnyJWT(c, "203.0.113.10", token, acl.ResourceCluster, nil)
+		assert.Nil(t, sess)
 	})
 	t.Run("JWTScopeDefaultRejectsOtherResources", func(t *testing.T) {
 		fx := newPortalJWTFixture(t, "cluster-jwt-scope-default-reject")
@@ -198,7 +199,8 @@ func TestAuthAnyJWT(t *testing.T) {
 		req.RemoteAddr = "192.0.2.60:1001"
 		c.Request = req
 
-		assert.Nil(t, authAnyJWT(c, "192.0.2.60", token, acl.ResourcePhotos, nil))
+		sess, _ := authAnyJWT(c, "192.0.2.60", token, acl.ResourcePhotos, nil)
+		assert.Nil(t, sess)
 	})
 	t.Run("JWTScopeAllowed", func(t *testing.T) {
 		fx := newPortalJWTFixture(t, "cluster-jwt-scope-allow")
@@ -220,7 +222,7 @@ func TestAuthAnyJWT(t *testing.T) {
 		req.RemoteAddr = "192.0.2.30:1001"
 		c.Request = req
 
-		sess := authAnyJWT(c, "192.0.2.30", token, acl.ResourceCluster, nil)
+		sess, _ := authAnyJWT(c, "192.0.2.30", token, acl.ResourceCluster, nil)
 		require.NotNil(t, sess)
 	})
 	t.Run("JWTScopeAllowsSuperset", func(t *testing.T) {
@@ -243,7 +245,7 @@ func TestAuthAnyJWT(t *testing.T) {
 		req.RemoteAddr = "192.0.2.40:1001"
 		c.Request = req
 
-		sess := authAnyJWT(c, "192.0.2.40", token, acl.ResourceCluster, nil)
+		sess, _ := authAnyJWT(c, "192.0.2.40", token, acl.ResourceCluster, nil)
 		require.NotNil(t, sess)
 	})
 	t.Run("JWTScopeCustomResource", func(t *testing.T) {
@@ -276,7 +278,7 @@ func TestAuthAnyJWT(t *testing.T) {
 		})
 		require.NoError(t, verifyErr)
 
-		sess := authAnyJWT(c, "192.0.2.50", token, acl.ResourcePhotos, nil)
+		sess, _ := authAnyJWT(c, "192.0.2.50", token, acl.ResourcePhotos, nil)
 		require.NotNil(t, sess)
 	})
 	t.Run("VisionScope", func(t *testing.T) {
@@ -293,7 +295,7 @@ func TestAuthAnyJWT(t *testing.T) {
 		req.RemoteAddr = "198.18.0.5:8080"
 		c.Request = req
 
-		session := authAnyJWT(c, "198.18.0.5", token, acl.ResourceVision, nil)
+		session, _ := authAnyJWT(c, "198.18.0.5", token, acl.ResourceVision, nil)
 		require.NotNil(t, session)
 		assert.Equal(t, http.StatusOK, session.HttpStatus())
 		assert.Contains(t, session.AuthScope, "vision")
@@ -309,12 +311,14 @@ func TestAuthAnyJWT(t *testing.T) {
 		req.RemoteAddr = "192.0.2.10:12345"
 		c.Request = req
 
-		assert.Nil(t, authAnyJWT(c, "192.0.2.10", "invalid-token-without-dots", acl.ResourceCluster, nil))
+		sess, _ := authAnyJWT(c, "192.0.2.10", "invalid-token-without-dots", acl.ResourceCluster, nil)
+		assert.Nil(t, sess)
 
 		// Ensure we also bail out when JWKS URL is not configured.
 		fx.nodeConf.SetJWKSUrl("")
 		get.SetConfig(fx.nodeConf)
-		assert.Nil(t, authAnyJWT(c, "192.0.2.10", "", acl.ResourceCluster, nil))
+		sess, _ = authAnyJWT(c, "192.0.2.10", "", acl.ResourceCluster, nil)
+		assert.Nil(t, sess)
 	})
 	t.Run("NoIssuerMatch", func(t *testing.T) {
 		fx := newPortalJWTFixture(t, "cluster-jwt-no-issuer")
@@ -344,7 +348,8 @@ func TestAuthAnyJWT(t *testing.T) {
 		req.RemoteAddr = "203.0.113.5:2222"
 		c.Request = req
 
-		assert.Nil(t, authAnyJWT(c, "203.0.113.5", token, acl.ResourceCluster, nil))
+		sess, _ := authAnyJWT(c, "203.0.113.5", token, acl.ResourceCluster, nil)
+		assert.Nil(t, sess)
 	})
 	t.Run("UnsupportedResource", func(t *testing.T) {
 		fx := newPortalJWTFixture(t, "cluster-jwt-unsupported")
@@ -358,7 +363,8 @@ func TestAuthAnyJWT(t *testing.T) {
 		req.RemoteAddr = "198.51.100.7:9999"
 		c.Request = req
 
-		assert.Nil(t, authAnyJWT(c, "198.51.100.7", token, acl.ResourcePhotos, nil))
+		sess, _ := authAnyJWT(c, "198.51.100.7", token, acl.ResourcePhotos, nil)
+		assert.Nil(t, sess)
 	})
 }
 
@@ -447,26 +453,26 @@ func TestVerifyTokenFromPortal(t *testing.T) {
 	expected := expectedClaimsFor(fx.nodeConf, clean.Scope("cluster"))
 
 	t.Run("Success", func(t *testing.T) {
-		claims, unverified := verifyTokenFromPortal(context.Background(), token, expected, []string{"wrong", spec.Issuer})
+		claims, unverified, _ := verifyTokenFromPortal(context.Background(), token, expected, []string{"wrong", spec.Issuer})
 		require.NotNil(t, claims)
 		assert.False(t, unverified)
 		assert.Equal(t, spec.Issuer, claims.Issuer)
 		assert.Equal(t, spec.Subject, claims.Subject)
 	})
 	t.Run("WrongIssuer", func(t *testing.T) {
-		claims, unverified := verifyTokenFromPortal(context.Background(), token, expected, []string{"wrong"})
+		claims, unverified, _ := verifyTokenFromPortal(context.Background(), token, expected, []string{"wrong"})
 		assert.Nil(t, claims)
 		assert.False(t, unverified, "signature verified")
 	})
 	t.Run("NoIssuers", func(t *testing.T) {
-		claims, unverified := verifyTokenFromPortal(context.Background(), token, expected, nil)
+		claims, unverified, _ := verifyTokenFromPortal(context.Background(), token, expected, nil)
 		assert.Nil(t, claims)
 		assert.False(t, unverified)
 	})
 	t.Run("MissingScope", func(t *testing.T) {
 		clusterOnly := spec
 		clusterOnly.Scope = []string{"cluster"}
-		claims, unverified := verifyTokenFromPortal(context.Background(), fx.issue(t, clusterOnly), expectedClaimsFor(fx.nodeConf, clean.Scope("vision")), []string{spec.Issuer})
+		claims, unverified, _ := verifyTokenFromPortal(context.Background(), fx.issue(t, clusterOnly), expectedClaimsFor(fx.nodeConf, clean.Scope("vision")), []string{spec.Issuer})
 		assert.Nil(t, claims)
 		assert.False(t, unverified, "signature verified")
 	})
@@ -474,12 +480,12 @@ func TestVerifyTokenFromPortal(t *testing.T) {
 		parts := strings.Split(token, ".")
 		require.Len(t, parts, 3)
 		parts[2] = strings.Repeat("A", len(parts[2]))
-		claims, unverified := verifyTokenFromPortal(context.Background(), strings.Join(parts, "."), expected, []string{"wrong", spec.Issuer})
+		claims, unverified, _ := verifyTokenFromPortal(context.Background(), strings.Join(parts, "."), expected, []string{"wrong", spec.Issuer})
 		assert.Nil(t, claims)
 		assert.True(t, unverified)
 	})
 	t.Run("Malformed", func(t *testing.T) {
-		claims, unverified := verifyTokenFromPortal(context.Background(), "a.b.c", expected, []string{spec.Issuer})
+		claims, unverified, _ := verifyTokenFromPortal(context.Background(), "a.b.c", expected, []string{spec.Issuer})
 		assert.Nil(t, claims)
 		assert.True(t, unverified)
 	})
@@ -495,12 +501,12 @@ func TestVerifyTokenFromPortal(t *testing.T) {
 
 		other, err := clusterjwt.NewIssuer(mgr).Issue(spec)
 		require.NoError(t, err)
-		claims, unverified := verifyTokenFromPortal(context.Background(), other, expected, []string{"wrong", spec.Issuer})
+		claims, unverified, _ := verifyTokenFromPortal(context.Background(), other, expected, []string{"wrong", spec.Issuer})
 		assert.Nil(t, claims)
 		assert.True(t, unverified)
 
 		// Within the forced refresh interval, the key set is not fetched again and the token is not counted.
-		claims, unverified = verifyTokenFromPortal(context.Background(), other, expected, []string{spec.Issuer})
+		claims, unverified, _ = verifyTokenFromPortal(context.Background(), other, expected, []string{spec.Issuer})
 		assert.Nil(t, claims)
 		assert.False(t, unverified)
 	})
@@ -515,7 +521,7 @@ func TestVerifyTokenFromPortal(t *testing.T) {
 		get.SetConfig(unavailable.nodeConf)
 
 		unavailableSpec := unavailable.defaultClaimsSpec()
-		claims, unverified := verifyTokenFromPortal(context.Background(), unavailable.issue(t, unavailableSpec), expectedClaimsFor(unavailable.nodeConf, clean.Scope("cluster")), []string{unavailableSpec.Issuer})
+		claims, unverified, _ := verifyTokenFromPortal(context.Background(), unavailable.issue(t, unavailableSpec), expectedClaimsFor(unavailable.nodeConf, clean.Scope("cluster")), []string{unavailableSpec.Issuer})
 		assert.Nil(t, claims)
 		assert.False(t, unverified)
 	})
@@ -538,7 +544,7 @@ func TestAuthAnyJWTLimit(t *testing.T) {
 		req.RemoteAddr = clientIP + ":12345"
 		c.Request = req
 
-		if s := authAnyJWT(c, clientIP, token, acl.ResourceCluster, nil); s != nil {
+		if s, _ := authAnyJWT(c, clientIP, token, acl.ResourceCluster, nil); s != nil {
 			return s.HttpStatus()
 		}
 
@@ -622,7 +628,7 @@ func TestAuthAnyJWT_UsersManageScope(t *testing.T) {
 	req.RemoteAddr = "192.0.2.10:12345"
 	c.Request = req
 
-	s := authAnyJWT(c, "192.0.2.10", token, acl.ResourceUsers, acl.Permissions{acl.ActionManage, acl.AccessOwn, acl.ActionUpdate, acl.ActionUpdateOwn})
+	s, _ := authAnyJWT(c, "192.0.2.10", token, acl.ResourceUsers, acl.Permissions{acl.ActionManage, acl.AccessOwn, acl.ActionUpdate, acl.ActionUpdateOwn})
 	require.NotNil(t, s)
 	assert.Equal(t, http.StatusOK, s.HttpStatus())
 	// No end-user identity (the per-user owner check in UpdateUser would 403)...
@@ -734,7 +740,7 @@ func TestAuthAnyJWT_SessionScopeWithinAllowList(t *testing.T) {
 		req.RemoteAddr = "192.0.2.70:1001"
 		c.Request = req
 
-		sess := authAnyJWT(c, "192.0.2.70", token, resource, perms)
+		sess, _ := authAnyJWT(c, "192.0.2.70", token, resource, perms)
 		require.NotNil(t, sess)
 		return sess
 	}

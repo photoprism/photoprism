@@ -113,4 +113,37 @@ describe("options/themes", () => {
     expect(computed["custom-dark"].colors["on-surface"]).toBe("#ffffff");
     expect(vuetify.theme.styles.value).toContain(".v-theme--custom-light");
   });
+
+  it("keeps the Nordic muted and notification text at 4.5:1", () => {
+    const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const mix = (fg, bg, alpha) => fg.map((c, i) => alpha * c + (1 - alpha) * bg[i]);
+    const luminance = (c) => {
+      const [r, g, b] = c.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a, b) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const { colors, variables } = themes.Get("nordic");
+    const textSurfaces = ["background", "surface", "card", "table", "secondary", "navigation", "selected"];
+
+    for (const name of textSurfaces) {
+      const bg = rgb(colors[name]);
+      const muted = mix(rgb(colors["on-surface"]), bg, variables["medium-emphasis-opacity"]);
+      expect(contrast(muted, bg), name).toBeGreaterThanOrEqual(4.5);
+    }
+
+    const page = rgb(colors.background);
+    const hint = mix(rgb(colors["on-background"]), page, variables["medium-emphasis-opacity"]);
+    expect(contrast(hint, page), "on-background").toBeGreaterThanOrEqual(4.5);
+
+    // Snackbars tint the page with the notification color at the alpha set in css/notify.css.
+    for (const [name, alpha] of [["success", 0.36], ["info", 0.36], ["warning", 0.4], ["error", 0.42]]) {
+      for (const page of ["background", "surface"]) {
+        const bg = mix(rgb(colors[name]), rgb(colors[page]), alpha);
+        expect(contrast(rgb(colors["on-" + name]), bg), `${name} on ${page}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
 });

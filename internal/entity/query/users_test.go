@@ -1,6 +1,8 @@
 package query
 
 import (
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -8,6 +10,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -21,6 +24,33 @@ func TestRegisteredUsers(t *testing.T) {
 		}
 
 		assert.GreaterOrEqual(t, len(users), 3)
+	})
+}
+
+func TestCountUsersErr(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		count, err := CountUsersErr(true, true, nil, []string{"guest"})
+		require.NoError(t, err)
+		assert.Equal(t, CountUsers(true, true, nil, []string{"guest"}), count)
+		assert.Greater(t, count, 0)
+	})
+	t.Run("Error", func(t *testing.T) {
+		originalDb := entity.Db()
+		require.NotNil(t, originalDb)
+
+		// A users table without a role column makes the role filter fail.
+		tempConn := &entity.DbConn{Driver: dsn.DriverSQLite3, Dsn: filepath.Join(t.TempDir(), "count-users.db")}
+		require.NoError(t, tempConn.Db().Exec("CREATE TABLE auth_users (id INTEGER, user_name VARCHAR(255), can_login BOOLEAN, webdav BOOLEAN, deleted_at DATETIME)").Error)
+		entity.SetDbProvider(tempConn)
+		t.Cleanup(func() {
+			entity.SetDbProvider(staticDbProvider{db: originalDb})
+			tempConn.Close()
+		})
+
+		count, err := CountUsersErr(true, true, nil, []string{"guest"})
+		assert.Error(t, err)
+		assert.Zero(t, count)
+		assert.Zero(t, CountUsers(true, true, nil, []string{"guest"}))
 	})
 }
 
@@ -180,4 +210,45 @@ func TestUsers_Literal(t *testing.T) {
 	if assert.Len(t, result, 1) {
 		assert.Equal(t, base+"_a", result[0].UserName)
 	}
+}
+
+func TestUsers_SearchInput(t *testing.T) {
+	// names returns the user names of the accounts the search finds.
+	names := func(t *testing.T, search string) (result []string) {
+		t.Helper()
+		users, err := Users(1000, 0, "", search, false)
+		require.NoError(t, err)
+
+		for _, u := range users {
+			result = append(result, u.UserName)
+		}
+
+		return result
+	}
+
+	t.Run("Name", func(t *testing.T) {
+		found := names(t, " alice ")
+		assert.Contains(t, found, "alice")
+		assert.NotContains(t, found, "bob")
+	})
+	t.Run("Email", func(t *testing.T) {
+		found := names(t, "alice@example.com")
+		assert.Contains(t, found, "alice")
+		assert.NotContains(t, found, "bob")
+	})
+	t.Run("RemovedBytes", func(t *testing.T) {
+		found := names(t, "ali\x00ce\xff")
+		assert.Contains(t, found, "alice")
+		assert.NotContains(t, found, "bob")
+	})
+	t.Run("NothingUsableLeft", func(t *testing.T) {
+		assert.NotEmpty(t, names(t, ""))
+		assert.Empty(t, names(t, "\x00\xff"))
+		assert.Empty(t, names(t, " \x00 "))
+	})
+	t.Run("LeadingWhitespaceBeyondBound", func(t *testing.T) {
+		found := names(t, strings.Repeat(" ", 5000)+"alice")
+		assert.Contains(t, found, "alice")
+		assert.NotContains(t, found, "bob")
+	})
 }

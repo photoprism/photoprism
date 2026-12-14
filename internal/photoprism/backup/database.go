@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -20,7 +21,6 @@ import (
 	"github.com/dustin/go-humanize/english"
 	"gorm.io/gorm"
 
-	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/dsn"
@@ -188,9 +188,37 @@ func warnNonInnodbTables(db *gorm.DB, name string) {
 
 	if err != nil {
 		log.Warnf("backup: failed to check the storage engine of the database tables (%s)", clean.Error(err))
-	} else if len(tables) > 0 {
-		log.Warnf("backup: found %s without InnoDB, which the consistent snapshot does not cover (%s)",
-			english.Plural(len(tables), "table", "tables"), clean.LogNames(tables))
+	} else {
+		logNonInnodbTables(name, tables)
+	}
+}
+
+// nonInnodbWarned holds the database and tables of the last warning, so a scheduled backup repeats it
+// at debug level only.
+var nonInnodbWarned struct {
+	sync.Mutex
+	key string
+}
+
+// logNonInnodbTables logs the tables of database name that do not use InnoDB, as a warning unless the last
+// warning named the same tables.
+func logNonInnodbTables(name string, tables []string) {
+	nonInnodbWarned.Lock()
+	defer nonInnodbWarned.Unlock()
+
+	if len(tables) == 0 {
+		nonInnodbWarned.key = ""
+		return
+	}
+
+	msg := fmt.Sprintf("backup: found %s without InnoDB, which the consistent snapshot does not cover (%s)",
+		english.Plural(len(tables), "table", "tables"), clean.LogNames(tables))
+
+	if key := name + "\x00" + strings.Join(tables, "\x00"); key == nonInnodbWarned.key {
+		log.Debug(msg)
+	} else {
+		nonInnodbWarned.key = key
+		log.Warn(msg)
 	}
 }
 
@@ -558,11 +586,6 @@ func RestoreDatabase(backupPath, fileName string, fromStdIn, force bool) (err er
 	}
 
 	log.Infof("restore: restoring database backup from %s", clean.Log(inputName))
-
-	if c.DatabaseDriver() == dsn.DriverSQLite3 {
-		log.Infoln("restore: dropping existing sqlite database tables")
-		entity.Entities.Drop(c.Db())
-	}
 
 	return restore.run(input)
 }

@@ -185,6 +185,9 @@ func CreateSession(router *gin.RouterGroup) {
 			SetOIDCSessionCookie(c, sess, OIDCSessionCookiePath(conf), conf.SiteHttps())
 		}
 
+		// Set the session cookie, if enabled, which preview requests can be checked against.
+		SetSessionCookie(c, sess)
+
 		// Return JSON response.
 		c.JSON(sess.HttpStatus(), response)
 	}

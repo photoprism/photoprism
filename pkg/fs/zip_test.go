@@ -95,20 +95,40 @@ func TestUnzip_SkipRulesAndLimits(t *testing.T) {
 	})
 }
 
-func TestUnzip_AbsolutePathRejected(t *testing.T) {
+func TestUnzip_AbsolutePathSkipped(t *testing.T) {
 	dir := t.TempDir()
 	zipPath := filepath.Join(dir, "abs.zip")
 	absName := string(os.PathSeparator) + filepath.Join("tmp", "abs.txt")
 	entries := map[string][]byte{absName: []byte("bad")}
 	writeZip(t, zipPath, entries)
 
-	_, _, err := Unzip(zipPath, filepath.Join(dir, "out"), 0, 10)
-	if err == nil {
-		t.Fatalf("expected error for absolute path entry")
-	}
+	files, skipped, err := Unzip(zipPath, filepath.Join(dir, "out"), 0, 10)
+	require.NoError(t, err)
+	assert.Empty(t, files)
+	assert.Equal(t, []string{absName}, skipped)
 }
 
-func TestUnzip_WindowsVolumePathRejected(t *testing.T) {
+func TestUnzip_UnsafeNamesSkipped(t *testing.T) {
+	dir := t.TempDir()
+	zipPath := filepath.Join(dir, "unsafe.zip")
+	unsafe := []string{"/x.jpg", "\\x.jpg", "//host/x.jpg", "C:/x.jpg", "C:\\x.jpg", ""}
+	entries := []zipTestEntry{{name: "a.jpg", data: []byte("a")}}
+
+	for _, name := range unsafe {
+		entries = append(entries, zipTestEntry{name: name, data: []byte("bad")})
+	}
+
+	entries = append(entries, zipTestEntry{name: "sub/b.jpg", data: []byte("b")})
+	writeOrderedZip(t, zipPath, entries)
+
+	out := filepath.Join(dir, "out")
+	files, skipped, err := Unzip(zipPath, out, 0, -1)
+	require.NoError(t, err)
+	assert.Equal(t, []string{filepath.Join(out, "a.jpg"), filepath.Join(out, "sub", "b.jpg")}, files)
+	assert.Equal(t, unsafe, skipped)
+}
+
+func TestUnzip_WindowsVolumePathSkipped(t *testing.T) {
 	if runtime.GOOS != "windows" {
 		t.Skip("volume path semantics only apply on Windows")
 	}
@@ -117,13 +137,12 @@ func TestUnzip_WindowsVolumePathRejected(t *testing.T) {
 	entries := map[string][]byte{"C:/Windows/System32/evil.txt": []byte("bad")}
 	writeZip(t, zipPath, entries)
 
-	_, _, err := Unzip(zipPath, filepath.Join(dir, "out"), 0, 10)
-	if err == nil {
-		t.Fatalf("expected error for volume path entry on Windows")
-	}
+	_, skipped, err := Unzip(zipPath, filepath.Join(dir, "out"), 0, 10)
+	require.NoError(t, err)
+	assert.Len(t, skipped, 1)
 }
 
-func TestUnzip_WindowsBackslashVolumePathRejected(t *testing.T) {
+func TestUnzip_WindowsBackslashVolumePathSkipped(t *testing.T) {
 	if runtime.GOOS != "windows" {
 		t.Skip("volume path semantics only apply on Windows")
 	}
@@ -132,10 +151,9 @@ func TestUnzip_WindowsBackslashVolumePathRejected(t *testing.T) {
 	entries := map[string][]byte{"C:\\Windows\\System32\\evil.txt": []byte("bad")}
 	writeZip(t, zipPath, entries)
 
-	_, _, err := Unzip(zipPath, filepath.Join(dir, "out"), 0, 10)
-	if err == nil {
-		t.Fatalf("expected error for backslash volume path entry on Windows")
-	}
+	_, skipped, err := Unzip(zipPath, filepath.Join(dir, "out"), 0, 10)
+	require.NoError(t, err)
+	assert.Len(t, skipped, 1)
 }
 
 func TestUnzip_CreatesDirectoriesAndNestedFiles(t *testing.T) {
@@ -963,4 +981,31 @@ func TestUnzipSymlinkEntries(t *testing.T) {
 		}
 	}
 	assert.NoDirExists(t, filepath.Join(dir, "single"))
+}
+
+func TestUnzipFile_UnsafeName(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "out")
+	require.NoError(t, MkdirAll(dir))
+	zipPath := filepath.Join(root, "unsafe.zip")
+	names := []string{"/x.jpg", "../x.jpg", "C:/x.jpg", ""}
+	entries := make([]zipTestEntry, 0, len(names))
+
+	for _, name := range names {
+		entries = append(entries, zipTestEntry{name: name, data: []byte("bad")})
+	}
+
+	writeOrderedZip(t, zipPath, entries)
+	r := openZipReader(t, zipPath)
+	require.Len(t, r.File, len(names))
+
+	for _, f := range r.File {
+		_, err := UnzipFile(f, dir)
+		assert.Error(t, err, f.Name)
+	}
+
+	assert.NoFileExists(t, filepath.Join(root, "x.jpg"))
+	dirEntries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	assert.Empty(t, dirEntries)
 }

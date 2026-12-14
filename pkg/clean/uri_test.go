@@ -290,6 +290,17 @@ func TestUriRedactedText(t *testing.T) {
 	t.Run("PlainText", func(t *testing.T) {
 		assert.Equal(t, "token=T is not a uri", UriRedactedText("token=T is not a uri"))
 	})
+	t.Run("NoQueryKeepsSpelling", func(t *testing.T) {
+		assert.Equal(t, "see https://{host}:{port}/{path}", UriRedactedText("see https://{host}:{port}/{path}"))
+		assert.Equal(t, "${https://<host>", UriRedactedText("${https://<host>"))
+	})
+	t.Run("ApostropheInUserinfo", func(t *testing.T) {
+		assert.Equal(t, "connect https://user:***@host/x", UriRedactedText("connect https://user:pa'ss@host/x"))
+		assert.Equal(t, "https://***@host/x", UriRedactedText("https://o'brien@host/x"))
+		assert.NotContains(t, LogUri("connect https://user:pa'ss@host/x"), "pa'ss")
+		assert.NotContains(t, UriRedactedText("https://alice@example.com:pa'ss@host/x"), "pa'ss")
+		assert.NotContains(t, UriRedactedText("https://u:pa'ss@h/r=ftp://x@y"), "pa'ss")
+	})
 }
 
 func TestUriRedactedTextApostrophe(t *testing.T) {
