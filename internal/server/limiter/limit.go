@@ -160,7 +160,19 @@ func (i *Limit) BurstShare(parts int) int {
 		return max(1, i.burstSize)
 	}
 
-	return max(1, (i.burstSize+parts-1)/parts)
+	return max(1, i.burstSize/parts+min(1, i.burstSize%parts))
+}
+
+// RefillTokens returns the tokens the limit refills in the given duration, rounded up, or 0 if it is disabled
+// or does not refill.
+func (i *Limit) RefillTokens(d time.Duration) int {
+	if i.rateLimit == rate.Inf || i.rateLimit <= 0 || d <= 0 {
+		return 0
+	} else if tokens := math.Ceil(d.Seconds() * float64(i.rateLimit)); tokens < float64(math.MaxInt32) {
+		return int(tokens)
+	}
+
+	return math.MaxInt32
 }
 
 // Reject checks if the request rate limit has been exceeded, but does not modify the counter.

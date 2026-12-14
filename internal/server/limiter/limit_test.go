@@ -401,3 +401,13 @@ func TestLimit_BurstShare(t *testing.T) {
 		assert.Equal(t, 10, NewLimit(rate.Every(time.Second), 10).BurstShare(0))
 	})
 }
+
+// TestLimit_RefillTokens checks the tokens a limit refills in a duration, rounded up.
+func TestLimit_RefillTokens(t *testing.T) {
+	assert.Equal(t, 100, NewLimit(rate.Every(DefaultDownloadInterval), DefaultDownloadLimit).RefillTokens(500*time.Millisecond))
+	assert.Equal(t, 1, NewLimit(rate.Every(time.Second), 3).RefillTokens(500*time.Millisecond))
+	assert.Zero(t, NewLimit(rate.Inf, 0).RefillTokens(time.Second))
+	assert.Zero(t, NewLimit(0, 3).RefillTokens(time.Second))
+	assert.Zero(t, NewLimit(rate.Every(time.Second), 3).RefillTokens(0))
+	assert.Equal(t, math.MaxInt32, NewLimit(rate.Limit(1e12), 3).RefillTokens(time.Hour))
+}

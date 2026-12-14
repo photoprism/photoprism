@@ -129,3 +129,35 @@ func TestDownloadArchiveTokens(t *testing.T) {
 		assert.True(t, Download.AllowN("192.0.2.98", DownloadArchiveTokens()))
 	})
 }
+
+// TestArchiveTokens checks that archives are bounded by a share of the burst and by the refill of the limit.
+func TestArchiveTokens(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		interval time.Duration
+		burst    int
+		want     int
+	}{
+		{name: "Default", interval: DefaultDownloadInterval, burst: DefaultDownloadLimit, want: 100},
+		{name: "SlowRefill", interval: time.Second, burst: DefaultDownloadLimit, want: 100},
+		{name: "FastRefill", interval: time.Millisecond, burst: DefaultDownloadLimit, want: 500},
+		{name: "SmallBurst", interval: DefaultDownloadInterval, burst: 100, want: 100},
+		{name: "TinyBurst", interval: DefaultDownloadInterval, burst: 20, want: 20},
+		{name: "Minimum", interval: DefaultDownloadInterval, burst: 3, want: 3},
+		{name: "MinimumSlow", interval: time.Second, burst: 3, want: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, ArchiveTokens(NewLimit(rate.Every(tc.interval), tc.burst)))
+		})
+	}
+	t.Run("Disabled", func(t *testing.T) {
+		assert.Equal(t, 1, ArchiveTokens(NewLimit(rate.Inf, 0)))
+	})
+	t.Run("SustainedRate", func(t *testing.T) {
+		// Archives start at most once per DownloadArchiveInterval on average unless the burst is smaller.
+		for _, interval := range []time.Duration{time.Millisecond, DefaultDownloadInterval, 50 * time.Millisecond} {
+			l := NewLimit(rate.Every(interval), DefaultDownloadLimit)
+			assert.GreaterOrEqual(t, time.Duration(ArchiveTokens(l))*interval, DownloadArchiveInterval, interval)
+		}
+	})
+}

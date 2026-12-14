@@ -43,10 +43,10 @@ func DownloadLimitExceeded(c *gin.Context) bool {
 }
 
 // ArchiveLimitExceeded reports whether the client network is over the download rate limit for creating an
-// archive, which takes limiter.DownloadArchiveTokens tokens, and refuses the request like DownloadLimitExceeded.
+// archive, which takes limiter.ArchiveTokens tokens, and refuses the request like DownloadLimitExceeded.
 func ArchiveLimitExceeded(c *gin.Context) bool {
 	l := limiter.Download
-	return downloadLimitExceeded(c, l, l.BurstShare(limiter.DownloadArchives))
+	return downloadLimitExceeded(c, l, limiter.ArchiveTokens(l))
 }
 
 // downloadLimitExceeded takes n tokens from the download limit l and refuses the request with 429 if they are not left.
