@@ -134,6 +134,10 @@ describe("options/themes", () => {
       expect(contrast(muted, bg), name).toBeGreaterThanOrEqual(4.5);
     }
 
+    const page = rgb(colors.background);
+    const hint = mix(rgb(colors["on-background"]), page, variables["medium-emphasis-opacity"]);
+    expect(contrast(hint, page), "on-background").toBeGreaterThanOrEqual(4.5);
+
     // Snackbars tint the page with the notification color at the alpha set in css/notify.css.
     for (const [name, alpha] of [["success", 0.36], ["info", 0.36], ["warning", 0.4], ["error", 0.42]]) {
       for (const page of ["background", "surface"]) {

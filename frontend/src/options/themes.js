@@ -624,7 +624,7 @@ let themes = {
       "border-color": "#555556",
       "border-opacity": 0.08,
       "high-emphasis-opacity": 0.96,
-      "medium-emphasis-opacity": 0.82, // Muted text reaches 4.5:1 on every surface except surface-bright.
+      "medium-emphasis-opacity": 0.83, // Muted text reaches 4.5:1 on every surface except surface-bright.
       "hover-opacity": 0.01,
       "focus-opacity": 0.02,
       "fill-opacity": 0.01,
