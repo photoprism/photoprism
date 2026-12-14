@@ -326,15 +326,21 @@ func (m *User) CheckRestore() error {
 	return nil
 }
 
-// SetEmail sets the email address and clears its verification if the address changes.
+// SetEmail sets the email address and clears its verification if the address changes. An address that
+// differs from the stored one only in letter case is not a change, so the stored form is kept.
 func (m *User) SetEmail(email string) {
-	if email == m.UserEmail {
+	if m.HasEmail(email) {
 		return
 	}
 
 	m.UserEmail = email
 	m.VerifiedAt = nil
 	m.VerifyToken = GenerateToken()
+}
+
+// HasEmail reports whether email is the address of the account, ignoring letter case and surrounding spaces.
+func (m *User) HasEmail(email string) bool {
+	return strings.EqualFold(strings.TrimSpace(email), m.UserEmail)
 }
 
 // EmailVerified reports whether the account's email address has been verified,

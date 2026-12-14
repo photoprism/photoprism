@@ -3024,12 +3024,34 @@ func TestUser_SetEmail(t *testing.T) {
 		assert.Equal(t, verified, m.VerifiedAt)
 		assert.Equal(t, "token", m.VerifyToken)
 	})
+	t.Run("LetterCase", func(t *testing.T) {
+		// A stored address in mixed case is kept, verified, when it is submitted in lowercase.
+		m := &User{UserEmail: "Alice@Example.com", VerifiedAt: verified, VerifyToken: "token"}
+		m.SetEmail("alice@example.com")
+
+		assert.Equal(t, "Alice@Example.com", m.UserEmail)
+		assert.Equal(t, verified, m.VerifiedAt)
+		assert.Equal(t, "token", m.VerifyToken)
+	})
 	t.Run("Cleared", func(t *testing.T) {
 		m := &User{UserEmail: "old@example.com", VerifiedAt: verified}
 		m.SetEmail("")
 
 		assert.Equal(t, "", m.UserEmail)
 		assert.Nil(t, m.VerifiedAt)
+	})
+}
+
+func TestUser_HasEmail(t *testing.T) {
+	m := &User{UserEmail: "Alice@Example.com"}
+	t.Run("Success", func(t *testing.T) {
+		assert.True(t, m.HasEmail("Alice@Example.com"))
+		assert.True(t, m.HasEmail(" alice@example.com "))
+	})
+	t.Run("Other", func(t *testing.T) {
+		assert.False(t, m.HasEmail("alice@example.org"))
+		assert.False(t, m.HasEmail(""))
+		assert.True(t, (&User{}).HasEmail(""))
 	})
 }
 
