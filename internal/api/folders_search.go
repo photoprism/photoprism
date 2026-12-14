@@ -104,6 +104,7 @@ func SearchFolders(router *gin.RouterGroup, urlPath, rootName, rootPath string) 
 
 				log.Tracef("api: cache hit for %s [%s]", clean.Log(cacheKey), time.Since(start))
 
+				addFoldersHeaders(c, s, frm, cached)
 				c.JSON(http.StatusOK, cached)
 				return
 			}
@@ -130,15 +131,19 @@ func SearchFolders(router *gin.RouterGroup, urlPath, rootName, rootPath string) 
 			log.Debugf("cached %s [%s]", clean.Log(cacheKey), time.Since(start))
 		}
 
-		AddFileCountHeaders(c, len(resp.Files), len(resp.Folders))
-		AddCountHeader(c, len(resp.Files)+len(resp.Folders))
-		AddLimitHeader(c, frm.Count)
-		AddOffsetHeader(c, frm.Offset)
-		AddTokenHeaders(c, s)
-
+		addFoldersHeaders(c, s, frm, resp)
 		c.JSON(http.StatusOK, resp)
 	}
 
 	router.GET("/folders/"+urlPath, handler)
 	router.GET("/folders/"+urlPath+"/*path", handler)
+}
+
+// addFoldersHeaders adds the count, pagination and token headers of a folder search response, cached or not.
+func addFoldersHeaders(c *gin.Context, s *entity.Session, frm form.SearchFolders, resp FoldersResponse) {
+	AddFileCountHeaders(c, len(resp.Files), len(resp.Folders))
+	AddCountHeader(c, len(resp.Files)+len(resp.Folders))
+	AddLimitHeader(c, frm.Count)
+	AddOffsetHeader(c, frm.Offset)
+	AddTokenHeaders(c, s)
 }
