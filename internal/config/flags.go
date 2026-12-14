@@ -942,7 +942,7 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.StringFlag{
 			Name:    "trusted-platform",
-			Usage:   "trusted client IP header `NAME`, e.g. when running behind a cloud provider load balancer",
+			Usage:   "trusted client IP header `NAME` of a cloud load balancer (also enables cleartext HTTP/2)",
 			Value:   "",
 			EnvVars: EnvVars("TRUSTED_PLATFORM"),
 		}}, {

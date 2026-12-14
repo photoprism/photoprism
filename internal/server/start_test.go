@@ -172,6 +172,23 @@ func TestNewHTTPServer(t *testing.T) {
 		assert.Equal(t, 2*time.Minute, server.IdleTimeout)
 		assert.Equal(t, 2048, server.MaxHeaderBytes)
 	})
+	t.Run("TrustedPlatform", func(t *testing.T) {
+		conf := config.NewConfig(config.CliTestContext())
+		conf.Options().TrustedPlatform = "CF-Connecting-IP"
+
+		server := newHTTPServer(http.NewServeMux(), conf)
+
+		require.NotNil(t, server.Protocols)
+		assert.True(t, server.Protocols.HTTP1())
+		assert.True(t, server.Protocols.HTTP2())
+		assert.True(t, server.Protocols.UnencryptedHTTP2())
+	})
+	t.Run("NoTrustedPlatform", func(t *testing.T) {
+		conf := config.NewConfig(config.CliTestContext())
+		conf.Options().TrustedPlatform = ""
+
+		assert.Nil(t, newHTTPServer(http.NewServeMux(), conf).Protocols)
+	})
 	t.Run("UsesDefaultsWhenConfigIsNil", func(t *testing.T) {
 		server := newHTTPServer(http.NewServeMux(), nil)
 
@@ -278,6 +295,16 @@ func TestNewAutoTLSServer(t *testing.T) {
 		assert.Equal(t, 7*time.Second, server.ReadHeaderTimeout)
 		assert.Equal(t, 64*1024, server.MaxHeaderBytes)
 		assert.Equal(t, 90*time.Second, server.IdleTimeout)
+	})
+	t.Run("TrustedPlatform", func(t *testing.T) {
+		// HTTPS keeps the Go defaults for the protocols, also with a trusted platform header.
+		conf := config.NewConfig(config.CliTestContext())
+		conf.Options().SiteUrl = "https://photos.example.com/"
+		conf.Options().TrustedPlatform = "CF-Connecting-IP"
+
+		server := newAutoTLSServer(http.NewServeMux(), conf, &autocert.Manager{HostPolicy: autocert.HostWhitelist(conf.SiteDomain())})
+
+		assert.Nil(t, server.Protocols)
 	})
 	t.Run("ReportsFailedCertificate", func(t *testing.T) {
 		hook := captureSystemLog(t)
@@ -679,4 +706,140 @@ func TestNewRouter_ExtensionMiddleware(t *testing.T) {
 		assert.Equal(t, http.StatusOK, w.Code, path)
 		assert.Equal(t, "1", w.Header().Get("X-Zz-Middleware"), path)
 	}
+}
+
+// TestNewHTTPServer_Protocols checks which protocols a server accepts on a cleartext connection and over TLS,
+// with and without a trusted platform header.
+func TestNewHTTPServer_Protocols(t *testing.T) {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Proto", r.Proto)
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+	// serve starts the server on a loopback port and returns its address; cleanup waits until it stopped.
+	serve := func(t *testing.T, s *http.Server) string {
+		t.Helper()
+		l, err := net.Listen("tcp", "127.0.0.1:0")
+		require.NoError(t, err)
+		done := make(chan struct{})
+		go func() { _ = s.Serve(l); close(done) }()
+		t.Cleanup(func() { _ = s.Close(); <-done })
+		return l.Addr().String()
+	}
+
+	// newConf returns a config with the specified trusted platform header.
+	newConf := func(platform string) *config.Config {
+		conf := config.NewConfig(config.CliTestContext())
+		conf.Options().TrustedPlatform = platform
+		return conf
+	}
+
+	// client returns an HTTP client that uses the specified protocols.
+	client := func(set func(p *http.Protocols)) *http.Client {
+		p := new(http.Protocols)
+		set(p)
+		return &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{Protocols: p}}
+	}
+
+	h2c := client(func(p *http.Protocols) { p.SetUnencryptedHTTP2(true) })
+	http1 := client(func(p *http.Protocols) { p.SetHTTP1(true) })
+
+	t.Run("PriorKnowledge", func(t *testing.T) {
+		addr := serve(t, newHTTPServer(handler, newConf("CF-Connecting-IP")))
+		resp, err := h2c.Get("http://" + addr + "/")
+		require.NoError(t, err)
+		require.NoError(t, resp.Body.Close())
+		assert.Equal(t, http.StatusNoContent, resp.StatusCode)
+		assert.Equal(t, 2, resp.ProtoMajor)
+		assert.Equal(t, "HTTP/2.0", resp.Header.Get("X-Proto"))
+	})
+	t.Run("HTTP1", func(t *testing.T) {
+		for _, platform := range []string{"CF-Connecting-IP", ""} {
+			addr := serve(t, newHTTPServer(handler, newConf(platform)))
+			req, err := http.NewRequest(http.MethodGet, "http://"+addr+"/", nil)
+			require.NoError(t, err)
+			// An upgrade request is answered with HTTP/1.1, not by switching protocols.
+			req.Header.Set("Connection", "Upgrade, HTTP2-Settings")
+			req.Header.Set("Upgrade", "h2c")
+			req.Header.Set("HTTP2-Settings", "AAMAAABkAARAAAAAAAIAAAAA")
+			resp, err := http1.Do(req)
+			require.NoError(t, err, platform)
+			require.NoError(t, resp.Body.Close())
+			assert.Equal(t, http.StatusNoContent, resp.StatusCode, platform)
+			assert.Equal(t, "HTTP/1.1", resp.Header.Get("X-Proto"), platform)
+		}
+	})
+	t.Run("NoTrustedPlatform", func(t *testing.T) {
+		addr := serve(t, newHTTPServer(handler, newConf("")))
+		resp, err := h2c.Get("http://" + addr + "/")
+		if err == nil {
+			_ = resp.Body.Close()
+		}
+		assert.Error(t, err)
+	})
+	t.Run("TLS", func(t *testing.T) {
+		const host = "photos.example.com"
+		certPEM, keyPEM := newTestKeyPair(t, host)
+		keyPair, err := tls.X509KeyPair(certPEM, keyPEM)
+		require.NoError(t, err)
+		server := newTLSServer(handler, newConf("CF-Connecting-IP"), keyPair)
+		assert.Nil(t, server.Protocols)
+		addr := startTestTLS(t, server)
+		tlsConfig := &tls.Config{ServerName: host, InsecureSkipVerify: true} //nolint:gosec // G402: self-signed test certificate
+		for proto, set := range map[int]func(p *http.Protocols){1: func(p *http.Protocols) { p.SetHTTP1(true) }, 2: func(p *http.Protocols) { p.SetHTTP2(true) }} {
+			p := new(http.Protocols)
+			set(p)
+			c := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{Protocols: p, TLSClientConfig: tlsConfig}}
+			resp, err := c.Get("https://" + addr + "/")
+			require.NoError(t, err, proto)
+			require.NoError(t, resp.Body.Close())
+			assert.Equal(t, http.StatusNoContent, resp.StatusCode, proto)
+			assert.Equal(t, proto, resp.ProtoMajor)
+		}
+	})
+	t.Run("TLSWithoutServerHTTP2", func(t *testing.T) {
+		// With HTTP/2 disabled for servers, HTTPS falls back to HTTP/1.1 as without the option.
+		t.Setenv("GODEBUG", "http2server=0")
+		const host = "photos.example.com"
+		certPEM, keyPEM := newTestKeyPair(t, host)
+		keyPair, err := tls.X509KeyPair(certPEM, keyPEM)
+		require.NoError(t, err)
+		addr := startTestTLS(t, newTLSServer(handler, newConf("CF-Connecting-IP"), keyPair))
+		p := new(http.Protocols)
+		p.SetHTTP1(true)
+		p.SetHTTP2(true)
+		c := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{Protocols: p, TLSClientConfig: &tls.Config{ServerName: host, InsecureSkipVerify: true}}} //nolint:gosec // G402: self-signed test certificate
+		resp, err := c.Get("https://" + addr + "/")
+		require.NoError(t, err)
+		require.NoError(t, resp.Body.Close())
+		assert.Equal(t, http.StatusNoContent, resp.StatusCode)
+		assert.Equal(t, 1, resp.ProtoMajor)
+	})
+	t.Run("Router", func(t *testing.T) {
+		// The application router is served directly, so an upgrade request is answered with HTTP/1.1.
+		mode := gin.Mode()
+		apiV1 := APIv1
+		t.Cleanup(func() { gin.SetMode(mode); APIv1 = apiV1 })
+		gin.SetMode(gin.TestMode)
+		conf := config.TestConfig()
+		platform := conf.Options().TrustedPlatform
+		t.Cleanup(func() { conf.Options().TrustedPlatform = platform })
+		conf.Options().TrustedPlatform = "CF-Connecting-IP"
+		addr := serve(t, newHTTPServer(newRouter(conf), conf))
+		req, err := http.NewRequest(http.MethodGet, "http://"+addr+conf.BaseUri("/livez"), nil)
+		require.NoError(t, err)
+		req.Header.Set("Connection", "Upgrade, HTTP2-Settings")
+		req.Header.Set("Upgrade", "h2c")
+		req.Header.Set("HTTP2-Settings", "AAMAAABkAARAAAAAAAIAAAAA")
+		resp, err := http1.Do(req)
+		require.NoError(t, err)
+		require.NoError(t, resp.Body.Close())
+		assert.Equal(t, http.StatusOK, resp.StatusCode)
+		assert.Equal(t, 1, resp.ProtoMajor)
+		resp, err = h2c.Get("http://" + addr + conf.BaseUri("/livez"))
+		require.NoError(t, err)
+		require.NoError(t, resp.Body.Close())
+		assert.Equal(t, http.StatusOK, resp.StatusCode)
+		assert.Equal(t, 2, resp.ProtoMajor)
+	})
 }
