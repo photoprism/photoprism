@@ -49,7 +49,7 @@ func auditArchiveAccess(c *gin.Context, sess *entity.Session, action, outcome, b
 //	@Id			ZipCreate
 //	@Tags		Download
 //	@Produce	json
-//	@Failure	400,403,404,413,429	{object}	i18n.Response
+//	@Failure	400,403,404,413,429,500,507	{object}	i18n.Response
 //	@Success	200				{file}		application/zip
 //	@Router		/api/v1/zip [post]
 func ZipCreate(router *gin.RouterGroup) {
@@ -138,6 +138,22 @@ func ZipCreate(router *gin.RouterGroup) {
 
 		// Remove expired archives before adding another one.
 		workers.RunPurgeArchives(conf)
+
+		// Refuse the archive if it would leave too little free space where archives are written.
+		var size int64
+
+		for _, file := range files {
+			size += file.FileSize
+		}
+
+		release, spaceOk := reserveArchiveSpace(zipPath, size)
+
+		if !spaceOk {
+			Abort(c, http.StatusInsufficientStorage, i18n.ErrInsufficientStorage)
+			return
+		}
+
+		defer release()
 
 		// Create new zip file.
 		var newZipFile *os.File

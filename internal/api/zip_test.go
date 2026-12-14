@@ -411,6 +411,7 @@ func TestZipCreate_RequestEnded(t *testing.T) {
 		w := create(ctx)
 		assert.Empty(t, w.Body.String())
 		assert.ElementsMatch(t, before, listArchives())
+		assert.Zero(t, reservedArchiveSpace())
 		// One check before the file, one before the archive is completed.
 		assert.Equal(t, 2, ctx.calls)
 		var canceled bool
