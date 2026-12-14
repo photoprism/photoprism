@@ -134,11 +134,29 @@ func TestZipCreate_FreeSpace(t *testing.T) {
 
 	t.Run("Insufficient", func(t *testing.T) {
 		setArchiveFree(t, ArchiveSpaceFloor, nil)
-		entries, _ := os.ReadDir(zipPath)
+		// An expired archive, as other tests may leave one, is swept before the check.
+		require.NoError(t, os.MkdirAll(zipPath, fs.ModeDir))
+		expired := filepath.Join(zipPath, "photoprism-download-20000101-000000-expired1.zip")
+		require.NoError(t, os.WriteFile(expired, []byte("zip"), fs.ModeFile))
+		t.Cleanup(func() { _ = os.Remove(expired) })
+		old := time.Now().Add(-time.Hour)
+		require.NoError(t, os.Chtimes(expired, old, old))
+		mutex.TempArchives.Store(true)
+
+		before := make(map[string]bool)
+		if entries, readErr := os.ReadDir(zipPath); readErr == nil {
+			for _, e := range entries {
+				before[e.Name()] = true
+			}
+		}
 		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/zip", body)
 		assert.Equal(t, http.StatusInsufficientStorage, r.Code)
+
+		// No archive is written; the sweep before the check may remove archives other tests left.
 		after, _ := os.ReadDir(zipPath)
-		assert.Len(t, after, len(entries))
+		for _, e := range after {
+			assert.Truef(t, before[e.Name()], "unexpected archive %s", e.Name())
+		}
 		assert.Zero(t, reservedArchiveSpace())
 	})
 	t.Run("Sufficient", func(t *testing.T) {
