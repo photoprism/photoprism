@@ -360,11 +360,14 @@ export default {
     searchCount() {
       const offset = parseInt(appStorage.getItem("people.recognized.offset"));
 
-      if (this.offset > 0 || !offset) {
+      if (this.offset > 0 || !Number.isFinite(offset) || offset <= 0) {
         return this.batchSize;
       }
 
-      return offset + this.batchSize;
+      const cap = Subject.restoreCap(this.batchSize);
+      const total = offset + this.batchSize;
+
+      return cap > 0 ? Math.min(cap, total) : total;
     },
     sortOrder() {
       return "relevance";
