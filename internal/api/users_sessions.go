@@ -22,13 +22,13 @@ import (
 //	@Id			FindUserSessions
 //	@Tags		Users, Authentication
 //	@Produce	json
-//	@Param		uid			path		string	true	"user uid"
-//	@Param		count		query		int		true	"maximum number of results"	minimum(1)	maximum(100000)
-//	@Param		offset		query		int		false	"result offset"				minimum(0)
-//	@Param		q			query		string	false	"filter by username or client name"
-//	@Param		reverse		query		bool	false	"reverses the sort order"
-//	@Success	200			{object}	entity.Sessions
-//	@Failure	401,403,429	{object}	i18n.Response
+//	@Param		uid					path		string	true	"user uid"
+//	@Param		count				query		int		true	"maximum number of results"	minimum(1)	maximum(100000)
+//	@Param		offset				query		int		false	"result offset"				minimum(0)	maximum(100000)
+//	@Param		q					query		string	false	"filter by username or client name"
+//	@Param		reverse				query		bool	false	"reverses the sort order"
+//	@Success	200					{object}	entity.Sessions
+//	@Failure	400,401,403,404,429	{object}	i18n.Response
 //	@Router		/api/v1/users/{uid}/sessions [get]
 func FindUserSessions(router *gin.RouterGroup) {
 	router.GET("/users/:uid/sessions", func(c *gin.Context) {

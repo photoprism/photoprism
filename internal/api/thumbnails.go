@@ -42,7 +42,7 @@ import (
 //	@Success		200				{file}	image/webp
 //	@Param			thumb			path	string	true	"SHA1 file hash, optionally with a crop area suffixed, e.g. '-016014058037'"
 //	@Param			token			path	string	true	"user-specific security token provided with session or 'public' when running PhotoPrism in public mode"
-//	@Param			size			path	string	true	"thumbnail size; sizes above the server limit are reduced; cover is a WebP image cropped to 3:1, and its placeholders are a 3:1 SVG"	Enums(tile_50, tile_100, left_224, right_224, tile_224, tile_500, fit_720, tile_1080, fit_1280, fit_1600, fit_1920, fit_2048, fit_2560, fit_3840, fit_4096, fit_5120, fit_7680, fit_15360, cover)
+//	@Param			size			path	string	true	"thumbnail size; sizes above the server limit are reduced; with a crop area, only tile_50, tile_100, tile_160, tile_224, tile_320 and tile_500 are valid (tile_160 and tile_320 only there), and a crop is rendered only if a stored thumbnail names it; cover is a WebP image cropped to 3:1, and its placeholders are a 3:1 SVG"	Enums(tile_50, tile_100, tile_160, left_224, right_224, tile_224, tile_320, tile_500, fit_720, tile_1080, fit_1280, fit_1600, fit_1920, fit_2048, fit_2560, fit_3840, fit_4096, fit_5120, fit_7680, fit_15360, cover)
 //	@Param			download		query	string	false	"returns the thumbnail as an attachment named <stem>_<size> with the extension of the thumbnail, or after the crop size for a cropped thumbnail; placeholders then use 400, 404, or 500"
 //	@Param			name			query	string	false	"attachment name type (file, share, original)"
 //	@Router			/api/v1/t/{thumb}/{token}/{size} [get]
