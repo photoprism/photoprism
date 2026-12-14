@@ -14,6 +14,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/ffmpeg/encode"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 )
 
 func TestFirstTranscodeFallback(t *testing.T) {
@@ -284,6 +285,7 @@ func TestConvert_ToAvc_DriverWarning(t *testing.T) {
 	if !conf.FFmpegEnabled() {
 		t.Skip("FFmpeg must be available to transcode videos")
 	}
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 
 	orig := log
 	logger, hook := logtest.NewNullLogger()

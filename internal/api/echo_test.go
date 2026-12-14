@@ -8,9 +8,11 @@ import (
 	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
 func TestEcho(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	t.Run("GET", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		conf.SetAuthMode(config.AuthModePasswd)
@@ -18,7 +20,7 @@ func TestEcho(t *testing.T) {
 
 		Echo(router)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		t.Logf("Auth Token: %s", authToken)
 		r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/echo", authToken)
@@ -43,7 +45,7 @@ func TestEcho(t *testing.T) {
 
 		Echo(router)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		t.Logf("Auth Token: %s", authToken)
 		r := AuthenticatedRequest(app, http.MethodPost, "/api/v1/echo", authToken)

@@ -6,7 +6,10 @@ import (
 
 	"github.com/tidwall/gjson"
 
+	"github.com/photoprism/photoprism/internal/entity"
+
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestGetFace(t *testing.T) {
@@ -52,6 +55,10 @@ func TestGetFace(t *testing.T) {
 
 func TestUpdateFace(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.Marker{}).Where("marker_uid = ?", "ms6sg6b1wowuy444").UpdateColumn("subj_uid", "").Error)
+			require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("id = ?", 1000004).UpdateColumns(entity.Values{"checked_at": entity.PhotoFixtures.Get("Photo04").CheckedAt}).Error)
+		})
 		app, router, _ := NewApiTest()
 		UpdateFace(router)
 		r := PerformRequestWithBody(app, "PUT", "/api/v1/faces/PN6QO5INYTUSAATOFL43LL2ABAV5ACzk", `{"SubjUID": "js6sg6b1qekk9jx8"}`)

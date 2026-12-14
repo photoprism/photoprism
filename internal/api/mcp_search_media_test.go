@@ -17,6 +17,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity/sortby"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/mcp"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 )
 
@@ -119,7 +120,8 @@ func TestServeMCP_SearchMedia(t *testing.T) {
 	ServeMCP(router)
 	SearchPhotos(router)
 
-	token := AuthenticateAdmin(app, router)
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
+	token := AuthenticateAdmin(t, app, router)
 	sessionID := mcpInitSession(t, app, token)
 
 	t.Run("SameAsWebApp", func(t *testing.T) {
@@ -299,7 +301,8 @@ func TestServeMCP_SearchMediaScopes(t *testing.T) {
 func TestServeMCP_SearchMediaStepUp(t *testing.T) {
 	app, router, conf, client := prepareAppTokenTest(t)
 	require.NoError(t, client.SetScope("mcp photos").Save())
-	adminToken := AuthenticateAdmin(app, router)
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
+	adminToken := AuthenticateAdmin(t, app, router)
 
 	token := func(scopes ...string) string {
 		q := testAuthorizeQuery(conf, client.ClientUID)
@@ -340,7 +343,8 @@ func TestServeMCP_GetMedia(t *testing.T) {
 	ServeMCP(router)
 	GetPhoto(router)
 
-	token := AuthenticateAdmin(app, router)
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
+	token := AuthenticateAdmin(t, app, router)
 	sessionID := mcpInitSession(t, app, token)
 
 	t.Run("SameAsWebApp", func(t *testing.T) {
@@ -412,7 +416,8 @@ func TestServeMCP_Collections(t *testing.T) {
 	ServeMCP(router)
 	SearchAlbums(router)
 
-	token := AuthenticateAdmin(app, router)
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
+	token := AuthenticateAdmin(t, app, router)
 	sessionID := mcpInitSession(t, app, token)
 
 	t.Run("SameAsWebApp", func(t *testing.T) {
@@ -460,13 +465,15 @@ func TestServeMCP_Collections(t *testing.T) {
 // TestServeMCP_PeopleAndLabels checks that list_people and list_labels return the people and labels the
 // subjects and labels endpoints return for the same session.
 func TestServeMCP_PeopleAndLabels(t *testing.T) {
+	testentity.CleanupTestResetPhotoCounts(t)
 	app, router, conf := NewApiTest()
 	prepareMCPTest(t)
 	ServeMCP(router)
 	SearchSubjects(router)
 	SearchLabels(router)
 
-	token := AuthenticateAdmin(app, router)
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
+	token := AuthenticateAdmin(t, app, router)
 	sessionID := mcpInitSession(t, app, token)
 
 	listUIDs := func(t *testing.T, name string, args map[string]any) (uids []string, total int64) {
@@ -513,7 +520,7 @@ func TestServeMCP_PeopleAndLabels(t *testing.T) {
 		// A client role without people and labels grants is not offered these tools.
 		client, err := entity.AddClient(form.Client{ClientName: "MCP Instance Test", ClientRole: "instance", AuthScope: "*"})
 		require.NoError(t, err)
-		t.Cleanup(func() { _ = client.Delete() })
+		t.Cleanup(func() { _ = client.Purge() })
 
 		sess := client.NewSession(nil, authn.GrantClientCredentials)
 		require.NoError(t, sess.Create())

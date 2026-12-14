@@ -20,6 +20,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -83,6 +84,7 @@ func cleanupIndexed(t *testing.T, dir string) {
 		_ = db.Model(&entity.File{}).Where("file_root = ? AND file_name LIKE ?", entity.RootOriginals, dir+"/%").Pluck("photo_id", &photoIDs).Error
 		_ = db.Where("file_root = ? AND file_name LIKE ?", entity.RootOriginals, dir+"/%").Delete(&entity.File{}).Error
 		if len(photoIDs) > 0 {
+			_ = db.Where("photo_id IN (?)", photoIDs).Delete(&entity.Details{}).Error
 			_ = db.Where("id IN (?)", photoIDs).Delete(&entity.Photo{}).Error
 		}
 		_ = db.Where("root = ? AND (path = ? OR path LIKE ?)", entity.RootOriginals, dir, dir+"/%").Delete(&entity.Folder{}).Error
@@ -105,6 +107,13 @@ func TestIndex_StartUnportableNames(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	testentity.CleanupTestResetPhotoCounts(t)
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	testentity.CleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+	testentity.CleanupTestSaveSubjects(t, "jane-doe", "dangling")
+	testentity.CleanupTestRemoveNewAlbumRecords(t)
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewLabelRecords(t)
 
 	cfg := config.TestConfig()
 	dir := "unportable-" + rnd.Base36(8)
@@ -206,6 +215,19 @@ func TestIndex_StartUnportableIndexed(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	testentity.CleanupTestResetPhotoCounts(t)
+	testentity.CleanupTestResetThumbnails(t)
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	testentity.CleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+	testentity.CleanupTestSaveSubjects(t, "jane-doe", "dangling")
+	testentity.CleanupTestSaveCameras(t, "canon-eos-5d", "canon-eos-7d", "apple-iphone-6")
+	testentity.CleanupTestSaveLenses(t, "4-37")
+	testentity.CleanupTestSavePhotos(t, "Photo01", "Photo05", "Photo15", "Photo26", "PhotoTimeZone", "VideoTimeZone")
+	testentity.CleanupTestSavePhotoAlbums(t, "3", "4")
+	testentity.CleanupTestSaveFiles(t, "reunion.jpg", "missing.jpg", "FileWithoutPhoto.mp4")
+	testentity.CleanupTestRemoveNewAlbumRecords(t)
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewLabelRecords(t)
 
 	cfg := config.TestConfig()
 	dir := "unportable-" + rnd.Base36(8)
@@ -260,6 +282,13 @@ func TestIndex_StartUnportableLinks(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	testentity.CleanupTestResetPhotoCounts(t)
+	testentity.CleanupTestResetThumbnails(t)
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	testentity.CleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+	testentity.CleanupTestSaveSubjects(t, "jane-doe", "dangling")
+	testentity.CleanupTestRemoveNewAlbumRecords(t)
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
 
 	cfg := config.TestConfig()
 	dir := "unportable-" + rnd.Base36(8)
@@ -319,7 +348,10 @@ func TestIndex_StartUnportableLimit(t *testing.T) {
 	cfg := config.TestConfig()
 	dir := "unportable-limit-" + rnd.Base36(8)
 	root := filepath.Join(cfg.OriginalsPath(), dir)
-	t.Cleanup(func() { _ = os.RemoveAll(root) })
+	t.Cleanup(func() {
+		_ = os.RemoveAll(root)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_slug = ?", dir).Error)
+	})
 	cleanupIndexed(t, dir)
 
 	for i, name := range []string{"a|b.jpg", "c|d.jpg", "e$f.jpg"} {
@@ -347,11 +379,16 @@ func TestIndex_FileNameUnportable(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewLabelRecords(t)
 
 	cfg := config.TestConfig()
 	dir := "unportable-single-" + rnd.Base36(8)
 	root := filepath.Join(cfg.OriginalsPath(), dir)
-	t.Cleanup(func() { _ = os.RemoveAll(root) })
+	t.Cleanup(func() {
+		_ = os.RemoveAll(root)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_slug = ?", dir).Error)
+	})
 	cleanupIndexed(t, dir)
 
 	writeTestJpeg(t, filepath.Join(root, "IMG.jpg"), 90)

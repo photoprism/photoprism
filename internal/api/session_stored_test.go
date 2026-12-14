@@ -42,7 +42,7 @@ func TestCreateSession_RemovedSession(t *testing.T) {
 	conf.SetAuthMode(config.AuthModePasswd)
 	defer conf.SetAuthMode(config.AuthModePublic)
 
-	authToken := AuthenticateUser(app, router, "alice", "Alice123!")
+	authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
 	require.NotEmpty(t, authToken)
 
 	id := removeStoredSession(t, authToken)
@@ -50,7 +50,13 @@ func TestCreateSession_RemovedSession(t *testing.T) {
 	r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/session", `{"token": "1jxf3jfn2k"}`, authToken)
 
 	assert.Equal(t, 0, storedSessionCount(t, id), "the session row must stay deleted")
-	assert.NotEqual(t, authToken, gjson.Get(r.Body.String(), "access_token").String())
+	actualAuthToken := gjson.Get(r.Body.String(), "access_token").String()
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		require.NoError(t, entity.UnscopedDb().Save(entity.LinkFixtures.Pointer("1jxf3jfn2k")).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{ID: rnd.SessionID(actualAuthToken)}).Error)
+	})
+	assert.NotEqual(t, authToken, actualAuthToken)
 }
 
 // TestOAuthToken_RemovedSession checks that an app password cannot be created from a removed session.
@@ -59,7 +65,7 @@ func TestOAuthToken_RemovedSession(t *testing.T) {
 	conf.SetAuthMode(config.AuthModePasswd)
 	defer conf.SetAuthMode(config.AuthModePublic)
 
-	authToken := AuthenticateUser(app, router, "alice", "Alice123!")
+	authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
 	require.NotEmpty(t, authToken)
 
 	OAuthToken(router)
@@ -73,6 +79,9 @@ func TestOAuthToken_RemovedSession(t *testing.T) {
 		"password":    {"Alice123!"},
 		"scope":       {"*"},
 	}
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+	})
 
 	req, _ := http.NewRequest(http.MethodPost, "/api/v1/oauth/token", strings.NewReader(data.Encode()))
 	req.Header.Add(header.ContentType, header.ContentTypeForm)

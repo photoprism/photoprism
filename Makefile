@@ -1578,5 +1578,29 @@ dummy-lldap:
 	$(DOCKER_COMPOSE) stop dummy-lldap
 	$(DOCKER_COMPOSE) up -d -V --force-recreate dummy-lldap
 
+# ToDo: Remove test-validate and it's children run-test-validate* before 5794 is taken out of draft
+test-validate:
+	+@bash scripts/test/time.sh $@ $(MAKE) -j1 dep-models run-test-validate-setup run-test-validate; STATUS=$$?; \
+	$(MAKE) run-test-validate-cleanup; \
+	exit $$STATUS
+run-test-validate-setup:
+	$(info Preparing tests by adding call to ValidateFixtures)
+	@(cd internal/api && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!entity\.ValidateFixtures)/$$1\tentity\.ValidateFixtures(t)\n\t/gs' {} +)
+	@(cd internal/entity/query && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!entity\.ValidateFixtures)/$$1\tentity\.ValidateFixtures(t)\n\t/gs' {} +)
+	@(cd internal/entity/search && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!entity\.ValidateFixtures)/$$1\tentity\.ValidateFixtures(t)\n\t/gs' {} +)
+	@(cd internal/entity && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!ValidateFixtures)/$$1\tValidateFixtures(t)\n\t/gs' {} +)
+	@(cd internal/photoprism && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!testValidateFixturesAndFiles)/$$1\ttestValidateFixturesAndFiles(t)\n\t/gs' {} +)
+	@(cd internal/photoprism/backup && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!testValidateFixturesAndFiles)/$$1\ttestValidateFixturesAndFiles(t)\n\t/gs' {} +)
+	@(cd internal/photoprism/batch && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!testValidateFixturesAndFiles)/$$1\ttestValidateFixturesAndFiles(t)\n\t/gs' {} +)
+	@goimports -w -local "github.com/photoprism" internal
+run-test-validate:
+	$(info Running selected tests with faulty cleanup detection...)
+# Use -failfast as once an error is found, every test after that will fail with the same error.
+	PHOTOPRISM_TEST_CLEANUP=true $(GOTEST) -failfast -parallel 1 -count 2 -shuffle on -cpu 1 -tags="$(GOTEST_TAGS)" -timeout 40m ./internal/api/... ./internal/entity/... ./internal/photoprism/...
+run-test-validate-cleanup:
+	$(info Cleaning tests by removing call to ValidateFixtures)
+	@(cd internal && find . -type f -name "*test.go" -exec perl -0777 -i -pe 's/\n\W(ValidateFixtures|entity\.ValidateFixtures|testValidateFixturesAndFiles)\(t\)\n/\n/gs' {} +)
+	@goimports -w -local "github.com/photoprism" internal
+
 # Declare all targets as "PHONY", see https://www.gnu.org/software/make/manual/html_node/Phony-Targets.html.
 MAKEFLAGS += --always-make

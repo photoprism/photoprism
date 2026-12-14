@@ -14,6 +14,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/media/video"
 )
@@ -125,7 +126,10 @@ func TestIndex_MediaFile(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
-
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewLabelRecords(t)
+	testentity.CleanupTestRemoveNewPhotoRecords(t)
+	testentity.CleanupTestRemoveNewLensRecords(t)
 	t.Run("FlashJpg", func(t *testing.T) {
 		cfg := config.TestConfig()
 

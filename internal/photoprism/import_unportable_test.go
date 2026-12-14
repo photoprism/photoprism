@@ -1,10 +1,12 @@
 package photoprism
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
@@ -12,6 +14,8 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -22,6 +26,16 @@ func TestImport_StartUnportableNames(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	testentity.CleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+	testentity.CleanupTestSaveSubjects(t, "jane-doe", "dangling")
+	testentity.CleanupTestResetPhotoCounts(t)
+	testentity.CleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()))
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
+	testentity.CleanupTestRemoveNewAlbumRecords(t)
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewLabelRecords(t)
+	testentity.CleanupTestRemoveNewPhotoRecords(t)
 
 	cfg := config.TestConfig()
 	src := t.TempDir()
@@ -132,6 +146,7 @@ func TestImport_StartUnportableLimit(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	// testentity.CleanupTestRemoveNewRecords(t)
 
 	limitWarnedPaths(t, 1)
 
@@ -169,6 +184,17 @@ func TestImport_StartUnportableFolder(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	// testentity.CleanupTestRemoveNewRecords(t)
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	testentity.CleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+	testentity.CleanupTestSaveSubjects(t, "jane-doe", "dangling")
+	testentity.CleanupTestResetPhotoCounts(t)
+	testentity.CleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()))
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
+	testentity.CleanupTestRemoveNewAlbumRecords(t)
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewLabelRecords(t)
+	testentity.CleanupTestRemoveNewPhotoRecords(t)
 
 	cfg := config.TestConfig()
 	convert := NewConvert(cfg)
@@ -219,12 +245,13 @@ func TestImport_DestinationFilenameUnportable(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewPhotoRecords(t)
 
 	cfg := config.TestConfig()
 	dir := "unportable-" + rnd.Base36(8)
 	root := filepath.Join(cfg.OriginalsPath(), dir)
 	t.Cleanup(func() { _ = os.RemoveAll(root) })
-	cleanupIndexed(t, dir)
 
 	// The file is indexed directly under a name that is not portable, then removed.
 	fileName := filepath.Join(root, "old|name.jpg")
@@ -253,6 +280,11 @@ func TestImport_StartUnportableDest(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	testentity.CleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()))
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
+	testentity.CleanupTestRemoveNewAlbumRecords(t)
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewPhotoRecords(t)
 
 	cfg := config.TestConfig()
 	dest := cfg.Settings().Import.Dest
@@ -265,8 +297,6 @@ func TestImport_StartUnportableDest(t *testing.T) {
 		_ = entity.UnscopedDb().Where("file_root = ? AND file_name LIKE ?", entity.RootOriginals, "%T%:%").Find(&files).Error
 		for _, f := range files {
 			_ = os.Remove(filepath.Join(cfg.OriginalsPath(), f.FileName))
-			_ = entity.UnscopedDb().Delete(&entity.File{}, f.ID).Error
-			_ = entity.UnscopedDb().Delete(&entity.Photo{}, f.PhotoID).Error
 		}
 	})
 

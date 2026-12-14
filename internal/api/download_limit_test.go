@@ -57,6 +57,10 @@ func TestDownload_AuthLimit(t *testing.T) {
 		"/api/v1/zip/zzLimitTest.zip",
 	}
 
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("photo_id = ?", entity.PhotoFixtures.Get("Photo01").ID).UpdateColumn("file_missing", false).Error)
+	})
+
 	t.Run("OverLimit", func(t *testing.T) {
 		exhaust("198.51.100.81")
 		for _, path := range routes {
@@ -82,6 +86,9 @@ func TestDownload_AuthLimit(t *testing.T) {
 		exhaust("198.51.100.84")
 		signed := tokens.SignDownload(entity.SessionFixtures.Pointer("alice").ID)
 		require.NotEmpty(t, signed)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.Session{}).Where("id = ?", entity.SessionFixtures.Get("alice").ID).UpdateColumn("last_active", 0).Error)
+		})
 		hook := captureAuditLog(t)
 		event.ResetRateLimitWarnings()
 		t.Cleanup(event.ResetRateLimitWarnings)

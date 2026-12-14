@@ -17,6 +17,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -3175,6 +3176,7 @@ func TestMediaFile_NeedsTranscoding(t *testing.T) {
 }
 
 func TestMediaFile_AvcFile(t *testing.T) {
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	c := config.TestConfig()
 
 	t.Run("Existing", func(t *testing.T) {
@@ -3246,6 +3248,19 @@ func TestMediaFile_RenameSidecarFiles(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		c := config.TestConfig()
 
+		if err := fs.MkdirAll(filepath.Join(c.OriginalsPath(), "2020", "12")); err != nil {
+			t.Fatal(err)
+		}
+		if err := fs.MkdirAll(filepath.Join(c.SidecarPath(), "2020", "12")); err != nil {
+			t.Fatal(err)
+		}
+
+		t.Cleanup(func() {
+			os.RemoveAll(filepath.Join(c.OriginalsPath(), "2020"))
+			os.RemoveAll(filepath.Join(c.SidecarPath(), "2020"))
+			os.RemoveAll(filepath.Join(c.SidecarPath(), "foo"))
+		})
+
 		jpegExample := filepath.Join(c.SamplesPath(), "/limes.jpg")
 		jpegPath := filepath.Join(c.OriginalsPath(), "2020", "12")
 		jpegName := filepath.Join(jpegPath, "foobar.jpg")
@@ -3293,6 +3308,30 @@ func TestMediaFile_RenameSidecarFiles(t *testing.T) {
 }
 
 func TestMediaFile_RemoveSidecarFiles(t *testing.T) {
+	c := config.TestConfig()
+	jpegExample := filepath.Join(c.SamplesPath(), "/limes.jpg")
+	jpegPath := filepath.Join(c.OriginalsPath(), "2020", "12")
+	jpegName := filepath.Join(jpegPath, "foobar.jpg")
+
+	if err := fs.Copy(jpegExample, jpegName, false); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := fs.MkdirAll(filepath.Join(c.SidecarPath(), "2020", "12")); err != nil {
+		t.Fatal(err)
+	}
+
+	dstName := filepath.Join(c.SidecarPath(), "2020/12/foobar.jpg.json")
+
+	if err := os.WriteFile(dstName, []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		os.RemoveAll(filepath.Join(c.OriginalsPath(), "2020"))
+		os.RemoveAll(filepath.Join(c.SidecarPath(), "2020"))
+	})
+
 	t.Run("Success", func(t *testing.T) {
 		c := config.TestConfig()
 

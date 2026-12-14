@@ -317,7 +317,7 @@ func TestSession_Create(t *testing.T) {
 		require.Nil(t, err)
 
 		t.Cleanup(func() {
-			assert.NoError(t, s.Delete())
+			require.NoError(t, s.Delete())
 		})
 
 		m2 := FindSessionByRefID("sessxkkcxxxx")
@@ -345,7 +345,7 @@ func TestSession_Create(t *testing.T) {
 		require.Nil(t, err)
 
 		t.Cleanup(func() {
-			assert.NoError(t, s.Delete())
+			require.NoError(t, s.Delete())
 		})
 
 		m2, _ := FindSession(id)
@@ -368,7 +368,7 @@ func TestSession_Create(t *testing.T) {
 		require.Nil(t, err)
 
 		t.Cleanup(func() {
-			assert.NoError(t, s.Delete())
+			require.NoError(t, s.Delete())
 		})
 
 		//nolint:gosec // G101: Static auth token fixture is intentional for session tests.
@@ -402,6 +402,9 @@ func TestSession_Create(t *testing.T) {
 
 		err := s.Create()
 		assert.Empty(t, err)
+		t.Cleanup(func() {
+			require.NoError(t, s.Delete())
+		})
 	})
 	t.Run("LongNumericAuthID", func(t *testing.T) {
 		refID := rnd.RefID("ts")
@@ -421,7 +424,7 @@ func TestSession_Create(t *testing.T) {
 		require.Nil(t, err)
 
 		t.Cleanup(func() {
-			assert.NoError(t, s.Delete())
+			require.NoError(t, s.Delete())
 		})
 
 		m2 := FindSessionByRefID(refID)
@@ -467,7 +470,7 @@ func TestSession_Save(t *testing.T) {
 		require.Nil(t, err)
 
 		t.Cleanup(func() {
-			assert.NoError(t, s.Delete())
+			require.NoError(t, s.Delete())
 		})
 
 		m2 := FindSessionByRefID(refID)
@@ -483,7 +486,9 @@ func TestSession_Updates(t *testing.T) {
 	if err := m.Updates(Session{UserName: "anton"}); err != nil {
 		t.Fatal(err)
 	}
-
+	t.Cleanup(func() {
+		require.NoError(t, m.Updates(Session{UserName: "alice"}))
+	})
 	assert.Equal(t, "anton", m.UserName)
 }
 
@@ -804,12 +809,18 @@ func TestSession_SetProvider(t *testing.T) {
 func TestSession_ChangePassword(t *testing.T) {
 	m := FindSessionByRefID("sessxkkcabce")
 	before := m.PreviewToken
+	var pwd Password
+	require.NoError(t, Db().Where("uid = ?", PasswordFixtures.Get("bob").UID).First(&pwd).Error)
 
 	err := m.ChangePassword("photoprism123")
 
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		p := NewPassword(PasswordFixtures.Get("bob").UID, pwd.Hash, true)
+		require.NoError(t, p.Save())
+	})
 
 	// Changing the password regenerates the user's tokens and mirrors them onto the session.
 	assert.NotEmpty(t, m.PreviewToken)
@@ -1168,6 +1179,13 @@ func TestSession_RedeemToken(t *testing.T) {
 		assert.Equal(t, 0, bob.RedeemToken("1234"))
 		assert.Empty(t, bob.GetUser().UserShares)
 		assert.Equal(t, 1, bob.RedeemToken("1jxf3jfn2k"))
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Where("1=1").Delete(&UserShare{}).Error)
+			CreateUserShareFixtures()
+			if l, ok := LinkFixtures["1jxf3jfn2k"]; ok {
+				require.NoError(t, UnscopedDb().Save(&l).Error)
+			}
+		})
 		bob.GetUser().RefreshShares()
 		assert.Equal(t, "as6sg6bxpogaaba8", bob.GetUser().UserShares[0].ShareUID)
 	})
@@ -1250,6 +1268,9 @@ func TestSession_UpdateLastActive(t *testing.T) {
 			assert.Empty(t, err)
 			return
 		}
+		t.Cleanup(func() {
+			require.NoError(t, DeleteSession(m))
+		})
 
 		m = m.UpdateLastActive(true)
 

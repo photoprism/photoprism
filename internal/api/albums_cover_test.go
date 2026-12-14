@@ -12,6 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -72,6 +73,7 @@ func TestAlbumCover(t *testing.T) {
 		AlbumCover(router)
 		r := PerformRequest(app, "GET", "/api/v1/albums/as6sg6bxpogaaba9/t/"+conf.PreviewToken()+"/tile_500")
 		assert.Equal(t, http.StatusOK, r.Code)
+		testentity.CleanupTestSaveFiles(t, "bridge2.jpg")
 		assert.Equal(t, "image/svg+xml", r.Header().Get("Content-Type"))
 		// An icon returned because something was missing must not be cached, unlike the one an
 		// assigned cover file returns.

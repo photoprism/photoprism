@@ -13,6 +13,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -53,6 +54,7 @@ func TestUpdateMarker_SubjectSrc(t *testing.T) {
 
 	const name = "Marker Src Gate Person"
 	srcTestCleanup(t, name)
+	testentity.CleanupTestSaveSubjects(t, "joe-biden", "jane-doe", "actress-1", "actor-1")
 
 	t.Run("WebUI", func(t *testing.T) {
 		m := srcTestMarker(t, entity.SrcAuto, "")
@@ -165,6 +167,7 @@ func TestCreateMarker_SubjectSrc(t *testing.T) {
 
 	const name = "Marker Src Create Person"
 	srcTestCleanup(t, name)
+	testentity.CleanupTestSaveSubjects(t, "joe-biden", "jane-doe", "actress-1", "actor-1")
 
 	fileUID := entity.FileFixtures.Get("exampleDNGFile.dng").FileUID
 	body := func(subjSrc, name string) string {
@@ -256,7 +259,9 @@ func TestUpdateMarker_OptimizeNamingSources(t *testing.T) {
 				entity.UnscopedDb().Delete(&entity.Marker{}, "subj_uid = ?", subject.SubjUID)
 				entity.UnscopedDb().Delete(&entity.Face{}, "subj_uid = ?", subject.SubjUID)
 				entity.UnscopedDb().Delete(subject)
+				entity.UnscopedDb().Model(&entity.Photo{}).Where("id = ?", 1000001).UpdateColumn("checked_at", entity.PhotoFixtures.Get("Photo01").CheckedAt)
 			})
+			testentity.CleanupTestSaveSubjects(t, "joe-biden", "jane-doe", "actress-1", "actor-1")
 			base := face.FixtureEmbedding(9531)
 			var first *entity.Face
 			for i := 0; i < face.ManualClusterCore; i++ {

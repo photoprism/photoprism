@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -51,6 +52,7 @@ func TestGetConfigOptions(t *testing.T) {
 }
 
 func TestSaveConfigOptions(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	t.Run("Forbidden", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 
@@ -66,7 +68,7 @@ func TestSaveConfigOptions(t *testing.T) {
 
 		prepareConfigOptionsSuccessTest(t, conf)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		tempCfg := t.TempDir()
 		originalConfigPath := conf.Options().ConfigPath
@@ -114,7 +116,7 @@ func TestSaveConfigOptions(t *testing.T) {
 
 		prepareConfigOptionsSuccessTest(t, conf)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		tempCfg := t.TempDir()
 		conf.Options().ConfigPath = tempCfg
@@ -154,7 +156,7 @@ func TestSaveConfigOptions(t *testing.T) {
 
 		prepareConfigOptionsSuccessTest(t, conf)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		tempCfg := t.TempDir()
 		conf.Options().ConfigPath = tempCfg
@@ -179,7 +181,7 @@ func TestSaveConfigOptions(t *testing.T) {
 
 		prepareConfigOptionsSuccessTest(t, conf)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		tempCfg := t.TempDir()
 		conf.Options().ConfigPath = tempCfg
@@ -208,7 +210,7 @@ func TestSaveConfigOptions(t *testing.T) {
 
 		prepareConfigOptionsSuccessTest(t, conf)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		tempCfg := t.TempDir()
 		conf.Options().ConfigPath = tempCfg
@@ -230,7 +232,7 @@ func TestSaveConfigOptions(t *testing.T) {
 
 		prepareConfigOptionsSuccessTest(t, conf)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 
 		tempCfg := t.TempDir()
 		conf.Options().ConfigPath = tempCfg
@@ -273,7 +275,7 @@ func TestSaveConfigOptions(t *testing.T) {
 
 		prepareConfigOptionsSuccessTest(t, conf)
 
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 		body := `{"SiteUrl":"https://photos.example.com/","LogLevel":"` + strings.Repeat("a", int(MaxSettingsRequestBytes)) + `"}`
 		r := AuthenticatedRequestWithBody(app, "POST", "/api/v1/config/options", body, authToken)
 
@@ -301,12 +303,13 @@ func prepareConfigOptionsSuccessTest(t *testing.T, conf *config.Config) {
 }
 
 func TestSaveConfigOptionsIgnoredKeys(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	app, router, conf := NewApiTest()
 
 	SaveConfigOptions(router)
 	prepareConfigOptionsSuccessTest(t, conf)
 
-	authToken := AuthenticateAdmin(app, router)
+	authToken := AuthenticateAdmin(t, app, router)
 
 	tempCfg := t.TempDir()
 	originalConfigPath := conf.Options().ConfigPath

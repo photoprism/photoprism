@@ -147,6 +147,7 @@ var PhotoFixtures = PhotoMap{
 		Files:            []File{},
 		Labels: []PhotoLabel{
 			LabelFixtures.PhotoLabel(1000001, "no-jpeg", 20, "image"),
+			LabelFixtures.PhotoLabel(1000001, "cow", 20, "image"),
 		},
 		CreatedAt:  time.Date(2009, 1, 1, 0, 0, 0, 0, time.UTC),
 		UpdatedAt:  time.Date(2020, 3, 28, 14, 6, 0, 0, time.UTC),
@@ -1030,7 +1031,7 @@ var PhotoFixtures = PhotoMap{
 		Keywords:         []Keyword{},
 		Albums:           []Album{},
 		Files:            []File{},
-		Labels:           []PhotoLabel{LabelFixtures.PhotoLabel(10000015, "landscape", 20, "image")},
+		Labels:           []PhotoLabel{LabelFixtures.PhotoLabel(1000016, "landscape", 20, "image")},
 		CreatedAt:        time.Date(2019, 1, 1, 0, 0, 0, 0, time.UTC),
 		UpdatedAt:        time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC),
 		EditedAt:         nil,
@@ -3526,11 +3527,11 @@ var PhotoFixtures = PhotoMap{
 		PhotoQuality:     3,
 		PhotoResolution:  0,
 		Camera:           &UnknownCamera,
-		CameraID:         UnknownCamera.ID,
+		CameraID:         1, // ID not available at compile time
 		CameraSerial:     "",
 		CameraSrc:        "",
 		Lens:             &UnknownLens,
-		LensID:           UnknownLens.ID,
+		LensID:           1, // ID not available at compile time
 		Keywords:         []Keyword{},
 		Albums:           []Album{},
 		Files:            []File{},
@@ -3791,11 +3792,11 @@ var PhotoFixtures = PhotoMap{
 		PhotoQuality:     3,
 		PhotoResolution:  20,
 		Camera:           &UnknownCamera,
-		CameraID:         UnknownCamera.ID,
+		CameraID:         1, // ID not available at compile time
 		CameraSerial:     "",
 		CameraSrc:        SrcAuto,
 		Lens:             &UnknownLens,
-		LensID:           UnknownLens.ID,
+		LensID:           1, // ID not available at compile time
 		Keywords:         []Keyword{},
 		Albums:           []Album{},
 		Files:            []File{},

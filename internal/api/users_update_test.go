@@ -21,6 +21,7 @@ import (
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
@@ -33,7 +34,10 @@ func TestUpdateUser(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUser(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 		aliceUid := "uqxetse3cy5eo9z2"
 		reqUrl := fmt.Sprintf("/api/v1/users/%s", aliceUid)
 		r := AuthenticatedRequestWithBody(app, "PUT", reqUrl, "{Email:\"admin@example.com\",Details:{Location:\"WebStorm\"}}", sessId)
@@ -52,7 +56,7 @@ func TestUpdateUser(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUser(router)
-		sessId := AuthenticateUser(app, router, "jens.mander", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "jens.mander", "Alice123!")
 
 		f := form.User{
 			DisplayName: "New Name",
@@ -81,7 +85,10 @@ func TestUpdateUser(t *testing.T) {
 			entity.FlushUserSessionCache(stored.UserUID)
 		})
 
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 
 		f := form.User{
 			DisplayName: "Alicia",
@@ -105,7 +112,10 @@ func TestUpdateUser(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUser(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 
 		f := form.User{
 			DisplayName: "Bobby",
@@ -139,11 +149,12 @@ func TestUpdateUser(t *testing.T) {
 		}
 		t.Cleanup(func() {
 			if u := entity.FindUserByName(guestUsername); u != nil {
-				_ = u.Delete()
+				require.NoError(t, entity.UnscopedDb().Delete(&entity.Password{UID: u.UserUID}).Error)
+				require.NoError(t, entity.UnscopedDb().Delete(u).Error)
 			}
 		})
 
-		sessId := AuthenticateUser(app, router, guestUsername, "GuestPass123!")
+		sessId := AuthenticateUser(t, app, router, guestUsername, "GuestPass123!")
 		if sessId == "" {
 			t.Fatal("guest authentication failed")
 		}
@@ -173,7 +184,10 @@ func TestUpdateUser(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUser(router)
-		sessId := AuthenticateUser(app, router, "bob", "Bobbob123!")
+		sessId := AuthenticateUser(t, app, router, "bob", "Bobbob123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("bob")).Error)
+		})
 
 		f := form.User{
 			DisplayName: "Bobo",
@@ -195,7 +209,10 @@ func TestUpdateUser(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUser(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 
 		f := form.User{
 			DisplayName: "Bobby",
@@ -215,7 +232,10 @@ func TestUpdateUser(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUser(router)
 
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 		body := `{"DisplayName":"` + strings.Repeat("a", int(MaxMutationRequestBytes)) + `"}`
 		r := AuthenticatedRequestWithBody(app, "PUT", "/api/v1/users/uqxetse3cy5eo9z2", body, sessId)
 
@@ -224,12 +244,14 @@ func TestUpdateUser(t *testing.T) {
 }
 
 func TestUpdateUser_Guards(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
+	testentity.CleanupTestSaveUsers(t, "alice")
 	t.Run("SelfRoleChangeForbidden", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUser(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		body, _ := json.Marshal(form.User{UserName: "alice", UserRole: "user"}) //nolint:gosec // test marshals a form with a password field to build the request body
 		r := AuthenticatedRequestWithBody(app, "PUT", "/api/v1/users/uqxetse3cy5eo9z2", string(body), sessId)
 		assert.Equal(t, http.StatusForbidden, r.Code)
@@ -239,7 +261,7 @@ func TestUpdateUser_Guards(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUser(router)
-		sessId := AuthenticateAdmin(app, router)
+		sessId := AuthenticateAdmin(t, app, router)
 		// Raw JSON so the explicit false survives marshaling (the form tags
 		// use omitempty, mirroring what the web UI sends).
 		body := `{"UserName":"admin","SuperAdmin":false}`
@@ -252,7 +274,7 @@ func TestUpdateUser_Guards(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUser(router)
-		sessId := AuthenticateAdmin(app, router)
+		sessId := AuthenticateAdmin(t, app, router)
 		body := `{"UserName":"admin","CanLogin":false}`
 		r := AuthenticatedRequestWithBody(app, "PUT", "/api/v1/users/"+entity.Admin.UserUID, body, sessId)
 		assert.Equal(t, http.StatusForbidden, r.Code)
@@ -263,7 +285,7 @@ func TestUpdateUser_Guards(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUser(router)
-		sessId := AuthenticateAdmin(app, router)
+		sessId := AuthenticateAdmin(t, app, router)
 		admin := entity.FindUserByUID(entity.Admin.UserUID)
 		body := `{"UserName":"admin","SuperAdmin":true,"CanLogin":true,"DisplayName":"` + admin.DisplayName + `"}`
 		r := AuthenticatedRequestWithBody(app, "PUT", "/api/v1/users/"+entity.Admin.UserUID, body, sessId)
@@ -275,7 +297,7 @@ func TestUpdateUser_Guards(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUser(router)
-		sessId := AuthenticateAdmin(app, router)
+		sessId := AuthenticateAdmin(t, app, router)
 		t.Cleanup(func() {
 			if m := entity.FindUserByUID(entity.Admin.UserUID); m != nil && m.MCP != 0 {
 				m.MCP = 0
@@ -297,7 +319,7 @@ func TestUpdateUser_Guards(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUser(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		body, _ := json.Marshal(form.User{DisplayName: "Hacked"}) //nolint:gosec // test marshals a form with a password field to build the request body
 		r := AuthenticatedRequestWithBody(app, "PUT", "/api/v1/users/"+entity.UnknownUser.UserUID, string(body), sessId)
 		assert.Equal(t, http.StatusForbidden, r.Code)
@@ -402,7 +424,8 @@ func TestUpdateUser_ClusterJWT(t *testing.T) {
 		require.NotNil(t, target)
 		t.Cleanup(func() {
 			if u := entity.FindUserByName(username); u != nil {
-				_ = u.Delete()
+				_ = entity.UnscopedDb().Delete(&entity.Password{}, "uid = ?", u.UserUID).Error
+				_ = entity.UnscopedDb().Delete(u).Error
 			}
 		})
 
@@ -437,7 +460,10 @@ func TestUpdateUserAuditFields(t *testing.T) {
 	conf.SetAuthMode(config.AuthModePasswd)
 	defer conf.SetAuthMode(config.AuthModePublic)
 	UpdateUser(router)
-	sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+	sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+	})
 	body, _ := json.Marshal(form.User{UserName: "alice", UserRole: "user"}) //nolint:gosec // test marshals a form with a password field to build the request body
 
 	hook.Reset()
@@ -477,7 +503,10 @@ func TestUpdateUserSharedEmail(t *testing.T) {
 		}).Error)
 	})
 
-	sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+	sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+	})
 
 	// reported returns whether the audit log reports the email address of alice as shared.
 	reported := func() (found bool) {
@@ -512,7 +541,10 @@ func TestUpdateUser_DetailsSaveFailed(t *testing.T) {
 	conf.SetAuthMode(config.AuthModePasswd)
 	defer conf.SetAuthMode(config.AuthModePublic)
 	UpdateUser(router)
-	sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+	sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+	})
 
 	const aliceUid = "uqxetse3cy5eo9z2"
 	reqUrl := "/api/v1/users/" + aliceUid

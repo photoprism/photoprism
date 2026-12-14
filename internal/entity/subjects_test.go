@@ -14,6 +14,13 @@ func TestDeleteOrphanPeople(t *testing.T) {
 		} else {
 			t.Logf("deleted %d faces", count)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Model(&Face{}).Where("id = ?", FaceFixtures.Get("joe-biden").ID).UpdateColumn("subj_uid", FaceFixtures.Get("joe-biden").SubjUID).Error)
+			require.NoError(t, UnscopedDb().Model(&Face{}).Where("id = ?", FaceFixtures.Get("jane-doe").ID).UpdateColumn("subj_uid", FaceFixtures.Get("jane-doe").SubjUID).Error)
+			require.NoError(t, UnscopedDb().Model(&Subject{}).Where("subj_uid = ?", SubjectFixtures.Get("joe-biden").SubjUID).UpdateColumn("deleted_at", nil).Error)
+			require.NoError(t, UnscopedDb().Model(&Subject{}).Where("subj_uid = ?", SubjectFixtures.Get("jane-doe").SubjUID).UpdateColumn("deleted_at", nil).Error)
+			require.NoError(t, UnscopedDb().Model(&Subject{}).Where("subj_uid = ?", SubjectFixtures.Get("dangling").SubjUID).UpdateColumn("deleted_at", nil).Error)
+		})
 	})
 }
 
@@ -26,7 +33,7 @@ func TestOrphanPeople_Verified(t *testing.T) {
 		t.Skip("skipping test in short mode.")
 	}
 
-	t.Cleanup(ResetTestFixtures)
+	// t.Cleanup(ResetTestFixtures)
 
 	plain := NewSubject("Orphan Plain", SubjPerson, SrcMarker)
 	require.NotNil(t, plain)

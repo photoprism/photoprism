@@ -16,12 +16,14 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 func TestBatchPhotosEdit(t *testing.T) {
+	testentity.CleanupTestResetPhotoThumbCounts(t)
 	t.Run("FeatureDisabled", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 
@@ -232,6 +234,17 @@ func TestBatchPhotosEdit(t *testing.T) {
 
 		// Specify the unique IDs of the photos used for testing.
 		photoUIDs := `["pqkm36fjqvset8uy", "pqkm36fjqvset9uz"]`
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Cell{ID: "s2:30aa62847cf4"}).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Country{ID: "bd"}).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Place{ID: "bd:aUxRN0YWY6C3"}).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo56")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo58")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.DetailsFixtures.Pointer("1000057", 1000057)).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.DetailsFixtures.Pointer("1000059", 1000059)).Error)
+			pl := entity.LabelFixtures.PhotoLabel(1000057, "landscape", 0, entity.SrcLocation)
+			require.NoError(t, entity.UnscopedDb().Create(&pl).Error)
+		})
 
 		// Get the photo models and current values for the batch edit form.
 		editResponse := PerformRequestWithBody(app,
@@ -310,6 +323,13 @@ func TestBatchPhotosEdit(t *testing.T) {
 
 		// Specify the unique IDs of the photos used for testing.
 		photoUIDs := `["pqkm36fjqvset9uy", "pqkm36fjqvset9uz"]`
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Country{ID: "us"}).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo57")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo58")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.DetailsFixtures.Pointer("1000058", 1000058)).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.DetailsFixtures.Pointer("1000059", 1000059)).Error)
+		})
 
 		// Get the photo models and current values for the batch edit form.
 		editResponse := PerformRequestWithBody(app,
@@ -471,6 +491,24 @@ func TestBatchPhotosEdit(t *testing.T) {
 
 		// Specify the unique IDs of the photos used for testing.
 		photoUIDs := `["pqkm36fjqvset9uy", "pqkm36fjqvset9uz"]`
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Label{}, "label_slug = ?", "batchlabel").Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "album_uid = (select album_uid from albums where album_slug = ?)", "batchalbum").Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{AlbumUID: "as6sg6bxpogaaba7", PhotoUID: "pqkm36fjqvset9uy"}).Error) // require.NoError(t, entity.UnscopedDb().Delete(&entity.Country{ID: "us"}).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_slug = ?", "batchalbum").Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{PhotoID: 1000059, LabelID: 1000001}).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.DetailsFixtures.Pointer("1000058", 1000058)).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoAlbumFixtures.Pointer("32", "pqkm36fjqvset9uy", "as6sg6bipotaab19")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoAlbumFixtures.Pointer("33", "pqkm36fjqvset9uz", "as6sg6bipotaab19")).Error)
+			labels := []string{"Photo57", "Photo58"}
+			for _, s := range labels {
+				p := entity.PhotoFixtures.Get(s)
+				for _, pl := range p.Labels {
+					pl.PhotoID = p.ID
+					require.NoError(t, entity.UnscopedDb().Save(&pl).Error)
+				}
+			}
+		})
 
 		// Get the photo models and current values for the batch edit form.
 		editResponse := PerformRequestWithBody(app,
@@ -618,6 +656,29 @@ func TestBatchPhotosEdit(t *testing.T) {
 
 		// Specify the unique IDs of the photos used for testing.
 		photoUIDs := `["pqkm36fjqvset9uy", "pqkm36fjqvset9uz"]`
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Country{ID: "gb"}).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Country{ID: "us"}).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo57")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo58")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.DetailsFixtures.Pointer("1000058", 1000058)).Error)
+		})
+
+		// Test relies on data already being changed by preceding tests, so change data as required.
+		preResponse := PerformRequestWithBody(app,
+			"POST", "/api/v1/batch/photos/edit",
+			fmt.Sprintf(`{"photos": %s, "values": %s}`, photoUIDs,
+				"{"+
+					"\"TimeZone\":{\"value\":\"Europe/Vienna\",\"mixed\":false,\"action\":\"update\"},"+
+					"\"Year\":{\"value\":2000,\"mixed\":false,\"action\":\"update\"},"+
+					"\"Month\":{\"value\":11,\"mixed\":true,\"action\":\"update\"},"+
+					"\"Day\":{\"value\":-1,\"mixed\":true,\"action\":\"update\"},"+
+					"\"Altitude\":{\"value\":145,\"mixed\":false,\"action\":\"update\"}"+
+					"}"),
+		)
+
+		// Check the save response status code.
+		assert.Equal(t, http.StatusOK, preResponse.Code)
 
 		// Get the photo models and current values for the batch edit form.
 		editResponse := PerformRequestWithBody(app,
@@ -697,6 +758,31 @@ func TestBatchPhotosEdit(t *testing.T) {
 
 		// Specify the unique IDs of the photos used for testing.
 		photoUIDs := `["pqkm36fjqvset9uy", "pqkm36fjqvset9uz"]`
+
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Country{ID: "us"}).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo57")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo58")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.DetailsFixtures.Pointer("1000058", 1000058)).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.DetailsFixtures.Pointer("1000059", 1000059)).Error)
+		})
+
+		// Test relies on data already being changed by preceding tests, so change data as required.
+		preResponse := PerformRequestWithBody(app,
+			"POST", "/api/v1/batch/photos/edit",
+			fmt.Sprintf(`{"photos": %s, "values": %s}`, photoUIDs,
+				"{"+
+					"\"TimeZone\":{\"value\":\"Europe/Vienna\",\"mixed\":false,\"action\":\"update\"},"+
+					"\"Type\":{\"value\":\"live\",\"mixed\":false,\"action\":\"update\"},"+
+					"\"Year\":{\"value\":2000,\"mixed\":false,\"action\":\"update\"},"+
+					"\"Month\":{\"value\":11,\"mixed\":true,\"action\":\"update\"},"+
+					"\"Day\":{\"value\":-1,\"mixed\":true,\"action\":\"update\"},"+
+					"\"Altitude\":{\"value\":145,\"mixed\":false,\"action\":\"update\"}"+
+					"}"),
+		)
+
+		// Check the save response status code.
+		assert.Equal(t, http.StatusOK, preResponse.Code)
 
 		// Get the photo models and current values for the batch edit form.
 		editResponse := PerformRequestWithBody(app,
@@ -817,10 +903,14 @@ func TestBatchPhotosEdit(t *testing.T) {
 		app, router, conf := NewApiTest()
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
-		authToken := AuthenticateUser(app, router, "alice", "Alice123!")
+		authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
 		// Attach POST /api/v1/batch/photos/edit request handler.
 		BatchPhotosEdit(router)
+
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 
 		response := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/edit",
 			`{"photos": ["ps6sg6be2lvl0yh7","ps6sg6be2lvl0yh8","ps6sg6byk7wrbk47","ps6sg6be2lvl0yh0"], "return": true, "values": {}}`,
@@ -868,7 +958,10 @@ func TestBatchPhotosEdit(t *testing.T) {
 		// Attach POST /api/v1/batch/photos/edit request handler.
 		BatchPhotosEdit(router)
 
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 
 		response := AuthenticatedRequestWithBody(app,
 			"POST", "/api/v1/batch/photos/edit",
@@ -892,7 +985,10 @@ func TestBatchPhotosEdit(t *testing.T) {
 		// Attach POST /api/v1/batch/photos/edit request handler.
 		BatchPhotosEdit(router)
 
-		sessId := AuthenticateUser(app, router, "gandalf", "Gandalf123!")
+		sessId := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error)
+		})
 
 		response := AuthenticatedRequestWithBody(app,
 			"POST", "/api/v1/batch/photos/edit",
@@ -917,7 +1013,11 @@ func TestBatchPhotosEdit(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 
-		authToken := AuthenticateUser(app, router, "alice", "Alice123!")
+		authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(&entity.PhotoLabel{PhotoID: 1000059, LabelID: 1000002, LabelSrc: entity.SrcTitle, Uncertainty: 15, Topicality: 0, NSFW: 0}).Error)
+		})
 
 		BatchPhotosEdit(router)
 
@@ -983,7 +1083,11 @@ func TestBatchPhotosEdit(t *testing.T) {
 
 		// Subscribe to photos.updated before mutating; drain on cleanup.
 		sub := event.Subscribe("photos.updated")
-		t.Cleanup(func() { event.Unsubscribe(sub) })
+		t.Cleanup(func() {
+			event.Unsubscribe(sub)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "label_id in (select id from labels where label_slug = ?)", "batcheditedlabel").Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Label{}, "label_slug = ?", "batcheditedlabel").Error)
+		})
 
 		photoUIDs := `["pqkm36fjqvset9uy", "pqkm36fjqvset9uz"]`
 		body := fmt.Sprintf(`{"photos": %s, "values": {"Labels":{"action":"update","items":[{"action":"add","value":"","title":"BatchEditedLabel"}]}}}`, photoUIDs)

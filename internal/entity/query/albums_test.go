@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -17,7 +18,7 @@ func TestAlbumHasThumb(t *testing.T) {
 	// Other tests assign covers through UpdateCovers(), so the fixture value is set explicitly
 	// and restored afterwards. The direct update bypasses the hooks that clear the album cache.
 	setAlbumThumb := func(t *testing.T, uid, hash string) {
-		var current []string
+		var current []sql.NullString // UpdateAlbumManualCovers sets thumb to NULL in some cases.  Need to use a NULLABLE type to avoid an error.
 
 		if err := Db().Model(&entity.Album{}).Where("album_uid = ?", uid).Limit(1).Pluck("thumb", &current).Error; err != nil {
 			t.Fatal(err)
@@ -30,11 +31,11 @@ func TestAlbumHasThumb(t *testing.T) {
 		t.Cleanup(func() {
 			restore := ""
 
-			if len(current) > 0 {
-				restore = current[0]
+			if len(current) > 0 && current[0].Valid {
+				restore = current[0].String
 			}
 
-			_ = Db().Model(&entity.Album{}).Where("album_uid = ?", uid).Update("thumb", restore).Error
+			_ = UnscopedDb().Model(&entity.Album{}).Where("album_uid = ?", uid).Update("thumb", restore).Error
 			entity.FlushAlbumCache()
 		})
 	}
@@ -161,7 +162,7 @@ func TestAlbumCoverByUID(t *testing.T) {
 	})
 	t.Run("ExistingUidEmptyMonthAlbum", func(t *testing.T) {
 		file, err := AlbumCoverByUID("as6sg6bipogaabj9", true)
-
+		testentity.CleanupTestSaveAlbums(t, "september-2021")
 		assert.EqualError(t, err, "no cover found", err)
 		assert.Equal(t, "", file.FileName)
 	})
@@ -184,9 +185,7 @@ func TestUpdateAlbumDates(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		album := entity.FindAlbum(entity.Album{AlbumUID: entity.AlbumFixtures.Get("april-1990").AlbumUID})
 		assert.Equal(t, 11, album.AlbumDay)
-		defer func() {
-			require.NoError(t, entity.Db().Save(entity.AlbumFixtures.Pointer("april-1990")).Error)
-		}()
+		testentity.CleanupTestSaveAlbums(t, "april-1990")
 
 		actual, err := UpdateAlbumDates()
 		require.NoError(t, err)
@@ -216,11 +215,11 @@ func TestUpdateAlbumDates(t *testing.T) {
 			PhotoQuality: 3,
 		}
 		require.NoError(t, entity.UnscopedDb().Create(&photo).Error)
-		defer func() {
+		testentity.CleanupTestSaveAlbums(t, "april-1990")
+		t.Cleanup(func() {
 			require.NoError(t, entity.UnscopedDb().Exec("DELETE FROM albums WHERE album_uid = ?", "as6sg6bxpogaabz1").Error)
 			require.NoError(t, entity.UnscopedDb().Exec("DELETE FROM photos WHERE photo_uid = ?", "ps6sg6bxpogaabz1").Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.AlbumFixtures.Pointer("april-1990")).Error)
-		}()
+		})
 		_, err := UpdateAlbumDates()
 		require.NoError(t, err)
 		actual := entity.FindAlbum(entity.Album{AlbumUID: "as6sg6bxpogaabz1"})
@@ -255,11 +254,11 @@ func TestUpdateAlbumDates(t *testing.T) {
 			PhotoQuality: 3,
 		}
 		require.NoError(t, entity.UnscopedDb().Create(&name).Error)
-		defer func() {
+		testentity.CleanupTestSaveAlbums(t, "april-1990")
+		t.Cleanup(func() {
 			require.NoError(t, entity.UnscopedDb().Exec("DELETE FROM albums WHERE album_uid = ?", "as6sg6bxpogaabz7").Error)
 			require.NoError(t, entity.UnscopedDb().Exec("DELETE FROM photos WHERE photo_uid IN (?, ?)", "ps6sg6bxpogaabz5", "ps6sg6bxpogaabz6").Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.AlbumFixtures.Pointer("april-1990")).Error)
-		}()
+		})
 		_, err := UpdateAlbumDates()
 		require.NoError(t, err)
 		actual := entity.FindAlbum(entity.Album{AlbumUID: "as6sg6bxpogaabz7"})
@@ -270,9 +269,7 @@ func TestUpdateAlbumDates(t *testing.T) {
 	t.Run("MaxWithTimeOffset", func(t *testing.T) {
 		album := entity.FindAlbum(entity.Album{AlbumUID: entity.AlbumFixtures.Get("april-1990").AlbumUID})
 		assert.Equal(t, 11, album.AlbumDay)
-		defer func() {
-			require.NoError(t, entity.Db().Save(entity.AlbumFixtures.Pointer("april-1990")).Error)
-		}()
+		testentity.CleanupTestSaveAlbums(t, "april-1990")
 		photoPhoto17 := entity.PhotoFixtures.Get("Photo17")
 		// Set a timestamp that would sort (by string) BEFORE 1990-04-18 01:00:00+08:00 in SQLite, but is actually a GREATER date.
 		photoPhoto17.TakenAtLocal = time.Date(1990, 4, 18, 1, 0, 0, 0, time.UTC)
@@ -280,9 +277,7 @@ func TestUpdateAlbumDates(t *testing.T) {
 		photoPhoto17.PhotoQuality = 4
 
 		entity.Db().Save(&photoPhoto17)
-		defer func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo17")).Error)
-		}()
+		testentity.CleanupTestSavePhotos(t, "Photo17")
 
 		actual, err := UpdateAlbumDates()
 		require.NoError(t, err)
@@ -296,18 +291,13 @@ func TestUpdateAlbumDates(t *testing.T) {
 	t.Run("TwoAlbums", func(t *testing.T) {
 		album := entity.FindAlbum(entity.Album{AlbumUID: entity.AlbumFixtures.Get("april-1990").AlbumUID})
 		assert.Equal(t, 11, album.AlbumDay)
-		defer func() {
-			require.NoError(t, entity.Db().Save(entity.AlbumFixtures.Pointer("april-1990")).Error)
-		}()
+		testentity.CleanupTestSaveAlbums(t, "april-1990", "2016-04")
 		album.AlbumDay = 0
 		album.AlbumMonth = 0
 		album.AlbumYear = 0
 		require.NoError(t, entity.Db().Save(&album).Error)
 		album2 := entity.FindAlbum(entity.Album{AlbumUID: entity.AlbumFixtures.Get("2016-04").AlbumUID})
 		assert.Equal(t, 0, album2.AlbumDay)
-		defer func() {
-			require.NoError(t, entity.Db().Save(entity.AlbumFixtures.Pointer("2016-04")).Error)
-		}()
 		photoPhoto12 := entity.PhotoFixtures.Get("Photo12")
 		photoPhoto12.TakenAtLocal = time.Date(2016, 4, 18, 1, 0, 0, 0, time.UTC)
 		photoPhoto12.TakenSrc = entity.SrcMeta
@@ -315,9 +305,7 @@ func TestUpdateAlbumDates(t *testing.T) {
 		photoPhoto12.PhotoPath = "2016/04"
 
 		entity.Db().Save(&photoPhoto12)
-		defer func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo12")).Error)
-		}()
+		testentity.CleanupTestSavePhotos(t, "Photo12")
 
 		actual, err := UpdateAlbumDates()
 		require.NoError(t, err)
@@ -333,9 +321,7 @@ func TestUpdateAlbumDates(t *testing.T) {
 	t.Run("BlankAlbumPath", func(t *testing.T) {
 		album := entity.FindAlbum(entity.Album{AlbumUID: entity.AlbumFixtures.Get("april-1990").AlbumUID})
 		assert.Equal(t, 11, album.AlbumDay)
-		defer func() {
-			require.NoError(t, entity.Db().Save(entity.AlbumFixtures.Pointer("april-1990")).Error)
-		}()
+		testentity.CleanupTestSaveAlbums(t, "april-1990")
 		album.AlbumPath = ""
 		album.AlbumDay = 0
 		album.AlbumMonth = 0
@@ -349,9 +335,7 @@ func TestUpdateAlbumDates(t *testing.T) {
 		photoPhoto17.PhotoPath = ""
 
 		entity.Db().Save(&photoPhoto17)
-		defer func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo17")).Error)
-		}()
+		testentity.CleanupTestSavePhotos(t, "Photo17")
 
 		actual, err := UpdateAlbumDates()
 		require.NoError(t, err)
@@ -367,9 +351,7 @@ func TestUpdateAlbumDates(t *testing.T) {
 	t.Run("DeleteRecord", func(t *testing.T) {
 		album := entity.FindAlbum(entity.Album{AlbumUID: entity.AlbumFixtures.Get("april-1990").AlbumUID})
 		assert.Equal(t, 11, album.AlbumDay)
-		defer func() {
-			require.NoError(t, entity.Db().Save(entity.AlbumFixtures.Pointer("april-1990")).Error)
-		}()
+		testentity.CleanupTestSaveAlbums(t, "april-1990")
 		photoPhoto17 := entity.PhotoFixtures.Get("Photo17")
 		// Set a timestamp that would sort (by string) BEFORE 1990-04-18 01:00:00+08:00 in SQLite, but is actually a GREATER date.
 		photoPhoto17.TakenAtLocal = time.Date(1990, 4, 18, 1, 0, 0, 0, time.UTC)
@@ -377,9 +359,7 @@ func TestUpdateAlbumDates(t *testing.T) {
 		photoPhoto17.PhotoQuality = 4
 
 		entity.Db().Save(&photoPhoto17)
-		defer func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo17")).Error)
-		}()
+		testentity.CleanupTestSavePhotos(t, "Photo17")
 
 		actual, err := UpdateAlbumDates()
 		require.NoError(t, err)
@@ -396,9 +376,7 @@ func TestUpdateAlbumDates(t *testing.T) {
 	t.Run("InvalidDateFromAlbum", func(t *testing.T) {
 		album := entity.FindAlbum(entity.Album{AlbumUID: entity.AlbumFixtures.Get("april-1990").AlbumUID})
 		assert.Equal(t, 11, album.AlbumDay)
-		defer func() {
-			require.NoError(t, entity.Db().Save(entity.AlbumFixtures.Pointer("april-1990")).Error)
-		}()
+		testentity.CleanupTestSaveAlbums(t, "april-1990")
 		album.AlbumDay = 0
 		album.AlbumMonth = 0
 		album.AlbumYear = 0
@@ -417,6 +395,8 @@ func TestUpdateAlbumDates(t *testing.T) {
 
 func TestUpdateMissingAlbumEntries(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
+		testentity.CleanupTestSaveAlbums(t, "berlin-2019")
+		testentity.CleanupTestSavePhotoAlbums(t, "4")
 		if err := UpdateMissingAlbumEntries(); err != nil {
 			t.Fatal(err)
 		}
@@ -477,9 +457,8 @@ func TestAlbumsByType(t *testing.T) {
 
 		m := entity.AlbumFixtures.Pointer("christmas2030")
 		require.NoError(t, m.Delete())
-		defer func() {
-			require.NoError(t, m.Restore())
-		}()
+		testentity.CleanupTestSaveAlbums(t, "christmas2030")
+		testentity.CleanupTestSaveLinks(t, "4jxf3jfn2k")
 		actual, err = AlbumsByType(entity.AlbumManual, false)
 		require.NoError(t, err)
 		assert.Len(t, actual, 21)

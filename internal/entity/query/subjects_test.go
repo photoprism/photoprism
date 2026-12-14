@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/rnd"
 
 	"github.com/stretchr/testify/assert"
@@ -62,6 +63,9 @@ func TestRemoveOrphanSubjects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		require.NoError(t, UnscopedDb().Create(entity.SubjectFixtures.Pointer("dangling")).Error)
+	})
 
 	assert.Equal(t, int64(1), affected)
 }
@@ -80,7 +84,7 @@ func TestRemoveOrphanSubjects_Verified(t *testing.T) {
 		t.Skip("skipping test in short mode.")
 	}
 
-	t.Cleanup(entity.ResetTestFixtures)
+	testentity.CleanupTestSaveSubjects(t, "dangling")
 
 	plain := entity.NewSubject("Reset Plain", entity.SubjPerson, entity.SrcMarker)
 	require.NotNil(t, plain)
@@ -115,7 +119,7 @@ func TestRemoveOrphanSubjects_Tombstones(t *testing.T) {
 		t.Skip("skipping test in short mode.")
 	}
 
-	t.Cleanup(entity.ResetTestFixtures)
+	testentity.CleanupTestSaveSubjects(t, "dangling")
 
 	collected := func(t *testing.T, verified bool) bool {
 		t.Helper()

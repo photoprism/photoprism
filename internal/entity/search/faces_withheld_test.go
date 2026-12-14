@@ -29,7 +29,7 @@ func newWithheldSearchSubject(t *testing.T, name string, hidden bool) *entity.Su
 	require.NoError(t, m.Create())
 
 	t.Cleanup(func() {
-		entity.UnscopedDb().Unscoped().Delete(&entity.Subject{}, "subj_uid = ?", m.SubjUID)
+		entity.UnscopedDb().Delete(&entity.Subject{}, "subj_uid = ?", m.SubjUID)
 		entity.SubjNames.Unset(m.SubjUID)
 	})
 

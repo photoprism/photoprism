@@ -15,11 +15,13 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/ffmpeg/encode"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
 // TestConvert_TranscodeToAvcCmdWebp checks raw canvas dimensions and ImageMagick exclusions.
 func TestConvert_TranscodeToAvcCmdWebp(t *testing.T) {
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	t.Run("RawCanvas", func(t *testing.T) {
 		mf, err := NewMediaFile("testdata/windows95.webp")
 		require.NoError(t, err)
@@ -92,6 +94,7 @@ func TestConvert_TranscodeToAvcCmdWebp(t *testing.T) {
 
 // TestConvert_ToAvcAnimatedWebp decodes real transcodes to check geometry, compositing, and sidecar reuse.
 func TestConvert_ToAvcAnimatedWebp(t *testing.T) {
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	conf := config.NewMinimalTestConfig(t.TempDir())
 	require.NoError(t, conf.CreateDirectories())
 	previous := Config()

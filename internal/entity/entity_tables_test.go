@@ -27,7 +27,7 @@ func createTestTable(t *testing.T, name string) *gorm.DB {
 	require.NoError(t, db.Exec("CREATE TABLE "+name+" (id INTEGER PRIMARY KEY, test_name VARCHAR(16))").Error)
 
 	t.Cleanup(func() {
-		assert.NoError(t, db.Exec("DROP TABLE "+name).Error)
+		require.NoError(t, db.Exec("DROP TABLE "+name).Error)
 	})
 
 	require.NoError(t, db.Exec("INSERT INTO "+name+" (id, test_name) VALUES (1, 'foo'), (2, 'bar')").Error)
@@ -79,7 +79,7 @@ func TestTruncateTable(t *testing.T) {
 
 		db := UnscopedDb()
 		require.NoError(t, db.Exec("CREATE TABLE test_truncate_ai (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, test_name VARCHAR(16))").Error)
-		t.Cleanup(func() { assert.NoError(t, db.Exec("DROP TABLE test_truncate_ai").Error) })
+		t.Cleanup(func() { require.NoError(t, db.Exec("DROP TABLE test_truncate_ai").Error) })
 		require.NoError(t, db.Exec("INSERT INTO test_truncate_ai (id, test_name) VALUES (1000, 'foo')").Error)
 
 		require.NoError(t, truncateTable(db, "test_truncate_ai", true))
@@ -135,7 +135,7 @@ func TestTables_Truncate(t *testing.T) {
 
 		db := UnscopedDb()
 		require.NoError(t, db.Exec("CREATE TABLE test_truncate_list_ai (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, test_name VARCHAR(16))").Error)
-		t.Cleanup(func() { assert.NoError(t, db.Exec("DROP TABLE test_truncate_list_ai").Error) })
+		t.Cleanup(func() { require.NoError(t, db.Exec("DROP TABLE test_truncate_list_ai").Error) })
 		require.NoError(t, db.Exec("INSERT INTO test_truncate_list_ai (id, test_name) VALUES (1000, 'foo')").Error)
 
 		Tables{"test_truncate_list_ai": nil}.Truncate(db)

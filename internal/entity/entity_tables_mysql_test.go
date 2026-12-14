@@ -240,7 +240,7 @@ func TestWarnMysqlTables_RowFormat(t *testing.T) {
 	require.NoError(t, db.Exec("CREATE TABLE "+fileSyncWidthTable+" (remote_name VARBINARY(255) NOT NULL, "+
 		"service_id INT UNSIGNED NOT NULL, status VARBINARY(16), PRIMARY KEY (remote_name, service_id)) "+
 		"ENGINE=InnoDB ROW_FORMAT=COMPACT").Error)
-	t.Cleanup(func() { assert.NoError(t, db.Migrator().DropTable(fileSyncWidthTable)) })
+	t.Cleanup(func() { require.NoError(t, db.Migrator().DropTable(fileSyncWidthTable)) })
 
 	assert.Error(t, db.AutoMigrate(&fileSyncWidthCurrent{}))
 

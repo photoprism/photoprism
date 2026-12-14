@@ -10,10 +10,15 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
 // TestSavePhotos covers SavePhotos scenarios.
 func TestSavePhotos(t *testing.T) {
+	testentity.CleanupTestResetPhotoCounts(t)
+	testentity.CleanupTestSaveSubjects(t, "joe-biden", "jane-doe", "actress-1", "actor-1")
+	testentity.CleanupTestRemoveDetails(t, "Photo02")
+	testentity.CleanupTestSaveDetails(t, "bridge")
 	t.Run("UpdatesTitleAndFavorite", func(t *testing.T) {
 		fixture := entity.PhotoFixtures.Get("Photo01")
 		photo := entity.FindPhoto(entity.Photo{PhotoUID: fixture.PhotoUID})
@@ -107,6 +112,11 @@ func TestSavePhotos(t *testing.T) {
 		fixture := entity.PhotoFixtures.Get("Photo03")
 		photo := entity.FindPhoto(entity.Photo{PhotoUID: fixture.PhotoUID})
 		require.NotNil(t, photo)
+		testentity.CleanupTestSavePhotos(t, "Photo03")
+		testentity.CleanupTestRemoveCells(t, "Eberhardsbrücke")
+		testentity.CleanupTestRemovePlaces(t, "Tübingen, Baden-Württemberg, Germany")
+		testentity.CleanupTestSavePhotoLabels(t, "Photo03")
+		testentity.CleanupTestRemoveLabels(t, "bridge")
 
 		original := entity.Values{
 			"photo_title":           photo.PhotoTitle,
@@ -230,6 +240,7 @@ func TestNewPhotoSaveRequest(t *testing.T) {
 		fixture := entity.PhotoFixtures.Get("Photo02")
 		photo := entity.FindPhoto(entity.Photo{PhotoUID: fixture.PhotoUID})
 		require.NotNil(t, photo)
+		testentity.CleanupTestRemoveDetails(t, "Photo02")
 
 		values := &PhotosForm{
 			PhotoTitle: String{Value: "Helper", Action: ActionUpdate},
@@ -279,6 +290,8 @@ func TestPreparePhotoSaveRequests(t *testing.T) {
 
 // TestPrepareAndSavePhotos verifies the full helper workflow.
 func TestPrepareAndSavePhotos(t *testing.T) {
+	testentity.CleanupTestResetPhotoCounts(t)
+	testentity.CleanupTestRemoveDetails(t, "Photo02")
 	t.Run("NilValues", func(t *testing.T) {
 		result, err := PrepareAndSavePhotos(nil, nil, nil, "")
 		require.NoError(t, err)
@@ -291,6 +304,8 @@ func TestPrepareAndSavePhotos(t *testing.T) {
 		fixture := entity.PhotoFixtures.Get("Photo02")
 		photo := entity.FindPhoto(entity.Photo{PhotoUID: fixture.PhotoUID})
 		require.NotNil(t, photo)
+		testentity.CleanupTestSavePhotos(t, "Photo02")
+		testentity.CleanupTestRemoveDetails(t, "Photo02")
 
 		originalFavorite := photo.PhotoFavorite
 

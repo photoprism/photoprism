@@ -6,8 +6,10 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/media/video"
@@ -44,6 +46,9 @@ func TestGetVideo(t *testing.T) {
 		assert.Equal(t, http.StatusBadRequest, r.Code)
 	})
 	t.Run("NotFound", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("id = ?", 1000008).UpdateColumn("file_missing", false).Error)
+		})
 		app, router, conf := NewApiTest()
 		GetVideo(router)
 		r := PerformRequest(app, "GET", "/api/v1/videos/acad9168fa6acc5c5c2965ddf6ec465ca42fd831/"+conf.PreviewToken()+"/mp4")

@@ -703,6 +703,7 @@ func TestCreateCluster(t *testing.T) {
 		part := face.Embeddings{a, face.FixtureEmbeddingAt(a, 0.05, 9403)}
 
 		f, usable := createCluster(part, face.ModelSFace)
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(&f).Error) })
 
 		require.True(t, usable)
 		require.NotNil(t, f)

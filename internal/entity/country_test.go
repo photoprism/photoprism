@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/event"
 )
@@ -36,6 +37,7 @@ func TestFirstOrCreateCountry(t *testing.T) {
 		if country == nil {
 			t.Fatal("country must not be nil")
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(country).Error) })
 	})
 	t.Run("De", func(t *testing.T) {
 		country := &Country{ID: "de"}
@@ -55,7 +57,7 @@ func TestCountry_EntityEvents(t *testing.T) {
 		// Force the create branch to fire regardless of prior runs, -count>1, or cache state.
 		removeTestCountry := func() {
 			countryCache.Delete(code)
-			assert.NoError(t, UnscopedDb().Delete(&Country{}, "id = ?", code).Error)
+			require.NoError(t, UnscopedDb().Delete(&Country{}, "id = ?", code).Error)
 		}
 		removeTestCountry()
 		t.Cleanup(removeTestCountry)

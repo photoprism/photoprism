@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -113,6 +114,7 @@ func TestPassword_Create(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&p).Error) })
 	})
 }
 
@@ -126,6 +128,7 @@ func TestFindPassword(t *testing.T) {
 		if err := p.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&p).Error) })
 		r := FindPassword("urrwaxd19ldtz68x")
 		assert.NotEmpty(t, r)
 	})

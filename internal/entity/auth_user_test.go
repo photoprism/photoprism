@@ -410,6 +410,10 @@ func TestUser_Create(t *testing.T) {
 		if err := m.Create(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, m.Delete())
+			require.NoError(t, UnscopedDb().Delete(&m).Error)
+		})
 
 		assert.Equal(t, "example", m.Username())
 		assert.Equal(t, "example", m.UserName)
@@ -419,9 +423,14 @@ func TestUser_Create(t *testing.T) {
 		}
 	})
 	t.Run("NewUser", func(t *testing.T) {
-		if err := NewUser().Create(); err != nil {
+		m := NewUser()
+		if err := m.Create(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, m.Delete())
+			require.NoError(t, UnscopedDb().Delete(&m).Error)
+		})
 	})
 	t.Run("LongNumericAuthID", func(t *testing.T) {
 		useruid := rnd.GenerateUID(UserUID)
@@ -441,8 +450,8 @@ func TestUser_Create(t *testing.T) {
 		}
 
 		t.Cleanup(func() {
-			assert.NoError(t, m.Delete())
-			UnscopedDb().Delete(&m)
+			require.NoError(t, m.Delete())
+			require.NoError(t, UnscopedDb().Delete(&m).Error)
 		})
 
 		assert.Equal(t, "examplelong", m.Username())
@@ -497,7 +506,10 @@ func TestUser_UpdateUsername(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() {
+			require.NoError(t, m.Delete())
+			require.NoError(t, UnscopedDb().Delete(&m).Error)
+		})
 		assert.Nil(t, FindUserByName("bar"))
 
 		err2 := m.UpdateUsername("bar")
@@ -572,6 +584,10 @@ func TestUser_InvalidPassword(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, p.Delete())
+			require.NoError(t, UnscopedDb().Delete(&p).Error)
+		})
 		assert.True(t, p.InvalidPassword("abcdef"))
 
 	})
@@ -589,16 +605,18 @@ func TestUser_Save(t *testing.T) {
 	t.Run("Ok", func(t *testing.T) {
 		p := User{}
 
-		err := p.Save()
-
-		if err != nil {
+		if err := p.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { deleteTestUser(t, &p) })
 	})
 	t.Run("NewUser", func(t *testing.T) {
-		if err := NewUser().Save(); err != nil {
+		p := NewUser()
+
+		if err := p.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { deleteTestUser(t, p) })
 	})
 }
 
@@ -610,9 +628,8 @@ func TestFirstOrCreateUser(t *testing.T) {
 		if result == nil {
 			t.Fatal("result must not be nil")
 		}
-
+		t.Cleanup(func() { deleteTestUser(t, p) })
 		assert.NotEmpty(t, result.ID)
-
 	})
 	t.Run("Existing", func(t *testing.T) {
 		p := &User{ID: 1234}
@@ -621,7 +638,7 @@ func TestFirstOrCreateUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { deleteTestUser(t, p) })
 		result := FirstOrCreateUser(p)
 
 		if result == nil {
@@ -644,7 +661,7 @@ func TestUser_EmailVerified(t *testing.T) {
 	})
 }
 
-// deleteTestUser removes an account created by a test, including its details and settings.
+// deleteTestUser removes an account created by a test, including its details, settings, password, sessions.
 func deleteTestUser(t *testing.T, m *User) {
 	t.Helper()
 
@@ -652,9 +669,11 @@ func deleteTestUser(t *testing.T, m *User) {
 		return
 	}
 
-	assert.NoError(t, UnscopedDb().Delete(&UserDetails{}, "user_uid = ?", m.UserUID).Error)
-	assert.NoError(t, UnscopedDb().Delete(&UserSettings{}, "user_uid = ?", m.UserUID).Error)
-	assert.NoError(t, UnscopedDb().Delete(&User{}, "user_uid = ?", m.UserUID).Error)
+	require.NoError(t, UnscopedDb().Delete(&UserDetails{}, "user_uid = ?", m.UserUID).Error)
+	require.NoError(t, UnscopedDb().Delete(&UserSettings{}, "user_uid = ?", m.UserUID).Error)
+	require.NoError(t, UnscopedDb().Delete(&Password{}, "uid = ?", m.UserUID).Error)
+	require.NoError(t, UnscopedDb().Delete(&Session{}, "user_uid = ?", m.UserUID).Error)
+	require.NoError(t, UnscopedDb().Delete(&User{}, "user_uid = ?", m.UserUID).Error)
 }
 
 func TestFindUser(t *testing.T) {
@@ -720,7 +739,7 @@ func TestFindUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { deleteTestUser(t, &u) })
 		m := FindUser(User{UserUID: u.UserUID})
 
 		if m == nil {
@@ -971,6 +990,7 @@ func TestUser_SetPassword(t *testing.T) {
 		assert.NoError(t, m.SetPassword("insecure"))
 		assert.NoError(t, m.DeletePassword())
 		assert.NoError(t, m.SetPassword("insecure"))
+		t.Cleanup(func() { deleteTestUser(t, &m) })
 	})
 	t.Run("NotRegistered", func(t *testing.T) {
 		m := User{ID: 0, UserUID: "", UserName: "Hanna", DisplayName: "", UserRole: acl.RoleAdmin.String()}
@@ -991,6 +1011,7 @@ func TestUser_InitAccount(t *testing.T) {
 		p := User{ID: 9, UserUID: "u000000000000009", UserName: "Hanna", DisplayName: "", UserRole: acl.RoleAdmin.String(), AuthProvider: authn.ProviderLocal.String(), CanLogin: true}
 		assert.Nil(t, FindPassword("u000000000000009"))
 		assert.True(t, p.InitAccount("Hanna", "insecure", ""))
+		t.Cleanup(func() { deleteTestUser(t, &p) })
 		m := FindPassword("u000000000000009")
 
 		if m == nil {
@@ -1003,6 +1024,7 @@ func TestUser_InitAccount(t *testing.T) {
 		if err := p.Save(); err != nil {
 			t.Logf("failed to create user: %s", err)
 		}
+		t.Cleanup(func() { deleteTestUser(t, &p) })
 
 		if err := p.SetPassword("insecure"); err != nil {
 			t.Fatal(err)
@@ -1043,7 +1065,7 @@ func TestUser_InitAccount(t *testing.T) {
 	t.Run("NotASCIIName", func(t *testing.T) {
 		// Only the initial admin account is renamed.
 		m := &User{ID: 1, UserUID: rnd.GenerateUID(UserUID), UserName: "init-admin", UserRole: acl.RoleAdmin.String(), AuthProvider: authn.ProviderLocal.String(), CanLogin: true}
-		t.Cleanup(func() { assert.NoError(t, UnscopedDb().Delete(&Password{}, "uid = ?", m.UserUID).Error) })
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&Password{}, "uid = ?", m.UserUID).Error) })
 
 		assert.True(t, m.InitAccount("init-ädmin", "insecure", ""))
 		assert.Equal(t, "init-admin", m.UserName)
@@ -1052,7 +1074,7 @@ func TestUser_InitAccount(t *testing.T) {
 	})
 	t.Run("EmptyName", func(t *testing.T) {
 		m := &User{ID: 1, UserUID: rnd.GenerateUID(UserUID), UserName: "init-jürgen", UserRole: acl.RoleAdmin.String(), AuthProvider: authn.ProviderLocal.String(), CanLogin: true}
-		t.Cleanup(func() { assert.NoError(t, UnscopedDb().Delete(&Password{}, "uid = ?", m.UserUID).Error) })
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&Password{}, "uid = ?", m.UserUID).Error) })
 
 		assert.True(t, m.InitAccount("", "insecure", ""))
 		assert.Equal(t, "init-jürgen", m.UserName)
@@ -1133,9 +1155,10 @@ func TestUser_Validate(t *testing.T) {
 		assert.Error(t, u.Validate())
 	})
 	t.Run("NameNotUnique", func(t *testing.T) {
-		FirstOrCreateUser(&User{
+		p := FirstOrCreateUser(&User{
 			UserName: "notunique1",
 		})
+		t.Cleanup(func() { deleteTestUser(t, p) })
 
 		u := &User{
 			UserName:    "notunique1",
@@ -1209,9 +1232,10 @@ func TestUser_Validate(t *testing.T) {
 		assert.Error(t, u.Validate())
 	})
 	t.Run("EmailEmpty", func(t *testing.T) {
-		FirstOrCreateUser(&User{
+		p := FirstOrCreateUser(&User{
 			UserName: "nnomail",
 		})
+		t.Cleanup(func() { deleteTestUser(t, p) })
 
 		u := &User{
 			UserName:    "nomail",
@@ -1514,6 +1538,10 @@ func TestAddUser(t *testing.T) {
 
 		err := AddUser(u)
 		assert.Nil(t, err)
+		t.Cleanup(func() {
+			p := FindUserByExactName(u.UserName)
+			deleteTestUser(t, p)
+		})
 	})
 	t.Run("ValidOidcUser", func(t *testing.T) {
 		u := form.User{
@@ -1527,6 +1555,10 @@ func TestAddUser(t *testing.T) {
 
 		err := AddUser(u)
 		assert.Nil(t, err)
+		t.Cleanup(func() {
+			p := FindUserByExactName(u.UserName)
+			deleteTestUser(t, p)
+		})
 	})
 	t.Run("AuthIDMissing", func(t *testing.T) {
 		u := form.User{
@@ -1553,6 +1585,9 @@ func TestDeleteUser(t *testing.T) {
 		}
 
 		u = FirstOrCreateUser(u)
+		t.Cleanup(func() {
+			deleteTestUser(t, u)
+		})
 		err := u.Delete()
 		assert.NoError(t, err)
 	})
@@ -1604,6 +1639,10 @@ func TestUser_Disabled(t *testing.T) {
 func TestUser_UpdateLoginTime(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		alice := UserFixtures.Get("alice")
+		t.Cleanup(func() {
+			alice = UserFixtures.Get("alice")
+			require.NoError(t, UnscopedDb().Model(&User{}).Where("id = ?", alice.ID).UpdateColumns(Values{"login_at": alice.LoginAt}).Error)
+		})
 		time1 := alice.LoginAt
 		assert.Nil(t, time1)
 		alice.UpdateLoginTime()
@@ -1619,6 +1658,7 @@ func TestUser_UpdateLoginTime(t *testing.T) {
 		var deleted = time.Date(2020, 3, 6, 2, 6, 51, 0, time.UTC)
 		u.DeletedAt = DeletedAtTime(deleted)
 		assert.Nil(t, u.UpdateLoginTime())
+		t.Cleanup(func() { deleteTestUser(t, u) })
 	})
 	t.Run("NormalizesOutOfEditionSuperAdminRole", func(t *testing.T) {
 		u := NewUser()
@@ -1631,6 +1671,7 @@ func TestUser_UpdateLoginTime(t *testing.T) {
 		if err := u.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { deleteTestUser(t, u) })
 
 		// Simulate a leftover out-of-edition role written outside this edition's
 		// validation (e.g. a Portal cluster_admin row on a Plus instance).
@@ -2039,6 +2080,9 @@ func TestUser_SaveForm(t *testing.T) {
 
 		frm.DisplayName = "New Name"
 		err = Admin.SaveForm(frm, UserFixtures.Pointer("alice"), true, false)
+		t.Cleanup(func() {
+			require.NoError(t, Db().Model(&User{}).Where("id = ?", m.ID).UpdateColumn("display_name", "Admin").Error)
+		})
 
 		assert.NoError(t, err)
 		assert.Equal(t, "New Name", Admin.DisplayName)
@@ -2293,6 +2337,7 @@ func TestUser_SaveForm(t *testing.T) {
 		if err := u.Create(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { deleteTestUser(t, u) })
 
 		frm, err := u.Form()
 		if err != nil {
@@ -2315,6 +2360,7 @@ func TestUser_SaveForm(t *testing.T) {
 		if err := u.Create(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { deleteTestUser(t, u) })
 
 		frm, err := u.Form()
 		if err != nil {
@@ -2337,6 +2383,7 @@ func TestUser_SaveForm(t *testing.T) {
 		if err := u.Create(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { deleteTestUser(t, u) })
 
 		frm, err := u.Form()
 		if err != nil {
@@ -2358,6 +2405,7 @@ func TestUser_SaveForm(t *testing.T) {
 		if err := u.Create(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { deleteTestUser(t, u) })
 
 		frm, err := u.Form()
 		if err != nil {
@@ -2476,6 +2524,12 @@ func TestUser_SetFamilyName(t *testing.T) {
 }
 
 func TestUser_SetAvatar(t *testing.T) {
+	t.Cleanup(func() {
+		require.NoError(t, Db().Model(&User{}).Where("id = ?", Admin.ID).UpdateColumns(Values{"thumb_src": "", "thumb": ""}).Error)
+		Admin.Thumb = ""
+		Admin.ThumbSrc = ""
+	})
+
 	t.Run("Visitor", func(t *testing.T) {
 		assert.False(t, Visitor.HasAvatar())
 		err := Visitor.SetAvatar("ebfc0aea7d3fd018b5fff57c76806b35181855ed", SrcManual)
@@ -2600,7 +2654,7 @@ func TestUser_SetAuthID(t *testing.T) {
 		assert.NoError(t, n.Save())
 
 		t.Cleanup(func() {
-			assert.NoError(t, n.Delete())
+			require.NoError(t, n.Delete())
 			UnscopedDb().Delete(n)
 		})
 
@@ -2802,6 +2856,10 @@ func TestUser_UpdateAuthID(t *testing.T) {
 
 	t.Run("UUID", func(t *testing.T) {
 		m := UserFixtures.Get("friend")
+		t.Cleanup(func() {
+			m = UserFixtures.Get("friend")
+			require.NoError(t, UnscopedDb().Model(&User{}).Where("id = ?", m.ID).UpdateColumns(Values{"auth_id": m.AuthID}).Error)
+		})
 
 		m.SetAuthID("", issuer)
 		assert.Equal(t, "", m.AuthID)
@@ -2826,6 +2884,10 @@ func TestUser_UpdateAuthID(t *testing.T) {
 	})
 	t.Run("LongNumber", func(t *testing.T) {
 		m := UserFixtures.Get("friend")
+		t.Cleanup(func() {
+			m = UserFixtures.Get("friend")
+			require.NoError(t, UnscopedDb().Model(&User{}).Where("id = ?", m.ID).UpdateColumns(Values{"auth_id": m.AuthID}).Error)
+		})
 
 		m.SetAuthID("", issuer)
 		assert.Equal(t, "", m.AuthID)
@@ -3321,6 +3383,7 @@ func TestUser_RevokeDerivedSessions(t *testing.T) {
 		m := FindLocalUser("alice")
 
 		assert.Equal(t, 0, m.RevokeDerivedSessions([]string{rnd.SessionID("69be27ac5ca305b394046a83f6fda18167ca3d3f2dbe7ac0")}))
+		t.Cleanup(func() { require.NoError(t, Db().Create(SessionFixtures.Pointer("alice")).Error) })
 		assert.Equal(t, 1, m.RevokeDerivedSessions([]string{}))
 	})
 }
@@ -3336,6 +3399,7 @@ func revokeTestSession(t *testing.T, uid string, provider authn.ProviderType, me
 		s.SetAuthID(authID, uid)
 	}
 	require.NoError(t, s.Create())
+	t.Cleanup(func() { require.NoError(t, s.Delete()) })
 	return s
 }
 
@@ -3354,7 +3418,9 @@ func newRevokeTestUser(t *testing.T) *User {
 	parent := revokeTestSession(t, uid, authn.ProviderApplication, authn.MethodDefault, "")
 	revokeTestSession(t, uid, authn.ProviderApplication, authn.MethodSession, parent.ID)
 	revokeTestSession(t, uid, authn.ProviderClient, authn.MethodOAuth2, "")
-	return &User{ID: 100, UserUID: uid, UserName: "revoke-test", UserRole: "admin", AuthProvider: authn.ProviderLocal.String(), RefID: "usrevoke0001"}
+	u := &User{ID: 100, UserUID: uid, UserName: "revoke-test", UserRole: "admin", AuthProvider: authn.ProviderLocal.String(), RefID: "usrevoke0001"}
+	t.Cleanup(func() { deleteTestUser(t, u) })
+	return u
 }
 
 func TestUser_RevokeSessions(t *testing.T) {
@@ -3434,6 +3500,11 @@ func TestUser_VerifyPassword(t *testing.T) {
 
 func TestUser_InvalidPasscode(t *testing.T) {
 	m := UserFixtures.Get("jane")
+	t.Cleanup(func() {
+		m = UserFixtures.Get("jane")
+		require.NoError(t, UnscopedDb().Model(&User{}).Where("id = ?", m.ID).UpdateColumns(Values{"auth_method": m.AuthMethod}).Error)
+		require.NoError(t, Db().Create(PasscodeFixtures.Pointer("jane")).Error)
+	})
 	passcode := m.Passcode("totp")
 
 	assert.True(t, m.InvalidPasscode("xxxxxx"))
@@ -3443,6 +3514,11 @@ func TestUser_InvalidPasscode(t *testing.T) {
 func TestUser_Passcodes(t *testing.T) {
 	t.Run("Alice", func(t *testing.T) {
 		m := UserFixtures.Get("alice")
+		t.Cleanup(func() {
+			m = UserFixtures.Get("alice")
+			require.NoError(t, UnscopedDb().Model(&User{}).Where("id = ?", m.ID).UpdateColumns(Values{"auth_method": m.AuthMethod}).Error)
+			require.NoError(t, Db().Create(PasscodeFixtures.Pointer("alice")).Error)
+		})
 		assert.Equal(t, "default", m.AuthMethod)
 
 		passcode, err := m.ActivatePasscode()
@@ -3589,6 +3665,7 @@ func TestUser_RegenerateTokens_StaleReloadDoesNotResurrect(t *testing.T) {
 		PreviewToken: GenerateToken(),
 	}
 	require.NoError(t, u.Save())
+	t.Cleanup(func() { deleteTestUser(t, u) })
 
 	oldPreview := u.PreviewToken
 
@@ -3683,6 +3760,10 @@ func TestUser_RedeemToken(t *testing.T) {
 		m.RefreshShares()
 		assert.Equal(t, "as6sg6bxpogaaba9", m.UserShares[0].ShareUID)
 		assert.Equal(t, 1, m.RedeemToken("4jxf3jfn2k"))
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Where("share_uid = ?", "as6sg6bxpogaaba7").Delete(&UserShare{}).Error)
+			require.NoError(t, Db().Model(&Link{}).Where("link_token = ?", "4jxf3jfn2k").UpdateColumn("link_views", 0).Error)
+		})
 		m.RefreshShares()
 		assert.Equal(t, "as6sg6bxpogaaba7", m.UserShares[0].ShareUID)
 		assert.Equal(t, "as6sg6bxpogaaba9", m.UserShares[1].ShareUID)
@@ -3755,6 +3836,7 @@ func TestUser_SetValuesFromCliScope(t *testing.T) {
 	original := user.UserScope
 	t.Cleanup(func() {
 		user.UserScope = original
+		require.NoError(t, Db().Save(SessionFixtures.Pointer("alice")).Error)
 	})
 
 	app := cli.NewApp()

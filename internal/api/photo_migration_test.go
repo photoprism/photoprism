@@ -49,9 +49,10 @@ func TestPhotoEditsDuringFaceMigration(t *testing.T) {
 	require.NoError(t, secondary.Create())
 
 	t.Cleanup(func() {
-		assert.NoError(t, entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "file_name LIKE ?", folder+"/%").Error)
-		assert.NoError(t, entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "photo_path LIKE ?", folder+"%").Error)
-		assert.NoError(t, os.RemoveAll(dir))
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.File{}, "file_name LIKE ?", folder+"/%").Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id IN (SELECT id FROM photos WHERE photo_path LIKE ?)", folder+"%").Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Photo{}, "photo_path LIKE ?", folder+"%").Error)
+		require.NoError(t, os.RemoveAll(dir))
 	})
 
 	lock, err := mutex.AcquireFileLock(conf.FacesLockFile(), "faces migration")

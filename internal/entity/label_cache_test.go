@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestFindLabel(t *testing.T) {
@@ -13,7 +14,7 @@ func TestFindLabel(t *testing.T) {
 		if err := label.Save(); err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(label).Error) })
 		uncached, findErr := FindLabel("find-me-label", false)
 
 		assert.NoError(t, findErr)
@@ -40,7 +41,6 @@ func TestFindLabel(t *testing.T) {
 	t.Run("FindsExactNameBeforeHomophoneSlug", func(t *testing.T) {
 		first := FirstOrCreateLabel(NewLabel("问", 0))
 		second := FirstOrCreateLabel(NewLabel("吻", 0))
-
 		if first == nil || second == nil {
 			t.Fatal("expected labels")
 		}

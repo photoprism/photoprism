@@ -15,6 +15,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism/batch"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/time/unix"
@@ -92,6 +93,9 @@ func TestBatchAlbumChangesRequested(t *testing.T) {
 // TestBatchPhotosEdit_AlbumChanges checks that batch edit changes albums only for sessions that may change them, and
 // saves the other values either way.
 func TestBatchPhotosEdit_AlbumChanges(t *testing.T) {
+	testentity.CleanupTestResetPhotoThumbCounts(t)
+	testentity.CleanupTestSaveUsers(t, "alice")
+	testentity.CleanupTestSavePhotos(t, "19800101_000002_D640C559")
 	app, router, conf := NewApiTest()
 	prevAuthMode := conf.AuthMode()
 	conf.SetAuthMode(config.AuthModePasswd)
@@ -176,7 +180,7 @@ func TestBatchPhotosEdit_AlbumChanges(t *testing.T) {
 		assert.Contains(t, messages, fmt.Sprintf("audit: 0.0.0.0 › session %s › batch edit › change albums › denied", sess.RefID))
 	})
 	t.Run("BrowserSession", func(t *testing.T) {
-		token := AuthenticateUser(app, router, "alice", "Alice123!")
+		token := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		albumTitle := "Batch Browser " + rnd.Base36(6)
 
 		join(t)

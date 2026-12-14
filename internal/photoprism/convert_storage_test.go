@@ -9,6 +9,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/fs/disk"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
@@ -65,6 +66,8 @@ func TestConvert_cancelInsufficientStorage(t *testing.T) {
 }
 
 func TestConvert_ToImage_InsufficientStorage(t *testing.T) {
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
+
 	cfg := config.TestConfig()
 	convert := NewConvert(cfg)
 

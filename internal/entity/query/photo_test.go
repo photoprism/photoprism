@@ -8,9 +8,31 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
+
+// cleanupResetFilePrimary resets the FilePrimary for file fixtures
+func cleanupResetFilePrimary(t *testing.T) {
+	t.Cleanup(func() {
+		priID := []uint{}
+		secID := []uint{}
+		for _, ff := range entity.FileFixtures {
+			if ff.FilePrimary {
+				priID = append(priID, ff.ID)
+			} else {
+				secID = append(secID, ff.ID)
+			}
+		}
+		if len(priID) > 0 {
+			require.NoError(t, UnscopedDb().Model(&entity.File{}).Where("id in (?)", priID).UpdateColumn("file_primary", true).Error)
+		}
+		if len(secID) > 0 {
+			require.NoError(t, UnscopedDb().Model(&entity.File{}).Where("id in (?)", secID).UpdateColumn("file_primary", false).Error)
+		}
+	})
+}
 
 // TestPhotoByID validates photo query behavior.
 func TestPhotoByID(t *testing.T) {
@@ -252,6 +274,7 @@ func TestFixPrimaries(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		cleanupResetFilePrimary(t)
 	})
 	t.Run("PromotesPresentFileWhenPrimaryDeleted", func(t *testing.T) {
 		taken := time.Date(2017, 5, 5, 12, 0, 0, 0, time.UTC)
@@ -268,9 +291,10 @@ func TestFixPrimaries(t *testing.T) {
 		if err := Db().Create(&p).Error; err != nil {
 			t.Fatal(err)
 		}
-		defer func() {
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", p.ID).Error)
 			require.NoError(t, UnscopedDb().Delete(&p).Error)
-		}()
+		})
 		// Primary file that has since been soft-deleted but still carries the primary flag.
 		deletedPrimary := entity.File{
 			PhotoID:     p.ID,
@@ -286,9 +310,9 @@ func TestFixPrimaries(t *testing.T) {
 		if err := Db().Create(&deletedPrimary).Error; err != nil {
 			t.Fatal(err)
 		}
-		defer func() {
+		t.Cleanup(func() {
 			require.NoError(t, UnscopedDb().Delete(&deletedPrimary).Error)
-		}()
+		})
 		// Present preview file that is not yet flagged primary.
 		present := entity.File{
 			PhotoID:  p.ID,
@@ -302,13 +326,14 @@ func TestFixPrimaries(t *testing.T) {
 		if err := Db().Create(&present).Error; err != nil {
 			t.Fatal(err)
 		}
-		defer func() {
+		t.Cleanup(func() {
 			require.NoError(t, UnscopedDb().Delete(&present).Error)
-		}()
+		})
 
 		if err := FixPrimaries(); err != nil {
 			t.Fatal(err)
 		}
+		cleanupResetFilePrimary(t)
 
 		var gotFile entity.File
 		if err := Db().Where("file_uid = ?", present.FileUID).First(&gotFile).Error; err != nil {
@@ -326,11 +351,11 @@ func TestFixPrimaries(t *testing.T) {
 
 // TestFlagHiddenPhotos validates photo query behavior.
 func TestFlagHiddenPhotos(t *testing.T) {
-	defer func() {
+	t.Cleanup(func() {
 		for _, photo := range entity.PhotoFixtures {
 			require.NoError(t, UnscopedDb().Model(&entity.Photo{}).Where("id = ?", photo.ID).UpdateColumn("photo_quality", photo.PhotoQuality).Error)
 		}
-	}()
+	})
 	t.Run("Success", func(t *testing.T) {
 		// Set photo quality scores to -1 if files are missing.
 		if err := FlagHiddenPhotos(); err != nil {
@@ -515,9 +540,7 @@ func TestPhotoPathMaxDates(t *testing.T) {
 
 		// Force the taken_at_local to return a NULL from MAX(DATE('RUBBISH'))
 		require.NoError(t, entity.UnscopedDb().Exec("UPDATE photos SET taken_at_local = 'RUBBISH' WHERE id = ?", bp.ID).Error)
-		defer func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo18")).Error)
-		}()
+		testentity.CleanupTestSavePhotos(t, "Photo18")
 
 		p, err = photoPathMaxDates()
 		require.NoError(t, err)

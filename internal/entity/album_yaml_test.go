@@ -263,6 +263,11 @@ func TestAlbum_LoadFromYaml(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&PhotoAlbum{}, "album_uid = ?", m.AlbumUID).Error)
+			require.NoError(t, m.DeletePermanently())
+		})
+
 		a := Album{AlbumUID: "as6sg6bxpoaaaaaa"}
 
 		if found := a.Find(); found == nil {

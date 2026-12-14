@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -82,6 +83,8 @@ func TestShareTokenViewLimit(t *testing.T) {
 		if err := link.Save(); err != nil {
 			t.Fatal(err)
 		}
+
+		t.Cleanup(func() { require.NoError(t, link.Delete()) })
 
 		return link
 	}

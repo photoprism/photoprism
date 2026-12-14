@@ -40,6 +40,10 @@ func TestCreateUserSettings(t *testing.T) {
 		userUID := rnd.GenerateUID('u')
 		m := &User{UserUID: userUID}
 		require.NoError(t, Db().Create(m).Error) // Have to create a user BEFORE adding settings to it.
+		t.Cleanup(func() {
+			require.NoError(t, m.Delete())
+			require.NoError(t, UnscopedDb().Delete(m).Error)
+		})
 		require.NoError(t, CreateUserSettings(m))
 		assert.NotNil(t, m.UserSettings)
 	})

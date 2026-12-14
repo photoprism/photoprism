@@ -60,7 +60,7 @@ func newSearchFace(t *testing.T) *entity.Face {
 
 	require.NotNil(t, m)
 	require.NoError(t, m.Create())
-	t.Cleanup(func() { entity.Db().Delete(m) })
+	t.Cleanup(func() { entity.UnscopedDb().Delete(m) })
 
 	return m
 }
@@ -92,7 +92,7 @@ func newSearchMarker(t *testing.T, faceID string, m entity.Marker) *entity.Marke
 	}
 
 	require.NoError(t, entity.Db().Create(&m).Error)
-	t.Cleanup(func() { entity.Db().Delete(&m) })
+	t.Cleanup(func() { entity.UnscopedDb().Delete(&m) })
 
 	return &m
 }

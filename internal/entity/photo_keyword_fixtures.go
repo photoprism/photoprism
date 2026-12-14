@@ -2,6 +2,24 @@ package entity
 
 type PhotoKeywordMap map[string]PhotoKeyword
 
+// Get retrieves the named PhotoKeyword
+func (m PhotoKeywordMap) Get(name string) PhotoKeyword {
+	if result, ok := m[name]; ok {
+		return result
+	}
+
+	return PhotoKeyword{}
+}
+
+// Get retrieves the pointer to the named PhotoKeyword
+func (m PhotoKeywordMap) Pointer(name string) *PhotoKeyword {
+	if result, ok := m[name]; ok {
+		return &result
+	}
+
+	return &PhotoKeyword{}
+}
+
 var PhotoKeywordFixtures = PhotoKeywordMap{
 	"1": {
 		PhotoID:   1000004,

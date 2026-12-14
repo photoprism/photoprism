@@ -89,7 +89,7 @@ func TestLabelHasThumb(t *testing.T) {
 				restore = current[0]
 			}
 
-			_ = Db().Model(&entity.Label{}).Where("label_uid = ?", uid).Update("thumb", restore).Error
+			_ = UnscopedDb().Model(&entity.Label{}).Where("label_uid = ?", uid).Update("thumb", restore).Error
 		})
 	}
 

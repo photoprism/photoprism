@@ -10,6 +10,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -100,6 +101,7 @@ func TestPhotosStoredFilterWords(t *testing.T) {
 			assert.ElementsMatch(t, c.want, wordsGeoUIDs(geo), "geo "+c.album.AlbumTitle+": "+q)
 		}
 	}
+	testentity.CleanupTestRemoveKeywords(t, "zebra", "crossing", "lion", "pride", "outside")
 
 	t.Run("AlbumOwnWords", func(t *testing.T) {
 		// A label named like the album's loose word makes a second pass match label names only.

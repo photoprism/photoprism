@@ -12,6 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/time/unix"
@@ -29,6 +30,7 @@ func TestCreateSession_Rotation(t *testing.T) {
 	const password = "Rotate123!"
 	const shareUID = "as6sg6bxpogaaba8"
 	shareToken := entity.LinkFixtures["1jxf3jfn2k"].LinkToken
+	testentity.CleanupTestSaveLinks(t, "1jxf3jfn2k")
 
 	// newAccount creates an account that signs in with password.
 	newAccount := func(t *testing.T) *entity.User {
@@ -157,6 +159,8 @@ func TestCreateSession_Rotation(t *testing.T) {
 		assert.Equal(t, int64(1), shares)
 	})
 	t.Run("VisitorSignsInWithPasscode", func(t *testing.T) {
+		testentity.CleanupTestSaveUsers(t, "2fa")
+		testentity.CleanupTestSavePasscodes(t, "2fa")
 		// The first request asks for the passcode and keeps the session; the second one rotates it.
 		visitor := newVisitorToken(t)
 

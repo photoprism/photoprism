@@ -105,8 +105,8 @@ func TestFaceMigrationSoftDeletedFileCount(t *testing.T) {
 	require.NoError(t, Db().Create(&marker).Error)
 
 	t.Cleanup(func() {
-		Db().Unscoped().Delete(&marker)
-		Db().Unscoped().Delete(&file)
+		UnscopedDb().Delete(&marker)
+		UnscopedDb().Delete(&file)
 	})
 
 	// A readable file must not be counted, so the marker is invisible while the file is live.
@@ -845,7 +845,7 @@ func TestFaceMigrationCropCoverage(t *testing.T) {
 		FileHeight: 2736,
 	}
 	require.NoError(t, Db().Create(&file).Error)
-	t.Cleanup(func() { Db().Unscoped().Delete(&file) })
+	t.Cleanup(func() { UnscopedDb().Delete(&file) })
 
 	// The required source width is 160/w, so these ask for 320, 1778 and 8000 px.
 	widths := []float32{0.5, 0.09, 0.02}
@@ -865,7 +865,7 @@ func TestFaceMigrationCropCoverage(t *testing.T) {
 
 	t.Cleanup(func() {
 		for i := range markers {
-			Db().Unscoped().Delete(&markers[i])
+			UnscopedDb().Delete(&markers[i])
 		}
 	})
 
@@ -913,7 +913,7 @@ func TestFaceMigrationCropCoverage(t *testing.T) {
 			FileHeight: 1716,
 		}
 		require.NoError(t, Db().Create(&wide).Error)
-		t.Cleanup(func() { Db().Unscoped().Delete(&wide) })
+		t.Cleanup(func() { UnscopedDb().Delete(&wide) })
 
 		// 160/0.08 asks for 2000 px: more than the 1920 the box width allows, less than the 2427
 		// the box height would, and less than the original holds.
@@ -925,7 +925,7 @@ func TestFaceMigrationCropCoverage(t *testing.T) {
 			H:          0.08,
 		}
 		require.NoError(t, Db().Create(&marker).Error)
-		t.Cleanup(func() { Db().Unscoped().Delete(&marker) })
+		t.Cleanup(func() { UnscopedDb().Delete(&marker) })
 
 		after, err := FaceMigrationCropCoverage(160, 1920, 1200)
 		require.NoError(t, err)
@@ -1000,7 +1000,7 @@ func TestFaceMarkerSampleShortfall(t *testing.T) {
 		FileWidth: 4000,
 	}
 	require.NoError(t, Db().Create(&file).Error)
-	t.Cleanup(func() { Db().Unscoped().Delete(&file) })
+	t.Cleanup(func() { UnscopedDb().Delete(&file) })
 
 	// The extents are what each marker's embedding was drawn from, and the widths what its
 	// original could supply: 0.1 of 4000 px is 400, and 0.01 of it is 40.
@@ -1024,7 +1024,7 @@ func TestFaceMarkerSampleShortfall(t *testing.T) {
 			EmbeddingsJSON: []byte("[[0.1,0.2]]"),
 		}
 		require.NoError(t, Db().Create(&m).Error)
-		t.Cleanup(func() { Db().Unscoped().Delete(&m) })
+		t.Cleanup(func() { UnscopedDb().Delete(&m) })
 	}
 
 	t.Run("Counts", func(t *testing.T) {

@@ -760,6 +760,7 @@ func narrowTestFace(t *testing.T, subjUID string, seed uint64) *Face {
 
 	require.Less(t, m.SampleRadius, 0.05)
 	require.NoError(t, m.Create())
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 
 	return m
 }
@@ -898,6 +899,7 @@ func TestFace_Save(t *testing.T) {
 		if err := m.Create(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 
 		assert.NotNil(t, FindFace(m.ID))
 		assert.Equal(t, "dhsthrdst", FindFace(m.ID).SubjUID)
@@ -923,6 +925,7 @@ func TestFace_Update(t *testing.T) {
 		t.Fatal(err)
 		return
 	}
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 
 	assert.NotNil(t, FindFace(id))
 	assert.Equal(t, "12345fdef", FindFace(m.ID).SubjUID)
@@ -942,12 +945,17 @@ func TestFace_RefreshPhotos(t *testing.T) {
 	if err := f.RefreshPhotos(); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		p := PhotoFixtures.Get("19800101_000002_D640C559")
+		require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+	})
 }
 
 func TestFirstOrCreateFace(t *testing.T) {
 	t.Run("CreateNewFace", func(t *testing.T) {
 		m := NewFace("12345unique", SrcAuto, face.RandomEmbeddings(1, face.RegularFace), face.EmbeddingModelName())
 		r := FirstOrCreateFace(m)
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 		assert.Equal(t, "12345unique", r.SubjUID)
 	})
 	t.Run("ReturnExistingEntity", func(t *testing.T) {
@@ -979,6 +987,12 @@ func TestFace_HideAndShow(t *testing.T) {
 }
 
 func TestFace_SetSubjectUID(t *testing.T) {
+	t.Cleanup(func() {
+		m := MarkerFixtures.Get("ms6sg6b14ahkyd24")
+		require.NoError(t, UnscopedDb().Save(m).Error)
+		p := PhotoFixtures.Get("19800101_000002_D640C559")
+		require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+	})
 	f := FindFace(FaceFixtures.Get("joe-biden").ID)
 	assert.NotEmpty(t, f)
 
@@ -1179,7 +1193,7 @@ func TestFace_MatchMarkers(t *testing.T) {
 		m.SetEmbeddings(face.Embeddings{at}, cluster.EmbedModel, face.DetectorYuNet)
 
 		require.NoError(t, Db().Create(m).Error)
-		t.Cleanup(func() { Db().Delete(m) })
+		t.Cleanup(func() { UnscopedDb().Delete(m) })
 
 		return m
 	}
@@ -1201,6 +1215,11 @@ func TestFace_MatchMarkers(t *testing.T) {
 		require.NotNil(t, other)
 		other = FirstOrCreateFace(other)
 		require.NotNil(t, other)
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(other).Error)
+			p := PhotoFixtures.Get("19800101_000002_D640C559")
+			require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+		})
 
 		require.NoError(t, m.Update("FaceID", other.ID))
 		require.NoError(t, cluster.MatchMarkers([]string{other.ID}))
@@ -1251,6 +1270,8 @@ func TestFace_MatchMarkersCore(t *testing.T) {
 			Db().Model(&Marker{}).Where("face_id = ?", f.ID).UpdateColumn("face_id", "")
 			Db().Delete(f)
 		}
+		p := PhotoFixtures.Get("19800101_000002_D640C559")
+		require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
 	})
 
 	dist := 0.9 * cluster.AcceptDist()

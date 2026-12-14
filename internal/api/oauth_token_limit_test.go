@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/config"
@@ -29,6 +30,7 @@ func TestOAuthToken_TokenLimit(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		dropIsolatedClientSessions(t)
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("isolated")).Error) })
 
 		client := entity.FindClientByUID(isolatedClientID)
 

@@ -26,9 +26,9 @@ func TestUsers_AuthID(t *testing.T) {
 		m.AuthID = authID
 		require.NoError(t, m.Create())
 		t.Cleanup(func() {
-			entity.UnscopedDb().Unscoped().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID)
-			entity.UnscopedDb().Unscoped().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID)
-			entity.UnscopedDb().Unscoped().Delete(m)
+			entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID)
+			entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID)
+			entity.UnscopedDb().Delete(m)
 		})
 		return m.UserUID
 	}

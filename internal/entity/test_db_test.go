@@ -141,7 +141,7 @@ func TestCreateTestDb(t *testing.T) {
 			require.NoError(t, openErr)
 			defer db.Close()
 			_, dropErr := db.Exec("DROP DATABASE IF EXISTS " + name)
-			assert.NoError(t, dropErr)
+			require.NoError(t, dropErr)
 		})
 
 		assert.NoError(t, createTestDb(conf, name))
@@ -164,7 +164,7 @@ func TestCreatePostgresTestDb(t *testing.T) {
 
 		t.Cleanup(func() {
 			_, dropErr := server.Exec("DROP DATABASE IF EXISTS " + name)
-			assert.NoError(t, dropErr)
+			require.NoError(t, dropErr)
 		})
 
 		assert.NoError(t, createPostgresTestDb(base, name))

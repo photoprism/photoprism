@@ -11,23 +11,30 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 // TestUpdatePhotoLabel_RetryDeadlock checks that each write of a label update is retried after a deadlock.
 func TestUpdatePhotoLabel_RetryDeadlock(t *testing.T) {
+	testentity.CleanupTestResetPhotoCounts(t)
 	photo := entity.NewPhoto(false)
 	require.NoError(t, photo.Save())
 	label := entity.NewLabel("Retry "+rnd.GenerateUID('l'), 0)
 	require.NoError(t, label.Create())
 	link := entity.NewPhotoLabel(photo.ID, label.ID, 40, entity.SrcImage)
 	require.NoError(t, link.Create())
+
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
 	t.Cleanup(func() {
 		entity.WaitForAsyncJobs()
+		entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "photo_id = ?", photo.ID)
 		entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "photo_id = ?", photo.ID)
 		entity.UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", photo.ID)
 		entity.UnscopedDb().Delete(&photo)
 		entity.UnscopedDb().Delete(label)
+		entity.FlushLabelCache()
+		entity.FlushPhotoLabelCache()
 	})
 
 	tables := []string{entity.PhotoLabel{}.TableName(), entity.Label{}.TableName(), entity.Photo{}.TableName()}

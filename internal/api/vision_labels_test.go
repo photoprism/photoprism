@@ -19,6 +19,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/http/scheme"
@@ -237,6 +238,7 @@ func TestVisionApiDisabled(t *testing.T) {
 
 // TestVisionAuth checks that service-key and session callers reach the Vision API in password auth mode.
 func TestVisionAuth(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	conf := get.Config()
 	origApi, origKey, origVisionApi, origAuthMode := vision.ServiceApi, vision.ServiceKey, conf.Options().VisionApi, conf.AuthMode()
 	conf.SetAuthMode(config.AuthModePasswd)
@@ -288,7 +290,7 @@ func TestVisionAuth(t *testing.T) {
 	t.Run("Session", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		PostVisionLabels(router)
-		token := AuthenticateAdmin(app, router)
+		token := AuthenticateAdmin(t, app, router)
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/vision/labels", string(body), token)
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
@@ -302,7 +304,7 @@ func TestVisionAuth(t *testing.T) {
 
 		app, router, _ := NewApiTest()
 		PostVisionLabels(router)
-		token := AuthenticateAdmin(app, router)
+		token := AuthenticateAdmin(t, app, router)
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/vision/labels", string(body), token)
 		assert.Equal(t, http.StatusForbidden, r.Code)
 

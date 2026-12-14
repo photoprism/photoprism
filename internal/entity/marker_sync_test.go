@@ -113,6 +113,11 @@ func syncTestMarkers(t *testing.T, f *Face, n int, subjUID, fileUID string) []st
 
 // TestMarker_SyncSubject_Statements pins how many statements naming a marker in an unnamed cluster issues.
 func TestMarker_SyncSubject_Statements(t *testing.T) {
+	t.Cleanup(func() {
+		p := PhotoFixtures.Get("Photo01")
+		require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+	})
+
 	erin := NewSubject("Sync Statements Erin", SubjPerson, SrcManual)
 	require.NoError(t, erin.Create())
 	t.Cleanup(func() { UnscopedDb().Delete(&Subject{}, "subj_uid = ?", erin.SubjUID) })
@@ -146,6 +151,11 @@ func TestMarker_SyncSubject_Statements(t *testing.T) {
 // TestMarker_SyncSubject_RefreshesPhotos pins that re-syncing a stale automatic marker in a cluster that
 // already carries the person flags its picture for a metadata refresh.
 func TestMarker_SyncSubject_RefreshesPhotos(t *testing.T) {
+	t.Cleanup(func() {
+		p := PhotoFixtures.Get("Photo01")
+		require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+	})
+
 	fred := NewSubject("Sync Refresh Fred", SubjPerson, SrcManual)
 	require.NoError(t, fred.Create())
 	t.Cleanup(func() { UnscopedDb().Delete(&Subject{}, "subj_uid = ?", fred.SubjUID) })
@@ -213,6 +223,10 @@ func TestMarker_SyncSubject_WithoutRelated(t *testing.T) {
 // TestMarker_SetFace_NamingRelinksSiblings pins that matching a marker named by hand into an unnamed
 // cluster names the cluster and relinks its automatic markers.
 func TestMarker_SetFace_NamingRelinksSiblings(t *testing.T) {
+	t.Cleanup(func() {
+		p := PhotoFixtures.Get("Photo01")
+		require.NoError(t, Db().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt}).Error)
+	})
 	ivy := NewSubject("Sync Review Ivy", SubjPerson, SrcManual)
 	require.NoError(t, ivy.Create())
 	t.Cleanup(func() { UnscopedDb().Delete(&Subject{}, "subj_uid = ?", ivy.SubjUID) })

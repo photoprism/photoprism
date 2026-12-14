@@ -15,6 +15,7 @@ import (
 	"github.com/photoprism/photoprism/internal/ai/vision"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/media"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -98,6 +99,8 @@ func TestIndex_UserMediaFile_LabelsNSFW(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewLensRecords(t)
 
 	cfg := config.TestConfig()
 	require.NoError(t, cfg.InitializeTestData())
@@ -264,6 +267,8 @@ func TestIndexRelated_DetectNsfw(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewLensRecords(t)
 
 	cfg := config.TestConfig()
 

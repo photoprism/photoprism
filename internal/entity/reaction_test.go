@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/pkg/react"
 )
@@ -26,6 +27,7 @@ func TestReaction_Save(t *testing.T) {
 		if err := m.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 	})
 	t.Run("RainbowPlus1", func(t *testing.T) {
 		m := NewReaction(FileFixtures.Pointer("bridge.jpg").FileUID, UserFixtures.Pointer("bob").UserUID).React(react.Rainbow)
@@ -33,6 +35,7 @@ func TestReaction_Save(t *testing.T) {
 			if err := m.Save(); err != nil {
 				t.Fatal(err)
 			}
+			t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 		}
 		n := FindReaction(m.UID, m.UserUID)
 		expected := n.Reacted + 1

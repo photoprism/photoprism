@@ -13,6 +13,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/time/unix"
@@ -80,6 +81,8 @@ func markerCount(res gjson.Result) int {
 // library receives the picture an account receives, measured against an admin control so an empty
 // fixture cannot pass for a full payload.
 func TestClientCredential_PictureResponses(t *testing.T) {
+	testentity.CleanupTestResetPhotoCounts(t)
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	const (
 		photoUID = "ps6sg6be2lvl0yh7" // shared photo for general payload checks
 		labelUID = "ps6sg6be2lvl0y14" // Photo07, mutated by the round trip below
@@ -142,6 +145,7 @@ func TestClientCredential_PictureResponses(t *testing.T) {
 			}
 		}
 		entity.FlushKeywordCache()
+		require.NoError(t, db.Save(entity.PhotoFixtures.Pointer("19800101_000002_D640C559")).Error)
 		entity.RegenerateIndexForPhotoIDs([]uint{photo.ID})
 	})
 	require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("id = ?", photo.ID).
@@ -180,7 +184,7 @@ func TestClientCredential_PictureResponses(t *testing.T) {
 		return gjson.Parse(r.Body.String())
 	}
 
-	adminToken := AuthenticateAdmin(app, router)
+	adminToken := AuthenticateAdmin(t, app, router)
 	admin := picture(t, photoUID, adminToken)
 
 	require.NotZero(t, markerCount(admin), "the fixture has to carry markers for the case to mean anything")
@@ -362,6 +366,7 @@ func TestClientCredential_PictureResponses(t *testing.T) {
 // TestClientCredential_AlbumAndFileResponses pins the two records a picture points at, which are
 // addressed on their own resources and so answer for their own authorization.
 func TestClientCredential_AlbumAndFileResponses(t *testing.T) {
+	testentity.CleanupTestResetPhotoCounts(t)
 	const (
 		albumUID = "as6sg6bxpogaaba8"                         // Holiday 2030, shared with the visitor fixture
 		fileHash = "3cad9168fa6acc5c5c2965ddf6ec465ca42fd818" // Photo01.dng, which carries an InstanceID
@@ -391,10 +396,15 @@ func TestClientCredential_AlbumAndFileResponses(t *testing.T) {
 		require.NoError(t, entity.UnscopedDb().Create(&owned).Error)
 		require.NoError(t, entity.NewPhotoAlbum(photoUID, owned.AlbumUID).Create())
 
+		testentity.CleanupTestRemoveKeywords(t, "actor", "cake", "frog", "hans", "lake", "nature")
 		t.Cleanup(func() {
 			entity.UnscopedDb().Unscoped().Delete(&entity.PhotoAlbum{}, "album_uid = ?", owned.AlbumUID)
 			entity.UnscopedDb().Unscoped().Delete(&entity.Album{}, "album_uid = ?", owned.AlbumUID)
 			entity.FlushAlbumCache()
+			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("19800101_000002_D640C559")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(&entity.PhotoKeyword{PhotoID: 1000000, KeywordID: 1000000}).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{PhotoID: 1000000, KeywordID: 1000002}).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{PhotoID: 1000000, KeywordID: 1000004}).Error)
 		})
 
 		albums := func(t *testing.T, scope string) string {

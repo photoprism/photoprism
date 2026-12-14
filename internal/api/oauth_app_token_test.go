@@ -26,6 +26,7 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/mcp"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -38,7 +39,7 @@ func approvedCode(t *testing.T, app *gin.Engine, router *gin.RouterGroup, conf *
 
 	id := authorizeRequestID(t, app, testAuthorizeQuery(conf, client.ClientUID))
 
-	return approveRequest(t, app, id, AuthenticateAdmin(app, router))
+	return approveRequest(t, app, id, AuthenticateAdmin(t, app, router))
 }
 
 // approveRequest approves the pending authorization request with the session and returns the authorization code.
@@ -107,6 +108,7 @@ func prepareAppTokenTest(t *testing.T) (*gin.Engine, *gin.RouterGroup, *config.C
 }
 
 func TestOAuthAppToken(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	initBody := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test-client","version":"1.0"}}}`
 
 	t.Run("FullFlow", func(t *testing.T) {
@@ -229,6 +231,7 @@ func TestOAuthAppToken(t *testing.T) {
 }
 
 func TestOAuthAppRefresh(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	t.Run("OtherClient", func(t *testing.T) {
 		app, router, conf, client := prepareAppTokenTest(t)
 		code := approvedCode(t, app, router, conf, client)
@@ -238,7 +241,7 @@ func TestOAuthAppRefresh(t *testing.T) {
 
 		other, err := entity.AddClient(entityAppForm("Other App"))
 		require.NoError(t, err)
-		t.Cleanup(func() { _ = other.Delete() })
+		t.Cleanup(func() { _ = other.Purge() })
 
 		r = postTokenForm(app, "/api/v1/oauth/token", url.Values{"grant_type": {"refresh_token"}, "client_id": {other.ClientUID}, "refresh_token": {refreshToken}}, "", "")
 		assert.Equal(t, http.StatusBadRequest, r.Code)
@@ -277,6 +280,7 @@ func TestOAuthAppRefresh(t *testing.T) {
 }
 
 func TestOAuthRevoke_AppTokens(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	initBody := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test-client","version":"1.0"}}}`
 
 	t.Run("RefreshToken", func(t *testing.T) {
@@ -378,6 +382,7 @@ func TestOAuthRevoke_AppTokens(t *testing.T) {
 }
 
 func TestMCP_AppTokenAudience(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	app, router, conf, client := prepareAppTokenTest(t)
 	code := approvedCode(t, app, router, conf, client)
 	r := postTokenForm(app, "/api/v1/oauth/token", codeTokenForm(client.ClientUID, code), "", "")
@@ -419,6 +424,7 @@ func tokenPair(t *testing.T, app *gin.Engine, router *gin.RouterGroup, conf *con
 }
 
 func TestOAuthAppToken_Rechecks(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	t.Run("CallbackRemoved", func(t *testing.T) {
 		app, router, conf, client := prepareAppTokenTest(t)
 		code := approvedCode(t, app, router, conf, client)
@@ -508,7 +514,7 @@ func TestOAuthAppToken_Rechecks(t *testing.T) {
 			q.Set("scope", "mcp photos")
 			return q
 		}())
-		authToken := AuthenticateAdmin(app, router)
+		authToken := AuthenticateAdmin(t, app, router)
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/oauth/consent/approve", `{"request":"`+id+`","scopes":["mcp","photos"]}`, authToken)
 		require.Equal(t, http.StatusOK, r.Code)
 		loc, err := url.Parse(gjson.Get(r.Body.String(), "redirectUri").String())
@@ -847,6 +853,7 @@ func TestOAuthTokenError(t *testing.T) {
 }
 
 func TestAuthAudience(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	app, router, conf, client := prepareAppTokenTest(t)
 	accessToken, _ := tokenPair(t, app, router, conf, client)
 
@@ -873,6 +880,7 @@ func TestAuthAudience(t *testing.T) {
 }
 
 func TestLookupSession_Audience(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	app, router, conf, client := prepareAppTokenTest(t)
 	accessToken, _ := tokenPair(t, app, router, conf, client)
 
@@ -889,6 +897,7 @@ func TestLookupSession_Audience(t *testing.T) {
 }
 
 func TestOAuthAppToken_RateLimit(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	t.Run("InvalidCodesKeepSessions", func(t *testing.T) {
 		app, router, conf, client := prepareAppTokenTest(t)
 		accessToken, _ := tokenPair(t, app, router, conf, client)
@@ -930,6 +939,7 @@ func TestOAuthAppToken_RateLimit(t *testing.T) {
 }
 
 func TestOAuthRevoke_AppTokenHeader(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	app, router, conf, client := prepareAppTokenTest(t)
 	accessToken, _ := tokenPair(t, app, router, conf, client)
 
@@ -951,6 +961,7 @@ func TestOAuthRevoke_AppTokenHeader(t *testing.T) {
 }
 
 func TestOAuthAppRefresh_ClientScope(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	app, router, conf, client := prepareAppTokenTest(t)
 	_, refreshToken := tokenPair(t, app, router, conf, client)
 
@@ -976,6 +987,7 @@ func signIn(app *gin.Engine, username, password string) string {
 }
 
 func TestOAuthAppToken_DisabledClient(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	app, router, conf, client := prepareAppTokenTest(t)
 	call := `{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}`
 
@@ -1028,6 +1040,7 @@ func countTableQueries(t *testing.T, table string) *atomic.Int64 {
 }
 
 func TestOAuthAppToken_SignedValues(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	ip := appTokenTestClientIP()
 
 	// refused sends a token request that must be refused as invalid_grant, and checks that it charges
@@ -1373,6 +1386,7 @@ func TestOAuthAppRefresh_InvalidValueOverBudget(t *testing.T) {
 }
 
 func TestOAuthRevoke_RefusalAuditLevel(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	app, router, conf, client := prepareAppTokenTest(t)
 	_, refreshToken := tokenPair(t, app, router, conf, client)
 	installAuthBudget(t, 3)
@@ -1437,6 +1451,7 @@ func clientLastActive(t *testing.T, clientUID string) (reset func(), read func()
 }
 
 func TestOAuthAppToken_LastActive(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	t.Run("CodeAndRefresh", func(t *testing.T) {
 		app, router, conf, client := prepareAppTokenTest(t)
 		reset, read := clientLastActive(t, client.ClientUID)
@@ -1503,7 +1518,7 @@ func TestOAuthAppToken_LastActive(t *testing.T) {
 		_, refreshToken := tokenPair(t, app, router, conf, client)
 		other, err := entity.AddClient(entityAppForm("Other App"))
 		require.NoError(t, err)
-		t.Cleanup(func() { _ = other.Delete() })
+		t.Cleanup(func() { _ = other.Purge() })
 		resetOther, readOther := clientLastActive(t, other.ClientUID)
 		reset()
 		resetOther()
@@ -1519,7 +1534,7 @@ func TestOAuthAppClientActive(t *testing.T) {
 	t.Run("Registered", func(t *testing.T) {
 		client, err := entity.AddClient(entityAppForm("Active App"))
 		require.NoError(t, err)
-		t.Cleanup(func() { _ = client.Delete() })
+		t.Cleanup(func() { _ = client.Purge() })
 		reset, read := clientLastActive(t, client.ClientUID)
 		reset()
 

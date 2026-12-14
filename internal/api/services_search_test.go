@@ -14,7 +14,7 @@ func TestSearchServices(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		SearchServices(router)
-		sess := AuthenticateAdmin(app, router)
+		sess := AuthenticateAdmin(t, app, router)
 		r := AuthenticatedRequest(app, "GET", "/api/v1/services?count=10", sess)
 		val := gjson.Get(r.Body.String(), "#(AccName=\"Test Account\").AccURL")
 		count := gjson.Get(r.Body.String(), "#")

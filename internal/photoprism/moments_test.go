@@ -10,10 +10,14 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
 func TestMoments_Start(t *testing.T) {
 	conf := config.TestConfig()
+	testentity.CleanupTestSaveAlbums(t, "april-1990", "california-usa", "california-duplicate-1", "california-duplicate-2", "november-2015")
+	testentity.CleanupTestSaveFolders(t, "1990/04", "2007/12")
+	testentity.CleanupTestRemoveNewAlbumRecords(t)
 
 	m := NewMoments(conf)
 	err := m.Start()

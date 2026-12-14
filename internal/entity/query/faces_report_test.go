@@ -498,8 +498,6 @@ func TestSubjectReports_NameWithWildcard(t *testing.T) {
 		t.Skip("skipping test in short mode.")
 	}
 
-	t.Cleanup(entity.ResetTestFixtures)
-
 	literal := entity.NewSubject("ZZ Ann_Marie Wildcard", entity.SubjPerson, entity.SrcManual)
 	decoy := entity.NewSubject("ZZ AnnXMarie Wildcard", entity.SubjPerson, entity.SrcManual)
 	require.NotNil(t, literal)
@@ -563,6 +561,7 @@ func TestSubjectReports_BirthdayAndPrivate(t *testing.T) {
 	subj := entity.NewSubject("Report Birthday Person", entity.SubjPerson, entity.SrcManual)
 	require.NotNil(t, subj)
 	require.NoError(t, subj.Create())
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(subj).Error) })
 
 	require.NoError(t, subj.Updates(entity.Values{"subj_birthday": born, "subj_private": true}))
 

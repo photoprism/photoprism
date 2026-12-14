@@ -66,10 +66,13 @@ func TestStoredYamlExports(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, photo.Update("PhotoQuality", 3))
 	t.Cleanup(func() {
-		entity.UnscopedDb().Unscoped().Delete(&entity.PhotoAlbum{}, "photo_uid = ?", photo.PhotoUID)
-		entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", photo.ID)
-		entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", photo.ID)
-		entity.UnscopedDb().Unscoped().Delete(&photo)
+		entity.UnscopedDb().Delete(&entity.Keyword{}, "keyword in (?, ?)", "blue", "control")
+		entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "photo_id = ?", photo.ID)
+		entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "photo_uid = ?", photo.PhotoUID)
+		entity.UnscopedDb().Delete(&entity.File{}, "photo_id = ?", photo.ID)
+		entity.UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", photo.ID)
+		entity.UnscopedDb().Delete(&photo)
+		entity.FlushKeywordCache()
 	})
 	var files entity.Files
 	require.NoError(t, entity.Db().Where("photo_id = ?", photo.ID).Find(&files).Error)
@@ -90,6 +93,7 @@ func TestStoredYamlExports(t *testing.T) {
 	const albumUID = "as6sg6bxpogaaba8"
 	require.NoError(t, entity.NewPhotoAlbum(photo.PhotoUID, albumUID).Create())
 	visitor := entity.SessionFixtures.Get("visitor")
+	t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("visitor")).Error) })
 	visitorToken := tokens.DownloadToken(visitor.ID)
 	guestUser := entity.NewUser()
 	guestUser.UserName = "export-guest-" + rnd.Base36(6)
@@ -128,7 +132,7 @@ func TestStoredYamlExports(t *testing.T) {
 	t.Run("CoarseToken", func(t *testing.T) {
 		conf.Options().DownloadToken = "coarse-export-test-token"
 		conf.Propagate()
-		defer func() { conf.Options().DownloadToken = options.DownloadToken; conf.Propagate() }()
+		t.Cleanup(func() { conf.Options().DownloadToken = options.DownloadToken; conf.Propagate() })
 		denied := PerformRequest(app, http.MethodGet, "/api/v1/dl/"+yamlFile.FileHash+"?t="+conf.DownloadToken())
 		assert.Equal(t, http.StatusNotFound, denied.Code)
 		assert.NotContains(t, denied.Body.String(), note)
@@ -161,10 +165,10 @@ func TestStoredYamlExports(t *testing.T) {
 	t.Run("Primary", func(t *testing.T) {
 		require.NoError(t, imageFile.Update("FilePrimary", false))
 		require.NoError(t, yamlFile.Update("FilePrimary", true))
-		defer func() {
+		t.Cleanup(func() {
 			require.NoError(t, yamlFile.Update("FilePrimary", false))
 			require.NoError(t, imageFile.Update("FilePrimary", true))
-		}()
+		})
 		denied := PerformRequest(app, http.MethodGet, "/api/v1/photos/"+photo.PhotoUID+"/dl?t="+visitorToken)
 		assert.Equal(t, http.StatusNotFound, denied.Code)
 		assert.NotContains(t, denied.Body.String(), note)

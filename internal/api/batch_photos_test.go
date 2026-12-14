@@ -26,6 +26,8 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/i18n"
@@ -34,6 +36,7 @@ import (
 
 // TestBatchPhotosArchive checks selection archiving and request validation.
 func TestBatchPhotosArchive(t *testing.T) {
+	testentity.CleanupTestResetPhotoThumbCounts(t)
 	t.Run("Success", func(t *testing.T) {
 		uids := []string{"ps6sg6be2lvl0yh7", "ps6sg6be2lvl0ycc"}
 		var photos []entity.Photo
@@ -182,6 +185,7 @@ func TestBatchPhotosArchive(t *testing.T) {
 }
 
 func TestBatchPhotosRestore(t *testing.T) {
+	testentity.CleanupTestResetPhotoThumbCounts(t)
 	t.Run("ArchiveDisabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		BatchPhotosRestore(router)
@@ -206,6 +210,10 @@ func TestBatchPhotosRestore(t *testing.T) {
 		BatchPhotosArchive(router)
 		GetPhoto(router)
 		BatchPhotosRestore(router)
+
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.PhotoAlbum{}).Where("photo_uid = ? and album_uid = ?", "ps6sg6be2lvl0yh8", "as6sg6bxpogaaba9").UpdateColumn("hidden", false).Error)
+		})
 
 		r2 := PerformRequestWithBody(app, "POST", "/api/v1/batch/photos/archive", `{"photos": ["ps6sg6be2lvl0yh8", "ps6sg6be2lvl0ycc"]}`)
 		val2 := gjson.Get(r2.Body.String(), "message")
@@ -249,6 +257,9 @@ func TestBatchAlbumsDelete(t *testing.T) {
 	r := PerformRequestWithBody(app, "POST", "/api/v1/albums", `{"Title": "BatchDelete", "Description": "To be deleted", "Notes": "", "Favorite": true}`)
 	assert.Equal(t, http.StatusCreated, r.Code)
 	uid := gjson.Get(r.Body.String(), "UID").String()
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_slug = ?", "batchdelete").Error)
+	})
 
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
@@ -297,6 +308,7 @@ func TestBatchAlbumsDelete(t *testing.T) {
 }
 
 func TestBatchPhotosPrivate(t *testing.T) {
+	testentity.CleanupTestResetPhotoThumbCounts(t)
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 
@@ -344,12 +356,18 @@ func TestBatchPhotosPrivate(t *testing.T) {
 }
 
 func TestBatchLabelsDelete(t *testing.T) {
+	testentity.CleanupTestResetPhotoCounts(t)
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 
 		// Register routes.
 		SearchLabels(router)
 		BatchLabelsDelete(router)
+
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.Label{ID: 1000004}).UpdateColumn("deleted_at", nil).Error)
+			require.NoError(t, entity.UnscopedDb().Create(&entity.PhotoLabel{PhotoID: 1000004, LabelID: 1000004, LabelSrc: entity.SrcImage, Uncertainty: 20, Topicality: 0, NSFW: 0}).Error)
+		})
 
 		r := PerformRequest(app, "GET", "/api/v1/labels?count=15")
 		val := gjson.Get(r.Body.String(), `#(Name=="Batch Delete").Slug`)
@@ -405,6 +423,13 @@ func TestBatchPhotosApprove(t *testing.T) {
 		// Register routes.
 		GetPhoto(router)
 		BatchPhotosApprove(router)
+
+		testentity.CleanupTestResetPhotoCounts(t)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id in (?,?)", 1000026, 1000027).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo26")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo27")).Error)
+		})
 
 		r := PerformRequest(app, "GET", "/api/v1/photos/ps6sg6be2lvl0y50")
 		assert.Equal(t, http.StatusOK, r.Code)
@@ -551,6 +576,8 @@ func assertBatchDeleteTestPhotoKept(t *testing.T, photo *entity.Photo, fileName 
 }
 
 func TestBatchPhotosDelete(t *testing.T) {
+	testentity.CleanupTestResetPhotoCounts(t)
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	t.Run("RequestedState", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		BatchPhotosDelete(router)
@@ -922,6 +949,7 @@ func TestBatchPhotosDelete(t *testing.T) {
 }
 
 func TestDeletePhotosPermanently(t *testing.T) {
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	t.Run("StaleSelection", func(t *testing.T) {
 		_, _, conf := NewApiTest()
 		isolateDeleteStorage(t, conf)

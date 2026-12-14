@@ -124,6 +124,10 @@ func TestOAuthToken(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthToken(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("metrics")).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "client_uid = ? and ref_id <> ?", entity.ClientFixtures.Get("metrics").ClientUID, "sessgh612345").Error)
+		})
 
 		var method = "POST"
 		var path = "/api/v1/oauth/token"
@@ -149,6 +153,7 @@ func TestOAuthToken(t *testing.T) {
 		app, router, _ := NewApiTest()
 
 		OAuthToken(router)
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("metrics")).Error) })
 
 		var method = "POST"
 		var path = "/api/v1/oauth/token"
@@ -336,10 +341,14 @@ func TestOAuthToken(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
 		OAuthToken(router)
-
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("alice")).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ? and ref_id not in (?)", "uqxetse3cy5eo9z2", []string{"sessxkkcabcd", "sess34q3hael", "sess6ey1ykya", "sesshjtgx8qt", "sessapppwa01", "sessjr0ge18d", "sessgh6gjhe8", "sessgh6gjnw5", "sessgh6gjjz4"}).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 		var method = "POST"
 		var path = "/api/v1/oauth/token"
 
@@ -367,12 +376,17 @@ func TestOAuthToken(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
 		conf.Settings().Features.AppPasswords = false
 		defer func() { conf.Settings().Features.AppPasswords = true }()
 
 		OAuthToken(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("alice")).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ? and ref_id not in (?)", "uqxetse3cy5eo9z2", []string{"sessxkkcabcd", "sess34q3hael", "sess6ey1ykya", "sesshjtgx8qt", "sessapppwa01", "sessjr0ge18d", "sessgh6gjhe8", "sessgh6gjnw5", "sessgh6gjjz4"}).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 
 		data := url.Values{
 			"grant_type":  {authn.GrantPassword.String()},
@@ -398,6 +412,10 @@ func TestOAuthToken(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthToken(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("visitor")).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Client{}, "client_uid = ?", "ctowgtj8jhwlm9b8").Error)
+		})
 
 		var method = "POST"
 		var path = "/api/v1/oauth/token"
@@ -426,9 +444,12 @@ func TestOAuthToken(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
 		OAuthToken(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 
 		var method = "POST"
 		var path = "/api/v1/oauth/token"
@@ -457,7 +478,7 @@ func TestOAuthToken(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 
-		sessId := AuthenticateUser(app, router, "deleted", "Deleted123!")
+		sessId := AuthenticateUser(t, app, router, "deleted", "Deleted123!")
 
 		OAuthToken(router)
 
@@ -501,6 +522,9 @@ func TestOAuthToken_DeletedClient(t *testing.T) {
 	if err := client.Create(); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		require.NoError(t, client.Purge())
+	})
 
 	secret, err := client.NewSecret()
 

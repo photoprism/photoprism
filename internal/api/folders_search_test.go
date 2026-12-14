@@ -10,13 +10,17 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/sortby"
+	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
 func TestGetFoldersOriginals(t *testing.T) {
+	get.FolderCache().Flush()
+
 	t.Run("Flat", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		_ = conf.CreateDirectories()
@@ -26,10 +30,16 @@ func TestGetFoldersOriginals(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_type = ? and album_slug in (?)", "folder", "2025").Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Folder{}, "path in (?)", "2025").Error)
+		})
+
 		if len(expected) == 0 {
 			// create something so that the test does some work.
 			newpath := filepath.Join(conf.OriginalsPath(), "2025/01")
 			assert.NoError(t, os.MkdirAll(newpath, fs.ModeDir))
+			t.Cleanup(func() { _ = os.RemoveAll(filepath.Join(conf.OriginalsPath(), "2025")) })
 			expected, err = fs.Dirs(conf.OriginalsPath(), false, true)
 			if err != nil {
 				t.Fatal(err)
@@ -78,6 +88,12 @@ func TestGetFoldersOriginals(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_type = ? and album_slug in (?,?)", "folder", "2025", "2025-01").Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Folder{}, "path in (?, ?)", "2025", "2025/01").Error)
+		})
+
 		SearchFoldersOriginals(router)
 		r := PerformRequest(app, "GET", "/api/v1/folders/originals?recursive=true")
 
@@ -110,6 +126,7 @@ func TestGetFoldersOriginals(t *testing.T) {
 }
 
 func TestSearchFolders_RealNames(t *testing.T) {
+	get.FolderCache().Flush()
 	app, router, conf := NewApiTest()
 	_ = conf.CreateDirectories()
 	SearchFoldersOriginals(router)
@@ -126,6 +143,7 @@ func TestSearchFolders_RealNames(t *testing.T) {
 		assert.NoError(t, os.RemoveAll(filepath.Join(conf.OriginalsPath(), parent)))
 		assert.NoError(t, entity.UnscopedDb().Where("root = ? AND (path = ? OR path LIKE ?)",
 			entity.RootOriginals, parent, parent+"/%").Delete(&entity.Folder{}).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_type = ? and album_slug like ?", "folder", "api-folder-names%").Error)
 	})
 
 	listFolders := func(t *testing.T, folderPath string) []string {
@@ -159,9 +177,14 @@ func TestSearchFolders_RealNames(t *testing.T) {
 }
 
 func TestSearchFolders_Headers(t *testing.T) {
+	get.FolderCache().Flush()
 	app, router, conf := NewApiTest()
 	_ = conf.CreateDirectories()
 	SearchFoldersOriginals(router)
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_type = ? and album_slug in (?,?)", "folder", "2025", "2025-01").Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Folder{}, "path in (?, ?)", "2025", "2025/01").Error)
+	})
 
 	// Request uncached results so the count headers are always written
 	// (a cache hit returns early before the headers are added).
@@ -185,6 +208,7 @@ func TestSearchFolders_Headers(t *testing.T) {
 }
 
 func TestGetFoldersImport(t *testing.T) {
+	get.FolderCache().Flush()
 	t.Run("Flat", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		_ = conf.CreateDirectories()
@@ -193,6 +217,9 @@ func TestGetFoldersImport(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Folder{}, "root = ? and path in (?, ?)", "import", "iphone", "raw").Error)
+		})
 
 		SearchFoldersImport(router)
 		r := PerformRequest(app, "GET", "/api/v1/folders/import")
@@ -237,6 +264,10 @@ func TestGetFoldersImport(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Folder{}, "root = ? and path in (?, ?)", "import", "iphone", "raw").Error)
+		})
 
 		SearchFoldersImport(router)
 		r := PerformRequest(app, "GET", "/api/v1/folders/import?recursive=true")

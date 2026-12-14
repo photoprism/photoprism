@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/time/unix"
@@ -135,6 +136,7 @@ func TestGetPhoto_OmitsWithheldPeople(t *testing.T) {
 // every file in the library, and its response is cached across sessions, so library reach alone is
 // not enough - the File Browser, Index and Import pages all ask for more before rendering it.
 func TestSearchFolders_RequiresWholeLibraryAccess(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	t.Run("Grants", func(t *testing.T) {
 		assert.True(t, acl.Rules.Allow(acl.ResourceFiles, acl.RoleAdmin, acl.AccessAll))
 		assert.True(t, acl.Rules.Allow(acl.ResourceFiles, acl.RoleClient, acl.AccessAll))
@@ -151,7 +153,7 @@ func TestSearchFolders_RequiresWholeLibraryAccess(t *testing.T) {
 	t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 
 	t.Run("Admin", func(t *testing.T) {
-		r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/folders/originals?files=true", AuthenticateAdmin(app, router))
+		r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/folders/originals?files=true", AuthenticateAdmin(t, app, router))
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
 	t.Run("Unauthenticated", func(t *testing.T) {
@@ -165,6 +167,7 @@ func TestSearchFolders_RequiresWholeLibraryAccess(t *testing.T) {
 // on a picture no other test in this package reads, and restores what it writes, since a fixture
 // picture mutated here is a later test's failure.
 func TestWriteHandlers_OmitWithheldPeople(t *testing.T) {
+	testentity.CleanupTestResetPhotoCounts(t)
 	const (
 		photoUID = "ps6sg6be2lvl0y14" // Photo07, unreferenced elsewhere in this package
 		fileUID  = "fs6sg6bqhhinlplr" // its primary file
@@ -217,6 +220,7 @@ func TestWriteHandlers_OmitWithheldPeople(t *testing.T) {
 
 	wasFavorite := photo.PhotoFavorite
 
+	testentity.CleanupTestRemoveKeywords(t, "actor", "landscape", "tobeupdated", "probe", "withheld", "write")
 	t.Cleanup(func() {
 		_ = entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", photoUID).
 			UpdateColumn("photo_favorite", wasFavorite).Error
@@ -224,6 +228,8 @@ func TestWriteHandlers_OmitWithheldPeople(t *testing.T) {
 			Exec("DELETE FROM photos_labels WHERE photo_id = ? AND label_id IN (SELECT id FROM labels WHERE label_name = ?)",
 				photo.ID, label)
 		entity.UnscopedDb().Unscoped().Delete(&entity.Label{}, "label_name = ?", label)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{PhotoID: 1000007}).Error)
+		require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo07")).Error)
 	})
 
 	subjects := func(t *testing.T, body string) []string {
@@ -569,6 +575,14 @@ func TestPhotoResponses_AllRedact(t *testing.T) {
 // access to people, but a credential scoped to files is admitted on the handler and is still not
 // permitted to see them.
 func TestMarkerHandlers_RefuseWithheldPeople(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
+	testentity.CleanupTestRemoveKeywords(t, "label", "reunion", "update", "phototobebatchapproved2", "actor", "landscape", "tobeupdated")
+	testentity.CleanupTestSaveSubjects(t, "jane-doe", "joe-biden", "actor-1", "actress-1")
+	testentity.CleanupTestRemoveDetails(t, "Photo05", "Photo07", "Photo27")
+	testentity.CleanupTestSaveMarkers(t, "actor-a-1")
+	testentity.CleanupTestSavePhotos(t, "Photo05", "Photo07")
+	testentity.CleanupTestSavePhotoKeywords(t, "7")
+	testentity.CleanupTestRemovePhotoKeywords(t, []uint{1000005, 10000026}, []uint{1000027, 10000027})
 	app, router, conf := NewApiTest()
 	UpdateMarker(router)
 	ClearMarkerSubject(router)
@@ -656,7 +670,7 @@ func TestMarkerHandlers_RefuseWithheldPeople(t *testing.T) {
 	})
 	t.Run("AdminUnaffected", func(t *testing.T) {
 		r := AuthenticatedRequestWithBody(app, http.MethodPut, "/api/v1/markers/"+marker.MarkerUID,
-			`{"SubjSrc":"manual","Name":"`+withheld.SubjName+`"}`, AuthenticateAdmin(app, router))
+			`{"SubjSrc":"manual","Name":"`+withheld.SubjName+`"}`, AuthenticateAdmin(t, app, router))
 		assert.Equal(t, http.StatusOK, r.Code, "a session that may see them keeps editing them")
 	})
 }

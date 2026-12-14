@@ -1,18 +1,21 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -36,7 +39,7 @@ func TestUploadUserFilesSidecars(t *testing.T) {
 	accepted := map[string][]byte{"photo.jpg": jpeg, "photo.xmp": []byte(xmp), "photo.txt": []byte("plain note"), "photo.md": []byte("# plain note")}
 	rejected := map[string][]byte{"photo.yml": []byte("Title: Sidecar Control"), "photo.YAML": []byte("Title: Sidecar Control"), "photo.json": []byte(`{"photoTakenTime":{"timestamp":"1770000000"}}`), "photo.xml": []byte("<metadata/>"), "photo.aae": []byte("<plist/>"), "photo.nfo": []byte("sidecar control")}
 	for _, allow := range []string{"", "jpg,xmp,txt,md,zip,yml,json,xml,aae,nfo"} {
-		conf.Options().UploadAllow = allow
+		SetTestUploadAllow(t, allow)
 		for _, archive := range []bool{false, true} {
 			name := "Direct"
 			if archive {
@@ -117,7 +120,7 @@ func TestUploadUserFilesSidecars(t *testing.T) {
 		assert.FileExists(t, filepath.Join(dir, "photo.jpg"))
 	})
 	t.Run("ArchiveReservedComponents", func(t *testing.T) {
-		conf.Options().UploadAllow = ""
+		SetTestUploadAllow(t, "")
 		token := rnd.Base36(10)
 		entries := map[string][]byte{}
 		blocked := []string{".git/photo.jpg", ".config/photo.jpg", ".photoprism/photo.jpg", "nested/.svn/photo.jpg", ".hg/photo.jpg", ".SSH/photo.jpg", ".gnupg/photo.jpg", ".env/photo.jpg", "nested/.env.production/photo.jpg", `nested\.ssh\photo.jpg`, "%2egit/photo.jpg"}
@@ -154,7 +157,7 @@ func TestUploadUserFilesSidecars(t *testing.T) {
 		assert.NoDirExists(t, filepath.Join(dir, ".hidden"))
 	})
 	t.Run("OperatorMayNarrow", func(t *testing.T) {
-		conf.Options().UploadAllow = "jpg"
+		SetTestUploadAllow(t, "jpg")
 		token := rnd.Base36(10)
 		body, ctype, err := buildMultipart(accepted)
 		require.NoError(t, err)
@@ -175,6 +178,16 @@ func TestUploadUserFilesSidecars(t *testing.T) {
 
 // TestProcessUserUploadSidecarPolicy checks staged files before metadata discovery and import.
 func TestProcessUserUploadSidecarPolicy(t *testing.T) {
+	testentity.CleanupTestRemoveNewAlbumRecords(t)
+	testentity.CleanupTestResetPhotoThumbCounts(t)
+	testentity.CleanupTestRemoveKeywords(t, "purple")
+	testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
+	testentity.CleanupTestSaveAlbums(t, "april-1990", "california-usa", "california-duplicate-1", "california-duplicate-2")
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	testentity.CleanupTestSaveFolders(t, "1990/04", "2007/12")
+	testentity.CleanupTestSaveMarkers(t, "1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2")
+	testentity.CleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%4d/%2d", time.Now().Year(), time.Now().Month()))
+	testentity.CleanupTestResetThumbnails(t)
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
 	options := *conf.Options()
@@ -258,6 +271,9 @@ func TestProcessUserUploadPruneError(t *testing.T) {
 	data := NewTestJpeg(t, 153, 103)
 	require.NoError(t, os.WriteFile(filename, data, fs.ModeFile))
 	hash := fs.Hash(filename)
+	// With non fixture cleanup disabled, this hashed file could be there already.
+	testentity.PreTestRemoveFileByHash(t, hash)
+
 	target := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(target, "kept.jpg"), data, fs.ModeFile))
 	require.NoError(t, os.Symlink(target, filepath.Join(dir, "linked")))

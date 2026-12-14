@@ -8,9 +8,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
@@ -52,7 +54,7 @@ func TestClusterPermissions(t *testing.T) {
 		enablePortalAPIs(t, conf)
 		ClusterSummary(router)
 		ClusterMetrics(router)
-		token := AuthenticateAdmin(app, router)
+		token := AuthenticateAdmin(t, app, router)
 		r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/cluster", token)
 		assert.Equal(t, http.StatusOK, r.Code)
 
@@ -83,6 +85,10 @@ func TestClusterPermissions(t *testing.T) {
 		app.ServeHTTP(w, req)
 		assert.Equal(t, http.StatusOK, w.Code)
 		token := gjson.Get(w.Body.String(), "access_token").String()
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.Client{}).Where("client_uid = ?", "cs5cpu17n6gj2qo5").UpdateColumn("last_active", 0).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "client_uid = ? and ref_id <> ?", "cs5cpu17n6gj2qo5", "sessgh612345").Error)
+		})
 
 		ClusterSummary(router)
 		ClusterMetrics(router)

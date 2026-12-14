@@ -108,6 +108,7 @@ func TestFirstOrCreateFolder(t *testing.T) {
 		} else if result == nil {
 			t.Fatal("result must not be nil")
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(result).Error) })
 
 		if folder.FolderTitle != "Originals" {
 			t.Errorf("FolderTitle should be 'Originals'")
@@ -385,6 +386,10 @@ func TestFolder_Create(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Where("album_path = ?", folder.Path).Delete(&Album{}).Error)
+			require.NoError(t, UnscopedDb().Delete(&folder).Error)
+		})
 
 		result := FindFolder(RootOriginals, "2020/Greece")
 

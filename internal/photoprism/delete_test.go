@@ -9,11 +9,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 func TestDeletePhoto(t *testing.T) {
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	c := Config()
 
 	// newPhoto creates a photo with the given path and name in the index.

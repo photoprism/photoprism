@@ -83,7 +83,7 @@ func TestMcpGrantActive(t *testing.T) {
 		client, err := entity.AddClient(form.Client{ClientName: "Grant Active App", AuthMethod: authn.MethodPKCE.String(), AuthScope: "mcp",
 			RedirectURIs: []string{"https://claude.ai/cb"}})
 		require.NoError(t, err)
-		t.Cleanup(func() { _ = client.Delete() })
+		t.Cleanup(func() { _ = client.Purge() })
 
 		g := newGrant(t, client.ClientUID)
 		assert.True(t, mcpGrantActive(g.GrantUID))

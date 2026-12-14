@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/pkg/geo"
 )
@@ -25,6 +26,11 @@ func TestPhoto_SetPosition(t *testing.T) {
 		assert.True(t, strings.HasPrefix(p.CellID, "s2:0ffebb"))
 		assert.InEpsilon(t, 1, p.PhotoLat, 0.01)
 		assert.InEpsilon(t, -1, p.PhotoLng, 0.01)
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&Cell{ID: p.CellID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&Place{ID: p.PlaceID}).Error)
+			require.NoError(t, UnscopedDb().Delete(&p).Error)
+		})
 	})
 }
 
@@ -444,6 +450,9 @@ func TestUpdateLocation(t *testing.T) {
 		assert.Equal(t, "Unknown", m.CountryName())
 
 		m.UpdateLocation()
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Delete(&Country{ID: "mx"}).Error)
+		})
 
 		assert.Equal(t, "Mexico", m.CountryName())
 		assert.Equal(t, "mx", m.PhotoCountry)

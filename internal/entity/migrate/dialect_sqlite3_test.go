@@ -7,6 +7,7 @@ import (
 
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -50,6 +51,15 @@ func TestDialectSQLite3(t *testing.T) {
 	// Run pre-migrations.
 	if err = Run(db, opt.Pre()); err != nil {
 		t.Error(err)
+	}
+
+	if db.Migrator().HasTable(&Migration{}) && !db.Migrator().HasColumn(&Migration{}, "stage") {
+		t.Log("migration: rerunning AutoMigrate as it was blocked by Once.")
+		require.NoError(t, db.AutoMigrate(&Migration{}))
+		// rerun pre-migrations, as the Migration table was blocked by Once.
+		if err = Run(db, opt.Pre()); err != nil {
+			t.Error(err)
+		}
 	}
 
 	// Run migrations.

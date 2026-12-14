@@ -32,7 +32,7 @@ func TestChangePassword(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUserPassword(router)
-		sessId := AuthenticateUser(app, router, "jens.mander", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "jens.mander", "Alice123!")
 
 		f := form.ChangePassword{
 			OldPassword: "Alice123!",
@@ -51,7 +51,10 @@ func TestChangePassword(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUserPassword(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 
 		r := AuthenticatedRequestWithBody(app, "PUT", "/api/v1/users/uqxetse3cy5eo9z2/password",
 			"{OldPassword: old}", sessId)
@@ -62,7 +65,10 @@ func TestChangePassword(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUserPassword(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 
 		body := `{"OldPassword":"Alice123!","NewPassword":"` + strings.Repeat("a", int(MaxAuthRequestBytes)) + `"}`
 		r := AuthenticatedRequestWithBody(app, "PUT", "/api/v1/users/uqxetse3cy5eo9z2/password", body, sessId)
@@ -74,7 +80,10 @@ func TestChangePassword(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUserPassword(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 
 		f := form.ChangePassword{
 			OldPassword: "someonewhoisntalice",
@@ -97,7 +106,10 @@ func TestChangePassword(t *testing.T) {
 		oldPassword := "PleaseChange$42"
 		newPassword := "SoftwareDevelopmentIsAYoungProfession1234567890!@#$%^&*()_+[]{}|:<>?/.,"
 
-		sessId := AuthenticateUser(app, router, "fowler", oldPassword)
+		sessId := AuthenticateUser(t, app, router, "fowler", oldPassword)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("fowler")).Error)
+		})
 
 		frm := form.ChangePassword{
 			OldPassword: oldPassword,
@@ -139,16 +151,16 @@ func TestChangePassword(t *testing.T) {
 		u.CanLogin = true
 		require.NoError(t, entity.Db().Create(u).Error)
 		t.Cleanup(func() {
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ?", u.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid = ?", u.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", u.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", u.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", u.UserUID).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ?", u.UserUID).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid = ?", u.UserUID).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", u.UserUID).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", u.UserUID).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", u.UserUID).Error)
 		})
 		require.NoError(t, u.SetPassword(oldPassword))
 		oldPreview := u.PreviewToken
 
-		sessId := AuthenticateUser(app, router, u.UserName, oldPassword)
+		sessId := AuthenticateUser(t, app, router, u.UserName, oldPassword)
 		other := entity.NewSession(unix.Day, unix.Hour)
 		other.SetUser(u)
 		require.NoError(t, other.Save())
@@ -207,15 +219,15 @@ func TestChangePassword(t *testing.T) {
 		u.CanLogin = true
 		require.NoError(t, entity.Db().Create(u).Error)
 		t.Cleanup(func() {
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ?", u.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid = ?", u.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", u.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", u.UserUID).Error)
-			assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", u.UserUID).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ?", u.UserUID).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid = ?", u.UserUID).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", u.UserUID).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", u.UserUID).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", u.UserUID).Error)
 		})
 		require.NoError(t, u.SetPassword(oldPassword))
 
-		sessId := AuthenticateUser(app, router, u.UserName, oldPassword)
+		sessId := AuthenticateUser(t, app, router, u.UserName, oldPassword)
 		other := entity.NewSession(unix.Day, unix.Hour)
 		other.SetUser(u)
 		require.NoError(t, other.Save())
@@ -235,7 +247,10 @@ func TestChangePassword(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUserPassword(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		})
 
 		f := form.ChangePassword{
 			OldPassword: "Bobbob123!",
@@ -254,7 +269,10 @@ func TestChangePassword(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUserPassword(router)
-		sessId := AuthenticateUser(app, router, "bob", "Bobbob123!")
+		sessId := AuthenticateUser(t, app, router, "bob", "Bobbob123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("bob")).Error)
+		})
 
 		f := form.ChangePassword{
 			OldPassword: "helloworld",
@@ -273,7 +291,11 @@ func TestChangePassword(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUserPassword(router)
-		sessId := AuthenticateUser(app, router, "friend", "!Friend321")
+		sessId := AuthenticateUser(t, app, router, "friend", "!Friend321")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("friend")).Error)
+			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("friend")).Error)
+		})
 
 		f := form.ChangePassword{
 			OldPassword: "!Friend321",
@@ -292,7 +314,10 @@ func TestChangePassword(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUserPassword(router)
-		sessId := AuthenticateUser(app, router, "bob", "Bobbob123!")
+		sessId := AuthenticateUser(t, app, router, "bob", "Bobbob123!")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("bob")).Error)
+		})
 
 		f := form.ChangePassword{
 			OldPassword: "aliceinwonderland",
@@ -311,6 +336,10 @@ func TestChangePassword(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUserPassword(router)
+
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("alice_app_password_full_access")).Error)
+		})
 
 		oldPassword := "PleaseChange$42"
 		newPassword := "SoftwareDevelopmentIsAYoungProfession1234567890!@#$%^&*()_+[]{}|:<>?/.,"
@@ -336,6 +365,10 @@ func TestChangePassword(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUserPassword(router)
 
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("alice_app_password_webdav")).Error)
+		})
+
 		oldPassword := "PleaseChange$42"
 		newPassword := "SoftwareDevelopmentIsAYoungProfession1234567890!@#$%^&*()_+[]{}|:<>?/.,"
 
@@ -359,6 +392,10 @@ func TestChangePassword(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUserPassword(router)
+
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("access_token_full_access")).Error)
+		})
 
 		oldPassword := "PleaseChange$42"
 		newPassword := "SoftwareDevelopmentIsAYoungProfession1234567890!@#$%^&*()_+[]{}|:<>?/.,"

@@ -40,6 +40,9 @@ func TestSearchSubjects(t *testing.T) {
 		// one, so the request is denied.
 		sess, err := entity.AddClientSession("subjects-no-people", conf.SessionMaxAge(), "photos", authn.GrantClientCredentials, nil)
 		require.NoError(t, err)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&sess).Error)
+		})
 
 		r := AuthenticatedRequest(app, "GET", "/api/v1/subjects?count=10", sess.AuthToken())
 		assert.Equal(t, http.StatusForbidden, r.Code)
@@ -65,6 +68,9 @@ func TestSearchSubjects(t *testing.T) {
 
 		sess, err := entity.AddClientSession("subjects-people", conf.SessionMaxAge(), "people", authn.GrantClientCredentials, nil)
 		require.NoError(t, err)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&sess).Error)
+		})
 
 		r := AuthenticatedRequest(app, "GET", "/api/v1/subjects?count=1000&uid="+m.SubjUID, sess.AuthToken())
 		assert.Equal(t, http.StatusOK, r.Code)

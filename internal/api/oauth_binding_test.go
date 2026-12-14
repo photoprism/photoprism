@@ -9,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/config"
@@ -139,6 +140,11 @@ func TestOAuthToken_RequestEncoding(t *testing.T) {
 		clientSecret = "xcCbOrw6I0vcoXzhnOmXhjpVSyFq0l0e"
 	)
 
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("metrics")).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "client_uid = ? and ref_id <> ?", clientID, "sessgh612345").Error)
+	})
+
 	t.Run("Form", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		conf.SetAuthMode(config.AuthModePasswd)
@@ -184,6 +190,9 @@ func TestOAuthToken_RequestEncoding(t *testing.T) {
 // header and names a different one in the body, so the response identifies which
 // session a request in that shape reaches.
 func TestOAuthRevoke_RequestEncoding(t *testing.T) {
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("isolated")).Error)
+	})
 	app, router, conf := NewApiTest()
 	conf.SetAuthMode(config.AuthModePasswd)
 	defer conf.SetAuthMode(config.AuthModePublic)

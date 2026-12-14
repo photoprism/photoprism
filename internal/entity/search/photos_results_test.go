@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/media"
@@ -135,6 +136,7 @@ func TestPhoto_Approve(t *testing.T) {
 		}
 
 		err := r.Approve()
+		testentity.CleanupTestResetPhotoCounts(t)
 
 		if err != nil {
 			t.Fatal(err)
@@ -157,6 +159,7 @@ func TestPhoto_Approve(t *testing.T) {
 		}
 
 		err := r.Approve()
+		testentity.CleanupTestResetPhotoCounts(t)
 
 		if err != nil {
 			t.Fatal(err)

@@ -6,9 +6,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/config/customize"
+	"github.com/photoprism/photoprism/internal/entity"
 )
 
 func TestDownloadName(t *testing.T) {
@@ -54,6 +56,9 @@ func TestGetDownload(t *testing.T) {
 		assert.Equal(t, "image/svg+xml", r.Header().Get("Content-Type"))
 	})
 	t.Run("MissingOriginal", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("photo_id = ?", entity.PhotoFixtures.Get("Photo01").ID).UpdateColumn("file_missing", false).Error)
+		})
 		app, router, conf := NewApiTest()
 		GetDownload(router)
 		r := PerformRequest(app, "GET", "/api/v1/dl/3cad9168fa6acc5c5c2965ddf6ec465ca42fd818?t="+conf.DownloadToken())

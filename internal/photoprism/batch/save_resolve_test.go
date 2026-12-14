@@ -10,6 +10,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -50,12 +51,14 @@ func TestPreparePhotoSaveRequestsResolvesItemTitles(t *testing.T) {
 		if albumUID != "" {
 			if album := entity.FindAlbum(entity.Album{AlbumUID: albumUID}); album != nil {
 				_ = album.Delete()
+				entity.UnscopedDb().Delete(&album)
 			}
 		}
 		if labelUID != "" {
 			var label entity.Label
 			if err := entity.Db().Where("label_uid = ?", labelUID).First(&label).Error; err == nil {
 				_ = label.Delete()
+				entity.UnscopedDb().Delete(&label)
 			}
 		}
 	})
@@ -210,6 +213,7 @@ func TestEnsureLabelUIDCreatesAndReuses(t *testing.T) {
 		var label entity.Label
 		if err := entity.Db().Where("label_uid = ?", uid).First(&label).Error; err == nil {
 			_ = label.Delete()
+			testentity.CleanupTestRemoveLabels(t, label.LabelSlug)
 		}
 	})
 }

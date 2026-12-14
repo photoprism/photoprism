@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
@@ -23,12 +24,27 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
+
+func cleanupTestUpload(t *testing.T) {
+	testentity.CleanupTestResetPhotoThumbCounts(t)
+	testentity.CleanupTestRemoveNewAlbumRecords(t)
+	testentity.CleanupTestSaveAlbums(t, "california-usa", "california-duplicate-1", "california-duplicate-2")
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "fa-gr", "joe-biden", "jane-doe")
+	testentity.CleanupTestRemoveNewPhotoRecords(t)
+	testentity.CleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()))
+	testentity.CleanupTestSaveFolders(t, "1990/04", "2007/12")
+	testentity.CleanupTestRemoveKeywords(t, "purple")
+	testentity.CleanupTestSaveMarkers(t, "ms6sg6b14ahkyd24", "actress-a-2", "actress-a-3", "actor-a-1", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-4", "1000003-5", "1000003-2", "1000003-6", "ma-ba-1", "fa-gr-1", "fa-gr-2", "fa-gr-3", "actress-a-1")
+	testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
+
+}
 
 func TestUploadUserFiles(t *testing.T) {
 	t.Run("BadRequest", func(t *testing.T) {
@@ -67,7 +83,7 @@ func TestUploadUserFiles(t *testing.T) {
 		adminUid := entity.Admin.UserUID
 		reqUrl := fmt.Sprintf("/api/v1/users/%s/upload/abc123456789", adminUid)
 		ProcessUserUpload(router)
-		token := AuthenticateAdmin(app, router)
+		token := AuthenticateAdmin(t, app, router)
 
 		body := `{"albums":["` + strings.Repeat("a", 300*1024) + `"]}`
 		req := httptest.NewRequest(http.MethodPut, reqUrl, strings.NewReader(body))
@@ -153,7 +169,7 @@ func TestUploadUserFilesStorageFolderError(t *testing.T) {
 	app, router, _ := NewApiTest()
 	UploadUserFiles(router)
 	ProcessUserUpload(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 
@@ -285,6 +301,8 @@ func TestUploadAlbums(t *testing.T) {
 }
 
 func TestProcessUserUploadAlbums(t *testing.T) {
+	cleanupTestUpload(t)
+
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
 	options := *conf.Options()
@@ -302,17 +320,12 @@ func TestProcessUserUploadAlbums(t *testing.T) {
 	// Only the album that exists receives the uploaded picture.
 	album := entity.NewUserAlbum("Upload Target "+rnd.Base36(6), entity.AlbumManual, "", user.UserUID)
 	require.NoError(t, album.Create())
-	t.Cleanup(func() { _ = entity.UnscopedDb().Unscoped().Delete(album).Error })
 	missing := rnd.GenerateUID(entity.AlbumUID)
 
 	// A title resolves among the user's own albums, so another user's album with the same title is not used.
 	title := "Upload Title " + rnd.Base36(6)
 	foreign := entity.NewUserAlbum(title, entity.AlbumManual, "", rnd.GenerateUID(entity.UserUID))
 	require.NoError(t, foreign.Create())
-	t.Cleanup(func() {
-		_ = entity.UnscopedDb().Unscoped().Delete(&entity.PhotoAlbum{}, "album_uid IN (SELECT album_uid FROM albums WHERE album_title = ?)", title).Error
-		_ = entity.UnscopedDb().Unscoped().Delete(&entity.Album{}, "album_title = ?", title).Error
-	})
 
 	token := rnd.Base36(10)
 	dir, err := conf.UserUploadPath(user.UserUID, sess.RefID+token)
@@ -320,16 +333,6 @@ func TestProcessUserUploadAlbums(t *testing.T) {
 	filename := filepath.Join(dir, "upload.jpg")
 	require.NoError(t, os.WriteFile(filename, NewTestJpeg(t, 153, 103), fs.ModeFile))
 	hash := fs.Hash(filename)
-	t.Cleanup(func() {
-		file, err := entity.FirstFileByHash(hash)
-		if err != nil {
-			return
-		}
-		entity.UnscopedDb().Unscoped().Delete(&entity.PhotoAlbum{}, "photo_uid = ?", file.PhotoUID)
-		entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", file.PhotoID)
-		entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", file.PhotoID)
-		entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
-	})
 
 	body := fmt.Sprintf(`{"albums":[%q, %q, %q]}`, missing, album.AlbumUID, title)
 	result := AuthenticatedRequestWithBody(app, http.MethodPut, "/api/v1/users/"+user.UserUID+"/upload/"+token, body, sess.AuthToken())
@@ -361,6 +364,7 @@ func TestProcessUserUploadAlbumsSkipped(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	cleanupTestUpload(t)
 
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
@@ -383,17 +387,6 @@ func TestProcessUserUploadAlbumsSkipped(t *testing.T) {
 	filename := filepath.Join(dir, "upload.jpg")
 	require.NoError(t, os.WriteFile(filename, NewTestJpeg(t, 159, 109), fs.ModeFile))
 	hash := fs.Hash(filename)
-	t.Cleanup(func() {
-		_ = entity.UnscopedDb().Unscoped().Delete(&entity.Album{}, "album_title = ?", title).Error
-		file, err := entity.FirstFileByHash(hash)
-		if err != nil {
-			return
-		}
-		entity.UnscopedDb().Unscoped().Delete(&entity.PhotoAlbum{}, "photo_uid = ?", file.PhotoUID)
-		entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", file.PhotoID)
-		entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", file.PhotoID)
-		entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
-	})
 
 	audit := captureAuditLog(t)
 	body := fmt.Sprintf(`{"albums":[%q]}`, title)
@@ -417,6 +410,8 @@ func TestProcessUserUploadAlbumsSkipped(t *testing.T) {
 }
 
 func TestProcessUserUploadAlbumLimit(t *testing.T) {
+	cleanupTestUpload(t)
+
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
 	options := *conf.Options()
@@ -443,17 +438,12 @@ func TestProcessUserUploadAlbumLimit(t *testing.T) {
 	filename := filepath.Join(dir, "upload.jpg")
 	require.NoError(t, os.WriteFile(filename, NewTestJpeg(t, 157, 107), fs.ModeFile))
 	hash := fs.Hash(filename)
-	t.Cleanup(func() {
-		_ = entity.UnscopedDb().Unscoped().Delete(&entity.Album{}, "album_title LIKE ?", prefix+"%").Error
-		file, err := entity.FirstFileByHash(hash)
-		if err != nil {
-			return
-		}
-		entity.UnscopedDb().Unscoped().Delete(&entity.PhotoAlbum{}, "photo_uid = ?", file.PhotoUID)
-		entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", file.PhotoID)
-		entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", file.PhotoID)
-		entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
-	})
+
+	// Handle the test being run many times without non fixture cleanup.
+	currentAlbumCount := int64(0)
+	if file, err := entity.FirstFileByHash(hash); err == nil {
+		require.NoError(t, entity.UnscopedDb().Model(&entity.PhotoAlbum{}).Where("photo_uid = ?", file.PhotoUID).Count(&currentAlbumCount).Error)
+	}
 
 	body, err := json.Marshal(form.UploadOptions{Albums: titles})
 	require.NoError(t, err)
@@ -468,7 +458,7 @@ func TestProcessUserUploadAlbumLimit(t *testing.T) {
 	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Where("album_title LIKE ?", prefix+"%").Count(&count).Error)
 	assert.EqualValues(t, MaxUploadAlbums, count)
 	require.NoError(t, entity.UnscopedDb().Model(&entity.PhotoAlbum{}).Where("photo_uid = ?", file.PhotoUID).Count(&count).Error)
-	assert.EqualValues(t, MaxUploadAlbums, count)
+	assert.EqualValues(t, MaxUploadAlbums+currentAlbumCount, count)
 	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Where("album_title = ?", titles[MaxUploadAlbums]).Count(&count).Error)
 	assert.EqualValues(t, 0, count)
 }
@@ -536,6 +526,7 @@ func TestDiscardUpload(t *testing.T) {
 }
 
 func TestProcessUserUploadStagedFiles(t *testing.T) {
+	cleanupTestUpload(t)
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
 	options := *conf.Options()
@@ -567,15 +558,6 @@ func TestProcessUserUploadStagedFiles(t *testing.T) {
 		conf.Options().ImportAllow = ""
 		token, dir := stage(t)
 		hash := fs.Hash(filepath.Join(dir, "upload.jpg"))
-		t.Cleanup(func() {
-			file, err := entity.FirstFileByHash(hash)
-			if err != nil {
-				return
-			}
-			entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", file.PhotoID)
-			entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", file.PhotoID)
-			entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
-		})
 
 		// A file the import leaves behind keeps the folder, which is only removed when it is empty.
 		require.NoError(t, os.WriteFile(filepath.Join(dir, "other.txt"), []byte("kept"), fs.ModeFile))
@@ -731,15 +713,6 @@ func TestProcessUserUploadStagedFiles(t *testing.T) {
 		require.NoError(t, os.WriteFile(filepath.Join(conf.StoragePath(), fs.PPStorageFilename), []byte("1"), fs.ModeFile))
 		token, dir := stage(t)
 		hash := fs.Hash(filepath.Join(dir, "upload.jpg"))
-		t.Cleanup(func() {
-			file, err := entity.FirstFileByHash(hash)
-			if err != nil {
-				return
-			}
-			entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", file.PhotoID)
-			entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", file.PhotoID)
-			entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
-		})
 
 		result := AuthenticatedRequestWithBody(app, http.MethodPut, "/api/v1/users/"+user.UserUID+"/upload/"+token, `{}`, sess.AuthToken())
 		assert.Equal(t, http.StatusOK, result.Code, result.Body.String())
@@ -781,16 +754,6 @@ func TestProcessUserUploadStagedFiles(t *testing.T) {
 		conf.Options().SidecarPath = t.TempDir()
 		conf.Options().ImportAllow = ""
 		token, dir := stage(t)
-		hash := fs.Hash(filepath.Join(dir, "upload.jpg"))
-		t.Cleanup(func() {
-			file, err := entity.FirstFileByHash(hash)
-			if err != nil {
-				return
-			}
-			entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", file.PhotoID)
-			entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", file.PhotoID)
-			entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
-		})
 		result := AuthenticatedRequestWithBody(app, http.MethodPut, "/api/v1/users/"+user.UserUID+"/upload/"+token, `{}`, sess.AuthToken())
 		require.Equal(t, http.StatusOK, result.Code, result.Body.String())
 

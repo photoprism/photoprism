@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/thumb/crop"
@@ -17,7 +18,9 @@ func TestMarkerSaveForm_Reassign(t *testing.T) {
 	t.Run("MarkerLinkedToOtherSubject", func(t *testing.T) {
 		// Two existing people, each with a marker of their own.
 		subjA := FirstOrCreateSubject(NewSubject("Reassign Person A", SubjPerson, SrcManual))
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(subjA).Error) })
 		subjB := FirstOrCreateSubject(NewSubject("Reassign Person B", SubjPerson, SrcManual))
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(subjB).Error) })
 
 		if subjA == nil || subjB == nil {
 			t.Fatal("failed creating test subjects")
@@ -29,6 +32,10 @@ func TestMarkerSaveForm_Reassign(t *testing.T) {
 		if err := photo.Create(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Where("photo_id = ?", photo.ID).Delete(&Details{}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		file := File{
 			PhotoID:     photo.ID,
@@ -45,6 +52,7 @@ func TestMarkerSaveForm_Reassign(t *testing.T) {
 		if err := file.Create(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&file).Error) })
 
 		markerA := NewMarker(file, crop.Area{Name: "face", X: 0.31, Y: 0.31, W: 0.05, H: 0.05}, subjA.SubjUID, SrcImage, MarkerFace, 100, 65)
 		markerA.MarkerName = subjA.SubjName
@@ -53,6 +61,7 @@ func TestMarkerSaveForm_Reassign(t *testing.T) {
 		if err := markerA.Create(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(markerA).Error) })
 
 		markerB := NewMarker(file, crop.Area{Name: "face", X: 0.61, Y: 0.61, W: 0.05, H: 0.05}, subjB.SubjUID, SrcImage, MarkerFace, 100, 65)
 		markerB.MarkerName = subjB.SubjName
@@ -61,6 +70,7 @@ func TestMarkerSaveForm_Reassign(t *testing.T) {
 		if err := markerB.Create(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(markerB).Error) })
 
 		// A third marker, linked to Person A, is assigned to Person B: this is what the
 		// people tab sends when its state says the marker has no subject yet.
@@ -71,6 +81,7 @@ func TestMarkerSaveForm_Reassign(t *testing.T) {
 		if err := markerC.Create(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(markerC).Error) })
 
 		frm, err := form.NewMarker(*markerC)
 
@@ -127,6 +138,10 @@ func TestMarkerSaveForm_Reassign(t *testing.T) {
 		if err := photo.Create(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Where("photo_id = ?", photo.ID).Delete(&Details{}).Error)
+			require.NoError(t, UnscopedDb().Delete(&photo).Error)
+		})
 
 		file := File{
 			PhotoID:     photo.ID,
@@ -143,6 +158,7 @@ func TestMarkerSaveForm_Reassign(t *testing.T) {
 		if err := file.Create(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(&file).Error) })
 
 		marker := NewMarker(file, crop.Area{Name: "face", X: 0.41, Y: 0.41, W: 0.05, H: 0.05}, subj.SubjUID, SrcImage, MarkerFace, 100, 65)
 		marker.MarkerName = subj.SubjName
@@ -151,7 +167,7 @@ func TestMarkerSaveForm_Reassign(t *testing.T) {
 		if err := marker.Create(); err != nil {
 			t.Fatal(err)
 		}
-
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(marker).Error) })
 		frm, err := form.NewMarker(*marker)
 
 		if err != nil {
@@ -165,6 +181,9 @@ func TestMarkerSaveForm_Reassign(t *testing.T) {
 
 		assert.NoError(t, err)
 		assert.True(t, changed)
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Where("subj_slug = ?", "rename-person-after").Delete(&Subject{}).Error)
+		})
 
 		found := FindSubject(subj.SubjUID)
 

@@ -11,6 +11,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/media"
 	"github.com/photoprism/photoprism/pkg/media/video"
@@ -370,6 +371,7 @@ func TestInsta360Capture_MemberPreview(t *testing.T) {
 
 // TestDewarpedVideoFile verifies direct AVC selection, LRV fallback, and fail-closed behavior.
 func TestDewarpedVideoFile(t *testing.T) {
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	conf := config.TestConfig()
 	dir := t.TempDir()
 	leftName := writeInsta360CaptureFile(t, dir, "VID_20220625_140410_00_008.insv", "testdata/flash.jpg")
@@ -411,6 +413,7 @@ func TestInsta360PlaybackFile(t *testing.T) {
 	if !conf.FFmpegEnabled() {
 		t.Skip("FFmpeg must be available to create synthetic capture files")
 	}
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 
 	// newCapture returns the left lens of a square capture, with a right lens that holds JPEG bytes
 	// unless dewarpable is set.

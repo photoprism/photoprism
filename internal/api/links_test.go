@@ -15,6 +15,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/i18n"
 )
 
@@ -36,6 +37,9 @@ func TestCreateAlbumLink(t *testing.T) {
 		var link entity.Link
 
 		CreateAlbumLink(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Link{}, "share_uid = ? and share_slug = ?", "as6sg6bxpogaaba7", "").Error)
+		})
 
 		resp := PerformRequestWithBody(app, "POST", "/api/v1/albums/as6sg6bxpogaaba7/links", `{"Expires": 0, "CanEdit": true}`)
 
@@ -56,6 +60,9 @@ func TestCreateAlbumLink(t *testing.T) {
 		app, router, _ := NewApiTest()
 
 		CreateAlbumLink(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Link{}, "share_uid = ? and share_slug = ?", "as6sg6bxpogaaba7", "stray-key").Error)
+		})
 
 		resp := PerformRequestWithBody(app, "POST", "/api/v1/albums/as6sg6bxpogaaba7/links", `{"Password": "foobar", "Slug": "Stray Key", "Expires": 3600}`)
 
@@ -76,11 +83,15 @@ func TestCreateAlbumLink(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUser(router)
-		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
 		var link entity.Link
 
 		CreateAlbumLink(router)
+		testentity.CleanupTestUsersClearLoginAt(t, 5)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Link{}, "share_uid = ? and share_slug = ?", "as6sg6bxpogaaba7", "").Error)
+		})
 
 		resp := AuthenticatedRequestWithBody(app, "POST", "/api/v1/albums/as6sg6bxpogaaba7/links", `{"Expires": 0, "CanEdit": true}`, sessId)
 
@@ -102,9 +113,13 @@ func TestCreateAlbumLink(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePasswd)
 		defer conf.SetAuthMode(config.AuthModePublic)
 		UpdateUser(router)
-		sessId := AuthenticateUser(app, router, "gandalf", "Gandalf123!")
+		sessId := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
 
 		CreateAlbumLink(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.User{}).Where("id = ?", 10000028).UpdateColumn("login_at", entity.UserFixtures.Get("gandalf").LoginAt).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Link{}, "share_uid = ? and share_slug = ?", "as6sg6bxpogaaba7", "").Error)
+		})
 
 		resp := AuthenticatedRequestWithBody(app, "POST", "/api/v1/albums/as6sg6bxpogaaba7/links", `{"Expires": 0, "CanEdit": true}`, sessId)
 
@@ -123,6 +138,10 @@ func TestCreateAlbumLink(t *testing.T) {
 		var link entity.Link
 
 		CreateAlbumLink(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("alice_app_password_full_access")).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Link{}, "share_uid = ? and share_slug = ?", "as6sg6bxpogaaba7", "").Error)
+		})
 
 		resp := AuthenticatedRequestWithBody(app, "POST", "/api/v1/albums/as6sg6bxpogaaba7/links", `{"Expires": 0, "CanEdit": true}`, "X3B6IU-hfeLG5-HpVxkT-ctCY3M")
 
@@ -147,6 +166,10 @@ func TestCreateAlbumLink(t *testing.T) {
 		var link entity.Link
 
 		CreateAlbumLink(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("alice_app_password_shares")).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Link{}, "share_uid = ? and share_slug = ?", "as6sg6bxpogaaba7", "").Error)
+		})
 
 		resp := AuthenticatedRequestWithBody(app, "POST", "/api/v1/albums/as6sg6bxpogaaba7/links", `{"Expires": 0, "CanEdit": true}`, "zlbkWC-vL4ORw-MvpDD7-mHrPW6")
 
@@ -169,6 +192,10 @@ func TestCreateAlbumLink(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		CreateAlbumLink(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("alice_app_password_webdav")).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Link{}, "share_uid = ? and share_slug = ?", "as6sg6bxpogaaba7", "").Error)
+		})
 
 		resp := AuthenticatedRequestWithBody(app, "POST", "/api/v1/albums/as6sg6bxpogaaba7/links", `{"Expires": 0, "CanEdit": true}`, "v2wS72-OkqEzm-MQ63Z2-TEhU0w")
 
@@ -185,6 +212,10 @@ func TestCreateAlbumLink(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		CreateAlbumLink(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("gandalf_app_password_full_access")).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Link{}, "share_uid = ? and share_slug = ?", "as6sg6bxpogaaba7", "").Error)
+		})
 
 		resp := AuthenticatedRequestWithBody(app, "POST", "/api/v1/albums/as6sg6bxpogaaba7/links", `{"Expires": 0, "CanEdit": true}`, "5hKyGD-FZUP9p-z8dYit-SYhkGI")
 
@@ -203,6 +234,10 @@ func TestCreateAlbumLink(t *testing.T) {
 		var link entity.Link
 
 		CreateAlbumLink(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("access_token_full_access")).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Link{}, "share_uid = ? and share_slug = ?", "as6sg6bxpogaaba7", "").Error)
+		})
 
 		resp := AuthenticatedRequestWithBody(app, "POST", "/api/v1/albums/as6sg6bxpogaaba7/links", `{"Expires": 0, "CanEdit": true}`, "8e154d323800393faf5177ce7392116feebbf674e6c2d39e")
 
@@ -245,6 +280,10 @@ func TestCreateAlbumLink(t *testing.T) {
 }
 
 func TestUpdateAlbumLink(t *testing.T) {
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Link{}, "share_uid = ? and share_slug = ?", "as6sg6bxpogaaba7", "stray-key").Error)
+	})
+
 	app, router, _ := NewApiTest()
 
 	CreateAlbumLink(router)
@@ -387,6 +426,9 @@ func TestGetAlbumLinks(t *testing.T) {
 		app, router, _ := NewApiTest()
 
 		CreateAlbumLink(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Link{}, "share_uid = ? and share_slug = ?", "as6sg6bxpogaaba7", "").Error)
+		})
 
 		r := PerformRequestWithBody(app, "POST", "/api/v1/albums/as6sg6bxpogaaba7/links", `{"Expires": 0, "CanEdit": true}`)
 

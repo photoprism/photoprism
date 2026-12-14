@@ -10,9 +10,11 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -83,6 +85,10 @@ func TestOAuthRequestLimits(t *testing.T) {
 		data := "grant_type=" + authn.GrantClientCredentials.String() + "&client_id=cs5cpu17n6gj2qo5&client_secret=xcCbOrw6I0vcoXzhnOmXhjpVSyFq0l0e&scope=metrics"
 		code, _ := postCounted(app, "/api/v1/oauth/token", header.ContentTypeForm, strings.NewReader(data))
 		assert.Equal(t, http.StatusOK, code)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("metrics")).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "client_uid = ? and ref_id <> ?", "cs5cpu17n6gj2qo5", "sessgh612345").Error)
+		})
 	})
 }
 
@@ -164,6 +170,11 @@ func TestOAuthToken_RefundsOnSuccess(t *testing.T) {
 	limiter.Auth = limiter.NewLimit(rate.Every(24*time.Hour), 60)
 
 	data := "grant_type=" + authn.GrantClientCredentials.String() + "&client_id=cs5cpu17n6gj2qo5&client_secret=xcCbOrw6I0vcoXzhnOmXhjpVSyFq0l0e&scope=metrics"
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("metrics")).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "client_uid = ? and ref_id <> ?", "cs5cpu17n6gj2qo5", "sessgh612345").Error)
+		require.NoError(t, entity.UnscopedDb().Create(entity.SessionFixtures.Pointer("client_metrics")).Error)
+	})
 
 	// More successful requests than the burst allows: without the refund the third fails.
 	for i := range 4 {

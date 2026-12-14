@@ -34,6 +34,7 @@ func TestSessionData_RedeemToken(t *testing.T) {
 	data.RedeemToken("1jxf3jfn2k")
 	assert.True(t, data.HasShare("def444"))
 	assert.True(t, data.HasShare("as6sg6bxpogaaba8"))
+	t.Cleanup(func() { require.NoError(t, Db().Save(LinkFixtures.Pointer("1jxf3jfn2k")).Error) })
 	t.Run("StoresSanitizedToken", func(t *testing.T) {
 		d := SessionData{}
 		assert.Equal(t, 1, d.RedeemToken("  1jxf3jfn2k  "))
@@ -131,12 +132,14 @@ func TestSessionData_SharedUIDs(t *testing.T) {
 func TestSessionData_RedeemedLinks(t *testing.T) {
 	t.Run("Redeemable", func(t *testing.T) {
 		link := newTestLink(t, 0)
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(link).Error) })
 		data := &SessionData{Tokens: []string{link.LinkToken}}
 
 		require.Len(t, data.RedeemedLinks(link.LinkToken), 1)
 	})
 	t.Run("ReachedViewLimitWithoutTheLink", func(t *testing.T) {
 		link := newTestLink(t, 1)
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(link).Error) })
 		link.Redeem()
 
 		data := &SessionData{Tokens: []string{link.LinkToken}}
@@ -145,6 +148,7 @@ func TestSessionData_RedeemedLinks(t *testing.T) {
 	})
 	t.Run("ReachedViewLimitWithTheLink", func(t *testing.T) {
 		link := newTestLink(t, 1)
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(link).Error) })
 		link.Redeem()
 
 		data := &SessionData{Tokens: []string{link.LinkToken}, Links: UIDs{link.LinkUID}}
@@ -153,6 +157,7 @@ func TestSessionData_RedeemedLinks(t *testing.T) {
 	})
 	t.Run("Expired", func(t *testing.T) {
 		link := newTestLink(t, 0)
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(link).Error) })
 		expireTestLink(t, link)
 
 		data := &SessionData{Tokens: []string{link.LinkToken}, Links: UIDs{link.LinkUID}}

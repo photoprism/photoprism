@@ -1168,6 +1168,7 @@ func TestImportWorker_Insta360ArchivedCapture(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	cleanupNewRecords(t)
 
 	folder := "insta360archived"
 	cfg := newInsta360StackConfig(t, folder, false)

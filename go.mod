@@ -115,6 +115,7 @@ require (
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/golang/geo v0.0.0-20261211231113-b8a198b3c317
+	github.com/google/go-cmp v0.7.0
 	github.com/google/open-location-code/go v0.0.0-20261207110827-448c1cb287d2
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/websocket v1.5.3

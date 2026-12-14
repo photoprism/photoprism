@@ -19,6 +19,8 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/meta"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/log/status"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -78,6 +80,19 @@ func TestImportWorker_OriginalFileNames(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	testentity.CleanupTestRemoveCountries(t, "za")
+	testentity.CleanupTestRemoveFolders(t, entity.RootOriginals, "2017/02")
+	// The cell doesn't have a name, so can't use the shared functions.
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Cell{}, "id = ?", "s2:1ef744cd1234").Error)
+	})
+	testentity.CleanupTestRemovePlaces(t, "Zinkwazi Beach, KwaZulu-Natal, South Africa")
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
+	testentity.CleanupTestRemoveNewAlbumRecords(t)
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewLabelRecords(t)
+	testentity.CleanupTestRemoveNewLensRecords(t)
+	testentity.CleanupTestRemoveNewPhotoRecords(t)
 
 	// Use the package-level config set in TestMain to avoid diverging
 	// settings/paths from the code under test.

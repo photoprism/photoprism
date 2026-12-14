@@ -8,6 +8,7 @@ import (
 	"github.com/tidwall/gjson"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
 )
@@ -17,6 +18,7 @@ func TestUpdateLens(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		UpdateLens(router)
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.LensFixtures.Pointer("4-37")).Error) })
 		r := PerformRequestWithBody(app, "PUT", "/api/v1/lenses/1000002", `{"Make": "Tamron", "Model": "Tamron SP AF 24-135mm F3.5-5.6 AD AL (190D)"}`)
 		val := gjson.Get(r.Body.String(), "Name")
 		assert.Equal(t, "Tamron SP AF 24-135mm F3.5-5.6 AD AL (190D)", val.String())

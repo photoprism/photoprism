@@ -36,6 +36,13 @@ func TestAddPhotoToAlbums(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		t.Cleanup(func() {
+			FlushAlbumCache()
+			require.NoError(t, UnscopedDb().Where("album_uid = ? AND photo_uid = ?", "as6sg6bitoga0004", "ps6sg6bexxvl0yh0").Delete(&PhotoAlbum{}).Error)
+			require.NoError(t, UnscopedDb().Model(AlbumFixtures.Pointer("import")).UpdateColumn("updated_at", AlbumFixtures.Get("import").UpdatedAt).Error)
+			require.NoError(t, UnscopedDb().Model(PhotoFixtures.Pointer("Photo19")).UpdateColumn("updated_at", PhotoFixtures.Get("Photo19").UpdatedAt).Error)
+		})
+
 		a := Album{AlbumUID: "as6sg6bitoga0004"}
 
 		if found := a.Find(); found == nil {
@@ -87,6 +94,13 @@ func TestAddPhotoToAlbums(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		t.Cleanup(func() {
+			FlushAlbumCache()
+			require.NoError(t, UnscopedDb().Where("album_uid = ? AND photo_uid = ?", "as6sg6bitoga0004", "ps6sg6bexxvl0yh0").Delete(&PhotoAlbum{}).Error)
+			require.NoError(t, UnscopedDb().Model(AlbumFixtures.Pointer("import")).UpdateColumn("updated_at", AlbumFixtures.Get("import").UpdatedAt).Error)
+			require.NoError(t, UnscopedDb().Model(PhotoFixtures.Pointer("Photo19")).UpdateColumn("updated_at", PhotoFixtures.Get("Photo19").UpdatedAt).Error)
+		})
+
 		a := Album{AlbumUID: "as6sg6bitoga0004"}
 
 		if found := a.Find(); found == nil {
@@ -130,6 +144,13 @@ func TestAddPhotoToUserAlbums(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		t.Cleanup(func() {
+			FlushAlbumCache()
+			require.NoError(t, UnscopedDb().Where("album_uid = ? AND photo_uid = ?", "as6sg6bitoga0004", "ps6sg6bexxvl0yh0").Delete(&PhotoAlbum{}).Error)
+			require.NoError(t, UnscopedDb().Model(AlbumFixtures.Pointer("import")).UpdateColumn("updated_at", AlbumFixtures.Get("import").UpdatedAt).Error)
+			require.NoError(t, UnscopedDb().Model(PhotoFixtures.Pointer("Photo19")).UpdateColumn("updated_at", PhotoFixtures.Get("Photo19").UpdatedAt).Error)
+		})
+
 		a := Album{AlbumUID: "as6sg6bitoga0004"}
 
 		if found := a.Find(); found == nil {
@@ -167,6 +188,15 @@ func TestAddPhotoToUserAlbums(t *testing.T) {
 
 		assert.NoError(t, AddPhotoToUserAlbums("ps6sg6bexxvl0yh0", []string{"yyy"}, sortby.Oldest, "uqxetse3cy5eo9z2"))
 
+		t.Cleanup(func() {
+			FlushAlbumCache()
+			require.NoError(t, UnscopedDb().Model(PhotoFixtures.Pointer("Photo19")).UpdateColumn("updated_at", PhotoFixtures.Get("Photo19").UpdatedAt).Error)
+			album := FindAlbumByAttr([]string{"yyy"}, []string{}, AlbumManual)
+			require.NotNil(t, album)
+			require.NoError(t, UnscopedDb().Where("album_uid = ? AND photo_uid = ?", album.AlbumUID, "ps6sg6bexxvl0yh0").Delete(&PhotoAlbum{}).Error)
+			require.NoError(t, album.DeletePermanently())
+		})
+
 		assert.NotNil(t, FindAlbumByAttr([]string{"yyy"}, []string{}, AlbumManual))
 	})
 }
@@ -195,7 +225,11 @@ func TestAlbumSearch(t *testing.T) {
 
 // TestAddPhotoToUserAlbumsConcurrentCreate exercises the related album behavior.
 func TestAddPhotoToUserAlbumsConcurrentCreate(t *testing.T) {
-	_ = Db().Where("album_title = ?", "ConcurrencyTestAlbum").Unscoped().Delete(&Album{})
+	_ = UnscopedDb().Where("album_title = ?", "ConcurrencyTestAlbum").Delete(&Album{})
+	t.Cleanup(func() {
+		require.NoError(t, UnscopedDb().Where("album_uid = (select album_uid from albums where album_title = ?)", "ConcurrencyTestAlbum").Delete(&PhotoAlbum{}).Error)
+		require.NoError(t, UnscopedDb().Where("album_title = ?", "ConcurrencyTestAlbum").Delete(&Album{}).Error)
+	})
 
 	photos := []string{
 		PhotoFixtures.Get("Photo01").PhotoUID,
@@ -1182,6 +1216,10 @@ func TestAlbum_SaveForm(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		t.Cleanup(func() {
+			require.NoError(t, album.DeletePermanently())
+		})
+
 		assert.IsType(t, &form.Album{}, frm)
 		assert.Equal(t, "New name", album.AlbumTitle)
 		assert.Equal(t, "new description", album.AlbumDescription)
@@ -1285,6 +1323,9 @@ func TestAlbum_UpdateFolder(t *testing.T) {
 		if err := a.UpdateFolder("2222/07", "month:07", "July 2222"); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, a.DeletePermanently())
+		})
 
 		assert.Equal(t, "2222/07", a.AlbumPath)
 		assert.Equal(t, "month:07", a.AlbumFilter)
@@ -1298,6 +1339,9 @@ func TestAlbum_UpdateFolder(t *testing.T) {
 		if err := a.UpdateFolder(`2222\07`, "month:07", "July 2222"); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, a.DeletePermanently())
+		})
 
 		assert.Equal(t, "2222/07", a.AlbumPath)
 		assert.Equal(t, "2222-07", a.AlbumSlug)
@@ -1309,6 +1353,9 @@ func TestAlbum_UpdateFolder(t *testing.T) {
 		if err := a.UpdateFolder("2222/07", "month:07", "July 2222"); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, a.DeletePermanently())
+		})
 
 		assert.Equal(t, "2222/07", a.AlbumPath)
 		assert.Equal(t, "month:07", a.AlbumFilter)
@@ -1346,6 +1393,9 @@ func TestAlbum_UpdateFolder(t *testing.T) {
 				if err := a.UpdateFolder(path, filter, tc.childTitle); err != nil {
 					t.Fatal(err)
 				}
+				t.Cleanup(func() {
+					require.NoError(t, a.DeletePermanently())
+				})
 
 				assert.Equal(t, tc.childTitle, a.AlbumTitle)
 				assert.Equal(t, path, a.AlbumPath)
@@ -1366,6 +1416,9 @@ func TestAlbum_UpdateFolder(t *testing.T) {
 		if err := a.UpdateFolder("ins/🍷", `path:"ins/🍷" public:true`, "🍷"); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, a.DeletePermanently())
+		})
 
 		assert.Equal(t, "My Wine Folder", a.AlbumTitle)
 	})
@@ -1404,6 +1457,10 @@ func TestAlbum_Save(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			FlushAlbumCache()
+			require.NoError(t, UnscopedDb().Model(AlbumFixtures.Pointer("christmas2030")).UpdateColumn("updated_at", AlbumFixtures.Get("christmas2030").UpdatedAt).Error)
+		})
 		afterDate := album.UpdatedAt
 
 		assert.True(t, afterDate.After(initialDate))
@@ -1417,6 +1474,10 @@ func TestAlbum_Save(t *testing.T) {
 		if err := album.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			FlushAlbumCache()
+			require.NoError(t, UnscopedDb().Model(AlbumFixtures.Pointer("christmas2030")).UpdateColumn("updated_at", AlbumFixtures.Get("christmas2030").UpdatedAt).Error)
+		})
 
 		select {
 		case msg := <-sub.Receiver:
@@ -1441,6 +1502,9 @@ func TestAlbum_Create(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, album.DeletePermanently())
+		})
 	})
 	t.Run("Moment", func(t *testing.T) {
 		album := Album{
@@ -1452,6 +1516,9 @@ func TestAlbum_Create(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, album.DeletePermanently())
+		})
 	})
 	t.Run("Month", func(t *testing.T) {
 		album := Album{
@@ -1463,6 +1530,9 @@ func TestAlbum_Create(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, album.DeletePermanently())
+		})
 	})
 	t.Run("Folder", func(t *testing.T) {
 		album := Album{
@@ -1474,6 +1544,9 @@ func TestAlbum_Create(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, album.DeletePermanently())
+		})
 	})
 }
 
@@ -1538,6 +1611,9 @@ func TestAlbum_DeleteRestore(t *testing.T) {
 		if err := album.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, album.DeletePermanently())
+		})
 
 		assert.Empty(t, album.DeletedAt)
 		assert.False(t, album.Deleted())
@@ -1561,6 +1637,9 @@ func TestAlbum_DeleteRestore(t *testing.T) {
 		if err := album.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, album.DeletePermanently())
+		})
 
 		assert.Empty(t, album.DeletedAt)
 
@@ -1596,6 +1675,9 @@ func TestAlbum_DeleteRestore(t *testing.T) {
 		if err := album.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, album.DeletePermanently())
+		})
 
 		assert.Empty(t, album.DeletedAt)
 		assert.False(t, album.Deleted())
@@ -1655,6 +1737,13 @@ func TestAlbum_AddPhotos(t *testing.T) {
 		photos := Photos{&photo1, &photo2, &photo3}
 
 		added := album.AddPhotos(photos)
+		t.Cleanup(func() {
+			FlushAlbumCache()
+			require.NoError(t, UnscopedDb().Where("album_uid = ? AND photo_uid in (?)", "as6sg6bxpogaaba7", []string{"ps6sg6be2lvl0yh7", "ps6sg6be2lvl0yh8"}).Delete(&PhotoAlbum{}).Error)
+			require.NoError(t, UnscopedDb().Model(AlbumFixtures.Pointer("christmas2030")).UpdateColumn("updated_at", AlbumFixtures.Get("christmas2030").UpdatedAt).Error)
+			require.NoError(t, UnscopedDb().Model(PhotoFixtures.Pointer("19800101_000002_D640C559")).UpdateColumn("updated_at", PhotoFixtures.Get("19800101_000002_D640C559").UpdatedAt).Error)
+			require.NoError(t, UnscopedDb().Model(PhotoFixtures.Pointer("Photo01")).UpdateColumn("updated_at", PhotoFixtures.Get("Photo01").UpdatedAt).Error)
+		})
 
 		var entries PhotoAlbums
 
@@ -1719,6 +1808,16 @@ func TestAlbum_RemovePhotos(t *testing.T) {
 			AlbumTitle: "Test Title",
 		}
 		removed := album.RemovePhotos([]string{"ps6sg6be2lvl0yh7", "ps6sg6be2lvl0yh8", "xxx"})
+		t.Cleanup(func() {
+			FlushAlbumCache()
+			require.NoError(t, UnscopedDb().Delete(&PhotoAlbum{}, "album_uid = ? AND photo_uid in (?)", "as6sg6bxpogaaba7",
+				[]string{
+					"ps6sg6be2lvl0yh7", "ps6sg6be2lvl0yh8",
+				}).Error)
+			require.NoError(t, UnscopedDb().Model(AlbumFixtures.Pointer("christmas2030")).UpdateColumn("updated_at", AlbumFixtures.Get("christmas2030").UpdatedAt).Error)
+			require.NoError(t, UnscopedDb().Model(PhotoFixtures.Pointer("19800101_000002_D640C559")).UpdateColumn("updated_at", PhotoFixtures.Get("19800101_000002_D640C559").UpdatedAt).Error)
+			require.NoError(t, UnscopedDb().Model(PhotoFixtures.Pointer("Photo01")).UpdateColumn("updated_at", PhotoFixtures.Get("Photo01").UpdatedAt).Error)
+		})
 
 		var entries PhotoAlbums
 

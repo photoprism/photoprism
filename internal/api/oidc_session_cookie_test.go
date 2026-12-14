@@ -318,11 +318,13 @@ func TestOIDCSessionCookieAdmission(t *testing.T) {
 	t.Run("AppPasswordGetsNoCookie", func(t *testing.T) {
 		sess, err := entity.AddClientSession("cookie-app-pw", conf.SessionMaxAge(), "photos:read", authn.GrantPassword, user)
 		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, sess.Delete()) })
 		assert.Nil(t, setCookie(sess))
 	})
 	t.Run("ClientCredentialsGetNoCookie", func(t *testing.T) {
 		sess, err := entity.AddClientSession("cookie-client", conf.SessionMaxAge(), "cluster", authn.GrantClientCredentials, nil)
 		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, sess.Delete()) })
 		assert.Nil(t, setCookie(sess))
 	})
 	t.Run("CookieSignedForAnAppPasswordIsRejected", func(t *testing.T) {
@@ -330,6 +332,7 @@ func TestOIDCSessionCookieAdmission(t *testing.T) {
 		// must reject it rather than trust the signature alone.
 		sess, err := entity.AddClientSession("cookie-legacy-app", conf.SessionMaxAge(), "*", authn.GrantPassword, user)
 		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, sess.Delete()) })
 
 		value := signOIDCSession(sess.ID, time.Now().Add(OIDCSessionCookieTTL))
 
@@ -350,6 +353,7 @@ func TestOIDCSessionCookieAdmission(t *testing.T) {
 		sess.SetMethod(authn.MethodDefault)
 		sess.SetUser(user)
 		require.NoError(t, sess.Create())
+		t.Cleanup(func() { require.NoError(t, sess.Delete()) })
 
 		ck := setCookie(sess)
 		require.NotNil(t, ck, "an interactive session must receive a cookie")
@@ -414,6 +418,7 @@ func TestOIDCSessionCookieEndSession(t *testing.T) {
 		// returns what the admission-gated reader refuses.
 		sess, err := entity.AddClientSession("end-session-app-pw", conf.SessionMaxAge(), "*", authn.GrantPassword, user)
 		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, sess.Delete()) })
 
 		value := signOIDCSession(sess.ID, time.Now().Add(OIDCSessionCookieTTL))
 

@@ -37,6 +37,10 @@ func newTestLinkWithToken(t *testing.T, token string, maxViews uint) *Link {
 	if err := link.Save(); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		require.NoError(t, UnscopedDb().Where("share_uid = ?", link.ShareUID).Delete(&UserShare{}).Error)
+		require.NoError(t, UnscopedDb().Delete(&link).Error)
+	})
 
 	return &link
 }
@@ -78,6 +82,8 @@ func redeemInNewSession(t *testing.T, token, username, password string) (*Sessio
 	c, _ := gin.CreateTestContext(httptest.NewRecorder())
 	c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/session", form.AsReader(frm))
 	c.Request.RemoteAddr = "1.2.3.4"
+
+	t.Cleanup(func() { require.NoError(t, UnscopedDb().Delete(m).Error) })
 
 	return m, m.LogIn(frm, c)
 }
@@ -186,6 +192,10 @@ func TestLinkRedemption(t *testing.T) {
 		link := newTestLink(t, 1)
 
 		alice, err := redeemInNewSession(t, link.LinkToken, "alice", "Alice123!")
+		t.Cleanup(func() {
+			u := UserFixtures.Get("alice")
+			require.NoError(t, Db().Model(&User{}).Where("id = ?", u.ID).UpdateColumns(Values{"login_at": u.LoginAt}).Error)
+		})
 
 		require.NoError(t, err)
 		assert.Equal(t, http.StatusOK, alice.Status)
@@ -194,6 +204,10 @@ func TestLinkRedemption(t *testing.T) {
 
 		// Control: the second account's own credentials are accepted without the exhausted token.
 		control, err := redeemInNewSession(t, "", "bob", "Bobbob123!")
+		t.Cleanup(func() {
+			u := UserFixtures.Get("bob")
+			require.NoError(t, Db().Model(&User{}).Where("id = ?", u.ID).UpdateColumns(Values{"login_at": u.LoginAt}).Error)
+		})
 
 		require.NoError(t, err)
 		assert.Equal(t, http.StatusOK, control.Status)
@@ -210,6 +224,10 @@ func TestLinkRedemption(t *testing.T) {
 		link := newTestLink(t, 1)
 
 		sess, err := redeemInNewSession(t, link.LinkToken, "alice", "Alice123!")
+		t.Cleanup(func() {
+			u := UserFixtures.Get("alice")
+			require.NoError(t, Db().Model(&User{}).Where("id = ?", u.ID).UpdateColumns(Values{"login_at": u.LoginAt}).Error)
+		})
 		require.NoError(t, err)
 		require.True(t, sess.HasShare(link.ShareUID))
 
@@ -222,6 +240,10 @@ func TestLinkRedemption(t *testing.T) {
 		link := newTestLink(t, 0)
 
 		sess, err := redeemInNewSession(t, link.LinkToken, "alice", "Alice123!")
+		t.Cleanup(func() {
+			u := UserFixtures.Get("alice")
+			require.NoError(t, Db().Model(&User{}).Where("id = ?", u.ID).UpdateColumns(Values{"login_at": u.LoginAt}).Error)
+		})
 		require.NoError(t, err)
 		require.True(t, sess.HasShare(link.ShareUID))
 
@@ -257,6 +279,10 @@ func TestLinkRedemption(t *testing.T) {
 		}
 
 		first, err := redeemInNewSession(t, link.LinkToken, "alice", "Alice123!")
+		t.Cleanup(func() {
+			u := UserFixtures.Get("alice")
+			require.NoError(t, Db().Model(&User{}).Where("id = ?", u.ID).UpdateColumns(Values{"login_at": u.LoginAt}).Error)
+		})
 		require.NoError(t, err)
 		require.True(t, first.HasShare(link.ShareUID))
 		require.Equal(t, uint(1), linkViews(t, link))
@@ -324,11 +350,19 @@ func TestLinkRedemption(t *testing.T) {
 		}
 
 		sess, err := redeemInNewSession(t, issued.LinkToken, "alice", "Alice123!")
+		t.Cleanup(func() {
+			u := UserFixtures.Get("alice")
+			require.NoError(t, Db().Model(&User{}).Where("id = ?", u.ID).UpdateColumns(Values{"login_at": u.LoginAt}).Error)
+		})
 		require.NoError(t, err)
 		require.True(t, sess.HasShare(issued.ShareUID))
 
 		// A stranger spends the second link's only view.
 		_, err = redeemInNewSession(t, exhausted.LinkToken, "bob", "Bobbob123!")
+		t.Cleanup(func() {
+			u := UserFixtures.Get("bob")
+			require.NoError(t, Db().Model(&User{}).Where("id = ?", u.ID).UpdateColumns(Values{"login_at": u.LoginAt}).Error)
+		})
 		require.NoError(t, err)
 		require.Equal(t, uint(1), linkViews(t, exhausted))
 
@@ -355,6 +389,10 @@ func TestLinkRedemption(t *testing.T) {
 		link := newTestLink(t, 1)
 
 		sess, err := redeemInNewSession(t, link.LinkToken, "alice", "Alice123!")
+		t.Cleanup(func() {
+			u := UserFixtures.Get("alice")
+			require.NoError(t, Db().Model(&User{}).Where("id = ?", u.ID).UpdateColumns(Values{"login_at": u.LoginAt}).Error)
+		})
 		require.NoError(t, err)
 		require.True(t, sess.HasShare(link.ShareUID))
 
@@ -389,6 +427,10 @@ func TestLinkRedemption(t *testing.T) {
 		}
 
 		sess, err := redeemInNewSession(t, link.LinkToken, "alice", "Alice123!")
+		t.Cleanup(func() {
+			u := UserFixtures.Get("alice")
+			require.NoError(t, Db().Model(&User{}).Where("id = ?", u.ID).UpdateColumns(Values{"login_at": u.LoginAt}).Error)
+		})
 		require.NoError(t, err)
 		require.True(t, sess.HasShare(link.ShareUID))
 		require.Equal(t, uint(1), linkViews(t, link))
@@ -433,6 +475,10 @@ func TestLinkRedemption(t *testing.T) {
 		}
 
 		sess, err := redeemInNewSession(t, link.LinkToken, "alice", "Alice123!")
+		t.Cleanup(func() {
+			u := UserFixtures.Get("alice")
+			require.NoError(t, Db().Model(&User{}).Where("id = ?", u.ID).UpdateColumns(Values{"login_at": u.LoginAt}).Error)
+		})
 		require.NoError(t, err)
 		require.True(t, sess.HasShare(link.ShareUID))
 
@@ -473,6 +519,10 @@ func TestLinkRedemption(t *testing.T) {
 		}
 
 		sess, err := redeemInNewSession(t, issued.LinkToken, "alice", "Alice123!")
+		t.Cleanup(func() {
+			u := UserFixtures.Get("alice")
+			require.NoError(t, Db().Model(&User{}).Where("id = ?", u.ID).UpdateColumns(Values{"login_at": u.LoginAt}).Error)
+		})
 		require.NoError(t, err)
 		require.True(t, sess.HasShare(issued.ShareUID))
 
@@ -499,6 +549,10 @@ func TestLinkRedemption(t *testing.T) {
 		link := newTestLink(t, 2)
 
 		sess, err := redeemInNewSession(t, link.LinkToken, "alice", "Alice123!")
+		t.Cleanup(func() {
+			u := UserFixtures.Get("alice")
+			require.NoError(t, Db().Model(&User{}).Where("id = ?", u.ID).UpdateColumns(Values{"login_at": u.LoginAt}).Error)
+		})
 		require.NoError(t, err)
 		require.True(t, sess.HasShare(link.ShareUID))
 		require.Equal(t, uint(1), linkViews(t, link))
@@ -533,6 +587,10 @@ func TestLinkRedemption(t *testing.T) {
 		lapsing := newTestLinkWithToken(t, "", 2)
 
 		sess, err := redeemInNewSession(t, held.LinkToken, "alice", "Alice123!")
+		t.Cleanup(func() {
+			u := UserFixtures.Get("alice")
+			require.NoError(t, Db().Model(&User{}).Where("id = ?", u.ID).UpdateColumns(Values{"login_at": u.LoginAt}).Error)
+		})
 		require.NoError(t, err)
 		require.True(t, sess.HasShare(held.ShareUID))
 
@@ -574,6 +632,10 @@ func TestLinkRedemption(t *testing.T) {
 		}
 
 		sess, err := redeemInNewSession(t, first.LinkToken, "alice", "Alice123!")
+		t.Cleanup(func() {
+			u := UserFixtures.Get("alice")
+			require.NoError(t, Db().Model(&User{}).Where("id = ?", u.ID).UpdateColumns(Values{"login_at": u.LoginAt}).Error)
+		})
 		require.NoError(t, err)
 		require.True(t, sess.HasShare(first.ShareUID))
 		require.Equal(t, uint(1), linkViews(t, first))
@@ -676,6 +738,10 @@ func TestLinkRedemption(t *testing.T) {
 		}
 
 		sess, err := redeemInNewSession(t, link.LinkToken, "alice", "Alice123!")
+		t.Cleanup(func() {
+			u := UserFixtures.Get("alice")
+			require.NoError(t, Db().Model(&User{}).Where("id = ?", u.ID).UpdateColumns(Values{"login_at": u.LoginAt}).Error)
+		})
 		require.NoError(t, err)
 		require.True(t, sess.HasShare(link.ShareUID))
 

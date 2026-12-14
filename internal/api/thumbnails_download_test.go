@@ -182,6 +182,7 @@ func TestGetThumb_Download(t *testing.T) {
 		require.NoError(t, f.Create())
 		t.Cleanup(func() {
 			get.ThumbCache().Flush()
+			_ = os.RemoveAll(filepath.Dir(fileName))
 		})
 		return f
 	}

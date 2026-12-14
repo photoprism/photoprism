@@ -12,6 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
 func TestGetMomentsTime(t *testing.T) {
@@ -47,6 +48,9 @@ func TestGetMomentsTime(t *testing.T) {
 // TestGetMomentsTime_Access checks that the counts reach only sessions that may see the library,
 // and that a restricted scope must include read access to the calendar.
 func TestGetMomentsTime_Access(t *testing.T) {
+	testentity.CleanupTestSaveSessions(t, "visitor")
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
+
 	app, router, conf := NewApiTest()
 	conf.SetAuthMode(config.AuthModePasswd)
 	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
@@ -61,7 +65,7 @@ func TestGetMomentsTime_Access(t *testing.T) {
 	}
 
 	t.Run("Admin", func(t *testing.T) {
-		r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/moments/time", AuthenticateAdmin(app, router))
+		r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/moments/time", AuthenticateAdmin(t, app, router))
 		assert.Equal(t, http.StatusOK, r.Code)
 		assert.True(t, gjson.Get(r.Body.String(), "#").Exists())
 	})

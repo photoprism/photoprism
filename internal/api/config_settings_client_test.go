@@ -15,6 +15,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -82,7 +83,7 @@ func TestSaveSettings_Credentials(t *testing.T) {
 		owner := newUpdateTestUser(t, acl.RoleAdmin, true)
 		require.NoError(t, owner.SetPassword("Update123!"))
 		require.NoError(t, entity.Db().Model(owner).UpdateColumn("auth_method", "").Error)
-		token := AuthenticateUser(ownerApp, ownerRouter, owner.UserName, "Update123!")
+		token := AuthenticateUser(t, ownerApp, ownerRouter, owner.UserName, "Update123!")
 		require.NotEmpty(t, token)
 
 		r := AuthenticatedRequest(ownerApp, http.MethodGet, "/api/v1/settings", token)
@@ -131,6 +132,7 @@ func TestSaveSettings_Credentials(t *testing.T) {
 		require.True(t, sess.IsVisitor())
 		require.NoError(t, sess.Save())
 		t.Cleanup(func() { _ = sess.Delete() })
+		testentity.CleanupTestSaveLinks(t, "1jxf3jfn2k")
 
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/settings", body, sess.AuthToken())
 		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
@@ -175,7 +177,7 @@ func TestSaveSettings_Credentials(t *testing.T) {
 		owner := newUpdateTestUser(t, acl.RoleAdmin, true)
 		require.NoError(t, owner.SetPassword("Update123!"))
 		require.NoError(t, entity.Db().Model(owner).UpdateColumn("auth_method", "").Error)
-		token := AuthenticateUser(app, router, owner.UserName, "Update123!")
+		token := AuthenticateUser(t, app, router, owner.UserName, "Update123!")
 		require.NotEmpty(t, token)
 
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/settings", body, token)

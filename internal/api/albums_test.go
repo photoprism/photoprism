@@ -10,6 +10,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -41,7 +42,8 @@ func TestGetAlbum(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetAlbum(router)
-		sessId := AuthenticateUser(app, router, "gandalf", "Gandalf123!")
+		sessId := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
+		testentity.CleanupTestSaveUsers(t, "gandalf")
 		// An album outside the guest's shared scope is reported as not found.
 		r := AuthenticatedRequest(app, "GET", "/api/v1/albums/as6sg6bxpogaaba8", sessId)
 		assert.Equal(t, http.StatusNotFound, r.Code)
@@ -59,6 +61,7 @@ func TestCreateAlbum(t *testing.T) {
 		assert.Equal(t, "true", val2.String())
 		uid := gjson.Get(r.Body.String(), "UID").String()
 		assert.NotEmpty(t, uid)
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_uid = ?", uid).Error) })
 		assert.Equal(t, "/api/v1/albums/"+uid, r.Header().Get("Location"))
 		assert.Equal(t, http.StatusCreated, r.Code)
 	})
@@ -83,6 +86,7 @@ func TestUpdateAlbum(t *testing.T) {
 	assert.Equal(t, http.StatusCreated, r.Code)
 	uid := gjson.Get(r.Body.String(), "UID").String()
 	assert.NotEmpty(t, uid)
+	t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_uid = ?", uid).Error) })
 	assert.Equal(t, "/api/v1/albums/"+uid, r.Header().Get("Location"))
 
 	t.Run("Successful", func(t *testing.T) {
@@ -176,6 +180,9 @@ func TestDeleteAlbum(t *testing.T) {
 	assert.Equal(t, http.StatusCreated, createResp.Code)
 	albumUid := gjson.Get(createResp.Body.String(), "UID").String()
 	assert.NotEmpty(t, albumUid)
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_uid = ?", albumUid).Error)
+	})
 	assert.Equal(t, "/api/v1/albums/"+albumUid, createResp.Header().Get("Location"))
 
 	t.Run("ExistingAlbum", func(t *testing.T) {
@@ -183,6 +190,9 @@ func TestDeleteAlbum(t *testing.T) {
 		DeleteAlbum(router)
 		r := PerformRequest(app, "DELETE", "/api/v1/albums/"+albumUid)
 		assert.Equal(t, http.StatusOK, r.Code)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_uid = ?", albumUid).Error)
+		})
 		val := gjson.Get(r.Body.String(), "Slug")
 		assert.Equal(t, "delete", val.String())
 		SearchAlbums(router)
@@ -202,6 +212,7 @@ func TestDeleteAlbum(t *testing.T) {
 		DeleteAlbum(router)
 		r := PerformRequest(app, "DELETE", "/api/v1/albums/as6sg6bipotaaj10")
 		assert.Equal(t, http.StatusOK, r.Code)
+		testentity.CleanupTestSaveAlbums(t, "mexico")
 		val := gjson.Get(r.Body.String(), "Slug")
 		assert.Equal(t, "mexico", val.String())
 		SearchAlbums(router)
@@ -226,6 +237,9 @@ func TestDeleteAlbum(t *testing.T) {
 		newUID := gjson.Get(recreateResp.Body.String(), "UID").String()
 		newSlug := gjson.Get(recreateResp.Body.String(), "Slug").String()
 		assert.NotEmpty(t, newUID)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_uid = ?", newUID).Error)
+		})
 		assert.Equal(t, "/api/v1/albums/"+newUID, recreateResp.Header().Get("Location"))
 
 		assert.NotEmpty(t, uid)
@@ -249,6 +263,9 @@ func TestLikeAlbum(t *testing.T) {
 
 		LikeAlbum(router)
 		r := PerformRequest(app, "POST", "/api/v1/albums/as6sg6bxpogaaba7/like")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(entity.Album{}).Where("album_uid = 'as6sg6bxpogaaba7'").UpdateColumn("album_favorite", false).Error)
+		})
 		assert.Equal(t, http.StatusOK, r.Code)
 		GetAlbum(router)
 		r2 := PerformRequest(app, "GET", "/api/v1/albums/as6sg6bxpogaaba7")
@@ -272,6 +289,9 @@ func TestDislikeAlbum(t *testing.T) {
 		DislikeAlbum(router)
 
 		r := PerformRequest(app, "DELETE", "/api/v1/albums/as6sg6bxpogaaba8/like")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(entity.Album{}).Where("album_uid = 'as6sg6bxpogaaba8'").UpdateColumn("album_favorite", true).Error)
+		})
 		assert.Equal(t, http.StatusOK, r.Code)
 		GetAlbum(router)
 		r2 := PerformRequest(app, "GET", "/api/v1/albums/as6sg6bxpogaaba8")
@@ -287,12 +307,19 @@ func TestAddPhotosToAlbum(t *testing.T) {
 	assert.Equal(t, http.StatusCreated, r.Code)
 	uid := gjson.Get(r.Body.String(), "UID").String()
 	assert.NotEmpty(t, uid)
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_uid = ?", uid).Error)
+	})
+	testentity.CleanupTestResetPhotoCounts(t)
 	assert.Equal(t, "/api/v1/albums/"+uid, r.Header().Get("Location"))
 
 	t.Run("AddMultiplePhotos", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		AddPhotosToAlbum(router)
 		r := PerformRequestWithBody(app, "POST", "/api/v1/albums/"+uid+"/photos", `{"photos": ["ps6sg6be2lvl0y12", "ps6sg6be2lvl0y11"]}`)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "album_uid = ?", uid).Error)
+		})
 		val := gjson.Get(r.Body.String(), "message")
 		assert.Equal(t, i18n.Msg(i18n.MsgChangesSaved), val.String())
 		assert.Equal(t, http.StatusOK, r.Code)
@@ -301,6 +328,9 @@ func TestAddPhotosToAlbum(t *testing.T) {
 		app, router, _ := NewApiTest()
 		AddPhotosToAlbum(router)
 		r := PerformRequestWithBody(app, "POST", "/api/v1/albums/"+uid+"/photos", `{"photos": ["ps6sg6be2lvl0y12"]}`)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "album_uid = ?", uid).Error)
+		})
 		val := gjson.Get(r.Body.String(), "message")
 		assert.Equal(t, i18n.Msg(i18n.MsgChangesSaved), val.String())
 		assert.Equal(t, http.StatusOK, r.Code)
@@ -317,6 +347,11 @@ func TestAddPhotosToAlbum(t *testing.T) {
 		app, router, _ := NewApiTest()
 		AddPhotosToAlbum(router)
 		r := PerformRequestWithBody(app, "POST", "/api/v1/albums/"+uid+"/photos", `{"photos": ["ps6sg6byk7wrbk44"]}`)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "album_uid = ?", uid).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", 1000052).Error)
+			require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("id = ?", 1000052).UpdateColumns(entity.Values{"photo_quality": 1, "edited_at": nil}).Error)
+		})
 		val := gjson.Get(r.Body.String(), "message")
 		assert.Equal(t, i18n.Msg(i18n.MsgChangesSaved), val.String())
 		assert.Equal(t, http.StatusOK, r.Code)
@@ -360,10 +395,16 @@ func TestRemovePhotosFromAlbum(t *testing.T) {
 	assert.Equal(t, http.StatusCreated, r.Code)
 	uid := gjson.Get(r.Body.String(), "UID").String()
 	assert.NotEmpty(t, uid)
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_uid = ?", uid).Error)
+	})
 	assert.Equal(t, "/api/v1/albums/"+uid, r.Header().Get("Location"))
 
 	r2 := PerformRequestWithBody(app, "POST", "/api/v1/albums/"+uid+"/photos", `{"photos": ["ps6sg6be2lvl0y12", "ps6sg6be2lvl0y11"]}`)
 	assert.Equal(t, http.StatusOK, r2.Code)
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "album_uid = ?", uid).Error)
+	})
 
 	t.Run("RemoveMultiplePhotos", func(t *testing.T) {
 		app, router, _ := NewApiTest()
@@ -409,6 +450,9 @@ func TestCloneAlbums(t *testing.T) {
 	r := PerformRequestWithBody(app, "POST", "/api/v1/albums", `{"Title": "Clone Source", "Description": "To be cloned", "Notes": "", "Favorite": true}`)
 	assert.Equal(t, http.StatusCreated, r.Code)
 	uid := gjson.Get(r.Body.String(), "UID").String()
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_uid = ?", uid).Error)
+	})
 
 	t.Run("CloneEmptyAlbum", func(t *testing.T) {
 		app, router, _ := NewApiTest()
@@ -417,6 +461,10 @@ func TestCloneAlbums(t *testing.T) {
 		val := gjson.Get(r.Body.String(), "message")
 		assert.Equal(t, "Album contents cloned", val.String())
 		assert.Equal(t, http.StatusOK, r.Code)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "album_uid = ?", gjson.Get(r.Body.String(), "added.0.AlbumUID").String()).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Album{}, "album_uid = ?", gjson.Get(r.Body.String(), "added.0.AlbumUID").String()).Error)
+		})
 	})
 	t.Run("CloneAlbum", func(t *testing.T) {
 		app, router, _ := NewApiTest()
@@ -433,6 +481,9 @@ func TestCloneAlbums(t *testing.T) {
 		val := gjson.Get(r.Body.String(), "message")
 		assert.Equal(t, "Album contents cloned", val.String())
 		assert.Equal(t, http.StatusOK, r.Code)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoAlbum{}, "album_uid = ?", gjson.Get(r.Body.String(), "added.0.AlbumUID").String()).Error)
+		})
 	})
 	t.Run("NotFound", func(t *testing.T) {
 		app, router, _ := NewApiTest()

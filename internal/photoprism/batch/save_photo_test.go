@@ -9,6 +9,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
 func TestSavePhoto(t *testing.T) {
@@ -22,6 +23,8 @@ func TestSavePhoto(t *testing.T) {
 	originalDay := photo.PhotoDay
 	originalChecked := photo.CheckedAt
 	originalEdited := photo.EditedAt
+
+	testentity.CleanupTestSavePhotos(t, "Photo01")
 
 	t.Run("InvalidRequest", func(t *testing.T) {
 		_, err := savePhoto(nil)

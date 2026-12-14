@@ -409,6 +409,11 @@ func TestFaces_migrateFaceFile(t *testing.T) {
 			FileType:    "jpg",
 		}
 		require.NoError(t, file.Create())
+		t.Cleanup(func() {
+			entity.UnscopedDb().Delete(&file)
+			entity.UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", photo.ID)
+			entity.UnscopedDb().Delete(&photo)
+		})
 
 		stale := &entity.Marker{
 			MarkerUID:      rnd.GenerateUID('m'),

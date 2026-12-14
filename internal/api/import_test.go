@@ -17,6 +17,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/i18n"
@@ -44,6 +45,9 @@ func TestCancelImport(t *testing.T) {
 }
 
 func TestStartImport(t *testing.T) {
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Where("id = ?", 1000003).UpdateColumn("thumb", "").Error)
+	})
 	t.Run("ReadOnlyMode", func(t *testing.T) {
 		app, router, config := NewApiTest()
 		config.Options().ReadOnly = true
@@ -135,7 +139,7 @@ func TestStartImport(t *testing.T) {
 		config.Options().ImportPath = config.OriginalsPath()
 		StartImport(router)
 		sub := event.Subscribe("notify.info")
-		defer event.Unsubscribe(sub)
+		t.Cleanup(func() { event.Unsubscribe(sub) })
 		r := PerformRequestWithBody(app, "POST", "/api/v1/import/", `{"move":false}`)
 
 		assert.Equal(t, http.StatusBadRequest, r.Code, r.Body.String())
@@ -150,6 +154,17 @@ func TestStartImport(t *testing.T) {
 }
 
 func TestStartImportAlbums(t *testing.T) {
+	testentity.CleanupTestRemoveNewAlbumRecords(t)
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewSubjectRecords(t)
+	testentity.CleanupTestResetPhotoThumbCounts(t)
+	testentity.CleanupTestSaveAlbums(t, "april-1990", "california-usa", "california-duplicate-1", "california-duplicate-2")
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	testentity.CleanupTestSaveFolders(t, "1990/04", "2007/12")
+	testentity.CleanupTestSaveMarkers(t, "1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2")
+	testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
+	testentity.CleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%04d/%02d", time.Now().Year(), time.Now().Month()))
+
 	app, router, conf := NewApiTest()
 	StartImport(router)
 	options := *conf.Options()
@@ -171,6 +186,7 @@ func TestStartImportAlbums(t *testing.T) {
 	missing := rnd.GenerateUID(entity.AlbumUID)
 
 	folder := "zz-import-" + rnd.Base36(8)
+	testentity.CleanupTestRemoveFolders(t, entity.RootImport, folder)
 	dir := filepath.Join(conf.ImportPath(), folder)
 	require.NoError(t, fs.MkdirAll(dir))
 	filename := filepath.Join(dir, "import.jpg")
@@ -185,6 +201,7 @@ func TestStartImportAlbums(t *testing.T) {
 		entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", file.PhotoID)
 		entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", file.PhotoID)
 		entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
+		os.RemoveAll(dir)
 	})
 
 	body := fmt.Sprintf(`{"albums":[%q, %q]}`, missing, album.AlbumUID)
@@ -206,6 +223,16 @@ func TestStartImportAlbumsSkipped(t *testing.T) {
 		t.Skip("skipping test in short mode.")
 	}
 
+	testentity.CleanupTestRemoveNewAlbumRecords(t)
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestResetPhotoThumbCounts(t)
+	testentity.CleanupTestSaveAlbums(t, "april-1990", "california-usa", "california-duplicate-1", "california-duplicate-2")
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	testentity.CleanupTestSaveFolders(t, "1990/04", "2007/12")
+	testentity.CleanupTestSaveMarkers(t, "1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2")
+	testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
+	testentity.CleanupTestRemoveFolders(t, entity.RootOriginals, fmt.Sprintf("%4d/%2d", time.Now().Year(), time.Now().Month()))
+
 	app, router, conf := NewApiTest()
 	StartImport(router)
 	options := *conf.Options()
@@ -223,6 +250,7 @@ func TestStartImportAlbumsSkipped(t *testing.T) {
 
 	// The picture is imported without changing albums.
 	folder := "zz-import-" + rnd.Base36(8)
+	testentity.CleanupTestRemoveFolders(t, entity.RootImport, folder)
 	dir := filepath.Join(conf.ImportPath(), folder)
 	require.NoError(t, fs.MkdirAll(dir))
 	filename := filepath.Join(dir, "import.jpg")
@@ -289,9 +317,25 @@ func TestStartImportUploadFolder(t *testing.T) {
 			entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", file.PhotoID)
 			entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", file.PhotoID)
 			entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
+			os.RemoveAll(dir)
 		})
 		return hash
 	}
+
+	testentity.CleanupTestResetPhotoThumbCounts(t)
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewLabelRecords(t)
+	testentity.CleanupTestRemoveNewPhotoRecords(t)
+	testentity.CleanupTestRemoveNewAlbumRecords(t)
+	testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
+	testentity.CleanupTestSaveAlbums(t, "april-1990", "california-usa", "california-duplicate-1", "california-duplicate-2")
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+	testentity.CleanupTestSaveFolders(t, "1990/04", "2007/12")
+	testentity.CleanupTestSaveMarkers(t, "1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2")
+	t.Cleanup(func() {
+		datePath := fmt.Sprintf("%4d/%2d", time.Now().Year(), time.Now().Month())
+		require.NoError(t, entity.UnscopedDb().Delete(entity.Folder{}, "path = ? or path like ?", datePath, "upload/%").Error)
+	})
 
 	t.Run("Admin", func(t *testing.T) {
 		// A folder named upload is imported like any other folder of the import path.

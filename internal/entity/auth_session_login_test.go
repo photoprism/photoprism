@@ -124,6 +124,9 @@ func TestAuthSession(t *testing.T) {
 	t.Run("AliceTokenPersonal", func(t *testing.T) {
 		s := SessionFixtures.Get("alice_token_personal")
 		u := FindUserByName("alice")
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(SessionFixtures.Pointer("alice_token_personal")).Error)
+		})
 
 		// Create test request form.
 		f := form.Login{
@@ -162,6 +165,9 @@ func TestAuthSession(t *testing.T) {
 	t.Run("AliceTokenWebdav", func(t *testing.T) {
 		s := SessionFixtures.Get("alice_token_webdav")
 		u := FindUserByName("alice")
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(SessionFixtures.Pointer("alice_token_webdav")).Error)
+		})
 
 		// Create test request form.
 		f := form.Login{
@@ -337,6 +343,9 @@ func TestAuthLocal(t *testing.T) {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/session", form.AsReader(frm))
 		c.Request.RemoteAddr = "1.2.3.4"
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(SessionFixtures.Pointer("alice_token")).Error)
+		})
 
 		// Check authentication result.
 		if provider, method, err := AuthLocal(u, frm, m, c); err != nil {
@@ -361,6 +370,9 @@ func TestAuthLocal(t *testing.T) {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/session", form.AsReader(frm))
 		c.Request.RemoteAddr = "1.2.3.4"
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(SessionFixtures.Pointer("alice_token_webdav")).Error)
+		})
 
 		// Check authentication result.
 		if provider, method, err := AuthLocal(u, frm, m, c); err == nil {
@@ -386,6 +398,9 @@ func TestAuthLocal(t *testing.T) {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/session", form.AsReader(frm))
 		c.Request.RemoteAddr = "1.2.3.4"
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(SessionFixtures.Pointer("alice_token_personal")).Error)
+		})
 
 		// Check authentication result.
 		if provider, method, err := AuthLocal(u, frm, m, c); err == nil {
@@ -467,6 +482,9 @@ func TestSessionLogIn(t *testing.T) {
 		if err := m.LogIn(frm, c); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(UserFixtures.Pointer("jane")).Error)
+		})
 	})
 	t.Run("InvalidPasscode", func(t *testing.T) {
 		m := NewSession(unix.Day, unix.Hour*6)
@@ -486,6 +504,9 @@ func TestSessionLogIn(t *testing.T) {
 
 		// Expect "passcode required" error after trying to log in.
 		err := m.LogIn(frm, c)
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(UserFixtures.Pointer("jane")).Error)
+		})
 
 		assert.ErrorIs(t, err, authn.ErrInvalidPasscode)
 	})
@@ -506,6 +527,9 @@ func TestSessionLogIn(t *testing.T) {
 
 		// Expect "passcode required" error after trying to log in.
 		err := m.LogIn(frm, c)
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(UserFixtures.Pointer("jane")).Error)
+		})
 
 		assert.ErrorIs(t, err, authn.ErrPasscodeRequired)
 	})
@@ -568,6 +592,11 @@ func TestSessionLogIn(t *testing.T) {
 		if err := m.LogIn(frm, c); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Where("1=1").Delete(&UserShare{}).Error)
+			CreateUserShareFixtures()
+			require.NoError(t, Db().Save(LinkFixtures.Pointer("1jxf3jfn2k")).Error)
+		})
 	})
 	t.Run("TokenRedeemedOnceCountsOneView", func(t *testing.T) {
 		link := NewLink("as6sg6bxpogaaba8", false, false)
@@ -575,6 +604,11 @@ func TestSessionLogIn(t *testing.T) {
 		if err := link.Save(); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Where("1=1").Delete(&UserShare{}).Error)
+			CreateUserShareFixtures()
+			require.NoError(t, UnscopedDb().Delete(&link).Error)
+		})
 
 		before := FindLink(link.LinkUID).LinkViews
 
@@ -649,6 +683,11 @@ func TestSessionLogIn(t *testing.T) {
 		if err := m.LogIn(frm, c); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Where("1=1").Delete(&UserShare{}).Error)
+			CreateUserShareFixtures()
+			require.NoError(t, Db().Save(LinkFixtures.Pointer("1jxf3jfn2k")).Error)
+		})
 	})
 	t.Run("KnownUserWithInvalidToken", func(t *testing.T) {
 		m := FindSessionByRefID("sessxkkcabch")
@@ -694,6 +733,10 @@ func TestSessionLogIn(t *testing.T) {
 		if err := m.LogIn(frm, c); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Save(UserFixtures.Pointer("jane")).Error)
+			require.NoError(t, UnscopedDb().Model(&Passcode{}).Where("uid = ?", PasscodeFixtureJane.UID).UpdateColumn("verified_at", nil).Error)
+		})
 	})
 }
 
@@ -800,6 +843,13 @@ func TestSessionLogIn_PreviewToken(t *testing.T) {
 		link := newTestLink(t, 0)
 		m := newStoredSession(t, u)
 		newLoginLimit(t)
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Where("1=1").Delete(&UserShare{}).Error)
+			CreateUserShareFixtures()
+			require.NoError(t, UnscopedDb().Delete(&link).Error)
+			require.NoError(t, m.Delete())
+			require.NoError(t, UnscopedDb().Delete(m).Error)
+		})
 
 		require.NoError(t, logIn(m, form.Login{Username: u.UserName, Password: password, Token: link.LinkToken}))
 		assert.InDelta(t, 10, loginTokens(m), 0.01)
@@ -810,6 +860,13 @@ func TestSessionLogIn_PreviewToken(t *testing.T) {
 		link := newTestLink(t, 0)
 		m := NewSession(unix.Day, unix.Hour*6)
 		m.SetClientIP(clientIp)
+		t.Cleanup(func() {
+			require.NoError(t, UnscopedDb().Where("1=1").Delete(&UserShare{}).Error)
+			CreateUserShareFixtures()
+			require.NoError(t, UnscopedDb().Delete(&link).Error)
+			require.NoError(t, m.Delete())
+			require.NoError(t, UnscopedDb().Delete(m).Error)
+		})
 
 		require.NoError(t, logIn(m, form.Login{Token: link.LinkToken}))
 		require.True(t, m.IsVisitor())

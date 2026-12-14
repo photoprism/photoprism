@@ -18,7 +18,7 @@ func TestUpdateLabelCounts_Retry(t *testing.T) {
 		t.Skip("requires MySQL trigger support")
 	}
 	WaitForAsyncJobs()
-	t.Cleanup(WaitForAsyncJobs)
+	cleanupTestPhotoCounts(t)
 	// A dedicated pool keeps the trigger's session counter stable without changing the shared pool.
 	original := dbConn
 	conn := &DbConn{Driver: dsn.DriverMySQL, Dsn: TestDbDSN(dsn.DriverMySQL, os.Getenv("PHOTOPRISM_TEST_DSN"))}

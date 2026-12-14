@@ -134,6 +134,7 @@ func newHiddenTestCluster(t *testing.T, id string, hidden bool, markers int) (ma
 		m := &entity.Marker{MarkerUID: rnd.GenerateUID('m'), FileUID: rnd.GenerateUID('f'),
 			MarkerType: entity.MarkerFace, MarkerSrc: entity.SrcImage, FaceID: id, W: 0.1, H: 0.1}
 		require.NoError(t, entity.Db().Create(m).Error)
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(m).Error) })
 		markerUIDs = append(markerUIDs, m.MarkerUID)
 	}
 

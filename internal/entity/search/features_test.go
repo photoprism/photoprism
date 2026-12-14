@@ -83,7 +83,7 @@ func TestUserLabels(t *testing.T) {
 	}
 
 	t.Cleanup(func() {
-		_ = entity.Db().Model(&entity.Label{}).Where("id = ?", label.ID).UpdateColumn("label_nsfw", false).Error
+		_ = entity.UnscopedDb().Model(&entity.Label{}).Where("id = ?", label.ID).UpdateColumn("label_nsfw", false).Error
 	})
 
 	frm := form.SearchLabels{UID: label.LabelUID, All: true, Count: 10}

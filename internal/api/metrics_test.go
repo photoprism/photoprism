@@ -141,7 +141,7 @@ func TestGetMetrics(t *testing.T) {
 
 		t.Cleanup(func() {
 			for _, uuid := range cleanupIDs {
-				_ = regy.Delete(uuid)
+				_ = regy.PurgeAllByUUID(uuid)
 			}
 		})
 

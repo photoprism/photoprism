@@ -15,6 +15,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/sqlcount"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -78,6 +79,8 @@ func deleteIndexedPhoto(photoUID string) {
 	_ = entity.UnscopedDb().Where("photo_id = ?", photo.ID).Delete(&entity.PhotoLabel{}).Error
 	_ = entity.UnscopedDb().Where("photo_id = ?", photo.ID).Delete(&entity.File{}).Error
 	_ = entity.UnscopedDb().Where("id = ?", photo.ID).Delete(&entity.Photo{}).Error
+	entity.FlushPhotoKeywordCache()
+	entity.FlushPhotoLabelCache()
 }
 
 // TestIndex_UserMediaFileStatements pins an upper bound for the statements indexing a single JPEG issues.
@@ -85,7 +88,7 @@ func TestIndex_UserMediaFileStatements(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
-
+	testentity.CleanupTestRemoveKeywords(t, "grey", "statements")
 	c := config.TestConfig()
 
 	var added, updated int

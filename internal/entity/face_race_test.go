@@ -157,6 +157,10 @@ func TestFace_ResolveCollision_Narrows(t *testing.T) {
 	require.NoError(t, UnscopedDb().Model(&Marker{}).Where("marker_uid = ?", outer[0]).UpdateColumn("embeddings_json",
 		face.Embeddings{face.FixtureEmbeddingAt(f.Embedding(), 0.7*accept, 41)}.JSON()).Error)
 	require.NoError(t, UnscopedDb().Model(&Face{}).Where("id = ?", f.ID).UpdateColumn("collision_radius", 0.9*accept).Error)
+	t.Cleanup(func() {
+		p := PhotoFixtures.Get("Photo01")
+		require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt, "updated_at": p.UpdatedAt}).Error)
+	})
 
 	f = FindFace(f.ID)
 	require.NotNil(t, f)
@@ -214,6 +218,10 @@ func TestMarker_SetFace_NamesUnnamedCluster(t *testing.T) {
 	named := syncTestMarkers(t, f, 1, ivo.SubjUID, raceTestFile)
 	require.NoError(t, UnscopedDb().Model(&Marker{}).Where("marker_uid = ?", named[0]).
 		UpdateColumns(Values{"face_id": "", "subj_src": SrcManual, "marker_name": ivo.SubjName}).Error)
+	t.Cleanup(func() {
+		p := PhotoFixtures.Get("Photo01")
+		require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt, "updated_at": p.UpdatedAt}).Error)
+	})
 
 	m := FindMarker(named[0])
 	require.NotNil(t, m)
@@ -232,6 +240,10 @@ func TestMarker_SetFace_NamesUnnamedCluster(t *testing.T) {
 func TestFace_ClaimSubject(t *testing.T) {
 	jan := raceTestPerson(t, "Race Claim Jan")
 	kit := raceTestPerson(t, "Race Claim Kit")
+	t.Cleanup(func() {
+		p := PhotoFixtures.Get("Photo01")
+		require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt, "updated_at": p.UpdatedAt}).Error)
+	})
 
 	t.Run("Unnamed", func(t *testing.T) {
 		f := raceTestFace(t, "", 7927)
@@ -284,6 +296,10 @@ func TestMarker_SetFace_StaleSubjectNarrowing(t *testing.T) {
 	named := syncTestMarkers(t, f, 1, bea.SubjUID, raceTestFile)
 	require.NoError(t, UnscopedDb().Model(&Marker{}).Where("marker_uid = ?", named[0]).
 		UpdateColumns(Values{"face_id": "", "subj_src": SrcManual, "marker_name": bea.SubjName}).Error)
+	t.Cleanup(func() {
+		p := PhotoFixtures.Get("Photo01")
+		require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt, "updated_at": p.UpdatedAt}).Error)
+	})
 
 	stale := FindFace(f.ID)
 	require.NotNil(t, stale)
@@ -317,6 +333,10 @@ func TestMarker_SyncSubject_StoredUnnamed(t *testing.T) {
 	named := syncTestMarkers(t, f, 1, cal.SubjUID, raceTestFile)
 	require.NoError(t, UnscopedDb().Model(&Marker{}).Where("marker_uid = ?", named[0]).
 		UpdateColumns(Values{"subj_src": SrcManual, "marker_name": cal.SubjName}).Error)
+	t.Cleanup(func() {
+		p := PhotoFixtures.Get("Photo01")
+		require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt, "updated_at": p.UpdatedAt}).Error)
+	})
 
 	m := FindMarker(named[0])
 	require.NotNil(t, m)
@@ -343,6 +363,10 @@ func TestFace_ClaimSubject_ConcurrentRename(t *testing.T) {
 
 	armed := raceBeforeMarkerUpdate(t, "race:claim-rename", func() { raceTestRename(t, f, kit.SubjUID) })
 	armed.Store(true)
+	t.Cleanup(func() {
+		p := PhotoFixtures.Get("Photo01")
+		require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt, "updated_at": p.UpdatedAt}).Error)
+	})
 
 	carries, err := f.ClaimSubject(jan.SubjUID)
 	require.NoError(t, err)
@@ -452,6 +476,10 @@ func TestMarker_SetFace_StaleSubjectInBand(t *testing.T) {
 		"face_id": "", "subj_src": SrcManual, "marker_name": pia.SubjName, "matched_at": nil,
 		"embeddings_json": face.Embeddings{face.FixtureEmbeddingAt(f.Embedding(), dist, 61)}.JSON(),
 	}).Error)
+	t.Cleanup(func() {
+		p := PhotoFixtures.Get("Photo01")
+		require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt, "updated_at": p.UpdatedAt}).Error)
+	})
 
 	stale := FindFace(f.ID)
 	require.NotNil(t, stale)
@@ -543,6 +571,10 @@ func TestMarker_SetFace_StoredUnnamedInBand(t *testing.T) {
 	dist := (face.AmbiguityDist() + face.CollisionDist) / 2
 	radius := dist - face.Epsilon
 	require.NoError(t, UnscopedDb().Model(&Face{}).Where("id = ?", f.ID).UpdateColumn("collision_radius", radius/2).Error)
+	t.Cleanup(func() {
+		p := PhotoFixtures.Get("Photo01")
+		require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", p.ID).UpdateColumns(Values{"checked_at": p.CheckedAt, "updated_at": p.UpdatedAt}).Error)
+	})
 
 	named := syncTestMarkers(t, f, 1, val.SubjUID, raceTestFile)
 	require.NoError(t, UnscopedDb().Model(&Marker{}).Where("marker_uid = ?", named[0]).UpdateColumns(Values{

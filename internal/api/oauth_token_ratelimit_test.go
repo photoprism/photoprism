@@ -9,10 +9,12 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -65,6 +67,10 @@ func TestOAuthToken_ResponseFields_ClientSuccess(t *testing.T) {
 	conf.SetAuthMode(config.AuthModePasswd)
 	defer conf.SetAuthMode(config.AuthModePublic)
 	OAuthToken(router)
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("metrics")).Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "client_uid = ? and ref_id <> ?", "cs5cpu17n6gj2qo5", "sessgh612345").Error)
+	})
 
 	data := url.Values{
 		"grant_type":    {authn.GrantClientCredentials.String()},
@@ -89,8 +95,12 @@ func TestOAuthToken_ResponseFields_UserSuccess(t *testing.T) {
 	app, router, conf := NewApiTest()
 	conf.SetAuthMode(config.AuthModePasswd)
 	defer conf.SetAuthMode(config.AuthModePublic)
-	sess := AuthenticateUser(app, router, "alice", "Alice123!")
+	sess := AuthenticateUser(t, app, router, "alice", "Alice123!")
 	OAuthToken(router)
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ? and client_name = ?", "uqxetse3cy5eo9z2", "TestApp").Error)
+		require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+	})
 
 	data := url.Values{
 		"grant_type":  {authn.GrantPassword.String()},
@@ -118,6 +128,9 @@ func TestOAuthToken_BadRequestsAndErrors(t *testing.T) {
 	conf.SetAuthMode(config.AuthModePasswd)
 	defer conf.SetAuthMode(config.AuthModePublic)
 	OAuthToken(router)
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+	})
 
 	// Missing grant_type & creds -> invalid credentials
 	req, _ := http.NewRequest(http.MethodPost, "/api/v1/oauth/token", nil)
@@ -136,7 +149,7 @@ func TestOAuthToken_BadRequestsAndErrors(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, w.Code)
 
 	// Password grant with wrong password
-	sess := AuthenticateUser(app, router, "alice", "Alice123!")
+	sess := AuthenticateUser(t, app, router, "alice", "Alice123!")
 	data = url.Values{
 		"grant_type":  {authn.GrantPassword.String()},
 		"client_name": {"AppPasswordAlice"},

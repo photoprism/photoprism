@@ -10,9 +10,14 @@ import (
 	"github.com/photoprism/photoprism/internal/thumb"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestLabelCover(t *testing.T) {
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("id in (?)", 1000020).UpdateColumn("file_missing", false).Error)
+		entity.RegenerateIndexForPhotoIDs([]uint{1000025})
+	})
 	t.Run("InvalidType", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		LabelCover(router)

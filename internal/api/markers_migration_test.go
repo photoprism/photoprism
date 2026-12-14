@@ -14,7 +14,9 @@ import (
 	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -62,6 +64,14 @@ func markerFixtureUIDs(t *testing.T, app http.Handler, router *gin.RouterGroup) 
 	require.NotEmpty(t, markerUID)
 
 	return fileUID, markerUID
+}
+
+// cleanupPhoto04 replaces records associated with Photo04.
+func cleanupPhoto04(t *testing.T) {
+	testentity.CleanupTestRemoveKeywords(t, "batch", "corn", "delete", "jens", "mander", "mccornface")
+	testentity.CleanupTestRemoveDetails(t, "Photo04")
+	testentity.CleanupTestSavePhotoKeywords(t, "1", "41")
+	testentity.CleanupTestSavePhotos(t, "Photo04")
 }
 
 // TestFaceMigrationRefusesWrites covers the gate on the marker and subject write paths. A migration
@@ -140,6 +150,7 @@ func TestFaceMigrationRefusesWrites(t *testing.T) {
 		// write path until somebody deleted it by hand.
 		app, router, conf := NewApiTest()
 		UpdateMarker(router)
+		cleanupPhoto04(t)
 		_, markerUID := markerFixtureUIDs(t, app, router)
 
 		expireFacesLock(t, conf)
@@ -152,6 +163,9 @@ func TestFaceMigrationRefusesWrites(t *testing.T) {
 
 		app, router, _ := NewApiTest()
 		UpdateSubject(router)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Save(entity.PhotoFixtures.Pointer("Photo04")).Error)
+		})
 
 		r := PerformRequestWithBody(app, "PUT", "/api/v1/subjects/js6sg6b1qekk9jx8", `{"Name": "Not Migrating"}`)
 		assert.Equal(t, http.StatusOK, r.Code)

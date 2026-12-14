@@ -31,8 +31,8 @@ func TestQueuedFileShares(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		entity.UnscopedDb().Unscoped().Delete(&entity.FileShare{}, "service_id = ?", account.ID)
-		entity.UnscopedDb().Unscoped().Delete(&account)
+		entity.UnscopedDb().Delete(&entity.FileShare{}, "service_id = ?", account.ID)
+		entity.UnscopedDb().Delete(&account)
 	})
 	yaml := &entity.File{PhotoID: 1000000, FileRoot: entity.RootOriginals, FileName: "queued-control.yml", FileType: fs.SidecarYaml.String(), FileHash: "7b4bd6a1e4e7f0b6a6b3f4c5d6e7f8091a2b3c4d"}
 	jpeg := &entity.File{PhotoID: 1000000, FileRoot: entity.RootOriginals, FileName: "queued-control.jpg", FileType: fs.ImageJpeg.String(), FileHash: "8c5ce7b2f5f801c7b7c405d6e7f8091a2b3c4d5e"}
@@ -42,8 +42,8 @@ func TestQueuedFileShares(t *testing.T) {
 		}
 	}
 	t.Cleanup(func() {
-		entity.UnscopedDb().Unscoped().Delete(yaml)
-		entity.UnscopedDb().Unscoped().Delete(jpeg)
+		entity.UnscopedDb().Delete(yaml)
+		entity.UnscopedDb().Delete(jpeg)
 	})
 	// A full window of older YAML shares must not hold back the file queued after them.
 	for i := 0; i < 100; i++ {

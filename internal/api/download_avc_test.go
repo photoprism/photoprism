@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/fs/disk"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -84,6 +85,15 @@ func TestGetDownload_FormatAvc(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+
+	testentity.CleanupTestRemoveCountries(t, "gb")
+	testentity.CleanupTestRemoveNewKeywordRecords(t)
+	testentity.CleanupTestRemoveNewLabelRecords(t)
+	testentity.CleanupTestRemoveNewPhotoRecords(t)
+	testentity.CleanupTestRemoveCameras(t, "apple-ipad-mini", "samsung-sm-g973f")
+	testentity.CleanupTestRemoveLenses(t, "ipad-mini-3mm-f-1-8")
+	testentity.CleanupTestRemoveCells(t, "Visitor Center")
+	testentity.CleanupTestRemovePlaces(t, "London, England, United Kingdom")
 
 	app, router, conf := NewApiTest()
 	GetDownload(router)
@@ -292,6 +302,9 @@ func TestGetDownload_FormatAvc(t *testing.T) {
 		})
 		require.NoError(t, entity.NewPhotoAlbum(visible.PhotoUID, albumUID).Create())
 		visitorToken := tokens.DownloadToken(entity.SessionFixtures.Get("visitor").ID)
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.Session{}).Where("id = ?", entity.SessionFixtures.Get("visitor").ID).UpdateColumn("last_active", 0).Error)
+		})
 		require.Equal(t, http.StatusOK, PerformRequest(app, http.MethodGet, "/api/v1/dl/"+clip.FileHash+"?t="+visitorToken).Code)
 		w := PerformRequest(app, http.MethodGet, "/api/v1/dl/"+clip.FileHash+"?t="+visitorToken+"&format=avc")
 		assert.Equal(t, http.StatusNotFound, w.Code)
