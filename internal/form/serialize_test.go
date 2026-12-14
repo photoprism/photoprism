@@ -4,8 +4,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sirupsen/logrus"
+	logtest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/time/rate"
 )
 
 type TestForm struct {
@@ -191,4 +194,43 @@ func TestFilterValue(t *testing.T) {
 		assert.Equal(t, "", FilterValue("public:true path", "path"))
 		assert.Equal(t, "", FilterValue("folder:a", "path"))
 	})
+}
+
+func TestLogParseFailed(t *testing.T) {
+	logger, ok := log.(*logrus.Logger)
+	require.True(t, ok)
+
+	saved := make(logrus.LevelHooks, len(logger.Hooks))
+	for level, hooks := range logger.Hooks {
+		saved[level] = append([]logrus.Hook(nil), hooks...)
+	}
+
+	level := logger.GetLevel()
+	logger.SetLevel(logrus.TraceLevel)
+	hook := logtest.NewLocal(logger)
+
+	orig := parseFailedWarning
+	parseFailedWarning = &rate.Sometimes{Interval: time.Hour}
+
+	t.Cleanup(func() {
+		parseFailedWarning = orig
+		logger.SetLevel(level)
+		logger.ReplaceHooks(saved)
+	})
+
+	// levels returns the levels of the parse failure entries logged so far.
+	levels := func() (result []logrus.Level) {
+		for _, e := range hook.AllEntries() {
+			if e.Message == "form: failed parsing search query" {
+				result = append(result, e.Level)
+			}
+		}
+		return result
+	}
+
+	for range 3 {
+		assert.Error(t, Unserialize(&SearchLabels{}, "unknown:x"))
+	}
+
+	assert.Equal(t, []logrus.Level{logrus.WarnLevel, logrus.DebugLevel, logrus.DebugLevel}, levels())
 }
