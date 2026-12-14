@@ -21,7 +21,7 @@ const dngVersionTag = 0xC612
 const maxTiffEntries = 4096
 
 // CheckRawFile returns ErrRawContent if the content of a RAW file does not match its extension: a DNG file must be
-// a TIFF file whose first IFD has the DNGVersion tag, and other RAW files must not be text.
+// a TIFF file whose first IFD has the DNGVersion tag, and other RAW files must not have a media type derived from text.
 func CheckRawFile(fileName string) error {
 	mimeType := ""
 
