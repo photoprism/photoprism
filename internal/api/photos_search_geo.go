@@ -12,8 +12,8 @@ import (
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/http/header"
+	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/log/status"
-	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // SearchGeo finds photos and returns results as JSON, so they can be displayed on a map or in a viewer.
@@ -88,7 +88,8 @@ func SearchGeo(router *gin.RouterGroup) {
 		}
 
 		if err != nil {
-			c.AbortWithStatusJSON(400, gin.H{"error": txt.UpperFirst(err.Error())})
+			systemErr("places", err)
+			Abort(c, http.StatusBadRequest, i18n.ErrBadRequest)
 			return
 		}
 

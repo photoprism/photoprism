@@ -11,7 +11,6 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
-	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // UpdateLabel updates label properties.
@@ -113,7 +112,8 @@ func LikeLabel(router *gin.RouterGroup) {
 		}
 
 		if err := label.Update("LabelFavorite", true); err != nil {
-			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": txt.UpperFirst(err.Error())})
+			systemErr("labels", err)
+			AbortSaveFailed(c)
 			return
 		}
 
@@ -156,7 +156,8 @@ func DislikeLabel(router *gin.RouterGroup) {
 		}
 
 		if err = label.Update("LabelFavorite", false); err != nil {
-			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": txt.UpperFirst(err.Error())})
+			systemErr("labels", err)
+			AbortSaveFailed(c)
 			return
 		}
 

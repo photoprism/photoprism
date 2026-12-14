@@ -8,7 +8,6 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/form"
-	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // SearchCameras finds and returns cameras as JSON.
@@ -49,7 +48,7 @@ func SearchCameras(router *gin.RouterGroup) {
 		result, err := search.Cameras(frm)
 
 		if err != nil {
-			c.AbortWithStatusJSON(400, gin.H{"error": txt.UpperFirst(err.Error())})
+			abortSearchFailed(c, "cameras", err)
 			return
 		}
 

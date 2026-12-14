@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -56,6 +57,7 @@ func TestChangePassword(t *testing.T) {
 		r := AuthenticatedRequestWithBody(app, "PUT", "/api/v1/users/uqxetse3cy5eo9z2/password",
 			"{OldPassword: old}", sessId)
 		assert.Equal(t, http.StatusBadRequest, r.Code)
+		assert.Contains(t, gjson.Get(r.Body.String(), "details").String(), "invalid character")
 	})
 	t.Run("RequestTooLarge", func(t *testing.T) {
 		app, router, conf := NewApiTest()
@@ -226,6 +228,7 @@ func TestChangePassword(t *testing.T) {
 
 		r := AuthenticatedRequestWithBody(app, "PUT", "/api/v1/users/"+u.UserUID+"/password", string(jsonFrm), sessId)
 		assert.Equal(t, http.StatusBadRequest, r.Code)
+		assert.Equal(t, fmt.Sprintf("password must have less than %d characters", txt.ClipPassword), gjson.Get(r.Body.String(), "details").String())
 
 		_, err = entity.FindSession(rnd.SessionID(otherId))
 		assert.NoError(t, err)
