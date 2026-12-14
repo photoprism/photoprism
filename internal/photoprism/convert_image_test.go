@@ -1893,3 +1893,43 @@ func TestConvert_ToImage_OutputLimits(t *testing.T) {
 	previewName, _ := fs.FileName(srcName, cnf.SidecarPath(), cnf.OriginalsPath(), fs.ExtJpeg)
 	assert.NoFileExists(t, previewName)
 }
+
+// TestConvert_ToImage_RemovesTempFolder checks that the folder a converter is given for its temporary
+// files is removed with everything in it, also when the converter fails.
+func TestConvert_ToImage_RemovesTempFolder(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	cnf := config.TestConfig()
+	convert := NewConvert(cnf)
+
+	// The stub records the folder it was given, leaves a file there and fails.
+	stubDir := t.TempDir()
+	stubBin := filepath.Join(stubDir, "ffmpeg")
+	record := filepath.Join(stubDir, "tmpdir.txt")
+	written := filepath.Join(stubDir, "written.txt")
+	script := fmt.Sprintf("#!/bin/sh\nprintf '%%s' \"$TMPDIR\" > %s\n: > \"${TMPDIR:?}/leftover\" && : > %s\nexit 1\n", transportShellQuote(record), transportShellQuote(written))
+
+	// #nosec G306 -- the script must be executable.
+	require.NoError(t, os.WriteFile(stubBin, []byte(script), 0o700))
+
+	orig := cnf.Options().FFmpegBin
+	cnf.Options().FFmpegBin = stubBin
+	t.Cleanup(func() { cnf.Options().FFmpegBin = orig })
+
+	videoName := filepath.Join(t.TempDir(), "video.mp4")
+	require.NoError(t, fs.Copy(filepath.Join(cnf.SamplesPath(), "gopher-video.mp4"), videoName, false))
+	mediaFile, err := NewMediaFile(videoName)
+	require.NoError(t, err)
+
+	_, err = convert.ToImage(mediaFile, true)
+	assert.Error(t, err)
+
+	tempDir, readErr := os.ReadFile(record) //nolint:gosec // test temp directory
+	require.NoError(t, readErr)
+	require.NotEmpty(t, string(tempDir))
+	assert.True(t, strings.HasPrefix(filepath.Base(string(tempDir)), "convert-"))
+	assert.FileExists(t, written, "the stub wrote a file into the folder")
+	assert.NoDirExists(t, string(tempDir))
+}
