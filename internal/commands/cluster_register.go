@@ -351,7 +351,10 @@ func postWithBackoff(portalURL, url, token string, payload []byte, out any) erro
 	delay := 500 * time.Millisecond
 	for range 6 {
 		// url is a register endpoint derived from the configured portal URL for this CLI command.
-		req, _ := http.NewRequest(http.MethodPost, url, bytes.NewReader(payload)) //nolint:gosec
+		req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(payload)) //nolint:gosec
+		if err != nil {
+			return err
+		}
 		header.SetAuthorization(req, token)
 		req.Header.Set(header.ContentType, "application/json")
 
