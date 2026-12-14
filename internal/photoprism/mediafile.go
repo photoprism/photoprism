@@ -1840,6 +1840,34 @@ func (m *MediaFile) RenameSidecarFiles(oldFileName string) (renamed map[string]s
 	return renamed, nil
 }
 
+// evalPath returns the cleaned path with symbolic links resolved, or just cleaned if it cannot be resolved.
+func evalPath(dir string) string {
+	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
+		return resolved
+	}
+
+	return filepath.Clean(dir)
+}
+
+// sidecarSearchable reports whether sidecarPath is absolute and contains none of the library folders.
+func sidecarSearchable(sidecarPath string, libraryPaths ...string) bool {
+	if !filepath.IsAbs(sidecarPath) {
+		return false
+	}
+
+	sidecarPath = evalPath(sidecarPath)
+
+	for _, dir := range libraryPaths {
+		if dir == "" {
+			continue
+		} else if _, inside := fs.RelInside(evalPath(dir), sidecarPath); inside {
+			return false
+		}
+	}
+
+	return true
+}
+
 // RemoveSidecarFiles permanently removes related sidecar files.
 func (m *MediaFile) RemoveSidecarFiles() (numFiles int, err error) {
 	fileName := m.FileName()
@@ -1850,6 +1878,12 @@ func (m *MediaFile) RemoveSidecarFiles() (numFiles int, err error) {
 
 	sidecarPath := Config().SidecarPath()
 	originalsPath := Config().OriginalsPath()
+
+	// The search runs only in an absolute sidecar folder that holds neither the originals nor the import folder.
+	if !sidecarSearchable(sidecarPath, originalsPath, Config().ImportPath()) {
+		log.Debugf("files: skipped removing sidecar files of %s, as the sidecar folder is relative or contains the originals or import folder", clean.Log(m.RootRelName()))
+		return numFiles, nil
+	}
 
 	prefix := fs.RelPrefix(fileName, originalsPath, false)
 	globPrefix := filepath.Join(sidecarPath, prefix) + "."

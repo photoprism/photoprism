@@ -2479,6 +2479,40 @@ func TestMediaFile_Height(t *testing.T) {
 	})
 }
 
+func TestSidecarSearchable(t *testing.T) {
+	dir := t.TempDir()
+	originals, imports := filepath.Join(dir, "originals"), filepath.Join(dir, "import")
+	t.Run("Success", func(t *testing.T) {
+		assert.True(t, sidecarSearchable(filepath.Join(dir, "storage/sidecar"), originals, imports))
+		assert.True(t, sidecarSearchable(filepath.Join(originals, ".photoprism"), originals, imports))
+		assert.True(t, sidecarSearchable(filepath.Join(dir, "storage/sidecar"), originals, ""))
+	})
+	t.Run("Refused", func(t *testing.T) {
+		assert.False(t, sidecarSearchable(".", originals, imports))
+		assert.False(t, sidecarSearchable("sidecar", originals, imports))
+		assert.False(t, sidecarSearchable(originals, originals, imports))
+		assert.False(t, sidecarSearchable(dir, originals, imports))
+		assert.False(t, sidecarSearchable(imports+"/", originals, imports))
+	})
+}
+
+func TestEvalPath(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "target")
+	link := filepath.Join(dir, "link")
+	require.NoError(t, os.Mkdir(target, fs.ModeDir))
+	require.NoError(t, os.Symlink(target, link))
+	resolved, err := filepath.EvalSymlinks(target)
+	require.NoError(t, err)
+
+	t.Run("Link", func(t *testing.T) {
+		assert.Equal(t, resolved, evalPath(link))
+	})
+	t.Run("Missing", func(t *testing.T) {
+		assert.Equal(t, filepath.Join(dir, "missing"), evalPath(dir+"/missing/../missing/"))
+	})
+}
+
 func TestMediaFile_Megapixels(t *testing.T) {
 	conf := config.TestConfig()
 
@@ -3336,6 +3370,10 @@ func TestMediaFile_RemoveSidecarFiles(t *testing.T) {
 		}
 
 		sidecarName := filepath.Join(c.SidecarPath(), "2020/12/foobar.jpg.json")
+
+		if mkdirErr := fs.MkdirAll(filepath.Dir(sidecarName)); mkdirErr != nil {
+			t.Fatal(mkdirErr)
+		}
 
 		if writeErr := os.WriteFile(sidecarName, []byte("{}"), 0o600); writeErr != nil {
 			t.Fatal(writeErr)

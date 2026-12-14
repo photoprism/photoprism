@@ -69,3 +69,78 @@ func TestDeletePhoto(t *testing.T) {
 		assert.Error(t, err)
 	})
 }
+
+func TestDeleteFiles(t *testing.T) {
+	c := Config()
+
+	// write creates a file with the given name and removes it when the test ends.
+	write := func(t *testing.T, fileName string) string {
+		t.Helper()
+		require.NoError(t, fs.MkdirAll(filepath.Dir(fileName)))
+		require.NoError(t, os.WriteFile(fileName, []byte("{}"), fs.ModeFile))
+		t.Cleanup(func() { _ = os.Remove(fileName) })
+		return fileName
+	}
+
+	t.Run("MissingOriginal", func(t *testing.T) {
+		folder := "delete-files-" + rnd.Base36(8)
+		t.Cleanup(func() {
+			_ = os.RemoveAll(filepath.Join(c.OriginalsPath(), folder))
+			_ = os.RemoveAll(filepath.Join(c.SidecarPath(), folder))
+		})
+		file := entity.File{FileRoot: entity.RootOriginals, FileName: folder + "/IMG_2.jpg", FileHash: rnd.GenerateUID('h')}
+		jsonName := write(t, filepath.Join(c.OriginalsPath(), folder, "IMG_2.jpg.json"))
+		sidecarName := write(t, filepath.Join(c.SidecarPath(), folder, "IMG_2.jpg.jpg"))
+		otherName := write(t, filepath.Join(c.SidecarPath(), folder, "IMG_3.jpg.jpg"))
+		require.NoFileExists(t, filepath.Join(c.OriginalsPath(), file.FileName))
+
+		assert.Equal(t, 2, DeleteFiles(entity.Files{file}, true))
+		assert.NoFileExists(t, jsonName)
+		assert.NoFileExists(t, sidecarName)
+		assert.FileExists(t, otherName)
+	})
+	t.Run("SidecarPathIsOriginals", func(t *testing.T) {
+		// Files next to a missing original are kept when the sidecar folder is the originals folder.
+		prev := c.Options().SidecarPath
+		c.Options().SidecarPath = c.OriginalsPath()
+		t.Cleanup(func() { c.Options().SidecarPath = prev })
+
+		folder := "delete-files-" + rnd.Base36(8)
+		t.Cleanup(func() { _ = os.RemoveAll(filepath.Join(c.OriginalsPath(), folder)) })
+		file := entity.File{FileRoot: entity.RootOriginals, FileName: folder + "/IMG_6.jpg", FileHash: rnd.GenerateUID('h')}
+		otherName := write(t, filepath.Join(c.OriginalsPath(), folder, "IMG_6.heic"))
+
+		assert.Equal(t, 0, DeleteFiles(entity.Files{file}, false))
+		assert.FileExists(t, otherName)
+	})
+	t.Run("RelativeSidecarPath", func(t *testing.T) {
+		// Files next to a missing original are kept with a relative sidecar path, also when run from the originals folder.
+		prev := c.Options().SidecarPath
+		c.Options().SidecarPath = "."
+		t.Cleanup(func() { c.Options().SidecarPath = prev })
+		t.Chdir(c.OriginalsPath())
+
+		folder := "delete-files-" + rnd.Base36(8)
+		t.Cleanup(func() { _ = os.RemoveAll(filepath.Join(c.OriginalsPath(), folder)) })
+		file := entity.File{FileRoot: entity.RootOriginals, FileName: folder + "/IMG_7.jpg", FileHash: rnd.GenerateUID('h')}
+		otherName := write(t, filepath.Join(c.OriginalsPath(), folder, "IMG_7.heic"))
+
+		assert.Equal(t, 0, DeleteFiles(entity.Files{file}, false))
+		assert.FileExists(t, otherName)
+	})
+	t.Run("MissingOriginalJsonKept", func(t *testing.T) {
+		folder := "delete-files-" + rnd.Base36(8)
+		t.Cleanup(func() {
+			_ = os.RemoveAll(filepath.Join(c.OriginalsPath(), folder))
+			_ = os.RemoveAll(filepath.Join(c.SidecarPath(), folder))
+		})
+		file := entity.File{FileRoot: entity.RootOriginals, FileName: folder + "/IMG_4.jpg", FileHash: rnd.GenerateUID('h')}
+		jsonName := write(t, filepath.Join(c.OriginalsPath(), folder, "IMG_4.jpg.json"))
+		sidecarName := write(t, filepath.Join(c.SidecarPath(), folder, "IMG_4.jpg.jpg"))
+
+		// The JSON sidecar in originals stays unless originals are deleted too.
+		assert.Equal(t, 1, DeleteFiles(entity.Files{file}, false))
+		assert.FileExists(t, jsonName)
+		assert.NoFileExists(t, sidecarName)
+	})
+}
