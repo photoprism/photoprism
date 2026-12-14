@@ -92,8 +92,8 @@ func UpdateLabel(router *gin.RouterGroup) {
 //	@Tags		Labels
 //	@Accept		json
 //	@Produce	json
-//	@Failure	401,403,404,429	{object}	i18n.Response
-//	@Param		uid				path		string	true	"Label UID"
+//	@Failure	401,403,404,429,500	{object}	i18n.Response
+//	@Param		uid					path		string	true	"Label UID"
 //	@Router		/api/v1/labels/{uid}/like [post]
 func LikeLabel(router *gin.RouterGroup) {
 	router.POST("/labels/:uid/like", func(c *gin.Context) {
@@ -136,8 +136,8 @@ func LikeLabel(router *gin.RouterGroup) {
 //	@Tags		Labels
 //	@Accept		json
 //	@Produce	json
-//	@Failure	401,403,404,429	{object}	i18n.Response
-//	@Param		uid				path		string	true	"Label UID"
+//	@Failure	401,403,404,429,500	{object}	i18n.Response
+//	@Param		uid					path		string	true	"Label UID"
 //	@Router		/api/v1/labels/{uid}/like [delete]
 func DislikeLabel(router *gin.RouterGroup) {
 	router.DELETE("/labels/:uid/like", func(c *gin.Context) {
