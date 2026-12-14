@@ -384,3 +384,20 @@ func TestLimit_RetryAfter(t *testing.T) {
 		assert.Equal(t, time.Duration(math.MaxInt64), NewLimit(rate.Limit(1e-12), 3).RetryAfter(1))
 	})
 }
+
+// TestLimit_BurstShare checks the share of the burst for a number of parts, rounded up and at least one token.
+func TestLimit_BurstShare(t *testing.T) {
+	t.Run("Default", func(t *testing.T) {
+		assert.Equal(t, 100, NewLimit(rate.Every(DefaultDownloadInterval), DefaultDownloadLimit).BurstShare(20))
+	})
+	t.Run("RoundsUp", func(t *testing.T) {
+		assert.Equal(t, 3, NewLimit(rate.Every(time.Second), 59).BurstShare(20))
+		assert.Equal(t, 1, NewLimit(rate.Every(time.Second), 3).BurstShare(20))
+	})
+	t.Run("Disabled", func(t *testing.T) {
+		assert.Equal(t, 1, NewLimit(rate.Inf, 0).BurstShare(20))
+	})
+	t.Run("NoParts", func(t *testing.T) {
+		assert.Equal(t, 10, NewLimit(rate.Every(time.Second), 10).BurstShare(0))
+	})
+}

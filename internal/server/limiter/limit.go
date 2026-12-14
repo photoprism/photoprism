@@ -153,6 +153,16 @@ func (i *Limit) RetryAfter(n int) time.Duration {
 	return time.Duration(math.MaxInt64)
 }
 
+// BurstShare returns the tokens of one of the given number of parts of the burst, rounded up and at least 1, so
+// that a full burst allows at most that many requests taking them.
+func (i *Limit) BurstShare(parts int) int {
+	if parts <= 0 {
+		return max(1, i.burstSize)
+	}
+
+	return max(1, (i.burstSize+parts-1)/parts)
+}
+
 // Reject checks if the request rate limit has been exceeded, but does not modify the counter.
 // A disabled limit, whose burst is 0, never rejects, and neither does a network it has not seen.
 func (i *Limit) Reject(ip string) bool {

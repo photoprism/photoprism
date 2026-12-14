@@ -65,7 +65,7 @@ func DownloadAlbum(router *gin.RouterGroup) {
 		} else if !valid {
 			AbortForbidden(c)
 			return
-		} else if DownloadLimitExceeded(c) {
+		} else if ArchiveLimitExceeded(c) {
 			return
 		}
 

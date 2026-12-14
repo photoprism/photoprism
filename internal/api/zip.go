@@ -93,7 +93,7 @@ func ZipCreate(router *gin.RouterGroup) {
 		if conf.Settings().Download.Disabled {
 			AbortFeatureDisabled(c)
 			return
-		} else if DownloadLimitExceeded(c) {
+		} else if ArchiveLimitExceeded(c) {
 			return
 		} else {
 			// The session's settings include the user's download preferences, which can only exclude files.
@@ -233,8 +233,6 @@ func ZipDownload(router *gin.RouterGroup) {
 		} else if !valid {
 			AbortForbidden(c)
 			return
-		} else if DownloadLimitExceeded(c) {
-			return
 		}
 
 		conf := get.Config()
@@ -242,7 +240,12 @@ func ZipDownload(router *gin.RouterGroup) {
 		zipPath := filepath.Join(conf.TempPath(), fs.ZipDir)
 		zipFileName := filepath.Join(zipPath, zipBaseName)
 
+		// Fetching a finished archive is free, as creating it was charged, but a name that is not found takes a token.
 		if !fs.FileExists(zipFileName) {
+			if DownloadLimitExceeded(c) {
+				return
+			}
+
 			auditArchiveAccess(c, sess, "download %s", status.NotFound, zipBaseName)
 			AbortEntityNotFound(c)
 			return

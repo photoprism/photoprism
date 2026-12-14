@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"golang.org/x/time/rate"
 )
 
 // TestDownload checks the burst, keys and default rate of limiter.Download against typical download patterns.
@@ -28,7 +29,7 @@ func TestDownload(t *testing.T) {
 	})
 	t.Run("WebUI", func(t *testing.T) {
 		// A picture with 20 files downloaded at once, then the export dialog handing off one file every
-		// 250 ms, and a selection archive (create and fetch) every ten seconds, for ten minutes.
+		// 250 ms, for ten minutes, then a selection archive every ten seconds.
 		l := NewLimit(Download.rateLimit, Download.burstSize).IP("192.0.2.92")
 		now := time.Now()
 
@@ -41,9 +42,34 @@ func TestDownload(t *testing.T) {
 		}
 
 		for i := 0; i < 60; i++ {
-			assert.True(t, l.AllowN(now, 2))
+			assert.True(t, l.AllowN(now, DownloadArchiveTokens()))
 			now = now.Add(10 * time.Second)
 		}
+	})
+	t.Run("Archives", func(t *testing.T) {
+		// Five album or selection archives in a row, then single downloads of 20 files at once, every ten seconds.
+		l := NewLimit(Download.rateLimit, Download.burstSize).IP("192.0.2.96")
+		now := time.Now()
+
+		for end := now.Add(10 * time.Minute); now.Before(end); now = now.Add(10 * time.Second) {
+			for i := 0; i < 5; i++ {
+				assert.True(t, l.AllowN(now, DownloadArchiveTokens()))
+			}
+
+			assert.True(t, l.AllowN(now, 20))
+		}
+	})
+	t.Run("ArchiveBurst", func(t *testing.T) {
+		// A full burst allows DownloadArchives archives at once, and the next one after the refill of its tokens.
+		l := NewLimit(Download.rateLimit, Download.burstSize).IP("192.0.2.97")
+		now := time.Now()
+
+		for i := 0; i < DownloadArchives; i++ {
+			assert.True(t, l.AllowN(now, DownloadArchiveTokens()), i)
+		}
+
+		assert.False(t, l.AllowN(now, DownloadArchiveTokens()))
+		assert.True(t, l.AllowN(now.Add(time.Duration(DownloadArchiveTokens())*DefaultDownloadInterval), DownloadArchiveTokens()))
 	})
 	t.Run("SyncRate", func(t *testing.T) {
 		// A client that downloads one file after another over 1 Gbit/s (about 117 MB/s) for ten minutes:
@@ -74,5 +100,32 @@ func TestDownload(t *testing.T) {
 		}
 
 		assert.InDelta(t, 400*20-DefaultDownloadLimit-200*20, refused, 10)
+	})
+}
+
+// TestDownloadArchiveTokens checks the share of the burst that creating an archive takes.
+func TestDownloadArchiveTokens(t *testing.T) {
+	orig := Download
+	t.Cleanup(func() { Download = orig })
+	t.Run("Default", func(t *testing.T) {
+		Download = NewLimit(rate.Every(DefaultDownloadInterval), DefaultDownloadLimit)
+		assert.Equal(t, 100, DownloadArchiveTokens())
+	})
+	t.Run("SmallBurst", func(t *testing.T) {
+		Download = NewLimit(rate.Every(time.Second), 10)
+		assert.Equal(t, 1, DownloadArchiveTokens())
+	})
+	t.Run("UnevenBurst", func(t *testing.T) {
+		// A share is rounded up, so a full burst never allows more than DownloadArchives archives.
+		Download = NewLimit(rate.Every(time.Second), 59)
+		assert.Equal(t, 3, DownloadArchiveTokens())
+		assert.LessOrEqual(t, 59/DownloadArchiveTokens(), DownloadArchives)
+		Download = NewLimit(rate.Every(time.Second), 39)
+		assert.LessOrEqual(t, 39/DownloadArchiveTokens(), DownloadArchives)
+	})
+	t.Run("Disabled", func(t *testing.T) {
+		Download = NewLimit(rate.Inf, 0)
+		assert.Equal(t, 1, DownloadArchiveTokens())
+		assert.True(t, Download.AllowN("192.0.2.98", DownloadArchiveTokens()))
 	})
 }

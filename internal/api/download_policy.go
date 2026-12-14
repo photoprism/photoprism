@@ -39,9 +39,21 @@ func exportEligible(sess *entity.Session) bool {
 // DownloadLimitExceeded reports whether the client network is over the download rate limit and, if so,
 // refuses the request with 429 and a Retry-After header. Each call takes one token from limiter.Download.
 func DownloadLimitExceeded(c *gin.Context) bool {
-	if clientIp := ClientIP(c); !limiter.Download.Allow(clientIp) {
+	return downloadLimitExceeded(c, limiter.Download, 1)
+}
+
+// ArchiveLimitExceeded reports whether the client network is over the download rate limit for creating an
+// archive, which takes limiter.DownloadArchiveTokens tokens, and refuses the request like DownloadLimitExceeded.
+func ArchiveLimitExceeded(c *gin.Context) bool {
+	l := limiter.Download
+	return downloadLimitExceeded(c, l, l.BurstShare(limiter.DownloadArchives))
+}
+
+// downloadLimitExceeded takes n tokens from the download limit l and refuses the request with 429 if they are not left.
+func downloadLimitExceeded(c *gin.Context, l *limiter.Limit, n int) bool {
+	if clientIp := ClientIP(c); !l.AllowN(clientIp, n) {
 		event.RateLimitExceeded(clientIp, "download limit")
-		limiter.AbortRetryJSON(c, limiter.Download, 1)
+		limiter.AbortRetryJSON(c, l, n)
 		return true
 	}
 
