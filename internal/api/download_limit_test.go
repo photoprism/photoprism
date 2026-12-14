@@ -1,22 +1,29 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/time/rate"
 
+	"github.com/photoprism/photoprism/internal/api/download"
 	"github.com/photoprism/photoprism/internal/auth/tokens"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -135,5 +142,135 @@ func TestDownload_AuthLimit(t *testing.T) {
 		}
 
 		assert.Equal(t, []logrus.Level{logrus.WarnLevel, logrus.DebugLevel, logrus.DebugLevel, logrus.DebugLevel}, levels)
+	})
+}
+
+// TestDownload_RateLimit checks that the download endpoints take a token from limiter.Download.
+func TestDownload_RateLimit(t *testing.T) {
+	app, router, conf := NewApiTest()
+	GetDownload(router)
+	DownloadAlbum(router)
+	GetPhotoDownload(router)
+	ZipCreate(router)
+	ZipDownload(router)
+
+	origLimit := limiter.Download
+	t.Cleanup(func() { limiter.Download = origLimit })
+
+	// A temporary download is charged only once it is found.
+	tempFile := filepath.Join(t.TempDir(), "limit.jpg")
+	require.NoError(t, os.WriteFile(tempFile, []byte("jpeg"), fs.ModeFile))
+	origPaths := download.AllowedPaths
+	t.Cleanup(func() { download.AllowedPaths = origPaths })
+	download.AllowedPaths = append(slices.Clone(origPaths), filepath.Dir(tempFile))
+	tempUuid := rnd.UUID()
+	require.NoError(t, download.Register(tempUuid, tempFile))
+	t.Cleanup(func() { download.Unregister(tempUuid) })
+
+	// request performs a download request from the client address.
+	request := func(clientIp, method, path, body string) *httptest.ResponseRecorder {
+		req, _ := http.NewRequest(method, path, strings.NewReader(body))
+		req.RemoteAddr = clientIp + ":1234"
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, req)
+		return w
+	}
+
+	// fresh replaces limiter.Download with one that allows three downloads per client network.
+	fresh := func() { limiter.Download = limiter.NewLimit(rate.Every(24*time.Hour), 3) }
+
+	token := "?t=" + conf.DownloadToken()
+	routes := []struct{ method, path, body string }{
+		{http.MethodGet, "/api/v1/dl/3cad9168fa6acc5c5c2965ddf6ec465ca42fd818" + token, ""},
+		{http.MethodGet, "/api/v1/dl/" + tempUuid, ""},
+		{http.MethodGet, "/api/v1/albums/" + entity.AlbumFixtures.Get("christmas2030").AlbumUID + "/dl" + token, ""},
+		{http.MethodGet, "/api/v1/photos/" + entity.PhotoFixtures.Get("Photo01").PhotoUID + "/dl" + token, ""},
+		{http.MethodPost, "/api/v1/zip", `{"photos": ["` + entity.PhotoFixtures.Get("Photo01").PhotoUID + `"]}`},
+		{http.MethodGet, "/api/v1/zip/zzLimitTest.zip" + token, ""},
+	}
+
+	t.Run("OverLimit", func(t *testing.T) {
+		fresh()
+		for i := 0; i < 3; i++ {
+			require.True(t, limiter.Download.Allow("198.51.100.92"))
+		}
+		hook := captureAuditLog(t)
+		event.ResetRateLimitWarnings()
+		t.Cleanup(event.ResetRateLimitWarnings)
+		for _, r := range routes {
+			assert.Equal(t, http.StatusTooManyRequests, request("198.51.100.92", r.method, r.path, r.body).Code, r.path)
+		}
+		var audited bool
+		for _, entry := range hook.AllEntries() {
+			audited = audited || strings.Contains(entry.Message, "download limit")
+		}
+		assert.True(t, audited)
+	})
+	t.Run("OneTokenPerRequest", func(t *testing.T) {
+		fresh()
+		for i, r := range routes {
+			clientIp := fmt.Sprintf("198.51.100.%d", 111+i)
+			for n := 0; n < 3; n++ {
+				assert.NotEqual(t, http.StatusTooManyRequests, request(clientIp, r.method, r.path, r.body).Code, r.path)
+			}
+			assert.Equal(t, http.StatusTooManyRequests, request(clientIp, r.method, r.path, r.body).Code, r.path)
+		}
+	})
+	t.Run("UnknownTemporaryDownload", func(t *testing.T) {
+		fresh()
+		assert.Equal(t, http.StatusForbidden, request("198.51.100.121", http.MethodGet, "/api/v1/dl/"+rnd.UUID(), "").Code)
+		assert.InDelta(t, 3, limiter.Download.IP("198.51.100.121").Tokens(), 0.01)
+	})
+	t.Run("Unauthorized", func(t *testing.T) {
+		// A request the download token does not authorize takes no download token.
+		fresh()
+		conf.SetAuthMode(config.AuthModePasswd)
+		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+		for i, r := range routes {
+			if r.method != http.MethodGet || strings.Contains(r.path, tempUuid) {
+				continue
+			}
+			clientIp := fmt.Sprintf("198.51.100.%d", 131+i)
+			path := strings.Replace(r.path, token, "?t=zzInvalidDownloadToken", 1)
+			assert.Equal(t, http.StatusForbidden, request(clientIp, r.method, path, "").Code, path)
+			assert.InDelta(t, 3, limiter.Download.IP(clientIp).Tokens(), 0.01, path)
+		}
+	})
+	t.Run("DownloadsDisabled", func(t *testing.T) {
+		// A download the settings refuse takes no download token.
+		fresh()
+		settings := *conf.Settings()
+		t.Cleanup(func() { *conf.Settings() = settings })
+		conf.Settings().Download.Disabled = true
+		assert.Equal(t, http.StatusForbidden, request("198.51.100.141", routes[4].method, routes[4].path, routes[4].body).Code)
+		assert.InDelta(t, 3, limiter.Download.IP("198.51.100.141").Tokens(), 0.01)
+	})
+}
+
+// TestDownloadLimitExceeded checks that the helper takes one token per call and answers 429 once none is left.
+func TestDownloadLimitExceeded(t *testing.T) {
+	origLimit := limiter.Download
+	t.Cleanup(func() { limiter.Download = origLimit })
+	limiter.Download = limiter.NewLimit(rate.Every(24*time.Hour), 3)
+
+	// check calls DownloadLimitExceeded for a request from the client address.
+	check := func(clientIp string) (bool, int) {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request, _ = http.NewRequest(http.MethodGet, "/api/v1/dl/x", nil)
+		c.Request.RemoteAddr = clientIp + ":1234"
+		return DownloadLimitExceeded(c), w.Code
+	}
+
+	t.Run("Success", func(t *testing.T) {
+		for i := 0; i < 3; i++ {
+			exceeded, _ := check("198.51.100.151")
+			assert.False(t, exceeded)
+		}
+	})
+	t.Run("Exceeded", func(t *testing.T) {
+		exceeded, code := check("198.51.100.151")
+		assert.True(t, exceeded)
+		assert.Equal(t, http.StatusTooManyRequests, code)
 	})
 }

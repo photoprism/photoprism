@@ -65,6 +65,8 @@ func DownloadAlbum(router *gin.RouterGroup) {
 		} else if !valid {
 			AbortForbidden(c)
 			return
+		} else if DownloadLimitExceeded(c) {
+			return
 		}
 
 		start := time.Now()

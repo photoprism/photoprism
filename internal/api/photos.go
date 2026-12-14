@@ -201,6 +201,8 @@ func GetPhotoDownload(router *gin.RouterGroup) {
 		} else if !valid || downloadRefused(c, sess) {
 			c.Data(http.StatusForbidden, "image/svg+xml", brokenIconSvg)
 			return
+		} else if DownloadLimitExceeded(c) {
+			return
 		}
 
 		uid := clean.UID(c.Param("uid"))

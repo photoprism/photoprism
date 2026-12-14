@@ -5,7 +5,9 @@ import (
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/server/limiter"
 )
 
 // downloadRefused reports whether the download settings refuse the session the download of an original file.
@@ -32,4 +34,16 @@ func exportEligible(sess *entity.Session) bool {
 	}
 
 	return acl.ScopePermitsExport(sess.Scope())
+}
+
+// DownloadLimitExceeded reports whether the client network is over the download rate limit and, if so,
+// refuses the request with 429. Each call takes one token from limiter.Download.
+func DownloadLimitExceeded(c *gin.Context) bool {
+	if clientIp := ClientIP(c); !limiter.Download.Allow(clientIp) {
+		event.RateLimitExceeded(clientIp, "download limit")
+		limiter.AbortJSON(c)
+		return true
+	}
+
+	return false
 }
