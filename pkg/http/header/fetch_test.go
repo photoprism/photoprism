@@ -95,3 +95,27 @@ func TestNotDocumentNavigation(t *testing.T) {
 		assert.True(t, NotDocumentNavigation(request("no-cors", "image")))
 	})
 }
+
+// TestSubresourceRequest checks which Sec-Fetch-Dest values count as subresource loads.
+func TestSubresourceRequest(t *testing.T) {
+	request := func(dest string) *http.Request {
+		r := httptest.NewRequest(http.MethodGet, "/api/v1/albums/x/dl", nil)
+		if dest != "" {
+			r.Header.Set(FetchDest, dest)
+		}
+		return r
+	}
+	t.Run("Subresource", func(t *testing.T) {
+		for _, dest := range []string{"image", "Script", "style", "iframe", "video", "font"} {
+			assert.True(t, SubresourceRequest(request(dest)), dest)
+		}
+	})
+	t.Run("DocumentOrFetch", func(t *testing.T) {
+		assert.False(t, SubresourceRequest(request("document")))
+		assert.False(t, SubresourceRequest(request(" Empty ")))
+	})
+	t.Run("NoHeader", func(t *testing.T) {
+		assert.False(t, SubresourceRequest(request("")))
+		assert.False(t, SubresourceRequest(nil))
+	})
+}

@@ -10,6 +10,7 @@ const (
 	FetchSiteCrossSite = "cross-site"
 	FetchModeNavigate  = "navigate"
 	FetchDestDocument  = "document"
+	FetchDestEmpty     = "empty"
 )
 
 // CrossSiteNotAllowed reports whether the browser marked the request as cross-site and its origin is not the one
@@ -40,4 +41,17 @@ func NotDocumentNavigation(r *http.Request) bool {
 	dest := strings.TrimSpace(r.Header.Get(FetchDest))
 
 	return mode != "" && !strings.EqualFold(mode, FetchModeNavigate) || dest != "" && !strings.EqualFold(dest, FetchDestDocument)
+}
+
+// SubresourceRequest reports whether the browser states that the request loads a subresource, such as an image,
+// a script, a style sheet or a frame, rather than a document or a fetch from a script; a request without the
+// header, e.g. from an app, does not count.
+func SubresourceRequest(r *http.Request) bool {
+	if r == nil {
+		return false
+	}
+
+	dest := strings.TrimSpace(r.Header.Get(FetchDest))
+
+	return dest != "" && !strings.EqualFold(dest, FetchDestDocument) && !strings.EqualFold(dest, FetchDestEmpty)
 }

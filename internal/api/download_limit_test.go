@@ -434,3 +434,67 @@ func Test_downloadLimitExceeded(t *testing.T) {
 		assert.InDelta(t, 6, l.IP("198.51.100.181").Tokens(), 0.01)
 	})
 }
+
+// TestDownloadAlbum_FetchMetadata checks that album archives refuse subresource loads before they are charged,
+// and are charged only once the album has been found.
+func TestDownloadAlbum_FetchMetadata(t *testing.T) {
+	app, router, conf := NewApiTest()
+	DownloadAlbum(router)
+
+	origLimit := limiter.Download
+	t.Cleanup(func() { limiter.Download = origLimit })
+	limiter.Download = limiter.NewLimit(rate.Every(24*time.Hour), 100)
+
+	album := "/api/v1/albums/" + entity.AlbumFixtures.Get("christmas2030").AlbumUID + "/dl?t=" + conf.DownloadToken()
+
+	// request sends the album download with the given Sec-Fetch-Dest header, if any.
+	request := func(clientIp, path, dest string) *httptest.ResponseRecorder {
+		req, _ := http.NewRequest(http.MethodGet, path, nil)
+		req.RemoteAddr = clientIp + ":1234"
+		if dest != "" {
+			req.Header.Set(header.FetchDest, dest)
+		}
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, req)
+		return w
+	}
+
+	t.Run("Subresource", func(t *testing.T) {
+		for i, dest := range []string{"image", "script", "style", "iframe"} {
+			clientIp := fmt.Sprintf("198.51.100.%d", 191+i)
+			assert.Equal(t, http.StatusForbidden, request(clientIp, album, dest).Code, dest)
+			assert.InDelta(t, 100, limiter.Download.IP(clientIp).Tokens(), 0.01, dest)
+		}
+	})
+	t.Run("Navigation", func(t *testing.T) {
+		assert.Equal(t, http.StatusOK, request("198.51.100.196", album, "document").Code)
+		assert.InDelta(t, 95, limiter.Download.IP("198.51.100.196").Tokens(), 0.01)
+	})
+	t.Run("Fetch", func(t *testing.T) {
+		assert.Equal(t, http.StatusOK, request("198.51.100.197", album, "empty").Code)
+	})
+	t.Run("NoHeaders", func(t *testing.T) {
+		// Apps send no Sec-Fetch headers and are unaffected.
+		assert.Equal(t, http.StatusOK, request("198.51.100.198", album, "").Code)
+		assert.InDelta(t, 95, limiter.Download.IP("198.51.100.198").Tokens(), 0.01)
+	})
+	t.Run("InvisibleAlbum", func(t *testing.T) {
+		// An album the session may not view is refused without a charge.
+		mode := conf.AuthMode()
+		conf.SetAuthMode(config.AuthModePasswd)
+		conf.Propagate()
+		t.Cleanup(func() { conf.SetAuthMode(mode); conf.Propagate() })
+		hidden := entity.NewAlbum("Fetch Metadata "+rnd.Base36(6), entity.AlbumManual)
+		require.NoError(t, hidden.Create())
+		t.Cleanup(func() { assert.NoError(t, entity.UnscopedDb().Delete(hidden).Error) })
+		visitorToken := tokens.DownloadToken(entity.SessionFixtures.Get("visitor").ID)
+		path := "/api/v1/albums/" + hidden.AlbumUID + "/dl?t=" + visitorToken
+		assert.Equal(t, http.StatusNotFound, request("198.51.100.200", path, "").Code)
+		assert.InDelta(t, 100, limiter.Download.IP("198.51.100.200").Tokens(), 0.01)
+	})
+	t.Run("UnknownAlbum", func(t *testing.T) {
+		unknown := "/api/v1/albums/as6sg6bxpogzzzz9/dl?t=" + conf.DownloadToken()
+		assert.Equal(t, http.StatusNotFound, request("198.51.100.199", unknown, "").Code)
+		assert.InDelta(t, 100, limiter.Download.IP("198.51.100.199").Tokens(), 0.01)
+	})
+}

@@ -18,6 +18,7 @@ import (
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
@@ -56,6 +57,12 @@ func DownloadAlbum(router *gin.RouterGroup) {
 			return
 		}
 
+		// An album archive is downloaded, not loaded as part of a page, e.g. as an image.
+		if header.SubresourceRequest(c.Request) {
+			AbortForbidden(c)
+			return
+		}
+
 		// The archive streams pictures, so it needs the same download authority as the ZIP endpoints; the
 		// album itself is gated by albumViewableBySession below.
 		sess, valid := AuthDownload(c, acl.Resources{acl.ResourcePhotos})
@@ -64,8 +71,6 @@ func DownloadAlbum(router *gin.RouterGroup) {
 			return
 		} else if !valid {
 			AbortForbidden(c)
-			return
-		} else if ArchiveLimitExceeded(c) {
 			return
 		}
 
@@ -85,6 +90,11 @@ func DownloadAlbum(router *gin.RouterGroup) {
 		// (public/static) token, handled by the public-content scoping below rather than this gate.
 		if sess != nil && !albumViewableBySession(sess, a) {
 			AbortAlbumNotFound(c)
+			return
+		}
+
+		// Creating the archive is charged once the album is known to exist and be visible.
+		if ArchiveLimitExceeded(c) {
 			return
 		}
 
