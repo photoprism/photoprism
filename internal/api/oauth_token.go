@@ -46,7 +46,7 @@ func OAuthToken(router *gin.RouterGroup) {
 
 		// Abort if running in public mode.
 		if get.Config().Public() {
-			event.AuditErr([]string{clientIp, "oauth2", actor, action, authn.ErrDisabledInPublicMode.Error()})
+			event.AuditThrottled("public mode oauth token", []string{clientIp, "oauth2", actor, action, authn.ErrDisabledInPublicMode.Error()})
 			AbortForbidden(c)
 			return
 		}

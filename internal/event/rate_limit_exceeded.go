@@ -46,6 +46,12 @@ func CrossSiteRefused(clientIp, endpoint string) {
 	auditOrSystem(throttledLevel("cross-site "+endpoint), []string{clientIp, "%s", "cross-site request", status.Denied}, endpoint)
 }
 
+// AuditThrottled records an audit entry as a warning at most once per RateLimitWarnInterval for the name, and at
+// debug level otherwise. The name must be a constant, since each one keeps a throttle.
+func AuditThrottled(name string, ev []string, args ...any) {
+	Audit(throttledLevel("audit "+name), ev, args...)
+}
+
 // throttledLevel returns the warning level the first time and then once per RateLimitWarnInterval for the name,
 // and the debug level otherwise.
 func throttledLevel(name string) logrus.Level {

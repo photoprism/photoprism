@@ -202,3 +202,25 @@ func TestAuditOrSystem(t *testing.T) {
 		assert.Equal(t, "audit: 203.0.113.55 › host a.example › denied", l.system.LastEntry().Message)
 	})
 }
+
+func TestAuditThrottled(t *testing.T) {
+	orig := AuditLog
+	logger, hook := test.NewNullLogger()
+	logger.SetLevel(logrus.TraceLevel)
+	AuditLog = logger
+	ResetRateLimitWarnings()
+	t.Cleanup(func() { AuditLog = orig; ResetRateLimitWarnings() })
+
+	AuditThrottled("public mode oauth token", []string{"203.0.113.55", "oauth2", "disabled in public mode"})
+	AuditThrottled("public mode oauth token", []string{"198.51.100.7", "oauth2", "disabled in public mode"})
+	AuditThrottled("public mode oauth revoke", []string{"203.0.113.55", "oauth2", "disabled in public mode"})
+	RateLimitExceeded("203.0.113.55", "public mode oauth token")
+
+	entries := hook.AllEntries()
+	require.Len(t, entries, 4)
+	assert.Equal(t, logrus.WarnLevel, entries[0].Level)
+	assert.Equal(t, "audit: 203.0.113.55 › oauth2 › disabled in public mode", entries[0].Message)
+	assert.Equal(t, logrus.DebugLevel, entries[1].Level, "one warning per interval for each name")
+	assert.Equal(t, logrus.WarnLevel, entries[2].Level, "each name keeps its own interval")
+	assert.Equal(t, logrus.WarnLevel, entries[3].Level, "the rate limit endpoints keep their own interval")
+}
