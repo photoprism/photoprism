@@ -183,7 +183,6 @@ func AbortVideo(c *gin.Context) {
 // AbortVideoWithStatus writes the placeholder MP4 response using the provided status code.
 func AbortVideoWithStatus(c *gin.Context, code int) {
 	if c != nil {
-		c.Header("X-Photoprism-Placeholder", "1")
 		c.Data(code, header.ContentTypeMp4AvcMain, brokenVideo)
 	}
 }

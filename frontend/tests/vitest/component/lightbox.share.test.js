@@ -5,11 +5,12 @@ import Menu from "component/lightbox/menu.vue";
 import ConfirmDialog from "component/confirm/dialog.vue";
 import Util from "common/util";
 import Thumb from "model/thumb";
+import Photo from "model/photo";
 
 const slideHash = "a".repeat(40);
 
 // setup mounts the Lightbox with its real menu and confirmation components.
-async function setup(type = "image", name = "beach.jpg", canDownload = true, mime = "") {
+async function setup(type = "image", name = "beach.jpg", canDownload = true, file = {}) {
   const notify = { error: vi.fn() };
   const wrapper = mount(Lightbox, {
     global: {
@@ -33,8 +34,13 @@ async function setup(type = "image", name = "beach.jpg", canDownload = true, mim
       mocks: { $notify: notify, $util: Util },
     },
   });
-  const model = new Thumb({ UID: "ps6sg6be2lvl0yh7", Hash: slideHash, Type: type, OriginalName: name, Mime: mime });
-  const loadPhoto = vi.spyOn(model, "loadPhoto");
+  const model = new Thumb({ UID: "ps6sg6be2lvl0yh7", Hash: slideHash, Type: type });
+  const photo = new Photo({
+    UID: model.UID,
+    Type: type,
+    Files: [{ Name: name, Hash: "b".repeat(40), Primary: true, Video: type === "video", ...file }],
+  });
+  const loadPhoto = vi.spyOn(model, "loadPhoto").mockResolvedValue(photo);
   await wrapper.setData({ visible: true, canDownload, model, menuElement: document.createElement("button") });
   const openMenu = async () => {
     wrapper.findComponent(Menu).vm.show();
@@ -74,7 +80,7 @@ describe("Lightbox share", () => {
     wrapper = ctx.wrapper;
     await ctx.openMenu();
     expect(fetchMedia).toHaveBeenCalledTimes(1);
-    expect(ctx.loadPhoto).not.toHaveBeenCalled();
+    expect(ctx.loadPhoto).toHaveBeenCalledOnce();
     expect(wrapper.get(".action-download").element.nextElementSibling).toBe(wrapper.get(".action-share").element);
     await wrapper.get(".action-share").trigger("click");
     expect(share).toHaveBeenCalledExactlyOnceWith({ files: [expect.objectContaining({ name: "beach.jpg", type: "image/jpeg", size: 5 })] });
@@ -82,10 +88,10 @@ describe("Lightbox share", () => {
   });
 
   it("preloads only a JPEG when opening the menu for a still GIF", async () => {
-    const ctx = await setup("image", "cat.gif", true, "image/gif");
+    const ctx = await setup("image", "cat.gif", true, { FileType: "gif" });
     wrapper = ctx.wrapper;
     await ctx.openMenu();
-    expect(fetchMedia).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\/t\/[^/]+\/[^/]*\/fit_\d+\?filename=1$/), expect.any(Object));
+    expect(fetchMedia).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\/t\/b{40}\/[^/]*\/fit_\d+$/), expect.any(Object));
     expect(ctx.lightbox.shareFile).toMatchObject({ name: "cat.jpg", type: "image/jpeg" });
   });
 
@@ -105,7 +111,7 @@ describe("Lightbox share", () => {
     wrapper = ctx.wrapper;
     await ctx.openMenu();
     const { controller } = ctx.lightbox.shareJob;
-    const next = new Thumb({ UID: "ps6sg6be2lvl0yh8", Type: "image", OriginalName: "next.jpg" });
+    const next = new Thumb({ UID: "ps6sg6be2lvl0yh8", Type: "image" });
     await wrapper.setData({ index: 0, models: [ctx.lightbox.model, next] });
     await wrapper.setData({ lightbox: { pswp: { currIndex: 1 } } });
     try {
@@ -113,6 +119,7 @@ describe("Lightbox share", () => {
       expect(ctx.lightbox.model.UID).toBe(next.UID);
       expect(controller.signal.aborted).toBe(true);
       expect(ctx.lightbox.shareJob).toBeNull();
+      expect(ctx.lightbox.sharePhoto).toBeNull();
       expect(ctx.lightbox.shareFile).toBeNull();
     } finally {
       await wrapper.setData({ lightbox: null });
@@ -143,9 +150,11 @@ describe("Lightbox share", () => {
     expect(ctx.lightbox.shareInProgress).toBe(false);
   });
 
-  it.each(["denied", "unsupported", "insecure", "mime refused"])("hides Share when %s", async (reason) => {
-    if (reason === "unsupported") {
+  it.each(["denied", "missing canShare", "missing share", "insecure", "mime refused"])("hides Share when %s", async (reason) => {
+    if (reason === "missing canShare") {
       vi.stubGlobal("navigator", { share });
+    } else if (reason === "missing share") {
+      vi.stubGlobal("navigator", { canShare });
     } else if (reason === "insecure") {
       vi.stubGlobal("isSecureContext", false);
     } else if (reason === "mime refused") {
@@ -156,6 +165,30 @@ describe("Lightbox share", () => {
     await ctx.openMenu();
     expect(wrapper.find(".action-share").exists()).toBe(false);
     expect(wrapper.find(".action-download").exists()).toBe(reason !== "denied");
+    expect(fetchMedia).not.toHaveBeenCalled();
+    expect(ctx.loadPhoto).toHaveBeenCalledTimes(reason === "mime refused" ? 1 : 0);
+  });
+
+  it.each([{ Missing: true }, { Error: "unavailable" }])("hides Share for an unavailable file (%j)", async (file) => {
+    const ctx = await setup("image", "beach.jpg", true, file);
+    wrapper = ctx.wrapper;
+    await ctx.openMenu();
+    expect(ctx.loadPhoto).toHaveBeenCalledOnce();
+    expect(wrapper.find(".action-share").exists()).toBe(false);
+    expect(fetchMedia).not.toHaveBeenCalled();
+  });
+
+  it("keeps Share hidden while photo details load and discards details after a close", async () => {
+    const ctx = await setup();
+    wrapper = ctx.wrapper;
+    const pending = Promise.withResolvers();
+    ctx.loadPhoto.mockReturnValueOnce(pending.promise);
+    await ctx.openMenu();
+    expect(wrapper.find(".action-share").exists()).toBe(false);
+    await wrapper.setData({ visible: false });
+    pending.resolve(new Photo({ Files: [{ Name: "beach.jpg", Hash: slideHash }] }));
+    await flushPromises();
+    expect(ctx.lightbox.sharePhoto).toBeNull();
     expect(fetchMedia).not.toHaveBeenCalled();
   });
 
@@ -207,7 +240,7 @@ describe("Lightbox share", () => {
   it("notifies on failed media requests and lets the user retry", async () => {
     const ctx = await setup();
     wrapper = ctx.wrapper;
-    fetchMedia.mockResolvedValueOnce(mediaResponse("image/jpeg", 500));
+    fetchMedia.mockResolvedValueOnce(mediaResponse("image/jpeg", 500)).mockResolvedValueOnce(mediaResponse("image/jpeg", 500));
     await ctx.openMenu();
     await wrapper.get(".action-share").trigger("click");
     await flushPromises();
@@ -216,6 +249,29 @@ describe("Lightbox share", () => {
     await wrapper.get(".action-share").trigger("click");
     await flushPromises();
     expect(share).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries a failed preload on the first Share click", async () => {
+    const ctx = await setup();
+    wrapper = ctx.wrapper;
+    fetchMedia.mockResolvedValueOnce(mediaResponse("image/jpeg", 500));
+    await ctx.openMenu();
+    await wrapper.get(".action-share").trigger("click");
+    await flushPromises();
+    expect(fetchMedia).toHaveBeenCalledTimes(2);
+    expect(share).toHaveBeenCalledOnce();
+    expect(ctx.notify.error).not.toHaveBeenCalled();
+  });
+
+  it("ignores an aborted media request", async () => {
+    const ctx = await setup("video", "holiday.mov");
+    wrapper = ctx.wrapper;
+    fetchMedia.mockRejectedValueOnce(new DOMException("Aborted", "AbortError"));
+    await ctx.openMenu();
+    await ctx.lightbox.onShare();
+    expect(share).not.toHaveBeenCalled();
+    expect(ctx.notify.error).not.toHaveBeenCalled();
+    expect(ctx.lightbox.shareLoading).toBe(false);
   });
 
   it("reports failure when the fresh confirmation gesture is refused", async () => {

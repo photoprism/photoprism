@@ -1,6 +1,5 @@
 import { triggerExportShortcut } from "../page-model/dialog-export";
-import { Selector } from "testcafe";
-import { Role } from "testcafe";
+import { Role, Selector } from "testcafe";
 import testcafeconfig from "../../testcafeconfig.json";
 import Page from "../page-model/page";
 import Menu from "../page-model/menu";
@@ -26,8 +25,12 @@ const sharedialog = new ShareDialog();
 const photo = new Photo();
 const places = new Places();
 const settings = new Settings();
+const admin = Role(testcafeconfig.url, async (t) => {
+  await page.login("admin", "photoprism");
+  await t.expect(toolbar.viewControl.exists).ok();
+});
 
-test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view, delete shared albums", async (t) => {
+test.meta("testID", "sharing-001").meta({ type: "short", mode: "auth" })("Common: Create, view, delete shared albums", async (t) => {
   await page.login("admin", "photoprism");
   await menu.openPage("albums");
   const FirstAlbumUid = await album.getNthAlbumUid("all", 0);
@@ -261,15 +264,11 @@ test.meta("testID", "sharing-003").meta({ type: "short", mode: "auth" }).clientS
   await triggerExportShortcut();
   await t.expect(photoviewer.exportDialog.exists).notOk();
   await photoviewer.triggerPhotoViewerAction("share");
-  await expectSharedFile("albums-002_3_fit_1920.jpg", "image/jpeg");
+  await expectSharedFile("albums-002_3.jpg", "image/jpeg");
   await t.pressKey("esc").expect(photoviewer.viewer.exists).notOk();
 });
 
-test.meta({ mode: "auth", type: "short", testID: "viewer-share-006" }).clientScripts(shareClientScript())("Common: Hide viewer Share on album links when downloads are disabled", async (t) => {
-  const admin = Role(testcafeconfig.url, async (t) => {
-    await page.login("admin", "photoprism");
-    await t.expect(toolbar.viewControl.exists).ok();
-  });
+test.meta("testID", "sharing-004").meta({ type: "short", mode: "auth" }).clientScripts(shareClientScript())("Common: Hide viewer Share on album links when downloads are disabled", async (t) => {
   await t.resizeWindow(1280, 800).useRole(admin);
   await menu.openPage("settings");
   await t.expect(settings.downloadInput.checked).ok();

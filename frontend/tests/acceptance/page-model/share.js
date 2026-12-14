@@ -43,11 +43,14 @@ export async function expectSharedFile(name, type, count = 1) {
   await t.expect(last.count).eql(1).expect(last.name).eql(name).expect(last.type).eql(type).expect(last.size).gt(0);
 }
 
+// shareWindowSize reads the viewport dimensions before a fixture resizes it.
+export const shareWindowSize = ClientFunction(() => [window.innerWidth, window.innerHeight]);
+
 // shareRequestPaths reads the browser's real Share fetches, excluding playback and preview loads.
 export const shareRequestPaths = ClientFunction(() => performance.getEntriesByType("resource")
   .filter((entry) => entry.initiatorType === "fetch")
   .map((entry) => new URL(entry.name))
-  .filter((url) => url.searchParams.get("filename") === "1" || url.pathname.includes("/videos/"))
+  .filter((url) => url.pathname.startsWith("/api/v1/t/") || url.pathname.startsWith("/api/v1/dl/"))
   .map((url) => url.pathname));
 
 // controlShareFetch can hold a real share request or simulate its failure for recovery tests.
@@ -60,8 +63,8 @@ export const controlShareFetch = ClientFunction(({ video = false, fail = false }
   window.fetch = (input, options) => {
     const url = new URL(input, location.href);
     const matches = video
-      ? url.pathname.includes("/videos/") && url.pathname.endsWith("/avc")
-      : url.pathname.includes("/t/") && url.searchParams.get("filename") === "1";
+      ? url.pathname.startsWith("/api/v1/dl/")
+      : url.pathname.startsWith("/api/v1/t/");
     if (!matches) {
       return fetch(input, options);
     }

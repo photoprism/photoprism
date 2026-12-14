@@ -1,6 +1,6 @@
 PhotoPrism — Frontend CODEMAP
 
-**Last Updated:** December 11, 2026
+**Last Updated:** December 14, 2026
 
 Purpose
 - Help agents and contributors navigate the Vue 3 + Vuetify 4 app quickly and make safe changes.
@@ -85,7 +85,7 @@ Auth, Session, and Config
 - `$session`: `src/common/session.js` — restores and persists namespaced browser session state (`session.token`, `session.id`, user/provider/scope/data), selects `localStorage` vs `sessionStorage` from the namespaced `session` preference flag, resolves `storageNamespace` from the actual client config payload, and provides guards/default routes
 - Browser storage helper: `src/common/storage.js` — applies the `pp:<storageNamespace>:` prefix, supports legacy key migration, and exposes app-local wrappers for `localStorage` and `sessionStorage`
 - `$config`: `src/common/config.js` — reactive view of server config and user settings; sets theme, language, limits; exposes `deny()` for feature flags
-- Client config includes `thumbLimit` for the maximum served thumbnail size and `thumbPrecacheLimit` for the pre-generated size ceiling used by viewer Share. User and share configs supply the configured ceiling. The public bootstrap config omits `thumbPrecacheLimit`, and Share uses a 720 px default when the value is absent.
+- Client config includes `thumbLimit` for the maximum served thumbnail size.
 - Route guards live in `src/app.js` (router `beforeEach`/`afterEach`) and use `$session` + `$config`
 - `$view`: `src/common/view.js` — manages focus/scroll helpers; use `saveWindowScrollPos()` / `restoreWindowScrollPos()` when navigating so infinite-scroll pages land back where users left them; behavior is covered by `tests/vitest/common/view.test.js`
 - OAuth consent page: `src/page/auth/consent.vue` (route `consent`, `/oauth/consent`) — approve or deny an app's authorization request; connected apps: `src/component/settings/connected-apps.vue` (Settings > Account)

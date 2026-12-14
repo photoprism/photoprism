@@ -417,6 +417,24 @@ export class Photo extends RestModel {
     return this.fileBase(name);
   });
 
+  // shareFileName names the JPEG or AVC rendition using the configured download naming policy.
+  shareFileName(type = $config.getSettings()?.download?.name) {
+    const original = this.originalFile();
+    const name = type === "original" ? original?.OriginalName || original?.Name : original?.Name;
+    const ext = [media.Video, media.Animated].includes(this.Type) ? ".mp4" : ".jpg";
+    const base = this.fileBase((name || "").replaceAll("\\", "/")).replace(/\.[^.]+$/, "").replace(/[:*?"<>|]/g, "_").trim();
+
+    if (type === "share") {
+      const title = $util.slugifyLabelTitle(this.Title);
+      const taken = DateTime.fromISO(this.TakenAtLocal || this.TakenAt, { zone: "UTC" });
+      if (title && taken.isValid && taken.year > 1) {
+        return (taken.toFormat("yyyyLLdd-HHmmss") + "-" + title).slice(0, 120).replace(/-+$/, "") + ext;
+      }
+    }
+
+    return (Array.from(base).slice(0, 120).join("").trimEnd() || "photo") + ext;
+  }
+
   baseName(truncate) {
     let result = this.fileBase(this.FileName ? this.FileName : this.primaryFile().Name);
 

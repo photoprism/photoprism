@@ -45,7 +45,6 @@ export default {
       default: () => [],
     },
     shareDisabled: { type: Boolean, default: false },
-    shareFileAccepted: { type: Boolean, default: true },
     activator: {
       type: HTMLElement,
       default: null,
@@ -60,13 +59,12 @@ export default {
   data() {
     return {
       visible: false,
-      actions: [],
     };
   },
   computed: {
-    // displayedActions hides Share if the browser refuses the loaded File.
+    // displayedActions reflects action availability while the menu is open.
     displayedActions() {
-      return this.shareFileAccepted ? this.actions : this.actions.filter((action) => action.name !== "share");
+      return this.visible ? this.items().filter((action) => action.visible) : [];
     },
     // openOnHover reactively reflects the user's menu open-on-hover preference so a settings
     // change applies without a page reload (persistent menus keep no mount-time snapshot).
@@ -83,13 +81,11 @@ export default {
   methods: {
     // show opens the action menu for the current slide.
     show() {
-      this.actions = this.items().filter((action) => action.visible);
       this.visible = true;
       this.$emit("show");
     },
     // hide closes the action menu.
     hide() {
-      this.actions = [];
       this.visible = false;
       this.$emit("hide");
     },

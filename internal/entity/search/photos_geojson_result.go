@@ -10,7 +10,8 @@ import (
 )
 
 // GeoResult represents a photo geo search result.
-// Its select tags define the base columns for map and viewer results.
+// Its select tags also define PhotosColsView, the column set loaded for the viewer, so the fields
+// that look unused here (FileCodec, FileMime, FileVideo, MediaType) are what Photo.MediaInfo() needs.
 type GeoResult struct {
 	ID             string        `json:"-" select:"photos.id"`
 	PhotoUID       string        `json:"UID" select:"photos.photo_uid"`
@@ -28,8 +29,6 @@ type GeoResult struct {
 	FileID         uint          `json:"-" select:"files.id AS file_id"` // File
 	FileWidth      int           `json:"Width" select:"files.file_width"`
 	FileHeight     int           `json:"Height" select:"files.file_height"`
-	FileName       string        `json:"-"`
-	OriginalName   string        `json:"-"`
 	FileHash       string        `json:"Hash" select:"files.file_hash"`
 	FileProjection string        `json:"Projection,omitempty" select:"files.file_projection"`
 	FileCodec      string        `json:"-" select:"files.file_codec"`

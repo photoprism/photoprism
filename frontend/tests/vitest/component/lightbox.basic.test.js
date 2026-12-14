@@ -408,20 +408,10 @@ describe("PLightbox (low-mock, jsdom-friendly)", () => {
     expect(vp.y).toBeGreaterThan(0);
   });
 
-  it("menuActions marks Download action visible when allowed", () => {
+  it("menuActions marks Download action visible when allowed", async () => {
     const wrapper = mountLightbox();
-    const ctx = {
-      $gettext: VTUConfig.global.mocks.$gettext,
-      $pgettext: VTUConfig.global.mocks.$pgettext,
-      // minimal state needed by menuActions visibility checks
-      canManageAlbums: false,
-      canArchive: false,
-      canDownload: true,
-      collection: null,
-      context: contexts.Default,
-      model: {},
-    };
-    const actions = wrapper.vm.$options.methods.menuActions.call(ctx);
+    await wrapper.setData({ canDownload: true });
+    const actions = wrapper.vm.$.proxy.menuActions();
     const download = actions.find((a) => a?.name === "download");
     expect(download).toBeTruthy();
     expect(download.visible).toBe(true);

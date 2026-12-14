@@ -1,87 +1,73 @@
+import { isAvc } from "common/export-media";
 import * as media from "common/media";
-import Util from "common/util";
+
+// supportsViewerShare checks whether the browser exposes file sharing.
+export function supportsViewerShare() {
+  return window.isSecureContext && typeof navigator.share === "function" && typeof navigator.canShare === "function";
+}
 
 // canShareViewerFile checks whether the browser accepts this single-file payload.
 export function canShareViewerFile(file) {
   try {
-    return window.isSecureContext
-      && typeof navigator.share === "function"
-      && typeof navigator.canShare === "function"
-      && navigator.canShare({ files: [file] });
+    return supportsViewerShare() && navigator.canShare({ files: [file] });
   } catch {
     return false;
   }
 }
 
-// viewerShareMedia describes a Share rendition using only the indexed slide and client config.
-export function viewerShareMedia(slide, { config, shortVideoDuration }) {
-  const name = Util.stripBidiControls((slide.OriginalName || "").split(/[\\/]/).pop()).trim();
-  const dot = name.lastIndexOf(".");
-  const basename = (dot > 0 ? name.slice(0, dot) : name) || "photo";
-  const animated = slide.Type === media.Animated;
+// viewerShareMedia describes a Share rendition using the loaded Photo and client config.
+export function viewerShareMedia(photo, { config, shortVideoDuration }) {
+  if (!photo || [media.Document, media.Audio].includes(photo.Type)) {
+    return null;
+  }
 
-  if (slide.Type === media.Video || animated) {
-    const gif = /\.gif$/i.test(name) || slide.Mime === "image/gif";
-    const url = Util.videoFormatUrl(slide.Hash, media.FormatAvc);
-    // Keep the fetch on the application origin when playback is served through a CDN.
-    const path = config.videoUri && url.startsWith(config.videoUri + "/") ? config.apiUri + url.slice(config.videoUri.length) : url;
+  const animated = photo.Type === media.Animated;
+  const video = photo.Type === media.Video;
+  const file = video ? photo.videoFile() : animated ? photo.animatedFile() : photo.primaryFile();
+  if (!file?.Hash || file.Missing || file.Error) {
+    return null;
+  }
+
+  const name = photo.shareFileName();
+  if (video || animated) {
+    const format = animated || !isAvc(file.Codec) ? "&format=avc" : "";
     return {
-      name: basename + ".mp4",
+      name,
       type: "video/mp4",
-      url: path,
-      preload: animated && (gif || (slide.Duration > 0 && slide.Duration <= shortVideoDuration * 1e9)),
+      url: `${config.apiUri}/dl/${file.Hash}?t=${encodeURIComponent(config.downloadToken)}${format}`,
+      preload: animated && file.Duration > 0 && file.Duration <= shortVideoDuration * 1e9,
     };
   }
 
   // TODO: Share the original Android Motion Photo JPEG if messenger testing confirms motion is kept.
-  const limit = Math.min(config.values.thumbPrecacheLimit || 720, 1920);
-  let size = { size: "fit_720", w: 0 };
+  const limit = Math.min(config.values.thumbLimit ?? 1920, 1920);
+  let size = "fit_720";
+  let largest = 0;
   for (const thumb of config.values.thumbs || []) {
-    if (/^fit_\d+$/.test(thumb.size) && thumb.w <= limit && thumb.h <= limit && thumb.w > size.w) {
-      size = thumb;
+    const fit = /^fit_(\d+)$/.exec(thumb.size);
+    if (fit && thumb.w <= limit && thumb.h <= limit && Number(fit[1]) > largest) {
+      size = thumb.size;
+      largest = Number(fit[1]);
     }
   }
 
   return {
-    name: basename + ".jpg",
+    name,
     type: "image/jpeg",
-    url: `${config.apiUri}/t/${slide.PreviewHash || slide.Hash}/${config.previewToken}/${size.size}?filename=1`,
+    url: `${config.apiUri}/t/${file.Hash}/${config.previewToken}/${size}`,
     preload: true,
   };
-}
-
-// jpegAttachmentName reads the thumbnail server's attachment name and returns a safe JPEG basename.
-function jpegAttachmentName(disposition) {
-  if (!disposition) {
-    return "";
-  }
-
-  const encoded = disposition.match(/^attachment;\s*filename\*=UTF-8''([^;\s]+)$/i)?.[1];
-  let name = disposition.match(/^attachment;\s*filename="([^"]*)"$/i)?.[1] || "";
-  if (encoded) {
-    try {
-      // Gin encodes UTF-8 filenames with Go's QueryEscape.
-      name = decodeURIComponent(encoded.replace(/\+/g, " "));
-    } catch {
-      return "";
-    }
-  }
-
-  const basename = Util.stripBidiControls(name.split(/[\\/]/).pop()).replace(/[:*?"<>|]/g, "_").trim();
-  const stem = basename.replace(/\.[^.]*$/, "").replace(/^[.\s]+|[.\s]+$/g, "");
-  return stem ? stem + ".jpg" : "";
 }
 
 // loadViewerShareFile fetches and validates the rendition before building its share payload.
 export async function loadViewerShareFile(rendition, signal) {
   const response = await fetch(rendition.url, { signal });
-  if (!response.ok || response.headers.has("X-Photoprism-Placeholder") || response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== rendition.type) {
+  if (!response.ok || response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== rendition.type) {
     throw new Error("Invalid share rendition");
   }
   const blob = await response.blob();
   if (!blob.size) {
     throw new Error("Empty share rendition");
   }
-  const name = rendition.type === "image/jpeg" ? jpegAttachmentName(response.headers.get("content-disposition")) : "";
-  return new File([blob], name || rendition.name, { type: rendition.type });
+  return new File([blob], rendition.name, { type: rendition.type });
 }

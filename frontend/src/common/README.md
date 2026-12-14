@@ -1,6 +1,6 @@
 ## View Helper Guidelines
 
-**Last Updated:** December 05, 2026
+**Last Updated:** December 14, 2026
 
 ### Sorting & Media Filters
 
@@ -10,7 +10,7 @@
 
 ### Export Helpers
 
-`viewer-share.js` prepares a single file for the native share sheet. Indexed videos and animations use AVC. Stills, including still GIFs and motion-photo previews, use a JPEG thumbnail. The `filename=1` request follows Settings > Download > File Name and keeps the existing server-side thumbnail cache lookup. Share uses the viewer’s indexed name if the response omits an attachment name. The helper validates the rendition and rejects marked video placeholders before handing off any bytes. Share reads the complete rendition into memory before handing it to the browser, so very long videos may exhaust memory on mobile devices.
+`viewer-share.js` prepares a single file for the native share sheet. The lightbox loads photo details from the Photo cache via `loadPhoto()`. Stills, including still GIFs and Live Photo previews, use a JPEG of the primary file through `/t/`. AVC MP4 files use the existing file through `/dl/`. Videos that need conversion and animated images use `/dl/` with `format=avc`. The shared file name follows Settings > Content > Download > Filename. Share reads the complete rendition into memory before handing it to the browser, so very long videos may exhaust memory on mobile devices.
 
 `export.js`: `canExport(config)` reads the server-filtered `settings.features.export` flag (`Settings.ApplyACL` requires both `photos.access_all` and `photos.download`, `Settings.ApplyScope` the `photos` scope); Export is independent of the Download setting and its file filters. `buildExportGroups(files, thumbs, thumbLimit)` creates original, existing preview, and resized JPEG choices from the complete photo-detail `Files` list. It excludes unavailable files and metadata sidecars, resolves previews across the full stack, and merges duplicate JPEG dimensions within the effective client-config `thumbLimit`. RAW labels use the source filename extension. Records with an omitted media type are classified from their known file type before the `Video` flag; indexed frame and duration metadata still identifies animations. Inputs are not modified.
 

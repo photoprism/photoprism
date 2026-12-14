@@ -162,7 +162,6 @@
     <p-lightbox-menu
       ref="menu"
       :items="menuActions"
-      :share-file-accepted="shareFileAccepted"
       :share-disabled="shareLoading || shareInProgress || shareConfirm"
       :activator="menuElement"
       attach=".v-dialog--lightbox.v-overlay--active"
@@ -205,7 +204,7 @@ import { Album } from "model/album";
 import * as media from "common/media";
 import { isPdfDocument } from "common/pdf";
 import { canExport } from "common/export";
-import { canShareViewerFile, loadViewerShareFile, viewerShareMedia } from "common/viewer-share";
+import { canShareViewerFile, loadViewerShareFile, supportsViewerShare, viewerShareMedia } from "common/viewer-share";
 import PPhotoExportDialog from "component/photo/export/dialog.vue";
 import PConfirmDialog from "component/confirm/dialog.vue";
 import { getAppSessionStorage, getAppStorage } from "common/storage";
@@ -283,6 +282,7 @@ export default {
       menuElement: null,
       menuVisible: false,
       shareJob: null,
+      sharePhoto: null,
       shareFile: null,
       shareLoading: false,
       shareConfirm: false,
@@ -368,18 +368,9 @@ export default {
     };
   },
   computed: {
-    // shareRendition describes the current slide without a metadata request.
+    // shareRendition describes the file available for the current Photo.
     shareRendition() {
-      const slide = this.model;
-      if (!slide?.UID || !slide.Hash || [media.Document, media.Audio].includes(slide.Type)) {
-        return null;
-      }
-
-      return viewerShareMedia(slide, { config: this.$config, shortVideoDuration: this.shortVideoDuration });
-    },
-    // shareFileAccepted rechecks capability when the prepared File replaces the menu probe.
-    shareFileAccepted() {
-      return !this.shareFile || canShareViewerFile(this.shareFile);
+      return viewerShareMedia(this.sharePhoto, { config: this.$config, shortVideoDuration: this.shortVideoDuration });
     },
     // Face-marker rectangles for the current photo, re-derived from
     // `photo.getMarkers(true)` on every reactive read. Replaces the
@@ -1865,7 +1856,7 @@ export default {
           name: "share",
           icon: "mdi-export-variant",
           text: this.$gettext("Share"),
-          visible: this.canDownload && !!this.shareRendition && this.canShareSlide(),
+          visible: this.canDownload && this.canShareSlide(),
           click: () => {
             this.onShare();
           },
@@ -3405,15 +3396,30 @@ export default {
       const rendition = this.shareRendition;
       return !!rendition && canShareViewerFile(this.shareFile || new File([], rendition.name, { type: rendition.type }));
     },
-    // prepareShare starts preloading eligible media when the action menu opens.
-    prepareShare() {
-      if (this.shareJob || !this.canDownload || !this.canShareSlide()) {
+    // prepareShare loads the cached Photo and preloads eligible media when the action menu opens.
+    async prepareShare() {
+      if (this.shareJob || !this.canDownload || !this.model?.UID || [media.Document, media.Audio].includes(this.model.Type) || !supportsViewerShare()) {
         return;
       }
 
-      const job = markRaw({ slide: this.model, controller: new AbortController(), rendition: this.shareRendition, request: null });
+      const job = markRaw({ slide: this.model, controller: new AbortController(), rendition: null, request: null });
       this.shareJob = job;
-      if (job.rendition.preload) {
+      let photo;
+      try {
+        photo = await job.slide.loadPhoto();
+      } catch {
+        if (this.shareJob === job) {
+          this.resetShare();
+        }
+        return;
+      }
+      if (!this.isCurrentShare(job)) {
+        return;
+      }
+
+      this.sharePhoto = photo;
+      job.rendition = this.shareRendition;
+      if (job.rendition?.preload && this.canShareSlide()) {
         this.loadShare(job).catch(() => {});
       }
     },
@@ -3423,18 +3429,24 @@ export default {
     },
     // loadShare reuses the current slide's media request and records the completed File.
     loadShare(job) {
-      job.request ??= loadViewerShareFile(job.rendition, job.controller.signal).then((file) => {
-        if (this.isCurrentShare(job)) {
-          this.shareFile = file;
-        }
-        return file;
-      });
+      job.request ??= loadViewerShareFile(job.rendition, job.controller.signal)
+        .then((file) => {
+          if (this.isCurrentShare(job)) {
+            this.shareFile = file;
+          }
+          return file;
+        })
+        .catch((error) => {
+          job.request = null;
+          throw error;
+        });
       return job.request;
     },
     // resetShare aborts preparation and drops the payload when the viewer leaves a slide.
     resetShare() {
       this.shareJob?.controller.abort();
       this.shareJob = null;
+      this.sharePhoto = null;
       this.shareFile = null;
       this.shareLoading = false;
       this.shareInProgress = false;
@@ -3443,7 +3455,7 @@ export default {
     // onShare shares a prepared File immediately or waits for the current media request.
     async onShare() {
       const job = this.shareJob;
-      if (!job || !this.isCurrentShare(job) || this.shareLoading || this.shareInProgress || this.shareConfirm) {
+      if (!job?.rendition || !this.isCurrentShare(job) || this.shareLoading || this.shareInProgress || this.shareConfirm) {
         return;
       }
 
@@ -3457,9 +3469,8 @@ export default {
         if (this.isCurrentShare(job)) {
           return this.shareWithDevice(job, file, true);
         }
-      } catch {
-        if (this.isCurrentShare(job)) {
-          job.request = null;
+      } catch (error) {
+        if (this.isCurrentShare(job) && error?.name !== "AbortError") {
           this.$notify.error(this.$gettext("Failed to share file"));
         }
       } finally {

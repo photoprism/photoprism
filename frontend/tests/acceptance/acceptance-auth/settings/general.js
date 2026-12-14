@@ -1149,7 +1149,7 @@ test.meta("testID", "settings-general-016").meta({ type: "short", mode: "auth" }
   }
 );
 
-test.meta({ mode: "auth", type: "short", testID: "settings-general-017" }).clientScripts(shareClientScript())("Common: Disable share only - Share in the photo viewer still works", async (t) => {
+test.meta("testID", "settings-general-025").meta({ type: "short", mode: "auth" }).clientScripts(shareClientScript())("Common: Disable share only - Share in the photo viewer still works", async (t) => {
   await t.resizeWindow(1280, 800);
   await menu.openPage("settings");
   await t.expect(settings.shareInput.checked).ok().expect(settings.downloadInput.checked).ok();
@@ -1161,7 +1161,7 @@ test.meta({ mode: "auth", type: "short", testID: "settings-general-017" }).clien
     await photoviewer.checkPhotoViewerActionAvailability("download", true);
     await photoviewer.checkPhotoViewerActionAvailability("share", true);
     await photoviewer.triggerPhotoViewerAction("share");
-    await expectSharedFile("elephantRAW_fit_1920.jpg", "image/jpeg");
+    await expectSharedFile("elephantRAW.jpg", "image/jpeg");
     await photoviewer.triggerPhotoViewerAction("close-button");
   } finally {
     await toolbar.openUrl("/library/settings");
@@ -1173,7 +1173,7 @@ test.meta({ mode: "auth", type: "short", testID: "settings-general-017" }).clien
   }
 });
 
-test.meta("testID", "settings-general-025").meta({ type: "short", mode: "auth" })(
+test.meta("testID", "settings-general-017").meta({ type: "short", mode: "auth" })(
   "Common: People start page follows the People switch only",
   async (t) => {
     const peopleOption = Selector("div").withText("People").parent('div[role="option"]');
