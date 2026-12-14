@@ -146,7 +146,7 @@ Cluster / Portal
   - Bootstrap does not follow redirects (`cluster.NewPortalClient`) and treats 3xx, 400, 401, 403, 404 and 409 as final; it retries 429, 5xx and network errors (6 attempts, 15 s apart), then reports the Portal's reason; on a node that has joined, the access token request draws on the same attempts and is retried only on 429, 5xx and network errors. `cluster register` retries only 429, with backoff, and exits `1` on a redirect. The OIDC RP client refuses every redirect when its client is the node client (`Config.OIDCPortal()`, `oidc.PortalHttpClient`).
   - Theme sync logs at info level when it downloads, updates, or skips a bundle, so operators can trace it in standard log levels. When the Portal refuses the download, or the archive cannot be saved or extracted, it logs one system warning with the version and cause; a Portal that cannot be reached logs at debug.
 - Registry/provisioner: `internal/service/cluster/registry/*`, `internal/service/cluster/provisioner/*`.
-- Theme endpoint (server): GET `/api/v1/cluster/theme`; client/CLI installs theme only if missing or no `app.js`.
+- Theme endpoint (server): GET `/api/v1/cluster/theme`. Bootstrap and `cluster theme pull` install through `cluster.InstallTheme` (`internal/service/cluster/theme.go`), which replaces the destination entries only after a complete download and extraction.
 - Portal-only extensions: `portal/internal/portal` (Portal defaults, flags, provisioning options, `/i/*` proxy router).
 
 Logging & Events
