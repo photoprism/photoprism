@@ -1,9 +1,9 @@
 package photoprism
 
 import (
-	"bytes"
 	"fmt"
 	"image"
+	"io"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -249,10 +249,9 @@ func (m *MediaFile) ChangeOrientation(val int) (err error) {
 	cmd := exec.Command(cnf.ExifToolBin(), "-overwrite_original", "-n", "-Orientation="+strconv.Itoa(val), m.FileName())
 
 	// Fetch command output.
-	var out bytes.Buffer
-	var stderr bytes.Buffer
-	cmd.Stdout = &out
-	cmd.Stderr = &stderr
+	stderr := proc.NewTail(0)
+	cmd.Stdout = io.Discard
+	cmd.Stderr = stderr
 	cmd.Env = append(cmd.Env, []string{
 		fmt.Sprintf("HOME=%s", cnf.CmdCachePath()),
 	}...)

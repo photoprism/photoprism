@@ -1,15 +1,16 @@
 package photoprism
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
 
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/proc"
 )
 
 // exifToolConditionFailed is the ExifTool exit status when every file failed the -if condition.
@@ -33,9 +34,9 @@ func (w *Convert) writeMissingOrientation(fileName string, orientation int, budg
 	// #nosec G204 -- arguments are the configured ExifTool binary, a bounded number, and a file path.
 	cmd := exec.Command(w.conf.ExifToolBin(), "-overwrite_original", "-n", "-if", "not defined $Orientation", "-Orientation="+strconv.Itoa(orientation), fileName)
 
-	var stderr bytes.Buffer
-	cmd.Stdout = &bytes.Buffer{}
-	cmd.Stderr = &stderr
+	stderr := proc.NewTail(0)
+	cmd.Stdout = io.Discard
+	cmd.Stderr = stderr
 	cmd.Env = append(cmd.Env, fmt.Sprintf("HOME=%s", w.conf.CmdCachePath()))
 
 	log.Trace(clean.Cmd(cmd))

@@ -63,8 +63,9 @@ func (c *ConvertCmd) WithProjection(p projection.Type) *ConvertCmd {
 	return c
 }
 
-// WithStderrRejection rejects the command's output when its stderr contains any of the given
-// substrings, even on a zero exit code, so the loop tries the next converter.
+// WithStderrRejection rejects the command's output when the end of its stderr that callers keep
+// (proc.TailLimit) contains any of the given substrings, even on a zero exit code, so the loop
+// tries the next converter.
 func (c *ConvertCmd) WithStderrRejection(patterns ...string) *ConvertCmd {
 	c.RejectStderr = append(c.RejectStderr, patterns...)
 	return c

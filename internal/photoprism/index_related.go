@@ -117,7 +117,7 @@ func IndexRelated(related RelatedFiles, ind *Index, o IndexOptions) (result Inde
 					return result
 				}
 
-				log.Warnf("index: could not create preview image for %s (%s)", clean.Log(f.RootRelName()), imgErr)
+				log.Warnf("index: could not create preview image for %s (%s)", clean.Log(f.RootRelName()), clean.Error(imgErr))
 				// Continue indexing other related files without changing the overall success status.
 				continue
 			} else if img == nil {

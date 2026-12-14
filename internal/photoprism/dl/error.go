@@ -1,7 +1,9 @@
 package dl
 
 import (
+	"bufio"
 	"errors"
+	"strings"
 )
 
 // YoutubedlError is a error from youtube-dl
@@ -9,6 +11,21 @@ type YoutubedlError string
 
 func (e YoutubedlError) Error() string {
 	return string(e)
+}
+
+// stderrError returns the message of the last "ERROR: " line yt-dlp wrote to stderr, or an empty string.
+func stderrError(stderr string) (message string) {
+	const errorPrefix = "ERROR: "
+
+	scanner := bufio.NewScanner(strings.NewReader(stderr))
+
+	for scanner.Scan() {
+		if line := scanner.Text(); strings.HasPrefix(line, errorPrefix) {
+			message = line[len(errorPrefix):]
+		}
+	}
+
+	return message
 }
 
 // ErrNotAPlaylist error when single entry when expected a playlist

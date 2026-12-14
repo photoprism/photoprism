@@ -332,9 +332,10 @@ func previewFromCmds(cmds ConvertCmds, previewName, renditionName, logName strin
 		// Each candidate is judged on its own output, never on a file a previous one left behind.
 		_ = os.Remove(previewName)
 		_ = os.Remove(renditionName)
-		var stdout, stderr bytes.Buffer
+		var stdout bytes.Buffer
+		stderr := proc.NewTail(0)
 		candidate.Cmd.Stdout = &stdout
-		candidate.Cmd.Stderr = &stderr
+		candidate.Cmd.Stderr = stderr
 		candidate.Cmd.Env = append([]string{}, env...)
 		cmdName := filepath.Base(candidate.Cmd.Path)
 		if runErr := budget.Run(candidate.Cmd, nil); runErr != nil {

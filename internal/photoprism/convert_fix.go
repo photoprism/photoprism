@@ -1,8 +1,8 @@
 package photoprism
 
 import (
-	"bytes"
 	"fmt"
+	"io"
 	"os/exec"
 	"path/filepath"
 	"time"
@@ -78,10 +78,9 @@ func (w *Convert) FixJpeg(f *MediaFile, force bool) (*MediaFile, error) {
 	}
 
 	// Fetch command output.
-	var out bytes.Buffer
-	var stderr bytes.Buffer
-	cmd.Stdout = &out
-	cmd.Stderr = &stderr
+	stderr := proc.NewTail(0)
+	cmd.Stdout = io.Discard
+	cmd.Stderr = stderr
 	cmd.Env = append(cmd.Env, w.cmdEnv("")...)
 
 	log.Infof("convert: re-encoding %s (%s)", logName, filepath.Base(cmd.Path))

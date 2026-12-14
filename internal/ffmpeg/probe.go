@@ -83,9 +83,10 @@ func ProbeDisplay(ffprobeBin, fileName, mapVideo string) (display Display, err e
 	// #nosec G204 -- command arguments are built from validated options and paths.
 	cmd := exec.Command(ffprobeBin, args...)
 
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	stderr := proc.NewTail(0)
 	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	cmd.Stderr = stderr
 
 	if err = proc.Run(cmd, ProbeTimeout); err != nil {
 		if s := strings.TrimSpace(stderr.String()); s != "" {

@@ -1111,6 +1111,26 @@ func TestPreviewFromCmds(t *testing.T) {
 		assert.FileExists(t, renditionName)
 		assert.NoFileExists(t, previewName)
 	})
+	t.Run("StderrFlood", func(t *testing.T) {
+		previewName := filepath.Join(t.TempDir(), "preview.jpg")
+		renditionName := filepath.Join(filepath.Dir(previewName), "rendition.jpg")
+		cmds := testPreviewCmds("head -c 1000000 /dev/zero | tr '\\0' 'a' >&2; cat '" + jpegName + "'")
+		rendered, limited := previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil)
+		assert.True(t, rendered)
+		assert.False(t, limited)
+		assert.FileExists(t, renditionName)
+	})
+	t.Run("StderrRejectedAfterFlood", func(t *testing.T) {
+		// A rejection printed at the end of a long stderr still discards the output.
+		previewName := filepath.Join(t.TempDir(), "preview.jpg")
+		renditionName := filepath.Join(filepath.Dir(previewName), "rendition.jpg")
+		marker := filepath.Join(t.TempDir(), "ran")
+		cmds := testPreviewCmds("head -c 1000000 /dev/zero | tr '\\0' 'a' >&2; echo 'Cannot use camera white balance.' >&2; cat '"+jpegName+"'", "touch '"+marker+"'")
+		cmds[0] = cmds[0].WithStderrRejection("Cannot use camera white balance")
+		rendered, _ := previewFromCmds(cmds, previewName, renditionName, "test.raw", NewConvertBudget(time.Minute), nil)
+		assert.False(t, rendered)
+		assert.FileExists(t, marker)
+	})
 	t.Run("RemovesPartialOutput", func(t *testing.T) {
 		previewName := filepath.Join(t.TempDir(), "preview.jpg")
 		renditionName := filepath.Join(filepath.Dir(previewName), "rendition.jpg")

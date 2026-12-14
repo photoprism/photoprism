@@ -1,9 +1,11 @@
 package ffmpeg
 
 import (
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,6 +13,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/ffmpeg/encode"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/proc"
 )
 
 // testDisplayFixture remuxes the VP9 test video with the given display rotation (counterclockwise
@@ -72,6 +75,20 @@ func testProbeBins(t *testing.T) (ffmpegBin, ffprobeBin string) {
 	}
 
 	return ffmpegBin, ffprobeBin
+}
+
+// TestProbeDisplay_StderrTail verifies that a failing ffprobe is reported with the end of its error output.
+func TestProbeDisplay_StderrTail(t *testing.T) {
+	t.Run("StderrTail", func(t *testing.T) {
+		// A failing ffprobe that floods stderr is reported with the end of its output.
+		script := filepath.Join(t.TempDir(), "ffprobe")
+		require.NoError(t, os.WriteFile(script, []byte("#!/bin/sh\nhead -c 1000000 /dev/zero | tr '\\0' 'a' >&2\necho 'Invalid data found when processing input' >&2\nexit 1\n"), 0o700)) //nolint:gosec // test script
+		_, err := ProbeDisplay(script, fs.Abs("./testdata/25fps.vp9"), encode.DefaultMapVideo)
+		require.Error(t, err)
+		assert.True(t, strings.HasSuffix(err.Error(), "Invalid data found when processing input"))
+		assert.Contains(t, err.Error(), proc.TailPrefix)
+		assert.Less(t, len(err.Error()), proc.TailLimit+100)
+	})
 }
 
 func TestProbeDisplay(t *testing.T) {

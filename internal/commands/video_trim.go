@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -19,6 +18,7 @@ import (
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/proc"
 )
 
 // VideoTrimCommand configures the command name, flags, and action.
@@ -262,8 +262,8 @@ func videoTrimFile(conf *config.Config, convert *photoprism.Convert, plan videoT
 
 	log.Debugf("ffmpeg: %s", clean.Log(cmd.String()))
 
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
+	stderr := proc.NewTail(0)
+	cmd.Stderr = stderr
 
 	if err = cmd.Run(); err != nil {
 		return fmt.Errorf("ffmpeg failed for %s: %s", clean.Log(plan.SrcPath), strings.TrimSpace(stderr.String()))

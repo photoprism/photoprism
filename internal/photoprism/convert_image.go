@@ -182,11 +182,11 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 	for i, c := range cmds {
 		// Fetch command output.
 		var out bytes.Buffer
-		var stderr bytes.Buffer
+		stderr := proc.NewTail(0)
 
 		cmd := c.Cmd
 		cmd.Stdout = &out
-		cmd.Stderr = &stderr
+		cmd.Stderr = stderr
 		cmd.Env = append(cmd.Env, w.cmdEnv(tempDir)...)
 
 		// Further candidates, e.g. a second ExifTool extraction, are logged at debug level.
@@ -357,8 +357,8 @@ func (w *Convert) writeEquirectangularProjection(fileName string) error {
 	)
 	cmd.Env = append(cmd.Env, fmt.Sprintf("HOME=%s", w.conf.CmdCachePath()))
 
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
+	stderr := proc.NewTail(0)
+	cmd.Stderr = stderr
 
 	if err := proc.Run(cmd, w.conf.ConvertTimeout()); err != nil {
 		if s := strings.TrimSpace(stderr.String()); s != "" {
@@ -406,8 +406,8 @@ func (w *Convert) dewarpFileInPlace(fileName string, inputProjection projection.
 	}
 	cmd.Env = append(cmd.Env, fmt.Sprintf("HOME=%s", w.conf.CmdCachePath()))
 
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
+	stderr := proc.NewTail(0)
+	cmd.Stderr = stderr
 
 	if err := proc.Run(cmd, w.conf.ConvertTimeout()); err != nil {
 		if s := strings.TrimSpace(stderr.String()); s != "" {

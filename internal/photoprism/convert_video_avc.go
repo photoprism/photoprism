@@ -1,7 +1,6 @@
 package photoprism
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -227,13 +226,13 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 		budget = w.conf.ConvertTimeout()
 	}
 
-	var stderr bytes.Buffer
+	stderr := proc.NewTail(0)
 
 	// run executes the command with the transcoding budget and returns an error if it fails or writes nothing.
 	run := func(c *exec.Cmd) error {
 		stderr.Reset()
 		c.Stdout = io.Discard
-		c.Stderr = &stderr
+		c.Stderr = stderr
 		c.Env = append(c.Env, fmt.Sprintf("HOME=%s", w.conf.CmdCachePath()))
 
 		// Log exact command for debugging in trace mode.

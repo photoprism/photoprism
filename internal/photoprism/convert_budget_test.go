@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -65,6 +66,18 @@ func TestConvertBudget_Run(t *testing.T) {
 			func() string { return "broken" })
 		assert.True(t, errors.Is(err, proc.ErrTimeout))
 		assert.Contains(t, err.Error(), "broken")
+	})
+	t.Run("StderrTail", func(t *testing.T) {
+		// A command that floods stderr before it fails is reported with the end of its output.
+		b := NewConvertBudget(time.Minute)
+		cmd := exec.Command("/bin/sh", "-c", "head -c 1000000 /dev/zero | tr '\\0' 'a' >&2; echo 'no decode delegate' >&2; exit 1")
+		stderr := proc.NewTail(0)
+		cmd.Stderr = stderr
+		err := b.Run(cmd, stderr.String)
+		require.Error(t, err)
+		assert.True(t, strings.HasSuffix(err.Error(), "no decode delegate"))
+		assert.Contains(t, err.Error(), proc.TailPrefix)
+		assert.Less(t, len(err.Error()), proc.TailLimit+100)
 	})
 	t.Run("ReportsExitStatus", func(t *testing.T) {
 		b := NewConvertBudget(time.Minute)

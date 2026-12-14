@@ -54,9 +54,9 @@ func (w *Convert) toJson(f *MediaFile, budget *ConvertBudget) (jsonName string, 
 
 	// Command environment, output and errors.
 	out := jsonOutputBuffer{limit: int(meta.JSONFileLimit()), failOnLimit: true}
-	stderr := jsonOutputBuffer{limit: 64 << 10}
+	stderr := proc.NewTail(0)
 	cmd.Stdout = &out
-	cmd.Stderr = &stderr
+	cmd.Stderr = stderr
 	cmd.Env = append(cmd.Env, []string{
 		fmt.Sprintf("HOME=%s", w.conf.CmdCachePath()),
 	}...)
@@ -66,7 +66,7 @@ func (w *Convert) toJson(f *MediaFile, budget *ConvertBudget) (jsonName string, 
 
 	// Run convert command.
 	if budget != nil {
-		err = budget.Run(cmd, func() string { return string(stderr.data) })
+		err = budget.Run(cmd, stderr.String)
 	} else {
 		err = proc.Run(cmd, w.conf.ConvertTimeout())
 	}
@@ -76,10 +76,7 @@ func (w *Convert) toJson(f *MediaFile, budget *ConvertBudget) (jsonName string, 
 	}
 
 	if err != nil {
-		if s := string(stderr.data); s != "" && budget == nil {
-			if stderr.exceeded {
-				s += " [truncated]"
-			}
+		if s := stderr.String(); s != "" && budget == nil {
 			err = fmt.Errorf("%w: %s", err, s)
 		}
 

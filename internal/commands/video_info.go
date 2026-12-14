@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/meta"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/proc"
 	"github.com/photoprism/photoprism/pkg/txt/report"
 )
 
@@ -159,9 +160,9 @@ func videoRunFFprobe(ffprobeBin, filePath string) (any, string, error) {
 	cmd := exec.Command(ffprobeBin, append(args, filePath)...) //nolint:gosec // args are validated paths
 
 	var stdout bytes.Buffer
-	var stderr bytes.Buffer
+	stderr := proc.NewTail(0)
 	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	cmd.Stderr = stderr
 
 	if err := cmd.Run(); err != nil {
 		return nil, strings.TrimSpace(stdout.String()), fmt.Errorf("ffprobe failed: %s", strings.TrimSpace(stderr.String()))
