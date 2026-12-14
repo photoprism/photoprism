@@ -90,11 +90,13 @@ func ZipCreate(router *gin.RouterGroup) {
 
 		// Configure file selection based on user settings.
 		var selection query.FileSelection
-		if settings := conf.Settings().Download; settings.Disabled {
+		if conf.Settings().Download.Disabled {
 			AbortFeatureDisabled(c)
 			return
 		} else {
-			selection = query.DownloadSelection(settings.MediaRaw, settings.MediaSidecar, settings.Originals)
+			// The session's settings include the user's download preferences, which can only exclude files.
+			content := conf.SessionSettings(s).Download
+			selection = query.DownloadSelection(content.MediaRaw, content.MediaSidecar, content.Originals)
 		}
 
 		// Find files to download within the session's shared scope, consistent with how photo

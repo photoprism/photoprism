@@ -252,21 +252,16 @@ func (m *UserSettings) ApplyTo(s *customize.Settings) *customize.Settings {
 		s.Import.Move = false
 	}
 
+	// Download preferences can only exclude more files than the given settings do.
 	if m.DownloadOriginals > 0 {
 		s.Download.Originals = true
-	} else if m.DownloadOriginals < 0 {
-		s.Download.Originals = false
 	}
 
-	if m.DownloadMediaRaw > 0 {
-		s.Download.MediaRaw = true
-	} else if m.DownloadMediaRaw < 0 {
+	if m.DownloadMediaRaw < 0 {
 		s.Download.MediaRaw = false
 	}
 
-	if m.DownloadMediaSidecar > 0 {
-		s.Download.MediaSidecar = true
-	} else if m.DownloadMediaSidecar < 0 {
+	if m.DownloadMediaSidecar < 0 {
 		s.Download.MediaSidecar = false
 	}
 

@@ -21,6 +21,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -284,6 +285,62 @@ func TestZipCreate_VideoStills(t *testing.T) {
 	t.Run("SidecarsOff", func(t *testing.T) {
 		conf.Settings().Download.MediaSidecar = false
 		assert.ElementsMatch(t, []string{"clip.mp4", "clip.jpg"}, archive(t))
+	})
+}
+
+// TestZipCreate_UserPreferences checks that selection archives apply the user's download preferences,
+// which can only exclude more files than the global settings.
+func TestZipCreate_UserPreferences(t *testing.T) {
+	app, router, conf := NewApiTest()
+	conf.SetAuthMode(config.AuthModePasswd)
+	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+	ZipCreate(router)
+	ZipDownload(router)
+	GetClientConfig(router)
+	CreateSession(router)
+
+	photo := videoStillTestPhoto(t, conf)
+	conf.Settings().Download.Name = "file"
+	conf.Settings().Download.Originals = false
+	conf.Settings().Download.MediaRaw = true
+
+	user := entity.FindUserByName("admin")
+	require.NotNil(t, user)
+	saved := *user.Settings()
+	t.Cleanup(func() {
+		assert.NoError(t, saved.Save())
+		entity.FlushUserSessionCache(user.UserUID)
+	})
+
+	// archive creates an archive of the photo for a new session with the given sidecar preference.
+	archive := func(t *testing.T, sidecar int) []string {
+		require.NoError(t, user.Settings().Updates(entity.Values{"download_media_sidecar": sidecar}))
+		entity.FlushUserSessionCache(user.UserUID)
+		login := PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", form.AsJson(form.Login{Username: "admin", Password: "photoprism"}))
+		authToken := gjson.Get(login.Body.String(), "access_token").String()
+		require.NotEmpty(t, authToken)
+		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/zip", fmt.Sprintf(`{"photos": [%q]}`, photo.PhotoUID), authToken)
+		require.Equal(t, http.StatusOK, r.Code)
+		filename := gjson.Get(r.Body.String(), "filename").String()
+		cfg := AuthenticatedRequest(app, http.MethodGet, "/api/v1/config", authToken)
+		require.Equal(t, http.StatusOK, cfg.Code)
+		downloadToken := gjson.GetBytes(cfg.Body.Bytes(), "downloadToken").String()
+		response := PerformRequest(app, http.MethodGet, "/api/v1/zip/"+filename+"?t="+downloadToken)
+		require.Equal(t, http.StatusOK, response.Code)
+		return zipEntryNames(t, response.Body.Bytes())
+	}
+
+	t.Run("Inherit", func(t *testing.T) {
+		conf.Settings().Download.MediaSidecar = true
+		assert.ElementsMatch(t, []string{"clip.mp4", "clip.jpg", "clip.xmp"}, archive(t, 0))
+	})
+	t.Run("Narrow", func(t *testing.T) {
+		conf.Settings().Download.MediaSidecar = true
+		assert.ElementsMatch(t, []string{"clip.mp4", "clip.jpg"}, archive(t, -1))
+	})
+	t.Run("CannotWiden", func(t *testing.T) {
+		conf.Settings().Download.MediaSidecar = false
+		assert.ElementsMatch(t, []string{"clip.mp4", "clip.jpg"}, archive(t, 1))
 	})
 }
 
