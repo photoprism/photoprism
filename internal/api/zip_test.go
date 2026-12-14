@@ -25,6 +25,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -366,6 +367,18 @@ func (c *endingContext) Err() error {
 	return context.Canceled
 }
 
+// observingContext records how many archives are in use when the request context is checked.
+type observingContext struct {
+	context.Context
+	inUse int
+}
+
+// Err records the archives in use and reports no error.
+func (c *observingContext) Err() error {
+	c.inUse = max(c.inUse, mutex.ArchivesInUse.Count())
+	return nil
+}
+
 // TestZipCreate_RequestEnded checks that an archive whose request has ended leaves no file and is audited as canceled.
 func TestZipCreate_RequestEnded(t *testing.T) {
 	app, router, conf := NewApiTest()
@@ -431,6 +444,15 @@ func TestZipCreate_RequestEnded(t *testing.T) {
 		if name := gjson.Get(w.Body.String(), "filename").String(); name != "" {
 			_ = os.Remove(filepath.Join(zipPath, name))
 		}
+	})
+	t.Run("InUseWhileBuilt", func(t *testing.T) {
+		// The archive counts as in use while it is built, so the expiry sweep keeps its name.
+		ctx := &observingContext{Context: context.Background()}
+		w := create(ctx)
+		require.Equal(t, http.StatusOK, w.Code)
+		assert.Positive(t, ctx.inUse)
+		assert.Zero(t, mutex.ArchivesInUse.Count())
+		_ = os.Remove(filepath.Join(zipPath, gjson.Get(w.Body.String(), "filename").String()))
 	})
 	t.Run("Active", func(t *testing.T) {
 		w := create(context.Background())

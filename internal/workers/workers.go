@@ -175,8 +175,16 @@ func RunPurgeArchives(conf *config.Config) {
 
 	mutex.TempArchives.Store(false)
 
-	maxAge := time.Duration(ttl.DownloadArchiveAge.Int()) * time.Second
-	removed, remaining, failed := fs.PurgeExpired(filepath.Join(conf.TempPath(), fs.ZipDir), fs.ExtZip, maxAge)
+	// An archive that is being built or fetched is kept for the full lifetime, any other one only briefly.
+	fetchedAge := time.Duration(ttl.DownloadArchiveAge.Int()) * time.Second
+	unfetchedAge := time.Duration(ttl.DownloadArchiveUnfetchedAge.Int()) * time.Second
+	removed, remaining, failed := fs.PurgeExpiredFunc(filepath.Join(conf.TempPath(), fs.ZipDir), fs.ExtZip, func(name string) time.Duration {
+		if mutex.ArchivesInUse.Active(name) {
+			return fetchedAge
+		}
+
+		return unfetchedAge
+	})
 
 	// Keep scanning while archives are left, e.g. because they have not expired yet.
 	if remaining > 0 {

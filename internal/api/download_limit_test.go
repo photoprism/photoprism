@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -24,6 +25,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -260,7 +262,26 @@ func TestDownload_RateLimit(t *testing.T) {
 		name := gjson.Get(create.Body.String(), "filename").String()
 		require.NotEmpty(t, name)
 		assert.InDelta(t, 2, limiter.Download.IP("198.51.100.142").Tokens(), 0.01)
+		// The archive counts as in use while it is fetched, until it has been removed.
+		var inUse atomic.Bool
+		stop := make(chan struct{})
+		go func() {
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+					if mutex.ArchivesInUse.Active(name) {
+						inUse.Store(true)
+					}
+					time.Sleep(10 * time.Millisecond)
+				}
+			}
+		}()
 		assert.Equal(t, http.StatusOK, request("198.51.100.142", http.MethodGet, "/api/v1/zip/"+name+token, "").Code)
+		close(stop)
+		assert.True(t, inUse.Load())
+		assert.False(t, mutex.ArchivesInUse.Active(name), "the fetch ends with the request")
 		assert.InDelta(t, 2, limiter.Download.IP("198.51.100.142").Tokens(), 0.01)
 		assert.Equal(t, http.StatusNotFound, request("198.51.100.142", http.MethodGet, "/api/v1/zip/zzLimitTest.zip"+token, "").Code)
 		assert.InDelta(t, 1, limiter.Download.IP("198.51.100.142").Tokens(), 0.01)

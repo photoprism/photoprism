@@ -116,6 +116,9 @@ func ZipCreate(router *gin.RouterGroup) {
 			return
 		}
 
+		// Remove expired archives before checking the storage and adding another one.
+		workers.RunPurgeArchives(conf)
+
 		// Refuse to assemble a new download zip if storage is over quota or critically low.
 		if conf.InsufficientStorage() {
 			Abort(c, http.StatusInsufficientStorage, i18n.ErrInsufficientStorage)
@@ -135,9 +138,6 @@ func ZipCreate(router *gin.RouterGroup) {
 			Error(c, http.StatusInternalServerError, err, i18n.ErrZipFailed)
 			return
 		}
-
-		// Remove expired archives before adding another one.
-		workers.RunPurgeArchives(conf)
 
 		// Refuse the archive if it would leave too little free space where archives are written.
 		var size int64
@@ -163,8 +163,9 @@ func ZipCreate(router *gin.RouterGroup) {
 			return
 		}
 
-		// Arm the periodic sweep.
+		// Arm the periodic sweep, and keep the archive name while it is being built.
 		mutex.TempArchives.Store(true)
+		defer mutex.ArchivesInUse.Start(zipBaseName)()
 
 		// An archive that is not completed is closed and removed on every way out.
 		completed := false
@@ -281,7 +282,12 @@ func ZipDownload(router *gin.RouterGroup) {
 			return
 		}
 
+		// Keep the archive name while it is being fetched.
+		fetchDone := mutex.ArchivesInUse.Start(zipBaseName)
+
 		defer func(fileName, baseName string) {
+			defer fetchDone()
+
 			// Wait a moment before deleting the zip file, just to be sure:
 			// https://github.com/photoprism/photoprism/issues/2532
 			time.Sleep(time.Second)

@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 
+	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -146,6 +147,24 @@ func TestZipCreate_FreeSpace(t *testing.T) {
 		require.Equal(t, http.StatusOK, r.Code)
 		assert.Zero(t, reservedArchiveSpace())
 		_ = os.Remove(filepath.Join(zipPath, gjson.Get(r.Body.String(), "filename").String()))
+	})
+	t.Run("ExpiredArchivesBeforeQuota", func(t *testing.T) {
+		// Expired archives are removed even when the storage check refuses the new archive.
+		require.NoError(t, os.MkdirAll(zipPath, fs.ModeDir))
+		expired := filepath.Join(zipPath, "photoprism-download-20000101-000000-expired1.zip")
+		require.NoError(t, os.WriteFile(expired, []byte("expired"), fs.ModeFile))
+		old := time.Now().Add(-2 * time.Hour)
+		require.NoError(t, os.Chtimes(expired, old, old))
+		t.Cleanup(func() { _ = os.Remove(expired) })
+		mutex.TempArchives.Store(true)
+		quota := conf.Options().FilesQuota
+		t.Cleanup(func() { conf.Options().FilesQuota = quota; config.FlushUsageCache() })
+		conf.Options().FilesQuota = 1
+		config.FlushUsageCache()
+		require.True(t, conf.InsufficientStorage())
+		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/zip", body)
+		assert.Equal(t, http.StatusInsufficientStorage, r.Code)
+		assert.NoFileExists(t, expired)
 	})
 	t.Run("ExpiredArchivesFirst", func(t *testing.T) {
 		// Expired archives are removed before the check, so the space they held counts as free.
