@@ -38,7 +38,15 @@ describe("common/captions", () => {
     expect(html).toBe(`<p>Hello </p><a href="https://example.com" target="_blank" rel="noopener noreferrer">link</a>`);
   });
 
-  it("html-encodes caption text read from image alt attributes", () => {
+  it("sanitizes html returned by a captionContent function", () => {
+    const html = newCaptions({
+      captionContent: () => `<p>Hello <img src=x onerror=alert(1) /></p>`,
+    }).getCaptionHTML({ data: {} });
+
+    expect(html).toBe(`<p>Hello </p>`);
+  });
+
+  it("encodes and sanitizes caption text read from image alt attributes", () => {
     const container = document.createElement("div");
     const img = document.createElement("img");
     img.setAttribute("alt", `<img src=x onerror="alert(1)">Caption`);
@@ -48,7 +56,29 @@ describe("common/captions", () => {
       data: { element: container },
     });
 
-    expect(html).toBe(`&lt;img src=x onerror=&quot;alert(1)&quot;&gt;Caption`);
+    expect(html).toBe(`&lt;img src=x onerror="alert(1)"&gt;Caption`);
+    const el = document.createElement("div");
+    el.innerHTML = html;
+    expect(el.children).toHaveLength(0);
+    expect(el.textContent).toBe(`<img src=x onerror="alert(1)">Caption`);
+  });
+
+  it("links URLs in image alt attributes with their text", () => {
+    const container = document.createElement("div");
+    const img = document.createElement("img");
+    img.setAttribute("alt", `Shop https://example.org/R&D/a&lt;b?x=1&y=2`);
+    container.appendChild(img);
+
+    const html = newCaptions().getCaptionHTML({
+      data: { element: container },
+    });
+
+    expect(html).toBe(
+      `Shop <a href="https://example.org/R&amp;D/a&amp;lt;b" target="_blank" rel="noopener noreferrer" dir="ltr">https://example.org/R&amp;D/a&amp;lt;b</a>`
+    );
+    const el = document.createElement("div");
+    el.innerHTML = html;
+    expect(el.querySelector("a").getAttribute("href")).toBe("https://example.org/R&D/a&lt;b");
   });
 
   describe("refreshCaption", () => {
