@@ -1501,6 +1501,22 @@ func (m *User) DeletePassword() (err error) {
 	return err
 }
 
+// ClearRestoredPassword removes the local password of a restored account whose provider is oidc, so that it signs
+// in through its identity provider. A restore that sets a new password does not call it.
+func (m *User) ClearRestoredPassword() error {
+	if m == nil || !m.Provider().Is(authn.ProviderOIDC) {
+		return nil
+	}
+
+	if err := m.DeletePassword(); err != nil {
+		return err
+	}
+
+	FlushUserSessionCache(m.UserUID)
+
+	return nil
+}
+
 // RevokeGrants ends the apps connected to the account, with their access tokens and pending authorization codes,
 // and returns the number of revoked grants.
 func (m *User) RevokeGrants() int {
@@ -2024,7 +2040,7 @@ func (m *User) SaveForm(frm form.User, u *User, byAdmin, bySuperAdmin bool) erro
 	// admin. A trusted cluster service principal has no end-user identity, so
 	// the handler passes byAdmin explicitly instead of relying on u.IsAdmin(),
 	// which a user-less token can never satisfy.
-	detachAuthID := false
+	detachAuthID, restored := false, false
 
 	if u != nil && byAdmin {
 		// Restore account.
@@ -2034,6 +2050,7 @@ func (m *User) SaveForm(frm form.User, u *User, byAdmin, bySuperAdmin bool) erro
 			}
 
 			m.DeletedAt = DeletedAt{}
+			restored = true
 		}
 
 		// Prevent admins from locking themselves out: keep their current role
@@ -2093,6 +2110,10 @@ func (m *User) SaveForm(frm form.User, u *User, byAdmin, bySuperAdmin bool) erro
 	}
 
 	FlushUserSessionCache(m.UserUID)
+
+	if restored {
+		return m.ClearRestoredPassword()
+	}
 
 	return nil
 }
