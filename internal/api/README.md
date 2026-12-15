@@ -1,6 +1,6 @@
 ## API Package Guide
 
-**Last Updated:** December 13, 2026
+**Last Updated:** December 15, 2026
 
 ### Overview
 
@@ -24,6 +24,7 @@ The Swagger annotations in this package generate the public API reference. It is
 - Query and persist data through the corresponding services or repositories; avoid ad-hoc SQL or GORM usage in handlers when dedicated functions exist elsewhere.
 - Surface pagination consistently with `count`, `offset`, and `limit` following the defaults for new list endpoints (100, max 1000; most existing searches accept up to 100000). Validate `offset >= 0` and clamp `count` to the allowed range.
 - When responses need role-specific fields, build DTOs that redact sensitive data for non-admin roles so the handler stays deterministic.
+- **Error responses:** answer with an `i18n` message through the `Abort*` helpers or `Error`, never with `err.Error()`, and give the same answer for a missing object as for one the session may not see: reads answer 404 for both, and mutations check permission before the lookup. A validation error the caller can correct goes in `details` through `AbortWithDetails(c, code, id, err)`, only when the validation or the request body decoder wrote the message, so it names nothing beyond the request and the fields it expects. A failed search goes through `abortSearchFailed`, which shows the text of a filter or search error that describes the request and answers anything else with the generic message. Protocol-defined bodies, such as the OAuth `error`/`error_description` fields, the Vision API errors and the cluster registration reasons read by nodes, keep their own format and follow the same rules for what they contain. Internal causes are logged, not returned: `logErr` and `Error` write the cause to the log, which the web UI shows to users allowed to read it, so a cause only an operator acts on, such as a database, file system, remote or configuration error, goes to the console with `systemErr`. A failure any caller can repeat on every request is logged with `event.WarnSometimes`, whose message carries none of the values the caller sent, or at debug level.
 - **JSON field casing:** use **TitleCase** field names (`UUID`, `Name`, `SiteUrl`, `CreatedAt`) for request/response bodies that correspond to a database entity (mirroring the entity/model, e.g. the cluster `Node` and `ClusterInstance` DTOs), and **camelCase** (`storageNamespace`, `redirectUri`) for generated or artificial payloads that do not map to a specific entity — client config, session responses, and action/RPC bodies. A filtered or computed projection of an entity stays TitleCase; an action payload that operates on an entity stays camelCase but MAY TitleCase the single identity field that mirrors the entity (e.g. a `UUID`).
 
 ### Security & Middleware
