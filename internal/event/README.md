@@ -66,12 +66,28 @@ for _, photo := range photos {
 batch.Flush()
 ```
 
+Throttled logging writes a message that any caller can trigger on every request at its level at most once per interval and at debug level otherwise, so a repeated failure stays visible without a line per request; the other occurrences appear only where the log level includes debug, and audit entries at debug level are not stored. Except for the last group below, which keeps its own, the helpers take the `rate.Sometimes` that limits their message, usually a package-level variable with only `Interval: event.RateLimitWarnInterval` set: a nil `s` never writes the message above debug, and a zero `rate.Sometimes` does so once for its lifetime. Messages that share a `rate.Sometimes` share its budget, so give each family of messages, such as the outcomes of one handler, its own variable, and keep a message that reports a fault the caller cannot cause, such as a database error, out of a family the caller can trigger, or log its cause on a line without a throttle:
+```go
+var videoRefusedWarning = &rate.Sometimes{Interval: event.RateLimitWarnInterval}
+var placesReverseError = &rate.Sometimes{Interval: event.RateLimitWarnInterval}
+
+event.WarnSometimes(log, videoRefusedWarning, "video: invalid format")
+event.SystemErrorSometimes(placesReverseError, []string{"places", "resolve location", "%s"}, clean.Error(err))
+```
+
+`WarnSometimes` and `log.Logf` with the shared logger (`event.Log`) reach the log in the web UI and the errors view, which users other than admins may read in some editions, so their message carries no value the caller sent; the cause of a database, file system or remote error goes to `SystemErrorSometimes` or `SystemWarnSometimes`, which write to the console.
+
+- `SometimesLevel(s, level)` returns `level` when `s` runs and `logrus.DebugLevel` otherwise or for a nil `s`; the helpers below use it, and `log.Logf(event.SometimesLevel(s, logrus.ErrorLevel), ...)` uses it directly.
+- `WarnSometimes(l, s, format, args...)` logs to `l` as a warning or at debug level; it does nothing for a nil logger and leaves `s` unused.
+- `AuditWarnSometimes(s, ev, args...)`, `SystemWarnSometimes` and `SystemErrorSometimes` pass warning (error for `SystemErrorSometimes`) or debug level to `Audit` or `System`. Since `Audit` records and publishes only entries at info level or above, a throttled audit entry is stored at most once per interval. `AuditWarnSometimes` writes an audit entry only, so nothing is printed where audit logs are not enabled; use `SystemWarnSometimes` for a message operators of every edition should see.
+- `RateLimitExceeded(clientIp, endpoint, details...)`, `CrossSiteRefused(clientIp, endpoint)` and `AuditThrottled(name, ev, args...)` keep their own `rate.Sometimes` per name, with `RateLimitWarnInterval`, so the name must be a constant, never a value from the request; `HostNotAllowed(clientIp, host)` keeps one for all hosts. The `details` and the host are printed as they are, so the caller cleans them (`clean.Log`). All but `AuditThrottled` record an audit entry where audit logs are enabled, and write the same line to the system log when the audit log does not print it, such as without audit logs or below its level; `AuditThrottled` writes an audit entry only.
+
 ### Package Layout (Code Map)
 
 - Hub aliases & helpers: `hub.go`, `format.go`, `time.go`
 - Logging hook: `log.go`
 - Publish helpers: `publish.go`, `publish_entities.go`, `entity_batch.go`
-- Throttled logging: `warn_sometimes.go` (`WarnSometimes`), `audit.go` (`AuditWarnSometimes`), `system.go` (`SystemWarnSometimes`)
+- Throttled logging: `sometimes.go` (`SometimesLevel`), `warn_sometimes.go` (`WarnSometimes`), `audit.go` (`AuditWarnSometimes`), `system.go` (`SystemWarnSometimes`, `SystemErrorSometimes`), `rate_limit_exceeded.go` (`RateLimitExceeded`, `HostNotAllowed`, `CrossSiteRefused`, `AuditThrottled`)
 - Tests: package-level tests alongside sources
 
 ### Related Packages
@@ -83,7 +99,7 @@ batch.Flush()
 
 ### Testing
 
-- Lint: `golangci-lint run ./internal/event...`
+- Lint: `golangci-lint run ./internal/event/...`
 - Unit tests: `go test ./internal/event/...` (lightweight)
 
 ### Notes
