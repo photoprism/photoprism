@@ -160,27 +160,29 @@ func logThemeSyncError(err error) {
 }
 
 // redactedPortalUrl renders a portal URL without the credentials it carries, keeping the rest
-// readable because a malformed value is what an operator has to fix. UriRedacted covers a query
-// parameter and yields nothing for a value url.Parse rejects, so the userinfo is removed textually.
+// readable because a malformed value is what an operator has to fix. The userinfo is removed
+// textually first, since rendering a query re-encodes an at sign a password may be followed by.
 func redactedPortalUrl(s string) string {
+	s = redactedUserinfo(s)
+
 	// Only consulted for a value carrying a query, since it renders what url.Parse produced and
 	// a normalized spelling of a value this reports as invalid would mislead.
-	if strings.Contains(s, "?") {
-		if redacted := clean.UriRedacted(s); redacted != "" {
-			s = redacted
-		}
+	if !strings.Contains(s, "?") {
+		return s
+	} else if redacted := clean.UriRedacted(s); redacted != "" {
+		return redacted
 	}
 
-	return redactedUserinfo(s)
+	return clean.UriQueriesRedacted(s)
 }
 
-// redactedUserinfo replaces the userinfo of a URL that no parser accepts. Everything before the
-// last "@" of the authority is treated as userinfo, since a value reported here as malformed is
-// one that url.Parse cannot split.
+// redactedUserinfo replaces the userinfo of a URL that no parser accepts, since a value reported here
+// as malformed is one that url.Parse cannot split. Everything before the last "@" of the authority is
+// treated as userinfo, or before the last "@" of the value once a colon shows that a password begins.
 func redactedUserinfo(s string) string {
 	scheme, rest := "", s
 
-	if i := strings.Index(s, "://"); i >= 0 {
+	if i := strings.Index(s, "://"); i >= 0 && !strings.ContainsAny(s[:i], "/?#@:") {
 		scheme, rest = s[:i+3], s[i+3:]
 	} else if strings.HasPrefix(s, "//") {
 		// Protocol-relative, which url.Parse accepts while leaving the scheme empty.
@@ -195,11 +197,25 @@ func redactedUserinfo(s string) string {
 
 	i := strings.LastIndex(authority, "@")
 
-	if i < 0 {
+	// A "/", "?", "#" or "@" in a password ends the authority or the userinfo early, leaving a colon
+	// before the end, so the userinfo then extends to the last at sign. A colon in a bracketed address
+	// that starts the host is not one.
+	host := authority
+
+	if strings.HasPrefix(host, "[") {
+		host = host[strings.LastIndex(host, "]")+1:]
+	}
+
+	if i < 0 && strings.Contains(host, ":") ||
+		i > 0 && strings.Contains(authority[:i], ":") {
+		i = strings.LastIndex(rest, "@")
+	}
+
+	if i <= 0 {
 		return s
 	}
 
-	if user, _, hasPassword := strings.Cut(authority[:i], ":"); hasPassword {
+	if user, _, hasPassword := strings.Cut(rest[:i], ":"); hasPassword {
 		return scheme + user + ":" + clean.UriRedactedValue + rest[i:]
 	}
 
