@@ -91,6 +91,25 @@ func isPortalRedirect(err error) bool {
 	return errors.As(err, &redirectErr)
 }
 
+// portalUnreachable reports whether err is a Portal request that received no response. It relies on the
+// Portal client following no redirects, so a *url.Error comes only from a request without a response.
+func portalUnreachable(err error) bool {
+	var urlErr *url.Error
+
+	return errors.As(err, &urlErr) && urlErr.Err != nil
+}
+
+// portalUnreachableError returns the error for a Portal request that received no response, naming its cause.
+func portalUnreachableError(portalURL string, err error) error {
+	var urlErr *url.Error
+
+	if errors.As(err, &urlErr) && urlErr.Err != nil {
+		err = urlErr.Err
+	}
+
+	return fmt.Errorf("portal %s cannot be reached (%s)", clean.LogUri(cluster.RedactedConfiguredUrl(portalURL)), clean.ErrorFull(err))
+}
+
 // clusterRegisterToken returns the bearer token for a register request against the Portal.
 // A node mutating its own registration uses an access token minted from its client credentials.
 // A first join, or credentials the Portal no longer honors, uses the join token; the Portal

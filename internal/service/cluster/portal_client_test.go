@@ -180,10 +180,10 @@ func TestRedactedUrl(t *testing.T) {
 
 func TestRedactedConfiguredUrl(t *testing.T) {
 	t.Run("Parsed", func(t *testing.T) {
-		assert.Equal(t, "https://portal.example.com/base", redactedConfiguredUrl("https://admin:secret@portal.example.com/base#x"))
+		assert.Equal(t, "https://portal.example.com/base", RedactedConfiguredUrl("https://admin:secret@portal.example.com/base#x"))
 	})
 	t.Run("Unparsable", func(t *testing.T) {
-		s := redactedConfiguredUrl("https://admin:secret@portal example.com/?key=xyz789")
+		s := RedactedConfiguredUrl("https://admin:secret@portal example.com/?key=xyz789")
 		assert.NotContains(t, s, "secret")
 		assert.NotContains(t, s, "xyz789")
 	})
