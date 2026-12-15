@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"image/png"
 	"io"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -245,13 +246,26 @@ func TestHeifDecodeLimits(t *testing.T) {
 	maxBytes := fs.MaxDecodeBytes
 	t.Cleanup(func() { fs.MaxDecodeBytes = maxBytes })
 	fs.MaxDecodeBytes = 0
-	t.Run("WithinBudget", func(t *testing.T) {
+	t.Run("Budget", func(t *testing.T) {
 		budget := fs.MaxDecodeBytes
 		t.Cleanup(func() { fs.MaxDecodeBytes = budget })
 		fs.MaxDecodeBytes = 3 << 30
-		assert.Equal(t, int64(3<<30), heifDecodeLimits(10<<30).AddressSpace)
+		assert.Equal(t, int64(6<<30), heifDecodeLimits(10<<30).AddressSpace)
 		fs.MaxDecodeBytes = 1 << 30
 		assert.Equal(t, int64(2<<30), heifDecodeLimits(10<<30).AddressSpace)
+		fs.MaxDecodeBytes = 512 << 20
+		assert.Equal(t, int64(2<<30), heifDecodeLimits(10<<30).AddressSpace)
+		fs.MaxDecodeBytes = math.MaxInt64
+		assert.Equal(t, int64(2<<40), heifDecodeLimits(1<<50).AddressSpace)
+	})
+	t.Run("Container", func(t *testing.T) {
+		// The budget of a container with 4 GiB of memory, in which heif-dec needs about 2.0 GiB of address
+		// space for 144 MP and 3.4 GiB for 268 MP of uncompressed items.
+		budget := fs.MaxDecodeBytes
+		t.Cleanup(func() { fs.MaxDecodeBytes = budget })
+		fs.MaxDecodeBytes = 2 << 30
+		assert.Equal(t, int64(2*10*144000000), heifDecodeLimits(10*144000000).AddressSpace)
+		assert.Equal(t, int64(4<<30), heifDecodeLimits(10*268000000).AddressSpace)
 	})
 	t.Run("Minimum", func(t *testing.T) {
 		assert.Equal(t, proc.Limits{AddressSpace: 2 << 30, OOMScoreAdj: 1000}, heifDecodeLimits(0))
@@ -261,7 +275,7 @@ func TestHeifDecodeLimits(t *testing.T) {
 		assert.Equal(t, int64(2*10*144000000), heifDecodeLimits(10*144000000).AddressSpace)
 	})
 	t.Run("Maximum", func(t *testing.T) {
-		assert.Equal(t, int64(8<<30), heifDecodeLimits(17*600000000).AddressSpace)
+		assert.Equal(t, 2*fs.DefaultDecodeBytes, heifDecodeLimits(17*600000000).AddressSpace)
 	})
 }
 
@@ -489,7 +503,7 @@ func TestHeifDecode(t *testing.T) {
 	t.Run("ExternalCoding", func(t *testing.T) {
 		limits, estimate := heifDecode(fs.HeifInfo{Pixels: 144000000, Codings: []string{"unci"}, Depth: 10})
 		assert.Equal(t, int64(25*144000000), estimate)
-		assert.Equal(t, int64(6<<30), limits.AddressSpace)
+		assert.Equal(t, int64(2*25*144000000), limits.AddressSpace)
 		assert.Equal(t, 1000, limits.OOMScoreAdj)
 	})
 }

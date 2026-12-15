@@ -99,13 +99,14 @@ func (m *MediaFile) CheckPixelBudget() error {
 }
 
 // heifDecodeLimits returns the limits of the external converter that decodes a HEIC/HEIF or AVIF file estimated to
-// need estimate bytes: twice the estimate as address space, at least 2 GiB, and at most the decode memory budget
-// or 8 GiB without one.
+// need estimate bytes: twice the estimate as address space, at least 2 GiB, and at most twice the decode memory
+// budget, which is about the detected memory. heif-dec maps about 1.5 times its estimate, so a ceiling of the
+// budget alone would stop files whose estimate is close to the budget.
 func heifDecodeLimits(estimate int64) proc.Limits {
-	ceiling := int64(8 << 30)
+	ceiling := 2 * fs.DefaultDecodeBytes
 
 	if fs.MaxDecodeBytes > 0 {
-		ceiling = max(fs.MaxDecodeBytes, 2<<30)
+		ceiling = max(2*min(fs.MaxDecodeBytes, 1<<40), 2<<30)
 	}
 
 	return proc.Limits{AddressSpace: min(max(2*min(estimate, 1<<40), 2<<30), ceiling), OOMScoreAdj: 1000}
