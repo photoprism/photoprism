@@ -161,6 +161,11 @@ func UpdateUser(router *gin.RouterGroup) {
 			}
 		}
 
+		// Only a super admin or the Portal restores a deleted super admin.
+		if f.DeletedAt == nil && m.IsDeleted() && abortSuperAdminRestore(c, s, m) {
+			return
+		}
+
 		previousEmail, wasDeleted := m.UserEmail, m.IsDeleted()
 
 		// Admin-level fields require a session that manages all accounts without an account of its own, or an admin

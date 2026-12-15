@@ -96,6 +96,15 @@ func TestAbortUserRestore(t *testing.T) {
 		assert.True(t, AbortUserRestore(c, admin, m, form.User{UserName: m.UserName, AuthProvider: "local", Password: "OtherPassword123!"}))
 		assert.Equal(t, http.StatusForbidden, w.Code)
 	})
+	t.Run("AdminKeepsCredentialsOfSuperAdmin", func(t *testing.T) {
+		m := newDeletedGuardUser(t, true)
+		hook := captureAuditLog(t)
+		c, w := guardTestContext()
+		assert.True(t, AbortUserRestore(c, admin, m, form.User{UserName: m.UserName, AuthProvider: m.AuthProvider}))
+		assert.Equal(t, http.StatusForbidden, w.Code)
+		require.Len(t, hook.AllEntries(), 1)
+		assert.Regexp(t, `^audit: \S+ › session \S* › user › '`+m.UserName+`' › restore super admin › denied$`, hook.LastEntry().Message)
+	})
 	t.Run("SuperAdminOtherCredentials", func(t *testing.T) {
 		m := newDeletedGuardUser(t, true)
 		c, _ := guardTestContext()
@@ -117,5 +126,39 @@ func TestAbortUserRestore(t *testing.T) {
 		c, w := guardTestContext()
 		assert.True(t, AbortUserRestore(c, nil, m, form.User{UserName: m.UserName, AuthProvider: "local", Password: "OtherPassword123!"}))
 		assert.Equal(t, http.StatusForbidden, w.Code)
+	})
+}
+
+func TestAbortSuperAdminRestore(t *testing.T) {
+	admin := entity.SessionFixtures.Pointer("bob")
+	superAdmin := entity.SessionFixtures.Pointer("alice")
+	clusterJWT := &entity.Session{GrantType: authn.GrantJwtBearer.String(), AuthScope: "cluster users"}
+
+	t.Run("AdminRestoresSuperAdmin", func(t *testing.T) {
+		c, w := guardTestContext()
+		assert.True(t, abortSuperAdminRestore(c, admin, newDeletedGuardUser(t, true)))
+		assert.Equal(t, http.StatusForbidden, w.Code)
+	})
+	t.Run("AdminRestoresAdmin", func(t *testing.T) {
+		c, _ := guardTestContext()
+		assert.False(t, abortSuperAdminRestore(c, admin, newDeletedGuardUser(t, false)))
+		assert.False(t, c.IsAborted())
+	})
+	t.Run("SuperAdminRestoresSuperAdmin", func(t *testing.T) {
+		c, _ := guardTestContext()
+		assert.False(t, abortSuperAdminRestore(c, superAdmin, newDeletedGuardUser(t, true)))
+	})
+	t.Run("ClusterJWTRestoresSuperAdmin", func(t *testing.T) {
+		c, _ := guardTestContext()
+		assert.False(t, abortSuperAdminRestore(c, clusterJWT, newDeletedGuardUser(t, true)))
+	})
+	t.Run("NilSession", func(t *testing.T) {
+		c, w := guardTestContext()
+		assert.True(t, abortSuperAdminRestore(c, nil, newDeletedGuardUser(t, true)))
+		assert.Equal(t, http.StatusForbidden, w.Code)
+	})
+	t.Run("NilUser", func(t *testing.T) {
+		c, _ := guardTestContext()
+		assert.False(t, abortSuperAdminRestore(c, admin, nil))
 	})
 }
