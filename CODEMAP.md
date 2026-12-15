@@ -192,7 +192,7 @@ Testing
 - Full suite: `make test` (frontend + backend). Backend only: `make test-go`. `make test-short` skips heavy tests that `make test-go` covers: indexer, importer and worker runs, database transfers and resets, and schema migrations on a database server.
 - Focused packages: `go test ./internal/<pkg> -run <Name>`.
 - CLI tests: `PHOTOPRISM_CLI=noninteractive` or pass `--yes` to avoid prompts; use `RunWithTestContext` to prevent `os.Exit`.
-- SQLite DSN in tests is per‑suite (not empty). Clean up files if you capture the DSN.
+- SQLite DSN in tests is per‑suite (not empty) and carries `dsn.SQLiteTestParams`; use `c.DatabaseFile()` for the file name.
 - Frontend unit tests via Vitest are separate; see `frontend/CODEMAP.md`.
 - Config helpers automatically disable Hub service calls for tests (`hub.ApplyTestConfig()`).
 - Test configs auto-discover the repo `assets/` folder, so avoid adding per-package `PHOTOPRISM_ASSETS_PATH` shims unless you have an unusual layout.
