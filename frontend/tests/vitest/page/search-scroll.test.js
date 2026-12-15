@@ -17,7 +17,7 @@ const appStorage = getAppStorage();
 
 const pages = [
   { name: "photos", page: PPagePhotos, model: Photo, lightbox: true, storageKey: "photos.offset", filter: { q: "cat", order: "newest" } },
-  { name: "album/photos", page: PPageAlbumPhotos, model: Photo, lightbox: true, storageKey: "", filter: { q: "cat", order: "oldest" } },
+  { name: "album/photos", page: PPageAlbumPhotos, model: Photo, lightbox: true, storageKey: "", filter: { q: "cat", order: "newest-desc" } },
   { name: "albums", page: PPageAlbums, model: Album, storageKey: "albums.offset", filter: { q: "trip", order: "name" } },
   { name: "labels", page: PPageLabels, model: Label, storageKey: "labels.offset", filter: { q: "dog", order: "relevance" } },
   { name: "people/recognized", page: PPagePeopleRecognized, model: Subject, storageKey: "people.recognized.offset", filter: { q: "jane" } },
@@ -45,7 +45,7 @@ function newStub(page, filter, lastFilter, backNav) {
     restoreTargetCount: 240,
     restorePending: 0,
     uid: "as6sg6bxpogaaba7",
-    model: { Order: "oldest" },
+    model: { Order: "newest-desc" },
     $route: { name: "test", query: {} },
     $view: { wasBackwardNavigation: () => backNav, isHidden: () => false },
     $refs: {},

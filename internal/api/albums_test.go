@@ -124,12 +124,16 @@ func TestUpdateAlbum(t *testing.T) {
 	})
 	t.Run("KeepsLegacyOrder", func(t *testing.T) {
 		fixture := entity.AlbumFixtures.Get("christmas2030")
-		require.Equal(t, "oldest", fixture.AlbumOrder)
 		t.Cleanup(func() {
 			_ = entity.UnscopedDb().Model(&entity.Album{}).Where("album_uid = ?", fixture.AlbumUID).
 				UpdateColumns(entity.Values{"album_title": fixture.AlbumTitle, "album_slug": fixture.AlbumSlug, "album_order": fixture.AlbumOrder}).Error
 			entity.FlushAlbumCache()
 		})
+
+		// Stores a legacy order, which an album keeps until the order itself is changed.
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Where("album_uid = ?", fixture.AlbumUID).
+			UpdateColumn("album_order", "oldest").Error)
+		entity.FlushAlbumCache()
 
 		app, router, _ := NewApiTest()
 		UpdateAlbum(router)
