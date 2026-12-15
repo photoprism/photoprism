@@ -104,7 +104,7 @@ func TestMediaFile_HeifExternalDecode(t *testing.T) {
 		require.True(t, mf.IsHeic())
 		external, estimate := mf.HeifExternalDecode()
 		assert.True(t, external)
-		assert.Zero(t, estimate)
+		assert.Equal(t, heifUnknownDecodeBytes, estimate)
 	})
 	t.Run("Jpeg", func(t *testing.T) {
 		mf, err := NewMediaFile("testdata/2015-02-04.jpg")
@@ -346,6 +346,21 @@ func TestMediaFile_heifDecodeCmd(t *testing.T) {
 		assert.Equal(t, "true", proc.Name(c.Cmd))
 		assert.Contains(t, c.Cmd.Args, "2097152")
 		assert.Contains(t, c.Cmd.Args, "1000")
+	})
+	t.Run("UnreadableHeader", func(t *testing.T) {
+		// A file whose header the parser refuses is admitted at half the address space it runs with.
+		fileName := filepath.Join(t.TempDir(), "unreadable.heic")
+		require.NoError(t, os.WriteFile(fileName, []byte("\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic"), fs.ModeFile))
+		mf, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		_, headerErr := mf.heifInfo()
+		require.Error(t, headerErr)
+		outName := filepath.Join(t.TempDir(), "out.jpg")
+		c := mf.heifDecodeCmd(exec.Command("true", outName))
+		assert.Equal(t, heifUnknownDecodeBytes, c.DecodeEstimate)
+		assert.Contains(t, c.Cmd.Args, "2097152")
+		assert.Equal(t, outName, c.HeifOutput)
+		assert.Zero(t, c.HeifOutputs)
 	})
 	t.Run("InProcess", func(t *testing.T) {
 		hevc, err := NewMediaFile("../../assets/samples/iphone_7.heic")

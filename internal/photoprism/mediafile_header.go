@@ -99,6 +99,10 @@ func (m *MediaFile) CheckPixelBudget() error {
 	return nil
 }
 
+// heifUnknownDecodeBytes is the estimate admitted for heif-dec when the header of a file cannot be read: half of
+// the address space it then runs with.
+const heifUnknownDecodeBytes = int64(1 << 30)
+
 // heifOOMGroup reports whether the kernel ends all processes of PhotoPrism's control group together when one of
 // them runs out of memory, and whether that is known.
 var heifOOMGroup = env.MemoryOOMGroup
@@ -154,7 +158,7 @@ func (m *MediaFile) HeifExternalDecode() (external bool, estimate int64) {
 	info, err := m.heifInfo()
 
 	if err != nil {
-		return true, 0
+		return true, heifUnknownDecodeBytes
 	}
 
 	return info.ExternalDecode(), info.ExternalDecodeBytes()
@@ -165,12 +169,11 @@ func (m *MediaFile) HeifExternalDecode() (external bool, estimate int64) {
 // image, whose file is used if heif-dec writes one per top-level image.
 func (m *MediaFile) heifDecodeCmd(cmd *exec.Cmd) *ConvertCmd {
 	info, err := m.heifInfo()
+	limits, estimate := heifDecode(info)
 
 	if err != nil {
-		info = fs.HeifInfo{}
+		info, limits, estimate = fs.HeifInfo{}, heifDecodeLimits(heifUnknownDecodeBytes), heifUnknownDecodeBytes
 	}
-
-	limits, estimate := heifDecode(info)
 	c := NewConvertCmd(proc.Limit(cmd, limits)).WithDecodeEstimate(estimate)
 
 	if len(cmd.Args) > 1 {
