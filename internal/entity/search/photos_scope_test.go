@@ -419,6 +419,57 @@ func TestSharedSmartAlbumContains(t *testing.T) {
 		assert.NoError(t, err)
 		assert.True(t, ok)
 	})
+	t.Run("StoredUidFilter", func(t *testing.T) {
+		// A uid key in the stored filter of a shared album does not change which pictures are checked.
+		const albumUID = "as6sg6bipogaaba1"
+		var album entity.Album
+		require.NoError(t, entity.UnscopedDb().Where("album_uid = ?", albumUID).First(&album).Error)
+		t.Cleanup(func() {
+			_ = entity.UnscopedDb().Model(&entity.Album{}).Where("album_uid = ?", albumUID).UpdateColumn("album_filter", album.AlbumFilter).Error
+			entity.FlushAlbumCache()
+		})
+
+		for _, uid := range []string{scopeFolderPhotoUID, "0"} {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Where("album_uid = ?", albumUID).UpdateColumn("album_filter", album.AlbumFilter+" uid:"+uid).Error)
+			entity.FlushAlbumCache()
+
+			ok, err := sharedSmartAlbumContains(scopeNormalPhotoUID, scopeVisitorWithShares(scopeFolderShareToken))
+			assert.NoError(t, err, uid)
+			assert.False(t, ok, uid)
+			ok, err = sharedSmartAlbumContains(scopeFolderPhotoUID, scopeVisitorWithShares(scopeFolderShareToken))
+			assert.NoError(t, err, uid)
+			assert.True(t, ok, uid)
+		}
+
+		// The album view applies the stored uid key together with the caller's.
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Where("album_uid = ?", albumUID).UpdateColumn("album_filter", album.AlbumFilter+" uid:"+scopeFolderPhotoUID).Error)
+		entity.FlushAlbumCache()
+		visitor := scopeVisitorWithShares(scopeFolderShareToken)
+
+		for uid, expected := range map[string]int{"": 1, scopeFolderPhotoUID: 1, scopeNormalPhotoUID: 0, "|": 0, scopeFolderPhotoUID + "|2cad9168fa6acc5c5c2965ddf6ec465ca42fd818": 0} {
+			results, _, err := UserPhotos(form.SearchPhotos{Scope: albumUID, UID: uid, Primary: true, Count: 10}, visitor)
+			require.NoError(t, err, uid)
+			assert.Len(t, results, expected, uid)
+
+			for _, r := range results {
+				assert.Equal(t, scopeFolderPhotoUID, r.PhotoUID, uid)
+			}
+
+			geo, err := UserPhotosGeo(form.SearchPhotosGeo{Scope: albumUID, UID: uid, Count: 10}, visitor)
+			require.NoError(t, err, uid)
+			assert.Len(t, geo, expected, uid)
+		}
+
+		// The caller's primary-file filter is kept, so each picture counts once.
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Where("album_uid = ?", albumUID).UpdateColumn("album_filter", album.AlbumFilter+" primary:false").Error)
+		entity.FlushAlbumCache()
+		results, _, err := UserPhotos(form.SearchPhotos{Scope: albumUID, UID: scopeFolderPhotoUID, Primary: true, Count: 10}, visitor)
+		require.NoError(t, err)
+		assert.Len(t, results, 1)
+		results, _, err = UserPhotos(form.SearchPhotos{Scope: albumUID, UID: scopeFolderPhotoUID, Count: 10}, visitor)
+		require.NoError(t, err)
+		assert.Greater(t, len(results), 1)
+	})
 	t.Run("NotPhotoUID", func(t *testing.T) {
 		// Values that are not photo UIDs never match a member of a shared album.
 		for _, uid := range []string{"0", "null", "*", "|", "550e8400-e29b-41d4-a716-446655440000", "fs6sg6bw45bnlqdw"} {

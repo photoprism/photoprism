@@ -172,6 +172,8 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 	if txt.NotEmpty(frm.Scope) {
 		frm.Scope = strings.ToLower(frm.Scope)
 		userQuery := frm.Query
+		userUID := frm.UID
+		userPrimary := frm.Primary
 
 		if idType, idPrefix := rnd.IdType(frm.Scope); idType != rnd.TypeUID || idPrefix != entity.AlbumUID {
 			return PhotoResults{}, 0, ErrInvalidId
@@ -193,6 +195,20 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 			return PhotoResults{}, 0, ErrBadFilter
 		} else {
 			frm.Filter = album.AlbumFilter
+
+			// The caller's primary-file filter is kept.
+			frm.Primary = frm.Primary || userPrimary
+
+			// A uid key in the album's stored filter narrows the caller's uid filter rather than replacing it.
+			if txt.NotEmpty(userUID) && userUID != frm.UID {
+				ids := SplitOr(strings.ToLower(userUID))
+
+				if cond, ok := uidCondition(ids); ok {
+					s = s.Where(cond, ids)
+				} else {
+					noMatch = true
+				}
+			}
 
 			// Words that came from the album's own filter are matched once, with the album's words.
 			if callerFilter != album.AlbumFilter && callerFilter != clean.SearchBindable(album.AlbumFilter) {

@@ -146,6 +146,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 	if txt.NotEmpty(frm.Scope) {
 		frm.Scope = strings.ToLower(frm.Scope)
 		userQuery := frm.Query
+		userUID := frm.UID
 
 		if idType, idPrefix := rnd.IdType(frm.Scope); idType != rnd.TypeUID || idPrefix != entity.AlbumUID {
 			return GeoResults{}, ErrInvalidId
@@ -167,6 +168,17 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 			return GeoResults{}, ErrBadFilter
 		} else {
 			frm.Filter = album.AlbumFilter
+
+			// A uid key in the album's stored filter narrows the caller's uid filter rather than replacing it.
+			if txt.NotEmpty(userUID) && userUID != frm.UID {
+				ids := SplitOr(strings.ToLower(userUID))
+
+				if cond, ok := uidCondition(ids); ok {
+					s = s.Where(cond, ids)
+				} else {
+					noMatch = true
+				}
+			}
 
 			// Words that came from the album's own filter are matched once, with the album's words.
 			if callerFilter != album.AlbumFilter && callerFilter != clean.SearchBindable(album.AlbumFilter) {
