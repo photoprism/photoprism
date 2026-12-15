@@ -56,7 +56,7 @@
   Full suite: `go test ./internal/photoprism/...` (heavy; migrates fixtures).
   `-short` skips the tests that run the indexer or importer on fixture media.
 - Fixtures live under `storage/testdata`; tests expect initialized config (`config.TestConfig()` / `config.NewMinimalTestConfigWithDb`).
-- `internal/photoprism` tests isolate package-level storage and SQLite DSN in `TestMain` using temporary per-process paths (`PHOTOPRISM_STORAGE_PATH`, `PHOTOPRISM_TEST_DSN`) to avoid flaky cross-process collisions on macOS/Linux when multiple `go test` processes run in parallel.
+- `internal/photoprism` tests use `config.NewTestConfig("photoprism")` in `TestMain`, which creates its own `test-photoprism-*` folder under the storage path, so `go test` processes running at the same time do not clash; tests that need their own SQLite database call `useTestDb`. `TestMain` shuts libvips down last (`thumb.Shutdown`), so govips removes its temporary ICC profile folder.
 - Stateful tests that import/index media files should prefer isolated helpers like `config.NewMinimalTestConfigWithDb("<name>", filepath.Join(t.TempDir(), "storage"))` instead of shared `config.TestConfig()`.
 
 ### Transport-Stream Coordination
