@@ -2,7 +2,7 @@
 Command check-audit-events reports event calls that build their message from a value instead of
 passing it as an argument.
 
-The first argument of event.Audit* and event.System* is joined into the format string those calls
+The segment list of event.Audit* and event.System* is joined into the format string those calls
 render, so a value among the segments is interpreted rather than printed. The convention is that
 segments are structure and values are arguments. go vet cannot check it, because the format string
 is assembled inside event.Format rather than passed at the call site. It also reports an
@@ -605,10 +605,13 @@ func isEventCall(call *ast.CallExpr) bool {
 }
 
 // segmentsArg returns the position of the segment list among the call's arguments, which follows
-// the rate.Sometimes of AuditWarnSometimes and the throttle name of AuditThrottled.
+// the level of Audit and System, the rate.Sometimes of the *Sometimes helpers and the name of AuditThrottled.
 func segmentsArg(call *ast.CallExpr) int {
-	if sel, ok := call.Fun.(*ast.SelectorExpr); ok && (sel.Sel.Name == "AuditWarnSometimes" || sel.Sel.Name == "AuditThrottled") {
-		return 1
+	if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
+		switch sel.Sel.Name {
+		case "Audit", "System", "AuditWarnSometimes", "AuditThrottled", "SystemWarnSometimes", "SystemErrorSometimes":
+			return 1
+		}
 	}
 
 	return 0
