@@ -6,11 +6,13 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 // TestConfig_ClientConfigThumbLimit checks the serving limit in all client configurations.
@@ -908,5 +910,44 @@ func TestConfig_ClientLanguageAlias(t *testing.T) {
 			assert.Equal(t, want, language(t, c.SessionSettings(sess), "ui.language"), stored)
 			assert.Equal(t, "en", c.Settings().UI.Language)
 		}
+	})
+}
+
+// TestConfig_ClientUserPrivateCounts checks that the hidden and review counts leave out private pictures
+// when private pictures are hidden, as the pages that list them do.
+func TestConfig_ClientUserPrivateCounts(t *testing.T) {
+	c := TestConfig()
+
+	hidePrivate, review := c.Settings().Features.Private, c.Settings().Features.Review
+	c.Settings().Features.Review = true
+	t.Cleanup(func() { c.Settings().Features.Private, c.Settings().Features.Review = hidePrivate, review })
+
+	counts := func(private bool) ClientCounts {
+		c.Settings().Features.Private = private
+		return c.ClientUser(false).Count
+	}
+
+	before, beforeShown := counts(true), counts(false)
+
+	// A private picture in review and a hidden one, which the Review and Hidden pages leave out when
+	// private pictures are hidden.
+	for _, quality := range []int{1, -1} {
+		photo := entity.Photo{PhotoUID: rnd.GenerateUID(entity.PhotoUID), PhotoQuality: quality, PhotoPrivate: true, PhotoType: entity.MediaImage}
+		require.NoError(t, c.Db().Create(&photo).Error)
+		t.Cleanup(func() { c.Db().Unscoped().Delete(&photo) })
+	}
+
+	t.Run("Hidden", func(t *testing.T) {
+		after := counts(true)
+		assert.Equal(t, before.Review, after.Review)
+		assert.Equal(t, before.Hidden, after.Hidden)
+		assert.Equal(t, before.All, after.All)
+		assert.Equal(t, before.Private+1, after.Private)
+	})
+	t.Run("Shown", func(t *testing.T) {
+		after := counts(false)
+		assert.Equal(t, beforeShown.Review+1, after.Review)
+		assert.Equal(t, beforeShown.Hidden+1, after.Hidden)
+		assert.Equal(t, beforeShown.All, after.All)
 	})
 }

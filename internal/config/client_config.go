@@ -583,9 +583,9 @@ func (c *Config) ClientUser(withSettings bool) *ClientConfig {
 				"COUNT(CASE WHEN photo_type = 'live' AND photo_quality > -1 AND photo_private = FALSE THEN 1 END) AS live, " +
 				"COUNT(CASE WHEN photo_type = 'audio' AND photo_quality > -1 AND photo_private = FALSE THEN 1 END) AS audio, " +
 				"COUNT(CASE WHEN photo_type = 'document' AND photo_quality > -1 AND photo_private = FALSE THEN 1 END) AS documents, " +
-				"COUNT(CASE WHEN photo_quality = -1 THEN 1 END) AS hidden, " +
+				"COUNT(CASE WHEN photo_quality = -1 AND photo_private = FALSE THEN 1 END) AS hidden, " +
 				"COUNT(CASE WHEN photo_type NOT IN ('animated','video','live','audio','document') AND photo_quality > -1 AND photo_private = FALSE THEN 1 END) AS photos, " +
-				"COUNT(CASE WHEN photo_quality BETWEEN 0 AND 2 THEN 1 END) AS review, " +
+				"COUNT(CASE WHEN photo_quality BETWEEN 0 AND 2 AND photo_private = FALSE THEN 1 END) AS review, " +
 				"COUNT(CASE WHEN photo_favorite = TRUE AND photo_private = FALSE AND photo_quality > -1 THEN 1 END) AS favorites, " +
 				"COUNT(CASE WHEN photo_private = TRUE AND photo_quality > -1 THEN 1 END) AS private").
 			Where("photos.id NOT IN (SELECT photo_id FROM files WHERE file_primary = TRUE AND (file_missing = TRUE OR file_error <> ''))").
