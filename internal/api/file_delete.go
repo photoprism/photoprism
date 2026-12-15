@@ -8,7 +8,6 @@ import (
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity/query"
-	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
@@ -48,25 +47,15 @@ func DeleteFile(router *gin.RouterGroup) {
 		photoUid := clean.UID(c.Param("uid"))
 		fileUid := clean.UID(c.Param("file_uid"))
 
-		file, err := query.FileByUID(fileUid)
+		// Limit the deletion to the file's photo within the session scope, then to the photo in the request.
+		file, ok := findSessionFile(c, s, fileUid, "files", "delete")
 
-		// Found?
-		if err != nil {
-			log.Errorf("files: %s (delete)", err)
-			AbortEntityNotFound(c)
+		if !ok {
 			return
 		} else if file.PhotoUID != photoUid {
-			log.Errorf("files: %s does not belong to %s (delete)", clean.Log(fileUid), clean.Log(photoUid))
+			log.Debugf("files: %s does not belong to %s (delete)", clean.Log(fileUid), clean.Log(photoUid))
 			AbortEntityNotFound(c)
 			return
-		}
-
-		// Limit the deletion to the file's photo within the session scope.
-		if !search.PhotoSessionSeesEverything(s) {
-			if visible, vErr := search.PhotoVisibleToSession(file.PhotoUID, s); vErr != nil || !visible {
-				AbortForbidden(c)
-				return
-			}
 		}
 
 		// Primary file?

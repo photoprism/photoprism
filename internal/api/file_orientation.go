@@ -7,7 +7,6 @@ import (
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity/query"
-	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
@@ -49,21 +48,11 @@ func ChangeFileOrientation(router *gin.RouterGroup) {
 
 		fileUid := clean.UID(c.Param("file_uid"))
 
-		m, err := query.FileByUID(fileUid)
-
-		// Abort if the file was not found.
-		if err != nil {
-			log.Errorf("files: %s (change orientation)", err)
-			AbortEntityNotFound(c)
-			return
-		}
-
 		// Limit the edit to the file's own photo within the session scope.
-		if !search.PhotoSessionSeesEverything(s) {
-			if visible, vErr := search.PhotoVisibleToSession(m.PhotoUID, s); vErr != nil || !visible {
-				AbortForbidden(c)
-				return
-			}
+		m, ok := findSessionFile(c, s, fileUid, "files", "change orientation")
+
+		if !ok {
+			return
 		}
 
 		// Init form with model values
