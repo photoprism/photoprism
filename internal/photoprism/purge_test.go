@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -132,6 +133,149 @@ func newPurgeTestPhoto(t *testing.T) purgeTestPhoto {
 // remaining reports which of the files of a test photo exist, in the order preview, YAML, JSON, thumbnail.
 func (p purgeTestPhoto) remaining() []bool {
 	return []bool{fs.FileExists(p.preview), fs.FileExists(p.yaml), fs.FileExists(p.json), fs.FileExists(p.thumb)}
+}
+
+// TestPurge_StartDryRun checks that a dry run reports the pictures a real run removes and changes no row.
+func TestPurge_StartDryRun(t *testing.T) {
+	// The missing photos step covers the whole library, so on SQLite the test runs against a database of its own.
+	cfg := config.NewMinimalTestConfigWithDb("purge-dry-run", t.TempDir())
+	t.Cleanup(func() {
+		_ = cfg.CloseDb()
+		Config().RegisterDb()
+	})
+	dir := "purge-" + rnd.Base36(8)
+	// Purge.Start checks the originals folder of its config, while file names resolve with Config().
+	root := filepath.Join(cfg.OriginalsPath(), dir)
+	require.NoError(t, os.MkdirAll(root, fs.ModeDir))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "keep.jpg"), []byte("keep"), fs.ModeFile))
+
+	// newPhoto creates a picture with a RAW original that is missing and a JPEG in the given root, flagged as missing.
+	newPhoto := func(t *testing.T, name, jpegRoot string) *entity.Photo {
+		t.Helper()
+		photo := &entity.Photo{PhotoUID: rnd.GenerateUID(entity.PhotoUID), PhotoPath: dir, PhotoName: name, PhotoQuality: 3}
+		require.NoError(t, photo.Create())
+		raw := entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileUID: rnd.GenerateUID(entity.FileUID), FileName: dir + "/" + name + ".cr2", FileRoot: entity.RootOriginals, FileHash: testHash(), FileType: "raw"}
+		require.NoError(t, raw.Create())
+		jpeg := entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileUID: rnd.GenerateUID(entity.FileUID), FileName: dir + "/" + name + ".cr2.jpg", FileRoot: jpegRoot, FileHash: testHash(), FileType: "jpg", FilePrimary: true, FileMissing: true}
+		require.NoError(t, jpeg.Create())
+		jpegName := FileName(jpeg.FileRoot, jpeg.FileName)
+		require.NoError(t, os.MkdirAll(filepath.Dir(jpegName), fs.ModeDir))
+		require.NoError(t, os.WriteFile(jpegName, []byte("jpeg"), fs.ModeFile))
+		return photo
+	}
+
+	t.Cleanup(func() {
+		_ = os.RemoveAll(filepath.Join(Config().OriginalsPath(), dir))
+		_ = os.RemoveAll(filepath.Join(Config().SidecarPath(), dir))
+	})
+
+	// A found sidecar file keeps no picture, a found original does.
+	sidecar := newPhoto(t, "sidecar", entity.RootSidecar)
+	original := newPhoto(t, "original", entity.RootOriginals)
+	// A picture whose only original is flagged as missing, but found again.
+	found := &entity.Photo{PhotoUID: rnd.GenerateUID(entity.PhotoUID), PhotoPath: dir, PhotoName: "found", PhotoQuality: 3}
+	require.NoError(t, found.Create())
+	foundFile := entity.File{PhotoID: found.ID, PhotoUID: found.PhotoUID, FileUID: rnd.GenerateUID(entity.FileUID), FileName: dir + "/found.jpg", FileRoot: entity.RootOriginals, FileHash: testHash(), FileType: "jpg", FilePrimary: true, FileMissing: true}
+	require.NoError(t, foundFile.Create())
+	require.NoError(t, os.MkdirAll(filepath.Join(Config().OriginalsPath(), dir), fs.ModeDir))
+	require.NoError(t, os.WriteFile(FileName(foundFile.FileRoot, foundFile.FileName), []byte("jpeg"), fs.ModeFile))
+	var before []entity.File
+	require.NoError(t, entity.UnscopedDb().Where("file_name LIKE ?", dir+"/%").Order("id").Find(&before).Error)
+
+	_, purgedPhotos, updated, err := NewPurge(cfg, NewFiles()).Start(PurgeOptions{Path: dir, Dry: true, Force: true})
+	require.NoError(t, err)
+	assert.Zero(t, updated)
+	assert.True(t, purgedPhotos[sidecar.PhotoUID])
+	assert.False(t, purgedPhotos[original.PhotoUID])
+	assert.False(t, purgedPhotos[found.PhotoUID])
+
+	var after []entity.File
+	require.NoError(t, entity.UnscopedDb().Where("file_name LIKE ?", dir+"/%").Order("id").Find(&after).Error)
+	assert.Equal(t, before, after)
+	for _, p := range []*entity.Photo{sidecar, original, found} {
+		var photo entity.Photo
+		require.NoError(t, entity.UnscopedDb().Where("photo_uid = ?", p.PhotoUID).First(&photo).Error)
+		assert.False(t, photo.DeletedAt.Valid)
+		assert.Equal(t, 3, photo.PhotoQuality)
+	}
+}
+
+func TestPurge_dryRunPhotos(t *testing.T) {
+	w := NewPurge(Config(), NewFiles())
+
+	// newPhoto creates a picture with an original for each name, which a dry run of the test would flag as missing.
+	newPhoto := func(t *testing.T, flagged map[string]bool, names ...string) *entity.Photo {
+		t.Helper()
+		dir := "dry-purge-" + rnd.Base36(8)
+		photo := &entity.Photo{PhotoUID: rnd.GenerateUID(entity.PhotoUID), PhotoPath: dir, PhotoName: "img", PhotoQuality: 3}
+		require.NoError(t, photo.Create())
+		t.Cleanup(func() { _, _ = photo.DeletePermanently() })
+		for _, name := range names {
+			file := entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileUID: rnd.GenerateUID(entity.FileUID), FileName: dir + "/" + name, FileRoot: entity.RootOriginals, FileHash: testHash(), FileType: "jpg"}
+			require.NoError(t, file.Create())
+			if flagged != nil {
+				flagged[FileName(file.FileRoot, file.FileName)] = true
+			}
+		}
+		return photo
+	}
+
+	t.Run("Success", func(t *testing.T) {
+		flagged, purged := make(map[string]bool), make(map[string]bool)
+		p := newPhoto(t, flagged, "img.jpg", "img.cr2")
+		require.NoError(t, w.dryRunPhotos(map[uint]bool{p.ID: true}, nil, flagged, purged))
+		assert.Equal(t, map[string]bool{p.PhotoUID: true}, purged)
+	})
+	t.Run("OriginalKept", func(t *testing.T) {
+		// A picture keeps an original that the dry run would not flag.
+		flagged, purged := make(map[string]bool), make(map[string]bool)
+		p := newPhoto(t, flagged, "img.jpg")
+		kept := entity.File{PhotoID: p.ID, PhotoUID: p.PhotoUID, FileUID: rnd.GenerateUID(entity.FileUID), FileName: p.PhotoPath + "/img.cr2", FileRoot: entity.RootOriginals, FileHash: testHash(), FileType: "raw"}
+		require.NoError(t, kept.Create())
+		require.NoError(t, w.dryRunPhotos(map[uint]bool{p.ID: true}, nil, flagged, purged))
+		assert.Empty(t, purged)
+	})
+	t.Run("Removed", func(t *testing.T) {
+		// A picture a purge removed is left to the cleanup, as in a real run.
+		flagged, purged := make(map[string]bool), make(map[string]bool)
+		p := newPhoto(t, flagged, "img.jpg")
+		_, err := p.Delete(false)
+		require.NoError(t, err)
+		require.NoError(t, w.dryRunPhotos(map[uint]bool{p.ID: true}, nil, flagged, purged))
+		assert.Empty(t, purged)
+	})
+	t.Run("Archived", func(t *testing.T) {
+		// An archived picture whose originals would all be flagged is removed, as in a real run.
+		flagged, purged := make(map[string]bool), make(map[string]bool)
+		p := newPhoto(t, flagged, "img.jpg")
+		require.NoError(t, p.Archive())
+		require.NoError(t, w.dryRunPhotos(map[uint]bool{p.ID: true}, nil, flagged, purged))
+		assert.Equal(t, map[string]bool{p.PhotoUID: true}, purged)
+	})
+	t.Run("OtherOriginalsGone", func(t *testing.T) {
+		// Originals already flagged as missing or deleted are not kept.
+		flagged, purged := make(map[string]bool), make(map[string]bool)
+		p := newPhoto(t, flagged, "img.jpg")
+		missing := entity.File{PhotoID: p.ID, PhotoUID: p.PhotoUID, FileUID: rnd.GenerateUID(entity.FileUID), FileName: p.PhotoPath + "/img.cr2", FileRoot: entity.RootOriginals, FileHash: testHash(), FileType: "raw", FileMissing: true}
+		require.NoError(t, missing.Create())
+		deleted := entity.File{PhotoID: p.ID, PhotoUID: p.PhotoUID, FileUID: rnd.GenerateUID(entity.FileUID), FileName: p.PhotoPath + "/img.heic", FileRoot: entity.RootOriginals, FileHash: testHash(), FileType: "heic"}
+		require.NoError(t, deleted.Create())
+		require.NoError(t, entity.UnscopedDb().Model(&deleted).UpdateColumn("deleted_at", time.Now()).Error)
+		require.NoError(t, w.dryRunPhotos(map[uint]bool{p.ID: true}, nil, flagged, purged))
+		assert.Equal(t, map[string]bool{p.PhotoUID: true}, purged)
+	})
+	t.Run("Found", func(t *testing.T) {
+		// A picture with an original that a real run would flag as found again is kept.
+		flagged, purged := make(map[string]bool), make(map[string]bool)
+		p := newPhoto(t, flagged, "img.jpg")
+		require.NoError(t, w.dryRunPhotos(map[uint]bool{p.ID: true}, map[uint]bool{p.ID: true}, flagged, purged))
+		assert.Empty(t, purged)
+	})
+	t.Run("NotFound", func(t *testing.T) {
+		purged := make(map[string]bool)
+		require.NoError(t, w.dryRunPhotos(map[uint]bool{1 << 30: true}, nil, nil, purged))
+		assert.Empty(t, purged)
+	})
 }
 
 func TestPurge_purgePhoto(t *testing.T) {

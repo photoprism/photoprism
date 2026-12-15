@@ -1225,6 +1225,12 @@ const (
 	PhotoHiddenCond   = "photos.photo_quality = -1 AND photos.deleted_at IS NULL"
 )
 
+// Conditions of the pictures a purge removes: not removed yet, and without an original that is not missing.
+const (
+	PhotoNotRemovedCond     = "(photos.deleted_at IS NULL OR photos.photo_quality > -1)"
+	FileOriginalPresentCond = "files.file_missing = FALSE AND files.file_root = '" + RootOriginals + "' AND files.deleted_at IS NULL"
+)
+
 // IsArchived reports whether the photo is archived and not removed.
 func (m *Photo) IsArchived() bool {
 	return m != nil && m.DeletedAt.Valid && m.PhotoQuality > -1

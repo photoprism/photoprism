@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"sort"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/entity/migrate"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/thumb"
@@ -77,6 +79,22 @@ func (l commandTestLibrary) remaining() []bool {
 	return []bool{fs.FileExists(l.preview), fs.FileExists(l.yaml), fs.FileExists(l.json), fs.FileExists(l.thumb)}
 }
 
+// assertRemoved checks that the picture of the missing original and its file rows are gone, while the other
+// picture and its files on disk stay.
+func (l commandTestLibrary) assertRemoved(t *testing.T) {
+	t.Helper()
+	var count int64
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", l.missing.PhotoUID).Count(&count).Error)
+	assert.Zero(t, count)
+	require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("photo_uid = ?", l.missing.PhotoUID).Count(&count).Error)
+	assert.Zero(t, count)
+	var kept entity.Photo
+	require.NoError(t, entity.UnscopedDb().Where("photo_uid = ?", l.kept.PhotoUID).First(&kept).Error)
+	assert.False(t, kept.DeletedAt.Valid)
+	assert.FileExists(t, l.original)
+	assert.FileExists(t, l.keptThumb)
+}
+
 // commandTestHash returns a random SHA1 checksum.
 func commandTestHash() string {
 	b := make([]byte, 20)
@@ -103,6 +121,29 @@ func commandTestIndex(t *testing.T) (photos []entity.Photo, files []entity.File)
 	return photos, files
 }
 
+// commandTestTables returns the rows of every table in the index as JSON, except the schema version that each
+// command start records.
+func commandTestTables(t *testing.T) map[string][]string {
+	t.Helper()
+	tables := make(map[string][]string, len(entity.Entities))
+	for name := range entity.Entities {
+		if name == (migrate.Version{}).TableName() {
+			continue
+		}
+		var rows []map[string]any
+		require.NoError(t, entity.UnscopedDb().Table(name).Find(&rows).Error, name)
+		encoded := make([]string, len(rows))
+		for i, row := range rows {
+			b, err := json.Marshal(row)
+			require.NoError(t, err, name)
+			encoded[i] = string(b)
+		}
+		sort.Strings(encoded)
+		tables[name] = encoded
+	}
+	return tables
+}
+
 // commandTestStorage returns the files in the originals, sidecar and cache folders of c.
 func commandTestStorage(t *testing.T, c *config.Config) (names []string) {
 	t.Helper()
@@ -116,6 +157,40 @@ func commandTestStorage(t *testing.T, c *config.Config) (names []string) {
 	}
 	sort.Strings(names)
 	return names
+}
+
+// commandTestSnapshot is the recorded state of the index and the storage folders of c.
+type commandTestSnapshot struct {
+	c       *config.Config
+	photos  []entity.Photo
+	files   []entity.File
+	storage []string
+	tables  map[string][]string
+}
+
+// newCommandTestSnapshot records the current state of the index and the storage folders of c.
+func newCommandTestSnapshot(t *testing.T, c *config.Config) *commandTestSnapshot {
+	t.Helper()
+	photos, files := commandTestIndex(t)
+	return &commandTestSnapshot{c: c, photos: photos, files: files, storage: commandTestStorage(t, c), tables: commandTestTables(t)}
+}
+
+// assertUnchanged checks that the picture and file rows and the stored files are as recorded.
+func (s *commandTestSnapshot) assertUnchanged(t *testing.T) {
+	t.Helper()
+	photos, files := commandTestIndex(t)
+	assert.Equal(t, s.photos, photos)
+	assert.Equal(t, s.files, files)
+	assert.Equal(t, s.storage, commandTestStorage(t, s.c))
+}
+
+// assertUntouched checks that every table and the stored files are as recorded.
+func (s *commandTestSnapshot) assertUntouched(t *testing.T) {
+	t.Helper()
+	for name, rows := range commandTestTables(t) {
+		assert.Equal(t, s.tables[name], rows, name)
+	}
+	assert.Equal(t, s.storage, commandTestStorage(t, s.c))
 }
 
 // commandTestLog is a log output that the command and the workers may write to at the same time.
@@ -166,21 +241,13 @@ func TestPurgeCommand(t *testing.T) {
 	clearCommandTestIndex(t)
 	l := newCommandTestLibrary(t, c, "purge-"+rnd.Base36(8))
 	logs := captureCommandTestLog(t)
-	photos, files := commandTestIndex(t)
-	stored := commandTestStorage(t, c)
-	unchanged := func(t *testing.T) {
-		t.Helper()
-		p, f := commandTestIndex(t)
-		assert.Equal(t, photos, p)
-		assert.Equal(t, files, f)
-		assert.Equal(t, stored, commandTestStorage(t, c))
-	}
+	before := newCommandTestSnapshot(t, c)
 	t.Run("InvalidSubfolder", func(t *testing.T) {
 		_, err := RunWithTestContext(PurgeCommand, []string{"purge", "--dry-run", ".."})
 		assertExitCode(t, err, 2)
 		assert.Contains(t, err.Error(), "invalid subfolder path")
 		assert.NotContains(t, logs.Take(), "removing missing files in")
-		unchanged(t)
+		before.assertUnchanged(t)
 	})
 	t.Run("DryRun", func(t *testing.T) {
 		for _, args := range [][]string{{"purge", "--dry-run"}, {"purge", "--dry-run", "--hard"}} {
@@ -188,9 +255,12 @@ func TestPurgeCommand(t *testing.T) {
 			require.NoError(t, err, args)
 			out := logs.Take()
 			assert.Contains(t, out, "file "+l.raw.FileName+" would be flagged as missing", args)
+			assert.Contains(t, out, "purge: "+l.missing.String()+" would be removed", args)
+			assert.NotContains(t, out, l.kept.String()+" would be removed", args)
+			assert.Contains(t, out, "dry run, skipped updating the index", args)
 			assert.Contains(t, out, "purge completed", args)
 			assert.NotContains(t, out, "purged ", args)
-			unchanged(t)
+			before.assertUntouched(t)
 		}
 	})
 	t.Run("Subfolder", func(t *testing.T) {
@@ -200,13 +270,14 @@ func TestPurgeCommand(t *testing.T) {
 		out := logs.Take()
 		assert.Contains(t, out, "removing missing files in originals/"+l.missing.PhotoPath)
 		assert.Contains(t, out, "file "+l.raw.FileName+" would be flagged as missing")
+		before.assertUntouched(t)
 		_, err = RunWithTestContext(PurgeCommand, []string{"purge", l.kept.PhotoPath})
 		require.NoError(t, err)
 		out = logs.Take()
 		assert.Contains(t, out, "removing missing files in originals/"+l.kept.PhotoPath)
 		assert.NotContains(t, out, "flagged")
 		assert.Contains(t, out, "purge completed")
-		unchanged(t)
+		before.assertUnchanged(t)
 	})
 	t.Run("Purge", func(t *testing.T) {
 		_, err := RunWithTestContext(PurgeCommand, []string{"purge"})
@@ -225,17 +296,17 @@ func TestPurgeCommand(t *testing.T) {
 		assert.False(t, kept.DeletedAt.Valid)
 		assert.Equal(t, 3, kept.PhotoQuality)
 		// Without --hard, no file is removed.
-		assert.Equal(t, stored, commandTestStorage(t, c))
+		assert.Equal(t, before.storage, commandTestStorage(t, c))
 	})
 	t.Run("Again", func(t *testing.T) {
 		// Pictures a purge removed (quality -1) are left to the cleanup, also with --hard.
-		photos, files = commandTestIndex(t)
+		before = newCommandTestSnapshot(t, c)
 		_, err := RunWithTestContext(PurgeCommand, []string{"purge", "--hard"})
 		require.NoError(t, err)
 		out := logs.Take()
 		assert.Contains(t, out, "purge completed")
 		assert.NotContains(t, out, "permanently removed")
-		unchanged(t)
+		before.assertUnchanged(t)
 	})
 }
 
@@ -256,17 +327,8 @@ func TestPurgeCommandHard(t *testing.T) {
 	out := logs.Take()
 	assert.Contains(t, out, "permanently removed")
 	assert.Contains(t, out, "purged 1 file and 1 photo")
-	var count int64
-	require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", l.missing.PhotoUID).Count(&count).Error)
-	assert.Zero(t, count)
-	require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("photo_uid = ?", l.missing.PhotoUID).Count(&count).Error)
-	assert.Zero(t, count)
+	l.assertRemoved(t)
 	// The preview, the YAML backup and the ExifTool export go; thumbnails stay for the cache cleanup.
 	assert.Equal(t, []bool{false, false, false, true}, l.remaining())
-	assert.FileExists(t, l.original)
-	assert.FileExists(t, l.keptThumb)
 	assert.FileExists(t, l.stray)
-	var kept entity.Photo
-	require.NoError(t, entity.UnscopedDb().Where("photo_uid = ?", l.kept.PhotoUID).First(&kept).Error)
-	assert.False(t, kept.DeletedAt.Valid)
 }
