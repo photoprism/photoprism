@@ -80,6 +80,9 @@ func BatchPhotosArchive(router *gin.RouterGroup) {
 			return
 		}
 
+		// Each entry of a field counts and acts once.
+		frm = frm.Unique()
+
 		// Refuse selection entries that are not UIDs of their field's kind.
 		if err := query.ValidateSelection(frm); err != nil {
 			AbortBadRequest(c, err)
@@ -198,6 +201,9 @@ func BatchPhotosRestore(router *gin.RouterGroup) {
 			return
 		}
 
+		// Each entry of a field counts and acts once.
+		frm = frm.Unique()
+
 		// Refuse selection entries that are not UIDs of their field's kind.
 		if err := query.ValidateSelection(frm); err != nil {
 			AbortBadRequest(c, err)
@@ -286,6 +292,9 @@ func BatchPhotosApprove(router *gin.RouterGroup) {
 			return
 		}
 
+		// Each entry of a field counts and acts once.
+		frm = frm.Unique()
+
 		// Refuse selection entries that are not UIDs of their field's kind.
 		if err := query.ValidateSelection(frm); err != nil {
 			AbortBadRequest(c, err)
@@ -363,6 +372,9 @@ func BatchPhotosPrivate(router *gin.RouterGroup) {
 			AbortBadRequest(c, err)
 			return
 		}
+
+		// Each entry of a field counts and acts once.
+		frm = frm.Unique()
 
 		// Refuse selection entries that are not UIDs of their field's kind.
 		if err := query.ValidateSelection(frm); err != nil {
@@ -451,6 +463,9 @@ func BatchPhotosDelete(router *gin.RouterGroup) {
 			AbortBadRequest(c, err)
 			return
 		}
+
+		// Each entry of a field counts and acts once.
+		frm.Selection = frm.Selection.Unique()
 
 		// Refuse selection entries that are not UIDs of their field's kind.
 		if err := query.ValidateSelection(frm.Selection); err != nil {

@@ -103,8 +103,14 @@ func BatchPhotos(uids []string, sess *entity.Session) (results PhotoResults, cou
 		photoUids[i] = strings.ToLower(strings.TrimSpace(uid))
 	}
 
+	photoUids = (form.Selection{Photos: photoUids}).Unique().Photos
+
 	if !rnd.ContainsUID(photoUids, entity.PhotoUID) {
 		return PhotoResults{}, 0, ErrInvalidId
+	}
+
+	if len(photoUids) > form.MaxSelectionItems {
+		return PhotoResults{}, 0, form.ErrTooManyItems
 	}
 
 	frm := form.SearchPhotos{

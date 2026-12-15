@@ -1,6 +1,19 @@
 package form
 
-import "strings"
+import (
+	"errors"
+	"strings"
+
+	"github.com/photoprism/photoprism/pkg/txt"
+)
+
+// MaxSelectionItems is the number of different entries a selection may hold across all fields. It matches MaxItems
+// in frontend/src/common/clipboard.js, so the web UI's requests stay within it; raising it much further needs batched
+// queries, since the entries of all fields are bound in one SQL statement.
+const MaxSelectionItems = 999
+
+// ErrTooManyItems is returned for a selection with more than MaxSelectionItems different entries.
+var ErrTooManyItems = errors.New("too many items selected")
 
 // Selection represents items selected in the user interface.
 type Selection struct {
@@ -51,4 +64,22 @@ func (f Selection) Get() []string {
 // String returns a string containing all selected item UIDs.
 func (f Selection) String() string {
 	return strings.Join(f.Get(), ", ")
+}
+
+// Unique returns the selection with each entry of a field listed once, in the order of its first occurrence.
+func (f Selection) Unique() Selection {
+	f.Files = txt.UniqueNames(f.Files)
+	f.Photos = txt.UniqueNames(f.Photos)
+	f.Albums = txt.UniqueNames(f.Albums)
+	f.Labels = txt.UniqueNames(f.Labels)
+	f.Places = txt.UniqueNames(f.Places)
+	f.Subjects = txt.UniqueNames(f.Subjects)
+
+	return f
+}
+
+// Items returns the number of different entries of the selection, counted per field.
+func (f Selection) Items() int {
+	u := f.Unique()
+	return len(u.Files) + len(u.Photos) + len(u.Albums) + len(u.Labels) + len(u.Places) + len(u.Subjects)
 }

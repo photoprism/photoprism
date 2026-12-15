@@ -130,7 +130,7 @@ The SPA consumes the endpoint through a dedicated REST model, dialog component, 
 ### Gating & Configuration
 
 - ACL: only sessions allowed to `update` the `photos` resource with `access_all` may call this endpoint; read-only tokens fail early. Album changes additionally require `albumChangesAllowed`, and any other caller of `PrepareAndSavePhotos` must drop `values.Albums` itself unless the rule holds and pass the requesting user's UID (or `entity.OwnerUnknown`), since the package takes no session. In Pro and Portal, the `contributor` role lacks `update` on photos and cannot use batch edit.
-- Selection limits: `search.BatchPhotos` caps the request using `form.SearchPhotos.MaxResults` (default 5,000) to prevent runaway updates, and the ordered list returned there is reused verbatim for the API response so we avoid desynchronizing the frontend selection.
+- Selection limits: `search.BatchPhotos` accepts at most `form.MaxSelectionItems` (999) different photo UIDs and answers more with 400, and the ordered list returned there is reused verbatim for the API response so we avoid desynchronizing the frontend selection.
 - Workers: clearing `CheckedAt` ensures the metadata worker (`internal/workers/meta.go`) and downstream indexers revisit the files within the configured worker interval (default 10–20 minutes).
 - Read-only mode is not checked by this endpoint; it applies to the endpoints that change the originals folder.
 

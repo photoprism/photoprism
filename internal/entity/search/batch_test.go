@@ -1,12 +1,15 @@
 package search
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 func TestBatchPhotos(t *testing.T) {
@@ -42,6 +45,17 @@ func TestBatchPhotos(t *testing.T) {
 			assert.Empty(t, photos, "%q", uids)
 			assert.Zero(t, count, "%q", uids)
 		}
+
+		// A selection holds at most form.MaxSelectionItems different photo UIDs.
+		many := make([]string, form.MaxSelectionItems+1)
+		for i := range many {
+			many[i] = rnd.GenerateUID(entity.PhotoUID)
+		}
+		_, _, err := BatchPhotos(many, sess)
+		assert.ErrorIs(t, err, form.ErrTooManyItems)
+		photos, _, err := BatchPhotos(append(many[:form.MaxSelectionItems:form.MaxSelectionItems], " "+strings.ToUpper(many[0])), sess)
+		assert.NoError(t, err)
+		assert.Empty(t, photos)
 
 		// An empty selection selects nothing.
 		photos, count, err := BatchPhotos(nil, sess)

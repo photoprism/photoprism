@@ -46,6 +46,15 @@ func BatchLabelsDelete(router *gin.RouterGroup) {
 			return
 		}
 
+		// Each entry of a field counts and acts once.
+		frm = frm.Unique()
+
+		// A selection holds at most form.MaxSelectionItems different entries.
+		if frm.Items() > form.MaxSelectionItems {
+			AbortBadRequest(c, form.ErrTooManyItems)
+			return
+		}
+
 		if len(frm.Labels) == 0 {
 			log.Error("no labels selected")
 			Abort(c, http.StatusBadRequest, i18n.ErrNoLabelsSelected)

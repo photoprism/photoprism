@@ -112,3 +112,63 @@ func TestSelectedFiles_Duplicates(t *testing.T) {
 	})
 	assert.Equal(t, onceCount, repeatedCount)
 }
+
+// TestValidateSelection_MaxItems checks that a selection holds at most form.MaxSelectionItems different entries.
+func TestValidateSelection_MaxItems(t *testing.T) {
+	uids := func(prefix byte, n int) []string {
+		result := make([]string, n)
+		for i := range result {
+			result[i] = rnd.GenerateUID(prefix)
+		}
+		return result
+	}
+
+	t.Run("Limit", func(t *testing.T) {
+		assert.NoError(t, ValidateSelection(form.Selection{Photos: uids(entity.PhotoUID, form.MaxSelectionItems)}))
+		assert.ErrorIs(t, ValidateSelection(form.Selection{Photos: uids(entity.PhotoUID, form.MaxSelectionItems+1)}), form.ErrTooManyItems)
+	})
+	t.Run("AcrossFields", func(t *testing.T) {
+		photos := uids(entity.PhotoUID, form.MaxSelectionItems-1)
+		assert.NoError(t, ValidateSelection(form.Selection{Photos: photos, Albums: uids(entity.AlbumUID, 1)}))
+		assert.ErrorIs(t, ValidateSelection(form.Selection{Photos: photos, Albums: uids(entity.AlbumUID, 1), Labels: uids(entity.LabelUID, 1)}), form.ErrTooManyItems)
+	})
+	t.Run("Duplicates", func(t *testing.T) {
+		photos := uids(entity.PhotoUID, form.MaxSelectionItems)
+		assert.NoError(t, ValidateSelection(form.Selection{Photos: append(photos, photos[:500]...)}))
+	})
+}
+
+// TestSelectedPhotos_LargeAlbum checks that one album holding more than form.MaxSelectionItems pictures can be selected.
+func TestSelectedPhotos_LargeAlbum(t *testing.T) {
+	album := entity.NewUserAlbum("Large Selection Album", entity.AlbumManual, "", entity.OwnerUnknown)
+	require.NoError(t, album.Create())
+
+	t.Cleanup(func() {
+		assert.NoError(t, entity.UnscopedDb().Where("photo_path = ?", "large-selection").Delete(&entity.Photo{}).Error)
+		assert.NoError(t, album.DeletePermanently())
+	})
+
+	n := form.MaxSelectionItems + 1
+	photos := make([]entity.Photo, n)
+
+	for i := range photos {
+		photos[i] = entity.NewPhoto(false)
+		photos[i].PhotoUID = rnd.GenerateUID(entity.PhotoUID)
+		photos[i].PhotoName = photos[i].PhotoUID
+		photos[i].PhotoPath = "large-selection"
+	}
+
+	require.NoError(t, entity.UnscopedDb().CreateInBatches(&photos, 200).Error)
+
+	entries := make([]entity.PhotoAlbum, n)
+
+	for i := range entries {
+		entries[i] = entity.PhotoAlbum{PhotoUID: photos[i].PhotoUID, AlbumUID: album.AlbumUID}
+	}
+
+	require.NoError(t, entity.UnscopedDb().CreateInBatches(&entries, 200).Error)
+
+	results, err := SelectedPhotos(form.Selection{Albums: []string{album.AlbumUID}})
+	require.NoError(t, err)
+	assert.Len(t, results, n)
+}

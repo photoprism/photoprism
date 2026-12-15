@@ -10,8 +10,13 @@ import (
 )
 
 // ValidateSelection returns search.ErrInvalidId if an entry of the selection is not a UID of its field's kind, or a
-// place ID is empty. The files field takes file and folder UIDs.
+// place ID is empty, and form.ErrTooManyItems if it holds more than form.MaxSelectionItems different entries. The
+// files field takes file and folder UIDs.
 func ValidateSelection(frm form.Selection) error {
+	if frm.Items() > form.MaxSelectionItems {
+		return form.ErrTooManyItems
+	}
+
 	for _, field := range []struct {
 		uids     []string
 		prefixes []byte

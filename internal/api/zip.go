@@ -84,6 +84,9 @@ func ZipCreate(router *gin.RouterGroup) {
 			return
 		}
 
+		// Each entry of a field counts and acts once.
+		frm = frm.Unique()
+
 		// Read the rest of the body, so the server notices when the client leaves while the archive is built.
 		discardRequestBody(c)
 
@@ -109,7 +112,7 @@ func ZipCreate(router *gin.RouterGroup) {
 		// search filters results.
 		files, err := query.SelectedFilesForSession(frm, selection, s)
 
-		if errors.Is(err, search.ErrInvalidId) {
+		if errors.Is(err, search.ErrInvalidId) || errors.Is(err, form.ErrTooManyItems) {
 			AbortBadRequest(c, err)
 			return
 		} else if err != nil {
