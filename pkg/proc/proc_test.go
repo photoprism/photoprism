@@ -4,6 +4,7 @@ package proc
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"os"
 	"os/exec"
@@ -11,6 +12,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -289,4 +291,94 @@ func processAlive(t *testing.T, pid int) bool {
 
 		time.Sleep(20 * time.Millisecond)
 	}
+}
+
+func TestRun_Killed(t *testing.T) {
+	var names []string
+
+	orig := Killed
+	t.Cleanup(func() { Killed = orig })
+	Killed = func(name string) { names = append(names, name) }
+
+	t.Run("Reported", func(t *testing.T) {
+		names = nil
+		require.Error(t, Run(exec.Command("sh", "-c", "kill -KILL $$"), time.Minute))
+		require.Error(t, Run(exec.Command("sh", "-c", "kill -KILL $$"), 0))
+		assert.Equal(t, []string{"sh", "sh"}, names)
+	})
+	t.Run("Timeout", func(t *testing.T) {
+		// The command ignores SIGTERM, so the SIGKILL that Run sends at its deadline ends it, which is not reported.
+		origGrace := KillGrace
+		t.Cleanup(func() { KillGrace = origGrace })
+		KillGrace = 100 * time.Millisecond
+
+		names = nil
+		assert.ErrorIs(t, Run(exec.Command("sh", "-c", `trap "" TERM; exec sleep 30`), 100*time.Millisecond), ErrTimeout)
+		assert.Empty(t, names)
+	})
+	t.Run("Canceled", func(t *testing.T) {
+		names = nil
+		ctx, cancel := context.WithCancel(context.Background())
+		time.AfterFunc(100*time.Millisecond, cancel)
+		assert.Error(t, Run(exec.CommandContext(ctx, "sleep", "30"), 0))
+		assert.Empty(t, names)
+	})
+	t.Run("Failed", func(t *testing.T) {
+		names = nil
+		assert.Error(t, Run(exec.Command("sh", "-c", "kill -TERM $$"), time.Minute))
+		assert.Error(t, Run(exec.Command("sh", "-c", "exit 3"), time.Minute))
+		assert.Empty(t, names)
+	})
+	t.Run("NoHandler", func(t *testing.T) {
+		Killed = nil
+		assert.Error(t, Run(exec.Command("sh", "-c", "kill -KILL $$"), time.Minute))
+	})
+}
+
+func TestKilledBySignal(t *testing.T) {
+	exitErr := func(script string) error {
+		return exec.Command("sh", "-c", script).Run()
+	}
+
+	assert.False(t, killedBySignal(nil))
+	assert.False(t, killedBySignal(errors.New("failed")))
+	assert.False(t, killedBySignal(exitErr("exit 3")))
+	assert.False(t, killedBySignal(exitErr("kill -TERM $$")))
+	assert.True(t, killedBySignal(exitErr("kill -KILL $$")))
+}
+
+func TestReportKilled(t *testing.T) {
+	var names []string
+
+	orig := Killed
+	t.Cleanup(func() { Killed = orig })
+	Killed = func(name string) { names = append(names, name) }
+
+	killed := exec.Command("sh", "-c", "kill -KILL $$").Run()
+	cmd := exec.Command("sleep", "1")
+
+	t.Run("Reported", func(t *testing.T) {
+		names = nil
+		var canceled atomic.Bool
+		assert.Same(t, killed, reportKilled(cmd, killed, &canceled))
+		assert.Equal(t, []string{"sleep"}, names)
+	})
+	t.Run("Canceled", func(t *testing.T) {
+		names = nil
+		var canceled atomic.Bool
+		canceled.Store(true)
+		assert.Same(t, killed, reportKilled(cmd, killed, &canceled))
+		assert.Empty(t, names)
+	})
+	t.Run("OtherError", func(t *testing.T) {
+		names = nil
+		var canceled atomic.Bool
+		assert.NoError(t, reportKilled(cmd, nil, &canceled))
+		assert.Empty(t, names)
+	})
+	t.Run("NoHandler", func(t *testing.T) {
+		Killed = nil
+		var canceled atomic.Bool
+		assert.Same(t, killed, reportKilled(cmd, killed, &canceled))
+	})
 }

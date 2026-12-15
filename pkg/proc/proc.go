@@ -10,6 +10,7 @@ package proc
 import (
 	"errors"
 	"os/exec"
+	"sync/atomic"
 	"time"
 )
 
@@ -19,6 +20,10 @@ var ErrTimeout = errors.New("command timed out")
 // KillGrace is how long a terminated process tree is given to exit on its own before it is
 // killed outright, and how long the command is then given to release the pipes it writes to.
 var KillGrace = 5 * time.Second
+
+// Killed is called, if set, with the name of a command that Run started when the command ended by a SIGKILL that Run
+// did not send, e.g. because the kernel ended it when memory ran out.
+var Killed func(name string)
 
 // Run starts the given command and waits for it to finish, terminating it and everything that
 // stays in its process group when the timeout expires. A timeout below or equal to zero runs the
@@ -35,8 +40,18 @@ func Run(cmd *exec.Cmd, timeout time.Duration) error {
 		Limit(cmd, ConverterLimits)
 	}
 
+	// A command whose context ends is killed by its Cancel function, which is not reported.
+	var canceled atomic.Bool
+
+	if cancel := cmd.Cancel; cancel != nil {
+		cmd.Cancel = func() error {
+			canceled.Store(true)
+			return cancel()
+		}
+	}
+
 	if timeout <= 0 {
-		return cmd.Run()
+		return reportKilled(cmd, cmd.Run(), &canceled)
 	}
 
 	// Put the command in its own process group, so that the helpers it spawns can be signaled
@@ -68,7 +83,7 @@ func Run(cmd *exec.Cmd, timeout time.Duration) error {
 
 	select {
 	case err := <-done:
-		return err
+		return reportKilled(cmd, err, &canceled)
 	case <-timer.C:
 	}
 
@@ -76,7 +91,7 @@ func Run(cmd *exec.Cmd, timeout time.Duration) error {
 	// it did not actually miss.
 	select {
 	case err := <-done:
-		return err
+		return reportKilled(cmd, err, &canceled)
 	default:
 	}
 
@@ -105,4 +120,14 @@ func Run(cmd *exec.Cmd, timeout time.Duration) error {
 	}
 
 	return ErrTimeout
+}
+
+// reportKilled calls Killed if err reports that the command ended by a SIGKILL and its Cancel function was not
+// called, and returns err.
+func reportKilled(cmd *exec.Cmd, err error, canceled *atomic.Bool) error {
+	if handler := Killed; handler != nil && !canceled.Load() && killedBySignal(err) {
+		handler(Name(cmd))
+	}
+
+	return err
 }
