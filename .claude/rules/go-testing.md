@@ -64,6 +64,7 @@ Makefile recipes talk to the development database through `$(MARIADB)`, which de
   through a `NewMinimalTestConfig` config: the next one built anywhere in the package deletes `.minimal.db` under
   the open connection, and writes fail with `attempt to write a readonly database`. A config that opens a database
   gets a name of its own via `NewIsolatedTestConfig("<name>", path, false)`, as `resetConfigAndOpenDB` does.
+- SQLite test databases skip syncing to disk: `entity.TestDbDSN` adds `dsn.SQLiteTestParams` to the DSNs the test helpers build, so a test that needs the file name uses `c.DatabaseFile()`, and a test that builds its own SQLite DSN for a full fixture load passes it through `dsn.SQLiteTestDSN`. Application DSNs keep their defaults.
 - With an implicit SQLite DSN, use a distinct database name for each replacement of an open test config. Test
   database names retain letters, hyphens, and underscores but strip digits, so numeric suffixes are not distinct.
 - Close every `NewMinimalTestConfigWithDb` config in the cleanup that restores the package database: call
@@ -105,7 +106,7 @@ A test that passes alone and in the full package but fails under `-run` subsets 
 
 - `urfave/cli` calls `os.Exit` on `cli.Exit(...)`; use `RunWithTestContext` (in `internal/commands/commands_test.go`) or invoke `cmd.Action(ctx)` directly and check `err.(cli.ExitCoder).ExitCode()`.
 - Non-interactive: set `PHOTOPRISM_CLI=noninteractive` and/or pass `--yes`.
-- SQLite DSN from `NewTestConfig("<pkg>")` is a per-suite path like `.<pkg>.db` — don't assert empty.
+- SQLite DSN from `NewTestConfig("<pkg>")` is a per-suite path like `.<pkg>.db` with `dsn.SQLiteTestParams` — don't assert empty, and use `c.DatabaseFile()` for the file name.
 - Reuse shared flag helpers (`DryRunFlag(...)`, `YesFlag()`) for new CLI flags.
 - **`NewTestContextWithParse` applies the *app's* flags, not a subcommand's**, so `ctx.Bool("all")` or `ctx.Int("count")` reads the zero value for a flag the subcommand declares and the test passes while asserting nothing. Build the context from `cmd.Flags` instead - apply each to a `flag.NewFlagSet`, parse the args, and wrap with `cli.NewContext`. `newFacesResetContext` and `newCommandContext` in `internal/commands` are the pattern.
 - A flag whose effect the fixtures cannot show is untestable through the command: with fewer than 100 people, `--count 0`, `--count 2000` and the default all print the same table, so assert on the helper that reads the flag rather than on the output.

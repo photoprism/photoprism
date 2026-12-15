@@ -1070,7 +1070,7 @@ func TestRegister_SQLite_NoDBPersist(t *testing.T) {
 	c.Options().JoinToken = cluster.ExampleJoinToken
 	// Remember original DSN so we can ensure it is not changed.
 	origDSN := c.Options().DatabaseDSN
-	t.Cleanup(func() { _ = os.Remove(origDSN) })
+	t.Cleanup(func() { _ = os.Remove(c.DatabaseFile()) })
 
 	// Run bootstrap.
 	assert.NoError(t, InitConfig(c))
