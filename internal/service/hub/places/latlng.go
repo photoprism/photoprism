@@ -8,10 +8,17 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/sirupsen/logrus"
+	"golang.org/x/time/rate"
+
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/geo/s2"
 	httpclient "github.com/photoprism/photoprism/pkg/http/client"
 )
+
+// ReverseErrorThrottle limits the error lines about failed reverse lookups to one per interval.
+var ReverseErrorThrottle = &rate.Sometimes{Interval: event.RateLimitWarnInterval}
 
 // LatLng returns location details based on the specified latitude and longitude.
 func LatLng(lat, lng float64, locale string) (result Location, err error) {
@@ -54,7 +61,7 @@ func LatLng(lat, lng float64, locale string) (result Location, err error) {
 
 	// Failed?
 	if err != nil {
-		log.Errorf("places: location request to %s failed (%s)", serviceHost(reqUrl), safeError(err))
+		logReverseError("places: location request to %s failed (%s)", serviceHost(reqUrl), safeError(err))
 		return result, err
 	} else if r == nil {
 		err = fmt.Errorf("location request could not be performed")
@@ -72,7 +79,7 @@ func LatLng(lat, lng float64, locale string) (result Location, err error) {
 	err = json.NewDecoder(r.Body).Decode(&result)
 
 	if err != nil {
-		log.Errorf("places: %s (decode location result)", err.Error())
+		logReverseError("places: %s (decode location result)", err.Error())
 		return result, err
 	}
 
@@ -85,4 +92,9 @@ func LatLng(lat, lng float64, locale string) (result Location, err error) {
 	result.Cached = false
 
 	return result, nil
+}
+
+// logReverseError logs a failed reverse lookup as an error at most once per interval and at debug level otherwise.
+func logReverseError(format string, args ...any) {
+	log.Logf(event.SometimesLevel(ReverseErrorThrottle, logrus.ErrorLevel), format, args...)
 }

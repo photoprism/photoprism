@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/event"
@@ -13,6 +14,9 @@ import (
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
+
+// placesReverseError limits the error lines about failed reverse lookups to one per interval.
+var placesReverseError = &rate.Sometimes{Interval: event.RateLimitWarnInterval}
 
 // GetPlacesReverse returns location details for the specified coordinates.
 //
@@ -49,10 +53,13 @@ func GetPlacesReverse(router *gin.RouterGroup) {
 			return
 		}
 
-		// Get latitude, longitude, and locale from query parameters.
+		// Get latitude, longitude, and locale from query parameters; a coordinate that parses to zero counts as missing.
 		var lat, lng string
 
-		if lat = txt.Numeric(c.Query("lat")); lat == "" {
+		lat = txt.Numeric(c.Query("lat"))
+		latF := txt.Float64(lat)
+
+		if latF == 0 {
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "missing latitude"})
 			return
 		}
@@ -61,7 +68,9 @@ func GetPlacesReverse(router *gin.RouterGroup) {
 			lng = txt.Numeric(c.Query("lon"))
 		}
 
-		if lng == "" {
+		lngF := txt.Float64(lng)
+
+		if lngF == 0 {
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "missing longitude"})
 			return
 		}
@@ -76,11 +85,11 @@ func GetPlacesReverse(router *gin.RouterGroup) {
 		}
 
 		// Perform service request.
-		result, err := places.LatLng(txt.Float64(lat), txt.Float64(lng), locale)
+		result, err := places.LatLng(latF, lngF, locale)
 
 		// Return error if request was not successful.
 		if err != nil {
-			event.SystemError([]string{"places", "resolve location at lat %s, lng %s", "%s"}, clean.Log(lat), clean.Log(lng), clean.Error(err))
+			event.SystemErrorSometimes(placesReverseError, []string{"places", "resolve location at lat %s, lng %s", "%s"}, clean.Log(lat), clean.Log(lng), clean.Error(err))
 			AbortUnexpectedError(c)
 			return
 		}

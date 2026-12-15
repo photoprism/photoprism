@@ -49,6 +49,40 @@ func resetPlacesSearchErrors(t *testing.T) {
 	t.Cleanup(func() { places.SearchErrorThrottle, placesLookupError = client, handler })
 }
 
+// servePlaces points the places service at a local server that answers every request with status and body for the
+// duration of the test, and returns the number of requests it received.
+func servePlaces(t *testing.T, status int, body string) *atomic.Int32 {
+	t.Helper()
+
+	requests := &atomic.Int32{}
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(server.Close)
+
+	reverse, search, retries := places.ReverseServiceUrls, places.SearchServiceUrls, places.Retries
+	places.ReverseServiceUrls, places.SearchServiceUrls = []string{server.URL + "/v1/reverse"}, []string{server.URL + "/v1/search"}
+	places.Retries = 1
+
+	t.Cleanup(func() { places.ReverseServiceUrls, places.SearchServiceUrls, places.Retries = reverse, search, retries })
+
+	return requests
+}
+
+// resetPlacesReverseErrors starts a new log interval for failed reverse lookups for the duration of the test.
+func resetPlacesReverseErrors(t *testing.T) {
+	t.Helper()
+
+	client, handler := places.ReverseErrorThrottle, placesReverseError
+	places.ReverseErrorThrottle = &rate.Sometimes{Interval: time.Hour}
+	placesReverseError = &rate.Sometimes{Interval: time.Hour}
+
+	t.Cleanup(func() { places.ReverseErrorThrottle, placesReverseError = client, handler })
+}
+
 // browserLog runs fn and returns the messages it published on the log channel that browsers receive.
 func browserLog(t *testing.T, fn func()) (messages []string) {
 	t.Helper()
@@ -109,6 +143,7 @@ func TestGetPlacesReverse(t *testing.T) {
 		// A failed request is answered with a generic error.
 		app, router, _ := NewApiTest()
 		failPlacesRequests(t)
+		resetPlacesReverseErrors(t)
 		appLog, sysLog := captureLog(t), captureSystemLog(t)
 
 		GetPlacesReverse(router)
@@ -160,18 +195,11 @@ func TestGetPlacesReverse(t *testing.T) {
 	})
 	t.Run("RateLimited", func(t *testing.T) {
 		app, router, _ := NewApiTest()
-		var requests atomic.Int32
+		requests := servePlaces(t, http.StatusOK, `{"id":"s2:47a85a63f"}`)
 
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			requests.Add(1)
-			_, _ = w.Write([]byte(`{"id":"s2:47a85a63f"}`))
-		}))
-		t.Cleanup(server.Close)
-
-		reverse, retries, prevLimit := places.ReverseServiceUrls, places.Retries, limiter.Places
-		places.ReverseServiceUrls, places.Retries = []string{server.URL + "/v1/reverse"}, 1
+		prevLimit := limiter.Places
 		limiter.Places = limiter.NewLimit(rate.Every(24*time.Hour), 3)
-		t.Cleanup(func() { places.ReverseServiceUrls, places.Retries, limiter.Places = reverse, retries, prevLimit })
+		t.Cleanup(func() { limiter.Places = prevLimit })
 
 		GetPlacesReverse(router)
 
@@ -193,6 +221,123 @@ func TestGetPlacesReverse(t *testing.T) {
 		r = PerformRequest(app, http.MethodGet, uri(lat+0.01, lng+0.01))
 		assert.Equal(t, http.StatusTooManyRequests, r.Code)
 		assert.Equal(t, int32(1), requests.Load())
+	})
+	t.Run("ZeroCoordinates", func(t *testing.T) {
+		// A coordinate that parses to zero is answered as missing before the rate limit, without a log line.
+		app, router, _ := NewApiTest()
+		requests := servePlaces(t, http.StatusOK, `{"id":"s2:47a85a63f"}`)
+
+		prevLimit := limiter.Places
+		limiter.Places = limiter.NewLimit(rate.Every(24*time.Hour), 1)
+		t.Cleanup(func() { limiter.Places = prevLimit })
+
+		resetPlacesReverseErrors(t)
+		sysLog := captureSystemLog(t)
+
+		GetPlacesReverse(router)
+
+		for query, msg := range map[string]string{
+			"lat=0&lng=13.398947":            "missing latitude",
+			"lat=0.000&lng=13.398947":        "missing latitude",
+			"lat=-&lng=13.398947":            "missing latitude",
+			"lat=abc&lng=13.398947":          "missing latitude",
+			"lat=52.5108869&lng=0":           "missing longitude",
+			"lat=52.5108869&lng=-":           "missing longitude",
+			"lat=52.5108869&lon=0":           "missing longitude",
+			"lat=52.5108869&lng=abc&lon=0.0": "missing longitude",
+		} {
+			r := PerformRequest(app, http.MethodGet, "/api/v1/places/reverse?"+query)
+			assert.Equal(t, http.StatusBadRequest, r.Code, query)
+			assert.Equal(t, msg, gjson.Get(r.Body.String(), "error").String(), query)
+		}
+
+		assert.Empty(t, sysLog.AllEntries())
+
+		// The refused requests did not use up the minimum burst of the rate limit.
+		r := PerformRequest(app, http.MethodGet, fmt.Sprintf("/api/v1/places/reverse?lat=%f&lng=%f", 10+rand.Float64()*40, -10-rand.Float64()*40))
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, int32(1), requests.Load())
+	})
+	t.Run("CachedLocation", func(t *testing.T) {
+		// A location is returned from the service and then from the cache.
+		app, router, _ := NewApiTest()
+		requests := servePlaces(t, http.StatusOK, `{"id":"s2:47a85a63f","name":"Fernsehturm","place":{"id":"de:abc","label":"Berlin, Germany"}}`)
+
+		GetPlacesReverse(router)
+
+		// Random coordinates, since the location cache outlives the test.
+		uri := fmt.Sprintf("/api/v1/places/reverse?lat=%f&lng=%f", -10-rand.Float64()*40, -10-rand.Float64()*40)
+
+		for i := 0; i < 2; i++ {
+			r := PerformRequest(app, http.MethodGet, uri)
+			assert.Equal(t, http.StatusOK, r.Code, i)
+			assert.Equal(t, "Fernsehturm", gjson.Get(r.Body.String(), "name").String(), i)
+			assert.Equal(t, "Berlin, Germany", gjson.Get(r.Body.String(), "place.label").String(), i)
+		}
+
+		assert.Equal(t, int32(1), requests.Load())
+	})
+	t.Run("RepeatedServiceError", func(t *testing.T) {
+		// Repeated failures are logged as an error once per interval and at debug level otherwise.
+		app, router, _ := NewApiTest()
+		failPlacesRequests(t)
+		resetPlacesReverseErrors(t)
+		sysLog := captureSystemLog(t)
+
+		GetPlacesReverse(router)
+
+		for i := 0; i < 3; i++ {
+			uri := fmt.Sprintf("/api/v1/places/reverse?lat=%f&lng=%f", 10+rand.Float64()*40, 10+rand.Float64()*40)
+			r := PerformRequest(app, http.MethodGet, uri)
+			assert.Equal(t, http.StatusInternalServerError, r.Code)
+		}
+
+		var levels []logrus.Level
+
+		for _, entry := range sysLog.AllEntries() {
+			levels = append(levels, entry.Level)
+			assert.Contains(t, entry.Message, "resolve location at lat")
+		}
+
+		assert.Equal(t, []logrus.Level{logrus.ErrorLevel, logrus.DebugLevel, logrus.DebugLevel}, levels)
+	})
+	t.Run("SeparateThrottles", func(t *testing.T) {
+		// A failed reverse lookup is logged as an error after the place search throttles were used up.
+		app, router, _ := NewApiTest()
+		failPlacesRequests(t)
+		resetPlacesSearchErrors(t)
+		resetPlacesReverseErrors(t)
+		placesLookupError.Do(func() {})
+		places.SearchErrorThrottle.Do(func() {})
+		sysLog := captureSystemLog(t)
+
+		GetPlacesReverse(router)
+
+		r := PerformRequest(app, http.MethodGet, fmt.Sprintf("/api/v1/places/reverse?lat=%f&lng=%f", 10+rand.Float64()*40, 10+rand.Float64()*40))
+		assert.Equal(t, http.StatusInternalServerError, r.Code)
+
+		require.Len(t, sysLog.AllEntries(), 1)
+		assert.Equal(t, logrus.ErrorLevel, sysLog.LastEntry().Level)
+	})
+	t.Run("ServiceRefusal", func(t *testing.T) {
+		// A coordinate the service refuses answers a generic error, logged like a failure.
+		app, router, _ := NewApiTest()
+		servePlaces(t, http.StatusBadRequest, `{"error":"invalid s2 cell id"}`)
+
+		resetPlacesReverseErrors(t)
+		sysLog := captureSystemLog(t)
+
+		GetPlacesReverse(router)
+
+		for i := 0; i < 2; i++ {
+			r := PerformRequest(app, http.MethodGet, fmt.Sprintf("/api/v1/places/reverse?lat=10&lng=%d", 400+i))
+			assert.Equal(t, http.StatusInternalServerError, r.Code)
+			assert.Equal(t, i18n.Msg(i18n.ErrUnexpected), gjson.Get(r.Body.String(), "error").String())
+		}
+
+		require.Len(t, sysLog.AllEntries(), 2)
+		assert.Equal(t, logrus.ErrorLevel, sysLog.AllEntries()[0].Level)
+		assert.Equal(t, logrus.DebugLevel, sysLog.AllEntries()[1].Level)
 	})
 }
 
