@@ -10,6 +10,7 @@ import (
 
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
+	"github.com/photoprism/photoprism/pkg/media"
 )
 
 const (
@@ -53,6 +54,23 @@ const (
 	// this cap must be enforced at the handler boundary before dispatch.
 	MaxMCPRequestBytes int64 = MaxMutationRequestBytes
 )
+
+// Limits of the images a Vision API caller sends, next to MaxVisionRequestBytes, so they can be changed in one place.
+var (
+	// MaxVisionImageSide is the longest side in pixels of a caller image the Vision API accepts.
+	MaxVisionImageSide = 8192
+	// MaxVisionImagePixels is the number of pixels of a caller image the Vision API accepts.
+	MaxVisionImagePixels = 40_000_000
+)
+
+func init() {
+	media.ImageLimits = visionImageLimits
+}
+
+// visionImageLimits returns MaxVisionImageSide and MaxVisionImagePixels for the image checks of media.ReadUrlImage.
+func visionImageLimits() (maxSide, maxPixels int) {
+	return MaxVisionImageSide, MaxVisionImagePixels
+}
 
 // LimitRequestBodyBytes caps the readable request body size for the current handler.
 func LimitRequestBodyBytes(c *gin.Context, limit int64) {

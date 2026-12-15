@@ -13,6 +13,7 @@ import (
 	"github.com/gabriel-vasile/mimetype"
 
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/http/safe"
 	"github.com/photoprism/photoprism/pkg/http/scheme"
@@ -20,7 +21,7 @@ import (
 
 const imageAcceptHeader = "image/jpeg, image/png, image/webp, image/avif, image/heic, image/heif, */*;q=0.1"
 
-// ErrImageTooLarge is returned when image data exceeds MaxImageBytes.
+// ErrImageTooLarge is returned when image data exceeds MaxImageBytes or its dimensions exceed ImageLimits.
 var ErrImageTooLarge = errors.New("image data exceeds the supported size")
 
 var (
@@ -30,6 +31,10 @@ var (
 
 	// ImageReadTimeout limits how long reading image data from a remote URL may take.
 	ImageReadTimeout = 30 * time.Second
+
+	// ImageLimits returns the longest side and the number of pixels of an image ReadUrlImage accepts, where 0 means
+	// no limit; the program sets it once at startup, as it applies to every caller.
+	ImageLimits = func() (maxSide, maxPixels int) { return 0, 0 }
 )
 
 // DataUrl generates a data URL of the binary data from the specified io.Reader.
@@ -106,7 +111,39 @@ func ReadUrlImage(fileUrl string, schemes []string) (data []byte, err error) {
 		return nil, fmt.Errorf("%w (%d bytes)", ErrImageTooLarge, len(data))
 	}
 
+	if err = checkImageDimensions(data); err != nil {
+		return nil, err
+	}
+
 	return data, nil
+}
+
+// checkImageDimensions returns ErrImageTooLarge if the image header declares dimensions that exceed ImageLimits. The
+// header is read without decoding pixels; data whose header cannot be read passes, since the local decoders read it
+// the same way and fail, while a configured vision service receives it unchecked.
+func checkImageDimensions(data []byte) error {
+	maxSide, maxPixels := ImageLimits()
+
+	if maxSide <= 0 && maxPixels <= 0 {
+		return nil
+	}
+
+	cfg, _, err := fs.DecodeImageConfigData(data)
+
+	if err != nil {
+		return nil
+	}
+
+	width, height := int64(cfg.Width), int64(cfg.Height)
+
+	switch {
+	case maxSide > 0 && max(width, height) > int64(maxSide):
+		return fmt.Errorf("%w (%dx%d pixels)", ErrImageTooLarge, width, height)
+	case maxPixels > 0 && width > 0 && height > int64(maxPixels)/width:
+		return fmt.Errorf("%w (%dx%d pixels)", ErrImageTooLarge, width, height)
+	}
+
+	return nil
 }
 
 // ReadUrlWithOptions reads binary data while applying optional safe HTTP options for remote URLs.

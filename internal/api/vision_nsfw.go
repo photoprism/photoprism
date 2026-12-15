@@ -63,8 +63,7 @@ func PostVisionNsfw(router *gin.RouterGroup) {
 		results, err := vision.DetectNSFW(request.Images, media.SrcRemote)
 
 		if err != nil {
-			logVisionErr("nsfw", err)
-			c.JSON(http.StatusBadRequest, vision.NewApiError(request.GetId(), http.StatusBadRequest))
+			abortVisionRequest(c, request.GetId(), "nsfw", err)
 			return
 		}
 
