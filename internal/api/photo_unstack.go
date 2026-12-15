@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"slices"
 
 	"github.com/gin-gonic/gin"
 
@@ -50,20 +51,23 @@ func PhotoUnstack(router *gin.RouterGroup) {
 			return
 		}
 
+		photoFiles, filesErr := query.OriginalsByPhotoID(file.PhotoID)
+
+		if filesErr != nil {
+			log.Errorf("photo: %s (unstack)", filesErr)
+			AbortUnexpectedError(c)
+			return
+		}
+
 		// Originals of a multi-file capture stay with the files stacked under their name.
 		keepStacked := file.KeepStacked()
 
 		if !keepStacked && file.StackGroup() != "" {
-			photoFiles, filesErr := query.OriginalsByPhotoID(file.PhotoID)
-
-			if filesErr != nil {
-				log.Errorf("photo: %s (unstack)", filesErr)
-				AbortUnexpectedError(c)
-				return
-			}
-
 			keepStacked = file.KeepStackedWith(photoFiles)
 		}
+
+		// A file without another original in its photo has nothing to be unstacked from.
+		hasOther := slices.ContainsFunc(photoFiles, func(f entity.File) bool { return f.FileUID != file.FileUID })
 
 		switch {
 		case file.FilePrimary:
@@ -80,6 +84,10 @@ func PhotoUnstack(router *gin.RouterGroup) {
 			return
 		case keepStacked:
 			log.Errorf("photo: cannot unstack files of a multi-file capture")
+			AbortBadRequest(c)
+			return
+		case !hasOther:
+			log.Debugf("photo: %s is the only original of its photo (unstack)", clean.Log(fileUid))
 			AbortBadRequest(c)
 			return
 		}
