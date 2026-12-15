@@ -46,10 +46,11 @@ func ChangeFileOrientation(router *gin.RouterGroup) {
 			return
 		}
 
+		photoUid := clean.UID(c.Param("uid"))
 		fileUid := clean.UID(c.Param("file_uid"))
 
-		// Limit the edit to the file's own photo within the session scope.
-		m, ok := findSessionFile(c, s, fileUid, "files", "change orientation")
+		// Limit the edit to a file of the photo in the request within the session scope.
+		m, ok := findPhotoFile(c, s, photoUid, fileUid, "files", "change orientation")
 
 		if !ok {
 			return

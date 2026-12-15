@@ -50,3 +50,19 @@ func findSessionFile(c *gin.Context, s *entity.Session, fileUid, prefix, action 
 
 	return file, true
 }
+
+// findPhotoFile returns the file with the UID like findSessionFile if it belongs to the photo with the UID, and
+// otherwise answers 404 like for a missing file.
+func findPhotoFile(c *gin.Context, s *entity.Session, photoUid, fileUid, prefix, action string) (*entity.File, bool) {
+	file, ok := findSessionFile(c, s, fileUid, prefix, action)
+
+	if !ok {
+		return nil, false
+	} else if photoUid == "" || file.PhotoUID != photoUid {
+		log.Debugf("%s: file %s does not belong to photo %s (%s)", prefix, clean.Log(fileUid), clean.Log(photoUid), action)
+		AbortEntityNotFound(c)
+		return nil, false
+	}
+
+	return file, true
+}

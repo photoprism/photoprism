@@ -47,14 +47,10 @@ func DeleteFile(router *gin.RouterGroup) {
 		photoUid := clean.UID(c.Param("uid"))
 		fileUid := clean.UID(c.Param("file_uid"))
 
-		// Limit the deletion to the file's photo within the session scope, then to the photo in the request.
-		file, ok := findSessionFile(c, s, fileUid, "files", "delete")
+		// Limit the deletion to a file of the photo in the request within the session scope.
+		file, ok := findPhotoFile(c, s, photoUid, fileUid, "files", "delete")
 
 		if !ok {
-			return
-		} else if file.PhotoUID != photoUid {
-			log.Debugf("files: %s does not belong to %s (delete)", clean.Log(fileUid), clean.Log(photoUid))
-			AbortEntityNotFound(c)
 			return
 		}
 

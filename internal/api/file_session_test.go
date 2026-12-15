@@ -130,6 +130,47 @@ func TestFindSessionFile(t *testing.T) {
 	})
 }
 
+func TestFindPhotoFile(t *testing.T) {
+	admin := entity.SessionFixtures.Pointer("alice")
+	file := entity.FileFixtures.Get("bridge.jpg")
+	require.NotEmpty(t, file.PhotoUID)
+
+	// find calls findPhotoFile and returns the file, the status, and whether it was found.
+	find := func(photoUid, fileUid string) (*entity.File, int, bool) {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		found, ok := findPhotoFile(c, admin, photoUid, fileUid, "test", "find")
+		return found, w.Code, ok
+	}
+
+	t.Run("Member", func(t *testing.T) {
+		found, _, ok := find(file.PhotoUID, file.FileUID)
+		require.True(t, ok)
+		assert.Equal(t, file.FileUID, found.FileUID)
+	})
+	t.Run("OtherPhoto", func(t *testing.T) {
+		hook := captureLog(t)
+		found, code, ok := find("ps6sg6be2lvl0yh0", file.FileUID)
+		assert.False(t, ok)
+		assert.Nil(t, found)
+		assert.Equal(t, http.StatusNotFound, code)
+		require.NotEmpty(t, hook.AllEntries())
+		assert.Equal(t, logrus.DebugLevel, hook.AllEntries()[0].Level)
+	})
+	t.Run("NoPhoto", func(t *testing.T) {
+		found, code, ok := find("", file.FileUID)
+		assert.False(t, ok)
+		assert.Nil(t, found)
+		assert.Equal(t, http.StatusNotFound, code)
+	})
+	t.Run("NoFile", func(t *testing.T) {
+		found, code, ok := find(file.PhotoUID, "")
+		assert.False(t, ok)
+		assert.Nil(t, found)
+		assert.Equal(t, http.StatusNotFound, code)
+	})
+}
+
 // TestFileScopeMutations checks that the file and marker mutations answer a file or marker outside the session's
 // scope like a missing one.
 func TestFileScopeMutations(t *testing.T) {

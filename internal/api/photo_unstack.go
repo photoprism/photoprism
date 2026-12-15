@@ -40,8 +40,11 @@ func PhotoUnstack(router *gin.RouterGroup) {
 		}
 
 		conf := get.Config()
+		photoUid := clean.UID(c.Param("uid"))
 		fileUid := clean.UID(c.Param("file_uid"))
-		file, ok := findSessionFile(c, s, fileUid, "photo", "unstack")
+
+		// Limit the action to a file of the photo in the request within the session scope.
+		file, ok := findPhotoFile(c, s, photoUid, fileUid, "photo", "unstack")
 
 		if !ok {
 			return
