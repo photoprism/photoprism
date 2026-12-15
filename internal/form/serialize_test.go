@@ -9,6 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/time/rate"
+
+	"github.com/photoprism/photoprism/internal/event"
 )
 
 type TestForm struct {
@@ -233,4 +235,5 @@ func TestLogParseFailed(t *testing.T) {
 	}
 
 	assert.Equal(t, []logrus.Level{logrus.WarnLevel, logrus.DebugLevel, logrus.DebugLevel}, levels())
+	assert.Equal(t, event.RateLimitWarnInterval, orig.Interval)
 }

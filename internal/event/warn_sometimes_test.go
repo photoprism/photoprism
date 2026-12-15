@@ -52,6 +52,9 @@ func TestWarnSometimes(t *testing.T) {
 		assert.Equal(t, logrus.DebugLevel, hook.LastEntry().Level)
 	})
 	t.Run("NilLogger", func(t *testing.T) {
-		assert.NotPanics(t, func() { WarnSometimes(nil, &rate.Sometimes{Interval: time.Hour}, "dropped") })
+		// A nil logger leaves the limiter unused, so the next message still warns.
+		s := &rate.Sometimes{Interval: time.Hour}
+		assert.NotPanics(t, func() { WarnSometimes(nil, s, "dropped") })
+		assert.Equal(t, logrus.WarnLevel, SometimesLevel(s, logrus.WarnLevel))
 	})
 }

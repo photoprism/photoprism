@@ -1,6 +1,7 @@
 package event
 
 import (
+	"github.com/sirupsen/logrus"
 	"golang.org/x/time/rate"
 )
 
@@ -11,15 +12,5 @@ func WarnSometimes(l Logger, s *rate.Sometimes, format string, args ...any) {
 		return
 	}
 
-	warn := false
-
-	if s != nil {
-		s.Do(func() { warn = true })
-	}
-
-	if warn {
-		l.Warnf(format, args...)
-	} else {
-		l.Debugf(format, args...)
-	}
+	l.Logf(SometimesLevel(s, logrus.WarnLevel), format, args...)
 }
