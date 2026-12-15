@@ -80,6 +80,12 @@ func BatchPhotosArchive(router *gin.RouterGroup) {
 			return
 		}
 
+		// Refuse selection entries that are not UIDs of their field's kind.
+		if err := query.ValidateSelection(frm); err != nil {
+			AbortBadRequest(c, err)
+			return
+		}
+
 		if len(frm.Photos) == 0 {
 			Abort(c, http.StatusBadRequest, i18n.ErrNoItemsSelected)
 			return
@@ -192,6 +198,12 @@ func BatchPhotosRestore(router *gin.RouterGroup) {
 			return
 		}
 
+		// Refuse selection entries that are not UIDs of their field's kind.
+		if err := query.ValidateSelection(frm); err != nil {
+			AbortBadRequest(c, err)
+			return
+		}
+
 		if len(frm.Photos) == 0 {
 			Abort(c, http.StatusBadRequest, i18n.ErrNoItemsSelected)
 			return
@@ -274,6 +286,12 @@ func BatchPhotosApprove(router *gin.RouterGroup) {
 			return
 		}
 
+		// Refuse selection entries that are not UIDs of their field's kind.
+		if err := query.ValidateSelection(frm); err != nil {
+			AbortBadRequest(c, err)
+			return
+		}
+
 		if len(frm.Photos) == 0 {
 			Abort(c, http.StatusBadRequest, i18n.ErrNoItemsSelected)
 			return
@@ -342,6 +360,12 @@ func BatchPhotosPrivate(router *gin.RouterGroup) {
 				return
 			}
 
+			AbortBadRequest(c, err)
+			return
+		}
+
+		// Refuse selection entries that are not UIDs of their field's kind.
+		if err := query.ValidateSelection(frm); err != nil {
 			AbortBadRequest(c, err)
 			return
 		}
@@ -424,6 +448,12 @@ func BatchPhotosDelete(router *gin.RouterGroup) {
 				return
 			}
 
+			AbortBadRequest(c, err)
+			return
+		}
+
+		// Refuse selection entries that are not UIDs of their field's kind.
+		if err := query.ValidateSelection(frm.Selection); err != nil {
 			AbortBadRequest(c, err)
 			return
 		}

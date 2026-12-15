@@ -40,10 +40,17 @@ func TestSelectedPhotoUIDsForSession(t *testing.T) {
 	t.Run("AdminShortCircuitSkipsQuery", func(t *testing.T) {
 		// Full-access sessions return the input verbatim without a scope query, so even an unknown
 		// UID passes through (existence is checked by the caller's own lookup).
-		in := []string{normalUID, "ps000000000unknown"}
+		in := []string{normalUID, "ps6sg6bzzzzzzzzz"}
 		scoped, err := SelectedPhotoUIDsForSession(in, aclSession("alice"))
 		assert.NoError(t, err)
 		assert.Equal(t, in, scoped)
+	})
+	t.Run("InvalidEntry", func(t *testing.T) {
+		for _, sess := range []*entity.Session{aclSession("alice"), aclSession("guest"), nil} {
+			scoped, err := SelectedPhotoUIDsForSession([]string{normalUID, ""}, sess)
+			assert.ErrorIs(t, err, search.ErrInvalidId)
+			assert.Nil(t, scoped)
+		}
 	})
 	t.Run("EmptyInput", func(t *testing.T) {
 		scoped, err := SelectedPhotoUIDsForSession(nil, aclSession("guest"))

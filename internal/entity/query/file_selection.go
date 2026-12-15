@@ -135,6 +135,10 @@ func selectedFiles(frm form.Selection, o FileSelection, sess *entity.Session) (r
 		return results, errors.New("no items selected")
 	}
 
+	if err = ValidateSelection(frm); err != nil {
+		return results, err
+	}
+
 	// Resolve photos in smart albums.
 	if photoIds, err := AlbumsPhotoUIDs(frm.Albums, false, o.Private); err != nil {
 		log.Warnf("query: failed to resolve smart album members for selection (%s)", clean.Error(err))

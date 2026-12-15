@@ -12,6 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/service/webdav"
@@ -116,7 +117,10 @@ func UploadToService(router *gin.RouterGroup) {
 		selection := query.ShareSelection(m.ShareOriginals(), m.SyncYamlEnabled())
 		files, err := query.SelectedFilesForSession(frm.Selection, selection, s)
 
-		if err != nil {
+		if errors.Is(err, search.ErrInvalidId) {
+			AbortBadRequest(c, err)
+			return
+		} else if err != nil {
 			AbortEntityNotFound(c)
 			return
 		}

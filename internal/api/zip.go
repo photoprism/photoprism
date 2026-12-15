@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/mutex"
@@ -108,7 +109,10 @@ func ZipCreate(router *gin.RouterGroup) {
 		// search filters results.
 		files, err := query.SelectedFilesForSession(frm, selection, s)
 
-		if err != nil {
+		if errors.Is(err, search.ErrInvalidId) {
+			AbortBadRequest(c, err)
+			return
+		} else if err != nil {
 			Error(c, http.StatusBadRequest, err, i18n.ErrZipFailed)
 			return
 		} else if len(files) == 0 {

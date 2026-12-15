@@ -18,7 +18,9 @@ import (
 // sessions (client and user role intersection) see every picture, so the input is returned without
 // a database query; it is therefore safe and cheap to call for any session.
 func SelectedPhotoUIDsForSession(photoUIDs []string, sess *entity.Session) (scoped []string, err error) {
-	if len(photoUIDs) == 0 || search.PhotoSessionSeesEverything(sess) {
+	if err = ValidateSelection(form.Selection{Photos: photoUIDs}); err != nil {
+		return nil, err
+	} else if len(photoUIDs) == 0 || search.PhotoSessionSeesEverything(sess) {
 		return photoUIDs, nil
 	}
 
@@ -65,6 +67,10 @@ func SelectedPhotosForSession(frm form.Selection, sess *entity.Session) (results
 func selectedPhotos(frm form.Selection, sess *entity.Session) (results entity.Photos, err error) {
 	if frm.Empty() {
 		return results, errors.New("no items selected")
+	}
+
+	if err = ValidateSelection(frm); err != nil {
+		return results, err
 	}
 
 	// Resolve photos in smart albums.
