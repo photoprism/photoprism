@@ -194,6 +194,16 @@ func TestDownloadResult_Close(t *testing.T) {
 			t.Fatalf("expected complete stream without error; data %q, err %v", data, err)
 		}
 	})
+	t.Run("RemovesTempFolder", func(t *testing.T) {
+		tempDir := t.TempDir()
+		t.Setenv("TMPDIR", tempDir)
+		if _, err := download(t, "echo '[download]' 1>&2\necho DATA\n"); err != nil {
+			t.Fatalf("expected complete stream without error, got %v", err)
+		}
+		if matches, err := filepath.Glob(filepath.Join(tempDir, "ydls*")); err != nil || len(matches) > 0 {
+			t.Fatalf("expected no temporary download folder after Close; found %v, err %v", matches, err)
+		}
+	})
 	t.Run("StreamError", func(t *testing.T) {
 		_, err := download(t, "echo '[download] Destination: -' 1>&2\necho DATA\necho 'ERROR: ffmpeg exited with code 251' 1>&2\nexit 1\n")
 		if err == nil || err.Error() != "ffmpeg exited with code 251" {
@@ -233,15 +243,20 @@ func TestDownloadWithOptions_OmitsFilterWhenDirect(t *testing.T) {
 		Info:    Info{Direct: true},
 		Options: Options{noInfoDownload: true},
 	}
-	_, err := r.DownloadWithOptions(context.Background(), DownloadOptions{Filter: FormatBest})
+	dr, err := r.DownloadWithOptions(context.Background(), DownloadOptions{Filter: FormatBest})
 	if err != nil {
 		t.Fatalf("DownloadWithOptions error: %v", err)
 	}
+	_ = dr.Close()
+
 	data, err := os.ReadFile(filepath.Clean(argsLog))
 	if err != nil {
 		t.Fatalf("reading args log failed: %v", err)
 	}
 	s := string(data)
+	if !strings.Contains(s, "--batch-file -") {
+		t.Fatalf("expected the batch file argument in the args log; args: %s", s)
+	}
 	if strings.Contains(s, "-f "+FormatBest) {
 		t.Fatalf("expected -f not to be present for direct downloads; args: %s", s)
 	}
