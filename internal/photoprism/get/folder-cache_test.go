@@ -22,8 +22,21 @@ func TestFolderCacheKey(t *testing.T) {
 
 func TestFlushFolderLists(t *testing.T) {
 	cache := FolderCache()
-	removed := []string{FolderCacheKey(entity.RootOriginals, "", true, false, false), FolderCacheKey(entity.RootOriginals, "", true, false, true)}
-	kept := []string{FolderCacheKey(entity.RootOriginals, "2021", true, false, false), FolderCacheKey(entity.RootImport, "", true, false, false), FolderCacheKey(entity.RootOriginals, "", false, false, false)}
+	removed := []string{
+		FolderCacheKey(entity.RootOriginals, "", true, false, false),
+		FolderCacheKey(entity.RootOriginals, "", true, false, true),
+		FolderCacheKey(entity.RootOriginals, "", false, false, false),
+		FolderCacheKey(entity.RootOriginals, "", false, false, true),
+		FolderCacheKey(entity.RootOriginals, "2021", true, false, false),
+		FolderCacheKey(entity.RootOriginals, "2021/05", false, true, true),
+	}
+	kept := []string{
+		FolderCacheKey(entity.RootImport, "", true, false, false),
+		FolderCacheKey(entity.RootImport, "2021", false, false, false),
+		FolderCacheKey(entity.RootSidecar, "", false, false, false),
+		"folder:importer:true:false:false",
+		"other:/:true:false:false",
+	}
 	for _, key := range append(removed, kept...) {
 		cache.SetDefault(key, true)
 	}
@@ -43,4 +56,21 @@ func TestFlushFolderLists(t *testing.T) {
 		_, found := cache.Get(key)
 		assert.True(t, found, key)
 	}
+
+	t.Run("Import", func(t *testing.T) {
+		originalsImport := FolderCacheKey(entity.RootOriginals, "import", true, false, false)
+		cache.SetDefault(originalsImport, true)
+		t.Cleanup(func() { cache.Delete(originalsImport) })
+
+		FlushFolderLists(entity.RootImport)
+
+		for _, key := range kept[:2] {
+			_, found := cache.Get(key)
+			assert.False(t, found, key)
+		}
+		for _, key := range append(kept[2:], originalsImport) {
+			_, found := cache.Get(key)
+			assert.True(t, found, key)
+		}
+	})
 }

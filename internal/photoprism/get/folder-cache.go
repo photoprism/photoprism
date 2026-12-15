@@ -3,6 +3,7 @@ package get
 import (
 	"fmt"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	gc "github.com/patrickmn/go-cache"
@@ -28,11 +29,17 @@ func FolderCacheKey(rootName, path string, recursive, files, public bool) string
 	return fmt.Sprintf("folder:%s:%t:%t:%t", filepath.Join(rootName, path), recursive, files, public)
 }
 
-// FlushFolderLists removes the cached recursive folder lists of a root, with and without private content.
+// FlushFolderLists removes the cached folder lists of a root and its subfolders, recursive or not, and with
+// and without private content.
 func FlushFolderLists(rootName string) {
 	cache := FolderCache()
+	root := filepath.Join(rootName, "")
+	// Keys start with the root, followed by the options or a subfolder, see FolderCacheKey.
+	rootKey, subKey := "folder:"+root+":", "folder:"+strings.TrimSuffix(root, "/")+"/"
 
-	for _, public := range []bool{false, true} {
-		cache.Delete(FolderCacheKey(rootName, "", true, false, public))
+	for key := range cache.Items() {
+		if strings.HasPrefix(key, rootKey) || strings.HasPrefix(key, subKey) {
+			cache.Delete(key)
+		}
 	}
 }

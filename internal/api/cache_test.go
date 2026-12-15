@@ -97,21 +97,19 @@ func TestRemoveFromFolderCache(t *testing.T) {
 		cache.Flush()
 		t.Cleanup(cache.Flush)
 
-		// The recursive folder list the Index page requests, with and without private content.
-		for _, target := range []string{"/api/v1/folders/originals?recursive=true&public=false", "/api/v1/folders/originals/?recursive=true", "/api/v1/folders/originals?recursive=true&public=true"} {
+		// The recursive folder list the Index page requests and the non-recursive one, with and without private content.
+		for _, target := range []string{"/api/v1/folders/originals?recursive=true&public=false", "/api/v1/folders/originals/?recursive=true", "/api/v1/folders/originals?recursive=true&public=true", "/api/v1/folders/originals", "/api/v1/folders/originals?public=true"} {
 			r := PerformRequest(app, "GET", target)
 			require.Equal(t, 200, r.Code)
 		}
-		require.Equal(t, 2, cache.ItemCount())
+		require.Equal(t, 4, cache.ItemCount())
 
-		// A folder list of a subfolder is kept.
+		// The folder lists of subfolders are removed too.
 		cache.SetDefault(get.FolderCacheKey(entity.RootOriginals, "2021", true, false, false), FoldersResponse{Root: entity.RootOriginals})
 
 		RemoveFromFolderCache(entity.RootOriginals)
 
-		assert.Equal(t, 1, cache.ItemCount())
-		_, kept := cache.Get(get.FolderCacheKey(entity.RootOriginals, "2021", true, false, false))
-		assert.True(t, kept)
+		assert.Zero(t, cache.ItemCount())
 	})
 	t.Run("OtherRoot", func(t *testing.T) {
 		cache := get.FolderCache()

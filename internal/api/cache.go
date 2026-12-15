@@ -58,8 +58,8 @@ func CachedCoverHasThumb(ns, uid string, hasThumb func(string) bool) bool {
 	return true
 }
 
-// RemoveFromFolderCache removes the cached recursive folder list of a root, e.g. after indexing,
-// both the one with private content and the one without.
+// RemoveFromFolderCache removes the cached folder lists of a root and its subfolders, e.g. after indexing,
+// both those with private content and those without.
 func RemoveFromFolderCache(rootName string) {
 	get.FlushFolderLists(rootName)
 
