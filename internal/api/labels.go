@@ -1,11 +1,13 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
@@ -22,10 +24,10 @@ import (
 //	@Tags		Labels
 //	@Accept		json
 //	@Produce	json
-//	@Success	200					{object}	entity.Label
-//	@Failure	401,403,404,413,429	{object}	i18n.Response
-//	@Param		uid					path		string		true	"Label UID"
-//	@Param		label				body		form.Label	true	"Label Name"
+//	@Success	200							{object}	entity.Label
+//	@Failure	400,401,403,404,413,429,500	{object}	i18n.Response
+//	@Param		uid							path		string		true	"Label UID"
+//	@Param		label						body		form.Label	true	"Label Name"
 //	@Router		/api/v1/labels/{uid} [put]
 func UpdateLabel(router *gin.RouterGroup) {
 	router.PUT("/labels/:uid", func(c *gin.Context) {
@@ -69,7 +71,11 @@ func UpdateLabel(router *gin.RouterGroup) {
 		}
 
 		// Save label and return new model values if successful.
-		if err = m.SaveForm(frm); err != nil {
+		if err = m.SaveForm(frm); errors.Is(err, entity.ErrInvalidValue) {
+			log.Warnf("label: %s", clean.Error(err))
+			AbortBadRequest(c, err)
+			return
+		} else if err != nil {
 			log.Errorf("label: %s", clean.Error(err))
 			AbortSaveFailed(c)
 			return

@@ -436,7 +436,7 @@ func TestSubject_SaveForm(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		hash := "6f6cbaa6ae8ead9da7ee99ab66aca1ae7eed8d5c-0910162fd2fd"
+		hash := FileFixtures.Get("exampleFileName.jpg").FileHash + "-0910162fd2fd"
 		subjForm.Thumb = hash
 		subjForm.ThumbSrc = "manual"
 

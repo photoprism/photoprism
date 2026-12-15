@@ -95,6 +95,33 @@ func TestUpdateAlbum(t *testing.T) {
 		assert.Equal(t, "false", val2.String())
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
+	t.Run("Cover", func(t *testing.T) {
+		// The web UI sets a cover to the hash of one of a picture's files.
+		app, router, _ := NewApiTest()
+		UpdateAlbum(router)
+		hash := entity.FileFixtures.Get("exampleFileName.jpg").FileHash
+
+		r := PerformRequestWithBody(app, "PUT", "/api/v1/albums/"+uid, `{"Thumb": "`+hash+`", "ThumbSrc": "manual"}`)
+		require.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, hash, gjson.Get(r.Body.String(), "Thumb").String())
+
+		// The hash of a file that is not primary, such as a RAW original, is a cover as well.
+		raw := entity.FileFixtures.Get("exampleDNGFile.dng")
+		require.False(t, raw.FilePrimary)
+		r = PerformRequestWithBody(app, "PUT", "/api/v1/albums/"+uid, `{"Thumb": "`+raw.FileHash+`", "ThumbSrc": "manual"}`)
+		require.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, raw.FileHash, gjson.Get(r.Body.String(), "Thumb").String())
+
+		r = PerformRequestWithBody(app, "PUT", "/api/v1/albums/"+uid, `{"Thumb": "`+hash+`", "ThumbSrc": "manual"}`)
+		require.Equal(t, http.StatusOK, r.Code)
+
+		for _, thumb := range []string{"thumb.jpg", strings.Repeat("0", 40)} {
+			r = PerformRequestWithBody(app, "PUT", "/api/v1/albums/"+uid, `{"Thumb": "`+thumb+`", "ThumbSrc": "manual"}`)
+			assert.Equal(t, http.StatusBadRequest, r.Code, thumb)
+		}
+
+		assert.Equal(t, hash, entity.FindAlbum(entity.Album{AlbumUID: uid}).Thumb)
+	})
 	t.Run("KeepsLegacyOrder", func(t *testing.T) {
 		fixture := entity.AlbumFixtures.Get("christmas2030")
 		require.Equal(t, "oldest", fixture.AlbumOrder)

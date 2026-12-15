@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"os"
 	"strconv"
@@ -255,7 +256,11 @@ func UpdateAlbum(router *gin.RouterGroup) {
 		albumMutex.Lock()
 		defer albumMutex.Unlock()
 
-		if err = album.SaveForm(frm); err != nil {
+		if err = album.SaveForm(frm); errors.Is(err, entity.ErrInvalidValue) {
+			log.Warnf("album: %s (save form)", clean.Error(err))
+			AbortBadRequest(c, err)
+			return
+		} else if err != nil {
 			log.Errorf("album: %s (save form)", clean.Error(err))
 			AbortSaveFailed(c)
 			return

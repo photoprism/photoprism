@@ -766,6 +766,13 @@ func (m *Album) SaveForm(f *form.Album) error {
 
 	order := m.AlbumOrder
 
+	// Checked before the form is copied, so a refused value leaves the album unchanged.
+	if thumb, err := coverThumb(f.Thumb, m.Thumb); err != nil {
+		return err
+	} else {
+		f.Thumb = thumb
+	}
+
 	if err := deepcopier.Copy(m).From(f); err != nil {
 		return err
 	}
