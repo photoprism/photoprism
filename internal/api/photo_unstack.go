@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
@@ -42,18 +43,34 @@ func PhotoUnstack(router *gin.RouterGroup) {
 
 		conf := get.Config()
 		fileUid := clean.UID(c.Param("file_uid"))
-		file, err := query.FileByUID(fileUid)
-
-		if err != nil {
-			log.Errorf("photo: %s (unstack)", err)
+		if fileUid == "" {
+			log.Debugf("photo: invalid file uid (unstack)")
 			AbortEntityNotFound(c)
 			return
 		}
 
-		// Limit the edit to the file's own photo within the session scope.
+		file, err := query.FileByUID(fileUid)
+
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			log.Debugf("photo: %s (unstack)", clean.Error(err))
+			AbortEntityNotFound(c)
+			return
+		} else if err != nil {
+			log.Errorf("photo: %s (unstack)", clean.Error(err))
+			AbortEntityNotFound(c)
+			return
+		}
+
+		// Limit the edit to the file's own photo within the session scope; a file the session may not see
+		// is answered like a missing one.
 		if !search.PhotoSessionSeesEverything(s) {
-			if visible, vErr := search.PhotoVisibleToSession(file.PhotoUID, s); vErr != nil || !visible {
-				AbortForbidden(c)
+			if visible, vErr := search.PhotoVisibleToSession(file.PhotoUID, s); vErr != nil {
+				log.Errorf("photo: %s (unstack)", clean.Error(vErr))
+				AbortEntityNotFound(c)
+				return
+			} else if !visible {
+				log.Debugf("photo: file %s not visible (unstack)", clean.Log(fileUid))
+				AbortEntityNotFound(c)
 				return
 			}
 		}
