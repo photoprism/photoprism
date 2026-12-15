@@ -535,3 +535,25 @@ func TestAlbums_NoMatchFilter(t *testing.T) {
 		assert.False(t, found.Deleted())
 	})
 }
+
+// TestAlbumsPhotoUIDs_Duplicates checks that each album and each picture is added once.
+func TestAlbumsPhotoUIDs_Duplicates(t *testing.T) {
+	const folderAlbum = "as6sg6bipogaaba1"
+
+	// A second album with the same filter, so that both albums hold the same pictures.
+	a := entity.NewMomentsAlbum("Same Folder", "same-folder-duplicates", "path:\"1990/04\" public:true")
+	require.NoError(t, a.Create())
+	t.Cleanup(func() { _ = a.DeletePermanently() })
+
+	expected, err := AlbumsPhotoUIDs([]string{folderAlbum}, false, true)
+	require.NoError(t, err)
+	require.NotEmpty(t, expected)
+
+	uids, err := AlbumsPhotoUIDs([]string{folderAlbum, folderAlbum, a.AlbumUID, folderAlbum}, false, true)
+	require.NoError(t, err)
+	assert.Equal(t, expected, uids)
+
+	uids, err = AlbumsPhotoUIDs([]string{a.AlbumUID}, false, true)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, expected, uids)
+}
