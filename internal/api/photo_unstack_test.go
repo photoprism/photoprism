@@ -28,6 +28,10 @@ func TestPhotoUnstack(t *testing.T) {
 		// t.Logf("RESP: %s", r.Body.String())
 	})
 	t.Run("UnstackBridge3Jpg", func(t *testing.T) {
+		if testing.Short() {
+			t.Skip("skipping test in short mode.")
+		}
+
 		app, router, c := NewApiTest()
 		PhotoUnstack(router)
 		folder := "unstackbridge" + rnd.Base36(10)
@@ -93,6 +97,10 @@ func TestPhotoUnstack(t *testing.T) {
 		assert.Equal(t, photo.ID, kept.PhotoID)
 	})
 	t.Run("DetailsNotSaved", func(t *testing.T) {
+		if testing.Short() {
+			t.Skip("skipping test in short mode.")
+		}
+
 		app, router, c := NewApiTest()
 		PhotoUnstack(router)
 		folder := "unstackdetails" + rnd.Base36(10)
@@ -223,6 +231,10 @@ func TestPhotoUnstack(t *testing.T) {
 		assert.Equal(t, http.StatusNotFound, r.Code)
 	})
 	t.Run("CaptureNeighbor", func(t *testing.T) {
+		if testing.Short() {
+			t.Skip("skipping test in short mode.")
+		}
+
 		// Other files stacked with a capture are unstacked without its lens files, which stay together.
 		cases := []struct {
 			photoName string
@@ -303,6 +315,10 @@ func TestPhotoUnstack(t *testing.T) {
 		}
 	})
 	t.Run("RelatedEdit", func(t *testing.T) {
+		if testing.Short() {
+			t.Skip("skipping test in short mode.")
+		}
+
 		app, router, conf := NewApiTest()
 		PhotoUnstack(router)
 

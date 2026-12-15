@@ -295,6 +295,10 @@ func TestStartImportUploadFolder(t *testing.T) {
 	}
 
 	t.Run("Admin", func(t *testing.T) {
+		if testing.Short() {
+			t.Skip("skipping test in short mode.")
+		}
+
 		// A folder named upload is imported like any other folder of the import path.
 		sess := clientCredentialSession(t, conf, "client", "*", entity.UserFixtures.Pointer("alice"))
 		token := rnd.Base36(10)

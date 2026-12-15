@@ -175,6 +175,10 @@ func TestUploadUserFilesSidecars(t *testing.T) {
 
 // TestProcessUserUploadSidecarPolicy checks staged files before metadata discovery and import.
 func TestProcessUserUploadSidecarPolicy(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
 	options := *conf.Options()
@@ -284,6 +288,10 @@ func TestProcessUserUploadPruneError(t *testing.T) {
 // TestProcessUserUploadCaseDuplicates checks that a staged file whose name differs from another only in case is
 // removed before the import and logged.
 func TestProcessUserUploadCaseDuplicates(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
 	options := *conf.Options()
