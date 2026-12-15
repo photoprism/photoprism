@@ -1,6 +1,6 @@
 ## PhotoPrism — Event System
 
-**Last Updated:** October 6, 2026
+**Last Updated:** December 15, 2026
 
 ### Overview
 
@@ -71,6 +71,7 @@ batch.Flush()
 - Hub aliases & helpers: `hub.go`, `format.go`, `time.go`
 - Logging hook: `log.go`
 - Publish helpers: `publish.go`, `publish_entities.go`, `entity_batch.go`
+- Throttled logging: `warn_sometimes.go` (`WarnSometimes`), `audit.go` (`AuditWarnSometimes`), `system.go` (`SystemWarnSometimes`)
 - Tests: package-level tests alongside sources
 
 ### Related Packages

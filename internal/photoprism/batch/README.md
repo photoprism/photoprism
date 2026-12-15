@@ -1,6 +1,6 @@
 ## PhotoPrism — Batch Edit Package
 
-**Last Updated:** December 10, 2026
+**Last Updated:** December 15, 2026
 
 ### Overview
 
@@ -49,7 +49,7 @@ The `internal/photoprism/batch` package implements the form schema (`PhotosForm`
 
 | Field                   | Type             | Examples                                                     | Notes                                                                                                                                                                                                       |
 |:------------------------|:-----------------|:-------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `photos`                | `string[]`       | `['pq1z9t3', 'px4y2k0']`                                     | Required. Contains `PhotoUID` values selected in the UI. Empty lists are rejected with `400`.                                                                                                               |
+| `photos`                | `string[]`       | `['ps6sg6be2lvl0yh7', 'ps6sg6be2lvl0yh8']`                                     | Required. Contains `PhotoUID` values selected in the UI. Empty lists are rejected with `400`, and so is an entry that is not a photo UID (after trimming and lowercasing).                                                                                                               |
 | `values`                | `PhotosForm`     | `{ "Title": { "action": "update", "value": "Vacation" } }`   | Optional. When omitted, the endpoint only loads the selection + aggregated form data.                                                                                                                       |
 | `values.Albums.items[]` | `Items` entry    | `{ "value": "ab1c", "title": "Favorites", "action": "add" }` | Action must be `add`/`remove`; `title` is used to create albums when `value` is empty.                                                                                                                      |
 | `values.Labels.items[]` | `Items` entry    | `{ "value": "lb2d", "action": "remove" }`                    | Removing requires a valid label UID. Adds accept either UID or plain title.                                                                                                                                 |
