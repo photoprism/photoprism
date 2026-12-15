@@ -9,6 +9,7 @@ import (
 	"os/exec"
 
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/env"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/proc"
 )
@@ -98,15 +99,26 @@ func (m *MediaFile) CheckPixelBudget() error {
 	return nil
 }
 
+// heifOOMGroup reports whether the kernel ends all processes of PhotoPrism's control group together when one of
+// them runs out of memory, and whether that is known.
+var heifOOMGroup = env.MemoryOOMGroup
+
 // heifDecodeLimits returns the limits of the external converter that decodes a HEIC/HEIF or AVIF file estimated to
 // need estimate bytes: twice the estimate as address space, at least 2 GiB, and at most twice the decode memory
-// budget, which is about the detected memory. heif-dec maps about 1.5 times its estimate, so a ceiling of the
-// budget alone would stop files whose estimate is close to the budget.
+// budget, as heif-dec maps about 1.5 times its estimate, or the budget itself if an out of memory kill would also
+// end PhotoPrism.
 func heifDecodeLimits(estimate int64) proc.Limits {
 	ceiling := 2 * fs.DefaultDecodeBytes
 
 	if fs.MaxDecodeBytes > 0 {
-		ceiling = max(2*min(fs.MaxDecodeBytes, 1<<40), 2<<30)
+		budget := min(fs.MaxDecodeBytes, 1<<40)
+		ceiling = 2 * budget
+
+		if group, known := heifOOMGroup(); known && group {
+			ceiling = budget
+		}
+
+		ceiling = max(ceiling, 2<<30)
 	}
 
 	return proc.Limits{AddressSpace: min(max(2*min(estimate, 1<<40), 2<<30), ceiling), OOMScoreAdj: 1000}

@@ -243,8 +243,9 @@ func TestConvert_HeifRoute(t *testing.T) {
 }
 
 func TestHeifDecodeLimits(t *testing.T) {
-	maxBytes := fs.MaxDecodeBytes
-	t.Cleanup(func() { fs.MaxDecodeBytes = maxBytes })
+	maxBytes, oomGroup := fs.MaxDecodeBytes, heifOOMGroup
+	t.Cleanup(func() { fs.MaxDecodeBytes, heifOOMGroup = maxBytes, oomGroup })
+	heifOOMGroup = func() (bool, bool) { return false, true }
 	fs.MaxDecodeBytes = 0
 	t.Run("Budget", func(t *testing.T) {
 		budget := fs.MaxDecodeBytes
@@ -257,6 +258,22 @@ func TestHeifDecodeLimits(t *testing.T) {
 		assert.Equal(t, int64(2<<30), heifDecodeLimits(10<<30).AddressSpace)
 		fs.MaxDecodeBytes = math.MaxInt64
 		assert.Equal(t, int64(2<<40), heifDecodeLimits(1<<50).AddressSpace)
+	})
+	t.Run("OOMGroup", func(t *testing.T) {
+		// An out of memory kill that also ends PhotoPrism keeps the ceiling at the budget.
+		budget, oomGroup := fs.MaxDecodeBytes, heifOOMGroup
+		t.Cleanup(func() { fs.MaxDecodeBytes, heifOOMGroup = budget, oomGroup })
+		fs.MaxDecodeBytes = 3 << 30
+		heifOOMGroup = func() (bool, bool) { return true, true }
+		assert.Equal(t, int64(3<<30), heifDecodeLimits(10<<30).AddressSpace)
+		assert.Equal(t, int64(2<<30), heifDecodeLimits(1<<30).AddressSpace)
+		fs.MaxDecodeBytes = 1 << 30
+		assert.Equal(t, int64(2<<30), heifDecodeLimits(10<<30).AddressSpace)
+		heifOOMGroup = func() (bool, bool) { return false, true }
+		fs.MaxDecodeBytes = 3 << 30
+		assert.Equal(t, int64(6<<30), heifDecodeLimits(10<<30).AddressSpace)
+		heifOOMGroup = func() (bool, bool) { return true, false }
+		assert.Equal(t, int64(6<<30), heifDecodeLimits(10<<30).AddressSpace)
 	})
 	t.Run("Container", func(t *testing.T) {
 		// The budget of a container with 4 GiB of memory, in which heif-dec needs about 2.0 GiB of address
@@ -478,8 +495,9 @@ func TestRunHeifDecode(t *testing.T) {
 }
 
 func TestHeifDecode(t *testing.T) {
-	maxBytes := fs.MaxDecodeBytes
-	t.Cleanup(func() { fs.MaxDecodeBytes = maxBytes })
+	maxBytes, oomGroup := fs.MaxDecodeBytes, heifOOMGroup
+	t.Cleanup(func() { fs.MaxDecodeBytes, heifOOMGroup = maxBytes, oomGroup })
+	heifOOMGroup = func() (bool, bool) { return false, true }
 	fs.MaxDecodeBytes = 6 << 30
 	t.Run("InProcessCoding", func(t *testing.T) {
 		// HEVC files that heif-dec decodes when libvips failed are admitted and limited at 5 bytes per pixel.
