@@ -942,12 +942,68 @@ func TestConfig_ClientUserPrivateCounts(t *testing.T) {
 		assert.Equal(t, before.Review, after.Review)
 		assert.Equal(t, before.Hidden, after.Hidden)
 		assert.Equal(t, before.All, after.All)
-		assert.Equal(t, before.Private+1, after.Private)
+		assert.Equal(t, before.Private+2, after.Private)
 	})
 	t.Run("Shown", func(t *testing.T) {
 		after := counts(false)
-		assert.Equal(t, beforeShown.Review+1, after.Review)
+		assert.Equal(t, beforeShown.Review+2, after.Review)
 		assert.Equal(t, beforeShown.Hidden+1, after.Hidden)
 		assert.Equal(t, beforeShown.All, after.All)
+	})
+}
+
+// TestConfig_ClientUserPageCounts checks that the hidden, review and private counts use the conditions of the
+// pages that list them.
+func TestConfig_ClientUserPageCounts(t *testing.T) {
+	c := TestConfig()
+
+	hidePrivate, review := c.Settings().Features.Private, c.Settings().Features.Review
+	c.Settings().Features.Review = true
+	t.Cleanup(func() { c.Settings().Features.Private, c.Settings().Features.Review = hidePrivate, review })
+
+	counts := func(private bool) ClientCounts {
+		c.Settings().Features.Private = private
+		return c.ClientUser(false).Count
+	}
+
+	// addPhoto adds a favorite picture, with a primary file that has an error if broken is true.
+	addPhoto := func(quality int, private, broken bool) {
+		photo := entity.Photo{PhotoUID: rnd.GenerateUID(entity.PhotoUID), PhotoQuality: quality, PhotoPrivate: private, PhotoFavorite: true, PhotoType: entity.MediaImage}
+		require.NoError(t, c.Db().Create(&photo).Error)
+		t.Cleanup(func() { c.Db().Unscoped().Delete(&photo) })
+
+		if !broken {
+			return
+		}
+
+		file := entity.File{FileUID: rnd.GenerateUID(entity.FileUID), PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileName: photo.PhotoUID + ".jpg",
+			FileRoot: entity.RootOriginals, FileHash: rnd.GenerateUID('h'), FilePrimary: true, FileError: "failed"}
+		require.NoError(t, c.Db().Create(&file).Error)
+		t.Cleanup(func() { c.Db().Unscoped().Delete(&file) })
+	}
+
+	before, beforeShown := counts(true), counts(false)
+
+	addPhoto(-1, false, true)  // Hidden, since its primary file has an error.
+	addPhoto(-1, false, false) // In review and hidden, with a valid primary file.
+	addPhoto(-1, true, false)  // Private, in review and hidden.
+	addPhoto(3, false, true)   // Not listed outside Hidden, since its primary file has an error.
+	addPhoto(1, true, true)    // Private and not listed outside Hidden.
+
+	t.Run("Hidden", func(t *testing.T) {
+		after := counts(true)
+		assert.Equal(t, before.Hidden+2, after.Hidden)
+		assert.Equal(t, before.Review+1, after.Review)
+		assert.Equal(t, before.All, after.All)
+		assert.Equal(t, before.Photos, after.Photos)
+		assert.Equal(t, before.Private+1, after.Private)
+		assert.Equal(t, before.Favorites, after.Favorites)
+	})
+	t.Run("Shown", func(t *testing.T) {
+		after := counts(false)
+		assert.Equal(t, beforeShown.Hidden+3, after.Hidden)
+		assert.Equal(t, beforeShown.Review+2, after.Review)
+		assert.Equal(t, beforeShown.All, after.All)
+		assert.Equal(t, beforeShown.Photos, after.Photos)
 	})
 }
