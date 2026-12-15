@@ -261,9 +261,7 @@ func (m *MediaFile) ChangeOrientation(val int) (err error) {
 
 	// Run exiftool command.
 	if err = proc.Run(cmd, cnf.ConvertTimeout()); err != nil {
-		if s := stderr.String(); s != "" {
-			err = fmt.Errorf("%w: %s", err, s)
-		}
+		err = withStderr(err, stderr.String())
 
 		LogConvertError(err, cmd, clean.Log(m.BaseName()))
 

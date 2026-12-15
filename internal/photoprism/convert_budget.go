@@ -59,9 +59,8 @@ func (b *ConvertBudget) Exhausted() bool {
 
 // Run executes the given command within the remaining budget and charges what it used.
 //
-// The stderr accessor is called only when the command fails, so that a tool's own diagnostic
-// replaces a bare exit status without discarding a deadline, which the caller must still be
-// able to recognize.
+// The stderr accessor is called only when the command fails, and its output is appended to the
+// error, so a deadline stays recognizable to the caller.
 func (b *ConvertBudget) Run(cmd *exec.Cmd, stderr func() string) error {
 	if b == nil {
 		return proc.Run(cmd, 0)
@@ -84,12 +83,18 @@ func (b *ConvertBudget) Run(cmd *exec.Cmd, stderr func() string) error {
 		return nil
 	}
 
-	// Wrapped rather than replaced: a stopped command has usually written to stderr too, and
-	// substituting that text would hide why it stopped.
 	if stderr != nil {
-		if s := strings.TrimSpace(stderr()); s != "" {
-			return fmt.Errorf("%w: %s", err, s)
-		}
+		return withStderr(err, stderr())
+	}
+
+	return err
+}
+
+// withStderr appends the kept error output of a failed command to err, if there is any.
+// It wraps rather than replaces err, since a stopped command has usually written to stderr too.
+func withStderr(err error, stderr string) error {
+	if s := strings.TrimSpace(stderr); err != nil && s != "" {
+		return fmt.Errorf("%w: %s", err, s)
 	}
 
 	return err

@@ -17,6 +17,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/ffmpeg/encode"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/proc"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -184,6 +185,21 @@ func TestConvert_ToAvc_Failed(t *testing.T) {
 
 		var exitErr *exec.ExitError
 		assert.ErrorAs(t, avcErr, &exitErr)
+		assert.Nil(t, avcFile)
+		assert.False(t, fs.FileExists(outputName))
+		assert.Empty(t, stagedAvcFiles(t, outputName))
+	})
+	t.Run("ErrorOutput", func(t *testing.T) {
+		stub := writeScript(t, "ffmpeg", "echo 'Unknown encoder libx264' >&2\nexit 1")
+		orig := conf.Options().FFmpegBin
+		conf.Options().FFmpegBin = stub
+		t.Cleanup(func() { conf.Options().FFmpegBin = orig })
+
+		avcFile, avcErr := NewConvert(conf).ToAvc(mf, encode.SoftwareAvc, false, false)
+
+		var exitErr *exec.ExitError
+		assert.ErrorAs(t, avcErr, &exitErr)
+		assert.ErrorContains(t, avcErr, "exit status 1: Unknown encoder libx264)")
 		assert.Nil(t, avcFile)
 		assert.False(t, fs.FileExists(outputName))
 		assert.Empty(t, stagedAvcFiles(t, outputName))
@@ -1812,5 +1828,103 @@ func TestRegularNotEmpty(t *testing.T) {
 	})
 	t.Run("Missing", func(t *testing.T) {
 		assert.False(t, regularNotEmpty(filepath.Join(dir, "missing.avc")))
+	})
+}
+
+func TestTranscodeErrorOutput(t *testing.T) {
+	t.Run("Diagnostics", func(t *testing.T) {
+		s := "Input #0, mov,mp4,m4a,3gp,3g2,mj2, from '/originals/2024/video.mp4':\n" +
+			"  Metadata:\n    title           : No space left on device\n    comment         : first\n" +
+			"                    : second\n    location        : +52.5163+013.3777/\n" +
+			"  Duration: 00:00:10.00, start: 0.000000, bitrate: 1205 kb/s\n" +
+			"  Stream #0:0[0x1](und): Video: hevc (Main), yuv420p, 1920x1080\n" +
+			"Stream mapping:\n  Stream #0:0 -> #0:0 (hevc (native) -> h264 (libx264))\nPress [q] to stop, [?] for help\n" +
+			"Output #0, mp4, to '/sidecar/2024/.video.avc.1.mp4':\n" +
+			"frame=   10 fps=0.0 q=28.0 size=0kB\rframe=   20 fps=19 q=28.0 size=256kB\r" +
+			"[hevc @ 0x1] error while decoding MB 1 2\nError while decoding stream #0:0: Invalid data found\n" +
+			"Conversion failed!\n"
+
+		assert.Equal(t, "[hevc @ 0x1] error while decoding MB 1 2\nError while decoding stream #0:0: Invalid data found\nConversion failed!",
+			transcodeErrorOutput(s, []string{"/originals/2024/video.mp4"}, nil))
+	})
+	t.Run("EncoderStatistics", func(t *testing.T) {
+		s := "[out#0/mp4 @ 0x5] Error writing trailer: No space left on device\n" +
+			"[libx264 @ 0x6] frame I:3     Avg QP:20.00  size: 12345\n[libx264 @ 0x6] mb P  I16..4: 1.0%  2.0%  3.0%\n" +
+			"[libx264 @ 0x6] ref B L1: 90.0% 10.0%\n[libx264 @ 0x6] kb/s:150.77\n" +
+			"[aac @ 0x7] Qavg: 1234.567\nConversion failed!\n"
+
+		assert.Equal(t, "[out#0/mp4 @ 0x5] Error writing trailer: No space left on device\nConversion failed!",
+			transcodeErrorOutput(s, nil, nil))
+	})
+	t.Run("FirstError", func(t *testing.T) {
+		s := "[libx264 @ 0x1] width not divisible by 2 (1919x1081)\n" +
+			"[vost#0:0/libx264 @ 0x2] Error while opening encoder - maybe incorrect parameters such as bit_rate, rate, width or height.\n" +
+			"[vf#0:0 @ 0x3] Could not open encoder before EOF\n[vf#0:0 @ 0x3] Task finished with error code: -22 (Invalid argument)\n" +
+			"[vf#0:0 @ 0x3] Terminating thread with return code -22 (Invalid argument)\n" +
+			"[out#0/mp4 @ 0x4] video:0KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown\n" +
+			"Conversion failed!\n"
+
+		assert.Equal(t, "[vost#0:0/libx264 @ 0x2] Error while opening encoder - maybe incorrect parameters such as bit_rate, rate, width or height.\n"+
+			"[vf#0:0 @ 0x3] Task finished with error code: -22 (Invalid argument)\n"+
+			"[vf#0:0 @ 0x3] Terminating thread with return code -22 (Invalid argument)\nConversion failed!", transcodeErrorOutput(s, nil, nil))
+	})
+	t.Run("Truncated", func(t *testing.T) {
+		s := proc.TailPrefix + "6709: +52.5163+013.3777+034.000/\n    model           : iPhone 15 Pro\n"
+		assert.Equal(t, "", transcodeErrorOutput(s, nil, nil))
+		assert.Equal(t, "Conversion failed!", transcodeErrorOutput(proc.TailPrefix+"title failed: x\nConversion failed!\n", nil, nil))
+		assert.Equal(t, "", transcodeErrorOutput(proc.TailPrefix+"6709: +52.5163+013.3777+034.000/", nil, nil))
+		assert.Equal(t, "Conversion failed!", transcodeErrorOutput(proc.TailPrefix+"=  12 fps=3 failed\rConversion failed!\n", nil, nil))
+	})
+	t.Run("LastLines", func(t *testing.T) {
+		assert.Equal(t, "b\nc\nd\ne", transcodeErrorOutput("a\nb\nc\nd\ne\n", nil, nil))
+		assert.Equal(t, "error a\nerror c\nerror d\nerror e", transcodeErrorOutput("error a\nerror b\nerror c\nerror d\nerror e\nf\n", nil, nil))
+	})
+	t.Run("FileNames", func(t *testing.T) {
+		s := "[in#0 @ 0x1] Error opening input: /originals/2024/video.mp4\nError opening output file /sidecar/2024/.video.avc.123.mp4.\n" +
+			"[in#1 @ 0x1] Error opening input file /originals/2024/VID_10_002.insv.\n"
+		assert.Equal(t, "[in#0 @ 0x1] Error opening input: video.mp4\nError opening output file .video.avc.123.mp4.\n"+
+			"[in#1 @ 0x1] Error opening input file 2024/VID_10_002.insv.",
+			transcodeErrorOutput(s, []string{"/originals/2024/video.mp4", "/sidecar/2024/.video.avc.123.mp4", ""}, []string{"/originals/", "/sidecar", ""}))
+	})
+	t.Run("Progress", func(t *testing.T) {
+		assert.Equal(t, "", transcodeErrorOutput("frame=   10 fps=0.0\rsize=  256kB time=00:00:01\r\n", nil, nil))
+	})
+	t.Run("Limit", func(t *testing.T) {
+		result := transcodeErrorOutput("Error "+strings.Repeat("x", 3000)+"\nConversion failed!", nil, nil)
+		assert.LessOrEqual(t, len(result), transcodeErrorBytes+len(proc.TailPrefix))
+		assert.True(t, strings.HasPrefix(result, proc.TailPrefix))
+		assert.True(t, strings.HasSuffix(result, "\nConversion failed!"))
+	})
+	t.Run("Empty", func(t *testing.T) {
+		assert.Equal(t, "", transcodeErrorOutput(" \n", nil, nil))
+	})
+}
+
+func TestTranscodeOutputSkipped(t *testing.T) {
+	t.Run("Skipped", func(t *testing.T) {
+		for _, line := range []string{"Input #0, mov, from 'a.mp4':", "Output #0, mp4, to 'b.mp4':", "Stream mapping:",
+			"Press [q] to stop, [?] for help", "frame=   10 fps=0.0", "size=  256kB time=00:00:01"} {
+			assert.True(t, transcodeOutputSkipped(line), line)
+		}
+	})
+	t.Run("Kept", func(t *testing.T) {
+		for _, line := range []string{"[libx264 @ 0x1] kb/s:150.77", "Conversion failed!", "Error opening output file b.mp4."} {
+			assert.False(t, transcodeOutputSkipped(line), line)
+		}
+	})
+}
+
+func TestTranscodeOutputError(t *testing.T) {
+	t.Run("Error", func(t *testing.T) {
+		for _, line := range []string{"Conversion failed!", "[out#0/mp4 @ 0x5] Error writing trailer: No space left on device",
+			"[vost#0:0 @ 0x1] Unknown encoder 'libx264'", "[AVHWDeviceContext @ 0x1] Failed to initialise VAAPI connection: -1 (unknown libva error).",
+			"[vf#0:0] Terminating thread with return code -28 (No space left on device)", "Invalid data found when processing input"} {
+			assert.True(t, transcodeOutputError(line), line)
+		}
+	})
+	t.Run("Other", func(t *testing.T) {
+		for _, line := range []string{"[libx264 @ 0x6] kb/s:150.77", "[aac @ 0x7] Qavg: 1234.567", "[out#0/mp4 @ 0x5] video:12kB audio:3kB muxing overhead: unknown"} {
+			assert.False(t, transcodeOutputError(line), line)
+		}
 	})
 }

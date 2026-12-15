@@ -23,6 +23,12 @@ import (
 	"github.com/photoprism/photoprism/pkg/proc"
 )
 
+// transcodeErrorLines and transcodeErrorBytes limit the transcoder output a failed transcode adds to its error.
+const (
+	transcodeErrorLines = 4
+	transcodeErrorBytes = 1024
+)
+
 // ToAvc converts a single video file to MPEG-4 AVC.
 func (w *Convert) ToAvc(f *MediaFile, encoder encode.Encoder, noMutex, force bool) (file *MediaFile, err error) {
 	return w.toAvc(f, encoder, noMutex, force, true)
@@ -241,7 +247,8 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 		log.Trace(clean.Cmd(c))
 
 		if runErr := proc.Run(c, budget); runErr != nil {
-			return runErr
+			return withStderr(runErr, transcodeErrorOutput(stderr.String(), []string{f.FileName(), stagedName},
+				[]string{w.conf.OriginalsPath(), w.conf.SidecarPath(), os.TempDir()}))
 		} else if !fs.FileExistsNotEmpty(stagedName) {
 			return fmt.Errorf("empty output")
 		}
@@ -613,4 +620,91 @@ func (w *Convert) AvcBitrate(f *MediaFile) string {
 	}
 
 	return fmt.Sprintf("%dM", bitrate)
+}
+
+// transcodeErrorOutput returns the first and last diagnostic lines of transcoder output that report an error, or
+// the last lines if none does, with the given file names reduced to their base names, paths in the given folders made relative, and at
+// most transcodeErrorBytes long. Indented lines, which list the input's streams and metadata, are skipped.
+func transcodeErrorOutput(s string, fileNames, folders []string) string {
+	// The first line of a truncated tail is partial and may be part of an indented line.
+	if strings.HasPrefix(s, proc.TailPrefix) {
+		if i := strings.IndexAny(s, "\n\r"); i >= 0 {
+			s = s[i+1:]
+		} else {
+			s = ""
+		}
+	}
+
+	for _, fileName := range fileNames {
+		if fileName != "" {
+			s = strings.ReplaceAll(s, fileName, filepath.Base(fileName))
+		}
+	}
+
+	for _, folder := range folders {
+		if folder = strings.TrimRight(folder, string(filepath.Separator)); folder != "" {
+			s = strings.ReplaceAll(s, folder+string(filepath.Separator), "")
+		}
+	}
+
+	var lines, errs []string
+
+	for _, line := range strings.FieldsFunc(s, func(r rune) bool { return r == '\n' || r == '\r' }) {
+		if line == "" || line[0] == ' ' || line[0] == '\t' {
+			continue
+		} else if line = strings.TrimSpace(line); line == "" || transcodeOutputSkipped(line) {
+			continue
+		}
+
+		lines = append(lines, line)
+
+		if transcodeOutputError(line) {
+			errs = append(errs, line)
+		}
+	}
+
+	// Encoders print statistics when they close, after the reason a transcode failed, and the first error
+	// line usually states its cause.
+	if len(errs) > transcodeErrorLines {
+		lines = append(errs[:1], errs[len(errs)-transcodeErrorLines+1:]...)
+	} else if len(errs) > 0 {
+		lines = errs
+	} else if len(lines) > transcodeErrorLines {
+		lines = lines[len(lines)-transcodeErrorLines:]
+	}
+
+	result := strings.Join(lines, "\n")
+
+	if len(result) <= transcodeErrorBytes {
+		return result
+	}
+
+	tail := proc.NewTail(transcodeErrorBytes)
+	_, _ = tail.Write([]byte(result))
+
+	return tail.String()
+}
+
+// transcodeOutputSkipped reports whether a transcoder output line is a header or progress line.
+func transcodeOutputSkipped(line string) bool {
+	for _, prefix := range []string{"Input #", "Output #", "Stream mapping:", "Press [q]", "frame=", "size="} {
+		if strings.HasPrefix(line, prefix) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// transcodeOutputError reports whether a transcoder output line reports an error.
+func transcodeOutputError(line string) bool {
+	line = strings.ToLower(line)
+
+	for _, word := range []string{"error", "fail", "no space", "invalid", "unknown encoder", "unknown decoder", "cannot", "could not", "unable", "not found", "not supported"} {
+		if strings.Contains(line, word) {
+			return true
+		}
+	}
+
+	return false
 }

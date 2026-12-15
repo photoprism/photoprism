@@ -140,3 +140,19 @@ func TestConvertBudget_Half(t *testing.T) {
 		assert.Nil(t, parent.Half())
 	})
 }
+
+func TestWithStderr(t *testing.T) {
+	exitErr := errors.New("exit status 1")
+
+	t.Run("Output", func(t *testing.T) {
+		err := withStderr(exitErr, "  Unknown encoder libx264\n")
+		assert.EqualError(t, err, "exit status 1: Unknown encoder libx264")
+		assert.ErrorIs(t, err, exitErr)
+	})
+	t.Run("NoOutput", func(t *testing.T) {
+		assert.Equal(t, exitErr, withStderr(exitErr, " \n"))
+	})
+	t.Run("NoError", func(t *testing.T) {
+		assert.NoError(t, withStderr(nil, "warning"))
+	})
+}

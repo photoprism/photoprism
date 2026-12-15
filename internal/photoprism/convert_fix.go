@@ -90,9 +90,7 @@ func (w *Convert) FixJpeg(f *MediaFile, force bool) (*MediaFile, error) {
 
 	// Run convert command.
 	if err = proc.Run(cmd, w.conf.ConvertTimeout()); err != nil {
-		if s := stderr.String(); s != "" {
-			err = fmt.Errorf("%w: %s", err, s)
-		}
+		err = withStderr(err, stderr.String())
 
 		LogConvertError(err, cmd, logName)
 		RemoveConvertOutput(cacheName, cmd)

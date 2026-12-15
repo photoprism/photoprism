@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/gabriel-vasile/mimetype"
@@ -433,10 +432,7 @@ func (w *Convert) writeEquirectangularProjection(fileName string) error {
 	cmd.Stderr = stderr
 
 	if err := proc.Run(cmd, w.conf.ConvertTimeout()); err != nil {
-		if s := strings.TrimSpace(stderr.String()); s != "" {
-			return fmt.Errorf("%w: %s", err, s)
-		}
-		return err
+		return withStderr(err, stderr.String())
 	}
 
 	return nil
@@ -482,10 +478,7 @@ func (w *Convert) dewarpFileInPlace(fileName string, inputProjection projection.
 	cmd.Stderr = stderr
 
 	if err := proc.Run(cmd, w.conf.ConvertTimeout()); err != nil {
-		if s := strings.TrimSpace(stderr.String()); s != "" {
-			return fmt.Errorf("%w: %s", err, s)
-		}
-		return err
+		return withStderr(err, stderr.String())
 	}
 
 	if !fs.FileExistsNotEmpty(tmpName) {
