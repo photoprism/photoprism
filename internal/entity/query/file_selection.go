@@ -160,7 +160,7 @@ func selectedFiles(frm form.Selection, o FileSelection, sess *entity.Session) (r
 			SELECT a.path FROM folders a WHERE a.folder_uid IN (?) UNION
 			SELECT b.path FROM folders a JOIN folders b ON %s WHERE a.folder_uid IN (?))
 		OR photos.photo_uid IN (SELECT photo_uid FROM photos_albums WHERE hidden = FALSE AND album_uid IN (?))
-		OR files.file_uid IN (SELECT file_uid FROM %s m WHERE m.subj_uid IN (?))
+		OR files.file_uid IN (SELECT file_uid FROM %s m WHERE m.marker_invalid = FALSE AND m.subj_uid IN (?))
 		OR photos.id IN (SELECT pl.photo_id FROM photos_labels pl JOIN labels l ON pl.label_id = l.id AND pl.uncertainty < 100 AND l.deleted_at IS NULL WHERE l.label_uid IN (?))
 		OR photos.id IN (SELECT pl.photo_id FROM photos_labels pl JOIN categories c ON c.label_id = pl.label_id AND pl.uncertainty < 100 JOIN labels lc ON lc.id = c.category_id AND lc.deleted_at IS NULL WHERE lc.label_uid IN (?)))`,
 		subfolders, entity.Marker{}.TableName())
