@@ -476,10 +476,29 @@ func TestAlbumsByType(t *testing.T) {
 		assert.Len(t, actual, 22)
 
 		m := entity.AlbumFixtures.Pointer("christmas2030")
+		var links []entity.Link
+		var shares []entity.UserShare
+		var passwords []entity.Password
+		require.NoError(t, UnscopedDb().Where("share_uid = ?", m.AlbumUID).Find(&links).Error)
+		require.NoError(t, UnscopedDb().Where("share_uid = ?", m.AlbumUID).Find(&shares).Error)
+		require.NoError(t, UnscopedDb().Where("uid IN (?)", UnscopedDb().Model(&entity.Link{}).Select("link_uid").Where("share_uid = ?", m.AlbumUID)).Find(&passwords).Error)
+		require.NotEmpty(t, links)
+
+		// Delete also removes the album's share links, their passwords and user shares, which the cleanup restores.
 		require.NoError(t, m.Delete())
-		defer func() {
-			require.NoError(t, m.Restore())
-		}()
+		t.Cleanup(func() {
+			assert.NoError(t, m.Restore())
+			for i := range links {
+				assert.NoError(t, UnscopedDb().Create(&links[i]).Error)
+				assert.NotNil(t, entity.FindLink(links[i].LinkUID))
+			}
+			for i := range shares {
+				assert.NoError(t, UnscopedDb().Create(&shares[i]).Error)
+			}
+			for i := range passwords {
+				assert.NoError(t, UnscopedDb().Create(&passwords[i]).Error)
+			}
+		})
 		actual, err = AlbumsByType(entity.AlbumManual, false)
 		require.NoError(t, err)
 		assert.Len(t, actual, 21)

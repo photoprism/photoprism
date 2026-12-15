@@ -84,6 +84,7 @@ func TestSelectedFilesForSession(t *testing.T) {
 		// Sharing a different smart album must not expose the folder picture for download.
 		//nolint:gosec // G101: deterministic fixture share-link token for tests only.
 		const stateShareToken = "9jxf3jfn2k" // link to the "california-usa" state album (excludes 1990/04)
+		require.NotEmpty(t, entity.FindLinks(stateShareToken, "as6sg6bipogaab11"))
 		frm := form.Selection{Photos: []string{"ps6sg6be2lvl0yh0"}}
 		files, err := SelectedFilesForSession(frm, o, visitorSessionWithShares(stateShareToken))
 		assert.NoError(t, err)
