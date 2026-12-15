@@ -419,6 +419,17 @@ func TestSharedSmartAlbumContains(t *testing.T) {
 		assert.NoError(t, err)
 		assert.True(t, ok)
 	})
+	t.Run("NotPhotoUID", func(t *testing.T) {
+		// Values that are not photo UIDs never match a member of a shared album.
+		for _, uid := range []string{"0", "null", "*", "|", "550e8400-e29b-41d4-a716-446655440000", "fs6sg6bw45bnlqdw"} {
+			ok, err := sharedSmartAlbumContains(uid, scopeVisitorWithShares(scopeFolderShareToken))
+			assert.NoError(t, err, uid)
+			assert.False(t, ok, uid)
+		}
+
+		// Photo UIDs among other values are still found.
+		assert.Equal(t, []string{scopeFolderPhotoUID}, sharedSmartAlbumMembers([]string{"0", scopeFolderPhotoUID}, scopeVisitorWithShares(scopeFolderShareToken)))
+	})
 	t.Run("WrongSmartAlbum", func(t *testing.T) {
 		ok, err := sharedSmartAlbumContains(scopeFolderPhotoUID, scopeVisitorWithShares(scopeStateShareToken))
 		assert.NoError(t, err)

@@ -1,6 +1,7 @@
 package search
 
 import (
+	"slices"
 	"strings"
 
 	"gorm.io/gorm"
@@ -11,6 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/log/status"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 // sharedAlbumPhotosCond matches pictures with a visible entry in one of the given albums; callers pass
@@ -310,6 +312,9 @@ func PhotoDownloadable(photoUID string, sess *entity.Session) (bool, error) {
 // the album view does. Regular albums (empty filter) are skipped, and it stops once every requested UID
 // is matched so the single-UID caller short-circuits.
 func sharedSmartAlbumMembers(photoUIDs []string, sess *entity.Session) []string {
+	// Only photo UIDs can be members.
+	photoUIDs = slices.DeleteFunc(slices.Clone(photoUIDs), func(uid string) bool { return !rnd.IsUID(uid, entity.PhotoUID) })
+
 	if len(photoUIDs) == 0 || sess == nil {
 		return nil
 	}

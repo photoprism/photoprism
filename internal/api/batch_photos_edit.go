@@ -67,8 +67,11 @@ func BatchPhotosEdit(router *gin.RouterGroup) {
 
 		log.Debugf("batch: %s selected for editing", english.Plural(count, "photo", "photos"))
 
-		// Abort if no photos were found.
-		if err != nil {
+		// Abort if the selection holds an entry that is not a photo UID, or the pictures could not be loaded.
+		if errors.Is(err, search.ErrInvalidId) {
+			AbortBadRequest(c, err)
+			return
+		} else if err != nil {
 			log.Errorf("batch: %s (load selection)", clean.Error(err))
 			AbortUnexpectedError(c)
 			return
