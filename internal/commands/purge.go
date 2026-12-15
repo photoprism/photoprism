@@ -25,7 +25,7 @@ var PurgeCommand = &cli.Command{
 var purgeFlags = []cli.Flag{
 	&cli.BoolFlag{
 		Name:  "hard",
-		Usage: "permanently removes data from the index and the sidecar folder files of removed pictures",
+		Usage: "permanently removes missing pictures and the files a cleanup would remove for them",
 	},
 	DryRunFlag("performs a dry run that doesn't actually remove anything"),
 }

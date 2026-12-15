@@ -3,8 +3,6 @@ package photoprism
 import (
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"runtime/debug"
 	"time"
 
@@ -348,52 +346,20 @@ func (w *Purge) Cancel() {
 	mutex.IndexWorker.Cancel()
 }
 
-// purgePhoto removes a photo whose originals are missing, and with hard also its files in the sidecar folder.
+// purgePhoto removes a photo whose originals are missing, and with hard permanently together with the files
+// a cleanup removes for it, see DeletePhoto.
 func (w *Purge) purgePhoto(photo *entity.Photo, hard bool) (files entity.Files, err error) {
-	if files, err = photo.Delete(hard); err != nil || !hard {
+	if !photo.HasID() {
+		return files, errors.New("invalid photo")
+	} else if !hard {
+		return photo.Delete(false)
+	}
+
+	files = photo.AllFiles()
+
+	if _, err = DeletePhoto(photo, true, false); err != nil {
 		return files, err
 	}
 
-	w.purgeSidecarFiles(files)
-
 	return files, nil
-}
-
-// purgeSidecarFiles removes the files in the sidecar folder whose rows a permanent removal deleted, e.g. the
-// JPEG preview of a RAW file, as nothing refers to them afterwards; they are kept if an original still exists.
-func (w *Purge) purgeSidecarFiles(files entity.Files) (numFiles int) {
-	sidecarPath := w.conf.SidecarPath()
-
-	// Like the sidecar search, it runs only in a sidecar folder that holds no library folder.
-	if !sidecarSearchable(sidecarPath, w.conf.OriginalsPath(), w.conf.ImportPath()) {
-		log.Debugf("purge: kept sidecar files, as the sidecar folder is relative or contains the originals or import folder")
-		return 0
-	}
-
-	for _, file := range files {
-		if file.FileRoot == entity.RootOriginals && fs.FileExists(ConfigFileName(w.conf, file.FileRoot, file.FileName)) {
-			return 0
-		}
-	}
-
-	for _, file := range files {
-		if file.FileRoot != entity.RootSidecar || file.FileName == "" {
-			continue
-		}
-
-		fileName := ConfigFileName(w.conf, file.FileRoot, file.FileName)
-
-		if _, inside := fs.RelInside(fileName, sidecarPath); !inside || fileName == filepath.Clean(sidecarPath) {
-			continue
-		} else if info, err := os.Lstat(fileName); err != nil || !info.Mode().IsRegular() {
-			continue
-		} else if err = os.Remove(fileName); err != nil {
-			log.Warnf("purge: failed to delete %s", clean.Log(file.FileName))
-		} else {
-			numFiles++
-			log.Infof("purge: deleted %s", clean.Log(file.FileName))
-		}
-	}
-
-	return numFiles
 }

@@ -1868,7 +1868,8 @@ func sidecarSearchable(sidecarPath string, libraryPaths ...string) bool {
 	return true
 }
 
-// RemoveSidecarFiles permanently removes related sidecar files.
+// RemoveSidecarFiles permanently removes the sidecar files whose name without extensions equals the file's own:
+// regular files and symbolic links, which are removed without following them, but no folders.
 func (m *MediaFile) RemoveSidecarFiles() (numFiles int, err error) {
 	fileName := m.FileName()
 
@@ -1894,8 +1895,13 @@ func (m *MediaFile) RemoveSidecarFiles() (numFiles int, err error) {
 		return numFiles, err
 	}
 
+	// Only names without extensions that equal the file's own match, not e.g. IMG_1.edited.jpg for IMG_1.jpg.
+	base := fs.BasePrefix(fileName, false)
+
 	for _, sidecarName := range matches {
-		if err = os.Remove(sidecarName); err != nil {
+		if !removableFile(sidecarName) || fs.BasePrefix(sidecarName, false) != base {
+			continue
+		} else if err = os.Remove(sidecarName); err != nil {
 			log.Errorf("files: failed to delete sidecar %s", clean.Log(fs.RelName(sidecarName, sidecarPath)))
 		} else {
 			numFiles++

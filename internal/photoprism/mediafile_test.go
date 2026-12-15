@@ -22,6 +22,7 @@ import (
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/media"
 	"github.com/photoprism/photoprism/pkg/media/projection"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 var testSamplesPath = fs.Abs("../../assets/samples")
@@ -3388,6 +3389,36 @@ func TestMediaFile_RemoveSidecarFiles(t *testing.T) {
 		}
 
 		_ = os.Remove(sidecarName)
+	})
+	t.Run("SameName", func(t *testing.T) {
+		// Only files whose name without extensions equals the original's own are removed.
+		c := Config()
+		removed := []string{"IMG_1234.CR2.jpg", "IMG_1234.jpg.json", "IMG_1234.yml", "IMG_1234.xmp"}
+		kept := []string{"IMG_1234.edited.jpg", "IMG_1234.edited.yml", "IMG_1234 (1).jpg"}
+		for _, original := range []string{"IMG_1234.CR2", "IMG_1234.jpg"} {
+			t.Run(original, func(t *testing.T) {
+				folder := "remove-sidecar-" + rnd.Base36(8)
+				dir := filepath.Join(c.SidecarPath(), folder)
+				require.NoError(t, fs.MkdirAll(dir))
+				t.Cleanup(func() { _ = os.RemoveAll(dir) })
+				for _, name := range append(append([]string{}, removed...), kept...) {
+					require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(name), fs.ModeFile))
+				}
+				fileName := filepath.Join(c.OriginalsPath(), folder, original)
+				// The original is missing, as for a purged picture, so the media file keeps the indexed name.
+				mf, _ := NewMediaFileSkipResolve(fileName, fileName)
+				require.NotNil(t, mf)
+				n, err := mf.RemoveSidecarFiles()
+				require.NoError(t, err)
+				assert.Equal(t, len(removed), n)
+				for _, name := range removed {
+					assert.NoFileExists(t, filepath.Join(dir, name))
+				}
+				for _, name := range kept {
+					assert.FileExists(t, filepath.Join(dir, name))
+				}
+			})
+		}
 	})
 }
 
