@@ -33,6 +33,11 @@ func TestCleanUpCommand(t *testing.T) {
 		out := logs.Take()
 		assert.Contains(t, out, "dry run, nothing will actually be removed")
 		assert.Contains(t, out, l.missing.String()+" would be removed from index")
+		// Sidecar files are found only by a real run, so the dry run counts index entries and cache files.
+		assert.Contains(t, out, "cleanup: would remove 1 index entry and related sidecar files")
+		assert.Contains(t, out, "cleanup: would delete 2 files from cache")
+		assert.Contains(t, out, "would remove 1 index entry and delete 2 files from cache in ")
+		assert.NotRegexp(t, `(?i)\b(removed|deleted) (\d|\S+ from )`, out)
 		before.assertUntouched(t)
 	})
 	t.Run("CleanUp", func(t *testing.T) {

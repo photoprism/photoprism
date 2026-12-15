@@ -50,8 +50,13 @@ func cleanUpAction(ctx *cli.Context) error {
 	}
 
 	// Start cleanup worker.
-	if thumbnails, _, sidecars, err := w.Start(opt); err != nil {
+	if thumbnails, orphans, sidecars, err := w.Start(opt); err != nil {
 		return err
+	} else if opt.Dry {
+		// Sidecar files are found only by a real run.
+		if thumbnails+orphans > 0 {
+			log.Infof("would remove %s and delete %s from cache in %s", english.Plural(orphans, "index entry", "index entries"), english.Plural(thumbnails, "file", "files"), time.Since(cleanupStart))
+		}
 	} else if total := thumbnails + sidecars; total > 0 {
 		log.Infof("removed %s in %s", english.Plural(total, "file", "files"), time.Since(cleanupStart))
 	}
