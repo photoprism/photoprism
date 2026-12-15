@@ -118,17 +118,7 @@ func AuditWarn(ev []string, args ...any) {
 // AuditWarnSometimes records an audit entry at warning level when s runs, and at debug level otherwise, so the
 // entries that share s are written above debug no more often than s allows. The entry is written after s.Do returns.
 func AuditWarnSometimes(s *rate.Sometimes, ev []string, args ...any) {
-	warn := false
-
-	if s != nil {
-		s.Do(func() { warn = true })
-	}
-
-	if warn {
-		AuditWarn(ev, args...)
-	} else {
-		AuditDebug(ev, args...)
-	}
+	Audit(SometimesLevel(s, logrus.WarnLevel), ev, args...)
 }
 
 // AuditErr records an audit entry at error level.

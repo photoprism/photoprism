@@ -73,17 +73,12 @@ func SystemWarn(ev []string, args ...any) {
 // SystemWarnSometimes records a system message at warning level when s runs, and at debug level otherwise,
 // so a repeated condition is reported once per interval without being dropped.
 func SystemWarnSometimes(s *rate.Sometimes, ev []string, args ...any) {
-	warn := false
+	System(SometimesLevel(s, logrus.WarnLevel), ev, args...)
+}
 
-	if s != nil {
-		s.Do(func() { warn = true })
-	}
-
-	if warn {
-		SystemWarn(ev, args...)
-	} else {
-		SystemDebug(ev, args...)
-	}
+// SystemErrorSometimes records a system message at error level when s runs, and at debug level otherwise.
+func SystemErrorSometimes(s *rate.Sometimes, ev []string, args ...any) {
+	System(SometimesLevel(s, logrus.ErrorLevel), ev, args...)
 }
 
 // SystemError records a system error message.

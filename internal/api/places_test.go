@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sirupsen/logrus"
 	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/config"
@@ -35,6 +36,17 @@ func failPlacesRequests(t *testing.T) {
 	t.Cleanup(func() {
 		places.ReverseServiceUrls, places.SearchServiceUrls, places.Retries, places.RetryDelay = reverse, search, retries, delay
 	})
+}
+
+// resetPlacesSearchErrors starts a new log interval for failed place searches for the duration of the test.
+func resetPlacesSearchErrors(t *testing.T) {
+	t.Helper()
+
+	client, handler := places.SearchErrorThrottle, placesLookupError
+	places.SearchErrorThrottle = &rate.Sometimes{Interval: time.Hour}
+	placesLookupError = &rate.Sometimes{Interval: time.Hour}
+
+	t.Cleanup(func() { places.SearchErrorThrottle, placesLookupError = client, handler })
 }
 
 // browserLog runs fn and returns the messages it published on the log channel that browsers receive.
@@ -224,6 +236,7 @@ func TestGetPlacesSearch(t *testing.T) {
 		// A failed request is answered with a generic error.
 		app, router, _ := NewApiTest()
 		failPlacesRequests(t)
+		resetPlacesSearchErrors(t)
 		appLog, sysLog := captureLog(t), captureSystemLog(t)
 
 		GetPlacesSearch(router)
@@ -252,6 +265,60 @@ func TestGetPlacesSearch(t *testing.T) {
 		for _, msg := range browser {
 			assert.NotContains(t, msg, "Neuschwanstein")
 		}
+	})
+	t.Run("RepeatedServiceError", func(t *testing.T) {
+		// Repeated failures are logged as an error once per interval and at debug level otherwise.
+		app, router, _ := NewApiTest()
+		failPlacesRequests(t)
+		resetPlacesSearchErrors(t)
+		sysLog := captureSystemLog(t)
+
+		GetPlacesSearch(router)
+
+		for _, q := range []string{rnd.UUID(), rnd.UUID(), rnd.UUID()} {
+			r := PerformRequest(app, http.MethodGet, "/api/v1/places/search?q="+q)
+			assert.Equal(t, http.StatusInternalServerError, r.Code)
+		}
+
+		var levels []logrus.Level
+
+		for _, entry := range sysLog.AllEntries() {
+			levels = append(levels, entry.Level)
+		}
+
+		assert.Equal(t, []logrus.Level{logrus.ErrorLevel, logrus.DebugLevel, logrus.DebugLevel}, levels)
+	})
+	t.Run("NoResults", func(t *testing.T) {
+		// A query without matches is answered with an empty list and logs no error.
+		app, router, _ := NewApiTest()
+		var requests atomic.Int32
+
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			requests.Add(1)
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte("[]"))
+		}))
+		t.Cleanup(server.Close)
+
+		search, retries := places.SearchServiceUrls, places.Retries
+		places.SearchServiceUrls, places.Retries = []string{server.URL + "/v1/search"}, 1
+		t.Cleanup(func() { places.SearchServiceUrls, places.Retries = search, retries })
+
+		resetPlacesSearchErrors(t)
+		sysLog := captureSystemLog(t)
+
+		GetPlacesSearch(router)
+
+		q := rnd.UUID()
+
+		for i := 0; i < 2; i++ {
+			r := PerformRequest(app, http.MethodGet, "/api/v1/places/search?q="+q+"&locale=en")
+			assert.Equal(t, http.StatusOK, r.Code, i)
+			assert.JSONEq(t, "[]", r.Body.String(), i)
+		}
+
+		assert.Equal(t, int32(1), requests.Load())
+		assert.Empty(t, sysLog.AllEntries())
 	})
 	t.Run("RateLimited", func(t *testing.T) {
 		app, router, _ := NewApiTest()

@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/event"
@@ -13,6 +14,9 @@ import (
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
+
+// placesLookupError limits the error lines about failed place searches to one per interval.
+var placesLookupError = &rate.Sometimes{Interval: event.RateLimitWarnInterval}
 
 // GetPlacesSearch returns locations that match the specified search query.
 //
@@ -69,7 +73,7 @@ func GetPlacesSearch(router *gin.RouterGroup) {
 		results, err := places.Search(query, locale, count)
 
 		if err != nil {
-			event.SystemError([]string{"places", "find locations for query %s", "%s"}, clean.Log(query), clean.Error(err))
+			event.SystemErrorSometimes(placesLookupError, []string{"places", "find locations for query %s", "%s"}, clean.Log(query), clean.Error(err))
 			AbortUnexpectedError(c)
 			return
 		}
