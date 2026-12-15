@@ -13,6 +13,9 @@ let events;
 let markerEvents;
 let namespace;
 
+// lngLat returns MapLibre-like coordinates whose wrap() returns wrapped, or the coordinates themselves.
+const lngLat = (lat, lng, wrapped = { lat, lng }) => ({ lat, lng, wrap: () => wrapped });
+
 // mountMap mounts a map with isolated renderer and configuration dependencies.
 const mountMap = (props = {}) => mount(PMap, {
   props: { latlng: [47.5, 16.5], ...props },
@@ -31,7 +34,7 @@ beforeEach(() => {
   };
   marker = {
     setLngLat: vi.fn().mockReturnThis(), addTo: vi.fn().mockReturnThis(), remove: vi.fn(),
-    getLngLat: () => ({ lat: 48, lng: 17 }), getElement: () => document.createElement("button"),
+    getLngLat: () => lngLat(48, 17), getElement: () => document.createElement("button"),
     on: vi.fn((event, handler) => {
       markerEvents[event] = handler;
     }),
@@ -115,13 +118,31 @@ describe("PMap", () => {
     expect(events.styleimagemissing).toBeUndefined();
     events.load();
     expect(marker.setLngLat).toHaveBeenCalledWith([16.5, 47.5]);
-    events.click({ lngLat: { lat: 48, lng: 17 } });
+    events.click({ lngLat: lngLat(48, 17) });
     markerEvents.dragend();
     expect(wrapper.emitted("update:latlng")).toEqual([[[48, 17]], [[48, 17]]]);
     expect(wrapper.emitted("marker-moved")[0]).toEqual([{ lat: 48, lng: 17 }]);
     wrapper.unmount();
     wrapper = null;
     expect(renderer.remove).toHaveBeenCalledOnce();
+  });
+
+  it("wraps the coordinates of clicks and drags on a repeated world copy", async () => {
+    wrapper = mountMap({ interactive: true, clickable: true, draggable: true });
+    await flushPromises();
+    events.load();
+    marker.getLngLat = () => lngLat(48, -190, { lat: 48, lng: 170 });
+
+    events.click({ lngLat: lngLat(49, 190, { lat: 49, lng: -170 }) });
+    expect(marker.setLngLat).toHaveBeenLastCalledWith([-170, 49]);
+    markerEvents.dragstart();
+    markerEvents.dragend();
+    expect(marker.setLngLat).toHaveBeenLastCalledWith([170, 48]);
+    expect(marker.remove).not.toHaveBeenCalled();
+
+    expect(wrapper.emitted("map-clicked")).toEqual([[{ lat: 49, lng: -170 }]]);
+    expect(wrapper.emitted("marker-moved")).toEqual([[{ lat: 48, lng: 170 }]]);
+    expect(wrapper.emitted("update:latlng")).toEqual([[[49, -170]], [[48, 170]]]);
   });
 
   it.each([0, 1000])("keeps the viewport steady after dragging with animation duration %i", async (animateDuration) => {
@@ -134,7 +155,7 @@ describe("PMap", () => {
     expect(renderer.stop).toHaveBeenCalledOnce();
     markerEvents.dragend();
     await wrapper.setProps({ latlng: [48, 17] });
-    events.click({ lngLat: { lat: 49, lng: 18 } });
+    events.click({ lngLat: lngLat(49, 18) });
 
     expect(wrapper.emitted("marker-moved")).toEqual([[{ lat: 48, lng: 17 }]]);
     expect(wrapper.emitted("update:latlng")).toEqual([[[48, 17]]]);
@@ -155,7 +176,7 @@ describe("PMap", () => {
 
     // A drag need not produce a trailing click before the next gesture.
     events[pointerStart]();
-    events.click({ lngLat: { lat: 49, lng: 18 } });
+    events.click({ lngLat: lngLat(49, 18) });
     await wrapper.setProps({ latlng: [49, 18] });
 
     expect(wrapper.emitted("map-clicked")).toEqual([[{ lat: 49, lng: 18 }]]);
@@ -172,7 +193,7 @@ describe("PMap", () => {
     events.load();
     expect(namespace.Marker).not.toHaveBeenCalled();
 
-    events.click({ lngLat: { lat: 48, lng: 17 } });
+    events.click({ lngLat: lngLat(48, 17) });
     await wrapper.setProps({ latlng: [48, 17] });
 
     expect(namespace.Marker).toHaveBeenCalledOnce();

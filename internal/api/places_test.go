@@ -5,6 +5,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -223,7 +224,7 @@ func TestGetPlacesReverse(t *testing.T) {
 		assert.Equal(t, int32(1), requests.Load())
 	})
 	t.Run("ZeroCoordinates", func(t *testing.T) {
-		// A coordinate that parses to zero is answered as missing before the rate limit, without a log line.
+		// A missing or invalid coordinate is refused before the rate limit, without a log line.
 		app, router, _ := NewApiTest()
 		requests := servePlaces(t, http.StatusOK, `{"id":"s2:47a85a63f"}`)
 
@@ -245,6 +246,12 @@ func TestGetPlacesReverse(t *testing.T) {
 			"lat=52.5108869&lng=-":           "missing longitude",
 			"lat=52.5108869&lon=0":           "missing longitude",
 			"lat=52.5108869&lng=abc&lon=0.0": "missing longitude",
+			"lat=52.5108869&lng=360":         "missing longitude",
+			"lat=52.5108869&lng=-360":        "missing longitude",
+			"lat=52.5108869&lng=720":         "missing longitude",
+			"lat=91&lng=13.398947":           "invalid latitude",
+			"lat=-91&lng=13.398947":          "invalid latitude",
+			"lat=9e9&lng=13.398947":          "invalid latitude",
 		} {
 			r := PerformRequest(app, http.MethodGet, "/api/v1/places/reverse?"+query)
 			assert.Equal(t, http.StatusBadRequest, r.Code, query)
@@ -253,7 +260,7 @@ func TestGetPlacesReverse(t *testing.T) {
 
 		assert.Empty(t, sysLog.AllEntries())
 
-		// The refused requests did not use up the minimum burst of the rate limit.
+		// The refused requests, at least three per check, did not use up the minimum burst of the rate limit.
 		r := PerformRequest(app, http.MethodGet, fmt.Sprintf("/api/v1/places/reverse?lat=%f&lng=%f", 10+rand.Float64()*40, -10-rand.Float64()*40))
 		assert.Equal(t, http.StatusOK, r.Code)
 		assert.Equal(t, int32(1), requests.Load())
@@ -320,7 +327,7 @@ func TestGetPlacesReverse(t *testing.T) {
 		assert.Equal(t, logrus.ErrorLevel, sysLog.LastEntry().Level)
 	})
 	t.Run("ServiceRefusal", func(t *testing.T) {
-		// A coordinate the service refuses answers a generic error, logged like a failure.
+		// A request the service refuses answers a generic error, logged like a failure.
 		app, router, _ := NewApiTest()
 		servePlaces(t, http.StatusBadRequest, `{"error":"invalid s2 cell id"}`)
 
@@ -330,7 +337,7 @@ func TestGetPlacesReverse(t *testing.T) {
 		GetPlacesReverse(router)
 
 		for i := 0; i < 2; i++ {
-			r := PerformRequest(app, http.MethodGet, fmt.Sprintf("/api/v1/places/reverse?lat=10&lng=%d", 400+i))
+			r := PerformRequest(app, http.MethodGet, fmt.Sprintf("/api/v1/places/reverse?lat=%f&lng=%f", 10+rand.Float64()*40, 10+rand.Float64()*40))
 			assert.Equal(t, http.StatusInternalServerError, r.Code)
 			assert.Equal(t, i18n.Msg(i18n.ErrUnexpected), gjson.Get(r.Body.String(), "error").String())
 		}
@@ -338,6 +345,112 @@ func TestGetPlacesReverse(t *testing.T) {
 		require.Len(t, sysLog.AllEntries(), 2)
 		assert.Equal(t, logrus.ErrorLevel, sysLog.AllEntries()[0].Level)
 		assert.Equal(t, logrus.DebugLevel, sysLog.AllEntries()[1].Level)
+	})
+	t.Run("CoordinateRange", func(t *testing.T) {
+		// Longitudes are wrapped into -180..180 before the lookup, and latitudes beyond -90..90 are refused.
+		app, router, _ := NewApiTest()
+		var sent [][2]string
+		var mu sync.Mutex
+
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			mu.Lock()
+			sent = append(sent, [2]string{r.URL.Query().Get("lat"), r.URL.Query().Get("lng")})
+			mu.Unlock()
+			_, _ = w.Write([]byte(`{"id":"s2:47a85a63f"}`))
+		}))
+		t.Cleanup(server.Close)
+
+		reverse, retries := places.ReverseServiceUrls, places.Retries
+		places.ReverseServiceUrls, places.Retries = []string{server.URL + "/v1/reverse"}, 1
+		t.Cleanup(func() { places.ReverseServiceUrls, places.Retries = reverse, retries })
+
+		prevLimit := limiter.Places
+		limiter.Places = limiter.NewLimit(rate.Every(time.Millisecond), 100)
+		t.Cleanup(func() { limiter.Places = prevLimit })
+
+		GetPlacesReverse(router)
+
+		// A random locale gives each run its own cache entries, since the location cache outlives the test.
+		letter := func() byte { return byte('a' + rand.IntN(26)) }
+		locale := string([]byte{letter(), letter(), '-', letter() - 32, letter() - 32})
+
+		for _, c := range []struct {
+			lat, lng string
+			code     int
+			sentLat  string
+			sentLng  string
+			err      string
+		}{
+			{lat: "%f", lng: "13.4", code: http.StatusOK, sentLng: "13.400000"},
+			{lat: "%f", lng: "190", code: http.StatusOK, sentLng: "-170.000000"},
+			{lat: "%f", lng: "-190", code: http.StatusOK, sentLng: "170.000000"},
+			{lat: "%f", lng: "540", code: http.StatusOK, sentLng: "-180.000000"},
+			{lat: "%f", lng: "180", code: http.StatusOK, sentLng: "-180.000000"},
+			{lat: "%f", lng: "-180", code: http.StatusOK, sentLng: "-180.000000"},
+			// Each pole is one cell, so one request per pole reaches the service.
+			{lat: "90", lng: "190", code: http.StatusOK, sentLat: "90.000000", sentLng: "-170.000000"},
+			{lat: "-90", lng: "-190", code: http.StatusOK, sentLat: "-90.000000", sentLng: "170.000000"},
+			{lat: "-89.5", lng: "-370", code: http.StatusOK, sentLat: "-89.500000", sentLng: "-10.000000"},
+			{lat: "%f", lng: "360", code: http.StatusBadRequest, err: "missing longitude"},
+			{lat: "90.0001", lng: "13.4", code: http.StatusBadRequest, err: "invalid latitude"},
+			{lat: "-91", lng: "13.4", code: http.StatusBadRequest, err: "invalid latitude"},
+			{lat: "9e9", lng: "13.4", code: http.StatusBadRequest, err: "invalid latitude"},
+			{lat: "1.2.3", lng: "13.4", code: http.StatusBadRequest, err: "invalid latitude"},
+		} {
+			// Random coordinates where the case leaves them open.
+			lat, lng := c.lat, c.lng
+
+			if lat == "%f" {
+				lat = fmt.Sprintf("%f", -40+rand.Float64()*80)
+			}
+
+			if lng == "%f" {
+				lng = fmt.Sprintf("%f", -170+rand.Float64()*340)
+			}
+
+			mu.Lock()
+			sent = nil
+			mu.Unlock()
+
+			r := PerformRequest(app, http.MethodGet, "/api/v1/places/reverse?lat="+lat+"&lng="+lng+"&locale="+locale)
+			assert.Equal(t, c.code, r.Code, lat, lng)
+
+			mu.Lock()
+			requests := sent
+			mu.Unlock()
+
+			if c.code == http.StatusOK {
+				require.Len(t, requests, 1, lat, lng)
+
+				if c.sentLat != "" {
+					assert.Equal(t, c.sentLat, requests[0][0], lat)
+				}
+
+				if c.sentLng != "" {
+					assert.Equal(t, c.sentLng, requests[0][1], lng)
+				}
+			} else {
+				assert.Empty(t, requests, lat, lng)
+				assert.Equal(t, c.err, gjson.Get(r.Body.String(), "error").String(), lat, lng)
+			}
+		}
+
+		// A wrapped longitude is looked up in the cache like the longitude it wraps to.
+		lat := fmt.Sprintf("%f", -40+rand.Float64()*80)
+
+		mu.Lock()
+		sent = nil
+		mu.Unlock()
+
+		for _, lng := range []string{"200.5", "-159.5"} {
+			r := PerformRequest(app, http.MethodGet, "/api/v1/places/reverse?lat="+lat+"&lng="+lng+"&locale="+locale)
+			assert.Equal(t, http.StatusOK, r.Code, lng)
+		}
+
+		mu.Lock()
+		require.Len(t, sent, 1)
+		assert.Equal(t, "-159.500000", sent[0][1])
+		mu.Unlock()
 	})
 }
 

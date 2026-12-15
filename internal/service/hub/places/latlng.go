@@ -38,6 +38,11 @@ func LatLng(lat, lng float64, locale string) (result Location, err error) {
 
 	// Create cache key based on query parameters.
 	id := s2.Token(lat, lng)
+
+	if id == "" {
+		return result, ErrInvalidCoordinates
+	}
+
 	cacheKey := fmt.Sprintf("id:%s:%s", id, locale)
 
 	// Are location results cached?

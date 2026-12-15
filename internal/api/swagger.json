@@ -12298,7 +12298,7 @@
                         }
                     },
                     "400": {
-                        "description": "Missing latitude or longitude",
+                        "description": "Missing or invalid latitude or longitude",
                         "schema": {
                             "$ref": "#/definitions/gin.H"
                         }

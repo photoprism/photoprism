@@ -8,10 +8,12 @@ import (
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/meta"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/internal/service/hub/places"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/geo"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
@@ -30,7 +32,7 @@ var placesReverseError = &rate.Sometimes{Interval: event.RateLimitWarnInterval}
 //	@Param		lng		query		string	true	"Longitude"
 //	@Param		locale	query		string	false	"Locale"
 //	@Success	200		{object}	places.Location
-//	@Failure	400		{object}	gin.H	"Missing latitude or longitude"
+//	@Failure	400		{object}	gin.H	"Missing or invalid latitude or longitude"
 //	@Failure	401		{object}	i18n.Response
 //	@Failure	429		{object}	i18n.Response
 //	@Failure	500		{object}	i18n.Response
@@ -62,13 +64,17 @@ func GetPlacesReverse(router *gin.RouterGroup) {
 		if latF == 0 {
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "missing latitude"})
 			return
+		} else if latF < geo.LatitudeMin || latF > geo.LatitudeMax {
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "invalid latitude"})
+			return
 		}
 
 		if lng = txt.Numeric(c.Query("lng")); lng == "" {
 			lng = txt.Numeric(c.Query("lon"))
 		}
 
-		lngF := txt.Float64(lng)
+		// Wrap the longitude into -180..180, as for a map click on a repeated world copy.
+		_, lngF := meta.NormalizeGPS(latF, txt.Float64(lng))
 
 		if lngF == 0 {
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "missing longitude"})

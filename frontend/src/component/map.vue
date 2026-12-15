@@ -181,8 +181,8 @@ export default {
               return;
             }
 
-            const lat = e.lngLat.lat;
-            const lng = e.lngLat.lng;
+            // A click on a repeated world copy reports a longitude beyond 180 degrees.
+            const { lat, lng } = e.lngLat.wrap();
             this.map.stop();
             this.updatePosition([lat, lng], false);
             this.$emit("map-clicked", { lat, lng });
@@ -261,7 +261,7 @@ export default {
             this.map.stop();
           });
           this.marker.on("dragend", () => {
-            const lngLat = this.marker.getLngLat();
+            const lngLat = this.marker.getLngLat().wrap();
             this.updatePosition([lngLat.lat, lngLat.lng], false);
             this.$emit("marker-moved", { lat: lngLat.lat, lng: lngLat.lng });
             this.$emit("update:latlng", [lngLat.lat, lngLat.lng]);
@@ -275,7 +275,7 @@ export default {
           if (el) {
             el.addEventListener("click", (ev) => {
               ev.stopPropagation();
-              const lngLat = this.marker.getLngLat();
+              const lngLat = this.marker.getLngLat().wrap();
               this.$emit("marker-clicked", { lat: lngLat.lat, lng: lngLat.lng });
             });
           }

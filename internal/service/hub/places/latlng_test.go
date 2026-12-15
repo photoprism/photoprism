@@ -5,6 +5,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -47,6 +48,26 @@ func TestLatLng(t *testing.T) {
 		l, err := LatLng(1, 0, LocalLocale)
 		assert.Error(t, err, "places: skipping lat 0.000000, lng 0.000000")
 		t.Log(l)
+	})
+	t.Run("InvalidCoordinates", func(t *testing.T) {
+		var requests atomic.Int32
+
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			requests.Add(1)
+			_, _ = w.Write([]byte(`{"id":"s2:47a85a63f"}`))
+		}))
+		t.Cleanup(server.Close)
+
+		prevUrls, prevRetries := ReverseServiceUrls, Retries
+		t.Cleanup(func() { ReverseServiceUrls, Retries = prevUrls, prevRetries })
+		ReverseServiceUrls, Retries = []string{server.URL + "/v1/reverse"}, 1
+
+		for _, c := range [][2]float64{{91, 10}, {-91, 10}, {10, 400}, {10, -400}} {
+			_, err := LatLng(c[0], c[1], "en")
+			assert.ErrorIs(t, err, ErrInvalidCoordinates, c)
+		}
+
+		assert.Equal(t, int32(0), requests.Load())
 	})
 	t.Run("MissingLat", func(t *testing.T) {
 		l, err := LatLng(0, 1, LocalLocale)
