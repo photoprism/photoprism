@@ -13,6 +13,7 @@ import (
 	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/media/video"
@@ -109,6 +110,9 @@ func TestLogVideoRefused(t *testing.T) {
 	var levels []logrus.Level
 
 	for _, e := range hook.AllEntries() {
+		assert.NotContains(t, e.Message, "xxx")
+		assert.NotContains(t, e.Message, "yyy")
+
 		if strings.HasPrefix(e.Message, "video: invalid format") || strings.HasPrefix(e.Message, "video: requested file not found") ||
 			strings.HasPrefix(e.Message, "video: no playable file found") {
 			levels = append(levels, e.Level)
@@ -116,4 +120,5 @@ func TestLogVideoRefused(t *testing.T) {
 	}
 
 	assert.Equal(t, []logrus.Level{logrus.WarnLevel, logrus.DebugLevel, logrus.DebugLevel, logrus.DebugLevel}, levels)
+	assert.Equal(t, event.RateLimitWarnInterval, orig.Interval)
 }

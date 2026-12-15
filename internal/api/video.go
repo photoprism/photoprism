@@ -65,7 +65,7 @@ func GetVideo(router *gin.RouterGroup) {
 		format, ok := video.Types[formatName]
 
 		if !ok {
-			logVideoRefused("video: invalid format %s", clean.Log(formatName))
+			logVideoRefused("video: invalid format")
 			c.Data(http.StatusBadRequest, "image/svg+xml", videoIconSvg)
 			return
 		}
@@ -161,12 +161,5 @@ var videoRefusedWarning = &rate.Sometimes{Interval: event.RateLimitWarnInterval}
 // logVideoRefused logs a refused video request as a warning at most once per interval and at debug level
 // otherwise, since any holder of a preview token can send one per request.
 func logVideoRefused(format string, args ...any) {
-	warn := false
-	videoRefusedWarning.Do(func() { warn = true })
-
-	if warn {
-		log.Warnf(format, args...)
-	} else {
-		log.Debugf(format, args...)
-	}
+	event.WarnSometimes(log, videoRefusedWarning, format, args...)
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
@@ -718,4 +719,63 @@ func TestCoverWithoutOriginal(t *testing.T) {
 		_, err := coverWithoutOriginal(conf, missing, f)
 		assert.ErrorIs(t, err, thumb.ErrNotCached)
 	})
+}
+
+// TestInvalidSizeLog checks that requests for unknown thumbnail and cover sizes are logged as a warning at most once
+// per interval and at debug level otherwise, without the requested size.
+func TestInvalidSizeLog(t *testing.T) {
+	orig := invalidSizeWarning
+	require.Equal(t, event.RateLimitWarnInterval, orig.Interval)
+	invalidSizeWarning = &rate.Sometimes{Interval: time.Hour}
+	t.Cleanup(func() { invalidSizeWarning = orig })
+
+	app, router, conf := NewApiTest()
+	GetThumb(router)
+	AlbumCover(router)
+	LabelCover(router)
+	FolderCover(router)
+
+	hook := captureLog(t)
+	token := conf.PreviewToken()
+
+	for _, route := range []string{
+		"/api/v1/t/2cad9168fa6acc5c5c2965ddf6ec465ca42fd818/" + token + "/xxxsize",
+		"/api/v1/t/2cad9168fa6acc5c5c2965ddf6ec465ca42fd818-016014058037/" + token + "/xxxsize",
+		"/api/v1/albums/as6sg6bxpogaaba7/t/" + token + "/xxxsize",
+		"/api/v1/labels/ls6sg6b1wowuy3c2/t/" + token + "/xxxsize",
+		"/api/v1/folders/t/dqo63pn35k2d495z/" + token + "/xxxsize",
+	} {
+		PerformRequest(app, http.MethodGet, route)
+	}
+
+	var levels []logrus.Level
+	var prefixes []string
+
+	for _, e := range hook.AllEntries() {
+		assert.NotContains(t, e.Message, "xxxsize")
+
+		if prefix, ok := strings.CutSuffix(e.Message, ": invalid size"); ok {
+			levels = append(levels, e.Level)
+			prefixes = append(prefixes, prefix)
+		}
+	}
+
+	assert.Equal(t, []logrus.Level{logrus.WarnLevel, logrus.DebugLevel, logrus.DebugLevel, logrus.DebugLevel, logrus.DebugLevel}, levels)
+	assert.Equal(t, []string{"thumb", "thumb", albumCover, labelCover, folderCover}, prefixes)
+
+	// The responses are unchanged: a placeholder with status 200, or 400 when downloaded.
+	r := PerformRequest(app, http.MethodGet, "/api/v1/t/2cad9168fa6acc5c5c2965ddf6ec465ca42fd818/"+token+"/xxxsize")
+	assert.Equal(t, http.StatusOK, r.Code)
+	assert.Equal(t, photoIconSvg, r.Body.Bytes())
+	r = PerformRequest(app, http.MethodGet, "/api/v1/t/2cad9168fa6acc5c5c2965ddf6ec465ca42fd818/"+token+"/xxxsize?download=1")
+	assert.Equal(t, http.StatusBadRequest, r.Code)
+
+	// A valid size is not logged as invalid; the hash matches no file, so no file is marked missing.
+	hook.Reset()
+	r = PerformRequest(app, http.MethodGet, "/api/v1/t/ffff9168fa6acc5c5c2965ddf6ec465ca42fd818/"+token+"/tile_500?download=1")
+	assert.Equal(t, http.StatusNotFound, r.Code)
+
+	for _, e := range hook.AllEntries() {
+		assert.NotContains(t, e.Message, "invalid size")
+	}
 }

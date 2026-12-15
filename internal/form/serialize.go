@@ -280,12 +280,5 @@ var parseFailedWarning = &rate.Sometimes{Interval: event.RateLimitWarnInterval}
 // logParseFailed logs that a search query could not be parsed, as a warning at most once per interval and at
 // debug level otherwise, since every request can send one.
 func logParseFailed() {
-	warn := false
-	parseFailedWarning.Do(func() { warn = true })
-
-	if warn {
-		log.Warnf("form: failed parsing search query")
-	} else {
-		log.Debugf("form: failed parsing search query")
-	}
+	event.WarnSometimes(log, parseFailedWarning, "form: failed parsing search query")
 }
