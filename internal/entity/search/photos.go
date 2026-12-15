@@ -347,26 +347,17 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		s = s.Where("files.file_sidecar = FALSE")
 	}
 
-	// Find specific UIDs only.
+	// Find specific UIDs only; IDs the search cannot use match nothing.
 	if txt.NotEmpty(frm.UID) {
 		ids := SplitOr(strings.ToLower(frm.UID))
 
-		idType, prefix := rnd.ContainsType(ids)
+		cond, ok := uidCondition(ids)
 
-		if idType == rnd.TypeUnknown {
-			return PhotoResults{}, 0, ErrInvalidId
-		} else if idType.SHA() {
-			s = s.Where("files.file_hash IN (?)", ids)
-		} else if idType == rnd.TypeUID {
-			switch prefix {
-			case entity.PhotoUID:
-				s = s.Where("photos.photo_uid IN (?)", ids)
-			case entity.FileUID:
-				s = s.Where("files.file_uid IN (?)", ids)
-			default:
-				return PhotoResults{}, 0, ErrInvalidId
-			}
+		if !ok {
+			return PhotoResults{}, 0, nil
 		}
+
+		s = s.Where(cond, ids)
 
 		// Find UIDs only to improve performance.
 		if sess == nil && frm.FindUidOnly() {

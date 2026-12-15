@@ -739,3 +739,31 @@ func TestInCond(t *testing.T) {
 		}
 	})
 }
+
+func TestUidCondition(t *testing.T) {
+	t.Run("Usable", func(t *testing.T) {
+		for ids, expected := range map[string]string{
+			"2cad9168fa6acc5c5c2965ddf6ec465ca42fd818": "files.file_hash IN (?)",
+			"ps6sg6be2lvl0yh7|ps6sg6be2lvl0yh8":        "photos.photo_uid IN (?)",
+			"fs6sg6bw45bnlqdw":                         "files.file_uid IN (?)",
+		} {
+			cond, ok := uidCondition(SplitOr(ids))
+			assert.True(t, ok, ids)
+			assert.Equal(t, expected, cond, ids)
+		}
+	})
+	t.Run("Unusable", func(t *testing.T) {
+		for _, c := range uidFilterCases() {
+			if c.usable {
+				continue
+			}
+
+			cond, ok := uidCondition(SplitOr(c.uid))
+			assert.False(t, ok, c.name)
+			assert.Empty(t, cond, c.name)
+		}
+
+		_, ok := uidCondition(nil)
+		assert.False(t, ok)
+	})
+}

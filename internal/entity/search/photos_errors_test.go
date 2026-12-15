@@ -79,17 +79,6 @@ func TestPhotosRequestErrors(t *testing.T) {
 		_, err = UserPhotosGeo(form.SearchPhotosGeo{Scope: broken.AlbumUID, Count: 10}, sess)
 		assert.Equal(t, ErrBadFilter, err)
 	})
-	t.Run("InvalidId", func(t *testing.T) {
-		for _, uid := range []string{"abc", "abc|ps6sg6be2lvl0y43", "as6sg6bxpogaaba8", "ps6sg6be2lvl0y43|fs6sg6bw45bnlqdw"} {
-			photosErr, geoErr := search("", uid)
-			assert.ErrorIs(t, photosErr, ErrInvalidId, uid)
-			assert.ErrorIs(t, geoErr, ErrInvalidId, uid)
-		}
-
-		photosErr, geoErr := search("uid:abc", "")
-		assert.ErrorIs(t, photosErr, ErrInvalidId)
-		assert.ErrorIs(t, geoErr, ErrInvalidId)
-	})
 	t.Run("ValidIds", func(t *testing.T) {
 		for _, uid := range []string{"ps6sg6be2lvl0y43", "fs6sg6bw45bnlqdw", "2cad9168fa6acc5c5c2965ddf6ec465ca42fd818"} {
 			photos, _, err := UserPhotos(form.SearchPhotos{UID: uid, Count: 10}, sess)

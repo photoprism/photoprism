@@ -255,25 +255,17 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		s = s.Order(clause.OrderBy{Expression: gorm.Expr("(photos.photo_uid = ?) DESC, ABS(? - photos.photo_lat)+ABS(? - photos.photo_lng)", frm.Near, nearLat, nearLng)})
 	}
 
-	// Find specific UIDs only.
+	// Find specific UIDs only; IDs the search cannot use match nothing.
 	if txt.NotEmpty(frm.UID) {
 		ids := SplitOr(strings.ToLower(frm.UID))
-		idType, prefix := rnd.ContainsType(ids)
 
-		if idType == rnd.TypeUnknown {
-			return GeoResults{}, ErrInvalidId
-		} else if idType.SHA() {
-			s = s.Where("files.file_hash IN (?)", ids)
-		} else if idType == rnd.TypeUID {
-			switch prefix {
-			case entity.PhotoUID:
-				s = s.Where("photos.photo_uid IN (?)", ids)
-			case entity.FileUID:
-				s = s.Where("files.file_uid IN (?)", ids)
-			default:
-				return GeoResults{}, ErrInvalidId
-			}
+		cond, ok := uidCondition(ids)
+
+		if !ok {
+			return GeoResults{}, nil
 		}
+
+		s = s.Where(cond, ids)
 
 		// Find UIDs only to improve performance.
 		if sess == nil && frm.FindUidOnly() {

@@ -147,16 +147,18 @@ func TestApiErrors(t *testing.T) {
 			assert.Equal(t, "Unknown filter: unknown", gjson.Get(r.Body.String(), "error").String(), route)
 		}
 	})
-	t.Run("SearchInvalidId", func(t *testing.T) {
+	t.Run("SearchUnusableId", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		SearchPhotos(router)
 		SearchPhotosView(router)
 		SearchGeo(router)
 
 		for _, route := range []string{"/api/v1/photos?count=10", "/api/v1/photos/view?count=10", "/api/v1/geo?count=10", "/api/v1/geo/view?count=10"} {
-			r := PerformRequest(app, http.MethodGet, route+"&q=uid%3Aabc")
-			assert.Equal(t, http.StatusBadRequest, r.Code, route)
-			assert.Equal(t, "Invalid ID specified", gjson.Get(r.Body.String(), "error").String(), route)
+			for _, uid := range []string{"q=uid%3Aabc", "uid=550e8400-e29b-41d4-a716-446655440000"} {
+				r := PerformRequest(app, http.MethodGet, route+"&"+uid)
+				assert.Equal(t, http.StatusOK, r.Code, route)
+				assert.Equal(t, "0", r.Header().Get("X-Count"), route)
+			}
 		}
 	})
 	t.Run("SearchQueryFailed", func(t *testing.T) {
