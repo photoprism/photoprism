@@ -22,7 +22,8 @@ func shellAvailable(path string) bool {
 // Limit changes cmd to run the same program through a shell that applies the limits, and returns it. The command
 // keeps all its other settings, such as its output, environment, context and process attributes. It is returned
 // unchanged if it is nil, was started or could not be resolved, so that its error is kept, or if the shell is not
-// available and no address space limit is requested; a command that needs one then fails to start.
+// available and no address space limit is requested; a command that requests one is still changed and then fails
+// to start.
 func Limit(cmd *exec.Cmd, limits Limits) *exec.Cmd {
 	if cmd == nil || cmd.Process != nil || cmd.Path == "" || cmd.Err != nil || limits.AddressSpace <= 0 && !limitShellAvailable() {
 		return cmd
