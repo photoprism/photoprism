@@ -204,3 +204,181 @@ func TestUser_SaveForm_RestorePassword(t *testing.T) {
 		assert.True(t, localSignIn(m, restoreTestPassword))
 	})
 }
+
+// newDeletedOidcUser creates a deleted oidc account with the auth id and no password, and removes it after the test.
+func newDeletedOidcUser(t *testing.T, name, authId string) *User {
+	t.Helper()
+
+	m := NewUser()
+	m.UserName = name + "-" + rnd.Base36(6)
+	m.UserRole = acl.RoleUser.String()
+	m.AuthProvider = authn.ProviderOIDC.String()
+	m.AuthID = authId
+	m.AuthIssuer = "https://issuer.example.com"
+	m.CanLogin = true
+
+	require.NoError(t, m.Create())
+	t.Cleanup(func() { deleteTestUser(t, m) })
+	require.NoError(t, Db().Delete(m).Error)
+
+	m = FindUser(User{UserUID: m.UserUID})
+	require.NotNil(t, m)
+	require.True(t, m.IsDeleted())
+
+	return m
+}
+
+func TestUser_RestoreChangesCredentials(t *testing.T) {
+	t.Run("AnyPassword", func(t *testing.T) {
+		m := newDeletedPasswordUser(t, "restore-changes-same", authn.ProviderLocal)
+		assert.True(t, m.RestoreChangesCredentials(form.User{AuthProvider: "local", Password: restoreTestPassword}), "the stored password")
+		assert.True(t, m.RestoreChangesCredentials(form.User{AuthProvider: "local", Password: "restore-new-password"}))
+	})
+	t.Run("Provider", func(t *testing.T) {
+		m := newDeletedOidcUser(t, "restore-changes-provider", "sub-provider")
+		assert.True(t, m.RestoreChangesCredentials(form.User{AuthProvider: "ldap"}))
+		assert.True(t, m.RestoreChangesCredentials(form.User{}), "an empty provider restores as default")
+		assert.False(t, m.RestoreChangesCredentials(form.User{AuthProvider: "openid"}), "an alias of the stored provider")
+	})
+	t.Run("StoredEmptyProvider", func(t *testing.T) {
+		m := newDeletedOidcUser(t, "restore-changes-empty", "sub-empty")
+		require.NoError(t, UnscopedDb().Model(m).Updates(Values{"auth_provider": "", "auth_id": "", "auth_issuer": ""}).Error)
+		m.AuthProvider, m.AuthID, m.AuthIssuer = "", "", ""
+		assert.False(t, m.RestoreChangesCredentials(form.User{}))
+		assert.False(t, m.RestoreChangesCredentials(form.User{AuthProvider: "default"}))
+	})
+	t.Run("Method", func(t *testing.T) {
+		m := newDeletedOidcUser(t, "restore-changes-method", "sub-method")
+		require.Equal(t, authn.MethodUndefined, m.Method())
+		assert.False(t, m.RestoreChangesCredentials(form.User{AuthProvider: "oidc", AuthMethod: "default"}), "the default method applies when none is set")
+		assert.True(t, m.RestoreChangesCredentials(form.User{AuthProvider: "oidc", AuthMethod: "oauth2"}))
+	})
+	t.Run("TwoFactorMethod", func(t *testing.T) {
+		m := newDeletedPasswordUser(t, "restore-changes-2fa", authn.ProviderLocal)
+		require.NoError(t, m.DeletePassword())
+		m.AuthMethod = authn.Method2FA.String()
+		assert.True(t, m.RestoreChangesCredentials(form.User{AuthProvider: "local", AuthMethod: "default"}))
+		assert.False(t, m.RestoreChangesCredentials(form.User{AuthProvider: "local", AuthMethod: "totp"}), "an alias of the stored method")
+		assert.False(t, m.RestoreChangesCredentials(form.User{AuthProvider: "local"}), "an empty method keeps the stored one")
+	})
+	t.Run("AuthID", func(t *testing.T) {
+		m := newDeletedOidcUser(t, "restore-changes-authid", "sub-stored")
+		assert.False(t, m.RestoreChangesCredentials(form.User{AuthProvider: "oidc"}), "an empty auth id keeps the stored one")
+		assert.False(t, m.RestoreChangesCredentials(form.User{AuthProvider: "oidc", AuthID: "sub-stored", AuthIssuer: "https://issuer.example.com"}))
+		assert.True(t, m.RestoreChangesCredentials(form.User{AuthProvider: "oidc", AuthID: "sub-other", AuthIssuer: "https://issuer.example.com"}))
+		assert.True(t, m.RestoreChangesCredentials(form.User{AuthProvider: "oidc", AuthID: "sub-stored"}), "an auth id with another issuer")
+	})
+	t.Run("OidcDropsPassword", func(t *testing.T) {
+		m := newDeletedPasswordUser(t, "restore-changes-oidc", authn.ProviderOIDC)
+		m.AuthID = ""
+		assert.True(t, m.RestoreChangesCredentials(form.User{AuthProvider: "oidc"}))
+		require.NoError(t, m.DeletePassword())
+		assert.False(t, m.RestoreChangesCredentials(form.User{AuthProvider: "oidc"}))
+	})
+	t.Run("LdapKeepsPassword", func(t *testing.T) {
+		m := newDeletedPasswordUser(t, "restore-changes-ldap", authn.ProviderLDAP)
+		assert.False(t, m.RestoreChangesCredentials(form.User{AuthProvider: "ldap"}))
+	})
+	t.Run("LeavesAccountUnchanged", func(t *testing.T) {
+		m := newDeletedOidcUser(t, "restore-changes-unchanged", "sub-unchanged")
+		assert.True(t, m.RestoreChangesCredentials(form.User{AuthProvider: "local", AuthMethod: "oauth2", AuthID: "sub-new"}))
+		assert.Equal(t, authn.ProviderOIDC.String(), m.AuthProvider)
+		assert.Equal(t, "", m.AuthMethod)
+		assert.Equal(t, "sub-unchanged", m.AuthID)
+	})
+	t.Run("Nil", func(t *testing.T) {
+		var m *User
+		assert.False(t, m.RestoreChangesCredentials(form.User{Password: restoreTestPassword}))
+	})
+}
+
+// TestUser_RestoreChangesCredentials_Agreement checks that a restore the check passes leaves the credentials as they
+// were, running the steps of the AddUser restore on the account.
+func TestUser_RestoreChangesCredentials_Agreement(t *testing.T) {
+	type credentials struct {
+		provider authn.ProviderType
+		method   authn.MethodType
+		authId   string
+		issuer   string
+		password string
+	}
+
+	// stored returns the credentials of the account as saved.
+	stored := func(uid string) credentials {
+		u := User{}
+		require.NoError(t, UnscopedDb().Where("user_uid = ?", uid).First(&u).Error)
+		c := credentials{provider: u.Provider(), method: effectiveMethod(u.Method()), authId: u.AuthID, issuer: u.AuthIssuer}
+
+		if pw := FindPassword(uid); pw != nil {
+			c.password = pw.Hash
+		}
+
+		return c
+	}
+
+	accounts := map[string]func() *User{
+		"OidcWithoutPassword": func() *User { return newDeletedOidcUser(t, "restore-agree-oidc", "sub-agree") },
+		"LdapWithPassword":    func() *User { return newDeletedPasswordUser(t, "restore-agree-ldap", authn.ProviderLDAP) },
+		"LocalTwoFactor": func() *User {
+			m := newDeletedPasswordUser(t, "restore-agree-2fa", authn.ProviderLocal)
+			require.NoError(t, m.DeletePassword())
+			require.NoError(t, UnscopedDb().Model(m).UpdateColumn("auth_method", authn.Method2FA.String()).Error)
+			m.AuthMethod = authn.Method2FA.String()
+			return m
+		},
+	}
+
+	forms := []form.User{
+		{AuthProvider: "oidc"},
+		{AuthProvider: "openid", AuthMethod: "default"},
+		{AuthProvider: "oidc", AuthID: "sub-agree"},
+		{AuthProvider: "oidc", AuthID: "sub-agree", AuthIssuer: "https://issuer.example.com"},
+		{AuthProvider: "oidc", AuthID: "sub-other", AuthIssuer: "https://issuer.example.com"},
+		{AuthProvider: "oidc", AuthMethod: "2fa"},
+		{AuthProvider: "ldap"},
+		{AuthProvider: "ldap", AuthMethod: "default"},
+		{AuthProvider: "local"},
+		{AuthProvider: "local", AuthMethod: "totp"},
+		{},
+	}
+
+	compared := map[string]int{}
+
+	for name, account := range accounts {
+		for i, frm := range forms {
+			m := account()
+			frm.UserName, frm.UserRole = m.UserName, m.UserRole
+
+			if m.RestoreChangesCredentials(frm) {
+				continue
+			}
+
+			compared[name]++
+			before := stored(m.UserUID)
+
+			m.DeletedAt = DeletedAt{}
+			require.NoError(t, m.SetFormValues(frm).Save())
+
+			if frm.Password != "" {
+				require.NoError(t, m.SetPassword(frm.Password))
+			} else {
+				require.NoError(t, m.ClearRestoredPassword())
+			}
+
+			assert.Equal(t, before, stored(m.UserUID), "%s, form %d", name, i)
+			assert.NoError(t, UnscopedDb().Delete(&Password{}, "uid = ?", m.UserUID).Error)
+		}
+	}
+
+	// Each kind of account has restores that keep its credentials, so none of them is skipped entirely.
+	for name := range accounts {
+		assert.GreaterOrEqual(t, compared[name], 1, name)
+	}
+}
+
+func TestEffectiveMethod(t *testing.T) {
+	assert.Equal(t, authn.MethodDefault, effectiveMethod(authn.MethodUndefined))
+	assert.Equal(t, authn.MethodDefault, effectiveMethod(authn.MethodDefault))
+	assert.Equal(t, authn.Method2FA, effectiveMethod(authn.Method2FA))
+	assert.Equal(t, authn.MethodType("custom"), effectiveMethod(authn.MethodType("custom")))
+}

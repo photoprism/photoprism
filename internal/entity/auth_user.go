@@ -1517,6 +1517,41 @@ func (m *User) ClearRestoredPassword() error {
 	return nil
 }
 
+// RestoreChangesCredentials reports whether restoring the deleted account with the form values would set a password
+// or change its auth provider, auth method, auth id or issuer, or the password an account restored as oidc drops.
+// Any password counts, so the result does not depend on the stored one.
+func (m *User) RestoreChangesCredentials(frm form.User) bool {
+	if m == nil {
+		return false
+	} else if frm.Password != "" {
+		return true
+	}
+
+	restored := *m
+	restored.setProviderAndMethod(frm)
+	restored.setAuthID(frm.AuthID, frm.AuthIssuer)
+
+	switch {
+	case restored.Provider() != m.Provider(), effectiveMethod(restored.Method()) != effectiveMethod(m.Method()):
+		return true
+	case restored.AuthID != m.AuthID, restored.AuthIssuer != m.AuthIssuer:
+		return true
+	}
+
+	pw := FindPassword(m.UserUID)
+
+	return pw != nil && !pw.Empty() && restored.Provider().Is(authn.ProviderOIDC)
+}
+
+// effectiveMethod returns the auth method that applies, which is the default method when none is set.
+func effectiveMethod(method authn.MethodType) authn.MethodType {
+	if method == authn.MethodUndefined {
+		return authn.MethodDefault
+	}
+
+	return method
+}
+
 // RevokeGrants ends the apps connected to the account, with their access tokens and pending authorization codes,
 // and returns the number of revoked grants.
 func (m *User) RevokeGrants() int {
