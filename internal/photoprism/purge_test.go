@@ -73,3 +73,98 @@ func TestPurge_Start(t *testing.T) {
 		assert.True(t, photo.DeletedAt.Valid, uid)
 	}
 }
+
+func TestPurge_purgePhoto(t *testing.T) {
+	cfg := config.NewMinimalTestConfig(t.TempDir())
+	w := NewPurge(cfg, NewFiles())
+
+	// purge creates a photo with a missing RAW file and its JPEG preview in the sidecar folder.
+	purge := func(t *testing.T, hard bool) string {
+		dir := "purge-" + rnd.Base36(8)
+		preview := filepath.Join(cfg.SidecarPath(), dir, "raw.cr2.jpg")
+		require.NoError(t, os.MkdirAll(filepath.Dir(preview), fs.ModeDir))
+		require.NoError(t, os.WriteFile(preview, []byte("preview"), fs.ModeFile))
+
+		photo := entity.Photo{PhotoUID: rnd.GenerateUID(entity.PhotoUID), PhotoTitle: "Purge Photo Test", PhotoQuality: 3}
+		require.NoError(t, photo.Create())
+		raw := entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileUID: rnd.GenerateUID(entity.FileUID), FileName: dir + "/raw.cr2", FileRoot: entity.RootOriginals, FileHash: rnd.GenerateUID('h'), FileType: "raw", FileMissing: true}
+		require.NoError(t, raw.Create())
+		jpeg := entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileUID: rnd.GenerateUID(entity.FileUID), FileName: dir + "/raw.cr2.jpg", FileRoot: entity.RootSidecar, FileHash: rnd.GenerateUID('h'), FileType: "jpg", FilePrimary: true}
+		require.NoError(t, jpeg.Create())
+		t.Cleanup(func() { _, _ = photo.DeletePermanently() })
+
+		files, err := w.purgePhoto(&photo, hard)
+		require.NoError(t, err)
+		assert.Len(t, files, 2)
+		return preview
+	}
+
+	t.Run("Hard", func(t *testing.T) {
+		assert.NoFileExists(t, purge(t, true))
+	})
+	t.Run("Soft", func(t *testing.T) {
+		assert.FileExists(t, purge(t, false))
+	})
+	t.Run("InvalidPhoto", func(t *testing.T) {
+		files, err := w.purgePhoto(&entity.Photo{}, true)
+		assert.Error(t, err)
+		assert.Empty(t, files)
+	})
+}
+
+func TestPurge_purgeSidecarFiles(t *testing.T) {
+	cfg := config.NewMinimalTestConfig(t.TempDir())
+	w := NewPurge(cfg, NewFiles())
+	dir := "purge-" + rnd.Base36(8)
+	sidecarDir := filepath.Join(cfg.SidecarPath(), dir)
+	require.NoError(t, os.MkdirAll(sidecarDir, fs.ModeDir))
+
+	write := func(name string) string {
+		fileName := filepath.Join(sidecarDir, name)
+		require.NoError(t, os.WriteFile(fileName, []byte(name), fs.ModeFile))
+		return fileName
+	}
+	sidecar := func(name string) entity.File {
+		return entity.File{FileName: dir + "/" + name, FileRoot: entity.RootSidecar}
+	}
+
+	t.Run("Success", func(t *testing.T) {
+		preview, other := write("a.cr2.jpg"), write("a.heic.jpg")
+		files := entity.Files{{FileName: dir + "/a.cr2", FileRoot: entity.RootOriginals}, sidecar("a.cr2.jpg")}
+		assert.Equal(t, 1, w.purgeSidecarFiles(files))
+		assert.NoFileExists(t, preview)
+		assert.FileExists(t, other)
+	})
+	t.Run("OriginalExists", func(t *testing.T) {
+		preview := write("b.cr2.jpg")
+		originalDir := filepath.Join(cfg.OriginalsPath(), dir)
+		require.NoError(t, os.MkdirAll(originalDir, fs.ModeDir))
+		require.NoError(t, os.WriteFile(filepath.Join(originalDir, "b.cr2"), []byte("raw"), fs.ModeFile))
+		files := entity.Files{{FileName: dir + "/b.cr2", FileRoot: entity.RootOriginals}, sidecar("b.cr2.jpg")}
+		assert.Zero(t, w.purgeSidecarFiles(files))
+		assert.FileExists(t, preview)
+	})
+	t.Run("OutsideSidecarFolder", func(t *testing.T) {
+		outside := filepath.Join(filepath.Dir(cfg.SidecarPath()), dir+".jpg")
+		require.NoError(t, os.WriteFile(outside, []byte("outside"), fs.ModeFile))
+		files := entity.Files{{FileName: "../" + dir + ".jpg", FileRoot: entity.RootSidecar}, {FileName: "", FileRoot: entity.RootSidecar}}
+		assert.Zero(t, w.purgeSidecarFiles(files))
+		assert.FileExists(t, outside)
+	})
+	t.Run("Symlink", func(t *testing.T) {
+		target := write("c.target.jpg")
+		require.NoError(t, os.Symlink(target, filepath.Join(sidecarDir, "c.cr2.jpg")))
+		assert.Zero(t, w.purgeSidecarFiles(entity.Files{sidecar("c.cr2.jpg")}))
+		assert.FileExists(t, target)
+	})
+	t.Run("SidecarPathIsOriginals", func(t *testing.T) {
+		shared := config.NewMinimalTestConfig(t.TempDir())
+		shared.Options().SidecarPath = shared.OriginalsPath()
+		original := filepath.Join(shared.OriginalsPath(), "d.cr2.jpg")
+		require.NoError(t, os.MkdirAll(shared.OriginalsPath(), fs.ModeDir))
+		require.NoError(t, os.WriteFile(original, []byte("original"), fs.ModeFile))
+		files := entity.Files{{FileName: "d.cr2.jpg", FileRoot: entity.RootSidecar}}
+		assert.Zero(t, NewPurge(shared, NewFiles()).purgeSidecarFiles(files))
+		assert.FileExists(t, original)
+	})
+}
