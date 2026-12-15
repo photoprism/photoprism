@@ -62,7 +62,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 
 	// Accept the album UID as scope for backward compatibility.
 	if rnd.IsUID(frm.Album, entity.AlbumUID) {
-		if txt.Empty(frm.Scope) {
+		if !hasScope(frm.Scope) {
 			frm.Scope = frm.Album
 		}
 
@@ -143,7 +143,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 	var userWords string
 
 	// Limit search results to a specific UID scope, e.g. when sharing.
-	if txt.NotEmpty(frm.Scope) {
+	if hasScope(frm.Scope) {
 		frm.Scope = strings.ToLower(frm.Scope)
 		userQuery := frm.Query
 		userUID := frm.UID

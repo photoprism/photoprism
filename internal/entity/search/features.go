@@ -4,7 +4,6 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
-	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // ApplyPhotoFeatures applies the feature settings to a photo search form, as the photos endpoint does: the public
@@ -19,7 +18,7 @@ func ApplyPhotoFeatures(frm *form.SearchPhotos, sess *entity.Session, private, r
 		frm.Public = false
 	}
 
-	if txt.Empty(frm.Scope) && reviewOnly(sess, review) {
+	if !hasScope(frm.Scope) && reviewOnly(sess, review) {
 		frm.Quality = reviewedQuality
 		frm.MinQuality = reviewedQuality
 	}
@@ -35,7 +34,7 @@ func ApplyGeoFeatures(frm *form.SearchPhotosGeo, sess *entity.Session, private, 
 		frm.Public = false
 	}
 
-	if txt.Empty(frm.Scope) && reviewOnly(sess, review) {
+	if !hasScope(frm.Scope) && reviewOnly(sess, review) {
 		frm.Quality = reviewedQuality
 		frm.MinQuality = reviewedQuality
 	}

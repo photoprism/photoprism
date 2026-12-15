@@ -375,3 +375,26 @@ func TestScopeDenied(t *testing.T) {
 		assert.True(t, scopeDenied(visitor, acl.ResourcePhotos, nil))
 	})
 }
+
+func TestHasScope(t *testing.T) {
+	assert.True(t, hasScope("as6sg6bxpogaaba8"))
+
+	for _, s := range []string{"", " ", "0", "-1", "null", "nil", "none"} {
+		assert.False(t, hasScope(s), s)
+	}
+}
+
+// TestEmptyScope checks that the searches run unscoped for a scope value that counts as empty.
+func TestEmptyScope(t *testing.T) {
+	sess := entity.SessionFixtures.Pointer("alice")
+
+	for _, scope := range []string{"null", "0"} {
+		photos, _, err := UserPhotos(form.SearchPhotos{Scope: scope, Count: 10}, sess)
+		require.NoError(t, err, scope)
+		assert.NotEmpty(t, photos, scope)
+
+		geo, err := UserPhotosGeo(form.SearchPhotosGeo{Scope: scope, Count: 10}, sess)
+		require.NoError(t, err, scope)
+		assert.NotEmpty(t, geo, scope)
+	}
+}
