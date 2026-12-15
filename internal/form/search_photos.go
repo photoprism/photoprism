@@ -145,7 +145,7 @@ func (f *SearchPhotos) ParseQueryString() error {
 	// Stored album filters may hold folder names that are not valid UTF-8, whose values are dropped.
 	if f.Filter != "" {
 		if err := Unserialize(f, f.Filter); err != nil {
-			return err
+			return &FilterError{Err: err}
 		}
 	}
 

@@ -78,7 +78,7 @@ func SearchPhotos(router *gin.RouterGroup) {
 		// Ok?
 		if err != nil {
 			event.AuditWarnSometimes(photosSearchWarning, []string{ClientIP(c), "session %s", string(acl.ResourcePhotos), "search", status.Failed}, s.RefID)
-			AbortBadRequest(c, err)
+			abortSearchFailed(c, "photos", err)
 			return
 		}
 
@@ -135,7 +135,7 @@ func SearchPhotosView(router *gin.RouterGroup) {
 
 		if err != nil {
 			event.AuditWarnSometimes(photosSearchWarning, []string{ClientIP(c), "session %s", string(acl.ResourcePhotos), "view", status.Failed}, s.RefID)
-			AbortBadRequest(c, err)
+			abortSearchFailed(c, "photos", err)
 			return
 		}
 

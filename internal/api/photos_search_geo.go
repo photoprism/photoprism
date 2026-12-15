@@ -67,7 +67,7 @@ func SearchGeo(router *gin.RouterGroup) {
 		// Ok?
 		if err != nil {
 			event.AuditWarnSometimes(placesSearchWarning, []string{ClientIP(c), "session %s", string(acl.ResourcePlaces), "search", status.Failed}, s.RefID)
-			AbortBadRequest(c, err)
+			abortSearchFailed(c, "places", err)
 			return
 		}
 

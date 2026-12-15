@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
@@ -88,6 +89,13 @@ func TestAbortSearchFailed(t *testing.T) {
 	t.Run("InternalError", func(t *testing.T) {
 		assertGenericError(t, respond(fmt.Errorf("search: %w", errors.New(testDbError))), http.StatusBadRequest, i18n.ErrBadRequest)
 	})
+	t.Run("RequestErrorLoggedAtDebug", func(t *testing.T) {
+		hook := captureLog(t)
+		respond(search.ErrInvalidId)
+		require.Len(t, hook.AllEntries(), 1)
+		assert.Equal(t, logrus.DebugLevel, hook.LastEntry().Level)
+		assert.Equal(t, "test: invalid ID specified", hook.LastEntry().Message)
+	})
 }
 
 func TestAbortWithDetails(t *testing.T) {
@@ -123,9 +131,33 @@ func TestApiErrors(t *testing.T) {
 	t.Run("SearchFilterMessage", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		SearchLabels(router)
-		r := PerformRequest(app, http.MethodGet, "/api/v1/labels?count=10&q=unknown%3Ax")
-		assert.Equal(t, http.StatusBadRequest, r.Code)
-		assert.Equal(t, "Unknown filter: unknown", gjson.Get(r.Body.String(), "error").String())
+		SearchPhotos(router)
+		SearchPhotosView(router)
+		SearchGeo(router)
+
+		for _, route := range []string{"/api/v1/labels?count=10", "/api/v1/photos?count=10", "/api/v1/photos/view?count=10", "/api/v1/geo?count=10", "/api/v1/geo/view?count=10"} {
+			r := PerformRequest(app, http.MethodGet, route+"&q=unknown%3Ax")
+			assert.Equal(t, http.StatusBadRequest, r.Code, route)
+			assert.Equal(t, "Unknown filter: unknown", gjson.Get(r.Body.String(), "error").String(), route)
+		}
+
+		for _, route := range []string{"/api/v1/photos?count=10", "/api/v1/photos/view?count=10", "/api/v1/geo?count=10"} {
+			r := PerformRequest(app, http.MethodGet, route+"&filter=unknown%3Ax")
+			assert.Equal(t, http.StatusBadRequest, r.Code, route)
+			assert.Equal(t, "Unknown filter: unknown", gjson.Get(r.Body.String(), "error").String(), route)
+		}
+	})
+	t.Run("SearchInvalidId", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		SearchPhotos(router)
+		SearchPhotosView(router)
+		SearchGeo(router)
+
+		for _, route := range []string{"/api/v1/photos?count=10", "/api/v1/photos/view?count=10", "/api/v1/geo?count=10", "/api/v1/geo/view?count=10"} {
+			r := PerformRequest(app, http.MethodGet, route+"&q=uid%3Aabc")
+			assert.Equal(t, http.StatusBadRequest, r.Code, route)
+			assert.Equal(t, "Invalid ID specified", gjson.Get(r.Body.String(), "error").String(), route)
+		}
 	})
 	t.Run("SearchQueryFailed", func(t *testing.T) {
 		app, router, _ := NewApiTest()
@@ -135,14 +167,21 @@ func TestApiErrors(t *testing.T) {
 		SearchFaces(router)
 		SearchCameras(router)
 		SearchLenses(router)
+		SearchPhotos(router)
+		SearchPhotosView(router)
+		SearchGeo(router)
 
 		for route, table := range map[string]string{
-			"/api/v1/labels?count=10":   "labels",
-			"/api/v1/albums?count=10":   "albums",
-			"/api/v1/subjects?count=10": "subjects",
-			"/api/v1/faces?count=10":    "faces",
-			"/api/v1/cameras?count=10":  "cameras",
-			"/api/v1/lenses?count=10":   "lenses",
+			"/api/v1/labels?count=10":      "labels",
+			"/api/v1/albums?count=10":      "albums",
+			"/api/v1/subjects?count=10":    "subjects",
+			"/api/v1/faces?count=10":       "faces",
+			"/api/v1/cameras?count=10":     "cameras",
+			"/api/v1/lenses?count=10":      "lenses",
+			"/api/v1/photos?count=10":      "files",
+			"/api/v1/photos/view?count=10": "files",
+			"/api/v1/geo?count=10":         "photos",
+			"/api/v1/geo/view?count=10":    "photos",
 		} {
 			t.Run(table, func(t *testing.T) {
 				failDbTable(t, "query", table)

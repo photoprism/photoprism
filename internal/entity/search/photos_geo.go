@@ -45,7 +45,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		noMatch = true
 	} else if err != nil {
 		log.Debugf("search: %s", err)
-		return GeoResults{}, ErrBadRequest
+		return GeoResults{}, err
 	}
 
 	// A minimum quality the caller requires holds whatever the query text sets; a stored album filter still applies.
@@ -150,7 +150,15 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		if idType, idPrefix := rnd.IdType(frm.Scope); idType != rnd.TypeUID || idPrefix != entity.AlbumUID {
 			return GeoResults{}, ErrInvalidId
 		} else if album, albumErr = scopeAlbum(frm.Scope, album, limit); albumErr != nil || album.AlbumUID == "" {
+			if scopeDenied(sess, acl.ResourcePlaces, nil) {
+				auditSearchDenied(sess, acl.ResourcePlaces)
+				return GeoResults{}, ErrForbidden
+			}
+
 			return GeoResults{}, ErrInvalidId
+		} else if scopeDenied(sess, acl.ResourcePlaces, &album) {
+			auditSearchDenied(sess, acl.ResourcePlaces)
+			return GeoResults{}, ErrForbidden
 		} else if album.AlbumFilter == "" {
 			s = s.Joins("JOIN photos_albums ON photos_albums.photo_uid = files.photo_uid").
 				Where("photos_albums.hidden = FALSE AND photos_albums.album_uid = ?", album.AlbumUID)
@@ -210,7 +218,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		}
 
 		// Visitors and other restricted users can only access shared content.
-		if frm.Scope != "" && !album.SharedWithSession(sess) && (sess.DeniesAll(acl.ResourcePlaces, libraryAccess) || sess.NotRegistered()) ||
+		if frm.Scope != "" && scopeDenied(sess, acl.ResourcePlaces, &album) ||
 			frm.Scope == "" && sess.Denies(acl.ResourcePlaces, acl.ActionSearch) {
 			auditSearchDenied(sess, acl.ResourcePlaces)
 			return GeoResults{}, ErrForbidden
@@ -253,7 +261,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		idType, prefix := rnd.ContainsType(ids)
 
 		if idType == rnd.TypeUnknown {
-			return GeoResults{}, fmt.Errorf("%s ids specified", idType)
+			return GeoResults{}, ErrInvalidId
 		} else if idType.SHA() {
 			s = s.Where("files.file_hash IN (?)", ids)
 		} else if idType == rnd.TypeUID {
@@ -263,7 +271,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 			case entity.FileUID:
 				s = s.Where("files.file_uid IN (?)", ids)
 			default:
-				return GeoResults{}, fmt.Errorf("invalid ids specified")
+				return GeoResults{}, ErrInvalidId
 			}
 		}
 

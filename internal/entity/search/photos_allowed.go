@@ -52,6 +52,12 @@ func scopeAlbum(uid string, found entity.Album, limit bool) (entity.Album, error
 	return entity.CachedAlbumByUID(uid)
 }
 
+// scopeDenied reports whether the session may not scope a search to the album, which a nil album stands for
+// when it does not exist: without whole-library reach, it must be the session's own or shared with it.
+func scopeDenied(sess *entity.Session, resource acl.Resource, album *entity.Album) bool {
+	return sess != nil && !album.SharedWithSession(sess) && (sess.DeniesAll(resource, libraryAccess) || sess.NotRegistered())
+}
+
 // allowedFaces returns a face filter that sets a minimum number of faces, or yes or no, and an empty
 // string for any other value.
 func allowedFaces(s string) string {

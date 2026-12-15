@@ -155,6 +155,7 @@ func AbortBadRequest(c *gin.Context, errs ...error) {
 // other errors are reported on the console.
 func abortSearchFailed(c *gin.Context, prefix string, err error) {
 	if msg, ok := search.RequestErrorMessage(err); ok {
+		log.Debugf("%s: %s", prefix, clean.Error(err))
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": txt.UpperFirst(msg)})
 		return
 	}

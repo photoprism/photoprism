@@ -78,7 +78,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		noMatch = true
 	} else if err != nil {
 		log.Debugf("search: %s", err)
-		return PhotoResults{}, 0, ErrBadRequest
+		return PhotoResults{}, 0, err
 	}
 
 	// A minimum quality the caller requires holds whatever the query text sets; a stored album filter still applies.
@@ -176,7 +176,15 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		if idType, idPrefix := rnd.IdType(frm.Scope); idType != rnd.TypeUID || idPrefix != entity.AlbumUID {
 			return PhotoResults{}, 0, ErrInvalidId
 		} else if album, albumErr = scopeAlbum(frm.Scope, album, limit); albumErr != nil || album.AlbumUID == "" {
+			if scopeDenied(sess, acl.ResourcePhotos, nil) {
+				auditSearchDenied(sess, acl.ResourcePhotos)
+				return PhotoResults{}, 0, ErrForbidden
+			}
+
 			return PhotoResults{}, 0, ErrInvalidId
+		} else if scopeDenied(sess, acl.ResourcePhotos, &album) {
+			auditSearchDenied(sess, acl.ResourcePhotos)
+			return PhotoResults{}, 0, ErrForbidden
 		} else if album.AlbumFilter == "" {
 			s = s.Joins("JOIN photos_albums ON photos_albums.photo_uid = files.photo_uid").
 				Where("photos_albums.hidden = FALSE AND photos_albums.album_uid = ?", album.AlbumUID)
@@ -252,7 +260,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		// An album scope replaces the personal scope below and is gated here: a session without whole-library
 		// reach may scope only to an album it owns or has shared, and searches its own album with a stored
 		// filter within its own and shared pictures.
-		if frm.Scope != "" && !album.SharedWithSession(sess) && (sess.DeniesAll(acl.ResourcePhotos, libraryAccess) || sess.NotRegistered()) ||
+		if frm.Scope != "" && scopeDenied(sess, acl.ResourcePhotos, &album) ||
 			frm.Scope == "" && sess.Denies(acl.ResourcePhotos, acl.ActionSearch) {
 			auditSearchDenied(sess, acl.ResourcePhotos)
 			return PhotoResults{}, 0, ErrForbidden
@@ -346,7 +354,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		idType, prefix := rnd.ContainsType(ids)
 
 		if idType == rnd.TypeUnknown {
-			return PhotoResults{}, 0, fmt.Errorf("%s ids specified", idType)
+			return PhotoResults{}, 0, ErrInvalidId
 		} else if idType.SHA() {
 			s = s.Where("files.file_hash IN (?)", ids)
 		} else if idType == rnd.TypeUID {
@@ -356,7 +364,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 			case entity.FileUID:
 				s = s.Where("files.file_uid IN (?)", ids)
 			default:
-				return PhotoResults{}, 0, fmt.Errorf("invalid ids specified")
+				return PhotoResults{}, 0, ErrInvalidId
 			}
 		}
 
