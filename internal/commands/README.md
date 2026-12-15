@@ -1,6 +1,6 @@
 ## Commands Package Guide
 
-**Last Updated:** October 13, 2026
+**Last Updated:** December 15, 2026
 
 ### Overview
 
@@ -93,6 +93,7 @@ For long-running operations (indexing, importing, backup) that may be canceled b
 
 - Place tests beside their sources (`<name>_test.go`) and group related assertions using `t.Run("CaseName", ...)` subtests. Subtest names should use PascalCase for readability.
 - Execute focused suites with `go test ./internal/commands -run '<Name>' -count=1` during development. For broader coverage, `make test-go` exercises backend packages under SQLite.
+- Run tests of commands whose workers keep their first config (`get.Purge`, `get.CleanUp`) or whose shutdown ends libvips through `commandTestProcess`, which starts the test in a child process with its own storage folder and database.
 - Wrap CLI runs with `RunWithTestContext(cmd, args)` so `urfave/cli` exit codes do not call `os.Exit` during tests. If you only need to inspect the exit status, invoke `cmd.Action(ctx)` directly and assert `cli.ExitCoder`.
 - Build configurations through helpers. Use `config.NewTestConfig("commands")` when migrations and fixtures are required, `config.NewMinimalTestConfig(t.TempDir())` for filesystem scaffolding, or `config.NewMinimalTestConfigWithDb("<distinct-name>", t.TempDir())` for a DB-backed config. The package `TestMain` uses `"commands"`; give each additional open SQLite config a distinct alphabetic name. MariaDB uses one database per package.
 - Initialize test directories via `conf.InitializeTestData()` when constructing custom configs so Originals, Import, Cache, and Temp paths exist before tests interact with the filesystem.
@@ -100,7 +101,7 @@ For long-running operations (indexing, importing, backup) that may be canceled b
 
 ### Focused Test Runs
 
-- Download workflow: `go test ./internal/commands -run 'DownloadImpl|DownloadHelp' -count=1`
+- Download workflow: `go test ./internal/commands -run 'DownloadImpl|HelpFlags' -count=1`
 - Auth and user management: `go test ./internal/commands -run 'Auth|Users' -count=1`
 - Cluster operations: `go test ./internal/commands -run 'Cluster' -count=1`
 - Full package smoke test: `go test ./internal/commands -count=1`
