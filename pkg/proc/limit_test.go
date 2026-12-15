@@ -1,6 +1,8 @@
 package proc
 
 import (
+	"bytes"
+	"context"
 	"os/exec"
 	"runtime"
 	"strings"
@@ -64,6 +66,35 @@ func TestLimit(t *testing.T) {
 		assert.Equal(t, 125, exitErr.ExitCode())
 		assert.NoFileExists(t, marker)
 	})
+	t.Run("OOMScoreOnly", func(t *testing.T) {
+		out, err := Limit(exec.Command("sh", "-c", "cat /proc/self/oom_score_adj; ulimit -v"), ConverterLimits).Output()
+		require.NoError(t, err)
+		assert.Equal(t, []string{"1000", "unlimited"}, strings.Split(strings.TrimSpace(string(out)), "\n"))
+	})
+	t.Run("UnreadableLimitWithoutAddressSpace", func(t *testing.T) {
+		// Without an address space limit, the current limit is not read, so the command runs.
+		marker := t.TempDir() + "/ran"
+		cmd := exec.Command(limitShell, "-c", `ulimit() { echo bogus; }; `+limitScript, "sh", "unlimited", "1000", "touch", marker)
+		require.NoError(t, cmd.Run())
+		assert.FileExists(t, marker)
+	})
+	t.Run("InPlace", func(t *testing.T) {
+		// The command keeps the settings made before and after Limit.
+		var stdout bytes.Buffer
+		cmd := exec.Command("sh", "-c", `read line; echo "$line"; cat /proc/self/oom_score_adj`)
+		cmd.Stdout = &stdout
+		assert.Same(t, cmd, Limit(cmd, ConverterLimits))
+		cmd.Stdin = strings.NewReader("input\n")
+		require.NoError(t, cmd.Run())
+		assert.Equal(t, "input\n1000", strings.TrimSpace(stdout.String()))
+	})
+	t.Run("Context", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		cmd := Limit(exec.CommandContext(ctx, "sh", "-c", "exit 0"), ConverterLimits)
+		require.True(t, Limited(cmd))
+		assert.ErrorIs(t, cmd.Run(), context.Canceled)
+	})
 	t.Run("LookupError", func(t *testing.T) {
 		cmd := exec.Command("photoprism-test-missing-program")
 		require.Error(t, cmd.Err)
@@ -75,6 +106,17 @@ func TestLimit(t *testing.T) {
 		require.NoError(t, started.Run())
 		assert.Same(t, started, Limit(started, Limits{}))
 	})
+}
+
+func TestLimited(t *testing.T) {
+	assert.False(t, Limited(nil))
+	assert.False(t, Limited(exec.Command("sh", "-c", "exit 0")))
+	assert.False(t, Limited(&exec.Cmd{Path: limitShell, Args: []string{limitShell, "-c", "true", "sh", "unlimited", "1000", "/bin/true"}}))
+	assert.True(t, Limited(&exec.Cmd{Path: limitShell, Args: []string{limitShell, "-c", limitScript, "sh", "unlimited", "1000", "/bin/true"}}))
+}
+
+func TestConverterLimits(t *testing.T) {
+	assert.Equal(t, Limits{AddressSpace: 0, OOMScoreAdj: 1000}, ConverterLimits)
 }
 
 func TestName(t *testing.T) {
