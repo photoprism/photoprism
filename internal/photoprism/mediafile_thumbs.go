@@ -1,6 +1,7 @@
 package photoprism
 
 import (
+	"errors"
 	"fmt"
 	"image"
 	"io"
@@ -237,11 +238,13 @@ func (m *MediaFile) generateThumbnails(thumbPath string, force bool, srcBounds f
 	return nil
 }
 
+// ErrOrientationUnsupported is returned when the orientation of a file cannot be changed because of its format.
+var ErrOrientationUnsupported = errors.New("orientation can currently only be changed for jpeg and png files")
+
 // ChangeOrientation changes the file orientation.
 func (m *MediaFile) ChangeOrientation(val int) (err error) {
 	if !m.IsPreviewImage() {
-		// Skip.
-		return fmt.Errorf("orientation can currently only be changed for jpeg and png files")
+		return ErrOrientationUnsupported
 	}
 
 	cnf := Config()
