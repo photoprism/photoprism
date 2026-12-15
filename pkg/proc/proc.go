@@ -1,8 +1,9 @@
 /*
 Package proc runs external commands with a deadline and terminates the process group they create,
-so that a tool which delegates work to a helper cannot outlive the call that started it. Tail keeps
-the end of their log and error output, and Head the start of output that carries a result, within a
-fixed size.
+so that a tool which delegates work to a helper cannot outlive the call that started it. On Linux,
+the commands run with the highest OOM score, so that the kernel ends them first when memory runs out.
+Tail keeps the end of their log and error output, and Head the start of output that carries a result,
+within a fixed size.
 */
 package proc
 
@@ -21,12 +22,17 @@ var KillGrace = 5 * time.Second
 
 // Run starts the given command and waits for it to finish, terminating it and everything that
 // stays in its process group when the timeout expires. A timeout below or equal to zero runs the
-// command without a deadline. The command must not have been started yet.
+// command without a deadline. The command must not have been started yet. Unless Limit already
+// changed it, it runs with ConverterLimits where Limit can apply them, i.e. on Linux with /bin/sh.
 func Run(cmd *exec.Cmd, timeout time.Duration) error {
 	if cmd == nil {
 		return errors.New("command is nil")
 	} else if cmd.Process != nil {
 		return errors.New("command was already started")
+	}
+
+	if !Limited(cmd) {
+		Limit(cmd, ConverterLimits)
 	}
 
 	if timeout <= 0 {

@@ -83,7 +83,7 @@ func (w *Convert) FixJpeg(f *MediaFile, force bool) (*MediaFile, error) {
 	cmd.Stderr = stderr
 	cmd.Env = append(cmd.Env, w.cmdEnv("")...)
 
-	log.Infof("convert: re-encoding %s (%s)", logName, filepath.Base(cmd.Path))
+	log.Infof("convert: re-encoding %s (%s)", logName, proc.Name(cmd))
 
 	// Log exact command for debugging in trace mode.
 	log.Trace(clean.Cmd(cmd))
@@ -95,7 +95,7 @@ func (w *Convert) FixJpeg(f *MediaFile, force bool) (*MediaFile, error) {
 		LogConvertError(err, cmd, logName)
 		RemoveConvertOutput(cacheName, cmd)
 	} else if fs.FileExistsNotEmpty(cacheName) {
-		log.Infof("convert: %s re-encoded in %s (%s)", logName, time.Since(start), filepath.Base(cmd.Path))
+		log.Infof("convert: %s re-encoded in %s (%s)", logName, time.Since(start), proc.Name(cmd))
 	}
 
 	// Ok?

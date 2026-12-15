@@ -163,7 +163,7 @@ func videoRunFFprobe(ffprobeBin, filePath string) (any, string, error) {
 	cmd.Stdout = stdout
 	cmd.Stderr = stderr
 
-	if err := cmd.Run(); stdout.Exceeded() {
+	if err := proc.Run(cmd, 0); stdout.Exceeded() {
 		return nil, "", fmt.Errorf("ffprobe failed: %w", proc.ErrOutputTooLarge)
 	} else if err != nil {
 		return nil, strings.TrimSpace(stdout.String()), fmt.Errorf("ffprobe failed: %s", strings.TrimSpace(stderr.String()))

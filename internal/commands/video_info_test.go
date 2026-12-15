@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -57,4 +58,17 @@ func TestVideoRunFFprobe_OutputLimit(t *testing.T) {
 		_, _, err := videoRunFFprobe(script, filepath.Join(t.TempDir(), "clip.mp4"))
 		assert.ErrorIs(t, err, proc.ErrOutputTooLarge)
 	})
+}
+
+func TestVideoRunFFprobe_ConverterLimits(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("limits are set on Linux only")
+	}
+
+	// ffprobe runs with the OOM score of the other converters.
+	script := filepath.Join(t.TempDir(), "ffprobe")
+	require.NoError(t, os.WriteFile(script, []byte("#!/bin/sh\necho \"{\\\"oom\\\": $(cat /proc/self/oom_score_adj)}\"\n"), 0o700)) //nolint:gosec // test script
+	parsed, raw, err := videoRunFFprobe(script, filepath.Join(t.TempDir(), "clip.mp4"))
+	require.NoError(t, err, raw)
+	assert.Equal(t, map[string]any{"oom": float64(1000)}, parsed)
 }

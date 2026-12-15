@@ -265,7 +265,7 @@ func videoTrimFile(conf *config.Config, convert *photoprism.Convert, plan videoT
 	stderr := proc.NewTail(0)
 	cmd.Stderr = stderr
 
-	if err = cmd.Run(); err != nil {
+	if err = proc.Run(cmd, 0); err != nil {
 		return fmt.Errorf("ffmpeg failed for %s: %s", clean.Log(plan.SrcPath), strings.TrimSpace(stderr.String()))
 	}
 

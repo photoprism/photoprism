@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -114,6 +115,33 @@ func TestRun(t *testing.T) {
 		assert.True(t, errors.Is(Run(cmd, 300*time.Millisecond), ErrTimeout))
 		assert.Equal(t, lines, strings.Count(out.String(), "payload-line"),
 			"every line the command wrote must be readable once the deadline is reported")
+	})
+	t.Run("ConverterLimits", func(t *testing.T) {
+		if runtime.GOOS != "linux" {
+			t.Skip("limits are set on Linux only")
+		}
+
+		for _, timeout := range []time.Duration{0, time.Minute} {
+			var stdout bytes.Buffer
+			cmd := exec.Command("sh", "-c", "cat /proc/self/oom_score_adj; ulimit -v")
+			cmd.Stdout = &stdout
+			require.NoError(t, Run(cmd, timeout))
+			assert.Equal(t, "1000\nunlimited", strings.TrimSpace(stdout.String()), timeout)
+		}
+	})
+	t.Run("KeepsLimits", func(t *testing.T) {
+		if runtime.GOOS != "linux" {
+			t.Skip("limits are set on Linux only")
+		}
+
+		// A command that Limit already changed keeps its limits and is not wrapped again.
+		var stdout bytes.Buffer
+		cmd := Limit(exec.Command("sh", "-c", "cat /proc/self/oom_score_adj; ulimit -v"), Limits{AddressSpace: 512 << 20, OOMScoreAdj: 900})
+		args := len(cmd.Args)
+		cmd.Stdout = &stdout
+		require.NoError(t, Run(cmd, time.Minute))
+		assert.Equal(t, "900\n524288", strings.TrimSpace(stdout.String()))
+		assert.Len(t, cmd.Args, args)
 	})
 	t.Run("Nil", func(t *testing.T) {
 		assert.Error(t, Run(nil, time.Minute))

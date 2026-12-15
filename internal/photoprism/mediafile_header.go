@@ -125,7 +125,7 @@ func heifDecodeLimits(estimate int64) proc.Limits {
 		ceiling = max(ceiling, 2<<30)
 	}
 
-	return proc.Limits{AddressSpace: min(max(2*min(estimate, 1<<40), 2<<30), ceiling), OOMScoreAdj: 1000}
+	return proc.Limits{AddressSpace: min(max(2*min(estimate, 1<<40), 2<<30), ceiling), OOMScoreAdj: proc.ConverterLimits.OOMScoreAdj}
 }
 
 // heifInfo returns what the header of a HEIC/HEIF or AVIF file declares about its images.
