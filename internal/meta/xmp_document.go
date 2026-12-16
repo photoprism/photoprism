@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/antchfx/xmlquery"
@@ -318,16 +319,16 @@ var (
 // helpers. Leaf fields match by local-name to cover both forms writers emit,
 // child elements and attributes, plus the two stDim/stArea namespace variants.
 var (
-	xmpRegionListLi = mustCompile("//mwg-rs:RegionList/rdf:Bag/rdf:li | //mwg-rs:RegionList/rdf:Seq/rdf:li")
+	xmpRegionListLi = listItemExpr("mwg-rs:RegionList")
 	xmpAppliedDimW  = regionDimExpr("mwg-rs", "w")
 	xmpAppliedDimH  = regionDimExpr("mwg-rs", "h")
-	xmpMPRegionLi   = mustCompile("//MPRI:Regions/rdf:Bag/rdf:li | //MPRI:Regions/rdf:Seq/rdf:li")
+	xmpMPRegionLi   = listItemExpr("MPRI:Regions")
 
 	// Region containers, matched independently of their items: a container with
 	// an empty list is what says "this image has no faces", so it must be
 	// distinguishable from a document that tracks no regions at all.
-	xmpRegionContainer = mustCompile("//mwg-rs:RegionList | //MPRI:Regions | //acdsee-rs:RegionList")
-	xmpAcdRegionLi     = mustCompile("//acdsee-rs:RegionList/rdf:Bag/rdf:li | //acdsee-rs:RegionList/rdf:Seq/rdf:li")
+	xmpRegionContainer = []*xpath.Expr{mustCompile("//mwg-rs:RegionList"), mustCompile("//MPRI:Regions"), mustCompile("//acdsee-rs:RegionList")}
+	xmpAcdRegionLi     = listItemExpr("acdsee-rs:RegionList")
 	xmpAcdDimW         = regionDimExpr("acdsee-rs", "w")
 	xmpAcdDimH         = regionDimExpr("acdsee-rs", "h")
 
@@ -364,6 +365,15 @@ var (
 	relAcdAlgH     = acdAreaExpr("ALGArea", "h")
 	relAcdAlgUnit  = acdAreaExpr("ALGArea", "unit")
 )
+
+// listItemExpr builds the expressions for the items of the named list, with
+// rdf:Bag items before rdf:Seq items.
+func listItemExpr(qname string) []*xpath.Expr {
+	return []*xpath.Expr{
+		mustCompile("//" + qname + "/rdf:Bag/rdf:li"),
+		mustCompile("//" + qname + "/rdf:Seq/rdf:li"),
+	}
+}
 
 // regionDimExpr builds the expressions for one AppliedToDimensions field,
 // matching a child element before an attribute.
@@ -676,6 +686,24 @@ func (doc *XmpDocument) Orientation() int {
 	return n
 }
 
+// selectAll returns the nodes matched by each expression, in the given order.
+func selectAll(node *xmlquery.Node, exprs []*xpath.Expr) (nodes []*xmlquery.Node) {
+	for _, expr := range exprs {
+		nodes = append(nodes, xmlquery.QuerySelectorAll(node, expr)...)
+	}
+	return nodes
+}
+
+// matchesAny reports whether at least one of the expressions matches.
+func matchesAny(node *xmlquery.Node, exprs []*xpath.Expr) bool {
+	for _, expr := range exprs {
+		if xmlquery.QuerySelector(node, expr) != nil {
+			return true
+		}
+	}
+	return false
+}
+
 // relFirst returns the trimmed text of the first relative expression that
 // matches against node; empty when none match. Used to read structured
 // region fields whether a writer emits them as child elements or attributes.
@@ -713,7 +741,7 @@ func relValues(node *xmlquery.Node, exprs []*xpath.Expr) []string {
 }
 
 // mwgRegionName resolves the person name attached to an MWG region.
-func (doc *XmpDocument) mwgRegionName(region *xmlquery.Node) string {
+func (doc *XmpDocument) mwgRegionName(region *xmlquery.Node, person func() string) string {
 	if name := relFirst(region, relMwgName); name != "" {
 		return name
 	} else if title := relFirst(region, relMwgTitle); title != "" {
@@ -729,11 +757,18 @@ func (doc *XmpDocument) mwgRegionName(region *xmlquery.Node) string {
 			continue
 		}
 
-		names := append(queryAll(doc.doc, xmpPersonBag), queryAll(doc.doc, xmpPersonSeq)...)
-		names = txt.UniqueNames(names)
-		if len(names) == 1 {
-			return names[0]
-		}
+		return person()
+	}
+
+	return ""
+}
+
+// personInImage returns the document-level person name if there is exactly one.
+func (doc *XmpDocument) personInImage() string {
+	names := append(queryAll(doc.doc, xmpPersonBag), queryAll(doc.doc, xmpPersonSeq)...)
+
+	if names = txt.UniqueNames(names); len(names) == 1 {
+		return names[0]
 	}
 
 	return ""
@@ -794,9 +829,12 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 		appliedW, appliedH = options.Width, options.Height
 	}
 
-	mwgRegions := xmlquery.QuerySelectorAll(doc.doc, xmpRegionListLi)
-	mpRegions := xmlquery.QuerySelectorAll(doc.doc, xmpMPRegionLi)
-	acdRegions := xmlquery.QuerySelectorAll(doc.doc, xmpAcdRegionLi)
+	// The person a region can refer to is the same for the whole document.
+	person := sync.OnceValue(doc.personInImage)
+
+	mwgRegions := selectAll(doc.doc, xmpRegionListLi)
+	mpRegions := selectAll(doc.doc, xmpMPRegionLi)
+	acdRegions := selectAll(doc.doc, xmpAcdRegionLi)
 
 	for _, li := range mwgRegions {
 		if !isFaceRegionType(relFirst(li, relMwgType)) {
@@ -816,7 +854,7 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 		}
 
 		rotation, _ := parseFloat32(relFirst(li, relMwgRotation))
-		if f, ok := normalizeRegionMWG(doc.mwgRegionName(li), cx, cy, w, h, diameter, relFirst(li, relMwgAreaUnit), rotation, appliedW, appliedH, options.Orientation); ok {
+		if f, ok := normalizeRegionMWG(doc.mwgRegionName(li, person), cx, cy, w, h, diameter, relFirst(li, relMwgAreaUnit), rotation, appliedW, appliedH, options.Orientation); ok {
 			faces = append(faces, f)
 			tally.resolve()
 		}
@@ -871,7 +909,7 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 
 	return FaceRegions{
 		Faces:    DedupFaces(faces),
-		Declared: xmlquery.QuerySelector(doc.doc, xmpRegionContainer) != nil,
+		Declared: matchesAny(doc.doc, xmpRegionContainer),
 		Partial:  tally.partial(),
 	}
 }

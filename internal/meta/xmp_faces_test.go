@@ -3,7 +3,11 @@ package meta
 import (
 	"math"
 	"os"
+	"strings"
 	"testing"
+
+	"github.com/antchfx/xpath"
+	"github.com/stretchr/testify/assert"
 )
 
 func almost(a, b float32) bool {
@@ -536,6 +540,115 @@ func TestXmpDocument_Faces_None(t *testing.T) {
 	if faces := loadXmpString(t, xmpFacesHeader+xmpFacesFooter).Faces(1); len(faces) != 0 {
 		t.Errorf("want 0 faces, got %d", len(faces))
 	}
+}
+
+func TestListItemExpr(t *testing.T) {
+	doc := loadXmpString(t, regionListXMP(`<mwg-rs:RegionList>
+  <rdf:Seq><rdf:li>Seq</rdf:li></rdf:Seq>
+  <rdf:Bag><rdf:li>Bag</rdf:li></rdf:Bag>
+ </mwg-rs:RegionList>`))
+
+	t.Run("BagBeforeSeq", func(t *testing.T) {
+		var items []string
+		for _, n := range selectAll(doc.doc, listItemExpr("mwg-rs:RegionList")) {
+			items = append(items, n.InnerText())
+		}
+		assert.Equal(t, []string{"Bag", "Seq"}, items)
+	})
+	t.Run("RegionLists", func(t *testing.T) {
+		for _, exprs := range [][]*xpath.Expr{xmpRegionListLi, xmpMPRegionLi, xmpAcdRegionLi, xmpRegionContainer} {
+			for _, expr := range exprs {
+				assert.NotContains(t, expr.String(), "|")
+			}
+		}
+	})
+	t.Run("NoMatch", func(t *testing.T) {
+		assert.Empty(t, selectAll(doc.doc, listItemExpr("MPRI:Regions")))
+	})
+	t.Run("PanicsOnUnknownPrefix", func(t *testing.T) {
+		assert.Panics(t, func() { listItemExpr("bogus:List") })
+	})
+}
+
+func TestMatchesAny(t *testing.T) {
+	for name, element := range map[string]string{
+		"MWG":       `<mwg-rs:RegionList/>`,
+		"Microsoft": `<MPRI:Regions/>`,
+		"ACDSee":    `<acdsee-rs:RegionList/>`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			doc := loadXmpString(t, regionListXMP(element))
+			assert.True(t, matchesAny(doc.doc, xmpRegionContainer))
+			assert.True(t, doc.FaceRegions(FaceOptions{}).Declared)
+		})
+	}
+
+	t.Run("StopsAtFirstMatch", func(t *testing.T) {
+		allocs := func(n int) float64 {
+			doc := loadXmpString(t, regionListXMP(strings.Repeat(`<mwg-rs:RegionList/>`, n)))
+			return testing.AllocsPerRun(5, func() { matchesAny(doc.doc, xmpRegionContainer) })
+		}
+		assert.InDelta(t, allocs(1), allocs(50), 10)
+	})
+	t.Run("NoMatch", func(t *testing.T) {
+		assert.False(t, matchesAny(loadXmpString(t, regionListXMP("")).doc, xmpRegionContainer))
+	})
+}
+
+func TestXmpDocument_PersonInImage(t *testing.T) {
+	// load returns a document with the given Bag and Seq person names.
+	load := func(bag, seq string) *XmpDocument {
+		return loadXmpString(t, regionListXMP(`<Iptc4xmpExt:PersonInImage><rdf:Bag>`+bag+`</rdf:Bag></Iptc4xmpExt:PersonInImage>
+ <Iptc4xmpExt:PersonInImage><rdf:Seq>`+seq+`</rdf:Seq></Iptc4xmpExt:PersonInImage>`))
+	}
+
+	t.Run("Success", func(t *testing.T) {
+		assert.Equal(t, "Jane Doe", load(`<rdf:li>Jane Doe</rdf:li>`, `<rdf:li>Jane Doe</rdf:li>`).personInImage())
+	})
+	t.Run("Ambiguous", func(t *testing.T) {
+		assert.Equal(t, "", load(`<rdf:li>Jane Doe</rdf:li>`, `<rdf:li>John Doe</rdf:li>`).personInImage())
+	})
+	t.Run("None", func(t *testing.T) {
+		assert.Equal(t, "", load("", "").personInImage())
+	})
+}
+
+func TestXmpDocument_FaceRegions_PersonReference(t *testing.T) {
+	// load returns a document with regions that refer to the listed person.
+	load := func(regions, persons int) *XmpDocument {
+		return loadXmpString(t, regionListXMP(`<Iptc4xmpExt:PersonInImage><rdf:Bag>`+strings.Repeat(`<rdf:li>Jane Doe</rdf:li>`, persons)+`</rdf:Bag></Iptc4xmpExt:PersonInImage>
+ <mwg-rs:RegionList><rdf:Bag>`+strings.Repeat(`<rdf:li><rdfs:seeAlso rdf:resource="Iptc4xmpExt:PersonInImage"/>`+
+			`<mwg-rs:Area stArea:x="0.5" stArea:y="0.5" stArea:w="0.1" stArea:h="0.1"/></rdf:li>`, regions)+`</rdf:Bag></mwg-rs:RegionList>`))
+	}
+
+	t.Run("Name", func(t *testing.T) {
+		if faces := load(2, 2).FaceRegions(FaceOptions{}).Faces; assert.Len(t, faces, 1) {
+			assert.Equal(t, "Jane Doe", faces[0].Name)
+		}
+	})
+	t.Run("ResolvedOncePerDocument", func(t *testing.T) {
+		// cost returns the allocations that additional list entries add.
+		cost := func(regions int) float64 {
+			allocs := func(persons int) float64 {
+				doc := load(regions, persons)
+				return testing.AllocsPerRun(5, func() { doc.FaceRegions(FaceOptions{}) })
+			}
+			return allocs(50) - allocs(1)
+		}
+		assert.Less(t, cost(10), 2*cost(1))
+	})
+}
+
+// regionListXMP returns an XMP document with the given rdf:Description content
+// and all namespaces that the reader knows.
+func regionListXMP(body string) string {
+	var ns strings.Builder
+	for prefix, uri := range xmpNamespaces {
+		if prefix != "xml" {
+			ns.WriteString(` xmlns:` + prefix + `="` + uri + `"`)
+		}
+	}
+	return `<rdf:RDF` + ns.String() + `><rdf:Description>` + body + `</rdf:Description></rdf:RDF>`
 }
 
 func TestFace_Valid(t *testing.T) {
