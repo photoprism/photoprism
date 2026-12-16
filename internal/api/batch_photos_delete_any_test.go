@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -104,6 +105,7 @@ func TestBatchPhotosDeleteAny(t *testing.T) {
 			t.Cleanup(func() { deletablePhoto = orig })
 
 			events := batchDeletePhotoEvents(t)
+			audited := batchDeleteAuditEntries(t, folder)
 
 			body := fmt.Sprintf(`{"photos": [%q, %q, %q, %q], "state": "any"}`, normal.PhotoUID, archived.PhotoUID, hidden.PhotoUID, removed.PhotoUID)
 			r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", body)
@@ -131,6 +133,13 @@ func TestBatchPhotosDeleteAny(t *testing.T) {
 			archivedUIDs, deletedUIDs := events()
 			assert.Equal(t, []string{normal.PhotoUID}, archivedUIDs, "sidecar yaml %t", sidecarYaml)
 			assert.ElementsMatch(t, []string{normal.PhotoUID, archived.PhotoUID}, deletedUIDs, "sidecar yaml %t", sidecarYaml)
+
+			// The audit entries name the requested state, not the archive the pictures passed through.
+			entries := audited()
+			require.Len(t, entries, 2)
+			for _, entry := range entries {
+				assert.True(t, strings.HasSuffix(entry, "state any"), entry)
+			}
 		})
 	}
 	t.Run("ArchiveEnabledNothingEligible", func(t *testing.T) {
@@ -181,6 +190,7 @@ func TestBatchPhotosDeleteAny(t *testing.T) {
 		t.Cleanup(func() { deletablePhoto = orig })
 
 		events := batchDeletePhotoEvents(t)
+		audited := batchDeleteAuditEntries(t, folder)
 
 		body := fmt.Sprintf(`{"photos": [%q, %q, %q, %q], "state": " ANY "}`, normal.PhotoUID, archived.PhotoUID, hidden.PhotoUID, removed.PhotoUID)
 		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", body)
@@ -198,6 +208,13 @@ func TestBatchPhotosDeleteAny(t *testing.T) {
 		archivedUIDs, deletedUIDs := events()
 		assert.Empty(t, archivedUIDs)
 		assert.ElementsMatch(t, []string{normal.PhotoUID, archived.PhotoUID, hidden.PhotoUID}, deletedUIDs)
+
+		// The requested state is logged in its normalized form.
+		entries := audited()
+		require.Len(t, entries, 3)
+		for _, entry := range entries {
+			assert.True(t, strings.HasSuffix(entry, "state any"), entry)
+		}
 	})
 	t.Run("SharedScope", func(t *testing.T) {
 		app, router, conf := NewApiTest()

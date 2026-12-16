@@ -564,7 +564,7 @@ func BatchPhotosDelete(router *gin.RouterGroup) {
 
 		log.Infof("archive: deleting %s", english.Plural(len(photos), "photo", "photos"))
 
-		deleted, numFiles := deletePhotosPermanently(c, s, photos, deleteState)
+		deleted, numFiles := deletePhotosPermanently(c, s, photos, deleteState, state)
 
 		if numFiles > 0 || len(deleted) > 0 {
 			log.Infof("archive: deleted %s and %s [%s]", english.Plural(numFiles, "file", "files"), english.Plural(len(deleted), "photo", "photos"), time.Since(deleteStart))
@@ -637,8 +637,8 @@ var deletablePhoto = query.DeletablePhoto
 
 // deletePhotosPermanently deletes the photos that are in the requested state when they are reached, using their
 // current rows, and returns the deleted photos with the number of files removed. It stops at the first photo whose
-// state cannot be read.
-func deletePhotosPermanently(c *gin.Context, s *entity.Session, photos entity.Photos, state photoDeleteState) (deleted entity.Photos, numFiles int) {
+// state cannot be read. The audit entry of each photo names the state the client requested.
+func deletePhotosPermanently(c *gin.Context, s *entity.Session, photos entity.Photos, state photoDeleteState, requested string) (deleted entity.Photos, numFiles int) {
 	for _, selected := range photos {
 		// Delete only photos that are still in the requested state.
 		p, err := deletablePhoto(selected.ID, state.cond)
@@ -652,7 +652,7 @@ func deletePhotosPermanently(c *gin.Context, s *entity.Session, photos entity.Ph
 		}
 
 		// Report file deletion.
-		event.AuditWarn([]string{ClientIP(c), clean.LogQuote(s.UserName), "delete", clean.Log(path.Join(p.PhotoPath, p.PhotoName+"*"))})
+		event.AuditWarn([]string{ClientIP(c), "%s", "delete", "%s", "state %s"}, clean.LogQuote(s.UserName), clean.Log(path.Join(p.PhotoPath, p.PhotoName+"*")), requested)
 
 		// Remove all related files from storage.
 		n, err := photoprism.DeletePhoto(p, true, true)
