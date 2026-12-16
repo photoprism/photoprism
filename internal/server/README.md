@@ -1,6 +1,6 @@
 ## PhotoPrism — HTTP Server
 
-**Last Updated:** December 11, 2026
+**Last Updated:** December 14, 2026
 
 ### Overview
 
@@ -26,16 +26,17 @@
 
 ### Package Layout (Code Map)
 
-- `start.go` — main startup flow: `newRouter` builds the Gin engine with middleware, extensions, application routes, and health endpoints (`registerHealthRoutes`). Extensions that add middleware register with `RegisterMiddleware` and run before the route groups are created, since a Gin group keeps only the middleware the router has at that time; extensions that add routes register with `Register` and run after `APIv1` exists; `Start` then selects the listener (HTTP/HTTPS/AutoTLS/Unix socket via `listenUnixSocket`) and handles graceful shutdown.
+- `start.go` — main startup flow: `newRouter` builds the Gin engine with middleware, extensions, application routes, and health endpoints (`registerHealthRoutes`). Extensions that add middleware register with `RegisterMiddleware` and run before the route groups are created, since a Gin group keeps only the middleware the router has at that time; extensions that add routes register with `Register` and run after `APIv1` exists; `Start` then selects the listener (HTTP/HTTPS/AutoTLS/Unix socket via `listenUnixSocket`) and handles graceful shutdown; `newHTTPServer` also accepts HTTP/2 without TLS from clients with prior knowledge when a trusted platform header is set (HTTP port and Unix socket only; the TLS servers keep the Go defaults).
 - `autotls.go` — Let's Encrypt certificate manager for automatic HTTPS (`AutoTLS`).
 - `routes_webapp.go` — Web UI routes and shared method helpers (`MethodsGetHead`).
 - `routes_wellknown.go` & `wellknown/` — discovery documents: OpenID and OAuth authorization server metadata, and the protected resource metadata of the MCP endpoint.
 - `api.go` & `static.go` — `APIMiddleware` and `Static` set the CORS headers from `cors-origin`, `cors-headers`, `cors-methods` and `cors-expose` (defaults in `pkg/http/header/cors.go`); static assets also get `Access-Control-Allow-Origin: *` for CDN requests (`header.AllowCORS`).
 - `static_precompressed.go` — `PrecompressedStatic` handler that serves bundled `/static/*` assets from precompressed siblings emitted by `frontend/scripts/precompress.js`; the same handler accepts operator-supplied siblings for `/c/static/*` and falls back to identity when none exist. Range requests always serve identity, and `http.ServeContent` continues to handle `Last-Modified` + `If-Modified-Since` revalidation for both encoded and identity responses (the handler does not set an `ETag`, so `If-None-Match` is latent rather than active).
+- `multipart.go` — `RemoveMultipartForms`, registered first in `newRouter`, removes the temporary files of a parsed multipart form once a request has been handled, also after a panic or when a handler replaced the request.
 - `recovery.go` — panic recovery middleware with stack trace logging.
 - `logger.go` — request logging middleware (enabled in debug mode).
 - `security.go` — security headers and trusted proxy/platform handling.
-- `webdav_*.go` & tests — WebDAV handlers and regression tests for overwrite, traversal, and metadata flags.
+- `webdav_*.go` & tests — WebDAV handlers and regression tests for overwrite, traversal, and metadata flags. `webdav_filesystem.go` treats reserved names and storage folders, i.e. folders holding `.ppstorage`, as not there at any depth.
 - `webdav_path.go` — shared helper to classify built-in and path-proxied WebDAV routes.
 - `webdav_destination.go` — shared collection and account-path validation for edition COPY/MOVE handlers.
 - `process/` — light wrappers for server process metadata.
@@ -126,7 +127,9 @@ logical ancestor restrictions still apply. Matching is case-insensitive and appl
 A backslash in any component is refused outright rather than cleaned, so a name is never rewritten
 into one that differs from the name the handler opens.
 Entries with reserved logical components are hidden from reads and directory listings,
-and cannot be written. Ordinary dot files and eligible linked originals remain supported;
+and cannot be written. Folders holding the storage marker `.ppstorage` are hidden the same way at
+any depth, also when reached through a link, and a DELETE or MOVE of a tree that contains one is
+refused while COPY omits it. Ordinary dot files and eligible linked originals remain supported;
 the configured mount root's own ancestry is not part of its served namespace.
 
 Directory MOVE/DELETE and overwrite destinations are inspected before mutation, with a
@@ -141,6 +144,7 @@ writes, renames, and affected logical descendants. YAML/ignore-file reads and or
 retain their prior admission. An explicit COPY Depth 0 can create an empty collection
 without copying its managed-file descendants.
 
-Name checks do not resolve operator-managed symlinks. Existing filesystem mappings are trusted;
+Name checks do not resolve operator-managed symlinks; only the storage marker check follows them.
+Existing filesystem mappings are trusted;
 WebDAV provides no operation for creating filesystem symlinks. Normal filesystem errors and
 permissions still apply when following an operator-configured path.

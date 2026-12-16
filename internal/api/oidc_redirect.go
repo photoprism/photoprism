@@ -20,6 +20,7 @@ import (
 	"github.com/photoprism/photoprism/internal/thumb/avatar"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -156,7 +157,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 
 		// Abort in public mode and if OIDC is disabled.
 		if get.Config().Public() {
-			event.AuditErr([]string{clientIp, "create session", "oidc", authn.ErrDisabledInPublicMode.Error()})
+			event.AuditThrottled("public mode oidc redirect", []string{clientIp, "create session", "oidc", authn.ErrDisabledInPublicMode.Error()})
 			c.Redirect(http.StatusTemporaryRedirect, conf.LoginUri())
 			return
 		} else if !conf.OIDCEnabled() {
@@ -206,6 +207,9 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 			return
 		}
+
+		// Read the callback parameters from the URL query only.
+		_ = c.Request.ParseForm()
 
 		// Check the auth request and, if successful, get user information and tokens.
 		userInfo, tokens, claimErr := provider.CodeExchangeUserInfo(c)
@@ -495,9 +499,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 
 			// Set user avatar image?
 			if avatarUrl := userInfo.Picture; avatarUrl != "" && !user.HasAvatar() {
-				if err = avatar.SetUserImageURL(user, avatarUrl, entity.SrcOIDC, conf.ThumbCachePath()); err != nil {
-					event.AuditWarn([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), "failed to set avatar image", status.Error(err)})
-				}
+				setOidcAvatar(clientIp, userName, user, avatarUrl, conf.ThumbCachePath())
 			}
 		} else if conf.UsersQuotaReached(newUserRole) { //nolint:gocritic
 			userName = oidcUser.Username()
@@ -627,8 +629,8 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			// Set user avatar image.
 			if avatarUrl := userInfo.Picture; avatarUrl == "" {
 				event.AuditDebug([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), "no avatar image provided"})
-			} else if err = avatar.SetUserImageURL(user, avatarUrl, entity.SrcOIDC, conf.ThumbCachePath()); err != nil {
-				event.AuditWarn([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), "failed to set avatar image", status.Error(err)})
+			} else {
+				setOidcAvatar(clientIp, userName, user, avatarUrl, conf.ThumbCachePath())
 			}
 		} else {
 			login.UserName, login.Outcome = oidcUser.UserName, authn.ErrRegistrationDisabled.Error()
@@ -713,6 +715,9 @@ func OIDCRedirect(router *gin.RouterGroup) {
 		// Update login timestamp.
 		user.UpdateLoginTime()
 
+		// Set the session cookie, if enabled, which preview requests can be checked against.
+		SetSessionCookie(c, sess)
+
 		// Step 3: Render HTML template to set the access token in localStorage.
 		c.HTML(http.StatusOK, "auth.gohtml", response)
 	})
@@ -721,4 +726,19 @@ func OIDCRedirect(router *gin.RouterGroup) {
 // oidcTimeZone returns the normalized time zone of a zoneinfo claim, or an empty string if it is not a valid name.
 func oidcTimeZone(zoneinfo string) string {
 	return tz.Sanitize(zoneinfo)
+}
+
+// oidcSetUserImageURL sets the avatar image of a user from a URL, overridden only in tests.
+var oidcSetUserImageURL = avatar.SetUserImageURL
+
+// setOidcAvatar sets the avatar of a user from the picture its identity provider reports. An image above the
+// resolution limit is skipped at debug level and other failures are audited; neither ends the sign-in.
+func setOidcAvatar(clientIp, userName string, user *entity.User, avatarUrl, thumbPath string) {
+	if err := oidcSetUserImageURL(user, avatarUrl, entity.SrcOIDC, thumbPath); err == nil {
+		return
+	} else if errors.Is(err, fs.ErrImageTooLarge) {
+		event.AuditDebug([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), "avatar image skipped", status.Error(err)})
+	} else {
+		event.AuditWarn([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), "failed to set avatar image", status.Error(err)})
+	}
 }

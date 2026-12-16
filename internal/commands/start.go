@@ -61,6 +61,9 @@ var daemonPidTimeout = time.Minute
 // writePidFd writes the process ID to the pid file the daemon inherited.
 var writePidFd = syscall.Write
 
+// restoreAlbums restores albums from YAML backup files when the server starts.
+var restoreAlbums = backup.RestoreAlbums
+
 // daemonStatus describes the outcome of starting the daemon.
 type daemonStatus int
 
@@ -395,11 +398,7 @@ func startAction(ctx *cli.Context) error {
 	go server.Start(cctx, conf)
 
 	// Restore albums from YAML files.
-	if count, restoreErr := backup.RestoreAlbums(conf.BackupAlbumsPath(), false); restoreErr != nil {
-		log.Errorf("restore: %s (albums)", restoreErr)
-	} else if count > 0 {
-		log.Infof("restore: %s restored", english.Plural(count, "album backup", "album backups"))
-	}
+	startRestoreAlbums(conf)
 
 	// Start worker that periodically deletes expired sessions.
 	session.Cleanup(conf.SessionCacheDuration() * 4)
@@ -453,4 +452,17 @@ func warnNonASCIIUsernames() int {
 	}
 
 	return count
+}
+
+// startRestoreAlbums restores albums from YAML backup files, except on a Portal, which holds no media.
+func startRestoreAlbums(conf *config.Config) {
+	if conf.Portal() {
+		return
+	}
+
+	if count, err := restoreAlbums(conf.BackupAlbumsPath(), false); err != nil {
+		log.Errorf("restore: %s (albums)", err)
+	} else if count > 0 {
+		log.Infof("restore: %s restored", english.Plural(count, "album backup", "album backups"))
+	}
 }

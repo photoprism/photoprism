@@ -2,6 +2,10 @@ package media
 
 import (
 	"bytes"
+	"encoding/binary"
+	"hash/crc32"
+	"image"
+	"image/png"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/pkg/http/safe"
 )
@@ -204,7 +209,7 @@ func TestReadUrlImage(t *testing.T) {
 		assert.Equal(t, MaxImageBytes, opt.MaxSizeBytes)
 		assert.Equal(t, ImageReadTimeout, opt.Timeout)
 		assert.False(t, opt.AllowPrivate)
-		assert.Equal(t, imageAcceptHeader, opt.Accept)
+		assert.Equal(t, imageAccept(), opt.Accept)
 		assert.Less(t, opt.MaxSizeBytes, int64(200*1024*1024),
 			"an image reference must not be allowed as much as a generic download")
 	})
@@ -229,6 +234,69 @@ func TestReadUrlImage(t *testing.T) {
 		MaxImageBytes = 0
 		dataUrl := "data:image/png;base64," + gopher
 		data, err := ReadUrlImage(dataUrl, []string{"https", "data"})
+		assert.NoError(t, err)
+		assert.NotEmpty(t, data)
+	})
+}
+
+// TestCheckImageDimensions checks that the dimensions in an image header are compared with ImageLimits.
+func TestCheckImageDimensions(t *testing.T) {
+	// pngData returns a uniform gray PNG image with the dimensions.
+	pngData := func(width, height int) []byte {
+		var buf bytes.Buffer
+		require.NoError(t, png.Encode(&buf, image.NewGray(image.Rect(0, 0, width, height))))
+		return buf.Bytes()
+	}
+
+	// headerOnlyPng returns a PNG with a valid header declaring the dimensions and no pixel data.
+	headerOnlyPng := func(width, height uint32) []byte {
+		ihdr := make([]byte, 17)
+		copy(ihdr, "IHDR")
+		binary.BigEndian.PutUint32(ihdr[4:], width)
+		binary.BigEndian.PutUint32(ihdr[8:], height)
+		ihdr[12] = 8
+		var buf bytes.Buffer
+		buf.WriteString("\x89PNG\r\n\x1a\n")
+		_ = binary.Write(&buf, binary.BigEndian, uint32(13))
+		buf.Write(ihdr)
+		_ = binary.Write(&buf, binary.BigEndian, crc32.ChecksumIEEE(ihdr))
+		return buf.Bytes()
+	}
+
+	orig := ImageLimits
+	t.Cleanup(func() { ImageLimits = orig })
+
+	t.Run("NoLimits", func(t *testing.T) {
+		ImageLimits = func() (int, int) { return 0, 0 }
+		assert.NoError(t, checkImageDimensions(pngData(300, 1)))
+	})
+	t.Run("Side", func(t *testing.T) {
+		ImageLimits = func() (int, int) { return 200, 0 }
+		assert.NoError(t, checkImageDimensions(pngData(200, 1)))
+		assert.NoError(t, checkImageDimensions(pngData(1, 200)))
+		assert.ErrorIs(t, checkImageDimensions(pngData(201, 1)), ErrImageTooLarge)
+		assert.ErrorIs(t, checkImageDimensions(pngData(1, 201)), ErrImageTooLarge)
+	})
+	t.Run("Pixels", func(t *testing.T) {
+		ImageLimits = func() (int, int) { return 0, 10000 }
+		assert.NoError(t, checkImageDimensions(pngData(100, 100)))
+		assert.ErrorIs(t, checkImageDimensions(pngData(101, 100)), ErrImageTooLarge)
+	})
+	t.Run("HeaderOnly", func(t *testing.T) {
+		// A PNG with a valid header and no pixel data is refused by its header alone.
+		ImageLimits = func() (int, int) { return 8192, 0 }
+		assert.ErrorIs(t, checkImageDimensions(headerOnlyPng(9000, 1)), ErrImageTooLarge)
+	})
+	t.Run("UnreadableHeader", func(t *testing.T) {
+		// Data whose header cannot be read is left to the decoder.
+		ImageLimits = func() (int, int) { return 1, 1 }
+		assert.NoError(t, checkImageDimensions([]byte("not an image")))
+	})
+	t.Run("ReadUrlImage", func(t *testing.T) {
+		ImageLimits = func() (int, int) { return 200, 0 }
+		_, err := ReadUrlImage(DataUrl(bytes.NewReader(pngData(201, 1))), []string{"data"})
+		assert.ErrorIs(t, err, ErrImageTooLarge)
+		data, err := ReadUrlImage(DataUrl(bytes.NewReader(pngData(200, 1))), []string{"data"})
 		assert.NoError(t, err)
 		assert.NotEmpty(t, data)
 	})

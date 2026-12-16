@@ -8,6 +8,7 @@ import (
 	"github.com/sirupsen/logrus"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -36,6 +37,9 @@ func runTestMain(m *testing.M) int {
 
 	// Remove temporary SQLite files before running the tests.
 	fs.PurgeTestDbFiles(".", false)
+
+	// Shut down libvips last to remove the ICC profiles govips wrote to a temporary folder.
+	defer thumb.Shutdown()
 
 	c := config.NewTestConfig("photoprism")
 	config.OnceTestConfig(c)

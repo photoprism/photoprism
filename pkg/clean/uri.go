@@ -164,7 +164,10 @@ func UriRedactedText(s string) string {
 			uri, quoted = uri[:len(uri)-1], quoted+"'"
 		}
 
-		if redacted := UriRedacted(uri); redacted != "" {
+		// Without a query or an at sign there is nothing to redact, so the URI keeps the spelling of the text.
+		if !strings.ContainsAny(uri, "?@") {
+			return uri + quoted
+		} else if redacted := UriRedacted(uri); redacted != "" {
 			return redacted + quoted
 		} else if i := strings.IndexByte(uri, '?'); i > 0 {
 			return UriCredentials(uri[:i]) + "?" + UriRedactedValue + quoted
@@ -175,10 +178,10 @@ func UriRedactedText(s string) string {
 }
 
 // LogUri returns text sanitized for a log line, with the credentials in the userinfo and query of
-// every URI it holds removed. Two shapes are out of reach: a credential in a fragment, and one in a
-// reference with no scheme, which is text as far as the URI match is concerned.
+// every URI with a scheme it holds removed. Fragments and references without a scheme are left as they are.
 func LogUri(s string) string {
-	return Log(UriRedactedText(s))
+	// Applied to the whole text first, since re-encoding a query would hide a URL nested in it.
+	return Log(UriRedactedText(UriCredentials(s)))
 }
 
 // UriCredentialParam reports whether a query parameter name is one whose value must not be shown.

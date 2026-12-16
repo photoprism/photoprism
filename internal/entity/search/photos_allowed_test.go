@@ -296,7 +296,8 @@ func TestPhotosAllowedFilters(t *testing.T) {
 	t.Run("ScopeFromQueryRefused", func(t *testing.T) {
 		for _, q := range []string{"s:" + manual.AlbumUID, "filter:\"title:Zebra\""} {
 			_, _, err := SharedPhotos(form.SearchPhotos{Scope: smart.AlbumUID, Query: q, Count: 10})
-			assert.ErrorIs(t, err, ErrBadRequest, q)
+			var filterErr *form.FilterError
+			assert.ErrorAs(t, err, &filterErr, q)
 		}
 	})
 	t.Run("Params", func(t *testing.T) {
@@ -346,5 +347,54 @@ func TestPhotosAlbumFields(t *testing.T) {
 			require.NoError(t, err, q)
 			assert.Equal(t, []string{c.want}, wordsGeoUIDs(geo), "geo "+q)
 		}
+	}
+}
+
+func TestScopeDenied(t *testing.T) {
+	album, err := entity.CachedAlbumByUID("as6sg6bxpogaaba8")
+	require.NoError(t, err)
+
+	t.Run("NoSession", func(t *testing.T) {
+		assert.False(t, scopeDenied(nil, acl.ResourcePhotos, nil))
+		assert.False(t, scopeDenied(nil, acl.ResourcePhotos, &album))
+	})
+	t.Run("LibraryAccess", func(t *testing.T) {
+		admin := entity.SessionFixtures.Pointer("alice")
+		assert.False(t, scopeDenied(admin, acl.ResourcePhotos, nil))
+		assert.False(t, scopeDenied(admin, acl.ResourcePlaces, &album))
+	})
+	t.Run("Restricted", func(t *testing.T) {
+		assert.True(t, scopeDenied(scopeSession("guest"), acl.ResourcePhotos, nil))
+		assert.True(t, scopeDenied(scopeSession("guest"), acl.ResourcePhotos, &album))
+		assert.True(t, scopeDenied(scopeVisitorWithShares(), acl.ResourcePlaces, &album))
+	})
+	t.Run("Shared", func(t *testing.T) {
+		visitor := scopeVisitorWithShares(scopeAlbumShareToken)
+		assert.False(t, scopeDenied(visitor, acl.ResourcePhotos, &album))
+		assert.False(t, scopeDenied(visitor, acl.ResourcePlaces, &album))
+		assert.True(t, scopeDenied(visitor, acl.ResourcePhotos, nil))
+	})
+}
+
+func TestHasScope(t *testing.T) {
+	assert.True(t, hasScope("as6sg6bxpogaaba8"))
+
+	for _, s := range []string{"", " ", "0", "-1", "null", "nil", "none"} {
+		assert.False(t, hasScope(s), s)
+	}
+}
+
+// TestEmptyScope checks that the searches run unscoped for a scope value that counts as empty.
+func TestEmptyScope(t *testing.T) {
+	sess := entity.SessionFixtures.Pointer("alice")
+
+	for _, scope := range []string{"null", "0"} {
+		photos, _, err := UserPhotos(form.SearchPhotos{Scope: scope, Count: 10}, sess)
+		require.NoError(t, err, scope)
+		assert.NotEmpty(t, photos, scope)
+
+		geo, err := UserPhotosGeo(form.SearchPhotosGeo{Scope: scope, Count: 10}, sess)
+		require.NoError(t, err, scope)
+		assert.NotEmpty(t, geo, scope)
 	}
 }

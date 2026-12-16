@@ -342,13 +342,19 @@ func captureMigrateLog(t *testing.T) *test.Hook {
 	logger, ok := log.(*logrus.Logger)
 	require.True(t, ok)
 
+	hooks := make(logrus.LevelHooks, len(logger.Hooks))
+
+	for level, levelHooks := range logger.Hooks {
+		hooks[level] = append([]logrus.Hook(nil), levelHooks...)
+	}
+
 	hook := test.NewLocal(logger)
 	system := event.SystemLog
 	event.SystemLog = logger
 
 	t.Cleanup(func() {
 		event.SystemLog = system
-		hook.Reset()
+		logger.ReplaceHooks(hooks)
 	})
 
 	return hook
@@ -477,5 +483,53 @@ func TestReportMigrationCropCoverage(t *testing.T) {
 		reportMigrationCropCoverage(photoprism.FacesMigratePlan{})
 
 		assert.Empty(t, migrateLogMessages(hook))
+	})
+}
+
+// TestReportMigrationResult covers the summary a finished run logs and the lines only its costs add.
+func TestReportMigrationResult(t *testing.T) {
+	t.Run("SummaryOnly", func(t *testing.T) {
+		hook := captureMigrateLog(t)
+
+		reportMigrationResult(photoprism.FacesMigrateResult{Migrated: 12, Skipped: 3, Failed: 1, Unlinked: 2,
+			PreservedSubjects: 4, PreservedMarkers: 9, HiddenClusters: 1, RebuiltSubjects: 5, AttentionSubjects: 6}, face.ModelFaceNet)
+
+		entries := hook.AllEntries()
+		require.Len(t, entries, 1)
+		assert.Equal(t, logrus.InfoLevel, entries[0].Level)
+		assert.Equal(t, "faces: migrated 12 markers, skipped 3, failed 1, 2 without a file; preserved 4 people, "+
+			"9 assignments and 1 hidden clusters, rebuilt 5 clusters, 6 need attention", entries[0].Message)
+	})
+	t.Run("Costs", func(t *testing.T) {
+		hook := captureMigrateLog(t)
+
+		reportMigrationResult(photoprism.FacesMigrateResult{RenderedThumbs: 7, FailedThumbs: 2, UnalignedCrops: 3,
+			Retained: 4, LiftedRejections: 5, ExcludedMarkers: 6, LowQualityMarkers: 1}, face.ModelFaceNet)
+
+		out := migrateLogMessages(hook)
+		assert.Contains(t, out, "rendered 7 thumbnail(s) from originals")
+		assert.Contains(t, out, "2 file(s) could not be given the wider thumbnail")
+		assert.Contains(t, out, "3 marker(s) could not be aligned")
+		assert.Contains(t, out, "4 markers kept the vector another detector's crop produced")
+		assert.Contains(t, out, "5 re-embedded marker(s) whose name a person had removed")
+		assert.Contains(t, out, "6 assignment(s) were left out of a cluster as outliers, and 1 as too low-quality")
+		assert.NotContains(t, out, "the configured face model is now")
+
+		// Only the upscaled crops are a loss the vectors keep, so only they warn.
+		var warnings int
+		for _, entry := range hook.AllEntries() {
+			if entry.Level == logrus.WarnLevel {
+				warnings++
+				assert.Contains(t, entry.Message, "wider thumbnail")
+			}
+		}
+		assert.Equal(t, 1, warnings)
+	})
+	t.Run("ModelRecorded", func(t *testing.T) {
+		hook := captureMigrateLog(t)
+
+		reportMigrationResult(photoprism.FacesMigrateResult{ModelRecorded: true}, face.ModelFaceNet)
+
+		assert.Contains(t, migrateLogMessages(hook), faceModelSwitchedMessage(face.ModelFaceNet))
 	})
 }

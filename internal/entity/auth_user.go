@@ -138,6 +138,15 @@ func WhereAuthIssuer(stmt *gorm.DB, issuer string) *gorm.DB {
 
 // FindUser returns the matching user or nil if it was not found.
 func FindUser(find User) *User {
+	if m := findUserRow(find); m != nil {
+		return m.LoadRelated()
+	}
+
+	return nil
+}
+
+// findUserRow finds a user like FindUser, without loading its details, settings and shares.
+func findUserRow(find User) *User {
 	m := &User{}
 
 	// Build query.
@@ -165,8 +174,7 @@ func FindUser(find User) *User {
 		return nil
 	}
 
-	// Fetch related records.
-	return m.LoadRelated()
+	return m
 }
 
 // FirstOrCreateUser returns an existing record, inserts a new record, or returns nil in case of an error.
@@ -318,15 +326,21 @@ func (m *User) CheckRestore() error {
 	return nil
 }
 
-// SetEmail sets the email address and clears its verification if the address changes.
+// SetEmail sets the email address and clears its verification if the address changes. An address that
+// differs from the stored one only in letter case is not a change, so the stored form is kept.
 func (m *User) SetEmail(email string) {
-	if email == m.UserEmail {
+	if m.HasEmail(email) {
 		return
 	}
 
 	m.UserEmail = email
 	m.VerifiedAt = nil
 	m.VerifyToken = GenerateToken()
+}
+
+// HasEmail reports whether email is the address of the account, ignoring letter case and surrounding spaces.
+func (m *User) HasEmail(email string) bool {
+	return strings.EqualFold(strings.TrimSpace(email), m.UserEmail)
 }
 
 // EmailVerified reports whether the account's email address has been verified,
@@ -1487,6 +1501,57 @@ func (m *User) DeletePassword() (err error) {
 	return err
 }
 
+// ClearRestoredPassword removes the local password of a restored account whose provider is oidc, so that it signs
+// in through its identity provider. A restore that sets a new password does not call it.
+func (m *User) ClearRestoredPassword() error {
+	if m == nil || !m.Provider().Is(authn.ProviderOIDC) {
+		return nil
+	}
+
+	if err := m.DeletePassword(); err != nil {
+		return err
+	}
+
+	FlushUserSessionCache(m.UserUID)
+
+	return nil
+}
+
+// RestoreChangesCredentials reports whether restoring the deleted account with the form values would set a password
+// or change its auth provider, auth method, auth id or issuer, or the password an account restored as oidc drops.
+// Any password counts, so the result does not depend on the stored one.
+func (m *User) RestoreChangesCredentials(frm form.User) bool {
+	if m == nil {
+		return false
+	} else if frm.Password != "" {
+		return true
+	}
+
+	restored := *m
+	restored.setProviderAndMethod(frm)
+	restored.setAuthID(frm.AuthID, frm.AuthIssuer)
+
+	switch {
+	case restored.Provider() != m.Provider(), effectiveMethod(restored.Method()) != effectiveMethod(m.Method()):
+		return true
+	case restored.AuthID != m.AuthID, restored.AuthIssuer != m.AuthIssuer:
+		return true
+	}
+
+	pw := FindPassword(m.UserUID)
+
+	return pw != nil && !pw.Empty() && restored.Provider().Is(authn.ProviderOIDC)
+}
+
+// effectiveMethod returns the auth method that applies, which is the default method when none is set.
+func effectiveMethod(method authn.MethodType) authn.MethodType {
+	if method == authn.MethodUndefined {
+		return authn.MethodDefault
+	}
+
+	return method
+}
+
 // RevokeGrants ends the apps connected to the account, with their access tokens and pending authorization codes,
 // and returns the number of revoked grants.
 func (m *User) RevokeGrants() int {
@@ -2010,7 +2075,7 @@ func (m *User) SaveForm(frm form.User, u *User, byAdmin, bySuperAdmin bool) erro
 	// admin. A trusted cluster service principal has no end-user identity, so
 	// the handler passes byAdmin explicitly instead of relying on u.IsAdmin(),
 	// which a user-less token can never satisfy.
-	detachAuthID := false
+	detachAuthID, restored := false, false
 
 	if u != nil && byAdmin {
 		// Restore account.
@@ -2020,6 +2085,7 @@ func (m *User) SaveForm(frm form.User, u *User, byAdmin, bySuperAdmin bool) erro
 			}
 
 			m.DeletedAt = DeletedAt{}
+			restored = true
 		}
 
 		// Prevent admins from locking themselves out: keep their current role
@@ -2079,6 +2145,10 @@ func (m *User) SaveForm(frm form.User, u *User, byAdmin, bySuperAdmin bool) erro
 	}
 
 	FlushUserSessionCache(m.UserUID)
+
+	if restored {
+		return m.ClearRestoredPassword()
+	}
 
 	return nil
 }

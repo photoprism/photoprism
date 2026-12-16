@@ -17,6 +17,9 @@ import (
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
+// SubjectUID is the prefix of subject UIDs.
+const SubjectUID = byte('j')
+
 var subjectMutex = sync.Mutex{}
 
 // Subject represents a named photo subject, typically a person.
@@ -138,11 +141,11 @@ func FindWithheldPeople() (WithheldPeople, error) {
 
 // BeforeCreate creates a random uid if needed before inserting a new row to the database.
 func (m *Subject) BeforeCreate(tx *gorm.DB) error {
-	if rnd.IsUnique(m.SubjUID, 'j') {
+	if rnd.IsUnique(m.SubjUID, SubjectUID) {
 		return nil
 	}
 
-	tx.Statement.SetColumn("SubjUID", rnd.GenerateUID('j'))
+	tx.Statement.SetColumn("SubjUID", rnd.GenerateUID(SubjectUID))
 
 	return nil
 }

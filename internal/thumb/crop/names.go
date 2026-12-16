@@ -1,6 +1,16 @@
 package crop
 
-import "github.com/photoprism/photoprism/pkg/fs"
+import (
+	"path/filepath"
+
+	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/fs"
+)
+
+// logName returns the base name of a thumbnail or crop file for log messages, with its file hash masked.
+func logName(fileName string) string {
+	return clean.Log(clean.MaskHashes(filepath.Base(fileName)))
+}
 
 // Name represents a crop size name.
 type Name string

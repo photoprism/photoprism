@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import "../fixtures";
+import { Mock } from "../fixtures";
 import { $config } from "app/session";
 import $api from "common/api";
 import Session from "common/session";
@@ -526,6 +526,23 @@ describe("common/session", () => {
     expect(session.data).toBe(null);
     await session.redeemToken("token123");
     expect(session.data.token).toBe("123token");
+    session.deleteData();
+  });
+
+  it("should send sign-in requests as JSON", async () => {
+    const session = new Session(new StorageShim(), $config);
+    Mock.resetHistory();
+
+    await session.login("test", "secret");
+    await session.redeemToken("token123");
+
+    const calls = Mock.history.post.filter((r) => r.url === "session");
+    expect(calls).toHaveLength(2);
+    calls.forEach((r) => {
+      expect(r.headers.get("Content-Type")).toMatch(/^application\/json\b/);
+      expect(() => JSON.parse(r.data)).not.toThrow();
+    });
+    expect(JSON.parse(calls[0].data)).toMatchObject({ username: "test", password: "secret" });
     session.deleteData();
   });
 

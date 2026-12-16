@@ -13,7 +13,7 @@ type SearchPhotos struct {
 	Scope       string    `form:"s" serialize:"-" example:"s:ariqwb43p5dh9h13" notes:"Restricts results to the specified album UID or other supported scopes"`
 	Filter      string    `form:"filter" serialize:"-" notes:"-"`
 	ID          string    `form:"id" example:"id:123e4567-e89b-..." notes:"Finds content with the specified Image, Document or Instance IDs, separated by |" detail:"full"`
-	UID         string    `form:"uid" example:"uid:pqbcf5j446s0futy" notes:"Finds content with the specified internal UIDs, separated by |"`
+	UID         string    `form:"uid" example:"uid:pqbcf5j446s0futy" notes:"Finds content with the specified photo UIDs, file UIDs, or file hashes of one kind, separated by |"`
 	Type        string    `form:"type" example:"type:image|raw|live" notes:"Finds specific media types, such as image, raw, live, video, animated, audio, vector, or document, separated by |"`
 	Path        string    `form:"path" example:"path:2020/Holiday" notes:"Path names separated by |, supports * wildcards"`
 	Folder      string    `form:"folder" example:"folder:\"*/2020\"" notes:"Alias for the path filter"` // Alias for Path
@@ -102,6 +102,7 @@ type SearchPhotos struct {
 	Reverse     bool      `form:"reverse" serialize:"-"`                                                                                                                                                 // Reverse sort order
 	Merged      bool      `form:"merged" serialize:"-"`                                                                                                                                                  // Merge FILES in response
 	Details     bool      `form:"-" serialize:"-"`                                                                                                                                                       // Include additional information from details table
+	MinQuality  int       `form:"-" serialize:"-"`                                                                                                                                                       // Minimum quality applied after the query is parsed
 }
 
 // GetQuery returns the current search query string.
@@ -144,7 +145,7 @@ func (f *SearchPhotos) ParseQueryString() error {
 	// Stored album filters may hold folder names that are not valid UTF-8, whose values are dropped.
 	if f.Filter != "" {
 		if err := Unserialize(f, f.Filter); err != nil {
-			return err
+			return &FilterError{Err: err}
 		}
 	}
 

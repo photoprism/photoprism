@@ -1,9 +1,9 @@
 package ffmpeg
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"testing"
@@ -11,14 +11,14 @@ import (
 
 	"github.com/photoprism/photoprism/internal/ffmpeg/encode"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/proc"
 )
 
 // RunCommandTest executes ffmpeg command tests and cleans up created files.
 func RunCommandTest(t *testing.T, encoder encode.Encoder, srcName, destName string, cmd *exec.Cmd, deleteAfterTest bool) {
-	var out bytes.Buffer
-	var stderr bytes.Buffer
-	cmd.Stdout = &out
-	cmd.Stderr = &stderr
+	stderr := proc.NewTail(0)
+	cmd.Stdout = io.Discard
+	cmd.Stderr = stderr
 	cmd.Env = append(cmd.Env, []string{
 		fmt.Sprintf("HOME=%s", fs.Abs("./testdata")),
 	}...)

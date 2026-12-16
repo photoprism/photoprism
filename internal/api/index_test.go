@@ -119,4 +119,16 @@ func TestStartIndexing(t *testing.T) {
 
 		assert.Equal(t, http.StatusBadRequest, r.Code)
 	})
+	t.Run("RejectsStorageFolder", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+
+		disk.FlushFree()
+		t.Cleanup(disk.FlushFree)
+		config.DisableStorageCheck.Store(false)
+
+		StartIndexing(router)
+		r := PerformRequestWithBody(app, "POST", "/api/v1/index", `{"path":".photoprism/storage/cache"}`)
+
+		assert.Equal(t, http.StatusBadRequest, r.Code)
+	})
 }

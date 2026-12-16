@@ -96,7 +96,11 @@ func (w *CleanUp) Start(opt CleanUpOptions) (thumbs int, orphans int, sidecars i
 		}
 	}
 
-	log.Infof("cleanup: removed %s and deleted %s [%s]", english.Plural(orphans, "index entry", "index entries"), english.Plural(sidecars, "sidecar file", "sidecar files"), time.Since(cleanupStart))
+	if opt.Dry {
+		log.Infof("cleanup: would remove %s and related sidecar files [%s]", english.Plural(orphans, "index entry", "index entries"), time.Since(cleanupStart))
+	} else {
+		log.Infof("cleanup: removed %s and deleted %s [%s]", english.Plural(orphans, "index entry", "index entries"), english.Plural(sidecars, "sidecar file", "sidecar files"), time.Since(cleanupStart))
+	}
 
 	// Remove orphan index entries.
 	if opt.Dry {
@@ -196,7 +200,11 @@ func (w *CleanUp) Cache(opt CleanUpOptions) (deleted int, err error) {
 		})
 	}
 
-	log.Infof("cleanup: deleted %s from cache [%s]", english.Plural(deleted, "file", "files"), time.Since(cleanupStart))
+	if opt.Dry {
+		log.Infof("cleanup: would delete %s from cache [%s]", english.Plural(deleted, "file", "files"), time.Since(cleanupStart))
+	} else {
+		log.Infof("cleanup: deleted %s from cache [%s]", english.Plural(deleted, "file", "files"), time.Since(cleanupStart))
+	}
 
 	return deleted, err
 }

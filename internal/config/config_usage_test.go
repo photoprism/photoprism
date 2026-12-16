@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"path/filepath"
 	"testing"
 
@@ -43,6 +44,29 @@ func TestConfig_Usage(t *testing.T) {
 	c.options.UsageInfo = false
 	c.options.FilesQuota = uint64(0)
 	assert.Equal(t, c.Usage().FilesUsed, uint64(0))
+}
+
+func TestConfig_UsageCountFailed(t *testing.T) {
+	c := TestConfig()
+	origCount, origUsageInfo := countUsers, c.options.UsageInfo
+	t.Cleanup(func() {
+		countUsers = origCount
+		c.options.UsageInfo = origUsageInfo
+		FlushUsageCache()
+	})
+	c.options.UsageInfo = true
+	FlushUsageCache()
+
+	// A failed count is reported for this call only, not cached.
+	countUsers = func(bool, bool, []string, []string) (int, error) { return 0, errors.New("count failed") }
+	assert.Equal(t, 0, c.Usage().UsersActive)
+
+	countUsers = func(bool, bool, []string, []string) (int, error) { return 7, nil }
+	assert.Equal(t, 7, c.Usage().UsersActive)
+
+	// A successful count is cached.
+	countUsers = func(bool, bool, []string, []string) (int, error) { return 9, nil }
+	assert.Equal(t, 7, c.Usage().UsersActive)
 }
 
 func TestUsage_Ratios(t *testing.T) {

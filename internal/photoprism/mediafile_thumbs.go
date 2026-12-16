@@ -1,9 +1,10 @@
 package photoprism
 
 import (
-	"bytes"
+	"errors"
 	"fmt"
 	"image"
+	"io"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -110,7 +111,7 @@ func (m *MediaFile) generateThumbnails(thumbPath string, force bool, srcBounds f
 	// Surface a disk-full write failure as the shared insufficient-storage sentinel,
 	// so the indexer and thumbs worker can abort the run instead of failing every file.
 	defer func() {
-		err = disk.AsInsufficientStorage(err)
+		err = disk.AsInsufficientStorage(err, thumbPath)
 	}()
 
 	defer func() {
@@ -237,11 +238,13 @@ func (m *MediaFile) generateThumbnails(thumbPath string, force bool, srcBounds f
 	return nil
 }
 
+// ErrOrientationUnsupported is returned when the orientation of a file cannot be changed because of its format.
+var ErrOrientationUnsupported = errors.New("orientation can currently only be changed for jpeg and png files")
+
 // ChangeOrientation changes the file orientation.
 func (m *MediaFile) ChangeOrientation(val int) (err error) {
 	if !m.IsPreviewImage() {
-		// Skip.
-		return fmt.Errorf("orientation can currently only be changed for jpeg and png files")
+		return ErrOrientationUnsupported
 	}
 
 	cnf := Config()
@@ -249,10 +252,9 @@ func (m *MediaFile) ChangeOrientation(val int) (err error) {
 	cmd := exec.Command(cnf.ExifToolBin(), "-overwrite_original", "-n", "-Orientation="+strconv.Itoa(val), m.FileName())
 
 	// Fetch command output.
-	var out bytes.Buffer
-	var stderr bytes.Buffer
-	cmd.Stdout = &out
-	cmd.Stderr = &stderr
+	stderr := proc.NewTail(0)
+	cmd.Stdout = io.Discard
+	cmd.Stderr = stderr
 	cmd.Env = append(cmd.Env, []string{
 		fmt.Sprintf("HOME=%s", cnf.CmdCachePath()),
 	}...)
@@ -262,9 +264,7 @@ func (m *MediaFile) ChangeOrientation(val int) (err error) {
 
 	// Run exiftool command.
 	if err = proc.Run(cmd, cnf.ConvertTimeout()); err != nil {
-		if s := stderr.String(); s != "" {
-			err = fmt.Errorf("%w: %s", err, s)
-		}
+		err = withStderr(err, stderr.String())
 
 		LogConvertError(err, cmd, clean.Log(m.BaseName()))
 

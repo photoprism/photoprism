@@ -575,39 +575,40 @@ func (c *Config) ClientUser(withSettings bool) *ClientConfig {
 		Select("COUNT(*) AS lenses").
 		Take(&cfg.Count)
 
+	// The page counts use the conditions of the pages that list them: hidden includes pictures without a valid
+	// primary file, which every other count leaves out, and pictures in review are counted from quality -1.
+	public, private := "", "COUNT(CASE WHEN photo_private = TRUE AND broken.photo_id IS NULL THEN 1 END)"
+
 	if hidePrivate {
-		c.Db().
-			Table("photos").
-			Select("COUNT(CASE WHEN photo_type = 'animated' AND photo_quality > -1 AND photo_private = FALSE THEN 1 END) AS animated, " +
-				"COUNT(CASE WHEN photo_type = 'video' AND photo_quality > -1 AND photo_private = FALSE THEN 1 END) AS videos, " +
-				"COUNT(CASE WHEN photo_type = 'live' AND photo_quality > -1 AND photo_private = FALSE THEN 1 END) AS live, " +
-				"COUNT(CASE WHEN photo_type = 'audio' AND photo_quality > -1 AND photo_private = FALSE THEN 1 END) AS audio, " +
-				"COUNT(CASE WHEN photo_type = 'document' AND photo_quality > -1 AND photo_private = FALSE THEN 1 END) AS documents, " +
-				"COUNT(CASE WHEN photo_quality = -1 THEN 1 END) AS hidden, " +
-				"COUNT(CASE WHEN photo_type NOT IN ('animated','video','live','audio','document') AND photo_quality > -1 AND photo_private = FALSE THEN 1 END) AS photos, " +
-				"COUNT(CASE WHEN photo_quality BETWEEN 0 AND 2 THEN 1 END) AS review, " +
-				"COUNT(CASE WHEN photo_favorite = TRUE AND photo_private = FALSE AND photo_quality > -1 THEN 1 END) AS favorites, " +
-				"COUNT(CASE WHEN photo_private = TRUE AND photo_quality > -1 THEN 1 END) AS private").
-			Where("photos.id NOT IN (SELECT photo_id FROM files WHERE file_primary = TRUE AND (file_missing = TRUE OR file_error <> ''))").
-			Where("deleted_at IS NULL").
-			Take(&cfg.Count)
+		public = " AND photo_private = FALSE"
 	} else {
-		c.Db().
-			Table("photos").
-			Select("COUNT(CASE WHEN photo_type = 'animated' AND photo_quality > -1 THEN 1 END) AS animated, " +
-				"COUNT(CASE WHEN photo_type = 'video' AND photo_quality > -1 THEN 1 END) AS videos, " +
-				"COUNT(CASE WHEN photo_type = 'live' AND photo_quality > -1 THEN 1 END) AS live, " +
-				"COUNT(CASE WHEN photo_type = 'audio' AND photo_quality > -1 THEN 1 END) AS audio, " +
-				"COUNT(CASE WHEN photo_type = 'document' AND photo_quality > -1 THEN 1 END) AS documents, " +
-				"COUNT(CASE WHEN photo_quality = -1 THEN 1 END) AS hidden, " +
-				"COUNT(CASE WHEN photo_type NOT IN ('animated','video','live','audio','document') AND photo_quality > -1 THEN 1 END) AS photos, " +
-				"COUNT(CASE WHEN photo_quality BETWEEN 0 AND 2 THEN 1 END) AS review, " +
-				"COUNT(CASE WHEN photo_favorite = TRUE AND photo_quality > -1 THEN 1 END) AS favorites, " +
-				"0 AS private").
-			Where("photos.id NOT IN (SELECT photo_id FROM files WHERE file_primary = TRUE AND (file_missing = TRUE OR file_error <> ''))").
-			Where("deleted_at IS NULL").
-			Take(&cfg.Count)
+		private = "0"
 	}
+
+	// The totals include the pictures in review that have a quality, so the total subtracts only those.
+	photoCounts := struct {
+		ClientCounts
+		ReviewListed int
+	}{ClientCounts: cfg.Count}
+
+	c.Db().
+		Table("photos").
+		Joins("LEFT JOIN (SELECT DISTINCT photo_id FROM files WHERE file_primary = TRUE AND (file_missing = TRUE OR file_error <> '')) broken ON broken.photo_id = photos.id").
+		Select("COUNT(CASE WHEN photo_type = 'animated' AND photo_quality > -1 AND broken.photo_id IS NULL" + public + " THEN 1 END) AS animated, " +
+			"COUNT(CASE WHEN photo_type = 'video' AND photo_quality > -1 AND broken.photo_id IS NULL" + public + " THEN 1 END) AS videos, " +
+			"COUNT(CASE WHEN photo_type = 'live' AND photo_quality > -1 AND broken.photo_id IS NULL" + public + " THEN 1 END) AS live, " +
+			"COUNT(CASE WHEN photo_type = 'audio' AND photo_quality > -1 AND broken.photo_id IS NULL" + public + " THEN 1 END) AS audio, " +
+			"COUNT(CASE WHEN photo_type = 'document' AND photo_quality > -1 AND broken.photo_id IS NULL" + public + " THEN 1 END) AS documents, " +
+			"COUNT(CASE WHEN photo_quality = -1" + public + " THEN 1 END) AS hidden, " +
+			"COUNT(CASE WHEN photo_type NOT IN ('animated','video','live','audio','document') AND photo_quality > -1 AND broken.photo_id IS NULL" + public + " THEN 1 END) AS photos, " +
+			"COUNT(CASE WHEN photo_quality < 3 AND broken.photo_id IS NULL" + public + " THEN 1 END) AS review, " +
+			"COUNT(CASE WHEN photo_quality BETWEEN 0 AND 2 AND broken.photo_id IS NULL" + public + " THEN 1 END) AS review_listed, " +
+			"COUNT(CASE WHEN photo_favorite = TRUE AND photo_quality > -1 AND broken.photo_id IS NULL" + public + " THEN 1 END) AS favorites, " +
+			private + " AS private").
+		Where("photos.deleted_at IS NULL").
+		Take(&photoCounts)
+
+	cfg.Count = photoCounts.ClientCounts
 
 	// Get number of archived pictures.
 	if c.Settings().Features.Archive {
@@ -624,7 +625,7 @@ func (c *Config) ClientUser(withSettings bool) *ClientConfig {
 
 	// Exclude pictures in review from total count.
 	if c.Settings().Features.Review {
-		cfg.Count.All -= cfg.Count.Review
+		cfg.Count.All -= photoCounts.ReviewListed
 	}
 
 	c.Db().

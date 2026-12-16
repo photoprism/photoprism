@@ -5,6 +5,8 @@ import (
 	"context"
 	"os"
 	"os/exec"
+
+	"github.com/photoprism/photoprism/pkg/proc"
 )
 
 // ytDlpCommand builds the exec.Cmd for invoking yt-dlp.
@@ -18,10 +20,10 @@ func ytDlpCommand(ctx context.Context, args []string) *exec.Cmd {
 
 	if force || isShellScript(bin) {
 		const sh = "bash"
-		return exec.CommandContext(ctx, sh, append([]string{bin}, args...)...) // #nosec G204 command constructed from validated yt-dlp path and args
+		return proc.Limit(exec.CommandContext(ctx, sh, append([]string{bin}, args...)...), proc.ConverterLimits) // #nosec G204 command constructed from validated yt-dlp path and args
 	}
 
-	return exec.CommandContext(ctx, bin, args...) // #nosec G204 command constructed from validated yt-dlp path and args
+	return proc.Limit(exec.CommandContext(ctx, bin, args...), proc.ConverterLimits) // #nosec G204 command constructed from validated yt-dlp path and args
 }
 
 // isShellScript tries to detect if a file starts with a shebang (#!).

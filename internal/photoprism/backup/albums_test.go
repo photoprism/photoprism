@@ -9,7 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/txt"
@@ -45,6 +47,23 @@ func TestAlbums(t *testing.T) {
 	if err = os.RemoveAll(backupPath); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func TestAlbums_NotConnected(t *testing.T) {
+	orig := get.Config()
+	c := config.NewMinimalTestConfig(t.TempDir())
+	require.Nil(t, c.DbIfConnected())
+	get.SetConfig(c)
+	t.Cleanup(func() { get.SetConfig(orig) })
+
+	backupPath := t.TempDir()
+	count, err := Albums(backupPath, true)
+	require.NoError(t, err)
+	assert.Zero(t, count)
+
+	files, err := os.ReadDir(backupPath)
+	require.NoError(t, err)
+	assert.Empty(t, files)
 }
 
 func TestAlbums_FailedRunIsRetried(t *testing.T) {

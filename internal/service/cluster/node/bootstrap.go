@@ -10,7 +10,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -161,27 +160,29 @@ func logThemeSyncError(err error) {
 }
 
 // redactedPortalUrl renders a portal URL without the credentials it carries, keeping the rest
-// readable because a malformed value is what an operator has to fix. UriRedacted covers a query
-// parameter and yields nothing for a value url.Parse rejects, so the userinfo is removed textually.
+// readable because a malformed value is what an operator has to fix. The userinfo is removed
+// textually first, since rendering a query re-encodes an at sign a password may be followed by.
 func redactedPortalUrl(s string) string {
+	s = redactedUserinfo(s)
+
 	// Only consulted for a value carrying a query, since it renders what url.Parse produced and
 	// a normalized spelling of a value this reports as invalid would mislead.
-	if strings.Contains(s, "?") {
-		if redacted := clean.UriRedacted(s); redacted != "" {
-			s = redacted
-		}
+	if !strings.Contains(s, "?") {
+		return s
+	} else if redacted := clean.UriRedacted(s); redacted != "" {
+		return redacted
 	}
 
-	return redactedUserinfo(s)
+	return clean.UriQueriesRedacted(s)
 }
 
-// redactedUserinfo replaces the userinfo of a URL that no parser accepts. Everything before the
-// last "@" of the authority is treated as userinfo, since a value reported here as malformed is
-// one that url.Parse cannot split.
+// redactedUserinfo replaces the userinfo of a URL that no parser accepts, since a value reported here
+// as malformed is one that url.Parse cannot split. Everything before the last "@" of the authority is
+// treated as userinfo, or before the last "@" of the value once a colon shows that a password begins.
 func redactedUserinfo(s string) string {
 	scheme, rest := "", s
 
-	if i := strings.Index(s, "://"); i >= 0 {
+	if i := strings.Index(s, "://"); i >= 0 && !strings.ContainsAny(s[:i], "/?#@:") {
 		scheme, rest = s[:i+3], s[i+3:]
 	} else if strings.HasPrefix(s, "//") {
 		// Protocol-relative, which url.Parse accepts while leaving the scheme empty.
@@ -196,11 +197,25 @@ func redactedUserinfo(s string) string {
 
 	i := strings.LastIndex(authority, "@")
 
-	if i < 0 {
+	// A "/", "?", "#" or "@" in a password ends the authority or the userinfo early, leaving a colon
+	// before the end, so the userinfo then extends to the last at sign. A colon in a bracketed address
+	// that starts the host is not one.
+	host := authority
+
+	if strings.HasPrefix(host, "[") {
+		host = host[strings.LastIndex(host, "]")+1:]
+	}
+
+	if i < 0 && strings.Contains(host, ":") ||
+		i > 0 && strings.Contains(authority[:i], ":") {
+		i = strings.LastIndex(rest, "@")
+	}
+
+	if i <= 0 {
 		return s
 	}
 
-	if user, _, hasPassword := strings.Cut(authority[:i], ":"); hasPassword {
+	if user, _, hasPassword := strings.Cut(rest[:i], ":"); hasPassword {
 		return scheme + user + ":" + clean.UriRedactedValue + rest[i:]
 	}
 
@@ -666,7 +681,6 @@ func syncNodeTheme(c *config.Config, portal *url.URL, registerResp *cluster.Regi
 	shouldProbe := registerResp == nil
 
 	needsDownload := false
-	requiresOverwrite := false
 
 	switch {
 	case portalVersion != "":
@@ -677,7 +691,6 @@ func syncNodeTheme(c *config.Config, portal *url.URL, registerResp *cluster.Regi
 		case localVersion != portalVersion:
 			log.Infof("theme: update detected (local %s, portal %s); scheduling download", clean.Log(localVersion), clean.Log(portalVersion))
 			needsDownload = true
-			requiresOverwrite = true
 		default:
 			log.Infof("theme: version %s already installed", clean.Log(localVersion))
 		}
@@ -747,7 +760,7 @@ func syncNodeTheme(c *config.Config, portal *url.URL, registerResp *cluster.Regi
 
 	switch resp.StatusCode {
 	case http.StatusOK:
-		if err = installNodeTheme(c, resp.Body, themeDir, requiresOverwrite); err != nil {
+		if err = cluster.InstallTheme(resp.Body, themeDir); err != nil {
 			return &themeInstallError{Version: portalVersion, Err: err}
 		}
 
@@ -757,40 +770,6 @@ func syncNodeTheme(c *config.Config, portal *url.URL, registerResp *cluster.Regi
 	default:
 		return &themeInstallError{Version: portalVersion, Err: errors.New(resp.Status)}
 	}
-}
-
-// installNodeTheme saves a theme archive downloaded from the Portal and extracts it into themeDir,
-// replacing an installed theme if requiresOverwrite is set.
-func installNodeTheme(c *config.Config, body io.Reader, themeDir string, requiresOverwrite bool) error {
-	if err := fs.MkdirAll(c.TempPath()); err != nil {
-		return err
-	}
-
-	zipName := filepath.Join(c.TempPath(), "cluster-theme.zip")
-	out, err := os.Create(zipName) //nolint:gosec
-
-	if err != nil {
-		return err
-	}
-
-	if _, err = io.Copy(out, body); err != nil {
-		_ = out.Close()
-		return err
-	}
-
-	_ = out.Close()
-
-	if requiresOverwrite && fs.PathExists(themeDir) {
-		if err = os.RemoveAll(themeDir); err != nil {
-			return err
-		}
-	}
-
-	if err = fs.MkdirAll(themeDir); err != nil {
-		return err
-	}
-
-	return cluster.ExtractTheme(zipName, themeDir)
 }
 
 // activateNodeThemeIfPresent switches the active theme path to the instance-specific

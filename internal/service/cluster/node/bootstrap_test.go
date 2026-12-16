@@ -1025,11 +1025,13 @@ func TestThemeInstall_VersionMismatch(t *testing.T) {
 	assert.NoError(t, os.MkdirAll(nodeThemeDir, fs.ModeDir))
 	assert.NoError(t, os.WriteFile(filepath.Join(nodeThemeDir, fs.AppJsFile), []byte("console.log('theme-v1');\n"), fs.ModeFile))
 	assert.NoError(t, os.WriteFile(filepath.Join(nodeThemeDir, fs.VersionTxtFile), []byte("theme-v1"), fs.ModeFile))
+	assert.NoError(t, os.WriteFile(filepath.Join(nodeThemeDir, "v1-only.css"), []byte("body{}\n"), fs.ModeFile))
 	assert.Equal(t, "theme-v1", c.NodeThemeVersion())
 
 	assert.NoError(t, InitConfig(c))
 
 	assert.Equal(t, "theme-v2", c.NodeThemeVersion())
+	assert.NoFileExists(t, filepath.Join(nodeThemeDir, "v1-only.css"))
 	assert.Equal(t, 1, themeHits)
 	assert.Equal(t, nodeThemeDir, c.ThemePath())
 }
@@ -1068,7 +1070,7 @@ func TestRegister_SQLite_NoDBPersist(t *testing.T) {
 	c.Options().JoinToken = cluster.ExampleJoinToken
 	// Remember original DSN so we can ensure it is not changed.
 	origDSN := c.Options().DatabaseDSN
-	t.Cleanup(func() { _ = os.Remove(origDSN) })
+	t.Cleanup(func() { _ = os.Remove(c.DatabaseFile()) })
 
 	// Run bootstrap.
 	assert.NoError(t, InitConfig(c))
@@ -1480,6 +1482,14 @@ func TestRedactedPortalUrl(t *testing.T) {
 	t.Run("Empty", func(t *testing.T) {
 		assert.Equal(t, "", redactedPortalUrl(""))
 	})
+	t.Run("DelimiterInPassword", func(t *testing.T) {
+		assert.Equal(t, "https://node:***@portal.example.com/x", redactedPortalUrl("https://node:s3/cret@portal.example.com/x"))
+		assert.Equal(t, "https://node:***@portal.example.com/x", redactedPortalUrl("https://node:s3?cret@portal.example.com/x"))
+		assert.Equal(t, "node:***@portal.example.com", redactedPortalUrl("node:s3?secret@portal.example.com"))
+	})
+	t.Run("RejectedWithQuery", func(t *testing.T) {
+		assert.NotContains(t, redactedPortalUrl("https://portal.example.com:abc/x?token=s3cret"), "s3cret")
+	})
 }
 
 func TestRedactedUserinfo(t *testing.T) {
@@ -1487,7 +1497,7 @@ func TestRedactedUserinfo(t *testing.T) {
 		assert.Equal(t, "://***@portal.example.com", redactedUserinfo("://tokenonly@portal.example.com"))
 	})
 	t.Run("AtSignInPath", func(t *testing.T) {
-		// Only the authority is examined, so an at sign further along is not a credential.
+		// Without a colon in the authority, an at sign further along is not a credential.
 		assert.Equal(t, "https://portal.example.com/a@b", redactedUserinfo("https://portal.example.com/a@b"))
 	})
 	t.Run("SeveralAtSigns", func(t *testing.T) {
@@ -1499,6 +1509,36 @@ func TestRedactedUserinfo(t *testing.T) {
 	})
 	t.Run("NoAuthority", func(t *testing.T) {
 		assert.Equal(t, "not a url", redactedUserinfo("not a url"))
+	})
+	t.Run("DelimiterInPassword", func(t *testing.T) {
+		for _, s := range []string{
+			"https://node:s3/cret@portal.example.com",
+			"https://node:s3?cret@portal.example.com",
+			"https://node:s3#cret@portal.example.com",
+			"https://node:12/34@portal.example.com/x",
+			"//node:s3/cret@portal.example.com",
+			"node:s3/cret@portal.example.com",
+			"https://node:s3@c/r%t@portal.example.com",
+			"node:s3cret@portal.example.com/?next=https://x",
+			"node:s3://cret@portal.example.com",
+			"https://node:s3]/cret@portal.example.com",
+		} {
+			redacted := redactedUserinfo(s)
+			assert.NotContains(t, redacted, "cret", s)
+			assert.NotContains(t, redacted, "34", s)
+			assert.Contains(t, redacted, "node:***@portal.example.com", s)
+		}
+	})
+	t.Run("TokenAndAtSignInPath", func(t *testing.T) {
+		assert.Equal(t, "https://***@portal.example.com:8443/a@b", redactedUserinfo("https://tok@portal.example.com:8443/a@b"))
+	})
+	t.Run("EmptyUserinfo", func(t *testing.T) {
+		assert.Equal(t, "https://@portal.example.com", redactedUserinfo("https://@portal.example.com"))
+	})
+	t.Run("PortAndAtSignInPath", func(t *testing.T) {
+		// A colon outside a bracketed address may begin a password, so a later at sign ends the userinfo.
+		assert.Equal(t, "https://portal.example.com:***@b", redactedUserinfo("https://portal.example.com:8443/a@b"))
+		assert.Equal(t, "https://[::1]/a@b", redactedUserinfo("https://[::1]/a@b"))
 	})
 }
 

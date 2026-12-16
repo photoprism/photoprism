@@ -46,6 +46,15 @@ func BatchAlbumsDelete(router *gin.RouterGroup) {
 			return
 		}
 
+		// Each entry of a field counts and acts once.
+		frm = frm.Unique()
+
+		// A selection holds at most form.MaxSelectionItems different entries.
+		if frm.Items() > form.MaxSelectionItems {
+			AbortBadRequest(c, form.ErrTooManyItems)
+			return
+		}
+
 		// Get album UIDs.
 		albumUIDs := frm.Albums
 

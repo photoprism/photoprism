@@ -6,6 +6,13 @@ import { $config } from "app/session";
 import * as can from "common/can";
 import { ContentTypeMp4AvcMain, ContentTypeMp4HvcMain } from "common/media";
 
+// parseHtml returns a detached element whose content is the given HTML.
+function parseHtml(html) {
+  const el = document.createElement("div");
+  el.innerHTML = html;
+  return el;
+}
+
 describe("common/util", () => {
   it("should return size in KB", () => {
     const s = $util.formatBytes(10 * 1024);
@@ -249,11 +256,35 @@ describe("common/util", () => {
     ["https://example.org/(a)", "https://example.org/(a)"],
     ["https://en.wikipedia.org/wiki/Ender's_Game", "https://en.wikipedia.org/wiki/Ender&apos;s_Game"],
     ["https://example.org/a.", "https://example.org/a."],
-  ])("should link %s as before", (url, text) => {
-    const href = text.replace(/&amp;/g, "&");
+  ])("should link %s with its escaped text", (url, text) => {
     expect($util.encodeHTML(`go to ${url}, then`)).toBe(
-      `go to <a href="${href}" target="_blank" rel="noopener noreferrer" dir="ltr">${text}</a>, then`
+      `go to <a href="${text}" target="_blank" rel="noopener noreferrer" dir="ltr">${text}</a>, then`
     );
+  });
+  it.each([
+    ["https://de.wikipedia.org/wiki/AT&T", "https://de.wikipedia.org/wiki/AT&T", "https://de.wikipedia.org/wiki/AT&T"],
+    ["https://example.org/R&D/news", "https://example.org/R&D/news", "https://example.org/R&D/news"],
+    ["http://example.org/a&b", "https://example.org/a&b", "http://example.org/a&b"],
+    ["https://example.org/a?x=1&y=2", "https://example.org/a", "https://example.org/a"],
+    ["https://en.wikipedia.org/wiki/Ender's_Game", "https://en.wikipedia.org/wiki/Ender's_Game", "https://en.wikipedia.org/wiki/Ender's_Game"],
+    ["https://example.org/a&amp;b", "https://example.org/a&amp;b", "https://example.org/a&amp;b"],
+    ["https://example.org/a&lt;b", "https://example.org/a&lt;b", "https://example.org/a&lt;b"],
+    ["https://example.org/a&quot;b", "https://example.org/a&quot;b", "https://example.org/a&quot;b"],
+    ["https://example.org/a&#60;b", "https://example.org/a&#60;b", "https://example.org/a&#60;b"],
+    ["https://example.org/a&#x3c;b", "https://example.org/a&#x3c;b", "https://example.org/a&#x3c;b"],
+    ["https://example.org/a&copy", "https://example.org/a&copy", "https://example.org/a&copy"],
+    ["https://example.org/a&copy/b", "https://example.org/a&copy/b", "https://example.org/a&copy/b"],
+    ["https://example.org/a&quest;b=1", "https://example.org/a&quest;b=1", "https://example.org/a&quest;b=1"],
+    ["https://example.org&#64;example.com/a", "https://example.org&#64;example.com/a", "https://example.org&#64;example.com/a"],
+  ])("should keep the text of %s in the link", (url, href, text) => {
+    for (const html of [$util.encodeHTML(`see ${url} now`), $util.sanitizeHtml($util.encodeHTML(`see ${url} now`))]) {
+      const el = parseHtml(html);
+      const links = el.querySelectorAll("a");
+      expect(links, html).toHaveLength(1);
+      expect(links[0].getAttribute("href"), html).toBe(href);
+      expect(links[0].textContent, html).toBe(text);
+      expect(el.textContent, html).toBe(`see ${text} now`);
+    }
   });
   it("should strip the query of a link as before", () => {
     expect($util.encodeHTML("see https://example.org/a?x=1&y=2 now")).toBe(

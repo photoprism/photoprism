@@ -3,11 +3,13 @@ package api
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -20,7 +22,10 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -284,6 +289,178 @@ func TestZipCreate_VideoStills(t *testing.T) {
 	t.Run("SidecarsOff", func(t *testing.T) {
 		conf.Settings().Download.MediaSidecar = false
 		assert.ElementsMatch(t, []string{"clip.mp4", "clip.jpg"}, archive(t))
+	})
+}
+
+// TestZipCreate_UserPreferences checks that selection archives apply the user's download preferences,
+// which can only exclude more files than the global settings.
+func TestZipCreate_UserPreferences(t *testing.T) {
+	app, router, conf := NewApiTest()
+	conf.SetAuthMode(config.AuthModePasswd)
+	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+	ZipCreate(router)
+	ZipDownload(router)
+	GetClientConfig(router)
+	CreateSession(router)
+
+	photo := videoStillTestPhoto(t, conf)
+	conf.Settings().Download.Name = "file"
+	conf.Settings().Download.Originals = false
+	conf.Settings().Download.MediaRaw = true
+
+	user := entity.FindUserByName("admin")
+	require.NotNil(t, user)
+	saved := *user.Settings()
+	t.Cleanup(func() {
+		assert.NoError(t, saved.Save())
+		entity.FlushUserSessionCache(user.UserUID)
+	})
+
+	// archive creates an archive of the photo for a new session with the given sidecar preference.
+	archive := func(t *testing.T, sidecar int) []string {
+		require.NoError(t, user.Settings().Updates(entity.Values{"download_media_sidecar": sidecar}))
+		entity.FlushUserSessionCache(user.UserUID)
+		login := PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", form.AsJson(form.Login{Username: "admin", Password: "photoprism"}))
+		authToken := gjson.Get(login.Body.String(), "access_token").String()
+		require.NotEmpty(t, authToken)
+		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/zip", fmt.Sprintf(`{"photos": [%q]}`, photo.PhotoUID), authToken)
+		require.Equal(t, http.StatusOK, r.Code)
+		filename := gjson.Get(r.Body.String(), "filename").String()
+		cfg := AuthenticatedRequest(app, http.MethodGet, "/api/v1/config", authToken)
+		require.Equal(t, http.StatusOK, cfg.Code)
+		downloadToken := gjson.GetBytes(cfg.Body.Bytes(), "downloadToken").String()
+		response := PerformRequest(app, http.MethodGet, "/api/v1/zip/"+filename+"?t="+downloadToken)
+		require.Equal(t, http.StatusOK, response.Code)
+		return zipEntryNames(t, response.Body.Bytes())
+	}
+
+	t.Run("Inherit", func(t *testing.T) {
+		conf.Settings().Download.MediaSidecar = true
+		assert.ElementsMatch(t, []string{"clip.mp4", "clip.jpg", "clip.xmp"}, archive(t, 0))
+	})
+	t.Run("Narrow", func(t *testing.T) {
+		conf.Settings().Download.MediaSidecar = true
+		assert.ElementsMatch(t, []string{"clip.mp4", "clip.jpg"}, archive(t, -1))
+	})
+	t.Run("CannotWiden", func(t *testing.T) {
+		conf.Settings().Download.MediaSidecar = false
+		assert.ElementsMatch(t, []string{"clip.mp4", "clip.jpg"}, archive(t, 1))
+	})
+}
+
+// endingContext reports no error for the first checks calls of Err and context.Canceled after that.
+type endingContext struct {
+	context.Context
+	checks int
+	calls  int
+}
+
+// Err returns context.Canceled once the context has been checked the given number of times.
+func (c *endingContext) Err() error {
+	c.calls++
+
+	if c.checks > 0 {
+		c.checks--
+		return nil
+	}
+
+	return context.Canceled
+}
+
+// observingContext records how many archives are in use when the request context is checked.
+type observingContext struct {
+	context.Context
+	inUse int
+}
+
+// Err records the archives in use and reports no error.
+func (c *observingContext) Err() error {
+	c.inUse = max(c.inUse, mutex.ArchivesInUse.Count())
+	return nil
+}
+
+// TestZipCreate_RequestEnded checks that an archive whose request has ended leaves no file and is audited as canceled.
+func TestZipCreate_RequestEnded(t *testing.T) {
+	app, router, conf := NewApiTest()
+	ZipCreate(router)
+
+	const photoUid = "ps6sg6be2lvl0yh7"
+	f, err := query.FileByPhotoUID(photoUid)
+	require.NoError(t, err)
+	CreateTestOriginal(t, f)
+
+	// listArchives returns the names of the archives in the zip folder.
+	zipPath := filepath.Join(conf.TempPath(), fs.ZipDir)
+	listArchives := func() []string {
+		entries, _ := os.ReadDir(zipPath)
+		names := make([]string, 0, len(entries))
+		for _, entry := range entries {
+			names = append(names, entry.Name())
+		}
+		return names
+	}
+
+	// create sends the request with the given context.
+	create := func(ctx context.Context) *httptest.ResponseRecorder {
+		req, _ := http.NewRequestWithContext(ctx, http.MethodPost, "/api/v1/zip", strings.NewReader(`{"photos": ["`+photoUid+`"]}`))
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, req)
+		return w
+	}
+
+	t.Run("Ended", func(t *testing.T) {
+		before := listArchives()
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		w := create(ctx)
+		assert.Empty(t, w.Body.String(), "nothing is sent to a client that is gone")
+		assert.ElementsMatch(t, before, listArchives())
+	})
+	t.Run("EndedAfterLastFile", func(t *testing.T) {
+		// The request ends while the only file is added: the archive is removed instead of being completed.
+		before := listArchives()
+		hook := captureAuditLog(t)
+		ctx := &endingContext{Context: context.Background(), checks: 1}
+		w := create(ctx)
+		assert.Empty(t, w.Body.String())
+		assert.ElementsMatch(t, before, listArchives())
+		assert.Zero(t, reservedArchiveSpace())
+		// One check before the file, one before the archive is completed.
+		assert.Equal(t, 2, ctx.calls)
+		var canceled bool
+		for _, entry := range hook.AllEntries() {
+			canceled = canceled || strings.Contains(entry.Message, "create archive") && strings.Contains(entry.Message, "canceled")
+		}
+		assert.True(t, canceled)
+	})
+	t.Run("TrailingBody", func(t *testing.T) {
+		// The body is read to its end, so the server can notice when the client leaves.
+		body := strings.NewReader(`{"photos": ["` + photoUid + `"]}` + strings.Repeat(" ", 4096))
+		req, _ := http.NewRequest(http.MethodPost, "/api/v1/zip", body)
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, req)
+		require.Equal(t, http.StatusOK, w.Code)
+		assert.Zero(t, body.Len())
+		if name := gjson.Get(w.Body.String(), "filename").String(); name != "" {
+			_ = os.Remove(filepath.Join(zipPath, name))
+		}
+	})
+	t.Run("InUseWhileBuilt", func(t *testing.T) {
+		// The archive counts as in use while it is built, so the expiry sweep keeps its name.
+		ctx := &observingContext{Context: context.Background()}
+		w := create(ctx)
+		require.Equal(t, http.StatusOK, w.Code)
+		assert.Positive(t, ctx.inUse)
+		assert.Zero(t, mutex.ArchivesInUse.Count())
+		_ = os.Remove(filepath.Join(zipPath, gjson.Get(w.Body.String(), "filename").String()))
+	})
+	t.Run("Active", func(t *testing.T) {
+		w := create(context.Background())
+		require.Equal(t, http.StatusOK, w.Code)
+		name := gjson.Get(w.Body.String(), "filename").String()
+		require.NotEmpty(t, name)
+		assert.Contains(t, listArchives(), name)
+		_ = os.Remove(filepath.Join(zipPath, name))
 	})
 }
 

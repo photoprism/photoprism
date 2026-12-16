@@ -347,3 +347,12 @@ func TestSearchPhotosGeo_FindUidOnly(t *testing.T) {
 		assert.False(t, f.FindUidOnly())
 	})
 }
+
+// TestSearchPhotosGeo_MinQuality checks that neither the query nor serialization sets or shows the minimum quality.
+func TestSearchPhotosGeo_MinQuality(t *testing.T) {
+	frm := SearchPhotosGeo{MinQuality: 3}
+	assert.EqualError(t, Unserialize(&frm, "minquality:0"), "unknown filter: minquality")
+	assert.EqualError(t, Unserialize(&frm, "-:0"), "unknown filter: -")
+	assert.Equal(t, 3, frm.MinQuality)
+	assert.NotContains(t, frm.SerializeAll(), "minquality")
+}

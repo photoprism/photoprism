@@ -1,8 +1,6 @@
 package entity
 
 import (
-	"strings"
-
 	"github.com/photoprism/photoprism/internal/entity/legacy"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -39,7 +37,8 @@ func FindLegacyUser(find User) *legacy.User {
 	return m
 }
 
-// FindLegacyUsers finds registered legacy users.
+// FindLegacyUsers finds registered legacy users. A search whose removed NUL bytes and invalid UTF-8 leave nothing
+// usable matches nothing, and its length is bounded like other search terms.
 func FindLegacyUsers(search string) legacy.Users {
 	result := legacy.Users{}
 
@@ -49,7 +48,11 @@ func FindLegacyUsers(search string) legacy.Users {
 
 	stmt := Db()
 
-	search = strings.TrimSpace(search)
+	var ok bool
+
+	if search, ok = clean.SearchFilterTerms(search); !ok {
+		return result
+	}
 
 	if search == "all" {
 		// Don't filter.

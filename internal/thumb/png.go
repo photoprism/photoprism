@@ -10,8 +10,8 @@ import (
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
-// Png converts an image to PNG, saves it, and returns it.
-func Png(srcFile, pngFile string, orientation int) (img image.Image, err error) {
+// Png converts an image to PNG, saves it, and returns the size of the saved image.
+func Png(srcFile, pngFile string, orientation int) (cfg image.Config, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("png: %s (panic)\nstack: %s", r, debug.Stack())
@@ -22,15 +22,14 @@ func Png(srcFile, pngFile string, orientation int) (img image.Image, err error) 
 	// Resolve symlinks.
 	if srcFile, err = fs.Resolve(srcFile); err != nil {
 		log.Debugf("png: %s in %s (resolve filename)", err, clean.Log(srcFile))
-		return img, err
+		return cfg, err
 	}
 
-	img, err = vipsConvert(srcFile, pngFile, orientation)
+	cfg, err = vipsConvert(srcFile, pngFile, orientation)
 	if err != nil {
 		log.Debugf("png: failed to open %s", clean.Log(filepath.Base(srcFile)))
-		return img, err
+		return cfg, err
 	}
 
-	// Return PNG image.
-	return img, nil
+	return cfg, nil
 }

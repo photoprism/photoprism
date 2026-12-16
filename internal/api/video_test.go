@@ -3,11 +3,17 @@ package api
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/media/video"
@@ -69,4 +75,50 @@ func TestGetVideo(t *testing.T) {
 		r := PerformRequest(app, "GET", "/api/v1/videos/ocad9168fa6acc5c5c2965ddf6ec465ca42fd818/"+conf.PreviewToken()+"/mp4")
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
+}
+
+// TestLogVideoRefused checks that refused video requests are logged as a warning at most once per interval and at
+// debug level otherwise.
+func TestLogVideoRefused(t *testing.T) {
+	hook := photoLabelErrorLog(t)
+
+	logger, ok := log.(*logrus.Logger)
+	require.True(t, ok)
+	level := logger.GetLevel()
+	logger.SetLevel(logrus.TraceLevel)
+
+	orig := videoRefusedWarning
+	videoRefusedWarning = &rate.Sometimes{Interval: time.Hour}
+
+	t.Cleanup(func() {
+		videoRefusedWarning = orig
+		logger.SetLevel(level)
+	})
+
+	app, router, conf := NewApiTest()
+	GetVideo(router)
+
+	for _, route := range []string{
+		"/api/v1/videos/acad9168fa6acc5c5c2965ddf6ec465ca42fd831/" + conf.PreviewToken() + "/xxx",
+		"/api/v1/videos/acad9168fa6acc5c5c2965ddf6ec465ca42fd831/" + conf.PreviewToken() + "/yyy",
+		"/api/v1/videos/0000000000000000000000000000000000000000/" + conf.PreviewToken() + "/mp4",
+		"/api/v1/videos/2cad9168fa6acc5c5c2965ddf6ec465ca42fd818/" + conf.PreviewToken() + "/mp4",
+	} {
+		PerformRequest(app, http.MethodGet, route)
+	}
+
+	var levels []logrus.Level
+
+	for _, e := range hook.AllEntries() {
+		assert.NotContains(t, e.Message, "xxx")
+		assert.NotContains(t, e.Message, "yyy")
+
+		if strings.HasPrefix(e.Message, "video: invalid format") || strings.HasPrefix(e.Message, "video: requested file not found") ||
+			strings.HasPrefix(e.Message, "video: no playable file found") {
+			levels = append(levels, e.Level)
+		}
+	}
+
+	assert.Equal(t, []logrus.Level{logrus.WarnLevel, logrus.DebugLevel, logrus.DebugLevel, logrus.DebugLevel}, levels)
+	assert.Equal(t, event.RateLimitWarnInterval, orig.Interval)
 }

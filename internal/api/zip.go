@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/mutex"
@@ -49,8 +50,8 @@ func auditArchiveAccess(c *gin.Context, sess *entity.Session, action, outcome, b
 //	@Id			ZipCreate
 //	@Tags		Download
 //	@Produce	json
-//	@Failure	400,403,404,413	{object}	i18n.Response
-//	@Success	200				{file}		application/zip
+//	@Failure	400,403,404,413,429,500,507	{object}	i18n.Response
+//	@Success	200							{file}		application/zip
 //	@Router		/api/v1/zip [post]
 func ZipCreate(router *gin.RouterGroup) {
 	router.POST("/zip", func(c *gin.Context) {
@@ -83,6 +84,12 @@ func ZipCreate(router *gin.RouterGroup) {
 			return
 		}
 
+		// Each entry of a field counts and acts once.
+		frm = frm.Unique()
+
+		// Read the rest of the body, so the server notices when the client leaves while the archive is built.
+		discardRequestBody(c)
+
 		if frm.Empty() {
 			Abort(c, http.StatusBadRequest, i18n.ErrNoItemsSelected)
 			return
@@ -90,24 +97,34 @@ func ZipCreate(router *gin.RouterGroup) {
 
 		// Configure file selection based on user settings.
 		var selection query.FileSelection
-		if settings := conf.Settings().Download; settings.Disabled {
+		if conf.Settings().Download.Disabled {
 			AbortFeatureDisabled(c)
 			return
+		} else if ArchiveLimitExceeded(c) {
+			return
 		} else {
-			selection = query.DownloadSelection(settings.MediaRaw, settings.MediaSidecar, settings.Originals)
+			// The session's settings include the user's download preferences, which can only exclude files.
+			content := conf.SessionSettings(s).Download
+			selection = query.DownloadSelection(content.MediaRaw, content.MediaSidecar, content.Originals)
 		}
 
 		// Find files to download within the session's shared scope, consistent with how photo
 		// search filters results.
 		files, err := query.SelectedFilesForSession(frm, selection, s)
 
-		if err != nil {
+		if errors.Is(err, search.ErrInvalidId) || errors.Is(err, form.ErrTooManyItems) {
+			AbortBadRequest(c, err)
+			return
+		} else if err != nil {
 			Error(c, http.StatusBadRequest, err, i18n.ErrZipFailed)
 			return
 		} else if len(files) == 0 {
 			Abort(c, http.StatusNotFound, i18n.ErrNoFilesForDownload)
 			return
 		}
+
+		// Remove expired archives before checking the storage and adding another one.
+		workers.RunPurgeArchives(conf)
 
 		// Refuse to assemble a new download zip if storage is over quota or critically low.
 		if conf.InsufficientStorage() {
@@ -129,8 +146,21 @@ func ZipCreate(router *gin.RouterGroup) {
 			return
 		}
 
-		// Remove expired archives before adding another one.
-		workers.RunPurgeArchives(conf)
+		// Refuse the archive if it would leave too little free space where archives are written.
+		var size int64
+
+		for _, file := range files {
+			size += file.FileSize
+		}
+
+		release, spaceOk := reserveArchiveSpace(zipPath, size)
+
+		if !spaceOk {
+			Abort(c, http.StatusInsufficientStorage, i18n.ErrInsufficientStorage)
+			return
+		}
+
+		defer release()
 
 		// Create new zip file.
 		var newZipFile *os.File
@@ -140,8 +170,9 @@ func ZipCreate(router *gin.RouterGroup) {
 			return
 		}
 
-		// Arm the periodic sweep.
+		// Arm the periodic sweep, and keep the archive name while it is being built.
 		mutex.TempArchives.Store(true)
+		defer mutex.ArchivesInUse.Start(zipBaseName)()
 
 		// An archive that is not completed is closed and removed on every way out.
 		completed := false
@@ -158,9 +189,13 @@ func ZipCreate(router *gin.RouterGroup) {
 
 		aliases := newZipAliases()
 
-		// Add files to zip.
+		// Add files to zip, and stop if the request ends, so the archive is removed.
 		for _, file := range files {
-			if file.FileName == "" {
+			if c.Request.Context().Err() != nil {
+				auditArchiveAccess(c, s, "create archive %s", status.Canceled, zipBaseName)
+				c.Abort()
+				return
+			} else if file.FileName == "" {
 				log.Warnf("download: %s cannot be downloaded (empty file name)", clean.Log(file.FileUID))
 				continue
 			} else if file.FileHash == "" {
@@ -183,6 +218,13 @@ func ZipCreate(router *gin.RouterGroup) {
 				log.Warnf("download: %s not found", clean.Log(file.FileName))
 				logErr("download", file.Update("FileMissing", true))
 			}
+		}
+
+		// Keep no archive the client can no longer fetch.
+		if c.Request.Context().Err() != nil {
+			auditArchiveAccess(c, s, "create archive %s", status.Canceled, zipBaseName)
+			c.Abort()
+			return
 		}
 
 		// Ensure all data is flushed to disk before responding to the client
@@ -236,13 +278,23 @@ func ZipDownload(router *gin.RouterGroup) {
 		zipPath := filepath.Join(conf.TempPath(), fs.ZipDir)
 		zipFileName := filepath.Join(zipPath, zipBaseName)
 
+		// Fetching a finished archive is free, as creating it was charged, but a name that is not found takes a token.
 		if !fs.FileExists(zipFileName) {
+			if DownloadLimitExceeded(c) {
+				return
+			}
+
 			auditArchiveAccess(c, sess, "download %s", status.NotFound, zipBaseName)
 			AbortEntityNotFound(c)
 			return
 		}
 
+		// Keep the archive name while it is being fetched.
+		fetchDone := mutex.ArchivesInUse.Start(zipBaseName)
+
 		defer func(fileName, baseName string) {
+			defer fetchDone()
+
 			// Wait a moment before deleting the zip file, just to be sure:
 			// https://github.com/photoprism/photoprism/issues/2532
 			time.Sleep(time.Second)
@@ -262,7 +314,10 @@ func ZipDownload(router *gin.RouterGroup) {
 			}
 		}(zipFileName, zipBaseName)
 
-		c.FileAttachment(zipFileName, zipBaseName)
+		if err := sendArchive(c, zipFileName, zipBaseName); err != nil {
+			auditArchiveAccess(c, sess, "download %s", status.Canceled, zipBaseName)
+			return
+		}
 
 		auditArchiveAccess(c, sess, "download %s", status.Succeeded, zipBaseName)
 	})

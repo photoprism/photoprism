@@ -1,12 +1,13 @@
 package dl
 
 import (
-	"bytes"
 	"os"
 	"os/exec"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/photoprism/photoprism/pkg/proc"
 )
 
 const minYtDlpVersion = "2025.09.23"
@@ -15,6 +16,9 @@ var (
 	versionOnce    sync.Once
 	versionWarning string
 )
+
+// versionOutputLimit is the most output of "yt-dlp --version" that is read.
+const versionOutputLimit = 64 << 10
 
 // VersionWarning returns a warning message when the detected yt-dlp version is older
 // than the minimum recommended release. The check runs at most once per process.
@@ -31,9 +35,9 @@ func VersionWarning() (string, bool) {
 
 		cmd := exec.Command(bin, "--version") // #nosec G204 yt-dlp path validated via FindYtDlpBin
 		cmd.Env = os.Environ()
-		var out bytes.Buffer
-		cmd.Stdout = &out
-		cmd.Stderr = &out
+		out := proc.NewHead(versionOutputLimit)
+		cmd.Stdout = out
+		cmd.Stderr = out
 
 		if err := cmd.Run(); err != nil {
 			return

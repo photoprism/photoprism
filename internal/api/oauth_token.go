@@ -46,7 +46,7 @@ func OAuthToken(router *gin.RouterGroup) {
 
 		// Abort if running in public mode.
 		if get.Config().Public() {
-			event.AuditErr([]string{clientIp, "oauth2", actor, action, authn.ErrDisabledInPublicMode.Error()})
+			event.AuditThrottled("public mode oauth token", []string{clientIp, "oauth2", actor, action, authn.ErrDisabledInPublicMode.Error()})
 			AbortForbidden(c)
 			return
 		}
@@ -65,7 +65,9 @@ func OAuthToken(router *gin.RouterGroup) {
 		// peek and the binding below both read the same parsed form.
 		LimitRequestBodyBytes(c, MaxOAuthRequestBytes)
 
-		if IsOAuthFormRequest(c) {
+		isForm := IsOAuthFormRequest(c)
+
+		if isForm {
 			// An oversized form counts towards limiter.Authorize.
 			if err := c.Request.ParseForm(); IsRequestBodyTooLarge(err) {
 				if limiter.Authorize.Reject(clientIp) {
@@ -81,8 +83,19 @@ func OAuthToken(router *gin.RouterGroup) {
 			}
 		}
 
+		// Read the grant type and client secret from the form parsed within the bound above.
+		var grant authn.GrantType
+		var formSecret string
+
+		if isForm {
+			grant = authn.Grant(c.PostForm("grant_type"))
+			formSecret = c.PostForm("client_secret")
+		}
+
+		_, _, basicAuth := c.Request.BasicAuth()
+
 		// Refuse a request with credentials that the browser marks as cross-site, unless the CORS setting allows its origin.
-		if oauthTokenCredentials(c) && header.CrossSiteNotAllowed(c.Request, get.Config().CORSOrigin()) {
+		if oauthTokenCredentials(basicAuth, isForm, grant, formSecret) && header.CrossSiteNotAllowed(c.Request, get.Config().CORSOrigin()) {
 			event.CrossSiteRefused(clientIp, "oauth2 token")
 			AbortForbidden(c)
 			return
@@ -91,7 +104,7 @@ func OAuthToken(router *gin.RouterGroup) {
 		// OAuthAuthorizationCodeHandler (the app flow; on Portal a dispatcher) parses the
 		// authorization_code grant itself. This runs before the binding, which rejects the
 		// grant, and is gated on a form content type per RFC 6749.
-		if IsOAuthFormRequest(c) && authn.Grant(c.PostForm("grant_type")) == authn.GrantAuthorizationCode {
+		if isForm && grant == authn.GrantAuthorizationCode {
 			if OAuthAuthorizationCodeHandler != nil {
 				OAuthAuthorizationCodeHandler(c)
 				return
@@ -107,7 +120,7 @@ func OAuthToken(router *gin.RouterGroup) {
 
 		// Refresh tokens are only issued to apps, which authenticate without a client secret,
 		// so the grant is handled before HTTP Basic credentials select client_credentials.
-		if IsOAuthFormRequest(c) && authn.Grant(c.PostForm("grant_type")) == authn.GrantRefreshToken {
+		if isForm && grant == authn.GrantRefreshToken {
 			OAuthAppRefresh(c)
 			return
 		}
@@ -210,12 +223,18 @@ func OAuthToken(router *gin.RouterGroup) {
 			}
 
 			// Generate an app password for a user account and check the password for confirmation.
-			s := Session(clientIp, AuthToken(c))
+			authToken := AuthToken(c)
+			s, lookupErr := LookupSession(clientIp, authToken)
 
-			if s == nil || s.VerifyStored() != nil {
+			switch {
+			case SessionTokenRefused(authToken, lookupErr):
+				event.AuditWarn([]string{clientIp, "oauth2", actor, action, "no active session for header token", status.Denied})
 				AbortInvalidCredentials(c)
 				return
-			} else if s.GetUserName() == "" || s.IsClient() || !s.IsRegistered() {
+			case s == nil || s.VerifyStored() != nil:
+				AbortInvalidCredentials(c)
+				return
+			case s.GetUserName() == "" || s.IsClient() || !s.IsRegistered():
 				event.AuditErr([]string{clientIp, "oauth2", actor, action, authn.ErrInvalidGrantType.Error()})
 				AbortInvalidCredentials(c)
 				return
@@ -324,14 +343,15 @@ func OAuthToken(router *gin.RouterGroup) {
 
 // oauthTokenCredentials reports whether a token request carries credentials: HTTP Basic credentials, a client
 // secret, or a grant other than an authorization_code or refresh_token form, which public apps send without one.
-func oauthTokenCredentials(c *gin.Context) bool {
-	if _, _, ok := c.Request.BasicAuth(); ok || !IsOAuthFormRequest(c) {
+// The caller passes the grant and secret from the parsed form, and only for form requests.
+func oauthTokenCredentials(basicAuth, isForm bool, grant authn.GrantType, clientSecret string) bool {
+	if basicAuth || !isForm {
 		return true
 	}
 
-	switch authn.Grant(c.PostForm("grant_type")) {
+	switch grant {
 	case authn.GrantAuthorizationCode, authn.GrantRefreshToken:
-		return c.PostForm("client_secret") != ""
+		return clientSecret != ""
 	default:
 		return true
 	}

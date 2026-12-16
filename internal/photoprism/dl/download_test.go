@@ -55,6 +55,8 @@ func TestDownloadSections(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	defer func() { _ = dr.Close() }()
+
 	f, err := os.Create(fileName)
 
 	if err != nil {

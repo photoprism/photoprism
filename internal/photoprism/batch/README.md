@@ -1,6 +1,6 @@
 ## PhotoPrism — Batch Edit Package
 
-**Last Updated:** December 10, 2026
+**Last Updated:** December 15, 2026
 
 ### Overview
 
@@ -49,7 +49,7 @@ The `internal/photoprism/batch` package implements the form schema (`PhotosForm`
 
 | Field                   | Type             | Examples                                                     | Notes                                                                                                                                                                                                       |
 |:------------------------|:-----------------|:-------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `photos`                | `string[]`       | `['pq1z9t3', 'px4y2k0']`                                     | Required. Contains `PhotoUID` values selected in the UI. Empty lists are rejected with `400`.                                                                                                               |
+| `photos`                | `string[]`       | `['ps6sg6be2lvl0yh7', 'ps6sg6be2lvl0yh8']`                                     | Required. Contains `PhotoUID` values selected in the UI. Empty lists are rejected with `400`, and so is an entry that is not a photo UID (after trimming and lowercasing).                                                                                                               |
 | `values`                | `PhotosForm`     | `{ "Title": { "action": "update", "value": "Vacation" } }`   | Optional. When omitted, the endpoint only loads the selection + aggregated form data.                                                                                                                       |
 | `values.Albums.items[]` | `Items` entry    | `{ "value": "ab1c", "title": "Favorites", "action": "add" }` | Action must be `add`/`remove`; `title` is used to create albums when `value` is empty.                                                                                                                      |
 | `values.Labels.items[]` | `Items` entry    | `{ "value": "lb2d", "action": "remove" }`                    | Removing requires a valid label UID. Adds accept either UID or plain title.                                                                                                                                 |
@@ -130,7 +130,7 @@ The SPA consumes the endpoint through a dedicated REST model, dialog component, 
 ### Gating & Configuration
 
 - ACL: only sessions allowed to `update` the `photos` resource with `access_all` may call this endpoint; read-only tokens fail early. Album changes additionally require `albumChangesAllowed`, and any other caller of `PrepareAndSavePhotos` must drop `values.Albums` itself unless the rule holds and pass the requesting user's UID (or `entity.OwnerUnknown`), since the package takes no session. In Pro and Portal, the `contributor` role lacks `update` on photos and cannot use batch edit.
-- Selection limits: `search.BatchPhotos` caps the request using `form.SearchPhotos.MaxResults` (default 5,000) to prevent runaway updates, and the ordered list returned there is reused verbatim for the API response so we avoid desynchronizing the frontend selection.
+- Selection limits: `search.BatchPhotos` accepts at most `form.MaxSelectionItems` (999) different photo UIDs and answers more with 400, and the ordered list returned there is reused verbatim for the API response so we avoid desynchronizing the frontend selection.
 - Workers: clearing `CheckedAt` ensures the metadata worker (`internal/workers/meta.go`) and downstream indexers revisit the files within the configured worker interval (default 10–20 minutes).
 - Read-only mode is not checked by this endpoint; it applies to the endpoints that change the originals folder.
 
@@ -159,7 +159,7 @@ Each field embeds one of the typed wrappers (`String`, `Bool`, `Time`, `Int`, et
 
 - `Action` enums (`none`, `update`, `add`, `remove`) describe intent. Strings treat `remove` the same as `update` plus empty values, allowing the backend to wipe titles/captions clean.
 - Source columns (`TitleSrc`, `CaptionSrc`, `TypeSrc`, `PlaceSrc`, details `*_src`) keep track of provenance. `SavePhotos` updates them whenever batch edits win over prior metadata (EXIF, AI, manual, etc.).
-- Album & label updates respect UID validation: `ApplyAlbums` verifies `PhotoUID` / `AlbumUID` and delegates to `entity.AddPhotoToAlbums`, which uses per-album keyed locks to avoid blocking unrelated requests. `Items.ResolveValuesByTitle` plus `resolveBatchItemValues` create or restore title targets once per batch, so per-photo calls operate on cached UIDs; a title that could not be resolved there reaches `AddPhotoToAlbums` as a title, which creates the album without a creator.
+- Album & label updates respect UID validation: `ApplyAlbums` verifies `PhotoUID` / `AlbumUID`, removes through `Album.RemovePhotos` and adds through `entity.AddPhotoToAlbums`, which uses per-album keyed locks to avoid blocking unrelated requests. `Items.ResolveValuesByTitle` plus `resolveBatchItemValues` create or restore title targets once per batch, so per-photo calls operate on cached UIDs; a title that could not be resolved there reaches `AddPhotoToAlbums` as a title, which creates the album without a creator.
 - Label writes reuse existing `PhotoLabel` rows when possible, force 100 % confidence for manual/batch additions, and demote AI suggestions by setting `uncertainty = 100` when users explicitly remove them.
 - Keyword keywords stay consistent because label removals call `photo.RemoveKeyword` and `SaveDetails` immediately, while location edits append unique place keywords via `txt.UniqueWords`.
 

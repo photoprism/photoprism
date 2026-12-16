@@ -2,15 +2,18 @@ package photoprism
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/proc"
 )
 
 func TestConvert_ToJson(t *testing.T) {
@@ -258,5 +261,79 @@ func TestJsonArrayBounds(t *testing.T) {
 		assert.False(t, jsonArrayBounds([]byte("{}"), []byte("{}")))
 		assert.False(t, jsonArrayBounds([]byte("[{"), []byte("}")))
 		assert.False(t, jsonArrayBounds([]byte("Warning"), []byte("]")))
+	})
+}
+
+func TestConvert_toJson(t *testing.T) {
+	c := config.TestConfig()
+	convert := NewConvert(c)
+
+	if !c.ExifToolEnabled() {
+		t.Skip("ExifTool must be enabled")
+	}
+
+	// sample returns a copy of a sample with unique content and removes its cached export.
+	sample := func(t *testing.T, suffix string) (*MediaFile, string) {
+		t.Helper()
+		fileName := filepath.Join(t.TempDir(), "beach_sand.jpg")
+		require.NoError(t, fs.Copy(filepath.Join(c.SamplesPath(), "beach_sand.jpg"), fileName, false))
+		f, err := os.OpenFile(fileName, os.O_APPEND|os.O_WRONLY, 0) //nolint:gosec // test file in a temporary directory
+		require.NoError(t, err)
+		_, err = f.WriteString(suffix)
+		require.NoError(t, err)
+		require.NoError(t, f.Close())
+		mf, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		jsonName, err := mf.ExifToolJsonName()
+		require.NoError(t, err)
+		_ = os.Remove(jsonName)
+		t.Cleanup(func() { _ = os.Remove(jsonName) })
+		return mf, jsonName
+	}
+
+	t.Run("Budget", func(t *testing.T) {
+		mf, jsonName := sample(t, "toJsonBudget")
+		budget := NewConvertBudget(time.Minute)
+		result, err := convert.toJson(mf, budget)
+		require.NoError(t, err)
+		assert.Equal(t, jsonName, result)
+		assert.FileExists(t, jsonName)
+		assert.Less(t, budget.Remaining(), time.Minute)
+	})
+	t.Run("BudgetExhausted", func(t *testing.T) {
+		mf, jsonName := sample(t, "toJsonExhausted")
+		budget := NewConvertBudget(time.Nanosecond)
+		time.Sleep(time.Millisecond)
+		_ = budget.Run(exec.Command("true"), nil)
+		require.True(t, budget.Exhausted())
+		_, err := convert.toJson(mf, budget)
+		require.Error(t, err)
+		assert.NoFileExists(t, jsonName)
+	})
+	t.Run("StoppedRun", func(t *testing.T) {
+		mf, jsonName := sample(t, "toJsonStopped")
+		origBin := c.Options().ExifToolBin
+		c.Options().ExifToolBin = writeScript(t, "exiftool", "echo '[]'; exec sleep 5")
+		t.Cleanup(func() { c.Options().ExifToolBin = origBin })
+		_, err := convert.toJson(mf, NewConvertBudget(300*time.Millisecond))
+		require.ErrorIs(t, err, proc.ErrTimeout)
+		assert.NoFileExists(t, jsonName)
+	})
+	t.Run("CachedNotCharged", func(t *testing.T) {
+		mf, jsonName := sample(t, "toJsonCached")
+		_, err := convert.toJson(mf, nil)
+		require.NoError(t, err)
+		require.FileExists(t, jsonName)
+		budget := NewConvertBudget(time.Minute)
+		result, err := convert.toJson(mf, budget)
+		require.NoError(t, err)
+		assert.Equal(t, jsonName, result)
+		assert.Equal(t, time.Minute, budget.Remaining())
+	})
+	t.Run("NoBudget", func(t *testing.T) {
+		mf, jsonName := sample(t, "toJsonNoBudget")
+		result, err := convert.toJson(mf, nil)
+		require.NoError(t, err)
+		assert.Equal(t, jsonName, result)
 	})
 }

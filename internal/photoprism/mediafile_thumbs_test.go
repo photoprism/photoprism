@@ -296,6 +296,11 @@ func TestMediaFile_GenerateThumbnails(t *testing.T) {
 }
 
 func TestMediaFile_ChangeOrientation(t *testing.T) {
+	t.Run("UnsupportedFormat", func(t *testing.T) {
+		m, err := NewMediaFile("testdata/wrong.heic")
+		require.NoError(t, err)
+		assert.ErrorIs(t, m.ChangeOrientation(6), ErrOrientationUnsupported)
+	})
 	t.Run("JPEG", func(t *testing.T) {
 		m, err := NewMediaFile("testdata/orientation.jpg")
 

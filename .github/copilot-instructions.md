@@ -69,6 +69,7 @@
 
 - Go: idiomatic Go, clear error handling, small functions, packages with focused responsibilities. Keep the public surface minimal.
   - Every added function, including unexported helpers and helpers extracted by a refactor, needs focused coverage in a sibling `*_test.go`.
+  - Cover each behavior change with a unit test, an acceptance test, or a stated reason, in the order `.claude/rules/go-testing.md` § Go Test Coverage describes.
   - Code in `pkg/*` must not import from `internal/*`; new code that needs config, entity, or DB access belongs under `internal/`.
   - Use the permission constants in `pkg/fs` (`fs.ModeDir`, `fs.ModeFile`, `fs.ModeConfigFile`, `fs.ModeSecretFile`) instead of literal file modes.
   - Doc comments start with the name and stay compact — one line for the "what", plus a line or two only when the "why" cannot be inferred from the code. No issue numbers or change history in comments.

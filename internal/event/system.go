@@ -2,6 +2,7 @@ package event
 
 import (
 	"github.com/sirupsen/logrus"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 )
@@ -67,6 +68,17 @@ func SystemInfo(ev []string, args ...any) {
 // SystemWarn records a system warning.
 func SystemWarn(ev []string, args ...any) {
 	System(logrus.WarnLevel, ev, args...)
+}
+
+// SystemWarnSometimes records a system message at warning level when s runs, and at debug level otherwise,
+// so a repeated condition is reported once per interval without being dropped.
+func SystemWarnSometimes(s *rate.Sometimes, ev []string, args ...any) {
+	System(SometimesLevel(s, logrus.WarnLevel), ev, args...)
+}
+
+// SystemErrorSometimes records a system message at error level when s runs, and at debug level otherwise.
+func SystemErrorSometimes(s *rate.Sometimes, ev []string, args ...any) {
+	System(SometimesLevel(s, logrus.ErrorLevel), ev, args...)
 }
 
 // SystemError records a system error message.

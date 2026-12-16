@@ -175,6 +175,10 @@ func TestUploadUserFilesSidecars(t *testing.T) {
 
 // TestProcessUserUploadSidecarPolicy checks staged files before metadata discovery and import.
 func TestProcessUserUploadSidecarPolicy(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
 	options := *conf.Options()
@@ -279,4 +283,54 @@ func TestProcessUserUploadPruneError(t *testing.T) {
 	// The refused batch is discarded without following the staged link.
 	assert.NoDirExists(t, dir)
 	assert.FileExists(t, filepath.Join(target, "kept.jpg"))
+}
+
+// TestProcessUserUploadCaseDuplicates checks that a staged file whose name differs from another only in case is
+// removed before the import and logged.
+func TestProcessUserUploadCaseDuplicates(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	app, router, conf := NewApiTest()
+	ProcessUserUpload(router)
+	options := *conf.Options()
+	mode := conf.AuthMode()
+	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
+	conf.SetAuthMode(config.AuthModePasswd)
+	conf.Options().StoragePath = t.TempDir()
+	conf.Options().OriginalsPath = t.TempDir()
+	conf.Options().SidecarPath = t.TempDir()
+	conf.Options().ImportAllow = ""
+	user := entity.UserFixtures.Pointer("alice")
+	sess := clientCredentialSession(t, conf, "client", "*", user)
+	token := rnd.Base36(10)
+	dir, err := conf.UserUploadPath(user.UserUID, sess.RefID+token)
+	require.NoError(t, err)
+	first := filepath.Join(dir, "CASE.JPG")
+	second := filepath.Join(dir, "case.jpg")
+	require.NoError(t, os.WriteFile(first, NewTestJpeg(t, 153, 103), fs.ModeFile))
+	require.NoError(t, os.WriteFile(second, NewTestJpeg(t, 154, 104), fs.ModeFile))
+	hashes := []string{fs.Hash(first), fs.Hash(second)}
+	t.Cleanup(func() {
+		for _, hash := range hashes {
+			if file, findErr := entity.FirstFileByHash(hash); findErr == nil {
+				entity.UnscopedDb().Unscoped().Delete(&entity.File{}, "photo_id = ?", file.PhotoID)
+				entity.UnscopedDb().Unscoped().Delete(&entity.Details{}, "photo_id = ?", file.PhotoID)
+				entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
+			}
+		}
+	})
+	hook := captureLog(t)
+	result := AuthenticatedRequestWithBody(app, http.MethodPut, "/api/v1/users/"+user.UserUID+"/upload/"+token, `{}`, sess.AuthToken())
+	require.Equal(t, http.StatusOK, result.Code, result.Body.String())
+	_, err = entity.FirstFileByHash(hashes[0])
+	assert.NoError(t, err, "the first name is imported")
+	_, err = entity.FirstFileByHash(hashes[1])
+	assert.Error(t, err, "the other name is not imported")
+	var messages []string
+	for _, entry := range hook.AllEntries() {
+		messages = append(messages, entry.Message)
+	}
+	assert.Contains(t, messages, "upload: skipped 1 file whose names differ only in case (case.jpg)")
 }

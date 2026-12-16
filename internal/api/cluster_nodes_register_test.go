@@ -22,6 +22,7 @@ import (
 	"github.com/tidwall/gjson"
 	"golang.org/x/time/rate"
 
+	"github.com/photoprism/photoprism/internal/auth/oidc"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
@@ -631,6 +632,17 @@ func TestClusterNodesRegister(t *testing.T) {
 		r = AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/cluster/nodes/register", `{"NodeName":"pp-node-06","SiteUrl":"https://photos.example.com"}`, cluster.ExampleJoinToken)
 		assert.Equal(t, http.StatusCreated, r.Code)
 		cleanupRegisterProvisioning(t, conf, r)
+
+		// Accept a SiteUrl with a base path
+		r = AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/cluster/nodes/register", `{"NodeName":"pp-node-06b","SiteUrl":"https://app.example.com/i/pp-node-06b/"}`, cluster.ExampleJoinToken)
+		assert.Equal(t, http.StatusCreated, r.Code, r.Body.String())
+		cleanupRegisterProvisioning(t, conf, r)
+
+		// Reject a SiteUrl with user info, a query or a fragment
+		for _, site := range []string{"https://user:secret@photos.example.com", "https://photos.example.com/?a=b", "https://photos.example.com/#frag"} {
+			r = AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/cluster/nodes/register", `{"NodeName":"pp-node-06c","SiteUrl":"`+site+`"}`, cluster.ExampleJoinToken)
+			assert.Equal(t, http.StatusBadRequest, r.Code, "site=%q", site)
+		}
 	})
 	t.Run("NormalizeName", func(t *testing.T) {
 		app, router, conf := NewApiTest()
@@ -1744,12 +1756,65 @@ func TestValidateSiteURL(t *testing.T) {
 		{"http://[2001:db8::1]:2342", false},
 		{"mailto:me@example.com", false},
 		{"://bad", false},
+		{"https://app.example.com/i/pro-1/", true},
+		{"http://localhost:2342/", true},
+		{"http://photoprism.internal:2342", true},
+		{"https://:443/", false},
+		{"http://photoprism.default.svc:2342/photos", true},
+		{"https://user:secret@photos.example.com", false},
+		{"https://user@photos.example.com", false},
+		{"https://@photos.example.com", false},
+		{"https://photos.example.com/#frag", false},
+		{"https://photos.example.com/#", false},
+		{"https://photos.example.com/?a=b", false},
+		{"https://photos.example.com/?", false},
 	}
 	for _, c := range cases {
 		if got := validateSiteURL(c.u); got != c.ok {
 			t.Fatalf("validateSiteURL(%q) = %v, want %v", c.u, got, c.ok)
 		}
 	}
+}
+
+// TestValidateClusterURL_DerivedCallback checks that the OIDC callback an instance derives from an accepted
+// site URL is itself an accepted callback.
+func TestValidateClusterURL_DerivedCallback(t *testing.T) {
+	sites := []string{
+		"https://photos.example.com",
+		"https://photos.example.com/",
+		"https://app.example.com/i/pro-1/",
+		"https://app.example.com:8443/photos",
+		"http://127.0.0.1:2342",
+		"http://[::1]:2342/",
+		"http://photoprism.default.svc.cluster.local/i/pro-2",
+	}
+
+	for _, site := range sites {
+		require.True(t, validateSiteURL(site), "site=%q", site)
+
+		derived, err := oidc.RedirectURL(site)
+		require.NoError(t, err)
+		assert.True(t, validateRedirectURI(derived), "derived=%q", derived)
+	}
+}
+
+func TestValidateClusterURL(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		assert.True(t, validateClusterURL(" https://photos.example.com/base/ ", false))
+		assert.True(t, validateClusterURL("https://photos.example.com/cb?tenant=a", true))
+		assert.True(t, validateClusterURL("http://photoprism.default.svc:2342/", false))
+	})
+	t.Run("Query", func(t *testing.T) {
+		assert.False(t, validateClusterURL("https://photos.example.com/cb?tenant=a", false))
+		assert.False(t, validateClusterURL("https://photos.example.com/cb?", false))
+		assert.True(t, validateClusterURL("https://photos.example.com/cb?", true))
+	})
+	t.Run("Invalid", func(t *testing.T) {
+		for _, u := range []string{"", "/relative", "https://", "https://:443/", "ftp://photos.example.com",
+			"http://photos.example.com", "https://user@photos.example.com", "https://photos.example.com/#"} {
+			assert.False(t, validateClusterURL(u, true), "u=%q", u)
+		}
+	})
 }
 
 func TestClusterJoinTokenValid(t *testing.T) {

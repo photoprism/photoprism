@@ -5,10 +5,12 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
@@ -46,6 +48,7 @@ func GetVideo(router *gin.RouterGroup) {
 
 		// Sending the video as an attachment is a download, which the download settings may refuse.
 		if c.Query("download") != "" && downloadRefused(c, PreviewSession(c)) {
+			AddPreviewRefusalHeader(c)
 			c.Data(http.StatusForbidden, "image/svg+xml", videoIconSvg)
 			return
 		}
@@ -62,7 +65,7 @@ func GetVideo(router *gin.RouterGroup) {
 		format, ok := video.Types[formatName]
 
 		if !ok {
-			log.Errorf("video: invalid format %s", clean.Log(formatName))
+			logVideoRefused("video: invalid format")
 			c.Data(http.StatusBadRequest, "image/svg+xml", videoIconSvg)
 			return
 		}
@@ -71,7 +74,7 @@ func GetVideo(router *gin.RouterGroup) {
 		f, err := query.FileByHash(fileHash)
 
 		if err != nil {
-			log.Errorf("video: requested file not found (%s)", err)
+			logVideoRefused("video: requested file not found (%s)", clean.Error(err))
 			AbortVideo(c)
 			return
 		}
@@ -81,7 +84,7 @@ func GetVideo(router *gin.RouterGroup) {
 			f, err = query.VideoByPhotoUID(f.PhotoUID)
 
 			if err != nil {
-				log.Errorf("video: no playable file found (%s)", err)
+				logVideoRefused("video: no playable file found (%s)", clean.Error(err))
 				AbortVideo(c)
 				return
 			}
@@ -150,4 +153,13 @@ func GetVideo(router *gin.RouterGroup) {
 			c.File(videoFileName)
 		}
 	})
+}
+
+// videoRefusedWarning limits the warnings about refused video requests to one per interval.
+var videoRefusedWarning = &rate.Sometimes{Interval: event.RateLimitWarnInterval}
+
+// logVideoRefused logs a refused video request as a warning at most once per interval and at debug level
+// otherwise, since any holder of a preview token can send one per request.
+func logVideoRefused(format string, args ...any) {
+	event.WarnSometimes(log, videoRefusedWarning, format, args...)
 }

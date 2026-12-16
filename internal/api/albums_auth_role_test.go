@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -130,7 +131,11 @@ func TestSearchQuality_EffectiveRole(t *testing.T) {
 		t.Helper()
 
 		token := mixedPrincipalToken(t, role, "alice")
-		r := AuthenticatedRequest(app, http.MethodGet, route+"?count=1000", token)
+		sep := "?"
+		if strings.Contains(route, "?") {
+			sep = "&"
+		}
+		r := AuthenticatedRequest(app, http.MethodGet, route+sep+"count=1000", token)
 		require.Equal(t, http.StatusOK, r.Code)
 
 		var results []struct {
@@ -177,8 +182,17 @@ func TestSearchQuality_EffectiveRole(t *testing.T) {
 	t.Run("PhotoSearchShowsAManagingPrincipal", func(t *testing.T) {
 		assert.Contains(t, found(t, "/api/v1/photos", acl.RoleClient), target)
 	})
+	t.Run("QualityInQuery", func(t *testing.T) {
+		for _, q := range []string{"quality:1", "quality:0"} {
+			after := found(t, "/api/v1/photos?q="+q, acl.RoleInstance)
+			assert.NotContains(t, found(t, "/api/v1/photos?s=0&q="+q, acl.RoleInstance), target, q)
+			assert.NotContains(t, after, target, q)
+			assert.Contains(t, after, second.PhotoUID, q)
+			assert.Contains(t, found(t, "/api/v1/photos?q="+q, acl.RoleClient), target, q)
+		}
+	})
 	t.Run("MapSearchAdmitsOnTheSameIntersection", func(t *testing.T) {
-		// The map view carries its own copy of the gate, and this case pins the admission split only.
+		// The map view applies the gate through its own helper, and this case pins the admission split only.
 		// Pro has the principal that reaches the gate itself, so the content case lives there.
 		refused := AuthenticatedRequest(app, http.MethodGet, "/api/v1/geo?count=1000",
 			mixedPrincipalToken(t, acl.RoleInstance, "alice"))

@@ -635,7 +635,7 @@ func (w *Faces) cacheMigrationCropThumb(file *entity.File, markers entity.Marker
 	// Under the hash the index recorded, which is where the crop path looks: rendering through a
 	// media file would hash the bytes again, at the cost of a second full read per file.
 	if _, err = size.FromFile(fileName, file.FileHash, thumbPath, file.FileOrientation); err != nil {
-		return false, disk.AsInsufficientStorage(err)
+		return false, disk.AsInsufficientStorage(err, thumbPath)
 	}
 
 	return true, nil

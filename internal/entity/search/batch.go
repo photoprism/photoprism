@@ -6,6 +6,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
@@ -89,10 +90,31 @@ type BatchResult struct {
 // BatchCols contains the result column names necessary for the batch edit form.
 var BatchCols = SelectString(BatchResult{}, SelectCols(BatchResult{}, []string{"*"}))
 
-// BatchPhotos finds the pictures with the specified UIDs, limited to what the session may see.
+// BatchPhotos finds the pictures with the specified UIDs, limited to what the session may see. Every entry must be
+// a photo UID.
 func BatchPhotos(uids []string, sess *entity.Session) (results PhotoResults, count int, err error) {
+	if len(uids) == 0 {
+		return PhotoResults{}, 0, nil
+	}
+
+	photoUids := make([]string, len(uids))
+
+	for i, uid := range uids {
+		photoUids[i] = strings.ToLower(strings.TrimSpace(uid))
+	}
+
+	photoUids = (form.Selection{Photos: photoUids}).Unique().Photos
+
+	if !rnd.ContainsUID(photoUids, entity.PhotoUID) {
+		return PhotoResults{}, 0, ErrInvalidId
+	}
+
+	if len(photoUids) > form.MaxSelectionItems {
+		return PhotoResults{}, 0, form.ErrTooManyItems
+	}
+
 	frm := form.SearchPhotos{
-		UID:     strings.Join(uids, txt.Or),
+		UID:     strings.Join(photoUids, txt.Or),
 		Quality: 0,     // Don't filter by quality.
 		Review:  false, // Don't limit search to photos in review.
 		Details: true,  // Include values from details table.

@@ -4,10 +4,21 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"runtime"
 )
 
-// ErrImageTooLarge is returned when an image geometry exceeds MaxImagePixels.
+// DefaultDecodeBytes is the decode memory budget used when none is configured.
+const DefaultDecodeBytes int64 = 4 * GB
+
+// ErrImageTooLarge is returned when an image exceeds MaxImagePixels or MaxDecodeBytes.
 var ErrImageTooLarge = errors.New("image resolution exceeds the supported limit")
+
+// MaxDecodeBytes limits the memory a single decode is estimated to need, which depends on the
+// encoding and not only on the pixel count. Set to 0 to disable the check.
+var MaxDecodeBytes = DefaultDecodeBytes
+
+// MinDecodeCollectBytes is the smallest decode estimate before which PrepareDecode collects garbage.
+var MinDecodeCollectBytes int64 = 64 * MB
 
 // MaxImagePixels limits the number of pixels decoders are asked to materialize, counted over
 // all frames that are read. The geometry is validated before the pixel data, so an image is
@@ -45,4 +56,31 @@ func ExceedsPixelBudget(width, height, frames int) error {
 	}
 
 	return nil
+}
+
+// ExceedsDecodeBudget returns ErrImageTooLarge when the estimated memory of decoding the image
+// described by desc exceeds MaxDecodeBytes.
+func ExceedsDecodeBudget(estimate int64, desc string) error {
+	if MaxDecodeBytes <= 0 || estimate <= MaxDecodeBytes {
+		return nil
+	}
+
+	// The estimate is rounded up and the budget down, so the two never read as equal.
+	needs := estimate/MB + min(estimate%MB, 1)
+
+	return fmt.Errorf("%w (%s needs an estimated %d MiB to decode, %d MiB available)", ErrImageTooLarge, desc, needs, MaxDecodeBytes/MB)
+}
+
+// DecodeCollectBytes returns the decode estimate above which PrepareDecode collects garbage: an eighth
+// of MaxDecodeBytes, and at least MinDecodeCollectBytes.
+func DecodeCollectBytes() int64 {
+	return max(MaxDecodeBytes/8, MinDecodeCollectBytes)
+}
+
+// PrepareDecode collects garbage before a decode estimated to need more than DecodeCollectBytes, so its
+// buffers reuse those of a previous decode the caller has dropped instead of adding to the peak memory.
+func PrepareDecode(estimate int64) {
+	if estimate > DecodeCollectBytes() {
+		runtime.GC()
+	}
 }

@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"os/exec"
@@ -16,6 +15,7 @@ import (
 	"github.com/photoprism/photoprism/internal/meta"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/proc"
 	"github.com/photoprism/photoprism/pkg/txt/report"
 )
 
@@ -158,12 +158,14 @@ func videoRunFFprobe(ffprobeBin, filePath string) (any, string, error) {
 	args := append([]string{"-v", "quiet", "-print_format", "json", "-show_format", "-show_streams"}, encode.InputFormatArgs(filePath)...)
 	cmd := exec.Command(ffprobeBin, append(args, filePath)...) //nolint:gosec // args are validated paths
 
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	stdout := proc.NewHead(meta.JSONFileLimit())
+	stderr := proc.NewTail(0)
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
 
-	if err := cmd.Run(); err != nil {
+	if err := proc.Run(cmd, 0); stdout.Exceeded() {
+		return nil, "", fmt.Errorf("ffprobe failed: %w", proc.ErrOutputTooLarge)
+	} else if err != nil {
 		return nil, strings.TrimSpace(stdout.String()), fmt.Errorf("ffprobe failed: %s", strings.TrimSpace(stderr.String()))
 	}
 

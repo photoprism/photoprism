@@ -17,6 +17,21 @@ type SearchForm interface {
 // usable, so it can match nothing; callers return an empty result.
 var ErrNoMatch = errors.New("search filter matches nothing")
 
+// FilterError reports a search filter that cannot be parsed, with a message that may be shown to the caller.
+type FilterError struct {
+	Err error
+}
+
+// Error returns the message of the parse error.
+func (e *FilterError) Error() string {
+	return e.Err.Error()
+}
+
+// Unwrap returns the parse error.
+func (e *FilterError) Unwrap() error {
+	return e.Err
+}
+
 // ParseQueryString removes NUL bytes and invalid UTF-8 from the string fields of the search form, and
 // populates its fields from its query string. It returns ErrNoMatch if a filter value had nothing usable left.
 func ParseQueryString(f SearchForm) (result error) {
@@ -24,7 +39,7 @@ func ParseQueryString(f SearchForm) (result error) {
 	ok := bindableStrings(f)
 
 	if noMatch, err := unserialize(f, q); err != nil {
-		return err
+		return &FilterError{Err: err}
 	} else if noMatch || !ok {
 		return ErrNoMatch
 	}

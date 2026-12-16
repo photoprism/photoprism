@@ -8,8 +8,6 @@ import (
 
 	"github.com/dsoprea/go-exif/v3"
 	heicexif "github.com/dsoprea/go-heic-exif-extractor/v2"
-	jpegstructure "github.com/dsoprea/go-jpeg-image-structure/v2"
-	pngstructure "github.com/dsoprea/go-png-image-structure/v2"
 	tiffstructure "github.com/dsoprea/go-tiff-image-structure/v2"
 
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -31,8 +29,8 @@ func RawExif(fileName string, fileFormat fs.Type, bruteForce bool) (rawExif []by
 	// Sanitized and shortened file name for logs.
 	logName := clean.Log(filepath.Base(fileName))
 
-	// The parsers below load the whole file before they look for the Exif block, so the size
-	// must be within the supported range before any of them is given the name.
+	// The TIFF parser and the brute-force search hold the whole file in memory, the JPEG parser everything before
+	// the first scan and the PNG parser the first eXIf chunk, so the size must be within the supported range first.
 	if _, err = ExifFileSize(fileName); err != nil {
 		return rawExif, fmt.Errorf("%w in %s", err, logName)
 	}
@@ -40,9 +38,7 @@ func RawExif(fileName string, fileFormat fs.Type, bruteForce bool) (rawExif []by
 	// Try Exif parser for specific media file format first.
 	switch fileFormat {
 	case fs.ImageJpeg:
-		jpegMp := jpegstructure.NewJpegMediaParser()
-
-		sl, err := jpegMp.ParseFile(fileName)
+		sl, err := parseJpegSegments(fileName)
 
 		if err != nil {
 			log.Infof("metadata: %s while parsing jpeg file %s", err, logName)
@@ -63,9 +59,7 @@ func RawExif(fileName string, fileFormat fs.Type, bruteForce bool) (rawExif []by
 			}
 		}
 	case fs.ImagePng:
-		pngMp := pngstructure.NewPngMediaParser()
-
-		cs, err := pngMp.ParseFile(fileName)
+		cs, err := parsePngExif(fileName)
 
 		if err != nil {
 			return rawExif, fmt.Errorf("%s while parsing png file", err)

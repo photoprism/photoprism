@@ -24,6 +24,7 @@ func TestVipsInit(t *testing.T) {
 			assert.Equal(t, MaxCacheFiles, conf.MaxCacheFiles)
 			assert.Equal(t, MaxCacheMem, conf.MaxCacheMem)
 			assert.Equal(t, MaxCacheSize, conf.MaxCacheSize)
+			assert.Equal(t, 0, conf.MaxCacheSize, "the operation cache is disabled by default")
 			assert.Equal(t, NumWorkers, conf.ConcurrencyLevel)
 			assert.Equal(t, false, conf.ReportLeaks)
 			assert.Equal(t, false, conf.CacheTrace)

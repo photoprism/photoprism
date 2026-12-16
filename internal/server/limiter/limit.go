@@ -1,6 +1,7 @@
 package limiter
 
 import (
+	"math"
 	"sync"
 	"time"
 
@@ -138,6 +139,40 @@ func (i *Limit) Reserve(ip string) *rate.Reservation {
 // ReserveN increments the request counter by n and returns a rate.Reservation.
 func (i *Limit) ReserveN(ip string, n int) *rate.Reservation {
 	return i.IP(ip).ReserveN(time.Now(), n)
+}
+
+// RetryAfter returns the time the limit takes to refill n tokens, which does not depend on the state of any
+// client's bucket, or 0 if the limit is disabled or does not refill.
+func (i *Limit) RetryAfter(n int) time.Duration {
+	if i.rateLimit == rate.Inf || i.rateLimit <= 0 || n <= 0 {
+		return 0
+	} else if seconds := float64(n) / float64(i.rateLimit); seconds < float64(math.MaxInt64/int64(time.Second)) {
+		return time.Duration(seconds * float64(time.Second))
+	}
+
+	return time.Duration(math.MaxInt64)
+}
+
+// BurstShare returns the tokens of one of the given number of parts of the burst, rounded up and at least 1, so
+// that a full burst allows at most that many requests taking them.
+func (i *Limit) BurstShare(parts int) int {
+	if parts <= 0 {
+		return max(1, i.burstSize)
+	}
+
+	return max(1, i.burstSize/parts+min(1, i.burstSize%parts))
+}
+
+// RefillTokens returns the tokens the limit refills in the given duration, rounded up, or 0 if it is disabled
+// or does not refill.
+func (i *Limit) RefillTokens(d time.Duration) int {
+	if i.rateLimit == rate.Inf || i.rateLimit <= 0 || d <= 0 {
+		return 0
+	} else if tokens := math.Ceil(d.Seconds() * float64(i.rateLimit)); tokens < float64(math.MaxInt32) {
+		return int(tokens)
+	}
+
+	return math.MaxInt32
 }
 
 // Reject checks if the request rate limit has been exceeded, but does not modify the counter.

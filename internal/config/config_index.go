@@ -1,6 +1,7 @@
 package config
 
 import (
+	"math"
 	"strconv"
 	"strings"
 	"sync"
@@ -10,7 +11,11 @@ import (
 
 	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/env"
+	"github.com/photoprism/photoprism/pkg/fs"
 )
+
+// DecodeMemoryPercent is the share of the detected memory that a single decode may be estimated to need.
+const DecodeMemoryPercent = 50
 
 // indexWorkersLogOnce gates the per-process startup log emitted by IndexWorkers,
 // so the chosen worker count and reason appear once instead of on every call.
@@ -190,6 +195,17 @@ func DecodeLimitPixels(megapixels int) int {
 	}
 
 	return megapixels * 1000000 * DecodeHeadroom
+}
+
+// DecodeLimitBytes returns the memory budget of a single decode for the detected total memory in bytes,
+// or fs.DefaultDecodeBytes when it is unknown.
+func DecodeLimitBytes(total uint64) int64 {
+	if total == 0 {
+		return fs.DefaultDecodeBytes
+	}
+
+	// Computed like env.GoMemoryLimit, and clamped in case the share is ever raised above 50%.
+	return int64(min(total/100*DecodeMemoryPercent+total%100*DecodeMemoryPercent/100, math.MaxInt64))
 }
 
 // ResolutionLimit returns the maximum resolution of originals in megapixels (width x height).

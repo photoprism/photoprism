@@ -16,6 +16,11 @@ import (
 
 // ToJson uses exiftool to export metadata to a json file, or returns the name of a valid cached export.
 func (w *Convert) ToJson(f *MediaFile, force bool) (jsonName string, err error) {
+	return w.toJson(f, nil)
+}
+
+// toJson works like ToJson, but runs ExifTool within the given budget instead of the conversion timeout if it is not nil.
+func (w *Convert) toJson(f *MediaFile, budget *ConvertBudget) (jsonName string, err error) {
 	if f == nil {
 		return "", fmt.Errorf("exiftool: no media file provided for processing - you may have found a bug")
 	}
@@ -48,10 +53,10 @@ func (w *Convert) ToJson(f *MediaFile, force bool) (jsonName string, err error) 
 	cmd := exec.Command(w.conf.ExifToolBin(), args...)
 
 	// Command environment, output and errors.
-	out := jsonOutputBuffer{limit: int(meta.JSONFileLimit()), failOnLimit: true}
-	stderr := jsonOutputBuffer{limit: 64 << 10}
-	cmd.Stdout = &out
-	cmd.Stderr = &stderr
+	out := proc.NewHead(meta.JSONFileLimit())
+	stderr := proc.NewTail(0)
+	cmd.Stdout = out
+	cmd.Stderr = stderr
 	cmd.Env = append(cmd.Env, []string{
 		fmt.Sprintf("HOME=%s", w.conf.CmdCachePath()),
 	}...)
@@ -60,17 +65,18 @@ func (w *Convert) ToJson(f *MediaFile, force bool) (jsonName string, err error) 
 	log.Trace(clean.Cmd(cmd))
 
 	// Run convert command.
-	err = proc.Run(cmd, w.conf.ConvertTimeout())
+	if budget != nil {
+		err = budget.Run(cmd, stderr.String)
+	} else {
+		err = proc.Run(cmd, w.conf.ConvertTimeout())
+	}
 
-	if out.exceeded {
+	if out.Exceeded() {
 		err = meta.ErrJSONFileTooLarge
 	}
 
 	if err != nil {
-		if s := string(stderr.data); s != "" {
-			if stderr.exceeded {
-				s += " [truncated]"
-			}
+		if s := stderr.String(); s != "" && budget == nil {
 			err = fmt.Errorf("%w: %s", err, s)
 		}
 
@@ -79,9 +85,9 @@ func (w *Convert) ToJson(f *MediaFile, force bool) (jsonName string, err error) 
 		return "", err
 	}
 
-	if !jsonArrayBounds(out.data, out.data) {
+	if !jsonArrayBounds(out.Bytes(), out.Bytes()) {
 		return "", fmt.Errorf("exiftool: unexpected output for %s", clean.Log(f.RootRelName()))
-	} else if err = writeExifToolCache(jsonName, out.data); err != nil {
+	} else if err = writeExifToolCache(jsonName, out.Bytes()); err != nil {
 		return "", err
 	}
 

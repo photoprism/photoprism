@@ -111,9 +111,11 @@ func DeleteSession(router *gin.RouterGroup) {
 
 		resp := DeleteSessionResponse(s.ID)
 
-		// On the caller's own logout (not a manager deleting by ref id), end the provider
-		// session too when PHOTOPRISM_OIDC_LOGOUT is enabled.
+		// On the caller's own logout (not a manager deleting by ref id), clear the session cookie and
+		// end the provider session too when PHOTOPRISM_OIDC_LOGOUT is enabled.
 		if conf := get.Config(); !rnd.IsRefID(id) {
+			ClearSessionCookie(c, s.ID)
+
 			if logoutUri := oidcLogoutURL(conf, get.OIDC, s); logoutUri != "" {
 				// Delegate to the provider's end-session endpoint (the Portal OP in a cluster),
 				// which clears the OP session cookie itself — clearing it here would strip the

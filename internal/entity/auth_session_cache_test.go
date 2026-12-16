@@ -422,3 +422,150 @@ func TestSession_ResolveClient(t *testing.T) {
 		assert.Nil(t, m.client)
 	})
 }
+
+func TestPeekSession(t *testing.T) {
+	t.Run("InvalidID", func(t *testing.T) {
+		_, err := PeekSession("as6sg6bxpogaaba7")
+		assert.ErrorIs(t, err, ErrSessionIdInvalid)
+	})
+	t.Run("NotFound", func(t *testing.T) {
+		_, err := PeekSession(rnd.SessionID(rnd.AuthToken()))
+		assert.ErrorIs(t, err, ErrSessionNotFound)
+	})
+	t.Run("CachedKeepsLastActive", func(t *testing.T) {
+		sess := newActiveTestSession(t)
+		cachedData, cached := sessionCache.Get(sess.ID)
+		require.True(t, cached)
+		cachedSess := cachedData.(*Session)
+		cachedSess.LastActive = time.Now().Unix() - 600
+		lastActive := cachedSess.LastActive
+
+		found, err := PeekSession(sess.ID)
+		require.NoError(t, err)
+		assert.Same(t, cachedSess, found)
+		assert.Equal(t, lastActive, found.LastActive)
+	})
+	t.Run("StoredNotCached", func(t *testing.T) {
+		sess := newActiveTestSession(t)
+		lastActive := time.Now().Unix() - 600
+		require.NoError(t, UnscopedDb().Model(&Session{}).Where("id = ?", sess.ID).UpdateColumn("last_active", lastActive).Error)
+		sessionCache.Delete(sess.ID)
+
+		found, err := PeekSession(sess.ID)
+		require.NoError(t, err)
+		assert.Equal(t, sess.ID, found.ID)
+		assert.Equal(t, UserFixtures.Pointer("alice").UserUID, found.GetUser().UserUID)
+		assert.NotEmpty(t, found.PreviewToken)
+
+		_, cached := sessionCache.Get(sess.ID)
+		assert.False(t, cached)
+
+		stored := &Session{}
+		require.NoError(t, UnscopedDb().First(stored, "id = ?", sess.ID).Error)
+		assert.Equal(t, lastActive, stored.LastActive)
+	})
+	t.Run("Deleted", func(t *testing.T) {
+		sess := newActiveTestSession(t)
+		require.NoError(t, sess.Delete())
+
+		_, err := PeekSession(sess.ID)
+		assert.True(t, SessionNotFound(err))
+	})
+	t.Run("Expired", func(t *testing.T) {
+		sess := newActiveTestSession(t)
+		require.NoError(t, UnscopedDb().Model(&Session{}).Where("id = ?", sess.ID).UpdateColumn("sess_expires", time.Now().Unix()-60).Error)
+		sessionCache.Delete(sess.ID)
+
+		_, err := PeekSession(sess.ID)
+		assert.ErrorIs(t, err, ErrSessionExpired)
+	})
+	t.Run("ExpiredCached", func(t *testing.T) {
+		sess := newActiveTestSession(t)
+		cachedData, cached := sessionCache.Get(sess.ID)
+		require.True(t, cached)
+		cachedData.(*Session).SessExpires = time.Now().Unix() - 60
+
+		_, err := PeekSession(sess.ID)
+		assert.ErrorIs(t, err, ErrSessionExpired)
+	})
+	t.Run("Audience", func(t *testing.T) {
+		sess := newActiveTestSession(t)
+		require.NoError(t, UnscopedDb().Model(&Session{}).Where("id = ?", sess.ID).UpdateColumn("auth_audience", "mcp").Error)
+		sessionCache.Delete(sess.ID)
+
+		_, err := PeekSession(sess.ID)
+		assert.ErrorIs(t, err, ErrSessionNotFound)
+	})
+	t.Run("ReadError", func(t *testing.T) {
+		sess := newActiveTestSession(t)
+		sessionCache.Delete(sess.ID)
+
+		failSessionReads(t)
+
+		_, err := PeekSession(sess.ID)
+		require.Error(t, err)
+		assert.False(t, SessionNotFound(err))
+	})
+}
+
+func TestLoadSession(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		sess := newActiveTestSession(t)
+		found, err := loadSession(sess.ID)
+		require.NoError(t, err)
+		assert.Equal(t, sess.ID, found.ID)
+	})
+	t.Run("NotFound", func(t *testing.T) {
+		_, err := loadSession(rnd.SessionID(rnd.AuthToken()))
+		assert.ErrorIs(t, err, ErrSessionNotFound)
+	})
+	t.Run("ReadError", func(t *testing.T) {
+		sess := newActiveTestSession(t)
+		failSessionReads(t)
+		_, err := loadSession(sess.ID)
+		require.Error(t, err)
+		assert.False(t, SessionNotFound(err))
+	})
+}
+
+func TestSession_PeekUser(t *testing.T) {
+	t.Run("RowOnly", func(t *testing.T) {
+		sess := newActiveTestSession(t)
+		sessionCache.Delete(sess.ID)
+
+		found, err := PeekSession(sess.ID)
+		require.NoError(t, err)
+
+		u := found.PeekUser()
+		assert.Equal(t, UserFixtures.Pointer("alice").UserUID, u.UserUID)
+		assert.True(t, u.IsRegistered())
+		assert.Nil(t, u.UserDetails, "related records are not loaded")
+		assert.Nil(t, u.UserSettings, "related records are not loaded")
+		assert.Same(t, u, found.GetUser())
+	})
+	t.Run("Loaded", func(t *testing.T) {
+		u := UserFixtures.Pointer("alice")
+		sess := &Session{UserUID: u.UserUID, user: u}
+		assert.Same(t, u, sess.PeekUser())
+	})
+	t.Run("NoUser", func(t *testing.T) {
+		assert.Empty(t, (&Session{}).PeekUser().UserUID)
+		assert.Empty(t, (*Session)(nil).PeekUser().UserUID)
+		assert.Empty(t, (&Session{UserUID: "invalid"}).PeekUser().UserUID)
+	})
+}
+
+func TestFindUserRow(t *testing.T) {
+	alice := UserFixtures.Pointer("alice")
+
+	u := findUserRow(User{UserUID: alice.UserUID})
+	require.NotNil(t, u)
+	assert.Equal(t, alice.UserName, u.UserName)
+	assert.Nil(t, u.UserDetails)
+	assert.Nil(t, findUserRow(User{UserUID: "usqm6ahcwj6fdgjr"}))
+	assert.Nil(t, findUserRow(User{}))
+
+	full := FindUser(User{UserUID: alice.UserUID})
+	require.NotNil(t, full)
+	assert.NotNil(t, full.UserDetails, "FindUser loads related records")
+}

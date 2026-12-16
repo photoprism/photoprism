@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -126,6 +127,58 @@ func TestResolveVideo(t *testing.T) {
 		require.NoError(t, err)
 		assert.NotEqual(t, avcName, fileName)
 		assert.Equal(t, header.ContentTypeMp4AvcMain, contentType)
+	})
+	t.Run("IndexedHash", func(t *testing.T) {
+		if !conf.FFmpegEnabled() {
+			t.Skip("ffmpeg is not available")
+		} else if conf.DisableExifTool() {
+			t.Skip("the ExifTool cache, whose lookup hashes the original, is disabled")
+		}
+		// indexed returns the index row of an original whose AVC transcode already exists.
+		indexed := func(t *testing.T, sample, name string) (*entity.File, string) {
+			fileName := copyVideoSample(t, conf, sample, name)
+			avcName := filepath.Join(conf.SidecarPath(), name+".avc")
+			data, err := os.ReadFile(fileName) //nolint:gosec // Test reads its own temporary file.
+			require.NoError(t, err)
+			require.NoError(t, os.WriteFile(avcName, data, fs.ModeFile)) //nolint:gosec // Test writes to its own temporary folder.
+			info, err := os.Stat(fileName)
+			require.NoError(t, err)
+			return &entity.File{FileRoot: entity.RootOriginals, FileName: name, FileType: "mp4", FileVideo: true, FileCodec: "avc1", FileMime: header.ContentTypeMp4,
+				FileHash: fs.Hash(fileName), FileSize: info.Size(), ModTime: info.ModTime().UTC().Truncate(time.Second).Unix()}, avcName
+		}
+		// resolve sends f above the bitrate limit, so that its transcode is looked up, and counts the files hashed.
+		resolve := func(t *testing.T, f *entity.File) (string, int, error) {
+			hashed := 0
+			photoprism.SetHashFunc(func(fileName string) string { hashed++; return fs.Hash(fileName) })
+			t.Cleanup(func() { photoprism.SetHashFunc(nil) })
+			src := newVideoSource(f)
+			src.Bitrate = 100000
+			fileName, _, err := resolveVideo(conf, f, src, video.Avc, false)
+			return fileName, hashed, err
+		}
+		t.Run("UnchangedOriginalNotHashed", func(t *testing.T) {
+			f, avcName := indexed(t, "../../pkg/media/video/testdata/isom-avc1.mp4", "unchanged.mp4")
+			fileName, hashed, err := resolve(t, f)
+			require.NoError(t, err)
+			assert.Equal(t, avcName, fileName)
+			assert.Equal(t, 0, hashed)
+		})
+		t.Run("ChangedOriginalHashed", func(t *testing.T) {
+			f, avcName := indexed(t, "../../pkg/media/video/testdata/isom-avc1.mp4", "changed.mp4")
+			f.ModTime--
+			fileName, hashed, err := resolve(t, f)
+			require.NoError(t, err)
+			assert.Equal(t, avcName, fileName)
+			assert.Equal(t, 1, hashed)
+		})
+		t.Run("ResizedOriginalHashed", func(t *testing.T) {
+			f, avcName := indexed(t, "../../pkg/media/video/testdata/isom-avc1.mp4", "resized.mp4")
+			f.FileSize++
+			fileName, hashed, err := resolve(t, f)
+			require.NoError(t, err)
+			assert.Equal(t, avcName, fileName)
+			assert.Equal(t, 1, hashed)
+		})
 	})
 	t.Run("Missing", func(t *testing.T) {
 		f := &entity.File{PhotoID: 1000000, FileRoot: entity.RootOriginals, FileName: "resolve-video/missing.mp4", FileType: "mp4", FileVideo: true}

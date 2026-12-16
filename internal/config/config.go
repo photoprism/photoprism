@@ -256,6 +256,11 @@ func (c *Config) Init() error {
 		return fmt.Errorf("config: originals and storage folder must be different directories")
 	}
 
+	// Fail if preview-access has an unknown value or session cannot be enforced as configured.
+	if err := c.checkPreviewAccess(); err != nil {
+		return err
+	}
+
 	// Make sure that the configured storage directories exist and are properly configured.
 	if err := c.CreateDirectories(); err != nil {
 		return fmt.Errorf("config: %s", err)
@@ -473,8 +478,10 @@ func (c *Config) Propagate() {
 	SetAppLogLevel(c.LogLevel())
 
 	// Give the decoders a ceiling derived from the configured resolution limit, with headroom,
-	// so that raising the limit raises it and disabling it disables the check.
+	// so that raising the limit raises it and disabling it disables the check. The memory a
+	// decode is estimated to need is bounded by a share of the detected memory instead.
 	fs.MaxImagePixels = DecodeLimitPixels(c.ResolutionLimit())
+	fs.MaxDecodeBytes = DecodeLimitBytes(TotalMem)
 
 	// Configure thumbnail package.
 	thumb.Library = c.ThumbLibrary()
@@ -484,7 +491,8 @@ func (c *Config) Propagate() {
 	thumb.SizeOnDemand = c.ThumbSizeUncached()
 	thumb.SizeFace = c.ThumbSizeFace()
 	thumb.JpegQualityDefault = c.JpegQuality()
-	thumb.CachePublic = c.HttpCachePublic()
+	// Preview responses stay private while previews require a session, also if public caching is enabled at runtime.
+	thumb.CachePublic = c.HttpCachePublic() && !c.PreviewSessionRequired()
 	thumb.SamplesPath = c.SamplesPath()
 	thumb.IccProfilesPath = c.IccProfilesPath()
 	initThumbs()
@@ -519,6 +527,7 @@ func (c *Config) Propagate() {
 	tokens.Preview.Key = c.TokenSigningKey()
 	tokens.Preview.SignaturePath = c.ApiUri()
 	tokens.OAuth.Key = c.TokenSigningKey()
+	tokens.Cookie.Key = c.TokenSigningKey()
 
 	// Configure download-token delivery: public mode delivers a placeholder, every session receives a
 	// signed token, and the coarse token covers only the sessionless client configs.
@@ -549,6 +558,7 @@ func (c *Config) Propagate() {
 	}
 
 	entity.ValidateTokens = !c.Public()
+	entity.PreviewSessionRequired = c.PreviewSessionRequired()
 
 	// Set face recognition parameters.
 	face.SizeThreshold = c.FaceSize()
@@ -630,6 +640,10 @@ func (c *Config) saveOptionsPatch(patch Values, remove ...string) (changed bool,
 	// Values are typed against the options they set before anything is written, so that the file
 	// and the running configuration cannot end up holding different numbers.
 	if err = CoerceOptionValues(patch); err != nil {
+		return false, nil, err
+	}
+
+	if err = c.checkPreviewAccessPatch(patch); err != nil {
 		return false, nil, err
 	}
 

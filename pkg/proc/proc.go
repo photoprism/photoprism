@@ -1,12 +1,16 @@
 /*
 Package proc runs external commands with a deadline and terminates the process group they create,
-so that a tool which delegates work to a helper cannot outlive the call that started it.
+so that a tool which delegates work to a helper cannot outlive the call that started it. On Linux,
+the commands run with the highest OOM score, so that the kernel ends them first when memory runs out.
+Tail keeps the end of their log and error output, and Head the start of output that carries a result,
+within a fixed size.
 */
 package proc
 
 import (
 	"errors"
 	"os/exec"
+	"sync/atomic"
 	"time"
 )
 
@@ -17,9 +21,14 @@ var ErrTimeout = errors.New("command timed out")
 // killed outright, and how long the command is then given to release the pipes it writes to.
 var KillGrace = 5 * time.Second
 
+// Killed is called, if set, with the name of a command that Run started when the command ended by a SIGKILL that Run
+// did not send, e.g. because the kernel ended it when memory ran out.
+var Killed func(name string)
+
 // Run starts the given command and waits for it to finish, terminating it and everything that
 // stays in its process group when the timeout expires. A timeout below or equal to zero runs the
-// command without a deadline. The command must not have been started yet.
+// command without a deadline. The command must not have been started yet. Unless Limit already
+// changed it, it runs with ConverterLimits where Limit can apply them, i.e. on Linux with /bin/sh.
 func Run(cmd *exec.Cmd, timeout time.Duration) error {
 	if cmd == nil {
 		return errors.New("command is nil")
@@ -27,8 +36,22 @@ func Run(cmd *exec.Cmd, timeout time.Duration) error {
 		return errors.New("command was already started")
 	}
 
+	if !Limited(cmd) {
+		Limit(cmd, ConverterLimits)
+	}
+
+	// A command whose context ends is killed by its Cancel function, which is not reported.
+	var canceled atomic.Bool
+
+	if cancel := cmd.Cancel; cancel != nil {
+		cmd.Cancel = func() error {
+			canceled.Store(true)
+			return cancel()
+		}
+	}
+
 	if timeout <= 0 {
-		return cmd.Run()
+		return reportKilled(cmd, cmd.Run(), &canceled)
 	}
 
 	// Put the command in its own process group, so that the helpers it spawns can be signaled
@@ -60,7 +83,7 @@ func Run(cmd *exec.Cmd, timeout time.Duration) error {
 
 	select {
 	case err := <-done:
-		return err
+		return reportKilled(cmd, err, &canceled)
 	case <-timer.C:
 	}
 
@@ -68,7 +91,7 @@ func Run(cmd *exec.Cmd, timeout time.Duration) error {
 	// it did not actually miss.
 	select {
 	case err := <-done:
-		return err
+		return reportKilled(cmd, err, &canceled)
 	default:
 	}
 
@@ -97,4 +120,14 @@ func Run(cmd *exec.Cmd, timeout time.Duration) error {
 	}
 
 	return ErrTimeout
+}
+
+// reportKilled calls Killed if err reports that the command ended by a SIGKILL and its Cancel function was not
+// called, and returns err.
+func reportKilled(cmd *exec.Cmd, err error, canceled *atomic.Bool) error {
+	if handler := Killed; handler != nil && !canceled.Load() && killedBySignal(err) {
+		handler(Name(cmd))
+	}
+
+	return err
 }

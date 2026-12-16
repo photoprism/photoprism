@@ -1068,6 +1068,8 @@ func TestConfig_faceRecognitionNote(t *testing.T) {
 func TestConfig_faceClusterStatus(t *testing.T) {
 	c := TestConfig()
 
+	require.Positive(t, query.CountFaceClusterGates(c.EffectiveFaceModel(), 0, 0).Recent, "fixture markers must be newer than the newest cluster")
+
 	t.Run("SizeIsTheGate", func(t *testing.T) {
 		size := c.options.FaceClusterSize
 		t.Cleanup(func() { c.options.FaceClusterSize = size })

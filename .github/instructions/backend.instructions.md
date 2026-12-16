@@ -24,6 +24,7 @@ Package-level rules live in the nearest `AGENTS.md`, for example `internal/AGENT
 ## Tests
 
 - Every added function, including unexported helpers and helpers extracted by a refactor, needs a matching `Test<Name>` in a sibling `*_test.go`, with at least a success and a failure case.
+- Cover each behavior change with a unit test, an acceptance test, or a stated reason, in the order `.claude/rules/go-testing.md` § Go Test Coverage describes.
 - Group cases with `t.Run(...)` and PascalCase names such as `Success` or `InvalidRequest`.
 - Prefer focused runs — `go test ./internal/<pkg> -run '<TestName>' -count=1` — over `make test-go`, which takes about 20 minutes. `make test-short` is the fast pass (it skips heavy tests that `make test-go` covers: indexer, importer and worker runs, database transfers and resets, and schema migrations on a database server), `make test-integration` adds the opt-in `integration` matrices, and `make reset-testdb` resets the test databases.
 

@@ -1,6 +1,6 @@
 ## PhotoPrism — URL Tokens
 
-**Last Updated:** October 21, 2026
+**Last Updated:** December 12, 2026
 
 ### Overview
 
@@ -30,6 +30,7 @@ per-kind policy, and the delivery rules.
   delivery settings; tests in `download_test.go`.
 - `preview.go` — the `Preview` signer instance and the `PreviewToken` / `PreviewExpires` / `SignPreview` / `VerifyPreview` / `ParseCompact` wrappers for the session-bound preview tokens of OAuth2 clients without an account; tests in `preview_test.go`.
 - `derive.go` — `Derive(key, purpose)` for the instance preview token; tests in `derive_test.go`.
+- `cookie.go` — the `Cookie` signer instance and `SignSessionCookie` / `VerifySessionCookie` for the `photoprism_session` cookie values (`<sid>.<expires>.<mac>`, purpose `session-cookie`); tests in `cookie_test.go`.
 - `oauth.go` — the `OAuth` signer instance and the `SignCode` / `VerifyCode` / `SignRefresh` / `VerifyRefresh` wrappers for the authorization codes and refresh tokens of the OAuth app flow, built on `Signer.SignValue` / `VerifyValue` and `SplitValue`; tests in `oauth_test.go`.
 
 ### Signing Key
@@ -37,11 +38,11 @@ per-kind policy, and the delivery rules.
 `Config.TokenSigningKey()` returns a 32-byte instance secret stored at `config/keys/signing.key`
 (`fs.ModeSecretFile`). It is regenerated when missing rather than backed up, and kept in memory even when
 it cannot be persisted, so signing never fails on a read-only disk. A single key covers every token kind —
-URL tokens bind their scope in the signed message, and OAuth values use a subkey derived per purpose —
+URL tokens bind their scope in the signed message, and OAuth and session cookie values use a subkey derived per purpose —
 and it never reaches clients. Refresh tokens live for months, so the key must survive restarts and be
 shared by replicas: if `config/keys` cannot be written, is not restored with a backup, or differs
 between replicas, apps connected with the OAuth app flow must be approved again, and their old grants
-stay listed until the idle purge. `tokens.OAuth` always uses this instance key, also once URL tokens can be signed with a CDN key.
+stay listed until the idle purge, and session cookies set by one replica do not verify on another. `tokens.OAuth` always uses this instance key, also once URL tokens can be signed with a CDN key.
 
 `Config.Propagate` configures the package before anything mints or verifies a token:
 
@@ -51,6 +52,7 @@ tokens.Download.SignaturePath = c.ApiUri()
 tokens.Preview.Key = c.TokenSigningKey()
 tokens.Preview.SignaturePath = c.ApiUri()
 tokens.OAuth.Key = c.TokenSigningKey()
+tokens.Cookie.Key = c.TokenSigningKey()
 tokens.PublicMode = c.Public()
 tokens.CoarseDownload = c.DownloadToken()
 ```
@@ -109,14 +111,14 @@ Accounts, app passwords and OAuth app tokens carry their account's random previe
 
 Sessions of OAuth2 clients without an account (`Session.SignedPreview`) receive a signed token instead and store none. `Preview` signs the compact `<expires>.<sid>.<token>` form over the API path, with a `kind` parameter that is signed but not transmitted, so a download token never verifies as a preview token and the reverse. The expiry is the session's own, so the value stays the same for the whole session; a session without an expiry gets the end of the next UTC day (`PreviewExpires`), so its value changes once a day and is always valid for at least one more.
 
-`internal/api/auth_tokens.go` verifies it: `InvalidPreviewToken(c, resources)` takes a value of the compact shape from the `:token` segment, or from `?t=` when the segment is `signed`, resolves its session through `PreviewSession` (memoized on the request), and refuses it unless the client is enabled and the session's scope and client role cover one of the endpoint's resources. Other values, including a `?t=` read because the segment cleaned to empty, are matched by value, with no session lookup. Such clients load previews from the API: `Config.ClientOAuth` sets their `contentUri` and `videoUri` to `ApiUri()`, and `SessionContentUri` does the same for the viewer URLs.
+`internal/api/auth_tokens.go` verifies it: `InvalidPreviewToken(c, resources)` takes a value of the compact shape from the `:token` segment, or from `?t=` when the segment is `signed`, resolves its session through `PreviewSession` (memoized on the request), and refuses it unless the client is enabled and the session's scope and client role cover one of the endpoint's resources. Other values, including a `?t=` read because the segment cleaned to empty, are matched by value, with no session lookup; with `preview-access: session`, a matched per-user or visitor value also needs a session of its user, shown by the auth header or the `photoprism_session` cookie, while the instance token and the coarse download token are exempt. Such clients load previews from the API: `Config.ClientOAuth` sets their `contentUri` and `videoUri` to `ApiUri()`, and `SessionContentUri` does the same for the viewer URLs.
 
 ### Testing
 
 ```bash
 go test ./internal/auth/tokens ./pkg/authn/authtoken -count=1
-go test ./internal/api -run 'AuthDownload|DownloadSession|AddTokenHeaders|Preview|SessionContentUri' -count=1
-go test ./internal/config -run 'TokenSigningKey|ClientSessionConfig|ClientOAuth|PreviewToken|DownloadToken' -count=1
+go test ./internal/api -run 'AuthDownload|DownloadSession|AddTokenHeaders|Preview|SessionContentUri|SessionCookie' -count=1
+go test ./internal/config -run 'TokenSigningKey|ClientSessionConfig|ClientOAuth|PreviewToken|DownloadToken|PreviewAccess|SessionCookie' -count=1
 ```
 
 Two gotchas when writing tests against token delivery:

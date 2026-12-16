@@ -1,6 +1,6 @@
 PhotoPrism — Frontend CODEMAP
 
-**Last Updated:** December 14, 2026
+**Last Updated:** December 16, 2026
 
 Purpose
 - Help agents and contributors navigate the Vue 3 + Vuetify 4 app quickly and make safe changes.
@@ -56,7 +56,6 @@ Runtime & Plugins
   - **Raw component markup:** tables built from raw `v-table` classes add `v-table--gridlines-horizontal`, which the component sets by default and which Vuetify 4 needs for row borders.
   - **Overlay scroll variables:** `src/css/app.css` registers `--v-body-scroll-x` and `--v-body-scroll-y` as non-inherited with `@property`, because Vuetify 4 sets them on the root and then reads a computed style, which otherwise restyles the whole page when a dialog opens. A `sticky` `v-navigation-drawer` reads them from a descendant; using one requires dropping the registration.
   - **Hover menus:** Vuetify 4.4 leaves the content of a menu that opens on hover interactive while it closes, so a pointer resting over it opens it again, e.g. after an entry was chosen with the keyboard. The hover menus (`component/sort/menu.vue`, `action/menu.vue`, `lightbox/menu.vue`, `auth/menu.vue`) watch their open state and call `inertWhenClosed` from `src/common/menu.js`; a new hover menu needs the same watcher and a `ref="menu"` on its `v-menu`.
-  - **Known caveat at 4.2.2:** Vuetify upstream issue #22828 — `v-select`'s `@blur` fires when the menu opens. PhotoPrism is not affected because we only bind `@blur` on `v-text-field`, `v-textarea`, and `v-combobox`; if you ever attach `@blur` to a `v-select`, expect spurious calls until that upstream bug is fixed.
 - Router: Vue Router 4, history base at `$config.frontendUri` (default `/library` for CE/Plus/Pro and `/portal` for Portal)
 - I18n: `vue3-gettext` via `common/gettext.js`; canonical extraction via root `make gettext-extract` (scans `frontend/src` plus available overlays in `plus/frontend`, `pro/frontend`, and `portal/frontend`), compile with `npm run gettext-compile`
 - HTML sanitization: `$util.sanitizeHtml()` in `src/common/util.js`, which wraps `sanitize-html`
@@ -124,7 +123,7 @@ Build & Tooling
 - Vite bundles the frontend (`vite.config.mjs`, plugins in `vite.plugins.mjs`); scripts in `frontend/package.json`:
   - `npm run build` (prod), `npm run build-dev` (dev), `npm run build-analyze` (bundle report), `npm run watch` (`vite build --watch`)
   - Lint/format: `npm run lint` or `make lint-js`; repo root `make lint` runs both backend (golangci-lint via `.golangci.yml`) and frontend linters
-  - Security scan: `npm run security:scan` checks `--ignore-scripts` and runs `scripts/scan-xss.mjs` over the code files: an HTML binding (`v-html`, `:innerHTML`, `:outerHTML`, `:srcdoc`) needs an `eslint-disable-next-line vue/no-v-html -- <reason>` comment on the line directly above, and a DOM HTML sink (an `innerHTML`/`outerHTML` assignment or object property, a `srcdoc` assignment or `setAttribute("srcdoc", ...)`, `insertAdjacentHTML`, `document.write`, or an HTML parse call such as `createContextualFragment`, `setHTMLUnsafe` or `parseFromString`) needs a `security-reviewed` note unless it clears the element with `""`. Without arguments it scans `src/` and the `plus`, `pro` and `portal` frontend overlays that exist next to it, skipping `tests/` and `node_modules/`; a Vitest case runs it over the same directories
+  - Security scan: `npm run security:scan` checks `--ignore-scripts` and runs `scripts/scan-xss.mjs` over the code files: an HTML binding (`v-html`, also with an argument or modifiers; `innerHTML`, `outerHTML` or `srcdoc` bound with `v-bind:`, `:` or `.`, in the spellings Vue camelizes, with any modifiers or as a same-name shorthand; a dynamic argument such as `:[name]`; or an object binding such as `v-bind="getAttrs()"` whose expression is not a variable or member path) needs an `eslint-disable-next-line vue/no-v-html -- <reason>` comment on the line directly above, and a DOM HTML sink (an `innerHTML`/`outerHTML` assignment or object property, a `srcdoc` assignment or `setAttribute("srcdoc", ...)`, an HTML property name passed to a call such as `Reflect.set(el, "innerHTML", value)`, `insertAdjacentHTML`, `document.write`, `execCommand("insertHTML", ...)`, or an HTML parse call such as `createContextualFragment`, `setHTMLUnsafe` or `parseFromString`) needs a `security-reviewed` note unless it clears the element with `""`. Without arguments it scans `src/` and the `plus`, `pro` and `portal` frontend overlays that exist next to it, skipping `tests/` and `node_modules/`; a Vitest case runs it over the same directories
 - ESLint v10 migration status and upgrade checklist are documented in `frontend/tests/README.md`.
 - Licensing: run `make notice` from the repo root to regenerate `NOTICE` files after dependency changes—never edit them manually.
 - Make targets (from repo root): `make build-js`, `make watch-js`, `make test-js`

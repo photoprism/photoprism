@@ -484,6 +484,35 @@ func TestMediaFile_RelatedFiles_MislabeledPreview(t *testing.T) {
 		assert.Equal(t, "IMG_2.jpg", related.Main.BaseName())
 		assert.Len(t, related.Files, 2)
 	})
+	t.Run("RawContent", func(t *testing.T) {
+		// A RAW file whose content does not match its format does not displace the JPEG of the same name.
+		jpg, readErr := os.ReadFile("testdata/flash.jpg")
+		require.NoError(t, readErr)
+		dir := t.TempDir()
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "IMG_4.jpg"), jpg, fs.ModeFile))                        //nolint:gosec // G703: test-owned path
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "IMG_4.dng"), []byte("not a raw file\n"), fs.ModeFile)) //nolint:gosec // G703: test-owned path
+		f, newErr := NewMediaFile(filepath.Join(dir, "IMG_4.dng"))
+		require.NoError(t, newErr)
+		related, relErr := f.RelatedFiles(false)
+		require.NoError(t, relErr)
+		require.NotNil(t, related.Main)
+		assert.Equal(t, "IMG_4.jpg", related.Main.BaseName())
+		assert.Len(t, related.Files, 2)
+	})
+	t.Run("RawContentAfterJpeg", func(t *testing.T) {
+		// A text RAW file whose name sorts after the JPEG does not replace it as main file.
+		jpg, readErr := os.ReadFile("testdata/flash.jpg")
+		require.NoError(t, readErr)
+		dir := t.TempDir()
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "IMG_5.jpg"), jpg, fs.ModeFile))                        //nolint:gosec // G703: test-owned path
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "IMG_5.nef"), []byte("not a raw file\n"), fs.ModeFile)) //nolint:gosec // G703: test-owned path
+		f, newErr := NewMediaFile(filepath.Join(dir, "IMG_5.nef"))
+		require.NoError(t, newErr)
+		related, relErr := f.RelatedFiles(false)
+		require.NoError(t, relErr)
+		require.NotNil(t, related.Main)
+		assert.Equal(t, "IMG_5.jpg", related.Main.BaseName())
+	})
 	t.Run("Alone", func(t *testing.T) {
 		dir := writeGroup(t, nil)
 		f, newErr := NewMediaFile(filepath.Join(dir, "IMG_1.jpg"))
@@ -671,5 +700,22 @@ func TestSidecarPathFor(t *testing.T) {
 	})
 	t.Run("Nil", func(t *testing.T) {
 		assert.Equal(t, "", sidecarPathFor(nil))
+	})
+}
+
+func TestMediaFile_relatedFiles(t *testing.T) {
+	dir := t.TempDir()
+	files := writeXmpTestFiles(t, dir, "IMG_1.DNG", "IMG_1.dng", "IMG_1.xmp")
+
+	t.Run("Skip", func(t *testing.T) {
+		related, err := files[0].relatedFiles(false, func(fileName string) bool { return filepath.Base(fileName) == "IMG_1.dng" })
+		require.NoError(t, err)
+		require.Len(t, related.Files, 2)
+		assert.Equal(t, "IMG_1.DNG", related.Main.BaseName())
+	})
+	t.Run("NoSkip", func(t *testing.T) {
+		related, err := files[0].relatedFiles(false, nil)
+		require.NoError(t, err)
+		assert.Len(t, related.Files, 3)
 	})
 }

@@ -11,6 +11,7 @@ import (
 	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/ai/onnx"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/env"
@@ -301,16 +302,7 @@ func (e *onnxEmbedder) Run(img image.Image) Embeddings {
 // warnClosed reports a run of a closed embedder, as a warning at most once per closedWarnInterval and at
 // debug level otherwise, since every run that follows reports it as well.
 func (e *onnxEmbedder) warnClosed() {
-	warned := false
-
-	e.closedWarn.Do(func() {
-		log.Warnf("faces: %s was closed while generating embeddings", clean.Log(e.model.Name))
-		warned = true
-	})
-
-	if !warned {
-		log.Debugf("faces: %s was closed while generating embeddings", clean.Log(e.model.Name))
-	}
+	event.WarnSometimes(log, &e.closedWarn, "faces: %s was closed while generating embeddings", clean.Log(e.model.Name))
 }
 
 // buildBlob converts a face crop into the NCHW tensor layout the model expects.

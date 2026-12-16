@@ -46,6 +46,14 @@ func crossSiteRequest(app http.Handler, path, contentType, body, site, origin st
 	return w
 }
 
+// setCorsOrigin sets the CORS origin option of conf and restores it when the test ends.
+func setCorsOrigin(t *testing.T, conf *config.Config, origin string) {
+	t.Helper()
+	orig := conf.Options().CORSOrigin
+	t.Cleanup(func() { conf.Options().CORSOrigin = orig })
+	conf.Options().CORSOrigin = origin
+}
+
 // forbiddenBody returns the response body of AbortForbidden.
 func forbiddenBody() string {
 	w := httptest.NewRecorder()
@@ -171,16 +179,13 @@ func TestCreateSession_CrossSite(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 		CreateSession(router)
 
-		orig := conf.Options().CORSOrigin
-		t.Cleanup(func() { conf.Options().CORSOrigin = orig })
-
-		conf.Options().CORSOrigin = "https://app.example.com"
+		setCorsOrigin(t, conf, "https://app.example.com")
 		r := crossSiteRequest(app, sessionPath, header.ContentTypeJson, aliceLogin, "cross-site", "https://app.example.com")
 		assert.Equal(t, http.StatusOK, r.Code)
 		r = crossSiteRequest(app, sessionPath, header.ContentTypeJson, aliceLogin, "cross-site", "https://other.example")
 		assert.Equal(t, http.StatusForbidden, r.Code)
 
-		conf.Options().CORSOrigin = "*"
+		setCorsOrigin(t, conf, "*")
 		r = crossSiteRequest(app, sessionPath, header.ContentTypeJson, aliceLogin, "cross-site", "https://other.example")
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
@@ -276,14 +281,12 @@ func TestOAuthToken_CrossSite(t *testing.T) {
 		defer conf.SetAuthMode(config.AuthModePublic)
 		OAuthToken(router)
 
-		orig := conf.Options().CORSOrigin
-		t.Cleanup(func() { conf.Options().CORSOrigin = orig })
-		conf.Options().CORSOrigin = "https://app.example.com"
+		setCorsOrigin(t, conf, "https://app.example.com")
 
 		r := crossSiteRequest(app, tokenPath, header.ContentTypeForm, clientForm("xcCbOrw6I0vcoXzhnOmXhjpVSyFq0l0e"), "cross-site", "https://app.example.com")
 		assert.Equal(t, http.StatusOK, r.Code)
 
-		conf.Options().CORSOrigin = "*"
+		setCorsOrigin(t, conf, "*")
 		r = crossSiteRequest(app, tokenPath, header.ContentTypeForm, clientForm("xcCbOrw6I0vcoXzhnOmXhjpVSyFq0l0e"), "cross-site", "https://other.example")
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
@@ -341,41 +344,42 @@ func TestOAuthToken_CrossSite(t *testing.T) {
 		assert.Equal(t, before.Code, after.Code)
 		assert.Equal(t, before.Body.String(), after.Body.String())
 	})
+	t.Run("NotForm", func(t *testing.T) {
+		// A request body that is not a form counts as carrying credentials for every grant.
+		app, router, conf := NewApiTest()
+		conf.SetAuthMode(config.AuthModePasswd)
+		defer conf.SetAuthMode(config.AuthModePublic)
+		OAuthToken(router)
+
+		refresh := `{"grant_type":"refresh_token","refresh_token":"invalid","client_id":"cs5cpu17n6gj2qo5"}`
+		r := crossSiteRequest(app, tokenPath, header.ContentTypeJson, refresh, "cross-site", "https://other.example")
+		assert.Equal(t, http.StatusForbidden, r.Code)
+		r = crossSiteRequest(app, tokenPath, header.ContentTypeJson, refresh, "", "")
+		assert.NotEqual(t, http.StatusForbidden, r.Code)
+	})
 }
 
 func TestOAuthTokenCredentials(t *testing.T) {
-	// credentials reports whether the token request with the body, content type and Basic credentials has credentials.
-	credentials := func(body, contentType string, basic bool) bool {
-		w := httptest.NewRecorder()
-		c, _ := gin.CreateTestContext(w)
-		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/oauth/token", strings.NewReader(body))
-		c.Request.Header.Set(header.ContentType, contentType)
-
-		if basic {
-			c.Request.SetBasicAuth("cs5cpu17n6gj2qo5", "secret")
-		}
-
-		return oauthTokenCredentials(c)
-	}
-
 	t.Run("PublicAppGrants", func(t *testing.T) {
-		assert.False(t, credentials("grant_type=authorization_code&code=c&client_id=x", header.ContentTypeForm, false))
-		assert.False(t, credentials("grant_type=refresh_token&refresh_token=r&client_id=x", header.ContentTypeForm, false))
+		assert.False(t, oauthTokenCredentials(false, true, authn.GrantAuthorizationCode, ""))
+		assert.False(t, oauthTokenCredentials(false, true, authn.GrantRefreshToken, ""))
 	})
 	t.Run("ClientSecret", func(t *testing.T) {
-		assert.True(t, credentials("grant_type=authorization_code&code=c&client_id=x&client_secret=s", header.ContentTypeForm, false))
-		assert.True(t, credentials("grant_type=refresh_token&refresh_token=r&client_id=x&client_secret=s", header.ContentTypeForm, false))
+		assert.True(t, oauthTokenCredentials(false, true, authn.GrantAuthorizationCode, "s"))
+		assert.True(t, oauthTokenCredentials(false, true, authn.GrantRefreshToken, "s"))
 	})
 	t.Run("BasicAuth", func(t *testing.T) {
-		assert.True(t, credentials("grant_type=authorization_code&code=c", header.ContentTypeForm, true))
+		assert.True(t, oauthTokenCredentials(true, true, authn.GrantAuthorizationCode, ""))
+		assert.True(t, oauthTokenCredentials(true, true, authn.GrantRefreshToken, ""))
 	})
 	t.Run("OtherGrants", func(t *testing.T) {
-		assert.True(t, credentials("grant_type=client_credentials&client_id=x&client_secret=s", header.ContentTypeForm, false))
-		assert.True(t, credentials("grant_type=password&username=u&password=p", header.ContentTypeForm, false))
-		assert.True(t, credentials("", header.ContentTypeForm, false))
+		assert.True(t, oauthTokenCredentials(false, true, authn.GrantClientCredentials, "s"))
+		assert.True(t, oauthTokenCredentials(false, true, authn.GrantPassword, ""))
+		assert.True(t, oauthTokenCredentials(false, true, authn.GrantUndefined, ""))
 	})
 	t.Run("NotForm", func(t *testing.T) {
-		assert.True(t, credentials(`{"grant_type":"refresh_token"}`, header.ContentTypeJson, false))
+		assert.True(t, oauthTokenCredentials(false, false, authn.GrantRefreshToken, ""))
+		assert.True(t, oauthTokenCredentials(false, false, authn.GrantAuthorizationCode, ""))
 	})
 }
 

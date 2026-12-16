@@ -46,6 +46,15 @@ func BatchLabelsDelete(router *gin.RouterGroup) {
 			return
 		}
 
+		// Each entry of a field counts and acts once.
+		frm = frm.Unique()
+
+		// A selection holds at most form.MaxSelectionItems different entries.
+		if frm.Items() > form.MaxSelectionItems {
+			AbortBadRequest(c, form.ErrTooManyItems)
+			return
+		}
+
 		if len(frm.Labels) == 0 {
 			log.Error("no labels selected")
 			Abort(c, http.StatusBadRequest, i18n.ErrNoLabelsSelected)
@@ -61,13 +70,21 @@ func BatchLabelsDelete(router *gin.RouterGroup) {
 			return
 		}
 
+		deleted := make([]string, 0, len(labels))
+
 		for _, label := range labels {
-			logErr("labels", label.Delete())
+			if err := label.Delete(); err != nil {
+				logErr("labels", err)
+			} else {
+				deleted = append(deleted, label.LabelUID)
+			}
 		}
 
 		UpdateClientConfig()
 
-		event.EntitiesDeleted("labels", frm.Labels)
+		if len(deleted) > 0 {
+			event.EntitiesDeleted("labels", deleted)
+		}
 
 		c.JSON(http.StatusOK, i18n.NewResponse(http.StatusOK, i18n.MsgLabelsDeleted))
 	})

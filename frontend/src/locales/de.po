@@ -520,7 +520,7 @@ msgstr "Erlaube das dauerhafte Löschen von Dateien, um Speicherplatz freizugebe
 
 #: src/page/settings/general.vue:336
 msgid "Allow users to archive photos and videos so they are hidden without being deleted."
-msgstr "Erlaube Benutzern, Bilder und Videos zu archivieren, sodass sie ausgeblendet, aber nicht dauerhaft gelöscht werden."
+msgstr "Erlaube Benutzern, Bilder und Videos zu archivieren, sodass sie ausgeblendet werden, ohne gelöscht zu werden."
 
 #: src/page/settings/general.vue:216
 msgid "Allow users to upload new photos and videos through the web interface."

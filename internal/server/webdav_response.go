@@ -27,6 +27,8 @@ func ServeWebDAV(w gin.ResponseWriter, r *http.Request, srv *webdav.Handler) {
 	}
 
 	if fileSystem, ok := srv.FileSystem.(*webDAVFileSystem); ok {
+		r = withStorageFolders(r)
+
 		if code := fileSystem.preflight(r, srv.Prefix); code != http.StatusOK {
 			w.WriteHeader(code)
 			return

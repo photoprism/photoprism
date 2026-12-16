@@ -506,6 +506,12 @@ func TestClusterNodesRotate_SecretOnly_JSON(t *testing.T) {
 }
 
 func TestPostWithBackoff(t *testing.T) {
+	t.Run("InvalidURL", func(t *testing.T) {
+		var out map[string]string
+		err := postWithBackoff("https://portal.example.com", "https://portal.example.com/\x7f", cluster.ExampleJoinToken, []byte("{}"), &out)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "invalid control character")
+	})
 	t.Run("ErrorBodyLimit", func(t *testing.T) {
 		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusBadRequest)

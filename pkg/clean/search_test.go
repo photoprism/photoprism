@@ -172,3 +172,48 @@ func TestSearchNul(t *testing.T) {
 		})
 	}
 }
+
+func TestSearchFilterTerms(t *testing.T) {
+	t.Run("Empty", func(t *testing.T) {
+		s, ok := SearchFilterTerms("")
+		assert.True(t, ok)
+		assert.Equal(t, "", s)
+	})
+	t.Run("Blank", func(t *testing.T) {
+		s, ok := SearchFilterTerms("  \t ")
+		assert.True(t, ok)
+		assert.Equal(t, "", s)
+	})
+	t.Run("Trimmed", func(t *testing.T) {
+		s, ok := SearchFilterTerms(" 198.51.100.1 ")
+		assert.True(t, ok)
+		assert.Equal(t, "198.51.100.1", s)
+	})
+	t.Run("RemovedBytesKeepTheRest", func(t *testing.T) {
+		s, ok := SearchFilterTerms("err\x00or\xff")
+		assert.True(t, ok)
+		assert.Equal(t, "error", s)
+	})
+	t.Run("NothingUsableLeft", func(t *testing.T) {
+		for _, v := range []string{"\x00", "\xff\xfe", " \x00 ", "\x00%*"} {
+			s, ok := SearchFilterTerms(v)
+			assert.False(t, ok, "value %q", v)
+			assert.Equal(t, "", s, "value %q", v)
+		}
+	})
+	t.Run("LeadingWhitespace", func(t *testing.T) {
+		s, ok := SearchFilterTerms(strings.Repeat(" ", LengthLimit+1) + "warning")
+		assert.True(t, ok)
+		assert.Equal(t, "warning", s)
+
+		s, ok = SearchFilterTerms("\x00" + strings.Repeat(" ", LengthLimit+1) + "foo")
+		assert.True(t, ok)
+		assert.Equal(t, "foo", s)
+	})
+	t.Run("Bounded", func(t *testing.T) {
+		s, ok := SearchFilterTerms(strings.Repeat("é", LengthLimit))
+		assert.True(t, ok)
+		assert.LessOrEqual(t, len(s), LengthLimit)
+		assert.True(t, utf8.ValidString(s))
+	})
+}

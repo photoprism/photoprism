@@ -7,6 +7,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/dsn"
+	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/txt"
 
 	"github.com/jinzhu/inflection"
@@ -473,4 +474,21 @@ func SplitAnd(s string) (values []string) {
 	}
 
 	return values
+}
+
+// uidCondition returns the condition that selects files by the IDs of a uid filter, and false if the IDs are not
+// all file hashes, all photo UIDs or all file UIDs.
+func uidCondition(ids []string) (cond string, ok bool) {
+	idType, prefix := rnd.ContainsType(ids)
+
+	switch {
+	case idType.SHA():
+		return "files.file_hash IN (?)", true
+	case idType == rnd.TypeUID && prefix == entity.PhotoUID:
+		return "photos.photo_uid IN (?)", true
+	case idType == rnd.TypeUID && prefix == entity.FileUID:
+		return "files.file_uid IN (?)", true
+	default:
+		return "", false
+	}
 }

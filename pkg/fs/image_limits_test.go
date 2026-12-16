@@ -10,6 +10,8 @@ import (
 	"image/png"
 	"io"
 	"os"
+	"runtime"
+	"runtime/debug"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -164,5 +166,63 @@ func TestDecodeConfig(t *testing.T) {
 		assert.Equal(t, "jpeg", name)
 		assert.Equal(t, 7, cfg.Width)
 		assert.Equal(t, 5, cfg.Height)
+	})
+}
+
+// TestExceedsDecodeBudget verifies that a decode estimate is compared with MaxDecodeBytes.
+func TestExceedsDecodeBudget(t *testing.T) {
+	t.Run("WithinBudget", func(t *testing.T) {
+		setMaxDecodeBytes(t, 2<<20)
+		assert.NoError(t, ExceedsDecodeBudget(1<<20, "test"))
+		assert.NoError(t, ExceedsDecodeBudget(2<<20, "test"))
+	})
+	t.Run("AboveBudget", func(t *testing.T) {
+		setMaxDecodeBytes(t, 2<<20+512)
+		err := ExceedsDecodeBudget(2<<20+513, "64x48 progressive JPEG")
+		assert.ErrorIs(t, err, ErrImageTooLarge)
+		assert.EqualError(t, err, "image resolution exceeds the supported limit (64x48 progressive JPEG needs an estimated 3 MiB to decode, 2 MiB available)")
+	})
+	t.Run("Disabled", func(t *testing.T) {
+		setMaxDecodeBytes(t, 0)
+		assert.NoError(t, ExceedsDecodeBudget(1<<40, "test"))
+	})
+	t.Run("Default", func(t *testing.T) {
+		assert.Equal(t, DefaultDecodeBytes, MaxDecodeBytes)
+	})
+}
+
+// TestDecodeCollectBytes verifies the decode estimate above which garbage is collected first.
+func TestDecodeCollectBytes(t *testing.T) {
+	t.Run("Budget", func(t *testing.T) {
+		setMaxDecodeBytes(t, 4*GB)
+		assert.Equal(t, int64(512*MB), DecodeCollectBytes())
+	})
+	t.Run("Minimum", func(t *testing.T) {
+		setMaxDecodeBytes(t, 256*MB)
+		assert.Equal(t, MinDecodeCollectBytes, DecodeCollectBytes())
+		setMaxDecodeBytes(t, 0)
+		assert.Equal(t, MinDecodeCollectBytes, DecodeCollectBytes())
+	})
+}
+
+// TestPrepareDecode verifies that garbage is collected only before a large decode.
+func TestPrepareDecode(t *testing.T) {
+	numGC := func() uint32 {
+		var stats runtime.MemStats
+		runtime.ReadMemStats(&stats)
+		return stats.NumGC
+	}
+	t.Run("Large", func(t *testing.T) {
+		before := numGC()
+		PrepareDecode(DecodeCollectBytes() + 1)
+		assert.Greater(t, numGC(), before)
+	})
+	t.Run("Small", func(t *testing.T) {
+		// A small decode must not pay for a collection; automatic ones are paused for the check.
+		gcPercent := debug.SetGCPercent(-1)
+		t.Cleanup(func() { debug.SetGCPercent(gcPercent) })
+		before := numGC()
+		PrepareDecode(DecodeCollectBytes())
+		assert.Equal(t, before, numGC())
 	})
 }

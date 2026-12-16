@@ -37,6 +37,7 @@ import (
 	"github.com/photoprism/photoprism/pkg/media"
 	"github.com/photoprism/photoprism/pkg/media/projection"
 	"github.com/photoprism/photoprism/pkg/media/video"
+	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
@@ -372,10 +373,32 @@ func (m *MediaFile) CanonicalNameFromFileWithDirectory() string {
 	return m.Dir() + string(os.PathSeparator) + m.CanonicalNameFromFile()
 }
 
+// hashFile returns the SHA1 hash of a file; tests replace it with SetHashFunc.
+var hashFile = fs.Hash
+
+// SetHashFunc replaces the function that computes media file hashes, or restores the default if fn is nil.
+// Intended for tests.
+func SetHashFunc(fn func(fileName string) string) {
+	if fn == nil {
+		hashFile = fs.Hash
+		return
+	}
+
+	hashFile = fn
+}
+
+// SetHash sets the SHA1 hash of the file if it is already known, e.g. from the index, so Hash does not
+// read the file. Other values are ignored.
+func (m *MediaFile) SetHash(hash string) {
+	if rnd.IsSHA1(hash) {
+		m.hash = hash
+	}
+}
+
 // Hash returns the SHA1 hash of a media file.
 func (m *MediaFile) Hash() string {
 	if len(m.hash) == 0 {
-		m.hash = fs.Hash(m.FileName())
+		m.hash = hashFile(m.FileName())
 	}
 
 	return m.hash
@@ -1271,6 +1294,38 @@ func (m *MediaFile) CheckType() error {
 
 	// Perform mime type checks for selected file types.
 	var valid bool
+	switch {
+	case mimeType == header.ContentTypeSVG && fileType != fs.VectorSVG:
+		// SVG content is valid only as an SVG file.
+		valid = false
+	case m.IsRaw():
+		// RAW formats are checked by content, since their media types vary by maker.
+		if err := fs.CheckRawContent(m.fileName, mimeType); errors.Is(err, fs.ErrRawContent) {
+			return fmt.Errorf("has %w", err)
+		} else if err != nil {
+			return fmt.Errorf("could not be read")
+		}
+
+		valid = true
+	default:
+		valid = m.checkFileType(fileType, mimeType)
+	}
+
+	// Ok?
+	if valid {
+		return nil
+	}
+
+	// If the MIME type is empty, it is usually because the file could not be read.
+	if mimeType == fs.MimeTypeUnknown {
+		return fmt.Errorf("could not be identified")
+	}
+
+	return fmt.Errorf("has an invalid extension for media type %s", clean.LogQuote(mimeType))
+}
+
+// checkFileType reports whether the detected media type is valid for the file type.
+func (m *MediaFile) checkFileType(fileType fs.Type, mimeType string) (valid bool) {
 	switch fileType {
 	case fs.ImageJpeg:
 		valid = mimeType == header.ContentTypeJpeg
@@ -1285,8 +1340,8 @@ func (m *MediaFile) CheckType() error {
 	case fs.ImageHeic, fs.ImageHeif:
 		valid = isHeifType(mimeType)
 	case fs.ImageBmp:
-		// Some legacy BMP header versions are not identified, so only other formats are rejected.
-		valid = mimeType == header.ContentTypeBmp || mimeType == fs.MimeTypeUnknown
+		// Some legacy BMP header versions are not identified, so their header fields are read instead.
+		valid = mimeType == header.ContentTypeBmp || mimeType == fs.MimeTypeUnknown && m.bmpHeaderReadable()
 	case fs.ImageWebp:
 		valid = mimeType == header.ContentTypeWebp
 	case fs.ImageJpegXL:
@@ -1301,17 +1356,7 @@ func (m *MediaFile) CheckType() error {
 		valid = !m.IsVideo() || !isImageType(mimeType)
 	}
 
-	// Ok?
-	if valid {
-		return nil
-	}
-
-	// If the MIME type is empty, it is usually because the file could not be read.
-	if mimeType == fs.MimeTypeUnknown {
-		return fmt.Errorf("could not be identified")
-	}
-
-	return fmt.Errorf("has an invalid extension for media type %s", clean.LogQuote(mimeType))
+	return valid
 }
 
 // MediaType returns the media content type, e.g. video, image, raw, or sidecar.
@@ -1667,7 +1712,9 @@ func (m *MediaFile) Megapixels() (resolution int) {
 	}
 
 	if cfg, err := m.DecodeConfig(); err == nil {
-		resolution = int(math.Round(float64(cfg.Width*cfg.Height) / 1000000))
+		resolution = media.Megapixels(cfg.Width, cfg.Height)
+	} else if headerCfg, headerErr := m.headerConfig(); headerErr == nil {
+		resolution = media.Megapixels(headerCfg.Width, headerCfg.Height)
 	}
 
 	if resolution <= 0 {
@@ -1700,7 +1747,8 @@ func nonNegativeUint64(v int64) uint64 {
 	return uint64(v)
 }
 
-// ExceedsResolution checks if an image in a natively supported format exceeds the configured resolution limit in megapixels.
+// ExceedsResolution checks if an image exceeds the configured resolution limit in megapixels, as read from its
+// header (see Megapixels); it returns 0 without an error for other media, such as RAW files and videos.
 func (m *MediaFile) ExceedsResolution(limit int) (resolution int, err error) {
 	switch {
 	case limit <= 0:
@@ -1716,6 +1764,20 @@ func (m *MediaFile) ExceedsResolution(limit int) (resolution int, err error) {
 
 		return resolution, fmt.Errorf("%s exceeds resolution limit (%d / %d MP)", clean.Log(m.RootRelName()), resolution, limit)
 	}
+}
+
+// bmpHeaderReadable reports whether the file starts with a BMP header whose dimensions can be read.
+func (m *MediaFile) bmpHeaderReadable() bool {
+	file, err := os.Open(m.FileName())
+	if err != nil {
+		return false
+	}
+
+	defer file.Close()
+
+	_, err = fs.BmpHeaderConfig(file)
+
+	return err == nil
 }
 
 // AspectRatio returns the aspect ratio of a MediaFile.
@@ -1801,7 +1863,36 @@ func (m *MediaFile) RenameSidecarFiles(oldFileName string) (renamed map[string]s
 	return renamed, nil
 }
 
-// RemoveSidecarFiles permanently removes related sidecar files.
+// evalPath returns the cleaned path with symbolic links resolved, or just cleaned if it cannot be resolved.
+func evalPath(dir string) string {
+	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
+		return resolved
+	}
+
+	return filepath.Clean(dir)
+}
+
+// sidecarSearchable reports whether sidecarPath is absolute and contains none of the library folders.
+func sidecarSearchable(sidecarPath string, libraryPaths ...string) bool {
+	if !filepath.IsAbs(sidecarPath) {
+		return false
+	}
+
+	sidecarPath = evalPath(sidecarPath)
+
+	for _, dir := range libraryPaths {
+		if dir == "" {
+			continue
+		} else if _, inside := fs.RelInside(evalPath(dir), sidecarPath); inside {
+			return false
+		}
+	}
+
+	return true
+}
+
+// RemoveSidecarFiles permanently removes the sidecar files whose name without extensions equals the file's own:
+// regular files and symbolic links, which are removed without following them, but no folders.
 func (m *MediaFile) RemoveSidecarFiles() (numFiles int, err error) {
 	fileName := m.FileName()
 
@@ -1812,6 +1903,12 @@ func (m *MediaFile) RemoveSidecarFiles() (numFiles int, err error) {
 	sidecarPath := Config().SidecarPath()
 	originalsPath := Config().OriginalsPath()
 
+	// The search runs only in an absolute sidecar folder that holds neither the originals nor the import folder.
+	if !sidecarSearchable(sidecarPath, originalsPath, Config().ImportPath()) {
+		log.Debugf("files: skipped removing sidecar files of %s, as the sidecar folder is relative or contains the originals or import folder", clean.Log(m.RootRelName()))
+		return numFiles, nil
+	}
+
 	prefix := fs.RelPrefix(fileName, originalsPath, false)
 	globPrefix := filepath.Join(sidecarPath, prefix) + "."
 
@@ -1821,8 +1918,13 @@ func (m *MediaFile) RemoveSidecarFiles() (numFiles int, err error) {
 		return numFiles, err
 	}
 
+	// Only names without extensions that equal the file's own match, not e.g. IMG_1.edited.jpg for IMG_1.jpg.
+	base := fs.BasePrefix(fileName, false)
+
 	for _, sidecarName := range matches {
-		if err = os.Remove(sidecarName); err != nil {
+		if !removableFile(sidecarName) || fs.BasePrefix(sidecarName, false) != base {
+			continue
+		} else if err = os.Remove(sidecarName); err != nil {
 			log.Errorf("files: failed to delete sidecar %s", clean.Log(fs.RelName(sidecarName, sidecarPath)))
 		} else {
 			numFiles++

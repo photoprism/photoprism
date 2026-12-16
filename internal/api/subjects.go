@@ -15,7 +15,6 @@ import (
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
-	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // FindSubjectForSession returns the subject with the given uid only when the session may read it.
@@ -178,7 +177,8 @@ func LikeSubject(router *gin.RouterGroup) {
 		}
 
 		if err := subj.Update("SubjFavorite", true); err != nil {
-			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": txt.UpperFirst(err.Error())})
+			systemErr("subjects", err)
+			AbortSaveFailed(c)
 			return
 		}
 
@@ -215,7 +215,8 @@ func DislikeSubject(router *gin.RouterGroup) {
 		}
 
 		if err := subj.Update("SubjFavorite", false); err != nil {
-			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": txt.UpperFirst(err.Error())})
+			systemErr("subjects", err)
+			AbortSaveFailed(c)
 			return
 		}
 

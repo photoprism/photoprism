@@ -8,7 +8,6 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
-	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // GetMomentsTime returns monthly albums as JSON. It is deprecated in its current form and available only with
@@ -45,7 +44,8 @@ func GetMomentsTime(router *gin.RouterGroup) {
 		result, err := query.MomentsTime(1, public)
 
 		if err != nil {
-			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": txt.UpperFirst(err.Error())})
+			systemErr("moments", err)
+			AbortUnexpectedError(c)
 			return
 		}
 

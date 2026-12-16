@@ -10,8 +10,8 @@ import (
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
-// Register generated an event to make the specified file available
-// for download until the cache expires, or the server is restarted.
+// Register generates an event to make the specified file available
+// for download until it is unregistered, the cache expires, or the server is restarted.
 func Register(fileUuid, fileName string) error {
 	if !rnd.IsUUID(fileUuid) {
 		event.AuditWarn([]string{"api", "download", "create temporary token for %s", status.Failed}, clean.Log(fileName))
@@ -31,4 +31,16 @@ func Register(fileUuid, fileName string) error {
 	cache.SetDefault(fileUuid, fileName)
 
 	return nil
+}
+
+// Unregister removes the temporary download with the specified ID, so that it can no longer be fetched.
+func Unregister(fileUuid string) {
+	if fileUuid != "" {
+		cache.Delete(fileUuid)
+	}
+}
+
+// Count returns the number of cached temporary downloads, including expired ones not yet removed.
+func Count() int {
+	return cache.ItemCount()
 }

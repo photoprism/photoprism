@@ -691,6 +691,11 @@ func resizeInput(img image.Image, width, height int, resize onnx.Resize) image.I
 			shortEdge = imageNetShortEdge(width, height)
 		}
 
+		// A thin image is not enlarged far beyond the part of it the crop shows; that part is resized instead.
+		if part, ok := thumb.ThinCenterPart(img, width, height, shortEdge); ok {
+			return thumb.ResampleWithFilter(part, width, height, thumb.ResampleResize, filter)
+		}
+
 		bounds := img.Bounds()
 		var resized image.Image
 		if bounds.Dx() <= bounds.Dy() {

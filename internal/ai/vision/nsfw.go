@@ -154,7 +154,7 @@ func nsfwInternalContext(images Files, mediaSrc media.Src, context nsfwThreshold
 				}
 
 				if err != nil {
-					// Remote (API) references fail closed so the handler returns 400 like
+					// Remote (API) references fail closed so the handler returns 400 or 413 like
 					// labels; local files stay tolerant so one non-JPEG cannot abort a batch.
 					if mediaSrc == media.SrcRemote {
 						return result, err

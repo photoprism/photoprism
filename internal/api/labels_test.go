@@ -2,11 +2,15 @@ package api
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 
-	"github.com/stretchr/testify/assert"
+	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 func TestUpdateLabel(t *testing.T) {
@@ -25,6 +29,29 @@ func TestUpdateLabel(t *testing.T) {
 		UpdateLabel(router)
 		r := PerformRequestWithBody(app, "PUT", "/api/v1/labels/ls6sg6b1wowuy3c7", `{"Name": 123, "Priority": 4, "Uncertainty": 80}`)
 		assert.Equal(t, http.StatusBadRequest, r.Code)
+	})
+	t.Run("Cover", func(t *testing.T) {
+		// The web UI sets a cover to the hash of one of a picture's files.
+		label := entity.NewLabel("Update Label Cover "+rnd.Base36(8), 0)
+		require.NoError(t, label.Create())
+		t.Cleanup(func() { _ = entity.UnscopedDb().Delete(label).Error })
+
+		app, router, _ := NewApiTest()
+		UpdateLabel(router)
+		hash := entity.FileFixtures.Get("exampleFileName.jpg").FileHash
+
+		r := PerformRequestWithBody(app, "PUT", "/api/v1/labels/"+label.LabelUID, `{"Thumb": "`+hash+`", "ThumbSrc": "manual"}`)
+		require.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, hash, gjson.Get(r.Body.String(), "Thumb").String())
+
+		for _, thumb := range []string{"thumb.jpg", strings.Repeat("0", 40)} {
+			r = PerformRequestWithBody(app, "PUT", "/api/v1/labels/"+label.LabelUID, `{"Thumb": "`+thumb+`", "ThumbSrc": "manual"}`)
+			assert.Equal(t, http.StatusBadRequest, r.Code, thumb)
+		}
+
+		found, err := entity.FindLabel(label.LabelSlug, false)
+		require.NoError(t, err)
+		assert.Equal(t, hash, found.Thumb)
 	})
 	t.Run("NotFound", func(t *testing.T) {
 		app, router, _ := NewApiTest()

@@ -93,6 +93,7 @@ func TestConvert_FixJpeg_LogNames(t *testing.T) {
 
 	assert.Contains(t, messages[0], "convert: re-encoding elephants.jpg")
 	assert.Contains(t, messages[1], "convert: elephants.jpg re-encoded in")
+	assert.Contains(t, messages[1], "("+filepath.Base(conf.ImageMagickBin())+")")
 
 	for _, msg := range messages {
 		assert.NotRegexp(t, hexHashPattern, msg)

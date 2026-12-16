@@ -3,11 +3,13 @@ package photoprism
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -160,16 +162,18 @@ func (imp *Import) Run(opt ImportOptions) (done fs.Done, result error) {
 	// subfolder is recorded relative to it. A walk rooted elsewhere, such as a per-session upload
 	// directory, has no place in that namespace and records none. Names are checked below the
 	// configured import folder, or below the folder the walk starts in if it is elsewhere.
-	folderBase, nameRoot := "", filepath.Clean(importPath)
+	folderBase, nameRoot, storageFolder := "", filepath.Clean(importPath), false
 
 	if base := imp.conf.ImportPath(); base != "" {
-		if _, ok := relBelow(base, importPath, false); ok {
+		if rel, ok := relBelow(base, importPath, false); ok {
 			folderBase, nameRoot = base, base
+			// Uploads are staged in the storage folder, which may be inside the import folder.
+			storageFolder = opt.Action != ActionUpload && fs.InStorageFolder(base, rel)
 		}
 	}
 
-	// Check if the import folder exists.
-	if !fs.PathExists(importPath) {
+	// Check if the import folder exists; a subfolder in a storage folder is not there, as in a walk.
+	if storageFolder || !fs.PathExists(importPath) {
 		event.Error(fmt.Sprintf("import: directory %s not found", clean.Log(displayFolder(importPath, folderBase))))
 		return done, errors.New("directory not found")
 	}
@@ -233,6 +237,23 @@ func (imp *Import) Run(opt ImportOptions) (done fs.Done, result error) {
 
 	var stopped error
 	var failures ImportFailures
+
+	// XMP sidecars the walk finds, and the files that are part of a group.
+	walkedXmps, groupedFiles := make(map[string]bool), make(map[string]bool)
+
+	// Files whose names equal the name of another file in the same folder, ignoring case, stay in the import folder.
+	caseDups := make(map[string]map[string]bool)
+	caseDuplicate := func(fileName string) bool {
+		dir, name := filepath.Split(fileName)
+		dups, ok := caseDups[dir]
+
+		if !ok {
+			dups, _ = fs.CaseDuplicates(dir)
+			caseDups[dir] = dups
+		}
+
+		return dups[name]
+	}
 
 	err := godirwalk.Walk(importPath, &godirwalk.Options{
 		ErrorCallback: func(fileName string, err error) godirwalk.ErrorAction {
@@ -304,6 +325,15 @@ func (imp *Import) Run(opt ImportOptions) (done fs.Done, result error) {
 				return nil
 			}
 
+			if caseDuplicate(fileName) {
+				log.Warnf("import: skipped %s because another file has the same name in a different case", clean.Log(fs.RelName(fileName, nameRoot)))
+				return nil
+			}
+
+			if fs.FileType(fileName) == fs.SidecarXMP {
+				walkedXmps[fileName] = true
+			}
+
 			done[fileName] = fs.Found
 
 			if !media.MainFile(fileName) {
@@ -351,7 +381,7 @@ func (imp *Import) Run(opt ImportOptions) (done fs.Done, result error) {
 			}
 
 			// Find related files to import.
-			related, err := mf.RelatedFiles(imp.conf.Settings().StackSequences())
+			related, err := mf.relatedFiles(imp.conf.Settings().StackSequences(), caseDuplicate)
 
 			if err != nil {
 				event.Error(fmt.Sprintf("import: %s", err))
@@ -367,7 +397,14 @@ func (imp *Import) Run(opt ImportOptions) (done fs.Done, result error) {
 				return nil
 			}
 
+			// XMP sidecars named after a file of the group are imported with it.
+			related.Files = append(related.Files, namedXmps(related, caseDuplicate)...)
+
 			var files MediaFiles
+
+			for _, f := range related.Files {
+				groupedFiles[f.FileName()] = true
+			}
 
 			for _, f := range related.Files {
 				if f.FileSize() == 0 || done[f.FileName()].Processed() {
@@ -406,6 +443,13 @@ func (imp *Import) Run(opt ImportOptions) (done fs.Done, result error) {
 
 	close(jobs)
 	wg.Wait()
+
+	// XMP sidecars that belong to no imported file stay in the import folder.
+	for _, fileName := range slices.Sorted(maps.Keys(walkedXmps)) {
+		if !groupedFiles[fileName] {
+			log.Warnf("import: skipped %s, as it does not belong to an imported file", clean.Log(fs.RelName(fileName, nameRoot)))
+		}
+	}
 
 	sort.Slice(directories, func(i, j int) bool {
 		return len(directories[i]) > len(directories[j])
@@ -794,12 +838,12 @@ func walkSkips(dir, rel string) bool {
 	}
 
 	for _, name := range strings.Split(rel, string(filepath.Separator)) {
-		if dir = filepath.Join(dir, name); fs.FileNameHidden(name) || fs.FileExists(filepath.Join(dir, fs.PPStorageFilename)) {
+		if fs.FileNameHidden(name) {
 			return true
 		}
 	}
 
-	return false
+	return fs.InStorageFolder(dir, rel)
 }
 
 // resolvedPath returns the absolute path of a folder with symbolic links resolved, or cleaned if it cannot be resolved.
@@ -884,23 +928,39 @@ func (imp *Import) destinationFilename(mainFile, mediaFile *MediaFile, folder st
 		}
 	}
 
-	// Find and return the next available file name if the default name is already being used by another
-	// file. A symbolic link holds the name whether or not it resolves, so the search steps over one.
-	i := 0
+	// Find and return the next available file name if the default name is already being used by another file.
 	pathName := filepath.Join(imp.originalsPath(), folder, dateCreated.Format(pathPattern))
-	filePath := filepath.Join(pathName, fileName+fileExtension)
 
-	for fs.FileExists(filePath) || fs.IsSymlink(filePath) {
-		// Both sides hash to the empty string when they cannot be read, so a hash is compared only
-		// once there is one.
-		if h := mediaFile.Hash(); h != "" && h == fs.Hash(filePath) {
-			return filePath, fmt.Errorf("%s %w", clean.Log(fs.RelName(filePath, imp.originalsPath())), errDestinationExists)
+	for i := 0; ; i++ {
+		filePath := numberedName(pathName, fileName, i, fileExtension)
+
+		// A RAW file does not take a name next to an XMP sidecar it would be developed with.
+		if taken, err := imp.destinationTaken(filePath, mediaFile); err != nil || !taken && (!mediaFile.IsRaw() || xmpFor(filePath) == "") {
+			return filePath, err
 		}
+	}
+}
 
-		i++
-
-		filePath = filepath.Join(pathName, fileName+"."+fmt.Sprintf("%05d", i)+fileExtension)
+// destinationTaken reports whether a destination name is held, and returns errDestinationExists if it holds the
+// content of f. A symbolic link holds the name whether or not it resolves.
+func (imp *Import) destinationTaken(name string, f *MediaFile) (bool, error) {
+	if !fs.FileExists(name) && !fs.IsSymlink(name) {
+		return false, nil
 	}
 
-	return filePath, nil
+	// Both sides hash to the empty string when they cannot be read, so a hash is compared only once there is one.
+	if h := f.Hash(); h != "" && h == fs.Hash(name) {
+		return true, fmt.Errorf("%s %w", clean.Log(fs.RelName(name, imp.originalsPath())), errDestinationExists)
+	}
+
+	return true, nil
+}
+
+// numberedName returns a destination name in a folder, with sequence number i if it is not 0.
+func numberedName(pathName, fileName string, i int, ext string) string {
+	if i == 0 {
+		return filepath.Join(pathName, fileName+ext)
+	}
+
+	return filepath.Join(pathName, fmt.Sprintf("%s.%05d%s", fileName, i, ext))
 }

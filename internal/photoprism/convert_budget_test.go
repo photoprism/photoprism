@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -66,6 +67,18 @@ func TestConvertBudget_Run(t *testing.T) {
 		assert.True(t, errors.Is(err, proc.ErrTimeout))
 		assert.Contains(t, err.Error(), "broken")
 	})
+	t.Run("StderrTail", func(t *testing.T) {
+		// A command that floods stderr before it fails is reported with the end of its output.
+		b := NewConvertBudget(time.Minute)
+		cmd := exec.Command("/bin/sh", "-c", "head -c 1000000 /dev/zero | tr '\\0' 'a' >&2; echo 'no decode delegate' >&2; exit 1")
+		stderr := proc.NewTail(0)
+		cmd.Stderr = stderr
+		err := b.Run(cmd, stderr.String)
+		require.Error(t, err)
+		assert.True(t, strings.HasSuffix(err.Error(), "no decode delegate"))
+		assert.Contains(t, err.Error(), proc.TailPrefix)
+		assert.Less(t, len(err.Error()), proc.TailLimit+100)
+	})
 	t.Run("ReportsExitStatus", func(t *testing.T) {
 		b := NewConvertBudget(time.Minute)
 		err := b.Run(exec.Command("/bin/sh", "-c", "exit 5"), func() string { return "" })
@@ -105,5 +118,41 @@ func TestLogConvertError(t *testing.T) {
 	})
 	t.Run("NoCommand", func(t *testing.T) {
 		assert.NotPanics(t, func() { LogConvertError(proc.ErrTimeout, nil, "example.jpg") })
+	})
+}
+
+func TestConvertBudget_Half(t *testing.T) {
+	t.Run("Limited", func(t *testing.T) {
+		parent := NewConvertBudget(time.Minute)
+		half := parent.Half()
+		assert.Equal(t, 30*time.Second, half.Remaining())
+		require.NoError(t, half.Run(exec.Command("true"), nil))
+		assert.Less(t, half.Remaining(), 30*time.Second)
+		assert.Less(t, parent.Remaining(), time.Minute)
+		assert.Greater(t, parent.Remaining(), 59*time.Second)
+	})
+	t.Run("Unlimited", func(t *testing.T) {
+		parent := NewConvertBudget(0)
+		assert.Same(t, parent, parent.Half())
+	})
+	t.Run("Nil", func(t *testing.T) {
+		var parent *ConvertBudget
+		assert.Nil(t, parent.Half())
+	})
+}
+
+func TestWithStderr(t *testing.T) {
+	exitErr := errors.New("exit status 1")
+
+	t.Run("Output", func(t *testing.T) {
+		err := withStderr(exitErr, "  Unknown encoder libx264\n")
+		assert.EqualError(t, err, "exit status 1: Unknown encoder libx264")
+		assert.ErrorIs(t, err, exitErr)
+	})
+	t.Run("NoOutput", func(t *testing.T) {
+		assert.Equal(t, exitErr, withStderr(exitErr, " \n"))
+	})
+	t.Run("NoError", func(t *testing.T) {
+		assert.NoError(t, withStderr(nil, "warning"))
 	})
 }

@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"time"
@@ -41,6 +42,15 @@ const userSettingsTypeBytes = 32
 // TableName returns the entity table name.
 func (UserSettings) TableName() string {
 	return "auth_users_settings"
+}
+
+// MarshalJSON returns the settings as JSON, with a language alias such as "ku" replaced by the code it stands for.
+// The stored value is kept, as in customize.UISettings.
+func (m UserSettings) MarshalJSON() ([]byte, error) {
+	type userSettings UserSettings
+	v := userSettings(m)
+	v.UILanguage = clean.LocaleAlias(v.UILanguage)
+	return json.Marshal(v)
 }
 
 // NewUserSettings allocates a settings record bound to the provided user UID.
@@ -242,21 +252,16 @@ func (m *UserSettings) ApplyTo(s *customize.Settings) *customize.Settings {
 		s.Import.Move = false
 	}
 
+	// Download preferences can only exclude more files than the given settings do.
 	if m.DownloadOriginals > 0 {
 		s.Download.Originals = true
-	} else if m.DownloadOriginals < 0 {
-		s.Download.Originals = false
 	}
 
-	if m.DownloadMediaRaw > 0 {
-		s.Download.MediaRaw = true
-	} else if m.DownloadMediaRaw < 0 {
+	if m.DownloadMediaRaw < 0 {
 		s.Download.MediaRaw = false
 	}
 
-	if m.DownloadMediaSidecar > 0 {
-		s.Download.MediaSidecar = true
-	} else if m.DownloadMediaSidecar < 0 {
+	if m.DownloadMediaSidecar < 0 {
 		s.Download.MediaSidecar = false
 	}
 

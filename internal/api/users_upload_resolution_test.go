@@ -3,8 +3,10 @@ package api
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/binary"
 	"image"
 	"image/jpeg"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -34,9 +36,70 @@ func testJpeg(t *testing.T, width, height int) []byte {
 	return buf.Bytes()
 }
 
+// testTiffHeader returns the header of a gray TIFF with the given dimensions and bits per sample;
+// the Go decoder rejects 12 bits.
+func testTiffHeader(width, height, bits uint32) []byte {
+	le := binary.LittleEndian
+	data := []byte{'I', 'I', 42, 0}
+	data = le.AppendUint32(data, 8)
+	data = le.AppendUint16(data, 9)
+
+	for _, entry := range []struct {
+		tag   uint16
+		value uint32
+	}{{256, width}, {257, height}, {258, bits}, {259, 1}, {262, 1}, {273, 8}, {277, 1}, {278, height}, {279, 1}} {
+		data = le.AppendUint16(data, entry.tag)
+		data = le.AppendUint16(data, 4)
+		data = le.AppendUint32(data, 1)
+		data = le.AppendUint32(data, entry.value)
+	}
+
+	return le.AppendUint32(data, 0)
+}
+
+// copyUploadSample copies a sample file to a new temporary directory with the given name.
+func copyUploadSample(t *testing.T, src, name string) string {
+	t.Helper()
+
+	data, err := os.ReadFile(src) //nolint:gosec // test reads a fixed sample path
+	require.NoError(t, err)
+	fileName := filepath.Join(t.TempDir(), name)
+	require.NoError(t, os.WriteFile(fileName, data, fs.ModeFile)) //nolint:gosec // test writes to a temp path
+
+	return fileName
+}
+
 // TestUploadCheckFile_ResolutionLimit verifies that images above the resolution limit are rejected.
 func TestUploadCheckFile_ResolutionLimit(t *testing.T) {
 	data := testJpeg(t, 3000, 2000)
+
+	t.Run("HeicExceeds", func(t *testing.T) {
+		fileName := copyUploadSample(t, "../../assets/samples/iphone_15_pro.heic", "image.heic")
+		_, err := UploadCheckFile(fileName, false, 11, 1<<24)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "resolution limit (12 / 11 MP)")
+		assert.NoFileExists(t, fileName)
+	})
+	t.Run("HeicWithinLimit", func(t *testing.T) {
+		fileName := copyUploadSample(t, "../../assets/samples/iphone_15_pro.heic", "image.heic")
+		_, err := UploadCheckFile(fileName, false, 12, 1<<24)
+		require.NoError(t, err)
+		assert.FileExists(t, fileName)
+	})
+	t.Run("TiffHeaderExceeds", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "image.tif")
+		require.NoError(t, os.WriteFile(fileName, testTiffHeader(4000, 3000, 12), fs.ModeFile)) //nolint:gosec // test writes to a temp path
+		_, err := UploadCheckFile(fileName, false, 11, 1<<24)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "resolution limit (12 / 11 MP)")
+		assert.NoFileExists(t, fileName)
+	})
+	t.Run("RawIgnored", func(t *testing.T) {
+		fileName := copyUploadSample(t, "../../assets/samples/canon_eos_6d.dng", "image.dng")
+		_, err := UploadCheckFile(fileName, false, 1, 1<<24)
+		require.NoError(t, err)
+		assert.FileExists(t, fileName)
+	})
 
 	t.Run("Exceeds", func(t *testing.T) {
 		dir := t.TempDir()
@@ -216,7 +279,7 @@ func TestUploadCheckFile_JpegScans(t *testing.T) {
 	})
 }
 
-// TestUploadMegapixels verifies that the resolution is read from the type and the content.
+// TestUploadMegapixels verifies that the resolution is read from the file header, and is 0 for videos and RAW files.
 func TestUploadMegapixels(t *testing.T) {
 	data := testJpeg(t, 3000, 2000)
 
@@ -233,6 +296,74 @@ func TestUploadMegapixels(t *testing.T) {
 		mediaFile, err := photoprism.NewMediaFile(fileName)
 		require.NoError(t, err)
 		assert.Equal(t, 6, uploadMegapixels(mediaFile))
+	})
+	t.Run("Heic", func(t *testing.T) {
+		mediaFile, err := photoprism.NewMediaFile(copyUploadSample(t, "../../assets/samples/iphone_15_pro.heic", "image.heic"))
+		require.NoError(t, err)
+		assert.Equal(t, 12, uploadMegapixels(mediaFile))
+	})
+	t.Run("Avif", func(t *testing.T) {
+		mediaFile, err := photoprism.NewMediaFile(copyUploadSample(t, "../../assets/samples/fox.profile0.8bpc.yuv420.avif", "image.avif"))
+		require.NoError(t, err)
+		assert.Equal(t, 1, uploadMegapixels(mediaFile))
+	})
+	t.Run("TiffHeader", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "image.tif")
+		require.NoError(t, os.WriteFile(fileName, testTiffHeader(4000, 3000, 12), fs.ModeFile)) //nolint:gosec // test writes to a temp path
+		mediaFile, err := photoprism.NewMediaFile(fileName)
+		require.NoError(t, err)
+		assert.Equal(t, 12, uploadMegapixels(mediaFile))
+	})
+	t.Run("Raw", func(t *testing.T) {
+		mediaFile, err := photoprism.NewMediaFile(copyUploadSample(t, "../../assets/samples/canon_eos_6d.dng", "image.dng"))
+		require.NoError(t, err)
+		assert.Zero(t, uploadMegapixels(mediaFile))
+	})
+	t.Run("RawTiffContent", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "image.nef")
+		require.NoError(t, os.WriteFile(fileName, testTiffHeader(4000, 3000, 8), fs.ModeFile)) //nolint:gosec // test writes to a temp path
+		mediaFile, err := photoprism.NewMediaFile(fileName)
+		require.NoError(t, err)
+		require.True(t, mediaFile.IsRaw())
+		assert.Zero(t, uploadMegapixels(mediaFile))
+	})
+	t.Run("RawJpegContent", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "image.raw")
+		require.NoError(t, os.WriteFile(fileName, data, fs.ModeFile))
+		mediaFile, err := photoprism.NewMediaFile(fileName)
+		require.NoError(t, err)
+		require.True(t, mediaFile.IsRaw())
+		assert.Zero(t, uploadMegapixels(mediaFile))
+	})
+	t.Run("RawPngContent", func(t *testing.T) {
+		var buf bytes.Buffer
+		require.NoError(t, png.Encode(&buf, image.NewGray(image.Rect(0, 0, 3000, 2000))))
+		fileName := filepath.Join(t.TempDir(), "image.nef")
+		require.NoError(t, os.WriteFile(fileName, buf.Bytes(), fs.ModeFile))
+		mediaFile, err := photoprism.NewMediaFile(fileName)
+		require.NoError(t, err)
+		require.True(t, mediaFile.IsRaw())
+		assert.Equal(t, 6, uploadMegapixels(mediaFile))
+	})
+	t.Run("VideoJpegContent", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "video.mjpeg")
+		require.NoError(t, os.WriteFile(fileName, data, fs.ModeFile))
+		mediaFile, err := photoprism.NewMediaFile(fileName)
+		require.NoError(t, err)
+		require.True(t, mediaFile.IsVideo())
+		assert.Zero(t, uploadMegapixels(mediaFile))
+	})
+	t.Run("VectorJpegContent", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "image.eps")
+		require.NoError(t, os.WriteFile(fileName, data, fs.ModeFile))
+		mediaFile, err := photoprism.NewMediaFile(fileName)
+		require.NoError(t, err)
+		assert.Equal(t, 6, uploadMegapixels(mediaFile))
+	})
+	t.Run("Video", func(t *testing.T) {
+		mediaFile, err := photoprism.NewMediaFile(copyUploadSample(t, "../../pkg/media/video/testdata/isom-avc1.mp4", "video.mp4"))
+		require.NoError(t, err)
+		assert.Zero(t, uploadMegapixels(mediaFile))
 	})
 	t.Run("Text", func(t *testing.T) {
 		fileName := filepath.Join(t.TempDir(), "notes.txt")

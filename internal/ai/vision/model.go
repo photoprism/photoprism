@@ -1019,11 +1019,10 @@ func (m *Model) faceEmbedder() face.Embedder {
 			m.faceModel = model
 		}
 	default:
-		// FACE_MODEL is authoritative for which model produces embeddings, and every
-		// supported one needs code that knows its preprocessing contract, so there is
-		// nothing useful to configure per installation here. Loading it anyway keeps an
-		// existing vision.yml working, but its vectors are recorded under the configured
-		// model's name rather than this one.
+		// FACE_MODEL selects the embedding model, and each supported one needs code for its
+		// preprocessing, so there is nothing to configure per installation here. Loading it
+		// keeps an existing vision.yml working, but its vectors are recorded under its own
+		// name rather than the configured model's.
 		log.Warnf("vision: custom face model %s in vision.yml is deprecated, select a model with PHOTOPRISM_FACE_MODEL instead",
 			clean.Log(m.Name))
 

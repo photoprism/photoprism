@@ -2,35 +2,16 @@ package vision
 
 import (
 	"bytes"
-	"errors"
-	"strings"
-
-	"github.com/gabriel-vasile/mimetype"
 
 	"github.com/photoprism/photoprism/pkg/http/scheme"
 	"github.com/photoprism/photoprism/pkg/media"
 )
 
-// ErrNotAnImage is returned when a resolved image reference does not contain image data.
-var ErrNotAnImage = errors.New("reference does not contain an image")
-
-// remoteImageData fetches and validates a remote image reference and returns its bytes.
-//
-// The reference MUST be an https or data URL: media.ReadUrlImage rejects local file paths,
-// file: URLs, plain http, and private/loopback targets, so a caller-supplied reference can
-// never read a local file. Non-image payloads are rejected as well.
+// remoteImageData fetches and validates a remote image reference and returns its bytes. The reference must be an
+// https or data URL, since media.ReadUrlImage rejects local paths, file: URLs, plain http and private targets, and
+// its content must be JPEG or PNG (fs.PreviewImageTypes).
 func remoteImageData(ref string) ([]byte, error) {
-	data, err := media.ReadUrlImage(ref, scheme.HttpsData)
-
-	if err != nil {
-		return nil, err
-	}
-
-	if mime := mimetype.Detect(data); mime == nil || !strings.HasPrefix(mime.String(), "image/") {
-		return nil, ErrNotAnImage
-	}
-
-	return data, nil
+	return media.ReadUrlImage(ref, scheme.HttpsData)
 }
 
 // remoteImageDataUrl resolves a remote image reference to an inline data URL.

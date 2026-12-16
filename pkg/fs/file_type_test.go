@@ -3,6 +3,7 @@ package fs
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -607,5 +608,22 @@ func TestType_FindInSearchDir(t *testing.T) {
 		write(t, fileName)
 		write(t, want)
 		assert.Equal(t, want, SidecarJson.FindFirst(fileName, []string{sidecar}, originals, false))
+	})
+}
+
+// TestIsPreviewImageType checks that only the PreviewImageTypes are preview image types.
+func TestIsPreviewImageType(t *testing.T) {
+	t.Run("Default", func(t *testing.T) {
+		assert.True(t, IsPreviewImageType(ImageJpeg))
+		assert.True(t, IsPreviewImageType(ImagePng))
+		assert.False(t, IsPreviewImageType(ImageWebp))
+		assert.False(t, IsPreviewImageType(TypeUnknown))
+	})
+	t.Run("Added", func(t *testing.T) {
+		orig := PreviewImageTypes
+		t.Cleanup(func() { PreviewImageTypes = orig })
+		PreviewImageTypes = append(slices.Clone(orig), ImageWebp)
+		assert.True(t, IsPreviewImageType(ImageWebp))
+		assert.True(t, IsPreviewImageExt("photo.webp"))
 	})
 }

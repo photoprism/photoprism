@@ -624,30 +624,34 @@ func buildJWKSURL(conf *config.Config) string {
 	return site + path
 }
 
-// validateSiteURL checks that the URL is absolute with a host and scheme.
-// HTTPS is required for non-local hosts; HTTP is only allowed for loopback or
-// cluster-internal service domains.
+// validateSiteURL checks that the URL is absolute with a host and scheme, and carries no user info, query or
+// fragment. HTTPS is required for non-local hosts; HTTP is only allowed for loopback or cluster-internal
+// service domains.
 func validateSiteURL(u string) bool {
-	parsed, err := url.Parse(strings.TrimSpace(u))
+	return validateClusterURL(u, false)
+}
 
-	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+// validateClusterURL accepts an absolute HTTPS URL, or HTTP for a loopback or cluster-internal host, that
+// carries no user info or fragment, and no query unless allowQuery is set.
+func validateClusterURL(u string, allowQuery bool) bool {
+	u = strings.TrimSpace(u)
+	parsed, err := url.Parse(u)
+
+	if err != nil || parsed.Scheme == "" || parsed.Hostname() == "" || parsed.User != nil || strings.Contains(u, "#") {
+		return false
+	} else if !allowQuery && (parsed.RawQuery != "" || parsed.ForceQuery) {
 		return false
 	}
 
-	host := strings.ToLower(parsed.Hostname())
-
-	if parsed.Scheme == "https" {
+	switch parsed.Scheme {
+	case "https":
 		return true
-	}
-
-	if parsed.Scheme == "http" {
-		if dns.IsLoopbackHost(host) || isClusterServiceHost(host) {
-			return true
-		}
+	case "http":
+		host := strings.ToLower(parsed.Hostname())
+		return dns.IsLoopbackHost(host) || isClusterServiceHost(host)
+	default:
 		return false
 	}
-
-	return false
 }
 
 // applyRequestGroupConfig copies the instance-declared group admission config
@@ -758,29 +762,10 @@ func normalizeRedirectURIs(in []string) ([]string, error) {
 	return out, nil
 }
 
-// validateRedirectURI accepts HTTPS or loopback / cluster-internal HTTP, with a host and no fragment.
+// validateRedirectURI accepts HTTPS or loopback / cluster-internal HTTP, with a host and neither user info nor
+// a fragment. A query is allowed, since a registered callback may carry one.
 func validateRedirectURI(u string) bool {
-	parsed, err := url.Parse(strings.TrimSpace(u))
-	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
-		return false
-	}
-	if parsed.Fragment != "" {
-		return false
-	}
-
-	host := strings.ToLower(parsed.Hostname())
-
-	if parsed.Scheme == "https" {
-		return true
-	}
-
-	if parsed.Scheme == "http" {
-		if dns.IsLoopbackHost(host) || isClusterServiceHost(host) {
-			return true
-		}
-	}
-
-	return false
+	return validateClusterURL(u, true)
 }
 
 // isClusterServiceHost reports whether the host refers to a cluster-internal

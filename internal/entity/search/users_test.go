@@ -124,6 +124,23 @@ func TestUsers(t *testing.T) {
 			}
 		}
 	})
+	t.Run("SortOrderNormalized", func(t *testing.T) {
+		uids := func(order string, reverse bool) []string {
+			t.Helper()
+			results, err := Users(form.SearchUsers{Count: 100, Order: order, Reverse: reverse})
+			require.NoError(t, err)
+			list := make([]string, len(results))
+			for i, r := range results {
+				list[i] = r.UserUID
+			}
+			return list
+		}
+		byName, byDisplayName := uids(sortby.Name, false), uids(sortby.DisplayName, false)
+		require.NotEqual(t, byName, byDisplayName, "the fixtures must sort differently by name and display name")
+		assert.Equal(t, byDisplayName, uids(" Display_Name ", false))
+		assert.Equal(t, byDisplayName, uids("display_name-asc", true))
+		assert.Equal(t, uids(sortby.DisplayName, true), uids("DISPLAY_NAME-desc", false))
+	})
 	t.Run("SortByDisplayName", func(t *testing.T) {
 		if results, err := Users(form.SearchUsers{Count: 100, Order: sortby.DisplayName}); err != nil {
 			t.Fatal(err)

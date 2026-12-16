@@ -143,6 +143,20 @@ func SearchTerms(s string) string {
 	return s
 }
 
+// SearchFilterTerms cleans a search filter value with SearchFilter, trims the surrounding whitespace and
+// bounds it like SearchTerms. It reports false if nothing usable is left after removing bytes, since such a
+// filter can match nothing, while a value that was empty or blank to begin with stays a valid empty filter.
+func SearchFilterTerms(s string) (string, bool) {
+	s, ok := SearchFilter(s)
+
+	if !ok {
+		return "", false
+	}
+
+	// Trimmed before the bound as well, so leading whitespace cannot push the terms past it.
+	return strings.TrimSpace(SearchTerms(strings.TrimSpace(s))), true
+}
+
 // SearchQuery replaces search operator with default symbols.
 func SearchQuery(s string) string {
 	if s = SearchBindable(s); s == "" || reject(s, LengthLimit) {

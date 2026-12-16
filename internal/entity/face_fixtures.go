@@ -1,6 +1,10 @@
 package entity
 
-import "github.com/photoprism/photoprism/internal/ai/face"
+import (
+	"time"
+
+	"github.com/photoprism/photoprism/internal/ai/face"
+)
 
 // UnknownFace can be used as a placeholder for unknown faces. It carries no embedding, so it keeps
 // the unclassified kind that Embedding.Kind reports for one.
@@ -30,6 +34,10 @@ func (m FaceMap) Pointer(name string) *Face {
 	return &UnknownFace
 }
 
+// autoFaceFixtureTime dates the automatic clusters before the fixture markers, as on a library that has
+// indexed since its last clustering run.
+var autoFaceFixtureTime = Now().Add(-time.Hour)
+
 var FaceFixtures = FaceMap{
 	"john-doe": Face{
 		ID:           "PN6QO5INYTUSAATOFL43LL2ABAV5ACZK",
@@ -39,7 +47,7 @@ var FaceFixtures = FaceMap{
 		SampleRadius: 0.8,
 		Samples:      5,
 		Collisions:   1,
-		CreatedAt:    Now(),
+		CreatedAt:    autoFaceFixtureTime,
 		UpdatedAt:    Now(),
 	},
 	"unknown": Face{
@@ -51,7 +59,7 @@ var FaceFixtures = FaceMap{
 		Samples:      1,
 		Collisions:   0,
 		MatchedAt:    &editTime,
-		CreatedAt:    Now(),
+		CreatedAt:    autoFaceFixtureTime,
 		UpdatedAt:    Now(),
 	},
 	"joe-biden": Face{
@@ -90,7 +98,7 @@ var FaceFixtures = FaceMap{
 		Samples:         4,
 		Collisions:      0,
 		CollisionRadius: 0,
-		CreatedAt:       Now(),
+		CreatedAt:       autoFaceFixtureTime,
 		UpdatedAt:       Now(),
 	},
 	"actress-1": Face{
@@ -102,7 +110,7 @@ var FaceFixtures = FaceMap{
 		Samples:         4,
 		Collisions:      0,
 		CollisionRadius: 0,
-		CreatedAt:       Now(),
+		CreatedAt:       autoFaceFixtureTime,
 		UpdatedAt:       Now(),
 	},
 	"actor-1": Face{
@@ -114,7 +122,7 @@ var FaceFixtures = FaceMap{
 		Samples:         4,
 		Collisions:      0,
 		CollisionRadius: 0,
-		CreatedAt:       Now(),
+		CreatedAt:       autoFaceFixtureTime,
 		UpdatedAt:       Now(),
 	},
 }

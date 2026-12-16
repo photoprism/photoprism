@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/mutex"
@@ -46,6 +47,31 @@ func TestRunPurgeArchives(t *testing.T) {
 
 	t.Cleanup(func() {
 		mutex.TempArchives.Store(true)
+	})
+	t.Run("UnfetchedArchive", func(t *testing.T) {
+		// An archive nobody fetches is removed after the short lifetime.
+		zipPath := resetZipDir(t)
+		unfetched := newArchive(t, zipPath, "photoprism-download-20260727-100000-unfetchd.zip", 6*time.Minute)
+		fresh := newArchive(t, zipPath, "photoprism-download-20260727-101000-freshone.zip", 4*time.Minute)
+		mutex.TempArchives.Store(true)
+		RunPurgeArchives(c)
+		assert.False(t, fs.FileExists(unfetched))
+		assert.True(t, fs.FileExists(fresh))
+	})
+	t.Run("FetchedArchive", func(t *testing.T) {
+		// An archive that is being fetched is kept for the full lifetime.
+		zipPath := resetZipDir(t)
+		name := "photoprism-download-20260727-100000-fetching.zip"
+		fetching := newArchive(t, zipPath, name, 30*time.Minute)
+		done := mutex.ArchivesInUse.Start(name)
+		t.Cleanup(done)
+		mutex.TempArchives.Store(true)
+		RunPurgeArchives(c)
+		assert.True(t, fs.FileExists(fetching))
+		require.NoError(t, os.Chtimes(fetching, time.Now().Add(-2*time.Hour), time.Now().Add(-2*time.Hour)))
+		mutex.TempArchives.Store(true)
+		RunPurgeArchives(c)
+		assert.False(t, fs.FileExists(fetching))
 	})
 	t.Run("RemovesExpiredArchive", func(t *testing.T) {
 		zipPath := resetZipDir(t)

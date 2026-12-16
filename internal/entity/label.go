@@ -129,6 +129,13 @@ func (m *Label) SaveForm(f *form.Label) error {
 		return ErrInvalidName
 	}
 
+	// Checked before the form is copied, so a refused value leaves the label unchanged.
+	if thumb, err := coverThumb(f.Thumb, m.Thumb); err != nil {
+		return err
+	} else {
+		f.Thumb = thumb
+	}
+
 	labelMutex.Lock()
 	defer labelMutex.Unlock()
 

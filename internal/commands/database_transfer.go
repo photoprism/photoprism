@@ -29,9 +29,10 @@ Stop PhotoPrism before running a transfer, as changes made while it runs are mis
 always detected. The configured database is migrated first, then the schema of the target. Every table is copied
 as stored from one snapshot, including users, sessions, and settings. A target that holds data or other tables,
 e.g. because PhotoPrism has already been started with it, is refused unless --force is passed, in which case its
-data is replaced and other tables are left as they are. If the transfer fails, the target is emptied again, and a
-SQLite file it created is removed. Once it is complete, change the database options to the target and start
-PhotoPrism.
+data is replaced and other tables are left as they are. If the transfer fails, the command tries to empty the
+target again and to remove a SQLite file it created; if it was interrupted or that did not succeed, run it again
+with --force. Only once it has reported the number of rows copied, change the database options to the target and
+start PhotoPrism. Keep the original database until you have checked the result.
 
 A database backup can only be restored into the same kind of database, so use this command to change the kind.`
 

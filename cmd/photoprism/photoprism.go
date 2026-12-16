@@ -74,6 +74,7 @@ func main() {
 	app.Commands = commands.PhotoPrism
 	app.Metadata = Metadata
 	app.ExitErrHandler = commands.HandleExitErr
+	app.Before = commands.WarnLateOptions
 
 	// HandleExitErr prints and exits with the code of a cli.Exit(...) error before
 	// app.Run returns, so other errors, including wrapped ones, reach this point.

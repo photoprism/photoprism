@@ -395,6 +395,18 @@ func TestProcessUserUploadAlbumsSkipped(t *testing.T) {
 		entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
 	})
 
+	// The cached folder lists of the originals are removed once files have been imported.
+	cache := get.FolderCache()
+	keys := []string{get.FolderCacheKey(entity.RootOriginals, "", true, false, false), get.FolderCacheKey(entity.RootOriginals, "", true, false, true)}
+	for _, key := range keys {
+		cache.SetDefault(key, FoldersResponse{Root: entity.RootOriginals})
+	}
+	t.Cleanup(func() {
+		for _, key := range keys {
+			cache.Delete(key)
+		}
+	})
+
 	audit := captureAuditLog(t)
 	body := fmt.Sprintf(`{"albums":[%q]}`, title)
 	result := AuthenticatedRequestWithBody(app, http.MethodPut, "/api/v1/users/"+user.UserUID+"/upload/"+token, body, sess.AuthToken())
@@ -402,6 +414,11 @@ func TestProcessUserUploadAlbumsSkipped(t *testing.T) {
 
 	file, err := entity.FirstFileByHash(hash)
 	require.NoError(t, err)
+
+	for _, key := range keys {
+		_, found := cache.Get(key)
+		assert.False(t, found, key)
+	}
 
 	var count int64
 	require.NoError(t, entity.UnscopedDb().Model(&entity.PhotoAlbum{}).Where("photo_uid = ?", file.PhotoUID).Count(&count).Error)
@@ -417,6 +434,10 @@ func TestProcessUserUploadAlbumsSkipped(t *testing.T) {
 }
 
 func TestProcessUserUploadAlbumLimit(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
 	options := *conf.Options()
@@ -543,6 +564,8 @@ func TestProcessUserUploadStagedFiles(t *testing.T) {
 	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Options().StoragePath = t.TempDir()
+	conf.Options().OriginalsPath = t.TempDir()
+	conf.Options().SidecarPath = t.TempDir()
 	user := entity.UserFixtures.Pointer("alice")
 	sess := clientCredentialSession(t, conf, "client", "*", user)
 
@@ -562,6 +585,10 @@ func TestProcessUserUploadStagedFiles(t *testing.T) {
 		assert.FileExists(t, filepath.Join(dir, "upload.jpg"))
 	})
 	t.Run("Processed", func(t *testing.T) {
+		if testing.Short() {
+			t.Skip("skipping test in short mode.")
+		}
+
 		conf.Options().OriginalsPath = t.TempDir()
 		conf.Options().SidecarPath = t.TempDir()
 		conf.Options().ImportAllow = ""
@@ -671,8 +698,11 @@ func TestProcessUserUploadStagedFiles(t *testing.T) {
 		assert.FileExists(t, filepath.Join(dir, "upload.jpg"))
 	})
 	t.Run("InsufficientStorage", func(t *testing.T) {
-		quota := conf.Options().FilesQuota
-		t.Cleanup(func() { conf.Options().FilesQuota = quota; config.FlushUsageCache() })
+		quota, originals := conf.Options().FilesQuota, conf.Options().OriginalsPath
+		t.Cleanup(func() {
+			conf.Options().FilesQuota, conf.Options().OriginalsPath = quota, originals
+			config.FlushUsageCache()
+		})
 		conf.Options().OriginalsPath = options.OriginalsPath
 		conf.Options().FilesQuota = 1
 		config.FlushUsageCache()
@@ -819,4 +849,63 @@ func TestLogUploadNsfwErr(t *testing.T) {
 	require.Len(t, systemHook.AllEntries(), 1)
 	assert.Equal(t, logrus.WarnLevel, systemHook.LastEntry().Level)
 	assert.Equal(t, "nsfw: upload › could not check cat.jpg › service uri of nsfw model custom does not resolve", systemHook.LastEntry().Message)
+}
+
+func TestUploadCheckFile_RawContent(t *testing.T) {
+	check := func(t *testing.T, name string, data []byte) error {
+		t.Helper()
+		dst := filepath.Join(t.TempDir(), name)
+		require.NoError(t, os.WriteFile(dst, data, 0o600)) //nolint:gosec // test writes to a temp path under the test's control
+		_, err := UploadCheckFile(dst, false, -1, -1)
+		if err != nil {
+			assert.NoFileExists(t, dst)
+		} else {
+			assert.FileExists(t, dst)
+		}
+		return err
+	}
+
+	dng, err := os.ReadFile(filepath.Clean("../../assets/samples/canon_eos_6d.dng"))
+	require.NoError(t, err)
+	tiff, err := os.ReadFile(filepath.Clean("../../pkg/fs/testdata/decode-lzw.tif"))
+	require.NoError(t, err)
+	jpeg, err := os.ReadFile(filepath.Clean("../../pkg/fs/testdata/directory/example.jpg"))
+	require.NoError(t, err)
+
+	t.Run("Dng", func(t *testing.T) {
+		assert.NoError(t, check(t, "raw.dng", dng))
+	})
+	t.Run("TextNamedDng", func(t *testing.T) {
+		err := check(t, "text.dng", []byte("not a raw file\n"))
+		require.Error(t, err)
+		assert.Equal(t, "rejected text.dng because its format is not supported", err.Error())
+	})
+	t.Run("TiffNamedDng", func(t *testing.T) {
+		assert.Error(t, check(t, "tiff.dng", tiff))
+	})
+	t.Run("JpegNamedDng", func(t *testing.T) {
+		assert.Error(t, check(t, "jpeg.dng", jpeg))
+	})
+	t.Run("TiffNamedCr2", func(t *testing.T) {
+		assert.NoError(t, check(t, "tiff.cr2", tiff))
+	})
+	t.Run("TextNamedNef", func(t *testing.T) {
+		err := check(t, "text.nef", []byte("not a raw file\n"))
+		require.Error(t, err)
+		assert.Equal(t, "rejected text.nef because its format is not supported", err.Error())
+	})
+	t.Run("RawDisabled", func(t *testing.T) {
+		// RAW content that does not match is refused for its format before the RAW setting is checked.
+		dst := filepath.Join(t.TempDir(), "text.dng")
+		require.NoError(t, os.WriteFile(dst, []byte("not a raw file\n"), 0o600)) //nolint:gosec // test writes to a temp path under the test's control
+		_, err := UploadCheckFile(dst, true, -1, -1)
+		require.Error(t, err)
+		assert.Equal(t, "rejected text.dng because its format is not supported", err.Error())
+		assert.NoFileExists(t, dst)
+		dst = filepath.Join(t.TempDir(), "raw.dng")
+		require.NoError(t, os.WriteFile(dst, dng, 0o600)) //nolint:gosec // test writes to a temp path under the test's control
+		_, err = UploadCheckFile(dst, true, -1, -1)
+		require.Error(t, err)
+		assert.Equal(t, "rejected raw.dng because raw support is disabled", err.Error())
+	})
 }

@@ -998,7 +998,7 @@ func TestConfig_InitWarnVisionKey(t *testing.T) {
 
 		if c.DatabaseDriver() == dsn.DriverSQLite3 {
 			for _, suffix := range []string{"", "-journal", "-wal", "-shm"} {
-				_ = os.Remove(c.DatabaseDSN() + suffix)
+				_ = os.Remove(c.DatabaseFile() + suffix)
 			}
 		}
 	})

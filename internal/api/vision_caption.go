@@ -63,8 +63,7 @@ func PostVisionCaption(router *gin.RouterGroup) {
 
 		switch {
 		case err != nil:
-			logVisionErr("caption", err)
-			c.JSON(http.StatusBadRequest, vision.NewApiError(request.GetId(), http.StatusBadRequest))
+			abortVisionRequest(c, request.GetId(), "caption", err)
 			return
 		case model == nil:
 			log.Errorf("vision: no model specified (caption)")

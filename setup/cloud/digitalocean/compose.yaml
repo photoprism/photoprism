@@ -129,6 +129,8 @@ services:
       PHOTOPRISM_SITE_AUTHOR: ""                       # site owner shown in the author meta tag
       PHOTOPRISM_ADMIN_PASSWORD: "_admin_password_"    # YOUR INITIAL "admin" PASSWORD
       PHOTOPRISM_AUTH_MODE: "password"                 # authentication mode (public, password)
+      PHOTOPRISM_SESSION_COOKIE: "true"                # sets an HttpOnly session cookie at sign-in
+      PHOTOPRISM_PREVIEW_ACCESS: "session"             # token or session; set to "token" for apps that load previews without an auth header, or with a CDN or public caching
       PHOTOPRISM_HTTP_COMPRESSION: "zstd,gzip"         # improves transfer speed and bandwidth utilization (none, gzip, zstd, or comma-separated list e.g. "zstd,gzip")
       PHOTOPRISM_LOG_LEVEL: "info"                     # log level: trace, debug, info, warning, or error
       PHOTOPRISM_READONLY: "false"                     # do not modify originals directory (reduced functionality)

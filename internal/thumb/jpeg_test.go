@@ -1,6 +1,7 @@
 package thumb
 
 import (
+	"image"
 	"os"
 	"path/filepath"
 	"testing"
@@ -12,16 +13,26 @@ import (
 )
 
 func TestJpeg(t *testing.T) {
+	t.Run("OrientedTiff", func(t *testing.T) {
+		// A 65x43 TIFF with an EXIF orientation of 6 is converted with the orientation it is given.
+		loadFromFileSource(t)
+		dst := filepath.Join(t.TempDir(), "6.jpg")
+		cfg, err := Jpeg(filepath.Join("..", "photoprism", "testdata", "rotate", "6.tiff"), dst, OrientationRotate90)
+		require.NoError(t, err)
+		assert.Equal(t, 43, cfg.Width)
+		assert.Equal(t, 65, cfg.Height)
+	})
+
 	formats := []string{"bmp", "gif", "png", "tif"}
 
 	for _, ext := range formats {
 		t.Run(ext, func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
-			img, err := Jpeg(src, dst, OrientationRotate270)
+			cfg, err := Jpeg(src, dst, OrientationRotate270)
 
 			if err != nil {
 				t.Fatal(err)
@@ -29,7 +40,7 @@ func TestJpeg(t *testing.T) {
 
 			assert.FileExists(t, dst)
 
-			bounds := img.Bounds()
+			bounds := image.Rect(0, 0, cfg.Width, cfg.Height)
 			assert.Equal(t, 67, bounds.Max.X)
 			assert.Equal(t, 100, bounds.Max.Y)
 
@@ -39,11 +50,11 @@ func TestJpeg(t *testing.T) {
 		})
 		t.Run("OrientationFlipH", func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
-			img, err := Jpeg(src, dst, OrientationFlipH)
+			cfg, err := Jpeg(src, dst, OrientationFlipH)
 
 			if err != nil {
 				t.Fatal(err)
@@ -51,7 +62,7 @@ func TestJpeg(t *testing.T) {
 
 			assert.FileExists(t, dst)
 
-			bounds := img.Bounds()
+			bounds := image.Rect(0, 0, cfg.Width, cfg.Height)
 			assert.Equal(t, 100, bounds.Max.X)
 			assert.Equal(t, 67, bounds.Max.Y)
 
@@ -61,11 +72,11 @@ func TestJpeg(t *testing.T) {
 		})
 		t.Run("OrientationFlipV", func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
-			img, err := Jpeg(src, dst, OrientationFlipV)
+			cfg, err := Jpeg(src, dst, OrientationFlipV)
 
 			if err != nil {
 				t.Fatal(err)
@@ -73,7 +84,7 @@ func TestJpeg(t *testing.T) {
 
 			assert.FileExists(t, dst)
 
-			bounds := img.Bounds()
+			bounds := image.Rect(0, 0, cfg.Width, cfg.Height)
 			assert.Equal(t, 100, bounds.Max.X)
 			assert.Equal(t, 67, bounds.Max.Y)
 
@@ -83,11 +94,11 @@ func TestJpeg(t *testing.T) {
 		})
 		t.Run("OrientationRotate90", func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
-			img, err := Jpeg(src, dst, OrientationRotate90)
+			cfg, err := Jpeg(src, dst, OrientationRotate90)
 
 			if err != nil {
 				t.Fatal(err)
@@ -95,7 +106,7 @@ func TestJpeg(t *testing.T) {
 
 			assert.FileExists(t, dst)
 
-			bounds := img.Bounds()
+			bounds := image.Rect(0, 0, cfg.Width, cfg.Height)
 			assert.Equal(t, 67, bounds.Max.X)
 			assert.Equal(t, 100, bounds.Max.Y)
 
@@ -105,11 +116,11 @@ func TestJpeg(t *testing.T) {
 		})
 		t.Run("OrientationRotate180", func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
-			img, err := Jpeg(src, dst, OrientationRotate180)
+			cfg, err := Jpeg(src, dst, OrientationRotate180)
 
 			if err != nil {
 				t.Fatal(err)
@@ -117,7 +128,7 @@ func TestJpeg(t *testing.T) {
 
 			assert.FileExists(t, dst)
 
-			bounds := img.Bounds()
+			bounds := image.Rect(0, 0, cfg.Width, cfg.Height)
 			assert.Equal(t, 100, bounds.Max.X)
 			assert.Equal(t, 67, bounds.Max.Y)
 
@@ -127,11 +138,11 @@ func TestJpeg(t *testing.T) {
 		})
 		t.Run("OrientationTranspose", func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
-			img, err := Jpeg(src, dst, OrientationTranspose)
+			cfg, err := Jpeg(src, dst, OrientationTranspose)
 
 			if err != nil {
 				t.Fatal(err)
@@ -139,7 +150,7 @@ func TestJpeg(t *testing.T) {
 
 			assert.FileExists(t, dst)
 
-			bounds := img.Bounds()
+			bounds := image.Rect(0, 0, cfg.Width, cfg.Height)
 			assert.Equal(t, 67, bounds.Max.X)
 			assert.Equal(t, 100, bounds.Max.Y)
 
@@ -149,11 +160,11 @@ func TestJpeg(t *testing.T) {
 		})
 		t.Run("OrientationTransverse", func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
-			img, err := Jpeg(src, dst, OrientationTransverse)
+			cfg, err := Jpeg(src, dst, OrientationTransverse)
 
 			if err != nil {
 				t.Fatal(err)
@@ -161,7 +172,7 @@ func TestJpeg(t *testing.T) {
 
 			assert.FileExists(t, dst)
 
-			bounds := img.Bounds()
+			bounds := image.Rect(0, 0, cfg.Width, cfg.Height)
 			assert.Equal(t, 67, bounds.Max.X)
 			assert.Equal(t, 100, bounds.Max.Y)
 
@@ -171,11 +182,11 @@ func TestJpeg(t *testing.T) {
 		})
 		t.Run("OrientationUnspecified", func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
-			img, err := Jpeg(src, dst, OrientationUnspecified)
+			cfg, err := Jpeg(src, dst, OrientationUnspecified)
 
 			if err != nil {
 				t.Fatal(err)
@@ -183,7 +194,7 @@ func TestJpeg(t *testing.T) {
 
 			assert.FileExists(t, dst)
 
-			bounds := img.Bounds()
+			bounds := image.Rect(0, 0, cfg.Width, cfg.Height)
 			assert.Equal(t, 100, bounds.Max.X)
 			assert.Equal(t, 67, bounds.Max.Y)
 
@@ -193,11 +204,11 @@ func TestJpeg(t *testing.T) {
 		})
 		t.Run("OrientationNormal", func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
-			img, err := Jpeg(src, dst, OrientationNormal)
+			cfg, err := Jpeg(src, dst, OrientationNormal)
 
 			if err != nil {
 				t.Fatal(err)
@@ -205,7 +216,7 @@ func TestJpeg(t *testing.T) {
 
 			assert.FileExists(t, dst)
 
-			bounds := img.Bounds()
+			bounds := image.Rect(0, 0, cfg.Width, cfg.Height)
 			assert.Equal(t, 100, bounds.Max.X)
 			assert.Equal(t, 67, bounds.Max.Y)
 
@@ -215,11 +226,11 @@ func TestJpeg(t *testing.T) {
 		})
 		t.Run("InvalidOrientation", func(t *testing.T) {
 			src := "testdata/example." + ext
-			dst := "testdata/example." + ext + fs.ExtJpeg
+			dst := filepath.Join(t.TempDir(), "example."+ext+fs.ExtJpeg)
 
 			assert.NoFileExists(t, dst)
 
-			img, err := Jpeg(src, dst, 500)
+			cfg, err := Jpeg(src, dst, 500)
 
 			if err != nil {
 				t.Fatal(err)
@@ -227,7 +238,7 @@ func TestJpeg(t *testing.T) {
 
 			assert.FileExists(t, dst)
 
-			bounds := img.Bounds()
+			bounds := image.Rect(0, 0, cfg.Width, cfg.Height)
 			assert.Equal(t, 100, bounds.Max.X)
 			assert.Equal(t, 67, bounds.Max.Y)
 
@@ -237,18 +248,29 @@ func TestJpeg(t *testing.T) {
 		})
 	}
 
+	t.Run("DecodeMemoryBudget", func(t *testing.T) {
+		// The export is checked by its header, so the decode memory budget does not apply to it.
+		maxBytes := fs.MaxDecodeBytes
+		fs.MaxDecodeBytes = 1
+		t.Cleanup(func() { fs.MaxDecodeBytes = maxBytes })
+		dst := filepath.Join(t.TempDir(), "example.png.jpg")
+		cfg, err := Jpeg("testdata/example.png", dst, OrientationNormal)
+		require.NoError(t, err)
+		assert.FileExists(t, dst)
+		assert.Equal(t, 100, cfg.Width)
+	})
 	t.Run("Foo", func(t *testing.T) {
 		src := "testdata/example.foo"
-		dst := "testdata/example.foo.jpg"
+		dst := filepath.Join(t.TempDir(), "example.foo.jpg")
 
 		assert.NoFileExists(t, dst)
 
-		img, err := Jpeg(src, dst, OrientationFlipV)
+		cfg, err := Jpeg(src, dst, OrientationFlipV)
 
 		assert.NoFileExists(t, dst)
 
-		if img != nil {
-			t.Fatal("img should be nil")
+		if cfg != (image.Config{}) {
+			t.Fatal("cfg should be empty")
 		}
 
 		assert.Error(t, err)
@@ -259,10 +281,10 @@ func TestJpeg(t *testing.T) {
 		payload := []byte{0x49, 0x49, 0x2a, 0x00, 0xff, 0xff, 0xff, 0xff}
 		require.NoError(t, os.WriteFile(src, payload, fs.ModeFile))
 
-		img, err := Jpeg(src, dst, OrientationNormal)
+		cfg, err := Jpeg(src, dst, OrientationNormal)
 
 		assert.NoFileExists(t, dst)
-		assert.Nil(t, img)
+		assert.Zero(t, cfg)
 		assert.Error(t, err)
 	})
 	t.Run("MalformedBigEndianTiffIfdOffset", func(t *testing.T) {
@@ -271,10 +293,10 @@ func TestJpeg(t *testing.T) {
 		payload := []byte{0x4d, 0x4d, 0x00, 0x2a, 0xff, 0xff, 0xff, 0xff}
 		require.NoError(t, os.WriteFile(src, payload, fs.ModeFile))
 
-		img, err := Jpeg(src, dst, OrientationNormal)
+		cfg, err := Jpeg(src, dst, OrientationNormal)
 
 		assert.NoFileExists(t, dst)
-		assert.Nil(t, img)
+		assert.Zero(t, cfg)
 		assert.Error(t, err)
 	})
 	t.Run("TruncatedTiffBody", func(t *testing.T) {
@@ -283,10 +305,10 @@ func TestJpeg(t *testing.T) {
 		payload := []byte{0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00}
 		require.NoError(t, os.WriteFile(src, payload, fs.ModeFile))
 
-		img, err := Jpeg(src, dst, OrientationNormal)
+		cfg, err := Jpeg(src, dst, OrientationNormal)
 
 		assert.NoFileExists(t, dst)
-		assert.Nil(t, img)
+		assert.Zero(t, cfg)
 		require.Error(t, err)
 	})
 }

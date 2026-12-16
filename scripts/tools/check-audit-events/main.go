@@ -2,7 +2,7 @@
 Command check-audit-events reports event calls that build their message from a value instead of
 passing it as an argument.
 
-The first argument of event.Audit* and event.System* is joined into the format string those calls
+The segment list of event.Audit* and event.System* is joined into the format string those calls
 render, so a value among the segments is interpreted rather than printed. The convention is that
 segments are structure and values are arguments. go vet cannot check it, because the format string
 is assembled inside event.Format rather than passed at the call site. It also reports an
@@ -387,6 +387,17 @@ func checkRoot(root string) (findings []finding, err error) {
 				return true
 			}
 
+			// The name of a throttled audit entry keeps a throttle too; its segments are checked below.
+			if isThrottledAudit(call) && len(call.Args) > 0 && !isLiteral(call.Args[0]) {
+				findings = append(findings, finding{
+					File:     filepath.ToSlash(path),
+					Position: fset.Position(call.Args[0].Pos()).String(),
+					Line:     fset.Position(call.Args[0].Pos()).Line,
+					Call:     expr(fset, call.Fun),
+					Segment:  expr(fset, call.Args[0]),
+				})
+			}
+
 			if !isEventCall(call) {
 				return true
 			}
@@ -461,6 +472,19 @@ func isRateLimitCall(call *ast.CallExpr) bool {
 	sel, ok := call.Fun.(*ast.SelectorExpr)
 
 	if !ok || sel.Sel.Name != "RateLimitExceeded" && sel.Sel.Name != "CrossSiteRefused" {
+		return false
+	}
+
+	pkg, ok := sel.X.(*ast.Ident)
+
+	return ok && pkg.Name == "event"
+}
+
+// isThrottledAudit reports whether the call is event.AuditThrottled, whose name keeps a throttle.
+func isThrottledAudit(call *ast.CallExpr) bool {
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+
+	if !ok || sel.Sel.Name != "AuditThrottled" {
 		return false
 	}
 
@@ -581,10 +605,13 @@ func isEventCall(call *ast.CallExpr) bool {
 }
 
 // segmentsArg returns the position of the segment list among the call's arguments, which follows
-// the rate.Sometimes of AuditWarnSometimes.
+// the level of Audit and System, the rate.Sometimes of the *Sometimes helpers and the name of AuditThrottled.
 func segmentsArg(call *ast.CallExpr) int {
-	if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "AuditWarnSometimes" {
-		return 1
+	if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
+		switch sel.Sel.Name {
+		case "Audit", "System", "AuditWarnSometimes", "AuditThrottled", "SystemWarnSometimes", "SystemErrorSometimes":
+			return 1
+		}
 	}
 
 	return 0

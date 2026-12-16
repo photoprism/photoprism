@@ -236,3 +236,43 @@ func TestMediaFileMove(t *testing.T) {
 		})
 	}
 }
+
+// TestMediaFile_SetHash checks that a known hash is used without reading the file, and that other values are ignored.
+func TestMediaFile_SetHash(t *testing.T) {
+	fileName := filepath.Join(t.TempDir(), "hash.jpg")
+	writeFile(t, fileName, []byte("content"))
+	contentHash := fs.Hash(fileName)
+	t.Run("Known", func(t *testing.T) {
+		m, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		m.SetHash("3cad9168fa6acc5c5c2965ddf6ec465ca42fd903")
+		assert.Equal(t, "3cad9168fa6acc5c5c2965ddf6ec465ca42fd903", m.Hash())
+	})
+	t.Run("Invalid", func(t *testing.T) {
+		for _, hash := range []string{"../3cad9168fa6acc5c5c2965ddf6ec465ca42fd", "3cad9168fa6acc5c5c2965ddf6ec465ca42fd90", "abc", ""} {
+			m, err := NewMediaFile(fileName)
+			require.NoError(t, err)
+			m.SetHash(hash)
+			assert.Equal(t, contentHash, m.Hash(), hash)
+		}
+	})
+}
+
+// TestSetHashFunc checks that Hash uses the function set and that nil restores the default.
+func TestSetHashFunc(t *testing.T) {
+	fileName := filepath.Join(t.TempDir(), "hash.jpg")
+	writeFile(t, fileName, []byte("content"))
+	t.Cleanup(func() { SetHashFunc(nil) })
+	t.Run("Replaced", func(t *testing.T) {
+		SetHashFunc(func(string) string { return "3cad9168fa6acc5c5c2965ddf6ec465ca42fd903" })
+		m, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		assert.Equal(t, "3cad9168fa6acc5c5c2965ddf6ec465ca42fd903", m.Hash())
+	})
+	t.Run("Restored", func(t *testing.T) {
+		SetHashFunc(nil)
+		m, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		assert.Equal(t, fs.Hash(fileName), m.Hash())
+	})
+}

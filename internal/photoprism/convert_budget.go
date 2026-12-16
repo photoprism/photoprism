@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -22,6 +21,7 @@ import (
 type ConvertBudget struct {
 	remaining time.Duration
 	limited   bool
+	parent    *ConvertBudget
 }
 
 // NewConvertBudget returns a budget for the given total, which may be 0 for no limit.
@@ -42,6 +42,16 @@ func (b *ConvertBudget) Remaining() time.Duration {
 	return b.remaining
 }
 
+// Half returns a budget for half of the remaining time, whose runs are charged to this budget as well, or this
+// budget if it is not limited.
+func (b *ConvertBudget) Half() *ConvertBudget {
+	if b == nil || !b.limited {
+		return b
+	}
+
+	return &ConvertBudget{remaining: b.Remaining() / 2, limited: true, parent: b}
+}
+
 // Exhausted reports whether a limited budget has no time left.
 func (b *ConvertBudget) Exhausted() bool {
 	return b != nil && b.limited && b.remaining <= 0
@@ -49,38 +59,63 @@ func (b *ConvertBudget) Exhausted() bool {
 
 // Run executes the given command within the remaining budget and charges what it used.
 //
-// The stderr accessor is called only when the command fails, so that a tool's own diagnostic
-// replaces a bare exit status without discarding a deadline, which the caller must still be
-// able to recognize.
+// The stderr accessor is called only when the command fails, and its output is appended to the
+// error, so a deadline stays recognizable to the caller.
 func (b *ConvertBudget) Run(cmd *exec.Cmd, stderr func() string) error {
 	if b == nil {
 		return proc.Run(cmd, 0)
 	}
 
 	if b.Exhausted() {
-		return fmt.Errorf("%w before %s ran", proc.ErrTimeout, filepath.Base(cmd.Path))
+		return fmt.Errorf("%w before %s ran", proc.ErrTimeout, proc.Name(cmd))
 	}
 
 	start := time.Now()
 	err := proc.Run(cmd, b.Remaining())
 
-	if b.limited {
-		b.remaining -= time.Since(start)
+	for p, elapsed := b, time.Since(start); p != nil; p = p.parent {
+		if p.limited {
+			p.remaining -= elapsed
+		}
 	}
 
 	if err == nil {
 		return nil
 	}
 
-	// Wrapped rather than replaced: a stopped command has usually written to stderr too, and
-	// substituting that text would hide why it stopped.
 	if stderr != nil {
-		if s := strings.TrimSpace(stderr()); s != "" {
-			return fmt.Errorf("%w: %s", err, s)
-		}
+		return withStderr(err, stderr())
 	}
 
 	return err
+}
+
+// withStderr appends the kept error output of a failed command to err, if there is any.
+// It wraps rather than replaces err, since a stopped command has usually written to stderr too.
+func withStderr(err error, stderr string) error {
+	if s := strings.TrimSpace(stderr); err != nil && s != "" {
+		return fmt.Errorf("%w: %s", err, s)
+	}
+
+	return err
+}
+
+// runConvertCmd runs a conversion command within the budget once its decode estimate has been admitted. A heif-dec
+// command writes to a new folder in tempDir, if not empty, from which the file of the primary image is moved.
+func runConvertCmd(c *ConvertCmd, budget *ConvertBudget, stderr func() string, tempDir string) error {
+	release, err := c.Admit()
+
+	if err != nil {
+		return err
+	}
+
+	defer release()
+
+	if c.HeifOutput != "" && tempDir != "" {
+		return runHeifDecode(c, budget, stderr, tempDir)
+	}
+
+	return budget.Run(c.Cmd, stderr)
 }
 
 // LogConvertError reports a failed conversion command, naming the deadline when one was hit so
@@ -93,7 +128,7 @@ func LogConvertError(err error, cmd *exec.Cmd, logName string) {
 	name := "converter"
 
 	if cmd != nil {
-		name = filepath.Base(cmd.Path)
+		name = proc.Name(cmd)
 	}
 
 	if errors.Is(err, proc.ErrTimeout) {
@@ -115,7 +150,7 @@ func RemoveConvertOutput(fileName string, cmd *exec.Cmd) {
 		name := "converter"
 
 		if cmd != nil {
-			name = filepath.Base(cmd.Path)
+			name = proc.Name(cmd)
 		}
 
 		log.Tracef("convert: %s (%s)", clean.Error(err), name)

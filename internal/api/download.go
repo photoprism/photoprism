@@ -62,6 +62,8 @@ func GetDownload(router *gin.RouterGroup) {
 			if fileErr != nil {
 				AbortForbidden(c)
 				return
+			} else if DownloadLimitExceeded(c) {
+				return
 			} else if !fs.FileExists(fileName) {
 				AbortNotFound(c)
 				return
@@ -81,6 +83,8 @@ func GetDownload(router *gin.RouterGroup) {
 			return
 		} else if !valid || downloadRefused(c, sess) {
 			c.Data(http.StatusForbidden, "image/svg+xml", brokenIconSvg)
+			return
+		} else if DownloadLimitExceeded(c) {
 			return
 		}
 

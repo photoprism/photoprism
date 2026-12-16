@@ -575,6 +575,26 @@ func (m *Session) GetUser() *User {
 	return &User{}
 }
 
+// PeekUser returns the session's user like GetUser, but reads only the account row if the user is not
+// loaded yet, for frequent checks that need no related records.
+func (m *Session) PeekUser() *User {
+	switch {
+	case m == nil:
+		return &User{}
+	case m.user != nil:
+		return m.user
+	case rnd.InvalidUID(m.UserUID, UserUID):
+		return &User{}
+	}
+
+	if u := findUserRow(User{UserUID: m.UserUID}); u != nil {
+		m.SetUser(u)
+		return m.user
+	}
+
+	return &User{}
+}
+
 // GetUserRole returns the session's user ACL role.
 func (m *Session) GetUserRole() acl.Role {
 	return m.GetUser().AclRole()

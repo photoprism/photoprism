@@ -89,6 +89,11 @@ func resolveVideo(conf *config.Config, f *entity.File, src videoSource, format v
 		return "", "", errVideoUnavailable
 	}
 
+	// Reuse the indexed hash of an unchanged original, so that checking it does not read the whole file.
+	if src.FileName == photoprism.FileName(f.FileRoot, f.FileName) && !f.Changed(mediaFile.FileSize(), mediaFile.ModTime()) {
+		mediaFile.SetHash(f.FileHash)
+	}
+
 	// Footage that can be dewarped is never converted inline in an HTTP request: index/import workers
 	// create its AVC, and an older LRV derivative is a safe fallback. Other footage plays as it is.
 	playable, ready := photoprism.Insta360PlaybackFile(mediaFile)

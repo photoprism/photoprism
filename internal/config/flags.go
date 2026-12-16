@@ -187,6 +187,17 @@ var Flags = CliFlags{
 			Usage:   "session cache duration in `SECONDS` (60-3600)",
 			EnvVars: EnvVars("SESSION_CACHE"),
 		}}, {
+		Flag: &cli.BoolFlag{
+			Name:    "session-cookie",
+			Usage:   "sets an HttpOnly session cookie at sign-in",
+			EnvVars: EnvVars("SESSION_COOKIE"),
+		}}, {
+		Flag: &cli.StringFlag{
+			Name:    "preview-access",
+			Value:   PreviewAccessToken,
+			Usage:   "`ACCESS` that preview requests require besides the URL token (token, session)",
+			EnvVars: EnvVars("PREVIEW_ACCESS"),
+		}}, {
 		Flag: &cli.StringFlag{
 			Name:    "download-token",
 			Usage:   "shared static `TOKEN` for permanent download URLs (leave blank to accept signed tokens only)",
@@ -931,7 +942,7 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.StringFlag{
 			Name:    "trusted-platform",
-			Usage:   "trusted client IP header `NAME`, e.g. when running behind a cloud provider load balancer",
+			Usage:   "trusted client IP header `NAME` of a cloud load balancer (also enables cleartext HTTP/2)",
 			Value:   "",
 			EnvVars: EnvVars("TRUSTED_PLATFORM"),
 		}}, {

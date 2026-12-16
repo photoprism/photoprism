@@ -27,6 +27,13 @@ const (
 	AuthModePasswd = "password"
 )
 
+const (
+	// PreviewAccessToken admits preview requests with a valid token in the URL (default).
+	PreviewAccessToken = "token"
+	// PreviewAccessSession also requires a signed-in session of the user the preview token belongs to.
+	PreviewAccessSession = "session"
+)
+
 func isBcrypt(s string) bool {
 	b, err := regexp.MatchString(`^\$2[ayb]\$.{56}$`, s)
 	if err != nil {
@@ -256,6 +263,27 @@ func (c *Config) SessionCache() int64 {
 // SessionCacheDuration returns the default session cache duration.
 func (c *Config) SessionCacheDuration() time.Duration {
 	return time.Duration(c.SessionCache()) * time.Second
+}
+
+// SessionCookie checks if an HttpOnly session cookie is set at sign-in.
+func (c *Config) SessionCookie() bool {
+	return c.options.SessionCookie
+}
+
+// PreviewAccess returns what preview requests need besides the URL token, PreviewAccessToken if none is
+// configured. Other values are returned as configured, so that Init can refuse them.
+func (c *Config) PreviewAccess() string {
+	if access := strings.ToLower(strings.TrimSpace(c.options.PreviewAccess)); access != "" {
+		return access
+	}
+
+	return PreviewAccessToken
+}
+
+// PreviewSessionRequired checks if preview requests with a per-user or visitor token also require a
+// signed-in session of the token's user. Public mode and the Portal ignore the option.
+func (c *Config) PreviewSessionRequired() bool {
+	return c.PreviewAccess() == PreviewAccessSession && !c.Public() && !c.Portal()
 }
 
 // DownloadToken returns the configured static download token (PHOTOPRISM_DOWNLOAD_TOKEN), which keeps

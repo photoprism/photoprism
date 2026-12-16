@@ -16,6 +16,10 @@ var PreviewToken = NewStringMap(Strings{})
 // ValidateTokens enables preview token validation; it is disabled in public mode.
 var ValidateTokens = true
 
+// PreviewSessionRequired requires a signed-in session of the token's user for preview requests with a
+// per-user or visitor token; it is set from the preview-access option.
+var PreviewSessionRequired = false
+
 // GenerateToken returns a short random token for previews.
 func GenerateToken() string {
 	return rnd.Base36(8)

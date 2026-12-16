@@ -1,13 +1,11 @@
 package photoprism
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/gabriel-vasile/mimetype"
@@ -46,17 +44,30 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 
 	var imageName string
 
-	// Replace existing sidecar if "force" is true.
-	if mediaFile := findPreviewImage(f.FileName(), w.conf.SidecarPath(), w.conf.OriginalsPath(), false, fs.ImagePng, fs.ImageJpeg); mediaFile != nil {
-		if force && mediaFile.InSidecar() {
-			if removeErr := mediaFile.Remove(); removeErr != nil {
-				return mediaFile, fmt.Errorf("convert: failed removing %s (%s)", clean.Log(mediaFile.RootRelName()), removeErr)
-			}
+	// An existing preview is returned unless "force" is true and it is a sidecar that can be replaced.
+	preview := findPreviewImage(f.FileName(), w.conf.SidecarPath(), w.conf.OriginalsPath(), false, fs.ImagePng, fs.ImageJpeg)
 
-			log.Infof("convert: replacing %s", clean.Log(mediaFile.RootRelName()))
-			imageName = mediaFile.FileName()
-		} else {
-			return mediaFile, nil
+	if preview != nil && (!force || !preview.InSidecar()) {
+		return preview, nil
+	}
+
+	// Refuse an image whose header declares more pixels than any decoder or converter may read.
+	if err = f.CheckPixelBudget(); err != nil {
+		log.Infof("convert: %s", clean.Error(err))
+		return nil, err
+	}
+
+	if preview != nil {
+		if removeErr := preview.Remove(); removeErr != nil {
+			return preview, fmt.Errorf("convert: failed removing %s (%s)", clean.Log(preview.RootRelName()), removeErr)
+		}
+
+		log.Infof("convert: replacing %s", clean.Log(preview.RootRelName()))
+		imageName = preview.FileName()
+
+		// Vector graphics are rendered to PNG, also when an older preview is a JPEG.
+		if f.IsVector() && fs.LowerExt(imageName) != fs.ExtPng {
+			imageName, _ = fs.FileName(f.FileName(), w.conf.SidecarPath(), w.conf.OriginalsPath(), fs.ExtPng)
 		}
 	} else {
 		switch {
@@ -87,10 +98,9 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 
 	start := time.Now()
 
-	// PNG, GIF, BMP, TIFF, HEIC/HEIF, AVIF, and WebP are handled natively. JPEG XL only when
-	// "djxl" is unavailable: some libvips builds report JPEG XL support but mis-render files
-	// without erroring, so the reference "djxl" decoder is preferred when present.
-	if f.IsImageOther() || (f.IsJpegXL() && thumb.JpegXLSupported() && w.conf.JpegXLEnabled() && w.conf.JpegXLDecoderBin() == "") {
+	// PNG, GIF, BMP, TIFF, HEIC/HEIF, AVIF, and WebP are handled natively, JPEG XL where vipsJpegXL allows, and
+	// HEIC/HEIF and AVIF only with item codings libvips decodes in-process.
+	if f.IsImageOther() && !f.heifExternal() || w.vipsJpegXL(f) {
 		log.Infof("convert: converting %s to %s (%s)", clean.Log(filepath.Base(fileName)), clean.Log(filepath.Base(imageName)), f.FileType())
 
 		// Create PNG or JPEG image from source file.
@@ -104,15 +114,15 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 		}
 
 		// Check result.
-		if err == nil {
+		switch {
+		case err == nil:
 			log.Infof("convert: %s created in %s (%s)", clean.Log(filepath.Base(imageName)), time.Since(start), f.FileType())
 			return NewMediaFile(imageName)
-		} else if !f.IsTiff() && !f.IsWebp() && !f.IsHeic() && !f.IsAvif() && !f.IsJpegXL() {
-			// See https://github.com/photoprism/photoprism/issues/1612
-			// for TIFF file format compatibility. HEIC/HEIF, AVIF, and JPEG XL keep
-			// the external conversion fallback until we can rely on native libvips
-			// support in every supported runtime.
-			return nil, disk.AsInsufficientStorage(err)
+		case errors.Is(err, fs.ErrImageTooLarge):
+			log.Infof("convert: %s", clean.Error(err))
+			return nil, err
+		case !convertFallback(f, err):
+			return nil, disk.AsInsufficientStorage(err, filepath.Dir(imageName))
 		}
 	}
 
@@ -153,38 +163,65 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 	// single file can occupy does not grow with the number of candidates.
 	budget := NewConvertBudget(w.conf.ConvertTimeout())
 
+	// Temporary files of the converters, which a stopped converter leaves behind, are removed with this folder.
+	tempDir, tempErr := os.MkdirTemp(w.conf.TempPath(), "convert-")
+
+	if tempErr != nil {
+		log.Debugf("convert: %s (create temporary folder)", clean.Error(tempErr))
+		tempDir = ""
+	} else {
+		defer func() {
+			if removeErr := os.RemoveAll(tempDir); removeErr != nil {
+				log.Debugf("convert: %s (remove temporary folder)", clean.Error(removeErr))
+			}
+		}()
+	}
+
+	// The error of an earlier candidate is returned when the last one writes no output.
+	var candidateErr error
+	created := false
+
 	// Try compatible converters.
 	for i, c := range cmds {
+		if err != nil {
+			candidateErr = err
+		}
+
 		// Fetch command output.
-		var out bytes.Buffer
-		var stderr bytes.Buffer
+		out := proc.NewHead(previewOutputLimit(w.conf.OriginalsLimitBytes()))
+		stderr := proc.NewTail(0)
 
 		cmd := c.Cmd
-		cmd.Stdout = &out
-		cmd.Stderr = &stderr
-		cmd.Env = append(cmd.Env, []string{
-			fmt.Sprintf("HOME=%s", w.conf.CmdCachePath()),
-			fmt.Sprintf("LD_LIBRARY_PATH=%s", w.conf.CmdLibPath()),
-		}...)
+		cmd.Stdout = out
+		cmd.Stderr = stderr
+		cmd.Env = append(cmd.Env, w.cmdEnv(tempDir)...)
 
 		// Further candidates, e.g. a second ExifTool extraction, are logged at debug level.
 		if i == 0 {
-			log.Infof("convert: converting %s to %s (%s)", clean.Log(filepath.Base(fileName)), clean.Log(filepath.Base(imageName)), filepath.Base(cmd.Path))
+			log.Infof("convert: converting %s to %s (%s)", clean.Log(filepath.Base(fileName)), clean.Log(filepath.Base(imageName)), proc.Name(cmd))
 		} else {
-			log.Debugf("convert: trying %s for %s", filepath.Base(cmd.Path), clean.Log(filepath.Base(imageName)))
+			log.Debugf("convert: trying %s for %s", proc.Name(cmd), clean.Log(filepath.Base(imageName)))
 		}
 
 		// Log exact command in debug mode.
 		log.Debug(clean.Cmd(cmd))
 
-		// Run convert command.
-		if err = budget.Run(cmd, stderr.String); err != nil {
+		// Run convert command within the decode memory budget; output above the limit stops it and is reported as the reason.
+		if err = runConvertCmd(c, budget, stderr.String, tempDir); out.Exceeded() {
+			err = fmt.Errorf("%s: %w", proc.Name(cmd), proc.ErrOutputTooLarge)
+		}
+
+		if err != nil {
 			LogConvertError(err, cmd, clean.Log(filepath.Base(imageName)))
 
 			// A command that was stopped, or that failed after it began writing, can leave an
 			// incomplete file behind. It is removed so the next candidate is judged on its own
 			// output and a later pass does not adopt it as a finished rendition.
 			RemoveConvertOutput(imageName, cmd)
+
+			if convertCandidateFinal(err) {
+				break
+			}
 
 			continue
 		}
@@ -200,7 +237,7 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 		// Reject output flagged untrustworthy by its stderr (e.g. a RawTherapee render of an
 		// unsupported sensor) so the loop falls back to the next converter.
 		if c.StderrRejected(stderr.String()) {
-			log.Debugf("convert: discarding %s from %s (untrustworthy output)", clean.Log(filepath.Base(imageName)), filepath.Base(cmd.Path))
+			log.Debugf("convert: discarding %s from %s (untrustworthy output)", clean.Log(filepath.Base(imageName)), proc.Name(cmd))
 			if direct {
 				RemoveConvertOutput(imageName, cmd)
 			}
@@ -209,28 +246,57 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 
 		if !direct {
 			if err = w.publishImageOutput(c, res, imageName, budget); err != nil {
-				log.Debugf("convert: discarding %s from %s (%s)", clean.Log(filepath.Base(imageName)), filepath.Base(cmd.Path), clean.Error(err))
+				log.Debugf("convert: discarding %s from %s (%s)", clean.Log(filepath.Base(imageName)), proc.Name(cmd), clean.Error(err))
+
+				if convertCandidateFinal(err) {
+					break
+				}
+
 				continue
 			}
+		} else if err = checkOutputLimits(imageName, w.conf.ResolutionLimit()); err != nil {
+			// The limits are checked before the verification, which decodes the image.
+			log.Debugf("convert: discarding %s from %s (%s)", clean.Log(filepath.Base(imageName)), proc.Name(cmd), clean.Error(err))
+			RemoveConvertOutput(imageName, cmd)
+
+			if convertCandidateFinal(err) {
+				break
+			}
+
+			continue
 		} else if c.VerifyImage {
 			// Reject undecodable output so the loop tries the next converter instead of indexing a
 			// file whose thumbnails will fail.
 			if err = thumb.Verify(imageName); err != nil {
-				log.Debugf("convert: discarding undecodable %s from %s (%s)", clean.Log(filepath.Base(imageName)), filepath.Base(cmd.Path), clean.Error(err))
+				log.Debugf("convert: discarding undecodable %s from %s (%s)", clean.Log(filepath.Base(imageName)), proc.Name(cmd), clean.Error(err))
 				RemoveConvertOutput(imageName, cmd)
+
+				if convertCandidateFinal(err) {
+					break
+				}
+
 				continue
 			}
 		}
 
-		log.Infof("convert: %s created in %s (%s)", clean.Log(filepath.Base(imageName)), time.Since(start), filepath.Base(cmd.Path))
+		log.Infof("convert: %s created in %s (%s)", clean.Log(filepath.Base(imageName)), time.Since(start), proc.Name(cmd))
 		fileOrientation = c.Orientation
 		fileProjection = c.Projection
+		created = true
 		break
 	}
 
-	// Ok?
+	if !created && err == nil {
+		err = candidateErr
+	}
+
+	// Ok? The temporary files of the converters are removed before free space is checked for a full disk.
 	if err != nil {
-		return nil, disk.AsInsufficientStorage(err)
+		if tempDir != "" {
+			_ = os.RemoveAll(tempDir)
+		}
+
+		return nil, disk.AsInsufficientStorage(err, filepath.Dir(imageName))
 	}
 
 	// Create a MediaFile instance from the generated file.
@@ -292,6 +358,60 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 	return result, nil
 }
 
+// resolutionLimitError reports converter output above the resolution limit.
+type resolutionLimitError struct {
+	mp, limit int
+}
+
+// Error returns the error message with the megapixels of the output and the limit.
+func (e resolutionLimitError) Error() string {
+	return fmt.Sprintf("%s (%d / %d MP)", fs.ErrImageTooLarge, e.mp, e.limit)
+}
+
+// Unwrap returns fs.ErrImageTooLarge.
+func (e resolutionLimitError) Unwrap() error {
+	return fs.ErrImageTooLarge
+}
+
+// checkOutputLimits returns an error if the header of converter output exceeds resolutionLimit megapixels, if the
+// limit is positive, or if the output exceeds the pixel budget, the JPEG scan limit or the decode memory budget
+// checked by thumb.CheckRendition.
+func checkOutputLimits(fileName string, resolutionLimit int) error {
+	if resolutionLimit > 0 {
+		if cfg, _, err := fs.DecodeImageConfigFile(fileName); err == nil {
+			if mp := media.Megapixels(cfg.Width, cfg.Height); mp > resolutionLimit {
+				return resolutionLimitError{mp: mp, limit: resolutionLimit}
+			}
+		}
+	}
+
+	if err := thumb.CheckRendition(fileName); errors.Is(err, fs.ErrImageTooLarge) || errors.Is(err, fs.ErrImageTooComplex) {
+		return err
+	}
+
+	return nil
+}
+
+// convertCandidateFinal reports whether a candidate's error ends the list of converters: output above the
+// resolution limit, so that upload screening classifies the same candidate, or a wait for decode memory that
+// timed out, which the next candidate would wait for too.
+func convertCandidateFinal(err error) bool {
+	return errors.As(err, &resolutionLimitError{}) || errors.Is(err, fs.ErrDecodeBusy)
+}
+
+// convertFallback reports whether external converters may create the preview after libvips failed with err.
+// TIFF, WebP, HEIC/HEIF, AVIF and JPEG XL keep the fallback, since libvips support varies between runtimes,
+// unless libvips refused the image as too large, which is final, or timed out waiting for decode memory, since
+// a converter would add another full decode to the load.
+func convertFallback(f *MediaFile, err error) bool {
+	switch {
+	case errors.Is(err, fs.ErrImageTooLarge), errors.Is(err, fs.ErrDecodeBusy):
+		return false
+	default:
+		return f.IsTiff() || f.IsWebp() || f.IsHeic() || f.IsAvif() || f.IsJpegXL()
+	}
+}
+
 // writeEquirectangularProjection tags the specified file as an equirectangular 360° image using
 // ExifTool GPano metadata, so the indexer records its projection and routes it to the sphere viewer.
 func (w *Convert) writeEquirectangularProjection(fileName string) error {
@@ -308,14 +428,11 @@ func (w *Convert) writeEquirectangularProjection(fileName string) error {
 	)
 	cmd.Env = append(cmd.Env, fmt.Sprintf("HOME=%s", w.conf.CmdCachePath()))
 
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
+	stderr := proc.NewTail(0)
+	cmd.Stderr = stderr
 
 	if err := proc.Run(cmd, w.conf.ConvertTimeout()); err != nil {
-		if s := strings.TrimSpace(stderr.String()); s != "" {
-			return fmt.Errorf("%w: %s", err, s)
-		}
-		return err
+		return withStderr(err, stderr.String())
 	}
 
 	return nil
@@ -357,14 +474,11 @@ func (w *Convert) dewarpFileInPlace(fileName string, inputProjection projection.
 	}
 	cmd.Env = append(cmd.Env, fmt.Sprintf("HOME=%s", w.conf.CmdCachePath()))
 
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
+	stderr := proc.NewTail(0)
+	cmd.Stderr = stderr
 
 	if err := proc.Run(cmd, w.conf.ConvertTimeout()); err != nil {
-		if s := strings.TrimSpace(stderr.String()); s != "" {
-			return fmt.Errorf("%w: %s", err, s)
-		}
-		return err
+		return withStderr(err, stderr.String())
 	}
 
 	if !fs.FileExistsNotEmpty(tmpName) {
@@ -414,7 +528,10 @@ func (w *Convert) publishImageOutput(c *ConvertCmd, data []byte, imageName strin
 		return err
 	}
 
-	if c.VerifyImage {
+	// The limits are checked before the verification, which decodes the image.
+	if err = checkOutputLimits(stagedName, w.conf.ResolutionLimit()); err != nil {
+		return err
+	} else if c.VerifyImage {
 		if err = thumb.Verify(stagedName); err != nil {
 			return fmt.Errorf("undecodable (%w)", err)
 		}
@@ -438,4 +555,10 @@ func (w *Convert) publishImageOutput(c *ConvertCmd, data []byte, imageName strin
 	}
 
 	return err
+}
+
+// vipsJpegXL reports whether a JPEG XL file is read with libvips, which is only the case when "djxl"
+// is unavailable: some libvips builds report JPEG XL support but mis-render files without erroring.
+func (w *Convert) vipsJpegXL(f *MediaFile) bool {
+	return f.IsJpegXL() && thumb.JpegXLSupported() && w.conf.JpegXLEnabled() && w.conf.JpegXLDecoderBin() == ""
 }

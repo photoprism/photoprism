@@ -49,6 +49,87 @@ describe("findUnreviewedVHtml", () => {
     const lines = [`<iframe :srcdoc="html"></iframe>`, `<iframe v-bind:srcdoc="html"></iframe>`, `<iframe :srcdoc.prop="html"></iframe>`, `<iframe v-bind:srcdoc.prop="html"></iframe>`, `<iframe :srcDoc="html"></iframe>`];
     expect(findUnreviewedVHtml(lines.join("\n"))).toEqual([1, 2, 3, 4, 5]);
   });
+  it("reports bindings with modifiers", () => {
+    const lines = [
+      `<div :innerHTML.camel="html"></div>`,
+      `<div :innerHTML.prop.camel="html"></div>`,
+      `<div v-bind:innerHTML.camel.prop="html"></div>`,
+      `<div :outerHTML.prop="html"></div>`,
+      `<iframe :srcdoc.attr="html"></iframe>`,
+      `<iframe v-bind:srcDoc.camel = "html"></iframe>`,
+    ];
+    expect(findUnreviewedVHtml(lines.join("\n"))).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+  it("reports kebab-case HTML property names", () => {
+    const lines = [
+      `<div :inner-h-t-m-l="html"></div>`,
+      `<div :inner-h-t-m-l.prop.camel="html"></div>`,
+      `<div v-bind:inner-h-t-m-l.prop.camel="html"></div>`,
+      `<div v-bind:outer-h-t-m-l.camel="html"></div>`,
+      `<iframe :src-doc.camel="html"></iframe>`,
+      `<div .inner-h-t-m-l.camel="html"></div>`,
+    ];
+    expect(findUnreviewedVHtml(lines.join("\n"))).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+  it("reports mixed spellings, prefixes and same-name shorthands", () => {
+    const lines = [
+      `<div :inner-HTML.camel="html"></div>`,
+      `<div :innerH-t-m-l.camel="html"></div>`,
+      `<iframe :s-r-c-d-o-c.camel="html"></iframe>`,
+      `<iframe :Src-Doc.camel="html"></iframe>`,
+      `<div .innerHTML.camel="html"></div>`,
+      `<div .outerHTML.prop="html"></div>`,
+      `<iframe :^srcdoc="html"></iframe>`,
+      `<iframe v-bind:^SRCDOC="html"></iframe>`,
+      `<div :innerHTML></div>`,
+      `<iframe :srcdoc />`,
+      `<div v-bind:innerHTML.prop>`,
+      `<div class="a":innerHTML="html"></div>`,
+      `<div :.innerHTML="html"></div>`,
+    ];
+    expect(findUnreviewedVHtml(lines.join("\n"))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+  });
+  it("reports a same-name shorthand on a line of its own", () => {
+    expect(findUnreviewedVHtml(["<div", "  :innerHTML", ">"].join("\n"))).toEqual([2]);
+  });
+  it("reports v-html with an argument or modifiers", () => {
+    expect(findUnreviewedVHtml([`<div v-html.x="html"></div>`, `<div v-html:x="html"></div>`].join("\n"))).toEqual([1, 2]);
+  });
+  it("reports dynamic binding arguments", () => {
+    const lines = [`<div v-bind:[name]="value"></div>`, `<div :[name]="value"></div>`, `<div :[name].prop="value"></div>`, `<div v-bind:[attrs.name] = "value"></div>`, `<div :[attrs[name]]="value"></div>`, `<div .[name]="value"></div>`];
+    expect(findUnreviewedVHtml(lines.join("\n"))).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+  it("reports object bindings of other expressions than a variable", () => {
+    const lines = [
+      `<v-btn v-bind="fieldAction('text-field', 'Title')"></v-btn>`,
+      `<div v-bind="{ ...attrs, id }"></div>`,
+      `<div v-bind='attrs[name]'></div>`,
+      `<div v-bind="cond ? a : b"></div>`,
+      `<div v-bind = "getAttrs()"></div>`,
+      `<div v-bind=getAttrs()></div>`,
+      `<div v-bind.prop="getAttrs()"></div>`,
+      `<div :="getAttrs()"></div>`,
+      `<div v-bind:="getAttrs()"></div>`,
+      `<div .="getAttrs()"></div>`,
+      `<div :.prop="getAttrs()"></div>`,
+    ];
+    expect(findUnreviewedVHtml(lines.join("\n"))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  });
+  it("accepts object bindings of a variable or member path", () => {
+    const lines = [`<v-btn v-bind="props"></v-btn>`, `<v-menu v-bind="menuProps">`, `<div v-bind='$attrs'></div>`, `<div v-bind=" item.props "></div>`, `<div v-bind=attrs></div>`, `<div v-bind.prop="attrs"></div>`];
+    expect(findUnreviewedVHtml(lines.join("\n"))).toEqual([]);
+  });
+  it("accepts reviewed bindings with modifiers and dynamic arguments", () => {
+    expect(findUnreviewedVHtml(`${note}\n<div :innerHTML.prop.camel="html"></div>\n${note}\n<div :[name]="value"></div>`)).toEqual([]);
+  });
+  it("ignores names that only start like an HTML property", () => {
+    const lines = [`<div :innerHTMLLength="n"></div>`, `<div :inner-html="html"></div>`, `<div :inner-h-t-m-l-size="n"></div>`, `<div :srcdocs="list"></div>`, `<div :innerhtml="html"></div>`];
+    expect(findUnreviewedVHtml(lines.join("\n"))).toEqual([]);
+  });
+  it("ignores other bindings and code", () => {
+    const lines = [`<div :class="classes"></div>`, `const list = cond ? a : [b];`, `<div v-html-free="x"></div>`];
+    expect(findUnreviewedVHtml(lines.join("\n"))).toEqual([]);
+  });
   it("ignores mentions without a binding", () => {
     expect(findUnreviewedVHtml(`// v-html fields like caption and notes`)).toEqual([]);
   });
@@ -81,6 +162,10 @@ describe("findUnreviewedSinks", () => {
     const lines = ["frame.srcdoc = html;", "range.createContextualFragment(html);", "el.setHTMLUnsafe(html);", "Document.parseHTMLUnsafe(html);", 'new DOMParser().parseFromString(html, "text/html");', "frame.srcdoc += html;", "frame.srcdoc ||= html;", 'frame["srcdoc"] = html;', 'frame.setAttribute("srcdoc", html);', "frame.setAttribute('srcDoc', html);", "frame.srcDoc = html;"];
     expect(findUnreviewedSinks(lines.join("\n"))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   });
+  it("reports prefixed HTML property keys, document writes of other frames and HTML commands", () => {
+    const lines = ['h("div", { ".innerHTML": html })', "const attrs = { '^srcdoc': html };", "frame.contentDocument.write(html);", 'document.execCommand("insertHTML", false, html);', "doc.execCommand('InsertHTML', false, html);", 'const props = { ["innerHTML"]: html };', 'h("iframe", { [`srcdoc`]: html })'];
+    expect(findUnreviewedSinks(lines.join("\n"))).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  });
   it("reports srcdoc properties and shorthand properties in objects", () => {
     const lines = ['h("iframe", { srcdoc: html })', '<iframe v-bind="{ srcdoc: html }"></iframe>', "h('div', { innerHTML })", "const props = { id, innerHTML };"];
     expect(findUnreviewedSinks(lines.join("\n"))).toEqual([1, 2, 3, 4]);
@@ -89,8 +174,12 @@ describe("findUnreviewedSinks", () => {
     const source = ["h(\"div\", {", "  id,", "  innerHTML,", "});", "const frame = {", "  srcdoc", "};", "const attrs = {", "  srcDoc }"].join("\n");
     expect(findUnreviewedSinks(source)).toEqual([3, 6, 9]);
   });
+  it("reports HTML property names passed to a call", () => {
+    const lines = ['Reflect.set(el, "innerHTML", html);', "Object.defineProperty(el, 'outerHTML', desc);", "set(frame, `srcdoc`, html)", 'Reflect.set(el, "innerHTML",html)', 'Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML")'];
+    expect(findUnreviewedSinks(lines.join("\n"))).toEqual([1, 2, 3, 4, 5]);
+  });
   it("ignores similar names and text properties", () => {
-    const lines = ["const innerHTMLLength = 3;", "{ textContent: text }", "if (frame.srcdoc === html) {}", "parseFromStringValue = 1;", "const srcdocs = [];", 'frame.setAttribute("src", url);'];
+    const lines = ["const innerHTMLLength = 3;", "{ textContent: text }", "if (frame.srcdoc === html) {}", "parseFromStringValue = 1;", "const srcdocs = [];", 'frame.setAttribute("src", url);', 'Reflect.set(el, "innerHTMLLength", n);', 'Reflect.set(el, "textContent", text);'];
     expect(findUnreviewedSinks(lines.join("\n"))).toEqual([]);
   });
 });

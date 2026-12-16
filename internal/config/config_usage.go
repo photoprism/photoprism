@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"math"
 	"sync/atomic"
 	"time"
@@ -24,6 +25,9 @@ var DisableStorageCheck atomic.Bool
 
 // usageCache is the disk usage information cache.
 var usageCache = gc.New(5*time.Minute, 5*time.Minute)
+
+// countUsers counts the users for the usage information.
+var countUsers = query.CountUsersErr
 
 // FlushUsageCache resets the usage information cache.
 func FlushUsageCache() {
@@ -98,12 +102,16 @@ func (c *Config) Usage() (info Usage) {
 
 	_, info.StorageLow, _ = c.StorageLow()
 
+	// Usage is cached only if every count succeeded, so that a failed count is retried on the next call.
+	counted := true
+
 	if err := c.Db().Unscoped().
 		Table("files").
 		Select("SUM(file_size) AS files_used").
 		Where("deleted_at IS NULL").
 		Take(&info).Error; err != nil {
 		log.Warnf("config: failed to calculate indexed file usage (%s)", err.Error())
+		counted = false
 	}
 
 	quotaTotal := c.FilesQuotaBytes()
@@ -129,8 +137,15 @@ func (c *Config) Usage() (info Usage) {
 
 	info.FilesFreePct = max(100-info.FilesUsedPct, 0)
 
-	info.UsersActive = query.CountUsers(true, true, nil, []string{"guest"})
-	info.GuestsActive = query.CountUsers(true, true, []string{"guest"}, nil)
+	var usersErr, guestsErr error
+
+	info.UsersActive, usersErr = countUsers(true, true, nil, []string{"guest"})
+	info.GuestsActive, guestsErr = countUsers(true, true, []string{"guest"}, nil)
+
+	if err := errors.Join(usersErr, guestsErr); err != nil {
+		log.Warnf("config: failed to count users (%s)", err.Error())
+		counted = false
+	}
 
 	if info.UsersQuota = c.UsersQuota(); info.UsersQuota > 0 {
 		info.UsersUsedPct = int(math.Floor(info.UsersUsedRatio() * 100))
@@ -140,7 +155,9 @@ func (c *Config) Usage() (info Usage) {
 		info.UsersFreePct = 0
 	}
 
-	usageCache.SetDefault(originalsPath, info)
+	if counted {
+		usageCache.SetDefault(originalsPath, info)
+	}
 
 	return info
 }

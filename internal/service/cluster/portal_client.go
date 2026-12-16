@@ -43,7 +43,7 @@ func PortalRedirect(portalUrl string, resp *http.Response) error {
 		return nil
 	}
 
-	return &PortalRedirectError{PortalUrl: redactedConfiguredUrl(portalUrl), Location: location, StatusCode: resp.StatusCode}
+	return &PortalRedirectError{PortalUrl: RedactedConfiguredUrl(portalUrl), Location: location, StatusCode: resp.StatusCode}
 }
 
 // redirectFrom reports whether resp has a 3xx status, and returns its redacted Location, if any. A Location
@@ -64,8 +64,8 @@ func redirectFrom(resp *http.Response) (location string, ok bool) {
 	return location, true
 }
 
-// redactedConfiguredUrl renders a URL string like redactedUrl, masking every query of a value that does not parse.
-func redactedConfiguredUrl(s string) string {
+// RedactedConfiguredUrl renders a configured URL like redactedUrl, masking every query of a value that does not parse.
+func RedactedConfiguredUrl(s string) string {
 	if u, err := url.Parse(s); err == nil {
 		return redactedUrl(u)
 	}

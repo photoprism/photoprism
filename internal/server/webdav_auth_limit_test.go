@@ -48,6 +48,7 @@ func TestWebDAVAuth_AuthLimit(t *testing.T) {
 		for _, token := range []string{rnd.AuthToken(), entity.SessionFixtures.Pointer("alice_token").AuthToken()} {
 			w := request("198.51.100.71", token)
 			assert.Equal(t, http.StatusTooManyRequests, w.Code)
+			assert.Empty(t, w.Header().Get(header.RetryAfter))
 			assert.Empty(t, w.Header().Get("WWW-Authenticate"))
 		}
 	})

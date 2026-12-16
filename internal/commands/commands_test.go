@@ -248,7 +248,9 @@ func RunWithProvidedTestContext(ctx *cli.Context, cmd *cli.Command, args []strin
 	return output, err
 }
 
-// commandTestProcess isolates commands whose shutdown ends the native media library lifetime.
+// commandTestProcess runs the test in a child process with its own config, storage folder and database, for
+// commands whose shutdown ends the native media library lifetime or whose workers keep their first config.
+// It returns true in the parent, which then returns.
 func commandTestProcess(t *testing.T) bool {
 	t.Helper()
 	if os.Getenv("PHOTOPRISM_TEST_COMMAND_PROCESS") == t.Name() {

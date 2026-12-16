@@ -1,13 +1,15 @@
 package api
 
 import (
+	"errors"
+	iofs "io/fs"
 	"net/http"
+	"path/filepath"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity/query"
-	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
@@ -47,29 +49,21 @@ func ChangeFileOrientation(router *gin.RouterGroup) {
 			return
 		}
 
+		photoUid := clean.UID(c.Param("uid"))
 		fileUid := clean.UID(c.Param("file_uid"))
 
-		m, err := query.FileByUID(fileUid)
+		// Limit the edit to a file of the photo in the request within the session scope.
+		m, ok := findPhotoFile(c, s, photoUid, fileUid, "files", "change orientation")
 
-		// Abort if the file was not found.
-		if err != nil {
-			log.Errorf("files: %s (change orientation)", err)
-			AbortEntityNotFound(c)
+		if !ok {
 			return
-		}
-
-		// Limit the edit to the file's own photo within the session scope.
-		if !search.PhotoSessionSeesEverything(s) {
-			if visible, vErr := search.PhotoVisibleToSession(m.PhotoUID, s); vErr != nil || !visible {
-				AbortForbidden(c)
-				return
-			}
 		}
 
 		// Init form with model values
 		frm, err := form.NewFile(m)
 
 		if err != nil {
+			log.Errorf("files: %s (change orientation)", clean.Error(err))
 			Abort(c, http.StatusInternalServerError, i18n.ErrSaveFailed)
 			return
 		}
@@ -97,15 +91,27 @@ func ChangeFileOrientation(router *gin.RouterGroup) {
 			fileName := photoprism.FileName(m.FileRoot, m.FileName)
 			mf, fileErr := photoprism.NewMediaFile(fileName)
 
-			// Check if file exists.
+			// The original must exist.
 			if fileErr != nil {
-				Abort(c, http.StatusInternalServerError, i18n.ErrFileNotFound)
+				// The cause is logged without the path, which names the file only by its base name.
+				var pathErr *iofs.PathError
+
+				if errors.As(fileErr, &pathErr) {
+					fileErr = pathErr.Err
+				}
+
+				log.Errorf("files: %s (change orientation of %s)", clean.Error(fileErr), clean.Log(filepath.Base(m.FileName)))
+				Abort(c, http.StatusNotFound, i18n.ErrFileNotFound)
 				return
 			}
 
 			// Update file header.
-			if fileErr = mf.ChangeOrientation(frm.Orientation()); fileErr != nil {
-				log.Debugf("file: %s in %s (change orientation)", fileErr, clean.Log(mf.BaseName()))
+			if fileErr = mf.ChangeOrientation(frm.Orientation()); errors.Is(fileErr, photoprism.ErrOrientationUnsupported) {
+				log.Debugf("files: %s in %s (change orientation)", fileErr, clean.Log(mf.BaseName()))
+				Abort(c, http.StatusBadRequest, i18n.ErrUnsupportedFormat)
+				return
+			} else if fileErr != nil {
+				log.Errorf("files: %s in %s (change orientation)", clean.Error(fileErr), clean.Log(mf.BaseName()))
 				Abort(c, http.StatusInternalServerError, i18n.ErrSaveFailed)
 				return
 			}

@@ -13,8 +13,8 @@ import (
 var ErrExifFileTooLarge = errors.New("file is too large for embedded metadata parsing")
 
 var (
-	// ExifMaxFileBytes limits the file size the embedded Exif parsers accept, since they read
-	// the whole file into memory before they look for the Exif block.
+	// ExifMaxFileBytes limits the file size the embedded Exif parsers accept, since the TIFF parser and the
+	// brute-force search hold the whole file in memory and the JPEG and PNG parsers up to that much of it.
 	ExifMaxFileBytes int64 = 256 << 20
 
 	// ExifMaxTags limits the number of tag values retained from a single file.

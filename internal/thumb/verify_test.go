@@ -5,7 +5,10 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/davidbyttow/govips/v2/vips"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/photoprism/photoprism/pkg/fs"
 )
 
 func TestVerify(t *testing.T) {
@@ -30,5 +33,31 @@ func TestVerify(t *testing.T) {
 	})
 	t.Run("MissingFile", func(t *testing.T) {
 		assert.Error(t, Verify(filepath.Join(t.TempDir(), "does-not-exist.jpg")))
+	})
+}
+
+func TestVerify_Admission(t *testing.T) {
+	t.Run("Released", func(t *testing.T) {
+		VipsInit()
+		estimates := admitted(t)
+		baseline := vips.OpenImageRefs()
+		var open []int64
+		admit := vipsLoadAdmit
+		vipsLoadAdmit = func(estimate int64, logName string) (func(), error) {
+			release, err := admit(estimate, logName)
+			// The share is released after the image, which the thumbnail decodes, is closed.
+			return func() { open = append(open, vips.OpenImageRefs()-baseline); release() }, err
+		}
+		t.Cleanup(func() { vipsLoadAdmit = admit })
+		assert.NoError(t, Verify("testdata/example.png"))
+		assert.Len(t, *estimates, 1)
+		assert.Equal(t, []int64{0}, open)
+	})
+	t.Run("Busy", func(t *testing.T) {
+		VipsInit()
+		admit := vipsLoadAdmit
+		vipsLoadAdmit = func(int64, string) (func(), error) { return nil, fs.ErrDecodeBusy }
+		t.Cleanup(func() { vipsLoadAdmit = admit })
+		assert.ErrorIs(t, Verify("testdata/example.png"), fs.ErrDecodeBusy)
 	})
 }

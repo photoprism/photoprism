@@ -188,7 +188,7 @@ func (m *User) DetachAuthIDFromCli(ctx *cli.Context) {
 	}
 }
 
-// RestoreFromCli restores a deleted account from CLI input and optionally sets a new password.
+// RestoreFromCli restores a deleted account from CLI input and sets newPassword if it is not empty.
 func (m *User) RestoreFromCli(ctx *cli.Context, newPassword string) (err error) {
 	// Validate the new password before restoring the account.
 	if newPassword != "" {
@@ -213,10 +213,8 @@ func (m *User) RestoreFromCli(ctx *cli.Context, newPassword string) (err error) 
 	m.RevokeSessionsFromCli()
 
 	if newPassword == "" {
-		return nil
-	} else if err = m.SetPassword(newPassword); err != nil {
-		return err
+		return m.ClearRestoredPassword()
 	}
 
-	return nil
+	return m.SetPassword(newPassword)
 }
