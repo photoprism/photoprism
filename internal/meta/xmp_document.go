@@ -47,17 +47,36 @@ const xmpMaxNamespaceLen = 1024
 // A namespace bound to the URI "xmlns" is not accepted.
 const xmpMaxPrefixLen = 64
 
+// xmpMaxDeclarations limits the XML declarations in a document.
+const xmpMaxDeclarations = 4
+
 // ErrXmpTooDeep is returned when an XMP document nests deeper than xmpMaxDepth.
 var ErrXmpTooDeep = errors.New("xmp: element nesting exceeds limit")
 
 // ErrXmpTooManyNodes is returned when an XMP document exceeds xmpMaxNodeRun,
-// xmpMaxProcInstAttrs, xmpMaxNamespaceLen or xmpMaxPrefixLen, or binds a
-// namespace to "xmlns".
+// xmpMaxProcInstAttrs, xmpMaxNamespaceLen, xmpMaxPrefixLen or xmpMaxDeclarations,
+// or binds a namespace to "xmlns".
 var ErrXmpTooManyNodes = errors.New("xmp: document exceeds limits")
 
 // ErrXmpDeclaration is returned when an XMP document declares an encoding other
-// than UTF-8 or US-ASCII, or has an XML declaration that is not at its start.
-var ErrXmpDeclaration = errors.New("xmp: unsupported xml declaration")
+// than UTF-8 or US-ASCII; the returned error names the encoding (XmpEncodingError).
+var ErrXmpDeclaration = errors.New("xmp: unsupported encoding")
+
+// XmpEncodingError reports the encoding label of an XML declaration that is not accepted.
+type XmpEncodingError struct {
+	Label string
+}
+
+// Error returns the message naming the encoding that is not supported, with the label
+// sanitized and shortened to 64 bytes.
+func (e *XmpEncodingError) Error() string {
+	return "unsupported encoding " + clean.LogBytes(e.Label, 64)
+}
+
+// Unwrap returns ErrXmpDeclaration, so errors.Is matches the sentinel.
+func (e *XmpEncodingError) Unwrap() error {
+	return ErrXmpDeclaration
+}
 
 // xmpNamespaces binds canonical XMP namespace prefixes to their URIs.
 // Adding a prefix here makes it available to every XPath expression
@@ -490,7 +509,7 @@ func xmpEncodingAccepted(label string) bool {
 // the input unchanged; other encodings are not accepted.
 func xmpCharsetReader(label string, input io.Reader) (io.Reader, error) {
 	if !xmpEncodingAccepted(label) {
-		return nil, fmt.Errorf("%w (encoding %s)", ErrXmpDeclaration, clean.Log(label))
+		return nil, &XmpEncodingError{Label: label}
 	}
 
 	return input, nil
@@ -498,18 +517,18 @@ func xmpCharsetReader(label string, input io.Reader) (io.Reader, error) {
 
 // checkXmpNodes reads a document once with the decoder settings of Load and
 // returns an error if it exceeds xmpMaxDepth, xmpMaxNodeRun, xmpMaxProcInstAttrs,
-// xmpMaxNamespaceLen or xmpMaxPrefixLen, binds a namespace to "xmlns", declares
-// an encoding other than UTF-8 or US-ASCII, or has an XML declaration after its start.
+// xmpMaxNamespaceLen, xmpMaxPrefixLen or xmpMaxDeclarations, binds a namespace to
+// "xmlns", or declares an encoding other than UTF-8 or US-ASCII.
 func checkXmpNodes(data []byte) error {
 	d := xml.NewDecoder(bytes.NewReader(data))
 	d.CharsetReader = xmpCharsetReader
 
-	// started reports whether anything other than whitespace or a byte order mark was read.
-	started := false
-
 	// runs holds the number of nodes since the last element or processing
 	// instruction on each open level.
 	runs := make([]int, 1, xmpMaxDepth+1)
+
+	// declarations counts the XML declarations read so far.
+	declarations := 0
 
 	for {
 		tok, err := d.RawToken()
@@ -546,10 +565,10 @@ func checkXmpNodes(data []byte) error {
 			}
 		case xml.ProcInst:
 			if strings.EqualFold(t.Target, "xml") {
-				if started {
-					return fmt.Errorf("%w (declaration after the start)", ErrXmpDeclaration)
+				if declarations++; declarations > xmpMaxDeclarations {
+					return fmt.Errorf("%w (%d xml declarations)", ErrXmpTooManyNodes, declarations)
 				} else if m := xmpEncodingRegexp.FindSubmatch(t.Inst); m != nil && !xmpEncodingAccepted(string(m[1])+string(m[2])) {
-					return fmt.Errorf("%w (encoding %s)", ErrXmpDeclaration, clean.Log(string(m[1])+string(m[2])))
+					return &XmpEncodingError{Label: string(m[1]) + string(m[2])}
 				}
 			}
 
@@ -561,10 +580,6 @@ func checkXmpNodes(data []byte) error {
 			if runs[level]++; runs[level] > xmpMaxNodeRun {
 				return fmt.Errorf("%w (%d nodes in a row)", ErrXmpTooManyNodes, runs[level])
 			}
-		}
-
-		if text, ok := tok.(xml.CharData); !ok || len(bytes.Trim(text, " \t\r\n\ufeff")) > 0 {
-			started = true
 		}
 	}
 }

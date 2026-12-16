@@ -111,8 +111,27 @@ func TestXmpSecurity_NodeLimits(t *testing.T) {
 		_, err := load(t, `<?xml version="1.0" encoding="ISO-8859-1"?>`+string(sample))
 		assert.ErrorIs(t, err, ErrXmpDeclaration)
 	})
-	t.Run("DeclarationAfterStart", func(t *testing.T) {
-		_, err := load(t, `<?xml version="1.0" encoding="ascii"?>`+withNodes(`<?xml version="1.0" encoding="ascii"?>`))
+	t.Run("AcceptedDeclarationAfterStart", func(t *testing.T) {
+		for _, prolog := range []string{
+			`<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>` + "\n" + `<?xml version="1.0" encoding="UTF-8"?>`,
+			`<?xml version="1.0" encoding="UTF-8"?><?xml version="1.0" encoding="UTF-8"?>`,
+			`<?xml version="1.0" encoding="ascii"?>`,
+		} {
+			doc, err := load(t, prolog+withNodes(`<?xml version="1.0" encoding="ascii"?>`))
+			if assert.NoError(t, err, prolog) {
+				assert.Equal(t, expected.Title, doc.Title(), prolog)
+			}
+		}
+	})
+	t.Run("DeclarationsExceedLimit", func(t *testing.T) {
+		decl := `<?xml encoding="ascii"?>`
+		_, err := load(t, strings.Repeat(decl, (xmpMaxFileSize-len(sample))/len(decl))+string(sample))
+		assert.ErrorIs(t, err, ErrXmpTooManyNodes)
+	})
+	t.Run("RefusedDeclarationAfterStart", func(t *testing.T) {
+		_, err := load(t, `<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>`+"\n"+`<?xml version="1.0" encoding="ISO-8859-1"?>`+string(sample))
+		assert.ErrorIs(t, err, ErrXmpDeclaration)
+		_, err = load(t, withNodes(`<?xml version="1.0" encoding="latin1"?>`))
 		assert.ErrorIs(t, err, ErrXmpDeclaration)
 	})
 	t.Run("AcceptedEncodings", func(t *testing.T) {

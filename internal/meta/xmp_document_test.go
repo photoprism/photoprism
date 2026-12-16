@@ -1,6 +1,7 @@
 package meta
 
 import (
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -171,16 +172,40 @@ func TestCheckXmpNodes(t *testing.T) {
 		}
 		assert.NoError(t, checkXmpNodes([]byte(`<?xml version="1.0" encoding = "UTF-8"?><a/>`)))
 	})
-	t.Run("DeclarationAfterStart", func(t *testing.T) {
+	t.Run("DeclarationsAtLimit", func(t *testing.T) {
+		decl := `<?xml version="1.0" encoding="ascii"?>`
+		assert.NoError(t, checkXmpNodes([]byte(strings.Repeat(decl, xmpMaxDeclarations)+"<a/>")))
+	})
+	t.Run("DeclarationsExceedLimit", func(t *testing.T) {
+		for _, decl := range []string{`<?xml version="1.0" encoding="ascii"?>`, `<?xml version="1.0" encoding="UTF-8"?>`, `<?XML version="1.0"?>`} {
+			assert.ErrorIs(t, checkXmpNodes([]byte(strings.Repeat(decl, xmpMaxDeclarations+1)+"<a/>")), ErrXmpTooManyNodes, decl)
+			assert.ErrorIs(t, checkXmpNodes([]byte("<a>"+strings.Repeat(decl, xmpMaxDeclarations+1)+"</a>")), ErrXmpTooManyNodes, decl)
+		}
+	})
+	t.Run("AcceptedDeclarationAnywhere", func(t *testing.T) {
 		for _, body := range []string{
-			`<?xml version="1.0" encoding="UTF-8"?><a/><?xml version="1.0" encoding="ISO-8859-1"?>`,
-			`<a><?xml version="1.0" encoding="latin1"?></a>`,
+			`<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>` + "\n" + `<?xml version="1.0" encoding="UTF-8"?><a/>`,
 			`<a><?xml version="1.0" encoding="UTF-8"?></a>`,
-			`<?xml version="1.0" encoding="UTF-8"?><?xml version="1.0" encoding="UTF-8"?><a/>`,
+			`<?xml version="1.0" encoding="UTF-8"?><?xml version="1.0" encoding="utf8"?><a/>`,
 			`<!-- c --><?xml version="1.0"?><a/>`,
-			`<a/><?XML version="1.0"?>`,
+			`<a/><?XML version="1.0" encoding="ascii"?>`,
 		} {
-			assert.ErrorIs(t, checkXmpNodes([]byte(body)), ErrXmpDeclaration, body)
+			assert.NoError(t, checkXmpNodes([]byte(body)), body)
+		}
+	})
+	t.Run("RefusedDeclarationAnywhere", func(t *testing.T) {
+		for body, label := range map[string]string{
+			`<?xml version="1.0" encoding="UTF-8"?><a/><?xml version="1.0" encoding="ISO-8859-1"?>`: "ISO-8859-1",
+			`<a><?xml version="1.0" encoding="latin1"?></a>`:                                        "latin1",
+			`<?xpacket begin=""?><?xml version="1.0" encoding="windows-1252"?><a/>`:                 "windows-1252",
+			`<?xml version="1.0" encoding="utf8"?><?xml version="1.0" encoding="Shift_JIS"?><a/>`:   "Shift_JIS",
+		} {
+			err := checkXmpNodes([]byte(body))
+			assert.ErrorIs(t, err, ErrXmpDeclaration, body)
+			var encErr *XmpEncodingError
+			if assert.ErrorAs(t, err, &encErr, body) {
+				assert.Equal(t, label, encErr.Label)
+			}
 		}
 	})
 	t.Run("StrayEndTag", func(t *testing.T) {
@@ -216,7 +241,25 @@ func TestXmpCharsetReader(t *testing.T) {
 	t.Run("Refused", func(t *testing.T) {
 		reader, err := xmpCharsetReader("latin1", strings.NewReader("<a/>"))
 		assert.ErrorIs(t, err, ErrXmpDeclaration)
+		assert.EqualError(t, err, "unsupported encoding latin1")
 		assert.Nil(t, reader)
+	})
+}
+
+func TestXmpEncodingError(t *testing.T) {
+	t.Run("Error", func(t *testing.T) {
+		assert.EqualError(t, &XmpEncodingError{Label: "ISO-8859-1"}, "unsupported encoding ISO-8859-1")
+	})
+	t.Run("Sanitized", func(t *testing.T) {
+		err := &XmpEncodingError{Label: "latin1\x1b[31m"}
+		assert.NotContains(t, err.Error(), "\x1b")
+	})
+	t.Run("Shortened", func(t *testing.T) {
+		err := &XmpEncodingError{Label: strings.Repeat("x", 1000)}
+		assert.LessOrEqual(t, len(err.Error()), len("unsupported encoding ")+64)
+	})
+	t.Run("Is", func(t *testing.T) {
+		assert.ErrorIs(t, fmt.Errorf("wrapped: %w", &XmpEncodingError{Label: "latin1"}), ErrXmpDeclaration)
 	})
 }
 

@@ -1,6 +1,7 @@
 package meta
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"runtime/debug"
@@ -61,6 +62,10 @@ func (data *Data) XMPWithOptions(fileName string, options FaceOptions) (err erro
 	doc := XmpDocument{}
 
 	if err = doc.Load(fileName); err != nil {
+		if encErr := (*XmpEncodingError)(nil); errors.As(err, &encErr) {
+			return fmt.Errorf("metadata: %w in %s (xmp)", encErr, logName)
+		}
+
 		return fmt.Errorf("metadata: cannot read %s (xmp)", logName)
 	}
 

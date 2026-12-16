@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -248,5 +249,36 @@ func TestApplyTimeOffset(t *testing.T) {
 	t.Run("InvalidOffsetReturnsInput", func(t *testing.T) {
 		got := applyTimeOffset(base, "not-an-offset")
 		assert.Equal(t, base, got)
+	})
+}
+
+// TestXMP_Encoding verifies that a sidecar with a UTF-8 declaration after its packet header is
+// read, and that one declaring another encoding is refused with the encoding in the error.
+func TestXMP_Encoding(t *testing.T) {
+	body := `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">` +
+		`<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt>` +
+		`<rdf:li xml:lang="x-default">Caf` + "\u00e9" + `</rdf:li></rdf:Alt></dc:title></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`
+	packet := `<?xpacket begin="` + "\ufeff" + `" id="W5M0MpCehiHzreSzNTczkc9d"?>` + "\n"
+
+	write := func(t *testing.T, content string) string {
+		fileName := filepath.Join(t.TempDir(), "photo.xmp")
+		require.NoError(t, os.WriteFile(fileName, []byte(content), fs.ModeFile))
+		return fileName
+	}
+
+	t.Run("UTF8AfterPacket", func(t *testing.T) {
+		data, err := XMP(write(t, packet+`<?xml version="1.0" encoding="UTF-8"?>`+"\n"+body))
+		require.NoError(t, err)
+		assert.Equal(t, "Caf\u00e9", data.Title)
+	})
+	t.Run("RefusedAfterPacket", func(t *testing.T) {
+		_, err := XMP(write(t, packet+`<?xml version="1.0" encoding="ISO-8859-1"?>`+"\n"+body))
+		assert.ErrorIs(t, err, ErrXmpDeclaration)
+		assert.EqualError(t, err, "metadata: unsupported encoding ISO-8859-1 in photo.xmp (xmp)")
+	})
+	t.Run("OtherErrorsUnchanged", func(t *testing.T) {
+		_, err := XMP(write(t, "<a><b></a"))
+		assert.NotErrorIs(t, err, ErrXmpDeclaration)
+		assert.EqualError(t, err, "metadata: cannot read photo.xmp (xmp)")
 	})
 }
