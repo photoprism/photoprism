@@ -15,7 +15,7 @@ func TestClusterInstanceRole(t *testing.T) {
 		}
 	})
 	t.Run("Rejected", func(t *testing.T) {
-		for _, s := range []string{"cluster_admin", "visitor", "instance", "service", "portal", "client", "none", "", "bogus"} {
+		for _, s := range []string{"cluster_admin", "visitor", "instance", "service", "portal", "client", "none", "default", "", "bogus"} {
 			role, ok := ClusterInstanceRole(s)
 			assert.False(t, ok, "role %q must be rejected", s)
 			assert.Equal(t, RoleNone, role)
@@ -37,4 +37,26 @@ func TestClusterInstanceRolesCliUsageString(t *testing.T) {
 	}
 	assert.NotContains(t, u, "cluster_admin")
 	assert.NotContains(t, u, "visitor")
+}
+
+func TestDeclaredGroupRole(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		for s, expected := range map[string]Role{"admin": RoleAdmin, " Guest ": RoleGuest, "default": RoleDefault, " Default ": RoleDefault} {
+			role, ok := DeclaredGroupRole(s)
+			assert.True(t, ok, s)
+			assert.Equal(t, expected, role, s)
+		}
+	})
+	t.Run("Rejected", func(t *testing.T) {
+		for _, s := range []string{"cluster_admin", "visitor", "instance", "inherit", "none", "", "bogus"} {
+			role, ok := DeclaredGroupRole(s)
+			assert.False(t, ok, s)
+			assert.Equal(t, RoleNone, role, s)
+		}
+	})
+}
+
+func TestDeclaredGroupRolesCliUsageString(t *testing.T) {
+	assert.Equal(t, "admin, manager, user, contributor, viewer, guest, or default", DeclaredGroupRolesCliUsageString())
+	assert.Equal(t, "admin, manager, user, contributor, viewer, or guest", ClusterInstanceRolesCliUsageString())
 }

@@ -323,6 +323,9 @@ func (c *Config) Init() error {
 	// Initialize regular extensions.
 	Ext(StageInit).Init(c)
 
+	// Show a warning if the server starts with an OIDC role that group mappings cannot use.
+	c.warnInitialRole()
+
 	// Initialize thumbnail package.
 	thumb.Init(env.FreeMemory(), c.IndexWorkers(), c.ThumbLibrary())
 

@@ -1196,7 +1196,21 @@ func TestBuildRegisterPayload_GroupConfig(t *testing.T) {
 		assert.Equal(t, []string{"media-acme-viewer", "media-acme-admin"}, payload.AllowGroups,
 			"role-map keys must be admitted too")
 		assert.Equal(t, map[string]string{"media-acme-admin": "admin"}, payload.AllowGroupRoles)
+		assert.Nil(t, payload.DefaultRoleGroups)
 		assert.True(t, payload.GroupsFullView)
+	})
+	t.Run("DefaultRole", func(t *testing.T) {
+		c.Options().ClusterAllowGroups = []string{"Media-Acme"}
+		c.Options().ClusterAllowGroupRoles = []string{"Media-Acme-Admin=admin", "Media-Acme=default"}
+		defer func() {
+			c.Options().ClusterAllowGroups = nil
+			c.Options().ClusterAllowGroupRoles = nil
+		}()
+
+		payload := buildRegisterPayload(c)
+		assert.Equal(t, []string{"media-acme-admin"}, payload.AllowGroups)
+		assert.Equal(t, map[string]string{"media-acme-admin": "admin"}, payload.AllowGroupRoles)
+		assert.Equal(t, []string{"media-acme"}, payload.DefaultRoleGroups)
 	})
 	t.Run("Service", func(t *testing.T) {
 		c.Options().NodeRole = cluster.RoleService
@@ -1229,7 +1243,7 @@ func TestDeclareGroupConfig(t *testing.T) {
 		}, req)
 	})
 	t.Run("NotConfigured", func(t *testing.T) {
-		req := cluster.RegisterRequest{AllowGroups: []string{"media-acme"}, GroupsFullView: true}
+		req := cluster.RegisterRequest{AllowGroups: []string{"media-acme"}, DefaultRoleGroups: []string{"media-all"}, GroupsFullView: true}
 		DeclareGroupConfig(c, &req)
 		assert.Equal(t, cluster.RegisterRequest{}, req)
 	})

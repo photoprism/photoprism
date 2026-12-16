@@ -333,10 +333,10 @@ func (c *Config) ClusterAllowGroups() []string {
 	return result
 }
 
-// ClusterAllowGroupRoles maps normalized group identifiers to the instance role
-// granted on Portal cluster admission, from comma- or whitespace-separated
-// GROUP=ROLE pairs. acl.ClusterInstanceRole validation does not depend on the
-// edition role table, so it resolves correctly during early bootstrap too.
+// ClusterAllowGroupRoles maps normalized group identifiers to the role granted on Portal admission,
+// from comma- or whitespace-separated GROUP=ROLE pairs. The last role of a group applies, except for
+// default, which never replaces a specific one. The validation does not depend on the edition role
+// table, so it also works during early bootstrap.
 func (c *Config) ClusterAllowGroupRoles() map[string]string {
 	if len(c.options.ClusterAllowGroupRoles) == 0 {
 		return nil
@@ -352,9 +352,11 @@ func (c *Config) ClusterAllowGroupRoles() map[string]string {
 				continue
 			}
 
-			role, valid := acl.ClusterInstanceRole(roleName)
+			role, valid := acl.DeclaredGroupRole(roleName)
 
 			if !valid {
+				continue
+			} else if result[group] != "" && role == acl.RoleDefault {
 				continue
 			}
 
@@ -367,6 +369,34 @@ func (c *Config) ClusterAllowGroupRoles() map[string]string {
 	}
 
 	return result
+}
+
+// ClusterGroupConfig returns the group admission config that the instance declares to the Portal.
+// Groups with the role default are only returned in defaults, also if they are listed as allowed
+// groups, as a Portal that does not know the role ignores that field.
+func (c *Config) ClusterGroupConfig() (groups []string, roles map[string]string, defaults []string) {
+	declared := c.ClusterAllowGroupRoles()
+
+	for _, group := range c.ClusterAllowGroups() {
+		role := declared[group]
+
+		if role == acl.RoleDefault.String() {
+			defaults = append(defaults, group)
+			continue
+		}
+
+		groups = append(groups, group)
+
+		if role == "" {
+			continue
+		} else if roles == nil {
+			roles = make(map[string]string, len(declared))
+		}
+
+		roles[group] = role
+	}
+
+	return groups, roles, defaults
 }
 
 // ClusterGroupsFullView reports whether the Portal should send the user's full

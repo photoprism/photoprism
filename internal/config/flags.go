@@ -817,7 +817,7 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.StringSliceFlag{
 			Name:    "cluster-allow-group-roles",
-			Usage:   "map `GROUP=ROLE` for Portal admission (roles: " + acl.ClusterInstanceRolesCliUsageString() + ")",
+			Usage:   "map `GROUP=ROLE` for Portal admission (roles: " + acl.DeclaredGroupRolesCliUsageString() + ", which leaves the role to this instance)",
 			EnvVars: EnvVars("CLUSTER_ALLOW_GROUP_ROLES"),
 			Hidden:  true,
 		}}, {

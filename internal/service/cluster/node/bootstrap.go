@@ -493,8 +493,7 @@ func buildRegisterPayload(c *config.Config) cluster.RegisterRequest {
 // request. The Portal replaces the declared config with each registration, and an admin
 // override on the Portal still wins (see the registry's group-config source precedence).
 func DeclareGroupConfig(c *config.Config, req *cluster.RegisterRequest) {
-	req.AllowGroups = c.ClusterAllowGroups()
-	req.AllowGroupRoles = c.ClusterAllowGroupRoles()
+	req.AllowGroups, req.AllowGroupRoles, req.DefaultRoleGroups = c.ClusterGroupConfig()
 	req.GroupsFullView = c.ClusterGroupsFullView()
 }
 

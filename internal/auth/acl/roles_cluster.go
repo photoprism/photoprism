@@ -1,6 +1,8 @@
 package acl
 
 import (
+	"slices"
+
 	"github.com/photoprism/photoprism/pkg/clean"
 )
 
@@ -42,8 +44,23 @@ func ClusterInstanceRole(s string) (Role, bool) {
 }
 
 // ClusterInstanceRolesCliUsageString returns ClusterInstanceRoles formatted for CLI usage help.
-// It is the edition-independent source for the --oidc-group-role and --cluster-allow-group-roles
-// flag help, so the listed roles always match what ClusterInstanceRole accepts.
+// It is the edition-independent source for the --oidc-group-role flag help, so the listed roles
+// always match what ClusterInstanceRole accepts.
 func ClusterInstanceRolesCliUsageString() string {
 	return RolesCliUsageString(ClusterInstanceRoles)
+}
+
+// DeclaredGroupRole normalizes s and returns the role an instance may declare for a group, or false.
+// It also accepts RoleDefault, which leaves the role to the instance.
+func DeclaredGroupRole(s string) (Role, bool) {
+	if Role(clean.Role(s)) == RoleDefault {
+		return RoleDefault, true
+	}
+
+	return ClusterInstanceRole(s)
+}
+
+// DeclaredGroupRolesCliUsageString returns the roles DeclaredGroupRole accepts for CLI usage help.
+func DeclaredGroupRolesCliUsageString() string {
+	return RolesCliUsageString(append(slices.Clone(ClusterInstanceRoles), RoleDefault))
 }

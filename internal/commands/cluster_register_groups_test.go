@@ -27,7 +27,7 @@ func setGroupConfigForTest(t *testing.T, conf *config.Config) {
 	})
 
 	o.ClusterAllowGroups = []string{"Media-Acme"}
-	o.ClusterAllowGroupRoles = []string{"Media-Acme-Admin=admin"}
+	o.ClusterAllowGroupRoles = []string{"Media-Acme-Admin=admin", "Media-All=default"}
 	o.ClusterGroupsFullView = true
 }
 
@@ -37,6 +37,7 @@ func assertGroupConfig(t *testing.T, req cluster.RegisterRequest) {
 
 	assert.Equal(t, []string{"media-acme", "media-acme-admin"}, req.AllowGroups)
 	assert.Equal(t, map[string]string{"media-acme-admin": "admin"}, req.AllowGroupRoles)
+	assert.Equal(t, []string{"media-all"}, req.DefaultRoleGroups)
 	assert.True(t, req.GroupsFullView)
 }
 
@@ -128,6 +129,7 @@ func TestClusterCommands_GroupConfig(t *testing.T) {
 		assert.Equal(t, "pp-local-node", last.NodeName)
 		assert.Nil(t, last.AllowGroups)
 		assert.Nil(t, last.AllowGroupRoles)
+		assert.Nil(t, last.DefaultRoleGroups)
 		assert.False(t, last.GroupsFullView)
 	})
 
@@ -144,6 +146,7 @@ func TestClusterCommands_GroupConfig(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, `["media-acme","media-acme-admin"]`, gjson.Get(out, "Payload.AllowGroups|@ugly").Raw)
 		assert.Equal(t, "admin", gjson.Get(out, "Payload.AllowGroupRoles.media-acme-admin").String())
+		assert.Equal(t, `["media-all"]`, gjson.Get(out, "Payload.DefaultRoleGroups|@ugly").Raw)
 		assert.True(t, gjson.Get(out, "Payload.GroupsFullView").Bool())
 	})
 	t.Run("RegisterOtherNode", func(t *testing.T) {
@@ -152,6 +155,7 @@ func TestClusterCommands_GroupConfig(t *testing.T) {
 		assert.Equal(t, "pp-other-node", last.NodeName)
 		assert.Nil(t, last.AllowGroups)
 		assert.Nil(t, last.AllowGroupRoles)
+		assert.Nil(t, last.DefaultRoleGroups)
 		assert.False(t, last.GroupsFullView)
 	})
 	t.Run("RegisterService", func(t *testing.T) {
@@ -160,6 +164,7 @@ func TestClusterCommands_GroupConfig(t *testing.T) {
 		assert.Equal(t, cluster.RoleService, last.NodeRole)
 		assert.Nil(t, last.AllowGroups)
 		assert.Nil(t, last.AllowGroupRoles)
+		assert.Nil(t, last.DefaultRoleGroups)
 	})
 	t.Run("Rotate", func(t *testing.T) {
 		_, err := rotateNodeViaPortal(conf, portalURL, "", "pp-local-node", false, true)

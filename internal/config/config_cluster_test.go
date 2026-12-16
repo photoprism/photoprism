@@ -47,6 +47,11 @@ func TestConfig_ClusterAllowGroups(t *testing.T) {
 		assert.Equal(t, []string{"media-acme-admin"}, c.ClusterAllowGroups(),
 			"a role mapping alone must admit its groups")
 	})
+	t.Run("IncludesDefaultRole", func(t *testing.T) {
+		c := NewConfig(CliTestContext())
+		c.options.ClusterAllowGroupRoles = []string{"Media-Acme=default"}
+		assert.Equal(t, []string{"media-acme"}, c.ClusterAllowGroups())
+	})
 }
 
 func TestConfig_ClusterAllowGroupRoles(t *testing.T) {
@@ -74,10 +79,78 @@ func TestConfig_ClusterAllowGroupRoles(t *testing.T) {
 		c.options.ClusterAllowGroupRoles = []string{"g-admin=admin g-viewer=viewer"}
 		assert.Equal(t, map[string]string{"g-admin": "admin", "g-viewer": "viewer"}, c.ClusterAllowGroupRoles())
 	})
+	t.Run("DefaultRole", func(t *testing.T) {
+		for _, pair := range []string{"Media-Acme=default", "media-acme=Default", "media-acme:DEFAULT"} {
+			c := NewConfig(CliTestContext())
+			c.options.ClusterAllowGroupRoles = []string{pair}
+			assert.Equal(t, map[string]string{"media-acme": "default"}, c.ClusterAllowGroupRoles(), pair)
+		}
+	})
+	t.Run("SpecificRoleWins", func(t *testing.T) {
+		for _, pairs := range [][]string{
+			{"Media-Acme=default", "media-acme=guest"},
+			{"media-acme=guest", "Media-Acme=default"},
+			{"media-acme=admin media-acme=default media-acme=guest media-acme=default"},
+		} {
+			c := NewConfig(CliTestContext())
+			c.options.ClusterAllowGroupRoles = pairs
+			assert.Equal(t, map[string]string{"media-acme": "guest"}, c.ClusterAllowGroupRoles(), pairs)
+		}
+	})
 	t.Run("DropsInvalidEntries", func(t *testing.T) {
 		c := NewConfig(CliTestContext())
-		c.options.ClusterAllowGroupRoles = []string{"a=cluster_admin", "b=visitor", "c=bogus", "=admin", "noseparator", ""}
+		c.options.ClusterAllowGroupRoles = []string{"a=cluster_admin", "b=visitor", "c=bogus", "d=inherit", "e=none", "=admin", "noseparator", ""}
 		assert.Nil(t, c.ClusterAllowGroupRoles(), "non-instance roles and malformed pairs must be dropped")
+	})
+}
+
+func TestConfig_ReportClusterGroups(t *testing.T) {
+	c := NewConfig(CliTestContext())
+	c.options.ClusterAllowGroupRoles = []string{"Media-Acme=default,Media-Acme-Admin=admin"}
+
+	rows, _ := c.Report()
+	report := make(map[string]string, len(rows))
+
+	for _, row := range rows {
+		report[row[0]] = row[1]
+	}
+
+	assert.Equal(t, "media-acme, media-acme-admin", report["cluster-allow-groups"])
+	assert.Equal(t, "media-acme-admin=admin, media-acme=default", report["cluster-allow-group-roles"])
+}
+
+func TestConfig_ClusterGroupConfig(t *testing.T) {
+	t.Run("NotConfigured", func(t *testing.T) {
+		groups, roles, defaults := NewConfig(CliTestContext()).ClusterGroupConfig()
+		assert.Nil(t, groups)
+		assert.Nil(t, roles)
+		assert.Nil(t, defaults)
+	})
+	t.Run("SpecificRoles", func(t *testing.T) {
+		c := NewConfig(CliTestContext())
+		c.options.ClusterAllowGroups = []string{"Media-Acme"}
+		c.options.ClusterAllowGroupRoles = []string{"Media-Acme-Admin=admin"}
+		groups, roles, defaults := c.ClusterGroupConfig()
+		assert.Equal(t, c.ClusterAllowGroups(), groups)
+		assert.Equal(t, c.ClusterAllowGroupRoles(), roles)
+		assert.Nil(t, defaults)
+	})
+	t.Run("DefaultRole", func(t *testing.T) {
+		c := NewConfig(CliTestContext())
+		c.options.ClusterAllowGroups = []string{" MEDIA-Acme ", "Media-Guests"}
+		c.options.ClusterAllowGroupRoles = []string{"Media-Acme=default,Media-Acme-Admin=admin,Media-All=default"}
+		groups, roles, defaults := c.ClusterGroupConfig()
+		assert.Equal(t, []string{"media-guests", "media-acme-admin"}, groups)
+		assert.Equal(t, map[string]string{"media-acme-admin": "admin"}, roles)
+		assert.Equal(t, []string{"media-acme", "media-all"}, defaults)
+	})
+	t.Run("OnlyDefaultRole", func(t *testing.T) {
+		c := NewConfig(CliTestContext())
+		c.options.ClusterAllowGroupRoles = []string{"Media-Acme=default"}
+		groups, roles, defaults := c.ClusterGroupConfig()
+		assert.Nil(t, groups)
+		assert.Nil(t, roles)
+		assert.Equal(t, []string{"media-acme"}, defaults)
 	})
 }
 
@@ -96,6 +169,7 @@ func TestSplitGroupList(t *testing.T) {
 func TestReportGroupRoles(t *testing.T) {
 	assert.Equal(t, "", reportGroupRoles(nil))
 	assert.Equal(t, "a=admin, b=guest", reportGroupRoles(map[string]string{"b": "guest", "a": "admin"}))
+	assert.Equal(t, "a=admin, b=default", reportGroupRoles(map[string]string{"b": "default", "a": "admin"}))
 }
 
 func TestConfig_PortalLoginUrl(t *testing.T) {
