@@ -550,6 +550,51 @@ func assertBatchDeleteTestPhotoKept(t *testing.T, photo *entity.Photo, fileName 
 	assert.FileExists(t, fileName)
 }
 
+// batchDeleteGuestSession returns a session of the guest fixture that may delete pictures within its shared scope,
+// with a function that lets it see hidden pictures; the auth mode and rules are restored when the test ends.
+func batchDeleteGuestSession(t *testing.T, conf *config.Config) (sess *entity.Session, guest *entity.User, seeHidden func()) {
+	t.Helper()
+
+	conf.SetAuthMode(config.AuthModePasswd)
+	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+
+	guest = entity.UserFixtures.Pointer("guest")
+	role := guest.AclRole()
+
+	// grant replaces the rule of the guest role for a resource until the test ends.
+	grant := func(resource acl.Resource, g acl.Grant) {
+		acl.RulesMutex.Lock()
+		prev, had := acl.Rules[resource][role]
+		acl.Rules[resource][role] = g
+		acl.RulesMutex.Unlock()
+		t.Cleanup(func() {
+			acl.RulesMutex.Lock()
+			defer acl.RulesMutex.Unlock()
+
+			if had {
+				acl.Rules[resource][role] = prev
+			} else {
+				delete(acl.Rules[resource], role)
+			}
+		})
+	}
+
+	// CE grants deleting pictures only to roles that see the whole library, so guests are allowed to
+	// delete pictures within their shared scope.
+	grant(acl.ResourcePhotos, acl.Grant{acl.AccessShared: true, acl.AccessOwn: true, acl.ActionView: true, acl.ActionSearch: true, acl.ActionDelete: true})
+
+	sess, err := entity.AddClientSession("batch-delete-guest", conf.SessionMaxAge(), "*", authn.GrantPassword, guest)
+	require.NoError(t, err)
+	t.Cleanup(func() { entity.UnscopedDb().Unscoped().Delete(sess) })
+	require.False(t, search.PhotoSessionSeesEverything(sess))
+	require.False(t, search.SessionSeesHidden(sess))
+
+	// With access to all files, guests see hidden pictures.
+	seeHidden = func() { grant(acl.ResourceFiles, acl.Grant{acl.AccessAll: true, acl.ActionView: true}) }
+
+	return sess, guest, seeHidden
+}
+
 func TestBatchPhotosDelete(t *testing.T) {
 	t.Run("RequestedState", func(t *testing.T) {
 		app, router, conf := NewApiTest()
@@ -675,33 +720,8 @@ func TestBatchPhotosDelete(t *testing.T) {
 		app, router, conf := NewApiTest()
 		BatchPhotosDelete(router)
 		isolateDeleteStorage(t, conf)
-		conf.SetAuthMode(config.AuthModePasswd)
-		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 		setFeatures(t, func(f *customize.FeatureSettings) { f.Archive = false })
-
-		// CE grants deleting pictures only to roles that see the whole library, so the test lets guests
-		// delete pictures within their shared scope.
-		guest := entity.UserFixtures.Pointer("guest")
-		role := guest.AclRole()
-		acl.RulesMutex.Lock()
-		prevPhotos, hadPhotos := acl.Rules[acl.ResourcePhotos][role]
-		acl.Rules[acl.ResourcePhotos][role] = acl.Grant{acl.AccessShared: true, acl.AccessOwn: true, acl.ActionView: true, acl.ActionSearch: true, acl.ActionDelete: true}
-		acl.RulesMutex.Unlock()
-		t.Cleanup(func() {
-			acl.RulesMutex.Lock()
-			defer acl.RulesMutex.Unlock()
-
-			if hadPhotos {
-				acl.Rules[acl.ResourcePhotos][role] = prevPhotos
-			} else {
-				delete(acl.Rules[acl.ResourcePhotos], role)
-			}
-		})
-
-		sess, err := entity.AddClientSession("batch-delete-guest", conf.SessionMaxAge(), "*", authn.GrantPassword, guest)
-		require.NoError(t, err)
-		t.Cleanup(func() { entity.UnscopedDb().Unscoped().Delete(sess) })
-		require.False(t, search.PhotoSessionSeesEverything(sess))
+		sess, guest, seeHidden := batchDeleteGuestSession(t, conf)
 
 		folder := batchDeleteTestFolder(t, conf)
 		ownArchived, ownArchivedFile := batchDeleteTestPhoto(t, conf, folder, "own-archived")
@@ -719,11 +739,11 @@ func TestBatchPhotosDelete(t *testing.T) {
 		uids := fmt.Sprintf(`[%q, %q, %q, %q]`, ownArchived.PhotoUID, ownHidden.PhotoUID, otherArchived.PhotoUID, otherHidden.PhotoUID)
 
 		// Record which state the re-check of each row selects.
-		var rechecked []bool
+		var rechecked []string
 		orig := deletablePhoto
-		deletablePhoto = func(id uint, hidden bool) (*entity.Photo, error) {
-			rechecked = append(rechecked, hidden)
-			return orig(id, hidden)
+		deletablePhoto = func(id uint, cond string) (*entity.Photo, error) {
+			rechecked = append(rechecked, cond)
+			return orig(id, cond)
 		}
 		t.Cleanup(func() { deletablePhoto = orig })
 
@@ -739,30 +759,17 @@ func TestBatchPhotosDelete(t *testing.T) {
 		assertBatchDeleteTestPhotoKept(t, ownHidden, ownHiddenFile)
 		assertBatchDeleteTestPhotoKept(t, otherArchived, otherArchivedFile)
 		assertBatchDeleteTestPhotoKept(t, otherHidden, otherHiddenFile)
-		assert.Equal(t, []bool{false}, rechecked)
+		assert.Equal(t, []string{entity.PhotoArchivedCond}, rechecked)
 
 		// With access to all files, guests see hidden pictures and may delete their own.
-		acl.RulesMutex.Lock()
-		prevFiles, hadFiles := acl.Rules[acl.ResourceFiles][role]
-		acl.Rules[acl.ResourceFiles][role] = acl.Grant{acl.AccessAll: true, acl.ActionView: true}
-		acl.RulesMutex.Unlock()
-		t.Cleanup(func() {
-			acl.RulesMutex.Lock()
-			defer acl.RulesMutex.Unlock()
-
-			if hadFiles {
-				acl.Rules[acl.ResourceFiles][role] = prevFiles
-			} else {
-				delete(acl.Rules[acl.ResourceFiles], role)
-			}
-		})
+		seeHidden()
 		require.True(t, search.SessionSeesHidden(sess))
 
 		r = AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/delete", `{"photos": `+uids+`, "state": "hidden"}`, sess.AuthToken())
 		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
 		assert.False(t, batchDeleteTestPhotoExists(t, ownHidden))
 		assert.NoFileExists(t, ownHiddenFile)
-		assert.Equal(t, []bool{false, true}, rechecked)
+		assert.Equal(t, []string{entity.PhotoArchivedCond, entity.PhotoHiddenCond}, rechecked)
 		assertBatchDeleteTestPhotoKept(t, otherArchived, otherArchivedFile)
 		assertBatchDeleteTestPhotoKept(t, otherHidden, otherHiddenFile)
 	})
@@ -939,7 +946,7 @@ func TestDeletePhotosPermanently(t *testing.T) {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/batch/photos/delete", nil)
 
-		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, false)
+		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, deleteArchived)
 
 		require.Len(t, deleted, 1)
 		assert.Equal(t, archived.PhotoUID, deleted[0].PhotoUID)
@@ -978,7 +985,7 @@ func TestDeletePhotosPermanently(t *testing.T) {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/batch/photos/delete", nil)
 
-		deleted, _ := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, false)
+		deleted, _ := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, deleteArchived)
 
 		require.Len(t, deleted, 1)
 		assert.Equal(t, "renamed", deleted[0].PhotoName)
@@ -1012,7 +1019,7 @@ func TestDeletePhotosPermanently(t *testing.T) {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/batch/photos/delete", nil)
 
-		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, false)
+		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, deleteArchived)
 
 		assert.Empty(t, deleted)
 		assert.Equal(t, 0, numFiles)
@@ -1034,12 +1041,12 @@ func TestDeletePhotosPermanently(t *testing.T) {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/batch/photos/delete", nil)
 
-		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, true)
+		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, deleteHidden)
 		assert.Empty(t, deleted)
 		assert.Equal(t, 0, numFiles)
 		assertBatchDeleteTestPhotoKept(t, photo, fileName)
 
-		deleted, _ = deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, false)
+		deleted, _ = deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, deleteArchived)
 		require.Len(t, deleted, 1)
 		assert.False(t, batchDeleteTestPhotoExists(t, photo))
 		assert.NoFileExists(t, fileName)
@@ -1060,12 +1067,12 @@ func TestDeletePhotosPermanently(t *testing.T) {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/batch/photos/delete", nil)
 
-		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, false)
+		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, deleteArchived)
 		assert.Empty(t, deleted)
 		assert.Equal(t, 0, numFiles)
 		assertBatchDeleteTestPhotoKept(t, photo, fileName)
 
-		deleted, _ = deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, true)
+		deleted, _ = deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), selected, deleteHidden)
 		require.Len(t, deleted, 1)
 		assert.False(t, batchDeleteTestPhotoExists(t, photo))
 		assert.NoFileExists(t, fileName)
@@ -1082,7 +1089,7 @@ func TestDeletePhotosPermanently(t *testing.T) {
 		// Fail reading the first photo; the second must not be reached either.
 		calls := 0
 		orig := deletablePhoto
-		deletablePhoto = func(id uint, hidden bool) (*entity.Photo, error) {
+		deletablePhoto = func(id uint, cond string) (*entity.Photo, error) {
 			calls++
 			return nil, errors.New("read failed")
 		}
@@ -1091,7 +1098,7 @@ func TestDeletePhotosPermanently(t *testing.T) {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/batch/photos/delete", nil)
 
-		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), entity.Photos{first, second}, false)
+		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), entity.Photos{first, second}, deleteArchived)
 
 		assert.Empty(t, deleted)
 		assert.Equal(t, 0, numFiles)
@@ -1101,7 +1108,7 @@ func TestDeletePhotosPermanently(t *testing.T) {
 	})
 	t.Run("Empty", func(t *testing.T) {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
-		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), nil, false)
+		deleted, numFiles := deletePhotosPermanently(c, entity.SessionFixtures.Pointer("alice"), nil, deleteArchived)
 		assert.Empty(t, deleted)
 		assert.Equal(t, 0, numFiles)
 	})

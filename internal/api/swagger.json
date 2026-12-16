@@ -2867,10 +2867,11 @@
                     "type": "array"
                 },
                 "state": {
-                    "description": "Optional: \"archived\" (default if missing or empty) or \"hidden\".",
+                    "description": "Optional: \"archived\" (default if missing or empty), \"hidden\", or \"any\".",
                     "enum": [
                         "archived",
-                        "hidden"
+                        "hidden",
+                        "any"
                     ],
                     "example": "archived",
                     "type": "string"
@@ -7173,7 +7174,7 @@
                 "operationId": "BatchPhotosDelete",
                 "parameters": [
                     {
-                        "description": "All or Photo Selection; optional state: archived (default if missing or empty) or hidden",
+                        "description": "All or Photo Selection; optional state: archived (default if missing or empty), hidden, or any (photos field only)",
                         "in": "body",
                         "name": "photos",
                         "required": true,
@@ -7227,9 +7228,15 @@
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
                     }
                 },
-                "summary": "permanently removes selected archived photos, hidden photos with state \"hidden\" while archiving is disabled, or all archived photos",
+                "summary": "permanently removes selected archived photos, hidden photos with state \"hidden\" while archiving is disabled, selected photos in any state with state \"any\", or all archived photos",
                 "tags": [
                     "Photos"
                 ]

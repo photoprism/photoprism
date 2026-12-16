@@ -46,6 +46,12 @@ func (f Selection) Empty() bool {
 	return true
 }
 
+// PhotosOnly reports whether no field other than Photos holds entries, so every selected picture is named by its UID.
+func (f Selection) PhotosOnly() bool {
+	f.Photos = nil
+	return f.Empty()
+}
+
 // Get returns a string slice with the selected item UIDs.
 func (f Selection) Get() []string {
 	var all []string

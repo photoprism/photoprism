@@ -1225,7 +1225,10 @@ const (
 	PhotoHiddenCond   = "photos.photo_quality = -1 AND photos.deleted_at IS NULL"
 )
 
-// Conditions of the pictures a purge removes: not removed yet, and without an original that is not missing.
+// PhotoNotHiddenCond matches pictures that are neither hidden nor removed, as listed by search results or the archive.
+const PhotoNotHiddenCond = "photos.photo_quality > -1"
+
+// Conditions of pictures that are not removed, and of originals that are present, as purges and deletes use them.
 const (
 	PhotoNotRemovedCond     = "(photos.deleted_at IS NULL OR photos.photo_quality > -1)"
 	FileOriginalPresentCond = "files.file_missing = FALSE AND files.file_root = '" + RootOriginals + "' AND files.deleted_at IS NULL"
@@ -1239,6 +1242,21 @@ func (m *Photo) IsArchived() bool {
 // IsHidden reports whether the photo is hidden because it has no valid primary file, and not removed.
 func (m *Photo) IsHidden() bool {
 	return m != nil && !m.DeletedAt.Valid && m.PhotoQuality == -1
+}
+
+// IsNotRemoved reports whether the photo is not removed, as PhotoNotRemovedCond checks.
+func (m *Photo) IsNotRemoved() bool {
+	return m != nil && (!m.DeletedAt.Valid || m.PhotoQuality > -1)
+}
+
+// IsNotHidden reports whether the photo is neither hidden nor removed, as PhotoNotHiddenCond checks.
+func (m *Photo) IsNotHidden() bool {
+	return m != nil && m.PhotoQuality > -1
+}
+
+// IsActive reports whether the photo is neither archived, hidden nor removed.
+func (m *Photo) IsActive() bool {
+	return m.IsNotHidden() && !m.DeletedAt.Valid
 }
 
 // Restore removes the photo from the archive (reverses soft delete).
