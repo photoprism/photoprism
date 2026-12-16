@@ -1217,7 +1217,8 @@ func apexToSeconds(apex float64) float64 {
 }
 
 // parseRational parses an XMP rational ("N/D") or plain float.
-// The bool distinguishes "parsed as zero" from "could not parse".
+// The bool distinguishes "parsed as zero" from "could not parse"; values that
+// are not finite numbers cannot be parsed.
 func parseRational(s string) (float64, bool) {
 	s = strings.TrimSpace(s)
 	if s == "" {
@@ -1226,12 +1227,12 @@ func parseRational(s string) (float64, bool) {
 	if i := strings.IndexByte(s, '/'); i >= 0 {
 		num, err1 := strconv.ParseFloat(strings.TrimSpace(s[:i]), 64)
 		den, err2 := strconv.ParseFloat(strings.TrimSpace(s[i+1:]), 64)
-		if err1 != nil || err2 != nil || den == 0 {
+		if err1 != nil || err2 != nil || den == 0 || !isFinite(num) || !isFinite(den) || !isFinite(num/den) {
 			return 0, false
 		}
 		return num / den, true
 	}
-	if f, err := strconv.ParseFloat(s, 64); err == nil {
+	if f, err := strconv.ParseFloat(s, 64); err == nil && isFinite(f) {
 		return f, true
 	}
 	return 0, false

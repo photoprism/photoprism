@@ -64,13 +64,14 @@ func (f Face) Valid() bool {
 
 // parseFloat32 parses a plain decimal string into a float32; the bool reports
 // whether parsing succeeded (distinguishing a real 0 from a parse failure).
+// Values that are not finite numbers cannot be parsed.
 func parseFloat32(s string) (float32, bool) {
 	s = strings.TrimSpace(s)
 	if s == "" {
 		return 0, false
 	}
 	v, err := strconv.ParseFloat(s, 32)
-	if err != nil {
+	if err != nil || !isFinite(v) {
 		return 0, false
 	}
 	return float32(v), true
@@ -206,11 +207,11 @@ func normalizeRegionMP(name, rectangle string, orientation int) (Face, bool) {
 
 	vals := make([]float32, 4)
 	for i, p := range parts {
-		v, err := strconv.ParseFloat(strings.TrimSpace(p), 32)
-		if err != nil {
+		v, ok := parseFloat32(p)
+		if !ok {
 			return Face{}, false
 		}
-		vals[i] = float32(v)
+		vals[i] = v
 	}
 
 	return newFace(name, vals[0], vals[1], vals[2], vals[3], orientation)

@@ -719,6 +719,47 @@ func TestXmpDocument_GPSCoordinates(t *testing.T) {
 </x:xmpmeta>`)
 		assert.Equal(t, -100.0, doc.Altitude())
 	})
+	t.Run("NotFiniteTreatedAsMissing", func(t *testing.T) {
+		// read returns the metadata of a sidecar with the value in several rational fields.
+		read := func(value string) Data {
+			body := `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">` +
+				`<rdf:Description xmlns:exif="http://ns.adobe.com/exif/1.0/" exif:GPSAltitude="` + value + `" exif:FNumber="` + value + `" exif:FocalLength="` + value + `" exif:ExposureTime="` + value + `"/>` +
+				`</rdf:RDF></x:xmpmeta>`
+			tmp := filepath.Join(t.TempDir(), "rational.xmp")
+			if err := writeFile(t, tmp, body); err != nil {
+				t.Fatal(err)
+			}
+			data, err := XMP(tmp)
+			assert.NoError(t, err, value)
+			return data
+		}
+
+		valid := read("3450/100")
+		assert.Equal(t, 34.5, valid.Altitude)
+		assert.Equal(t, float32(34.5), valid.FNumber)
+		assert.Equal(t, 35, valid.FocalLength)
+		assert.Equal(t, "34.5", valid.Exposure)
+
+		for _, alt := range []string{"NaN", "Inf", "-Inf", "1e308/1e-308"} {
+			data := read(alt)
+			assert.Equal(t, 0.0, data.Altitude, alt)
+			assert.Equal(t, float32(0), data.FNumber, alt)
+			assert.Equal(t, 0, data.FocalLength, alt)
+			assert.Empty(t, data.Exposure, alt)
+		}
+	})
+	t.Run("NotFiniteShutterSpeedTreatedAsMissing", func(t *testing.T) {
+		// exposure returns the exposure of a sidecar with only a shutter speed value.
+		exposure := func(value string) string {
+			doc := loadXmpString(t, `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">`+
+				`<rdf:Description xmlns:exif="http://ns.adobe.com/exif/1.0/" exif:ShutterSpeedValue="`+value+`"/></rdf:RDF></x:xmpmeta>`)
+			return doc.Exposure()
+		}
+		assert.Equal(t, "1/256", exposure("8"))
+		for _, value := range []string{"NaN", "Inf", "-Inf", "1/Inf"} {
+			assert.Empty(t, exposure(value), value)
+		}
+	})
 	t.Run("ZeroWhenAbsent", func(t *testing.T) {
 		doc := loadXmp(t, "testdata/fstop-favorite.xmp")
 		assert.Equal(t, 0.0, doc.Lat())
@@ -787,6 +828,18 @@ func TestParseRational(t *testing.T) {
 	t.Run("DivisionByZero", func(t *testing.T) {
 		_, ok := parseRational("1/0")
 		assert.False(t, ok)
+	})
+	t.Run("NotFinite", func(t *testing.T) {
+		for _, s := range []string{"NaN", "nan", "Inf", "+Inf", "-Inf", "infinity", "NaN/1", "1/NaN", "Inf/2", "1/Inf", "-5/-Inf", "1e308/1e-308", "1e309"} {
+			v, ok := parseRational(s)
+			assert.False(t, ok, s)
+			assert.Equal(t, 0.0, v, s)
+		}
+	})
+	t.Run("LargeFinite", func(t *testing.T) {
+		v, ok := parseRational("1e308/10")
+		assert.True(t, ok)
+		assert.Equal(t, 1e307, v)
 	})
 	t.Run("Empty", func(t *testing.T) {
 		_, ok := parseRational("")

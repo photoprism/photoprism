@@ -189,6 +189,9 @@ func TestNormalizeRegionMP(t *testing.T) {
 		if _, ok := normalizeRegionMP("Cara", "a, b, c, d", 1); ok {
 			t.Error("non-numeric rectangle must be rejected")
 		}
+		if _, ok := normalizeRegionMP("Cara", "0.3, 0.2, 0.1, NaN", 1); ok {
+			t.Error("non-finite rectangle must be rejected")
+		}
 	})
 	t.Run("UnnamedKept", func(t *testing.T) {
 		f, ok := normalizeRegionMP("", "0.3, 0.2, 0.1, 0.15", 1)
@@ -799,6 +802,13 @@ func TestParseFloat32(t *testing.T) {
 			t.Error("non-numeric must fail")
 		}
 	})
+	t.Run("NotFinite", func(t *testing.T) {
+		for _, s := range []string{"NaN", "Inf", "-Inf", "+infinity", "1e39"} {
+			if v, ok := parseFloat32(s); ok || v != 0 {
+				t.Errorf("%s must fail, got %v %v", s, v, ok)
+			}
+		}
+	})
 }
 
 func TestClampUnit(t *testing.T) {
@@ -1016,5 +1026,36 @@ func TestHasAncestorIn(t *testing.T) {
 	})
 	t.Run("EmptySet", func(t *testing.T) {
 		assert.False(t, hasAncestorIn(b, nil))
+	})
+}
+
+func TestXmpDocument_FaceRegions_NotFinite(t *testing.T) {
+	// load returns the face regions of a document with one MWG region with the given area attributes and rotation.
+	load := func(area, rotation string) FaceRegions {
+		item := `<rdf:li><mwg-rs:Area ` + area + `/><mwg-rs:Rotation>` + rotation + `</mwg-rs:Rotation></rdf:li>`
+		return loadXmpString(t, regionListXMP(mwgRegionList(item))).FaceRegions(FaceOptions{})
+	}
+	rect := `stArea:x="0.5" stArea:y="0.5" stArea:w="0.1" stArea:h="0.1"`
+
+	t.Run("RotationIgnored", func(t *testing.T) {
+		for _, rotation := range []string{"NaN", "Inf", "-Inf"} {
+			regions := load(rect, rotation)
+			if assert.Len(t, regions.Faces, 1, rotation) {
+				assert.InDelta(t, 0.1, regions.Faces[0].W, 0.001, rotation)
+			}
+			assert.False(t, regions.Partial, rotation)
+		}
+	})
+	t.Run("DiameterIgnored", func(t *testing.T) {
+		regions := load(rect+` stArea:d="Inf"`, "0")
+		if assert.Len(t, regions.Faces, 1) {
+			assert.InDelta(t, 0.1, regions.Faces[0].H, 0.001)
+		}
+		assert.False(t, regions.Partial)
+	})
+	t.Run("CoordinateRejected", func(t *testing.T) {
+		regions := load(`stArea:x="NaN" stArea:y="0.5" stArea:w="0.1" stArea:h="0.1"`, "0")
+		assert.Empty(t, regions.Faces)
+		assert.True(t, regions.Partial)
 	})
 }
