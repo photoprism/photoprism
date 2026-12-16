@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -318,7 +319,7 @@ const (
 
 // oidcTestSubjects lists the subjects of the dummy-oidc test identities, so cleanup finds the
 // accounts they create even when registration renamed them.
-var oidcTestSubjects = []string{"sub00000001", "sub00000002", "sub00000003", "sub00000004", "sub00000005", "sub00000006", "sub00000007", "sub00000008", "sub00000009", "sub00000010", "sub00000011", "sub00000012", "sub00000013", "sub00000014", "sub00000015", "sub00000016", "sub00000017", "sub00000018", "sub00000019", "sub00000020", "sub00000021", "sub00000022", "sub00000023", "sub00000024"}
+var oidcTestSubjects = []string{"sub00000001", "sub00000002", "sub00000003", "sub00000004", "sub00000005", "sub00000006", "sub00000007", "sub00000008", "sub00000009", "sub00000010", "sub00000011", "sub00000012", "sub00000013", "sub00000014", "sub00000015", "sub00000016", "sub00000017", "sub00000018", "sub00000019", "sub00000020", "sub00000021", "sub00000022", "sub00000023", "sub00000024", "sub00000025"}
 
 // oidcUnreachableUri is an https provider address that refuses connections, so discovery fails.
 const oidcUnreachableUri = "https://127.0.0.1:1"
@@ -956,6 +957,147 @@ func TestOIDCRedirect_Groups(t *testing.T) {
 		}
 		assert.Contains(t, strings.Join(messages, "\n"), "portal role 'manager' is not available, applying guest")
 		assert.Contains(t, strings.Join(messages, "\n"), "role admin changed to guest › updated")
+	})
+}
+
+func TestOIDCRedirect_PortalDefaultRole(t *testing.T) {
+	// setup signs paula in once, so that her account exists with the specified role.
+	setup := func(t *testing.T, role string) (*config.Config, *gin.Engine) {
+		t.Helper()
+
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "paula")
+		app := newOidcTestApp(conf)
+		require.Equal(t, http.StatusOK, oidcLogin(t, app, "paula").Code)
+
+		user := findOidcTestUser("sub00000025")
+		require.NotNil(t, user)
+		require.NoError(t, entity.UnscopedDb().Model(user).UpdateColumn("user_role", role).Error)
+		entity.FlushUserSessionCache(user.UserUID)
+
+		return conf, app
+	}
+
+	// registerRoles adds account roles that the default edition does not have.
+	registerRoles := func(t *testing.T, roles ...acl.Role) {
+		t.Helper()
+
+		orig := acl.UserRoles
+		t.Cleanup(func() { acl.UserRoles = orig })
+		acl.UserRoles = maps.Clone(orig)
+
+		for _, role := range roles {
+			acl.UserRoles[role.String()] = role
+		}
+	}
+
+	t.Run("New", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "paula")
+		audit := captureAuditLog(t)
+
+		r := oidcLogin(t, newOidcTestApp(conf), "paula")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		assert.Equal(t, "guest", findOidcTestUser("sub00000025").UserRole)
+		assert.True(t, auditEntryAt(audit, logrus.InfoLevel, "192.0.2.1 › create session › oidc › create user 'paula' › role guest › created"))
+		assert.False(t, oidcAuditContains(audit, "is not available"))
+	})
+	t.Run("NewInitialRole", func(t *testing.T) {
+		registerRoles(t, acl.RoleViewer)
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "paula")
+		conf.Options().OIDCRole = "viewer"
+
+		r := oidcLogin(t, newOidcTestApp(conf), "paula")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		assert.Equal(t, "viewer", findOidcTestUser("sub00000025").UserRole)
+	})
+	t.Run("NewInitialRoleAdmin", func(t *testing.T) {
+		conf := useOidcTestConfig(t)
+		skipUnlessOidcHint(t, "paula")
+		conf.Options().OIDCRole = "admin"
+		conf.Options().OIDCGroupRole = []string{"photoprism-admin=admin"}
+
+		r := oidcLogin(t, newOidcTestApp(conf), "paula")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		assert.Equal(t, "guest", findOidcTestUser("sub00000025").UserRole)
+	})
+	t.Run("AdminLowered", func(t *testing.T) {
+		registerRoles(t, acl.RoleUser)
+		conf, app := setup(t, "admin")
+		user := findOidcTestUser("sub00000025")
+		require.Equal(t, 1, oidcSessionCount(t, user))
+
+		// An app password and a connected app stay valid with the new role.
+		appPassword, err := entity.AddClientSession("paula", 3600, "webdav", authn.GrantPassword, user)
+		require.NoError(t, err)
+		grant := &entity.Grant{UserUID: user.UserUID, UserName: user.UserName, ClientID: "csgrantpaulaapp1", Scope: "mcp", RefreshHash: rnd.Sha256([]byte(rnd.AuthToken()))}
+		require.NoError(t, grant.Create())
+		t.Cleanup(func() { _ = grant.Delete() })
+
+		// The role is lowered although the initial role counts toward a reached user quota.
+		conf.Options().OIDCRole = "user"
+		conf.Options().UsersQuota = 1
+		config.FlushUsageCache()
+		require.True(t, conf.UsersQuotaReached(acl.RoleUser))
+		audit := captureAuditLog(t)
+
+		r := oidcLogin(t, app, "paula")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		assert.Equal(t, "user", findOidcTestUser("sub00000025").UserRole)
+		assert.True(t, auditEntryAt(audit, logrus.WarnLevel, "192.0.2.1 › create session › oidc › update user 'paula' › role admin changed to user by default group mapping › updated"))
+		assert.True(t, auditEntryAt(audit, logrus.InfoLevel, "update user 'paula' › revoked 1 session"))
+		assert.False(t, oidcAuditContains(audit, "is not available"))
+
+		// The session of the new sign-in replaces the earlier one.
+		assert.Equal(t, 2, oidcSessionCount(t, user))
+		_, err = entity.FindSession(appPassword.ID)
+		assert.NoError(t, err)
+		assert.NotNil(t, entity.FindGrant(grant.GrantUID))
+	})
+	t.Run("RoleKept", func(t *testing.T) {
+		registerRoles(t, acl.RoleManager, acl.RoleUser, acl.RoleContributor, acl.RoleViewer)
+
+		for _, role := range []string{"manager", "user", "contributor", "viewer", "guest"} {
+			conf, app := setup(t, role)
+			conf.Options().OIDCRole = "user"
+			audit := captureAuditLog(t)
+
+			r := oidcLogin(t, app, "paula")
+
+			require.Equal(t, http.StatusOK, r.Code, role+": "+r.Body.String())
+			user := findOidcTestUser("sub00000025")
+			assert.Equal(t, role, user.UserRole)
+			assert.Equal(t, 2, oidcSessionCount(t, user), role)
+			assert.True(t, auditEntryAt(audit, logrus.DebugLevel, "192.0.2.1 › create session › oidc › update user 'paula' › role "+role+" kept › skipped"), role)
+			assert.False(t, oidcAuditContains(audit, "changed to"))
+			deleteOidcTestUsers(t)
+		}
+	})
+	t.Run("SuperAdmin", func(t *testing.T) {
+		_, app := setup(t, "admin")
+		require.NoError(t, entity.UnscopedDb().Model(findOidcTestUser("sub00000025")).UpdateColumn("super_admin", true).Error)
+		audit := captureAuditLog(t)
+
+		r := oidcLogin(t, app, "paula")
+
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		user := findOidcTestUser("sub00000025")
+		assert.Equal(t, "admin", user.UserRole)
+		assert.Equal(t, 2, oidcSessionCount(t, user))
+		assert.False(t, oidcAuditContains(audit, "changed to"))
+	})
+	t.Run("RoleNone", func(t *testing.T) {
+		_, app := setup(t, "")
+
+		r := oidcLogin(t, app, "paula")
+
+		assertOidcLoginRefused(t, r, i18n.ErrInvalidCredentials)
+		assert.Equal(t, "", findOidcTestUser("sub00000025").UserRole)
 	})
 }
 

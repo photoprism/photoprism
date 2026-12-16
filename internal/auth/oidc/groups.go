@@ -127,6 +127,38 @@ func PortalRoleClaim(claims map[string]any) string {
 	return clean.Role(role)
 }
 
+// PortalDefaultRole reports whether a Portal-issued token leaves the role to the instance,
+// i.e. whether pp_role is the keyword default.
+func PortalDefaultRole(claims map[string]any) bool {
+	return PortalRoleClaim(claims) == acl.RoleDefault.String()
+}
+
+// PortalRoleUpdate returns the role that a sign-in with Portal-issued claims assigns, and whether
+// to assign it. The current role is none for a new account. With the keyword default, a new account
+// and an admin get the initial role, and an account with any other role keeps it.
+func PortalRoleUpdate(current acl.Role, claims map[string]any, initial acl.Role) (acl.Role, bool) {
+	granted, ok := PortalGrantedRole(claims)
+
+	switch {
+	case !ok:
+		return acl.RoleNone, false
+	case PortalDefaultRole(claims):
+		if current != acl.RoleNone && current != acl.RoleAdmin {
+			return acl.RoleNone, false
+		}
+
+		granted = initial
+	}
+
+	if current != acl.RoleNone {
+		return acl.FederatedRoleUpdate(current, granted)
+	} else if !acl.IsFederatedRole(granted) {
+		return acl.RoleNone, false
+	}
+
+	return granted, true
+}
+
 // editionRole returns the strongest role in the fallback list of role that this edition has,
 // or guest when it has none of them.
 func editionRole(role acl.Role) acl.Role {

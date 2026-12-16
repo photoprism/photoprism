@@ -299,11 +299,14 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			portalRole, hasPortalRole = oidc.PortalGrantedRole(portalClaims)
 		}
 
-		if granted := oidc.PortalRoleClaim(portalClaims); !hasPortalRole || granted == portalRole.String() {
-			// The granted role applies as is.
-		} else if granted == "" {
+		defaultPortalRole := oidc.PortalDefaultRole(portalClaims)
+
+		switch granted := oidc.PortalRoleClaim(portalClaims); {
+		case !hasPortalRole || defaultPortalRole || granted == portalRole.String():
+			// The granted role applies as is, or is left to the instance.
+		case granted == "":
 			event.AuditWarn([]string{clientIp, "create session", "oidc", "portal role is invalid, applying %s"}, portalRole.String())
-		} else {
+		default:
 			event.AuditWarn([]string{clientIp, "create session", "oidc", "portal role %s is not available, applying %s"}, clean.LogQuote(granted), portalRole.String())
 		}
 
@@ -312,7 +315,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 		newUserRole := defaultRole
 		switch {
 		case hasPortalRole:
-			newUserRole = portalRole
+			newUserRole, _ = oidc.PortalRoleUpdate(acl.RoleNone, portalClaims, conf.OIDCInitialRole())
 		case hasMappedRole && acl.IsFederatedRole(mappedRole):
 			newUserRole = mappedRole
 		}
@@ -463,7 +466,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			if user.SuperAdmin {
 				// Do nothing.
 			} else if hasPortalRole {
-				role, update = acl.FederatedRoleUpdate(prevRole, portalRole)
+				role, update = oidc.PortalRoleUpdate(prevRole, portalClaims, conf.OIDCInitialRole())
 			} else if hasMappedRole {
 				role, update = acl.FederatedRoleUpdate(prevRole, mappedRole)
 			}
@@ -494,7 +497,19 @@ func OIDCRedirect(router *gin.RouterGroup) {
 
 			if update {
 				config.FlushUsageCache()
+			}
+
+			switch {
+			case update && defaultPortalRole:
+				event.AuditWarn([]string{clientIp, "create session", "oidc", "update user %s", "role %s changed to %s by default group mapping", status.Updated}, clean.LogQuote(userName), prevRole.String(), role.String())
+
+				// End the other login sessions, but keep app passwords and connected apps.
+				revoked := user.RevokeSessions(nil, authn.RevokeLoginSessions)
+				event.AuditInfo([]string{clientIp, "create session", "oidc", "update user %s", "revoked %s"}, clean.LogQuote(userName), english.Plural(revoked, "session", "sessions"))
+			case update:
 				event.AuditInfo([]string{clientIp, "create session", "oidc", "update user %s", "role %s changed to %s", status.Updated}, clean.LogQuote(userName), prevRole.String(), role.String())
+			case defaultPortalRole:
+				event.AuditDebug([]string{clientIp, "create session", "oidc", "update user %s", "role %s kept", status.Skipped}, clean.LogQuote(userName), prevRole.String())
 			}
 
 			// Set user avatar image?
@@ -620,6 +635,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			}
 
 			config.FlushUsageCache()
+			event.AuditInfo([]string{clientIp, "create session", "oidc", "create user %s", "role %s", status.Created}, clean.LogQuote(userName), user.AclRole().String())
 
 			// Report an email address that other accounts also hold.
 			if count, _ := user.ReportSharedEmail(); count > 0 {

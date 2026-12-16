@@ -1,6 +1,6 @@
 ## Dummy OIDC Identity Provider
 
-**Last Updated:** December 10, 2026
+**Last Updated:** December 16, 2026
 
 A minimal OpenID Connect provider for local development and tests, built on `zitadel/oidc/v3`. It accepts any client ID and secret and authenticates without user interaction. The `dummy-oidc` service in `compose.yaml` runs the published image, which `make docker-dummy-oidc` builds from this directory.
 
@@ -39,6 +39,7 @@ An authorization request selects a test user with its `login_hint` parameter. Wi
 | `ulla`       | `sub00000022` | `ulla`                     | `ulla@example.com`         | yes      | ID token has another `name` and `nickname` than userinfo                                    |
 | `vera`       | `sub00000023` | `vera`                     | `vera@example.com`         | yes      | `email_verified` in the ID token only, which has another address (`vera.other@example.com`) |
 | `wanda`      | `sub00000024` | `wanda`                    | `wanda@example.com`        | no       | ID token states `email_verified` as the string `"true"`                                     |
+| `paula`      | `sub00000025` | `paula`                    | `paula@example.com`        | yes      | `pp_issuer_kind`: `portal`, `pp_role`: `default`, `groups`: `photoprism-admin`              |
 
 The claims are included in the ID token and returned by the userinfo endpoint, except the claims an identity lists in `UserInfoOmits`, which only the ID token carries, as with Microsoft Entra ID; `IDTokenClaims` replaces or adds claims in the ID token only. Identities are defined in `app/mock/identities.go`.
 

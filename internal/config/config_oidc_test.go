@@ -1,6 +1,7 @@
 package config
 
 import (
+	"maps"
 	"net/url"
 	"strings"
 	"testing"
@@ -362,6 +363,27 @@ func TestConfig_OIDCLogout(t *testing.T) {
 	c.options.OIDCLogout = true
 
 	assert.True(t, c.OIDCLogout())
+}
+
+func TestConfig_OIDCInitialRole(t *testing.T) {
+	c := NewConfig(CliTestContext())
+
+	// Register a role that the default edition does not have.
+	prevRoles := acl.UserRoles
+	t.Cleanup(func() { acl.UserRoles = prevRoles })
+	acl.UserRoles = maps.Clone(prevRoles)
+	acl.UserRoles["viewer"] = acl.RoleViewer
+
+	t.Run("Success", func(t *testing.T) {
+		c.options.OIDCRole = "viewer"
+		assert.Equal(t, acl.RoleViewer, c.OIDCInitialRole())
+	})
+	t.Run("Guest", func(t *testing.T) {
+		for _, role := range []string{"", "guest", "none", "invalid", "default", "visitor", "cluster_admin", "manager", "admin", "Admin"} {
+			c.options.OIDCRole = role
+			assert.Equal(t, acl.RoleGuest, c.OIDCInitialRole(), role)
+		}
+	})
 }
 
 func TestConfig_OIDCRole(t *testing.T) {

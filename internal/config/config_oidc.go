@@ -268,6 +268,17 @@ func (c *Config) OIDCDomain() string {
 	return clean.Domain(c.options.OIDCDomain)
 }
 
+// OIDCInitialRole returns the role of new accounts that a Portal admits without a specific role.
+// It is the OIDC default role, or guest if that role is not usable or is admin.
+func (c *Config) OIDCInitialRole() acl.Role {
+	switch role := c.OIDCRole(); role {
+	case acl.RoleNone, acl.RoleAdmin:
+		return acl.RoleGuest
+	default:
+		return role
+	}
+}
+
 // OIDCRole returns the default user role when signing up via OIDC.
 func (c *Config) OIDCRole() acl.Role {
 	if c.options.OIDCRole == "" {

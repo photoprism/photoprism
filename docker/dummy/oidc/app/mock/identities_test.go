@@ -122,6 +122,14 @@ func TestIdentity_SetUserInfo(t *testing.T) {
 			t.Errorf("unexpected claims: %v", info.Claims)
 		}
 	})
+	t.Run("PortalDefaultRole", func(t *testing.T) {
+		info := &oidc.UserInfo{}
+		identities["paula"].SetUserInfo(info)
+
+		if info.Claims["pp_issuer_kind"] != "portal" || info.Claims["pp_role"] != "default" {
+			t.Errorf("unexpected claims: %v", info.Claims)
+		}
+	})
 }
 
 func TestCreateAuthRequest_LoginHint(t *testing.T) {
