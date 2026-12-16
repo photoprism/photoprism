@@ -33,7 +33,7 @@ type FaceOptions struct {
 type FaceRegions struct {
 	Faces    []Face
 	Declared bool // A region container was present.
-	Partial  bool // Some declared regions could not be resolved.
+	Partial  bool // Some declared regions could not be resolved or were not read.
 }
 
 // regionTally counts declared regions against resolved ones to derive Partial.
