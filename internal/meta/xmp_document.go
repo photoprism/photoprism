@@ -8,6 +8,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -15,7 +16,6 @@ import (
 
 	"github.com/antchfx/xmlquery"
 	"github.com/antchfx/xpath"
-	"golang.org/x/net/html/charset"
 
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/txt"
@@ -44,17 +44,20 @@ const xmpMaxProcInstAttrs = 64
 const xmpMaxNamespaceLen = 1024
 
 // xmpMaxPrefixLen limits the length of a declared namespace prefix in bytes.
-// A prefix bound to the URI "xmlns" would make its attributes declarations too,
-// so that binding is rejected.
+// A namespace bound to the URI "xmlns" is not accepted.
 const xmpMaxPrefixLen = 64
 
 // ErrXmpTooDeep is returned when an XMP document nests deeper than xmpMaxDepth.
 var ErrXmpTooDeep = errors.New("xmp: element nesting exceeds limit")
 
 // ErrXmpTooManyNodes is returned when an XMP document exceeds xmpMaxNodeRun,
-// xmpMaxProcInstAttrs, xmpMaxNamespaceLen or xmpMaxPrefixLen, declares a
-// non-UTF-8 encoding more than once, or binds a namespace to "xmlns".
+// xmpMaxProcInstAttrs, xmpMaxNamespaceLen or xmpMaxPrefixLen, or binds a
+// namespace to "xmlns".
 var ErrXmpTooManyNodes = errors.New("xmp: document exceeds limits")
+
+// ErrXmpDeclaration is returned when an XMP document declares an encoding other
+// than UTF-8 or US-ASCII, or has an XML declaration that is not at its start.
+var ErrXmpDeclaration = errors.New("xmp: unsupported xml declaration")
 
 // xmpNamespaces binds canonical XMP namespace prefixes to their URIs.
 // Adding a prefix here makes it available to every XPath expression
@@ -459,7 +462,9 @@ func (doc *XmpDocument) Load(filename string) error {
 		return fmt.Errorf("%s: %w", clean.Log(filename), err)
 	}
 
-	parsed, err := xmlquery.Parse(bytes.NewReader(buf.Bytes()))
+	parsed, err := xmlquery.ParseWithOptions(bytes.NewReader(buf.Bytes()), xmlquery.ParserOptions{
+		Decoder: &xmlquery.DecoderOptions{Strict: true, CharsetReader: xmpCharsetReader},
+	})
 	if err != nil {
 		return fmt.Errorf("xmp: %s: %w", clean.Log(filename), err)
 	}
@@ -468,22 +473,39 @@ func (doc *XmpDocument) Load(filename string) error {
 	return nil
 }
 
-// checkXmpNodes reads a document once with the decoder settings of xmlquery.Parse
-// and returns an error if it exceeds xmpMaxDepth, xmpMaxNodeRun,
-// xmpMaxProcInstAttrs, xmpMaxNamespaceLen or xmpMaxPrefixLen, declares a
-// non-UTF-8 encoding more than once, or binds a namespace to "xmlns".
+// xmpEncodingRegexp matches the encoding label of an XML declaration.
+var xmpEncodingRegexp = regexp.MustCompile(`(?:^|\s)encoding\s*=\s*(?:"([^"]*)"|'([^']*)')`)
+
+// xmpEncodingAccepted reports whether an encoding label names UTF-8 or US-ASCII.
+func xmpEncodingAccepted(label string) bool {
+	switch strings.ToLower(strings.TrimSpace(label)) {
+	case "utf-8", "utf8", "us-ascii", "ascii":
+		return true
+	default:
+		return false
+	}
+}
+
+// xmpCharsetReader accepts the UTF-8 and US-ASCII encoding labels and returns
+// the input unchanged; other encodings are not accepted.
+func xmpCharsetReader(label string, input io.Reader) (io.Reader, error) {
+	if !xmpEncodingAccepted(label) {
+		return nil, fmt.Errorf("%w (encoding %s)", ErrXmpDeclaration, clean.Log(label))
+	}
+
+	return input, nil
+}
+
+// checkXmpNodes reads a document once with the decoder settings of Load and
+// returns an error if it exceeds xmpMaxDepth, xmpMaxNodeRun, xmpMaxProcInstAttrs,
+// xmpMaxNamespaceLen or xmpMaxPrefixLen, binds a namespace to "xmlns", declares
+// an encoding other than UTF-8 or US-ASCII, or has an XML declaration after its start.
 func checkXmpNodes(data []byte) error {
 	d := xml.NewDecoder(bytes.NewReader(data))
+	d.CharsetReader = xmpCharsetReader
 
-	// A document has one encoding, so a second conversion is not accepted.
-	converted := false
-	d.CharsetReader = func(label string, input io.Reader) (io.Reader, error) {
-		if converted {
-			return nil, fmt.Errorf("%w (more than one encoding declaration)", ErrXmpTooManyNodes)
-		}
-		converted = true
-		return charset.NewReaderLabel(label, input)
-	}
+	// started reports whether anything other than whitespace or a byte order mark was read.
+	started := false
 
 	// runs holds the number of nodes since the last element or processing
 	// instruction on each open level.
@@ -523,6 +545,14 @@ func checkXmpNodes(data []byte) error {
 				runs = runs[:level]
 			}
 		case xml.ProcInst:
+			if strings.EqualFold(t.Target, "xml") {
+				if started {
+					return fmt.Errorf("%w (declaration after the start)", ErrXmpDeclaration)
+				} else if m := xmpEncodingRegexp.FindSubmatch(t.Inst); m != nil && !xmpEncodingAccepted(string(m[1])+string(m[2])) {
+					return fmt.Errorf("%w (encoding %s)", ErrXmpDeclaration, clean.Log(string(m[1])+string(m[2])))
+				}
+			}
+
 			if n := bytes.Count(t.Inst, []byte{'='}); n > xmpMaxProcInstAttrs {
 				return fmt.Errorf("%w (%d processing instruction attributes)", ErrXmpTooManyNodes, n)
 			}
@@ -531,6 +561,10 @@ func checkXmpNodes(data []byte) error {
 			if runs[level]++; runs[level] > xmpMaxNodeRun {
 				return fmt.Errorf("%w (%d nodes in a row)", ErrXmpTooManyNodes, runs[level])
 			}
+		}
+
+		if text, ok := tok.(xml.CharData); !ok || len(bytes.Trim(text, " \t\r\n\ufeff")) > 0 {
+			started = true
 		}
 	}
 }

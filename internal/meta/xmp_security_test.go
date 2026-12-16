@@ -107,9 +107,22 @@ func TestXmpSecurity_NodeLimits(t *testing.T) {
 		_, err := load(t, withNodes(strings.Repeat("<!x>", xmpMaxNodeRun+1)))
 		assert.ErrorIs(t, err, ErrXmpTooManyNodes)
 	})
-	t.Run("RepeatedEncodingDeclarations", func(t *testing.T) {
-		_, err := load(t, strings.Repeat(`<?xml version="1.0" encoding="ISO-8859-1"?>`, 2)+"<a/>")
-		assert.ErrorIs(t, err, ErrXmpTooManyNodes)
+	t.Run("RefusedEncoding", func(t *testing.T) {
+		_, err := load(t, `<?xml version="1.0" encoding="ISO-8859-1"?>`+string(sample))
+		assert.ErrorIs(t, err, ErrXmpDeclaration)
+	})
+	t.Run("DeclarationAfterStart", func(t *testing.T) {
+		_, err := load(t, `<?xml version="1.0" encoding="ascii"?>`+withNodes(`<?xml version="1.0" encoding="ascii"?>`))
+		assert.ErrorIs(t, err, ErrXmpDeclaration)
+	})
+	t.Run("AcceptedEncodings", func(t *testing.T) {
+		body := strings.Replace(string(sample), "Night Shift / Berlin / 2020", "Caf\u00e9 / K\u00f6ln", 1)
+		for _, label := range []string{"UTF-8", "utf8", "US-ASCII", "ascii"} {
+			doc, err := load(t, `<?xml version="1.0" encoding="`+label+`"?>`+body)
+			if assert.NoError(t, err, label) {
+				assert.Equal(t, "Caf\u00e9 / K\u00f6ln", doc.Title(), label)
+			}
+		}
 	})
 	t.Run("NamespaceExceedsLimit", func(t *testing.T) {
 		ns := `xmlns:dc="http://purl.org/dc/elements/1.1/"`
