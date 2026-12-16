@@ -2,8 +2,11 @@ package meta
 
 import (
 	"os"
+	"runtime"
+	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/tidwall/gjson"
 )
 
@@ -274,26 +277,100 @@ func TestData_Exiftool_Faces_Unnamed(t *testing.T) {
 
 // TestJsonFaceName covers the per-region name fallback chain.
 func TestJsonFaceName(t *testing.T) {
-	j := gjson.Parse(`{"PersonInImage":"Solo Person"}`)
-	if got := jsonFaceName(j, "Name", "Title", "Ext", ""); got != "Name" {
+	calls := 0
+	person := func() string { calls++; return "Solo Person" }
+	if got := jsonFaceName("Name", "Title", "Ext", "", person); got != "Name" {
 		t.Errorf("name precedence: got %q", got)
 	}
-	if got := jsonFaceName(j, "", "Title", "Ext", ""); got != "Title" {
+	if got := jsonFaceName("", "Title", "Ext", "", person); got != "Title" {
 		t.Errorf("title fallback: got %q", got)
 	}
-	if got := jsonFaceName(j, "", "", "Ext", ""); got != "Ext" {
+	if got := jsonFaceName("", "", "Ext", "", person); got != "Ext" {
 		t.Errorf("extension fallback: got %q", got)
 	}
-	if got := jsonFaceName(j, "", "", "", "Iptc4xmpExt:PersonInImage"); got != "Solo Person" {
-		t.Errorf("seeAlso fallback: got %q", got)
-	}
-	multi := gjson.Parse(`{"PersonInImage":["A","B"]}`)
-	if got := jsonFaceName(multi, "", "", "", "Iptc4xmpExt:PersonInImage"); got != "" {
-		t.Errorf("ambiguous seeAlso must resolve empty, got %q", got)
-	}
-	if got := jsonFaceName(j, "", "", "", "other"); got != "" {
+	if got := jsonFaceName("", "", "", "other", person); got != "" {
 		t.Errorf("non-matching reference must resolve empty, got %q", got)
 	}
+	if calls != 0 {
+		t.Errorf("the person must be resolved only for a seeAlso reference, got %d calls", calls)
+	}
+	if got := jsonFaceName("", "", "", "Iptc4xmpExt:PersonInImage", person); got != "Solo Person" || calls != 1 {
+		t.Errorf("seeAlso fallback: got %q after %d calls", got, calls)
+	}
+}
+
+// TestJsonPersonInImage covers the document-level person name.
+func TestJsonPersonInImage(t *testing.T) {
+	t.Run("Single", func(t *testing.T) {
+		assert.Equal(t, "Solo Person", jsonPersonInImage(gjson.Parse(`{"PersonInImage":"Solo Person"}`)))
+	})
+	t.Run("Duplicates", func(t *testing.T) {
+		assert.Equal(t, "Solo Person", jsonPersonInImage(gjson.Parse(`{"PersonInImage":["Solo Person"," Solo Person ",""]}`)))
+	})
+	t.Run("Ambiguous", func(t *testing.T) {
+		assert.Equal(t, "", jsonPersonInImage(gjson.Parse(`{"PersonInImage":["A","B"]}`)))
+	})
+	t.Run("Missing", func(t *testing.T) {
+		assert.Equal(t, "", jsonPersonInImage(gjson.Parse(`{}`)))
+	})
+}
+
+// TestParseExiftoolFaces_PersonResolvedOnce verifies that the document-level
+// person is resolved and cleaned once per document.
+func TestParseExiftoolFaces_PersonResolvedOnce(t *testing.T) {
+	// doc returns ExifTool JSON with regions that refer to a list of persons.
+	doc := func(regions, persons int) gjson.Result {
+		rep := func(v string, n int) string { return strings.TrimSuffix(strings.Repeat(v+",", n), ",") }
+		return gjson.Parse(`{"RegionAreaX":[` + rep("0.5", regions) + `],"RegionAreaY":[` + rep("0.5", regions) +
+			`],"RegionAreaW":[` + rep("0.1", regions) + `],"RegionAreaH":[` + rep("0.1", regions) +
+			`],"RegionSeeAlso":[` + rep(`"Iptc4xmpExt:PersonInImage"`, regions) + `],"PersonInImage":[` + rep(`"Jane Doe"`, persons) + `]}`)
+	}
+
+	t.Run("Name", func(t *testing.T) {
+		regions := parseExiftoolFaces(doc(2, 2), FaceOptions{})
+		if assert.Len(t, regions.Faces, 1) {
+			assert.Equal(t, "Jane Doe", regions.Faces[0].Name)
+		}
+	})
+	t.Run("ResolvedOncePerDocument", func(t *testing.T) {
+		// cost returns the allocations that additional persons add.
+		cost := func(regions int) float64 {
+			allocs := func(persons int) float64 {
+				j := doc(regions, persons)
+				return testing.AllocsPerRun(5, func() { parseExiftoolFaces(j, FaceOptions{}) })
+			}
+			return allocs(50) - allocs(1)
+		}
+		assert.Less(t, cost(10), 2*cost(1))
+	})
+	t.Run("CleanedOncePerDocument", func(t *testing.T) {
+		long := `J;` + strings.Repeat("a", 256*1024) + `\u00e9`
+		rep := func(v string, n int) string { return strings.TrimSuffix(strings.Repeat(v+",", n), ",") }
+		// bytes returns the bytes allocated to parse regions that refer to a long person name.
+		bytes := func(regions int) uint64 {
+			j := gjson.Parse(`{"RegionAreaX":[` + rep("0.5", regions) + `],"RegionAreaY":[` + rep("0.5", regions) +
+				`],"RegionAreaW":[` + rep("0.1", regions) + `],"RegionAreaH":[` + rep("0.1", regions) +
+				`],"RegionSeeAlso":[` + rep(`"Iptc4xmpExt:PersonInImage"`, regions) + `],"PersonInImage":"` + long + `"}`)
+			return allocatedBytes(func() { parseExiftoolFaces(j, FaceOptions{}) })
+		}
+		regions := parseExiftoolFaces(gjson.Parse(`{"RegionAreaX":[0.5],"RegionAreaY":[0.5],"RegionAreaW":[0.1],"RegionAreaH":[0.1],"RegionSeeAlso":["Iptc4xmpExt:PersonInImage"],"PersonInImage":"`+long+`"}`), FaceOptions{})
+		if assert.Len(t, regions.Faces, 1) {
+			assert.Equal(t, 160, len([]rune(regions.Faces[0].Name)), "the name is cleaned and clipped")
+			assert.False(t, strings.Contains(regions.Faces[0].Name, ";"))
+		}
+		assert.Less(t, bytes(10), 2*bytes(1))
+	})
+}
+
+// allocatedBytes returns the average number of bytes f allocates per call.
+func allocatedBytes(f func()) uint64 {
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	for i := 0; i < 3; i++ {
+		f()
+	}
+	runtime.ReadMemStats(&after)
+	return (after.TotalAlloc - before.TotalAlloc) / 3
 }
 
 // TestJsonArrayFit covers per-region array alignment classification.
@@ -390,4 +467,18 @@ func TestParseExiftoolFaces_Declared(t *testing.T) {
 			t.Fatalf("got %+v", regions)
 		}
 	})
+}
+
+// TestParseExiftoolFaces_NameCleanedOnce verifies that region names are cleaned exactly once.
+func TestParseExiftoolFaces_NameCleanedOnce(t *testing.T) {
+	j := gjson.Parse(`{"RegionAreaX":[0.1,0.3,0.5,0.7],"RegionAreaY":[0.5,0.5,0.5,0.5],"RegionAreaW":[0.1,0.1,0.1,0.1],"RegionAreaH":[0.1,0.1,0.1,0.1],` +
+		`"RegionName":["Jane ; Doe","","",""],"RegionTitle":["","Tom ; Doe","",""],"RegionPersonInImage":["","","Ann ; Doe",""],` +
+		`"RegionSeeAlso":["","","","Iptc4xmpExt:PersonInImage"],"PersonInImage":"John ; Doe",` +
+		`"RegionRectangle":["0.1, 0.8, 0.05, 0.05"],"RegionPersonDisplayName":["Mia ; Doe"],` +
+		`"ACDSeeRegionName":["Leo ; Doe"],"ACDSeeRegionType":["Face"],"ACDSeeRegionDLYAreaX":[0.5],"ACDSeeRegionDLYAreaY":[0.2],"ACDSeeRegionDLYAreaW":[0.05],"ACDSeeRegionDLYAreaH":[0.05]}`)
+	var names []string
+	for _, f := range parseExiftoolFaces(j, FaceOptions{}).Faces {
+		names = append(names, f.Name)
+	}
+	assert.Equal(t, []string{"Jane  Doe", "Tom  Doe", "Ann  Doe", "John  Doe", "Mia  Doe", "Leo  Doe"}, names)
 }

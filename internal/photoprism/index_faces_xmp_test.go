@@ -1638,6 +1638,49 @@ func TestApplyXmpFaceRegions_RegionLimit(t *testing.T) {
 	})
 }
 
+// TestCollectXmpFaces_EmbeddedRegionLimit verifies that the embedded regions of a
+// file are limited like those of a sidecar, and that a cut set is not complete.
+func TestCollectXmpFaces_EmbeddedRegionLimit(t *testing.T) {
+	c := newXmpIndexConfig(t, "collect-embedded-limit")
+	dir := filepath.Join(c.OriginalsPath(), "embedded-limit")
+	require.NoError(t, os.MkdirAll(dir, fs.ModeDir))
+
+	// collect returns the regions of a copy of sample with n distinct regions in its ExifTool metadata.
+	collect := func(t *testing.T, sample string, n int) meta.FaceRegions {
+		var xs, ys, ws []string
+		for i := 0; i < n; i++ {
+			xs = append(xs, fmt.Sprintf("%.4f", 0.02+float64(i%40)*0.024))
+			ys = append(ys, fmt.Sprintf("%.4f", 0.02+float64(i/40)*0.024))
+			ws = append(ws, "0.01")
+		}
+		fileName := filepath.Join(dir, filepath.Base(sample))
+		require.NoError(t, fs.Copy(sample, fileName, false))
+		m, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		jsonName, err := m.ExifToolJsonName()
+		require.NoError(t, err)
+		body := `[{"ExifToolVersion":13,"RegionAreaX":[` + strings.Join(xs, ",") + `],"RegionAreaY":[` + strings.Join(ys, ",") +
+			`],"RegionAreaW":[` + strings.Join(ws, ",") + `],"RegionAreaH":[` + strings.Join(ws, ",") + `]}]`
+		require.NoError(t, os.WriteFile(jsonName, []byte(body), fs.ModeFile))
+		regions, err := collectXmpFaces(m)
+		require.NoError(t, err)
+		return regions
+	}
+
+	t.Run("AtLimit", func(t *testing.T) {
+		regions := collect(t, "testdata/2015-02-04.jpg", meta.MaxFaceRegions)
+		assert.Len(t, regions.Faces, meta.MaxFaceRegions)
+		assert.True(t, regions.Declared)
+		assert.False(t, regions.Partial)
+	})
+	t.Run("ExceedsLimit", func(t *testing.T) {
+		regions := collect(t, "testdata/apple-test-2.jpg", meta.MaxFaceRegions+1)
+		assert.Len(t, regions.Faces, meta.MaxFaceRegions)
+		assert.True(t, regions.Declared)
+		assert.True(t, regions.Partial, "a cut set must not delete unmatched markers")
+	})
+}
+
 // TestCollectXmpFaces_UnreadableSourceSkipped verifies that a related source
 // whose metadata cannot be parsed does not discard the primary file's own
 // regions, and that the resulting set is not treated as authoritative.

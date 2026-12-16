@@ -149,10 +149,12 @@ func collectXmpFaces(m *MediaFile) (meta.FaceRegions, error) {
 			continue
 		}
 
+		faces, cut := meta.LimitFaces(meta.DedupFaces(data.Faces))
+
 		return meta.FaceRegions{
-			Faces:    meta.DedupFaces(data.Faces),
+			Faces:    faces,
 			Declared: true,
-			Partial:  data.FacesPartial,
+			Partial:  data.FacesPartial || cut,
 		}, nil
 	}
 
@@ -185,7 +187,9 @@ func collectXmpFaces(m *MediaFile) (meta.FaceRegions, error) {
 		}
 	}
 
-	return meta.FaceRegions{Faces: meta.DedupFaces(faces), Declared: declared, Partial: partial}, nil
+	faces, cut := meta.LimitFaces(meta.DedupFaces(faces))
+
+	return meta.FaceRegions{Faces: faces, Declared: declared, Partial: partial || cut}, nil
 }
 
 // applyXmpName assigns an imported XMP name to a marker and reports whether the

@@ -7,6 +7,7 @@ import (
 	"runtime/debug"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/tidwall/gjson"
@@ -26,23 +27,28 @@ const (
 	MimeQuicktime = "video/quicktime"
 )
 
-// jsonFaceName resolves the person name for a single ExifTool face region from
-// its already index-aligned per-region values, falling back to a unique global
-// PersonInImage entry referenced via rdfs:seeAlso.
-func jsonFaceName(j gjson.Result, name, title, extension, reference string) string {
+// jsonFaceName resolves the cleaned person name for a single ExifTool face region
+// from its already index-aligned per-region values, falling back to the cleaned
+// document-level name returned by person when the region refers to it via rdfs:seeAlso.
+func jsonFaceName(name, title, extension, reference string, person func() string) string {
 	switch {
 	case name != "":
-		return name
+		return clean.Name(name)
 	case title != "":
-		return title
+		return clean.Name(title)
 	case extension != "":
-		return extension
+		return clean.Name(extension)
 	}
 
 	if reference != "Iptc4xmpExt:PersonInImage" {
 		return ""
 	}
 
+	return person()
+}
+
+// jsonPersonInImage returns the document-level person name if there is exactly one.
+func jsonPersonInImage(j gjson.Result) string {
 	people := j.Get("PersonInImage").Array()
 	unique := make([]string, 0, len(people))
 	for _, result := range people {
@@ -50,11 +56,7 @@ func jsonFaceName(j gjson.Result, name, title, extension, reference string) stri
 			unique = append(unique, v)
 		}
 	}
-	if unique = txt.UniqueNames(unique); len(unique) == 1 {
-		return unique[0]
-	}
-
-	return ""
+	return soleName(unique)
 }
 
 // jsonArrayFit classifies an optional per-region ExifTool array against a region
@@ -80,6 +82,10 @@ func parseExiftoolFaces(j gjson.Result, options FaceOptions) FaceRegions {
 	var tally regionTally
 
 	partial := false
+
+	// The document-level person name is resolved and cleaned once per document.
+	person := sync.OnceValue(func() string { return clean.Name(jsonPersonInImage(j)) })
+
 	// MWG-RS regions (XMP-mwg-rs): index-parallel arrays keyed by region index,
 	// with absent optional members compacted out of their arrays.
 	names := j.Get("RegionName").Array()
@@ -173,7 +179,7 @@ func parseExiftoolFaces(j gjson.Result, options FaceOptions) FaceRegions {
 			if referencesAligned {
 				rf = references[i].String()
 			}
-			name = jsonFaceName(j, nm, ti, ex, rf)
+			name = jsonFaceName(nm, ti, ex, rf, person)
 		}
 
 		unit := ""
@@ -212,7 +218,7 @@ func parseExiftoolFaces(j gjson.Result, options FaceOptions) FaceRegions {
 
 		name := ""
 		if mpNamesAligned {
-			name = mpNames[i].String()
+			name = clean.Name(mpNames[i].String())
 		}
 		if f, ok := normalizeRegionMP(name, rect, options.Orientation); ok {
 			faces = append(faces, f)
@@ -288,7 +294,7 @@ func parseExiftoolFaces(j gjson.Result, options FaceOptions) FaceRegions {
 
 		name := ""
 		if acdNamesAligned {
-			name = acdNames[i].String()
+			name = clean.Name(acdNames[i].String())
 		}
 		if f, ok := normalizeRegionMWG(
 			name,

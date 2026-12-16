@@ -48,10 +48,6 @@ const xmpMaxNamespaceLen = 1024
 // so that binding is rejected.
 const xmpMaxPrefixLen = 64
 
-// xmpMaxRegions limits the region items read per dialect and the faces
-// returned for a document.
-const xmpMaxRegions = 1000
-
 // ErrXmpTooDeep is returned when an XMP document nests deeper than xmpMaxDepth.
 var ErrXmpTooDeep = errors.New("xmp: element nesting exceeds limit")
 
@@ -822,16 +818,16 @@ func relValues(node *xmlquery.Node, exprs []*xpath.Expr) []string {
 	return values
 }
 
-// mwgRegionName resolves the person name attached to an MWG region.
+// mwgRegionName resolves the cleaned person name attached to an MWG region.
 func (doc *XmpDocument) mwgRegionName(region *xmlquery.Node, person func() string) string {
 	if name := relFirst(region, relMwgName); name != "" {
-		return name
+		return clean.Name(name)
 	} else if title := relFirst(region, relMwgTitle); title != "" {
-		return title
+		return clean.Name(title)
 	}
 
 	if names := relValues(region, relMwgExtNames); len(names) == 1 {
-		return names[0]
+		return clean.Name(names[0])
 	}
 
 	for _, reference := range relValues(region, relMwgSeeAlso) {
@@ -847,13 +843,7 @@ func (doc *XmpDocument) mwgRegionName(region *xmlquery.Node, person func() strin
 
 // personInImage returns the document-level person name if there is exactly one.
 func (doc *XmpDocument) personInImage() string {
-	names := append(queryAll(doc.doc, xmpPersonBag), queryAll(doc.doc, xmpPersonSeq)...)
-
-	if names = txt.UniqueNames(names); len(names) == 1 {
-		return names[0]
-	}
-
-	return ""
+	return soleName(append(queryAll(doc.doc, xmpPersonBag), queryAll(doc.doc, xmpPersonSeq)...))
 }
 
 // appliedDimensions returns the mwg-rs:AppliedToDimensions width and height in
@@ -911,8 +901,8 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 		appliedW, appliedH = options.Width, options.Height
 	}
 
-	// The person a region can refer to is the same for the whole document.
-	person := sync.OnceValue(doc.personInImage)
+	// The document-level person name is resolved and cleaned once per document.
+	person := sync.OnceValue(func() string { return clean.Name(doc.personInImage()) })
 
 	lists, cut := outermostRegions(selectAll(doc.doc, xmpRegionListLi), selectAll(doc.doc, xmpMPRegionLi), selectAll(doc.doc, xmpAcdRegionLi))
 	mwgRegions, mpRegions, acdRegions := lists[0], lists[1], lists[2]
@@ -949,7 +939,7 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 
 		tally.declare()
 
-		if f, ok := normalizeRegionMP(relFirst(li, relMpName), rect, options.Orientation); ok {
+		if f, ok := normalizeRegionMP(clean.Name(relFirst(li, relMpName)), rect, options.Orientation); ok {
 			faces = append(faces, f)
 			tally.resolve()
 		}
@@ -982,15 +972,14 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 			continue
 		}
 
-		if f, ok := normalizeRegionMWG(relFirst(li, relAcdName), cx, cy, w, h, 0, relFirst(li, unitExpr), 0, acdW, acdH, options.Orientation); ok {
+		if f, ok := normalizeRegionMWG(clean.Name(relFirst(li, relAcdName)), cx, cy, w, h, 0, relFirst(li, unitExpr), 0, acdW, acdH, options.Orientation); ok {
 			faces = append(faces, f)
 			tally.resolve()
 		}
 	}
 
-	if faces = DedupFaces(faces); len(faces) > xmpMaxRegions {
-		faces, cut = faces[:xmpMaxRegions], true
-	}
+	faces, limited := LimitFaces(DedupFaces(faces))
+	cut = cut || limited
 
 	return FaceRegions{
 		Faces:    faces,
@@ -1000,7 +989,7 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 }
 
 // outermostRegions returns the region items of each dialect's list that are not
-// nested in another region item, at most xmpMaxRegions each, and whether any were left out.
+// nested in another region item, at most MaxFaceRegions each, and whether any were left out.
 func outermostRegions(lists ...[]*xmlquery.Node) (result [][]*xmlquery.Node, cut bool) {
 	items := make(map[*xmlquery.Node]struct{})
 
@@ -1017,7 +1006,7 @@ func outermostRegions(lists ...[]*xmlquery.Node) (result [][]*xmlquery.Node, cut
 			if hasAncestorIn(item, items) {
 				cut = true
 				continue
-			} else if len(result[i]) == xmpMaxRegions {
+			} else if len(result[i]) == MaxFaceRegions {
 				cut = true
 				break
 			}

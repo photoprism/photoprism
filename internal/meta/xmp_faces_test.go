@@ -643,6 +643,21 @@ func TestXmpDocument_FaceRegions_PersonReference(t *testing.T) {
 		}
 		assert.Less(t, cost(10), 2*cost(1))
 	})
+	t.Run("CleanedOncePerDocument", func(t *testing.T) {
+		long := "J;" + strings.Repeat("a", 256*1024) + "\u00e9"
+		// doc returns a document with regions that refer to a long person name.
+		doc := func(regions int) *XmpDocument {
+			return loadXmpString(t, regionListXMP(`<Iptc4xmpExt:PersonInImage><rdf:Bag><rdf:li>`+long+`</rdf:li></rdf:Bag></Iptc4xmpExt:PersonInImage>
+ <mwg-rs:RegionList><rdf:Bag>`+strings.Repeat(`<rdf:li><rdfs:seeAlso rdf:resource="Iptc4xmpExt:PersonInImage"/>`+
+				`<mwg-rs:Area stArea:x="0.5" stArea:y="0.5" stArea:w="0.1" stArea:h="0.1"/></rdf:li>`, regions)+`</rdf:Bag></mwg-rs:RegionList>`))
+		}
+		if faces := doc(1).FaceRegions(FaceOptions{}).Faces; assert.Len(t, faces, 1) {
+			assert.Equal(t, 160, len([]rune(faces[0].Name)), "the name is cleaned and clipped")
+			assert.False(t, strings.Contains(faces[0].Name, ";"))
+		}
+		one, ten := doc(1), doc(10)
+		assert.Less(t, allocatedBytes(func() { ten.FaceRegions(FaceOptions{}) }), 2*allocatedBytes(func() { one.FaceRegions(FaceOptions{}) }))
+	})
 }
 
 // regionListXMP returns an XMP document with the given rdf:Description content
@@ -930,27 +945,27 @@ func TestXmpDocument_FaceRegions_Limits(t *testing.T) {
 		assert.True(t, regions.Partial)
 	})
 	t.Run("ItemsAtLimit", func(t *testing.T) {
-		regions := loadXmpString(t, regionListXMP(mwgRegionList(mwgRegionItems(xmpMaxRegions, false)))).FaceRegions(FaceOptions{})
-		assert.Len(t, regions.Faces, xmpMaxRegions)
+		regions := loadXmpString(t, regionListXMP(mwgRegionList(mwgRegionItems(MaxFaceRegions, false)))).FaceRegions(FaceOptions{})
+		assert.Len(t, regions.Faces, MaxFaceRegions)
 		assert.False(t, regions.Partial)
 	})
 	t.Run("ItemsExceedLimit", func(t *testing.T) {
-		regions := loadXmpString(t, regionListXMP(mwgRegionList(mwgRegionItems(xmpMaxRegions+1, true)))).FaceRegions(FaceOptions{})
+		regions := loadXmpString(t, regionListXMP(mwgRegionList(mwgRegionItems(MaxFaceRegions+1, true)))).FaceRegions(FaceOptions{})
 		assert.Len(t, regions.Faces, 1)
 		assert.True(t, regions.Declared)
 		assert.True(t, regions.Partial)
 	})
 	t.Run("FacesExceedLimit", func(t *testing.T) {
 		mp := `<MP:RegionInfo><MPRI:Regions><rdf:Bag><rdf:li MPReg:Rectangle="0.9, 0.9, 0.05, 0.05" MPReg:PersonDisplayName="Last"/></rdf:Bag></MPRI:Regions></MP:RegionInfo>`
-		regions := loadXmpString(t, regionListXMP(mwgRegionList(mwgRegionItems(xmpMaxRegions, false))+mp)).FaceRegions(FaceOptions{})
-		if assert.Len(t, regions.Faces, xmpMaxRegions) {
+		regions := loadXmpString(t, regionListXMP(mwgRegionList(mwgRegionItems(MaxFaceRegions, false))+mp)).FaceRegions(FaceOptions{})
+		if assert.Len(t, regions.Faces, MaxFaceRegions) {
 			assert.InDelta(t, 0.045, regions.Faces[0].X, 0.001, "the first faces are kept")
-			assert.Empty(t, regions.Faces[xmpMaxRegions-1].Name, "the last face is left out")
+			assert.Empty(t, regions.Faces[MaxFaceRegions-1].Name, "the last face is left out")
 		}
 		assert.True(t, regions.Partial)
 	})
 	t.Run("MicrosoftItemsExceedLimit", func(t *testing.T) {
-		items := strings.Repeat(`<rdf:li MPReg:Rectangle="0.5, 0.5, 0.05, 0.05"/>`, xmpMaxRegions) + `<rdf:li MPReg:Rectangle="0.1, 0.1, 0.05, 0.05"/>`
+		items := strings.Repeat(`<rdf:li MPReg:Rectangle="0.5, 0.5, 0.05, 0.05"/>`, MaxFaceRegions) + `<rdf:li MPReg:Rectangle="0.1, 0.1, 0.05, 0.05"/>`
 		mp := `<MP:RegionInfo><MPRI:Regions><rdf:Bag>` + items + `</rdf:Bag></MPRI:Regions></MP:RegionInfo>`
 		regions := loadXmpString(t, regionListXMP(mp)).FaceRegions(FaceOptions{})
 		assert.Len(t, regions.Faces, 1)
@@ -959,13 +974,13 @@ func TestXmpDocument_FaceRegions_Limits(t *testing.T) {
 	t.Run("AcdSeeItemsExceedLimit", func(t *testing.T) {
 		item := `<rdf:li><acdsee-rs:Type>Face</acdsee-rs:Type><acdsee-rs:DLYArea acdsee-stArea:x="0.5" acdsee-stArea:y="0.5" acdsee-stArea:w="0.05" acdsee-stArea:h="0.05"/></rdf:li>`
 		last := strings.ReplaceAll(item, `"0.5"`, `"0.2"`)
-		acd := `<acdsee-rs:RegionInfo><acdsee-rs:RegionList><rdf:Bag>` + strings.Repeat(item, xmpMaxRegions) + last + `</rdf:Bag></acdsee-rs:RegionList></acdsee-rs:RegionInfo>`
+		acd := `<acdsee-rs:RegionInfo><acdsee-rs:RegionList><rdf:Bag>` + strings.Repeat(item, MaxFaceRegions) + last + `</rdf:Bag></acdsee-rs:RegionList></acdsee-rs:RegionInfo>`
 		regions := loadXmpString(t, regionListXMP(acd)).FaceRegions(FaceOptions{})
 		assert.Len(t, regions.Faces, 1)
 		assert.True(t, regions.Partial)
 	})
 	t.Run("LimitCountsOtherTypes", func(t *testing.T) {
-		pets := strings.Repeat(`<rdf:li><mwg-rs:Type>Pet</mwg-rs:Type><mwg-rs:Area stArea:x="0.5" stArea:y="0.5" stArea:w="0.1" stArea:h="0.1"/></rdf:li>`, xmpMaxRegions)
+		pets := strings.Repeat(`<rdf:li><mwg-rs:Type>Pet</mwg-rs:Type><mwg-rs:Area stArea:x="0.5" stArea:y="0.5" stArea:w="0.1" stArea:h="0.1"/></rdf:li>`, MaxFaceRegions)
 		regions := loadXmpString(t, regionListXMP(mwgRegionList(pets+mwgRegionItems(1, true)))).FaceRegions(FaceOptions{})
 		assert.Empty(t, regions.Faces)
 		assert.True(t, regions.Partial)
@@ -999,13 +1014,13 @@ func TestOutermostRegions(t *testing.T) {
 		assert.False(t, cut)
 	})
 	t.Run("Truncated", func(t *testing.T) {
-		many := parseXMPString(t, "<r>"+strings.Repeat("<li/>", xmpMaxRegions+1)+"</r>")
+		many := parseXMPString(t, "<r>"+strings.Repeat("<li/>", MaxFaceRegions+1)+"</r>")
 		items := xmlquery.Find(many, "//li")
-		result, cut := outermostRegions(items[:xmpMaxRegions])
-		assert.Len(t, result[0], xmpMaxRegions)
+		result, cut := outermostRegions(items[:MaxFaceRegions])
+		assert.Len(t, result[0], MaxFaceRegions)
 		assert.False(t, cut)
 		result, cut = outermostRegions(items)
-		assert.Equal(t, items[:xmpMaxRegions], result[0])
+		assert.Equal(t, items[:MaxFaceRegions], result[0])
 		assert.True(t, cut)
 	})
 }
@@ -1058,4 +1073,63 @@ func TestXmpDocument_FaceRegions_NotFinite(t *testing.T) {
 		assert.Empty(t, regions.Faces)
 		assert.True(t, regions.Partial)
 	})
+}
+
+// TestLimitFaces verifies that only the first MaxFaceRegions faces are kept.
+func TestLimitFaces(t *testing.T) {
+	faces := make([]Face, MaxFaceRegions+1)
+	for i := range faces {
+		faces[i] = Face{Name: fmt.Sprintf("Person %d", i)}
+	}
+
+	t.Run("AtLimit", func(t *testing.T) {
+		result, cut := LimitFaces(faces[:MaxFaceRegions])
+		assert.Len(t, result, MaxFaceRegions)
+		assert.False(t, cut)
+	})
+	t.Run("ExceedsLimit", func(t *testing.T) {
+		result, cut := LimitFaces(faces)
+		assert.Equal(t, faces[:MaxFaceRegions], result)
+		assert.True(t, cut)
+	})
+	t.Run("Empty", func(t *testing.T) {
+		result, cut := LimitFaces(nil)
+		assert.Empty(t, result)
+		assert.False(t, cut)
+	})
+}
+
+// TestSoleName verifies that a name is returned only when it is the only one.
+func TestSoleName(t *testing.T) {
+	t.Run("Single", func(t *testing.T) {
+		assert.Equal(t, "Jane Doe", soleName([]string{"Jane Doe"}))
+	})
+	t.Run("Duplicates", func(t *testing.T) {
+		assert.Equal(t, "Jane Doe", soleName([]string{"Jane Doe", "Jane Doe"}))
+	})
+	t.Run("Ambiguous", func(t *testing.T) {
+		assert.Equal(t, "", soleName([]string{"Jane Doe", "John Doe"}))
+	})
+	t.Run("Empty", func(t *testing.T) {
+		assert.Equal(t, "", soleName(nil))
+	})
+}
+
+// TestXmpDocument_FaceRegions_NameCleanedOnce verifies that region names are cleaned exactly once.
+func TestXmpDocument_FaceRegions_NameCleanedOnce(t *testing.T) {
+	doc := loadXmpString(t, regionListXMP(`<Iptc4xmpExt:PersonInImage><rdf:Bag><rdf:li>John ; Doe</rdf:li></rdf:Bag></Iptc4xmpExt:PersonInImage>
+ <mwg-rs:RegionList><rdf:Bag>
+  <rdf:li><mwg-rs:Name>Jane ; Doe</mwg-rs:Name><mwg-rs:Area stArea:x="0.1" stArea:y="0.5" stArea:w="0.1" stArea:h="0.1"/></rdf:li>
+  <rdf:li><mwg-rs:Title>Tom ; Doe</mwg-rs:Title><mwg-rs:Area stArea:x="0.3" stArea:y="0.5" stArea:w="0.1" stArea:h="0.1"/></rdf:li>
+  <rdf:li><mwg-rs:Extensions><Iptc4xmpExt:PersonInImage>Ann ; Doe</Iptc4xmpExt:PersonInImage></mwg-rs:Extensions><mwg-rs:Area stArea:x="0.5" stArea:y="0.5" stArea:w="0.1" stArea:h="0.1"/></rdf:li>
+  <rdf:li><rdfs:seeAlso rdf:resource="Iptc4xmpExt:PersonInImage"/><mwg-rs:Area stArea:x="0.7" stArea:y="0.5" stArea:w="0.1" stArea:h="0.1"/></rdf:li>
+ </rdf:Bag></mwg-rs:RegionList>
+ <MP:RegionInfo><MPRI:Regions><rdf:Bag><rdf:li MPReg:Rectangle="0.1, 0.8, 0.05, 0.05" MPReg:PersonDisplayName="Mia ; Doe"/></rdf:Bag></MPRI:Regions></MP:RegionInfo>
+ <acdsee-rs:RegionInfo><acdsee-rs:RegionList><rdf:Bag><rdf:li><acdsee-rs:Name>Leo ; Doe</acdsee-rs:Name><acdsee-rs:Type>Face</acdsee-rs:Type>`+
+		`<acdsee-rs:DLYArea acdsee-stArea:x="0.5" acdsee-stArea:y="0.2" acdsee-stArea:w="0.05" acdsee-stArea:h="0.05"/></rdf:li></rdf:Bag></acdsee-rs:RegionList></acdsee-rs:RegionInfo>`))
+	var names []string
+	for _, f := range doc.FaceRegions(FaceOptions{}).Faces {
+		names = append(names, f.Name)
+	}
+	assert.Equal(t, []string{"Jane  Doe", "Tom  Doe", "Ann  Doe", "John  Doe", "Mia  Doe", "Leo  Doe"}, names)
 }

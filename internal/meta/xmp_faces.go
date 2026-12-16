@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // Face is a named face region parsed from XMP metadata, expressed in
@@ -34,6 +34,29 @@ type FaceRegions struct {
 	Faces    []Face
 	Declared bool // A region container was present.
 	Partial  bool // Some declared regions could not be resolved or were not read.
+}
+
+// MaxFaceRegions limits the region items read per dialect from an XMP document
+// and the faces kept for a file.
+const MaxFaceRegions = 1000
+
+// LimitFaces returns the first MaxFaceRegions faces and whether any were left out.
+func LimitFaces(faces []Face) ([]Face, bool) {
+	if len(faces) > MaxFaceRegions {
+		return faces[:MaxFaceRegions], true
+	}
+
+	return faces, false
+}
+
+// soleName returns the name if the trimmed, non-empty names contain exactly one
+// unique name, or an empty string otherwise.
+func soleName(names []string) string {
+	if names = txt.UniqueNames(names); len(names) == 1 {
+		return names[0]
+	}
+
+	return ""
 }
 
 // regionTally counts declared regions against resolved ones to derive Partial.
@@ -111,7 +134,8 @@ func rotateRect(x, y, w, h float32, orientation int) (float32, float32, float32,
 }
 
 // newFace builds a normalized, orientation-corrected Face and reports whether
-// the resulting rectangle is valid. Shared by the MWG-RS and Microsoft paths.
+// the resulting rectangle is valid. The name must already be cleaned with
+// clean.Name, which callers do once per value. Shared by all region dialects.
 func newFace(name string, x, y, w, h float32, orientation int) (Face, bool) {
 	if w <= 0 || h <= 0 {
 		return Face{}, false
@@ -125,7 +149,7 @@ func newFace(name string, x, y, w, h float32, orientation int) (Face, bool) {
 	bottom := clampUnit(y + h)
 
 	f := Face{
-		Name: clean.Name(name),
+		Name: name,
 		X:    left,
 		Y:    top,
 		W:    right - left,
