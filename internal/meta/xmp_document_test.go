@@ -94,6 +94,162 @@ func TestMustCompile(t *testing.T) {
 	})
 }
 
+func TestElemOrAttr(t *testing.T) {
+	// parse returns a document with the given rdf:Description elements.
+	parse := func(descriptions string) *xmlquery.Node {
+		return parseXMPString(t, `<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:aux="http://ns.adobe.com/exif/1.0/aux/" xmlns:tiff="http://ns.adobe.com/tiff/1.0/">`+descriptions+`</rdf:RDF>
+</x:xmpmeta>`)
+	}
+
+	t.Run("Element", func(t *testing.T) {
+		doc := parse(`<rdf:Description><tiff:Make>Element</tiff:Make></rdf:Description>`)
+		assert.Equal(t, "Element", elemOrAttr("tiff:Make").firstNonEmpty(doc))
+	})
+	t.Run("Attribute", func(t *testing.T) {
+		doc := parse(`<rdf:Description tiff:Make="Attribute"/>`)
+		assert.Equal(t, "Attribute", elemOrAttr("tiff:Make").firstNonEmpty(doc))
+	})
+	t.Run("ElementWinsOverAttribute", func(t *testing.T) {
+		doc := parse(`<rdf:Description tiff:Make="Attribute"><tiff:Make>Element</tiff:Make></rdf:Description>`)
+		assert.Equal(t, "Element", elemOrAttr("tiff:Make").firstNonEmpty(doc))
+	})
+	t.Run("ElementWinsInLaterDescription", func(t *testing.T) {
+		doc := parse(`<rdf:Description tiff:Make="Attribute"/><rdf:Description><tiff:Make>Element</tiff:Make></rdf:Description>`)
+		assert.Equal(t, "Element", elemOrAttr("tiff:Make").firstNonEmpty(doc))
+	})
+	t.Run("EmptyAttribute", func(t *testing.T) {
+		doc := parse(`<rdf:Description tiff:Make=""><tiff:Make>Element</tiff:Make></rdf:Description>`)
+		assert.Equal(t, "Element", elemOrAttr("tiff:Make").firstNonEmpty(doc))
+	})
+	t.Run("EmptyElement", func(t *testing.T) {
+		doc := parse(`<rdf:Description tiff:Make="Attribute"><tiff:Make/></rdf:Description>`)
+		assert.Equal(t, "Attribute", elemOrAttr("tiff:Make").firstNonEmpty(doc))
+	})
+	t.Run("PropertyOrder", func(t *testing.T) {
+		doc := parse(`<rdf:Description aux:Lens="First"><aux:LensID>Second</aux:LensID></rdf:Description>`)
+		assert.Equal(t, "First", elemOrAttr("aux:Lens", "aux:LensID").firstNonEmpty(doc))
+	})
+	t.Run("NoMatch", func(t *testing.T) {
+		assert.Equal(t, "", elemOrAttr("tiff:Model").firstNonEmpty(parse(`<rdf:Description tiff:Make="Attribute"/>`)))
+	})
+	t.Run("PanicsOnUnknownPrefix", func(t *testing.T) {
+		assert.Panics(t, func() { elemOrAttr("bogus:Element") })
+	})
+}
+
+func TestPlainText(t *testing.T) {
+	// load returns a document with the given dc:title elements.
+	load := func(titles string) *XmpDocument {
+		return loadXmpString(t, `<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/">`+
+			`<rdf:Description>`+titles+`</rdf:Description></rdf:RDF>`)
+	}
+
+	t.Run("Success", func(t *testing.T) {
+		doc := load(`<dc:title><rdf:Alt><rdf:li>Alt</rdf:li></rdf:Alt></dc:title><dc:title>Plain</dc:title>`)
+		assert.Equal(t, []string{"Plain"}, queryAll(doc.doc, plainText("dc:title")))
+	})
+	t.Run("NoMatch", func(t *testing.T) {
+		doc := load(`<dc:title><rdf:Alt><rdf:li>Alt</rdf:li></rdf:Alt></dc:title>`)
+		assert.Empty(t, queryAll(doc.doc, plainText("dc:title")))
+	})
+	t.Run("DocumentOrder", func(t *testing.T) {
+		doc := load(`<dc:subject><rdf:Bag><rdf:li><dc:title>Nested</dc:title></rdf:li></rdf:Bag></dc:subject><dc:title>Last</dc:title>`)
+		assert.Equal(t, []string{"Nested", "Last"}, queryAll(doc.doc, plainText("dc:title")))
+		assert.Equal(t, "Nested", doc.Title())
+	})
+	t.Run("StopsAtFirstMatch", func(t *testing.T) {
+		expr := plainText("dc:title")
+		allocs := func(n int) float64 {
+			doc := load(strings.Repeat("<dc:title>Plain</dc:title>", n))
+			return testing.AllocsPerRun(5, func() { xmlquery.QuerySelector(doc.doc, expr) })
+		}
+		assert.InDelta(t, allocs(1), allocs(50), 10)
+	})
+	t.Run("PanicsOnUnknownPrefix", func(t *testing.T) {
+		assert.Panics(t, func() { plainText("bogus:Element") })
+	})
+}
+
+func TestXmpPropertyOrder(t *testing.T) {
+	chains := map[string]struct {
+		chain  chainXPath
+		qnames []string
+	}{
+		"Software":     {xmpSoftwareChain, []string{"xmp:CreatorTool", "tiff:Software"}},
+		"DocumentID":   {xmpDocumentIDChain, []string{"xmpMM:OriginalDocumentID", "xmpMM:DocumentID", "dc:identifier"}},
+		"LensModel":    {xmpLensModelChain, []string{"exifEX:LensModel", "aux:Lens", "aux:LensID"}},
+		"TakenAt":      {xmpTakenAtChain, []string{"photoshop:DateCreated", "exif:DateTimeOriginal", "xmp:CreateDate"}},
+		"TimeOffset":   {xmpTimeOffsetChain, []string{"exif:OffsetTimeOriginal", "exif:OffsetTime", "exif:OffsetTimeDigitized"}},
+		"CreatedAt":    {xmpCreatedAtChain, []string{"xmp:CreateDate", "xmpDM:CreationDate"}},
+		"CameraSerial": {xmpCameraSerialChain, []string{"exifEX:BodySerialNumber", "aux:SerialNumber"}},
+		"FocalLength":  {xmpFocalLengthChain, []string{"exif:FocalLengthIn35mmFilm", "exif:FocalLength"}},
+	}
+
+	for name, tc := range chains {
+		t.Run(name, func(t *testing.T) {
+			// Properties are written in reverse, so document order never yields the expected value.
+			for first := range tc.qnames {
+				var ns, elements strings.Builder
+				for prefix, uri := range xmpNamespaces {
+					if prefix != "xml" {
+						ns.WriteString(` xmlns:` + prefix + `="` + uri + `"`)
+					}
+				}
+				for i := len(tc.qnames) - 1; i >= first; i-- {
+					elements.WriteString("<" + tc.qnames[i] + ">" + tc.qnames[i] + "</" + tc.qnames[i] + ">")
+				}
+				doc := parseXMPString(t, `<rdf:RDF`+ns.String()+`><rdf:Description>`+elements.String()+`</rdf:Description></rdf:RDF>`)
+				assert.Equal(t, tc.qnames[first], tc.chain.firstNonEmpty(doc))
+			}
+		})
+	}
+}
+
+func TestXmpDocument_RegionDimensions(t *testing.T) {
+	// load returns a document whose region canvas is declared in both namespaces.
+	load := func(attrs, children string) *XmpDocument {
+		return loadXmpString(t, `<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:mwg-rs="http://www.metadataworkinggroup.com/schemas/regions/"
+   xmlns:acdsee-rs="http://ns.acdsee.com/regions/"
+   xmlns:d="http://ns.adobe.com/xap/1.0/sType/Dimensions#"><rdf:Description>
+  <mwg-rs:AppliedToDimensions `+attrs+`>`+children+`</mwg-rs:AppliedToDimensions>
+  <acdsee-rs:AppliedToDimensions `+attrs+`>`+children+`</acdsee-rs:AppliedToDimensions>
+ </rdf:Description></rdf:RDF>
+</x:xmpmeta>`)
+	}
+
+	// check asserts the canvas size of both region schemas.
+	check := func(t *testing.T, doc *XmpDocument, width, height int) {
+		t.Helper()
+		w, h := doc.appliedDimensions()
+		assert.Equal(t, []int{width, height}, []int{w, h})
+		w, h = doc.acdAppliedDimensions()
+		assert.Equal(t, []int{width, height}, []int{w, h})
+	}
+
+	t.Run("Attributes", func(t *testing.T) {
+		check(t, load(`d:w="4000" d:h="3000"`, ""), 4000, 3000)
+	})
+	t.Run("Elements", func(t *testing.T) {
+		check(t, load("", `<d:w>4000</d:w><d:h>3000</d:h>`), 4000, 3000)
+	})
+	t.Run("ElementsWinOverAttributes", func(t *testing.T) {
+		check(t, load(`d:w="40" d:h="30"`, `<d:w>4000</d:w><d:h>3000</d:h>`), 4000, 3000)
+	})
+	t.Run("EmptyAttributes", func(t *testing.T) {
+		check(t, load(`d:w="" d:h=""`, `<d:w>4000</d:w><d:h>3000</d:h>`), 4000, 3000)
+	})
+	t.Run("Invalid", func(t *testing.T) {
+		check(t, load(`d:w="wide" d:h=""`, ""), 0, 0)
+	})
+	t.Run("NotLoaded", func(t *testing.T) {
+		check(t, &XmpDocument{}, 0, 0)
+	})
+}
+
 func TestChainXPath_FirstNonEmpty(t *testing.T) {
 	doc := parseXMPString(t, `
 <x:xmpmeta xmlns:x="adobe:ns:meta/">

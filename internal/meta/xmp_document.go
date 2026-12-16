@@ -112,11 +112,22 @@ func mustCompile(expr string) *xpath.Expr {
 	return compiled
 }
 
-// elemOrAttr matches the named element or the same property expressed
-// as an attribute on rdf:Description (digiKam emits attributes, Adobe
-// emits child elements; both are valid RDF/XML).
-func elemOrAttr(qname string) *xpath.Expr {
-	return mustCompile(fmt.Sprintf("//%s | //rdf:Description/@%s", qname, qname))
+// elemOrAttr returns the chain that reads each named property from its child
+// element, then from the same attribute on rdf:Description (digiKam emits
+// attributes, Adobe emits child elements; both are valid RDF/XML).
+func elemOrAttr(qnames ...string) chainXPath {
+	chain := make(chainXPath, 0, 2*len(qnames))
+	for _, qname := range qnames {
+		chain = append(chain, mustCompile("//"+qname), mustCompile("//rdf:Description/@"+qname))
+	}
+	return chain
+}
+
+// plainText matches the named element if it has no rdf:Alt container, in document
+// order. Comparing a boolean keeps the predicate non-positional, so evaluation
+// stops at the first match.
+func plainText(qname string) *xpath.Expr {
+	return mustCompile("//" + qname + "[not(rdf:Alt)=true()]")
 }
 
 // Pre-compiled query handles. Compile-once-at-init amortizes XPath
@@ -126,7 +137,7 @@ var (
 	xmpTitleChain = chainXPath{
 		mustCompile("//dc:title/rdf:Alt/rdf:li[@xml:lang='x-default']"),
 		mustCompile("(//dc:title/rdf:Alt/rdf:li)[1]"),
-		mustCompile("//dc:title[not(rdf:Alt)]"),
+		plainText("dc:title"),
 		mustCompile("//photoshop:Headline"),
 	}
 
@@ -136,10 +147,10 @@ var (
 	xmpDescriptionChain = chainXPath{
 		mustCompile("//dc:description/rdf:Alt/rdf:li[@xml:lang='x-default']"),
 		mustCompile("(//dc:description/rdf:Alt/rdf:li)[1]"),
-		mustCompile("//dc:description[not(rdf:Alt)]"),
+		plainText("dc:description"),
 		mustCompile("//tiff:ImageDescription/rdf:Alt/rdf:li[@xml:lang='x-default']"),
 		mustCompile("(//tiff:ImageDescription/rdf:Alt/rdf:li)[1]"),
-		mustCompile("//tiff:ImageDescription[not(rdf:Alt)]"),
+		plainText("tiff:ImageDescription"),
 	}
 
 	// xmpRightsChain: dc:rights Alt-language → tiff:Copyright Alt-language →
@@ -149,10 +160,10 @@ var (
 	xmpRightsChain = chainXPath{
 		mustCompile("//dc:rights/rdf:Alt/rdf:li[@xml:lang='x-default']"),
 		mustCompile("(//dc:rights/rdf:Alt/rdf:li)[1]"),
-		mustCompile("//dc:rights[not(rdf:Alt)]"),
+		plainText("dc:rights"),
 		mustCompile("//tiff:Copyright/rdf:Alt/rdf:li[@xml:lang='x-default']"),
 		mustCompile("(//tiff:Copyright/rdf:Alt/rdf:li)[1]"),
-		mustCompile("//tiff:Copyright[not(rdf:Alt)]"),
+		plainText("tiff:Copyright"),
 		mustCompile("//xmpRights:WebStatement"),
 	}
 
@@ -160,117 +171,88 @@ var (
 	xmpLicenseChain = chainXPath{
 		mustCompile("//xmpRights:UsageTerms/rdf:Alt/rdf:li[@xml:lang='x-default']"),
 		mustCompile("(//xmpRights:UsageTerms/rdf:Alt/rdf:li)[1]"),
-		mustCompile("//xmpRights:UsageTerms[not(rdf:Alt)]"),
+		plainText("xmpRights:UsageTerms"),
 	}
 
 	// xmpSoftwareChain: xmp:CreatorTool → tiff:Software (deprecated TIFF-schema
 	// equivalent still emitted by some writers).
-	xmpSoftwareChain = chainXPath{
-		elemOrAttr("xmp:CreatorTool"),
-		elemOrAttr("tiff:Software"),
-	}
+	xmpSoftwareChain = elemOrAttr("xmp:CreatorTool", "tiff:Software")
 
 	// xmpDocumentIDChain: xmpMM:OriginalDocumentID (asset-stable) →
 	// xmpMM:DocumentID (per-derivative) → dc:identifier (legacy).
-	xmpDocumentIDChain = chainXPath{
-		elemOrAttr("xmpMM:OriginalDocumentID"),
-		elemOrAttr("xmpMM:DocumentID"),
-		elemOrAttr("dc:identifier"),
-	}
+	xmpDocumentIDChain = elemOrAttr("xmpMM:OriginalDocumentID", "xmpMM:DocumentID", "dc:identifier")
 
 	// xmpInstanceIDChain: xmpMM:InstanceID.
-	xmpInstanceIDChain = chainXPath{elemOrAttr("xmpMM:InstanceID")}
+	xmpInstanceIDChain = elemOrAttr("xmpMM:InstanceID")
 
 	// xmpArtistChain: first dc:creator/rdf:Seq entry.
 	xmpArtistChain = chainXPath{mustCompile("(//dc:creator/rdf:Seq/rdf:li)[1]")}
 
 	// xmpCameraMakeChain: tiff:Make.
-	xmpCameraMakeChain = chainXPath{elemOrAttr("tiff:Make")}
+	xmpCameraMakeChain = elemOrAttr("tiff:Make")
 
 	// xmpCameraModelChain: tiff:Model. No XMP fallback exists; aux
 	// and tiff UniqueCameraModel are not defined XMP properties.
-	xmpCameraModelChain = chainXPath{elemOrAttr("tiff:Model")}
+	xmpCameraModelChain = elemOrAttr("tiff:Model")
 
 	// xmpLensModelChain: exifEX:LensModel (modern) → aux:Lens →
 	// aux:LensID. aux is retained because Lightroom and Camera Raw
 	// still emit it.
-	xmpLensModelChain = chainXPath{
-		elemOrAttr("exifEX:LensModel"),
-		elemOrAttr("aux:Lens"),
-		elemOrAttr("aux:LensID"),
-	}
+	xmpLensModelChain = elemOrAttr("exifEX:LensModel", "aux:Lens", "aux:LensID")
 
 	// xmpTakenAtChain: photoshop:DateCreated → exif:DateTimeOriginal →
 	// xmp:CreateDate. SubSecTimeOriginal is joined in TakenAt() when
 	// the parsed datetime carries no fractional component.
-	xmpTakenAtChain = chainXPath{
-		elemOrAttr("photoshop:DateCreated"),
-		elemOrAttr("exif:DateTimeOriginal"),
-		elemOrAttr("xmp:CreateDate"),
-	}
+	xmpTakenAtChain = elemOrAttr("photoshop:DateCreated", "exif:DateTimeOriginal", "xmp:CreateDate")
 
 	// xmpSubSecTimeChain: exif:SubSecTimeOriginal — fractional seconds
 	// of the capture time as a digit string.
-	xmpSubSecTimeChain = chainXPath{elemOrAttr("exif:SubSecTimeOriginal")}
+	xmpSubSecTimeChain = elemOrAttr("exif:SubSecTimeOriginal")
 
 	// xmpTimeOffsetChain: EXIF 2.31 cascade.
-	xmpTimeOffsetChain = chainXPath{
-		elemOrAttr("exif:OffsetTimeOriginal"),
-		elemOrAttr("exif:OffsetTime"),
-		elemOrAttr("exif:OffsetTimeDigitized"),
-	}
+	xmpTimeOffsetChain = elemOrAttr("exif:OffsetTimeOriginal", "exif:OffsetTime", "exif:OffsetTimeDigitized")
 
 	// xmpCreatedAtChain: xmp:CreateDate → xmpDM:CreationDate (video).
-	xmpCreatedAtChain = chainXPath{
-		elemOrAttr("xmp:CreateDate"),
-		elemOrAttr("xmpDM:CreationDate"),
-	}
+	xmpCreatedAtChain = elemOrAttr("xmp:CreateDate", "xmpDM:CreationDate")
 
 	// xmpCameraSerialChain: exifEX:BodySerialNumber (EXIF 0xA431, the property
 	// ExifTool and Adobe emit) → aux:SerialNumber (legacy Adobe).
-	xmpCameraSerialChain = chainXPath{
-		elemOrAttr("exifEX:BodySerialNumber"),
-		elemOrAttr("aux:SerialNumber"),
-	}
+	xmpCameraSerialChain = elemOrAttr("exifEX:BodySerialNumber", "aux:SerialNumber")
 
 	// xmpLensMakeChain: exifEX:LensMake.
-	xmpLensMakeChain = chainXPath{elemOrAttr("exifEX:LensMake")}
+	xmpLensMakeChain = elemOrAttr("exifEX:LensMake")
 
 	// xmpCameraOwnerChain: aux:OwnerName.
-	xmpCameraOwnerChain = chainXPath{elemOrAttr("aux:OwnerName")}
+	xmpCameraOwnerChain = elemOrAttr("aux:OwnerName")
 
 	// xmpProjectionChain: GPano:ProjectionType.
-	xmpProjectionChain = chainXPath{elemOrAttr("GPano:ProjectionType")}
+	xmpProjectionChain = elemOrAttr("GPano:ProjectionType")
 
 	// xmpColorProfileChain: photoshop:ICCProfile.
-	xmpColorProfileChain = chainXPath{elemOrAttr("photoshop:ICCProfile")}
+	xmpColorProfileChain = elemOrAttr("photoshop:ICCProfile")
 
 	// xmpApertureChain: exif:ApertureValue (APEX).
-	xmpApertureChain = chainXPath{elemOrAttr("exif:ApertureValue")}
+	xmpApertureChain = elemOrAttr("exif:ApertureValue")
 
 	// xmpFNumberChain: exif:FNumber.
-	xmpFNumberChain = chainXPath{elemOrAttr("exif:FNumber")}
+	xmpFNumberChain = elemOrAttr("exif:FNumber")
 
 	// xmpFocalLengthChain: exif:FocalLengthIn35mmFilm → exif:FocalLength.
-	xmpFocalLengthChain = chainXPath{
-		elemOrAttr("exif:FocalLengthIn35mmFilm"),
-		elemOrAttr("exif:FocalLength"),
-	}
+	xmpFocalLengthChain = elemOrAttr("exif:FocalLengthIn35mmFilm", "exif:FocalLength")
 
 	// xmpIsoChain: exifEX:PhotographicSensitivity (modern) →
 	// exif:ISOSpeedRatings/rdf:Seq[1] (deprecated but widely emitted).
-	xmpIsoChain = chainXPath{
-		elemOrAttr("exifEX:PhotographicSensitivity"),
+	xmpIsoChain = append(elemOrAttr("exifEX:PhotographicSensitivity"),
 		mustCompile("(//exif:ISOSpeedRatings/rdf:Seq/rdf:li)[1]"),
 		mustCompile("//rdf:Description/@exif:ISOSpeedRatings"),
-	}
+	)
 
 	// xmpExposureTimeChain: exif:ExposureTime as rational seconds.
-	xmpExposureTimeChain = chainXPath{elemOrAttr("exif:ExposureTime")}
+	xmpExposureTimeChain = elemOrAttr("exif:ExposureTime")
 
 	// xmpShutterSpeedChain: exif:ShutterSpeedValue (APEX-encoded);
 	// converted to seconds in Exposure() via t = 2^(-Tv).
-	xmpShutterSpeedChain = chainXPath{elemOrAttr("exif:ShutterSpeedValue")}
+	xmpShutterSpeedChain = elemOrAttr("exif:ShutterSpeedValue")
 
 	// xmpFlashFiredChain: only the Fired sub-field; other Flash
 	// sub-fields are intentionally ignored because data.Flash is bool.
@@ -284,7 +266,7 @@ var (
 	xmpNotesChain = chainXPath{
 		mustCompile("//exif:UserComment/rdf:Alt/rdf:li[@xml:lang='x-default']"),
 		mustCompile("(//exif:UserComment/rdf:Alt/rdf:li)[1]"),
-		mustCompile("//exif:UserComment[not(rdf:Alt)]"),
+		plainText("exif:UserComment"),
 	}
 
 	// xmpSubjectBag / xmpSubjectSeq: dc:subject containers. dc:subject is
@@ -309,26 +291,26 @@ var (
 
 	// xmpGPSLatitudeChain reads exif:GPSLatitude; sign composition
 	// with GPSLatitudeRef happens in Lat().
-	xmpGPSLatitudeChain    = chainXPath{elemOrAttr("exif:GPSLatitude")}
-	xmpGPSLatitudeRefChain = chainXPath{elemOrAttr("exif:GPSLatitudeRef")}
+	xmpGPSLatitudeChain    = elemOrAttr("exif:GPSLatitude")
+	xmpGPSLatitudeRefChain = elemOrAttr("exif:GPSLatitudeRef")
 
 	// xmpGPSLongitudeChain: analogous to latitude.
-	xmpGPSLongitudeChain    = chainXPath{elemOrAttr("exif:GPSLongitude")}
-	xmpGPSLongitudeRefChain = chainXPath{elemOrAttr("exif:GPSLongitudeRef")}
+	xmpGPSLongitudeChain    = elemOrAttr("exif:GPSLongitude")
+	xmpGPSLongitudeRefChain = elemOrAttr("exif:GPSLongitudeRef")
 
 	// xmpGPSAltitudeChain: rationals like "3450/100" parsed in Altitude().
-	xmpGPSAltitudeChain    = chainXPath{elemOrAttr("exif:GPSAltitude")}
-	xmpGPSAltitudeRefChain = chainXPath{elemOrAttr("exif:GPSAltitudeRef")}
+	xmpGPSAltitudeChain    = elemOrAttr("exif:GPSAltitude")
+	xmpGPSAltitudeRefChain = elemOrAttr("exif:GPSAltitudeRef")
 
 	// xmpGPSTimeStampChain: combined ISO 8601 datetime (canonical XMP).
-	xmpGPSTimeStampChain = chainXPath{elemOrAttr("exif:GPSTimeStamp")}
+	xmpGPSTimeStampChain = elemOrAttr("exif:GPSTimeStamp")
 
 	// xmpGPSDateStampChain: legacy split-form fallback for TakenGps.
-	xmpGPSDateStampChain = chainXPath{elemOrAttr("exif:GPSDateStamp")}
+	xmpGPSDateStampChain = elemOrAttr("exif:GPSDateStamp")
 
 	// xmpOrientationChain: tiff:Orientation, used to map face-region
 	// coordinates into the file's displayed orientation on the sidecar path.
-	xmpOrientationChain = chainXPath{elemOrAttr("tiff:Orientation")}
+	xmpOrientationChain = elemOrAttr("tiff:Orientation")
 )
 
 // Face-region query handles. Region entries are structured records, so each li
@@ -337,8 +319,8 @@ var (
 // child elements and attributes, plus the two stDim/stArea namespace variants.
 var (
 	xmpRegionListLi = mustCompile("//mwg-rs:RegionList/rdf:Bag/rdf:li | //mwg-rs:RegionList/rdf:Seq/rdf:li")
-	xmpAppliedDimW  = mustCompile("//mwg-rs:AppliedToDimensions/*[local-name()='w'] | //mwg-rs:AppliedToDimensions/@*[local-name()='w']")
-	xmpAppliedDimH  = mustCompile("//mwg-rs:AppliedToDimensions/*[local-name()='h'] | //mwg-rs:AppliedToDimensions/@*[local-name()='h']")
+	xmpAppliedDimW  = regionDimExpr("mwg-rs", "w")
+	xmpAppliedDimH  = regionDimExpr("mwg-rs", "h")
 	xmpMPRegionLi   = mustCompile("//MPRI:Regions/rdf:Bag/rdf:li | //MPRI:Regions/rdf:Seq/rdf:li")
 
 	// Region containers, matched independently of their items: a container with
@@ -346,8 +328,8 @@ var (
 	// distinguishable from a document that tracks no regions at all.
 	xmpRegionContainer = mustCompile("//mwg-rs:RegionList | //MPRI:Regions | //acdsee-rs:RegionList")
 	xmpAcdRegionLi     = mustCompile("//acdsee-rs:RegionList/rdf:Bag/rdf:li | //acdsee-rs:RegionList/rdf:Seq/rdf:li")
-	xmpAcdDimW         = mustCompile("//acdsee-rs:AppliedToDimensions/*[local-name()='w'] | //acdsee-rs:AppliedToDimensions/@*[local-name()='w']")
-	xmpAcdDimH         = mustCompile("//acdsee-rs:AppliedToDimensions/*[local-name()='h'] | //acdsee-rs:AppliedToDimensions/@*[local-name()='h']")
+	xmpAcdDimW         = regionDimExpr("acdsee-rs", "w")
+	xmpAcdDimH         = regionDimExpr("acdsee-rs", "h")
 
 	// Relative expressions evaluated against a single region li node; the first
 	// non-empty match wins.
@@ -382,6 +364,15 @@ var (
 	relAcdAlgH     = acdAreaExpr("ALGArea", "h")
 	relAcdAlgUnit  = acdAreaExpr("ALGArea", "unit")
 )
+
+// regionDimExpr builds the expressions for one AppliedToDimensions field,
+// matching a child element before an attribute.
+func regionDimExpr(prefix, field string) []*xpath.Expr {
+	return []*xpath.Expr{
+		mustCompile("//" + prefix + ":AppliedToDimensions/*[local-name()='" + field + "']"),
+		mustCompile("//" + prefix + ":AppliedToDimensions/@*[local-name()='" + field + "']"),
+	}
+}
 
 // mwgAreaExpr builds the relative expressions for one mwg-rs:Area sub-field,
 // matching either a child element or an attribute regardless of the stArea
@@ -482,13 +473,13 @@ func (doc *XmpDocument) Artist() string {
 }
 
 // CameraMake returns the camera manufacturer.
-// Priority: tiff:Make (single-link, namespace-bound).
+// Priority: tiff:Make (single property, namespace-bound).
 func (doc *XmpDocument) CameraMake() string {
 	return SanitizeString(xmpCameraMakeChain.firstNonEmpty(doc.doc))
 }
 
 // CameraModel returns the camera model.
-// Priority: tiff:Model (single-link; UniqueCameraModel is a DNG TIFF tag,
+// Priority: tiff:Model (single property; UniqueCameraModel is a DNG TIFF tag,
 // not an XMP property).
 func (doc *XmpDocument) CameraModel() string {
 	return SanitizeString(xmpCameraModelChain.firstNonEmpty(doc.doc))
@@ -525,7 +516,7 @@ func (doc *XmpDocument) TakenAt(timeZone string) time.Time {
 }
 
 // TakenNs returns the nanosecond fraction of the capture timestamp.
-// Priority: exif:SubSecTimeOriginal (single-link). Independent of TakenAt's
+// Priority: exif:SubSecTimeOriginal (single property). Independent of TakenAt's
 // join — callers that want only the sub-second component consume this.
 func (doc *XmpDocument) TakenNs() int {
 	subSec := SanitizeString(xmpSubSecTimeChain.firstNonEmpty(doc.doc))
@@ -560,38 +551,38 @@ func (doc *XmpDocument) CameraSerial() string {
 }
 
 // LensMake returns the lens manufacturer.
-// Priority: exifEX:LensMake (single-link; aux:LensMake is not defined).
+// Priority: exifEX:LensMake (single property; aux:LensMake is not defined).
 func (doc *XmpDocument) LensMake() string {
 	return SanitizeString(xmpLensMakeChain.firstNonEmpty(doc.doc))
 }
 
 // CameraOwner returns the camera-owner name.
-// Priority: aux:OwnerName (single-link).
+// Priority: aux:OwnerName (single property).
 func (doc *XmpDocument) CameraOwner() string {
 	return SanitizeString(xmpCameraOwnerChain.firstNonEmpty(doc.doc))
 }
 
 // Projection returns the panoramic projection type.
-// Priority: GPano:ProjectionType (single-link). Google Photo Sphere
+// Priority: GPano:ProjectionType (single property). Google Photo Sphere
 // defines only "equirectangular"; other values pass through unchanged.
 func (doc *XmpDocument) Projection() string {
 	return SanitizeString(xmpProjectionChain.firstNonEmpty(doc.doc))
 }
 
 // ColorProfile returns the embedded ICC profile description.
-// Priority: photoshop:ICCProfile (single-link).
+// Priority: photoshop:ICCProfile (single property).
 func (doc *XmpDocument) ColorProfile() string {
 	return SanitizeString(xmpColorProfileChain.firstNonEmpty(doc.doc))
 }
 
 // Aperture returns the APEX-encoded aperture value.
-// Priority: exif:ApertureValue (single-link, parsed as rational "180/100" → 1.8).
+// Priority: exif:ApertureValue (single property, parsed as rational "180/100" → 1.8).
 func (doc *XmpDocument) Aperture() float32 {
 	return float32(rationalAccessor(xmpApertureChain, doc.doc))
 }
 
 // FNumber returns the f-number (focal length / entrance-pupil diameter, e.g. 1.8 for f/1.8).
-// Priority: exif:FNumber (single-link, parsed as rational).
+// Priority: exif:FNumber (single property, parsed as rational).
 func (doc *XmpDocument) FNumber() float32 {
 	return float32(rationalAccessor(xmpFNumberChain, doc.doc))
 }
@@ -760,16 +751,12 @@ func (doc *XmpDocument) acdAppliedDimensions() (w, h int) {
 }
 
 // regionDimensions returns dimensions matched by the specified expressions.
-func (doc *XmpDocument) regionDimensions(widthExpr, heightExpr *xpath.Expr) (w, h int) {
+func (doc *XmpDocument) regionDimensions(widthExpr, heightExpr []*xpath.Expr) (w, h int) {
 	if doc.doc == nil {
 		return 0, 0
 	}
-	if n := xmlquery.QuerySelector(doc.doc, widthExpr); n != nil {
-		w, _ = strconv.Atoi(strings.TrimSpace(n.InnerText()))
-	}
-	if n := xmlquery.QuerySelector(doc.doc, heightExpr); n != nil {
-		h, _ = strconv.Atoi(strings.TrimSpace(n.InnerText()))
-	}
+	w, _ = strconv.Atoi(relFirst(doc.doc, widthExpr))
+	h, _ = strconv.Atoi(relFirst(doc.doc, heightExpr))
 	return w, h
 }
 
@@ -922,13 +909,13 @@ func (doc *XmpDocument) DocumentID() string {
 }
 
 // InstanceID returns the XMP instance identifier (per-derivative).
-// Priority: xmpMM:InstanceID (single-link; each saved derivative gets a fresh ID).
+// Priority: xmpMM:InstanceID (single property; each saved derivative gets a fresh ID).
 func (doc *XmpDocument) InstanceID() string {
 	return SanitizeString(xmpInstanceIDChain.firstNonEmpty(doc.doc))
 }
 
 // Lat returns the GPS latitude as a decimal float.
-// Priority: exif:GPSLatitude (single-link).
+// Priority: exif:GPSLatitude (single property).
 // Composition: cardinal in the value (Adobe form "52,30.4567N") wins;
 // otherwise exif:GPSLatitudeRef supplies the sign. See gpsCoord.
 func (doc *XmpDocument) Lat() float64 {
@@ -936,7 +923,7 @@ func (doc *XmpDocument) Lat() float64 {
 }
 
 // Lng returns the GPS longitude as a decimal float.
-// Priority: exif:GPSLongitude (single-link); composition mirrors Lat
+// Priority: exif:GPSLongitude (single property); composition mirrors Lat
 // with E/W cardinal handling.
 func (doc *XmpDocument) Lng() float64 {
 	return gpsCoord(xmpGPSLongitudeChain, xmpGPSLongitudeRefChain, doc.doc)
