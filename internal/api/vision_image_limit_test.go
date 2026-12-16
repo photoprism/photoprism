@@ -8,15 +8,22 @@ import (
 	"fmt"
 	"hash/crc32"
 	"image"
+	"image/color"
+	"image/gif"
+	"image/jpeg"
 	"image/png"
+	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/image/bmp"
 
 	"github.com/photoprism/photoprism/internal/ai/vision"
 	"github.com/photoprism/photoprism/pkg/http/scheme"
@@ -150,5 +157,93 @@ func TestAbortVisionRequest(t *testing.T) {
 		c, _ := gin.CreateTestContext(w)
 		abortVisionRequest(c, "id", "labels", errors.New("decode failed"))
 		assert.Equal(t, http.StatusBadRequest, w.Code)
+	})
+}
+
+// visionFormatSamples returns data URLs of small images in the formats the Vision API accepts and in others.
+func visionFormatSamples(t *testing.T) (accepted, refused map[string]string) {
+	t.Helper()
+
+	img := image.NewGray(image.Rect(0, 0, 8, 8))
+	encode := func(fn func(*bytes.Buffer) error) string {
+		var buf bytes.Buffer
+		require.NoError(t, fn(&buf))
+		return media.DataUrl(&buf)
+	}
+	raw := func(data []byte) string { return media.DataUrl(bytes.NewReader(data)) }
+
+	webp, err := os.ReadFile("../../pkg/fs/testdata/decode-lossy.webp")
+	require.NoError(t, err)
+
+	noise := make([]byte, 256)
+	_, _ = rand.NewChaCha8([32]byte{1}).Read(noise)
+
+	accepted = map[string]string{
+		"Jpeg": encode(func(b *bytes.Buffer) error { return jpeg.Encode(b, img, nil) }),
+		"Png":  encode(func(b *bytes.Buffer) error { return png.Encode(b, img) }),
+	}
+	refused = map[string]string{
+		"Gif":    encode(func(b *bytes.Buffer) error { return gif.Encode(b, img, nil) }),
+		"Bmp":    encode(func(b *bytes.Buffer) error { return bmp.Encode(b, img) }),
+		"Webp":   raw(webp),
+		"Heic":   raw(append([]byte("\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic"), make([]byte, 64)...)),
+		"Svg":    raw([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>`)),
+		"Random": raw(noise),
+		// A JPEG signature followed by data that is not a JPEG.
+		"JpegSignatureOnly": raw(append([]byte("\xff\xd8"), []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`)...)),
+	}
+
+	return accepted, refused
+}
+
+// TestVisionImageFormats checks that the Vision API accepts JPEG and PNG caller images and answers others with 400.
+func TestVisionImageFormats(t *testing.T) {
+	app, router, _ := NewApiTest()
+	PostVisionLabels(router)
+	PostVisionNsfw(router)
+	PostVisionFace(router)
+	PostVisionCaption(router)
+
+	// Captions need a configured service, so the stub reads the images as the service request builders do.
+	vision.SetCaptionFunc(func(images vision.Files, _ media.Src) (*vision.CaptionResult, *vision.Model, error) {
+		for _, img := range images {
+			if _, err := media.ReadUrlImage(img, scheme.HttpsData); err != nil {
+				return nil, nil, err
+			}
+		}
+
+		return &vision.CaptionResult{Text: "caption"}, &vision.Model{}, nil
+	})
+	t.Cleanup(func() { vision.SetCaptionFunc(nil) })
+
+	accepted, refused := visionFormatSamples(t)
+
+	for _, endpoint := range []string{"labels", "nsfw", "face", "caption"} {
+		t.Run(endpoint, func(t *testing.T) {
+			for name, img := range accepted {
+				r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/vision/"+endpoint, visionImageRequest(t, img))
+				assert.Equal(t, http.StatusOK, r.Code, name)
+			}
+			for name, img := range refused {
+				r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/vision/"+endpoint, visionImageRequest(t, img))
+				assert.Equal(t, http.StatusBadRequest, r.Code, name)
+			}
+		})
+	}
+	t.Run("FormatBeforeSize", func(t *testing.T) {
+		// A GIF over the dimension limits is refused for its format, before its size is checked.
+		var buf bytes.Buffer
+		require.NoError(t, gif.Encode(&buf, image.NewPaletted(image.Rect(0, 0, MaxVisionImageSide+1, 1), []color.Color{color.Black}), nil))
+		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/vision/labels", visionImageRequest(t, media.DataUrl(&buf)))
+		assert.Equal(t, http.StatusBadRequest, r.Code)
+	})
+	t.Run("DeclaredTypeIgnored", func(t *testing.T) {
+		// A PNG declared as JPEG is judged by its content, and so is a GIF declared as PNG.
+		png := strings.Replace(accepted["Png"], "data:image/png;", "data:image/jpeg;", 1)
+		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/vision/labels", visionImageRequest(t, png))
+		assert.Equal(t, http.StatusOK, r.Code)
+		gif := strings.Replace(refused["Gif"], "data:image/gif;", "data:image/png;", 1)
+		r = PerformRequestWithBody(app, http.MethodPost, "/api/v1/vision/labels", visionImageRequest(t, gif))
+		assert.Equal(t, http.StatusBadRequest, r.Code)
 	})
 }

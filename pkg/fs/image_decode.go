@@ -219,6 +219,29 @@ func decodeConfig(reader *io.SectionReader, format imageFormat) (image.Config, s
 	}
 }
 
+// ImageType returns the type of the image data as detected from its header, or TypeUnknown if it is not an image
+// format the decoders read.
+func ImageType(data []byte) Type {
+	header := data[:min(16, len(data))]
+
+	switch {
+	case isJPEGHeader(header):
+		return ImageJpeg
+	case IsPNGHeader(header):
+		return ImagePng
+	case isGIFHeader(header):
+		return ImageGif
+	case isBMPHeader(header):
+		return ImageBmp
+	case isWEBPHeader(header):
+		return ImageWebp
+	case IsTIFFHeader(header):
+		return ImageTiff
+	default:
+		return TypeUnknown
+	}
+}
+
 // detectImageFormat inspects the header bytes and validates TIFF offsets before decode.
 func detectImageFormat(reader *io.SectionReader) (imageFormat, error) {
 	headerSize := reader.Size()
@@ -231,18 +254,18 @@ func detectImageFormat(reader *io.SectionReader) (imageFormat, error) {
 		return imageFormatUnknown, err
 	}
 
-	switch {
-	case isJPEGHeader(header):
+	switch ImageType(header) {
+	case ImageJpeg:
 		return imageFormatJPEG, nil
-	case IsPNGHeader(header):
+	case ImagePng:
 		return imageFormatPNG, nil
-	case isGIFHeader(header):
+	case ImageGif:
 		return imageFormatGIF, nil
-	case isBMPHeader(header):
+	case ImageBmp:
 		return imageFormatBMP, nil
-	case isWEBPHeader(header):
+	case ImageWebp:
 		return imageFormatWEBP, nil
-	case IsTIFFHeader(header):
+	case ImageTiff:
 		if err := validateTIFFOffset(header, reader.Size()); err != nil {
 			return imageFormatUnknown, err
 		}

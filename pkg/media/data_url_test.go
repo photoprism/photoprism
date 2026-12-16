@@ -209,7 +209,7 @@ func TestReadUrlImage(t *testing.T) {
 		assert.Equal(t, MaxImageBytes, opt.MaxSizeBytes)
 		assert.Equal(t, ImageReadTimeout, opt.Timeout)
 		assert.False(t, opt.AllowPrivate)
-		assert.Equal(t, imageAcceptHeader, opt.Accept)
+		assert.Equal(t, imageAccept(), opt.Accept)
 		assert.Less(t, opt.MaxSizeBytes, int64(200*1024*1024),
 			"an image reference must not be allowed as much as a generic download")
 	})

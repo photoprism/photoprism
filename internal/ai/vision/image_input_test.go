@@ -61,7 +61,7 @@ func TestNewApiRequestImages_SrcRemote(t *testing.T) {
 	})
 	t.Run("NonImageDataUrlRejected", func(t *testing.T) {
 		_, err := NewApiRequestImages(Files{"data:text/plain;base64,aGVsbG8="}, scheme.Data, media.SrcRemote)
-		assert.ErrorIs(t, err, ErrNotAnImage)
+		assert.ErrorIs(t, err, media.ErrUnsupportedImage)
 	})
 	t.Run("PrivateHostRejected", func(t *testing.T) {
 		// PhotoPrism's own fetch (ReadUrlImage, AllowPrivate=false) blocks link-local /
@@ -136,7 +136,7 @@ func TestRemoteImageData(t *testing.T) {
 	})
 	t.Run("NonImageRejected", func(t *testing.T) {
 		_, err := remoteImageData("data:text/plain;base64,aGVsbG8=")
-		assert.ErrorIs(t, err, ErrNotAnImage)
+		assert.ErrorIs(t, err, media.ErrUnsupportedImage)
 	})
 	t.Run("PrivateHostRejected", func(t *testing.T) {
 		_, err := remoteImageData("https://169.254.169.254/latest/meta-data/")

@@ -19,10 +19,11 @@ import (
 	"github.com/photoprism/photoprism/pkg/http/scheme"
 )
 
-const imageAcceptHeader = "image/jpeg, image/png, image/webp, image/avif, image/heic, image/heif, */*;q=0.1"
-
 // ErrImageTooLarge is returned when image data exceeds MaxImageBytes or its dimensions exceed ImageLimits.
 var ErrImageTooLarge = errors.New("image data exceeds the supported size")
+
+// ErrUnsupportedImage is returned when the content of image data is not one of the fs.PreviewImageTypes.
+var ErrUnsupportedImage = errors.New("image format is not supported")
 
 var (
 	// MaxImageBytes limits image data read from a URL. It is sized for a full-resolution frame
@@ -84,13 +85,36 @@ func ReadUrl(fileUrl string, schemes []string) (data []byte, err error) {
 	return ReadUrlWithOptions(fileUrl, schemes, nil)
 }
 
+// imageContentTypes maps the image types fs.ImageType detects to the media types requested for them.
+var imageContentTypes = map[fs.Type]string{
+	fs.ImageJpeg: header.ContentTypeJpeg,
+	fs.ImagePng:  header.ContentTypePng,
+	fs.ImageGif:  header.ContentTypeGif,
+	fs.ImageBmp:  header.ContentTypeBmp,
+	fs.ImageWebp: header.ContentTypeWebp,
+	fs.ImageTiff: header.ContentTypeTiff,
+}
+
+// imageAccept returns the Accept header for reading image data, which requests the fs.PreviewImageTypes.
+func imageAccept() string {
+	types := make([]string, 0, len(fs.PreviewImageTypes)+1)
+
+	for _, t := range fs.PreviewImageTypes {
+		if contentType := imageContentTypes[t]; contentType != "" {
+			types = append(types, contentType)
+		}
+	}
+
+	return strings.Join(append(types, "*/*;q=0.1"), ", ")
+}
+
 // imageDownloadOptions returns the transfer options used for reading image data from a URL.
 // They are stated here rather than inherited, so an image reference cannot deliver as much as
 // a generic file download may.
 func imageDownloadOptions() *safe.Options {
 	return &safe.Options{
 		AllowPrivate: false,
-		Accept:       imageAcceptHeader,
+		Accept:       imageAccept(),
 		MaxSizeBytes: MaxImageBytes,
 		Timeout:      ImageReadTimeout,
 	}
@@ -111,6 +135,10 @@ func ReadUrlImage(fileUrl string, schemes []string) (data []byte, err error) {
 		return nil, fmt.Errorf("%w (%d bytes)", ErrImageTooLarge, len(data))
 	}
 
+	if err = checkImageFormat(data); err != nil {
+		return nil, err
+	}
+
 	if err = checkImageDimensions(data); err != nil {
 		return nil, err
 	}
@@ -118,9 +146,22 @@ func ReadUrlImage(fileUrl string, schemes []string) (data []byte, err error) {
 	return data, nil
 }
 
+// checkImageFormat returns ErrUnsupportedImage unless the image data is of one of the fs.PreviewImageTypes, which
+// PhotoPrism itself sends to vision models, and its header can be read, so a signature alone does not pass.
+func checkImageFormat(data []byte) error {
+	if t := fs.ImageType(data); t == fs.TypeUnknown {
+		return fmt.Errorf("%w (unknown)", ErrUnsupportedImage)
+	} else if !fs.IsPreviewImageType(t) {
+		return fmt.Errorf("%w (%s)", ErrUnsupportedImage, clean.Log(t.String()))
+	} else if _, _, err := fs.DecodeImageConfigData(data); err != nil {
+		return fmt.Errorf("%w (%s header)", ErrUnsupportedImage, clean.Log(t.String()))
+	}
+
+	return nil
+}
+
 // checkImageDimensions returns ErrImageTooLarge if the image header declares dimensions that exceed ImageLimits. The
-// header is read without decoding pixels; data whose header cannot be read passes, since the local decoders read it
-// the same way and fail, while a configured vision service receives it unchecked.
+// header is read without decoding pixels; data whose header cannot be read passes, as checkImageFormat refuses it.
 func checkImageDimensions(data []byte) error {
 	maxSide, maxPixels := ImageLimits()
 
