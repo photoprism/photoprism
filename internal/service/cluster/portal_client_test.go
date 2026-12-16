@@ -373,6 +373,60 @@ func TestRedactedUserinfo(t *testing.T) {
 	})
 }
 
+func TestRedactedOptionUrl(t *testing.T) {
+	// Well formed, so url.Parse splits it and the shared helpers apply.
+	t.Run("Userinfo", func(t *testing.T) {
+		assert.Equal(t, "https://node:***@portal.example.com/x", RedactedOptionUrl("https://node:s3cret@portal.example.com/x"))
+	})
+	t.Run("QueryParameter", func(t *testing.T) {
+		assert.Equal(t, "https://portal.example.com/x?access_token=***", RedactedOptionUrl("https://portal.example.com/x?access_token=s3cret"))
+	})
+	// Malformed, so the textual removal applies.
+	t.Run("NoScheme", func(t *testing.T) {
+		assert.Equal(t, "node:***@portal.example.com", RedactedOptionUrl("node:s3cret@portal.example.com"))
+	})
+	t.Run("SpaceInCredential", func(t *testing.T) {
+		assert.Equal(t, "https://node:***@portal.example.com", RedactedOptionUrl("https://node:pa ss@portal.example.com"))
+	})
+	t.Run("NoCredential", func(t *testing.T) {
+		assert.Equal(t, "://nope", RedactedOptionUrl("://nope"))
+	})
+	t.Run("Empty", func(t *testing.T) {
+		assert.Equal(t, "", RedactedOptionUrl(""))
+	})
+	t.Run("DelimiterInPassword", func(t *testing.T) {
+		assert.Equal(t, "https://node:***@portal.example.com/x", RedactedOptionUrl("https://node:s3/cret@portal.example.com/x"))
+		assert.Equal(t, "https://node:***@portal.example.com/x", RedactedOptionUrl("https://node:s3?cret@portal.example.com/x"))
+		assert.Equal(t, "node:***@portal.example.com", RedactedOptionUrl("node:s3?secret@portal.example.com"))
+	})
+	t.Run("RejectedWithQuery", func(t *testing.T) {
+		assert.NotContains(t, RedactedOptionUrl("https://portal.example.com:abc/x?token=s3cret"), "s3cret")
+		assert.Equal(t, "https://portal.example.com:abc/x?***", RedactedOptionUrl("https://portal.example.com:abc/x?token=s3 cret"))
+		assert.Equal(t, "https://portal.example.com:***", RedactedOptionUrl("https://portal.example.com:abc/x?mail=me@corp&token=s3cret"))
+	})
+	t.Run("ColonInQuery", func(t *testing.T) {
+		for s, want := range map[string]string{ //nolint:gosec // test URLs
+			"https://portal.example.com/base?t=12:30&access_token=ab@s3cret": "https://portal.example.com/base?t=12:***",
+			"https//portal.example.com/base?t=12:30&access_token=ab@s3cret":  "https//portal.example.com/base?t=12:***",
+			"https://portal.example.com/?next=https://x&token=ab@s3cret":     "https://portal.example.com/?next=https:***",
+			"https//portal.example.com/#/a:b@s3cret":                         "https//portal.example.com/#/a:***",
+			"https://portal.example.com/?access_token=s3cret:s3cret@s3cret":  "https://portal.example.com/?access_token=***",
+			"https://tok@portal.example.com/?t=12:30&access_token=ab@s3cret": "https://***",
+			"https://portal.example.com/base?t=12:30&access_token=s3cret":    "https://portal.example.com/base?access_token=***&t=12%3A30",
+		} {
+			redacted := RedactedOptionUrl(s)
+			assert.Equal(t, want, redacted, s)
+			assert.NotContains(t, redacted, "s3cret", s)
+		}
+	})
+	t.Run("Whitespace", func(t *testing.T) {
+		assert.Equal(t, "https://node:***@portal.example.com", RedactedOptionUrl(" https://node:s3cret@portal.example.com "))
+	})
+	t.Run("NotParsable", func(t *testing.T) {
+		assert.Equal(t, "https://portal.example.com:abc", RedactedOptionUrl("https://portal.example.com:abc"))
+	})
+}
+
 func TestUserinfoColon(t *testing.T) {
 	assert.Equal(t, 4, userinfoColon("node:a:b"))
 	assert.Equal(t, 0, userinfoColon(":a"))

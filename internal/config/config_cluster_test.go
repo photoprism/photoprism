@@ -240,6 +240,7 @@ func TestConfig_reportPortalOIDCIssuer(t *testing.T) {
 		{"Fragment", "https://portal.example.com/#top", "has a fragment"},
 		{"Unparsable", "https://portal example.com/", "cannot be parsed"},
 		{"UserInfo", "https://user:secret@portal.example.com/", "https://user:***@portal.example.com/ has user info"},
+		{"ColonInQuery", "https://portal.example.com/?t=1:2&token=a@secret", "https://portal.example.com/?t=1:*** has a query"},
 		{"MistypedSeparator", "https//user:p@secret/x@portal.example.com", "https//user:***@portal.example.com is not an https URL"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

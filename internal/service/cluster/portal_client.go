@@ -88,6 +88,21 @@ func RedactedConfiguredUrl(s string) string {
 	return masked
 }
 
+// RedactedOptionUrl renders the URL of a config option without credentials, keeping the user name, the other query
+// parameters and the spelling where possible, so an operator can correct a malformed value.
+func RedactedOptionUrl(s string) string {
+	masked := RedactedUserinfo(strings.TrimSpace(s))
+
+	// Only a query needs to be parsed, which may change the spelling.
+	if !strings.Contains(masked, "?") {
+		return masked
+	} else if redacted := clean.UriRedacted(masked); redacted != "" {
+		return redacted
+	}
+
+	return RedactedConfiguredUrl(masked)
+}
+
 // httpUrlPrefix matches the start of an HTTP URL up to its authority, also with a mistyped separator.
 var httpUrlPrefix = regexp.MustCompile(`(?i)^(?:https?[:;]?/+|:?//+)`)
 
@@ -123,6 +138,7 @@ func RedactedUserinfo(s string) string {
 	}
 
 	name, start := rest[:colon+1], colon+1
+	inQuery := strings.ContainsAny(name, "?#")
 
 	// A name with an at sign may be a token followed by a host, so it is masked as well.
 	if strings.Contains(name, "@") {
@@ -132,7 +148,7 @@ func RedactedUserinfo(s string) string {
 	masked := prefix + name + clean.UriRedactedValue
 
 	// The last at sign may be part of a query or fragment, in which case no host follows it.
-	if i := strings.IndexAny(rest[start:end], "?#"); i >= 0 && (parsed || hasQueryParams(rest[start+i+1:])) {
+	if i := strings.IndexAny(rest[start:end], "?#"); inQuery || i >= 0 && (parsed || hasQueryParams(rest[start+i+1:])) {
 		return masked
 	}
 

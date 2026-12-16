@@ -9,6 +9,7 @@ import (
 	"github.com/photoprism/photoprism/internal/ai/face"
 	"github.com/photoprism/photoprism/internal/ai/vision"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/service/cluster"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/txt"
@@ -228,7 +229,7 @@ func (c *Config) Report() (rows [][]string, cols []string) {
 		{"cluster-allow-groups", strings.Join(c.ClusterAllowGroups(), ", ")},
 		{"cluster-allow-group-roles", reportGroupRoles(c.ClusterAllowGroupRoles())},
 		{"cluster-groups-full-view", fmt.Sprintf("%t", c.ClusterGroupsFullView())},
-		{"portal-url", clean.UriRedacted(c.PortalUrl())},
+		{"portal-url", cluster.RedactedOptionUrl(c.PortalUrl())},
 		{"portal-login-url", clean.UriRedacted(c.PortalLoginUrl())},
 	}...)
 
@@ -248,12 +249,12 @@ func (c *Config) Report() (rows [][]string, cols []string) {
 		{"node-uuid", c.NodeUUID()},
 		{"node-client-id", c.NodeClientID()},
 		{"node-client-secret", maskedSecret(c.NodeClientSecret())},
-		{"jwks-url", clean.UriRedacted(c.JWKSUrl())},
+		{"jwks-url", cluster.RedactedOptionUrl(c.JWKSUrl())},
 		{"jwks-cache-ttl", fmt.Sprintf("%d", c.JWKSCacheTTL())},
 		{"jwt-scope", c.JWTAllowedScopes().String()},
 		{"jwt-leeway", fmt.Sprintf("%d", c.JWTLeeway())},
 		{"jwt-rotate-days", fmt.Sprintf("%d", c.JWTRotateDays())},
-		{"advertise-url", clean.UriRedacted(c.AdvertiseUrl())},
+		{"advertise-url", cluster.RedactedOptionUrl(c.AdvertiseUrl())},
 
 		// Networking.
 		{"https-proxy", clean.UriRedacted(c.HttpsProxy())},

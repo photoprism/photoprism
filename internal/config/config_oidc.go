@@ -11,6 +11,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/service/cluster"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -67,12 +68,12 @@ func (c *Config) OIDCUri() *url.URL {
 	if uri := c.options.OIDCUri; uri == "" {
 		return &url.URL{}
 	} else if result, err := url.Parse(uri); err != nil {
-		event.SystemWarn([]string{"oidc", "provider uri", "parse", "%s"}, clean.ErrorFull(err))
+		event.SystemWarn([]string{"oidc", "provider uri", "%s", "cannot be parsed"}, clean.LogUri(cluster.RedactedUserinfo(uri)))
 		return &url.URL{}
 	} else if result.Scheme == "https" {
 		return result
 	} else {
-		event.SystemWarn([]string{"oidc", "provider uri", "%s", "insecure or unsupported"}, clean.Log(uri))
+		event.SystemWarn([]string{"oidc", "provider uri", "%s", "insecure or unsupported"}, clean.LogUri(cluster.RedactedUserinfo(uri)))
 		return &url.URL{}
 	}
 }

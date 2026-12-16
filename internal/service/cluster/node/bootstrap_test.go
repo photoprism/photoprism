@@ -1519,39 +1519,6 @@ func TestBootstrapLogging(t *testing.T) {
 	})
 }
 
-func TestRedactedPortalUrl(t *testing.T) {
-	// Well formed, so url.Parse splits it and the shared helpers apply.
-	t.Run("Userinfo", func(t *testing.T) {
-		assert.Equal(t, "https://node:***@portal.example.com/x", redactedPortalUrl("https://node:s3cret@portal.example.com/x"))
-	})
-	t.Run("QueryParameter", func(t *testing.T) {
-		assert.Equal(t, "https://portal.example.com/x?access_token=***", redactedPortalUrl("https://portal.example.com/x?access_token=s3cret"))
-	})
-	// Malformed, which is the only way this is reached, so the textual removal is what applies.
-	t.Run("NoScheme", func(t *testing.T) {
-		assert.Equal(t, "node:***@portal.example.com", redactedPortalUrl("node:s3cret@portal.example.com"))
-	})
-	t.Run("SpaceInCredential", func(t *testing.T) {
-		assert.Equal(t, "https://node:***@portal.example.com", redactedPortalUrl("https://node:pa ss@portal.example.com"))
-	})
-	t.Run("NoCredential", func(t *testing.T) {
-		assert.Equal(t, "://nope", redactedPortalUrl("://nope"))
-	})
-	t.Run("Empty", func(t *testing.T) {
-		assert.Equal(t, "", redactedPortalUrl(""))
-	})
-	t.Run("DelimiterInPassword", func(t *testing.T) {
-		assert.Equal(t, "https://node:***@portal.example.com/x", redactedPortalUrl("https://node:s3/cret@portal.example.com/x"))
-		assert.Equal(t, "https://node:***@portal.example.com/x", redactedPortalUrl("https://node:s3?cret@portal.example.com/x"))
-		assert.Equal(t, "node:***@portal.example.com", redactedPortalUrl("node:s3?secret@portal.example.com"))
-	})
-	t.Run("RejectedWithQuery", func(t *testing.T) {
-		assert.NotContains(t, redactedPortalUrl("https://portal.example.com:abc/x?token=s3cret"), "s3cret")
-		assert.Equal(t, "https://portal.example.com:abc/x?***", redactedPortalUrl("https://portal.example.com:abc/x?token=s3 cret"))
-		assert.Equal(t, "https://portal.example.com:***", redactedPortalUrl("https://portal.example.com:abc/x?mail=me@corp&token=s3cret"))
-	})
-}
-
 func TestRegisterWithPortal_DropsConfiguredQuery(t *testing.T) {
 	// The endpoints take no query, so one configured on the Portal URL stays out of the request.
 	var rawQuery string

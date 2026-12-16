@@ -578,6 +578,38 @@ func TestConfig_ReportURIRedaction(t *testing.T) {
 		assert.Equal(t, "https://vision:***@vision.example.com/api/v1/vision", values["vision-uri"])
 		assert.Equal(t, "https://theme:***@cdn.photoprism.app/theme.zip", values["theme-url"])
 	})
+	t.Run("ClusterUrls", func(t *testing.T) {
+		conf := NewConfig(CliTestContext())
+
+		for value, want := range map[string]string{ //nolint:gosec // test URLs
+			"https//node:p@s3cret/x@host/a":                "https//node:***@host/a",
+			"https://node:s3cret/x@host/a":                 "https://node:***@host/a",
+			"https://host:8443/a?token=s3cret&b=1":         "https://host:8443/a?b=1&token=***",
+			"https://host/a?t=12:30&token=ab@s3cret":       "https://host/a?t=12:***",
+			"https://portal.example.com:8443/base":         "https://portal.example.com:8443/base",
+			"https://portal.example.com:abc/base":          "https://portal.example.com:abc/base",
+			"https://portal.example.com:8443/?a=b@c&d=e/f": "https://portal.example.com:***",
+		} {
+			conf.options.PortalUrl, conf.options.JWKSUrl, conf.options.AdvertiseUrl = value, value, value
+
+			rows, _ := conf.Report()
+			values := collect(rows)
+
+			assert.Equal(t, want, values["portal-url"], value)
+			assert.Equal(t, want, values["jwks-url"], value)
+			assert.NotContains(t, values["advertise-url"], "s3cret", value)
+
+			// The advertise URL always ends with a slash.
+			if !strings.Contains(value, "?") {
+				assert.Equal(t, want+"/", values["advertise-url"], value)
+			}
+		}
+
+		conf.options.PortalUrl, conf.options.JWKSUrl = "", ""
+		rows, _ := conf.Report()
+		assert.Empty(t, collect(rows)["portal-url"])
+		assert.Empty(t, collect(rows)["jwks-url"])
+	})
 	t.Run("QueryParameter", func(t *testing.T) {
 		// A service commonly authenticates through a query parameter rather than the userinfo.
 		conf := NewConfig(CliTestContext())
