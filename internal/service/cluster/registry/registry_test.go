@@ -261,6 +261,74 @@ func TestApplyGroupConfig(t *testing.T) {
 		assert.Equal(t, []string{"g1"}, data.AllowGroups)
 		assert.Equal(t, entity.ClientGroupsSrcNode, data.GroupsSrc)
 	})
+	t.Run("DefaultDeclared", func(t *testing.T) {
+		data := &entity.ClientData{}
+		applyGroupConfig(data, declared([]string{"g1"}, map[string]string{"g1": "default"}, false))
+		assert.Equal(t, []string{"g1"}, data.AllowGroups)
+		assert.Equal(t, map[string]string{"g1": "default"}, data.AllowGroupRoles)
+		assert.Equal(t, entity.ClientGroupsSrcNode, data.GroupsSrc)
+	})
+	t.Run("PinnedDefaultStillDeclared", func(t *testing.T) {
+		data := &entity.ClientData{AllowGroups: []string{"g1"}, AllowGroupRoles: map[string]string{"g1": "default"}, GroupsSrc: entity.ClientGroupsSrcManual}
+		applyGroupConfig(data, declared([]string{"g1", "g2"}, map[string]string{"g1": "default", "g2": "admin"}, false))
+		assert.Equal(t, []string{"g1"}, data.AllowGroups)
+		assert.Equal(t, map[string]string{"g1": "default"}, data.AllowGroupRoles)
+		assert.Equal(t, entity.ClientGroupsSrcManual, data.GroupsSrc)
+
+		// A registration that rotates the database saves the node again with the stored values.
+		applyGroupConfig(data, declared(data.AllowGroups, data.AllowGroupRoles, data.GroupsFullView))
+		assert.Equal(t, map[string]string{"g1": "default"}, data.AllowGroupRoles)
+		assert.Equal(t, entity.ClientGroupsSrcManual, data.GroupsSrc)
+	})
+	t.Run("PinnedDefaultNotDeclared", func(t *testing.T) {
+		data := &entity.ClientData{
+			AllowGroups:     []string{"g1", "g2", "g3"},
+			AllowGroupRoles: map[string]string{"g1": "default", "g2": "guest"},
+			GroupsFullView:  true, GroupsSrc: entity.ClientGroupsSrcManual,
+		}
+		applyGroupConfig(data, declared([]string{"g1"}, nil, false))
+		assert.Equal(t, []string{"g2", "g3"}, data.AllowGroups, "other pinned groups must stay")
+		assert.Equal(t, map[string]string{"g2": "guest"}, data.AllowGroupRoles)
+		assert.True(t, data.GroupsFullView)
+		assert.Equal(t, entity.ClientGroupsSrcManual, data.GroupsSrc)
+	})
+	t.Run("PinnedDefaultOnly", func(t *testing.T) {
+		data := &entity.ClientData{AllowGroups: []string{"g1"}, AllowGroupRoles: map[string]string{"g1": "default"}, GroupsSrc: entity.ClientGroupsSrcManual}
+
+		// The config stays pinned, so neither the same nor another declaration applies afterwards.
+		for _, n := range []*Node{
+			declared(nil, nil, false),
+			declared([]string{"g1", "g2"}, map[string]string{"g1": "default", "g2": "admin"}, true),
+			declared([]string{"g1"}, map[string]string{"g1": "user"}, false),
+		} {
+			applyGroupConfig(data, n)
+			assert.Empty(t, data.AllowGroups)
+			assert.Empty(t, data.AllowGroupRoles)
+			assert.False(t, data.GroupsFullView)
+			assert.Equal(t, entity.ClientGroupsSrcManual, data.GroupsSrc)
+		}
+
+		// Clearing the pin lets the next declaration apply.
+		applyGroupConfig(data, &Node{AllowGroups: []string{}, GroupsSrc: entity.ClientGroupsSrcManual})
+		assert.Empty(t, data.GroupsSrc)
+		applyGroupConfig(data, declared([]string{"g1"}, map[string]string{"g1": "user"}, false))
+		assert.Equal(t, []string{"g1"}, data.AllowGroups)
+		assert.Equal(t, entity.ClientGroupsSrcNode, data.GroupsSrc)
+	})
+	t.Run("PinnedDefaultDeclaredWithRole", func(t *testing.T) {
+		data := &entity.ClientData{AllowGroups: []string{"g1"}, AllowGroupRoles: map[string]string{"g1": "default"}, GroupsSrc: entity.ClientGroupsSrcManual}
+		applyGroupConfig(data, declared([]string{"g1"}, map[string]string{"g1": "guest"}, false))
+		assert.Empty(t, data.AllowGroups)
+		assert.Empty(t, data.AllowGroupRoles)
+		assert.Equal(t, entity.ClientGroupsSrcManual, data.GroupsSrc)
+	})
+	t.Run("UnmanagedDefaultNotDeclared", func(t *testing.T) {
+		data := &entity.ClientData{AllowGroups: []string{"g1"}, AllowGroupRoles: map[string]string{"g1": "default"}}
+		applyGroupConfig(data, declared(nil, nil, false))
+		assert.Empty(t, data.AllowGroups)
+		assert.Empty(t, data.AllowGroupRoles)
+		assert.Empty(t, data.GroupsSrc)
+	})
 	t.Run("UnmanagedCallerLegacySemantics", func(t *testing.T) {
 		data := &entity.ClientData{AllowGroups: []string{"g1"}, GroupsSrc: entity.ClientGroupsSrcNode}
 		n := &Node{}

@@ -337,7 +337,7 @@ func ClusterUpdateNode(router *gin.RouterGroup) {
 		}
 
 		if req.AllowGroupRoles != nil {
-			normalized, err := normalizeAllowGroupRoles(*req.AllowGroupRoles)
+			normalized, err := normalizeAllowGroupRoles(*req.AllowGroupRoles, n.AllowGroupRoles)
 			if err != nil {
 				AbortBadRequest(c, err)
 				return
@@ -376,7 +376,8 @@ func ClusterUpdateNode(router *gin.RouterGroup) {
 // normalizeAllowGroupRoles validates a group → role mapping for an admin node
 // PATCH: keys normalize via oidc.NormalizeGroupID (empty dropped) and roles must
 // be cluster instance roles, so cluster_admin/visitor/unknown are rejected with an error.
-func normalizeAllowGroupRoles(in map[string]string) (map[string]string, error) {
+// The keyword default is only accepted for a group stored with it, as only an instance declares it.
+func normalizeAllowGroupRoles(in, stored map[string]string) (map[string]string, error) {
 	out := make(map[string]string, len(in))
 
 	for group, roleName := range in {
@@ -391,6 +392,10 @@ func normalizeAllowGroupRoles(in map[string]string) (map[string]string, error) {
 		}
 
 		role, ok := acl.ClusterInstanceRole(roleName)
+
+		if keyword := acl.RoleDefault.String(); clean.Role(roleName) == keyword && stored[g] == keyword {
+			role, ok = acl.RoleDefault, true
+		}
 
 		if !ok {
 			return nil, fmt.Errorf("invalid role %s for group %s", clean.LogQuote(roleName), clean.LogQuote(group))
