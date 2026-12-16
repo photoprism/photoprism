@@ -309,7 +309,7 @@ func (c *Config) OIDCReport() (rows [][]string, cols []string) {
 	cols = []string{"Name", "Value"}
 
 	rows = [][]string{
-		{"oidc-uri", c.OIDCUri().String()},
+		{"oidc-uri", cluster.RedactedOptionUrl(c.OIDCUri().String())},
 		{"oidc-client", c.OIDCClient()},
 		{"oidc-secret", maskedSecret(c.OIDCSecret())},
 		{"oidc-scopes", c.OIDCScopes()},

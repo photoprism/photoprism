@@ -316,6 +316,19 @@ func TestRedactedUserinfo(t *testing.T) {
 			assert.Equal(t, want, RedactedUserinfo(s), s)
 		}
 	})
+	t.Run("EmptyPassword", func(t *testing.T) {
+		for s, want := range map[string]string{ //nolint:gosec // test URLs
+			"https://tok:@host/login":     "https://***@host/login",
+			"https//tok:@host:8443/login": "https//***@host:8443/login",
+			"tok:@host":                   "***@host",
+			"https://tok:@host/a@b":       "https://***@b",
+			"https//a/tok:@host":          "https//***@host",
+			"https://tok:@host/?a=b@c":    "https://***",
+			"https://node:@pw@host":       "https://node:***@host",
+		} {
+			assert.Equal(t, want, RedactedUserinfo(s), s)
+		}
+	})
 	t.Run("BracketedAddress", func(t *testing.T) {
 		assert.Equal(t, "https://[::1]:***@b", RedactedUserinfo("https://[::1]:8443/a@b"))
 		assert.Equal(t, "https://[node:***@host", RedactedUserinfo("https://[node:p]w/x@host"))

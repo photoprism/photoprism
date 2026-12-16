@@ -230,7 +230,7 @@ func (c *Config) Report() (rows [][]string, cols []string) {
 		{"cluster-allow-group-roles", reportGroupRoles(c.ClusterAllowGroupRoles())},
 		{"cluster-groups-full-view", fmt.Sprintf("%t", c.ClusterGroupsFullView())},
 		{"portal-url", cluster.RedactedOptionUrl(c.PortalUrl())},
-		{"portal-login-url", clean.UriRedacted(c.PortalLoginUrl())},
+		{"portal-login-url", cluster.RedactedOptionUrl(c.PortalLoginUrl())},
 	}...)
 
 	if c.Portal() {

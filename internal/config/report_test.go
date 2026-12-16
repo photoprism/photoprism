@@ -605,6 +605,19 @@ func TestConfig_ReportURIRedaction(t *testing.T) {
 			}
 		}
 
+		// The login URL is reported only if it is valid.
+		for value, want := range map[string]string{ //nolint:gosec // test URLs
+			"https://portal.example.com:8443/portal/login": "https://portal.example.com:8443/portal/login",
+			"https://node:s3cret@portal.example.com/login": "https://node:***@portal.example.com/login",
+			"https://node:12/s3cret@portal.example.com":    "https://node:***@portal.example.com",
+			"https://s3cret:@portal.example.com/login":     "https://***@portal.example.com/login",
+			"http://portal.example.com/login":              "",
+		} {
+			conf.options.PortalLoginUrl = value
+			rows, _ := conf.Report()
+			assert.Equal(t, want, collect(rows)["portal-login-url"], value)
+		}
+
 		conf.options.PortalUrl, conf.options.JWKSUrl = "", ""
 		rows, _ := conf.Report()
 		assert.Empty(t, collect(rows)["portal-url"])

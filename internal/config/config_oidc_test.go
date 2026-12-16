@@ -413,4 +413,18 @@ func TestConfig_OIDCReport(t *testing.T) {
 
 	r, _ := c.OIDCReport()
 	assert.GreaterOrEqual(t, len(r), 6)
+
+	for value, want := range map[string]string{ //nolint:gosec // test URLs
+		"":                                      "",
+		"https://idp.example.com:8443/realm/":   "https://idp.example.com:8443/realm/",
+		"https://node:s3cret@idp.example.com":   "https://node:***@idp.example.com",
+		"https://node:12/s3cret@idp.example":    "https://node:***@idp.example",
+		"https://s3cret:@idp.example.com/realm": "https://***@idp.example.com/realm",
+		"http://idp.example.com":                "",
+		"https://idp.example.com/?token=s3cret": "https://idp.example.com/?token=***",
+	} {
+		c.options.OIDCUri = value
+		rows, _ := c.OIDCReport()
+		assert.Equal(t, []string{"oidc-uri", want}, rows[0])
+	}
 }

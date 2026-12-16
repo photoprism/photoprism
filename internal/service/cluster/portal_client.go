@@ -140,8 +140,8 @@ func RedactedUserinfo(s string) string {
 	name, start := rest[:colon+1], colon+1
 	inQuery := strings.ContainsAny(name, "?#")
 
-	// A name with an at sign may be a token followed by a host, so it is masked as well.
-	if strings.Contains(name, "@") {
+	// A name with an empty password may be a token, and one with an at sign a token and a host, so both are masked.
+	if strings.Contains(name, "@") || colon+1 == at || colon+1 == end {
 		name, start = "", 0
 	}
 
