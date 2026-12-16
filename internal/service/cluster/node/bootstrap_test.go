@@ -1198,6 +1198,41 @@ func TestBuildRegisterPayload_GroupConfig(t *testing.T) {
 		assert.Equal(t, map[string]string{"media-acme-admin": "admin"}, payload.AllowGroupRoles)
 		assert.True(t, payload.GroupsFullView)
 	})
+	t.Run("Service", func(t *testing.T) {
+		c.Options().NodeRole = cluster.RoleService
+		c.Options().ClusterAllowGroupRoles = []string{"Media-Acme-Admin=admin"}
+		defer func() {
+			c.Options().NodeRole = ""
+			c.Options().ClusterAllowGroupRoles = nil
+		}()
+
+		payload := buildRegisterPayload(c)
+		assert.Equal(t, cluster.RoleService, payload.NodeRole)
+		assert.Equal(t, map[string]string{"media-acme-admin": "admin"}, payload.AllowGroupRoles)
+	})
+}
+
+func TestDeclareGroupConfig(t *testing.T) {
+	c := newBootstrapTestConfig(t, "node-declaregroups")
+
+	t.Run("Success", func(t *testing.T) {
+		c.Options().ClusterAllowGroupRoles = []string{"Media-Acme-Admin=admin"}
+		defer func() { c.Options().ClusterAllowGroupRoles = nil }()
+
+		req := cluster.RegisterRequest{NodeName: "pp-node-01", RotateSecret: true}
+		DeclareGroupConfig(c, &req)
+		assert.Equal(t, cluster.RegisterRequest{
+			NodeName:        "pp-node-01",
+			RotateSecret:    true,
+			AllowGroups:     []string{"media-acme-admin"},
+			AllowGroupRoles: map[string]string{"media-acme-admin": "admin"},
+		}, req)
+	})
+	t.Run("NotConfigured", func(t *testing.T) {
+		req := cluster.RegisterRequest{AllowGroups: []string{"media-acme"}, GroupsFullView: true}
+		DeclareGroupConfig(c, &req)
+		assert.Equal(t, cluster.RegisterRequest{}, req)
+	})
 }
 
 func TestRegister_404_NoRetry(t *testing.T) {

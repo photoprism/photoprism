@@ -149,6 +149,9 @@ func clusterRegisterAction(ctx *cli.Context) error {
 		if themeVersion, err := theme.DetectVersion(conf.ThemePath()); err == nil && themeVersion != "" {
 			payload.Theme = themeVersion
 		}
+
+		declareLocalGroupConfig(conf, &payload)
+
 		b := marshalRegisterRequest(payload)
 
 		// In dry-run, we allow empty portalURL (will print derived/empty values).

@@ -184,6 +184,8 @@ func rotateNodeViaPortal(conf *config.Config, portalURL, joinToken, name string,
 		payload.Theme = themeVersion
 	}
 
+	declareLocalGroupConfig(conf, &payload)
+
 	endpointUrl := stringsTrimRightSlash(portalURL) + "/api/v1/cluster/nodes/register"
 
 	if err = postWithBackoff(portalURL, endpointUrl, token, marshalRegisterRequest(payload), &resp); err != nil {
