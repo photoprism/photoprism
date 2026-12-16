@@ -349,7 +349,8 @@ func TestExposedOptionNames(t *testing.T) {
 		"JpegQuality", "JpegSize", "LegalInfo", "LegalUrl", "OIDCIcon", "OIDCLogout", "OIDCProvider",
 		"OIDCRedirect", "OIDCRegister", "OriginalsLimit", "PlacesLocale", "PngSize", "Prod", "RawPresets",
 		"ReadOnly", "ResolutionLimit", "SidecarYaml", "SiteAuthor", "SiteCaption", "SiteDescription",
-		"SiteFavicon", "SiteName", "SitePreview", "SiteTitle", "SiteUrl", "TLSCert", "TLSEmail", "TLSKey",
+		"SiteFavicon", "SiteName", "SitePreview", "SiteTitle", "SiteUrl", "SmtpEnabled", "SmtpFrom",
+		"SmtpHost", "SmtpPort", "SmtpTLS", "TLSCert", "TLSEmail", "TLSKey",
 		"ThumbColor", "ThumbLibrary", "ThumbSize", "ThumbSizeFace", "ThumbSizeUncached", "ThumbUncached", "Trace",
 		"UsageInfo", "VisionFilter", "VisionSchedule", "WakeupInterval", "WallpaperUri", "XMPFaces",
 	}
