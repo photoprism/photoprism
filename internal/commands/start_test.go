@@ -3,6 +3,7 @@ package commands
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -568,5 +569,68 @@ func TestClearDaemonMark(t *testing.T) {
 		clearDaemonMark()
 		_, set := os.LookupEnv(daemon.MARK_NAME)
 		assert.False(t, set)
+	})
+}
+
+func TestStartRestoreAlbums(t *testing.T) {
+	type restoreCall struct {
+		path  string
+		force bool
+	}
+
+	// stubRestore replaces restoreAlbums with a stub that returns the result and records its calls.
+	stubRestore := func(t *testing.T, count int, err error) *[]restoreCall {
+		calls := []restoreCall{}
+		prev := restoreAlbums
+		restoreAlbums = func(path string, force bool) (int, error) {
+			calls = append(calls, restoreCall{path: path, force: force})
+			return count, err
+		}
+		t.Cleanup(func() { restoreAlbums = prev })
+
+		return &calls
+	}
+	t.Run("Success", func(t *testing.T) {
+		calls := stubRestore(t, 2, nil)
+		hook := captureCommandLog(t)
+		conf := config.NewMinimalTestConfig(t.TempDir())
+
+		startRestoreAlbums(conf)
+		require.Len(t, *calls, 1)
+		assert.Equal(t, restoreCall{path: conf.BackupAlbumsPath(), force: false}, (*calls)[0])
+		require.NotNil(t, hook.LastEntry())
+		assert.Equal(t, logrus.InfoLevel, hook.LastEntry().Level)
+		assert.Equal(t, "restore: 2 album backups restored", hook.LastEntry().Message)
+	})
+	t.Run("Error", func(t *testing.T) {
+		calls := stubRestore(t, 0, errors.New("albums unreadable"))
+		hook := captureCommandLog(t)
+		conf := config.NewMinimalTestConfig(t.TempDir())
+
+		startRestoreAlbums(conf)
+		require.Len(t, *calls, 1)
+		require.NotNil(t, hook.LastEntry())
+		assert.Equal(t, logrus.ErrorLevel, hook.LastEntry().Level)
+		assert.Equal(t, "restore: albums unreadable (albums)", hook.LastEntry().Message)
+	})
+	t.Run("NoAlbums", func(t *testing.T) {
+		calls := stubRestore(t, 0, nil)
+		hook := captureCommandLog(t)
+		conf := config.NewMinimalTestConfig(t.TempDir())
+
+		startRestoreAlbums(conf)
+		require.Len(t, *calls, 1)
+		assert.Nil(t, hook.LastEntry())
+	})
+	t.Run("SkippedOnPortal", func(t *testing.T) {
+		calls := stubRestore(t, 0, nil)
+		hook := captureCommandLog(t)
+		conf := config.NewMinimalTestConfig(t.TempDir())
+		conf.Options().Edition = config.Portal
+		require.True(t, conf.Portal())
+
+		startRestoreAlbums(conf)
+		assert.Empty(t, *calls)
+		assert.Nil(t, hook.LastEntry())
 	})
 }

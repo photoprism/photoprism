@@ -78,9 +78,9 @@ func restoreAction(ctx *cli.Context) error {
 	restoreDatabase := ctx.Bool("database") || databaseFile != "" || databasePath != ""
 	force := ctx.Bool("force")
 	albumsPath := absPathArg(ctx.String("albums-path"))
-	restoreAlbums := ctx.Bool("albums") || albumsPath != ""
+	albumsRequested := ctx.Bool("albums") || albumsPath != ""
 
-	if !restoreDatabase && !restoreAlbums {
+	if !restoreDatabase && !albumsRequested {
 		return cli.ShowSubcommandHelp(ctx)
 	}
 
@@ -109,7 +109,7 @@ func restoreAction(ctx *cli.Context) error {
 	}
 
 	// Restore albums from YAML backup files?
-	if restoreAlbums {
+	if albumsRequested {
 		get.SetConfig(conf)
 
 		if albumsPath == "" {
