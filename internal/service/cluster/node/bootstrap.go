@@ -287,7 +287,12 @@ func registerWithPortal(c *config.Config, portal *url.URL, joinToken string) (*c
 				if err = persistRegistration(c, &r, wantRotateDatabase); err != nil {
 					return false, nil, err
 				}
-				primeJWKS(c, r.JWKSUrl)
+
+				// Only the URL in effect is primed, so one that was ignored is not.
+				if jwksUrl := strings.TrimSpace(r.JWKSUrl); jwksUrl == c.JWKSUrl() {
+					primeJWKS(c, jwksUrl)
+				}
+
 				if resp.StatusCode == http.StatusCreated {
 					log.Infof("config: successfully joined cluster as instance %s (%d)", clean.LogQuote(r.Node.Name), resp.StatusCode)
 				} else {
@@ -515,9 +520,9 @@ func persistRegistration(c *config.Config, r *cluster.RegisterResponse, wantRota
 		}
 	}
 
-	if jwksUrl := strings.TrimSpace(r.JWKSUrl); jwksUrl != "" {
+	// The saved URL lets the node verify tokens after a restart during which the Portal could not be reached.
+	if jwksUrl := strings.TrimSpace(r.JWKSUrl); jwksUrl != "" && c.SetJWKSUrl(jwksUrl) {
 		updates.SetJWKSUrl(jwksUrl)
-		c.SetJWKSUrl(jwksUrl)
 	}
 
 	// Apply the validating setter first and persist only what it accepted, so

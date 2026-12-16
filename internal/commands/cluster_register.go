@@ -480,7 +480,7 @@ func persistRegisterResponse(conf *config.Config, resp *cluster.RegisterResponse
 		updates.SetNodeUUID(resp.Node.UUID)
 	}
 
-	if jwksUrl := strings.TrimSpace(resp.JWKSUrl); jwksUrl != "" {
+	if jwksUrl := strings.TrimSpace(resp.JWKSUrl); jwksUrl != "" && conf.SetJWKSUrl(jwksUrl) {
 		updates.SetJWKSUrl(jwksUrl)
 	}
 

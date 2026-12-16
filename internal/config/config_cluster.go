@@ -21,6 +21,7 @@ import (
 	"github.com/photoprism/photoprism/pkg/http/dns"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/http/proxy"
+	"github.com/photoprism/photoprism/pkg/http/scheme"
 	"github.com/photoprism/photoprism/pkg/list"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -856,11 +857,22 @@ func (c *Config) NodeClientSecretFile() string {
 	return filepath.Join(c.NodeConfigPath(), fs.SecretsDir, fs.ClientSecretFile)
 }
 
-// JWKSUrl returns the configured JWKS endpoint for portal-issued JWTs. Nodes normally
-// persist this URL from the portal's register response, which derives it from SiteUrl;
-// manual overrides are only required for custom deployments.
+// JWKSUrl returns the JWKS endpoint for portal-issued JWTs, or an empty string if it is not set or cannot be
+// used. Nodes save the URL of the portal's register response, which replaces one set by flag or environment.
 func (c *Config) JWKSUrl() string {
-	return strings.TrimSpace(c.options.JWKSUrl)
+	if v, ok := validJWKSUrl(c.options.JWKSUrl); ok {
+		return v
+	}
+
+	return ""
+}
+
+// validJWKSUrl returns the trimmed URL, and true if it has an http or https scheme and a host.
+func validJWKSUrl(url string) (string, bool) {
+	trimmed := strings.TrimSpace(url)
+	u, err := urlpkg.Parse(trimmed)
+
+	return trimmed, err == nil && (u.Scheme == scheme.Http || u.Scheme == scheme.Https) && u.Hostname() != ""
 }
 
 // validClusterURL returns the trimmed URL and true when it is an absolute
@@ -887,20 +899,23 @@ func validClusterURL(url string) (string, bool) {
 	}
 }
 
-// SetJWKSUrl updates the configured JWKS endpoint for portal-issued JWTs
-// (HTTPS, or HTTP for loopback hosts only).
-func (c *Config) SetJWKSUrl(url string) {
+// SetJWKSUrl updates the JWKS endpoint for portal-issued JWTs and reports whether it was accepted. A URL that
+// cannot be used is ignored with a warning, and an empty one clears the endpoint.
+func (c *Config) SetJWKSUrl(url string) bool {
 	if c == nil || c.options == nil {
-		return
+		return false
 	}
 
-	trimmed, ok := validClusterURL(url)
-	if !ok {
-		event.SystemWarn([]string{"config", "cluster", "rejecting JWKS URL %s (must be https, or http on loopback)"}, clean.LogUri(cluster.RedactedConfiguredUrl(trimmed)))
-		return
+	trimmed, ok := validJWKSUrl(url)
+
+	if !ok && trimmed != "" {
+		event.SystemWarn([]string{"config", "cluster", "ignored JWKS URL %s, which is not a valid http(s) URL with a host, check the site URL of the portal"}, clean.LogUri(cluster.RedactedConfiguredUrl(trimmed)))
+		return false
 	}
 
 	c.options.JWKSUrl = trimmed
+
+	return true
 }
 
 // PortalLoginUrl returns the browser-facing Portal login page URL. Nodes

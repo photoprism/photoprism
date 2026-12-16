@@ -249,7 +249,7 @@ func (c *Config) Report() (rows [][]string, cols []string) {
 		{"node-uuid", c.NodeUUID()},
 		{"node-client-id", c.NodeClientID()},
 		{"node-client-secret", maskedSecret(c.NodeClientSecret())},
-		{"jwks-url", cluster.RedactedOptionUrl(c.JWKSUrl())},
+		{"jwks-url", cluster.RedactedOptionUrl(c.options.JWKSUrl)},
 		{"jwks-cache-ttl", fmt.Sprintf("%d", c.JWKSCacheTTL())},
 		{"jwt-scope", c.JWTAllowedScopes().String()},
 		{"jwt-leeway", fmt.Sprintf("%d", c.JWTLeeway())},

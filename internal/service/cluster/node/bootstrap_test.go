@@ -24,6 +24,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v2"
 
+	clusterjwt "github.com/photoprism/photoprism/internal/auth/jwt"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/service/cluster"
@@ -1731,7 +1732,55 @@ func TestRegister_SocketPortal(t *testing.T) {
 	assert.Contains(t, out.String(), "successfully joined cluster")
 }
 
-// TestPersistRegistration checks which database settings bootstrap saves from a registration response.
+// TestRegisterWithPortal_PrimesJWKS checks that only a JWKS URL that can be used is requested after registration.
+func TestRegisterWithPortal_PrimesJWKS(t *testing.T) {
+	setBootstrapRetryPolicy(t, 1, 0)
+
+	for _, tc := range []struct {
+		name, jwksUrl string
+		requests      int32
+	}{
+		{"Usable", "/jwks.json", 1},
+		{"Unusable", "ftp://portal.example.test/jwks.json", 0},
+		{"Empty", "", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var requests atomic.Int32
+
+			jwksUrl := tc.jwksUrl
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/jwks.json":
+					requests.Add(1)
+					_ = json.NewEncoder(w).Encode(clusterjwt.JWKS{Keys: []clusterjwt.PublicJWK{{Kid: "test"}}})
+				case "/api/v1/cluster/nodes/register":
+					w.WriteHeader(http.StatusCreated)
+					_ = json.NewEncoder(w).Encode(cluster.RegisterResponse{UUID: rnd.UUID(), Node: cluster.Node{Name: "pp-node-01"}, JWKSUrl: jwksUrl})
+				default:
+					http.NotFound(w, r)
+				}
+			}))
+			defer srv.Close()
+
+			if tc.requests > 0 {
+				jwksUrl = srv.URL + tc.jwksUrl
+			}
+
+			out := captureBootstrapLog(t)
+			c := newBootstrapTestConfig(t, "bootstrap-prime-jwks")
+			c.Options().PortalUrl = srv.URL
+			c.Options().JoinToken = cluster.ExampleJoinToken
+			c.Options().JWKSUrl = srv.URL + "/jwks.json?configured"
+
+			bootstrapClusterNode(c)
+			assert.Contains(t, out.String(), "successfully joined cluster")
+			assert.Equal(t, tc.requests, requests.Load())
+			assert.NotContains(t, out.String(), "jwks prime skipped")
+		})
+	}
+}
+
+// TestPersistRegistration checks which settings bootstrap saves from a registration response.
 func TestPersistRegistration(t *testing.T) {
 	t.Run("UnusableServer", func(t *testing.T) {
 		// Without a DSN, database settings with a server address the instance cannot use are ignored as a
@@ -1807,6 +1856,52 @@ func TestPersistRegistration(t *testing.T) {
 		}
 
 		assert.NotContains(t, persisted, "DatabaseDSN")
+	})
+	t.Run("JWKSUrl", func(t *testing.T) {
+		// The URL of each registration is saved and replaces the one saved or configured before.
+		out := captureBootstrapLog(t)
+		c := newBootstrapTestConfig(t, "bootstrap-persist-jwks")
+		c.Options().JWKSUrl = "https://configured.example.test/jwks.json"
+		clusterUUID, nodeUUID := rnd.UUID(), rnd.UUIDv7()
+
+		for _, jwksUrl := range []string{"http://portal.example.test/jwks.json", "https://portal.example.test/jwks.json"} {
+			r := socketPortalResponse(clusterUUID, nodeUUID)
+			r.JWKSUrl = jwksUrl
+
+			require.NoError(t, persistRegistration(c, r, false))
+			assert.Equal(t, jwksUrl, c.JWKSUrl())
+			assert.Equal(t, jwksUrl, readBootstrapOptions(t, c)["JWKSUrl"])
+
+			// The saved URL applies after a restart, also if the Portal cannot be reached then.
+			restarted := &config.Options{JWKSUrl: "https://configured.example.test/jwks.json"}
+			require.NoError(t, restarted.Load(c.OptionsYaml()))
+			assert.Equal(t, jwksUrl, restarted.JWKSUrl)
+		}
+
+		assert.NotContains(t, out.String(), "JWKS URL")
+
+		// A response without a URL, or with one that cannot be used, keeps the saved URL.
+		for _, jwksUrl := range []string{"", "/.well-known/jwks.json", "ftp://portal.example.test/jwks.json"} {
+			r := socketPortalResponse(clusterUUID, nodeUUID)
+			r.JWKSUrl = jwksUrl
+
+			require.NoError(t, persistRegistration(c, r, false))
+			assert.Equal(t, "https://portal.example.test/jwks.json", c.JWKSUrl())
+			assert.Equal(t, "https://portal.example.test/jwks.json", readBootstrapOptions(t, c)["JWKSUrl"])
+		}
+
+		assert.Equal(t, 2, strings.Count(out.String(), "ignored JWKS URL"))
+	})
+	t.Run("UnusableJWKSUrl", func(t *testing.T) {
+		// A configured URL is not written to options.yml in place of one that is ignored.
+		c := newBootstrapTestConfig(t, "bootstrap-persist-jwks-unusable")
+		c.Options().JWKSUrl = "https://configured.example.test/jwks.json"
+		r := socketPortalResponse(rnd.UUID(), rnd.UUIDv7())
+		r.JWKSUrl = "/.well-known/jwks.json"
+
+		require.NoError(t, persistRegistration(c, r, false))
+		assert.Equal(t, "https://configured.example.test/jwks.json", c.JWKSUrl())
+		assert.NotContains(t, readBootstrapOptions(t, c), "JWKSUrl")
 	})
 	t.Run("NoHost", func(t *testing.T) {
 		// Database settings without a host are skipped, also when the DSN names one.

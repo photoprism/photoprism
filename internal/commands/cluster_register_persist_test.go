@@ -18,6 +18,30 @@ import (
 
 // TestPersistRegisterResponse checks which registration settings are saved to options.yml.
 func TestPersistRegisterResponse(t *testing.T) {
+	t.Run("JWKSUrl", func(t *testing.T) {
+		// Each URL that can be used replaces the saved one, and any other is not saved.
+		conf := config.NewMinimalTestConfig(t.TempDir())
+
+		for _, tc := range []struct{ jwksUrl, saved string }{
+			{"http://portal.example.com/jwks.json", "http://portal.example.com/jwks.json"},
+			{"https://portal.example.com/jwks.json", "https://portal.example.com/jwks.json"},
+			{"/.well-known/jwks.json", "https://portal.example.com/jwks.json"},
+			{"", "https://portal.example.com/jwks.json"},
+		} {
+			_, err := persistRegisterResponse(conf, &cluster.RegisterResponse{
+				Node:    cluster.Node{ClientID: cluster.ExampleClientID},
+				JWKSUrl: tc.jwksUrl,
+			})
+			require.NoError(t, err)
+
+			content, err := os.ReadFile(conf.OptionsYaml())
+			require.NoError(t, err)
+
+			var persisted map[string]any
+			require.NoError(t, yaml.Unmarshal(content, &persisted))
+			assert.Equal(t, tc.saved, persisted["JWKSUrl"], tc.jwksUrl)
+		}
+	})
 	t.Run("UnusableServer", func(t *testing.T) {
 		// Database settings with a server address the instance cannot use, or without a host, are ignored as
 		// a whole, and the cluster settings are still saved.

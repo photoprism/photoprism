@@ -874,8 +874,9 @@ var Flags = CliFlags{
 		}, Secret: true}, {
 		Flag: &cli.StringFlag{
 			Name:    "jwks-url",
-			Usage:   "JWKS endpoint `URL` provided by the cluster portal for JWT verification",
+			Usage:   "fallback JWKS `URL`, e.g. to test JWT verification without a portal (set by the portal on registration)",
 			EnvVars: EnvVars("JWKS_URL"),
+			Hidden:  true,
 		}}, {
 		Flag: &cli.IntFlag{
 			Name:    "jwks-cache-ttl",

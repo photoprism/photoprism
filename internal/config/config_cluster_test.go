@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -205,15 +206,94 @@ func TestConfig_RejectedClusterUrls(t *testing.T) {
 		"http://node:secret@portal.example.com": " http://portal.example.com (must be https",
 		"https//node:p@secret/x@host":           " https//node:***@host (must be https",
 	} {
-		for name, set := range map[string]func(string){"JWKS URL": c.SetJWKSUrl, "portal login URL": c.SetPortalLoginUrl} {
-			out := captureSystemLog(t, func() { set(value) })
-			assert.Contains(t, out, "rejecting "+name+want)
-			assert.NotContains(t, out, "secret")
-		}
+		out := captureSystemLog(t, func() { c.SetPortalLoginUrl(value) })
+		assert.Contains(t, out, "rejecting portal login URL"+want)
+		assert.NotContains(t, out, "secret")
 	}
 
-	assert.Empty(t, c.JWKSUrl())
 	assert.Empty(t, c.PortalLoginUrl())
+}
+
+func TestConfig_SetJWKSUrl(t *testing.T) {
+	t.Run("Accepted", func(t *testing.T) {
+		c := NewMinimalTestConfig(t.TempDir())
+
+		for _, value := range []string{"https://portal.example.com/jwks.json", "http://portal.example.com:2342/jwks.json", "http://portal/jwks.json", ""} {
+			out := captureSystemLog(t, func() { assert.True(t, c.SetJWKSUrl(value), value) })
+			assert.Empty(t, out)
+			assert.Equal(t, value, c.JWKSUrl())
+		}
+	})
+	t.Run("Ignored", func(t *testing.T) {
+		const existing = "https://portal.example.com/jwks.json"
+
+		c := NewMinimalTestConfig(t.TempDir())
+		require.True(t, c.SetJWKSUrl(existing))
+
+		for value, want := range map[string]string{ //nolint:gosec // test URLs
+			"/.well-known/jwks.json":       "/.well-known/jwks.json",
+			"portal.example.com/jwks.json": "portal.example.com/jwks.json",
+			"ftp://portal.example.com":     "ftp://portal.example.com",
+			"https://:2342/jwks.json":      "https://:2342/jwks.json",
+			"https//node:p@secret/x@host":  "https//node:***@host",
+			"https://portal:abc/jwks.json": "https://portal:abc/jwks.json",
+		} {
+			out := captureSystemLog(t, func() { assert.False(t, c.SetJWKSUrl(value), value) })
+			assert.Contains(t, out, "level=warning")
+			assert.Contains(t, out, "ignored JWKS URL "+want+", which is not a valid http(s) URL with a host, check the site URL of the portal")
+			assert.NotContains(t, out, "secret")
+			assert.Equal(t, existing, c.JWKSUrl())
+		}
+	})
+	t.Run("Nil", func(t *testing.T) {
+		assert.False(t, (*Config)(nil).SetJWKSUrl("https://portal.example.com/jwks.json"))
+	})
+}
+
+func TestConfig_JWKSUrl(t *testing.T) {
+	// A value from options.yml, an environment variable or a flag does not pass the setter.
+	c := NewMinimalTestConfig(t.TempDir())
+
+	c.options.JWKSUrl = " http://portal.example.com/jwks.json "
+	assert.Equal(t, "http://portal.example.com/jwks.json", c.JWKSUrl())
+
+	for _, value := range []string{"", "ftp://portal.example.com/jwks.json", "/.well-known/jwks.json", "://nope"} {
+		c.options.JWKSUrl = value
+		assert.Empty(t, c.JWKSUrl(), value)
+	}
+}
+
+func TestFlags_JWKSUrl(t *testing.T) {
+	// The option is not listed, but can be set by flag and environment variable.
+	i := slices.IndexFunc(Flags, func(f CliFlag) bool { return f.Name() == "jwks-url" })
+	require.GreaterOrEqual(t, i, 0)
+	assert.True(t, Flags[i].Hidden())
+
+	t.Setenv("PHOTOPRISM_JWKS_URL", "http://env.example.com/jwks.json")
+
+	for value, args := range map[string][]string{
+		"http://env.example.com/jwks.json":  nil,
+		"http://flag.example.com/jwks.json": {"--jwks-url", "http://flag.example.com/jwks.json"},
+	} {
+		set := flag.NewFlagSet("test", flag.ContinueOnError)
+		require.NoError(t, Flags[i].Flag.Apply(set))
+		require.NoError(t, set.Parse(args))
+
+		options := &Options{}
+		require.NoError(t, ApplyCliContext(options, cli.NewContext(cli.NewApp(), set, nil)))
+		assert.Equal(t, value, options.JWKSUrl)
+	}
+}
+
+func TestValidJWKSUrl(t *testing.T) {
+	value, ok := validJWKSUrl(" HTTP://portal/jwks.json ")
+	assert.True(t, ok)
+	assert.Equal(t, "HTTP://portal/jwks.json", value)
+
+	for _, value = range []string{"", "portal", "https://", "https://host:abc/", "ftp://host/"} {
+		_, ok = validJWKSUrl(value)
+		assert.False(t, ok, value)
+	}
 }
 
 func TestConfig_reportPortalOIDCIssuer(t *testing.T) {
@@ -528,10 +608,10 @@ func TestConfig_Cluster(t *testing.T) {
 				expect: "http://[::1]/.well-known/jwks.json",
 			},
 			{
-				name:   "RejectHTTPNonLoopback",
+				name:   "AllowHTTP",
 				prev:   existing,
 				input:  "http://portal.example/.well-known/jwks.json",
-				expect: existing,
+				expect: "http://portal.example/.well-known/jwks.json",
 			},
 			{
 				name:   "RejectUnsupportedScheme",
@@ -557,7 +637,7 @@ func TestConfig_Cluster(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				c := NewConfig(CliTestContext())
 				c.options.JWKSUrl = tc.prev
-				c.SetJWKSUrl(tc.input)
+				assert.Equal(t, strings.TrimSpace(tc.input) == tc.expect, c.SetJWKSUrl(tc.input))
 				assert.Equal(t, tc.expect, c.JWKSUrl())
 			})
 		}
