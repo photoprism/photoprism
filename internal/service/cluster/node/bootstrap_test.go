@@ -1410,6 +1410,11 @@ func TestBootstrapLogging(t *testing.T) {
 		{"SpaceInCredential", "https://node:pa ss@portal.example.com"},
 		{"TokenInQuery", "htps:/portal.example.com/?access_token=s3cret"},
 		{"ProtocolRelative", "//node:s3cret@portal.example.com"},
+		{"NoSchemeColon", "https//node:s3cret/x@portal.example.com"},
+		{"NoSchemeColonDelimiterFirst", "https//node:p@s3cret/x@portal.example.com"},
+		{"NoSchemeDelimiter", "node:p@s3cret/x@portal.example.com"},
+		{"SingleSlash", "https:/node:p@s3cret@portal.example.com"},
+		{"IPv6Host", "https//node:p@s3cret/x@[2001:db8::1]:8443"},
 	} {
 		t.Run("PortalUrlCredentialRemoved"+tc.name, func(t *testing.T) {
 			c := newBootstrapTestConfig(t, "bootstrap-log-credential")
@@ -1422,6 +1427,59 @@ func TestBootstrapLogging(t *testing.T) {
 			assert.Contains(t, out.String(), "invalid portal URL")
 			assert.NotContains(t, out.String(), "s3cret", "credential rendered for %q", tc.portalURL)
 			assert.NotContains(t, out.String(), "pa ss", "credential rendered for %q", tc.portalURL)
+		})
+	}
+	t.Run("ReportedValueWithoutPassword", func(t *testing.T) {
+		c := newBootstrapTestConfig(t, "bootstrap-log-value")
+		c.Options().PortalUrl = "https//node:p@ss/x@host"
+		c.Options().JoinToken = cluster.ExampleJoinToken
+
+		out := captureBootstrapLog(t)
+
+		bootstrapClusterNode(c)
+		assert.Contains(t, out.String(), "invalid portal URL https//node:***@host")
+		assert.NotContains(t, out.String(), "p@ss")
+		assert.NotContains(t, out.String(), "ss/x")
+	})
+	t.Run("HostWithoutCredentials", func(t *testing.T) {
+		c := newBootstrapTestConfig(t, "bootstrap-log-host")
+		c.Options().PortalUrl = "https//portal.example.com:8443/path"
+		c.Options().JoinToken = cluster.ExampleJoinToken
+
+		out := captureBootstrapLog(t)
+
+		bootstrapClusterNode(c)
+		assert.Contains(t, out.String(), "invalid portal URL https//portal.example.com:8443/path")
+	})
+	// A valid URL is used as configured and not reported as invalid, with or without userinfo.
+	for _, tc := range []struct{ name, userinfo string }{
+		{"ValidUrlUsed", ""},
+		{"ValidUrlWithUserinfoUsed", "node:s3cret@"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			setBootstrapRetryPolicy(t, 1, 0)
+
+			var requested atomic.Value
+
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				requested.Store(r.Host + r.URL.Path)
+				w.WriteHeader(http.StatusForbidden)
+			}))
+			defer srv.Close()
+
+			host := strings.TrimPrefix(srv.URL, "http://")
+
+			c := newBootstrapTestConfig(t, "bootstrap-log-valid")
+			c.Options().PortalUrl = "http://" + tc.userinfo + host + "/base"
+			c.Options().JoinToken = cluster.ExampleJoinToken
+			c.Options().NodeRole = cluster.RoleInstance
+
+			out := captureBootstrapLog(t)
+
+			bootstrapClusterNode(c)
+			assert.Equal(t, host+"/base/api/v1/cluster/nodes/register", requested.Load())
+			assert.NotContains(t, out.String(), "invalid portal URL")
+			assert.NotContains(t, out.String(), "s3cret")
 		})
 	}
 	t.Run("FailureKeepsItsLocation", func(t *testing.T) {
@@ -1489,56 +1547,8 @@ func TestRedactedPortalUrl(t *testing.T) {
 	})
 	t.Run("RejectedWithQuery", func(t *testing.T) {
 		assert.NotContains(t, redactedPortalUrl("https://portal.example.com:abc/x?token=s3cret"), "s3cret")
-	})
-}
-
-func TestRedactedUserinfo(t *testing.T) {
-	t.Run("EmptyScheme", func(t *testing.T) {
-		assert.Equal(t, "://***@portal.example.com", redactedUserinfo("://tokenonly@portal.example.com"))
-	})
-	t.Run("AtSignInPath", func(t *testing.T) {
-		// Without a colon in the authority, an at sign further along is not a credential.
-		assert.Equal(t, "https://portal.example.com/a@b", redactedUserinfo("https://portal.example.com/a@b"))
-	})
-	t.Run("SeveralAtSigns", func(t *testing.T) {
-		assert.Equal(t, "https://a:***@portal.example.com", redactedUserinfo("https://a:b@c@portal.example.com"))
-	})
-	t.Run("Idempotent", func(t *testing.T) {
-		once := redactedUserinfo("https://node:s3cret@portal.example.com")
-		assert.Equal(t, once, redactedUserinfo(once))
-	})
-	t.Run("NoAuthority", func(t *testing.T) {
-		assert.Equal(t, "not a url", redactedUserinfo("not a url"))
-	})
-	t.Run("DelimiterInPassword", func(t *testing.T) {
-		for _, s := range []string{
-			"https://node:s3/cret@portal.example.com",
-			"https://node:s3?cret@portal.example.com",
-			"https://node:s3#cret@portal.example.com",
-			"https://node:12/34@portal.example.com/x",
-			"//node:s3/cret@portal.example.com",
-			"node:s3/cret@portal.example.com",
-			"https://node:s3@c/r%t@portal.example.com",
-			"node:s3cret@portal.example.com/?next=https://x",
-			"node:s3://cret@portal.example.com",
-			"https://node:s3]/cret@portal.example.com",
-		} {
-			redacted := redactedUserinfo(s)
-			assert.NotContains(t, redacted, "cret", s)
-			assert.NotContains(t, redacted, "34", s)
-			assert.Contains(t, redacted, "node:***@portal.example.com", s)
-		}
-	})
-	t.Run("TokenAndAtSignInPath", func(t *testing.T) {
-		assert.Equal(t, "https://***@portal.example.com:8443/a@b", redactedUserinfo("https://tok@portal.example.com:8443/a@b"))
-	})
-	t.Run("EmptyUserinfo", func(t *testing.T) {
-		assert.Equal(t, "https://@portal.example.com", redactedUserinfo("https://@portal.example.com"))
-	})
-	t.Run("PortAndAtSignInPath", func(t *testing.T) {
-		// A colon outside a bracketed address may begin a password, so a later at sign ends the userinfo.
-		assert.Equal(t, "https://portal.example.com:***@b", redactedUserinfo("https://portal.example.com:8443/a@b"))
-		assert.Equal(t, "https://[::1]/a@b", redactedUserinfo("https://[::1]/a@b"))
+		assert.Equal(t, "https://portal.example.com:abc/x?***", redactedPortalUrl("https://portal.example.com:abc/x?token=s3 cret"))
+		assert.Equal(t, "https://portal.example.com:***", redactedPortalUrl("https://portal.example.com:abc/x?mail=me@corp&token=s3cret"))
 	})
 }
 

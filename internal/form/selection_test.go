@@ -92,3 +92,24 @@ func TestSelection_Unique(t *testing.T) {
 	assert.Equal(t, []string{"zz"}, frm.Places)
 	assert.Equal(t, []string{"j1", "j2"}, frm.Subjects)
 }
+
+func TestSelection_PhotosOnly(t *testing.T) {
+	t.Run("Photos", func(t *testing.T) {
+		assert.True(t, Selection{Photos: []string{"ps6sg6be2lvl0y01"}}.PhotosOnly())
+		assert.True(t, Selection{All: true, Photos: []string{"ps6sg6be2lvl0y01"}}.PhotosOnly())
+	})
+	t.Run("Empty", func(t *testing.T) {
+		assert.True(t, Selection{}.PhotosOnly())
+	})
+	t.Run("OtherFields", func(t *testing.T) {
+		for name, f := range map[string]Selection{
+			"Files":    {Photos: []string{"ps6sg6be2lvl0y01"}, Files: []string{"fs6sg6be2lvl0y01"}},
+			"Albums":   {Albums: []string{"as6sg6be2lvl0y01"}},
+			"Labels":   {Photos: []string{"ps6sg6be2lvl0y01"}, Labels: []string{"ls6sg6be2lvl0y01"}},
+			"Places":   {Places: []string{"zz"}},
+			"Subjects": {Photos: []string{"ps6sg6be2lvl0y01"}, Subjects: []string{"js6sg6be2lvl0y01"}},
+		} {
+			assert.False(t, f.PhotosOnly(), name)
+		}
+	})
+}

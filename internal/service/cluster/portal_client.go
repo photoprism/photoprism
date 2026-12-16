@@ -3,7 +3,11 @@ package cluster
 import (
 	"fmt"
 	"net/http"
+	"net/netip"
 	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -64,13 +68,107 @@ func redirectFrom(resp *http.Response) (location string, ok bool) {
 	return location, true
 }
 
-// RedactedConfiguredUrl renders a configured URL like redactedUrl, masking every query of a value that does not parse.
+// RedactedConfiguredUrl renders a configured URL like redactedUrl if masking its userinfo keeps the host it parses
+// to. Any other value keeps its spelling, with the userinfo and the query masked and without the fragment.
 func RedactedConfiguredUrl(s string) string {
-	if u, err := url.Parse(s); err == nil {
-		return redactedUrl(u)
+	masked := RedactedUserinfo(s)
+
+	if u, err := url.Parse(s); err == nil && u.Host != "" {
+		if m, maskedErr := url.Parse(masked); maskedErr == nil && m.Host == u.Host {
+			return redactedUrl(m)
+		}
 	}
 
-	return clean.UriQueriesRedacted(clean.UriRedactedText(s))
+	masked, _, _ = strings.Cut(masked, "#")
+
+	if base, query, _ := strings.Cut(masked, "?"); query != "" {
+		return base + "?" + clean.UriRedactedValue
+	}
+
+	return masked
+}
+
+// httpUrlPrefix matches the start of an HTTP URL up to its authority, also with a mistyped separator.
+var httpUrlPrefix = regexp.MustCompile(`(?i)^(?:https?[:;]?/+|:?//+)`)
+
+// RedactedUserinfo masks the userinfo of a URL textually, so it also applies to a value no parser accepts. A
+// password may hold any character, so it extends from the first colon to the last at sign, except that the port of
+// a URL which parses with a token as userinfo is kept. Without a password, only the authority is searched.
+func RedactedUserinfo(s string) string {
+	prefix := httpUrlPrefix.FindString(s)
+	rest := s[len(prefix):]
+	end := strings.LastIndex(rest, "@")
+
+	if end <= 0 {
+		return s
+	}
+
+	u, err := url.Parse(s)
+	parsed := err == nil && u.Host != ""
+	authority := rest
+
+	if i := strings.IndexAny(rest, "/?#"); i >= 0 {
+		authority = rest[:i]
+	}
+
+	at, colon := strings.LastIndex(authority, "@"), userinfoColon(rest)
+	port := parsed && at > 0 && at < colon && colon < len(authority) && isPort(authority[colon+1:])
+
+	if colon < 0 || colon > end || port {
+		if at <= 0 {
+			return s
+		}
+
+		return prefix + clean.UriRedactedValue + rest[at:]
+	}
+
+	name, start := rest[:colon+1], colon+1
+
+	// A name with an at sign may be a token followed by a host, so it is masked as well.
+	if strings.Contains(name, "@") {
+		name, start = "", 0
+	}
+
+	masked := prefix + name + clean.UriRedactedValue
+
+	// The last at sign may be part of a query or fragment, in which case no host follows it.
+	if i := strings.IndexAny(rest[start:end], "?#"); i >= 0 && (parsed || hasQueryParams(rest[start+i+1:])) {
+		return masked
+	}
+
+	return masked + rest[end:]
+}
+
+// hasQueryParams reports whether s, up to its first question mark, reads as the parameters of a query.
+func hasQueryParams(s string) bool {
+	s, _, _ = strings.Cut(s, "?")
+
+	return strings.ContainsAny(s, "=&")
+}
+
+// userinfoColon returns the index of the first colon in s that may start a password, or -1 if there is none.
+// The colons of a bracketed IP address at the start of s are not counted.
+func userinfoColon(s string) int {
+	start := 0
+
+	if i := strings.IndexByte(s, ']'); i > 0 && s[0] == '[' {
+		if _, err := netip.ParseAddr(s[1:i]); err == nil {
+			start = i + 1
+		}
+	}
+
+	if i := strings.IndexByte(s[start:], ':'); i >= 0 {
+		return start + i
+	}
+
+	return -1
+}
+
+// isPort reports whether s is a port number.
+func isPort(s string) bool {
+	_, err := strconv.ParseUint(s, 10, 16)
+
+	return err == nil
 }
 
 // redactedUrl renders a URL without its userinfo and fragment, and with its query masked, since the

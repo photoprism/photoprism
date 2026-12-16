@@ -169,15 +169,9 @@ func HiddenPhotoUIDs(photoUIDs []string) (result []string, err error) {
 	return result, err
 }
 
-// DeletablePhoto returns the current row of the photo with the given ID if it is hidden, when hidden is true, or
-// archived otherwise, using the conditions of the hidden and archive views, or nil if it is not.
-func DeletablePhoto(id uint, hidden bool) (*entity.Photo, error) {
-	cond := entity.PhotoArchivedCond
-
-	if hidden {
-		cond = entity.PhotoHiddenCond
-	}
-
+// DeletablePhoto returns the current row of the photo with the given ID if it matches cond, one of the photo state
+// conditions in the entity package, or nil if it does not.
+func DeletablePhoto(id uint, cond string) (*entity.Photo, error) {
 	result := &entity.Photo{}
 
 	if err := UnscopedDb().

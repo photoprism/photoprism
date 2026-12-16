@@ -440,7 +440,7 @@ func (c *Config) reportPortalOIDCIssuer() {
 	}
 
 	if problem := portalOIDCIssuerProblem(iss); problem != "" {
-		event.SystemWarn([]string{"config", "portal-oidc-issuer", "%s %s, so instances may refuse it"}, clean.LogUri(iss), problem)
+		event.SystemWarn([]string{"config", "portal-oidc-issuer", "%s %s, so instances may refuse it"}, clean.LogUri(cluster.RedactedUserinfo(iss)), problem)
 	}
 }
 
@@ -896,7 +896,7 @@ func (c *Config) SetJWKSUrl(url string) {
 
 	trimmed, ok := validClusterURL(url)
 	if !ok {
-		event.SystemWarn([]string{"config", "cluster", "rejecting JWKS URL %s (must be https, or http on loopback)"}, clean.Log(trimmed))
+		event.SystemWarn([]string{"config", "cluster", "rejecting JWKS URL %s (must be https, or http on loopback)"}, clean.LogUri(cluster.RedactedConfiguredUrl(trimmed)))
 		return
 	}
 
@@ -927,7 +927,7 @@ func (c *Config) SetPortalLoginUrl(url string) {
 
 	trimmed, ok := validClusterURL(url)
 	if !ok {
-		event.SystemWarn([]string{"config", "cluster", "rejecting portal login URL %s (must be https, or http on loopback)"}, clean.Log(trimmed))
+		event.SystemWarn([]string{"config", "cluster", "rejecting portal login URL %s (must be https, or http on loopback)"}, clean.LogUri(cluster.RedactedConfiguredUrl(trimmed)))
 		return
 	}
 

@@ -3,14 +3,18 @@ package jwt
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/sirupsen/logrus"
+	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -147,6 +151,50 @@ func TestVerifierForcedRefreshIsBounded(t *testing.T) {
 		assert.Error(t, err)
 		assert.Equal(t, int64(2*jwksFetchMaxRetries), requests.Load())
 	})
+}
+
+func TestVerifierRefreshLogsRetry(t *testing.T) {
+	prev := log
+	logger, hook := test.NewNullLogger()
+	logger.SetLevel(logrus.DebugLevel)
+	log = logger
+
+	t.Cleanup(func() { log = prev })
+
+	// Canceled, so the first attempt fails and logs the retry without waiting for it.
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	for url, want := range map[string]string{ //nolint:gosec // test URLs
+		"https://node:s3cret@portal.example.com/jwks.json":   "https://portal.example.com/jwks.json",
+		"https//node:p@s3cret/x@portal.example.com/jwks":     "https//node:***@portal.example.com/jwks",
+		"https://node:/s3cret@portal.example.com/jwks":       "https://node:***@portal.example.com/jwks",
+		"https://node:12/s3cret@portal.example.com/jwks":     "https://node:***@portal.example.com/jwks",
+		"https://node:s3cret/x@portal.example.com/jwks.json": "https://node:***@portal.example.com/jwks.json",
+	} {
+		hook.Reset()
+
+		v := refreshTestVerifier(t, url, time.Now)
+
+		_, err := v.fetchJWKS(ctx, url, "")
+		require.Error(t, err)
+		assert.NotContains(t, err.Error(), "s3cret")
+
+		_, err = v.refreshKeys(ctx, url, time.Minute, true)
+		require.ErrorIs(t, err, context.Canceled)
+		require.NotNil(t, hook.LastEntry())
+		assert.Contains(t, hook.LastEntry().Message, "jwks fetch retry 1 for "+want+" in")
+		assert.NotContains(t, hook.LastEntry().Message, "s3cret")
+	}
+}
+
+func TestRedactedUrlError(t *testing.T) {
+	cause := errors.New("no such host")
+	err := redactedUrlError(&url.Error{Op: "Get", URL: "https://node/ss@host", Err: cause}, "https://node:/ss@host")
+
+	assert.ErrorIs(t, err, cause)
+	assert.EqualError(t, err, `Get "https://node:***@host": no such host`)
+	assert.Equal(t, cause, redactedUrlError(cause, "https://host"))
 }
 
 func TestVerifierSharedRefreshKeepsCachedKeysUsable(t *testing.T) {
