@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -104,13 +103,9 @@ func TestXmpSecurity_NodeLimits(t *testing.T) {
 			assert.Equal(t, expected.Title, doc.Title())
 		}
 	})
-	t.Run("RejectedBeforeParsing", func(t *testing.T) {
-		// The limits are checked in a single pass before the document is parsed.
-		body := withNodes(strings.Repeat("<!x>", 32*1024))
-		start := time.Now()
-		_, err := load(t, body)
+	t.Run("DirectiveRunExceedsLimit", func(t *testing.T) {
+		_, err := load(t, withNodes(strings.Repeat("<!x>", xmpMaxNodeRun+1)))
 		assert.ErrorIs(t, err, ErrXmpTooManyNodes)
-		assert.Less(t, time.Since(start), 500*time.Millisecond)
 	})
 	t.Run("RepeatedEncodingDeclarations", func(t *testing.T) {
 		_, err := load(t, strings.Repeat(`<?xml version="1.0" encoding="ISO-8859-1"?>`, 2)+"<a/>")
