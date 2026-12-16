@@ -666,7 +666,11 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 		} else {
 			file.FileError = fileError(dataErr)
 			log.Warn(file.FileError)
-			event.SystemWarn([]string{"index", "%s"}, clean.ErrorFull(dataErr))
+
+			// The console gets the full message only when it says more than the stored one.
+			if full := clean.ErrorFull(dataErr); full != file.FileError {
+				event.SystemWarn([]string{"index", "%s"}, full)
+			}
 		}
 	case m.IsRaw(), m.IsImage():
 		if data := m.MetaData(); data.Error == nil {

@@ -1750,6 +1750,32 @@ func TestCollectXmpFaces_EmbeddedRegionLimitAcrossSources(t *testing.T) {
 	assert.Equal(t, []string{"faces: kept 1000 of 1700 regions in photo.jpg"}, faceLimitLines(hook))
 }
 
+// TestCollectXmpFaces_UnsupportedEncoding verifies that a sidecar declaring an encoding other
+// than UTF-8 or US-ASCII yields an undeclared, partial set without an error or a warning.
+func TestCollectXmpFaces_UnsupportedEncoding(t *testing.T) {
+	c := newXmpIndexConfig(t, "collect-unsupported-encoding")
+	dir := filepath.Join(c.OriginalsPath(), "unsupported-encoding")
+	require.NoError(t, os.MkdirAll(dir, fs.ModeDir))
+	fileName := filepath.Join(dir, "photo.jpg")
+	require.NoError(t, fs.Copy("testdata/flash.jpg", fileName, false))
+
+	xmpData, err := os.ReadFile("testdata/xmp-faces/sidecar.jpg.xmp") //nolint:gosec // test fixture
+	require.NoError(t, err)
+	sidecar := `<?xml version="1.0" encoding="ISO-8859-1"?>` + "\n" + string(xmpData)
+	require.NoError(t, os.WriteFile(fileName+".xmp", []byte(sidecar), fs.ModeFile)) //nolint:gosec // isolated test path
+
+	m, err := NewMediaFile(fileName)
+	require.NoError(t, err)
+	hook := captureLog(t)
+	regions, err := collectXmpFaces(m)
+	require.NoError(t, err)
+	assert.Empty(t, regions.Faces)
+	assert.False(t, regions.Declared)
+	assert.True(t, regions.Partial)
+	assert.Empty(t, loggedMessages(hook, logrus.WarnLevel))
+	assert.Contains(t, loggedMessages(hook, logrus.DebugLevel), "faces: metadata: unsupported encoding ISO-8859-1 in photo.jpg.xmp (xmp)")
+}
+
 // TestCollectXmpFaces_SidecarRegionLimit verifies that one line is logged when a
 // sidecar declares more regions than are read, and none at the limit.
 func TestCollectXmpFaces_SidecarRegionLimit(t *testing.T) {

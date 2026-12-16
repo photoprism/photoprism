@@ -1,6 +1,7 @@
 package photoprism
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -148,9 +149,15 @@ func readXmpFaces(m *MediaFile, logLimit bool) (meta.FaceRegions, error) {
 	// reading them as "the user removed every face" would delete live markers.
 	for _, candidate := range candidates {
 		data, err := meta.XMPWithOptions(candidate.fileName, faceOptions(candidate.source))
-		if err != nil {
+		switch {
+		case errors.Is(err, meta.ErrXmpDeclaration):
+			// An indexed sidecar reports the encoding when it is indexed, so its regions are
+			// skipped here without a second warning; an undeclared, partial set changes no markers.
+			log.Debugf("faces: %s", clean.Error(err))
+			return meta.FaceRegions{Partial: true}, nil
+		case err != nil:
 			return meta.FaceRegions{}, fmt.Errorf("faces: cannot read xmp sidecar %s: %w", clean.Log(filepath.Base(candidate.fileName)), err)
-		} else if !data.FacesDeclared {
+		case !data.FacesDeclared:
 			continue
 		}
 
