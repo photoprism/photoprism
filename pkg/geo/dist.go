@@ -13,6 +13,18 @@ const (
 	DefaultDist float64 = 2
 )
 
+// SearchDist returns the search distance in km capped at limit, or DefaultDist if km
+// is not a positive finite number and so counts as unset.
+func SearchDist(km, limit float64) float64 {
+	if !(km > 0) || math.IsInf(km, 1) {
+		return DefaultDist
+	} else if km > limit {
+		return limit
+	}
+
+	return km
+}
+
 // Deg returns the distance in decimal degrees based on the specified distance in meters and the latitude,
 // see https://en.wikipedia.org/wiki/Decimal_degrees#Precision.
 func Deg(lat, meter float64) (dLat, dLng float64) {

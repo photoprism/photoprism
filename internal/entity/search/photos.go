@@ -144,11 +144,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 	}
 
 	// Set default search distance.
-	if frm.Dist <= 0 {
-		frm.Dist = geo.DefaultDist
-	} else if frm.Dist > geo.DistLimit {
-		frm.Dist = geo.DistLimit
-	}
+	frm.Dist = geo.SearchDist(frm.Dist, geo.DistLimit)
 
 	// Specify table names and joins.
 	s := UnscopedDb().Table(entity.File{}.TableName()).Select(resultCols).
@@ -226,11 +222,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		}
 
 		// Enforce search distance range (km).
-		if frm.Dist <= 0 {
-			frm.Dist = geo.DefaultDist
-		} else if frm.Dist > geo.ScopeDistLimit {
-			frm.Dist = geo.ScopeDistLimit
-		}
+		frm.Dist = geo.SearchDist(frm.Dist, geo.ScopeDistLimit)
 	} else {
 		frm.Scope = ""
 	}
