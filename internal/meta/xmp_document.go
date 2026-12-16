@@ -1,6 +1,8 @@
 package meta
 
 import (
+	"bytes"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
@@ -13,25 +15,46 @@ import (
 
 	"github.com/antchfx/xmlquery"
 	"github.com/antchfx/xpath"
+	"golang.org/x/net/html/charset"
 
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
-// xmpMaxFileSize caps XMP sidecar size to mitigate denial-of-service via
-// pathologically large files. Real-world sidecars range from ~5 KB to
-// ~200 KB; 1 MiB leaves generous headroom.
+// xmpMaxFileSize limits the size of a sidecar. Real-world sidecars range from
+// ~5 KB to ~200 KB; 1 MiB leaves generous headroom.
 const xmpMaxFileSize = 1 * 1024 * 1024
 
-// xmpMaxDepth caps element nesting to mitigate depth-bomb attacks.
-// Natural XMP nests to ~10–12 levels; 64 is well above any legitimate use.
+// xmpMaxDepth limits element nesting. Natural XMP nests to ~10-12 levels;
+// 64 is well above any legitimate use.
 const xmpMaxDepth = 64
 
 // ErrXmpFileTooLarge is returned when an XMP sidecar exceeds xmpMaxFileSize.
 var ErrXmpFileTooLarge = errors.New("xmp: file size exceeds limit")
 
+// xmpMaxNodeRun limits the text, CDATA, comment and directive nodes that may
+// follow one another on the same level without an element or processing
+// instruction between them.
+const xmpMaxNodeRun = 256
+
+// xmpMaxProcInstAttrs limits the attributes of a processing instruction.
+const xmpMaxProcInstAttrs = 64
+
+// xmpMaxNamespaceLen limits the length of a namespace URI in bytes.
+const xmpMaxNamespaceLen = 1024
+
+// xmpMaxPrefixLen limits the length of a declared namespace prefix in bytes.
+// A prefix bound to the URI "xmlns" would make its attributes declarations too,
+// so that binding is rejected.
+const xmpMaxPrefixLen = 64
+
 // ErrXmpTooDeep is returned when an XMP document nests deeper than xmpMaxDepth.
 var ErrXmpTooDeep = errors.New("xmp: element nesting exceeds limit")
+
+// ErrXmpTooManyNodes is returned when an XMP document exceeds xmpMaxNodeRun,
+// xmpMaxProcInstAttrs, xmpMaxNamespaceLen or xmpMaxPrefixLen, declares a
+// non-UTF-8 encoding more than once, or binds a namespace to "xmlns".
+var ErrXmpTooManyNodes = errors.New("xmp: document exceeds limits")
 
 // xmpNamespaces binds canonical XMP namespace prefixes to their URIs.
 // Adding a prefix here makes it available to every XPath expression
@@ -407,10 +430,9 @@ type XmpDocument struct {
 	doc *xmlquery.Node
 }
 
-// Load reads an XMP sidecar and enforces the size and depth security
-// limits. XXE/DTD attacks are mitigated by encoding/xml defaults
-// (xmp_security_test.go guards). io.LimitReader caps Parse defensively
-// in case the file grows between Stat and Read.
+// Load reads an XMP sidecar and enforces the size and node limits before
+// parsing it. External entities and DTDs are not resolved (encoding/xml
+// defaults). io.LimitReader caps the read in case the file grows after Stat.
 func (doc *XmpDocument) Load(filename string) error {
 	info, err := os.Stat(filename)
 	if err != nil {
@@ -426,35 +448,91 @@ func (doc *XmpDocument) Load(filename string) error {
 	}
 	defer f.Close()
 
-	parsed, err := xmlquery.Parse(io.LimitReader(f, xmpMaxFileSize))
-	if err != nil {
-		return fmt.Errorf("xmp: %s: %w", clean.Log(filename), err)
+	var buf bytes.Buffer
+	buf.Grow(int(info.Size()) + bytes.MinRead)
+
+	if _, err = buf.ReadFrom(io.LimitReader(f, xmpMaxFileSize)); err != nil {
+		return fmt.Errorf("%s: %w", clean.Log(filename), err)
 	}
 
-	if d := maxDepth(parsed, 0); d > xmpMaxDepth {
-		return fmt.Errorf("%w: %s (got %d)", ErrXmpTooDeep, clean.Log(filename), d)
+	if err = checkXmpNodes(buf.Bytes()); err != nil {
+		return fmt.Errorf("%s: %w", clean.Log(filename), err)
+	}
+
+	parsed, err := xmlquery.Parse(bytes.NewReader(buf.Bytes()))
+	if err != nil {
+		return fmt.Errorf("xmp: %s: %w", clean.Log(filename), err)
 	}
 
 	doc.doc = parsed
 	return nil
 }
 
-// maxDepth returns the deepest element-nesting level reachable from n.
-// Non-element nodes (text, comment, attribute) do not inflate the count.
-func maxDepth(n *xmlquery.Node, current int) int {
-	if n == nil {
-		return current
-	}
-	deepest := current
-	for c := n.FirstChild; c != nil; c = c.NextSibling {
-		if c.Type != xmlquery.ElementNode {
-			continue
+// checkXmpNodes reads a document once with the decoder settings of xmlquery.Parse
+// and returns an error if it exceeds xmpMaxDepth, xmpMaxNodeRun,
+// xmpMaxProcInstAttrs, xmpMaxNamespaceLen or xmpMaxPrefixLen, declares a
+// non-UTF-8 encoding more than once, or binds a namespace to "xmlns".
+func checkXmpNodes(data []byte) error {
+	d := xml.NewDecoder(bytes.NewReader(data))
+
+	// A document has one encoding, so a second conversion is not accepted.
+	converted := false
+	d.CharsetReader = func(label string, input io.Reader) (io.Reader, error) {
+		if converted {
+			return nil, fmt.Errorf("%w (more than one encoding declaration)", ErrXmpTooManyNodes)
 		}
-		if d := maxDepth(c, current+1); d > deepest {
-			deepest = d
+		converted = true
+		return charset.NewReaderLabel(label, input)
+	}
+
+	// runs holds the number of nodes since the last element or processing
+	// instruction on each open level.
+	runs := make([]int, 1, xmpMaxDepth+1)
+
+	for {
+		tok, err := d.RawToken()
+		if errors.Is(err, io.EOF) {
+			return nil
+		} else if err != nil {
+			return err
+		}
+
+		level := len(runs) - 1
+
+		switch t := tok.(type) {
+		case xml.StartElement:
+			if level >= xmpMaxDepth {
+				return fmt.Errorf("%w (got %d)", ErrXmpTooDeep, level+1)
+			}
+			for _, a := range t.Attr {
+				switch {
+				case a.Name.Space != "xmlns" && a.Name.Local != "xmlns":
+					continue
+				case a.Value == "xmlns":
+					return fmt.Errorf("%w (namespace bound to xmlns)", ErrXmpTooManyNodes)
+				case len(a.Value) > xmpMaxNamespaceLen:
+					return fmt.Errorf("%w (namespace of %d bytes)", ErrXmpTooManyNodes, len(a.Value))
+				case a.Name.Space == "xmlns" && len(a.Name.Local) > xmpMaxPrefixLen:
+					return fmt.Errorf("%w (namespace prefix of %d bytes)", ErrXmpTooManyNodes, len(a.Name.Local))
+				}
+			}
+			runs[level] = 0
+			runs = append(runs, 0)
+		case xml.EndElement:
+			if level > 0 {
+				runs = runs[:level]
+			}
+		case xml.ProcInst:
+			if n := bytes.Count(t.Inst, []byte{'='}); n > xmpMaxProcInstAttrs {
+				return fmt.Errorf("%w (%d processing instruction attributes)", ErrXmpTooManyNodes, n)
+			}
+			runs[level] = 0
+		default:
+			if runs[level]++; runs[level] > xmpMaxNodeRun {
+				return fmt.Errorf("%w (%d nodes in a row)", ErrXmpTooManyNodes, runs[level])
+			}
 		}
 	}
-	return deepest
 }
 
 // Title returns the XMP document title.

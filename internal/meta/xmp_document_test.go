@@ -50,30 +50,122 @@ func loadXmpString(t *testing.T, body string) *XmpDocument {
 	return loadXmp(t, tmp)
 }
 
-func TestMaxDepth(t *testing.T) {
-	t.Run("Nil", func(t *testing.T) {
-		assert.Equal(t, 0, maxDepth(nil, 0))
-	})
+func TestCheckXmpNodes(t *testing.T) {
+	// nested returns n nested elements.
+	nested := func(n int) string {
+		return strings.Repeat("<a>", n) + strings.Repeat("</a>", n)
+	}
+	// run returns a root with a child element followed by the given nodes.
+	run := func(nodes string) string {
+		return `<?xml version="1.0"?><a><b/>` + nodes + `</a>`
+	}
+	// procInst returns a processing instruction with n attributes.
+	procInst := func(n int) string {
+		return "<?p " + strings.Repeat(`k="v" `, n) + "?>"
+	}
+
 	t.Run("FlatRoot", func(t *testing.T) {
-		n := parseXMPString(t, `<?xml version="1.0"?><a/>`)
-		// xmlquery wraps the root in a document node; element <a/> is
-		// at depth 1 from the document.
-		assert.Equal(t, 1, maxDepth(n, 0))
+		assert.NoError(t, checkXmpNodes([]byte(`<?xml version="1.0"?><a/>`)))
 	})
-	t.Run("NestedFiveDeep", func(t *testing.T) {
-		n := parseXMPString(t, `<?xml version="1.0"?><a><b><c><d><e/></d></c></b></a>`)
-		assert.Equal(t, 5, maxDepth(n, 0))
+	t.Run("DepthAtLimit", func(t *testing.T) {
+		assert.NoError(t, checkXmpNodes([]byte(nested(xmpMaxDepth))))
 	})
-	t.Run("MixedSiblingsTakesDeepestBranch", func(t *testing.T) {
-		// Left branch: depth 2; right branch: depth 4. Reader must
-		// return the deeper of the two, not the first encountered.
-		n := parseXMPString(t, `<?xml version="1.0"?><a><b/><c><d><e><f/></e></d></c></a>`)
-		assert.Equal(t, 5, maxDepth(n, 0))
+	t.Run("DepthExceedsLimit", func(t *testing.T) {
+		assert.ErrorIs(t, checkXmpNodes([]byte(nested(xmpMaxDepth+1))), ErrXmpTooDeep)
 	})
-	t.Run("IgnoresTextAndCommentNodes", func(t *testing.T) {
-		// Comments and text must not inflate the count.
-		n := parseXMPString(t, `<?xml version="1.0"?><a>some text<!-- comment --><b/></a>`)
-		assert.Equal(t, 2, maxDepth(n, 0))
+	t.Run("DepthIgnoresSiblingsTextAndComments", func(t *testing.T) {
+		body := "<a>" + strings.Repeat("<b/>text<!-- c -->", 3) + nested(xmpMaxDepth-1) + "</a>"
+		assert.NoError(t, checkXmpNodes([]byte(body)))
+	})
+	t.Run("RunAtLimit", func(t *testing.T) {
+		assert.NoError(t, checkXmpNodes([]byte(run(strings.Repeat("<!---->", xmpMaxNodeRun)))))
+	})
+	t.Run("CommentsExceedLimit", func(t *testing.T) {
+		assert.ErrorIs(t, checkXmpNodes([]byte(run(strings.Repeat("<!---->", xmpMaxNodeRun+1)))), ErrXmpTooManyNodes)
+	})
+	t.Run("DirectivesExceedLimit", func(t *testing.T) {
+		assert.ErrorIs(t, checkXmpNodes([]byte(run(strings.Repeat("<!x>", xmpMaxNodeRun+1)))), ErrXmpTooManyNodes)
+	})
+	t.Run("TextAndCDataExceedLimit", func(t *testing.T) {
+		nodes := strings.Repeat("a<![CDATA[b]]>", xmpMaxNodeRun/2) + "a"
+		assert.ErrorIs(t, checkXmpNodes([]byte(run(nodes))), ErrXmpTooManyNodes)
+	})
+	t.Run("DocumentLevelExceedsLimit", func(t *testing.T) {
+		body := strings.Repeat("<!---->", xmpMaxNodeRun+1) + "<a/>"
+		assert.ErrorIs(t, checkXmpNodes([]byte(body)), ErrXmpTooManyNodes)
+	})
+	t.Run("ElementStartsNewRun", func(t *testing.T) {
+		nodes := strings.Repeat("<!---->", xmpMaxNodeRun) + "<c/>" + strings.Repeat("<!---->", xmpMaxNodeRun)
+		assert.NoError(t, checkXmpNodes([]byte(run(nodes))))
+	})
+	t.Run("ProcInstStartsNewRun", func(t *testing.T) {
+		nodes := strings.Repeat("<!---->", xmpMaxNodeRun) + "<?p?>" + strings.Repeat("<!---->", xmpMaxNodeRun)
+		assert.NoError(t, checkXmpNodes([]byte(run(nodes))))
+	})
+	t.Run("ChildRunCountsSeparately", func(t *testing.T) {
+		half := strings.Repeat("<!---->", xmpMaxNodeRun/2)
+		nodes := half + "<c>" + strings.Repeat("<!---->", xmpMaxNodeRun) + "</c>" + half + half
+		assert.NoError(t, checkXmpNodes([]byte(run(nodes))))
+	})
+	t.Run("ProcInstAtLimit", func(t *testing.T) {
+		assert.NoError(t, checkXmpNodes([]byte(procInst(xmpMaxProcInstAttrs)+"<a/>")))
+	})
+	t.Run("ProcInstExceedsLimit", func(t *testing.T) {
+		assert.ErrorIs(t, checkXmpNodes([]byte(procInst(xmpMaxProcInstAttrs+1)+"<a/>")), ErrXmpTooManyNodes)
+	})
+	t.Run("NamespaceAtLimit", func(t *testing.T) {
+		ns := strings.Repeat("a", xmpMaxNamespaceLen)
+		assert.NoError(t, checkXmpNodes([]byte(`<a xmlns="`+ns+`"><b xmlns:n="`+ns+`"/></a>`)))
+	})
+	t.Run("DefaultNamespaceExceedsLimit", func(t *testing.T) {
+		ns := strings.Repeat("a", xmpMaxNamespaceLen+1)
+		assert.ErrorIs(t, checkXmpNodes([]byte(`<a xmlns="`+ns+`"/>`)), ErrXmpTooManyNodes)
+	})
+	t.Run("PrefixedNamespaceExceedsLimit", func(t *testing.T) {
+		ns := strings.Repeat("a", xmpMaxNamespaceLen+1)
+		assert.ErrorIs(t, checkXmpNodes([]byte(`<a><b xmlns:n="`+ns+`"/></a>`)), ErrXmpTooManyNodes)
+	})
+	t.Run("PrefixAtLimit", func(t *testing.T) {
+		assert.NoError(t, checkXmpNodes([]byte(`<a xmlns:`+strings.Repeat("p", xmpMaxPrefixLen)+`="u"/>`)))
+	})
+	t.Run("PrefixExceedsLimit", func(t *testing.T) {
+		body := `<a xmlns="u" xmlns:` + strings.Repeat("p", xmpMaxPrefixLen+1) + `="u"><a/></a>`
+		assert.ErrorIs(t, checkXmpNodes([]byte(body)), ErrXmpTooManyNodes)
+	})
+	t.Run("NamespaceBoundToXmlns", func(t *testing.T) {
+		assert.ErrorIs(t, checkXmpNodes([]byte(`<a xmlns="u" xmlns:q="xmlns" q:p="u"><a/></a>`)), ErrXmpTooManyNodes)
+		assert.ErrorIs(t, checkXmpNodes([]byte(`<a xmlns="xmlns"/>`)), ErrXmpTooManyNodes)
+		assert.ErrorIs(t, checkXmpNodes([]byte(`<a n:xmlns="xmlns"/>`)), ErrXmpTooManyNodes)
+	})
+	t.Run("PrefixedDefaultNamespaceExceedsLimit", func(t *testing.T) {
+		ns := strings.Repeat("a", xmpMaxNamespaceLen+1)
+		assert.ErrorIs(t, checkXmpNodes([]byte(`<a n:xmlns="`+ns+`"/>`)), ErrXmpTooManyNodes)
+	})
+	t.Run("LongAttributeName", func(t *testing.T) {
+		assert.NoError(t, checkXmpNodes([]byte(`<a xmlns:n="u" n:`+strings.Repeat("p", 2*xmpMaxPrefixLen)+`="v"/>`)))
+	})
+	t.Run("LongAttributeValue", func(t *testing.T) {
+		assert.NoError(t, checkXmpNodes([]byte(`<a n="`+strings.Repeat("a", 2*xmpMaxNamespaceLen)+`"/>`)))
+	})
+	t.Run("Charset", func(t *testing.T) {
+		body := "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><a>Caf\xe9</a>"
+		assert.NoError(t, checkXmpNodes([]byte(body)))
+	})
+	t.Run("RepeatedUtf8Declaration", func(t *testing.T) {
+		body := strings.Repeat(`<?xml version="1.0" encoding="UTF-8"?>`, 2) + "<a/>"
+		assert.NoError(t, checkXmpNodes([]byte(body)))
+	})
+	t.Run("RepeatedEncodingDeclaration", func(t *testing.T) {
+		body := strings.Repeat(`<?xml version="1.0" encoding="ISO-8859-1"?>`, 2) + "<a/>"
+		assert.ErrorIs(t, checkXmpNodes([]byte(body)), ErrXmpTooManyNodes)
+	})
+	t.Run("StrayEndTag", func(t *testing.T) {
+		assert.NotPanics(t, func() { assert.NoError(t, checkXmpNodes([]byte("</x><a/>"))) })
+	})
+	t.Run("SyntaxError", func(t *testing.T) {
+		err := checkXmpNodes([]byte(`<a><b></a`))
+		assert.Error(t, err)
+		assert.NotErrorIs(t, err, ErrXmpTooManyNodes)
 	})
 }
 
