@@ -48,6 +48,10 @@ const xmpMaxNamespaceLen = 1024
 // so that binding is rejected.
 const xmpMaxPrefixLen = 64
 
+// xmpMaxRegions limits the region items read per dialect and the faces
+// returned for a document.
+const xmpMaxRegions = 1000
+
 // ErrXmpTooDeep is returned when an XMP document nests deeper than xmpMaxDepth.
 var ErrXmpTooDeep = errors.New("xmp: element nesting exceeds limit")
 
@@ -910,9 +914,8 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 	// The person a region can refer to is the same for the whole document.
 	person := sync.OnceValue(doc.personInImage)
 
-	mwgRegions := selectAll(doc.doc, xmpRegionListLi)
-	mpRegions := selectAll(doc.doc, xmpMPRegionLi)
-	acdRegions := selectAll(doc.doc, xmpAcdRegionLi)
+	lists, cut := outermostRegions(selectAll(doc.doc, xmpRegionListLi), selectAll(doc.doc, xmpMPRegionLi), selectAll(doc.doc, xmpAcdRegionLi))
+	mwgRegions, mpRegions, acdRegions := lists[0], lists[1], lists[2]
 
 	for _, li := range mwgRegions {
 		if !isFaceRegionType(relFirst(li, relMwgType)) {
@@ -985,11 +988,56 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 		}
 	}
 
-	return FaceRegions{
-		Faces:    DedupFaces(faces),
-		Declared: matchesAny(doc.doc, xmpRegionContainer),
-		Partial:  tally.partial(),
+	if faces = DedupFaces(faces); len(faces) > xmpMaxRegions {
+		faces, cut = faces[:xmpMaxRegions], true
 	}
+
+	return FaceRegions{
+		Faces:    faces,
+		Declared: matchesAny(doc.doc, xmpRegionContainer),
+		Partial:  tally.partial() || cut,
+	}
+}
+
+// outermostRegions returns the region items of each dialect's list that are not
+// nested in another region item, at most xmpMaxRegions each, and whether any were left out.
+func outermostRegions(lists ...[]*xmlquery.Node) (result [][]*xmlquery.Node, cut bool) {
+	items := make(map[*xmlquery.Node]struct{})
+
+	for _, list := range lists {
+		for _, item := range list {
+			items[item] = struct{}{}
+		}
+	}
+
+	result = make([][]*xmlquery.Node, len(lists))
+
+	for i, list := range lists {
+		for _, item := range list {
+			if hasAncestorIn(item, items) {
+				cut = true
+				continue
+			} else if len(result[i]) == xmpMaxRegions {
+				cut = true
+				break
+			}
+
+			result[i] = append(result[i], item)
+		}
+	}
+
+	return result, cut
+}
+
+// hasAncestorIn reports whether one of the node's ancestors is in the set.
+func hasAncestorIn(node *xmlquery.Node, set map[*xmlquery.Node]struct{}) bool {
+	for p := node.Parent; p != nil; p = p.Parent {
+		if _, ok := set[p]; ok {
+			return true
+		}
+	}
+
+	return false
 }
 
 // Favorite reports the F-Stop custom-namespace favorite flag.

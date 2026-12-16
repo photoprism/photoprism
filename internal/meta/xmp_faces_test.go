@@ -1,13 +1,16 @@
 package meta
 
 import (
+	"fmt"
 	"math"
 	"os"
 	"strings"
 	"testing"
 
+	"github.com/antchfx/xmlquery"
 	"github.com/antchfx/xpath"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func almost(a, b float32) bool {
@@ -873,5 +876,145 @@ func TestXmpDocument_FaceRegions(t *testing.T) {
 		if resolved.Partial || len(resolved.Faces) != 1 {
 			t.Fatalf("got %+v", resolved)
 		}
+	})
+}
+
+// mwgRegionItems returns n MWG region items with distinct areas, or identical ones if same is set.
+func mwgRegionItems(n int, same bool) string {
+	var b strings.Builder
+	for i := 0; i < n; i++ {
+		x, y := 0.5, 0.5
+		if !same {
+			x, y = 0.05+float64(i%30)*0.03, 0.05+float64(i/30)*0.02
+		}
+		fmt.Fprintf(&b, `<rdf:li><mwg-rs:Area stArea:x="%.4f" stArea:y="%.4f" stArea:w="0.01" stArea:h="0.01"/></rdf:li>`, x, y)
+	}
+	return b.String()
+}
+
+// mwgRegionList returns a region list with the given items.
+func mwgRegionList(items string) string {
+	return `<mwg-rs:Regions><mwg-rs:RegionList><rdf:Bag>` + items + `</rdf:Bag></mwg-rs:RegionList></mwg-rs:Regions>`
+}
+
+func TestXmpDocument_FaceRegions_Limits(t *testing.T) {
+	t.Run("NestedItemsSkipped", func(t *testing.T) {
+		nested := `<rdf:li><mwg-rs:Name>Outer</mwg-rs:Name><mwg-rs:Area stArea:x="0.2" stArea:y="0.2" stArea:w="0.1" stArea:h="0.1"/>` +
+			mwgRegionList(`<rdf:li><mwg-rs:Name>Inner</mwg-rs:Name><mwg-rs:Area stArea:x="0.7" stArea:y="0.7" stArea:w="0.1" stArea:h="0.1"/></rdf:li>`) +
+			`</rdf:li>`
+		regions := loadXmpString(t, regionListXMP(mwgRegionList(nested))).FaceRegions(FaceOptions{})
+		if assert.Len(t, regions.Faces, 1) {
+			assert.Equal(t, "Outer", regions.Faces[0].Name)
+		}
+		assert.True(t, regions.Declared)
+		assert.True(t, regions.Partial)
+	})
+	t.Run("NestedAcrossDialectsSkipped", func(t *testing.T) {
+		mp := `<MP:RegionInfo><MPRI:Regions><rdf:Bag><rdf:li MPReg:Rectangle="0.9, 0.9, 0.05, 0.05" MPReg:PersonDisplayName="Inner"/></rdf:Bag></MPRI:Regions></MP:RegionInfo>`
+		nested := `<rdf:li><mwg-rs:Name>Outer</mwg-rs:Name><mwg-rs:Area stArea:x="0.2" stArea:y="0.2" stArea:w="0.1" stArea:h="0.1"/>` +
+			`<mwg-rs:Extensions>` + mp + `</mwg-rs:Extensions></rdf:li>`
+		regions := loadXmpString(t, regionListXMP(mwgRegionList(nested))).FaceRegions(FaceOptions{})
+		if assert.Len(t, regions.Faces, 1) {
+			assert.Equal(t, "Outer", regions.Faces[0].Name)
+		}
+		assert.True(t, regions.Partial)
+	})
+	t.Run("ItemsAtLimit", func(t *testing.T) {
+		regions := loadXmpString(t, regionListXMP(mwgRegionList(mwgRegionItems(xmpMaxRegions, false)))).FaceRegions(FaceOptions{})
+		assert.Len(t, regions.Faces, xmpMaxRegions)
+		assert.False(t, regions.Partial)
+	})
+	t.Run("ItemsExceedLimit", func(t *testing.T) {
+		regions := loadXmpString(t, regionListXMP(mwgRegionList(mwgRegionItems(xmpMaxRegions+1, true)))).FaceRegions(FaceOptions{})
+		assert.Len(t, regions.Faces, 1)
+		assert.True(t, regions.Declared)
+		assert.True(t, regions.Partial)
+	})
+	t.Run("FacesExceedLimit", func(t *testing.T) {
+		mp := `<MP:RegionInfo><MPRI:Regions><rdf:Bag><rdf:li MPReg:Rectangle="0.9, 0.9, 0.05, 0.05" MPReg:PersonDisplayName="Last"/></rdf:Bag></MPRI:Regions></MP:RegionInfo>`
+		regions := loadXmpString(t, regionListXMP(mwgRegionList(mwgRegionItems(xmpMaxRegions, false))+mp)).FaceRegions(FaceOptions{})
+		if assert.Len(t, regions.Faces, xmpMaxRegions) {
+			assert.InDelta(t, 0.045, regions.Faces[0].X, 0.001, "the first faces are kept")
+			assert.Empty(t, regions.Faces[xmpMaxRegions-1].Name, "the last face is left out")
+		}
+		assert.True(t, regions.Partial)
+	})
+	t.Run("MicrosoftItemsExceedLimit", func(t *testing.T) {
+		items := strings.Repeat(`<rdf:li MPReg:Rectangle="0.5, 0.5, 0.05, 0.05"/>`, xmpMaxRegions) + `<rdf:li MPReg:Rectangle="0.1, 0.1, 0.05, 0.05"/>`
+		mp := `<MP:RegionInfo><MPRI:Regions><rdf:Bag>` + items + `</rdf:Bag></MPRI:Regions></MP:RegionInfo>`
+		regions := loadXmpString(t, regionListXMP(mp)).FaceRegions(FaceOptions{})
+		assert.Len(t, regions.Faces, 1)
+		assert.True(t, regions.Partial)
+	})
+	t.Run("AcdSeeItemsExceedLimit", func(t *testing.T) {
+		item := `<rdf:li><acdsee-rs:Type>Face</acdsee-rs:Type><acdsee-rs:DLYArea acdsee-stArea:x="0.5" acdsee-stArea:y="0.5" acdsee-stArea:w="0.05" acdsee-stArea:h="0.05"/></rdf:li>`
+		last := strings.ReplaceAll(item, `"0.5"`, `"0.2"`)
+		acd := `<acdsee-rs:RegionInfo><acdsee-rs:RegionList><rdf:Bag>` + strings.Repeat(item, xmpMaxRegions) + last + `</rdf:Bag></acdsee-rs:RegionList></acdsee-rs:RegionInfo>`
+		regions := loadXmpString(t, regionListXMP(acd)).FaceRegions(FaceOptions{})
+		assert.Len(t, regions.Faces, 1)
+		assert.True(t, regions.Partial)
+	})
+	t.Run("LimitCountsOtherTypes", func(t *testing.T) {
+		pets := strings.Repeat(`<rdf:li><mwg-rs:Type>Pet</mwg-rs:Type><mwg-rs:Area stArea:x="0.5" stArea:y="0.5" stArea:w="0.1" stArea:h="0.1"/></rdf:li>`, xmpMaxRegions)
+		regions := loadXmpString(t, regionListXMP(mwgRegionList(pets+mwgRegionItems(1, true)))).FaceRegions(FaceOptions{})
+		assert.Empty(t, regions.Faces)
+		assert.True(t, regions.Partial)
+	})
+}
+
+func TestOutermostRegions(t *testing.T) {
+	doc := parseXMPString(t, `<r><li id="a"><li id="b"/></li><li id="c"/><x><li id="d"/></x></r>`)
+	nodes := xmlquery.Find(doc, "//li")
+	require.Len(t, nodes, 4)
+	a, b, c, d := nodes[0], nodes[1], nodes[2], nodes[3]
+
+	t.Run("Success", func(t *testing.T) {
+		result, cut := outermostRegions([]*xmlquery.Node{a, c}, []*xmlquery.Node{d})
+		assert.Equal(t, [][]*xmlquery.Node{{a, c}, {d}}, result)
+		assert.False(t, cut)
+	})
+	t.Run("NestedSkipped", func(t *testing.T) {
+		result, cut := outermostRegions([]*xmlquery.Node{a, b, c})
+		assert.Equal(t, [][]*xmlquery.Node{{a, c}}, result)
+		assert.True(t, cut)
+	})
+	t.Run("NestedAcrossLists", func(t *testing.T) {
+		result, cut := outermostRegions([]*xmlquery.Node{a}, []*xmlquery.Node{b})
+		assert.Equal(t, [][]*xmlquery.Node{{a}, nil}, result)
+		assert.True(t, cut)
+	})
+	t.Run("Empty", func(t *testing.T) {
+		result, cut := outermostRegions(nil, nil)
+		assert.Equal(t, [][]*xmlquery.Node{nil, nil}, result)
+		assert.False(t, cut)
+	})
+	t.Run("Truncated", func(t *testing.T) {
+		many := parseXMPString(t, "<r>"+strings.Repeat("<li/>", xmpMaxRegions+1)+"</r>")
+		items := xmlquery.Find(many, "//li")
+		result, cut := outermostRegions(items[:xmpMaxRegions])
+		assert.Len(t, result[0], xmpMaxRegions)
+		assert.False(t, cut)
+		result, cut = outermostRegions(items)
+		assert.Equal(t, items[:xmpMaxRegions], result[0])
+		assert.True(t, cut)
+	})
+}
+
+func TestHasAncestorIn(t *testing.T) {
+	doc := parseXMPString(t, `<r><a><b/></a><c/></r>`)
+	a, b, c := xmlquery.FindOne(doc, "//a"), xmlquery.FindOne(doc, "//b"), xmlquery.FindOne(doc, "//c")
+	set := map[*xmlquery.Node]struct{}{a: {}}
+
+	t.Run("Ancestor", func(t *testing.T) {
+		assert.True(t, hasAncestorIn(b, set))
+	})
+	t.Run("Self", func(t *testing.T) {
+		assert.False(t, hasAncestorIn(a, set))
+	})
+	t.Run("Sibling", func(t *testing.T) {
+		assert.False(t, hasAncestorIn(c, set))
+	})
+	t.Run("EmptySet", func(t *testing.T) {
+		assert.False(t, hasAncestorIn(b, nil))
 	})
 }

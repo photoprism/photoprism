@@ -1589,6 +1589,55 @@ func TestApplyXmpFaceRegions(t *testing.T) {
 	})
 }
 
+// TestApplyXmpFaceRegions_RegionLimit verifies that a sidecar with more region items than
+// the reader accepts is not treated as complete, so unmatched markers are kept.
+func TestApplyXmpFaceRegions_RegionLimit(t *testing.T) {
+	config.TestConfig()
+
+	// regionLimit is the number of region items read per dialect.
+	const regionLimit = 1000
+
+	// sidecar writes an XMP sidecar with n identical MWG regions at xmpArea and parses it.
+	sidecar := func(t *testing.T, n int) meta.FaceRegions {
+		item := fmt.Sprintf(`<rdf:li><mwg-rs:Area stArea:x="%.6f" stArea:y="%.6f" stArea:w="%.6f" stArea:h="%.6f"/></rdf:li>`,
+			xmpArea.X+xmpArea.W/2, xmpArea.Y+xmpArea.H/2, xmpArea.W, xmpArea.H)
+		body := `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">` +
+			`<rdf:Description xmlns:mwg-rs="http://www.metadataworkinggroup.com/schemas/regions/" xmlns:stArea="http://ns.adobe.com/xmp/sType/Area#">` +
+			`<mwg-rs:Regions><mwg-rs:RegionList><rdf:Bag>` + strings.Repeat(item, n) + `</rdf:Bag></mwg-rs:RegionList></mwg-rs:Regions>` +
+			`</rdf:Description></rdf:RDF></x:xmpmeta>`
+		fileName := filepath.Join(t.TempDir(), "regions.xmp")
+		require.NoError(t, os.WriteFile(fileName, []byte(body), fs.ModeFile))
+		data, err := meta.XMP(fileName)
+		require.NoError(t, err)
+		return meta.FaceRegions{Faces: data.Faces, Declared: data.FacesDeclared, Partial: data.FacesPartial}
+	}
+
+	t.Run("AtLimitDeletesUnmatched", func(t *testing.T) {
+		regions := sidecar(t, regionLimit)
+		require.False(t, regions.Partial)
+		require.Len(t, regions.Faces, 1)
+		file := newXmpFile(t)
+		stale := addXmpMarker(t, file, xmpFarArea, entity.SrcXmp, entity.SrcXmp, "", "Drop", false)
+		_, _, err := applyXmpFaceRegions(regions, file)
+		require.NoError(t, err)
+		assert.Nil(t, entity.FindMarker(stale.MarkerUID), "a complete set must delete unmatched markers")
+	})
+	t.Run("AboveLimitKeepsUnmatched", func(t *testing.T) {
+		regions := sidecar(t, regionLimit+1)
+		require.True(t, regions.Partial)
+		require.Len(t, regions.Faces, 1)
+		file := newXmpFile(t)
+		stale := addXmpMarker(t, file, xmpFarArea, entity.SrcXmp, entity.SrcXmp, "", "Keep", false)
+		saved, _, err := applyXmpFaceRegions(regions, file)
+		require.NoError(t, err)
+		assert.True(t, saved)
+		assert.NotNil(t, entity.FindMarker(stale.MarkerUID), "a set above the limit must not delete unmatched markers")
+		markers, err := entity.FindMarkers(file.FileUID)
+		require.NoError(t, err)
+		assert.Len(t, markers, 2, "the region read must still import")
+	})
+}
+
 // TestCollectXmpFaces_UnreadableSourceSkipped verifies that a related source
 // whose metadata cannot be parsed does not discard the primary file's own
 // regions, and that the resulting set is not treated as authoritative.
