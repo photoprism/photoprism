@@ -571,8 +571,7 @@ func TestFaces_auditProvenance(t *testing.T) {
 func TestFaces_auditMarkerThumbSizes(t *testing.T) {
 	w := NewFaces(config.TestConfig())
 
-	hook := test.NewGlobal()
-	t.Cleanup(hook.Reset)
+	hook := captureLog(t)
 
 	m := &entity.Marker{
 		MarkerUID:      rnd.GenerateUID('m'),

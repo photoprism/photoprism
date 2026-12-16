@@ -1638,7 +1638,7 @@ func TestConvert_ToImageLogsFirstAttempt(t *testing.T) {
 	mediaFile, err := NewMediaFile(fileName)
 	require.NoError(t, err)
 
-	hook := newSequenceLogHook(t)
+	hook := captureLog(t)
 	img, err := NewConvert(cnf).ToImage(mediaFile, true)
 	require.NoError(t, err)
 	require.NotNil(t, img)

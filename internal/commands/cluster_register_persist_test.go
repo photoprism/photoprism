@@ -4,14 +4,11 @@ import (
 	"os"
 	"testing"
 
-	"github.com/sirupsen/logrus"
-	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v2"
 
 	"github.com/photoprism/photoprism/internal/config"
-	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/service/cluster"
 	"github.com/photoprism/photoprism/pkg/dsn"
 )
@@ -47,15 +44,7 @@ func TestPersistRegisterResponse(t *testing.T) {
 		// a whole, and the cluster settings are still saved.
 		clusterUUID := "4a47c940-d5de-41b3-88a2-eb816cc659ca"
 
-		logger, ok := log.(*logrus.Logger)
-		require.True(t, ok)
-		hook := test.NewLocal(logger)
-		system := event.SystemLog
-		event.SystemLog = logger
-		t.Cleanup(func() {
-			event.SystemLog = system
-			hook.Reset()
-		})
+		hook := captureSystemLog(t)
 
 		for _, host := range []string{"/run/mysqld/mysqld.sock", ""} {
 			hook.Reset()
@@ -167,15 +156,7 @@ func TestPersistRegisterResponse(t *testing.T) {
 	})
 	t.Run("NotSaved", func(t *testing.T) {
 		// Credentials of a complete response that cannot be saved are reported as refused.
-		logger, ok := log.(*logrus.Logger)
-		require.True(t, ok)
-		hook := test.NewLocal(logger)
-		system := event.SystemLog
-		event.SystemLog = logger
-		t.Cleanup(func() {
-			event.SystemLog = system
-			hook.Reset()
-		})
+		hook := captureSystemLog(t)
 
 		for name, db := range map[string]cluster.RegisterDatabase{
 			"NoName":  {Driver: dsn.DriverMySQL, Host: "db.local", Port: 3306, User: "pp_user", Password: "pp_pw"},

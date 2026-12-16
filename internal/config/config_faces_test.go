@@ -35,13 +35,17 @@ func captureLog(t *testing.T) *test.Hook {
 	logger, ok := log.(*logrus.Logger)
 	require.True(t, ok)
 
+	saved := make(logrus.LevelHooks, len(logger.Hooks))
+	for level, hooks := range logger.Hooks {
+		saved[level] = append([]logrus.Hook(nil), hooks...)
+	}
 	hook := test.NewLocal(logger)
 	systemLog := event.SystemLog
 	event.SystemLog = logger
 
 	t.Cleanup(func() {
 		event.SystemLog = systemLog
-		hook.Reset()
+		logger.ReplaceHooks(saved)
 	})
 
 	return hook
@@ -304,8 +308,7 @@ func TestConfig_LoadVisionConfig(t *testing.T) {
 
 		c := newVisionYaml(t, "Models:\n  - Type: face\n    Default: true\n    Run: never\n")
 
-		hook := test.NewGlobal()
-		t.Cleanup(hook.Reset)
+		hook := captureLog(t)
 
 		c.LoadVisionConfig()
 
