@@ -199,16 +199,14 @@ func AbortInvalidCredentials(c *gin.Context) {
 	}
 }
 
-// AbortVideo writes a placeholder MP4 response for video errors.
-func AbortVideo(c *gin.Context) {
-	if c != nil {
-		AbortVideoWithStatus(c, http.StatusOK)
+// AbortVideo sends the placeholder video, or a 404 with the video icon if the video was requested as a download.
+func AbortVideo(c *gin.Context, download bool) {
+	if c == nil {
+		return
+	} else if download {
+		c.Data(http.StatusNotFound, "image/svg+xml", videoIconSvg)
+		return
 	}
-}
 
-// AbortVideoWithStatus writes the placeholder MP4 response using the provided status code.
-func AbortVideoWithStatus(c *gin.Context, code int) {
-	if c != nil {
-		c.Data(code, header.ContentTypeMp4AvcMain, brokenVideo)
-	}
+	c.Data(http.StatusOK, header.ContentTypeMp4AvcMain, brokenVideo)
 }

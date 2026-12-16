@@ -37,7 +37,7 @@ import (
 //	@Param			hash		path		string	true	"SHA1 video file hash"
 //	@Param			token		path		string	true	"user-specific security token provided with session"
 //	@Param			format		path		string	true	"video format, e.g. mp4"
-//	@Param			download	query		string	false	"returns the video as an attachment; failures then use 400 or 404 instead of a placeholder video"
+//	@Param			download	query		string	false	"returns the video as an attachment; failures then use 404 instead of a placeholder video"
 //	@Param			name		query		string	false	"attachment name type (file, share, original)"
 //	@Router			/api/v1/videos/{hash}/{token}/{format} [get]
 func GetVideo(router *gin.RouterGroup) {
@@ -61,7 +61,7 @@ func GetVideo(router *gin.RouterGroup) {
 		// Check if a valid file hash was provided.
 		if !rnd.IsSHA(fileHash) {
 			log.Debugf("video: invalid file hash %s", clean.Log(fileHash))
-			abortVideo(c, attachment, http.StatusBadRequest)
+			AbortVideo(c, attachment)
 			return
 		}
 
@@ -80,7 +80,7 @@ func GetVideo(router *gin.RouterGroup) {
 
 		if err != nil {
 			logVideoRefused("video: requested file not found (%s)", clean.Error(err))
-			abortVideo(c, attachment, http.StatusNotFound)
+			AbortVideo(c, attachment)
 			return
 		}
 
@@ -90,21 +90,20 @@ func GetVideo(router *gin.RouterGroup) {
 
 			if err != nil {
 				logVideoRefused("video: no playable file found (%s)", clean.Error(err))
-				abortVideo(c, attachment, http.StatusNotFound)
+				AbortVideo(c, attachment)
 				return
 			}
 		}
 
-		// Return a broken video if the file could not be found.
+		// Abort if the file has an error or no hash.
 		if f.FileError != "" {
-			// Rendered through the sanitizer, so the guard holds for a value stored by any writer,
-			// including rows written before the writers sanitized.
+			// Rendered through the sanitizer, whichever writer stored the value.
 			log.Errorf("video: file has error %s", clean.Log(f.FileError))
-			abortVideo(c, attachment, http.StatusNotFound)
+			AbortVideo(c, attachment)
 			return
 		} else if f.FileHash == "" {
 			log.Errorf("video: file hash missing in index")
-			abortVideo(c, attachment, http.StatusNotFound)
+			AbortVideo(c, attachment)
 			return
 		}
 
@@ -117,7 +116,7 @@ func GetVideo(router *gin.RouterGroup) {
 			info, reader, embedErr := openEmbeddedVideo(f, src.FileName)
 
 			if embedErr != nil {
-				abortVideo(c, attachment, http.StatusNotFound)
+				AbortVideo(c, attachment)
 				return
 			}
 
@@ -131,7 +130,7 @@ func GetVideo(router *gin.RouterGroup) {
 
 			// Serve embedded videos from cache to allow streaming and transcoding.
 			if src, embedErr = cacheEmbeddedVideo(conf, f, info, reader); embedErr != nil {
-				abortVideo(c, attachment, http.StatusNotFound)
+				AbortVideo(c, attachment)
 				return
 			}
 		}
@@ -142,7 +141,7 @@ func GetVideo(router *gin.RouterGroup) {
 			Abort(c, http.StatusInsufficientStorage, i18n.ErrInsufficientStorage)
 			return
 		} else if videoErr != nil {
-			abortVideo(c, attachment, http.StatusNotFound)
+			AbortVideo(c, attachment)
 			return
 		}
 
@@ -160,21 +159,11 @@ func GetVideo(router *gin.RouterGroup) {
 	})
 }
 
-// abortVideo sends the placeholder video, or an icon with the given status code if the video was requested as a download.
-func abortVideo(c *gin.Context, download bool, code int) {
-	if !download {
-		AbortVideo(c)
-		return
-	}
-
-	c.Data(code, "image/svg+xml", videoIconSvg)
-}
-
 // videoRefusedWarning limits the warnings about refused video requests to one per interval.
 var videoRefusedWarning = &rate.Sometimes{Interval: event.RateLimitWarnInterval}
 
 // logVideoRefused logs a refused video request as a warning at most once per interval and at debug level
-// otherwise, since any holder of a preview token can send one per request.
+// otherwise, since requests can repeat.
 func logVideoRefused(format string, args ...any) {
 	event.WarnSometimes(log, videoRefusedWarning, format, args...)
 }
