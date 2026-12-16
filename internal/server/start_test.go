@@ -741,6 +741,17 @@ func TestNewHTTPServer_Protocols(t *testing.T) {
 		return &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{Protocols: p}}
 	}
 
+	const host = "photos.example.com"
+
+	// tlsClient returns an HTTPS client that uses the specified protocols and a TLS config of its own, since a
+	// transport that may use HTTP/2 sets the NextProtos of its config.
+	tlsClient := func(set func(p *http.Protocols)) *http.Client {
+		p := new(http.Protocols)
+		set(p)
+		tlsConfig := &tls.Config{ServerName: host, InsecureSkipVerify: true} //nolint:gosec // G402: self-signed test certificate
+		return &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{Protocols: p, TLSClientConfig: tlsConfig}}
+	}
+
 	h2c := client(func(p *http.Protocols) { p.SetUnencryptedHTTP2(true) })
 	http1 := client(func(p *http.Protocols) { p.SetHTTP1(true) })
 
@@ -778,38 +789,35 @@ func TestNewHTTPServer_Protocols(t *testing.T) {
 		assert.Error(t, err)
 	})
 	t.Run("TLS", func(t *testing.T) {
-		const host = "photos.example.com"
 		certPEM, keyPEM := newTestKeyPair(t, host)
 		keyPair, err := tls.X509KeyPair(certPEM, keyPEM)
 		require.NoError(t, err)
 		server := newTLSServer(handler, newConf("CF-Connecting-IP"), keyPair)
 		assert.Nil(t, server.Protocols)
 		addr := startTestTLS(t, server)
-		tlsConfig := &tls.Config{ServerName: host, InsecureSkipVerify: true} //nolint:gosec // G402: self-signed test certificate
-		for proto, set := range map[int]func(p *http.Protocols){1: func(p *http.Protocols) { p.SetHTTP1(true) }, 2: func(p *http.Protocols) { p.SetHTTP2(true) }} {
-			p := new(http.Protocols)
-			set(p)
-			c := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{Protocols: p, TLSClientConfig: tlsConfig}}
-			resp, err := c.Get("https://" + addr + "/")
-			require.NoError(t, err, proto)
+		// HTTP/2 goes first, so that clients sharing a TLS config would fail every run.
+		for _, tc := range []struct {
+			proto int
+			set   func(p *http.Protocols)
+		}{
+			{2, func(p *http.Protocols) { p.SetHTTP2(true) }},
+			{1, func(p *http.Protocols) { p.SetHTTP1(true) }},
+		} {
+			resp, err := tlsClient(tc.set).Get("https://" + addr + "/")
+			require.NoError(t, err, tc.proto)
 			require.NoError(t, resp.Body.Close())
-			assert.Equal(t, http.StatusNoContent, resp.StatusCode, proto)
-			assert.Equal(t, proto, resp.ProtoMajor)
+			assert.Equal(t, http.StatusNoContent, resp.StatusCode, tc.proto)
+			assert.Equal(t, tc.proto, resp.ProtoMajor)
 		}
 	})
 	t.Run("TLSWithoutServerHTTP2", func(t *testing.T) {
 		// With HTTP/2 disabled for servers, HTTPS falls back to HTTP/1.1 as without the option.
 		t.Setenv("GODEBUG", "http2server=0")
-		const host = "photos.example.com"
 		certPEM, keyPEM := newTestKeyPair(t, host)
 		keyPair, err := tls.X509KeyPair(certPEM, keyPEM)
 		require.NoError(t, err)
 		addr := startTestTLS(t, newTLSServer(handler, newConf("CF-Connecting-IP"), keyPair))
-		p := new(http.Protocols)
-		p.SetHTTP1(true)
-		p.SetHTTP2(true)
-		c := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{Protocols: p, TLSClientConfig: &tls.Config{ServerName: host, InsecureSkipVerify: true}}} //nolint:gosec // G402: self-signed test certificate
-		resp, err := c.Get("https://" + addr + "/")
+		resp, err := tlsClient(func(p *http.Protocols) { p.SetHTTP1(true); p.SetHTTP2(true) }).Get("https://" + addr + "/")
 		require.NoError(t, err)
 		require.NoError(t, resp.Body.Close())
 		assert.Equal(t, http.StatusNoContent, resp.StatusCode)
