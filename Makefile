@@ -81,6 +81,10 @@ ifneq ($(filter-out 0 false no off,$(value TC_USE_VIDEO)),)
 TESTCAFE_VIDEO = --video tests/acceptance/videos/ --video-options singleFile=false,failedOnly=true
 endif
 
+# Starts the TestCafe servers in test mode, which shows and logs notifications without animation and reduces motion
+# by default. Add "TESTCAFE_TEST_MODE=" to the make command line to start them without it.
+TESTCAFE_TEST_MODE := --test
+
 # acceptance-env sets the database, folder and port options of a TestCafe server to the fixture in the given folder,
 # so that they also apply if the server cannot load its options file, and removes other paths and cluster options.
 acceptance-env = env -u PHOTOPRISM_DATABASE_SERVER -u PHOTOPRISM_DATABASE_NAME -u PHOTOPRISM_DATABASE_USER \
@@ -180,6 +184,7 @@ Test:
   acceptance-run-chromium  Run the TestCafe acceptance tests in Chrome
                            Add DB=mariadb or DB=postgres to run them on that database
                            Add TC_USE_VIDEO=1 to record videos of failed tests
+                           Add TESTCAFE_TEST_MODE= to start the servers without test mode
   Package subsets: test-pkg, test-api, test-entity, test-commands, test-photoprism, test-ai
 
 Format, Lint & Docs:
@@ -403,7 +408,7 @@ else
 endif
 acceptance-restart-%: acceptance-check-db
 	bash scripts/test/acceptance-hub.sh ./storage/acceptance
-	$(call acceptance-env,./storage/acceptance) bash scripts/test/acceptance-server.sh stop "./storage/acceptance/config-sqlite" ./photoprism --auth-mode="public" -c "./storage/acceptance/config-sqlite" stop
+	$(call acceptance-env,./storage/acceptance) bash scripts/test/acceptance-server.sh stop "./storage/acceptance/config-sqlite" ./photoprism $(TESTCAFE_TEST_MODE) --auth-mode="public" -c "./storage/acceptance/config-sqlite" stop
 	cp -f storage/acceptance/backup.db storage/acceptance/index.db
 	cp -f storage/acceptance/config-sqlite/settingsBackup.yml storage/acceptance/config-sqlite/settings.yml
 	rm -rf storage/acceptance/sidecar/2020
@@ -414,20 +419,20 @@ acceptance-restart-%: acceptance-check-db
 	rm -rf storage/acceptance/originals/2013
 	rm -rf storage/acceptance/originals/2017
 	@$(call acceptance-env,./storage/acceptance) MARIADB="$(MARIADB)" PSQL="$(PSQL)" POSTGRES_ADMIN_URI="$(POSTGRES_ADMIN_URI)" bash scripts/test/acceptance-db.sh $(TESTCAFE_DB) ./photoprism "./storage/acceptance/config-sqlite"
-	$(call acceptance-env,./storage/acceptance) ./photoprism --auth-mode="public" -c "./storage/acceptance/$(TESTCAFE_CONFIG)" start -d
+	$(call acceptance-env,./storage/acceptance) ./photoprism $(TESTCAFE_TEST_MODE) --auth-mode="public" -c "./storage/acceptance/$(TESTCAFE_CONFIG)" start -d
 	$(call acceptance-env,./storage/acceptance) bash scripts/test/acceptance-server.sh started "./storage/acceptance/$(TESTCAFE_CONFIG)"
 acceptance-stop-%:
-	$(call acceptance-env,./storage/acceptance) bash scripts/test/acceptance-server.sh stop "./storage/acceptance/config-sqlite" ./photoprism --auth-mode="public" -c "./storage/acceptance/config-sqlite" stop
+	$(call acceptance-env,./storage/acceptance) bash scripts/test/acceptance-server.sh stop "./storage/acceptance/config-sqlite" ./photoprism $(TESTCAFE_TEST_MODE) --auth-mode="public" -c "./storage/acceptance/config-sqlite" stop
 acceptance-auth-restart: acceptance-check-db
 	bash scripts/test/acceptance-hub.sh ./storage/acceptance
-	$(call acceptance-env,./storage/acceptance) bash scripts/test/acceptance-server.sh stop "./storage/acceptance/config-sqlite" ./photoprism --auth-mode="password" -c "./storage/acceptance/config-sqlite" stop
+	$(call acceptance-env,./storage/acceptance) bash scripts/test/acceptance-server.sh stop "./storage/acceptance/config-sqlite" ./photoprism $(TESTCAFE_TEST_MODE) --auth-mode="password" -c "./storage/acceptance/config-sqlite" stop
 	cp -f storage/acceptance/backup.db storage/acceptance/index.db
 	cp -f storage/acceptance/config-sqlite/settingsBackup.yml storage/acceptance/config-sqlite/settings.yml
 	@$(call acceptance-env,./storage/acceptance) MARIADB="$(MARIADB)" PSQL="$(PSQL)" POSTGRES_ADMIN_URI="$(POSTGRES_ADMIN_URI)" bash scripts/test/acceptance-db.sh $(TESTCAFE_DB) ./photoprism "./storage/acceptance/config-sqlite"
-	$(call acceptance-env,./storage/acceptance) ./photoprism --auth-mode="password" -c "./storage/acceptance/$(TESTCAFE_CONFIG)" start -d
+	$(call acceptance-env,./storage/acceptance) ./photoprism $(TESTCAFE_TEST_MODE) --auth-mode="password" -c "./storage/acceptance/$(TESTCAFE_CONFIG)" start -d
 	$(call acceptance-env,./storage/acceptance) bash scripts/test/acceptance-server.sh started "./storage/acceptance/$(TESTCAFE_CONFIG)"
 acceptance-auth-stop:
-	$(call acceptance-env,./storage/acceptance) bash scripts/test/acceptance-server.sh stop "./storage/acceptance/config-sqlite" ./photoprism --auth-mode="password" -c "./storage/acceptance/config-sqlite" stop
+	$(call acceptance-env,./storage/acceptance) bash scripts/test/acceptance-server.sh stop "./storage/acceptance/config-sqlite" ./photoprism $(TESTCAFE_TEST_MODE) --auth-mode="password" -c "./storage/acceptance/config-sqlite" stop
 acceptance-sqlite-restart-%:
 	$(MAKE) acceptance-restart-$* DB=sqlite
 acceptance-sqlite-stop-%:
