@@ -197,6 +197,25 @@ func TestPortalOIDCIssuerProblem(t *testing.T) {
 	})
 }
 
+func TestConfig_RejectedClusterUrls(t *testing.T) {
+	c := NewMinimalTestConfig(t.TempDir())
+
+	for value, want := range map[string]string{ //nolint:gosec // test URLs
+		"http://portal.example.com/path":        " http://portal.example.com/path (must be https",
+		"http://node:secret@portal.example.com": " http://portal.example.com (must be https",
+		"https//node:p@secret/x@host":           " https//node:***@host (must be https",
+	} {
+		for name, set := range map[string]func(string){"JWKS URL": c.SetJWKSUrl, "portal login URL": c.SetPortalLoginUrl} {
+			out := captureSystemLog(t, func() { set(value) })
+			assert.Contains(t, out, "rejecting "+name+want)
+			assert.NotContains(t, out, "secret")
+		}
+	}
+
+	assert.Empty(t, c.JWKSUrl())
+	assert.Empty(t, c.PortalLoginUrl())
+}
+
 func TestConfig_reportPortalOIDCIssuer(t *testing.T) {
 	capture := func(t *testing.T) *bytes.Buffer {
 		t.Helper()
@@ -221,6 +240,7 @@ func TestConfig_reportPortalOIDCIssuer(t *testing.T) {
 		{"Fragment", "https://portal.example.com/#top", "has a fragment"},
 		{"Unparsable", "https://portal example.com/", "cannot be parsed"},
 		{"UserInfo", "https://user:secret@portal.example.com/", "https://user:***@portal.example.com/ has user info"},
+		{"MistypedSeparator", "https//user:p@secret/x@portal.example.com", "https//user:***@portal.example.com is not an https URL"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			buf := capture(t)

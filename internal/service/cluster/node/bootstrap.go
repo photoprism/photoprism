@@ -163,7 +163,7 @@ func logThemeSyncError(err error) {
 // readable because a malformed value is what an operator has to fix. The userinfo is removed
 // textually first, since rendering a query re-encodes an at sign a password may be followed by.
 func redactedPortalUrl(s string) string {
-	s = redactedUserinfo(s)
+	s = cluster.RedactedUserinfo(s)
 
 	// Only consulted for a value carrying a query, since it renders what url.Parse produced and
 	// a normalized spelling of a value this reports as invalid would mislead.
@@ -173,53 +173,7 @@ func redactedPortalUrl(s string) string {
 		return redacted
 	}
 
-	return clean.UriQueriesRedacted(s)
-}
-
-// redactedUserinfo replaces the userinfo of a URL that no parser accepts, since a value reported here
-// as malformed is one that url.Parse cannot split. Everything before the last "@" of the authority is
-// treated as userinfo, or before the last "@" of the value once a colon shows that a password begins.
-func redactedUserinfo(s string) string {
-	scheme, rest := "", s
-
-	if i := strings.Index(s, "://"); i >= 0 && !strings.ContainsAny(s[:i], "/?#@:") {
-		scheme, rest = s[:i+3], s[i+3:]
-	} else if strings.HasPrefix(s, "//") {
-		// Protocol-relative, which url.Parse accepts while leaving the scheme empty.
-		scheme, rest = s[:2], s[2:]
-	}
-
-	authority := rest
-
-	if i := strings.IndexAny(rest, "/?#"); i >= 0 {
-		authority = rest[:i]
-	}
-
-	i := strings.LastIndex(authority, "@")
-
-	// A "/", "?", "#" or "@" in a password ends the authority or the userinfo early, leaving a colon
-	// before the end, so the userinfo then extends to the last at sign. A colon in a bracketed address
-	// that starts the host is not one.
-	host := authority
-
-	if strings.HasPrefix(host, "[") {
-		host = host[strings.LastIndex(host, "]")+1:]
-	}
-
-	if i < 0 && strings.Contains(host, ":") ||
-		i > 0 && strings.Contains(authority[:i], ":") {
-		i = strings.LastIndex(rest, "@")
-	}
-
-	if i <= 0 {
-		return s
-	}
-
-	if user, _, hasPassword := strings.Cut(rest[:i], ":"); hasPassword {
-		return scheme + user + ":" + clean.UriRedactedValue + rest[i:]
-	}
-
-	return scheme + clean.UriRedactedValue + rest[i:]
+	return cluster.RedactedConfiguredUrl(s)
 }
 
 // resolveNodeOIDCClient derives the instance's OIDC RP credentials from the node
