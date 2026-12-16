@@ -14921,7 +14921,7 @@
                         "type": "string"
                     },
                     {
-                        "description": "returns the video as an attachment; failures then use 400 or 404 instead of a placeholder video",
+                        "description": "returns the video as an attachment; failures then use 404 instead of a placeholder video",
                         "in": "query",
                         "name": "download",
                         "type": "string"

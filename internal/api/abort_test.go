@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/photoprism/photoprism/pkg/authn"
+	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/i18n"
 )
 
@@ -33,5 +34,31 @@ func TestAbortInvalidCredentials(t *testing.T) {
 	})
 	t.Run("NilContext", func(t *testing.T) {
 		assert.NotPanics(t, func() { AbortInvalidCredentials(nil) })
+	})
+}
+
+// TestAbortVideo checks that a download gets an error status and playback the placeholder video.
+func TestAbortVideo(t *testing.T) {
+	// abort returns the response for a failed video request.
+	abort := func(download bool) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		AbortVideo(c, download)
+		return w
+	}
+	t.Run("Playback", func(t *testing.T) {
+		w := abort(false)
+		assert.Equal(t, http.StatusOK, w.Code)
+		assert.Equal(t, header.ContentTypeMp4AvcMain, w.Header().Get("Content-Type"))
+		assert.Equal(t, brokenVideo, w.Body.Bytes())
+	})
+	t.Run("Download", func(t *testing.T) {
+		w := abort(true)
+		assert.Equal(t, http.StatusNotFound, w.Code)
+		assert.Equal(t, "image/svg+xml", w.Header().Get("Content-Type"))
+		assert.Equal(t, videoIconSvg, w.Body.Bytes())
+	})
+	t.Run("NoContext", func(t *testing.T) {
+		assert.NotPanics(t, func() { AbortVideo(nil, true) })
 	})
 }

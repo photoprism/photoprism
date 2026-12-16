@@ -109,7 +109,7 @@ func bootstrapClusterNode(c *config.Config) {
 
 	u, err := url.Parse(portalURL)
 	if err != nil || u.Scheme == "" || u.Host == "" {
-		log.Warnf("cluster: invalid portal URL %s", clean.Log(redactedPortalUrl(portalURL)))
+		log.Warnf("cluster: invalid portal URL %s", clean.Log(cluster.RedactedOptionUrl(portalURL)))
 		return
 	}
 
@@ -157,23 +157,6 @@ func logThemeSyncError(err error) {
 	default:
 		event.SystemWarn([]string{"cluster", "theme %s install failed", "%s"}, clean.Log(installErr.Version), clean.ErrorFull(installErr.Err))
 	}
-}
-
-// redactedPortalUrl renders a portal URL without the credentials it carries, keeping the rest
-// readable because a malformed value is what an operator has to fix. The userinfo is removed
-// textually first, since rendering a query re-encodes an at sign a password may be followed by.
-func redactedPortalUrl(s string) string {
-	s = cluster.RedactedUserinfo(s)
-
-	// Only consulted for a value carrying a query, since it renders what url.Parse produced and
-	// a normalized spelling of a value this reports as invalid would mislead.
-	if !strings.Contains(s, "?") {
-		return s
-	} else if redacted := clean.UriRedacted(s); redacted != "" {
-		return redacted
-	}
-
-	return cluster.RedactedConfiguredUrl(s)
 }
 
 // resolveNodeOIDCClient derives the instance's OIDC RP credentials from the node

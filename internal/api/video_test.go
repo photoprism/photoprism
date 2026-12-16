@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -119,41 +118,25 @@ func TestGetVideo_Download(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		hash string
-		code int
 	}{
-		{"InvalidHash", "acad9168fa6", http.StatusBadRequest},
-		{"UnknownFile", "0000000000000000000000000000000000000000", http.StatusNotFound},
-		{"NoVideo", "2cad9168fa6acc5c5c2965ddf6ec465ca42fd818", http.StatusNotFound},
-		{"FileError", "acad9168fa6acc5c5c2965ddf6ec465ca42fd832", http.StatusNotFound},
-		{"MissingFile", missing, http.StatusNotFound},
-		{"NoEmbeddedVideo", live, http.StatusNotFound},
+		{"InvalidHash", "acad9168fa6"},
+		{"UnknownFile", "0000000000000000000000000000000000000000"},
+		{"NoVideo", "2cad9168fa6acc5c5c2965ddf6ec465ca42fd818"},
+		{"FileError", "acad9168fa6acc5c5c2965ddf6ec465ca42fd832"},
+		{"MissingFile", missing},
+		{"NoEmbeddedVideo", live},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := request(tc.hash, "")
 			assert.Equal(t, http.StatusOK, w.Code)
 			assert.Equal(t, brokenVideo, w.Body.Bytes())
 			w = request(tc.hash, "?download=1")
-			assert.Equal(t, tc.code, w.Code)
+			assert.Equal(t, http.StatusNotFound, w.Code)
 			assert.Equal(t, "image/svg+xml", w.Header().Get("Content-Type"))
 			assert.Equal(t, videoIconSvg, w.Body.Bytes())
 			assert.Empty(t, w.Header().Get("Content-Disposition"))
+			assert.Empty(t, w.Header().Get("Cache-Control"))
 		})
-	}
-}
-
-// TestAbortVideo checks that only a download request gets the status code.
-func TestAbortVideo(t *testing.T) {
-	for _, download := range []bool{false, true} {
-		w := httptest.NewRecorder()
-		c, _ := gin.CreateTestContext(w)
-		abortVideo(c, download, http.StatusNotFound)
-		if download {
-			assert.Equal(t, http.StatusNotFound, w.Code)
-			assert.Equal(t, videoIconSvg, w.Body.Bytes())
-		} else {
-			assert.Equal(t, http.StatusOK, w.Code)
-			assert.Equal(t, brokenVideo, w.Body.Bytes())
-		}
 	}
 }
 
