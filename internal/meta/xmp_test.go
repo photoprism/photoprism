@@ -1,8 +1,11 @@
 package meta
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -276,9 +279,80 @@ func TestXMP_Encoding(t *testing.T) {
 		assert.ErrorIs(t, err, ErrXmpDeclaration)
 		assert.EqualError(t, err, "metadata: unsupported encoding ISO-8859-1 in photo.xmp (xmp)")
 	})
-	t.Run("OtherErrorsUnchanged", func(t *testing.T) {
+	t.Run("OtherErrorsNameTheReason", func(t *testing.T) {
 		_, err := XMP(write(t, "<a><b></a"))
 		assert.NotErrorIs(t, err, ErrXmpDeclaration)
-		assert.EqualError(t, err, "metadata: cannot read photo.xmp (xmp)")
+		assert.EqualError(t, err, "metadata: invalid xml on line 1 in photo.xmp (xmp)")
 	})
+}
+
+// TestXMP_ReadErrors verifies that a sidecar that cannot be read returns an error that names
+// the reason and the file name, but not its path.
+func TestXMP_ReadErrors(t *testing.T) {
+	cases := []struct {
+		name   string
+		body   string
+		reason string
+		is     error
+	}{
+		{"Syntax", "<broken", "invalid xml on line 1", nil},
+		{"SyntaxLine", "<a>\n\n<b></c></a>", "invalid xml on line 3", nil},
+		{"InvalidUTF8", "<a>\xff\xfe</a>", "invalid xml on line 1", nil},
+		{"Namespace", "<x:xmpmeta>text", "invalid xml", nil},
+		{"Empty", "", "invalid xml", nil},
+		{"TooDeep", strings.Repeat("<a>", 70) + strings.Repeat("</a>", 70), "document exceeds limits", ErrXmpTooDeep},
+		{"TooManyNodes", "<a>" + strings.Repeat("<!-- c -->", 300) + "</a>", "document exceeds limits", ErrXmpTooManyNodes},
+		{"TooLarge", "<a>" + strings.Repeat("x", xmpMaxFileSize) + "</a>", "file size exceeds limit", ErrXmpFileTooLarge},
+		{"Encoding", `<?xml version="1.0" encoding="latin1"?><a/>`, "unsupported encoding latin1", ErrXmpDeclaration},
+	}
+	t.Run("Directory", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "photo.xmp")
+		require.NoError(t, os.Mkdir(fileName, fs.ModeDir))
+		_, err := XMP(fileName)
+		assert.EqualError(t, err, "metadata: file cannot be read in photo.xmp (xmp)")
+	})
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			fileName := filepath.Join(dir, "photo.xmp")
+			require.NoError(t, os.WriteFile(fileName, []byte(c.body), fs.ModeFile))
+			_, err := XMP(fileName)
+			assert.True(t, IsXmpReadError(err))
+			assert.EqualError(t, err, "metadata: "+c.reason+" in photo.xmp (xmp)")
+			assert.NotContains(t, err.Error(), dir)
+			if c.is != nil {
+				assert.ErrorIs(t, err, c.is)
+			}
+		})
+	}
+}
+
+// TestXmpErrorReason verifies the reason named for each kind of read error.
+func TestXmpErrorReason(t *testing.T) {
+	t.Run("PathError", func(t *testing.T) {
+		_, err := os.Open(filepath.Join(t.TempDir(), "missing.xmp"))
+		assert.Equal(t, "file cannot be read", xmpErrorReason(fmt.Errorf("wrapped: %w", err)))
+	})
+	t.Run("Other", func(t *testing.T) {
+		assert.Equal(t, "invalid xml", xmpErrorReason(errors.New("xmlquery: invalid XML document")))
+	})
+	t.Run("Encoding", func(t *testing.T) {
+		assert.Equal(t, "unsupported encoding latin1", xmpErrorReason(&XmpEncodingError{Label: "latin1"}))
+	})
+}
+
+// TestXmpReadError verifies that the error returns its message and unwraps to its cause.
+func TestXmpReadError(t *testing.T) {
+	err := &xmpReadError{msg: "metadata: invalid xml in photo.xmp (xmp)", err: ErrXmpTooDeep}
+	assert.EqualError(t, err, "metadata: invalid xml in photo.xmp (xmp)")
+	assert.ErrorIs(t, err, ErrXmpTooDeep)
+}
+
+// TestIsXmpReadError verifies that only errors for a sidecar that cannot be read match.
+func TestIsXmpReadError(t *testing.T) {
+	_, err := XMP(filepath.Join(t.TempDir(), "missing.xmp"))
+	assert.True(t, IsXmpReadError(err))
+	assert.EqualError(t, err, "metadata: file cannot be read in missing.xmp (xmp)")
+	assert.False(t, IsXmpReadError(errors.New("metadata: panic in photo.xmp (xmp panic)")))
+	assert.False(t, IsXmpReadError(nil))
 }

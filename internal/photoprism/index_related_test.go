@@ -648,6 +648,7 @@ func TestIndexRelated(t *testing.T) {
 		// branch logs a warning, sets FileError on the XMP file row, and
 		// the indexer proceeds with the remaining related files.
 		cfg := newIndexRelatedTestConfig(t, "index-related-xmp-malformed")
+		cfg.Options().XMPFaces = true
 
 		baseFile, err := NewMediaFile("testdata/apple-test-2.jpg")
 		if err != nil {
@@ -688,11 +689,29 @@ func TestIndexRelated(t *testing.T) {
 		convert := NewConvert(cfg)
 		ind := NewIndex(cfg, convert, NewFiles(), NewPhotos())
 		opt := IndexOptionsAll(cfg)
+		require.True(t, opt.ImportFaceTags)
 
+		logHook, systemHook := captureGeneralAndSystemLog(t)
 		result := IndexRelated(related, ind, opt)
 
 		// JPEG indexing must succeed even though the sidecar is broken.
 		assert.True(t, result.Success())
+
+		// One warning names the reason; collecting the face regions of the JPEG logs it at debug level.
+		var warnings, debug []string
+		for _, entry := range append(logHook.AllEntries(), systemHook.AllEntries()...) {
+			switch {
+			case strings.HasSuffix(entry.Message, "(purge duplicate)"):
+				continue
+			case entry.Level <= logrus.WarnLevel:
+				warnings = append(warnings, entry.Message)
+			case strings.HasPrefix(entry.Message, "faces: metadata: "):
+				debug = append(debug, entry.Message)
+			}
+		}
+		want := "metadata: invalid xml on line 6 in xmp-malformed.xmp (xmp)"
+		assert.Equal(t, []string{want}, warnings)
+		assert.Equal(t, []string{"faces: " + want}, debug)
 		photo, err := query.PhotoByUID(result.PhotoUID)
 		if err != nil {
 			t.Fatal(err)
@@ -708,7 +727,7 @@ func TestIndexRelated(t *testing.T) {
 			}
 		}
 		if assert.NotNil(t, xmpFile, "malformed XMP file row must exist") {
-			assert.NotEmpty(t, xmpFile.FileError, "FileError must record the parse failure")
+			assert.Equal(t, want, xmpFile.FileError, "FileError must record the parse failure")
 		}
 	})
 	t.Run("XmpSidecarUnsupportedEncodingWarnedOnce", func(t *testing.T) {
@@ -816,15 +835,10 @@ func TestIndexRelated(t *testing.T) {
 		require.True(t, result.Success())
 
 		// Warnings about the sidecar, leaving out the duplicate purge of the minimal test config.
-		var warnings, debug []string
+		var warnings []string
 		for _, entry := range append(logHook.AllEntries(), systemHook.AllEntries()...) {
-			switch {
-			case strings.HasSuffix(entry.Message, "(purge duplicate)"):
-				continue
-			case entry.Level <= logrus.WarnLevel:
+			if entry.Level <= logrus.WarnLevel && !strings.HasSuffix(entry.Message, "(purge duplicate)") {
 				warnings = append(warnings, entry.Message)
-			case strings.Contains(entry.Message, "unsupported encoding"):
-				debug = append(debug, entry.Message)
 			}
 		}
 		full := "metadata: unsupported encoding ISO-8859-1 in " + name + ".xmp (xmp)"

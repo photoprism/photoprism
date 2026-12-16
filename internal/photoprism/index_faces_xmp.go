@@ -1,7 +1,6 @@
 package photoprism
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -150,9 +149,9 @@ func readXmpFaces(m *MediaFile, logLimit bool) (meta.FaceRegions, error) {
 	for _, candidate := range candidates {
 		data, err := meta.XMPWithOptions(candidate.fileName, faceOptions(candidate.source))
 		switch {
-		case errors.Is(err, meta.ErrXmpDeclaration):
-			// An indexed sidecar reports the encoding when it is indexed, so its regions are
-			// skipped here without a second warning; an undeclared, partial set changes no markers.
+		case meta.IsXmpReadError(err):
+			// An indexed sidecar reports why it cannot be read when it is indexed, so its regions
+			// are skipped here without a second warning; an undeclared, partial set changes no markers.
 			log.Debugf("faces: %s", clean.Error(err))
 			return meta.FaceRegions{Partial: true}, nil
 		case err != nil:

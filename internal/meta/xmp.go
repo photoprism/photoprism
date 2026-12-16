@@ -1,8 +1,10 @@
 package meta
 
 import (
+	"encoding/xml"
 	"errors"
 	"fmt"
+	iofs "io/fs"
 	"path/filepath"
 	"runtime/debug"
 	"time"
@@ -11,6 +13,51 @@ import (
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/media/projection"
 )
+
+// xmpReadError reports a sidecar that cannot be read with a message that names the reason
+// and the file name but no path; Unwrap returns the underlying error.
+type xmpReadError struct {
+	msg string
+	err error
+}
+
+// Error returns the message.
+func (e *xmpReadError) Error() string {
+	return e.msg
+}
+
+// Unwrap returns the underlying error.
+func (e *xmpReadError) Unwrap() error {
+	return e.err
+}
+
+// IsXmpReadError reports whether err reports an XMP sidecar that cannot be read, as returned by XMPWithOptions.
+func IsXmpReadError(err error) bool {
+	var readErr *xmpReadError
+	return errors.As(err, &readErr)
+}
+
+// xmpErrorReason returns why a sidecar cannot be read, without paths; only an unsupported encoding label is taken from the file.
+func xmpErrorReason(err error) string {
+	var encErr *XmpEncodingError
+	var syntaxErr *xml.SyntaxError
+	var pathErr *iofs.PathError
+
+	switch {
+	case errors.As(err, &encErr):
+		return encErr.Error()
+	case errors.Is(err, ErrXmpFileTooLarge):
+		return "file size exceeds limit"
+	case errors.Is(err, ErrXmpTooDeep), errors.Is(err, ErrXmpTooManyNodes):
+		return "document exceeds limits"
+	case errors.As(err, &syntaxErr):
+		return fmt.Sprintf("invalid xml on line %d", syntaxErr.Line)
+	case errors.As(err, &pathErr):
+		return "file cannot be read"
+	default:
+		return "invalid xml"
+	}
+}
 
 // XMP parses an XMP file and returns a Data struct.
 func XMP(fileName string) (data Data, err error) {
@@ -56,17 +103,13 @@ func (data *Data) XMPWithOptions(fileName string, options FaceOptions) (err erro
 
 	// Resolve file name e.g. in case it's a symlink.
 	if fileName, err = fs.Resolve(fileName); err != nil {
-		return fmt.Errorf("metadata: %s %s (xmp)", err, logName)
+		return &xmpReadError{msg: fmt.Sprintf("metadata: file cannot be read in %s (xmp)", logName), err: err}
 	}
 
 	doc := XmpDocument{}
 
 	if err = doc.Load(fileName); err != nil {
-		if encErr := (*XmpEncodingError)(nil); errors.As(err, &encErr) {
-			return fmt.Errorf("metadata: %w in %s (xmp)", encErr, logName)
-		}
-
-		return fmt.Errorf("metadata: cannot read %s (xmp)", logName)
+		return &xmpReadError{msg: fmt.Sprintf("metadata: %s in %s (xmp)", xmpErrorReason(err), logName), err: err}
 	}
 
 	if v := doc.Title(); v != "" {

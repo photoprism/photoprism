@@ -682,6 +682,30 @@ func TestCollectXmpFaces_AuthoritativeSidecar(t *testing.T) {
 		assert.Equal(t, "New Generic", faces[0].Name)
 	})
 
+	t.Run("NewestUnreadableSidecarBlocksOlder", func(t *testing.T) {
+		dir := filepath.Join(c.OriginalsPath(), "newest-unreadable")
+		require.NoError(t, os.MkdirAll(dir, fs.ModeDir))
+		imageName := filepath.Join(dir, "photo.jpg")
+		genericName := filepath.Join(dir, "photo.xmp")
+		fullName := filepath.Join(dir, "photo.jpg.xmp")
+		require.NoError(t, fs.Copy("testdata/xmp-faces/sidecar.jpg", imageName, false))
+		writeNamedXmp(t, genericName, "Old Generic")
+		require.NoError(t, os.WriteFile(fullName, []byte("<broken"), fs.ModeFile)) //nolint:gosec // isolated test path
+
+		oldStamp := time.Unix(1700000000, 0)
+		newStamp := oldStamp.Add(time.Second)
+		require.NoError(t, os.Chtimes(genericName, oldStamp, oldStamp))
+		require.NoError(t, os.Chtimes(fullName, newStamp, newStamp))
+
+		m, err := NewMediaFile(imageName)
+		require.NoError(t, err)
+		regions, err := collectXmpFaces(m)
+		require.NoError(t, err)
+		assert.Empty(t, regions.Faces, "an older sidecar must not be read when the newest cannot be")
+		assert.False(t, regions.Declared)
+		assert.True(t, regions.Partial)
+	})
+
 	t.Run("EqualTimeFullNameWins", func(t *testing.T) {
 		dir := filepath.Join(c.OriginalsPath(), "tie")
 		require.NoError(t, os.MkdirAll(dir, fs.ModeDir))
@@ -719,7 +743,7 @@ func TestCollectXmpFaces_AuthoritativeSidecar(t *testing.T) {
 		assert.False(t, hasFaceName(faces, "Alice"), "embedded faces must not be merged when a sidecar exists")
 	})
 
-	t.Run("MalformedSidecarReturnsError", func(t *testing.T) {
+	t.Run("MalformedSidecarSkipped", func(t *testing.T) {
 		dir := filepath.Join(c.OriginalsPath(), "malformed")
 		require.NoError(t, os.MkdirAll(dir, fs.ModeDir))
 		imageName := filepath.Join(dir, "photo.jpg")
@@ -728,8 +752,14 @@ func TestCollectXmpFaces_AuthoritativeSidecar(t *testing.T) {
 
 		m, err := NewMediaFile(imageName)
 		require.NoError(t, err)
-		_, err = collectXmpFaces(m)
-		require.Error(t, err)
+		hook := captureLog(t)
+		regions, err := collectXmpFaces(m)
+		require.NoError(t, err)
+		assert.Empty(t, regions.Faces)
+		assert.False(t, regions.Declared)
+		assert.True(t, regions.Partial, "a sidecar that cannot be read must not drive the sweep")
+		assert.Empty(t, loggedMessages(hook, logrus.WarnLevel))
+		assert.Contains(t, loggedMessages(hook, logrus.DebugLevel), "faces: metadata: invalid xml on line 1 in photo.jpg.xmp (xmp)")
 	})
 
 	t.Run("MissingSidecarOrientationUsesSource", func(t *testing.T) {
@@ -751,7 +781,7 @@ func TestCollectXmpFaces_AuthoritativeSidecar(t *testing.T) {
 	})
 }
 
-// TestApplyXmpFaces_MalformedSidecarPreservesMarkers verifies non-destructive errors.
+// TestApplyXmpFaces_MalformedSidecarPreservesMarkers verifies that a sidecar that cannot be read keeps existing markers.
 func TestApplyXmpFaces_MalformedSidecarPreservesMarkers(t *testing.T) {
 	c := newXmpIndexConfig(t, "apply-malformed-xmp")
 	dir := filepath.Join(c.OriginalsPath(), "malformed-preserve")
@@ -766,7 +796,7 @@ func TestApplyXmpFaces_MalformedSidecarPreservesMarkers(t *testing.T) {
 	existing := addXmpMarker(t, file, xmpArea, entity.SrcXmp, entity.SrcXmp, "", "Keep Me", false)
 
 	saved, _, err := ApplyXmpFaces(m, file)
-	require.Error(t, err)
+	require.NoError(t, err)
 	assert.False(t, saved)
 	assert.NotNil(t, entity.FindMarker(existing.MarkerUID), "parse errors must not delete existing XMP markers")
 }
@@ -1307,7 +1337,7 @@ func sampleDetectedFace() face.Face {
 }
 
 // TestApplyDetectedFaces_MalformedSidecarKeepsDetectedFaces verifies that a
-// broken XMP sidecar does not discard AI-detected faces: the XMP error is logged
+// broken XMP sidecar does not discard AI-detected faces: its regions are skipped
 // and the detected marker is still persisted.
 func TestApplyDetectedFaces_MalformedSidecarKeepsDetectedFaces(t *testing.T) {
 	c := newXmpIndexConfig(t, "apply-detected-malformed-xmp")
