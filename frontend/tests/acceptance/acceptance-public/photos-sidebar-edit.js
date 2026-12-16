@@ -152,15 +152,21 @@ test.meta("testID", "sidebar-edit-003").meta({ mode: "public" })(
     const dateTimeDialog = photoviewer.dateTimeDialog;
     const cameraDialog = photoviewer.cameraDialog;
     const locationDialog = photoviewer.locationDialog;
-    const optionWith = (text) => Selector('div[role="option"]').withText(text);
+    const option = Selector('div[role="option"]');
+    const optionWith = (text) => option.withText(text);
 
     // Keyboard nav is more stable than click on autocomplete options
     // (the list re-mounts between visibility and click on fast systems).
     // Waits for the filtered list, since the keys would otherwise pick its unfiltered first entry.
+    // "down" may already select the value and close the list, so "enter" must not open it again.
     const pickAutocomplete = async (input, value) => {
       await t.typeText(input, value, { replace: true });
-      await t.expect(Selector('div[role="option"]').filterVisible().nth(0).innerText).contains(value, { timeout: 5000 });
-      await t.pressKey("down enter");
+      await t.expect(option.filterVisible().nth(0).innerText).contains(value, { timeout: 5000 });
+      await t.pressKey("down");
+      if ((await input.getAttribute("aria-expanded")) === "true") {
+        await t.pressKey("enter");
+      }
+      await t.expect(option.filterVisible().exists).notOk();
     };
     const pickFromSelect = async (field, value) => {
       await t.click(field).click(optionWith(value));
