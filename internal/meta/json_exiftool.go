@@ -314,6 +314,7 @@ func parseExiftoolFaces(j gjson.Result, options FaceOptions) FaceRegions {
 		Faces:    DedupFaces(faces),
 		Declared: n > 0 || len(mpRects) > 0 || nAcd > 0,
 		Partial:  partial || tally.partial(),
+		Found:    n + len(mpRects) + nAcd,
 	}
 }
 
@@ -561,6 +562,7 @@ func (data *Data) Exiftool(jsonData []byte, originalName string) (err error) {
 		data.Faces = regions.Faces
 		data.FacesDeclared = regions.Declared
 		data.FacesPartial = regions.Partial
+		data.FacesFound = regions.Found
 	}
 
 	data.Exposure = normalizeExposure(data.Exposure)

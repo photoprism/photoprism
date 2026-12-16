@@ -34,6 +34,8 @@ type FaceRegions struct {
 	Faces    []Face
 	Declared bool // A region container was present.
 	Partial  bool // Some declared regions could not be resolved or were not read.
+	Found    int  // Outermost region items declared, including those beyond the limit.
+	Limited  bool // The region limit left declared regions out.
 }
 
 // MaxFaceRegions limits the region items read per dialect from an XMP document

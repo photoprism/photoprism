@@ -213,6 +213,8 @@ func (data *Data) XMPWithOptions(fileName string, options FaceOptions) (err erro
 		data.Faces = regions.Faces
 		data.FacesDeclared = regions.Declared
 		data.FacesPartial = regions.Partial
+		data.FacesFound = regions.Found
+		data.FacesLimited = regions.Limited
 	}
 
 	data.Favorite = doc.Favorite()

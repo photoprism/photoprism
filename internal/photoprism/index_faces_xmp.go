@@ -91,8 +91,13 @@ func isFullNameSidecar(name string, source *MediaFile) bool {
 }
 
 // collectXmpFaces returns the XMP face regions for a still image, preferring a
-// sidecar that declares regions over the embedded packet.
+// sidecar that declares regions over the embedded packet, and logs when the limit left regions out.
 func collectXmpFaces(m *MediaFile) (meta.FaceRegions, error) {
+	return readXmpFaces(m, true)
+}
+
+// readXmpFaces returns the XMP face regions like collectXmpFaces, logging the limit only if logLimit is set.
+func readXmpFaces(m *MediaFile, logLimit bool) (meta.FaceRegions, error) {
 	sources := xmpFaceSources(m)
 	if len(sources) == 0 {
 		return meta.FaceRegions{}, nil
@@ -149,7 +154,7 @@ func collectXmpFaces(m *MediaFile) (meta.FaceRegions, error) {
 			continue
 		}
 
-		faces, cut := meta.LimitFaces(meta.DedupFaces(data.Faces))
+		faces, cut := limitXmpFaces(data.Faces, data.FacesFound, data.FacesLimited, candidate.fileName, logLimit)
 
 		return meta.FaceRegions{
 			Faces:    faces,
@@ -161,6 +166,7 @@ func collectXmpFaces(m *MediaFile) (meta.FaceRegions, error) {
 	var faces []meta.Face
 	declared := false
 	partial := false
+	found := 0
 	logical := len(sources) - 1
 
 	for i, source := range sources {
@@ -179,6 +185,7 @@ func collectXmpFaces(m *MediaFile) (meta.FaceRegions, error) {
 		}
 
 		faces = append(faces, data.Faces...)
+		found += data.FacesFound
 		if data.FacesDeclared {
 			declared = true
 		}
@@ -187,9 +194,23 @@ func collectXmpFaces(m *MediaFile) (meta.FaceRegions, error) {
 		}
 	}
 
-	faces, cut := meta.LimitFaces(meta.DedupFaces(faces))
+	faces, cut := limitXmpFaces(faces, found, false, m.FileName(), logLimit)
 
 	return meta.FaceRegions{Faces: faces, Declared: declared, Partial: partial || cut}, nil
+}
+
+// limitXmpFaces returns the deduplicated faces, at most meta.MaxFaceRegions, and whether
+// any were left out. If logLimit is set, it logs one line when the reader or this limit left regions out.
+func limitXmpFaces(faces []meta.Face, found int, limited bool, fileName string, logLimit bool) ([]meta.Face, bool) {
+	faces = meta.DedupFaces(faces)
+	total := max(found, len(faces))
+	faces, cut := meta.LimitFaces(faces)
+
+	if logLimit && (cut || limited) {
+		log.Infof("faces: kept %d of %d regions in %s", len(faces), total, clean.Log(filepath.Base(fileName)))
+	}
+
+	return faces, cut
 }
 
 // applyXmpName assigns an imported XMP name to a marker and reports whether the

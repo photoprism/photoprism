@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -11,6 +12,8 @@ import (
 	"github.com/antchfx/xpath"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/photoprism/photoprism/pkg/fs"
 )
 
 func almost(a, b float32) bool {
@@ -933,6 +936,8 @@ func TestXmpDocument_FaceRegions_Limits(t *testing.T) {
 		}
 		assert.True(t, regions.Declared)
 		assert.True(t, regions.Partial)
+		assert.False(t, regions.Limited, "skipped nested items are not left out by the limit")
+		assert.Equal(t, 1, regions.Found)
 	})
 	t.Run("NestedAcrossDialectsSkipped", func(t *testing.T) {
 		mp := `<MP:RegionInfo><MPRI:Regions><rdf:Bag><rdf:li MPReg:Rectangle="0.9, 0.9, 0.05, 0.05" MPReg:PersonDisplayName="Inner"/></rdf:Bag></MPRI:Regions></MP:RegionInfo>`
@@ -948,12 +953,22 @@ func TestXmpDocument_FaceRegions_Limits(t *testing.T) {
 		regions := loadXmpString(t, regionListXMP(mwgRegionList(mwgRegionItems(MaxFaceRegions, false)))).FaceRegions(FaceOptions{})
 		assert.Len(t, regions.Faces, MaxFaceRegions)
 		assert.False(t, regions.Partial)
+		assert.False(t, regions.Limited)
+		assert.Equal(t, MaxFaceRegions, regions.Found)
 	})
 	t.Run("ItemsExceedLimit", func(t *testing.T) {
 		regions := loadXmpString(t, regionListXMP(mwgRegionList(mwgRegionItems(MaxFaceRegions+1, true)))).FaceRegions(FaceOptions{})
 		assert.Len(t, regions.Faces, 1)
 		assert.True(t, regions.Declared)
 		assert.True(t, regions.Partial)
+		assert.True(t, regions.Limited)
+		assert.Equal(t, MaxFaceRegions+1, regions.Found, "items beyond the limit are counted")
+	})
+	t.Run("ItemsFarBeyondLimitCounted", func(t *testing.T) {
+		regions := loadXmpString(t, regionListXMP(mwgRegionList(mwgRegionItems(MaxFaceRegions+234, false)))).FaceRegions(FaceOptions{})
+		assert.Len(t, regions.Faces, MaxFaceRegions)
+		assert.True(t, regions.Limited)
+		assert.Equal(t, MaxFaceRegions+234, regions.Found)
 	})
 	t.Run("FacesExceedLimit", func(t *testing.T) {
 		mp := `<MP:RegionInfo><MPRI:Regions><rdf:Bag><rdf:li MPReg:Rectangle="0.9, 0.9, 0.05, 0.05" MPReg:PersonDisplayName="Last"/></rdf:Bag></MPRI:Regions></MP:RegionInfo>`
@@ -963,6 +978,8 @@ func TestXmpDocument_FaceRegions_Limits(t *testing.T) {
 			assert.Empty(t, regions.Faces[MaxFaceRegions-1].Name, "the last face is left out")
 		}
 		assert.True(t, regions.Partial)
+		assert.True(t, regions.Limited, "faces left out after deduplication count as limited")
+		assert.Equal(t, MaxFaceRegions+1, regions.Found)
 	})
 	t.Run("MicrosoftItemsExceedLimit", func(t *testing.T) {
 		items := strings.Repeat(`<rdf:li MPReg:Rectangle="0.5, 0.5, 0.05, 0.05"/>`, MaxFaceRegions) + `<rdf:li MPReg:Rectangle="0.1, 0.1, 0.05, 0.05"/>`
@@ -970,6 +987,8 @@ func TestXmpDocument_FaceRegions_Limits(t *testing.T) {
 		regions := loadXmpString(t, regionListXMP(mp)).FaceRegions(FaceOptions{})
 		assert.Len(t, regions.Faces, 1)
 		assert.True(t, regions.Partial)
+		assert.True(t, regions.Limited)
+		assert.Equal(t, MaxFaceRegions+1, regions.Found)
 	})
 	t.Run("AcdSeeItemsExceedLimit", func(t *testing.T) {
 		item := `<rdf:li><acdsee-rs:Type>Face</acdsee-rs:Type><acdsee-rs:DLYArea acdsee-stArea:x="0.5" acdsee-stArea:y="0.5" acdsee-stArea:w="0.05" acdsee-stArea:h="0.05"/></rdf:li>`
@@ -978,12 +997,24 @@ func TestXmpDocument_FaceRegions_Limits(t *testing.T) {
 		regions := loadXmpString(t, regionListXMP(acd)).FaceRegions(FaceOptions{})
 		assert.Len(t, regions.Faces, 1)
 		assert.True(t, regions.Partial)
+		assert.True(t, regions.Limited)
+		assert.Equal(t, MaxFaceRegions+1, regions.Found)
 	})
 	t.Run("LimitCountsOtherTypes", func(t *testing.T) {
 		pets := strings.Repeat(`<rdf:li><mwg-rs:Type>Pet</mwg-rs:Type><mwg-rs:Area stArea:x="0.5" stArea:y="0.5" stArea:w="0.1" stArea:h="0.1"/></rdf:li>`, MaxFaceRegions)
 		regions := loadXmpString(t, regionListXMP(mwgRegionList(pets+mwgRegionItems(1, true)))).FaceRegions(FaceOptions{})
 		assert.Empty(t, regions.Faces)
 		assert.True(t, regions.Partial)
+		assert.True(t, regions.Limited)
+		assert.Equal(t, MaxFaceRegions+1, regions.Found, "other region types count too")
+	})
+	t.Run("OtherTypesBelowLimitNotLimited", func(t *testing.T) {
+		pets := strings.Repeat(`<rdf:li><mwg-rs:Type>Pet</mwg-rs:Type><mwg-rs:Area stArea:x="0.5" stArea:y="0.5" stArea:w="0.1" stArea:h="0.1"/></rdf:li>`, 5)
+		regions := loadXmpString(t, regionListXMP(mwgRegionList(pets+mwgRegionItems(1, true)))).FaceRegions(FaceOptions{})
+		assert.Len(t, regions.Faces, 1)
+		assert.False(t, regions.Partial)
+		assert.False(t, regions.Limited)
+		assert.Equal(t, 6, regions.Found)
 	})
 }
 
@@ -994,34 +1025,48 @@ func TestOutermostRegions(t *testing.T) {
 	a, b, c, d := nodes[0], nodes[1], nodes[2], nodes[3]
 
 	t.Run("Success", func(t *testing.T) {
-		result, cut := outermostRegions([]*xmlquery.Node{a, c}, []*xmlquery.Node{d})
+		result, found, nested := outermostRegions([]*xmlquery.Node{a, c}, []*xmlquery.Node{d})
 		assert.Equal(t, [][]*xmlquery.Node{{a, c}, {d}}, result)
-		assert.False(t, cut)
+		assert.Equal(t, 3, found)
+		assert.False(t, nested)
 	})
 	t.Run("NestedSkipped", func(t *testing.T) {
-		result, cut := outermostRegions([]*xmlquery.Node{a, b, c})
+		result, found, nested := outermostRegions([]*xmlquery.Node{a, b, c})
 		assert.Equal(t, [][]*xmlquery.Node{{a, c}}, result)
-		assert.True(t, cut)
+		assert.Equal(t, 2, found)
+		assert.True(t, nested)
 	})
 	t.Run("NestedAcrossLists", func(t *testing.T) {
-		result, cut := outermostRegions([]*xmlquery.Node{a}, []*xmlquery.Node{b})
+		result, found, nested := outermostRegions([]*xmlquery.Node{a}, []*xmlquery.Node{b})
 		assert.Equal(t, [][]*xmlquery.Node{{a}, nil}, result)
-		assert.True(t, cut)
+		assert.Equal(t, 1, found)
+		assert.True(t, nested)
 	})
 	t.Run("Empty", func(t *testing.T) {
-		result, cut := outermostRegions(nil, nil)
+		result, found, nested := outermostRegions(nil, nil)
 		assert.Equal(t, [][]*xmlquery.Node{nil, nil}, result)
-		assert.False(t, cut)
+		assert.Zero(t, found)
+		assert.False(t, nested)
 	})
 	t.Run("Truncated", func(t *testing.T) {
-		many := parseXMPString(t, "<r>"+strings.Repeat("<li/>", MaxFaceRegions+1)+"</r>")
+		many := parseXMPString(t, "<r>"+strings.Repeat("<li/>", MaxFaceRegions+2)+"</r>")
 		items := xmlquery.Find(many, "//li")
-		result, cut := outermostRegions(items[:MaxFaceRegions])
+		result, found, nested := outermostRegions(items[:MaxFaceRegions])
 		assert.Len(t, result[0], MaxFaceRegions)
-		assert.False(t, cut)
-		result, cut = outermostRegions(items)
+		assert.Equal(t, MaxFaceRegions, found)
+		assert.False(t, nested)
+		result, found, nested = outermostRegions(items)
 		assert.Equal(t, items[:MaxFaceRegions], result[0])
-		assert.True(t, cut)
+		assert.Equal(t, MaxFaceRegions+2, found, "items beyond the limit are counted")
+		assert.False(t, nested)
+	})
+	t.Run("LimitPerList", func(t *testing.T) {
+		many := parseXMPString(t, "<r>"+strings.Repeat("<li/>", MaxFaceRegions+1)+"<x/></r>")
+		items := xmlquery.Find(many, "//li")
+		result, found, _ := outermostRegions(items, []*xmlquery.Node{xmlquery.FindOne(many, "//x")})
+		assert.Len(t, result[0], MaxFaceRegions)
+		assert.Len(t, result[1], 1, "each list has its own limit")
+		assert.Equal(t, MaxFaceRegions+2, found)
 	})
 }
 
@@ -1132,4 +1177,31 @@ func TestXmpDocument_FaceRegions_NameCleanedOnce(t *testing.T) {
 		names = append(names, f.Name)
 	}
 	assert.Equal(t, []string{"Jane  Doe", "Tom  Doe", "Ann  Doe", "John  Doe", "Mia  Doe", "Leo  Doe"}, names)
+}
+
+// TestData_FacesFound verifies that the region count and the limit flag reach the metadata.
+func TestData_FacesFound(t *testing.T) {
+	t.Run("Sidecar", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "regions.xmp")
+		require.NoError(t, os.WriteFile(fileName, []byte(regionListXMP(mwgRegionList(mwgRegionItems(MaxFaceRegions+1, true)))), fs.ModeFile))
+		data, err := XMP(fileName)
+		require.NoError(t, err)
+		assert.Equal(t, MaxFaceRegions+1, data.FacesFound)
+		assert.True(t, data.FacesLimited)
+		assert.True(t, data.FacesPartial)
+	})
+	t.Run("SidecarAtLimit", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "regions.xmp")
+		require.NoError(t, os.WriteFile(fileName, []byte(regionListXMP(mwgRegionList(mwgRegionItems(MaxFaceRegions, true)))), fs.ModeFile))
+		data, err := XMP(fileName)
+		require.NoError(t, err)
+		assert.Equal(t, MaxFaceRegions, data.FacesFound)
+		assert.False(t, data.FacesLimited)
+	})
+	t.Run("ExifTool", func(t *testing.T) {
+		var data Data
+		require.NoError(t, data.Exiftool([]byte(`[{"ExifToolVersion":13,"RegionAreaX":[0.2,0.6],"RegionAreaY":[0.5,0.5],"RegionAreaW":[0.1,0.1],"RegionAreaH":[0.1,0.1]}]`), ""))
+		assert.Equal(t, 2, data.FacesFound)
+		assert.False(t, data.FacesLimited)
+	})
 }

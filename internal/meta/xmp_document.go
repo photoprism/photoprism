@@ -938,8 +938,9 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 	// The document-level person name is resolved and cleaned once per document.
 	person := sync.OnceValue(func() string { return clean.Name(doc.personInImage()) })
 
-	lists, cut := outermostRegions(selectAll(doc.doc, xmpRegionListLi), selectAll(doc.doc, xmpMPRegionLi), selectAll(doc.doc, xmpAcdRegionLi))
+	lists, found, nested := outermostRegions(selectAll(doc.doc, xmpRegionListLi), selectAll(doc.doc, xmpMPRegionLi), selectAll(doc.doc, xmpAcdRegionLi))
 	mwgRegions, mpRegions, acdRegions := lists[0], lists[1], lists[2]
+	limited := found > len(mwgRegions)+len(mpRegions)+len(acdRegions)
 
 	for _, li := range mwgRegions {
 		if !isFaceRegionType(relFirst(li, relMwgType)) {
@@ -1012,19 +1013,22 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 		}
 	}
 
-	faces, limited := LimitFaces(DedupFaces(faces))
-	cut = cut || limited
+	faces, cut := LimitFaces(DedupFaces(faces))
+	limited = limited || cut
 
 	return FaceRegions{
 		Faces:    faces,
 		Declared: matchesAny(doc.doc, xmpRegionContainer),
-		Partial:  tally.partial() || cut,
+		Partial:  tally.partial() || nested || limited,
+		Found:    found,
+		Limited:  limited,
 	}
 }
 
 // outermostRegions returns the region items of each dialect's list that are not
-// nested in another region item, at most MaxFaceRegions each, and whether any were left out.
-func outermostRegions(lists ...[]*xmlquery.Node) (result [][]*xmlquery.Node, cut bool) {
+// nested in another region item, at most MaxFaceRegions each, the number of such
+// items in all lists, and whether nested items were skipped.
+func outermostRegions(lists ...[]*xmlquery.Node) (result [][]*xmlquery.Node, found int, nested bool) {
 	items := make(map[*xmlquery.Node]struct{})
 
 	for _, list := range lists {
@@ -1038,18 +1042,19 @@ func outermostRegions(lists ...[]*xmlquery.Node) (result [][]*xmlquery.Node, cut
 	for i, list := range lists {
 		for _, item := range list {
 			if hasAncestorIn(item, items) {
-				cut = true
+				nested = true
 				continue
-			} else if len(result[i]) == MaxFaceRegions {
-				cut = true
-				break
 			}
 
-			result[i] = append(result[i], item)
+			found++
+
+			if len(result[i]) < MaxFaceRegions {
+				result[i] = append(result[i], item)
+			}
 		}
 	}
 
-	return result, cut
+	return result, found, nested
 }
 
 // hasAncestorIn reports whether one of the node's ancestors is in the set.

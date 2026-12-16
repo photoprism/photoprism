@@ -387,6 +387,41 @@ func TestJsonArrayFit(t *testing.T) {
 	}
 }
 
+// TestParseExiftoolFaces_Found verifies that every region entry is counted, whatever its type.
+func TestParseExiftoolFaces_Found(t *testing.T) {
+	t.Run("NoRegions", func(t *testing.T) {
+		regions := parseExiftoolFaces(gjson.Parse(`{"Make":"NIKON"}`), FaceOptions{Orientation: 1})
+		assert.Zero(t, regions.Found)
+		assert.False(t, regions.Limited)
+	})
+	t.Run("AllDialects", func(t *testing.T) {
+		j := gjson.Parse(`{
+			"RegionType":["Face","Pet"],
+			"RegionAreaX":[0.2,0.6],
+			"RegionAreaY":[0.5,0.5],
+			"RegionAreaW":[0.1,0.1],
+			"RegionAreaH":[0.1,0.1],
+			"RegionRectangle":["0.1, 0.1, 0.05, 0.05"],
+			"ACDSeeRegionDLYAreaX":[0.3],
+			"ACDSeeRegionDLYAreaY":[0.4],
+			"ACDSeeRegionDLYAreaW":[0.2],
+			"ACDSeeRegionDLYAreaH":[0.2]
+		}`)
+		regions := parseExiftoolFaces(j, FaceOptions{Orientation: 1, Width: 4000, Height: 2000})
+		assert.Equal(t, 4, regions.Found)
+		assert.Len(t, regions.Faces, 3)
+		assert.False(t, regions.Limited)
+	})
+	t.Run("ExceedsLimit", func(t *testing.T) {
+		xs := strings.TrimSuffix(strings.Repeat("0.5,", MaxFaceRegions+1), ",")
+		ws := strings.TrimSuffix(strings.Repeat("0.1,", MaxFaceRegions+1), ",")
+		j := gjson.Parse(`{"RegionAreaX":[` + xs + `],"RegionAreaY":[` + xs + `],"RegionAreaW":[` + ws + `],"RegionAreaH":[` + ws + `]}`)
+		regions := parseExiftoolFaces(j, FaceOptions{Orientation: 1})
+		assert.Equal(t, MaxFaceRegions+1, regions.Found)
+		assert.False(t, regions.Limited, "the indexer limits embedded regions")
+	})
+}
+
 // TestParseExiftoolFaces_Declared verifies the authoritative-set flags and the
 // ACDSee region count, which must not be derived from the optional type array.
 func TestParseExiftoolFaces_Declared(t *testing.T) {
