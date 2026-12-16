@@ -37,6 +37,7 @@ import (
 	"github.com/photoprism/photoprism/pkg/media"
 	"github.com/photoprism/photoprism/pkg/media/projection"
 	"github.com/photoprism/photoprism/pkg/media/video"
+	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
@@ -372,10 +373,32 @@ func (m *MediaFile) CanonicalNameFromFileWithDirectory() string {
 	return m.Dir() + string(os.PathSeparator) + m.CanonicalNameFromFile()
 }
 
+// hashFile returns the SHA1 hash of a file; tests replace it with SetHashFunc.
+var hashFile = fs.Hash
+
+// SetHashFunc replaces the function that computes media file hashes, or restores the default if fn is nil.
+// Intended for tests.
+func SetHashFunc(fn func(fileName string) string) {
+	if fn == nil {
+		hashFile = fs.Hash
+		return
+	}
+
+	hashFile = fn
+}
+
+// SetHash sets the SHA1 hash of the file if it is already known, e.g. from the index, so Hash does not
+// read the file. Other values are ignored.
+func (m *MediaFile) SetHash(hash string) {
+	if rnd.IsSHA1(hash) {
+		m.hash = hash
+	}
+}
+
 // Hash returns the SHA1 hash of a media file.
 func (m *MediaFile) Hash() string {
 	if len(m.hash) == 0 {
-		m.hash = fs.Hash(m.FileName())
+		m.hash = hashFile(m.FileName())
 	}
 
 	return m.hash
