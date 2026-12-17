@@ -41,7 +41,7 @@ var (
 	regPortalURL      = &cli.StringFlag{Name: "portal-url", Usage: "Portal base `URL` (defaults to config)"}
 	regPortalTok      = &cli.StringFlag{Name: "join-token", Usage: "Portal access `TOKEN` (defaults to config)"}
 	regWriteConf      = &cli.BoolFlag{Name: "write-config", Usage: "persists returned secrets and DB settings to local config"}
-	regForceFlag      = &cli.BoolFlag{Name: "force", Aliases: []string{"f"}, Usage: "lets --write-config replace the identity of this instance with another node"}
+	regForceFlag      = &cli.BoolFlag{Name: "force", Aliases: []string{"f"}, Usage: "registers another node on an instance that has joined, --write-config then replaces its identity"}
 	regDryRun         = DryRunFlag("print derived values and payload without performing registration")
 )
 
@@ -196,6 +196,13 @@ func clusterRegisterAction(ctx *cli.Context) error {
 				}
 			}
 			return nil
+		}
+
+		// An instance that has joined registers another node only with --force.
+		if !ctx.Bool("force") && conf.NodeClientID() != "" && !isLocalNode(conf, name) {
+			return cli.Exit(fmt.Errorf("this instance has joined as node %s, so node %s was not registered; "+
+				"change %s and restart to rename this instance, or use --force without --write-config to register another node",
+				clean.LogQuote(conf.NodeName()), clean.LogQuote(name), config.EnvVar("node-name")), 2)
 		}
 
 		// For actual registration, require portal URL and token.

@@ -873,6 +873,23 @@ func TestClusterRegister_WriteConfigSecretNotSaved(t *testing.T) {
 	})
 }
 
+// TestClusterRegister_OtherNode checks that an instance that has joined registers another node only with --force.
+func TestClusterRegister_OtherNode(t *testing.T) {
+	setNodeCredentials(t, get.Config(), "pp-node-14", cluster.ExampleClientID, cluster.ExampleClientSecret)
+	portalURL, last := newRegisterRecorder(t)
+	args := []string{"register", "--name", "pp-node-other", "--portal-url", portalURL, "--join-token", cluster.ExampleJoinToken}
+
+	_, err := RunWithTestContext(ClusterRegisterCommand, args)
+	assertExitCode(t, err, 2)
+	assert.ErrorContains(t, err, "this instance has joined as node 'pp-node-14', so node 'pp-node-other' was not registered")
+	assert.ErrorContains(t, err, "PHOTOPRISM_NODE_NAME")
+	assert.Empty(t, last.NodeName, "the Portal must not be contacted")
+
+	_, err = RunWithTestContext(ClusterRegisterCommand, append(args, "--force"))
+	require.NoError(t, err)
+	assert.Equal(t, "pp-node-other", last.NodeName)
+}
+
 func TestReplacesNodeIdentity(t *testing.T) {
 	conf := get.Config()
 	previousOptions := *conf.Options()
@@ -970,8 +987,7 @@ func TestClusterRegister_WriteConfigNodeIdentity(t *testing.T) {
 		{"Refresh", localUUID, localClient, "pp-node-13", cluster.Node{UUID: localUUID, ClientID: localClient}, []string{"--rotate-secret"}, false},
 		{"Rename", localUUID, localClient, "pp-node-renamed", cluster.Node{UUID: localUUID, ClientID: localClient}, nil, false},
 		{"SameClientOtherUUID", localUUID, localClient, "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: localClient}, []string{"--rotate-secret"}, false},
-		{"OtherNode", localUUID, localClient, "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: cluster.ExampleClientID}, []string{"--name", "pp-node-other"}, true},
-		{"OtherNodeJson", localUUID, localClient, "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: cluster.ExampleClientID}, []string{"--name", "pp-node-other", "--json"}, true},
+		{"RejoinJson", localUUID, localClient, "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: cluster.ExampleClientID}, []string{"--json"}, true},
 		{"Rejoin", localUUID, localClient, "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: cluster.ExampleClientID}, []string{"--rotate", "--rotate-secret"}, true},
 		{"OtherNodeForce", localUUID, localClient, "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: cluster.ExampleClientID}, []string{"--name", "pp-node-other", "--force"}, false},
 	} {

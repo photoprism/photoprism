@@ -171,7 +171,7 @@ func TestClusterCommands_GroupConfig(t *testing.T) {
 		assert.True(t, gjson.Get(out, "Payload.GroupsFullView").Bool())
 	})
 	t.Run("RegisterOtherNode", func(t *testing.T) {
-		_, err := RunWithTestContext(ClusterRegisterCommand, []string{"register", "--name", "pp-other-node", "--portal-url=" + portalURL, "--join-token=" + cluster.ExampleJoinToken})
+		_, err := RunWithTestContext(ClusterRegisterCommand, []string{"register", "--force", "--name", "pp-other-node", "--portal-url=" + portalURL, "--join-token=" + cluster.ExampleJoinToken})
 		require.NoError(t, err)
 		assert.Equal(t, "pp-other-node", last.NodeName)
 		assert.Nil(t, last.AllowGroups)
