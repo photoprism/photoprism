@@ -9,9 +9,16 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/sirupsen/logrus"
+	"golang.org/x/time/rate"
+
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/pkg/clean"
 	httpclient "github.com/photoprism/photoprism/pkg/http/client"
 )
+
+// SearchErrorThrottle limits the error lines about failed search requests to one per interval.
+var SearchErrorThrottle = &rate.Sometimes{Interval: event.RateLimitWarnInterval}
 
 // Search finds and returns matching locations based on the specified query string, in the specified locale
 // or the default places locale.
@@ -61,7 +68,7 @@ func Search(q, locale string, count int) (results SearchResults, err error) {
 
 	// Failed?
 	if err != nil {
-		log.Errorf("places: search request to %s failed (%s)", serviceHost(reqUrl), safeError(err))
+		logSearchError("places: search request to %s failed (%s)", serviceHost(reqUrl), safeError(err))
 		return results, err
 	} else if r == nil {
 		err = fmt.Errorf("search request could not be performed")
@@ -70,7 +77,9 @@ func Search(q, locale string, count int) (results SearchResults, err error) {
 
 	defer httpclient.DrainAndClose(r)
 
-	if r.StatusCode >= 300 {
+	// The service answers a query without matches with 404 Not Found and an empty list.
+	if r.StatusCode >= 300 && r.StatusCode != http.StatusNotFound {
+		logSearchError("places: search request to %s failed with code %d", serviceHost(reqUrl), r.StatusCode)
 		err = fmt.Errorf("search request failed with code %d", r.StatusCode)
 		return results, err
 	}
@@ -79,12 +88,21 @@ func Search(q, locale string, count int) (results SearchResults, err error) {
 	err = json.NewDecoder(r.Body).Decode(&results)
 
 	if err != nil {
-		log.Errorf("places: %s (decode search results)", err.Error())
+		logSearchError("places: %s (decode search results)", err.Error())
 		return results, err
+	}
+
+	if results == nil {
+		results = SearchResults{}
 	}
 
 	searchCache.SetDefault(cacheKey, results)
 	log.Tracef("places: cached %s [%s]", clean.Log(cacheKey), time.Since(start))
 
 	return results, nil
+}
+
+// logSearchError logs a failed search request as an error at most once per interval and at debug level otherwise.
+func logSearchError(format string, args ...any) {
+	log.Logf(event.SometimesLevel(SearchErrorThrottle, logrus.ErrorLevel), format, args...)
 }

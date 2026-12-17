@@ -201,6 +201,8 @@ func GetPhotoDownload(router *gin.RouterGroup) {
 		} else if !valid || downloadRefused(c, sess) {
 			c.Data(http.StatusForbidden, "image/svg+xml", brokenIconSvg)
 			return
+		} else if DownloadLimitExceeded(c) {
+			return
 		}
 
 		uid := clean.UID(c.Param("uid"))
@@ -377,9 +379,15 @@ func PhotoPrimary(router *gin.RouterGroup) {
 			}
 		}
 
-		err := query.SetPhotoPrimary(uid, fileUid)
+		// The file must belong to the photo in the request.
+		file, ok := findPhotoFile(c, s, uid, fileUid, "photo", "set primary file")
 
-		if err != nil {
+		if !ok {
+			return
+		}
+
+		if err := query.SetPhotoPrimary(uid, file.FileUID); err != nil {
+			log.Errorf("photo: %s (set primary file)", clean.Error(err))
 			AbortEntityNotFound(c)
 			return
 		}

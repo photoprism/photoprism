@@ -23,7 +23,7 @@ var searchPhotosDetail = map[string]string{
 	"Day": "", "Face": "people", "Faces": "", "Person": "people", "Subject": "people", "People": "people",
 	"Subjects": "people", "Album": "full", "Albums": "full", "Quality": "", "Added": "", "Updated": "", "Edited": "",
 	"Taken": "", "Before": "", "After": "", "Count": "", "Offset": "", "Order": "", "Reverse": "", "Merged": "",
-	"Details": "",
+	"Details": "", "MinQuality": "",
 }
 var searchPhotosGeoDetail = map[string]string{
 	"Query": "", "Scope": "", "Filter": "", "ID": "full", "UID": "", "Type": "", "Path": "", "Folder": "", "Name": "",
@@ -36,6 +36,7 @@ var searchPhotosGeoDetail = map[string]string{
 	"Codec": "", "Chroma": "", "Mono": "", "Person": "people", "Subject": "people", "People": "people",
 	"Subjects": "people", "Keywords": "", "Label": "", "Category": "", "Album": "full", "Albums": "full",
 	"Country": "", "State": "", "City": "", "Year": "", "Month": "", "Day": "", "Count": "", "Offset": "",
+	"MinQuality": "",
 }
 
 // TestDetailFields checks that every field of the search forms is classified.

@@ -35,5 +35,5 @@ func InstanceRedirect(nodeUUID, requestUrl string, resp *http.Response) error {
 		return nil
 	}
 
-	return &InstanceRedirectError{NodeUUID: nodeUUID, Url: redactedConfiguredUrl(requestUrl), Location: location, StatusCode: resp.StatusCode}
+	return &InstanceRedirectError{NodeUUID: nodeUUID, Url: RedactedConfiguredUrl(requestUrl), Location: location, StatusCode: resp.StatusCode}
 }

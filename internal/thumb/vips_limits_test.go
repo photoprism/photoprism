@@ -13,7 +13,9 @@ import (
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/davidbyttow/govips/v2/vips"
 	"github.com/stretchr/testify/assert"
@@ -467,5 +469,390 @@ func TestVipsLoadFile_BmpPixelBudget(t *testing.T) {
 		assert.Equal(t, 1, loads)
 		assert.Equal(t, 600, cfg.Width)
 		assert.Equal(t, 400, cfg.Height)
+	})
+}
+
+// TestVipsFileSource verifies that only regular PNG and TIFF files of at least vipsFileSourceMinBytes qualify.
+func TestVipsFileSource(t *testing.T) {
+	minBytes := vipsFileSourceMinBytes
+	t.Cleanup(func() { vipsFileSourceMinBytes = minBytes })
+	open := func(t *testing.T, fileName string) *os.File {
+		t.Helper()
+		file, err := os.Open(fileName) //nolint:gosec // test file
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = file.Close() })
+		return file
+	}
+	t.Run("Large", func(t *testing.T) {
+		vipsFileSourceMinBytes = 1000
+		assert.True(t, vipsFileSource(open(t, filepath.Join("testdata", "example.png"))))
+		assert.True(t, vipsFileSource(open(t, filepath.Join("testdata", "example.tif"))))
+	})
+	t.Run("Small", func(t *testing.T) {
+		vipsFileSourceMinBytes = 64 << 20
+		assert.False(t, vipsFileSource(open(t, filepath.Join("testdata", "example.png"))))
+	})
+	t.Run("Jpeg", func(t *testing.T) {
+		vipsFileSourceMinBytes = 0
+		assert.False(t, vipsFileSource(open(t, writeLargeJpeg(t))))
+	})
+	t.Run("Directory", func(t *testing.T) {
+		vipsFileSourceMinBytes = 0
+		assert.False(t, vipsFileSource(open(t, t.TempDir())))
+	})
+}
+
+// TestVipsFileSignature verifies that only PNG and TIFF files are loaded from the file.
+func TestVipsFileSignature(t *testing.T) {
+	check := func(t *testing.T, data []byte) bool {
+		t.Helper()
+		fileName := filepath.Join(t.TempDir(), "image")
+		require.NoError(t, os.WriteFile(fileName, data, fs.ModeFile)) //nolint:gosec // test file in a temporary directory
+		file, err := os.Open(fileName)                                //nolint:gosec // test file in a temporary directory
+		require.NoError(t, err)
+		defer file.Close()
+		return vipsFileSignature(file)
+	}
+	t.Run("Png", func(t *testing.T) {
+		assert.True(t, check(t, []byte("\x89PNG\r\n\x1a\n\x00\x00")))
+	})
+	t.Run("TiffLittleEndian", func(t *testing.T) {
+		assert.True(t, check(t, []byte("II*\x00\x08\x00\x00\x00")))
+	})
+	t.Run("TiffBigEndian", func(t *testing.T) {
+		assert.True(t, check(t, []byte("MM\x00*\x00\x00\x00\x08")))
+	})
+	t.Run("Jpeg", func(t *testing.T) {
+		assert.False(t, check(t, []byte("\xff\xd8\xff\xe0\x00\x10JFIF")))
+	})
+	t.Run("Short", func(t *testing.T) {
+		assert.False(t, check(t, []byte("\x89PNG")))
+	})
+}
+
+// loadFromFileSource lets PNG and TIFF files of any size be loaded from the file until the test ends.
+func loadFromFileSource(t *testing.T) {
+	t.Helper()
+	minBytes := vipsFileSourceMinBytes
+	vipsFileSourceMinBytes = 0
+	t.Cleanup(func() { vipsFileSourceMinBytes = minBytes })
+}
+
+// TestVipsLoadFile verifies that PNG and TIFF files are loaded from the file, checked and admitted before
+// they are decoded, and that other files are loaded from memory as before.
+func TestVipsLoadFile(t *testing.T) {
+	VipsInit()
+	loadFromFileSource(t)
+
+	// recordFileLoads counts buffer and reader loads, and records the reader loads made before admission.
+	type fileLoads struct{ buffer, reader, beforeAdmit int }
+	recordFileLoads := func(t *testing.T) *fileLoads {
+		t.Helper()
+		loads := &fileLoads{}
+		loadBuffer, loadReader := vipsLoadFromBuffer, vipsLoadReader
+		vipsLoadFromBuffer = func(data []byte, params *vips.ImportParams) (*vips.ImageRef, error) {
+			loads.buffer++
+			return loadBuffer(data, params)
+		}
+		vipsLoadReader = func(r io.Reader, params *vips.ImportParams) (*vips.ImageRef, error) {
+			loads.reader++
+			return loadReader(r, params)
+		}
+		t.Cleanup(func() { vipsLoadFromBuffer, vipsLoadReader = loadBuffer, loadReader })
+		return loads
+	}
+	admitted := func(loads *fileLoads, estimates *[]int64) vipsAdmitFunc {
+		return func(estimate int64, logName string) (func(), error) {
+			loads.beforeAdmit = loads.reader
+			*estimates = append(*estimates, estimate)
+			return func() {}, nil
+		}
+	}
+	for name, fileName := range map[string]string{
+		"Png":  filepath.Join("testdata", "example.png"),
+		"Tiff": filepath.Join("testdata", "example.tif"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			loads, estimates := recordFileLoads(t), &[]int64{}
+			img, release, err := vipsLoadFile(fileName, VipsImportParams(), name, admitted(loads, estimates))
+			require.NoError(t, err)
+			defer img.Close()
+			release()
+			assert.Equal(t, 0, loads.buffer)
+			assert.Equal(t, 2, loads.reader)
+			assert.Equal(t, 1, loads.beforeAdmit)
+			assert.Equal(t, []int64{vipsRandomBytes(img)}, *estimates)
+			// The image is decoded with random access and no longer reads from the closed file.
+			require.NoError(t, img.Rotate(vips.Angle90))
+			_, _, err = img.ExportPng(vips.NewPngExportParams())
+			require.NoError(t, err)
+		})
+	}
+	t.Run("Jpeg", func(t *testing.T) {
+		loads, estimates := recordFileLoads(t), &[]int64{}
+		img, release, err := vipsLoadFile(writeLargeJpeg(t), VipsImportParams(), "large.jpg", admitted(loads, estimates))
+		require.NoError(t, err)
+		defer img.Close()
+		release()
+		assert.Equal(t, 1, loads.buffer)
+		assert.Equal(t, 0, loads.reader)
+		assert.Equal(t, []int64{2880 * 2160 * 3}, *estimates)
+	})
+	t.Run("NoAdmission", func(t *testing.T) {
+		img, release, err := vipsLoadFile(filepath.Join("testdata", "example.png"), vipsConvertImportParams(), "example.png", nil)
+		require.NoError(t, err)
+		defer img.Close()
+		release()
+		assert.Equal(t, 100, img.Width())
+	})
+	t.Run("AbovePixelBudget", func(t *testing.T) {
+		pixels := fs.MaxImagePixels
+		t.Cleanup(func() { fs.MaxImagePixels = pixels })
+		fs.MaxImagePixels = 1000
+		loads, estimates := recordFileLoads(t), &[]int64{}
+		img, _, err := vipsLoadFile(filepath.Join("testdata", "example.png"), VipsImportParams(), "example.png", admitted(loads, estimates))
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.Nil(t, img)
+		assert.Equal(t, 1, loads.reader)
+		assert.Empty(t, *estimates)
+	})
+	t.Run("AdmissionRefused", func(t *testing.T) {
+		loads := recordFileLoads(t)
+		img, _, err := vipsLoadFile(filepath.Join("testdata", "example.tif"), VipsImportParams(), "example.tif", func(int64, string) (func(), error) {
+			return nil, fs.ErrDecodeBusy
+		})
+		assert.ErrorIs(t, err, fs.ErrDecodeBusy)
+		assert.Nil(t, img)
+		assert.Equal(t, 1, loads.reader)
+	})
+	t.Run("Changed", func(t *testing.T) {
+		// The second load reads another image, as if the file was replaced after its header was checked.
+		loadReader := vipsLoadReader
+		other, err := os.Open(writeLargeJpeg(t))
+		require.NoError(t, err)
+		defer other.Close()
+		calls := 0
+		vipsLoadReader = func(r io.Reader, params *vips.ImportParams) (*vips.ImageRef, error) {
+			if calls++; calls == 2 {
+				return loadReader(other, params)
+			}
+			return loadReader(r, params)
+		}
+		t.Cleanup(func() { vipsLoadReader = loadReader })
+		released := false
+		img, _, err := vipsLoadFile(filepath.Join("testdata", "example.png"), VipsImportParams(), "example.png", func(int64, string) (func(), error) {
+			return func() { released = true }, nil
+		})
+		assert.ErrorContains(t, err, "example.png changed while it was read")
+		assert.Nil(t, img)
+		assert.True(t, released)
+	})
+	t.Run("OrientedTiff", func(t *testing.T) {
+		// The header is read with the caller's parameters, so a load without auto-rotation keeps the stored size.
+		fileName := filepath.Join("..", "photoprism", "testdata", "rotate", "6.tiff")
+		img, _, err := vipsLoadFile(fileName, vipsConvertImportParams(), "6.tiff", nil)
+		require.NoError(t, err)
+		defer img.Close()
+		assert.Equal(t, 65, img.Width())
+		assert.Equal(t, 43, img.Height())
+		rotated, _, err := vipsLoadFile(fileName, VipsImportParams(), "6.tiff", nil)
+		require.NoError(t, err)
+		defer rotated.Close()
+		assert.Equal(t, 43, rotated.Width())
+		assert.Equal(t, 65, rotated.Height())
+	})
+	t.Run("OtherLoader", func(t *testing.T) {
+		// A file with a PNG signature that the PNG loader does not read is loaded from memory, as before.
+		loads := recordFileLoads(t)
+		loadReader := vipsLoadReader
+		vipsLoadReader = func(r io.Reader, params *vips.ImportParams) (*vips.ImageRef, error) {
+			loads.reader++
+			return vips.LoadImageFromFile(writeLargeJpeg(t), params)
+		}
+		img, release, err := vipsLoadFile(filepath.Join("testdata", "example.png"), VipsImportParams(), "example.png", nil)
+		vipsLoadReader = loadReader
+		require.NoError(t, err)
+		defer img.Close()
+		release()
+		assert.Equal(t, 1, loads.reader)
+		assert.Equal(t, 1, loads.buffer)
+		assert.Equal(t, 100, img.Width())
+	})
+	t.Run("RewrittenBeforeDecode", func(t *testing.T) {
+		// A file rewritten while its decode waits for admission is refused before it is decoded.
+		data, err := os.ReadFile(filepath.Join("testdata", "example.png"))
+		require.NoError(t, err)
+		fileName := filepath.Join(t.TempDir(), "example.png")
+		require.NoError(t, os.WriteFile(fileName, data, fs.ModeFile))
+		loads, released := recordFileLoads(t), false
+		img, _, err := vipsLoadFile(fileName, VipsImportParams(), "example.png", func(int64, string) (func(), error) {
+			require.NoError(t, os.WriteFile(fileName, append(data, 0), fs.ModeFile))
+			return func() { released = true }, nil
+		})
+		assert.ErrorContains(t, err, "example.png changed while it was read")
+		assert.Nil(t, img)
+		assert.True(t, released)
+		assert.Equal(t, 1, loads.reader)
+	})
+	t.Run("LoadFailed", func(t *testing.T) {
+		loadReader := vipsLoadReader
+		calls := 0
+		vipsLoadReader = func(r io.Reader, params *vips.ImportParams) (*vips.ImageRef, error) {
+			if calls++; calls == 2 {
+				return nil, errors.New("load failed")
+			}
+			return loadReader(r, params)
+		}
+		t.Cleanup(func() { vipsLoadReader = loadReader })
+		released := false
+		img, _, err := vipsLoadFile(filepath.Join("testdata", "example.tif"), VipsImportParams(), "example.tif", func(int64, string) (func(), error) {
+			return func() { released = true }, nil
+		})
+		assert.EqualError(t, err, "load failed")
+		assert.Nil(t, img)
+		assert.True(t, released)
+	})
+	t.Run("Missing", func(t *testing.T) {
+		img, _, err := vipsLoadFile(filepath.Join(t.TempDir(), "missing.png"), VipsImportParams(), "missing.png", nil)
+		assert.ErrorIs(t, err, os.ErrNotExist)
+		assert.Nil(t, img)
+	})
+}
+
+// TestVipsLoadFileSource verifies that a file the PNG and TIFF loaders do not read is left to the memory load.
+func TestVipsLoadFileSource(t *testing.T) {
+	VipsInit()
+	open := func(t *testing.T, fileName string) *os.File {
+		t.Helper()
+		file, err := os.Open(fileName) //nolint:gosec // test file
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = file.Close() })
+		return file
+	}
+	t.Run("Png", func(t *testing.T) {
+		img, release, err := vipsLoadFileSource(open(t, filepath.Join("testdata", "example.png")), VipsImportParams(), "example.png", nil)
+		require.NoError(t, err)
+		defer img.Close()
+		release()
+		assert.True(t, strings.HasPrefix(img.GetString("vips-loader"), "pngload"))
+	})
+	t.Run("Jpeg", func(t *testing.T) {
+		img, _, err := vipsLoadFileSource(open(t, writeLargeJpeg(t)), VipsImportParams(), "large.jpg", nil)
+		assert.ErrorIs(t, err, errVipsFileSource)
+		assert.Nil(t, img)
+	})
+	t.Run("Unreadable", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "broken.png")
+		require.NoError(t, os.WriteFile(fileName, []byte("\x89PNG\r\n\x1a\nbroken"), fs.ModeFile))
+		img, _, err := vipsLoadFileSource(open(t, fileName), VipsImportParams(), "broken.png", nil)
+		assert.ErrorIs(t, err, errVipsFileSource)
+		assert.Nil(t, img)
+	})
+}
+
+// TestVipsFileUnchanged verifies that a change of size or modification time is noticed.
+func TestVipsFileUnchanged(t *testing.T) {
+	setup := func(t *testing.T) (string, *os.File, os.FileInfo) {
+		t.Helper()
+		fileName := filepath.Join(t.TempDir(), "image.png")
+		require.NoError(t, os.WriteFile(fileName, []byte("image"), fs.ModeFile))
+		file, err := os.Open(fileName) //nolint:gosec // test file in a temporary directory
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = file.Close() })
+		info, err := file.Stat()
+		require.NoError(t, err)
+		return fileName, file, info
+	}
+	t.Run("Unchanged", func(t *testing.T) {
+		_, file, info := setup(t)
+		assert.True(t, vipsFileUnchanged(file, info))
+	})
+	t.Run("Size", func(t *testing.T) {
+		fileName, file, info := setup(t)
+		require.NoError(t, os.WriteFile(fileName, []byte("other image"), fs.ModeFile))
+		assert.False(t, vipsFileUnchanged(file, info))
+	})
+	t.Run("ModTime", func(t *testing.T) {
+		fileName, file, info := setup(t)
+		require.NoError(t, os.Chtimes(fileName, time.Now(), info.ModTime().Add(time.Second)))
+		assert.False(t, vipsFileUnchanged(file, info))
+	})
+	t.Run("SameSizeAndModTime", func(t *testing.T) {
+		if runtime.GOOS != "linux" {
+			t.Skip("skipping test on other platforms: change times are checked on Linux")
+		}
+		fileName, file, info := setup(t)
+		time.Sleep(10 * time.Millisecond)
+		require.NoError(t, os.WriteFile(fileName, []byte("IMAGE"), fs.ModeFile))
+		require.NoError(t, os.Chtimes(fileName, info.ModTime(), info.ModTime()))
+		assert.False(t, vipsFileUnchanged(file, info))
+	})
+	t.Run("Closed", func(t *testing.T) {
+		_, file, info := setup(t)
+		require.NoError(t, file.Close())
+		assert.False(t, vipsFileUnchanged(file, info))
+	})
+}
+
+// TestVipsCheckAdmit verifies that a loaded image is checked before admit is called with its estimate.
+func TestVipsCheckAdmit(t *testing.T) {
+	VipsInit()
+	load := func(t *testing.T) *vips.ImageRef {
+		t.Helper()
+		img, err := vips.LoadImageFromFile(filepath.Join("testdata", "example.png"), VipsImportParams())
+		require.NoError(t, err)
+		t.Cleanup(img.Close)
+		return img
+	}
+	t.Run("Admitted", func(t *testing.T) {
+		img := load(t)
+		var estimate int64
+		release, err := vipsCheckAdmit(img, "example.png", func(e int64, logName string) (func(), error) {
+			estimate = e
+			return func() {}, nil
+		})
+		require.NoError(t, err)
+		release()
+		assert.Equal(t, vipsRandomBytes(img), estimate)
+	})
+	t.Run("NoAdmission", func(t *testing.T) {
+		release, err := vipsCheckAdmit(load(t), "example.png", nil)
+		require.NoError(t, err)
+		release()
+	})
+	t.Run("AbovePixelBudget", func(t *testing.T) {
+		pixels := fs.MaxImagePixels
+		t.Cleanup(func() { fs.MaxImagePixels = pixels })
+		fs.MaxImagePixels = 1000
+		called := false
+		_, err := vipsCheckAdmit(load(t), "example.png", func(int64, string) (func(), error) {
+			called = true
+			return func() {}, nil
+		})
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.False(t, called)
+	})
+}
+
+// TestReadOpenFile verifies that an open file is read whole into a buffer of its size.
+func TestReadOpenFile(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		data := bytes.Repeat([]byte("0123456789"), 100000)
+		fileName := filepath.Join(t.TempDir(), "data.bin")
+		require.NoError(t, os.WriteFile(fileName, data, fs.ModeFile))
+		file, err := os.Open(fileName) //nolint:gosec // test file in a temporary directory
+		require.NoError(t, err)
+		defer file.Close()
+		result, err := readOpenFile(file)
+		require.NoError(t, err)
+		assert.Equal(t, data, result)
+		assert.Equal(t, len(data)+bytes.MinRead, cap(result))
+	})
+	t.Run("Closed", func(t *testing.T) {
+		file, err := os.Open(filepath.Join("testdata", "example.png"))
+		require.NoError(t, err)
+		require.NoError(t, file.Close())
+		_, err = readOpenFile(file)
+		assert.ErrorIs(t, err, os.ErrClosed)
 	})
 }

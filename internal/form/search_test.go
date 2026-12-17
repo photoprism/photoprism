@@ -1,6 +1,7 @@
 package form
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -164,5 +165,21 @@ func TestBindableStrings(t *testing.T) {
 		s := "a\x00b"
 		bindableStrings(&s)
 		assert.Equal(t, "a\x00b", s)
+	})
+}
+
+func TestFilterError(t *testing.T) {
+	t.Run("ParseQueryString", func(t *testing.T) {
+		err := ParseQueryString(&SearchLabels{Query: "unknown:x"})
+		var filterErr *FilterError
+		require.ErrorAs(t, err, &filterErr)
+		assert.EqualError(t, err, "unknown filter: unknown")
+		assert.EqualError(t, errors.Unwrap(err), "unknown filter: unknown")
+	})
+	t.Run("NoMatch", func(t *testing.T) {
+		err := ParseQueryString(&SearchLabels{Query: "name:\x00"})
+		var filterErr *FilterError
+		assert.ErrorIs(t, err, ErrNoMatch)
+		assert.False(t, errors.As(err, &filterErr))
 	})
 }

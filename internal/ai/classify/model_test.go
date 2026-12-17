@@ -10,6 +10,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"testing"
 
@@ -75,6 +76,18 @@ func TestResizeInput(t *testing.T) {
 	t.Run("Pad", func(t *testing.T) {
 		result := resizeInput(source, 224, 224, onnx.Resize{Mode: onnx.ResizePad})
 		assert.Equal(t, image.Rect(0, 0, 224, 224), result.Bounds())
+	})
+	t.Run("Thin", func(t *testing.T) {
+		// A thin image is cropped to the part the center crop shows before it is resized.
+		thin := image.NewNRGBA(image.Rect(0, 0, 1000, 1))
+		for _, resize := range []onnx.Resize{{Mode: onnx.ResizeCenterCrop, ShortEdge: 256}, {}} {
+			var before, after runtime.MemStats
+			runtime.ReadMemStats(&before)
+			result := resizeInput(thin, 224, 224, resize)
+			runtime.ReadMemStats(&after)
+			assert.Less(t, after.TotalAlloc-before.TotalAlloc, uint64(64<<20), resize.Mode)
+			assert.Equal(t, image.Rect(0, 0, 224, 224), result.Bounds(), resize.Mode)
+		}
 	})
 }
 

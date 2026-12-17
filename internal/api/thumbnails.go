@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
@@ -77,7 +78,7 @@ func GetThumb(router *gin.RouterGroup) {
 			cropSize, ok := crop.Sizes[cropName]
 
 			if !ok {
-				log.Errorf("%s: invalid size %s", logPrefix, clean.Log(string(cropName)))
+				event.WarnSometimes(log, invalidSizeWarning, "%s: invalid size", logPrefix)
 				abortThumb(c, attachment, http.StatusBadRequest, icon(photoIconSvg))
 				return
 			}
@@ -126,7 +127,7 @@ func GetThumb(router *gin.RouterGroup) {
 		size, ok := thumb.Sizes[sizeName]
 
 		if !ok {
-			log.Errorf("%s: invalid size %s", logPrefix, clean.Log(sizeName.String()))
+			event.WarnSometimes(log, invalidSizeWarning, "%s: invalid size", logPrefix)
 			abortThumb(c, attachment, http.StatusBadRequest, icon(photoIconSvg))
 			return
 		}
@@ -305,6 +306,9 @@ func GetThumb(router *gin.RouterGroup) {
 		}
 	})
 }
+
+// invalidSizeWarning limits the warnings about requests for unknown thumbnail and cover sizes to one per interval.
+var invalidSizeWarning = &rate.Sometimes{Interval: event.RateLimitWarnInterval}
 
 // abortThumb sends a placeholder icon, with the given status code only if the thumbnail was requested as a download.
 func abortThumb(c *gin.Context, download bool, code int, icon []byte) {

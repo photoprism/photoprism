@@ -6,6 +6,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
@@ -58,8 +59,20 @@ func IndexMain(related *RelatedFiles, ind *Index, o IndexOptions) (result IndexR
 				return result
 			}
 
-			result.Err = fmt.Errorf("index: could not create preview image for %s", clean.Log(f.RootRelName()))
-			log.Error(result.Err)
+			// A size refusal, e.g. of converter output above the resolution limit, is reported like an original above it.
+			if errors.Is(imgErr, fs.ErrImageTooLarge) {
+				result.Err = indexSkipped{fmt.Errorf("index: no preview for %s (%w)", clean.Log(f.RootRelName()), imgErr), f.FileName()}
+				result.Status = IndexFailed
+				return result
+			}
+
+			// A conversion that timed out waiting for decode memory is left for the next index run.
+			if result.Err = previewError(f.RootRelName(), imgErr); errors.Is(imgErr, fs.ErrDecodeBusy) {
+				log.Warn(result.Err)
+			} else {
+				log.Error(result.Err)
+			}
+
 			result.Status = IndexFailed
 			return result
 		} else if img == nil {
@@ -144,4 +157,14 @@ func IndexMain(related *RelatedFiles, ind *Index, o IndexOptions) (result IndexR
 // forceDewarpPreview reports whether forced indexing should replace a recognized 360° preview.
 func forceDewarpPreview(f *MediaFile, rescan bool) bool {
 	return rescan && f != nil && (f.DewarpableInsv() || f.IsInsp() && f.DualFisheyeLayout() || f.FisheyeDng())
+}
+
+// previewError returns the error indexing reports for a file whose preview image could not be created,
+// naming the cause only when the conversion timed out waiting for decode memory.
+func previewError(relName string, err error) error {
+	if errors.Is(err, fs.ErrDecodeBusy) {
+		return fmt.Errorf("index: could not create preview image for %s (%w)", clean.Log(relName), err)
+	}
+
+	return fmt.Errorf("index: could not create preview image for %s", clean.Log(relName))
 }

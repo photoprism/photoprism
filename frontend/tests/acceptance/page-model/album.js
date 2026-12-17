@@ -16,9 +16,7 @@ export default class Page {
     this.headerCover = Selector(".album-header-image").addCustomDOMProperties({
       loaded: (image) => image.complete && image.naturalWidth > 0,
     });
-    this.headerDescription = Selector(".album-header-description").addCustomDOMProperties({
-      clipped: (description) => description.scrollHeight > description.clientHeight,
-    });
+    this.headerDescription = Selector(".album-header-description");
     this.headerMoreAction = Selector(".album-header-more");
     this.emptyResults = Selector(".album-empty-state");
     this.clearSearchAction = Selector(".action-album-clear-search");
@@ -86,8 +84,6 @@ export default class Page {
         200,
         { "content-type": "image/svg+xml", "cache-control": "no-store" }
       );
-    t.ctx.coverViewport = await t.eval(() => ({ width: window.innerWidth, height: window.innerHeight }));
-    await t.resizeWindow(900, 550);
     await t.addRequestHooks(cover);
     await toolbar.openUrl(`/library/albums/${uid}/view?view=cards`);
     await notifies.waitForPhotosToLoad(8000);

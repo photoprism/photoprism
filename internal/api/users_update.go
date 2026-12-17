@@ -23,6 +23,9 @@ var UserAccessEndedHandler func(c *gin.Context, m *entity.User)
 // UserAccessRestoredHandler is called after UpdateUser saved an account that could not sign in before and can now.
 var UserAccessRestoredHandler func(c *gin.Context, m *entity.User)
 
+// UserRoleChangeAllowed reports whether UpdateUser may give an account a non-empty role; when nil, every role is allowed.
+var UserRoleChangeAllowed func(role acl.Role) bool
+
 // UpdateUser updates profile information for the specified user.
 //
 //	@Summary	update user profile information
@@ -159,6 +162,18 @@ func UpdateUser(router *gin.RouterGroup) {
 				AbortForbidden(c)
 				return
 			}
+		}
+
+		// Refuse a role the edition does not offer in its current state.
+		if allowed := UserRoleChangeAllowed; allowed != nil && f.UserRole != "" && clean.Role(f.UserRole) != clean.Role(m.UserRole) && !allowed(acl.ParseRole(f.UserRole)) {
+			event.AuditErr([]string{ClientIP(c), "session %s", "users", "%s", "change role", status.Denied}, s.RefID, clean.LogQuote(m.UserName))
+			AbortFeatureDisabled(c)
+			return
+		}
+
+		// Only a super admin or the Portal restores a deleted super admin.
+		if f.DeletedAt == nil && m.IsDeleted() && abortSuperAdminRestore(c, s, m) {
+			return
 		}
 
 		previousEmail, wasDeleted := m.UserEmail, m.IsDeleted()

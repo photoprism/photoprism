@@ -40,6 +40,15 @@ func CreateSession(router *gin.RouterGroup) {
 		var frm form.Login
 
 		clientIp := ClientIP(c)
+		conf := get.Config()
+
+		// Accept only JSON request bodies while a CORS origin is configured,
+		// so that browsers check a sign-in from another origin with a preflight.
+		if conf.CORSOrigin() != "" && !header.HasContentType(&c.Request.Header, header.ContentTypeJson) {
+			event.AuditWarn([]string{clientIp, "create session", "invalid request", status.Error(ErrUnsupportedContentType)})
+			AbortBadRequest(c, ErrUnsupportedContentType)
+			return
+		}
 
 		// Assign and validate request form values.
 		LimitRequestBodyBytes(c, MaxSessionRequestBytes)
@@ -58,8 +67,6 @@ func CreateSession(router *gin.RouterGroup) {
 
 		// Disable caching of responses.
 		c.Header(header.CacheControl, header.CacheControlNoStore)
-
-		conf := get.Config()
 
 		// Skip authentication if app is running in public mode.
 		if conf.Public() {

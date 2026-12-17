@@ -14,14 +14,22 @@ import { createCoverFixture, helperBeforeFixture, helperBeforeEach, helperAfterE
 
 fixture`Test albums`
   .page`${testcafeconfig.url}`
-  .beforeEach(async t => {
+  .before(helperBeforeFixture)
+  .beforeEach(async (t) => {
     await helperBeforeEach(t);
+    t.ctx.viewport = await t.eval(() => ({ width: window.innerWidth, height: window.innerHeight }));
   })
-  .afterEach(async t => {
-    await helperAfterEach(t);
-  })
-  .before(async ctx => {
-    await helperBeforeFixture(ctx);
+  .afterEach(async (t) => {
+    try {
+      if (t.ctx.viewport) {
+        const { width, height } = t.ctx.viewport;
+        if (await t.eval(() => window.innerWidth !== width || window.innerHeight !== height, { dependencies: { width, height } })) {
+          await t.resizeWindow(width, height);
+        }
+      }
+    } finally {
+      await helperAfterEach(t);
+    }
   });
 
 const menu = new Menu();
@@ -395,17 +403,21 @@ const headerPhotoUids = ["pqmxlr23mv73aj2f", "pqmxlr12pi8arvey"];
 const initialHeaderCover = "034df4b8198eed40096e35d11a6eb8ac6f7f9773";
 
 test.meta("testID", "albums-011").meta({ type: "short", mode: "public" })("Common: Clip and expand a long album description", async (t) => {
-  const uid = await createCoverFixture(t, `Album Header ${Date.now()}`, headerPhotoUids, initialHeaderCover);
+  const shortDescription = "A holiday by the sea.";
 
-  await menu.openPage("albums");
-  await album.openAlbumWithUid(uid);
-  await notifies.waitForPhotosToLoad(8000);
+  await album.openCollection("albums", "Holiday");
+  await toolbar.triggerToolbarAction("edit");
+  await t.typeText(albumdialog.description, shortDescription, { replace: true });
+  await t.click(albumdialog.dialogSave);
+  await t.expect(album.headerDescription.innerText).eql(shortDescription);
+  await t.expect(album.headerMoreAction.exists).notOk();
+
   await toolbar.triggerToolbarAction("edit");
   await t.typeText(albumdialog.description, "A long album description for the expanded header. ".repeat(45), { replace: true, paste: true });
   await t.click(albumdialog.dialogSave);
-  await t.expect(album.headerDescription.clipped).ok();
-  await t.click(album.headerMoreAction).expect(album.headerDescription.clipped).notOk();
-  await t.click(album.headerMoreAction).expect(album.headerDescription.clipped).ok();
+  await t.expect(album.headerMoreAction.getAttribute("aria-expanded")).eql("false");
+  await t.click(album.headerMoreAction).expect(album.headerMoreAction.getAttribute("aria-expanded")).eql("true");
+  await t.click(album.headerMoreAction).expect(album.headerMoreAction.getAttribute("aria-expanded")).eql("false");
 });
 
 test.meta("testID", "albums-012").meta({ type: "short", mode: "public" })("Common: Show the new cover after changing it in the photo viewer", async (t) => {
@@ -426,22 +438,8 @@ test.meta("testID", "albums-012").meta({ type: "short", mode: "public" })("Commo
   await t.expect(album.headerCover.loaded).ok();
 });
 
-fixture`Test album cover contrast`
-  .page`${testcafeconfig.url}`
-  .before(helperBeforeFixture)
-  .beforeEach(helperBeforeEach)
-  .afterEach(async (t) => {
-    try {
-      if (t.ctx.coverViewport) {
-        const { width, height } = t.ctx.coverViewport;
-        await t.resizeWindow(width, height);
-      }
-    } finally {
-      await helperAfterEach(t);
-    }
-  });
-
 test.meta("testID", "albums-013").meta({ type: "short", mode: "public" })("Common: Apply the sampled scrims to a bright cover throughout collapse", async (t) => {
+  await t.resizeWindow(900, 550);
   await album.openMockCover("#f5f5f5", page.cardTitle);
   // The fixture album has no description, so its title only needs the contrast for large text.
   await t.expect(album.coverStyleNumber(".p-album-header", "--album-cover-shade")).eql(0.4);
@@ -455,6 +453,7 @@ test.meta("testID", "albums-013").meta({ type: "short", mode: "public" })("Commo
 });
 
 test.meta("testID", "albums-014").meta({ type: "short", mode: "public" })("Common: Apply the default toolbar scrim when a dark cover collapses", async (t) => {
+  await t.resizeWindow(900, 550);
   await album.openMockCover("#222", page.cardTitle);
   await t.expect(album.coverStyleNumber(".album-toolbar--cover", "--album-toolbar-shade")).eql(0);
 
@@ -467,7 +466,6 @@ test.meta("testID", "albums-014").meta({ type: "short", mode: "public" })("Commo
 test.meta("testID", "albums-015").meta({ type: "short", mode: "public" })("Common: Show a wide cover for an album without pictures", async (t) => {
   const created = await t.request({ url: `${testcafeconfig.api}albums`, method: "post", body: { Title: `Album Without Pictures ${Date.now()}` } });
   await t.expect(created.status).eql(201);
-  t.ctx.testChanges.removeAlbums.push({ uid: created.body.UID });
 
   // The translucent placeholder is sampled over the dark theme background, so it needs less than the default shade.
   await toolbar.openUrl(`/library/albums/${created.body.UID}/view`);

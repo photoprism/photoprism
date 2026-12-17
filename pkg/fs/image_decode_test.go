@@ -177,3 +177,52 @@ func TestValidateTIFFOffset(t *testing.T) {
 		require.NoError(t, err)
 	})
 }
+
+func TestIsPNGHeader(t *testing.T) {
+	t.Run("Png", func(t *testing.T) {
+		assert.True(t, IsPNGHeader([]byte("\x89PNG\r\n\x1a\n\x00")))
+	})
+	t.Run("Short", func(t *testing.T) {
+		assert.False(t, IsPNGHeader([]byte("\x89PNG")))
+	})
+	t.Run("Jpeg", func(t *testing.T) {
+		assert.False(t, IsPNGHeader([]byte("\xff\xd8\xff\xe0\x00\x10JFIF")))
+	})
+}
+
+func TestIsTIFFHeader(t *testing.T) {
+	t.Run("LittleEndian", func(t *testing.T) {
+		assert.True(t, IsTIFFHeader([]byte("II*\x00\x08\x00\x00\x00")))
+	})
+	t.Run("BigEndian", func(t *testing.T) {
+		assert.True(t, IsTIFFHeader([]byte("MM\x00*\x00\x00\x00\x08")))
+	})
+	t.Run("BigTiff", func(t *testing.T) {
+		assert.False(t, IsTIFFHeader([]byte("II+\x00\x08\x00\x00\x00")))
+	})
+	t.Run("Short", func(t *testing.T) {
+		assert.False(t, IsTIFFHeader([]byte("II*\x00")))
+	})
+}
+
+// TestImageType checks that the image type is detected from the header of the data, not from a file name.
+func TestImageType(t *testing.T) {
+	t.Run("Formats", func(t *testing.T) {
+		for data, expected := range map[string]Type{
+			"\xff\xd8\xff\xe0\x00\x10JFIF\x00":       ImageJpeg,
+			"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR":    ImagePng,
+			"GIF89a\x01\x00\x01\x00\x00\x00\x00":     ImageGif,
+			"BM\x00\x00\x00\x00\x00\x00\x00\x00\x00": ImageBmp,
+			"RIFF\x1a\x00\x00\x00WEBPVP8L":           ImageWebp,
+			"\xff\xd8":                               ImageJpeg,
+			"II*\x00\x08\x00\x00\x00":                ImageTiff,
+		} {
+			assert.Equal(t, expected, ImageType([]byte(data)), expected)
+		}
+	})
+	t.Run("Unknown", func(t *testing.T) {
+		for _, data := range []string{"", "\xff", "\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic", "<svg xmlns=\"http://www.w3.org/2000/svg\"/>", "random bytes"} {
+			assert.Equal(t, TypeUnknown, ImageType([]byte(data)), data)
+		}
+	})
+}

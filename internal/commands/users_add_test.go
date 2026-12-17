@@ -116,6 +116,33 @@ func TestUsersAddCommand_Restore(t *testing.T) {
 		assert.NoError(t, err)
 		assert.False(t, entity.FindUserByName("restoreaddflag").IsDeleted())
 	})
+	t.Run("SuperAdminNewPassword", func(t *testing.T) {
+		// The local operator removes a super admin and restores the account with a new password.
+		t.Setenv("PHOTOPRISM_CLI", NONINTERACTIVE)
+		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--superadmin", "--role=admin", "--password=test1234", "restoreaddsuper"})
+		require.NoError(t, err)
+
+		m := entity.FindUserByName("restoreaddsuper")
+		require.NotNil(t, m)
+		require.True(t, m.SuperAdmin)
+		t.Cleanup(func() {
+			reopenConnection()
+			removeTestUser(t, m.UserUID)
+		})
+
+		_, err = RunWithTestContext(UsersRemoveCommand, []string{"rm", "--yes", "restoreaddsuper"})
+		require.NoError(t, err)
+		require.True(t, entity.FindUserByName("restoreaddsuper").IsDeleted())
+
+		_, err = RunWithTestContext(UsersAddCommand, []string{"add", "--restore", "--superadmin", "--role=admin", "--password=test5678", "restoreaddsuper"})
+		require.NoError(t, err)
+
+		restored := entity.FindUserByName("restoreaddsuper")
+		require.NotNil(t, restored)
+		assert.False(t, restored.IsDeleted())
+		assert.True(t, restored.SuperAdmin)
+		assert.True(t, restored.VerifyPassword("test5678"))
+	})
 	t.Run("RejectedPassword", func(t *testing.T) {
 		newDeletedTestUser(t, "restoreaddlong")
 

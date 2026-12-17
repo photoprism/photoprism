@@ -34,9 +34,9 @@ var testDbDsn = map[string]string{}
 var testDbDsnMutex sync.Mutex
 
 // TestDbDSN returns a data source name that gives the package running the tests a database of its own,
-// and creates that database if it does not exist yet. SQLite DSNs resolve to a file in the package
-// directory and are returned unchanged; on MySQL and PostgreSQL, packages running in parallel would
-// otherwise truncate each other's fixtures.
+// and creates that database if it does not exist yet. SQLite DSNs get dsn.SQLiteTestParams unless they
+// have parameters; on MySQL and PostgreSQL, packages running in parallel would otherwise truncate each
+// other's fixtures.
 func TestDbDSN(driver, dbDsn string) string {
 	if dbDsn == "" {
 		return dbDsn
@@ -44,6 +44,8 @@ func TestDbDSN(driver, dbDsn string) string {
 
 	switch dsn.ParseDriver(driver) {
 	case dsn.DriverMySQL, dsn.DriverPostgres:
+	case dsn.DriverSQLite3, dsn.DriverNone:
+		return dsn.SQLiteTestDSN(dbDsn)
 	default:
 		return dbDsn
 	}

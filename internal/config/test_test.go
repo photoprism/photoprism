@@ -128,3 +128,30 @@ func TestCleanupTestFolder(t *testing.T) {
 		assert.DirExists(t, dir)
 	})
 }
+
+func TestDropRemovedTempPath(t *testing.T) {
+	prev := tempPath
+	t.Cleanup(func() { tempPath = prev })
+
+	t.Run("Removed", func(t *testing.T) {
+		tempPath = filepath.Join(t.TempDir(), "removed")
+		dropRemovedTempPath()
+		assert.Empty(t, tempPath)
+	})
+	t.Run("Exists", func(t *testing.T) {
+		dir := t.TempDir()
+		tempPath = dir
+		dropRemovedTempPath()
+		assert.Equal(t, dir, tempPath)
+	})
+	t.Run("Empty", func(t *testing.T) {
+		tempPath = ""
+		dropRemovedTempPath()
+		assert.Empty(t, tempPath)
+	})
+	t.Run("NewIsolatedTestConfig", func(t *testing.T) {
+		tempPath = filepath.Join(t.TempDir(), "removed")
+		NewIsolatedTestConfig("isolated", t.TempDir(), false)
+		assert.Empty(t, tempPath)
+	})
+}

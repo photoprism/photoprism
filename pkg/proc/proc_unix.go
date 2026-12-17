@@ -3,6 +3,7 @@
 package proc
 
 import (
+	"errors"
 	"os/exec"
 	"syscall"
 )
@@ -52,4 +53,17 @@ func signalProcessGroup(group int, sig syscall.Signal) {
 	}
 
 	_ = syscall.Kill(-group, sig)
+}
+
+// killedBySignal reports whether err is the exit error of a process that a SIGKILL ended.
+func killedBySignal(err error) bool {
+	var exitErr *exec.ExitError
+
+	if !errors.As(err, &exitErr) {
+		return false
+	}
+
+	status, ok := exitErr.Sys().(syscall.WaitStatus)
+
+	return ok && status.Signaled() && status.Signal() == syscall.SIGKILL
 }

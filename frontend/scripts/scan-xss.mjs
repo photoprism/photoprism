@@ -22,21 +22,45 @@ const SRCDOC = "[sS][rR][cC][dD][oO][cC]";
 // HTML_PROPS matches the names of properties whose value is parsed as HTML.
 const HTML_PROPS = `(?:(?:inner|outer)HTML|${SRCDOC})`;
 
-// HTML_BINDINGS matches template bindings that render a value as HTML: v-html and innerHTML/outerHTML/srcdoc props.
-const HTML_BINDINGS = [/\bv-html\s*=/, new RegExp(`(?:^|[\\s<])(?:v-bind)?:${HTML_PROPS}(?:\\.prop)?\\s*=`)];
+// HTML_PROP_SPELLINGS matches the names a binding can use for an HTML property: camel case, the kebab and mixed
+// spellings that Vue camelizes, and srcdoc in any case with optional hyphens; kebab names count even without .camel.
+const HTML_PROP_SPELLINGS = "(?:(?:inner|outer)(?:-?H|-h)(?:-?T|-t)(?:-?M|-m)(?:-?L|-l)|[sS]-?[rR]-?[cC]-?[dD]-?[oO]-?[cC])";
+
+// BINDING_START matches what may precede a binding: the start of a line, white space, a tag opening, or a quote.
+const BINDING_START = "(?:^|[\\s<\"'])";
+
+// BINDING_MODIFIERS matches the modifiers after a binding name, such as .prop, .camel and .attr.
+const BINDING_MODIFIERS = "(?:\\.[\\w-]+)*";
+
+// PLAIN_PATH matches a variable or member path, such as props or item.props.
+const PLAIN_PATH = "[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*";
+
+// HTML_BINDINGS matches template bindings that can render a value as HTML: v-html with any argument or modifiers;
+// an HTML property bound with v-bind:, : or . (also with a ^ or . prefix, modifiers, or as a same-name shorthand);
+// any dynamic argument, whose name is only known at runtime; and object bindings (v-bind, :, . with modifiers) of
+// other expressions than a variable or member path, whose keys the object rule in DOM_SINKS does not see.
+const HTML_BINDINGS = [
+  /\bv-html(?:[:.][^\s=>/]*)?\s*=/,
+  new RegExp(`${BINDING_START}(?:v-bind:|[:.])[.^]?${HTML_PROP_SPELLINGS}${BINDING_MODIFIERS}(?:\\s*=|[\\s/>]|$)`),
+  new RegExp(`${BINDING_START}(?:v-bind:|[:.])\\[`),
+  new RegExp(`${BINDING_START}(?:v-bind:?|:|\\.)${BINDING_MODIFIERS}\\s*=\\s*(?!(["']?)\\s*${PLAIN_PATH}\\s*\\1(?:[\\s/>]|$))`),
+];
 
 // BINDING_REVIEWED matches a comment that marks the binding on the next line as reviewed, with a reason.
 const BINDING_REVIEWED = /(?:<!--|\/\/|\/\*)\s*eslint-disable-next-line\s+vue\/no-v-html\s+--\s+(?!\*\/)[^\s-]/;
 
-// DOM_SINKS matches assignments (not comparisons), object properties, and calls that parse a string as HTML.
+// DOM_SINKS matches assignments (not comparisons), object properties, property names passed to a call, and calls that
+// parse a string as HTML.
 const DOM_SINKS = [
   new RegExp(`\\.${HTML_PROPS}\\s*(?:\\+|\\|\\||\\?\\?|&&)?=(?!=)`),
-  new RegExp(`\\[\\s*["'\`]${HTML_PROPS}["'\`]\\s*\\]\\s*(?:\\+|\\|\\||\\?\\?|&&)?=(?!=)`),
-  new RegExp(`(?:^|[\\s{,(])["'\`]?${HTML_PROPS}["'\`]?\\s*:`),
+  new RegExp(`\\[\\s*["'\`][.^]?${HTML_PROPS}["'\`]\\s*\\]\\s*(?::|(?:\\+|\\|\\||\\?\\?|&&)?=(?!=))`),
+  new RegExp(`(?:^|[\\s{,(])(?:["'\`][.^]?)?${HTML_PROPS}["'\`]?\\s*:`),
   new RegExp(`(?:^|[{,])\\s*${HTML_PROPS}\\s*(?:[,}]|$)`),
   new RegExp(`setAttribute\\s*\\(\\s*["'\`]${SRCDOC}["'\`]`),
+  new RegExp(`,\\s*["'\`]${HTML_PROPS}["'\`]\\s*[,)]`),
   /insertAdjacentHTML\s*\(/,
-  /document\.write(?:ln)?\s*\(/,
+  /[dD]ocument\.write(?:ln)?\s*\(/,
+  /execCommand\s*\(\s*["'`]insertHTML["'`]/i,
   /\b(?:createContextualFragment|setHTMLUnsafe|parseHTMLUnsafe|parseFromString)\s*\(/,
 ];
 

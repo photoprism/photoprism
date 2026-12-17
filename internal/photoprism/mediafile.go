@@ -37,6 +37,7 @@ import (
 	"github.com/photoprism/photoprism/pkg/media"
 	"github.com/photoprism/photoprism/pkg/media/projection"
 	"github.com/photoprism/photoprism/pkg/media/video"
+	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
@@ -372,10 +373,32 @@ func (m *MediaFile) CanonicalNameFromFileWithDirectory() string {
 	return m.Dir() + string(os.PathSeparator) + m.CanonicalNameFromFile()
 }
 
+// hashFile returns the SHA1 hash of a file; tests replace it with SetHashFunc.
+var hashFile = fs.Hash
+
+// SetHashFunc replaces the function that computes media file hashes, or restores the default if fn is nil.
+// Intended for tests.
+func SetHashFunc(fn func(fileName string) string) {
+	if fn == nil {
+		hashFile = fs.Hash
+		return
+	}
+
+	hashFile = fn
+}
+
+// SetHash sets the SHA1 hash of the file if it is already known, e.g. from the index, so Hash does not
+// read the file. Other values are ignored.
+func (m *MediaFile) SetHash(hash string) {
+	if rnd.IsSHA1(hash) {
+		m.hash = hash
+	}
+}
+
 // Hash returns the SHA1 hash of a media file.
 func (m *MediaFile) Hash() string {
 	if len(m.hash) == 0 {
-		m.hash = fs.Hash(m.FileName())
+		m.hash = hashFile(m.FileName())
 	}
 
 	return m.hash
@@ -1868,7 +1891,8 @@ func sidecarSearchable(sidecarPath string, libraryPaths ...string) bool {
 	return true
 }
 
-// RemoveSidecarFiles permanently removes related sidecar files.
+// RemoveSidecarFiles permanently removes the sidecar files whose name without extensions equals the file's own:
+// regular files and symbolic links, which are removed without following them, but no folders.
 func (m *MediaFile) RemoveSidecarFiles() (numFiles int, err error) {
 	fileName := m.FileName()
 
@@ -1894,8 +1918,13 @@ func (m *MediaFile) RemoveSidecarFiles() (numFiles int, err error) {
 		return numFiles, err
 	}
 
+	// Only names without extensions that equal the file's own match, not e.g. IMG_1.edited.jpg for IMG_1.jpg.
+	base := fs.BasePrefix(fileName, false)
+
 	for _, sidecarName := range matches {
-		if err = os.Remove(sidecarName); err != nil {
+		if !removableFile(sidecarName) || fs.BasePrefix(sidecarName, false) != base {
+			continue
+		} else if err = os.Remove(sidecarName); err != nil {
 			log.Errorf("files: failed to delete sidecar %s", clean.Log(fs.RelName(sidecarName, sidecarPath)))
 		} else {
 			numFiles++

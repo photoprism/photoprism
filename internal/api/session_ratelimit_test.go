@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
 func TestCreateSession_RateLimitExceeded(t *testing.T) {
@@ -37,6 +38,8 @@ func TestCreateSession_RateLimitExceeded(t *testing.T) {
 	// Next attempt should be 429
 	r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", `{"username": "admin", "password": "wrong"}`)
 	assert.Equal(t, http.StatusTooManyRequests, r.Code)
+	// Sign-in refusals do not say when the limit allows another attempt.
+	assert.Empty(t, r.Header().Get(header.RetryAfter))
 }
 
 func TestCreateSession_MissingFields(t *testing.T) {

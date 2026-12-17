@@ -143,8 +143,12 @@ func captureWarnings(t *testing.T, fn func()) (result []string) {
 	logger, ok := log.(*logrus.Logger)
 	require.True(t, ok)
 
+	saved := make(logrus.LevelHooks, len(logger.Hooks))
+	for level, hooks := range logger.Hooks {
+		saved[level] = append([]logrus.Hook(nil), hooks...)
+	}
 	hook := logtest.NewLocal(logger)
-	t.Cleanup(hook.Reset)
+	t.Cleanup(func() { logger.ReplaceHooks(saved) })
 
 	fn()
 

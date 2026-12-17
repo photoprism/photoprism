@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -46,6 +47,11 @@ func TestConfig_ClusterAllowGroups(t *testing.T) {
 		assert.Equal(t, []string{"media-acme-admin"}, c.ClusterAllowGroups(),
 			"a role mapping alone must admit its groups")
 	})
+	t.Run("IncludesDefaultRole", func(t *testing.T) {
+		c := NewConfig(CliTestContext())
+		c.options.ClusterAllowGroupRoles = []string{"Media-Acme=default"}
+		assert.Equal(t, []string{"media-acme"}, c.ClusterAllowGroups())
+	})
 }
 
 func TestConfig_ClusterAllowGroupRoles(t *testing.T) {
@@ -73,10 +79,78 @@ func TestConfig_ClusterAllowGroupRoles(t *testing.T) {
 		c.options.ClusterAllowGroupRoles = []string{"g-admin=admin g-viewer=viewer"}
 		assert.Equal(t, map[string]string{"g-admin": "admin", "g-viewer": "viewer"}, c.ClusterAllowGroupRoles())
 	})
+	t.Run("DefaultRole", func(t *testing.T) {
+		for _, pair := range []string{"Media-Acme=default", "media-acme=Default", "media-acme:DEFAULT"} {
+			c := NewConfig(CliTestContext())
+			c.options.ClusterAllowGroupRoles = []string{pair}
+			assert.Equal(t, map[string]string{"media-acme": "default"}, c.ClusterAllowGroupRoles(), pair)
+		}
+	})
+	t.Run("SpecificRoleWins", func(t *testing.T) {
+		for _, pairs := range [][]string{
+			{"Media-Acme=default", "media-acme=guest"},
+			{"media-acme=guest", "Media-Acme=default"},
+			{"media-acme=admin media-acme=default media-acme=guest media-acme=default"},
+		} {
+			c := NewConfig(CliTestContext())
+			c.options.ClusterAllowGroupRoles = pairs
+			assert.Equal(t, map[string]string{"media-acme": "guest"}, c.ClusterAllowGroupRoles(), pairs)
+		}
+	})
 	t.Run("DropsInvalidEntries", func(t *testing.T) {
 		c := NewConfig(CliTestContext())
-		c.options.ClusterAllowGroupRoles = []string{"a=cluster_admin", "b=visitor", "c=bogus", "=admin", "noseparator", ""}
+		c.options.ClusterAllowGroupRoles = []string{"a=cluster_admin", "b=visitor", "c=bogus", "d=inherit", "e=none", "=admin", "noseparator", ""}
 		assert.Nil(t, c.ClusterAllowGroupRoles(), "non-instance roles and malformed pairs must be dropped")
+	})
+}
+
+func TestConfig_ReportClusterGroups(t *testing.T) {
+	c := NewConfig(CliTestContext())
+	c.options.ClusterAllowGroupRoles = []string{"Media-Acme=default,Media-Acme-Admin=admin"}
+
+	rows, _ := c.Report()
+	report := make(map[string]string, len(rows))
+
+	for _, row := range rows {
+		report[row[0]] = row[1]
+	}
+
+	assert.Equal(t, "media-acme, media-acme-admin", report["cluster-allow-groups"])
+	assert.Equal(t, "media-acme-admin=admin, media-acme=default", report["cluster-allow-group-roles"])
+}
+
+func TestConfig_ClusterGroupConfig(t *testing.T) {
+	t.Run("NotConfigured", func(t *testing.T) {
+		groups, roles, defaults := NewConfig(CliTestContext()).ClusterGroupConfig()
+		assert.Nil(t, groups)
+		assert.Nil(t, roles)
+		assert.Nil(t, defaults)
+	})
+	t.Run("SpecificRoles", func(t *testing.T) {
+		c := NewConfig(CliTestContext())
+		c.options.ClusterAllowGroups = []string{"Media-Acme"}
+		c.options.ClusterAllowGroupRoles = []string{"Media-Acme-Admin=admin"}
+		groups, roles, defaults := c.ClusterGroupConfig()
+		assert.Equal(t, c.ClusterAllowGroups(), groups)
+		assert.Equal(t, c.ClusterAllowGroupRoles(), roles)
+		assert.Nil(t, defaults)
+	})
+	t.Run("DefaultRole", func(t *testing.T) {
+		c := NewConfig(CliTestContext())
+		c.options.ClusterAllowGroups = []string{" MEDIA-Acme ", "Media-Guests"}
+		c.options.ClusterAllowGroupRoles = []string{"Media-Acme=default,Media-Acme-Admin=admin,Media-All=default"}
+		groups, roles, defaults := c.ClusterGroupConfig()
+		assert.Equal(t, []string{"media-guests", "media-acme-admin"}, groups)
+		assert.Equal(t, map[string]string{"media-acme-admin": "admin"}, roles)
+		assert.Equal(t, []string{"media-acme", "media-all"}, defaults)
+	})
+	t.Run("OnlyDefaultRole", func(t *testing.T) {
+		c := NewConfig(CliTestContext())
+		c.options.ClusterAllowGroupRoles = []string{"Media-Acme=default"}
+		groups, roles, defaults := c.ClusterGroupConfig()
+		assert.Nil(t, groups)
+		assert.Nil(t, roles)
+		assert.Equal(t, []string{"media-acme"}, defaults)
 	})
 }
 
@@ -95,6 +169,7 @@ func TestSplitGroupList(t *testing.T) {
 func TestReportGroupRoles(t *testing.T) {
 	assert.Equal(t, "", reportGroupRoles(nil))
 	assert.Equal(t, "a=admin, b=guest", reportGroupRoles(map[string]string{"b": "guest", "a": "admin"}))
+	assert.Equal(t, "a=admin, b=default", reportGroupRoles(map[string]string{"b": "default", "a": "admin"}))
 }
 
 func TestConfig_PortalLoginUrl(t *testing.T) {
@@ -197,6 +272,104 @@ func TestPortalOIDCIssuerProblem(t *testing.T) {
 	})
 }
 
+func TestConfig_RejectedClusterUrls(t *testing.T) {
+	c := NewMinimalTestConfig(t.TempDir())
+
+	for value, want := range map[string]string{ //nolint:gosec // test URLs
+		"http://portal.example.com/path":        " http://portal.example.com/path (must be https",
+		"http://node:secret@portal.example.com": " http://portal.example.com (must be https",
+		"https//node:p@secret/x@host":           " https//node:***@host (must be https",
+	} {
+		out := captureSystemLog(t, func() { c.SetPortalLoginUrl(value) })
+		assert.Contains(t, out, "rejecting portal login URL"+want)
+		assert.NotContains(t, out, "secret")
+	}
+
+	assert.Empty(t, c.PortalLoginUrl())
+}
+
+func TestConfig_SetJWKSUrl(t *testing.T) {
+	t.Run("Accepted", func(t *testing.T) {
+		c := NewMinimalTestConfig(t.TempDir())
+
+		for _, value := range []string{"https://portal.example.com/jwks.json", "http://portal.example.com:2342/jwks.json", "http://portal/jwks.json", ""} {
+			out := captureSystemLog(t, func() { assert.True(t, c.SetJWKSUrl(value), value) })
+			assert.Empty(t, out)
+			assert.Equal(t, value, c.JWKSUrl())
+		}
+	})
+	t.Run("Ignored", func(t *testing.T) {
+		const existing = "https://portal.example.com/jwks.json"
+
+		c := NewMinimalTestConfig(t.TempDir())
+		require.True(t, c.SetJWKSUrl(existing))
+
+		for value, want := range map[string]string{ //nolint:gosec // test URLs
+			"/.well-known/jwks.json":       "/.well-known/jwks.json",
+			"portal.example.com/jwks.json": "portal.example.com/jwks.json",
+			"ftp://portal.example.com":     "ftp://portal.example.com",
+			"https://:2342/jwks.json":      "https://:2342/jwks.json",
+			"https//node:p@secret/x@host":  "https//node:***@host",
+			"https://portal:abc/jwks.json": "https://portal:abc/jwks.json",
+		} {
+			out := captureSystemLog(t, func() { assert.False(t, c.SetJWKSUrl(value), value) })
+			assert.Contains(t, out, "level=warning")
+			assert.Contains(t, out, "ignored JWKS URL "+want+", which is not a valid http(s) URL with a host, check the site URL of the portal")
+			assert.NotContains(t, out, "secret")
+			assert.Equal(t, existing, c.JWKSUrl())
+		}
+	})
+	t.Run("Nil", func(t *testing.T) {
+		assert.False(t, (*Config)(nil).SetJWKSUrl("https://portal.example.com/jwks.json"))
+	})
+}
+
+func TestConfig_JWKSUrl(t *testing.T) {
+	// A value from options.yml, an environment variable or a flag does not pass the setter.
+	c := NewMinimalTestConfig(t.TempDir())
+
+	c.options.JWKSUrl = " http://portal.example.com/jwks.json "
+	assert.Equal(t, "http://portal.example.com/jwks.json", c.JWKSUrl())
+
+	for _, value := range []string{"", "ftp://portal.example.com/jwks.json", "/.well-known/jwks.json", "://nope"} {
+		c.options.JWKSUrl = value
+		assert.Empty(t, c.JWKSUrl(), value)
+	}
+}
+
+func TestFlags_JWKSUrl(t *testing.T) {
+	// The option is not listed, but can be set by flag and environment variable.
+	i := slices.IndexFunc(Flags, func(f CliFlag) bool { return f.Name() == "jwks-url" })
+	require.GreaterOrEqual(t, i, 0)
+	assert.True(t, Flags[i].Hidden())
+
+	t.Setenv("PHOTOPRISM_JWKS_URL", "http://env.example.com/jwks.json")
+
+	for value, args := range map[string][]string{
+		"http://env.example.com/jwks.json":  nil,
+		"http://flag.example.com/jwks.json": {"--jwks-url", "http://flag.example.com/jwks.json"},
+	} {
+		set := flag.NewFlagSet("test", flag.ContinueOnError)
+		require.NoError(t, Flags[i].Flag.Apply(set))
+		require.NoError(t, set.Parse(args))
+
+		options := &Options{}
+		require.NoError(t, ApplyCliContext(options, cli.NewContext(cli.NewApp(), set, nil)))
+		assert.Equal(t, value, options.JWKSUrl)
+	}
+}
+
+func TestValidJWKSUrl(t *testing.T) {
+	value, ok := validJWKSUrl(" HTTP://portal/jwks.json ")
+	assert.True(t, ok)
+	assert.Equal(t, "HTTP://portal/jwks.json", value)
+
+	for _, value = range []string{"", "portal", "https://", "https://host:abc/", "ftp://host/"} {
+		_, ok = validJWKSUrl(value)
+		assert.False(t, ok, value)
+	}
+}
+
 func TestConfig_reportPortalOIDCIssuer(t *testing.T) {
 	capture := func(t *testing.T) *bytes.Buffer {
 		t.Helper()
@@ -221,6 +394,8 @@ func TestConfig_reportPortalOIDCIssuer(t *testing.T) {
 		{"Fragment", "https://portal.example.com/#top", "has a fragment"},
 		{"Unparsable", "https://portal example.com/", "cannot be parsed"},
 		{"UserInfo", "https://user:secret@portal.example.com/", "https://user:***@portal.example.com/ has user info"},
+		{"ColonInQuery", "https://portal.example.com/?t=1:2&token=a@secret", "https://portal.example.com/?t=1:*** has a query"},
+		{"MistypedSeparator", "https//user:p@secret/x@portal.example.com", "https//user:***@portal.example.com is not an https URL"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			buf := capture(t)
@@ -507,10 +682,10 @@ func TestConfig_Cluster(t *testing.T) {
 				expect: "http://[::1]/.well-known/jwks.json",
 			},
 			{
-				name:   "RejectHTTPNonLoopback",
+				name:   "AllowHTTP",
 				prev:   existing,
 				input:  "http://portal.example/.well-known/jwks.json",
-				expect: existing,
+				expect: "http://portal.example/.well-known/jwks.json",
 			},
 			{
 				name:   "RejectUnsupportedScheme",
@@ -536,7 +711,7 @@ func TestConfig_Cluster(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				c := NewConfig(CliTestContext())
 				c.options.JWKSUrl = tc.prev
-				c.SetJWKSUrl(tc.input)
+				assert.Equal(t, strings.TrimSpace(tc.input) == tc.expect, c.SetJWKSUrl(tc.input))
 				assert.Equal(t, tc.expect, c.JWKSUrl())
 			})
 		}

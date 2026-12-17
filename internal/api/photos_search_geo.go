@@ -12,8 +12,8 @@ import (
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/http/header"
+	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/log/status"
-	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // SearchGeo finds photos and returns results as JSON, so they can be displayed on a map or in a viewer.
@@ -51,33 +51,23 @@ func SearchGeo(router *gin.RouterGroup) {
 
 		// Abort if request params are invalid.
 		if err = c.MustBindWith(&frm, QueryForm); err != nil {
-			event.AuditWarn([]string{ClientIP(c), "session %s", string(acl.ResourcePlaces), "form invalid", status.Error(err)}, s.RefID)
+			event.AuditWarnSometimes(placesSearchWarning, []string{ClientIP(c), "session %s", string(acl.ResourcePlaces), "form invalid", status.Failed}, s.RefID)
 			AbortBadRequest(c, err)
 			return
 		}
 
+		// Apply the feature settings.
 		conf := get.Config()
-		settings := conf.Settings()
-
-		// Ignore private flag if feature is disabled.
-		if !settings.Features.Private {
-			frm.Public = false
-		}
-
-		// Ignore private flag if feature is disabled.
-		if frm.Scope == "" &&
-			settings.Features.Review &&
-			s.Denies(acl.ResourcePhotos, acl.ActionManage) {
-			frm.Quality = 3
-		}
+		features := conf.Settings().Features
+		search.ApplyGeoFeatures(&frm, s, features.Private, features.Review)
 
 		// Find matching pictures.
 		photos, err := search.UserPhotosGeo(frm, s)
 
 		// Ok?
 		if err != nil {
-			event.AuditWarn([]string{ClientIP(c), "session %s", string(acl.ResourcePlaces), "search", status.Error(err)}, s.RefID)
-			AbortBadRequest(c, err)
+			event.AuditWarnSometimes(placesSearchWarning, []string{ClientIP(c), "session %s", string(acl.ResourcePlaces), "search", status.Failed}, s.RefID)
+			abortSearchFailed(c, "places", err)
 			return
 		}
 
@@ -98,7 +88,8 @@ func SearchGeo(router *gin.RouterGroup) {
 		}
 
 		if err != nil {
-			c.AbortWithStatusJSON(400, gin.H{"error": txt.UpperFirst(err.Error())})
+			systemErr("places", err)
+			Abort(c, http.StatusBadRequest, i18n.ErrBadRequest)
 			return
 		}
 

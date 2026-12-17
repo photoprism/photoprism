@@ -18,7 +18,9 @@ import (
 // sessions (client and user role intersection) see every picture, so the input is returned without
 // a database query; it is therefore safe and cheap to call for any session.
 func SelectedPhotoUIDsForSession(photoUIDs []string, sess *entity.Session) (scoped []string, err error) {
-	if len(photoUIDs) == 0 || search.PhotoSessionSeesEverything(sess) {
+	if err = ValidateSelection(form.Selection{Photos: photoUIDs}); err != nil {
+		return nil, err
+	} else if len(photoUIDs) == 0 || search.PhotoSessionSeesEverything(sess) {
 		return photoUIDs, nil
 	}
 
@@ -67,6 +69,10 @@ func selectedPhotos(frm form.Selection, sess *entity.Session) (results entity.Ph
 		return results, errors.New("no items selected")
 	}
 
+	if err = ValidateSelection(frm); err != nil {
+		return results, err
+	}
+
 	// Resolve photos in smart albums.
 	if photoIds, err := AlbumsPhotoUIDs(frm.Albums, false, false); err != nil {
 		log.Warnf("query: %s", err.Error())
@@ -87,7 +93,7 @@ func selectedPhotos(frm form.Selection, sess *entity.Session) (results entity.Ph
 			SELECT a.path FROM folders a WHERE a.folder_uid IN (?) UNION
 			SELECT b.path FROM folders a JOIN folders b ON %s WHERE a.folder_uid IN (?))
 		OR photos.photo_uid IN (SELECT photo_uid FROM photos_albums WHERE hidden = FALSE AND album_uid IN (?))
-		OR photos.id IN (SELECT f.photo_id FROM files f JOIN %s m ON f.file_uid = m.file_uid WHERE f.deleted_at IS NULL AND m.subj_uid IN (?))
+		OR photos.id IN (SELECT f.photo_id FROM files f JOIN %s m ON f.file_uid = m.file_uid WHERE f.deleted_at IS NULL AND m.marker_invalid = FALSE AND m.subj_uid IN (?))
 		OR photos.id IN (SELECT pl.photo_id FROM photos_labels pl JOIN labels l ON pl.label_id = l.id AND pl.uncertainty < 100 AND l.deleted_at IS NULL WHERE l.label_uid IN (?))
 		OR photos.id IN (SELECT pl.photo_id FROM photos_labels pl JOIN categories c ON c.label_id = pl.label_id AND pl.uncertainty < 100 JOIN labels lc ON lc.id = c.category_id AND lc.deleted_at IS NULL WHERE lc.label_uid IN (?)))`,
 		subfolders, entity.Marker{}.TableName())

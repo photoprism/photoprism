@@ -239,24 +239,26 @@ func TestFileName(t *testing.T) {
 	t.Run("Colors", func(t *testing.T) {
 		colorThumb := Sizes[Colors]
 
-		result, err := FileName("123456789098765432", "testdata", colorThumb.Width, colorThumb.Height, colorThumb.Options...)
+		dir := t.TempDir()
+		result, err := FileName("123456789098765432", dir, colorThumb.Width, colorThumb.Height, colorThumb.Options...)
 
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		assert.Equal(t, "testdata/1/2/3/123456789098765432_3x3_resize.png", result)
+		assert.Equal(t, filepath.Join(dir, "1/2/3/123456789098765432_3x3_resize.png"), result)
 	})
 	t.Run("FitNum720", func(t *testing.T) {
 		fit720 := Sizes[Fit720]
 
-		result, err := FileName("123456789098765432", "testdata", fit720.Width, fit720.Height, fit720.Options...)
+		dir := t.TempDir()
+		result, err := FileName("123456789098765432", dir, fit720.Width, fit720.Height, fit720.Options...)
 
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		assert.Equal(t, "testdata/1/2/3/123456789098765432_720x720_fit.jpg", result)
+		assert.Equal(t, filepath.Join(dir, "1/2/3/123456789098765432_720x720_fit.jpg"), result)
 	})
 	t.Run("InvalidWidth", func(t *testing.T) {
 		colorThumb := Sizes[Colors]
@@ -308,10 +310,24 @@ func TestFileName(t *testing.T) {
 }
 
 func TestResolvedName(t *testing.T) {
+	t.Run("Found", func(t *testing.T) {
+		colorThumb := Sizes[Colors]
+		thumbPath := t.TempDir()
+
+		created, err := FromFile("testdata/example.gif", "123456789098765432", thumbPath, colorThumb.Width, colorThumb.Height, OrientationNormal, colorThumb.Options...)
+		require.NoError(t, err)
+
+		result, err := ResolvedName("123456789098765432", thumbPath, colorThumb.Width, colorThumb.Height, colorThumb.Options...)
+		require.NoError(t, err)
+
+		expected, err := filepath.EvalSymlinks(created)
+		require.NoError(t, err)
+		assert.Equal(t, expected, result)
+	})
 	t.Run("Colors", func(t *testing.T) {
 		colorThumb := Sizes[Colors]
 
-		result, err := ResolvedName("123456789098765432", "testdata", colorThumb.Width, colorThumb.Height, colorThumb.Options...)
+		result, err := ResolvedName("123456789098765432", t.TempDir(), colorThumb.Width, colorThumb.Height, colorThumb.Options...)
 
 		assert.Error(t, err)
 		assert.Equal(t, "", result)
@@ -319,7 +335,7 @@ func TestResolvedName(t *testing.T) {
 	t.Run("FitNum720", func(t *testing.T) {
 		fit720 := Sizes[Fit720]
 
-		result, err := ResolvedName("123456789098765432", "testdata", fit720.Width, fit720.Height, fit720.Options...)
+		result, err := ResolvedName("123456789098765432", t.TempDir(), fit720.Width, fit720.Height, fit720.Options...)
 
 		assert.Error(t, err)
 		assert.Equal(t, "", result)
@@ -377,11 +393,12 @@ func TestFromFile(t *testing.T) {
 	t.Run("Colors", func(t *testing.T) {
 		colorThumb := Sizes[Colors]
 		src := "testdata/example.gif"
-		dst := "testdata/1/2/3/123456789098765432_3x3_resize.png"
+		thumbPath := t.TempDir()
+		dst := filepath.Join(thumbPath, "1/2/3/123456789098765432_3x3_resize.png")
 
 		assert.FileExists(t, src)
 
-		fileName, err := FromFile(src, "123456789098765432", "testdata", colorThumb.Width, colorThumb.Height, OrientationNormal, colorThumb.Options...)
+		fileName, err := FromFile(src, "123456789098765432", thumbPath, colorThumb.Width, colorThumb.Height, OrientationNormal, colorThumb.Options...)
 
 		if err != nil {
 			t.Fatal(err)
@@ -393,11 +410,12 @@ func TestFromFile(t *testing.T) {
 	t.Run("OrientationGreaterThanOne", func(t *testing.T) {
 		colorThumb := Sizes[Colors]
 		src := "testdata/example.gif"
-		dst := "testdata/1/2/3/123456789098765432_3x3_resize.png"
+		thumbPath := t.TempDir()
+		dst := filepath.Join(thumbPath, "1/2/3/123456789098765432_3x3_resize.png")
 
 		assert.FileExists(t, src)
 
-		fileName, err := FromFile(src, "123456789098765432", "testdata", colorThumb.Width, colorThumb.Height, 3, colorThumb.Options...)
+		fileName, err := FromFile(src, "123456789098765432", thumbPath, colorThumb.Width, colorThumb.Height, 3, colorThumb.Options...)
 
 		if err != nil {
 			t.Fatal(err)
@@ -412,7 +430,7 @@ func TestFromFile(t *testing.T) {
 
 		assert.NoFileExists(t, src)
 
-		fileName, err := FromFile(src, "193456789098765432", "testdata", colorThumb.Width, colorThumb.Height, OrientationNormal, colorThumb.Options...)
+		fileName, err := FromFile(src, "193456789098765432", t.TempDir(), colorThumb.Width, colorThumb.Height, OrientationNormal, colorThumb.Options...)
 
 		assert.Equal(t, "", fileName)
 		assert.Error(t, err)
@@ -489,7 +507,7 @@ func TestCreate(t *testing.T) {
 	t.Run("TileNum500", func(t *testing.T) {
 		tile500 := Sizes[Tile500]
 		src := "testdata/example.jpg"
-		dst := "testdata/example.tile_500.jpg"
+		dst := filepath.Join(t.TempDir(), "example.tile_500.jpg")
 
 		assert.FileExists(t, src)
 		assert.NoFileExists(t, dst)
@@ -526,7 +544,7 @@ func TestCreate(t *testing.T) {
 	t.Run("WidthHeightLessOrEqualNum150", func(t *testing.T) {
 		tile500 := Sizes[Tile500]
 		src := "testdata/example.jpg"
-		dst := "testdata/example.tile_500.jpg"
+		dst := filepath.Join(t.TempDir(), "example.tile_500.jpg")
 
 		assert.FileExists(t, src)
 		assert.NoFileExists(t, dst)
@@ -563,7 +581,7 @@ func TestCreate(t *testing.T) {
 	t.Run("InvalidWidth", func(t *testing.T) {
 		tile500 := Sizes[Tile500]
 		src := "testdata/example.jpg"
-		dst := "testdata/example.tile_500.jpg"
+		dst := filepath.Join(t.TempDir(), "example.tile_500.jpg")
 
 		assert.FileExists(t, src)
 		assert.NoFileExists(t, dst)
@@ -590,7 +608,7 @@ func TestCreate(t *testing.T) {
 	t.Run("InvalidHeight", func(t *testing.T) {
 		tile500 := Sizes[Tile500]
 		src := "testdata/example.jpg"
-		dst := "testdata/example.tile_500.jpg"
+		dst := filepath.Join(t.TempDir(), "example.tile_500.jpg")
 
 		assert.FileExists(t, src)
 		assert.NoFileExists(t, dst)

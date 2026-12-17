@@ -29,9 +29,9 @@ type ClientData struct {
 	RedirectURIs    []string          `json:"redirectUris,omitempty"`
 }
 
-// Recognized ClientData.GroupsSrc provenance values. An admin-pinned config
-// (manual) is never replaced by an instance-declared one (node); an empty
-// value marks unmanaged group config.
+// Recognized ClientData.GroupsSrc provenance values. An admin-pinned config (manual) is never
+// replaced by an instance-declared one (node), which can only remove groups with the role default
+// from it. An empty value marks unmanaged group config.
 const (
 	ClientGroupsSrcNode   = "node"
 	ClientGroupsSrcManual = "manual"

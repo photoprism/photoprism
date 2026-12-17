@@ -168,18 +168,6 @@ func TestConvert_pdfPageSide(t *testing.T) {
 	})
 }
 
-func TestLimitedBuffer(t *testing.T) {
-	var b limitedBuffer
-	n, err := b.Write(make([]byte, fs.MB+10))
-	require.NoError(t, err)
-	assert.Equal(t, fs.MB+10, n)
-	assert.Equal(t, fs.MB, b.Len())
-	n, err = b.Write([]byte("more"))
-	require.NoError(t, err)
-	assert.Equal(t, 4, n)
-	assert.Equal(t, fs.MB, b.Len())
-}
-
 func TestPageArgs(t *testing.T) {
 	if _, err := exec.LookPath("gs"); err != nil {
 		t.Skip("Ghostscript must be installed")

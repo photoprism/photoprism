@@ -94,7 +94,7 @@ func SearchFolders(router *gin.RouterGroup, urlPath, rootName, rootPath string) 
 		resp := FoldersResponse{Root: rootName, Recursive: recursive, Cached: !uncached}
 		path := clean.UserPath(c.Param("path"))
 
-		cacheKey := folderCacheKey(rootName, path, recursive, listFiles, frm.Public)
+		cacheKey := get.FolderCacheKey(rootName, path, recursive, listFiles, frm.Public)
 
 		if !uncached {
 			if cacheData, ok := cache.Get(cacheKey); ok {

@@ -6,9 +6,12 @@ import (
 	"image"
 	"io"
 	"os"
+	"os/exec"
 
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/env"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/proc"
 )
 
 // errNoHeaderReader is returned by headerConfig for file types whose header it does not read.
@@ -94,4 +97,101 @@ func (m *MediaFile) CheckPixelBudget() error {
 	}
 
 	return nil
+}
+
+// heifUnknownDecodeBytes is the estimate admitted for heif-dec when the header of a file cannot be read: half of
+// the address space it then runs with.
+const heifUnknownDecodeBytes = int64(1 << 30)
+
+// heifOOMGroup reports whether the kernel ends all processes of PhotoPrism's control group together when one of
+// them runs out of memory, and whether that is known.
+var heifOOMGroup = env.MemoryOOMGroup
+
+// heifDecodeLimits returns the limits of the external converter that decodes a HEIC/HEIF or AVIF file estimated to
+// need estimate bytes: twice the estimate as address space, at least 2 GiB, and at most twice the decode memory
+// budget, as heif-dec maps about 1.5 times its estimate, or the budget itself if an out of memory kill would also
+// end PhotoPrism.
+func heifDecodeLimits(estimate int64) proc.Limits {
+	ceiling := 2 * fs.DefaultDecodeBytes
+
+	if fs.MaxDecodeBytes > 0 {
+		budget := min(fs.MaxDecodeBytes, 1<<40)
+		ceiling = 2 * budget
+
+		if group, known := heifOOMGroup(); known && group {
+			ceiling = budget
+		}
+
+		ceiling = max(ceiling, 2<<30)
+	}
+
+	return proc.Limits{AddressSpace: min(max(2*min(estimate, 1<<40), 2<<30), ceiling), OOMScoreAdj: proc.ConverterLimits.OOMScoreAdj}
+}
+
+// heifInfo returns what the header of a HEIC/HEIF or AVIF file declares about its images.
+func (m *MediaFile) heifInfo() (fs.HeifInfo, error) {
+	file, err := os.Open(m.FileName())
+
+	if err != nil {
+		return fs.HeifInfo{}, err
+	}
+
+	defer file.Close()
+
+	stat, err := file.Stat()
+
+	if err != nil {
+		return fs.HeifInfo{}, err
+	}
+
+	return fs.HeifHeader(io.NewSectionReader(file, 0, stat.Size()))
+}
+
+// HeifExternalDecode reports whether a HEIC/HEIF or AVIF file uses an item coding that an external converter
+// decodes rather than libvips, and the memory the converter is estimated to need for it. A file whose header
+// cannot be read is left to the external converter as well.
+func (m *MediaFile) HeifExternalDecode() (external bool, estimate int64) {
+	if !m.IsHeic() && !m.IsAvif() {
+		return false, 0
+	}
+
+	info, err := m.heifInfo()
+
+	if err != nil {
+		return true, heifUnknownDecodeBytes
+	}
+
+	return info.ExternalDecode(), info.ExternalDecodeBytes()
+}
+
+// heifDecodeCmd returns the conversion command for a heif-dec command that decodes the file to its last argument,
+// with its limits, the estimate that is admitted within the decode memory budget, and the position of the primary
+// image, whose file is used if heif-dec writes one per top-level image.
+func (m *MediaFile) heifDecodeCmd(cmd *exec.Cmd) *ConvertCmd {
+	info, err := m.heifInfo()
+	limits, estimate := heifDecode(info)
+
+	if err != nil {
+		info, limits, estimate = fs.HeifInfo{}, heifDecodeLimits(heifUnknownDecodeBytes), heifUnknownDecodeBytes
+	}
+	c := NewConvertCmd(proc.Limit(cmd, limits)).WithDecodeEstimate(estimate)
+
+	if len(cmd.Args) > 1 {
+		c.HeifOutput, c.HeifIndex, c.HeifOutputs = cmd.Args[len(cmd.Args)-1], info.Index, info.Outputs
+	}
+
+	return c
+}
+
+// heifDecode returns the limits and the admitted decode estimate of heif-dec for a file, including HEVC and
+// AV1 files, which heif-dec decodes when libvips failed.
+func heifDecode(info fs.HeifInfo) (proc.Limits, int64) {
+	estimate := info.DecodeBytes()
+	return heifDecodeLimits(estimate), estimate
+}
+
+// heifExternal reports whether a HEIC/HEIF or AVIF file is decoded by an external converter.
+func (m *MediaFile) heifExternal() bool {
+	external, _ := m.HeifExternalDecode()
+	return external
 }

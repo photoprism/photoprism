@@ -55,6 +55,8 @@ type Data struct {
 	Faces            []Face        `meta:"-"`
 	FacesDeclared    bool          `meta:"-"`
 	FacesPartial     bool          `meta:"-"`
+	FacesFound       int           `meta:"-"`
+	FacesLimited     bool          `meta:"-"`
 	Favorite         bool          `meta:"Favorite" xmp:"fstop:favorite"`
 	Notes            string        `meta:"Comment,UserComment" xmp:"exif:UserComment"`
 	Artist           string        `meta:"Artist,Creator,By-line,OwnerName,Owner" xmp:"dc:creator" dc:"creator"`

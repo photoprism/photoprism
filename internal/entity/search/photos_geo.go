@@ -45,8 +45,11 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		noMatch = true
 	} else if err != nil {
 		log.Debugf("search: %s", err)
-		return GeoResults{}, ErrBadRequest
+		return GeoResults{}, err
 	}
+
+	// A minimum quality the caller requires holds whatever the query text sets; a stored album filter still applies.
+	frm.Quality = max(frm.Quality, frm.MinQuality)
 
 	// The filter the caller passed, whose loose words ParseQueryString has put in place of the query.
 	callerFilter := frm.Filter
@@ -59,7 +62,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 
 	// Accept the album UID as scope for backward compatibility.
 	if rnd.IsUID(frm.Album, entity.AlbumUID) {
-		if txt.Empty(frm.Scope) {
+		if !hasScope(frm.Scope) {
 			frm.Scope = frm.Album
 		}
 
@@ -113,19 +116,10 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 
 		// Remember the picture's position so results can be ordered by distance to it.
 		nearLat, nearLng = photo.PhotoLat, photo.PhotoLng
-
-		// Set the search distance if unspecified.
-		if frm.Dist <= 0 {
-			frm.Dist = geo.DefaultDist
-		}
 	}
 
 	// Set default search distance.
-	if frm.Dist <= 0 {
-		frm.Dist = geo.DefaultDist
-	} else if frm.Dist > geo.DistLimit {
-		frm.Dist = geo.DistLimit
-	}
+	frm.Dist = geo.SearchDist(frm.Dist, geo.DistLimit)
 
 	// Specify table names and joins.
 	s := UnscopedDb().Table(entity.Photo{}.TableName()).Select(GeoCols).
@@ -140,14 +134,23 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 	var userWords string
 
 	// Limit search results to a specific UID scope, e.g. when sharing.
-	if txt.NotEmpty(frm.Scope) {
+	if hasScope(frm.Scope) {
 		frm.Scope = strings.ToLower(frm.Scope)
 		userQuery := frm.Query
+		userUID := frm.UID
 
 		if idType, idPrefix := rnd.IdType(frm.Scope); idType != rnd.TypeUID || idPrefix != entity.AlbumUID {
 			return GeoResults{}, ErrInvalidId
 		} else if album, albumErr = scopeAlbum(frm.Scope, album, limit); albumErr != nil || album.AlbumUID == "" {
+			if scopeDenied(sess, acl.ResourcePlaces, nil) {
+				auditSearchDenied(sess, acl.ResourcePlaces)
+				return GeoResults{}, ErrForbidden
+			}
+
 			return GeoResults{}, ErrInvalidId
+		} else if scopeDenied(sess, acl.ResourcePlaces, &album) {
+			auditSearchDenied(sess, acl.ResourcePlaces)
+			return GeoResults{}, ErrForbidden
 		} else if album.AlbumFilter == "" {
 			s = s.Joins("JOIN photos_albums ON photos_albums.photo_uid = files.photo_uid").
 				Where("photos_albums.hidden = FALSE AND photos_albums.album_uid = ?", album.AlbumUID)
@@ -156,6 +159,17 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 			return GeoResults{}, ErrBadFilter
 		} else {
 			frm.Filter = album.AlbumFilter
+
+			// A uid key in the album's stored filter narrows the caller's uid filter rather than replacing it.
+			if txt.NotEmpty(userUID) && userUID != frm.UID {
+				ids := SplitOr(strings.ToLower(userUID))
+
+				if cond, ok := uidCondition(ids); ok {
+					s = s.Where(cond, ids)
+				} else {
+					noMatch = true
+				}
+			}
 
 			// Words that came from the album's own filter are matched once, with the album's words.
 			if callerFilter != album.AlbumFilter && callerFilter != clean.SearchBindable(album.AlbumFilter) {
@@ -173,11 +187,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		}
 
 		// Enforce search distance range (km).
-		if frm.Dist <= 0 {
-			frm.Dist = geo.DefaultDist
-		} else if frm.Dist > geo.ScopeDistLimit {
-			frm.Dist = geo.ScopeDistLimit
-		}
+		frm.Dist = geo.SearchDist(frm.Dist, geo.ScopeDistLimit)
 	} else {
 		frm.Scope = ""
 	}
@@ -207,7 +217,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		}
 
 		// Visitors and other restricted users can only access shared content.
-		if frm.Scope != "" && !album.SharedWithSession(sess) && (sess.DeniesAll(acl.ResourcePlaces, libraryAccess) || sess.NotRegistered()) ||
+		if frm.Scope != "" && scopeDenied(sess, acl.ResourcePlaces, &album) ||
 			frm.Scope == "" && sess.Denies(acl.ResourcePlaces, acl.ActionSearch) {
 			auditSearchDenied(sess, acl.ResourcePlaces)
 			return GeoResults{}, ErrForbidden
@@ -215,14 +225,15 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 
 		// Limit results for external users.
 		if (frm.Scope == "" || filterAlbumNeedsScope(album, sess)) && sess.DeniesAll(acl.ResourcePlaces, acl.Permissions{acl.AccessAll, acl.AccessLibrary}) {
-			sharedAlbums := "photos.photo_uid IN (SELECT photo_uid FROM photos_albums WHERE hidden = FALSE AND missing = FALSE AND album_uid IN (?)) OR "
+			sharedAlbums := sharedAlbumPhotosCond + " OR "
+			sharedUIDs := regularAlbumUIDs(sess.SharedUIDs())
 
 			if sess.IsVisitor() || sess.NotRegistered() {
-				s = s.Where(sharedAlbums+"photos.published_at > ?", sess.SharedUIDs(), entity.Now())
+				s = s.Where(sharedAlbums+"photos.published_at > ?", sharedUIDs, entity.Now())
 			} else if basePath := user.GetBasePath(); basePath == "" {
-				s = s.Where(sharedAlbums+"photos.created_by = ? OR photos.published_at > ?", sess.SharedUIDs(), user.UserUID, entity.Now())
+				s = s.Where(sharedAlbums+"photos.created_by = ? OR photos.published_at > ?", sharedUIDs, user.UserUID, entity.Now())
 			} else {
-				args := append([]any{sess.SharedUIDs(), user.UserUID, entity.Now(), basePath}, clean.SqlPrefixArgs(basePath+"/")...)
+				args := append([]any{sharedUIDs, user.UserUID, entity.Now(), basePath}, clean.SqlPrefixArgs(basePath+"/")...)
 				s = s.Where(sharedAlbums+"photos.created_by = ? OR photos.published_at > ? OR photos.photo_path = ? OR "+clean.SqlPrefixCond(entity.DbDialect(), true, "photos.photo_path"), args...)
 			}
 		}
@@ -243,25 +254,17 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		s = s.Order(clause.OrderBy{Expression: gorm.Expr("(photos.photo_uid = ?) DESC, ABS(? - photos.photo_lat)+ABS(? - photos.photo_lng)", frm.Near, nearLat, nearLng)})
 	}
 
-	// Find specific UIDs only.
+	// Find specific UIDs only; IDs the search cannot use match nothing.
 	if txt.NotEmpty(frm.UID) {
 		ids := SplitOr(strings.ToLower(frm.UID))
-		idType, prefix := rnd.ContainsType(ids)
 
-		if idType == rnd.TypeUnknown {
-			return GeoResults{}, fmt.Errorf("%s ids specified", idType)
-		} else if idType.SHA() {
-			s = s.Where("files.file_hash IN (?)", ids)
-		} else if idType == rnd.TypeUID {
-			switch prefix {
-			case entity.PhotoUID:
-				s = s.Where("photos.photo_uid IN (?)", ids)
-			case entity.FileUID:
-				s = s.Where("files.file_uid IN (?)", ids)
-			default:
-				return GeoResults{}, fmt.Errorf("invalid ids specified")
-			}
+		cond, ok := uidCondition(ids)
+
+		if !ok {
+			return GeoResults{}, nil
 		}
+
+		s = s.Where(cond, ids)
 
 		// Find UIDs only to improve performance.
 		if sess == nil && frm.FindUidOnly() {
@@ -615,7 +618,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		s = s.Where("photos.deleted_at IS NULL")
 
 		if frm.Review {
-			s = s.Where("photos.photo_quality < 3")
+			s = s.Where("photos.photo_quality < ?", reviewedQuality)
 		} else if frm.Quality != 0 && !frm.Private {
 			s = s.Where("photos.photo_quality >= ?", frm.Quality)
 		}

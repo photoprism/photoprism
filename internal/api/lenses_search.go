@@ -8,7 +8,6 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/form"
-	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // SearchLenses finds and returns lenses as JSON.
@@ -49,7 +48,7 @@ func SearchLenses(router *gin.RouterGroup) {
 		result, err := search.Lenses(frm)
 
 		if err != nil {
-			c.AbortWithStatusJSON(400, gin.H{"error": txt.UpperFirst(err.Error())})
+			abortSearchFailed(c, "lenses", err)
 			return
 		}
 

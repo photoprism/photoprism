@@ -8,7 +8,6 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/form"
-	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // SearchSubjects finds and returns subjects as JSON.
@@ -50,7 +49,7 @@ func SearchSubjects(router *gin.RouterGroup) {
 		result, err := search.UserSubjects(frm, s)
 
 		if err != nil {
-			c.AbortWithStatusJSON(400, gin.H{"error": txt.UpperFirst(err.Error())})
+			abortSearchFailed(c, "subjects", err)
 			return
 		}
 

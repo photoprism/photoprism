@@ -566,52 +566,70 @@ func TestDeletablePhoto(t *testing.T) {
 	t.Run("Archived", func(t *testing.T) {
 		photo := likeTestPhoto(t, "zz-archived-"+rnd.Base36(6), "photo")
 
-		result, err := DeletablePhoto(photo.ID, true)
+		result, err := DeletablePhoto(photo.ID, entity.PhotoHiddenCond)
 		require.NoError(t, err)
 		assert.Nil(t, result)
 
 		require.NoError(t, photo.Archive())
-		result, err = DeletablePhoto(photo.ID, false)
+		result, err = DeletablePhoto(photo.ID, entity.PhotoArchivedCond)
 		require.NoError(t, err)
 		require.NotNil(t, result)
 		assert.Equal(t, photo.PhotoUID, result.PhotoUID)
 
 		// Archived photos are not returned when hidden ones are requested.
-		result, err = DeletablePhoto(photo.ID, true)
+		result, err = DeletablePhoto(photo.ID, entity.PhotoHiddenCond)
 		require.NoError(t, err)
 		assert.Nil(t, result)
 
 		// The row is read again, so later changes are returned.
 		require.NoError(t, photo.Update("photo_name", "renamed"))
 		require.NoError(t, photo.Update("photo_quality", 0))
-		result, err = DeletablePhoto(photo.ID, false)
+		result, err = DeletablePhoto(photo.ID, entity.PhotoArchivedCond)
 		require.NoError(t, err)
 		require.NotNil(t, result)
 		assert.Equal(t, "renamed", result.PhotoName)
 
 		// Removed photos are neither archived nor hidden.
 		require.NoError(t, photo.Update("photo_quality", -1))
-		for _, hidden := range []bool{false, true} {
-			result, err = DeletablePhoto(photo.ID, hidden)
+		for _, cond := range []string{entity.PhotoArchivedCond, entity.PhotoHiddenCond, entity.PhotoNotRemovedCond, entity.PhotoNotHiddenCond} {
+			result, err = DeletablePhoto(photo.ID, cond)
 			require.NoError(t, err)
-			assert.Nil(t, result)
+			assert.Nil(t, result, cond)
 		}
 	})
 	t.Run("Hidden", func(t *testing.T) {
 		photo := likeTestPhoto(t, "zz-hidden-"+rnd.Base36(6), "photo")
 		require.NoError(t, photo.Update("photo_quality", -1))
 
-		result, err := DeletablePhoto(photo.ID, false)
+		result, err := DeletablePhoto(photo.ID, entity.PhotoArchivedCond)
 		require.NoError(t, err)
 		assert.Nil(t, result)
 
-		result, err = DeletablePhoto(photo.ID, true)
+		result, err = DeletablePhoto(photo.ID, entity.PhotoHiddenCond)
 		require.NoError(t, err)
 		require.NotNil(t, result)
 		assert.Equal(t, photo.PhotoUID, result.PhotoUID)
 	})
+	t.Run("NotRemoved", func(t *testing.T) {
+		photo := likeTestPhoto(t, "zz-not-removed-"+rnd.Base36(6), "photo")
+
+		// Normal photos are neither hidden nor removed.
+		for cond, want := range map[string]bool{entity.PhotoNotRemovedCond: true, entity.PhotoNotHiddenCond: true, entity.PhotoArchivedCond: false} {
+			result, err := DeletablePhoto(photo.ID, cond)
+			require.NoError(t, err)
+			assert.Equal(t, want, result != nil, cond)
+		}
+
+		// Hidden photos are not removed, but hidden.
+		require.NoError(t, photo.Update("photo_quality", -1))
+		for cond, want := range map[string]bool{entity.PhotoNotRemovedCond: true, entity.PhotoNotHiddenCond: false} {
+			result, err := DeletablePhoto(photo.ID, cond)
+			require.NoError(t, err)
+			assert.Equal(t, want, result != nil, cond)
+		}
+	})
 	t.Run("NotFound", func(t *testing.T) {
-		result, err := DeletablePhoto(0, true)
+		result, err := DeletablePhoto(0, entity.PhotoHiddenCond)
 		require.NoError(t, err)
 		assert.Nil(t, result)
 	})

@@ -106,6 +106,8 @@ func Import() error {
 		log.Warnf("moments: %s", err)
 	}
 
+	api.RemoveFromFolderCache(entity.RootOriginals)
+
 	elapsed := time.Since(start)
 	seconds := int(elapsed.Seconds())
 

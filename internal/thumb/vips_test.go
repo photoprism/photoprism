@@ -15,18 +15,19 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/pkg/clean"
-	"github.com/photoprism/photoprism/pkg/fs/disk"
 )
 
 func TestVips(t *testing.T) {
+	vipsDir := t.TempDir()
+
 	t.Run("Colors", func(t *testing.T) {
 		colorThumb := Sizes[Colors]
 		src := "testdata/example.gif"
-		dst := "testdata/vips/1/2/3/123456789098765432_3x3_resize.png"
+		dst := filepath.Join(vipsDir, "1/2/3/123456789098765432_3x3_resize.png")
 
 		assert.FileExists(t, src)
 
-		fileName, _, err := Vips(src, nil, "123456789098765432", "testdata/vips", colorThumb.Width, colorThumb.Height, colorThumb.Options...)
+		fileName, _, err := Vips(src, nil, "123456789098765432", vipsDir, colorThumb.Width, colorThumb.Height, colorThumb.Options...)
 
 		if err != nil {
 			t.Fatal(err)
@@ -42,11 +43,11 @@ func TestVips(t *testing.T) {
 		// export and indexing succeeds.
 		colorThumb := Sizes[Colors]
 		src := "testdata/icc_profile_bad_length.jpg"
-		dst := "testdata/vips/1/4/4/144456789098765432_3x3_resize.png"
+		dst := filepath.Join(vipsDir, "1/4/4/144456789098765432_3x3_resize.png")
 
 		assert.FileExists(t, src)
 
-		fileName, _, err := Vips(src, nil, "144456789098765432", "testdata/vips", colorThumb.Width, colorThumb.Height, colorThumb.Options...)
+		fileName, _, err := Vips(src, nil, "144456789098765432", vipsDir, colorThumb.Width, colorThumb.Height, colorThumb.Options...)
 
 		if err != nil {
 			t.Fatal(err)
@@ -66,7 +67,7 @@ func TestVips(t *testing.T) {
 		// raw-pixel sampling, so an ICC chunk is wasted bytes on every photo.
 		colorThumb := Sizes[Colors]
 		src := "testdata/interop_index_srgb_icc.jpg"
-		dst := "testdata/vips/1/5/5/155456789098765432_3x3_resize.png"
+		dst := filepath.Join(vipsDir, "1/5/5/155456789098765432_3x3_resize.png")
 
 		assert.FileExists(t, src)
 
@@ -75,7 +76,7 @@ func TestVips(t *testing.T) {
 		assert.True(t, srcimg.HasICCProfile(), "fixture sanity: input must carry an ICC profile")
 		srcimg.Close()
 
-		fileName, _, err := Vips(src, nil, "155456789098765432", "testdata/vips", colorThumb.Width, colorThumb.Height, colorThumb.Options...)
+		fileName, _, err := Vips(src, nil, "155456789098765432", vipsDir, colorThumb.Width, colorThumb.Height, colorThumb.Options...)
 
 		if err != nil {
 			t.Fatal(err)
@@ -94,9 +95,9 @@ func TestVips(t *testing.T) {
 		// must preserve a valid ICC profile end-to-end. Guards against a
 		// future regression that would generalize the strip to all PNGs.
 		src := "testdata/interop_index_srgb_icc.jpg"
-		dst := "testdata/vips/1/6/6/166456789098765432_3x3_resize.png"
+		dst := filepath.Join(vipsDir, "1/6/6/166456789098765432_3x3_resize.png")
 
-		fileName, _, err := Vips(src, nil, "166456789098765432", "testdata/vips", 3, 3, ResampleResize, ResampleNearestNeighbor, ResamplePng)
+		fileName, _, err := Vips(src, nil, "166456789098765432", vipsDir, 3, 3, ResampleResize, ResampleNearestNeighbor, ResamplePng)
 
 		if err != nil {
 			t.Fatal(err)
@@ -113,11 +114,11 @@ func TestVips(t *testing.T) {
 	t.Run("InteropIndexColors", func(t *testing.T) {
 		thumb := Sizes[Tile500]
 		src := "testdata/interop_index.jpg"
-		dst := "testdata/vips/1/3/3/133456789098765432_500x500_center.jpg"
+		dst := filepath.Join(vipsDir, "1/3/3/133456789098765432_500x500_center.jpg")
 
 		assert.FileExists(t, src)
 
-		fileName, _, err := Vips(src, nil, "133456789098765432", "testdata/vips", thumb.Width, thumb.Height, thumb.Options...)
+		fileName, _, err := Vips(src, nil, "133456789098765432", vipsDir, thumb.Width, thumb.Height, thumb.Options...)
 
 		if err != nil {
 			t.Fatal(err)
@@ -136,11 +137,11 @@ func TestVips(t *testing.T) {
 	t.Run("Left224", func(t *testing.T) {
 		thumb := SizeLeft224
 		src := "testdata/fixed.jpg"
-		dst := "testdata/vips/1/2/3/123456789098765432_224x224_left.jpg"
+		dst := filepath.Join(vipsDir, "1/2/3/123456789098765432_224x224_left.jpg")
 
 		assert.FileExists(t, src)
 
-		fileName, _, err := Vips(src, nil, "123456789098765432", "testdata/vips", thumb.Width, thumb.Height, thumb.Options...)
+		fileName, _, err := Vips(src, nil, "123456789098765432", vipsDir, thumb.Width, thumb.Height, thumb.Options...)
 
 		if err != nil {
 			t.Fatal(err)
@@ -153,12 +154,12 @@ func TestVips(t *testing.T) {
 		large := Sizes[Tile500]
 		small := Sizes[Tile224]
 		srcName := "testdata/example.jpg"
-		dstLarge := "testdata/vips/1/2/3/123456789098765432_500x500_center.jpg"
-		dstSmall := "testdata/vips/1/2/3/123456789098765432_224x224_center.jpg"
+		dstLarge := filepath.Join(vipsDir, "1/2/3/123456789098765432_500x500_center.jpg")
+		dstSmall := filepath.Join(vipsDir, "1/2/3/123456789098765432_224x224_center.jpg")
 
 		assert.FileExists(t, srcName)
 
-		thumbName, thumbBuffer, err := Vips(srcName, nil, "123456789098765432", "testdata/vips", large.Width, large.Height, large.Options...)
+		thumbName, thumbBuffer, err := Vips(srcName, nil, "123456789098765432", vipsDir, large.Width, large.Height, large.Options...)
 
 		if err != nil {
 			t.Fatal(err)
@@ -167,7 +168,7 @@ func TestVips(t *testing.T) {
 		assert.True(t, strings.HasSuffix(thumbName, dstLarge))
 		assert.FileExists(t, dstLarge)
 
-		thumbName, _, err = Vips(srcName, thumbBuffer, "123456789098765432", "testdata/vips", small.Width, small.Height, small.Options...)
+		thumbName, _, err = Vips(srcName, thumbBuffer, "123456789098765432", vipsDir, small.Width, small.Height, small.Options...)
 
 		if err != nil {
 			t.Fatal(err)
@@ -195,11 +196,11 @@ func TestVips(t *testing.T) {
 	t.Run("Fit1920", func(t *testing.T) {
 		thumb := Sizes[Fit1920]
 		src := "testdata/example.jpg"
-		dst := "testdata/vips/1/2/3/123456789098765432_1920x1200_fit.jpg"
+		dst := filepath.Join(vipsDir, "1/2/3/123456789098765432_1920x1200_fit.jpg")
 
 		assert.FileExists(t, src)
 
-		fileName, _, err := Vips(src, nil, "123456789098765432", "testdata/vips", thumb.Width, thumb.Height, thumb.Options...)
+		fileName, _, err := Vips(src, nil, "123456789098765432", vipsDir, thumb.Width, thumb.Height, thumb.Options...)
 
 		if err != nil {
 			t.Fatal(err)
@@ -214,7 +215,7 @@ func TestVips(t *testing.T) {
 
 		assert.NoFileExists(t, src)
 
-		fileName, _, err := Vips(src, nil, "193456789098765432", "testdata/vips", colorThumb.Width, colorThumb.Height, colorThumb.Options...)
+		fileName, _, err := Vips(src, nil, "193456789098765432", vipsDir, colorThumb.Width, colorThumb.Height, colorThumb.Options...)
 
 		assert.Equal(t, "", fileName)
 		assert.Error(t, err)
@@ -222,7 +223,7 @@ func TestVips(t *testing.T) {
 	t.Run("EmptyFilename", func(t *testing.T) {
 		colorThumb := Sizes[Colors]
 
-		fileName, _, err := Vips("", nil, "193456789098765432", "testdata/vips", colorThumb.Width, colorThumb.Height, colorThumb.Options...)
+		fileName, _, err := Vips("", nil, "193456789098765432", vipsDir, colorThumb.Width, colorThumb.Height, colorThumb.Options...)
 
 		if err == nil {
 			t.Fatal("error expected")
@@ -390,7 +391,7 @@ func TestVipsErr(t *testing.T) {
 		err := vipsErr(errors.New("VipsImage: unable to write to \"/tmp/vips-0-267872348.v\"\nsystem error: No space left on device" + dump))
 
 		assert.Contains(t, err.Error(), "No space left on device")
-		assert.True(t, disk.IsNoSpace(err), "a full disk must stay detectable after reduction")
+		assert.True(t, strings.Contains(strings.ToLower(err.Error()), "no space left on device"), "a full disk must stay detectable after reduction")
 	})
 	t.Run("EmptyBuffer", func(t *testing.T) {
 		assert.Equal(t, "unknown libvips error", vipsErr(errors.New("  "+dump)).Error())
@@ -460,11 +461,13 @@ func TestVipsFill(t *testing.T) {
 			img.Close()
 		}
 	})
-	t.Run("BoxTooLarge", func(t *testing.T) {
-		// Filling 1500 x 500 from 1 x 70000 needs a box taller than libvips allows.
+	t.Run("ThinSource", func(t *testing.T) {
+		// Filling 1500 x 500 from 1 x 70000 crops the source first, so the box stays within what libvips allows.
 		img, err := vips.Black(1, 70000)
 		require.NoError(t, err)
 		defer img.Close()
-		assert.Error(t, vipsFill(img, 1500, 500, FocusUpperThird))
+		require.NoError(t, vipsFill(img, 1500, 500, FocusUpperThird))
+		assert.Equal(t, 1500, img.Width())
+		assert.Equal(t, 500, img.Height())
 	})
 }

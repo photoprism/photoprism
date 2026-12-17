@@ -1,6 +1,6 @@
 ## PhotoPrism — Vision Package
 
-**Last Updated:** December 6, 2026
+**Last Updated:** December 15, 2026
 
 ### Overview
 
@@ -84,16 +84,16 @@ Phrase mode pairs with a system prompt that does not demand single-word nouns �
 
 #### Run Modes
 
-| Value           | When it runs                                                                   | Recommended use                                                                                             |
-|:----------------|:-------------------------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------|
-| `auto`          | Local NSFW and default labels during index; other models via metadata/schedule | Default; recommended for most setups.                                                                       |
-| `manual`        | Only when explicitly invoked (CLI/API)                                         | Experiments and diagnostics.                                                                                |
-| `on-index`      | During indexing + manual                                                       | Fast local models.                                                                                          |
-| `newly-indexed` | Metadata worker after indexing + manual                                        | External/Ollama/OpenAI without slowing import.                                                              |
-| `on-demand`     | Manual, metadata worker, and scheduled jobs                                    | Broad coverage without index path.                                                                          |
-| `on-schedule`   | Scheduled jobs + manual                                                        | Nightly/cron-style runs.                                                                                    |
-| `always`        | Indexing, metadata, scheduled, manual                                          | Troubleshooting only: forces runs in every context, so a classifier can run both during and after indexing. |
-| `never`         | Never executes                                                                 | Keep definition without running it.                                                                         |
+| Value           | When it runs                                                                                 | Recommended use                                                                                             |
+|:----------------|:---------------------------------------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------|
+| `auto`          | Local NSFW and default labels during index; other models via metadata (not NSFW) or schedule | Default; recommended for most setups.                                                                       |
+| `manual`        | Only when explicitly invoked (CLI/API)                                                       | Experiments and diagnostics.                                                                                |
+| `on-index`      | During indexing + manual                                                                     | Fast local models.                                                                                          |
+| `newly-indexed` | Metadata worker after indexing + manual                                                      | External/Ollama/OpenAI without slowing import.                                                              |
+| `on-demand`     | Manual, metadata worker, and scheduled jobs                                                  | Broad coverage without index path.                                                                          |
+| `on-schedule`   | Scheduled jobs + manual                                                                      | Nightly/cron-style runs.                                                                                    |
+| `always`        | Indexing, metadata, scheduled, manual                                                        | Troubleshooting only: forces runs in every context, so a classifier can run both during and after indexing. |
+| `never`         | Never executes                                                                               | Keep definition without running it.                                                                         |
 
 `auto` is the default when `Run` is omitted, except for the built-in caption model, which uses `manual`. Use `always` only to troubleshoot or deliberately force a model, not for regular operation.
 
@@ -286,11 +286,11 @@ Missing artifacts and initialization failures do not change saved disablement. I
 
 ### NSFW Detection
 
-NSFW is wired through the same model registry as labels, captions, and faces. `PHOTOPRISM_NSFW_MODEL` chooses `auto`, `none`, or `labels`. In `auto` mode, a `Type: nsfw` entry in `vision.yml` selects a registered detector, custom ONNX graph, or remote endpoint; `Default: true` or an absent entry selects the first installed registered detector. Local ONNX NSFW detectors run inline during indexing and in manual runs unless an explicit `Run` setting says otherwise; with `Run: auto` they are not repeated by scheduled vision runs, so run `photoprism vision run -m nsfw` once after enabling detection for an existing library or changing the detector. Such a run checks every picture that is not private and marks those it flags as private again, including pictures that were made public by hand.
+NSFW is wired through the same model registry as labels, captions, and faces. `PHOTOPRISM_NSFW_MODEL` chooses `auto`, `none`, or `labels`. In `auto` mode, a `Type: nsfw` entry in `vision.yml` selects a registered detector, custom ONNX graph, or remote endpoint; `Default: true` or an absent entry selects the first installed registered detector. Use `Run: auto` for a local NSFW detector: it then runs inline during indexing and in manual runs, but not in scheduled vision runs, so run `photoprism vision run -m nsfw` once after enabling detection for an existing library, changing the detector, or fixing a broken configuration. Such a run checks every picture that is neither private nor archived and marks those it flags as private again, including pictures that were made public by hand (see [`internal/ai/nsfw/README.md`](../nsfw/README.md#model-selection) for the options). A detector with a service - a custom NSFW model with its own `Uri`, or with `PHOTOPRISM_VISION_URI` set any model without its own `Uri` other than the default - runs with `auto` only in scheduled and manual runs, never during or after indexing; scheduled runs require `PHOTOPRISM_VISION_SCHEDULE` and follow `PHOTOPRISM_VISION_FILTER`, so set `Run: on-index` for it to check new pictures inline. With `PHOTOPRISM_VISION_URI` set, the default detector is sent to that service, which must provide NSFW detection, and then runs during indexing and in scheduled runs. A `Default: true` entry is replaced with the registered detector. An explicit `Run` value takes precedence.
 
 There is also a fast-path: when `Type: labels` is served by an LLM, PhotoPrism can ask the labels call to include `nsfw` + `nsfw_confidence` in the same response. This is gated by the package-level global `DetectNSFWLabels`, set from `config.go` when `PHOTOPRISM_DETECT_NSFW=true` and `PHOTOPRISM_NSFW_MODEL=labels`. It disables dedicated detection and upload screening; startup system warnings explain unscreened uploads when `PHOTOPRISM_UPLOAD_NSFW=false` and unavailable detection when the labels model cannot produce NSFW fields.
 
-The indexer, metadata worker, and vision worker apply label-derived NSFW flags only in `labels` mode with `PHOTOPRISM_DETECT_NSFW=true`. Other modes ignore NSFW fields even when a custom prompt requests them. Dedicated detection runs only in `auto` mode, and indexing additionally requires `PHOTOPRISM_DETECT_NSFW=true`.
+The indexer, metadata worker, and vision worker apply label-derived NSFW flags only in `labels` mode with `PHOTOPRISM_DETECT_NSFW=true`. Other modes ignore NSFW fields even when a custom prompt requests them. Dedicated detection runs only in `auto` mode with `PHOTOPRISM_DETECT_NSFW=true`, during indexing as well as in scheduled and manual vision runs.
 
 `DetectNSFW` returns one `nsfw.Result` per image, and a result that no detector decided is `unavailable` rather than safe — including when the batch never ran, when a remote service returns fewer results than images, and when a single local file could not be read. Callers must act on `Status`, never on the class scores alone. `Thresholds.NSFWUpload` and `Thresholds.NSFWIndex` independently control the dedicated detector for uploads and indexing; when omitted, `0`, or `-1`, they select the detector's calibrated threshold. `Thresholds.NSFW` applies only to labels models in the Ollama/OpenAI fast path and never to the dedicated detector; it defaults to `75` when omitted or not positive. Explicit thresholds range from `1` through `100`, and larger values are treated as `100`. Remote detector results without local calibration use the package fallback of `75`. A custom dedicated detector without `DefaultThreshold` uses the package fallback of `0.98`. See [`internal/ai/nsfw/README.md`](../nsfw/README.md) for the result contract, the full call graph, and the user-facing matrix at [docs.photoprism.app/user-guide/ai/nsfw/](https://docs.photoprism.app/user-guide/ai/nsfw/).
 

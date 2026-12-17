@@ -255,6 +255,17 @@ func TestSearchMedia(t *testing.T) {
 		assert.Empty(t, out.Items)
 		assert.False(t, out.Truncated)
 	})
+	t.Run("UnusableUid", func(t *testing.T) {
+		for _, q := range []string{"uid:550e8400-e29b-41d4-a716-446655440000", "uid:abc", "uid:ps6sg6be2lvl0y43|fs6sg6bw45bnlqdw"} {
+			_, out, err := searchMedia(context.Background(), sessionRequest(admin), SearchMediaInput{Query: q}, Options{})
+			require.NoError(t, err, q)
+			assert.Empty(t, out.Items, q)
+		}
+
+		_, out, err := searchMedia(context.Background(), sessionRequest(admin), SearchMediaInput{Query: "uid:ps6sg6be2lvl0y43"}, Options{})
+		require.NoError(t, err)
+		assert.Len(t, out.Items, 1)
+	})
 	t.Run("NoSession", func(t *testing.T) {
 		_, _, err := searchMedia(context.Background(), &sdkmcp.CallToolRequest{}, SearchMediaInput{}, Options{})
 		assert.Error(t, err)

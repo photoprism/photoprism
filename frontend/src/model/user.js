@@ -240,6 +240,18 @@ export class User extends RestModel {
     return !!(current && current.UID && this.UID && current.UID === this.UID);
   }
 
+  // canBeDeleted reports whether the signed-in user may delete this account: never their own, and a super admin
+  // only as a super admin. The server enforces the same rules.
+  canBeDeleted() {
+    return !this.isCurrentUser() && (!this.SuperAdmin || $session.isSuperAdmin());
+  }
+
+  // canBeRestored reports whether the signed-in user may restore this deleted account: a super admin only as a
+  // super admin. The server enforces the same rule.
+  canBeRestored() {
+    return !this.SuperAdmin || $session.isSuperAdmin();
+  }
+
   // showsPasswordField reports whether the local password input is shown.
   // OIDC may keep a local password as a fallback; LDAP replaces it; "none" disables auth.
   showsPasswordField() {

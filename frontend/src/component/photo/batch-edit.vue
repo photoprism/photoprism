@@ -166,6 +166,7 @@
                       @update:model-value="(val) => changeValue(val, 'text-field', 'Title')"
                     >
                       <template v-if="fieldAction('text-field', 'Title')" #append-inner>
+                        <!-- eslint-disable-next-line vue/no-v-html -- binds the icon and label of the field action -->
                         <p-input-action v-bind="fieldAction('text-field', 'Title')" @click="toggleField('text-field', 'Title')"></p-input-action>
                       </template>
                     </v-text-field>
@@ -185,6 +186,7 @@
                       @update:model-value="(val) => changeValue(val, 'text-field', 'Caption')"
                     >
                       <template v-if="fieldAction('text-field', 'Caption')" #append-inner>
+                        <!-- eslint-disable-next-line vue/no-v-html -- binds the icon and label of the field action -->
                         <p-input-action v-bind="fieldAction('text-field', 'Caption')" @click="toggleField('text-field', 'Caption')"></p-input-action>
                       </template>
                     </v-textarea>
@@ -325,6 +327,7 @@
                       @update:model-value="(val) => changeValue(val, 'input-field', 'Altitude')"
                     >
                       <template v-if="fieldAction('input-field', 'Altitude')" #append-inner>
+                        <!-- eslint-disable-next-line vue/no-v-html -- binds the icon and label of the field action -->
                         <p-input-action v-bind="fieldAction('input-field', 'Altitude')" @click="toggleField('input-field', 'Altitude')"></p-input-action>
                       </template>
                     </v-text-field>
@@ -347,6 +350,7 @@
                       @update:model-value="(val) => changeValue(val, 'text-field', 'DetailsSubject')"
                     >
                       <template v-if="fieldAction('text-field', 'DetailsSubject')" #append-inner>
+                        <!-- eslint-disable-next-line vue/no-v-html -- binds the icon and label of the field action -->
                         <p-input-action v-bind="fieldAction('text-field', 'DetailsSubject')" @click="toggleField('text-field', 'DetailsSubject')"></p-input-action>
                       </template>
                     </v-textarea>
@@ -383,6 +387,7 @@
                       @update:model-value="(val) => changeValue(val, 'text-field', 'DetailsCopyright')"
                     >
                       <template v-if="fieldAction('text-field', 'DetailsCopyright')" #append-inner>
+                        <!-- eslint-disable-next-line vue/no-v-html -- binds the icon and label of the field action -->
                         <p-input-action v-bind="fieldAction('text-field', 'DetailsCopyright')" @click="toggleField('text-field', 'DetailsCopyright')"></p-input-action>
                       </template>
                     </v-text-field>
@@ -400,6 +405,7 @@
                       @update:model-value="(val) => changeValue(val, 'text-field', 'DetailsArtist')"
                     >
                       <template v-if="fieldAction('text-field', 'DetailsArtist')" #append-inner>
+                        <!-- eslint-disable-next-line vue/no-v-html -- binds the icon and label of the field action -->
                         <p-input-action v-bind="fieldAction('text-field', 'DetailsArtist')" @click="toggleField('text-field', 'DetailsArtist')"></p-input-action>
                       </template>
                     </v-text-field>
@@ -419,6 +425,7 @@
                       @update:model-value="(val) => changeValue(val, 'text-field', 'DetailsLicense')"
                     >
                       <template v-if="fieldAction('text-field', 'DetailsLicense')" #append-inner>
+                        <!-- eslint-disable-next-line vue/no-v-html -- binds the icon and label of the field action -->
                         <p-input-action v-bind="fieldAction('text-field', 'DetailsLicense')" @click="toggleField('text-field', 'DetailsLicense')"></p-input-action>
                       </template>
                     </v-textarea>

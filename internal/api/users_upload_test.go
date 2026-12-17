@@ -395,6 +395,18 @@ func TestProcessUserUploadAlbumsSkipped(t *testing.T) {
 		entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
 	})
 
+	// The cached folder lists of the originals are removed once files have been imported.
+	cache := get.FolderCache()
+	keys := []string{get.FolderCacheKey(entity.RootOriginals, "", true, false, false), get.FolderCacheKey(entity.RootOriginals, "", true, false, true)}
+	for _, key := range keys {
+		cache.SetDefault(key, FoldersResponse{Root: entity.RootOriginals})
+	}
+	t.Cleanup(func() {
+		for _, key := range keys {
+			cache.Delete(key)
+		}
+	})
+
 	audit := captureAuditLog(t)
 	body := fmt.Sprintf(`{"albums":[%q]}`, title)
 	result := AuthenticatedRequestWithBody(app, http.MethodPut, "/api/v1/users/"+user.UserUID+"/upload/"+token, body, sess.AuthToken())
@@ -402,6 +414,11 @@ func TestProcessUserUploadAlbumsSkipped(t *testing.T) {
 
 	file, err := entity.FirstFileByHash(hash)
 	require.NoError(t, err)
+
+	for _, key := range keys {
+		_, found := cache.Get(key)
+		assert.False(t, found, key)
+	}
 
 	var count int64
 	require.NoError(t, entity.UnscopedDb().Model(&entity.PhotoAlbum{}).Where("photo_uid = ?", file.PhotoUID).Count(&count).Error)
@@ -417,6 +434,10 @@ func TestProcessUserUploadAlbumsSkipped(t *testing.T) {
 }
 
 func TestProcessUserUploadAlbumLimit(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
 	options := *conf.Options()
@@ -543,6 +564,8 @@ func TestProcessUserUploadStagedFiles(t *testing.T) {
 	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Options().StoragePath = t.TempDir()
+	conf.Options().OriginalsPath = t.TempDir()
+	conf.Options().SidecarPath = t.TempDir()
 	user := entity.UserFixtures.Pointer("alice")
 	sess := clientCredentialSession(t, conf, "client", "*", user)
 
@@ -562,6 +585,10 @@ func TestProcessUserUploadStagedFiles(t *testing.T) {
 		assert.FileExists(t, filepath.Join(dir, "upload.jpg"))
 	})
 	t.Run("Processed", func(t *testing.T) {
+		if testing.Short() {
+			t.Skip("skipping test in short mode.")
+		}
+
 		conf.Options().OriginalsPath = t.TempDir()
 		conf.Options().SidecarPath = t.TempDir()
 		conf.Options().ImportAllow = ""
@@ -671,8 +698,11 @@ func TestProcessUserUploadStagedFiles(t *testing.T) {
 		assert.FileExists(t, filepath.Join(dir, "upload.jpg"))
 	})
 	t.Run("InsufficientStorage", func(t *testing.T) {
-		quota := conf.Options().FilesQuota
-		t.Cleanup(func() { conf.Options().FilesQuota = quota; config.FlushUsageCache() })
+		quota, originals := conf.Options().FilesQuota, conf.Options().OriginalsPath
+		t.Cleanup(func() {
+			conf.Options().FilesQuota, conf.Options().OriginalsPath = quota, originals
+			config.FlushUsageCache()
+		})
 		conf.Options().OriginalsPath = options.OriginalsPath
 		conf.Options().FilesQuota = 1
 		config.FlushUsageCache()

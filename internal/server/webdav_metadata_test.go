@@ -278,10 +278,10 @@ func TestWebDAVMetadataBounds(t *testing.T) {
 		// The refusal returns before the handler's own logger, so it carries a line of its own, at
 		// the level that logger gives the method.
 		hook := &logCapture{}
-		event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
+		systemHooks := event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
 		event.SystemLog.AddHook(hook)
 
-		defer event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
+		defer event.SystemLog.ReplaceHooks(systemHooks)
 
 		w := serve(webDAVRequest(header.MethodLock, base+"/locked-reported.txt",
 			lockInfoBodyOfSize(t, int(api.MaxWebDAVMetadataRequestBytes)+1)))

@@ -30,7 +30,12 @@ import (
 func PerformApiRequest(apiRequest *ApiRequest, uri, method, key string) (apiResponse *ApiResponse, err error) {
 	if apiRequest == nil {
 		return apiResponse, errors.New("api request is nil")
-	} else if err = validateApiRequestURL(uri); err != nil {
+	}
+
+	// The temporary downloads of its images are needed only while the request is in progress.
+	defer apiRequest.releaseDownloads()
+
+	if err = validateApiRequestURL(uri); err != nil {
 		return apiResponse, invalidUriError(apiRequest.GetResponseFormat(), err)
 	} else if key == "" && requiresApiKey(uri) {
 		return apiResponse, missingKeyError(apiRequest)

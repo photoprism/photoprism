@@ -3,10 +3,15 @@ package thumb
 import (
 	"errors"
 	"fmt"
+	"image"
+	"image/color"
+	"image/draw"
+	"image/png"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
@@ -278,6 +283,28 @@ func TestVipsIntField(t *testing.T) {
 	})
 }
 
+func TestVipsStringField(t *testing.T) {
+	img, err := vips.LoadImageFromFile(filepath.Join("..", "..", "assets", "samples", "fox.profile0.8bpc.yuv420.avif"), VipsImportParams())
+	require.NoError(t, err)
+	defer img.Close()
+	t.Run("Set", func(t *testing.T) {
+		assert.Equal(t, "av1", vipsStringField(img, "heif-compression"))
+	})
+	t.Run("Missing", func(t *testing.T) {
+		assert.Equal(t, "", vipsStringField(img, "missing-field"))
+		// The next libvips error must not carry a message about the missing field.
+		data, err := os.ReadFile(filepath.Join("testdata", "corrupt-preview.jpg"))
+		require.NoError(t, err)
+		corrupt, err := vips.LoadImageFromBuffer(data, nil)
+		if err == nil {
+			defer corrupt.Close()
+			_, _, err = corrupt.ExportJpeg(nil)
+		}
+		require.Error(t, err)
+		assert.NotContains(t, err.Error(), "missing-field")
+	})
+}
+
 // TestVipsShrunkHeader verifies that a shrunk load must keep the loader, the bands and the scans of the
 // checked header, at the size the shrink factor gives.
 func TestVipsShrunkHeader(t *testing.T) {
@@ -376,7 +403,7 @@ func TestVipsLoad(t *testing.T) {
 	VipsInit()
 	t.Run("Fit", func(t *testing.T) {
 		loads := recordLoads(t)
-		img, closeImg, _, err := vipsLoad(writeLargeJpeg(t), nil, "large.jpg", 720, 720, true)
+		img, closeImg, err := vipsLoad(writeLargeJpeg(t), nil, "large.jpg", 720, 720, true)
 		require.NoError(t, err)
 		assert.Equal(t, []int{1, 2}, loads.shrinks)
 		assert.Equal(t, 1440, img.Width())
@@ -385,7 +412,7 @@ func TestVipsLoad(t *testing.T) {
 	})
 	t.Run("FitWithoutShrink", func(t *testing.T) {
 		loads := recordLoads(t)
-		img, closeImg, _, err := vipsLoad(writeLargeJpeg(t), nil, "large.jpg", 1920, 1200, true)
+		img, closeImg, err := vipsLoad(writeLargeJpeg(t), nil, "large.jpg", 1920, 1200, true)
 		require.NoError(t, err)
 		defer closeImg()
 		assert.Equal(t, []int{1}, loads.shrinks)
@@ -393,7 +420,7 @@ func TestVipsLoad(t *testing.T) {
 	})
 	t.Run("Fill", func(t *testing.T) {
 		loads := recordLoads(t)
-		img, closeImg, _, err := vipsLoad(writeLargeJpeg(t), nil, "large.jpg", 224, 224, false)
+		img, closeImg, err := vipsLoad(writeLargeJpeg(t), nil, "large.jpg", 224, 224, false)
 		require.NoError(t, err)
 		defer closeImg()
 		assert.Empty(t, loads.shrinks)
@@ -403,23 +430,23 @@ func TestVipsLoad(t *testing.T) {
 		loads := recordLoads(t)
 		data, err := os.ReadFile(writeLargeJpeg(t))
 		require.NoError(t, err)
-		img, closeImg, estimate, err := vipsLoad("large.jpg", data, "large.jpg", 720, 720, true)
+		img, closeImg, err := vipsLoad("large.jpg", data, "large.jpg", 720, 720, true)
 		require.NoError(t, err)
 		defer closeImg()
 		assert.Empty(t, loads.shrinks)
 		assert.Equal(t, 2880, img.Width())
-		assert.Equal(t, int64(2880*2160*3), estimate)
+		assert.Equal(t, int64(2880*2160*3), vipsRandomBytes(img))
 	})
 	t.Run("Unreadable", func(t *testing.T) {
 		fileName := filepath.Join(t.TempDir(), "unreadable.jpg")
 		require.NoError(t, os.WriteFile(fileName, []byte("not an image"), fs.ModeFile))
-		img, _, _, err := vipsLoad(fileName, nil, "unreadable.jpg", 720, 720, true)
+		img, _, err := vipsLoad(fileName, nil, "unreadable.jpg", 720, 720, true)
 		assert.ErrorIs(t, err, vips.ErrUnsupportedImageFormat)
 		assert.Nil(t, img)
 	})
 	t.Run("OtherFormat", func(t *testing.T) {
 		loads := recordLoads(t)
-		img, _, _, err := vipsLoad(writePpm(t), nil, "image.jpg", 10, 10, true)
+		img, _, err := vipsLoad(writePpm(t), nil, "image.jpg", 10, 10, true)
 		assert.ErrorIs(t, err, vips.ErrUnsupportedImageFormat)
 		assert.Nil(t, img)
 		assert.Empty(t, loads.shrinks)
@@ -430,7 +457,7 @@ func TestVipsLoad(t *testing.T) {
 			return nil, errors.New("probe failed")
 		}
 		t.Cleanup(func() { vipsLoadReader = loadReader })
-		img, closeImg, _, err := vipsLoad(writeLargeJpeg(t), nil, "large.jpg", 720, 720, true)
+		img, closeImg, err := vipsLoad(writeLargeJpeg(t), nil, "large.jpg", 720, 720, true)
 		require.NoError(t, err)
 		defer closeImg()
 		assert.Equal(t, 2880, img.Width())
@@ -440,7 +467,7 @@ func TestVipsLoad(t *testing.T) {
 		t.Cleanup(func() { fs.MaxImagePixels = pixels })
 		fs.MaxImagePixels = 1000000
 		for _, fit := range []bool{true, false} {
-			img, _, _, err := vipsLoad(writeLargeJpeg(t), nil, "large.jpg", 720, 720, fit)
+			img, _, err := vipsLoad(writeLargeJpeg(t), nil, "large.jpg", 720, 720, fit)
 			assert.ErrorIs(t, err, fs.ErrImageTooLarge)
 			assert.Nil(t, img)
 		}
@@ -555,6 +582,33 @@ func TestVipsSequentialBytes(t *testing.T) {
 	t.Run("WebP", func(t *testing.T) {
 		assert.Equal(t, int64(1001*753*4), estimate(t, filepath.Join("..", "..", "pkg", "fs", "testdata", "decode-lossy.webp")))
 	})
+	t.Run("Heic", func(t *testing.T) {
+		assert.Equal(t, int64(4032*3024*3*7/2), estimate(t, filepath.Join("..", "..", "assets", "samples", "iphone_7.heic")))
+	})
+	t.Run("Heic10Bit", func(t *testing.T) {
+		// A 10-bit image is decoded to 16-bit samples, which doubles the frame.
+		name := writeTestHeic(t, 10, 65535)
+		img, err := vips.LoadImageFromFile(name, vipsSequentialImportParams())
+		require.NoError(t, err)
+		defer img.Close()
+		require.Equal(t, vips.BandFormatUshort, img.BandFormat())
+		assert.Equal(t, int64(64*48*3*2*7/2), estimate(t, name))
+	})
+	t.Run("HeicAlpha", func(t *testing.T) {
+		name := writeTestHeic(t, 8, 30000)
+		img, err := vips.LoadImageFromFile(name, vipsSequentialImportParams())
+		require.NoError(t, err)
+		defer img.Close()
+		require.Equal(t, 4, img.Bands())
+		assert.Equal(t, int64(64*48*4*7/2), estimate(t, name))
+	})
+	t.Run("Avif", func(t *testing.T) {
+		name := filepath.Join("..", "..", "assets", "samples", "fox.profile0.8bpc.yuv420.avif")
+		img, err := vips.LoadImageFromFile(name, vipsSequentialImportParams())
+		require.NoError(t, err)
+		defer img.Close()
+		assert.Equal(t, vipsFrameBytes(img)*19/4, estimate(t, name))
+	})
 	t.Run("Gif", func(t *testing.T) {
 		assert.Equal(t, int64(100*67*4), estimate(t, filepath.Join("testdata", "example.gif")))
 	})
@@ -603,6 +657,19 @@ func TestVipsSampleBytes(t *testing.T) {
 	})
 }
 
+// writeLargePng writes a 2880x2160 PNG.
+func writeLargePng(t *testing.T) string {
+	t.Helper()
+	img, err := vips.LoadImageFromFile(writeLargeJpeg(t), vips.NewImportParams())
+	require.NoError(t, err)
+	defer img.Close()
+	data, _, err := img.ExportPng(vips.NewPngExportParams())
+	require.NoError(t, err)
+	fileName := filepath.Join(t.TempDir(), "large.png")
+	require.NoError(t, os.WriteFile(fileName, data, fs.ModeFile)) //nolint:gosec // test file in a temporary directory
+	return fileName
+}
+
 // writeLargeProgressiveJpeg writes a 2880x2160 progressive JPEG.
 func writeLargeProgressiveJpeg(t *testing.T) string {
 	t.Helper()
@@ -618,6 +685,19 @@ func writeLargeProgressiveJpeg(t *testing.T) string {
 	return fileName
 }
 
+// admitted records the estimates vipsLoad admits until the test ends.
+func admitted(t *testing.T) *[]int64 {
+	t.Helper()
+	estimates := &[]int64{}
+	admit := vipsLoadAdmit
+	vipsLoadAdmit = func(estimate int64, logName string) (func(), error) {
+		*estimates = append(*estimates, estimate)
+		return admit(estimate, logName)
+	}
+	t.Cleanup(func() { vipsLoadAdmit = admit })
+	return estimates
+}
+
 // TestVipsLoad_Estimate verifies that a shrunk load is charged for the full-size header and a random-access
 // load for its decoded frame as well.
 func TestVipsLoad_Estimate(t *testing.T) {
@@ -625,11 +705,13 @@ func TestVipsLoad_Estimate(t *testing.T) {
 	const pixels = 2880 * 2160
 	estimate := func(t *testing.T, fileName string, fit bool) int64 {
 		t.Helper()
-		img, closeImg, bytes, err := vipsLoad(fileName, nil, "large.jpg", 720, 720, fit)
+		bytes := admitted(t)
+		img, closeImg, err := vipsLoad(fileName, nil, "large.jpg", 720, 720, fit)
 		require.NoError(t, err)
 		require.NotNil(t, img)
 		closeImg()
-		return bytes
+		require.Len(t, *bytes, 1)
+		return (*bytes)[0]
 	}
 	t.Run("ShrunkProgressive", func(t *testing.T) {
 		assert.Equal(t, int64(pixels*3*2), estimate(t, writeLargeProgressiveJpeg(t), true))
@@ -673,6 +755,46 @@ func TestVipsRandomBytes(t *testing.T) {
 		defer img.Close()
 		assert.Equal(t, int64(2880*2160*img.Bands()+2880*2160*4), vipsRandomBytes(img))
 	})
+	t.Run("Heic", func(t *testing.T) {
+		assert.Equal(t, int64(4032*3024*3*9/2), estimate(t, filepath.Join("..", "..", "assets", "samples", "iphone_7.heic")))
+	})
+	t.Run("Avif", func(t *testing.T) {
+		img, err := vips.LoadImageFromFile(filepath.Join("..", "..", "assets", "samples", "fox.profile0.8bpc.yuv420.avif"), VipsImportParams())
+		require.NoError(t, err)
+		defer img.Close()
+		assert.Equal(t, vipsFrameBytes(img)*23/4, vipsRandomBytes(img))
+	})
+}
+
+// writeTestHeic writes a 64x48 HEIC file with the given bit depth and alpha value, and returns its name.
+// heif-enc keeps 8 bits for an 8-bit PNG and refuses -b 8, so higher depths need a 16-bit PNG.
+func writeTestHeic(t *testing.T, depth int, alpha uint16) string {
+	t.Helper()
+	bin, err := exec.LookPath("heif-enc")
+	if err != nil {
+		t.Skip("heif-enc is required to create a HEIC file")
+	}
+	dir := t.TempDir()
+	pngName, heicName := filepath.Join(dir, "src.png"), filepath.Join(dir, "test.heic")
+	var src draw.Image = image.NewNRGBA(image.Rect(0, 0, 64, 48))
+	args := []string{"-o", heicName, pngName}
+	if depth > 8 {
+		src = image.NewNRGBA64(src.Bounds())
+		args = append([]string{"-b", strconv.Itoa(depth)}, args...)
+	}
+	for x := 0; x < 64; x++ {
+		for y := 0; y < 48; y++ {
+			src.Set(x, y, color.NRGBA64{R: uint16(x * 1000), G: uint16(y * 1000), B: 30000, A: alpha})
+		}
+	}
+	file, err := os.Create(pngName) //nolint:gosec // test writes its own file
+	require.NoError(t, err)
+	require.NoError(t, png.Encode(file, src))
+	require.NoError(t, file.Close())
+	// #nosec G204 -- test runs heif-enc with constant flags on its own files.
+	out, err := exec.Command(bin, args...).CombinedOutput()
+	require.NoError(t, err, string(out))
+	return heicName
 }
 
 // TestVipsFrameBytes verifies the size of decoded frames.
@@ -753,6 +875,17 @@ func TestVips_Admission(t *testing.T) {
 		require.ErrorContains(t, err, "failed to write thumbnail")
 		_, _, err = Vips(progressive, nil, "e2b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2", thumbPath, fit720.Width, fit720.Height, fit720.Options...)
 		require.NoError(t, err)
+	})
+	t.Run("ReleasedRandomAccess", func(t *testing.T) {
+		// Fill sizes are loaded with random access, from memory for a JPEG and from the file for a PNG.
+		loadFromFileSource(t)
+		png := writeLargePng(t)
+		for i := 0; i < 3; i++ {
+			_, _, err := Vips(baseline, nil, fmt.Sprintf("a%db2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2", i), thumbPath, tile224.Width, tile224.Height, tile224.Options...)
+			require.NoError(t, err, i)
+			_, _, err = Vips(png, nil, fmt.Sprintf("b%db2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2", i), thumbPath, tile224.Width, tile224.Height, tile224.Options...)
+			require.NoError(t, err, i)
+		}
 	})
 	t.Run("Parallel", func(t *testing.T) {
 		fs.DecodeWaitTimeout = 10 * time.Second

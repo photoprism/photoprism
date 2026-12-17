@@ -190,7 +190,7 @@ func UploadUserFiles(router *gin.RouterGroup) {
 				log.Debugf("upload: %s in %s", clean.Error(err), clean.Log(baseName))
 
 				// Report a disk-full write failure as insufficient storage so the cause is clear.
-				if disk.IsNoSpace(err) {
+				if disk.IsNoSpace(err, uploadDir) {
 					disk.FlushFree()
 					event.AuditErr([]string{ClientIP(c), "session %s", "upload files", status.InsufficientStorage}, s.RefID)
 					Abort(c, http.StatusInsufficientStorage, i18n.ErrInsufficientStorage)
@@ -621,6 +621,9 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 			} else if workerErr := moments.Start(); workerErr != nil {
 				log.Warnf("moments: %s", clean.Error(workerErr))
 			}
+
+			// Show the folders files were imported to; the covers are updated below.
+			get.FlushFolderLists(entity.RootOriginals)
 		}
 
 		elapsed := time.Since(start)

@@ -9,7 +9,6 @@ export async function createCoverFixture(t, title, photoUids, coverHash) {
   const created = await t.request({ url: collection, method: "post", body: { Title: title } });
   await t.expect(created.status).eql(201);
   const uid = created.body.UID;
-  t.ctx.testChanges.removeAlbums.push({ uid });
 
   const url = `${collection}/${uid}`;
   const membership = await t.request({ url: `${url}/photos`, method: "post", body: { photos: photoUids } });

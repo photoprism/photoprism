@@ -4,15 +4,21 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/meta"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/internal/service/hub/places"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/geo"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
+
+// placesReverseError limits the error lines about failed reverse lookups to one per interval.
+var placesReverseError = &rate.Sometimes{Interval: event.RateLimitWarnInterval}
 
 // GetPlacesReverse returns location details for the specified coordinates.
 //
@@ -26,7 +32,7 @@ import (
 //	@Param		lng		query		string	true	"Longitude"
 //	@Param		locale	query		string	false	"Locale"
 //	@Success	200		{object}	places.Location
-//	@Failure	400		{object}	gin.H	"Missing latitude or longitude"
+//	@Failure	400		{object}	gin.H	"Missing or invalid latitude or longitude"
 //	@Failure	401		{object}	i18n.Response
 //	@Failure	429		{object}	i18n.Response
 //	@Failure	500		{object}	i18n.Response
@@ -49,11 +55,17 @@ func GetPlacesReverse(router *gin.RouterGroup) {
 			return
 		}
 
-		// Get latitude, longitude, and locale from query parameters.
+		// Get latitude, longitude, and locale from query parameters; a coordinate that parses to zero counts as missing.
 		var lat, lng string
 
-		if lat = txt.Numeric(c.Query("lat")); lat == "" {
+		lat = txt.Numeric(c.Query("lat"))
+		latF := txt.Float64(lat)
+
+		if latF == 0 {
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "missing latitude"})
+			return
+		} else if latF < geo.LatitudeMin || latF > geo.LatitudeMax {
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "invalid latitude"})
 			return
 		}
 
@@ -61,7 +73,10 @@ func GetPlacesReverse(router *gin.RouterGroup) {
 			lng = txt.Numeric(c.Query("lon"))
 		}
 
-		if lng == "" {
+		// Wrap the longitude into -180..180, as for a map click on a repeated world copy.
+		_, lngF := meta.NormalizeGPS(latF, txt.Float64(lng))
+
+		if lngF == 0 {
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "missing longitude"})
 			return
 		}
@@ -76,11 +91,11 @@ func GetPlacesReverse(router *gin.RouterGroup) {
 		}
 
 		// Perform service request.
-		result, err := places.LatLng(txt.Float64(lat), txt.Float64(lng), locale)
+		result, err := places.LatLng(latF, lngF, locale)
 
 		// Return error if request was not successful.
 		if err != nil {
-			event.SystemError([]string{"places", "resolve location at lat %s, lng %s", "%s"}, clean.Log(lat), clean.Log(lng), clean.Error(err))
+			event.SystemErrorSometimes(placesReverseError, []string{"places", "resolve location at lat %s, lng %s", "%s"}, clean.Log(lat), clean.Log(lng), clean.Error(err))
 			AbortUnexpectedError(c)
 			return
 		}

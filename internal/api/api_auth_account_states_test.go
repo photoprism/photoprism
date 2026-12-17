@@ -242,3 +242,56 @@ func TestCreateSession_TwoFactorAfterReactivation(t *testing.T) {
 		})
 	}
 }
+
+// TestCreateSession_RefusedAccountBody checks that signing in to an account that may not sign in, or to an unknown
+// account, gets the same status and body as a wrong password.
+func TestCreateSession_RefusedAccountBody(t *testing.T) {
+	app, router, conf := NewApiTest()
+	mode := conf.AuthMode()
+	conf.SetAuthMode(config.AuthModePasswd)
+	t.Cleanup(func() { conf.SetAuthMode(mode) })
+	CreateSession(router)
+
+	login := func(name, password string) (int, string) {
+		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", form.AsJson(form.Login{Username: name, Password: password}))
+		return r.Code, r.Body.String()
+	}
+
+	wrong := newAccessTestUser(t, acl.RoleAdmin.String())
+	wrongCode, wrongBody := login(wrong.UserName, accessTestPassword+"x")
+	require.Equal(t, http.StatusUnauthorized, wrongCode)
+	require.Equal(t, i18n.Msg(i18n.ErrInvalidCredentials), gjson.Get(wrongBody, "error").String(), wrongBody)
+
+	t.Run("UnknownAccount", func(t *testing.T) {
+		code, body := login("unknown-"+rnd.Base36(8), accessTestPassword)
+		assert.Equal(t, wrongCode, code)
+		assert.JSONEq(t, wrongBody, body)
+	})
+	t.Run("TwoFactorLoginDisabled", func(t *testing.T) {
+		u := newAccessTestUser(t, acl.RoleAdmin.String())
+		t.Cleanup(func() { entity.UnscopedDb().Unscoped().Delete(&entity.Passcode{}, "uid = ?", u.UserUID) })
+
+		passcode, err := entity.NewPasscode(u.UserUID, "otpauth://totp/PhotoPrism:"+u.UserName+"?secret=JBSWY3DPEHPK3PXP&issuer=PhotoPrism", rnd.RecoveryCode())
+		require.NoError(t, err)
+		passcode.VerifiedAt = entity.TimeStamp()
+		require.NoError(t, passcode.Create())
+		_, err = entity.FindUserByUID(u.UserUID).ActivatePasscode()
+		require.NoError(t, err)
+		setAccessState(t, u.UserUID, false, authn.ProviderLocal)
+
+		code, body := login(u.UserName, accessTestPassword)
+		assert.Equal(t, wrongCode, code)
+		assert.JSONEq(t, wrongBody, body)
+	})
+
+	for _, state := range accessStates[1:3] {
+		t.Run(state.name, func(t *testing.T) {
+			u := newAccessTestUser(t, acl.RoleAdmin.String())
+			setAccessState(t, u.UserUID, state.canLogin, state.provider)
+
+			code, body := login(u.UserName, accessTestPassword)
+			assert.Equal(t, wrongCode, code)
+			assert.JSONEq(t, wrongBody, body)
+		})
+	}
+}

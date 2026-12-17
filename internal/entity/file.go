@@ -238,6 +238,23 @@ func FilesByHash(fileHash string) (files Files, err error) {
 	return files, err
 }
 
+// FileHashExists reports whether a file that is not deleted has the hash.
+func FileHashExists(hash string) (bool, error) {
+	if hash == "" {
+		return false, nil
+	}
+
+	var ids []uint
+
+	if err := UnscopedDb().Table(File{}.TableName()).
+		Where("file_hash = ? AND deleted_at IS NULL", hash).
+		Limit(1).Pluck("id", &ids).Error; err != nil {
+		return false, err
+	}
+
+	return len(ids) > 0, nil
+}
+
 // FilesByName returns the file with the given root and name, if any, including a soft-deleted row.
 func FilesByName(fileRoot, fileName string) (files Files, err error) {
 	if fileName == "" {

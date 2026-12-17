@@ -13,7 +13,7 @@ type SearchPhotosGeo struct {
 	Scope       string    `form:"s" serialize:"-" example:"s:ariqwb43p5dh9h13" notes:"Restricts results to the specified album UID or other supported scopes"`
 	Filter      string    `form:"filter" serialize:"-" notes:"-"`
 	ID          string    `form:"id" example:"id:123e4567-e89b-..." notes:"Finds content with the specified Image, Document or Instance IDs, separated by |" detail:"full"`
-	UID         string    `form:"uid" example:"uid:pqbcf5j446s0futy" notes:"Finds content with the specified internal UIDs, separated by |"`
+	UID         string    `form:"uid" example:"uid:pqbcf5j446s0futy" notes:"Finds content with the specified photo UIDs, file UIDs, or file hashes of one kind, separated by |"`
 	Type        string    `form:"type" example:"type:image|raw|live" notes:"Finds specific media types, such as image, raw, live, video, animated, audio, vector, or document, separated by |"`
 	Path        string    `form:"path" example:"path:2020/Holiday" notes:"Path names separated by |, supports * wildcards"`
 	Folder      string    `form:"folder" example:"folder:\"*/2020\"" notes:"Alias for the path filter"` // Alias for Path
@@ -87,6 +87,7 @@ type SearchPhotosGeo struct {
 	Day         string    `form:"day" example:"day:3|13" notes:"Days 1-31, separated by |"`
 	Count       int       `form:"count" serialize:"-"`
 	Offset      int       `form:"offset" serialize:"-"`
+	MinQuality  int       `form:"-" serialize:"-"` // Minimum quality applied after the query is parsed
 }
 
 // GetQuery returns the query parameter as string.
@@ -127,7 +128,7 @@ func (f *SearchPhotosGeo) ParseQueryString() error {
 	// Stored album filters may hold folder names that are not valid UTF-8, whose values are dropped.
 	if f.Filter != "" {
 		if filterErr := Unserialize(f, f.Filter); filterErr != nil {
-			return filterErr
+			return &FilterError{Err: filterErr}
 		}
 	}
 

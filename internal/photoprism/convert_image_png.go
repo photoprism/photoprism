@@ -46,7 +46,7 @@ func (w *Convert) PngConvertCmds(f *MediaFile, pngName string) (result ConvertCm
 
 	// Use "heif-dec" or "heif-convert" to convert HEIC/HEIF and AVIF image files to PNG.
 	if (f.IsHeic() || f.IsAvif()) && w.conf.HeifConvertEnabled() {
-		result = append(result, NewConvertCmd(
+		result = append(result, f.heifDecodeCmd(
 			// #nosec G204 -- arguments are built from validated config and file paths.
 			exec.Command(w.conf.HeifConvertBin(), f.FileName(), pngName)).
 			WithOrientation(w.conf.HeifConvertOrientation()),

@@ -3,7 +3,9 @@ package photoprism
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"runtime/debug"
+	"slices"
 	"time"
 
 	"github.com/dustin/go-humanize/english"
@@ -62,6 +64,10 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 	purgedFiles = make(map[string]bool)
 	purgedPhotos = make(map[string]bool)
 
+	// Pictures with an original that a dry run would flag as missing, or flag as found.
+	dryPhotos := make(map[uint]bool)
+	foundPhotos := make(map[uint]bool)
+
 	if err = mutex.IndexWorker.Start(); err != nil {
 		log.Warnf("purge: %s (start)", err.Error())
 		return purgedFiles, purgedPhotos, 0, err
@@ -111,6 +117,10 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 			if file.FileMissing {
 				if fs.FileExists(fileName) {
 					if opt.Dry {
+						if file.FileRoot == entity.RootOriginals {
+							foundPhotos[file.PhotoID] = true
+						}
+
 						log.Infof("purge: found %s", clean.Log(file.FileName))
 						continue
 					}
@@ -126,6 +136,11 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 			} else if !fs.FileExists(fileName) {
 				if opt.Dry {
 					purgedFiles[fileName] = true
+
+					if file.FileRoot == entity.RootOriginals {
+						dryPhotos[file.PhotoID] = true
+					}
+
 					log.Infof("purge: file %s would be flagged as missing", clean.Log(file.FileName))
 					continue
 				}
@@ -247,14 +262,17 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 			}
 
 			if opt.Dry {
-				purgedPhotos[photo.PhotoUID] = true
-				log.Infof("purge: %s would be removed", photo.String())
+				if !foundPhotos[photo.ID] {
+					purgedPhotos[photo.PhotoUID] = true
+					log.Infof("purge: %s would be removed", photo.String())
+				}
+
 				continue
 			}
 
 			updatedPhotos++
 
-			if files, err := photo.Delete(opt.Hard); err != nil {
+			if files, err := w.purgePhoto(photo, opt.Hard); err != nil {
 				log.Errorf("purge: %s (delete photo)", err)
 			} else {
 				purgedPhotos[photo.PhotoUID] = true
@@ -282,6 +300,25 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 
 	log.Debugf("purge: updated %s [%s]", english.Plural(updatedPhotos, "photo", "photos"), time.Since(startPhotos))
 
+	// A dry run reports the pictures and orphan files a real run would remove, and leaves the index as it is.
+	if opt.Dry {
+		if err = w.dryRunPhotos(dryPhotos, foundPhotos, purgedFiles, purgedPhotos); err != nil {
+			return purgedFiles, purgedPhotos, updates(), err
+		}
+
+		if files, err := query.OrphanFiles(); err != nil {
+			log.Errorf("index: %s (find orphan files)", err)
+		} else if l := len(files); l > 0 {
+			log.Infof("index: found %s", english.Plural(l, "orphan file", "orphan files"))
+		} else {
+			log.Infof("index: found no orphan files")
+		}
+
+		log.Infof("purge: dry run, skipped updating the index")
+
+		return purgedFiles, purgedPhotos, updates(), nil
+	}
+
 	// Skip the index update if there are no changes.
 	if !opt.Force && updates() == 0 {
 		return purgedFiles, purgedPhotos, updates(), nil
@@ -299,22 +336,12 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 	}
 
 	// Remove orphan index entries.
-	if opt.Dry {
-		if files, err := query.OrphanFiles(); err != nil {
-			log.Errorf("index: %s (find orphan files)", err)
-		} else if l := len(files); l > 0 {
-			log.Infof("index: found %s", english.Plural(l, "orphan file", "orphan files"))
-		} else {
-			log.Infof("index: found no orphan files")
-		}
-	} else {
-		if err = query.PurgeOrphans(); err != nil {
-			log.Errorf("index: %s (purge orphans)", err)
-		}
-
-		// Regenerate search index columns.
-		entity.File{}.RegenerateIndex()
+	if err = query.PurgeOrphans(); err != nil {
+		log.Errorf("index: %s (purge orphans)", err)
 	}
+
+	// Regenerate search index columns.
+	entity.File{}.RegenerateIndex()
 
 	// Hide missing album contents.
 	if err = query.UpdateMissingAlbumEntries(); err != nil {
@@ -344,4 +371,57 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 // Cancel stops the current operation.
 func (w *Purge) Cancel() {
 	mutex.IndexWorker.Cancel()
+}
+
+// dryRunPhotos logs the pictures of photoIDs that a real run would remove, as each of their originals would be
+// flagged as missing, and adds them to purgedPhotos. Pictures with an original found again in foundPhotos are kept.
+func (w *Purge) dryRunPhotos(photoIDs, foundPhotos map[uint]bool, purgedFiles, purgedPhotos map[string]bool) error {
+	for _, id := range slices.Sorted(maps.Keys(photoIDs)) {
+		if mutex.IndexWorker.Canceled() {
+			return errors.New("purge canceled")
+		} else if foundPhotos[id] {
+			continue
+		}
+
+		var photo entity.Photo
+
+		if err := entity.UnscopedDb().Where("id = ?", id).Where(entity.PhotoNotRemovedCond).Limit(1).Find(&photo).Error; err != nil {
+			return err
+		} else if !photo.HasID() || purgedPhotos[photo.PhotoUID] {
+			continue
+		}
+
+		var files entity.Files
+
+		if err := entity.UnscopedDb().Where("photo_id = ?", id).Where(entity.FileOriginalPresentCond).Find(&files).Error; err != nil {
+			return err
+		}
+
+		if slices.ContainsFunc(files, func(file entity.File) bool { return !purgedFiles[FileName(file.FileRoot, file.FileName)] }) {
+			continue
+		}
+
+		purgedPhotos[photo.PhotoUID] = true
+		log.Infof("purge: %s would be removed", photo.String())
+	}
+
+	return nil
+}
+
+// purgePhoto removes a photo whose originals are missing, and with hard permanently together with the files
+// a cleanup removes for it, see DeletePhoto.
+func (w *Purge) purgePhoto(photo *entity.Photo, hard bool) (files entity.Files, err error) {
+	if !photo.HasID() {
+		return files, errors.New("invalid photo")
+	} else if !hard {
+		return photo.Delete(false)
+	}
+
+	files = photo.AllFiles()
+
+	if _, err = DeletePhoto(photo, true, false); err != nil {
+		return files, err
+	}
+
+	return files, nil
 }

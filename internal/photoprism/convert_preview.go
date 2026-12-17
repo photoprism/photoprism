@@ -1,7 +1,6 @@
 package photoprism
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"os"
@@ -105,7 +104,7 @@ func (w *Convert) tempPreviews(f *MediaFile, budget *ConvertBudget) (fileNames [
 
 	renditionName := filepath.Join(tempDir, "rendition.jpg")
 
-	native := f.IsImageNative() || w.vipsJpegXL(f)
+	native := f.IsImageNative() && !f.heifExternal() || w.vipsJpegXL(f)
 
 	if native {
 		_, renderErr := previewRendition(f.FileName(), renditionName, uploadPreviewSize.Width, uploadPreviewSize.Height, uploadPreviewMinSide)
@@ -204,7 +203,7 @@ func (w *Convert) tempPreviews(f *MediaFile, budget *ConvertBudget) (fileNames [
 		if len(g.cmds) == 0 {
 			continue
 		}
-		rendered, limited := previewFromCmds(g.cmds, previewName, g.name, logName, budget, w.cmdEnv(tempDir))
+		rendered, limited := previewFromCmds(g.cmds, previewName, g.name, logName, budget, w.cmdEnv(tempDir), previewOutputLimit(w.conf.OriginalsLimitBytes()))
 		refused = refused || limited
 		switch {
 		case rendered:
@@ -281,7 +280,7 @@ func splitCmds(cmds ConvertCmds, bin string) (matching, other ConvertCmds) {
 	matching, other = NewConvertCmds(), NewConvertCmds()
 
 	for _, candidate := range cmds {
-		if bin != "" && filepath.Base(candidate.Cmd.Path) == filepath.Base(bin) {
+		if bin != "" && proc.Name(candidate.Cmd) == filepath.Base(bin) {
 			matching = append(matching, candidate)
 		} else {
 			other = append(other, candidate)
@@ -321,9 +320,9 @@ func (w *Convert) cmdEnv(tempDir string) []string {
 }
 
 // previewFromCmds runs the candidates within the budget until one writes an image to previewName, or a JPEG to
-// stdout, from which a rendition can be rendered to renditionName, and reports whether one did and whether an
-// image was refused by the decode limits. A nil env gives the commands an empty environment.
-func previewFromCmds(cmds ConvertCmds, previewName, renditionName, logName string, budget *ConvertBudget, env []string) (rendered, limited bool) {
+// stdout of at most outputLimit bytes, from which a rendition can be rendered to renditionName, and reports whether
+// one did and whether an image was refused by the decode limits. A nil env gives the commands an empty environment.
+func previewFromCmds(cmds ConvertCmds, previewName, renditionName, logName string, budget *ConvertBudget, env []string, outputLimit int64) (rendered, limited bool) {
 	for _, candidate := range cmds {
 		if budget.Exhausted() {
 			return false, limited
@@ -332,14 +331,17 @@ func previewFromCmds(cmds ConvertCmds, previewName, renditionName, logName strin
 		// Each candidate is judged on its own output, never on a file a previous one left behind.
 		_ = os.Remove(previewName)
 		_ = os.Remove(renditionName)
-		var stdout, stderr bytes.Buffer
-		candidate.Cmd.Stdout = &stdout
-		candidate.Cmd.Stderr = &stderr
+		stdout := proc.NewHead(outputLimit)
+		stderr := proc.NewTail(0)
+		candidate.Cmd.Stdout = stdout
+		candidate.Cmd.Stderr = stderr
 		candidate.Cmd.Env = append([]string{}, env...)
-		cmdName := filepath.Base(candidate.Cmd.Path)
-		if runErr := budget.Run(candidate.Cmd, nil); runErr != nil {
+		cmdName := proc.Name(candidate.Cmd)
+		if runErr := runConvertCmd(candidate, budget, nil, filepath.Dir(previewName)); runErr != nil {
 			if errors.Is(runErr, proc.ErrTimeout) {
 				log.Warnf("convert: %s did not finish a preview of %s within the time allowed", cmdName, logName)
+			} else if stdout.Exceeded() {
+				log.Debugf("convert: %s failed to create a preview of %s (%s)", cmdName, logName, proc.ErrOutputTooLarge)
 			} else {
 				log.Debugf("convert: %s failed to create a preview of %s", cmdName, logName)
 			}

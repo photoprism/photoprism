@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { shallowMount, config as VTUConfig } from "@vue/test-utils";
+import { shallowMount, config as VTUConfig, flushPromises } from "@vue/test-utils";
 import PTabPhotoFiles from "component/photo/edit/files.vue";
 import Thumb from "model/thumb";
 import File from "model/file";
@@ -82,8 +82,8 @@ function mountPhotoFiles({
   const model = {
     fileModels: vi.fn(() => [file]),
     deleteFile: vi.fn(() => Promise.resolve()),
-    unstackFile: vi.fn(),
-    setPrimaryFile: vi.fn(),
+    unstackFile: vi.fn(() => Promise.resolve()),
+    setPrimaryFile: vi.fn(() => Promise.resolve()),
     changeFileOrientation: vi.fn(() => Promise.resolve()),
     ...modelOverrides,
   };
@@ -233,13 +233,14 @@ describe("component/photo/edit/files", () => {
 
   describe("unstack button", () => {
     // renderUnstackButton reports whether the Unstack button is rendered for a file with the given overrides.
-    const renderUnstackButton = (fileOverrides) => {
+    const renderUnstackButton = (fileOverrides, others = [createFile({ UID: "primary", Primary: true })]) => {
       const previous = VTUConfig.global.renderStubDefaultSlot;
       VTUConfig.global.renderStubDefaultSlot = true;
 
       try {
+        const file = createFile({ FileType: "insv", Primary: false, Sidecar: false, Root: "/", Error: "", ...fileOverrides });
         const { wrapper } = mountPhotoFiles({
-          fileOverrides: { FileType: "insv", Primary: false, Sidecar: false, Root: "/", Error: "", ...fileOverrides },
+          modelOverrides: { fileModels: vi.fn(() => [file, ...others]) },
           featuresOverrides: { edit: true },
         });
 
@@ -255,6 +256,18 @@ describe("component/photo/edit/files", () => {
 
     it("is hidden for files that must stay stacked", () => {
       expect(renderUnstackButton({ Name: "2022/VID_20220625_140410_10_008.insv", KeepStacked: true })).toBe(false);
+    });
+
+    it("is hidden for the only original of a photo", () => {
+      const converted = createFile({ UID: "converted", Primary: true, Root: "sidecar" });
+      const xmp = createFile({ UID: "xmp", Sidecar: true });
+      expect(renderUnstackButton({ Name: "2022/IMG_1.cr2" }, [converted, xmp])).toBe(false);
+    });
+
+    it("is hidden when the other original is missing", () => {
+      const converted = createFile({ UID: "converted", Primary: true, Root: "sidecar" });
+      const missing = createFile({ UID: "missing", Missing: true });
+      expect(renderUnstackButton({ Name: "2022/IMG_1.jpg" }, [converted, missing])).toBe(false);
     });
   });
 
@@ -414,9 +427,9 @@ describe("component/photo/edit/files", () => {
       expect(file.download).toHaveBeenCalledTimes(1);
     });
 
-    it("unstackFile and setPrimaryFile delegate to model when file is present", () => {
-      const unstackSpy = vi.fn();
-      const setPrimarySpy = vi.fn();
+    it("unstackFile and setPrimaryFile delegate to model when file is present", async () => {
+      const unstackSpy = vi.fn(() => Promise.resolve());
+      const setPrimarySpy = vi.fn(() => Promise.resolve());
       const { wrapper, file } = mountPhotoFiles({
         modelOverrides: {
           unstackFile: unstackSpy,
@@ -425,7 +438,9 @@ describe("component/photo/edit/files", () => {
       });
 
       wrapper.vm.unstackFile(file);
+      await flushPromises();
       wrapper.vm.setPrimaryFile(file);
+      await flushPromises();
 
       expect(unstackSpy).toHaveBeenCalledWith(file.UID);
       expect(setPrimarySpy).toHaveBeenCalledWith(file.UID);
@@ -456,6 +471,68 @@ describe("component/photo/edit/files", () => {
       expect(deleteFileSpy).toHaveBeenCalledWith(file.UID);
       expect(wrapper.vm.deleteFile.dialog).toBe(false);
       expect(wrapper.vm.deleteFile.file).toBeNull();
+    });
+  });
+
+  describe("busy state", () => {
+    it("ignores further clicks until an unstack request completes", async () => {
+      let resolve;
+      const unstackSpy = vi.fn(() => new Promise((r) => (resolve = r)));
+      const { wrapper, file } = mountPhotoFiles({ modelOverrides: { unstackFile: unstackSpy } });
+
+      wrapper.vm.unstackFile(file);
+      wrapper.vm.unstackFile(file);
+      wrapper.vm.setPrimaryFile(file);
+      expect(unstackSpy).toHaveBeenCalledTimes(1);
+      expect(wrapper.vm.view.model.setPrimaryFile).not.toHaveBeenCalled();
+      expect(wrapper.vm.busy).toBe(true);
+
+      resolve();
+      await flushPromises();
+      expect(wrapper.vm.busy).toBe(false);
+    });
+
+    it("ignores further clicks until a primary file request completes", async () => {
+      let resolve;
+      const setPrimarySpy = vi.fn(() => new Promise((r) => (resolve = r)));
+      const { wrapper, file } = mountPhotoFiles({ modelOverrides: { setPrimaryFile: setPrimarySpy } });
+
+      wrapper.vm.setPrimaryFile(file);
+      wrapper.vm.setPrimaryFile(file);
+      wrapper.vm.unstackFile(file);
+      expect(setPrimarySpy).toHaveBeenCalledTimes(1);
+      expect(wrapper.vm.view.model.unstackFile).not.toHaveBeenCalled();
+
+      resolve();
+      await flushPromises();
+      expect(wrapper.vm.busy).toBe(false);
+    });
+
+    it("is cleared when a request fails", async () => {
+      const setPrimarySpy = vi.fn(() => Promise.reject(new Error("failed")));
+      const unstackSpy = vi.fn(() => Promise.reject(new Error("failed")));
+      const { wrapper, file } = mountPhotoFiles({ modelOverrides: { setPrimaryFile: setPrimarySpy, unstackFile: unstackSpy } });
+
+      wrapper.vm.setPrimaryFile(file);
+      await flushPromises();
+      expect(wrapper.vm.busy).toBe(false);
+
+      wrapper.vm.unstackFile(file);
+      await flushPromises();
+      expect(unstackSpy).toHaveBeenCalledTimes(1);
+      expect(wrapper.vm.busy).toBe(false);
+    });
+  });
+
+  describe("hasOtherOriginal", () => {
+    it("counts originals that are not sidecars or missing", () => {
+      const file = { UID: "raw", Root: "/" };
+      const others = (list) => mountPhotoFiles({ modelOverrides: { fileModels: vi.fn(() => [file, ...list]) } }).wrapper;
+      expect(others([{ UID: "jpg", Root: "/" }]).vm.hasOtherOriginal(file)).toBe(true);
+      expect(others([{ UID: "jpg", Root: "/", Missing: true }]).vm.hasOtherOriginal(file)).toBe(false);
+      expect(others([{ UID: "jpg", Root: "sidecar" }]).vm.hasOtherOriginal(file)).toBe(false);
+      expect(others([{ UID: "xmp", Root: "/", Sidecar: true }]).vm.hasOtherOriginal(file)).toBe(false);
+      expect(others([]).vm.hasOtherOriginal(null)).toBe(false);
     });
   });
 

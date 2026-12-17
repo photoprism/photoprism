@@ -61,11 +61,7 @@ func throttledLevel(name string) logrus.Level {
 		s, _ = rateLimitWarnings.LoadOrStore(name, &rate.Sometimes{Interval: RateLimitWarnInterval})
 	}
 
-	level := logrus.DebugLevel
-
-	s.(*rate.Sometimes).Do(func() { level = logrus.WarnLevel })
-
-	return level
+	return SometimesLevel(s.(*rate.Sometimes), logrus.WarnLevel)
 }
 
 // auditOrSystem records an audit entry where audit logs are enabled, and writes the line once, see auditOnce.

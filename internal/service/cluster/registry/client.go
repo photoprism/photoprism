@@ -3,11 +3,13 @@ package registry
 import (
 	"errors"
 	"maps"
+	"slices"
 	"sort"
 	"time"
 
 	"gorm.io/gorm"
 
+	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/service/cluster"
@@ -90,12 +92,10 @@ func toNode(c *entity.Client) *Node {
 	return n
 }
 
-// applyGroupConfig applies the node's group-based admission config to data,
-// honoring source priority per n.GroupsSrc: an admin-pinned (manual) config is
-// never replaced by an instance-declared (node) one, an instance declaration
-// replaces the config wholesale and clears values it previously declared, and
-// callers that don't manage group config (empty GroupsSrc) get plain
-// nil-means-no-change semantics without provenance updates.
+// applyGroupConfig applies the group admission config of the node to data, based on n.GroupsSrc.
+// A declaration (node) replaces the previous one. It never replaces a pinned config (manual), but
+// removes groups with the role default that it does not contain. If the source is empty, nil values
+// mean no change and the stored source is kept.
 func applyGroupConfig(data *entity.ClientData, n *Node) {
 	switch n.GroupsSrc {
 	case entity.ClientGroupsSrcManual:
@@ -123,6 +123,8 @@ func applyGroupConfig(data *entity.ClientData, n *Node) {
 			data.GroupsSrc = entity.ClientGroupsSrcManual
 		}
 	case entity.ClientGroupsSrcNode:
+		removeUndeclaredDefaults(data, n)
+
 		if data.GroupsSrc == entity.ClientGroupsSrcManual {
 			return
 		}
@@ -149,6 +151,21 @@ func applyGroupConfig(data *entity.ClientData, n *Node) {
 		if n.GroupsFullView != nil {
 			data.GroupsFullView = *n.GroupsFullView
 		}
+	}
+}
+
+// removeUndeclaredDefaults removes the stored groups with the role default that the node does not
+// declare with it, also from a pinned config, which stays pinned even if nothing else remains.
+func removeUndeclaredDefaults(data *entity.ClientData, n *Node) {
+	keyword := acl.RoleDefault.String()
+
+	for group, role := range data.AllowGroupRoles {
+		if role != keyword || n.AllowGroupRoles[group] == keyword {
+			continue
+		}
+
+		delete(data.AllowGroupRoles, group)
+		data.AllowGroups = slices.DeleteFunc(data.AllowGroups, func(g string) bool { return g == group })
 	}
 }
 

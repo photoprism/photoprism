@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/proc"
 )
 
 // DownloadToFileWithOptions downloads media using yt-dlp into files on disk (no piping).
@@ -198,13 +199,17 @@ func (result Metadata) DownloadToFileWithOptions(
 	}
 
 	// Capture stdout/stderr for parsing results and errors
-	stdoutBuf := &bytes.Buffer{}
-	stderrBuf := &bytes.Buffer{}
+	stdoutBuf := proc.NewHead(MaxInfoJSONBytes)
+	stderrBuf := proc.NewTail(0)
 	cmd.Stdout = stdoutBuf
 	cmd.Stderr = stderrBuf
 
 	log.Trace("cmd", " ", redactArgs(cmd.Args))
 	err := cmd.Run()
+
+	if stdoutBuf.Exceeded() {
+		return nil, fmt.Errorf("yt-dlp: %w", proc.ErrOutputTooLarge)
+	}
 
 	// Parse printed file paths from stdout
 	var files []string
@@ -231,7 +236,11 @@ func (result Metadata) DownloadToFileWithOptions(
 	}
 
 	if err != nil {
-		// Prefer returning the process error; callers can inspect stderr if needed
+		// The process error is returned with the reason yt-dlp gave for it, if any.
+		if message := stderrError(stderrBuf.String()); message != "" {
+			return files, fmt.Errorf("%w: %s", err, message)
+		}
+
 		return files, err
 	}
 

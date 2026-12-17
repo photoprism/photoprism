@@ -201,3 +201,37 @@ func TestPurgeExpired(t *testing.T) {
 		assert.Equal(t, 0, failed)
 	})
 }
+
+// TestPurgeExpiredFunc checks that each file is removed after its own maximum age.
+func TestPurgeExpiredFunc(t *testing.T) {
+	dir := t.TempDir()
+	old := time.Now().Add(-10 * time.Minute)
+
+	for _, name := range []string{"short.zip", "long.zip", "keep.zip"} {
+		fileName := filepath.Join(dir, name)
+		assert.NoError(t, os.WriteFile(fileName, []byte("x"), ModeFile))
+		assert.NoError(t, os.Chtimes(fileName, old, old))
+	}
+
+	maxAge := func(name string) time.Duration {
+		switch name {
+		case "short.zip":
+			return 5 * time.Minute
+		case "long.zip":
+			return time.Hour
+		default:
+			return 0
+		}
+	}
+
+	removed, remaining, failed := PurgeExpiredFunc(dir, ".zip", maxAge)
+	assert.Equal(t, 1, removed)
+	assert.Equal(t, 2, remaining)
+	assert.Zero(t, failed)
+	assert.NoFileExists(t, filepath.Join(dir, "short.zip"))
+	assert.FileExists(t, filepath.Join(dir, "long.zip"))
+	assert.FileExists(t, filepath.Join(dir, "keep.zip"))
+
+	removed, remaining, failed = PurgeExpiredFunc(dir, ".zip", nil)
+	assert.Zero(t, removed+remaining+failed)
+}

@@ -153,7 +153,7 @@ func UploadUserAvatar(router *gin.RouterGroup) {
 		// Save avatar image.
 		if err = c.SaveUploadedFile(file, stagePath); err != nil {
 			// Report a disk-full write failure as insufficient storage so the cause is clear.
-			if disk.IsNoSpace(err) {
+			if disk.IsNoSpace(err, uploadDir) {
 				disk.FlushFree()
 				event.AuditErr([]string{ClientIP(c), "session %s", "upload avatar", status.InsufficientStorage}, s.RefID)
 				Abort(c, http.StatusInsufficientStorage, i18n.ErrInsufficientStorage)

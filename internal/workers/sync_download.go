@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"sync/atomic"
 
 	"github.com/dustin/go-humanize/english"
 
@@ -81,15 +82,28 @@ func (w *Sync) download(a entity.Service) (complete bool, err error) {
 		}
 	}
 
+	// Once a worker has finished the files it received, the cached folder lists of the originals are
+	// removed, so they show the folders these files were added to.
+	var queued atomic.Bool
+
+	indexWorker, importWorker := syncIndexWorker, syncImportWorker
+
 	// Set up index worker
 	indexJobs := make(chan photoprism.IndexJob)
 
-	go syncIndexWorker(indexJobs)
+	go func() {
+		indexWorker(indexJobs)
+		flushSyncFolderLists(&queued)
+	}()
 	defer close(indexJobs)
 
 	// Set up import worker
 	importJobs := make(chan photoprism.ImportJob)
-	go syncImportWorker(importJobs)
+
+	go func() {
+		importWorker(importJobs)
+		flushSyncFolderLists(&queued)
+	}()
 	defer close(importJobs)
 
 	relatedFiles, err := w.relatedDownloads(a)
@@ -330,6 +344,8 @@ func (w *Sync) download(a entity.Service) (complete bool, err error) {
 			done[mf.FileName()] = true
 			related.Files = rf
 
+			queued.Store(true)
+
 			if a.SyncFilenames {
 				log.Infof("sync: indexing %s and related files", clean.Log(file.RemoteName))
 				indexJobs <- photoprism.IndexJob{
@@ -402,4 +418,11 @@ func syncRelated(mf *photoprism.MediaFile, stackSequences bool) (photoprism.Rela
 	return photoprism.PortableRelated(related, mf, func(f *photoprism.MediaFile) {
 		log.Debugf("sync: skipped %s because its name is not supported", clean.Log(f.BaseName()))
 	}), nil
+}
+
+// flushSyncFolderLists removes the cached folder lists of the originals if files were queued for indexing or import.
+func flushSyncFolderLists(queued *atomic.Bool) {
+	if queued.Load() {
+		get.FlushFolderLists(entity.RootOriginals)
+	}
 }

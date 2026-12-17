@@ -30,15 +30,13 @@ func vipsConvert(srcFile, dstFile string, orientation int) (_ image.Config, err 
 
 	logName := clean.Log(filepath.Base(dstFile))
 
-	img, err := vipsLoadFile(srcFile, vipsConvertImportParams(), logName)
+	// Wait for a share of the decode memory budget, as thumbnail renders do.
+	img, release, err := vipsLoadFile(srcFile, vipsConvertImportParams(), logName, vipsLoadAdmit)
 	if err != nil {
 		return image.Config{}, err
 	}
+	defer release()
 	defer img.Close()
-
-	if err = vipsCheckPixels(img, logName); err != nil {
-		return image.Config{}, err
-	}
 
 	// Skip EXIF orientation for HEIF/AVIF — libheif already applied irot/imir during decode.
 	if orientation > OrientationNormal && !vipsLoadedViaHeif(img) {

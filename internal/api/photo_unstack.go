@@ -5,13 +5,13 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"slices"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
-	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
@@ -41,37 +41,33 @@ func PhotoUnstack(router *gin.RouterGroup) {
 		}
 
 		conf := get.Config()
+		photoUid := clean.UID(c.Param("uid"))
 		fileUid := clean.UID(c.Param("file_uid"))
-		file, err := query.FileByUID(fileUid)
 
-		if err != nil {
-			log.Errorf("photo: %s (unstack)", err)
-			AbortEntityNotFound(c)
+		// Limit the action to a file of the photo in the request within the session scope.
+		file, ok := findPhotoFile(c, s, photoUid, fileUid, "photo", "unstack")
+
+		if !ok {
 			return
 		}
 
-		// Limit the edit to the file's own photo within the session scope.
-		if !search.PhotoSessionSeesEverything(s) {
-			if visible, vErr := search.PhotoVisibleToSession(file.PhotoUID, s); vErr != nil || !visible {
-				AbortForbidden(c)
-				return
-			}
+		photoFiles, filesErr := query.OriginalsByPhotoID(file.PhotoID)
+
+		if filesErr != nil {
+			log.Errorf("photo: %s (unstack)", filesErr)
+			AbortUnexpectedError(c)
+			return
 		}
 
 		// Originals of a multi-file capture stay with the files stacked under their name.
 		keepStacked := file.KeepStacked()
 
 		if !keepStacked && file.StackGroup() != "" {
-			photoFiles, filesErr := query.OriginalsByPhotoID(file.PhotoID)
-
-			if filesErr != nil {
-				log.Errorf("photo: %s (unstack)", filesErr)
-				AbortUnexpectedError(c)
-				return
-			}
-
 			keepStacked = file.KeepStackedWith(photoFiles)
 		}
+
+		// A file without another original in its photo has nothing to be unstacked from.
+		hasOther := slices.ContainsFunc(photoFiles, func(f entity.File) bool { return f.FileUID != file.FileUID })
 
 		switch {
 		case file.FilePrimary:
@@ -88,6 +84,10 @@ func PhotoUnstack(router *gin.RouterGroup) {
 			return
 		case keepStacked:
 			log.Errorf("photo: cannot unstack files of a multi-file capture")
+			AbortBadRequest(c)
+			return
+		case !hasOther:
+			log.Debugf("photo: %s is the only original of its photo (unstack)", clean.Log(fileUid))
 			AbortBadRequest(c)
 			return
 		}

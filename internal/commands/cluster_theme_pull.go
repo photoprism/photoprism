@@ -89,8 +89,10 @@ func clusterThemePullAction(ctx *cli.Context) error {
 			switch {
 			case isPortalRedirect(err):
 				return cli.Exit(err, 1)
+			case portalUnreachable(err):
+				return portalUnreachableError(portalURL, err)
 			case err != nil:
-				event.SystemWarn([]string{"cluster", "oauth token failed, falling back to join token", "%s"}, clean.ErrorFull(err))
+				event.SystemWarn([]string{"cluster", "oauth token request failed", "%s"}, clean.ErrorFull(err))
 			default:
 				token = t
 			}
@@ -108,7 +110,7 @@ func clusterThemePullAction(ctx *cli.Context) error {
 			}
 
 			if jt != "" && (clientID == "" || clientSecret == "") {
-				id, sec, err := obtainClientCredentialsViaRegister(portalURL, jt, conf.NodeName())
+				id, sec, err := obtainClientCredentialsViaRegister(conf, portalURL, jt)
 
 				if err == nil {
 					var t string
@@ -120,6 +122,8 @@ func clusterThemePullAction(ctx *cli.Context) error {
 
 				if isPortalRedirect(err) {
 					return cli.Exit(err, 1)
+				} else if portalUnreachable(err) {
+					return portalUnreachableError(portalURL, err)
 				}
 			}
 
@@ -166,7 +170,9 @@ func clusterThemePullAction(ctx *cli.Context) error {
 
 		// Use a short timeout for responsiveness; align with bootstrap defaults.
 		resp, err := cluster.NewPortalClient(cluster.BootstrapRegisterTimeout).Do(req) //nolint:gosec
-		if err != nil {
+		if portalUnreachable(err) {
+			return portalUnreachableError(portalURL, err)
+		} else if err != nil {
 			return err
 		}
 		defer func() {

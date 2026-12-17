@@ -1,6 +1,6 @@
 PhotoPrism — Backend CODEMAP
 
-**Last Updated:** December 13, 2026
+**Last Updated:** December 14, 2026
 
 Purpose
 - Give agents and contributors a fast, reliable map of where things live and how they fit together, so you can add features, fix bugs, and write tests without spelunking.
@@ -192,7 +192,7 @@ Testing
 - Full suite: `make test` (frontend + backend). Backend only: `make test-go`. `make test-short` skips heavy tests that `make test-go` covers: indexer, importer and worker runs, database transfers and resets, and schema migrations on a database server.
 - Focused packages: `go test ./internal/<pkg> -run <Name>`.
 - CLI tests: `PHOTOPRISM_CLI=noninteractive` or pass `--yes` to avoid prompts; use `RunWithTestContext` to prevent `os.Exit`.
-- SQLite DSN in tests is per‑suite (not empty). Clean up files if you capture the DSN.
+- SQLite DSN in tests is per‑suite (not empty) and carries `dsn.SQLiteTestParams`; use `c.DatabaseFile()` for the file name.
 - Frontend unit tests via Vitest are separate; see `frontend/CODEMAP.md`.
 - Config helpers automatically disable Hub service calls for tests (`hub.ApplyTestConfig()`).
 - Test configs auto-discover the repo `assets/` folder, so avoid adding per-package `PHOTOPRISM_ASSETS_PATH` shims unless you have an unusual layout.
@@ -208,9 +208,9 @@ Security & Hot Spots (Where to Look)
   - Core: `internal/ffmpeg/transcode_cmd.go`, `internal/ffmpeg/remux.go`, `internal/ffmpeg/v360.go`, `internal/ffmpeg/probe.go` (display orientation and crop for the VA-API and Quick Sync GPU paths).
   - Encoders (string builders only): `internal/ffmpeg/{apple,intel,nvidia,vaapi,vulkan,v4l}/avc.go`.
   - Tests guard HW runs with `PHOTOPRISM_FFMPEG_TEST_ENCODER`; otherwise assert command strings and negative paths.
-- Bounded image decodes: `pkg/fs/image_decode.go` (`DecodeImageFile`/`DecodeImageData`); header-first pixel and memory checks in `image_limits.go`, `image_jpeg.go`, `image_estimate.go`; shared decode budget in `image_admission.go`; header readers `image_bmp.go`, `image_tiff.go`, `image_psd.go`, `image_heif.go`, `image_jxl.go`, `image_ps.go`, `image_svg.go`, used by the converter preflight `MediaFile.CheckPixelBudget` (`internal/photoprism/mediafile_header.go`); tests: `go test ./pkg/fs -run 'Decode|Estimate|Jpeg' -count=1`.
+- Bounded image decodes: `pkg/fs/image_decode.go` (`DecodeImageFile`/`DecodeImageData`); header-first pixel and memory checks in `image_limits.go`, `image_jpeg.go`, `image_estimate.go`; shared decode budget in `image_admission.go`; header readers `image_bmp.go`, `image_tiff.go`, `image_psd.go`, `image_heif.go`, `image_jxl.go`, `image_ps.go`, `image_svg.go`, used by the converter preflight `MediaFile.CheckPixelBudget` (`internal/photoprism/mediafile_header.go`); HEIF items that libvips does not decode go to `heif-dec` (`MediaFile.HeifExternalDecode`, `internal/photoprism/convert_heif.go`) under the converter resource limits of `pkg/proc/limit*.go` (`proc.Limit`, `proc.ConverterLimits`, which `proc.Run` applies to every converter); tests: `go test ./pkg/fs -run 'Decode|Estimate|Jpeg' -count=1`.
 - libvips thumbnails:
-  - Pipeline: `internal/thumb/vips.go` (`Vips` render entry, export params); shrink-on-load and decode estimates `internal/thumb/vips_load.go` (`vipsLoadShrunk`, `vipsSequentialBytes`, `vipsRandomBytes`); init `internal/thumb/vips_init.go` (`VipsInit`); rotation `internal/thumb/vips_rotate.go` (`VipsRotate`); format conversion `internal/thumb/vips_convert.go` (`vipsConvert`, HEIC/AVIF via libheif); upload screening renditions `internal/thumb/vips_rendition.go` (`Rendition`, `CheckRendition`).
+  - Pipeline: `internal/thumb/vips.go` (`Vips` render entry, export params); shrink-on-load and decode estimates `internal/thumb/vips_load.go` (`vipsLoadShrunk`, `vipsSequentialBytes`, `vipsRandomBytes`); init `internal/thumb/vips_init.go` (`VipsInit`); rotation `internal/thumb/vips_rotate.go` (`VipsRotate`); format conversion `internal/thumb/vips_convert.go` (`vipsConvert`, HEIC/AVIF via libheif); upload screening renditions `internal/thumb/vips_rendition.go` (`Rendition`, `CheckRendition`); thin-image fill crops `internal/thumb/thin.go` (`ThinCenterPart` for AI model center crops).
   - Sizes & names: `internal/thumb/create.go` (`CacheName` read-only cache path, `FileName` creates the folder), `internal/thumb/sizes.go` (`MaxSize`, `MaxRenderSize`, `InvalidSize`), `internal/thumb/size.go` (`Uncached`, `ExceedsLimit`, `Clamp`, `Limit`), `internal/thumb/fit.go` (`FitSizes`, `FitBounds`), `internal/thumb/names.go`, `internal/thumb/filter.go`, `internal/thumb/cover.go` (`CoverSize`, `CoverFromFile`: the 3:1 WebP `cover` size); face/marker crop helpers live in `internal/thumb/crop` (e.g., `ParseThumb`, `IsCroppedThumb`).
   - Endpoints: `internal/api/thumbnails.go` (`GetThumb`), `internal/api/albums_cover.go` (`AlbumCover`, shared `coverSize`, which `cover` bypasses), `internal/api/labels_cover.go` (`LabelCover`), `internal/api/folders_cover.go` (`FolderCover`); response and cover caching in `internal/api/cache.go`; crop rendering is limited to names a thumb source holds (`internal/entity/query/crops.go`: `ThumbSources`, `CropThumbExists`, also read by `ThumbHashMap` for cache cleanup).
 

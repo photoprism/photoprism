@@ -1,8 +1,8 @@
 package photoprism
 
 import (
-	"bytes"
 	"fmt"
+	"io"
 	"os/exec"
 	"path/filepath"
 	"time"
@@ -78,27 +78,24 @@ func (w *Convert) FixJpeg(f *MediaFile, force bool) (*MediaFile, error) {
 	}
 
 	// Fetch command output.
-	var out bytes.Buffer
-	var stderr bytes.Buffer
-	cmd.Stdout = &out
-	cmd.Stderr = &stderr
+	stderr := proc.NewTail(0)
+	cmd.Stdout = io.Discard
+	cmd.Stderr = stderr
 	cmd.Env = append(cmd.Env, w.cmdEnv("")...)
 
-	log.Infof("convert: re-encoding %s (%s)", logName, filepath.Base(cmd.Path))
+	log.Infof("convert: re-encoding %s (%s)", logName, proc.Name(cmd))
 
 	// Log exact command for debugging in trace mode.
 	log.Trace(clean.Cmd(cmd))
 
 	// Run convert command.
 	if err = proc.Run(cmd, w.conf.ConvertTimeout()); err != nil {
-		if s := stderr.String(); s != "" {
-			err = fmt.Errorf("%w: %s", err, s)
-		}
+		err = withStderr(err, stderr.String())
 
 		LogConvertError(err, cmd, logName)
 		RemoveConvertOutput(cacheName, cmd)
 	} else if fs.FileExistsNotEmpty(cacheName) {
-		log.Infof("convert: %s re-encoded in %s (%s)", logName, time.Since(start), filepath.Base(cmd.Path))
+		log.Infof("convert: %s re-encoded in %s (%s)", logName, time.Since(start), proc.Name(cmd))
 	}
 
 	// Ok?

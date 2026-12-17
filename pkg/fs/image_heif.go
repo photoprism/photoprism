@@ -24,19 +24,82 @@ var errHeifBoxLimit = fmt.Errorf("%w: too many boxes", errUnsupportedImageFormat
 // heifImageTypes lists the item types of coded and derived images.
 var heifImageTypes = []string{"hvc1", "hev1", "av01", "avc1", "vvc1", "jpeg", "j2k1", "unci", "mski", "grid", "iovl", "iden", "tmap"}
 
+// heifUnlistedTypes lists image item types that libheif does not list as top-level images, so heif-dec does not
+// write them.
+var heifUnlistedTypes = []string{"hev1", "tmap"}
+
 // heifDerivedTypes lists the item types of derived images, whose inputs are referenced with dimg.
 var heifDerivedTypes = []string{"grid", "iovl", "iden", "tmap"}
+
+// heifExternalCodings lists the item codings that are decoded by an external converter rather than in-process,
+// with the bytes per pixel it was measured to use; all other codings are decoded in-process.
+var heifExternalCodings = map[string]int64{"j2k1": 17, "avc1": 5, "vvc1": 5, "unci": 10}
+
+// heifDecoderCodings lists what heif-dec was measured to need per pixel for codings decoded in-process when
+// libvips fails; other in-process codings are charged heifDecoderBytesPerPixel.
+var heifDecoderCodings = map[string]int64{"av01": 10}
+
+// heifDecoderBytesPerPixel is the least memory per pixel charged for a file decoded by heif-dec.
+const heifDecoderBytesPerPixel = 5
 
 // HeifInfo describes the images a HEIF or AVIF file declares in its meta box.
 type HeifInfo struct {
 	Primary image.Config // Size of the primary image.
 	Images  int          // Number of top-level images, which decoders may write to separate files.
 	Pixels  int64        // Pixels decoders read for all top-level images, with their inputs and alpha.
+	Codings []string     // Codings of all coded items, e.g. hvc1, av01, j2k1 or unci, sorted.
+	Depth   int          // Largest bits per channel of the coded items, or 0 if none declares it.
+	Index   int          // Position of the primary image among the Outputs in item ID order, from 1.
+	Outputs int          // Number of top-level images libheif lists and heif-dec writes, e.g. hev1 and tmap not.
+}
+
+// ExternalDecode reports whether the images use a coding that is decoded by an external converter.
+func (info HeifInfo) ExternalDecode() bool {
+	return info.externalBytesPerPixel() > 0
+}
+
+// ExternalDecodeBytes returns the memory an external converter is estimated to need for the images, or 0 if
+// they are decoded in-process. More than 8 bits per channel are charged 2.5 times as much.
+func (info HeifInfo) ExternalDecodeBytes() int64 {
+	return info.decodeBytes(info.externalBytesPerPixel())
+}
+
+// DecodeBytes returns the memory heif-dec is estimated to need for the images, whichever coding they use:
+// at least 5 bytes per pixel, the rate of the costliest coding, and 2.5 times that above 8 bits.
+func (info HeifInfo) DecodeBytes() int64 {
+	perPixel := int64(heifDecoderBytesPerPixel)
+
+	for _, coding := range info.Codings {
+		perPixel = max(perPixel, heifExternalCodings[coding], heifDecoderCodings[coding])
+	}
+
+	return info.decodeBytes(perPixel)
+}
+
+// decodeBytes returns the memory the images need at the given bytes per pixel, 2.5 times that above 8 bits.
+func (info HeifInfo) decodeBytes(perPixel int64) int64 {
+	bytes := heifMul(info.Pixels, perPixel)
+
+	if info.Depth > 8 {
+		bytes = heifMul(bytes/2, 5)
+	}
+
+	return bytes
+}
+
+// externalBytesPerPixel returns the largest bytes per pixel of the external codings, or 0 if none is used.
+func (info HeifInfo) externalBytesPerPixel() (bytes int64) {
+	for _, coding := range info.Codings {
+		bytes = max(bytes, heifExternalCodings[coding])
+	}
+
+	return bytes
 }
 
 // heifItem holds what the meta box declares about an item.
 type heifItem struct {
 	Type          string
+	Depth         int
 	Hidden        bool
 	Width, Height int64
 	Ispe          bool
@@ -273,8 +336,10 @@ func heifMeta(meta []byte, fileRead func([]byte, int64) error) (info HeifInfo, e
 		return info, errUnsupportedImageFormat
 	}
 
-	// Each item has one association entry, whose first ispe sets its size; auxC names the type of an auxiliary image.
+	// Each item has one association entry, whose first ispe sets its size; auxC names the type of an auxiliary image,
+	// and an item with more than one is refused, since decoders may read either.
 	seen := make(map[uint32]bool)
+	auxC := make(map[uint32]bool)
 
 	for _, data := range associations {
 		if err = heifAssociations(data, func(id uint32, indices []int) error {
@@ -305,7 +370,37 @@ func heifMeta(meta []byte, fileRead func([]byte, int64) error) (info HeifInfo, e
 					}
 
 					item.Width, item.Height, item.Ispe = int64(be.Uint32(property[4:8])), int64(be.Uint32(property[8:12])), true
+				case "pixi":
+					// Number of channels, then the bits per channel of each.
+					if len(property) > 5 {
+						for _, bits := range property[5:min(len(property), 5+int(property[4]))] {
+							item.Depth = max(item.Depth, int(bits))
+						}
+					}
+				case "hvcC":
+					// The luma and chroma bit depths minus 8 of the HEVC configuration, in case pixi is missing.
+					if len(property) > 18 {
+						item.Depth = max(item.Depth, 8+int(property[17]&7), 8+int(property[18]&7))
+					}
+				case "av1C":
+					// The high_bitdepth and twelve_bit flags of the AV1 configuration.
+					if len(property) > 2 {
+						switch {
+						case property[2]&0x60 == 0x60:
+							item.Depth = max(item.Depth, 12)
+						case property[2]&0x40 != 0:
+							item.Depth = max(item.Depth, 10)
+						default:
+							item.Depth = max(item.Depth, 8)
+						}
+					}
 				case "auxC":
+					if auxC[id] {
+						return errUnsupportedImageFormat
+					}
+
+					auxC[id] = true
+
 					if len(property) > 4 {
 						item.Aux, _, _ = strings.Cut(string(property[4:]), "\x00")
 					}
@@ -336,6 +431,9 @@ func heifCount(items map[uint32]*heifItem, refs []heifRef, primary uint32, canva
 		switch {
 		case from == nil:
 			continue
+		case ref.From == primary && (ref.Type == "thmb" || ref.Type == "auxl"):
+			// Decoders do not show a thumbnail or auxiliary image as the primary image, but another one.
+			return info, errUnsupportedImageFormat
 		case ref.Type == "thmb":
 			excluded[ref.From] = true
 		case ref.Type == "auxl":
@@ -350,9 +448,12 @@ func heifCount(items map[uint32]*heifItem, refs []heifRef, primary uint32, canva
 		case ref.Type == "dimg" && slices.Contains(heifDerivedTypes, from.Type):
 			inputs[ref.From] = append(inputs[ref.From], ref.To...)
 
-			// The inputs of a tone map (tmap) remain images of their own.
+			// Hidden inputs are read with the derived image only; visible ones, and the inputs of a tone
+			// map (tmap), remain images of their own.
 			for _, to := range ref.To {
-				excluded[to] = excluded[to] || from.Type != "tmap"
+				if input := items[to]; input != nil && input.Hidden && from.Type != "tmap" {
+					excluded[to] = true
+				}
 			}
 		}
 	}
@@ -425,7 +526,7 @@ func heifCount(items map[uint32]*heifItem, refs []heifRef, primary uint32, canva
 	}
 
 	info.Primary = image.Config{Width: int(min(width, math.MaxInt32)), Height: int(min(height, math.MaxInt32)), ColorModel: color.RGBA64Model}
-	info.Images = 1
+	info.Images, info.Index, info.Outputs = 1, 1, 1
 
 	for id, item := range items {
 		if id == primary || item.Hidden || excluded[id] || !slices.Contains(heifImageTypes, item.Type) {
@@ -440,7 +541,27 @@ func heifCount(items map[uint32]*heifItem, refs []heifRef, primary uint32, canva
 
 		info.Images++
 		info.Pixels = heifAdd(info.Pixels, n)
+
+		// libheif lists the top-level images in item ID order, which heif-dec numbers their files by.
+		if slices.Contains(heifUnlistedTypes, item.Type) {
+			continue
+		} else if info.Outputs++; id < primary {
+			info.Index++
+		}
 	}
+
+	// The codings of all coded items are recorded, whether or not decoders read them for these images.
+	for _, item := range items {
+		if !slices.Contains(heifImageTypes, item.Type) || slices.Contains(heifDerivedTypes, item.Type) {
+			continue
+		} else if !slices.Contains(info.Codings, item.Type) {
+			info.Codings = append(info.Codings, item.Type)
+		}
+
+		info.Depth = max(info.Depth, item.Depth)
+	}
+
+	slices.Sort(info.Codings)
 
 	return info, nil
 }

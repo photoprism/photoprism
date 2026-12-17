@@ -345,8 +345,8 @@ func TestUserSettings_ApplyTo(t *testing.T) {
 	assert.Equal(t, "lavender", r.UI.Theme)
 	assert.Equal(t, "Europe", r.UI.TimeZone)
 	assert.Equal(t, "default", r.UI.StartPage)
-	assert.Equal(t, true, r.Download.MediaRaw)
-	assert.Equal(t, false, r.Download.Originals)
+	assert.Equal(t, false, r.Download.MediaRaw)
+	assert.Equal(t, true, r.Download.Originals)
 	assert.Equal(t, false, r.Download.MediaSidecar)
 	assert.Equal(t, "satellite", r.Maps.Style)
 	assert.Equal(t, 1, r.Maps.Animate)
@@ -386,7 +386,7 @@ func TestUserSettings_ApplyTo(t *testing.T) {
 	assert.Equal(t, "Places", s.UI.StartPage)
 	assert.Equal(t, false, s.Download.MediaRaw)
 	assert.Equal(t, true, s.Download.Originals)
-	assert.Equal(t, true, s.Download.MediaSidecar)
+	assert.Equal(t, false, s.Download.MediaSidecar)
 	assert.Equal(t, "satellite", s.Maps.Style)
 	assert.Equal(t, 0, s.Maps.Animate)
 	assert.Equal(t, true, s.Index.Rescan)
@@ -456,5 +456,28 @@ func TestUserSettings_MarshalJSON(t *testing.T) {
 		data, err := json.Marshal(UserSettings{})
 		require.NoError(t, err)
 		assert.False(t, gjson.GetBytes(data, "UILanguage").Exists())
+	})
+}
+
+// TestUserSettings_ApplyToDownload checks that download preferences only exclude more files.
+func TestUserSettings_ApplyToDownload(t *testing.T) {
+	// wide includes every file, narrow excludes all it can.
+	wide := customize.DownloadSettings{Originals: false, MediaRaw: true, MediaSidecar: true}
+	narrow := customize.DownloadSettings{Originals: true, MediaRaw: false, MediaSidecar: false}
+	apply := func(m *UserSettings, d customize.DownloadSettings) customize.DownloadSettings {
+		return m.ApplyTo(&customize.Settings{Download: d}).Download
+	}
+	t.Run("Inherit", func(t *testing.T) {
+		assert.Equal(t, wide, apply(&UserSettings{}, wide))
+		assert.Equal(t, narrow, apply(&UserSettings{}, narrow))
+	})
+	t.Run("Narrow", func(t *testing.T) {
+		m := &UserSettings{DownloadOriginals: 1, DownloadMediaRaw: -1, DownloadMediaSidecar: -1}
+		assert.Equal(t, narrow, apply(m, wide))
+	})
+	t.Run("CannotWiden", func(t *testing.T) {
+		m := &UserSettings{DownloadOriginals: -1, DownloadMediaRaw: 1, DownloadMediaSidecar: 1}
+		assert.Equal(t, narrow, apply(m, narrow))
+		assert.Equal(t, wide, apply(m, wide))
 	})
 }

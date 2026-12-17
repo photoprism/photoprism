@@ -58,6 +58,21 @@ type ApiRequest struct {
 	Normalize      NormalizeType      `form:"-" yaml:"-" json:"-"`
 	ResponseFormat ApiFormat          `form:"-" yaml:"-" json:"-"`
 	Engine         string             `form:"-" yaml:"-" json:"-"`
+	downloads      []string           // IDs of the temporary downloads registered for Images or Url.
+}
+
+// releaseDownloads removes the temporary downloads registered for the request, once the remote
+// service no longer needs to fetch its images.
+func (r *ApiRequest) releaseDownloads() {
+	if r == nil {
+		return
+	}
+
+	for _, id := range r.downloads {
+		download.Unregister(id)
+	}
+
+	r.downloads = nil
 }
 
 // engineName returns the engine of the model the request was built for, or the given default.
@@ -94,6 +109,7 @@ func NewApiRequest(requestFormat ApiFormat, files Files, fileScheme scheme.Type,
 // NewApiRequestUrl returns a new Vision API request with the specified image Url as payload.
 func NewApiRequestUrl(fileName string, fileScheme scheme.Type, mediaSrc media.Src) (result *ApiRequest, err error) {
 	var imgUrl string
+	var downloads []string
 
 	switch mediaSrc {
 	case media.SrcRemote:
@@ -124,6 +140,7 @@ func NewApiRequestUrl(fileName string, fileScheme scheme.Type, mediaSrc media.Sr
 				return result, fmt.Errorf("%s (create download url)", err)
 			}
 
+			downloads = append(downloads, fileUuid)
 			imgUrl = fmt.Sprintf("%s/%s", DownloadUrl, fileUuid)
 		case scheme.Data:
 			var u *url.URL
@@ -146,6 +163,7 @@ func NewApiRequestUrl(fileName string, fileScheme scheme.Type, mediaSrc media.Sr
 		Model:          "",
 		Url:            imgUrl,
 		ResponseFormat: ApiFormatVision,
+		downloads:      downloads,
 	}, nil
 }
 
@@ -155,8 +173,16 @@ func NewApiRequestUrl(fileName string, fileScheme scheme.Type, mediaSrc media.Sr
 // media.SrcRemote the images are caller-supplied and MUST be https/data URLs: they are resolved
 // through remoteImageDataUrl (which rejects local paths and non-images), so a request can never
 // turn a vision call into an arbitrary local-file read.
-func NewApiRequestImages(images Files, fileScheme scheme.Type, mediaSrc media.Src) (*ApiRequest, error) {
+func NewApiRequestImages(images Files, fileScheme scheme.Type, mediaSrc media.Src) (result *ApiRequest, err error) {
 	imageUrls := make(Files, len(images))
+	var downloads []string
+
+	// Remove the downloads registered so far if the request cannot be built.
+	defer func() {
+		if result == nil {
+			(&ApiRequest{downloads: downloads}).releaseDownloads()
+		}
+	}()
 
 	if fileScheme == scheme.Https && !strings.HasPrefix(DownloadUrl, "https://") {
 		log.Tracef("vision: file request scheme changed from https to data because https is not configured")
@@ -178,6 +204,7 @@ func NewApiRequestImages(images Files, fileScheme scheme.Type, mediaSrc media.Sr
 				if err := download.Register(fileUuid, images[i]); err != nil {
 					return nil, fmt.Errorf("%s (create download url)", err)
 				} else {
+					downloads = append(downloads, fileUuid)
 					imageUrls[i] = fmt.Sprintf("%s/%s", DownloadUrl, fileUuid)
 				}
 			case scheme.Data:
@@ -202,6 +229,7 @@ func NewApiRequestImages(images Files, fileScheme scheme.Type, mediaSrc media.Sr
 		Model:          "",
 		Images:         imageUrls,
 		ResponseFormat: ApiFormatVision,
+		downloads:      downloads,
 	}, nil
 }
 

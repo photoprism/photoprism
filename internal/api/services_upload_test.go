@@ -57,6 +57,13 @@ func TestUploadToService(t *testing.T) {
 		assert.Equal(t, i18n.Msg(i18n.ErrEntityNotFound), val.String())
 		assert.Equal(t, http.StatusNotFound, r.Code)
 	})
+	t.Run("InvalidSelection", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		UploadToService(router)
+		r := PerformRequestWithBody(app, "POST", "/api/v1/services/1000000/upload", `{"folder": "/Photos", "selection": {"photos": [""]}}`)
+		assert.Equal(t, i18n.Msg(i18n.ErrBadRequest), gjson.Get(r.Body.String(), "error").String())
+		assert.Equal(t, http.StatusBadRequest, r.Code)
+	})
 }
 
 // TestShareAliases checks the remote destinations assigned below a selected folder.

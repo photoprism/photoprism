@@ -22,7 +22,6 @@ import (
 	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/time/tz"
 	"github.com/photoprism/photoprism/pkg/txt"
-	"github.com/photoprism/photoprism/pkg/txt/clip"
 )
 
 // MediaFile indexes a single media file on behalf of the default owner.
@@ -496,8 +495,8 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 	case m.IsPreviewImage():
 		// Update color information, if available.
 		if color, colorErr := m.Colors(Config().ThumbCachePath()); colorErr != nil {
-			log.Debugf("%s while detecting colors", colorErr.Error())
-			file.FileError = clip.Bytes(colorErr.Error(), txt.ClipError)
+			log.Debugf("%s while detecting colors", clean.Error(colorErr))
+			file.FileError = fileError(colorErr)
 			file.FilePrimary = false
 		} else {
 			file.FileMainColor = color.MainColor.Name()
@@ -665,8 +664,13 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 				_ = photo.SetFavorite(data.Favorite)
 			}
 		} else {
-			log.Warn(dataErr.Error())
-			file.FileError = clip.Bytes(dataErr.Error(), txt.ClipError)
+			file.FileError = fileError(dataErr)
+			log.Warn(file.FileError)
+
+			// The console gets the full message only when it says more than the stored one.
+			if full := clean.ErrorFull(dataErr); full != file.FileError {
+				event.SystemWarn([]string{"index", "%s"}, full)
+			}
 		}
 	case m.IsRaw(), m.IsImage():
 		if data := m.MetaData(); data.Error == nil {

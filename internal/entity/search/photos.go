@@ -78,8 +78,11 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		noMatch = true
 	} else if err != nil {
 		log.Debugf("search: %s", err)
-		return PhotoResults{}, 0, ErrBadRequest
+		return PhotoResults{}, 0, err
 	}
+
+	// A minimum quality the caller requires holds whatever the query text sets; a stored album filter still applies.
+	frm.Quality = max(frm.Quality, frm.MinQuality)
 
 	// The filter the caller passed, whose loose words ParseQueryString has put in place of the query.
 	callerFilter := frm.Filter
@@ -92,7 +95,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 
 	// Accept the album UID as scope for backward compatibility.
 	if rnd.IsUID(frm.Album, entity.AlbumUID) {
-		if txt.Empty(frm.Scope) {
+		if !hasScope(frm.Scope) {
 			frm.Scope = frm.Album
 		}
 
@@ -141,11 +144,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 	}
 
 	// Set default search distance.
-	if frm.Dist <= 0 {
-		frm.Dist = geo.DefaultDist
-	} else if frm.Dist > geo.DistLimit {
-		frm.Dist = geo.DistLimit
-	}
+	frm.Dist = geo.SearchDist(frm.Dist, geo.DistLimit)
 
 	// Specify table names and joins.
 	s := UnscopedDb().Table(entity.File{}.TableName()).Select(resultCols).
@@ -166,14 +165,24 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 	var userWords string
 
 	// Limit search results to a specific UID scope, e.g. when sharing.
-	if txt.NotEmpty(frm.Scope) {
+	if hasScope(frm.Scope) {
 		frm.Scope = strings.ToLower(frm.Scope)
 		userQuery := frm.Query
+		userUID := frm.UID
+		userPrimary := frm.Primary
 
 		if idType, idPrefix := rnd.IdType(frm.Scope); idType != rnd.TypeUID || idPrefix != entity.AlbumUID {
 			return PhotoResults{}, 0, ErrInvalidId
 		} else if album, albumErr = scopeAlbum(frm.Scope, album, limit); albumErr != nil || album.AlbumUID == "" {
+			if scopeDenied(sess, acl.ResourcePhotos, nil) {
+				auditSearchDenied(sess, acl.ResourcePhotos)
+				return PhotoResults{}, 0, ErrForbidden
+			}
+
 			return PhotoResults{}, 0, ErrInvalidId
+		} else if scopeDenied(sess, acl.ResourcePhotos, &album) {
+			auditSearchDenied(sess, acl.ResourcePhotos)
+			return PhotoResults{}, 0, ErrForbidden
 		} else if album.AlbumFilter == "" {
 			s = s.Joins("JOIN photos_albums ON photos_albums.photo_uid = files.photo_uid").
 				Where("photos_albums.hidden = FALSE AND photos_albums.album_uid = ?", album.AlbumUID)
@@ -182,6 +191,20 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 			return PhotoResults{}, 0, ErrBadFilter
 		} else {
 			frm.Filter = album.AlbumFilter
+
+			// The caller's primary-file filter is kept.
+			frm.Primary = frm.Primary || userPrimary
+
+			// A uid key in the album's stored filter narrows the caller's uid filter rather than replacing it.
+			if txt.NotEmpty(userUID) && userUID != frm.UID {
+				ids := SplitOr(strings.ToLower(userUID))
+
+				if cond, ok := uidCondition(ids); ok {
+					s = s.Where(cond, ids)
+				} else {
+					noMatch = true
+				}
+			}
 
 			// Words that came from the album's own filter are matched once, with the album's words.
 			if callerFilter != album.AlbumFilter && callerFilter != clean.SearchBindable(album.AlbumFilter) {
@@ -199,11 +222,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		}
 
 		// Enforce search distance range (km).
-		if frm.Dist <= 0 {
-			frm.Dist = geo.DefaultDist
-		} else if frm.Dist > geo.ScopeDistLimit {
-			frm.Dist = geo.ScopeDistLimit
-		}
+		frm.Dist = geo.SearchDist(frm.Dist, geo.ScopeDistLimit)
 	} else {
 		frm.Scope = ""
 	}
@@ -249,7 +268,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		// An album scope replaces the personal scope below and is gated here: a session without whole-library
 		// reach may scope only to an album it owns or has shared, and searches its own album with a stored
 		// filter within its own and shared pictures.
-		if frm.Scope != "" && !album.SharedWithSession(sess) && (sess.DeniesAll(acl.ResourcePhotos, libraryAccess) || sess.NotRegistered()) ||
+		if frm.Scope != "" && scopeDenied(sess, acl.ResourcePhotos, &album) ||
 			frm.Scope == "" && sess.Denies(acl.ResourcePhotos, acl.ActionSearch) {
 			auditSearchDenied(sess, acl.ResourcePhotos)
 			return PhotoResults{}, 0, ErrForbidden
@@ -336,26 +355,17 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		s = s.Where("files.file_sidecar = FALSE")
 	}
 
-	// Find specific UIDs only.
+	// Find specific UIDs only; IDs the search cannot use match nothing.
 	if txt.NotEmpty(frm.UID) {
 		ids := SplitOr(strings.ToLower(frm.UID))
 
-		idType, prefix := rnd.ContainsType(ids)
+		cond, ok := uidCondition(ids)
 
-		if idType == rnd.TypeUnknown {
-			return PhotoResults{}, 0, fmt.Errorf("%s ids specified", idType)
-		} else if idType.SHA() {
-			s = s.Where("files.file_hash IN (?)", ids)
-		} else if idType == rnd.TypeUID {
-			switch prefix {
-			case entity.PhotoUID:
-				s = s.Where("photos.photo_uid IN (?)", ids)
-			case entity.FileUID:
-				s = s.Where("files.file_uid IN (?)", ids)
-			default:
-				return PhotoResults{}, 0, fmt.Errorf("invalid ids specified")
-			}
+		if !ok {
+			return PhotoResults{}, 0, nil
 		}
+
+		s = s.Where(cond, ids)
 
 		// Find UIDs only to improve performance.
 		if sess == nil && frm.FindUidOnly() {
@@ -503,7 +513,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		s = s.Where("photos.deleted_at IS NULL")
 
 		if frm.Review {
-			s = s.Where("photos.photo_quality < 3")
+			s = s.Where("photos.photo_quality < ?", reviewedQuality)
 		} else if frm.Quality != 0 && !frm.Private {
 			s = s.Where("photos.photo_quality >= ?", frm.Quality)
 		}

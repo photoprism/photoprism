@@ -13,7 +13,17 @@ import (
 // and how many deletions failed. It is not recursive, an empty ext matches every regular file, and a
 // maxAge of zero or less or an unreadable dir removes nothing and reports zeros.
 func PurgeExpired(dir, ext string, maxAge time.Duration) (removed, remaining, failed int) {
-	if dir == "" || maxAge <= 0 {
+	if maxAge <= 0 {
+		return 0, 0, 0
+	}
+
+	return PurgeExpiredFunc(dir, ext, func(string) time.Duration { return maxAge })
+}
+
+// PurgeExpiredFunc works like PurgeExpired, but takes the maximum age of each file from maxAge, called with
+// the file name; a file whose maximum age is zero or less is kept.
+func PurgeExpiredFunc(dir, ext string, maxAge func(name string) time.Duration) (removed, remaining, failed int) {
+	if dir == "" || maxAge == nil {
 		return 0, 0, 0
 	}
 
@@ -24,7 +34,7 @@ func PurgeExpired(dir, ext string, maxAge time.Duration) (removed, remaining, fa
 	}
 
 	ext = strings.ToLower(ext)
-	cutoff := time.Now().Add(-maxAge)
+	now := time.Now()
 
 	for _, entry := range entries {
 		if entry.IsDir() || ext != "" && !strings.HasSuffix(strings.ToLower(entry.Name()), ext) {
@@ -37,7 +47,7 @@ func PurgeExpired(dir, ext string, maxAge time.Duration) (removed, remaining, fa
 			continue
 		}
 
-		if info.ModTime().After(cutoff) {
+		if age := maxAge(entry.Name()); age <= 0 || info.ModTime().After(now.Add(-age)) {
 			remaining++
 			continue
 		}

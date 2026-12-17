@@ -1,6 +1,6 @@
 ## PhotoPrism — Batch Edit Package
 
-**Last Updated:** December 10, 2026
+**Last Updated:** December 15, 2026
 
 ### Overview
 
@@ -49,7 +49,7 @@ The `internal/photoprism/batch` package implements the form schema (`PhotosForm`
 
 | Field                   | Type             | Examples                                                     | Notes                                                                                                                                                                                                       |
 |:------------------------|:-----------------|:-------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `photos`                | `string[]`       | `['pq1z9t3', 'px4y2k0']`                                     | Required. Contains `PhotoUID` values selected in the UI. Empty lists are rejected with `400`.                                                                                                               |
+| `photos`                | `string[]`       | `['ps6sg6be2lvl0yh7', 'ps6sg6be2lvl0yh8']`                                     | Required. Contains `PhotoUID` values selected in the UI. Empty lists are rejected with `400`, and so is an entry that is not a photo UID (after trimming and lowercasing).                                                                                                               |
 | `values`                | `PhotosForm`     | `{ "Title": { "action": "update", "value": "Vacation" } }`   | Optional. When omitted, the endpoint only loads the selection + aggregated form data.                                                                                                                       |
 | `values.Albums.items[]` | `Items` entry    | `{ "value": "ab1c", "title": "Favorites", "action": "add" }` | Action must be `add`/`remove`; `title` is used to create albums when `value` is empty.                                                                                                                      |
 | `values.Labels.items[]` | `Items` entry    | `{ "value": "lb2d", "action": "remove" }`                    | Removing requires a valid label UID. Adds accept either UID or plain title.                                                                                                                                 |
@@ -130,7 +130,7 @@ The SPA consumes the endpoint through a dedicated REST model, dialog component, 
 ### Gating & Configuration
 
 - ACL: only sessions allowed to `update` the `photos` resource with `access_all` may call this endpoint; read-only tokens fail early. Album changes additionally require `albumChangesAllowed`, and any other caller of `PrepareAndSavePhotos` must drop `values.Albums` itself unless the rule holds and pass the requesting user's UID (or `entity.OwnerUnknown`), since the package takes no session. In Pro and Portal, the `contributor` role lacks `update` on photos and cannot use batch edit.
-- Selection limits: `search.BatchPhotos` caps the request using `form.SearchPhotos.MaxResults` (default 5,000) to prevent runaway updates, and the ordered list returned there is reused verbatim for the API response so we avoid desynchronizing the frontend selection.
+- Selection limits: `search.BatchPhotos` accepts at most `form.MaxSelectionItems` (999) different photo UIDs and answers more with 400, and the ordered list returned there is reused verbatim for the API response so we avoid desynchronizing the frontend selection.
 - Workers: clearing `CheckedAt` ensures the metadata worker (`internal/workers/meta.go`) and downstream indexers revisit the files within the configured worker interval (default 10–20 minutes).
 - Read-only mode is not checked by this endpoint; it applies to the endpoints that change the originals folder.
 

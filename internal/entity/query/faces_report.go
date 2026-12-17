@@ -13,10 +13,6 @@ import (
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
-// SubjectUIDPrefix is the byte a subject uid starts with, which is how a person argument tells a
-// uid apart from a name without asking the caller which one it passed.
-const SubjectUIDPrefix = 'j'
-
 // LikeEscape is the escape character of the conditions LikeCond returns.
 const LikeEscape = clean.SqlLikeEscape
 
@@ -30,7 +26,7 @@ func PersonFilter(s string) (subjUID, nameLike string) {
 		return "", ""
 	}
 
-	if rnd.IsUID(s, SubjectUIDPrefix) {
+	if rnd.IsUID(s, entity.SubjectUID) {
 		return s, ""
 	}
 

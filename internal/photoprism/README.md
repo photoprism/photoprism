@@ -1,6 +1,6 @@
 ## PhotoPrism — Core Package
 
-**Last Updated:** December 13, 2026
+**Last Updated:** December 14, 2026
 
 ### Overview
 
@@ -47,7 +47,7 @@
 
 - Indexing: use `IndexMain` / `IndexRelated`; prefer `IndexOptions` factories.
 - Import: run via `ImportWorker` with `ImportOptions`; files imported together are stacked as one related set, files from separate batches only through a shared document ID or matching capture metadata.
-- Converters: use `Convert.ToImage` / `Convert.ToAvc` / `Convert.ToJson` / `Convert.TempPreviews`; options come from `config.Config`.
+- Converters: use `Convert.ToImage` / `Convert.ToAvc` / `Convert.ToJson` / `Convert.TempPreviews`; options come from `config.Config`. HEIC/HEIF and AVIF files that use JPEG 2000, AVC, VVC or uncompressed items are decoded by `heif-dec` rather than libvips (`MediaFile.HeifExternalDecode`, `convert_heif.go`, `mediafile_header.go`); `heif-dec` runs with an address-space limit of twice its estimate, at least 2 GiB and at most twice the decode memory budget, or the budget itself where an out-of-memory kill ends every process of PhotoPrism's control group (`memory.oom.group`, `env.MemoryOOMGroup`), and a raised OOM score (`proc.Limit`, `heifDecodeLimits`), is admitted within the decode memory budget (`ConvertCmd.WithDecodeEstimate`), and of the files it writes for several top-level images the one of the primary image is kept. On Linux, the other converters that `proc.Run` starts, and yt-dlp, run with the highest OOM score (`proc.ConverterLimits`) and no address-space limit, so that the kernel ends them before PhotoPrism when memory runs out; a converter that ends by a SIGKILL that `proc.Run` did not send is logged as a warning at most once per minute and at debug level otherwise (`proc.Killed`, `convert_killed.go`).
 - Vision: thumbnails for vision models are selected in `mediafile_vision.go`; ensure models exist in `internal/ai/vision`.
 - NSFW: `index_mediafile.go` flags new photos as `PhotoPrivate` when `PHOTOPRISM_DETECT_NSFW=true` and the selected NSFW source reports unsafe content. `PHOTOPRISM_NSFW_MODEL=labels` uses only LLM labels; `auto` uses the dedicated detector, whose `m.DetectNSFW()` returns an `nsfw.Result`; a new photo whose main file is not a JPEG or PNG is checked through its preview image (`detectNsfwOnIndex`). `none` disables both sources. Label NSFW fields are ignored outside `labels` mode. Full call-graph + flag matrix in [`internal/ai/nsfw/README.md`](../ai/nsfw/README.md).
 - Tests: targeted runs keep iteration fast, e.g.  
@@ -56,7 +56,7 @@
   Full suite: `go test ./internal/photoprism/...` (heavy; migrates fixtures).
   `-short` skips the tests that run the indexer or importer on fixture media.
 - Fixtures live under `storage/testdata`; tests expect initialized config (`config.TestConfig()` / `config.NewMinimalTestConfigWithDb`).
-- `internal/photoprism` tests isolate package-level storage and SQLite DSN in `TestMain` using temporary per-process paths (`PHOTOPRISM_STORAGE_PATH`, `PHOTOPRISM_TEST_DSN`) to avoid flaky cross-process collisions on macOS/Linux when multiple `go test` processes run in parallel.
+- `internal/photoprism` tests use `config.NewTestConfig("photoprism")` in `TestMain`, which creates its own `test-photoprism-*` folder under the storage path, so `go test` processes running at the same time do not clash; tests that need their own SQLite database call `useTestDb`. `TestMain` shuts libvips down last (`thumb.Shutdown`), so govips removes its temporary ICC profile folder.
 - Stateful tests that import/index media files should prefer isolated helpers like `config.NewMinimalTestConfigWithDb("<name>", filepath.Join(t.TempDir(), "storage"))` instead of shared `config.TestConfig()`.
 
 ### Transport-Stream Coordination
@@ -100,7 +100,7 @@ SVG, which is rendered with rsvg-convert only.
 
 ExifTool JSON output is captured with the shared `meta.JSONFileLimit()` limit (1 MiB by default).
 Output beyond that limit returns `meta.ErrJSONFileTooLarge` without publishing a partial
-cache file. Diagnostic output is retained up to 64 KiB, with a truncation marker on errors;
+cache file. Diagnostic output keeps its last 64 KiB (`proc.Tail`), starting with `[...] ` when earlier output was discarded;
 normal conversion timeouts and process cleanup remain in effect. Cached/external sidecars
 are independently bounded by the [metadata JSON reader](../meta/README.md#json-sidecar-reader).
 A cached export is reused only when it is a regular file enclosed in `[`...`]`; an empty or truncated
@@ -110,7 +110,8 @@ written through a staged sibling.
 Operators can override the shared JSON byte limit with `PHOTOPRISM_JSON_LIMIT` (positive
 decimal bytes, for example `4194304` for 4 MiB). Empty, invalid, zero, negative, or
 out-of-range values retain the 1 MiB default; there is no unlimited setting. The override
-applies to both sidecar reads and ExifTool stdout capture, not the 64 KiB stderr bound.
+applies to sidecar reads, ExifTool stdout capture, and the ffprobe output of the display probe
+(`ffmpeg.ProbeDisplay`) and `photoprism video info`, not the 64 KiB stderr bound.
 
 ### Test Coverage
 

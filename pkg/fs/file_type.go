@@ -27,10 +27,17 @@ func IsAnimatedImage(fileName string) bool {
 	return false
 }
 
-// IsPreviewImageExt checks if the filename has a JPEG or PNG extension, the formats used to show images.
+// PreviewImageTypes are the image formats used to show images, which other formats are converted to.
+var PreviewImageTypes = []Type{ImageJpeg, ImagePng}
+
+// IsPreviewImageType checks if the type is one of the PreviewImageTypes.
+func IsPreviewImageType(t Type) bool {
+	return slices.Contains(PreviewImageTypes, t)
+}
+
+// IsPreviewImageExt checks if the filename has the extension of one of the PreviewImageTypes.
 func IsPreviewImageExt(fileName string) bool {
-	t := FileType(fileName)
-	return t == ImageJpeg || t == ImagePng
+	return IsPreviewImageType(FileType(fileName))
 }
 
 // NewType creates a new file type from a filename extension.

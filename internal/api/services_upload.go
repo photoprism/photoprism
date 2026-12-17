@@ -12,6 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/service/webdav"
@@ -103,6 +104,9 @@ func UploadToService(router *gin.RouterGroup) {
 			return
 		}
 
+		// Each entry of a field counts and acts once.
+		frm.Selection = frm.Selection.Unique()
+
 		folder := frm.Folder
 
 		// A folder must leave room for the file names below it.
@@ -116,7 +120,10 @@ func UploadToService(router *gin.RouterGroup) {
 		selection := query.ShareSelection(m.ShareOriginals(), m.SyncYamlEnabled())
 		files, err := query.SelectedFilesForSession(frm.Selection, selection, s)
 
-		if err != nil {
+		if errors.Is(err, search.ErrInvalidId) || errors.Is(err, form.ErrTooManyItems) {
+			AbortBadRequest(c, err)
+			return
+		} else if err != nil {
 			AbortEntityNotFound(c)
 			return
 		}

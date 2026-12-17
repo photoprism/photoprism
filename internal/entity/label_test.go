@@ -45,7 +45,7 @@ func TestLabel_SaveForm(t *testing.T) {
 			LabelFavorite:    true,
 			LabelDescription: "desc",
 			LabelNotes:       "notes",
-			Thumb:            "thumb.jpg",
+			Thumb:            FileFixtures.Get("exampleFileName.jpg").FileHash,
 			ThumbSrc:         "manual",
 		}
 
@@ -55,13 +55,33 @@ func TestLabel_SaveForm(t *testing.T) {
 		assert.True(t, label.LabelFavorite)
 		assert.Equal(t, "desc", label.LabelDescription)
 		assert.Equal(t, "notes", label.LabelNotes)
-		assert.Equal(t, "thumb.jpg", label.Thumb)
+		assert.Equal(t, FileFixtures.Get("exampleFileName.jpg").FileHash, label.Thumb)
 		assert.Equal(t, "manual", label.ThumbSrc)
 	})
 	t.Run("InvalidForm", func(t *testing.T) {
 		label := createTestLabel(t, "save-form-invalid")
 		err := label.SaveForm(&form.Label{})
 		assert.Error(t, err)
+	})
+	t.Run("StoredThumb", func(t *testing.T) {
+		// A stored value that is not checked again keeps saving with the other fields.
+		label := createTestLabel(t, "save-form-stored-thumb")
+		require.NoError(t, UnscopedDb().Model(label).UpdateColumn("thumb", "legacy\x01").Error)
+		label.Thumb = "legacy\x01"
+
+		frm, err := form.NewLabel(*label)
+		require.NoError(t, err)
+		frm.LabelName = "Stored Thumb Renamed"
+		require.NoError(t, label.SaveForm(frm))
+		assert.Equal(t, "Stored Thumb Renamed", label.LabelName)
+		assert.Equal(t, "legacy", label.Thumb)
+	})
+	t.Run("InvalidThumb", func(t *testing.T) {
+		label := createTestLabel(t, "save-form-invalid-thumb")
+		err := label.SaveForm(&form.Label{LabelName: "Invalid Thumb", Thumb: "thumb.jpg", ThumbSrc: "manual"})
+		assert.ErrorIs(t, err, ErrInvalidValue)
+		assert.Equal(t, "", label.Thumb)
+		assert.NotEqual(t, "Invalid Thumb", label.LabelName)
 	})
 }
 

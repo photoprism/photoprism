@@ -221,6 +221,31 @@ func TestUriRedactedName(t *testing.T) {
 }
 
 func TestLogUri(t *testing.T) {
+	t.Run("ErrorShapes", func(t *testing.T) {
+		// The URI shapes Error redacts in a message, which a log line can hold as well.
+		for _, s := range []string{
+			"get http://user:s3cret@host/x failed",
+			"get 'http://user:s3cret@host/x' failed",
+			"Get \"http://user:s3cret@host/x\": dial tcp: lookup host",
+			"parse \"http://user:s3cret@host:x/\": invalid port \":x\" after host",
+			"parse \"http://user:s3cret@ho st/\": invalid character",
+			"get http://user:s3cret@[::1/x failed",
+			"get http://user:s3cret@host/x?a=%zz&token=s3cret failed",
+			"get http://user:s3c'ret@host/x failed",
+			"get http://user:s3c%ret@host/x failed",
+			"get http://user:s3c@ret@host/x failed",
+			"get http://s3cret@host/x failed",
+			"get HTTP://user:s3cret@host/x failed",
+			"get http://host/x?ToKeN=s3cret#f failed",
+			"get http://host/x?token=s3cret'. failed",
+			"get http://user:s3cret@host/x" + strings.Repeat("a", LengthLimit) + " failed",
+			"get http://host/x?token=s3cret" + strings.Repeat("a", LengthLimit) + " failed",
+			"get http://a/?next=http://user:s3cret@host/&token=x failed",
+			"get http://user:s3cret@host:x/?a=1 failed",
+		} {
+			assert.NotContains(t, LogUri(s), "ret", s[:min(len(s), 60)])
+		}
+	})
 	t.Run("Userinfo", func(t *testing.T) {
 		assert.Equal(t, "https://user:***@example.com/path?q=1", LogUri("https://user:secret@example.com/path?q=1"))
 	})
@@ -267,6 +292,14 @@ func TestLogUri(t *testing.T) {
 }
 
 func TestUriRedactedText(t *testing.T) {
+	t.Run("UnparsableWithoutQuery", func(t *testing.T) {
+		for _, s := range []string{
+			`parse "http://user:s3cret@host:x/": invalid port`,
+			"get http://user:s3cret@host/x" + strings.Repeat("a", LengthLimit) + " failed",
+		} {
+			assert.NotContains(t, UriRedactedText(s), "s3cret", s[:min(len(s), 60)])
+		}
+	})
 	t.Run("NoUri", func(t *testing.T) {
 		assert.Equal(t, "no scheme here", UriRedactedText("no scheme here"))
 	})

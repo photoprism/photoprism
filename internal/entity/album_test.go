@@ -1188,6 +1188,36 @@ func TestAlbum_SaveForm(t *testing.T) {
 		assert.Equal(t, "Family", album.AlbumCategory)
 
 	})
+	t.Run("Cover", func(t *testing.T) {
+		album := NewAlbum("Cover Test", AlbumManual)
+		require.NoError(t, album.Save())
+		t.Cleanup(func() { _ = album.DeletePermanently() })
+
+		hash := FileFixtures.Get("exampleFileName.jpg").FileHash
+		frm, err := form.NewAlbum(*album)
+		require.NoError(t, err)
+
+		frm.Thumb, frm.ThumbSrc = hash, SrcManual
+		require.NoError(t, album.SaveForm(frm))
+		assert.Equal(t, hash, album.Thumb)
+		assert.Equal(t, SrcManual, album.ThumbSrc)
+
+		// A value that is neither a file hash nor a crop name leaves the album unchanged.
+		frm.Thumb, frm.AlbumTitle = "thumb.jpg", "Cover Test Renamed"
+		assert.ErrorIs(t, album.SaveForm(frm), ErrInvalidValue)
+		assert.Equal(t, hash, album.Thumb)
+		assert.Equal(t, "Cover Test", album.AlbumTitle)
+
+		// A stored value that is not checked again keeps saving with the other fields.
+		require.NoError(t, UnscopedDb().Model(album).UpdateColumn("thumb", "legacy").Error)
+		album.Thumb = "legacy"
+		frm, err = form.NewAlbum(*album)
+		require.NoError(t, err)
+		frm.AlbumTitle = "Cover Test Renamed"
+		require.NoError(t, album.SaveForm(frm))
+		assert.Equal(t, "legacy", album.Thumb)
+		assert.Equal(t, "Cover Test Renamed", album.AlbumTitle)
+	})
 	t.Run("TypeKept", func(t *testing.T) {
 		album := NewAlbum("Type Kept Test", AlbumMoment)
 		require.NoError(t, album.Save())

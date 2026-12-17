@@ -38,7 +38,7 @@ func TestIndex_Insta360LensNotVideo(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			folder := "insta360lens" + strings.ToLower(tc.name)
 			cfg := newInsta360StackConfig(t, folder, false)
-			hook := newSequenceLogHook(t)
+			hook := captureLog(t)
 			dir := filepath.Join(cfg.OriginalsPath(), folder)
 
 			for name, content := range map[string]string{insta360StackLeft: tc.left, insta360StackRight: tc.right} {
@@ -98,7 +98,7 @@ func TestImport_Insta360LensNotVideo(t *testing.T) {
 
 	folder := "insta360importlens"
 	cfg := newInsta360StackConfig(t, folder, false)
-	hook := newSequenceLogHook(t)
+	hook := captureLog(t)
 	importDir := filepath.Join(cfg.ImportPath(), folder)
 
 	writeInsta360StackMedia(t, cfg, importDir, insta360StackLeft)

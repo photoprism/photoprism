@@ -11,6 +11,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/service/cluster"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -67,12 +68,12 @@ func (c *Config) OIDCUri() *url.URL {
 	if uri := c.options.OIDCUri; uri == "" {
 		return &url.URL{}
 	} else if result, err := url.Parse(uri); err != nil {
-		event.SystemWarn([]string{"oidc", "provider uri", "parse", "%s"}, clean.ErrorFull(err))
+		event.SystemWarn([]string{"oidc", "provider uri", "%s", "cannot be parsed"}, clean.LogUri(cluster.RedactedUserinfo(uri)))
 		return &url.URL{}
 	} else if result.Scheme == "https" {
 		return result
 	} else {
-		event.SystemWarn([]string{"oidc", "provider uri", "%s", "insecure or unsupported"}, clean.Log(uri))
+		event.SystemWarn([]string{"oidc", "provider uri", "%s", "insecure or unsupported"}, clean.LogUri(cluster.RedactedUserinfo(uri)))
 		return &url.URL{}
 	}
 }
@@ -267,6 +268,33 @@ func (c *Config) OIDCDomain() string {
 	return clean.Domain(c.options.OIDCDomain)
 }
 
+// OIDCInitialRole returns the role of new accounts that a Portal admits without a specific role.
+// It is the OIDC default role, or guest if that role is not usable or is admin.
+func (c *Config) OIDCInitialRole() acl.Role {
+	switch role := c.OIDCRole(); role {
+	case acl.RoleNone, acl.RoleAdmin:
+		return acl.RoleGuest
+	default:
+		return role
+	}
+}
+
+// warnInitialRole warns when an instance starts if groups are mapped to the role default, but the
+// configured OIDC role cannot be the initial role of their accounts. Editions register their roles in
+// the init stage, so it must not be called before.
+func (c *Config) warnInitialRole() {
+	if c.Portal() || !c.Starting() || c.StartReport() || c.detachingServer() {
+		return
+	} else if role := c.OIDCRole(); role != acl.RoleNone && role != acl.RoleAdmin {
+		return
+	} else if _, _, defaults := c.ClusterGroupConfig(); len(defaults) == 0 {
+		return
+	}
+
+	event.SystemWarn([]string{"config", "oidc-role %s cannot be used for groups mapped to default, new accounts get the role %s"},
+		clean.LogQuote(c.options.OIDCRole), c.OIDCInitialRole().String())
+}
+
 // OIDCRole returns the default user role when signing up via OIDC.
 func (c *Config) OIDCRole() acl.Role {
 	if c.options.OIDCRole == "" {
@@ -308,7 +336,7 @@ func (c *Config) OIDCReport() (rows [][]string, cols []string) {
 	cols = []string{"Name", "Value"}
 
 	rows = [][]string{
-		{"oidc-uri", c.OIDCUri().String()},
+		{"oidc-uri", cluster.RedactedOptionUrl(c.OIDCUri().String())},
 		{"oidc-client", c.OIDCClient()},
 		{"oidc-secret", maskedSecret(c.OIDCSecret())},
 		{"oidc-scopes", c.OIDCScopes()},

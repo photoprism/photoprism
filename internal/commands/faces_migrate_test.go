@@ -69,7 +69,7 @@ func TestFacesMigrateAction(t *testing.T) {
 				UpdateColumn("embeddings_json", []byte(stored)).Error)
 		})
 
-		hook := captureMigrateLog(t)
+		hook := captureSystemLog(t)
 
 		_, err := RunWithTestContext(FacesMigrateCommand, []string{"migrate", "--to=facenet", "--dry-run", "--yes"})
 		require.NoError(t, err)
@@ -225,8 +225,7 @@ func TestCancelOnInterrupt(t *testing.T) {
 	t.Run("SignalCancels", func(t *testing.T) {
 		logger, ok := log.(*logrus.Logger)
 		require.True(t, ok)
-		hook := test.NewLocal(logger)
-		t.Cleanup(hook.Reset)
+		hook := captureLoggerHook(t, logger)
 
 		notified, stopped := countSignalCalls(t)
 		ctx, stop := cancelOnInterrupt(context.Background(), syscall.SIGUSR2)
@@ -335,21 +334,34 @@ func TestPercentOf(t *testing.T) {
 	})
 }
 
-// captureMigrateLog records what the migrate command logs, including system log warnings.
-func captureMigrateLog(t *testing.T) *test.Hook {
+// captureSystemLog records what a command logs, including system log warnings, until the test ends.
+func captureSystemLog(t *testing.T) *test.Hook {
 	t.Helper()
 
 	logger, ok := log.(*logrus.Logger)
 	require.True(t, ok)
 
-	hook := test.NewLocal(logger)
+	hook := captureLoggerHook(t, logger)
 	system := event.SystemLog
 	event.SystemLog = logger
 
-	t.Cleanup(func() {
-		event.SystemLog = system
-		hook.Reset()
-	})
+	t.Cleanup(func() { event.SystemLog = system })
+
+	return hook
+}
+
+// captureLoggerHook attaches a test hook to the logger and restores its previous hooks when the test ends.
+func captureLoggerHook(t *testing.T, logger *logrus.Logger) *test.Hook {
+	t.Helper()
+
+	hooks := make(logrus.LevelHooks, len(logger.Hooks))
+
+	for level, levelHooks := range logger.Hooks {
+		hooks[level] = append([]logrus.Hook(nil), levelHooks...)
+	}
+
+	hook := test.NewLocal(logger)
+	t.Cleanup(func() { logger.ReplaceHooks(hooks) })
 
 	return hook
 }
@@ -368,7 +380,7 @@ func migrateLogMessages(hook *test.Hook) string {
 
 // TestReportOriginalsUnavailable pins that the warning says what the run does without the originals.
 func TestReportOriginalsUnavailable(t *testing.T) {
-	hook := captureMigrateLog(t)
+	hook := captureSystemLog(t)
 
 	reportOriginalsUnavailable("/photos/originals")
 
@@ -385,7 +397,7 @@ func TestReportOriginalsUnavailable(t *testing.T) {
 // TestReportStaleMarkers pins that only markers holding a vector are counted as losing one.
 func TestReportStaleMarkers(t *testing.T) {
 	t.Run("VectorsAndNone", func(t *testing.T) {
-		hook := captureMigrateLog(t)
+		hook := captureSystemLog(t)
 
 		reportStaleMarkers(photoprism.FacesMigratePlan{Markers: query.FaceMigrationMarkerCounts{Valid: 1000, Vectors: 713, Ready: 13}})
 
@@ -402,7 +414,7 @@ func TestReportStaleMarkers(t *testing.T) {
 	})
 	t.Run("OnlyVectorless", func(t *testing.T) {
 		// The library an earlier finalize cleared: nothing it re-embeds can lose a vector.
-		hook := captureMigrateLog(t)
+		hook := captureSystemLog(t)
 
 		reportStaleMarkers(photoprism.FacesMigratePlan{Markers: query.FaceMigrationMarkerCounts{Valid: 300, Vectors: 13, Ready: 13}})
 
@@ -411,7 +423,7 @@ func TestReportStaleMarkers(t *testing.T) {
 		assert.Contains(t, out, "287 markers hold no vector")
 	})
 	t.Run("AllReady", func(t *testing.T) {
-		hook := captureMigrateLog(t)
+		hook := captureSystemLog(t)
 
 		reportStaleMarkers(photoprism.FacesMigratePlan{Markers: query.FaceMigrationMarkerCounts{Valid: 50, Vectors: 50, Ready: 50}})
 
@@ -424,7 +436,7 @@ func TestReportStaleMarkers(t *testing.T) {
 // missing from the originals, which is the only part nothing can recover.
 func TestReportMigrationCropCoverage(t *testing.T) {
 	t.Run("ForecastsTheRendering", func(t *testing.T) {
-		hook := captureMigrateLog(t)
+		hook := captureSystemLog(t)
 
 		reportMigrationCropCoverage(photoprism.FacesMigratePlan{
 			CropCoverage: query.FaceMigrationCropCounts{Total: 41252, FullDetail: 19501, Upscaled: 15689, SourceTooSmall: 6062},
@@ -442,7 +454,7 @@ func TestReportMigrationCropCoverage(t *testing.T) {
 		assert.NotContains(t, out, "thumb-size")
 	})
 	t.Run("SmallOriginalsAreStatedApart", func(t *testing.T) {
-		hook := captureMigrateLog(t)
+		hook := captureSystemLog(t)
 
 		reportMigrationCropCoverage(photoprism.FacesMigratePlan{
 			CropCoverage: query.FaceMigrationCropCounts{Total: 100, FullDetail: 40, SourceTooSmall: 60},
@@ -456,7 +468,7 @@ func TestReportMigrationCropCoverage(t *testing.T) {
 	})
 	t.Run("OriginalsUnavailable", func(t *testing.T) {
 		// Without the originals nothing can be rendered again, so the forecast says the crops stay upscaled.
-		hook := captureMigrateLog(t)
+		hook := captureSystemLog(t)
 
 		reportMigrationCropCoverage(photoprism.FacesMigratePlan{
 			CropCoverage:         query.FaceMigrationCropCounts{Total: 100, FullDetail: 70, Upscaled: 30},
@@ -472,10 +484,58 @@ func TestReportMigrationCropCoverage(t *testing.T) {
 	t.Run("NothingMeasured", func(t *testing.T) {
 		// A library with no renditions at all is cropped from the originals, so there is no
 		// coverage to report on.
-		hook := captureMigrateLog(t)
+		hook := captureSystemLog(t)
 
 		reportMigrationCropCoverage(photoprism.FacesMigratePlan{})
 
 		assert.Empty(t, migrateLogMessages(hook))
+	})
+}
+
+// TestReportMigrationResult covers the summary a finished run logs and the lines only its costs add.
+func TestReportMigrationResult(t *testing.T) {
+	t.Run("SummaryOnly", func(t *testing.T) {
+		hook := captureSystemLog(t)
+
+		reportMigrationResult(photoprism.FacesMigrateResult{Migrated: 12, Skipped: 3, Failed: 1, Unlinked: 2,
+			PreservedSubjects: 4, PreservedMarkers: 9, HiddenClusters: 1, RebuiltSubjects: 5, AttentionSubjects: 6}, face.ModelFaceNet)
+
+		entries := hook.AllEntries()
+		require.Len(t, entries, 1)
+		assert.Equal(t, logrus.InfoLevel, entries[0].Level)
+		assert.Equal(t, "faces: migrated 12 markers, skipped 3, failed 1, 2 without a file; preserved 4 people, "+
+			"9 assignments and 1 hidden clusters, rebuilt 5 clusters, 6 need attention", entries[0].Message)
+	})
+	t.Run("Costs", func(t *testing.T) {
+		hook := captureSystemLog(t)
+
+		reportMigrationResult(photoprism.FacesMigrateResult{RenderedThumbs: 7, FailedThumbs: 2, UnalignedCrops: 3,
+			Retained: 4, LiftedRejections: 5, ExcludedMarkers: 6, LowQualityMarkers: 1}, face.ModelFaceNet)
+
+		out := migrateLogMessages(hook)
+		assert.Contains(t, out, "rendered 7 thumbnail(s) from originals")
+		assert.Contains(t, out, "2 file(s) could not be given the wider thumbnail")
+		assert.Contains(t, out, "3 marker(s) could not be aligned")
+		assert.Contains(t, out, "4 markers kept the vector another detector's crop produced")
+		assert.Contains(t, out, "5 re-embedded marker(s) whose name a person had removed")
+		assert.Contains(t, out, "6 assignment(s) were left out of a cluster as outliers, and 1 as too low-quality")
+		assert.NotContains(t, out, "the configured face model is now")
+
+		// Only the upscaled crops are a loss the vectors keep, so only they warn.
+		var warnings int
+		for _, entry := range hook.AllEntries() {
+			if entry.Level == logrus.WarnLevel {
+				warnings++
+				assert.Contains(t, entry.Message, "wider thumbnail")
+			}
+		}
+		assert.Equal(t, 1, warnings)
+	})
+	t.Run("ModelRecorded", func(t *testing.T) {
+		hook := captureSystemLog(t)
+
+		reportMigrationResult(photoprism.FacesMigrateResult{ModelRecorded: true}, face.ModelFaceNet)
+
+		assert.Contains(t, migrateLogMessages(hook), faceModelSwitchedMessage(face.ModelFaceNet))
 	})
 }
