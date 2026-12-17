@@ -1143,7 +1143,7 @@ func TestUploadUserFiles_Multipart_ZipUnsafeAndNestedEntries(t *testing.T) {
 	conf.Options().UploadAllow = "jpg,zip"
 	conf.Options().UploadNSFW = true
 	UploadUserFiles(router)
-	token := AuthenticateAdmin(app, router)
+	token := AuthenticateAdmin(t, app, router)
 
 	adminUid := entity.Admin.UserUID
 	defer removeUploadDirsForToken(t, filepath.Join(conf.UserStoragePath(adminUid), "upload"), "zipunsafe")
