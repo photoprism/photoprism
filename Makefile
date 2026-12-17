@@ -860,6 +860,7 @@ test-sh:
 	bash scripts/test/acceptance-hub-test.sh
 	bash scripts/test/git-checkout-test.sh
 	bash scripts/test/gettext-lint-test.sh
+	bash scripts/test/s6-finish-test.sh
 	bash scripts/test/time-test.sh
 test-js:
 	$(info Running JS unit tests...)
@@ -1530,7 +1531,7 @@ lint-go:
 	golangci-lint run --issues-exit-code 0 ./pkg/... ./internal/... ./.../internal/...
 lint-sh:
 	$(info Checking the shell scripts that ship in the container images and the test scripts...)
-	shellcheck scripts/dist/*.sh scripts/test/*.sh scripts/git-checkout.sh
+	shellcheck scripts/dist/*.sh scripts/dist/services/*/finish scripts/test/*.sh scripts/git-checkout.sh
 check-api-request-limits:
 	$(info Checking API request-body limits...)
 	bash ./scripts/lint/check-api-request-limits.sh
