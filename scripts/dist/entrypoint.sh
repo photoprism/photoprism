@@ -121,14 +121,15 @@ if [[ ${INIT_SCRIPT} ]] && [[ $(/usr/bin/id -u) == "0" ]] && [[ ${PHOTOPRISM_UID
 
     # run command as uid:gid
     ([[ ${DOCKER_ENV} != "prod" ]] || /usr/bin/setpriv --reuid "${PHOTOPRISM_UID}" --regid "${PHOTOPRISM_GID}" --pdeathsig keep --init-groups --inh-caps -all "/scripts/audit.sh") \
-     && (while /usr/bin/setpriv --reuid "${PHOTOPRISM_UID}" --regid "${PHOTOPRISM_GID}" --pdeathsig keep --init-groups --inh-caps -all "$@"; ret=$?; [[ $ret -eq 1 ]]; do echo "${@}"; done) &
+     && (while /usr/bin/setpriv --reuid "${PHOTOPRISM_UID}" --regid "${PHOTOPRISM_GID}" --pdeathsig keep --init-groups --inh-caps -all "$@"; ret=$?; [[ $ret -eq 1 ]]; do sleep 1; echo "${@}"; done) &
   else
     echo "switching to uid ${PHOTOPRISM_UID}"
     echo "${@}"
 
-    # run command as uid
-    ([[ ${DOCKER_ENV} != "prod" ]] || /usr/bin/setpriv --reuid "${PHOTOPRISM_UID}" --regid "$(/usr/bin/id -g "${PHOTOPRISM_UID}")" --pdeathsig keep --init-groups --inh-caps -all "/scripts/audit.sh") \
-     && (while /usr/bin/setpriv --reuid "${PHOTOPRISM_UID}" --regid "${PHOTOPRISM_GID}" --pdeathsig keep --init-groups --inh-caps -all "$@"; ret=$?; [[ $ret -eq 1 ]]; do echo "${@}"; done) &
+    # run command as uid and the primary group of the user
+    gid=$(/usr/bin/id -g "${PHOTOPRISM_UID}")
+    ([[ ${DOCKER_ENV} != "prod" ]] || /usr/bin/setpriv --reuid "${PHOTOPRISM_UID}" --regid "${gid}" --pdeathsig keep --init-groups --inh-caps -all "/scripts/audit.sh") \
+     && (while /usr/bin/setpriv --reuid "${PHOTOPRISM_UID}" --regid "${gid}" --pdeathsig keep --init-groups --inh-caps -all "$@"; ret=$?; [[ $ret -eq 1 ]]; do sleep 1; echo "${@}"; done) &
   fi
 else
   echo "running as uid $(id -u)"
@@ -136,7 +137,7 @@ else
 
   # run command
   ([[ ${DOCKER_ENV} != "prod" ]] || "/scripts/audit.sh") \
-   && (while "$@"; ret=$?; [[ $ret -eq 1 ]]; do echo "${@}"; done) &
+   && (while "$@"; ret=$?; [[ $ret -eq 1 ]]; do sleep 1; echo "${@}"; done) &
 fi
 
 PID=$!
