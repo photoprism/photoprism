@@ -22,6 +22,7 @@
 - Acceptance tests use the `acceptance-*` targets in the root `Makefile`.
 - Cover each behavior change with a unit test, an acceptance test, or a stated reason, in the order `.claude/rules/go-testing.md` § Go Test Coverage describes.
 - For one-off TestCafe checks, keep startup and cleanup in the repository root: `make storage/acceptance`, `make acceptance-sqlite-restart-1`, `make wait-1`, then `(cd frontend && npm run testcafe -- "chrome --headless=new --use-gl=angle --use-angle=swiftshader --disable-features=LocalNetworkAccessChecks" --config-file ./.testcaferc.cjs --test-meta mode=public,type=short,testID=components-001 "tests/acceptance")`, then `make acceptance-sqlite-stop-1`.
+- The acceptance servers run in test mode (`--test`): notifications appear without animation and are also logged to the browser console, and Reduce Motion is on by default. Add `TESTCAFE_TEST_MODE=` to the make command line to start a server without it. See the related specs on the TestCafe suites for what this means for tests.
 - If a command temporarily changes into `frontend/`, return to the repository root before running `make acceptance-sqlite-stop-1`.
 
 ## Templates, Session Bootstrap & Browser Baseline
