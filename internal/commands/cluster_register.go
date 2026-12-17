@@ -305,10 +305,20 @@ func clusterRegisterAction(ctx *cli.Context) error {
 		// Optional persistence. Explicitly rotated credentials replace the password the node uses, so the
 		// command fails when the node will not use the new ones.
 		if ctx.Bool("write-config") {
+			var secretErr *nodeSecretError
+
 			refused, err := persistRegisterResponse(conf, &resp)
-			rotated := ctx.Bool("rotate") && !resp.Database.Incomplete && (resp.Database.Password != "" || resp.Database.DSN != "")
+			rotated := ctx.Bool("rotate") && resp.Database.HasCredentials()
 
 			switch {
+			case errors.As(err, &secretErr) && ctx.Bool("rotate-secret"):
+				replaced := "node secret"
+
+				if resp.Database.HasCredentials() {
+					replaced = "node secret and the database password"
+				}
+
+				return cli.Exit(fmt.Errorf("the portal has already replaced the %s, but the new credentials could not be saved (%s); save the node credentials shown above", replaced, clean.ErrorFull(err)), 1)
 			case err != nil && rotated:
 				return cli.Exit(fmt.Errorf("the portal changed the database password, but the new credentials could not be saved (%s); save the node credentials shown above", clean.Error(err)), 1)
 			case err != nil:
@@ -462,6 +472,17 @@ func parseLabelSlice(labels []string) map[string]string {
 	return m
 }
 
+// nodeSecretError reports that the node secret the Portal issued could not be saved.
+type nodeSecretError struct {
+	err error
+}
+
+// Error returns the message of the underlying error.
+func (e *nodeSecretError) Error() string { return e.err.Error() }
+
+// Unwrap returns the underlying error.
+func (e *nodeSecretError) Unwrap() error { return e.err }
+
 // persistRegisterResponse writes returned secrets/DB details into local config when requested, and reports
 // whether database credentials of the response were refused.
 func persistRegisterResponse(conf *config.Config, resp *cluster.RegisterResponse) (refused bool, err error) {
@@ -490,7 +511,7 @@ func persistRegisterResponse(conf *config.Config, resp *cluster.RegisterResponse
 	// Node client secret is persisted only via config helper.
 	if resp.Secrets != nil && resp.Secrets.ClientSecret != "" {
 		if fileName, saveErr := conf.SaveNodeClientSecret(resp.Secrets.ClientSecret); saveErr != nil {
-			return false, saveErr
+			return false, &nodeSecretError{saveErr}
 		} else if fileName != "" {
 			log.Infof("wrote node client secret to %s", clean.Log(fileName))
 		}
@@ -498,7 +519,7 @@ func persistRegisterResponse(conf *config.Config, resp *cluster.RegisterResponse
 
 	// DB settings (MySQL/MariaDB only), which replace a stored DSN and are ignored as a whole if the
 	// server address is unusable. Credentials of a complete response that are not saved count as refused.
-	credentials := !resp.Database.Incomplete && (resp.Database.Password != "" || resp.Database.DSN != "")
+	credentials := resp.Database.HasCredentials()
 
 	if server, ok := updates.SetDatabase(resp.Database); !ok {
 		event.SystemWarn([]string{"cluster", "ignored database settings with unusable server address %s"}, clean.Log(server))

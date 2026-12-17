@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -1098,6 +1099,88 @@ func TestClusterNodesRotate_Confirm(t *testing.T) {
 
 		assert.NoError(t, err)
 		assert.Equal(t, 0, calls)
+	})
+}
+
+// TestClusterRegister_WriteConfigSecretNotSaved checks the message when a rotated node secret cannot be saved.
+func TestClusterRegister_WriteConfigSecretNotSaved(t *testing.T) {
+	tempCfg := t.TempDir()
+
+	conf := get.Config()
+	previousOptions := *conf.Options()
+	t.Cleanup(func() { *conf.Options() = previousOptions })
+	conf.Options().ConfigPath = tempCfg
+	conf.Options().OptionsYaml = filepath.Join(tempCfg, "options.yml")
+
+	var issueDatabase atomic.Bool
+
+	// The secret cannot be written, since the name of its folder is a file.
+	require.Equal(t, filepath.Join(tempCfg, "node"), conf.NodeConfigPath())
+	require.NoError(t, os.WriteFile(conf.NodeConfigPath(), []byte("test"), fs.ModeFile))
+
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		resp := cluster.RegisterResponse{
+			Node:    cluster.Node{UUID: "01987f09-193d-7d01-9f18-d8d189f0fe89", Name: "pp-node-11", Role: cluster.RoleInstance, ClientID: cluster.ExampleClientID},
+			Secrets: &cluster.RegisterSecrets{ClientSecret: cluster.ExampleClientSecret},
+		}
+		if gjson.GetBytes(b, "RotateDatabase").Bool() || issueDatabase.Load() {
+			resp.Database = cluster.RegisterDatabase{Driver: dsn.DriverMySQL, Host: "database", Port: 3306, Name: "pp_db", User: "pp_user", Password: "pwd11"}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(resp)
+	}))
+	defer ts.Close()
+
+	args := []string{"register", "--name", "pp-node-11", "--portal-url", ts.URL, "--join-token", cluster.ExampleJoinToken, "--write-config"}
+
+	t.Run("RotateSecret", func(t *testing.T) {
+		out, err := RunWithTestContext(ClusterRegisterCommand, append(slices.Clone(args), "--rotate-secret"))
+		assertExitCode(t, err, 1)
+		assert.ErrorContains(t, err, "the portal has already replaced the node secret, but the new credentials could not be saved (could not create node secrets path")
+		assert.ErrorContains(t, err, conf.NodeConfigPath())
+		assert.ErrorContains(t, err, "save the node credentials shown above")
+		assert.NotContains(t, err.Error(), cluster.ExampleClientSecret)
+		assert.Contains(t, out, cluster.ExampleClientSecret)
+	})
+	t.Run("DatabaseIssued", func(t *testing.T) {
+		// Without a database password, the command requests one on its own.
+		issueDatabase.Store(true)
+		t.Cleanup(func() { issueDatabase.Store(false) })
+
+		_, err := RunWithTestContext(ClusterRegisterCommand, append(slices.Clone(args), "--rotate-secret"))
+		assertExitCode(t, err, 1)
+		assert.ErrorContains(t, err, "the portal has already replaced the node secret and the database password, but")
+	})
+	t.Run("NotRotated", func(t *testing.T) {
+		_, err := RunWithTestContext(ClusterRegisterCommand, args)
+		require.Error(t, err)
+		assert.Equal(t, 1, ExitCode(err))
+		assert.NotContains(t, err.Error(), "already replaced")
+	})
+	t.Run("RotateDatabase", func(t *testing.T) {
+		_, err := RunWithTestContext(ClusterRegisterCommand, append(slices.Clone(args), "--rotate"))
+		assertExitCode(t, err, 1)
+		assert.ErrorContains(t, err, "the portal changed the database password, but the new credentials could not be saved (")
+	})
+	t.Run("RotateBoth", func(t *testing.T) {
+		out, err := RunWithTestContext(ClusterRegisterCommand, append(slices.Clone(args), "--rotate", "--rotate-secret"))
+		assertExitCode(t, err, 1)
+		assert.ErrorContains(t, err, "the portal has already replaced the node secret and the database password, but the new credentials could not be saved (")
+		assert.Contains(t, out, cluster.ExampleClientSecret)
+		assert.Contains(t, out, "pwd11")
+	})
+	t.Run("OptionsNotSaved", func(t *testing.T) {
+		// The secret is saved, so a failure to save the options is reported as it is.
+		require.NoError(t, os.Remove(conf.NodeConfigPath()))
+		conf.Options().OptionsYaml = filepath.Join(tempCfg, "folder.yml")
+		require.NoError(t, os.Mkdir(conf.OptionsYaml(), 0o700))
+
+		_, err := RunWithTestContext(ClusterRegisterCommand, append(slices.Clone(args), "--rotate-secret"))
+		require.Error(t, err)
+		assert.Equal(t, 1, ExitCode(err))
+		assert.NotContains(t, err.Error(), "replaced the node secret")
+		assert.FileExists(t, conf.NodeClientSecretFile())
 	})
 }
 
