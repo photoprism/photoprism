@@ -18,7 +18,7 @@ func TestFileError(t *testing.T) {
 		assert.Equal(t, "", fileError(nil))
 	})
 	t.Run("Message", func(t *testing.T) {
-		assert.Equal(t, "metadata: cannot read example.xmp (xmp)", fileError(errors.New("metadata: cannot read example.xmp (xmp)")))
+		assert.Equal(t, "metadata: invalid xml on line 1 in example.xmp (xmp)", fileError(errors.New("metadata: invalid xml on line 1 in example.xmp (xmp)")))
 	})
 	t.Run("Path", func(t *testing.T) {
 		_, statErr := os.Stat("/srv/photoprism/storage/cache/thumbnails/a/b/c/missing.jpg")

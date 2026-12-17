@@ -21,7 +21,7 @@ const thumbs = [
 // options builds a client config with the advertised thumbnail sizes.
 function options(thumbLimit, sizes = thumbs) {
   return {
-    config: { apiUri: "/api/v1", previewToken: "preview", downloadToken: "download", values: { thumbs: sizes, thumbLimit } },
+    config: { apiUri: "/api/v1", previewToken: "preview", values: { thumbs: sizes, thumbLimit } },
     shortVideoDuration: 5,
   };
 }
@@ -116,8 +116,30 @@ describe("viewer share media", () => {
     expect(viewerShareMedia(photo, options())).toEqual({
       name: "Gopher.mp4",
       type: "video/mp4",
-      url: `/api/v1/dl/${hash}?t=download`,
+      url: `/api/v1/videos/${hash}/preview/avc?download=1`,
       preload: false,
+    });
+  });
+
+  it("loads H.264 in a MOV container as MP4 on demand", async () => {
+    const photo = photoWithFile("holiday.mov", "video", { Codec: "avc1", Mime: "video/quicktime", Video: true, Duration: 1e9 });
+    const rendition = viewerShareMedia(photo, options());
+    expect(rendition.preload).toBe(false);
+    const fetch = vi.fn().mockResolvedValue(new Response("sample", { headers: { "content-type": "video/mp4" } }));
+    vi.stubGlobal("fetch", fetch);
+    const file = await loadViewerShareFile(rendition);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(`/api/v1/videos/${hash}/preview/avc?download=1`, expect.any(Object));
+    expect(file).toMatchObject({ name: "holiday.mp4", type: "video/mp4", size: 6 });
+  });
+
+  it("preloads the GIF's AVC rendition when stacked with a same-name MP4", () => {
+    const photo = photoWithFile("cat.gif", "animated", { Duration: 3e9 });
+    photo.Files.push({ Name: "path/cat.mp4", FileType: "mp4", Codec: "avc1", Video: true, Hash: primaryHash });
+    expect(viewerShareMedia(photo, options())).toEqual({
+      name: "cat.mp4",
+      type: "video/mp4",
+      url: `/api/v1/videos/${hash}/preview/avc?download=1`,
+      preload: true,
     });
   });
 
@@ -129,7 +151,7 @@ describe("viewer share media", () => {
     expect(viewerShareMedia(photo, options())).toEqual({
       name: "holiday.mp4",
       type: "video/mp4",
-      url: `/api/v1/dl/${hash}?t=download&format=avc`,
+      url: `/api/v1/videos/${hash}/preview/avc?download=1`,
       preload: false,
     });
   });
@@ -145,7 +167,7 @@ describe("viewer share media", () => {
     expect(viewerShareMedia(photo, options())).toEqual({
       name: name.replace(/\.[^.]+$/, ".mp4"),
       type: "video/mp4",
-      url: `/api/v1/dl/${hash}?t=download&format=avc`,
+      url: `/api/v1/videos/${hash}/preview/avc?download=1`,
       preload,
     });
   });

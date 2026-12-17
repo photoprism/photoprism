@@ -1,6 +1,7 @@
 package meta
 
 import (
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -50,30 +51,215 @@ func loadXmpString(t *testing.T, body string) *XmpDocument {
 	return loadXmp(t, tmp)
 }
 
-func TestMaxDepth(t *testing.T) {
-	t.Run("Nil", func(t *testing.T) {
-		assert.Equal(t, 0, maxDepth(nil, 0))
-	})
+func TestCheckXmpNodes(t *testing.T) {
+	// nested returns n nested elements.
+	nested := func(n int) string {
+		return strings.Repeat("<a>", n) + strings.Repeat("</a>", n)
+	}
+	// run returns a root with a child element followed by the given nodes.
+	run := func(nodes string) string {
+		return `<?xml version="1.0"?><a><b/>` + nodes + `</a>`
+	}
+	// procInst returns a processing instruction with n attributes.
+	procInst := func(n int) string {
+		return "<?p " + strings.Repeat(`k="v" `, n) + "?>"
+	}
+
 	t.Run("FlatRoot", func(t *testing.T) {
-		n := parseXMPString(t, `<?xml version="1.0"?><a/>`)
-		// xmlquery wraps the root in a document node; element <a/> is
-		// at depth 1 from the document.
-		assert.Equal(t, 1, maxDepth(n, 0))
+		assert.NoError(t, checkXmpNodes([]byte(`<?xml version="1.0"?><a/>`)))
 	})
-	t.Run("NestedFiveDeep", func(t *testing.T) {
-		n := parseXMPString(t, `<?xml version="1.0"?><a><b><c><d><e/></d></c></b></a>`)
-		assert.Equal(t, 5, maxDepth(n, 0))
+	t.Run("DepthAtLimit", func(t *testing.T) {
+		assert.NoError(t, checkXmpNodes([]byte(nested(xmpMaxDepth))))
 	})
-	t.Run("MixedSiblingsTakesDeepestBranch", func(t *testing.T) {
-		// Left branch: depth 2; right branch: depth 4. Reader must
-		// return the deeper of the two, not the first encountered.
-		n := parseXMPString(t, `<?xml version="1.0"?><a><b/><c><d><e><f/></e></d></c></a>`)
-		assert.Equal(t, 5, maxDepth(n, 0))
+	t.Run("DepthExceedsLimit", func(t *testing.T) {
+		assert.ErrorIs(t, checkXmpNodes([]byte(nested(xmpMaxDepth+1))), ErrXmpTooDeep)
 	})
-	t.Run("IgnoresTextAndCommentNodes", func(t *testing.T) {
-		// Comments and text must not inflate the count.
-		n := parseXMPString(t, `<?xml version="1.0"?><a>some text<!-- comment --><b/></a>`)
-		assert.Equal(t, 2, maxDepth(n, 0))
+	t.Run("DepthIgnoresSiblingsTextAndComments", func(t *testing.T) {
+		body := "<a>" + strings.Repeat("<b/>text<!-- c -->", 3) + nested(xmpMaxDepth-1) + "</a>"
+		assert.NoError(t, checkXmpNodes([]byte(body)))
+	})
+	t.Run("RunAtLimit", func(t *testing.T) {
+		assert.NoError(t, checkXmpNodes([]byte(run(strings.Repeat("<!---->", xmpMaxNodeRun)))))
+	})
+	t.Run("CommentsExceedLimit", func(t *testing.T) {
+		assert.ErrorIs(t, checkXmpNodes([]byte(run(strings.Repeat("<!---->", xmpMaxNodeRun+1)))), ErrXmpTooManyNodes)
+	})
+	t.Run("DirectivesExceedLimit", func(t *testing.T) {
+		assert.ErrorIs(t, checkXmpNodes([]byte(run(strings.Repeat("<!x>", xmpMaxNodeRun+1)))), ErrXmpTooManyNodes)
+	})
+	t.Run("TextAndCDataExceedLimit", func(t *testing.T) {
+		nodes := strings.Repeat("a<![CDATA[b]]>", xmpMaxNodeRun/2) + "a"
+		assert.ErrorIs(t, checkXmpNodes([]byte(run(nodes))), ErrXmpTooManyNodes)
+	})
+	t.Run("DocumentLevelExceedsLimit", func(t *testing.T) {
+		body := strings.Repeat("<!---->", xmpMaxNodeRun+1) + "<a/>"
+		assert.ErrorIs(t, checkXmpNodes([]byte(body)), ErrXmpTooManyNodes)
+	})
+	t.Run("ElementStartsNewRun", func(t *testing.T) {
+		nodes := strings.Repeat("<!---->", xmpMaxNodeRun) + "<c/>" + strings.Repeat("<!---->", xmpMaxNodeRun)
+		assert.NoError(t, checkXmpNodes([]byte(run(nodes))))
+	})
+	t.Run("ProcInstStartsNewRun", func(t *testing.T) {
+		nodes := strings.Repeat("<!---->", xmpMaxNodeRun) + "<?p?>" + strings.Repeat("<!---->", xmpMaxNodeRun)
+		assert.NoError(t, checkXmpNodes([]byte(run(nodes))))
+	})
+	t.Run("ChildRunCountsSeparately", func(t *testing.T) {
+		half := strings.Repeat("<!---->", xmpMaxNodeRun/2)
+		nodes := half + "<c>" + strings.Repeat("<!---->", xmpMaxNodeRun) + "</c>" + half + half
+		assert.NoError(t, checkXmpNodes([]byte(run(nodes))))
+	})
+	t.Run("ProcInstAtLimit", func(t *testing.T) {
+		assert.NoError(t, checkXmpNodes([]byte(procInst(xmpMaxProcInstAttrs)+"<a/>")))
+	})
+	t.Run("ProcInstExceedsLimit", func(t *testing.T) {
+		assert.ErrorIs(t, checkXmpNodes([]byte(procInst(xmpMaxProcInstAttrs+1)+"<a/>")), ErrXmpTooManyNodes)
+	})
+	t.Run("NamespaceAtLimit", func(t *testing.T) {
+		ns := strings.Repeat("a", xmpMaxNamespaceLen)
+		assert.NoError(t, checkXmpNodes([]byte(`<a xmlns="`+ns+`"><b xmlns:n="`+ns+`"/></a>`)))
+	})
+	t.Run("DefaultNamespaceExceedsLimit", func(t *testing.T) {
+		ns := strings.Repeat("a", xmpMaxNamespaceLen+1)
+		assert.ErrorIs(t, checkXmpNodes([]byte(`<a xmlns="`+ns+`"/>`)), ErrXmpTooManyNodes)
+	})
+	t.Run("PrefixedNamespaceExceedsLimit", func(t *testing.T) {
+		ns := strings.Repeat("a", xmpMaxNamespaceLen+1)
+		assert.ErrorIs(t, checkXmpNodes([]byte(`<a><b xmlns:n="`+ns+`"/></a>`)), ErrXmpTooManyNodes)
+	})
+	t.Run("PrefixAtLimit", func(t *testing.T) {
+		assert.NoError(t, checkXmpNodes([]byte(`<a xmlns:`+strings.Repeat("p", xmpMaxPrefixLen)+`="u"/>`)))
+	})
+	t.Run("PrefixExceedsLimit", func(t *testing.T) {
+		body := `<a xmlns="u" xmlns:` + strings.Repeat("p", xmpMaxPrefixLen+1) + `="u"><a/></a>`
+		assert.ErrorIs(t, checkXmpNodes([]byte(body)), ErrXmpTooManyNodes)
+	})
+	t.Run("NamespaceBoundToXmlns", func(t *testing.T) {
+		assert.ErrorIs(t, checkXmpNodes([]byte(`<a xmlns="u" xmlns:q="xmlns" q:p="u"><a/></a>`)), ErrXmpTooManyNodes)
+		assert.ErrorIs(t, checkXmpNodes([]byte(`<a xmlns="xmlns"/>`)), ErrXmpTooManyNodes)
+		assert.ErrorIs(t, checkXmpNodes([]byte(`<a n:xmlns="xmlns"/>`)), ErrXmpTooManyNodes)
+	})
+	t.Run("PrefixedDefaultNamespaceExceedsLimit", func(t *testing.T) {
+		ns := strings.Repeat("a", xmpMaxNamespaceLen+1)
+		assert.ErrorIs(t, checkXmpNodes([]byte(`<a n:xmlns="`+ns+`"/>`)), ErrXmpTooManyNodes)
+	})
+	t.Run("LongAttributeName", func(t *testing.T) {
+		assert.NoError(t, checkXmpNodes([]byte(`<a xmlns:n="u" n:`+strings.Repeat("p", 2*xmpMaxPrefixLen)+`="v"/>`)))
+	})
+	t.Run("LongAttributeValue", func(t *testing.T) {
+		assert.NoError(t, checkXmpNodes([]byte(`<a n="`+strings.Repeat("a", 2*xmpMaxNamespaceLen)+`"/>`)))
+	})
+	t.Run("NoDeclaration", func(t *testing.T) {
+		assert.NoError(t, checkXmpNodes([]byte("<a>Caf\u00e9</a>")))
+	})
+	t.Run("AcceptedEncodings", func(t *testing.T) {
+		for _, label := range []string{"UTF-8", "utf-8", "utf8", "US-ASCII", "us-ascii", "ascii", "UTF-8 ", " ascii"} {
+			body := `<?xml version="1.0" encoding="` + label + `"?><a>Caf` + "\u00e9" + `</a>`
+			assert.NoError(t, checkXmpNodes([]byte(body)), label)
+		}
+	})
+	t.Run("ByteOrderMarkAndWhitespace", func(t *testing.T) {
+		assert.NoError(t, checkXmpNodes([]byte("\ufeff \n<?xml version=\"1.0\" encoding=\"UTF-8\"?><a/>")))
+	})
+	t.Run("RefusedEncodings", func(t *testing.T) {
+		for _, label := range []string{"ISO-8859-1", "latin1", "windows-1252", "UTF-16", "Shift_JIS"} {
+			body := `<?xml version="1.0" encoding="` + label + `"?><a>Caf` + "\xe9" + `</a>`
+			assert.ErrorIs(t, checkXmpNodes([]byte(body)), ErrXmpDeclaration, label)
+		}
+	})
+	t.Run("RefusedEncodingWithSpaces", func(t *testing.T) {
+		for _, decl := range []string{`<?xml version="1.0" encoding = "latin1"?>`, `<?xml version='1.0' encoding= 'ISO-8859-1'?>`, `<?xml version="1.0" encoding=""?>`, `<?xml version="1.0" encoding=''?>`} {
+			assert.ErrorIs(t, checkXmpNodes([]byte(decl+"<a/>")), ErrXmpDeclaration, decl)
+		}
+		assert.NoError(t, checkXmpNodes([]byte(`<?xml version="1.0" encoding = "UTF-8"?><a/>`)))
+	})
+	t.Run("DeclarationsAtLimit", func(t *testing.T) {
+		decl := `<?xml version="1.0" encoding="ascii"?>`
+		assert.NoError(t, checkXmpNodes([]byte(strings.Repeat(decl, xmpMaxDeclarations)+"<a/>")))
+	})
+	t.Run("DeclarationsExceedLimit", func(t *testing.T) {
+		for _, decl := range []string{`<?xml version="1.0" encoding="ascii"?>`, `<?xml version="1.0" encoding="UTF-8"?>`, `<?XML version="1.0"?>`} {
+			assert.ErrorIs(t, checkXmpNodes([]byte(strings.Repeat(decl, xmpMaxDeclarations+1)+"<a/>")), ErrXmpTooManyNodes, decl)
+			assert.ErrorIs(t, checkXmpNodes([]byte("<a>"+strings.Repeat(decl, xmpMaxDeclarations+1)+"</a>")), ErrXmpTooManyNodes, decl)
+		}
+	})
+	t.Run("AcceptedDeclarationAnywhere", func(t *testing.T) {
+		for _, body := range []string{
+			`<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>` + "\n" + `<?xml version="1.0" encoding="UTF-8"?><a/>`,
+			`<a><?xml version="1.0" encoding="UTF-8"?></a>`,
+			`<?xml version="1.0" encoding="UTF-8"?><?xml version="1.0" encoding="utf8"?><a/>`,
+			`<!-- c --><?xml version="1.0"?><a/>`,
+			`<a/><?XML version="1.0" encoding="ascii"?>`,
+		} {
+			assert.NoError(t, checkXmpNodes([]byte(body)), body)
+		}
+	})
+	t.Run("RefusedDeclarationAnywhere", func(t *testing.T) {
+		for body, label := range map[string]string{
+			`<?xml version="1.0" encoding="UTF-8"?><a/><?xml version="1.0" encoding="ISO-8859-1"?>`: "ISO-8859-1",
+			`<a><?xml version="1.0" encoding="latin1"?></a>`:                                        "latin1",
+			`<?xpacket begin=""?><?xml version="1.0" encoding="windows-1252"?><a/>`:                 "windows-1252",
+			`<?xml version="1.0" encoding="utf8"?><?xml version="1.0" encoding="Shift_JIS"?><a/>`:   "Shift_JIS",
+		} {
+			err := checkXmpNodes([]byte(body))
+			assert.ErrorIs(t, err, ErrXmpDeclaration, body)
+			var encErr *XmpEncodingError
+			if assert.ErrorAs(t, err, &encErr, body) {
+				assert.Equal(t, label, encErr.Label)
+			}
+		}
+	})
+	t.Run("StrayEndTag", func(t *testing.T) {
+		assert.NotPanics(t, func() { assert.NoError(t, checkXmpNodes([]byte("</x><a/>"))) })
+	})
+	t.Run("SyntaxError", func(t *testing.T) {
+		err := checkXmpNodes([]byte(`<a><b></a`))
+		assert.Error(t, err)
+		assert.NotErrorIs(t, err, ErrXmpTooManyNodes)
+	})
+}
+
+func TestXmpEncodingAccepted(t *testing.T) {
+	t.Run("Accepted", func(t *testing.T) {
+		for _, label := range []string{"UTF-8", "utf8", "US-ASCII", "ascii", " UTF-8 "} {
+			assert.True(t, xmpEncodingAccepted(label), label)
+		}
+	})
+	t.Run("Refused", func(t *testing.T) {
+		for _, label := range []string{"", "latin1", "ISO-8859-1", "UTF-16", "unicode-1-1-utf-8"} {
+			assert.False(t, xmpEncodingAccepted(label), label)
+		}
+	})
+}
+
+func TestXmpCharsetReader(t *testing.T) {
+	t.Run("Accepted", func(t *testing.T) {
+		input := strings.NewReader("<a/>")
+		reader, err := xmpCharsetReader("us-ascii", input)
+		assert.NoError(t, err)
+		assert.Same(t, input, reader)
+	})
+	t.Run("Refused", func(t *testing.T) {
+		reader, err := xmpCharsetReader("latin1", strings.NewReader("<a/>"))
+		assert.ErrorIs(t, err, ErrXmpDeclaration)
+		assert.EqualError(t, err, "unsupported encoding latin1")
+		assert.Nil(t, reader)
+	})
+}
+
+func TestXmpEncodingError(t *testing.T) {
+	t.Run("Error", func(t *testing.T) {
+		assert.EqualError(t, &XmpEncodingError{Label: "ISO-8859-1"}, "unsupported encoding ISO-8859-1")
+	})
+	t.Run("Sanitized", func(t *testing.T) {
+		err := &XmpEncodingError{Label: "latin1\x1b[31m"}
+		assert.NotContains(t, err.Error(), "\x1b")
+	})
+	t.Run("Shortened", func(t *testing.T) {
+		err := &XmpEncodingError{Label: strings.Repeat("x", 1000)}
+		assert.LessOrEqual(t, len(err.Error()), len("unsupported encoding ")+64)
+	})
+	t.Run("Is", func(t *testing.T) {
+		assert.ErrorIs(t, fmt.Errorf("wrapped: %w", &XmpEncodingError{Label: "latin1"}), ErrXmpDeclaration)
 	})
 }
 
@@ -91,6 +277,162 @@ func TestMustCompile(t *testing.T) {
 		assert.Panics(t, func() {
 			mustCompile("//bogus:Element")
 		})
+	})
+}
+
+func TestElemOrAttr(t *testing.T) {
+	// parse returns a document with the given rdf:Description elements.
+	parse := func(descriptions string) *xmlquery.Node {
+		return parseXMPString(t, `<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:aux="http://ns.adobe.com/exif/1.0/aux/" xmlns:tiff="http://ns.adobe.com/tiff/1.0/">`+descriptions+`</rdf:RDF>
+</x:xmpmeta>`)
+	}
+
+	t.Run("Element", func(t *testing.T) {
+		doc := parse(`<rdf:Description><tiff:Make>Element</tiff:Make></rdf:Description>`)
+		assert.Equal(t, "Element", elemOrAttr("tiff:Make").firstNonEmpty(doc))
+	})
+	t.Run("Attribute", func(t *testing.T) {
+		doc := parse(`<rdf:Description tiff:Make="Attribute"/>`)
+		assert.Equal(t, "Attribute", elemOrAttr("tiff:Make").firstNonEmpty(doc))
+	})
+	t.Run("ElementWinsOverAttribute", func(t *testing.T) {
+		doc := parse(`<rdf:Description tiff:Make="Attribute"><tiff:Make>Element</tiff:Make></rdf:Description>`)
+		assert.Equal(t, "Element", elemOrAttr("tiff:Make").firstNonEmpty(doc))
+	})
+	t.Run("ElementWinsInLaterDescription", func(t *testing.T) {
+		doc := parse(`<rdf:Description tiff:Make="Attribute"/><rdf:Description><tiff:Make>Element</tiff:Make></rdf:Description>`)
+		assert.Equal(t, "Element", elemOrAttr("tiff:Make").firstNonEmpty(doc))
+	})
+	t.Run("EmptyAttribute", func(t *testing.T) {
+		doc := parse(`<rdf:Description tiff:Make=""><tiff:Make>Element</tiff:Make></rdf:Description>`)
+		assert.Equal(t, "Element", elemOrAttr("tiff:Make").firstNonEmpty(doc))
+	})
+	t.Run("EmptyElement", func(t *testing.T) {
+		doc := parse(`<rdf:Description tiff:Make="Attribute"><tiff:Make/></rdf:Description>`)
+		assert.Equal(t, "Attribute", elemOrAttr("tiff:Make").firstNonEmpty(doc))
+	})
+	t.Run("PropertyOrder", func(t *testing.T) {
+		doc := parse(`<rdf:Description aux:Lens="First"><aux:LensID>Second</aux:LensID></rdf:Description>`)
+		assert.Equal(t, "First", elemOrAttr("aux:Lens", "aux:LensID").firstNonEmpty(doc))
+	})
+	t.Run("NoMatch", func(t *testing.T) {
+		assert.Equal(t, "", elemOrAttr("tiff:Model").firstNonEmpty(parse(`<rdf:Description tiff:Make="Attribute"/>`)))
+	})
+	t.Run("PanicsOnUnknownPrefix", func(t *testing.T) {
+		assert.Panics(t, func() { elemOrAttr("bogus:Element") })
+	})
+}
+
+func TestPlainText(t *testing.T) {
+	// load returns a document with the given dc:title elements.
+	load := func(titles string) *XmpDocument {
+		return loadXmpString(t, `<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/">`+
+			`<rdf:Description>`+titles+`</rdf:Description></rdf:RDF>`)
+	}
+
+	t.Run("Success", func(t *testing.T) {
+		doc := load(`<dc:title><rdf:Alt><rdf:li>Alt</rdf:li></rdf:Alt></dc:title><dc:title>Plain</dc:title>`)
+		assert.Equal(t, []string{"Plain"}, queryAll(doc.doc, plainText("dc:title")))
+	})
+	t.Run("NoMatch", func(t *testing.T) {
+		doc := load(`<dc:title><rdf:Alt><rdf:li>Alt</rdf:li></rdf:Alt></dc:title>`)
+		assert.Empty(t, queryAll(doc.doc, plainText("dc:title")))
+	})
+	t.Run("DocumentOrder", func(t *testing.T) {
+		doc := load(`<dc:subject><rdf:Bag><rdf:li><dc:title>Nested</dc:title></rdf:li></rdf:Bag></dc:subject><dc:title>Last</dc:title>`)
+		assert.Equal(t, []string{"Nested", "Last"}, queryAll(doc.doc, plainText("dc:title")))
+		assert.Equal(t, "Nested", doc.Title())
+	})
+	t.Run("StopsAtFirstMatch", func(t *testing.T) {
+		expr := plainText("dc:title")
+		allocs := func(n int) float64 {
+			doc := load(strings.Repeat("<dc:title>Plain</dc:title>", n))
+			return testing.AllocsPerRun(5, func() { xmlquery.QuerySelector(doc.doc, expr) })
+		}
+		assert.InDelta(t, allocs(1), allocs(50), 10)
+	})
+	t.Run("PanicsOnUnknownPrefix", func(t *testing.T) {
+		assert.Panics(t, func() { plainText("bogus:Element") })
+	})
+}
+
+func TestXmpPropertyOrder(t *testing.T) {
+	chains := map[string]struct {
+		chain  chainXPath
+		qnames []string
+	}{
+		"Software":     {xmpSoftwareChain, []string{"xmp:CreatorTool", "tiff:Software"}},
+		"DocumentID":   {xmpDocumentIDChain, []string{"xmpMM:OriginalDocumentID", "xmpMM:DocumentID", "dc:identifier"}},
+		"LensModel":    {xmpLensModelChain, []string{"exifEX:LensModel", "aux:Lens", "aux:LensID"}},
+		"TakenAt":      {xmpTakenAtChain, []string{"photoshop:DateCreated", "exif:DateTimeOriginal", "xmp:CreateDate"}},
+		"TimeOffset":   {xmpTimeOffsetChain, []string{"exif:OffsetTimeOriginal", "exif:OffsetTime", "exif:OffsetTimeDigitized"}},
+		"CreatedAt":    {xmpCreatedAtChain, []string{"xmp:CreateDate", "xmpDM:CreationDate"}},
+		"CameraSerial": {xmpCameraSerialChain, []string{"exifEX:BodySerialNumber", "aux:SerialNumber"}},
+		"FocalLength":  {xmpFocalLengthChain, []string{"exif:FocalLengthIn35mmFilm", "exif:FocalLength"}},
+	}
+
+	for name, tc := range chains {
+		t.Run(name, func(t *testing.T) {
+			// Properties are written in reverse, so document order never yields the expected value.
+			for first := range tc.qnames {
+				var ns, elements strings.Builder
+				for prefix, uri := range xmpNamespaces {
+					if prefix != "xml" {
+						ns.WriteString(` xmlns:` + prefix + `="` + uri + `"`)
+					}
+				}
+				for i := len(tc.qnames) - 1; i >= first; i-- {
+					elements.WriteString("<" + tc.qnames[i] + ">" + tc.qnames[i] + "</" + tc.qnames[i] + ">")
+				}
+				doc := parseXMPString(t, `<rdf:RDF`+ns.String()+`><rdf:Description>`+elements.String()+`</rdf:Description></rdf:RDF>`)
+				assert.Equal(t, tc.qnames[first], tc.chain.firstNonEmpty(doc))
+			}
+		})
+	}
+}
+
+func TestXmpDocument_RegionDimensions(t *testing.T) {
+	// load returns a document whose region canvas is declared in both namespaces.
+	load := func(attrs, children string) *XmpDocument {
+		return loadXmpString(t, `<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:mwg-rs="http://www.metadataworkinggroup.com/schemas/regions/"
+   xmlns:acdsee-rs="http://ns.acdsee.com/regions/"
+   xmlns:d="http://ns.adobe.com/xap/1.0/sType/Dimensions#"><rdf:Description>
+  <mwg-rs:AppliedToDimensions `+attrs+`>`+children+`</mwg-rs:AppliedToDimensions>
+  <acdsee-rs:AppliedToDimensions `+attrs+`>`+children+`</acdsee-rs:AppliedToDimensions>
+ </rdf:Description></rdf:RDF>
+</x:xmpmeta>`)
+	}
+
+	// check asserts the canvas size of both region schemas.
+	check := func(t *testing.T, doc *XmpDocument, width, height int) {
+		t.Helper()
+		w, h := doc.appliedDimensions()
+		assert.Equal(t, []int{width, height}, []int{w, h})
+		w, h = doc.acdAppliedDimensions()
+		assert.Equal(t, []int{width, height}, []int{w, h})
+	}
+
+	t.Run("Attributes", func(t *testing.T) {
+		check(t, load(`d:w="4000" d:h="3000"`, ""), 4000, 3000)
+	})
+	t.Run("Elements", func(t *testing.T) {
+		check(t, load("", `<d:w>4000</d:w><d:h>3000</d:h>`), 4000, 3000)
+	})
+	t.Run("ElementsWinOverAttributes", func(t *testing.T) {
+		check(t, load(`d:w="40" d:h="30"`, `<d:w>4000</d:w><d:h>3000</d:h>`), 4000, 3000)
+	})
+	t.Run("EmptyAttributes", func(t *testing.T) {
+		check(t, load(`d:w="" d:h=""`, `<d:w>4000</d:w><d:h>3000</d:h>`), 4000, 3000)
+	})
+	t.Run("Invalid", func(t *testing.T) {
+		check(t, load(`d:w="wide" d:h=""`, ""), 0, 0)
+	})
+	t.Run("NotLoaded", func(t *testing.T) {
+		check(t, &XmpDocument{}, 0, 0)
 	})
 }
 
@@ -471,6 +813,47 @@ func TestXmpDocument_GPSCoordinates(t *testing.T) {
 </x:xmpmeta>`)
 		assert.Equal(t, -100.0, doc.Altitude())
 	})
+	t.Run("NotFiniteTreatedAsMissing", func(t *testing.T) {
+		// read returns the metadata of a sidecar with the value in several rational fields.
+		read := func(value string) Data {
+			body := `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">` +
+				`<rdf:Description xmlns:exif="http://ns.adobe.com/exif/1.0/" exif:GPSAltitude="` + value + `" exif:FNumber="` + value + `" exif:FocalLength="` + value + `" exif:ExposureTime="` + value + `"/>` +
+				`</rdf:RDF></x:xmpmeta>`
+			tmp := filepath.Join(t.TempDir(), "rational.xmp")
+			if err := writeFile(t, tmp, body); err != nil {
+				t.Fatal(err)
+			}
+			data, err := XMP(tmp)
+			assert.NoError(t, err, value)
+			return data
+		}
+
+		valid := read("3450/100")
+		assert.Equal(t, 34.5, valid.Altitude)
+		assert.Equal(t, float32(34.5), valid.FNumber)
+		assert.Equal(t, 35, valid.FocalLength)
+		assert.Equal(t, "34.5", valid.Exposure)
+
+		for _, alt := range []string{"NaN", "Inf", "-Inf", "1e308/1e-308"} {
+			data := read(alt)
+			assert.Equal(t, 0.0, data.Altitude, alt)
+			assert.Equal(t, float32(0), data.FNumber, alt)
+			assert.Equal(t, 0, data.FocalLength, alt)
+			assert.Empty(t, data.Exposure, alt)
+		}
+	})
+	t.Run("NotFiniteShutterSpeedTreatedAsMissing", func(t *testing.T) {
+		// exposure returns the exposure of a sidecar with only a shutter speed value.
+		exposure := func(value string) string {
+			doc := loadXmpString(t, `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">`+
+				`<rdf:Description xmlns:exif="http://ns.adobe.com/exif/1.0/" exif:ShutterSpeedValue="`+value+`"/></rdf:RDF></x:xmpmeta>`)
+			return doc.Exposure()
+		}
+		assert.Equal(t, "1/256", exposure("8"))
+		for _, value := range []string{"NaN", "Inf", "-Inf", "1/Inf"} {
+			assert.Empty(t, exposure(value), value)
+		}
+	})
 	t.Run("ZeroWhenAbsent", func(t *testing.T) {
 		doc := loadXmp(t, "testdata/fstop-favorite.xmp")
 		assert.Equal(t, 0.0, doc.Lat())
@@ -539,6 +922,18 @@ func TestParseRational(t *testing.T) {
 	t.Run("DivisionByZero", func(t *testing.T) {
 		_, ok := parseRational("1/0")
 		assert.False(t, ok)
+	})
+	t.Run("NotFinite", func(t *testing.T) {
+		for _, s := range []string{"NaN", "nan", "Inf", "+Inf", "-Inf", "infinity", "NaN/1", "1/NaN", "Inf/2", "1/Inf", "-5/-Inf", "1e308/1e-308", "1e309"} {
+			v, ok := parseRational(s)
+			assert.False(t, ok, s)
+			assert.Equal(t, 0.0, v, s)
+		}
+	})
+	t.Run("LargeFinite", func(t *testing.T) {
+		v, ok := parseRational("1e308/10")
+		assert.True(t, ok)
+		assert.Equal(t, 1e307, v)
 	})
 	t.Run("Empty", func(t *testing.T) {
 		_, ok := parseRational("")

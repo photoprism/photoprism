@@ -331,20 +331,33 @@ func TestSqliteRestore(t *testing.T) {
 	})
 }
 
+// captureRepairLog attaches a test hook to the logger and restores its previous hooks when the test ends.
+func captureRepairLog(t *testing.T, logger *logrus.Logger) *logtest.Hook {
+	t.Helper()
+
+	saved := make(logrus.LevelHooks, len(logger.Hooks))
+	for level, hooks := range logger.Hooks {
+		saved[level] = append([]logrus.Hook(nil), hooks...)
+	}
+
+	hook := logtest.NewLocal(logger)
+	t.Cleanup(func() { logger.ReplaceHooks(saved) })
+
+	return hook
+}
+
 func TestLogRestored(t *testing.T) {
 	logger, ok := log.(*logrus.Logger)
 	require.True(t, ok)
 
 	t.Run("Found", func(t *testing.T) {
-		hook := logtest.NewLocal(logger)
-		t.Cleanup(hook.Reset)
+		hook := captureRepairLog(t, logger)
 		logRestored("photos", 1, 2)
 		require.NotNil(t, hook.LastEntry())
 		assert.Contains(t, hook.LastEntry().Message, "restored 1 of 2 names stored as numbers in photos")
 	})
 	t.Run("None", func(t *testing.T) {
-		hook := logtest.NewLocal(logger)
-		t.Cleanup(hook.Reset)
+		hook := captureRepairLog(t, logger)
 		logRestored("photos", 0, 0)
 		assert.Empty(t, hook.AllEntries())
 	})

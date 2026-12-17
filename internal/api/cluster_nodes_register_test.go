@@ -1704,6 +1704,50 @@ func TestClusterNodesRegister_GroupConfig(t *testing.T) {
 		assert.Equal(t, []string{"media-acme-user"}, data.AllowGroups)
 		assert.Equal(t, entity.ClientGroupsSrcNode, data.GroupsSrc)
 	})
+	t.Run("DefaultRole", func(t *testing.T) {
+		register := func(body string) *entity.ClientData {
+			r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/cluster/nodes/register", body, token)
+			require.Equal(t, http.StatusOK, r.Code, "body=%s", r.Body.String())
+			cleanupRegisterProvisioning(t, conf, r)
+			return groupData(n.UUID)
+		}
+		patch := func(body string) int {
+			return AuthenticatedRequestWithBody(app, http.MethodPatch, "/api/v1/cluster/nodes/"+n.UUID, body, adminToken).Code
+		}
+
+		declaration := `{"NodeName":"pp-groups","AllowGroups":["Media-Acme-Admin"],"AllowGroupRoles":{"Media-Acme-Admin":"admin"},"DefaultRoleGroups":["Media-Acme"]}`
+		roles := map[string]string{"media-acme-admin": "admin", "media-acme": "default"}
+		data := register(declaration)
+		assert.Equal(t, []string{"media-acme-admin", "media-acme"}, data.AllowGroups)
+		assert.Equal(t, roles, data.AllowGroupRoles)
+		assert.Equal(t, entity.ClientGroupsSrcNode, data.GroupsSrc)
+
+		// An admin can send the stored map back, but not add the keyword to another group.
+		assert.Equal(t, http.StatusBadRequest, patch(`{"AllowGroupRoles":{"media-acme-admin":"default","media-acme":"default"}}`))
+		assert.Equal(t, http.StatusBadRequest, patch(`{"AllowGroupRoles":{"media-other":"default"}}`))
+		assert.Equal(t, roles, groupData(n.UUID).AllowGroupRoles)
+		require.Equal(t, http.StatusOK, patch(`{"AllowGroupRoles":{"media-acme-admin":"manager","media-acme":"default"}}`))
+		roles["media-acme-admin"] = "manager"
+		assert.Equal(t, roles, groupData(n.UUID).AllowGroupRoles)
+		assert.Equal(t, entity.ClientGroupsSrcManual, groupData(n.UUID).GroupsSrc)
+
+		// The pinned config stays while the instance declares the group with the keyword.
+		data = register(declaration)
+		assert.Equal(t, []string{"media-acme-admin", "media-acme"}, data.AllowGroups)
+		assert.Equal(t, roles, data.AllowGroupRoles)
+
+		// Without the declaration, only this mapping is removed.
+		data = register(`{"NodeName":"pp-groups","AllowGroups":["Media-Acme"]}`)
+		assert.Equal(t, []string{"media-acme-admin"}, data.AllowGroups)
+		assert.Equal(t, map[string]string{"media-acme-admin": "manager"}, data.AllowGroupRoles)
+		assert.Equal(t, entity.ClientGroupsSrcManual, data.GroupsSrc)
+
+		// The config is still pinned, so declaring the group again does not restore it.
+		assert.Equal(t, []string{"media-acme-admin"}, register(declaration).AllowGroups)
+
+		require.Equal(t, http.StatusOK, patch(`{"AllowGroups":[],"AllowGroupRoles":{},"GroupsFullView":false}`))
+		assert.Equal(t, []string{"media-acme-user"}, register(`{"NodeName":"pp-groups","AllowGroups":["Media-Acme-User"]}`).AllowGroups)
+	})
 	t.Run("EmptyDeclarationClears", func(t *testing.T) {
 		body := `{"NodeName":"pp-groups"}`
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/cluster/nodes/register", body, token)
@@ -1713,6 +1757,58 @@ func TestClusterNodesRegister_GroupConfig(t *testing.T) {
 		data := groupData(n.UUID)
 		assert.Empty(t, data.AllowGroups, "an instance that stops declaring a config clears it")
 		assert.Equal(t, "", data.GroupsSrc)
+	})
+}
+
+func TestApplyRequestGroupConfig(t *testing.T) {
+	apply := func(req cluster.RegisterRequest) *reg.Node {
+		n := &reg.Node{}
+		applyRequestGroupConfig(n, &req)
+		assert.Equal(t, entity.ClientGroupsSrcNode, n.GroupsSrc)
+		return n
+	}
+
+	t.Run("DefaultRoleGroups", func(t *testing.T) {
+		n := apply(cluster.RegisterRequest{
+			AllowGroups:       []string{"Media-Acme-Admin"},
+			AllowGroupRoles:   map[string]string{"Media-Acme-Admin": "admin"},
+			DefaultRoleGroups: []string{" Media-Acme ", "media-acme", ""},
+		})
+		assert.Equal(t, []string{"media-acme-admin", "media-acme"}, n.AllowGroups)
+		assert.Equal(t, map[string]string{"media-acme-admin": "admin", "media-acme": "default"}, n.AllowGroupRoles)
+	})
+	t.Run("OnlyDefaultRoleGroups", func(t *testing.T) {
+		n := apply(cluster.RegisterRequest{DefaultRoleGroups: []string{"Media-Acme"}})
+		assert.Equal(t, []string{"media-acme"}, n.AllowGroups)
+		assert.Equal(t, map[string]string{"media-acme": "default"}, n.AllowGroupRoles)
+	})
+	t.Run("SpecificRoleWins", func(t *testing.T) {
+		n := apply(cluster.RegisterRequest{
+			AllowGroups:       []string{"media-acme"},
+			AllowGroupRoles:   map[string]string{"MEDIA-ACME": "guest"},
+			DefaultRoleGroups: []string{"media-acme"},
+		})
+		assert.Equal(t, []string{"media-acme"}, n.AllowGroups)
+		assert.Equal(t, map[string]string{"media-acme": "guest"}, n.AllowGroupRoles)
+	})
+	t.Run("SpecificRoleNotAdmitted", func(t *testing.T) {
+		// A role alone admits nobody, so the group must not be added either.
+		n := apply(cluster.RegisterRequest{
+			AllowGroupRoles:   map[string]string{"media-acme": "admin"},
+			DefaultRoleGroups: []string{"media-acme"},
+		})
+		assert.Nil(t, n.AllowGroups)
+		assert.Equal(t, map[string]string{"media-acme": "admin"}, n.AllowGroupRoles)
+	})
+	t.Run("NotInAllowGroupRoles", func(t *testing.T) {
+		n := apply(cluster.RegisterRequest{AllowGroupRoles: map[string]string{"media-acme": "default"}})
+		assert.Nil(t, n.AllowGroups)
+		assert.Nil(t, n.AllowGroupRoles)
+	})
+	t.Run("None", func(t *testing.T) {
+		n := apply(cluster.RegisterRequest{})
+		assert.Nil(t, n.AllowGroups)
+		assert.Nil(t, n.AllowGroupRoles)
 	})
 }
 

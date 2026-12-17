@@ -23,20 +23,9 @@ export default class Page {
     this.toolbarSecondTitle = Selector("header.v-toolbar div.v-toolbar-title");
     this.openMobileToolbar = Selector("button.mobile-menu-trigger");
     this.cardsViewAction = Selector("button.action-view-cards");
-    this.viewControl = Selector("button.action-view, button.action-view-cards").filterVisible();
-    this.cardsViewOption = Selector(".action-view-cards").filterVisible();
     this.mosaicViewAction = Selector("button.action-view-mosaic");
     this.listViewAction = Selector("button.action-view-list");
     this.searchClearAction = Selector("div.input-search .v-field__clearable", { timeout: 7000 });
-  }
-
-  // selectCardsView opens the View menu on narrow screens before selecting Cards.
-  async selectCardsView() {
-    await t.expect(this.viewControl.exists).ok();
-    if (!(await this.cardsViewOption.exists)) {
-      await t.click(this.viewControl);
-    }
-    await t.click(this.cardsViewOption);
   }
 
   // openUrl follows a direct link to the fixture.
@@ -178,7 +167,19 @@ export default class Page {
     }
   }
 
+  // triggerToolbarAction selects a toolbar action or its narrow-screen menu item.
   async triggerToolbarAction(action) {
+    if (action === "view-cards") {
+      const view = Selector("button.action-view, button.action-view-cards").filterVisible();
+      await t.expect(view.exists).ok();
+      const cards = Selector(".action-view-cards").filterVisible();
+      if (!(await cards.exists)) {
+        await t.click(view);
+      }
+      await t.click(cards);
+      return;
+    }
+
     if (
       (t.browser.platform === "mobile") &
       (action !== "edit") &
@@ -197,7 +198,6 @@ export default class Page {
         action === "delete-all" ||
         action === "view-mosaic" ||
         action === "view-list" ||
-        action === "view-cards" ||
         action === "add" ||
         action === "show-hidden"
       ) {

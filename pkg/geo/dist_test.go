@@ -1,10 +1,39 @@
 package geo
 
 import (
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 )
+
+func TestSearchDist(t *testing.T) {
+	cases := []struct {
+		name  string
+		km    float64
+		limit float64
+		want  float64
+	}{
+		{"NaN", math.NaN(), DistLimit, DefaultDist},
+		{"PositiveInfinity", math.Inf(1), DistLimit, DefaultDist},
+		{"NegativeInfinity", math.Inf(-1), DistLimit, DefaultDist},
+		{"Zero", 0, DistLimit, DefaultDist},
+		{"Negative", -5, DistLimit, DefaultDist},
+		{"Smallest", math.SmallestNonzeroFloat64, DistLimit, math.SmallestNonzeroFloat64},
+		{"Normal", 12.5, DistLimit, 12.5},
+		{"AtLimit", DistLimit, DistLimit, DistLimit},
+		{"AboveLimit", DistLimit + 1, DistLimit, DistLimit},
+		{"Largest", math.MaxFloat64, DistLimit, DistLimit},
+		{"ScopeNormal", 20, ScopeDistLimit, 20},
+		{"ScopeAboveLimit", 60, ScopeDistLimit, ScopeDistLimit},
+		{"ScopeNaN", math.NaN(), ScopeDistLimit, DefaultDist},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			assert.Equal(t, c.want, SearchDist(c.km, c.limit))
+		})
+	}
+}
 
 func TestDeg(t *testing.T) {
 	t.Run("Lat0", func(t *testing.T) {

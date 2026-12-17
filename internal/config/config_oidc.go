@@ -268,6 +268,33 @@ func (c *Config) OIDCDomain() string {
 	return clean.Domain(c.options.OIDCDomain)
 }
 
+// OIDCInitialRole returns the role of new accounts that a Portal admits without a specific role.
+// It is the OIDC default role, or guest if that role is not usable or is admin.
+func (c *Config) OIDCInitialRole() acl.Role {
+	switch role := c.OIDCRole(); role {
+	case acl.RoleNone, acl.RoleAdmin:
+		return acl.RoleGuest
+	default:
+		return role
+	}
+}
+
+// warnInitialRole warns when an instance starts if groups are mapped to the role default, but the
+// configured OIDC role cannot be the initial role of their accounts. Editions register their roles in
+// the init stage, so it must not be called before.
+func (c *Config) warnInitialRole() {
+	if c.Portal() || !c.Starting() || c.StartReport() || c.detachingServer() {
+		return
+	} else if role := c.OIDCRole(); role != acl.RoleNone && role != acl.RoleAdmin {
+		return
+	} else if _, _, defaults := c.ClusterGroupConfig(); len(defaults) == 0 {
+		return
+	}
+
+	event.SystemWarn([]string{"config", "oidc-role %s cannot be used for groups mapped to default, new accounts get the role %s"},
+		clean.LogQuote(c.options.OIDCRole), c.OIDCInitialRole().String())
+}
+
 // OIDCRole returns the default user role when signing up via OIDC.
 func (c *Config) OIDCRole() acl.Role {
 	if c.options.OIDCRole == "" {

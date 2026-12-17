@@ -37,6 +37,26 @@ func TestSearchPhotos(t *testing.T) {
 		result := PerformRequest(app, "GET", "/api/v1/photos?xxx=10")
 		assert.Equal(t, http.StatusBadRequest, result.Code)
 	})
+	t.Run("DistanceUnset", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		SearchPhotos(router)
+		// uids returns the photo UIDs found within dist of a point about 420 m from the fixture pictures at 48.519234, 9.057997.
+		uids := func(dist string) []string {
+			r := PerformRequest(app, "GET", "/api/v1/photos?count=1000&lat=48.523&lng=9.058&dist="+dist)
+			require.Equal(t, http.StatusOK, r.Code, dist)
+			var result []string
+			for _, uid := range gjson.Get(r.Body.String(), "#.UID").Array() {
+				result = append(result, uid.String())
+			}
+			return result
+		}
+		want := uids("2")
+		require.NotEmpty(t, want)
+		require.Empty(t, uids("0.1"))
+		for _, dist := range []string{"NaN", "Inf", "-Inf", "0", "-1"} {
+			assert.ElementsMatch(t, want, uids(dist), dist)
+		}
+	})
 }
 
 func TestSearchPhotosView(t *testing.T) {

@@ -49,6 +49,19 @@ async function setup(type = "image", name = "beach.jpg", canDownload = true, fil
   return { wrapper, lightbox: wrapper.vm.$.proxy, notify, openMenu, loadPhoto };
 }
 
+// changeSlide moves the open viewer to a second photo through PhotoSwipe's change handler.
+async function changeSlide(lightbox) {
+  const next = new Thumb({ UID: "ps6sg6be2lvl0yh8", Type: "image" });
+  await wrapper.setData({ index: 0, models: [lightbox.model, next] });
+  await wrapper.setData({ lightbox: { pswp: { currIndex: 1 } } });
+  try {
+    lightbox.onChange();
+    expect(lightbox.model.UID).toBe(next.UID);
+  } finally {
+    await wrapper.setData({ lightbox: null });
+  }
+}
+
 // mediaResponse creates a minimal rendition with the requested MIME type.
 function mediaResponse(type, status = 200) {
   return new Response("media", { status, headers: { "content-type": type } });
@@ -111,19 +124,28 @@ describe("Lightbox share", () => {
     wrapper = ctx.wrapper;
     await ctx.openMenu();
     const { controller } = ctx.lightbox.shareJob;
-    const next = new Thumb({ UID: "ps6sg6be2lvl0yh8", Type: "image" });
-    await wrapper.setData({ index: 0, models: [ctx.lightbox.model, next] });
-    await wrapper.setData({ lightbox: { pswp: { currIndex: 1 } } });
-    try {
-      ctx.lightbox.onChange();
-      expect(ctx.lightbox.model.UID).toBe(next.UID);
-      expect(controller.signal.aborted).toBe(true);
-      expect(ctx.lightbox.shareJob).toBeNull();
-      expect(ctx.lightbox.sharePhoto).toBeNull();
-      expect(ctx.lightbox.shareFile).toBeNull();
-    } finally {
-      await wrapper.setData({ lightbox: null });
-    }
+    expect(ctx.lightbox.shareFile).toBeInstanceOf(File);
+    await changeSlide(ctx.lightbox);
+    expect(controller.signal.aborted).toBe(true);
+    expect(ctx.lightbox.shareJob).toBeNull();
+    expect(ctx.lightbox.sharePhoto).toBeNull();
+    expect(ctx.lightbox.shareFile).toBeNull();
+  });
+
+  it("discards a file that finishes loading after the slide changes", async () => {
+    const ctx = await setup();
+    wrapper = ctx.wrapper;
+    const pending = Promise.withResolvers();
+    fetchMedia.mockReturnValueOnce(pending.promise);
+    await ctx.openMenu();
+    const request = ctx.lightbox.onShare();
+    expect(ctx.lightbox.shareLoading).toBe(true);
+    await changeSlide(ctx.lightbox);
+    pending.resolve(mediaResponse("image/jpeg"));
+    await request;
+    expect(ctx.lightbox.shareFile).toBeNull();
+    expect(share).not.toHaveBeenCalled();
+    expect(ctx.notify.error).not.toHaveBeenCalled();
   });
 
   it("resets a pending browser share and ignores its completion during the next share", async () => {
@@ -193,7 +215,7 @@ describe("Lightbox share", () => {
   });
 
   it("loads a video on selection, blocks duplicate clicks, and confirms with the same File", async () => {
-    const ctx = await setup("video", "holiday.mov");
+    const ctx = await setup("video", "holiday.mov", true, { Codec: "avc1", Mime: "video/quicktime", FileType: "mov" });
     wrapper = ctx.wrapper;
     let finish;
     fetchMedia.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
@@ -203,6 +225,7 @@ describe("Lightbox share", () => {
     await wrapper.get(".action-share").trigger("click");
     await wrapper.get(".action-share").trigger("click");
     expect(wrapper.find(".p-lightbox-share-progress").exists()).toBe(true);
+    expect(wrapper.get('[role="status"]').text()).toBe("Please wait…");
     expect(wrapper.get(".action-share").attributes("disabled")).toBeDefined();
     finish(mediaResponse("video/mp4"));
     await flushPromises();
@@ -210,6 +233,8 @@ describe("Lightbox share", () => {
     expect(share).toHaveBeenCalledTimes(1);
     const dialog = wrapper.findComponent(ConfirmDialog);
     expect(dialog.props("visible")).toBe(true);
+    expect(dialog.props("text")).toBe("Share now?");
+    expect(ctx.lightbox.shareFile).toMatchObject({ name: "holiday.mp4", type: "video/mp4" });
     await dialog.get(".action-confirm").trigger("click");
     expect(share).toHaveBeenCalledTimes(2);
     expect(share.mock.calls[0][0].files[0]).toBe(share.mock.calls[1][0].files[0]);
@@ -244,7 +269,7 @@ describe("Lightbox share", () => {
     await ctx.openMenu();
     await wrapper.get(".action-share").trigger("click");
     await flushPromises();
-    expect(ctx.notify.error).toHaveBeenCalledWith("Failed to share file");
+    expect(ctx.notify.error).toHaveBeenCalledWith("Something went wrong, try again");
     expect(share).not.toHaveBeenCalled();
     await wrapper.get(".action-share").trigger("click");
     await flushPromises();
@@ -285,8 +310,29 @@ describe("Lightbox share", () => {
     await flushPromises();
     expect(share).toHaveBeenCalledTimes(2);
     expect(dialog.props("visible")).toBe(false);
-    expect(ctx.notify.error).toHaveBeenCalledOnce();
+    expect(ctx.notify.error).toHaveBeenCalledExactlyOnceWith("Something went wrong, try again");
     expect(fetchMedia).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [50 * 1024 * 1024 + 1, "NotAllowedError", "File too large"],
+    [50 * 1024 * 1024, "NotAllowedError", "Something went wrong, try again"],
+    [50 * 1024 * 1024 + 1, "DataError", "Something went wrong, try again"],
+  ])("reports the confirmed share failure for %d bytes and %s", async (size, error, message) => {
+    const ctx = await setup("video", "holiday.mov");
+    wrapper = ctx.wrapper;
+    fetchMedia.mockResolvedValueOnce(mediaResponse("video/mp4"));
+    share.mockRejectedValueOnce(new DOMException("Expired", "NotAllowedError")).mockRejectedValueOnce(new DOMException("Denied", error));
+    await ctx.openMenu();
+    const file = await ctx.lightbox.loadShare(ctx.lightbox.shareJob);
+    Object.defineProperty(file, "size", { value: size });
+    await ctx.lightbox.onShare();
+    expect(ctx.lightbox.shareConfirm).toBe(true);
+    expect(ctx.notify.error).not.toHaveBeenCalled();
+    await ctx.lightbox.onShareConfirm();
+    expect(share).toHaveBeenCalledTimes(2);
+    expect(ctx.lightbox.shareConfirm).toBe(false);
+    expect(ctx.notify.error).toHaveBeenCalledExactlyOnceWith(message);
   });
 
   it("removes the action if the browser refuses the loaded File", async () => {

@@ -1,4 +1,3 @@
-import { isAvc } from "common/export-media";
 import * as media from "common/media";
 
 // supportsViewerShare checks whether the browser exposes file sharing.
@@ -30,11 +29,10 @@ export function viewerShareMedia(photo, { config, shortVideoDuration }) {
 
   const name = photo.shareFileName();
   if (video || animated) {
-    const format = animated || !isAvc(file.Codec) ? "&format=avc" : "";
     return {
       name,
       type: "video/mp4",
-      url: `${config.apiUri}/dl/${file.Hash}?t=${encodeURIComponent(config.downloadToken)}${format}`,
+      url: `${config.apiUri}/videos/${file.Hash}/${config.previewToken}/avc?download=1`,
       preload: animated && file.Duration > 0 && file.Duration <= shortVideoDuration * 1e9,
     };
   }

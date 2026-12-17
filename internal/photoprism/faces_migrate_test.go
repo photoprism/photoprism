@@ -13,7 +13,6 @@ import (
 	"testing"
 
 	"github.com/sirupsen/logrus"
-	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -934,8 +933,7 @@ func TestFaces_PlanMigrationWarnsAboutFaceNet(t *testing.T) {
 		t.Skipf("faces: skipping, facenet cannot be a migration target here (%s)", err)
 	}
 
-	hook := test.NewGlobal()
-	t.Cleanup(hook.Reset)
+	hook := captureLog(t)
 
 	// The target stays accepted, since migrating to it is useful for testing, but it is flagged.
 	plan, err := w.PlanMigration(face.ModelFaceNet)

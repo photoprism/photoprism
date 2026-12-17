@@ -228,7 +228,7 @@
                 class="ma-0 pa-0 input-download"
                 density="compact"
                 :label="$gettext('Download')"
-                :hint="$gettext('Enable downloading of original and sidecar files from the web interface. Turning this off also hides Share in the photo viewer.')"
+                :hint="$gettext('Enable downloading of original and sidecar files from the web interface.')"
                 prepend-icon="mdi-download"
                 persistent-hint
                 @update:model-value="onChange"

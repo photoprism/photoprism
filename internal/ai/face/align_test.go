@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/sirupsen/logrus"
-	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -230,17 +229,7 @@ func TestAlignedCrop(t *testing.T) {
 	t.Run("ReportsTheResidualOfEveryAttempt", func(t *testing.T) {
 		// At trace, and for every attempt: only the failures carry a residual in their error,
 		// which is the tail above the bar and not where fits start degrading.
-		logger, ok := log.(*logrus.Logger)
-		require.True(t, ok)
-
-		prevLevel := logger.GetLevel()
-		logger.SetLevel(logrus.TraceLevel)
-		hook := test.NewLocal(logger)
-
-		t.Cleanup(func() {
-			logger.SetLevel(prevLevel)
-			hook.Reset()
-		})
+		hook := captureLogAt(t, logrus.TraceLevel)
 
 		_, err := AlignedCrop(img, f, ArcFaceTemplateSize, ArcFaceTemplateSize)
 		require.NoError(t, err)
@@ -258,17 +247,7 @@ func TestAlignedCrop(t *testing.T) {
 	})
 	t.Run("SilentAtDebugLevel", func(t *testing.T) {
 		// One line per face belongs to diagnosis on demand, so debug must stay clean.
-		logger, ok := log.(*logrus.Logger)
-		require.True(t, ok)
-
-		prevLevel := logger.GetLevel()
-		logger.SetLevel(logrus.DebugLevel)
-		hook := test.NewLocal(logger)
-
-		t.Cleanup(func() {
-			logger.SetLevel(prevLevel)
-			hook.Reset()
-		})
+		hook := captureLogAt(t, logrus.DebugLevel)
 
 		_, err := AlignedCrop(img, f, ArcFaceTemplateSize, ArcFaceTemplateSize)
 		require.NoError(t, err)

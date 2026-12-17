@@ -6,6 +6,9 @@ import CameraDialog from "./dialog/camera";
 import LocationDialog from "./dialog/location";
 import { clickIfVisible } from "./helpers";
 
+const toolbar = new Toolbar();
+const photo = new Photo();
+
 // SIDEBAR_ROW_KEYS lists every row the sidebar can render. assertSidebarRows() requires an
 // expectation per key, so a new field cannot be added without updating every role.
 export const SIDEBAR_ROW_KEYS = [
@@ -43,10 +46,10 @@ export default class Page {
     this.shareAfterDownloadIcon = this.menu.find(".action-download + .action-share .mdi-export-variant");
     this.exportDialog = Selector(".p-photo-export-dialog.v-overlay--active");
     this.shareProgress = Selector(".p-lightbox-share-progress");
-    this.shareConfirmDialog = Selector(".p-confirm-dialog.v-overlay--active").withText("The file is ready. Share it now?");
+    this.shareConfirmDialog = Selector(".p-confirm-dialog.v-overlay--active");
     this.shareConfirm = this.shareConfirmDialog.find(".action-confirm");
     this.shareCancel = this.shareConfirmDialog.find(".action-cancel");
-    this.shareError = Selector(".p-notify__text").withText("Failed to share file");
+    this.shareError = Selector(".p-notify--error .p-notify__text");
     this.nextButton = this.viewer.find(".pswp__button--arrow--next");
     this.dynamicCaption = this.viewer.find(".pswp__dynamic-caption");
     this.slideImage = this.viewer.find("img");
@@ -204,9 +207,7 @@ export default class Page {
   // openSidebarOnFirstPhoto opens the lightbox + info sidebar on the first image in cards view.
   // Pass a search query to scope the view first (e.g. "faces:1" for a photo with markers).
   async openSidebarOnFirstPhoto(query) {
-    const toolbar = new Toolbar();
-    const photo = new Photo();
-    await t.click(toolbar.cardsViewAction);
+    await toolbar.triggerToolbarAction("view-cards");
     if (query) {
       await toolbar.search(query);
     }
@@ -220,13 +221,12 @@ export default class Page {
   // Pass a search query when the photo might not be in the current filtered view;
   // an empty string navigates to /library/browse to reset any active filter.
   async openSidebarOnPhoto(uid, query = "") {
-    const toolbar = new Toolbar();
     if (query) {
-      await t.click(toolbar.cardsViewAction);
+      await toolbar.triggerToolbarAction("view-cards");
       await toolbar.search(query);
     } else {
       await t.navigateTo("/library/browse");
-      await t.click(toolbar.cardsViewAction);
+      await toolbar.triggerToolbarAction("view-cards");
     }
     await this.openPhotoViewer("uid", uid);
     await this.openSidebar();
@@ -372,10 +372,8 @@ export default class Page {
 
   // searchPhotoByName scopes browse to one photo by file name and returns the match count.
   async searchPhotoByName(name) {
-    const toolbar = new Toolbar();
-    const photo = new Photo();
     await t.navigateTo("/library/browse");
-    await t.click(toolbar.cardsViewAction);
+    await toolbar.triggerToolbarAction("view-cards");
     await toolbar.search(`name:${name}`);
     return photo.getPhotoCount("all");
   }
@@ -626,10 +624,8 @@ export default class Page {
 
   // openPhotoViewerForSearch opens the selected result of a library search.
   async openPhotoViewerForSearch(query, { index = 0, path = "/library/browse" } = {}) {
-    const toolbar = new Toolbar();
-    const photo = new Photo();
     await toolbar.openUrl(path);
-    await toolbar.selectCardsView();
+    await toolbar.triggerToolbarAction("view-cards");
     await toolbar.search(query);
     await this.openPhotoViewer("uid", await photo.getNthPhotoUid("all", index));
   }

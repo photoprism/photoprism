@@ -1,13 +1,17 @@
 package meta
 
 import (
+	"bytes"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
 	"math"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/antchfx/xmlquery"
@@ -17,20 +21,62 @@ import (
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
-// xmpMaxFileSize caps XMP sidecar size to mitigate denial-of-service via
-// pathologically large files. Real-world sidecars range from ~5 KB to
-// ~200 KB; 1 MiB leaves generous headroom.
+// xmpMaxFileSize limits the size of a sidecar. Real-world sidecars range from
+// ~5 KB to ~200 KB; 1 MiB leaves generous headroom.
 const xmpMaxFileSize = 1 * 1024 * 1024
 
-// xmpMaxDepth caps element nesting to mitigate depth-bomb attacks.
-// Natural XMP nests to ~10–12 levels; 64 is well above any legitimate use.
+// xmpMaxDepth limits element nesting. Natural XMP nests to ~10-12 levels;
+// 64 is well above any legitimate use.
 const xmpMaxDepth = 64
 
 // ErrXmpFileTooLarge is returned when an XMP sidecar exceeds xmpMaxFileSize.
 var ErrXmpFileTooLarge = errors.New("xmp: file size exceeds limit")
 
+// xmpMaxNodeRun limits the text, CDATA, comment and directive nodes that may
+// follow one another on the same level without an element or processing
+// instruction between them.
+const xmpMaxNodeRun = 256
+
+// xmpMaxProcInstAttrs limits the attributes of a processing instruction.
+const xmpMaxProcInstAttrs = 64
+
+// xmpMaxNamespaceLen limits the length of a namespace URI in bytes.
+const xmpMaxNamespaceLen = 1024
+
+// xmpMaxPrefixLen limits the length of a declared namespace prefix in bytes.
+// A namespace bound to the URI "xmlns" is not accepted.
+const xmpMaxPrefixLen = 64
+
+// xmpMaxDeclarations limits the XML declarations in a document.
+const xmpMaxDeclarations = 4
+
 // ErrXmpTooDeep is returned when an XMP document nests deeper than xmpMaxDepth.
 var ErrXmpTooDeep = errors.New("xmp: element nesting exceeds limit")
+
+// ErrXmpTooManyNodes is returned when an XMP document exceeds xmpMaxNodeRun,
+// xmpMaxProcInstAttrs, xmpMaxNamespaceLen, xmpMaxPrefixLen or xmpMaxDeclarations,
+// or binds a namespace to "xmlns".
+var ErrXmpTooManyNodes = errors.New("xmp: document exceeds limits")
+
+// ErrXmpDeclaration is returned when an XMP document declares an encoding other
+// than UTF-8 or US-ASCII; the returned error names the encoding (XmpEncodingError).
+var ErrXmpDeclaration = errors.New("xmp: unsupported encoding")
+
+// XmpEncodingError reports the encoding label of an XML declaration that is not accepted.
+type XmpEncodingError struct {
+	Label string
+}
+
+// Error returns the message naming the encoding that is not supported, with the label
+// sanitized and shortened to 64 bytes.
+func (e *XmpEncodingError) Error() string {
+	return "unsupported encoding " + clean.LogBytes(e.Label, 64)
+}
+
+// Unwrap returns ErrXmpDeclaration, so errors.Is matches the sentinel.
+func (e *XmpEncodingError) Unwrap() error {
+	return ErrXmpDeclaration
+}
 
 // xmpNamespaces binds canonical XMP namespace prefixes to their URIs.
 // Adding a prefix here makes it available to every XPath expression
@@ -112,11 +158,22 @@ func mustCompile(expr string) *xpath.Expr {
 	return compiled
 }
 
-// elemOrAttr matches the named element or the same property expressed
-// as an attribute on rdf:Description (digiKam emits attributes, Adobe
-// emits child elements; both are valid RDF/XML).
-func elemOrAttr(qname string) *xpath.Expr {
-	return mustCompile(fmt.Sprintf("//%s | //rdf:Description/@%s", qname, qname))
+// elemOrAttr returns the chain that reads each named property from its child
+// element, then from the same attribute on rdf:Description (digiKam emits
+// attributes, Adobe emits child elements; both are valid RDF/XML).
+func elemOrAttr(qnames ...string) chainXPath {
+	chain := make(chainXPath, 0, 2*len(qnames))
+	for _, qname := range qnames {
+		chain = append(chain, mustCompile("//"+qname), mustCompile("//rdf:Description/@"+qname))
+	}
+	return chain
+}
+
+// plainText matches the named element if it has no rdf:Alt container, in document
+// order. Comparing a boolean keeps the predicate non-positional, so evaluation
+// stops at the first match.
+func plainText(qname string) *xpath.Expr {
+	return mustCompile("//" + qname + "[not(rdf:Alt)=true()]")
 }
 
 // Pre-compiled query handles. Compile-once-at-init amortizes XPath
@@ -126,7 +183,7 @@ var (
 	xmpTitleChain = chainXPath{
 		mustCompile("//dc:title/rdf:Alt/rdf:li[@xml:lang='x-default']"),
 		mustCompile("(//dc:title/rdf:Alt/rdf:li)[1]"),
-		mustCompile("//dc:title[not(rdf:Alt)]"),
+		plainText("dc:title"),
 		mustCompile("//photoshop:Headline"),
 	}
 
@@ -136,10 +193,10 @@ var (
 	xmpDescriptionChain = chainXPath{
 		mustCompile("//dc:description/rdf:Alt/rdf:li[@xml:lang='x-default']"),
 		mustCompile("(//dc:description/rdf:Alt/rdf:li)[1]"),
-		mustCompile("//dc:description[not(rdf:Alt)]"),
+		plainText("dc:description"),
 		mustCompile("//tiff:ImageDescription/rdf:Alt/rdf:li[@xml:lang='x-default']"),
 		mustCompile("(//tiff:ImageDescription/rdf:Alt/rdf:li)[1]"),
-		mustCompile("//tiff:ImageDescription[not(rdf:Alt)]"),
+		plainText("tiff:ImageDescription"),
 	}
 
 	// xmpRightsChain: dc:rights Alt-language → tiff:Copyright Alt-language →
@@ -149,10 +206,10 @@ var (
 	xmpRightsChain = chainXPath{
 		mustCompile("//dc:rights/rdf:Alt/rdf:li[@xml:lang='x-default']"),
 		mustCompile("(//dc:rights/rdf:Alt/rdf:li)[1]"),
-		mustCompile("//dc:rights[not(rdf:Alt)]"),
+		plainText("dc:rights"),
 		mustCompile("//tiff:Copyright/rdf:Alt/rdf:li[@xml:lang='x-default']"),
 		mustCompile("(//tiff:Copyright/rdf:Alt/rdf:li)[1]"),
-		mustCompile("//tiff:Copyright[not(rdf:Alt)]"),
+		plainText("tiff:Copyright"),
 		mustCompile("//xmpRights:WebStatement"),
 	}
 
@@ -160,117 +217,88 @@ var (
 	xmpLicenseChain = chainXPath{
 		mustCompile("//xmpRights:UsageTerms/rdf:Alt/rdf:li[@xml:lang='x-default']"),
 		mustCompile("(//xmpRights:UsageTerms/rdf:Alt/rdf:li)[1]"),
-		mustCompile("//xmpRights:UsageTerms[not(rdf:Alt)]"),
+		plainText("xmpRights:UsageTerms"),
 	}
 
 	// xmpSoftwareChain: xmp:CreatorTool → tiff:Software (deprecated TIFF-schema
 	// equivalent still emitted by some writers).
-	xmpSoftwareChain = chainXPath{
-		elemOrAttr("xmp:CreatorTool"),
-		elemOrAttr("tiff:Software"),
-	}
+	xmpSoftwareChain = elemOrAttr("xmp:CreatorTool", "tiff:Software")
 
 	// xmpDocumentIDChain: xmpMM:OriginalDocumentID (asset-stable) →
 	// xmpMM:DocumentID (per-derivative) → dc:identifier (legacy).
-	xmpDocumentIDChain = chainXPath{
-		elemOrAttr("xmpMM:OriginalDocumentID"),
-		elemOrAttr("xmpMM:DocumentID"),
-		elemOrAttr("dc:identifier"),
-	}
+	xmpDocumentIDChain = elemOrAttr("xmpMM:OriginalDocumentID", "xmpMM:DocumentID", "dc:identifier")
 
 	// xmpInstanceIDChain: xmpMM:InstanceID.
-	xmpInstanceIDChain = chainXPath{elemOrAttr("xmpMM:InstanceID")}
+	xmpInstanceIDChain = elemOrAttr("xmpMM:InstanceID")
 
 	// xmpArtistChain: first dc:creator/rdf:Seq entry.
 	xmpArtistChain = chainXPath{mustCompile("(//dc:creator/rdf:Seq/rdf:li)[1]")}
 
 	// xmpCameraMakeChain: tiff:Make.
-	xmpCameraMakeChain = chainXPath{elemOrAttr("tiff:Make")}
+	xmpCameraMakeChain = elemOrAttr("tiff:Make")
 
 	// xmpCameraModelChain: tiff:Model. No XMP fallback exists; aux
 	// and tiff UniqueCameraModel are not defined XMP properties.
-	xmpCameraModelChain = chainXPath{elemOrAttr("tiff:Model")}
+	xmpCameraModelChain = elemOrAttr("tiff:Model")
 
 	// xmpLensModelChain: exifEX:LensModel (modern) → aux:Lens →
 	// aux:LensID. aux is retained because Lightroom and Camera Raw
 	// still emit it.
-	xmpLensModelChain = chainXPath{
-		elemOrAttr("exifEX:LensModel"),
-		elemOrAttr("aux:Lens"),
-		elemOrAttr("aux:LensID"),
-	}
+	xmpLensModelChain = elemOrAttr("exifEX:LensModel", "aux:Lens", "aux:LensID")
 
 	// xmpTakenAtChain: photoshop:DateCreated → exif:DateTimeOriginal →
 	// xmp:CreateDate. SubSecTimeOriginal is joined in TakenAt() when
 	// the parsed datetime carries no fractional component.
-	xmpTakenAtChain = chainXPath{
-		elemOrAttr("photoshop:DateCreated"),
-		elemOrAttr("exif:DateTimeOriginal"),
-		elemOrAttr("xmp:CreateDate"),
-	}
+	xmpTakenAtChain = elemOrAttr("photoshop:DateCreated", "exif:DateTimeOriginal", "xmp:CreateDate")
 
 	// xmpSubSecTimeChain: exif:SubSecTimeOriginal — fractional seconds
 	// of the capture time as a digit string.
-	xmpSubSecTimeChain = chainXPath{elemOrAttr("exif:SubSecTimeOriginal")}
+	xmpSubSecTimeChain = elemOrAttr("exif:SubSecTimeOriginal")
 
 	// xmpTimeOffsetChain: EXIF 2.31 cascade.
-	xmpTimeOffsetChain = chainXPath{
-		elemOrAttr("exif:OffsetTimeOriginal"),
-		elemOrAttr("exif:OffsetTime"),
-		elemOrAttr("exif:OffsetTimeDigitized"),
-	}
+	xmpTimeOffsetChain = elemOrAttr("exif:OffsetTimeOriginal", "exif:OffsetTime", "exif:OffsetTimeDigitized")
 
 	// xmpCreatedAtChain: xmp:CreateDate → xmpDM:CreationDate (video).
-	xmpCreatedAtChain = chainXPath{
-		elemOrAttr("xmp:CreateDate"),
-		elemOrAttr("xmpDM:CreationDate"),
-	}
+	xmpCreatedAtChain = elemOrAttr("xmp:CreateDate", "xmpDM:CreationDate")
 
 	// xmpCameraSerialChain: exifEX:BodySerialNumber (EXIF 0xA431, the property
 	// ExifTool and Adobe emit) → aux:SerialNumber (legacy Adobe).
-	xmpCameraSerialChain = chainXPath{
-		elemOrAttr("exifEX:BodySerialNumber"),
-		elemOrAttr("aux:SerialNumber"),
-	}
+	xmpCameraSerialChain = elemOrAttr("exifEX:BodySerialNumber", "aux:SerialNumber")
 
 	// xmpLensMakeChain: exifEX:LensMake.
-	xmpLensMakeChain = chainXPath{elemOrAttr("exifEX:LensMake")}
+	xmpLensMakeChain = elemOrAttr("exifEX:LensMake")
 
 	// xmpCameraOwnerChain: aux:OwnerName.
-	xmpCameraOwnerChain = chainXPath{elemOrAttr("aux:OwnerName")}
+	xmpCameraOwnerChain = elemOrAttr("aux:OwnerName")
 
 	// xmpProjectionChain: GPano:ProjectionType.
-	xmpProjectionChain = chainXPath{elemOrAttr("GPano:ProjectionType")}
+	xmpProjectionChain = elemOrAttr("GPano:ProjectionType")
 
 	// xmpColorProfileChain: photoshop:ICCProfile.
-	xmpColorProfileChain = chainXPath{elemOrAttr("photoshop:ICCProfile")}
+	xmpColorProfileChain = elemOrAttr("photoshop:ICCProfile")
 
 	// xmpApertureChain: exif:ApertureValue (APEX).
-	xmpApertureChain = chainXPath{elemOrAttr("exif:ApertureValue")}
+	xmpApertureChain = elemOrAttr("exif:ApertureValue")
 
 	// xmpFNumberChain: exif:FNumber.
-	xmpFNumberChain = chainXPath{elemOrAttr("exif:FNumber")}
+	xmpFNumberChain = elemOrAttr("exif:FNumber")
 
 	// xmpFocalLengthChain: exif:FocalLengthIn35mmFilm → exif:FocalLength.
-	xmpFocalLengthChain = chainXPath{
-		elemOrAttr("exif:FocalLengthIn35mmFilm"),
-		elemOrAttr("exif:FocalLength"),
-	}
+	xmpFocalLengthChain = elemOrAttr("exif:FocalLengthIn35mmFilm", "exif:FocalLength")
 
 	// xmpIsoChain: exifEX:PhotographicSensitivity (modern) →
 	// exif:ISOSpeedRatings/rdf:Seq[1] (deprecated but widely emitted).
-	xmpIsoChain = chainXPath{
-		elemOrAttr("exifEX:PhotographicSensitivity"),
+	xmpIsoChain = append(elemOrAttr("exifEX:PhotographicSensitivity"),
 		mustCompile("(//exif:ISOSpeedRatings/rdf:Seq/rdf:li)[1]"),
 		mustCompile("//rdf:Description/@exif:ISOSpeedRatings"),
-	}
+	)
 
 	// xmpExposureTimeChain: exif:ExposureTime as rational seconds.
-	xmpExposureTimeChain = chainXPath{elemOrAttr("exif:ExposureTime")}
+	xmpExposureTimeChain = elemOrAttr("exif:ExposureTime")
 
 	// xmpShutterSpeedChain: exif:ShutterSpeedValue (APEX-encoded);
 	// converted to seconds in Exposure() via t = 2^(-Tv).
-	xmpShutterSpeedChain = chainXPath{elemOrAttr("exif:ShutterSpeedValue")}
+	xmpShutterSpeedChain = elemOrAttr("exif:ShutterSpeedValue")
 
 	// xmpFlashFiredChain: only the Fired sub-field; other Flash
 	// sub-fields are intentionally ignored because data.Flash is bool.
@@ -284,7 +312,7 @@ var (
 	xmpNotesChain = chainXPath{
 		mustCompile("//exif:UserComment/rdf:Alt/rdf:li[@xml:lang='x-default']"),
 		mustCompile("(//exif:UserComment/rdf:Alt/rdf:li)[1]"),
-		mustCompile("//exif:UserComment[not(rdf:Alt)]"),
+		plainText("exif:UserComment"),
 	}
 
 	// xmpSubjectBag / xmpSubjectSeq: dc:subject containers. dc:subject is
@@ -309,26 +337,26 @@ var (
 
 	// xmpGPSLatitudeChain reads exif:GPSLatitude; sign composition
 	// with GPSLatitudeRef happens in Lat().
-	xmpGPSLatitudeChain    = chainXPath{elemOrAttr("exif:GPSLatitude")}
-	xmpGPSLatitudeRefChain = chainXPath{elemOrAttr("exif:GPSLatitudeRef")}
+	xmpGPSLatitudeChain    = elemOrAttr("exif:GPSLatitude")
+	xmpGPSLatitudeRefChain = elemOrAttr("exif:GPSLatitudeRef")
 
 	// xmpGPSLongitudeChain: analogous to latitude.
-	xmpGPSLongitudeChain    = chainXPath{elemOrAttr("exif:GPSLongitude")}
-	xmpGPSLongitudeRefChain = chainXPath{elemOrAttr("exif:GPSLongitudeRef")}
+	xmpGPSLongitudeChain    = elemOrAttr("exif:GPSLongitude")
+	xmpGPSLongitudeRefChain = elemOrAttr("exif:GPSLongitudeRef")
 
 	// xmpGPSAltitudeChain: rationals like "3450/100" parsed in Altitude().
-	xmpGPSAltitudeChain    = chainXPath{elemOrAttr("exif:GPSAltitude")}
-	xmpGPSAltitudeRefChain = chainXPath{elemOrAttr("exif:GPSAltitudeRef")}
+	xmpGPSAltitudeChain    = elemOrAttr("exif:GPSAltitude")
+	xmpGPSAltitudeRefChain = elemOrAttr("exif:GPSAltitudeRef")
 
 	// xmpGPSTimeStampChain: combined ISO 8601 datetime (canonical XMP).
-	xmpGPSTimeStampChain = chainXPath{elemOrAttr("exif:GPSTimeStamp")}
+	xmpGPSTimeStampChain = elemOrAttr("exif:GPSTimeStamp")
 
 	// xmpGPSDateStampChain: legacy split-form fallback for TakenGps.
-	xmpGPSDateStampChain = chainXPath{elemOrAttr("exif:GPSDateStamp")}
+	xmpGPSDateStampChain = elemOrAttr("exif:GPSDateStamp")
 
 	// xmpOrientationChain: tiff:Orientation, used to map face-region
 	// coordinates into the file's displayed orientation on the sidecar path.
-	xmpOrientationChain = chainXPath{elemOrAttr("tiff:Orientation")}
+	xmpOrientationChain = elemOrAttr("tiff:Orientation")
 )
 
 // Face-region query handles. Region entries are structured records, so each li
@@ -336,18 +364,18 @@ var (
 // helpers. Leaf fields match by local-name to cover both forms writers emit,
 // child elements and attributes, plus the two stDim/stArea namespace variants.
 var (
-	xmpRegionListLi = mustCompile("//mwg-rs:RegionList/rdf:Bag/rdf:li | //mwg-rs:RegionList/rdf:Seq/rdf:li")
-	xmpAppliedDimW  = mustCompile("//mwg-rs:AppliedToDimensions/*[local-name()='w'] | //mwg-rs:AppliedToDimensions/@*[local-name()='w']")
-	xmpAppliedDimH  = mustCompile("//mwg-rs:AppliedToDimensions/*[local-name()='h'] | //mwg-rs:AppliedToDimensions/@*[local-name()='h']")
-	xmpMPRegionLi   = mustCompile("//MPRI:Regions/rdf:Bag/rdf:li | //MPRI:Regions/rdf:Seq/rdf:li")
+	xmpRegionListLi = listItemExpr("mwg-rs:RegionList")
+	xmpAppliedDimW  = regionDimExpr("mwg-rs", "w")
+	xmpAppliedDimH  = regionDimExpr("mwg-rs", "h")
+	xmpMPRegionLi   = listItemExpr("MPRI:Regions")
 
 	// Region containers, matched independently of their items: a container with
 	// an empty list is what says "this image has no faces", so it must be
 	// distinguishable from a document that tracks no regions at all.
-	xmpRegionContainer = mustCompile("//mwg-rs:RegionList | //MPRI:Regions | //acdsee-rs:RegionList")
-	xmpAcdRegionLi     = mustCompile("//acdsee-rs:RegionList/rdf:Bag/rdf:li | //acdsee-rs:RegionList/rdf:Seq/rdf:li")
-	xmpAcdDimW         = mustCompile("//acdsee-rs:AppliedToDimensions/*[local-name()='w'] | //acdsee-rs:AppliedToDimensions/@*[local-name()='w']")
-	xmpAcdDimH         = mustCompile("//acdsee-rs:AppliedToDimensions/*[local-name()='h'] | //acdsee-rs:AppliedToDimensions/@*[local-name()='h']")
+	xmpRegionContainer = []*xpath.Expr{mustCompile("//mwg-rs:RegionList"), mustCompile("//MPRI:Regions"), mustCompile("//acdsee-rs:RegionList")}
+	xmpAcdRegionLi     = listItemExpr("acdsee-rs:RegionList")
+	xmpAcdDimW         = regionDimExpr("acdsee-rs", "w")
+	xmpAcdDimH         = regionDimExpr("acdsee-rs", "h")
 
 	// Relative expressions evaluated against a single region li node; the first
 	// non-empty match wins.
@@ -383,6 +411,24 @@ var (
 	relAcdAlgUnit  = acdAreaExpr("ALGArea", "unit")
 )
 
+// listItemExpr builds the expressions for the items of the named list, with
+// rdf:Bag items before rdf:Seq items.
+func listItemExpr(qname string) []*xpath.Expr {
+	return []*xpath.Expr{
+		mustCompile("//" + qname + "/rdf:Bag/rdf:li"),
+		mustCompile("//" + qname + "/rdf:Seq/rdf:li"),
+	}
+}
+
+// regionDimExpr builds the expressions for one AppliedToDimensions field,
+// matching a child element before an attribute.
+func regionDimExpr(prefix, field string) []*xpath.Expr {
+	return []*xpath.Expr{
+		mustCompile("//" + prefix + ":AppliedToDimensions/*[local-name()='" + field + "']"),
+		mustCompile("//" + prefix + ":AppliedToDimensions/@*[local-name()='" + field + "']"),
+	}
+}
+
 // mwgAreaExpr builds the relative expressions for one mwg-rs:Area sub-field,
 // matching either a child element or an attribute regardless of the stArea
 // namespace-URI variant a writer used.
@@ -406,10 +452,9 @@ type XmpDocument struct {
 	doc *xmlquery.Node
 }
 
-// Load reads an XMP sidecar and enforces the size and depth security
-// limits. XXE/DTD attacks are mitigated by encoding/xml defaults
-// (xmp_security_test.go guards). io.LimitReader caps Parse defensively
-// in case the file grows between Stat and Read.
+// Load reads an XMP sidecar and enforces the size and node limits before
+// parsing it. External entities and DTDs are not resolved (encoding/xml
+// defaults). io.LimitReader caps the read in case the file grows after Stat.
 func (doc *XmpDocument) Load(filename string) error {
 	info, err := os.Stat(filename)
 	if err != nil {
@@ -425,35 +470,118 @@ func (doc *XmpDocument) Load(filename string) error {
 	}
 	defer f.Close()
 
-	parsed, err := xmlquery.Parse(io.LimitReader(f, xmpMaxFileSize))
-	if err != nil {
-		return fmt.Errorf("xmp: %s: %w", clean.Log(filename), err)
+	var buf bytes.Buffer
+	buf.Grow(int(info.Size()) + bytes.MinRead)
+
+	if _, err = buf.ReadFrom(io.LimitReader(f, xmpMaxFileSize)); err != nil {
+		return fmt.Errorf("%s: %w", clean.Log(filename), err)
 	}
 
-	if d := maxDepth(parsed, 0); d > xmpMaxDepth {
-		return fmt.Errorf("%w: %s (got %d)", ErrXmpTooDeep, clean.Log(filename), d)
+	if err = checkXmpNodes(buf.Bytes()); err != nil {
+		return fmt.Errorf("%s: %w", clean.Log(filename), err)
+	}
+
+	parsed, err := xmlquery.ParseWithOptions(bytes.NewReader(buf.Bytes()), xmlquery.ParserOptions{
+		Decoder: &xmlquery.DecoderOptions{Strict: true, CharsetReader: xmpCharsetReader},
+	})
+	if err != nil {
+		return fmt.Errorf("xmp: %s: %w", clean.Log(filename), err)
 	}
 
 	doc.doc = parsed
 	return nil
 }
 
-// maxDepth returns the deepest element-nesting level reachable from n.
-// Non-element nodes (text, comment, attribute) do not inflate the count.
-func maxDepth(n *xmlquery.Node, current int) int {
-	if n == nil {
-		return current
+// xmpEncodingRegexp matches the encoding label of an XML declaration.
+var xmpEncodingRegexp = regexp.MustCompile(`(?:^|\s)encoding\s*=\s*(?:"([^"]*)"|'([^']*)')`)
+
+// xmpEncodingAccepted reports whether an encoding label names UTF-8 or US-ASCII.
+func xmpEncodingAccepted(label string) bool {
+	switch strings.ToLower(strings.TrimSpace(label)) {
+	case "utf-8", "utf8", "us-ascii", "ascii":
+		return true
+	default:
+		return false
 	}
-	deepest := current
-	for c := n.FirstChild; c != nil; c = c.NextSibling {
-		if c.Type != xmlquery.ElementNode {
-			continue
+}
+
+// xmpCharsetReader accepts the UTF-8 and US-ASCII encoding labels and returns
+// the input unchanged; other encodings are not accepted.
+func xmpCharsetReader(label string, input io.Reader) (io.Reader, error) {
+	if !xmpEncodingAccepted(label) {
+		return nil, &XmpEncodingError{Label: label}
+	}
+
+	return input, nil
+}
+
+// checkXmpNodes reads a document once with the decoder settings of Load and
+// returns an error if it exceeds xmpMaxDepth, xmpMaxNodeRun, xmpMaxProcInstAttrs,
+// xmpMaxNamespaceLen, xmpMaxPrefixLen or xmpMaxDeclarations, binds a namespace to
+// "xmlns", or declares an encoding other than UTF-8 or US-ASCII.
+func checkXmpNodes(data []byte) error {
+	d := xml.NewDecoder(bytes.NewReader(data))
+	d.CharsetReader = xmpCharsetReader
+
+	// runs holds the number of nodes since the last element or processing
+	// instruction on each open level.
+	runs := make([]int, 1, xmpMaxDepth+1)
+
+	// declarations counts the XML declarations read so far.
+	declarations := 0
+
+	for {
+		tok, err := d.RawToken()
+		if errors.Is(err, io.EOF) {
+			return nil
+		} else if err != nil {
+			return err
 		}
-		if d := maxDepth(c, current+1); d > deepest {
-			deepest = d
+
+		level := len(runs) - 1
+
+		switch t := tok.(type) {
+		case xml.StartElement:
+			if level >= xmpMaxDepth {
+				return fmt.Errorf("%w (got %d)", ErrXmpTooDeep, level+1)
+			}
+			for _, a := range t.Attr {
+				switch {
+				case a.Name.Space != "xmlns" && a.Name.Local != "xmlns":
+					continue
+				case a.Value == "xmlns":
+					return fmt.Errorf("%w (namespace bound to xmlns)", ErrXmpTooManyNodes)
+				case len(a.Value) > xmpMaxNamespaceLen:
+					return fmt.Errorf("%w (namespace of %d bytes)", ErrXmpTooManyNodes, len(a.Value))
+				case a.Name.Space == "xmlns" && len(a.Name.Local) > xmpMaxPrefixLen:
+					return fmt.Errorf("%w (namespace prefix of %d bytes)", ErrXmpTooManyNodes, len(a.Name.Local))
+				}
+			}
+			runs[level] = 0
+			runs = append(runs, 0)
+		case xml.EndElement:
+			if level > 0 {
+				runs = runs[:level]
+			}
+		case xml.ProcInst:
+			if strings.EqualFold(t.Target, "xml") {
+				if declarations++; declarations > xmpMaxDeclarations {
+					return fmt.Errorf("%w (%d xml declarations)", ErrXmpTooManyNodes, declarations)
+				} else if m := xmpEncodingRegexp.FindSubmatch(t.Inst); m != nil && !xmpEncodingAccepted(string(m[1])+string(m[2])) {
+					return &XmpEncodingError{Label: string(m[1]) + string(m[2])}
+				}
+			}
+
+			if n := bytes.Count(t.Inst, []byte{'='}); n > xmpMaxProcInstAttrs {
+				return fmt.Errorf("%w (%d processing instruction attributes)", ErrXmpTooManyNodes, n)
+			}
+			runs[level] = 0
+		default:
+			if runs[level]++; runs[level] > xmpMaxNodeRun {
+				return fmt.Errorf("%w (%d nodes in a row)", ErrXmpTooManyNodes, runs[level])
+			}
 		}
 	}
-	return deepest
 }
 
 // Title returns the XMP document title.
@@ -482,13 +610,13 @@ func (doc *XmpDocument) Artist() string {
 }
 
 // CameraMake returns the camera manufacturer.
-// Priority: tiff:Make (single-link, namespace-bound).
+// Priority: tiff:Make (single property, namespace-bound).
 func (doc *XmpDocument) CameraMake() string {
 	return SanitizeString(xmpCameraMakeChain.firstNonEmpty(doc.doc))
 }
 
 // CameraModel returns the camera model.
-// Priority: tiff:Model (single-link; UniqueCameraModel is a DNG TIFF tag,
+// Priority: tiff:Model (single property; UniqueCameraModel is a DNG TIFF tag,
 // not an XMP property).
 func (doc *XmpDocument) CameraModel() string {
 	return SanitizeString(xmpCameraModelChain.firstNonEmpty(doc.doc))
@@ -525,7 +653,7 @@ func (doc *XmpDocument) TakenAt(timeZone string) time.Time {
 }
 
 // TakenNs returns the nanosecond fraction of the capture timestamp.
-// Priority: exif:SubSecTimeOriginal (single-link). Independent of TakenAt's
+// Priority: exif:SubSecTimeOriginal (single property). Independent of TakenAt's
 // join — callers that want only the sub-second component consume this.
 func (doc *XmpDocument) TakenNs() int {
 	subSec := SanitizeString(xmpSubSecTimeChain.firstNonEmpty(doc.doc))
@@ -560,38 +688,38 @@ func (doc *XmpDocument) CameraSerial() string {
 }
 
 // LensMake returns the lens manufacturer.
-// Priority: exifEX:LensMake (single-link; aux:LensMake is not defined).
+// Priority: exifEX:LensMake (single property; aux:LensMake is not defined).
 func (doc *XmpDocument) LensMake() string {
 	return SanitizeString(xmpLensMakeChain.firstNonEmpty(doc.doc))
 }
 
 // CameraOwner returns the camera-owner name.
-// Priority: aux:OwnerName (single-link).
+// Priority: aux:OwnerName (single property).
 func (doc *XmpDocument) CameraOwner() string {
 	return SanitizeString(xmpCameraOwnerChain.firstNonEmpty(doc.doc))
 }
 
 // Projection returns the panoramic projection type.
-// Priority: GPano:ProjectionType (single-link). Google Photo Sphere
+// Priority: GPano:ProjectionType (single property). Google Photo Sphere
 // defines only "equirectangular"; other values pass through unchanged.
 func (doc *XmpDocument) Projection() string {
 	return SanitizeString(xmpProjectionChain.firstNonEmpty(doc.doc))
 }
 
 // ColorProfile returns the embedded ICC profile description.
-// Priority: photoshop:ICCProfile (single-link).
+// Priority: photoshop:ICCProfile (single property).
 func (doc *XmpDocument) ColorProfile() string {
 	return SanitizeString(xmpColorProfileChain.firstNonEmpty(doc.doc))
 }
 
 // Aperture returns the APEX-encoded aperture value.
-// Priority: exif:ApertureValue (single-link, parsed as rational "180/100" → 1.8).
+// Priority: exif:ApertureValue (single property, parsed as rational "180/100" → 1.8).
 func (doc *XmpDocument) Aperture() float32 {
 	return float32(rationalAccessor(xmpApertureChain, doc.doc))
 }
 
 // FNumber returns the f-number (focal length / entrance-pupil diameter, e.g. 1.8 for f/1.8).
-// Priority: exif:FNumber (single-link, parsed as rational).
+// Priority: exif:FNumber (single property, parsed as rational).
 func (doc *XmpDocument) FNumber() float32 {
 	return float32(rationalAccessor(xmpFNumberChain, doc.doc))
 }
@@ -685,6 +813,24 @@ func (doc *XmpDocument) Orientation() int {
 	return n
 }
 
+// selectAll returns the nodes matched by each expression, in the given order.
+func selectAll(node *xmlquery.Node, exprs []*xpath.Expr) (nodes []*xmlquery.Node) {
+	for _, expr := range exprs {
+		nodes = append(nodes, xmlquery.QuerySelectorAll(node, expr)...)
+	}
+	return nodes
+}
+
+// matchesAny reports whether at least one of the expressions matches.
+func matchesAny(node *xmlquery.Node, exprs []*xpath.Expr) bool {
+	for _, expr := range exprs {
+		if xmlquery.QuerySelector(node, expr) != nil {
+			return true
+		}
+	}
+	return false
+}
+
 // relFirst returns the trimmed text of the first relative expression that
 // matches against node; empty when none match. Used to read structured
 // region fields whether a writer emits them as child elements or attributes.
@@ -721,16 +867,16 @@ func relValues(node *xmlquery.Node, exprs []*xpath.Expr) []string {
 	return values
 }
 
-// mwgRegionName resolves the person name attached to an MWG region.
-func (doc *XmpDocument) mwgRegionName(region *xmlquery.Node) string {
+// mwgRegionName resolves the cleaned person name attached to an MWG region.
+func (doc *XmpDocument) mwgRegionName(region *xmlquery.Node, person func() string) string {
 	if name := relFirst(region, relMwgName); name != "" {
-		return name
+		return clean.Name(name)
 	} else if title := relFirst(region, relMwgTitle); title != "" {
-		return title
+		return clean.Name(title)
 	}
 
 	if names := relValues(region, relMwgExtNames); len(names) == 1 {
-		return names[0]
+		return clean.Name(names[0])
 	}
 
 	for _, reference := range relValues(region, relMwgSeeAlso) {
@@ -738,14 +884,15 @@ func (doc *XmpDocument) mwgRegionName(region *xmlquery.Node) string {
 			continue
 		}
 
-		names := append(queryAll(doc.doc, xmpPersonBag), queryAll(doc.doc, xmpPersonSeq)...)
-		names = txt.UniqueNames(names)
-		if len(names) == 1 {
-			return names[0]
-		}
+		return person()
 	}
 
 	return ""
+}
+
+// personInImage returns the document-level person name if there is exactly one.
+func (doc *XmpDocument) personInImage() string {
+	return soleName(append(queryAll(doc.doc, xmpPersonBag), queryAll(doc.doc, xmpPersonSeq)...))
 }
 
 // appliedDimensions returns the mwg-rs:AppliedToDimensions width and height in
@@ -760,16 +907,12 @@ func (doc *XmpDocument) acdAppliedDimensions() (w, h int) {
 }
 
 // regionDimensions returns dimensions matched by the specified expressions.
-func (doc *XmpDocument) regionDimensions(widthExpr, heightExpr *xpath.Expr) (w, h int) {
+func (doc *XmpDocument) regionDimensions(widthExpr, heightExpr []*xpath.Expr) (w, h int) {
 	if doc.doc == nil {
 		return 0, 0
 	}
-	if n := xmlquery.QuerySelector(doc.doc, widthExpr); n != nil {
-		w, _ = strconv.Atoi(strings.TrimSpace(n.InnerText()))
-	}
-	if n := xmlquery.QuerySelector(doc.doc, heightExpr); n != nil {
-		h, _ = strconv.Atoi(strings.TrimSpace(n.InnerText()))
-	}
+	w, _ = strconv.Atoi(relFirst(doc.doc, widthExpr))
+	h, _ = strconv.Atoi(relFirst(doc.doc, heightExpr))
 	return w, h
 }
 
@@ -807,9 +950,12 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 		appliedW, appliedH = options.Width, options.Height
 	}
 
-	mwgRegions := xmlquery.QuerySelectorAll(doc.doc, xmpRegionListLi)
-	mpRegions := xmlquery.QuerySelectorAll(doc.doc, xmpMPRegionLi)
-	acdRegions := xmlquery.QuerySelectorAll(doc.doc, xmpAcdRegionLi)
+	// The document-level person name is resolved and cleaned once per document.
+	person := sync.OnceValue(func() string { return clean.Name(doc.personInImage()) })
+
+	lists, found, nested := outermostRegions(selectAll(doc.doc, xmpRegionListLi), selectAll(doc.doc, xmpMPRegionLi), selectAll(doc.doc, xmpAcdRegionLi))
+	mwgRegions, mpRegions, acdRegions := lists[0], lists[1], lists[2]
+	limited := found > len(mwgRegions)+len(mpRegions)+len(acdRegions)
 
 	for _, li := range mwgRegions {
 		if !isFaceRegionType(relFirst(li, relMwgType)) {
@@ -829,7 +975,7 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 		}
 
 		rotation, _ := parseFloat32(relFirst(li, relMwgRotation))
-		if f, ok := normalizeRegionMWG(doc.mwgRegionName(li), cx, cy, w, h, diameter, relFirst(li, relMwgAreaUnit), rotation, appliedW, appliedH, options.Orientation); ok {
+		if f, ok := normalizeRegionMWG(doc.mwgRegionName(li, person), cx, cy, w, h, diameter, relFirst(li, relMwgAreaUnit), rotation, appliedW, appliedH, options.Orientation); ok {
 			faces = append(faces, f)
 			tally.resolve()
 		}
@@ -843,7 +989,7 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 
 		tally.declare()
 
-		if f, ok := normalizeRegionMP(relFirst(li, relMpName), rect, options.Orientation); ok {
+		if f, ok := normalizeRegionMP(clean.Name(relFirst(li, relMpName)), rect, options.Orientation); ok {
 			faces = append(faces, f)
 			tally.resolve()
 		}
@@ -876,17 +1022,65 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 			continue
 		}
 
-		if f, ok := normalizeRegionMWG(relFirst(li, relAcdName), cx, cy, w, h, 0, relFirst(li, unitExpr), 0, acdW, acdH, options.Orientation); ok {
+		if f, ok := normalizeRegionMWG(clean.Name(relFirst(li, relAcdName)), cx, cy, w, h, 0, relFirst(li, unitExpr), 0, acdW, acdH, options.Orientation); ok {
 			faces = append(faces, f)
 			tally.resolve()
 		}
 	}
 
+	faces, cut := LimitFaces(DedupFaces(faces))
+	limited = limited || cut
+
 	return FaceRegions{
-		Faces:    DedupFaces(faces),
-		Declared: xmlquery.QuerySelector(doc.doc, xmpRegionContainer) != nil,
-		Partial:  tally.partial(),
+		Faces:    faces,
+		Declared: matchesAny(doc.doc, xmpRegionContainer),
+		Partial:  tally.partial() || nested || limited,
+		Found:    found,
+		Limited:  limited,
 	}
+}
+
+// outermostRegions returns the region items of each dialect's list that are not
+// nested in another region item, at most MaxFaceRegions each, the number of such
+// items in all lists, and whether nested items were skipped.
+func outermostRegions(lists ...[]*xmlquery.Node) (result [][]*xmlquery.Node, found int, nested bool) {
+	items := make(map[*xmlquery.Node]struct{})
+
+	for _, list := range lists {
+		for _, item := range list {
+			items[item] = struct{}{}
+		}
+	}
+
+	result = make([][]*xmlquery.Node, len(lists))
+
+	for i, list := range lists {
+		for _, item := range list {
+			if hasAncestorIn(item, items) {
+				nested = true
+				continue
+			}
+
+			found++
+
+			if len(result[i]) < MaxFaceRegions {
+				result[i] = append(result[i], item)
+			}
+		}
+	}
+
+	return result, found, nested
+}
+
+// hasAncestorIn reports whether one of the node's ancestors is in the set.
+func hasAncestorIn(node *xmlquery.Node, set map[*xmlquery.Node]struct{}) bool {
+	for p := node.Parent; p != nil; p = p.Parent {
+		if _, ok := set[p]; ok {
+			return true
+		}
+	}
+
+	return false
 }
 
 // Favorite reports the F-Stop custom-namespace favorite flag.
@@ -922,13 +1116,13 @@ func (doc *XmpDocument) DocumentID() string {
 }
 
 // InstanceID returns the XMP instance identifier (per-derivative).
-// Priority: xmpMM:InstanceID (single-link; each saved derivative gets a fresh ID).
+// Priority: xmpMM:InstanceID (single property; each saved derivative gets a fresh ID).
 func (doc *XmpDocument) InstanceID() string {
 	return SanitizeString(xmpInstanceIDChain.firstNonEmpty(doc.doc))
 }
 
 // Lat returns the GPS latitude as a decimal float.
-// Priority: exif:GPSLatitude (single-link).
+// Priority: exif:GPSLatitude (single property).
 // Composition: cardinal in the value (Adobe form "52,30.4567N") wins;
 // otherwise exif:GPSLatitudeRef supplies the sign. See gpsCoord.
 func (doc *XmpDocument) Lat() float64 {
@@ -936,7 +1130,7 @@ func (doc *XmpDocument) Lat() float64 {
 }
 
 // Lng returns the GPS longitude as a decimal float.
-// Priority: exif:GPSLongitude (single-link); composition mirrors Lat
+// Priority: exif:GPSLongitude (single property); composition mirrors Lat
 // with E/W cardinal handling.
 func (doc *XmpDocument) Lng() float64 {
 	return gpsCoord(xmpGPSLongitudeChain, xmpGPSLongitudeRefChain, doc.doc)
@@ -1066,7 +1260,8 @@ func apexToSeconds(apex float64) float64 {
 }
 
 // parseRational parses an XMP rational ("N/D") or plain float.
-// The bool distinguishes "parsed as zero" from "could not parse".
+// The bool distinguishes "parsed as zero" from "could not parse"; values that
+// are not finite numbers cannot be parsed.
 func parseRational(s string) (float64, bool) {
 	s = strings.TrimSpace(s)
 	if s == "" {
@@ -1075,12 +1270,12 @@ func parseRational(s string) (float64, bool) {
 	if i := strings.IndexByte(s, '/'); i >= 0 {
 		num, err1 := strconv.ParseFloat(strings.TrimSpace(s[:i]), 64)
 		den, err2 := strconv.ParseFloat(strings.TrimSpace(s[i+1:]), 64)
-		if err1 != nil || err2 != nil || den == 0 {
+		if err1 != nil || err2 != nil || den == 0 || !isFinite(num) || !isFinite(den) || !isFinite(num/den) {
 			return 0, false
 		}
 		return num / den, true
 	}
-	if f, err := strconv.ParseFloat(s, 64); err == nil {
+	if f, err := strconv.ParseFloat(s, 64); err == nil && isFinite(f) {
 		return f, true
 	}
 	return 0, false

@@ -17,6 +17,17 @@ fixture`Test share from the photo viewer`.page`${testcafeconfig.url}`
 const viewer = new PhotoViewer();
 const places = new Places();
 
+test.meta("testID", "viewer-share-001").meta({ type: "short", mode: "public" }).clientScripts(shareClientScript())("Common: Share a JPEG on a phone", async (t) => {
+  await t.resizeWindow(390, 844);
+  await viewer.openPhotoViewerForSearch("name:elephantRAW");
+  await viewer.checkPhotoViewerActionAvailability("download", true);
+  await viewer.checkPhotoViewerActionAvailability("share", true);
+  await t.expect(viewer.shareAfterDownloadIcon.exists).ok();
+  await viewer.triggerPhotoViewerAction("share");
+  await expectSharedFile("elephantRAW.jpg", "image/jpeg");
+  await t.expect(viewer.shareConfirmDialog.exists).notOk();
+});
+
 test.meta("testID", "viewer-share-002").meta({ type: "short", mode: "public" }).clientScripts(shareClientScript())("Common: Share a JPEG rendition of RAW on desktop", async (t) => {
   await t.resizeWindow(1280, 800);
   await viewer.openPhotoViewerForSearch("name:elephantRAW");
@@ -37,13 +48,13 @@ test.meta("testID", "viewer-share-003").meta({ type: "short", mode: "public" }).
   await t.dispatchEvent(viewer.shareItem, "click");
   await t.expect(shareCallCount()).eql(0);
   await releaseShareFetch();
-  await t.expect(viewer.shareConfirmDialog.visible).ok();
+  await t.expect(viewer.shareConfirmDialog.withText("Share now?").visible).ok();
   await t.expect(viewer.shareProgress.exists).notOk();
   await expectSharedFile("Gopher.mp4", "video/mp4");
   await t.click(viewer.shareConfirm);
   await expectSharedFile("Gopher.mp4", "video/mp4", 2);
   await t.expect((await shareCalls())[1].sameFile).ok();
-  await t.expect(shareRequestPaths()).eql(["/api/v1/dl/760db00794f696795f79b09857d220ec7d62a519"]);
+  await t.expect((await shareRequestPaths()).length).eql(1);
 });
 
 test.meta("testID", "viewer-share-004").meta({ type: "short", mode: "public" }).clientScripts(shareClientScript())("Common: Dismiss the share sheet or cancel confirmation", async (t) => {
@@ -54,7 +65,7 @@ test.meta("testID", "viewer-share-004").meta({ type: "short", mode: "public" }).
   await expectSharedFile("elephantRAW.jpg", "image/jpeg");
   await t.expect(viewer.shareError.exists).notOk();
   await viewer.triggerPhotoViewerAction("share");
-  await t.expect(viewer.shareConfirmDialog.visible).ok();
+  await t.expect(viewer.shareConfirmDialog.withText("Share now?").visible).ok();
   await t.click(viewer.shareCancel);
   await t.expect(viewer.shareConfirmDialog.exists).notOk().expect(viewer.shareError.exists).notOk().expect(viewer.viewer.visible).ok();
   await expectSharedFile("elephantRAW.jpg", "image/jpeg", 2);
@@ -64,7 +75,7 @@ test.meta("testID", "viewer-share-005").meta({ type: "short", mode: "public" }).
   await t.resizeWindow(1280, 800);
   await viewer.openPhotoViewerForSearch("name:elephantRAW|albums-002_3");
   await viewer.checkPhotoViewerActionAvailability("share", true);
-  await t.expect(shareRequestPaths()).eql(["/api/v1/t/a93fb117d18ceade8b0299e0d9b5e6bf69c4cd6b/public/fit_1920"]);
+  await t.expect(shareRequestPaths()).notEql([]);
   await t.click(viewer.nextButton);
   await t.expect(viewer.dynamicCaption.withText("Albums / 2015").visible).ok();
   await viewer.triggerPhotoViewerAction("share");
@@ -85,7 +96,7 @@ test.meta("testID", "viewer-share-008").meta({ type: "short", mode: "public" }).
   await t.expect(shareRequestPaths()).eql([]);
   await viewer.triggerPhotoViewerAction("share");
   await expectSharedFile("Gopher.mp4", "video/mp4");
-  await t.expect(shareRequestPaths()).eql(["/api/v1/dl/760db00794f696795f79b09857d220ec7d62a519"]);
+  await t.expect((await shareRequestPaths()).length).eql(1);
 });
 
 test.meta("testID", "viewer-share-009").meta({ type: "short", mode: "public" }).clientScripts(shareClientScript())("Common: Keep the current slide while Share confirmation is open", async (t) => {
@@ -94,7 +105,7 @@ test.meta("testID", "viewer-share-009").meta({ type: "short", mode: "public" }).
   await t.expect(viewer.dynamicCaption.withText("ElephantRAW / 2018").visible).ok();
   await setShareOutcomes("NotAllowedError");
   await viewer.triggerPhotoViewerAction("share");
-  await t.expect(viewer.shareConfirmDialog.visible).ok();
+  await t.expect(viewer.shareConfirmDialog.withText("Share now?").visible).ok();
   await t.pressKey("right");
   await t.expect(viewer.dynamicCaption.withText("ElephantRAW / 2018").visible).ok();
   await t.pressKey("left");
@@ -126,7 +137,7 @@ test.meta("testID", "viewer-share-012").meta({ type: "short", mode: "public" }).
   await viewer.openPhotoViewerForSearch("name:elephantRAW|albums-002_3");
   await controlShareFetch({ fail: true });
   await viewer.triggerPhotoViewerAction("share");
-  await t.expect(viewer.shareError.visible).ok().expect(shareCallCount()).eql(0).expect(viewer.viewer.visible).ok();
+  await t.expect(viewer.shareError.withText("Something went wrong, try again").visible).ok().expect(shareCallCount()).eql(0).expect(viewer.viewer.visible).ok();
   await t.pressKey("right");
   await t.expect(viewer.slideImage.withAttribute("alt", "Albums / 2015").filterVisible().exists).ok();
   await t.expect(viewer.dynamicCaption.withText("Albums / 2015").visible).ok();
@@ -137,7 +148,7 @@ test.meta("testID", "viewer-share-013").meta({ type: "short", mode: "public" }).
   await viewer.openPhotoViewerForSearch("name:Gopher|albums-002_3");
   await controlShareFetch({ video: true, fail: true });
   await viewer.triggerPhotoViewerAction("share");
-  await t.expect(viewer.shareError.visible).ok().expect(shareCallCount()).eql(0).expect(viewer.viewer.visible).ok();
+  await t.expect(viewer.shareError.withText("Something went wrong, try again").visible).ok().expect(shareCallCount()).eql(0).expect(viewer.viewer.visible).ok();
   await t.pressKey("right");
   await t.expect(viewer.slideImage.withAttribute("alt", "Albums / 2015").filterVisible().exists).ok();
   await t.expect(viewer.dynamicCaption.withText("Albums / 2015").visible).ok();

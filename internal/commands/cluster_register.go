@@ -149,6 +149,9 @@ func clusterRegisterAction(ctx *cli.Context) error {
 		if themeVersion, err := theme.DetectVersion(conf.ThemePath()); err == nil && themeVersion != "" {
 			payload.Theme = themeVersion
 		}
+
+		declareLocalGroupConfig(conf, &payload)
+
 		b := marshalRegisterRequest(payload)
 
 		// In dry-run, we allow empty portalURL (will print derived/empty values).
@@ -480,7 +483,7 @@ func persistRegisterResponse(conf *config.Config, resp *cluster.RegisterResponse
 		updates.SetNodeUUID(resp.Node.UUID)
 	}
 
-	if jwksUrl := strings.TrimSpace(resp.JWKSUrl); jwksUrl != "" {
+	if jwksUrl := strings.TrimSpace(resp.JWKSUrl); jwksUrl != "" && conf.SetJWKSUrl(jwksUrl) {
 		updates.SetJWKSUrl(jwksUrl)
 	}
 

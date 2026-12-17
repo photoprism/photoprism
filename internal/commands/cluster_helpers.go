@@ -19,9 +19,30 @@ import (
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
+// isLocalNode reports whether name is the name of the node that the config belongs to.
+func isLocalNode(conf *config.Config, name string) bool {
+	return clean.DNSLabel(name) == conf.NodeName()
+}
+
+// declareLocalGroupConfig adds the group admission config of this instance to a registration
+// request that names this instance, and leaves a request for any other node unchanged.
+func declareLocalGroupConfig(conf *config.Config, req *cluster.RegisterRequest) {
+	role := req.NodeRole
+
+	if role == "" {
+		role = conf.NodeRole()
+	}
+
+	if role != cluster.RoleInstance || !isLocalNode(conf, req.NodeName) {
+		return
+	}
+
+	node.DeclareGroupConfig(conf, req)
+}
+
 // obtainClientCredentialsViaRegister calls the portal register endpoint using a join token
 // to (re)register the node, rotating the secret when necessary, and returns client id/secret.
-func obtainClientCredentialsViaRegister(portalURL, joinToken, nodeName string) (id, secret string, err error) {
+func obtainClientCredentialsViaRegister(conf *config.Config, portalURL, joinToken string) (id, secret string, err error) {
 	u, err := url.Parse(strings.TrimRight(portalURL, "/"))
 	if err != nil || u.Scheme == "" || u.Host == "" {
 		return "", "", fmt.Errorf("invalid portal-url: %s", portalURL)
@@ -30,10 +51,13 @@ func obtainClientCredentialsViaRegister(portalURL, joinToken, nodeName string) (
 	endpoint.Path = strings.TrimRight(endpoint.Path, "/") + "/api/v1/cluster/nodes/register"
 
 	payload := cluster.RegisterRequest{
-		NodeName:     nodeName,
+		NodeName:     conf.NodeName(),
 		NodeRole:     cluster.RoleInstance,
 		RotateSecret: true,
 	}
+
+	declareLocalGroupConfig(conf, &payload)
+
 	b := marshalRegisterRequest(payload)
 	// endpoint is derived from a parsed portal URL with explicit scheme/host validation above.
 	req, _ := http.NewRequest(http.MethodPost, endpoint.String(), bytes.NewReader(b)) //nolint:gosec
@@ -117,7 +141,7 @@ func portalUnreachableError(portalURL string, err error) error {
 func clusterRegisterToken(conf *config.Config, portalURL, joinToken, nodeName string) (string, error) {
 	id, secret := strings.TrimSpace(conf.NodeClientID()), strings.TrimSpace(conf.NodeClientSecret())
 
-	if id == "" || secret == "" || !strings.EqualFold(conf.NodeName(), nodeName) {
+	if id == "" || secret == "" || !isLocalNode(conf, nodeName) {
 		if joinToken == "" {
 			return "", ErrMissingPortalToken
 		}

@@ -116,19 +116,10 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 
 		// Remember the picture's position so results can be ordered by distance to it.
 		nearLat, nearLng = photo.PhotoLat, photo.PhotoLng
-
-		// Set the search distance if unspecified.
-		if frm.Dist <= 0 {
-			frm.Dist = geo.DefaultDist
-		}
 	}
 
 	// Set default search distance.
-	if frm.Dist <= 0 {
-		frm.Dist = geo.DefaultDist
-	} else if frm.Dist > geo.DistLimit {
-		frm.Dist = geo.DistLimit
-	}
+	frm.Dist = geo.SearchDist(frm.Dist, geo.DistLimit)
 
 	// Specify table names and joins.
 	s := UnscopedDb().Table(entity.Photo{}.TableName()).Select(GeoCols).
@@ -196,11 +187,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		}
 
 		// Enforce search distance range (km).
-		if frm.Dist <= 0 {
-			frm.Dist = geo.DefaultDist
-		} else if frm.Dist > geo.ScopeDistLimit {
-			frm.Dist = geo.ScopeDistLimit
-		}
+		frm.Dist = geo.SearchDist(frm.Dist, geo.ScopeDistLimit)
 	} else {
 		frm.Scope = ""
 	}

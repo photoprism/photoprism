@@ -47,8 +47,12 @@ func TestExifGpsNonFiniteWarns(t *testing.T) {
 	logger, ok := log.(*logrus.Logger)
 	require.True(t, ok)
 
+	saved := make(logrus.LevelHooks, len(logger.Hooks))
+	for level, hooks := range logger.Hooks {
+		saved[level] = append([]logrus.Hook(nil), hooks...)
+	}
 	hook := test.NewLocal(logger)
-	defer hook.Reset()
+	t.Cleanup(func() { logger.ReplaceHooks(saved) })
 
 	if _, err := Exif("testdata/gps_zero_denominator.jpg", fs.ImageJpeg, false); err != nil {
 		t.Fatal(err)

@@ -335,7 +335,8 @@ func xmpAnchoredMarkers(jpeg *MediaFile, markers entity.Markers, importFaceTags 
 		return result
 	}
 
-	regions, err := collectXmpFaces(jpeg)
+	// The import that follows in the same pass logs the region limit.
+	regions, err := readXmpFaces(jpeg, false)
 
 	if err != nil {
 		log.Debugf("faces: %s while reading xmp face regions", clean.Error(err))

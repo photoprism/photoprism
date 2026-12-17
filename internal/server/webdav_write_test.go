@@ -123,9 +123,9 @@ func TestWebDAVWrite_MKCOL_Exists(t *testing.T) {
 	// existing collection. Errors from x/net/webdav are routed through
 	// event.SystemLog (never the browser log.* stream), so we hook it here.
 	hook := &logCapture{}
-	event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
+	systemHooks := event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
 	event.SystemLog.AddHook(hook)
-	defer event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
+	defer event.SystemLog.ReplaceHooks(systemHooks)
 
 	w = httptest.NewRecorder()
 	req = httptest.NewRequest(header.MethodMkcol, conf.BaseUri(WebDAVOriginals)+"/exists", nil)
@@ -220,9 +220,9 @@ func TestWebDAVWrite_SeparatorRefused(t *testing.T) {
 
 	t.Run("PutRefused", func(t *testing.T) {
 		hook := &logCapture{}
-		event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
+		systemHooks := event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
 		event.SystemLog.AddHook(hook)
-		defer event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
+		defer event.SystemLog.ReplaceHooks(systemHooks)
 
 		assert.Equal(t, http.StatusBadRequest, send(header.MethodPut, base+"/dir%5Cfile.bin", webDAVTestBody(8), "").Code)
 		assert.NoFileExists(t, stored(`dir\file.bin`))
@@ -361,9 +361,9 @@ func TestWebDAVWrite_PUT_OriginalsLimit(t *testing.T) {
 	})
 	t.Run("OverLimitDeclaredLengthRefused", func(t *testing.T) {
 		hook := &logCapture{}
-		event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
+		systemHooks := event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
 		event.SystemLog.AddHook(hook)
-		defer event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
+		defer event.SystemLog.ReplaceHooks(systemHooks)
 
 		w := webDAVPut(r, conf, "big.bin", webDAVTestBody(limit+1), true)
 		assert.Equal(t, http.StatusRequestEntityTooLarge, w.Code)
@@ -405,9 +405,9 @@ func TestWebDAVWrite_PUT_OriginalsLimit(t *testing.T) {
 		// The two assertions carry the contract together: the log line shows the bound error
 		// reached the matching branch, the absent destination shows it acted. Keep both.
 		hook := &logCapture{}
-		event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
+		systemHooks := event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
 		event.SystemLog.AddHook(hook)
-		defer event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
+		defer event.SystemLog.ReplaceHooks(systemHooks)
 
 		w := webDAVPut(r, conf, "bigchunked.bin", webDAVTestBody(limit+1), false)
 		assert.NotEqual(t, http.StatusCreated, w.Code)
@@ -503,9 +503,9 @@ func TestWebDAVRemovePartialUpload(t *testing.T) {
 	})
 	t.Run("Missing", func(t *testing.T) {
 		hook := &logCapture{}
-		event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
+		systemHooks := event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
 		event.SystemLog.AddHook(hook)
-		defer event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
+		defer event.SystemLog.ReplaceHooks(systemHooks)
 
 		WebDAVRemovePartialUpload(filepath.Join(t.TempDir(), "absent.bin"), 64)
 		// An absent destination declines at the Lstat and is never an operator-visible failure.

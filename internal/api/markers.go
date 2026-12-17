@@ -109,7 +109,7 @@ func markerSubjectSrcAccepted(name, subjSrc string, frm form.Marker) bool {
 //
 //	@Tags		Files
 //	@Produce	json
-//	@Success	201							{object}	entity.Marker
+//	@Success	201								{object}	entity.Marker
 //	@Failure	400,401,403,404,409,413,429,500	{object}	i18n.Response
 //	@Router		/api/v1/markers [post]
 func CreateMarker(router *gin.RouterGroup) {

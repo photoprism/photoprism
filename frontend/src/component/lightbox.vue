@@ -168,14 +168,14 @@
       @show="onActionMenuOpened"
       @hide="onHideMenu"
     ></p-lightbox-menu>
-    <span class="d-sr-only" role="status">{{ shareLoading ? $gettext("Preparing File to Share") : "" }}</span>
+    <span class="d-sr-only" role="status">{{ shareLoading ? $gettext("Please wait…") : "" }}</span>
     <div v-if="shareLoading" class="p-lightbox-share-progress" aria-hidden="true">
       <v-progress-linear indeterminate color="primary"></v-progress-linear>
     </div>
     <p-confirm-dialog
       :visible="shareConfirm"
       icon="mdi-export-variant"
-      :text="$gettext('The file is ready. Share it now?')"
+      :text="$gettext('Share now?')"
       :action="$gettext('Share')"
       @close="onShareCancel"
       @confirm="onShareConfirm"
@@ -3471,7 +3471,7 @@ export default {
         }
       } catch (error) {
         if (this.isCurrentShare(job) && error?.name !== "AbortError") {
-          this.$notify.error(this.$gettext("Failed to share file"));
+          this.$notify.error(this.$gettext("Something went wrong, try again"));
         }
       } finally {
         if (this.shareJob === job) {
@@ -3491,8 +3491,11 @@ export default {
         if (this.isCurrentShare(job) && error?.name !== "AbortError") {
           if (allowConfirm && error?.name === "NotAllowedError") {
             this.shareConfirm = true;
+          } else if (error?.name === "NotAllowedError" && file.size > 50 * 1024 * 1024) {
+            // Chrome and Edge can refuse large files even after canShare succeeds.
+            this.$notify.error(this.$gettext("File too large"));
           } else {
-            this.$notify.error(this.$gettext("Failed to share file"));
+            this.$notify.error(this.$gettext("Something went wrong, try again"));
           }
         }
       } finally {

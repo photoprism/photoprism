@@ -137,11 +137,13 @@ func TestObtainOAuthToken_Redirect(t *testing.T) {
 }
 
 func TestObtainClientCredentialsViaRegister_Redirect(t *testing.T) {
+	conf := get.Config()
+
 	for _, shape := range portalRedirectShapes {
 		t.Run(shape, func(t *testing.T) {
 			p := newRedirectingPortal(t, shape, portalRegisterPath)
 
-			id, secret, err := obtainClientCredentialsViaRegister(p.URL, cluster.ExampleJoinToken, "pp-node-01")
+			id, secret, err := obtainClientCredentialsViaRegister(conf, p.URL, cluster.ExampleJoinToken)
 
 			assert.Empty(t, id)
 			assert.Empty(t, secret)

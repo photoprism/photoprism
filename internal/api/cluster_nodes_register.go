@@ -37,7 +37,7 @@ import (
 //	@Tags		Cluster
 //	@Accept		json
 //	@Produce	json
-//	@Param		request								body		object	true	"registration payload (NodeName required; optional: NodeRole, Labels, AdvertiseUrl, SiteUrl, AppName, AppVersion, Theme, NodeUUID, RotateDatabase, RotateSecret). New-node joins require the Bearer join token. Existing-node mutations require a Bearer OAuth access token that belongs to the same node client."
+//	@Param		request								body		object	true	"registration payload (NodeName required; optional: NodeRole, Labels, AdvertiseUrl, SiteUrl, AllowGroups, AllowGroupRoles, DefaultRoleGroups, GroupsFullView, AppName, AppVersion, Theme, NodeUUID, RotateDatabase, RotateSecret). New-node joins require the Bearer join token. Existing-node mutations require a Bearer OAuth access token that belongs to the same node client."
 //	@Success	200,201								{object}	cluster.RegisterResponse
 //	@Failure	400,401,403,404,409,413,429,500,503	{object}	i18n.Response
 //	@Router		/api/v1/cluster/nodes/register [post]
@@ -654,14 +654,34 @@ func validateClusterURL(u string, allowQuery bool) bool {
 	}
 }
 
-// applyRequestGroupConfig copies the instance-declared group admission config
-// from the registration request onto the node, normalizing identifiers and
-// dropping non-federatable roles. GroupsSrc is set to ClientGroupsSrcNode so
-// the registry applies admin-override-wins source precedence, and an instance
-// that declares nothing clears only values it previously declared.
+// applyRequestGroupConfig copies the declared group admission config from the request to the node,
+// normalizing identifiers, dropping unsupported roles, and admitting DefaultRoleGroups with the role
+// default. The source node lets the registry keep an admin override, except for the role default, and
+// clear declared values that are no longer sent.
 func applyRequestGroupConfig(n *reg.Node, req *cluster.RegisterRequest) {
 	n.AllowGroups = oidc.MergeGroups(req.AllowGroups)
 	n.AllowGroupRoles = sanitizeAllowGroupRoles(req.AllowGroupRoles)
+
+	// The role of these groups is managed by the instance, unless it also declares a specific one.
+	var defaults []string
+
+	for _, group := range oidc.MergeGroups(req.DefaultRoleGroups) {
+		if _, found := n.AllowGroupRoles[group]; !found {
+			defaults = append(defaults, group)
+		}
+	}
+
+	if len(defaults) > 0 {
+		n.AllowGroups = oidc.MergeGroups(n.AllowGroups, defaults)
+
+		if n.AllowGroupRoles == nil {
+			n.AllowGroupRoles = make(map[string]string, len(defaults))
+		}
+
+		for _, group := range defaults {
+			n.AllowGroupRoles[group] = acl.RoleDefault.String()
+		}
+	}
 
 	if req.GroupsFullView {
 		v := true

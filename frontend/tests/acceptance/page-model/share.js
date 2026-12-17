@@ -50,7 +50,7 @@ export const shareWindowSize = ClientFunction(() => [window.innerWidth, window.i
 export const shareRequestPaths = ClientFunction(() => performance.getEntriesByType("resource")
   .filter((entry) => entry.initiatorType === "fetch")
   .map((entry) => new URL(entry.name))
-  .filter((url) => url.pathname.startsWith("/api/v1/t/") || url.pathname.startsWith("/api/v1/dl/"))
+  .filter((url) => url.pathname.startsWith("/api/v1/t/") || url.pathname.startsWith("/api/v1/videos/"))
   .map((url) => url.pathname));
 
 // controlShareFetch can hold a real share request or simulate its failure for recovery tests.
@@ -63,7 +63,7 @@ export const controlShareFetch = ClientFunction(({ video = false, fail = false }
   window.fetch = (input, options) => {
     const url = new URL(input, location.href);
     const matches = video
-      ? url.pathname.startsWith("/api/v1/dl/")
+      ? url.pathname.startsWith("/api/v1/videos/")
       : url.pathname.startsWith("/api/v1/t/");
     if (!matches) {
       return fetch(input, options);

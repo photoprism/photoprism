@@ -145,7 +145,7 @@ func NormalizeGPS(lat, lng float64) (float64, float64) {
 	return lat, lng
 }
 
-// isFinite reports whether a coordinate is a finite number.
+// isFinite reports whether a value is a finite number.
 func isFinite(value float64) bool {
 	return !math.IsNaN(value) && !math.IsInf(value, 0)
 }

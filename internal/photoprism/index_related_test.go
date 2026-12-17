@@ -19,6 +19,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
+	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // newIndexRelatedTestConfig returns an isolated test config for IndexRelated tests, and closes its
@@ -647,6 +648,7 @@ func TestIndexRelated(t *testing.T) {
 		// branch logs a warning, sets FileError on the XMP file row, and
 		// the indexer proceeds with the remaining related files.
 		cfg := newIndexRelatedTestConfig(t, "index-related-xmp-malformed")
+		cfg.Options().XMPFaces = true
 
 		baseFile, err := NewMediaFile("testdata/apple-test-2.jpg")
 		if err != nil {
@@ -687,11 +689,29 @@ func TestIndexRelated(t *testing.T) {
 		convert := NewConvert(cfg)
 		ind := NewIndex(cfg, convert, NewFiles(), NewPhotos())
 		opt := IndexOptionsAll(cfg)
+		require.True(t, opt.ImportFaceTags)
 
+		logHook, systemHook := captureGeneralAndSystemLog(t)
 		result := IndexRelated(related, ind, opt)
 
 		// JPEG indexing must succeed even though the sidecar is broken.
 		assert.True(t, result.Success())
+
+		// One warning names the reason; collecting the face regions of the JPEG logs it at debug level.
+		var warnings, debug []string
+		for _, entry := range append(logHook.AllEntries(), systemHook.AllEntries()...) {
+			switch {
+			case strings.HasSuffix(entry.Message, "(purge duplicate)"):
+				continue
+			case entry.Level <= logrus.WarnLevel:
+				warnings = append(warnings, entry.Message)
+			case strings.HasPrefix(entry.Message, "faces: metadata: "):
+				debug = append(debug, entry.Message)
+			}
+		}
+		want := "metadata: invalid xml on line 6 in xmp-malformed.xmp (xmp)"
+		assert.Equal(t, []string{want}, warnings)
+		assert.Equal(t, []string{"faces: " + want}, debug)
 		photo, err := query.PhotoByUID(result.PhotoUID)
 		if err != nil {
 			t.Fatal(err)
@@ -707,7 +727,138 @@ func TestIndexRelated(t *testing.T) {
 			}
 		}
 		if assert.NotNil(t, xmpFile, "malformed XMP file row must exist") {
-			assert.NotEmpty(t, xmpFile.FileError, "FileError must record the parse failure")
+			assert.Equal(t, want, xmpFile.FileError, "FileError must record the parse failure")
+		}
+	})
+	t.Run("XmpSidecarUnsupportedEncodingWarnedOnce", func(t *testing.T) {
+		// A sidecar that declares an encoding other than UTF-8 or US-ASCII is skipped with one
+		// warning naming the encoding, also when its face regions are imported.
+		cfg := newIndexRelatedTestConfig(t, "index-related-xmp-encoding")
+		cfg.Options().XMPFaces = true
+
+		baseFile, err := NewMediaFile("testdata/apple-test-2.jpg")
+		require.NoError(t, err)
+
+		testPath := filepath.Join(cfg.OriginalsPath(), rnd.Base36(8))
+		jpegDest := filepath.Join(testPath, "xmp-encoding.jpg")
+		require.NoError(t, baseFile.Copy(jpegDest, false))
+
+		sidecar := `<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">
+   <dc:title><rdf:Alt><rdf:li xml:lang="x-default">Title</rdf:li></rdf:Alt></dc:title>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>
+<?xpacket end="w"?>`
+		require.NoError(t, os.WriteFile(filepath.Join(testPath, "xmp-encoding.xmp"), []byte(sidecar), fs.ModeFile))
+
+		mainFile, err := NewMediaFile(jpegDest)
+		require.NoError(t, err)
+		related, err := mainFile.RelatedFiles(true)
+		require.NoError(t, err)
+
+		ind := NewIndex(cfg, NewConvert(cfg), NewFiles(), NewPhotos())
+		opt := IndexOptionsAll(cfg)
+		require.True(t, opt.ImportFaceTags)
+
+		logHook, systemHook := captureGeneralAndSystemLog(t)
+		result := IndexRelated(related, ind, opt)
+		require.True(t, result.Success())
+
+		// Warnings about the sidecar, leaving out the duplicate purge of the minimal test config.
+		var warnings, debug []string
+		for _, entry := range append(logHook.AllEntries(), systemHook.AllEntries()...) {
+			switch {
+			case strings.HasSuffix(entry.Message, "(purge duplicate)"):
+				continue
+			case entry.Level <= logrus.WarnLevel:
+				warnings = append(warnings, entry.Message)
+			case strings.Contains(entry.Message, "unsupported encoding"):
+				debug = append(debug, entry.Message)
+			}
+		}
+		assert.Equal(t, []string{"metadata: unsupported encoding ISO-8859-1 in xmp-encoding.xmp (xmp)"}, warnings)
+		assert.Contains(t, debug, "faces: metadata: unsupported encoding ISO-8859-1 in xmp-encoding.xmp (xmp)", "the face regions of the sidecar are read and skipped")
+
+		photo, err := query.PhotoByUID(result.PhotoUID)
+		require.NoError(t, err)
+		var xmpFile *entity.File
+		for _, f := range photo.AllFiles() {
+			if filepath.Ext(f.FileName) == ".xmp" {
+				file := f
+				xmpFile = &file
+			}
+		}
+		if assert.NotNil(t, xmpFile) {
+			assert.Equal(t, "metadata: unsupported encoding ISO-8859-1 in xmp-encoding.xmp (xmp)", xmpFile.FileError)
+		}
+	})
+	t.Run("XmpSidecarUnsupportedEncodingLongName", func(t *testing.T) {
+		// When the stored file error is clipped, the console also gets the full message.
+		cfg := newIndexRelatedTestConfig(t, "index-related-xmp-encoding-long")
+		cfg.Options().XMPFaces = true
+
+		baseFile, err := NewMediaFile("testdata/apple-test-2.jpg")
+		require.NoError(t, err)
+
+		name := strings.Repeat("long-name-", 22)
+		testPath := filepath.Join(cfg.OriginalsPath(), rnd.Base36(8))
+		jpegDest := filepath.Join(testPath, name+".jpg")
+		require.NoError(t, baseFile.Copy(jpegDest, false))
+
+		sidecar := `<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">
+   <dc:title><rdf:Alt><rdf:li xml:lang="x-default">Title</rdf:li></rdf:Alt></dc:title>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>
+<?xpacket end="w"?>`
+		require.NoError(t, os.WriteFile(filepath.Join(testPath, name+".xmp"), []byte(sidecar), fs.ModeFile))
+
+		mainFile, err := NewMediaFile(jpegDest)
+		require.NoError(t, err)
+		related, err := mainFile.RelatedFiles(true)
+		require.NoError(t, err)
+
+		ind := NewIndex(cfg, NewConvert(cfg), NewFiles(), NewPhotos())
+		opt := IndexOptionsAll(cfg)
+		require.True(t, opt.ImportFaceTags)
+
+		logHook, systemHook := captureGeneralAndSystemLog(t)
+		result := IndexRelated(related, ind, opt)
+		require.True(t, result.Success())
+
+		// Warnings about the sidecar, leaving out the duplicate purge of the minimal test config.
+		var warnings []string
+		for _, entry := range append(logHook.AllEntries(), systemHook.AllEntries()...) {
+			if entry.Level <= logrus.WarnLevel && !strings.HasSuffix(entry.Message, "(purge duplicate)") {
+				warnings = append(warnings, entry.Message)
+			}
+		}
+		full := "metadata: unsupported encoding ISO-8859-1 in " + name + ".xmp (xmp)"
+		require.Greater(t, len(full), txt.ClipError)
+		require.Len(t, warnings, 2)
+		assert.Less(t, len(warnings[0]), len(full), "the stored file error is clipped")
+		assert.True(t, strings.HasPrefix(full, strings.TrimSuffix(warnings[0], "…")), warnings[0])
+		assert.Equal(t, "index: "+full, warnings[1])
+
+		photo, err := query.PhotoByUID(result.PhotoUID)
+		require.NoError(t, err)
+		var xmpFile *entity.File
+		for _, f := range photo.AllFiles() {
+			if filepath.Ext(f.FileName) == ".xmp" {
+				file := f
+				xmpFile = &file
+			}
+		}
+		if assert.NotNil(t, xmpFile) {
+			assert.Equal(t, warnings[0], xmpFile.FileError)
 		}
 	})
 }

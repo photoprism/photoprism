@@ -542,7 +542,6 @@ test.meta("testID", "settings-general-005").meta({ type: "short", mode: "auth" }
 });
 
 test.meta("testID", "settings-general-006").meta({ type: "short", mode: "auth" }).clientScripts(shareClientScript())("Common: Disable upload, download, edit and share", async (t) => {
-  await t.resizeWindow(1280, 800);
   await toolbar.checkToolbarActionAvailability("upload", true);
 
   await toolbar.search("photo:true stack:true");
@@ -1149,14 +1148,13 @@ test.meta("testID", "settings-general-016").meta({ type: "short", mode: "auth" }
   }
 );
 
-test.meta("testID", "settings-general-025").meta({ type: "short", mode: "auth" }).clientScripts(shareClientScript())("Common: Disable share only - Share in the photo viewer still works", async (t) => {
-  await t.resizeWindow(1280, 800);
+test.meta("testID", "settings-general-025").meta({ type: "short", mode: "auth" }).clientScripts(shareClientScript())("Common: Disable share links and services only - Share in the photo viewer still works", async (t) => {
   await menu.openPage("settings");
   await t.expect(settings.shareInput.checked).ok().expect(settings.downloadInput.checked).ok();
 
   try {
     await t.click(settings.shareCheckbox).expect(settings.shareInput.checked).notOk();
-    await t.expect(settings.changesSaved.visible).ok();
+    await t.expect(settings.changesSaved.withText("Changes successfully saved").visible).ok();
     await photoviewer.openPhotoViewerForSearch("name:elephantRAW");
     await photoviewer.checkPhotoViewerActionAvailability("download", true);
     await photoviewer.checkPhotoViewerActionAvailability("share", true);
@@ -1168,7 +1166,7 @@ test.meta("testID", "settings-general-025").meta({ type: "short", mode: "auth" }
     await t.expect(settings.shareInput.exists).ok();
     if (!(await settings.shareInput.checked)) {
       await t.click(settings.shareCheckbox).expect(settings.shareInput.checked).ok();
-      await t.expect(settings.changesSaved.visible).ok();
+      await t.expect(settings.changesSaved.withText("Changes successfully saved").visible).ok();
     }
   }
 });

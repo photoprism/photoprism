@@ -110,7 +110,7 @@ func clusterThemePullAction(ctx *cli.Context) error {
 			}
 
 			if jt != "" && (clientID == "" || clientSecret == "") {
-				id, sec, err := obtainClientCredentialsViaRegister(portalURL, jt, conf.NodeName())
+				id, sec, err := obtainClientCredentialsViaRegister(conf, portalURL, jt)
 
 				if err == nil {
 					var t string

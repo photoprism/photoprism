@@ -25,12 +25,8 @@ const sharedialog = new ShareDialog();
 const photo = new Photo();
 const places = new Places();
 const settings = new Settings();
-const admin = Role(testcafeconfig.url, async (t) => {
-  await page.login("admin", "photoprism");
-  await t.expect(toolbar.viewControl.exists).ok();
-});
 
-test.meta("testID", "sharing-001").meta({ type: "short", mode: "auth" })("Common: Create, view, delete shared albums", async (t) => {
+test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view, delete shared albums", async (t) => {
   await page.login("admin", "photoprism");
   await menu.openPage("albums");
   const FirstAlbumUid = await album.getNthAlbumUid("all", 0);
@@ -219,7 +215,7 @@ test.meta("testID", "sharing-002").meta({ type: "short", mode: "auth" })("Multi-
 });
 
 test.meta("testID", "sharing-003").meta({ type: "short", mode: "auth" }).clientScripts(shareClientScript())("Common: Lightbox sidebar shows only restricted metadata on share links", async (t) => {
-  await t.resizeWindow(1280, 800).useRole(Role.anonymous());
+  await t.useRole(Role.anonymous());
   await t.navigateTo("http://localhost:2343/s/2t6124pb6d/holiday");
   await t.expect(toolbar.toolbarSecondTitle.withText("Holiday").visible).ok();
 
@@ -269,23 +265,24 @@ test.meta("testID", "sharing-003").meta({ type: "short", mode: "auth" }).clientS
 });
 
 test.meta("testID", "sharing-004").meta({ type: "short", mode: "auth" }).clientScripts(shareClientScript())("Common: Hide viewer Share on album links when downloads are disabled", async (t) => {
-  await t.resizeWindow(1280, 800).useRole(admin);
+  await page.login("admin", "photoprism");
   await menu.openPage("settings");
   await t.expect(settings.downloadInput.checked).ok();
   try {
     await t.click(settings.downloadCheckbox).expect(settings.downloadInput.checked).notOk();
-    await t.expect(settings.changesSaved.visible).ok();
+    await t.expect(settings.changesSaved.withText("Changes successfully saved").visible).ok();
     await t.useRole(Role.anonymous()).navigateTo("/s/2t6124pb6d/holiday");
     await t.expect(toolbar.toolbarSecondTitle.withText("Holiday").visible).ok();
     await photoviewer.openPhotoViewerByTitle("Albums / 2015");
     await photoviewer.checkPhotoViewerActionAvailability("download", false);
     await photoviewer.checkPhotoViewerActionAvailability("share", false);
   } finally {
-    await t.useRole(admin);
+    await t.useRole(Role.anonymous()).navigateTo(testcafeconfig.url);
+    await page.login("admin", "photoprism");
     await menu.openPage("settings");
     if (!(await settings.downloadInput.checked)) {
       await t.click(settings.downloadCheckbox).expect(settings.downloadInput.checked).ok();
-      await t.expect(settings.changesSaved.visible).ok();
+      await t.expect(settings.changesSaved.withText("Changes successfully saved").visible).ok();
     }
   }
 });
