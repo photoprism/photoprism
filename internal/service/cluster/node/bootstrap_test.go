@@ -742,6 +742,60 @@ func TestBootstrapClusterNode_ReRegistersWithNodeCredentials(t *testing.T) {
 	assert.Equal(t, cluster.ExampleClientSecret, c.NodeClientSecret(), "the client secret must be unchanged")
 }
 
+// TestBootstrapClusterNode_JoinedWithoutDatabase verifies that a joined node without a database password
+// requests a database when it starts, and keeps its client secret.
+func TestBootstrapClusterNode_JoinedWithoutDatabase(t *testing.T) {
+	prevTheme := cluster.BootstrapAutoThemeEnabled
+	cluster.BootstrapAutoThemeEnabled = false
+	t.Cleanup(func() { cluster.BootstrapAutoThemeEnabled = prevTheme })
+
+	for name, password := range map[string]string{"NoPassword": "", "PasswordSet": "pp_old"} {
+		t.Run(name, func(t *testing.T) {
+			var requests []cluster.RegisterRequest
+
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+
+				if r.URL.Path == "/api/v1/oauth/token" {
+					_, _ = w.Write([]byte(`{"access_token":"oauth-node-token","token_type":"Bearer"}`))
+					return
+				}
+
+				var req cluster.RegisterRequest
+				_ = json.NewDecoder(r.Body).Decode(&req)
+				requests = append(requests, req)
+
+				resp := cluster.RegisterResponse{Node: cluster.Node{Name: "pp-node-01"}}
+
+				if req.RotateDatabase {
+					resp.Database = cluster.RegisterDatabase{Driver: dsn.DriverMySQL, Host: "db.local", Port: 3306, Name: "pp_db", User: "pp_user", Password: "pp_new"}
+				}
+
+				_ = json.NewEncoder(w).Encode(resp)
+			}))
+			defer srv.Close()
+
+			c := newJoinedTestConfig(t, "bootstrap-joined-database", srv.URL)
+			c.Options().DatabaseDriver = dsn.DriverMySQL
+			c.Options().DatabaseDSN = ""
+			c.Options().DatabaseName = ""
+			c.Options().DatabaseUser = ""
+			c.Options().DatabasePassword = password
+
+			bootstrapClusterNode(c)
+
+			require.Len(t, requests, 1)
+			assert.Equal(t, password == "", requests[0].RotateDatabase)
+			assert.False(t, requests[0].RotateSecret)
+			assert.Equal(t, cluster.ExampleClientSecret, c.NodeClientSecret())
+
+			if password == "" {
+				assert.Equal(t, "pp_new", readBootstrapOptions(t, c)["DatabasePassword"])
+			}
+		})
+	}
+}
+
 // TestBootstrapClusterNode_NoCredsNoToken confirms bootstrap is a no-op when a
 // node has neither a join token nor OAuth credentials to authenticate with.
 func TestBootstrapClusterNode_NoCredsNoToken(t *testing.T) {

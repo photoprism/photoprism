@@ -569,6 +569,9 @@ func TestClusterRegister_AutoRotateDatabase(t *testing.T) {
 
 	// The secret file of the shared config folder takes precedence over the option.
 	conf.Options().ConfigPath = t.TempDir()
+	conf.Options().DatabaseDriver = dsn.DriverMySQL
+	conf.Options().DatabaseDSN = ""
+	conf.Options().Deprecated.DatabaseDsn = ""
 
 	for _, tc := range []struct {
 		name     string
@@ -580,10 +583,15 @@ func TestClusterRegister_AutoRotateDatabase(t *testing.T) {
 	}{
 		{"JoinedRotateSecret", cluster.ExampleClientID, cluster.ExampleClientSecret, "", []string{"--rotate-secret"}, false},
 		{"JoinedRotateBoth", cluster.ExampleClientID, cluster.ExampleClientSecret, "", []string{"--rotate", "--rotate-secret"}, true},
-		{"JoinedRegister", cluster.ExampleClientID, cluster.ExampleClientSecret, "", nil, true},
+		{"JoinedRegister", cluster.ExampleClientID, cluster.ExampleClientSecret, "", nil, false},
+		{"JoinedLabel", cluster.ExampleClientID, cluster.ExampleClientSecret, "", []string{"--label", "env=prod"}, false},
+		{"JoinedRotate", cluster.ExampleClientID, cluster.ExampleClientSecret, "", []string{"--rotate"}, true},
+		{"NotJoinedRegister", "", "", "", nil, true},
+		{"NotJoinedLabel", "", "", "", []string{"--label", "env=prod"}, true},
 		{"NotJoinedRotateSecret", "", "", "", []string{"--rotate-secret"}, true},
 		{"NoClientID", "", cluster.ExampleClientSecret, "", []string{"--rotate-secret"}, true},
 		{"NoClientSecret", cluster.ExampleClientID, "", "", []string{"--rotate-secret"}, true},
+		{"OtherNodeRegister", cluster.ExampleClientID, cluster.ExampleClientSecret, "", []string{"--name", "pp-other-node"}, true},
 		{"OtherNodeRotateSecret", cluster.ExampleClientID, cluster.ExampleClientSecret, "", []string{"--rotate-secret", "--name", "pp-other-node"}, true},
 		{"PasswordSet", "", "", "pwd12", []string{"--rotate-secret"}, false},
 	} {
@@ -591,9 +599,6 @@ func TestClusterRegister_AutoRotateDatabase(t *testing.T) {
 			setNodeCredentials(t, conf, "pp-node-12", tc.id, tc.secret)
 			require.Equal(t, tc.secret, conf.NodeClientSecret())
 
-			conf.Options().DatabaseDriver = dsn.DriverMySQL
-			conf.Options().DatabaseDSN = ""
-			conf.Options().Deprecated.DatabaseDsn = ""
 			conf.Options().DatabasePassword = tc.password
 			require.Equal(t, tc.password == "", conf.ShouldAutoRotateDatabase())
 
@@ -603,6 +608,20 @@ func TestClusterRegister_AutoRotateDatabase(t *testing.T) {
 			assert.Equal(t, slices.Contains(tc.args, "--rotate-secret"), gjson.Get(out, "Payload.RotateSecret").Bool())
 		})
 	}
+	t.Run("LabelRequest", func(t *testing.T) {
+		setNodeCredentials(t, conf, "pp-node-12", cluster.ExampleClientID, cluster.ExampleClientSecret)
+		conf.Options().DatabasePassword = ""
+		require.True(t, conf.ShouldAutoRotateDatabase())
+
+		portalURL, last := newRegisterRecorder(t)
+
+		_, err := RunWithTestContext(ClusterRegisterCommand, []string{"register", "--label", "env=prod", "--portal-url", portalURL})
+		require.NoError(t, err)
+		assert.Equal(t, "pp-node-12", last.NodeName)
+		assert.Equal(t, map[string]string{"env": "prod"}, last.Labels)
+		assert.False(t, last.RotateDatabase)
+		assert.False(t, last.RotateSecret)
+	})
 }
 
 // TestClusterRegister_WriteConfigRotated checks the exit code when explicitly rotated credentials are saved.

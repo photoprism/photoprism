@@ -139,10 +139,10 @@ func clusterRegisterAction(ctx *cli.Context) error {
 		}
 
 		// If auto detection is allowed, rotate database only when the current node lacks configured credentials.
-		// A node that has joined and rotates its secret keeps its database password unless --rotate is set.
+		// A node that has joined keeps its database password unless --rotate is set.
 		if !payload.RotateDatabase && conf.ShouldAutoRotateDatabase() {
 			_, _, joined := localNodeCredentials(conf, name)
-			payload.RotateDatabase = !payload.RotateSecret || !joined
+			payload.RotateDatabase = !joined
 		}
 
 		if site != "" {
