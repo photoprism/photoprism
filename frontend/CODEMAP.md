@@ -1,6 +1,6 @@
 PhotoPrism — Frontend CODEMAP
 
-**Last Updated:** December 16, 2026
+**Last Updated:** December 17, 2026
 
 Purpose
 - Help agents and contributors navigate the Vue 3 + Vuetify 4 app quickly and make safe changes.
@@ -56,7 +56,7 @@ Runtime & Plugins
   - **Overlay scroll variables:** `src/css/app.css` registers `--v-body-scroll-x` and `--v-body-scroll-y` as non-inherited with `@property`, because Vuetify 4 sets them on the root and then reads a computed style, which otherwise restyles the whole page when a dialog opens. A `sticky` `v-navigation-drawer` reads them from a descendant; using one requires dropping the registration.
   - **Hover menus:** Vuetify 4.4 leaves the content of a menu that opens on hover interactive while it closes, so a pointer resting over it opens it again, e.g. after an entry was chosen with the keyboard. The hover menus (`component/sort/menu.vue`, `action/menu.vue`, `lightbox/menu.vue`, `auth/menu.vue`) watch their open state and call `inertWhenClosed` from `src/common/menu.js`; a new hover menu needs the same watcher and a `ref="menu"` on its `v-menu`.
 - Router: Vue Router 4, history base at `$config.frontendUri` (default `/library` for CE/Plus/Pro and `/portal` for Portal)
-- I18n: `vue3-gettext` via `common/gettext.js`; canonical extraction via root `make gettext-extract` (scans `frontend/src` plus available overlays in `plus/frontend`, `pro/frontend`, and `portal/frontend`), compile with `npm run gettext-compile`
+- I18n: `vue3-gettext` via `common/gettext.js`. For catalog updates only, root `make gettext-extract` scans the frontend and available edition overlays; `make gettext-compile` builds per-locale JSON.
 - HTML sanitization: `$util.sanitizeHtml()` in `src/common/util.js`, which wraps `sanitize-html`
 - Displayed names: `$util.stripBidiControls()` in `src/common/util.js` for file names, which render in a `dir="ltr"` element; titles, captions and names that share a line with other content pass `$util.balanceBidi()` and render in an inline `<bdi>` or `dir="auto"` element, and `$util.isolate()` wraps them where they are interpolated into a string
 - Tooltips: Vuetify `<v-tooltip>` component + `v-tooltip` directive (auto-imported per SFC by `vite-plugin-vuetify`)
@@ -145,7 +145,7 @@ Common How‑Tos
 - Add translations
   - Wrap strings with `$gettext(...)` / `$pgettext(...)`
   - Avoid punctuation-only gettext keys (for example `$gettext("—")`)
-  - Extract: `make gettext-extract` from repo root (or CE-only fallback: `cd frontend && npm run gettext-extract`); compile: `npm run gettext-compile`
+  - Search `src/locales/translations.pot` first. In feature work, change source only, not catalogs. A maintainer regenerates catalogs separately before release.
 
 - Restore scroll state on back navigation
   - Use `$view.saveRestoreState(key, { count, offset, scrollTop })` when unloads happen and `$view.consumeRestoreState(key)` on popstate to preload prior batches (Albums, Labels already supply examples).

@@ -1,9 +1,12 @@
 # Instructions for GitHub Copilot
 
-**Last Updated:** July 28, 2026
+**Last Updated:** December 17, 2026
 
 ## Purpose
 
+- Before adding an endpoint, parameter, or helper, check existing routes, callers, and helpers. Reuse what fits.
+- For a task planned as frontend-only, explain why and wait for approval before making any backend change that has not already been agreed.
+- Unless the task explicitly includes a catalog update, do not run `make gettext-extract`, `make gettext-compile`, or equivalent commands that update catalogs. Keep catalogs under `frontend/src/locales/` and `assets/locales/` out of feature edits, commits, and PRs.
 - Provide Copilot with the single sources of truth for building, testing, and contributing to PhotoPrism.
 - Improve PR reviews and code suggestions by aligning them with our documented workflows and style.
 - Path-specific rules that apply on top of this file live in `.github/instructions/*.instructions.md`.
