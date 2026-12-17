@@ -1,6 +1,6 @@
 # PhotoPrism Frontend
 
-**Last Updated:** December 16, 2026
+**Last Updated:** December 17, 2026
 
 The Vue 3 + Vuetify 4 web UI for PhotoPrism. Built with Vite, tested with Vitest, and served by the Go backend from `assets/static/build/`.
 
@@ -81,9 +81,10 @@ Retire an override only when upstream dependency ranges select an acceptable ver
 
 These packages need a separate compatibility evaluation; a newer major is not evidence that it is safe to update automatically.
 
-| Package    | Target | Required Evaluation                                                                                                                                                                                                                                                         |
-|------------|--------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `sockette` | any    | `src/common/websocket.js` raises `timeout` on the options object Sockette received, so the next reconnect waits longer after a rate-limited event. Confirm that a new version still reads `opts.timeout` when it schedules a reconnect, since the unit test mocks Sockette. |
+| Package                 | Target | Required Evaluation                                                                                                                                                                                                                                                         |
+|-------------------------|--------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `sockette`              | any    | `src/common/websocket.js` raises `timeout` on the options object Sockette received, so the next reconnect waits longer after a rate-limited event. Confirm that a new version still reads `opts.timeout` when it schedules a reconnect, since the unit test mocks Sockette. |
+| `sass`, `sass-embedded` | 2.x    | Vite 8.4 accepts only `^1.70.0` as a peer of both packages. Wait for a Vite release that supports Sass 2, upgrade both together, and compare the production style sheets: Sass 2 treats `/` as a list separator, so slashes in Vuetify's output gain spaces.                |
 
 ## Lint Toolchain
 
