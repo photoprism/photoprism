@@ -249,6 +249,10 @@ func TestDownloadSettings(t *testing.T) {
 		assert.Equal(t, http.StatusForbidden, PerformRequest(app, http.MethodGet, videoPath+"?download=1").Code)
 		assert.NotEqual(t, http.StatusForbidden, PerformRequest(app, http.MethodGet, videoPath).Code)
 
+		// The settings are checked before the file is looked up.
+		unknownPath := "/api/v1/videos/0000000000000000000000000000000000000000/" + conf.PreviewToken() + "/mp4?download=1"
+		assert.Equal(t, http.StatusForbidden, PerformRequest(app, http.MethodGet, unknownPath).Code)
+
 		setDownloadSettings(t, true, false, true)
 		assert.NotEqual(t, http.StatusForbidden, PerformRequest(app, http.MethodGet, videoPath+"?download=1").Code)
 

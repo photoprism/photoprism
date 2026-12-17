@@ -96,8 +96,8 @@ require (
 require (
 	github.com/IGLOU-EU/go-wildcard v1.0.3
 	github.com/abema/go-mp4 v1.8.0
-	github.com/antchfx/xmlquery v1.5.2
-	github.com/antchfx/xpath v1.3.9
+	github.com/antchfx/xmlquery v1.6.0
+	github.com/antchfx/xpath v1.4.1
 	github.com/davidbyttow/govips/v2 v2.20.0
 	github.com/djherbis/times v1.6.0
 	github.com/dsoprea/go-exif/v3 v3.0.1
@@ -124,7 +124,7 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/jinzhu/inflection v1.0.0
 	github.com/karrick/godirwalk v1.17.0
-	github.com/klauspost/compress v1.20.5
+	github.com/klauspost/compress v1.21.0
 	github.com/klauspost/cpuid/v2 v2.4.2
 	github.com/leandro-lugaresi/hub v1.1.2
 	github.com/leonelquinteros/gotext v1.8.0
@@ -132,7 +132,7 @@ require (
 	github.com/mandykoh/prism v0.35.3
 	github.com/manifoldco/promptui v0.9.0
 	github.com/mattn/go-isatty v0.0.24
-	github.com/mattn/go-sqlite3 v1.14.54
+	github.com/mattn/go-sqlite3 v1.14.55
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/montanaflynn/stats v0.15.0
 	github.com/olekukonko/tablewriter v1.1.5
@@ -157,7 +157,7 @@ require (
 	github.com/wamuir/graft v0.10.0
 	github.com/yalue/onnxruntime_go v1.38.0
 	github.com/zitadel/oidc/v3 v3.55.1
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/image v0.49.0
 	golang.org/x/mod v0.44.0
 	golang.org/x/net v0.65.0

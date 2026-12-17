@@ -137,11 +137,13 @@ func TestObtainOAuthToken_Redirect(t *testing.T) {
 }
 
 func TestObtainClientCredentialsViaRegister_Redirect(t *testing.T) {
+	conf := get.Config()
+
 	for _, shape := range portalRedirectShapes {
 		t.Run(shape, func(t *testing.T) {
 			p := newRedirectingPortal(t, shape, portalRegisterPath)
 
-			id, secret, err := obtainClientCredentialsViaRegister(p.URL, cluster.ExampleJoinToken, "pp-node-01")
+			id, secret, err := obtainClientCredentialsViaRegister(conf, p.URL, cluster.ExampleJoinToken)
 
 			assert.Empty(t, id)
 			assert.Empty(t, secret)
@@ -193,22 +195,6 @@ func TestClusterRegister_Redirect(t *testing.T) {
 			assertPortalRedirect(t, err, p)
 			assertExitCode(t, err, 1)
 			assert.ErrorContains(t, err, "portal URL "+p.URL+" redirects to ")
-		})
-	}
-}
-
-func TestRotateNodeViaPortal_Redirect(t *testing.T) {
-	conf := get.Config()
-
-	for _, shape := range portalRedirectShapes {
-		t.Run(shape, func(t *testing.T) {
-			setNodeCredentials(t, conf, "pp-redirect-node", cluster.ExampleClientID, cluster.ExampleClientSecret)
-			p := newRedirectingPortal(t, shape, portalRegisterPath)
-
-			_, err := rotateNodeViaPortal(conf, p.URL, "", "pp-redirect-node", false, true)
-
-			assertPortalRedirect(t, err, p)
-			assertExitCode(t, err, 1)
 		})
 	}
 }

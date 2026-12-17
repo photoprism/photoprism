@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/media"
 	"github.com/photoprism/photoprism/pkg/media/projection"
 )
@@ -18,6 +19,10 @@ type ConvertCmd struct {
 	VerifyImage       bool
 	RejectStderr      []string
 	Projection        projection.Type
+	DecodeEstimate    int64
+	HeifOutput        string
+	HeifIndex         int
+	HeifOutputs       int
 }
 
 // String returns the conversion command as string e.g. for logging, so a caller needs no
@@ -49,6 +54,19 @@ func (c *ConvertCmd) WithSourceOrientation(o int) *ConvertCmd {
 	return c
 }
 
+// WithDecodeEstimate sets the memory the command is estimated to need, which is admitted within the decode
+// memory budget before it runs.
+func (c *ConvertCmd) WithDecodeEstimate(bytes int64) *ConvertCmd {
+	c.DecodeEstimate = max(bytes, 0)
+	return c
+}
+
+// Admit waits until the decode estimate of the command fits within the decode memory budget, and returns the
+// function that releases it.
+func (c *ConvertCmd) Admit() (release func(), err error) {
+	return fs.AcquireDecode(c.DecodeEstimate)
+}
+
 // WithImageVerification marks the command's output for a decode check before acceptance,
 // so corrupt embedded previews are rejected and the loop tries the next command.
 func (c *ConvertCmd) WithImageVerification() *ConvertCmd {
@@ -63,8 +81,9 @@ func (c *ConvertCmd) WithProjection(p projection.Type) *ConvertCmd {
 	return c
 }
 
-// WithStderrRejection rejects the command's output when its stderr contains any of the given
-// substrings, even on a zero exit code, so the loop tries the next converter.
+// WithStderrRejection rejects the command's output when the end of its stderr that callers keep
+// (proc.TailLimit) contains any of the given substrings, even on a zero exit code, so the loop
+// tries the next converter.
 func (c *ConvertCmd) WithStderrRejection(patterns ...string) *ConvertCmd {
 	c.RejectStderr = append(c.RejectStderr, patterns...)
 	return c

@@ -61,6 +61,9 @@ var daemonPidTimeout = time.Minute
 // writePidFd writes the process ID to the pid file the daemon inherited.
 var writePidFd = syscall.Write
 
+// restoreAlbums restores albums from YAML backup files when the server starts.
+var restoreAlbums = backup.RestoreAlbums
+
 // daemonStatus describes the outcome of starting the daemon.
 type daemonStatus int
 
@@ -395,11 +398,7 @@ func startAction(ctx *cli.Context) error {
 	go server.Start(cctx, conf)
 
 	// Restore albums from YAML files.
-	if count, restoreErr := backup.RestoreAlbums(conf.BackupAlbumsPath(), false); restoreErr != nil {
-		log.Errorf("restore: %s (albums)", restoreErr)
-	} else if count > 0 {
-		log.Infof("restore: %s restored", english.Plural(count, "album backup", "album backups"))
-	}
+	startRestoreAlbums(conf)
 
 	// Start worker that periodically deletes expired sessions.
 	session.Cleanup(conf.SessionCacheDuration() * 4)
@@ -431,16 +430,22 @@ func startAction(ctx *cli.Context) error {
 	time.Sleep(2 * time.Second)
 	conf.Shutdown()
 
-	// Exit with status code 1 if the shutdown was initiated with SIGUSR1 to request a restart.
-	//
-	// Note that this requires an entrypoint script or other process to
-	// spawns a new instance when the server exists with status code 1.
-	if sig == syscall.SIGUSR1 {
-		os.Exit(1)
-		return nil
+	// The process that started the server, e.g. the container's startup script, starts it again after a restart.
+	if code := shutdownExitCode(sig); code != 0 {
+		os.Exit(code)
 	}
 
 	return nil
+}
+
+// shutdownExitCode returns the exit status for the signal that stopped the server: ExitRestart if SIGUSR1
+// requested a restart, and 0 otherwise.
+func shutdownExitCode(sig os.Signal) int {
+	if sig == syscall.SIGUSR1 {
+		return ExitRestart
+	}
+
+	return 0
 }
 
 // warnNonASCIIUsernames logs a system warning with the number of accounts whose usernames contain characters
@@ -453,4 +458,17 @@ func warnNonASCIIUsernames() int {
 	}
 
 	return count
+}
+
+// startRestoreAlbums restores albums from YAML backup files, except on a Portal, which holds no media.
+func startRestoreAlbums(conf *config.Config) {
+	if conf.Portal() {
+		return
+	}
+
+	if count, err := restoreAlbums(conf.BackupAlbumsPath(), false); err != nil {
+		log.Errorf("restore: %s (albums)", err)
+	} else if count > 0 {
+		log.Infof("restore: %s restored", english.Plural(count, "album backup", "album backups"))
+	}
 }

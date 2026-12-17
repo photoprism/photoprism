@@ -1,10 +1,17 @@
 # PhotoPrism Repository Guidelines
 
-**Last Updated:** October 19, 2026
+**Last Updated:** December 17, 2026
 
 ## Purpose
 
 Entry point for agents. Humans read [`README.md`](README.md).
+
+## Task Scope
+
+- Before adding an endpoint, parameter, or helper, check existing routes, callers, and helpers. Reuse what fits.
+- For a task planned as frontend-only, explain why and wait for approval before making any backend change that has not already been agreed.
+- Unless the task explicitly includes a catalog update, do not run `make gettext-extract`, `make gettext-compile`, or equivalent commands that update catalogs. Keep catalogs under `frontend/src/locales/` and `assets/locales/` out of feature edits, commits, and PRs.
+- Before frontend work, read `frontend/AGENTS.md`. Search `frontend/src/locales/translations.pot` for text with the same meaning before adding a string.
 
 ## Sources of Truth
 
@@ -73,8 +80,8 @@ Optional nested repositories such as `plus/`, `pro/`, `portal/`, and `specs/` ma
 - Name environment variables in full in user-facing docs, READMEs, examples, and templates (`PHOTOPRISM_DETECT_NSFW`, not `DETECT_NSFW`), since readers copy them verbatim. CLI flags (`--detect-nsfw`) and YAML option keys keep their own names.
 - Use RFC 3339 UTC timestamps and valid ID, UID, and UUID examples in docs and tests.
 - The nested `specs/` repository may be absent. Do not add main-repo `Makefile` targets that depend on it; when present, you may run its tools manually.
-- Testing guides live at `specs/dev/backend-testing.md` and `specs/dev/frontend-testing.md`.
-- Do not read, analyze, or modify `specs/generated/`; refer humans to `specs/generated/README.md` when regeneration is needed.
+- Where the `specs/` repository is present, the related specs include backend and frontend testing guides.
+- Do not read, analyze, or modify `specs/generated/`; refer humans to its README when regeneration is needed.
 - Refresh `**Last Updated:**` when you change document contents, but leave it unchanged for whitespace-only or formatting-only edits.
 - Nested Git repositories may appear ignored; change into them before staging or committing updates.
 
@@ -115,6 +122,7 @@ Title Case rules (Chicago-style, with code- and path-aware normalization):
 - Shared JS/Vue rules:
   - Added/modified JavaScript functions, including helpers, should be tested whenever practical; update existing tests or add new ones as needed.
   - Added/modified Vue components should have component-test coverage, and existing component tests should be updated as needed when behavior changes.
+- Cover each behavior change with a unit test, an acceptance test, or a stated reason, in the order `.claude/rules/go-testing.md` § Go Test Coverage describes.
 - When adding a metadata source such as `SrcOllama` or `SrcOpenAI`, update both `internal/entity/src.go` and `frontend/src/common/util.js` so backend and UI stay aligned.
 
 ### JS/Go Code Comments

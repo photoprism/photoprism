@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -510,6 +511,89 @@ func TestConfig_ReportDatabaseDSN(t *testing.T) {
 
 	conf.options.DatabaseDSN = "user:pass@tcp(db.internal:3306)/photoprism"
 	assert.True(t, conf.ReportDatabaseDSN())
+}
+
+// TestConfig_DatabaseDSN_TestParams checks that only the SQLite DSNs of test configs skip syncing to disk.
+func TestConfig_DatabaseDSN_TestParams(t *testing.T) {
+	t.Run("DefaultSQLite", func(t *testing.T) {
+		c := NewConfig(CliTestContext())
+		resetDatabaseOptions(c)
+		assert.Equal(t, ProjectRoot+"/storage/testdata/index.db?_busy_timeout=5000", c.DatabaseDSN())
+	})
+	t.Run("UserSQLite", func(t *testing.T) {
+		c := NewConfig(CliTestContext())
+		resetDatabaseOptions(c)
+		for _, userDsn := range []string{"/photoprism/storage/index.db", "file:/photoprism/storage/index.db?_busy_timeout=1000"} {
+			c.options.DatabaseDSN = userDsn
+			assert.Equal(t, userDsn, c.DatabaseDSN())
+		}
+	})
+	t.Run("MariaDB", func(t *testing.T) {
+		c := NewConfig(CliTestContext())
+		resetDatabaseOptions(c)
+		c.options.DatabaseDriver = dsn.DriverMySQL
+		assert.NotContains(t, c.DatabaseDSN(), "_synchronous")
+		c.options.DatabaseDSN = "user:pass@tcp(db.internal:3306)/photoprism"
+		assert.NotContains(t, c.DatabaseDSN(), "_synchronous")
+	})
+	t.Run("PostgreSQL", func(t *testing.T) {
+		c := NewConfig(CliTestContext())
+		resetDatabaseOptions(c)
+		c.options.DatabaseDriver = dsn.DriverPostgres
+		assert.NotContains(t, c.DatabaseDSN(), "_synchronous")
+	})
+	t.Run("TestConfig", func(t *testing.T) {
+		t.Setenv("PHOTOPRISM_TEST_DRIVER", "sqlite")
+		t.Setenv("PHOTOPRISM_TEST_DSN", "")
+		c := NewIsolatedTestConfig("dsnparams", t.TempDir(), false)
+		assert.Equal(t, ".dsnparams.db?"+dsn.SQLiteTestParams, c.DatabaseDSN())
+		assert.Equal(t, ".dsnparams.db", c.DatabaseFile())
+	})
+	t.Run("TestConfigOpened", func(t *testing.T) {
+		c := TestConfig()
+		if c.DatabaseDriver() != dsn.DriverSQLite3 {
+			t.Skip("the test parameters only apply to SQLite")
+		}
+		var mode string
+		var synchronous int
+		require.NoError(t, c.Db().Raw("PRAGMA journal_mode").Row().Scan(&mode))
+		require.NoError(t, c.Db().Raw("PRAGMA synchronous").Row().Scan(&synchronous))
+		assert.Equal(t, "memory", mode)
+		assert.Equal(t, 0, synchronous)
+	})
+	t.Run("FixtureCache", func(t *testing.T) {
+		c := NewMinimalTestConfigWithDb("dsncache", t.TempDir())
+		t.Cleanup(func() {
+			assert.NoError(t, c.CloseDb())
+			TestConfig().RegisterDb()
+			_ = os.Remove(c.DatabaseFile())
+		})
+		if c.DatabaseDriver() != dsn.DriverSQLite3 {
+			t.Skip("the fixture cache only applies to SQLite")
+		}
+		assert.NotEmpty(t, testDbCache)
+		assert.FileExists(t, c.DatabaseFile())
+
+		// A second config is restored from the cache under its file name.
+		restored := NewMinimalTestConfigWithDb("dsncachetwo", t.TempDir())
+		t.Cleanup(func() {
+			assert.NoError(t, restored.CloseDb())
+			TestConfig().RegisterDb()
+			_ = os.Remove(restored.DatabaseFile())
+		})
+		assert.NoFileExists(t, restored.DatabaseDSN())
+		var photos int64
+		require.NoError(t, restored.Db().Model(&entity.Photo{}).Count(&photos).Error)
+		assert.Positive(t, photos)
+	})
+	t.Run("TestConfigWithPath", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "index.db")
+		t.Setenv("PHOTOPRISM_TEST_DRIVER", "sqlite")
+		t.Setenv("PHOTOPRISM_TEST_DSN", fileName)
+		c := NewIsolatedTestConfig("dsnpath", t.TempDir(), false)
+		assert.Equal(t, fileName+"?"+dsn.SQLiteTestParams, c.DatabaseDSN())
+		assert.Equal(t, fileName, c.DatabaseFile())
+	})
 }
 
 func TestConfig_DatabaseFile(t *testing.T) {

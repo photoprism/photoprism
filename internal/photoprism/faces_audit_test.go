@@ -159,16 +159,63 @@ func normalizeEmbeddingCopy(src face.Embedding) face.Embedding {
 
 // captureLog records what the shared logger emits for the duration of a test, so the
 // audit functions can be checked on what they report rather than only on not panicking.
+// The logger's hooks are restored when the test ends.
 func captureLog(t *testing.T) *test.Hook {
 	t.Helper()
 
 	logger, ok := log.(*logrus.Logger)
 	require.True(t, ok)
 
+	hooks := make(logrus.LevelHooks, len(logger.Hooks))
+	for level, levelHooks := range logger.Hooks {
+		hooks[level] = append([]logrus.Hook(nil), levelHooks...)
+	}
+
 	hook := test.NewLocal(logger)
-	t.Cleanup(hook.Reset)
+	t.Cleanup(func() { logger.ReplaceHooks(hooks) })
 
 	return hook
+}
+
+// TestCaptureLog verifies that captureLog records entries while the test runs, that a
+// nested capture restores the outer one, and that the logger's hooks are restored at the end.
+func TestCaptureLog(t *testing.T) {
+	logger, ok := log.(*logrus.Logger)
+	require.True(t, ok)
+
+	// hookCount returns the number of hooks registered for each level.
+	hookCount := func() map[logrus.Level]int {
+		counts := make(map[logrus.Level]int, len(logrus.AllLevels))
+		for _, level := range logrus.AllLevels {
+			counts[level] = len(logger.Hooks[level])
+		}
+		return counts
+	}
+
+	before := hookCount()
+	var outer, inner *test.Hook
+
+	t.Run("Nested", func(t *testing.T) {
+		outer = captureLog(t)
+		t.Run("Inner", func(t *testing.T) {
+			inner = captureLog(t)
+			for _, level := range logrus.AllLevels {
+				assert.Equal(t, before[level]+2, len(logger.Hooks[level]), level)
+			}
+			log.Infof("faces: capture log inner")
+			assert.Equal(t, []string{"faces: capture log inner"}, loggedMessages(inner, logrus.InfoLevel))
+		})
+		log.Infof("faces: capture log outer")
+		assert.Equal(t, []string{"faces: capture log inner", "faces: capture log outer"}, loggedMessages(outer, logrus.InfoLevel))
+		require.NotNil(t, inner)
+		assert.Len(t, inner.AllEntries(), 1, "the inner capture ends with its test")
+	})
+	t.Run("Restored", func(t *testing.T) {
+		require.NotNil(t, outer)
+		assert.Equal(t, before, hookCount())
+		log.Infof("faces: capture log after cleanup")
+		assert.Len(t, outer.AllEntries(), 2, "a restored logger no longer feeds the hook")
+	})
 }
 
 // loggedMessages returns the recorded messages at or above the given level.
@@ -529,8 +576,7 @@ func TestFaces_auditProvenance(t *testing.T) {
 func TestFaces_auditMarkerThumbSizes(t *testing.T) {
 	w := NewFaces(config.TestConfig())
 
-	hook := test.NewGlobal()
-	t.Cleanup(hook.Reset)
+	hook := captureLog(t)
 
 	m := &entity.Marker{
 		MarkerUID:      rnd.GenerateUID('m'),

@@ -75,10 +75,9 @@ func PostVisionFace(router *gin.RouterGroup) {
 			// file: schemes before any read so this endpoint cannot read arbitrary local files.
 			data, err := media.ReadUrlImage(request.Images[i], scheme.HttpsData)
 
-			// A rejected reference fails closed with 400, mirroring the labels endpoint.
+			// A rejected reference fails closed with 400, or 413 if too large, like the labels endpoint.
 			if err != nil {
-				logVisionErr("face image", err)
-				c.JSON(http.StatusBadRequest, vision.NewApiError(request.GetId(), http.StatusBadRequest))
+				abortVisionRequest(c, request.GetId(), "face image", err)
 				return
 			}
 

@@ -68,7 +68,7 @@ func defaultOAuthLogout(c *gin.Context) {
 
 	// Abort if running in public mode.
 	if get.Config().Public() {
-		event.AuditErr([]string{clientIp, "oauth2", actor, action, authn.ErrDisabledInPublicMode.Error()})
+		event.AuditThrottled("public mode oauth logout", []string{clientIp, "oauth2", actor, action, authn.ErrDisabledInPublicMode.Error()})
 		Abort(c, http.StatusForbidden, i18n.ErrForbidden)
 		return
 	}

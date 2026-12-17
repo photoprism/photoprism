@@ -178,10 +178,10 @@ func UriRedactedText(s string) string {
 }
 
 // LogUri returns text sanitized for a log line, with the credentials in the userinfo and query of
-// every URI it holds removed. Among the shapes out of reach are a credential in a fragment, and one in a
-// reference with no scheme, which is text as far as the URI match is concerned.
+// every URI with a scheme it holds removed. Fragments and references without a scheme are left as they are.
 func LogUri(s string) string {
-	return Log(UriRedactedText(s))
+	// Applied to the whole text first, since re-encoding a query would hide a URL nested in it.
+	return Log(UriRedactedText(UriCredentials(s)))
 }
 
 // UriCredentialParam reports whether a query parameter name is one whose value must not be shown.

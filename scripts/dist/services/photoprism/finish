@@ -1,0 +1,61 @@
+#!/bin/sh
+
+# WAITS BEFORE S6 STARTS THE PHOTOPRISM SERVICE AGAIN
+# s6 runs this script in the service directory after each exit of ./run. A run that ends
+# within 10 minutes of its start counts as failed, and the delay before the next start
+# doubles with each failed run in a row: 1, 2, 4 ... 256, then 300 seconds. A longer run
+# starts over at 1 second.
+
+state="./backoff"
+max_delay=300
+healthy_secs=600
+
+now=$(date +%s)
+failed=0
+started=""
+
+# Read the number of failed runs in a row and the time the last run was started.
+if [ -r "${state}" ]; then
+  read -r failed started < "${state}"
+fi
+
+# Accept only plain decimal numbers of up to 10 digits, so the arithmetic below cannot fail.
+case "${failed}" in ''|*[!0-9]*|0?*|???????????*) failed=0 ;; esac
+case "${started}" in *[!0-9]*|0?*|???????????*) started="" ;; esac
+
+# Start over if the last run lasted long enough to count as healthy.
+if [ -n "${started}" ] && [ $((now - started)) -ge "${healthy_secs}" ]; then
+  failed=0
+fi
+
+failed=$((failed + 1))
+
+# Double the delay for each failed run in a row, up to the maximum.
+delay=1
+i=1
+while [ "${i}" -lt "${failed}" ] && [ "${delay}" -lt "${max_delay}" ]; do
+  delay=$((delay * 2))
+  i=$((i + 1))
+done
+
+if [ "${delay}" -gt "${max_delay}" ]; then
+  delay=${max_delay}
+fi
+
+# wanted_up reports whether the service should still be running, i.e. is not being stopped.
+wanted_up() {
+  [ "$(/command/s6-svstat -o wantedup .)" = "true" ]
+}
+
+# Do not wait while the service or the container is being stopped.
+wanted_up || exit 0
+
+echo "photoprism: starting again in ${delay}s after ${failed} failed start(s) in a row"
+
+while [ "${delay}" -gt 0 ]; do
+  sleep 1
+  wanted_up || exit 0
+  delay=$((delay - 1))
+done
+
+echo "${failed} $(date +%s)" > "${state}"

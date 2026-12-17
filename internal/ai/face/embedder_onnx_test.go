@@ -405,7 +405,7 @@ func TestONNXEmbedder_Close(t *testing.T) {
 		assert.True(t, embedder.Run(image.NewRGBA(image.Rect(0, 0, 112, 112))).Empty())
 	})
 	t.Run("RunsAfterCloseWarnOnce", func(t *testing.T) {
-		hook := closedEmbedderLogHook(t)
+		hook := captureLogAt(t, logrus.DebugLevel)
 		embedder := newTestONNXEmbedder(t, ModelSFace)
 		assert.Equal(t, closedWarnInterval, embedder.(*onnxEmbedder).closedWarn.Interval)
 		require.NoError(t, embedder.Close())
@@ -418,19 +418,24 @@ func TestONNXEmbedder_Close(t *testing.T) {
 	})
 }
 
-// closedEmbedderLogHook captures log entries at debug level for the duration of a test.
-func closedEmbedderLogHook(t *testing.T) *test.Hook {
+// captureLogAt captures log entries at the given level for the duration of a test, restoring
+// the logger's level and hooks when it ends.
+func captureLogAt(t *testing.T, level logrus.Level) *test.Hook {
 	t.Helper()
 	logger, ok := log.(*logrus.Logger)
 	require.True(t, ok)
 
 	prevLevel := logger.GetLevel()
-	logger.SetLevel(logrus.DebugLevel)
+	logger.SetLevel(level)
+	saved := make(logrus.LevelHooks, len(logger.Hooks))
+	for l, hooks := range logger.Hooks {
+		saved[l] = append([]logrus.Hook(nil), hooks...)
+	}
 	hook := test.NewLocal(logger)
 
 	t.Cleanup(func() {
 		logger.SetLevel(prevLevel)
-		hook.Reset()
+		logger.ReplaceHooks(saved)
 	})
 
 	return hook
@@ -451,7 +456,7 @@ func closedEmbedderLogLevels(hook *test.Hook) map[logrus.Level]int {
 
 func TestONNXEmbedder_warnClosed(t *testing.T) {
 	t.Run("OncePerInterval", func(t *testing.T) {
-		hook := closedEmbedderLogHook(t)
+		hook := captureLogAt(t, logrus.DebugLevel)
 		e := &onnxEmbedder{model: FindEmbeddingModel(ModelSFace), closedWarn: rate.Sometimes{Interval: closedWarnInterval}}
 
 		e.warnClosed()
@@ -464,7 +469,7 @@ func TestONNXEmbedder_warnClosed(t *testing.T) {
 		assert.Equal(t, map[logrus.Level]int{logrus.WarnLevel: 2, logrus.DebugLevel: 1}, closedEmbedderLogLevels(hook))
 	})
 	t.Run("PerEmbedder", func(t *testing.T) {
-		hook := closedEmbedderLogHook(t)
+		hook := captureLogAt(t, logrus.DebugLevel)
 		(&onnxEmbedder{model: FindEmbeddingModel(ModelSFace), closedWarn: rate.Sometimes{Interval: closedWarnInterval}}).warnClosed()
 		(&onnxEmbedder{model: FindEmbeddingModel(ModelSFace), closedWarn: rate.Sometimes{Interval: closedWarnInterval}}).warnClosed()
 		assert.Equal(t, map[logrus.Level]int{logrus.WarnLevel: 2}, closedEmbedderLogLevels(hook))

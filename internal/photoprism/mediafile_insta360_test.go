@@ -984,7 +984,7 @@ func TestWarnInsta360LensNotVideo(t *testing.T) {
 		t.Skip("FFmpeg must be available to create synthetic capture files")
 	}
 
-	hook := newSequenceLogHook(t)
+	hook := captureLog(t)
 	dir := t.TempDir()
 	writeInsta360StackMedia(t, cnf, dir, insta360StackLeft)
 	writeInsta360LensContent(t, cnf, filepath.Join(dir, insta360StackRight), "text")

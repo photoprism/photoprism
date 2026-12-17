@@ -91,8 +91,13 @@ func isFullNameSidecar(name string, source *MediaFile) bool {
 }
 
 // collectXmpFaces returns the XMP face regions for a still image, preferring a
-// sidecar that declares regions over the embedded packet.
+// sidecar that declares regions over the embedded packet, and logs when the limit left regions out.
 func collectXmpFaces(m *MediaFile) (meta.FaceRegions, error) {
+	return readXmpFaces(m, true)
+}
+
+// readXmpFaces returns the XMP face regions like collectXmpFaces, logging the limit only if logLimit is set.
+func readXmpFaces(m *MediaFile, logLimit bool) (meta.FaceRegions, error) {
 	sources := xmpFaceSources(m)
 	if len(sources) == 0 {
 		return meta.FaceRegions{}, nil
@@ -143,22 +148,31 @@ func collectXmpFaces(m *MediaFile) (meta.FaceRegions, error) {
 	// reading them as "the user removed every face" would delete live markers.
 	for _, candidate := range candidates {
 		data, err := meta.XMPWithOptions(candidate.fileName, faceOptions(candidate.source))
-		if err != nil {
+		switch {
+		case meta.IsXmpReadError(err):
+			// An indexed sidecar reports why it cannot be read when it is indexed, so its regions
+			// are skipped here without a second warning; an undeclared, partial set changes no markers.
+			log.Debugf("faces: %s", clean.Error(err))
+			return meta.FaceRegions{Partial: true}, nil
+		case err != nil:
 			return meta.FaceRegions{}, fmt.Errorf("faces: cannot read xmp sidecar %s: %w", clean.Log(filepath.Base(candidate.fileName)), err)
-		} else if !data.FacesDeclared {
+		case !data.FacesDeclared:
 			continue
 		}
 
+		faces, cut := limitXmpFaces(data.Faces, data.FacesFound, data.FacesLimited, candidate.fileName, logLimit)
+
 		return meta.FaceRegions{
-			Faces:    meta.DedupFaces(data.Faces),
+			Faces:    faces,
 			Declared: true,
-			Partial:  data.FacesPartial,
+			Partial:  data.FacesPartial || cut,
 		}, nil
 	}
 
 	var faces []meta.Face
 	declared := false
 	partial := false
+	found := 0
 	logical := len(sources) - 1
 
 	for i, source := range sources {
@@ -177,6 +191,7 @@ func collectXmpFaces(m *MediaFile) (meta.FaceRegions, error) {
 		}
 
 		faces = append(faces, data.Faces...)
+		found += data.FacesFound
 		if data.FacesDeclared {
 			declared = true
 		}
@@ -185,7 +200,23 @@ func collectXmpFaces(m *MediaFile) (meta.FaceRegions, error) {
 		}
 	}
 
-	return meta.FaceRegions{Faces: meta.DedupFaces(faces), Declared: declared, Partial: partial}, nil
+	faces, cut := limitXmpFaces(faces, found, false, m.FileName(), logLimit)
+
+	return meta.FaceRegions{Faces: faces, Declared: declared, Partial: partial || cut}, nil
+}
+
+// limitXmpFaces returns the deduplicated faces, at most meta.MaxFaceRegions, and whether
+// any were left out. If logLimit is set, it logs one line when the reader or this limit left regions out.
+func limitXmpFaces(faces []meta.Face, found int, limited bool, fileName string, logLimit bool) ([]meta.Face, bool) {
+	faces = meta.DedupFaces(faces)
+	total := max(found, len(faces))
+	faces, cut := meta.LimitFaces(faces)
+
+	if logLimit && (cut || limited) {
+		log.Infof("faces: kept %d of %d regions in %s", len(faces), total, clean.Log(filepath.Base(fileName)))
+	}
+
+	return faces, cut
 }
 
 // applyXmpName assigns an imported XMP name to a marker and reports whether the

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -24,6 +25,7 @@ import (
 	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
+	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
@@ -446,6 +448,85 @@ func TestUpdateUser_ClusterJWT(t *testing.T) {
 		unchanged := entity.FindUserByUID(target.UserUID)
 		require.NotNil(t, unchanged)
 		assert.False(t, unchanged.CanLogin, "a denied request must not enable login")
+	})
+}
+
+func TestUpdateUser_RoleChangeAllowed(t *testing.T) {
+	fx := newPortalJWTFixture(t, "users-update-role-gate")
+	fx.nodeConf.Options().JWTScope = "cluster users"
+	get.SetConfig(fx.nodeConf)
+
+	username := "role-gate-target"
+	require.NoError(t, entity.AddUser(form.User{UserName: username, UserRole: acl.RoleGuest.String(), Password: "RoleGate123!"}))
+	target := entity.FindUserByName(username)
+	require.NotNil(t, target)
+	t.Cleanup(func() {
+		if u := entity.FindUserByName(username); u != nil {
+			_ = u.Delete()
+		}
+	})
+
+	app, router, _ := NewApiTest()
+	UpdateUser(router)
+
+	spec := fx.defaultClaimsSpec()
+	spec.Scope = []string{"cluster", "users"}
+	token := fx.issue(t, spec)
+
+	// gate installs a UserRoleChangeAllowed hook that allows only the role and records the roles it was asked about.
+	gate := func(t *testing.T, allow acl.Role) *[]acl.Role {
+		asked := []acl.Role{}
+		prev := UserRoleChangeAllowed
+		UserRoleChangeAllowed = func(role acl.Role) bool {
+			asked = append(asked, role)
+			return role == allow
+		}
+		t.Cleanup(func() { UserRoleChangeAllowed = prev })
+
+		return &asked
+	}
+
+	// send sends the form with the role and returns the response.
+	send := func(t *testing.T, role string) *httptest.ResponseRecorder {
+		body, err := json.Marshal(form.User{UserName: username, UserRole: role}) //nolint:gosec // test marshals a form with a password field to build the request body
+		require.NoError(t, err)
+
+		return AuthenticatedRequestWithBody(app, "PUT", "/api/v1/users/"+target.UserUID, string(body), token)
+	}
+
+	// update sends the form with the role and returns the status code.
+	update := func(t *testing.T, role acl.Role) int {
+		return send(t, role.String()).Code
+	}
+
+	t.Run("Refused", func(t *testing.T) {
+		asked := gate(t, acl.RoleGuest)
+
+		r := send(t, acl.RoleAdmin.String())
+		assert.Equal(t, http.StatusForbidden, r.Code)
+		assert.Equal(t, i18n.Msg(i18n.ErrFeatureDisabled), gjson.Get(r.Body.String(), "error").String())
+		assert.Equal(t, []acl.Role{acl.RoleAdmin}, *asked)
+		assert.Equal(t, acl.RoleGuest.String(), entity.FindUserByUID(target.UserUID).UserRole)
+	})
+	t.Run("UnknownRoleCheckedAsNone", func(t *testing.T) {
+		asked := gate(t, acl.RoleGuest)
+
+		assert.Equal(t, http.StatusForbidden, send(t, "bogus").Code)
+		assert.Equal(t, []acl.Role{acl.RoleNone}, *asked)
+	})
+	t.Run("UnchangedRoleNotChecked", func(t *testing.T) {
+		asked := gate(t, acl.RoleNone)
+
+		assert.Equal(t, http.StatusOK, update(t, acl.RoleGuest))
+		assert.Equal(t, http.StatusOK, send(t, "GUEST").Code)
+		assert.Empty(t, *asked)
+	})
+	t.Run("Allowed", func(t *testing.T) {
+		asked := gate(t, acl.RoleAdmin)
+
+		assert.Equal(t, http.StatusOK, update(t, acl.RoleAdmin))
+		assert.Equal(t, []acl.Role{acl.RoleAdmin}, *asked)
+		assert.Equal(t, acl.RoleAdmin.String(), entity.FindUserByUID(target.UserUID).UserRole)
 	})
 }
 

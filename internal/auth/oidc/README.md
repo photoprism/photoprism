@@ -1,6 +1,6 @@
 ## PhotoPrism — OIDC Integration
 
-**Last Updated:** December 10, 2026
+**Last Updated:** December 16, 2026
 
 ### Overview
 
@@ -76,6 +76,7 @@ The following features are supported by the current implementation:
 - Optional required membership: `--oidc-group` (or `PHOTOPRISM_OIDC_GROUP`) lists one or more groups that must be present; login is rejected if none match. If the token signals overage via `_claim_names.groups` and contains no groups, login is denied with an audit entry explaining that membership could not be validated.
 - Group-to-role mapping: `--oidc-group-role` (`GROUP=ROLE`, repeatable) assigns the first matching role; falls back to `--oidc-role` (default `guest`) when no mapping matches.
 - Tokens issued by a PhotoPrism Portal (`pp_issuer_kind` = `portal`) carry the instance role in `pp_role`, which takes precedence over `--oidc-group-role` and `--oidc-role`. A role this edition does not have is replaced by the strongest role it has that grants no more access (`PortalGrantedRole`), and any other value by `guest`.
+- With `pp_role` set to the keyword `default`, the Portal only decides on access and the instance decides on the role (`PortalRoleUpdate`): a new account gets `--oidc-role`, or `guest` if that is not set, not usable, or `admin` (`Config.OIDCInitialRole`), the role `admin` of an existing account is replaced in the same way, and every other role is kept. Lowering `admin` is audited as a warning and ends the account's other login sessions; app passwords and connected apps stay valid with the new role.
 - On sign-in, the role of an existing account is updated to the Portal-granted or group-mapped role and the change is audited; super admins keep their role, and a promotion the user quota does not allow is not applied. A new account is checked against the quota with the role it receives.
 - Keeps app/directory roles (`roles`, `wids`) separate from security groups to avoid accidental privilege escalation.
 - Claim name is configurable via `--oidc-group-claim` (default `groups`).
@@ -87,7 +88,7 @@ The following features are supported by the current implementation:
 - `--oidc-group-claim` / `PHOTOPRISM_OIDC_GROUP_CLAIM`: claim to read (default `groups`).
 - `--oidc-group` / `PHOTOPRISM_OIDC_GROUP`: comma- or multi-flag list of groups required for login (IDs or names accepted; normalized with `NormalizeGroupID`, which lowercases them and removes control characters, `<`, `>`, and leading or trailing spaces, so other characters such as spaces, dots, commas, and `=` are kept; an ID with more than 255 characters or 510 bytes is not a valid group ID; if none of the listed IDs is valid, every login is refused).
 - `--oidc-group-role` / `PHOTOPRISM_OIDC_GROUP_ROLE`: mapping `GROUP=ROLE` (roles: `admin|manager|user|contributor|viewer|guest`). First match wins. Entries are separated by commas or whitespace, so map a group whose ID contains a space by its GUID or another ID without spaces; an entry whose group ID is not valid is skipped.
-- `--oidc-role` / `PHOTOPRISM_OIDC_ROLE`: fallback role if no group mapping matches (defaults to `guest`).
+- `--oidc-role` / `PHOTOPRISM_OIDC_ROLE`: fallback role if no group mapping matches (defaults to `guest`), and the initial role of accounts for which a Portal leaves the role to the instance.
 
 #### Integration Guide for Entra ID
 

@@ -817,7 +817,7 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.StringSliceFlag{
 			Name:    "cluster-allow-group-roles",
-			Usage:   "map `GROUP=ROLE` for Portal admission (roles: " + acl.ClusterInstanceRolesCliUsageString() + ")",
+			Usage:   "map `GROUP=ROLE` for Portal admission (roles: " + acl.DeclaredGroupRolesCliUsageString() + ", which leaves the role to this instance)",
 			EnvVars: EnvVars("CLUSTER_ALLOW_GROUP_ROLES"),
 			Hidden:  true,
 		}}, {
@@ -874,8 +874,9 @@ var Flags = CliFlags{
 		}, Secret: true}, {
 		Flag: &cli.StringFlag{
 			Name:    "jwks-url",
-			Usage:   "JWKS endpoint `URL` provided by the cluster portal for JWT verification",
+			Usage:   "fallback JWKS `URL`, e.g. to test JWT verification without a portal (set by the portal on registration)",
 			EnvVars: EnvVars("JWKS_URL"),
+			Hidden:  true,
 		}}, {
 		Flag: &cli.IntFlag{
 			Name:    "jwks-cache-ttl",
@@ -942,7 +943,7 @@ var Flags = CliFlags{
 		}}, {
 		Flag: &cli.StringFlag{
 			Name:    "trusted-platform",
-			Usage:   "trusted client IP header `NAME`, e.g. when running behind a cloud provider load balancer",
+			Usage:   "trusted client IP header `NAME` of a cloud load balancer (also enables cleartext HTTP/2)",
 			Value:   "",
 			EnvVars: EnvVars("TRUSTED_PLATFORM"),
 		}}, {

@@ -230,7 +230,7 @@ func TestNormalizeAllowGroupRoles(t *testing.T) {
 			"Media-Acme-Admin": "admin", "Media-Acme-Manager": "manager", "Media-Acme-User": "user",
 			"Media-Acme-Contributor": "contributor", "Media-Acme-Viewer": "viewer", "Media-Acme-Guest": "guest",
 			"   ": "admin",
-		})
+		}, nil)
 		assert.NoError(t, err)
 		assert.Equal(t, map[string]string{
 			"media-acme-admin": "admin", "media-acme-manager": "manager", "media-acme-user": "user",
@@ -238,10 +238,21 @@ func TestNormalizeAllowGroupRoles(t *testing.T) {
 		}, out)
 	})
 	t.Run("InvalidRole", func(t *testing.T) {
-		for _, role := range []string{"cluster_admin", "visitor", "none", "bogus", ""} {
-			_, err := normalizeAllowGroupRoles(map[string]string{"media-acme-x": role})
+		for _, role := range []string{"cluster_admin", "visitor", "none", "bogus", "default", "inherit", ""} {
+			_, err := normalizeAllowGroupRoles(map[string]string{"media-acme-x": role}, map[string]string{"media-acme-y": "default", "media-acme-x": "guest"})
 			assert.Error(t, err, "role %q must be rejected", role)
 		}
+	})
+	t.Run("StoredDefault", func(t *testing.T) {
+		stored := map[string]string{"media-acme": "default"}
+
+		out, err := normalizeAllowGroupRoles(map[string]string{"Media-Acme": " Default ", "media-acme-x": "guest"}, stored)
+		assert.NoError(t, err)
+		assert.Equal(t, map[string]string{"media-acme": "default", "media-acme-x": "guest"}, out)
+
+		out, err = normalizeAllowGroupRoles(map[string]string{"media-acme": "guest"}, stored)
+		assert.NoError(t, err)
+		assert.Equal(t, map[string]string{"media-acme": "guest"}, out)
 	})
 }
 

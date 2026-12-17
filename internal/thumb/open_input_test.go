@@ -142,3 +142,34 @@ func openInputTest(file string, orientation int) (image.Image, error) {
 	bounds := source.Bounds()
 	return source.Resample(bounds, bounds.Dx(), bounds.Dy())
 }
+
+func TestOpenInputSource_Admission(t *testing.T) {
+	t.Run("ReleasedOnClose", func(t *testing.T) {
+		VipsInit()
+		estimates := admitted(t)
+		released := 0
+		admit := vipsLoadAdmit
+		vipsLoadAdmit = func(estimate int64, logName string) (func(), error) {
+			release, err := admit(estimate, logName)
+			return func() { released++; release() }, err
+		}
+		t.Cleanup(func() { vipsLoadAdmit = admit })
+		source, err := OpenInputSource(filepath.Join("testdata", "example.png"), OrientationNormal)
+		require.NoError(t, err)
+		require.Len(t, *estimates, 1)
+		_, err = source.Resample(source.Bounds(), 10, 10)
+		require.NoError(t, err)
+		assert.Zero(t, released)
+		source.Close()
+		source.Close()
+		assert.Equal(t, 1, released)
+	})
+	t.Run("Busy", func(t *testing.T) {
+		VipsInit()
+		admit := vipsLoadAdmit
+		vipsLoadAdmit = func(int64, string) (func(), error) { return nil, fs.ErrDecodeBusy }
+		t.Cleanup(func() { vipsLoadAdmit = admit })
+		_, err := OpenInputSource(filepath.Join("testdata", "example.png"), OrientationNormal)
+		assert.ErrorIs(t, err, fs.ErrDecodeBusy)
+	})
+}

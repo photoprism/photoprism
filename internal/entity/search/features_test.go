@@ -34,24 +34,164 @@ func TestApplyPhotoFeatures(t *testing.T) {
 		assert.Equal(t, 0, frm.Quality)
 		ApplyPhotoFeatures(&frm, client, true, true)
 		assert.Equal(t, 0, frm.Quality)
+		assert.Equal(t, 0, frm.MinQuality)
 	})
 	t.Run("ReviewOthers", func(t *testing.T) {
 		frm := form.SearchPhotos{}
 		ApplyPhotoFeatures(&frm, guest, true, true)
 		assert.Equal(t, 3, frm.Quality)
+		assert.Equal(t, 3, frm.MinQuality)
 	})
 	t.Run("ReviewScoped", func(t *testing.T) {
 		frm := form.SearchPhotos{Scope: "as6sg6bxpogaaba7"}
 		ApplyPhotoFeatures(&frm, guest, true, true)
 		assert.Equal(t, 0, frm.Quality)
+		assert.Equal(t, 0, frm.MinQuality)
+	})
+	t.Run("ReviewEmptyScope", func(t *testing.T) {
+		for _, scope := range []string{"0", "-1", "null", "none", " "} {
+			frm := form.SearchPhotos{Scope: scope}
+			ApplyPhotoFeatures(&frm, guest, true, true)
+			assert.Equal(t, 3, frm.MinQuality, scope)
+		}
 	})
 	t.Run("ReviewDisabled", func(t *testing.T) {
 		frm := form.SearchPhotos{}
 		ApplyPhotoFeatures(&frm, guest, true, false)
 		assert.Equal(t, 0, frm.Quality)
+		assert.Equal(t, 0, frm.MinQuality)
 	})
 	t.Run("Nil", func(t *testing.T) {
 		ApplyPhotoFeatures(nil, guest, false, true)
+	})
+}
+
+func TestApplyGeoFeatures(t *testing.T) {
+	admin := entity.SessionFixtures.Pointer("alice")
+	guest := &entity.Session{}
+	guest.SetUser(entity.UserFixtures.Pointer("guest"))
+
+	t.Run("PrivateDisabled", func(t *testing.T) {
+		frm := form.SearchPhotosGeo{Public: true}
+		ApplyGeoFeatures(&frm, admin, false, false)
+		assert.False(t, frm.Public)
+	})
+	t.Run("PrivateEnabled", func(t *testing.T) {
+		frm := form.SearchPhotosGeo{Public: true}
+		ApplyGeoFeatures(&frm, admin, true, false)
+		assert.True(t, frm.Public)
+	})
+	t.Run("ReviewManager", func(t *testing.T) {
+		frm := form.SearchPhotosGeo{}
+		ApplyGeoFeatures(&frm, admin, true, true)
+		assert.Equal(t, 0, frm.Quality)
+		assert.Equal(t, 0, frm.MinQuality)
+	})
+	t.Run("ReviewOthers", func(t *testing.T) {
+		frm := form.SearchPhotosGeo{}
+		ApplyGeoFeatures(&frm, guest, true, true)
+		assert.Equal(t, 3, frm.Quality)
+		assert.Equal(t, 3, frm.MinQuality)
+	})
+	t.Run("ReviewScoped", func(t *testing.T) {
+		frm := form.SearchPhotosGeo{Scope: "as6sg6bxpogaaba7"}
+		ApplyGeoFeatures(&frm, guest, true, true)
+		assert.Equal(t, 0, frm.Quality)
+		assert.Equal(t, 0, frm.MinQuality)
+	})
+	t.Run("ReviewEmptyScope", func(t *testing.T) {
+		for _, scope := range []string{"0", "-1", "null", "none", " "} {
+			frm := form.SearchPhotosGeo{Scope: scope}
+			ApplyGeoFeatures(&frm, guest, true, true)
+			assert.Equal(t, 3, frm.MinQuality, scope)
+		}
+	})
+	t.Run("ReviewDisabled", func(t *testing.T) {
+		frm := form.SearchPhotosGeo{}
+		ApplyGeoFeatures(&frm, guest, true, false)
+		assert.Equal(t, 0, frm.Quality)
+		assert.Equal(t, 0, frm.MinQuality)
+	})
+	t.Run("Nil", func(t *testing.T) {
+		ApplyGeoFeatures(nil, guest, false, true)
+	})
+}
+
+func TestReviewOnly(t *testing.T) {
+	guest := &entity.Session{}
+	guest.SetUser(entity.UserFixtures.Pointer("guest"))
+
+	assert.True(t, reviewOnly(guest, true))
+	assert.False(t, reviewOnly(guest, false))
+	assert.False(t, reviewOnly(entity.SessionFixtures.Pointer("alice"), true))
+}
+
+// lowQualityPhoto lowers the quality of a picture the admin finds on the map below the reviewed quality, and
+// restores it when the test ends.
+func lowQualityPhoto(t *testing.T) entity.Photo {
+	t.Helper()
+
+	results, err := UserPhotosGeo(form.SearchPhotosGeo{Quality: reviewedQuality}, entity.SessionFixtures.Pointer("alice"))
+	require.NoError(t, err)
+	require.NotEmpty(t, results)
+
+	var photo entity.Photo
+
+	require.NoError(t, entity.UnscopedDb().Where("photo_uid = ?", results[0].PhotoUID).First(&photo).Error)
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("id = ?", photo.ID).UpdateColumn("photo_quality", 1).Error)
+
+	t.Cleanup(func() {
+		_ = entity.UnscopedDb().Model(&entity.Photo{}).Where("id = ?", photo.ID).UpdateColumn("photo_quality", photo.PhotoQuality).Error
+	})
+
+	return photo
+}
+
+func TestPhotos_MinQuality(t *testing.T) {
+	photo := lowQualityPhoto(t)
+
+	// found reports whether a search for the picture with the query and minimum quality returns it.
+	found := func(t *testing.T, query string, minQuality int) bool {
+		results, _, err := UserPhotos(form.SearchPhotos{Query: "uid:" + photo.PhotoUID + " " + query, MinQuality: minQuality, Count: 10}, entity.SessionFixtures.Pointer("alice"))
+		require.NoError(t, err)
+		return len(results) > 0
+	}
+
+	t.Run("NoMinimum", func(t *testing.T) {
+		assert.True(t, found(t, "quality:1", 0))
+	})
+	t.Run("QualityInQuery", func(t *testing.T) {
+		assert.False(t, found(t, "quality:1", reviewedQuality))
+		assert.False(t, found(t, "quality:0", reviewedQuality))
+		assert.False(t, found(t, "", reviewedQuality))
+	})
+	t.Run("HigherQualityInQuery", func(t *testing.T) {
+		frm := form.SearchPhotos{Query: "quality:4", MinQuality: reviewedQuality, Count: 1000}
+		results, _, err := UserPhotos(frm, entity.SessionFixtures.Pointer("alice"))
+		require.NoError(t, err)
+		require.NotEmpty(t, results)
+		for _, r := range results {
+			assert.GreaterOrEqual(t, r.PhotoQuality, 4)
+		}
+	})
+}
+
+func TestPhotosGeo_MinQuality(t *testing.T) {
+	photo := lowQualityPhoto(t)
+
+	// found reports whether a map search for the picture with the query and minimum quality returns it.
+	found := func(t *testing.T, query string, minQuality int) bool {
+		results, err := UserPhotosGeo(form.SearchPhotosGeo{Query: "uid:" + photo.PhotoUID + " " + query, MinQuality: minQuality}, entity.SessionFixtures.Pointer("alice"))
+		require.NoError(t, err)
+		return len(results) > 0
+	}
+
+	t.Run("NoMinimum", func(t *testing.T) {
+		assert.True(t, found(t, "quality:1", 0))
+	})
+	t.Run("QualityInQuery", func(t *testing.T) {
+		assert.False(t, found(t, "quality:1", reviewedQuality))
+		assert.False(t, found(t, "", reviewedQuality))
 	})
 }
 
@@ -109,6 +249,45 @@ func TestUserLabels(t *testing.T) {
 		results, err := UserLabels(frm, nil)
 		assert.NoError(t, err)
 		assert.Len(t, results, 1)
+	})
+	t.Run("VisibilityInQuery", func(t *testing.T) {
+		guest := &entity.Session{}
+		guest.SetUser(entity.UserFixtures.Pointer("guest"))
+		query := frm
+		query.Query = "public:false nsfw:true"
+		results, err := UserLabels(query, guest)
+		assert.NoError(t, err)
+		assert.Empty(t, results)
+		results, err = UserLabels(query, entity.SessionFixtures.Pointer("alice"))
+		assert.NoError(t, err)
+		assert.Len(t, results, 1)
+	})
+}
+
+func TestSearchLabels(t *testing.T) {
+	var label entity.Label
+
+	require.NoError(t, entity.Db().Where("photo_count > 0 AND label_nsfw = ? AND deleted_at IS NULL", false).Order("id").First(&label).Error)
+	require.NoError(t, entity.Db().Model(&entity.Label{}).Where("id = ?", label.ID).UpdateColumn("label_nsfw", true).Error)
+	t.Cleanup(func() {
+		_ = entity.Db().Model(&entity.Label{}).Where("id = ?", label.ID).UpdateColumn("label_nsfw", false).Error
+	})
+
+	frm := form.SearchLabels{Query: "public:false nsfw:true", UID: label.LabelUID, All: true, Count: 10}
+
+	t.Run("All", func(t *testing.T) {
+		results, err := searchLabels(frm, false)
+		require.NoError(t, err)
+		assert.Len(t, results, 1)
+	})
+	t.Run("PublicOnly", func(t *testing.T) {
+		results, err := searchLabels(frm, true)
+		require.NoError(t, err)
+		assert.Empty(t, results)
+	})
+	t.Run("InvalidQuery", func(t *testing.T) {
+		_, err := searchLabels(form.SearchLabels{Query: "unknown:x", Count: 10}, true)
+		assert.Error(t, err)
 	})
 }
 

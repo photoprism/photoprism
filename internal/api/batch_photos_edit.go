@@ -12,6 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/batch"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
@@ -67,8 +68,11 @@ func BatchPhotosEdit(router *gin.RouterGroup) {
 
 		log.Debugf("batch: %s selected for editing", english.Plural(count, "photo", "photos"))
 
-		// Abort if no photos were found.
-		if err != nil {
+		// Abort if the selection holds an entry that is not a photo UID, or the pictures could not be loaded.
+		if errors.Is(err, search.ErrInvalidId) || errors.Is(err, form.ErrTooManyItems) {
+			AbortBadRequest(c, err)
+			return
+		} else if err != nil {
 			log.Errorf("batch: %s (load selection)", clean.Error(err))
 			AbortUnexpectedError(c)
 			return

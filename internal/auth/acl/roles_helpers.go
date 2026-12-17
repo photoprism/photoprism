@@ -7,11 +7,11 @@ func IsAdminRole(role Role) bool {
 }
 
 // IsFederatedRole reports whether role may be assigned through an external identity
-// provider (OIDC/LDAP). cluster_admin, visitor, and the empty role are never federatable,
-// so a compromised IdP can neither escalate to operator access nor clear a role.
+// provider (OIDC/LDAP). cluster_admin, visitor, the empty role, and the keyword default are
+// never federatable, so an IdP can neither assign operator access nor clear a role.
 func IsFederatedRole(role Role) bool {
 	switch role {
-	case RoleNone, RoleClusterAdmin, RoleVisitor:
+	case RoleNone, RoleDefault, RoleClusterAdmin, RoleVisitor:
 		return false
 	default:
 		return true

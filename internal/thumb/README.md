@@ -1,6 +1,6 @@
 ## PhotoPrism — Thumbnails Package
 
-**Last Updated:** December 12, 2026
+**Last Updated:** December 14, 2026
 
 ### Overview
 
@@ -37,18 +37,20 @@
 
 ### Package Layout (Code Map)
 
-- `vips.go` — main `Vips` entry: load, resize/crop, strip metadata, export; `vipsErr` error reduction.
-- `verify.go` — `Verify` decode probe; returns the libvips error unreduced.
-- `vips_convert.go` — HEIC/HEIF/AVIF and other format conversion via libvips (`vipsConvert`).
-- `vips_rendition.go` — `Rendition`, the small JPEG upload screening classifies: header and pixel checks first, admitted within the decode memory budget, shrink-on-load for JPEG and WebP.
+- `vips.go` — main `Vips` entry: load, admission within the decode memory budget, resize/crop, strip metadata, export; `vipsErr` error reduction.
+- `vips_load.go` — shared sequential and shrink-on-load helpers (`vipsLoadShrunk`, `vipsReloadShrunk`, `vipsLoadShrink`, `vipsShrunkHeader`): a JPEG or WebP fitted into a box at least four times smaller is loaded shrunk, from the same open file, after a header check; decode memory estimates for sequential and random-access loads (`vipsSequentialBytes`, `vipsRandomBytes`).
+- `verify.go` — `Verify` decode probe, admitted within the decode memory budget; returns the libvips error unreduced.
+- `vips_convert.go` — HEIC/HEIF/AVIF and other format conversion via libvips (`vipsConvert`), admitted within the decode memory budget without refusing an estimate above it.
+- `vips_rendition.go` — `Rendition`, the small JPEG upload screening classifies: header and pixel checks first, admitted within the decode memory budget, shrink-on-load for JPEG and WebP; `CheckRendition` runs the same checks without rendering, for converter output at indexing.
 - `vips_icc.go` — EXIF InteroperabilityIndex handling and ICC embedding.
 - `icc.go` — lists bundled ICC filenames (`IccProfiles`) and `GetIccProfile` helper.
-- `open_input.go` — lazy oriented model-input sources, bounded region resampling, and source cleanup.
+- `open_input.go` — oriented model-input sources, admitted within the decode memory budget until `Close` (lazy except for PNG and TIFF files of at least 64 MiB, which `vipsLoadFile` decodes while loading), bounded region resampling, and source cleanup.
 - `open.go`, `open_jpeg.go` — bounded file decode helpers for non-libvips paths, including explicit JPEG color handling and TIFF-safe dispatch via `pkg/fs`; the JPEG color path is admitted to the shared decode budget through `fs.BeginDecode`.
-- `vips_limits.go` — `vipsCheckPixels` and `checkJpegPixels`: pixel budget, JPEG scan count, and decode memory estimate, checked before pixels are read.
+- `vips_limits.go` — `vipsCheckPixels` and `checkJpegPixels`: pixel budget, JPEG scan count, and decode memory estimate, checked before pixels are read; `vipsLoadFile` and `vipsCheckHeader` check a BMP's header geometry before libvips loads it, since ImageMagick decodes BMP pixels with the header; `vipsLoadFile` loads PNG and TIFF files of at least 64 MiB from the file after their header was checked and admitted (`vipsLoadFileSource`, `vipsCheckAdmit`).
 - `resample.go`, `sizes.go`, `size.go` — resample options, the predefined size catalog (`MaxSize`, `MaxRenderSize`, `InvalidSize`), and the per-size helpers (`Uncached`, `ExceedsLimit`, `Clamp`, `Limit`).
 - `cover.go` — the 3:1 `cover` size (`CoverSize`, `CoverSource`, `CoverFromFile`).
 - `focus.go` — focal points for fill crops (`Focus`, `FocusUpperThird`, `Focus.Origin`).
+- `thin.go` — fill crops of thin images: where covering a box would enlarge an image to more than `ThinFactor` times the area of the box, only the part the crop keeps is scaled (`thinFill`, `vipsFillThin` for libvips, `fillThin` for the Go fill, `ThinCenterPart` for the short-edge center crop of AI models).
 - `config.go` — package defaults for `SizeCached`, `SizeOnDemand` and `SizeFace`, assigned from the configuration by `Config.Propagate`.
 - `create.go` — cache paths (`CacheName` is read-only, `FileName` creates the folder), `FromCache`, `FromFile`, `Create`.
 - `thumb.go` — thumbnail URLs and the `Thumb` model (`Url`, `New`).

@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/sirupsen/logrus"
-	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -48,8 +47,7 @@ func TestReportMergeError(t *testing.T) {
 	}
 
 	t.Run("RetainedManualClusters", func(t *testing.T) {
-		hook := test.NewGlobal()
-		t.Cleanup(hook.Reset)
+		hook := captureLog(t)
 
 		// System events and user notifications.
 		s := event.Subscribe("system.log.*", "notify.*")
@@ -75,8 +73,7 @@ func TestReportMergeError(t *testing.T) {
 		assert.Contains(t, loggedMessages(hook, logrus.DebugLevel), retained.Error()+" (merge) itr 0 group 2 count 3")
 	})
 	t.Run("OtherError", func(t *testing.T) {
-		hook := test.NewGlobal()
-		t.Cleanup(hook.Reset)
+		hook := captureLog(t)
 
 		reportMergeError(errors.New("faces: test merge failure"), 1, 4, merge)
 
@@ -85,8 +82,7 @@ func TestReportMergeError(t *testing.T) {
 		assert.Equal(t, "faces: test merge failure (merge) itr 1 group 4 count 3", errs[0])
 	})
 	t.Run("NoError", func(t *testing.T) {
-		hook := test.NewGlobal()
-		t.Cleanup(hook.Reset)
+		hook := captureLog(t)
 
 		reportMergeError(nil, 0, 0, merge)
 		reportMergeError(fmt.Errorf("%w", query.ErrRetainedManualClusters), 0, 0, nil)
@@ -322,8 +318,7 @@ func TestFaces_OptimizeSingletons(t *testing.T) {
 		log.SetLevel(logrus.DebugLevel)
 		t.Cleanup(func() { log.SetLevel(level) })
 
-		hook := test.NewGlobal()
-		t.Cleanup(hook.Reset)
+		hook := captureLog(t)
 
 		first, err := w.OptimizeFor(subjUID)
 		require.NoError(t, err)

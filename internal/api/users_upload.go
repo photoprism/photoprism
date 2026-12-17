@@ -3,7 +3,6 @@ package api
 import (
 	"errors"
 	"fmt"
-	"math"
 	"net/http"
 	"os"
 	"path"
@@ -116,7 +115,7 @@ func UploadUserFiles(router *gin.RouterGroup) {
 		}
 
 		// Remove the temporary files of the form once the request has been handled.
-		defer removeMultipartForm(f)
+		defer RemoveMultipartForm(f)
 
 		// Publish upload start event.
 		event.Publish("upload.start", event.Data{"uid": s.UserUID, "time": start})
@@ -191,7 +190,7 @@ func UploadUserFiles(router *gin.RouterGroup) {
 				log.Debugf("upload: %s in %s", clean.Error(err), clean.Log(baseName))
 
 				// Report a disk-full write failure as insufficient storage so the cause is clear.
-				if disk.IsNoSpace(err) {
+				if disk.IsNoSpace(err, uploadDir) {
 					disk.FlushFree()
 					event.AuditErr([]string{ClientIP(c), "session %s", "upload files", status.InsufficientStorage}, s.RefID)
 					Abort(c, http.StatusInsufficientStorage, i18n.ErrInsufficientStorage)
@@ -247,6 +246,9 @@ func UploadUserFiles(router *gin.RouterGroup) {
 					} else if fs.FileNameHidden(baseName) {
 						logWarn("upload", os.Remove(destName))
 						log.Errorf("upload: rejected unzipped file %s because it is hidden", clean.Log(baseName))
+					} else if fs.ArchiveExt(baseName) != "" && fs.FileExists(destName) {
+						logWarn("upload", os.Remove(destName))
+						log.Errorf("upload: rejected unzipped file %s because archives in archives are not extracted", clean.Log(baseName))
 					} else if fileType == fs.TypeUnknown {
 						logWarn("upload", os.Remove(destName))
 						log.Errorf("upload: rejected unzipped file %s because it has an unsupported file extension", clean.Log(baseName))
@@ -385,7 +387,10 @@ func UploadCheckFile(destName string, rejectRaw bool, resolutionLimit int, total
 	if mediaFile, mediaErr := photoprism.NewMediaFile(destName); mediaErr != nil {
 		logWarn("upload", os.Remove(destName))
 		return totalSizeLimit, fmt.Errorf("rejected %s (%w)", clean.Log(baseName), mediaErr)
-	} else if typeErr := mediaFile.CheckType(); typeErr != nil {
+	} else if typeErr := mediaFile.CheckType(); errors.Is(typeErr, fs.ErrRawContent) {
+		logWarn("upload", os.Remove(destName))
+		return totalSizeLimit, fmt.Errorf("rejected %s because its format is not supported", clean.Log(baseName))
+	} else if typeErr != nil {
 		logWarn("upload", os.Remove(destName))
 		return totalSizeLimit, fmt.Errorf("rejected %s (%w)", clean.Log(baseName), typeErr)
 	} else if rejectRaw && mediaFile.IsRaw() {
@@ -407,10 +412,11 @@ func UploadCheckFile(destName string, rejectRaw bool, resolutionLimit int, total
 	}
 }
 
-// uploadMegapixels returns the resolution in megapixels from the header of the image format
-// detected from the file content, or 0 if no such header can be read.
+// uploadMegapixels returns the resolution in megapixels, decoded from the format of the content where the
+// file type is not decoded natively, and otherwise read by MediaFile.Megapixels. Videos return 0, and RAW files
+// too unless their content is a PNG, GIF, BMP or WebP image, since RAW formats can be TIFF or embed a JPEG.
 func uploadMegapixels(m *photoprism.MediaFile) (resolution int) {
-	if m == nil {
+	if m == nil || m.IsVideo() {
 		return 0
 	}
 
@@ -420,11 +426,24 @@ func uploadMegapixels(m *photoprism.MediaFile) (resolution int) {
 		}
 	}()
 
-	if cfg, _, err := fs.DecodeImageConfigFile(m.FileName()); err == nil {
-		resolution = int(math.Round(float64(cfg.Width) * float64(cfg.Height) / 1000000))
+	raw := m.IsRaw()
+
+	if raw || !m.IsImageNative() {
+		cfg, format, err := fs.DecodeImageConfigFile(m.FileName())
+
+		switch {
+		case err != nil:
+		case raw && (format == "jpeg" || format == "tiff"):
+		default:
+			return media.Megapixels(cfg.Width, cfg.Height)
+		}
 	}
 
-	return resolution
+	if raw {
+		return 0
+	}
+
+	return m.Megapixels()
 }
 
 // ProcessUserUpload triggers processing and import of previously uploaded files.
@@ -534,6 +553,12 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 			return
 		}
 
+		// Files whose names equal the name of another file in the same folder, ignoring case, are not imported.
+		if dups := removeCaseDuplicates(uploadPath); len(dups) > 0 {
+			event.AuditWarn([]string{ClientIP(c), "session %s", "upload files", "skipped %s whose names differ only in case (%s)", status.Skipped}, s.RefID, english.Plural(len(dups), "file", "files"), clean.LogNames(dups))
+			log.Warnf("upload: skipped %s whose names differ only in case (%s)", english.Plural(len(dups), "file", "files"), clean.LogNames(dups))
+		}
+
 		// Wait for a free processing slot, unless the number of uploads processed at the same time is unlimited.
 		if limit := conf.UploadWorkers(); limit > 0 {
 			release, waitErr := mutex.AcquireUploadWorker(c.Request.Context(), limit)
@@ -596,6 +621,9 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 			} else if workerErr := moments.Start(); workerErr != nil {
 				log.Warnf("moments: %s", clean.Error(workerErr))
 			}
+
+			// Show the folders files were imported to; the covers are updated below.
+			get.FlushFolderLists(entity.RootOriginals)
 		}
 
 		elapsed := time.Since(start)

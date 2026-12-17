@@ -56,6 +56,43 @@ func TestMariadbDumpArgs(t *testing.T) {
 	assert.Equal(t, []string{"--single-transaction", "--skip-add-locks", "--skip-no-autocommit"}, mariadbDumpArgs())
 }
 
+func TestLogNonInnodbTables(t *testing.T) {
+	nonInnodbWarned.Lock()
+	prev := nonInnodbWarned.key
+	nonInnodbWarned.key = ""
+	nonInnodbWarned.Unlock()
+	t.Cleanup(func() {
+		nonInnodbWarned.Lock()
+		nonInnodbWarned.key = prev
+		nonInnodbWarned.Unlock()
+	})
+
+	hook := captureLog(t)
+	levels := func() (result []logrus.Level) {
+		for _, e := range hook.AllEntries() {
+			result = append(result, e.Level)
+		}
+		return result
+	}
+
+	// The same tables are reported as a warning once, then at debug level.
+	logNonInnodbTables("photoprism", []string{"a", "u"})
+	logNonInnodbTables("photoprism", []string{"a", "u"})
+	assert.Equal(t, []logrus.Level{logrus.WarnLevel, logrus.DebugLevel}, levels())
+	assert.Equal(t, "backup: found 2 tables without InnoDB, which the consistent snapshot does not cover (a, u)", hook.LastEntry().Message)
+
+	// Other tables or another database are reported as a warning again.
+	logNonInnodbTables("photoprism", []string{"a"})
+	logNonInnodbTables("other", []string{"a"})
+	assert.Equal(t, []logrus.Level{logrus.WarnLevel, logrus.DebugLevel, logrus.WarnLevel, logrus.WarnLevel}, levels())
+
+	// Once no table is left, the next finding is a warning again.
+	logNonInnodbTables("other", nil)
+	logNonInnodbTables("other", []string{"a"})
+	assert.Len(t, hook.AllEntries(), 5)
+	assert.Equal(t, logrus.WarnLevel, hook.LastEntry().Level)
+}
+
 func TestWarnNonInnodbTables(t *testing.T) {
 	t.Run("NotConnected", func(t *testing.T) {
 		hook := captureLog(t)
@@ -82,6 +119,10 @@ func TestWarnNonInnodbTables(t *testing.T) {
 		mariadbTestQuery(t, admin, "CREATE DATABASE "+name+"; CREATE TABLE "+name+".t (id INT) ENGINE=InnoDB; "+
 			"CREATE VIEW "+name+".v AS SELECT id FROM "+name+".t")
 		db := get.Config().Db()
+
+		nonInnodbWarned.Lock()
+		nonInnodbWarned.key = ""
+		nonInnodbWarned.Unlock()
 
 		hook := captureLog(t)
 		warnNonInnodbTables(db, name)

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
 import { shallowMount, config as VTUConfig } from "@vue/test-utils";
-import { nextTick } from "vue";
+import { nextTick, reactive } from "vue";
 import PPhotoBatchEdit from "component/photo/batch-edit.vue";
 import * as contexts from "options/contexts";
 import { Batch } from "model/batch";
@@ -346,6 +346,26 @@ describe("component/photo/batch-edit", () => {
     it("visibleToggleFields omits Private while private is disabled", () => {
       const w = mountWithConfig({ feature: (n) => n !== "private", allow: () => true });
       expect(w.vm.visibleToggleFields).toEqual(["Scan", "Favorite", "Panorama"]);
+      w.unmount();
+    });
+
+    it("does not send a changed toggle once its feature is disabled", async () => {
+      const features = reactive({ favorites: true, private: true });
+      const w = mountWithConfig({ feature: (n) => features[n] ?? true, allow: () => true });
+      w.vm.formData = {
+        Favorite: { value: true, action: "update", mixed: false },
+        Private: { value: true, action: "update", mixed: false },
+        Scan: { value: true, action: "update", mixed: false },
+      };
+
+      expect(Object.keys(w.vm.getFilteredFormData())).toEqual(["Favorite", "Private", "Scan"]);
+      features.private = false;
+      await nextTick();
+      expect(Object.keys(w.vm.getFilteredFormData())).toEqual(["Favorite", "Scan"]);
+      features.favorites = false;
+      features.private = true;
+      await nextTick();
+      expect(Object.keys(w.vm.getFilteredFormData())).toEqual(["Private", "Scan"]);
       w.unmount();
     });
 

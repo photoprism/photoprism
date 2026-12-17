@@ -17,6 +17,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
@@ -332,14 +333,67 @@ func TestStartImportUploadFolder(t *testing.T) {
 	})
 
 	t.Run("Admin", func(t *testing.T) {
+		if testing.Short() {
+			t.Skip("skipping test in short mode.")
+		}
+
 		// A folder named upload is imported like any other folder of the import path.
 		sess := clientCredentialSession(t, conf, "client", "*", entity.UserFixtures.Pointer("alice"))
 		token := rnd.Base36(10)
 		hash := stage(t, "upload/"+token, 163, 113)
+		// The cached folder lists of the originals are removed once files have been imported.
+		cache := get.FolderCache()
+		keys := []string{get.FolderCacheKey(entity.RootOriginals, "", true, false, false), get.FolderCacheKey(entity.RootOriginals, "", true, false, true)}
+		for _, key := range keys {
+			cache.SetDefault(key, FoldersResponse{Root: entity.RootOriginals})
+		}
+		t.Cleanup(func() {
+			for _, key := range keys {
+				cache.Delete(key)
+			}
+		})
 		result := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/import/upload/"+token, `{}`, sess.AuthToken())
 		require.Equal(t, http.StatusOK, result.Code, result.Body.String())
 		_, err := entity.FirstFileByHash(hash)
 		assert.NoError(t, err)
+		for _, key := range keys {
+			_, found := cache.Get(key)
+			assert.False(t, found, key)
+		}
+	})
+	t.Run("NothingImported", func(t *testing.T) {
+		// An import that imported no files keeps the cached folder lists of the originals.
+		sess := clientCredentialSession(t, conf, "client", "*", entity.UserFixtures.Pointer("alice"))
+		require.NoError(t, fs.MkdirAll(filepath.Join(conf.ImportPath(), "nothing", "empty")))
+		cache := get.FolderCache()
+		keys := []string{get.FolderCacheKey(entity.RootOriginals, "", true, false, false), get.FolderCacheKey(entity.RootOriginals, "", true, false, true)}
+		for _, key := range keys {
+			cache.SetDefault(key, FoldersResponse{Root: entity.RootOriginals})
+		}
+		t.Cleanup(func() {
+			for _, key := range keys {
+				cache.Delete(key)
+			}
+		})
+		result := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/import/nothing", `{}`, sess.AuthToken())
+		require.Equal(t, http.StatusOK, result.Code, result.Body.String())
+		for _, key := range keys {
+			_, found := cache.Get(key)
+			assert.True(t, found, key)
+		}
+	})
+	t.Run("StorageFolder", func(t *testing.T) {
+		// An empty folder in a storage folder inside the import path is not removed.
+		sess := clientCredentialSession(t, conf, "client", "*", entity.UserFixtures.Pointer("alice"))
+		storage := filepath.Join(conf.ImportPath(), "nested", "storage")
+		require.NoError(t, fs.MkdirAll(filepath.Join(storage, "empty")))
+		require.NoError(t, os.WriteFile(filepath.Join(storage, fs.PPStorageFilename), []byte("1"), fs.ModeFile))
+		AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/import/nested/storage/empty", `{}`, sess.AuthToken())
+		assert.DirExists(t, filepath.Join(storage, "empty"))
+		// An empty folder elsewhere is removed as before.
+		require.NoError(t, fs.MkdirAll(filepath.Join(conf.ImportPath(), "nested", "empty")))
+		AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/import/nested/empty", `{}`, sess.AuthToken())
+		assert.NoDirExists(t, filepath.Join(conf.ImportPath(), "nested", "empty"))
 	})
 	t.Run("Contributor", func(t *testing.T) {
 		role := acl.RoleContributor

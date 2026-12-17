@@ -2,6 +2,7 @@ package limiter
 
 import (
 	"fmt"
+	"math"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -352,4 +353,61 @@ func TestLimit_IPv6Network(t *testing.T) {
 		assert.True(t, l.Reject("fd00:1::2"))
 		assert.False(t, l.Reject("fd00:1::3"))
 	})
+}
+
+func TestLimit_RetryAfter(t *testing.T) {
+	t.Run("Refill", func(t *testing.T) {
+		l := NewLimit(rate.Every(10*time.Second), 3)
+		assert.Equal(t, 10*time.Second, l.RetryAfter(1))
+		assert.Equal(t, 30*time.Second, l.RetryAfter(3))
+		assert.Equal(t, 5*time.Millisecond, NewLimit(rate.Every(DefaultDownloadInterval), DefaultDownloadLimit).RetryAfter(1))
+	})
+	t.Run("IndependentOfBucket", func(t *testing.T) {
+		// The value is the same for a full, an empty and an indebted bucket, so it says nothing about their state.
+		l := NewLimit(rate.Every(10*time.Second), 3)
+		full := l.RetryAfter(1)
+		assert.True(t, l.AllowN("192.0.2.63", 3))
+		assert.Equal(t, full, l.RetryAfter(1))
+		l.ReserveN("192.0.2.66", 5)
+		assert.Equal(t, full, l.RetryAfter(1))
+	})
+	t.Run("Disabled", func(t *testing.T) {
+		assert.Zero(t, NewLimit(rate.Inf, 0).RetryAfter(1))
+	})
+	t.Run("NoRefill", func(t *testing.T) {
+		assert.Zero(t, NewLimit(0, 3).RetryAfter(1))
+	})
+	t.Run("NoTokens", func(t *testing.T) {
+		assert.Zero(t, NewLimit(rate.Every(time.Second), 3).RetryAfter(0))
+	})
+	t.Run("Overflow", func(t *testing.T) {
+		assert.Equal(t, time.Duration(math.MaxInt64), NewLimit(rate.Limit(1e-12), 3).RetryAfter(1))
+	})
+}
+
+// TestLimit_BurstShare checks the share of the burst for a number of parts, rounded up and at least one token.
+func TestLimit_BurstShare(t *testing.T) {
+	t.Run("Default", func(t *testing.T) {
+		assert.Equal(t, 100, NewLimit(rate.Every(DefaultDownloadInterval), DefaultDownloadLimit).BurstShare(20))
+	})
+	t.Run("RoundsUp", func(t *testing.T) {
+		assert.Equal(t, 3, NewLimit(rate.Every(time.Second), 59).BurstShare(20))
+		assert.Equal(t, 1, NewLimit(rate.Every(time.Second), 3).BurstShare(20))
+	})
+	t.Run("Disabled", func(t *testing.T) {
+		assert.Equal(t, 1, NewLimit(rate.Inf, 0).BurstShare(20))
+	})
+	t.Run("NoParts", func(t *testing.T) {
+		assert.Equal(t, 10, NewLimit(rate.Every(time.Second), 10).BurstShare(0))
+	})
+}
+
+// TestLimit_RefillTokens checks the tokens a limit refills in a duration, rounded up.
+func TestLimit_RefillTokens(t *testing.T) {
+	assert.Equal(t, 100, NewLimit(rate.Every(DefaultDownloadInterval), DefaultDownloadLimit).RefillTokens(500*time.Millisecond))
+	assert.Equal(t, 1, NewLimit(rate.Every(time.Second), 3).RefillTokens(500*time.Millisecond))
+	assert.Zero(t, NewLimit(rate.Inf, 0).RefillTokens(time.Second))
+	assert.Zero(t, NewLimit(0, 3).RefillTokens(time.Second))
+	assert.Zero(t, NewLimit(rate.Every(time.Second), 3).RefillTokens(0))
+	assert.Equal(t, math.MaxInt32, NewLimit(rate.Limit(1e12), 3).RefillTokens(time.Hour))
 }

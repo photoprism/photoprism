@@ -1379,3 +1379,29 @@ func TestShareName(t *testing.T) {
 		assert.True(t, strings.HasPrefix(name, "20190115-000000- (3)."), name)
 	})
 }
+
+func TestFileHashExists(t *testing.T) {
+	t.Run("Fixture", func(t *testing.T) {
+		found, err := FileHashExists(FileFixtures.Get("exampleFileName.jpg").FileHash)
+		require.NoError(t, err)
+		assert.True(t, found)
+	})
+	t.Run("Unknown", func(t *testing.T) {
+		found, err := FileHashExists(coverTestHash())
+		require.NoError(t, err)
+		assert.False(t, found)
+	})
+	t.Run("Empty", func(t *testing.T) {
+		found, err := FileHashExists("")
+		require.NoError(t, err)
+		assert.False(t, found)
+	})
+	t.Run("DeletedFile", func(t *testing.T) {
+		hash := coverTestHash()
+		file := coverTestFile(t, hash)
+		require.NoError(t, UnscopedDb().Model(file).UpdateColumn("deleted_at", time.Now().UTC()).Error)
+		found, err := FileHashExists(hash)
+		require.NoError(t, err)
+		assert.False(t, found)
+	})
+}

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"os"
 	"strconv"
@@ -255,7 +256,11 @@ func UpdateAlbum(router *gin.RouterGroup) {
 		albumMutex.Lock()
 		defer albumMutex.Unlock()
 
-		if err = album.SaveForm(frm); err != nil {
+		if err = album.SaveForm(frm); errors.Is(err, entity.ErrInvalidValue) {
+			log.Warnf("album: %s (save form)", clean.Error(err))
+			AbortBadRequest(c, err)
+			return
+		} else if err != nil {
 			log.Errorf("album: %s (save form)", clean.Error(err))
 			AbortSaveFailed(c)
 			return
@@ -509,6 +514,15 @@ func CloneAlbums(router *gin.RouterGroup) {
 			return
 		}
 
+		// Each entry of a field counts and acts once.
+		frm = frm.Unique()
+
+		// A selection holds at most form.MaxSelectionItems different entries.
+		if frm.Items() > form.MaxSelectionItems {
+			AbortBadRequest(c, form.ErrTooManyItems)
+			return
+		}
+
 		var added []entity.PhotoAlbum
 
 		for _, albumUid := range frm.Albums {
@@ -578,6 +592,9 @@ func AddPhotosToAlbum(router *gin.RouterGroup) {
 			AbortBadRequest(c, err)
 			return
 		}
+
+		// Each entry of a field counts and acts once.
+		frm = frm.Unique()
 
 		// Get sanitized album UID from request path.
 		uid := clean.UID(c.Param("uid"))
@@ -693,6 +710,15 @@ func RemovePhotosFromAlbum(router *gin.RouterGroup) {
 			}
 
 			AbortBadRequest(c, err)
+			return
+		}
+
+		// Each entry of a field counts and acts once.
+		frm = frm.Unique()
+
+		// A selection holds at most form.MaxSelectionItems different entries.
+		if frm.Items() > form.MaxSelectionItems {
+			AbortBadRequest(c, form.ErrTooManyItems)
 			return
 		}
 

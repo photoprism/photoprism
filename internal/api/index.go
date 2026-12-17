@@ -18,7 +18,6 @@ import (
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/log/status"
-	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // StartIndexing indexes media files in the "originals" folder.
@@ -146,7 +145,8 @@ func StartIndexing(router *gin.RouterGroup) {
 
 			// Start purge to remove missing files from search results.
 			if files, photos, updated, err := w.Start(opt); err != nil {
-				c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": txt.UpperFirst(err.Error())})
+				systemErr("index", err)
+				AbortUnexpectedError(c)
 				return
 			} else if updated > 0 {
 				event.InfoMsg(i18n.MsgRemovedFilesAndPhotos, len(files), len(photos))

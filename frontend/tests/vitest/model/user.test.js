@@ -559,6 +559,36 @@ describe("model/user", () => {
     });
   });
 
+  describe("canBeDeleted", () => {
+    it("refuses the signed-in user's own account", () => {
+      $session.setUser({ ID: 5, UID: "us1234567890self", Name: "max", Role: "admin", SuperAdmin: true });
+      expect(new User({ ID: 5, UID: "us1234567890self", Name: "max", Role: "admin", SuperAdmin: true }).canBeDeleted()).toBe(false);
+    });
+    it("allows a super admin to delete other accounts, super admins included", () => {
+      $session.setUser({ ID: 5, UID: "us1234567890self", Name: "max", Role: "admin", SuperAdmin: true });
+      expect(new User({ ID: 6, UID: "us1234567890supr", Name: "alice", Role: "admin", SuperAdmin: true }).canBeDeleted()).toBe(true);
+      expect(new User({ ID: 7, UID: "us1234567890user", Name: "bob", Role: "user" }).canBeDeleted()).toBe(true);
+    });
+    it("allows an admin to delete accounts other than super admins", () => {
+      $session.setUser({ ID: 5, UID: "us1234567890self", Name: "max", Role: "admin" });
+      expect(new User({ ID: 6, UID: "us1234567890supr", Name: "alice", Role: "admin", SuperAdmin: true }).canBeDeleted()).toBe(false);
+      expect(new User({ ID: 7, UID: "us1234567890admn", Name: "bob", Role: "admin" }).canBeDeleted()).toBe(true);
+    });
+  });
+
+  describe("canBeRestored", () => {
+    it("allows a super admin to restore any account", () => {
+      $session.setUser({ ID: 5, UID: "us1234567890self", Name: "max", Role: "admin", SuperAdmin: true });
+      expect(new User({ ID: 6, UID: "us1234567890supr", Name: "alice", Role: "admin", SuperAdmin: true }).canBeRestored()).toBe(true);
+      expect(new User({ ID: 7, UID: "us1234567890user", Name: "bob", Role: "user" }).canBeRestored()).toBe(true);
+    });
+    it("allows an admin to restore accounts other than super admins", () => {
+      $session.setUser({ ID: 5, UID: "us1234567890self", Name: "max", Role: "admin" });
+      expect(new User({ ID: 6, UID: "us1234567890supr", Name: "alice", Role: "admin", SuperAdmin: true }).canBeRestored()).toBe(false);
+      expect(new User({ ID: 7, UID: "us1234567890admn", Name: "bob", Role: "admin" }).canBeRestored()).toBe(true);
+    });
+  });
+
   // isAdmin / isClusterAdmin replace hardcoded role-string checks in the admin
   // dialogs (e.g. the Super Admin toggle); isAdmin mirrors the backend admin-tier
   // set {admin, cluster_admin}, isClusterAdmin matches only the Portal operator role.

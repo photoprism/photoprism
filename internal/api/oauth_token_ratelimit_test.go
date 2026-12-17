@@ -63,6 +63,7 @@ func TestOAuthToken_RateLimit_ClientCredentials(t *testing.T) {
 	w := httptest.NewRecorder()
 	app.ServeHTTP(w, req)
 	assert.Equal(t, http.StatusTooManyRequests, w.Code)
+	assert.Empty(t, w.Header().Get(header.RetryAfter))
 }
 
 func TestOAuthToken_ResponseFields_ClientSuccess(t *testing.T) {

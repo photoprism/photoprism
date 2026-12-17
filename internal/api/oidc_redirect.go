@@ -20,6 +20,7 @@ import (
 	"github.com/photoprism/photoprism/internal/thumb/avatar"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -156,7 +157,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 
 		// Abort in public mode and if OIDC is disabled.
 		if get.Config().Public() {
-			event.AuditErr([]string{clientIp, "create session", "oidc", authn.ErrDisabledInPublicMode.Error()})
+			event.AuditThrottled("public mode oidc redirect", []string{clientIp, "create session", "oidc", authn.ErrDisabledInPublicMode.Error()})
 			c.Redirect(http.StatusTemporaryRedirect, conf.LoginUri())
 			return
 		} else if !conf.OIDCEnabled() {
@@ -206,6 +207,9 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 			return
 		}
+
+		// Read the callback parameters from the URL query only.
+		_ = c.Request.ParseForm()
 
 		// Check the auth request and, if successful, get user information and tokens.
 		userInfo, tokens, claimErr := provider.CodeExchangeUserInfo(c)
@@ -295,11 +299,14 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			portalRole, hasPortalRole = oidc.PortalGrantedRole(portalClaims)
 		}
 
-		if granted := oidc.PortalRoleClaim(portalClaims); !hasPortalRole || granted == portalRole.String() {
-			// The granted role applies as is.
-		} else if granted == "" {
+		defaultPortalRole := oidc.PortalDefaultRole(portalClaims)
+
+		switch granted := oidc.PortalRoleClaim(portalClaims); {
+		case !hasPortalRole || defaultPortalRole || granted == portalRole.String():
+			// The granted role applies as is, or is left to the instance.
+		case granted == "":
 			event.AuditWarn([]string{clientIp, "create session", "oidc", "portal role is invalid, applying %s"}, portalRole.String())
-		} else {
+		default:
 			event.AuditWarn([]string{clientIp, "create session", "oidc", "portal role %s is not available, applying %s"}, clean.LogQuote(granted), portalRole.String())
 		}
 
@@ -308,7 +315,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 		newUserRole := defaultRole
 		switch {
 		case hasPortalRole:
-			newUserRole = portalRole
+			newUserRole, _ = oidc.PortalRoleUpdate(acl.RoleNone, portalClaims, conf.OIDCInitialRole())
 		case hasMappedRole && acl.IsFederatedRole(mappedRole):
 			newUserRole = mappedRole
 		}
@@ -459,7 +466,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			if user.SuperAdmin {
 				// Do nothing.
 			} else if hasPortalRole {
-				role, update = acl.FederatedRoleUpdate(prevRole, portalRole)
+				role, update = oidc.PortalRoleUpdate(prevRole, portalClaims, conf.OIDCInitialRole())
 			} else if hasMappedRole {
 				role, update = acl.FederatedRoleUpdate(prevRole, mappedRole)
 			}
@@ -490,14 +497,24 @@ func OIDCRedirect(router *gin.RouterGroup) {
 
 			if update {
 				config.FlushUsageCache()
+			}
+
+			switch {
+			case update && defaultPortalRole:
+				event.AuditWarn([]string{clientIp, "create session", "oidc", "update user %s", "role %s changed to %s by default group mapping", status.Updated}, clean.LogQuote(userName), prevRole.String(), role.String())
+
+				// End the other login sessions, but keep app passwords and connected apps.
+				revoked := user.RevokeSessions(nil, authn.RevokeLoginSessions)
+				event.AuditInfo([]string{clientIp, "create session", "oidc", "update user %s", "revoked %s"}, clean.LogQuote(userName), english.Plural(revoked, "session", "sessions"))
+			case update:
 				event.AuditInfo([]string{clientIp, "create session", "oidc", "update user %s", "role %s changed to %s", status.Updated}, clean.LogQuote(userName), prevRole.String(), role.String())
+			case defaultPortalRole:
+				event.AuditDebug([]string{clientIp, "create session", "oidc", "update user %s", "role %s kept", status.Skipped}, clean.LogQuote(userName), prevRole.String())
 			}
 
 			// Set user avatar image?
 			if avatarUrl := userInfo.Picture; avatarUrl != "" && !user.HasAvatar() {
-				if err = avatar.SetUserImageURL(user, avatarUrl, entity.SrcOIDC, conf.ThumbCachePath()); err != nil {
-					event.AuditWarn([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), "failed to set avatar image", status.Error(err)})
-				}
+				setOidcAvatar(clientIp, userName, user, avatarUrl, conf.ThumbCachePath())
 			}
 		} else if conf.UsersQuotaReached(newUserRole) { //nolint:gocritic
 			userName = oidcUser.Username()
@@ -618,6 +635,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			}
 
 			config.FlushUsageCache()
+			event.AuditInfo([]string{clientIp, "create session", "oidc", "create user %s", "role %s", status.Created}, clean.LogQuote(userName), user.AclRole().String())
 
 			// Report an email address that other accounts also hold.
 			if count, _ := user.ReportSharedEmail(); count > 0 {
@@ -627,8 +645,8 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			// Set user avatar image.
 			if avatarUrl := userInfo.Picture; avatarUrl == "" {
 				event.AuditDebug([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), "no avatar image provided"})
-			} else if err = avatar.SetUserImageURL(user, avatarUrl, entity.SrcOIDC, conf.ThumbCachePath()); err != nil {
-				event.AuditWarn([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), "failed to set avatar image", status.Error(err)})
+			} else {
+				setOidcAvatar(clientIp, userName, user, avatarUrl, conf.ThumbCachePath())
 			}
 		} else {
 			login.UserName, login.Outcome = oidcUser.UserName, authn.ErrRegistrationDisabled.Error()
@@ -724,4 +742,19 @@ func OIDCRedirect(router *gin.RouterGroup) {
 // oidcTimeZone returns the normalized time zone of a zoneinfo claim, or an empty string if it is not a valid name.
 func oidcTimeZone(zoneinfo string) string {
 	return tz.Sanitize(zoneinfo)
+}
+
+// oidcSetUserImageURL sets the avatar image of a user from a URL, overridden only in tests.
+var oidcSetUserImageURL = avatar.SetUserImageURL
+
+// setOidcAvatar sets the avatar of a user from the picture its identity provider reports. An image above the
+// resolution limit is skipped at debug level and other failures are audited; neither ends the sign-in.
+func setOidcAvatar(clientIp, userName string, user *entity.User, avatarUrl, thumbPath string) {
+	if err := oidcSetUserImageURL(user, avatarUrl, entity.SrcOIDC, thumbPath); err == nil {
+		return
+	} else if errors.Is(err, fs.ErrImageTooLarge) {
+		event.AuditDebug([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), "avatar image skipped", status.Error(err)})
+	} else {
+		event.AuditWarn([]string{clientIp, "create session", "oidc", clean.LogQuote(userName), "failed to set avatar image", status.Error(err)})
+	}
 }

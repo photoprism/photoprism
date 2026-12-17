@@ -11,7 +11,8 @@ func Resample(img image.Image, width, height int, opts ...ResampleOption) image.
 	return ResampleWithFilter(img, width, height, method, filter)
 }
 
-// ResampleWithFilter resizes an image with an explicit method and interpolation filter.
+// ResampleWithFilter resizes an image with an explicit method and interpolation filter. ResampleResize with a
+// zero dimension keeps the aspect ratio and so may enlarge without bound; callers pass sizes they bound.
 func ResampleWithFilter(img image.Image, width, height int, method ResampleOption, filter ResampleFilter) image.Image {
 	switch method {
 	case ResampleFit:

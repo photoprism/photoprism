@@ -1,6 +1,8 @@
 package photoprism
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/photoprism/photoprism/internal/ai/classify"
@@ -10,6 +12,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/ai/vision"
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/pkg/fs"
 )
 
 func TestIndexOptionsNone(t *testing.T) {
@@ -69,6 +72,19 @@ func TestResolveIndexPath(t *testing.T) {
 		got, err := ResolveIndexPath(base, "/sub/file")
 		require.NoError(t, err)
 		assert.Equal(t, base+"/sub/file", got)
+	})
+	t.Run("StorageFolder", func(t *testing.T) {
+		originals := t.TempDir()
+		storage := filepath.Join(originals, "nested", "storage")
+		require.NoError(t, fs.MkdirAll(filepath.Join(storage, "cache")))
+		require.NoError(t, os.WriteFile(filepath.Join(storage, fs.PPStorageFilename), []byte("1"), fs.ModeFile))
+		for _, sub := range []string{"nested/storage", "nested/storage/cache", `nested\storage\cache`, ".photoprism/storage/cache", `.photoprism\storage`, "2020/.PhotoPrism"} {
+			_, err := ResolveIndexPath(originals, sub)
+			assert.ErrorIs(t, err, fs.ErrReservedPath, sub)
+		}
+		got, err := ResolveIndexPath(originals, "nested")
+		require.NoError(t, err)
+		assert.Equal(t, filepath.Join(originals, "nested"), got)
 	})
 }
 

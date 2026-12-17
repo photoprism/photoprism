@@ -152,6 +152,11 @@ func TestPortalGrantedRole(t *testing.T) {
 		assert.True(t, ok)
 		assert.Equal(t, acl.RoleGuest, role)
 	})
+	t.Run("DefaultKeyword", func(t *testing.T) {
+		role, ok := PortalGrantedRole(portal("default"))
+		assert.True(t, ok)
+		assert.Equal(t, acl.RoleGuest, role)
+	})
 	t.Run("NotString", func(t *testing.T) {
 		role, ok := PortalGrantedRole(portal(42))
 		assert.True(t, ok)
@@ -226,6 +231,95 @@ func TestPortalRoleFallback(t *testing.T) {
 	}
 
 	assert.Len(t, portalRoleFallback, len(acl.ClusterInstanceRoles))
+}
+
+func TestPortalDefaultRole(t *testing.T) {
+	assert.True(t, PortalDefaultRole(map[string]any{"pp_issuer_kind": "portal", "pp_role": "default"}))
+	assert.True(t, PortalDefaultRole(map[string]any{"pp_issuer_kind": "portal", "pp_role": " Default "}))
+	assert.False(t, PortalDefaultRole(map[string]any{"pp_issuer_kind": "portal", "pp_role": "guest"}))
+	assert.False(t, PortalDefaultRole(map[string]any{"pp_issuer_kind": "portal", "pp_role": ""}))
+	assert.False(t, PortalDefaultRole(map[string]any{"pp_issuer_kind": "upstream", "pp_role": "default"}))
+	assert.False(t, PortalDefaultRole(map[string]any{"pp_role": "default"}))
+	assert.False(t, PortalDefaultRole(nil))
+}
+
+func TestPortalRoleUpdate(t *testing.T) {
+	// Register the roles of the Pro edition.
+	prevRoles := acl.UserRoles
+	t.Cleanup(func() { acl.UserRoles = prevRoles })
+	acl.UserRoles = acl.RoleStrings{
+		"admin": acl.RoleAdmin, "manager": acl.RoleManager, "user": acl.RoleUser, "viewer": acl.RoleViewer,
+		"uploader": acl.RoleContributor, "contributor": acl.RoleContributor, "guest": acl.RoleGuest,
+		"visitor": acl.RoleVisitor, "": acl.RoleNone,
+	}
+
+	portal := func(role string) map[string]any {
+		return map[string]any{"pp_issuer_kind": "portal", "pp_role": role}
+	}
+
+	t.Run("Default", func(t *testing.T) {
+		for _, tc := range []struct {
+			current, initial, role acl.Role
+			update                 bool
+		}{
+			// New accounts.
+			{acl.RoleNone, acl.RoleGuest, acl.RoleGuest, true},
+			{acl.RoleNone, acl.RoleViewer, acl.RoleViewer, true},
+			{acl.RoleNone, acl.RoleManager, acl.RoleManager, true},
+			// Existing accounts.
+			{acl.RoleAdmin, acl.RoleGuest, acl.RoleGuest, true},
+			{acl.RoleAdmin, acl.RoleManager, acl.RoleManager, true},
+			{acl.RoleManager, acl.RoleGuest, acl.RoleNone, false},
+			{acl.RoleUser, acl.RoleGuest, acl.RoleNone, false},
+			{acl.RoleContributor, acl.RoleGuest, acl.RoleNone, false},
+			{acl.RoleViewer, acl.RoleGuest, acl.RoleNone, false},
+			{acl.RoleGuest, acl.RoleGuest, acl.RoleNone, false},
+			{acl.RoleGuest, acl.RoleManager, acl.RoleNone, false},
+			{acl.RoleVisitor, acl.RoleManager, acl.RoleNone, false},
+			{acl.RoleClusterAdmin, acl.RoleGuest, acl.RoleNone, false},
+			// An initial role that is no account role is never assigned.
+			{acl.RoleNone, acl.RoleDefault, acl.RoleNone, false},
+			{acl.RoleAdmin, acl.RoleDefault, acl.RoleNone, false},
+			{acl.RoleAdmin, acl.RoleNone, acl.RoleNone, false},
+		} {
+			role, update := PortalRoleUpdate(tc.current, portal("default"), tc.initial)
+			assert.Equal(t, tc.update, update, "%s, initial %s", tc.current, tc.initial)
+			assert.Equal(t, tc.role, role, "%s, initial %s", tc.current, tc.initial)
+		}
+	})
+	t.Run("SpecificRole", func(t *testing.T) {
+		for _, current := range []acl.Role{acl.RoleNone, acl.RoleAdmin, acl.RoleManager, acl.RoleUser, acl.RoleContributor, acl.RoleViewer, acl.RoleGuest} {
+			for _, granted := range []acl.Role{acl.RoleAdmin, acl.RoleManager, acl.RoleUser, acl.RoleContributor, acl.RoleViewer, acl.RoleGuest} {
+				role, update := PortalRoleUpdate(current, portal(granted.String()), acl.RoleViewer)
+
+				if current == granted {
+					assert.False(t, update, granted)
+					continue
+				}
+
+				assert.True(t, update, "%s to %s", current, granted)
+				assert.Equal(t, granted, role, "%s to %s", current, granted)
+			}
+		}
+	})
+	t.Run("UnknownRole", func(t *testing.T) {
+		role, update := PortalRoleUpdate(acl.RoleNone, portal("wizard"), acl.RoleManager)
+		assert.True(t, update)
+		assert.Equal(t, acl.RoleGuest, role)
+	})
+	t.Run("NotFederated", func(t *testing.T) {
+		_, update := PortalRoleUpdate(acl.RoleVisitor, portal("admin"), acl.RoleGuest)
+		assert.False(t, update)
+	})
+	t.Run("NotPortal", func(t *testing.T) {
+		role, update := PortalRoleUpdate(acl.RoleAdmin, map[string]any{"pp_role": "default"}, acl.RoleGuest)
+		assert.False(t, update)
+		assert.Equal(t, acl.RoleNone, role)
+	})
+	t.Run("NoRole", func(t *testing.T) {
+		_, update := PortalRoleUpdate(acl.RoleNone, portal(""), acl.RoleGuest)
+		assert.False(t, update)
+	})
 }
 
 func TestPortalRoleClaim(t *testing.T) {

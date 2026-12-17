@@ -38,9 +38,9 @@ func TestWebDAVSetFavoriteFlag_WriteErrorGoesToSystemLog(t *testing.T) {
 	file := filepath.Join(blocker, "img.jpg")
 
 	hook := &logCapture{}
-	event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
+	systemHooks := event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
 	event.SystemLog.AddHook(hook)
-	defer event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
+	defer event.SystemLog.ReplaceHooks(systemHooks)
 
 	WebDAVSetFavoriteFlag(file)
 

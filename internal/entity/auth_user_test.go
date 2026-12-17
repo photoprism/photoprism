@@ -300,6 +300,48 @@ func TestFindLocalUser(t *testing.T) {
 	})
 }
 
+// TestExactUserMatch checks the ranking of accounts whose sanitized username matches, without a database.
+func TestExactUserMatch(t *testing.T) {
+	deleted := DeletedAtTime(time.Now())
+
+	user := func(id int, name string, del bool) User {
+		u := User{ID: id, UserName: name, UserDetails: &UserDetails{}, UserSettings: &UserSettings{}}
+
+		if del {
+			u.DeletedAt = deleted
+		}
+
+		return u
+	}
+
+	cases := []struct {
+		name  string
+		found []User
+		want  int
+	}{
+		{"StoredNameBeforeSanitized", []User{user(1, " bob", false), user(2, "bob", false)}, 2},
+		{"ActiveBeforeDeleted", []User{user(1, "bob", true), user(2, " bob", false)}, 2},
+		{"DeletedStoredNameBeforeSanitized", []User{user(1, " bob", true), user(2, "bob", true)}, 2},
+		{"LowestIdOnTie", []User{user(1, "bob", false), user(2, "bob", false)}, 1},
+		{"TrailingSpaceSanitized", []User{user(1, "bob ", false), user(2, "bob", false)}, 2},
+		{"OtherNamesIgnored", []User{user(1, "alice", false), user(2, " bob", true)}, 2},
+		{"NoMatch", []User{user(1, "alice", false)}, 0},
+		{"Empty", nil, 0},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			result := exactUserMatch(c.found, "bob")
+
+			if c.want == 0 {
+				assert.Nil(t, result)
+			} else if assert.NotNil(t, result) {
+				assert.Equal(t, c.want, result.ID)
+			}
+		})
+	}
+}
+
 func TestFindUserByName(t *testing.T) {
 	t.Run("Admin", func(t *testing.T) {
 		m := FindUserByName("admin")
@@ -3086,12 +3128,34 @@ func TestUser_SetEmail(t *testing.T) {
 		assert.Equal(t, verified, m.VerifiedAt)
 		assert.Equal(t, "token", m.VerifyToken)
 	})
+	t.Run("LetterCase", func(t *testing.T) {
+		// A stored address in mixed case is kept, verified, when it is submitted in lowercase.
+		m := &User{UserEmail: "Alice@Example.com", VerifiedAt: verified, VerifyToken: "token"}
+		m.SetEmail("alice@example.com")
+
+		assert.Equal(t, "Alice@Example.com", m.UserEmail)
+		assert.Equal(t, verified, m.VerifiedAt)
+		assert.Equal(t, "token", m.VerifyToken)
+	})
 	t.Run("Cleared", func(t *testing.T) {
 		m := &User{UserEmail: "old@example.com", VerifiedAt: verified}
 		m.SetEmail("")
 
 		assert.Equal(t, "", m.UserEmail)
 		assert.Nil(t, m.VerifiedAt)
+	})
+}
+
+func TestUser_HasEmail(t *testing.T) {
+	m := &User{UserEmail: "Alice@Example.com"}
+	t.Run("Success", func(t *testing.T) {
+		assert.True(t, m.HasEmail("Alice@Example.com"))
+		assert.True(t, m.HasEmail(" alice@example.com "))
+	})
+	t.Run("Other", func(t *testing.T) {
+		assert.False(t, m.HasEmail("alice@example.org"))
+		assert.False(t, m.HasEmail(""))
+		assert.True(t, (&User{}).HasEmail(""))
 	})
 }
 

@@ -17,6 +17,7 @@ import (
 	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/media"
 	"github.com/photoprism/photoprism/pkg/rnd"
+	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // Albums returns a slice of albums.
@@ -276,9 +277,12 @@ func AlbumEntryFound(uid string) error {
 	return UnscopedDb().Exec(`UPDATE photos_albums SET missing = FALSE WHERE photo_uid = ?`, uid).Error
 }
 
-// AlbumsPhotoUIDs returns up to 100000 photo UIDs that belong to the specified albums.
+// AlbumsPhotoUIDs returns the photo UIDs that belong to the specified albums, searching up to 100000 per album.
 func AlbumsPhotoUIDs(albums []string, includeDefault, includePrivate bool) (photos []string, err error) {
-	for _, albumUid := range albums {
+	// Each album and each picture is added once.
+	seen := make(map[string]struct{})
+
+	for _, albumUid := range txt.UniqueNames(albums) {
 		if rnd.InvalidUID(albumUid, entity.AlbumUID) {
 			// Should never happen.
 			log.Debugf("query: album uid %s is invalid", clean.Log(albumUid))
@@ -288,7 +292,12 @@ func AlbumsPhotoUIDs(albums []string, includeDefault, includePrivate bool) (phot
 		a, err := AlbumByUID(albumUid)
 
 		if err != nil {
-			log.Warnf("query: album %s not found (%s)", albumUid, err.Error())
+			if errors.Is(err, entity.ErrAlbumNotFound) {
+				log.Debugf("query: album %s not found", clean.Log(albumUid))
+			} else {
+				log.Warnf("query: %s (find album %s)", clean.Error(err), clean.Log(albumUid))
+			}
+
 			continue
 		}
 
@@ -325,14 +334,11 @@ func AlbumsPhotoUIDs(albums []string, includeDefault, includePrivate bool) (phot
 			continue
 		}
 
-		ids := make([]string, 0, count)
-
 		for _, r := range res {
-			ids = append(ids, r.PhotoUID)
-		}
-
-		if len(ids) > 0 {
-			photos = append(photos, ids...)
+			if _, ok := seen[r.PhotoUID]; !ok {
+				seen[r.PhotoUID] = struct{}{}
+				photos = append(photos, r.PhotoUID)
+			}
 		}
 	}
 

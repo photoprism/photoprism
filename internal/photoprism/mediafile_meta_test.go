@@ -2,6 +2,7 @@ package photoprism
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 	"time"
@@ -623,4 +624,46 @@ func uniqueGopherVideo(t *testing.T) string {
 	require.NoError(t, os.WriteFile(fileName, append(data, []byte(t.Name())...), 0o600)) //nolint:gosec // G703: test-owned path
 
 	return fileName
+}
+
+func TestMediaFile_createExifToolJson(t *testing.T) {
+	c := config.TestConfig()
+	convert := NewConvert(c)
+
+	if !c.ExifToolEnabled() {
+		t.Skip("ExifTool must be enabled")
+	}
+
+	fileName := filepath.Join(t.TempDir(), "earth.mov")
+	require.NoError(t, fs.Copy(filepath.Join(c.SamplesPath(), "earth.mov"), fileName, false))
+	f, err := os.OpenFile(fileName, os.O_APPEND|os.O_WRONLY, 0) //nolint:gosec // test file in a temporary directory
+	require.NoError(t, err)
+	_, err = f.WriteString("createExifToolJson")
+	require.NoError(t, err)
+	require.NoError(t, f.Close())
+
+	t.Run("Budget", func(t *testing.T) {
+		mf, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		jsonName, err := mf.ExifToolJsonName()
+		require.NoError(t, err)
+		_ = os.Remove(jsonName)
+		t.Cleanup(func() { _ = os.Remove(jsonName) })
+		require.NoError(t, mf.createExifToolJson(convert, NewConvertBudget(time.Minute)))
+		assert.FileExists(t, jsonName)
+		assert.Positive(t, mf.Duration())
+	})
+	t.Run("BudgetExhausted", func(t *testing.T) {
+		mf, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		jsonName, err := mf.ExifToolJsonName()
+		require.NoError(t, err)
+		_ = os.Remove(jsonName)
+		budget := NewConvertBudget(time.Nanosecond)
+		time.Sleep(time.Millisecond)
+		_ = budget.Run(exec.Command("true"), nil)
+		require.NoError(t, mf.createExifToolJson(convert, budget))
+		assert.Zero(t, mf.Duration())
+		assert.NoFileExists(t, jsonName)
+	})
 }

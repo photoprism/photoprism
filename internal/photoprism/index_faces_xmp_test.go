@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sirupsen/logrus"
+	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -17,6 +19,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/meta"
 	"github.com/photoprism/photoprism/internal/thumb/crop"
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -701,6 +704,30 @@ func TestCollectXmpFaces_AuthoritativeSidecar(t *testing.T) {
 		assert.Equal(t, "New Generic", faces[0].Name)
 	})
 
+	t.Run("NewestUnreadableSidecarBlocksOlder", func(t *testing.T) {
+		dir := filepath.Join(c.OriginalsPath(), "newest-unreadable")
+		require.NoError(t, os.MkdirAll(dir, fs.ModeDir))
+		imageName := filepath.Join(dir, "photo.jpg")
+		genericName := filepath.Join(dir, "photo.xmp")
+		fullName := filepath.Join(dir, "photo.jpg.xmp")
+		require.NoError(t, fs.Copy("testdata/xmp-faces/sidecar.jpg", imageName, false))
+		writeNamedXmp(t, genericName, "Old Generic")
+		require.NoError(t, os.WriteFile(fullName, []byte("<broken"), fs.ModeFile)) //nolint:gosec // isolated test path
+
+		oldStamp := time.Unix(1700000000, 0)
+		newStamp := oldStamp.Add(time.Second)
+		require.NoError(t, os.Chtimes(genericName, oldStamp, oldStamp))
+		require.NoError(t, os.Chtimes(fullName, newStamp, newStamp))
+
+		m, err := NewMediaFile(imageName)
+		require.NoError(t, err)
+		regions, err := collectXmpFaces(m)
+		require.NoError(t, err)
+		assert.Empty(t, regions.Faces, "an older sidecar must not be read when the newest cannot be")
+		assert.False(t, regions.Declared)
+		assert.True(t, regions.Partial)
+	})
+
 	t.Run("EqualTimeFullNameWins", func(t *testing.T) {
 		dir := filepath.Join(c.OriginalsPath(), "tie")
 		require.NoError(t, os.MkdirAll(dir, fs.ModeDir))
@@ -738,7 +765,7 @@ func TestCollectXmpFaces_AuthoritativeSidecar(t *testing.T) {
 		assert.False(t, hasFaceName(faces, "Alice"), "embedded faces must not be merged when a sidecar exists")
 	})
 
-	t.Run("MalformedSidecarReturnsError", func(t *testing.T) {
+	t.Run("MalformedSidecarSkipped", func(t *testing.T) {
 		dir := filepath.Join(c.OriginalsPath(), "malformed")
 		require.NoError(t, os.MkdirAll(dir, fs.ModeDir))
 		imageName := filepath.Join(dir, "photo.jpg")
@@ -747,8 +774,14 @@ func TestCollectXmpFaces_AuthoritativeSidecar(t *testing.T) {
 
 		m, err := NewMediaFile(imageName)
 		require.NoError(t, err)
-		_, err = collectXmpFaces(m)
-		require.Error(t, err)
+		hook := captureLog(t)
+		regions, err := collectXmpFaces(m)
+		require.NoError(t, err)
+		assert.Empty(t, regions.Faces)
+		assert.False(t, regions.Declared)
+		assert.True(t, regions.Partial, "a sidecar that cannot be read must not drive the sweep")
+		assert.Empty(t, loggedMessages(hook, logrus.WarnLevel))
+		assert.Contains(t, loggedMessages(hook, logrus.DebugLevel), "faces: metadata: invalid xml on line 1 in photo.jpg.xmp (xmp)")
 	})
 
 	t.Run("MissingSidecarOrientationUsesSource", func(t *testing.T) {
@@ -770,7 +803,7 @@ func TestCollectXmpFaces_AuthoritativeSidecar(t *testing.T) {
 	})
 }
 
-// TestApplyXmpFaces_MalformedSidecarPreservesMarkers verifies non-destructive errors.
+// TestApplyXmpFaces_MalformedSidecarPreservesMarkers verifies that a sidecar that cannot be read keeps existing markers.
 func TestApplyXmpFaces_MalformedSidecarPreservesMarkers(t *testing.T) {
 	c := newXmpIndexConfig(t, "apply-malformed-xmp")
 	dir := filepath.Join(c.OriginalsPath(), "malformed-preserve")
@@ -785,7 +818,7 @@ func TestApplyXmpFaces_MalformedSidecarPreservesMarkers(t *testing.T) {
 	existing := addXmpMarker(t, file, xmpArea, entity.SrcXmp, entity.SrcXmp, "", "Keep Me", false)
 
 	saved, _, err := ApplyXmpFaces(m, file)
-	require.Error(t, err)
+	require.NoError(t, err)
 	assert.False(t, saved)
 	assert.NotNil(t, entity.FindMarker(existing.MarkerUID), "parse errors must not delete existing XMP markers")
 }
@@ -1330,7 +1363,7 @@ func sampleDetectedFace() face.Face {
 }
 
 // TestApplyDetectedFaces_MalformedSidecarKeepsDetectedFaces verifies that a
-// broken XMP sidecar does not discard AI-detected faces: the XMP error is logged
+// broken XMP sidecar does not discard AI-detected faces: its regions are skipped
 // and the detected marker is still persisted.
 func TestApplyDetectedFaces_MalformedSidecarKeepsDetectedFaces(t *testing.T) {
 	c := newXmpIndexConfig(t, "apply-detected-malformed-xmp")
@@ -1616,6 +1649,325 @@ func TestApplyXmpFaceRegions(t *testing.T) {
 		markers, err := entity.FindMarkers(file.FileUID)
 		require.NoError(t, err)
 		assert.True(t, hasXmpMarkerName(markers, "Nina"), "the region must import, got %+v", markers)
+	})
+}
+
+// TestApplyXmpFaceRegions_RegionLimit verifies that a sidecar with more region items than
+// the reader accepts is not treated as complete, so unmatched markers are kept.
+func TestApplyXmpFaceRegions_RegionLimit(t *testing.T) {
+	config.TestConfig()
+
+	// regionLimit is the number of region items read per dialect.
+	const regionLimit = 1000
+
+	// sidecar writes an XMP sidecar with n identical MWG regions at xmpArea and parses it.
+	sidecar := func(t *testing.T, n int) meta.FaceRegions {
+		item := fmt.Sprintf(`<rdf:li><mwg-rs:Area stArea:x="%.6f" stArea:y="%.6f" stArea:w="%.6f" stArea:h="%.6f"/></rdf:li>`,
+			xmpArea.X+xmpArea.W/2, xmpArea.Y+xmpArea.H/2, xmpArea.W, xmpArea.H)
+		body := `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">` +
+			`<rdf:Description xmlns:mwg-rs="http://www.metadataworkinggroup.com/schemas/regions/" xmlns:stArea="http://ns.adobe.com/xmp/sType/Area#">` +
+			`<mwg-rs:Regions><mwg-rs:RegionList><rdf:Bag>` + strings.Repeat(item, n) + `</rdf:Bag></mwg-rs:RegionList></mwg-rs:Regions>` +
+			`</rdf:Description></rdf:RDF></x:xmpmeta>`
+		fileName := filepath.Join(t.TempDir(), "regions.xmp")
+		require.NoError(t, os.WriteFile(fileName, []byte(body), fs.ModeFile))
+		data, err := meta.XMP(fileName)
+		require.NoError(t, err)
+		return meta.FaceRegions{Faces: data.Faces, Declared: data.FacesDeclared, Partial: data.FacesPartial}
+	}
+
+	t.Run("AtLimitDeletesUnmatched", func(t *testing.T) {
+		regions := sidecar(t, regionLimit)
+		require.False(t, regions.Partial)
+		require.Len(t, regions.Faces, 1)
+		file := newXmpFile(t)
+		stale := addXmpMarker(t, file, xmpFarArea, entity.SrcXmp, entity.SrcXmp, "", "Drop", false)
+		_, _, err := applyXmpFaceRegions(regions, file)
+		require.NoError(t, err)
+		assert.Nil(t, entity.FindMarker(stale.MarkerUID), "a complete set must delete unmatched markers")
+	})
+	t.Run("AboveLimitKeepsUnmatched", func(t *testing.T) {
+		regions := sidecar(t, regionLimit+1)
+		require.True(t, regions.Partial)
+		require.Len(t, regions.Faces, 1)
+		file := newXmpFile(t)
+		stale := addXmpMarker(t, file, xmpFarArea, entity.SrcXmp, entity.SrcXmp, "", "Keep", false)
+		saved, _, err := applyXmpFaceRegions(regions, file)
+		require.NoError(t, err)
+		assert.True(t, saved)
+		assert.NotNil(t, entity.FindMarker(stale.MarkerUID), "a set above the limit must not delete unmatched markers")
+		markers, err := entity.FindMarkers(file.FileUID)
+		require.NoError(t, err)
+		assert.Len(t, markers, 2, "the region read must still import")
+	})
+}
+
+// TestCollectXmpFaces_EmbeddedRegionLimit verifies that the embedded regions of a file are limited
+// like those of a sidecar, that a cut set is not complete, and that one line is logged for it.
+func TestCollectXmpFaces_EmbeddedRegionLimit(t *testing.T) {
+	c := newXmpIndexConfig(t, "collect-embedded-limit")
+	dir := filepath.Join(c.OriginalsPath(), "embedded-limit")
+	require.NoError(t, os.MkdirAll(dir, fs.ModeDir))
+
+	// collect returns the regions of a copy of sample with n distinct face regions, followed
+	// by the given number of pet regions, in its ExifTool metadata.
+	collect := func(t *testing.T, sample string, n, pets int) meta.FaceRegions {
+		var xs, ys, ws, types []string
+		for i := 0; i < n+pets; i++ {
+			xs = append(xs, fmt.Sprintf("%.4f", 0.02+float64(i%40)*0.024))
+			ys = append(ys, fmt.Sprintf("%.4f", 0.02+float64(i/40)*0.024))
+			ws = append(ws, "0.01")
+			if i < n {
+				types = append(types, `"Face"`)
+			} else {
+				types = append(types, `"Pet"`)
+			}
+		}
+		fileName := filepath.Join(dir, filepath.Base(sample))
+		require.NoError(t, fs.Copy(sample, fileName, false))
+		m, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		jsonName, err := m.ExifToolJsonName()
+		require.NoError(t, err)
+		body := `[{"ExifToolVersion":13,"RegionType":[` + strings.Join(types, ",") + `],"RegionAreaX":[` + strings.Join(xs, ",") + `],"RegionAreaY":[` + strings.Join(ys, ",") +
+			`],"RegionAreaW":[` + strings.Join(ws, ",") + `],"RegionAreaH":[` + strings.Join(ws, ",") + `]}]`
+		require.NoError(t, os.WriteFile(jsonName, []byte(body), fs.ModeFile))
+		regions, err := collectXmpFaces(m)
+		require.NoError(t, err)
+		return regions
+	}
+
+	t.Run("AtLimit", func(t *testing.T) {
+		hook := captureLog(t)
+		regions := collect(t, "testdata/2015-02-04.jpg", meta.MaxFaceRegions, 0)
+		assert.Len(t, regions.Faces, meta.MaxFaceRegions)
+		assert.True(t, regions.Declared)
+		assert.False(t, regions.Partial)
+		assert.Empty(t, faceLimitLines(hook))
+	})
+	t.Run("ExceedsLimit", func(t *testing.T) {
+		hook := captureLog(t)
+		regions := collect(t, "testdata/apple-test-2.jpg", meta.MaxFaceRegions+1, 0)
+		assert.Len(t, regions.Faces, meta.MaxFaceRegions)
+		assert.True(t, regions.Declared)
+		assert.True(t, regions.Partial, "a cut set must not delete unmatched markers")
+		assert.Equal(t, []string{"faces: kept 1000 of 1001 regions in apple-test-2.jpg"}, faceLimitLines(hook))
+	})
+	t.Run("OtherTypesCounted", func(t *testing.T) {
+		hook := captureLog(t)
+		regions := collect(t, "testdata/flash.jpg", meta.MaxFaceRegions+1, 2)
+		assert.Len(t, regions.Faces, meta.MaxFaceRegions)
+		assert.True(t, regions.Partial)
+		assert.Equal(t, []string{"faces: kept 1000 of 1003 regions in flash.jpg"}, faceLimitLines(hook))
+	})
+	t.Run("OtherTypesBelowLimit", func(t *testing.T) {
+		hook := captureLog(t)
+		regions := collect(t, "testdata/2015-02-04(1).jpg", 3, meta.MaxFaceRegions)
+		assert.Len(t, regions.Faces, 3)
+		assert.False(t, regions.Partial)
+		assert.Empty(t, faceLimitLines(hook), "regions of other types are not left out by the limit")
+	})
+}
+
+// TestCollectXmpFaces_EmbeddedRegionLimitAcrossSources verifies that the logged total sums the
+// regions declared by the preview and its source.
+func TestCollectXmpFaces_EmbeddedRegionLimitAcrossSources(t *testing.T) {
+	c := newXmpIndexConfig(t, "collect-embedded-sources")
+	dir := filepath.Join(c.OriginalsPath(), "embedded-sources")
+	require.NoError(t, os.MkdirAll(dir, fs.ModeDir))
+
+	// writeRegions writes an ExifTool cache with the first n grid regions for the media file.
+	writeRegions := func(t *testing.T, m *MediaFile, n int) {
+		var xs, ys, ws []string
+		for i := 0; i < n; i++ {
+			xs = append(xs, fmt.Sprintf("%.4f", 0.02+float64(i%40)*0.024))
+			ys = append(ys, fmt.Sprintf("%.4f", 0.02+float64(i/40)*0.024))
+			ws = append(ws, "0.01")
+		}
+		jsonName, err := m.ExifToolJsonName()
+		require.NoError(t, err)
+		body := `[{"ExifToolVersion":13,"RegionAreaX":[` + strings.Join(xs, ",") + `],"RegionAreaY":[` + strings.Join(ys, ",") +
+			`],"RegionAreaW":[` + strings.Join(ws, ",") + `],"RegionAreaH":[` + strings.Join(ws, ",") + `]}]`
+		require.NoError(t, os.WriteFile(jsonName, []byte(body), fs.ModeFile))
+	}
+
+	previewName := filepath.Join(dir, "photo.jpg")
+	sourceName := filepath.Join(dir, "photo.heic")
+	require.NoError(t, fs.Copy("testdata/flash.jpg", previewName, false))
+	require.NoError(t, fs.Copy(filepath.Join(c.SamplesPath(), "iphone_7.heic"), sourceName, false))
+	preview, err := NewMediaFile(previewName)
+	require.NoError(t, err)
+	source, err := NewMediaFile(sourceName)
+	require.NoError(t, err)
+	require.Len(t, xmpFaceSources(preview), 2)
+	writeRegions(t, preview, 600)
+	writeRegions(t, source, 1100)
+
+	hook := captureLog(t)
+	regions, err := collectXmpFaces(preview)
+	require.NoError(t, err)
+	assert.Len(t, regions.Faces, meta.MaxFaceRegions)
+	assert.True(t, regions.Partial)
+	assert.Equal(t, []string{"faces: kept 1000 of 1700 regions in photo.jpg"}, faceLimitLines(hook))
+}
+
+// TestCollectXmpFaces_UnsupportedEncoding verifies that a sidecar declaring an encoding other
+// than UTF-8 or US-ASCII yields an undeclared, partial set without an error or a warning.
+func TestCollectXmpFaces_UnsupportedEncoding(t *testing.T) {
+	c := newXmpIndexConfig(t, "collect-unsupported-encoding")
+	dir := filepath.Join(c.OriginalsPath(), "unsupported-encoding")
+	require.NoError(t, os.MkdirAll(dir, fs.ModeDir))
+	fileName := filepath.Join(dir, "photo.jpg")
+	require.NoError(t, fs.Copy("testdata/flash.jpg", fileName, false))
+
+	xmpData, err := os.ReadFile("testdata/xmp-faces/sidecar.jpg.xmp") //nolint:gosec // test fixture
+	require.NoError(t, err)
+	sidecar := `<?xml version="1.0" encoding="ISO-8859-1"?>` + "\n" + string(xmpData)
+	require.NoError(t, os.WriteFile(fileName+".xmp", []byte(sidecar), fs.ModeFile)) //nolint:gosec // isolated test path
+
+	m, err := NewMediaFile(fileName)
+	require.NoError(t, err)
+	hook := captureLog(t)
+	regions, err := collectXmpFaces(m)
+	require.NoError(t, err)
+	assert.Empty(t, regions.Faces)
+	assert.False(t, regions.Declared)
+	assert.True(t, regions.Partial)
+	assert.Empty(t, loggedMessages(hook, logrus.WarnLevel))
+	assert.Contains(t, loggedMessages(hook, logrus.DebugLevel), "faces: metadata: unsupported encoding ISO-8859-1 in photo.jpg.xmp (xmp)")
+}
+
+// TestCollectXmpFaces_SidecarRegionLimit verifies that one line is logged when a
+// sidecar declares more regions than are read, and none at the limit.
+func TestCollectXmpFaces_SidecarRegionLimit(t *testing.T) {
+	c := newXmpIndexConfig(t, "collect-sidecar-limit")
+	dir := filepath.Join(c.OriginalsPath(), "sidecar-limit")
+	require.NoError(t, os.MkdirAll(dir, fs.ModeDir))
+
+	// collect returns the regions of a copy of sample whose sidecar declares n identical MWG regions.
+	collect := func(t *testing.T, sample string, n int) meta.FaceRegions {
+		fileName := filepath.Join(dir, filepath.Base(sample))
+		require.NoError(t, fs.Copy(sample, fileName, false))
+		item := fmt.Sprintf(`<rdf:li><mwg-rs:Area stArea:x="%.6f" stArea:y="%.6f" stArea:w="%.6f" stArea:h="%.6f"/></rdf:li>`,
+			xmpArea.X+xmpArea.W/2, xmpArea.Y+xmpArea.H/2, xmpArea.W, xmpArea.H)
+		body := `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">` +
+			`<rdf:Description xmlns:mwg-rs="http://www.metadataworkinggroup.com/schemas/regions/" xmlns:stArea="http://ns.adobe.com/xmp/sType/Area#">` +
+			`<mwg-rs:Regions><mwg-rs:RegionList><rdf:Bag>` + strings.Repeat(item, n) + `</rdf:Bag></mwg-rs:RegionList></mwg-rs:Regions>` +
+			`</rdf:Description></rdf:RDF></x:xmpmeta>`
+		require.NoError(t, os.WriteFile(fileName+".xmp", []byte(body), fs.ModeFile)) //nolint:gosec // isolated test path
+		m, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		regions, err := collectXmpFaces(m)
+		require.NoError(t, err)
+		return regions
+	}
+
+	t.Run("AtLimit", func(t *testing.T) {
+		hook := captureLog(t)
+		regions := collect(t, "testdata/2015-02-04.jpg", meta.MaxFaceRegions)
+		assert.Len(t, regions.Faces, 1)
+		assert.False(t, regions.Partial)
+		assert.Empty(t, faceLimitLines(hook))
+	})
+	t.Run("ExceedsLimit", func(t *testing.T) {
+		hook := captureLog(t)
+		regions := collect(t, "testdata/apple-test-2.jpg", meta.MaxFaceRegions+1)
+		assert.Len(t, regions.Faces, 1)
+		assert.True(t, regions.Partial)
+		assert.Equal(t, []string{"faces: kept 1 of 1001 regions in apple-test-2.jpg.xmp"}, faceLimitLines(hook))
+	})
+	t.Run("ReadWithoutLog", func(t *testing.T) {
+		collect(t, "testdata/flash.jpg", meta.MaxFaceRegions+1)
+		hook := captureLog(t)
+		m, err := NewMediaFile(filepath.Join(dir, "flash.jpg"))
+		require.NoError(t, err)
+		regions, err := readXmpFaces(m, false)
+		require.NoError(t, err)
+		assert.Len(t, regions.Faces, 1)
+		assert.True(t, regions.Partial)
+		marker := entity.Markers{{MarkerUID: "m1", X: xmpArea.X, Y: xmpArea.Y, W: xmpArea.W, H: xmpArea.H}}
+		assert.Equal(t, map[string]bool{"m1": true}, xmpAnchoredMarkers(m, marker, true))
+		assert.Empty(t, faceLimitLines(hook), "the import that follows in the same pass logs the limit")
+	})
+}
+
+// faceLimitLines returns the messages of the recorded info lines about kept face regions.
+func faceLimitLines(hook *test.Hook) (lines []string) {
+	for _, entry := range hook.AllEntries() {
+		if entry.Level == logrus.InfoLevel && strings.HasPrefix(entry.Message, "faces: kept ") {
+			lines = append(lines, entry.Message)
+		}
+	}
+	return lines
+}
+
+// distinctXmpFaces returns n faces that do not overlap, so deduplication keeps all of them.
+func distinctXmpFaces(n int) []meta.Face {
+	faces := make([]meta.Face, n)
+	for i := range faces {
+		faces[i] = meta.Face{X: 0.02 + float32(i%40)*0.024, Y: 0.02 + float32(i/40)*0.024, W: 0.01, H: 0.01}
+	}
+	return faces
+}
+
+// TestLimitXmpFaces verifies the deduplicated, limited faces and the single info line when regions are left out.
+func TestLimitXmpFaces(t *testing.T) {
+	t.Run("BelowLimit", func(t *testing.T) {
+		hook := captureLog(t)
+		faces, cut := limitXmpFaces(distinctXmpFaces(3), 3, false, "photo.jpg", true)
+		assert.Len(t, faces, 3)
+		assert.False(t, cut)
+		assert.Empty(t, faceLimitLines(hook))
+	})
+	t.Run("AtLimit", func(t *testing.T) {
+		hook := captureLog(t)
+		faces, cut := limitXmpFaces(distinctXmpFaces(meta.MaxFaceRegions), meta.MaxFaceRegions, false, "photo.jpg", true)
+		assert.Len(t, faces, meta.MaxFaceRegions)
+		assert.False(t, cut)
+		assert.Empty(t, faceLimitLines(hook))
+	})
+	t.Run("ExceedsLimit", func(t *testing.T) {
+		hook := captureLog(t)
+		faces, cut := limitXmpFaces(distinctXmpFaces(meta.MaxFaceRegions+1), meta.MaxFaceRegions+1, false, "/originals/2024/photo.jpg", true)
+		assert.Len(t, faces, meta.MaxFaceRegions)
+		assert.True(t, cut)
+		assert.Equal(t, []string{"faces: kept 1000 of 1001 regions in photo.jpg"}, faceLimitLines(hook))
+	})
+	t.Run("LimitedByReader", func(t *testing.T) {
+		hook := captureLog(t)
+		faces, cut := limitXmpFaces(distinctXmpFaces(1), 1234, true, "photo.jpg.xmp", true)
+		assert.Len(t, faces, 1)
+		assert.False(t, cut, "the reader reports its own limit")
+		assert.Equal(t, []string{"faces: kept 1 of 1234 regions in photo.jpg.xmp"}, faceLimitLines(hook))
+	})
+	t.Run("DuplicatesNotLogged", func(t *testing.T) {
+		hook := captureLog(t)
+		faces, cut := limitXmpFaces(append(distinctXmpFaces(1), distinctXmpFaces(1)[0]), 2, false, "photo.jpg", true)
+		assert.Len(t, faces, 1)
+		assert.False(t, cut)
+		assert.Empty(t, faceLimitLines(hook))
+	})
+	t.Run("TotalAtLeastKept", func(t *testing.T) {
+		hook := captureLog(t)
+		_, cut := limitXmpFaces(distinctXmpFaces(meta.MaxFaceRegions+5), 0, false, "photo.jpg", true)
+		assert.True(t, cut)
+		assert.Equal(t, []string{"faces: kept 1000 of 1005 regions in photo.jpg"}, faceLimitLines(hook))
+	})
+	t.Run("WithoutLog", func(t *testing.T) {
+		hook := captureLog(t)
+		faces, cut := limitXmpFaces(distinctXmpFaces(meta.MaxFaceRegions+1), 1234, true, "photo.jpg", false)
+		assert.Len(t, faces, meta.MaxFaceRegions)
+		assert.True(t, cut)
+		assert.Empty(t, faceLimitLines(hook))
+	})
+	t.Run("FileNameSanitized", func(t *testing.T) {
+		hook := captureLog(t)
+		name := "photo\x1b[31m.jpg"
+		limitXmpFaces(distinctXmpFaces(1), 2000, true, filepath.Join("/originals", name), true)
+		lines := faceLimitLines(hook)
+		assert.Equal(t, []string{"faces: kept 1 of 2000 regions in " + clean.Log(name)}, lines)
+		if assert.Len(t, lines, 1) {
+			assert.NotContains(t, lines[0], "\x1b")
+		}
 	})
 }
 

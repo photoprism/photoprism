@@ -5,16 +5,23 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"gorm.io/gorm"
 
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
+	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -35,6 +42,10 @@ func TestPhotoUnstack(t *testing.T) {
 		// t.Logf("RESP: %s", r.Body.String())
 	})
 	t.Run("UnstackBridge3Jpg", func(t *testing.T) {
+		if testing.Short() {
+			t.Skip("skipping test in short mode.")
+		}
+
 		app, router, c := NewApiTest()
 		PhotoUnstack(router)
 		folder := "unstackbridge" + rnd.Base36(10)
@@ -101,6 +112,10 @@ func TestPhotoUnstack(t *testing.T) {
 		assert.Equal(t, photo.ID, kept.PhotoID)
 	})
 	t.Run("DetailsNotSaved", func(t *testing.T) {
+		if testing.Short() {
+			t.Skip("skipping test in short mode.")
+		}
+
 		app, router, c := NewApiTest()
 		PhotoUnstack(router)
 		folder := "unstackdetails" + rnd.Base36(10)
@@ -232,6 +247,10 @@ func TestPhotoUnstack(t *testing.T) {
 		assert.Equal(t, http.StatusNotFound, r.Code)
 	})
 	t.Run("CaptureNeighbor", func(t *testing.T) {
+		if testing.Short() {
+			t.Skip("skipping test in short mode.")
+		}
+
 		// Other files stacked with a capture are unstacked without its lens files, which stay together.
 		cases := []struct {
 			photoName string
@@ -328,6 +347,10 @@ func TestPhotoUnstack(t *testing.T) {
 		}
 	})
 	t.Run("RelatedEdit", func(t *testing.T) {
+		if testing.Short() {
+			t.Skip("skipping test in short mode.")
+		}
+
 		app, router, conf := NewApiTest()
 		PhotoUnstack(router)
 
@@ -445,11 +468,87 @@ func TestPhotoUnstack(t *testing.T) {
 			assert.Equal(t, http.StatusNotFound, r.Code, fileName)
 		}
 	})
+	t.Run("NotVisibleFile", func(t *testing.T) {
+		app, router, conf := NewApiTest()
+		PhotoUnstack(router)
+		conf.SetAuthMode(config.AuthModePasswd)
+		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+
+		// CE grants updating pictures only to roles that see the whole library, so the test lets guests
+		// update pictures within their shared scope.
+		guest := entity.UserFixtures.Pointer("guest")
+		role := guest.AclRole()
+		acl.RulesMutex.Lock()
+		prevPhotos, hadPhotos := acl.Rules[acl.ResourcePhotos][role]
+		acl.Rules[acl.ResourcePhotos][role] = acl.Grant{acl.AccessShared: true, acl.AccessOwn: true, acl.ActionView: true, acl.ActionSearch: true, acl.ActionUpdate: true}
+		acl.RulesMutex.Unlock()
+		t.Cleanup(func() {
+			acl.RulesMutex.Lock()
+			defer acl.RulesMutex.Unlock()
+
+			if hadPhotos {
+				acl.Rules[acl.ResourcePhotos][role] = prevPhotos
+			} else {
+				delete(acl.Rules[acl.ResourcePhotos], role)
+			}
+		})
+
+		sess, err := entity.AddClientSession("unstack-guest", conf.SessionMaxAge(), "*", authn.GrantPassword, guest)
+		require.NoError(t, err)
+		t.Cleanup(func() { entity.UnscopedDb().Unscoped().Delete(sess) })
+		require.False(t, search.PhotoSessionSeesEverything(sess))
+
+		file, err := query.FileByUID("fs6sg6bw45bnlqdw")
+		require.NoError(t, err)
+		visible, err := search.PhotoVisibleToSession(file.PhotoUID, sess)
+		require.NoError(t, err)
+		require.False(t, visible)
+
+		// A file of a picture the session may not see is answered like a missing one, and neither is logged above debug.
+		hook := captureLog(t)
+		hidden := AuthenticatedRequest(app, http.MethodPost, "/api/v1/photos/"+file.PhotoUID+"/files/"+file.FileUID+"/unstack", sess.AuthToken())
+		missing := AuthenticatedRequest(app, http.MethodPost, "/api/v1/photos/"+file.PhotoUID+"/files/fs6sg6bw45bnaaaa/unstack", sess.AuthToken())
+		assert.Equal(t, http.StatusNotFound, hidden.Code)
+		assert.Equal(t, http.StatusNotFound, missing.Code)
+		assert.Equal(t, missing.Body.String(), hidden.Body.String())
+
+		for _, e := range hook.AllEntries() {
+			if strings.HasPrefix(e.Message, "photo:") {
+				assert.Equal(t, logrus.DebugLevel, e.Level, e.Message)
+			}
+		}
+
+		// A file of a picture the session may see passes the check: the primary file cannot be unstacked.
+		own, err := query.FileByUID("fs6sg6bw15bnlqdw")
+		require.NoError(t, err)
+		require.True(t, own.FilePrimary)
+		createdBy := own.Photo.CreatedBy
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("id = ?", own.PhotoID).UpdateColumn("created_by", guest.UserUID).Error)
+		t.Cleanup(func() {
+			_ = entity.UnscopedDb().Model(&entity.Photo{}).Where("id = ?", own.PhotoID).UpdateColumn("created_by", createdBy).Error
+		})
+		visible, err = search.PhotoVisibleToSession(own.PhotoUID, sess)
+		require.NoError(t, err)
+		require.True(t, visible)
+		r := AuthenticatedRequest(app, http.MethodPost, "/api/v1/photos/"+own.PhotoUID+"/files/"+own.FileUID+"/unstack", sess.AuthToken())
+		assert.Equal(t, http.StatusBadRequest, r.Code)
+	})
 	t.Run("NotExistingFile", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		PhotoUnstack(router)
-		r := PerformRequest(app, "POST", "/api/v1/photos/ps6sg6be2lvl0yh7/files/xxx/unstack")
-		assert.Equal(t, http.StatusNotFound, r.Code)
+		hook := captureLog(t)
+
+		// A malformed and an unknown file UID are answered alike and logged at debug level only.
+		for _, fileUid := range []string{"xxx", "fs6sg6bw45bnaaaa"} {
+			hook.Reset()
+			r := PerformRequest(app, "POST", "/api/v1/photos/ps6sg6be2lvl0yh7/files/"+fileUid+"/unstack")
+			assert.Equal(t, http.StatusNotFound, r.Code, fileUid)
+			require.NotEmpty(t, hook.AllEntries(), fileUid)
+
+			for _, e := range hook.AllEntries() {
+				assert.Equal(t, logrus.DebugLevel, e.Level, e.Message)
+			}
+		}
 		// t.Logf("RESP: %s", r.Body.String())
 	})
 }

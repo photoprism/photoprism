@@ -1,7 +1,6 @@
 package photoprism
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -22,6 +21,12 @@ import (
 	"github.com/photoprism/photoprism/pkg/log/status"
 	"github.com/photoprism/photoprism/pkg/media/projection"
 	"github.com/photoprism/photoprism/pkg/proc"
+)
+
+// transcodeErrorLines and transcodeErrorBytes limit the transcoder output a failed transcode adds to its error.
+const (
+	transcodeErrorLines = 4
+	transcodeErrorBytes = 1024
 )
 
 // ToAvc converts a single video file to MPEG-4 AVC.
@@ -168,10 +173,12 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 
 	// Transcode into a staged sibling that is published only on success, so a partial file is never
 	// found under the transcode name.
+	avcDir := filepath.Dir(avcName)
 	stagedName, err := fs.CreateStageFile(avcName)
 
-	if disk.IsNoSpace(err) {
-		return nil, disk.AsInsufficientStorage(err)
+	if disk.IsNoSpace(err, avcDir) {
+		disk.FlushFree()
+		return nil, status.ErrInsufficientStorage
 	} else if err != nil {
 		return nil, fmt.Errorf("convert: %s in %s (stage)", clean.Error(err), logFileName)
 	}
@@ -227,20 +234,21 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 		budget = w.conf.ConvertTimeout()
 	}
 
-	var stderr bytes.Buffer
+	stderr := proc.NewTail(0)
 
 	// run executes the command with the transcoding budget and returns an error if it fails or writes nothing.
 	run := func(c *exec.Cmd) error {
 		stderr.Reset()
 		c.Stdout = io.Discard
-		c.Stderr = &stderr
+		c.Stderr = stderr
 		c.Env = append(c.Env, fmt.Sprintf("HOME=%s", w.conf.CmdCachePath()))
 
 		// Log exact command for debugging in trace mode.
 		log.Trace(clean.Cmd(c))
 
 		if runErr := proc.Run(c, budget); runErr != nil {
-			return runErr
+			return withStderr(runErr, transcodeErrorOutput(stderr.String(), []string{f.FileName(), stagedName},
+				[]string{w.conf.OriginalsPath(), w.conf.SidecarPath(), os.TempDir()}))
 		} else if !fs.FileExistsNotEmpty(stagedName) {
 			return fmt.Errorf("empty output")
 		}
@@ -258,7 +266,7 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 
 	// Keeping VA-API frames on the GPU needs video processing features that some drivers lack, and fails if
 	// the display matrix changes within the video, so it is retried with frames in system memory first.
-	if err != nil && encoder == encode.VaapiAvc && !disk.IsNoSpace(err) && slices.Contains(cmd.Args, "-hwaccel_output_format") {
+	if err != nil && encoder == encode.VaapiAvc && slices.Contains(cmd.Args, "-hwaccel_output_format") && !disk.IsNoSpace(err, avcDir) {
 		failed = stderr.String()
 		log.Debugf("%s: %s for %s, retrying with frames in system memory", encoder, strings.TrimSpace(failed), logFileName)
 
@@ -270,6 +278,8 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 	}
 
 	if err != nil {
+		noSpace := disk.IsNoSpace(err, avcDir)
+
 		// Log the transcoder output for debugging.
 		if s := strings.TrimSpace(stderr.String()); s != "" {
 			log.Debugf("%s: %s for %s", encoder, s, logFileName)
@@ -282,16 +292,17 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 
 		// Log filename and transcoding time. A hardware encoder that falls back to software below is
 		// logged as a warning only until it succeeds again, since an unusable GPU fails for every file.
-		if encoder != encode.SoftwareAvc && !disk.IsNoSpace(err) && !firstTranscodeFallback(encoder) {
+		if encoder != encode.SoftwareAvc && !noSpace && !firstTranscodeFallback(encoder) {
 			log.Debugf("%s: failed to transcode %s [%s]", encoder, clean.Log(relName), time.Since(start))
 		} else {
 			log.Warnf("%s: failed to transcode %s [%s]", encoder, clean.Log(relName), time.Since(start))
 		}
 
 		switch {
-		case disk.IsNoSpace(err):
+		case noSpace:
 			// Do not retry on a full disk; surface the cause so the worker can abort the run.
-			return nil, disk.AsInsufficientStorage(err)
+			disk.FlushFree()
+			return nil, status.ErrInsufficientStorage
 		case encoder != encode.SoftwareAvc:
 			// Retry in software within the current destination operation, which still replaces a
 			// forced transcode, as the existing one is kept until a new one is published.
@@ -309,8 +320,9 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 	// appeared while this one was written is used rather than replaced.
 	if err = fs.PublishFile(stagedName, avcName, force); errors.Is(err, os.ErrExist) && regularNotEmpty(avcName) {
 		return NewMediaFile(avcName)
-	} else if disk.IsNoSpace(err) {
-		return nil, disk.AsInsufficientStorage(err)
+	} else if disk.IsNoSpace(err, avcDir) {
+		disk.FlushFree()
+		return nil, status.ErrInsufficientStorage
 	} else if err != nil {
 		return nil, fmt.Errorf("convert: %s in %s (publish)", clean.Error(err), logFileName)
 	}
@@ -608,4 +620,91 @@ func (w *Convert) AvcBitrate(f *MediaFile) string {
 	}
 
 	return fmt.Sprintf("%dM", bitrate)
+}
+
+// transcodeErrorOutput returns the first and last diagnostic lines of transcoder output that report an error, or
+// the last lines if none does, with the given file names reduced to their base names, paths in the given folders made relative, and at
+// most transcodeErrorBytes long. Indented lines, which list the input's streams and metadata, are skipped.
+func transcodeErrorOutput(s string, fileNames, folders []string) string {
+	// The first line of a truncated tail is partial and may be part of an indented line.
+	if strings.HasPrefix(s, proc.TailPrefix) {
+		if i := strings.IndexAny(s, "\n\r"); i >= 0 {
+			s = s[i+1:]
+		} else {
+			s = ""
+		}
+	}
+
+	for _, fileName := range fileNames {
+		if fileName != "" {
+			s = strings.ReplaceAll(s, fileName, filepath.Base(fileName))
+		}
+	}
+
+	for _, folder := range folders {
+		if folder = strings.TrimRight(folder, string(filepath.Separator)); folder != "" {
+			s = strings.ReplaceAll(s, folder+string(filepath.Separator), "")
+		}
+	}
+
+	var lines, errs []string
+
+	for _, line := range strings.FieldsFunc(s, func(r rune) bool { return r == '\n' || r == '\r' }) {
+		if line == "" || line[0] == ' ' || line[0] == '\t' {
+			continue
+		} else if line = strings.TrimSpace(line); line == "" || transcodeOutputSkipped(line) {
+			continue
+		}
+
+		lines = append(lines, line)
+
+		if transcodeOutputError(line) {
+			errs = append(errs, line)
+		}
+	}
+
+	// Encoders print statistics when they close, after the reason a transcode failed, and the first error
+	// line usually states its cause.
+	if len(errs) > transcodeErrorLines {
+		lines = append(errs[:1], errs[len(errs)-transcodeErrorLines+1:]...)
+	} else if len(errs) > 0 {
+		lines = errs
+	} else if len(lines) > transcodeErrorLines {
+		lines = lines[len(lines)-transcodeErrorLines:]
+	}
+
+	result := strings.Join(lines, "\n")
+
+	if len(result) <= transcodeErrorBytes {
+		return result
+	}
+
+	tail := proc.NewTail(transcodeErrorBytes)
+	_, _ = tail.Write([]byte(result))
+
+	return tail.String()
+}
+
+// transcodeOutputSkipped reports whether a transcoder output line is a header or progress line.
+func transcodeOutputSkipped(line string) bool {
+	for _, prefix := range []string{"Input #", "Output #", "Stream mapping:", "Press [q]", "frame=", "size="} {
+		if strings.HasPrefix(line, prefix) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// transcodeOutputError reports whether a transcoder output line reports an error.
+func transcodeOutputError(line string) bool {
+	line = strings.ToLower(line)
+
+	for _, word := range []string{"error", "fail", "no space", "invalid", "unknown encoder", "unknown decoder", "cannot", "could not", "unable", "not found", "not supported"} {
+		if strings.Contains(line, word) {
+			return true
+		}
+	}
+
+	return false
 }

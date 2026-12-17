@@ -2116,7 +2116,59 @@ func TestPhoto_IsHidden(t *testing.T) {
 	})
 }
 
-// TestPhotoStateConds checks that IsArchived and IsHidden agree with the SQL conditions of the views.
+func TestPhoto_IsNotRemoved(t *testing.T) {
+	deletedAt := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+
+	t.Run("NotRemoved", func(t *testing.T) {
+		assert.True(t, (&Photo{PhotoQuality: 3}).IsNotRemoved())
+		assert.True(t, (&Photo{PhotoQuality: -1}).IsNotRemoved())
+		assert.True(t, (&Photo{DeletedAt: DeletedAtTime(deletedAt), PhotoQuality: 3}).IsNotRemoved())
+	})
+	t.Run("Removed", func(t *testing.T) {
+		assert.False(t, (&Photo{DeletedAt: DeletedAtTime(deletedAt), PhotoQuality: -1}).IsNotRemoved())
+	})
+	t.Run("Nil", func(t *testing.T) {
+		var m *Photo
+		assert.False(t, m.IsNotRemoved())
+	})
+}
+
+func TestPhoto_IsNotHidden(t *testing.T) {
+	deletedAt := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+
+	t.Run("NotHidden", func(t *testing.T) {
+		assert.True(t, (&Photo{PhotoQuality: 3}).IsNotHidden())
+		assert.True(t, (&Photo{}).IsNotHidden())
+		assert.True(t, (&Photo{DeletedAt: DeletedAtTime(deletedAt), PhotoQuality: 3}).IsNotHidden())
+	})
+	t.Run("HiddenOrRemoved", func(t *testing.T) {
+		assert.False(t, (&Photo{PhotoQuality: -1}).IsNotHidden())
+		assert.False(t, (&Photo{DeletedAt: DeletedAtTime(deletedAt), PhotoQuality: -1}).IsNotHidden())
+	})
+	t.Run("Nil", func(t *testing.T) {
+		var m *Photo
+		assert.False(t, m.IsNotHidden())
+	})
+}
+
+func TestPhoto_IsActive(t *testing.T) {
+	deletedAt := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+
+	t.Run("Active", func(t *testing.T) {
+		assert.True(t, (&Photo{PhotoQuality: 3}).IsActive())
+	})
+	t.Run("NotActive", func(t *testing.T) {
+		assert.False(t, (&Photo{DeletedAt: DeletedAtTime(deletedAt), PhotoQuality: 3}).IsActive())
+		assert.False(t, (&Photo{PhotoQuality: -1}).IsActive())
+		assert.False(t, (&Photo{DeletedAt: DeletedAtTime(deletedAt), PhotoQuality: -1}).IsActive())
+	})
+	t.Run("Nil", func(t *testing.T) {
+		var m *Photo
+		assert.False(t, m.IsActive())
+	})
+}
+
+// TestPhotoStateConds checks that the photo state methods agree with the SQL conditions of the same states.
 func TestPhotoStateConds(t *testing.T) {
 	path := "zz-photo-state-" + rnd.Base36(6)
 	t.Cleanup(func() {
@@ -2146,7 +2198,12 @@ func TestPhotoStateConds(t *testing.T) {
 			var row Photo
 			require.NoError(t, UnscopedDb().First(&row, "id = ?", m.ID).Error)
 
-			for cond, want := range map[string]bool{PhotoArchivedCond: row.IsArchived(), PhotoHiddenCond: row.IsHidden()} {
+			for cond, want := range map[string]bool{
+				PhotoArchivedCond:   row.IsArchived(),
+				PhotoHiddenCond:     row.IsHidden(),
+				PhotoNotRemovedCond: row.IsNotRemoved(),
+				PhotoNotHiddenCond:  row.IsNotHidden(),
+			} {
 				var count int64
 				require.NoError(t, UnscopedDb().Model(&Photo{}).Where("photos.id = ?", m.ID).Where(cond).Count(&count).Error)
 				assert.Equal(t, want, count == 1, cond)
@@ -2154,6 +2211,9 @@ func TestPhotoStateConds(t *testing.T) {
 
 			assert.Equal(t, name == "Archived", row.IsArchived())
 			assert.Equal(t, name == "Hidden", row.IsHidden())
+			assert.Equal(t, name != "Removed", row.IsNotRemoved())
+			assert.Equal(t, name == "Normal" || name == "Archived", row.IsNotHidden())
+			assert.Equal(t, name == "Normal", row.IsActive())
 		})
 	}
 }

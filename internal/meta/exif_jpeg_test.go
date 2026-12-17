@@ -268,3 +268,22 @@ func TestJpegSegmentCounter_HandleSegment(t *testing.T) {
 		assert.ErrorIs(t, c.HandleSegment(0x01, "TEM", jpegMaxSegments, false), errJpegSegments)
 	})
 }
+
+func TestJpegGrowBuffer(t *testing.T) {
+	t.Run("Doubles", func(t *testing.T) {
+		buf := jpegGrowBuffer(make([]byte, jpegReadChunk), 8*jpegReadChunk)
+		assert.Len(t, buf, jpegReadChunk)
+		assert.GreaterOrEqual(t, cap(buf), 2*jpegReadChunk)
+		assert.Less(t, cap(buf), 3*jpegReadChunk)
+	})
+	t.Run("FileSize", func(t *testing.T) {
+		// slices.Grow may round up to a size class, so the bound allows for it.
+		buf := jpegGrowBuffer(make([]byte, jpegReadChunk), jpegReadChunk+100)
+		assert.GreaterOrEqual(t, cap(buf), jpegReadChunk+100)
+		assert.Less(t, cap(buf), jpegReadChunk+jpegReadChunk/2)
+	})
+	t.Run("AtLeastOneByte", func(t *testing.T) {
+		buf := jpegGrowBuffer(make([]byte, jpegReadChunk), jpegReadChunk)
+		assert.Greater(t, cap(buf), jpegReadChunk)
+	})
+}

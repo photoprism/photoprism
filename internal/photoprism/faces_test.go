@@ -1,9 +1,11 @@
 package photoprism
 
 import (
+	"net/url"
 	"os"
 	"testing"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -12,8 +14,39 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
+	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
+
+// isolatedTestFacesDbSuffix names the database the isolated face workers share on MariaDB and PostgreSQL.
+const isolatedTestFacesDbSuffix = "_faces"
+
+// isolateTestFacesDb points a MariaDB or PostgreSQL run at a database other than the package's, which
+// each isolated worker seeds again, as SQLite gets a file per worker name.
+func isolateTestFacesDb(t *testing.T) {
+	t.Helper()
+
+	testDsn := os.Getenv("PHOTOPRISM_TEST_DSN")
+
+	if testDsn == "" {
+		return
+	}
+
+	switch dsn.ParseDriver(os.Getenv("PHOTOPRISM_TEST_DRIVER")) {
+	case dsn.DriverMySQL:
+		conf, err := mysql.ParseDSN(testDsn)
+		require.NoError(t, err)
+		conf.DBName += isolatedTestFacesDbSuffix
+		t.Setenv("PHOTOPRISM_TEST_DSN", conf.FormatDSN())
+	case dsn.DriverPostgres:
+		u, err := url.Parse(testDsn)
+		require.NoError(t, err)
+		u.Path += isolatedTestFacesDbSuffix
+		u.RawPath = ""
+		t.Setenv("PHOTOPRISM_TEST_DSN", u.String())
+	}
+}
 
 // isolatedTestFaces returns a worker on a database of its own, so one test's clusters cannot
 // reach another's. The fixtures are still seeded, so tests scope their assertions by subject.
@@ -21,6 +54,7 @@ func isolatedTestFaces(t *testing.T, name string) *Faces {
 	t.Helper()
 
 	oldCfg := Config()
+	isolateTestFacesDb(t)
 	c := config.NewMinimalTestConfigWithDb(name, t.TempDir())
 
 	t.Cleanup(func() {
@@ -32,6 +66,25 @@ func isolatedTestFaces(t *testing.T, name string) *Faces {
 	})
 
 	return NewFaces(c)
+}
+
+// TestIsolatedTestFaces checks that an isolated worker neither sees nor resets the package database.
+func TestIsolatedTestFaces(t *testing.T) {
+	album := entity.NewAlbum("Faces Isolation "+rnd.Base36(6), entity.AlbumManual)
+	require.NoError(t, album.Create())
+	t.Cleanup(func() { _ = entity.UnscopedDb().Delete(album).Error })
+
+	countAlbum := func() (n int64) {
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Where("album_uid = ?", album.AlbumUID).Count(&n).Error)
+		return n
+	}
+
+	t.Run("OwnDatabase", func(t *testing.T) {
+		isolatedTestFaces(t, "faces_isolation")
+		assert.Equal(t, int64(0), countAlbum())
+	})
+
+	assert.Equal(t, int64(1), countAlbum())
 }
 
 func TestFaces_Start(t *testing.T) {

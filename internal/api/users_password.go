@@ -89,7 +89,7 @@ func UpdateUserPassword(router *gin.RouterGroup) {
 				return
 			}
 
-			Error(c, http.StatusBadRequest, err, i18n.ErrInvalidPassword)
+			AbortWithDetails(c, http.StatusBadRequest, i18n.ErrInvalidPassword, err)
 			return
 		}
 
@@ -108,7 +108,7 @@ func UpdateUserPassword(router *gin.RouterGroup) {
 
 		// Validate the new password before other sessions are revoked.
 		if err := entity.ValidatePasswordLength(f.NewPassword); err != nil {
-			Error(c, http.StatusBadRequest, err, i18n.ErrInvalidPassword)
+			AbortWithDetails(c, http.StatusBadRequest, i18n.ErrInvalidPassword, err)
 			return
 		}
 

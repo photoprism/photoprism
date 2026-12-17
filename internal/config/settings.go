@@ -19,6 +19,9 @@ func (c *Config) initSettings() {
 	// Create settings struct.
 	c.settings = customize.NewSettings(c.DefaultTheme(), c.DefaultLocale(), c.DefaultTimezone().String())
 
+	// Reduce interface motion by default in test mode; a value saved in the settings file is applied below.
+	c.settings.UI.ReduceMotion = c.Test()
+
 	// Get filenames to load the settings from.
 	configPath := c.ConfigPath()
 	settingsFile := c.SettingsYaml()
@@ -79,14 +82,10 @@ func (c *Config) SessionSettings(sess *entity.Session) *customize.Settings {
 		return c.Settings().ApplyACL(acl.Rules, sess.GetClientRole()).ApplyScope(sess.Scope())
 	}
 
+	// Apply role-based permissions and user settings to a copy of the global app settings. A session without a
+	// user gets the settings of an account without a role, as GetUser returns an empty account then.
 	user := sess.GetUser()
 
-	// Return public settings if the session does not have a user.
-	if user == nil {
-		return c.PublicSettings()
-	}
-
-	// Apply role-based permissions and user settings to a copy of the global app settings.
 	return user.Settings().ApplyTo(c.Settings().ApplyACL(acl.Rules, user.AclRole())).ApplyScope(sess.Scope())
 }
 

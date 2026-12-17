@@ -7,11 +7,13 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/i18n"
+	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 //go:embed embed/video.mp4
@@ -30,18 +32,29 @@ func Abort(c *gin.Context, code int, id i18n.Message, params ...any) {
 	c.AbortWithStatusJSON(code, resp)
 }
 
-// Error aborts the request while attaching error details to the response payload.
+// Error aborts the request with a localized message and logs the error, which the response does not include.
 func Error(c *gin.Context, code int, err error, id i18n.Message, params ...any) {
 	resp := i18n.NewResponse(code, id, params...)
 
 	if err != nil {
-		resp.Details = err.Error()
-
 		if reqPath := c.FullPath(); reqPath == "" {
 			log.Errorf("api: error %d %s (%s)", code, clean.Error(err), i18n.Lower(id, params...))
 		} else {
 			log.Errorf("api: error %d %s in %s (%s)", code, clean.Error(err), clean.Log(reqPath), i18n.Lower(id, params...))
 		}
+	}
+
+	c.AbortWithStatusJSON(code, resp)
+}
+
+// AbortWithDetails aborts with a localized message and the error as details, for a validation error that the
+// caller can correct and the web UI may show.
+func AbortWithDetails(c *gin.Context, code int, id i18n.Message, err error) {
+	resp := i18n.NewResponse(code, id)
+
+	if err != nil {
+		resp.Details = err.Error()
+		log.Debugf("api: %s (%s)", clean.Error(err), i18n.Lower(id))
 	}
 
 	c.AbortWithStatusJSON(code, resp)
@@ -138,6 +151,19 @@ func AbortBadRequest(c *gin.Context, errs ...error) {
 	Abort(c, http.StatusBadRequest, i18n.ErrBadRequest)
 }
 
+// abortSearchFailed answers a failed search with status 400 and shows the error only if it describes the request;
+// other errors are reported on the console.
+func abortSearchFailed(c *gin.Context, prefix string, err error) {
+	if msg, ok := search.RequestErrorMessage(err); ok {
+		log.Debugf("%s: %s", prefix, clean.Error(err))
+		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": txt.UpperFirst(msg)})
+		return
+	}
+
+	systemErr(prefix, err)
+	Abort(c, http.StatusBadRequest, i18n.ErrBadRequest)
+}
+
 // AbortFeatureDisabled aborts with a forbidden response when a feature is disabled.
 func AbortFeatureDisabled(c *gin.Context) {
 	Abort(c, http.StatusForbidden, i18n.ErrFeatureDisabled)
@@ -173,16 +199,14 @@ func AbortInvalidCredentials(c *gin.Context) {
 	}
 }
 
-// AbortVideo writes a placeholder MP4 response for video errors.
-func AbortVideo(c *gin.Context) {
-	if c != nil {
-		AbortVideoWithStatus(c, http.StatusOK)
+// AbortVideo sends the placeholder video, or a 404 with the video icon if the video was requested as a download.
+func AbortVideo(c *gin.Context, download bool) {
+	if c == nil {
+		return
+	} else if download {
+		c.Data(http.StatusNotFound, "image/svg+xml", videoIconSvg)
+		return
 	}
-}
 
-// AbortVideoWithStatus writes the placeholder MP4 response using the provided status code.
-func AbortVideoWithStatus(c *gin.Context, code int) {
-	if c != nil {
-		c.Data(code, header.ContentTypeMp4AvcMain, brokenVideo)
-	}
+	c.Data(http.StatusOK, header.ContentTypeMp4AvcMain, brokenVideo)
 }

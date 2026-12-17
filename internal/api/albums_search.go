@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gin-gonic/gin/binding"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity/search"
@@ -12,7 +11,6 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/log/status"
-	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // SearchAlbums finds albums and returns them as JSON.
@@ -54,8 +52,8 @@ func SearchAlbums(router *gin.RouterGroup) {
 		var frm form.SearchAlbums
 
 		// Abort if request params are invalid.
-		if err = c.MustBindWith(&frm, binding.Form); err != nil {
-			event.AuditWarn([]string{ClientIP(c), "session %s", "albums", "search", "form invalid", status.Error(err)}, s.RefID)
+		if err = c.MustBindWith(&frm, QueryForm); err != nil {
+			event.AuditWarnSometimes(albumsSearchWarning, []string{ClientIP(c), "session %s", "albums", "search", "form invalid", status.Failed}, s.RefID)
 			AbortBadRequest(c, err)
 			return
 		}
@@ -68,8 +66,8 @@ func SearchAlbums(router *gin.RouterGroup) {
 
 		// Ok?
 		if err != nil {
-			event.AuditWarn([]string{ClientIP(c), "session %s", "albums", "search", status.Error(err)}, s.RefID)
-			c.AbortWithStatusJSON(400, gin.H{"error": txt.UpperFirst(err.Error())})
+			event.AuditWarnSometimes(albumsSearchWarning, []string{ClientIP(c), "session %s", "albums", "search", status.Failed}, s.RefID)
+			abortSearchFailed(c, "albums", err)
 			return
 		}
 

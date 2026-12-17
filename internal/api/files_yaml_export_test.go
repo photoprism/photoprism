@@ -12,18 +12,25 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/auth/tokens"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/photoprism"
+	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 // TestStoredYamlExports checks indexed metadata eligibility across direct and archive downloads.
 func TestStoredYamlExports(t *testing.T) {
+	// The cases download many archives, so they start with a fresh download limit rather than one earlier tests used.
+	origLimit := limiter.Download
+	limiter.Download = limiter.NewLimit(rate.Every(limiter.DefaultDownloadInterval), limiter.DefaultDownloadLimit)
+	t.Cleanup(func() { limiter.Download = origLimit })
+
 	app, router, conf := NewApiTest()
 	GetDownload(router)
 	GetPhotoDownload(router)

@@ -112,9 +112,8 @@ func parseJpegSegments(fileName string) (sl *jpegstructure.SegmentList, err erro
 			return js.Segments(), nil
 		}
 
-		// Double the buffer when a segment does not fit, but not past the file size.
 		if len(buf) == cap(buf) {
-			buf = slices.Grow(buf, int(max(min(int64(cap(buf)), stat.Size()-int64(len(buf))), 1)))
+			buf = jpegGrowBuffer(buf, stat.Size())
 		}
 
 		n, readErr := f.Read(buf[len(buf):cap(buf)])
@@ -126,6 +125,12 @@ func parseJpegSegments(fileName string) (sl *jpegstructure.SegmentList, err erro
 			return js.Segments(), readErr
 		}
 	}
+}
+
+// jpegGrowBuffer doubles the capacity of a full buffer when a segment does not fit, but not past
+// the file size, and by at least one byte.
+func jpegGrowBuffer(buf []byte, size int64) []byte {
+	return slices.Grow(buf, int(max(min(int64(cap(buf)), size-int64(len(buf))), 1)))
 }
 
 // jpegScanDataEnds reports whether the scan data from offset to the end of the file is

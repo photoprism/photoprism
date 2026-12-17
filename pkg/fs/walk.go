@@ -26,7 +26,7 @@ func SkipWalk(name string, isDir, isSymlink bool, done Done, ignore *IgnoreList)
 			switch {
 			case ignore.Ignore(name) || evalErr != nil || isDone || done[resolved].Exists():
 				result = filepath.SkipDir
-			case FileExists(filepath.Join(resolved, PPStorageFilename)):
+			case IsStorageFolder(resolved):
 				// Skip symlinked directories that contain a .ppstorage file.
 				result = filepath.SkipDir
 			default:
@@ -44,7 +44,7 @@ func SkipWalk(name string, isDir, isSymlink bool, done Done, ignore *IgnoreList)
 		if _ = ignore.Path(name); ignore.Ignore(name) || isDone {
 			// Skip directories that are hidden or already done.
 			result = filepath.SkipDir
-		} else if FileExists(filepath.Join(name, PPStorageFilename)) {
+		} else if IsStorageFolder(name) {
 			// Skip directories that contain a .ppstorage file.
 			result = filepath.SkipDir
 		}

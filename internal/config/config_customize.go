@@ -13,13 +13,14 @@ import (
 	"github.com/photoprism/photoprism/pkg/time/tz"
 )
 
-// DefaultLocale returns the default user interface language locale name.
+// DefaultLocale returns the default user interface language locale name, with a language alias such as "ku"
+// replaced by the code it stands for.
 func (c *Config) DefaultLocale() string {
 	if c.options.DefaultLocale == "" {
 		return i18n.Default.Locale()
 	}
 
-	return c.options.DefaultLocale
+	return clean.LocaleAlias(c.options.DefaultLocale)
 }
 
 // DefaultTimezone returns the default time zone, e.g. for scheduling backups

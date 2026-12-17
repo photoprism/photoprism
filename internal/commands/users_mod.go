@@ -89,6 +89,8 @@ func usersModAction(ctx *cli.Context) error {
 		}
 
 		// Change password?
+		passwordChanged := false
+
 		if val := clean.Password(ctx.String("password")); ctx.IsSet("password") && val != "" {
 			err := m.SetPassword(val)
 
@@ -98,12 +100,19 @@ func usersModAction(ctx *cli.Context) error {
 
 			// Revoke login sessions after the account save, but not app passwords or client access tokens.
 			m.RevokeSessionsAfterCliSave()
+			passwordChanged = true
 			log.Warnf("password has been changed")
 		}
 
 		// Save values.
 		if err = SaveUserRename(ctx, conf, m, oldName, false); err != nil {
 			return err
+		}
+
+		if restored && !passwordChanged {
+			if err = m.ClearRestoredPassword(); err != nil {
+				return err
+			}
 		}
 
 		if restored || m.UserEmail != previousEmail {

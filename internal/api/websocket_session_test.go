@@ -192,6 +192,32 @@ func TestWsSessionUser(t *testing.T) {
 		sess := entity.NewSession(3600, 0).SetUser(&u)
 		assert.Equal(t, entity.UnknownUser.UserUID, wsSessionUser(sess).UserUID)
 	})
+	t.Run("NoLoginClient", func(t *testing.T) {
+		// Outside public mode, the account check applies to client sessions too, which receive no events.
+		conf := get.Config()
+		mode := conf.AuthMode()
+		conf.SetAuthMode(config.AuthModePasswd)
+		t.Cleanup(func() { conf.SetAuthMode(mode) })
+
+		u := *entity.UserFixtures.Pointer("bob")
+		u.CanLogin = false
+		sess := entity.NewSession(3600, 0).SetUser(&u)
+		sess.AuthProvider = authn.ProviderClient.String()
+		assert.Equal(t, entity.UnknownUser.UserUID, wsSessionUser(sess).UserUID)
+	})
+	t.Run("NoLoginOAuthApp", func(t *testing.T) {
+		// An app token of an account that may not sign in resolves to no account, also in public mode.
+		conf := get.Config()
+		mode := conf.AuthMode()
+		conf.SetAuthMode(config.AuthModePublic)
+		t.Cleanup(func() { conf.SetAuthMode(mode) })
+
+		u := *entity.UserFixtures.Pointer("bob")
+		u.CanLogin = false
+		sess := entity.NewSession(3600, 0).SetUser(&u)
+		sess.AuthProvider = authn.ProviderOAuthApp.String()
+		assert.Equal(t, entity.UnknownUser.UserUID, wsSessionUser(sess).UserUID)
+	})
 	t.Run("Visitor", func(t *testing.T) {
 		sess := entity.NewSession(3600, 0).SetUser(&entity.Visitor)
 		assert.Equal(t, entity.Visitor.UserUID, wsSessionUser(sess).UserUID)

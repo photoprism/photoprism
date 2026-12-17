@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/sirupsen/logrus"
-	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -164,13 +163,7 @@ func TestReconcileInsta360Photos(t *testing.T) {
 		linkInsta360Associations(t, photos[1], sharedAlbum.AlbumUID, sharedLabel.ID, sharedKeyword.ID)
 		linkInsta360Associations(t, photos[2], uniqueAlbum.AlbumUID, uniqueLabel.ID, uniqueKeyword.ID)
 
-		logger := logrus.StandardLogger()
-		oldHooks := make(logrus.LevelHooks, len(logger.Hooks))
-		for level, hooks := range logger.Hooks {
-			oldHooks[level] = append([]logrus.Hook(nil), hooks...)
-		}
-		hook := test.NewGlobal()
-		t.Cleanup(func() { logger.ReplaceHooks(oldHooks) })
+		hook := captureLog(t)
 
 		require.NoError(t, reconcileInsta360Photos(related))
 

@@ -546,6 +546,44 @@ func TestOAuthAppToken_Rechecks(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "mcp photos videos", sess.AuthScope)
 	})
+	t.Run("RefreshLimitsGrantToClientAndAppScopes", func(t *testing.T) {
+		app, router, conf, client := prepareAppTokenTest(t)
+		require.NoError(t, client.SetScope("*").Save())
+		_, refreshToken := tokenPair(t, app, router, conf, client)
+
+		// A grant keeps the approved app scopes, also a hidden one, and loses entries that are not app scopes.
+		require.False(t, mcp.ScopeUsed("videos"))
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Grant{}).Where("client_id = ?", client.ClientUID).UpdateColumn("scope", "mcp videos users").Error)
+
+		refresh := func(token string) (scope, authScope, next string) {
+			r := postTokenForm(app, "/api/v1/oauth/token", refreshForm(client.ClientUID, token), "", "")
+			require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+			sess, err := entity.FindAnySession(rnd.SessionID(gjson.Get(r.Body.String(), "access_token").String()))
+			require.NoError(t, err)
+			return gjson.Get(r.Body.String(), "scope").String(), sess.AuthScope, gjson.Get(r.Body.String(), "refresh_token").String()
+		}
+
+		scope, authScope, refreshToken := refresh(refreshToken)
+		assert.Equal(t, "mcp videos", scope)
+		assert.Equal(t, "mcp videos", authScope)
+
+		// A client scope that no longer permits the hidden scope drops it from the next token.
+		require.NoError(t, client.SetScope("mcp").Save())
+		scope, authScope, refreshToken = refresh(refreshToken)
+		assert.Equal(t, "mcp", scope)
+		assert.Equal(t, "mcp", authScope)
+
+		// The stored grant keeps what was approved, so widening the client scope again restores the scope.
+		grants, err := entity.FindClientGrants(client.ClientUID)
+		require.NoError(t, err)
+		require.Len(t, grants, 1)
+		assert.Equal(t, "mcp videos users", grants[0].Scope)
+
+		require.NoError(t, client.SetScope("*").Save())
+		scope, authScope, _ = refresh(refreshToken)
+		assert.Equal(t, "mcp videos", scope)
+		assert.Equal(t, "mcp videos", authScope)
+	})
 	t.Run("RefreshRefusedUserKeepsGrant", func(t *testing.T) {
 		app, router, conf, client := prepareAppTokenTest(t)
 		_, refreshToken := tokenPair(t, app, router, conf, client)

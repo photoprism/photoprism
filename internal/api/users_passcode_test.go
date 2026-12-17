@@ -117,6 +117,18 @@ func TestCreateUserPasscode(t *testing.T) {
 
 		assert.Equal(t, http.StatusRequestEntityTooLarge, r.Code)
 	})
+	t.Run("InvalidRequestBody", func(t *testing.T) {
+		app, router, conf := NewApiTest()
+		conf.SetAuthMode(config.AuthModePasswd)
+		defer conf.SetAuthMode(config.AuthModePublic)
+		CreateUserPasscode(router)
+		sessId := AuthenticateUser(app, router, "alice", "Alice123!")
+
+		r := AuthenticatedRequestWithBody(app, "POST", "/api/v1/users/uqxetse3cy5eo9z2/passcode", `{"Type":`, sessId)
+
+		assert.Equal(t, http.StatusBadRequest, r.Code)
+		assert.Equal(t, "unexpected EOF", gjson.Get(r.Body.String(), "details").String())
+	})
 	t.Run("AliceSuccess", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		testconfig.CleanupTestResetOptionAuthMode(t, conf)

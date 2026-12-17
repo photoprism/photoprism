@@ -756,7 +756,7 @@
           "type": "string",
           "default": "",
           "title": "CORS Allowed Origin",
-          "description": "Origin allowed to issue cross-origin requests. Example: https://app.example.com."
+          "description": "Origin allowed to make cross-origin requests (leave blank to disable, * to allow all). Example: https://app.example.com."
         },
         "PHOTOPRISM_CORS_HEADERS": {
           "type": "string",

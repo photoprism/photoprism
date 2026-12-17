@@ -64,8 +64,7 @@ func PostVisionLabels(router *gin.RouterGroup) {
 		labels, err := vision.GenerateLabels(request.Images, media.SrcRemote, entity.SrcAuto)
 
 		if err != nil {
-			logVisionErr("labels", err)
-			c.JSON(http.StatusBadRequest, vision.NewApiError(request.GetId(), http.StatusBadRequest))
+			abortVisionRequest(c, request.GetId(), "labels", err)
 			return
 		}
 

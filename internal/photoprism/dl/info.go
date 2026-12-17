@@ -1,7 +1,6 @@
 package dl
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -10,6 +9,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/photoprism/photoprism/pkg/proc"
 )
 
 // Info youtube-dl info
@@ -192,8 +193,8 @@ func infoFromURL(
 	tempPath, _ := os.MkdirTemp("", "ydls")
 	defer os.RemoveAll(tempPath)
 
-	stdoutBuf := &bytes.Buffer{}
-	stderrBuf := &bytes.Buffer{}
+	stdoutBuf := proc.NewHead(MaxInfoJSONBytes)
+	stderrBuf := proc.NewTail(0)
 	stderrWriter := io.Discard
 	if options.StderrFn != nil {
 		stderrWriter = options.StderrFn(cmd)
@@ -207,14 +208,10 @@ func infoFromURL(
 	log.Trace("cmd", " ", redactArgs(cmd.Args))
 	cmdErr := cmd.Run()
 
-	stderrLineScanner := bufio.NewScanner(stderrBuf)
-	errMessage := ""
-	for stderrLineScanner.Scan() {
-		const errorPrefix = "ERROR: "
-		line := stderrLineScanner.Text()
-		if strings.HasPrefix(line, errorPrefix) {
-			errMessage = line[len(errorPrefix):]
-		}
+	errMessage := stderrError(stderrBuf.String())
+
+	if stdoutBuf.Exceeded() {
+		return Info{}, nil, fmt.Errorf("yt-dlp: %w", proc.ErrOutputTooLarge)
 	}
 
 	infoSeemsOk := false

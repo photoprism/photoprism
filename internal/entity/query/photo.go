@@ -134,8 +134,8 @@ func uniqueUIDs(uids []string) []string {
 func MissingPhotos(limit int, offset int) (entities entity.Photos, err error) {
 	err = UnscopedDb().
 		Select("photos.*").
-		Where("id NOT IN (SELECT photo_id FROM files WHERE file_missing = FALSE AND file_root = '/' AND deleted_at IS NULL)").
-		Where("deleted_at IS NULL OR photo_quality > -1").
+		Where("id NOT IN (SELECT photo_id FROM files WHERE " + entity.FileOriginalPresentCond + ")").
+		Where(entity.PhotoNotRemovedCond).
 		Order("photos.id").
 		Limit(limit).Offset(offset).Find(&entities).Error
 
@@ -169,15 +169,9 @@ func HiddenPhotoUIDs(photoUIDs []string) (result []string, err error) {
 	return result, err
 }
 
-// DeletablePhoto returns the current row of the photo with the given ID if it is hidden, when hidden is true, or
-// archived otherwise, using the conditions of the hidden and archive views, or nil if it is not.
-func DeletablePhoto(id uint, hidden bool) (*entity.Photo, error) {
-	cond := entity.PhotoArchivedCond
-
-	if hidden {
-		cond = entity.PhotoHiddenCond
-	}
-
+// DeletablePhoto returns the current row of the photo with the given ID if it matches cond, one of the photo state
+// conditions in the entity package, or nil if it does not.
+func DeletablePhoto(id uint, cond string) (*entity.Photo, error) {
 	result := &entity.Photo{}
 
 	if err := UnscopedDb().

@@ -1,5 +1,5 @@
 /*
-Package disk provides cached helpers for filesystem free-space checks.
+Package disk provides helpers for filesystem free-space checks.
 
 Copyright (c) 2018 - 2026 PhotoPrism UG. All rights reserved.
 

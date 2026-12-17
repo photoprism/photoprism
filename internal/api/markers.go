@@ -14,7 +14,6 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
-	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/mutex"
@@ -75,19 +74,11 @@ func findFileMarker(c *gin.Context, s *entity.Session) (file *entity.File, marke
 		return nil, marker, errors.New("marker file missing")
 	}
 
-	// Find file.
-	if file, err = query.FileByUID(marker.FileUID); err != nil {
-		AbortEntityNotFound(c)
-		return file, marker, fmt.Errorf("file %s %s", marker.FileUID, err)
-	}
+	// Find the file, limited to the file's photo within the session's shared scope.
+	file, ok := findSessionFile(c, s, marker.FileUID, "faces", "find marker file")
 
-	// Limit the edit to the file's photo within the session's shared scope. PhotoSessionSeesEverything
-	// is query-free and client and user role aware, so full-access sessions skip the check.
-	if !search.PhotoSessionSeesEverything(s) {
-		if visible, vErr := search.PhotoVisibleToSession(file.PhotoUID, s); vErr != nil || !visible {
-			AbortForbidden(c)
-			return file, marker, errors.New("forbidden")
-		}
+	if !ok {
+		return nil, marker, errors.New("marker file not found")
 	}
 
 	// A marker naming a person the session may not see is reported as not found, so a write cannot
@@ -118,8 +109,8 @@ func markerSubjectSrcAccepted(name, subjSrc string, frm form.Marker) bool {
 //
 //	@Tags		Files
 //	@Produce	json
-//	@Success	201						{object}	entity.Marker
-//	@Failure	400,401,403,409,413,500	{object}	i18n.Response
+//	@Success	201								{object}	entity.Marker
+//	@Failure	400,401,403,404,409,413,429,500	{object}	i18n.Response
 //	@Router		/api/v1/markers [post]
 func CreateMarker(router *gin.RouterGroup) {
 	router.POST("/markers", func(c *gin.Context) {
@@ -157,26 +148,19 @@ func CreateMarker(router *gin.RouterGroup) {
 			return
 		}
 
-		// Find related file.
-		file, err := query.FileByUID(frm.FileUID)
+		// Find the related file, limited to the file's photo within the session's shared scope.
+		file, ok := findSessionFile(c, s, frm.FileUID, "faces", "create marker")
 
-		// Require a file with a hash for the marker thumbnail.
-		if err != nil || file.FileHash == "" {
+		if !ok {
+			return
+		} else if file.FileHash == "" {
+			// Require a file with a hash for the marker thumbnail.
 			AbortEntityNotFound(c)
 			return
 		}
 
-		// Limit the edit to the file's photo within the session's shared scope. PhotoSessionSeesEverything
-		// is query-free and client and user role aware, so full-access sessions skip the check.
-		if !search.PhotoSessionSeesEverything(s) {
-			if visible, vErr := search.PhotoVisibleToSession(file.PhotoUID, s); vErr != nil || !visible {
-				AbortForbidden(c)
-				return
-			}
-		}
-
 		// Validate form values.
-		if err = frm.Validate(); err != nil {
+		if err := frm.Validate(); err != nil {
 			AbortBadRequest(c, err)
 			return
 		} else if frm.W <= 0 || frm.H <= 0 {
@@ -204,7 +188,7 @@ func CreateMarker(router *gin.RouterGroup) {
 		marker.MarkerReview = frm.MarkerReview
 
 		// Update marker from form values.
-		if err = marker.Create(); err != nil {
+		if err := marker.Create(); err != nil {
 			AbortBadRequest(c, err)
 			return
 		}

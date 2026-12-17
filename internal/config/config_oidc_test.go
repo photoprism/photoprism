@@ -1,13 +1,17 @@
 package config
 
 import (
+	"maps"
 	"net/url"
 	"strings"
 	"testing"
 
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/authn"
 )
 
@@ -61,6 +65,31 @@ func TestConfig_OIDCUri(t *testing.T) {
 	c.options.OIDCUri = ""
 	assert.IsType(t, &url.URL{}, c.OIDCUri())
 	assert.Equal(t, "", c.OIDCUri().String())
+}
+
+func TestConfig_OIDCUriWarning(t *testing.T) {
+	c := NewMinimalTestConfig(t.TempDir())
+
+	for value, want := range map[string]string{ //nolint:gosec // test URLs
+		"http://idp.example.com/realm":                         "http://idp.example.com/realm › insecure or unsupported",
+		"http://node:s3cret@idp.example.com":                   "http://node:***@idp.example.com › insecure or unsupported",
+		"http://idp.example.com/?t=1:2&client_secret=a@s3cret": "http://idp.example.com/?t=1:*** › insecure or unsupported",
+		"http://idp.example.com/?client_secret=s3cret":         "http://idp.example.com/?client_secret=*** › insecure or unsupported",
+		"https//node:p@s3cret/x@host":                          "https//node:***@host › insecure or unsupported",
+		"https://node:s3 cret@idp.example.com":                 "https://node:***@idp.example.com › cannot be parsed",
+		"https://node:s3cret/x@host":                           "https://node:***@host › cannot be parsed",
+		"https://idp.example.com:abc/":                         "https://idp.example.com:abc/ › cannot be parsed",
+	} {
+		c.options.OIDCUri = value
+
+		out := captureSystemLog(t, func() { assert.Empty(t, c.OIDCUri().String(), value) })
+		assert.Contains(t, out, "oidc: provider uri › "+want)
+		assert.NotContains(t, out, "s3")
+	}
+
+	// A valid value is used as configured and not reported.
+	c.options.OIDCUri = "https://node:s3cret@idp.example.com/realm"
+	assert.Empty(t, captureSystemLog(t, func() { assert.Equal(t, c.options.OIDCUri, c.OIDCUri().String()) }))
 }
 
 func TestConfig_OIDCClient(t *testing.T) {
@@ -285,15 +314,16 @@ func TestConfig_OIDCGroupRoles(t *testing.T) {
 		"invalid",
 		"=none",
 		"ghi-789=visitor",
+		"jkl-012=default",
 	}
 
 	roles := c.OIDCGroupRoles()
 
 	assert.Equal(t, acl.RoleAdmin, roles["abc-123"])
 	assert.Equal(t, acl.RoleGuest, roles["def-456"])
-	// A mapping to a non-federatable role (visitor, like cluster_admin) is
-	// dropped so a compromised IdP cannot assign it via group membership.
+	// A mapping to a role that cannot be federated, such as visitor or default, is dropped.
 	assert.NotContains(t, roles, "ghi-789")
+	assert.NotContains(t, roles, "jkl-012")
 	assert.Len(t, roles, 2)
 
 	// A single env value with whitespace-separated pairs (StringSlice env only
@@ -337,6 +367,132 @@ func TestConfig_OIDCLogout(t *testing.T) {
 	c.options.OIDCLogout = true
 
 	assert.True(t, c.OIDCLogout())
+}
+
+func TestConfig_OIDCInitialRole(t *testing.T) {
+	c := NewConfig(CliTestContext())
+
+	// Register a role that the default edition does not have.
+	prevRoles := acl.UserRoles
+	t.Cleanup(func() { acl.UserRoles = prevRoles })
+	acl.UserRoles = maps.Clone(prevRoles)
+	acl.UserRoles["viewer"] = acl.RoleViewer
+
+	t.Run("Success", func(t *testing.T) {
+		c.options.OIDCRole = "viewer"
+		assert.Equal(t, acl.RoleViewer, c.OIDCInitialRole())
+	})
+	t.Run("Guest", func(t *testing.T) {
+		for _, role := range []string{"", "guest", "none", "invalid", "default", "visitor", "cluster_admin", "manager", "admin", "Admin"} {
+			c.options.OIDCRole = role
+			assert.Equal(t, acl.RoleGuest, c.OIDCInitialRole(), role)
+		}
+	})
+}
+
+func TestConfig_WarnInitialRole(t *testing.T) {
+	// newConfig returns the config of a starting instance with the OIDC role and group mappings.
+	newConfig := func(role string, pairs ...string) *Config {
+		c := NewConfig(CliTestContext())
+		c.options.OIDCRole = role
+		c.options.ClusterAllowGroupRoles = pairs
+		c.SetStarting(true)
+		return c
+	}
+
+	// warnings returns the number of warnings logged for the config.
+	warnings := func(t *testing.T, c *Config) int {
+		t.Helper()
+
+		hook := systemLogHook(t)
+		c.warnInitialRole()
+
+		for _, entry := range hook.AllEntries() {
+			assert.Equal(t, logrus.WarnLevel, entry.Level)
+			assert.Contains(t, entry.Message, "oidc-role '"+c.options.OIDCRole+"' cannot be used for groups mapped to default, new accounts get the role guest")
+		}
+
+		return len(hook.AllEntries())
+	}
+
+	t.Run("NotUsable", func(t *testing.T) {
+		for _, role := range []string{"admin", "none", "invalid", "default", "visitor"} {
+			assert.Equal(t, 1, warnings(t, newConfig(role, "media-acme=default")), role)
+		}
+	})
+	t.Run("Usable", func(t *testing.T) {
+		assert.Equal(t, 0, warnings(t, newConfig("", "media-acme=default")))
+		assert.Equal(t, 0, warnings(t, newConfig("guest", "media-acme=default")))
+	})
+	t.Run("NoDefaultMapping", func(t *testing.T) {
+		assert.Equal(t, 0, warnings(t, newConfig("admin")))
+		assert.Equal(t, 0, warnings(t, newConfig("admin", "media-acme=admin")))
+		assert.Equal(t, 0, warnings(t, newConfig("admin", "media-acme=default", "media-acme=user")))
+	})
+	t.Run("NotStarting", func(t *testing.T) {
+		c := newConfig("admin", "media-acme=default")
+		c.SetStarting(false)
+		assert.Equal(t, 0, warnings(t, c))
+	})
+	t.Run("StartReport", func(t *testing.T) {
+		c := newConfig("admin", "media-acme=default")
+		c.SetStartReport(true)
+		assert.Equal(t, 0, warnings(t, c))
+	})
+	t.Run("DetachingServer", func(t *testing.T) {
+		c := newConfig("admin", "media-acme=default")
+		c.options.DetachServer = true
+		assert.Equal(t, 0, warnings(t, c))
+		c.reborn = true
+		assert.Equal(t, 1, warnings(t, c))
+	})
+	t.Run("Portal", func(t *testing.T) {
+		c := newConfig("admin", "media-acme=default")
+		c.options.Edition = Portal
+		assert.Equal(t, 0, warnings(t, c))
+	})
+}
+
+// TestConfig_InitWarnsInitialRole checks that Init reports the role after the extensions registered theirs.
+func TestConfig_InitWarnsInitialRole(t *testing.T) {
+	for role, expected := range map[string]int{"viewer": 0, "admin": 1} {
+		t.Run(role, func(t *testing.T) {
+			t.Cleanup(resetExtensionsForTest(t))
+
+			c := NewIsolatedTestConfig("init-role-"+role, t.TempDir(), true)
+			c.options.OIDCRole = role
+			c.options.ClusterAllowGroupRoles = []string{"media-acme=default"}
+			c.SetStarting(true)
+
+			prevRoles := acl.UserRoles
+			hook := systemLogHook(t)
+
+			t.Cleanup(func() {
+				acl.UserRoles = prevRoles
+				_ = c.CloseDb()
+				entity.SetDbProvider(TestConfig())
+				TestConfig().Propagate()
+			})
+
+			Register(StageInit, "roles", func(*Config) error {
+				acl.UserRoles = maps.Clone(prevRoles)
+				acl.UserRoles["viewer"] = acl.RoleViewer
+				return nil
+			}, nil)
+
+			require.NoError(t, c.Init())
+
+			found := 0
+
+			for _, entry := range hook.AllEntries() {
+				if strings.Contains(entry.Message, "oidc-role") {
+					found++
+				}
+			}
+
+			assert.Equal(t, expected, found)
+		})
+	}
 }
 
 func TestConfig_OIDCRole(t *testing.T) {
@@ -388,4 +544,18 @@ func TestConfig_OIDCReport(t *testing.T) {
 
 	r, _ := c.OIDCReport()
 	assert.GreaterOrEqual(t, len(r), 6)
+
+	for value, want := range map[string]string{ //nolint:gosec // test URLs
+		"":                                      "",
+		"https://idp.example.com:8443/realm/":   "https://idp.example.com:8443/realm/",
+		"https://node:s3cret@idp.example.com":   "https://node:***@idp.example.com",
+		"https://node:12/s3cret@idp.example":    "https://node:***@idp.example",
+		"https://s3cret:@idp.example.com/realm": "https://***@idp.example.com/realm",
+		"http://idp.example.com":                "",
+		"https://idp.example.com/?token=s3cret": "https://idp.example.com/?token=***",
+	} {
+		c.options.OIDCUri = value
+		rows, _ := c.OIDCReport()
+		assert.Equal(t, []string{"oidc-uri", want}, rows[0])
+	}
 }

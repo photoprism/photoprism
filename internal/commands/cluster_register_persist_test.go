@@ -4,34 +4,47 @@ import (
 	"os"
 	"testing"
 
-	"github.com/sirupsen/logrus"
-	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v2"
 
 	"github.com/photoprism/photoprism/internal/config"
-	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/service/cluster"
 	"github.com/photoprism/photoprism/pkg/dsn"
 )
 
 // TestPersistRegisterResponse checks which registration settings are saved to options.yml.
 func TestPersistRegisterResponse(t *testing.T) {
+	t.Run("JWKSUrl", func(t *testing.T) {
+		// Each URL that can be used replaces the saved one, and any other is not saved.
+		conf := config.NewMinimalTestConfig(t.TempDir())
+
+		for _, tc := range []struct{ jwksUrl, saved string }{
+			{"http://portal.example.com/jwks.json", "http://portal.example.com/jwks.json"},
+			{"https://portal.example.com/jwks.json", "https://portal.example.com/jwks.json"},
+			{"/.well-known/jwks.json", "https://portal.example.com/jwks.json"},
+			{"", "https://portal.example.com/jwks.json"},
+		} {
+			_, err := persistRegisterResponse(conf, &cluster.RegisterResponse{
+				Node:    cluster.Node{ClientID: cluster.ExampleClientID},
+				JWKSUrl: tc.jwksUrl,
+			})
+			require.NoError(t, err)
+
+			content, err := os.ReadFile(conf.OptionsYaml())
+			require.NoError(t, err)
+
+			var persisted map[string]any
+			require.NoError(t, yaml.Unmarshal(content, &persisted))
+			assert.Equal(t, tc.saved, persisted["JWKSUrl"], tc.jwksUrl)
+		}
+	})
 	t.Run("UnusableServer", func(t *testing.T) {
 		// Database settings with a server address the instance cannot use, or without a host, are ignored as
 		// a whole, and the cluster settings are still saved.
 		clusterUUID := "4a47c940-d5de-41b3-88a2-eb816cc659ca"
 
-		logger, ok := log.(*logrus.Logger)
-		require.True(t, ok)
-		hook := test.NewLocal(logger)
-		system := event.SystemLog
-		event.SystemLog = logger
-		t.Cleanup(func() {
-			event.SystemLog = system
-			hook.Reset()
-		})
+		hook := captureSystemLog(t)
 
 		for _, host := range []string{"/run/mysqld/mysqld.sock", ""} {
 			hook.Reset()
@@ -143,15 +156,7 @@ func TestPersistRegisterResponse(t *testing.T) {
 	})
 	t.Run("NotSaved", func(t *testing.T) {
 		// Credentials of a complete response that cannot be saved are reported as refused.
-		logger, ok := log.(*logrus.Logger)
-		require.True(t, ok)
-		hook := test.NewLocal(logger)
-		system := event.SystemLog
-		event.SystemLog = logger
-		t.Cleanup(func() {
-			event.SystemLog = system
-			hook.Reset()
-		})
+		hook := captureSystemLog(t)
 
 		for name, db := range map[string]cluster.RegisterDatabase{
 			"NoName":  {Driver: dsn.DriverMySQL, Host: "db.local", Port: 3306, User: "pp_user", Password: "pp_pw"},

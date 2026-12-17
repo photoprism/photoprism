@@ -949,6 +949,26 @@ func TestBatchPhotosEdit(t *testing.T) {
 		r := PerformRequestWithBody(app, "POST", "/api/v1/batch/photos/edit", `{"photos": 123, "return": true}`)
 		assert.Equal(t, http.StatusBadRequest, r.Code)
 	})
+	t.Run("InvalidSelection", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		BatchPhotosEdit(router)
+
+		// A selection must consist of photo UIDs; an empty one selects nothing.
+		for _, photos := range []string{`[""]`, `["null"]`, `["0"]`, `["550e8400-e29b-41d4-a716-446655440000"]`, `["ps6sg6be2lvl0yh7", "2cad9168fa6acc5c5c2965ddf6ec465ca42fd818"]`, `["|"]`} {
+			r := PerformRequestWithBody(app, "POST", "/api/v1/batch/photos/edit", `{"photos": `+photos+`, "values": {"Title": {"value": "Changed", "action": "update"}}}`)
+			assert.Equal(t, http.StatusBadRequest, r.Code, photos)
+			assert.Equal(t, i18n.Msg(i18n.ErrBadRequest), gjson.Get(r.Body.String(), "error").String(), photos)
+		}
+
+		r := PerformRequestWithBody(app, "POST", "/api/v1/batch/photos/edit", `{"photos": []}`)
+		assert.Equal(t, http.StatusBadRequest, r.Code)
+		assert.Equal(t, i18n.Msg(i18n.ErrNoItemsSelected), gjson.Get(r.Body.String(), "error").String())
+
+		// No picture was changed.
+		photo, err := query.PhotoByUID("ps6sg6be2lvl0yh7")
+		require.NoError(t, err)
+		assert.NotEqual(t, "Changed", photo.PhotoTitle)
+	})
 	t.Run("ReturnValuesAsAdmin", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 

@@ -150,8 +150,7 @@ func TestFaces_Cluster(t *testing.T) {
 func TestFaces_reportNoClustersFormed(t *testing.T) {
 	w := NewFaces(config.TestConfig())
 
-	hook := test.NewGlobal()
-	t.Cleanup(hook.Reset)
+	hook := captureLog(t)
 
 	w.reportNoClustersFormed(42)
 
@@ -205,8 +204,7 @@ func TestFaces_reportNoClustersFormed(t *testing.T) {
 func TestFaces_reportClusteringSkipped(t *testing.T) {
 	w := NewFaces(config.TestConfig())
 
-	hook := test.NewGlobal()
-	t.Cleanup(hook.Reset)
+	hook := captureLog(t)
 
 	w.reportClusteringSkipped(3, 8)
 
@@ -442,8 +440,7 @@ func TestSplitWideClusters(t *testing.T) {
 			embeddings = append(embeddings, betweenEmbeddings(a, b, float64(i)/39.0))
 		}
 
-		hook := test.NewGlobal()
-		t.Cleanup(hook.Reset)
+		hook := captureLog(t)
 
 		parts := w.splitWideClusters(embeddings, face.ClusterDist, 1)
 
@@ -539,8 +536,7 @@ func TestReportSplitOverrides(t *testing.T) {
 	report := func(t *testing.T) string {
 		t.Helper()
 
-		hook := test.NewLocal(logrus.StandardLogger())
-		defer hook.Reset()
+		hook := captureLog(t)
 
 		splitOverrideOnce = sync.Once{}
 		t.Cleanup(func() { splitOverrideOnce = sync.Once{} })
@@ -573,15 +569,14 @@ func TestReportSplitOverrides(t *testing.T) {
 	reportSystem := func(t *testing.T) *test.Hook {
 		t.Helper()
 
-		hook := test.NewLocal(logrus.StandardLogger())
-		event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
+		hook := captureLog(t)
+		systemHooks := event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
 		event.SystemLog.AddHook(hook)
 
 		splitOverrideOnce = sync.Once{}
 
 		t.Cleanup(func() {
-			event.SystemLog.ReplaceHooks(logrus.LevelHooks{})
-			hook.Reset()
+			event.SystemLog.ReplaceHooks(systemHooks)
 			splitOverrideOnce = sync.Once{}
 		})
 
@@ -616,8 +611,7 @@ func TestReportSplitOverrides(t *testing.T) {
 	t.Run("Once", func(t *testing.T) {
 		setFaceClusterSplit(t, 0.8, 8)
 
-		hook := test.NewLocal(logrus.StandardLogger())
-		defer hook.Reset()
+		hook := captureLog(t)
 
 		splitOverrideOnce = sync.Once{}
 		t.Cleanup(func() { splitOverrideOnce = sync.Once{} })

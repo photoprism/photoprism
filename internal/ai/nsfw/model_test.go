@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"testing"
 
@@ -107,6 +108,30 @@ func TestResizeModelInput(t *testing.T) {
 	img := struct{ image.Image }{Image: image.NewNRGBA(image.Rect(0, 0, 4, 6))}
 	resized := resizeModelInput(img, 2, 2, onnx.Resize{Mode: onnx.ResizeCenterCrop, ShortEdge: 2})
 	assert.Equal(t, image.Rect(0, 0, 2, 2), resized.Bounds())
+
+	t.Run("Thin", func(t *testing.T) {
+		// A 1000x1 image with red, green and blue thirds is cropped to its center before it is resized.
+		thin := image.NewNRGBA(image.Rect(0, 0, 1000, 1))
+		for x := 0; x < 1000; x++ {
+			c := color.NRGBA{R: 255, A: 255}
+			if x >= 667 {
+				c = color.NRGBA{B: 255, A: 255}
+			} else if x >= 333 {
+				c = color.NRGBA{G: 255, A: 255}
+			}
+			thin.Set(x, 0, c)
+		}
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		resized := resizeModelInput(thin, 224, 224, onnx.Resize{Mode: onnx.ResizeCenterCrop, ShortEdge: 256})
+		runtime.ReadMemStats(&after)
+		assert.Less(t, after.TotalAlloc-before.TotalAlloc, uint64(64<<20))
+		assert.Equal(t, image.Rect(0, 0, 224, 224), resized.Bounds())
+		r, g, b, _ := resized.At(112, 112).RGBA()
+		assert.Zero(t, r)
+		assert.Positive(t, g)
+		assert.Zero(t, b)
+	})
 }
 
 // TestModelDisabled verifies every disabled entry point reports no decision.

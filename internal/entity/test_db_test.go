@@ -52,7 +52,14 @@ func openPostgresServer(t *testing.T, serverDsn string) *sql.DB {
 
 func TestTestDbDSN(t *testing.T) {
 	t.Run("SQLite", func(t *testing.T) {
-		assert.Equal(t, ".test.db", TestDbDSN(dsn.DriverSQLite3, ".test.db"))
+		assert.Equal(t, ".test.db?"+dsn.SQLiteTestParams, TestDbDSN(dsn.DriverSQLite3, ".test.db"))
+		assert.Equal(t, ".test.db?"+dsn.SQLiteTestParams, TestDbDSN("", ".test.db"))
+	})
+	t.Run("OtherDriver", func(t *testing.T) {
+		assert.Equal(t, "user:pass@tcp(tidb:4000)/test", TestDbDSN(dsn.DriverTiDB, "user:pass@tcp(tidb:4000)/test"))
+	})
+	t.Run("SQLiteWithParams", func(t *testing.T) {
+		assert.Equal(t, "index.db?_busy_timeout=1000", TestDbDSN(dsn.DriverSQLite3, "index.db?_busy_timeout=1000"))
 	})
 	t.Run("Empty", func(t *testing.T) {
 		assert.Equal(t, "", TestDbDSN(dsn.DriverMySQL, ""))
@@ -95,6 +102,20 @@ func TestTestDbDSN(t *testing.T) {
 		assert.Equal(t, baseUri.RawQuery, isolated.RawQuery)
 		assert.Equal(t, TestDbDSN("postgresql", base), isolated.String())
 	})
+}
+
+// TestInitTestDb_SQLiteParams checks that the test database opened by InitTestDb skips syncing to disk.
+func TestInitTestDb_SQLiteParams(t *testing.T) {
+	if DbDialect() != dsn.DialectSQLite {
+		t.Skip("the test parameters only apply to SQLite")
+	}
+
+	var mode string
+	var synchronous int
+	require.NoError(t, Db().Raw("PRAGMA journal_mode").Row().Scan(&mode))
+	require.NoError(t, Db().Raw("PRAGMA synchronous").Row().Scan(&synchronous))
+	assert.Equal(t, "memory", mode)
+	assert.Equal(t, 0, synchronous)
 }
 
 func TestTestDbName(t *testing.T) {

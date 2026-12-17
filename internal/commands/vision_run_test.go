@@ -20,10 +20,10 @@ func TestVisionRunCommand(t *testing.T) {
 		// The command logs through this package's logger, the vision worker through the shared and system ones.
 		logger, ok := log.(*logrus.Logger)
 		require.True(t, ok)
-		hook := test.NewLocal(logger)
 		shared, ok := event.Log.(*logrus.Logger)
 		require.True(t, ok)
-		sharedHook := test.NewLocal(shared)
+		hook := captureLoggerHook(t, logger)
+		sharedHook := captureLoggerHook(t, shared)
 		systemLogger, systemHook := test.NewNullLogger()
 		systemLogger.SetLevel(logrus.TraceLevel)
 		prevSystem := event.SystemLog
@@ -35,8 +35,6 @@ func TestVisionRunCommand(t *testing.T) {
 
 		t.Cleanup(func() {
 			conf.Options().DetectNSFW = detectNSFW
-			hook.Reset()
-			sharedHook.Reset()
 		})
 
 		conf.Options().DetectNSFW = false

@@ -64,9 +64,14 @@ func (m *MediaFile) NeedsExifToolJson() bool {
 // the call is a no-op. A successful merge clears an error cached by an earlier
 // read, as MetaData does when it finds the JSON.
 func (m *MediaFile) CreateExifToolJson(convert *Convert) error {
+	return m.createExifToolJson(convert, nil)
+}
+
+// createExifToolJson works like CreateExifToolJson, but runs ExifTool within the given budget if it is not nil.
+func (m *MediaFile) createExifToolJson(convert *Convert, budget *ConvertBudget) error {
 	if !m.NeedsExifToolJson() {
 		return nil
-	} else if jsonName, err := convert.ToJson(m, false); err != nil {
+	} else if jsonName, err := convert.toJson(m, budget); err != nil {
 		log.Tracef("exiftool: %s", clean.Error(err))
 		log.Debugf("exiftool: failed parsing %s", clean.Log(m.RootRelName()))
 	} else if err = m.metaData.JSON(jsonName, ""); err != nil {

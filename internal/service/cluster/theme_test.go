@@ -2,6 +2,8 @@ package cluster
 
 import (
 	"archive/zip"
+	"bytes"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,6 +11,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/photoprism/photoprism/pkg/fs"
 )
 
 // themeZipEntry describes an entry of a test theme archive.
@@ -205,4 +209,251 @@ func TestThemeNameHidden(t *testing.T) {
 			assert.True(t, themeNameHidden(name), name)
 		}
 	})
+}
+
+// themeArchive returns a theme archive with the specified entries.
+func themeArchive(t *testing.T, entries ...themeZipEntry) []byte {
+	t.Helper()
+
+	data, err := os.ReadFile(writeThemeZip(t, entries...)) //nolint:gosec // test temp directory
+	require.NoError(t, err)
+
+	return data
+}
+
+// writeThemeV1 writes an installed theme into dir, including a file the next version no longer has.
+func writeThemeV1(t *testing.T, dir string) {
+	t.Helper()
+
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "css"), fs.ModeDir))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, fs.AppJsFile), []byte("v1"), fs.ModeFile))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "v1-only.css"), []byte("v1"), fs.ModeFile))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "css", "style.css"), []byte("v1"), fs.ModeFile))
+}
+
+// assertThemeV1 checks that dir still holds the theme writeThemeV1 wrote, and no staging folder.
+func assertThemeV1(t *testing.T, dir string) {
+	t.Helper()
+
+	for _, name := range []string{fs.AppJsFile, "v1-only.css", filepath.Join("css", "style.css")} {
+		data, err := os.ReadFile(filepath.Join(dir, name)) //nolint:gosec // test temp directory
+		require.NoError(t, err, name)
+		assert.Equal(t, "v1", string(data), name)
+	}
+
+	assertNoThemeStage(t, dir)
+}
+
+// assertNoThemeStage checks that dir holds no staging folder.
+func assertNoThemeStage(t *testing.T, dir string) {
+	t.Helper()
+
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+
+	for _, entry := range entries {
+		assert.False(t, strings.HasPrefix(entry.Name(), themeStagePrefix), entry.Name())
+	}
+}
+
+// failingReader returns its data and then an error, like a download that is interrupted.
+type failingReader struct{ data []byte }
+
+// Read returns the remaining data, then io.ErrUnexpectedEOF.
+func (r *failingReader) Read(p []byte) (int, error) {
+	if len(r.data) == 0 {
+		return 0, io.ErrUnexpectedEOF
+	}
+
+	n := copy(p, r.data)
+	r.data = r.data[n:]
+
+	return n, nil
+}
+
+func TestInstallTheme(t *testing.T) {
+	t.Run("NewFolder", func(t *testing.T) {
+		dir := filepath.Join(t.TempDir(), "theme")
+		require.NoError(t, InstallTheme(bytes.NewReader(themeArchive(t, themeFile(fs.AppJsFile, "v2"))), dir))
+		assert.FileExists(t, filepath.Join(dir, fs.AppJsFile))
+		assertNoThemeStage(t, dir)
+	})
+	t.Run("ReplacesEntries", func(t *testing.T) {
+		dir := t.TempDir()
+		writeThemeV1(t, dir)
+		archive := themeArchive(t, themeFile(fs.AppJsFile, "v2"), themeFile("css/style.css", "v2"), themeFile(".hidden", "x"))
+		require.NoError(t, InstallTheme(bytes.NewReader(archive), dir))
+		data, err := os.ReadFile(filepath.Join(dir, fs.AppJsFile)) //nolint:gosec // test temp directory
+		require.NoError(t, err)
+		assert.Equal(t, "v2", string(data))
+		data, err = os.ReadFile(filepath.Join(dir, "css", "style.css")) //nolint:gosec // test temp directory
+		require.NoError(t, err)
+		assert.Equal(t, "v2", string(data))
+		assert.NoFileExists(t, filepath.Join(dir, "v1-only.css"))
+		assert.NoFileExists(t, filepath.Join(dir, ".hidden"))
+		assertNoThemeStage(t, dir)
+	})
+	t.Run("ArchiveAtLimit", func(t *testing.T) {
+		archive := themeArchive(t, themeFile(fs.AppJsFile, "v2"))
+		useThemeArchiveLimit(t, int64(len(archive)))
+		dir := t.TempDir()
+		writeThemeV1(t, dir)
+		require.NoError(t, InstallTheme(bytes.NewReader(archive), dir))
+		assert.NoFileExists(t, filepath.Join(dir, "v1-only.css"))
+	})
+	t.Run("ArchiveTooLargeKeepsTheme", func(t *testing.T) {
+		archive := themeArchive(t, themeFile(fs.AppJsFile, "v2"))
+		useThemeArchiveLimit(t, int64(len(archive))-1)
+		dir := t.TempDir()
+		writeThemeV1(t, dir)
+		assert.ErrorIs(t, InstallTheme(bytes.NewReader(archive), dir), ErrThemeArchiveTooLarge)
+		assertThemeV1(t, dir)
+	})
+	t.Run("InterruptedDownloadKeepsTheme", func(t *testing.T) {
+		archive := themeArchive(t, themeFile(fs.AppJsFile, "v2"))
+		dir := t.TempDir()
+		writeThemeV1(t, dir)
+		assert.ErrorIs(t, InstallTheme(&failingReader{data: archive[:len(archive)/2]}, dir), io.ErrUnexpectedEOF)
+		assertThemeV1(t, dir)
+	})
+	t.Run("InvalidArchiveKeepsTheme", func(t *testing.T) {
+		dir := t.TempDir()
+		writeThemeV1(t, dir)
+		assert.Error(t, InstallTheme(strings.NewReader("not a zip"), dir))
+		assertThemeV1(t, dir)
+	})
+	t.Run("UnsafeEntryKeepsTheme", func(t *testing.T) {
+		dir := t.TempDir()
+		writeThemeV1(t, dir)
+		archive := themeArchive(t, themeFile(fs.AppJsFile, "v2"), themeFile("css/../v1-only.css", "v2"))
+		assert.Error(t, InstallTheme(bytes.NewReader(archive), dir))
+		assertThemeV1(t, dir)
+	})
+	t.Run("SuccessAfterFailedAttempt", func(t *testing.T) {
+		dir := t.TempDir()
+		writeThemeV1(t, dir)
+		assert.Error(t, InstallTheme(bytes.NewReader(themeArchive(t, themeFile("css/../app.js", "v2"))), dir))
+		require.NoError(t, InstallTheme(bytes.NewReader(themeArchive(t, themeFile(fs.AppJsFile, "v2"))), dir))
+		data, err := os.ReadFile(filepath.Join(dir, fs.AppJsFile)) //nolint:gosec // test temp directory
+		require.NoError(t, err)
+		assert.Equal(t, "v2", string(data))
+		assert.NoFileExists(t, filepath.Join(dir, "v1-only.css"))
+		assertNoThemeStage(t, dir)
+	})
+	t.Run("RemovesStaleStage", func(t *testing.T) {
+		dir := t.TempDir()
+		writeThemeV1(t, dir)
+		stale := filepath.Join(dir, themeStagePrefix+"stale")
+		require.NoError(t, os.MkdirAll(stale, fs.ModeDir))
+		require.NoError(t, os.WriteFile(filepath.Join(stale, "theme.zip"), []byte("x"), fs.ModeFile))
+		require.NoError(t, InstallTheme(bytes.NewReader(themeArchive(t, themeFile(fs.AppJsFile, "v2"))), dir))
+		assert.NoDirExists(t, stale)
+		assertNoThemeStage(t, dir)
+	})
+	t.Run("DestinationIsFile", func(t *testing.T) {
+		dir := filepath.Join(t.TempDir(), "theme")
+		require.NoError(t, os.WriteFile(dir, []byte("x"), fs.ModeFile))
+		assert.Error(t, InstallTheme(bytes.NewReader(themeArchive(t, themeFile(fs.AppJsFile, "v2"))), dir))
+	})
+}
+
+func TestSaveThemeArchive(t *testing.T) {
+	t.Run("AtLimit", func(t *testing.T) {
+		useThemeArchiveLimit(t, 4)
+		zipName := filepath.Join(t.TempDir(), "theme.zip")
+		require.NoError(t, saveThemeArchive(strings.NewReader("1234"), zipName))
+		data, err := os.ReadFile(zipName) //nolint:gosec // test temp directory
+		require.NoError(t, err)
+		assert.Equal(t, "1234", string(data))
+	})
+	t.Run("AboveLimit", func(t *testing.T) {
+		useThemeArchiveLimit(t, 4)
+		err := saveThemeArchive(strings.NewReader("12345"), filepath.Join(t.TempDir(), "theme.zip"))
+		assert.ErrorIs(t, err, ErrThemeArchiveTooLarge)
+	})
+	t.Run("ExistingFile", func(t *testing.T) {
+		zipName := filepath.Join(t.TempDir(), "theme.zip")
+		require.NoError(t, os.WriteFile(zipName, []byte("x"), fs.ModeFile))
+		assert.ErrorIs(t, saveThemeArchive(strings.NewReader("1234"), zipName), os.ErrExist)
+	})
+}
+
+func TestReplaceThemeFiles(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		dir := t.TempDir()
+		writeThemeV1(t, dir)
+		stage, err := os.MkdirTemp(dir, themeStagePrefix+"*")
+		require.NoError(t, err)
+		src := filepath.Join(stage, "files")
+		require.NoError(t, os.MkdirAll(src, fs.ModeDir))
+		require.NoError(t, os.WriteFile(filepath.Join(src, fs.AppJsFile), []byte("v2"), fs.ModeFile))
+		require.NoError(t, replaceThemeFiles(src, dir, stage))
+		assert.FileExists(t, filepath.Join(dir, fs.AppJsFile))
+		assert.NoFileExists(t, filepath.Join(dir, "v1-only.css"))
+		assert.DirExists(t, stage)
+	})
+	t.Run("FailureRestoresEntries", func(t *testing.T) {
+		dir := t.TempDir()
+		writeThemeV1(t, dir)
+		stage, err := os.MkdirTemp(dir, themeStagePrefix+"*")
+		require.NoError(t, err)
+		assert.Error(t, replaceThemeFiles(filepath.Join(stage, "missing"), dir, stage))
+		require.NoError(t, os.RemoveAll(stage))
+		assertThemeV1(t, dir)
+	})
+	t.Run("FailureRemovesAddedEntries", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			t.Skip("skipping test as root: moving a read-only folder needs no write permission")
+		}
+		dir := t.TempDir()
+		writeThemeV1(t, dir)
+		stage, err := os.MkdirTemp(dir, themeStagePrefix+"*")
+		require.NoError(t, err)
+		src := filepath.Join(stage, "files")
+		locked := filepath.Join(src, "b")
+		require.NoError(t, os.MkdirAll(locked, fs.ModeDir))
+		require.NoError(t, os.WriteFile(filepath.Join(src, "a.css"), []byte("v2"), fs.ModeFile))
+		require.NoError(t, os.Chmod(locked, 0o500))       //nolint:gosec // test folder
+		t.Cleanup(func() { _ = os.Chmod(locked, 0o700) }) //nolint:gosec // test folder
+		assert.Error(t, replaceThemeFiles(src, dir, stage))
+		assert.NoFileExists(t, filepath.Join(dir, "a.css"))
+		assert.NoDirExists(t, filepath.Join(dir, "b"))
+		require.NoError(t, os.Chmod(locked, 0o700)) //nolint:gosec // test folder
+		require.NoError(t, os.RemoveAll(stage))
+		assertThemeV1(t, dir)
+	})
+	t.Run("RestoreFailed", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			t.Skip("skipping test as root: moving a read-only folder needs no write permission")
+		}
+		dir := t.TempDir()
+		writeThemeV1(t, dir)
+		stage, err := os.MkdirTemp(dir, themeStagePrefix+"*")
+		require.NoError(t, err)
+		src := filepath.Join(stage, "files")
+		locked := filepath.Join(src, "css", "locked")
+		blocked := filepath.Join(src, "zz")
+		require.NoError(t, os.MkdirAll(locked, fs.ModeDir))
+		require.NoError(t, os.MkdirAll(blocked, fs.ModeDir))
+		require.NoError(t, os.WriteFile(filepath.Join(locked, "f"), []byte("v2"), fs.ModeFile))
+		require.NoError(t, os.Chmod(locked, 0o500))  //nolint:gosec // test folder
+		require.NoError(t, os.Chmod(blocked, 0o500)) //nolint:gosec // test folder
+		t.Cleanup(func() {
+			_ = os.Chmod(filepath.Join(dir, "css", "locked"), 0o700) //nolint:gosec // test folder
+			_ = os.Chmod(locked, 0o700)                              //nolint:gosec // test folder
+			_ = os.Chmod(blocked, 0o700)                             //nolint:gosec // test folder
+		})
+		err = replaceThemeFiles(src, dir, stage)
+		assert.ErrorIs(t, err, errThemeRestore)
+		assert.FileExists(t, filepath.Join(stage, "previous", "css", "style.css"))
+	})
+}
+
+// useThemeArchiveLimit sets the theme archive size limit for the duration of a test.
+func useThemeArchiveLimit(t *testing.T, limit int64) {
+	t.Helper()
+
+	prev := themeArchiveSizeLimit
+	t.Cleanup(func() { themeArchiveSizeLimit = prev })
+	themeArchiveSizeLimit = limit
 }

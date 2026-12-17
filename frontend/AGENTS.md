@@ -1,11 +1,11 @@
 # Frontend Guidelines
 
-**Last Updated:** December 10, 2026
+**Last Updated:** December 17, 2026
 
 ## Dependencies & Pins
 
 - [`frontend/README.md`](README.md) is the canonical doc for dependency pin rationale, the `overrides` layer, ESM-only upgrade blockers, and the orphan-audit pattern.
-- **Pins are intentional.** When a version has no caret (e.g., `"axios": "1.22.0"`, `"vuetify": "4.4.0"`), check `frontend/README.md` and `git log -p -S "<pkg>" -- frontend/package.json` for the reason before changing it.
+- **Pins are intentional.** When a version has no caret (e.g., `"axios": "1.22.0"`, `"vuetify": "4.4.1"`), check `frontend/README.md` and `git log -p -S "<pkg>" -- frontend/package.json` for the reason before changing it.
 - To add or change a dependency: npm is a workspace, so run `npm install --ignore-scripts --no-audit --no-fund --no-update-notifier` from the **repo root** (not `frontend/`) so the root `package-lock.json` updates.
 - **Run `make -C frontend install` before working on frontend code or tests, including acceptance tests and edition overlays.** `node_modules` is mounted from the host along with the repo, and nothing reinstalls it when `package-lock.json` changes, e.g. after a pull, so builds and tests would otherwise run against the dependencies installed before it. Sync it with `make -C frontend install` (`npm install`), which only updates what changed and rewrites the lockfile only if it is out of sync with `package.json`, a change to commit. `make -C frontend ci` (`npm ci`) reinstalls everything and fails on such a lockfile. When a Vitest or build failure appears in code the change did not touch, run `npm ls --depth=0` first: `invalid` or `missing` means the install is stale, not the code.
 - After dep changes run `make audit`, `make build-js`, `make test-js`, and `make notice`.
@@ -20,7 +20,9 @@
 - New JavaScript functions, including helpers, should be tested whenever practical; update existing tests or add new ones as needed.
 - New Vue components should have component-test coverage, and existing component tests should be updated as needed when component behavior changes.
 - Acceptance tests use the `acceptance-*` targets in the root `Makefile`.
+- Cover each behavior change with a unit test, an acceptance test, or a stated reason, in the order `.claude/rules/go-testing.md` § Go Test Coverage describes.
 - For one-off TestCafe checks, keep startup and cleanup in the repository root: `make storage/acceptance`, `make acceptance-sqlite-restart-1`, `make wait-1`, then `(cd frontend && npm run testcafe -- "chrome --headless=new --use-gl=angle --use-angle=swiftshader --disable-features=LocalNetworkAccessChecks" --config-file ./.testcaferc.cjs --test-meta mode=public,type=short,testID=components-001 "tests/acceptance")`, then `make acceptance-sqlite-stop-1`.
+- The acceptance servers run in test mode (`--test`): notifications appear without animation and are also logged to the browser console, and Reduce Motion is on by default. Add `TESTCAFE_TEST_MODE=` to the make command line to start a server without it. See the related specs on the TestCafe suites for what this means for tests.
 - If a command temporarily changes into `frontend/`, return to the repository root before running `make acceptance-sqlite-stop-1`.
 
 ## Templates, Session Bootstrap & Browser Baseline
@@ -35,10 +37,14 @@
 
 ## Translations
 
+- Search `frontend/src/locales/translations.pot` before adding a string. Reuse an existing message if the meaning and context match.
+- Unless the task explicitly includes a catalog update, do not run `make gettext-extract`, `make gettext-compile`, or equivalent commands that update catalogs. Keep catalogs under `frontend/src/locales/` and `assets/locales/` out of feature edits, commits, and PRs.
+- A maintainer regenerates the catalogs in a separate commit before release. After adding or moving translated strings, run `make gettext-lint` and report any findings. Missing coverage for a new string is not permission to regenerate catalogs.
+- If available, consult the related specs for frontend best practices and translations.
 - Translation extraction source of truth is the root `make gettext-extract`, which runs `scripts/gettext-extract.sh` across `frontend/src` and any available `plus`, `pro`, or `portal` overlays.
 - Compatibility targets such as `make -C plus gettext-extract` delegate to the root target.
 - Avoid punctuation-only gettext keys such as `$gettext("—")`; they create noisy entries in `frontend/src/locales/translations.pot`.
-- Case conventions: tooltips, labels, buttons, placeholders, and short imperative phrases use **Title Case** (`Zoom In`, `Toggle Thumbnails`, `Add to Album`); running prose, full sentences, and notifications use **sentence case** (`Failed to save changes`). Lowercase only articles, short conjunctions, and ≤3-letter prepositions when not first. The forced-as-is Vuetify UI messages in `frontend/src/locales.js` are adopted verbatim — exempt, and not a casing reference to copy. Full rules: `specs/frontend/translations.md` §"Case Conventions".
+- Case conventions: tooltips, labels, buttons, placeholders, and short imperative phrases use **Title Case** (`Zoom In`, `Toggle Thumbnails`, `Add to Album`); running prose, full sentences, and notifications use **sentence case** (`Failed to save changes`). Lowercase only articles, short conjunctions, and ≤3-letter prepositions when not first. The forced-as-is Vuetify UI messages in `frontend/src/locales.js` are adopted verbatim — exempt, and not a casing reference to copy. Full rules are in the related specs.
 
 ## Focus Management
 

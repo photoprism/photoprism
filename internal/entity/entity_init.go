@@ -81,7 +81,7 @@ func InitTestDb(driver, dbDsn string) *DbConn {
 		}
 	}
 
-	// Give the package a database of its own, so that tests can run in parallel.
+	// Give the package a database of its own on MySQL and PostgreSQL, and SQLite the test parameters.
 	dbDsn = TestDbDSN(driver, dbDsn)
 
 	log.Infof("initializing %s test db in %s", driver, dsn.Mask(dbDsn))

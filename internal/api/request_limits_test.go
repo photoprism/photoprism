@@ -174,6 +174,26 @@ func TestMultipartForm(t *testing.T) {
 		assert.True(t, onDisk)
 		assert.Less(t, after.TotalAlloc-before.TotalAlloc, uint64(8*MaxMultipartMemoryBytes))
 	})
+	t.Run("Boundary", func(t *testing.T) {
+		// A file up to the memory bound stays in memory, a larger one is written to a temporary file.
+		for _, delta := range []int{-1, 0, 1} {
+			data := bytes.Repeat([]byte{'b'}, int(MaxMultipartMemoryBytes)+delta)
+			c := newContext(t, func(mw *multipart.Writer) { addFile(t, mw, "edge.jpg", data) })
+
+			f, err := multipartForm(c)
+			require.NoError(t, err)
+			r, err := f.File["files"][0].Open()
+			require.NoError(t, err)
+			_, onDisk := r.(*os.File)
+			saved, readErr := io.ReadAll(r)
+			assert.NoError(t, r.Close())
+			assert.NoError(t, f.RemoveAll())
+			require.NoError(t, readErr)
+
+			assert.Equal(t, delta > 0, onDisk, "delta %d", delta)
+			assert.Equal(t, data, saved, "delta %d", delta)
+		}
+	})
 	t.Run("ValuesAboveBound", func(t *testing.T) {
 		c := newContext(t, func(mw *multipart.Writer) {
 			require.NoError(t, mw.WriteField("note", strings.Repeat("v", int(MaxMultipartMemoryBytes)+11<<20)))
@@ -225,12 +245,12 @@ func TestRemoveMultipartForm(t *testing.T) {
 		require.NoError(t, err)
 		matches, _ := filepath.Glob(filepath.Join(tempDir, "multipart-*"))
 		require.Len(t, matches, 1)
-		removeMultipartForm(f)
+		RemoveMultipartForm(f)
 		matches, _ = filepath.Glob(filepath.Join(tempDir, "multipart-*"))
 		assert.Empty(t, matches)
-		removeMultipartForm(f)
+		RemoveMultipartForm(f)
 	})
 	t.Run("Nil", func(t *testing.T) {
-		assert.NotPanics(t, func() { removeMultipartForm(nil) })
+		assert.NotPanics(t, func() { RemoveMultipartForm(nil) })
 	})
 }

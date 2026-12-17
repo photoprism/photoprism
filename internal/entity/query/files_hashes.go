@@ -80,3 +80,16 @@ func ThumbHashMap() (result HashMap, err error) {
 
 	return result, nil
 }
+
+// FileHashInUse reports whether a files row that is not deleted has the hash, so that cache files read for a
+// file with this hash, such as its ExifTool export, must be kept; it also does if the check fails.
+func FileHashInUse(hash string) bool {
+	found, err := entity.FileHashExists(hash)
+
+	if err != nil {
+		log.Errorf("files: %s (find hash)", err)
+		return true
+	}
+
+	return found
+}

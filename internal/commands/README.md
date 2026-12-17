@@ -1,6 +1,6 @@
 ## Commands Package Guide
 
-**Last Updated:** October 13, 2026
+**Last Updated:** December 17, 2026
 
 ### Overview
 
@@ -42,17 +42,21 @@ Remux and trim reserve temporary siblings with `fs.CreateStageFile` until public
 
 `urfave/cli` v2 delegates flag parsing to the Go stdlib `flag` package, which **stops parsing at the first non-flag token**. For any subcommand that takes a positional argument (for example `photoprism users mod USERNAME --role guest`), flags placed **after** the positional are not parsed — they are returned as additional positionals and `ctx.IsSet(...)` reports `false` for each of them.
 
-Without guarding for this, an action that conditionally applies values via `if ctx.IsSet("role") { ... }` will silently no-op while still logging success.
+Without guarding for this, an action that conditionally applies values via `if ctx.IsSet("role") { ... }` no-ops while still logging success; `WarnLateOptions` prints a warning, but the command still runs.
+
+#### Warning for Every Command
+
+`commands.WarnLateOptions` is the app-level `Before` hook of every edition (`app.Before` in the `cmd` packages). It parses the selected command's options the way `urfave/cli` does and prints a warning to the app's error writer when an argument after the first positional one starts with `-`, for example `Warning: "--force" follows an argument and is not read as an option; options must come before arguments`. It prints the option name only, quoted and without an inline `=value`. It never stops a command. It declares a placeholder for each option of the command, so the command's own flags are not touched. A single `-` (standard input or output), a dash followed by a digit or `.` (a negative number or duration such as `-5`, `-1.5` or `-5s`, since no option name starts with one), arguments after a literal `--` (also when `--` comes before the positional arguments), commands with `SkipFlagParsing`, `help` (also as the subcommand of a group that does not hide it, such as `photoprism auth help`), and unknown commands or options are not reported. Commands that also call `RejectTrailingFlags` print the warning and then their usage error.
 
 #### Mitigation Helper
 
-Call `commands.RejectTrailingFlags(ctx)` near the top of every leaf action whose CLI shape is `Action <positional> [--flags...]`. The helper returns a clear `flag "--name" must appear before positional arguments` error when it detects a flag-like token in `ctx.Args().Tail()`, so the user is told to re-order rather than seeing a silent no-op. Pair it with `commands.TrailingFlagToken(ctx)` when the action needs to inspect the offending token before deciding what to do.
+Call `commands.RejectTrailingFlags(ctx)` near the top of every leaf action whose CLI shape is `Action <positional> [--flags...]`. The helper returns a clear `flag "--name" must appear before positional arguments` error when it detects a flag-like token in `ctx.Args().Tail()`, so the user is told to re-order rather than only seeing a warning. Pair it with `commands.TrailingFlagToken(ctx)` when the action needs to inspect the offending token before deciding what to do.
 
 Helper behavior:
 
 - Single-dash `-` and the `--` terminator are treated as positionals, not flags, so commands like `photoprism backup -` (write to stdout) and `photoprism foo bar -- --literal` keep working.
 - Unknown flags placed before the positional are not the helper's concern — `urfave/cli` raises its own "flag provided but not defined" error in that path.
-- For commands that use a flag-based identifier instead of a positional, still call the helper after the existence check so trailing flags surface as a usage error rather than a silent ignore.
+- For commands that use a flag-based identifier instead of a positional, still call the helper after the existence check so trailing flags surface as a usage error rather than only a warning.
 
 The underlying parser limitation is tracked as a known issue for a broader fix; until a global arg-reorder pass lands, all new leaf actions that accept a positional MUST call `RejectTrailingFlags` before applying flag values.
 
@@ -69,10 +73,11 @@ Wrap errors in `cli.Exit(err, <code>)` whenever the table below assigns a specif
 | `4`  | Authentication or authorization failure                  | Portal returned `401` or `403` to the CLI                                                                                                                                                                                                  |
 | `5`  | Conflict                                                 | Portal returned `409` to the CLI                                                                                                                                                                                                           |
 | `6`  | Rate limited                                             | Portal returned `429` to the CLI                                                                                                                                                                                                           |
+| `75` | Restart requested (`ExitRestart`), never an error        | `photoprism start` after a requested restart, e.g. from the user interface; the process that started it runs it again (`cmd.sh` in the CE, Plus, and Pro images), and an error with this code or one outside `0`-`125` exits `1` instead   |
 
 Commands that print their help because a required argument is missing return `ShowUsageError(ctx)` and exit `2`. Printing the help for an invocation that selects nothing to do, such as `backup` or `restore` without `--database` or `--albums`, still exits `0`.
 
-Every binary sets `commands.HandleExitErr` as its `ExitErrHandler`, which prints a `cli.ExitCoder` message the way `urfave/cli` does and exits with its code. A bare `error` flows up to `main()`, which prints it to stderr and exits with `commands.ExitCode(err)`. Both print the message through `clean.DisplayLines`, which keeps its wording and line breaks while replacing control and non-printable characters, since an error can carry text from a remote service:
+Every binary sets `commands.HandleExitErr` as its `ExitErrHandler`, which prints a `cli.ExitCoder` message the way `urfave/cli` does and exits with its code, or with `1` for `75` and codes outside `0`-`125`. A bare `error` flows up to `main()`, which prints it to stderr and exits with `commands.ExitCode(err)`. Both print the message through `clean.DisplayLines`, which keeps its wording and line breaks while replacing control and non-printable characters, since an error can carry text from a remote service:
 
 - `2` for a flag declared `Required: true` that was not set;
 - `0` for `status.ErrCanceled` and an input prompt interrupted with Ctrl+C (`promptui.ErrInterrupt`);
@@ -93,6 +98,7 @@ For long-running operations (indexing, importing, backup) that may be canceled b
 
 - Place tests beside their sources (`<name>_test.go`) and group related assertions using `t.Run("CaseName", ...)` subtests. Subtest names should use PascalCase for readability.
 - Execute focused suites with `go test ./internal/commands -run '<Name>' -count=1` during development. For broader coverage, `make test-go` exercises backend packages under SQLite.
+- Run tests of commands whose workers keep their first config (`get.Purge`, `get.CleanUp`) or whose shutdown ends libvips through `commandTestProcess`, which starts the test in a child process with its own storage folder and database.
 - Wrap CLI runs with `RunWithTestContext(cmd, args)` so `urfave/cli` exit codes do not call `os.Exit` during tests. If you only need to inspect the exit status, invoke `cmd.Action(ctx)` directly and assert `cli.ExitCoder`.
 - Build configurations through helpers. Use `config.NewTestConfig("commands")` when migrations and fixtures are required, `config.NewMinimalTestConfig(t.TempDir())` for filesystem scaffolding, or `config.NewMinimalTestConfigWithDb("<distinct-name>", t.TempDir())` for a DB-backed config. The package `TestMain` uses `"commands"`; give each additional open SQLite config a distinct alphabetic name. MariaDB uses one database per package.
 - Initialize test directories via `conf.InitializeTestData()` when constructing custom configs so Originals, Import, Cache, and Temp paths exist before tests interact with the filesystem.
@@ -100,7 +106,7 @@ For long-running operations (indexing, importing, backup) that may be canceled b
 
 ### Focused Test Runs
 
-- Download workflow: `go test ./internal/commands -run 'DownloadImpl|DownloadHelp' -count=1`
+- Download workflow: `go test ./internal/commands -run 'DownloadImpl|HelpFlags' -count=1`
 - Auth and user management: `go test ./internal/commands -run 'Auth|Users' -count=1`
 - Cluster operations: `go test ./internal/commands -run 'Cluster' -count=1`
 - Full package smoke test: `go test ./internal/commands -count=1`

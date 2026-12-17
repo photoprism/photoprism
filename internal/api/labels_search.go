@@ -4,13 +4,11 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gin-gonic/gin/binding"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/form"
-	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // SearchLabels finds and returns labels as JSON.
@@ -41,7 +39,7 @@ func SearchLabels(router *gin.RouterGroup) {
 
 		var frm form.SearchLabels
 
-		err := c.MustBindWith(&frm, binding.Form)
+		err := c.MustBindWith(&frm, QueryForm)
 
 		if err != nil {
 			AbortBadRequest(c, err)
@@ -57,7 +55,7 @@ func SearchLabels(router *gin.RouterGroup) {
 		result, err := search.UserLabels(frm, s)
 
 		if err != nil {
-			c.AbortWithStatusJSON(400, gin.H{"error": txt.UpperFirst(err.Error())})
+			abortSearchFailed(c, "labels", err)
 			return
 		}
 

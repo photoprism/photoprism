@@ -38,3 +38,12 @@ func TestRegisterDatabase_Server(t *testing.T) {
 		}
 	})
 }
+
+// TestRegisterDatabase_HasCredentials checks which registration responses have usable database credentials.
+func TestRegisterDatabase_HasCredentials(t *testing.T) {
+	assert.True(t, RegisterDatabase{Password: "pwd"}.HasCredentials())
+	assert.True(t, RegisterDatabase{DSN: "user:pwd@tcp(database:3306)/photoprism"}.HasCredentials())
+	assert.False(t, RegisterDatabase{Name: "pp_db", User: "pp_user"}.HasCredentials())
+	assert.False(t, RegisterDatabase{Password: "pwd", Incomplete: true}.HasCredentials())
+	assert.False(t, RegisterDatabase{}.HasCredentials())
+}

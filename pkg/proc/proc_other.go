@@ -40,3 +40,8 @@ func killProcessGroup(group int) {
 
 	_ = cmd.Process.Kill()
 }
+
+// killedBySignal reports false, since exit signals are not reported on this platform.
+func killedBySignal(err error) bool {
+	return false
+}

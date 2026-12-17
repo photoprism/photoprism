@@ -30,7 +30,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("StartsWithPercent", func(t *testing.T) {
@@ -41,7 +41,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("CenterPercent", func(t *testing.T) {
@@ -52,7 +52,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("EndsWithPercent", func(t *testing.T) {
@@ -63,7 +63,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("StartsWithAmpersand", func(t *testing.T) {
@@ -74,7 +74,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("CenterAmpersand", func(t *testing.T) {
@@ -85,7 +85,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("EndsWithAmpersand", func(t *testing.T) {
@@ -96,7 +96,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("StartsWithSingleQuote", func(t *testing.T) {
@@ -107,7 +107,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("CenterSingleQuote", func(t *testing.T) {
@@ -118,7 +118,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("EndsWithSingleQuote", func(t *testing.T) {
@@ -129,7 +129,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("StartsWithAsterisk", func(t *testing.T) {
@@ -140,7 +140,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("CenterAsterisk", func(t *testing.T) {
@@ -151,7 +151,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("EndsWithAsterisk", func(t *testing.T) {
@@ -162,7 +162,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("StartsWithPipe", func(t *testing.T) {
@@ -173,7 +173,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("CenterPipe", func(t *testing.T) {
@@ -184,7 +184,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("EndsWithPipe", func(t *testing.T) {
@@ -195,7 +195,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("StartsWithNumber", func(t *testing.T) {
@@ -206,7 +206,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("CenterNumber", func(t *testing.T) {
@@ -217,7 +217,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("EndsWithNumber", func(t *testing.T) {
@@ -228,7 +228,7 @@ func TestPhotosFilterUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 }
@@ -270,7 +270,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("StartsWithPercent", func(t *testing.T) {
@@ -281,7 +281,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("CenterPercent", func(t *testing.T) {
@@ -292,7 +292,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("EndsWithPercent", func(t *testing.T) {
@@ -303,7 +303,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("StartsWithAmpersand", func(t *testing.T) {
@@ -314,7 +314,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("CenterAmpersand", func(t *testing.T) {
@@ -325,7 +325,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("EndsWithAmpersand", func(t *testing.T) {
@@ -336,7 +336,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("StartsWithSingleQuote", func(t *testing.T) {
@@ -347,7 +347,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("CenterSingleQuote", func(t *testing.T) {
@@ -358,7 +358,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("EndsWithSingleQuote", func(t *testing.T) {
@@ -369,7 +369,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("StartsWithAsterisk", func(t *testing.T) {
@@ -380,7 +380,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("CenterAsterisk", func(t *testing.T) {
@@ -391,7 +391,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("EndsWithAsterisk", func(t *testing.T) {
@@ -402,7 +402,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("StartsWithPipe", func(t *testing.T) {
@@ -413,7 +413,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("CenterPipe", func(t *testing.T) {
@@ -424,7 +424,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("EndsWithPipe", func(t *testing.T) {
@@ -435,7 +435,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("StartsWithNumber", func(t *testing.T) {
@@ -446,7 +446,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("CenterNumber", func(t *testing.T) {
@@ -457,7 +457,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 	t.Run("EndsWithNumber", func(t *testing.T) {
@@ -468,7 +468,7 @@ func TestPhotosQueryUid(t *testing.T) {
 
 		photos, _, err := Photos(f)
 
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Len(t, photos, 0)
 	})
 }

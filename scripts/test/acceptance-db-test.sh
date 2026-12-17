@@ -236,6 +236,7 @@ rules() {
 
   check "$name Start" test "$(grep -cE -- " ${bin//./\\.} -.* start -d\$" <<< "$out")" -eq 2
   check "$name StartConfig" test "$(grep -cF -- "-c \"$fixture/config-mariadb-generated\" start -d" <<< "$out")" -eq 2
+  check "$name TestMode" test "$(grep -cF -- " $bin --test " <<< "$out")" -eq 6
 }
 
 common="DATABASE_SERVER DATABASE_NAME DATABASE_USER DATABASE_PASSWORD SIDECAR_PATH CACHE_PATH USERS_PATH TEMP_PATH"
@@ -249,6 +250,7 @@ pinned() {
   runs=$(grep -E "${bin//./\\.}|acceptance-(server|db)\\.sh" <<< "$out")
   check "$name Pinned ($target)" test -n "$runs" -a "$(grep -cv '^cd \.\. && env -u PHOTOPRISM_DATABASE_SERVER ' <<< "$runs")" -eq 0
   check "$name Flag ($target)" grep -qE -- " ${bin//./\\.} .*$flag.* start -d\$" <<< "$out"
+  check "$name TestMode ($target)" test "$(grep -cF -- " $bin --test " <<< "$out")" -eq 2
 }
 
 # hubfirst checks that a restart rule runs the given acceptance-hub.sh command before it runs the binary or the other

@@ -449,8 +449,8 @@ export default class $util {
       // Strip query parameters for added security and shorter links.
       matched = matched.split("?")[0];
 
-      // Ampersand characters (&) should generally be ok in the link URL (though it should already be stripped as it may only be part of the query).
-      let url = matched.replace(/&amp;/g, "&");
+      // The matched text is already escaped, so it is used as the attribute value as is.
+      let url = matched;
 
       // Make sure the URL uses "https://".
       if (url.startsWith("http://")) {

@@ -81,11 +81,11 @@ func IndexRelated(related RelatedFiles, ind *Index, o IndexOptions) (result Inde
 			typeErr = fmt.Errorf("index: skipped %s because it %w", clean.Log(f.RootRelName()), typeErr)
 
 			// The group only fails if it has no other image to show; other related files are optional.
+			warnSkipped(f.FileName(), typeErr)
+
 			if fs.IsPreviewImageExt(f.FileName()) && !related.HasPreview() {
 				result.Err = typeErr
 				result.Status = IndexFailed
-			} else {
-				log.Warn(typeErr)
 			}
 
 			continue
@@ -117,7 +117,7 @@ func IndexRelated(related RelatedFiles, ind *Index, o IndexOptions) (result Inde
 					return result
 				}
 
-				log.Warnf("index: could not create preview image for %s (%s)", clean.Log(f.RootRelName()), imgErr)
+				log.Warnf("index: could not create preview image for %s (%s)", clean.Log(f.RootRelName()), clean.Error(imgErr))
 				// Continue indexing other related files without changing the overall success status.
 				continue
 			} else if img == nil {

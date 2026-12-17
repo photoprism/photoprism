@@ -14,6 +14,9 @@ import (
 
 var albumCache = gc.New(ttl.CacheCollection.Duration(), ttl.CacheCollectionCleanup.Duration())
 
+// ErrAlbumNotFound is returned by CachedAlbumByUID if no album has the UID.
+var ErrAlbumNotFound = errors.New("album not found")
+
 // FlushAlbumCache clears any cached album entries.
 func FlushAlbumCache() {
 	albumCache.Flush()
@@ -36,7 +39,7 @@ func CachedAlbumByUID(uid string) (m Album, err error) {
 	m = Album{}
 
 	if r := Db().First(&m, "album_uid = ?", uid); errors.Is(r.Error, gorm.ErrRecordNotFound) {
-		return m, fmt.Errorf("album not found")
+		return m, ErrAlbumNotFound
 	} else if r.Error != nil {
 		return m, r.Error
 	} else {

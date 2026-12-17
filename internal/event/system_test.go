@@ -243,3 +243,51 @@ func TestSystemWarnSometimes(t *testing.T) {
 		assert.Equal(t, logrus.DebugLevel, entry.level)
 	})
 }
+
+func TestSystemErrorSometimes(t *testing.T) {
+	ev := []string{"places", "find locations for query %s", "%s"}
+
+	capture := func(t *testing.T) *systemTestLogger {
+		t.Helper()
+
+		logger := newSystemTestLogger()
+		orig := SystemLog
+		SystemLog = logger
+		t.Cleanup(func() { SystemLog = orig })
+
+		return logger
+	}
+
+	t.Run("ErrorOncePerInterval", func(t *testing.T) {
+		logger := capture(t)
+		s := &rate.Sometimes{Interval: time.Hour}
+
+		SystemErrorSometimes(s, ev, "berlin", "timeout")
+		SystemErrorSometimes(s, ev, "berlin", "timeout")
+
+		require.Equal(t, 2, logger.entryCount())
+		assert.Equal(t, logrus.ErrorLevel, logger.entries[0].level)
+		assert.Equal(t, logrus.DebugLevel, logger.entries[1].level)
+		assert.Equal(t, logger.entries[0].args, logger.entries[1].args)
+	})
+	t.Run("ErrorAgainAfterInterval", func(t *testing.T) {
+		logger := capture(t)
+		s := &rate.Sometimes{Interval: time.Millisecond}
+
+		SystemErrorSometimes(s, ev, "berlin", "timeout")
+		time.Sleep(5 * time.Millisecond)
+		SystemErrorSometimes(s, ev, "berlin", "timeout")
+
+		require.Equal(t, 2, logger.entryCount())
+		assert.Equal(t, logrus.ErrorLevel, logger.entries[1].level)
+	})
+	t.Run("NilLogsAtDebugLevel", func(t *testing.T) {
+		logger := capture(t)
+
+		SystemErrorSometimes(nil, ev, "berlin", "timeout")
+
+		entry, ok := logger.lastEntry()
+		require.True(t, ok)
+		assert.Equal(t, logrus.DebugLevel, entry.level)
+	})
+}

@@ -823,8 +823,12 @@ func TestFolder_SyncOriginalsAlbum(t *testing.T) {
 		logger, ok := log.(*logrus.Logger)
 		require.True(t, ok)
 
+		saved := make(logrus.LevelHooks, len(logger.Hooks))
+		for level, hooks := range logger.Hooks {
+			saved[level] = append([]logrus.Hook(nil), hooks...)
+		}
 		hook := logtest.NewLocal(logger)
-		t.Cleanup(hook.Reset)
+		t.Cleanup(func() { logger.ReplaceHooks(saved) })
 
 		folder := NewFolder(RootOriginals, "2030/album\u202egpj.exe", Now())
 

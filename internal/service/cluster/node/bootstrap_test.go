@@ -24,6 +24,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v2"
 
+	clusterjwt "github.com/photoprism/photoprism/internal/auth/jwt"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/service/cluster"
@@ -741,6 +742,60 @@ func TestBootstrapClusterNode_ReRegistersWithNodeCredentials(t *testing.T) {
 	assert.Equal(t, cluster.ExampleClientSecret, c.NodeClientSecret(), "the client secret must be unchanged")
 }
 
+// TestBootstrapClusterNode_JoinedWithoutDatabase verifies that a joined node without a database password
+// requests a database when it starts, and keeps its client secret.
+func TestBootstrapClusterNode_JoinedWithoutDatabase(t *testing.T) {
+	prevTheme := cluster.BootstrapAutoThemeEnabled
+	cluster.BootstrapAutoThemeEnabled = false
+	t.Cleanup(func() { cluster.BootstrapAutoThemeEnabled = prevTheme })
+
+	for name, password := range map[string]string{"NoPassword": "", "PasswordSet": "pp_old"} {
+		t.Run(name, func(t *testing.T) {
+			var requests []cluster.RegisterRequest
+
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+
+				if r.URL.Path == "/api/v1/oauth/token" {
+					_, _ = w.Write([]byte(`{"access_token":"oauth-node-token","token_type":"Bearer"}`))
+					return
+				}
+
+				var req cluster.RegisterRequest
+				_ = json.NewDecoder(r.Body).Decode(&req)
+				requests = append(requests, req)
+
+				resp := cluster.RegisterResponse{Node: cluster.Node{Name: "pp-node-01"}}
+
+				if req.RotateDatabase {
+					resp.Database = cluster.RegisterDatabase{Driver: dsn.DriverMySQL, Host: "db.local", Port: 3306, Name: "pp_db", User: "pp_user", Password: "pp_new"}
+				}
+
+				_ = json.NewEncoder(w).Encode(resp)
+			}))
+			defer srv.Close()
+
+			c := newJoinedTestConfig(t, "bootstrap-joined-database", srv.URL)
+			c.Options().DatabaseDriver = dsn.DriverMySQL
+			c.Options().DatabaseDSN = ""
+			c.Options().DatabaseName = ""
+			c.Options().DatabaseUser = ""
+			c.Options().DatabasePassword = password
+
+			bootstrapClusterNode(c)
+
+			require.Len(t, requests, 1)
+			assert.Equal(t, password == "", requests[0].RotateDatabase)
+			assert.False(t, requests[0].RotateSecret)
+			assert.Equal(t, cluster.ExampleClientSecret, c.NodeClientSecret())
+
+			if password == "" {
+				assert.Equal(t, "pp_new", readBootstrapOptions(t, c)["DatabasePassword"])
+			}
+		})
+	}
+}
+
 // TestBootstrapClusterNode_NoCredsNoToken confirms bootstrap is a no-op when a
 // node has neither a join token nor OAuth credentials to authenticate with.
 func TestBootstrapClusterNode_NoCredsNoToken(t *testing.T) {
@@ -1025,11 +1080,13 @@ func TestThemeInstall_VersionMismatch(t *testing.T) {
 	assert.NoError(t, os.MkdirAll(nodeThemeDir, fs.ModeDir))
 	assert.NoError(t, os.WriteFile(filepath.Join(nodeThemeDir, fs.AppJsFile), []byte("console.log('theme-v1');\n"), fs.ModeFile))
 	assert.NoError(t, os.WriteFile(filepath.Join(nodeThemeDir, fs.VersionTxtFile), []byte("theme-v1"), fs.ModeFile))
+	assert.NoError(t, os.WriteFile(filepath.Join(nodeThemeDir, "v1-only.css"), []byte("body{}\n"), fs.ModeFile))
 	assert.Equal(t, "theme-v1", c.NodeThemeVersion())
 
 	assert.NoError(t, InitConfig(c))
 
 	assert.Equal(t, "theme-v2", c.NodeThemeVersion())
+	assert.NoFileExists(t, filepath.Join(nodeThemeDir, "v1-only.css"))
 	assert.Equal(t, 1, themeHits)
 	assert.Equal(t, nodeThemeDir, c.ThemePath())
 }
@@ -1068,7 +1125,7 @@ func TestRegister_SQLite_NoDBPersist(t *testing.T) {
 	c.Options().JoinToken = cluster.ExampleJoinToken
 	// Remember original DSN so we can ensure it is not changed.
 	origDSN := c.Options().DatabaseDSN
-	t.Cleanup(func() { _ = os.Remove(origDSN) })
+	t.Cleanup(func() { _ = os.Remove(c.DatabaseFile()) })
 
 	// Run bootstrap.
 	assert.NoError(t, InitConfig(c))
@@ -1193,7 +1250,56 @@ func TestBuildRegisterPayload_GroupConfig(t *testing.T) {
 		assert.Equal(t, []string{"media-acme-viewer", "media-acme-admin"}, payload.AllowGroups,
 			"role-map keys must be admitted too")
 		assert.Equal(t, map[string]string{"media-acme-admin": "admin"}, payload.AllowGroupRoles)
+		assert.Nil(t, payload.DefaultRoleGroups)
 		assert.True(t, payload.GroupsFullView)
+	})
+	t.Run("DefaultRole", func(t *testing.T) {
+		c.Options().ClusterAllowGroups = []string{"Media-Acme"}
+		c.Options().ClusterAllowGroupRoles = []string{"Media-Acme-Admin=admin", "Media-Acme=default"}
+		defer func() {
+			c.Options().ClusterAllowGroups = nil
+			c.Options().ClusterAllowGroupRoles = nil
+		}()
+
+		payload := buildRegisterPayload(c)
+		assert.Equal(t, []string{"media-acme-admin"}, payload.AllowGroups)
+		assert.Equal(t, map[string]string{"media-acme-admin": "admin"}, payload.AllowGroupRoles)
+		assert.Equal(t, []string{"media-acme"}, payload.DefaultRoleGroups)
+	})
+	t.Run("Service", func(t *testing.T) {
+		c.Options().NodeRole = cluster.RoleService
+		c.Options().ClusterAllowGroupRoles = []string{"Media-Acme-Admin=admin"}
+		defer func() {
+			c.Options().NodeRole = ""
+			c.Options().ClusterAllowGroupRoles = nil
+		}()
+
+		payload := buildRegisterPayload(c)
+		assert.Equal(t, cluster.RoleService, payload.NodeRole)
+		assert.Equal(t, map[string]string{"media-acme-admin": "admin"}, payload.AllowGroupRoles)
+	})
+}
+
+func TestDeclareGroupConfig(t *testing.T) {
+	c := newBootstrapTestConfig(t, "node-declaregroups")
+
+	t.Run("Success", func(t *testing.T) {
+		c.Options().ClusterAllowGroupRoles = []string{"Media-Acme-Admin=admin"}
+		defer func() { c.Options().ClusterAllowGroupRoles = nil }()
+
+		req := cluster.RegisterRequest{NodeName: "pp-node-01", RotateSecret: true}
+		DeclareGroupConfig(c, &req)
+		assert.Equal(t, cluster.RegisterRequest{
+			NodeName:        "pp-node-01",
+			RotateSecret:    true,
+			AllowGroups:     []string{"media-acme-admin"},
+			AllowGroupRoles: map[string]string{"media-acme-admin": "admin"},
+		}, req)
+	})
+	t.Run("NotConfigured", func(t *testing.T) {
+		req := cluster.RegisterRequest{AllowGroups: []string{"media-acme"}, DefaultRoleGroups: []string{"media-all"}, GroupsFullView: true}
+		DeclareGroupConfig(c, &req)
+		assert.Equal(t, cluster.RegisterRequest{}, req)
 	})
 }
 
@@ -1408,6 +1514,11 @@ func TestBootstrapLogging(t *testing.T) {
 		{"SpaceInCredential", "https://node:pa ss@portal.example.com"},
 		{"TokenInQuery", "htps:/portal.example.com/?access_token=s3cret"},
 		{"ProtocolRelative", "//node:s3cret@portal.example.com"},
+		{"NoSchemeColon", "https//node:s3cret/x@portal.example.com"},
+		{"NoSchemeColonDelimiterFirst", "https//node:p@s3cret/x@portal.example.com"},
+		{"NoSchemeDelimiter", "node:p@s3cret/x@portal.example.com"},
+		{"SingleSlash", "https:/node:p@s3cret@portal.example.com"},
+		{"IPv6Host", "https//node:p@s3cret/x@[2001:db8::1]:8443"},
 	} {
 		t.Run("PortalUrlCredentialRemoved"+tc.name, func(t *testing.T) {
 			c := newBootstrapTestConfig(t, "bootstrap-log-credential")
@@ -1420,6 +1531,59 @@ func TestBootstrapLogging(t *testing.T) {
 			assert.Contains(t, out.String(), "invalid portal URL")
 			assert.NotContains(t, out.String(), "s3cret", "credential rendered for %q", tc.portalURL)
 			assert.NotContains(t, out.String(), "pa ss", "credential rendered for %q", tc.portalURL)
+		})
+	}
+	t.Run("ReportedValueWithoutPassword", func(t *testing.T) {
+		c := newBootstrapTestConfig(t, "bootstrap-log-value")
+		c.Options().PortalUrl = "https//node:p@ss/x@host"
+		c.Options().JoinToken = cluster.ExampleJoinToken
+
+		out := captureBootstrapLog(t)
+
+		bootstrapClusterNode(c)
+		assert.Contains(t, out.String(), "invalid portal URL https//node:***@host")
+		assert.NotContains(t, out.String(), "p@ss")
+		assert.NotContains(t, out.String(), "ss/x")
+	})
+	t.Run("HostWithoutCredentials", func(t *testing.T) {
+		c := newBootstrapTestConfig(t, "bootstrap-log-host")
+		c.Options().PortalUrl = "https//portal.example.com:8443/path"
+		c.Options().JoinToken = cluster.ExampleJoinToken
+
+		out := captureBootstrapLog(t)
+
+		bootstrapClusterNode(c)
+		assert.Contains(t, out.String(), "invalid portal URL https//portal.example.com:8443/path")
+	})
+	// A valid URL is used as configured and not reported as invalid, with or without userinfo.
+	for _, tc := range []struct{ name, userinfo string }{
+		{"ValidUrlUsed", ""},
+		{"ValidUrlWithUserinfoUsed", "node:s3cret@"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			setBootstrapRetryPolicy(t, 1, 0)
+
+			var requested atomic.Value
+
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				requested.Store(r.Host + r.URL.Path)
+				w.WriteHeader(http.StatusForbidden)
+			}))
+			defer srv.Close()
+
+			host := strings.TrimPrefix(srv.URL, "http://")
+
+			c := newBootstrapTestConfig(t, "bootstrap-log-valid")
+			c.Options().PortalUrl = "http://" + tc.userinfo + host + "/base"
+			c.Options().JoinToken = cluster.ExampleJoinToken
+			c.Options().NodeRole = cluster.RoleInstance
+
+			out := captureBootstrapLog(t)
+
+			bootstrapClusterNode(c)
+			assert.Equal(t, host+"/base/api/v1/cluster/nodes/register", requested.Load())
+			assert.NotContains(t, out.String(), "invalid portal URL")
+			assert.NotContains(t, out.String(), "s3cret")
 		})
 	}
 	t.Run("FailureKeepsItsLocation", func(t *testing.T) {
@@ -1456,49 +1620,6 @@ func TestBootstrapLogging(t *testing.T) {
 		}
 
 		t.Fatalf("the join failure was not reported: %s", out.String())
-	})
-}
-
-func TestRedactedPortalUrl(t *testing.T) {
-	// Well formed, so url.Parse splits it and the shared helpers apply.
-	t.Run("Userinfo", func(t *testing.T) {
-		assert.Equal(t, "https://node:***@portal.example.com/x", redactedPortalUrl("https://node:s3cret@portal.example.com/x"))
-	})
-	t.Run("QueryParameter", func(t *testing.T) {
-		assert.Equal(t, "https://portal.example.com/x?access_token=***", redactedPortalUrl("https://portal.example.com/x?access_token=s3cret"))
-	})
-	// Malformed, which is the only way this is reached, so the textual removal is what applies.
-	t.Run("NoScheme", func(t *testing.T) {
-		assert.Equal(t, "node:***@portal.example.com", redactedPortalUrl("node:s3cret@portal.example.com"))
-	})
-	t.Run("SpaceInCredential", func(t *testing.T) {
-		assert.Equal(t, "https://node:***@portal.example.com", redactedPortalUrl("https://node:pa ss@portal.example.com"))
-	})
-	t.Run("NoCredential", func(t *testing.T) {
-		assert.Equal(t, "://nope", redactedPortalUrl("://nope"))
-	})
-	t.Run("Empty", func(t *testing.T) {
-		assert.Equal(t, "", redactedPortalUrl(""))
-	})
-}
-
-func TestRedactedUserinfo(t *testing.T) {
-	t.Run("EmptyScheme", func(t *testing.T) {
-		assert.Equal(t, "://***@portal.example.com", redactedUserinfo("://tokenonly@portal.example.com"))
-	})
-	t.Run("AtSignInPath", func(t *testing.T) {
-		// Only the authority is examined, so an at sign further along is not a credential.
-		assert.Equal(t, "https://portal.example.com/a@b", redactedUserinfo("https://portal.example.com/a@b"))
-	})
-	t.Run("SeveralAtSigns", func(t *testing.T) {
-		assert.Equal(t, "https://a:***@portal.example.com", redactedUserinfo("https://a:b@c@portal.example.com"))
-	})
-	t.Run("Idempotent", func(t *testing.T) {
-		once := redactedUserinfo("https://node:s3cret@portal.example.com")
-		assert.Equal(t, once, redactedUserinfo(once))
-	})
-	t.Run("NoAuthority", func(t *testing.T) {
-		assert.Equal(t, "not a url", redactedUserinfo("not a url"))
 	})
 }
 
@@ -1714,7 +1835,55 @@ func TestRegister_SocketPortal(t *testing.T) {
 	assert.Contains(t, out.String(), "successfully joined cluster")
 }
 
-// TestPersistRegistration checks which database settings bootstrap saves from a registration response.
+// TestRegisterWithPortal_PrimesJWKS checks that only a JWKS URL that can be used is requested after registration.
+func TestRegisterWithPortal_PrimesJWKS(t *testing.T) {
+	setBootstrapRetryPolicy(t, 1, 0)
+
+	for _, tc := range []struct {
+		name, jwksUrl string
+		requests      int32
+	}{
+		{"Usable", "/jwks.json", 1},
+		{"Unusable", "ftp://portal.example.test/jwks.json", 0},
+		{"Empty", "", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var requests atomic.Int32
+
+			jwksUrl := tc.jwksUrl
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/jwks.json":
+					requests.Add(1)
+					_ = json.NewEncoder(w).Encode(clusterjwt.JWKS{Keys: []clusterjwt.PublicJWK{{Kid: "test"}}})
+				case "/api/v1/cluster/nodes/register":
+					w.WriteHeader(http.StatusCreated)
+					_ = json.NewEncoder(w).Encode(cluster.RegisterResponse{UUID: rnd.UUID(), Node: cluster.Node{Name: "pp-node-01"}, JWKSUrl: jwksUrl})
+				default:
+					http.NotFound(w, r)
+				}
+			}))
+			defer srv.Close()
+
+			if tc.requests > 0 {
+				jwksUrl = srv.URL + tc.jwksUrl
+			}
+
+			out := captureBootstrapLog(t)
+			c := newBootstrapTestConfig(t, "bootstrap-prime-jwks")
+			c.Options().PortalUrl = srv.URL
+			c.Options().JoinToken = cluster.ExampleJoinToken
+			c.Options().JWKSUrl = srv.URL + "/jwks.json?configured"
+
+			bootstrapClusterNode(c)
+			assert.Contains(t, out.String(), "successfully joined cluster")
+			assert.Equal(t, tc.requests, requests.Load())
+			assert.NotContains(t, out.String(), "jwks prime skipped")
+		})
+	}
+}
+
+// TestPersistRegistration checks which settings bootstrap saves from a registration response.
 func TestPersistRegistration(t *testing.T) {
 	t.Run("UnusableServer", func(t *testing.T) {
 		// Without a DSN, database settings with a server address the instance cannot use are ignored as a
@@ -1790,6 +1959,52 @@ func TestPersistRegistration(t *testing.T) {
 		}
 
 		assert.NotContains(t, persisted, "DatabaseDSN")
+	})
+	t.Run("JWKSUrl", func(t *testing.T) {
+		// The URL of each registration is saved and replaces the one saved or configured before.
+		out := captureBootstrapLog(t)
+		c := newBootstrapTestConfig(t, "bootstrap-persist-jwks")
+		c.Options().JWKSUrl = "https://configured.example.test/jwks.json"
+		clusterUUID, nodeUUID := rnd.UUID(), rnd.UUIDv7()
+
+		for _, jwksUrl := range []string{"http://portal.example.test/jwks.json", "https://portal.example.test/jwks.json"} {
+			r := socketPortalResponse(clusterUUID, nodeUUID)
+			r.JWKSUrl = jwksUrl
+
+			require.NoError(t, persistRegistration(c, r, false))
+			assert.Equal(t, jwksUrl, c.JWKSUrl())
+			assert.Equal(t, jwksUrl, readBootstrapOptions(t, c)["JWKSUrl"])
+
+			// The saved URL applies after a restart, also if the Portal cannot be reached then.
+			restarted := &config.Options{JWKSUrl: "https://configured.example.test/jwks.json"}
+			require.NoError(t, restarted.Load(c.OptionsYaml()))
+			assert.Equal(t, jwksUrl, restarted.JWKSUrl)
+		}
+
+		assert.NotContains(t, out.String(), "JWKS URL")
+
+		// A response without a URL, or with one that cannot be used, keeps the saved URL.
+		for _, jwksUrl := range []string{"", "/.well-known/jwks.json", "ftp://portal.example.test/jwks.json"} {
+			r := socketPortalResponse(clusterUUID, nodeUUID)
+			r.JWKSUrl = jwksUrl
+
+			require.NoError(t, persistRegistration(c, r, false))
+			assert.Equal(t, "https://portal.example.test/jwks.json", c.JWKSUrl())
+			assert.Equal(t, "https://portal.example.test/jwks.json", readBootstrapOptions(t, c)["JWKSUrl"])
+		}
+
+		assert.Equal(t, 2, strings.Count(out.String(), "ignored JWKS URL"))
+	})
+	t.Run("UnusableJWKSUrl", func(t *testing.T) {
+		// A configured URL is not written to options.yml in place of one that is ignored.
+		c := newBootstrapTestConfig(t, "bootstrap-persist-jwks-unusable")
+		c.Options().JWKSUrl = "https://configured.example.test/jwks.json"
+		r := socketPortalResponse(rnd.UUID(), rnd.UUIDv7())
+		r.JWKSUrl = "/.well-known/jwks.json"
+
+		require.NoError(t, persistRegistration(c, r, false))
+		assert.Equal(t, "https://configured.example.test/jwks.json", c.JWKSUrl())
+		assert.NotContains(t, readBootstrapOptions(t, c), "JWKSUrl")
 	})
 	t.Run("NoHost", func(t *testing.T) {
 		// Database settings without a host are skipped, also when the DSN names one.

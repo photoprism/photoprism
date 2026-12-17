@@ -959,7 +959,7 @@ func TestIndex_Insta360DualStream(t *testing.T) {
 		folder := "insta360dualstream"
 		cfg := newInsta360StackConfig(t, folder, false)
 		writeInsta360Streams(t, cfg, filepath.Join(cfg.OriginalsPath(), folder, name), "libx264", "320x320", "320x320")
-		hook := newInsta360LogHook(t)
+		hook := captureLog(t)
 		indexInsta360StackFolder(cfg, folder, false, true)
 		assert.Empty(t, insta360DewarpWarnings(hook))
 
@@ -1006,7 +1006,7 @@ func TestIndex_Insta360DualStream(t *testing.T) {
 		require.NoError(t, fs.Copy("testdata/flash.jpg", filepath.Join(dir, name+".jpg"), false))
 
 		// A preview the user added is kept, and is not reported as a failed dewarp.
-		hook := newInsta360LogHook(t)
+		hook := captureLog(t)
 		indexInsta360StackFolder(cfg, folder, true, false)
 		assert.Empty(t, insta360DewarpWarnings(hook))
 		assert.FileExists(t, filepath.Join(dir, name+".jpg"))
@@ -1021,7 +1021,7 @@ func TestIndex_Insta360DualStream(t *testing.T) {
 		require.NoError(t, os.WriteFile(wrapper, []byte("#!/bin/sh\ncase \"$*\" in *v360*) exit 1;; esac\nexec "+cfg.FFmpegBin()+" \"$@\"\n"), 0o700))
 		cfg.Options().FFmpegBin = wrapper
 
-		hook := newInsta360LogHook(t)
+		hook := captureLog(t)
 		indexInsta360StackFolder(cfg, folder, false, true)
 
 		previews := insta360StackPreviews(t, folder)
@@ -1063,7 +1063,7 @@ func TestIndex_Insta360SingleLensPhoto(t *testing.T) {
 			cfg := newInsta360StackConfig(t, folder, false)
 			writeInsta360Photo(t, cfg, filepath.Join(cfg.OriginalsPath(), folder, name), tc.size)
 
-			hook := newInsta360LogHook(t)
+			hook := captureLog(t)
 			indexInsta360StackFolder(cfg, folder, false, true)
 			assert.Empty(t, insta360DewarpWarnings(hook))
 			assert.Equal(t, "", original(t, folder).FileProjection)
@@ -1408,18 +1408,6 @@ func writeInsta360Streams(t *testing.T, cfg *config.Config, fileName, codec stri
 	require.NoError(t, err, strings.TrimSpace(string(out)))
 }
 
-// newInsta360LogHook captures log entries until the test ends, restoring the previous hooks afterwards.
-func newInsta360LogHook(t *testing.T) *test.Hook {
-	t.Helper()
-	logger := logrus.StandardLogger()
-	oldHooks := make(logrus.LevelHooks, len(logger.Hooks))
-	for level, hooks := range logger.Hooks {
-		oldHooks[level] = append([]logrus.Hook(nil), hooks...)
-	}
-	t.Cleanup(func() { logger.ReplaceHooks(oldHooks) })
-	return test.NewGlobal()
-}
-
 // insta360DewarpWarnings returns the warnings about 360° originals that could not be dewarped.
 func insta360DewarpWarnings(hook *test.Hook) (result []string) {
 	for _, entry := range hook.AllEntries() {
@@ -1498,7 +1486,7 @@ func TestIndex_Insta360RightLensTypeMismatch(t *testing.T) {
 	require.NoError(t, err)
 	require.Error(t, right.CheckType(), "right lens must fail the type check")
 
-	hook := newInsta360LogHook(t)
+	hook := captureLog(t)
 	indexInsta360StackFolder(cfg, folder, false, true)
 
 	previews := insta360StackPreviews(t, folder)

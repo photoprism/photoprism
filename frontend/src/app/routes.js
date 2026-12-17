@@ -589,15 +589,28 @@ export default [
         next();
       } else {
         $config.load().finally(() => {
-          // Open new faces tab when there are no people.
-          if ($config.values.count.people === 0) {
-            if ($config.allow("people", "manage")) {
-              next({ name: "people_faces" });
-            } else {
-              next({ name: "albums" });
-            }
-          } else {
+          // Falls back like an empty people page when the session may not see people.
+          const mayView = $config.feature("people") && $config.allow("people", "search");
+
+          if (mayView && $config.values.count.people !== 0) {
             next();
+          } else if (mayView && $config.allow("people", "manage")) {
+            next({ name: "people_faces" });
+          } else if ($config.feature("albums") && $config.allow("albums", "view")) {
+            next({ name: "albums" });
+          } else {
+            const defaultRoute = $session.getDefaultRoute();
+
+            // Opens the people page, or stays put if people may not be seen, rather than redirecting to itself.
+            if (defaultRoute === "people" || defaultRoute === from.name) {
+              if (mayView) {
+                next();
+              } else {
+                next(false);
+              }
+            } else {
+              next({ name: defaultRoute });
+            }
           }
         });
       }

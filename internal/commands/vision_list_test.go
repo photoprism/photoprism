@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/sirupsen/logrus"
-	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -271,8 +270,7 @@ func TestVisionListCommand(t *testing.T) {
 	t.Run("LogCount", func(t *testing.T) {
 		logger, ok := log.(*logrus.Logger)
 		require.True(t, ok)
-		hook := test.NewLocal(logger)
-		t.Cleanup(hook.Reset)
+		hook := captureLoggerHook(t, logger)
 
 		rows := visionListJSON(t)
 		var messages []string

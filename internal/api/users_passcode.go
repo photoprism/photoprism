@@ -300,7 +300,7 @@ func checkUserPasscodeAuth(c *gin.Context, action acl.Permission) (*entity.Sessi
 			return s, nil, nil, authn.ErrInvalidRequest
 		}
 
-		Error(c, http.StatusBadRequest, err, i18n.ErrInvalidPassword)
+		AbortWithDetails(c, http.StatusBadRequest, i18n.ErrInvalidPassword, err)
 		return s, nil, nil, authn.ErrInvalidRequest
 	} else if authn.KeyTOTP.NotEqual(frm.Type) {
 		Abort(c, http.StatusBadRequest, i18n.ErrUnsupportedType)

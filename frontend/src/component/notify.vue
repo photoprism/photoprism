@@ -1,7 +1,7 @@
 <template>
   <teleport to="body">
     <div id="notify">
-      <transition name="fade-transition">
+      <transition name="fade-transition" :css="!$config.test">
         <div v-if="visible" :class="'p-notify--' + message.color" class="p-notify v-snackbar" role="alert" @click.stop.prevent="showNext">
           <div class="v-snackbar__wrapper">
             <span class="v-snackbar__underlay"></span>
@@ -74,7 +74,6 @@ export default {
       // Log notifications in test mode.
       if (this.$config.test) {
         console.log(type + ": " + m.toLowerCase());
-        return;
       }
 
       // First letter of the message should be uppercase, also when it starts with an isolated name.

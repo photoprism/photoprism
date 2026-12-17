@@ -70,11 +70,12 @@
     expect an interactive session. None of them are reachable through a PhotoPrism
     conversion command, which always passes a real file path.
 
-    MVG and MSVG must stay enabled: SVG rendering is routed through them, and blocking
-    either one breaks vector previews. PDF, PS, EPS, and AI also stay enabled, since
-    document and vector previews rasterize through the Ghostscript delegate.
+    SVG, SVGZ, MSVG, and MVG, ImageMagick's SVG coders, its own SVG renderer, and the
+    drawing language it translates SVG into, are disabled as well: PhotoPrism renders
+    SVG with rsvg-convert only. PDF, PS, EPS, and AI stay enabled, since document and
+    vector previews rasterize through the Ghostscript delegate.
   -->
-  <policy domain="coder" rights="none" pattern="{MSL,TEXT,SHOW,WIN,PLT,VID,EPHEMERAL,CLIPBOARD,X,XPS}"/>
+  <policy domain="coder" rights="none" pattern="{MSL,TEXT,SHOW,WIN,PLT,VID,EPHEMERAL,CLIPBOARD,X,XPS,SVG,SVGZ,MSVG,MVG}"/>
 
   <!-- Indirect reads are not permitted, so an "@file" argument cannot pull in a file list. -->
   <policy domain="path" rights="none" pattern="@*"/>

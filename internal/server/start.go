@@ -143,10 +143,8 @@ func newRouter(conf *config.Config) *gin.Engine {
 	// Configure trusted proxy ranges and forwarded client IP headers.
 	configureTrustedProxySettings(router, conf)
 
-	// Enable support for HTTP/2 without TLS if a trusted platform header is set.
-	if conf.TrustedPlatform() != "" {
-		router.UseH2C = true
-	}
+	// Remove the temporary files of parsed multipart forms once a request has been handled.
+	router.Use(RemoveMultipartForms())
 
 	// Register panic recovery middleware.
 	router.Use(Recovery())
@@ -307,6 +305,7 @@ func StartTLS(s *http.Server, l net.Listener) {
 // newTLSServer creates the HTTPS server for tls mode with the specified certificate.
 func newTLSServer(handler http.Handler, conf *config.Config, keyPair tls.Certificate) *http.Server {
 	server := newHTTPServer(handler, conf)
+	server.Protocols = nil
 	server.Addr = dns.JoinHostPort(conf.HttpHost(), conf.HttpPort())
 	server.TLSConfig = &tls.Config{
 		MinVersion:   tls.VersionTLS12,
@@ -324,6 +323,7 @@ func newAutoTLSServer(handler http.Handler, conf *config.Config, m *autocert.Man
 	tlsConfig.GetCertificate = certificateWarner(tlsConfig.GetCertificate, conf.SiteDomain(), certificateWarnInterval)
 
 	server := newHTTPServer(handler, conf)
+	server.Protocols = nil
 	server.Addr = dns.JoinHostPort(conf.HttpHost(), conf.HttpPort())
 	server.TLSConfig = tlsConfig
 
@@ -367,7 +367,7 @@ func newHTTPServer(handler http.Handler, conf *config.Config) *http.Server {
 		idleTimeout = conf.HttpIdleTimeout()
 	}
 
-	return &http.Server{
+	server := &http.Server{
 		ReadHeaderTimeout: headerTimeout,
 		ReadTimeout:       0,
 		WriteTimeout:      0,
@@ -375,4 +375,15 @@ func newHTTPServer(handler http.Handler, conf *config.Config) *http.Server {
 		MaxHeaderBytes:    headerBytes,
 		Handler:           handler,
 	}
+
+	// Accept HTTP/2 without TLS from clients with prior knowledge, such as a platform load balancer, if a
+	// trusted platform header is set. The TLS servers reset this, so HTTPS keeps the Go defaults.
+	if conf != nil && conf.TrustedPlatform() != "" {
+		server.Protocols = new(http.Protocols)
+		server.Protocols.SetHTTP1(true)
+		server.Protocols.SetHTTP2(true)
+		server.Protocols.SetUnencryptedHTTP2(true)
+	}
+
+	return server
 }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
+	"github.com/photoprism/photoprism/pkg/media"
 )
 
 const (
@@ -54,6 +55,23 @@ const (
 	MaxMCPRequestBytes int64 = MaxMutationRequestBytes
 )
 
+// Limits of the images a Vision API caller sends, next to MaxVisionRequestBytes, so they can be changed in one place.
+var (
+	// MaxVisionImageSide is the longest side in pixels of a caller image the Vision API accepts.
+	MaxVisionImageSide = 8192
+	// MaxVisionImagePixels is the number of pixels of a caller image the Vision API accepts.
+	MaxVisionImagePixels = 40_000_000
+)
+
+func init() {
+	media.ImageLimits = visionImageLimits
+}
+
+// visionImageLimits returns MaxVisionImageSide and MaxVisionImagePixels for the image checks of media.ReadUrlImage.
+func visionImageLimits() (maxSide, maxPixels int) {
+	return MaxVisionImageSide, MaxVisionImagePixels
+}
+
 // LimitRequestBodyBytes caps the readable request body size for the current handler.
 func LimitRequestBodyBytes(c *gin.Context, limit int64) {
 	if c == nil || c.Request == nil || c.Request.Body == nil || limit <= 0 {
@@ -64,7 +82,7 @@ func LimitRequestBodyBytes(c *gin.Context, limit int64) {
 }
 
 // multipartForm parses the multipart form of the request with MaxMultipartMemoryBytes as its
-// in-memory threshold and returns it. The caller removes its temporary files with removeMultipartForm;
+// in-memory threshold and returns it. The caller removes its temporary files with RemoveMultipartForm;
 // when parsing fails, they are removed here, since the form may have been read despite the error.
 func multipartForm(c *gin.Context) (*multipart.Form, error) {
 	if c == nil || c.Request == nil {
@@ -72,7 +90,7 @@ func multipartForm(c *gin.Context) (*multipart.Form, error) {
 	}
 
 	if err := c.Request.ParseMultipartForm(MaxMultipartMemoryBytes); err != nil {
-		removeMultipartForm(c.Request.MultipartForm)
+		RemoveMultipartForm(c.Request.MultipartForm)
 		c.Request.MultipartForm = nil
 		return nil, err
 	}
@@ -80,15 +98,15 @@ func multipartForm(c *gin.Context) (*multipart.Form, error) {
 	return c.Request.MultipartForm, nil
 }
 
-// removeMultipartForm removes the temporary files of a parsed multipart form, so that they do not
+// RemoveMultipartForm removes the temporary files of a parsed multipart form, so that they do not
 // outlive the request.
-func removeMultipartForm(f *multipart.Form) {
+func RemoveMultipartForm(f *multipart.Form) {
 	if f == nil {
 		return
 	}
 
 	if err := f.RemoveAll(); err != nil {
-		log.Warnf("upload: %s", clean.Error(err))
+		log.Warnf("multipart: %s", clean.Error(err))
 	}
 }
 

@@ -25,6 +25,12 @@ func TestCachedAlbumByUID(t *testing.T) {
 			t.Fatal("error expected")
 		}
 	})
+	t.Run("NotFound", func(t *testing.T) {
+		_, err := CachedAlbumByUID("as6sg6bxpogaaaaa")
+		assert.ErrorIs(t, err, ErrAlbumNotFound)
+		_, err = CachedAlbumByUID("fxgsdrgrg")
+		assert.NotErrorIs(t, err, ErrAlbumNotFound)
+	})
 	t.Run("As6sg6bxpogaaba7", func(t *testing.T) {
 		if result, err := CachedAlbumByUID("as6sg6bxpogaaba7"); err != nil {
 			t.Fatal(err)

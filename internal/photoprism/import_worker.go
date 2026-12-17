@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/log/status"
+	"github.com/photoprism/photoprism/pkg/media"
 )
 
 // ImportJob describes a media import task pulled from the worker queue.
@@ -255,7 +256,19 @@ func ImportWorker(jobs <-chan ImportJob) {
 
 		keepSidecars := mainHeld && !allowedNew
 
-		for _, f := range insta360ImportOrder(related) {
+		// XMP sidecars are placed last, next to the file they are paired with, and compared with the sidecars
+		// next to a paired file that is already in originals.
+		pairs := xmpPairs(related.Files)
+		placed := make(map[*MediaFile]string, len(related.Files))
+		var placedNames []string
+		allowedMain := make(map[string]bool, len(related.Files))
+		stored := make(map[*MediaFile]string, len(related.Files))
+		isXmp := func(f *MediaFile) bool { return f != nil && f.IsXMP() }
+		order := slices.Clone(insta360ImportOrder(related))
+		xmps := slices.DeleteFunc(slices.Clone(order), func(f *MediaFile) bool { return !isXmp(f) })
+		order = append(slices.DeleteFunc(order, isXmp), xmps...)
+
+		for _, f := range order {
 			relFileName := f.RelName(src)
 			checked := results[f.FileName()].match
 			destFileName, err := "", error(nil)
@@ -270,8 +283,14 @@ func ImportWorker(jobs <-chan ImportJob) {
 			case checked == storedSame || checked == storedMaybeSame:
 			case mainDestKnown && related.Main.HasSameName(f):
 				destFileName, err = mainDest, mainDestErr
+			case f.IsXMP():
+				destFileName, err = imp.xmpDestination(related.Main, f, opt.DestFolder, xmpTargets(f, related, pairs, placed), xmpTargets(f, related, pairs, stored))
 			default:
 				destFileName, err = imp.destinationFilename(related.Main, f, opt.DestFolder, results[f.FileName()])
+			}
+
+			if err != nil && destFileName != "" && !f.IsSidecar() {
+				stored[f] = destFileName
 			}
 
 			// A sidecar that would get a free name stays too, while one whose content is there is a duplicate.
@@ -336,12 +355,25 @@ func ImportWorker(jobs <-chan ImportJob) {
 					}
 
 					job.Failures.add(importErr)
+					delete(relatedOriginalNames, destFileName)
 
 					if destMainFileName == destFileName {
 						destMainFileName = ""
 					}
 
 					continue
+				}
+
+				if !f.IsSidecar() {
+					placed[f] = destFileName
+				}
+
+				if importErr == nil {
+					placedNames = append(placedNames, destFileName)
+
+					// Files the import may not index as main files, and the other members of an Insta360 capture, are
+					// not indexed in place of the main file.
+					allowedMain[destFileName] = !f.IsSidecar() && mainTypeRefused(f, allowExt) == "" && !insta360ImportedMember(originalName, relFileName)
 				}
 
 				if destOtherFileName == "" && !f.IsSidecar() && !related.Main.HasSameName(f) && mainTypeRefused(f, allowExt) == "" {
@@ -420,7 +452,11 @@ func ImportWorker(jobs <-chan ImportJob) {
 			destMainFileName = destOtherFileName
 		}
 
-		if destMainFileName != "" {
+		// If the main file cannot be indexed, e.g. as no preview can be created for it, the next file the import placed
+		// is indexed in its place with the files related to it, so that they get rows.
+		triedMains, failedPreviews := make(map[string]bool), make(map[string]bool)
+
+		for _, destMainFileName := range mainCandidates(destMainFileName, placedNames, func(name string) bool { return allowedMain[name] }) {
 			f, err := NewMediaFile(destMainFileName)
 
 			if err != nil {
@@ -438,10 +474,21 @@ func ImportWorker(jobs <-chan ImportJob) {
 				log.Warnf("import: %s", clean.Error(jsonErr))
 			}
 
-			// Create JPEG sidecar for media files in other formats so that thumbnails can be created.
+			// Create JPEG sidecar for media files in other formats so that thumbnails can be created,
+			// unless the original exceeds the resolution limit.
 			if o.Convert && f.IsMedia() && !f.HasPreviewImage() {
-				if img, imgErr := imp.convert.ToImage(f, false); imgErr != nil {
+				if _, limitErr := f.ExceedsResolution(o.ResolutionLimit); limitErr != nil {
+					log.Errorf("import: %s", limitErr)
+					triedMains[f.FileName()], failedPreviews[f.FileName()] = true, true
+					continue
+				} else if img, imgErr := imp.convert.ToImage(f, false); imgErr != nil {
 					log.Errorf("import: failed to create preview image for %s (%s)", clean.Log(f.RootRelName()), clean.Error(imgErr))
+					failedPreviews[f.FileName()] = true
+
+					if errors.Is(imgErr, status.ErrInsufficientStorage) {
+						break
+					}
+
 					continue
 				} else if img == nil {
 					log.Debugf("import: skipped creating preview image for %s", clean.Log(f.RootRelName()))
@@ -458,6 +505,11 @@ func ImportWorker(jobs <-chan ImportJob) {
 				continue
 			} else if thumbsErr := img.GenerateThumbnails(imp.thumbPath(), false); thumbsErr != nil {
 				log.Errorf("import: failed to generate thumbnails for %s (%s)", clean.Log(f.RootRelName()), clean.Error(thumbsErr))
+
+				if errors.Is(thumbsErr, status.ErrInsufficientStorage) {
+					break
+				}
+
 				continue
 			}
 
@@ -480,13 +532,24 @@ func ImportWorker(jobs <-chan ImportJob) {
 				}
 			}
 
+			// A main file that failed for an earlier candidate is not indexed again.
+			if triedMains[related.Main.FileName()] {
+				continue
+			}
+
+			triedMains[related.Main.FileName()] = true
+
+			// Files placed by this import that the group of the main file does not contain by name, e.g. the other
+			// RAW file of a numbered or edited pair, are indexed with it as well.
+			related.Files = append(related.Files, placedOutside(related, placedNames)...)
+
 			// Ensure every convertible file in the stack has its own preview image, mirroring
 			// IndexRelated. Otherwise a stack with more than one such file (e.g. a base .svg plus
 			// a .touch.svg variant) gets only a single preview, leaving the file that becomes the
 			// indexed primary without a matching sidecar so its photo stays hidden until a rescan.
 			if o.Convert {
 				for _, rf := range related.Files {
-					if rf == nil || !rf.IsMedia() || rf.HasPreviewImage() || rf.CheckType() != nil {
+					if rf == nil || !rf.IsMedia() || rf.HasPreviewImage() || failedPreviews[rf.FileName()] || rf.CheckType() != nil {
 						continue
 					} else if insta360ImportedMember(originalName, relatedOriginalNames[rf.FileName()]) {
 						// The combined preview of an imported capture is made from its left lens.
@@ -500,6 +563,7 @@ func ImportWorker(jobs <-chan ImportJob) {
 
 					if img, imgErr := imp.convert.ToImage(rf, false); imgErr != nil {
 						log.Warnf("import: could not create preview image for %s (%s)", clean.Log(rf.RootRelName()), clean.Error(imgErr))
+						failedPreviews[rf.FileName()] = true
 					} else if img != nil {
 						if thumbsErr := img.GenerateThumbnails(imp.thumbPath(), false); thumbsErr != nil {
 							log.Warnf("import: failed to generate thumbnails for %s (%s)", clean.Log(img.RootRelName()), thumbsErr.Error())
@@ -530,13 +594,7 @@ func ImportWorker(jobs <-chan ImportJob) {
 
 				// Index main MediaFile.
 				main.SetRelatedMain(main)
-				mainOriginalName := originalName
-
-				if mainHeld {
-					mainOriginalName = relatedOriginalNames[main.FileName()]
-				}
-
-				res := ind.UserMediaFile(main, o, mainOriginalName, "", opt.UID)
+				res := ind.UserMediaFile(main, o, relatedOriginalNames[main.FileName()], "", opt.UID)
 
 				// Log result.
 				log.Infof("import: %s main %s file %s", res, main.FileType(), clean.Log(main.RootRelName()))
@@ -617,8 +675,26 @@ func ImportWorker(jobs <-chan ImportJob) {
 			if o.Convert && photoUID != "" && !archived && related.Main != nil {
 				imp.updateInsta360Preview(related.Main, o, photoUID, opt.UID)
 			}
+
+			break
 		}
 	}
+}
+
+// mainCandidates returns the file names to index a group with, the main file first and then the other placed files
+// that can be main files and that allowed accepts, each once.
+func mainCandidates(main string, placed []string, allowed func(name string) bool) (result []string) {
+	if main != "" {
+		result = append(result, main)
+	}
+
+	for _, name := range placed {
+		if name != main && media.MainFile(name) && !slices.Contains(result, name) && (allowed == nil || allowed(name)) {
+			result = append(result, name)
+		}
+	}
+
+	return result
 }
 
 // updateInsta360Preview replaces the preview of an imported capture's left lens with one made from both lenses.
@@ -641,4 +717,37 @@ func (imp *Import) updateInsta360Preview(main *MediaFile, o IndexOptions, photoU
 	img.SetRelatedMain(main)
 	res := imp.index.UserMediaFile(img, o, "", photoUID, userUID)
 	log.Infof("import: %s related %s file %s", res, img.FileType(), clean.Log(img.RootRelName()))
+}
+
+// placedOutside returns the files with the given names that are not part of a group but may be, as for
+// MediaFile.RelatedFiles in originals.
+func placedOutside(related RelatedFiles, names []string) (result MediaFiles) {
+	have := fileNameSet(related.Files)
+
+	for _, name := range names {
+		if have[name] {
+			continue
+		}
+
+		have[name] = true
+
+		if f, err := NewMediaFile(name); err == nil && relatedFileAllowed(f, true) {
+			result = append(result, f)
+		}
+	}
+
+	return result
+}
+
+// fileNameSet returns the names of the files.
+func fileNameSet(files MediaFiles) map[string]bool {
+	result := make(map[string]bool, len(files))
+
+	for _, f := range files {
+		if f != nil {
+			result[f.FileName()] = true
+		}
+	}
+
+	return result
 }

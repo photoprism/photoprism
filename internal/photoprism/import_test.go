@@ -1382,6 +1382,39 @@ func TestImport_StartMissingPath(t *testing.T) {
 	assertMissingFolderNotice(t, s.Receiver, "import: directory", "e2e-missing/folder", cfg.ImportPath())
 }
 
+// TestImport_RunStorageFolder checks that a source folder in a storage folder inside the import folder is not
+// there for the import, so its files are neither copied nor moved.
+func TestImport_RunStorageFolder(t *testing.T) {
+	cfg := config.TestConfig()
+	convert := NewConvert(cfg)
+	imp := NewImport(cfg, NewIndex(cfg, convert, NewFiles(), NewPhotos()), convert)
+	base := filepath.Join(cfg.ImportPath(), "e2e-storage")
+	storage := filepath.Join(base, "storage")
+	require.NoError(t, fs.MkdirAll(filepath.Join(storage, "cache")))
+	t.Cleanup(func() { _ = os.RemoveAll(base) })
+	require.NoError(t, os.WriteFile(filepath.Join(storage, fs.PPStorageFilename), []byte("1"), fs.ModeFile))
+	writeTestJpeg(t, filepath.Join(storage, "cache", "photo.jpg"), 323)
+
+	s := event.Subscribe("notify.error")
+	defer event.Unsubscribe(s)
+
+	for _, src := range []string{storage, filepath.Join(storage, "cache")} {
+		done, err := imp.Run(ImportOptionsMove(src, ""))
+		require.Error(t, err, src)
+		assert.Empty(t, done, src)
+		assert.FileExists(t, filepath.Join(storage, "cache", "photo.jpg"))
+		assertMissingFolderNotice(t, s.Receiver, "import: directory", fs.RelName(src, cfg.ImportPath()), cfg.ImportPath())
+	}
+
+	// Uploads staged in a storage folder that is inside the import folder are imported.
+	t.Run("UploadStaging", func(t *testing.T) {
+		staging := filepath.Join(storage, "users", "upload", "empty")
+		require.NoError(t, fs.MkdirAll(staging))
+		_, err := imp.Run(ImportOptionsUpload(staging, ""))
+		assert.NoError(t, err)
+	})
+}
+
 // TestSameFileInfo checks that a file counts as unchanged only while it is the same file with the same size and
 // modification time.
 func TestSameFileInfo(t *testing.T) {

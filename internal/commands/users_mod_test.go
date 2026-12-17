@@ -510,3 +510,71 @@ func TestUsersModCommand_Restore(t *testing.T) {
 		assert.True(t, entity.FindUser(entity.User{UserUID: deleted.UserUID}).IsDeleted())
 	})
 }
+
+func TestUsersModCommand_RestorePassword(t *testing.T) {
+	requireTestDb(t)
+
+	// newDeletedPasswordUser creates a deleted account with the provider and the password "restore-old-pw".
+	newDeletedPasswordUser := func(t *testing.T, name string, provider authn.ProviderType) *entity.User {
+		t.Helper()
+
+		m := &entity.User{UserName: name, UserRole: "admin", CanLogin: true, AuthProvider: provider.String()}
+
+		if provider.Is(authn.ProviderOIDC) {
+			m.AuthID = rnd.UUID()
+		}
+
+		require.NoError(t, m.Create())
+		t.Cleanup(func() {
+			reopenConnection()
+			removeTestUser(t, m.UserUID)
+		})
+		require.NoError(t, m.SetPassword("restore-old-pw"))
+		require.NoError(t, m.Delete())
+
+		return m
+	}
+
+	t.Run("OidcClearsPassword", func(t *testing.T) {
+		m := newDeletedPasswordUser(t, "restoremodoidcpw", authn.ProviderOIDC)
+
+		_, err := RunWithTestContext(UsersModCommand, []string{"mod", "--restore", "restoremodoidcpw"})
+		require.NoError(t, err)
+		assert.False(t, entity.FindUserByName("restoremodoidcpw").IsDeleted())
+		assert.Nil(t, entity.FindPassword(m.UserUID))
+	})
+	t.Run("RestoredAsOidc", func(t *testing.T) {
+		m := newDeletedPasswordUser(t, "restoremodasoidc", authn.ProviderLocal)
+
+		_, err := RunWithTestContext(UsersModCommand, []string{"mod", "--restore", "--auth=oidc", "restoremodasoidc"})
+		require.NoError(t, err)
+		assert.Nil(t, entity.FindPassword(m.UserUID))
+	})
+	t.Run("OidcWithPassword", func(t *testing.T) {
+		m := newDeletedPasswordUser(t, "restoremodoidcnew", authn.ProviderOIDC)
+
+		_, err := RunWithTestContext(UsersModCommand, []string{"mod", "--restore", "--password=restore-new-pw", "restoremodoidcnew"})
+		require.NoError(t, err)
+		pw := entity.FindPassword(m.UserUID)
+		require.NotNil(t, pw)
+		assert.True(t, pw.Invalid("restore-old-pw"))
+		assert.False(t, pw.Invalid("restore-new-pw"))
+	})
+	t.Run("LocalKeepsPassword", func(t *testing.T) {
+		m := newDeletedPasswordUser(t, "restoremodlocalpw", authn.ProviderLocal)
+
+		_, err := RunWithTestContext(UsersModCommand, []string{"mod", "--restore", "restoremodlocalpw"})
+		require.NoError(t, err)
+		pw := entity.FindPassword(m.UserUID)
+		require.NotNil(t, pw)
+		assert.False(t, pw.Invalid("restore-old-pw"))
+	})
+	t.Run("ActiveOidcKeepsPassword", func(t *testing.T) {
+		m := newDeletedPasswordUser(t, "restoremodoidcactive", authn.ProviderOIDC)
+		require.NoError(t, entity.UnscopedDb().Model(m).UpdateColumn("deleted_at", nil).Error)
+
+		_, err := RunWithTestContext(UsersModCommand, []string{"mod", "--name=Changed", "restoremodoidcactive"})
+		require.NoError(t, err)
+		assert.NotNil(t, entity.FindPassword(m.UserUID))
+	})
+}

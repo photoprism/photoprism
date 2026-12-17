@@ -1,7 +1,12 @@
 package photoprism
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
+	"image"
+	"image/color"
+	"image/jpeg"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,6 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/ffmpeg/encode"
 	"github.com/photoprism/photoprism/internal/raw"
 	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/thumb"
@@ -369,6 +375,32 @@ func TestConvert_ToImage(t *testing.T) {
 		t.Logf("jpeg: %s", imageFile.FileName())
 
 		_ = imageFile.Remove()
+	})
+	t.Run("SvgReplacesJpegPreview", func(t *testing.T) {
+		if !cnf.VectorEnabled() {
+			t.Skip("vector graphics support must be enabled")
+		}
+
+		dir := filepath.Join(cnf.OriginalsPath(), "svg-replace")
+		require.NoError(t, os.MkdirAll(dir, fs.ModeDir))
+		t.Cleanup(func() { _ = os.RemoveAll(dir) })
+
+		svgName := filepath.Join(dir, "agpl.svg")
+		require.NoError(t, fs.Copy(fs.Abs("./testdata/agpl.svg"), svgName, false))
+		mediaFile, err := NewMediaFile(svgName)
+		require.NoError(t, err)
+
+		// A JPEG preview in the sidecar folder, as older versions rendered with ImageMagick.
+		jpegName, _ := fs.FileName(svgName, cnf.SidecarPath(), cnf.OriginalsPath(), fs.ExtJpeg)
+		require.NoError(t, fs.Copy("testdata/flash.jpg", jpegName, false))
+		t.Cleanup(func() { _ = os.RemoveAll(filepath.Dir(jpegName)) })
+
+		imageFile, err := convert.ToImage(mediaFile, true)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = imageFile.Remove() })
+
+		assert.Equal(t, fs.ExtPng, fs.LowerExt(imageFile.FileName()))
+		assert.NoFileExists(t, jpegName)
 	})
 	t.Run("SvgWithVectorsDisabled", func(t *testing.T) {
 		svgFile := fs.Abs("./testdata/agpl.svg")
@@ -1276,6 +1308,45 @@ func TestConvert_PngConvertCmds(t *testing.T) {
 
 		t.Logf("commands: %#v", cmds)
 	})
+	t.Run("SvgWithRsvgOnly", func(t *testing.T) {
+		if !cnf.ImageMagickEnabled() || !cnf.VectorEnabled() {
+			t.Skip("ImageMagick and vector graphics support must be enabled")
+		}
+
+		mediaFile, err := NewMediaFile(fs.Abs("./testdata/agpl.svg"))
+		require.NoError(t, err)
+
+		cmds, _, err := convert.PngConvertCmds(mediaFile, filepath.Join(t.TempDir(), "agpl.png"))
+		require.NoError(t, err)
+		require.Len(t, cmds, 1)
+		assert.Equal(t, filepath.Base(cnf.RsvgConvertBin()), filepath.Base(cmds[0].Cmd.Path))
+
+		cmds, _, err = convert.JpegConvertCmds(mediaFile, filepath.Join(t.TempDir(), "agpl.jpg"), "")
+		assert.Error(t, err)
+		assert.Empty(t, cmds)
+	})
+	t.Run("MarkupUnderOtherExtensions", func(t *testing.T) {
+		if !cnf.ImageMagickEnabled() || !cnf.VectorEnabled() {
+			t.Skip("ImageMagick and vector graphics support must be enabled")
+		}
+
+		svgData, err := os.ReadFile("./testdata/agpl.svg")
+		require.NoError(t, err)
+
+		for _, name := range []string{"agpl.eps", "agpl.ai", "agpl.psd"} {
+			fileName := filepath.Join(t.TempDir(), name)
+			require.NoError(t, os.WriteFile(fileName, svgData, fs.ModeFile))
+			mediaFile, mediaErr := NewMediaFile(fileName)
+			require.NoError(t, mediaErr)
+
+			pngCmds, _, _ := convert.PngConvertCmds(mediaFile, filepath.Join(t.TempDir(), "out.png"))
+			jpegCmds, _, _ := convert.JpegConvertCmds(mediaFile, filepath.Join(t.TempDir(), "out.jpg"), "")
+
+			for _, c := range append(pngCmds, jpegCmds...) {
+				assert.NotEqual(t, filepath.Base(cnf.ImageMagickBin()), filepath.Base(c.Cmd.Path), name)
+			}
+		}
+	})
 	t.Run("Raw", func(t *testing.T) {
 		// RAW is converted to JPEG, not PNG: no converter command is emitted and the call reports
 		// the format as unsupported (see internal/raw/README.md).
@@ -1385,6 +1456,60 @@ func TestConvert_publishImageOutput(t *testing.T) {
 		require.NoError(t, convert.publishImageOutput(c, data, imageName, nil))
 		assert.Equal(t, "6", exifOrientationTag(t, cnf, imageName))
 		noSiblings(t, dir, "raw.dng.jpg")
+	})
+	t.Run("AbovePixelBudget", func(t *testing.T) {
+		dir := t.TempDir()
+		imageName := filepath.Join(dir, "raw.dng.jpg")
+		maxPixels := fs.MaxImagePixels
+		fs.MaxImagePixels = 100
+		t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
+		err := convert.publishImageOutput(NewConvertCmd(exec.Command("exiftool")), data, imageName, nil)
+		fs.MaxImagePixels = maxPixels
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		noSiblings(t, dir)
+	})
+	t.Run("AboveScanLimit", func(t *testing.T) {
+		progressive, readErr := os.ReadFile(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive.jpg"))
+		require.NoError(t, readErr)
+		dir := t.TempDir()
+		imageName := filepath.Join(dir, "raw.dng.jpg")
+		maxScans := fs.MaxJpegScans
+		fs.MaxJpegScans = 9
+		t.Cleanup(func() { fs.MaxJpegScans = maxScans })
+		err := convert.publishImageOutput(NewConvertCmd(exec.Command("exiftool")), progressive, imageName, nil)
+		fs.MaxJpegScans = maxScans
+		assert.ErrorIs(t, err, fs.ErrImageTooComplex)
+		noSiblings(t, dir)
+	})
+	t.Run("LimitsBeforeVerification", func(t *testing.T) {
+		dir := t.TempDir()
+		imageName := filepath.Join(dir, "raw.dng.jpg")
+		maxPixels := fs.MaxImagePixels
+		fs.MaxImagePixels = 100
+		t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
+		err := convert.publishImageOutput(NewConvertCmd(exec.Command("exiftool")).WithImageVerification(), data, imageName, nil)
+		fs.MaxImagePixels = maxPixels
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.NotContains(t, err.Error(), "undecodable")
+		noSiblings(t, dir)
+	})
+	t.Run("AboveResolutionLimit", func(t *testing.T) {
+		// A preview above the resolution limit is refused from its header, before the verification decodes it,
+		// so truncated image data is never reported as undecodable.
+		large, readErr := os.ReadFile(writeSizedJpeg(t, 2000, 1500))
+		require.NoError(t, readErr)
+		large = large[:len(large)/2]
+		dir := t.TempDir()
+		imageName := filepath.Join(dir, "raw.dng.jpg")
+		limit := cnf.Options().ResolutionLimit
+		cnf.Options().ResolutionLimit = 2
+		t.Cleanup(func() { cnf.Options().ResolutionLimit = limit })
+		err := convert.publishImageOutput(NewConvertCmd(exec.Command("exiftool")).WithImageVerification(), large, imageName, nil)
+		cnf.Options().ResolutionLimit = limit
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.ErrorContains(t, err, "(3 / 2 MP)")
+		assert.NotContains(t, err.Error(), "undecodable")
+		noSiblings(t, dir)
 	})
 	t.Run("NoSourceOrientation", func(t *testing.T) {
 		dir := t.TempDir()
@@ -1515,7 +1640,7 @@ func TestConvert_ToImageLogsFirstAttempt(t *testing.T) {
 	mediaFile, err := NewMediaFile(fileName)
 	require.NoError(t, err)
 
-	hook := newSequenceLogHook(t)
+	hook := captureLog(t)
 	img, err := NewConvert(cnf).ToImage(mediaFile, true)
 	require.NoError(t, err)
 	require.NotNil(t, img)
@@ -1561,4 +1686,401 @@ func TestConvert_VipsJpegXL(t *testing.T) {
 		t.Cleanup(func() { conf.Options().DisableJpegXL = disabled })
 		assert.False(t, converter.vipsJpegXL(mediaFile))
 	})
+}
+
+func TestConvert_JpegConvertCmds_VideoOffsets(t *testing.T) {
+	cnf := config.TestConfig()
+
+	if !cnf.FFmpegEnabled() {
+		t.Skip("FFmpeg must be enabled")
+	}
+
+	convert := NewConvert(cnf)
+	fileName := filepath.Join(t.TempDir(), "short.mp4")
+	// #nosec G204 -- arguments are the configured FFmpeg binary, fixed values, and a test file path.
+	require.NoError(t, exec.Command(cnf.FFmpegBin(), "-loglevel", "error", "-f", "lavfi", "-i", "color=c=blue:s=32x32:r=1:d=2",
+		"-c:v", "libx264", "-pix_fmt", "yuv420p", fileName).Run())
+
+	// video returns the video with a declared duration, as its metadata may give one longer than its stream.
+	video := func(t *testing.T, d time.Duration) *MediaFile {
+		t.Helper()
+		f, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		f.MetaData()
+		f.metaData.Duration = d
+		return f
+	}
+
+	t.Run("Short", func(t *testing.T) {
+		cmds, _, err := convert.JpegConvertCmds(video(t, 2*time.Second), filepath.Join(t.TempDir(), "preview.jpg"), "")
+		require.NoError(t, err)
+		ffmpegCmds, _ := splitCmds(cmds, cnf.FFmpegBin())
+		assert.Len(t, ffmpegCmds, 1)
+	})
+	t.Run("Long", func(t *testing.T) {
+		cmds, _, err := convert.JpegConvertCmds(video(t, 2*time.Minute), filepath.Join(t.TempDir(), "preview.jpg"), "")
+		require.NoError(t, err)
+		ffmpegCmds, _ := splitCmds(cmds, cnf.FFmpegBin())
+		require.Len(t, ffmpegCmds, 2)
+		assert.Contains(t, ffmpegCmds[0].String(), "-ss 00:00:09.000")
+		assert.Contains(t, ffmpegCmds[1].String(), "-ss "+encode.PreviewTimeOffset(0))
+	})
+	t.Run("StreamEndsBeforeOffset", func(t *testing.T) {
+		f := video(t, 2*time.Minute)
+		img, err := convert.ToImage(f, true)
+		require.NoError(t, err)
+		require.NotNil(t, img)
+		t.Cleanup(func() { _ = os.Remove(img.FileName()) })
+		assert.True(t, fs.FileExistsNotEmpty(img.FileName()))
+	})
+}
+
+// TestConvert_ToImage_SizeRefusal verifies that a size refusal by libvips is final, so no external
+// converter creates a preview instead.
+func TestConvert_ToImage_SizeRefusal(t *testing.T) {
+	cnf := config.TestConfig()
+	convert := NewConvert(cnf)
+
+	// The converters that would otherwise create the preview must be available.
+	if !cnf.ImageMagickEnabled() || !cnf.HeifConvertEnabled() {
+		t.Skip("requires ImageMagick and heif-dec")
+	}
+
+	maxPixels := fs.MaxImagePixels
+	t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
+
+	for _, name := range []string{"layered-16bit-small.tif", "purple.tiff", "iphone_7.heic", "fox.profile0.8bpc.yuv420.avif"} {
+		t.Run(name, func(t *testing.T) {
+			srcName := filepath.Join(t.TempDir(), name)
+			require.NoError(t, fs.Copy(filepath.Join(cnf.SamplesPath(), name), srcName, false))
+
+			mediaFile, err := NewMediaFile(srcName)
+			require.NoError(t, err)
+
+			fs.MaxImagePixels = 100
+			imageFile, err := convert.ToImage(mediaFile, false)
+			fs.MaxImagePixels = maxPixels
+
+			assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+			assert.Nil(t, imageFile)
+
+			previewName, _ := fs.FileName(srcName, cnf.SidecarPath(), cnf.OriginalsPath(), fs.ExtJpeg)
+			assert.NoFileExists(t, previewName)
+		})
+	}
+	t.Run("UnsupportedTiffHeader", func(t *testing.T) {
+		mediaFile, err := NewMediaFile(writeTiff12Bit(t, t.TempDir(), 25000, 25000))
+		require.NoError(t, err)
+
+		fs.MaxImagePixels = 600000000
+		imageFile, err := convert.ToImage(mediaFile, false)
+		fs.MaxImagePixels = maxPixels
+
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.Nil(t, imageFile)
+
+		previewName, _ := fs.FileName(mediaFile.FileName(), cnf.SidecarPath(), cnf.OriginalsPath(), fs.ExtJpeg)
+		assert.NoFileExists(t, previewName)
+	})
+	t.Run("ExistingPreview", func(t *testing.T) {
+		dir := filepath.Join(cnf.OriginalsPath(), "size-refusal")
+		require.NoError(t, os.MkdirAll(dir, fs.ModeDir))
+		t.Cleanup(func() { _ = os.RemoveAll(dir) })
+
+		mediaFile, err := NewMediaFile(writeTiff12Bit(t, dir, 25000, 25000))
+		require.NoError(t, err)
+
+		previewName, _ := fs.FileName(mediaFile.FileName(), cnf.SidecarPath(), cnf.OriginalsPath(), fs.ExtJpeg)
+		require.True(t, strings.HasPrefix(previewName, cnf.SidecarPath()))
+		require.NoError(t, fs.Copy("testdata/flash.jpg", previewName, false))
+		t.Cleanup(func() { _ = os.Remove(previewName) })
+
+		fs.MaxImagePixels = 600000000
+		t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
+
+		// Without force, the existing preview is returned.
+		imageFile, err := convert.ToImage(mediaFile, false)
+		require.NoError(t, err)
+		assert.Equal(t, previewName, imageFile.FileName())
+
+		// With force, the refusal keeps the existing preview.
+		imageFile, err = convert.ToImage(mediaFile, true)
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.Nil(t, imageFile)
+		assert.FileExists(t, previewName)
+	})
+	t.Run("WithinBudget", func(t *testing.T) {
+		srcName := filepath.Join(t.TempDir(), "purple.tiff")
+		require.NoError(t, fs.Copy(filepath.Join(cnf.SamplesPath(), "purple.tiff"), srcName, false))
+
+		mediaFile, err := NewMediaFile(srcName)
+		require.NoError(t, err)
+
+		imageFile, err := convert.ToImage(mediaFile, false)
+		require.NoError(t, err)
+		assert.FileExists(t, imageFile.FileName())
+		_ = imageFile.Remove()
+	})
+}
+
+func TestConvertCandidateFinal(t *testing.T) {
+	t.Run("ResolutionLimit", func(t *testing.T) {
+		assert.True(t, convertCandidateFinal(fmt.Errorf("checked (%w)", resolutionLimitError{})))
+	})
+	t.Run("Busy", func(t *testing.T) {
+		assert.True(t, convertCandidateFinal(fmt.Errorf("undecodable (%w)", fs.ErrDecodeBusy)))
+	})
+	t.Run("Other", func(t *testing.T) {
+		assert.False(t, convertCandidateFinal(errors.New("exit status 1")))
+		assert.False(t, convertCandidateFinal(fs.ErrImageTooLarge))
+	})
+}
+
+func TestConvertFallback(t *testing.T) {
+	samplesPath := config.TestConfig().SamplesPath()
+	failed := errors.New("vips: unable to load")
+	tooLarge := fmt.Errorf("%w in image", fs.ErrImageTooLarge)
+	busy := fmt.Errorf("%w in image", fs.ErrDecodeBusy)
+
+	t.Run("Fallback", func(t *testing.T) {
+		for _, name := range []string{"purple.tiff", "iphone_7.heic", "fox.profile0.8bpc.yuv420.avif", "dice.jxl"} {
+			f, err := NewMediaFile(filepath.Join(samplesPath, name))
+			require.NoError(t, err)
+			assert.True(t, convertFallback(f, failed), name)
+			assert.False(t, convertFallback(f, tooLarge), name)
+			assert.False(t, convertFallback(f, busy), name)
+		}
+	})
+	t.Run("Webp", func(t *testing.T) {
+		f, err := NewMediaFile(fs.Abs("./testdata/windows95.webp"))
+		require.NoError(t, err)
+		assert.True(t, convertFallback(f, failed))
+		assert.False(t, convertFallback(f, tooLarge))
+	})
+	t.Run("NoFallback", func(t *testing.T) {
+		for _, name := range []string{"example.bmp", "example.gif"} {
+			f, err := NewMediaFile(filepath.Join(samplesPath, name))
+			require.NoError(t, err)
+			assert.False(t, convertFallback(f, failed), name)
+		}
+	})
+}
+
+// writeSizedJpeg writes a baseline JPEG of the given size to a temporary folder and returns its name.
+func writeSizedJpeg(t *testing.T, width, height int) string {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	for y := 0; y < height; y += 7 {
+		for x := 0; x < width; x += 7 {
+			img.Set(x, y, color.RGBA{R: uint8(x), G: uint8(y), B: 128, A: 255}) //nolint:gosec // test pattern
+		}
+	}
+	var buf bytes.Buffer
+	require.NoError(t, jpeg.Encode(&buf, img, nil))
+	fileName := filepath.Join(t.TempDir(), "sized.jpg")
+	require.NoError(t, os.WriteFile(fileName, buf.Bytes(), fs.ModeFile))
+	return fileName
+}
+
+func TestCheckOutputLimits(t *testing.T) {
+	maxPixels := fs.MaxImagePixels
+	t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
+
+	t.Run("WithinLimits", func(t *testing.T) {
+		assert.NoError(t, checkOutputLimits("testdata/flash.jpg", 0))
+	})
+	t.Run("AbovePixelBudget", func(t *testing.T) {
+		fs.MaxImagePixels = 100
+		assert.ErrorIs(t, checkOutputLimits("testdata/flash.jpg", 0), fs.ErrImageTooLarge)
+		fs.MaxImagePixels = maxPixels
+	})
+	t.Run("AboveScanLimit", func(t *testing.T) {
+		maxScans := fs.MaxJpegScans
+		fs.MaxJpegScans = 9
+		t.Cleanup(func() { fs.MaxJpegScans = maxScans })
+		assert.ErrorIs(t, checkOutputLimits(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive.jpg"), 0), fs.ErrImageTooComplex)
+		fs.MaxJpegScans = maxScans
+	})
+	t.Run("AboveDecodeBudget", func(t *testing.T) {
+		maxBytes := fs.MaxDecodeBytes
+		fs.MaxDecodeBytes = 1
+		t.Cleanup(func() { fs.MaxDecodeBytes = maxBytes })
+		assert.ErrorIs(t, checkOutputLimits(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive.jpg"), 0), fs.ErrImageTooLarge)
+		fs.MaxDecodeBytes = maxBytes
+	})
+	t.Run("AboveResolutionLimit", func(t *testing.T) {
+		// The header is checked against the resolution limit before anything decodes the image.
+		fileName := writeSizedJpeg(t, 2000, 1500)
+		err := checkOutputLimits(fileName, 2)
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.ErrorContains(t, err, "(3 / 2 MP)")
+		assert.NoError(t, checkOutputLimits(fileName, 3))
+		assert.NoError(t, checkOutputLimits(fileName, -1))
+	})
+	t.Run("RoundedMegapixels", func(t *testing.T) {
+		// 3.25 MP count as 3 MP, as MediaFile.ExceedsResolution counts them.
+		assert.NoError(t, checkOutputLimits(writeSizedJpeg(t, 2600, 1250), 3))
+	})
+	t.Run("Unreadable", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "broken.jpg")
+		require.NoError(t, os.WriteFile(fileName, []byte("not an image"), fs.ModeFile))
+		assert.NoError(t, checkOutputLimits(fileName, 1))
+	})
+}
+
+// TestConvert_ToImage_ResolutionLimit verifies that converter output above the resolution limit is discarded and
+// ends the candidate list.
+func TestConvert_ToImage_ResolutionLimit(t *testing.T) {
+	cnf := config.TestConfig()
+	convert := NewConvert(cnf)
+	largeName, smallName := writeSizedJpeg(t, 2000, 1500), writeSizedJpeg(t, 1000, 500)
+
+	opt := cnf.Options()
+	limit, ffmpegBin, exifToolBin, darktableBin := opt.ResolutionLimit, opt.FFmpegBin, opt.ExifToolBin, opt.DarktableBin
+	darktable, rawTherapee, maxPixels := opt.DisableDarktable, opt.DisableRawTherapee, fs.MaxImagePixels
+	t.Cleanup(func() {
+		opt.ResolutionLimit, opt.FFmpegBin, opt.ExifToolBin, opt.DarktableBin = limit, ffmpegBin, exifToolBin, darktableBin
+		opt.DisableDarktable, opt.DisableRawTherapee, fs.MaxImagePixels = darktable, rawTherapee, maxPixels
+	})
+	opt.ResolutionLimit, opt.DisableRawTherapee = 2, true
+
+	// rawFile returns a copy of a RAW sample, so that no preview exists yet.
+	rawFile := func(t *testing.T) *MediaFile {
+		srcName := filepath.Join(t.TempDir(), "canon_eos_6d.dng")
+		require.NoError(t, fs.Copy(filepath.Join(cnf.SamplesPath(), "canon_eos_6d.dng"), srcName, false))
+		mf, err := NewMediaFile(srcName)
+		require.NoError(t, err)
+		return mf
+	}
+
+	// exifTool returns an ExifTool stub that writes the JpgFromRaw and PreviewImage files given to stdout.
+	exifTool := func(t *testing.T, jpgFromRaw, previewImage string) string {
+		return writeScript(t, "exiftool", `case "$*" in *-JpgFromRaw*) f="`+jpgFromRaw+`";; *-PreviewImage*) f="`+previewImage+`";; esac; [ -n "$f" ] && cat "$f"; exit 0`)
+	}
+
+	t.Run("DirectOutput", func(t *testing.T) {
+		// Darktable writes the target file itself; the ExifTool candidates after it do not run.
+		if !cnf.ExifToolEnabled() {
+			t.Skip("ExifTool must be available")
+		}
+		mf := rawFile(t)
+		opt.DisableDarktable = false
+		opt.DarktableBin = writeScript(t, "darktable-cli", `for a; do case "$a" in *.jpg) out="$a";; esac; done; cp "`+largeName+`" "$out"`)
+		opt.ExifToolBin = exifTool(t, smallName, smallName)
+		result, err := convert.ToImage(mf, false)
+		opt.DisableDarktable, opt.DarktableBin, opt.ExifToolBin = true, darktableBin, exifToolBin
+		assert.Nil(t, result)
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.ErrorContains(t, err, "(3 / 2 MP)")
+	})
+	t.Run("Stdout", func(t *testing.T) {
+		// The PreviewImage extraction does not run after the JpgFromRaw output was refused.
+		if !cnf.ExifToolEnabled() {
+			t.Skip("ExifTool must be available")
+		}
+		mf := rawFile(t)
+		opt.DisableDarktable = true
+		opt.ExifToolBin = exifTool(t, largeName, smallName)
+		result, err := convert.ToImage(mf, false)
+		opt.ExifToolBin = exifToolBin
+		assert.Nil(t, result)
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.ErrorContains(t, err, "(3 / 2 MP)")
+	})
+	t.Run("LaterCandidateWithoutOutput", func(t *testing.T) {
+		// The refusal of an earlier candidate is returned when the last one writes nothing.
+		if !cnf.ExifToolEnabled() {
+			t.Skip("ExifTool must be available")
+		}
+		mf := rawFile(t)
+		opt.DisableDarktable, opt.ResolutionLimit, fs.MaxImagePixels = true, -1, 100
+		opt.ExifToolBin = exifTool(t, largeName, "")
+		result, err := convert.ToImage(mf, false)
+		opt.ExifToolBin, opt.ResolutionLimit, fs.MaxImagePixels = exifToolBin, 2, maxPixels
+		assert.Nil(t, result)
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+	})
+}
+
+// TestResolutionLimitError verifies the message of the error and that it wraps fs.ErrImageTooLarge.
+func TestResolutionLimitError(t *testing.T) {
+	err := error(resolutionLimitError{mp: 576, limit: 150})
+	assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+	assert.Equal(t, fs.ErrImageTooLarge.Error()+" (576 / 150 MP)", err.Error())
+	assert.True(t, errors.As(fmt.Errorf("convert: %w", err), &resolutionLimitError{}))
+	assert.False(t, errors.As(fs.ErrImageTooLarge, &resolutionLimitError{}))
+}
+
+// TestConvert_ToImage_OutputLimits verifies that converter output outside the decode limits is discarded, so
+// that no preview is created when every candidate exceeds them.
+func TestConvert_ToImage_OutputLimits(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	cnf := config.TestConfig()
+	convert := NewConvert(cnf)
+
+	if !cnf.ExifToolEnabled() {
+		t.Skip("ExifTool must be available")
+	}
+
+	srcName := filepath.Join(t.TempDir(), "canon_eos_6d.dng")
+	require.NoError(t, fs.Copy(filepath.Join(cnf.SamplesPath(), "canon_eos_6d.dng"), srcName, false))
+
+	mediaFile, err := NewMediaFile(srcName)
+	require.NoError(t, err)
+
+	maxPixels := fs.MaxImagePixels
+	fs.MaxImagePixels = 100
+	t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
+
+	imageFile, err := convert.ToImage(mediaFile, false)
+	fs.MaxImagePixels = maxPixels
+
+	assert.Error(t, err)
+	assert.Nil(t, imageFile)
+
+	previewName, _ := fs.FileName(srcName, cnf.SidecarPath(), cnf.OriginalsPath(), fs.ExtJpeg)
+	assert.NoFileExists(t, previewName)
+}
+
+// TestConvert_ToImage_RemovesTempFolder checks that the folder a converter is given for its temporary
+// files is removed with everything in it, also when the converter fails.
+func TestConvert_ToImage_RemovesTempFolder(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	cnf := config.TestConfig()
+	convert := NewConvert(cnf)
+
+	// The stub records the folder it was given, leaves a file there and fails.
+	stubDir := t.TempDir()
+	stubBin := filepath.Join(stubDir, "ffmpeg")
+	record := filepath.Join(stubDir, "tmpdir.txt")
+	written := filepath.Join(stubDir, "written.txt")
+	script := fmt.Sprintf("#!/bin/sh\nprintf '%%s' \"$TMPDIR\" > %s\n: > \"${TMPDIR:?}/leftover\" && : > %s\nexit 1\n", transportShellQuote(record), transportShellQuote(written))
+
+	// #nosec G306 -- the script must be executable.
+	require.NoError(t, os.WriteFile(stubBin, []byte(script), 0o700))
+
+	orig := cnf.Options().FFmpegBin
+	cnf.Options().FFmpegBin = stubBin
+	t.Cleanup(func() { cnf.Options().FFmpegBin = orig })
+
+	videoName := filepath.Join(t.TempDir(), "video.mp4")
+	require.NoError(t, fs.Copy(filepath.Join(cnf.SamplesPath(), "gopher-video.mp4"), videoName, false))
+	mediaFile, err := NewMediaFile(videoName)
+	require.NoError(t, err)
+
+	_, err = convert.ToImage(mediaFile, true)
+	assert.Error(t, err)
+
+	tempDir, readErr := os.ReadFile(record) //nolint:gosec // test temp directory
+	require.NoError(t, readErr)
+	require.NotEmpty(t, string(tempDir))
+	assert.True(t, strings.HasPrefix(filepath.Base(string(tempDir)), "convert-"))
+	assert.FileExists(t, written, "the stub wrote a file into the folder")
+	assert.NoDirExists(t, string(tempDir))
 }

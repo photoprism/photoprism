@@ -20,20 +20,25 @@ func LabelsPublicOnly(sess *entity.Session) bool {
 
 // UserLabels searches labels like Labels and returns only public labels if LabelsPublicOnly applies to the session.
 func UserLabels(frm form.SearchLabels, sess *entity.Session) (results []Label, err error) {
-	if LabelsPublicOnly(sess) {
-		frm.NSFW = false
-		frm.Public = true
-	}
-
-	return Labels(frm)
+	return searchLabels(frm, LabelsPublicOnly(sess))
 }
 
 // Labels searches labels based on their name.
 func Labels(frm form.SearchLabels) (results []Label, err error) {
+	return searchLabels(frm, false)
+}
+
+// searchLabels searches labels, and returns only public labels if publicOnly is set, whatever the query sets.
+func searchLabels(frm form.SearchLabels, publicOnly bool) (results []Label, err error) {
 	if err = frm.ParseQueryString(); errors.Is(err, form.ErrNoMatch) {
 		return []Label{}, nil
 	} else if err != nil {
 		return results, err
+	}
+
+	if publicOnly {
+		frm.NSFW = false
+		frm.Public = true
 	}
 
 	s := UnscopedDb()

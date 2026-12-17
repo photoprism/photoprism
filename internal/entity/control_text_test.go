@@ -258,7 +258,8 @@ func TestLabel_SaveForm_ControlCharacters(t *testing.T) {
 
 	frm.LabelDescription = "Desc\x00ription\r\nnext"
 	frm.LabelNotes = "No\x1btes\nnext"
-	frm.Thumb = "a1b2\x00c3"
+	hash := FileFixtures.Get("exampleFileName.jpg").FileHash
+	frm.Thumb = hash[:10] + "\x00" + hash[10:]
 	frm.ThumbSrc = "manual\x00"
 
 	require.NoError(t, label.SaveForm(frm))
@@ -268,7 +269,7 @@ func TestLabel_SaveForm_ControlCharacters(t *testing.T) {
 	assert.Equal(t, "Control Characters Label", found.LabelName)
 	assert.Equal(t, "Description\nnext", found.LabelDescription)
 	assert.Equal(t, "Notes\nnext", found.LabelNotes)
-	assert.Equal(t, "a1b2c3", found.Thumb)
+	assert.Equal(t, hash, found.Thumb)
 	assert.Equal(t, "manual", found.ThumbSrc)
 }
 

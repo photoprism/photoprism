@@ -10,6 +10,7 @@ import (
 	"io"
 	"math/rand/v2"
 	"net/http"
+	neturl "net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -20,6 +21,7 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/service/cluster"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -29,6 +31,7 @@ var (
 	errMissingKid       = errors.New("jwt: missing kid header")
 	errCriticalHeader   = errors.New("jwt: unsupported critical header")
 	errRefreshThrottled = errors.New("jwt: key not found and key set refresh not due")
+	errInvalidUrl       = errors.New("jwt: invalid jwks url")
 )
 
 // SignatureFailed reports whether err occurred before the token's claims were checked, i.e. while
@@ -642,7 +645,7 @@ func (v *Verifier) refreshKeys(ctx context.Context, url string, ttl time.Duratio
 			}
 
 			delay := backoffDuration(attempts)
-			log.Debugf("jwt: jwks fetch retry %d for %s in %s (%s)", attempts, clean.Log(url), delay, clean.ErrorFull(err))
+			log.Debugf("jwt: jwks fetch retry %d for %s in %s (%s)", attempts, clean.LogUri(cluster.RedactedConfiguredUrl(url)), delay, clean.ErrorFull(err))
 
 			select {
 			case <-time.After(delay):
@@ -772,19 +775,20 @@ type jwksFetchResult struct {
 func (v *Verifier) fetchJWKS(ctx context.Context, url, etag string) (*jwksFetchResult, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 
+	// A parse error quotes parts of the URL, so it is not returned.
 	if err != nil {
-		return nil, err
+		return nil, errInvalidUrl
 	}
 
 	if etag != "" {
 		req.Header.Set("If-None-Match", etag)
 	}
 
-	// #nosec G704 JWKS URL is validated via config.SetJWKSUrl and verifier call paths.
+	// #nosec G704 JWKS URL is parsed by http.NewRequestWithContext above.
 	resp, err := v.httpClient.Do(req)
 
 	if err != nil {
-		return nil, err
+		return nil, redactedUrlError(err, url)
 	}
 
 	defer func() {
@@ -816,6 +820,18 @@ func (v *Verifier) fetchJWKS(ctx context.Context, url, etag string) (*jwksFetchR
 	default:
 		return nil, fmt.Errorf("jwt: jwks fetch failed: %s", resp.Status)
 	}
+}
+
+// redactedUrlError returns the error of a request to the configured URL, which it names without credentials. The
+// URL in the error is replaced rather than masked, as net/http may have removed an empty port from it.
+func redactedUrlError(err error, configured string) error {
+	var urlErr *neturl.Error
+
+	if errors.As(err, &urlErr) {
+		urlErr.URL = cluster.RedactedConfiguredUrl(configured)
+	}
+
+	return err
 }
 
 // updateCache stores the JWKS fetch result on success and returns the fresh keys.

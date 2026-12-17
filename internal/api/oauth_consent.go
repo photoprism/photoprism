@@ -255,7 +255,7 @@ func oauthConsentRequest(c *gin.Context, action string) (s *entity.Session, user
 
 	switch {
 	case conf.Public():
-		event.AuditErr([]string{clientIp, "oauth2", "%s", authn.ErrDisabledInPublicMode.Error()}, action)
+		event.AuditThrottled("public mode oauth consent", []string{clientIp, "oauth2", "%s", authn.ErrDisabledInPublicMode.Error()}, action)
 		AbortForbidden(c)
 		return s, user, m, frm, false
 	case !conf.OAuthAppsEnabled():

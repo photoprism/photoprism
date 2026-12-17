@@ -1,6 +1,7 @@
 package query
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -9,6 +10,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -22,6 +24,33 @@ func TestRegisteredUsers(t *testing.T) {
 		}
 
 		assert.GreaterOrEqual(t, len(users), 3)
+	})
+}
+
+func TestCountUsersErr(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		count, err := CountUsersErr(true, true, nil, []string{"guest"})
+		require.NoError(t, err)
+		assert.Equal(t, CountUsers(true, true, nil, []string{"guest"}), count)
+		assert.Greater(t, count, 0)
+	})
+	t.Run("Error", func(t *testing.T) {
+		originalDb := entity.Db()
+		require.NotNil(t, originalDb)
+
+		// A users table without a role column makes the role filter fail.
+		tempConn := &entity.DbConn{Driver: dsn.DriverSQLite3, Dsn: filepath.Join(t.TempDir(), "count-users.db")}
+		require.NoError(t, tempConn.Db().Exec("CREATE TABLE auth_users (id INTEGER, user_name VARCHAR(255), can_login BOOLEAN, webdav BOOLEAN, deleted_at DATETIME)").Error)
+		entity.SetDbProvider(tempConn)
+		t.Cleanup(func() {
+			entity.SetDbProvider(staticDbProvider{db: originalDb})
+			tempConn.Close()
+		})
+
+		count, err := CountUsersErr(true, true, nil, []string{"guest"})
+		assert.Error(t, err)
+		assert.Zero(t, count)
+		assert.Zero(t, CountUsers(true, true, nil, []string{"guest"}))
 	})
 }
 

@@ -33,6 +33,8 @@ func TestIsFederatedRole(t *testing.T) {
 		assert.False(t, IsFederatedRole(RoleClusterAdmin))
 		assert.False(t, IsFederatedRole(RoleVisitor))
 		assert.False(t, IsFederatedRole(RoleNone))
+		// The keyword default is not an account role.
+		assert.False(t, IsFederatedRole(RoleDefault))
 	})
 }
 
@@ -56,6 +58,8 @@ func TestFederatedRoleUpdate(t *testing.T) {
 	t.Run("NeverEscalatesToNonFederatable", func(t *testing.T) {
 		// The directory must not promote to cluster_admin/visitor.
 		_, ok := FederatedRoleUpdate(RoleUser, RoleClusterAdmin)
+		assert.False(t, ok)
+		_, ok = FederatedRoleUpdate(RoleAdmin, RoleDefault)
 		assert.False(t, ok)
 		_, ok = FederatedRoleUpdate(RoleAdmin, RoleVisitor)
 		assert.False(t, ok)

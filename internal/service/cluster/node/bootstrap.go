@@ -10,7 +10,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -110,7 +109,7 @@ func bootstrapClusterNode(c *config.Config) {
 
 	u, err := url.Parse(portalURL)
 	if err != nil || u.Scheme == "" || u.Host == "" {
-		log.Warnf("cluster: invalid portal URL %s", clean.Log(redactedPortalUrl(portalURL)))
+		log.Warnf("cluster: invalid portal URL %s", clean.Log(cluster.RedactedOptionUrl(portalURL)))
 		return
 	}
 
@@ -158,53 +157,6 @@ func logThemeSyncError(err error) {
 	default:
 		event.SystemWarn([]string{"cluster", "theme %s install failed", "%s"}, clean.Log(installErr.Version), clean.ErrorFull(installErr.Err))
 	}
-}
-
-// redactedPortalUrl renders a portal URL without the credentials it carries, keeping the rest
-// readable because a malformed value is what an operator has to fix. UriRedacted covers a query
-// parameter and yields nothing for a value url.Parse rejects, so the userinfo is removed textually.
-func redactedPortalUrl(s string) string {
-	// Only consulted for a value carrying a query, since it renders what url.Parse produced and
-	// a normalized spelling of a value this reports as invalid would mislead.
-	if strings.Contains(s, "?") {
-		if redacted := clean.UriRedacted(s); redacted != "" {
-			s = redacted
-		}
-	}
-
-	return redactedUserinfo(s)
-}
-
-// redactedUserinfo replaces the userinfo of a URL that no parser accepts. Everything before the
-// last "@" of the authority is treated as userinfo, since a value reported here as malformed is
-// one that url.Parse cannot split.
-func redactedUserinfo(s string) string {
-	scheme, rest := "", s
-
-	if i := strings.Index(s, "://"); i >= 0 {
-		scheme, rest = s[:i+3], s[i+3:]
-	} else if strings.HasPrefix(s, "//") {
-		// Protocol-relative, which url.Parse accepts while leaving the scheme empty.
-		scheme, rest = s[:2], s[2:]
-	}
-
-	authority := rest
-
-	if i := strings.IndexAny(rest, "/?#"); i >= 0 {
-		authority = rest[:i]
-	}
-
-	i := strings.LastIndex(authority, "@")
-
-	if i < 0 {
-		return s
-	}
-
-	if user, _, hasPassword := strings.Cut(authority[:i], ":"); hasPassword {
-		return scheme + user + ":" + clean.UriRedactedValue + rest[i:]
-	}
-
-	return scheme + clean.UriRedactedValue + rest[i:]
 }
 
 // resolveNodeOIDCClient derives the instance's OIDC RP credentials from the node
@@ -335,7 +287,12 @@ func registerWithPortal(c *config.Config, portal *url.URL, joinToken string) (*c
 				if err = persistRegistration(c, &r, wantRotateDatabase); err != nil {
 					return false, nil, err
 				}
-				primeJWKS(c, r.JWKSUrl)
+
+				// Only the URL in effect is primed, so one that was ignored is not.
+				if jwksUrl := strings.TrimSpace(r.JWKSUrl); jwksUrl == c.JWKSUrl() {
+					primeJWKS(c, jwksUrl)
+				}
+
 				if resp.StatusCode == http.StatusCreated {
 					log.Infof("config: successfully joined cluster as instance %s (%d)", clean.LogQuote(r.Node.Name), resp.StatusCode)
 				} else {
@@ -527,14 +484,17 @@ func buildRegisterPayload(c *config.Config) cluster.RegisterRequest {
 		payload.SiteUrl = su
 	}
 
-	// Declare the instance's group-based admission config so it takes effect on
-	// first boot and every re-registration; an admin override on the Portal
-	// still wins (see the registry's group-config source precedence).
-	payload.AllowGroups = c.ClusterAllowGroups()
-	payload.AllowGroupRoles = c.ClusterAllowGroupRoles()
-	payload.GroupsFullView = c.ClusterGroupsFullView()
+	DeclareGroupConfig(c, &payload)
 
 	return payload
+}
+
+// DeclareGroupConfig copies the group admission config of the local node to a registration
+// request. The Portal replaces the declared config with each registration, and an admin
+// override on the Portal still wins (see the registry's group-config source precedence).
+func DeclareGroupConfig(c *config.Config, req *cluster.RegisterRequest) {
+	req.AllowGroups, req.AllowGroupRoles, req.DefaultRoleGroups = c.ClusterGroupConfig()
+	req.GroupsFullView = c.ClusterGroupsFullView()
 }
 
 // persistRegistration stores registration responses through the config package
@@ -563,9 +523,9 @@ func persistRegistration(c *config.Config, r *cluster.RegisterResponse, wantRota
 		}
 	}
 
-	if jwksUrl := strings.TrimSpace(r.JWKSUrl); jwksUrl != "" {
+	// The saved URL lets the node verify tokens after a restart during which the Portal could not be reached.
+	if jwksUrl := strings.TrimSpace(r.JWKSUrl); jwksUrl != "" && c.SetJWKSUrl(jwksUrl) {
 		updates.SetJWKSUrl(jwksUrl)
-		c.SetJWKSUrl(jwksUrl)
 	}
 
 	// Apply the validating setter first and persist only what it accepted, so
@@ -666,7 +626,6 @@ func syncNodeTheme(c *config.Config, portal *url.URL, registerResp *cluster.Regi
 	shouldProbe := registerResp == nil
 
 	needsDownload := false
-	requiresOverwrite := false
 
 	switch {
 	case portalVersion != "":
@@ -677,7 +636,6 @@ func syncNodeTheme(c *config.Config, portal *url.URL, registerResp *cluster.Regi
 		case localVersion != portalVersion:
 			log.Infof("theme: update detected (local %s, portal %s); scheduling download", clean.Log(localVersion), clean.Log(portalVersion))
 			needsDownload = true
-			requiresOverwrite = true
 		default:
 			log.Infof("theme: version %s already installed", clean.Log(localVersion))
 		}
@@ -747,7 +705,7 @@ func syncNodeTheme(c *config.Config, portal *url.URL, registerResp *cluster.Regi
 
 	switch resp.StatusCode {
 	case http.StatusOK:
-		if err = installNodeTheme(c, resp.Body, themeDir, requiresOverwrite); err != nil {
+		if err = cluster.InstallTheme(resp.Body, themeDir); err != nil {
 			return &themeInstallError{Version: portalVersion, Err: err}
 		}
 
@@ -757,40 +715,6 @@ func syncNodeTheme(c *config.Config, portal *url.URL, registerResp *cluster.Regi
 	default:
 		return &themeInstallError{Version: portalVersion, Err: errors.New(resp.Status)}
 	}
-}
-
-// installNodeTheme saves a theme archive downloaded from the Portal and extracts it into themeDir,
-// replacing an installed theme if requiresOverwrite is set.
-func installNodeTheme(c *config.Config, body io.Reader, themeDir string, requiresOverwrite bool) error {
-	if err := fs.MkdirAll(c.TempPath()); err != nil {
-		return err
-	}
-
-	zipName := filepath.Join(c.TempPath(), "cluster-theme.zip")
-	out, err := os.Create(zipName) //nolint:gosec
-
-	if err != nil {
-		return err
-	}
-
-	if _, err = io.Copy(out, body); err != nil {
-		_ = out.Close()
-		return err
-	}
-
-	_ = out.Close()
-
-	if requiresOverwrite && fs.PathExists(themeDir) {
-		if err = os.RemoveAll(themeDir); err != nil {
-			return err
-		}
-	}
-
-	if err = fs.MkdirAll(themeDir); err != nil {
-		return err
-	}
-
-	return cluster.ExtractTheme(zipName, themeDir)
 }
 
 // activateNodeThemeIfPresent switches the active theme path to the instance-specific

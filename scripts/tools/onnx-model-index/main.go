@@ -12,7 +12,7 @@ trust root: checksums are pinned in scripts/dist/download-models.sh, in git, bec
 served from the host that serves the artifact is attested by whoever controls that host.
 
 Reading metadata_props goes through the ONNX Runtime binding, so run this inside the development
-container. See specs/intelligence/onnx-model-index.md.
+container. The related specs define the index format and how it is generated.
 
 Copyright (c) 2018 - 2026 PhotoPrism UG. All rights reserved.
 */

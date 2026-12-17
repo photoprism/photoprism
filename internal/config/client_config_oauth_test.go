@@ -14,6 +14,7 @@ import (
 
 func TestConfig_ClientOAuth(t *testing.T) {
 	c := NewTestConfig("config")
+	t.Cleanup(c.CleanupTestFolder)
 	c.SetAuthMode(AuthModePasswd)
 	t.Cleanup(func() { c.SetAuthMode(AuthModePublic) })
 

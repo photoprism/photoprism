@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/tidwall/gjson"
@@ -234,6 +235,16 @@ func TestUpdateSubject(t *testing.T) {
 		r := PerformRequestWithBody(app, "PUT", "/api/v1/subjects/js6sg6b1qekk9jx8", `{"Name": 123}`)
 		assert.Equal(t, http.StatusBadRequest, r.Code)
 	})
+	t.Run("RefusedCover", func(t *testing.T) {
+		// A cover is a crop name.
+		app, router, _ := NewApiTest()
+		UpdateSubject(router)
+
+		for _, thumb := range []string{"thumb.jpg", strings.Repeat("0", 40), strings.Repeat("0", 40) + "-091016"} {
+			r := PerformRequestWithBody(app, "PUT", "/api/v1/subjects/js6sg6b1qekk9jx8", `{"Thumb": "`+thumb+`", "ThumbSrc": "manual"}`)
+			assert.Equal(t, http.StatusBadRequest, r.Code, thumb)
+		}
+	})
 	t.Run("NotFound", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		UpdateSubject(router)
@@ -342,7 +353,8 @@ func TestUpdateSubject(t *testing.T) {
 		GetSubject(router)
 		UpdateSubject(router)
 
-		const hash = "6f6cbaa6ae8ead9da7ee99ab66aca1ae7eed8d5c-0910162fd2fd"
+		// The web UI sets a person cover to the crop name of a face marker.
+		hash := entity.FileFixtures.Get("exampleFileName.jpg").FileHash + "-0910162fd2fd"
 		r := PerformRequestWithBody(app, "PUT", "/api/v1/subjects/js6sg6b2h8njw0sx", `{"Thumb":"`+hash+`","ThumbSrc":"manual"}`)
 		assert.Equal(t, http.StatusOK, r.Code)
 		assert.Equal(t, hash, gjson.Get(r.Body.String(), "Thumb").String())

@@ -12,7 +12,6 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
-	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // GetFace returns a face as JSON.
@@ -114,7 +113,8 @@ func UpdateFace(router *gin.RouterGroup) {
 		if !frm.FaceHidden && frm.FaceHidden == m.FaceHidden {
 			// Do nothing.
 		} else if err := m.Update("FaceHidden", frm.FaceHidden); err != nil {
-			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": txt.UpperFirst(err.Error())})
+			systemErr("faces", err)
+			AbortSaveFailed(c)
 			return
 		}
 
@@ -122,7 +122,8 @@ func UpdateFace(router *gin.RouterGroup) {
 		if subjUid == "" {
 			// Do nothing.
 		} else if err := m.SetSubjectUID(subjUid); err != nil {
-			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": txt.UpperFirst(err.Error())})
+			systemErr("faces", err)
+			AbortSaveFailed(c)
 			return
 		}
 

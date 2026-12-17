@@ -183,27 +183,19 @@ func writeLargeWebp(t *testing.T) string {
 // TestRendition_ShrinkOnLoad verifies that large JPEG and WebP images are loaded again from the same
 // file with a shrink factor, and other images only once.
 func TestRendition_ShrinkOnLoad(t *testing.T) {
-	var shrinks []int
-	loadReader := vipsLoadReader
-	vipsLoadReader = func(r io.Reader, params *vips.ImportParams) (*vips.ImageRef, error) {
-		if params.JpegShrinkFactor.IsSet() {
-			shrinks = append(shrinks, params.JpegShrinkFactor.Get())
-		}
-		return loadReader(r, params)
-	}
-	t.Cleanup(func() { vipsLoadReader = loadReader })
+	loads := recordLoads(t)
 
 	for name, expected := range map[string][]int{
-		writeLargeJpeg(t): {2},
-		writeLargeWebp(t): {2},
-		filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive-444.jpg"): nil,
-		filepath.Join("testdata", "example.png"):                                  nil,
-		filepath.Join("testdata", "example.tif"):                                  nil,
+		writeLargeJpeg(t): {1, 2},
+		writeLargeWebp(t): {1, 2},
+		filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive-444.jpg"): {1},
+		filepath.Join("testdata", "example.png"):                                  {1},
+		filepath.Join("testdata", "example.tif"):                                  {1},
 	} {
-		shrinks = nil
+		loads.shrinks = nil
 		cfg, err := Rendition(name, filepath.Join(t.TempDir(), "rendition.jpg"), 720, 720, 0)
 		require.NoError(t, err, name)
-		assert.Equal(t, expected, shrinks, name)
+		assert.Equal(t, expected, loads.shrinks, name)
 		assert.LessOrEqual(t, cfg.Width, 720, name)
 	}
 }
@@ -216,19 +208,11 @@ func TestRendition_RotatedShrink(t *testing.T) {
 	}
 	srcFile := writeLargeJpeg(t)
 	require.NoError(t, exec.Command(exiftool, "-q", "-n", "-Orientation=6", "-overwrite_original", srcFile).Run()) //nolint:gosec // test file
-	var shrinks []int
-	loadReader := vipsLoadReader
-	vipsLoadReader = func(r io.Reader, params *vips.ImportParams) (*vips.ImageRef, error) {
-		if params.JpegShrinkFactor.IsSet() {
-			shrinks = append(shrinks, params.JpegShrinkFactor.Get())
-		}
-		return loadReader(r, params)
-	}
-	t.Cleanup(func() { vipsLoadReader = loadReader })
+	loads := recordLoads(t)
 
 	cfg, err := Rendition(srcFile, filepath.Join(t.TempDir(), "rendition.jpg"), 720, 720, 0)
 	require.NoError(t, err)
-	assert.Equal(t, []int{2}, shrinks)
+	assert.Equal(t, []int{1, 2}, loads.shrinks)
 	assert.Equal(t, 540, cfg.Width)
 	assert.Equal(t, 720, cfg.Height)
 }
@@ -377,52 +361,6 @@ func meanPixelDiff(a, b image.Image) float64 {
 	return sum / float64(3*bounds.Dx()*bounds.Dy())
 }
 
-// TestVipsRenditionBytes verifies the decode memory charged for each kind of loader.
-func TestVipsRenditionBytes(t *testing.T) {
-	VipsInit()
-
-	estimate := func(t *testing.T, name string) int64 {
-		t.Helper()
-		file, err := os.Open(name) //nolint:gosec // test fixtures
-		require.NoError(t, err)
-		defer file.Close()
-		img, err := vips.LoadImageFromReader(file, vipsRenditionImportParams())
-		require.NoError(t, err)
-		defer img.Close()
-		return vipsRenditionBytes(img)
-	}
-
-	t.Run("ProgressiveJpeg", func(t *testing.T) {
-		assert.Equal(t, int64(1001*753*3*2), estimate(t, filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive-444.jpg")))
-	})
-	t.Run("BaselineJpeg", func(t *testing.T) {
-		assert.Equal(t, int64(0), estimate(t, filepath.Join("..", "photoprism", "testdata", "xmp-faces", "rotated-o6.jpg")))
-	})
-	t.Run("InterlacedPng", func(t *testing.T) {
-		assert.Equal(t, int64(1001*753*4*2), estimate(t, filepath.Join("..", "..", "pkg", "fs", "testdata", "decode-interlaced.png")))
-	})
-	t.Run("Png", func(t *testing.T) {
-		assert.Equal(t, int64(0), estimate(t, filepath.Join("testdata", "example.png")))
-	})
-	t.Run("WebP", func(t *testing.T) {
-		assert.Equal(t, int64(1001*753*4), estimate(t, filepath.Join("..", "..", "pkg", "fs", "testdata", "decode-lossy.webp")))
-	})
-	t.Run("Gif", func(t *testing.T) {
-		assert.Equal(t, int64(100*67*4), estimate(t, filepath.Join("testdata", "example.gif")))
-	})
-	t.Run("Tiff", func(t *testing.T) {
-		assert.Equal(t, int64(100*67*3), estimate(t, filepath.Join("testdata", "example.tif")))
-	})
-	t.Run("Tiff16", func(t *testing.T) {
-		name := filepath.Join("..", "..", "assets", "samples", "layered-16bit-small.tif")
-		img, err := vips.LoadImageFromFile(name, vipsRenditionImportParams())
-		require.NoError(t, err)
-		defer img.Close()
-		require.Equal(t, vips.BandFormatUshort, img.BandFormat())
-		assert.Equal(t, int64(img.Width()*img.PageHeight()*img.Bands()*2), estimate(t, name))
-	})
-}
-
 // TestVipsRenditionBox verifies that boxes are enlarged only for a short side below the minimum.
 func TestVipsRenditionBox(t *testing.T) {
 	t.Run("Square", func(t *testing.T) {
@@ -463,131 +401,79 @@ func TestVipsRenditionBox(t *testing.T) {
 	})
 }
 
-// TestVipsSampleBytes verifies the sample sizes of the libvips band formats.
-func TestVipsSampleBytes(t *testing.T) {
-	t.Run("Uchar", func(t *testing.T) {
-		assert.Equal(t, int64(1), vipsSampleBytes(vips.BandFormatUchar))
+func TestCheckRendition(t *testing.T) {
+	maxPixels, maxBytes := fs.MaxImagePixels, fs.MaxDecodeBytes
+	t.Cleanup(func() { fs.MaxImagePixels, fs.MaxDecodeBytes = maxPixels, maxBytes })
+
+	t.Run("WithinLimits", func(t *testing.T) {
+		assert.NoError(t, CheckRendition("testdata/example.jpg"))
 	})
-	t.Run("Char", func(t *testing.T) {
-		assert.Equal(t, int64(1), vipsSampleBytes(vips.BandFormatChar))
+	t.Run("AbovePixelBudget", func(t *testing.T) {
+		fs.MaxImagePixels = 100
+		assert.ErrorIs(t, CheckRendition("testdata/example.jpg"), fs.ErrImageTooLarge)
+		fs.MaxImagePixels = maxPixels
 	})
-	t.Run("Ushort", func(t *testing.T) {
-		assert.Equal(t, int64(2), vipsSampleBytes(vips.BandFormatUshort))
+	t.Run("AboveDecodeBudget", func(t *testing.T) {
+		fs.MaxDecodeBytes = 1
+		assert.ErrorIs(t, CheckRendition(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive.jpg")), fs.ErrImageTooLarge)
+		fs.MaxDecodeBytes = maxBytes
 	})
-	t.Run("Short", func(t *testing.T) {
-		assert.Equal(t, int64(2), vipsSampleBytes(vips.BandFormatShort))
+	t.Run("AboveScanLimit", func(t *testing.T) {
+		maxScans := fs.MaxJpegScans
+		fs.MaxJpegScans = 9
+		t.Cleanup(func() { fs.MaxJpegScans = maxScans })
+		assert.ErrorIs(t, CheckRendition(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive.jpg")), fs.ErrImageTooComplex)
+		fs.MaxJpegScans = maxScans
 	})
-	t.Run("Uint", func(t *testing.T) {
-		assert.Equal(t, int64(4), vipsSampleBytes(vips.BandFormatUint))
+	t.Run("NotAnImage", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "text.jpg")
+		require.NoError(t, os.WriteFile(fileName, []byte("not an image"), fs.ModeFile))
+		err := CheckRendition(fileName)
+		assert.Error(t, err)
+		assert.NotErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.NotErrorIs(t, err, fs.ErrImageTooComplex)
 	})
-	t.Run("Int", func(t *testing.T) {
-		assert.Equal(t, int64(4), vipsSampleBytes(vips.BandFormatInt))
-	})
-	t.Run("Float", func(t *testing.T) {
-		assert.Equal(t, int64(4), vipsSampleBytes(vips.BandFormatFloat))
-	})
-	t.Run("Complex", func(t *testing.T) {
-		assert.Equal(t, int64(8), vipsSampleBytes(vips.BandFormatComplex))
-		assert.Equal(t, int64(16), vipsSampleBytes(vips.BandFormatDpComplex))
-	})
-	t.Run("Double", func(t *testing.T) {
-		assert.Equal(t, int64(8), vipsSampleBytes(vips.BandFormatDouble))
+	t.Run("NotFound", func(t *testing.T) {
+		err := CheckRendition(filepath.Join(t.TempDir(), "missing.jpg"))
+		assert.Error(t, err)
+		assert.NotErrorIs(t, err, fs.ErrImageTooLarge)
 	})
 }
 
-// TestVipsShrinksOnLoad verifies that only the JPEG and WebP loaders shrink while loading.
-func TestVipsShrinksOnLoad(t *testing.T) {
-	t.Run("MainImage", func(t *testing.T) {
-		for _, loader := range []string{"jpegload_source", "webpload_source", "jpegload"} {
-			assert.True(t, vipsShrinksOnLoad(loader), loader)
-		}
-	})
-	t.Run("Others", func(t *testing.T) {
-		for _, loader := range []string{"pngload_source", "gifload_source", "heifload_source", "tiffload_source", "magickload_source", "jxlload_source", "svgload_source", ""} {
-			assert.False(t, vipsShrinksOnLoad(loader), loader)
-		}
-	})
-}
-
-// TestVipsRenditionImportParams verifies that renditions share VipsImportParams and read sequentially.
-func TestVipsRenditionImportParams(t *testing.T) {
-	t.Run("Sequential", func(t *testing.T) {
-		params := vipsRenditionImportParams()
-		assert.Equal(t, vips.AccessSequential, params.Access.Get())
-		assert.True(t, params.AutoRotate.Get())
-		assert.False(t, params.FailOnError.Get())
-	})
-}
-
-// TestVipsLoadShrink verifies the shrink-on-load factors, which leave at least a factor of 2 to resize.
-func TestVipsLoadShrink(t *testing.T) {
-	t.Run("None", func(t *testing.T) {
-		assert.Equal(t, 1, vipsLoadShrink(1001, 753, 720, 720))
-		assert.Equal(t, 1, vipsLoadShrink(2879, 2000, 720, 720))
-	})
-	t.Run("Factors", func(t *testing.T) {
-		assert.Equal(t, 2, vipsLoadShrink(2880, 2160, 720, 720))
-		assert.Equal(t, 4, vipsLoadShrink(5760, 4320, 720, 720))
-		assert.Equal(t, 8, vipsLoadShrink(12240, 12240, 720, 720))
-	})
-	t.Run("WideBox", func(t *testing.T) {
-		assert.Equal(t, 1, vipsLoadShrink(16000, 1000, 4096, 4096))
-	})
-	t.Run("InvalidBox", func(t *testing.T) {
-		assert.Equal(t, 1, vipsLoadShrink(4000, 3000, 0, 720))
-	})
-}
-
-// TestVipsIntField verifies that missing header fields read as 0.
-func TestVipsIntField(t *testing.T) {
-	file, err := os.Open(filepath.Join("..", "..", "pkg", "fs", "testdata", "progressive-444.jpg"))
-	require.NoError(t, err)
-	defer file.Close()
-	img, err := vips.LoadImageFromReader(file, vipsRenditionImportParams())
-	require.NoError(t, err)
-	defer img.Close()
-	t.Run("Set", func(t *testing.T) {
-		assert.Equal(t, 1, vipsIntField(img, "interlaced"))
-	})
-	t.Run("Missing", func(t *testing.T) {
-		assert.Equal(t, 0, vipsIntField(img, "missing-field"))
-	})
-}
-
-// TestVipsShrunkHeader verifies that a shrunk load must keep the loader, the bands and the scans of the
-// checked header, at the size the shrink factor gives.
-func TestVipsShrunkHeader(t *testing.T) {
+func TestVipsRenditionSource(t *testing.T) {
 	VipsInit()
-	file, err := os.Open(writeLargeJpeg(t))
-	require.NoError(t, err)
-	defer file.Close()
-	params := vipsRenditionImportParams()
-	params.JpegShrinkFactor.Set(2)
-	img, err := vips.LoadImageFromReader(file, params)
-	require.NoError(t, err)
-	defer img.Close()
-	checked := vipsHeader{loader: img.GetString("vips-loader"), width: 2880, height: 2160, bands: img.Bands(), format: img.BandFormat()}
-	t.Run("Match", func(t *testing.T) {
-		assert.True(t, vipsShrunkHeader(checked, img, 2))
+
+	maxPixels := fs.MaxImagePixels
+	t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
+
+	// open returns an open file that is closed when the test ends.
+	open := func(t *testing.T, name string) *os.File {
+		file, err := os.Open(name)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = file.Close() })
+		return file
+	}
+
+	t.Run("Success", func(t *testing.T) {
+		img, estimate, err := vipsRenditionSource(open(t, "testdata/example.jpg"), "example.jpg")
+		require.NoError(t, err)
+		require.NotNil(t, img)
+		defer img.Close()
+		assert.Greater(t, img.Width(), 0)
+		assert.GreaterOrEqual(t, estimate, int64(0))
 	})
-	t.Run("RoundedUp", func(t *testing.T) {
-		odd := checked
-		odd.width, odd.height = 2879, 2159
-		assert.True(t, vipsShrunkHeader(odd, img, 2))
+	t.Run("AbovePixelBudget", func(t *testing.T) {
+		fs.MaxImagePixels = 100
+		img, _, err := vipsRenditionSource(open(t, "testdata/example.jpg"), "example.jpg")
+		fs.MaxImagePixels = maxPixels
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+		assert.Nil(t, img)
 	})
-	t.Run("Larger", func(t *testing.T) {
-		larger := checked
-		larger.width = 1440
-		assert.False(t, vipsShrunkHeader(larger, img, 2))
-	})
-	t.Run("Multiscan", func(t *testing.T) {
-		multiscan := checked
-		multiscan.multiscan = 1
-		assert.False(t, vipsShrunkHeader(multiscan, img, 2))
-	})
-	t.Run("Loader", func(t *testing.T) {
-		loader := checked
-		loader.loader = "webpload_source"
-		assert.False(t, vipsShrunkHeader(loader, img, 2))
+	t.Run("NotAnImage", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "text.jpg")
+		require.NoError(t, os.WriteFile(fileName, []byte("not an image"), fs.ModeFile))
+		img, _, err := vipsRenditionSource(open(t, fileName), "text.jpg")
+		assert.Error(t, err)
+		assert.Nil(t, img)
 	})
 }

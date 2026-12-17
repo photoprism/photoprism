@@ -18,8 +18,19 @@ func RegisteredUsers() (result entity.Users) {
 
 // CountUsers returns the number of users based on the specified filter options.
 func CountUsers(registered, active bool, includeRoles, excludeRoles []string) (count int) {
+	count, err := CountUsersErr(registered, active, includeRoles, excludeRoles)
+
+	if err != nil {
+		log.Errorf("users: %s (count)", err)
+	}
+
+	return count
+}
+
+// CountUsersErr returns the number of users like CountUsers, and the error if they could not be counted.
+func CountUsersErr(registered, active bool, includeRoles, excludeRoles []string) (count int, err error) {
 	if !Db().Migrator().HasTable("auth_users") {
-		return 0
+		return 0, nil
 	}
 
 	stmt := Db().Model(&entity.Users{})
@@ -40,11 +51,11 @@ func CountUsers(registered, active bool, includeRoles, excludeRoles []string) (c
 
 	var n int64
 
-	if err := stmt.Count(&n).Error; err != nil {
-		log.Errorf("users: %s (count)", err)
+	if err = stmt.Count(&n).Error; err != nil {
+		return 0, err
 	}
 
-	return int(n)
+	return int(n), nil
 }
 
 // Users finds user accounts based on the specified parameters. A search whose removed NUL bytes and invalid

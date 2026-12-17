@@ -5,10 +5,12 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
@@ -29,14 +31,19 @@ import (
 //	@Id				GetVideo
 //	@Produce		video/mp4
 //	@Tags			Files, Videos
-//	@Failure		403		{object}	i18n.Response
-//	@Param			hash	path		string	true	"SHA1 video file hash"
-//	@Param			token	path		string	true	"user-specific security token provided with session"
-//	@Param			format	path		string	true	"video format, e.g. mp4"
+//	@Success		200			{file}		video/mp4
+//	@Failure		400,403,404	{file}		image/svg+xml
+//	@Failure		507			{object}	i18n.Response
+//	@Param			hash		path		string	true	"SHA1 video file hash"
+//	@Param			token		path		string	true	"user-specific security token provided with session"
+//	@Param			format		path		string	true	"video format, e.g. mp4"
+//	@Param			download	query		string	false	"returns the video as an attachment; failures then use 404 instead of a placeholder video"
+//	@Param			name		query		string	false	"attachment name type (file, share, original)"
 //	@Router			/api/v1/videos/{hash}/{token}/{format} [get]
 func GetVideo(router *gin.RouterGroup) {
 	router.GET("/videos/:hash/:token/:format", func(c *gin.Context) {
 		fileHash := clean.Token(c.Param("hash"))
+		attachment := c.Query("download") != ""
 
 		// Check if a valid security token was provided.
 		if InvalidPreviewToken(c, acl.Resources{acl.ResourcePhotos, acl.ResourceFiles}) {
@@ -45,7 +52,7 @@ func GetVideo(router *gin.RouterGroup) {
 		}
 
 		// Sending the video as an attachment is a download, which the download settings may refuse.
-		if c.Query("download") != "" && downloadRefused(c, PreviewSession(c)) {
+		if attachment && downloadRefused(c, PreviewSession(c)) {
 			AddPreviewRefusalHeader(c)
 			c.Data(http.StatusForbidden, "image/svg+xml", videoIconSvg)
 			return
@@ -54,7 +61,7 @@ func GetVideo(router *gin.RouterGroup) {
 		// Check if a valid file hash was provided.
 		if !rnd.IsSHA(fileHash) {
 			log.Debugf("video: invalid file hash %s", clean.Log(fileHash))
-			AbortVideo(c)
+			AbortVideo(c, attachment)
 			return
 		}
 
@@ -63,7 +70,7 @@ func GetVideo(router *gin.RouterGroup) {
 		format, ok := video.Types[formatName]
 
 		if !ok {
-			log.Errorf("video: invalid format %s", clean.Log(formatName))
+			logVideoRefused("video: invalid format")
 			c.Data(http.StatusBadRequest, "image/svg+xml", videoIconSvg)
 			return
 		}
@@ -72,8 +79,8 @@ func GetVideo(router *gin.RouterGroup) {
 		f, err := query.FileByHash(fileHash)
 
 		if err != nil {
-			log.Errorf("video: requested file not found (%s)", err)
-			AbortVideo(c)
+			logVideoRefused("video: requested file not found (%s)", clean.Error(err))
+			AbortVideo(c, attachment)
 			return
 		}
 
@@ -82,22 +89,21 @@ func GetVideo(router *gin.RouterGroup) {
 			f, err = query.VideoByPhotoUID(f.PhotoUID)
 
 			if err != nil {
-				log.Errorf("video: no playable file found (%s)", err)
-				AbortVideo(c)
+				logVideoRefused("video: no playable file found (%s)", clean.Error(err))
+				AbortVideo(c, attachment)
 				return
 			}
 		}
 
-		// Return a broken video if the file could not be found.
+		// Abort if the file has an error or no hash.
 		if f.FileError != "" {
-			// Rendered through the sanitizer, so the guard holds for a value stored by any writer,
-			// including rows written before the writers sanitized.
+			// Rendered through the sanitizer, whichever writer stored the value.
 			log.Errorf("video: file has error %s", clean.Log(f.FileError))
-			AbortVideo(c)
+			AbortVideo(c, attachment)
 			return
 		} else if f.FileHash == "" {
 			log.Errorf("video: file hash missing in index")
-			AbortVideo(c)
+			AbortVideo(c, attachment)
 			return
 		}
 
@@ -110,7 +116,7 @@ func GetVideo(router *gin.RouterGroup) {
 			info, reader, embedErr := openEmbeddedVideo(f, src.FileName)
 
 			if embedErr != nil {
-				AbortVideo(c)
+				AbortVideo(c, attachment)
 				return
 			}
 
@@ -124,7 +130,7 @@ func GetVideo(router *gin.RouterGroup) {
 
 			// Serve embedded videos from cache to allow streaming and transcoding.
 			if src, embedErr = cacheEmbeddedVideo(conf, f, info, reader); embedErr != nil {
-				AbortVideo(c)
+				AbortVideo(c, attachment)
 				return
 			}
 		}
@@ -135,7 +141,7 @@ func GetVideo(router *gin.RouterGroup) {
 			Abort(c, http.StatusInsufficientStorage, i18n.ErrInsufficientStorage)
 			return
 		} else if videoErr != nil {
-			AbortVideo(c)
+			AbortVideo(c, attachment)
 			return
 		}
 
@@ -145,10 +151,19 @@ func GetVideo(router *gin.RouterGroup) {
 		AddVideoCacheHeader(c, conf.CdnVideo())
 
 		// Return requested content.
-		if c.Query("download") != "" {
+		if attachment {
 			c.FileAttachment(videoFileName, f.DownloadName(DownloadName(c), 0))
 		} else {
 			c.File(videoFileName)
 		}
 	})
+}
+
+// videoRefusedWarning limits the warnings about refused video requests to one per interval.
+var videoRefusedWarning = &rate.Sometimes{Interval: event.RateLimitWarnInterval}
+
+// logVideoRefused logs a refused video request as a warning at most once per interval and at debug level
+// otherwise, since requests can repeat.
+func logVideoRefused(format string, args ...any) {
+	event.WarnSometimes(log, videoRefusedWarning, format, args...)
 }

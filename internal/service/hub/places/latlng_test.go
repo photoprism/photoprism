@@ -2,11 +2,18 @@ package places
 
 import (
 	"fmt"
+	"math/rand/v2"
 	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
 	"testing"
+	"time"
 
+	"github.com/sirupsen/logrus"
+	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/time/rate"
 )
 
 func TestLatLng(t *testing.T) {
@@ -41,6 +48,26 @@ func TestLatLng(t *testing.T) {
 		l, err := LatLng(1, 0, LocalLocale)
 		assert.Error(t, err, "places: skipping lat 0.000000, lng 0.000000")
 		t.Log(l)
+	})
+	t.Run("InvalidCoordinates", func(t *testing.T) {
+		var requests atomic.Int32
+
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			requests.Add(1)
+			_, _ = w.Write([]byte(`{"id":"s2:47a85a63f"}`))
+		}))
+		t.Cleanup(server.Close)
+
+		prevUrls, prevRetries := ReverseServiceUrls, Retries
+		t.Cleanup(func() { ReverseServiceUrls, Retries = prevUrls, prevRetries })
+		ReverseServiceUrls, Retries = []string{server.URL + "/v1/reverse"}, 1
+
+		for _, c := range [][2]float64{{91, 10}, {-91, 10}, {10, 400}, {10, -400}} {
+			_, err := LatLng(c[0], c[1], "en")
+			assert.ErrorIs(t, err, ErrInvalidCoordinates, c)
+		}
+
+		assert.Equal(t, int32(0), requests.Load())
 	})
 	t.Run("MissingLat", func(t *testing.T) {
 		l, err := LatLng(0, 1, LocalLocale)
@@ -120,4 +147,93 @@ func TestLatLng_Redirect(t *testing.T) {
 	require.Error(t, err)
 	assert.ErrorContains(t, err, fmt.Sprintf("failed with code %d", http.StatusTemporaryRedirect))
 	assert.Equal(t, int32(0), hits.Load())
+}
+
+func TestLogReverseError(t *testing.T) {
+	logger, hook := test.NewNullLogger()
+	logger.SetLevel(logrus.TraceLevel)
+
+	prevLog, prevSometimes := log, ReverseErrorThrottle
+	t.Cleanup(func() { log, ReverseErrorThrottle = prevLog, prevSometimes })
+	log, ReverseErrorThrottle = logger, &rate.Sometimes{Interval: time.Hour}
+
+	// levels returns the levels of the captured entries at debug level and above.
+	levels := func() (result []logrus.Level) {
+		for _, entry := range hook.AllEntries() {
+			if entry.Level <= logrus.DebugLevel {
+				result = append(result, entry.Level)
+			}
+		}
+
+		return result
+	}
+
+	// coords returns random coordinates, since the location cache outlives the test.
+	coords := func() (float64, float64) {
+		return 10 + rand.Float64()*40, 10 + rand.Float64()*40
+	}
+
+	t.Run("ErrorOncePerInterval", func(t *testing.T) {
+		logReverseError("places: location request to %s failed (%s)", "example.com", "timeout")
+		logReverseError("places: location request to %s failed (%s)", "example.com", "timeout")
+
+		entries := hook.AllEntries()
+		require.Len(t, entries, 2)
+		assert.Equal(t, logrus.ErrorLevel, entries[0].Level)
+		assert.Equal(t, logrus.DebugLevel, entries[1].Level)
+		assert.Equal(t, "places: location request to example.com failed (timeout)", entries[1].Message)
+	})
+	t.Run("FailedRequest", func(t *testing.T) {
+		hook.Reset()
+		ReverseErrorThrottle = &rate.Sometimes{Interval: time.Hour}
+
+		prevUrls, prevRetries, prevDelay := ReverseServiceUrls, Retries, RetryDelay
+		t.Cleanup(func() { ReverseServiceUrls, Retries, RetryDelay = prevUrls, prevRetries, prevDelay })
+		ReverseServiceUrls, Retries, RetryDelay = []string{"https://127.0.0.1:1/v1/reverse"}, 1, 0
+
+		for range 2 {
+			lat, lng := coords()
+			_, err := LatLng(lat, lng, "en")
+			require.Error(t, err)
+		}
+
+		assert.Equal(t, []logrus.Level{logrus.ErrorLevel, logrus.DebugLevel}, levels())
+		assert.Contains(t, hook.LastEntry().Message, "places: location request to 127.0.0.1:1 failed")
+	})
+	t.Run("SeparateFromSearch", func(t *testing.T) {
+		hook.Reset()
+		ReverseErrorThrottle = &rate.Sometimes{Interval: time.Hour}
+
+		prevSearch := SearchErrorThrottle
+		t.Cleanup(func() { SearchErrorThrottle = prevSearch })
+		SearchErrorThrottle = &rate.Sometimes{Interval: time.Hour}
+		SearchErrorThrottle.Do(func() {})
+
+		logReverseError("places: location request to %s failed (%s)", "example.com", "timeout")
+
+		require.Len(t, hook.AllEntries(), 1)
+		assert.Equal(t, logrus.ErrorLevel, hook.LastEntry().Level)
+	})
+	t.Run("Decode", func(t *testing.T) {
+		hook.Reset()
+		ReverseErrorThrottle = &rate.Sometimes{Interval: time.Hour}
+
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write([]byte(`{"id":1}`))
+		}))
+		t.Cleanup(server.Close)
+
+		prevUrls, prevRetries := ReverseServiceUrls, Retries
+		t.Cleanup(func() { ReverseServiceUrls, Retries = prevUrls, prevRetries })
+		ReverseServiceUrls, Retries = []string{server.URL + "/v1/reverse"}, 1
+
+		for range 2 {
+			lat, lng := coords()
+			_, err := LatLng(lat, lng, "en")
+			require.Error(t, err)
+		}
+
+		assert.Equal(t, []logrus.Level{logrus.ErrorLevel, logrus.DebugLevel}, levels())
+		assert.Contains(t, hook.LastEntry().Message, "(decode location result)")
+	})
 }

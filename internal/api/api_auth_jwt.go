@@ -232,7 +232,7 @@ func verifyTokenFromPortal(ctx context.Context, token string, expected clusterjw
 		}
 		lastErr = err
 		if log.IsLevelEnabled(logrus.DebugLevel) {
-			log.Debugf("auth: portal jwt issuer candidate %s rejected (%s)", clean.Log(issuer), clean.Error(err))
+			log.Debugf("auth: portal jwt issuer candidate %s rejected (%s)", clean.LogUri(cluster.RedactedConfiguredUrl(issuer)), clean.Error(err))
 		}
 		// The key and signature checks do not depend on the issuer, so the other candidates would fail the same way.
 		if clusterjwt.SignatureFailed(err) {

@@ -80,7 +80,7 @@
                                   <v-icon icon="mdi-image" size="18" end></v-icon>
                                 </v-btn>
                                 <v-btn
-                                  v-if="features.edit && !file.Sidecar && !keepStacked(file) && !file.Error && !file.Primary && file.Root === '/'"
+                                  v-if="features.edit && !file.Sidecar && !keepStacked(file) && hasOtherOriginal(file) && !file.Error && !file.Primary && file.Root === '/'"
                                   density="comfortable"
                                   variant="flat"
                                   color="highlight"
@@ -469,9 +469,19 @@ export default {
         return false;
       }
 
-      return this.view.model
-        .fileModels()
-        .some((f) => f.UID !== file.UID && f.KeepStacked && f.StackGroup === file.StackGroup && f.Root === "/" && !f.Sidecar && !f.Missing);
+      return this.otherOriginals(file).some((f) => f.KeepStacked && f.StackGroup === file.StackGroup);
+    },
+    // otherOriginals returns the originals of the photo other than the file that are not sidecars or missing.
+    otherOriginals(file) {
+      if (!file) {
+        return [];
+      }
+
+      return this.view.model.fileModels().filter((f) => f.UID !== file.UID && f.Root === "/" && !f.Sidecar && !f.Missing);
+    },
+    // hasOtherOriginal reports whether the photo has another original that the file can be unstacked from.
+    hasOtherOriginal(file) {
+      return this.otherOriginals(file).length > 0;
     },
     orientationClass(file) {
       if (!file) {
@@ -547,19 +557,35 @@ export default {
         this.closeDeleteDialog();
       }
     },
+    // unstackFile moves the file to a new photo; further clicks are ignored until the request completes.
     unstackFile(file) {
-      if (!file || !this.view?.model) {
+      if (!file || !this.view?.model || this.busy) {
         return;
       }
 
-      this.view.model.unstackFile(file.UID);
+      this.busy = true;
+
+      this.view.model
+        .unstackFile(file.UID)
+        .catch(() => {})
+        .finally(() => {
+          this.busy = false;
+        });
     },
+    // setPrimaryFile makes the file the primary file of the photo; further clicks are ignored until it completes.
     setPrimaryFile(file) {
-      if (!file || !this.view?.model) {
+      if (!file || !this.view?.model || this.busy) {
         return;
       }
 
-      this.view.model.setPrimaryFile(file.UID);
+      this.busy = true;
+
+      this.view.model
+        .setPrimaryFile(file.UID)
+        .catch(() => {})
+        .finally(() => {
+          this.busy = false;
+        });
     },
     changeOrientation(file) {
       if (!file || !this.view?.model) {

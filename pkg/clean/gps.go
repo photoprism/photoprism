@@ -2,6 +2,7 @@ package clean
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/photoprism/photoprism/pkg/geo"
@@ -20,6 +21,11 @@ func GPSBounds(bounds string) (latN, lngE, latS, lngW float64, err error) {
 // GPSBoundsWithPadding parses the GPS bounds (Lat N, Lng E, Lat S, Lng W)
 // and returns the coordinates with a custom padding in meters.
 func GPSBoundsWithPadding(bounds string, padding float64) (latN, lngE, latS, lngW float64, err error) {
+	// A padding that is not a finite number is ignored.
+	if !isFinite(padding) {
+		padding = 0
+	}
+
 	// Bounds string not long enough?
 	if len(bounds) < 7 {
 		return 0, 0, 0, 0, fmt.Errorf("no coordinates found")
@@ -84,10 +90,13 @@ func GPSBoundsWithPadding(bounds string, padding float64) (latN, lngE, latS, lng
 }
 
 // GPSLatRange returns a range based on the specified latitude and distance in km, or an error otherwise.
+// A distance that is not a finite number counts as 0, so the range is the latitude itself.
 func GPSLatRange(lat float64, km float64) (latN, latS float64, err error) {
 	// Latitude (from +90 to -90 degrees).
-	if lat == 0 || lat < -90 || lat > 90 {
+	if lat == 0 || !isFinite(lat) || lat < -90 || lat > 90 {
 		return 0, 0, fmt.Errorf("invalid latitude")
+	} else if !isFinite(km) {
+		km = 0
 	}
 
 	// Approximate range radius.
@@ -112,10 +121,19 @@ func GPSLatRange(lat float64, km float64) (latN, latS float64, err error) {
 }
 
 // GPSLngRange returns a range based on the specified longitude and distance in km, or an error otherwise.
+// A latitude outside the valid range or a distance that is not a finite number counts as 0.
 func GPSLngRange(lat, lng float64, km float64) (lngE, lngW float64, err error) {
 	// Longitude (from -180 to +180 degrees).
-	if lng == 0 || lng < -180 || lng > 180 {
+	if lng == 0 || !isFinite(lng) || lng < -180 || lng > 180 {
 		return 0, 0, fmt.Errorf("invalid longitude")
+	}
+
+	if !isFinite(lat) || lat < -90 || lat > 90 {
+		lat = 0
+	}
+
+	if !isFinite(km) {
+		km = 0
 	}
 
 	// Approximate range radius.
@@ -137,4 +155,9 @@ func GPSLngRange(lat, lng float64, km float64) (lngE, lngW float64, err error) {
 	}
 
 	return lngE, lngW, nil
+}
+
+// isFinite reports whether a value is a finite number.
+func isFinite(f float64) bool {
+	return !math.IsNaN(f) && !math.IsInf(f, 0)
 }

@@ -21,6 +21,7 @@ import (
 	"github.com/photoprism/photoprism/pkg/http/dns"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/http/proxy"
+	"github.com/photoprism/photoprism/pkg/http/scheme"
 	"github.com/photoprism/photoprism/pkg/list"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -332,10 +333,10 @@ func (c *Config) ClusterAllowGroups() []string {
 	return result
 }
 
-// ClusterAllowGroupRoles maps normalized group identifiers to the instance role
-// granted on Portal cluster admission, from comma- or whitespace-separated
-// GROUP=ROLE pairs. acl.ClusterInstanceRole validation does not depend on the
-// edition role table, so it resolves correctly during early bootstrap too.
+// ClusterAllowGroupRoles maps normalized group identifiers to the role granted on Portal admission,
+// from comma- or whitespace-separated GROUP=ROLE pairs. The last role of a group applies, except for
+// default, which never replaces a specific one. The validation does not depend on the edition role
+// table, so it also works during early bootstrap.
 func (c *Config) ClusterAllowGroupRoles() map[string]string {
 	if len(c.options.ClusterAllowGroupRoles) == 0 {
 		return nil
@@ -351,9 +352,11 @@ func (c *Config) ClusterAllowGroupRoles() map[string]string {
 				continue
 			}
 
-			role, valid := acl.ClusterInstanceRole(roleName)
+			role, valid := acl.DeclaredGroupRole(roleName)
 
 			if !valid {
+				continue
+			} else if result[group] != "" && role == acl.RoleDefault {
 				continue
 			}
 
@@ -366,6 +369,34 @@ func (c *Config) ClusterAllowGroupRoles() map[string]string {
 	}
 
 	return result
+}
+
+// ClusterGroupConfig returns the group admission config that the instance declares to the Portal.
+// Groups with the role default are only returned in defaults, also if they are listed as allowed
+// groups, as a Portal that does not know the role ignores that field.
+func (c *Config) ClusterGroupConfig() (groups []string, roles map[string]string, defaults []string) {
+	declared := c.ClusterAllowGroupRoles()
+
+	for _, group := range c.ClusterAllowGroups() {
+		role := declared[group]
+
+		if role == acl.RoleDefault.String() {
+			defaults = append(defaults, group)
+			continue
+		}
+
+		groups = append(groups, group)
+
+		if role == "" {
+			continue
+		} else if roles == nil {
+			roles = make(map[string]string, len(declared))
+		}
+
+		roles[group] = role
+	}
+
+	return groups, roles, defaults
 }
 
 // ClusterGroupsFullView reports whether the Portal should send the user's full
@@ -440,7 +471,7 @@ func (c *Config) reportPortalOIDCIssuer() {
 	}
 
 	if problem := portalOIDCIssuerProblem(iss); problem != "" {
-		event.SystemWarn([]string{"config", "portal-oidc-issuer", "%s %s, so instances may refuse it"}, clean.LogUri(iss), problem)
+		event.SystemWarn([]string{"config", "portal-oidc-issuer", "%s %s, so instances may refuse it"}, clean.LogUri(cluster.RedactedUserinfo(iss)), problem)
 	}
 }
 
@@ -856,11 +887,22 @@ func (c *Config) NodeClientSecretFile() string {
 	return filepath.Join(c.NodeConfigPath(), fs.SecretsDir, fs.ClientSecretFile)
 }
 
-// JWKSUrl returns the configured JWKS endpoint for portal-issued JWTs. Nodes normally
-// persist this URL from the portal's register response, which derives it from SiteUrl;
-// manual overrides are only required for custom deployments.
+// JWKSUrl returns the JWKS endpoint for portal-issued JWTs, or an empty string if it is not set or cannot be
+// used. Nodes save the URL of the portal's register response, which replaces one set by flag or environment.
 func (c *Config) JWKSUrl() string {
-	return strings.TrimSpace(c.options.JWKSUrl)
+	if v, ok := validJWKSUrl(c.options.JWKSUrl); ok {
+		return v
+	}
+
+	return ""
+}
+
+// validJWKSUrl returns the trimmed URL, and true if it has an http or https scheme and a host.
+func validJWKSUrl(url string) (string, bool) {
+	trimmed := strings.TrimSpace(url)
+	u, err := urlpkg.Parse(trimmed)
+
+	return trimmed, err == nil && (u.Scheme == scheme.Http || u.Scheme == scheme.Https) && u.Hostname() != ""
 }
 
 // validClusterURL returns the trimmed URL and true when it is an absolute
@@ -887,20 +929,23 @@ func validClusterURL(url string) (string, bool) {
 	}
 }
 
-// SetJWKSUrl updates the configured JWKS endpoint for portal-issued JWTs
-// (HTTPS, or HTTP for loopback hosts only).
-func (c *Config) SetJWKSUrl(url string) {
+// SetJWKSUrl updates the JWKS endpoint for portal-issued JWTs and reports whether it was accepted. A URL that
+// cannot be used is ignored with a warning, and an empty one clears the endpoint.
+func (c *Config) SetJWKSUrl(url string) bool {
 	if c == nil || c.options == nil {
-		return
+		return false
 	}
 
-	trimmed, ok := validClusterURL(url)
-	if !ok {
-		event.SystemWarn([]string{"config", "cluster", "rejecting JWKS URL %s (must be https, or http on loopback)"}, clean.Log(trimmed))
-		return
+	trimmed, ok := validJWKSUrl(url)
+
+	if !ok && trimmed != "" {
+		event.SystemWarn([]string{"config", "cluster", "ignored JWKS URL %s, which is not a valid http(s) URL with a host, check the site URL of the portal"}, clean.LogUri(cluster.RedactedConfiguredUrl(trimmed)))
+		return false
 	}
 
 	c.options.JWKSUrl = trimmed
+
+	return true
 }
 
 // PortalLoginUrl returns the browser-facing Portal login page URL. Nodes
@@ -927,7 +972,7 @@ func (c *Config) SetPortalLoginUrl(url string) {
 
 	trimmed, ok := validClusterURL(url)
 	if !ok {
-		event.SystemWarn([]string{"config", "cluster", "rejecting portal login URL %s (must be https, or http on loopback)"}, clean.Log(trimmed))
+		event.SystemWarn([]string{"config", "cluster", "rejecting portal login URL %s (must be https, or http on loopback)"}, clean.LogUri(cluster.RedactedConfiguredUrl(trimmed)))
 		return
 	}
 

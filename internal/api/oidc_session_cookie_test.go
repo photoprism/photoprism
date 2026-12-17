@@ -1,10 +1,16 @@
 package api
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -429,5 +435,65 @@ func TestOIDCSessionCookieEndSession(t *testing.T) {
 
 		_, gated := request(value)
 		assert.Nil(t, OIDCSessionCookieSession(gated))
+	})
+}
+
+// TestOIDCSessionSignalKey checks the process-local key fallback and that no cookie is signed or accepted without a key.
+func TestOIDCSessionSignalKey(t *testing.T) {
+	// withoutStoredKey makes the key store unwritable and resets the key, which is restored afterwards.
+	withoutStoredKey := func(t *testing.T) {
+		t.Helper()
+
+		conf := config.NewMinimalTestConfig(t.TempDir())
+		require.NoError(t, fs.MkdirAll(conf.PortalConfigPath()))
+		require.NoError(t, os.WriteFile(filepath.Join(conf.PortalConfigPath(), "keys"), []byte("x"), fs.ModeSecretFile))
+
+		origConf, origKey, origRandom := get.Config(), oidcSessionSignalKey(), oidcSessionRandomBytes
+		get.SetConfig(conf)
+		oidcSessionKeyOnce, oidcSessionKey = sync.Once{}, nil
+
+		t.Cleanup(func() {
+			get.SetConfig(origConf)
+			oidcSessionRandomBytes = origRandom
+			oidcSessionKeyOnce = sync.Once{}
+			oidcSessionKeyOnce.Do(func() {})
+			oidcSessionKey = origKey
+		})
+	}
+
+	id := rnd.SessionID(rnd.AuthToken())
+	t.Run("ProcessLocal", func(t *testing.T) {
+		withoutStoredKey(t)
+		require.Len(t, oidcSessionSignalKey(), oidcSessionKeyLen)
+
+		value := signOIDCSession(id, time.Now().Add(time.Minute))
+		require.NotEmpty(t, value)
+		parsed, ok := parseOIDCSession(value)
+		assert.True(t, ok)
+		assert.Equal(t, id, parsed)
+
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		SetOIDCSessionCookie(c, storedCookieSession(t), "/api/v1/oauth", true)
+		assert.NotNil(t, findCookie(w, OIDCSessionCookie))
+	})
+	t.Run("NoKey", func(t *testing.T) {
+		withoutStoredKey(t)
+		oidcSessionRandomBytes = func(int) ([]byte, error) { return nil, errors.New("no entropy") }
+		assert.Empty(t, oidcSessionSignalKey())
+		assert.Empty(t, signOIDCSession(id, time.Now().Add(time.Minute)))
+
+		// No cookie is written without a key.
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		SetOIDCSessionCookie(c, storedCookieSession(t), "/api/v1/oauth", true)
+		assert.Nil(t, findCookie(w, OIDCSessionCookie))
+
+		// Without a key, parseOIDCSession refuses every value.
+		payload := []byte(id + "|" + strconv.FormatInt(time.Now().Add(time.Minute).Unix(), 10))
+		mac := hmac.New(sha256.New, nil)
+		mac.Write(payload)
+		_, ok := parseOIDCSession(base64.RawURLEncoding.EncodeToString(payload) + "." + base64.RawURLEncoding.EncodeToString(mac.Sum(nil)))
+		assert.False(t, ok)
 	})
 }

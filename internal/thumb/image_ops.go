@@ -125,10 +125,44 @@ func resizeImage(img image.Image, width, height int, filter ResampleFilter) imag
 		return cloneImage(img)
 	}
 
+	scaler := resampleScaler(filter)
+
+	if _, kernel := scaler.(*xdraw.Kernel); kernel {
+		switch reduceHeight, bilinear := kernelPlan(width, height, srcHeight); {
+		case bilinear:
+			scaler = xdraw.ApproxBiLinear
+		case reduceHeight > 0:
+			img = resizeImage(img, min(srcWidth, 2*width), reduceHeight, ResampleLinear)
+			bounds = img.Bounds()
+		}
+	}
+
 	dst := image.NewNRGBA(image.Rect(0, 0, width, height))
-	resampleScaler(filter).Scale(dst, dst.Bounds(), img, bounds, draw.Src, nil)
+	scaler.Scale(dst, dst.Bounds(), img, bounds, draw.Src, nil)
 
 	return dst
+}
+
+// kernelBufferMaxBytes is the largest buffer a kernel scaler may use before the source is reduced, or the image
+// scaled, with a scaler that needs none; thumbnails and renditions stay below it.
+const kernelBufferMaxBytes = 256 << 20
+
+// kernelBufferBytes returns the size of the buffer a kernel scaler uses for a target width and source height.
+func kernelBufferBytes(width, srcHeight int) int64 {
+	return int64(width) * int64(srcHeight) * 32
+}
+
+// kernelPlan returns how a kernel scaler resizes a source of srcHeight rows to width x height within
+// kernelBufferMaxBytes: as is, after a bilinear reduction to reduceHeight rows, or bilinearly instead.
+func kernelPlan(width, height, srcHeight int) (reduceHeight int, bilinear bool) {
+	switch {
+	case kernelBufferBytes(width, srcHeight) <= kernelBufferMaxBytes:
+		return 0, false
+	case srcHeight > 2*height && kernelBufferBytes(width, 2*height) <= kernelBufferMaxBytes:
+		return 2 * height, false
+	default:
+		return 0, true
+	}
 }
 
 // fitImage rescales an image to fit inside the requested bounds without cropping.
@@ -154,8 +188,11 @@ func fitImage(img image.Image, width, height int, filter ResampleFilter) image.I
 	return resizeImage(img, targetWidth, targetHeight, filter)
 }
 
-// fillImage rescales an image to cover the requested bounds and then crops it.
+// fillImage rescales an image, or the part of a thin image the bounds show, to cover them and then crops it.
 func fillImage(img image.Image, width, height int, filter ResampleFilter, anchor cropAnchor) image.Image {
+	img = fillThin(img, width, height, func(w, h, partWidth, partHeight int) (int, int) {
+		return anchorOffset(w, h, partWidth, partHeight, anchor)
+	})
 	resized, ok := fillResize(img, width, height, filter)
 
 	if !ok {
@@ -167,8 +204,10 @@ func fillImage(img image.Image, width, height int, filter ResampleFilter, anchor
 	return cropImage(resized, image.Rect(left, top, left+width, top+height))
 }
 
-// fillImageAt rescales an image to cover the requested bounds and then crops it around the focal point.
+// fillImageAt rescales an image, or the part of a thin image the bounds show, to cover them and then crops
+// it around the focal point.
 func fillImageAt(img image.Image, width, height int, filter ResampleFilter, focus Focus) image.Image {
+	img = fillThin(img, width, height, focus.Origin)
 	resized, ok := fillResize(img, width, height, filter)
 
 	if !ok {

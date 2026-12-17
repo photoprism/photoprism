@@ -286,3 +286,59 @@ func TestUpdateUser_EmailDecision(t *testing.T) {
 		assert.True(t, saved)
 	})
 }
+
+// TestUpdateUser_MixedCaseEmail checks that resubmitting a stored address in mixed case neither logs a refused
+// change nor rewrites the address or its verification.
+func TestUpdateUser_MixedCaseEmail(t *testing.T) {
+	app, router, conf := NewApiTest()
+	conf.SetAuthMode(config.AuthModePasswd)
+	defer conf.SetAuthMode(config.AuthModePublic)
+	UpdateUser(router)
+
+	// resubmit stores a verified mixed-case address for the account, submits it unchanged with the account's own
+	// login session, and reports whether a refusal was logged.
+	resubmit := func(t *testing.T, m *entity.User) (refused bool, stored *entity.User) {
+		email := "Mixed." + m.UserName + "@Example.com"
+		verified := entity.Now()
+		require.NoError(t, entity.UnscopedDb().Model(m).UpdateColumns(entity.Values{"user_email": email, "verified_at": verified}).Error)
+		entity.FlushUserSessionCache(m.UserUID)
+
+		sess := entity.NewSession(unix.Day, 0).SetUser(entity.FindUserByUID(m.UserUID))
+		require.NoError(t, sess.Create())
+		audit := captureAuditLog(t)
+
+		r := AuthenticatedRequestWithBody(app, http.MethodPut, "/api/v1/users/"+m.UserUID, `{"Email":"`+email+`"}`, sess.AuthToken())
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+
+		for _, entry := range audit.AllEntries() {
+			if strings.Contains(entry.Message, "change email") {
+				refused = true
+			}
+		}
+
+		stored = entity.FindUserByUID(m.UserUID)
+		require.NotNil(t, stored)
+		assert.Equal(t, email, stored.UserEmail)
+		assert.True(t, stored.EmailVerified())
+
+		return refused, stored
+	}
+
+	t.Run("AdminOwnAccount", func(t *testing.T) {
+		refused, _ := resubmit(t, newUpdateTestUser(t, acl.RoleAdmin, false))
+		assert.False(t, refused)
+	})
+	t.Run("ManageOwnWithoutAdmin", func(t *testing.T) {
+		prev, had := acl.Rules[acl.ResourceUsers][acl.RoleGuest]
+		acl.Rules[acl.ResourceUsers][acl.RoleGuest] = acl.GrantManageOwn
+		t.Cleanup(func() {
+			if had {
+				acl.Rules[acl.ResourceUsers][acl.RoleGuest] = prev
+			} else {
+				delete(acl.Rules[acl.ResourceUsers], acl.RoleGuest)
+			}
+		})
+		refused, _ := resubmit(t, newUpdateTestUser(t, acl.RoleGuest, false))
+		assert.False(t, refused)
+	})
+}

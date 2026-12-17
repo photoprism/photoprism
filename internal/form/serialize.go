@@ -9,6 +9,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"golang.org/x/time/rate"
+
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
@@ -265,8 +268,17 @@ func unserialize(f SearchForm, q string) (noMatch bool, result error) {
 	}
 
 	if result != nil {
-		log.Warnf("form: failed parsing search query")
+		logParseFailed()
 	}
 
 	return noMatch, result
+}
+
+// parseFailedWarning limits the warning about search queries that cannot be parsed to one per interval.
+var parseFailedWarning = &rate.Sometimes{Interval: event.RateLimitWarnInterval}
+
+// logParseFailed logs that a search query could not be parsed, as a warning at most once per interval and at
+// debug level otherwise, since every request can send one.
+func logParseFailed() {
+	event.WarnSometimes(log, parseFailedWarning, "form: failed parsing search query")
 }

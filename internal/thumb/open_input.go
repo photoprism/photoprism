@@ -16,8 +16,9 @@ import (
 
 // InputSource holds an oriented image until its selected region is resampled.
 type InputSource struct {
-	pixels image.Image
-	native *vips.ImageRef
+	pixels  image.Image
+	native  *vips.ImageRef
+	release func()
 }
 
 // NewInputSource wraps decoded pixels for input resampling.
@@ -34,11 +35,15 @@ func (s *InputSource) Bounds() image.Rectangle {
 	return image.Rectangle{}
 }
 
-// Close releases the native source when it is no longer needed.
+// Close releases the native source and its share of the decode memory budget when it is no longer needed.
 func (s *InputSource) Close() {
 	if s.native != nil {
 		s.native.Close()
 		s.native = nil
+	}
+	if s.release != nil {
+		s.release()
+		s.release = nil
 	}
 	s.pixels = nil
 }
@@ -64,7 +69,9 @@ func (s *InputSource) Resample(region image.Rectangle, width, height int) (image
 	return pixels, nil
 }
 
-// OpenInputSource opens an oriented source without materializing native pixels.
+// OpenInputSource opens an oriented source, admitted to the decode memory budget until it is closed. libvips
+// decodes a PNG or TIFF file of at least 64 MiB while it loads it (vipsLoadFile), and other images on the
+// first region read.
 func OpenInputSource(fileName string, orientation int) (_ *InputSource, err error) {
 	if Library != LibVips {
 		img, openErr := Open(fileName, orientation)
@@ -76,19 +83,17 @@ func OpenInputSource(fileName string, orientation int) (_ *InputSource, err erro
 		return nil, err
 	}
 	VipsInit()
-	img, err := vips.LoadImageFromFile(fileName, vipsConvertImportParams())
+	logName := clean.Log(filepath.Base(fileName))
+	img, release, err := vipsLoadFile(fileName, vipsConvertImportParams(), logName, vipsLoadAdmit)
 	if err != nil {
 		return nil, err
 	}
 	defer func() {
 		if err != nil {
 			img.Close()
+			release()
 		}
 	}()
-	logName := clean.Log(filepath.Base(fileName))
-	if err = vipsCheckPixels(img, logName); err != nil {
-		return nil, err
-	}
 	if orientation > OrientationNormal && !vipsLoadedViaHeif(img) {
 		if err = VipsRotate(img, orientation); err != nil {
 			return nil, err
@@ -104,5 +109,5 @@ func OpenInputSource(fileName string, orientation int) (_ *InputSource, err erro
 			}
 		}
 	}
-	return &InputSource{native: img}, nil
+	return &InputSource{native: img, release: release}, nil
 }

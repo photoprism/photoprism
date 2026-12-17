@@ -149,10 +149,10 @@ func NewTestOptionsForPath(dbName, dataPath string) *Options {
 				log.Errorf("sqlite: failed to remove existing test database %s (%s)", clean.Log(testDsn), err)
 			}
 		}
-	} else {
-		// Give the package a database of its own, so that tests can run in parallel.
-		testDsn = entity.TestDbDSN(testDriver, testDsn)
 	}
+
+	// Give the package a database of its own on MySQL and PostgreSQL, and SQLite the test parameters.
+	testDsn = entity.TestDbDSN(testDriver, testDsn)
 
 	// Test config options.
 	opts := &Options{
@@ -260,6 +260,14 @@ func OnceTestConfig(c *Config) {
 	testConfigOnce.Do(func() { testConfig = c })
 }
 
+// dropRemovedTempPath clears the cached temp path if its folder was removed with the storage of an
+// earlier test config, so the next config does not use a folder that no longer exists.
+func dropRemovedTempPath() {
+	if tempPath != "" && !fs.PathExists(tempPath) {
+		tempPath = ""
+	}
+}
+
 // NewMinimalTestConfig creates a lightweight test Config (no DB, minimal filesystem).
 //
 // Not suitable for tests requiring a database or pre-created storage directories.
@@ -292,8 +300,8 @@ func NewMinimalTestConfigWithDb(dbName, dataPath string) *Config {
 	cachedDb := false
 
 	// Try to restore test db from cache.
-	if len(testDbCache) > 0 && c.DatabaseDriver() == dsn.DriverSQLite3 && !fs.FileExists(c.DatabaseDSN()) {
-		if err := os.WriteFile(c.DatabaseDSN(), testDbCache, fs.ModeFile); err != nil {
+	if len(testDbCache) > 0 && c.DatabaseDriver() == dsn.DriverSQLite3 && !fs.FileExists(c.DatabaseFile()) {
+		if err := os.WriteFile(c.DatabaseFile(), testDbCache, fs.ModeFile); err != nil {
 			log.Warnf("config: %s (restore test database)", err)
 		} else {
 			cachedDb = true
@@ -312,7 +320,7 @@ func NewMinimalTestConfigWithDb(dbName, dataPath string) *Config {
 
 	c.InitTestDb()
 
-	if testDbCache == nil && c.DatabaseDriver() == dsn.DriverSQLite3 && fs.FileExistsNotEmpty(c.DatabaseDSN()) {
+	if testDbCache == nil && c.DatabaseDriver() == dsn.DriverSQLite3 && fs.FileExistsNotEmpty(c.DatabaseFile()) {
 		testDbMutex.Lock()
 		defer testDbMutex.Unlock()
 
@@ -320,7 +328,7 @@ func NewMinimalTestConfigWithDb(dbName, dataPath string) *Config {
 			return c
 		}
 
-		if testDb, readErr := os.ReadFile(c.DatabaseDSN()); readErr != nil {
+		if testDb, readErr := os.ReadFile(c.DatabaseFile()); readErr != nil {
 			log.Warnf("config: could not cache test database (%s)", readErr)
 		} else {
 			testDbCache = testDb
@@ -341,6 +349,8 @@ func NewIsolatedTestConfig(dbName, dataPath string, createDirs bool) *Config {
 	}
 
 	opts := NewTestOptionsForPath(dbName, dataPath)
+
+	dropRemovedTempPath()
 
 	c := &Config{
 		options: opts,
@@ -381,6 +391,8 @@ func NewTestConfig(dbName string) *Config {
 
 	testFolder := tp
 	tp = filepath.Join(tp, fs.TestdataDir)
+
+	dropRemovedTempPath()
 
 	c := &Config{
 		cliCtx:     CliTestContext(),

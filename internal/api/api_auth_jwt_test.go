@@ -464,6 +464,23 @@ func TestVerifyTokenFromPortal(t *testing.T) {
 		assert.Nil(t, claims)
 		assert.False(t, unverified, "signature verified")
 	})
+	t.Run("LoggedIssuers", func(t *testing.T) {
+		hook := captureLog(t)
+		claims, _, _ := verifyTokenFromPortal(context.Background(), token, expected, []string{"portal:" + fx.nodeUUID, "https://node:s3cret@portal.example.com:8443/base", "https//node:p@s3cret/x@host"})
+		assert.Nil(t, claims)
+
+		var messages []string
+
+		for _, entry := range hook.AllEntries() {
+			messages = append(messages, entry.Message)
+		}
+
+		out := strings.Join(messages, "\n")
+		assert.Contains(t, out, "issuer candidate portal:"+fx.nodeUUID+" rejected")
+		assert.Contains(t, out, "issuer candidate https://portal.example.com:8443/base rejected")
+		assert.Contains(t, out, "issuer candidate https//node:***@host rejected")
+		assert.NotContains(t, out, "s3cret")
+	})
 	t.Run("NoIssuers", func(t *testing.T) {
 		claims, unverified, _ := verifyTokenFromPortal(context.Background(), token, expected, nil)
 		assert.Nil(t, claims)

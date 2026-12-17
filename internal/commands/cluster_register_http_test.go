@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -243,121 +244,6 @@ func TestClusterRegister_SiteURLFlag(t *testing.T) {
 	assert.Equal(t, site, gjson.Get(out, "Node.SiteUrl").String())
 }
 
-func TestClusterNodesRotate_HTTPHappyPath(t *testing.T) {
-	// Fake Portal register endpoint for rotation
-	secret := cluster.ExampleClientSecret
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/v1/cluster/nodes/register" {
-			http.NotFound(w, r)
-			return
-		}
-		if r.Header.Get("Authorization") != "Bearer "+cluster.ExampleJoinToken {
-			w.WriteHeader(http.StatusUnauthorized)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		resp := cluster.RegisterResponse{
-			Node: cluster.Node{
-				UUID:      "n1",
-				Name:      "pp-node-03",
-				Role:      cluster.RoleInstance,
-				CreatedAt: "2025-09-15T00:00:00Z",
-				UpdatedAt: "2025-09-15T00:00:00Z",
-			},
-			Database: cluster.RegisterDatabase{
-				Host:      "database",
-				Port:      3306,
-				Name:      "pp_db",
-				User:      "pp_user",
-				Password:  "pwd2",
-				DSN:       "user:pwd2@tcp(db:3306)/pp_db?parseTime=true",
-				RotatedAt: "2025-09-15T00:00:00Z",
-			},
-			Secrets: &cluster.RegisterSecrets{
-				ClientSecret: secret,
-				RotatedAt:    "2025-09-15T00:00:00Z",
-			},
-			AlreadyRegistered:  true,
-			AlreadyProvisioned: false,
-		}
-		_ = json.NewEncoder(w).Encode(resp)
-	}))
-	defer ts.Close()
-
-	SetEnvForTest(t, "PHOTOPRISM_PORTAL_URL", ts.URL)
-	SetEnvForTest(t, "PHOTOPRISM_JOIN_TOKEN", cluster.ExampleJoinToken)
-	SetEnvForTest(t, "PHOTOPRISM_CLI", "noninteractive")
-	out, err := RunWithTestContext(ClusterNodesRotateCommand, []string{
-		"rotate", "--portal-url=" + ts.URL, "--join-token=" + cluster.ExampleJoinToken, "--db", "--secret", "--yes", "pp-node-03",
-	})
-	assert.NoError(t, err)
-	assert.Contains(t, out, "pp-node-03")
-	assert.Contains(t, out, "Node Client Secret")
-	assert.Contains(t, out, "DB Password")
-}
-
-func TestClusterNodesRotate_HTTPJson(t *testing.T) {
-	// Fake Portal register endpoint for rotation in JSON mode
-	secret := cluster.ExampleClientSecret
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/v1/cluster/nodes/register" {
-			http.NotFound(w, r)
-			return
-		}
-		if r.Header.Get("Authorization") != "Bearer "+cluster.ExampleJoinToken {
-			w.WriteHeader(http.StatusUnauthorized)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		resp := cluster.RegisterResponse{
-			Node: cluster.Node{
-				UUID:      "n2",
-				Name:      "pp-node-04",
-				Role:      cluster.RoleInstance,
-				CreatedAt: "2025-09-15T00:00:00Z",
-				UpdatedAt: "2025-09-15T00:00:00Z",
-			},
-			Database: cluster.RegisterDatabase{
-				Host:      "database",
-				Port:      3306,
-				Name:      "pp_db",
-				User:      "pp_user",
-				Password:  "pwd3",
-				DSN:       "user:pwd3@tcp(db:3306)/pp_db?parseTime=true",
-				RotatedAt: "2025-09-15T00:00:00Z",
-			},
-			Secrets: &cluster.RegisterSecrets{
-				ClientSecret: secret,
-				RotatedAt:    "2025-09-15T00:00:00Z",
-			},
-			AlreadyRegistered:  true,
-			AlreadyProvisioned: true,
-		}
-		_ = json.NewEncoder(w).Encode(resp)
-	}))
-	defer ts.Close()
-
-	SetEnvForTest(t, "PHOTOPRISM_PORTAL_URL", ts.URL)
-	SetEnvForTest(t, "PHOTOPRISM_JOIN_TOKEN", cluster.ExampleJoinToken)
-	SetEnvForTest(t, "PHOTOPRISM_CLI", "noninteractive")
-	out, err := RunWithTestContext(ClusterNodesRotateCommand, []string{
-		"rotate", "--json", "--db", "--secret", "--yes", "pp-node-04",
-	})
-	assert.NoError(t, err)
-	assert.Equal(t, "pp-node-04", gjson.Get(out, "Node.Name").String())
-	assert.Equal(t, secret, gjson.Get(out, "Secrets.ClientSecret").String())
-	assert.Equal(t, "pwd3", gjson.Get(out, "Database.Password").String())
-	dbDsn := gjson.Get(out, "Database.DSN").String()
-	parsed := dsn.Parse(dbDsn)
-	assert.Equal(t, "user", parsed.User)
-	assert.Equal(t, "pwd3", parsed.Password)
-	assert.Equal(t, "tcp", parsed.Net)
-	assert.Equal(t, "db:3306", parsed.Server)
-	assert.Equal(t, "pp_db", parsed.Name)
-}
-
 // setClusterOptionsForTest points the shared config at a portal for one test and restores what
 // was there afterwards.
 func setClusterOptionsForTest(t *testing.T, portalUrl, clusterDomain string) {
@@ -373,139 +259,13 @@ func setClusterOptionsForTest(t *testing.T, portalUrl, clusterDomain string) {
 	o.PortalUrl, o.ClusterDomain = portalUrl, clusterDomain
 }
 
-func TestClusterNodesRotate_DBOnly_JSON(t *testing.T) {
-	// An instance rotates through the Portal, so it must not wait for a database it may not reach.
-	initCoreConfig := InitCoreConfig
-	t.Cleanup(func() { InitCoreConfig = initCoreConfig })
-	var core atomic.Bool
-	InitCoreConfig = func(ctx *cli.Context, quiet bool) (*cfg.Config, error) {
-		core.Store(true)
-		return initCoreConfig(ctx, quiet)
-	}
-	t.Cleanup(func() { assert.True(t, core.Load()) })
-
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/v1/cluster/nodes/register" {
-			http.NotFound(w, r)
-			return
-		}
-		if r.Header.Get("Authorization") != "Bearer "+cluster.ExampleJoinToken {
-			w.WriteHeader(http.StatusUnauthorized)
-			return
-		}
-		// Read payload to assert rotate flags
-		b, _ := io.ReadAll(r.Body)
-		rotate := gjson.GetBytes(b, "RotateDatabase").Bool()
-		rotateSecret := gjson.GetBytes(b, "RotateSecret").Bool()
-		// Expect DB rotation only
-		if !rotate || rotateSecret {
-			w.WriteHeader(http.StatusBadRequest)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		resp := cluster.RegisterResponse{
-			Node: cluster.Node{
-				UUID:      "n3",
-				Name:      "pp-node-05",
-				Role:      cluster.RoleInstance,
-				CreatedAt: "2025-09-15T00:00:00Z",
-				UpdatedAt: "2025-09-15T00:00:00Z",
-			},
-			Database: cluster.RegisterDatabase{
-				Host:      "database",
-				Port:      3306,
-				Name:      "pp_db",
-				User:      "pp_user",
-				Password:  "pwd4",
-				DSN:       "pp_user:pwd4@tcp(db:3306)/pp_db?parseTime=true",
-				RotatedAt: "2025-09-15T00:00:00Z",
-			},
-			AlreadyRegistered:  true,
-			AlreadyProvisioned: true,
-		}
-		_ = json.NewEncoder(w).Encode(resp)
-	}))
-	defer ts.Close()
-
-	SetEnvForTest(t, "PHOTOPRISM_PORTAL_URL", ts.URL)
-	SetEnvForTest(t, "PHOTOPRISM_JOIN_TOKEN", cluster.ExampleJoinToken)
-	SetEnvForTest(t, "PHOTOPRISM_YES", "true")
-	out, err := RunWithTestContext(ClusterNodesRotateCommand, []string{
-		"rotate", "--json", "--db", "--yes", "pp-node-05",
-	})
-	assert.NoError(t, err)
-	assert.Equal(t, "pp-node-05", gjson.Get(out, "Node.Name").String())
-	assert.Equal(t, "pwd4", gjson.Get(out, "Database.Password").String())
-	dbDsn := gjson.Get(out, "Database.DSN").String()
-	parsed := dsn.Parse(dbDsn)
-	assert.Equal(t, "pp_user", parsed.User)
-	assert.Equal(t, "pwd4", parsed.Password)
-	assert.Equal(t, "tcp", parsed.Net)
-	assert.Equal(t, "db:3306", parsed.Server)
-	assert.Equal(t, "pp_db", parsed.Name)
-	assert.Equal(t, "", gjson.Get(out, "Secrets.ClientSecret").String())
-}
-
-func TestClusterNodesRotate_SecretOnly_JSON(t *testing.T) {
-	secret := cluster.ExampleClientSecret
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/v1/cluster/nodes/register" {
-			http.NotFound(w, r)
-			return
-		}
-		if r.Header.Get("Authorization") != "Bearer "+cluster.ExampleJoinToken {
-			w.WriteHeader(http.StatusUnauthorized)
-			return
-		}
-		b, _ := io.ReadAll(r.Body)
-		rotate := gjson.GetBytes(b, "RotateDatabase").Bool()
-		rotateSecret := gjson.GetBytes(b, "RotateSecret").Bool()
-		// Expect secret-only rotation
-		if rotate || !rotateSecret {
-			w.WriteHeader(http.StatusBadRequest)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		resp := cluster.RegisterResponse{
-			Node: cluster.Node{
-				UUID:      "n4",
-				Name:      "pp-node-06",
-				Role:      cluster.RoleInstance,
-				CreatedAt: "2025-09-15T00:00:00Z",
-				UpdatedAt: "2025-09-15T00:00:00Z",
-			},
-			Database: cluster.RegisterDatabase{
-				Host:      "database",
-				Port:      3306,
-				Name:      "pp_db",
-				User:      "pp_user",
-				RotatedAt: "2025-09-15T00:00:00Z",
-			},
-			Secrets: &cluster.RegisterSecrets{
-				ClientSecret: secret,
-				RotatedAt:    "2025-09-15T00:00:00Z",
-			},
-			AlreadyRegistered:  true,
-			AlreadyProvisioned: true,
-		}
-		_ = json.NewEncoder(w).Encode(resp)
-	}))
-	defer ts.Close()
-
-	SetEnvForTest(t, "PHOTOPRISM_PORTAL_URL", ts.URL)
-	SetEnvForTest(t, "PHOTOPRISM_JOIN_TOKEN", cluster.ExampleJoinToken)
-	out, err := RunWithTestContext(ClusterNodesRotateCommand, []string{
-		"rotate", "--json", "--secret", "--yes", "pp-node-06",
-	})
-	assert.NoError(t, err)
-	assert.Equal(t, "pp-node-06", gjson.Get(out, "Node.Name").String())
-	assert.Equal(t, secret, gjson.Get(out, "Secrets.ClientSecret").String())
-	assert.Equal(t, "", gjson.Get(out, "Database.Password").String())
-}
-
 func TestPostWithBackoff(t *testing.T) {
+	t.Run("InvalidURL", func(t *testing.T) {
+		var out map[string]string
+		err := postWithBackoff("https://portal.example.com", "https://portal.example.com/\x7f", cluster.ExampleJoinToken, []byte("{}"), &out)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "invalid control character")
+	})
 	t.Run("ErrorBodyLimit", func(t *testing.T) {
 		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusBadRequest)
@@ -577,13 +337,7 @@ func TestClusterRegister_HTTPConflict(t *testing.T) {
 func TestClusterRegister_NoDatabase(t *testing.T) {
 	// Register runs on a node that has not joined yet, so it must not need the database the Portal provides.
 	// The harness reassigns InitConfig for each run, so the test checks that the core loader was used.
-	initCoreConfig := InitCoreConfig
-	t.Cleanup(func() { InitCoreConfig = initCoreConfig })
-	var core atomic.Bool
-	InitCoreConfig = func(ctx *cli.Context, quiet bool) (*cfg.Config, error) {
-		core.Store(true)
-		return initCoreConfig(ctx, quiet)
-	}
+	core := recordCoreConfig(t)
 
 	setClusterOptionsForTest(t, cfg.DefaultPortalUrl, "cluster.dev")
 	out, err := RunWithTestContext(ClusterRegisterCommand, []string{"register", "--dry-run", "--json"})
@@ -689,95 +443,6 @@ func TestClusterRegister_HTTPRateLimitOnceThenOK(t *testing.T) {
 	})
 	assert.NoError(t, err)
 	assert.Equal(t, "pp-node-rl", gjson.Get(out, "Node.Name").String())
-}
-
-func TestClusterNodesRotate_HTTPUnauthorized_JSON(t *testing.T) {
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusUnauthorized)
-	}))
-	defer ts.Close()
-
-	_, err := RunWithTestContext(ClusterNodesRotateCommand, []string{
-		"rotate", "--json", "--portal-url=" + ts.URL, "--join-token=wrong", "--db", "--yes", "pp-node-x",
-	})
-	if ec, ok := err.(cli.ExitCoder); ok {
-		assert.Equal(t, 4, ec.ExitCode())
-	} else {
-		t.Fatalf("expected ExitCoder, got %T", err)
-	}
-}
-
-func TestClusterNodesRotate_HTTPConflict_JSON(t *testing.T) {
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusConflict)
-	}))
-	defer ts.Close()
-
-	_, err := RunWithTestContext(ClusterNodesRotateCommand, []string{
-		"rotate", "--json", "--portal-url=" + ts.URL, "--join-token=" + cluster.ExampleJoinToken, "--db", "--yes", "pp-node-x",
-	})
-	if ec, ok := err.(cli.ExitCoder); ok {
-		assert.Equal(t, 5, ec.ExitCode())
-	} else {
-		t.Fatalf("expected ExitCoder, got %T", err)
-	}
-}
-
-func TestClusterNodesRotate_HTTPBadRequest_JSON(t *testing.T) {
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusBadRequest)
-	}))
-	defer ts.Close()
-
-	_, err := RunWithTestContext(ClusterNodesRotateCommand, []string{
-		"rotate", "--json", "--portal-url=" + ts.URL, "--join-token=" + cluster.ExampleJoinToken, "--db", "--yes", "pp node invalid",
-	})
-	if ec, ok := err.(cli.ExitCoder); ok {
-		assert.Equal(t, 2, ec.ExitCode())
-	} else {
-		t.Fatalf("expected ExitCoder, got %T", err)
-	}
-}
-
-func TestClusterNodesRotate_HTTPRateLimitOnceThenOK_JSON(t *testing.T) {
-	calls := 0
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		calls++
-		if calls == 1 {
-			w.WriteHeader(http.StatusTooManyRequests)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		resp := cluster.RegisterResponse{
-			Node: cluster.Node{
-				UUID:      "n8",
-				Name:      "pp-node-rl2",
-				Role:      cluster.RoleInstance,
-				CreatedAt: "2025-09-15T00:00:00Z",
-				UpdatedAt: "2025-09-15T00:00:00Z",
-			},
-			Database: cluster.RegisterDatabase{
-				Host:      "database",
-				Port:      3306,
-				Name:      "pp_db",
-				User:      "pp_user",
-				Password:  "pwdrl2",
-				DSN:       "pp_user:pwdrl2@tcp(db:3306)/pp_db?parseTime=true",
-				RotatedAt: "2025-09-15T00:00:00Z",
-			},
-			AlreadyRegistered:  true,
-			AlreadyProvisioned: true,
-		}
-		_ = json.NewEncoder(w).Encode(resp)
-	}))
-	defer ts.Close()
-
-	out, err := RunWithTestContext(ClusterNodesRotateCommand, []string{
-		"rotate", "--json", "--portal-url=" + ts.URL, "--join-token=" + cluster.ExampleJoinToken, "--db", "--yes", "pp-node-rl2",
-	})
-	assert.NoError(t, err)
-	assert.Equal(t, "pp-node-rl2", gjson.Get(out, "Node.Name").String())
 }
 
 func TestClusterRegister_RotateDatabase_JSON(t *testing.T) {
@@ -893,6 +558,69 @@ func TestClusterRegister_WriteConfigRefusedDatabase(t *testing.T) {
 		_, err := RunWithTestContext(ClusterRegisterCommand, args)
 		assert.NoError(t, err)
 		assert.True(t, rotateRequested.Load())
+	})
+}
+
+// TestClusterRegister_AutoRotateDatabase checks when the command requests database credentials on its own.
+func TestClusterRegister_AutoRotateDatabase(t *testing.T) {
+	conf := get.Config()
+	previousOptions := *conf.Options()
+	t.Cleanup(func() { *conf.Options() = previousOptions })
+
+	// The secret file of the shared config folder takes precedence over the option.
+	conf.Options().ConfigPath = t.TempDir()
+	conf.Options().DatabaseDriver = dsn.DriverMySQL
+	conf.Options().DatabaseDSN = ""
+	conf.Options().Deprecated.DatabaseDsn = ""
+
+	for _, tc := range []struct {
+		name     string
+		id       string
+		secret   string
+		password string
+		args     []string
+		database bool
+	}{
+		{"JoinedRotateSecret", cluster.ExampleClientID, cluster.ExampleClientSecret, "", []string{"--rotate-secret"}, false},
+		{"JoinedRotateBoth", cluster.ExampleClientID, cluster.ExampleClientSecret, "", []string{"--rotate", "--rotate-secret"}, true},
+		{"JoinedRegister", cluster.ExampleClientID, cluster.ExampleClientSecret, "", nil, false},
+		{"JoinedLabel", cluster.ExampleClientID, cluster.ExampleClientSecret, "", []string{"--label", "env=prod"}, false},
+		{"JoinedRotate", cluster.ExampleClientID, cluster.ExampleClientSecret, "", []string{"--rotate"}, true},
+		{"NotJoinedRegister", "", "", "", nil, true},
+		{"NotJoinedLabel", "", "", "", []string{"--label", "env=prod"}, true},
+		{"NotJoinedRotateSecret", "", "", "", []string{"--rotate-secret"}, true},
+		{"NoClientID", "", cluster.ExampleClientSecret, "", []string{"--rotate-secret"}, true},
+		{"NoClientSecret", cluster.ExampleClientID, "", "", []string{"--rotate-secret"}, true},
+		{"OtherNodeRegister", cluster.ExampleClientID, cluster.ExampleClientSecret, "", []string{"--name", "pp-other-node"}, true},
+		{"OtherNodeRotateSecret", cluster.ExampleClientID, cluster.ExampleClientSecret, "", []string{"--rotate-secret", "--name", "pp-other-node"}, true},
+		{"PasswordSet", "", "", "pwd12", []string{"--rotate-secret"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			setNodeCredentials(t, conf, "pp-node-12", tc.id, tc.secret)
+			require.Equal(t, tc.secret, conf.NodeClientSecret())
+
+			conf.Options().DatabasePassword = tc.password
+			require.Equal(t, tc.password == "", conf.ShouldAutoRotateDatabase())
+
+			out, err := RunWithTestContext(ClusterRegisterCommand, append([]string{"register", "--dry-run", "--json"}, tc.args...))
+			require.NoError(t, err)
+			assert.Equal(t, tc.database, gjson.Get(out, "Payload.RotateDatabase").Bool())
+			assert.Equal(t, slices.Contains(tc.args, "--rotate-secret"), gjson.Get(out, "Payload.RotateSecret").Bool())
+		})
+	}
+	t.Run("LabelRequest", func(t *testing.T) {
+		setNodeCredentials(t, conf, "pp-node-12", cluster.ExampleClientID, cluster.ExampleClientSecret)
+		conf.Options().DatabasePassword = ""
+		require.True(t, conf.ShouldAutoRotateDatabase())
+
+		portalURL, last := newRegisterRecorder(t)
+
+		_, err := RunWithTestContext(ClusterRegisterCommand, []string{"register", "--label", "env=prod", "--portal-url", portalURL})
+		require.NoError(t, err)
+		assert.Equal(t, "pp-node-12", last.NodeName)
+		assert.Equal(t, map[string]string{"env": "prod"}, last.Labels)
+		assert.False(t, last.RotateDatabase)
+		assert.False(t, last.RotateSecret)
 	})
 }
 
@@ -1063,36 +791,260 @@ func TestClusterRegister_RotateSecret_JSON(t *testing.T) {
 	assert.Equal(t, "", gjson.Get(out, "Database.Password").String())
 }
 
-// TestClusterNodesRotate_Confirm verifies that a rotation asks for confirmation before it contacts the Portal,
-// and that the command exits with a usage error when it cannot ask.
-func TestClusterNodesRotate_Confirm(t *testing.T) {
-	var calls int
+// TestClusterRegister_WriteConfigSecretNotSaved checks the message when a rotated node secret cannot be saved.
+func TestClusterRegister_WriteConfigSecretNotSaved(t *testing.T) {
+	tempCfg := t.TempDir()
+
+	conf := get.Config()
+	previousOptions := *conf.Options()
+	t.Cleanup(func() { *conf.Options() = previousOptions })
+	conf.Options().ConfigPath = tempCfg
+	conf.Options().OptionsYaml = filepath.Join(tempCfg, "options.yml")
+
+	var issueDatabase atomic.Bool
+
+	// The secret cannot be written, since the name of its folder is a file.
+	require.Equal(t, filepath.Join(tempCfg, "node"), conf.NodeConfigPath())
+	require.NoError(t, os.WriteFile(conf.NodeConfigPath(), []byte("test"), fs.ModeFile))
+
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		calls++
-		w.WriteHeader(http.StatusInternalServerError)
+		b, _ := io.ReadAll(r.Body)
+		resp := cluster.RegisterResponse{
+			Node:    cluster.Node{UUID: "01987f09-193d-7d01-9f18-d8d189f0fe89", Name: "pp-node-11", Role: cluster.RoleInstance, ClientID: cluster.ExampleClientID},
+			Secrets: &cluster.RegisterSecrets{ClientSecret: cluster.ExampleClientSecret},
+		}
+		if gjson.GetBytes(b, "RotateDatabase").Bool() || issueDatabase.Load() {
+			resp.Database = cluster.RegisterDatabase{Driver: dsn.DriverMySQL, Host: "database", Port: 3306, Name: "pp_db", User: "pp_user", Password: "pwd11"}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(resp)
 	}))
 	defer ts.Close()
 
-	SetEnvForTest(t, "PHOTOPRISM_PORTAL_URL", ts.URL)
-	SetEnvForTest(t, "PHOTOPRISM_JOIN_TOKEN", cluster.ExampleJoinToken)
-	t.Setenv("PHOTOPRISM_CLI", "")
+	args := []string{"register", "--name", "pp-node-11", "--portal-url", ts.URL, "--join-token", cluster.ExampleJoinToken, "--write-config"}
 
-	t.Run("NoTerminal", func(t *testing.T) {
-		_, err := RunWithTestContext(ClusterNodesRotateCommand, []string{"rotate", "--db", "pp-node-05"})
-
-		var exit cli.ExitCoder
-		require.ErrorAs(t, err, &exit)
-		assert.Equal(t, 2, exit.ExitCode())
-		assert.Equal(t, 0, calls)
+	t.Run("RotateSecret", func(t *testing.T) {
+		out, err := RunWithTestContext(ClusterRegisterCommand, append(slices.Clone(args), "--rotate-secret"))
+		assertExitCode(t, err, 1)
+		assert.ErrorContains(t, err, "the portal has already replaced the node secret, but the new credentials could not be saved (could not create node secrets path")
+		assert.ErrorContains(t, err, conf.NodeConfigPath())
+		assert.ErrorContains(t, err, "save the node credentials shown above")
+		assert.NotContains(t, err.Error(), cluster.ExampleClientSecret)
+		assert.Contains(t, out, cluster.ExampleClientSecret)
 	})
-	t.Run("AnsweredNo", func(t *testing.T) {
-		pipeResetAnswers(t, "n\n")
+	t.Run("DatabaseIssued", func(t *testing.T) {
+		// Without a database password, the command requests one on its own.
+		issueDatabase.Store(true)
+		t.Cleanup(func() { issueDatabase.Store(false) })
 
-		_, err := RunWithTestContext(ClusterNodesRotateCommand, []string{"rotate", "--db", "pp-node-05"})
-
-		assert.NoError(t, err)
-		assert.Equal(t, 0, calls)
+		_, err := RunWithTestContext(ClusterRegisterCommand, append(slices.Clone(args), "--rotate-secret"))
+		assertExitCode(t, err, 1)
+		assert.ErrorContains(t, err, "the portal has already replaced the node secret and the database password, but")
 	})
+	t.Run("NotRotated", func(t *testing.T) {
+		_, err := RunWithTestContext(ClusterRegisterCommand, args)
+		require.Error(t, err)
+		assert.Equal(t, 1, ExitCode(err))
+		assert.NotContains(t, err.Error(), "already replaced")
+	})
+	t.Run("RotateDatabase", func(t *testing.T) {
+		_, err := RunWithTestContext(ClusterRegisterCommand, append(slices.Clone(args), "--rotate"))
+		assertExitCode(t, err, 1)
+		assert.ErrorContains(t, err, "the portal changed the database password, but the new credentials could not be saved (")
+	})
+	t.Run("RotateBoth", func(t *testing.T) {
+		out, err := RunWithTestContext(ClusterRegisterCommand, append(slices.Clone(args), "--rotate", "--rotate-secret"))
+		assertExitCode(t, err, 1)
+		assert.ErrorContains(t, err, "the portal has already replaced the node secret and the database password, but the new credentials could not be saved (")
+		assert.Contains(t, out, cluster.ExampleClientSecret)
+		assert.Contains(t, out, "pwd11")
+	})
+	t.Run("OptionsNotSaved", func(t *testing.T) {
+		// The secret is saved, so a failure to save the options is reported as it is.
+		require.NoError(t, os.Remove(conf.NodeConfigPath()))
+		conf.Options().OptionsYaml = filepath.Join(tempCfg, "folder.yml")
+		require.NoError(t, os.Mkdir(conf.OptionsYaml(), 0o700))
+
+		_, err := RunWithTestContext(ClusterRegisterCommand, append(slices.Clone(args), "--rotate-secret"))
+		require.Error(t, err)
+		assert.Equal(t, 1, ExitCode(err))
+		assert.NotContains(t, err.Error(), "replaced the node secret")
+		assert.FileExists(t, conf.NodeClientSecretFile())
+	})
+}
+
+// TestClusterRegister_OtherNode checks that an instance that has joined registers another node only with --force.
+func TestClusterRegister_OtherNode(t *testing.T) {
+	setNodeCredentials(t, get.Config(), "pp-node-14", cluster.ExampleClientID, cluster.ExampleClientSecret)
+	portalURL, last := newRegisterRecorder(t)
+	args := []string{"register", "--name", "pp-node-other", "--portal-url", portalURL, "--join-token", cluster.ExampleJoinToken}
+
+	_, err := RunWithTestContext(ClusterRegisterCommand, args)
+	assertExitCode(t, err, 2)
+	assert.ErrorContains(t, err, "this instance has joined as node 'pp-node-14', so node 'pp-node-other' was not registered")
+	assert.ErrorContains(t, err, "PHOTOPRISM_NODE_NAME")
+	assert.Empty(t, last.NodeName, "the Portal must not be contacted")
+
+	_, err = RunWithTestContext(ClusterRegisterCommand, append(args, "--force"))
+	require.NoError(t, err)
+	assert.Equal(t, "pp-node-other", last.NodeName)
+}
+
+func TestReplacesNodeIdentity(t *testing.T) {
+	conf := get.Config()
+	previousOptions := *conf.Options()
+	t.Cleanup(func() { *conf.Options() = previousOptions })
+
+	for _, tc := range []struct {
+		name     string
+		local    string
+		response string
+		expected bool
+	}{
+		{"NotJoined", "", cluster.ExampleClientID, false},
+		{"SameClient", cluster.ExampleClientID, cluster.ExampleClientID, false},
+		{"Whitespace", cluster.ExampleClientID + " ", cluster.ExampleClientID, false},
+		{"OtherClient", "cs7pvt5h8rw9aaqj", cluster.ExampleClientID, true},
+		{"NoClient", cluster.ExampleClientID, "", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			conf.Options().NodeUUID, conf.Options().NodeClientID = "", tc.local
+
+			assert.Equal(t, tc.expected, replacesNodeIdentity(conf, &cluster.RegisterResponse{Node: cluster.Node{ClientID: tc.response}}))
+			assert.Empty(t, conf.Options().NodeUUID, "the check must not generate a node UUID")
+		})
+	}
+}
+
+func TestNodeIdentityError(t *testing.T) {
+	conf := get.Config()
+	previousOptions := *conf.Options()
+	t.Cleanup(func() { *conf.Options() = previousOptions })
+	conf.Options().NodeUUID = ""
+
+	resp := &cluster.RegisterResponse{
+		Node:    cluster.Node{Name: "pp-node-\nother", UUID: "01987f09-193d-7d01-9f18-d8d189f0fe91"},
+		Secrets: &cluster.RegisterSecrets{ClientSecret: cluster.ExampleClientSecret},
+	}
+
+	err := nodeIdentityError(conf, resp)
+	assert.ErrorContains(t, err, "so its client ID, secret and node UUID were not replaced")
+	assert.ErrorContains(t, err, "joined with UUID ''")
+	assert.NotContains(t, err.Error(), "\n")
+	assert.NotContains(t, err.Error(), cluster.ExampleClientSecret)
+	assert.Empty(t, conf.Options().NodeUUID)
+
+	resp.Database = cluster.RegisterDatabase{Password: "pwd14"}
+	err = nodeIdentityError(conf, resp)
+	assert.ErrorContains(t, err, "so its client ID, secret, node UUID and database settings were not replaced")
+	assert.NotContains(t, err.Error(), "pwd14")
+}
+
+// TestClusterRegister_WriteConfigNodeIdentity checks when a response may be saved on an instance.
+func TestClusterRegister_WriteConfigNodeIdentity(t *testing.T) {
+	const (
+		localUUID   = "01987f09-193d-7d01-9f18-d8d189f0fe90"
+		otherUUID   = "01987f09-193d-7d01-9f18-d8d189f0fe91"
+		localClient = "cs7pvt5h8rw9aaqj"
+		localSecret = "Z9Y8X7W6V5U4T3S2R1Q0P9N8M7L6K5J4" //nolint:gosec // example value
+	)
+
+	conf := get.Config()
+	previousOptions := *conf.Options()
+	t.Cleanup(func() { *conf.Options() = previousOptions })
+
+	var node cluster.Node
+
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != portalRegisterPath {
+			servePortalRequest(w, r)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(cluster.RegisterResponse{
+			UUID:        "4a47c940-d5de-41b3-88a2-eb816cc659ca",
+			ClusterCIDR: "10.0.0.0/8",
+			JWKSUrl:     "https://portal.example.com/.well-known/jwks.json",
+			Node:        node,
+			Secrets:     &cluster.RegisterSecrets{ClientSecret: cluster.ExampleClientSecret},
+			Database:    cluster.RegisterDatabase{Driver: dsn.DriverMySQL, Host: "db.local", Port: 3306, Name: "pp_db", User: "pp_user", Password: "pwd13"},
+		})
+	}))
+	defer ts.Close()
+
+	for _, tc := range []struct {
+		name     string
+		uuid     string
+		clientID string
+		nodeName string
+		node     cluster.Node
+		args     []string
+		refused  bool
+	}{
+		{"FirstJoin", "", "", "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: cluster.ExampleClientID}, nil, false},
+		{"FirstJoinGeneratedUUID", localUUID, "", "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: cluster.ExampleClientID}, nil, false},
+		{"Refresh", localUUID, localClient, "pp-node-13", cluster.Node{UUID: localUUID, ClientID: localClient}, []string{"--rotate-secret"}, false},
+		{"Rename", localUUID, localClient, "pp-node-renamed", cluster.Node{UUID: localUUID, ClientID: localClient}, nil, false},
+		{"SameClientOtherUUID", localUUID, localClient, "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: localClient}, []string{"--rotate-secret"}, false},
+		{"RejoinJson", localUUID, localClient, "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: cluster.ExampleClientID}, []string{"--json"}, true},
+		{"Rejoin", localUUID, localClient, "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: cluster.ExampleClientID}, []string{"--rotate", "--rotate-secret"}, true},
+		{"OtherNodeForce", localUUID, localClient, "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: cluster.ExampleClientID}, []string{"--name", "pp-node-other", "--force"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tempCfg := t.TempDir()
+			*conf.Options() = previousOptions
+			conf.Options().ConfigPath = tempCfg
+			conf.Options().OptionsYaml = filepath.Join(tempCfg, "options.yml")
+			conf.Options().DatabaseDSN = ""
+			conf.Options().Deprecated.DatabaseDsn = ""
+			conf.Options().NodeName, conf.Options().NodeUUID, conf.Options().NodeClientID = tc.nodeName, tc.uuid, tc.clientID
+
+			optionsYaml, secretFile := conf.OptionsYaml(), conf.NodeClientSecretFile()
+			savedOptions := []byte("NodeClientID: " + tc.clientID + "\nNodeUUID: " + tc.uuid + "\n")
+			require.NoError(t, os.WriteFile(optionsYaml, savedOptions, fs.ModeSecretFile))
+
+			if tc.clientID != "" {
+				require.NoError(t, fs.MkdirAll(filepath.Dir(secretFile)))
+				require.NoError(t, os.WriteFile(secretFile, []byte(localSecret), fs.ModeSecretFile))
+			}
+
+			node = tc.node
+			node.Role = cluster.RoleInstance
+			node.Name = "pp-node-response"
+
+			out, err := RunWithTestContext(ClusterRegisterCommand, append([]string{"register", "--portal-url", ts.URL,
+				"--join-token", cluster.ExampleJoinToken, "--write-config"}, tc.args...))
+
+			// The credentials are shown once, whether they are saved or not.
+			assert.Contains(t, out, cluster.ExampleClientSecret)
+			assert.Contains(t, out, "pwd13")
+
+			options, readErr := os.ReadFile(optionsYaml) //nolint:gosec // test file
+			require.NoError(t, readErr)
+			secret, readErr := os.ReadFile(secretFile) //nolint:gosec // test file
+			require.NoError(t, readErr)
+
+			if !tc.refused {
+				require.NoError(t, err)
+				assert.Equal(t, cluster.ExampleClientSecret, string(secret))
+				assert.Contains(t, string(options), "NodeUUID: "+tc.node.UUID)
+				assert.Contains(t, string(options), "NodeClientID: "+tc.node.ClientID)
+				assert.Contains(t, string(options), "pwd13")
+				return
+			}
+
+			assertExitCode(t, err, 1)
+			assert.Equal(t, localSecret, string(secret))
+			assert.Equal(t, string(savedOptions), string(options))
+			assert.ErrorContains(t, err, "the portal registered node 'pp-node-response' with UUID '"+otherUUID+"'")
+			assert.ErrorContains(t, err, "this instance has joined with UUID '"+localUUID+"'")
+			assert.ErrorContains(t, err, "client ID, secret, node UUID and database settings were not replaced")
+			assert.ErrorContains(t, err, "--force")
+			assert.NotContains(t, err.Error(), cluster.ExampleClientSecret)
+			assert.NotContains(t, err.Error(), "pwd13")
+		})
+	}
 }
 
 func TestWarnInsecurePublicURL(t *testing.T) {

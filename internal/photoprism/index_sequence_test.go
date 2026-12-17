@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/sirupsen/logrus"
-	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -23,7 +22,7 @@ func TestIndex_SequenceStack(t *testing.T) {
 		parent := "seqonly"
 		cfg := newInsta360StackConfig(t, parent, true)
 		cfg.Options().SidecarYaml = true
-		hook := newSequenceLogHook(t)
+		hook := captureLog(t)
 		folder := parent + "/b2"
 
 		writeInsta360StackMedia(t, cfg, filepath.Join(cfg.OriginalsPath(), folder), "(1).jpg")
@@ -79,16 +78,4 @@ func sequencePhotoNames(t *testing.T, folder string) map[string]int {
 	}
 
 	return result
-}
-
-// newSequenceLogHook captures log entries until the test ends, restoring the previous hooks afterwards.
-func newSequenceLogHook(t *testing.T) *test.Hook {
-	t.Helper()
-	logger := logrus.StandardLogger()
-	oldHooks := make(logrus.LevelHooks, len(logger.Hooks))
-	for level, hooks := range logger.Hooks {
-		oldHooks[level] = append([]logrus.Hook(nil), hooks...)
-	}
-	t.Cleanup(func() { logger.ReplaceHooks(oldHooks) })
-	return test.NewGlobal()
 }

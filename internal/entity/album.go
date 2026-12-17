@@ -176,32 +176,41 @@ func lockAlbumKey(album string) func() {
 	return mu.Unlock
 }
 
-// addPhotoToAlbumLocked performs the actual album lookup/creation and relation insert
-// while assuming the caller already holds the per-album mutex.
+// addPhotoToAlbumLocked looks up or creates the album and adds the picture with Album.addPhoto,
+// assuming the caller already holds the per-album mutex.
 func addPhotoToAlbumLocked(photoUid, album, sortOrder, userUid string) (err error) {
-	var albumUid string
+	var target *Album
 
 	if rnd.IsUID(album, AlbumUID) {
-		albumUid = album
+		// Deleted albums are included, so their filter applies; an unknown album gets an entry.
+		var found []Album
+		if err = UnscopedDb().Where("album_uid = ?", album).Limit(1).Find(&found).Error; err != nil {
+			log.Errorf("album: %s (add photo %s to albums)", err.Error(), photoUid)
+			return err
+		} else if len(found) > 0 {
+			target = &found[0]
+		} else {
+			target = &Album{AlbumUID: album}
+		}
 	} else {
 		a := NewUserAlbum(album, AlbumManual, sortOrder, userUid)
 
 		if found := a.Find(); found != nil {
-			albumUid = found.AlbumUID
+			target = found
 		} else if err = a.Create(); err == nil {
-			albumUid = a.AlbumUID
+			target = a
 		} else {
 			log.Errorf("album: %s (add photo %s to albums)", err.Error(), photoUid)
 		}
 	}
 
-	if albumUid == "" {
+	if target == nil || target.AlbumUID == "" {
 		return err
 	}
 
-	entry := PhotoAlbum{AlbumUID: albumUid, PhotoUID: photoUid, Hidden: false}
+	albumUid := target.AlbumUID
 
-	if err = entry.Save(); err != nil {
+	if _, _, err = target.addPhoto(photoUid); err != nil {
 		log.Errorf("album: %s (add photo %s to albums)", err.Error(), photoUid)
 	}
 
@@ -757,6 +766,13 @@ func (m *Album) SaveForm(f *form.Album) error {
 
 	order := m.AlbumOrder
 
+	// Checked before the form is copied, so a refused value leaves the album unchanged.
+	if thumb, err := coverThumb(f.Thumb, m.Thumb); err != nil {
+		return err
+	} else {
+		f.Thumb = thumb
+	}
+
 	if err := deepcopier.Copy(m).From(f); err != nil {
 		return err
 	}
@@ -1127,12 +1143,9 @@ func (m *Album) AddPhotos(photos PhotosInterface) (added PhotoAlbums) {
 		}
 
 		// Add photo to album.
-		entry := PhotoAlbum{AlbumUID: m.AlbumUID, PhotoUID: photoUid, Hidden: false}
-
-		// Save album entry.
-		if err := entry.Save(); err != nil {
+		if entry, changed, err := m.addPhoto(photoUid); err != nil {
 			log.Errorf("album: %s (add to album %s)", err.Error(), m)
-		} else {
+		} else if changed {
 			added = append(added, entry)
 		}
 	}
@@ -1143,6 +1156,21 @@ func (m *Album) AddPhotos(photos PhotosInterface) (added PhotoAlbums) {
 	}
 
 	return added
+}
+
+// addPhoto adds a picture to the album and reports whether its entries changed. An album with a filter
+// stores no entry for it, since the filter decides its pictures, and only removes an entry that hides it.
+func (m *Album) addPhoto(photoUid string) (entry PhotoAlbum, changed bool, err error) {
+	entry = PhotoAlbum{AlbumUID: m.AlbumUID, PhotoUID: photoUid, Hidden: false}
+
+	if m.AlbumFilter == "" {
+		err = entry.Save()
+		return entry, true, err
+	}
+
+	res := UnscopedDb().Where("album_uid = ? AND photo_uid = ? AND hidden = TRUE", m.AlbumUID, photoUid).Delete(&PhotoAlbum{})
+
+	return entry, res.RowsAffected > 0, res.Error
 }
 
 // RemovePhotos removes photos from an album.

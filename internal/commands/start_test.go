@@ -3,9 +3,11 @@ package commands
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"syscall"
@@ -47,6 +49,44 @@ func TestStartCommand(t *testing.T) {
 		ctx.Command = StartCommand
 		assert.False(t, config.NewConfig(ctx).StartReport())
 	})
+}
+
+// TestShutdownExitCode covers that only a requested restart exits with ExitRestart.
+func TestShutdownExitCode(t *testing.T) {
+	t.Run("Restart", func(t *testing.T) {
+		assert.Equal(t, ExitRestart, shutdownExitCode(syscall.SIGUSR1))
+	})
+	t.Run("Shutdown", func(t *testing.T) {
+		assert.Equal(t, 0, shutdownExitCode(syscall.SIGTERM))
+		assert.Equal(t, 0, shutdownExitCode(os.Interrupt))
+		assert.Equal(t, 0, shutdownExitCode(nil))
+	})
+}
+
+// TestRestartScripts covers that the container startup scripts run the command again only when it
+// exits with ExitRestart, so the scripts and the constant cannot change without each other.
+func TestRestartScripts(t *testing.T) {
+	retCheck := regexp.MustCompile(`\[\[\s*"?\$\{?ret\}?"?\s*(-eq|==|=)\s*"?([0-9]+)"?\s*\]\]`)
+	loops := regexp.MustCompile(`(?m)^[^#\n]*\b(while|until)\b`)
+
+	for _, name := range []string{"cmd.sh", "entrypoint.sh"} {
+		t.Run(name, func(t *testing.T) {
+			data, err := os.ReadFile(filepath.Join("..", "..", "scripts", "dist", name))
+			require.NoError(t, err)
+			script := string(data)
+
+			// One loop per branch: UID and GID, UID only, and the current user.
+			assert.Len(t, loops.FindAllString(script, -1), 3)
+
+			checks := retCheck.FindAllStringSubmatch(script, -1)
+			require.Len(t, checks, 3)
+
+			for _, m := range checks {
+				assert.Equal(t, strconv.Itoa(ExitRestart), m[2], m[0])
+				assert.NotEqual(t, "1", m[2], m[0])
+			}
+		})
+	}
 }
 
 func TestWarnNonASCIIUsernames(t *testing.T) {
@@ -568,5 +608,68 @@ func TestClearDaemonMark(t *testing.T) {
 		clearDaemonMark()
 		_, set := os.LookupEnv(daemon.MARK_NAME)
 		assert.False(t, set)
+	})
+}
+
+func TestStartRestoreAlbums(t *testing.T) {
+	type restoreCall struct {
+		path  string
+		force bool
+	}
+
+	// stubRestore replaces restoreAlbums with a stub that returns the result and records its calls.
+	stubRestore := func(t *testing.T, count int, err error) *[]restoreCall {
+		calls := []restoreCall{}
+		prev := restoreAlbums
+		restoreAlbums = func(path string, force bool) (int, error) {
+			calls = append(calls, restoreCall{path: path, force: force})
+			return count, err
+		}
+		t.Cleanup(func() { restoreAlbums = prev })
+
+		return &calls
+	}
+	t.Run("Success", func(t *testing.T) {
+		calls := stubRestore(t, 2, nil)
+		hook := captureCommandLog(t)
+		conf := config.NewMinimalTestConfig(t.TempDir())
+
+		startRestoreAlbums(conf)
+		require.Len(t, *calls, 1)
+		assert.Equal(t, restoreCall{path: conf.BackupAlbumsPath(), force: false}, (*calls)[0])
+		require.NotNil(t, hook.LastEntry())
+		assert.Equal(t, logrus.InfoLevel, hook.LastEntry().Level)
+		assert.Equal(t, "restore: 2 album backups restored", hook.LastEntry().Message)
+	})
+	t.Run("Error", func(t *testing.T) {
+		calls := stubRestore(t, 0, errors.New("albums unreadable"))
+		hook := captureCommandLog(t)
+		conf := config.NewMinimalTestConfig(t.TempDir())
+
+		startRestoreAlbums(conf)
+		require.Len(t, *calls, 1)
+		require.NotNil(t, hook.LastEntry())
+		assert.Equal(t, logrus.ErrorLevel, hook.LastEntry().Level)
+		assert.Equal(t, "restore: albums unreadable (albums)", hook.LastEntry().Message)
+	})
+	t.Run("NoAlbums", func(t *testing.T) {
+		calls := stubRestore(t, 0, nil)
+		hook := captureCommandLog(t)
+		conf := config.NewMinimalTestConfig(t.TempDir())
+
+		startRestoreAlbums(conf)
+		require.Len(t, *calls, 1)
+		assert.Nil(t, hook.LastEntry())
+	})
+	t.Run("SkippedOnPortal", func(t *testing.T) {
+		calls := stubRestore(t, 0, nil)
+		hook := captureCommandLog(t)
+		conf := config.NewMinimalTestConfig(t.TempDir())
+		conf.Options().Edition = config.Portal
+		require.True(t, conf.Portal())
+
+		startRestoreAlbums(conf)
+		assert.Empty(t, *calls)
+		assert.Nil(t, hook.LastEntry())
 	})
 }

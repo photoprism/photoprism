@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // Face is a named face region parsed from XMP metadata, expressed in
@@ -33,7 +33,32 @@ type FaceOptions struct {
 type FaceRegions struct {
 	Faces    []Face
 	Declared bool // A region container was present.
-	Partial  bool // Some declared regions could not be resolved.
+	Partial  bool // Some declared regions could not be resolved or were not read.
+	Found    int  // Outermost region items declared, including those beyond the limit.
+	Limited  bool // The region limit left declared regions out.
+}
+
+// MaxFaceRegions limits the region items read per dialect from an XMP document
+// and the faces kept for a file.
+const MaxFaceRegions = 1000
+
+// LimitFaces returns the first MaxFaceRegions faces and whether any were left out.
+func LimitFaces(faces []Face) ([]Face, bool) {
+	if len(faces) > MaxFaceRegions {
+		return faces[:MaxFaceRegions], true
+	}
+
+	return faces, false
+}
+
+// soleName returns the name if the trimmed, non-empty names contain exactly one
+// unique name, or an empty string otherwise.
+func soleName(names []string) string {
+	if names = txt.UniqueNames(names); len(names) == 1 {
+		return names[0]
+	}
+
+	return ""
 }
 
 // regionTally counts declared regions against resolved ones to derive Partial.
@@ -64,13 +89,14 @@ func (f Face) Valid() bool {
 
 // parseFloat32 parses a plain decimal string into a float32; the bool reports
 // whether parsing succeeded (distinguishing a real 0 from a parse failure).
+// Values that are not finite numbers cannot be parsed.
 func parseFloat32(s string) (float32, bool) {
 	s = strings.TrimSpace(s)
 	if s == "" {
 		return 0, false
 	}
 	v, err := strconv.ParseFloat(s, 32)
-	if err != nil {
+	if err != nil || !isFinite(v) {
 		return 0, false
 	}
 	return float32(v), true
@@ -110,7 +136,8 @@ func rotateRect(x, y, w, h float32, orientation int) (float32, float32, float32,
 }
 
 // newFace builds a normalized, orientation-corrected Face and reports whether
-// the resulting rectangle is valid. Shared by the MWG-RS and Microsoft paths.
+// the resulting rectangle is valid. The name must already be cleaned with
+// clean.Name, which callers do once per value. Shared by all region dialects.
 func newFace(name string, x, y, w, h float32, orientation int) (Face, bool) {
 	if w <= 0 || h <= 0 {
 		return Face{}, false
@@ -124,7 +151,7 @@ func newFace(name string, x, y, w, h float32, orientation int) (Face, bool) {
 	bottom := clampUnit(y + h)
 
 	f := Face{
-		Name: clean.Name(name),
+		Name: name,
 		X:    left,
 		Y:    top,
 		W:    right - left,
@@ -206,11 +233,11 @@ func normalizeRegionMP(name, rectangle string, orientation int) (Face, bool) {
 
 	vals := make([]float32, 4)
 	for i, p := range parts {
-		v, err := strconv.ParseFloat(strings.TrimSpace(p), 32)
-		if err != nil {
+		v, ok := parseFloat32(p)
+		if !ok {
 			return Face{}, false
 		}
-		vals[i] = float32(v)
+		vals[i] = v
 	}
 
 	return newFace(name, vals[0], vals[1], vals[2], vals[3], orientation)

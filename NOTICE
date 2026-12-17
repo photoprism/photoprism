@@ -9,7 +9,7 @@ The following 3rd-party software packages may be used by or distributed with
 PhotoPrism. Any information relevant to third-party vendors listed below are
 collected using common, reasonable means.
 
-Date generated: 2026-12-12
+Date generated: 2026-12-17
 
 ================================================================================
 
@@ -295,8 +295,8 @@ SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/antchfx/xmlquery
-Version: v1.5.2
-License: MIT (https://github.com/antchfx/xmlquery/blob/v1.5.2/LICENSE)
+Version: v1.6.0
+License: MIT (https://github.com/antchfx/xmlquery/blob/v1.6.0/LICENSE)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -318,8 +318,8 @@ THE SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/antchfx/xpath
-Version: v1.3.9
-License: MIT (https://github.com/antchfx/xpath/blob/v1.3.9/LICENSE)
+Version: v1.4.1
+License: MIT (https://github.com/antchfx/xpath/blob/v1.4.1/LICENSE)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -4176,8 +4176,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 --------------------------------------------------------------------------------
 
 Package: github.com/klauspost/compress
-Version: v1.20.5
-License: Apache-2.0 (https://github.com/klauspost/compress/blob/v1.20.5/LICENSE)
+Version: v1.21.0
+License: Apache-2.0 (https://github.com/klauspost/compress/blob/v1.21.0/LICENSE)
 
 Copyright (c) 2012 The Go Authors. All rights reserved.
 Copyright (c) 2019 Klaus Post. All rights reserved.
@@ -4487,8 +4487,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 --------------------------------------------------------------------------------
 
 Package: github.com/klauspost/compress/internal/snapref
-Version: v1.20.5
-License: BSD-3-Clause (https://github.com/klauspost/compress/blob/v1.20.5/internal/snapref/LICENSE)
+Version: v1.21.0
+License: BSD-3-Clause (https://github.com/klauspost/compress/blob/v1.21.0/internal/snapref/LICENSE)
 
 Copyright (c) 2011 The Snappy-Go Authors. All rights reserved.
 
@@ -4521,8 +4521,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 --------------------------------------------------------------------------------
 
 Package: github.com/klauspost/compress/zstd/internal/xxhash
-Version: v1.20.5
-License: MIT (https://github.com/klauspost/compress/blob/v1.20.5/zstd/internal/xxhash/LICENSE.txt)
+Version: v1.21.0
+License: MIT (https://github.com/klauspost/compress/blob/v1.21.0/zstd/internal/xxhash/LICENSE.txt)
 
 Copyright (c) 2016 Caleb Spare
 
@@ -5055,8 +5055,8 @@ SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/mattn/go-sqlite3
-Version: v1.14.54
-License: MIT (https://github.com/mattn/go-sqlite3/blob/v1.14.54/LICENSE)
+Version: v1.14.55
+License: MIT (https://github.com/mattn/go-sqlite3/blob/v1.14.55/LICENSE)
 
 The MIT License (MIT)
 
@@ -9269,8 +9269,8 @@ License: Apache-2.0 (https://github.com/go4org/go4/blob/a5071408f32f/LICENSE)
 --------------------------------------------------------------------------------
 
 Package: golang.org/x/crypto
-Version: v0.61.0
-License: BSD-3-Clause (https://cs.opensource.google/go/x/crypto/+/v0.61.0:LICENSE)
+Version: v0.62.0
+License: BSD-3-Clause (https://cs.opensource.google/go/x/crypto/+/v0.62.0:LICENSE)
 
 Copyright 2009 The Go Authors.
 

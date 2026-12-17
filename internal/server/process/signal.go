@@ -8,10 +8,8 @@ import (
 // Signal channel for initiating the server shutdown.
 var Signal = make(chan os.Signal)
 
-// Restart gracefully restarts the server.
-//
-// Note that this requires an entrypoint script or other process to
-// spawns a new instance when the server exists with status code 1.
+// Restart gracefully stops the server, which then exits with status 75 so that
+// the process that started it, e.g. the container's startup script, starts it again.
 func Restart() {
 	Signal <- syscall.SIGUSR1
 }

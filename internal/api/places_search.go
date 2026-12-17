@@ -4,14 +4,19 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/internal/service/hub/places"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
+
+// placesLookupError limits the error lines about failed place searches to one per interval.
+var placesLookupError = &rate.Sometimes{Interval: event.RateLimitWarnInterval}
 
 // GetPlacesSearch returns locations that match the specified search query.
 //
@@ -27,6 +32,7 @@ import (
 //	@Success	200		{object}	places.SearchResults
 //	@Failure	400		{object}	i18n.Response
 //	@Failure	401		{object}	i18n.Response
+//	@Failure	429		{object}	i18n.Response
 //	@Failure	500		{object}	i18n.Response
 //	@Router		/api/v1/places/search [get]
 func GetPlacesSearch(router *gin.RouterGroup) {
@@ -57,10 +63,17 @@ func GetPlacesSearch(router *gin.RouterGroup) {
 			return
 		}
 
+		// Refuse the search if the client network is over the places rate limit.
+		if clientIp := ClientIP(c); !limiter.Places.Allow(clientIp) {
+			event.RateLimitExceeded(clientIp, "places search")
+			limiter.AbortJSON(c)
+			return
+		}
+
 		results, err := places.Search(query, locale, count)
 
 		if err != nil {
-			event.SystemError([]string{"places", "find locations for query %s", "%s"}, clean.Log(query), clean.Error(err))
+			event.SystemErrorSometimes(placesLookupError, []string{"places", "find locations for query %s", "%s"}, clean.Log(query), clean.Error(err))
 			AbortUnexpectedError(c)
 			return
 		}

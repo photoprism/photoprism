@@ -167,7 +167,7 @@ func StartImport(router *gin.RouterGroup) {
 		}
 
 		// Delete empty import directory.
-		if srcFolder != "" && importPath != conf.ImportPath() && fs.DirIsEmpty(importPath) {
+		if srcFolder != "" && importPath != conf.ImportPath() && !fs.InStorageFolder(conf.ImportPath(), srcFolder) && fs.DirIsEmpty(importPath) {
 			if err := os.Remove(importPath); err != nil {
 				log.Errorf("import: failed to delete empty folder %s (%s)", clean.Log(srcFolder), clean.Error(err))
 			} else {
@@ -184,6 +184,9 @@ func StartImport(router *gin.RouterGroup) {
 			} else if err := moments.Start(); err != nil {
 				log.Warnf("moments: %s", clean.Error(err))
 			}
+
+			// Show the folders files were imported to; the covers are updated below.
+			get.FlushFolderLists(entity.RootOriginals)
 		}
 
 		elapsed := time.Since(start)

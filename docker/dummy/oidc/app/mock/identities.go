@@ -97,6 +97,16 @@ var identities = map[string]Identity{
 		EmailVerified:     true,
 		Claims:            map[string]any{"pp_issuer_kind": "portal", "pp_role": "manager"},
 	},
+	// paula is admitted by a PhotoPrism Portal that leaves the role to the instance.
+	"paula": {
+		Subject:           "sub00000025",
+		Name:              "Paula Portal",
+		PreferredUsername: "paula",
+		Email:             "paula@example.com",
+		EmailVerified:     true,
+		Groups:            []string{"photoprism-admin"},
+		Claims:            map[string]any{"pp_issuer_kind": "portal", "pp_role": "default"},
+	},
 	// alice has the name of a local account in the main repository's fixtures.
 	"alice": {
 		Subject:           "sub00000008",

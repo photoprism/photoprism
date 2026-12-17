@@ -61,3 +61,8 @@ import (
 )
 
 var log = event.Log
+
+// MaxInfoJSONBytes is the most output yt-dlp may write to stdout for an info request or a download. The info
+// dictionary lists every format with its URL and headers, the thumbnails and the automatic captions per language,
+// and a playlist holds one per entry, so it is sized for large pages rather than measured.
+const MaxInfoJSONBytes int64 = 64 << 20

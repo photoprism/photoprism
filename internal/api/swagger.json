@@ -2867,10 +2867,11 @@
                     "type": "array"
                 },
                 "state": {
-                    "description": "Optional: \"archived\" (default if missing or empty) or \"hidden\".",
+                    "description": "Optional: \"archived\" (default if missing or empty), \"hidden\", or \"any\".",
                     "enum": [
                         "archived",
-                        "hidden"
+                        "hidden",
+                        "any"
                     ],
                     "example": "archived",
                     "type": "string"
@@ -7173,7 +7174,7 @@
                 "operationId": "BatchPhotosDelete",
                 "parameters": [
                     {
-                        "description": "All or Photo Selection; optional state: archived (default if missing or empty) or hidden",
+                        "description": "All or Photo Selection; optional state: archived (default if missing or empty), hidden, or any (photos field only)",
                         "in": "body",
                         "name": "photos",
                         "required": true,
@@ -7227,9 +7228,15 @@
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
                     }
                 },
-                "summary": "permanently removes selected archived photos, hidden photos with state \"hidden\" while archiving is disabled, or all archived photos",
+                "summary": "permanently removes selected archived photos, hidden photos with state \"hidden\" while archiving is disabled, selected photos in any state with state \"any\", or all archived photos",
                 "tags": [
                     "Photos"
                 ]
@@ -7812,7 +7819,7 @@
                 "operationId": "ClusterNodesRegister",
                 "parameters": [
                     {
-                        "description": "registration payload (NodeName required; optional: NodeRole, Labels, AdvertiseUrl, SiteUrl, AppName, AppVersion, Theme, NodeUUID, RotateDatabase, RotateSecret). New-node joins require the Bearer join token. Existing-node mutations require a Bearer OAuth access token that belongs to the same node client.",
+                        "description": "registration payload (NodeName required; optional: NodeRole, Labels, AdvertiseUrl, SiteUrl, AllowGroups, AllowGroupRoles, DefaultRoleGroups, GroupsFullView, AppName, AppVersion, Theme, NodeUUID, RotateDatabase, RotateSecret). New-node joins require the Bearer join token. Existing-node mutations require a Bearer OAuth access token that belongs to the same node client.",
                         "in": "body",
                         "name": "request",
                         "required": true,
@@ -9064,12 +9071,10 @@
                 "operationId": "SearchGeo",
                 "parameters": [
                     {
-                        "description": "maximum number of files",
+                        "description": "maximum number of files, 0 returns up to 1000000",
                         "in": "query",
-                        "maximum": 100000,
-                        "minimum": 1,
+                        "minimum": 0,
                         "name": "count",
-                        "required": true,
                         "type": "integer"
                     },
                     {
@@ -9100,7 +9105,6 @@
                         ],
                         "in": "query",
                         "name": "quality",
-                        "required": true,
                         "type": "integer"
                     },
                     {
@@ -9173,8 +9177,8 @@
                             "$ref": "#/definitions/i18n.Response"
                         }
                     },
-                    "404": {
-                        "description": "Not Found",
+                    "429": {
+                        "description": "Too Many Requests",
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }
@@ -9562,6 +9566,12 @@
                             "$ref": "#/definitions/entity.Label"
                         }
                     },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
@@ -9588,6 +9598,12 @@
                     },
                     "429": {
                         "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }
@@ -9641,6 +9657,12 @@
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
                     }
                 },
                 "summary": "removes favorite flag from a label",
@@ -9686,6 +9708,12 @@
                     },
                     "429": {
                         "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }
@@ -9957,6 +9985,12 @@
                             "$ref": "#/definitions/i18n.Response"
                         }
                     },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
                     "409": {
                         "description": "Conflict",
                         "schema": {
@@ -9965,6 +9999,12 @@
                     },
                     "413": {
                         "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }
@@ -11104,12 +11144,6 @@
                             "$ref": "#/definitions/i18n.Response"
                         }
                     },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/i18n.Response"
-                        }
-                    },
                     "429": {
                         "description": "Too Many Requests",
                         "schema": {
@@ -11251,12 +11285,6 @@
                     },
                     "403": {
                         "description": "Forbidden",
-                        "schema": {
-                            "$ref": "#/definitions/i18n.Response"
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }
@@ -12289,13 +12317,19 @@
                         }
                     },
                     "400": {
-                        "description": "Missing latitude or longitude",
+                        "description": "Missing or invalid latitude or longitude",
                         "schema": {
                             "$ref": "#/definitions/gin.H"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }
@@ -12358,6 +12392,12 @@
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }
@@ -13841,13 +13881,15 @@
                         "type": "string"
                     },
                     {
-                        "description": "thumbnail size; sizes above the server limit are reduced; cover is a WebP image cropped to 3:1, and its placeholders are a 3:1 SVG",
+                        "description": "thumbnail size; sizes above the server limit are reduced; with a crop area, only tile_50, tile_100, tile_160, tile_224, tile_320 and tile_500 are valid (tile_160 and tile_320 only there), and a crop is rendered only if a stored thumbnail names it; cover is a WebP image cropped to 3:1, and its placeholders are a 3:1 SVG",
                         "enum": [
                             "tile_50",
                             "tile_100",
+                            "tile_160",
                             "left_224",
                             "right_224",
                             "tile_224",
+                            "tile_320",
                             "tile_500",
                             "fit_720",
                             "tile_1080",
@@ -14013,7 +14055,7 @@
                 "consumes": [
                     "multipart/form-data"
                 ],
-                "description": "Accepts a single PNG or JPEG file (max 20 MB) in a multipart form field named \"files\" and sets it as the user's avatar.",
+                "description": "Accepts a single PNG or JPEG file (max 20 MB and 64 megapixels, or the lower resolution limit) in a multipart form field named \"files\" and sets it as the user's avatar.",
                 "operationId": "UploadUserAvatar",
                 "parameters": [
                     {
@@ -14593,6 +14635,7 @@
                     {
                         "description": "result offset",
                         "in": "query",
+                        "maximum": 100000,
                         "minimum": 0,
                         "name": "offset",
                         "type": "integer"
@@ -14623,6 +14666,12 @@
                             "type": "array"
                         }
                     },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
@@ -14631,6 +14680,12 @@
                     },
                     "403": {
                         "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }
@@ -14864,14 +14919,50 @@
                         "name": "format",
                         "required": true,
                         "type": "string"
+                    },
+                    {
+                        "description": "returns the video as an attachment; failures then use 404 instead of a placeholder video",
+                        "in": "query",
+                        "name": "download",
+                        "type": "string"
+                    },
+                    {
+                        "description": "attachment name type (file, share, original)",
+                        "in": "query",
+                        "name": "name",
+                        "type": "string"
                     }
                 ],
                 "produces": [
                     "video/mp4"
                 ],
                 "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
                     "403": {
                         "description": "Forbidden",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "507": {
+                        "description": "Insufficient Storage",
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }
@@ -15173,6 +15264,24 @@
                     },
                     "413": {
                         "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "507": {
+                        "description": "Insufficient Storage",
                         "schema": {
                             "$ref": "#/definitions/i18n.Response"
                         }

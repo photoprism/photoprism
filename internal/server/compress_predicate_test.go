@@ -39,6 +39,7 @@ func TestNewShouldCompressFn(t *testing.T) {
 	r.GET(conf.BaseUri("/health"), check)
 	r.GET(conf.BaseUri("/readyz"), check)
 	r.GET(conf.BaseUri(config.ApiUri+"/dl/test"), check)
+	r.GET(conf.BaseUri(config.ApiUri+"/zip/:filename"), check)
 	r.GET(conf.BaseUri(config.ApiUri+"/photos/:uid/dl"), check)
 	r.GET(conf.BaseUri(config.ApiUri+"/cluster/theme"), check)
 	r.GET(conf.BaseUri("/s/:token/:shared/preview"), check)
@@ -66,6 +67,12 @@ func TestNewShouldCompressFn(t *testing.T) {
 	})
 	t.Run("ExcludesApiDlPrefix", func(t *testing.T) {
 		assert.Equal(t, http.StatusNoContent, doRequest(conf.BaseUri(config.ApiUri+"/dl/test")))
+	})
+	t.Run("ExcludesArchiveDownload", func(t *testing.T) {
+		// Archive downloads renew the write deadline, which a compressing writer would hide.
+		for _, name := range []string{"photoprism-download-20000101-000000-abcdefgh.zip", "archive"} {
+			assert.Equalf(t, http.StatusNoContent, doRequest(conf.BaseUri(config.ApiUri+"/zip/"+name)), "name=%s", name)
+		}
 	})
 	t.Run("ExcludesPhotoOriginalDownload", func(t *testing.T) {
 		assert.Equal(t, http.StatusNoContent, doRequest(conf.BaseUri(config.ApiUri+"/photos/abc/dl")))

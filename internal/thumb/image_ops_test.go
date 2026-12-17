@@ -10,9 +10,58 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	xdraw "golang.org/x/image/draw"
 
 	"github.com/photoprism/photoprism/pkg/fs"
 )
+
+// gradientImage returns a width x height image whose color changes with every pixel.
+func gradientImage(width, height int) *image.NRGBA {
+	img := image.NewNRGBA(image.Rect(0, 0, width, height))
+	for x := 0; x < width; x++ {
+		for y := 0; y < height; y++ {
+			img.Set(x, y, color.NRGBA{R: uint8(x * 37), G: uint8(y), B: uint8(y >> 8), A: 255}) //nolint:gosec // test data
+		}
+	}
+	return img
+}
+
+// TestKernelBufferBytes checks the buffer size of kernel scalers.
+func TestKernelBufferBytes(t *testing.T) {
+	t.Run("Small", func(t *testing.T) {
+		assert.Equal(t, int64(224*480*32), kernelBufferBytes(224, 480))
+	})
+	t.Run("Large", func(t *testing.T) {
+		assert.Greater(t, kernelBufferBytes(448, 2000000), int64(kernelBufferMaxBytes))
+	})
+}
+
+// TestKernelPlan checks how kernel scalers stay within their buffer limit.
+func TestKernelPlan(t *testing.T) {
+	limit := int(kernelBufferMaxBytes / 32)
+	for name, tc := range map[string]struct {
+		width, height, srcHeight, reduceHeight int
+		bilinear                               bool
+	}{
+		"Ordinary":     {1200, 675, 900, 0, false},
+		"AtLimit":      {1, 1, limit, 0, false},
+		"TallSource":   {224, 224, 50000, 448, false},
+		"TallTarget":   {256, 85333, 100000, 0, true},
+		"TwiceTarget":  {1000, 4200, 8400, 0, true},
+		"LargeReduced": {100000, 100, 1000, 0, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			reduceHeight, bilinear := kernelPlan(tc.width, tc.height, tc.srcHeight)
+			assert.Equal(t, tc.reduceHeight, reduceHeight)
+			assert.Equal(t, tc.bilinear, bilinear)
+		})
+	}
+	t.Run("AboveLimit", func(t *testing.T) {
+		reduceHeight, bilinear := kernelPlan(1, 1, limit+1)
+		assert.Equal(t, 2, reduceHeight)
+		assert.False(t, bilinear)
+	})
+}
 
 // TestSave checks image encoding and publication.
 func TestSave(t *testing.T) {
@@ -116,6 +165,31 @@ func TestCloneImage(t *testing.T) {
 }
 
 func TestResizeImage(t *testing.T) {
+	t.Run("TallSource", func(t *testing.T) {
+		// A source too tall for the kernel buffer is reduced bilinearly to twice the target first.
+		src := gradientImage(3, 50000)
+		reduced := image.NewNRGBA(image.Rect(0, 0, 3, 448))
+		xdraw.ApproxBiLinear.Scale(reduced, reduced.Bounds(), src, src.Bounds(), draw.Src, nil)
+		want := image.NewNRGBA(image.Rect(0, 0, 224, 224))
+		xdraw.CatmullRom.Scale(want, want.Bounds(), reduced, reduced.Bounds(), draw.Src, nil)
+		assert.Equal(t, want, resizeImage(src, 224, 224, ResampleCubic))
+	})
+	t.Run("TallTarget", func(t *testing.T) {
+		// A target too tall for the kernel buffer is scaled bilinearly.
+		src := gradientImage(1, 8400)
+		want := image.NewNRGBA(image.Rect(0, 0, 1000, 4200))
+		xdraw.ApproxBiLinear.Scale(want, want.Bounds(), src, src.Bounds(), draw.Src, nil)
+		assert.Equal(t, want, resizeImage(src, 1000, 4200, ResampleCubic))
+	})
+	t.Run("OrdinarySource", func(t *testing.T) {
+		// Other sources are scaled by the kernel scaler alone.
+		for _, size := range [][4]int{{720, 480, 224, 224}, {1600, 900, 1200, 675}} {
+			src := thinBandImage(size[0], size[1])
+			want := image.NewNRGBA(image.Rect(0, 0, size[2], size[3]))
+			xdraw.CatmullRom.Scale(want, want.Bounds(), src, src.Bounds(), draw.Src, nil)
+			assert.Equal(t, want, resizeImage(src, size[2], size[3], ResampleCubic), size)
+		}
+	})
 	t.Run("ZeroSource", func(t *testing.T) {
 		src := image.NewNRGBA(image.Rect(0, 0, 0, 0))
 		result := resizeImage(src, 100, 100, ResampleLanczos)

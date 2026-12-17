@@ -58,19 +58,16 @@ func CachedCoverHasThumb(ns, uid string, hasThumb func(string) bool) bool {
 	return true
 }
 
-// RemoveFromFolderCache removes an item from the folder cache e.g. after indexing.
+// RemoveFromFolderCache removes the cached folder lists of a root and its subfolders, e.g. after indexing,
+// both those with private content and those without.
 func RemoveFromFolderCache(rootName string) {
-	cache := get.FolderCache()
-
-	cacheKey := fmt.Sprintf("folder:%s:%t:%t", rootName, true, false)
-
-	cache.Delete(cacheKey)
+	get.FlushFolderLists(rootName)
 
 	if err := query.UpdateAlbumFolderCovers(); err != nil {
 		log.Errorf("covers: %s (update folders)", clean.Error(err))
 	}
 
-	log.Debugf("removed %s from cache", cacheKey)
+	log.Debugf("removed folder lists of %s from cache", clean.Log(rootName))
 }
 
 // RemoveFromAlbumCoverCache removes covers by album UID e.g. after adding or removing photos.

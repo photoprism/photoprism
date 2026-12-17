@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
@@ -142,6 +143,26 @@ func TestGeo(t *testing.T) {
 
 		assert.LessOrEqual(t, 1, len(result))
 
+	})
+	t.Run("BeforeExcludesMidnight", func(t *testing.T) {
+		// Photo05 is taken at midnight on 2015-11-01, which is not before that date.
+		found := func(query string) bool {
+			t.Helper()
+			frm := form.NewSearchPhotosGeo(query)
+			require.NoError(t, frm.ParseQueryString())
+			frm.Private = true
+			result, err := PhotosGeo(frm)
+			require.NoError(t, err)
+			for _, p := range result {
+				if p.PhotoUID == "ps6sg6be2lvl0y12" {
+					return true
+				}
+			}
+			return false
+		}
+		assert.False(t, found("before:2015-11-01"))
+		assert.True(t, found("before:2015-11-02"))
+		assert.True(t, found("after:2015-11-01 before:2015-11-02"))
 	})
 	t.Run("SearchForDateRange", func(t *testing.T) {
 		query := form.NewSearchPhotosGeo("After:2014-12-02 Before:3006-01-02")

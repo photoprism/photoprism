@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"encoding/json"
 	"math"
 	"strings"
 	"testing"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -347,8 +349,8 @@ func TestUserSettings_ApplyTo(t *testing.T) {
 	assert.Equal(t, "lavender", r.UI.Theme)
 	assert.Equal(t, "Europe", r.UI.TimeZone)
 	assert.Equal(t, "default", r.UI.StartPage)
-	assert.Equal(t, true, r.Download.MediaRaw)
-	assert.Equal(t, false, r.Download.Originals)
+	assert.Equal(t, false, r.Download.MediaRaw)
+	assert.Equal(t, true, r.Download.Originals)
 	assert.Equal(t, false, r.Download.MediaSidecar)
 	assert.Equal(t, "satellite", r.Maps.Style)
 	assert.Equal(t, 1, r.Maps.Animate)
@@ -388,7 +390,7 @@ func TestUserSettings_ApplyTo(t *testing.T) {
 	assert.Equal(t, "Places", s.UI.StartPage)
 	assert.Equal(t, false, s.Download.MediaRaw)
 	assert.Equal(t, true, s.Download.Originals)
-	assert.Equal(t, true, s.Download.MediaSidecar)
+	assert.Equal(t, false, s.Download.MediaSidecar)
 	assert.Equal(t, "satellite", s.Maps.Style)
 	assert.Equal(t, 0, s.Maps.Animate)
 	assert.Equal(t, true, s.Index.Rescan)
@@ -417,5 +419,69 @@ func TestUserSettings_ApplyTimeZone(t *testing.T) {
 		for _, zone := range []string{"Europe/Berlin\x00", "Europe/\x1bBerlin", "UTC+99", "Europe//Berlin", strings.Repeat("A", 65)} {
 			assert.Equal(t, "Asia/Tokyo", apply("Asia/Tokyo", zone), "%q", zone)
 		}
+	})
+}
+
+func TestUserSettings_MarshalJSON(t *testing.T) {
+	t.Run("Alias", func(t *testing.T) {
+		for in, want := range map[string]string{"ku": "ckb", "ku_IQ": "ckb_IQ"} {
+			m := UserSettings{UserUID: "uqxetse3cy5eo9z2", UILanguage: in}
+			data, err := json.Marshal(m)
+			require.NoError(t, err)
+			assert.Equal(t, want, gjson.GetBytes(data, "UILanguage").String(), in)
+			assert.Equal(t, in, m.UILanguage)
+		}
+	})
+	t.Run("Unchanged", func(t *testing.T) {
+		for _, in := range []string{"en", "de", "ckb", "pt_BR"} {
+			data, err := json.Marshal(&UserSettings{UILanguage: in})
+			require.NoError(t, err)
+			assert.Equal(t, in, gjson.GetBytes(data, "UILanguage").String(), in)
+		}
+	})
+	t.Run("Fields", func(t *testing.T) {
+		m := &UserSettings{UserUID: "uqxetse3cy5eo9z2", UITheme: "onyx", UILanguage: "ku", UITimeZone: "Asia/Baghdad", SearchListView: 1}
+		data, err := json.Marshal(m)
+		require.NoError(t, err)
+		assert.False(t, gjson.GetBytes(data, "UserUID").Exists())
+		assert.Equal(t, "onyx", gjson.GetBytes(data, "UITheme").String())
+		assert.Equal(t, "Asia/Baghdad", gjson.GetBytes(data, "UITimeZone").String())
+		assert.Equal(t, int64(1), gjson.GetBytes(data, "SearchListView").Int())
+		assert.False(t, gjson.GetBytes(data, "UIStartPage").Exists())
+	})
+	t.Run("User", func(t *testing.T) {
+		u := User{UserUID: "uqxetse3cy5eo9z2", UserName: "kurdish", UserSettings: &UserSettings{UILanguage: "ku"}}
+		data, err := json.Marshal(u)
+		require.NoError(t, err)
+		assert.Equal(t, "ckb", gjson.GetBytes(data, "Settings.UILanguage").String())
+		assert.Equal(t, "ku", u.UserSettings.UILanguage)
+	})
+	t.Run("Empty", func(t *testing.T) {
+		data, err := json.Marshal(UserSettings{})
+		require.NoError(t, err)
+		assert.False(t, gjson.GetBytes(data, "UILanguage").Exists())
+	})
+}
+
+// TestUserSettings_ApplyToDownload checks that download preferences only exclude more files.
+func TestUserSettings_ApplyToDownload(t *testing.T) {
+	// wide includes every file, narrow excludes all it can.
+	wide := customize.DownloadSettings{Originals: false, MediaRaw: true, MediaSidecar: true}
+	narrow := customize.DownloadSettings{Originals: true, MediaRaw: false, MediaSidecar: false}
+	apply := func(m *UserSettings, d customize.DownloadSettings) customize.DownloadSettings {
+		return m.ApplyTo(&customize.Settings{Download: d}).Download
+	}
+	t.Run("Inherit", func(t *testing.T) {
+		assert.Equal(t, wide, apply(&UserSettings{}, wide))
+		assert.Equal(t, narrow, apply(&UserSettings{}, narrow))
+	})
+	t.Run("Narrow", func(t *testing.T) {
+		m := &UserSettings{DownloadOriginals: 1, DownloadMediaRaw: -1, DownloadMediaSidecar: -1}
+		assert.Equal(t, narrow, apply(m, wide))
+	})
+	t.Run("CannotWiden", func(t *testing.T) {
+		m := &UserSettings{DownloadOriginals: -1, DownloadMediaRaw: 1, DownloadMediaSidecar: 1}
+		assert.Equal(t, narrow, apply(m, narrow))
+		assert.Equal(t, wide, apply(m, wide))
 	})
 }
