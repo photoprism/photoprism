@@ -1585,10 +1585,10 @@ test-validate:
 	exit $$STATUS
 run-test-validate-setup:
 	$(info Preparing tests by adding call to ValidateFixtures)
-	@(cd internal/api && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!entity\.ValidateFixtures)/$$1\tentity\.ValidateFixtures(t)\n\t/gs' {} +)
-	@(cd internal/entity/query && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!entity\.ValidateFixtures)/$$1\tentity\.ValidateFixtures(t)\n\t/gs' {} +)
-	@(cd internal/entity/search && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!entity\.ValidateFixtures)/$$1\tentity\.ValidateFixtures(t)\n\t/gs' {} +)
-	@(cd internal/entity && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!ValidateFixtures)/$$1\tValidateFixtures(t)\n\t/gs' {} +)
+	@(cd internal/api  && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!testValidateFixturesAndFiles)/$$1\ttestValidateFixturesAndFiles(t)\n\t/gs' {} +)
+	@(cd internal/entity/query &&  find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!testValidateFixturesAndFiles)/$$1\ttestValidateFixturesAndFiles(t)\n\t/gs' {} +)
+	@(cd internal/entity/search && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!testValidateFixturesAndFiles)/$$1\ttestValidateFixturesAndFiles(t)\n\t/gs' {} +)
+	@(cd internal/entity  && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!testValidateFixturesAndFiles)/$$1\ttestValidateFixturesAndFiles(t)\n\t/gs' {} +)
 	@(cd internal/photoprism && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!testValidateFixturesAndFiles)/$$1\ttestValidateFixturesAndFiles(t)\n\t/gs' {} +)
 	@(cd internal/photoprism/backup && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!testValidateFixturesAndFiles)/$$1\ttestValidateFixturesAndFiles(t)\n\t/gs' {} +)
 	@(cd internal/photoprism/batch && find . -maxdepth 1 -type f -name "*test.go" -exec perl -0777 -i -pe 's/(func Test[A-Za-z0-9_]*\(t \*testing.T\) \{\n)\W(?!testValidateFixturesAndFiles)/$$1\ttestValidateFixturesAndFiles(t)\n\t/gs' {} +)
