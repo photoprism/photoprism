@@ -1,19 +1,8 @@
 package testentity
 
-// This file is a clone of the equivalent file in internal/entity.
-// With the exception that all the functions are Public,
-// and that it includes an import of internal/entity
-//
-// The following case sensitive search and replaces were used to fix the code after copy:
-//  UnscopedDb						 entity.UnscopedDb
-// Delete\(&([A-Z][a-z]+\{\})     	Delete(&entity.$1
-// Model\(&([A-Z][a-z]+\{\})      	Model(&entity.$1
-// \tFlush							\tentity.Flush
-// (\t| )([A-Z][A-Za-z]+)Fixtures	$1entity.$2Fixtures
-// \[\]([A-Z][A-Za-z]+)\{\}			[]entity.$1{}
-// Updates\(Values					Updates(entity.Values
-// \t(WaitForAsync|RegenerateInd)	\tentity.$1
-// cleanupTest						CleanupTest
+// This file is the primary version of the cleanup routines for entity.
+// There is a copy in internal/entity/test_cleanup_test.go which has the same cleanups, but all as private test functions.
+// If you need to make changes, then ensure that they are made to this file, and the one in internal/entity/test_cleanup_test.go
 
 import (
 	"testing"
@@ -26,7 +15,7 @@ import (
 )
 
 // CleanupTestRemoveNewAlbumRecords attempts to remove all new Album's and associated records.
-func CleanupTestRemoveNewAlbumRecords(t *testing.T) {
+func CleanupTestRemoveNewAlbumRecords(t testing.TB) {
 	if allowRemoveNew {
 		t.Helper()
 		var albumId uint
@@ -41,7 +30,7 @@ func CleanupTestRemoveNewAlbumRecords(t *testing.T) {
 }
 
 // CleanupTestRemoveNewDetailsRecords removes and Detail that is not in the fixtures.
-func CleanupTestRemoveNewDetailsRecords(t *testing.T) {
+func CleanupTestRemoveNewDetailsRecords(t testing.TB) {
 	if allowRemoveNew {
 		t.Helper()
 		t.Cleanup(func() {
@@ -55,7 +44,7 @@ func CleanupTestRemoveNewDetailsRecords(t *testing.T) {
 }
 
 // CleanupTestRemoveNewDuplicateRecords removes all duplicate records, as there isn't a fixture.
-func CleanupTestRemoveNewDuplicateRecords(t *testing.T) {
+func CleanupTestRemoveNewDuplicateRecords(t testing.TB) {
 	if allowRemoveNew {
 		t.Helper()
 		t.Cleanup(func() {
@@ -65,7 +54,7 @@ func CleanupTestRemoveNewDuplicateRecords(t *testing.T) {
 }
 
 // CleanupTestRemoveNewCellRecords removes any Cell that is not in the fixtures.
-func CleanupTestRemoveNewCellRecords(t *testing.T) {
+func CleanupTestRemoveNewCellRecords(t testing.TB) {
 	if allowRemoveNew {
 		t.Helper()
 		t.Cleanup(func() {
@@ -79,7 +68,7 @@ func CleanupTestRemoveNewCellRecords(t *testing.T) {
 }
 
 // CleanupTestRemoveNewPlaceRecords removes any Place that is not in the fixtures.
-func CleanupTestRemoveNewPlaceRecords(t *testing.T) {
+func CleanupTestRemoveNewPlaceRecords(t testing.TB) {
 	if allowRemoveNew {
 		t.Helper()
 		t.Cleanup(func() {
@@ -93,7 +82,7 @@ func CleanupTestRemoveNewPlaceRecords(t *testing.T) {
 }
 
 // CleanupTestRemoveNewKeywordRecords attempts to remove all new Keyword's and associated records.
-func CleanupTestRemoveNewKeywordRecords(t *testing.T) {
+func CleanupTestRemoveNewKeywordRecords(t testing.TB) {
 	if allowRemoveNew {
 		t.Helper()
 		var keywordId uint
@@ -109,7 +98,7 @@ func CleanupTestRemoveNewKeywordRecords(t *testing.T) {
 }
 
 // CleanupTestRemoveNewPhotoKeywordRecords attempts to remove all PhotoKeywords that are not in the fixtures.
-func CleanupTestRemoveNewPhotoKeywordRecords(t *testing.T) {
+func CleanupTestRemoveNewPhotoKeywordRecords(t testing.TB) {
 	if allowRemoveNew {
 		t.Helper()
 		t.Cleanup(func() {
@@ -123,7 +112,7 @@ func CleanupTestRemoveNewPhotoKeywordRecords(t *testing.T) {
 }
 
 // CleanupTestRemoveNewSubjectRecords removes all new Subject's that are not a fixture record.
-func CleanupTestRemoveNewSubjectRecords(t *testing.T) {
+func CleanupTestRemoveNewSubjectRecords(t testing.TB) {
 	if allowRemoveNew {
 		t.Helper()
 		startTime := time.Now().Truncate(time.Second)
@@ -135,7 +124,7 @@ func CleanupTestRemoveNewSubjectRecords(t *testing.T) {
 }
 
 // CleanupTestRemoveNewPhotoRecords attempts to remove all new Photo's and associated records.
-func CleanupTestRemoveNewPhotoRecords(t *testing.T) {
+func CleanupTestRemoveNewPhotoRecords(t testing.TB) {
 	if allowRemoveNew {
 		t.Helper()
 		var photoId uint
@@ -159,7 +148,7 @@ func CleanupTestRemoveNewPhotoRecords(t *testing.T) {
 }
 
 // CleanupTestRemoveNewLabelRecords attempts to remove all new Label's and associated records.
-func CleanupTestRemoveNewLabelRecords(t *testing.T) {
+func CleanupTestRemoveNewLabelRecords(t testing.TB) {
 	if allowRemoveNew {
 		t.Helper()
 		var labelId uint
@@ -176,7 +165,7 @@ func CleanupTestRemoveNewLabelRecords(t *testing.T) {
 }
 
 // CleanupTestRemoveNewLensRecords attempts to remove all new Lens's and associated records.
-func CleanupTestRemoveNewLensRecords(t *testing.T) {
+func CleanupTestRemoveNewLensRecords(t testing.TB) {
 	if allowRemoveNew {
 		t.Helper()
 		var lensId uint
@@ -190,7 +179,7 @@ func CleanupTestRemoveNewLensRecords(t *testing.T) {
 }
 
 // CleanupTestRemoveAlbums removes the albums that are listed by AlbumSlug
-func CleanupTestRemoveAlbums(t *testing.T, al ...string) {
+func CleanupTestRemoveAlbums(t testing.TB, al ...string) {
 	if allowRemoveNew {
 		t.Helper()
 		t.Cleanup(func() {
@@ -202,7 +191,7 @@ func CleanupTestRemoveAlbums(t *testing.T, al ...string) {
 }
 
 // CleanupTestRemoveCountries removes the countries that are listed
-func CleanupTestRemoveCountries(t *testing.T, cl ...string) {
+func CleanupTestRemoveCountries(t testing.TB, cl ...string) {
 	if allowRemoveNew {
 		t.Helper()
 		t.Cleanup(func() {
@@ -213,7 +202,7 @@ func CleanupTestRemoveCountries(t *testing.T, cl ...string) {
 }
 
 // CleanupTestRemoveFolders removes the folders that are listed
-func CleanupTestRemoveFolders(t *testing.T, root string, fl ...string) {
+func CleanupTestRemoveFolders(t testing.TB, root string, fl ...string) {
 	if allowRemoveNew {
 		t.Helper()
 		t.Cleanup(func() {
@@ -223,7 +212,7 @@ func CleanupTestRemoveFolders(t *testing.T, root string, fl ...string) {
 }
 
 // CleanupTestRemoveLenses removes the Lens that are listed (by LensSlug)
-func CleanupTestRemoveLenses(t *testing.T, ls ...string) {
+func CleanupTestRemoveLenses(t testing.TB, ls ...string) {
 	if allowRemoveNew {
 		t.Helper()
 		t.Cleanup(func() {
@@ -233,7 +222,7 @@ func CleanupTestRemoveLenses(t *testing.T, ls ...string) {
 }
 
 // CleanupTestRemoveCameras removes the cameras that are listed (by CameraSlug)
-func CleanupTestRemoveCameras(t *testing.T, cs ...string) {
+func CleanupTestRemoveCameras(t testing.TB, cs ...string) {
 	if allowRemoveNew {
 		t.Helper()
 		t.Cleanup(func() {
@@ -243,7 +232,7 @@ func CleanupTestRemoveCameras(t *testing.T, cs ...string) {
 }
 
 // CleanupTestRemoveCells removes the cells that are listed (by CellName)
-func CleanupTestRemoveCells(t *testing.T, cl ...string) {
+func CleanupTestRemoveCells(t testing.TB, cl ...string) {
 	if allowRemoveNew {
 		t.Helper()
 		t.Cleanup(func() {
@@ -253,7 +242,7 @@ func CleanupTestRemoveCells(t *testing.T, cl ...string) {
 }
 
 // CleanupTestRemovePlaces removes the places that are listed (by PlaceLabel)
-func CleanupTestRemovePlaces(t *testing.T, pl ...string) {
+func CleanupTestRemovePlaces(t testing.TB, pl ...string) {
 	if allowRemoveNew {
 		t.Helper()
 		t.Cleanup(func() {
@@ -263,7 +252,7 @@ func CleanupTestRemovePlaces(t *testing.T, pl ...string) {
 }
 
 // CleanupTestRemoveKeywords removes any Keyword listed, and any PhotoKeywords associated.
-func CleanupTestRemoveKeywords(t *testing.T, keywords ...string) {
+func CleanupTestRemoveKeywords(t testing.TB, keywords ...string) {
 	if allowRemoveNew {
 		t.Helper()
 		t.Cleanup(func() {
@@ -275,7 +264,7 @@ func CleanupTestRemoveKeywords(t *testing.T, keywords ...string) {
 }
 
 // CleanupTestRemoveLabels removes any Label listed by LabelSlug, and the Category and any PhotoLabels associated.
-func CleanupTestRemoveLabels(t *testing.T, labels ...string) {
+func CleanupTestRemoveLabels(t testing.TB, labels ...string) {
 	if allowRemoveNew {
 		t.Helper()
 		t.Cleanup(func() {
@@ -288,7 +277,7 @@ func CleanupTestRemoveLabels(t *testing.T, labels ...string) {
 }
 
 // CleanupTestRemovePhotoLabels removes the photo labels that are listed by []{PhotoID, LabelID}
-func CleanupTestRemovePhotoLabels(t *testing.T, pl ...[]uint) {
+func CleanupTestRemovePhotoLabels(t testing.TB, pl ...[]uint) {
 	t.Helper()
 	t.Cleanup(func() {
 		db := entity.UnscopedDb().Where("1 = 0") // get the chain ready, as everything else is an OR statement
@@ -301,7 +290,7 @@ func CleanupTestRemovePhotoLabels(t *testing.T, pl ...[]uint) {
 }
 
 // CleanupTestRemovePhotoKeywords removes the photo keywords that are listed by []{PhotoID, KeywordID}
-func CleanupTestRemovePhotoKeywords(t *testing.T, pl ...[]uint) {
+func CleanupTestRemovePhotoKeywords(t testing.TB, pl ...[]uint) {
 	t.Helper()
 	t.Cleanup(func() {
 		db := entity.UnscopedDb().Where("1 = 0") // get the chain ready, as everything else is an OR statement
@@ -314,7 +303,7 @@ func CleanupTestRemovePhotoKeywords(t *testing.T, pl ...[]uint) {
 }
 
 // CleanupTestRemoveDetails removes the photo details record for the photofixtures that are named
-func CleanupTestRemoveDetails(t *testing.T, pl ...string) {
+func CleanupTestRemoveDetails(t testing.TB, pl ...string) {
 	if allowRemoveNew {
 		t.Helper()
 		t.Cleanup(func() {
@@ -329,7 +318,7 @@ func CleanupTestRemoveDetails(t *testing.T, pl ...string) {
 
 // PreTestRemoveFileByHash removes everything associated with the files identified by hash.
 // This must be able to be executed as it's removing items that break other tests.
-func PreTestRemoveFileByHash(t *testing.T, hashes ...string) {
+func PreTestRemoveFileByHash(t testing.TB, hashes ...string) {
 	t.Helper()
 	var files []entity.File
 	require.NoError(t, entity.UnscopedDb().Select("file_uid, photo_id, photo_uid").Where("file_hash in (?)", hashes).Find(&files).Error)
@@ -356,7 +345,7 @@ func PreTestRemoveFileByHash(t *testing.T, hashes ...string) {
 }
 
 // CleanupTestSaveFaces saves the face fixtures that are named
-func CleanupTestSaveFaces(t *testing.T, names ...string) {
+func CleanupTestSaveFaces(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		faces := []entity.Face{}
@@ -368,7 +357,7 @@ func CleanupTestSaveFaces(t *testing.T, names ...string) {
 }
 
 // CleanupTestSaveMarkers saves the marker fixtures that are named
-func CleanupTestSaveMarkers(t *testing.T, names ...string) {
+func CleanupTestSaveMarkers(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		markers := []entity.Marker{}
@@ -380,7 +369,7 @@ func CleanupTestSaveMarkers(t *testing.T, names ...string) {
 }
 
 // CleanupTestSaveSubjects saves the subject fixtures that are named
-func CleanupTestSaveSubjects(t *testing.T, names ...string) {
+func CleanupTestSaveSubjects(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		subjects := []entity.Subject{}
@@ -392,7 +381,7 @@ func CleanupTestSaveSubjects(t *testing.T, names ...string) {
 }
 
 // CleanupTestSavePhotos saves the photo fixtures that are named
-func CleanupTestSavePhotos(t *testing.T, names ...string) {
+func CleanupTestSavePhotos(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		photos := []entity.Photo{}
@@ -404,7 +393,7 @@ func CleanupTestSavePhotos(t *testing.T, names ...string) {
 }
 
 // CleanupTestSavePlaces saves the place fixtures that are named
-func CleanupTestSavePlaces(t *testing.T, names ...string) {
+func CleanupTestSavePlaces(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		places := []entity.Place{}
@@ -422,7 +411,7 @@ func CleanupTestSavePlaces(t *testing.T, names ...string) {
 }
 
 // CleanupTestSaveFiles saves the file fixtures that are named
-func CleanupTestSaveFiles(t *testing.T, names ...string) {
+func CleanupTestSaveFiles(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		photoIDs := []uint{}
@@ -437,7 +426,7 @@ func CleanupTestSaveFiles(t *testing.T, names ...string) {
 }
 
 // CleanupTestSaveAlbums saves the album fixtures that are named
-func CleanupTestSaveAlbums(t *testing.T, names ...string) {
+func CleanupTestSaveAlbums(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		albums := []entity.Album{}
@@ -450,7 +439,7 @@ func CleanupTestSaveAlbums(t *testing.T, names ...string) {
 }
 
 // CleanupTestSaveFolders saves the folder fixtures that are named
-func CleanupTestSaveFolders(t *testing.T, names ...string) {
+func CleanupTestSaveFolders(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		folders := []entity.Folder{}
@@ -462,7 +451,7 @@ func CleanupTestSaveFolders(t *testing.T, names ...string) {
 }
 
 // CleanupTestSaveLabels saves the label fixtures that are named
-func CleanupTestSaveLabels(t *testing.T, names ...string) {
+func CleanupTestSaveLabels(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		labels := []entity.Label{}
@@ -474,8 +463,8 @@ func CleanupTestSaveLabels(t *testing.T, names ...string) {
 	})
 }
 
-// CleanupTestSavePhotoAlbums saves the photo album fixtures that are named, MUST match an existing Photoentity.AlbumFixtures record!
-func CleanupTestSavePhotoAlbums(t *testing.T, names ...string) {
+// CleanupTestSavePhotoAlbums saves the photo album fixtures that are named, MUST match an existing PhotoAlbumFixtures record!
+func CleanupTestSavePhotoAlbums(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		pas := []entity.PhotoAlbum{}
@@ -487,7 +476,7 @@ func CleanupTestSavePhotoAlbums(t *testing.T, names ...string) {
 }
 
 // CleanupTestSavePhotoLabels saves all the photo labels based on the photo fixtures that are named
-func CleanupTestSavePhotoLabels(t *testing.T, names ...string) {
+func CleanupTestSavePhotoLabels(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		pls := []entity.PhotoLabel{}
@@ -504,7 +493,7 @@ func CleanupTestSavePhotoLabels(t *testing.T, names ...string) {
 }
 
 // CleanupTestSaveCameras saves the camera fixtures that are named
-func CleanupTestSaveCameras(t *testing.T, names ...string) {
+func CleanupTestSaveCameras(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		cameras := []entity.Camera{}
@@ -517,7 +506,7 @@ func CleanupTestSaveCameras(t *testing.T, names ...string) {
 }
 
 // CleanupTestSaveLenses saves the lens fixtures that are named
-func CleanupTestSaveLenses(t *testing.T, names ...string) {
+func CleanupTestSaveLenses(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		lenses := []entity.Lens{}
@@ -530,7 +519,7 @@ func CleanupTestSaveLenses(t *testing.T, names ...string) {
 }
 
 // CleanupTestSaveCells saves the Cell fixtures that are named
-func CleanupTestSaveCells(t *testing.T, names ...string) {
+func CleanupTestSaveCells(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		cells := []entity.Cell{}
@@ -542,7 +531,7 @@ func CleanupTestSaveCells(t *testing.T, names ...string) {
 }
 
 // CleanupTestSaveDetails saves the detail fixtures that are named
-func CleanupTestSaveDetails(t *testing.T, names ...string) {
+func CleanupTestSaveDetails(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		details := []entity.Details{}
@@ -558,19 +547,34 @@ func CleanupTestSaveDetails(t *testing.T, names ...string) {
 }
 
 // CleanupTestSaveUsers saves the user fixtures that are named
-func CleanupTestSaveUsers(t *testing.T, names ...string) {
+func CleanupTestSaveUsers(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		users := []entity.User{}
 		for _, fn := range names {
-			users = append(users, entity.UserFixtures.Get(fn))
+			user := entity.UserFixtures.Get(fn)
+			user.GenerateTokens(false)
+			users = append(users, user)
 		}
 		require.NoError(t, entity.UnscopedDb().Save(users).Error)
 	})
 }
 
+// CleanupTestSaveClients saves the client fixtures that are named
+func CleanupTestSaveClients(t testing.TB, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		clients := []entity.Client{}
+		for _, fn := range names {
+			clients = append(clients, entity.ClientFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(clients).Error)
+		entity.FlushClientCache()
+	})
+}
+
 // CleanupTestSaveLinks saves the link fixtures that are named
-func CleanupTestSaveLinks(t *testing.T, names ...string) {
+func CleanupTestSaveLinks(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		links := []entity.Link{}
@@ -582,7 +586,7 @@ func CleanupTestSaveLinks(t *testing.T, names ...string) {
 }
 
 // CleanupTestSaveSessions saves the session fixtures that are named
-func CleanupTestSaveSessions(t *testing.T, names ...string) {
+func CleanupTestSaveSessions(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		sessions := []entity.Session{}
@@ -590,11 +594,12 @@ func CleanupTestSaveSessions(t *testing.T, names ...string) {
 			sessions = append(sessions, entity.SessionFixtures.Get(fn))
 		}
 		require.NoError(t, entity.UnscopedDb().Save(&sessions).Error)
+		entity.FlushSessionCache()
 	})
 }
 
 // CleanupTestSavePhotoKeywords saves the PhotoKeyword fixtures that are named
-func CleanupTestSavePhotoKeywords(t *testing.T, names ...string) {
+func CleanupTestSavePhotoKeywords(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		pks := []entity.PhotoKeyword{}
@@ -606,7 +611,7 @@ func CleanupTestSavePhotoKeywords(t *testing.T, names ...string) {
 }
 
 // CleanupTestSavePasscodes saves the Passcode fixtures that are named
-func CleanupTestSavePasscodes(t *testing.T, names ...string) {
+func CleanupTestSavePasscodes(t testing.TB, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
 		pcs := []entity.Passcode{}
@@ -618,7 +623,7 @@ func CleanupTestSavePasscodes(t *testing.T, names ...string) {
 }
 
 // CleanupTestResetPhotoCounts resets fixtures that are impacted by counts.
-func CleanupTestResetPhotoCounts(t *testing.T) {
+func CleanupTestResetPhotoCounts(t testing.TB) {
 	t.Helper()
 	t.Cleanup(func() {
 		entity.WaitForAsyncJobsTimeout(15 * time.Second)
@@ -649,7 +654,7 @@ func CleanupTestResetPhotoCounts(t *testing.T) {
 }
 
 // CleanupTestResetThumbnails resets resets fixtures that are impacted by covers.
-func CleanupTestResetThumbnails(t *testing.T) {
+func CleanupTestResetThumbnails(t testing.TB) {
 	t.Helper()
 	t.Cleanup(func() {
 		entity.WaitForAsyncJobsTimeout(15 * time.Second)
@@ -681,7 +686,7 @@ func CleanupTestResetThumbnails(t *testing.T) {
 }
 
 // CleanupTestResetPhotoThumbCounts resets fixtures that are impacted by counts and covers.
-func CleanupTestResetPhotoThumbCounts(t *testing.T) {
+func CleanupTestResetPhotoThumbCounts(t testing.TB) {
 	t.Helper()
 	t.Cleanup(func() {
 		entity.WaitForAsyncJobsTimeout(15 * time.Second)
@@ -722,7 +727,7 @@ func CleanupTestResetPhotoThumbCounts(t *testing.T) {
 }
 
 // CleanupTestUsersClearLoginAt resets the LoginAt for the listed ID's to nil
-func CleanupTestUsersClearLoginAt(t *testing.T, idList ...uint) {
+func CleanupTestUsersClearLoginAt(t testing.TB, idList ...uint) {
 	t.Helper()
 	t.Cleanup(func() {
 		require.NoError(t, entity.UnscopedDb().Model(&entity.User{}).Where("id in (?)", idList).UpdateColumn("login_at", nil).Error)

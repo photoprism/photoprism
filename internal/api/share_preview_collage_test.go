@@ -14,6 +14,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/internal/thumb/frame"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -121,8 +122,8 @@ func channelDiff(a, b uint8) int {
 // single image, when it leaves none, and when it leaves several.
 func TestSharePreview_Collage(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	SharePreview(router)
 
 	// request performs the share preview request and returns the response with the file it wrote.

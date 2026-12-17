@@ -10,12 +10,11 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/config"
-	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
@@ -56,10 +55,11 @@ func postCounted(app http.Handler, path, contentType string, body io.Reader) (in
 
 func TestOAuthRequestLimits(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	OAuthToken(router)
 	OAuthRevoke(router)
+	cleanupMetrics(t)
 
 	// Well above MaxOAuthRequestBytes, and above the size Go's own form parser accepts.
 	const oversized = 16 << 20
@@ -85,10 +85,6 @@ func TestOAuthRequestLimits(t *testing.T) {
 		data := "grant_type=" + authn.GrantClientCredentials.String() + "&client_id=cs5cpu17n6gj2qo5&client_secret=xcCbOrw6I0vcoXzhnOmXhjpVSyFq0l0e&scope=metrics"
 		code, _ := postCounted(app, "/api/v1/oauth/token", header.ContentTypeForm, strings.NewReader(data))
 		assert.Equal(t, http.StatusOK, code)
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("metrics")).Error)
-			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "client_uid = ? and ref_id <> ?", "cs5cpu17n6gj2qo5", "sessgh612345").Error)
-		})
 	})
 }
 
@@ -108,8 +104,8 @@ func TestOAuthToken_ChargesPreCredentialRejections(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			app, router, conf := NewApiTest()
+			testconfig.CleanupTestResetOptionAuthMode(t, conf)
 			conf.SetAuthMode(config.AuthModePasswd)
-			defer conf.SetAuthMode(config.AuthModePublic)
 			OAuthToken(router)
 
 			oldLogin, oldAuth := limiter.Login, limiter.Auth
@@ -135,8 +131,8 @@ func TestOAuthToken_ChargesPreCredentialRejections(t *testing.T) {
 // limiter.Authorize rather than limiter.Auth, and is refused once that budget is spent.
 func TestOAuthToken_OversizedFormChargesAuthorize(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	OAuthToken(router)
 
 	oldAuth, oldAuthorize := limiter.Auth, limiter.Authorize
@@ -160,8 +156,8 @@ func TestOAuthToken_OversizedFormChargesAuthorize(t *testing.T) {
 // it reserved, so a client authenticating repeatedly is not throttled.
 func TestOAuthToken_RefundsOnSuccess(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	OAuthToken(router)
 
 	oldLogin, oldAuth := limiter.Login, limiter.Auth
@@ -170,11 +166,7 @@ func TestOAuthToken_RefundsOnSuccess(t *testing.T) {
 	limiter.Auth = limiter.NewLimit(rate.Every(24*time.Hour), 60)
 
 	data := "grant_type=" + authn.GrantClientCredentials.String() + "&client_id=cs5cpu17n6gj2qo5&client_secret=xcCbOrw6I0vcoXzhnOmXhjpVSyFq0l0e&scope=metrics"
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("metrics")).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "client_uid = ? and ref_id <> ?", "cs5cpu17n6gj2qo5", "sessgh612345").Error)
-		require.NoError(t, entity.UnscopedDb().Create(entity.SessionFixtures.Pointer("client_metrics")).Error)
-	})
+	cleanupMetrics(t)
 
 	// More successful requests than the burst allows: without the refund the third fails.
 	for i := range 4 {

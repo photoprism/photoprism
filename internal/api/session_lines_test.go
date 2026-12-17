@@ -16,6 +16,8 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/log/dummy"
@@ -54,10 +56,14 @@ func hasLine(t *testing.T, lines []string, level, suffix string) {
 }
 
 func TestSessionLines(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 5)
+	testentity.CleanupTestSaveClients(t, "metrics")
+	testentity.CleanupTestSaveSessions(t, "client_metrics")
 	t.Run("Logout", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		DeleteSession(router)
 
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
@@ -70,8 +76,10 @@ func TestSessionLines(t *testing.T) {
 	})
 	t.Run("ClientCredentials", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+		cleanupMetrics(t)
+
 		OAuthToken(router)
 
 		// token requests a client credentials token with the secret and returns the status and the lines.
@@ -101,8 +109,9 @@ func TestSessionLines(t *testing.T) {
 	})
 	t.Run("ClientCredentialsInvalidID", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		OAuthToken(router)
 		lines := captureSessionLines(t)
 
@@ -122,8 +131,9 @@ func TestSessionLines(t *testing.T) {
 	t.Run("PasswordGrantNoClientLine", func(t *testing.T) {
 		// An app password created with the password grant writes no client credentials line.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		OAuthToken(router)
 		lines := captureSessionLines(t)
@@ -146,8 +156,9 @@ func TestSessionLines(t *testing.T) {
 	})
 	t.Run("ConfirmPasswordAppToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		OAuthToken(router)
 		lines := captureSessionLines(t)
@@ -171,8 +182,9 @@ func TestSessionLines(t *testing.T) {
 	})
 	t.Run("ConfirmPasswordChange", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUserPassword(router)
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		lines := captureSessionLines(t)
@@ -186,8 +198,9 @@ func TestSessionLines(t *testing.T) {
 	})
 	t.Run("ConfirmPasswordPasscode", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		CreateUserPasscode(router)
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		lines := captureSessionLines(t)

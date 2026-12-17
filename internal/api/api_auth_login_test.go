@@ -13,6 +13,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
@@ -21,8 +22,8 @@ import (
 // super admins, and clients bound to such an account keep their access.
 func TestLoginSession_DenyLogIn(t *testing.T) {
 	conf := get.Config()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 
 	active := entity.UserFixtures.Get("bob")
 	require.False(t, active.SuperAdmin)
@@ -62,8 +63,8 @@ func TestLoginSession_DenyLogIn(t *testing.T) {
 	})
 	t.Run("PublicMode", func(t *testing.T) {
 		// Every request acts as the built-in admin in public mode, whose sign-in options do not apply.
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePublic)
-		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePasswd) })
 		admin := entity.Admin
 		admin.AuthProvider = authn.ProviderNone.String()
 		require.True(t, admin.IsRegistered())
@@ -83,8 +84,8 @@ func TestLoginSession_DenyLogIn(t *testing.T) {
 // may no longer sign in, and admitted again when it may.
 func TestAuthAny_LoginSessionWebLoginDisabled(t *testing.T) {
 	conf := get.Config()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 
 	m := newUpdateTestUser(t, acl.RoleAdmin, false)
 	sess := entity.NewSession(conf.SessionMaxAge(), conf.SessionTimeout()).SetUser(m)
@@ -115,8 +116,8 @@ func TestAuthAny_LoginSessionWebLoginDisabled(t *testing.T) {
 
 func TestSessionUserDenied(t *testing.T) {
 	conf := get.Config()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 
 	active := entity.UserFixtures.Get("bob")
 	noLogin := active
@@ -141,8 +142,8 @@ func TestSessionUserDenied(t *testing.T) {
 		assert.True(t, sessionUserDenied(app, &entity.Visitor))
 	})
 	t.Run("PublicMode", func(t *testing.T) {
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePublic)
-		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePasswd) })
 		assert.False(t, sessionUserDenied(login, &noLogin))
 		assert.True(t, sessionUserDenied(app, &noLogin))
 	})

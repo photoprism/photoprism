@@ -10,6 +10,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -59,8 +60,8 @@ func mixedPrincipalToken(t *testing.T, role acl.Role, userName string) string {
 // a privileged account.
 func TestSearchFolders_EffectiveRole(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	SearchFoldersOriginals(router)
 
 	t.Run("MixedPrincipalRefused", func(t *testing.T) {

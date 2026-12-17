@@ -11,6 +11,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/authn"
 )
 
@@ -74,8 +75,8 @@ func TestAlbumShareRequiredEffectiveRole(t *testing.T) {
 // authorization and the view gate is pinned as well as the gate itself.
 func TestGetAlbum_EffectiveRole(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	GetAlbum(router)
 
 	unshared := entity.AlbumFixtures.Get("holiday-2030").AlbumUID
@@ -107,13 +108,13 @@ func TestGetAlbum_EffectiveRole(t *testing.T) {
 // session is evaluated on the intersection of both its roles.
 func TestSearchQuality_EffectiveRole(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	settings := conf.Settings()
 	review := settings.Features.Review
 	settings.Features.Review = true
-	defer func() { settings.Features.Review = review }()
+	t.Cleanup(func() { settings.Features.Review = review })
 
 	SearchPhotos(router)
 	SearchGeo(router)

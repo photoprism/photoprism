@@ -13,6 +13,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/service/cluster"
 	reg "github.com/photoprism/photoprism/internal/service/cluster/registry"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/time/unix"
@@ -69,9 +70,8 @@ func TestClusterListNodes_Redaction_ClientScope(t *testing.T) {
 	enablePortalAPIs(t, conf)
 
 	// Public mode resolves every request to the admin visitor, which would hide the redaction.
-	prevAuthMode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 
 	ClusterListNodes(router)
 
@@ -86,6 +86,7 @@ func TestClusterListNodes_Redaction_ClientScope(t *testing.T) {
 	t.Cleanup(func() {
 		require.NoError(t, entity.UnscopedDb().Delete(&entity.Client{}, "client_uid = ?", n.ClientID).Error)
 		require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "client_name = ?", "test-client").Error)
+		entity.FlushSessionCache()
 	})
 
 	// Create client session with cluster scope and no user (redacted view expected).
@@ -112,9 +113,8 @@ func TestClusterNodes_Redaction_UserBoundClient(t *testing.T) {
 	app, router, conf := NewApiTest()
 	enablePortalAPIs(t, conf)
 
-	prevAuthMode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 
 	ClusterListNodes(router)
 	ClusterGetNode(router)

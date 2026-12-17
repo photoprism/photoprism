@@ -14,6 +14,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 )
 
 // downloadCtx builds a gin context for a GET request carrying the given query string.
@@ -27,6 +28,7 @@ func downloadCtx(query string) *gin.Context {
 // TestDownloadSession checks signed download token and header session resolution.
 func TestDownloadSession(t *testing.T) {
 	conf := get.Config()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	signedSession := entity.NewSession(conf.SessionMaxAge(), 0).SetUser(entity.UserFixtures.Pointer("alice"))
 	require.NoError(t, signedSession.Create())
 	t.Cleanup(func() { require.NoError(t, signedSession.Delete()) })
@@ -35,12 +37,12 @@ func TestDownloadSession(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, headerSession.Delete()) })
 
 	t.Run("PublicModeReturnsPublicSession", func(t *testing.T) {
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePublic)
 		assert.NotNil(t, DownloadSession(downloadCtx("t=whatever")))
 	})
 
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	t.Run("SignedTokenResolvesSession", func(t *testing.T) {
 		got := DownloadSession(downloadCtx("t=" + tokens.SignDownload(signedSession.ID)))
@@ -63,7 +65,7 @@ func TestDownloadSession(t *testing.T) {
 		// A coarse (static/instance) token is not session-bound, so it resolves to no session.
 		orig := tokens.CoarseDownload
 		tokens.CoarseDownload = "coarse-instance-token"
-		defer func() { tokens.CoarseDownload = orig }()
+		t.Cleanup(func() { tokens.CoarseDownload = orig })
 		assert.Nil(t, DownloadSession(downloadCtx("t=coarse-instance-token")))
 		assert.Nil(t, DownloadSession(downloadCtx("t=totally-unknown")))
 	})
@@ -118,14 +120,15 @@ func TestVerifyDownloadParams(t *testing.T) {
 // TestInvalidDownloadToken checks public, signed, coarse, and unknown tokens.
 func TestInvalidDownloadToken(t *testing.T) {
 	conf := get.Config()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 
 	t.Run("PublicModeAcceptsAnyToken", func(t *testing.T) {
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePublic)
 		assert.False(t, InvalidDownloadToken(downloadCtx("t=whatever"), acl.Resources{acl.ResourceFiles}))
 	})
 
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	t.Run("SignedTokenAccepted", func(t *testing.T) {
 		sess := entity.NewSession(conf.SessionMaxAge(), 0).SetUser(entity.UserFixtures.Pointer("alice"))
@@ -138,13 +141,13 @@ func TestInvalidDownloadToken(t *testing.T) {
 		// The coarse instance token is not session-bound but stays valid, so static-token links keep working.
 		orig := tokens.CoarseDownload
 		tokens.CoarseDownload = "coarse-xyz"
-		defer func() { tokens.CoarseDownload = orig }()
+		t.Cleanup(func() { tokens.CoarseDownload = orig })
 		assert.False(t, InvalidDownloadToken(downloadCtx("t=coarse-xyz"), acl.Resources{acl.ResourceFiles}))
 	})
 	t.Run("UnknownTokenRejected", func(t *testing.T) {
 		orig := tokens.CoarseDownload
 		tokens.CoarseDownload = "coarse-xyz"
-		defer func() { tokens.CoarseDownload = orig }()
+		t.Cleanup(func() { tokens.CoarseDownload = orig })
 		assert.True(t, InvalidDownloadToken(downloadCtx("t=totally-unknown"), acl.Resources{acl.ResourceFiles}))
 	})
 }
@@ -152,11 +155,13 @@ func TestInvalidDownloadToken(t *testing.T) {
 // TestAuthDownload checks download authorization and session binding.
 func TestAuthDownload(t *testing.T) {
 	conf := get.Config()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	signedSession := entity.NewSession(conf.SessionMaxAge(), 0).SetUser(entity.UserFixtures.Pointer("alice"))
 	require.NoError(t, signedSession.Create())
 	t.Cleanup(func() { require.NoError(t, signedSession.Delete()) })
 
 	t.Run("PublicModeValidWithSession", func(t *testing.T) {
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePublic)
 		sess, valid := AuthDownload(downloadCtx("t=anything"), acl.Resources{acl.ResourceFiles})
 		assert.True(t, valid)
@@ -164,7 +169,6 @@ func TestAuthDownload(t *testing.T) {
 	})
 
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	t.Run("SignedTokenReturnsSession", func(t *testing.T) {
 		sess, valid := AuthDownload(downloadCtx("t="+tokens.SignDownload(signedSession.ID)), acl.Resources{acl.ResourceFiles})
@@ -176,7 +180,7 @@ func TestAuthDownload(t *testing.T) {
 	t.Run("CoarseTokenValidNoSession", func(t *testing.T) {
 		orig := tokens.CoarseDownload
 		tokens.CoarseDownload = "coarse-abc"
-		defer func() { tokens.CoarseDownload = orig }()
+		t.Cleanup(func() { tokens.CoarseDownload = orig })
 		sess, valid := AuthDownload(downloadCtx("t=coarse-abc"), acl.Resources{acl.ResourceFiles})
 		assert.True(t, valid)
 		assert.Nil(t, sess)

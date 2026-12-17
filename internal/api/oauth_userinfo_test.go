@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 )
 
 func TestOAuthUserinfo(t *testing.T) {
@@ -21,8 +22,8 @@ func TestOAuthUserinfo(t *testing.T) {
 	})
 	t.Run("DefaultNotImplemented", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthUserinfo(router)
 
@@ -31,8 +32,8 @@ func TestOAuthUserinfo(t *testing.T) {
 	})
 	t.Run("PostRouteRegistered", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthUserinfo(router)
 

@@ -16,6 +16,8 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -80,10 +82,13 @@ func TestSessionCookiePath(t *testing.T) {
 }
 
 func TestCreateSession_SessionCookie(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 5)
+	testentity.CleanupTestSaveLinks(t, "1jxf3jfn2k")
 	t.Run("Disabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		setTestSessionCookie(t, conf, false)
 
 		CreateSession(router)
@@ -94,8 +99,9 @@ func TestCreateSession_SessionCookie(t *testing.T) {
 	})
 	t.Run("Password", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		setTestSessionCookie(t, conf, true)
 
 		CreateSession(router)
@@ -117,8 +123,9 @@ func TestCreateSession_SessionCookie(t *testing.T) {
 	})
 	t.Run("AppPassword", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		setTestSessionCookie(t, conf, true)
 
 		CreateSession(router)
@@ -135,8 +142,9 @@ func TestCreateSession_SessionCookie(t *testing.T) {
 	})
 	t.Run("Visitor", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		setTestSessionCookie(t, conf, true)
 
 		CreateSession(router)
@@ -157,8 +165,8 @@ func TestCreateSession_SessionCookie(t *testing.T) {
 
 func TestSetSessionCookie(t *testing.T) {
 	conf := config.TestConfig()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	setTestSessionCookie(t, conf, true)
 
 	alice := entity.SessionFixtures.Pointer("alice")
@@ -266,9 +274,10 @@ func TestSessionCookieIDs(t *testing.T) {
 }
 
 func TestRefreshSessionCookie(t *testing.T) {
+	testentity.CleanupTestSaveSessions(t, "alice")
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	GetClientConfig(router)
 
@@ -322,10 +331,12 @@ func TestRefreshSessionCookie(t *testing.T) {
 }
 
 func TestDeleteSession_SessionCookie(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1, 5)
 	t.Run("OwnSession", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		setTestSessionCookie(t, conf, true)
 
 		DeleteSession(router)
@@ -345,8 +356,9 @@ func TestDeleteSession_SessionCookie(t *testing.T) {
 	})
 	t.Run("OtherSessionByRefID", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		setTestSessionCookie(t, conf, true)
 
 		DeleteSession(router)
@@ -369,8 +381,9 @@ func TestDeleteSession_SessionCookie(t *testing.T) {
 	})
 	t.Run("CookieOfOtherTabStays", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		setTestSessionCookie(t, conf, true)
 
 		DeleteSession(router)
@@ -391,8 +404,9 @@ func TestDeleteSession_SessionCookie(t *testing.T) {
 	})
 	t.Run("Disabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		setTestSessionCookie(t, conf, false)
 
 		DeleteSession(router)

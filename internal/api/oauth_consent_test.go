@@ -11,10 +11,12 @@ import (
 	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 func TestOAuthConsentRequest_HeaderToken(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	app, router, _, _ := prepareAppFlowTest(t, "mcp")
 	hook := captureAuditLog(t)
 	body := `{"request":"0123456789abcdef0123456789abcdef0123456789abcdef"}`

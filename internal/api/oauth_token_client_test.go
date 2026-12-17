@@ -20,6 +20,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -41,6 +42,7 @@ func newTokenTestClient(t *testing.T, scope string) (*entity.Client, string) {
 		entity.UnscopedDb().Unscoped().Delete(&entity.Session{}, "client_uid = ?", client.ClientUID)
 		entity.UnscopedDb().Unscoped().Delete(&entity.Password{}, "uid = ?", client.ClientUID)
 		entity.UnscopedDb().Unscoped().Delete(client)
+		entity.FlushSessionCache()
 	})
 
 	return client, secret
@@ -114,8 +116,8 @@ func onClientSessionCreate(t *testing.T, clientUID string, change func(tx *gorm.
 // authenticated copy when the new session is saved.
 func TestOAuthToken_ClientChanged(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	OAuthToken(router)
 	registerMetricsCheck(router)
@@ -241,8 +243,8 @@ func TestOAuthToken_ClientChanged(t *testing.T) {
 // the session cache.
 func TestAuthorizeSession_ClientDisabled(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	OAuthToken(router)
 	registerMetricsCheck(router)
@@ -319,8 +321,8 @@ func TestRevokeSession(t *testing.T) {
 // TestOAuthRevoke_ClientDisabled covers a revoke request of a disabled client for its own token.
 func TestOAuthRevoke_ClientDisabled(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	OAuthRevoke(router)
 

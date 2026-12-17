@@ -15,6 +15,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -25,9 +26,7 @@ import (
 func TestUploadUserFilesSidecars(t *testing.T) {
 	app, router, conf := NewApiTest()
 	UploadUserFiles(router)
-	options := *conf.Options()
-	mode := conf.AuthMode()
-	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
+	testconfig.CleanupTestResetAllOptions(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Options().StoragePath = t.TempDir()
 	conf.Options().UploadArchives = true
@@ -190,9 +189,7 @@ func TestProcessUserUploadSidecarPolicy(t *testing.T) {
 	testentity.CleanupTestResetThumbnails(t)
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
-	options := *conf.Options()
-	mode := conf.AuthMode()
-	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
+	testconfig.CleanupTestResetAllOptions(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Options().StoragePath = t.TempDir()
 	conf.Options().OriginalsPath = t.TempDir()
@@ -255,9 +252,7 @@ func TestProcessUserUploadSidecarPolicy(t *testing.T) {
 func TestProcessUserUploadPruneError(t *testing.T) {
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
-	options := *conf.Options()
-	mode := conf.AuthMode()
-	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
+	testconfig.CleanupTestResetAllOptions(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Options().StoragePath = t.TempDir()
 	conf.Options().OriginalsPath = t.TempDir()

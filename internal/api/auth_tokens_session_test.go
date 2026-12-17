@@ -23,6 +23,7 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -146,6 +147,8 @@ func assertPreviewAdmitted(t *testing.T, w *httptest.ResponseRecorder, msgAndArg
 }
 
 func TestInvalidPreviewToken_SessionRequired(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 5, 7)
+	testentity.CleanupTestSaveLinks(t, "1jxf3jfn2k")
 	withPreviewSessionRequired(t)
 	app := newPreviewSessionApp(t)
 
@@ -278,6 +281,7 @@ func TestInvalidPreviewToken_SessionRequired(t *testing.T) {
 }
 
 func TestInvalidPreviewToken_SessionRequiredClients(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 5)
 	conf := withPreviewSessionRequired(t)
 	app := newPreviewSessionApp(t)
 
@@ -349,6 +353,7 @@ func TestInvalidPreviewToken_SessionRequiredClients(t *testing.T) {
 }
 
 func TestInvalidPreviewToken_SessionRequiredHeaderFallback(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 5)
 	withPreviewSessionRequired(t)
 	app := newPreviewSessionApp(t)
 
@@ -377,6 +382,7 @@ func TestInvalidPreviewToken_SessionRequiredHeaderFallback(t *testing.T) {
 }
 
 func TestInvalidPreviewToken_Defaults(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 5)
 	conf := withPreviewAuth(t)
 	require.False(t, entity.PreviewSessionRequired)
 	setTestSessionCookie(t, conf, true)
@@ -415,6 +421,7 @@ func previewFixtureSession(t *testing.T, name string) *entity.Session {
 }
 
 func TestPreviewRequestSession(t *testing.T) {
+	testentity.CleanupTestSaveSessions(t, "alice")
 	withPreviewSessionRequired(t)
 
 	alice := previewFixtureSession(t, "alice")
@@ -433,6 +440,7 @@ func TestPreviewRequestSession(t *testing.T) {
 }
 
 func TestResolvePreviewRequestSession(t *testing.T) {
+	testentity.CleanupTestSaveSessions(t, "alice", "bob")
 	withPreviewSessionRequired(t)
 
 	alice := previewFixtureSession(t, "alice")
@@ -469,6 +477,7 @@ func TestResolvePreviewRequestSession(t *testing.T) {
 }
 
 func TestPreviewSessionAdmitted(t *testing.T) {
+	testentity.CleanupTestSaveSessions(t, "alice")
 	withPreviewSessionRequired(t)
 
 	alice := previewFixtureSession(t, "alice")
@@ -508,6 +517,7 @@ func TestPreviewOperatorToken(t *testing.T) {
 }
 
 func TestPreviewSessionDenied(t *testing.T) {
+	testentity.CleanupTestSaveSessions(t, "alice")
 	withPreviewSessionRequired(t)
 
 	alice := previewFixtureSession(t, "alice")
@@ -518,6 +528,7 @@ func TestPreviewSessionDenied(t *testing.T) {
 }
 
 func TestInvalidPreviewToken_Internal(t *testing.T) {
+	testentity.CleanupTestSaveSessions(t, "alice")
 	withPreviewSessionRequired(t)
 
 	alice := previewFixtureSession(t, "alice")
@@ -646,6 +657,7 @@ func TestAddPreviewRefusalHeader(t *testing.T) {
 }
 
 func TestGetVideo_AttachmentRefused(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 5)
 	t.Run("SessionRequired", func(t *testing.T) {
 		withPreviewSessionRequired(t)
 		app := newPreviewSessionApp(t)

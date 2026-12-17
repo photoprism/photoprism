@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
-	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
@@ -52,11 +52,12 @@ func TestSearch_NoMatch(t *testing.T) {
 	})
 	t.Run("UserSessions", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		FindUserSessions(router)
 		sess := AuthenticateUser(t, app, router, "alice", "Alice123!")
-		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error) })
+		testentity.CleanupTestSaveUsers(t, "alice")
 		uri := "/api/v1/users/uqxetse3cy5eo9z2/sessions?count=100"
 
 		r := AuthenticatedRequest(app, "GET", uri, sess)

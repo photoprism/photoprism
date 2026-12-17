@@ -14,6 +14,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -77,8 +78,8 @@ func TestWsSessionID(t *testing.T) {
 
 func TestWsSessionActive(t *testing.T) {
 	conf := get.Config()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 
 	connId := "test-" + rnd.Base36(8)
 	t.Cleanup(func() { wsRelease(connId) })
@@ -120,8 +121,8 @@ func TestWsSessionActive(t *testing.T) {
 		setWsSessionID(connId, sess.ID)
 		require.NoError(t, sess.Delete())
 
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePublic)
-		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePasswd) })
 
 		assert.True(t, wsSessionActive(connId))
 	})
@@ -129,8 +130,8 @@ func TestWsSessionActive(t *testing.T) {
 
 func TestWebSocket_SessionEnded(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 
 	setWsDuration(t, wsPingInterval, 50*time.Millisecond)
 	setWsDuration(t, wsSessionCheckInterval, 0)

@@ -21,6 +21,7 @@ import (
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -31,13 +32,12 @@ func TestUpdateUser(t *testing.T) {
 		// Body validation runs after the ownership check, so target the
 		// session user's own UID to exercise the BindJSON failure path.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUser(router)
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
 		aliceUid := "uqxetse3cy5eo9z2"
 		reqUrl := fmt.Sprintf("/api/v1/users/%s", aliceUid)
 		r := AuthenticatedRequestWithBody(app, "PUT", reqUrl, "{Email:\"admin@example.com\",Details:{Location:\"WebStorm\"}}", sessId)
@@ -53,8 +53,9 @@ func TestUpdateUser(t *testing.T) {
 	})
 	t.Run("Unauthorized", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUser(router)
 		sessId := AuthenticateUser(t, app, router, "jens.mander", "Alice123!")
 
@@ -72,8 +73,9 @@ func TestUpdateUser(t *testing.T) {
 	})
 	t.Run("AliceChangeOwn", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUser(router)
 
 		// The display name and upload path are restored, so later tests see the fixture.
@@ -86,9 +88,7 @@ func TestUpdateUser(t *testing.T) {
 		})
 
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
 
 		f := form.User{
 			DisplayName: "Alicia",
@@ -109,13 +109,12 @@ func TestUpdateUser(t *testing.T) {
 		// Community Edition grants admins own-account user management only;
 		// full-access editions permit cross-account admin profile updates.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUser(router)
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
 
 		f := form.User{
 			DisplayName: "Bobby",
@@ -134,8 +133,9 @@ func TestUpdateUser(t *testing.T) {
 	t.Run("GuestCannotEditOtherUser", func(t *testing.T) {
 		// Guest sessions may update their own profile, but not another account.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUser(router)
 
 		guestUsername := "guest_update_idor_test"
@@ -181,13 +181,12 @@ func TestUpdateUser(t *testing.T) {
 	})
 	t.Run("BobChangeOwn", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUser(router)
 		sessId := AuthenticateUser(t, app, router, "bob", "Bobbob123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("bob")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "bob")
 
 		f := form.User{
 			DisplayName: "Bobo",
@@ -206,13 +205,12 @@ func TestUpdateUser(t *testing.T) {
 		// Ownership is checked before lookup, so non-admin requests for
 		// unknown foreign UIDs return 403 without leaking account existence.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUser(router)
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
 
 		f := form.User{
 			DisplayName: "Bobby",
@@ -228,14 +226,13 @@ func TestUpdateUser(t *testing.T) {
 	})
 	t.Run("RequestTooLarge", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUser(router)
 
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
 		body := `{"DisplayName":"` + strings.Repeat("a", int(MaxMutationRequestBytes)) + `"}`
 		r := AuthenticatedRequestWithBody(app, "PUT", "/api/v1/users/uqxetse3cy5eo9z2", body, sessId)
 
@@ -248,8 +245,9 @@ func TestUpdateUser_Guards(t *testing.T) {
 	testentity.CleanupTestSaveUsers(t, "alice")
 	t.Run("SelfRoleChangeForbidden", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUser(router)
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		body, _ := json.Marshal(form.User{UserName: "alice", UserRole: "user"}) //nolint:gosec // test marshals a form with a password field to build the request body
@@ -258,8 +256,9 @@ func TestUpdateUser_Guards(t *testing.T) {
 	})
 	t.Run("SelfSuperAdminDisableForbidden", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUser(router)
 		sessId := AuthenticateAdmin(t, app, router)
 		// Raw JSON so the explicit false survives marshaling (the form tags
@@ -271,8 +270,9 @@ func TestUpdateUser_Guards(t *testing.T) {
 	})
 	t.Run("SelfWebLoginDisableForbidden", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUser(router)
 		sessId := AuthenticateAdmin(t, app, router)
 		body := `{"UserName":"admin","CanLogin":false}`
@@ -282,8 +282,9 @@ func TestUpdateUser_Guards(t *testing.T) {
 	})
 	t.Run("SelfProfileEditStillAllowed", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUser(router)
 		sessId := AuthenticateAdmin(t, app, router)
 		admin := entity.FindUserByUID(entity.Admin.UserUID)
@@ -294,8 +295,9 @@ func TestUpdateUser_Guards(t *testing.T) {
 	t.Run("MCPSetting", func(t *testing.T) {
 		// Revoking sessions and grants on a change is covered by the edition suites, where admins manage all accounts.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUser(router)
 		sessId := AuthenticateAdmin(t, app, router)
 		t.Cleanup(func() {
@@ -316,8 +318,9 @@ func TestUpdateUser_Guards(t *testing.T) {
 	})
 	t.Run("SystemAccountForbidden", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUser(router)
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		body, _ := json.Marshal(form.User{DisplayName: "Hacked"}) //nolint:gosec // test marshals a form with a password field to build the request body
@@ -457,13 +460,11 @@ func TestUpdateUserAuditFields(t *testing.T) {
 	t.Cleanup(func() { event.AuditLog = orig })
 
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	UpdateUser(router)
 	sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-	})
+	testentity.CleanupTestSaveUsers(t, "alice")
 	body, _ := json.Marshal(form.User{UserName: "alice", UserRole: "user"}) //nolint:gosec // test marshals a form with a password field to build the request body
 
 	hook.Reset()
@@ -488,8 +489,8 @@ func TestUpdateUserAuditFields(t *testing.T) {
 func TestUpdateUserSharedEmail(t *testing.T) {
 	audit := captureAuditLog(t)
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	UpdateUser(router)
 
 	alice := entity.FindUserByName("alice")
@@ -504,9 +505,7 @@ func TestUpdateUserSharedEmail(t *testing.T) {
 	})
 
 	sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-	})
+	testentity.CleanupTestSaveUsers(t, "alice")
 
 	// reported returns whether the audit log reports the email address of alice as shared.
 	reported := func() (found bool) {
@@ -538,13 +537,11 @@ func TestUpdateUserSharedEmail(t *testing.T) {
 // TestUpdateUser_DetailsSaveFailed checks that a details change that was not stored is reported as a failure.
 func TestUpdateUser_DetailsSaveFailed(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	UpdateUser(router)
 	sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-	})
+	testentity.CleanupTestSaveUsers(t, "alice")
 
 	const aliceUid = "uqxetse3cy5eo9z2"
 	reqUrl := "/api/v1/users/" + aliceUid

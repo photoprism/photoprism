@@ -13,6 +13,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -169,9 +170,8 @@ func TestClientCredential_PictureResponses(t *testing.T) {
 	require.NoError(t, entity.Db().Model(&entity.Details{}).Where("photo_id = ?", photo.ID).
 		UpdateColumn("keywords", keywords).Error)
 
-	prevAuthMode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 
 	token := func(t *testing.T, scope string) string {
 		return clientCredentialToken(t, conf, acl.RoleClient.String(), scope, nil)
@@ -377,9 +377,8 @@ func TestClientCredential_AlbumAndFileResponses(t *testing.T) {
 	GetFile(router)
 	SearchAlbums(router)
 
-	prevAuthMode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 
 	// An account-attached credential reaching an album it owns, which is the one path the row
 	// policy admits without whole-library reach.

@@ -305,7 +305,7 @@ func failedTestMigration(t *testing.T) migrate.Migration {
 	var m migrate.Migration
 	require.NoError(t, db.Where("id = ?", known[0].ID).First(&m).Error)
 	require.NoError(t, db.Model(&m).UpdateColumn("error", "test").Error)
-	t.Cleanup(func() { entity.Db().Model(&m).UpdateColumn("error", "") })
+	t.Cleanup(func() { entity.UnscopedDb().Model(&m).UpdateColumn("error", "") })
 
 	return m
 }

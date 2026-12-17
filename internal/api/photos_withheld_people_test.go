@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -85,9 +86,8 @@ func TestGetPhoto_OmitsWithheldPeople(t *testing.T) {
 	GetPhoto(router)
 
 	// Public mode resolves every request to the admin visitor, which would hide the filter.
-	prevAuthMode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 
 	token := filteredSessionToken(t, conf)
 
@@ -148,9 +148,8 @@ func TestSearchFolders_RequiresWholeLibraryAccess(t *testing.T) {
 	app, router, conf := NewApiTest()
 	SearchFoldersOriginals(router)
 
-	prevAuthMode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 
 	t.Run("Admin", func(t *testing.T) {
 		r := AuthenticatedRequest(app, http.MethodGet, "/api/v1/folders/originals?files=true", AuthenticateAdmin(t, app, router))
@@ -181,9 +180,8 @@ func TestWriteHandlers_OmitWithheldPeople(t *testing.T) {
 	UpdatePhotoLabel(router)
 	RemovePhotoLabel(router)
 
-	prevAuthMode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 
 	// An app password of an admin account, scoped to photos alone.
 	sess, err := entity.AddClientSession("withheld-write-probe", conf.SessionMaxAge(), "photos",
@@ -587,9 +585,8 @@ func TestMarkerHandlers_RefuseWithheldPeople(t *testing.T) {
 	UpdateMarker(router)
 	ClearMarkerSubject(router)
 
-	prevAuthMode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 
 	sess, err := entity.AddClientSession("withheld-marker-probe", conf.SessionMaxAge(), "files",
 		authn.GrantPassword, entity.UserFixtures.Pointer("alice"))

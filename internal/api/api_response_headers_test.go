@@ -13,6 +13,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -24,13 +25,13 @@ func TestAddTokenHeaders(t *testing.T) {
 
 	t.Run("SignedDownloadToken", func(t *testing.T) {
 		conf := get.Config()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		// Pin the delivery policy to signed (not public, no configured static token).
 		origPublic, origCoarse := tokens.PublicMode, tokens.CoarseDownload
 		tokens.PublicMode, tokens.CoarseDownload = false, ""
-		defer func() { tokens.PublicMode, tokens.CoarseDownload = origPublic, origCoarse }()
+		t.Cleanup(func() { tokens.PublicMode, tokens.CoarseDownload = origPublic, origCoarse })
 
 		w := httptest.NewRecorder()
 		c, _ := gin.CreateTestContext(w)
@@ -51,6 +52,7 @@ func TestAddTokenHeaders(t *testing.T) {
 	})
 	t.Run("PublicModeEmitsNothing", func(t *testing.T) {
 		conf := get.Config()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePublic)
 
 		w := httptest.NewRecorder()

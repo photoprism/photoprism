@@ -19,6 +19,8 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
@@ -50,16 +52,14 @@ func TestUploadUserAvatar(t *testing.T) {
 		app, router, conf := NewApiTest()
 		adminUid := entity.Admin.UserUID
 
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		reqUrl := fmt.Sprintf("/api/v1/users/%s/avatar", adminUid)
 		UploadUserAvatar(router)
 
 		authToken := AuthenticateUser(t, app, router, "bob", "Bobbob123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("bob")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "bob")
 
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, reqUrl, `{}`, authToken)
 
@@ -69,8 +69,8 @@ func TestUploadUserAvatar(t *testing.T) {
 		app, router, conf := NewApiTest()
 		adminUid := entity.Admin.UserUID
 
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		reqUrl := fmt.Sprintf("/api/v1/users/%s/avatar", adminUid)
 		UploadUserAvatar(router)
@@ -101,8 +101,8 @@ func TestUploadUserAvatar(t *testing.T) {
 		app, router, conf := NewApiTest()
 		adminUid := entity.Admin.UserUID
 
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		reqUrl := fmt.Sprintf("/api/v1/users/%s/avatar", adminUid)
 		UploadUserAvatar(router)
@@ -130,8 +130,8 @@ func TestUploadUserAvatar(t *testing.T) {
 		app, router, conf := NewApiTest()
 		adminUid := entity.Admin.UserUID
 
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		reqUrl := fmt.Sprintf("/api/v1/users/%s/avatar", adminUid)
 		UploadUserAvatar(router)
@@ -157,8 +157,8 @@ func TestUploadUserAvatar(t *testing.T) {
 // TestUploadUserAvatar_Credentials checks which client sessions may change the avatar of an account.
 func TestUploadUserAvatar_Credentials(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	UploadUserAvatar(router)
 
 	jpg, err := os.ReadFile("testdata/face_160x160.jpg")

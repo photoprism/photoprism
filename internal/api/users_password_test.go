@@ -14,6 +14,8 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/time/unix"
@@ -29,8 +31,9 @@ func TestChangePassword(t *testing.T) {
 	})
 	t.Run("Unauthorized", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUserPassword(router)
 		sessId := AuthenticateUser(t, app, router, "jens.mander", "Alice123!")
 
@@ -48,13 +51,12 @@ func TestChangePassword(t *testing.T) {
 	})
 	t.Run("InvalidRequestBody", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUserPassword(router)
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
 
 		r := AuthenticatedRequestWithBody(app, "PUT", "/api/v1/users/uqxetse3cy5eo9z2/password",
 			"{OldPassword: old}", sessId)
@@ -62,13 +64,12 @@ func TestChangePassword(t *testing.T) {
 	})
 	t.Run("RequestTooLarge", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUserPassword(router)
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
 
 		body := `{"OldPassword":"Alice123!","NewPassword":"` + strings.Repeat("a", int(MaxAuthRequestBytes)) + `"}`
 		r := AuthenticatedRequestWithBody(app, "PUT", "/api/v1/users/uqxetse3cy5eo9z2/password", body, sessId)
@@ -77,13 +78,12 @@ func TestChangePassword(t *testing.T) {
 	})
 	t.Run("AliceProvidesWrongPassword", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUserPassword(router)
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
 
 		f := form.ChangePassword{
 			OldPassword: "someonewhoisntalice",
@@ -99,17 +99,16 @@ func TestChangePassword(t *testing.T) {
 	})
 	t.Run("Success", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUserPassword(router)
 
 		oldPassword := "PleaseChange$42"
 		newPassword := "SoftwareDevelopmentIsAYoungProfession1234567890!@#$%^&*()_+[]{}|:<>?/.,"
 
 		sessId := AuthenticateUser(t, app, router, "fowler", oldPassword)
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("fowler")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "fowler")
 
 		frm := form.ChangePassword{
 			OldPassword: oldPassword,
@@ -139,8 +138,9 @@ func TestChangePassword(t *testing.T) {
 	})
 	t.Run("RotatesPreviewToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUserPassword(router)
 
 		const oldPassword = "RotatePreview123!"
@@ -156,6 +156,7 @@ func TestChangePassword(t *testing.T) {
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", u.UserUID).Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", u.UserUID).Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", u.UserUID).Error)
+			entity.FlushSessionCache()
 		})
 		require.NoError(t, u.SetPassword(oldPassword))
 		oldPreview := u.PreviewToken
@@ -207,8 +208,9 @@ func TestChangePassword(t *testing.T) {
 	})
 	t.Run("InvalidNewPasswordKeepsSessions", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUserPassword(router)
 
 		const oldPassword = "KeepSessions123!"
@@ -224,6 +226,7 @@ func TestChangePassword(t *testing.T) {
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", u.UserUID).Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", u.UserUID).Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", u.UserUID).Error)
+			entity.FlushSessionCache()
 		})
 		require.NoError(t, u.SetPassword(oldPassword))
 
@@ -244,13 +247,12 @@ func TestChangePassword(t *testing.T) {
 	})
 	t.Run("AliceChangesOtherUsersPassword", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUserPassword(router)
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
 
 		f := form.ChangePassword{
 			OldPassword: "Bobbob123!",
@@ -266,13 +268,12 @@ func TestChangePassword(t *testing.T) {
 	})
 	t.Run("BobProvidesWrongPassword", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUserPassword(router)
 		sessId := AuthenticateUser(t, app, router, "bob", "Bobbob123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("bob")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "bob")
 
 		f := form.ChangePassword{
 			OldPassword: "helloworld",
@@ -288,14 +289,13 @@ func TestChangePassword(t *testing.T) {
 	})
 	t.Run("SameNewPassword", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUserPassword(router)
 		sessId := AuthenticateUser(t, app, router, "friend", "!Friend321")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("friend")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("friend")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "friend")
+		testentity.CleanupTestSaveSessions(t, "friend")
 
 		f := form.ChangePassword{
 			OldPassword: "!Friend321",
@@ -311,13 +311,12 @@ func TestChangePassword(t *testing.T) {
 	})
 	t.Run("BobChangesOtherUsersPassword", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUserPassword(router)
 		sessId := AuthenticateUser(t, app, router, "bob", "Bobbob123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("bob")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "bob")
 
 		f := form.ChangePassword{
 			OldPassword: "aliceinwonderland",
@@ -333,8 +332,9 @@ func TestChangePassword(t *testing.T) {
 	})
 	t.Run("AliceAppPassword", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUserPassword(router)
 
 		t.Cleanup(func() {
@@ -361,8 +361,9 @@ func TestChangePassword(t *testing.T) {
 	})
 	t.Run("AliceAppPasswordWebdav", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUserPassword(router)
 
 		t.Cleanup(func() {
@@ -389,8 +390,9 @@ func TestChangePassword(t *testing.T) {
 	})
 	t.Run("AccessToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUserPassword(router)
 
 		t.Cleanup(func() {

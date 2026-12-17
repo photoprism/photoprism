@@ -18,6 +18,8 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/log/dummy"
@@ -73,7 +75,7 @@ func noLoginEvent(t *testing.T, f func()) {
 	t.Helper()
 
 	sub := event.Subscribe("login.*")
-	defer event.Unsubscribe(sub)
+	t.Cleanup(func() { event.Unsubscribe(sub) })
 
 	f()
 
@@ -85,14 +87,16 @@ func noLoginEvent(t *testing.T, f func()) {
 }
 
 func TestCreateSession_CrossSite(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 5)
 	const sessionPath = "/api/v1/session"
 	const aliceLogin = `{"username": "alice", "password": "Alice123!"}`
 
 	t.Run("AllowedFetchSites", func(t *testing.T) {
 		// Requests without the header, as from apps and scripts, and all other values sign in.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		CreateSession(router)
 
 		for _, site := range []string{"", "same-origin", "same-site", "none"} {
@@ -103,6 +107,7 @@ func TestCreateSession_CrossSite(t *testing.T) {
 	t.Run("PublicMode", func(t *testing.T) {
 		// Public mode answers with the public session, which checks no credentials.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePublic)
 		CreateSession(router)
 
@@ -112,12 +117,13 @@ func TestCreateSession_CrossSite(t *testing.T) {
 	t.Run("LoginEventControl", func(t *testing.T) {
 		// A failed sign-in that is not cross-site publishes the login event the refusal must not.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		CreateSession(router)
 
 		sub := event.Subscribe("login.*")
-		defer event.Unsubscribe(sub)
+		t.Cleanup(func() { event.Unsubscribe(sub) })
 
 		r := crossSiteRequest(app, sessionPath, header.ContentTypeJson, `{"username": "alice", "password": "wrong"}`, "same-origin", "")
 		assert.Equal(t, http.StatusUnauthorized, r.Code)
@@ -131,8 +137,9 @@ func TestCreateSession_CrossSite(t *testing.T) {
 	})
 	t.Run("Refused", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		CreateSession(router)
 		hook := captureCrossSiteLog(t)
 
@@ -167,8 +174,9 @@ func TestCreateSession_CrossSite(t *testing.T) {
 	t.Run("CorsOrigin", func(t *testing.T) {
 		// An origin the CORS setting allows, exactly or with "*", signs in.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		CreateSession(router)
 
 		orig := conf.Options().CORSOrigin
@@ -187,6 +195,10 @@ func TestCreateSession_CrossSite(t *testing.T) {
 }
 
 func TestOAuthToken_CrossSite(t *testing.T) {
+	testentity.CleanupTestSaveClients(t, "metrics")
+	testentity.CleanupTestSaveSessions(t, "client_metrics")
+	testentity.CleanupTestUsersClearLoginAt(t, 5)
+	cleanupMetrics(t)
 	const tokenPath = "/api/v1/oauth/token"
 
 	// clientForm returns a client_credentials request body with the specified secret.
@@ -201,8 +213,9 @@ func TestOAuthToken_CrossSite(t *testing.T) {
 
 	t.Run("ClientCredentials", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		OAuthToken(router)
 
 		r := crossSiteRequest(app, tokenPath, header.ContentTypeForm, clientForm("xcCbOrw6I0vcoXzhnOmXhjpVSyFq0l0e"), "", "")
@@ -215,8 +228,9 @@ func TestOAuthToken_CrossSite(t *testing.T) {
 	})
 	t.Run("BasicAuth", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		OAuthToken(router)
 
 		basic := func(req *http.Request) { req.SetBasicAuth("cs5cpu17n6gj2qo5", "xcCbOrw6I0vcoXzhnOmXhjpVSyFq0l0e") }
@@ -225,8 +239,9 @@ func TestOAuthToken_CrossSite(t *testing.T) {
 	})
 	t.Run("Password", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		OAuthToken(router)
 
@@ -246,8 +261,9 @@ func TestOAuthToken_CrossSite(t *testing.T) {
 	})
 	t.Run("Refused", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		OAuthToken(router)
 		hook := captureCrossSiteLog(t)
 
@@ -272,8 +288,9 @@ func TestOAuthToken_CrossSite(t *testing.T) {
 	})
 	t.Run("CorsOrigin", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		OAuthToken(router)
 
 		orig := conf.Options().CORSOrigin
@@ -290,8 +307,8 @@ func TestOAuthToken_CrossSite(t *testing.T) {
 	t.Run("AppGrantsWithSecret", func(t *testing.T) {
 		// A client secret or HTTP Basic credentials make every grant a credential check.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		calls := 0
 		prev := OAuthAuthorizationCodeHandler
@@ -321,8 +338,8 @@ func TestOAuthToken_CrossSite(t *testing.T) {
 	t.Run("AppGrants", func(t *testing.T) {
 		// The authorization_code and refresh_token grants answer cross-site requests as before.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		prev := OAuthAuthorizationCodeHandler
 		OAuthAuthorizationCodeHandler = func(c *gin.Context) { c.String(http.StatusOK, "delegated") }
@@ -344,8 +361,9 @@ func TestOAuthToken_CrossSite(t *testing.T) {
 	t.Run("NotForm", func(t *testing.T) {
 		// A request body that is not a form counts as carrying credentials for every grant.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		OAuthToken(router)
 
 		refresh := `{"grant_type":"refresh_token","refresh_token":"invalid","client_id":"cs5cpu17n6gj2qo5"}`

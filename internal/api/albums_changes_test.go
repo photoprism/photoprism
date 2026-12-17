@@ -15,6 +15,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism/batch"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -97,9 +98,8 @@ func TestBatchPhotosEdit_AlbumChanges(t *testing.T) {
 	testentity.CleanupTestSaveUsers(t, "alice")
 	testentity.CleanupTestSavePhotos(t, "19800101_000002_D640C559")
 	app, router, conf := NewApiTest()
-	prevAuthMode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 	BatchPhotosEdit(router)
 
 	const photoUID = "ps6sg6be2lvl0yh7"

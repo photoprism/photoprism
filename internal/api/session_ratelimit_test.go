@@ -16,12 +16,13 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 )
 
 func TestCreateSession_RateLimitExceeded(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	CreateSession(router)
 
 	// Tighten rate limits and do repeated bad logins from UnknownIP
@@ -41,8 +42,8 @@ func TestCreateSession_RateLimitExceeded(t *testing.T) {
 
 func TestCreateSession_MissingFields(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	CreateSession(router)
 	// Empty object -> unauthorized (invalid credentials)
 	r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", `{}`)
@@ -53,8 +54,8 @@ func TestCreateSession_MissingFields(t *testing.T) {
 // audit lines keep the full client address.
 func TestCreateSession_RateLimitIPv6Network(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	CreateSession(router)
 
 	oldLogin, oldAuth := limiter.Login, limiter.Auth

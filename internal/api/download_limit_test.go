@@ -17,6 +17,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -24,8 +25,8 @@ import (
 // TestDownload_AuthLimit checks the answer to download requests with a header token.
 func TestDownload_AuthLimit(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 	GetDownload(router)
 	DownloadAlbum(router)
 	GetPhotoDownload(router)

@@ -255,7 +255,7 @@ func TestServeMCP(t *testing.T) {
 		authToken := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
 		r := mcpPost(app, `{"jsonrpc":"2.0","id":1,"method":"initialize"}`, authToken, "")
 		assert.Equal(t, http.StatusForbidden, r.Code)
-		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error) })
+		testentity.CleanupTestSaveUsers(t, "gandalf")
 	})
 	t.Run("AdminAppPasswordWithoutMCPScope", func(t *testing.T) {
 		app, router, _ := NewApiTest()
@@ -448,7 +448,7 @@ func TestServeMCP(t *testing.T) {
 		r = mcpPost(app, `{"jsonrpc":"2.0","id":1,"method":"initialize"}`, authToken, "")
 		assert.Equal(t, http.StatusForbidden, r.Code)
 		assert.Empty(t, r.Header().Get(header.WWWAuthenticate))
-		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error) })
+		testentity.CleanupTestSaveUsers(t, "gandalf")
 	})
 	t.Run("PublicModeWithAppsEnabled", func(t *testing.T) {
 		app, router, _ := NewApiTest()

@@ -39,8 +39,6 @@ func TestAddPhotoToAlbums(t *testing.T) {
 		t.Cleanup(func() {
 			FlushAlbumCache()
 			require.NoError(t, UnscopedDb().Where("album_uid = ? AND photo_uid = ?", "as6sg6bitoga0004", "ps6sg6bexxvl0yh0").Delete(&PhotoAlbum{}).Error)
-			require.NoError(t, UnscopedDb().Model(AlbumFixtures.Pointer("import")).UpdateColumn("updated_at", AlbumFixtures.Get("import").UpdatedAt).Error)
-			require.NoError(t, UnscopedDb().Model(PhotoFixtures.Pointer("Photo19")).UpdateColumn("updated_at", PhotoFixtures.Get("Photo19").UpdatedAt).Error)
 		})
 
 		a := Album{AlbumUID: "as6sg6bitoga0004"}
@@ -97,8 +95,6 @@ func TestAddPhotoToAlbums(t *testing.T) {
 		t.Cleanup(func() {
 			FlushAlbumCache()
 			require.NoError(t, UnscopedDb().Where("album_uid = ? AND photo_uid = ?", "as6sg6bitoga0004", "ps6sg6bexxvl0yh0").Delete(&PhotoAlbum{}).Error)
-			require.NoError(t, UnscopedDb().Model(AlbumFixtures.Pointer("import")).UpdateColumn("updated_at", AlbumFixtures.Get("import").UpdatedAt).Error)
-			require.NoError(t, UnscopedDb().Model(PhotoFixtures.Pointer("Photo19")).UpdateColumn("updated_at", PhotoFixtures.Get("Photo19").UpdatedAt).Error)
 		})
 
 		a := Album{AlbumUID: "as6sg6bitoga0004"}
@@ -147,8 +143,6 @@ func TestAddPhotoToUserAlbums(t *testing.T) {
 		t.Cleanup(func() {
 			FlushAlbumCache()
 			require.NoError(t, UnscopedDb().Where("album_uid = ? AND photo_uid = ?", "as6sg6bitoga0004", "ps6sg6bexxvl0yh0").Delete(&PhotoAlbum{}).Error)
-			require.NoError(t, UnscopedDb().Model(AlbumFixtures.Pointer("import")).UpdateColumn("updated_at", AlbumFixtures.Get("import").UpdatedAt).Error)
-			require.NoError(t, UnscopedDb().Model(PhotoFixtures.Pointer("Photo19")).UpdateColumn("updated_at", PhotoFixtures.Get("Photo19").UpdatedAt).Error)
 		})
 
 		a := Album{AlbumUID: "as6sg6bitoga0004"}
@@ -871,7 +865,7 @@ func TestFindAlbum(t *testing.T) {
 		FlushAlbumCache()
 
 		t.Cleanup(func() {
-			_ = Db().Model(&Album{}).
+			_ = UnscopedDb().Model(&Album{}).
 				Where("album_uid = ?", reference.AlbumUID).
 				UpdateColumn("album_slug", originalSlug).Error
 			FlushAlbumCache()

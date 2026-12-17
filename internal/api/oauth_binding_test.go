@@ -15,6 +15,8 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -45,6 +47,7 @@ func bindOAuthTestRequestURL(url, contentType, body string) (form.OAuthCreateTok
 // TestBindOAuthRequest covers which encodings an OAuth2 request body is decoded
 // from: form, JSON and multipart populate the form, other content types do not.
 func TestBindOAuthRequest(t *testing.T) {
+	cleanupMetrics(t)
 	t.Run("Form", func(t *testing.T) {
 		data := url.Values{
 			"grant_type": {authn.GrantClientCredentials.String()},
@@ -134,6 +137,8 @@ func TestBindOAuthRequest(t *testing.T) {
 // TestOAuthToken_RequestEncoding covers the encodings the token endpoint accepts
 // end to end, so the contract is pinned at the route and not only in the helper.
 func TestOAuthToken_RequestEncoding(t *testing.T) {
+	testentity.CleanupTestSaveSessions(t, "client_metrics")
+	cleanupMetrics(t)
 	//nolint:gosec // G101: Static client fixture is intentional for token tests.
 	const (
 		clientID     = "cs5cpu17n6gj2qo5"
@@ -143,12 +148,13 @@ func TestOAuthToken_RequestEncoding(t *testing.T) {
 	t.Cleanup(func() {
 		require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("metrics")).Error)
 		require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "client_uid = ? and ref_id <> ?", clientID, "sessgh612345").Error)
+		entity.FlushSessionCache()
 	})
 
 	t.Run("Form", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthToken(router)
 
@@ -167,8 +173,8 @@ func TestOAuthToken_RequestEncoding(t *testing.T) {
 	})
 	t.Run("Yaml", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthToken(router)
 
@@ -194,8 +200,8 @@ func TestOAuthRevoke_RequestEncoding(t *testing.T) {
 		require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("isolated")).Error)
 	})
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	dropIsolatedClientSessions(t)
 
 	OAuthToken(router)
@@ -254,8 +260,8 @@ func TestOAuthToken_FormGateCasing(t *testing.T) {
 	} {
 		t.Run(contentType, func(t *testing.T) {
 			app, router, conf := NewApiTest()
+			testconfig.CleanupTestResetOptionAuthMode(t, conf)
 			conf.SetAuthMode(config.AuthModePasswd)
-			defer conf.SetAuthMode(config.AuthModePublic)
 
 			prev := OAuthAuthorizationCodeHandler
 			OAuthAuthorizationCodeHandler = nil
@@ -283,11 +289,12 @@ func TestOAuthToken_FormGateCasing(t *testing.T) {
 // rather than the request body.
 func TestOAuthToken_QueryCredentials(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	OAuthToken(router)
 
+	cleanupMetrics(t)
 	query := "?grant_type=client_credentials&client_id=cs5cpu17n6gj2qo5&client_secret=xcCbOrw6I0vcoXzhnOmXhjpVSyFq0l0e&scope=metrics"
 	req, _ := http.NewRequest(http.MethodPost, "/api/v1/oauth/token"+query, nil)
 	req.Header.Set(header.ContentType, header.ContentTypeForm)

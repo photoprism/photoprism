@@ -147,6 +147,7 @@ func AuthenticateUser(t *testing.T, app *gin.Engine, router *gin.RouterGroup, us
 	t.Cleanup(
 		func() {
 			entity.UnscopedDb().Delete(&entity.Session{}, "id = ?", gjson.Get(r.Body.String(), "session_id").String())
+			entity.FlushSessionCache()
 		})
 
 	authToken = gjson.Get(r.Body.String(), "access_token").String()

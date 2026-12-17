@@ -17,6 +17,8 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -29,8 +31,8 @@ import (
 func TestOAuthToken_AuthorizationCode(t *testing.T) {
 	t.Run("UnsupportedWhenNoHook", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		prev := OAuthAuthorizationCodeHandler
 		OAuthAuthorizationCodeHandler = nil
@@ -38,6 +40,7 @@ func TestOAuthToken_AuthorizationCode(t *testing.T) {
 
 		OAuthToken(router)
 
+		cleanupMetrics(t)
 		data := url.Values{
 			"grant_type":    {authn.GrantAuthorizationCode.String()},
 			"code":          {"raw-code"},
@@ -55,8 +58,8 @@ func TestOAuthToken_AuthorizationCode(t *testing.T) {
 	})
 	t.Run("DelegatesToHook", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		prev := OAuthAuthorizationCodeHandler
 		OAuthAuthorizationCodeHandler = func(c *gin.Context) {
@@ -84,8 +87,8 @@ func TestOAuthToken_AuthorizationCode(t *testing.T) {
 		// body grant_type (not be hijacked into the client_credentials path) and
 		// leave the Basic credentials readable by the delegated handler.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		var gotID, gotSecret string
 		var gotBasic bool
@@ -118,20 +121,24 @@ func TestOAuthToken_AuthorizationCode(t *testing.T) {
 }
 
 func TestOAuthToken(t *testing.T) {
+	testentity.CleanupTestSaveSessions(t, "client_metrics")
+
 	t.Run("ClientSuccess", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthToken(router)
+		testentity.CleanupTestSaveClients(t, "metrics")
 		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("metrics")).Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "client_uid = ? and ref_id <> ?", entity.ClientFixtures.Get("metrics").ClientUID, "sessgh612345").Error)
+			entity.FlushSessionCache()
 		})
 
 		var method = "POST"
 		var path = "/api/v1/oauth/token"
 
+		cleanupMetrics(t)
 		data := url.Values{
 			"grant_type":    {authn.GrantClientCredentials.String()},
 			"client_id":     {"cs5cpu17n6gj2qo5"},
@@ -153,7 +160,7 @@ func TestOAuthToken(t *testing.T) {
 		app, router, _ := NewApiTest()
 
 		OAuthToken(router)
-		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("metrics")).Error) })
+		cleanupMetrics(t)
 
 		var method = "POST"
 		var path = "/api/v1/oauth/token"
@@ -177,8 +184,8 @@ func TestOAuthToken(t *testing.T) {
 	})
 	t.Run("InvalidClientID", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthToken(router)
 
@@ -204,8 +211,8 @@ func TestOAuthToken(t *testing.T) {
 	})
 	t.Run("NotExistingClient", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthToken(router)
 
@@ -230,14 +237,15 @@ func TestOAuthToken(t *testing.T) {
 	})
 	t.Run("InvalidClientSecret", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthToken(router)
 
 		var method = "POST"
 		var path = "/api/v1/oauth/token"
 
+		cleanupMetrics(t)
 		data := url.Values{
 			"grant_type":    {authn.GrantClientCredentials.String()},
 			"client_id":     {"cs5cpu17n6gj2qo5"},
@@ -257,8 +265,8 @@ func TestOAuthToken(t *testing.T) {
 	})
 	t.Run("ClientAuthNotEnabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthToken(router)
 
@@ -284,8 +292,8 @@ func TestOAuthToken(t *testing.T) {
 	})
 	t.Run("ClientUnknownAuthMethod", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthToken(router)
 
@@ -310,8 +318,8 @@ func TestOAuthToken(t *testing.T) {
 	})
 	t.Run("UserNoSession", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthToken(router)
 
@@ -338,16 +346,17 @@ func TestOAuthToken(t *testing.T) {
 	})
 	t.Run("UserSuccess", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
 		OAuthToken(router)
+		testentity.CleanupTestSaveUsers(t, "alice")
+		testentity.CleanupTestSaveClients(t, "alice")
 		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("alice")).Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ? and ref_id not in (?)", "uqxetse3cy5eo9z2", []string{"sessxkkcabcd", "sess34q3hael", "sess6ey1ykya", "sesshjtgx8qt", "sessapppwa01", "sessjr0ge18d", "sessgh6gjhe8", "sessgh6gjnw5", "sessgh6gjjz4"}).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+			entity.FlushSessionCache()
 		})
 		var method = "POST"
 		var path = "/api/v1/oauth/token"
@@ -373,8 +382,8 @@ func TestOAuthToken(t *testing.T) {
 	})
 	t.Run("AppPasswordsDisabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
@@ -382,10 +391,11 @@ func TestOAuthToken(t *testing.T) {
 		defer func() { conf.Settings().Features.AppPasswords = true }()
 
 		OAuthToken(router)
+		testentity.CleanupTestSaveUsers(t, "alice")
+		testentity.CleanupTestSaveClients(t, "alice")
 		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("alice")).Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ? and ref_id not in (?)", "uqxetse3cy5eo9z2", []string{"sessxkkcabcd", "sess34q3hael", "sess6ey1ykya", "sesshjtgx8qt", "sessapppwa01", "sessjr0ge18d", "sessgh6gjhe8", "sessgh6gjnw5", "sessgh6gjjz4"}).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+			entity.FlushSessionCache()
 		})
 
 		data := url.Values{
@@ -408,12 +418,13 @@ func TestOAuthToken(t *testing.T) {
 	})
 	t.Run("UnregisteredUser", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthToken(router)
+		testentity.CleanupTestSaveClients(t, "visitor")
+		testentity.CleanupTestSaveSessions(t, "visitor")
 		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("visitor")).Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Client{}, "client_uid = ?", "ctowgtj8jhwlm9b8").Error)
 		})
 
@@ -441,15 +452,13 @@ func TestOAuthToken(t *testing.T) {
 	})
 	t.Run("UsersDontMatch", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
 		OAuthToken(router)
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
 
 		var method = "POST"
 		var path = "/api/v1/oauth/token"
@@ -475,8 +484,8 @@ func TestOAuthToken(t *testing.T) {
 	})
 	t.Run("DeletedUser", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		sessId := AuthenticateUser(t, app, router, "deleted", "Deleted123!")
 
@@ -511,8 +520,8 @@ func TestOAuthToken(t *testing.T) {
 // refusal is attributable to the deletion rather than to the request or the secret.
 func TestOAuthToken_DeletedClient(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	OAuthToken(router)
 
@@ -588,8 +597,8 @@ func TestOAuthToken_DeletedClient(t *testing.T) {
 // active for the client credentials grant to issue a token.
 func TestOAuthToken_InactiveUser(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	OAuthToken(router)
 
@@ -617,6 +626,7 @@ func TestOAuthToken_InactiveUser(t *testing.T) {
 			entity.UnscopedDb().Unscoped().Delete(&entity.UserDetails{}, "user_uid = ?", user.UserUID)
 			entity.UnscopedDb().Unscoped().Delete(&entity.UserSettings{}, "user_uid = ?", user.UserUID)
 			entity.UnscopedDb().Unscoped().Delete(user)
+			entity.FlushSessionCache()
 		})
 
 		return user, client, secret
@@ -730,8 +740,8 @@ func newSessionGrantUser(t *testing.T, name string, expiresAt *time.Time) string
 
 func TestOAuthToken_SessionGrantAccount(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	OAuthToken(router)
 

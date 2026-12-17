@@ -8,6 +8,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/service/hub/places"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/rnd"
 
@@ -35,7 +36,7 @@ func browserLog(t *testing.T, fn func()) (messages []string) {
 	t.Helper()
 
 	sub := event.Subscribe("log.*")
-	defer event.Unsubscribe(sub)
+	t.Cleanup(func() { event.Unsubscribe(sub) })
 
 	fn()
 
@@ -64,8 +65,8 @@ func TestGetPlacesReverse(t *testing.T) {
 	t.Run("Unauthorized", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetPlacesReverse(router)
 
@@ -155,8 +156,8 @@ func TestGetPlacesSearch(t *testing.T) {
 	t.Run("Unauthorized", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetPlacesSearch(router)
 

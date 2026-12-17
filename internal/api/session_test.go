@@ -18,6 +18,7 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/dsn"
@@ -105,8 +106,8 @@ func TestLookupSession(t *testing.T) {
 		assert.Greater(t, limiter.Auth.IP("198.51.100.55").Tokens(), -0.5, "not counted over the limit")
 	})
 	t.Run("Public", func(t *testing.T) {
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePublic)
-		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePasswd) })
 		sess, err := LookupSession("198.51.100.56", "")
 		assert.NoError(t, err)
 		assert.Equal(t, get.Session().Public(), sess)
@@ -172,14 +173,15 @@ func TestCreateSession(t *testing.T) {
 	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	t.Run("Success", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		CreateSession(router)
 
 		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", `{"username": "admin", "password": "photoprism"}`)
 		t.Cleanup(func() {
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{ID: rnd.SessionID(gjson.Get(r.Body.String(), "access_token").String())}).Error)
+			entity.FlushSessionCache()
 		})
 		// t.Logf("Response Body: %s", r.Body.String())
 		userName := gjson.Get(r.Body.String(), "user.Name").String()
@@ -188,8 +190,8 @@ func TestCreateSession(t *testing.T) {
 	})
 	t.Run("BadRequest", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		CreateSession(router)
 
@@ -198,8 +200,8 @@ func TestCreateSession(t *testing.T) {
 	})
 	t.Run("RequestTooLarge", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		CreateSession(router)
 
@@ -209,8 +211,9 @@ func TestCreateSession(t *testing.T) {
 	})
 	t.Run("CredentialsInvalidToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		installAuthBudget(t, 10)
 
 		CreateSession(router)
@@ -231,8 +234,8 @@ func TestCreateSession(t *testing.T) {
 	})
 	t.Run("AdminInvalidToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
@@ -241,8 +244,8 @@ func TestCreateSession(t *testing.T) {
 	})
 	t.Run("VisitorInvalidToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		CreateSession(router)
 
@@ -251,8 +254,9 @@ func TestCreateSession(t *testing.T) {
 	})
 	t.Run("AdminValidToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		alice := entity.UserFixtures.Pointer("alice")
 		shareUID := "as6sg6bxpogaaba8"
 		prior := entity.FindUserShare(entity.UserShare{UserUID: alice.UserUID, ShareUID: shareUID})
@@ -260,8 +264,8 @@ func TestCreateSession(t *testing.T) {
 		if err := entity.Db().Where("link_token = ?", "1jxf3jfn2k").First(&link).Error; err != nil {
 			t.Fatal(err)
 		}
+		testentity.CleanupTestSaveUsers(t, "alice")
 		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
 			if prior == nil {
 				assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserShare{}, "user_uid = ? AND share_uid = ?", alice.UserUID, shareUID).Error)
 			} else {
@@ -286,6 +290,7 @@ func TestCreateSession(t *testing.T) {
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/session", `{"token": "1jxf3jfn2k"}`, authToken)
 		t.Cleanup(func() {
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{ID: rnd.SessionID(gjson.Get(r.Body.String(), "access_token").String())}).Error)
+			entity.FlushSessionCache()
 		})
 		assert.Equal(t, http.StatusOK, r.Code)
 		share := entity.FindUserShare(entity.UserShare{UserUID: alice.UserUID, ShareUID: shareUID})
@@ -301,6 +306,7 @@ func TestCreateSession(t *testing.T) {
 		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", `{"username": "admin", "password": "photoprism", "token": "1jxf3jfn2k"}`)
 		t.Cleanup(func() {
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{ID: rnd.SessionID(gjson.Get(r.Body.String(), "access_token").String())}).Error)
+			entity.FlushSessionCache()
 		})
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
@@ -321,8 +327,8 @@ func TestCreateSession(t *testing.T) {
 	})
 	t.Run("AdminInvalidPassword", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		CreateSession(router)
 
@@ -338,15 +344,16 @@ func TestCreateSession(t *testing.T) {
 	})
 	t.Run("AliceSuccess", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		CreateSession(router)
 
 		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", `{"username": "alice", "password": "Alice123!"}`)
+		testentity.CleanupTestSaveUsers(t, "alice")
 		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{ID: rnd.SessionID(gjson.Get(r.Body.String(), "access_token").String())}).Error)
+			entity.FlushSessionCache()
 		})
 		userEmail := gjson.Get(r.Body.String(), "user.Email")
 		userName := gjson.Get(r.Body.String(), "user.Name")
@@ -356,15 +363,16 @@ func TestCreateSession(t *testing.T) {
 	})
 	t.Run("BobSuccess", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		CreateSession(router)
 
 		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", `{"username": "bob", "password": "Bobbob123!"}`)
+		testentity.CleanupTestSaveUsers(t, "bob")
 		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("bob")).Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{ID: rnd.SessionID(gjson.Get(r.Body.String(), "access_token").String())}).Error)
+			entity.FlushSessionCache()
 		})
 		userEmail := gjson.Get(r.Body.String(), "user.Email")
 		userName := gjson.Get(r.Body.String(), "user.Name")
@@ -374,8 +382,8 @@ func TestCreateSession(t *testing.T) {
 	})
 	t.Run("BobInvalidPassword", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		CreateSession(router)
 
@@ -387,8 +395,8 @@ func TestCreateSession(t *testing.T) {
 	})
 	t.Run("TwoFaPasscodeRequired", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		CreateSession(router)
 
@@ -406,8 +414,8 @@ func TestCreateSession(t *testing.T) {
 	})
 	t.Run("TwoFaInvalidPasscode", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		CreateSession(router)
 
@@ -423,16 +431,17 @@ func TestCreateSession(t *testing.T) {
 	})
 	t.Run("TwoFaUseRecoveryCode", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		CreateSession(router)
 
 		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", `{"username": "2fa", "password": "2fa-123!", "code": "0wg68oc6jgo54"}`)
+		testentity.CleanupTestSaveUsers(t, "2fa")
+		testentity.CleanupTestSavePasscodes(t, "2fa")
 		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("2fa")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.PasscodeFixtures.Pointer("2fa")).Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{ID: rnd.SessionID(gjson.Get(r.Body.String(), "access_token").String())}).Error)
+			entity.FlushSessionCache()
 		})
 
 		userEmail := gjson.Get(r.Body.String(), "user.Email")
@@ -447,8 +456,8 @@ func TestGetSession(t *testing.T) {
 	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	t.Run("AdminWithoutAuthentication", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetSession(router)
 		authToken := AuthenticateAdmin(t, app, router)
@@ -458,8 +467,8 @@ func TestGetSession(t *testing.T) {
 	})
 	t.Run("AdminAuthenticatedRequest", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetSession(router)
 		authToken := AuthenticateAdmin(t, app, router)
@@ -474,8 +483,8 @@ func TestGetSession(t *testing.T) {
 	})
 	t.Run("AdminAuthenticatedRequestWithID", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetSession(router)
 		authToken := AuthenticateAdmin(t, app, router)
@@ -489,8 +498,8 @@ func TestGetSession(t *testing.T) {
 	})
 	t.Run("AdminAuthenticatedRequestSessionsWithID", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetSession(router)
 		authToken := AuthenticateAdmin(t, app, router)
@@ -508,8 +517,8 @@ func TestDeleteSession(t *testing.T) {
 	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	t.Run("AdminWithoutAuthentication", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
 		authToken := AuthenticateAdmin(t, app, router)
@@ -519,8 +528,8 @@ func TestDeleteSession(t *testing.T) {
 	})
 	t.Run("AdminAuthenticatedRequest", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
 		authToken := AuthenticateAdmin(t, app, router)
@@ -530,8 +539,8 @@ func TestDeleteSession(t *testing.T) {
 	})
 	t.Run("AdminAuthenticatedRequestWithID", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
 		authToken := AuthenticateAdmin(t, app, router)
@@ -541,8 +550,8 @@ func TestDeleteSession(t *testing.T) {
 	})
 	t.Run("AdminAuthenticatedRequestSessionsWithID", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
 		authToken := AuthenticateAdmin(t, app, router)
@@ -552,8 +561,8 @@ func TestDeleteSession(t *testing.T) {
 	})
 	t.Run("AdminAuthenticatedLogout", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
 		authToken := AuthenticateAdmin(t, app, router)
@@ -563,8 +572,8 @@ func TestDeleteSession(t *testing.T) {
 	})
 	t.Run("UserWithoutAuthentication", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
 		bobToken := "69be27ac5ca305b394046a83f6fda18167ca3d3f2dbe7ac1" // #nosec G101 test token
@@ -574,15 +583,16 @@ func TestDeleteSession(t *testing.T) {
 	})
 	t.Run("UserAuthenticatedRequest", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
 		authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
 		r := AuthenticatedRequest(app, http.MethodDelete, "/api/v1/session/"+rnd.SessionID(authToken), authToken)
+		testentity.CleanupTestSaveUsers(t, "alice")
 		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{ID: rnd.SessionID(gjson.Get(r.Body.String(), "access_token").String())}).Error)
+			entity.FlushSessionCache()
 		})
 		t.Logf("Response Body: %s", r.Body.String())
 		id := gjson.Get(r.Body.String(), "session_id").String()
@@ -591,14 +601,12 @@ func TestDeleteSession(t *testing.T) {
 	})
 	t.Run("AliceSessionAsBob", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
 		bobToken := AuthenticateUser(t, app, router, "bob", "Bobbob123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("bob")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "bob")
 		aliceToken := "69be27ac5ca305b394046a83f6fda18167ca3d3f2dbe7ac0" // #nosec G101 test token
 
 		r := AuthenticatedRequest(app, http.MethodDelete, "/api/v1/session/"+rnd.SessionID(aliceToken), bobToken)
@@ -606,14 +614,12 @@ func TestDeleteSession(t *testing.T) {
 	})
 	t.Run("BobSessionAsAlice", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
 		aliceToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
 		bobToken := "69be27ac5ca305b394046a83f6fda18167ca3d3f2dbe7ac1" // #nosec G101 test token
 
 		r := AuthenticatedRequest(app, http.MethodDelete, "/api/v1/session/"+rnd.SessionID(bobToken), aliceToken)
@@ -621,14 +627,12 @@ func TestDeleteSession(t *testing.T) {
 	})
 	t.Run("InvalidSession", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DeleteSession(router)
 		authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
 		deleteToken := "638bffc9b86a8fda0d908ebee84a43930cb8d1e3507f4aa0" // #nosec G101 test token
 
 		r := AuthenticatedRequest(app, http.MethodDelete, "/api/v1/session/"+rnd.SessionID(deleteToken), authToken)
@@ -640,8 +644,8 @@ func TestDeleteSession(t *testing.T) {
 // that name and keeps it.
 func TestCreateSession_NotASCIIUsername(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 
 	const password = "Session-Josè-123"
 
@@ -658,6 +662,7 @@ func TestCreateSession_NotASCIIUsername(t *testing.T) {
 		assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID).Error)
 		assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID).Error)
 		assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", m.UserUID).Error)
+		entity.FlushSessionCache()
 	})
 	require.NoError(t, m.SetPassword(password))
 
@@ -686,8 +691,8 @@ func TestCreateSession_NotASCIIUsername(t *testing.T) {
 // beside an account whose name the database compares as equal and beside a deleted account of the same name.
 func TestCreateSession_ExactName(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 
 	newUser := func(t *testing.T, name, password string, deleted bool) *entity.User {
 		t.Helper()
@@ -705,6 +710,7 @@ func TestCreateSession_ExactName(t *testing.T) {
 			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserDetails{}, "user_uid = ?", m.UserUID).Error)
 			assert.NoError(t, entity.UnscopedDb().Delete(&entity.UserSettings{}, "user_uid = ?", m.UserUID).Error)
 			assert.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_uid = ?", m.UserUID).Error)
+			entity.FlushSessionCache()
 		})
 		require.NoError(t, m.SetPassword(password))
 

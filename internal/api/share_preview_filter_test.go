@@ -15,6 +15,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -22,8 +23,8 @@ import (
 // stored filter selects the content, but it cannot reach content the share is meant to exclude.
 func TestSharePreview_StoredFilter(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	SharePreview(router)
 
 	// The same private fixture the query-level cases use, so both operate on known content.

@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/i18n"
 )
@@ -31,38 +32,34 @@ func TestGetPhoto(t *testing.T) {
 	})
 	t.Run("AliceAppPassword", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetPhoto(router)
 		r := AuthenticatedRequest(app, "GET", "/api/v1/photos/ps6sg6be2lvl0yh7", "X3B6IU-hfeLG5-HpVxkT-ctCY3M")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("alice_app_password_full_access")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
+		testentity.CleanupTestSaveSessions(t, "alice_app_password_full_access")
 		assert.Equal(t, http.StatusOK, r.Code)
 		val := gjson.Get(r.Body.String(), "Iso")
 		assert.Equal(t, "200", val.String())
 	})
 	t.Run("AliceAppPasswordWebdav", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetPhoto(router)
 		r := AuthenticatedRequest(app, "GET", "/api/v1/photos/ps6sg6be2lvl0yh7", "v2wS72-OkqEzm-MQ63Z2-TEhU0w")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("alice_app_password_webdav")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
+		testentity.CleanupTestSaveSessions(t, "alice_app_password_webdav")
 		assert.Equal(t, http.StatusForbidden, r.Code)
 		val := gjson.Get(r.Body.String(), "error")
 		assert.Equal(t, "Permission denied", val.String())
 	})
 	t.Run("AccessToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetPhoto(router)
 		r := AuthenticatedRequest(app, "GET", "/api/v1/photos/ps6sg6be2lvl0yh7", "8e154d323800393faf5177ce7392116feebbf674e6c2d39e")
@@ -75,8 +72,8 @@ func TestGetPhoto(t *testing.T) {
 	})
 	t.Run("InvalidAppPassword", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetPhoto(router)
 		r := AuthenticatedRequest(app, "GET", "/api/v1/photos/ps6sg6be2lvl0yh7", "69be27ac5ca305b394046a83f6fda18167ca3d3f2dbe7xxx")
@@ -92,30 +89,26 @@ func TestGetPhoto(t *testing.T) {
 	})
 	t.Run("GuestDeniedPrivate", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetPhoto(router)
 		sessId := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("gandalf_app_password_full_access")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "gandalf")
+		testentity.CleanupTestSaveSessions(t, "gandalf_app_password_full_access")
 		// A private picture outside the guest's shared scope is reported as not found.
 		r := AuthenticatedRequest(app, "GET", "/api/v1/photos/ps6sg6be2lvl0y13", sessId)
 		assert.Equal(t, http.StatusNotFound, r.Code)
 	})
 	t.Run("AdminSeesPrivate", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetPhoto(router)
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("alice_app_password_full_access")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
+		testentity.CleanupTestSaveSessions(t, "alice_app_password_full_access")
 		r := AuthenticatedRequest(app, "GET", "/api/v1/photos/ps6sg6be2lvl0y13", sessId)
 		assert.Equal(t, http.StatusOK, r.Code)
 	})
@@ -277,9 +270,8 @@ func TestUpdatePhoto_Details(t *testing.T) {
 		app, router, conf := NewApiTest()
 		UpdatePhoto(router)
 
-		prevAuthMode := conf.AuthMode()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 
 		update := `{"Details":{"Notes":"Credential Notes","NotesSrc":"manual"}}`
 
@@ -357,8 +349,9 @@ func TestGetPhotoDownload(t *testing.T) {
 	})
 	t.Run("InvalidToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		GetPhotoDownload(router)
 		r := PerformRequest(app, "GET", "/api/v1/photos/ps6sg6be2lvl0yh7/dl?t=xxx")
 		assert.Equal(t, http.StatusForbidden, r.Code)
@@ -390,21 +383,22 @@ func TestLikePhoto(t *testing.T) {
 	})
 	t.Run("GuestDeniedOutOfScope", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		LikePhoto(router)
 		// A guest holds ActionReact and so passes the route ACL, but a picture outside its shared
 		// scope must be reported as not found rather than returning the (unredacted) photo record.
 		sessId := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
-		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error) })
+		testentity.CleanupTestSaveUsers(t, "gandalf")
 		r := AuthenticatedRequest(app, "POST", "/api/v1/photos/ps6sg6be2lvl0y13/like", sessId)
 		assert.Equal(t, http.StatusNotFound, r.Code)
 	})
 	t.Run("GuestInScopeRedacted", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		guest := entity.FindUserByName("guest")
 		if guest == nil {
 			t.Fatal("guest fixture is missing")
@@ -482,12 +476,12 @@ func TestDislikePhoto(t *testing.T) {
 	})
 	t.Run("GuestDeniedOutOfScope", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DislikePhoto(router)
 		sessId := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
-		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error) })
+		testentity.CleanupTestSaveUsers(t, "gandalf")
 		r := AuthenticatedRequest(app, "DELETE", "/api/v1/photos/ps6sg6be2lvl0y13/like", sessId)
 		assert.Equal(t, http.StatusNotFound, r.Code)
 	})

@@ -24,6 +24,7 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -305,9 +306,7 @@ func TestProcessUserUploadAlbums(t *testing.T) {
 
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
-	options := *conf.Options()
-	mode := conf.AuthMode()
-	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
+	testconfig.CleanupTestResetAllOptions(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Options().StoragePath = t.TempDir()
 	conf.Options().OriginalsPath = t.TempDir()
@@ -368,9 +367,7 @@ func TestProcessUserUploadAlbumsSkipped(t *testing.T) {
 
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
-	options := *conf.Options()
-	mode := conf.AuthMode()
-	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
+	testconfig.CleanupTestResetAllOptions(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Options().StoragePath = t.TempDir()
 	conf.Options().OriginalsPath = t.TempDir()
@@ -414,9 +411,7 @@ func TestProcessUserUploadAlbumLimit(t *testing.T) {
 
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
-	options := *conf.Options()
-	mode := conf.AuthMode()
-	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
+	testconfig.CleanupTestResetAllOptions(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Options().StoragePath = t.TempDir()
 	conf.Options().OriginalsPath = t.TempDir()
@@ -530,8 +525,7 @@ func TestProcessUserUploadStagedFiles(t *testing.T) {
 	app, router, conf := NewApiTest()
 	ProcessUserUpload(router)
 	options := *conf.Options()
-	mode := conf.AuthMode()
-	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
+	testconfig.CleanupTestResetAllOptions(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Options().StoragePath = t.TempDir()
 	user := entity.UserFixtures.Pointer("alice")

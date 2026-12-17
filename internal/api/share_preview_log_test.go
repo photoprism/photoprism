@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -20,8 +21,8 @@ import (
 // album image: each line names the step it failed at, and carries no path.
 func TestSharePreview_Diagnostics(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	SharePreview(router)
 
 	t.Run("PreviewPathFailureIsScrubbed", func(t *testing.T) {

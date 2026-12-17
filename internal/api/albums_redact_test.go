@@ -12,6 +12,8 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/time/unix"
@@ -19,10 +21,10 @@ import (
 
 // TestAlbumRecords_CreatedBy checks that album records name their creator only to sessions with full album detail.
 func TestAlbumRecords_CreatedBy(t *testing.T) {
+	testentity.CleanupTestSaveSessions(t, "visitor")
 	app, router, conf := NewApiTest()
-	prevAuthMode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 	GetAlbum(router)
 	SearchAlbums(router)
 	GetPhoto(router)

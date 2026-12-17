@@ -17,6 +17,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/authn"
 )
 
@@ -123,8 +124,8 @@ func TestSaveSettings(t *testing.T) {
 	// ClientWithoutUser pins that a session without a user gets its settings back without storing them.
 	t.Run("ClientWithoutUser", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 
 		SaveSettings(router)
 
@@ -161,7 +162,7 @@ func TestSettingsErr(t *testing.T) {
 		hook, console := captureLog(t), captureSystemLog(t)
 
 		sub := event.Subscribe("system.log.error")
-		defer event.Unsubscribe(sub)
+		t.Cleanup(func() { event.Unsubscribe(sub) })
 
 		settingsErr(&entity.Session{RefID: "sessxyz123"}, "user", entity.ErrInvalidUserUID)
 

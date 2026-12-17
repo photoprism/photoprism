@@ -14,6 +14,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -25,10 +26,12 @@ import (
 // account, of app passwords and of clients keep working.
 func TestCreateSession_RotationTokens(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionPreviewToken(t, conf)
 	// Propagate makes the token helpers issue session-bound tokens rather than the public one.
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Propagate()
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic); conf.Propagate() })
+	t.Cleanup(func() { conf.Propagate() })
 	CreateSession(router)
 	GetSession(router)
 	GetThumb(router)

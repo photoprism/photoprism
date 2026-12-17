@@ -23,6 +23,7 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -35,8 +36,8 @@ var previewThumbResources = acl.Resources{acl.ResourcePhotos, acl.ResourceFiles}
 func withPreviewAuth(t *testing.T) *config.Config {
 	t.Helper()
 	conf := get.Config()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 	require.True(t, tokens.Preview.Configured())
 	return conf
 }
@@ -90,6 +91,7 @@ func changeByte(token string, i int) string {
 
 func TestInvalidPreviewToken(t *testing.T) {
 	conf := withPreviewAuth(t)
+	testconfig.CleanupTestResetOptionPreviewToken(t, conf)
 	_, sess, signed := newPreviewClientSession(t, "*")
 
 	alice := entity.NewSession(conf.SessionMaxAge(), 0).SetUser(entity.UserFixtures.Pointer("alice"))
@@ -171,8 +173,8 @@ func TestInvalidPreviewToken(t *testing.T) {
 		assert.True(t, InvalidPreviewToken(previewCtx("~~~", "t="+url.QueryEscape(signed)), previewThumbResources))
 	})
 	t.Run("PublicMode", func(t *testing.T) {
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePublic)
-		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePasswd) })
 		assert.False(t, InvalidPreviewToken(previewCtx("anything", ""), previewThumbResources))
 	})
 }

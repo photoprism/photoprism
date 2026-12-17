@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
@@ -37,8 +38,8 @@ func TestSearchAlbums(t *testing.T) {
 	})
 	t.Run("Unauthorized", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		SearchAlbums(router)
 		r := PerformRequest(app, "GET", "/api/v1/albums?count=10")
@@ -46,8 +47,8 @@ func TestSearchAlbums(t *testing.T) {
 	})
 	t.Run("AdminWithoutType", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		SearchAlbums(router)
 		sessId := AuthenticateAdmin(t, app, router)
@@ -57,8 +58,8 @@ func TestSearchAlbums(t *testing.T) {
 	})
 	t.Run("GuestWithoutTypeOrUidDenied", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		SearchAlbums(router)
 		sessId := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
@@ -69,8 +70,8 @@ func TestSearchAlbums(t *testing.T) {
 	})
 	t.Run("GuestUidLookupAllowed", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		SearchAlbums(router)
 		sessId := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
@@ -83,8 +84,8 @@ func TestSearchAlbums(t *testing.T) {
 	})
 	t.Run("GuestSearchByTypeAllowed", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		SearchAlbums(router)
 		sessId := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")

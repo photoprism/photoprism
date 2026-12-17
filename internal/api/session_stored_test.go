@@ -13,6 +13,8 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -38,9 +40,11 @@ func storedSessionCount(t *testing.T, id string) int {
 
 // TestCreateSession_RemovedSession checks that a session whose row was removed is not reused.
 func TestCreateSession_RemovedSession(t *testing.T) {
+	testentity.CleanupTestSaveUsers(t, "alice")
+	testentity.CleanupTestSaveLinks(t, "1jxf3jfn2k")
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
 	require.NotEmpty(t, authToken)
@@ -52,18 +56,19 @@ func TestCreateSession_RemovedSession(t *testing.T) {
 	assert.Equal(t, 0, storedSessionCount(t, id), "the session row must stay deleted")
 	actualAuthToken := gjson.Get(r.Body.String(), "access_token").String()
 	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		require.NoError(t, entity.UnscopedDb().Save(entity.LinkFixtures.Pointer("1jxf3jfn2k")).Error)
 		require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{ID: rnd.SessionID(actualAuthToken)}).Error)
+		entity.FlushSessionCache()
 	})
 	assert.NotEqual(t, authToken, actualAuthToken)
 }
 
 // TestOAuthToken_RemovedSession checks that an app password cannot be created from a removed session.
 func TestOAuthToken_RemovedSession(t *testing.T) {
+	t.Cleanup(func() { entity.FlushSessionCache() })
+	testentity.CleanupTestSaveUsers(t, "alice")
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
 	require.NotEmpty(t, authToken)
@@ -79,9 +84,6 @@ func TestOAuthToken_RemovedSession(t *testing.T) {
 		"password":    {"Alice123!"},
 		"scope":       {"*"},
 	}
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-	})
 
 	req, _ := http.NewRequest(http.MethodPost, "/api/v1/oauth/token", strings.NewReader(data.Encode()))
 	req.Header.Add(header.ContentType, header.ContentTypeForm)

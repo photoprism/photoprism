@@ -34,7 +34,7 @@ func TestSessionData_RedeemToken(t *testing.T) {
 	data.RedeemToken("1jxf3jfn2k")
 	assert.True(t, data.HasShare("def444"))
 	assert.True(t, data.HasShare("as6sg6bxpogaaba8"))
-	t.Cleanup(func() { require.NoError(t, Db().Save(LinkFixtures.Pointer("1jxf3jfn2k")).Error) })
+	cleanupTestSaveLinks(t, "1jxf3jfn2k")
 	t.Run("StoresSanitizedToken", func(t *testing.T) {
 		d := SessionData{}
 		assert.Equal(t, 1, d.RedeemToken("  1jxf3jfn2k  "))

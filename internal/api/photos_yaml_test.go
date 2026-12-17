@@ -11,6 +11,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/tokens"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 )
 
 // TestGetPhotoYamlPermissions checks metadata reads against account, client, and scope permissions.
@@ -20,13 +21,12 @@ func TestGetPhotoYamlPermissions(t *testing.T) {
 	GetPhoto(router)
 	GetPhotoDownload(router)
 
-	mode := conf.AuthMode()
+	t.Cleanup(func() { conf.Propagate() })
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
+	testconfig.CleanupTestResetNamedOptions(t, conf, "OriginalsPath", "PreviewToken")
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Propagate()
-	t.Cleanup(func() { conf.SetAuthMode(mode); conf.Propagate() })
-	originals := conf.Options().OriginalsPath
 	conf.Options().OriginalsPath = t.TempDir()
-	t.Cleanup(func() { conf.Options().OriginalsPath = originals })
 
 	photo := entity.NewPhoto(false)
 	photo.PhotoTitle = "Metadata Export Control"

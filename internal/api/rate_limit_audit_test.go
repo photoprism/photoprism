@@ -15,6 +15,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
@@ -45,8 +46,8 @@ func TestRateLimitExceeded_Endpoints(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			app, router, conf := NewApiTest()
+			testconfig.CleanupTestResetOptionAuthMode(t, conf)
 			conf.SetAuthMode(config.AuthModePasswd)
-			t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 
 			if tc.setup != nil {
 				tc.setup(conf)

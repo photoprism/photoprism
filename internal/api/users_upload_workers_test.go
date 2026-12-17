@@ -22,6 +22,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -135,6 +136,12 @@ func TestProcessUserUploadWorkers(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
 	}
+	testentity.CleanupTestResetPhotoThumbCounts(t)
+	testentity.CleanupTestSaveAlbums(t, "california-usa", "california-duplicate-1", "california-duplicate-2")
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "fa-gr", "joe-biden", "jane-doe")
+	testentity.CleanupTestSaveFolders(t, "2007/12", "1990/04")
+	testentity.CleanupTestSaveMarkers(t, "ms6sg6b14ahkyd24", "actress-a-2", "actress-a-3", "actor-a-1", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-4", "1000003-5", "1000003-2", "1000003-6", "ma-ba-1", "fa-gr-1", "fa-gr-2", "fa-gr-3", "actress-a-1")
+	testentity.CleanupTestSaveSubjects(t, "dangling")
 	t.Run("Wait", func(t *testing.T) {
 		tokens := []string{rnd.Base36(10), rnd.Base36(10)}
 		process, staged, _ := uploadWorkersTest(t, 1, tokens...)

@@ -231,7 +231,7 @@ func TestEnsureLabelUIDDoesNotCollapseHomophones(t *testing.T) {
 
 	t.Cleanup(func() {
 		entity.FlushLabelCache()
-		_ = entity.Db().Unscoped().Delete(first).Error
+		_ = entity.UnscopedDb().Delete(first).Error
 	})
 
 	uid := ensureLabelUID("吻")
@@ -243,6 +243,6 @@ func TestEnsureLabelUIDDoesNotCollapseHomophones(t *testing.T) {
 	assert.Equal(t, "吻", resolved.LabelName)
 
 	t.Cleanup(func() {
-		_ = entity.Db().Unscoped().Delete(&resolved).Error
+		_ = entity.UnscopedDb().Delete(&resolved).Error
 	})
 }

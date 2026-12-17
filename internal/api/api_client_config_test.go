@@ -13,6 +13,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
@@ -27,8 +28,8 @@ func TestGetClientConfig(t *testing.T) {
 	})
 	t.Run("Unauthorized", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 		GetClientConfig(router)
 		r := AuthenticatedRequest(app, "GET", "/api/v1/config", "")
 		val := gjson.Get(r.Body.String(), "mode")
@@ -37,8 +38,8 @@ func TestGetClientConfig(t *testing.T) {
 	})
 	t.Run("FrontendDisabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 		conf.Options().DisableFrontend = true
 		GetClientConfig(router)
 		r := PerformRequest(app, "GET", "/api/v1/config")
@@ -49,8 +50,8 @@ func TestGetClientConfig(t *testing.T) {
 		fx := newPortalJWTFixture(t, "client-config-handler")
 
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetClientConfig(router)
 
@@ -111,7 +112,7 @@ func TestUpdateClientConfig(t *testing.T) {
 		require.Empty(t, seeded.DownloadToken)
 
 		sub := event.Subscribe("config.updated")
-		defer event.Unsubscribe(sub)
+		t.Cleanup(func() { event.Unsubscribe(sub) })
 
 		UpdateClientConfig()
 

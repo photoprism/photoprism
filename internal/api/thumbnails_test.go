@@ -22,6 +22,7 @@ import (
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -44,7 +45,7 @@ func TestGetThumb(t *testing.T) {
 		hook := captureLog(t)
 
 		s := event.Subscribe("system.log.warning")
-		defer event.Unsubscribe(s)
+		t.Cleanup(func() { event.Unsubscribe(s) })
 
 		app, router, conf := NewApiTest()
 		GetThumb(router)
@@ -102,8 +103,9 @@ func TestGetThumb(t *testing.T) {
 	})
 	t.Run("WrongToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		GetThumb(router)
 		r := PerformRequest(app, "GET", "/api/v1/t/2cad9168fa6acc5c5c2965ddf6ec465ca42fd818/xxx/tile_500")
 		assert.Equal(t, http.StatusForbidden, r.Code)
@@ -586,8 +588,9 @@ func TestGetThumb_CoverPlaceholder(t *testing.T) {
 	}
 
 	t.Run("Forbidden", func(t *testing.T) {
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		assertPlaceholder(t, fileHash, "xxx", http.StatusForbidden, brokenIconSvg)
 	})
 	t.Run("CropBadRequest", func(t *testing.T) {

@@ -12,6 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/authn"
 )
 
@@ -20,8 +21,9 @@ func TestAuthDownloadAdmission(t *testing.T) {
 		app, router, conf := NewApiTest()
 		options := *conf.Options()
 		t.Cleanup(func() { *conf.Options() = options; conf.Propagate() })
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+
 		conf.Options().OriginalsPath = t.TempDir()
 		conf.Propagate()
 		GetClientConfig(router)
@@ -62,12 +64,12 @@ func TestAuthDownloadAdmission(t *testing.T) {
 
 func TestDownloadNotAdmitted(t *testing.T) {
 	conf := get.Config()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 
 	t.Run("PublicModeAdmitsAnyone", func(t *testing.T) {
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePublic)
-		defer conf.SetAuthMode(config.AuthModePasswd)
 		sess := entity.Session{}
 		assert.False(t, downloadNotAdmitted(downloadCtx(""), sess.SetUser(&entity.UnknownUser)))
 	})

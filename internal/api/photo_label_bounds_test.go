@@ -18,6 +18,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -84,9 +85,8 @@ func TestPhotoLabelUpdateBounds(t *testing.T) {
 	app, router, conf := NewApiTest()
 	UpdatePhotoLabel(router)
 	RemovePhotoLabel(router)
-	mode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePublic)
-	t.Cleanup(func() { conf.SetAuthMode(mode) })
 	t.Run("SharedFieldsStay", func(t *testing.T) {
 		photo, before := photoLabelBoundFixture(t)
 		data, err := json.Marshal(map[string]any{"Uncertainty": 30, "Label": map[string]any{
@@ -166,9 +166,8 @@ func TestUpdatePhotoLabelScope(t *testing.T) {
 	testentity.CleanupTestResetPhotoCounts(t)
 	app, router, conf := NewApiTest()
 	UpdatePhotoLabel(router)
-	mode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(mode) })
 	for _, grant := range []authn.GrantType{authn.GrantClientCredentials, authn.GrantPassword} {
 		t.Run(grant.String(), func(t *testing.T) {
 			for _, tc := range []struct {
@@ -296,9 +295,8 @@ func TestUpdatePhotoLabelPartialInput(t *testing.T) {
 	testentity.CleanupTestResetPhotoCounts(t)
 	app, router, conf := NewApiTest()
 	UpdatePhotoLabel(router)
-	mode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(mode) })
 	sess, err := entity.AddClientSession("partial-label-control", conf.SessionMaxAge(), "photos", authn.GrantClientCredentials, nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = sess.Delete() })
@@ -380,9 +378,8 @@ func TestUpdatePhotoLabelClientRole(t *testing.T) {
 	testentity.CleanupTestResetPhotoCounts(t)
 	app, router, conf := NewApiTest()
 	UpdatePhotoLabel(router)
-	mode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(mode) })
 	token := mixedPrincipalToken(t, acl.RolePortal, "alice")
 	require.True(t, acl.Rules.Allow(acl.ResourcePhotos, acl.RolePortal, acl.ActionUpdate))
 	require.False(t, acl.Rules.Allow(acl.ResourceLabels, acl.RolePortal, acl.ActionUpdate))

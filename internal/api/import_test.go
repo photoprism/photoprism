@@ -17,6 +17,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -92,7 +93,7 @@ func TestStartImport(t *testing.T) {
 
 		StartImport(router)
 		sub := event.Subscribe("notify.*")
-		defer event.Unsubscribe(sub)
+		t.Cleanup(func() { event.Unsubscribe(sub) })
 
 		r := PerformRequestWithBody(app, "POST", "/api/v1/import/"+filepath.Base(dir), `{"move":true}`)
 		assert.Equal(t, http.StatusConflict, r.Code, r.Body.String())
@@ -112,9 +113,8 @@ func TestStartImport(t *testing.T) {
 	t.Run("FaceMigrationAfterAuthorization", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 
-		prevAuthMode := conf.AuthMode()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 
 		denied, err := entity.AddClientSession("import-lock-test", conf.SessionMaxAge(), "people", authn.GrantClientCredentials, nil)
 		require.NoError(t, err)
@@ -167,9 +167,7 @@ func TestStartImportAlbums(t *testing.T) {
 
 	app, router, conf := NewApiTest()
 	StartImport(router)
-	options := *conf.Options()
-	mode := conf.AuthMode()
-	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
+	testconfig.CleanupTestResetAllOptions(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Options().StoragePath = t.TempDir()
 	conf.Options().OriginalsPath = t.TempDir()
@@ -235,9 +233,7 @@ func TestStartImportAlbumsSkipped(t *testing.T) {
 
 	app, router, conf := NewApiTest()
 	StartImport(router)
-	options := *conf.Options()
-	mode := conf.AuthMode()
-	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
+	testconfig.CleanupTestResetAllOptions(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Options().StoragePath = t.TempDir()
 	conf.Options().OriginalsPath = t.TempDir()
@@ -292,9 +288,7 @@ func TestStartImportAlbumsSkipped(t *testing.T) {
 func TestStartImportUploadFolder(t *testing.T) {
 	app, router, conf := NewApiTest()
 	StartImport(router)
-	options := *conf.Options()
-	mode := conf.AuthMode()
-	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
+	testconfig.CleanupTestResetAllOptions(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Options().StoragePath = t.TempDir()
 	conf.Options().OriginalsPath = t.TempDir()

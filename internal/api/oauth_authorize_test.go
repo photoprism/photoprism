@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 )
 
 func TestOAuthAuthorize(t *testing.T) {
@@ -21,8 +22,9 @@ func TestOAuthAuthorize(t *testing.T) {
 	})
 	t.Run("AppsDisabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		apps := conf.Options().OAuthApps
 		conf.Options().OAuthApps = config.OAuthAppsNone
 		defer func() { conf.Options().OAuthApps = apps }()

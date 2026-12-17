@@ -702,8 +702,9 @@ func TestBatchPhotosDelete(t *testing.T) {
 		app, router, conf := NewApiTest()
 		BatchPhotosDelete(router)
 		isolateDeleteStorage(t, conf)
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+
 		setFeatures(t, func(f *customize.FeatureSettings) { f.Archive = false })
 
 		// CE grants deleting pictures only to roles that see the whole library, so the test lets guests

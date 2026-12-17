@@ -124,9 +124,7 @@ func TestAuthSession(t *testing.T) {
 	t.Run("AliceTokenPersonal", func(t *testing.T) {
 		s := SessionFixtures.Get("alice_token_personal")
 		u := FindUserByName("alice")
-		t.Cleanup(func() {
-			require.NoError(t, UnscopedDb().Save(SessionFixtures.Pointer("alice_token_personal")).Error)
-		})
+		cleanupTestSaveSessions(t, "alice_token_personal")
 
 		// Create test request form.
 		f := form.Login{
@@ -595,7 +593,7 @@ func TestSessionLogIn(t *testing.T) {
 		t.Cleanup(func() {
 			require.NoError(t, UnscopedDb().Where("1=1").Delete(&UserShare{}).Error)
 			CreateUserShareFixtures()
-			require.NoError(t, Db().Save(LinkFixtures.Pointer("1jxf3jfn2k")).Error)
+			require.NoError(t, UnscopedDb().Save(LinkFixtures.Pointer("1jxf3jfn2k")).Error)
 		})
 	})
 	t.Run("TokenRedeemedOnceCountsOneView", func(t *testing.T) {

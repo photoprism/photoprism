@@ -1,13 +1,8 @@
 package testentity
 
-// This file is a clone of the equivalent file in internal/entity.
-// With the exception that all the functions are Public,
-// and that it includes an import of internal/entity
-//
-// The following case sensitive search and replaces were used to fix the code after copy:
-//  UnscopedDb						 entity.UnscopedDb
-// This search was used, but not with global replace, as it finds some items that should not be changed.  Use with care!
-// ([ \[\],\(&])(Subject|Service|Marker|Link|Folder|Place|Photo|Admin|FindUser|Lens|Keyword|Label|UnknownPlace|UnknownID|MakeNone|ModelUnknown|Face|Password|Passcode|Country|File|FileShare|FileSync|Details|Duplicate|Reaction|Camera|Cell|Album|Client|User|PhotoLabel|Category|Session)		$1entity.$2
+// This file is the primary version of the validate routines for entity.
+// There is a copy in internal/entity/test_validate_test.go which has the same validation, but all as private test functions.
+// If you need to make changes, then ensure that they are made to this file, and the one in internal/entity/test_validate_test.go
 
 import (
 	"encoding/json"

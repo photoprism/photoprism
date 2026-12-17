@@ -31,6 +31,7 @@ import (
 	"github.com/photoprism/photoprism/internal/service/cluster"
 	"github.com/photoprism/photoprism/internal/service/cluster/provisioner"
 	reg "github.com/photoprism/photoprism/internal/service/cluster/registry"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -39,6 +40,9 @@ import (
 )
 
 func TestClusterNodesRegister(t *testing.T) {
+	c := get.Config()
+	testconfig.CleanupTestResetNamedOptions(t, c, "JoinToken", "ClusterCIDR", "DatabaseProvisionDSN", "NodeRole")
+
 	t.Run("FeatureDisabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		conf.Options().NodeRole = cluster.RoleInstance
@@ -128,12 +132,9 @@ func TestClusterNodesRegister(t *testing.T) {
 	})
 	t.Run("ClusterCIDRAllowsClientIPInRange", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		// testconfig.CleanupTestResetNamedOptions(t, conf, "JoinToken", "ClusterCIDR")
 		enablePortalAPIs(t, conf)
 		conf.Options().JoinToken = cluster.ExampleJoinToken
-		prevClusterCIDR := conf.Options().ClusterCIDR
-		t.Cleanup(func() {
-			conf.Options().ClusterCIDR = prevClusterCIDR
-		})
 		conf.Options().ClusterCIDR = "198.51.100.0/24, 192.0.2.0/24"
 		ClusterNodesRegister(router)
 
@@ -143,12 +144,9 @@ func TestClusterNodesRegister(t *testing.T) {
 	})
 	t.Run("ClusterCIDRInvalidListFailsClosed", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		// testconfig.CleanupTestResetNamedOptions(t, conf, "JoinToken", "ClusterCIDR")
 		enablePortalAPIs(t, conf)
 		conf.Options().JoinToken = cluster.ExampleJoinToken
-		prevClusterCIDR := conf.Options().ClusterCIDR
-		t.Cleanup(func() {
-			conf.Options().ClusterCIDR = prevClusterCIDR
-		})
 		conf.Options().ClusterCIDR = "192.0.2.0/24,garbage"
 		ClusterNodesRegister(router)
 
@@ -1016,11 +1014,8 @@ func oauthNodeAccessToken(t testing.TB, app http.Handler, router *gin.RouterGrou
 func oauthNodeAccessTokenWithScope(t testing.TB, app http.Handler, router *gin.RouterGroup, conf *config.Config, clientID, clientSecret, scope string) string {
 	t.Helper()
 
-	prevAuthMode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() {
-		conf.SetAuthMode(prevAuthMode)
-	})
 
 	OAuthToken(router)
 
@@ -1089,11 +1084,11 @@ func TestBuildPortalLoginURL(t *testing.T) {
 	})
 	t.Run("AbsoluteLoginUri", func(t *testing.T) {
 		_, _, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
 		prevLogin := conf.Options().LoginUri
 		t.Cleanup(func() {
 			conf.Options().LoginUri = prevLogin
-			conf.SetAuthMode(config.AuthModePublic)
 		})
 
 		conf.Options().LoginUri = "https://sso.example.com/login"
@@ -1208,6 +1203,9 @@ func TestRegisterProvisionError(t *testing.T) {
 
 // TestClusterNodesRegister_ProvisionErrors checks the status and reason returned when database provisioning fails.
 func TestClusterNodesRegister_ProvisionErrors(t *testing.T) {
+	c := get.Config()
+	testconfig.CleanupTestResetNamedOptions(t, c, "JoinToken")
+
 	// failProvisioning points the provisioner at an account that cannot log in.
 	failProvisioning := func(t *testing.T) {
 		driver, dsnValue := provisioner.DatabaseDriver, provisioner.ProvisionDSN
@@ -1324,6 +1322,8 @@ func TestClusterNodesRegister_ProvisionErrors(t *testing.T) {
 // TestClusterNodesRegister_IncompleteDatabase checks that a node whose database could not be fully provisioned
 // is registered with it, and completes it with a later rotation.
 func TestClusterNodesRegister_IncompleteDatabase(t *testing.T) {
+	c := get.Config()
+	testconfig.CleanupTestResetNamedOptions(t, c, "JoinToken")
 	// failAfterCreate makes provisioning fail after the database was created, and returns a func that undoes it.
 	failAfterCreate := func(t *testing.T) func() {
 		orig := provisioner.ProvisionProxyDSN
@@ -1653,6 +1653,7 @@ func TestRecordIncompleteDatabase(t *testing.T) {
 // repopulate on the next registration.
 func TestClusterNodesRegister_GroupConfig(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetNamedOptions(t, conf, "JoinToken")
 	enablePortalAPIs(t, conf)
 	conf.Options().JoinToken = cluster.ExampleJoinToken
 	ClusterNodesRegister(router)

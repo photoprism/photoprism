@@ -9,6 +9,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 )
 
 func TestGetFolderCover(t *testing.T) {
@@ -29,8 +30,9 @@ func TestGetFolderCover(t *testing.T) {
 	})
 	t.Run("InvalidToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+
 		FolderCover(router)
 		r := PerformRequest(app, "GET", "/api/v1/folders/t/dqo63pn35k2d495z/xxx/tile_500")
 		assert.Equal(t, http.StatusForbidden, r.Code)

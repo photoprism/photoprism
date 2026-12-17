@@ -147,7 +147,7 @@ func TestSystemErr(t *testing.T) {
 		console := captureSystemLog(t)
 
 		s := event.Subscribe("system.log.error")
-		defer event.Unsubscribe(s)
+		t.Cleanup(func() { event.Unsubscribe(s) })
 
 		systemErr("metrics", &net.OpError{
 			Op:   "write",

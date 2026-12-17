@@ -10,7 +10,7 @@ import (
 )
 
 // CleanupTestRemoveOriginalsSidecar recreates the empty OriginalsPath, SidecarPath and CachePath
-func CleanupTestRemoveOriginalsSidecar(t *testing.T) {
+func CleanupTestRemoveOriginalsSidecar(t testing.TB) {
 	t.Helper()
 	t.Cleanup(func() {
 		c := config.TestConfig()
@@ -21,5 +21,93 @@ func CleanupTestRemoveOriginalsSidecar(t *testing.T) {
 		cp := c.CachePath()
 		require.NoError(t, os.RemoveAll(cp))
 		require.NoError(t, c.CreateDirectories())
+	})
+}
+
+// CleanupTestResetOptionPreviewToken reverts the PreviewToken option on test exit in the config provided.
+func CleanupTestResetOptionPreviewToken(t testing.TB, c *config.Config) {
+	t.Helper()
+	conf := c
+	origPreviewToken := conf.Options().PreviewToken
+	t.Cleanup(func() {
+		conf.Options().PreviewToken = origPreviewToken
+	})
+}
+
+// CleanupTestResetOptionAuthMode reverts the AuthMode option on test exit in the config provided.
+func CleanupTestResetOptionAuthMode(t testing.TB, c *config.Config) {
+	t.Helper()
+	conf := c
+	saveAuthMode := conf.Options().AuthMode
+	t.Cleanup(func() {
+		conf.SetAuthMode(saveAuthMode)
+	})
+}
+
+// CleanupTestResetAllOptions reverts config.Options and resets the auth mode.
+func CleanupTestResetAllOptions(t testing.TB, conf *config.Config) {
+	t.Helper()
+	options := *conf.Options()
+	mode := conf.AuthMode()
+	t.Cleanup(func() {
+		*conf.Options() = options
+		conf.SetAuthMode(mode)
+	})
+}
+
+// CleanupTestResetNamedOptions reverts the named options to their original values.
+func CleanupTestResetNamedOptions(t testing.TB, conf *config.Config, names ...string) {
+	t.Helper()
+	options := conf.Options()
+	var origPreviewToken, origNodeRole, origJoinToken, origDatabaseProvisionDSN, origClusterCIDR, origCustomThemePath, origOriginalsPath string
+	var origUploadNSFW, origUploadArchives bool
+	for _, name := range names {
+		switch name {
+		case "PreviewToken":
+			origPreviewToken = options.PreviewToken
+		case "NodeRole":
+			origNodeRole = options.NodeRole
+		case "JoinToken":
+			origJoinToken = options.JoinToken
+		case "DatabaseProvisionDSN":
+			origDatabaseProvisionDSN = options.DatabaseProvisionDSN
+		case "ClusterCIDR":
+			origClusterCIDR = options.ClusterCIDR
+		case "UploadNSFW":
+			origUploadNSFW = options.UploadNSFW
+		case "UploadArchives":
+			origUploadArchives = options.UploadArchives
+		case "CustomThemePath":
+			origCustomThemePath = options.CustomThemePath
+		case "OriginalsPath":
+			origOriginalsPath = options.OriginalsPath
+		default:
+			t.Fatalf("name %s is not supported", name)
+		}
+	}
+
+	t.Cleanup(func() {
+		for _, name := range names {
+			switch name {
+			case "PreviewToken":
+				options.PreviewToken = origPreviewToken
+			case "NodeRole":
+				options.NodeRole = origNodeRole
+			case "JoinToken":
+				options.JoinToken = origJoinToken
+			case "DatabaseProvisionDSN":
+				options.DatabaseProvisionDSN = origDatabaseProvisionDSN
+			case "ClusterCIDR":
+				options.ClusterCIDR = origClusterCIDR
+			case "UploadNSFW":
+				options.UploadNSFW = origUploadNSFW
+			case "UploadArchives":
+				options.UploadArchives = origUploadArchives
+			case "CustomThemePath":
+				options.CustomThemePath = origCustomThemePath
+			case "OriginalsPath":
+				options.OriginalsPath = origOriginalsPath
+			}
+		}
 	})
 }

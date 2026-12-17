@@ -2,6 +2,7 @@ package entity
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/sirupsen/logrus"
@@ -11,12 +12,21 @@ import (
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
+// ToDo: Move this to another Branch
+var allowRemoveNew = false
+
 // TestMain executes runTestMain returning it's results.  It is done this way so that defer can be used to cleanup.
 func TestMain(m *testing.M) {
 	os.Exit(runTestMain(m))
 }
 
 func runTestMain(m *testing.M) int {
+	// ToDo: Move this to another Branch
+	cn := os.Getenv("PHOTOPRISM_TEST_CLEANUPNEW")
+	if strings.ToLower(cn) == "true" {
+		allowRemoveNew = true
+	}
+
 	log = logrus.StandardLogger()
 	log.SetLevel(logrus.TraceLevel)
 	event.AuditLog = log

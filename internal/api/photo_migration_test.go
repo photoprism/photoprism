@@ -12,6 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -95,9 +96,8 @@ func TestPhotoEditsDuringFaceMigration(t *testing.T) {
 		assert.Equal(t, photo.PhotoStack, stack.PhotoStack, "the stack flag is not changed")
 	})
 	t.Run("AfterAuthorization", func(t *testing.T) {
-		prevAuthMode := conf.AuthMode()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 
 		r := PerformRequestWithBody(app, http.MethodPut, orientationUri, `{"Orientation":6}`)
 		assert.Equal(t, http.StatusUnauthorized, r.Code, r.Body.String())

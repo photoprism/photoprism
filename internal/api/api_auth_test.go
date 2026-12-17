@@ -27,6 +27,7 @@ import (
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/internal/service/cluster"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -111,9 +112,11 @@ func TestAuthAny(t *testing.T) {
 
 func TestAuthAny_AppPasswordsDisabled(t *testing.T) {
 	conf := config.TestConfig()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
-	defer func() { conf.Settings().Features.AppPasswords = true }()
+	t.Cleanup(func() {
+		conf.Settings().Features.AppPasswords = true
+	})
 
 	user := entity.FindUserByName("alice")
 	require.NotNil(t, user)
@@ -124,7 +127,10 @@ func TestAuthAny_AppPasswordsDisabled(t *testing.T) {
 		t.Run(grant.String(), func(t *testing.T) {
 			sess, err := entity.AddClientSession("alice-app-"+grant.String(), conf.SessionMaxAge(), "*", grant, user)
 			require.NoError(t, err)
-			t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(sess).Error) })
+			t.Cleanup(func() {
+				require.NoError(t, entity.UnscopedDb().Delete(sess).Error)
+				entity.FlushSessionCache()
+			})
 			require.True(t, sess.IsApplication())
 			token := sess.AuthToken()
 
@@ -159,7 +165,10 @@ func TestAuthAny_AppPasswordsDisabled(t *testing.T) {
 	t.Run("NonApplicationSessionUnaffected", func(t *testing.T) {
 		sess, err := entity.AddClientSession("alice-client-cred", conf.SessionMaxAge(), "*", authn.GrantClientCredentials, nil)
 		require.NoError(t, err)
-		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(sess).Error) })
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(sess).Error)
+			entity.FlushSessionCache()
+		})
 		require.False(t, sess.IsApplication())
 		token := sess.AuthToken()
 
@@ -188,8 +197,8 @@ func TestAuthAny_AppPasswordsDisabled(t *testing.T) {
 
 func TestAuthAny_AppPasswordWebLoginDisabled(t *testing.T) {
 	conf := config.TestConfig()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	// Use a non-super-admin account; super admins keep web login regardless of CanLogin.
 	user := entity.FindUserByName("bob")
@@ -198,7 +207,10 @@ func TestAuthAny_AppPasswordWebLoginDisabled(t *testing.T) {
 
 	sess, err := entity.AddClientSession("bob-app-pw", conf.SessionMaxAge(), "*", authn.GrantPassword, user)
 	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(sess).Error) })
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(sess).Error)
+		entity.FlushSessionCache()
+	})
 	require.True(t, sess.IsApplication())
 	token := sess.AuthToken()
 
@@ -214,13 +226,13 @@ func TestAuthAny_AppPasswordWebLoginDisabled(t *testing.T) {
 	}
 
 	// Restore the fixture's web login state after the test.
-	defer func() {
+	t.Cleanup(func() {
 		if m := entity.FindLocalUser("bob"); m != nil {
 			m.CanLogin = true
 			_ = m.Save()
 		}
 		entity.FlushSessionCache()
-	}()
+	})
 
 	// Web login enabled: the app password authorizes within its scope.
 	s := authPhotos()
@@ -242,15 +254,18 @@ func TestAuthAny_AppPasswordWebLoginDisabled(t *testing.T) {
 
 func TestAuthAny_AppPasswordDeactivated(t *testing.T) {
 	conf := config.TestConfig()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	user := entity.FindUserByName("bob")
 	require.NotNil(t, user)
 
 	sess, err := entity.AddClientSession("bob-app-deact", conf.SessionMaxAge(), "*", authn.GrantPassword, user)
 	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(sess).Error) })
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(sess).Error)
+		entity.FlushSessionCache()
+	})
 	require.True(t, sess.IsApplication())
 	token := sess.AuthToken()
 
@@ -269,14 +284,14 @@ func TestAuthAny_AppPasswordDeactivated(t *testing.T) {
 	// of FindLocalUser because a disabled account (provider none) is excluded from the
 	// local-provider lookup, which would otherwise skip the restore and leak the disabled
 	// state into later tests that sign in as bob.
-	defer func() {
+	t.Cleanup(func() {
 		if m := entity.FindUserByName("bob"); m != nil {
 			m.SetProvider(authn.ProviderLocal)
 			m.CanLogin = true
 			_ = m.Save()
 		}
 		entity.FlushSessionCache()
-	}()
+	})
 
 	// Active account: the app password authorizes within its scope.
 	s := authPhotos()
@@ -304,8 +319,8 @@ func TestAuthAny_AppPasswordDeactivated(t *testing.T) {
 
 func TestAuthAny_AppPasswordOidcUserDisabled(t *testing.T) {
 	conf := config.TestConfig()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	user := entity.FindUserByName("bob")
 	require.NotNil(t, user)
@@ -336,14 +351,14 @@ func TestAuthAny_AppPasswordOidcUserDisabled(t *testing.T) {
 	// of FindLocalUser because a disabled account (provider none) is excluded from the
 	// local-provider lookup, which would otherwise skip the restore and leak the disabled
 	// state into later tests that sign in as bob.
-	defer func() {
+	t.Cleanup(func() {
 		if m := entity.FindUserByName("bob"); m != nil {
 			m.SetProvider(authn.ProviderLocal)
 			m.CanLogin = true
 			_ = m.Save()
 		}
 		entity.FlushSessionCache()
-	}()
+	})
 
 	// Active account: the OIDC-minted app password authorizes within its scope.
 	s := authPhotos()
@@ -421,7 +436,8 @@ func TestSessionRefID(t *testing.T) {
 	})
 	t.Run("UnknownWithoutSession", func(t *testing.T) {
 		conf := config.NewMinimalTestConfig(t.TempDir())
-		conf.Options().Public = false
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
+		conf.SetAuthMode(config.AuthModePasswd)
 		get.SetConfig(conf)
 
 		gin.SetMode(gin.TestMode)
@@ -435,7 +451,8 @@ func TestSessionRefID(t *testing.T) {
 	})
 	t.Run("PublicSession", func(t *testing.T) {
 		conf := config.NewMinimalTestConfig(t.TempDir())
-		conf.Options().Public = true
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
+		conf.SetAuthMode(config.AuthModePublic)
 		get.SetConfig(conf)
 
 		gin.SetMode(gin.TestMode)
@@ -457,10 +474,10 @@ func TestSessionRefID(t *testing.T) {
 func TestAuthAnyVisionServiceKey(t *testing.T) {
 	origAPI := vision.ServiceApi
 	origKey := vision.ServiceKey
-	defer func() {
+	t.Cleanup(func() {
 		vision.ServiceApi = origAPI
 		vision.ServiceKey = origKey
-	}()
+	})
 
 	vision.ServiceApi = true
 	vision.ServiceKey = "vision-service-key-abc123"
@@ -661,6 +678,7 @@ func newPortalJWTFixture(t *testing.T, suffix string) portalJWTFixture {
 	})
 
 	nodeConf := config.NewMinimalTestConfigWithDb("auth-any-portal-jwt-"+suffix, t.TempDir())
+	nodeConf.SetAuthMode(config.AuthModePasswd)
 	closeConfigDb(t, nodeConf)
 
 	nodeConf.Options().NodeRole = cluster.RoleInstance
@@ -768,11 +786,12 @@ func TestAuthorizeSuperAdmin(t *testing.T) {
 // TestAuthAnyVisionServiceKeyLimit checks that the authentication rate limit applies to service keys in the formats Session() counts.
 func TestAuthAnyVisionServiceKeyLimit(t *testing.T) {
 	conf := get.Config()
-	origAPI, origKey, origLimit, origAuthMode := vision.ServiceApi, vision.ServiceKey, limiter.Auth, conf.AuthMode()
+	origAPI, origKey, origLimit, origNodeUUID := vision.ServiceApi, vision.ServiceKey, limiter.Auth, conf.Options().NodeUUID
 	t.Cleanup(func() {
 		vision.ServiceApi, vision.ServiceKey, limiter.Auth = origAPI, origKey, origLimit
-		conf.SetAuthMode(origAuthMode)
+		conf.Options().NodeUUID = origNodeUUID
 	})
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
 	vision.ServiceApi = true
 	vision.ServiceKey = "vision-service-key-abc123"
@@ -1019,8 +1038,8 @@ func TestAuthAccess(t *testing.T) {
 		assert.Equal(t, session.PublicID, s.ID)
 	})
 
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 
 	t.Run("Success", func(t *testing.T) {
 		s := authAccess(scopedSessionToken(t, conf, "*", entity.UserFixtures.Pointer("alice")))
@@ -1068,10 +1087,8 @@ func TestAuthAccess(t *testing.T) {
 // read or write operations only if it matches what the handler does.
 func TestAuthAccess_ScopeModifiers(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() {
-		conf.SetAuthMode(config.AuthModePublic)
-	})
 
 	GetConfigOptions(router)
 	GetPhotoYaml(router)
@@ -1229,8 +1246,8 @@ func TestAuditAccessDenied(t *testing.T) {
 
 func TestAuthAny_InvalidTokenAuditLevel(t *testing.T) {
 	_, _, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 
 	require.NotNil(t, malformedTokenWarning)
 	assert.Equal(t, event.RateLimitWarnInterval, malformedTokenWarning.Interval)

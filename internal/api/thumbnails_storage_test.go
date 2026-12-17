@@ -20,6 +20,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/fs/disk"
@@ -247,8 +248,8 @@ func TestAlbumCover_InsufficientStorage(t *testing.T) {
 // TestSharePreview_InsufficientStorage checks that a share preview is not created while storage is insufficient.
 func TestSharePreview_InsufficientStorage(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	SharePreview(router)
 
 	previewOriginal(t, conf, "exampleFileName.jpg", true)

@@ -15,6 +15,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/i18n"
 )
@@ -80,8 +81,9 @@ func TestCreateAlbumLink(t *testing.T) {
 	})
 	t.Run("UserPasswordAdmin", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUser(router)
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
@@ -110,8 +112,9 @@ func TestCreateAlbumLink(t *testing.T) {
 	})
 	t.Run("UserPasswordGuest", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		UpdateUser(router)
 		sessId := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
 
@@ -132,8 +135,8 @@ func TestCreateAlbumLink(t *testing.T) {
 	})
 	t.Run("AliceAppPassword", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		var link entity.Link
 
@@ -160,8 +163,8 @@ func TestCreateAlbumLink(t *testing.T) {
 	})
 	t.Run("UlfAppPassword", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		var link entity.Link
 
@@ -188,8 +191,8 @@ func TestCreateAlbumLink(t *testing.T) {
 	})
 	t.Run("AliceAppPasswordWebdav", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		CreateAlbumLink(router)
 		t.Cleanup(func() {
@@ -208,8 +211,8 @@ func TestCreateAlbumLink(t *testing.T) {
 	})
 	t.Run("GandalfAppPasswordFullAccess", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		CreateAlbumLink(router)
 		t.Cleanup(func() {
@@ -228,8 +231,8 @@ func TestCreateAlbumLink(t *testing.T) {
 	})
 	t.Run("AccessToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		var link entity.Link
 

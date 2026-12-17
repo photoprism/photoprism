@@ -395,7 +395,7 @@ func TestOAuthConsent(t *testing.T) {
 		q.Set("scope", "mcp photos")
 		id := authorizeRequestID(t, app, q)
 		authToken := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
-		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error) })
+		testentity.CleanupTestSaveUsers(t, "gandalf")
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/oauth/consent", `{"request":"`+id+`"}`, authToken)
 		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
 		assert.False(t, gjson.Get(r.Body.String(), "available").Bool())

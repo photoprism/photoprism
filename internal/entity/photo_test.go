@@ -942,7 +942,7 @@ func TestPhoto_AddLabels(t *testing.T) {
 		require.NotNil(t, original)
 
 		t.Cleanup(func() {
-			_ = Db().Unscoped().Delete(original).Error
+			_ = UnscopedDb().Delete(original).Error
 			FlushLabelCache()
 		})
 

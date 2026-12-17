@@ -371,7 +371,7 @@ func TestFaces_auditEmbeddingModels(t *testing.T) {
 		m.EmbedModel = face.ModelArcFaceR50
 		require.NoError(t, entity.Db().Create(m).Error)
 
-		t.Cleanup(func() { entity.Db().Delete(m) })
+		t.Cleanup(func() { entity.UnscopedDb().Delete(m) })
 
 		count, err := query.FacesFromOtherModels()
 		require.NoError(t, err)
@@ -413,7 +413,7 @@ func TestFaces_auditMarkerEmbeddingModels(t *testing.T) {
 
 		require.NoError(t, entity.Db().Create(m).Error)
 
-		t.Cleanup(func() { entity.Db().Delete(m) })
+		t.Cleanup(func() { entity.UnscopedDb().Delete(m) })
 
 		counts, err := query.MarkerEmbeddingModels()
 		require.NoError(t, err)
@@ -452,7 +452,7 @@ func TestFaces_auditMarkerDetectModels(t *testing.T) {
 		}
 
 		require.NoError(t, entity.Db().Create(m).Error)
-		t.Cleanup(func() { entity.Db().Delete(m) })
+		t.Cleanup(func() { entity.UnscopedDb().Delete(m) })
 	}
 
 	t.Run("WarnsAboutAnotherDetector", func(t *testing.T) {
@@ -512,7 +512,7 @@ func TestFaces_auditProvenance(t *testing.T) {
 
 		require.NoError(t, entity.Db().Create(m).Error)
 
-		t.Cleanup(func() { entity.Db().Delete(m) })
+		t.Cleanup(func() { entity.UnscopedDb().Delete(m) })
 
 		hook := captureLog(t)
 		w.auditProvenance()

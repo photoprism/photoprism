@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 )
 
 func TestGetPreview(t *testing.T) {
@@ -16,8 +17,9 @@ func TestGetPreview(t *testing.T) {
 	preview := func(t *testing.T, path string) int {
 		t.Helper()
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		SharePreview(router)
 
 		return PerformRequest(app, "GET", path).Code

@@ -8,9 +8,11 @@ import (
 	"testing"
 
 	gcmp "github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/config/customize"
 )
 
 // listFilesAndFoldersRecursive lists all files and folders.
@@ -33,6 +35,10 @@ func TestValidateFiles(t *testing.T) {
 		// Count the number of files so we can check if some have been created/removed.
 		// ToDo: refactor this so it will not fail to detect cases where a file is created and another file is deleted.
 		c := config.TestConfig()
+		o := c.Options()
+		optExpect := *o
+		s := c.Settings()
+		setExpect := *s
 		importFiles, err := listFilesAndFoldersRecursive(c.ImportPath())
 		require.NoError(t, err, "listing ImportPath")
 		originalFiles, err := listFilesAndFoldersRecursive(c.OriginalsPath())
@@ -42,10 +48,13 @@ func TestValidateFiles(t *testing.T) {
 
 		t.Cleanup(func() {
 			t.Helper()
+			o := c.Options()
+			optActual := *o
+			s := c.Settings()
+			setActual := *s
 
 			failed := false
 			// Validate the files on the file system
-			c := config.TestConfig()
 			importFilesAfter, err := listFilesAndFoldersRecursive(c.ImportPath())
 			require.NoError(t, err, "listing ImportPath")
 			if diff := gcmp.Diff(importFiles, importFilesAfter); diff != "" {
@@ -63,6 +72,18 @@ func TestValidateFiles(t *testing.T) {
 			if diff := gcmp.Diff(sidecarFiles, sidecarFilesAfter); diff != "" {
 				failed = true
 				t.Logf("Sidecar: Difference is %s", diff)
+			}
+
+			optIU := cmpopts.IgnoreUnexported(config.Options{})
+			if diff := gcmp.Diff(optExpect, optActual, optIU); diff != "" {
+				failed = true
+				t.Logf("Config.Options: Difference is %s", diff)
+			}
+
+			optIU = cmpopts.IgnoreUnexported(customize.Settings{})
+			if diff := gcmp.Diff(setExpect, setActual, optIU); diff != "" {
+				failed = true
+				t.Logf("Config.Settings: Difference is %s", diff)
 			}
 
 			if failed {

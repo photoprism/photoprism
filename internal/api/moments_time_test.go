@@ -12,6 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
@@ -26,8 +27,9 @@ func TestGetMomentsTime(t *testing.T) {
 	})
 	t.Run("Unauthenticated", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+
 		GetMomentsTime(router)
 
 		r := PerformRequest(app, http.MethodGet, "/api/v1/moments/time")
@@ -52,8 +54,8 @@ func TestGetMomentsTime_Access(t *testing.T) {
 	testentity.CleanupTestUsersClearLoginAt(t, 1)
 
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 	GetMomentsTime(router)
 
 	session := func(t *testing.T, scope string, user *entity.User) string {

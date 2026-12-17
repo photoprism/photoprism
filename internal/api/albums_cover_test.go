@@ -12,6 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -41,7 +42,7 @@ func TestCoverSize(t *testing.T) {
 		// The cap relies on the pre-cached size never being configurable below fit_720.
 		cached, onDemand := thumb.SizeCached, thumb.SizeOnDemand
 		thumb.SizeCached, thumb.SizeOnDemand = thumb.SizeFit720.Width, thumb.SizeFit720.Width
-		defer func() { thumb.SizeCached, thumb.SizeOnDemand = cached, onDemand }()
+		t.Cleanup(func() { thumb.SizeCached, thumb.SizeOnDemand = cached, onDemand })
 
 		for name, size := range thumb.Sizes {
 			assert.False(t, coverSize(size).Uncached(), "%s", name)
@@ -81,8 +82,8 @@ func TestAlbumCover(t *testing.T) {
 	})
 	t.Run("InvalidToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 		AlbumCover(router)
 		r := PerformRequest(app, "GET", "/api/v1/albums/as6sg6bxpogaaba8/t/xxx/tile_500")
 		assert.Equal(t, http.StatusForbidden, r.Code)
@@ -282,8 +283,8 @@ func TestAlbumCover_Cover(t *testing.T) {
 		assert.Equal(t, albumIconSvg, r.Body.Bytes())
 	})
 	t.Run("InvalidToken", func(t *testing.T) {
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		r := PerformRequest(app, http.MethodGet, "/api/v1/albums/"+uid+"/t/xxx/cover")
 		assert.Equal(t, http.StatusForbidden, r.Code)

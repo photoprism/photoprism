@@ -19,6 +19,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -220,6 +221,7 @@ func TestVisionApiDisabled(t *testing.T) {
 		// A request without permission is refused before the API is checked, with its own single response.
 		for _, tc := range endpoints {
 			app, router, conf := NewApiTest()
+			testconfig.CleanupTestResetOptionAuthMode(t, conf)
 			conf.SetAuthMode(config.AuthModePasswd)
 			tc.register(router)
 
@@ -378,6 +380,7 @@ func TestVisionServiceKeyDisabled(t *testing.T) {
 		conf.SetAuthMode(origAuthMode)
 		conf.Propagate()
 	})
+	testconfig.CleanupTestResetNamedOptions(t, conf, "PreviewToken")
 
 	// Returns the response to a labels request with the specified token and the audit messages it logged.
 	post := func(t *testing.T, token string) (*httptest.ResponseRecorder, []string) {

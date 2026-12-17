@@ -19,6 +19,8 @@ import (
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -193,12 +195,14 @@ func TestShareFeatureSwitch_Routes(t *testing.T) {
 }
 
 func TestShareFeatureSwitch_CreateSession(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 5)
 	tokenBody := `{"token": "` + shareFixture.LinkToken + `"}`
 
 	t.Run("VisitorEnabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		installAuthBudget(t, 10)
 		keepLinkViews(t)
 		setSharing(t, true)
@@ -212,8 +216,9 @@ func TestShareFeatureSwitch_CreateSession(t *testing.T) {
 	})
 	t.Run("VisitorDisabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		installAuthBudget(t, 10)
 		keepLinkViews(t)
 		CreateSession(router)
@@ -245,8 +250,9 @@ func TestShareFeatureSwitch_CreateSession(t *testing.T) {
 	})
 	t.Run("SignedInDisabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		installAuthBudget(t, 10)
 		alice := entity.UserFixtures.Pointer("alice")
 		withoutUserShare(t, alice, shareFixture.ShareUID)
@@ -267,8 +273,9 @@ func TestShareFeatureSwitch_CreateSession(t *testing.T) {
 	})
 	t.Run("CredentialsDisabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		installAuthBudget(t, 10)
 		alice := entity.UserFixtures.Pointer("alice")
 		withoutUserShare(t, alice, shareFixture.ShareUID)
@@ -284,8 +291,9 @@ func TestShareFeatureSwitch_CreateSession(t *testing.T) {
 	})
 	t.Run("RedeemedBeforeDisabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		installAuthBudget(t, 10)
 		keepLinkViews(t)
 		setSharing(t, true)

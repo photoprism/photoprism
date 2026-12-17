@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/fs/disk"
@@ -282,10 +283,10 @@ func TestGetDownload_FormatAvc(t *testing.T) {
 	t.Run("SharedHash", func(t *testing.T) {
 		// The visitor's album holds the picture of the second file with this hash.
 		const albumUID = "as6sg6bxpogaaba8"
-		mode := conf.AuthMode()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
 		conf.Propagate()
-		t.Cleanup(func() { conf.SetAuthMode(mode); conf.Propagate() })
+		t.Cleanup(func() { conf.Propagate() })
 		hidden := entity.NewPhoto(false)
 		require.NoError(t, hidden.Create())
 		t.Cleanup(func() { entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", hidden.ID) })

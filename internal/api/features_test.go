@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/i18n"
 )
 
@@ -175,8 +176,8 @@ func TestFeatureGates(t *testing.T) {
 			assert.Equal(t, i18n.Msg(endpoint.err), gjson.Get(r.Body.String(), "error").String())
 
 			// Authentication is checked before the switch.
+			testconfig.CleanupTestResetOptionAuthMode(t, conf)
 			conf.SetAuthMode(config.AuthModePasswd)
-			t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 			r = PerformRequestWithBody(app, method, endpoint.path, "{")
 			assert.Equal(t, http.StatusUnauthorized, r.Code)
 		})

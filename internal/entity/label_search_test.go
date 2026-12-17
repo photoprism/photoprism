@@ -16,7 +16,7 @@ func TestActiveLabelByExactName(t *testing.T) {
 		require.NotNil(t, original)
 
 		t.Cleanup(func() {
-			_ = Db().Unscoped().Delete(original).Error
+			_ = UnscopedDb().Delete(original).Error
 			FlushLabelCache()
 		})
 
@@ -34,7 +34,7 @@ func TestActiveLabelByExactName(t *testing.T) {
 		require.NotNil(t, first)
 
 		t.Cleanup(func() {
-			_ = Db().Unscoped().Delete(first).Error
+			_ = UnscopedDb().Delete(first).Error
 			FlushLabelCache()
 		})
 
@@ -72,8 +72,8 @@ func TestFindLabels(t *testing.T) {
 		require.NotNil(t, second)
 
 		t.Cleanup(func() {
-			_ = Db().Unscoped().Delete(second).Error
-			_ = Db().Unscoped().Delete(first).Error
+			_ = UnscopedDb().Delete(second).Error
+			_ = UnscopedDb().Delete(first).Error
 			FlushLabelCache()
 		})
 
@@ -92,7 +92,7 @@ func TestFindLabels(t *testing.T) {
 		require.NotNil(t, original)
 
 		t.Cleanup(func() {
-			_ = Db().Unscoped().Delete(original).Error
+			_ = UnscopedDb().Delete(original).Error
 			FlushLabelCache()
 		})
 

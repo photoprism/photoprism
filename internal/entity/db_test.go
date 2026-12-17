@@ -148,7 +148,7 @@ func TestDisableAssociationSaves(t *testing.T) {
 		label := LabelFixtures.Get("cake")
 		category := LabelFixtures.Get("cow")
 		cond := "label_id = ? AND category_id = ?"
-		t.Cleanup(func() { _ = Db().Where(cond, label.ID, category.ID).Delete(&Category{}).Error })
+		t.Cleanup(func() { _ = UnscopedDb().Where(cond, label.ID, category.ID).Delete(&Category{}).Error })
 
 		// The Association API saves through the removed callbacks, so Append reports no error and writes no row.
 		require.NoError(t, Db().Model(&label).Association("LabelCategories").Append(&category))
@@ -167,7 +167,7 @@ func TestDisableAssociationSaves(t *testing.T) {
 			t.Cleanup(func() { _ = UnscopedDb().Delete(m).Error })
 		}
 
-		t.Cleanup(func() { _ = Db().Where("label_id = ?", label.ID).Delete(&Category{}).Error })
+		t.Cleanup(func() { _ = UnscopedDb().Where("label_id = ?", label.ID).Delete(&Category{}).Error })
 		require.NoError(t, Db().Create(&Category{LabelID: label.ID, CategoryID: linked.ID}).Error)
 
 		// Replace deletes the links it does not keep, but saves the new ones through the removed callbacks.

@@ -18,18 +18,20 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 // TestWebSocket_Config checks which client config the connection handshake returns for a session.
 func TestWebSocket_Config(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	userToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
 	require.NotEmpty(t, userToken)
-	t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error) })
+	testentity.CleanupTestSaveUsers(t, "alice")
 
 	WebSocket(router)
 
@@ -161,8 +163,8 @@ func TestWebSocket_Config(t *testing.T) {
 // TestWebSocket_AuthLimit checks that failed session tokens sent over a WebSocket count against the client's authentication rate limit.
 func TestWebSocket_AuthLimit(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 
 	origLimit := limiter.Auth
 	t.Cleanup(func() { limiter.Auth = origLimit })

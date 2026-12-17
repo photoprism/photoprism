@@ -11,6 +11,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -19,9 +20,7 @@ import (
 func TestUploadUserFilesNames(t *testing.T) {
 	app, router, conf := NewApiTest()
 	UploadUserFiles(router)
-	options := *conf.Options()
-	mode := conf.AuthMode()
-	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
+	testconfig.CleanupTestResetAllOptions(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Options().StoragePath = t.TempDir()
 	conf.Options().UploadArchives = true

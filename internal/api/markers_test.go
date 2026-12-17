@@ -19,6 +19,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/internal/thumb/crop"
 	"github.com/photoprism/photoprism/pkg/authn"
@@ -441,9 +442,8 @@ func TestUpdateMarker_NamedCluster(t *testing.T) {
 	app, router, conf := NewApiTest()
 	UpdateMarker(router)
 
-	prevAuthMode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 
 	sess := entity.NewSession(conf.SessionMaxAge(), 0)
 	sess.SetUser(entity.UserFixtures.Pointer("alice"))

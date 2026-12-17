@@ -13,18 +13,31 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
+// cleanupMetrics resets the metrics client and associated records, plus removes any non fixture sessions to prevent "deleted n session(s) to enforce token limit".
+func cleanupMetrics(t testing.TB) {
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "client_uid = ? and ref_id <> ?", "cs5cpu17n6gj2qo5", "sessgh612345").Error)
+		entity.FlushSessionCache()
+	})
+	testentity.CleanupTestSaveSessions(t, "client_metrics")
+	testentity.CleanupTestSaveClients(t, "metrics")
+}
+
 func TestClusterPermissions(t *testing.T) {
+	testentity.CleanupTestSaveSessions(t, "client_metrics")
 	t.Run("UnauthorizedWhenPublicDisabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		enablePortalAPIs(t, conf)
 
 		// Disable public mode so Auth requires a session.
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		ClusterSummary(router)
 		ClusterMetrics(router)
@@ -67,12 +80,13 @@ func TestClusterPermissions(t *testing.T) {
 	t.Run("ClientInsufficientScope", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		enablePortalAPIs(t, conf)
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		// Acquire client token with metrics scope (does not include cluster).
 		OAuthToken(router)
 
+		cleanupMetrics(t)
 		data := url.Values{
 			"grant_type":    {authn.GrantClientCredentials.String()},
 			"client_id":     {"cs5cpu17n6gj2qo5"},
@@ -85,10 +99,7 @@ func TestClusterPermissions(t *testing.T) {
 		app.ServeHTTP(w, req)
 		assert.Equal(t, http.StatusOK, w.Code)
 		token := gjson.Get(w.Body.String(), "access_token").String()
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Model(&entity.Client{}).Where("client_uid = ?", "cs5cpu17n6gj2qo5").UpdateColumn("last_active", 0).Error)
-			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "client_uid = ? and ref_id <> ?", "cs5cpu17n6gj2qo5", "sessgh612345").Error)
-		})
+		cleanupMetrics(t)
 
 		ClusterSummary(router)
 		ClusterMetrics(router)

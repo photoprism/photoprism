@@ -13,6 +13,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -59,9 +60,8 @@ func TestUpdateFace_Subject(t *testing.T) {
 	app, router, conf := NewApiTest()
 	UpdateFace(router)
 
-	prevAuthMode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 
 	admin, err := entity.AddClientSession("update-face-admin", conf.SessionMaxAge(), "*",
 		authn.GrantPassword, entity.UserFixtures.Pointer("alice"))

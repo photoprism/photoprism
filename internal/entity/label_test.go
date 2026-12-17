@@ -210,8 +210,8 @@ func TestFirstOrCreateLabel(t *testing.T) {
 		}
 
 		t.Cleanup(func() {
-			_ = Db().Unscoped().Delete(second).Error
-			_ = Db().Unscoped().Delete(first).Error
+			_ = UnscopedDb().Delete(second).Error
+			_ = UnscopedDb().Delete(first).Error
 		})
 
 		assert.Equal(t, "问", first.LabelName)
@@ -231,7 +231,7 @@ func TestFirstOrCreateLabel(t *testing.T) {
 		require.NotNil(t, result)
 
 		t.Cleanup(func() {
-			_ = Db().Unscoped().Delete(result).Error
+			_ = UnscopedDb().Delete(result).Error
 			FlushLabelCache()
 		})
 
@@ -249,7 +249,7 @@ func TestFirstOrCreateLabel(t *testing.T) {
 		require.NotNil(t, original)
 
 		t.Cleanup(func() {
-			_ = Db().Unscoped().Delete(original).Error
+			_ = UnscopedDb().Delete(original).Error
 			FlushLabelCache()
 		})
 
@@ -368,7 +368,7 @@ func TestLabel_SaveForm_CollidingSlug(t *testing.T) {
 	}
 
 	t.Cleanup(func() {
-		_ = Db().Unscoped().Delete(base).Error
+		_ = UnscopedDb().Delete(base).Error
 	})
 
 	originalSlug := other.LabelSlug
@@ -520,7 +520,7 @@ func createTestLabel(t *testing.T, prefix string) *Label {
 	require.NoError(t, label.Save())
 
 	t.Cleanup(func() {
-		_ = Db().Unscoped().Delete(label).Error
+		_ = UnscopedDb().Delete(label).Error
 	})
 
 	return label

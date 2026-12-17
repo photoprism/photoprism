@@ -467,7 +467,7 @@ func TestClient_Updates(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() {
-			require.NoError(t, Db().Model(&Client{}).Where("client_uid = ?", m.ClientUID).UpdateColumn("auth_scope", "").Error)
+			require.NoError(t, UnscopedDb().Model(&Client{}).Where("client_uid = ?", m.ClientUID).UpdateColumn("auth_scope", "").Error)
 		})
 
 		assert.Equal(t, "metrics", m.AuthScope)

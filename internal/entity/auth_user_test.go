@@ -2081,7 +2081,7 @@ func TestUser_SaveForm(t *testing.T) {
 		frm.DisplayName = "New Name"
 		err = Admin.SaveForm(frm, UserFixtures.Pointer("alice"), true, false)
 		t.Cleanup(func() {
-			require.NoError(t, Db().Model(&User{}).Where("id = ?", m.ID).UpdateColumn("display_name", "Admin").Error)
+			require.NoError(t, UnscopedDb().Model(&User{}).Where("id = ?", m.ID).UpdateColumn("display_name", "Admin").Error)
 		})
 
 		assert.NoError(t, err)
@@ -2525,7 +2525,7 @@ func TestUser_SetFamilyName(t *testing.T) {
 
 func TestUser_SetAvatar(t *testing.T) {
 	t.Cleanup(func() {
-		require.NoError(t, Db().Model(&User{}).Where("id = ?", Admin.ID).UpdateColumns(Values{"thumb_src": "", "thumb": ""}).Error)
+		require.NoError(t, UnscopedDb().Model(&User{}).Where("id = ?", Admin.ID).UpdateColumns(Values{"thumb_src": "", "thumb": ""}).Error)
 		Admin.Thumb = ""
 		Admin.ThumbSrc = ""
 	})
@@ -3383,7 +3383,7 @@ func TestUser_RevokeDerivedSessions(t *testing.T) {
 		m := FindLocalUser("alice")
 
 		assert.Equal(t, 0, m.RevokeDerivedSessions([]string{rnd.SessionID("69be27ac5ca305b394046a83f6fda18167ca3d3f2dbe7ac0")}))
-		t.Cleanup(func() { require.NoError(t, Db().Create(SessionFixtures.Pointer("alice")).Error) })
+		t.Cleanup(func() { require.NoError(t, UnscopedDb().Create(SessionFixtures.Pointer("alice")).Error) })
 		assert.Equal(t, 1, m.RevokeDerivedSessions([]string{}))
 	})
 }
@@ -3503,7 +3503,7 @@ func TestUser_InvalidPasscode(t *testing.T) {
 	t.Cleanup(func() {
 		m = UserFixtures.Get("jane")
 		require.NoError(t, UnscopedDb().Model(&User{}).Where("id = ?", m.ID).UpdateColumns(Values{"auth_method": m.AuthMethod}).Error)
-		require.NoError(t, Db().Create(PasscodeFixtures.Pointer("jane")).Error)
+		require.NoError(t, UnscopedDb().Create(PasscodeFixtures.Pointer("jane")).Error)
 	})
 	passcode := m.Passcode("totp")
 
@@ -3517,7 +3517,7 @@ func TestUser_Passcodes(t *testing.T) {
 		t.Cleanup(func() {
 			m = UserFixtures.Get("alice")
 			require.NoError(t, UnscopedDb().Model(&User{}).Where("id = ?", m.ID).UpdateColumns(Values{"auth_method": m.AuthMethod}).Error)
-			require.NoError(t, Db().Create(PasscodeFixtures.Pointer("alice")).Error)
+			require.NoError(t, UnscopedDb().Create(PasscodeFixtures.Pointer("alice")).Error)
 		})
 		assert.Equal(t, "default", m.AuthMethod)
 
@@ -3762,7 +3762,7 @@ func TestUser_RedeemToken(t *testing.T) {
 		assert.Equal(t, 1, m.RedeemToken("4jxf3jfn2k"))
 		t.Cleanup(func() {
 			require.NoError(t, UnscopedDb().Where("share_uid = ?", "as6sg6bxpogaaba7").Delete(&UserShare{}).Error)
-			require.NoError(t, Db().Model(&Link{}).Where("link_token = ?", "4jxf3jfn2k").UpdateColumn("link_views", 0).Error)
+			require.NoError(t, UnscopedDb().Model(&Link{}).Where("link_token = ?", "4jxf3jfn2k").UpdateColumn("link_views", 0).Error)
 		})
 		m.RefreshShares()
 		assert.Equal(t, "as6sg6bxpogaaba7", m.UserShares[0].ShareUID)
@@ -3836,7 +3836,7 @@ func TestUser_SetValuesFromCliScope(t *testing.T) {
 	original := user.UserScope
 	t.Cleanup(func() {
 		user.UserScope = original
-		require.NoError(t, Db().Save(SessionFixtures.Pointer("alice")).Error)
+		require.NoError(t, UnscopedDb().Save(SessionFixtures.Pointer("alice")).Error)
 	})
 
 	app := cli.NewApp()

@@ -13,6 +13,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 )
@@ -75,8 +76,8 @@ func TestExportEligible(t *testing.T) {
 
 func TestDownloadRefused(t *testing.T) {
 	conf := get.Config()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	t.Run("DownloadsEnabled", func(t *testing.T) {
 		setDownloadSettings(t, true, false, false)
@@ -106,8 +107,8 @@ func TestDownloadRefused(t *testing.T) {
 	})
 	t.Run("PublicMode", func(t *testing.T) {
 		setDownloadSettings(t, false, false, false)
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePublic)
-		defer conf.SetAuthMode(config.AuthModePasswd)
 		assert.False(t, downloadRefused(downloadCtx(""), nil))
 	})
 }
@@ -159,6 +160,7 @@ func TestDownloadRoleDenied(t *testing.T) {
 
 		for _, e := range downloadEndpoints() {
 			app, router, conf := NewApiTest()
+			testconfig.CleanupTestResetOptionAuthMode(t, conf)
 			conf.SetAuthMode(config.AuthModePasswd)
 			e.register(router)
 			r := PerformRequest(app, http.MethodGet, e.path+"?t="+tokens.SignDownload(visitor.ID))
@@ -176,8 +178,8 @@ func TestDownloadSettings(t *testing.T) {
 	app, router, conf := NewApiTest()
 	options := *conf.Options()
 	t.Cleanup(func() { *conf.Options() = options; conf.Propagate() })
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 	conf.Options().OriginalsPath = t.TempDir()
 	conf.Propagate()
 	GetPhotoDownload(router)
@@ -268,8 +270,8 @@ func TestDownloadSettings(t *testing.T) {
 func TestExportEligible_ClientConfig(t *testing.T) {
 	// Public mode is exempt from the download settings and returns the global settings to every session.
 	conf := get.Config()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 	setDownloadSettings(t, false, false, true)
 
 	check := func(t *testing.T, sess *entity.Session) {

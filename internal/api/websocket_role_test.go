@@ -17,6 +17,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -114,8 +115,8 @@ func wsRefused(t *testing.T, admin, conn *websocket.Conn, publish func() string)
 func TestWebSocket_EffectiveRole(t *testing.T) {
 	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	WebSocket(router)
 	adminToken := AuthenticateAdmin(t, app, router)

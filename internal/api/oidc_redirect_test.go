@@ -26,6 +26,7 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -94,8 +95,8 @@ func TestOIDCRedirect(t *testing.T) {
 	})
 	t.Run("OIDCNotEnabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OIDCRedirect(router)
 
@@ -217,14 +218,14 @@ func TestOIDCRedirectErrorMessage(t *testing.T) {
 func TestOIDCRedirect_ProviderError(t *testing.T) {
 	_, _, conf := NewApiTest()
 	opt := conf.Options()
-	orig, origMode := *opt, conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
+	orig := *opt
 	conf.SetAuthMode(config.AuthModePasswd)
 	opt.OIDCUri = "https://dummy-oidc.example.com/"
 	opt.SiteUrl = "https://app.localssl.dev/"
 	opt.OIDCClient = "photoprism-develop"
 	opt.OIDCSecret = "9d8351a0-ca01-4556-9c37-85eb634869b9"
 	t.Cleanup(func() {
-		conf.SetAuthMode(origMode)
 		opt.OIDCUri, opt.SiteUrl, opt.OIDCClient, opt.OIDCSecret = orig.OIDCUri, orig.SiteUrl, orig.OIDCClient, orig.OIDCSecret
 	})
 	require.True(t, conf.OIDCEnabled())
@@ -249,14 +250,14 @@ func TestOIDCRedirect_ProviderError(t *testing.T) {
 func TestOIDCRedirect_ProviderErrorLine(t *testing.T) {
 	_, _, conf := NewApiTest()
 	opt := conf.Options()
-	orig, origMode := *opt, conf.AuthMode()
+	orig := *opt
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
 	opt.OIDCUri = "https://dummy-oidc.example.com/"
 	opt.SiteUrl = "https://app.localssl.dev/"
 	opt.OIDCClient = "photoprism-develop"
 	opt.OIDCSecret = "9d8351a0-ca01-4556-9c37-85eb634869b9"
 	t.Cleanup(func() {
-		conf.SetAuthMode(origMode)
 		opt.OIDCUri, opt.SiteUrl, opt.OIDCClient, opt.OIDCSecret = orig.OIDCUri, orig.SiteUrl, orig.OIDCClient, orig.OIDCSecret
 	})
 
@@ -714,6 +715,7 @@ func TestOIDCRedirect_Flow(t *testing.T) {
 		t.Cleanup(func() {
 			_ = entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ?", created.UserUID).Error
 			_ = entity.UnscopedDb().Delete(created).Error
+			entity.FlushSessionCache()
 		})
 		require.Nil(t, entity.FindPassword(created.UserUID))
 

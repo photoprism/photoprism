@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/time/unix"
@@ -94,8 +95,8 @@ func newUpdateTestAppPassword(t *testing.T, owner *entity.User, scope string) *e
 // TestUpdateUser_Credentials checks which client sessions may change accounts through the update endpoint.
 func TestUpdateUser_Credentials(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	UpdateUser(router)
 
 	// The request changes the display name, email, upload path, WebDAV and the sign-in method.
@@ -222,8 +223,8 @@ func TestUpdateUser_Credentials(t *testing.T) {
 // TestUpdateUser_EmailDecision checks that a refused email change is logged and never saved, and an allowed one is saved.
 func TestUpdateUser_EmailDecision(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	UpdateUser(router)
 
 	// withUserGrant grants the role the permissions on user accounts until the test ends.

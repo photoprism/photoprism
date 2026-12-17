@@ -16,6 +16,8 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/photoprism"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
@@ -120,8 +122,8 @@ func TestGetFile(t *testing.T) {
 	})
 	t.Run("GuestOutOfScopeNotFound", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 
 		GetFile(router)
 
@@ -129,17 +131,16 @@ func TestGetFile(t *testing.T) {
 		// scoped by search.FileVisibleToSession instead: a file of a private photo is out of scope
 		// for a guest and reported as not found rather than forbidden.
 		authToken := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("visitor")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "gandalf")
+		testentity.CleanupTestSaveSessions(t, "visitor")
 		r := AuthenticatedRequest(app, "GET", "/api/v1/files/"+privateFileHash, authToken)
 		assert.Equal(t, http.StatusNotFound, r.Code)
 	})
 	t.Run("SharedAlbumVisitorRedactsInstanceID", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+
 		GetFile(router)
 
 		// Share the document photo through the album the "visitor" session fixture holds and attach a
@@ -172,10 +173,8 @@ func TestGetFile(t *testing.T) {
 
 		// The "visitor" session fixture holds a share token scoped to sharedAlbumUID.
 		r := AuthenticatedRequest(app, "GET", "/api/v1/files/"+instFileHash, "69be27ac5ca305b394046a83f6fda18167ca3d3f2dbe7ac3")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("visitor")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "gandalf")
+		testentity.CleanupTestSaveSessions(t, "visitor")
 		assert.Equal(t, http.StatusOK, r.Code)
 		// A shared-only session gets the file but not the identifying XMP InstanceID; the display name stays.
 		assert.Equal(t, "", gjson.Get(r.Body.String(), "InstanceID").String())
@@ -265,14 +264,13 @@ func TestGetFileBytes(t *testing.T) {
 		cleanup := writePdfFixture(t)
 		t.Cleanup(func() { cleanup() })
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+
 		GetFileBytes(router)
 		authToken := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("visitor")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "gandalf")
+		testentity.CleanupTestSaveSessions(t, "visitor")
 		r := AuthenticatedRequest(app, "GET", "/api/v1/files/"+pdfFixtureHash+"/file.pdf", authToken)
 		assert.Equal(t, http.StatusNotFound, r.Code)
 	})
@@ -282,8 +280,9 @@ func TestGetFileBytes(t *testing.T) {
 		cleanup := writePdfFixture(t)
 		t.Cleanup(func() { cleanup() })
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+
 		GetFileBytes(router)
 
 		// Attach the PDF document photo to the album shared by the "visitor" session fixture.
@@ -293,15 +292,13 @@ func TestGetFileBytes(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() {
-			entity.Db().Exec("DELETE FROM photos_albums WHERE photo_uid = ? AND album_uid = ?", docPhotoUID, sharedAlbumUID)
+			entity.UnscopedDb().Exec("DELETE FROM photos_albums WHERE photo_uid = ? AND album_uid = ?", docPhotoUID, sharedAlbumUID)
 		})
 
 		// The "visitor" session fixture holds a share token scoped to sharedAlbumUID.
 		r := AuthenticatedRequest(app, "GET", "/api/v1/files/"+pdfFixtureHash+"/file.pdf", "69be27ac5ca305b394046a83f6fda18167ca3d3f2dbe7ac3")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.SessionFixtures.Pointer("visitor")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "gandalf")
+		testentity.CleanupTestSaveSessions(t, "visitor")
 		assert.Equal(t, http.StatusOK, r.Code)
 		assert.Equal(t, header.ContentTypePDF, r.Header().Get("Content-Type"))
 	})

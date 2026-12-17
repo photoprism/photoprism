@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/service/cluster"
 	reg "github.com/photoprism/photoprism/internal/service/cluster/registry"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -25,6 +26,7 @@ import (
 func TestClusterGetTheme(t *testing.T) {
 	t.Run("FeatureDisabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetNamedOptions(t, conf, "NodeRole")
 		// Ensure portal feature flag is disabled.
 		conf.Options().NodeRole = cluster.RoleInstance
 		ClusterGetTheme(router)
@@ -34,6 +36,7 @@ func TestClusterGetTheme(t *testing.T) {
 	})
 	t.Run("NotFound", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetNamedOptions(t, conf, "CustomThemePath")
 		// Enable portal feature flag for this endpoint.
 		enablePortalAPIs(t, conf)
 		ClusterGetTheme(router)
@@ -51,6 +54,7 @@ func TestClusterGetTheme(t *testing.T) {
 	})
 	t.Run("Success", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetNamedOptions(t, conf, "CustomThemePath")
 		// Enable portal feature flag for this endpoint.
 		enablePortalAPIs(t, conf)
 		ClusterGetTheme(router)
@@ -111,6 +115,7 @@ func TestClusterGetTheme(t *testing.T) {
 	})
 	t.Run("Empty", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetNamedOptions(t, conf, "CustomThemePath")
 		// Enable portal feature flag for this endpoint.
 		enablePortalAPIs(t, conf)
 		ClusterGetTheme(router)
@@ -134,6 +139,7 @@ func TestClusterGetTheme(t *testing.T) {
 	})
 	t.Run("CIDRAllowWithoutAuth", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetNamedOptions(t, conf, "ClusterCIDR", "CustomThemePath")
 		// Enable portal role and set CIDR to loopback/10.0.0.0/8 for test.
 		enablePortalAPIs(t, conf)
 		conf.Options().ClusterCIDR = "10.0.0.0/8"
@@ -156,13 +162,10 @@ func TestClusterGetTheme(t *testing.T) {
 	})
 	t.Run("CIDRList", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
+		testconfig.CleanupTestResetNamedOptions(t, conf, "ClusterCIDR", "CustomThemePath")
 		enablePortalAPIs(t, conf)
-		prevClusterCIDR := conf.Options().ClusterCIDR
 		conf.SetAuthMode(config.AuthModePasswd)
-		t.Cleanup(func() {
-			conf.Options().ClusterCIDR = prevClusterCIDR
-			conf.SetAuthMode(config.AuthModePublic)
-		})
 		ClusterGetTheme(router)
 
 		tempTheme := t.TempDir()

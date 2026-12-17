@@ -21,6 +21,8 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -73,8 +75,8 @@ func TestOAuthRevoke_RateLimit(t *testing.T) {
 
 	t.Run("RepeatedUnresolvedTokens", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthRevoke(router)
 		installAuthBudget(t, 3)
@@ -104,8 +106,8 @@ func TestOAuthRevoke_RateLimit(t *testing.T) {
 	})
 	t.Run("MalformedTokensAreAlsoCharged", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthRevoke(router)
 		installAuthBudget(t, 3)
@@ -129,12 +131,13 @@ func TestOAuthRevoke_RateLimit(t *testing.T) {
 		assert.False(t, limiter.Login.Reject(testIP), "revoke must not charge the login budget")
 	})
 	t.Run("ControlTokenEndpointChargesTheSameBudget", func(t *testing.T) {
+		cleanupMetrics(t)
 		// The positive control. The client secret is rejected by form validation, which is
 		// the token endpoint's own limiter.Auth charge site, so this measures the same
 		// bucket the revoke cases do rather than the interactive sign-in one.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthToken(router)
 		installAuthBudget(t, 3)
@@ -167,8 +170,8 @@ func TestOAuthRevoke_RateLimit(t *testing.T) {
 		// The budget the revoke endpoint spends is the one the token endpoint enforces,
 		// so exhausting it here must throttle there too.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthRevoke(router)
 		OAuthToken(router)
@@ -186,6 +189,7 @@ func TestOAuthRevoke_RateLimit(t *testing.T) {
 		assert.True(t, limiter.Auth.Reject(testIP))
 		assert.False(t, limiter.Login.Reject(testIP))
 
+		cleanupMetrics(t)
 		data := url.Values{
 			"grant_type":    {authn.GrantClientCredentials.String()},
 			"client_id":     {"cs5cpu17n6gj2qo5"},
@@ -206,8 +210,8 @@ func TestOAuthRevoke_RateLimit(t *testing.T) {
 		// api.Session charges the budget for the first one internally, so the handler must
 		// not charge again: one rejection costs one token.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		OAuthRevoke(router)
 		installAuthBudget(t, 3)
@@ -231,8 +235,8 @@ func TestOAuthRevoke_RateLimit(t *testing.T) {
 		// OAuth discovery advertises the endpoint, so a conforming client reaches this
 		// shape by following it.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
@@ -256,13 +260,11 @@ func TestOAuthRevoke_RateLimit(t *testing.T) {
 		// so neither the deletion nor a stale entry that no longer resolves may be charged:
 		// a user tidying up a list of app passwords must not throttle themselves out.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
 
 		OAuthToken(router)
 		OAuthRevoke(router)
@@ -315,8 +317,9 @@ func TestOAuthRevoke_RateLimit(t *testing.T) {
 		// The behavior to preserve: a caller revoking its own tokens must not throttle
 		// itself, so a success costs nothing from the budget.
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		dropIsolatedClientSessions(t)
 
 		OAuthToken(router)
@@ -326,6 +329,7 @@ func TestOAuthRevoke_RateLimit(t *testing.T) {
 		t.Cleanup(func() {
 			require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("isolated")).Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "client_uid = ?", "cs5cpu17n6gj2rvk").Error)
+			entity.FlushSessionCache()
 		})
 
 		for i := range 4 {
@@ -366,8 +370,8 @@ func TestOAuthRevoke_RateLimit(t *testing.T) {
 // any status code: only a request that proved possession of nothing is counted.
 func TestOAuthRevoke_ChargesOnlyUnprovenRequests(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	dropIsolatedClientSessions(t)
 
 	OAuthRevoke(router)
@@ -476,8 +480,8 @@ func TestOAuthRevoke_ChargesOnlyUnprovenRequests(t *testing.T) {
 // attaches a default auth header to every call must not throttle its own revocations.
 func TestOAuthRevoke_StaleHeaderWithValidToken(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	dropIsolatedClientSessions(t)
 
 	OAuthToken(router)
@@ -516,8 +520,8 @@ func TestOAuthRevoke_StaleHeaderWithValidToken(t *testing.T) {
 // answered with success (RFC 7009), while the caller's own authentication and authorization are not.
 func TestOAuthRevoke_Answers(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	OAuthRevoke(router)
 
 	// post sends a revoke request with the form values and an optional header token.
@@ -612,8 +616,8 @@ func TestOAuthRevoke_Answers(t *testing.T) {
 
 func TestOAuthRevoke_RateLimitedRefreshToken(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	OAuthRevoke(router)
 	installAuthBudget(t, 3)
 	installAuthorizeBudget(t, 3)

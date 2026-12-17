@@ -25,6 +25,7 @@ func TestClusterHealth(t *testing.T) {
 	t.Run("FeatureDisabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		conf.Options().NodeRole = cluster.RoleInstance
+		t.Cleanup(func() { conf.Options().NodeRole = "" })
 		ClusterHealth(router)
 
 		r := PerformRequest(app, http.MethodGet, "/api/v1/cluster/health")
@@ -32,6 +33,8 @@ func TestClusterHealth(t *testing.T) {
 	})
 	t.Run("ClusterCIDRDenied", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		prevClusterCIDR := conf.Options().ClusterCIDR
+		t.Cleanup(func() { conf.Options().ClusterCIDR = prevClusterCIDR })
 		enablePortalAPIs(t, conf)
 		conf.Options().ClusterCIDR = "192.0.2.0/24"
 		ClusterHealth(router)

@@ -10,6 +10,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 
 	"github.com/stretchr/testify/assert"
@@ -38,8 +39,8 @@ func TestGetAlbum(t *testing.T) {
 	})
 	t.Run("GuestDeniedNotShared", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		GetAlbum(router)
 		sessId := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
@@ -80,6 +81,7 @@ func TestCreateAlbum(t *testing.T) {
 	})
 }
 func TestUpdateAlbum(t *testing.T) {
+	testentity.CleanupTestSaveAlbums(t, "christmas2030")
 	app, router, _ := NewApiTest()
 	CreateAlbum(router)
 	r := PerformRequestWithBody(app, "POST", "/api/v1/albums", `{"Title": "Update", "Description": "To be updated", "Notes": "", "Favorite": true}`)

@@ -10,14 +10,16 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 )
 
 // TestCreateSession_AppPassword checks that signing in with an app password follows the app passwords setting.
 func TestCreateSession_AppPassword(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	CreateSession(router)
 
@@ -26,7 +28,7 @@ func TestCreateSession_AppPassword(t *testing.T) {
 	t.Cleanup(func() { _ = appSess.Delete() })
 
 	signIn := func() int {
-		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error) })
+		testentity.CleanupTestSaveUsers(t, "alice")
 		return PerformRequestWithBody(app, http.MethodPost, "/api/v1/session", form.AsJson(form.Login{
 			Username: "alice",
 			Password: appSess.AuthToken(),

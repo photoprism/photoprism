@@ -20,6 +20,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
@@ -234,6 +235,7 @@ func TestUploadUserFiles_Multipart_SidecarAllowlist(t *testing.T) {
 
 func TestUploadUserFiles_Multipart_ZipExtract(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetNamedOptions(t, conf, "UploadArchives")
 	// Allow archives and restrict allowed extensions to images
 	conf.Options().UploadArchives = true
 	SetTestUploadAllow(t, "jpg,png,zip")
@@ -292,6 +294,7 @@ func TestUploadUserFiles_Multipart_ZipExtract(t *testing.T) {
 
 func TestUploadUserFiles_Multipart_ArchivesDisabled(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetNamedOptions(t, conf, "UploadArchives")
 	// disallow archives while allowing the .zip extension in filter
 	conf.Options().UploadArchives = false
 	SetTestUploadAllow(t, "jpg,zip")
@@ -488,6 +491,7 @@ func TestUploadUserFiles_Multipart_ZipPartialExtraction(t *testing.T) {
 
 func TestUploadUserFiles_Multipart_ZipDeepNestingStress(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetNamedOptions(t, conf, "UploadArchives", "UploadNSFW")
 	conf.Options().UploadArchives = true
 	SetTestUploadAllow(t, "jpg,zip")
 	conf.Options().UploadNSFW = true
@@ -535,6 +539,7 @@ func TestUploadUserFiles_Multipart_ZipDeepNestingStress(t *testing.T) {
 
 func TestUploadUserFiles_Multipart_ZipRejectsHiddenAndTraversal(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetNamedOptions(t, conf, "UploadArchives", "UploadNSFW")
 	conf.Options().UploadArchives = true
 	SetTestUploadAllow(t, "jpg,zip")
 	conf.Options().UploadNSFW = true // skip scanning
@@ -602,6 +607,7 @@ func TestUploadUserFiles_Multipart_ZipRejectsHiddenAndTraversal(t *testing.T) {
 
 func TestUploadUserFiles_Multipart_ZipNestedDirectories(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetNamedOptions(t, conf, "UploadArchives", "UploadNSFW")
 	conf.Options().UploadArchives = true
 	SetTestUploadAllow(t, "jpg,zip")
 	conf.Options().UploadNSFW = true
@@ -671,6 +677,7 @@ func TestUploadUserFiles_Multipart_ZipNestedDirectories(t *testing.T) {
 
 func TestUploadUserFiles_Multipart_ZipImplicitDirectories(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetNamedOptions(t, conf, "UploadArchives", "UploadNSFW")
 	conf.Options().UploadArchives = true
 	SetTestUploadAllow(t, "jpg,zip")
 	conf.Options().UploadNSFW = true
@@ -739,6 +746,7 @@ func TestUploadUserFiles_Multipart_ZipImplicitDirectories(t *testing.T) {
 
 func TestUploadUserFiles_Multipart_ZipAbsolutePathRejected(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetNamedOptions(t, conf, "UploadArchives", "UploadNSFW")
 	conf.Options().UploadArchives = true
 	SetTestUploadAllow(t, "jpg,zip")
 	conf.Options().UploadNSFW = true
@@ -780,6 +788,7 @@ func TestUploadUserFiles_Multipart_ZipAbsolutePathRejected(t *testing.T) {
 
 func TestUploadUserFiles_Multipart_SkippedEntryNames(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetNamedOptions(t, conf, "UploadArchives")
 	conf.Options().UploadArchives = true
 	SetTestUploadAllow(t, "jpg,png,zip")
 	UploadUserFiles(router)

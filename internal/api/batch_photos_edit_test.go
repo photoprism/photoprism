@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
@@ -901,16 +902,15 @@ func TestBatchPhotosEdit(t *testing.T) {
 	})
 	t.Run("ReturnPhotosAndValues", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
 
 		// Attach POST /api/v1/batch/photos/edit request handler.
 		BatchPhotosEdit(router)
 
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
 
 		response := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/edit",
 			`{"photos": ["ps6sg6be2lvl0yh7","ps6sg6be2lvl0yh8","ps6sg6byk7wrbk47","ps6sg6be2lvl0yh0"], "return": true, "values": {}}`,
@@ -952,16 +952,14 @@ func TestBatchPhotosEdit(t *testing.T) {
 	t.Run("ReturnValuesAsAdmin", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		// Attach POST /api/v1/batch/photos/edit request handler.
 		BatchPhotosEdit(router)
 
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
 
 		response := AuthenticatedRequestWithBody(app,
 			"POST", "/api/v1/batch/photos/edit",
@@ -979,16 +977,14 @@ func TestBatchPhotosEdit(t *testing.T) {
 	t.Run("ReturnValuesAsGuest", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		// Attach POST /api/v1/batch/photos/edit request handler.
 		BatchPhotosEdit(router)
 
 		sessId := AuthenticateUser(t, app, router, "gandalf", "Gandalf123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("gandalf")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "gandalf")
 
 		response := AuthenticatedRequestWithBody(app,
 			"POST", "/api/v1/batch/photos/edit",
@@ -1010,12 +1006,12 @@ func TestBatchPhotosEdit(t *testing.T) {
 	// persisted before reload. The fix persists Details immediately after keyword removal.
 	t.Run("RemovedLabelDoesNotReappearFromKeyword", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		authToken := AuthenticateUser(t, app, router, "alice", "Alice123!")
+		testentity.CleanupTestSaveUsers(t, "alice")
 		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
 			require.NoError(t, entity.UnscopedDb().Save(&entity.PhotoLabel{PhotoID: 1000059, LabelID: 1000002, LabelSrc: entity.SrcTitle, Uncertainty: 15, Topicality: 0, NSFW: 0}).Error)
 		})
 
@@ -1139,10 +1135,10 @@ func TestBatchPhotosEdit(t *testing.T) {
 // TestBatchPhotosEdit_AlbumCreator checks that an album created by batch edit records the user who sent the
 // request, and that an album with the same title is reused as it is, whoever created it.
 func TestBatchPhotosEdit_AlbumCreator(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	app, router, conf := NewApiTest()
-	prevAuthMode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(prevAuthMode) })
 	BatchPhotosEdit(router)
 
 	const photoUID = "ps6sg6be2lvl0yh7"

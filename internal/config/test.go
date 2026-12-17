@@ -161,7 +161,7 @@ func NewTestOptionsForPath(dbName, dataPath string) *Options {
 		Copyright:       "(c) 2018-2026 PhotoPrism UG. All rights reserved.",
 		Public:          true,
 		Sponsor:         true,
-		AuthMode:        "",
+		AuthMode:        AuthModePublic, // So that it matches Public = true and can be compared successfully.
 		Test:            true,
 		Debug:           true,
 		Trace:           false,
@@ -193,6 +193,7 @@ func NewTestOptionsForPath(dbName, dataPath string) *Options {
 		ResolutionLimit: 33,
 		VisionApi:       true,
 		DetectNSFW:      true,
+		DisableSips:     true,
 	}
 
 	return opts

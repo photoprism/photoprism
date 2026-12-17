@@ -46,8 +46,8 @@ func TestFindLabel(t *testing.T) {
 		}
 
 		t.Cleanup(func() {
-			_ = Db().Unscoped().Delete(second).Error
-			_ = Db().Unscoped().Delete(first).Error
+			_ = UnscopedDb().Delete(second).Error
+			_ = UnscopedDb().Delete(first).Error
 			FlushLabelCache()
 		})
 

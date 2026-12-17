@@ -9,6 +9,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 )
@@ -50,8 +51,9 @@ func TestSearchLabels_PrivateLabels(t *testing.T) {
 
 	t.Run("Admin", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		SearchLabels(router)
 
 		r := AuthenticatedRequest(app, http.MethodGet, url, AuthenticateAdmin(t, app, router))
@@ -60,8 +62,9 @@ func TestSearchLabels_PrivateLabels(t *testing.T) {
 	})
 	t.Run("ClientWithoutUser", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		SearchLabels(router)
 
 		sess, err := entity.AddClientSession("labels-rule-client", 3600, "labels", authn.GrantClientCredentials, nil)

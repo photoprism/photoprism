@@ -15,6 +15,8 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -43,8 +45,9 @@ func TestOAuthRevoke(t *testing.T) {
 
 	t.Run("ClientSuccessToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		dropIsolatedClientSessions(t)
 		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("isolated")).Error) })
 
@@ -81,8 +84,9 @@ func TestOAuthRevoke(t *testing.T) {
 	})
 	t.Run("FormDataAccessToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		dropIsolatedClientSessions(t)
 		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("isolated")).Error) })
 
@@ -124,8 +128,9 @@ func TestOAuthRevoke(t *testing.T) {
 	})
 	t.Run("FormDataSessionId", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		dropIsolatedClientSessions(t)
 		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("isolated")).Error) })
 
@@ -167,8 +172,9 @@ func TestOAuthRevoke(t *testing.T) {
 	})
 	t.Run("FormDataRefId", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		dropIsolatedClientSessions(t)
 		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("isolated")).Error) })
 
@@ -210,8 +216,9 @@ func TestOAuthRevoke(t *testing.T) {
 	})
 	t.Run("WrongTokenTypeHint", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
+
 		dropIsolatedClientSessions(t)
 		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("isolated")).Error) })
 
@@ -258,7 +265,7 @@ func TestOAuthRevoke(t *testing.T) {
 		app, router, _ := NewApiTest()
 
 		OAuthRevoke(router)
-		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error) })
+		testentity.CleanupTestSaveUsers(t, "alice")
 
 		sess := entity.SessionFixtures.Get("alice_token")
 
@@ -274,14 +281,12 @@ func TestOAuthRevoke(t *testing.T) {
 	})
 	t.Run("UserSuccessToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		sessId := AuthenticateUser(t, app, router, "alice", "Alice123!")
-		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("alice")).Error)
-			require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-		})
+		testentity.CleanupTestSaveUsers(t, "alice")
+		testentity.CleanupTestSaveClients(t, "alice")
 
 		OAuthToken(router)
 		OAuthRevoke(router)

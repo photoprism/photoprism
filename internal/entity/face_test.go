@@ -1290,7 +1290,7 @@ func TestFace_MatchMarkersCore(t *testing.T) {
 
 	m.SetEmbeddings(face.Embeddings{face.FixtureEmbeddingAt(base, dist, 9302)}, cluster.EmbedModel, face.DetectorYuNet)
 	require.NoError(t, Db().Create(m).Error)
-	t.Cleanup(func() { Db().Delete(m) })
+	t.Cleanup(func() { UnscopedDb().Delete(m) })
 
 	// The singleton is offered the same marker first and must leave it alone.
 	require.NoError(t, singleton.MatchMarkers(Faceless))

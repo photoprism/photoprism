@@ -12,6 +12,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
@@ -21,9 +22,8 @@ func TestPhotoLabelPartialAcceptance(t *testing.T) {
 	app, router, conf := NewApiTest()
 	UpdatePhotoLabel(router)
 	RemovePhotoLabel(router)
-	mode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePublic)
-	t.Cleanup(func() { conf.SetAuthMode(mode) })
 	for _, tc := range []struct {
 		name, body     string
 		rename, accept bool
@@ -80,9 +80,8 @@ func TestPhotoLabelPartialAcceptance(t *testing.T) {
 func TestPhotoLabelUncertaintyBounds(t *testing.T) {
 	app, router, conf := NewApiTest()
 	UpdatePhotoLabel(router)
-	mode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePublic)
-	t.Cleanup(func() { conf.SetAuthMode(mode) })
 	for _, tc := range []struct {
 		name, body string
 	}{
@@ -127,9 +126,8 @@ func TestPhotoLabelExplicitUncertainty(t *testing.T) {
 	testentity.CleanupTestResetPhotoCounts(t)
 	app, router, conf := NewApiTest()
 	UpdatePhotoLabel(router)
-	mode := conf.AuthMode()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePublic)
-	t.Cleanup(func() { conf.SetAuthMode(mode) })
 	for _, source := range []struct{ name, value string }{
 		{"Image", entity.SrcImage}, {"Manual", entity.SrcManual}, {"Batch", entity.SrcBatch},
 	} {

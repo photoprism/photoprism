@@ -19,6 +19,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -77,8 +78,8 @@ func authStatus(token string, resource acl.Resource, perm acl.Permission) int {
 // TestAuthAny_UserBoundClient checks how the owner's account state applies to a client that belongs to it.
 func TestAuthAny_UserBoundClient(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	CreateSession(router)
 
@@ -113,8 +114,8 @@ func TestAuthAny_UserBoundClient(t *testing.T) {
 
 func TestAuthAny_UserBoundClientOwnerGone(t *testing.T) {
 	_, _, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	user, sess := newOwnedClientSession(t, "metrics")
 	token := sess.AuthToken()
@@ -284,8 +285,8 @@ func TestAuthAny_UserBoundClientDeactivatedOwner(t *testing.T) {
 	app, router, conf := NewApiTest()
 	options := *conf.Options()
 	t.Cleanup(func() { *conf.Options() = options; conf.Propagate() })
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 	conf.Options().OriginalsPath = t.TempDir()
 	conf.Propagate()
 
@@ -353,8 +354,8 @@ func loadOwnedClientSession(t *testing.T, failReads int32) *entity.Session {
 
 func TestAuthorizeSession_OwnerScopeBeforeScopeCheck(t *testing.T) {
 	_, _, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	t.Run("OwnerReadSucceeds", func(t *testing.T) {
 		s := loadOwnedClientSession(t, 1)
@@ -379,8 +380,8 @@ func TestAuthorizeSession_OwnerScopeBeforeScopeCheck(t *testing.T) {
 
 func TestSessionReusable_OwnerScope(t *testing.T) {
 	_, _, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	t.Run("OwnerReadSucceeds", func(t *testing.T) {
 		s := loadOwnedClientSession(t, 1)

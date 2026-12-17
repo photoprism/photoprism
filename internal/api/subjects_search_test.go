@@ -11,6 +11,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/authn"
 )
 
@@ -31,8 +32,8 @@ func TestSearchSubjects(t *testing.T) {
 	})
 	t.Run("Forbidden", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		SearchSubjects(router)
 
@@ -53,8 +54,8 @@ func TestSearchSubjects(t *testing.T) {
 		// scopes on has to be the one the handler admitted the request on.
 		app, router, conf := NewApiTest()
 
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		SearchSubjects(router)
 		GetSubject(router)

@@ -17,6 +17,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
@@ -85,8 +86,8 @@ func TestDownloadAlbum(t *testing.T) {
 	})
 	t.Run("SignedAdminToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DownloadAlbum(router)
 
@@ -99,8 +100,8 @@ func TestDownloadAlbum(t *testing.T) {
 	})
 	t.Run("SignedVisitorTokenSharedAlbum", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DownloadAlbum(router)
 
@@ -114,8 +115,8 @@ func TestDownloadAlbum(t *testing.T) {
 	})
 	t.Run("SignedVisitorTokenUnsharedAlbum", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DownloadAlbum(router)
 
@@ -133,6 +134,7 @@ func TestDownloadAlbum(t *testing.T) {
 			*conf.Options() = options
 			conf.Propagate()
 		})
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
 		conf.Options().OriginalsPath = t.TempDir()
 		conf.Propagate()
@@ -184,8 +186,8 @@ func TestDownloadAlbum(t *testing.T) {
 	})
 	t.Run("SignedClientTokenOutOfScope", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DownloadAlbum(router)
 
@@ -195,8 +197,8 @@ func TestDownloadAlbum(t *testing.T) {
 	})
 	t.Run("SignedClientTokenForARestrictedAccount", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DownloadAlbum(router)
 
@@ -208,8 +210,8 @@ func TestDownloadAlbum(t *testing.T) {
 	})
 	t.Run("NonJwtHeaderCannotDownloadWithoutToken", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DownloadAlbum(router)
 
@@ -222,8 +224,8 @@ func TestDownloadAlbum(t *testing.T) {
 	})
 	t.Run("CoarseDownloadTokenWorks", func(t *testing.T) {
 		app, router, conf := NewApiTest()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		DownloadAlbum(router)
 
@@ -232,7 +234,7 @@ func TestDownloadAlbum(t *testing.T) {
 		const coarse = "static-download-token"
 		orig := tokens.CoarseDownload
 		tokens.CoarseDownload = coarse
-		defer func() { tokens.CoarseDownload = orig }()
+		t.Cleanup(func() { tokens.CoarseDownload = orig })
 		r := PerformRequest(app, "GET", "/api/v1/albums/as6sg6bxpogaaba8/dl?t="+coarse)
 		assert.Equal(t, http.StatusOK, r.Code)
 	})

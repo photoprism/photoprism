@@ -15,6 +15,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/authn"
 )
 
@@ -50,8 +51,8 @@ func TestAuthDownloadScope(t *testing.T) {
 		// Pins the signer: without this a broken SignDownload would turn every refusal below into a
 		// forged-token 403 that proves nothing about the scope gate.
 		conf := get.Config()
+		testconfig.CleanupTestResetOptionAuthMode(t, conf)
 		conf.SetAuthMode(config.AuthModePasswd)
-		defer conf.SetAuthMode(config.AuthModePublic)
 
 		for _, s := range []entity.Session{refused, wildcard} {
 			got := DownloadSession(downloadCtx("t=" + tokens.SignDownload(s.ID)))
@@ -64,16 +65,16 @@ func TestAuthDownloadScope(t *testing.T) {
 	for _, e := range downloadEndpoints() {
 		t.Run(e.name+"RefusesOutOfScopeSession", func(t *testing.T) {
 			app, router, conf := NewApiTest()
+			testconfig.CleanupTestResetOptionAuthMode(t, conf)
 			conf.SetAuthMode(config.AuthModePasswd)
-			defer conf.SetAuthMode(config.AuthModePublic)
 			e.register(router)
 			r := PerformRequest(app, http.MethodGet, e.path+"?t="+tokens.SignDownload(refused.ID))
 			assert.Equal(t, http.StatusForbidden, r.Code)
 		})
 		t.Run(e.name+"AdmitsWildcardScope", func(t *testing.T) {
 			app, router, conf := NewApiTest()
+			testconfig.CleanupTestResetOptionAuthMode(t, conf)
 			conf.SetAuthMode(config.AuthModePasswd)
-			defer conf.SetAuthMode(config.AuthModePublic)
 			e.register(router)
 			r := PerformRequest(app, http.MethodGet, e.path+"?t="+tokens.SignDownload(wildcard.ID))
 			assert.Equal(t, http.StatusNotFound, r.Code)
@@ -87,8 +88,8 @@ func TestAuthDownloadScopeServesTheSameOriginal(t *testing.T) {
 	app, router, conf := NewApiTest()
 	options := *conf.Options()
 	t.Cleanup(func() { *conf.Options() = options; conf.Propagate() })
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 	conf.Options().OriginalsPath = t.TempDir()
 	conf.Propagate()
 	GetPhotoDownload(router)
@@ -130,19 +131,19 @@ func TestAuthDownloadScopeUnchangedBranches(t *testing.T) {
 		})
 		t.Run(e.name+"CoarseToken", func(t *testing.T) {
 			app, router, conf := NewApiTest()
+			testconfig.CleanupTestResetOptionAuthMode(t, conf)
 			conf.SetAuthMode(config.AuthModePasswd)
-			defer conf.SetAuthMode(config.AuthModePublic)
 			orig := tokens.CoarseDownload
 			tokens.CoarseDownload = "coarse-scope-token"
-			defer func() { tokens.CoarseDownload = orig }()
+			t.Cleanup(func() { tokens.CoarseDownload = orig })
 			e.register(router)
 			r := PerformRequest(app, http.MethodGet, e.path+"?t=coarse-scope-token")
 			assert.NotEqual(t, http.StatusForbidden, r.Code)
 		})
 		t.Run(e.name+"ShareLinkVisitor", func(t *testing.T) {
 			app, router, conf := NewApiTest()
+			testconfig.CleanupTestResetOptionAuthMode(t, conf)
 			conf.SetAuthMode(config.AuthModePasswd)
-			defer conf.SetAuthMode(config.AuthModePublic)
 			visitor := entity.SessionFixtures.Get("visitor")
 			// A share-link session inherits its scope from the visitor account, which is unrestricted.
 			assert.False(t, visitor.SetUser(&entity.Visitor).HasScope())
@@ -209,8 +210,8 @@ func TestSessionDownloadToken(t *testing.T) {
 
 func TestAddTokenHeadersScope(t *testing.T) {
 	conf := get.Config()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 
 	newCtx := func() (*httptest.ResponseRecorder, *gin.Context) {
 		w := httptest.NewRecorder()

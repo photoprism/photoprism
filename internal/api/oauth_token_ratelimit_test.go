@@ -16,14 +16,17 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
 func TestOAuthToken_RateLimit_ClientCredentials(t *testing.T) {
+	cleanupMetrics(t)
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	OAuthToken(router)
 
 	// Tighten rate limits
@@ -64,13 +67,10 @@ func TestOAuthToken_RateLimit_ClientCredentials(t *testing.T) {
 
 func TestOAuthToken_ResponseFields_ClientSuccess(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	OAuthToken(router)
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Save(entity.ClientFixtures.Pointer("metrics")).Error)
-		require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "client_uid = ? and ref_id <> ?", "cs5cpu17n6gj2qo5", "sessgh612345").Error)
-	})
+	cleanupMetrics(t)
 
 	data := url.Values{
 		"grant_type":    {authn.GrantClientCredentials.String()},
@@ -93,13 +93,14 @@ func TestOAuthToken_ResponseFields_ClientSuccess(t *testing.T) {
 
 func TestOAuthToken_ResponseFields_UserSuccess(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	sess := AuthenticateUser(t, app, router, "alice", "Alice123!")
 	OAuthToken(router)
+	testentity.CleanupTestSaveUsers(t, "alice")
 	t.Cleanup(func() {
 		require.NoError(t, entity.UnscopedDb().Delete(&entity.Session{}, "user_uid = ? and client_name = ?", "uqxetse3cy5eo9z2", "TestApp").Error)
-		require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
+		entity.FlushSessionCache()
 	})
 
 	data := url.Values{
@@ -125,12 +126,10 @@ func TestOAuthToken_ResponseFields_UserSuccess(t *testing.T) {
 
 func TestOAuthToken_BadRequestsAndErrors(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	defer conf.SetAuthMode(config.AuthModePublic)
 	OAuthToken(router)
-	t.Cleanup(func() {
-		require.NoError(t, entity.UnscopedDb().Save(entity.UserFixtures.Pointer("alice")).Error)
-	})
+	testentity.CleanupTestSaveUsers(t, "alice")
 
 	// Missing grant_type & creds -> invalid credentials
 	req, _ := http.NewRequest(http.MethodPost, "/api/v1/oauth/token", nil)
