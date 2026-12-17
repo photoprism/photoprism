@@ -33,10 +33,7 @@ func StopServer(router *gin.RouterGroup) {
 
 		options := conf.RedactedOptions()
 
-		// Trigger restart.
-		//
-		// Note that this requires an entrypoint script or other process to
-		// spawns a new instance when the server exists with status code 1.
+		// Trigger a restart, which requires the process that started the server to start it again.
 		c.JSON(http.StatusOK, options)
 		process.Restart()
 	})

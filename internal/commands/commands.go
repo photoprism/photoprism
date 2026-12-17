@@ -46,6 +46,10 @@ import (
 // NONINTERACTIVE is the CLI environment flag to disable prompts.
 const NONINTERACTIVE = "noninteractive"
 
+// ExitRestart is the exit status of the start command when a restart was requested, so that the process
+// that started it can tell a restart from an error and start it again. No error exits with this status.
+const ExitRestart = 75
+
 var log = event.Log
 
 // RunNonInteractively checks if command should run non-interactively.
@@ -230,6 +234,7 @@ func childAlreadyRunning(filePath string) (pid int, running bool, err error) {
 // ExitCode returns the process exit status for an error that app.Run returned without exiting.
 // A canceled operation or interrupted prompt exits 0; the status of an external tool is not passed on.
 // urfave/cli reports a missing required flag with an unexported type, so its name is compared.
+// The container scripts restart only on ExitRestart, so an error must never map to it.
 func ExitCode(err error) int {
 	var exit cli.ExitCoder
 	var execErr *exec.ExitError
@@ -240,10 +245,7 @@ func ExitCode(err error) int {
 	case errors.As(err, &execErr):
 		return 1
 	case errors.As(err, &exit):
-		if code := exit.ExitCode(); code >= 0 && code <= 125 {
-			return code
-		}
-		return 1
+		return errorExitCode(exit.ExitCode())
 	case errors.Is(err, status.ErrCanceled), errors.Is(err, promptui.ErrInterrupt):
 		return 0
 	case fmt.Sprintf("%T", err) == "*cli.errRequiredFlags":
@@ -254,7 +256,7 @@ func ExitCode(err error) int {
 }
 
 // HandleExitErr prints the message of a cli.Exit error like cli.HandleExitCoder, with the message passed
-// through clean.DisplayLines, and exits with its code. A cli.MultiError is handled the same way.
+// through clean.DisplayLines, and exits with its code as errorExitCode maps it. A cli.MultiError is handled the same way.
 func HandleExitErr(_ *cli.Context, err error) {
 	switch e := err.(type) { //nolint:errorlint // matches cli.HandleExitCoder
 	case cli.ExitCoder:
@@ -268,14 +270,24 @@ func HandleExitErr(_ *cli.Context, err error) {
 			_, _ = fmt.Fprintln(cli.ErrWriter, clean.DisplayLines(msg))
 		}
 
-		cli.OsExiter(e.ExitCode())
+		cli.OsExiter(errorExitCode(e.ExitCode()))
 	case cli.MultiError:
 		cli.OsExiter(printMultiError(e))
 	}
 }
 
+// errorExitCode returns the exit status for the code of a cli.ExitCoder error: the code if it is
+// between 0 and 125, the range a command's own status may use, and not ExitRestart, and 1 otherwise.
+func errorExitCode(code int) int {
+	if code < 0 || code > 125 || code == ExitRestart {
+		return 1
+	}
+
+	return code
+}
+
 // printMultiError prints the errors of a cli.MultiError like cli.HandleExitCoder and returns the exit code
-// of the last cli.ExitCoder, or 1.
+// of the last cli.ExitCoder as errorExitCode maps it, or 1.
 func printMultiError(multiErr cli.MultiError) int {
 	code := 1
 
@@ -286,7 +298,7 @@ func printMultiError(multiErr cli.MultiError) int {
 			_, _ = fmt.Fprintln(cli.ErrWriter, clean.DisplayLines(err.Error()))
 
 			if exitErr, ok := err.(cli.ExitCoder); ok { //nolint:errorlint // matches cli.HandleExitCoder
-				code = exitErr.ExitCode()
+				code = errorExitCode(exitErr.ExitCode())
 			}
 		}
 	}
