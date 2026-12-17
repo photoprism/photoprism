@@ -258,7 +258,7 @@ Cluster Registry & Provisioner Cheatsheet
   - Admin responses may include `AdvertiseUrl` and `Database`; non-admin responses are redacted by default.
 - Cluster CLI highlights:
   - `photoprism cluster register` supports `--site-url` and `--advertise-url`. Both values are always forwarded to the Portal regardless of whether they differ.
-  - Automatic MariaDB credential rotation logic lives in `config.ShouldAutoRotateDatabase()` and is shared by both the CLI and node bootstrap.
+  - Automatic MariaDB credential rotation logic lives in `config.ShouldAutoRotateDatabase()` and is shared by both the CLI and node bootstrap. `cluster register --rotate-secret` skips it on a node that has client credentials.
 
 Frequently Touched Files (by topic)
 - CLI wiring: `cmd/photoprism/photoprism.go`, `internal/commands/commands.go`

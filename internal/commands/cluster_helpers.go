@@ -24,6 +24,18 @@ func isLocalNode(conf *config.Config, name string) bool {
 	return clean.DNSLabel(name) == conf.NodeName()
 }
 
+// localNodeCredentials returns the client credentials in the config if name is the local node, and true if
+// both the client ID and the secret are set.
+func localNodeCredentials(conf *config.Config, name string) (id, secret string, ok bool) {
+	if !isLocalNode(conf, name) {
+		return "", "", false
+	}
+
+	id, secret = strings.TrimSpace(conf.NodeClientID()), strings.TrimSpace(conf.NodeClientSecret())
+
+	return id, secret, id != "" && secret != ""
+}
+
 // declareLocalGroupConfig adds the group admission config of this instance to a registration
 // request that names this instance, and leaves a request for any other node unchanged.
 func declareLocalGroupConfig(conf *config.Config, req *cluster.RegisterRequest) {
@@ -133,9 +145,9 @@ func portalUnreachableError(portalURL string, err error) error {
 // A first join, or credentials the Portal no longer honors, uses the join token; the Portal
 // still refuses that for a name it holds, so the fallback widens nothing.
 func clusterRegisterToken(conf *config.Config, portalURL, joinToken, nodeName string) (string, error) {
-	id, secret := strings.TrimSpace(conf.NodeClientID()), strings.TrimSpace(conf.NodeClientSecret())
+	id, secret, ok := localNodeCredentials(conf, nodeName)
 
-	if id == "" || secret == "" || !isLocalNode(conf, nodeName) {
+	if !ok {
 		if joinToken == "" {
 			return "", ErrMissingPortalToken
 		}

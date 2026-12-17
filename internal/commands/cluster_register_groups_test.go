@@ -72,6 +72,41 @@ func TestIsLocalNode(t *testing.T) {
 	assert.False(t, isLocalNode(conf, ""))
 }
 
+func TestLocalNodeCredentials(t *testing.T) {
+	conf := get.Config()
+
+	// The secret file of the shared config folder takes precedence over the option.
+	previousPath := conf.Options().ConfigPath
+	t.Cleanup(func() { conf.Options().ConfigPath = previousPath })
+	conf.Options().ConfigPath = t.TempDir()
+
+	t.Run("Success", func(t *testing.T) {
+		setNodeCredentials(t, conf, "pp-local-node", cluster.ExampleClientID, cluster.ExampleClientSecret+"\n")
+
+		id, secret, ok := localNodeCredentials(conf, "pp-local-node")
+		assert.True(t, ok)
+		assert.Equal(t, cluster.ExampleClientID, id)
+		assert.Equal(t, cluster.ExampleClientSecret, secret)
+	})
+	t.Run("OtherNode", func(t *testing.T) {
+		setNodeCredentials(t, conf, "pp-local-node", cluster.ExampleClientID, cluster.ExampleClientSecret)
+
+		id, secret, ok := localNodeCredentials(conf, "pp-other-node")
+		assert.False(t, ok)
+		assert.Empty(t, id)
+		assert.Empty(t, secret)
+	})
+	t.Run("Incomplete", func(t *testing.T) {
+		setNodeCredentials(t, conf, "pp-local-node", cluster.ExampleClientID, " \n")
+		_, _, ok := localNodeCredentials(conf, "pp-local-node")
+		assert.False(t, ok)
+
+		setNodeCredentials(t, conf, "pp-local-node", "", cluster.ExampleClientSecret)
+		_, _, ok = localNodeCredentials(conf, "pp-local-node")
+		assert.False(t, ok)
+	})
+}
+
 func TestDeclareLocalGroupConfig(t *testing.T) {
 	conf := get.Config()
 	setNodeCredentials(t, conf, "pp-local-node", "", "")

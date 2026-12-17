@@ -561,6 +561,50 @@ func TestClusterRegister_WriteConfigRefusedDatabase(t *testing.T) {
 	})
 }
 
+// TestClusterRegister_AutoRotateDatabase checks when the command requests database credentials on its own.
+func TestClusterRegister_AutoRotateDatabase(t *testing.T) {
+	conf := get.Config()
+	previousOptions := *conf.Options()
+	t.Cleanup(func() { *conf.Options() = previousOptions })
+
+	// The secret file of the shared config folder takes precedence over the option.
+	conf.Options().ConfigPath = t.TempDir()
+
+	for _, tc := range []struct {
+		name     string
+		id       string
+		secret   string
+		password string
+		args     []string
+		database bool
+	}{
+		{"JoinedRotateSecret", cluster.ExampleClientID, cluster.ExampleClientSecret, "", []string{"--rotate-secret"}, false},
+		{"JoinedRotateBoth", cluster.ExampleClientID, cluster.ExampleClientSecret, "", []string{"--rotate", "--rotate-secret"}, true},
+		{"JoinedRegister", cluster.ExampleClientID, cluster.ExampleClientSecret, "", nil, true},
+		{"NotJoinedRotateSecret", "", "", "", []string{"--rotate-secret"}, true},
+		{"NoClientID", "", cluster.ExampleClientSecret, "", []string{"--rotate-secret"}, true},
+		{"NoClientSecret", cluster.ExampleClientID, "", "", []string{"--rotate-secret"}, true},
+		{"OtherNodeRotateSecret", cluster.ExampleClientID, cluster.ExampleClientSecret, "", []string{"--rotate-secret", "--name", "pp-other-node"}, true},
+		{"PasswordSet", "", "", "pwd12", []string{"--rotate-secret"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			setNodeCredentials(t, conf, "pp-node-12", tc.id, tc.secret)
+			require.Equal(t, tc.secret, conf.NodeClientSecret())
+
+			conf.Options().DatabaseDriver = dsn.DriverMySQL
+			conf.Options().DatabaseDSN = ""
+			conf.Options().Deprecated.DatabaseDsn = ""
+			conf.Options().DatabasePassword = tc.password
+			require.Equal(t, tc.password == "", conf.ShouldAutoRotateDatabase())
+
+			out, err := RunWithTestContext(ClusterRegisterCommand, append([]string{"register", "--dry-run", "--json"}, tc.args...))
+			require.NoError(t, err)
+			assert.Equal(t, tc.database, gjson.Get(out, "Payload.RotateDatabase").Bool())
+			assert.Equal(t, slices.Contains(tc.args, "--rotate-secret"), gjson.Get(out, "Payload.RotateSecret").Bool())
+		})
+	}
+}
+
 // TestClusterRegister_WriteConfigRotated checks the exit code when explicitly rotated credentials are saved.
 func TestClusterRegister_WriteConfigRotated(t *testing.T) {
 	tempCfg := t.TempDir()
