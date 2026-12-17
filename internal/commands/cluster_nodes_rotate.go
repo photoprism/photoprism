@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"strings"
 	"time"
 
@@ -16,7 +15,6 @@ import (
 	"github.com/photoprism/photoprism/internal/service/cluster"
 	"github.com/photoprism/photoprism/internal/service/cluster/provisioner"
 	reg "github.com/photoprism/photoprism/internal/service/cluster/registry"
-	"github.com/photoprism/photoprism/internal/service/cluster/theme"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/log/status"
 	"github.com/photoprism/photoprism/pkg/txt"
@@ -30,12 +28,14 @@ const provisionerTimeout = 90 * time.Second
 var (
 	rotateDatabaseFlag = &cli.BoolFlag{Name: "database", Aliases: []string{"db"}, Usage: "rotate DB credentials"}
 	rotateSecretFlag   = &cli.BoolFlag{Name: "secret", Usage: "rotate node secret and revoke its access tokens"}
-	rotatePortalURL    = &cli.StringFlag{Name: "portal-url", Usage: "Portal base `URL` (defaults to config)"}
-	rotatePortalTok    = &cli.StringFlag{Name: "join-token", Usage: "Portal access `TOKEN` (defaults to config)"}
+	rotatePortalURL    = &LocalStringFlag{&cli.StringFlag{Name: "portal-url", Usage: "Portal base `URL` *deprecated*, has no effect", Hidden: true}}
+	rotatePortalTok    = &LocalStringFlag{&cli.StringFlag{Name: "join-token", Usage: "Portal access `TOKEN` *deprecated*, has no effect", Hidden: true}}
 )
 
-// ClusterNodesRotateCommand rotates a node's credentials, locally on a Portal and through
-// the Portal on an instance.
+// errRotatePortalOnly refers an instance to the commands that rotate and save its own credentials.
+var errRotatePortalOnly = errors.New(`node rotation is only available on a Portal node, to rotate the credentials of this instance, run "photoprism cluster register --rotate-secret --write-config" (secret) or "photoprism cluster register --rotate --write-config" (database)`)
+
+// ClusterNodesRotateCommand rotates a node's credentials through the registry of a Portal.
 var ClusterNodesRotateCommand = &cli.Command{
 	Name:      "rotate",
 	Usage:     "Rotates the database credentials and/or secret of a node",
@@ -48,6 +48,7 @@ var ClusterNodesRotateCommand = &cli.Command{
 		rotatePortalTok,
 		YesFlag(),
 	}, report.CliFlags...),
+	Hidden: true, // Required for cluster-management only.
 	Action: clusterNodesRotateAction,
 }
 
@@ -157,70 +158,14 @@ func rotateNodeInRegistry(conf *config.Config, name string, rotateDatabase, rota
 	return resp, cli.Exit(dbErr, code)
 }
 
-// rotateNodeViaPortal asks the Portal to rotate the local node's credentials, authorized by
-// an access token minted from the node's own client credentials.
-func rotateNodeViaPortal(conf *config.Config, portalURL, joinToken, name string, rotateDatabase, rotateSecret bool) (cluster.RegisterResponse, error) {
-	resp := cluster.RegisterResponse{}
-
-	if portalURL == "" {
-		return resp, cli.Exit(fmt.Errorf("portal URL is required (use --portal-url or set portal-url)"), 2)
-	}
-
-	token, err := clusterRegisterToken(conf, portalURL, joinToken, name)
-
-	if err != nil {
-		return resp, cli.Exit(err, clusterTokenExitCode(err))
-	}
-
-	payload := cluster.RegisterRequest{
-		NodeName:       name,
-		RotateDatabase: rotateDatabase,
-		RotateSecret:   rotateSecret,
-		AppName:        clean.TypeUnicode(conf.About()),
-		AppVersion:     clean.TypeUnicode(conf.Version()),
-	}
-
-	if themeVersion, themeErr := theme.DetectVersion(conf.ThemePath()); themeErr == nil && themeVersion != "" {
-		payload.Theme = themeVersion
-	}
-
-	declareLocalGroupConfig(conf, &payload)
-
-	endpointUrl := stringsTrimRightSlash(portalURL) + "/api/v1/cluster/nodes/register"
-
-	if err = postWithBackoff(portalURL, endpointUrl, token, marshalRegisterRequest(payload), &resp); err != nil {
-		// Map the Portal's response status to a CLI exit code.
-		var he *httpError
-
-		if errors.As(err, &he) {
-			switch he.Status {
-			case 401, 403:
-				return resp, cli.Exit(fmt.Errorf("%s", he.Error()), 4)
-			case 409:
-				return resp, cli.Exit(fmt.Errorf("%s", he.Error()), 5)
-			case 400:
-				return resp, cli.Exit(fmt.Errorf("%s", he.Error()), 2)
-			case 404:
-				return resp, cli.Exit(fmt.Errorf("%s", he.Error()), 3)
-			case 429:
-				return resp, cli.Exit(fmt.Errorf("%s", he.Error()), 6)
-			}
-		}
-
-		return resp, cli.Exit(err, 1)
-	}
-
-	return resp, nil
-}
-
+// clusterNodesRotateAction rotates the credentials of a registered node.
 func clusterNodesRotateAction(ctx *cli.Context) error {
-	// A Portal rotates through its registry, which needs the database. An instance calls the Portal, so
-	// it does not wait for a database it may not reach, e.g. after its credentials changed.
-	if config.NewConfig(ctx).Portal() {
-		return CallWithDependencies(ctx, clusterNodesRotate(ctx))
+	// An instance is refused before its config is initialized, so it does not need a working database.
+	if !config.NewConfig(ctx).Portal() {
+		return cli.Exit(errRotatePortalOnly, 2)
 	}
 
-	return CallWithCoreDependencies(ctx, clusterNodesRotate(ctx))
+	return CallWithDependencies(ctx, clusterNodesRotate(ctx))
 }
 
 // clusterNodesRotate returns the action that rotates the secret or database credentials of a node.
@@ -231,37 +176,19 @@ func clusterNodesRotate(ctx *cli.Context) func(conf *config.Config) error {
 			return cli.Exit(fmt.Errorf("node id or name is required"), 2)
 		}
 
-		// Determine node name. On portal, resolve id->name via registry; otherwise treat key as name.
+		// Resolve the name by node UUID, then by client ID, then by normalized name.
 		name := clean.DNSLabel(key)
-		if conf.Portal() {
-			if r, err := reg.NewClientRegistryWithConfig(conf); err == nil {
-				if n, err := r.FindByNodeUUID(key); err == nil && n != nil {
-					name = n.Name
-				} else if n, err := r.FindByClientID(key); err == nil && n != nil {
-					name = n.Name
-				} else if n, err := r.FindByName(clean.DNSLabel(key)); err == nil && n != nil {
-					name = n.Name
-				}
+		if r, err := reg.NewClientRegistryWithConfig(conf); err == nil {
+			if n, err := r.FindByNodeUUID(key); err == nil && n != nil {
+				name = n.Name
+			} else if n, err := r.FindByClientID(key); err == nil && n != nil {
+				name = n.Name
+			} else if n, err := r.FindByName(clean.DNSLabel(key)); err == nil && n != nil {
+				name = n.Name
 			}
 		}
 		if name == "" {
 			return cli.Exit(fmt.Errorf("invalid node identifier"), 2)
-		}
-
-		// Portal URL and token
-		portalURL := ctx.String("portal-url")
-		if portalURL == "" {
-			portalURL = conf.PortalUrl()
-		}
-		if portalURL == "" {
-			portalURL = os.Getenv(config.EnvVar("portal-url"))
-		}
-		token := ctx.String("join-token")
-		if token == "" {
-			token = os.Getenv(config.EnvVar("join-token"))
-		}
-		if token == "" {
-			token = conf.JoinToken()
 		}
 
 		// Default: rotate DB only if no flag given (safer default)
@@ -284,19 +211,8 @@ func clusterNodesRotate(ctx *cli.Context) func(conf *config.Config) error {
 			if rotateSecret {
 				what = append(what, "node secret")
 			}
-			switch {
-			case conf.Portal():
-				log.Infof("dry-run: would rotate %s for %s in the local registry", txt.JoinAnd(what), target)
-			case portalURL == "":
-				log.Infof("dry-run: would rotate %s for %s (portal URL not set)", txt.JoinAnd(what), target)
-			default:
-				log.Infof("dry-run: would rotate %s for %s via %s", txt.JoinAnd(what), target, clean.Log(portalURL))
-			}
+			log.Infof("dry-run: would rotate %s for %s in the local registry", txt.JoinAnd(what), target)
 			return nil
-		}
-
-		if !conf.Portal() && portalURL == "" {
-			return cli.Exit(fmt.Errorf("portal URL is required (use --portal-url or set portal-url)"), 2)
 		}
 
 		confirmed := RunNonInteractively(ctx.Bool("yes"))
@@ -318,16 +234,7 @@ func clusterNodesRotate(ctx *cli.Context) func(conf *config.Config) error {
 			}
 		}
 
-		var resp cluster.RegisterResponse
-		var err error
-
-		// The register endpoint accepts a node's own access token, which a Portal cannot hold
-		// for another node, so a Portal rotates through its local registry instead.
-		if conf.Portal() {
-			resp, err = rotateNodeInRegistry(conf, name, rotateDatabase, rotateSecret)
-		} else {
-			resp, err = rotateNodeViaPortal(conf, portalURL, token, name, rotateDatabase, rotateSecret)
-		}
+		resp, err := rotateNodeInRegistry(conf, name, rotateDatabase, rotateSecret)
 
 		return finishNodeRotation(ctx, conf, resp, err, rotateDatabase)
 	}

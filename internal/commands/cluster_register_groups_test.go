@@ -87,20 +87,6 @@ func TestDeclareLocalGroupConfig(t *testing.T) {
 		declareLocalGroupConfig(conf, &req)
 		assertGroupConfig(t, req)
 	})
-	t.Run("ConfiguredRole", func(t *testing.T) {
-		req := cluster.RegisterRequest{NodeName: "pp-local-node"}
-		declareLocalGroupConfig(conf, &req)
-		assertGroupConfig(t, req)
-	})
-	t.Run("ConfiguredService", func(t *testing.T) {
-		prevRole := conf.Options().NodeRole
-		t.Cleanup(func() { conf.Options().NodeRole = prevRole })
-		conf.Options().NodeRole = cluster.RoleService
-
-		req := cluster.RegisterRequest{NodeName: "pp-local-node"}
-		declareLocalGroupConfig(conf, &req)
-		assert.Equal(t, cluster.RegisterRequest{NodeName: "pp-local-node"}, req)
-	})
 	t.Run("OtherName", func(t *testing.T) {
 		req := cluster.RegisterRequest{NodeName: "pp-other-node", NodeRole: cluster.RoleInstance}
 		declareLocalGroupConfig(conf, &req)
@@ -166,8 +152,8 @@ func TestClusterCommands_GroupConfig(t *testing.T) {
 		assert.Nil(t, last.AllowGroupRoles)
 		assert.Nil(t, last.DefaultRoleGroups)
 	})
-	t.Run("Rotate", func(t *testing.T) {
-		_, err := rotateNodeViaPortal(conf, portalURL, "", "pp-local-node", false, true)
+	t.Run("RegisterRotateSecret", func(t *testing.T) {
+		_, err := RunWithTestContext(ClusterRegisterCommand, []string{"register", "--rotate-secret", "--portal-url=" + portalURL})
 		require.NoError(t, err)
 		assert.True(t, last.RotateSecret)
 		assertGroupConfig(t, *last)

@@ -5,7 +5,7 @@
 - Theme endpoint: `GET /api/v1/cluster/theme` streams a zip from `conf.PortalThemePath()`; nodes reinstall when `app.js` is missing or the Portal reports another theme version, through `cluster.InstallTheme`, and always use the header helpers in `pkg/http/header`.
 - Registration flow: send `rotate=true` only for MySQL/MariaDB nodes without credentials; treat 3xx (never followed, `cluster.NewPortalClient`) and 400/401/403/404/409/421 as terminal and retry 429, 5xx and network errors (the access token request uses the same policy); persist only newly generated secrets or DB settings.
 - The Bearer token is the only credential a registration carries. A node mutating its own registration exchanges its client credentials for an access token (`clusterRegisterToken`, `node.OAuthAccessToken`); a first join, or an exchange the CLI sees refused (not redirected), uses the join token. Node bootstrap does not retry with the join token - it runs unattended. Identifiers in the body select a record and are checked against the caller, never trusted as proof of ownership.
-- `cluster nodes rotate` runs against the local registry on a Portal and through the register endpoint on an instance, because the endpoint accepts only a node's own access token.
+- The `cluster nodes` commands manage the registry of a Portal and refuse to run on any other node. `cluster nodes rotate` changes the registry directly, because the register endpoint accepts only a node's own access token; an instance rotates and saves its own credentials with `cluster register --rotate-secret --write-config` and `cluster register --rotate --write-config` (database).
 
 ### Registry & DTOs
 

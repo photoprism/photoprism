@@ -27,13 +27,7 @@ func isLocalNode(conf *config.Config, name string) bool {
 // declareLocalGroupConfig adds the group admission config of this instance to a registration
 // request that names this instance, and leaves a request for any other node unchanged.
 func declareLocalGroupConfig(conf *config.Config, req *cluster.RegisterRequest) {
-	role := req.NodeRole
-
-	if role == "" {
-		role = conf.NodeRole()
-	}
-
-	if role != cluster.RoleInstance || !isLocalNode(conf, req.NodeName) {
+	if req.NodeRole != cluster.RoleInstance || !isLocalNode(conf, req.NodeName) {
 		return
 	}
 

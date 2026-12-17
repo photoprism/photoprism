@@ -34,6 +34,14 @@ func TestLocalStringFlag(t *testing.T) {
 		assert.True(t, ok)
 		assert.Contains(t, ClusterRegisterCommand.Flags, cli.Flag(regAppNameFlag))
 	})
+	t.Run("NodesRotateDeprecated", func(t *testing.T) {
+		for _, f := range []*LocalStringFlag{rotatePortalURL, rotatePortalTok} {
+			_, ok := cli.Flag(f).(config.LocalFlag)
+			assert.True(t, ok, f.Name)
+			assert.True(t, f.Hidden, f.Name)
+			assert.Contains(t, ClusterNodesRotateCommand.Flags, cli.Flag(f))
+		}
+	})
 	t.Run("Value", func(t *testing.T) {
 		// Runs a command, which resolves the alias the way the real one does.
 		for _, args := range [][]string{{"-i", "https://node.example.com/"}, {"--advertise-url", "https://node.example.com/"}} {

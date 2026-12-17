@@ -7,22 +7,12 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/urfave/cli/v2"
 
-	"github.com/photoprism/photoprism/internal/config"
-	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/service/cluster"
 	reg "github.com/photoprism/photoprism/internal/service/cluster/registry"
 )
 
 func TestClusterNodesMod_LegacyAliasAppToInstance(t *testing.T) {
-	c := get.Config()
-	prevEdition := c.Options().Edition
-	prevRole := c.Options().NodeRole
-	c.Options().Edition = config.Portal
-	c.Options().NodeRole = cluster.RolePortal
-	t.Cleanup(func() {
-		c.Options().Edition = prevEdition
-		c.Options().NodeRole = prevRole
-	})
+	c := setPortalForTest(t)
 
 	requireTestDb(t)
 
@@ -43,15 +33,7 @@ func TestClusterNodesMod_LegacyAliasAppToInstance(t *testing.T) {
 }
 
 func TestClusterNodesMod_DisplayNameOverride(t *testing.T) {
-	c := get.Config()
-	prevEdition := c.Options().Edition
-	prevRole := c.Options().NodeRole
-	c.Options().Edition = config.Portal
-	c.Options().NodeRole = cluster.RolePortal
-	t.Cleanup(func() {
-		c.Options().Edition = prevEdition
-		c.Options().NodeRole = prevRole
-	})
+	c := setPortalForTest(t)
 
 	requireTestDb(t)
 
@@ -84,15 +66,7 @@ func TestClusterNodesMod_DisplayNameOverride(t *testing.T) {
 }
 
 func TestClusterNodesMod_InvalidRole(t *testing.T) {
-	c := get.Config()
-	prevEdition := c.Options().Edition
-	prevRole := c.Options().NodeRole
-	c.Options().Edition = config.Portal
-	c.Options().NodeRole = cluster.RolePortal
-	t.Cleanup(func() {
-		c.Options().Edition = prevEdition
-		c.Options().NodeRole = prevRole
-	})
+	c := setPortalForTest(t)
 
 	requireTestDb(t)
 
@@ -117,15 +91,7 @@ func TestClusterNodesMod_InvalidRole(t *testing.T) {
 func TestClusterNodesMod_Confirm(t *testing.T) {
 	t.Setenv("PHOTOPRISM_CLI", "")
 
-	c := get.Config()
-	prevEdition := c.Options().Edition
-	prevRole := c.Options().NodeRole
-	c.Options().Edition = config.Portal
-	c.Options().NodeRole = cluster.RolePortal
-	t.Cleanup(func() {
-		c.Options().Edition = prevEdition
-		c.Options().NodeRole = prevRole
-	})
+	c := setPortalForTest(t)
 
 	requireTestDb(t)
 
