@@ -41,7 +41,7 @@ var (
 	regPortalURL      = &cli.StringFlag{Name: "portal-url", Usage: "Portal base `URL` (defaults to config)"}
 	regPortalTok      = &cli.StringFlag{Name: "join-token", Usage: "Portal access `TOKEN` (defaults to config)"}
 	regWriteConf      = &cli.BoolFlag{Name: "write-config", Usage: "persists returned secrets and DB settings to local config"}
-	regForceFlag      = &cli.BoolFlag{Name: "force", Aliases: []string{"f"}, Usage: "confirm actions that may overwrite/replace local data (e.g., --write-config)"}
+	regForceFlag      = &cli.BoolFlag{Name: "force", Aliases: []string{"f"}, Usage: "lets --write-config replace the identity of this instance with another node"}
 	regDryRun         = DryRunFlag("print derived values and payload without performing registration")
 )
 
@@ -307,6 +307,10 @@ func clusterRegisterAction(ctx *cli.Context) error {
 		// Optional persistence. Explicitly rotated credentials replace the password the node uses, so the
 		// command fails when the node will not use the new ones.
 		if ctx.Bool("write-config") {
+			if !ctx.Bool("force") && replacesNodeIdentity(conf, &resp) {
+				return cli.Exit(nodeIdentityError(conf, &resp), 1)
+			}
+
 			var secretErr *nodeSecretError
 
 			refused, err := persistRegisterResponse(conf, &resp)
@@ -472,6 +476,27 @@ func parseLabelSlice(labels []string) map[string]string {
 		return nil
 	}
 	return m
+}
+
+// replacesNodeIdentity reports whether saving the response would replace the registration of an instance that
+// has joined. The Portal never changes the client ID of a registration, while a node UUID may exist before a join.
+func replacesNodeIdentity(conf *config.Config, resp *cluster.RegisterResponse) bool {
+	clientID := strings.TrimSpace(conf.NodeClientID())
+
+	return clientID != "" && clientID != strings.TrimSpace(clean.ID(resp.Node.ClientID))
+}
+
+// nodeIdentityError returns the error for a response that belongs to another node than this instance.
+func nodeIdentityError(conf *config.Config, resp *cluster.RegisterResponse) error {
+	kept := "client ID, secret and node UUID"
+
+	if resp.Database.HasCredentials() {
+		kept = "client ID, secret, node UUID and database settings"
+	}
+
+	return fmt.Errorf("the portal registered node %s with UUID %s, but this instance has joined with UUID %s, so its %s were not replaced; "+
+		"save the node credentials shown above on the node they belong to, or remove that registration on the Portal and register again with --force to replace the identity of this instance",
+		clean.LogQuote(resp.Node.Name), clean.LogQuote(resp.Node.UUID), clean.LogQuote(conf.Options().NodeUUID), kept)
 }
 
 // nodeSecretError reports that the node secret the Portal issued could not be saved.

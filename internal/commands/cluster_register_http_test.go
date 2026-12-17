@@ -873,6 +873,164 @@ func TestClusterRegister_WriteConfigSecretNotSaved(t *testing.T) {
 	})
 }
 
+func TestReplacesNodeIdentity(t *testing.T) {
+	conf := get.Config()
+	previousOptions := *conf.Options()
+	t.Cleanup(func() { *conf.Options() = previousOptions })
+
+	for _, tc := range []struct {
+		name     string
+		local    string
+		response string
+		expected bool
+	}{
+		{"NotJoined", "", cluster.ExampleClientID, false},
+		{"SameClient", cluster.ExampleClientID, cluster.ExampleClientID, false},
+		{"Whitespace", cluster.ExampleClientID + " ", cluster.ExampleClientID, false},
+		{"OtherClient", "cs7pvt5h8rw9aaqj", cluster.ExampleClientID, true},
+		{"NoClient", cluster.ExampleClientID, "", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			conf.Options().NodeUUID, conf.Options().NodeClientID = "", tc.local
+
+			assert.Equal(t, tc.expected, replacesNodeIdentity(conf, &cluster.RegisterResponse{Node: cluster.Node{ClientID: tc.response}}))
+			assert.Empty(t, conf.Options().NodeUUID, "the check must not generate a node UUID")
+		})
+	}
+}
+
+func TestNodeIdentityError(t *testing.T) {
+	conf := get.Config()
+	previousOptions := *conf.Options()
+	t.Cleanup(func() { *conf.Options() = previousOptions })
+	conf.Options().NodeUUID = ""
+
+	resp := &cluster.RegisterResponse{
+		Node:    cluster.Node{Name: "pp-node-\nother", UUID: "01987f09-193d-7d01-9f18-d8d189f0fe91"},
+		Secrets: &cluster.RegisterSecrets{ClientSecret: cluster.ExampleClientSecret},
+	}
+
+	err := nodeIdentityError(conf, resp)
+	assert.ErrorContains(t, err, "so its client ID, secret and node UUID were not replaced")
+	assert.ErrorContains(t, err, "joined with UUID ''")
+	assert.NotContains(t, err.Error(), "\n")
+	assert.NotContains(t, err.Error(), cluster.ExampleClientSecret)
+	assert.Empty(t, conf.Options().NodeUUID)
+
+	resp.Database = cluster.RegisterDatabase{Password: "pwd14"}
+	err = nodeIdentityError(conf, resp)
+	assert.ErrorContains(t, err, "so its client ID, secret, node UUID and database settings were not replaced")
+	assert.NotContains(t, err.Error(), "pwd14")
+}
+
+// TestClusterRegister_WriteConfigNodeIdentity checks when a response may be saved on an instance.
+func TestClusterRegister_WriteConfigNodeIdentity(t *testing.T) {
+	const (
+		localUUID   = "01987f09-193d-7d01-9f18-d8d189f0fe90"
+		otherUUID   = "01987f09-193d-7d01-9f18-d8d189f0fe91"
+		localClient = "cs7pvt5h8rw9aaqj"
+		localSecret = "Z9Y8X7W6V5U4T3S2R1Q0P9N8M7L6K5J4" //nolint:gosec // example value
+	)
+
+	conf := get.Config()
+	previousOptions := *conf.Options()
+	t.Cleanup(func() { *conf.Options() = previousOptions })
+
+	var node cluster.Node
+
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != portalRegisterPath {
+			servePortalRequest(w, r)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(cluster.RegisterResponse{
+			UUID:        "4a47c940-d5de-41b3-88a2-eb816cc659ca",
+			ClusterCIDR: "10.0.0.0/8",
+			JWKSUrl:     "https://portal.example.com/.well-known/jwks.json",
+			Node:        node,
+			Secrets:     &cluster.RegisterSecrets{ClientSecret: cluster.ExampleClientSecret},
+			Database:    cluster.RegisterDatabase{Driver: dsn.DriverMySQL, Host: "db.local", Port: 3306, Name: "pp_db", User: "pp_user", Password: "pwd13"},
+		})
+	}))
+	defer ts.Close()
+
+	for _, tc := range []struct {
+		name     string
+		uuid     string
+		clientID string
+		nodeName string
+		node     cluster.Node
+		args     []string
+		refused  bool
+	}{
+		{"FirstJoin", "", "", "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: cluster.ExampleClientID}, nil, false},
+		{"FirstJoinGeneratedUUID", localUUID, "", "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: cluster.ExampleClientID}, nil, false},
+		{"Refresh", localUUID, localClient, "pp-node-13", cluster.Node{UUID: localUUID, ClientID: localClient}, []string{"--rotate-secret"}, false},
+		{"Rename", localUUID, localClient, "pp-node-renamed", cluster.Node{UUID: localUUID, ClientID: localClient}, nil, false},
+		{"SameClientOtherUUID", localUUID, localClient, "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: localClient}, []string{"--rotate-secret"}, false},
+		{"OtherNode", localUUID, localClient, "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: cluster.ExampleClientID}, []string{"--name", "pp-node-other"}, true},
+		{"OtherNodeJson", localUUID, localClient, "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: cluster.ExampleClientID}, []string{"--name", "pp-node-other", "--json"}, true},
+		{"Rejoin", localUUID, localClient, "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: cluster.ExampleClientID}, []string{"--rotate", "--rotate-secret"}, true},
+		{"OtherNodeForce", localUUID, localClient, "pp-node-13", cluster.Node{UUID: otherUUID, ClientID: cluster.ExampleClientID}, []string{"--name", "pp-node-other", "--force"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tempCfg := t.TempDir()
+			*conf.Options() = previousOptions
+			conf.Options().ConfigPath = tempCfg
+			conf.Options().OptionsYaml = filepath.Join(tempCfg, "options.yml")
+			conf.Options().DatabaseDSN = ""
+			conf.Options().Deprecated.DatabaseDsn = ""
+			conf.Options().NodeName, conf.Options().NodeUUID, conf.Options().NodeClientID = tc.nodeName, tc.uuid, tc.clientID
+
+			optionsYaml, secretFile := conf.OptionsYaml(), conf.NodeClientSecretFile()
+			savedOptions := []byte("NodeClientID: " + tc.clientID + "\nNodeUUID: " + tc.uuid + "\n")
+			require.NoError(t, os.WriteFile(optionsYaml, savedOptions, fs.ModeSecretFile))
+
+			if tc.clientID != "" {
+				require.NoError(t, fs.MkdirAll(filepath.Dir(secretFile)))
+				require.NoError(t, os.WriteFile(secretFile, []byte(localSecret), fs.ModeSecretFile))
+			}
+
+			node = tc.node
+			node.Role = cluster.RoleInstance
+			node.Name = "pp-node-response"
+
+			out, err := RunWithTestContext(ClusterRegisterCommand, append([]string{"register", "--portal-url", ts.URL,
+				"--join-token", cluster.ExampleJoinToken, "--write-config"}, tc.args...))
+
+			// The credentials are shown once, whether they are saved or not.
+			assert.Contains(t, out, cluster.ExampleClientSecret)
+			assert.Contains(t, out, "pwd13")
+
+			options, readErr := os.ReadFile(optionsYaml) //nolint:gosec // test file
+			require.NoError(t, readErr)
+			secret, readErr := os.ReadFile(secretFile) //nolint:gosec // test file
+			require.NoError(t, readErr)
+
+			if !tc.refused {
+				require.NoError(t, err)
+				assert.Equal(t, cluster.ExampleClientSecret, string(secret))
+				assert.Contains(t, string(options), "NodeUUID: "+tc.node.UUID)
+				assert.Contains(t, string(options), "NodeClientID: "+tc.node.ClientID)
+				assert.Contains(t, string(options), "pwd13")
+				return
+			}
+
+			assertExitCode(t, err, 1)
+			assert.Equal(t, localSecret, string(secret))
+			assert.Equal(t, string(savedOptions), string(options))
+			assert.ErrorContains(t, err, "the portal registered node 'pp-node-response' with UUID '"+otherUUID+"'")
+			assert.ErrorContains(t, err, "this instance has joined with UUID '"+localUUID+"'")
+			assert.ErrorContains(t, err, "client ID, secret, node UUID and database settings were not replaced")
+			assert.ErrorContains(t, err, "--force")
+			assert.NotContains(t, err.Error(), cluster.ExampleClientSecret)
+			assert.NotContains(t, err.Error(), "pwd13")
+		})
+	}
+}
+
 func TestWarnInsecurePublicURL(t *testing.T) {
 	for u, want := range map[string]bool{
 		"https://photos.example.com":    false,
