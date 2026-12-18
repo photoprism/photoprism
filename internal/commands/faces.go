@@ -252,7 +252,7 @@ func facesMigrateAction(ctx *cli.Context) error {
 		})
 		reportMigrationResult(result, plan.Target)
 
-		return facesMigrateExit(migrateErr)
+		return facesMigrateExit(migrateErr, result, plan.Target)
 	})
 }
 
@@ -356,15 +356,24 @@ func faceModelSwitchedMessage(target string) string {
 }
 
 // facesMigrateExit returns the exit error for a migration result, or nil if it succeeded.
-// A run that was applied but lost markers also exits with status 1, so scripts can tell.
-func facesMigrateExit(err error) error {
+// A run that was applied but lost markers also exits with status 1, so scripts can tell. Once the
+// run recorded its target, the message names the restart, as the info line saying so may be hidden.
+func facesMigrateExit(err error, result photoprism.FacesMigrateResult, target string) error {
 	if err == nil {
 		return nil
-	} else if errors.Is(err, context.Canceled) {
-		return cli.Exit("faces: migration interrupted, run the command again to continue where it stopped", 1)
 	}
 
-	return cli.Exit(err.Error(), 1)
+	msg := err.Error()
+
+	if errors.Is(err, context.Canceled) {
+		msg = "faces: migration interrupted, run the command again to continue where it stopped"
+	}
+
+	if result.ModelRecorded {
+		msg = fmt.Sprintf("%s; restart the instance to load %s", msg, clean.Log(target))
+	}
+
+	return cli.Exit(msg, 1)
 }
 
 // signalNotify, signalStop and signalIgnored register, unregister and inspect signal handlers;
