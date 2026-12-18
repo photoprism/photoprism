@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 )
 
@@ -71,6 +72,29 @@ func TestData_Exiftool_Faces_MP(t *testing.T) {
 	if f.Name != "Cara" || !almost(f.X, 0.3) || !almost(f.Y, 0.2) || !almost(f.W, 0.1) || !almost(f.H, 0.15) {
 		t.Errorf("got %+v", f)
 	}
+}
+
+// TestData_Exiftool_Faces_MPRotated verifies Microsoft regions on rotated photos in ExifTool JSON fixtures.
+func TestData_Exiftool_Faces_MPRotated(t *testing.T) {
+	t.Run("Orientation8", func(t *testing.T) {
+		faces := exiftoolFaces(t, "testdata/faces/mp-rotated.json")
+		require.Len(t, faces, 1)
+		f := faces[0]
+		assert.Equal(t, "Cara", f.Name)
+		assert.True(t, almost(f.X, 0.65) && almost(f.Y, 0.1) && almost(f.W, 0.15) && almost(f.H, 0.3), "got %+v", f)
+	})
+	t.Run("WholeImageMwgRegion", func(t *testing.T) {
+		b, err := os.ReadFile("testdata/faces/mwg-frame-mp.json")
+		require.NoError(t, err)
+		var data Data
+		require.NoError(t, data.Exiftool(b, ""))
+		require.Len(t, data.Faces, 1)
+		assert.True(t, data.FacesDeclared)
+		assert.False(t, data.FacesPartial)
+		// Orientation 6: the whole-image region is skipped and does not count as an MWG face.
+		f := data.Faces[0]
+		assert.True(t, almost(f.X, 0.2) && almost(f.Y, 0.6) && almost(f.W, 0.15) && almost(f.H, 0.3), "got %+v", f)
+	})
 }
 
 // TestParseExiftoolFaces_Compaction verifies defensive handling of ExifTool's
@@ -516,4 +540,103 @@ func TestParseExiftoolFaces_NameCleanedOnce(t *testing.T) {
 		names = append(names, f.Name)
 	}
 	assert.Equal(t, []string{"Jane  Doe", "Tom  Doe", "Ann  Doe", "John  Doe", "Mia  Doe", "Leo  Doe"}, names)
+}
+
+// TestParseExiftoolFaces_MicrosoftRotated verifies that embedded Microsoft rectangles on photos
+// rotated by 90 or 270 degrees use the opposite rotation unless MWG face regions are present.
+func TestParseExiftoolFaces_MicrosoftRotated(t *testing.T) {
+	mp := `"RegionRectangle":["0.1, 0.2, 0.3, 0.15"],"RegionPersonDisplayName":["Cara"]`
+	t.Run("Orientation8", func(t *testing.T) {
+		regions := parseExiftoolFaces(gjson.Parse(`{`+mp+`}`), FaceOptions{Orientation: 8})
+		require.Len(t, regions.Faces, 1)
+		// rotateRect(0.1, 0.2, 0.3, 0.15, 6) = (0.65, 0.1, 0.15, 0.3).
+		f := regions.Faces[0]
+		assert.Equal(t, "Cara", f.Name)
+		assert.True(t, almost(f.X, 0.65) && almost(f.Y, 0.1) && almost(f.W, 0.15) && almost(f.H, 0.3), "got %+v", f)
+	})
+	t.Run("Orientation6", func(t *testing.T) {
+		regions := parseExiftoolFaces(gjson.Parse(`{`+mp+`}`), FaceOptions{Orientation: 6})
+		require.Len(t, regions.Faces, 1)
+		// rotateRect(0.1, 0.2, 0.3, 0.15, 8) = (0.2, 0.6, 0.15, 0.3).
+		f := regions.Faces[0]
+		assert.True(t, almost(f.X, 0.2) && almost(f.Y, 0.6) && almost(f.W, 0.15) && almost(f.H, 0.3), "got %+v", f)
+	})
+	t.Run("WithMwgFaces", func(t *testing.T) {
+		j := gjson.Parse(`{"RegionName":["Cara"],"RegionType":["Face"],"RegionAreaX":[0.25],"RegionAreaY":[0.275],"RegionAreaW":[0.3],"RegionAreaH":[0.15],` + mp + `}`)
+		regions := parseExiftoolFaces(j, FaceOptions{Orientation: 8})
+		require.Len(t, regions.Faces, 1)
+		// rotateRect(0.1, 0.2, 0.3, 0.15, 8) = (0.2, 0.6, 0.15, 0.3).
+		f := regions.Faces[0]
+		assert.True(t, almost(f.X, 0.2) && almost(f.Y, 0.6) && almost(f.W, 0.15) && almost(f.H, 0.3), "got %+v", f)
+	})
+	t.Run("UnassignableTypesWithFace", func(t *testing.T) {
+		// A typed face next to an untyped whole-image region: ExifTool lists one type for two regions.
+		j := gjson.Parse(`{"RegionType":["Face"],"RegionAreaX":[0.25,0.5],"RegionAreaY":[0.275,0.5],"RegionAreaW":[0.3,1],"RegionAreaH":[0.15,1],` + mp + `}`)
+		regions := parseExiftoolFaces(j, FaceOptions{Orientation: 8})
+		require.Len(t, regions.Faces, 1)
+		assert.True(t, regions.Partial)
+		f := regions.Faces[0]
+		assert.True(t, almost(f.X, 0.2) && almost(f.Y, 0.6), "got %+v", f)
+	})
+	t.Run("UnresolvedMwgShapes", func(t *testing.T) {
+		// Mixed rectangles and circles cannot be assigned, but still declare MWG faces.
+		j := gjson.Parse(`{"RegionAreaX":[0.25,0.5],"RegionAreaY":[0.275,0.5],"RegionAreaW":[0.3],"RegionAreaH":[0.15],"RegionAreaD":[0.1],` + mp + `}`)
+		regions := parseExiftoolFaces(j, FaceOptions{Orientation: 8})
+		require.Len(t, regions.Faces, 1)
+		assert.True(t, regions.Partial)
+		f := regions.Faces[0]
+		assert.True(t, almost(f.X, 0.2) && almost(f.Y, 0.6), "got %+v", f)
+	})
+	t.Run("ExiftoolOrientation", func(t *testing.T) {
+		var data Data
+		require.NoError(t, data.Exiftool([]byte(`[{"SourceFile":"test.jpg","Orientation":"Rotate 270 CW",`+mp+`}]`), ""))
+		require.Len(t, data.Faces, 1)
+		f := data.Faces[0]
+		assert.True(t, almost(f.X, 0.65) && almost(f.Y, 0.1) && almost(f.W, 0.15) && almost(f.H, 0.3), "got %+v", f)
+	})
+}
+
+// TestParseExiftoolFaces_FrameRegion verifies that an unnamed, untyped region covering the
+// whole image is not returned as a face and does not make the set partial.
+func TestParseExiftoolFaces_FrameRegion(t *testing.T) {
+	t.Run("MwgSkipped", func(t *testing.T) {
+		j := gjson.Parse(`{"RegionAreaX":[0.5],"RegionAreaY":[0.5],"RegionAreaW":[1],"RegionAreaH":[1],"RegionAreaUnit":["normalized"],` +
+			`"RegionRectangle":["0.1, 0.2, 0.3, 0.15"],"RegionPersonDisplayName":["Cara"]}`)
+		regions := parseExiftoolFaces(j, FaceOptions{Orientation: 8})
+		require.Len(t, regions.Faces, 1)
+		assert.Equal(t, "Cara", regions.Faces[0].Name)
+		assert.True(t, regions.Declared)
+		assert.False(t, regions.Partial)
+		// The skipped region does not count as an MWG face, so the rectangle is turned.
+		f := regions.Faces[0]
+		assert.True(t, almost(f.X, 0.65) && almost(f.Y, 0.1), "got %+v", f)
+	})
+	t.Run("NamedKept", func(t *testing.T) {
+		j := gjson.Parse(`{"RegionName":["Group"],"RegionAreaX":[0.5],"RegionAreaY":[0.5],"RegionAreaW":[1],"RegionAreaH":[1]}`)
+		require.Len(t, parseExiftoolFaces(j, FaceOptions{Orientation: 1}).Faces, 1)
+	})
+	t.Run("TypedKept", func(t *testing.T) {
+		j := gjson.Parse(`{"RegionType":["Face"],"RegionAreaX":[0.5],"RegionAreaY":[0.5],"RegionAreaW":[1],"RegionAreaH":[1]}`)
+		require.Len(t, parseExiftoolFaces(j, FaceOptions{Orientation: 1}).Faces, 1)
+	})
+	t.Run("MicrosoftSkipped", func(t *testing.T) {
+		regions := parseExiftoolFaces(gjson.Parse(`{"RegionRectangle":["0, 0, 1, 1"]}`), FaceOptions{Orientation: 1})
+		assert.Empty(t, regions.Faces)
+		assert.True(t, regions.Declared)
+		assert.False(t, regions.Partial)
+	})
+	t.Run("AcdSeeSkipped", func(t *testing.T) {
+		j := gjson.Parse(`{"ACDSeeRegionDLYAreaX":[0.5],"ACDSeeRegionDLYAreaY":[0.5],"ACDSeeRegionDLYAreaW":[1],"ACDSeeRegionDLYAreaH":[1]}`)
+		regions := parseExiftoolFaces(j, FaceOptions{Orientation: 1})
+		assert.Empty(t, regions.Faces)
+		assert.False(t, regions.Partial)
+	})
+	t.Run("AcdSeeTypedKept", func(t *testing.T) {
+		j := gjson.Parse(`{"ACDSeeRegionType":["Face"],"ACDSeeRegionDLYAreaX":[0.5],"ACDSeeRegionDLYAreaY":[0.5],"ACDSeeRegionDLYAreaW":[1],"ACDSeeRegionDLYAreaH":[1]}`)
+		require.Len(t, parseExiftoolFaces(j, FaceOptions{Orientation: 1}).Faces, 1)
+	})
+	t.Run("AcdSeeNamedKept", func(t *testing.T) {
+		j := gjson.Parse(`{"ACDSeeRegionName":["Group"],"ACDSeeRegionDLYAreaX":[0.5],"ACDSeeRegionDLYAreaY":[0.5],"ACDSeeRegionDLYAreaW":[1],"ACDSeeRegionDLYAreaH":[1]}`)
+		require.Len(t, parseExiftoolFaces(j, FaceOptions{Orientation: 1}).Faces, 1)
+	})
 }

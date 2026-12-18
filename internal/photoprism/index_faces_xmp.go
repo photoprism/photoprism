@@ -377,7 +377,7 @@ func reconcileXmpFaces(regions meta.FaceRegions, file *entity.File, markers *ent
 		existingIndex := -1
 		bestOverlap := face.OverlapThreshold
 		for i := range *markers {
-			if matched[i] || (*markers)[i].MarkerInvalid {
+			if matched[i] || (*markers)[i].MarkerInvalid || (*markers)[i].IgnoresOverlap(*probe) {
 				continue
 			}
 			if overlap := (*markers)[i].OverlapPercent(*probe); overlap > bestOverlap {

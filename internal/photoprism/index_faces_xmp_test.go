@@ -464,6 +464,117 @@ func TestReconcileXmpFaces(t *testing.T) {
 		assert.Equal(t, entity.SrcManual, markers[0].SubjSrc)
 	})
 
+	t.Run("CorrectedRegionsMoveXmpNames", func(t *testing.T) {
+		file := newXmpFile(t)
+		first := newXmpSubject(t, "Corrected First", entity.SrcXmp)
+		second := newXmpSubject(t, "Corrected Second", entity.SrcXmp)
+		manual := newXmpSubject(t, "Corrected Manual", entity.SrcManual)
+
+		// Names and boxes from an earlier mapping that placed the regions elsewhere.
+		misplacedArea := crop.Area{Name: "face", X: 0.05, Y: 0.70, W: 0.1, H: 0.1}
+		manualArea := crop.Area{Name: "face", X: 0.05, Y: 0.05, W: 0.1, H: 0.1}
+		near := addXmpMarker(t, file, xmpArea, entity.SrcImage, entity.SrcXmp, second.SubjUID, second.SubjName, false)
+		far := addXmpMarker(t, file, xmpFarArea, entity.SrcImage, entity.SrcXmp, first.SubjUID, first.SubjName, false)
+		misplaced := addXmpMarker(t, file, misplacedArea, entity.SrcXmp, entity.SrcXmp, "", "Corrected Third", false)
+		kept := addXmpMarker(t, file, manualArea, entity.SrcXmp, entity.SrcManual, manual.SubjUID, manual.SubjName, false)
+
+		markers := runReconcile(t, file, []meta.Face{region("Corrected First", xmpArea), region("Corrected Second", xmpFarArea)})
+		require.Len(t, markers, 3)
+
+		byUID := make(map[string]entity.Marker, len(markers))
+		for _, m := range markers {
+			byUID[m.MarkerUID] = m
+		}
+
+		assert.Equal(t, "Corrected First", byUID[near.MarkerUID].MarkerName)
+		assert.Equal(t, first.SubjUID, byUID[near.MarkerUID].SubjUID)
+		assert.Equal(t, "Corrected Second", byUID[far.MarkerUID].MarkerName)
+		assert.Equal(t, second.SubjUID, byUID[far.MarkerUID].SubjUID)
+		assert.Nil(t, entity.FindMarker(misplaced.MarkerUID), "a stale XMP marker must be deleted")
+		require.Contains(t, byUID, kept.MarkerUID, "a manually assigned face must be kept")
+		assert.Equal(t, manual.SubjUID, byUID[kept.MarkerUID].SubjUID)
+		assert.Equal(t, entity.SrcManual, byUID[kept.MarkerUID].SubjSrc)
+	})
+
+	t.Run("WholeImageXmpMarkerBindsNoRegion", func(t *testing.T) {
+		file := newXmpFile(t)
+		wholeImage := crop.Area{Name: "face", X: 0, Y: 0, W: 1, H: 1}
+		frame := addXmpMarker(t, file, wholeImage, entity.SrcXmp, "", "", "", false)
+		ai := addXmpMarker(t, file, xmpArea, entity.SrcImage, "", "", "", false)
+
+		markers := runReconcile(t, file, []meta.Face{region("Whole Image Region", xmpArea)})
+		require.Len(t, markers, 1)
+		assert.Equal(t, ai.MarkerUID, markers[0].MarkerUID, "the region must name the detected marker")
+		assert.Equal(t, "Whole Image Region", markers[0].MarkerName)
+		assert.Nil(t, entity.FindMarker(frame.MarkerUID), "the whole-image marker must be deleted")
+	})
+	t.Run("RejectedWholeImageXmpMarkerHidesNoRegion", func(t *testing.T) {
+		file := newXmpFile(t)
+		wholeImage := crop.Area{Name: "face", X: 0, Y: 0, W: 1, H: 1}
+		rejected := addXmpMarker(t, file, wholeImage, entity.SrcXmp, "", "", "", true)
+
+		markers := runReconcile(t, file, []meta.Face{region("Behind Rejected", xmpArea)})
+		require.Len(t, markers, 2)
+
+		var created *entity.Marker
+		for i := range markers {
+			if markers[i].MarkerUID == rejected.MarkerUID {
+				assert.True(t, markers[i].MarkerInvalid, "a rejected marker must be kept")
+			} else {
+				created = &markers[i]
+			}
+		}
+
+		require.NotNil(t, created)
+		assert.Equal(t, "Behind Rejected", created.MarkerName)
+		assert.InDelta(t, xmpArea.X, created.X, 0.001)
+	})
+	t.Run("NamedWholeImageXmpMarkerStillBinds", func(t *testing.T) {
+		file := newXmpFile(t)
+		wholeImage := crop.Area{Name: "face", X: 0, Y: 0, W: 1, H: 1}
+		named := addXmpMarker(t, file, wholeImage, entity.SrcXmp, entity.SrcXmp, "", "Whole Group", false)
+
+		markers := runReconcile(t, file, []meta.Face{region("Whole Group", wholeImage)})
+		require.Len(t, markers, 1)
+		assert.Equal(t, named.MarkerUID, markers[0].MarkerUID)
+	})
+
+	t.Run("UnnamedWholeImageRegionKeepsMarker", func(t *testing.T) {
+		file := newXmpFile(t)
+		wholeImage := crop.Area{Name: "face", X: 0, Y: 0, W: 1, H: 1}
+		first := runReconcile(t, file, []meta.Face{region("", wholeImage)})
+		require.Len(t, first, 1)
+
+		second := runReconcile(t, file, []meta.Face{region("", wholeImage)})
+		require.Len(t, second, 1)
+		assert.Equal(t, first[0].MarkerUID, second[0].MarkerUID)
+	})
+	t.Run("RejectedWholeImageMarkerNotRecreated", func(t *testing.T) {
+		file := newXmpFile(t)
+		wholeImage := crop.Area{Name: "face", X: 0, Y: 0, W: 1, H: 1}
+		rejected := addXmpMarker(t, file, wholeImage, entity.SrcXmp, "", "", "", true)
+
+		markers := runReconcile(t, file, []meta.Face{region("", wholeImage)})
+		require.Len(t, markers, 1)
+		assert.Equal(t, rejected.MarkerUID, markers[0].MarkerUID)
+		assert.True(t, markers[0].MarkerInvalid)
+	})
+	t.Run("ClearedWholeImageNameStaysCleared", func(t *testing.T) {
+		file := newXmpFile(t)
+		wholeImage := crop.Area{Name: "face", X: 0, Y: 0, W: 1, H: 1}
+		cleared := addXmpMarker(t, file, wholeImage, entity.SrcXmp, entity.SrcManual, "", "", false)
+
+		for range 2 {
+			markers := runReconcile(t, file, []meta.Face{region("Cleared Whole Group", wholeImage)})
+			require.Len(t, markers, 1)
+			assert.Equal(t, cleared.MarkerUID, markers[0].MarkerUID)
+			assert.Empty(t, markers[0].MarkerName)
+			assert.Equal(t, entity.SrcManual, markers[0].SubjSrc)
+		}
+
+		assert.Nil(t, entity.FindSubjectByName("Cleared Whole Group", false), "a cleared name must not create a person")
+	})
+
 	t.Run("RemovedXmpNameClearsUnclusteredAiMarker", func(t *testing.T) {
 		file := newXmpFile(t)
 		xmpSubject := newXmpSubject(t, "Temporary XMP", entity.SrcXmp)
@@ -484,7 +595,7 @@ func TestReconcileXmpFaces(t *testing.T) {
 		xmpSubject := newXmpSubject(t, "Temporary Cluster XMP", entity.SrcXmp)
 		xmpHashSeq++
 		cluster := &entity.Face{
-			ID:      fmt.Sprintf("XMPRESTORE%032x", xmpHashSeq),
+			ID:      fmt.Sprintf("XMPRESTORE%032X", xmpHashSeq),
 			FaceSrc: entity.SrcAuto,
 			SubjUID: autoSubject.SubjUID,
 			Samples: 1,
@@ -654,6 +765,32 @@ func TestCollectXmpFaces(t *testing.T) {
 		assert.InDelta(t, 0.15, f.W, 0.01)
 		assert.InDelta(t, 0.10, f.H, 0.01)
 	})
+	t.Run("RotatedOrientation6Microsoft", func(t *testing.T) {
+		dir := filepath.Join(c.OriginalsPath(), "microsoft-rotated")
+		require.NoError(t, os.MkdirAll(dir, fs.ModeDir))
+		imageName := filepath.Join(dir, "photo.jpg")
+		require.NoError(t, fs.Copy("testdata/xmp-faces/rotated-o6.jpg", imageName, false))
+
+		// #nosec G204 -- the test binary and destination come from an isolated config.
+		cmd := exec.Command(c.ExifToolBin(), "-overwrite_original", "-XMP-mwg-rs:all=",
+			"-XMP-MP:RegionInfoMP={Regions=[{PersonDisplayName=Rita,Rectangle=0.1|, 0.2|, 0.3|, 0.15}]}", imageName)
+		output, err := cmd.CombinedOutput()
+		require.NoErrorf(t, err, "writing Microsoft regions failed: %s", output)
+
+		m, err := NewMediaFile(imageName)
+		require.NoError(t, err)
+		require.NoError(t, m.CreateExifToolJson(NewConvert(c)))
+		faces := mustCollectXmpFaces(t, m)
+		require.Len(t, faces, 1)
+		f := faces[0]
+		// Without MWG faces, orientation 6 maps the Microsoft rectangle like orientation 8:
+		// rotateRect(0.1, 0.2, 0.3, 0.15, 8) = (0.2, 0.6, 0.15, 0.3).
+		assert.Equal(t, "Rita", f.Name)
+		assert.InDelta(t, 0.20, f.X, 0.01)
+		assert.InDelta(t, 0.60, f.Y, 0.01)
+		assert.InDelta(t, 0.15, f.W, 0.01)
+		assert.InDelta(t, 0.30, f.H, 0.01)
+	})
 }
 
 // TestCollectXmpFaces_AuthoritativeSidecar verifies sidecar selection and fallback metadata.
@@ -774,8 +911,9 @@ func TestCollectXmpFaces_AuthoritativeSidecar(t *testing.T) {
 		faces := mustCollectXmpFaces(t, m)
 		require.Len(t, faces, 1)
 		assert.Equal(t, "Fallback Orientation", faces[0].Name)
-		assert.InDelta(t, 0.65, faces[0].X, 0.01)
-		assert.InDelta(t, 0.30, faces[0].Y, 0.01)
+		// The sidecar holds only a Microsoft region, which uses the opposite rotation on orientation 6.
+		assert.InDelta(t, 0.20, faces[0].X, 0.01)
+		assert.InDelta(t, 0.60, faces[0].Y, 0.01)
 		assert.InDelta(t, 0.15, faces[0].W, 0.01)
 		assert.InDelta(t, 0.10, faces[0].H, 0.01)
 	})
