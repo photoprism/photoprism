@@ -248,18 +248,28 @@ export default {
     },
   },
   watch: {
-    // Hosts pass a new array on every render, so the typed text is replaced only when the position changes.
+    // Hosts pass a new array on every render, so the typed text is replaced only when the position changes, and
+    // not when it already shows the new position, so that applying it does not reformat the text under the cursor.
     latlng(next, prev) {
-      if (!prev || next[0] !== prev[0] || next[1] !== prev[1]) {
+      if (prev && next[0] === prev[0] && next[1] === prev[1]) {
+        return;
+      }
+
+      if (!this.showsPosition(next)) {
         this.updateCoordinateInput();
       }
     },
-    // Deleting or restoring mixed values keeps the position [0, 0], so the typed text is reset here instead.
+    // Deleting or restoring mixed values keeps the position [0, 0], so the typed text is reset here instead, unless
+    // it already reads as the position, as when batch edit marks an applied position as changed.
     isDeleted() {
-      this.resetCoordinateInput();
+      if (!this.showsPosition(this.latlng)) {
+        this.resetCoordinateInput();
+      }
     },
     isMixed() {
-      this.resetCoordinateInput();
+      if (!this.showsPosition(this.latlng)) {
+        this.resetCoordinateInput();
+      }
     },
   },
   mounted() {
@@ -295,6 +305,19 @@ export default {
           }
         }, this.debounceDelay);
       }
+    },
+    // showsPosition reports whether the typed text is a complete pair that reads as the given position, other than
+    // 0, 0 (no position); other forms are shown as decimals once applied, so the field shows how they were read.
+    showsPosition(latlng) {
+      const parts = this.parsePositionParts(this.coordinateInput);
+      const lat = Number(latlng?.[0]);
+      const lng = Number(latlng?.[1]);
+
+      if (!parts?.complete || (lat === 0 && lng === 0)) {
+        return false;
+      }
+
+      return parts.position[0] === lat && parts.position[1] === lng;
     },
     // resetCoordinateInput discards typed text and its typing timer and shows the current position again.
     resetCoordinateInput() {

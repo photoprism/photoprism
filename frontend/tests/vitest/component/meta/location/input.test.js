@@ -720,6 +720,74 @@ describe("PMetaLocationInput", () => {
       expect(input.element.value).toBe("");
     });
 
+    it("should report whether the typed text reads as a position", async () => {
+      wrapper = createWrapper({ latlng: [52.52, 13.405] });
+
+      await wrapper.find("input").setValue("40.7128 N, 74.006 W");
+
+      expect(wrapper.vm.showsPosition([40.7128, -74.006])).toBe(true);
+      expect(wrapper.vm.showsPosition(["40.7128", "-74.006"])).toBe(true);
+      expect(wrapper.vm.showsPosition([40.7128, 74.006])).toBe(false);
+      expect(wrapper.vm.showsPosition(undefined)).toBe(false);
+
+      // A pair without a comma or a letter on each value is not kept, so its reading is shown.
+      await wrapper.find("input").setValue("40.7128 74.006");
+      expect(wrapper.vm.showsPosition([40.7128, 74.006])).toBe(false);
+
+      await wrapper.find("input").setValue("0, 0");
+
+      expect(wrapper.vm.showsPosition([0, 0])).toBe(false);
+      expect(wrapper.vm.showsPosition([null, null])).toBe(false);
+    });
+
+    it("should keep typed text that reads as the position the host passes back", async () => {
+      wrapper = createWrapper({ latlng: [48.8566, 2.3522] });
+
+      const input = wrapper.find("input");
+      await input.setValue("40.7128 N, 2.3522");
+
+      // The host writes back the applied position, e.g. after the typing timer or Enter.
+      await wrapper.setProps({ latlng: [40.7128, 2.3522] });
+      expect(input.element.value).toBe("40.7128 N, 2.3522");
+
+      // A different position from the host still replaces the text.
+      await wrapper.setProps({ latlng: [52.52, 13.405] });
+      expect(input.element.value).toBe("52.52, 13.405");
+    });
+
+    it("should keep applied text when batch edit flips its deleted or mixed state", async () => {
+      wrapper = createWrapper({ latlng: [48.8566, 2.3522], isMixed: true });
+
+      const input = wrapper.find("input");
+      await input.setValue("40.7128 N, 2.3522");
+
+      await wrapper.setProps({ latlng: [40.7128, 2.3522], isMixed: false, isDeleted: true });
+      expect(input.element.value).toBe("40.7128 N, 2.3522");
+    });
+
+    it("should show how a pair without a comma or a letter on each value was read once applied", async () => {
+      wrapper = createWrapper({ latlng: [52.52, 13.405] });
+
+      const input = wrapper.find("input");
+      await input.setValue("2.35 W 48.85");
+      await input.trigger("keydown.enter");
+
+      expect(wrapper.emitted("update:latlng")).toEqual([[[2.35, -48.85]]]);
+
+      await wrapper.setProps({ latlng: [2.35, -48.85] });
+      expect(input.element.value).toBe("2.35, -48.85");
+    });
+
+    it("should show no text once the position becomes 0, 0", async () => {
+      wrapper = createWrapper({ latlng: [48.8566, 2.3522] });
+
+      const input = wrapper.find("input");
+      await input.setValue("0, 0");
+      await wrapper.setProps({ latlng: [0, 0] });
+
+      expect(input.element.value).toBe("");
+    });
+
     it("should keep typed text when the host passes the same position again", async () => {
       wrapper = createWrapper({ latlng: [52.52, 13.405] });
 

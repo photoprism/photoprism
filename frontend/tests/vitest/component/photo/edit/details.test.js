@@ -510,6 +510,57 @@ describe("component/photo/edit/details", () => {
       expect(wrapper.vm.view.model.update).toHaveBeenCalled();
     });
 
+    it("keeps coordinates typed into the real location input when a pause applies them", async () => {
+      vi.useFakeTimers();
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+
+      const w = mount(PTabPhotoDetails, {
+        props: { uid: "p123" },
+        global: {
+          mocks: {
+            $gettext: (s) => s,
+            $pgettext: (_c, s) => s,
+            $isRtl: false,
+            $notify: { error: vi.fn(), success: vi.fn() },
+            $lightbox: { openModels: vi.fn() },
+            $vuetify: { display: { xs: false } },
+            $config: {
+              feature: vi.fn().mockImplementation((f) => f === "edit" || f === "places"),
+              get: vi.fn().mockImplementation((k) => (k === "clip" ? 255 : "")),
+              values: { cameras: [], lenses: [] },
+            },
+            $view: {
+              getData: () => ({ model: createMockModel({ Lat: 48.8566, Lng: 2.3522 }) }),
+            },
+          },
+          stubs: {
+            PMetaLocationDialog: { template: '<div class="p-meta-location-dialog"></div>' },
+          },
+        },
+      });
+      onTestFinished(() => {
+        w.unmount();
+      });
+
+      await nextTick();
+      const field = w.find(".input-coordinates input");
+      expect(field.element.value).toBe("48.8566, 2.3522");
+
+      // Editing the first value of the shown position keeps the pair complete, so a pause applies it.
+      await field.setValue("40.7128 N, 2.3522");
+      vi.advanceTimersByTime(1000);
+      await nextTick();
+      await nextTick();
+
+      expect(w.vm.view.model.Lat).toBe(40.7128);
+      expect(w.vm.view.model.Lng).toBe(2.3522);
+
+      // The field keeps the text as typed instead of reformatting it under the cursor.
+      expect(field.element.value).toBe("40.7128 N, 2.3522");
+    });
+
     it("saves pending typed coordinates", async () => {
       wrapper.vm.invalidDate = false;
       wrapper.vm.view.model.Lat = 52.52;
