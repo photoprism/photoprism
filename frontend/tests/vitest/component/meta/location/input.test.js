@@ -179,6 +179,69 @@ describe("PMetaLocationInput", () => {
       expect(wrapper.emitted("update:latlng")).toEqual([[[37.7749, -122.4194]]]);
     });
 
+    it("should apply coordinates once when Enter is pressed before the debounce delay", async () => {
+      wrapper = createWrapper({ autoApply: true, debounceDelay: 1000 });
+
+      const input = wrapper.find("input");
+      await input.setValue("37.7749, -122.4194");
+      await input.trigger("keydown.enter");
+
+      vi.advanceTimersByTime(2000);
+      await nextTick();
+
+      expect(wrapper.emitted("update:latlng")).toEqual([[[37.7749, -122.4194]]]);
+      expect(wrapper.emitted("changed")).toEqual([[{ lat: 37.7749, lng: -122.4194 }]]);
+    });
+
+    it("should apply new input after Enter once the debounce delay has passed", async () => {
+      wrapper = createWrapper({ autoApply: true, debounceDelay: 1000 });
+
+      const input = wrapper.find("input");
+      await input.setValue("37.7749, -122.4194");
+      await input.trigger("keydown.enter");
+      await input.setValue("40.7128, -74.006");
+
+      vi.advanceTimersByTime(999);
+      await nextTick();
+
+      expect(wrapper.emitted("update:latlng")).toEqual([[[37.7749, -122.4194]]]);
+
+      vi.advanceTimersByTime(1001);
+      await nextTick();
+
+      expect(wrapper.emitted("update:latlng")).toEqual([[[37.7749, -122.4194]], [[40.7128, -74.006]]]);
+      expect(wrapper.emitted("changed")).toHaveLength(2);
+    });
+
+    it("should not apply invalid input when Enter is pressed or later", async () => {
+      wrapper = createWrapper({ autoApply: true, debounceDelay: 1000 });
+
+      const input = wrapper.find("input");
+      await input.setValue("37.7749");
+      await input.trigger("keydown.enter");
+
+      vi.advanceTimersByTime(2000);
+      await nextTick();
+
+      expect(wrapper.emitted("update:latlng")).toBeFalsy();
+      expect(wrapper.emitted("changed")).toBeFalsy();
+    });
+
+    it("should not apply pending input once the typing timer is cancelled", async () => {
+      wrapper = createWrapper({ autoApply: true, debounceDelay: 1000 });
+
+      const input = wrapper.find("input");
+      await input.setValue("37.7749, -122.4194");
+
+      wrapper.vm.cancelInputTimeout();
+      expect(wrapper.vm.inputTimeout).toBeNull();
+
+      vi.advanceTimersByTime(2000);
+      await nextTick();
+
+      expect(wrapper.emitted("update:latlng")).toBeFalsy();
+    });
+
     it("should not auto apply when autoApply is disabled", async () => {
       wrapper = createWrapper({ autoApply: false });
 

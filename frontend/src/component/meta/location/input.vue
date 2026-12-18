@@ -186,9 +186,7 @@ export default {
     this.updateCoordinateInput();
   },
   beforeUnmount() {
-    if (this.inputTimeout) {
-      clearTimeout(this.inputTimeout);
-    }
+    this.cancelInputTimeout();
   },
   methods: {
     updateCoordinateInput() {
@@ -207,9 +205,7 @@ export default {
       this.coordinateInput = value;
       this.wasCleared = false;
 
-      if (this.inputTimeout) {
-        clearTimeout(this.inputTimeout);
-      }
+      this.cancelInputTimeout();
 
       if (this.autoApply) {
         this.inputTimeout = setTimeout(() => {
@@ -219,7 +215,17 @@ export default {
         }, this.debounceDelay);
       }
     },
+    // cancelInputTimeout stops the typing timer, so pending input is not applied later.
+    cancelInputTimeout() {
+      if (this.inputTimeout) {
+        clearTimeout(this.inputTimeout);
+        this.inputTimeout = null;
+      }
+    },
+    // applyCoordinates emits the typed coordinates, if valid, and cancels a pending typing timer so they are applied once.
     applyCoordinates() {
+      this.cancelInputTimeout();
+
       if (!this.isValidCoordinateInput) {
         return;
       }
