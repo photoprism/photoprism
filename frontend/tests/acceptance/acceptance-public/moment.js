@@ -205,6 +205,7 @@ test.meta("testID", "moments-004").meta({ type: "short", mode: "public" })(
 test.meta("testID", "moments-005").meta({ type: "short", mode: "public" })(
   "Common: Set album cover from Moments Page",
   async () => {
-    await page.testSetAlbumCover("moments");
+    // Use a moment from the fixture, since the moments worker may add new ones during the test run.
+    await page.testSetAlbumCover("moments", "France 2017");
   }
 );

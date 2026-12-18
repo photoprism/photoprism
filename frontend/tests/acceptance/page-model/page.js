@@ -170,17 +170,27 @@ export default class Page {
     await logger.clear();
   }
 
-  async testSetAlbumCover(pageName) {
+  // testSetAlbumCover sets a new album cover from the viewer and checks that the album card shows it.
+  // Pass albumTitle to test a specific album from the fixture instead of the first suitable one,
+  // e.g. on pages whose albums background workers may add or reorder while the tests run.
+  async testSetAlbumCover(pageName, albumTitle = "") {
     await menu.openPage(pageName);
 
-    const maxAlbumsToCheck = 5; // Limit checking to avoid infinite loops
+    const maxAlbumsToCheck = albumTitle ? 1 : 5; // Limit checking to avoid infinite loops
     let foundSuitableAlbum = false;
 
     for (let i = 0; i < maxAlbumsToCheck; i++) {
-      await menu.openPage(pageName);
-      await t.wait(500); // Wait for page potentially loading
+      await this.openAlbumsPage(pageName, albumTitle);
 
-      const albumCard = Selector("div.result.is-album").nth(i);
+      let albumCard = Selector("div.result.is-album").nth(i);
+
+      if (albumTitle) {
+        const albumTitleButton = Selector("button.action-title-edit").withAttribute("title", albumTitle);
+        await t.expect(albumTitleButton.exists).ok(`Could not find album "${albumTitle}" on ${pageName} page.`);
+        const titleUid = await albumTitleButton.getAttribute("data-uid");
+        albumCard = Selector("div.result.is-album").withAttribute("data-uid", titleUid);
+      }
+
       if (!(await albumCard.exists)) {
         break; // Stop if there are no more albums
       }
@@ -225,8 +235,7 @@ export default class Page {
         await t.wait(500);
         await photoviewerHelper.triggerPhotoViewerAction("close-button");
 
-        await menu.openPage(pageName);
-        await t.wait(500);
+        await this.openAlbumsPage(pageName, albumTitle);
 
         const newCoverStyle = await album.getAlbumCoverStyle(AlbumUid);
         await t
@@ -251,7 +260,20 @@ export default class Page {
     await t
       .expect(foundSuitableAlbum)
       .ok(
-        `Failed to find any album with more than 1 photo within the first ${maxAlbumsToCheck} albums on ${pageName} page.`
+        albumTitle
+          ? `Album "${albumTitle}" on ${pageName} page has no photo that can become its new cover.`
+          : `Failed to find any album with more than 1 photo within the first ${maxAlbumsToCheck} albums on ${pageName} page.`
       );
+  }
+
+  // openAlbumsPage opens an album overview page and, if a title is passed, searches for that album.
+  async openAlbumsPage(pageName, albumTitle = "") {
+    await menu.openPage(pageName);
+
+    if (albumTitle) {
+      await toolbar.search(albumTitle);
+    }
+
+    await t.wait(500); // Wait for page potentially loading
   }
 }
