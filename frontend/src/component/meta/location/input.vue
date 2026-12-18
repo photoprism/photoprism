@@ -95,7 +95,7 @@ const positionAxes = [
 ];
 
 // parsePositionValue parses one coordinate of an axis at the given position of the text, and returns its signed
-// value and where it ends, or null if the text does not hold a valid value there.
+// value, where it ends and whether it has a letter, or null if the text does not hold a valid value there.
 function parsePositionValue(text, pos, axis) {
   for (const form of axis.forms) {
     form.re.lastIndex = pos;
@@ -133,7 +133,7 @@ function parsePositionValue(text, pos, axis) {
       return null;
     }
 
-    return { value, end: form.re.lastIndex };
+    return { value, end: form.re.lastIndex, letter: Boolean(letter) };
   }
 
   return null;
@@ -247,8 +247,18 @@ export default {
     },
   },
   watch: {
-    latlng() {
-      this.updateCoordinateInput();
+    // Hosts pass a new array on every render, so the typed text is replaced only when the position changes.
+    latlng(next, prev) {
+      if (!prev || next[0] !== prev[0] || next[1] !== prev[1]) {
+        this.updateCoordinateInput();
+      }
+    },
+    // Deleting or restoring mixed values keeps the position [0, 0], so the typed text is reset here instead.
+    isDeleted() {
+      this.resetCoordinateInput();
+    },
+    isMixed() {
+      this.resetCoordinateInput();
     },
   },
   mounted() {
@@ -277,12 +287,18 @@ export default {
       this.cancelInputTimeout();
 
       if (this.autoApply) {
+        // The timer applies only a pair with a comma or a letter on each value; other forms need Enter, Save or Confirm.
         this.inputTimeout = setTimeout(() => {
-          if (this.isValidCoordinateInput) {
+          if (this.parsePositionParts(this.coordinateInput)?.complete) {
             this.applyCoordinates();
           }
         }, this.debounceDelay);
       }
+    },
+    // resetCoordinateInput discards typed text and its typing timer and shows the current position again.
+    resetCoordinateInput() {
+      this.cancelInputTimeout();
+      this.updateCoordinateInput();
     },
     // cancelInputTimeout stops the typing timer, so pending input is not applied later.
     cancelInputTimeout() {
@@ -375,10 +391,14 @@ export default {
         event.preventDefault();
       }
     },
-    // parsePosition returns [lat, lng] for text holding two coordinates, or null: decimal degrees with an optional
-    // sign and degree sign, or degrees, minutes and seconds; an N/S or E/W letter before or after a value sets its
-    // sign. Commas and whitespace separate the values; a letter with a minus sign or any leftover text is invalid.
+    // parsePosition returns [lat, lng] for text holding two coordinates as parsePositionParts reads them, or null.
     parsePosition(text) {
+      return this.parsePositionParts(text)?.position ?? null;
+    },
+    // parsePositionParts reads decimal degrees with an optional sign and degree sign, or degrees, minutes and seconds,
+    // with an N/S or E/W letter that sets the sign; commas or whitespace separate the values. It returns the position
+    // and whether it is a complete pair (a comma or a letter on each value, as the timer requires), or null.
+    parsePositionParts(text) {
       if (typeof text !== "string") {
         return null;
       }
@@ -391,7 +411,7 @@ export default {
 
       const separator = /[\s,]*/y;
       separator.lastIndex = first.end;
-      separator.exec(text);
+      const comma = separator.exec(text)[0].includes(",");
 
       // Without a separator, a letter or mark must divide the values, so that "1.52.3" is not read as two numbers.
       if (separator.lastIndex === first.end && /[\d.]$/.test(text.slice(0, first.end)) && /^[\d.+-]/.test(text.slice(first.end))) {
@@ -404,7 +424,7 @@ export default {
         return null;
       }
 
-      return [first.value, second.value];
+      return { position: [first.value, second.value], complete: comma || (first.letter && second.letter) };
     },
   },
 };

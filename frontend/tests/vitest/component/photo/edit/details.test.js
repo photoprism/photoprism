@@ -532,6 +532,16 @@ describe("component/photo/edit/details", () => {
       expect(wrapper.vm.view.model.PlaceSrc).toBe("manual");
     });
 
+    it("starts the location input anew for another photo", async () => {
+      const before = wrapper.findComponent(locationInputStub).vm;
+
+      wrapper.vm.view.model.UID = "ps6sg6be2lvl0yh8";
+      await nextTick();
+
+      const after = wrapper.findComponent(locationInputStub).vm;
+      expect(after).not.toBe(before);
+    });
+
     it("saves the current coordinates when no typed coordinates are pending", async () => {
       wrapper.vm.invalidDate = false;
       wrapper.vm.view.model.Lat = 52.52;

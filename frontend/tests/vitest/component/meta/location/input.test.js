@@ -242,6 +242,54 @@ describe("PMetaLocationInput", () => {
       expect(wrapper.emitted("update:latlng")).toBeFalsy();
     });
 
+    it("should auto apply only a complete pair after the debounce delay", async () => {
+      for (const [text, expected] of [
+        ["33.8688, 151.2093", [33.8688, 151.2093]],
+        ["33.8688 S 151.2093 E", [-33.8688, 151.2093]],
+        ["S33.8688E151.2093", [-33.8688, 151.2093]],
+        ["33.8688 S, 151.2093", [-33.8688, 151.2093]],
+        ["N48.8566 E2", [48.8566, 2]],
+        ["48°51'24\"N 2°21'0\"E", [48.856667, 2.35]],
+      ]) {
+        wrapper = createWrapper({ autoApply: true, debounceDelay: 1000 });
+        await wrapper.find("input").setValue(text);
+
+        vi.advanceTimersByTime(1000);
+        await nextTick();
+
+        const emitted = wrapper.emitted("update:latlng");
+        expect(emitted, text).toHaveLength(1);
+        expect(emitted[0][0][0], text).toBeCloseTo(expected[0], 6);
+        expect(emitted[0][0][1], text).toBeCloseTo(expected[1], 6);
+        wrapper.unmount();
+        wrapper = null;
+      }
+    });
+
+    it("should not auto apply a pair without a comma or a letter on each value", async () => {
+      for (const text of ["48 51", "48°51", "48°51'24\"N 2", "33.8688 151.2093", "33.8688 S 151.2093"]) {
+        wrapper = createWrapper({ autoApply: true, debounceDelay: 1000 });
+        await wrapper.find("input").setValue(text);
+
+        vi.advanceTimersByTime(2000);
+        await nextTick();
+
+        expect(wrapper.emitted("update:latlng"), text).toBeFalsy();
+        wrapper.unmount();
+        wrapper = null;
+      }
+    });
+
+    it("should apply a pair without a comma on Enter", async () => {
+      wrapper = createWrapper({ autoApply: true, debounceDelay: 1000 });
+
+      const input = wrapper.find("input");
+      await input.setValue("33.8688 151.2093");
+      await input.trigger("keydown.enter");
+
+      expect(wrapper.emitted("update:latlng")).toEqual([[[33.8688, 151.2093]]]);
+    });
+
     it("should not auto apply when autoApply is disabled", async () => {
       wrapper = createWrapper({ autoApply: false });
 
@@ -382,6 +430,17 @@ describe("PMetaLocationInput", () => {
       expect(wrapper.vm.parsePosition("90 S, 180 W")).toEqual([-90, -180]);
     });
 
+    it("should report whether a parsed position is a complete pair", () => {
+      wrapper = createWrapper();
+
+      expect(wrapper.vm.parsePositionParts("33.8688, 151.2093")).toEqual({ position: [33.8688, 151.2093], complete: true });
+      expect(wrapper.vm.parsePositionParts("33.8688 S 151.2093 E").complete).toBe(true);
+      expect(wrapper.vm.parsePositionParts("33.8688 151.2093").complete).toBe(false);
+      expect(wrapper.vm.parsePositionParts("48°51").complete).toBe(false);
+      expect(wrapper.vm.parsePositionParts("48°51'24\"N 2").complete).toBe(false);
+      expect(wrapper.vm.parsePositionParts("48.8566")).toBeNull();
+    });
+
     it("should apply hemisphere letters on Enter and on paste", async () => {
       wrapper = createWrapper();
 
@@ -492,6 +551,15 @@ describe("PMetaLocationInput", () => {
 
       expect(wrapper.emitted("update:latlng")).toBeFalsy();
       expect(wrapper.emitted("changed")).toBeFalsy();
+    });
+
+    it("should apply a pair without a comma or letters", async () => {
+      wrapper = createWrapper({ latlng: [52.52, 13.405] });
+
+      await wrapper.find("input").setValue("33.8688 151.2093");
+
+      expect(wrapper.vm.applyPending()).toBe(true);
+      expect(wrapper.emitted("update:latlng")).toEqual([[[33.8688, 151.2093]]]);
     });
 
     it("should apply the parsed position of text with hemisphere letters", async () => {
@@ -633,6 +701,40 @@ describe("PMetaLocationInput", () => {
   });
 
   describe("Props Updates", () => {
+    it("should discard typed text when mixed values are deleted or restored", async () => {
+      wrapper = createWrapper({ latlng: [0, 0], isMixed: true, autoApply: true, debounceDelay: 1000 });
+
+      const input = wrapper.find("input");
+      await input.setValue("48.8566, 2.3522");
+
+      await wrapper.setProps({ isDeleted: true, isMixed: false });
+      expect(input.element.value).toBe("");
+      expect(wrapper.vm.applyPending()).toBe(false);
+
+      vi.advanceTimersByTime(2000);
+      await nextTick();
+
+      expect(wrapper.emitted("update:latlng")).toBeFalsy();
+
+      await input.setValue("48.8566 2.3522");
+      await wrapper.setProps({ isDeleted: false, isMixed: true });
+      expect(input.element.value).toBe("");
+    });
+
+    it("should keep typed text when the host passes the same position again", async () => {
+      wrapper = createWrapper({ latlng: [52.52, 13.405] });
+
+      const input = wrapper.find("input");
+      await input.setValue("48.8566 2.3522");
+
+      // A host re-render passes a new array with the same values.
+      await wrapper.setProps({ latlng: [52.52, 13.405] });
+      expect(input.element.value).toBe("48.8566 2.3522");
+
+      await wrapper.setProps({ latlng: [40.7128, -74.006] });
+      expect(input.element.value).toBe("40.7128, -74.006");
+    });
+
     it("should update input field when lat/lng props change", async () => {
       wrapper = createWrapper();
 

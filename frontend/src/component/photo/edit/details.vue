@@ -136,6 +136,7 @@
             </v-col>
             <v-col cols="12" sm="6" md="6">
               <p-meta-location-input
+                :key="view.model.UID"
                 ref="locationInput"
                 :latlng="[view.model.Lat, view.model.Lng]"
                 :disabled="disabled"
