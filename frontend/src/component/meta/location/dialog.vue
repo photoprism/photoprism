@@ -159,6 +159,7 @@ export default {
       currentLng: this.latlng[1],
       location: null,
       locationLoading: false,
+      lookupSeq: 0,
       searchQuery: "",
       searchResults: [],
       searchLoading: false,
@@ -191,6 +192,7 @@ export default {
       }
     },
     afterLeave() {
+      this.lookupSeq++;
       this.location = null;
       this.locationLoading = false;
       this.resetSearchState();
@@ -225,6 +227,7 @@ export default {
       this.currentLng = latlng[1];
     },
     onLocationCleared() {
+      this.lookupSeq++;
       this.location = null;
       this.locationLoading = false;
 
@@ -252,11 +255,18 @@ export default {
       this.currentLng = lng;
       this.fetchLocationInfo(lat, lng);
     },
+    // fetchLocationInfo looks up the place at the given position; only the latest lookup updates the place and
+    // ends loading, so a slower earlier response cannot replace it or enable Confirm while the latest is pending.
     fetchLocationInfo(lat, lng) {
+      const seq = ++this.lookupSeq;
       this.locationLoading = true;
       this.$api
         .get(`places/reverse?lat=${lat}&lng=${lng}`)
         .then((response) => {
+          if (seq !== this.lookupSeq) {
+            return;
+          }
+
           if (response.data && response.data?.place?.label) {
             this.location = response.data;
           } else {
@@ -265,10 +275,15 @@ export default {
         })
         .catch((error) => {
           console.error("Reverse geocoding error:", requestErrorDetails(error));
-          this.location = null;
+
+          if (seq === this.lookupSeq) {
+            this.location = null;
+          }
         })
         .finally(() => {
-          this.locationLoading = false;
+          if (seq === this.lookupSeq) {
+            this.locationLoading = false;
+          }
         });
     },
     onSearchQueryChange(query) {
