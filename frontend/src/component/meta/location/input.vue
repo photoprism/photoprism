@@ -110,7 +110,8 @@ function parsePositionValue(text, pos, axis) {
     if (form.dms) {
       const [deg, min, sec] = form.letterFirst ? [m[2], m[3], m[4]] : [m[1], m[2], m[3]];
       letter = form.letterFirst ? m[1] : m[4];
-      value = parseFloat(deg) + parseFloat(min) / 60 + parseFloat(sec) / 3600;
+      // Rounding to 7 decimals (about 1 cm) removes the floating-point noise of the sum.
+      value = Math.round((parseFloat(deg) + parseFloat(min) / 60 + parseFloat(sec) / 3600) * 1e7) / 1e7;
     } else {
       const [sign, number] = form.letterFirst ? [m[2], m[3]] : [m[1], m[2]];
       letter = form.letterFirst ? m[1] : m[3];

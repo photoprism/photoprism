@@ -392,9 +392,8 @@ describe("PMetaLocationInput", () => {
         expect(position[1]).toBeCloseTo(2.352222, 6);
       }
 
-      const sydney = wrapper.vm.parsePosition("33°52'7.68\"S 151°12'33.48\"E");
-      expect(sydney[0]).toBeCloseTo(-33.8688, 6);
-      expect(sydney[1]).toBeCloseTo(151.2093, 6);
+      // Degrees, minutes and seconds are rounded to 7 decimals, so the field shows no floating-point noise.
+      expect(wrapper.vm.parsePosition("33°52'7.68\"S 151°12'33.48\"E")).toEqual([-33.8688, 151.2093]);
     });
 
     it("should reject letters with a minus sign, letters on the wrong value, leftover text and out-of-range values", () => {
