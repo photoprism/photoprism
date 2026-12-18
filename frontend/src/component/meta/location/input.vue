@@ -72,6 +72,73 @@
 </template>
 
 <script>
+// positionNumber matches an unsigned decimal; only a negative exponent is allowed, as in the field's own "1e-7",
+// so that an E directly after a number is read as the east letter.
+const positionNumber = "((?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE]-\\d+)?)";
+const positionDegree = "(?:\\s*(?:°|º|deg))?";
+const positionDms =
+  "(\\d+(?:\\.\\d+)?)(?:\\s*(?:°|º|deg)\\s*|\\s+)(\\d+(?:\\.\\d+)?)(?:\\s*['′]\\s*|\\s+)(\\d+(?:\\.\\d+)?)(?:\\s*(?:\"|″|''))?";
+
+// positionForms returns the patterns of one coordinate value, degrees, minutes and seconds first, each with the
+// letter before or after it.
+const positionForms = (letters) => [
+  { dms: true, letterFirst: true, re: new RegExp(`\\s*([${letters}])\\s*${positionDms}`, "iy") },
+  { dms: true, letterFirst: false, re: new RegExp(`\\s*${positionDms}\\s*([${letters}])`, "iy") },
+  { dms: false, letterFirst: true, re: new RegExp(`\\s*([${letters}])\\s*([-+]?)${positionNumber}${positionDegree}`, "iy") },
+  { dms: false, letterFirst: false, re: new RegExp(`\\s*([-+]?)${positionNumber}${positionDegree}(?:\\s*([${letters}]))?`, "iy") },
+];
+
+// positionAxes lists the letter that makes a value negative, the range, and the patterns of each coordinate.
+const positionAxes = [
+  { negative: "S", max: 90, forms: positionForms("NS") },
+  { negative: "W", max: 180, forms: positionForms("EW") },
+];
+
+// parsePositionValue parses one coordinate of an axis at the given position of the text, and returns its signed
+// value and where it ends, or null if the text does not hold a valid value there.
+function parsePositionValue(text, pos, axis) {
+  for (const form of axis.forms) {
+    form.re.lastIndex = pos;
+    const m = form.re.exec(text);
+
+    if (!m) {
+      continue;
+    }
+
+    let letter, value;
+
+    if (form.dms) {
+      const [deg, min, sec] = form.letterFirst ? [m[2], m[3], m[4]] : [m[1], m[2], m[3]];
+      letter = form.letterFirst ? m[1] : m[4];
+      value = parseFloat(deg) + parseFloat(min) / 60 + parseFloat(sec) / 3600;
+    } else {
+      const [sign, number] = form.letterFirst ? [m[2], m[3]] : [m[1], m[2]];
+      letter = form.letterFirst ? m[1] : m[3];
+      value = parseFloat(number);
+
+      if (sign === "-") {
+        if (letter) {
+          return null;
+        }
+
+        value = -value;
+      }
+    }
+
+    if (letter && letter.toUpperCase() === axis.negative) {
+      value = -value;
+    }
+
+    if (!Number.isFinite(value) || Math.abs(value) > axis.max) {
+      return null;
+    }
+
+    return { value, end: form.re.lastIndex };
+  }
+
+  return null;
+}
+
 export default {
   name: "PMetaLocationInput",
   props: {
@@ -160,37 +227,16 @@ export default {
   computed: {
     // parsedCoordinateInput returns the typed coordinates as [lat, lng], or null if the input is not a valid position.
     parsedCoordinateInput() {
-      if (!this.coordinateInput) {
-        return null;
-      }
-
-      const parts = this.coordinateInput.split(",").map((part) => part.trim());
-      if (parts.length !== 2) {
-        return null;
-      }
-
-      const lat = parseFloat(parts[0]);
-      const lng = parseFloat(parts[1]);
-
-      if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-        return null;
-      }
-
-      return [lat, lng];
+      return this.parsePosition(this.coordinateInput);
     },
     isValidCoordinateInput() {
       return this.parsedCoordinateInput !== null;
     },
-    // isPlainCoordinateInput reports whether the input consists of exactly two decimal numbers, so that the
-    // field already shows what applying it would set.
-    isPlainCoordinateInput() {
-      return /^\s*[-+]?(\d+\.?\d*|\.\d+)\s*,\s*[-+]?(\d+\.?\d*|\.\d+)\s*$/.test(this.coordinateInput || "");
-    },
-    // hasPendingInput reports whether the field holds plain typed coordinates that differ from the current position.
+    // hasPendingInput reports whether the field holds typed coordinates that differ from the current position.
     hasPendingInput() {
       const coordinates = this.parsedCoordinateInput;
 
-      if (!coordinates || !this.isPlainCoordinateInput) {
+      if (!coordinates) {
         return false;
       }
 
@@ -246,15 +292,15 @@ export default {
       }
     },
     // applyPending applies typed coordinates that differ from the current position right away, e.g. before a host
-    // saves, and reports whether it did; it applies only two plain decimal numbers, never other or unchanged input.
+    // saves, and reports whether it did; it never applies invalid or unchanged input.
     applyPending() {
       if (this.hasPendingInput) {
         this.applyCoordinates();
         return true;
       }
 
-      // Plain coordinates that equal the current position need no apply, so their typing timer is not needed either.
-      if (this.isValidCoordinateInput && this.isPlainCoordinateInput) {
+      // Coordinates that equal the current position need no apply, so their typing timer is not needed either.
+      if (this.isValidCoordinateInput) {
         this.cancelInputTimeout();
       }
 
@@ -307,34 +353,58 @@ export default {
       }
     },
     pastePosition(event) {
-      // Autofill the lat and lng fields if the text in the clipboard contains two float values.
+      // Autofill the position if the text in the clipboard is a position.
       const clipboard = event.clipboardData ? event.clipboardData : window.clipboardData;
 
       if (!clipboard) {
         return;
       }
 
-      // Get values from browser clipboard.
-      const text = clipboard.getData("text");
+      const position = this.parsePosition(clipboard.getData("text"));
 
-      // Trim spaces before splitting by whitespace and/or commas.
-      const val = text.trim().split(/[ ,]+/);
+      if (position) {
+        const [lat, lng] = position;
 
-      if (val.length >= 2) {
-        const lat = parseFloat(val[0]);
-        const lng = parseFloat(val[1]);
+        // Apply and show the pasted position once, instead of the text typed before it.
+        this.cancelInputTimeout();
+        this.coordinateInput = `${lat}, ${lng}`;
+        this.$emit("update:latlng", [lat, lng]);
+        this.$emit("changed", { lat: lat, lng: lng });
 
-        if (!isNaN(lat) && lat >= -90 && lat <= 90 && !isNaN(lng) && lng >= -180 && lng <= 180) {
-          // Apply and show the pasted position once, instead of the text typed before it.
-          this.cancelInputTimeout();
-          this.coordinateInput = `${lat}, ${lng}`;
-          this.$emit("update:latlng", [lat, lng]);
-          this.$emit("changed", { lat: lat, lng: lng });
-
-          // Prevent default action.
-          event.preventDefault();
-        }
+        // Prevent default action.
+        event.preventDefault();
       }
+    },
+    // parsePosition returns [lat, lng] for text holding two coordinates, or null: decimal degrees with an optional
+    // sign and degree sign, or degrees, minutes and seconds; an N/S or E/W letter before or after a value sets its
+    // sign. Commas and whitespace separate the values; a letter with a minus sign or any leftover text is invalid.
+    parsePosition(text) {
+      if (typeof text !== "string") {
+        return null;
+      }
+
+      const first = parsePositionValue(text, 0, positionAxes[0]);
+
+      if (!first) {
+        return null;
+      }
+
+      const separator = /[\s,]*/y;
+      separator.lastIndex = first.end;
+      separator.exec(text);
+
+      // Without a separator, a letter or mark must divide the values, so that "1.52.3" is not read as two numbers.
+      if (separator.lastIndex === first.end && /[\d.]$/.test(text.slice(0, first.end)) && /^[\d.+-]/.test(text.slice(first.end))) {
+        return null;
+      }
+
+      const second = parsePositionValue(text, separator.lastIndex, positionAxes[1]);
+
+      if (!second || text.slice(second.end).trim() !== "") {
+        return null;
+      }
+
+      return [first.value, second.value];
     },
   },
 };

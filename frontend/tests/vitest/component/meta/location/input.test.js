@@ -274,21 +274,135 @@ describe("PMetaLocationInput", () => {
       await input.setValue("");
       expect(wrapper.vm.parsedCoordinateInput).toBeNull();
     });
+  });
 
-    it("should report whether the input consists of two plain decimal numbers", async () => {
+  describe("Parse Position", () => {
+    it("should parse decimal positions with any mix of commas and whitespace", () => {
+      wrapper = createWrapper();
+
+      for (const text of [
+        "33.8688, 151.2093",
+        "33.8688  , 151.2093",
+        "33.8688 151.2093",
+        "33.8688,151.2093",
+        " 33.8688 ,, 151.2093 ",
+        "+33.8688, +151.2093",
+      ]) {
+        expect(wrapper.vm.parsePosition(text)).toEqual([33.8688, 151.2093]);
+      }
+
+      expect(wrapper.vm.parsePosition("-33.8688, -151.2093")).toEqual([-33.8688, -151.2093]);
+      expect(wrapper.vm.parsePosition("1e-7, 13.4")).toEqual([1e-7, 13.4]);
+    });
+
+    it("should parse degree signs and hemisphere letters before or after the number", () => {
+      wrapper = createWrapper();
+      const sydney = [-33.8688, 151.2093];
+
+      for (const text of [
+        "33.8688 S, 151.2093 E",
+        "33.8688S 151.2093E",
+        "33.8688S151.2093E",
+        "S 33.8688, E 151.2093",
+        "s33.8688 e151.2093",
+        "33.8688° S, 151.2093° E",
+        "33.8688°S, 151.2093°E",
+        "-33.8688°, 151.2093°",
+        "33.8688 S 151.2093",
+        "33.8688 s, 151.2093",
+        "S33.8688E151.2093",
+        "s 33.8688e151.2093",
+      ]) {
+        expect(wrapper.vm.parsePosition(text)).toEqual(sydney);
+      }
+
+      expect(wrapper.vm.parsePosition("40.7128 N, 74.006 W")).toEqual([40.7128, -74.006]);
+      expect(wrapper.vm.parsePosition("N 40.7128 W 74.006")).toEqual([40.7128, -74.006]);
+      expect(wrapper.vm.parsePosition("N48.8566E2.3522")).toEqual([48.8566, 2.3522]);
+      expect(wrapper.vm.parsePosition("10E20")).toEqual([10, 20]);
+      expect(wrapper.vm.parsePosition("1e-7E2")).toEqual([1e-7, 2]);
+      // E can only belong to the second value, so it is read as "33.8, E 151.2".
+      expect(wrapper.vm.parsePosition("33.8 E 151.2")).toEqual([33.8, 151.2]);
+    });
+
+    it("should parse degrees, minutes and seconds with a hemisphere letter", () => {
+      wrapper = createWrapper();
+
+      const paris = wrapper.vm.parsePosition("48 deg 51' 24\" N, 2 deg 21' 8\" E");
+      expect(paris[0]).toBeCloseTo(48.856667, 6);
+      expect(paris[1]).toBeCloseTo(2.352222, 6);
+
+      for (const text of [
+        "48°51'24\"N 2°21'8\"E",
+        "48°51′24″N, 2°21′8″E",
+        "N 48° 51' 24\", E 2° 21' 8\"",
+        "48 51 24 N 2 21 8 E",
+        "48 deg 51' 24.00\" N, 2 deg 21' 8.00\" E",
+      ]) {
+        const position = wrapper.vm.parsePosition(text);
+        expect(position[0]).toBeCloseTo(48.856667, 6);
+        expect(position[1]).toBeCloseTo(2.352222, 6);
+      }
+
+      const sydney = wrapper.vm.parsePosition("33°52'7.68\"S 151°12'33.48\"E");
+      expect(sydney[0]).toBeCloseTo(-33.8688, 6);
+      expect(sydney[1]).toBeCloseTo(151.2093, 6);
+    });
+
+    it("should reject letters with a minus sign, letters on the wrong value, leftover text and out-of-range values", () => {
+      wrapper = createWrapper();
+
+      for (const text of [
+        "-33.8688 S, 151.2093 E",
+        "33.8688 S, -151.2093 E",
+        "E 33.8688, N 151.2093",
+        "33.8688 E, 151.2093 N",
+        "33.8688 S N, 151.2093",
+        "48 51 24, 2 21 8",
+        "-48 deg 51' 24\" N, 2 deg 21' 8\" E",
+        "48.8566, 2.3522 Paris",
+        "48.8566, 2.3522,",
+        "33.8688151.2093",
+        "0x1A, 5",
+        "48.8566",
+        "",
+        "91, 0",
+        "90.0000001, 0",
+        "0, 181",
+        "91 S, 0",
+        "0, 180.5 W",
+        "1, 2, 3",
+        "1e1, 2",
+        "10-20",
+        "10+20",
+      ]) {
+        expect(wrapper.vm.parsePosition(text)).toBeNull();
+      }
+
+      expect(wrapper.vm.parsePosition("90 S, 180 W")).toEqual([-90, -180]);
+    });
+
+    it("should apply hemisphere letters on Enter and on paste", async () => {
       wrapper = createWrapper();
 
       const input = wrapper.find("input");
+      await input.setValue("33.8688 S, 151.2093 E");
+      await input.trigger("keydown.enter");
 
-      for (const text of ["48.8566, 2.3522", " -33.8688 ,151.2093 ", "+1., .5", "0, 0"]) {
-        await input.setValue(text);
-        expect(wrapper.vm.isPlainCoordinateInput).toBe(true);
-      }
+      expect(wrapper.emitted("update:latlng")).toEqual([[[-33.8688, 151.2093]]]);
 
-      for (const text of ["33.8688 S, 151.2093 E", "1e1, 2", "48.8566", "", "1, 2, 3"]) {
-        await input.setValue(text);
-        expect(wrapper.vm.isPlainCoordinateInput).toBe(false);
-      }
+      await input.trigger("paste", { clipboardData: { getData: vi.fn().mockReturnValue("40.7128 N, 74.006 W") } });
+
+      expect(wrapper.emitted("update:latlng")[1]).toEqual([[40.7128, -74.006]]);
+    });
+
+    it("should leave a paste with leftover text to the field", async () => {
+      wrapper = createWrapper();
+
+      const input = wrapper.find("input");
+      await input.trigger("paste", { clipboardData: { getData: vi.fn().mockReturnValue("48.8566, 2.3522 Paris") } });
+
+      expect(wrapper.emitted("update:latlng")).toBeFalsy();
     });
   });
 
@@ -380,12 +494,22 @@ describe("PMetaLocationInput", () => {
       expect(wrapper.emitted("changed")).toBeFalsy();
     });
 
-    it("should not apply text that only starts with numbers", async () => {
+    it("should apply the parsed position of text with hemisphere letters", async () => {
+      wrapper = createWrapper({ latlng: [52.52, 13.405] });
+
+      const input = wrapper.find("input");
+      await input.setValue("33.8688 S, 151.2093 E");
+
+      expect(wrapper.vm.applyPending()).toBe(true);
+      expect(wrapper.emitted("update:latlng")).toEqual([[[-33.8688, 151.2093]]]);
+    });
+
+    it("should not apply text that is not a position", async () => {
       wrapper = createWrapper({ latlng: [52.52, 13.405] });
 
       const input = wrapper.find("input");
 
-      for (const text of ["33.8688 S, 151.2093 E", "48°51'24\"N, 2°21'08\"E", "48 51 24, 2 21 8", "0x1A, 5"]) {
+      for (const text of ["48 51 24, 2 21 8", "0x1A, 5", "48.8566, 2.3522 Paris"]) {
         await input.setValue(text);
         expect(wrapper.vm.applyPending()).toBe(false);
       }
@@ -418,15 +542,19 @@ describe("PMetaLocationInput", () => {
       expect(wrapper.vm.hasPendingInput).toBe(false);
     });
 
-    it("should not report invalid, loose or unchanged input as pending", async () => {
+    it("should not report invalid or unchanged input as pending", async () => {
       wrapper = createWrapper({ latlng: [52.52, 13.405], autoApply: false });
 
       const input = wrapper.find("input");
 
-      for (const text of ["48.8566", "33.8688 S, 151.2093 E", "52.5200, 13.4050", ""]) {
+      for (const text of ["48.8566", "48.8566, 2.3522 Paris", "52.5200, 13.4050", "52.52 N, 13.405 E", ""]) {
         await input.setValue(text);
         expect(wrapper.vm.hasPendingInput).toBe(false);
       }
+
+      // The same digits in the other hemisphere differ from the current position.
+      await input.setValue("52.52 S, 13.405 E");
+      expect(wrapper.vm.hasPendingInput).toBe(true);
     });
   });
 
