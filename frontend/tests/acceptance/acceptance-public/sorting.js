@@ -397,7 +397,7 @@ test.meta("testID", "sorting-016").meta({ type: "short", mode: "public" })(
     await t.expect(labelTitle.nth(0).innerText).eql(expected);
 
     // Waits for the open menu and its permanent entry, so the missing entries are checked in the open menu.
-    await t.hover(Selector("button.action-menu__btn")).expect(Selector(".action-docs").visible).ok();
+    await t.hover(toolbar.menuButton).expect(Selector(".action-docs").visible).ok();
     for (const action of ["sort-by-relevance", "sort-by-name", "sort-by-count"]) {
       await toolbar.checkToolbarActionAvailability(action, false);
     }
@@ -482,3 +482,62 @@ test.meta("testID", "sorting-018").meta({ type: "short", mode: "public" })(
     await setAlbumOrder(t, christmas.UID, t.ctx.restoreOrder);
   }
 });
+
+test.meta("testID", "sorting-019").meta({ type: "short", mode: "public" })("Common: Sort by title and date within an album", async (t) => {
+  const cat = "Albums / 2015";
+  const tower = "Tower / Cilaos / 2015";
+  const titles = page.cardTitle.filterVisible();
+
+  await album.openCollection("albums", "Holiday");
+  await toolbar.selectSort("title", { direction: "default" });
+  await toolbar.expectSort("Sort Order: Title ↓");
+  await t.expect(titles.nth(0).innerText).eql(cat).expect(titles.nth(1).innerText).eql(tower);
+  await toolbar.selectSort("title", { direction: "reversed" });
+  await toolbar.expectSort("Sort Order: Title ↑");
+  await t.expect(titles.nth(0).innerText).eql(tower).expect(titles.nth(1).innerText).eql(cat);
+  await toolbar.selectSort("newest", { direction: "default" });
+  await toolbar.expectSort("Sort Order: Newest ↓");
+  await t.expect(titles.nth(0).innerText).eql(cat).expect(titles.nth(1).innerText).eql(tower);
+  await toolbar.selectSort("newest", { direction: "reversed" });
+  await toolbar.expectSort("Sort Order: Newest ↑");
+  await t.expect(titles.nth(0).innerText).eql(tower).expect(titles.nth(1).innerText).eql(cat);
+});
+
+test.meta("testID", "sorting-020").meta({ type: "short", mode: "public" })(
+  "Common: Sort an album by its stored order and by URL orders with and without a suffix",
+  async (t) => {
+    const cat = "Albums / 2015";
+    const tower = "Tower / Cilaos / 2015";
+    const titles = page.cardTitle.filterVisible();
+
+    // Holiday stores the legacy order "oldest", which is Newest with the up arrow: the oldest picture first.
+    await album.openCollection("albums", "Holiday");
+    await toolbar.expectSort("Sort Order: Newest \u2191");
+    await t.expect(titles.nth(0).innerText).eql(tower).expect(titles.nth(1).innerText).eql(cat);
+
+    const path = await album.albumPath();
+    for (const [query, label, first] of [
+      ["order=title", "Title \u2193", cat],
+      ["order=title-asc", "Title \u2193", cat],
+      ["order=title-desc", "Title \u2191", tower],
+      ["order=title&reverse=true", "Title \u2191", tower],
+      ["order=newest", "Newest \u2193", cat],
+      ["order=newest-desc", "Newest \u2191", tower],
+      ["order=oldest", "Newest \u2191", tower],
+      ["order=newest&reverse=true", "Newest \u2191", tower],
+      ["reverse=true", "Newest \u2193", cat],
+    ]) {
+      await toolbar.openUrl(`${path}?${query}`);
+      await toolbar.expectSort(`Sort Order: ${label}`);
+      await t.expect(titles.nth(0).innerText).eql(first, query);
+    }
+
+    // File Size sorts the largest first by default, which its up arrow shows; the down arrow lists the smallest first.
+    await toolbar.selectSort("size", { direction: "default" });
+    await toolbar.expectSort("Sort Order: File Size \u2191");
+    await t.expect(titles.nth(0).innerText).eql(cat);
+    await toolbar.selectSort("size", { direction: "reversed" });
+    await toolbar.expectSort("Sort Order: File Size \u2193");
+    await t.expect(titles.nth(0).innerText).eql(tower);
+  }
+);

@@ -1,0 +1,410 @@
+.p-album-header {
+    --album-cover-ink: #fff;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    min-height: max(clamp(240px, 22vw, 340px), var(--album-header-min-height, 0px));
+    margin-top: -48px;
+    padding-top: 72px;
+    overflow: hidden;
+    isolation: isolate;
+    color: var(--album-cover-ink);
+    background: rgb(var(--v-theme-secondary));
+}
+
+/* From Vuetify's md breakpoint, the toolbar has the default density and the height of the other page toolbars. */
+@media (min-width: 960px) {
+    .p-album-header {
+        margin-top: -64px;
+        padding-top: 88px;
+    }
+}
+
+.album-header-image {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    pointer-events: none;
+}
+
+.album-header-copy {
+    --album-caption-ramp: 16px;
+    --album-caption-fade: 112px;
+    --album-scrim-direction: to top;
+    --album-scrim-mask-direction: to bottom;
+    --album-outline-offset: 0.75px;
+    --album-outline-alpha: var(--album-cover-outline, 0);
+    --album-description-motion: 650ms cubic-bezier(0.22, 0.61, 0.36, 1);
+    position: relative;
+    width: 100%;
+    padding: 12px 22px 22px;
+    text-align: start;
+}
+
+/* The black is solid behind the text and ramps out on a long eased gradient; the blur tapers through a weaker one. */
+.album-header-copy::before,
+.album-header-copy::after,
+.album-toolbar--cover::before,
+.album-toolbar--cover::after {
+    --album-scrim-ease:
+        transparent, rgb(0 0 0 / 0.03) calc(var(--album-scrim-fade) * 0.1), rgb(0 0 0 / 0.1) calc(var(--album-scrim-fade) * 0.2),
+        rgb(0 0 0 / 0.21) calc(var(--album-scrim-fade) * 0.3), rgb(0 0 0 / 0.35) calc(var(--album-scrim-fade) * 0.4),
+        rgb(0 0 0 / 0.5) calc(var(--album-scrim-fade) * 0.5), rgb(0 0 0 / 0.65) calc(var(--album-scrim-fade) * 0.6),
+        rgb(0 0 0 / 0.79) calc(var(--album-scrim-fade) * 0.7), rgb(0 0 0 / 0.9) calc(var(--album-scrim-fade) * 0.8),
+        rgb(0 0 0 / 0.97) calc(var(--album-scrim-fade) * 0.9), black var(--album-scrim-fade);
+    --album-scrim-ramp:
+        rgb(0 0 0 / var(--album-scrim-shade)) var(--album-scrim-solid),
+        rgb(0 0 0 / calc(var(--album-scrim-shade) * 0.97)) calc(var(--album-scrim-solid) + var(--album-scrim-length) * 0.1),
+        rgb(0 0 0 / calc(var(--album-scrim-shade) * 0.9)) calc(var(--album-scrim-solid) + var(--album-scrim-length) * 0.2),
+        rgb(0 0 0 / calc(var(--album-scrim-shade) * 0.79)) calc(var(--album-scrim-solid) + var(--album-scrim-length) * 0.3),
+        rgb(0 0 0 / calc(var(--album-scrim-shade) * 0.65)) calc(var(--album-scrim-solid) + var(--album-scrim-length) * 0.4),
+        rgb(0 0 0 / calc(var(--album-scrim-shade) * 0.5)) calc(var(--album-scrim-solid) + var(--album-scrim-length) * 0.5),
+        rgb(0 0 0 / calc(var(--album-scrim-shade) * 0.35)) calc(var(--album-scrim-solid) + var(--album-scrim-length) * 0.6),
+        rgb(0 0 0 / calc(var(--album-scrim-shade) * 0.21)) calc(var(--album-scrim-solid) + var(--album-scrim-length) * 0.7),
+        rgb(0 0 0 / calc(var(--album-scrim-shade) * 0.1)) calc(var(--album-scrim-solid) + var(--album-scrim-length) * 0.8),
+        rgb(0 0 0 / calc(var(--album-scrim-shade) * 0.03)) calc(var(--album-scrim-solid) + var(--album-scrim-length) * 0.9),
+        transparent calc(var(--album-scrim-solid) + var(--album-scrim-length));
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    content: "";
+    mask-image: linear-gradient(var(--album-scrim-mask-direction), var(--album-scrim-ease));
+}
+
+/* The tone sampling in common/album-view.js assumes this standard deviation (albumCoverBlur). */
+.album-header-copy::before,
+.album-toolbar--cover::before {
+    background: linear-gradient(var(--album-scrim-direction), var(--album-scrim-ramp));
+    backdrop-filter: blur(8px);
+}
+
+.album-header-copy::after,
+.album-toolbar--cover::after {
+    backdrop-filter: blur(3px);
+}
+
+.album-header-copy::before {
+    --album-scrim-shade: var(--album-cover-shade, 0.54);
+    --album-scrim-length: var(--album-caption-ramp);
+    --album-scrim-solid: calc(100% - var(--album-scrim-length));
+    --album-scrim-fade: var(--album-caption-fade);
+    inset: calc(-1 * var(--album-scrim-length)) 0 0;
+}
+
+.album-header-copy::after {
+    --album-scrim-fade: var(--album-caption-fade);
+    inset: calc(-1 * var(--album-caption-ramp) - 16px) 0 0;
+}
+
+/* Text and icons over the cover have a soft shadow and, where the cover is bright, a thin outline. */
+.album-header-copy :is(h1, p, .album-header-more),
+.album-toolbar--cover :is(.album-toolbar-actions .v-icon, .action-album-back .v-icon, .album-back-link) {
+    --album-outline-color: rgba(0, 0, 0, calc(var(--album-outline-alpha) * 0.8 * var(--album-shadow-strength, 1)));
+    text-shadow:
+        0 0 1px rgb(0 0 0 / calc(0.8 * var(--album-shadow-strength, 1))),
+        0 1px 3px rgb(0 0 0 / calc(0.6 * var(--album-shadow-strength, 1))),
+        var(--album-outline-offset) 0 var(--album-outline-color),
+        calc(-1 * var(--album-outline-offset)) 0 var(--album-outline-color),
+        0 var(--album-outline-offset) var(--album-outline-color),
+        0 calc(-1 * var(--album-outline-offset)) var(--album-outline-color);
+}
+
+.album-header-copy h1 {
+    max-width: 1040px;
+    margin: 0;
+    font-size: clamp(24px, 2.5vw, 38px);
+    font-weight: 700;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.album-header-copy p {
+    max-width: 860px;
+    margin: 12px 0 0;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* The fade is registered so it can transition with the height when the description is expanded or shortened. */
+@property --album-description-fade {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 0;
+}
+
+/* The last line of a collapsed description is hidden behind Show More and fades in toward the end of the line. */
+.album-header-description {
+    --album-description-direction: to right;
+    /* Four lines of the paragraph until the height is measured, so the first frame matches it. */
+    max-height: 5.425rem;
+    margin-top: 12px;
+    overflow: hidden;
+    mask-image:
+        linear-gradient(to bottom, #000 calc(100% - var(--album-description-line, 1.55em)), rgb(0 0 0 / calc(1 - var(--album-description-fade))) 0),
+        linear-gradient(
+            var(--album-description-direction),
+            transparent calc(var(--album-description-more, 7em) + 8px),
+            rgb(0 0 0 / calc(0.45 * var(--album-description-fade))) calc(var(--album-description-more, 7em) + 96px)
+        );
+    mask-size:
+        100% 100%,
+        100% var(--album-description-line, 1.55em);
+    mask-position: top, bottom;
+    mask-repeat: no-repeat;
+}
+
+/* Only Show More and Show Less animate, not the first measurement or later layout changes. */
+@media (prefers-reduced-motion: no-preference) {
+    .album-header-description--animated {
+        transition:
+            height var(--album-description-motion),
+            --album-description-fade var(--album-description-motion);
+    }
+
+    .album-header-description--animated + .album-header-more {
+        transition: margin-top var(--album-description-motion);
+    }
+}
+
+.is-rtl .album-header-description {
+    --album-description-direction: to left;
+}
+
+.album-header-description--faded {
+    --album-description-fade: 1;
+}
+
+.album-header-description--faded + .album-header-more {
+    margin-top: calc(-1 * var(--album-description-line, 1.55em));
+}
+
+.album-header-description p {
+    margin: 0;
+}
+
+.album-header-more {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    position: relative;
+    gap: 4px;
+    margin-top: 2px;
+    color: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+/* The toolbar turns into frosted glass as the cover scrolls away and stays translucent above the pictures. */
+.p-album-toolbar {
+    --album-toolbar-edge: 16px;
+    /* The ink, scrims and shadows change only once the glass dominates, so the controls stay readable on light themes. */
+    --album-toolbar-handover: clamp(0, (var(--album-toolbar-opacity, 1) - 0.7) / 0.3, 1);
+}
+
+.p-album-toolbar::before {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: calc(100% + var(--album-toolbar-edge));
+    pointer-events: none;
+    content: "";
+    opacity: var(--album-toolbar-opacity, 1);
+    background: rgba(var(--v-theme-secondary), var(--glass-bar-opacity));
+    backdrop-filter: var(--glass-backdrop);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--album-toolbar-edge)), transparent);
+}
+
+.p-album-toolbar .v-toolbar {
+    color: rgb(var(--v-theme-on-secondary));
+    background: transparent;
+}
+
+.album-back-link {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+/* The back buttons are links, which otherwise take the page link color. */
+.p-album-toolbar :is(.album-back-link, .action-album-back) {
+    color: inherit;
+}
+
+.album-breadcrumb {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.album-breadcrumb-measure {
+    position: absolute;
+    display: flex;
+    gap: 4px;
+    visibility: hidden;
+    width: max-content;
+}
+
+.album-breadcrumb-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.album-search-field {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-inline: 0 var(--album-action-gap);
+}
+
+/* Button size and spacing, declared before the phone rules that remove the gap. */
+.p-album-toolbar {
+    --album-action-size: 46px;
+    --album-action-gap: 4px;
+}
+
+@media (max-width: 599px) {
+    /* Phones show a lower header, so more pictures fit below it. */
+    .p-album-header {
+        min-height: max(180px, var(--album-header-min-height, 0px));
+    }
+
+    .album-header-copy {
+        padding: 10px 16px 18px;
+    }
+
+    /* The buttons touch on phones, which leaves more room for the search field. */
+    .p-album-toolbar {
+        --album-action-gap: 0px;
+    }
+
+    .album-header-copy h1 {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        overflow: hidden;
+    }
+}
+
+.v-main > .p-page .p-page__navigation.p-album-toolbar {
+    box-shadow: none !important;
+}
+
+.v-main > .p-page .p-page__navigation.album-navigation--cover {
+    margin-bottom: 0;
+}
+
+/* All buttons share one touch target size, as large as the view toggles of the photo toolbar. */
+.p-album-toolbar :is(.album-toolbar-actions .v-btn, .action-album-back, .album-back-btn) {
+    min-width: var(--album-action-size);
+    height: var(--album-action-size);
+}
+
+.p-album-toolbar :is(.album-toolbar-actions .v-btn, .action-album-back, .album-back-btn--icon) {
+    width: var(--album-action-size);
+}
+
+.album-toolbar-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--album-action-gap);
+}
+
+/* The back buttons are as far from the start as the action menu is from the end: in compact density, 4px like Vuetify's toolbar buttons. */
+.p-album-toolbar .v-toolbar--density-default .v-toolbar__content > .action-album-back {
+    margin-inline-start: 0;
+}
+
+.p-album-toolbar .v-toolbar--density-compact .album-back-btn {
+    margin-inline-start: 4px;
+}
+
+.p-album-toolbar .v-toolbar--density-compact .album-toolbar-actions {
+    margin-inline-end: 4px;
+}
+
+/* The arrow sits where an icon-only button of the same size has its icon, followed by the collection name. */
+.p-album-toolbar .album-back-btn {
+    padding-inline: 11px 14px;
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
+}
+
+.p-album-toolbar .album-back-btn .v-btn__content {
+    gap: 4px;
+}
+
+.p-album-toolbar .album-back-btn--icon {
+    padding-inline: 0;
+}
+
+/* The cover ink, scrims and shadows blend into the glass toolbar while the cover collapses. */
+.p-album-toolbar .album-toolbar--cover {
+    --album-toolbar-ramp: 24px;
+    --album-toolbar-fade: 76px;
+    --album-scrim-direction: to bottom;
+    --album-scrim-mask-direction: to top;
+    --album-outline-offset: 0.875px;
+    --album-outline-alpha: var(--album-toolbar-outline, 0);
+    --album-shadow-strength: calc(1 - var(--album-toolbar-handover, 0));
+    isolation: isolate;
+    color: color-mix(in srgb, #fff calc((1 - var(--album-toolbar-handover, 0)) * 100%), rgb(var(--v-theme-on-secondary)));
+    overflow: visible;
+}
+
+.album-toolbar--cover::before,
+.album-toolbar--cover::after {
+    opacity: calc(1 - var(--album-toolbar-handover, 0));
+}
+
+.v-toolbar.album-toolbar--cover .v-btn--variant-plain {
+    opacity: 1;
+}
+
+/* The black is solid behind the toolbar content and ramps out below it, whatever the toolbar height. */
+.album-toolbar--cover::before {
+    --album-scrim-shade: var(--album-toolbar-shade, 0.54);
+    --album-scrim-solid: 44px;
+    --album-scrim-length: var(--album-toolbar-ramp);
+    --album-scrim-fade: var(--album-toolbar-fade);
+    inset: 0 0 auto;
+    height: calc(var(--album-scrim-solid) + var(--album-scrim-length));
+}
+
+/* Stays within the 60px below the toolbar at which it leaves cover mode, so it never blurs the pictures. */
+.album-toolbar--cover::after {
+    --album-scrim-fade: calc(var(--album-toolbar-fade) - 4px);
+    inset: 0 0 auto;
+    height: calc(48px + var(--album-toolbar-ramp));
+}
+
+/* Menus over the cover are frosted glass, nearly opaque so they stay readable on any cover. */
+.v-list.album-overlay-menu {
+    background: rgba(var(--v-theme-navigation), var(--glass-menu-opacity)) !important;
+    backdrop-filter: var(--glass-backdrop);
+}
+
+/* The transparent search field blurs what is behind it like the toolbar glass. */
+.album-search-field .v-field {
+    backdrop-filter: var(--glass-backdrop);
+}
+
+.album-toolbar--cover .album-back-link {
+    width: fit-content;
+    min-height: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .p-album-toolbar .v-toolbar {
+        transition: none;
+    }
+}
