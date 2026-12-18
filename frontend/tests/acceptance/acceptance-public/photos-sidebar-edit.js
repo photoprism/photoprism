@@ -229,9 +229,8 @@ test.meta("testID", "sidebar-edit-003").meta({ mode: "public" })(
     // (search field skipped on purpose, the coordinates are sufficient)
     await t.expect(locationDialog.coordinates.visible).ok();
     await t.typeText(locationDialog.coordinates, "52.5200, 13.4050", { replace: true }).pressKey("enter");
-    // The field applies coordinates on Enter and again one second after typing. Confirm is disabled during the
-    // place lookup that follows each time, so wait for the second one and until the button is enabled.
-    await t.wait(1200).expect(locationDialog.confirm.hasAttribute("disabled")).notOk({ timeout: 15000 });
+    // Enter applies the coordinates once, and Confirm is disabled during the place lookup that follows.
+    await t.expect(locationDialog.confirm.hasAttribute("disabled")).notOk({ timeout: 15000 });
     await t.click(locationDialog.confirm);
     await t.expect(locationDialog.root.exists).notOk({ timeout: 15000 });
     await t.expect(Selector(".p-lightbox-sidebar .p-map").exists).ok();
