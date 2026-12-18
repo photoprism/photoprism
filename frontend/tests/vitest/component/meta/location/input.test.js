@@ -227,7 +227,7 @@ describe("PMetaLocationInput", () => {
       expect(wrapper.emitted("changed")).toBeFalsy();
     });
 
-    it("should not apply pending input once the typing timer is cancelled", async () => {
+    it("should not apply pending input once the typing timer is canceled", async () => {
       wrapper = createWrapper({ autoApply: true, debounceDelay: 1000 });
 
       const input = wrapper.find("input");
@@ -251,6 +251,152 @@ describe("PMetaLocationInput", () => {
       vi.advanceTimersByTime(1000);
       await nextTick();
 
+      expect(wrapper.emitted("update:latlng")).toBeFalsy();
+    });
+  });
+
+  describe("Parsed Coordinate Input", () => {
+    it("should return the typed position, or null for input that is not a position", async () => {
+      wrapper = createWrapper();
+
+      const input = wrapper.find("input");
+      await input.setValue(" 48.8566 , 2.3522 ");
+      expect(wrapper.vm.parsedCoordinateInput).toEqual([48.8566, 2.3522]);
+      expect(wrapper.vm.isValidCoordinateInput).toBe(true);
+
+      await input.setValue("91, 0");
+      expect(wrapper.vm.parsedCoordinateInput).toBeNull();
+      expect(wrapper.vm.isValidCoordinateInput).toBe(false);
+
+      await input.setValue("48.8566");
+      expect(wrapper.vm.parsedCoordinateInput).toBeNull();
+
+      await input.setValue("");
+      expect(wrapper.vm.parsedCoordinateInput).toBeNull();
+    });
+
+    it("should report whether the input consists of two plain decimal numbers", async () => {
+      wrapper = createWrapper();
+
+      const input = wrapper.find("input");
+
+      for (const text of ["48.8566, 2.3522", " -33.8688 ,151.2093 ", "+1., .5", "0, 0"]) {
+        await input.setValue(text);
+        expect(wrapper.vm.isPlainCoordinateInput).toBe(true);
+      }
+
+      for (const text of ["33.8688 S, 151.2093 E", "1e1, 2", "48.8566", "", "1, 2, 3"]) {
+        await input.setValue(text);
+        expect(wrapper.vm.isPlainCoordinateInput).toBe(false);
+      }
+    });
+  });
+
+  describe("Apply Pending Input", () => {
+    it("should apply valid typed coordinates that differ from the current position", async () => {
+      wrapper = createWrapper({ latlng: [52.52, 13.405] });
+
+      const input = wrapper.find("input");
+      await input.setValue("48.8566, 2.3522");
+
+      expect(wrapper.vm.applyPending()).toBe(true);
+      expect(wrapper.emitted("update:latlng")).toEqual([[[48.8566, 2.3522]]]);
+      expect(wrapper.emitted("changed")).toEqual([[{ lat: 48.8566, lng: 2.3522 }]]);
+
+      // The typing timer is canceled, so the coordinates are not applied again.
+      vi.advanceTimersByTime(2000);
+      await nextTick();
+
+      expect(wrapper.emitted("update:latlng")).toHaveLength(1);
+    });
+
+    it("should apply typed coordinates when there is no current position", async () => {
+      wrapper = createWrapper({ latlng: [null, null] });
+
+      const input = wrapper.find("input");
+      await input.setValue("48.8566, 2.3522");
+
+      expect(wrapper.vm.applyPending()).toBe(true);
+
+      vi.advanceTimersByTime(2000);
+      await nextTick();
+
+      expect(wrapper.emitted("update:latlng")).toEqual([[[48.8566, 2.3522]]]);
+      expect(wrapper.emitted("changed")).toEqual([[{ lat: 48.8566, lng: 2.3522 }]]);
+    });
+
+    it("should not apply 0, 0 when there is no current position", async () => {
+      wrapper = createWrapper({ latlng: [null, null] });
+
+      const input = wrapper.find("input");
+      await input.setValue("0, 0");
+
+      expect(wrapper.vm.applyPending()).toBe(false);
+      expect(wrapper.emitted("update:latlng")).toBeFalsy();
+    });
+
+    it("should apply typed coordinates over mixed values in batch edit", async () => {
+      wrapper = createWrapper({ latlng: [0, 0], isMixed: true });
+
+      expect(wrapper.vm.applyPending()).toBe(false);
+
+      const input = wrapper.find("input");
+      await input.setValue("48.8566, 2.3522");
+
+      expect(wrapper.vm.applyPending()).toBe(true);
+      expect(wrapper.emitted("update:latlng")).toEqual([[[48.8566, 2.3522]]]);
+    });
+
+    it("should not apply coordinates that equal the current position", async () => {
+      wrapper = createWrapper({ latlng: [52.52, 13.405] });
+
+      const input = wrapper.find("input");
+      await input.setValue("52.5200, 13.4050");
+
+      expect(wrapper.vm.applyPending()).toBe(false);
+
+      vi.advanceTimersByTime(2000);
+      await nextTick();
+
+      expect(wrapper.emitted("update:latlng")).toBeFalsy();
+    });
+
+    it("should not apply invalid or empty input", async () => {
+      wrapper = createWrapper({ latlng: [52.52, 13.405] });
+
+      const input = wrapper.find("input");
+      await input.setValue("48.8566");
+
+      expect(wrapper.vm.applyPending()).toBe(false);
+
+      await input.setValue("");
+
+      expect(wrapper.vm.applyPending()).toBe(false);
+
+      vi.advanceTimersByTime(2000);
+      await nextTick();
+
+      expect(wrapper.emitted("update:latlng")).toBeFalsy();
+      expect(wrapper.emitted("changed")).toBeFalsy();
+    });
+
+    it("should not apply text that only starts with numbers", async () => {
+      wrapper = createWrapper({ latlng: [52.52, 13.405] });
+
+      const input = wrapper.find("input");
+
+      for (const text of ["33.8688 S, 151.2093 E", "48°51'24\"N, 2°21'08\"E", "48 51 24, 2 21 8", "0x1A, 5"]) {
+        await input.setValue(text);
+        expect(wrapper.vm.applyPending()).toBe(false);
+      }
+
+      expect(wrapper.emitted("update:latlng")).toBeFalsy();
+    });
+
+    it("should not apply anything when the field shows the current position", () => {
+      wrapper = createWrapper({ latlng: [52.52, 13.405] });
+
+      expect(wrapper.vm.applyPending()).toBe(false);
       expect(wrapper.emitted("update:latlng")).toBeFalsy();
     });
   });

@@ -158,20 +158,33 @@ export default {
     };
   },
   computed: {
-    isValidCoordinateInput() {
+    // parsedCoordinateInput returns the typed coordinates as [lat, lng], or null if the input is not a valid position.
+    parsedCoordinateInput() {
       if (!this.coordinateInput) {
-        return false;
+        return null;
       }
 
       const parts = this.coordinateInput.split(",").map((part) => part.trim());
       if (parts.length !== 2) {
-        return false;
+        return null;
       }
 
       const lat = parseFloat(parts[0]);
       const lng = parseFloat(parts[1]);
 
-      return !isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+      if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        return null;
+      }
+
+      return [lat, lng];
+    },
+    isValidCoordinateInput() {
+      return this.parsedCoordinateInput !== null;
+    },
+    // isPlainCoordinateInput reports whether the input consists of exactly two decimal numbers, so that the
+    // field already shows what applying it would set.
+    isPlainCoordinateInput() {
+      return /^\s*[-+]?(\d+\.?\d*|\.\d+)\s*,\s*[-+]?(\d+\.?\d*|\.\d+)\s*$/.test(this.coordinateInput || "");
     },
     showUndoButton() {
       return this.enableUndo && this.wasCleared && this.lastValidLat !== null && this.lastValidLng !== null;
@@ -222,17 +235,34 @@ export default {
         this.inputTimeout = null;
       }
     },
+    // applyPending applies typed coordinates that differ from the current position right away, e.g. before a host
+    // saves, and reports whether it did; it applies only two plain decimal numbers, never other or unchanged input.
+    applyPending() {
+      const coordinates = this.parsedCoordinateInput;
+
+      if (!coordinates || !this.isPlainCoordinateInput) {
+        return false;
+      }
+
+      if (coordinates[0] === Number(this.latlng[0]) && coordinates[1] === Number(this.latlng[1])) {
+        this.cancelInputTimeout();
+        return false;
+      }
+
+      this.applyCoordinates();
+      return true;
+    },
     // applyCoordinates emits the typed coordinates, if valid, and cancels a pending typing timer so they are applied once.
     applyCoordinates() {
       this.cancelInputTimeout();
 
-      if (!this.isValidCoordinateInput) {
+      const coordinates = this.parsedCoordinateInput;
+
+      if (!coordinates) {
         return;
       }
 
-      const parts = this.coordinateInput.split(",").map((part) => part.trim());
-      const lat = parseFloat(parts[0]);
-      const lng = parseFloat(parts[1]);
+      const [lat, lng] = coordinates;
 
       this.$emit("update:latlng", [lat, lng]);
       this.$emit("changed", { lat: lat, lng: lng });
