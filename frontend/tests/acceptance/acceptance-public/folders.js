@@ -6,6 +6,8 @@ import Toolbar from "../page-model/toolbar";
 import ContextMenu from "../page-model/context-menu";
 import Photo from "../page-model/photo";
 import Page from "../page-model/page";
+import PhotoViewer from "../page-model/photoviewer";
+import Notifies from "../page-model/notifications";
 import AlbumDialog from "../page-model/dialog-album";
 import { helperBeforeFixture, helperBeforeEach, helperAfterEach } from "../page-model/helpers";
 
@@ -26,6 +28,8 @@ const toolbar = new Toolbar();
 const contextmenu = new ContextMenu();
 const photo = new Photo();
 const page = new Page();
+const photoviewer = new PhotoViewer();
+const notifies = new Notifies();
 const albumdialog = new AlbumDialog();
 
 test.meta("testID", "folders-001").meta({ type: "short", mode: "public" })("Common: View folders", async (t) => {
@@ -199,7 +203,25 @@ test.meta("testID", "folders-005").meta({ type: "short", mode: "public" })(
 
 test.meta("testID", "folders-006").meta({ type: "short", mode: "public" })(
   "Common: Set album cover from Folders Page",
-  async () => {
-    await page.testSetAlbumCover("folders");
+  async (t) => {
+    await menu.openPage("folders");
+    await toolbar.search("Greece");
+    const GreeceFolderUid = await album.getAlbumUidByTitle("Greece");
+    const InitialCover = await album.getAlbumCoverStyle(GreeceFolderUid);
+    await album.openAlbumWithUid(GreeceFolderUid);
+    const SecondPhotoUid = await photo.getNthPhotoUid("image", 1);
+    const SecondPhotoPreview = await photo.getPhotoPreviewStyle(SecondPhotoUid);
+
+    await t.expect(SecondPhotoPreview).notEql(InitialCover);
+
+    await photoviewer.openPhotoViewer("uid", SecondPhotoUid);
+    await photoviewer.triggerPhotoViewerAction("cover");
+    await notifies.waitForSpecficEvent("Changes successfully saved");
+    await photoviewer.triggerPhotoViewerAction("close-button");
+    await menu.openPage("folders");
+    await toolbar.search("Greece");
+    const NewCover = await album.getAlbumCoverStyle(GreeceFolderUid);
+
+    await t.expect(NewCover).eql(SecondPhotoPreview);
   }
 );

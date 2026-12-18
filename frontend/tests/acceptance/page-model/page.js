@@ -5,8 +5,6 @@ import Album from "./album";
 import Toolbar from "./toolbar";
 import ContextMenu from "./context-menu";
 import ShareDialog from "./dialog-share";
-import Photo from "./photo";
-import PhotoViewer from "./photoviewer";
 
 const logger = RequestLogger(/http:\/\/localhost:2343\/api\/v1\/*/, {
   logResponseHeaders: true,
@@ -18,8 +16,6 @@ const album = new Album();
 const toolbar = new Toolbar();
 const contextmenu = new ContextMenu();
 const sharedialog = new ShareDialog();
-const photoHelper = new Photo();
-const photoviewerHelper = new PhotoViewer();
 
 export default class Page {
   constructor() {
@@ -168,90 +164,5 @@ export default class Page {
       .expect(downloadedFileName)
       .contains(extension);
     await logger.clear();
-  }
-
-  async testSetAlbumCover(pageName) {
-    await menu.openPage(pageName);
-
-    const maxAlbumsToCheck = 5; // Limit checking to avoid infinite loops
-    let foundSuitableAlbum = false;
-
-    for (let i = 0; i < maxAlbumsToCheck; i++) {
-      await menu.openPage(pageName);
-      await t.wait(500); // Wait for page potentially loading
-
-      const albumCard = Selector("div.result.is-album").nth(i);
-      if (!(await albumCard.exists)) {
-        break; // Stop if there are no more albums
-      }
-
-      const AlbumUid = await albumCard.getAttribute("data-uid");
-      if (!AlbumUid) {
-        continue; // Skip to next album if UID is missing
-      }
-
-      const initialCoverStyle = await album.getAlbumCoverStyle(AlbumUid);
-      await t
-        .expect(initialCoverStyle !== undefined)
-        .ok(`Could not get initial cover style for album ${AlbumUid} on ${pageName} page.`);
-
-      await album.openAlbumWithUid(AlbumUid);
-
-      const photoCount = await photoHelper.getPhotoCount("all");
-
-      if (photoCount > 1) {
-        let foundCoverCandidate = false;
-        let CoverPhotoUid = null;
-        let expectedCoverStyle = null;
-        for (let photoIdx = 0; photoIdx < photoCount; photoIdx++) {
-          const candidatePhotoUid = await photoHelper.getNthPhotoUid("all", photoIdx);
-          const candidateCoverStyle = await photoHelper.getPhotoPreviewStyle(candidatePhotoUid);
-          if (candidateCoverStyle !== initialCoverStyle) {
-            CoverPhotoUid = candidatePhotoUid;
-            expectedCoverStyle = candidateCoverStyle;
-            foundCoverCandidate = true;
-            break;
-          }
-        }
-        if (!foundCoverCandidate) {
-          await menu.openPage(pageName);
-          continue;
-        }
-        foundSuitableAlbum = true;
-
-        await photoviewerHelper.openPhotoViewer("uid", CoverPhotoUid);
-        await photoviewerHelper.checkPhotoViewerActionAvailability("cover", true);
-        await photoviewerHelper.triggerPhotoViewerAction("cover");
-        await t.wait(500);
-        await photoviewerHelper.triggerPhotoViewerAction("close-button");
-
-        await menu.openPage(pageName);
-        await t.wait(500);
-
-        const newCoverStyle = await album.getAlbumCoverStyle(AlbumUid);
-        await t
-          .expect(newCoverStyle !== undefined)
-          .ok(`Could not get new cover style for album ${AlbumUid} on ${pageName} page after setting cover.`);
-
-        await t
-          .expect(newCoverStyle)
-          .notEql(
-            initialCoverStyle,
-            `Album card cover background image should change (Album: ${AlbumUid}, Initial: ${initialCoverStyle}, New: ${newCoverStyle})`
-          )
-          .expect(newCoverStyle)
-          .eql(
-            expectedCoverStyle,
-            `Album card cover background image URL should match the thumbnail (Album: ${AlbumUid}, Expected: ${expectedCoverStyle}, Actual: ${newCoverStyle})`
-          );
-        break;
-      }
-    }
-
-    await t
-      .expect(foundSuitableAlbum)
-      .ok(
-        `Failed to find any album with more than 1 photo within the first ${maxAlbumsToCheck} albums on ${pageName} page.`
-      );
   }
 }
