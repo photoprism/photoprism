@@ -269,6 +269,7 @@
                   <v-col cols="12" class="text-subtitle-2">{{ $gettext(`Location`) }}</v-col>
                   <v-col cols="12" md="6">
                     <p-meta-location-input
+                      ref="locationInput"
                       :latlng="currentCoordinates"
                       :placeholder="locationPlaceholder"
                       :persistent-placeholder="true"
@@ -1471,6 +1472,9 @@ export default {
       this.locationDialog = false;
     },
     save(close) {
+      // Apply coordinates typed but not yet applied, so the position the field shows is saved.
+      this.$refs.locationInput?.applyPending?.();
+
       const form = this.$refs.form;
       const validate = typeof form?.validate === "function" ? form.validate() : Promise.resolve({ valid: true });
 

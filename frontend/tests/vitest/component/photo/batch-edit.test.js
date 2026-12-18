@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
-import { shallowMount, config as VTUConfig } from "@vue/test-utils";
+import { shallowMount, flushPromises, config as VTUConfig } from "@vue/test-utils";
 import { nextTick, reactive } from "vue";
 import PPhotoBatchEdit from "component/photo/batch-edit.vue";
 import * as contexts from "options/contexts";
@@ -14,6 +14,30 @@ vi.mock("model/batch");
 vi.mock("model/album");
 vi.mock("model/label");
 vi.mock("model/thumb");
+
+// locationPending is the position the PMetaLocationInput stub applies on applyPending, or null if none is pending.
+let locationPending = null;
+let locationApplyCalls = 0;
+
+// locationInputStub stands in for PMetaLocationInput and applies a pending position through the same events.
+const locationInputStub = {
+  template: '<div class="p-meta-location-input"></div>',
+  props: ["latlng", "label"],
+  emits: ["update:latlng", "changed", "open-map", "delete", "undo"],
+  methods: {
+    applyPending() {
+      locationApplyCalls++;
+
+      if (!locationPending) {
+        return false;
+      }
+
+      this.$emit("update:latlng", locationPending);
+      this.$emit("changed", { lat: locationPending[0], lng: locationPending[1] });
+      return true;
+    },
+  },
+};
 
 describe("component/photo/batch-edit", () => {
   let wrapper;
@@ -652,6 +676,60 @@ describe("component/photo/batch-edit", () => {
       expect(validate).toHaveBeenCalled();
       expect(mockBatchInstance.save).not.toHaveBeenCalled();
       expect(wrapper.vm.$notify.error).toHaveBeenCalledWith("Changes could not be saved");
+    });
+
+    // showLocationInput mounts the dialog with its default slots rendered, so the location input and its ref
+    // exist, and sets the position the input stub applies on applyPending.
+    const showLocationInput = async (pending) => {
+      locationPending = pending;
+      locationApplyCalls = 0;
+      onTestFinished(() => {
+        locationPending = null;
+      });
+      wrapper.unmount();
+      wrapper = shallowMount(PPhotoBatchEdit, {
+        props: { visible: true, selection: mockSelection, openDate: vi.fn(), openLocation: vi.fn(), editPhoto: vi.fn() },
+        global: {
+          renderStubDefaultSlot: true,
+          mocks: { $lightbox: { openView: vi.fn() }, $vuetify: { display: { mdAndDown: false } } },
+          stubs: { PMetaLocationInput: locationInputStub, PMetaLocationDialog: true, PInputChipSelector: true },
+        },
+      });
+      await flushPromises();
+      wrapper.vm.model = mockBatchInstance;
+      wrapper.vm.values = { ...mockValues };
+      wrapper.vm.setFormData();
+      wrapper.vm.formData = {
+        ...wrapper.vm.formData,
+        Title: { value: "New Title", action: "update", mixed: false },
+        Lat: { value: 52.52, action: "none", mixed: false },
+        Lng: { value: 13.405, action: "none", mixed: false },
+      };
+      await nextTick();
+      expect(wrapper.find(".p-meta-location-input").exists()).toBe(true);
+    };
+
+    it("saves pending typed coordinates with the batch", async () => {
+      await showLocationInput([48.8566, 2.3522]);
+
+      await wrapper.vm.save(false);
+
+      expect(locationApplyCalls).toBe(1);
+      expect(mockBatchInstance.save).toHaveBeenCalled();
+      const saved = mockBatchInstance.save.mock.calls.at(-1)[1];
+      expect(saved.Lat).toEqual(expect.objectContaining({ value: 48.8566, action: "update" }));
+      expect(saved.Lng).toEqual(expect.objectContaining({ value: 2.3522, action: "update" }));
+    });
+
+    it("saves the batch without coordinates when none are pending", async () => {
+      await showLocationInput(null);
+
+      await wrapper.vm.save(false);
+
+      expect(locationApplyCalls).toBe(1);
+      const saved = mockBatchInstance.save.mock.calls.at(-1)[1];
+      expect(saved.Lat?.action).not.toBe("update");
+      expect(saved.Lng?.action).not.toBe("update");
     });
 
     it("proceeds with the batch save when form validation passes", async () => {

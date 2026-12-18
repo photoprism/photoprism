@@ -136,6 +136,7 @@
             </v-col>
             <v-col cols="12" sm="6" md="6">
               <p-meta-location-input
+                ref="locationInput"
                 :latlng="[view.model.Lat, view.model.Lng]"
                 :disabled="disabled"
                 hide-details
@@ -657,6 +658,9 @@ export default {
     },
     // save validates and persists the edited photo.
     save(close) {
+      // Apply coordinates typed but not yet applied, so the position the field shows is saved.
+      this.$refs.locationInput?.applyPending?.();
+
       if (this.invalidDate) {
         this.$notify.error(this.$gettext("Invalid date"));
         return Promise.resolve();

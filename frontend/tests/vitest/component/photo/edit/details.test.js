@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
 import { shallowMount, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import PTabPhotoDetails from "component/photo/edit/details.vue";
@@ -81,6 +81,29 @@ const createMockModel = (overrides = {}) => ({
   ...overrides,
 });
 
+// locationPending is the position the PMetaLocationInput stub applies on applyPending, or null if none is pending.
+let locationPending = null;
+let locationApplyCalls = 0;
+
+// locationInputStub stands in for PMetaLocationInput and applies a pending position through the same events.
+const locationInputStub = {
+  template: '<div class="p-meta-location-input"></div>',
+  emits: ["update:latlng", "changed"],
+  methods: {
+    applyPending() {
+      locationApplyCalls++;
+
+      if (!locationPending) {
+        return false;
+      }
+
+      this.$emit("update:latlng", locationPending);
+      this.$emit("changed", { lat: locationPending[0], lng: locationPending[1] });
+      return true;
+    },
+  },
+};
+
 // Stubs and global mocks
 const makeWrapper = (overrides = {}) => {
   const mockModel = createMockModel(overrides.model || {});
@@ -135,7 +158,7 @@ const makeWrapper = (overrides = {}) => {
         VAutocomplete: { template: "<select></select>" },
         VSelect: { template: "<select></select>" },
         VBtn: { template: "<button><slot /></button>" },
-        PMetaLocationInput: { template: '<div class="p-meta-location-input"></div>' },
+        PMetaLocationInput: locationInputStub,
         PMetaLocationDialog: { template: '<div class="p-meta-location-dialog"></div>' },
       },
     },
@@ -484,6 +507,43 @@ describe("component/photo/edit/details", () => {
       await wrapper.vm.save(false);
 
       expect(validate).toHaveBeenCalled();
+      expect(wrapper.vm.view.model.update).toHaveBeenCalled();
+    });
+
+    it("saves pending typed coordinates", async () => {
+      wrapper.vm.invalidDate = false;
+      wrapper.vm.view.model.Lat = 52.52;
+      wrapper.vm.view.model.Lng = 13.405;
+      locationPending = [48.8566, 2.3522];
+      locationApplyCalls = 0;
+      onTestFinished(() => {
+        locationPending = null;
+      });
+      let saved = null;
+      wrapper.vm.view.model.update.mockImplementationOnce(() => {
+        saved = [wrapper.vm.view.model.Lat, wrapper.vm.view.model.Lng];
+        return Promise.resolve({});
+      });
+
+      await wrapper.vm.save(false);
+
+      expect(locationApplyCalls).toBe(1);
+      expect(saved).toEqual([48.8566, 2.3522]);
+      expect(wrapper.vm.view.model.PlaceSrc).toBe("manual");
+    });
+
+    it("saves the current coordinates when no typed coordinates are pending", async () => {
+      wrapper.vm.invalidDate = false;
+      wrapper.vm.view.model.Lat = 52.52;
+      wrapper.vm.view.model.Lng = 13.405;
+      locationPending = null;
+      locationApplyCalls = 0;
+
+      await wrapper.vm.save(false);
+
+      expect(locationApplyCalls).toBe(1);
+      expect(wrapper.vm.view.model.Lat).toBe(52.52);
+      expect(wrapper.vm.view.model.Lng).toBe(13.405);
       expect(wrapper.vm.view.model.update).toHaveBeenCalled();
     });
 
