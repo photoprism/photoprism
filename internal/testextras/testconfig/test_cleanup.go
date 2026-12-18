@@ -55,11 +55,38 @@ func CleanupTestResetAllOptions(t testing.TB, conf *config.Config) {
 	})
 }
 
+// CleanupTestResetNamedFeatures reverts the named features to their original values.
+func CleanupTestResetNamedFeatures(t testing.TB, conf *config.Config, names ...string) {
+	t.Helper()
+	features := conf.Settings().Features
+	var origImport, origUpload bool
+	for _, name := range names {
+		switch name {
+		case "Import":
+			origImport = features.Import
+		case "Upload":
+			origUpload = features.Upload
+		default:
+			t.Fatalf("name %s is not supported", name)
+		}
+	}
+	t.Cleanup(func() {
+		for _, name := range names {
+			switch name {
+			case "Import":
+				conf.Settings().Features.Import = origImport
+			case "Upload":
+				conf.Settings().Features.Upload = origUpload
+			}
+		}
+	})
+}
+
 // CleanupTestResetNamedOptions reverts the named options to their original values.
 func CleanupTestResetNamedOptions(t testing.TB, conf *config.Config, names ...string) {
 	t.Helper()
 	options := conf.Options()
-	var origPreviewToken, origNodeRole, origJoinToken, origDatabaseProvisionDSN, origClusterCIDR, origCustomThemePath, origOriginalsPath string
+	var origPreviewToken, origNodeRole, origJoinToken, origDatabaseProvisionDSN, origClusterCIDR, origCustomThemePath, origOriginalsPath, origUploadAllow string
 	var origUploadNSFW, origUploadArchives bool
 	for _, name := range names {
 		switch name {
@@ -81,6 +108,8 @@ func CleanupTestResetNamedOptions(t testing.TB, conf *config.Config, names ...st
 			origCustomThemePath = options.CustomThemePath
 		case "OriginalsPath":
 			origOriginalsPath = options.OriginalsPath
+		case "UploadAllow":
+			origUploadAllow = options.UploadAllow
 		default:
 			t.Fatalf("name %s is not supported", name)
 		}
@@ -107,6 +136,8 @@ func CleanupTestResetNamedOptions(t testing.TB, conf *config.Config, names ...st
 				options.CustomThemePath = origCustomThemePath
 			case "OriginalsPath":
 				options.OriginalsPath = origOriginalsPath
+			case "UploadAllow":
+				options.UploadAllow = origUploadAllow
 			}
 		}
 	})

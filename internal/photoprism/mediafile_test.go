@@ -928,7 +928,7 @@ func TestMediaFile_Move(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		defer os.RemoveAll(tmpPath)
+		t.Cleanup(func() { os.RemoveAll(tmpPath) })
 
 		f, err := NewMediaFile(c.SamplesPath() + "/table_white.jpg")
 
@@ -965,7 +965,15 @@ func TestMediaFile_Copy(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		defer os.RemoveAll(tmpPath)
+		// for some unknown reason the file reappears after the fs.MkdirAll if the test is rerun with -count > 1
+		if fs.Exists(tmpPath + "table_whitecopy.jpg") {
+			t.Logf("the tmpPath of %s already has the file table_whitecopy.jpg in it", tmpPath)
+			require.NoError(t, os.RemoveAll(tmpPath+"table_whitecopy.jpg"))
+		}
+
+		t.Cleanup(func() {
+			require.NoError(t, os.RemoveAll(tmpPath))
+		})
 
 		mediaFile, err := NewMediaFile(c.SamplesPath() + "/table_white.jpg")
 

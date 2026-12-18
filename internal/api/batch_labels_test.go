@@ -27,6 +27,7 @@ func TestBatchLabelsDeleteEvent(t *testing.T) {
 	t.Run("OnlyDeleted", func(t *testing.T) {
 		label := entity.NewLabel("Batch Delete Event", 0)
 		require.NoError(t, label.Create())
+		t.Cleanup(func() { require.NoError(t, entity.UnscopedDb().Delete(label).Error) })
 		unknown := rnd.GenerateUID(entity.LabelUID)
 
 		r := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/labels/delete", fmt.Sprintf(`{"labels": [%q, %q]}`, label.LabelUID, unknown))

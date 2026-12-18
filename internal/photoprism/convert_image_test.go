@@ -1695,6 +1695,7 @@ func TestConvert_JpegConvertCmds_VideoOffsets(t *testing.T) {
 		t.Skip("FFmpeg must be enabled")
 	}
 
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	convert := NewConvert(cnf)
 	fileName := filepath.Join(t.TempDir(), "short.mp4")
 	// #nosec G204 -- arguments are the configured FFmpeg binary, fixed values, and a test file path.
@@ -1746,6 +1747,7 @@ func TestConvert_ToImage_SizeRefusal(t *testing.T) {
 		t.Skip("requires ImageMagick and heif-dec")
 	}
 
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	maxPixels := fs.MaxImagePixels
 	t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
 
@@ -1931,6 +1933,7 @@ func TestCheckOutputLimits(t *testing.T) {
 // TestConvert_ToImage_ResolutionLimit verifies that converter output above the resolution limit is discarded and
 // ends the candidate list.
 func TestConvert_ToImage_ResolutionLimit(t *testing.T) {
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	cnf := config.TestConfig()
 	convert := NewConvert(cnf)
 	largeName, smallName := writeSizedJpeg(t, 2000, 1500), writeSizedJpeg(t, 1000, 500)
@@ -2018,6 +2021,7 @@ func TestConvert_ToImage_OutputLimits(t *testing.T) {
 		t.Skip("skipping test in short mode.")
 	}
 
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	cnf := config.TestConfig()
 	convert := NewConvert(cnf)
 
@@ -2052,6 +2056,7 @@ func TestConvert_ToImage_RemovesTempFolder(t *testing.T) {
 		t.Skip("skipping test in short mode.")
 	}
 
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	cnf := config.TestConfig()
 	convert := NewConvert(cnf)
 

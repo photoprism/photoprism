@@ -11,6 +11,8 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
@@ -18,8 +20,9 @@ import (
 // a request body does not change the response.
 func TestSearchHandlers_QueryOnly(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+	testentity.CleanupTestResetPhotoCounts(t)
 	for _, register := range []func(*gin.RouterGroup){
 		SearchPhotos, SearchPhotosView, SearchGeo, SearchAlbums, SearchLabels, SearchFoldersOriginals,
 		SearchFoldersImport, SearchSubjects, SearchFaces, SearchCameras, SearchLenses, SearchServices,

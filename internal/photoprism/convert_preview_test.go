@@ -22,6 +22,7 @@ import (
 	"github.com/photoprism/photoprism/internal/ai/onnx"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/ffmpeg/encode"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/proc"
 )
@@ -87,6 +88,7 @@ func writeScript(t *testing.T, name, script string) string {
 // TestConvert_TempPreviews verifies that images are rendered with libvips, other media are converted within
 // the screening budget, and temporary files never outlive the call or its cleanup.
 func TestConvert_TempPreviews(t *testing.T) {
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	conf := config.TestConfig()
 	converter := NewConvert(conf)
 

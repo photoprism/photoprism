@@ -20,6 +20,9 @@ import (
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -73,6 +76,9 @@ func batchDeleteTestArchived(t *testing.T, photo *entity.Photo) bool {
 
 // TestBatchPhotosDeleteAny checks permanent deletes of pictures in any state.
 func TestBatchPhotosDeleteAny(t *testing.T) {
+	testentity.CleanupTestResetPhotoThumbCounts(t)
+	c := get.Config()
+	testconfig.CleanupTestResetNamedFeatures(t, c, "Import", "Upload")
 	for name, sidecarYaml := range map[string]bool{"ArchiveEnabled": false, "ArchiveEnabledSidecarYaml": true} {
 		t.Run(name, func(t *testing.T) {
 			app, router, conf := NewApiTest()
@@ -481,6 +487,7 @@ func TestPhotoDeleteStateFor(t *testing.T) {
 
 // TestArchiveBeforeDelete checks that only normal pictures are archived before a delete in any state.
 func TestArchiveBeforeDelete(t *testing.T) {
+	testentity.CleanupTestResetPhotoThumbCounts(t)
 	t.Run("Success", func(t *testing.T) {
 		_, _, conf := NewApiTest()
 		isolateDeleteStorage(t, conf)
@@ -562,6 +569,7 @@ func TestArchiveBeforeDelete(t *testing.T) {
 
 // TestArchivePhotoSelection checks that archiving a selection skips hidden pictures.
 func TestArchivePhotoSelection(t *testing.T) {
+	testentity.CleanupTestResetPhotoThumbCounts(t)
 	t.Run("SkipsHidden", func(t *testing.T) {
 		_, _, conf := NewApiTest()
 		isolateDeleteStorage(t, conf)

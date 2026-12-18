@@ -113,6 +113,7 @@ func TestConvert_ToAvc_InsufficientStorage(t *testing.T) {
 // TestConvert_ToImage_NoSpaceText verifies that converter output reporting a full disk ends the run only when a
 // free-space check of the target folder confirms it.
 func TestConvert_ToImage_NoSpaceText(t *testing.T) {
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	cfg := config.TestConfig()
 	convert := NewConvert(cfg)
 
@@ -153,6 +154,7 @@ func TestConvert_ToAvc_NoSpaceText(t *testing.T) {
 		t.Skip("skipping test in short mode.")
 	}
 
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	cfg := config.TestConfig()
 	convert := NewConvert(cfg)
 

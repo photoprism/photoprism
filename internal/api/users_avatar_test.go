@@ -445,6 +445,7 @@ func restoreAvatar(t *testing.T, uid string) {
 
 // TestUploadUserAvatar_Symlink verifies that an avatar is set, but a symbolic link at the name of the kept upload is not replaced.
 func TestUploadUserAvatar_Symlink(t *testing.T) {
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	app, router, conf := NewApiTest()
 	adminUid := entity.Admin.UserUID
 	conf.SetAuthMode(config.AuthModePasswd)

@@ -135,6 +135,14 @@ func TestIndex_MediaFile(t *testing.T) {
 
 		initErr := cfg.InitializeTestData()
 		assert.NoError(t, initErr)
+		t.Cleanup(func() {
+			photoId := uint(0)
+			require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("original_name = ?", "flash.jpg").Pluck("photo_id", &photoId).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.File{}, "photo_id = ?", photoId).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "photo_id = ?", photoId).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", photoId).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Photo{}, "id = ?", photoId).Error)
+		})
 
 		convert := NewConvert(cfg)
 
@@ -170,6 +178,14 @@ func TestIndex_MediaFile(t *testing.T) {
 
 		initErr := cfg.InitializeTestData()
 		assert.NoError(t, initErr)
+		t.Cleanup(func() {
+			photoId := uint(0)
+			require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("original_name = ?", "blue-go-video.mp4").Pluck("photo_id", &photoId).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.File{}, "photo_id = ?", photoId).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.PhotoKeyword{}, "photo_id = ?", photoId).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", photoId).Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Photo{}, "id = ?", photoId).Error)
+		})
 
 		convert := NewConvert(cfg)
 

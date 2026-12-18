@@ -17,6 +17,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -128,6 +129,7 @@ func TestError(t *testing.T) {
 // TestApiErrors checks the responses of handlers whose database query or update fails, and that the messages of
 // search filters that cannot be parsed reach the caller.
 func TestApiErrors(t *testing.T) {
+	testentity.CleanupTestResetPhotoCounts(t)
 	t.Run("SearchFilterMessage", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		SearchLabels(router)

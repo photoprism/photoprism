@@ -28,6 +28,7 @@ import (
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -159,6 +160,7 @@ func TestDownload_AuthLimit(t *testing.T) {
 
 // TestDownload_RateLimit checks that the download endpoints take a token from limiter.Download.
 func TestDownload_RateLimit(t *testing.T) {
+	testentity.CleanupTestSaveFiles(t, "exampleDNGFile.dng")
 	app, router, conf := NewApiTest()
 	GetDownload(router)
 	DownloadAlbum(router)
@@ -363,6 +365,7 @@ func TestDownloadLimitExceeded(t *testing.T) {
 
 // TestDownload_ArchiveWeight checks that creating an archive takes limiter.DownloadArchiveTokens tokens.
 func TestDownload_ArchiveWeight(t *testing.T) {
+	testentity.CleanupTestSaveFiles(t, "exampleDNGFile.dng")
 	app, router, conf := NewApiTest()
 	GetDownload(router)
 	DownloadAlbum(router)
@@ -494,6 +497,8 @@ func Test_downloadLimitExceeded(t *testing.T) {
 // and are charged only once the album has been found.
 func TestDownloadAlbum_FetchMetadata(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetNamedOptions(t, conf, "PreviewToken")
+	testentity.CleanupTestSaveSessions(t, "visitor")
 	DownloadAlbum(router)
 
 	origLimit := limiter.Download

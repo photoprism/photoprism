@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -196,6 +197,7 @@ func TestIndexMain_RefusedPreview(t *testing.T) {
 		t.Skip("skipping test in short mode.")
 	}
 
+	testconfig.CleanupTestRemoveOriginalsSidecar(t)
 	cfg := config.TestConfig()
 
 	if !cfg.ExifToolEnabled() {

@@ -1659,6 +1659,8 @@ func TestClusterNodesRegister_GroupConfig(t *testing.T) {
 	ClusterNodesRegister(router)
 	ClusterUpdateNode(router)
 	testentity.CleanupTestUsersClearLoginAt(t, 1)
+	testentity.CleanupTestSaveClients(t, "metrics")
+	testentity.CleanupTestSaveSessions(t, "client_metrics")
 
 	groupData := func(uuid string) *entity.ClientData {
 		client := entity.FindClientByNodeUUID(uuid)
@@ -1734,6 +1736,15 @@ func TestClusterNodesRegister_GroupConfig(t *testing.T) {
 		assert.Equal(t, []string{"media-acme-user"}, data.AllowGroups)
 		assert.Equal(t, entity.ClientGroupsSrcNode, data.GroupsSrc)
 	})
+	t.Run("EmptyDeclarationClears", func(t *testing.T) {
+		body := `{"NodeName":"pp-groups"}`
+		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/cluster/nodes/register", body, token)
+		assert.Equal(t, http.StatusOK, r.Code, "body=%s", r.Body.String())
+
+		data := groupData(n.UUID)
+		assert.Empty(t, data.AllowGroups, "an instance that stops declaring a config clears it")
+		assert.Equal(t, "", data.GroupsSrc)
+	})
 	t.Run("DefaultRole", func(t *testing.T) {
 		register := func(body string) *entity.ClientData {
 			r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/cluster/nodes/register", body, token)
@@ -1777,15 +1788,6 @@ func TestClusterNodesRegister_GroupConfig(t *testing.T) {
 
 		require.Equal(t, http.StatusOK, patch(`{"AllowGroups":[],"AllowGroupRoles":{},"GroupsFullView":false}`))
 		assert.Equal(t, []string{"media-acme-user"}, register(`{"NodeName":"pp-groups","AllowGroups":["Media-Acme-User"]}`).AllowGroups)
-	})
-	t.Run("EmptyDeclarationClears", func(t *testing.T) {
-		body := `{"NodeName":"pp-groups"}`
-		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/cluster/nodes/register", body, token)
-		assert.Equal(t, http.StatusOK, r.Code, "body=%s", r.Body.String())
-
-		data := groupData(n.UUID)
-		assert.Empty(t, data.AllowGroups, "an instance that stops declaring a config clears it")
-		assert.Equal(t, "", data.GroupsSrc)
 	})
 }
 

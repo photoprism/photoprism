@@ -27,6 +27,8 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/internal/photoprism"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/log/status"
 	"github.com/photoprism/photoprism/pkg/media"
@@ -296,8 +298,10 @@ func TestZipCreate_VideoStills(t *testing.T) {
 // which can only exclude more files than the global settings.
 func TestZipCreate_UserPreferences(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetOptionAuthMode(t, conf)
+	testconfig.CleanupTestResetNamedOptions(t, conf, "PreviewToken")
+	testentity.CleanupTestUsersClearLoginAt(t, 1)
 	conf.SetAuthMode(config.AuthModePasswd)
-	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 	ZipCreate(router)
 	ZipDownload(router)
 	GetClientConfig(router)

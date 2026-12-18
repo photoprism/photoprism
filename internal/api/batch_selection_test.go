@@ -6,19 +6,47 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
+	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
+// cancelAndWaitForShareWorker cancels the ShareWorker and waits up to wait * 250ms for it to exit
+func cancelAndWaitForShareWorker(t testing.TB, wait int) {
+	t.Cleanup(func() {
+		mutex.ShareWorker.Cancel()
+		count := 0
+		for count < wait {
+			if !mutex.ShareWorker.Running() {
+				break
+			}
+			time.Sleep(250)
+		}
+	})
+}
+
 // TestBatchSelection checks that the batch routes refuse a selection entry that is not a UID of its field's kind.
 func TestBatchSelection(t *testing.T) {
+	testentity.CleanupTestResetPhotoThumbCounts(t)
+
+	// Disable rate limiting for this test or it will fail on count > 2
+	oldDownload := limiter.Download
+	oldAuth := limiter.Auth
+	t.Cleanup(func() { limiter.Auth = oldAuth; limiter.Download = oldDownload })
+	limiter.Auth = limiter.NewLimit(rate.Inf, 0)
+	limiter.Download = limiter.NewLimit(rate.Inf, 0)
+
 	app, router, _ := NewApiTest()
 	BatchPhotosArchive(router)
 	BatchPhotosRestore(router)
@@ -101,6 +129,9 @@ func TestBatchSelection(t *testing.T) {
 // TestSelectionMaxItems checks that the other routes that accept a selection refuse more than form.MaxSelectionItems
 // different entries.
 func TestSelectionMaxItems(t *testing.T) {
+	testentity.CleanupTestSaveAlbums(t, "holiday-2030")
+	testentity.CleanupTestSaveFileShares(t, "FileShare1")
+	cancelAndWaitForShareWorker(t, 240)
 	app, router, _ := NewApiTest()
 	BatchPhotosEdit(router)
 	UploadToService(router)
@@ -189,6 +220,9 @@ func TestSelectionDuplicates(t *testing.T) {
 // TestSelectionRepeatedEntry checks that a selection entry listed more often than SQLite accepts as bind variables
 // is answered like the entry listed once; MariaDB and PostgreSQL accept that many, so there it passes either way.
 func TestSelectionRepeatedEntry(t *testing.T) {
+	testentity.CleanupTestResetPhotoThumbCounts(t)
+	testentity.CleanupTestSaveFileShares(t, "FileShare1")
+	cancelAndWaitForShareWorker(t, 240)
 	app, router, _ := NewApiTest()
 	t.Cleanup(func() {
 		assert.NoError(t, entity.UnscopedDb().Where("album_uid = ? AND hidden = ? AND photo_uid NOT IN (SELECT photo_uid FROM photos)", "as6sg6bxpogaaba8", true).Delete(&entity.PhotoAlbum{}).Error)

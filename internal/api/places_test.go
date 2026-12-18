@@ -89,6 +89,7 @@ func resetPlacesReverseErrors(t *testing.T) {
 func browserLog(t *testing.T, fn func()) (messages []string) {
 	t.Helper()
 
+	event.Info("force activate event system") // Force the event system to be in a working state so messages will be captured.
 	sub := event.Subscribe("log.*")
 	t.Cleanup(func() { event.Unsubscribe(sub) })
 
@@ -173,6 +174,7 @@ func TestGetPlacesReverse(t *testing.T) {
 		require.NotEmpty(t, browser)
 		for _, msg := range browser {
 			assert.NotContains(t, msg, "48.1371079")
+			assert.Contains(t, msg, "dial tcp")
 		}
 	})
 	t.Run("LatitudeMissing", func(t *testing.T) {
@@ -523,6 +525,7 @@ func TestGetPlacesSearch(t *testing.T) {
 		require.NotEmpty(t, browser)
 		for _, msg := range browser {
 			assert.NotContains(t, msg, "Neuschwanstein")
+			assert.Contains(t, msg, "dial tcp")
 		}
 	})
 	t.Run("RepeatedServiceError", func(t *testing.T) {

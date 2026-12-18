@@ -1139,6 +1139,7 @@ func TestUploadUserFiles_Multipart_AboveMemoryThreshold(t *testing.T) {
 
 func TestUploadUserFiles_Multipart_ZipUnsafeAndNestedEntries(t *testing.T) {
 	app, router, conf := NewApiTest()
+	testconfig.CleanupTestResetNamedOptions(t, conf, "UploadArchives", "UploadAllow", "UploadNSFW")
 	conf.Options().UploadArchives = true
 	conf.Options().UploadAllow = "jpg,zip"
 	conf.Options().UploadNSFW = true

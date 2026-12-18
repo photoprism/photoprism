@@ -16,6 +16,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
@@ -29,6 +30,9 @@ func badRequestBody() string {
 }
 
 func TestCreateSession_CorsContentType(t *testing.T) {
+	testentity.CleanupTestSaveClients(t, "metrics")
+	testentity.CleanupTestSaveSessions(t, "client_metrics")
+	testentity.CleanupTestUsersClearLoginAt(t, 5)
 	const sessionPath = "/api/v1/session"
 	const aliceLogin = `{"username": "alice", "password": "Alice123!"}`
 	const aliceWrong = `{"username": "alice", "password": "wrong"}`

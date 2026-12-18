@@ -622,6 +622,18 @@ func CleanupTestSavePasscodes(t testing.TB, names ...string) {
 	})
 }
 
+// CleanupTestSaveFileShares saves the FileShare fixtures that are named
+func CleanupTestSaveFileShares(t testing.TB, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		pcs := []entity.FileShare{}
+		for _, fn := range names {
+			pcs = append(pcs, entity.FileShareFixtures.Get(fn, 0, 0, ""))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&pcs).Error)
+	})
+}
+
 // CleanupTestResetPhotoCounts resets fixtures that are impacted by counts.
 func CleanupTestResetPhotoCounts(t testing.TB) {
 	t.Helper()
