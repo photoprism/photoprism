@@ -186,6 +186,16 @@ export default {
     isPlainCoordinateInput() {
       return /^\s*[-+]?(\d+\.?\d*|\.\d+)\s*,\s*[-+]?(\d+\.?\d*|\.\d+)\s*$/.test(this.coordinateInput || "");
     },
+    // hasPendingInput reports whether the field holds plain typed coordinates that differ from the current position.
+    hasPendingInput() {
+      const coordinates = this.parsedCoordinateInput;
+
+      if (!coordinates || !this.isPlainCoordinateInput) {
+        return false;
+      }
+
+      return coordinates[0] !== Number(this.latlng[0]) || coordinates[1] !== Number(this.latlng[1]);
+    },
     showUndoButton() {
       return this.enableUndo && this.wasCleared && this.lastValidLat !== null && this.lastValidLng !== null;
     },
@@ -238,19 +248,17 @@ export default {
     // applyPending applies typed coordinates that differ from the current position right away, e.g. before a host
     // saves, and reports whether it did; it applies only two plain decimal numbers, never other or unchanged input.
     applyPending() {
-      const coordinates = this.parsedCoordinateInput;
-
-      if (!coordinates || !this.isPlainCoordinateInput) {
-        return false;
+      if (this.hasPendingInput) {
+        this.applyCoordinates();
+        return true;
       }
 
-      if (coordinates[0] === Number(this.latlng[0]) && coordinates[1] === Number(this.latlng[1])) {
+      // Plain coordinates that equal the current position need no apply, so their typing timer is not needed either.
+      if (this.isValidCoordinateInput && this.isPlainCoordinateInput) {
         this.cancelInputTimeout();
-        return false;
       }
 
-      this.applyCoordinates();
-      return true;
+      return false;
     },
     // applyCoordinates emits the typed coordinates, if valid, and cancels a pending typing timer so they are applied once.
     applyCoordinates() {

@@ -93,6 +93,7 @@
 
             <div class="flex-grow-1">
               <p-meta-location-input
+                ref="input"
                 :latlng="[currentLat, currentLng]"
                 density="comfortable"
                 :enable-undo="true"
@@ -201,7 +202,13 @@ export default {
     close() {
       this.$emit("close");
     },
+    // confirm emits the shown position, but first applies typed coordinates that are not shown yet, so they are
+    // shown, with their place looked up, and a second Confirm confirms them.
     confirm() {
+      if (this.$refs.input?.applyPending?.()) {
+        return;
+      }
+
       if (this.currentLat !== null && this.currentLng !== null) {
         this.$emit("update:latlng", [this.currentLat, this.currentLng]);
         this.$emit("confirm", {

@@ -185,4 +185,134 @@ describe("PMetaLocationDialog", () => {
       expect(wrapper.vm.locationLoading).toBe(true);
     });
   });
+
+  describe("confirm with pending typed coordinates", () => {
+    let dialog;
+    let pending;
+
+    // inputStub stands in for PMetaLocationInput: applyPending applies the test's pending position through the
+    // same events as the real input.
+    const inputStub = {
+      template: '<div class="p-meta-location-input"></div>',
+      props: ["latlng"],
+      emits: ["update:latlng", "changed", "cleared"],
+      methods: {
+        applyPending() {
+          if (!pending) {
+            return false;
+          }
+
+          this.$emit("update:latlng", pending);
+          this.$emit("changed", { lat: pending[0], lng: pending[1] });
+          return true;
+        },
+      },
+    };
+
+    const mountDialog = (latlng) => {
+      pending = null;
+      dialog = mount(PMetaLocationDialog, {
+        props: { visible: true, latlng },
+        global: {
+          mocks: {
+            $api: {
+              get: vi.fn(() => {
+                const d = deferred();
+                requests.push(d);
+                return d.promise;
+              }),
+            },
+            $view: { enter: vi.fn(), leave: vi.fn() },
+          },
+          stubs: {
+            VDialog: { template: "<div><slot /></div>" },
+            PMap: { template: '<div class="p-map"></div>', methods: { removeMarker() {}, flyTo() {} } },
+            PMetaLocationInput: inputStub,
+          },
+        },
+      });
+    };
+
+    afterEach(() => {
+      dialog?.unmount();
+    });
+
+    it("applies and shows pending coordinates on the first Confirm and confirms them on the second", async () => {
+      mountDialog([52.52, 13.405]);
+      pending = [48.8566, 2.3522];
+
+      dialog.vm.confirm();
+
+      expect(dialog.emitted("confirm")).toBeFalsy();
+      expect(dialog.vm.currentLat).toBe(48.8566);
+      expect(dialog.vm.currentLng).toBe(2.3522);
+      expect(dialog.vm.locationLoading).toBe(true);
+      expect(dialog.vm.$api.get).toHaveBeenLastCalledWith("places/reverse?lat=48.8566&lng=2.3522");
+
+      requests.at(-1).resolve(place("Paris"));
+      await flushPromises();
+      pending = null;
+
+      dialog.vm.confirm();
+
+      expect(dialog.emitted("confirm")).toEqual([[{ lat: 48.8566, lng: 2.3522, location: { place: { label: "Paris" } } }]]);
+    });
+
+    it("confirms in one click without pending coordinates", () => {
+      mountDialog([52.52, 13.405]);
+
+      dialog.vm.confirm();
+
+      expect(dialog.emitted("confirm")).toEqual([[{ lat: 52.52, lng: 13.405, location: null }]]);
+    });
+
+    it("applies coordinates typed into the real input on the first Confirm of a dialog without a position", async () => {
+      dialog = mount(PMetaLocationDialog, {
+        props: { visible: true, latlng: [0, 0] },
+        global: {
+          mocks: {
+            $api: {
+              get: vi.fn(() => {
+                const d = deferred();
+                requests.push(d);
+                return d.promise;
+              }),
+            },
+            $view: { enter: vi.fn(), leave: vi.fn() },
+          },
+          stubs: {
+            VDialog: { template: "<div><slot /></div>" },
+            PMap: { template: '<div class="p-map"></div>', methods: { removeMarker() {}, flyTo() {} } },
+          },
+        },
+      });
+
+      const field = dialog.find(".input-coordinates input");
+      await field.setValue("48.8566, 2.3522");
+
+      dialog.vm.confirm();
+      await flushPromises();
+
+      expect(dialog.emitted("confirm")).toBeFalsy();
+      expect(dialog.vm.currentLat).toBe(48.8566);
+      expect(dialog.vm.$api.get).toHaveBeenLastCalledWith("places/reverse?lat=48.8566&lng=2.3522");
+
+      requests.at(-1).resolve(place("Paris"));
+      await flushPromises();
+
+      dialog.vm.confirm();
+
+      expect(dialog.emitted("confirm")).toEqual([[{ lat: 48.8566, lng: 2.3522, location: { place: { label: "Paris" } } }]]);
+    });
+
+    it("does not apply unselected search text on Confirm", async () => {
+      mountDialog([52.52, 13.405]);
+      dialog.vm.onSearchQueryChange("Berlin");
+
+      dialog.vm.confirm();
+
+      expect(dialog.emitted("confirm")).toEqual([[{ lat: 52.52, lng: 13.405, location: null }]]);
+      dialog.vm.clearSearchTimeout();
+    });
+  });
 });

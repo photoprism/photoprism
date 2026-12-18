@@ -401,6 +401,35 @@ describe("PMetaLocationInput", () => {
     });
   });
 
+  describe("Pending Input", () => {
+    it("should report pending input while typed coordinates differ from the current position", async () => {
+      wrapper = createWrapper({ latlng: [52.52, 13.405], autoApply: false });
+
+      expect(wrapper.vm.hasPendingInput).toBe(false);
+
+      const input = wrapper.find("input");
+      await input.setValue("48.8566, 2.3522");
+
+      expect(wrapper.vm.hasPendingInput).toBe(true);
+
+      // The host applies the typed position, which ends the pending state.
+      await wrapper.setProps({ latlng: [48.8566, 2.3522] });
+
+      expect(wrapper.vm.hasPendingInput).toBe(false);
+    });
+
+    it("should not report invalid, loose or unchanged input as pending", async () => {
+      wrapper = createWrapper({ latlng: [52.52, 13.405], autoApply: false });
+
+      const input = wrapper.find("input");
+
+      for (const text of ["48.8566", "33.8688 S, 151.2093 E", "52.5200, 13.4050", ""]) {
+        await input.setValue(text);
+        expect(wrapper.vm.hasPendingInput).toBe(false);
+      }
+    });
+  });
+
   describe("Paste Functionality", () => {
     beforeEach(() => {
       wrapper = createWrapper();
