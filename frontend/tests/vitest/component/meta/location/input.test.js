@@ -274,6 +274,47 @@ describe("PMetaLocationInput", () => {
       expect(wrapper.emitted("changed")).toEqual([[{ lat: 40.7128, lng: -74.006 }]]);
     });
 
+    it("should apply pasted coordinates once when the typing timer is pending", async () => {
+      const input = wrapper.find("input");
+      await input.setValue("37.7749, -122.4194");
+
+      await input.trigger("paste", { clipboardData: { getData: vi.fn().mockReturnValue("40.7128, -74.0060") } });
+      // Hosts write the applied position back, which also replaces the typed text.
+      await wrapper.setProps({ latlng: [40.7128, -74.006] });
+
+      vi.advanceTimersByTime(2000);
+      await nextTick();
+
+      expect(wrapper.emitted("update:latlng")).toEqual([[[40.7128, -74.006]]]);
+      expect(wrapper.emitted("changed")).toEqual([[{ lat: 40.7128, lng: -74.006 }]]);
+    });
+
+    it("should show the pasted position when it equals the current one", async () => {
+      await wrapper.setProps({ latlng: [40.7128, -74.006] });
+      const input = wrapper.find("input");
+      await input.setValue("37.7749, -122.4194");
+
+      // The host value is unchanged, so no write-back replaces the typed text.
+      await input.trigger("paste", { clipboardData: { getData: vi.fn().mockReturnValue("40.7128, -74.0060") } });
+      vi.advanceTimersByTime(2000);
+      await nextTick();
+
+      expect(input.element.value).toBe("40.7128, -74.006");
+      expect(wrapper.emitted("update:latlng")).toEqual([[[40.7128, -74.006]]]);
+    });
+
+    it("should keep the typing timer when the pasted text is not a position", async () => {
+      const input = wrapper.find("input");
+      await input.setValue("37.7749, -122.4194");
+
+      await input.trigger("paste", { clipboardData: { getData: vi.fn().mockReturnValue("not a position") } });
+
+      vi.advanceTimersByTime(2000);
+      await nextTick();
+
+      expect(wrapper.emitted("update:latlng")).toEqual([[[37.7749, -122.4194]]]);
+    });
+
     it("should handle paste with space-separated coordinates", async () => {
       const input = wrapper.find("input");
 

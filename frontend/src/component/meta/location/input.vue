@@ -287,7 +287,9 @@ export default {
         const lng = parseFloat(val[1]);
 
         if (!isNaN(lat) && lat >= -90 && lat <= 90 && !isNaN(lng) && lng >= -180 && lng <= 180) {
-          // Update coordinates
+          // Apply and show the pasted position once, instead of the text typed before it.
+          this.cancelInputTimeout();
+          this.coordinateInput = `${lat}, ${lng}`;
           this.$emit("update:latlng", [lat, lng]);
           this.$emit("changed", { lat: lat, lng: lng });
 
