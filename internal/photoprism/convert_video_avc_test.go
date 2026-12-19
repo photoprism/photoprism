@@ -1811,6 +1811,15 @@ func TestConvert_findAvc(t *testing.T) {
 	})
 }
 
+// usePackageConfig makes c the package config for the test, e.g. since MediaFile.Root reads it.
+func usePackageConfig(t *testing.T, c *config.Config) {
+	t.Helper()
+
+	previous := Config()
+	SetConfig(c)
+	t.Cleanup(func() { SetConfig(previous) })
+}
+
 func TestConvert_avcName(t *testing.T) {
 	conf := Config()
 	convert := NewConvert(conf)
@@ -1834,17 +1843,19 @@ func TestConvert_avcName(t *testing.T) {
 		c := config.NewMinimalTestConfig(t.TempDir())
 		c.Options().OriginalsPath = t.TempDir()
 		c.Options().CachePath = filepath.Join(c.OriginalsPath(), fs.PPHiddenPathname, "storage", "cache")
+		usePackageConfig(t, c)
 		src := filepath.Join(c.MediaCachePath(), "a", "b", "c", "abc.mp4")
 		avcName, err := NewConvert(c).avcName(&MediaFile{fileName: src})
 		require.NoError(t, err)
 		assert.Equal(t, src+fs.ExtAvc, avcName)
 	})
-	t.Run("OriginalsInCache", func(t *testing.T) {
-		// A cache that holds the originals folder does not decide where their transcodes are written.
+	t.Run("OriginalsInCachePath", func(t *testing.T) {
+		// Originals next to the media cache keep their transcodes in the sidecar folder.
 		c := config.NewMinimalTestConfig(t.TempDir())
 		c.Options().CachePath = t.TempDir()
-		c.Options().OriginalsPath = filepath.Join(c.MediaCachePath(), "photos")
+		c.Options().OriginalsPath = filepath.Join(c.CachePath(), "originals")
 		c.Options().SidecarPath = t.TempDir()
+		usePackageConfig(t, c)
 		src := filepath.Join(c.OriginalsPath(), "clip.mov")
 		avcName, err := NewConvert(c).avcName(&MediaFile{fileName: src})
 		require.NoError(t, err)

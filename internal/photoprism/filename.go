@@ -29,6 +29,8 @@ func ConfigFileName(conf *config.Config, fileRoot, fileName string) string {
 		return path.Join(conf.ImportPath(), fileName)
 	case entity.RootSamples:
 		return path.Join(conf.SamplesPath(), fileName)
+	case entity.RootMedia:
+		return path.Join(conf.MediaCachePath(), fileName)
 	default:
 		return path.Join(conf.OriginalsPath(), fileName)
 	}
@@ -75,13 +77,20 @@ func RootPath(fileName string) string {
 		return Config().ImportPath()
 	case entity.RootSamples:
 		return Config().SamplesPath()
+	case entity.RootMedia:
+		return Config().MediaCachePath()
 	default:
 		return Config().OriginalsPath()
 	}
 }
 
-// Root returns the file root directory.
+// Root returns the file root directory. Files in the media cache are checked first, since the cache may lie
+// in the originals folder, e.g. if no storage path is configured.
 func Root(fileName string) string {
+	if fs.InDir(fileName, Config().MediaCachePath()) {
+		return entity.RootMedia
+	}
+
 	originalsPath := Config().OriginalsPath()
 
 	if originalsPath != "" && fs.InDir(fileName, originalsPath) {

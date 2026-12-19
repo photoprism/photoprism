@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -76,6 +77,24 @@ func TestPublishConverting(t *testing.T) {
 
 		mf, err := NewMediaFile(cacheName)
 		require.NoError(t, err)
+
+		assert.Nil(t, receive(t, func() { publishConverting(mf, mf.RootRelName(), "") }))
+	})
+	t.Run("CacheFolder", func(t *testing.T) {
+		mf := &MediaFile{fileName: filepath.Join(Config().MediaCachePath(), "2", "c", "a", "2cad9168fa6acc5c5c2965ddf6ec465ca42fd818.mov")}
+		require.True(t, mf.InMedia())
+
+		assert.Nil(t, receive(t, func() { publishConverting(mf, mf.RootRelName(), "") }))
+	})
+	t.Run("CacheInOriginals", func(t *testing.T) {
+		// Without a storage path, the cache lies in the originals folder.
+		c := config.NewMinimalTestConfig(t.TempDir())
+		c.Options().OriginalsPath = t.TempDir()
+		c.Options().CachePath = filepath.Join(c.OriginalsPath(), fs.PPHiddenPathname, fs.StorageDir, fs.CacheDir)
+		usePackageConfig(t, c)
+
+		mf := &MediaFile{fileName: filepath.Join(c.MediaCachePath(), "2", "c", "a", "2cad9168fa6acc5c5c2965ddf6ec465ca42fd818.mov")}
+		require.True(t, mf.InMedia())
 
 		assert.Nil(t, receive(t, func() { publishConverting(mf, mf.RootRelName(), "") }))
 	})

@@ -88,10 +88,10 @@ func (w *Convert) AvcName(f *MediaFile) (string, error) {
 }
 
 // avcName returns the file name of a new transcode made from src, which avcSource has already resolved.
-// A source in the media cache, such as the cached video of a live photo, gets its transcode next to it unless the
-// cache holds the originals, so findAvc looks there first and cache cleanup removes it along with the source.
+// A source in the media cache, such as the cached video of a live photo, gets its transcode next to it, where findAvc
+// looks first and cache cleanup removes it along with the source.
 func (w *Convert) avcName(src *MediaFile) (string, error) {
-	if cacheDir := w.conf.MediaCachePath(); fs.InDir(src.FileName(), cacheDir) && !fs.InDir(w.conf.OriginalsPath(), cacheDir) {
+	if src.InMedia() {
 		return fs.FilePath(src.FileName(), "", "", avcType(src).DefaultExt())
 	}
 

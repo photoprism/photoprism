@@ -503,7 +503,7 @@ func (m *MediaFile) RelPath(directory string) string {
 }
 
 // RootPath returns the absolute root directory for the media file (Originals,
-// Import, Sidecar, Examples) based on its detected storage location and the
+// Import, Sidecar, Examples, Media Cache) based on its detected storage location and the
 // current configuration.
 func (m *MediaFile) RootPath() string {
 	switch m.Root() {
@@ -513,6 +513,8 @@ func (m *MediaFile) RootPath() string {
 		return Config().ImportPath()
 	case entity.RootSamples:
 		return Config().SamplesPath()
+	case entity.RootMedia:
+		return Config().MediaCachePath()
 	default:
 		return Config().OriginalsPath()
 	}
@@ -576,10 +578,16 @@ func (m *MediaFile) EditedName() string {
 	return ""
 }
 
-// Root identifies which configured root the media file resides in (originals,
+// Root identifies which configured root the media file resides in (media cache, originals,
 // import, sidecar, samples). The result is cached so repeated calls are cheap.
+// The media cache is checked first, since it may lie in the originals folder.
 func (m *MediaFile) Root() string {
 	if m.fileRoot != entity.RootUnknown {
+		return m.fileRoot
+	}
+
+	if fs.InDir(m.FileName(), Config().MediaCachePath()) {
+		m.fileRoot = entity.RootMedia
 		return m.fileRoot
 	}
 
@@ -1453,6 +1461,11 @@ func (m *MediaFile) InOriginals() bool {
 // InSidecar checks if the file is stored in the 'sidecar' folder.
 func (m *MediaFile) InSidecar() bool {
 	return m.Root() == entity.RootSidecar
+}
+
+// InMedia checks if the file is stored in the media cache, e.g. the cached video of a live photo.
+func (m *MediaFile) InMedia() bool {
+	return m.Root() == entity.RootMedia
 }
 
 // NeedsTranscoding checks whether the media file is a video or an animated image and should be transcoded to a playable format.
