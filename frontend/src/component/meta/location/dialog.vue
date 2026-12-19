@@ -96,6 +96,7 @@
                 ref="input"
                 :latlng="[currentLat, currentLng]"
                 density="comfortable"
+                :hide-details="false"
                 :enable-undo="true"
                 :auto-apply="true"
                 :label="locationLabel"

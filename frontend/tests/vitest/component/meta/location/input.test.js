@@ -9,11 +9,9 @@ describe("PMetaLocationInput", () => {
   const defaultProps = {
     latlng: [null, null],
     disabled: false,
-    hideDetails: true,
     label: "Location",
     placeholder: "37.75267, -122.543",
     density: "comfortable",
-    validateOn: "input",
     showMapButton: false,
     icon: "mdi-map-marker",
     mapButtonTitle: "Open Map",
@@ -107,6 +105,63 @@ describe("PMetaLocationInput", () => {
       await input.trigger("keydown.enter");
 
       expect(wrapper.emitted("update:latlng")[0]).toEqual([[90, 180]]);
+    });
+
+    it("shows Invalid below the field once it loses focus, not while typing", async () => {
+      const input = wrapper.find("input");
+      // A message that is leaving stays in the DOM until its transition ends.
+      const message = () =>
+        wrapper
+          .findAll(".v-messages__message")
+          .filter((m) => !m.classes("slide-y-transition-leave-active"))
+          .map((m) => m.text())
+          .join();
+
+      await input.trigger("focus");
+      await input.setValue("48.8566");
+      await nextTick();
+      expect(message()).toBe("");
+
+      await input.trigger("blur");
+      await nextTick();
+      await nextTick();
+      expect(message()).toBe("Invalid");
+
+      // While the text stays invalid, every input validates again, so the message disappears as soon as it is valid.
+      await input.trigger("focus");
+      await input.setValue("48.8566, 2.3522");
+      await nextTick();
+      await nextTick();
+      expect(message()).toBe("");
+    });
+
+    it("shows Invalid at once when Enter is pressed on text that does not parse", async () => {
+      const input = wrapper.find("input");
+      const message = () => wrapper.find(".v-messages").text();
+
+      await input.trigger("focus");
+      await input.setValue("48.8566 S, 2.3522 N");
+      await nextTick();
+      expect(message()).toBe("");
+
+      await input.trigger("keydown.enter");
+      await nextTick();
+      await nextTick();
+
+      expect(message()).toBe("Invalid");
+      expect(wrapper.emitted("update:latlng")).toBeFalsy();
+    });
+
+    it("shows no message for an empty field", async () => {
+      const input = wrapper.find("input");
+
+      await input.trigger("focus");
+      await input.setValue("");
+      await input.trigger("blur");
+      await nextTick();
+      await nextTick();
+
+      expect(wrapper.find(".v-messages").text()).toBe("");
     });
   });
 

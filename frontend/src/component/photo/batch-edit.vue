@@ -273,10 +273,8 @@
                       :latlng="currentCoordinates"
                       :placeholder="locationPlaceholder"
                       :persistent-placeholder="true"
-                      hide-details
                       :label="locationLabel"
                       density="comfortable"
-                      validate-on="input"
                       :show-map-button="!placesDisabled"
                       :map-button-title="$gettext('Adjust Location')"
                       :map-button-disabled="placesDisabled"

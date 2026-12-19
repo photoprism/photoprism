@@ -1,5 +1,6 @@
 <template>
   <v-text-field
+    ref="field"
     v-model="coordinateInput"
     :disabled="disabled"
     :hide-details="hideDetails"
@@ -8,7 +9,7 @@
     :persistent-placeholder="persistentPlaceholder"
     :density="density"
     :validate-on="validateOn"
-    :rules="[() => !coordinateInput || isValidCoordinateInput]"
+    :rules="[() => !coordinateInput || isValidCoordinateInput || $gettext('Invalid')]"
     autocomplete="off"
     autocorrect="off"
     autocapitalize="none"
@@ -161,8 +162,8 @@ export default {
       default: false,
     },
     hideDetails: {
-      type: Boolean,
-      default: true,
+      type: [Boolean, String],
+      default: "auto",
     },
     label: {
       type: String,
@@ -180,9 +181,10 @@ export default {
       type: String,
       default: "comfortable",
     },
+    // Partly typed coordinates are invalid at almost every keystroke, so the field validates first on blur or save.
     validateOn: {
       type: String,
-      default: "input",
+      default: "invalid-input",
     },
     showMapButton: {
       type: Boolean,
@@ -347,12 +349,14 @@ export default {
       return false;
     },
     // applyCoordinates emits the typed coordinates, if valid, and cancels a pending typing timer so they are applied once.
+    // Text that does not parse is validated instead, so Enter shows "Invalid" without waiting for blur.
     applyCoordinates() {
       this.cancelInputTimeout();
 
       const coordinates = this.parsedCoordinateInput;
 
       if (!coordinates) {
+        this.$refs.field?.validate?.();
         return;
       }
 

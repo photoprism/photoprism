@@ -721,6 +721,14 @@ describe("component/photo/batch-edit", () => {
       expect(saved.Lng).toEqual(expect.objectContaining({ value: 2.3522, action: "update" }));
     });
 
+    it("leaves validation and the message line of the location input to its defaults", async () => {
+      await showLocationInput(null);
+
+      const attributes = wrapper.findComponent(locationInputStub).attributes();
+      expect(attributes).not.toHaveProperty("hide-details");
+      expect(attributes).not.toHaveProperty("validate-on");
+    });
+
     it("saves the batch without coordinates when none are pending", async () => {
       await showLocationInput(null);
 

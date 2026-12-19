@@ -140,10 +140,8 @@
                 ref="locationInput"
                 :latlng="[view.model.Lat, view.model.Lng]"
                 :disabled="disabled"
-                hide-details
                 :label="locationLabel"
                 density="comfortable"
-                validate-on="input"
                 :show-map-button="!placesDisabled"
                 :map-button-title="$gettext('Adjust Location')"
                 :map-button-disabled="placesDisabled"

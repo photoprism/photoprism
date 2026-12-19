@@ -258,6 +258,12 @@ describe("PMetaLocationDialog", () => {
       expect(dialog.emitted("confirm")).toEqual([[{ lat: 48.8566, lng: 2.3522, location: { place: { label: "Paris" } } }]]);
     });
 
+    it("reserves the message line below the coordinate field, so the buttons do not move when it shows", () => {
+      mountDialog([52.52, 13.405]);
+
+      expect(dialog.findComponent(inputStub).attributes("hide-details")).toBe("false");
+    });
+
     it("confirms in one click without pending coordinates", () => {
       mountDialog([52.52, 13.405]);
 

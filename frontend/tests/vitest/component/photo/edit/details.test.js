@@ -561,6 +561,52 @@ describe("component/photo/edit/details", () => {
       expect(field.element.value).toBe("40.7128 N, 2.3522");
     });
 
+    it("shows Invalid below the real location input when saving coordinates that do not parse", async () => {
+      const notify = { error: vi.fn(), success: vi.fn() };
+      const model = createMockModel({ Lat: 48.8566, Lng: 2.3522 });
+      const w = mount(PTabPhotoDetails, {
+        props: { uid: "p123" },
+        global: {
+          mocks: {
+            $gettext: (s) => s,
+            $pgettext: (_c, s) => s,
+            $isRtl: false,
+            $notify: notify,
+            $lightbox: { openModels: vi.fn() },
+            $vuetify: { display: { xs: false } },
+            $config: {
+              feature: vi.fn().mockImplementation((f) => f === "edit" || f === "places"),
+              get: vi.fn().mockImplementation((k) => (k === "clip" ? 255 : "")),
+              values: { cameras: [], lenses: [] },
+            },
+            $view: { getData: () => ({ model }) },
+          },
+          stubs: {
+            PMetaLocationDialog: { template: '<div class="p-meta-location-dialog"></div>' },
+          },
+        },
+      });
+      onTestFinished(() => {
+        w.unmount();
+      });
+
+      await nextTick();
+      const message = () => w.find(".input-coordinates .v-messages").text();
+      const field = w.find(".input-coordinates input");
+
+      // A negative value with a south letter is ambiguous, so it does not parse.
+      await field.setValue("-52.5108869 S, 13.398947");
+      await nextTick();
+      expect(message()).toBe("");
+
+      await w.vm.save(false);
+      await nextTick();
+
+      expect(notify.error).toHaveBeenCalledWith("Changes could not be saved");
+      expect(model.update).not.toHaveBeenCalled();
+      expect(message()).toBe("Invalid");
+    });
+
     it("saves pending typed coordinates", async () => {
       wrapper.vm.invalidDate = false;
       wrapper.vm.view.model.Lat = 52.52;
