@@ -136,12 +136,12 @@
             </v-col>
             <v-col cols="12" sm="6" md="6">
               <p-meta-location-input
+                :key="view.model.UID"
+                ref="locationInput"
                 :latlng="[view.model.Lat, view.model.Lng]"
                 :disabled="disabled"
-                hide-details
                 :label="locationLabel"
                 density="comfortable"
-                validate-on="input"
                 :show-map-button="!placesDisabled"
                 :map-button-title="$gettext('Adjust Location')"
                 :map-button-disabled="placesDisabled"
@@ -410,7 +410,7 @@
 
 <script>
 import Thumb from "model/thumb";
-import { MaxLength as PhotoMaxLength } from "model/photo";
+import { MaxLength as PhotoMaxLength, isInReview } from "model/photo";
 import * as options from "options/options";
 import { rules } from "common/form";
 import PMetaLocationDialog from "component/meta/location/dialog.vue";
@@ -462,8 +462,9 @@ export default {
     lensOptions() {
       return this.config.lenses;
     },
+    // inReview reports whether saving also approves the picture.
     inReview() {
-      return this.featReview && this.view.model.Quality < 3;
+      return this.featReview && isInReview(this.view.model.Quality);
     },
     // takenTime identifies the capture time and zone of the model, so the time field can follow outside updates.
     takenTime() {
@@ -657,6 +658,9 @@ export default {
     },
     // save validates and persists the edited photo.
     save(close) {
+      // Apply coordinates typed but not yet applied, so the position the field shows is saved.
+      this.$refs.locationInput?.applyPending?.();
+
       if (this.invalidDate) {
         this.$notify.error(this.$gettext("Invalid date"));
         return Promise.resolve();

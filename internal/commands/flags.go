@@ -8,8 +8,8 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 )
 
-// LocalStringFlag is a string flag that has the name of a config flag but a different meaning, so that
-// its value does not apply to the config (see config.LocalFlag).
+// LocalStringFlag is a string flag that has the name of a config flag but a different meaning or no effect,
+// so that its value does not apply to the config (see config.LocalFlag).
 type LocalStringFlag struct {
 	*cli.StringFlag
 }

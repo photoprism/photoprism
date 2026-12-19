@@ -3,6 +3,9 @@ package commands
 import (
 	"context"
 	"errors"
+	"regexp"
+	"slices"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -143,40 +146,221 @@ func TestRotateNodeInRegistry(t *testing.T) {
 	})
 }
 
-// TestClusterNodesRotate_NothingSelected verifies that disabling both rotation flags is a usage error.
-func TestClusterNodesRotate_NothingSelected(t *testing.T) {
-	_, err := RunWithTestContext(ClusterNodesRotateCommand, []string{
-		"rotate", "--portal-url=http://127.0.0.1:9", "--db=false", "--secret=false", "--yes", "pp-node-07",
-	})
-
-	var exit cli.ExitCoder
-	require.ErrorAs(t, err, &exit)
-	assert.Equal(t, 2, exit.ExitCode())
-	assert.Contains(t, err.Error(), "nothing to rotate")
-
-	_, err = RunWithTestContext(ClusterNodesRotateCommand, []string{
-		"rotate", "--dry-run", "--db=false", "--secret=false", "pp-node-07",
-	})
-
-	require.ErrorAs(t, err, &exit)
-	assert.Equal(t, 2, exit.ExitCode())
-}
-
-// TestClusterNodesRotate_ConfirmLocalRegistry covers the Portal's own local-registry rotation path,
-// which TestClusterNodesRotate_Confirm in cluster_register_http_test.go does not reach; it also proves
-// the positive case, that a confirmed rotation actually replaces the secret.
-func TestClusterNodesRotate_ConfirmLocalRegistry(t *testing.T) {
-	t.Setenv("PHOTOPRISM_CLI", "")
+// setPortalForTest makes the shared config a Portal for the duration of a test.
+func setPortalForTest(t *testing.T) *config.Config {
+	t.Helper()
 
 	c := get.Config()
-	prevEdition := c.Options().Edition
-	prevRole := c.Options().NodeRole
-	c.Options().Edition = config.Portal
-	c.Options().NodeRole = cluster.RolePortal
+	prevEdition, prevRole := c.Options().Edition, c.Options().NodeRole
+
 	t.Cleanup(func() {
-		c.Options().Edition = prevEdition
-		c.Options().NodeRole = prevRole
+		c.Options().Edition, c.Options().NodeRole = prevEdition, prevRole
 	})
+
+	c.Options().Edition, c.Options().NodeRole = config.Portal, cluster.RolePortal
+
+	return c
+}
+
+// recordCoreConfig reports whether a command initialized its config without a database connection.
+func recordCoreConfig(t *testing.T) *atomic.Bool {
+	t.Helper()
+
+	var core atomic.Bool
+
+	initCoreConfig := InitCoreConfig
+	t.Cleanup(func() { InitCoreConfig = initCoreConfig })
+
+	InitCoreConfig = func(ctx *cli.Context, quiet bool) (*config.Config, error) {
+		core.Store(true)
+		return initCoreConfig(ctx, quiet)
+	}
+
+	return &core
+}
+
+// runPortalRotate runs the rotate command with the context of a Portal and returns its output.
+func runPortalRotate(args ...string) (string, error) {
+	args = append([]string{"rotate"}, args...)
+	ctx := NewTestContext(args)
+	ctx.App.Metadata["Edition"] = config.Portal
+
+	return RunWithProvidedTestContext(ctx, ClusterNodesRotateCommand, args)
+}
+
+// TestClusterNodesRotate_NotPortal verifies that an instance is referred to the register command before
+// the config is initialized, which a database connection or a request to the Portal needs.
+func TestClusterNodesRotate_NotPortal(t *testing.T) {
+	t.Setenv("PHOTOPRISM_CLI", "")
+
+	initConfig, initCoreConfig := InitConfig, InitCoreConfig
+	t.Cleanup(func() { InitConfig, InitCoreConfig = initConfig, initCoreConfig })
+
+	unexpected := errors.New("config initialized")
+	InitConfig = func(*cli.Context) (*config.Config, error) { return nil, unexpected }
+	InitCoreConfig = func(*cli.Context, bool) (*config.Config, error) { return nil, unexpected }
+
+	for name, args := range map[string][]string{
+		"Default":         {"--yes", "pp-rotate-instance"},
+		"Database":        {"--db", "--yes", "pp-rotate-instance"},
+		"Secret":          {"--secret", "--yes", "pp-rotate-instance"},
+		"DatabaseSecret":  {"--db", "--secret", "--yes", "pp-rotate-instance"},
+		"NotConfirmed":    {"--secret", "pp-rotate-instance"},
+		"DryRun":          {"--dry-run", "--secret", "pp-rotate-instance"},
+		"NothingSelected": {"--db=false", "--secret=false", "pp-rotate-instance"},
+		"NoIdentifier":    {"--secret"},
+		"Json":            {"--json", "--secret", "--yes", "pp-rotate-instance"},
+		"DeprecatedFlags": {"--portal-url=http://127.0.0.1:9", "--join-token=" + cluster.ExampleJoinToken, "--secret", "--yes", "pp-rotate-instance"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := ClusterNodesRotateCommand.Action(newCommandContext(t, ClusterNodesRotateCommand, args...))
+
+			assertExitCode(t, err, 2)
+			assert.ErrorIs(t, err, errRotatePortalOnly)
+		})
+	}
+
+	t.Run("ReferredCommands", func(t *testing.T) {
+		msg := errRotatePortalOnly.Error()
+
+		assert.Contains(t, msg, "only available on a Portal node")
+		assert.Contains(t, msg, `"photoprism cluster register --rotate-secret --write-config"`)
+		assert.Contains(t, msg, `"photoprism cluster register --rotate --write-config"`)
+
+		names := map[string]bool{}
+
+		for _, f := range ClusterRegisterCommand.Flags {
+			names["--"+f.Names()[0]] = true
+		}
+
+		for _, name := range regexp.MustCompile(`--[a-z-]+`).FindAllString(msg, -1) {
+			assert.True(t, names[name], name)
+		}
+	})
+}
+
+// TestClusterNodesRotate_PortalDatabase verifies that a Portal rotates with a database connection.
+func TestClusterNodesRotate_PortalDatabase(t *testing.T) {
+	setPortalForTest(t)
+	core := recordCoreConfig(t)
+
+	_, err := runPortalRotate("--secret", "--yes", "pp-rotate-unknown")
+
+	assertExitCode(t, err, 3)
+	assert.False(t, core.Load())
+}
+
+// TestClusterNodesRotate_PortalIdentifiers verifies that a Portal finds a node by UUID, client ID and name.
+func TestClusterNodesRotate_PortalIdentifiers(t *testing.T) {
+	c := setPortalForTest(t)
+
+	regy, err := reg.NewClientRegistryWithConfig(c)
+	require.NoError(t, err)
+
+	n := createTestNode(t, regy, "pp-rotate-ids", cluster.RoleInstance)
+	node, err := regy.FindByNodeUUID(n.UUID)
+	require.NoError(t, err)
+
+	for name, key := range map[string]string{
+		"NodeUUID": node.UUID,
+		"ClientID": node.ClientID,
+		"Name":     "pp-rotate-ids",
+		"RawName":  "PP Rotate IDs",
+	} {
+		t.Run(name, func(t *testing.T) {
+			out, runErr := runPortalRotate("--json", "--secret", "--yes", key)
+			require.NoError(t, runErr)
+			assert.Equal(t, node.UUID, gjson.Get(out, "Node.UUID").String())
+
+			client := entity.FindClientByUID(node.ClientID)
+			require.NotNil(t, client)
+			assert.True(t, client.VerifySecret(gjson.Get(out, "Secrets.ClientSecret").String()))
+		})
+	}
+	t.Run("DeprecatedFlags", func(t *testing.T) {
+		out, runErr := runPortalRotate("--portal-url=http://127.0.0.1:9", "--join-token="+cluster.ExampleJoinToken, "--json", "--secret", "--yes", "pp-rotate-ids")
+		require.NoError(t, runErr)
+		assert.Equal(t, node.UUID, gjson.Get(out, "Node.UUID").String())
+	})
+}
+
+// TestClusterNodesRotate_PortalSelection verifies which credentials a Portal rotates for the given flags.
+func TestClusterNodesRotate_PortalSelection(t *testing.T) {
+	c := setPortalForTest(t)
+
+	regy, err := reg.NewClientRegistryWithConfig(c)
+	require.NoError(t, err)
+
+	driver := provisioner.DatabaseDriver
+	t.Cleanup(func() { provisioner.DatabaseDriver = driver })
+	provisioner.DatabaseDriver = "sqlite3"
+
+	n := createTestNode(t, regy, "pp-rotate-select", cluster.RoleInstance)
+
+	for _, tc := range []struct {
+		name     string
+		flags    []string
+		dryRun   string
+		database bool
+		secret   bool
+	}{
+		{"Default", nil, "rotate database credentials for", true, false},
+		{"Database", []string{"--db"}, "rotate database credentials for", true, false},
+		{"Secret", []string{"--secret"}, "rotate node secret for", false, true},
+		{"DatabaseSecret", []string{"--db", "--secret"}, "rotate database credentials and node secret for", true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			before, rotErr := regy.RotateSecret(n.UUID)
+			require.NoError(t, rotErr)
+
+			secretRotated := func() bool {
+				client := entity.FindClientByUID(before.ClientID)
+				require.NotNil(t, client)
+				return !client.VerifySecret(before.ClientSecret)
+			}
+
+			hook := captureCommandLog(t)
+
+			_, runErr := runPortalRotate(append(slices.Clone(tc.flags), "--dry-run", "pp-rotate-select")...)
+			require.NoError(t, runErr)
+			assert.Contains(t, migrateLogMessages(hook), "dry-run: would "+tc.dryRun+" 'pp-rotate-select' in the local registry")
+			assert.False(t, secretRotated())
+
+			// The unsupported driver fails the database step, which shows that it was requested.
+			_, runErr = runPortalRotate(append(slices.Clone(tc.flags), "--yes", "pp-rotate-select")...)
+
+			if tc.database {
+				assert.ErrorIs(t, runErr, provisioner.ErrUnsupportedDriver)
+				assertExitCode(t, runErr, 2)
+			} else {
+				assert.NoError(t, runErr)
+			}
+
+			assert.Equal(t, tc.secret, secretRotated())
+		})
+	}
+	t.Run("NothingSelected", func(t *testing.T) {
+		for _, flag := range []string{"--yes", "--dry-run"} {
+			_, runErr := runPortalRotate(flag, "--db=false", "--secret=false", "pp-rotate-select")
+
+			assertExitCode(t, runErr, 2)
+			assert.ErrorContains(t, runErr, "nothing to rotate")
+		}
+	})
+	t.Run("NoIdentifier", func(t *testing.T) {
+		_, runErr := runPortalRotate("--secret", "--yes")
+
+		assertExitCode(t, runErr, 2)
+		assert.ErrorContains(t, runErr, "node id or name is required")
+	})
+}
+
+// TestClusterNodesRotate_Confirm verifies that a rotation asks for confirmation, exits with a usage error
+// when it cannot ask, and replaces the secret once it is confirmed.
+func TestClusterNodesRotate_Confirm(t *testing.T) {
+	t.Setenv("PHOTOPRISM_CLI", "")
+
+	c := setPortalForTest(t)
 
 	regy, err := reg.NewClientRegistryWithConfig(c)
 	require.NoError(t, err)
@@ -191,18 +375,16 @@ func TestClusterNodesRotate_ConfirmLocalRegistry(t *testing.T) {
 	}
 
 	t.Run("NoTerminal", func(t *testing.T) {
-		_, runErr := RunWithTestContext(ClusterNodesRotateCommand, []string{"rotate", "--secret", "pp-rotate-confirm"})
+		_, runErr := runPortalRotate("--secret", "pp-rotate-confirm")
 
-		var exit cli.ExitCoder
-		require.ErrorAs(t, runErr, &exit)
-		assert.Equal(t, 2, exit.ExitCode())
+		assertExitCode(t, runErr, 2)
 		assert.Contains(t, runErr.Error(), "--yes")
 		assert.True(t, secretUnchanged())
 	})
 	t.Run("AnsweredNo", func(t *testing.T) {
 		pipeResetAnswers(t, "n\n")
 
-		_, runErr := RunWithTestContext(ClusterNodesRotateCommand, []string{"rotate", "--secret", "pp-rotate-confirm"})
+		_, runErr := runPortalRotate("--secret", "pp-rotate-confirm")
 
 		assert.NoError(t, runErr)
 		assert.True(t, secretUnchanged())
@@ -210,7 +392,7 @@ func TestClusterNodesRotate_ConfirmLocalRegistry(t *testing.T) {
 	t.Run("AnsweredYes", func(t *testing.T) {
 		pipeResetAnswers(t, "y\n")
 
-		_, runErr := RunWithTestContext(ClusterNodesRotateCommand, []string{"rotate", "--secret", "pp-rotate-confirm"})
+		_, runErr := runPortalRotate("--secret", "pp-rotate-confirm")
 
 		assert.NoError(t, runErr)
 		assert.False(t, secretUnchanged())
@@ -219,7 +401,7 @@ func TestClusterNodesRotate_ConfirmLocalRegistry(t *testing.T) {
 		before2, rotErr := regy.RotateSecret(n.UUID)
 		require.NoError(t, rotErr)
 
-		_, runErr := RunWithTestContext(ClusterNodesRotateCommand, []string{"rotate", "--secret", "--yes", "pp-rotate-confirm"})
+		_, runErr := runPortalRotate("--secret", "--yes", "pp-rotate-confirm")
 		require.NoError(t, runErr)
 
 		client := entity.FindClientByUID(before2.ClientID)
@@ -357,6 +539,12 @@ func TestPrintRotateResult(t *testing.T) {
 		Secrets: &cluster.RegisterSecrets{ClientSecret: cluster.ExampleClientSecret},
 	}
 
+	withDatabase := resp
+	withDatabase.Database = cluster.RegisterDatabase{
+		Host: "mariadb", Port: 3306, Name: "cluster_dtest", User: "cluster_utest", Password: "db-password-example",
+		DSN: "cluster_utest:dsn-password-example@tcp(mariadb:3306)/cluster_dtest?parseTime=true",
+	}
+
 	t.Run("Secret", func(t *testing.T) {
 		stdout, _ := captureStdio(t)
 		printRotateResult(newCommandContext(t, ClusterNodesRotateCommand), resp)
@@ -373,6 +561,36 @@ func TestPrintRotateResult(t *testing.T) {
 
 		assert.Equal(t, cluster.ExampleClientSecret, gjson.Get(out, "Secrets.ClientSecret").String())
 		assert.NotContains(t, out, "WILL NOT BE SHOWN AGAIN")
+	})
+	t.Run("SecretAndDatabase", func(t *testing.T) {
+		stdout, _ := captureStdio(t)
+		printRotateResult(newCommandContext(t, ClusterNodesRotateCommand), withDatabase)
+		out := stdout()
+
+		assert.Contains(t, out, "WILL NOT BE SHOWN AGAIN")
+		assert.Contains(t, out, "Node Client Secret")
+		assert.Contains(t, out, cluster.ExampleClientSecret)
+		assert.Contains(t, out, "DB Password")
+		assert.Contains(t, out, "db-password-example")
+		assert.Contains(t, out, "DSN: ")
+	})
+	t.Run("Database", func(t *testing.T) {
+		stdout, _ := captureStdio(t)
+		printRotateResult(newCommandContext(t, ClusterNodesRotateCommand), cluster.RegisterResponse{Node: resp.Node, Database: withDatabase.Database})
+		out := stdout()
+
+		assert.Contains(t, out, "cluster_utest")
+		assert.Contains(t, out, "db-password-example")
+		assert.NotContains(t, out, "Node Client Secret")
+	})
+	t.Run("DatabaseJson", func(t *testing.T) {
+		stdout, _ := captureStdio(t)
+		printRotateResult(newCommandContext(t, ClusterNodesRotateCommand, "--json"), withDatabase)
+		out := stdout()
+
+		assert.Equal(t, cluster.ExampleClientSecret, gjson.Get(out, "Secrets.ClientSecret").String())
+		assert.Equal(t, "db-password-example", gjson.Get(out, "Database.Password").String())
+		assert.Equal(t, withDatabase.Database.DSN, gjson.Get(out, "Database.DSN").String())
 	})
 	t.Run("NoCredentials", func(t *testing.T) {
 		stdout, _ := captureStdio(t)
@@ -419,7 +637,10 @@ func TestFinishNodeRotation(t *testing.T) {
 		stdout, _ := captureStdio(t)
 		resp := cluster.RegisterResponse{Node: node, Secrets: &cluster.RegisterSecrets{ClientSecret: cluster.ExampleClientSecret}}
 
+		hook := captureAuditLog(t)
+
 		assert.NoError(t, finishNodeRotation(newCommandContext(t, ClusterNodesRotateCommand), conf, resp, nil, false))
 		assert.Contains(t, stdout(), "pp-finish")
+		assert.Contains(t, migrateLogMessages(hook), "rotate node \u203a "+node.UUID+" \u203a secret \u203a succeeded")
 	})
 }

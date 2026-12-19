@@ -430,16 +430,22 @@ func startAction(ctx *cli.Context) error {
 	time.Sleep(2 * time.Second)
 	conf.Shutdown()
 
-	// Exit with status code 1 if the shutdown was initiated with SIGUSR1 to request a restart.
-	//
-	// Note that this requires an entrypoint script or other process to
-	// spawns a new instance when the server exists with status code 1.
-	if sig == syscall.SIGUSR1 {
-		os.Exit(1)
-		return nil
+	// The process that started the server, e.g. the container's startup script, starts it again after a restart.
+	if code := shutdownExitCode(sig); code != 0 {
+		os.Exit(code)
 	}
 
 	return nil
+}
+
+// shutdownExitCode returns the exit status for the signal that stopped the server: ExitRestart if SIGUSR1
+// requested a restart, and 0 otherwise.
+func shutdownExitCode(sig os.Signal) int {
+	if sig == syscall.SIGUSR1 {
+		return ExitRestart
+	}
+
+	return 0
 }
 
 // warnNonASCIIUsernames logs a system warning with the number of accounts whose usernames contain characters

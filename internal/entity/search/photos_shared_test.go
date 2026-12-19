@@ -69,8 +69,6 @@ func TestSharedPhotos(t *testing.T) {
 		}
 	})
 	t.Run("FilterCannotSelectContentInReview", func(t *testing.T) {
-		// Review selects photo_quality < 3, which contains the hidden set, so this decides
-		// whether the hidden constraint holds at all.
 		album := sharedFilterAlbum(t, "review:true")
 
 		frm := form.SearchPhotos{Album: album.AlbumUID, Public: true, Primary: true, Count: 6}

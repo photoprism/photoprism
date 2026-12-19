@@ -16,3 +16,8 @@ func (d RegisterDatabase) Server() (server string, ok bool) {
 
 	return server, dsn.ValidServer(server) && (&dsn.DSN{Server: server}).Host() != ""
 }
+
+// HasCredentials reports whether a registration response has database credentials an instance can use.
+func (d RegisterDatabase) HasCredentials() bool {
+	return !d.Incomplete && (d.Password != "" || d.DSN != "")
+}

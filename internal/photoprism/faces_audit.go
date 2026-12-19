@@ -139,7 +139,7 @@ func (w *Faces) Audit(fix bool, subjUID string) (err error) {
 	}
 
 	// Remembers matched combinations.
-	done := make(map[string]bool, len(ids)*len(ids))
+	done := make(map[string]bool)
 
 	// Face.Match reads the receiver's vector through a cache that a value copied out of the
 	// map starts empty, so re-reading both sides inside the inner loop parsed the same JSON

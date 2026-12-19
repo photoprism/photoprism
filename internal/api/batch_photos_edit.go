@@ -63,6 +63,11 @@ func BatchPhotosEdit(router *gin.RouterGroup) {
 			return
 		}
 
+		if frm.Values != nil && !frm.Values.CoordinatesInRange() {
+			Abort(c, http.StatusBadRequest, i18n.ErrBadRequest)
+			return
+		}
+
 		// Fetch selected photos from database.
 		photos, count, err := search.BatchPhotos(frm.Photos, s)
 

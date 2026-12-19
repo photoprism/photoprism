@@ -48,7 +48,7 @@ func (m Markers) Unsaved() bool {
 // Contains returns true if a marker at the same position already exists.
 func (m Markers) Contains(other Marker) bool {
 	for i := range m {
-		if m[i].OverlapPercent(other) > face.OverlapThreshold {
+		if !m[i].IgnoresOverlap(other) && m[i].OverlapPercent(other) > face.OverlapThreshold {
 			return true
 		}
 	}
@@ -62,7 +62,7 @@ func (m Markers) Contains(other Marker) bool {
 // discarding the overlap the way Contains does.
 func (m Markers) Overlapping(other Marker) *Marker {
 	for i := range m {
-		if m[i].MarkerInvalid {
+		if m[i].MarkerInvalid || m[i].IgnoresOverlap(other) {
 			continue
 		}
 		if m[i].OverlapPercent(other) > face.OverlapThreshold {
@@ -78,7 +78,7 @@ func (m Markers) Overlapping(other Marker) *Marker {
 // be skipped so it is not resurrected as a fresh marker at a different thumb hash.
 func (m Markers) OverlapsInvalid(other Marker) bool {
 	for i := range m {
-		if m[i].MarkerInvalid && m[i].OverlapPercent(other) > face.OverlapThreshold {
+		if m[i].MarkerInvalid && !m[i].IgnoresOverlap(other) && m[i].OverlapPercent(other) > face.OverlapThreshold {
 			return true
 		}
 	}

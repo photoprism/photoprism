@@ -6,10 +6,10 @@ import * as contexts from "options/contexts";
 import { createPhotoStub, createViewConfig, mountPhotoView, stubIntersectionObserver } from "../../helpers/photo-views";
 import "../../fixtures";
 
-function mountReviewCards(features = {}) {
+function mountReviewCards(features = {}, quality = 1) {
   return mountPhotoView(PPhotoViewCards, {
     context: contexts.Review,
-    photo: createPhotoStub({ Quality: 1, archive: vi.fn(), approve: vi.fn() }),
+    photo: createPhotoStub({ Quality: quality, archive: vi.fn(), approve: vi.fn() }),
     config: createViewConfig({ features }),
   });
 }
@@ -31,6 +31,11 @@ describe("component/photo/view feature switches", () => {
       expect(wrapper.find(".review .action-archive").exists()).toBe(false);
       expect(wrapper.find(".review .action-approve").exists()).toBe(true);
       expect(wrapper.find(".review").element.children.length).toBe(1);
+    });
+
+    it.each([-1, 3])("shows no review actions for quality %s", (quality) => {
+      const wrapper = mountReviewCards({}, quality);
+      expect(wrapper.find(".review").exists()).toBe(false);
     });
   });
 

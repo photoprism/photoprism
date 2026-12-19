@@ -287,7 +287,7 @@ func matchRegeneratedFaces(valid, rejected entity.Markers, detected face.Faces) 
 
 	for i := range detected {
 		for j := range rejected {
-			if rejected[j].CropArea().OverlapPercent(detected[i].CropArea()) > face.OverlapThreshold {
+			if !rejected[j].IgnoresArea(detected[i].CropArea()) && rejected[j].CropArea().OverlapPercent(detected[i].CropArea()) > face.OverlapThreshold {
 				blocked[i] = true
 			}
 		}
@@ -317,7 +317,8 @@ func matchRegeneratedFaces(valid, rejected entity.Markers, detected face.Faces) 
 
 	for markerUID, i := range rejected.MatchFacesBestFit(detected, skip) {
 		for j := range rejected {
-			if rejected[j].MarkerUID == markerUID && rejected[j].CropArea().OverlapPercent(detected[i].CropArea()) > face.OverlapThreshold {
+			if rejected[j].MarkerUID == markerUID && !rejected[j].IgnoresArea(detected[i].CropArea()) &&
+				rejected[j].CropArea().OverlapPercent(detected[i].CropArea()) > face.OverlapThreshold {
 				assignments[markerUID] = i
 			}
 		}

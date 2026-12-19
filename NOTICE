@@ -9,7 +9,7 @@ The following 3rd-party software packages may be used by or distributed with
 PhotoPrism. Any information relevant to third-party vendors listed below are
 collected using common, reasonable means.
 
-Date generated: 2026-12-16
+Date generated: 2026-12-19
 
 ================================================================================
 
@@ -1084,8 +1084,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/gabriel-vasile/mimetype
-Version: v1.4.16
-License: MIT (https://github.com/gabriel-vasile/mimetype/blob/v1.4.16/LICENSE)
+Version: v1.4.17
+License: MIT (https://github.com/gabriel-vasile/mimetype/blob/v1.4.17/LICENSE)
 
 MIT License
 
@@ -2433,8 +2433,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 --------------------------------------------------------------------------------
 
 Package: github.com/golang/geo
-Version: v0.0.0-20261211231113-b8a198b3c317
-License: Apache-2.0 (https://github.com/golang/geo/blob/b8a198b3c317/LICENSE)
+Version: v0.0.0-20261218081236-70ef4d6e12e6
+License: Apache-2.0 (https://github.com/golang/geo/blob/70ef4d6e12e6/LICENSE)
 
 
                                  Apache License
@@ -9575,8 +9575,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 --------------------------------------------------------------------------------
 
 Package: gonum.org/v1/gonum
-Version: v0.17.0
-License: BSD-3-Clause (https://github.com/gonum/gonum/blob/v0.17.0/LICENSE)
+Version: v0.18.0
+License: BSD-3-Clause (https://github.com/gonum/gonum/blob/v0.18.0/LICENSE)
 
 Copyright ©2013 The Gonum Authors. All rights reserved.
 

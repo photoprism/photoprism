@@ -199,22 +199,6 @@ func TestClusterRegister_Redirect(t *testing.T) {
 	}
 }
 
-func TestRotateNodeViaPortal_Redirect(t *testing.T) {
-	conf := get.Config()
-
-	for _, shape := range portalRedirectShapes {
-		t.Run(shape, func(t *testing.T) {
-			setNodeCredentials(t, conf, "pp-redirect-node", cluster.ExampleClientID, cluster.ExampleClientSecret)
-			p := newRedirectingPortal(t, shape, portalRegisterPath)
-
-			_, err := rotateNodeViaPortal(conf, p.URL, "", "pp-redirect-node", false, true)
-
-			assertPortalRedirect(t, err, p)
-			assertExitCode(t, err, 1)
-		})
-	}
-}
-
 func TestClusterThemePull_Redirect(t *testing.T) {
 	for _, shape := range portalRedirectShapes {
 		t.Run(shape+"Theme", func(t *testing.T) {

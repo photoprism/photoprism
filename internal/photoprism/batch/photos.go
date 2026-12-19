@@ -6,6 +6,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/entity/search"
+	"github.com/photoprism/photoprism/pkg/geo"
 )
 
 // PhotosForm represents photo batch edit form values.
@@ -410,4 +411,19 @@ func NewPhotosFormWithEntities(photos search.PhotoResults, preloaded map[string]
 
 	// Return initialized PhotosForm.
 	return frm
+}
+
+// CoordinatesInRange reports whether the latitude and longitude the form sets, if any, are within their limits.
+func (f *PhotosForm) CoordinatesInRange() bool {
+	var lat, lng float64
+
+	if f.PhotoLat.Action == ActionUpdate {
+		lat = f.PhotoLat.Value
+	}
+
+	if f.PhotoLng.Action == ActionUpdate {
+		lng = f.PhotoLng.Value
+	}
+
+	return geo.CoordinatesInRange(lat, lng)
 }

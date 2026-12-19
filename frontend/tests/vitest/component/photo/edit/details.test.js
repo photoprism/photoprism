@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
 import { shallowMount, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import PTabPhotoDetails from "component/photo/edit/details.vue";
@@ -81,6 +81,29 @@ const createMockModel = (overrides = {}) => ({
   ...overrides,
 });
 
+// locationPending is the position the PMetaLocationInput stub applies on applyPending, or null if none is pending.
+let locationPending = null;
+let locationApplyCalls = 0;
+
+// locationInputStub stands in for PMetaLocationInput and applies a pending position through the same events.
+const locationInputStub = {
+  template: '<div class="p-meta-location-input"></div>',
+  emits: ["update:latlng", "changed"],
+  methods: {
+    applyPending() {
+      locationApplyCalls++;
+
+      if (!locationPending) {
+        return false;
+      }
+
+      this.$emit("update:latlng", locationPending);
+      this.$emit("changed", { lat: locationPending[0], lng: locationPending[1] });
+      return true;
+    },
+  },
+};
+
 // Stubs and global mocks
 const makeWrapper = (overrides = {}) => {
   const mockModel = createMockModel(overrides.model || {});
@@ -135,7 +158,7 @@ const makeWrapper = (overrides = {}) => {
         VAutocomplete: { template: "<select></select>" },
         VSelect: { template: "<select></select>" },
         VBtn: { template: "<button><slot /></button>" },
-        PMetaLocationInput: { template: '<div class="p-meta-location-input"></div>' },
+        PMetaLocationInput: locationInputStub,
         PMetaLocationDialog: { template: '<div class="p-meta-location-dialog"></div>' },
       },
     },
@@ -183,14 +206,27 @@ describe("component/photo/edit/details", () => {
       expect(wrapper.vm.lensOptions).toEqual([{ ID: 1, Name: "Canon RF 24-70mm" }]);
     });
 
-    it("detects review mode correctly", () => {
-      const lowQualityWrapper = makeWrapper({ model: { Quality: 2 } });
-      expect(lowQualityWrapper.vm.inReview).toBe(true);
-      lowQualityWrapper.unmount();
+    it("offers Approve only for pictures in review", async () => {
+      // saveLabel returns the label and state of the save button for an unchanged picture with the quality.
+      const saveLabel = async (quality, review = true) => {
+        const w = makeWrapper({ model: { Quality: quality } });
+        w.vm.featReview = review;
+        await nextTick();
+        const button = w.find(".action-approve");
+        const label = { inReview: w.vm.inReview, text: button.text(), disabled: button.element.disabled };
+        w.unmount();
+        return label;
+      };
 
-      const highQualityWrapper = makeWrapper({ model: { Quality: 4 } });
-      expect(highQualityWrapper.vm.inReview).toBe(false);
-      highQualityWrapper.unmount();
+      for (const quality of [0, 1, 2]) {
+        expect(await saveLabel(quality), `quality ${quality}`).toEqual({ inReview: true, text: "Approve", disabled: false });
+      }
+
+      for (const quality of [-1, 3, 4]) {
+        expect(await saveLabel(quality), `quality ${quality}`).toEqual({ inReview: false, text: "Save", disabled: true });
+      }
+
+      expect(await saveLabel(1, false)).toEqual({ inReview: false, text: "Save", disabled: true });
     });
   });
 
@@ -484,6 +520,150 @@ describe("component/photo/edit/details", () => {
       await wrapper.vm.save(false);
 
       expect(validate).toHaveBeenCalled();
+      expect(wrapper.vm.view.model.update).toHaveBeenCalled();
+    });
+
+    it("keeps coordinates typed into the real location input when a pause applies them", async () => {
+      vi.useFakeTimers();
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+
+      const w = mount(PTabPhotoDetails, {
+        props: { uid: "p123" },
+        global: {
+          mocks: {
+            $gettext: (s) => s,
+            $pgettext: (_c, s) => s,
+            $isRtl: false,
+            $notify: { error: vi.fn(), success: vi.fn() },
+            $lightbox: { openModels: vi.fn() },
+            $vuetify: { display: { xs: false } },
+            $config: {
+              feature: vi.fn().mockImplementation((f) => f === "edit" || f === "places"),
+              get: vi.fn().mockImplementation((k) => (k === "clip" ? 255 : "")),
+              values: { cameras: [], lenses: [] },
+            },
+            $view: {
+              getData: () => ({ model: createMockModel({ Lat: 48.8566, Lng: 2.3522 }) }),
+            },
+          },
+          stubs: {
+            PMetaLocationDialog: { template: '<div class="p-meta-location-dialog"></div>' },
+          },
+        },
+      });
+      onTestFinished(() => {
+        w.unmount();
+      });
+
+      await nextTick();
+      const field = w.find(".input-coordinates input");
+      expect(field.element.value).toBe("48.8566, 2.3522");
+
+      // Editing the first value of the shown position keeps the pair complete, so a pause applies it.
+      await field.setValue("40.7128 N, 2.3522");
+      vi.advanceTimersByTime(1000);
+      await nextTick();
+      await nextTick();
+
+      expect(w.vm.view.model.Lat).toBe(40.7128);
+      expect(w.vm.view.model.Lng).toBe(2.3522);
+
+      // The field keeps the text as typed instead of reformatting it under the cursor.
+      expect(field.element.value).toBe("40.7128 N, 2.3522");
+    });
+
+    it("shows Invalid below the real location input when saving coordinates that do not parse", async () => {
+      const notify = { error: vi.fn(), success: vi.fn() };
+      const model = createMockModel({ Lat: 48.8566, Lng: 2.3522 });
+      const w = mount(PTabPhotoDetails, {
+        props: { uid: "p123" },
+        global: {
+          mocks: {
+            $gettext: (s) => s,
+            $pgettext: (_c, s) => s,
+            $isRtl: false,
+            $notify: notify,
+            $lightbox: { openModels: vi.fn() },
+            $vuetify: { display: { xs: false } },
+            $config: {
+              feature: vi.fn().mockImplementation((f) => f === "edit" || f === "places"),
+              get: vi.fn().mockImplementation((k) => (k === "clip" ? 255 : "")),
+              values: { cameras: [], lenses: [] },
+            },
+            $view: { getData: () => ({ model }) },
+          },
+          stubs: {
+            PMetaLocationDialog: { template: '<div class="p-meta-location-dialog"></div>' },
+          },
+        },
+      });
+      onTestFinished(() => {
+        w.unmount();
+      });
+
+      await nextTick();
+      const message = () => w.find(".input-coordinates .v-messages").text();
+      const field = w.find(".input-coordinates input");
+
+      // A negative value with a south letter is ambiguous, so it does not parse.
+      await field.setValue("-52.5108869 S, 13.398947");
+      await nextTick();
+      expect(message()).toBe("");
+
+      await w.vm.save(false);
+      await nextTick();
+
+      expect(notify.error).toHaveBeenCalledWith("Changes could not be saved");
+      expect(model.update).not.toHaveBeenCalled();
+      expect(message()).toBe("Invalid");
+    });
+
+    it("saves pending typed coordinates", async () => {
+      wrapper.vm.invalidDate = false;
+      wrapper.vm.view.model.Lat = 52.52;
+      wrapper.vm.view.model.Lng = 13.405;
+      locationPending = [48.8566, 2.3522];
+      locationApplyCalls = 0;
+      onTestFinished(() => {
+        locationPending = null;
+      });
+      let saved = null;
+      wrapper.vm.view.model.update.mockImplementationOnce(() => {
+        saved = [wrapper.vm.view.model.Lat, wrapper.vm.view.model.Lng];
+        return Promise.resolve({});
+      });
+
+      await wrapper.vm.save(false);
+
+      expect(locationApplyCalls).toBe(1);
+      expect(saved).toEqual([48.8566, 2.3522]);
+      expect(wrapper.vm.view.model.PlaceSrc).toBe("manual");
+    });
+
+    it("starts the location input anew for another photo", async () => {
+      const before = wrapper.findComponent(locationInputStub).vm;
+
+      wrapper.vm.view.model.UID = "ps6sg6be2lvl0yh8";
+      await nextTick();
+
+      const after = wrapper.findComponent(locationInputStub).vm;
+      expect(after).not.toBe(before);
+    });
+
+    it("saves the current coordinates when no typed coordinates are pending", async () => {
+      wrapper.vm.invalidDate = false;
+      wrapper.vm.view.model.Lat = 52.52;
+      wrapper.vm.view.model.Lng = 13.405;
+      locationPending = null;
+      locationApplyCalls = 0;
+
+      await wrapper.vm.save(false);
+
+      expect(locationApplyCalls).toBe(1);
+      expect(wrapper.vm.view.model.Lat).toBe(52.52);
+      expect(wrapper.vm.view.model.Lng).toBe(13.405);
       expect(wrapper.vm.view.model.update).toHaveBeenCalled();
     });
 

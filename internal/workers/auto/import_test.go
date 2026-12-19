@@ -13,6 +13,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -71,4 +72,17 @@ func TestImport_FolderLists(t *testing.T) {
 		_, found := cache.Get(key)
 		assert.False(t, found, key)
 	}
+}
+
+func TestImportOptions(t *testing.T) {
+	t.Run("Copy", func(t *testing.T) {
+		want := photoprism.ImportOptionsCopy("/import", "dest")
+		want.Action = photoprism.ActionAutoImport
+		assert.Equal(t, want, importOptions("/import", "dest", false))
+	})
+	t.Run("Move", func(t *testing.T) {
+		want := photoprism.ImportOptionsMove("/import", "dest")
+		want.Action = photoprism.ActionAutoImport
+		assert.Equal(t, want, importOptions("/import", "dest", true))
+	})
 }

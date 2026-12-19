@@ -1,12 +1,114 @@
 package search
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/pkg/media"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
+
+// createSearchTestPhoto adds the picture with a valid primary file to the search index, and removes both when
+// the test ends.
+func createSearchTestPhoto(t *testing.T, photo entity.Photo) entity.Photo {
+	t.Helper()
+
+	photo.PhotoUID = rnd.GenerateUID(entity.PhotoUID)
+
+	require.NoError(t, entity.Db().Create(&photo).Error)
+
+	file := entity.File{
+		PhotoID:     photo.ID,
+		PhotoUID:    photo.PhotoUID,
+		FileUID:     rnd.GenerateUID(entity.FileUID),
+		FileName:    photo.PhotoPath + "/" + photo.PhotoUID + ".jpg",
+		FileRoot:    entity.RootOriginals,
+		FileHash:    rnd.UUIDv7(),
+		FileType:    "jpg",
+		MediaType:   media.Image.String(),
+		FilePrimary: true,
+	}
+
+	require.NoError(t, entity.Db().Create(&file).Error)
+
+	entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID}.RegenerateIndex()
+
+	t.Cleanup(func() {
+		entity.UnscopedDb().Where("photo_id = ?", photo.ID).Delete(&entity.File{})
+		entity.UnscopedDb().Where("id = ?", photo.ID).Delete(&entity.Photo{})
+	})
+
+	return photo
+}
+
+// TestPhotos_ReviewQuality checks that the photo and the map search list only pictures with quality 0 to 2
+// as in review.
+func TestPhotos_ReviewQuality(t *testing.T) {
+	sess := entity.SessionFixtures.Pointer("alice")
+	photos := map[int]entity.Photo{}
+	uids := make([]string, 0, 5)
+
+	for _, quality := range []int{-1, 0, 1, 2, 3} {
+		photos[quality] = createSearchTestPhoto(t, entity.Photo{
+			PhotoName:    "20221119_120000_REVIEW",
+			PhotoPath:    "review",
+			PhotoType:    entity.MediaImage,
+			PhotoQuality: quality,
+			PhotoLat:     52.52,
+			PhotoLng:     13.40,
+			TakenAt:      entity.Now(),
+			TakenAtLocal: entity.Now(),
+			TakenSrc:     entity.SrcMeta,
+		})
+		uids = append(uids, photos[quality].PhotoUID)
+	}
+
+	query := "uid:" + strings.Join(uids, "|")
+
+	// expect checks that the search results include the pictures with quality 0 to 2 and no others.
+	expect := func(t *testing.T, found []string) {
+		for quality, photo := range photos {
+			assert.Equal(t, quality >= 0 && quality < reviewedQuality, slices.Contains(found, photo.PhotoUID), "quality %d", quality)
+		}
+	}
+
+	t.Run("Photos", func(t *testing.T) {
+		results, _, err := UserPhotos(form.SearchPhotos{Query: query, Review: true, Merged: true, Count: 100}, sess)
+		require.NoError(t, err)
+
+		found := make([]string, 0, len(results))
+
+		for _, r := range results {
+			found = append(found, r.PhotoUID)
+		}
+
+		expect(t, found)
+	})
+	t.Run("Geo", func(t *testing.T) {
+		results, err := UserPhotosGeo(form.SearchPhotosGeo{Query: query, Review: true, Count: 100}, sess)
+		require.NoError(t, err)
+
+		found := make([]string, 0, len(results))
+
+		for _, r := range results {
+			found = append(found, r.PhotoUID)
+		}
+
+		expect(t, found)
+	})
+	t.Run("Hidden", func(t *testing.T) {
+		results, _, err := UserPhotos(form.SearchPhotos{Query: query, Hidden: true, Merged: true, Count: 100}, sess)
+		require.NoError(t, err)
+		require.Len(t, results, 1)
+		assert.Equal(t, photos[-1].PhotoUID, results[0].PhotoUID)
+	})
+}
 
 func TestPhotosQueryReview(t *testing.T) {
 	var f0 form.SearchPhotos

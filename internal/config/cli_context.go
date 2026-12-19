@@ -10,8 +10,8 @@ import (
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
-// LocalFlag marks a command flag that has the name of a config flag but a different meaning, so that
-// its value never applies to the config.
+// LocalFlag marks a command flag that has the name of a config flag but a different meaning or no effect,
+// so that its value never applies to the config.
 type LocalFlag interface {
 	cli.Flag
 	LocalFlag()

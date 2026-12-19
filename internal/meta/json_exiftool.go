@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -141,17 +142,31 @@ func parseExiftoolFaces(j gjson.Result, options FaceOptions) FaceRegions {
 	rectMode := wAligned && hAligned
 	circleMode := dAligned && !rectMode
 
+	// MWG face regions other than whole-image ones, resolved or not. Types that cannot be
+	// assigned to their regions count as faces when one of them is.
+	mwgFaces := 0
+	typedFace := !typesAligned && slices.ContainsFunc(types, func(t gjson.Result) bool { return strings.EqualFold(t.String(), "Face") })
+
 	for i := 0; i < n; i++ {
+		regionType := ""
+		if typesAligned {
+			regionType = types[i].String()
+		}
+
 		// Filter by type only when the array is index-aligned: mwg-rs:Type is
 		// optional, so an entirely absent one is accepted as a face, while a
 		// sparse one was flagged partial above and is skipped, not mislabeled.
-		if typesAligned && !strings.EqualFold(types[i].String(), "Face") {
+		if typesAligned && !strings.EqualFold(regionType, "Face") {
 			continue
 		} else if !typesAligned && len(types) > 0 {
+			if typedFace {
+				mwgFaces++
+			}
 			continue
 		}
 
 		tally.declare()
+		mwgFaces++
 
 		var w, h, d float32
 		switch {
@@ -197,8 +212,12 @@ func parseExiftoolFaces(j gjson.Result, options FaceOptions) FaceRegions {
 			w, h, d, unit, rotation,
 			appliedW, appliedH, options.Orientation,
 		); ok {
-			faces = append(faces, f)
 			tally.resolve()
+			if isFrameRegion(f, regionType) {
+				mwgFaces--
+			} else {
+				faces = append(faces, f)
+			}
 		}
 	}
 
@@ -207,6 +226,7 @@ func parseExiftoolFaces(j gjson.Result, options FaceOptions) FaceRegions {
 	mpNames := j.Get("RegionPersonDisplayName").Array()
 	mpRects := j.Get("RegionRectangle").Array()
 	mpNamesAligned := recordFit(mpNames, len(mpRects))
+	mpOrient := mpOrientation(options.Orientation, mwgFaces > 0)
 
 	for i := 0; i < len(mpRects); i++ {
 		rect := mpRects[i].String()
@@ -220,9 +240,11 @@ func parseExiftoolFaces(j gjson.Result, options FaceOptions) FaceRegions {
 		if mpNamesAligned {
 			name = clean.Name(mpNames[i].String())
 		}
-		if f, ok := normalizeRegionMP(name, rect, options.Orientation); ok {
-			faces = append(faces, f)
+		if f, ok := normalizeRegionMP(name, rect, mpOrient); ok {
 			tally.resolve()
+			if !isFrameRegion(f, "") {
+				faces = append(faces, f)
+			}
 		}
 	}
 
@@ -266,7 +288,12 @@ func parseExiftoolFaces(j gjson.Result, options FaceOptions) FaceRegions {
 	algUnitsAligned := recordFit(algUnits, nAcd)
 
 	for i := 0; i < nAcd; i++ {
-		if acdTypesAligned && !strings.EqualFold(acdTypes[i].String(), "Face") {
+		acdType := ""
+		if acdTypesAligned {
+			acdType = acdTypes[i].String()
+		}
+
+		if acdTypesAligned && !strings.EqualFold(acdType, "Face") {
 			continue
 		} else if !acdTypesAligned && len(acdTypes) > 0 {
 			continue
@@ -302,8 +329,10 @@ func parseExiftoolFaces(j gjson.Result, options FaceOptions) FaceRegions {
 			float32(wr.Float()), float32(hr.Float()), 0,
 			unit, 0, acdW, acdH, options.Orientation,
 		); ok {
-			faces = append(faces, f)
 			tally.resolve()
+			if !isFrameRegion(f, acdType) {
+				faces = append(faces, f)
+			}
 		}
 	}
 

@@ -1,6 +1,6 @@
 ## PhotoPrism — Metadata Pipeline
 
-**Last Updated:** December 16, 2026
+**Last Updated:** December 18, 2026
 
 ### Overview
 
@@ -28,7 +28,7 @@ The `internal/meta` package extracts, normalizes, and reports metadata from imag
 - Capture time: Exif → XMP → JSON (ExifTool/GPhotos/motion) → filename → metadata modify time (`ModifiedAt`: Exif `DateTime`, ExifTool `ModifyDate`, via `Data.TakenOrModified`, source `modified`) → filesystem mtime. `TakenAt` holds capture times only. Each stage logs source and errors but continues when safe.
 - Brute-force Exif search is used when native parsers fail; errors are logged with context.
 - The JPEG Exif parser keeps only the segments before the first scan in memory and checks the rest of the file for an end-of-image marker without buffering it, so it accepts and refuses the same files as a full parse, except that it stops after 65,536 segments. The PNG Exif parser reads every chunk once to check its CRC and keeps only the first chunk header and the first `eXIf` chunk, so it accepts and refuses the same files as a full parse (`TestParsePngExif`). The HEIC/AVIF parser reads boxes on demand. The TIFF parser and the brute-force search read the whole file, up to `ExifMaxFileBytes`, since the Exif block of a TIFF is the file itself.
-- GPS parsing supports decimal, DMS (`51 deg 15' 17.47" N`), and the 2-component Adobe XMP form (`52,30.4567N`); regexes are kept simple and precompiled.
+- GPS parsing supports decimal, also with N/S and E/W letters as in a decimal `GPSPosition` (`33.8688 S, 151.2093 E`, where S and W are negative), DMS (`51 deg 15' 17.47" N`), and the 2-component Adobe XMP form (`52,30.4567N`); regexes are kept simple and precompiled.
 
 ### JSON Sidecar Reader
 

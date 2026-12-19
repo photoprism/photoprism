@@ -1084,6 +1084,7 @@ test.meta("testID", "settings-general-015").meta({ type: "short", mode: "auth" }
       window.__ppNoReload = true;
     });
     const noReloadSentinel = ClientFunction(() => window.__ppNoReload === true);
+    const reduceMotionInput = Selector(".input-reduce-motion input");
 
     await menu.openPage("settings");
     await t.click(Selector(settings.generalTab));
@@ -1093,13 +1094,13 @@ test.meta("testID", "settings-general-015").meta({ type: "short", mode: "auth" }
     // (Reduce Motion, Open on Hover) must NOT reload, so the sentinel must survive them.
     await setNoReloadSentinel();
 
-    // Reduce Motion applies a live <html> class without reloading the page.
-    await t.expect(Selector(".input-reduce-motion input").checked).notOk();
-    await t.expect(hasReduceMotionClass()).notOk();
+    // Reduce Motion applies a live <html> class without reloading the page. It is on by default in test mode.
+    const initialReduceMotion = await reduceMotionInput.checked;
+    await t.expect(hasReduceMotionClass()).eql(initialReduceMotion);
     await t.click(settings.reduceMotionCheckbox);
     await t.wait(500);
-    await t.expect(Selector(".input-reduce-motion input").checked).ok();
-    await t.expect(hasReduceMotionClass()).ok();
+    await t.expect(reduceMotionInput.checked).eql(!initialReduceMotion);
+    await t.expect(hasReduceMotionClass()).eql(!initialReduceMotion);
     await t.expect(noReloadSentinel()).ok();
 
     // Open on Hover persists as a plain preference (unchecking the default).
@@ -1113,8 +1114,8 @@ test.meta("testID", "settings-general-015").meta({ type: "short", mode: "auth" }
     await t.expect(noReloadSentinel()).notOk();
     await t.click(Selector(settings.generalTab));
     await t.wait(500);
-    await t.expect(Selector(".input-reduce-motion input").checked).ok();
-    await t.expect(hasReduceMotionClass()).ok();
+    await t.expect(reduceMotionInput.checked).eql(!initialReduceMotion);
+    await t.expect(hasReduceMotionClass()).eql(!initialReduceMotion);
     await t.expect(Selector(".input-open-on-hover input").checked).notOk();
 
     // Restore defaults so the shared fixture state is left unchanged.
@@ -1122,8 +1123,8 @@ test.meta("testID", "settings-general-015").meta({ type: "short", mode: "auth" }
     await t.wait(500);
     await t.click(settings.openOnHoverCheckbox);
     await t.wait(500);
-    await t.expect(Selector(".input-reduce-motion input").checked).notOk();
-    await t.expect(hasReduceMotionClass()).notOk();
+    await t.expect(reduceMotionInput.checked).eql(initialReduceMotion);
+    await t.expect(hasReduceMotionClass()).eql(initialReduceMotion);
     await t.expect(Selector(".input-open-on-hover input").checked).ok();
   }
 );

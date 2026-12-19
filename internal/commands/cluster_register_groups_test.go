@@ -72,6 +72,41 @@ func TestIsLocalNode(t *testing.T) {
 	assert.False(t, isLocalNode(conf, ""))
 }
 
+func TestLocalNodeCredentials(t *testing.T) {
+	conf := get.Config()
+
+	// The secret file of the shared config folder takes precedence over the option.
+	previousPath := conf.Options().ConfigPath
+	t.Cleanup(func() { conf.Options().ConfigPath = previousPath })
+	conf.Options().ConfigPath = t.TempDir()
+
+	t.Run("Success", func(t *testing.T) {
+		setNodeCredentials(t, conf, "pp-local-node", cluster.ExampleClientID, cluster.ExampleClientSecret+"\n")
+
+		id, secret, ok := localNodeCredentials(conf, "pp-local-node")
+		assert.True(t, ok)
+		assert.Equal(t, cluster.ExampleClientID, id)
+		assert.Equal(t, cluster.ExampleClientSecret, secret)
+	})
+	t.Run("OtherNode", func(t *testing.T) {
+		setNodeCredentials(t, conf, "pp-local-node", cluster.ExampleClientID, cluster.ExampleClientSecret)
+
+		id, secret, ok := localNodeCredentials(conf, "pp-other-node")
+		assert.False(t, ok)
+		assert.Empty(t, id)
+		assert.Empty(t, secret)
+	})
+	t.Run("Incomplete", func(t *testing.T) {
+		setNodeCredentials(t, conf, "pp-local-node", cluster.ExampleClientID, " \n")
+		_, _, ok := localNodeCredentials(conf, "pp-local-node")
+		assert.False(t, ok)
+
+		setNodeCredentials(t, conf, "pp-local-node", "", cluster.ExampleClientSecret)
+		_, _, ok = localNodeCredentials(conf, "pp-local-node")
+		assert.False(t, ok)
+	})
+}
+
 func TestDeclareLocalGroupConfig(t *testing.T) {
 	conf := get.Config()
 	setNodeCredentials(t, conf, "pp-local-node", "", "")
@@ -86,20 +121,6 @@ func TestDeclareLocalGroupConfig(t *testing.T) {
 		req := cluster.RegisterRequest{NodeName: "PP Local Node", NodeRole: cluster.RoleInstance}
 		declareLocalGroupConfig(conf, &req)
 		assertGroupConfig(t, req)
-	})
-	t.Run("ConfiguredRole", func(t *testing.T) {
-		req := cluster.RegisterRequest{NodeName: "pp-local-node"}
-		declareLocalGroupConfig(conf, &req)
-		assertGroupConfig(t, req)
-	})
-	t.Run("ConfiguredService", func(t *testing.T) {
-		prevRole := conf.Options().NodeRole
-		t.Cleanup(func() { conf.Options().NodeRole = prevRole })
-		conf.Options().NodeRole = cluster.RoleService
-
-		req := cluster.RegisterRequest{NodeName: "pp-local-node"}
-		declareLocalGroupConfig(conf, &req)
-		assert.Equal(t, cluster.RegisterRequest{NodeName: "pp-local-node"}, req)
 	})
 	t.Run("OtherName", func(t *testing.T) {
 		req := cluster.RegisterRequest{NodeName: "pp-other-node", NodeRole: cluster.RoleInstance}
@@ -150,7 +171,7 @@ func TestClusterCommands_GroupConfig(t *testing.T) {
 		assert.True(t, gjson.Get(out, "Payload.GroupsFullView").Bool())
 	})
 	t.Run("RegisterOtherNode", func(t *testing.T) {
-		_, err := RunWithTestContext(ClusterRegisterCommand, []string{"register", "--name", "pp-other-node", "--portal-url=" + portalURL, "--join-token=" + cluster.ExampleJoinToken})
+		_, err := RunWithTestContext(ClusterRegisterCommand, []string{"register", "--force", "--name", "pp-other-node", "--portal-url=" + portalURL, "--join-token=" + cluster.ExampleJoinToken})
 		require.NoError(t, err)
 		assert.Equal(t, "pp-other-node", last.NodeName)
 		assert.Nil(t, last.AllowGroups)
@@ -166,8 +187,8 @@ func TestClusterCommands_GroupConfig(t *testing.T) {
 		assert.Nil(t, last.AllowGroupRoles)
 		assert.Nil(t, last.DefaultRoleGroups)
 	})
-	t.Run("Rotate", func(t *testing.T) {
-		_, err := rotateNodeViaPortal(conf, portalURL, "", "pp-local-node", false, true)
+	t.Run("RegisterRotateSecret", func(t *testing.T) {
+		_, err := RunWithTestContext(ClusterRegisterCommand, []string{"register", "--rotate-secret", "--portal-url=" + portalURL})
 		require.NoError(t, err)
 		assert.True(t, last.RotateSecret)
 		assertGroupConfig(t, *last)

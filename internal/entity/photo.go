@@ -1225,6 +1225,9 @@ const (
 	PhotoHiddenCond   = "photos.photo_quality = -1 AND photos.deleted_at IS NULL"
 )
 
+// PhotoReviewCond matches the quality of pictures in review, which the review view lists if they are not archived.
+const PhotoReviewCond = "photos.photo_quality BETWEEN 0 AND 2"
+
 // PhotoNotHiddenCond matches pictures that are neither hidden nor removed, as listed by search results or the archive.
 const PhotoNotHiddenCond = "photos.photo_quality > -1"
 
@@ -1413,6 +1416,9 @@ func (m *Photo) Approve() error {
 		return nil
 	}
 
+	// The Review count includes only active pictures, which have a quality from 0 to 2 at this point.
+	counted := m.IsActive()
+
 	// Restore photo if archived.
 	if err := m.Restore(); err != nil {
 		return err
@@ -1429,9 +1435,11 @@ func (m *Photo) Approve() error {
 	// Update precalculated photo and file counts.
 	UpdateCountsAsync()
 
-	event.Publish("count.review", event.Data{
-		"count": -1,
-	})
+	if counted {
+		event.Publish("count.review", event.Data{
+			"count": -1,
+		})
+	}
 
 	return nil
 }

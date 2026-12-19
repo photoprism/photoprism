@@ -2,6 +2,7 @@ package commands
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -156,37 +157,59 @@ func TestFacesMigrateCommand(t *testing.T) {
 }
 
 // TestFacesMigrateExit pins that a migration which was applied but lost markers still exits with
-// status 1, so a script can tell it from a clean run, and that its message names no restart.
+// status 1, so a script can tell it from a clean run, and that its message names the restart
+// exactly when the run recorded its target, since the info line saying so is hidden at log level warning.
 func TestFacesMigrateExit(t *testing.T) {
-	t.Run("Incomplete", func(t *testing.T) {
-		for _, incomplete := range []*photoprism.FacesMigrateIncompleteError{
-			{Failed: 900, Clusterable: 3},
-			{Failed: 5, Unreadable: 5},
-			{Failed: 9, Clusterable: 4, Unreadable: 5},
-			{Failed: 7},
-		} {
-			err := facesMigrateExit(incomplete)
+	recorded := photoprism.FacesMigrateResult{ModelRecorded: true}
+	incompleteErrs := []*photoprism.FacesMigrateIncompleteError{
+		{Failed: 900, Clusterable: 3},
+		{Failed: 5, Unreadable: 5},
+		{Failed: 9, Clusterable: 4, Unreadable: 5},
+		{Failed: 7},
+	}
+
+	t.Run("IncompleteModelRecorded", func(t *testing.T) {
+		for _, incomplete := range incompleteErrs {
+			err := facesMigrateExit(incomplete, recorded, face.ModelSFace)
+
+			var exit cli.ExitCoder
+			require.ErrorAs(t, err, &exit)
+			assert.Equal(t, 1, exit.ExitCode())
+			assert.Equal(t, incomplete.Error()+"; restart the instance to load sface", err.Error())
+			assert.True(t, strings.HasPrefix(err.Error(), "faces: migration applied; "))
+		}
+	})
+	t.Run("IncompleteModelNotRecorded", func(t *testing.T) {
+		for _, incomplete := range incompleteErrs {
+			err := facesMigrateExit(incomplete, photoprism.FacesMigrateResult{Migrated: 3, Failed: incomplete.Failed}, face.ModelSFace)
 
 			var exit cli.ExitCoder
 			require.ErrorAs(t, err, &exit)
 			assert.Equal(t, 1, exit.ExitCode())
 			assert.Equal(t, incomplete.Error(), err.Error())
-			assert.True(t, strings.HasPrefix(err.Error(), "faces: migration applied; "))
-			// The restart instruction is logged once, with the model the run recorded.
 			assert.NotContains(t, err.Error(), "restart")
 		}
 	})
+	t.Run("FailedAfterRecording", func(t *testing.T) {
+		err := facesMigrateExit(errors.New("faces: audit failed"), recorded, face.ModelFaceNet)
+
+		var exit cli.ExitCoder
+		require.ErrorAs(t, err, &exit)
+		assert.Equal(t, 1, exit.ExitCode())
+		assert.Equal(t, "faces: audit failed; restart the instance to load facenet", err.Error())
+	})
 	t.Run("Aborted", func(t *testing.T) {
 		aborted := &photoprism.FacesMigrateAbortedError{Failed: 12, Reason: "nothing could be re-embedded"}
-		err := facesMigrateExit(aborted)
+		err := facesMigrateExit(aborted, photoprism.FacesMigrateResult{Failed: 12}, face.ModelSFace)
 
 		var exit cli.ExitCoder
 		require.ErrorAs(t, err, &exit)
 		assert.Equal(t, 1, exit.ExitCode())
 		assert.Equal(t, aborted.Error(), err.Error())
+		assert.NotContains(t, err.Error(), "restart")
 	})
 	t.Run("Interrupted", func(t *testing.T) {
-		err := facesMigrateExit(fmt.Errorf("faces: %w", context.Canceled))
+		err := facesMigrateExit(fmt.Errorf("faces: %w", context.Canceled), photoprism.FacesMigrateResult{Migrated: 4}, face.ModelSFace)
 
 		var exit cli.ExitCoder
 		require.ErrorAs(t, err, &exit)
@@ -194,7 +217,8 @@ func TestFacesMigrateExit(t *testing.T) {
 		assert.Equal(t, "faces: migration interrupted, run the command again to continue where it stopped", err.Error())
 	})
 	t.Run("Success", func(t *testing.T) {
-		assert.NoError(t, facesMigrateExit(nil))
+		assert.NoError(t, facesMigrateExit(nil, recorded, face.ModelSFace))
+		assert.NoError(t, facesMigrateExit(nil, photoprism.FacesMigrateResult{}, face.ModelSFace))
 	})
 }
 

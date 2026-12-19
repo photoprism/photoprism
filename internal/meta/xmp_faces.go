@@ -135,6 +135,39 @@ func rotateRect(x, y, w, h float32, orientation int) (float32, float32, float32,
 	}
 }
 
+// mpOrientation returns the orientation that maps a Microsoft MP:Rectangle into the
+// displayed frame. On photos rotated by 90 or 270 degrees, Microsoft apps store it
+// turned by 180 degrees; writers that also store MWG regions are assumed to use their frame.
+func mpOrientation(orientation int, hasMwgFaces bool) int {
+	if hasMwgFaces {
+		return orientation
+	}
+
+	switch orientation {
+	case 6:
+		return 8
+	case 8:
+		return 6
+	default:
+		return orientation
+	}
+}
+
+// frameRegionMin is the share of the image width and height from which a region
+// covers essentially the whole image.
+const frameRegionMin = 0.95
+
+// CoversImage reports whether the region covers essentially the whole image.
+func (f Face) CoversImage() bool {
+	return f.W >= frameRegionMin && f.H >= frameRegionMin
+}
+
+// isFrameRegion reports whether a region without a name or type covers essentially
+// the whole image, which some writers store besides the face regions.
+func isFrameRegion(f Face, regionType string) bool {
+	return f.Name == "" && strings.TrimSpace(regionType) == "" && f.CoversImage()
+}
+
 // newFace builds a normalized, orientation-corrected Face and reports whether
 // the resulting rectangle is valid. The name must already be cleaned with
 // clean.Name, which callers do once per value. Shared by all region dialects.
