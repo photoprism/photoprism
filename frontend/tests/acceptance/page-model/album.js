@@ -37,16 +37,21 @@ export default class Page {
       return Number(getComputedStyle(element).getPropertyValue(shadeProperty)) - alpha * Number(scrim.opacity);
     });
 
-    // toolbarBlend reads how far the cover scrim of the toolbar has handed over to its glass layer.
-    this.toolbarBlend = ClientFunction(() => {
+    // toolbarBlendOffset returns how far the glass or the cover scrim of the toolbar is from the opacity its collapse calls for:
+    // the glass follows the collapse, and the scrim hands over to it only in the last 30%.
+    this.toolbarBlendOffset = ClientFunction((layer) => {
       const form = document.querySelector(".p-album-toolbar");
+      const progress = Number(getComputedStyle(form).getPropertyValue("--album-toolbar-opacity"));
+      if (layer === "glass") {
+        return Number(getComputedStyle(form, "::before").opacity) - progress;
+      }
       const bar = form.querySelector(".album-toolbar--cover");
-      return {
-        progress: Number(getComputedStyle(form).getPropertyValue("--album-toolbar-opacity")),
-        glass: Number(getComputedStyle(form, "::before").opacity),
-        scrim: bar ? Number(getComputedStyle(bar, "::before").opacity) : 0,
-      };
+      const handover = Math.min(1, Math.max(0, (progress - 0.7) / 0.3));
+      return (bar ? Number(getComputedStyle(bar, "::before").opacity) : 0) - (1 - handover);
     });
+
+    // nextFrames resolves after the page has rendered two more frames, so style changes have taken effect.
+    this.nextFrames = ClientFunction(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
     // coverRatio reads the natural aspect ratio of the loaded header image.
     this.coverRatio = ClientFunction(() => {
@@ -64,11 +69,11 @@ export default class Page {
   }
 
   // expectToolbarBlend checks that the glass follows the collapse and the scrim hands over to it only in the last 30%.
+  // It waits for rendered frames first, since Reduce Motion gives both layers a short transition.
   async expectToolbarBlend() {
-    const { progress, glass, scrim } = await this.toolbarBlend();
-    const handover = Math.min(1, Math.max(0, (progress - 0.7) / 0.3));
-    await t.expect(glass).within(progress - 0.01, progress + 0.01, "Glass must follow the collapse");
-    await t.expect(scrim).within(0.99 - handover, 1.01 - handover, "Scrim must fade out only once the glass dominates");
+    await this.nextFrames();
+    await t.expect(this.toolbarBlendOffset("glass")).within(-0.01, 0.01, "Glass must follow the collapse");
+    await t.expect(this.toolbarBlendOffset("scrim")).within(-0.01, 0.01, "Scrim must fade out only once the glass dominates");
   }
 
   // openMockCover opens a scrollable album whose cover, the picture file with the given hash, shows a plain fill color.
