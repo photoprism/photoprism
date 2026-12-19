@@ -3296,7 +3296,6 @@ var ScanPathHashes = map[uint64]bool{
 	0x6da99ad9f19aac2e: true,
 	0x6dadf92d9b09470e: true,
 	0x6dc52f53cdfba9b9: true,
-	0x6dda53b28165f96e: true,
 	0x6de1cca6cbafb446: true,
 	0x6df0e5ab78c42af1: true,
 	0x6e0508065849819d: true,
