@@ -13,6 +13,7 @@ import AlbumDialog from "../../page-model/dialog-album";
 import Settings from "../../page-model/settings";
 import Library from "../../page-model/library";
 import Notifies from "../../page-model/notifications";
+import { expectSharedFile, shareClientScript } from "../../page-model/share";
 
 fixture`Test general settings`.page`${testcafeconfig.url}`.beforeEach(async () => {
   await page.login("admin", "photoprism");
@@ -540,7 +541,7 @@ test.meta("testID", "settings-general-005").meta({ type: "short", mode: "auth" }
   await menu.checkMenuItemAvailability("private", true);
 });
 
-test.meta("testID", "settings-general-006").meta({ type: "short", mode: "auth" })("Common: Disable upload, download, edit and share", async (t) => {
+test.meta("testID", "settings-general-006").meta({ type: "short", mode: "auth" }).clientScripts(shareClientScript())("Common: Disable upload, download, edit and share", async (t) => {
   await toolbar.checkToolbarActionAvailability("upload", true);
 
   await toolbar.search("photo:true stack:true");
@@ -581,6 +582,7 @@ test.meta("testID", "settings-general-006").meta({ type: "short", mode: "auth" }
   await photoviewer.openPhotoViewer("nth", 0);
 
   await photoviewer.checkPhotoViewerActionAvailability("download", true);
+  await photoviewer.checkPhotoViewerActionAvailability("share", true);
   await photoviewer.checkPhotoViewerActionAvailability("edit-button", true);
 
   // Baseline sidebar assertion: with Edit enabled, every editable row
@@ -588,8 +590,7 @@ test.meta("testID", "settings-general-006").meta({ type: "short", mode: "auth" }
   await photoviewer.openSidebar();
   await photoviewer.assertSidebarIsEditable();
 
-  await photoviewer.triggerPhotoViewerAction("close-button");
-  await t.expect(Selector("div.p-lightbox__pswp").visible).notOk();
+  await t.pressKey("esc").expect(photoviewer.viewer.exists).notOk();
 
   await menu.openPage("albums");
   await album.toggleSelectNthAlbum(0, "all");
@@ -679,14 +680,14 @@ test.meta("testID", "settings-general-006").meta({ type: "short", mode: "auth" }
   await notifies.waitForSearchToFinish(7000);
   await photoviewer.openPhotoViewer("nth", 0);
   await photoviewer.checkPhotoViewerActionAvailability("download", false);
+  await photoviewer.checkPhotoViewerActionAvailability("share", false);
   await photoviewer.checkPhotoViewerActionAvailability("edit-button", false);
 
   await photoviewer.openSidebar();
   // The anchored photo populates every row, so the default flags all assert presence:
   // Title, Caption, People, Albums and Labels must render without an editing affordance.
   await photoviewer.assertSidebarIsReadOnly();
-  await photoviewer.triggerPhotoViewerAction("close-button");
-  await t.expect(Selector("div.p-lightbox__pswp").visible).notOk();
+  await t.pressKey("esc").expect(photoviewer.viewer.exists).notOk();
 
   // Positive control for the eye toggle — search a photo with markers (the People
   // section only renders the eye when people.length > 0 for non-editable users).
@@ -697,8 +698,7 @@ test.meta("testID", "settings-general-006").meta({ type: "short", mode: "auth" }
   await photoviewer.openSidebar();
   await t.expect(photoviewer.markersVisibilityToggle.visible).ok();
   await t.expect(photoviewer.markersEditToggle.exists).notOk();
-  await photoviewer.triggerPhotoViewerAction("close-button");
-  await t.expect(Selector("div.p-lightbox__pswp").visible).notOk();
+  await t.pressKey("esc").expect(photoviewer.viewer.exists).notOk();
 
   await menu.openPage("settings");
   await t.click(settings.uploadCheckbox).click(settings.downloadCheckbox).click(settings.editCheckbox).click(settings.shareCheckbox);
@@ -1148,6 +1148,29 @@ test.meta("testID", "settings-general-016").meta({ type: "short", mode: "auth" }
     }
   }
 );
+
+test.meta("testID", "settings-general-025").meta({ type: "short", mode: "auth" }).clientScripts(shareClientScript())("Common: Disable share links and services only - Share in the photo viewer still works", async (t) => {
+  await menu.openPage("settings");
+  await t.expect(settings.shareInput.checked).ok().expect(settings.downloadInput.checked).ok();
+
+  try {
+    await t.click(settings.shareCheckbox).expect(settings.shareInput.checked).notOk();
+    await t.expect(settings.changesSaved.withText("Changes successfully saved").visible).ok();
+    await photoviewer.openPhotoViewerForSearch("name:elephantRAW");
+    await photoviewer.checkPhotoViewerActionAvailability("download", true);
+    await photoviewer.checkPhotoViewerActionAvailability("share", true);
+    await photoviewer.triggerPhotoViewerAction("share");
+    await expectSharedFile("elephantRAW.jpg", "image/jpeg");
+    await photoviewer.triggerPhotoViewerAction("close-button");
+  } finally {
+    await toolbar.openUrl("/library/settings");
+    await t.expect(settings.shareInput.exists).ok();
+    if (!(await settings.shareInput.checked)) {
+      await t.click(settings.shareCheckbox).expect(settings.shareInput.checked).ok();
+      await t.expect(settings.changesSaved.withText("Changes successfully saved").visible).ok();
+    }
+  }
+});
 
 test.meta("testID", "settings-general-017").meta({ type: "short", mode: "auth" })(
   "Common: People start page follows the People switch only",

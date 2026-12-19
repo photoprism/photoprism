@@ -6,6 +6,9 @@ import CameraDialog from "./dialog/camera";
 import LocationDialog from "./dialog/location";
 import { clickIfVisible } from "./helpers";
 
+const toolbar = new Toolbar();
+const photo = new Photo();
+
 // SIDEBAR_ROW_KEYS lists every row the sidebar can render. assertSidebarRows() requires an
 // expectation per key, so a new field cannot be added without updating every role.
 export const SIDEBAR_ROW_KEYS = [
@@ -38,6 +41,18 @@ export default class Page {
     this.search1 = Selector("div.input-search input", { timeout: 15000 });
     this.menuButton = Selector("button.pswp__button--menu-button", { timeout: 15000 });
     this.viewer = Selector("div.p-lightbox__pswp", { timeout: 15000 });
+    this.menu = Selector(".action-menu--lightbox.v-overlay--active");
+    this.shareItem = this.menu.find(".action-share");
+    this.shareAfterDownloadIcon = this.menu.find(".action-download + .action-share .mdi-export-variant");
+    this.exportDialog = Selector(".p-photo-export-dialog.v-overlay--active");
+    this.shareProgress = Selector(".p-lightbox-share-progress");
+    this.shareConfirmDialog = Selector(".p-confirm-dialog.v-overlay--active");
+    this.shareConfirm = this.shareConfirmDialog.find(".action-confirm");
+    this.shareCancel = this.shareConfirmDialog.find(".action-cancel");
+    this.shareError = Selector(".p-notify--error .p-notify__text");
+    this.nextButton = this.viewer.find(".pswp__button--arrow--next");
+    this.dynamicCaption = this.viewer.find(".pswp__dynamic-caption");
+    this.slideImage = this.viewer.find("img");
     this.caption = Selector("div.pswp__caption__center", { timeout: 5000 });
     this.muteButton = Selector("button.pswp__button--mute", { timeout: 5000 });
     this.playButton = Selector('[class^="pswp__button pswp__button--slideshow-toggle pswp__"]', { timeout: 5000 });
@@ -192,9 +207,7 @@ export default class Page {
   // openSidebarOnFirstPhoto opens the lightbox + info sidebar on the first image in cards view.
   // Pass a search query to scope the view first (e.g. "faces:1" for a photo with markers).
   async openSidebarOnFirstPhoto(query) {
-    const toolbar = new Toolbar();
-    const photo = new Photo();
-    await t.click(toolbar.cardsViewAction);
+    await toolbar.triggerToolbarAction("view-cards");
     if (query) {
       await toolbar.search(query);
     }
@@ -208,13 +221,12 @@ export default class Page {
   // Pass a search query when the photo might not be in the current filtered view;
   // an empty string navigates to /library/browse to reset any active filter.
   async openSidebarOnPhoto(uid, query = "") {
-    const toolbar = new Toolbar();
     if (query) {
-      await t.click(toolbar.cardsViewAction);
+      await toolbar.triggerToolbarAction("view-cards");
       await toolbar.search(query);
     } else {
       await t.navigateTo("/library/browse");
-      await t.click(toolbar.cardsViewAction);
+      await toolbar.triggerToolbarAction("view-cards");
     }
     await this.openPhotoViewer("uid", uid);
     await this.openSidebar();
@@ -360,10 +372,8 @@ export default class Page {
 
   // searchPhotoByName scopes browse to one photo by file name and returns the match count.
   async searchPhotoByName(name) {
-    const toolbar = new Toolbar();
-    const photo = new Photo();
     await t.navigateTo("/library/browse");
-    await t.click(toolbar.cardsViewAction);
+    await toolbar.triggerToolbarAction("view-cards");
     await toolbar.search(`name:${name}`);
     return photo.getPhotoCount("all");
   }
@@ -609,23 +619,37 @@ export default class Page {
         await t.click(Selector("div.is-photo").nth(uidOrNth));
       }
     }
-    await t.expect(Selector("div.p-lightbox__pswp").visible).ok();
+    await t.expect(this.viewer.visible).ok();
   }
 
-  async checkPhotoViewerActionAvailability(action, visible) {
-    if (action === "cover") {
+  // openPhotoViewerForSearch opens the selected result of a library search.
+  async openPhotoViewerForSearch(query, { index = 0, path = "/library/browse" } = {}) {
+    await toolbar.openUrl(path);
+    await toolbar.triggerToolbarAction("view-cards");
+    await toolbar.search(query);
+    await this.openPhotoViewer("uid", await photo.getNthPhotoUid("all", index));
+  }
+
+  // openActionMenu opens the desktop or narrow-screen Lightbox menu.
+  async openActionMenu() {
+    if (!(await this.menu.visible)) {
       await t.hover(this.menuButton);
-      if (visible) {
-        await t.expect(Selector("div.action-" + action).visible).ok();
-      } else {
-        await t.expect(Selector("div.action-" + action).visible).notOk();
+      if (!(await this.menu.visible)) {
+        await t.click(this.menuButton);
       }
-    } else if (action === "download") {
-      await t.hover(this.menuButton);
+    }
+    await t.expect(this.menu.visible).ok();
+  }
+
+  // checkPhotoViewerActionAvailability checks menu actions or dedicated viewer buttons.
+  async checkPhotoViewerActionAvailability(action, visible) {
+    if (["cover", "download", "export", "share"].includes(action)) {
+      await this.openActionMenu();
+      const item = action === "share" ? this.shareItem : this.menu.find(`.action-${action}`);
       if (visible) {
-        await t.expect(Selector("div.action-" + action).visible).ok();
+        await t.expect(item.visible).ok();
       } else {
-        await t.expect(Selector("div.action-" + action).visible).notOk();
+        await t.expect(item.exists).notOk();
       }
     } else {
       if (visible) {
@@ -636,18 +660,16 @@ export default class Page {
     }
   }
 
+  // triggerPhotoViewerAction clicks a menu action or a dedicated viewer button.
   async triggerPhotoViewerAction(action) {
-    if (action === "cover") {
-      await t.hover(this.menuButton);
-      await t.click(Selector("div.action-" + action));
-    } else if (action === "download") {
-      await t.hover(this.menuButton);
-      await t.click(Selector("div.action-" + action));
+    if (["cover", "download", "export", "share"].includes(action)) {
+      await this.openActionMenu();
+      await t.click(action === "share" ? this.shareItem : this.menu.find(`.action-${action}`));
     } else {
       await t.hover(Selector("button.pswp__button--" + action));
       await t.click(Selector("button.pswp__button--" + action));
     }
-    if (t.browser.platform === "mobile") {
+    if (action !== "share" && t.browser.platform === "mobile") {
       await t.wait(5000);
     }
   }
