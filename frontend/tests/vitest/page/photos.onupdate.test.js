@@ -171,18 +171,52 @@ describe("page/photos.vue refetchResults", () => {
     expect(stub.$clipboard.removeId).toHaveBeenCalledWith("uid-gone");
   });
 
-  it("removes approved photos from the review context", async () => {
+  it.each([3, -1])("removes photos with quality %s from the review context", async (quality) => {
     const stub = newStub();
     stub.context = "review";
     stub.results = [{ UID: "uid-1", Quality: 1 }];
-    searchSpy = vi.spyOn(Photo, "search").mockResolvedValue({ models: [{ UID: "uid-1", Quality: 3 }] });
+    stub.lightbox.results = [{ UID: "uid-1", Quality: 1 }];
+    searchSpy = vi.spyOn(Photo, "search").mockResolvedValue({ models: [{ UID: "uid-1", Quality: quality }] });
 
     refetchResults.call(stub, ["uid-1"]);
     await Promise.resolve();
     await Promise.resolve();
 
     expect(stub.removeResult).toHaveBeenCalledWith(stub.results, "uid-1");
+    expect(stub.removeResult).toHaveBeenCalledWith(stub.lightbox.results, "uid-1");
     expect(stub.$clipboard.removeId).toHaveBeenCalledWith("uid-1");
+    expect(stub.updateResults).not.toHaveBeenCalled();
+  });
+
+  it.each([-1, 3])("updates photos with quality %s outside the review context", async (quality) => {
+    const stub = newStub();
+    stub.results = [{ UID: "uid-1", Quality: 1 }];
+    const values = { UID: "uid-1", Quality: quality };
+    searchSpy = vi.spyOn(Photo, "search").mockResolvedValue({ models: [values] });
+
+    refetchResults.call(stub, ["uid-1"]);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(stub.updateResults).toHaveBeenCalledWith(values);
+    expect(stub.removeResult).not.toHaveBeenCalled();
+    expect(stub.$clipboard.removeId).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 1, 2])("updates photos with quality %s in the review context", async (quality) => {
+    const stub = newStub();
+    stub.context = "review";
+    stub.results = [{ UID: "uid-1", Quality: 1 }];
+    const values = { UID: "uid-1", Quality: quality };
+    searchSpy = vi.spyOn(Photo, "search").mockResolvedValue({ models: [values] });
+
+    refetchResults.call(stub, ["uid-1"]);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(stub.updateResults).toHaveBeenCalledWith(values);
+    expect(stub.removeResult).not.toHaveBeenCalled();
+    expect(stub.$clipboard.removeId).not.toHaveBeenCalled();
   });
 
   it("marks the results dirty when the refetch fails", async () => {

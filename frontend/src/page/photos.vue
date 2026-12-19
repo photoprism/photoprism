@@ -65,7 +65,7 @@
 </template>
 
 <script>
-import { Photo } from "model/photo";
+import { Photo, isInReview } from "model/photo";
 import { $gettext } from "common/gettext";
 import Thumb from "model/thumb";
 import { ACTION_CREATED, ACTION_UPDATED, ACTION_DELETED, ACTION_ARCHIVED, ACTION_RESTORED } from "common/event";
@@ -832,7 +832,7 @@ export default {
           resp.models.forEach((values) => {
             found.add(values.UID);
 
-            if (this.context === contexts.Review && values.Quality >= 3) {
+            if (this.context === contexts.Review && !isInReview(values.Quality)) {
               this.removeResult(this.results, values.UID);
               this.removeResult(this.lightbox.results, values.UID);
               this.$clipboard.removeId(values.UID);
