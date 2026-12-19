@@ -637,9 +637,10 @@ func UpdateCoversAsync() {
 }
 
 // UpdateCovers updates album, subject, and label cover thumbs. It
-// returns nil without doing any work when the entity database provider
-// has been torn down (e.g. during test shutdown), so a stray async
-// invocation after CloseDb does not panic on a nil dialect lookup.
+// returns nil without doing any work once config.CloseDb has cleared the
+// entity database provider, so a stray async invocation after it does not
+// panic on a nil dialect lookup. A connection closed without clearing the
+// provider, as some test setups do, is not detected.
 func UpdateCovers() (err error) {
 	if !coversBusy.CompareAndSwap(false, true) {
 		log.Debugf("index: skipped updating covers because it is already in progress")
