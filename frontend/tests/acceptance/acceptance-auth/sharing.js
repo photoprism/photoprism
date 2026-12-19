@@ -84,7 +84,7 @@ test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view,
   await t.expect(album.headerTitle.withText("Christmas").visible).ok();
   await t.expect(toolbar.albumCoverToolbar.visible).ok().expect(toolbar.albumSortAction.visible).ok().expect(toolbar.albumSearchAction.exists).notOk();
 
-  const forbiddenSearch = Selector(".p-notify__text").withText("Unable to do that");
+  const forbiddenSearch = Selector(".p-notify__text").withText("Permission denied");
   for (const q of ["private:true", `private:true%20uid:${privatePhoto}`]) {
     await t.navigateTo(`/library/albums/${FirstAlbumUid}/view?q=${q}`);
     await t.expect(album.headerTitle.withText("Christmas").visible).ok();
