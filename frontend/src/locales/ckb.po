@@ -948,7 +948,7 @@ msgstr "پشکنرا"
 
 #: src/page/auth/instances.vue:38
 msgid "Choose an instance to continue:"
-msgstr "یەکێک هەڵبژێرە بۆ بەردەوامبوون:"
+msgstr "ئینستانسێک هەڵبژێرە بۆ بەردەوامبوون:"
 
 #: src/component/photo/edit/files.vue:321
 msgid "Chroma"
@@ -2275,21 +2275,21 @@ msgstr "میراتگرتن"
 #: src/component/cluster/node/groups.vue:148 src/options/admin.js:37
 #: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
-msgstr "نموونە"
+msgstr "ئینستانس"
 
 #: src/component/photo/edit/files.vue:128
 msgid "Instance ID"
-msgstr "IDـی نموونە"
+msgstr "IDـی ئینستانس"
 
 #: src/component/cluster/node/users.vue:270
 msgid "Instance unreachable. Try again once it's back online."
-msgstr "ئامێرەکە بەردەست نییە. جارێکی تر هەوڵ بدە کاتێک گەڕایەوە سەر هێڵ."
+msgstr "ئینستانسەکە بەردەست نییە. جارێکی تر هەوڵ بدە کاتێک گەڕایەوە سەر هێڵ."
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
 #: src/app/routes.js:261 src/locales.js:412
 msgid "Instances"
-msgstr "نموونەکان"
+msgstr "ئینستانسەکان"
 
 #: src/locales.js:471
 msgid "Insufficient storage"
@@ -2924,7 +2924,7 @@ msgstr "هیچ وێنەیەکی تازە دەستکاریکراو نییە"
 
 #: src/component/cluster/instance-access.vue:49
 msgid "No registered instances."
-msgstr "هیچ نموونەیەکی تۆمارکراو نییە."
+msgstr "هیچ ئینستانسێکی تۆمارکراو نییە."
 
 #: src/component/meta/location/dialog.vue:84
 msgid "No results"
@@ -3600,7 +3600,7 @@ msgstr "لابردنی پەڕگە هاوردەکان بۆ بەتاڵکردنی �
 
 #: src/page/cluster/nodes.vue:108 src/locales.js:413
 msgid "Remove the selected instance from the cluster registry?"
-msgstr "لابردنی نموونە هەڵبژێردراوەکە لە تۆماری کۆمەڵەکە؟"
+msgstr "لابردنی ئینستانسە هەڵبژێردراوەکە لە تۆماری کۆمەڵەکە؟"
 
 #: src/page/cluster/nodes.vue:270 src/locales.js:377
 msgid "Removed"
@@ -3930,7 +3930,7 @@ msgstr "وەک وێنەی بەرگ دابنێ"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "لەسەر ئینستانس دابنێ"
+msgstr "لەسەر ئینستانس دانراوە"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
@@ -4312,7 +4312,7 @@ msgstr "نوانەکە لە ئێستادا %{n} فایلی شاراوەی لەخ
 
 #: src/component/cluster/node/users.vue:265
 msgid "The instance rejected the cluster credentials."
-msgstr "دامەزراوەکە باوەڕنامەکانی کۆمەڵەکەی ڕەتکردەوە."
+msgstr "ئینستانسەکە باوەڕنامەکانی کۆمەڵەکەی ڕەتکردەوە."
 
 #: src/component/cluster/node/users.vue:268
 msgid "The instance returned an unexpected redirect."
@@ -4348,7 +4348,7 @@ msgstr "پڕکردنەوەی ئەم خانەیە پێویستە"
 
 #: src/page/auth/instances.vue:220
 msgid "This instance has no site URL configured."
-msgstr "ئەم نموونەیە هیچ URLی ماڵپەڕێکی بۆ دانەنراوە."
+msgstr "ئەم ئینستانسە هیچ URLی ماڵپەڕێکی بۆ دانەنراوە."
 
 #: src/component/settings/webdav.vue:58 src/page/services.vue:94
 msgid "This mounts the originals folder as a network drive and allows you to open, edit, and delete files from your computer or smartphone as if they were local."

@@ -2275,21 +2275,21 @@ msgstr "Paveldėti"
 #: src/component/cluster/node/groups.vue:148 src/options/admin.js:37
 #: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
-msgstr "Atvejis"
+msgstr "Instancija"
 
 #: src/component/photo/edit/files.vue:128
 msgid "Instance ID"
-msgstr "Atvejo ID"
+msgstr "Instancijos ID"
 
 #: src/component/cluster/node/users.vue:270
 msgid "Instance unreachable. Try again once it's back online."
-msgstr "Negaliu prisijungti prie serverio. Pabandykite vėl, kai jis vėl bus pasiekiamas."
+msgstr "Nepavyksta prisijungti prie instancijos. Pabandykite vėl, kai ji vėl bus pasiekiama."
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
 #: src/app/routes.js:261 src/locales.js:412
 msgid "Instances"
-msgstr "Atvejai"
+msgstr "Instancijos"
 
 #: src/locales.js:471
 msgid "Insufficient storage"
@@ -2924,7 +2924,7 @@ msgstr "Nėra neseniai redaguotų nuotraukų"
 
 #: src/component/cluster/instance-access.vue:49
 msgid "No registered instances."
-msgstr "Nėra užregistruotų egzempliorių."
+msgstr "Nėra užregistruotų instancijų."
 
 #: src/component/meta/location/dialog.vue:84
 msgid "No results"
@@ -3600,7 +3600,7 @@ msgstr "Pašalinkite importuotus failus, kad sutaupytumėte saugyklą. Nepalaiko
 
 #: src/page/cluster/nodes.vue:108 src/locales.js:413
 msgid "Remove the selected instance from the cluster registry?"
-msgstr "Pašalinti pasirinktą egzempliorių iš klasterio registro?"
+msgstr "Pašalinti pasirinktą instanciją iš klasterio registro?"
 
 #: src/page/cluster/nodes.vue:270 src/locales.js:377
 msgid "Removed"
@@ -3930,7 +3930,7 @@ msgstr "Nustatyti kaip viršelio paveikslėlį"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "Nustatyti instancijoje"
+msgstr "Nustatyta instancijoje"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
@@ -4348,7 +4348,7 @@ msgstr "Šis laukas yra privalomas"
 
 #: src/page/auth/instances.vue:220
 msgid "This instance has no site URL configured."
-msgstr "Šiam egzemplioriui nėra nustatytas svetainės URL."
+msgstr "Šiai instancijai nėra nustatytas svetainės URL."
 
 #: src/component/settings/webdav.vue:58 src/page/services.vue:94
 msgid "This mounts the originals folder as a network drive and allows you to open, edit, and delete files from your computer or smartphone as if they were local."

@@ -948,7 +948,7 @@ msgstr "Krysset av"
 
 #: src/page/auth/instances.vue:38
 msgid "Choose an instance to continue:"
-msgstr "Velg en forekomst for å fortsette:"
+msgstr "Velg en instans for å fortsette:"
 
 #: src/component/photo/edit/files.vue:321
 msgid "Chroma"
@@ -2275,7 +2275,7 @@ msgstr "Arve"
 #: src/component/cluster/node/groups.vue:148 src/options/admin.js:37
 #: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
-msgstr "Forekomst"
+msgstr "Instans"
 
 #: src/component/photo/edit/files.vue:128
 msgid "Instance ID"
@@ -2283,13 +2283,13 @@ msgstr "Instans-ID"
 
 #: src/component/cluster/node/users.vue:270
 msgid "Instance unreachable. Try again once it's back online."
-msgstr "Tjenesten er utilgjengelig. Prøv igjen når den er tilbake på nettet."
+msgstr "Instansen er utilgjengelig. Prøv igjen når den er tilbake på nettet."
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
 #: src/app/routes.js:261 src/locales.js:412
 msgid "Instances"
-msgstr "Forekomster"
+msgstr "Instanser"
 
 #: src/locales.js:471
 msgid "Insufficient storage"
@@ -2924,7 +2924,7 @@ msgstr "Ingen nylig redigerte bilder"
 
 #: src/component/cluster/instance-access.vue:49
 msgid "No registered instances."
-msgstr "Ingen registrerte forekomster."
+msgstr "Ingen registrerte instanser."
 
 #: src/component/meta/location/dialog.vue:84
 msgid "No results"
@@ -3600,7 +3600,7 @@ msgstr "Fjern importerte filer for å spare lagringsplass. Filtyper som ikke st�
 
 #: src/page/cluster/nodes.vue:108 src/locales.js:413
 msgid "Remove the selected instance from the cluster registry?"
-msgstr "Fjerne den valgte forekomsten fra klyngeregisteret?"
+msgstr "Fjerne den valgte instansen fra klyngeregisteret?"
 
 #: src/page/cluster/nodes.vue:270 src/locales.js:377
 msgid "Removed"
@@ -4943,7 +4943,7 @@ msgstr "Du kan ikke endre din egen rolle."
 
 #: src/page/auth/instances.vue:34
 msgid "You do not have access to any instances."
-msgstr "Du har ikke tilgang til noen forekomster."
+msgstr "Du har ikke tilgang til noen instanser."
 
 #: src/component/album/clipboard.vue:139 src/component/album/clipboard.vue:150
 msgid "You may only select one item"

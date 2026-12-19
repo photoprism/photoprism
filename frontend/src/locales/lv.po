@@ -2920,7 +2920,7 @@ msgstr "Nav nesen rediģētu attēlu"
 
 #: src/component/cluster/instance-access.vue:49
 msgid "No registered instances."
-msgstr "Nav reģistrētu gadījumu."
+msgstr "Nav reģistrētu instanču."
 
 #: src/component/meta/location/dialog.vue:84
 msgid "No results"
@@ -3926,7 +3926,7 @@ msgstr "Iestatīt kā vāka attēlu"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "Iestatīt instancē"
+msgstr "Iestatīts instancē"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
@@ -4344,7 +4344,7 @@ msgstr "Šis lauks ir obligāts"
 
 #: src/page/auth/instances.vue:220
 msgid "This instance has no site URL configured."
-msgstr "Šim eksemplāram nav konfigurēta vietnes URL."
+msgstr "Šai instancei nav konfigurēta vietnes URL."
 
 #: src/component/settings/webdav.vue:58 src/page/services.vue:94
 msgid "This mounts the originals folder as a network drive and allows you to open, edit, and delete files from your computer or smartphone as if they were local."
@@ -4939,7 +4939,7 @@ msgstr "Tu nevarēsi mainīt savu lomu."
 
 #: src/page/auth/instances.vue:34
 msgid "You do not have access to any instances."
-msgstr "Jums nav piekļuves nevienai instancēm."
+msgstr "Jums nav piekļuves nevienai instancei."
 
 #: src/component/album/clipboard.vue:139 src/component/album/clipboard.vue:150
 msgid "You may only select one item"

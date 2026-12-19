@@ -2276,11 +2276,11 @@ msgstr "Instansie"
 
 #: src/component/photo/edit/files.vue:128
 msgid "Instance ID"
-msgstr "Geval ID"
+msgstr "Instansie-ID"
 
 #: src/component/cluster/node/users.vue:270
 msgid "Instance unreachable. Try again once it's back online."
-msgstr "Instantansie onbereikbaar. Probeer weer sodra dit weer aanlyn is."
+msgstr "Instansie onbereikbaar. Probeer weer sodra dit weer aanlyn is."
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
@@ -2921,7 +2921,7 @@ msgstr "Geen onlangs geredigeerde prente nie"
 
 #: src/component/cluster/instance-access.vue:49
 msgid "No registered instances."
-msgstr "Geen geregistreerde voorbeelde nie."
+msgstr "Geen geregistreerde instansies nie."
 
 #: src/component/meta/location/dialog.vue:84
 msgid "No results"
@@ -3927,7 +3927,7 @@ msgstr "Stel as Omslagbeeld"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "Stel op instansie"
+msgstr "Op instansie gestel"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52

@@ -2275,15 +2275,15 @@ msgstr "Наследовать"
 #: src/component/cluster/node/groups.vue:148 src/options/admin.js:37
 #: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
-msgstr "Инстанс"
+msgstr "Экземпляр"
 
 #: src/component/photo/edit/files.vue:128
 msgid "Instance ID"
-msgstr "Идентификатор узла"
+msgstr "Идентификатор экземпляра"
 
 #: src/component/cluster/node/users.vue:270
 msgid "Instance unreachable. Try again once it's back online."
-msgstr "Сервер недоступен. Попробуй позже, когда он снова заработает."
+msgstr "Экземпляр недоступен. Попробуй позже, когда он снова заработает."
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
@@ -3930,7 +3930,7 @@ msgstr "Установить в качестве изображения обло
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "Установить для экземпляра"
+msgstr "Задаётся на экземпляре"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
@@ -4316,7 +4316,7 @@ msgstr "Экземпляр отклонил учетные данные клас
 
 #: src/component/cluster/node/users.vue:268
 msgid "The instance returned an unexpected redirect."
-msgstr "Объект вернул неожиданное перенаправление."
+msgstr "Экземпляр вернул неожиданное перенаправление."
 
 #: src/locales.js:468
 msgid "The wakeup interval is %s, but must be 1h or less"

@@ -2272,7 +2272,7 @@ msgstr "Kế thừa"
 #: src/component/cluster/node/groups.vue:148 src/options/admin.js:37
 #: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
-msgstr "Ví dụ"
+msgstr "Phiên bản"
 
 #: src/component/photo/edit/files.vue:128
 msgid "Instance ID"
@@ -2280,13 +2280,13 @@ msgstr "ID phiên bản"
 
 #: src/component/cluster/node/users.vue:270
 msgid "Instance unreachable. Try again once it's back online."
-msgstr "Không thể kết nối với máy chủ. Hãy thử lại khi máy chủ hoạt động trở lại nhé."
+msgstr "Không thể kết nối với phiên bản. Hãy thử lại khi phiên bản hoạt động trở lại."
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
 #: src/app/routes.js:261 src/locales.js:412
 msgid "Instances"
-msgstr "Các trường hợp"
+msgstr "Các phiên bản"
 
 #: src/locales.js:471
 msgid "Insufficient storage"
@@ -3927,7 +3927,7 @@ msgstr "Đặt làm Ảnh bìa"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "Đặt trên Instance"
+msgstr "Được đặt trên phiên bản"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
@@ -4309,11 +4309,11 @@ msgstr "Chỉ mục hiện chứa %{n} tệp ẩn."
 
 #: src/component/cluster/node/users.vue:265
 msgid "The instance rejected the cluster credentials."
-msgstr "Máy chủ đã từ chối thông tin đăng nhập của cụm."
+msgstr "Phiên bản đã từ chối thông tin đăng nhập của cụm."
 
 #: src/component/cluster/node/users.vue:268
 msgid "The instance returned an unexpected redirect."
-msgstr "Thực thể này đã trả về một chuyển hướng không mong đợi."
+msgstr "Phiên bản này đã trả về một chuyển hướng không mong đợi."
 
 #: src/locales.js:468
 msgid "The wakeup interval is %s, but must be 1h or less"
@@ -4940,7 +4940,7 @@ msgstr "Cậu không thể tự thay đổi vai trò của mình đâu."
 
 #: src/page/auth/instances.vue:34
 msgid "You do not have access to any instances."
-msgstr "Cậu không có quyền truy cập vào bất kỳ phiên bản nào."
+msgstr "Bạn không có quyền truy cập vào bất kỳ phiên bản nào."
 
 #: src/component/album/clipboard.vue:139 src/component/album/clipboard.vue:150
 msgid "You may only select one item"

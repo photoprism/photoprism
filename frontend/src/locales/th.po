@@ -2275,7 +2275,7 @@ msgstr "รับมรดก"
 #: src/component/cluster/node/groups.vue:148 src/options/admin.js:37
 #: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
-msgstr "ตัวอย่าง"
+msgstr "อินสแตนซ์"
 
 #: src/component/photo/edit/files.vue:128
 msgid "Instance ID"
@@ -2924,7 +2924,7 @@ msgstr "ไม่มีรูปภาพที่แก้ไขล่าสุ
 
 #: src/component/cluster/instance-access.vue:49
 msgid "No registered instances."
-msgstr "ไม่มีกรณีลงทะเบียน"
+msgstr "ไม่มีอินสแตนซ์ที่ลงทะเบียน"
 
 #: src/component/meta/location/dialog.vue:84
 msgid "No results"
@@ -2952,7 +2952,7 @@ msgstr "ไม่เป็นไรขอบคุณ"
 
 #: src/component/cluster/node/users.vue:47
 msgid "No users on this instance."
-msgstr "ไม่มีผู้ใช้ในระบบนี้"
+msgstr "ไม่มีผู้ใช้ในอินสแตนซ์นี้"
 
 #: src/page/library/errors.vue:71
 msgid "No warnings or error containing this keyword. Note that search is case-sensitive."
@@ -3930,7 +3930,7 @@ msgstr "ตั้งเป็นภาพปก"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "ตั้งค่าในอินสแตนซ์"
+msgstr "กำหนดที่อินสแตนซ์"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
@@ -4348,7 +4348,7 @@ msgstr "ฟิลด์นี้จำเป็นต้องกรอก"
 
 #: src/page/auth/instances.vue:220
 msgid "This instance has no site URL configured."
-msgstr "ไม่มี URL ของเว็บไซต์ที่กำหนดค่าไว้สำหรับกรณีนี้"
+msgstr "ไม่มี URL ของเว็บไซต์ที่กำหนดค่าไว้สำหรับอินสแตนซ์นี้"
 
 #: src/component/settings/webdav.vue:58 src/page/services.vue:94
 msgid "This mounts the originals folder as a network drive and allows you to open, edit, and delete files from your computer or smartphone as if they were local."

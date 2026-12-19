@@ -3929,7 +3929,7 @@ msgstr "Ustaw jako obraz okładki"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "Ustaw w instancji"
+msgstr "Ustawione w instancji"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52

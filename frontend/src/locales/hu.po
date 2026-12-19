@@ -2274,7 +2274,7 @@ msgstr "Örököl"
 #: src/component/cluster/node/groups.vue:148 src/options/admin.js:37
 #: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
-msgstr "Példa"
+msgstr "Példány"
 
 #: src/component/photo/edit/files.vue:128
 msgid "Instance ID"
@@ -2282,13 +2282,13 @@ msgstr "Példányazonosító"
 
 #: src/component/cluster/node/users.vue:270
 msgid "Instance unreachable. Try again once it's back online."
-msgstr "Az példány nem érhető el. Kérjük, próbálja meg újra, miután újra elérhetővé válik."
+msgstr "A példány nem érhető el. Kérjük, próbálja meg újra, miután újra elérhetővé válik."
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
 #: src/app/routes.js:261 src/locales.js:412
 msgid "Instances"
-msgstr "Instances"
+msgstr "Példányok"
 
 #: src/locales.js:471
 msgid "Insufficient storage"
@@ -2951,7 +2951,7 @@ msgstr "Nem köszönöm"
 
 #: src/component/cluster/node/users.vue:47
 msgid "No users on this instance."
-msgstr "Nincs felhasználó ezen az instancián."
+msgstr "Nincs felhasználó ezen a példányon."
 
 #: src/page/library/errors.vue:71
 msgid "No warnings or error containing this keyword. Note that search is case-sensitive."
@@ -3929,7 +3929,7 @@ msgstr "Beállítás borítóképként"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "Instance-re beállítva"
+msgstr "Példányon beállítva"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
@@ -4311,11 +4311,11 @@ msgstr "Az index jelenleg %{n} rejtett fájlt tartalmaz."
 
 #: src/component/cluster/node/users.vue:265
 msgid "The instance rejected the cluster credentials."
-msgstr "Az példány elutasította a klaszter hitelesítő adatait."
+msgstr "A példány elutasította a klaszter hitelesítő adatait."
 
 #: src/component/cluster/node/users.vue:268
 msgid "The instance returned an unexpected redirect."
-msgstr "Az alkalmazás váratlan átirányítást hajtott végre."
+msgstr "A példány váratlan átirányítást adott vissza."
 
 #: src/locales.js:468
 msgid "The wakeup interval is %s, but must be 1h or less"
@@ -4347,7 +4347,7 @@ msgstr "Ez a mező kötelező"
 
 #: src/page/auth/instances.vue:220
 msgid "This instance has no site URL configured."
-msgstr "Ehhez az példányhoz nincs beállítva webhely-URL."
+msgstr "Ehhez a példányhoz nincs beállítva webhely-URL."
 
 #: src/component/settings/webdav.vue:58 src/page/services.vue:94
 msgid "This mounts the originals folder as a network drive and allows you to open, edit, and delete files from your computer or smartphone as if they were local."

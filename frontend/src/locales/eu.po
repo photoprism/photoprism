@@ -2280,7 +2280,7 @@ msgstr "Instantziaren IDa"
 
 #: src/component/cluster/node/users.vue:270
 msgid "Instance unreachable. Try again once it's back online."
-msgstr "Instancea ezin da iritsi. Saiatu berriro linean dagoenean."
+msgstr "Instantzia ez dago eskuragarri. Saiatu berriro linean dagoenean."
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
@@ -2949,7 +2949,7 @@ msgstr "Ez eskerrik asko"
 
 #: src/component/cluster/node/users.vue:47
 msgid "No users on this instance."
-msgstr "Instanzia honetan ez dago erabiltzaileik."
+msgstr "Instantzia honetan ez dago erabiltzailerik."
 
 #: src/page/library/errors.vue:71
 msgid "No warnings or error containing this keyword. Note that search is case-sensitive."
@@ -3927,7 +3927,7 @@ msgstr "Ezarri azaleko irudi gisa"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "Instantzian ezarri"
+msgstr "Instantzian ezarrita"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
@@ -4345,7 +4345,7 @@ msgstr "Eremu hau beharrezkoa da"
 
 #: src/page/auth/instances.vue:220
 msgid "This instance has no site URL configured."
-msgstr "Instance honek ez du guneko URL-ik konfiguratuta."
+msgstr "Instantzia honek ez du guneko URL-rik konfiguratuta."
 
 #: src/component/settings/webdav.vue:58 src/page/services.vue:94
 msgid "This mounts the originals folder as a network drive and allows you to open, edit, and delete files from your computer or smartphone as if they were local."

@@ -2275,7 +2275,7 @@ msgstr "Arve"
 #: src/component/cluster/node/groups.vue:148 src/options/admin.js:37
 #: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
-msgstr "Forekomst"
+msgstr "Instans"
 
 #: src/component/photo/edit/files.vue:128
 msgid "Instance ID"
@@ -2289,7 +2289,7 @@ msgstr "Der kan ikke oprettes forbindelse til instansen. Prøv igen, når den er
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
 #: src/app/routes.js:261 src/locales.js:412
 msgid "Instances"
-msgstr "Forekomster"
+msgstr "Instanser"
 
 #: src/locales.js:471
 msgid "Insufficient storage"
@@ -2924,7 +2924,7 @@ msgstr "Ingen nyligt redigerede billeder"
 
 #: src/component/cluster/instance-access.vue:49
 msgid "No registered instances."
-msgstr "Der er ingen registrerede forekomster."
+msgstr "Der er ingen registrerede instanser."
 
 #: src/component/meta/location/dialog.vue:84
 msgid "No results"
@@ -4348,7 +4348,7 @@ msgstr "Dette felt er påkrævet"
 
 #: src/page/auth/instances.vue:220
 msgid "This instance has no site URL configured."
-msgstr "Der er ikke konfigureret nogen webadressen for denne instans."
+msgstr "Der er ikke konfigureret nogen webadresse for denne instans."
 
 #: src/component/settings/webdav.vue:58 src/page/services.vue:94
 msgid "This mounts the originals folder as a network drive and allows you to open, edit, and delete files from your computer or smartphone as if they were local."
@@ -4943,7 +4943,7 @@ msgstr "Du kan ikke ændre din egen rolle."
 
 #: src/page/auth/instances.vue:34
 msgid "You do not have access to any instances."
-msgstr "Du har ikke adgang til nogen forekomster."
+msgstr "Du har ikke adgang til nogen instanser."
 
 #: src/component/album/clipboard.vue:139 src/component/album/clipboard.vue:150
 msgid "You may only select one item"

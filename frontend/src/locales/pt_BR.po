@@ -2283,7 +2283,7 @@ msgstr "ID da Instância"
 
 #: src/component/cluster/node/users.vue:270
 msgid "Instance unreachable. Try again once it's back online."
-msgstr "A instância está indisponível. Tenta novamente quando ela voltar a ficar online."
+msgstr "A instância está indisponível. Tente novamente quando ela voltar a ficar online."
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
@@ -3342,7 +3342,7 @@ msgstr "Por favor, note que a mudança de sua senha fará com que você saia de 
 
 #: src/page/connect.vue:57 src/page/connect.vue:65 src/page/connect.vue:47
 msgid "Please restart your instance for the changes to take effect."
-msgstr "Por favor, reinicie seu exemplo para que as mudanças tenham efeito."
+msgstr "Por favor, reinicie sua instância para que as mudanças tenham efeito."
 
 #: src/common/notify.js:129
 msgid "Please wait…"
@@ -3930,7 +3930,7 @@ msgstr "Definir como imagem de capa"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "Definir na instância"
+msgstr "Definido na instância"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52

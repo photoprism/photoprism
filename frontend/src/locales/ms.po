@@ -2275,21 +2275,21 @@ msgstr "Mewarisi"
 #: src/component/cluster/node/groups.vue:148 src/options/admin.js:37
 #: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
-msgstr "Contoh"
+msgstr "Instans"
 
 #: src/component/photo/edit/files.vue:128
 msgid "Instance ID"
-msgstr "ID Contoh"
+msgstr "ID Instans"
 
 #: src/component/cluster/node/users.vue:270
 msgid "Instance unreachable. Try again once it's back online."
-msgstr "Instance tidak dapat dicapai. Cuba lagi apabila ia kembali dalam talian."
+msgstr "Instans tidak dapat dicapai. Cuba lagi apabila ia kembali dalam talian."
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
 #: src/app/routes.js:261 src/locales.js:412
 msgid "Instances"
-msgstr "Contoh"
+msgstr "Instans"
 
 #: src/locales.js:471
 msgid "Insufficient storage"
@@ -3342,7 +3342,7 @@ msgstr "Sila ambil perhatian bahawa menukar kata laluan anda akan log keluar and
 
 #: src/page/connect.vue:57 src/page/connect.vue:65 src/page/connect.vue:47
 msgid "Please restart your instance for the changes to take effect."
-msgstr "Sila mulakan semula contoh anda untuk perubahan berkuat kuasa."
+msgstr "Sila mulakan semula instans anda untuk perubahan berkuat kuasa."
 
 #: src/common/notify.js:129
 msgid "Please wait…"
@@ -3600,7 +3600,7 @@ msgstr "Alih keluar fail yang diimport untuk menjimatkan storan. Jenis fail yang
 
 #: src/page/cluster/nodes.vue:108 src/locales.js:413
 msgid "Remove the selected instance from the cluster registry?"
-msgstr "Alih keluar contoh yang dipilih daripada daftar kluster?"
+msgstr "Alih keluar instans yang dipilih daripada daftar kluster?"
 
 #: src/page/cluster/nodes.vue:270 src/locales.js:377
 msgid "Removed"
@@ -3930,7 +3930,7 @@ msgstr "Tetapkan sebagai Imej Muka Depan"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "Tetapkan pada Instan"
+msgstr "Ditetapkan pada instans"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
@@ -4312,11 +4312,11 @@ msgstr "Indeks pada masa ini mengandungi %{n} fail tersembunyi."
 
 #: src/component/cluster/node/users.vue:265
 msgid "The instance rejected the cluster credentials."
-msgstr "Instan menolak kelayakan kluster."
+msgstr "Instans menolak kelayakan kluster."
 
 #: src/component/cluster/node/users.vue:268
 msgid "The instance returned an unexpected redirect."
-msgstr "Instanse itu mengembalikan penalaan semula yang tidak dijangka."
+msgstr "Instans itu mengembalikan ubah hala yang tidak dijangka."
 
 #: src/locales.js:468
 msgid "The wakeup interval is %s, but must be 1h or less"
@@ -4348,7 +4348,7 @@ msgstr "Medan ini diperlukan"
 
 #: src/page/auth/instances.vue:220
 msgid "This instance has no site URL configured."
-msgstr "Instan ini tidak mempunyai URL tapak yang dikonfigurasikan."
+msgstr "Instans ini tidak mempunyai URL tapak yang dikonfigurasikan."
 
 #: src/component/settings/webdav.vue:58 src/page/services.vue:94
 msgid "This mounts the originals folder as a network drive and allows you to open, edit, and delete files from your computer or smartphone as if they were local."

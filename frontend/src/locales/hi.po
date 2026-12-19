@@ -948,7 +948,7 @@ msgstr "चेक किए गए"
 
 #: src/page/auth/instances.vue:38
 msgid "Choose an instance to continue:"
-msgstr "जारी रखने के लिए एक उदाहरण चुनें:"
+msgstr "जारी रखने के लिए एक इंस्टेंस चुनें:"
 
 #: src/component/photo/edit/files.vue:321
 msgid "Chroma"
@@ -2275,7 +2275,7 @@ msgstr "विरासत में लेना"
 #: src/component/cluster/node/groups.vue:148 src/options/admin.js:37
 #: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
-msgstr "उदाहरण"
+msgstr "इंस्टेंस"
 
 #: src/component/photo/edit/files.vue:128
 msgid "Instance ID"
@@ -2289,7 +2289,7 @@ msgstr "इंस्टेंस तक पहुँच नहीं हो प�
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
 #: src/app/routes.js:261 src/locales.js:412
 msgid "Instances"
-msgstr "उदाहरण"
+msgstr "इंस्टेंस"
 
 #: src/locales.js:471
 msgid "Insufficient storage"
@@ -2924,7 +2924,7 @@ msgstr "हाल ही में संपादित कोई चित्�
 
 #: src/component/cluster/instance-access.vue:49
 msgid "No registered instances."
-msgstr "कोई पंजीकृत उदाहरण नहीं।"
+msgstr "कोई पंजीकृत इंस्टेंस नहीं।"
 
 #: src/component/meta/location/dialog.vue:84
 msgid "No results"
@@ -3930,7 +3930,7 @@ msgstr "कवर छवि के रूप में सेट करें"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "इंस्टेंस पर सेट करें"
+msgstr "इंस्टेंस पर निर्धारित"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
@@ -4312,11 +4312,11 @@ msgstr "सूचकांक में वर्तमान में %{n} छ
 
 #: src/component/cluster/node/users.vue:265
 msgid "The instance rejected the cluster credentials."
-msgstr "उदाहरण ने क्लस्टर क्रेडेंशियल्स को अस्वीकार कर दिया।"
+msgstr "इंस्टेंस ने क्लस्टर क्रेडेंशियल्स को अस्वीकार कर दिया।"
 
 #: src/component/cluster/node/users.vue:268
 msgid "The instance returned an unexpected redirect."
-msgstr "उदाहरण ने एक अप्रत्याशित रीडायरेक्ट लौटाया।"
+msgstr "इंस्टेंस ने एक अप्रत्याशित रीडायरेक्ट लौटाया।"
 
 #: src/locales.js:468
 msgid "The wakeup interval is %s, but must be 1h or less"
@@ -4348,7 +4348,7 @@ msgstr "यह फ़ील्ड आवश्यक है"
 
 #: src/page/auth/instances.vue:220
 msgid "This instance has no site URL configured."
-msgstr "इस उदाहरण के लिए कोई साइट URL कॉन्फ़िगर नहीं किया गया है।"
+msgstr "इस इंस्टेंस के लिए कोई साइट URL कॉन्फ़िगर नहीं किया गया है।"
 
 #: src/component/settings/webdav.vue:58 src/page/services.vue:94
 msgid "This mounts the originals folder as a network drive and allows you to open, edit, and delete files from your computer or smartphone as if they were local."

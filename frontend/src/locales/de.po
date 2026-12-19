@@ -2279,7 +2279,7 @@ msgstr "Instanz"
 
 #: src/component/photo/edit/files.vue:128
 msgid "Instance ID"
-msgstr "Instanz ID"
+msgstr "Instanz-ID"
 
 #: src/component/cluster/node/users.vue:270
 msgid "Instance unreachable. Try again once it's back online."
@@ -3930,7 +3930,7 @@ msgstr "Als Titelbild festlegen"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "In Instanz festlegen"
+msgstr "In Instanz festgelegt"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52

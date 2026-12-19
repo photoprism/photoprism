@@ -2283,7 +2283,7 @@ msgstr "Instantie-ID"
 
 #: src/component/cluster/node/users.vue:270
 msgid "Instance unreachable. Try again once it's back online."
-msgstr "De server is momenteel niet bereikbaar. Probeer het opnieuw zodra hij weer online is."
+msgstr "De instantie is momenteel niet bereikbaar. Probeer het opnieuw zodra deze weer online is."
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
@@ -2924,7 +2924,7 @@ msgstr "Geen recent bewerkte foto's"
 
 #: src/component/cluster/instance-access.vue:49
 msgid "No registered instances."
-msgstr "Er zijn geen geregistreerde exemplaren."
+msgstr "Er zijn geen geregistreerde instanties."
 
 #: src/component/meta/location/dialog.vue:84
 msgid "No results"
@@ -3930,7 +3930,7 @@ msgstr "Instellen als omslagafbeelding"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "Instance instellen"
+msgstr "Ingesteld op instantie"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52

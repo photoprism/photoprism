@@ -2279,11 +2279,11 @@ msgstr "Örnek"
 
 #: src/component/photo/edit/files.vue:128
 msgid "Instance ID"
-msgstr "Ortam ID"
+msgstr "Örnek ID"
 
 #: src/component/cluster/node/users.vue:270
 msgid "Instance unreachable. Try again once it's back online."
-msgstr "Sunucuya ulaşılamıyor. Çevrimiçi olduğunda lütfen tekrar deneyin."
+msgstr "Örneğe ulaşılamıyor. Çevrimiçi olduğunda lütfen tekrar deneyin."
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
@@ -2952,7 +2952,7 @@ msgstr "Hayır, teşekkürler"
 
 #: src/component/cluster/node/users.vue:47
 msgid "No users on this instance."
-msgstr "Bu sunucuda kullanıcı yok."
+msgstr "Bu örnekte kullanıcı yok."
 
 #: src/page/library/errors.vue:71
 msgid "No warnings or error containing this keyword. Note that search is case-sensitive."
@@ -3342,7 +3342,7 @@ msgstr "Lütfen şifrenizi değiştirdiğinizde diğer cihazlarda ve tarayıcıl
 
 #: src/page/connect.vue:57 src/page/connect.vue:65 src/page/connect.vue:47
 msgid "Please restart your instance for the changes to take effect."
-msgstr "Değişikliklerin etkili olması için lütfen instance'ınızı yeniden başlatın."
+msgstr "Değişikliklerin etkili olması için lütfen örneğinizi yeniden başlatın."
 
 #: src/common/notify.js:129
 msgid "Please wait…"
@@ -3600,7 +3600,7 @@ msgstr "Depolama alanından tasarruf etmek için içe aktarılan dosyaları kald
 
 #: src/page/cluster/nodes.vue:108 src/locales.js:413
 msgid "Remove the selected instance from the cluster registry?"
-msgstr "Seçili örneği küme kayıt defterinden kaldırayım mı?"
+msgstr "Seçili örnek küme kayıt defterinden kaldırılsın mı?"
 
 #: src/page/cluster/nodes.vue:270 src/locales.js:377
 msgid "Removed"
@@ -3930,7 +3930,7 @@ msgstr "Kapak Resmi Olarak Ayarla"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "Örnekte Ayarla"
+msgstr "Örnekte ayarlanır"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
@@ -4312,7 +4312,7 @@ msgstr "Dizin şu anda %{n} gizli dosya içermektedir."
 
 #: src/component/cluster/node/users.vue:265
 msgid "The instance rejected the cluster credentials."
-msgstr "Sunucu, küme kimlik bilgilerini reddetti."
+msgstr "Örnek, küme kimlik bilgilerini reddetti."
 
 #: src/component/cluster/node/users.vue:268
 msgid "The instance returned an unexpected redirect."

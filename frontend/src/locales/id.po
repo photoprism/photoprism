@@ -948,7 +948,7 @@ msgstr "Diperiksa"
 
 #: src/page/auth/instances.vue:38
 msgid "Choose an instance to continue:"
-msgstr "Pilih sebuah instance untuk melanjutkan:"
+msgstr "Pilih sebuah instans untuk melanjutkan:"
 
 #: src/component/photo/edit/files.vue:321
 msgid "Chroma"
@@ -2275,21 +2275,21 @@ msgstr "Mewarisi"
 #: src/component/cluster/node/groups.vue:148 src/options/admin.js:37
 #: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
-msgstr "Contoh"
+msgstr "Instans"
 
 #: src/component/photo/edit/files.vue:128
 msgid "Instance ID"
-msgstr "ID Instance"
+msgstr "ID Instans"
 
 #: src/component/cluster/node/users.vue:270
 msgid "Instance unreachable. Try again once it's back online."
-msgstr "Server tidak dapat diakses. Silakan coba lagi setelah server kembali online."
+msgstr "Instans tidak dapat diakses. Silakan coba lagi setelah instans kembali online."
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
 #: src/app/routes.js:261 src/locales.js:412
 msgid "Instances"
-msgstr "Contoh"
+msgstr "Instans"
 
 #: src/locales.js:471
 msgid "Insufficient storage"
@@ -2924,7 +2924,7 @@ msgstr "Tidak ada gambar yang baru saja diedit"
 
 #: src/component/cluster/instance-access.vue:49
 msgid "No registered instances."
-msgstr "Tidak ada instance yang terdaftar."
+msgstr "Tidak ada instans yang terdaftar."
 
 #: src/component/meta/location/dialog.vue:84
 msgid "No results"
@@ -3342,7 +3342,7 @@ msgstr "Harap diperhatikan bahwa mengubah kata sandi Anda akan membuat Anda log 
 
 #: src/page/connect.vue:57 src/page/connect.vue:65 src/page/connect.vue:47
 msgid "Please restart your instance for the changes to take effect."
-msgstr "Mulai ulang instance Anda agar perubahan diterapkan."
+msgstr "Mulai ulang instans Anda agar perubahan diterapkan."
 
 #: src/common/notify.js:129
 msgid "Please wait…"
@@ -4312,11 +4312,11 @@ msgstr "Indeks saat ini berisi %{n} file tersembunyi."
 
 #: src/component/cluster/node/users.vue:265
 msgid "The instance rejected the cluster credentials."
-msgstr "Instan tersebut menolak kredensial kluster."
+msgstr "Instans tersebut menolak kredensial kluster."
 
 #: src/component/cluster/node/users.vue:268
 msgid "The instance returned an unexpected redirect."
-msgstr "Instan tersebut menghasilkan pengalihan yang tidak terduga."
+msgstr "Instans tersebut menghasilkan pengalihan yang tidak terduga."
 
 #: src/locales.js:468
 msgid "The wakeup interval is %s, but must be 1h or less"
@@ -4348,7 +4348,7 @@ msgstr "Bidang ini wajib diisi"
 
 #: src/page/auth/instances.vue:220
 msgid "This instance has no site URL configured."
-msgstr "Instan ini belum memiliki URL situs yang dikonfigurasi."
+msgstr "Instans ini belum memiliki URL situs yang dikonfigurasi."
 
 #: src/component/settings/webdav.vue:58 src/page/services.vue:94
 msgid "This mounts the originals folder as a network drive and allows you to open, edit, and delete files from your computer or smartphone as if they were local."
@@ -4943,7 +4943,7 @@ msgstr "Anda tidak dapat mengubah peran Anda sendiri."
 
 #: src/page/auth/instances.vue:34
 msgid "You do not have access to any instances."
-msgstr "Anda tidak memiliki akses ke instance mana pun."
+msgstr "Anda tidak memiliki akses ke instans mana pun."
 
 #: src/component/album/clipboard.vue:139 src/component/album/clipboard.vue:150
 msgid "You may only select one item"

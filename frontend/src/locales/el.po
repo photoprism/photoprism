@@ -2272,21 +2272,21 @@ msgstr "Κληρονομώ"
 #: src/component/cluster/node/groups.vue:148 src/options/admin.js:37
 #: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
-msgstr "Instance"
+msgstr "Παρουσία"
 
 #: src/component/photo/edit/files.vue:128
 msgid "Instance ID"
-msgstr "Αναγνωριστικό instance"
+msgstr "Αναγνωριστικό παρουσίας"
 
 #: src/component/cluster/node/users.vue:270
 msgid "Instance unreachable. Try again once it's back online."
-msgstr "Δεν είναι δυνατή η πρόσβαση στο αντίγραφο. Δοκιμάστε ξανά όταν επανέλθει η σύνδεση."
+msgstr "Δεν είναι δυνατή η πρόσβαση στην παρουσία. Δοκιμάστε ξανά όταν επανέλθει η σύνδεση."
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
 #: src/app/routes.js:261 src/locales.js:412
 msgid "Instances"
-msgstr "Instances"
+msgstr "Παρουσίες"
 
 #: src/locales.js:471
 msgid "Insufficient storage"
@@ -2921,7 +2921,7 @@ msgstr "Δεν υπάρχουν πρόσφατα επεξεργασμένες ε
 
 #: src/component/cluster/instance-access.vue:49
 msgid "No registered instances."
-msgstr "Δεν υπάρχουν καταχωρημένες εμφανίσεις."
+msgstr "Δεν υπάρχουν καταχωρημένες παρουσίες."
 
 #: src/component/meta/location/dialog.vue:84
 msgid "No results"
@@ -3339,7 +3339,7 @@ msgstr "Λάβετε υπόψη ότι η αλλαγή του κωδικού π�
 
 #: src/page/connect.vue:57 src/page/connect.vue:65 src/page/connect.vue:47
 msgid "Please restart your instance for the changes to take effect."
-msgstr "Επανεκκινήστε το instance σας για να τεθούν σε ισχύ οι αλλαγές."
+msgstr "Επανεκκινήστε την παρουσία σας για να τεθούν σε ισχύ οι αλλαγές."
 
 #: src/common/notify.js:129
 msgid "Please wait…"
@@ -3597,7 +3597,7 @@ msgstr "Αφαίρεση των αρχείων που έχουν εισαχθε�
 
 #: src/page/cluster/nodes.vue:108 src/locales.js:413
 msgid "Remove the selected instance from the cluster registry?"
-msgstr "Αφαίρεση του επιλεγμένου instance από το μητρώο του cluster;"
+msgstr "Αφαίρεση της επιλεγμένης παρουσίας από το μητρώο του συμπλέγματος;"
 
 #: src/page/cluster/nodes.vue:270 src/locales.js:377
 msgid "Removed"
@@ -3927,7 +3927,7 @@ msgstr "Ορισμός ως εικόνα εξωφύλλου"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "Ρύθμιση ανά παρτίδα"
+msgstr "Ορίζεται στην παρουσία"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
@@ -4309,11 +4309,11 @@ msgstr "Το ευρετήριο περιέχει επί του παρόντος 
 
 #: src/component/cluster/node/users.vue:265
 msgid "The instance rejected the cluster credentials."
-msgstr "Η υπηρεσία απέρριψε τα διαπιστευτήρια του συμπλέγματος."
+msgstr "Η παρουσία απέρριψε τα διαπιστευτήρια του συμπλέγματος."
 
 #: src/component/cluster/node/users.vue:268
 msgid "The instance returned an unexpected redirect."
-msgstr "Η εφαρμογή επέστρεψε μια απροσδόκητη ανακατεύθυνση."
+msgstr "Η παρουσία επέστρεψε μια απροσδόκητη ανακατεύθυνση."
 
 #: src/locales.js:468
 msgid "The wakeup interval is %s, but must be 1h or less"

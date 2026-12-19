@@ -2924,7 +2924,7 @@ msgstr "لا توجد صور تم تحريرها مؤخرا"
 
 #: src/component/cluster/instance-access.vue:49
 msgid "No registered instances."
-msgstr "لا توجد حالات مسجلة."
+msgstr "لا توجد مثيلات مسجلة."
 
 #: src/component/meta/location/dialog.vue:84
 msgid "No results"
@@ -2952,7 +2952,7 @@ msgstr "لا شكرا"
 
 #: src/component/cluster/node/users.vue:47
 msgid "No users on this instance."
-msgstr "لا يوجد مستخدمون في هذه النسخة."
+msgstr "لا يوجد مستخدمون في هذا المثيل."
 
 #: src/page/library/errors.vue:71
 msgid "No warnings or error containing this keyword. Note that search is case-sensitive."
@@ -3930,7 +3930,7 @@ msgstr "تعيين كصورة غلاف"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "تعيين على «Instance»"
+msgstr "يُحدَّد في المثيل"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
@@ -4312,11 +4312,11 @@ msgstr "يحتوي الفهرس حاليًا على %{n} من الملفات ا�
 
 #: src/component/cluster/node/users.vue:265
 msgid "The instance rejected the cluster credentials."
-msgstr "رفضت المثيل بيانات اعتماد المجموعة."
+msgstr "رفض المثيل بيانات اعتماد المجموعة."
 
 #: src/component/cluster/node/users.vue:268
 msgid "The instance returned an unexpected redirect."
-msgstr "أرجعت الحالة إعادة توجيه غير متوقعة."
+msgstr "أرجع المثيل إعادة توجيه غير متوقعة."
 
 #: src/locales.js:468
 msgid "The wakeup interval is %s, but must be 1h or less"
@@ -4348,7 +4348,7 @@ msgstr "هذه الخانة مطلوبة"
 
 #: src/page/auth/instances.vue:220
 msgid "This instance has no site URL configured."
-msgstr "لم يتم تكوين عنوان URL للموقع في هذه الحالة."
+msgstr "لم يتم تكوين عنوان URL للموقع لهذا المثيل."
 
 #: src/component/settings/webdav.vue:58 src/page/services.vue:94
 msgid "This mounts the originals folder as a network drive and allows you to open, edit, and delete files from your computer or smartphone as if they were local."
