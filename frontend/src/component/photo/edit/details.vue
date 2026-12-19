@@ -410,7 +410,7 @@
 
 <script>
 import Thumb from "model/thumb";
-import { MaxLength as PhotoMaxLength } from "model/photo";
+import { MaxLength as PhotoMaxLength, isInReview } from "model/photo";
 import * as options from "options/options";
 import { rules } from "common/form";
 import PMetaLocationDialog from "component/meta/location/dialog.vue";
@@ -462,8 +462,9 @@ export default {
     lensOptions() {
       return this.config.lenses;
     },
+    // inReview reports whether saving also approves the picture.
     inReview() {
-      return this.featReview && this.view.model.Quality < 3;
+      return this.featReview && isInReview(this.view.model.Quality);
     },
     // takenTime identifies the capture time and zone of the model, so the time field can follow outside updates.
     takenTime() {

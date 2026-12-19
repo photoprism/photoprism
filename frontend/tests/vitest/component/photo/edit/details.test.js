@@ -206,14 +206,27 @@ describe("component/photo/edit/details", () => {
       expect(wrapper.vm.lensOptions).toEqual([{ ID: 1, Name: "Canon RF 24-70mm" }]);
     });
 
-    it("detects review mode correctly", () => {
-      const lowQualityWrapper = makeWrapper({ model: { Quality: 2 } });
-      expect(lowQualityWrapper.vm.inReview).toBe(true);
-      lowQualityWrapper.unmount();
+    it("offers Approve only for pictures in review", async () => {
+      // saveLabel returns the label and state of the save button for an unchanged picture with the quality.
+      const saveLabel = async (quality, review = true) => {
+        const w = makeWrapper({ model: { Quality: quality } });
+        w.vm.featReview = review;
+        await nextTick();
+        const button = w.find(".action-approve");
+        const label = { inReview: w.vm.inReview, text: button.text(), disabled: button.element.disabled };
+        w.unmount();
+        return label;
+      };
 
-      const highQualityWrapper = makeWrapper({ model: { Quality: 4 } });
-      expect(highQualityWrapper.vm.inReview).toBe(false);
-      highQualityWrapper.unmount();
+      for (const quality of [0, 1, 2]) {
+        expect(await saveLabel(quality), `quality ${quality}`).toEqual({ inReview: true, text: "Approve", disabled: false });
+      }
+
+      for (const quality of [-1, 3, 4]) {
+        expect(await saveLabel(quality), `quality ${quality}`).toEqual({ inReview: false, text: "Save", disabled: true });
+      }
+
+      expect(await saveLabel(1, false)).toEqual({ inReview: false, text: "Save", disabled: true });
     });
   });
 

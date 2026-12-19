@@ -23,7 +23,7 @@
       <div v-for="(m, index) in photos" :key="m.ID" ref="items" :data-index="index" class="v-col-12 v-col-sm-6 v-col-md-4 v-col-lg-3 v-col-xl-2">
         <div v-if="index < firstVisibleElementIndex || index > lastVisibleElementIndex" :data-id="m.ID" :data-uid="m.UID" class="media result placeholder">
           <div class="preview" />
-          <div v-if="!isSharedView && m.Quality < 3 && context === contexts.Review" class="review" />
+          <div v-if="!isSharedView && context === contexts.Review && isInReview(m.Quality)" class="review" />
           <div class="meta">
             <button v-if="!showTitles || m.Title" class="action-title-edit meta-title text-truncate">
               <bdi :dir="showTitles ? 'auto' : 'ltr'">{{ showTitles ? $util.balanceBidi(m.Title) : m.getOriginalName() }}</bdi>
@@ -158,7 +158,7 @@
             </button>
           </div>
 
-          <div v-if="!isSharedView && m.Quality < 3 && context === contexts.Review" class="review">
+          <div v-if="!isSharedView && context === contexts.Review && isInReview(m.Quality)" class="review">
             <button
               v-if="featArchive"
               type="button"
@@ -276,6 +276,7 @@ import $notify from "common/notify";
 import { Input, InputInvalid, ClickShort, ClickLong } from "common/input";
 import { virtualizationTools } from "common/virtualization-tools";
 import * as contexts from "options/contexts";
+import { isInReview } from "model/photo";
 import IconLivePhoto from "component/icon/live-photo.vue";
 
 export default {
@@ -382,6 +383,8 @@ export default {
     this.intersectionObserver.disconnect();
   },
   methods: {
+    // isInReview reports whether a card shows the review bar for the quality score.
+    isInReview,
     hiddenReason(photo) {
       if (!photo || typeof photo.getHiddenReason !== "function") {
         return "";

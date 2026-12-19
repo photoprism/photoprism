@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { DateTime } from "luxon";
 import "../fixtures";
 import * as media from "common/media";
-import { Photo, isTimeZoneLocal, isTimeZoneUTC, BatchSize, MaxLength } from "model/photo";
+import { Photo, isInReview, isTimeZoneLocal, isTimeZoneUTC, BatchSize, MaxLength } from "model/photo";
 import $event from "common/event";
 import { $config } from "app/session";
 
@@ -695,6 +695,10 @@ describe("model/photo", () => {
     const photo2 = new Photo(values2);
     const result2 = photo2.localYearString();
     expect(result2).toBe("2010");
+  });
+
+  it("isInReview matches quality 0 to 2 only", () => {
+    expect([-1, 0, 1, 2, 3, 7, undefined].map(isInReview)).toEqual([false, true, true, true, false, false, false]);
   });
 
   describe("time zone helpers", () => {
