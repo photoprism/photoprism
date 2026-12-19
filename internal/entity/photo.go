@@ -1225,6 +1225,9 @@ const (
 	PhotoHiddenCond   = "photos.photo_quality = -1 AND photos.deleted_at IS NULL"
 )
 
+// PhotoReviewCond matches the quality of pictures in review, which the review view lists if they are not archived.
+const PhotoReviewCond = "photos.photo_quality BETWEEN 0 AND 2"
+
 // PhotoNotHiddenCond matches pictures that are neither hidden nor removed, as listed by search results or the archive.
 const PhotoNotHiddenCond = "photos.photo_quality > -1"
 

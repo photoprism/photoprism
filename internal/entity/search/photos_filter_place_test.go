@@ -12,7 +12,6 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/dsn"
-	"github.com/photoprism/photoprism/pkg/media"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -31,8 +30,9 @@ func createPlaceTestPhoto(t *testing.T, city, state string) entity.Photo {
 
 	require.NoError(t, entity.Db().Create(&place).Error)
 
-	photo := entity.Photo{
-		PhotoUID:     rnd.GenerateUID(entity.PhotoUID),
+	t.Cleanup(func() { entity.UnscopedDb().Where("id = ?", place.ID).Delete(&entity.Place{}) })
+
+	return createSearchTestPhoto(t, entity.Photo{
 		PhotoName:    "20221119_120000_PLACE",
 		PhotoPath:    "place",
 		PhotoType:    entity.MediaImage,
@@ -44,33 +44,7 @@ func createPlaceTestPhoto(t *testing.T, city, state string) entity.Photo {
 		TakenAt:      entity.Now(),
 		TakenAtLocal: entity.Now(),
 		TakenSrc:     entity.SrcMeta,
-	}
-
-	require.NoError(t, entity.Db().Create(&photo).Error)
-
-	file := entity.File{
-		PhotoID:     photo.ID,
-		PhotoUID:    photo.PhotoUID,
-		FileUID:     rnd.GenerateUID(entity.FileUID),
-		FileName:    "place/" + photo.PhotoUID + ".jpg",
-		FileRoot:    entity.RootOriginals,
-		FileHash:    rnd.UUIDv7(),
-		FileType:    "jpg",
-		MediaType:   media.Image.String(),
-		FilePrimary: true,
-	}
-
-	require.NoError(t, entity.Db().Create(&file).Error)
-
-	entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID}.RegenerateIndex()
-
-	t.Cleanup(func() {
-		entity.UnscopedDb().Where("photo_id = ?", photo.ID).Delete(&entity.File{})
-		entity.UnscopedDb().Where("id = ?", photo.ID).Delete(&entity.Photo{})
-		entity.UnscopedDb().Where("id = ?", place.ID).Delete(&entity.Place{})
 	})
-
-	return photo
 }
 
 // placeFilterUIDs returns the UIDs that the photo and the geo search find for a search form.

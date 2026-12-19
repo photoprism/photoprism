@@ -618,7 +618,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		s = s.Where("photos.deleted_at IS NULL")
 
 		if frm.Review {
-			s = s.Where("photos.photo_quality < ?", reviewedQuality)
+			s = s.Where(entity.PhotoReviewCond)
 		} else if frm.Quality != 0 && !frm.Private {
 			s = s.Where("photos.photo_quality >= ?", frm.Quality)
 		}
