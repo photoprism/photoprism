@@ -94,11 +94,11 @@ func ensureLabelUID(title string) string {
 		return ""
 	}
 
-	if label.Deleted() {
-		if restoreErr := label.Restore(); restoreErr != nil {
-			log.Errorf("batch: failed to restore label %s: %s", clean.Log(title), restoreErr)
-			return ""
-		}
+	label, restoreErr := label.RestoreOrActive()
+
+	if restoreErr != nil {
+		log.Errorf("batch: failed to restore label %s: %s", clean.Log(title), restoreErr)
+		return ""
 	}
 
 	return label.LabelUID

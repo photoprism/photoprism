@@ -15,6 +15,7 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
+	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // AddPhotoLabel adds a label to a photo.
@@ -81,7 +82,7 @@ func AddPhotoLabel(router *gin.RouterGroup) {
 			return
 		}
 
-		if err = labelEntity.Restore(); err != nil {
+		if labelEntity, err = labelEntity.RestoreOrActive(); err != nil {
 			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "could not restore label"})
 			return
 		}
@@ -230,11 +231,11 @@ func RemovePhotoLabel(router *gin.RouterGroup) {
 //	@Tags		Labels, Photos
 //	@Accept		json
 //	@Produce	json
-//	@Success	200							{object}	entity.Photo
-//	@Failure	400,401,403,404,413,429,500	{object}	i18n.Response
-//	@Param		uid							path		string			true	"photo uid"
-//	@Param		id							path		string			true	"label id"
-//	@Param		label						body		form.PhotoLabel	true	"assignment uncertainty and optional label name"
+//	@Success	200								{object}	entity.Photo
+//	@Failure	400,401,403,404,409,413,429,500	{object}	i18n.Response
+//	@Param		uid								path		string			true	"photo uid"
+//	@Param		id								path		string			true	"label id"
+//	@Param		label							body		form.PhotoLabel	true	"assignment uncertainty and optional label name"
 //	@Router		/api/v1/photos/{uid}/label/{id} [put]
 func UpdatePhotoLabel(router *gin.RouterGroup) {
 	router.PUT("/photos/:uid/label/:id", func(c *gin.Context) {
@@ -311,7 +312,10 @@ func UpdatePhotoLabel(router *gin.RouterGroup) {
 			} else if label.Label == nil {
 				Abort(c, http.StatusNotFound, i18n.ErrLabelNotFound)
 				return
-			} else if err = label.Label.Rename(*frm.Label.Name); err != nil {
+			} else if err = label.Label.Rename(*frm.Label.Name); errors.Is(err, entity.ErrLabelExists) {
+				Abort(c, http.StatusConflict, i18n.ErrAlreadyExists, txt.Clip(clean.NameCapitalized(*frm.Label.Name), txt.ClipName))
+				return
+			} else if err != nil {
 				logErr("label", err)
 				AbortSaveFailed(c)
 				return

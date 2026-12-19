@@ -48,6 +48,47 @@ func findLabelByExactName(name string) *Label {
 	return result
 }
 
+// findActiveLabelByName returns an active label other than excludeID whose name matches name case-insensitively.
+// Candidates are compared in Go, since a collation may also ignore accents and SQLite's LOWER folds ASCII only.
+func findActiveLabelByName(name string, excludeID uint) (*Label, error) {
+	name = normalizeLabelName(name)
+
+	if name == "" {
+		return nil, ErrInvalidName
+	}
+
+	var candidates []Label
+
+	stmt := Db().Where("(LOWER(label_name) = LOWER(?) OR custom_slug <> '' AND custom_slug = ?)", name, txt.Slug(name))
+
+	if excludeID > 0 {
+		stmt = stmt.Where("id <> ?", excludeID)
+	}
+
+	if err := stmt.Find(&candidates).Error; err != nil {
+		return nil, err
+	}
+
+	for i := range candidates {
+		if sameLabelName(candidates[i].LabelName, name) {
+			return &candidates[i], nil
+		}
+	}
+
+	return nil, nil
+}
+
+// labelNameAvailable returns ErrLabelExists if an active label other than excludeID has the same name.
+func labelNameAvailable(name string, excludeID uint) error {
+	if found, err := findActiveLabelByName(name, excludeID); err != nil {
+		return err
+	} else if found != nil {
+		return ErrLabelExists
+	}
+
+	return nil
+}
+
 // acceptLabelSlugMatch reports whether a slug-based hit resolves to the queried
 // name: canonical names match (homophone-safe), or the candidate was renamed
 // away (immutable LabelSlug holds the old slug, CustomSlug holds the new one).

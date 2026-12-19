@@ -1,13 +1,17 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/i18n"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 func TestAddPhotoLabel(t *testing.T) {
@@ -17,6 +21,27 @@ func TestAddPhotoLabel(t *testing.T) {
 		r := PerformRequestWithBody(app, "POST", "/api/v1/photos/ps6sg6be2lvl0yh8/label", `{"Name": "testAddLabel", "Uncertainty": 95, "Priority": 2}`)
 		assert.Equal(t, http.StatusOK, r.Code)
 		assert.Contains(t, r.Body.String(), "TestAddLabel")
+	})
+	t.Run("DeletedTwin", func(t *testing.T) {
+		suffix := rnd.Base36(8)
+		deleted := entity.NewLabel("Add Twin "+suffix, 0)
+		require.NoError(t, deleted.Create())
+		active := entity.NewLabel("Add Twin Other "+suffix, 0)
+		require.NoError(t, active.Create())
+		t.Cleanup(func() {
+			_ = entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "label_id IN (?)", []uint{deleted.ID, active.ID}).Error
+			_ = entity.UnscopedDb().Delete(&entity.Label{}, "id IN (?)", []uint{deleted.ID, active.ID}).Error
+		})
+		require.NoError(t, deleted.Delete())
+		require.NoError(t, active.Rename(deleted.LabelName))
+
+		app, router, _ := NewApiTest()
+		AddPhotoLabel(router)
+		r := PerformRequestWithBody(app, "POST", "/api/v1/photos/ps6sg6be2lvl0yh8/label", `{"Name": "`+deleted.LabelName+`", "Uncertainty": 10, "Priority": 2}`)
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.True(t, gjson.Get(r.Body.String(), fmt.Sprintf("Labels.#(LabelID==%d)", active.ID)).Exists())
+		assert.False(t, gjson.Get(r.Body.String(), fmt.Sprintf("Labels.#(LabelID==%d)", deleted.ID)).Exists())
+		assert.Error(t, entity.Db().First(&entity.Label{}, deleted.ID).Error)
 	})
 	t.Run("AddExistingLabel", func(t *testing.T) {
 		app, router, _ := NewApiTest()
@@ -114,6 +139,16 @@ func TestUpdatePhotoLabel(t *testing.T) {
 		assert.Equal(t, "0", uncertainty.String())
 		assert.Equal(t, "manual", src.String())
 		assert.Equal(t, "COW", name.String())
+	})
+	t.Run("NameExists", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		UpdatePhotoLabel(router)
+		r := PerformRequestWithBody(app, "PUT", "/api/v1/photos/ps6sg6be2lvl0yh0/label/1000006", `{"Label": {"Name": "flower"}}`)
+		assert.Equal(t, http.StatusConflict, r.Code)
+		assert.Equal(t, i18n.Msg(i18n.ErrAlreadyExists, "Flower"), gjson.Get(r.Body.String(), "error").String())
+		label := entity.Label{}
+		require.NoError(t, entity.Db().First(&label, 1000006).Error)
+		assert.NotEqual(t, "Flower", label.LabelName)
 	})
 	t.Run("photo not found", func(t *testing.T) {
 		app, router, _ := NewApiTest()

@@ -14,6 +14,9 @@ var (
 	// ErrInvalidUserUID is returned when settings or details are written without a valid user UID.
 	ErrInvalidUserUID = fmt.Errorf("invalid user uid")
 
+	// ErrLabelExists is returned when a label cannot be renamed because another label has the same name.
+	ErrLabelExists = fmt.Errorf("label already exists")
+
 	// ErrInUse is returned when a record cannot be deleted because other records still reference it.
 	ErrInUse = fmt.Errorf("in use")
 

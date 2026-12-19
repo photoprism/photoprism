@@ -2,6 +2,7 @@ package entity
 
 import (
 	"errors"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -39,24 +40,74 @@ func TestLabel_Rename(t *testing.T) {
 		assert.Equal(t, before, stored)
 		require.NoError(t, label.Rename("Renamed Label Control"))
 	})
-	t.Run("ExistingNameKeepsRows", func(t *testing.T) {
+	t.Run("ExistingNameRefused", func(t *testing.T) {
 		target := renameTestLabel(t, "Existing "+rnd.GenerateUID('l'))
 		source := renameTestLabel(t, "Source "+rnd.GenerateUID('l'))
 		control := renameTestLabel(t, "Control "+rnd.GenerateUID('l'))
-		uid, slug := source.LabelUID, source.LabelSlug
+		sourceBefore, controlBefore := *source, *control
 		frm, err := form.NewLabel(control)
 		require.NoError(t, err)
-		frm.LabelName = target.LabelName
-		require.NoError(t, control.SaveForm(frm))
-		require.NoError(t, source.Rename(target.LabelName))
-		assert.Equal(t, control.LabelName, source.LabelName)
-		assert.Equal(t, control.CustomSlug, source.CustomSlug)
-		assert.Equal(t, uid, source.LabelUID)
-		assert.Equal(t, slug, source.LabelSlug)
-		assert.NotEqual(t, target.ID, source.ID)
-		var n int64
-		require.NoError(t, Db().Model(&Label{}).Where("id IN (?)", []uint{target.ID, source.ID, control.ID}).Count(&n).Error)
-		assert.EqualValues(t, 3, n)
+		frm.LabelName = strings.ToUpper(target.LabelName)
+		require.ErrorIs(t, control.SaveForm(frm), ErrLabelExists)
+		assert.Equal(t, controlBefore, *control)
+		require.ErrorIs(t, source.Rename(target.LabelName), ErrLabelExists)
+		require.ErrorIs(t, source.Rename(strings.ToLower(target.LabelName)), ErrLabelExists)
+		assert.Equal(t, sourceBefore, *source)
+		for _, before := range []Label{sourceBefore, controlBefore} {
+			var stored Label
+			require.NoError(t, Db().First(&stored, before.ID).Error)
+			assert.Equal(t, before.LabelName, stored.LabelName)
+			assert.Equal(t, before.CustomSlug, stored.CustomSlug)
+		}
+	})
+	t.Run("ExistingTwinEditable", func(t *testing.T) {
+		twin := renameTestLabel(t, "Twin "+rnd.GenerateUID('l'))
+		label := renameTestLabel(t, "Twin Other "+rnd.GenerateUID('l'))
+		require.NoError(t, UnscopedDb().Model(label).UpdateColumn("label_name", twin.LabelName).Error)
+		label.LabelName = twin.LabelName
+		frm, err := form.NewLabel(label)
+		require.NoError(t, err)
+		frm.LabelDescription = "Twin description control"
+		require.NoError(t, label.SaveForm(frm))
+		require.NoError(t, label.Rename(twin.LabelName))
+		var stored Label
+		require.NoError(t, Db().First(&stored, label.ID).Error)
+		assert.Equal(t, twin.LabelName, stored.LabelName)
+		assert.Equal(t, "Twin description control", stored.LabelDescription)
+	})
+	t.Run("LegacyNameEditable", func(t *testing.T) {
+		suffix := strings.ToLower(rnd.GenerateUID('l'))
+		renameTestLabel(t, "Legacy "+suffix)
+		label := renameTestLabel(t, "Legacy Other "+suffix)
+		require.NoError(t, UnscopedDb().Model(label).UpdateColumn("label_name", "legacy "+suffix).Error)
+		label.LabelName = "legacy " + suffix
+		frm, err := form.NewLabel(label)
+		require.NoError(t, err)
+		frm.LabelDescription = "Legacy description control"
+		require.NoError(t, label.SaveForm(frm))
+		var stored Label
+		require.NoError(t, Db().First(&stored, label.ID).Error)
+		assert.Equal(t, "Legacy description control", stored.LabelDescription)
+	})
+	t.Run("CaseOnly", func(t *testing.T) {
+		label := renameTestLabel(t, "Case "+rnd.GenerateUID('l'))
+		upper := strings.ToUpper(label.LabelName)
+		require.NoError(t, label.Rename(upper))
+		assert.Equal(t, upper, label.LabelName)
+		frm, err := form.NewLabel(label)
+		require.NoError(t, err)
+		frm.LabelName = strings.ToLower(upper)
+		require.NoError(t, label.SaveForm(frm))
+		var stored Label
+		require.NoError(t, Db().First(&stored, label.ID).Error)
+		assert.Equal(t, label.LabelName, stored.LabelName)
+	})
+	t.Run("DeletedNameAllowed", func(t *testing.T) {
+		deleted := renameTestLabel(t, "Deleted "+rnd.GenerateUID('l'))
+		source := renameTestLabel(t, "Source "+rnd.GenerateUID('l'))
+		require.NoError(t, deleted.Delete())
+		require.NoError(t, source.Rename(deleted.LabelName))
+		assert.Equal(t, deleted.LabelName, source.LabelName)
 	})
 	t.Run("DistinctNamesShareSlugBase", func(t *testing.T) {
 		suffix := rnd.GenerateUID('l')
@@ -188,4 +239,44 @@ func TestPhoto_SaveLabels_RestoreOnError(t *testing.T) {
 	t.Cleanup(func() { Db().Callback().Update().Remove("test:metadata-save-error") })
 	require.ErrorContains(t, photo.SaveLabels(), "metadata write control")
 	assert.Equal(t, before, photo.Labels)
+}
+
+// TestLabel_RestoreOrActive checks that a deleted label gives way to an active label with the same name.
+func TestLabel_RestoreOrActive(t *testing.T) {
+	t.Run("Active", func(t *testing.T) {
+		label := renameTestLabel(t, "Restore Active "+rnd.GenerateUID('l'))
+		result, err := label.RestoreOrActive()
+		require.NoError(t, err)
+		assert.Same(t, label, result)
+	})
+	t.Run("Restore", func(t *testing.T) {
+		label := renameTestLabel(t, "Restore Deleted "+rnd.GenerateUID('l'))
+		require.NoError(t, label.Delete())
+		found := FirstOrCreateLabel(NewLabel(label.LabelName, 0))
+		require.NotNil(t, found)
+		require.True(t, found.Deleted())
+		result, err := found.RestoreOrActive()
+		require.NoError(t, err)
+		assert.Equal(t, label.ID, result.ID)
+		assert.False(t, result.Deleted())
+		require.NoError(t, Db().First(&Label{}, label.ID).Error)
+	})
+	t.Run("ActiveTwin", func(t *testing.T) {
+		deleted := renameTestLabel(t, "Restore Twin "+rnd.GenerateUID('l'))
+		active := renameTestLabel(t, "Restore Twin Other "+rnd.GenerateUID('l'))
+		require.NoError(t, deleted.Delete())
+		require.NoError(t, active.Rename(strings.ToUpper(deleted.LabelName)))
+		found := FirstOrCreateLabel(NewLabel(deleted.LabelName, 0))
+		require.NotNil(t, found)
+		result, err := found.RestoreOrActive()
+		require.NoError(t, err)
+		assert.Equal(t, active.ID, result.ID)
+		assert.ErrorIs(t, Db().First(&Label{}, deleted.ID).Error, gorm.ErrRecordNotFound)
+	})
+	t.Run("Nil", func(t *testing.T) {
+		var label *Label
+		result, err := label.RestoreOrActive()
+		require.NoError(t, err)
+		assert.Nil(t, result)
+	})
 }

@@ -139,6 +139,13 @@ func (m *Label) SaveForm(f *form.Label) error {
 	labelMutex.Lock()
 	defer labelMutex.Unlock()
 
+	// An unchanged name is not checked, so labels that already share a name stay editable.
+	if normalizeLabelName(f.LabelName) != normalizeLabelName(m.LabelName) {
+		if err := labelNameAvailable(f.LabelName, m.ID); err != nil {
+			return err
+		}
+	}
+
 	if err := deepcopier.Copy(m).From(f); err != nil {
 		return err
 	}
@@ -206,6 +213,25 @@ func (m *Label) Restore() error {
 	m.DeletedAt = DeletedAt{}
 
 	return nil
+}
+
+// RestoreOrActive returns an active label with the same name in place of a deleted label, or else restores it.
+// On an error, it returns the label itself.
+func (m *Label) RestoreOrActive() (*Label, error) {
+	if m == nil || !m.Deleted() {
+		return m, nil
+	}
+
+	labelMutex.Lock()
+	defer labelMutex.Unlock()
+
+	if active, err := findActiveLabelByName(m.LabelName, m.ID); err != nil {
+		return m, err
+	} else if active != nil {
+		return active, nil
+	}
+
+	return m, m.Restore()
 }
 
 // HasID tests if the entity has an ID and a valid UID.
@@ -333,6 +359,11 @@ func (m *Label) Rename(name string) error {
 	renamed := *m
 	if !renamed.SetName(name) {
 		return ErrInvalidName
+	}
+	if renamed.LabelName != normalizeLabelName(m.LabelName) {
+		if err := labelNameAvailable(name, m.ID); err != nil {
+			return err
+		}
 	}
 	if err := ensureUniqueLabelSlugs(&renamed); err != nil {
 		return err
