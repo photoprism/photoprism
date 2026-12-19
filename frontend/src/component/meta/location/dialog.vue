@@ -206,7 +206,15 @@ export default {
     // confirm emits the shown position, but first applies typed coordinates that are not shown yet, so they are
     // shown, with their place looked up, and a second Confirm confirms them.
     confirm() {
-      if (this.$refs.input?.applyPending?.()) {
+      const input = this.$refs.input;
+
+      if (input?.applyPending?.()) {
+        return;
+      }
+
+      // Text that does not parse keeps the dialog open and shows "Invalid", so it is never dropped silently.
+      if (input?.coordinateInput && !input.isValidCoordinateInput) {
+        input.applyCoordinates?.();
         return;
       }
 

@@ -272,6 +272,86 @@ describe("PMetaLocationDialog", () => {
       expect(dialog.emitted("confirm")).toEqual([[{ lat: 52.52, lng: 13.405, location: null }]]);
     });
 
+    it("keeps the dialog open and shows Invalid when Confirm finds text that does not parse", async () => {
+      dialog = mount(PMetaLocationDialog, {
+        props: { visible: true, latlng: [52.52, 13.405] },
+        global: {
+          mocks: {
+            $api: {
+              get: vi.fn(() => {
+                const d = deferred();
+                requests.push(d);
+                return d.promise;
+              }),
+            },
+            $view: { enter: vi.fn(), leave: vi.fn() },
+          },
+          stubs: {
+            VDialog: { template: "<div><slot /></div>" },
+            PMap: { template: '<div class="p-map"></div>', methods: { removeMarker() {}, flyTo() {} } },
+          },
+        },
+      });
+
+      const field = dialog.find(".input-coordinates input");
+      await field.setValue("48°51");
+
+      dialog.vm.confirm();
+      await flushPromises();
+
+      expect(dialog.emitted("confirm")).toBeFalsy();
+      expect(dialog.emitted("update:latlng")).toBeFalsy();
+      expect(field.element.value).toBe("48°51");
+      expect(dialog.find(".input-coordinates .v-messages").text()).toBe("Invalid");
+
+      // Once the text parses, Confirm applies it first and confirms it on the next click.
+      await field.setValue("48.8566, 2.3522");
+      await flushPromises();
+      // A message that is leaving stays in the DOM until its transition ends.
+      const shown = dialog.findAll(".input-coordinates .v-messages__message").filter((m) => !m.classes("slide-y-transition-leave-active"));
+      expect(shown).toHaveLength(0);
+      dialog.vm.confirm();
+      await flushPromises();
+      expect(dialog.emitted("confirm")).toBeFalsy();
+      expect([dialog.vm.currentLat, dialog.vm.currentLng]).toEqual([48.8566, 2.3522]);
+
+      requests.at(-1).resolve(place("Paris"));
+      await flushPromises();
+      dialog.vm.confirm();
+      expect(dialog.emitted("confirm")).toEqual([[{ lat: 48.8566, lng: 2.3522, location: { place: { label: "Paris" } } }]]);
+    });
+
+    it("confirms in one click when the real input is empty", async () => {
+      dialog = mount(PMetaLocationDialog, {
+        props: { visible: true, latlng: [52.52, 13.405] },
+        global: {
+          mocks: {
+            $api: {
+              get: vi.fn(() => {
+                const d = deferred();
+                requests.push(d);
+                return d.promise;
+              }),
+            },
+            $view: { enter: vi.fn(), leave: vi.fn() },
+          },
+          stubs: {
+            VDialog: { template: "<div><slot /></div>" },
+            PMap: { template: '<div class="p-map"></div>', methods: { removeMarker() {}, flyTo() {} } },
+          },
+        },
+      });
+
+      // Typing and deleting the text leaves the field empty.
+      const field = dialog.find(".input-coordinates input");
+      await field.setValue("4");
+      await field.setValue("");
+      expect(dialog.vm.$refs.input.coordinateInput).toBe("");
+      dialog.vm.confirm();
+
+      expect(dialog.emitted("confirm")).toEqual([[{ lat: 52.52, lng: 13.405, location: null }]]);
+    });
+
     it("applies coordinates typed into the real input on the first Confirm of a dialog without a position", async () => {
       dialog = mount(PMetaLocationDialog, {
         props: { visible: true, latlng: [0, 0] },
