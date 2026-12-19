@@ -894,6 +894,21 @@
                 "SiteUrl": {
                     "type": "string"
                 },
+                "SmtpEnabled": {
+                    "type": "boolean"
+                },
+                "SmtpFrom": {
+                    "type": "string"
+                },
+                "SmtpHost": {
+                    "type": "string"
+                },
+                "SmtpPort": {
+                    "type": "integer"
+                },
+                "SmtpTLS": {
+                    "type": "boolean"
+                },
                 "TLSCert": {
                     "type": "string"
                 },
@@ -1743,6 +1758,35 @@
                 },
                 "Year": {
                     "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "entity.Invite": {
+            "properties": {
+                "AcceptUrl": {
+                    "type": "string"
+                },
+                "CreatedAt": {
+                    "type": "string"
+                },
+                "CreatedBy": {
+                    "type": "string"
+                },
+                "Email": {
+                    "type": "string"
+                },
+                "ExpiresAt": {
+                    "type": "string"
+                },
+                "ShareUID": {
+                    "type": "string"
+                },
+                "UID": {
+                    "type": "string"
+                },
+                "UsedAt": {
+                    "type": "string"
                 }
             },
             "type": "object"
@@ -2979,6 +3023,17 @@
             },
             "type": "object"
         },
+        "form.Invite": {
+            "properties": {
+                "Email": {
+                    "type": "string"
+                },
+                "ExpiresAt": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
         "form.Label": {
             "properties": {
                 "Description": {
@@ -3447,6 +3502,20 @@
                 "SyncYaml": {
                     "description": "YAML sidecar files: -1 disabled, 0 default (enabled), 1 enabled.",
                     "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "form.Share": {
+            "properties": {
+                "ExpiresAt": {
+                    "type": "string"
+                },
+                "Perm": {
+                    "type": "integer"
+                },
+                "UserUID": {
+                    "type": "string"
                 }
             },
             "type": "object"
@@ -6257,6 +6326,224 @@
                 ]
             }
         },
+        "/api/v1/albums/{uid}/invites": {
+            "get": {
+                "operationId": "GetAlbumInvites",
+                "parameters": [
+                    {
+                        "description": "album uid",
+                        "in": "path",
+                        "name": "uid",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "items": {
+                                "$ref": "#/definitions/entity.Invite"
+                            },
+                            "type": "array"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    }
+                },
+                "summary": "returns all album invites for the given album UID as JSON",
+                "tags": [
+                    "Albums"
+                ]
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "operationId": "CreateAlbumInvite",
+                "parameters": [
+                    {
+                        "description": "album uid",
+                        "in": "path",
+                        "name": "uid",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "invite settings: Email, optional ExpiresAt",
+                        "in": "body",
+                        "name": "invite",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/form.Invite"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/entity.Invite"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    }
+                },
+                "summary": "creates a single-use email invite for an album and mails it",
+                "tags": [
+                    "Albums"
+                ]
+            }
+        },
+        "/api/v1/albums/{uid}/invites/{token}": {
+            "delete": {
+                "consumes": [
+                    "application/json"
+                ],
+                "operationId": "DeleteAlbumInvite",
+                "parameters": [
+                    {
+                        "description": "album uid",
+                        "in": "path",
+                        "name": "uid",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "invite token",
+                        "in": "path",
+                        "name": "token",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/entity.Invite"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    }
+                },
+                "summary": "revokes an album invite and returns it as JSON",
+                "tags": [
+                    "Albums"
+                ]
+            }
+        },
         "/api/v1/albums/{uid}/like": {
             "delete": {
                 "consumes": [
@@ -6812,6 +7099,218 @@
                     }
                 },
                 "summary": "adds photos to an album",
+                "tags": [
+                    "Albums"
+                ]
+            }
+        },
+        "/api/v1/albums/{uid}/shares": {
+            "get": {
+                "operationId": "GetAlbumShares",
+                "parameters": [
+                    {
+                        "description": "album uid",
+                        "in": "path",
+                        "name": "uid",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "items": {
+                                "$ref": "#/definitions/entity.UserShare"
+                            },
+                            "type": "array"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    }
+                },
+                "summary": "returns all direct user shares for the given album UID as JSON",
+                "tags": [
+                    "Albums"
+                ]
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "operationId": "CreateAlbumShare",
+                "parameters": [
+                    {
+                        "description": "album uid",
+                        "in": "path",
+                        "name": "uid",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "share settings: UserUID, optional Perm (view only), optional ExpiresAt",
+                        "in": "body",
+                        "name": "share",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/form.Share"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/entity.UserShare"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    }
+                },
+                "summary": "grants a registered user direct access to an album and returns the share as JSON",
+                "tags": [
+                    "Albums"
+                ]
+            }
+        },
+        "/api/v1/albums/{uid}/shares/{useruid}": {
+            "delete": {
+                "consumes": [
+                    "application/json"
+                ],
+                "operationId": "DeleteAlbumShare",
+                "parameters": [
+                    {
+                        "description": "album uid",
+                        "in": "path",
+                        "name": "uid",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "user uid",
+                        "in": "path",
+                        "name": "useruid",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/entity.UserShare"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    }
+                },
+                "summary": "deletes a direct user share for an album and returns it as JSON",
                 "tags": [
                     "Albums"
                 ]
@@ -9425,6 +9924,77 @@
                 "summary": "start indexing",
                 "tags": [
                     "Library"
+                ]
+            }
+        },
+        "/api/v1/invites/{token}/accept": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "operationId": "AcceptAlbumInvite",
+                "parameters": [
+                    {
+                        "description": "invite token",
+                        "in": "path",
+                        "name": "token",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "account settings: Name, Password",
+                        "in": "body",
+                        "name": "account",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/form.User"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/entity.UserShare"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    }
+                },
+                "summary": "consumes a single-use invite token, creates the user account and grants a view-only album share",
+                "tags": [
+                    "Albums"
                 ]
             }
         },
