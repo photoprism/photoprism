@@ -13,6 +13,7 @@ import (
 
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/geo"
 	"github.com/photoprism/photoprism/pkg/txt"
 	"github.com/photoprism/photoprism/pkg/txt/clip"
 )
@@ -143,7 +144,18 @@ func (m *Photo) LoadFromYaml(fileName string) error {
 		return err
 	}
 
-	if err = yaml.Unmarshal(data, m); err != nil {
+	lat, lng := m.PhotoLat, m.PhotoLng
+
+	err = yaml.Unmarshal(data, m)
+
+	// Keep the position found so far if the file holds coordinates out of range, also when decoding failed,
+	// since the decoder sets the other fields before it reports an error.
+	if !geo.CoordinatesInRange(m.PhotoLat, m.PhotoLng) {
+		log.Infof("photo: ignored coordinates out of range in %s", clean.Log(filepath.Base(filePath)))
+		m.PhotoLat, m.PhotoLng = lat, lng
+	}
+
+	if err != nil {
 		return err
 	}
 
