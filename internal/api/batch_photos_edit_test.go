@@ -53,6 +53,24 @@ func TestBatchPhotosEdit(t *testing.T) {
 
 		assert.Equal(t, http.StatusRequestEntityTooLarge, resp.Code)
 	})
+	t.Run("CoordinatesOutOfRange", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		BatchPhotosEdit(router)
+
+		before, err := query.PhotoByUID("pqkm36fjqvset9uy")
+		require.NoError(t, err)
+		for _, values := range []string{
+			`{"Lat": {"value": 500, "action": "update"}}`,
+			`{"Lat": {"value": 52.5, "action": "update"}, "Lng": {"value": -181, "action": "update"}}`,
+		} {
+			resp := PerformRequestWithBody(app, http.MethodPost, "/api/v1/batch/photos/edit", `{"photos": ["pqkm36fjqvset9uy"], "values": `+values+`}`)
+			assert.Equal(t, http.StatusBadRequest, resp.Code, values)
+		}
+		after, err := query.PhotoByUID("pqkm36fjqvset9uy")
+		require.NoError(t, err)
+		assert.Equal(t, before.PhotoLat, after.PhotoLat)
+		assert.Equal(t, before.PhotoLng, after.PhotoLng)
+	})
 	t.Run("SuccessNoChange", func(t *testing.T) {
 		// Create new API test instance.
 		app, router, _ := NewApiTest()

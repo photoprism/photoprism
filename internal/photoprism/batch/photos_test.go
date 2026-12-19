@@ -289,3 +289,31 @@ func runNewPhotosFormWithEntitiesFallsBack(t *testing.T) {
 		assert.Equal(t, len(legacy.Labels.Items), len(withNil.Labels.Items))
 	}
 }
+
+func TestPhotosForm_CoordinatesInRange(t *testing.T) {
+	t.Run("NoUpdate", func(t *testing.T) {
+		f := &PhotosForm{
+			PhotoLat: Float64{Value: 500, Action: ActionNone},
+			PhotoLng: Float64{Value: -500, Mixed: true},
+		}
+		assert.True(t, f.CoordinatesInRange())
+	})
+	t.Run("UpdateInRange", func(t *testing.T) {
+		f := &PhotosForm{
+			PhotoLat: Float64{Value: -52.5108869, Action: ActionUpdate},
+			PhotoLng: Float64{Value: 13.398947, Action: ActionUpdate},
+		}
+		assert.True(t, f.CoordinatesInRange())
+	})
+	t.Run("LatitudeOutOfRange", func(t *testing.T) {
+		f := &PhotosForm{PhotoLat: Float64{Value: 500, Action: ActionUpdate}}
+		assert.False(t, f.CoordinatesInRange())
+	})
+	t.Run("LongitudeOutOfRange", func(t *testing.T) {
+		f := &PhotosForm{
+			PhotoLat: Float64{Value: 48.8566, Action: ActionUpdate},
+			PhotoLng: Float64{Value: -181, Action: ActionUpdate},
+		}
+		assert.False(t, f.CoordinatesInRange())
+	})
+}
