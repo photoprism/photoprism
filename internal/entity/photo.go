@@ -1416,6 +1416,9 @@ func (m *Photo) Approve() error {
 		return nil
 	}
 
+	// The Review count includes only active pictures, which have a quality from 0 to 2 at this point.
+	counted := m.IsActive()
+
 	// Restore photo if archived.
 	if err := m.Restore(); err != nil {
 		return err
@@ -1432,9 +1435,11 @@ func (m *Photo) Approve() error {
 	// Update precalculated photo and file counts.
 	UpdateCountsAsync()
 
-	event.Publish("count.review", event.Data{
-		"count": -1,
-	})
+	if counted {
+		event.Publish("count.review", event.Data{
+			"count": -1,
+		})
+	}
 
 	return nil
 }
