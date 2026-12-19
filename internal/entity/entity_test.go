@@ -3,6 +3,7 @@ package entity
 import (
 	"os"
 	"testing"
+	"time"
 
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
@@ -31,7 +32,14 @@ func runTestMain(m *testing.M) int {
 		os.Getenv("PHOTOPRISM_TEST_DSN"))
 	defer db.Close()
 
-	return m.Run()
+	code := m.Run()
+
+	// Background jobs such as count updates must finish before the database closes.
+	if !WaitForAsyncJobsTimeout(30 * time.Second) {
+		log.Warnf("test: closing the database while async jobs are still running")
+	}
+
+	return code
 }
 
 func TestTypeString(t *testing.T) {
