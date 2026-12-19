@@ -458,7 +458,7 @@ test.meta("testID", "albums-012").meta({ type: "short", mode: "public" })("Commo
 
 test.meta("testID", "albums-013").meta({ type: "short", mode: "public" })("Common: Apply the sampled scrims to a bright cover throughout collapse", async (t) => {
   await t.resizeWindow(900, 550);
-  await album.openMockCover("#f5f5f5", page.cardTitle);
+  await album.openMockCover("#f5f5f5", "d7d8e9b9e5758bd56e95b212714dea53a1ffd9af", page.cardTitle); // Beach / Greece
   // The fixture album has no description, so its title only needs the contrast for large text.
   await t.expect(album.coverStyleNumber(".p-album-header", "--album-cover-shade")).eql(0.4);
   await t.expect(album.coverStyleNumber(".album-toolbar--cover", "--album-toolbar-shade")).eql(0.52);
@@ -472,7 +472,7 @@ test.meta("testID", "albums-013").meta({ type: "short", mode: "public" })("Commo
 
 test.meta("testID", "albums-014").meta({ type: "short", mode: "public" })("Common: Apply the default toolbar scrim when a dark cover collapses", async (t) => {
   await t.resizeWindow(900, 550);
-  await album.openMockCover("#222", page.cardTitle);
+  await album.openMockCover("#222", "95d6c620e4c91361d3df4f0bb43f7b1113e419ca", page.cardTitle); // Zebra / South Africa
   await t.expect(album.coverStyleNumber(".album-toolbar--cover", "--album-toolbar-shade")).eql(0);
 
   await album.scrollToCoverMidpoint();

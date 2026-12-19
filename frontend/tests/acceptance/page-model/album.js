@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { ClientFunction, RequestMock, Selector, t } from "testcafe";
 import { createCoverFixture } from "./helpers";
 import Menu from "./menu";
@@ -72,9 +71,8 @@ export default class Page {
     await t.expect(scrim).within(0.99 - handover, 1.01 - handover, "Scrim must fade out only once the glass dominates");
   }
 
-  // openMockCover opens a scrollable album with a fresh thumbnail URL for each test.
-  async openMockCover(fill, cardTitle) {
-    const hash = randomBytes(20).toString("hex");
+  // openMockCover opens a scrollable album whose cover, the picture file with the given hash, shows a plain fill color.
+  async openMockCover(fill, hash, cardTitle) {
     const photoUids = ["pqmxlr13cfrqetk8", "pqmxlr12pi8arvey", "pqmxlr23mv73aj2f", "pqmxlr214fgxt1as", "pqmxlr21zjj8qdq6", "pqmxlr2336sct5nc"];
     const uid = await createCoverFixture(t, `Album Contrast ${Date.now()}`, photoUids, hash);
     const cover = RequestMock()
