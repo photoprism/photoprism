@@ -4,7 +4,7 @@ applyTo: "frontend/**"
 
 # Frontend Instructions (Vue 3)
 
-**Last Updated:** July 28, 2026
+**Last Updated:** December 17, 2026
 
 Detailed rules live in `frontend/AGENTS.md`; dependency pins and the override layer are documented in `frontend/README.md`.
 
@@ -32,4 +32,6 @@ Detailed rules live in `frontend/AGENTS.md`; dependency pins and the override la
 - Every user-visible string goes through `$gettext`; never hardcode a locale string. Standardized technical identifiers such as `Client ID`, `OIDC`, and `UUID` stay literal.
 - Tooltips, labels, buttons, and short imperative phrases use Title Case; running prose, full sentences, and notifications use sentence case.
 - A native void element (`<img>`, `<br>`, `<input>`) silently drops every following bare `{{ $gettext(...) }}` from the catalog — wrap the interpolation in an element such as `<span>`. `make lint-js` flags this pattern.
-- New strings only reach the translators once `make gettext-extract` has run. Land the regenerated catalogs as a separate commit rather than inside a feature commit.
+- Search `frontend/src/locales/translations.pot` before adding a string. Reuse an existing message if the meaning and context match.
+- Unless the task explicitly includes a catalog update, do not run `make gettext-extract`, `make gettext-compile`, or equivalent commands that update catalogs. Keep catalogs under `frontend/src/locales/` and `assets/locales/` out of feature edits, commits, and PRs.
+- A maintainer regenerates the catalogs in a separate commit before release. After adding or moving translated strings, run `make gettext-lint` and report any findings. Missing coverage for a new string is not permission to regenerate catalogs.

@@ -576,7 +576,7 @@ func (c *Config) ClientUser(withSettings bool) *ClientConfig {
 		Take(&cfg.Count)
 
 	// The page counts use the conditions of the pages that list them: hidden includes pictures without a valid
-	// primary file, which every other count leaves out, and pictures in review are counted from quality -1.
+	// primary file, which every other count leaves out, and review counts quality 0 to 2.
 	public, private := "", "COUNT(CASE WHEN photo_private = TRUE AND broken.photo_id IS NULL THEN 1 END)"
 
 	if hidePrivate {
@@ -584,12 +584,6 @@ func (c *Config) ClientUser(withSettings bool) *ClientConfig {
 	} else {
 		private = "0"
 	}
-
-	// The totals include the pictures in review that have a quality, so the total subtracts only those.
-	photoCounts := struct {
-		ClientCounts
-		ReviewListed int
-	}{ClientCounts: cfg.Count}
 
 	c.Db().
 		Table("photos").
@@ -601,14 +595,11 @@ func (c *Config) ClientUser(withSettings bool) *ClientConfig {
 			"COUNT(CASE WHEN photo_type = 'document' AND photo_quality > -1 AND broken.photo_id IS NULL" + public + " THEN 1 END) AS documents, " +
 			"COUNT(CASE WHEN photo_quality = -1" + public + " THEN 1 END) AS hidden, " +
 			"COUNT(CASE WHEN photo_type NOT IN ('animated','video','live','audio','document') AND photo_quality > -1 AND broken.photo_id IS NULL" + public + " THEN 1 END) AS photos, " +
-			"COUNT(CASE WHEN photo_quality < 3 AND broken.photo_id IS NULL" + public + " THEN 1 END) AS review, " +
-			"COUNT(CASE WHEN photo_quality BETWEEN 0 AND 2 AND broken.photo_id IS NULL" + public + " THEN 1 END) AS review_listed, " +
+			"COUNT(CASE WHEN " + entity.PhotoReviewCond + " AND broken.photo_id IS NULL" + public + " THEN 1 END) AS review, " +
 			"COUNT(CASE WHEN photo_favorite = TRUE AND photo_quality > -1 AND broken.photo_id IS NULL" + public + " THEN 1 END) AS favorites, " +
 			private + " AS private").
 		Where("photos.deleted_at IS NULL").
-		Take(&photoCounts)
-
-	cfg.Count = photoCounts.ClientCounts
+		Take(&cfg.Count)
 
 	// Get number of archived pictures.
 	if c.Settings().Features.Archive {
@@ -625,7 +616,7 @@ func (c *Config) ClientUser(withSettings bool) *ClientConfig {
 
 	// Exclude pictures in review from total count.
 	if c.Settings().Features.Review {
-		cfg.Count.All -= photoCounts.ReviewListed
+		cfg.Count.All -= cfg.Count.Review
 	}
 
 	c.Db().

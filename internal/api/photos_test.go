@@ -132,6 +132,46 @@ func TestUpdatePhoto(t *testing.T) {
 		r := PerformRequestWithBody(app, "PUT", "/api/v1/photos/ps6sg6be2lvl0y13", `{"Name": "Updated01", "Country": 123}`)
 		assert.Equal(t, http.StatusBadRequest, r.Code)
 	})
+	t.Run("CoordinatesOutOfRange", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		UpdatePhoto(router)
+
+		before, err := query.PhotoByUID("ps6sg6be2lvl0y13")
+		require.NoError(t, err)
+		for _, body := range []string{`{"Lat": 500, "Lng": 13.4}`, `{"Lat": 52.5, "Lng": -181}`} {
+			r := PerformRequestWithBody(app, http.MethodPut, "/api/v1/photos/ps6sg6be2lvl0y13", body)
+			assert.Equal(t, http.StatusBadRequest, r.Code, body)
+		}
+		after, err := query.PhotoByUID("ps6sg6be2lvl0y13")
+		require.NoError(t, err)
+		assert.Equal(t, before.PhotoLat, after.PhotoLat)
+		assert.Equal(t, before.PhotoLng, after.PhotoLng)
+	})
+	t.Run("CoordinatesMinorOvershoot", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		UpdatePhoto(router)
+		restorePhotoPosition(t, "ps6sg6be2lvl0y13")
+
+		r := PerformRequestWithBody(app, http.MethodPut, "/api/v1/photos/ps6sg6be2lvl0y13", `{"Lat": 90.00005, "Lng": -180}`)
+		assert.Equal(t, http.StatusOK, r.Code)
+		after, err := query.PhotoByUID("ps6sg6be2lvl0y13")
+		require.NoError(t, err)
+		assert.Equal(t, 90.0, after.PhotoLat)
+		assert.Equal(t, -180.0, after.PhotoLng)
+	})
+	t.Run("StoredCoordinatesOutOfRange", func(t *testing.T) {
+		app, router, _ := NewApiTest()
+		UpdatePhoto(router)
+		restorePhotoPosition(t, "ps6sg6be2lvl0y13")
+
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", "ps6sg6be2lvl0y13").
+			UpdateColumn("photo_lat", 500).Error)
+
+		// A position stored out of range does not block changing other fields.
+		r := PerformRequestWithBody(app, http.MethodPut, "/api/v1/photos/ps6sg6be2lvl0y13", `{"Title": "Stored Out of Range"}`)
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, "Stored Out of Range", gjson.Get(r.Body.String(), "Title").String())
+	})
 	t.Run("NotFound", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		UpdatePhoto(router)
@@ -139,6 +179,33 @@ func TestUpdatePhoto(t *testing.T) {
 		val := gjson.Get(r.Body.String(), "error")
 		assert.Equal(t, i18n.Msg(i18n.ErrEntityNotFound), val.String())
 		assert.Equal(t, http.StatusNotFound, r.Code)
+	})
+}
+
+// restorePhotoPosition restores the position, place, title and edit time of a photo, and its sidecar, when the test ends.
+func restorePhotoPosition(t *testing.T, uid string) {
+	t.Helper()
+
+	before, err := query.PhotoByUID(uid)
+	require.NoError(t, err)
+
+	t.Cleanup(func() {
+		assert.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", uid).UpdateColumns(entity.Values{
+			"photo_lat":      before.PhotoLat,
+			"photo_lng":      before.PhotoLng,
+			"photo_altitude": before.PhotoAltitude,
+			"photo_country":  before.PhotoCountry,
+			"place_id":       before.PlaceID,
+			"place_src":      before.PlaceSrc,
+			"cell_id":        before.CellID,
+			"photo_title":    before.PhotoTitle,
+			"title_src":      before.TitleSrc,
+			"edited_at":      before.EditedAt,
+		}).Error)
+
+		if p, err := query.PhotoPreloadByUID(uid); err == nil {
+			SaveSidecarYaml(&p)
+		}
 	})
 }
 

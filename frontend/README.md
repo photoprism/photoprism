@@ -1,6 +1,6 @@
 # PhotoPrism Frontend
 
-**Last Updated:** December 16, 2026
+**Last Updated:** December 19, 2026
 
 The Vue 3 + Vuetify 4 web UI for PhotoPrism. Built with Vite, tested with Vitest, and served by the Go backend from `assets/static/build/`.
 
@@ -60,7 +60,7 @@ Run these commands from the repository root unless noted otherwise. Bare `npm ru
 |-----------|-----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `vuetify` | `4.4.1`   | Check the photo edit dialog's Country and Time Zone autocompletes in Chrome before bumping: menus must stay open and filter as you type. The Vuetify 3 appearance depends on the files named in the `//vuetify` entry in `package.json` and [Production Build](#production-build). `@vuetify/v0` is held by the lockfile only.                                                                                                                                                                                             |
 | `axios`   | `1.22.0`  | Keep an exact version so transport updates receive explicit review and validation. Check request cancellation, authentication, redirects, and error handling when upgrading; `src/common/api.js` handles canceled navigation requests through its error interceptor.                                                                                                                                                                                                                                                       |
-| `cssnano` | `10.1.1`  | Its `merge` transform merges longhands and removes duplicates even with rule merging off, and a minor release can change that output, as can an update of `postcss-calc` or `@colordx/core`, which the lockfile holds. Before bumping cssnano or those packages, compare the effective declarations of every edition's style sheets and the CE and Pro screenshot matrix with the output of the pinned version. Keep `convertToIs: false` and `options.merge.rules: false`; cssnano throws on a removed or renamed option. |
+| `cssnano` | `10.2.0`  | Its `merge` transform merges longhands and removes duplicates even with rule merging off, and a minor release can change that output, as can an update of `postcss-calc` or `@colordx/core`, which the lockfile holds. Before bumping cssnano or those packages, compare the effective declarations of every edition's style sheets and the CE and Pro screenshot matrix with the output of the pinned version. Keep `convertToIs: false` and `options.merge.rules: false`; cssnano throws on a removed or renamed option. |
 | `jsdom`   | `~31.2.0` | jsdom 31.3 no longer ships the internal module Vitest 5.1 uses to read a `Blob`, so `URL.createObjectURL()` and request bodies with files throw in tests such as `tests/vitest/component/upload/dialog.test.js`. Raise the range once a Vitest release supports it, and check that npm keeps jsdom in the root `node_modules`, where Vitest resolves it.                                                                                                                                                                   |
 
 ### Override Layer (Transitive Pins)
@@ -81,9 +81,10 @@ Retire an override only when upstream dependency ranges select an acceptable ver
 
 These packages need a separate compatibility evaluation; a newer major is not evidence that it is safe to update automatically.
 
-| Package    | Target | Required Evaluation                                                                                                                                                                                                                                                         |
-|------------|--------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `sockette` | any    | `src/common/websocket.js` raises `timeout` on the options object Sockette received, so the next reconnect waits longer after a rate-limited event. Confirm that a new version still reads `opts.timeout` when it schedules a reconnect, since the unit test mocks Sockette. |
+| Package                 | Target | Required Evaluation                                                                                                                                                                                                                                                         |
+|-------------------------|--------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `sockette`              | any    | `src/common/websocket.js` raises `timeout` on the options object Sockette received, so the next reconnect waits longer after a rate-limited event. Confirm that a new version still reads `opts.timeout` when it schedules a reconnect, since the unit test mocks Sockette. |
+| `sass`, `sass-embedded` | 2.x    | Vite 8.4 accepts only `^1.70.0` as a peer of both packages. Wait for a Vite release that supports Sass 2, upgrade both together, and compare the production style sheets: Sass 2 treats `/` as a list separator, so slashes in Vuetify's output gain spaces.                |
 
 ## Lint Toolchain
 

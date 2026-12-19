@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"syscall"
@@ -48,6 +49,44 @@ func TestStartCommand(t *testing.T) {
 		ctx.Command = StartCommand
 		assert.False(t, config.NewConfig(ctx).StartReport())
 	})
+}
+
+// TestShutdownExitCode covers that only a requested restart exits with ExitRestart.
+func TestShutdownExitCode(t *testing.T) {
+	t.Run("Restart", func(t *testing.T) {
+		assert.Equal(t, ExitRestart, shutdownExitCode(syscall.SIGUSR1))
+	})
+	t.Run("Shutdown", func(t *testing.T) {
+		assert.Equal(t, 0, shutdownExitCode(syscall.SIGTERM))
+		assert.Equal(t, 0, shutdownExitCode(os.Interrupt))
+		assert.Equal(t, 0, shutdownExitCode(nil))
+	})
+}
+
+// TestRestartScripts covers that the container startup scripts run the command again only when it
+// exits with ExitRestart, so the scripts and the constant cannot change without each other.
+func TestRestartScripts(t *testing.T) {
+	retCheck := regexp.MustCompile(`\[\[\s*"?\$\{?ret\}?"?\s*(-eq|==|=)\s*"?([0-9]+)"?\s*\]\]`)
+	loops := regexp.MustCompile(`(?m)^[^#\n]*\b(while|until)\b`)
+
+	for _, name := range []string{"cmd.sh", "entrypoint.sh"} {
+		t.Run(name, func(t *testing.T) {
+			data, err := os.ReadFile(filepath.Join("..", "..", "scripts", "dist", name))
+			require.NoError(t, err)
+			script := string(data)
+
+			// One loop per branch: UID and GID, UID only, and the current user.
+			assert.Len(t, loops.FindAllString(script, -1), 3)
+
+			checks := retCheck.FindAllStringSubmatch(script, -1)
+			require.Len(t, checks, 3)
+
+			for _, m := range checks {
+				assert.Equal(t, strconv.Itoa(ExitRestart), m[2], m[0])
+				assert.NotEqual(t, "1", m[2], m[0])
+			}
+		})
+	}
 }
 
 func TestWarnNonASCIIUsernames(t *testing.T) {

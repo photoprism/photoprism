@@ -6,6 +6,8 @@ import Toolbar from "../page-model/toolbar";
 import ContextMenu from "../page-model/context-menu";
 import Photo from "../page-model/photo";
 import Page from "../page-model/page";
+import PhotoViewer from "../page-model/photoviewer";
+import Notifies from "../page-model/notifications";
 import AlbumDialog from "../page-model/dialog-album";
 import { helperBeforeFixture, helperBeforeEach, helperAfterEach } from "../page-model/helpers";
 
@@ -26,6 +28,8 @@ const toolbar = new Toolbar();
 const contextmenu = new ContextMenu();
 const photo = new Photo();
 const page = new Page();
+const photoviewer = new PhotoViewer();
+const notifies = new Notifies();
 const albumdialog = new AlbumDialog();
 
 test.meta("testID", "calendar-001").meta({ type: "short", mode: "public" })("Common: View calendar", async (t) => {
@@ -199,8 +203,26 @@ test.meta("testID", "calendar-005").meta({ type: "short", mode: "public" })(
 
 test.meta("testID", "calendar-006").meta({ type: "short", mode: "public" })(
   "Common: Set album cover from Calendar Page",
-  async () => {
-    await page.testSetAlbumCover("calendar");
+  async (t) => {
+    await menu.openPage("calendar");
+    await toolbar.search("October 2017");
+    const OctoberCalendarUid = await album.getAlbumUidByTitle("October 2017");
+    const InitialCover = await album.getAlbumCoverStyle(OctoberCalendarUid);
+    await album.openAlbumWithUid(OctoberCalendarUid);
+    const SecondPhotoUid = await photo.getNthPhotoUid("image", 1);
+    const SecondPhotoPreview = await photo.getPhotoPreviewStyle(SecondPhotoUid);
+
+    await t.expect(SecondPhotoPreview).notEql(InitialCover);
+
+    await photoviewer.openPhotoViewer("uid", SecondPhotoUid);
+    await photoviewer.triggerPhotoViewerAction("cover");
+    await notifies.waitForSpecficEvent("Changes successfully saved");
+    await photoviewer.triggerPhotoViewerAction("close-button");
+    await menu.openPage("calendar");
+    await toolbar.search("October 2017");
+    const NewCover = await album.getAlbumCoverStyle(OctoberCalendarUid);
+
+    await t.expect(NewCover).eql(SecondPhotoPreview);
   }
 );
 

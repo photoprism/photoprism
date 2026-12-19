@@ -32,6 +32,11 @@ export function isTimeZoneLocal(zone) {
   return !zone || zone === TimeZoneLocal;
 }
 
+// isInReview reports whether a picture with the quality score is in review, which hidden pictures (-1) are not.
+export function isInReview(quality) {
+  return quality >= 0 && quality < 3;
+}
+
 // localTimeString formats the wall time of a date as the naive UTC timestamp stored in TakenAtLocal.
 function localTimeString(date) {
   return date.toISO({ suppressMilliseconds: true, includeOffset: false }) + "Z";

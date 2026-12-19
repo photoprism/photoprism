@@ -79,14 +79,7 @@ func Import() error {
 
 	event.InfoMsg(i18n.MsgCopyingFilesFrom, clean.Log(filepath.Base(path)))
 
-	var opt photoprism.ImportOptions
-	opt.Action = photoprism.ActionAutoImport
-
-	if conf.Settings().Import.Move {
-		opt = photoprism.ImportOptionsMove(path, conf.ImportDest())
-	} else {
-		opt = photoprism.ImportOptionsCopy(path, conf.ImportDest())
-	}
+	opt := importOptions(path, conf.ImportDest(), conf.Settings().Import.Move)
 
 	imported, importErr := imp.Run(opt)
 
@@ -120,4 +113,19 @@ func Import() error {
 	api.UpdateClientConfig()
 
 	return nil
+}
+
+// importOptions returns the options for an automatic import from path, moving or copying the files.
+func importOptions(path, dest string, move bool) photoprism.ImportOptions {
+	var opt photoprism.ImportOptions
+
+	if move {
+		opt = photoprism.ImportOptionsMove(path, dest)
+	} else {
+		opt = photoprism.ImportOptionsCopy(path, dest)
+	}
+
+	opt.Action = photoprism.ActionAutoImport
+
+	return opt
 }

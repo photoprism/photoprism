@@ -36,6 +36,17 @@ func TestClusterSummaryCommand(t *testing.T) {
 	})
 }
 
+// TestClusterNodesCommands_Hidden verifies that only a Portal lists the node commands in its help.
+func TestClusterNodesCommands_Hidden(t *testing.T) {
+	assert.Contains(t, ClusterCommands.Subcommands, ClusterNodesCommands)
+	assert.True(t, ClusterNodesCommands.Hidden)
+	assert.Contains(t, ClusterNodesCommands.Subcommands, ClusterNodesRotateCommand)
+
+	for _, cmd := range ClusterNodesCommands.Subcommands {
+		assert.True(t, cmd.Hidden, cmd.Name)
+	}
+}
+
 func TestClusterNodesListCommand(t *testing.T) {
 	t.Run("NotPortal", func(t *testing.T) {
 		out, err := RunWithTestContext(ClusterNodesListCommand, []string{"ls"})

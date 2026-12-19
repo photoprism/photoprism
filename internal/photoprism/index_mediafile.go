@@ -80,7 +80,6 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 	}
 
 	fileHash := ""
-	fileChanged := true
 	detailsSaved := true
 	fileRenamed := false
 	fileExists := false
@@ -229,24 +228,18 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 	// Found a photo?
 	photoExists = photoQuery.Error == nil
 
-	// Detect changes in existing files.
+	// Report why an existing file is indexed again.
 	if fileExists {
-		// Detect and report changed photo UID.
 		if photoExists && photoUID != "" && photoUID != file.PhotoUID {
-			fileChanged = true
 			log.Debugf("index: %s has new photo uid %s", clean.Log(m.BaseName()), photoUID)
 		}
 
-		// Detect and report file changes.
 		switch {
 		case fileRenamed:
-			fileChanged = true
 			log.Debugf("index: %s was renamed", clean.Log(m.BaseName()))
 		case file.Changed(fileSize, modTime):
-			fileChanged = true
 			log.Debugf("index: %s was modified (new size %d, old size %d, new timestamp %d, old timestamp %d)", clean.Log(m.BaseName()), fileSize, file.FileSize, modTime.Unix(), file.ModTime)
 		case file.Missing():
-			fileChanged = true
 			log.Debugf("index: %s was missing", clean.Log(m.BaseName()))
 		}
 	}
@@ -258,8 +251,8 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 		file.PhotoTakenAt = photo.TakenAtLocal
 	}
 
-	// Skip unchanged files.
-	if !fileChanged && photoExists && o.SkipUnchanged() || !photoExists && m.IsSidecar() {
+	// Skip sidecar files without a picture; unchanged files are only skipped by the files cache.
+	if !photoExists && m.IsSidecar() {
 		result.Status = IndexSkipped
 		return result
 	}
@@ -403,8 +396,8 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 		photo.OriginalName = clean.StripControl(fs.StripKnownExt(file.OriginalName))
 	}
 
-	if photo.PhotoQuality == -1 && (file.FilePrimary || fileChanged) {
-		// Restore pictures that have been purged automatically.
+	if photo.PhotoQuality == -1 {
+		// Restore pictures that have been purged automatically, through any of their files.
 		photo.DeletedAt = entity.DeletedAt{}
 	} else if o.SkipArchived && photo.DeletedAt.Valid && photo.HasID() {
 		// Skip archived pictures for faster indexing, but add those restored from a backup.

@@ -43,6 +43,105 @@ func TestGpsToLatLng(t *testing.T) {
 	})
 }
 
+func TestGpsToLatLng_Formats(t *testing.T) {
+	cases := []struct {
+		name     string
+		input    string
+		lat, lng float64
+	}{
+		// Signed decimals, as ExifTool writes GPSPosition with -n, are taken as they are.
+		{"SignedDecimalsComma", "-33.8688, 151.2093", -33.8688, 151.2093},
+		{"SignedDecimalsSpace", "-33.8688 151.2093", -33.8688, 151.2093},
+		{"SignedDecimalsWest", "47.6062 -122.3321", 47.6062, -122.3321},
+		{"UnsignedDecimals", "33.8688, 151.2093", 33.8688, 151.2093},
+		// Decimals with letters, as ExifTool writes them with a decimal coordinate format but without -n.
+		{"LettersAfter", "33.8688 S, 151.2093 E", -33.8688, 151.2093},
+		{"LettersBefore", "S 33.8688, E 151.2093", -33.8688, 151.2093},
+		{"LettersNorthWest", "40.7128 N, 74.0060 W", 40.7128, -74.006},
+		{"LettersWithDegreeSigns", "33.8688° S, 151.2093° E", -33.8688, 151.2093},
+		{"LettersLowercase", "33.8688 s, 151.2093 e", -33.8688, 151.2093},
+		{"LettersWithoutComma", "33.8688 S 151.2093 E", -33.8688, 151.2093},
+		{"LetterWithPlusSign", "+33.8688 S, 151.2093 E", -33.8688, 151.2093},
+		{"LetterOnOneValue", "33.8688 S, 151.2093", -33.8688, 151.2093},
+		{"UnitDegrees", "65.055578 degrees N, 16.625703 degrees W", 65.055578, -16.625703},
+		{"UnitDegreesNorthEast", "45 degrees N, 33 degrees E", 45, 33},
+		{"UnitDeg", "33.8688 deg S, 151.2093 deg E", -33.8688, 151.2093},
+		{"UnitDegWithoutLetters", "33.8688 deg, 151.2093 deg", 33.8688, 151.2093},
+		{"UnitOrdinal", "33.8688º S, 151.2093º E", -33.8688, 151.2093},
+		{"LettersWithoutSeparator", "33.8688S151.2093E", -33.8688, 151.2093},
+		{"DegreeSignsWithoutSeparator", "48.8566°N2.3522°E", 48.8566, 2.3522},
+		{"RepeatedCommas", "33.8688 S,, 151.2093 E", -33.8688, 151.2093},
+		{"SpaceOnlyWithLetterOnLongitude", "40.7128 74.0060 W", 40.7128, -74.006},
+		{"SpaceOnlyWithLeadingAndTrailingLetters", "S 33.8688 151.2093 E", -33.8688, 151.2093},
+		{"SpaceOnlyWithAttachedLetters", "N40.7128 74.0060E", 40.7128, 74.006},
+		// A letter with a minus sign, letters on the wrong value or two letters on a value are not a position.
+		{"LetterWithMinusSign", "-33.8688 S, 151.2093 E", 0, 0},
+		{"LetterWithMinusSignLongitude", "33.8688 S, -151.2093 E", 0, 0},
+		{"LettersOnWrongValues", "33.8688 E, 151.2093 N", 0, 0},
+		{"TwoLettersOnOneValue", "N 33.8688 S, 151.2093 E", 0, 0},
+		{"LettersWithText", "33.8688 S, 151.2093 E Sydney", 0, 0},
+		{"NumbersWithoutSeparatorAndLetters", "33.8688151.2093 E", 0, 0},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			lat, lng := GpsToLatLng(c.input)
+			assert.InDelta(t, c.lat, lat, 1e-9)
+			assert.InDelta(t, c.lng, lng, 1e-9)
+		})
+	}
+
+	t.Run("DegreesMinutesSeconds", func(t *testing.T) {
+		// ExifTool writes GPSPosition this way without -n.
+		lat, lng := GpsToLatLng(`33 deg 52' 7.68" S, 151 deg 12' 33.48" E`)
+		assert.InDelta(t, -33.8688, lat, 1e-6)
+		assert.InDelta(t, 151.2093, lng, 1e-6)
+	})
+	t.Run("DegreesMinutesSecondsNorthWest", func(t *testing.T) {
+		lat, lng := GpsToLatLng(`40 deg 42' 46.08" N, 74 deg 0' 21.60" W`)
+		assert.InDelta(t, 40.7128, lat, 1e-6)
+		assert.InDelta(t, -74.006, lng, 1e-6)
+	})
+}
+
+func TestGpsDecimalWithRefs(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		lat, lng, ok := gpsDecimalWithRefs("33.8688 S, 151.2093 E")
+		assert.True(t, ok)
+		assert.InDelta(t, -33.8688, lat, 1e-9)
+		assert.InDelta(t, 151.2093, lng, 1e-9)
+	})
+	t.Run("InvalidRequest", func(t *testing.T) {
+		for _, s := range []string{"", "33.8688", "-33.8688 S, 151.2093 E", "S 33.8688 N, 151.2093", "33.8688 S, 151.2093 E W"} {
+			_, _, ok := gpsDecimalWithRefs(s)
+			assert.False(t, ok, s)
+		}
+	})
+}
+
+func TestGpsRefValue(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		v, ok := gpsRefValue("33.8688", "s", "S")
+		assert.True(t, ok)
+		assert.Equal(t, -33.8688, v)
+
+		v, ok = gpsRefValue("-33.8688", "", "S")
+		assert.True(t, ok)
+		assert.Equal(t, -33.8688, v)
+
+		v, ok = gpsRefValue("+151.2093", "E", "W")
+		assert.True(t, ok)
+		assert.Equal(t, 151.2093, v)
+	})
+	t.Run("InvalidRequest", func(t *testing.T) {
+		_, ok := gpsRefValue("-33.8688", "S", "S")
+		assert.False(t, ok)
+
+		_, ok = gpsRefValue("abc", "", "S")
+		assert.False(t, ok)
+	})
+}
+
 func TestGpsToDecimal(t *testing.T) {
 	t.Run("ValidString", func(t *testing.T) {
 		r := GpsToDecimal("51 deg 15' 17.47\" N")

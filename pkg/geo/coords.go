@@ -59,3 +59,11 @@ func NormalizeCoordinateBounds(lat, lng float64) (float64, float64, bool) {
 
 	return lat, lng, changed
 }
+
+// CoordinatesInRange reports whether lat and lng are within the latitude and longitude limits, accepting the minor
+// overshoot that NormalizeCoordinateBounds clips. NaN and infinite values are out of range.
+func CoordinatesInRange(lat, lng float64) bool {
+	lat, lng, _ = NormalizeCoordinateBounds(lat, lng)
+
+	return lat >= LatitudeMin && lat <= LatitudeMax && lng >= LongitudeMin && lng <= LongitudeMax
+}

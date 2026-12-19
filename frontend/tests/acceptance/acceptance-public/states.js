@@ -6,6 +6,8 @@ import Toolbar from "../page-model/toolbar";
 import ContextMenu from "../page-model/context-menu";
 import Photo from "../page-model/photo";
 import Page from "../page-model/page";
+import PhotoViewer from "../page-model/photoviewer";
+import Notifies from "../page-model/notifications";
 import AlbumDialog from "../page-model/dialog-album";
 import { helperBeforeFixture, helperBeforeEach, helperAfterEach } from "../page-model/helpers";
 
@@ -27,6 +29,8 @@ const toolbar = new Toolbar();
 const contextmenu = new ContextMenu();
 const photo = new Photo();
 const page = new Page();
+const photoviewer = new PhotoViewer();
+const notifies = new Notifies();
 const albumdialog = new AlbumDialog();
 
 test.meta("testID", "states-001").meta({ mode: "public" })("Common: Update state details", async (t) => {
@@ -175,8 +179,26 @@ test.meta("testID", "states-003").meta({ mode: "public" })("Common: Create/delet
   await photo.checkPhotoVisibility(SecondPhotoUid, true);
 });
 
-test.meta("testID", "states-004").meta({ type: "short", mode: "public" })("Common: Set album cover from States Page", async () => {
-  await page.testSetAlbumCover("states");
+test.meta("testID", "states-004").meta({ type: "short", mode: "public" })("Common: Set album cover from States Page", async (t) => {
+  await menu.openPage("states");
+  await toolbar.search("Corse");
+  const CorseStateUid = await album.getAlbumUidByTitle("Corse");
+  const InitialCover = await album.getAlbumCoverStyle(CorseStateUid);
+  await album.openAlbumWithUid(CorseStateUid);
+  const SecondPhotoUid = await photo.getNthPhotoUid("image", 1);
+  const SecondPhotoPreview = await photo.getPhotoPreviewStyle(SecondPhotoUid);
+
+  await t.expect(SecondPhotoPreview).notEql(InitialCover);
+
+  await photoviewer.openPhotoViewer("uid", SecondPhotoUid);
+  await photoviewer.triggerPhotoViewerAction("cover");
+  await notifies.waitForSpecficEvent("Changes successfully saved");
+  await photoviewer.triggerPhotoViewerAction("close-button");
+  await menu.openPage("states");
+  await toolbar.search("Corse");
+  const NewCover = await album.getAlbumCoverStyle(CorseStateUid);
+
+  await t.expect(NewCover).eql(SecondPhotoPreview);
 });
 
 test.meta("testID", "states-005").meta({ type: "short", mode: "public" })("Common: Limit title searches to British Columbia", async (t) => {

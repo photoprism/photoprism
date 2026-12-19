@@ -377,8 +377,26 @@ test.meta("testID", "albums-008").meta({ type: "short", mode: "public" })("Commo
   await t.expect(options).eql(["Name", "Favorites", "Location", "Recently Added", "Recently Edited"]);
 });
 
-test.meta("testID", "albums-009").meta({ type: "short", mode: "public" })("Common: Set album cover from Albums Page", async () => {
-  await page.testSetAlbumCover("albums");
+test.meta("testID", "albums-009").meta({ type: "short", mode: "public" })("Common: Set album cover from Albums Page", async (t) => {
+  await menu.openPage("albums");
+  await toolbar.search("Holiday");
+  const HolidayAlbumUid = await album.getAlbumUidByTitle("Holiday");
+  const InitialCover = await album.getAlbumCoverStyle(HolidayAlbumUid);
+  await album.openAlbumWithUid(HolidayAlbumUid);
+  const FirstPhotoUid = await photo.getNthPhotoUid("image", 0);
+  const FirstPhotoPreview = await photo.getPhotoPreviewStyle(FirstPhotoUid);
+
+  await t.expect(FirstPhotoPreview).notEql(InitialCover);
+
+  await photoviewer.openPhotoViewer("uid", FirstPhotoUid);
+  await photoviewer.triggerPhotoViewerAction("cover");
+  await notifies.waitForSpecficEvent("Changes successfully saved");
+  await photoviewer.triggerPhotoViewerAction("close-button");
+  await menu.openPage("albums");
+  await toolbar.search("Holiday");
+  const NewCover = await album.getAlbumCoverStyle(HolidayAlbumUid);
+
+  await t.expect(NewCover).eql(FirstPhotoPreview);
 });
 
 test.meta("testID", "albums-010").meta({ type: "short", mode: "public" })("Common: Limit title searches to the Holiday album", async (t) => {

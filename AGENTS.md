@@ -1,10 +1,17 @@
 # PhotoPrism Repository Guidelines
 
-**Last Updated:** October 19, 2026
+**Last Updated:** December 17, 2026
 
 ## Purpose
 
 Entry point for agents. Humans read [`README.md`](README.md).
+
+## Task Scope
+
+- Before adding an endpoint, parameter, or helper, check existing routes, callers, and helpers. Reuse what fits.
+- For a task planned as frontend-only, explain why and wait for approval before making any backend change that has not already been agreed.
+- Unless the task explicitly includes a catalog update, do not run `make gettext-extract`, `make gettext-compile`, or equivalent commands that update catalogs. Keep catalogs under `frontend/src/locales/` and `assets/locales/` out of feature edits, commits, and PRs.
+- Before frontend work, read `frontend/AGENTS.md`. Search `frontend/src/locales/translations.pot` for text with the same meaning before adding a string.
 
 ## Sources of Truth
 

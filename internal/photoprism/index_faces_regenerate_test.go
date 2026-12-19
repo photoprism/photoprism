@@ -176,6 +176,15 @@ func TestMatchRegeneratedFaces(t *testing.T) {
 		assert.Empty(t, assignments)
 		assert.Empty(t, claimed)
 	})
+	t.Run("RejectedWholeImageXmpMarkerBlocksNothing", func(t *testing.T) {
+		// A rejected XMP marker covering the whole image overlaps every face, so it blocks none.
+		rejected := entity.Markers{{MarkerUID: "frame", MarkerInvalid: true, MarkerSrc: entity.SrcXmp, X: 0, Y: 0, W: 1, H: 1}}
+
+		assignments, claimed := matchRegeneratedFaces(nil, rejected, detected)
+
+		assert.Empty(t, assignments)
+		assert.Empty(t, claimed)
+	})
 	t.Run("NoMarkers", func(t *testing.T) {
 		assignments, claimed := matchRegeneratedFaces(nil, nil, detected)
 

@@ -645,3 +645,111 @@ func TestIndex_MediaFile_OriginalNameControlCharacters(t *testing.T) {
 	require.NoError(t, entity.UnscopedDb().First(&photo, "photo_uid = ?", result.PhotoUID).Error)
 	assert.Equal(t, "card/IMG_1234", photo.OriginalName)
 }
+
+// TestIndex_UserMediaFile_Reindex verifies that an unchanged file the files cache does not hold is indexed again, that
+// a picture purged automatically is restored through a file that is not its primary, and that a sidecar without a
+// picture is skipped.
+func TestIndex_UserMediaFile_Reindex(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	useTestDb(t, "index-reindex")
+
+	cfg := config.NewMinimalTestConfigWithDb("index-reindex", filepath.Join(t.TempDir(), "storage"))
+
+	// MediaFile.Root() and the ExifTool cache resolve against the package-level config.
+	oldCfg := Config()
+	SetConfig(cfg)
+
+	t.Cleanup(func() {
+		SetConfig(oldCfg)
+		_ = cfg.CloseDb()
+		oldCfg.RegisterDb()
+		// Cached cameras, lenses and labels hold IDs of the database this test used.
+		entity.FlushCaches()
+		restoreEmbedder(t)
+	})
+
+	convert := NewConvert(cfg)
+	ind := NewIndex(cfg, convert, NewFiles(), NewPhotos())
+
+	// The options of an index run without a forced rescan, as the index worker uses them.
+	opt := NewIndexOptions("/", false, false, true, false, true, cfg)
+
+	dir := filepath.Join(cfg.OriginalsPath(), "reindex")
+	jpgName, xmpName := filepath.Join(dir, "apple-test-2.jpg"), filepath.Join(dir, "apple-test-2.xmp")
+	require.NoError(t, fs.Copy("testdata/apple-test-2.jpg", jpgName, false))
+	require.NoError(t, fs.Copy("testdata/apple-test-2.xmp", xmpName, false))
+
+	jpg, err := NewMediaFile(jpgName)
+	require.NoError(t, err)
+	require.NoError(t, jpg.CreateExifToolJson(convert))
+
+	related, err := jpg.RelatedFiles(true)
+	require.NoError(t, err)
+	require.Len(t, related.Files, 2)
+
+	added := IndexRelated(related, ind, opt)
+	require.Equal(t, IndexAdded, added.Status)
+	require.NotEmpty(t, added.PhotoUID)
+
+	xmp, err := NewMediaFile(xmpName)
+	require.NoError(t, err)
+
+	var xmpFile entity.File
+	require.NoError(t, entity.UnscopedDb().First(&xmpFile, "file_name = ?", "reindex/apple-test-2.xmp").Error)
+	require.False(t, xmpFile.FilePrimary)
+	require.Equal(t, added.PhotoUID, xmpFile.PhotoUID)
+
+	t.Run("CachedFileSkipped", func(t *testing.T) {
+		res := ind.MediaFile(jpg, opt, "", "")
+		assert.Equal(t, IndexSkipped, res.Status)
+	})
+	t.Run("UnchangedFileIndexed", func(t *testing.T) {
+		// A file the cache does not hold is indexed again, even when it has not changed.
+		ind.files.Remove(jpg.RootRelName(), jpg.Root())
+
+		res := ind.MediaFile(jpg, opt, "", "")
+		require.NoError(t, res.Err)
+		assert.Equal(t, IndexUpdated, res.Status)
+		assert.Equal(t, added.PhotoUID, res.PhotoUID)
+	})
+	t.Run("UnchangedFileIndexedWithRescan", func(t *testing.T) {
+		rescan := NewIndexOptions("/", true, false, true, false, true, cfg)
+
+		res := ind.MediaFile(jpg, rescan, "", "")
+		require.NoError(t, res.Err)
+		assert.Equal(t, IndexUpdated, res.Status)
+	})
+	t.Run("PurgedPictureRestoredBySidecar", func(t *testing.T) {
+		// Set by hand: a purge also deletes the files of a picture, which then count as missing.
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", added.PhotoUID).
+			UpdateColumns(entity.Values{"photo_quality": -1, "deleted_at": entity.Now()}).Error)
+
+		// The unchanged sidecar is not the primary file of the picture.
+		ind.files.Remove(xmp.RootRelName(), xmp.Root())
+
+		res := ind.MediaFile(xmp, opt, "", "")
+		require.NoError(t, res.Err)
+		assert.Equal(t, IndexUpdated, res.Status)
+
+		var photo entity.Photo
+		require.NoError(t, entity.UnscopedDb().First(&photo, "photo_uid = ?", added.PhotoUID).Error)
+		assert.False(t, photo.DeletedAt.Valid, "the purged picture must be restored")
+	})
+	t.Run("SidecarWithoutPictureSkipped", func(t *testing.T) {
+		orphanName := filepath.Join(cfg.OriginalsPath(), "reindex-orphan", "orphan.xmp")
+		require.NoError(t, fs.Copy("testdata/apple-test-2.xmp", orphanName, false))
+
+		orphan, orphanErr := NewMediaFile(orphanName)
+		require.NoError(t, orphanErr)
+
+		res := ind.MediaFile(orphan, opt, "", "")
+		assert.Equal(t, IndexSkipped, res.Status)
+
+		var count int64
+		require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("file_name = ?", "reindex-orphan/orphan.xmp").Count(&count).Error)
+		assert.Zero(t, count)
+	})
+}

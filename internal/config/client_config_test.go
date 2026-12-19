@@ -930,7 +930,7 @@ func TestConfig_ClientUserPrivateCounts(t *testing.T) {
 	before, beforeShown := counts(true), counts(false)
 
 	// A private picture in review and a hidden one, which the Review and Hidden pages leave out when
-	// private pictures are hidden.
+	// private pictures are hidden. The hidden picture is not in review.
 	for _, quality := range []int{1, -1} {
 		photo := entity.Photo{PhotoUID: rnd.GenerateUID(entity.PhotoUID), PhotoQuality: quality, PhotoPrivate: true, PhotoType: entity.MediaImage}
 		require.NoError(t, c.Db().Create(&photo).Error)
@@ -946,7 +946,7 @@ func TestConfig_ClientUserPrivateCounts(t *testing.T) {
 	})
 	t.Run("Shown", func(t *testing.T) {
 		after := counts(false)
-		assert.Equal(t, beforeShown.Review+2, after.Review)
+		assert.Equal(t, beforeShown.Review+1, after.Review)
 		assert.Equal(t, beforeShown.Hidden+1, after.Hidden)
 		assert.Equal(t, beforeShown.All, after.All)
 	})
@@ -985,25 +985,28 @@ func TestConfig_ClientUserPageCounts(t *testing.T) {
 	before, beforeShown := counts(true), counts(false)
 
 	addPhoto(-1, false, true)  // Hidden, since its primary file has an error.
-	addPhoto(-1, false, false) // In review and hidden, with a valid primary file.
-	addPhoto(-1, true, false)  // Private, in review and hidden.
+	addPhoto(-1, false, false) // Hidden and not in review, with a valid primary file.
+	addPhoto(-1, true, false)  // Private, hidden and not in review.
 	addPhoto(3, false, true)   // Not listed outside Hidden, since its primary file has an error.
 	addPhoto(1, true, true)    // Private and not listed outside Hidden.
+	addPhoto(0, false, false)  // In review.
+	addPhoto(2, false, false)  // In review.
+	addPhoto(3, false, false)  // Reviewed.
 
 	t.Run("Hidden", func(t *testing.T) {
 		after := counts(true)
 		assert.Equal(t, before.Hidden+2, after.Hidden)
-		assert.Equal(t, before.Review+1, after.Review)
-		assert.Equal(t, before.All, after.All)
-		assert.Equal(t, before.Photos, after.Photos)
+		assert.Equal(t, before.Review+2, after.Review)
+		assert.Equal(t, before.All+1, after.All)
+		assert.Equal(t, before.Photos+3, after.Photos)
 		assert.Equal(t, before.Private+1, after.Private)
-		assert.Equal(t, before.Favorites, after.Favorites)
+		assert.Equal(t, before.Favorites+3, after.Favorites)
 	})
 	t.Run("Shown", func(t *testing.T) {
 		after := counts(false)
 		assert.Equal(t, beforeShown.Hidden+3, after.Hidden)
 		assert.Equal(t, beforeShown.Review+2, after.Review)
-		assert.Equal(t, beforeShown.All, after.All)
-		assert.Equal(t, beforeShown.Photos, after.Photos)
+		assert.Equal(t, beforeShown.All+1, after.All)
+		assert.Equal(t, beforeShown.Photos+3, after.Photos)
 	})
 }

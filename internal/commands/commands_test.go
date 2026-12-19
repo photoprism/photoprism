@@ -594,6 +594,24 @@ func TestHandleExitErr(t *testing.T) {
 		assert.Equal(t, "first[U+0007]\nsecond[U+200B]\n", buf.String())
 		assert.Equal(t, 5, *code)
 	})
+	t.Run("RestartStatus", func(t *testing.T) {
+		buf, code := redirectExit(t)
+		HandleExitErr(nil, cli.Exit("failed", ExitRestart))
+		assert.Equal(t, "failed\n", buf.String())
+		assert.Equal(t, 1, *code)
+	})
+	t.Run("MultiErrorRestartStatus", func(t *testing.T) {
+		_, code := redirectExit(t)
+		HandleExitErr(nil, multiExitErr{cli.Exit("failed", ExitRestart)})
+		assert.Equal(t, 1, *code)
+	})
+	t.Run("OutOfRangeCode", func(t *testing.T) {
+		_, code := redirectExit(t)
+		HandleExitErr(nil, cli.Exit("failed", 256+ExitRestart))
+		assert.Equal(t, 1, *code)
+		HandleExitErr(nil, cli.Exit("failed", ExitRestart-256))
+		assert.Equal(t, 1, *code)
+	})
 	t.Run("PlainError", func(t *testing.T) {
 		buf, code := redirectExit(t)
 		HandleExitErr(nil, errors.New("failed"))
@@ -624,6 +642,28 @@ func TestPrintMultiError(t *testing.T) {
 		buf.Reset()
 		assert.Equal(t, 1, printMultiError(multiExitErr{}))
 		assert.Empty(t, buf.String())
+	})
+	t.Run("RestartStatus", func(t *testing.T) {
+		buf.Reset()
+		assert.Equal(t, 1, printMultiError(multiExitErr{cli.Exit("x", 4), cli.Exit("y", ExitRestart)}))
+	})
+}
+
+// TestErrorExitCode covers that an error never exits with the status reserved for a requested restart.
+func TestErrorExitCode(t *testing.T) {
+	t.Run("RestartStatus", func(t *testing.T) {
+		assert.Equal(t, 75, ExitRestart)
+		assert.Equal(t, 1, errorExitCode(ExitRestart))
+	})
+	t.Run("OtherCodes", func(t *testing.T) {
+		for _, code := range []int{0, 1, 2, 3, 6, 74, 76, 125} {
+			assert.Equal(t, code, errorExitCode(code))
+		}
+	})
+	t.Run("OutOfRange", func(t *testing.T) {
+		for _, code := range []int{-1, ExitRestart - 256, 126, 255, 256 + ExitRestart, 300} {
+			assert.Equal(t, 1, errorExitCode(code), code)
+		}
 	})
 }
 
@@ -660,6 +700,10 @@ func TestExitCode(t *testing.T) {
 	})
 	t.Run("OutOfRangeExitCoder", func(t *testing.T) {
 		assert.Equal(t, 1, ExitCode(fmt.Errorf("users: %w", cli.Exit("failed", 300))))
+	})
+	t.Run("RestartStatus", func(t *testing.T) {
+		assert.Equal(t, 1, ExitCode(cli.Exit("failed", ExitRestart)))
+		assert.Equal(t, 1, ExitCode(fmt.Errorf("start: %w", cli.Exit("failed", ExitRestart))))
 	})
 	t.Run("ExternalToolStatus", func(t *testing.T) {
 		execErr := exec.Command("sh", "-c", "exit 3").Run()

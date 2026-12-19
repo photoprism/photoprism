@@ -4,6 +4,7 @@ import (
 	"math"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"github.com/dsoprea/go-exif/v3"
 
@@ -21,9 +22,15 @@ var (
 	GpsCoordsRegexp = regexp.MustCompile(`[0-9\.]+`)
 	GpsRefRegexp    = regexp.MustCompile(`[NSEW]+`)
 	GpsFloatRegexp  = regexp.MustCompile(`[+\-]?(?:(?:0|[1-9]\d*)(?:\.\d*)?|\.\d+)`)
+	// gpsLetterRegexp finds a cardinal letter, which makes the two-number path require gpsDecimalRefRegexp.
+	gpsLetterRegexp = regexp.MustCompile(`(?i)[NSEW]`)
+	// gpsDecimalRefRegexp matches two decimal coordinates, each with an optional unit and an optional N/S or E/W
+	// letter before or after it, as ExifTool writes GPSPosition with a decimal coordinate format without -n.
+	gpsDecimalRefRegexp = regexp.MustCompile(`(?i)^\s*([NS])?\s*([+\-]?(?:\d+(?:\.\d*)?|\.\d+))\s*(°|º|deg(?:rees?)?)?\s*([NS])?([\s,]*)([EW])?\s*([+\-]?(?:\d+(?:\.\d*)?|\.\d+))\s*(?:°|º|deg(?:rees?)?)?\s*([EW])?\s*$`)
 )
 
-// GpsToLatLng returns the GPS latitude and longitude as float point number.
+// GpsToLatLng returns the GPS latitude and longitude as float point number. N/S and E/W letters set the sign of
+// decimal values; text with letters that is not a valid position yields 0, 0.
 func GpsToLatLng(s string) (lat, lng float64) {
 	// Empty?
 	if s == "" {
@@ -32,6 +39,17 @@ func GpsToLatLng(s string) (lat, lng float64) {
 
 	// Floating point numbers?
 	if fl := GpsFloatRegexp.FindAllString(s, -1); len(fl) == 2 {
+		// N/S and E/W letters set the signs, as without -n; signed numbers without letters are taken as they are.
+		if gpsLetterRegexp.MatchString(s) {
+			if lat, lng, ok := gpsDecimalWithRefs(s); ok {
+				return lat, lng
+			}
+
+			// Logged at debug level only, as the value can be close to a precise location.
+			log.Debugf("metadata: %s is not a valid gps position", clean.Log(s))
+			return 0, 0
+		}
+
 		if lat, err := strconv.ParseFloat(fl[0], 64); err != nil {
 			log.Infof("metadata: %s is not a valid gps position", clean.Log(fl[0]))
 		} else if lng, err := strconv.ParseFloat(fl[1], 64); err == nil {
@@ -62,6 +80,56 @@ func GpsToLatLng(s string) (lat, lng float64) {
 	}
 
 	return latDeg.Decimal(), lngDeg.Decimal()
+}
+
+// gpsDecimalWithRefs parses two decimal coordinates with N/S and E/W letters, where S and W are negative. It
+// reports false for other text, a value with two letters, a letter with a minus sign, or two numbers that
+// neither a separator, a unit nor a letter divides.
+func gpsDecimalWithRefs(s string) (lat, lng float64, ok bool) {
+	idx := gpsDecimalRefRegexp.FindStringSubmatchIndex(s)
+
+	// Nothing between the two numbers means they are one run of digits or signs, such as "1.52.3", not a position.
+	if idx == nil || idx[5] == idx[14] {
+		return 0, 0, false
+	}
+
+	m := make([]string, len(idx)/2)
+
+	for i := range m {
+		if idx[2*i] >= 0 {
+			m[i] = s[idx[2*i]:idx[2*i+1]]
+		}
+	}
+
+	if m[1] != "" && m[4] != "" || m[6] != "" && m[8] != "" {
+		return 0, 0, false
+	}
+
+	if lat, ok = gpsRefValue(m[2], m[1]+m[4], "S"); !ok {
+		return 0, 0, false
+	}
+
+	if lng, ok = gpsRefValue(m[7], m[6]+m[8], "W"); !ok {
+		return 0, 0, false
+	}
+
+	return lat, lng, true
+}
+
+// gpsRefValue returns a decimal coordinate with the sign its letter sets, or false if it cannot be parsed or
+// has both a letter and a minus sign.
+func gpsRefValue(value, ref, negative string) (float64, bool) {
+	f, err := strconv.ParseFloat(value, 64)
+
+	if err != nil || ref != "" && strings.HasPrefix(value, "-") {
+		return 0, false
+	}
+
+	if strings.EqualFold(ref, negative) {
+		return -f, true
+	}
+
+	return f, true
 }
 
 // GpsToDecimal returns the GPS latitude or longitude as a decimal

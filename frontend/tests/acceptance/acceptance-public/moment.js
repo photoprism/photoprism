@@ -7,6 +7,7 @@ import ContextMenu from "../page-model/context-menu";
 import Photo from "../page-model/photo";
 import Page from "../page-model/page";
 import AlbumDialog from "../page-model/dialog-album";
+import PhotoViewer from "../page-model/photoviewer";
 import Notifies from "../page-model/notifications";
 import { helperBeforeFixture, helperBeforeEach, helperAfterEach } from "../page-model/helpers";
 
@@ -29,6 +30,7 @@ const contextmenu = new ContextMenu();
 const photo = new Photo();
 const page = new Page();
 const albumdialog = new AlbumDialog();
+const photoviewer = new PhotoViewer();
 const notifies = new Notifies();
 
 test.meta("testID", "moments-001").meta({ mode: "public" })("Common: Update moment details", async (t) => {
@@ -206,8 +208,26 @@ test.meta("testID", "moments-004").meta({ type: "short", mode: "public" })(
 
 test.meta("testID", "moments-005").meta({ type: "short", mode: "public" })(
   "Common: Set album cover from Moments Page",
-  async () => {
-    await page.testSetAlbumCover("moments");
+  async (t) => {
+    await menu.openPage("moments");
+    await toolbar.search("France 2017");
+    const FranceMomentUid = await album.getAlbumUidByTitle("France 2017");
+    const InitialCover = await album.getAlbumCoverStyle(FranceMomentUid);
+    await album.openAlbumWithUid(FranceMomentUid);
+    const SecondPhotoUid = await photo.getNthPhotoUid("image", 1);
+    const SecondPhotoPreview = await photo.getPhotoPreviewStyle(SecondPhotoUid);
+
+    await t.expect(SecondPhotoPreview).notEql(InitialCover);
+
+    await photoviewer.openPhotoViewer("uid", SecondPhotoUid);
+    await photoviewer.triggerPhotoViewerAction("cover");
+    await notifies.waitForSpecficEvent("Changes successfully saved");
+    await photoviewer.triggerPhotoViewerAction("close-button");
+    await menu.openPage("moments");
+    await toolbar.search("France 2017");
+    const NewCover = await album.getAlbumCoverStyle(FranceMomentUid);
+
+    await t.expect(NewCover).eql(SecondPhotoPreview);
   }
 );
 

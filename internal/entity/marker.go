@@ -12,6 +12,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/ai/face"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/meta"
 	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/internal/thumb/crop"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -1001,6 +1002,23 @@ func (m *Marker) Unsaved() bool {
 // ValidFace tests if the marker is a valid face.
 func (m *Marker) ValidFace() bool {
 	return m.MarkerType == MarkerFace && !m.MarkerInvalid
+}
+
+// XmpFrame reports whether the marker was imported from an unnamed XMP region that covers the
+// whole image, as some writers store besides the face regions.
+func (m *Marker) XmpFrame() bool {
+	return m != nil && m.MarkerSrc == SrcXmp && m.MarkerName == "" && m.SubjUID == "" && meta.Face{W: m.W, H: m.H}.CoversImage()
+}
+
+// IgnoresOverlap reports whether overlap checks skip the marker for other: an XMP frame marker
+// overlaps every face, so it only matches a box that covers the whole image as well.
+func (m *Marker) IgnoresOverlap(other Marker) bool {
+	return m.IgnoresArea(other.CropArea())
+}
+
+// IgnoresArea reports whether overlap checks skip the marker for the area, like IgnoresOverlap.
+func (m *Marker) IgnoresArea(area crop.Area) bool {
+	return m.XmpFrame() && !meta.Face{W: area.W, H: area.H}.CoversImage()
 }
 
 // DetectedFace tests if the marker is an automatically detected face.

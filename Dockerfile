@@ -1,5 +1,5 @@
 # Develop Base Image
-ARG DOCKERFILE_IMAGE_TAG=261213-stonking
+ARG DOCKERFILE_IMAGE_TAG=261219-stonking
 FROM photoprism/develop:${DOCKERFILE_IMAGE_TAG}
 
 # Harden npm usage by default (applies to npm ci / install in dev container)

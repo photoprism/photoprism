@@ -1,6 +1,6 @@
 # Frontend Guidelines
 
-**Last Updated:** December 16, 2026
+**Last Updated:** December 17, 2026
 
 ## Dependencies & Pins
 
@@ -22,6 +22,7 @@
 - Acceptance tests use the `acceptance-*` targets in the root `Makefile`.
 - Cover each behavior change with a unit test, an acceptance test, or a stated reason, in the order `.claude/rules/go-testing.md` § Go Test Coverage describes.
 - For one-off TestCafe checks, keep startup and cleanup in the repository root: `make storage/acceptance`, `make acceptance-sqlite-restart-1`, `make wait-1`, then `(cd frontend && npm run testcafe -- "chrome --headless=new --use-gl=angle --use-angle=swiftshader --disable-features=LocalNetworkAccessChecks" --config-file ./.testcaferc.cjs --test-meta mode=public,type=short,testID=components-001 "tests/acceptance")`, then `make acceptance-sqlite-stop-1`.
+- The acceptance servers run in test mode (`--test`): notifications appear without animation and are also logged to the browser console, and Reduce Motion is on by default. Add `TESTCAFE_TEST_MODE=` to the make command line to start a server without it. See the related specs on the TestCafe suites for what this means for tests.
 - If a command temporarily changes into `frontend/`, return to the repository root before running `make acceptance-sqlite-stop-1`.
 
 ## Templates, Session Bootstrap & Browser Baseline
@@ -36,6 +37,10 @@
 
 ## Translations
 
+- Search `frontend/src/locales/translations.pot` before adding a string. Reuse an existing message if the meaning and context match.
+- Unless the task explicitly includes a catalog update, do not run `make gettext-extract`, `make gettext-compile`, or equivalent commands that update catalogs. Keep catalogs under `frontend/src/locales/` and `assets/locales/` out of feature edits, commits, and PRs.
+- A maintainer regenerates the catalogs in a separate commit before release. After adding or moving translated strings, run `make gettext-lint` and report any findings. Missing coverage for a new string is not permission to regenerate catalogs.
+- If available, consult the related specs for frontend best practices and translations.
 - Translation extraction source of truth is the root `make gettext-extract`, which runs `scripts/gettext-extract.sh` across `frontend/src` and any available `plus`, `pro`, or `portal` overlays.
 - Compatibility targets such as `make -C plus gettext-extract` delegate to the root target.
 - Avoid punctuation-only gettext keys such as `$gettext("—")`; they create noisy entries in `frontend/src/locales/translations.pot`.

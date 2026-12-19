@@ -785,6 +785,18 @@ func TestXMP_Faces_SidecarFixtures(t *testing.T) {
 			path: "testdata/faces/microsoft-mp.xmp",
 			want: Face{Name: "Cara", X: 0.3, Y: 0.2, W: 0.1, H: 0.15},
 		},
+		{
+			// Orientation 6 without MWG faces maps the Microsoft rectangle like orientation 8.
+			name: "MicrosoftMPRotated",
+			path: "testdata/faces/mp-rotated.xmp",
+			want: Face{Name: "Cara", X: 0.2, Y: 0.6, W: 0.15, H: 0.3},
+		},
+		{
+			// Orientation 8 with an MWG face: both copies map like MWG regions and merge into one.
+			name: "MwgAndMicrosoftRotated",
+			path: "testdata/faces/mwg-mp-rotated.xmp",
+			want: Face{Name: "Cara", X: 0.2, Y: 0.6, W: 0.15, H: 0.3},
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1203,5 +1215,191 @@ func TestData_FacesFound(t *testing.T) {
 		require.NoError(t, data.Exiftool([]byte(`[{"ExifToolVersion":13,"RegionAreaX":[0.2,0.6],"RegionAreaY":[0.5,0.5],"RegionAreaW":[0.1,0.1],"RegionAreaH":[0.1,0.1]}]`), ""))
 		assert.Equal(t, 2, data.FacesFound)
 		assert.False(t, data.FacesLimited)
+	})
+}
+
+// TestMpOrientation verifies which orientation maps Microsoft rectangles into the displayed frame.
+func TestMpOrientation(t *testing.T) {
+	t.Run("RotatedWithoutMwgFaces", func(t *testing.T) {
+		assert.Equal(t, 8, mpOrientation(6, false))
+		assert.Equal(t, 6, mpOrientation(8, false))
+	})
+	t.Run("RotatedWithMwgFaces", func(t *testing.T) {
+		assert.Equal(t, 6, mpOrientation(6, true))
+		assert.Equal(t, 8, mpOrientation(8, true))
+	})
+	t.Run("OtherOrientationsUnchanged", func(t *testing.T) {
+		for _, o := range []int{0, 1, 2, 3, 4, 5, 7, 9} {
+			assert.Equal(t, o, mpOrientation(o, false), "orientation %d", o)
+			assert.Equal(t, o, mpOrientation(o, true), "orientation %d", o)
+		}
+	})
+}
+
+// TestIsFrameRegion verifies which regions count as covering the whole image.
+func TestIsFrameRegion(t *testing.T) {
+	t.Run("UnnamedUntypedWholeImage", func(t *testing.T) {
+		assert.True(t, isFrameRegion(Face{X: 0, Y: 0, W: 1, H: 1}, ""))
+		assert.True(t, isFrameRegion(Face{X: 0.02, Y: 0.01, W: 0.96, H: 0.98}, " "))
+	})
+	t.Run("Named", func(t *testing.T) {
+		assert.False(t, isFrameRegion(Face{Name: "Jane", W: 1, H: 1}, ""))
+	})
+	t.Run("Typed", func(t *testing.T) {
+		assert.False(t, isFrameRegion(Face{W: 1, H: 1}, "Face"))
+	})
+	t.Run("SmallerThanImage", func(t *testing.T) {
+		assert.False(t, isFrameRegion(Face{W: 0.9, H: 1}, ""))
+		assert.False(t, isFrameRegion(Face{W: 1, H: 0.9}, ""))
+		assert.False(t, isFrameRegion(Face{X: 0.4, Y: 0.4, W: 0.2, H: 0.2}, ""))
+	})
+}
+
+// TestXmpDocument_FaceRegions_MicrosoftRotated verifies that Microsoft rectangles on photos
+// rotated by 90 or 270 degrees use the opposite rotation unless MWG face regions are present.
+func TestXmpDocument_FaceRegions_MicrosoftRotated(t *testing.T) {
+	mp := `<MP:RegionInfo rdf:parseType="Resource"><MPRI:Regions><rdf:Bag>
+   <rdf:li MPReg:Rectangle="0.1, 0.2, 0.3, 0.15" MPReg:PersonDisplayName="Cara"/>
+  </rdf:Bag></MPRI:Regions></MP:RegionInfo>`
+	mwg := `<mwg-rs:Regions rdf:parseType="Resource"><mwg-rs:RegionList><rdf:Bag>
+   <rdf:li rdf:parseType="Resource"><mwg-rs:Name>Cara</mwg-rs:Name><mwg-rs:Type>Face</mwg-rs:Type>
+    <mwg-rs:Area stArea:x="0.25" stArea:y="0.275" stArea:w="0.3" stArea:h="0.15" stArea:unit="normalized"/></rdf:li>
+  </rdf:Bag></mwg-rs:RegionList></mwg-rs:Regions>`
+
+	t.Run("Orientation8", func(t *testing.T) {
+		body := xmpFacesHeader + `<tiff:Orientation>8</tiff:Orientation>` + mp + xmpFacesFooter
+		regions := loadXmpString(t, body).FaceRegions(FaceOptions{})
+		require.Len(t, regions.Faces, 1)
+		// rotateRect(0.1, 0.2, 0.3, 0.15, 6) = (0.65, 0.1, 0.15, 0.3).
+		f := regions.Faces[0]
+		assert.Equal(t, "Cara", f.Name)
+		assert.True(t, almost(f.X, 0.65) && almost(f.Y, 0.1) && almost(f.W, 0.15) && almost(f.H, 0.3), "got %+v", f)
+		assert.True(t, regions.Declared)
+		assert.False(t, regions.Partial)
+	})
+	t.Run("Orientation6", func(t *testing.T) {
+		body := xmpFacesHeader + `<tiff:Orientation>6</tiff:Orientation>` + mp + xmpFacesFooter
+		regions := loadXmpString(t, body).FaceRegions(FaceOptions{})
+		require.Len(t, regions.Faces, 1)
+		// rotateRect(0.1, 0.2, 0.3, 0.15, 8) = (0.2, 0.6, 0.15, 0.3).
+		f := regions.Faces[0]
+		assert.True(t, almost(f.X, 0.2) && almost(f.Y, 0.6) && almost(f.W, 0.15) && almost(f.H, 0.3), "got %+v", f)
+	})
+	t.Run("Orientation3Unchanged", func(t *testing.T) {
+		body := xmpFacesHeader + `<tiff:Orientation>3</tiff:Orientation>` + mp + xmpFacesFooter
+		regions := loadXmpString(t, body).FaceRegions(FaceOptions{})
+		require.Len(t, regions.Faces, 1)
+		f := regions.Faces[0]
+		assert.True(t, almost(f.X, 0.6) && almost(f.Y, 0.65) && almost(f.W, 0.3) && almost(f.H, 0.15), "got %+v", f)
+	})
+	t.Run("WithUnresolvedMwgFace", func(t *testing.T) {
+		// An MWG face region without an area still declares MWG faces.
+		unresolved := `<mwg-rs:Regions rdf:parseType="Resource"><mwg-rs:RegionList><rdf:Bag>
+   <rdf:li rdf:parseType="Resource"><mwg-rs:Name>Cara</mwg-rs:Name><mwg-rs:Type>Face</mwg-rs:Type></rdf:li>
+  </rdf:Bag></mwg-rs:RegionList></mwg-rs:Regions>`
+		body := xmpFacesHeader + `<tiff:Orientation>8</tiff:Orientation>` + unresolved + mp + xmpFacesFooter
+		regions := loadXmpString(t, body).FaceRegions(FaceOptions{})
+		require.Len(t, regions.Faces, 1)
+		assert.True(t, regions.Partial)
+		f := regions.Faces[0]
+		assert.True(t, almost(f.X, 0.2) && almost(f.Y, 0.6), "got %+v", f)
+	})
+	t.Run("WithMwgFaceAndFrameRegion", func(t *testing.T) {
+		frame := `<rdf:li rdf:parseType="Resource"><mwg-rs:Area stArea:x="0.5" stArea:y="0.5" stArea:w="1" stArea:h="1" stArea:unit="normalized"/></rdf:li>
+  </rdf:Bag>`
+		body := xmpFacesHeader + `<tiff:Orientation>8</tiff:Orientation>` + strings.Replace(mwg, "</rdf:Bag>", frame, 1) + mp + xmpFacesFooter
+		regions := loadXmpString(t, body).FaceRegions(FaceOptions{})
+		require.Len(t, regions.Faces, 1)
+		assert.False(t, regions.Partial)
+		f := regions.Faces[0]
+		assert.True(t, almost(f.X, 0.2) && almost(f.Y, 0.6), "got %+v", f)
+	})
+	t.Run("WithMwgFaces", func(t *testing.T) {
+		// Both regions describe the same face in the stored frame and merge into one.
+		body := xmpFacesHeader + `<tiff:Orientation>8</tiff:Orientation>` + mwg + mp + xmpFacesFooter
+		regions := loadXmpString(t, body).FaceRegions(FaceOptions{})
+		require.Len(t, regions.Faces, 1)
+		// rotateRect(0.1, 0.2, 0.3, 0.15, 8) = (0.2, 0.6, 0.15, 0.3).
+		f := regions.Faces[0]
+		assert.True(t, almost(f.X, 0.2) && almost(f.Y, 0.6) && almost(f.W, 0.15) && almost(f.H, 0.3), "got %+v", f)
+	})
+}
+
+// TestXmpDocument_FaceRegions_FrameRegion verifies that an unnamed, untyped region covering
+// the whole image is not returned as a face and does not make the set partial.
+func TestXmpDocument_FaceRegions_FrameRegion(t *testing.T) {
+	frame := `<mwg-rs:Regions rdf:parseType="Resource">
+   <mwg-rs:AppliedToDimensions stDim:w="3000" stDim:h="4000" stDim:unit="pixel"/>
+   <mwg-rs:RegionList><rdf:Bag>
+    <rdf:li rdf:parseType="Resource"><mwg-rs:Title></mwg-rs:Title>
+     <mwg-rs:Area rdf:parseType="Resource"><stArea:x>0.5</stArea:x><stArea:y>0.5</stArea:y><stArea:w>1</stArea:w><stArea:h>1</stArea:h><stArea:unit>normalized</stArea:unit></mwg-rs:Area></rdf:li>
+   </rdf:Bag></mwg-rs:RegionList></mwg-rs:Regions>`
+	mp := `<MP:RegionInfo rdf:parseType="Resource"><MPRI:Regions><rdf:Bag>
+   <rdf:li MPReg:Rectangle="0.3, 0.2, 0.1, 0.15" MPReg:PersonDisplayName="Cara"/>
+  </rdf:Bag></MPRI:Regions></MP:RegionInfo>`
+
+	t.Run("MwgSkipped", func(t *testing.T) {
+		regions := loadXmpString(t, xmpFacesHeader+frame+mp+xmpFacesFooter).FaceRegions(FaceOptions{Orientation: 1})
+		require.Len(t, regions.Faces, 1)
+		assert.Equal(t, "Cara", regions.Faces[0].Name)
+		assert.True(t, regions.Declared)
+		assert.False(t, regions.Partial)
+		assert.Equal(t, 2, regions.Found)
+	})
+	t.Run("MwgDoesNotCountForMicrosoftRegions", func(t *testing.T) {
+		body := xmpFacesHeader + `<tiff:Orientation>8</tiff:Orientation>` + frame + mp + xmpFacesFooter
+		regions := loadXmpString(t, body).FaceRegions(FaceOptions{})
+		require.Len(t, regions.Faces, 1)
+		// rotateRect(0.3, 0.2, 0.1, 0.15, 6) = (0.65, 0.3, 0.15, 0.1).
+		f := regions.Faces[0]
+		assert.True(t, almost(f.X, 0.65) && almost(f.Y, 0.3) && almost(f.W, 0.15) && almost(f.H, 0.1), "got %+v", f)
+	})
+	t.Run("NamedKept", func(t *testing.T) {
+		named := strings.Replace(frame, "<mwg-rs:Title></mwg-rs:Title>", "<mwg-rs:Name>Group</mwg-rs:Name>", 1)
+		regions := loadXmpString(t, xmpFacesHeader+named+xmpFacesFooter).FaceRegions(FaceOptions{Orientation: 1})
+		require.Len(t, regions.Faces, 1)
+		assert.Equal(t, "Group", regions.Faces[0].Name)
+	})
+	t.Run("TypedKept", func(t *testing.T) {
+		typed := strings.Replace(frame, "<mwg-rs:Title></mwg-rs:Title>", "<mwg-rs:Type>Face</mwg-rs:Type>", 1)
+		regions := loadXmpString(t, xmpFacesHeader+typed+xmpFacesFooter).FaceRegions(FaceOptions{Orientation: 1})
+		require.Len(t, regions.Faces, 1)
+	})
+	t.Run("MicrosoftSkipped", func(t *testing.T) {
+		body := xmpFacesHeader + `<MP:RegionInfo rdf:parseType="Resource"><MPRI:Regions><rdf:Bag>
+   <rdf:li MPReg:Rectangle="0, 0, 1, 1"/></rdf:Bag></MPRI:Regions></MP:RegionInfo>` + xmpFacesFooter
+		regions := loadXmpString(t, body).FaceRegions(FaceOptions{Orientation: 1})
+		assert.Empty(t, regions.Faces)
+		assert.True(t, regions.Declared)
+		assert.False(t, regions.Partial)
+	})
+	t.Run("AcdSeeSkipped", func(t *testing.T) {
+		body := xmpFacesHeader + `<acdsee-rs:Regions rdf:parseType="Resource"><acdsee-rs:RegionList><rdf:Bag>
+   <rdf:li rdf:parseType="Resource"><acdsee-rs:DLYArea acdsee-stArea:x="0.5" acdsee-stArea:y="0.5" acdsee-stArea:w="1" acdsee-stArea:h="1"/></rdf:li>
+  </rdf:Bag></acdsee-rs:RegionList></acdsee-rs:Regions>` + xmpFacesFooter
+		regions := loadXmpString(t, body).FaceRegions(FaceOptions{Orientation: 1})
+		assert.Empty(t, regions.Faces)
+		assert.False(t, regions.Partial)
+	})
+	t.Run("AcdSeeTypedOrNamedKept", func(t *testing.T) {
+		for _, member := range []string{`<acdsee-rs:Type>Face</acdsee-rs:Type>`, `<acdsee-rs:Name>Group</acdsee-rs:Name>`} {
+			body := xmpFacesHeader + `<acdsee-rs:Regions rdf:parseType="Resource"><acdsee-rs:RegionList><rdf:Bag>
+   <rdf:li rdf:parseType="Resource">` + member + `<acdsee-rs:DLYArea acdsee-stArea:x="0.5" acdsee-stArea:y="0.5" acdsee-stArea:w="1" acdsee-stArea:h="1"/></rdf:li>
+  </rdf:Bag></acdsee-rs:RegionList></acdsee-rs:Regions>` + xmpFacesFooter
+			require.Len(t, loadXmpString(t, body).FaceRegions(FaceOptions{Orientation: 1}).Faces, 1, member)
+		}
+	})
+}
+
+// TestFace_CoversImage verifies which regions cover essentially the whole image.
+func TestFace_CoversImage(t *testing.T) {
+	t.Run("WholeImage", func(t *testing.T) {
+		assert.True(t, Face{W: 1, H: 1}.CoversImage())
+		assert.True(t, Face{X: 0.05, Y: 0.05, W: 0.95, H: 0.95}.CoversImage())
+	})
+	t.Run("Smaller", func(t *testing.T) {
+		assert.False(t, Face{W: 0.94, H: 1}.CoversImage())
+		assert.False(t, Face{W: 1, H: 0.94}.CoversImage())
+		assert.False(t, Face{}.CoversImage())
 	})
 }

@@ -19,6 +19,9 @@ func (c *Config) initSettings() {
 	// Create settings struct.
 	c.settings = customize.NewSettings(c.DefaultTheme(), c.DefaultLocale(), c.DefaultTimezone().String())
 
+	// Reduce interface motion by default in test mode; a value saved in the settings file is applied below.
+	c.settings.UI.ReduceMotion = c.Test()
+
 	// Get filenames to load the settings from.
 	configPath := c.ConfigPath()
 	settingsFile := c.SettingsYaml()

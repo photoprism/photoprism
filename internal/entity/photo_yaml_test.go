@@ -215,6 +215,66 @@ func TestPhoto_LoadFromYaml(t *testing.T) {
 		assert.LessOrEqual(t, len(m.OriginalName), 755)
 		assert.True(t, utf8.ValidString(m.OriginalName))
 	})
+	t.Run("CoordinatesOutOfRange", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "out-of-range.yml")
+		data := "Title: Out of Range\nLat: 500\nLng: 13.4\nAltitude: 35\n"
+		require.NoError(t, os.WriteFile(fileName, []byte(data), fs.ModeFile))
+
+		m := Photo{PhotoLat: 48.137154, PhotoLng: 11.576124}
+		require.NoError(t, m.LoadFromYaml(fileName))
+		assert.Equal(t, 48.137154, m.PhotoLat)
+		assert.Equal(t, 11.576124, m.PhotoLng)
+		assert.Equal(t, "Out of Range", m.PhotoTitle)
+		assert.Equal(t, 35, m.PhotoAltitude)
+	})
+	t.Run("LongitudeOutOfRange", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "lng-out-of-range.yml")
+		require.NoError(t, os.WriteFile(fileName, []byte("Lat: 52.5\nLng: 200\n"), fs.ModeFile))
+
+		m := Photo{PhotoLat: 48.137154, PhotoLng: 11.576124}
+		require.NoError(t, m.LoadFromYaml(fileName))
+		assert.Equal(t, 48.137154, m.PhotoLat)
+		assert.Equal(t, 11.576124, m.PhotoLng)
+	})
+	t.Run("CoordinatesNotFinite", func(t *testing.T) {
+		for _, data := range []string{"Lat: .nan\nLng: 13.4\n", "Lat: 52.5\nLng: -.inf\n"} {
+			fileName := filepath.Join(t.TempDir(), "not-finite.yml")
+			require.NoError(t, os.WriteFile(fileName, []byte(data), fs.ModeFile))
+
+			m := Photo{PhotoLat: 48.137154, PhotoLng: 11.576124}
+			require.NoError(t, m.LoadFromYaml(fileName))
+			assert.Equal(t, 48.137154, m.PhotoLat, data)
+			assert.Equal(t, 11.576124, m.PhotoLng, data)
+		}
+	})
+	t.Run("CoordinatesOutOfRangeWithDecodeError", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "decode-error.yml")
+		require.NoError(t, os.WriteFile(fileName, []byte("Lat: 500\nLng: 13.4\nAltitude: abc\n"), fs.ModeFile))
+
+		m := Photo{PhotoLat: 48.137154, PhotoLng: 11.576124}
+		require.Error(t, m.LoadFromYaml(fileName))
+		assert.Equal(t, 48.137154, m.PhotoLat)
+		assert.Equal(t, 11.576124, m.PhotoLng)
+	})
+	t.Run("CoordinatesMinorOvershoot", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "overshoot.yml")
+		require.NoError(t, os.WriteFile(fileName, []byte("Lat: 90.00005\nLng: -180\n"), fs.ModeFile))
+
+		m := Photo{PhotoLat: 48.137154, PhotoLng: 11.576124}
+		require.NoError(t, m.LoadFromYaml(fileName))
+		assert.Equal(t, 90.00005, m.PhotoLat)
+		assert.Equal(t, -180.0, m.PhotoLng)
+	})
+	t.Run("CoordinatesInRange", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "in-range.yml")
+		data := "Lat: -52.5108869\nLng: 13.398947\n"
+		require.NoError(t, os.WriteFile(fileName, []byte(data), fs.ModeFile))
+
+		m := Photo{PhotoLat: 48.137154, PhotoLng: 11.576124}
+		require.NoError(t, m.LoadFromYaml(fileName))
+		assert.Equal(t, -52.5108869, m.PhotoLat)
+		assert.Equal(t, 13.398947, m.PhotoLng)
+	})
 }
 
 func TestPhoto_ClipYamlValues(t *testing.T) {

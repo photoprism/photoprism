@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/geo"
 	"github.com/photoprism/photoprism/pkg/i18n"
 )
 
@@ -149,6 +150,17 @@ func UpdatePhoto(router *gin.RouterGroup) {
 
 			Abort(c, http.StatusBadRequest, i18n.ErrBadRequest)
 			return
+		}
+
+		// Reject a changed position that is out of range and clip a minor overshoot; an unchanged stored position
+		// does not block other changes.
+		if frm.PhotoLat != m.PhotoLat || frm.PhotoLng != m.PhotoLng {
+			if !geo.CoordinatesInRange(frm.PhotoLat, frm.PhotoLng) {
+				Abort(c, http.StatusBadRequest, i18n.ErrBadRequest)
+				return
+			}
+
+			frm.PhotoLat, frm.PhotoLng, _ = geo.NormalizeCoordinateBounds(frm.PhotoLat, frm.PhotoLng)
 		}
 
 		assignDetailsPhotoID(&frm, details, m.ID)

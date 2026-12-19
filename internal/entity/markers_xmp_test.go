@@ -275,3 +275,95 @@ func TestMarker_SetFace_XmpNotShared(t *testing.T) {
 		assert.Equal(t, subjUID, f.SubjUID, "manual name must propagate onto the shared face")
 	})
 }
+
+// xmpFrameMarker returns an unnamed XMP marker that covers the whole image.
+func xmpFrameMarker(file File) Marker {
+	return *NewMarker(file, crop.Area{Name: "face", X: 0, Y: 0, W: 1, H: 1}, "", SrcXmp, MarkerFace, 100, 75)
+}
+
+// TestMarker_XmpFrame verifies which markers count as imported from a whole-image XMP region.
+func TestMarker_XmpFrame(t *testing.T) {
+	file := File{FileHash: "a6c46e43b83fc02309b1c49e1ed7273f1f414610"}
+	t.Run("UnnamedWholeImage", func(t *testing.T) {
+		m := xmpFrameMarker(file)
+		assert.True(t, m.XmpFrame())
+	})
+	t.Run("Named", func(t *testing.T) {
+		m := xmpFrameMarker(file)
+		m.MarkerName = "Group"
+		assert.False(t, m.XmpFrame())
+	})
+	t.Run("Linked", func(t *testing.T) {
+		m := xmpFrameMarker(file)
+		m.SubjUID = "ls6sg6b1wowuy1c1"
+		assert.False(t, m.XmpFrame())
+	})
+	t.Run("Detected", func(t *testing.T) {
+		m := xmpFrameMarker(file)
+		m.MarkerSrc = SrcImage
+		assert.False(t, m.XmpFrame())
+	})
+	t.Run("Smaller", func(t *testing.T) {
+		m := *NewMarker(file, cropArea2, "", SrcXmp, MarkerFace, 100, 75)
+		assert.False(t, m.XmpFrame())
+	})
+	t.Run("Nil", func(t *testing.T) {
+		var m *Marker
+		assert.False(t, m.XmpFrame())
+	})
+}
+
+// TestMarker_IgnoresOverlap verifies that a whole-image XMP marker matches only whole-image boxes.
+func TestMarker_IgnoresOverlap(t *testing.T) {
+	file := File{FileHash: "a6c46e43b83fc02309b1c49e1ed7273f1f414610"}
+	frame := xmpFrameMarker(file)
+	small := *NewMarker(file, cropArea1, "", SrcXmp, MarkerFace, 50, 50)
+	t.Run("FrameAndFace", func(t *testing.T) {
+		assert.True(t, frame.IgnoresOverlap(small))
+	})
+	t.Run("FrameAndFrame", func(t *testing.T) {
+		assert.False(t, frame.IgnoresOverlap(xmpFrameMarker(file)))
+	})
+	t.Run("OtherMarker", func(t *testing.T) {
+		assert.False(t, small.IgnoresOverlap(frame))
+	})
+}
+
+// TestMarker_IgnoresArea verifies that a whole-image XMP marker matches only whole-image areas.
+func TestMarker_IgnoresArea(t *testing.T) {
+	file := File{FileHash: "a6c46e43b83fc02309b1c49e1ed7273f1f414610"}
+	frame := xmpFrameMarker(file)
+	t.Run("Face", func(t *testing.T) {
+		assert.True(t, frame.IgnoresArea(cropArea1))
+	})
+	t.Run("WholeImage", func(t *testing.T) {
+		assert.False(t, frame.IgnoresArea(crop.Area{W: 1, H: 1}))
+	})
+	t.Run("OtherMarker", func(t *testing.T) {
+		m := *NewMarker(file, cropArea2, "", SrcImage, MarkerFace, 100, 65)
+		assert.False(t, m.IgnoresArea(cropArea1))
+	})
+}
+
+// TestMarkers_XmpFrame verifies that overlap checks skip a whole-image XMP marker for a face.
+func TestMarkers_XmpFrame(t *testing.T) {
+	file := File{FileHash: "a6c46e43b83fc02309b1c49e1ed7273f1f414610"}
+	face := *NewMarker(file, cropArea1, "", SrcImage, MarkerFace, 100, 65)
+	t.Run("Contains", func(t *testing.T) {
+		markers := Markers{xmpFrameMarker(file)}
+		assert.False(t, markers.Contains(face))
+		assert.True(t, markers.Contains(xmpFrameMarker(file)))
+	})
+	t.Run("Overlapping", func(t *testing.T) {
+		markers := Markers{xmpFrameMarker(file)}
+		assert.Nil(t, markers.Overlapping(face))
+		assert.NotNil(t, markers.Overlapping(xmpFrameMarker(file)))
+	})
+	t.Run("OverlapsInvalid", func(t *testing.T) {
+		rejected := xmpFrameMarker(file)
+		rejected.MarkerInvalid = true
+		markers := Markers{rejected}
+		assert.False(t, markers.OverlapsInvalid(face))
+		assert.True(t, markers.OverlapsInvalid(xmpFrameMarker(file)))
+	})
+}

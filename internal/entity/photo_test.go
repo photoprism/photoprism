@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/ai/classify"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/media"
@@ -1539,6 +1540,51 @@ func TestPhoto_Approve(t *testing.T) {
 		assert.False(t, photo.Approved())
 
 		assert.Error(t, photo.Approve())
+	})
+}
+
+// TestPhoto_ApproveReviewCount checks that approving publishes count.review only for pictures in the count.
+func TestPhoto_ApproveReviewCount(t *testing.T) {
+	// approve approves a new picture and returns the number of count.review events it published.
+	approve := func(t *testing.T, photo Photo) int {
+		require.NoError(t, UnscopedDb().Create(&photo).Error)
+		t.Cleanup(func() { UnscopedDb().Delete(&photo) })
+
+		sub := event.Subscribe("count.review")
+		t.Cleanup(func() { event.Unsubscribe(sub) })
+
+		// Approve starts a count update that must finish before the database closes.
+		t.Cleanup(WaitForAsyncJobs)
+
+		require.NoError(t, photo.Approve())
+		assert.GreaterOrEqual(t, photo.PhotoQuality, 3)
+		assert.False(t, photo.DeletedAt.Valid)
+
+		// Publish delivers to the buffered receiver before Approve returns.
+		n := 0
+
+		for {
+			select {
+			case msg := <-sub.Receiver:
+				assert.Equal(t, -1, msg.Fields["count"])
+				n++
+			default:
+				return n
+			}
+		}
+	}
+
+	t.Run("Quality0", func(t *testing.T) {
+		assert.Equal(t, 1, approve(t, Photo{PhotoUID: rnd.GenerateUID(PhotoUID), PhotoQuality: 0}))
+	})
+	t.Run("Quality1", func(t *testing.T) {
+		assert.Equal(t, 1, approve(t, Photo{PhotoUID: rnd.GenerateUID(PhotoUID), PhotoQuality: 1}))
+	})
+	t.Run("Hidden", func(t *testing.T) {
+		assert.Equal(t, 0, approve(t, Photo{PhotoUID: rnd.GenerateUID(PhotoUID), PhotoQuality: -1}))
+	})
+	t.Run("Archived", func(t *testing.T) {
+		assert.Equal(t, 0, approve(t, Photo{PhotoUID: rnd.GenerateUID(PhotoUID), PhotoQuality: 1, DeletedAt: DeletedAtTime(Now())}))
 	})
 }
 

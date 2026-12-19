@@ -148,7 +148,7 @@ The SPA consumes the endpoint through a dedicated REST model, dialog component, 
 
 - Core descriptive metadata: title, caption, type, favorite/private flags, scan/panorama toggles.
 - Temporal data: exact timestamps, local offsets, broken-out year/month/day, and time zone identifiers.
-- Location fields: latitude, longitude, altitude, ISO country, derived place/cell IDs (updated via `UpdateLocation`).
+- Location fields: latitude, longitude, altitude, ISO country, derived place/cell IDs (updated via `UpdateLocation`). A request that sets a latitude beyond ±90 or a longitude beyond ±180 is answered with `400` before anything is saved (`PhotosForm.CoordinatesInRange`); a coordinate the request does not set is not checked.
 - Equipment identifiers: camera and lens IDs/serials for future UI expansion.
 - Details block: subject, artist, copyright, license, keywords (ensuring context from Issue #271 remains editable once the UI exposes the rows).
 - Albums & labels as `Items` lists, with `Mixed` markers and per-item actions.

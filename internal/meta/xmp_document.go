@@ -957,12 +957,16 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 	mwgRegions, mpRegions, acdRegions := lists[0], lists[1], lists[2]
 	limited := found > len(mwgRegions)+len(mpRegions)+len(acdRegions)
 
+	mwgFaces := 0
+
 	for _, li := range mwgRegions {
-		if !isFaceRegionType(relFirst(li, relMwgType)) {
+		regionType := relFirst(li, relMwgType)
+		if !isFaceRegionType(regionType) {
 			continue
 		}
 
 		tally.declare()
+		mwgFaces++
 
 		cx, okX := parseFloat32(relFirst(li, relMwgAreaX))
 		cy, okY := parseFloat32(relFirst(li, relMwgAreaY))
@@ -976,10 +980,16 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 
 		rotation, _ := parseFloat32(relFirst(li, relMwgRotation))
 		if f, ok := normalizeRegionMWG(doc.mwgRegionName(li, person), cx, cy, w, h, diameter, relFirst(li, relMwgAreaUnit), rotation, appliedW, appliedH, options.Orientation); ok {
-			faces = append(faces, f)
 			tally.resolve()
+			if isFrameRegion(f, regionType) {
+				mwgFaces--
+			} else {
+				faces = append(faces, f)
+			}
 		}
 	}
+
+	mpOrient := mpOrientation(options.Orientation, mwgFaces > 0)
 
 	for _, li := range mpRegions {
 		rect := relFirst(li, relMpRect)
@@ -989,9 +999,11 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 
 		tally.declare()
 
-		if f, ok := normalizeRegionMP(clean.Name(relFirst(li, relMpName)), rect, options.Orientation); ok {
-			faces = append(faces, f)
+		if f, ok := normalizeRegionMP(clean.Name(relFirst(li, relMpName)), rect, mpOrient); ok {
 			tally.resolve()
+			if !isFrameRegion(f, "") {
+				faces = append(faces, f)
+			}
 		}
 	}
 
@@ -1001,7 +1013,8 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 	}
 
 	for _, li := range acdRegions {
-		if !isFaceRegionType(relFirst(li, relAcdType)) {
+		regionType := relFirst(li, relAcdType)
+		if !isFaceRegionType(regionType) {
 			continue
 		}
 
@@ -1023,8 +1036,10 @@ func (doc *XmpDocument) FaceRegions(options FaceOptions) FaceRegions {
 		}
 
 		if f, ok := normalizeRegionMWG(clean.Name(relFirst(li, relAcdName)), cx, cy, w, h, 0, relFirst(li, unitExpr), 0, acdW, acdH, options.Orientation); ok {
-			faces = append(faces, f)
 			tally.resolve()
+			if !isFrameRegion(f, regionType) {
+				faces = append(faces, f)
+			}
 		}
 	}
 
