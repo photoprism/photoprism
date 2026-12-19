@@ -484,13 +484,68 @@ describe("PMetaLocationInput", () => {
       expect(wrapper.vm.parsePosition("90 S, 180 W")).toEqual([-90, -180]);
     });
 
+    it("should read whole degrees followed by a plain number as one incomplete value", async () => {
+      const fragments = ["48°51", "48° 51", "48deg51", "48 deg 51", "48º51", "48°51.4", "-48°51", "N 48°51", "S 33°52", "N48°51.4", "N 48° 2", "48° 59.9"];
+
+      wrapper = createWrapper();
+      for (const text of fragments) {
+        expect(wrapper.vm.parsePositionParts(text), text).toBeNull();
+      }
+
+      // Enter and applyPending, which Save and Confirm call, apply nothing; Enter shows the text as invalid.
+      for (const text of fragments) {
+        wrapper.unmount();
+        wrapper = createWrapper({ autoApply: true, debounceDelay: 1000 });
+        const input = wrapper.find("input");
+        await input.setValue(text);
+        await input.trigger("keydown.enter");
+        expect(wrapper.vm.applyPending(), text).toBe(false);
+        vi.advanceTimersByTime(2000);
+        await nextTick();
+        await nextTick();
+
+        expect(wrapper.emitted("update:latlng"), text).toBeFalsy();
+        expect(wrapper.find(".v-messages").text(), text).toBe("Invalid");
+      }
+
+      // A pasted fragment is not applied either.
+      wrapper.unmount();
+      wrapper = createWrapper();
+      await wrapper.find("input").trigger("paste", { clipboardData: { getData: vi.fn().mockReturnValue("48°51") } });
+      expect(wrapper.emitted("update:latlng")).toBeFalsy();
+    });
+
+    it("should keep reading two values where the second is signed, 60 or more, or has a degree sign or letter", () => {
+      wrapper = createWrapper();
+
+      expect(wrapper.vm.parsePosition("48.8566° 2.3522°")).toEqual([48.8566, 2.3522]);
+      expect(wrapper.vm.parsePosition("48.8566°, 2.3522°")).toEqual([48.8566, 2.3522]);
+      expect(wrapper.vm.parsePosition("48.8566° 2.3522")).toEqual([48.8566, 2.3522]);
+      expect(wrapper.vm.parsePosition("48° 2°")).toEqual([48, 2]);
+      expect(wrapper.vm.parsePosition("48°, 2°")).toEqual([48, 2]);
+      expect(wrapper.vm.parsePosition("48°, 51")).toEqual([48, 51]);
+      expect(wrapper.vm.parsePosition("48° 51 E")).toEqual([48, 51]);
+      expect(wrapper.vm.parsePosition("48° N 51")).toEqual([48, 51]);
+      expect(wrapper.vm.parsePosition("48°N 51")).toEqual([48, 51]);
+      // A signed value or one of 60 or more cannot be minutes, so it is the second value.
+      expect(wrapper.vm.parsePosition("-33° 151.2")).toEqual([-33, 151.2]);
+      expect(wrapper.vm.parsePosition("37° -122.5")).toEqual([37, -122.5]);
+      expect(wrapper.vm.parsePosition("48° -51")).toEqual([48, -51]);
+      expect(wrapper.vm.parsePosition("48° +51")).toEqual([48, 51]);
+      expect(wrapper.vm.parsePosition("48° 60")).toEqual([48, 60]);
+      expect(wrapper.vm.parsePosition("N 48° E 2")).toEqual([48, 2]);
+      expect(wrapper.vm.parsePosition("48 51")).toEqual([48, 51]);
+      expect(wrapper.vm.parsePosition("48.8566 2.3522")).toEqual([48.8566, 2.3522]);
+      expect(wrapper.vm.parsePositionParts("48°51'24\"N 2°21'08\"E").complete).toBe(true);
+      expect(wrapper.vm.parsePositionParts("48°51'24\"N 2").complete).toBe(false);
+    });
+
     it("should report whether a parsed position is a complete pair", () => {
       wrapper = createWrapper();
 
       expect(wrapper.vm.parsePositionParts("33.8688, 151.2093")).toEqual({ position: [33.8688, 151.2093], complete: true });
       expect(wrapper.vm.parsePositionParts("33.8688 S 151.2093 E").complete).toBe(true);
       expect(wrapper.vm.parsePositionParts("33.8688 151.2093").complete).toBe(false);
-      expect(wrapper.vm.parsePositionParts("48°51").complete).toBe(false);
       expect(wrapper.vm.parsePositionParts("48°51'24\"N 2").complete).toBe(false);
       expect(wrapper.vm.parsePositionParts("48.8566")).toBeNull();
     });

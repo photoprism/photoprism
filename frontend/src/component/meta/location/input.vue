@@ -76,9 +76,12 @@
 // positionNumber matches an unsigned decimal; only a negative exponent is allowed, as in the field's own "1e-7",
 // so that an E directly after a number is read as the east letter.
 const positionNumber = "((?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE]-\\d+)?)";
-const positionDegree = "(?:\\s*(?:°|º|deg))?";
+const positionDegreeSign = "(?:°|º|deg)";
+const positionDegreeSignRe = new RegExp(positionDegreeSign, "i");
+const positionDegree = `(?:\\s*${positionDegreeSign})?`;
 const positionDms =
-  "(\\d+(?:\\.\\d+)?)(?:\\s*(?:°|º|deg)\\s*|\\s+)(\\d+(?:\\.\\d+)?)(?:\\s*['′]\\s*|\\s+)(\\d+(?:\\.\\d+)?)(?:\\s*(?:\"|″|''))?";
+  `(\\d+(?:\\.\\d+)?)(?:\\s*${positionDegreeSign}\\s*|\\s+)` +
+  "(\\d+(?:\\.\\d+)?)(?:\\s*['′]\\s*|\\s+)(\\d+(?:\\.\\d+)?)(?:\\s*(?:\"|″|''))?";
 
 // positionForms returns the patterns of one coordinate value, degrees, minutes and seconds first, each with the
 // letter before or after it.
@@ -96,7 +99,8 @@ const positionAxes = [
 ];
 
 // parsePositionValue parses one coordinate of an axis at the given position of the text, and returns its signed
-// value, where it ends and whether it has a letter, or null if the text does not hold a valid value there.
+// value, where it ends, whether it has a letter or a degree sign, and whether it is a whole number of degrees without
+// a letter after it, which minutes may follow, or null if the text does not hold a valid value there.
 function parsePositionValue(text, pos, axis) {
   for (const form of axis.forms) {
     form.re.lastIndex = pos;
@@ -106,7 +110,7 @@ function parsePositionValue(text, pos, axis) {
       continue;
     }
 
-    let letter, value;
+    let letter, value, number;
 
     if (form.dms) {
       const [deg, min, sec] = form.letterFirst ? [m[2], m[3], m[4]] : [m[1], m[2], m[3]];
@@ -114,7 +118,8 @@ function parsePositionValue(text, pos, axis) {
       // Rounding to 7 decimals (about 1 cm) removes the floating-point noise of the sum.
       value = Math.round((parseFloat(deg) + parseFloat(min) / 60 + parseFloat(sec) / 3600) * 1e7) / 1e7;
     } else {
-      const [sign, number] = form.letterFirst ? [m[2], m[3]] : [m[1], m[2]];
+      let sign;
+      [sign, number] = form.letterFirst ? [m[2], m[3]] : [m[1], m[2]];
       letter = form.letterFirst ? m[1] : m[3];
       value = parseFloat(number);
 
@@ -135,7 +140,15 @@ function parsePositionValue(text, pos, axis) {
       return null;
     }
 
-    return { value, end: form.re.lastIndex, letter: Boolean(letter) };
+    const degree = !form.dms && positionDegreeSignRe.test(m[0]);
+
+    return {
+      value,
+      end: form.re.lastIndex,
+      letter: Boolean(letter),
+      degree,
+      wholeDegrees: degree && (!letter || form.letterFirst) && /^\d+$/.test(number),
+    };
   }
 
   return null;
@@ -449,6 +462,13 @@ export default {
       const second = parsePositionValue(text, separator.lastIndex, positionAxes[1]);
 
       if (!second || text.slice(second.end).trim() !== "") {
+        return null;
+      }
+
+      // An unsigned number below 60 after whole degrees, such as "48°51", is the minutes of one value being typed.
+      const minutes = !second.letter && !second.degree && !/[-+]/.test(text[separator.lastIndex]) && second.value < 60;
+
+      if (first.wholeDegrees && !comma && minutes) {
         return null;
       }
 
