@@ -24,9 +24,9 @@ type SearchPhotosGeo struct {
 	Added       time.Time `form:"added" example:"added:\"2006-01-02T15:04:05Z\"" time_format:"2006-01-02T15:04:05Z07:00" notes:"Finds content added at or after this time"`
 	Updated     time.Time `form:"updated" example:"updated:\"2006-01-02T15:04:05Z\"" time_format:"2006-01-02T15:04:05Z07:00" notes:"Finds content updated at or after this time"`
 	Edited      time.Time `form:"edited" example:"edited:\"2006-01-02T15:04:05Z\"" time_format:"2006-01-02T15:04:05Z07:00" notes:"Finds content edited at or after this time"`
-	Taken       time.Time `form:"taken" time_format:"2006-01-02" notes:"Finds content created on the specified date"`
-	Before      time.Time `form:"before" time_format:"2006-01-02" notes:"Finds content created before this date"`
-	After       time.Time `form:"after" time_format:"2006-01-02" notes:"Finds content created on or after this date"`
+	Taken       time.Time `form:"taken" time_format:"2006-01-02" time_utc:"1" notes:"Finds content created on the specified date (UTC)"`
+	Before      time.Time `form:"before" time_format:"2006-01-02" time_utc:"1" notes:"Finds content created before this date (UTC)"`
+	After       time.Time `form:"after" time_format:"2006-01-02" time_utc:"1" notes:"Finds content created on or after this date (UTC)"`
 	Favorite    string    `form:"favorite" example:"favorite:yes" notes:"Finds favorites only"`
 	Unsorted    bool      `form:"unsorted" notes:"Finds content that is not in an album" detail:"full"`
 	Photo       bool      `form:"photo" notes:"Finds regular photos and images, as well as RAW and Live Photos"`
@@ -82,9 +82,9 @@ type SearchPhotosGeo struct {
 	Country     string    `form:"country" example:"country:\"de|us\"" notes:"Country codes, separated by |"`
 	State       string    `form:"state" example:"state:\"Baden-Württemberg\"" notes:"State or province names, separated by |"`
 	City        string    `form:"city" example:"city:\"Berlin\"" notes:"City names, separated by |"`
-	Year        string    `form:"year" example:"year:1990|2003" notes:"Years, separated by |"`
-	Month       string    `form:"month" example:"month:7|10" notes:"Months from 1-12, separated by |"`
-	Day         string    `form:"day" example:"day:3|13" notes:"Days 1-31, separated by |"`
+	Year        string    `form:"year" example:"year:1990|2003" notes:"Years (local time), separated by |"`
+	Month       string    `form:"month" example:"month:7|10" notes:"Months from 1-12 (local time), separated by |"`
+	Day         string    `form:"day" example:"day:3|13" notes:"Days 1-31 (local time), separated by |"`
 	Count       int       `form:"count" serialize:"-"`
 	Offset      int       `form:"offset" serialize:"-"`
 	MinQuality  int       `form:"-" serialize:"-"` // Minimum quality applied after the query is parsed

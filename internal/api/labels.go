@@ -13,6 +13,7 @@ import (
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
+	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 // UpdateLabel updates label properties.
@@ -24,10 +25,10 @@ import (
 //	@Tags		Labels
 //	@Accept		json
 //	@Produce	json
-//	@Success	200							{object}	entity.Label
-//	@Failure	400,401,403,404,413,429,500	{object}	i18n.Response
-//	@Param		uid							path		string		true	"Label UID"
-//	@Param		label						body		form.Label	true	"Label Name"
+//	@Success	200								{object}	entity.Label
+//	@Failure	400,401,403,404,409,413,429,500	{object}	i18n.Response
+//	@Param		uid								path		string		true	"Label UID"
+//	@Param		label							body		form.Label	true	"Label Name"
 //	@Router		/api/v1/labels/{uid} [put]
 func UpdateLabel(router *gin.RouterGroup) {
 	router.PUT("/labels/:uid", func(c *gin.Context) {
@@ -71,7 +72,10 @@ func UpdateLabel(router *gin.RouterGroup) {
 		}
 
 		// Save label and return new model values if successful.
-		if err = m.SaveForm(frm); errors.Is(err, entity.ErrInvalidValue) {
+		if err = m.SaveForm(frm); errors.Is(err, entity.ErrLabelExists) {
+			Abort(c, http.StatusConflict, i18n.ErrAlreadyExists, txt.Clip(clean.NameCapitalized(frm.LabelName), txt.ClipName))
+			return
+		} else if errors.Is(err, entity.ErrInvalidValue) {
 			log.Warnf("label: %s", clean.Error(err))
 			AbortBadRequest(c, err)
 			return

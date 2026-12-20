@@ -4,9 +4,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 // TestApplyLabels exercises batch action logic.
@@ -84,6 +86,25 @@ func TestApplyLabels(t *testing.T) {
 		if photoLabel.LabelSrc != entity.SrcBatch {
 			t.Errorf("expected label source %s, got %s", entity.SrcBatch, photoLabel.LabelSrc)
 		}
+	})
+	t.Run("AddDeletedTwinByTitle", func(t *testing.T) {
+		photo := entity.PhotoFixtures.Pointer("Photo07")
+		suffix := rnd.GenerateUID(entity.LabelUID)
+		deleted := entity.NewLabel("Batch Twin "+suffix, 0)
+		require.NoError(t, deleted.Create())
+		active := entity.NewLabel("Batch Twin Other "+suffix, 0)
+		require.NoError(t, active.Create())
+		t.Cleanup(func() {
+			_ = entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "label_id IN (?)", []uint{deleted.ID, active.ID}).Error
+			_ = entity.UnscopedDb().Delete(&entity.Label{}, "id IN (?)", []uint{deleted.ID, active.ID}).Error
+		})
+		require.NoError(t, deleted.Delete())
+		require.NoError(t, active.Rename(deleted.LabelName))
+
+		labels := Items{Items: []Item{{Action: ActionAdd, Title: deleted.LabelName}}, Action: ActionUpdate}
+		require.Nil(t, ApplyLabels(photo, labels))
+		require.NoError(t, entity.Db().Where("photo_id = ? AND label_id = ?", photo.ID, active.ID).First(&entity.PhotoLabel{}).Error)
+		assert.Error(t, entity.Db().First(&entity.Label{}, deleted.ID).Error)
 	})
 	t.Run("RemoveLabelByUID", func(t *testing.T) {
 		photo := entity.PhotoFixtures.Pointer("Photo08")

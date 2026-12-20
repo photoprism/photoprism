@@ -1,6 +1,7 @@
 package photoprism
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -20,6 +21,9 @@ func TestFileName(t *testing.T) {
 	t.Run("Examples", func(t *testing.T) {
 		assert.Equal(t, c.SamplesPath()+"/test.jpg", FileName(entity.RootSamples, "test.jpg"))
 	})
+	t.Run("MediaCache", func(t *testing.T) {
+		assert.Equal(t, c.MediaCachePath()+"/a/b/c/test.mp4", FileName(entity.RootMedia, "a/b/c/test.mp4"))
+	})
 }
 
 func TestConfigFileName(t *testing.T) {
@@ -32,6 +36,9 @@ func TestConfigFileName(t *testing.T) {
 	})
 	t.Run("Examples", func(t *testing.T) {
 		assert.Equal(t, c.SamplesPath()+"/test.jpg", ConfigFileName(c, entity.RootSamples, "test.jpg"))
+	})
+	t.Run("MediaCache", func(t *testing.T) {
+		assert.Equal(t, c.MediaCachePath()+"/a/b/c/test.mp4", ConfigFileName(c, entity.RootMedia, "a/b/c/test.mp4"))
 	})
 	t.Run("Originals", func(t *testing.T) {
 		// An unknown root resolves against originals, which is where indexed files live.
@@ -79,6 +86,9 @@ func TestRootPath(t *testing.T) {
 	t.Run("SidecarPath", func(t *testing.T) {
 		assert.Equal(t, c.SidecarPath(), RootPath(FileName("sidecar", "test.jpg")))
 	})
+	t.Run("MediaCachePath", func(t *testing.T) {
+		assert.Equal(t, c.MediaCachePath(), RootPath(filepath.Join(c.MediaCachePath(), "a", "b", "c", "abc.mp4")))
+	})
 }
 
 func TestRoot(t *testing.T) {
@@ -89,6 +99,57 @@ func TestRoot(t *testing.T) {
 		assert.Equal(t, entity.RootOriginals, Root(FileName(entity.RootOriginals, "2024/test.jpg")))
 		assert.Equal(t, entity.RootUnknown, Root(Config().OriginalsPath()+"2/2024/test.jpg"))
 		assert.Equal(t, entity.RootUnknown, Root(Config().SidecarPath()+"-other/test.jpg"))
+	})
+	t.Run("MediaCache", func(t *testing.T) {
+		assert.Equal(t, entity.RootMedia, Root(filepath.Join(Config().MediaCachePath(), "a", "b", "c", "abc.mp4")))
+		assert.Equal(t, entity.RootUnknown, Root(filepath.Join(Config().ThumbCachePath(), "a", "b", "c", "abc_tile_224.jpg")))
+		assert.Equal(t, entity.RootUnknown, Root(Config().MediaCachePath()+"-other/test.jpg"))
+	})
+}
+
+func TestRoot_Layouts(t *testing.T) {
+	// useLayout makes a config with the given folders, relative to a new temporary folder, the package config.
+	useLayout := func(t *testing.T, originals, importPath, sidecar, cache string) string {
+		dir := t.TempDir()
+		c := config.NewMinimalTestConfig(t.TempDir())
+		c.Options().OriginalsPath = filepath.Join(dir, originals)
+		c.Options().ImportPath = filepath.Join(dir, importPath)
+		c.Options().SidecarPath = filepath.Join(dir, sidecar)
+		c.Options().CachePath = filepath.Join(dir, cache)
+		usePackageConfig(t, c)
+		return dir
+	}
+
+	t.Run("SeparateFolders", func(t *testing.T) {
+		dir := useLayout(t, "originals", "import", "storage/sidecar", "storage/cache")
+		assert.Equal(t, entity.RootOriginals, Root(filepath.Join(dir, "originals/2024/a.jpg")))
+		assert.Equal(t, entity.RootImport, Root(filepath.Join(dir, "import/a.jpg")))
+		assert.Equal(t, entity.RootSidecar, Root(filepath.Join(dir, "storage/sidecar/2024/a.jpg.json")))
+		assert.Equal(t, entity.RootMedia, Root(filepath.Join(dir, "storage/cache/media/a/b/c/abc.mp4")))
+		assert.Equal(t, entity.RootUnknown, Root(filepath.Join(dir, "storage/cache/thumbnails/a/b/c/abc_tile_224.jpg")))
+		assert.Equal(t, entity.RootUnknown, Root(filepath.Join(dir, "storage/other/a.jpg")))
+		assert.Equal(t, entity.RootUnknown, Root(filepath.Join(dir, "storage/cache/media-other/a.jpg")))
+	})
+	t.Run("StorageInOriginals", func(t *testing.T) {
+		// Without a storage path, the storage folder lies in the originals folder.
+		dir := useLayout(t, "originals", "import", "originals/.photoprism/storage/sidecar", "originals/.photoprism/storage/cache")
+		assert.Equal(t, entity.RootOriginals, Root(filepath.Join(dir, "originals/2024/a.jpg")))
+		assert.Equal(t, entity.RootOriginals, Root(filepath.Join(dir, "originals/.photoprism/storage/sidecar/2024/a.jpg.json")))
+		assert.Equal(t, entity.RootMedia, Root(filepath.Join(dir, "originals/.photoprism/storage/cache/media/a/b/c/abc.mp4")))
+		assert.Equal(t, entity.RootOriginals, Root(filepath.Join(dir, "originals/.photoprism/storage/cache/thumbnails/a/b/c/abc_tile_224.jpg")))
+	})
+	t.Run("CacheIsStorage", func(t *testing.T) {
+		// Only the media cache decides, so library folders next to it keep their roots.
+		dir := useLayout(t, "originals", "storage/import", "storage/sidecar", "storage")
+		assert.Equal(t, entity.RootSidecar, Root(filepath.Join(dir, "storage/sidecar/2024/a.jpg.json")))
+		assert.Equal(t, entity.RootImport, Root(filepath.Join(dir, "storage/import/a.jpg")))
+		assert.Equal(t, entity.RootMedia, Root(filepath.Join(dir, "storage/media/a/b/c/abc.mp4")))
+	})
+	t.Run("OriginalsInCache", func(t *testing.T) {
+		dir := useLayout(t, "data/originals", "data/import", "data/sidecar", "data")
+		assert.Equal(t, entity.RootOriginals, Root(filepath.Join(dir, "data/originals/2024/a.jpg")))
+		assert.Equal(t, entity.RootSidecar, Root(filepath.Join(dir, "data/sidecar/2024/a.jpg.json")))
+		assert.Equal(t, entity.RootMedia, Root(filepath.Join(dir, "data/media/a/b/c/abc.mp4")))
 	})
 }
 

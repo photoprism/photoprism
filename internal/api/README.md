@@ -1,6 +1,6 @@
 ## API Package Guide
 
-**Last Updated:** December 15, 2026
+**Last Updated:** December 20, 2026
 
 ### Overview
 
@@ -62,7 +62,8 @@ acceptance (`Uncertainty: 0`) sets the manual source; other values preserve the 
 Assignment edits require photo-update authority and photo visibility. Supplying a name additionally
 requires label-update authority, including credential scope, before any data is written. Name
 validation and derived slugs follow the shared label naming rules. Renaming does not merge label
-IDs or move assignments, and an existing canonical slug stays stable.
+IDs or move assignments, and an existing canonical slug stays stable. A name that another active
+label already has, compared case-insensitively, is refused with 409; `PUT /api/v1/labels/{uid}` does the same.
 
 Assignment writes and name writes are separate operations. Photo metadata refreshes keep loaded
 label assignments available for the response without saving those assignments again. Write errors

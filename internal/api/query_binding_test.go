@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin/binding"
 	"github.com/stretchr/testify/assert"
@@ -105,6 +106,19 @@ func TestQueryForm(t *testing.T) {
 			gotErr := QueryForm.Bind(httptest.NewRequest(http.MethodGet, "/?"+q, nil), &got)
 			require.Error(t, gotErr, q)
 			assert.Equal(t, wantErr, gotErr, q)
+		}
+	})
+	t.Run("DatesInUTC", func(t *testing.T) {
+		want := time.Date(2020, 1, 2, 0, 0, 0, 0, time.UTC)
+		target := "/api/v1/photos?count=10&taken=2020-01-02&before=2020-01-02&after=2020-01-02"
+		var frm form.SearchPhotos
+		require.NoError(t, QueryForm.Bind(httptest.NewRequest(http.MethodGet, target, nil), &frm))
+		var geo form.SearchPhotosGeo
+		require.NoError(t, QueryForm.Bind(httptest.NewRequest(http.MethodGet, target, nil), &geo))
+		for _, got := range []time.Time{frm.Taken, frm.Before, frm.After, geo.Taken, geo.Before, geo.After} {
+			assert.Same(t, time.UTC, got.Location(), got.String())
+			assert.True(t, want.Equal(got), got.String())
+			assert.Equal(t, "2020-01-02", got.UTC().Format("2006-01-02"))
 		}
 	})
 	t.Run("NoURL", func(t *testing.T) {
