@@ -1,6 +1,6 @@
 ## PhotoPrism — Database Entities
 
-**Last Updated:** November 19, 2026
+**Last Updated:** December 20, 2026
 
 ### Overview
 
@@ -48,6 +48,10 @@ If auto-migration fails because a unique index cannot be created over duplicate 
 success. Its MySQL and PostgreSQL writes use `RetryDeadlock`, shared with the label writes described
 below: at most three attempts with bounded backoff for recognized deadlock errors. Other errors return
 immediately. Retries apply to the individual write, not to the entire HTTP handler or its preceding operations.
+
+### Label Names
+
+`Label.SaveForm` and `Label.Rename` refuse a new name that another active label already has, compared case-insensitively after normalization, with `ErrLabelExists`; an unchanged name is not checked, so labels that already share one stay editable. Soft-deleted labels do not count. Where a label added by name is restored (`AddPhotoLabel`, batch edits), `Label.RestoreOrActive` returns an active label with the same name instead of restoring a deleted one. The indexer still skips deleted labels. The check is a consistency check rather than a unique constraint: it and `RestoreOrActive` run under the process-local label mutex, and it does not cover the classifier updating a label's name, and on SQLite may miss names that differ only in the case of non-ASCII letters.
 
 ### Write Retries
 

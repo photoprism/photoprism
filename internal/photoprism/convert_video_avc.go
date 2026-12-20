@@ -78,7 +78,7 @@ func (w *Convert) findAvc(src *MediaFile) string {
 	return avcType(src).FindFirst(src.FileName(), []string{w.conf.SidecarPath(), fs.PPHiddenPathname}, w.conf.OriginalsPath(), false)
 }
 
-// AvcName returns the sidecar file name a new transcode of f is written to, without creating its folder.
+// AvcName returns the file name a new transcode of f is written to, without creating its folder.
 func (w *Convert) AvcName(f *MediaFile) (string, error) {
 	if f == nil {
 		return "", fmt.Errorf("convert: no media file provided for processing - you may have found a bug")
@@ -87,8 +87,14 @@ func (w *Convert) AvcName(f *MediaFile) (string, error) {
 	return w.avcName(avcSource(f))
 }
 
-// avcName returns the sidecar file name of a new transcode made from src, which avcSource has already resolved.
+// avcName returns the file name of a new transcode made from src, which avcSource has already resolved.
+// A source in the media cache, such as the cached video of a live photo, gets its transcode next to it, where findAvc
+// looks first and cache cleanup removes it along with the source.
 func (w *Convert) avcName(src *MediaFile) (string, error) {
+	if src.InMedia() {
+		return fs.FilePath(src.FileName(), "", "", avcType(src).DefaultExt())
+	}
+
 	return fs.FilePath(src.FileName(), w.conf.SidecarPath(), w.conf.OriginalsPath(), avcType(src).DefaultExt())
 }
 

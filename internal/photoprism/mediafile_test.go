@@ -534,11 +534,62 @@ func TestMediaFile_Root(t *testing.T) {
 		assert.Equal(t, entity.RootSidecar, m.Root())
 		assert.Equal(t, entity.RootSidecar, Root(m.FileName()))
 	})
+	t.Run("MediaCache", func(t *testing.T) {
+		m := &MediaFile{fileName: filepath.Join(c.MediaCachePath(), "a", "b", "c", "abc.mp4")}
+		assert.Equal(t, entity.RootMedia, m.Root())
+		assert.Equal(t, c.MediaCachePath(), m.RootPath())
+		assert.Equal(t, "a/b/c/abc.mp4", m.RootRelName())
+	})
 	t.Run("RelPathSiblingPrefix", func(t *testing.T) {
 		m := &MediaFile{fileName: c.OriginalsPath() + "2/2024/test.jpg"}
 		assert.Equal(t, filepath.Dir(m.FileName()), m.RelPath(c.OriginalsPath()))
 		m = &MediaFile{fileName: filepath.Join(c.OriginalsPath(), "2024", "test.jpg")}
 		assert.Equal(t, "2024", m.RelPath(c.OriginalsPath()))
+	})
+}
+
+func TestMediaFile_InMedia(t *testing.T) {
+	c := Config()
+
+	t.Run("MediaCache", func(t *testing.T) {
+		m := &MediaFile{fileName: filepath.Join(c.MediaCachePath(), "a", "b", "c", "abc.mp4")}
+		assert.True(t, m.InMedia())
+		assert.False(t, m.InOriginals())
+		assert.False(t, m.InSidecar())
+	})
+	t.Run("Originals", func(t *testing.T) {
+		m := &MediaFile{fileName: filepath.Join(c.OriginalsPath(), "2024", "test.jpg")}
+		assert.False(t, m.InMedia())
+	})
+	t.Run("Sidecar", func(t *testing.T) {
+		m := &MediaFile{fileName: filepath.Join(c.SidecarPath(), "2024", "test.jpg.json")}
+		assert.False(t, m.InMedia())
+	})
+	t.Run("Unknown", func(t *testing.T) {
+		m := &MediaFile{fileName: filepath.Join(t.TempDir(), "abc.mp4")}
+		assert.False(t, m.InMedia())
+	})
+	t.Run("StorageInOriginals", func(t *testing.T) {
+		// Without a storage path, the cache and the sidecar folder lie in the originals folder.
+		storage := config.NewMinimalTestConfig(t.TempDir())
+		storage.Options().OriginalsPath = t.TempDir()
+		storagePath := filepath.Join(storage.OriginalsPath(), fs.PPHiddenPathname, fs.StorageDir)
+		storage.Options().SidecarPath = filepath.Join(storagePath, fs.SidecarDir)
+		storage.Options().CachePath = filepath.Join(storagePath, fs.CacheDir)
+		usePackageConfig(t, storage)
+
+		cached := &MediaFile{fileName: filepath.Join(storage.MediaCachePath(), "a", "b", "c", "abc.mp4")}
+		assert.True(t, cached.InMedia())
+		assert.False(t, cached.InOriginals())
+		assert.Equal(t, entity.RootMedia, Root(cached.FileName()))
+		sidecar := &MediaFile{fileName: filepath.Join(storage.SidecarPath(), "2024", "test.jpg.json")}
+		assert.False(t, sidecar.InMedia())
+		assert.Equal(t, entity.RootOriginals, sidecar.Root())
+		assert.Equal(t, entity.RootOriginals, Root(sidecar.FileName()))
+		original := &MediaFile{fileName: filepath.Join(storage.OriginalsPath(), "2024", "test.jpg")}
+		assert.Equal(t, entity.RootOriginals, original.Root())
+		thumb := &MediaFile{fileName: filepath.Join(storage.ThumbCachePath(), "a", "b", "c", "abc_tile_224.jpg")}
+		assert.False(t, thumb.InMedia())
 	})
 }
 

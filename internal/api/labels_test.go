@@ -10,6 +10,7 @@ import (
 	"github.com/tidwall/gjson"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -29,6 +30,22 @@ func TestUpdateLabel(t *testing.T) {
 		UpdateLabel(router)
 		r := PerformRequestWithBody(app, "PUT", "/api/v1/labels/ls6sg6b1wowuy3c7", `{"Name": 123, "Priority": 4, "Uncertainty": 80}`)
 		assert.Equal(t, http.StatusBadRequest, r.Code)
+	})
+	t.Run("NameExists", func(t *testing.T) {
+		label := entity.NewLabel("Update Label Conflict "+rnd.Base36(8), 0)
+		require.NoError(t, label.Create())
+		t.Cleanup(func() { _ = entity.UnscopedDb().Delete(label).Error })
+
+		app, router, _ := NewApiTest()
+		UpdateLabel(router)
+
+		r := PerformRequestWithBody(app, "PUT", "/api/v1/labels/"+label.LabelUID, `{"Name": "flower"}`)
+		assert.Equal(t, http.StatusConflict, r.Code)
+		assert.Equal(t, i18n.Msg(i18n.ErrAlreadyExists, "Flower"), gjson.Get(r.Body.String(), "error").String())
+
+		found, err := entity.FindLabel(label.LabelSlug, false)
+		require.NoError(t, err)
+		assert.Equal(t, label.LabelName, found.LabelName)
 	})
 	t.Run("Cover", func(t *testing.T) {
 		// The web UI sets a cover to the hash of one of a picture's files.

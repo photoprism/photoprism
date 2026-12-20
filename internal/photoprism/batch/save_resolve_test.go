@@ -242,3 +242,20 @@ func TestEnsureLabelUIDDoesNotCollapseHomophones(t *testing.T) {
 		_ = entity.Db().Unscoped().Delete(&resolved).Error
 	})
 }
+
+// TestEnsureLabelUIDPrefersActiveTwin checks that a deleted label is not restored beside an active label with its name.
+func TestEnsureLabelUIDPrefersActiveTwin(t *testing.T) {
+	suffix := rnd.GenerateUID(entity.LabelUID)
+	deleted := entity.NewLabel("Resolver Twin "+suffix, 0)
+	require.NoError(t, deleted.Create())
+	active := entity.NewLabel("Resolver Twin Other "+suffix, 0)
+	require.NoError(t, active.Create())
+	t.Cleanup(func() {
+		_ = entity.UnscopedDb().Delete(&entity.Label{}, "id IN (?)", []uint{deleted.ID, active.ID}).Error
+	})
+	require.NoError(t, deleted.Delete())
+	require.NoError(t, active.Rename(deleted.LabelName))
+
+	assert.Equal(t, active.LabelUID, ensureLabelUID(deleted.LabelName))
+	assert.Error(t, entity.Db().First(&entity.Label{}, deleted.ID).Error)
+}

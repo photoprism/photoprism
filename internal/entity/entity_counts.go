@@ -340,9 +340,10 @@ func UpdateCountsAsync() {
 }
 
 // UpdateCounts updates precalculated photo and file counts. It returns
-// nil without doing any work when the entity database provider has been
-// torn down (e.g. during test shutdown), so a stray async invocation
-// after CloseDb does not panic on a nil dialect lookup.
+// nil without doing any work once config.CloseDb has cleared the entity
+// database provider, so a stray async invocation after it does not panic
+// on a nil dialect lookup. A connection closed without clearing the
+// provider, as some test setups do, is not detected.
 func UpdateCounts() (err error) {
 	if !countsBusy.CompareAndSwap(false, true) {
 		log.Debugf("index: skipped updating counts because it is already in progress")

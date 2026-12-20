@@ -85,6 +85,25 @@ func TestConvert_ToAvc(t *testing.T) {
 		assert.Error(t, err)
 		assert.Nil(t, avcFile)
 	})
+	t.Run("MediaCache", func(t *testing.T) {
+		conf := config.TestConfig()
+
+		if !conf.FFmpegEnabled() {
+			t.Skip("FFmpeg must be available to transcode videos")
+		}
+
+		convert := NewConvert(conf)
+		mf := newCachedVideo(t, conf)
+
+		// The transcode stays in the media cache folder of the cached video and is found there.
+		avcFile, err := convert.ToAvc(mf, encode.SoftwareAvc, false, false)
+		require.NoError(t, err)
+		require.NotNil(t, avcFile)
+		assert.Equal(t, mf.FileName()+fs.ExtAvc, avcFile.FileName())
+		assert.FileExists(t, avcFile.FileName())
+		assert.Equal(t, avcFile.FileName(), convert.FindAvc(mf))
+		assert.NoDirExists(t, filepath.Join(conf.SidecarPath(), filepath.Dir(mf.FileName())))
+	})
 	t.Run("TypeMismatch", func(t *testing.T) {
 		conf := config.TestConfig()
 		convert := NewConvert(conf)
@@ -1587,6 +1606,27 @@ func newAvcNameFolder(t *testing.T, conf *config.Config) string {
 	return folder
 }
 
+// newCachedVideo copies a sample video to the media cache under a new hash, as the video handler caches
+// the video embedded in a live photo, and returns it.
+func newCachedVideo(t *testing.T, conf *config.Config) *MediaFile {
+	t.Helper()
+
+	hash := rnd.Base36(40)
+	dir := conf.MediaFileCachePath(hash)
+	fileName := filepath.Join(dir, hash+fs.ExtMp4)
+	t.Cleanup(func() {
+		for _, name := range []string{fileName, fileName + fs.ExtAvc} {
+			_ = os.Remove(name)
+		}
+		_ = os.RemoveAll(filepath.Join(conf.SidecarPath(), dir))
+	})
+	require.NoError(t, fs.Copy(filepath.Join(conf.SamplesPath(), "gopher-video.mp4"), fileName, false))
+	mf, err := NewMediaFile(fileName)
+	require.NoError(t, err)
+
+	return mf
+}
+
 func TestConvert_AvcName(t *testing.T) {
 	conf := Config()
 	convert := NewConvert(conf)
@@ -1617,6 +1657,13 @@ func TestConvert_AvcName(t *testing.T) {
 		avcName, err := convert.AvcName(mf)
 		require.NoError(t, err)
 		assert.Equal(t, filepath.Join(conf.SidecarPath(), folder, "2018-04-12 19_24_49.gif.mp4"), avcName)
+	})
+	t.Run("MediaCache", func(t *testing.T) {
+		// A transcode of a cached video is written next to it, where cache cleanup finds it.
+		mf := newCachedVideo(t, conf)
+		avcName, err := convert.AvcName(mf)
+		require.NoError(t, err)
+		assert.Equal(t, mf.FileName()+fs.ExtAvc, avcName)
 	})
 	t.Run("Nil", func(t *testing.T) {
 		_, err := convert.AvcName(nil)
@@ -1764,6 +1811,15 @@ func TestConvert_findAvc(t *testing.T) {
 	})
 }
 
+// usePackageConfig makes c the package config for the test, e.g. since MediaFile.Root reads it.
+func usePackageConfig(t *testing.T, c *config.Config) {
+	t.Helper()
+
+	previous := Config()
+	SetConfig(c)
+	t.Cleanup(func() { SetConfig(previous) })
+}
+
 func TestConvert_avcName(t *testing.T) {
 	conf := Config()
 	convert := NewConvert(conf)
@@ -1775,6 +1831,35 @@ func TestConvert_avcName(t *testing.T) {
 		avcName, err := convert.avcName(mf)
 		require.NoError(t, err)
 		assert.Equal(t, filepath.Join(conf.SidecarPath(), conf.SamplesPath(), "gopher-video.mp4.avc"), avcName)
+	})
+	t.Run("MediaCache", func(t *testing.T) {
+		mf := newCachedVideo(t, conf)
+		avcName, err := convert.avcName(mf)
+		require.NoError(t, err)
+		assert.Equal(t, mf.FileName()+fs.ExtAvc, avcName)
+	})
+	t.Run("CacheInOriginals", func(t *testing.T) {
+		// Without a storage path, the cache lies below the originals folder.
+		c := config.NewMinimalTestConfig(t.TempDir())
+		c.Options().OriginalsPath = t.TempDir()
+		c.Options().CachePath = filepath.Join(c.OriginalsPath(), fs.PPHiddenPathname, "storage", "cache")
+		usePackageConfig(t, c)
+		src := filepath.Join(c.MediaCachePath(), "a", "b", "c", "abc.mp4")
+		avcName, err := NewConvert(c).avcName(&MediaFile{fileName: src})
+		require.NoError(t, err)
+		assert.Equal(t, src+fs.ExtAvc, avcName)
+	})
+	t.Run("OriginalsInCachePath", func(t *testing.T) {
+		// Originals next to the media cache keep their transcodes in the sidecar folder.
+		c := config.NewMinimalTestConfig(t.TempDir())
+		c.Options().CachePath = t.TempDir()
+		c.Options().OriginalsPath = filepath.Join(c.CachePath(), "originals")
+		c.Options().SidecarPath = t.TempDir()
+		usePackageConfig(t, c)
+		src := filepath.Join(c.OriginalsPath(), "clip.mov")
+		avcName, err := NewConvert(c).avcName(&MediaFile{fileName: src})
+		require.NoError(t, err)
+		assert.Equal(t, filepath.Join(c.SidecarPath(), "clip.mov.avc"), avcName)
 	})
 	t.Run("EmptyName", func(t *testing.T) {
 		_, err := convert.avcName(&MediaFile{})

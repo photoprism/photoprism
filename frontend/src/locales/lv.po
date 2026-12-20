@@ -1,14 +1,14 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-10 16:23+0000\n"
+"PO-Revision-Date: 2026-12-19 23:31+0000\n"
 "Last-Translator: \n"
 "Language-Team: none\n"
 "Language: lv\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n % 10 == 0 || n % 100 >= 11 && n % 100 <= 19) ? 0 : ((n % 10 == 1 && n % 100 != 11) ? 1 : 2);\n"
-"X-Generator: Weblate 2026.12.1\n"
+"X-Generator: Weblate 2026.12.2\n"
 
 #: src/locales.js:485
 msgid "%d entries added to %s"
@@ -63,7 +63,7 @@ msgid "%{n} people found"
 msgstr "Atrasti %{n} cilvēki"
 
 #: src/page/album/photos.vue:395 src/page/album/photos.vue:585
-#: src/page/photos.vue:527 src/page/photos.vue:744
+#: src/page/photos.vue:529 src/page/photos.vue:746
 msgid "%{n} pictures found"
 msgstr "Atrasti %{n} attēli"
 
@@ -165,8 +165,8 @@ msgstr "Piekļuve atcelta."
 msgid "Accessibility"
 msgstr "Piekļuve"
 
-#: src/component/navigation.vue:578 src/component/user/edit/dialog.vue:26
-#: src/component/auth/menu.vue:14 src/component/navigation.vue:698
+#: src/component/navigation.vue:579 src/component/user/edit/dialog.vue:26
+#: src/component/auth/menu.vue:15 src/component/navigation.vue:698
 #: src/component/navigation.vue:887 src/component/service/upload.vue:25
 #: src/locales.js:382 src/model/service.js:86 src/model/user.js:152
 #: src/page/settings.vue:112 src/page/settings/general.vue:409
@@ -247,7 +247,7 @@ msgstr "Aktivizācijas kods"
 msgid "Activity"
 msgstr "Aktivitāte"
 
-#: src/component/user/add/dialog.vue:210 src/page/admin/users.vue:120
+#: src/component/user/add/dialog.vue:210 src/page/admin/users.vue:121
 #: src/component/user/add/dialog.vue:217 src/page/admin/users.vue:36
 #: src/component/client/add/dialog.vue:129
 #: src/component/client/redirect-uris.vue:23 src/page/admin/clients.vue:34
@@ -331,7 +331,7 @@ msgid "Adjust Date & Time"
 msgstr "Pielāgot datumu un laiku"
 
 #: src/component/meta/location/dialog.vue:18
-#: src/component/photo/batch-edit.vue:278
+#: src/component/photo/batch-edit.vue:279
 #: src/component/photo/edit/details.vue:146
 msgid "Adjust Location"
 msgstr "Pielāgot atrašanās vietu"
@@ -415,7 +415,7 @@ msgstr "Albums saglabāts"
 
 #: src/app/routes.js:346 src/component/album/toolbar.vue:118
 #: src/component/lightbox/sidebar.vue:286 src/component/navigation.vue:197
-#: src/component/navigation.vue:734 src/component/photo/batch-edit.vue:428
+#: src/component/navigation.vue:734 src/component/photo/batch-edit.vue:434
 #: src/component/photo/edit/info.vue:107 src/options/options.js:275
 #: src/page/settings/collections.vue:111 src/page/settings/general.vue:81
 msgid "Albums"
@@ -437,7 +437,7 @@ msgstr "Visi %{n} albumi ir ielādēti"
 msgid "All %{n} labels loaded"
 msgstr "Visas %{n} birkas ir ielādētas"
 
-#: src/page/people/recognized.vue:577
+#: src/page/people/recognized.vue:580
 msgid "All %{n} people loaded"
 msgstr "Visi %{n} cilvēki ielādēti"
 
@@ -534,7 +534,7 @@ msgstr "Varat arī augšupielādēt failus tieši WebDAV serveros, piemēram, Ne
 msgid "Altitude"
 msgstr "Augstums"
 
-#: src/component/photo/batch-edit.vue:317
+#: src/component/photo/batch-edit.vue:318
 #: src/component/photo/edit/details.vue:181
 msgid "Altitude (m)"
 msgstr "Augstums (m)"
@@ -635,8 +635,8 @@ msgid "Are you sure?"
 msgstr "Vai esi pārliecināts?"
 
 #: src/component/lightbox/sidebar.vue:849
-#: src/component/photo/batch-edit.vue:392
-#: src/component/photo/batch-edit.vue:394
+#: src/component/photo/batch-edit.vue:396
+#: src/component/photo/batch-edit.vue:398
 #: src/component/photo/edit/details.vue:320
 #: src/component/photo/edit/details.vue:322
 msgid "Artist"
@@ -661,7 +661,7 @@ msgstr "Audita žurnāls"
 
 #: src/component/user/add/dialog.vue:113 src/component/user/edit/dialog.vue:189
 #: src/page/admin/sessions.vue:114 src/page/admin/sessions.vue:224
-#: src/page/admin/users.vue:196 src/component/cluster/node/user-edit.vue:145
+#: src/page/admin/users.vue:197 src/component/cluster/node/user-edit.vue:145
 #: src/component/user/add/dialog.vue:119 src/component/user/edit/dialog.vue:199
 #: src/page/admin/sessions.vue:154 src/page/admin/sessions.vue:297
 #: src/page/admin/users.vue:306 src/component/user/edit/dialog.vue:192
@@ -802,7 +802,7 @@ msgstr "Kamera nav atrasta"
 msgid "Can't access your authenticator app or device?"
 msgstr "Nevarat piekļūt autentifikatora lietotnei vai ierīcei?"
 
-#: src/page/album/photos.vue:403 src/page/photos.vue:535
+#: src/page/album/photos.vue:403 src/page/photos.vue:537
 msgid "Can't load more, limit reached"
 msgstr "Nevar ielādēt vairāk, sasniegts ierobežojums"
 
@@ -810,8 +810,8 @@ msgstr "Nevar ielādēt vairāk, sasniegts ierobežojums"
 #: src/page/albums.vue:1234 src/page/albums.vue:1250 src/page/labels.vue:615
 #: src/page/labels.vue:635 src/page/library/browse.vue:331
 #: src/page/library/browse.vue:347 src/page/people/new.vue:438
-#: src/page/people/new.vue:454 src/page/people/recognized.vue:510
-#: src/page/people/recognized.vue:526
+#: src/page/people/new.vue:454 src/page/people/recognized.vue:513
+#: src/page/people/recognized.vue:529
 msgid "Can't select more items"
 msgstr "Nevar atlasīt vairāk ierakstu"
 
@@ -832,7 +832,7 @@ msgstr "Nevar atlasīt vairāk ierakstu"
 #: src/component/meta/datetime/dialog.vue:121
 #: src/component/meta/face/markers.vue:53
 #: src/component/meta/face/markers.vue:72
-#: src/component/meta/location/dialog.vue:109
+#: src/component/meta/location/dialog.vue:111
 #: src/component/people/edit/dialog.vue:74
 #: src/component/photo/album/dialog.vue:64
 #: src/component/photo/export/dialog.vue:92 src/component/service/add.vue:103
@@ -851,8 +851,8 @@ msgid "Cannot copy to clipboard"
 msgstr "Nevar nokopēt starpliktuvē"
 
 #: src/common/util.js:997 src/component/lightbox/sidebar.vue:808
-#: src/component/photo/batch-edit.vue:175
-#: src/component/photo/batch-edit.vue:178
+#: src/component/photo/batch-edit.vue:176
+#: src/component/photo/batch-edit.vue:179
 #: src/component/photo/edit/details.vue:28
 #: src/component/photo/edit/details.vue:31
 #: src/component/photo/view/cards.vue:195
@@ -908,8 +908,8 @@ msgstr "Mainīt privāto atzīmi"
 #: src/component/label/edit/dialog.vue:109
 #: src/component/meta/camera/dialog.vue:214
 #: src/component/people/edit/dialog.vue:168
-#: src/component/photo/batch-edit.vue:1472
-#: src/component/photo/edit/details.vue:670 src/locales.js:423
+#: src/component/photo/batch-edit.vue:1481
+#: src/component/photo/edit/details.vue:674 src/locales.js:423
 #: src/page/settings/account.vue:472 src/page/settings/account.vue:477
 msgid "Changes could not be saved"
 msgstr "Izmaiņas nevarēja saglabāt"
@@ -924,8 +924,8 @@ msgstr "Izmaiņas nevarēja saglabāt"
 #: src/component/user/edit/dialog.vue:469
 #: src/component/album/edit/dialog.vue:172
 #: src/component/label/edit/dialog.vue:115 src/component/lightbox.vue:3278
-#: src/component/photo/batch-edit.vue:1504
-#: src/component/photo/edit/files.vue:574 src/component/service/edit.vue:382
+#: src/component/photo/batch-edit.vue:1513
+#: src/component/photo/edit/files.vue:600 src/component/service/edit.vue:382
 #: src/component/share/dialog.vue:222 src/component/share/dialog.vue:241
 #: src/locales.js:476 src/page/albums.vue:1227 src/page/people/new.vue:814
 #: src/page/people/recognized.vue:320 src/page/settings/advanced.vue:507
@@ -958,9 +958,9 @@ msgstr "Notiek indeksa un kešatmiņas tīrīšana"
 msgid "Cleanup"
 msgstr "Tīrīšana"
 
-#: src/component/meta/location/input.vue:49
-#: src/component/meta/location/input.vue:67
-#: src/component/photo/batch-edit.vue:1195
+#: src/component/meta/location/input.vue:50
+#: src/component/meta/location/input.vue:68
+#: src/component/photo/batch-edit.vue:1201
 msgid "Clear"
 msgstr "Notīrīt"
 
@@ -996,7 +996,7 @@ msgstr "Klienti"
 #: src/component/meta/location/dialog.vue:20
 #: src/component/people/edit/dialog.vue:21
 #: src/component/photo/album/dialog.vue:18
-#: src/component/photo/batch-edit.vue:18 src/component/photo/batch-edit.vue:487
+#: src/component/photo/batch-edit.vue:18 src/component/photo/batch-edit.vue:493
 #: src/component/photo/edit/details.vue:381
 #: src/component/photo/edit/details.vue:386
 #: src/component/photo/export/dialog.vue:19
@@ -1063,7 +1063,7 @@ msgid "Confidence"
 msgstr "Pārliecība"
 
 #: src/component/meta/face/markers.vue:63
-#: src/component/meta/location/dialog.vue:120
+#: src/component/meta/location/dialog.vue:122
 #: src/component/photo/album/dialog.vue:67
 #: src/component/settings/passcode.vue:110 src/page/people/new.vue:101
 msgid "Confirm"
@@ -1111,7 +1111,7 @@ msgstr "Satur vienu attēlu."
 msgid "Content"
 msgstr "Saturs"
 
-#: src/component/photo/batch-edit.vue:334
+#: src/component/photo/batch-edit.vue:336
 msgctxt "Edit"
 msgid "Content"
 msgstr "Saturs"
@@ -1152,8 +1152,8 @@ msgid "Copying files from %s"
 msgstr "Failu kopēšana no %s"
 
 #: src/component/lightbox/sidebar.vue:835
-#: src/component/photo/batch-edit.vue:375
-#: src/component/photo/batch-edit.vue:377
+#: src/component/photo/batch-edit.vue:378
+#: src/component/photo/batch-edit.vue:380
 #: src/component/photo/edit/details.vue:307
 #: src/component/photo/edit/details.vue:309
 msgid "Copyright"
@@ -1175,7 +1175,7 @@ msgstr "Neizdevās atjaunināt personas profila attēlu"
 msgid "Couldn't find anything."
 msgstr "Neko nevarēja atrast."
 
-#: src/page/settings/account.vue:382 src/component/photo/batch-edit.vue:293
+#: src/page/settings/account.vue:382 src/component/photo/batch-edit.vue:294
 #: src/component/photo/edit/details.vue:160 src/component/photo/toolbar.vue:158
 #: src/page/settings/account.vue:299
 msgid "Country"
@@ -1244,12 +1244,12 @@ msgstr "Datu bāzes rezerves kopijas"
 msgid "Databases"
 msgstr "Datu bāzes"
 
-#: src/component/photo/batch-edit.vue:194
+#: src/component/photo/batch-edit.vue:196
 msgid "Date & Time"
 msgstr "Datums un laiks"
 
 #: src/page/settings/account.vue:233 src/component/meta/datetime/dialog.vue:30
-#: src/component/photo/batch-edit.vue:198
+#: src/component/photo/batch-edit.vue:200
 #: src/component/photo/edit/details.vue:45 src/page/settings/account.vue:217
 msgid "Day"
 msgstr "Diena"
@@ -1262,12 +1262,12 @@ msgstr "Deaktivizēt"
 msgid "Debug Logs"
 msgstr "Atkļūdošanas žurnāli"
 
-#: src/page/admin/sessions.vue:258 src/page/admin/users.vue:249
+#: src/page/admin/sessions.vue:258 src/page/admin/users.vue:250
 #: src/page/admin/groups.vue:35 src/page/admin/sessions.vue:373
 #: src/page/admin/users.vue:448 src/page/admin/sessions.vue:371
 #: src/page/admin/users.vue:392 src/common/util.js:977
 #: src/component/photo/edit/info.vue:23 src/model/session.js:42
-#: src/model/user.js:413 src/options/auth.js:43 src/options/auth.js:44
+#: src/model/user.js:425 src/options/auth.js:43 src/options/auth.js:44
 #: src/options/auth.js:73 src/options/auth.js:74 src/options/options.js:270
 #: src/options/options.js:273 src/options/options.js:312
 #: src/options/options.js:396 src/options/themes.js:863
@@ -1280,7 +1280,7 @@ msgstr "Noklusējuma mape"
 
 #: src/component/session/remove/dialog.vue:22
 #: src/component/user/remove/dialog.vue:22 src/page/admin/sessions.vue:44
-#: src/page/admin/users.vue:82 src/page/admin/sessions.vue:83
+#: src/page/admin/users.vue:83 src/page/admin/sessions.vue:83
 #: src/page/admin/users.vue:150 src/page/cluster/nodes.vue:77
 #: src/page/cluster/nodes.vue:109 src/page/admin/clients.vue:98
 #: src/page/admin/clients.vue:150 src/page/admin/users.vue:147
@@ -1421,7 +1421,7 @@ msgid "Disables video transcoding and thumbnail extraction."
 msgstr "Izslēdz video pārkodēšanu un sīktēlu izgūšanu."
 
 #: src/component/lightbox/sidebar.vue:472
-#: src/component/photo/batch-edit.vue:486
+#: src/component/photo/batch-edit.vue:492
 #: src/component/photo/edit/details.vue:385
 msgid "Discard"
 msgstr "Atcelt"
@@ -1445,8 +1445,8 @@ msgstr "Atteikties no nesaglabātām izmaiņām?"
 msgid "Disconnect"
 msgstr "Atvienot"
 
-#: src/app/routes.js:758 src/app/routes.js:765 src/app/routes.js:772
-#: src/app/routes.js:779
+#: src/app/routes.js:771 src/app/routes.js:778 src/app/routes.js:785
+#: src/app/routes.js:792
 msgid "Discover"
 msgstr "Atklāt"
 
@@ -1456,7 +1456,7 @@ msgstr "Noraidīt"
 
 #: src/component/user/add/dialog.vue:72 src/component/user/add/dialog.vue:73
 #: src/component/user/edit/dialog.vue:89 src/component/user/edit/dialog.vue:90
-#: src/page/admin/users.vue:193 src/component/cluster/node/user-edit.vue:80
+#: src/page/admin/users.vue:194 src/component/cluster/node/user-edit.vue:80
 #: src/component/cluster/node/user-edit.vue:81
 #: src/component/cluster/node/users.vue:153
 #: src/component/user/add/dialog.vue:78 src/component/user/add/dialog.vue:79
@@ -1536,8 +1536,8 @@ msgstr "Lejupielāde sākas pēc transkodēšanas."
 #: src/component/file/clipboard.vue:138 src/component/label/clipboard.vue:149
 #: src/component/lightbox.vue:3372 src/component/people/clipboard.vue:125
 #: src/component/photo/clipboard.vue:410 src/component/photo/clipboard.vue:428
-#: src/component/photo/edit/files.vue:531
-#: src/component/photo/view/cards.vue:461 src/component/photo/view/list.vue:292
+#: src/component/photo/edit/files.vue:541
+#: src/component/photo/view/cards.vue:464 src/component/photo/view/list.vue:292
 #: src/page/library/browse.vue:237
 msgid "Downloading…"
 msgstr "Notiek lejupielāde…"
@@ -1570,7 +1570,7 @@ msgstr "Dinamiskie priekšskatījumi"
 msgid "Dynamic Size Limit: %{n}px"
 msgstr "Dinamiskā izmēra ierobežojums: %{n}px"
 
-#: src/page/admin/users.vue:94 src/component/cluster/node/users.vue:85
+#: src/page/admin/users.vue:95 src/component/cluster/node/users.vue:85
 #: src/page/admin/users.vue:162 src/page/cluster/nodes.vue:53
 #: src/page/admin/clients.vue:110 src/page/admin/users.vue:159
 #: src/component/album/clipboard.vue:35 src/component/album/toolbar.vue:156
@@ -1605,7 +1605,7 @@ msgstr "Rediģēt klientu"
 msgid "Edit Photo"
 msgstr "Rediģēt fotoattēlu"
 
-#: src/component/photo/batch-edit.vue:651
+#: src/component/photo/batch-edit.vue:657
 msgid "Edit Photos (%{n})"
 msgstr "Rediģēt fotoattēlus (%{n})"
 
@@ -1839,7 +1839,7 @@ msgstr "Neizdevās pārstartēt serveri"
 #: src/component/lightbox/sidebar.vue:2168
 #: src/component/lightbox/sidebar.vue:2191
 #: src/component/lightbox/sidebar.vue:2221
-#: src/component/photo/batch-edit.vue:1511
+#: src/component/photo/batch-edit.vue:1520
 msgid "Failed to save changes"
 msgstr "Neizdevās saglabāt izmaiņas"
 
@@ -1871,7 +1871,7 @@ msgstr "Ātri"
 #: src/component/album/edit/dialog.vue:68
 #: src/component/label/edit/dialog.vue:37
 #: src/component/people/edit/dialog.vue:52
-#: src/component/photo/batch-edit.vue:1568
+#: src/component/photo/batch-edit.vue:1582
 #: src/component/photo/edit/info.vue:159
 msgid "Favorite"
 msgstr "Favorīts"
@@ -1910,8 +1910,8 @@ msgstr "Failu pārlūks"
 msgid "File Conversion"
 msgstr "Failu konvertēšana"
 
-#: src/common/sort.js:8 src/component/photo/batch-edit.vue:622
-#: src/component/photo/batch-edit.vue:642 src/component/photo/view/list.vue:34
+#: src/common/sort.js:8 src/component/photo/batch-edit.vue:628
+#: src/component/photo/batch-edit.vue:648 src/component/photo/view/list.vue:34
 msgid "File Name"
 msgstr "Faila nosaukums"
 
@@ -2268,7 +2268,7 @@ msgstr "Informācija"
 msgid "Inherit"
 msgstr "Pārmantot"
 
-#: src/component/cluster/node/groups.vue:146 src/options/admin.js:37
+#: src/component/cluster/node/groups.vue:148 src/options/admin.js:37
 #: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
 msgstr "Instance"
@@ -2303,7 +2303,8 @@ msgstr "Intervāls"
 #: src/common/form.js:260 src/common/form.js:339 src/common/form.js:342
 #: src/common/form.js:353 src/common/form.js:356 src/common/form.js:382
 #: src/common/form.js:384 src/common/form.js:391 src/common/form.js:393
-#: src/common/form.js:408 src/common/form.js:410 src/model/link.js:39
+#: src/common/form.js:408 src/common/form.js:410
+#: src/component/meta/location/input.vue:12 src/model/link.js:39
 msgid "Invalid"
 msgstr "Nederīgs"
 
@@ -2323,8 +2324,8 @@ msgstr "Nederīga valsts"
 msgid "Invalid credentials"
 msgstr "Nederīgs lietotājvārds vai parole"
 
-#: src/component/photo/edit/details.vue:661
-#: src/component/photo/edit/details.vue:677
+#: src/component/photo/edit/details.vue:665
+#: src/component/photo/edit/details.vue:681
 msgid "Invalid date"
 msgstr "Nederīgs datums"
 
@@ -2411,7 +2412,7 @@ msgstr "Birka saglabāta"
 
 #: src/component/cluster/node/overview.vue:63 src/app/routes.js:571
 #: src/component/lightbox/sidebar.vue:351 src/component/navigation.vue:436
-#: src/component/photo/batch-edit.vue:444
+#: src/component/photo/batch-edit.vue:450
 #: src/component/photo/edit/dialog.vue:50
 #: src/component/photo/edit/dialog.vue:53 src/locales.js:376
 #: src/options/options.js:282 src/page/settings/general.vue:186
@@ -2432,7 +2433,7 @@ msgstr "Valoda"
 msgid "Last Active"
 msgstr "Pēdējais aktīvais"
 
-#: src/page/admin/users.vue:202 src/page/admin/users.vue:312
+#: src/page/admin/users.vue:203 src/page/admin/users.vue:312
 #: src/page/admin/users.vue:296 src/locales.js:386
 msgid "Last Login"
 msgstr "Pēdējā pieteikšanās"
@@ -2482,15 +2483,15 @@ msgstr "Objektīvs"
 msgid "Lens not found"
 msgstr "Objektīvs nav atrasts"
 
-#: src/app/routes.js:625 src/app/routes.js:641 src/app/routes.js:657
+#: src/app/routes.js:638 src/app/routes.js:654 src/app/routes.js:670
 #: src/component/navigation.vue:483 src/page/settings/general.vue:364
 msgid "Library"
 msgstr "Bibliotēka"
 
 #: src/page/connect.vue:5 src/app/routes.js:95
 #: src/component/lightbox/sidebar.vue:863 src/component/navigation.vue:575
-#: src/component/photo/batch-edit.vue:409
-#: src/component/photo/batch-edit.vue:412
+#: src/component/photo/batch-edit.vue:414
+#: src/component/photo/batch-edit.vue:417
 #: src/component/photo/edit/details.vue:333
 #: src/component/photo/edit/details.vue:336 src/page/about/license.vue:5
 msgid "License"
@@ -2566,11 +2567,11 @@ msgstr "Vietējais laiks"
 #: src/common/sort.js:41 src/common/util.js:989
 #: src/component/album/edit/dialog.vue:38
 #: src/component/lightbox/sidebar.vue:150
-#: src/component/photo/batch-edit.vue:267
-#: src/component/photo/batch-edit.vue:597
+#: src/component/photo/batch-edit.vue:269
+#: src/component/photo/batch-edit.vue:603
 #: src/component/photo/edit/details.vue:452
-#: src/component/photo/edit/details.vue:597
-#: src/component/photo/edit/details.vue:719
+#: src/component/photo/edit/details.vue:598
+#: src/component/photo/edit/details.vue:723
 #: src/component/photo/view/cards.vue:256 src/component/photo/view/list.vue:43
 #: src/page/settings/account.vue:289 src/page/settings/account.vue:291
 msgid "Location"
@@ -2620,7 +2621,7 @@ msgstr "Vīrietis"
 
 #: src/page/about/about.vue:106 src/page/connect.vue:71
 #: src/page/connect.vue:130 src/page/connect.vue:80 src/page/connect.vue:140
-#: src/component/auth/menu.vue:38 src/page/about/about.vue:73
+#: src/component/auth/menu.vue:39 src/page/about/about.vue:73
 #: src/page/connect.vue:62 src/page/connect.vue:120
 msgid "Manage Account"
 msgstr "Pārvaldīt kontu"
@@ -2722,7 +2723,7 @@ msgid "Monochrome"
 msgstr "Vienkrāsains"
 
 #: src/page/settings/account.vue:253 src/component/meta/datetime/dialog.vue:50
-#: src/component/photo/batch-edit.vue:217
+#: src/component/photo/batch-edit.vue:219
 #: src/component/photo/edit/details.vue:67 src/component/photo/toolbar.vue:238
 #: src/page/settings/account.vue:237
 msgid "Month"
@@ -2791,7 +2792,7 @@ msgstr "Vārds"
 msgid "Name too long"
 msgstr "Vārds ir pārāk garš"
 
-#: src/page/admin/users.vue:295 src/page/admin/users.vue:494
+#: src/page/admin/users.vue:296 src/page/admin/users.vue:494
 #: src/component/client/edit/dialog.vue:440 src/page/admin/clients.vue:309
 #: src/page/admin/users.vue:438 src/options/options.js:441
 #: src/options/options.js:451 src/page/services.vue:253
@@ -2838,14 +2839,14 @@ msgstr "Nākamgad"
 
 #: src/component/people/merge/dialog.vue:19
 #: src/component/photo/archive/dialog.vue:19
-#: src/component/photo/batch-edit.vue:1140
+#: src/component/photo/batch-edit.vue:1146
 #: src/component/photo/edit/info.vue:152 src/component/photo/edit/info.vue:166
 #: src/component/photo/edit/info.vue:180 src/component/photo/edit/info.vue:194
 #: src/component/photo/edit/info.vue:208
 msgid "No"
 msgstr "Nē"
 
-#: src/component/photo/batch-edit.vue:434
+#: src/component/photo/batch-edit.vue:440
 msgid "No albums assigned"
 msgstr "Nav piešķirts neviens albums"
 
@@ -2875,7 +2876,7 @@ msgstr "Nav pieejamu failu lejupielādei"
 msgid "No items selected"
 msgstr "Nav izvēlēts neviens ieraksts"
 
-#: src/component/photo/batch-edit.vue:452
+#: src/component/photo/batch-edit.vue:458
 msgid "No labels assigned"
 msgstr "Nav piešķirtas birkas"
 
@@ -2904,7 +2905,7 @@ msgstr "Nav atrastas personas"
 #: src/component/lightbox.vue:689 src/component/photo/view/cards.vue:9
 #: src/component/photo/view/list.vue:9 src/component/photo/view/mosaic.vue:9
 #: src/page/album/photos.vue:581 src/page/library/browse.vue:31
-#: src/page/photos.vue:740 src/page/places.vue:818 src/page/places.vue:944
+#: src/page/photos.vue:742 src/page/places.vue:818 src/page/places.vue:944
 msgid "No pictures found"
 msgstr "Nav atrasts neviens attēls"
 
@@ -2919,7 +2920,7 @@ msgstr "Nav nesen rediģētu attēlu"
 
 #: src/component/cluster/instance-access.vue:49
 msgid "No registered instances."
-msgstr "Nav reģistrētu gadījumu."
+msgstr "Nav reģistrētu instanču."
 
 #: src/component/meta/location/dialog.vue:84
 msgid "No results"
@@ -3075,7 +3076,7 @@ msgstr "Atrasta viena birka"
 msgid "One person found"
 msgstr "Atrasta viena persona"
 
-#: src/page/album/photos.vue:583 src/page/photos.vue:742
+#: src/page/album/photos.vue:583 src/page/photos.vue:744
 msgid "One picture found"
 msgstr "Atrasta viena bilde"
 
@@ -3162,7 +3163,7 @@ msgstr "PNG izmēra ierobežojums: %{n} pikseļi"
 msgid "Page {0}, Current page"
 msgstr "{0}. lapa, pašreizējā lapa"
 
-#: src/component/photo/edit/files.vue:182 src/model/photo.js:1054
+#: src/component/photo/edit/files.vue:182 src/model/photo.js:1059
 msgid "Pages"
 msgstr "Lapas"
 
@@ -3170,7 +3171,7 @@ msgstr "Lapas"
 msgid "Pagination Navigation"
 msgstr "Lappušu navigācija"
 
-#: src/component/photo/batch-edit.vue:1570
+#: src/component/photo/batch-edit.vue:1584
 #: src/component/photo/edit/info.vue:201
 msgid "Panorama"
 msgstr "Panorāma"
@@ -3212,7 +3213,7 @@ msgstr "Nepieciešams veikt maksājumu"
 msgid "Pending"
 msgstr "Gaida"
 
-#: src/app/routes.js:586 src/app/routes.js:610
+#: src/app/routes.js:586 src/app/routes.js:623
 #: src/component/lightbox/sidebar.vue:178 src/component/navigation.vue:289
 #: src/component/navigation.vue:740 src/component/photo/edit/dialog.vue:59
 #: src/component/photo/edit/dialog.vue:62 src/options/options.js:277
@@ -3258,7 +3259,7 @@ msgstr "Glābta persona"
 msgid "Personal"
 msgstr "Personīgā"
 
-#: src/model/photo.js:1541
+#: src/model/photo.js:1546
 msgid "Photo"
 msgstr "Foto"
 
@@ -3278,8 +3279,8 @@ msgstr "PhotoPrism+ dalība"
 msgid "Photos"
 msgstr "Fotogrāfijas"
 
-#: src/component/photo/batch-edit.vue:616
-#: src/component/photo/batch-edit.vue:636
+#: src/component/photo/batch-edit.vue:622
+#: src/component/photo/batch-edit.vue:642
 msgid "Picture"
 msgstr "Attēls"
 
@@ -3287,7 +3288,7 @@ msgstr "Attēls"
 msgid "Pink"
 msgstr "Rozā"
 
-#: src/component/cluster/node/groups.vue:148
+#: src/component/cluster/node/groups.vue:150
 msgid "Pinned"
 msgstr "Pievienots"
 
@@ -3343,7 +3344,7 @@ msgstr "Lūdzu, restartējiet instanci, lai izmaiņas stātos spēkā."
 msgid "Please wait…"
 msgstr "Lūdzu, uzgaidiet…"
 
-#: src/component/cluster/node/groups.vue:150 src/options/admin.js:36
+#: src/component/cluster/node/groups.vue:152 src/options/admin.js:36
 #: src/locales.js:374 src/options/auth.js:16
 msgid "Portal"
 msgstr "Portāls"
@@ -3417,7 +3418,7 @@ msgstr "Primārā"
 
 #: src/app/routes.js:450 src/component/album/edit/dialog.vue:71
 #: src/component/navigation.vue:176 src/component/people/edit/dialog.vue:68
-#: src/component/photo/batch-edit.vue:1569
+#: src/component/photo/batch-edit.vue:1583
 #: src/component/photo/edit/info.vue:173 src/page/settings/general.vue:200
 msgid "Private"
 msgstr "Privāts"
@@ -3553,7 +3554,7 @@ msgstr "Atbilstība"
 msgid "Reload"
 msgstr "Pārlādēt"
 
-#: src/component/navigation.vue:599 src/component/navigation.vue:908
+#: src/component/navigation.vue:600 src/component/navigation.vue:908
 #: src/component/update.vue:62 src/page/settings/general.vue:658
 #: src/page/settings/general.vue:675
 msgid "Reloading…"
@@ -3675,7 +3676,7 @@ msgid "Review"
 msgstr "Atsauksme"
 
 #: src/component/user/add/dialog.vue:99 src/component/user/edit/dialog.vue:172
-#: src/page/admin/sessions.vue:107 src/page/admin/users.vue:194
+#: src/page/admin/sessions.vue:107 src/page/admin/users.vue:195
 #: src/component/cluster/instance-access.vue:84
 #: src/component/cluster/node/groups.vue:77
 #: src/component/cluster/node/user-edit.vue:128
@@ -3716,7 +3717,7 @@ msgstr "Satelīts"
 #: src/component/meta/camera/dialog.vue:121
 #: src/component/meta/datetime/dialog.vue:124
 #: src/component/people/edit/dialog.vue:77
-#: src/component/photo/batch-edit.vue:497
+#: src/component/photo/batch-edit.vue:503
 #: src/component/photo/edit/details.vue:397 src/component/service/edit.vue:259
 #: src/component/settings/password.vue:94 src/component/share/dialog.vue:92
 msgid "Save"
@@ -3728,7 +3729,7 @@ msgstr "Saglabāt"
 msgid "Save changes"
 msgstr "Saglabāt izmaiņas"
 
-#: src/component/photo/batch-edit.vue:1567
+#: src/component/photo/batch-edit.vue:1581
 #: src/component/photo/edit/info.vue:187
 msgid "Scan"
 msgstr "Skenēt"
@@ -3821,12 +3822,12 @@ msgstr "Izvēlieties mēnesi"
 
 #: src/component/lightbox/sidebar.vue:328
 #: src/component/photo/album/dialog.vue:38
-#: src/component/photo/batch-edit.vue:433 src/component/upload/dialog.vue:60
+#: src/component/photo/batch-edit.vue:439 src/component/upload/dialog.vue:60
 msgid "Select or create albums"
 msgstr "Atlasīt vai izveidot albumus"
 
 #: src/component/lightbox/sidebar.vue:393
-#: src/component/photo/batch-edit.vue:451
+#: src/component/photo/batch-edit.vue:457
 msgid "Select or create labels"
 msgstr "Atlasiet vai izveidojiet birkas"
 
@@ -3923,11 +3924,15 @@ msgstr "Iestatīt kā albuma vāku"
 msgid "Set as Cover Image"
 msgstr "Iestatīt kā vāka attēlu"
 
+#: src/component/cluster/node/groups.vue:140
+msgid "Set on Instance"
+msgstr "Iestatīts instancē"
+
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
-#: src/app/routes.js:206 src/app/routes.js:674 src/app/routes.js:686
-#: src/app/routes.js:698 src/app/routes.js:715 src/app/routes.js:727
-#: src/app/routes.js:747 src/component/navigation.vue:533
+#: src/app/routes.js:206 src/app/routes.js:687 src/app/routes.js:699
+#: src/app/routes.js:711 src/app/routes.js:728 src/app/routes.js:740
+#: src/app/routes.js:760 src/component/navigation.vue:533
 #: src/component/navigation.vue:706 src/options/options.js:284
 msgid "Settings"
 msgstr "Iestatījumi"
@@ -4067,7 +4072,7 @@ msgid "Sidecar Files"
 msgstr "Blakusvāģu faili"
 
 #: src/component/navigation.vue:414 src/page/auth/instances.vue:78
-#: src/component/auth/menu.vue:42 src/component/navigation.vue:689
+#: src/component/auth/menu.vue:43 src/component/navigation.vue:689
 msgid "Sign Out"
 msgstr "Iziet"
 
@@ -4206,8 +4211,8 @@ msgid "Streets"
 msgstr "Ielas"
 
 #: src/common/util.js:1003 src/component/lightbox/sidebar.vue:821
-#: src/component/photo/batch-edit.vue:337
-#: src/component/photo/batch-edit.vue:340
+#: src/component/photo/batch-edit.vue:339
+#: src/component/photo/batch-edit.vue:342
 #: src/component/photo/edit/details.vue:292
 #: src/component/photo/edit/details.vue:295
 msgid "Subject"
@@ -4244,7 +4249,7 @@ msgstr "Veiksmīgi dzēsts"
 msgid "Successfully verified"
 msgstr "Veiksmīgi verificēts"
 
-#: src/component/user/edit/dialog.vue:262 src/page/admin/users.vue:236
+#: src/component/user/edit/dialog.vue:262 src/page/admin/users.vue:237
 #: src/common/user-format.js:30 src/component/cluster/node/user-edit.vue:212
 #: src/component/user/edit/dialog.vue:278 src/page/admin/users.vue:379
 msgid "Super Admin"
@@ -4339,7 +4344,7 @@ msgstr "Šis lauks ir obligāts"
 
 #: src/page/auth/instances.vue:220
 msgid "This instance has no site URL configured."
-msgstr "Šim eksemplāram nav konfigurēta vietnes URL."
+msgstr "Šai instancei nav konfigurēta vietnes URL."
 
 #: src/component/settings/webdav.vue:58 src/page/services.vue:94
 msgid "This mounts the originals folder as a network drive and allows you to open, edit, and delete files from your computer or smartphone as if they were local."
@@ -4351,7 +4356,7 @@ msgid "Time"
 msgstr "Laiks"
 
 #: src/component/meta/datetime/dialog.vue:107
-#: src/component/photo/batch-edit.vue:255
+#: src/component/photo/batch-edit.vue:257
 #: src/component/photo/edit/details.vue:127 src/page/settings/general.vue:47
 msgid "Time Zone"
 msgstr "Laika josla"
@@ -4457,7 +4462,7 @@ msgstr "Mēģiniet vēlreiz, izmantojot citus filtrus vai atslēgvārdus."
 msgid "Two-factor authentication has been enabled for your account."
 msgstr "Jūsu kontam ir iespējota divfaktoru autentifikācija."
 
-#: src/component/photo/batch-edit.vue:357
+#: src/component/photo/batch-edit.vue:360
 #: src/component/photo/edit/files.vue:166
 #: src/component/photo/edit/files.vue:443 src/component/photo/edit/info.vue:21
 #: src/component/photo/toolbar.vue:141 src/component/service/edit.vue:213
@@ -4485,9 +4490,9 @@ msgid "Unauthorized"
 msgstr "Neautorizēts"
 
 #: src/component/lightbox/sidebar/toolbar.vue:11
-#: src/component/meta/location/input.vue:40
-#: src/component/meta/location/input.vue:58
-#: src/component/photo/batch-edit.vue:1195
+#: src/component/meta/location/input.vue:41
+#: src/component/meta/location/input.vue:59
+#: src/component/photo/batch-edit.vue:1201
 #: src/component/photo/edit/people.vue:43
 msgid "Undo"
 msgstr "Atsaukt"
@@ -4511,10 +4516,10 @@ msgstr "Unikāls ID"
 #: src/component/photo/edit/details.vue:68
 #: src/component/photo/edit/details.vue:89
 #: src/component/photo/edit/details.vue:438 src/component/photo/toolbar.vue:427
-#: src/model/album.js:178 src/model/photo.js:413 src/model/photo.js:963
-#: src/model/photo.js:988 src/model/photo.js:1011 src/model/photo.js:1018
-#: src/model/photo.js:1090 src/model/photo.js:1098 src/model/photo.js:1180
-#: src/model/photo.js:1202 src/model/photo.js:1239 src/model/photo.js:1269
+#: src/model/album.js:178 src/model/photo.js:418 src/model/photo.js:968
+#: src/model/photo.js:993 src/model/photo.js:1016 src/model/photo.js:1023
+#: src/model/photo.js:1095 src/model/photo.js:1103 src/model/photo.js:1185
+#: src/model/photo.js:1207 src/model/photo.js:1244 src/model/photo.js:1274
 #: src/model/user.js:138 src/options/options.js:61 src/options/options.js:107
 #: src/options/options.js:125 src/options/options.js:142
 #: src/options/options.js:156 src/options/options.js:168
@@ -4528,11 +4533,11 @@ msgstr "Nezināms"
 msgid "Unknown App"
 msgstr "Nezināma lietotne"
 
-#: src/page/photos.vue:436
+#: src/page/photos.vue:438
 msgid "Unknown location"
 msgstr "Nezināma atrašanās vieta"
 
-#: src/component/navigation.vue:567 src/page/settings/account.vue:487
+#: src/component/navigation.vue:568 src/page/settings/account.vue:487
 #: src/page/settings/account.vue:495 src/component/navigation.vue:876
 #: src/page/settings/account.vue:395 src/page/settings/account.vue:403
 msgid "Unregistered"
@@ -4695,7 +4700,7 @@ msgstr "Izmantojiet savu atkopšanas kodu vai sazinieties ar administratoru, lai
 #: src/component/cluster/node/overview.vue:77 src/model/cluster-instance.js:32
 #: src/page/admin/sessions.vue:140 src/page/admin/sessions.vue:296
 #: src/component/client/edit/dialog.vue:135 src/page/admin/sessions.vue:294
-#: src/locales.js:380 src/model/user.js:546 src/options/auth.js:9
+#: src/locales.js:380 src/model/user.js:558 src/options/auth.js:9
 msgid "User"
 msgstr "Lietotājs"
 
@@ -4712,7 +4717,7 @@ msgid "User not found"
 msgstr "Lietotājs nav atrasts"
 
 #: src/component/user/add/dialog.vue:32 src/page/admin/sessions.vue:93
-#: src/page/admin/users.vue:192 src/component/cluster/node/users.vue:152
+#: src/page/admin/users.vue:193 src/component/cluster/node/users.vue:152
 #: src/component/user/add/dialog.vue:38 src/page/admin/sessions.vue:133
 #: src/page/admin/users.vue:299 src/component/client/edit/dialog.vue:302
 #: src/page/admin/users.vue:286 src/common/form.js:293
@@ -4762,7 +4767,7 @@ msgstr "Versija"
 #: src/component/photo/view/cards.vue:122
 #: src/component/photo/view/cards.vue:221 src/component/photo/view/list.vue:83
 #: src/component/photo/view/mosaic.vue:77 src/model/file.js:208
-#: src/model/photo.js:1114 src/model/photo.js:1132 src/options/options.js:373
+#: src/model/photo.js:1119 src/model/photo.js:1137 src/options/options.js:373
 msgid "Video"
 msgstr "Video"
 
@@ -4838,7 +4843,7 @@ msgid "Warning"
 msgstr "Brīdinājums"
 
 #: src/component/user/add/dialog.vue:140 src/component/user/edit/dialog.vue:273
-#: src/page/admin/users.vue:201 src/component/cluster/node/user-edit.vue:223
+#: src/page/admin/users.vue:202 src/component/cluster/node/user-edit.vue:223
 #: src/component/cluster/node/users.vue:155
 #: src/component/user/add/dialog.vue:146 src/component/user/edit/dialog.vue:296
 #: src/page/admin/users.vue:311 src/component/user/edit/dialog.vue:289
@@ -4847,7 +4852,7 @@ msgid "Web Login"
 msgstr "Tīmekļa pieteikšanās"
 
 #: src/component/user/add/dialog.vue:149 src/component/user/edit/dialog.vue:283
-#: src/page/admin/users.vue:203 src/component/cluster/node/user-edit.vue:233
+#: src/page/admin/users.vue:204 src/component/cluster/node/user-edit.vue:233
 #: src/component/user/add/dialog.vue:155 src/component/user/edit/dialog.vue:306
 #: src/page/admin/users.vue:313 src/component/user/edit/dialog.vue:299
 #: src/page/admin/users.vue:297 src/options/auth.js:90 src/options/auth.js:103
@@ -4881,7 +4886,7 @@ msgid "Work Details"
 msgstr "Darba detaļas"
 
 #: src/page/settings/account.vue:273 src/component/meta/datetime/dialog.vue:70
-#: src/component/photo/batch-edit.vue:236
+#: src/component/photo/batch-edit.vue:238
 #: src/component/photo/edit/details.vue:88 src/component/photo/toolbar.vue:219
 #: src/page/albums.vue:70 src/page/settings/account.vue:257
 msgid "Year"
@@ -4893,7 +4898,7 @@ msgstr "Dzeltens"
 
 #: src/component/confirm/dialog.vue:26 src/component/people/merge/dialog.vue:22
 #: src/component/photo/archive/dialog.vue:22
-#: src/component/photo/batch-edit.vue:1139
+#: src/component/photo/batch-edit.vue:1145
 #: src/component/photo/clipboard.vue:156 src/component/photo/edit/files.vue:197
 #: src/component/photo/edit/files.vue:229
 #: src/component/photo/edit/files.vue:237
@@ -4934,7 +4939,7 @@ msgstr "Tu nevarēsi mainīt savu lomu."
 
 #: src/page/auth/instances.vue:34
 msgid "You do not have access to any instances."
-msgstr "Jums nav piekļuves nevienai instancēm."
+msgstr "Jums nav piekļuves nevienai instancei."
 
 #: src/component/album/clipboard.vue:139 src/component/album/clipboard.vue:150
 msgid "You may only select one item"

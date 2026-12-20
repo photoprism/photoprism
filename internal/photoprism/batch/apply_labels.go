@@ -85,8 +85,10 @@ func ApplyLabels(photo *entity.Photo, labels Items) (errs []error) {
 				continue
 			}
 
-			if err = labelEntity.Restore(); err != nil {
-				log.Debugf("batch: could not restore label %s: %s", labelEntity.LabelName, err)
+			if restored, restoreErr := labelEntity.RestoreOrActive(); restoreErr != nil {
+				log.Debugf("batch: could not restore label %s: %s", labelEntity.LabelName, restoreErr)
+			} else {
+				labelEntity = restored
 			}
 
 			pl := labelIndex[labelEntity.ID]

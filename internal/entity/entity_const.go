@@ -36,6 +36,7 @@ const (
 	RootSamples   = "samples"
 	RootSidecar   = "sidecar"
 	RootImport    = "import"
+	RootMedia     = "media"
 	RootPath      = "/"
 )
 
