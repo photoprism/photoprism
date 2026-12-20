@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: \n"
-"PO-Revision-Date: 2026-12-19 23:31+0000\n"
+"PO-Revision-Date: 2026-12-20 19:08+0000\n"
 "Last-Translator: \n"
 "Language-Team: French <https://translate.photoprism.app/projects/photoprism/frontend/fr/>\n"
 "Language: fr\n"
@@ -108,7 +108,7 @@ msgstr "2FA"
 
 #: src/component/about/footer.vue:14
 msgid "3rd-party software packages"
-msgstr "logiciels tiers"
+msgstr "Logiciels tiers"
 
 #: src/options/options.js:443
 msgid "4 hours"
@@ -1552,7 +1552,7 @@ msgstr "Glisser et déposer les fichiers ici"
 
 #: src/common/map.js:153
 msgid "Drag to rotate the map, click to reset north"
-msgstr "Fais glisser pour faire pivoter la carte, clique pour réorienter vers le nord"
+msgstr "Faites glisser pour faire pivoter la carte, cliquez pour rétablir le nord."
 
 #: src/component/cluster/node/overview.vue:79 src/locales.js:395
 msgid "Driver"
@@ -3930,7 +3930,7 @@ msgstr "Définir comme image de couverture"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "Défini sur l'instance"
+msgstr "Défini dans l'instance"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
