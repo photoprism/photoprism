@@ -3,6 +3,7 @@ package commands
 import (
 	"testing"
 
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/urfave/cli/v2"
@@ -29,6 +30,10 @@ func TestUsersRemoveCommand(t *testing.T) {
 	})
 	t.Run("NoConfirmationProvided", func(t *testing.T) {
 		t.Setenv("PHOTOPRISM_CLI", "")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid in (select id from auth_users where user_name = ?)", "rmkeepme").Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_name = ?", "rmkeepme").Error)
+		})
 
 		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--name=Keep Me", "--password=test1234", "--role=admin", "rmkeepme"})
 		require.NoError(t, err)
@@ -46,6 +51,10 @@ func TestUsersRemoveCommand(t *testing.T) {
 	})
 	t.Run("Yes", func(t *testing.T) {
 		t.Setenv("PHOTOPRISM_CLI", "")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid in (select id from auth_users where user_name = ?)", "rmyes").Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_name = ?", "rmyes").Error)
+		})
 
 		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--name=Remove Me", "--password=test1234", "--role=admin", "rmyes"})
 		require.NoError(t, err)
@@ -59,6 +68,10 @@ func TestUsersRemoveCommand(t *testing.T) {
 	})
 	t.Run("ForceAlias", func(t *testing.T) {
 		t.Setenv("PHOTOPRISM_CLI", "")
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid in (select id from auth_users where user_name = ?)", "rmforce").Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_name = ?", "rmforce").Error)
+		})
 
 		_, err := RunWithTestContext(UsersAddCommand, []string{"add", "--name=Force Me", "--password=test1234", "--role=admin", "rmforce"})
 		require.NoError(t, err)

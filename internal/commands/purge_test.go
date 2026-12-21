@@ -237,7 +237,7 @@ func TestPurgeCommand(t *testing.T) {
 	if commandTestProcess(t) {
 		return
 	}
-	c := requireTestDb(t)
+	c := resetConfigAndDB(t)
 	clearCommandTestIndex(t)
 	l := newCommandTestLibrary(t, c, "purge-"+rnd.Base36(8))
 	logs := captureCommandTestLog(t)
@@ -318,7 +318,7 @@ func TestPurgeCommandHard(t *testing.T) {
 	if commandTestProcess(t) {
 		return
 	}
-	c := requireTestDb(t)
+	c := resetConfigAndDB(t)
 	clearCommandTestIndex(t)
 	l := newCommandTestLibrary(t, c, "purge-"+rnd.Base36(8))
 	logs := captureCommandTestLog(t)

@@ -13,6 +13,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
@@ -31,6 +32,8 @@ func cleanupMetrics(t testing.TB) {
 
 func TestClusterPermissions(t *testing.T) {
 	testentity.CleanupTestSaveSessions(t, "client_metrics")
+	c := get.Config()
+	testconfig.CleanupTestResetNamedOptions(t, c, "DatabaseName", "DatabaseServer", "DatabaseUser", "DatabasePassword")
 	t.Run("UnauthorizedWhenPublicDisabled", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 		enablePortalAPIs(t, conf)

@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/time/unix"
@@ -33,6 +34,8 @@ func TestPasswdCommand(t *testing.T) {
 		assert.Empty(t, output)
 	})
 	t.Run("DeletePassword", func(t *testing.T) {
+		testentity.CleanupTestSaveSessions(t, "no_local_auth")
+		testentity.CleanupTestSavePasswords(t, "no_local_auth")
 		// Run command with test context.
 		output, err := RunWithTestContext(PasswdCommand, []string{"passwd", "--rm", "no_local_auth"})
 

@@ -395,6 +395,9 @@ func TestZipCreate_RequestEnded(t *testing.T) {
 
 	// listArchives returns the names of the archives in the zip folder.
 	zipPath := filepath.Join(conf.TempPath(), fs.ZipDir)
+	// remove anything that previous tests may have left behind.
+	require.NoError(t, os.RemoveAll(zipPath))
+	require.NoError(t, os.MkdirAll(zipPath, fs.ModeDir))
 	listArchives := func() []string {
 		entries, _ := os.ReadDir(zipPath)
 		names := make([]string, 0, len(entries))

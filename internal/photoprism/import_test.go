@@ -1219,6 +1219,10 @@ func TestImport_DestinationFilename(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// preceding tests in shuffle may have saved this file, so delete it.
+	hash := rawFile.Hash()
+	require.NoError(t, entity.UnscopedDb().Delete(&entity.File{}, "file_hash = ?", hash).Error)
+
 	t.Run("NoBasePath", func(t *testing.T) {
 		fileName, err := imp.DestinationFilename(rawFile, rawFile, "")
 

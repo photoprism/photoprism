@@ -1977,6 +1977,11 @@ func TestUser_PrivilegeLevelChange(t *testing.T) {
 }
 
 func TestUser_SaveForm(t *testing.T) {
+	origAdmin := Admin
+	t.Cleanup(func() {
+		Admin = origAdmin
+		require.NoError(t, UnscopedDb().Save(&origAdmin).Error)
+	})
 	t.Run("EmailChangeClearsVerification", func(t *testing.T) {
 		m := FirstOrCreateUser(&User{
 			UserName:    "saveformemail",

@@ -19,7 +19,7 @@ func TestCleanUpCommand(t *testing.T) {
 	if commandTestProcess(t) {
 		return
 	}
-	c := requireTestDb(t)
+	c := resetConfigAndDB(t)
 	clearCommandTestIndex(t)
 	l := newCommandTestLibrary(t, c, "cleanup-"+rnd.Base36(8))
 	logs := captureCommandTestLog(t)
@@ -77,7 +77,7 @@ func TestCleanUpCommandPurgeHard(t *testing.T) {
 	if commandTestProcess(t) {
 		return
 	}
-	c := requireTestDb(t)
+	c := resetConfigAndDB(t)
 	clearCommandTestIndex(t)
 	hard := newCommandTestLibrary(t, c, "hard-"+rnd.Base36(8))
 	_, err := RunWithTestContext(PurgeCommand, []string{"purge", "--hard"})

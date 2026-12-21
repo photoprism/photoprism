@@ -303,7 +303,7 @@ var UserFixtures = UserMap{
 		WebDAV:       false,
 		CanInvite:    false,
 		InviteToken:  "",
-		LoginAt:      TimePointer(Now().Add(time.Millisecond * -24)),
+		LoginAt:      TimePointer(Now().Add(time.Second * -12)),
 		UserScope:    "*",
 	},
 }

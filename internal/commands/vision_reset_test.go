@@ -9,9 +9,14 @@ import (
 	"github.com/urfave/cli/v2"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
 func TestVisionResetCommand(t *testing.T) {
+	testentity.CleanupTestResetPhotoThumbCounts(t)
+	testentity.CleanupTestSaveAlbums(t, "california-usa", "california-duplicate-1", "california-duplicate-2")
+	testentity.CleanupTestSaveFolders(t, "1990/04", "2007/12")
+	testentity.CleanupTestSavePhotos(t, "VisionResetTarget")
 	t.Run("NoTerminal", func(t *testing.T) {
 		t.Setenv("PHOTOPRISM_CLI", "")
 

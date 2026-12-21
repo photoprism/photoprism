@@ -46,7 +46,7 @@ func TestImport_StartBatchFiles(t *testing.T) {
 	testentity.CleanupTestResetPhotoCounts(t)
 	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "fa-gr", "joe-biden", "jane-doe")
 	testentity.CleanupTestSaveMarkers(t, "ms6sg6b14ahkyd24", "actress-a-2", "actress-a-3", "actor-a-1", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-4", "1000003-5", "1000003-2", "1000003-6", "ma-ba-1", "fa-gr-1", "fa-gr-2", "fa-gr-3", "actress-a-1")
-	testentity.CleanupTestSavePlaces(t, "holidaypark", "mexico", "emptyNameLongCity", "emptyNameShortCity", "veryLongLocName", "mediumLongLocName", "Germany", "Mandemi", "California", "zinkwazi", "zz")
+	testentity.CleanupTestSavePlaces(t, "holidaypark", "mexico", "emptyNameLongCity", "emptyNameShortCity", "veryLongLocName", "mediumLongLocName", "Germany", "Mandeni", "California", "zinkwazi", "zz")
 	testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe", "actress-1", "actor-1")
 
 	cfg := config.TestConfig()

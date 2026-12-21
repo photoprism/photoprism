@@ -14,7 +14,7 @@ func (m LinkMap) Get(name string) Link {
 	return Link{}
 }
 
-// Get retrieves the pointer to the named link
+// Pointer retrieves the pointer to the named link
 func (m LinkMap) Pointer(name string) *Link {
 	if result, ok := m[name]; ok {
 		return &result

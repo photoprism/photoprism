@@ -3,11 +3,18 @@ package commands
 import (
 	"testing"
 
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestUsersCommand(t *testing.T) {
 	t.Run("AddModifyAndRemoveJohn", func(t *testing.T) {
+		t.Cleanup(func() {
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid in (select id from auth_users where user_name = ?)", "john.admin").Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_name = ?", "john.admin").Error)
+		})
+
 		// Add John
 		// Run command with test context.
 		output, err := RunWithTestContext(UsersAddCommand, []string{"add", "--name=John", "--email=john@test.de", "--password=test1234", "--role=admin", "john.admin"})

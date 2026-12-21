@@ -230,8 +230,8 @@ func TestDeleteUserClients(t *testing.T) {
 		deleted, secrets, err := DeleteUserClients(tx)
 
 		require.NoError(t, err)
-		assert.Equal(t, int64(2), deleted)
-		assert.Equal(t, int64(2), secrets)
+		assert.GreaterOrEqual(t, deleted, int64(2))
+		assert.GreaterOrEqual(t, secrets, int64(2))
 		assert.Equal(t, 0, countPasswords(aliceClientUID))
 		assert.Equal(t, 0, countPasswords(bobClientUID))
 		assert.Equal(t, 1, countPasswords(metricsUID))

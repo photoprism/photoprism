@@ -132,7 +132,7 @@ var PlaceFixtures = PlacesMap{
 		CreatedAt:     Now(),
 		UpdatedAt:     Now(),
 	},
-	"Mandemi": {
+	"Mandeni": {
 		ID:            s2.TokenPrefix + "1ef75a71a36c",
 		PlaceLabel:    "Mandeni, KwaZulu-Natal, South Africa",
 		PlaceCity:     "Mandeni",

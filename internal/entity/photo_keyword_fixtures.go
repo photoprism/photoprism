@@ -11,7 +11,7 @@ func (m PhotoKeywordMap) Get(name string) PhotoKeyword {
 	return PhotoKeyword{}
 }
 
-// Get retrieves the pointer to the named PhotoKeyword
+// Pointer retrieves the pointer to the named PhotoKeyword
 func (m PhotoKeywordMap) Pointer(name string) *PhotoKeyword {
 	if result, ok := m[name]; ok {
 		return &result

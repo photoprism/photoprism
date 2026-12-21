@@ -26,6 +26,10 @@ func TestClientsAddCommand(t *testing.T) {
 }
 
 func TestClientsAddCommand_AddWithRoleAndUser(t *testing.T) {
+	t.Cleanup(func() {
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid in (select client_uid from auth_clients WHERE user_name = ? AND client_name = ?)", "alice", "Roly Poly").Error)
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Client{}, "user_name = ? AND client_name = ?", "alice", "Roly Poly").Error)
+	})
 	t.Run("AddClientWithRolePortalAndUserAlice", func(t *testing.T) {
 		output, err := RunWithTestContext(ClientsAddCommand, []string{"add", "--name=Roly Poly", "--scope=vision", "--role=portal", "alice"})
 

@@ -86,7 +86,8 @@ func CleanupTestResetNamedFeatures(t testing.TB, conf *config.Config, names ...s
 func CleanupTestResetNamedOptions(t testing.TB, conf *config.Config, names ...string) {
 	t.Helper()
 	options := conf.Options()
-	var origPreviewToken, origNodeRole, origJoinToken, origDatabaseProvisionDSN, origClusterCIDR, origCustomThemePath, origOriginalsPath, origUploadAllow string
+	var origPreviewToken, origNodeRole, origJoinToken, origDatabaseProvisionDSN, origClusterCIDR, origCustomThemePath, origOriginalsPath, origUploadAllow,
+		origDatabaseName, origDatabaseServer, origDatabaseUser, origDatabasePassword string
 	var origUploadNSFW, origUploadArchives bool
 	for _, name := range names {
 		switch name {
@@ -98,6 +99,14 @@ func CleanupTestResetNamedOptions(t testing.TB, conf *config.Config, names ...st
 			origJoinToken = options.JoinToken
 		case "DatabaseProvisionDSN":
 			origDatabaseProvisionDSN = options.DatabaseProvisionDSN
+		case "DatabaseName":
+			origDatabaseName = options.DatabaseName
+		case "DatabaseServer":
+			origDatabaseServer = options.DatabaseServer
+		case "DatabaseUser":
+			origDatabaseUser = options.DatabaseUser
+		case "DatabasePassword":
+			origDatabasePassword = options.DatabasePassword
 		case "ClusterCIDR":
 			origClusterCIDR = options.ClusterCIDR
 		case "UploadNSFW":
@@ -126,6 +135,14 @@ func CleanupTestResetNamedOptions(t testing.TB, conf *config.Config, names ...st
 				options.JoinToken = origJoinToken
 			case "DatabaseProvisionDSN":
 				options.DatabaseProvisionDSN = origDatabaseProvisionDSN
+			case "DatabaseName":
+				options.DatabaseName = origDatabaseName
+			case "DatabaseServer":
+				options.DatabaseServer = origDatabaseServer
+			case "DatabaseUser":
+				options.DatabaseUser = origDatabaseUser
+			case "DatabasePassword":
+				options.DatabasePassword = origDatabasePassword
 			case "ClusterCIDR":
 				options.ClusterCIDR = origClusterCIDR
 			case "UploadNSFW":

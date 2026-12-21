@@ -181,12 +181,13 @@ func storedDetails(t *testing.T, photoID uint) func() entity.Details {
 }
 
 func TestUpdatePhoto_Details(t *testing.T) {
+	testentity.CleanupTestResetPhotoCounts(t)
 	testentity.CleanupTestRemoveNewKeywordRecords(t)
 	testentity.CleanupTestSavePhotos(t, "Photo56", "Photo57")
 	testentity.CleanupTestSavePhotoKeywords(t, "35", "38")
 	testentity.CleanupTestRemovePhotoKeywords(t, []uint{1000057, 1000002}, []uint{1000058, 1000002})
 	testentity.CleanupTestSaveLabels(t, "landscape", "flower", "cake", "batchdelete", "updateLabel", "likeLabel", "no-jpeg", "apilikeLabel", "apidislikeLabel", "ladder\"")
-	testentity.CleanupTestSavePlaces(t, "holidaypark", "mexico", "emptyNameLongCity", "emptyNameShortCity", "veryLongLocName", "mediumLongLocName", "Germany", "California", "Mandemi", "zinkwazi", "zz")
+	testentity.CleanupTestSavePlaces(t, "holidaypark", "mexico", "emptyNameLongCity", "emptyNameShortCity", "veryLongLocName", "mediumLongLocName", "Germany", "California", "Mandeni", "zinkwazi", "zz")
 	testentity.CleanupTestSaveSubjects(t, "jane-doe", "actress-1", "actor-1", "joe-biden")
 	const uid, otherUid = "pqkm36fjqvset8uy", "pqkm36fjqvset9uy"
 	const photoID, otherID = 1000057, 1000058

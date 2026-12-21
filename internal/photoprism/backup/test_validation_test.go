@@ -11,7 +11,7 @@ import (
 func testValidateFixturesAndFiles(t *testing.T) {
 	t.Helper()
 	if os.Getenv("PHOTOPRISM_TEST_CLEANUP") != "" {
-		testconfig.TestValidateFiles(t)
+		testconfig.TestValidateFilesAndOptions(t)
 		testentity.TestValidateFixtures(t)
 	}
 }

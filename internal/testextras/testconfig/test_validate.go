@@ -27,9 +27,9 @@ func listFilesAndFoldersRecursive(root string) (files []string, err error) {
 	return
 }
 
-// TestValidateFiles checks that there are not extra files left behind in ImportPath, OriginalPath and SidecarPath.
+// TestValidateFilesAndOptions checks that there are not extra files left behind in ImportPath, OriginalPath and SidecarPath.
 // If extra files are found in these folders, then the names of ALL files in the specific folder will be logged as Warnings.
-func TestValidateFiles(t *testing.T) {
+func TestValidateFilesAndOptions(t *testing.T) {
 	t.Helper()
 	if os.Getenv("PHOTOPRISM_TEST_CLEANUP") != "" {
 		// Count the number of files so we can check if some have been created/removed.

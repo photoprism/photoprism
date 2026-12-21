@@ -8,6 +8,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -91,6 +92,8 @@ func TestClientsModCommand(t *testing.T) {
 }
 
 func TestClientsModCommand_ModRoleScopeLimits(t *testing.T) {
+	testentity.CleanupTestSaveClients(t, "analytics")
+	testentity.CleanupTestSaveSessions(t, "client_analytics")
 	// Modify existing fixture client "analytics" (cs7pvt5h8rw9aaqj).
 	out0, err := RunWithTestContext(ClientsShowCommand, []string{"show", "cs7pvt5h8rw9aaqj"})
 	assert.NoError(t, err)
@@ -110,6 +113,8 @@ func TestClientsModCommand_ModRoleScopeLimits(t *testing.T) {
 }
 
 func TestClientsModCommand_ModWithoutRole(t *testing.T) {
+	testentity.CleanupTestSaveClients(t, "analytics")
+	testentity.CleanupTestSaveSessions(t, "client_analytics")
 	_, err := RunWithTestContext(ClientsModCommand, []string{"mod", "--role=portal", "cs7pvt5h8rw9aaqj"})
 	require.NoError(t, err)
 	t.Cleanup(func() {
@@ -126,6 +131,7 @@ func TestClientsModCommand_ModWithoutRole(t *testing.T) {
 }
 
 func TestClientsModCommand_ModRoleToNoneAndEmpty(t *testing.T) {
+	testentity.CleanupTestSaveSessions(t, "client_analytics")
 	t.Cleanup(func() {
 		_, _ = RunWithTestContext(ClientsModCommand, []string{"mod", "--role=client", "cs7pvt5h8rw9aaqj"})
 	})

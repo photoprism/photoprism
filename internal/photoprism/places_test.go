@@ -26,7 +26,7 @@ func TestPlaces(t *testing.T) {
 	testentity.CleanupTestSaveLabels(t, "landscape")
 	testentity.CleanupTestSaveDetails(t, "non-photographic", "bridge", "1000057", "1000058")
 	testentity.CleanupTestSaveCells(t, "emptyNameLongCity", "emptyNameShortCity", "veryLongLocName", "mediumLongLocName", "Germany", "California", "Neckarbrücke", "zinkwazi", "caravan park", "mexico")
-	testentity.CleanupTestSavePlaces(t, "zz", "holidaypark", "mexico", "emptyNameLongCity", "emptyNameShortCity", "veryLongLocName", "mediumLongLocName", "Germany", "Mandemi", "California", "zinkwazi")
+	testentity.CleanupTestSavePlaces(t, "zz", "holidaypark", "mexico", "emptyNameLongCity", "emptyNameShortCity", "veryLongLocName", "mediumLongLocName", "Germany", "Mandeni", "California", "zinkwazi")
 	testentity.CleanupTestSaveFiles(t, "Photo25_2.jpg")
 	testentity.CleanupTestSavePhotoKeywords(t, "2", "5", "6", "8", "10", "11", "12", "13", "14", "32", "15", "31", "16", "17", "18", "19", "20", "21", "22", "29", "25", "26", "27", "28", "40", "42", "37", "23", "24", "35", "38", "9")
 

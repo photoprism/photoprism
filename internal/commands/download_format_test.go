@@ -11,6 +11,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/photoprism/dl"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
 )
 
 func createArgsLoggingYtDlp(t *testing.T) string {
@@ -72,6 +73,10 @@ func TestRunDownload_FileMethod_OmitsFormatSort(t *testing.T) {
 		t.Fatalf("missing test config")
 	}
 	conf.RegisterDb()
+	testentity.CleanupTestResetPhotoCounts(t)
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "fa-gr", "joe-biden", "jane-doe")
+	testentity.CleanupTestSaveMarkers(t, "ms6sg6b14ahkyd24", "actress-a-2", "actress-a-3", "actor-a-1", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-4", "1000003-5", "1000003-2", "1000003-6", "ma-ba-1", "fa-gr-1", "fa-gr-2", "fa-gr-3", "actress-a-1")
+	testentity.CleanupTestSaveSubjects(t, "dangling")
 
 	// Avoid background ffmpeg work that could interfere with the test environment.
 	opt := conf.Options()
@@ -197,6 +202,10 @@ func TestRunDownload_FileMethod_WithFormatSort(t *testing.T) {
 		t.Fatalf("missing test config")
 	}
 	conf.RegisterDb()
+	testentity.CleanupTestResetPhotoCounts(t)
+	testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "fa-gr", "joe-biden", "jane-doe")
+	testentity.CleanupTestSaveMarkers(t, "ms6sg6b14ahkyd24", "actress-a-2", "actress-a-3", "actor-a-1", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-4", "1000003-5", "1000003-2", "1000003-6", "ma-ba-1", "fa-gr-1", "fa-gr-2", "fa-gr-3", "actress-a-1")
+	testentity.CleanupTestSaveSubjects(t, "dangling")
 
 	opt := conf.Options()
 	origFFmpeg := opt.FFmpegBin

@@ -49,6 +49,7 @@ func loginContext(frm form.Login) *gin.Context {
 }
 
 func TestAuthLocal_SessionLines(t *testing.T) {
+	cleanupTestSaveSessions(t, "alice_token_personal")
 	// login signs in with the form and returns the session lines it printed.
 	login := func(t *testing.T, frm form.Login) (*Session, []string) {
 		t.Helper()

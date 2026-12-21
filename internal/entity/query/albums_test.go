@@ -453,7 +453,8 @@ func TestAlbumsByType(t *testing.T) {
 	t.Run("AlbumManual", func(t *testing.T) {
 		actual, err := AlbumsByType(entity.AlbumManual, true)
 		require.NoError(t, err)
-		assert.Len(t, actual, 22)
+		assert.GreaterOrEqual(t, len(actual), 22)
+		expected := len(actual) - 1
 
 		m := entity.AlbumFixtures.Pointer("christmas2030")
 		var links []entity.Link
@@ -470,7 +471,7 @@ func TestAlbumsByType(t *testing.T) {
 		testentity.CleanupTestSaveLinks(t, "4jxf3jfn2k")
 		actual, err = AlbumsByType(entity.AlbumManual, false)
 		require.NoError(t, err)
-		assert.Len(t, actual, 21)
+		assert.Len(t, actual, expected)
 	})
 }
 

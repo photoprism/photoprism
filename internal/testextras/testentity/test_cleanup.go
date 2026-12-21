@@ -552,9 +552,15 @@ func CleanupTestSaveUsers(t testing.TB, names ...string) {
 	t.Cleanup(func() {
 		users := []entity.User{}
 		for _, fn := range names {
-			user := entity.UserFixtures.Get(fn)
-			user.GenerateTokens(false)
-			users = append(users, user)
+			if fn != "admin" {
+				user := entity.UserFixtures.Get(fn)
+				user.GenerateTokens(false)
+				users = append(users, user)
+			} else {
+				user := entity.Admin
+				user.GenerateTokens(false)
+				users = append(users, user)
+			}
 		}
 		require.NoError(t, entity.UnscopedDb().Save(users).Error)
 	})
@@ -595,6 +601,18 @@ func CleanupTestSaveSessions(t testing.TB, names ...string) {
 		}
 		require.NoError(t, entity.UnscopedDb().Save(&sessions).Error)
 		entity.FlushSessionCache()
+	})
+}
+
+// CleanupTestSavePasswords saves the password fixtures that are named
+func CleanupTestSavePasswords(t testing.TB, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		pwds := []entity.Password{}
+		for _, fn := range names {
+			pwds = append(pwds, entity.PasswordFixtures.Get(fn))
+		}
+		require.NoError(t, entity.UnscopedDb().Save(&pwds).Error)
 	})
 }
 

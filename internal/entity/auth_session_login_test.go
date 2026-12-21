@@ -434,6 +434,7 @@ func TestAuthLocal(t *testing.T) {
 func TestSessionLogIn(t *testing.T) {
 	const clientIp = "1.2.3.4"
 	rec := httptest.NewRecorder()
+	cleanupTestUsersClearLoginAt(t, 1)
 
 	t.Run("Admin", func(t *testing.T) {
 		m := NewSession(unix.Day, unix.Hour*6)

@@ -407,6 +407,7 @@ func TestValidateFixtures(t *testing.T) {
 					}
 					delete(passwordDBMap, p.UID)
 				} else {
+					failed = true
 					t.Logf("Password: Fixture %s not found", p.UID)
 				}
 			}
@@ -511,7 +512,7 @@ func TestValidateFixtures(t *testing.T) {
 			}
 
 			if failed && strings.ToLower(validateMode) == "fail" {
-				t.Fatal()
+				t.Fatal("TestValidateFixtures has reported failure")
 			}
 		})
 	}
