@@ -16,6 +16,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/txt"
@@ -225,6 +226,11 @@ func TestMariadbConn_Cmd(t *testing.T) {
 
 func TestNewMariadbConn(t *testing.T) {
 	c := get.Config()
+	switch c.Options().DatabaseDriver {
+	case dsn.DriverMySQL, dsn.DriverPostgres:
+		testconfig.CleanupTestResetNamedOptions(t, c, "DatabaseName", "DatabaseServer", "DatabaseUser", "DatabasePassword")
+	}
+
 	conn := newMariadbConn(c, "/usr/bin/mariadb-dump")
 
 	assert.Equal(t, "/usr/bin/mariadb-dump", conn.Bin)

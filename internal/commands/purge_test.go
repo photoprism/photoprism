@@ -239,6 +239,9 @@ func TestPurgeCommand(t *testing.T) {
 	}
 	c := resetConfigAndDB(t)
 	clearCommandTestIndex(t)
+	t.Cleanup(func() {
+		entity.UnknownPlace.PhotoCount = -1
+	})
 	l := newCommandTestLibrary(t, c, "purge-"+rnd.Base36(8))
 	logs := captureCommandTestLog(t)
 	before := newCommandTestSnapshot(t, c)

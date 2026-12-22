@@ -721,7 +721,7 @@ func TestFacesMatchRespectsVeto(t *testing.T) {
 
 	t.Cleanup(func() {
 		var checkedTime = time.Date(2021, 1, 1, 0, 0, 0, 0, time.UTC)
-		require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("id in (select photo_id from files join markers where files.file_uid = markers.file_uid and markers.marker_uid = ?)", marker.MarkerUID).UpdateColumn("checked_at", checkedTime).Error)
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("id in (select photo_id from files join markers on files.file_uid = markers.file_uid where markers.marker_uid = ?)", marker.MarkerUID).UpdateColumn("checked_at", checkedTime).Error)
 	})
 
 	origFaceID := marker.FaceID

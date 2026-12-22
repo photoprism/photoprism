@@ -12,6 +12,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/fs/disk"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
@@ -69,6 +70,7 @@ func withFilesQuotaReached(t *testing.T, conf *config.Config) {
 
 func TestDatabase_InsufficientStorage(t *testing.T) {
 	conf := get.Config()
+	testconfig.CleanupTestResetNamedOptions(t, conf, "DatabaseName", "DatabaseServer", "DatabaseUser", "DatabasePassword")
 	prev := config.DisableStorageCheck.Load()
 	t.Cleanup(func() { config.DisableStorageCheck.Store(prev); disk.FlushFree() })
 	config.DisableStorageCheck.Store(false)
@@ -135,6 +137,7 @@ func TestDatabase_InsufficientStorage(t *testing.T) {
 
 func TestDatabase_StdoutBypassesStorageGate(t *testing.T) {
 	conf := get.Config()
+	testconfig.CleanupTestResetNamedOptions(t, conf, "DatabaseName", "DatabaseServer", "DatabaseUser", "DatabasePassword")
 	disk.FlushFree()
 	t.Cleanup(disk.FlushFree)
 	disk.SetFree(conf.StoragePath(), 1*disk.MB, 1000*disk.MB)

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -123,6 +124,7 @@ func TestGlobEscape(t *testing.T) {
 }
 
 func TestDatabase_SymlinkedWorkingDir(t *testing.T) {
+	testconfig.CleanupTestResetNamedOptions(t, get.Config(), "DatabaseName", "DatabaseServer", "DatabaseUser", "DatabasePassword")
 	root := t.TempDir()
 	physical := filepath.Join(root, "data", "deep")
 	logical := filepath.Join(root, "logical")

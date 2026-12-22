@@ -21,6 +21,11 @@ func TestCleanUpCommand(t *testing.T) {
 	}
 	c := resetConfigAndDB(t)
 	clearCommandTestIndex(t)
+	t.Cleanup(func() {
+		// Purge command causes UnknownPlace to be updated in the database, which is then collected by subsequent commands, updating the in memory value.
+		// Have to reset it here, so the cleanups will correctly populate the database in MariaDB and Postgres.
+		entity.UnknownPlace.PhotoCount = -1
+	})
 	l := newCommandTestLibrary(t, c, "cleanup-"+rnd.Base36(8))
 	logs := captureCommandTestLog(t)
 	_, err := RunWithTestContext(PurgeCommand, []string{"purge"})
@@ -79,6 +84,11 @@ func TestCleanUpCommandPurgeHard(t *testing.T) {
 	}
 	c := resetConfigAndDB(t)
 	clearCommandTestIndex(t)
+	t.Cleanup(func() {
+		// Purge command causes UnknownPlace to be updated in the database, which is then collected by subsequent commands, updating the in memory value.
+		// Have to reset it here, so the cleanups will correctly populate the database in MariaDB and Postgres.
+		entity.UnknownPlace.PhotoCount = -1
+	})
 	hard := newCommandTestLibrary(t, c, "hard-"+rnd.Base36(8))
 	_, err := RunWithTestContext(PurgeCommand, []string{"purge", "--hard"})
 	require.NoError(t, err)

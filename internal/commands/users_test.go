@@ -11,7 +11,7 @@ import (
 func TestUsersCommand(t *testing.T) {
 	t.Run("AddModifyAndRemoveJohn", func(t *testing.T) {
 		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid in (select id from auth_users where user_name = ?)", "john.admin").Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid in (select user_uid from auth_users where user_name = ?)", "john.admin").Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_name = ?", "john.admin").Error)
 		})
 

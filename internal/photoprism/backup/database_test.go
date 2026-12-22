@@ -7,10 +7,13 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
 func TestDatabase(t *testing.T) {
+	testconfig.CleanupTestResetNamedOptions(t, get.Config(), "DatabaseName", "DatabaseServer", "DatabaseUser", "DatabasePassword")
 	t.Run("Force", func(t *testing.T) {
 		backupPath, err := filepath.Abs("./testdata/sqlite")
 

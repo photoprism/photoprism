@@ -17,6 +17,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/testextras/testentity"
+	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -61,6 +62,12 @@ func TestFaces_AuditNormalizesEmbeddings(t *testing.T) {
 
 	oldCfg := Config()
 	c := config.NewMinimalTestConfigWithDb("faces-audit-normalize", t.TempDir())
+	switch c.Options().DatabaseDriver {
+	case dsn.DriverMySQL, dsn.DriverPostgres:
+		testentity.CleanupTestSaveFaces(t, "joe-biden", "jane-doe")
+		testentity.CleanupTestSaveMarkers(t, "1000003-2")
+		testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe", "joe-biden")
+	}
 	t.Cleanup(func() {
 		_ = c.CloseDb()
 

@@ -15,6 +15,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
 	"github.com/photoprism/photoprism/pkg/dsn"
 )
 
@@ -222,6 +223,7 @@ func TestSqliteRestoreCmd(t *testing.T) {
 
 func TestPrepareRestore(t *testing.T) {
 	c := get.Config()
+	testconfig.CleanupTestResetNamedOptions(t, c, "DatabaseName", "DatabaseServer", "DatabaseUser", "DatabasePassword")
 
 	restore, err := prepareRestore(c)
 

@@ -16,6 +16,8 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
+	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -24,6 +26,15 @@ import (
 func TestPurge_Start(t *testing.T) {
 	// The missing photos step covers the whole library, so the test runs against a database of its own.
 	cfg := config.NewMinimalTestConfigWithDb("purge-start", t.TempDir())
+	switch cfg.Options().DatabaseDriver {
+	case dsn.DriverMySQL, dsn.DriverPostgres:
+		testentity.CleanupTestResetPhotoThumbCounts(t)
+		testentity.CleanupTestSaveCameras(t, "canon-eos-5d", "canon-eos-7d", "apple-iphone-6")
+		testentity.CleanupTestSaveLenses(t, "4-37")
+		testentity.CleanupTestSavePhotos(t, "Photo01", "Photo05", "Photo15", "Photo26", "PhotoTimeZone", "VideoTimeZone")
+		testentity.CleanupTestSaveFiles(t, "reunion.jpg", "missing.jpg", "FileWithoutPhoto.mp4")
+		testentity.CleanupTestSavePhotoAlbums(t, "3", "4")
+	}
 	t.Cleanup(func() {
 		_ = cfg.CloseDb()
 		Config().RegisterDb()

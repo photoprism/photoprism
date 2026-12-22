@@ -13,6 +13,8 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/meta"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
+	"github.com/photoprism/photoprism/pkg/dsn"
 )
 
 const (
@@ -55,6 +57,14 @@ func takenAtOf(t *testing.T, relName string) entity.Photo {
 func TestIndex_TakenAtModifyTime(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
+	}
+
+	switch Config().Options().DatabaseDriver {
+	case dsn.DriverMySQL, dsn.DriverPostgres:
+		testentity.CleanupTestResetPhotoCounts(t)
+		testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+		testentity.CleanupTestSaveMarkers(t, "1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2")
+		testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
 	}
 
 	// The R0010070 names contain no date, so the photo starts with the modify time when the capture is indexed
@@ -313,6 +323,14 @@ func TestMediaTimeUTC(t *testing.T) {
 func TestIndex_StackMetaModifyTime(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
+	}
+
+	switch Config().Options().DatabaseDriver {
+	case dsn.DriverMySQL, dsn.DriverPostgres:
+		testentity.CleanupTestResetPhotoCounts(t)
+		testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+		testentity.CleanupTestSaveMarkers(t, "1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2")
+		testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
 	}
 
 	gps := []string{"-GPSLatitude=52.52", "-GPSLatitudeRef=N", "-GPSLongitude=13.405", "-GPSLongitudeRef=E"}

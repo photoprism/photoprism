@@ -31,7 +31,7 @@ func TestUsersRemoveCommand(t *testing.T) {
 	t.Run("NoConfirmationProvided", func(t *testing.T) {
 		t.Setenv("PHOTOPRISM_CLI", "")
 		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid in (select id from auth_users where user_name = ?)", "rmkeepme").Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid in (select user_uid from auth_users where user_name = ?)", "rmkeepme").Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_name = ?", "rmkeepme").Error)
 		})
 
@@ -52,7 +52,7 @@ func TestUsersRemoveCommand(t *testing.T) {
 	t.Run("Yes", func(t *testing.T) {
 		t.Setenv("PHOTOPRISM_CLI", "")
 		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid in (select id from auth_users where user_name = ?)", "rmyes").Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid in (select user_uid from auth_users where user_name = ?)", "rmyes").Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_name = ?", "rmyes").Error)
 		})
 
@@ -69,7 +69,7 @@ func TestUsersRemoveCommand(t *testing.T) {
 	t.Run("ForceAlias", func(t *testing.T) {
 		t.Setenv("PHOTOPRISM_CLI", "")
 		t.Cleanup(func() {
-			require.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid in (select id from auth_users where user_name = ?)", "rmforce").Error)
+			require.NoError(t, entity.UnscopedDb().Delete(&entity.Password{}, "uid in (select user_uid from auth_users where user_name = ?)", "rmforce").Error)
 			require.NoError(t, entity.UnscopedDb().Delete(&entity.User{}, "user_name = ?", "rmforce").Error)
 		})
 

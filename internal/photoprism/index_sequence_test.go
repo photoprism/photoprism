@@ -10,6 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
+	"github.com/photoprism/photoprism/pkg/dsn"
 )
 
 // TestIndex_SequenceStack verifies the photo names of files stacked by name with sequences stripped.
@@ -21,6 +23,13 @@ func TestIndex_SequenceStack(t *testing.T) {
 	t.Run("SequenceOnly", func(t *testing.T) {
 		parent := "seqonly"
 		cfg := newInsta360StackConfig(t, parent, true)
+		switch cfg.Options().DatabaseDriver {
+		case dsn.DriverMySQL, dsn.DriverPostgres:
+			testentity.CleanupTestResetPhotoCounts(t)
+			testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+			testentity.CleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+			testentity.CleanupTestSaveSubjects(t, "jane-doe", "dangling")
+		}
 		cfg.Options().SidecarYaml = true
 		hook := captureLog(t)
 		folder := parent + "/b2"
@@ -46,6 +55,13 @@ func TestIndex_SequenceStack(t *testing.T) {
 	t.Run("NamedSequence", func(t *testing.T) {
 		folder := "seqnamed"
 		cfg := newInsta360StackConfig(t, folder, true)
+		switch cfg.Options().DatabaseDriver {
+		case dsn.DriverMySQL, dsn.DriverPostgres:
+			testentity.CleanupTestResetPhotoCounts(t)
+			testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+			testentity.CleanupTestSaveMarkers(t, "1000003-6", "fa-gr-3", "1000003-4", "fa-gr-2", "actress-a-3", "ma-ba-1", "actress-a-1", "actor-a-4", "ms6sg6b14ahkyd24", "1000003-5", "fa-gr-1", "actress-a-2", "actor-a-1", "actor-a-2", "actor-a-3", "1000003-2")
+			testentity.CleanupTestSaveSubjects(t, "jane-doe", "dangling")
+		}
 		dir := filepath.Join(cfg.OriginalsPath(), folder)
 
 		writeInsta360StackMedia(t, cfg, dir, "IMG_0001 (1).jpg")

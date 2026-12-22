@@ -10,6 +10,8 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/testextras/testentity"
+	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/media"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -179,6 +181,13 @@ func TestIndex_Start_XmpSidecarAfterWalk(t *testing.T) {
 	})
 
 	cfg := newIndexRelatedTestConfig(t, "index-sidecar-after-walk")
+	switch cfg.Options().DatabaseDriver {
+	case dsn.DriverMySQL, dsn.DriverPostgres:
+		testentity.CleanupTestResetPhotoCounts(t)
+		testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+		testentity.CleanupTestSaveMarkers(t, "1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2")
+		testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
+	}
 	prevConf := Config()
 	SetConfig(cfg)
 	defer SetConfig(prevConf)
@@ -237,6 +246,13 @@ func TestIndex_Start_XmpSidecarReread(t *testing.T) {
 	}
 
 	cfg := newIndexRelatedTestConfig(t, "index-sidecar-reread")
+	switch cfg.Options().DatabaseDriver {
+	case dsn.DriverMySQL, dsn.DriverPostgres:
+		testentity.CleanupTestResetPhotoCounts(t)
+		testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+		testentity.CleanupTestSaveMarkers(t, "1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2")
+		testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
+	}
 
 	// Point the package-global config at this isolated config so MediaFile root resolution is
 	// consistent across passes (otherwise re-reads take the Create path and hit a UNIQUE error).
@@ -406,6 +422,14 @@ func TestIndex_Start_XmpSidecarRescanStillMerges(t *testing.T) {
 	}
 
 	cfg := newIndexRelatedTestConfig(t, "index-sidecar-rescan-merges")
+	switch cfg.Options().DatabaseDriver {
+	case dsn.DriverMySQL, dsn.DriverPostgres:
+		testentity.CleanupTestResetPhotoCounts(t)
+		testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+		testentity.CleanupTestSaveMarkers(t, "1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2")
+		testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
+		testentity.CleanupTestSaveAlbums(t, "april-1990")
+	}
 	prevConf := Config()
 	SetConfig(cfg)
 	defer SetConfig(prevConf)
@@ -463,6 +487,13 @@ func TestIndex_Start_XmpSidecarScope(t *testing.T) {
 	}
 
 	cfg := newIndexRelatedTestConfig(t, "index-sidecar-scope")
+	switch cfg.Options().DatabaseDriver {
+	case dsn.DriverMySQL, dsn.DriverPostgres:
+		testentity.CleanupTestResetPhotoCounts(t)
+		testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+		testentity.CleanupTestSaveMarkers(t, "1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2")
+		testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
+	}
 	prevConf := Config()
 	SetConfig(cfg)
 	defer SetConfig(prevConf)
@@ -507,6 +538,13 @@ func TestIndex_Start_XmpSidecarYamlBackup(t *testing.T) {
 	}
 
 	cfg := newIndexRelatedTestConfig(t, "index-sidecar-yaml-backup")
+	switch cfg.Options().DatabaseDriver {
+	case dsn.DriverMySQL, dsn.DriverPostgres:
+		testentity.CleanupTestResetPhotoCounts(t)
+		testentity.CleanupTestSaveFaces(t, "actress-1", "actor-1", "john-doe", "joe-biden", "jane-doe", "fa-gr")
+		testentity.CleanupTestSaveMarkers(t, "1000003-4", "ms6sg6b14ahkyd24", "fa-gr-2", "actress-a-2", "actor-a-2", "actor-a-3", "actor-a-4", "1000003-5", "fa-gr-3", "actress-a-3", "actor-a-1", "1000003-6", "ma-ba-1", "fa-gr-1", "actress-a-1", "1000003-2")
+		testentity.CleanupTestSaveSubjects(t, "dangling", "jane-doe")
+	}
 	cfg.Options().SidecarYaml = true
 	cfg.Options().DisableBackups = false
 

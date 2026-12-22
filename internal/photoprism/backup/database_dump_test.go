@@ -22,6 +22,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/internal/testextras/testconfig"
+	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
@@ -966,6 +968,10 @@ func TestRestoreDatabase_Latest(t *testing.T) {
 
 func TestRestoreDatabase_Input(t *testing.T) {
 	c := get.Config()
+	switch c.Options().DatabaseDriver {
+	case dsn.DriverMySQL, dsn.DriverPostgres:
+		testconfig.CleanupTestResetNamedOptions(t, c, "DatabaseName", "DatabaseServer", "DatabaseUser", "DatabasePassword")
+	}
 
 	if _, err := prepareRestore(c); err != nil {
 		t.Skipf("restore client unavailable: %s", err)
