@@ -82,6 +82,17 @@ else
   echo "skip TerminalNoWarning (script not installed)"
 fi
 
+# A tee without the -p option, such as the one of macOS, still passes the output through.
+mkdir "$tmp/bin"
+cat >"$tmp/bin/gnutee" <<'EOS'
+#!/usr/bin/env bash
+[[ $1 != -p ]] || { echo "tee: illegal option -- p" >&2; exit 1; }
+exec tee "$@"
+EOS
+chmod +x "$tmp/bin/gnutee"
+PATH=$tmp/bin:$PATH run --timeout 10m label "${emit[@]}" "$text"
+check "TeeWithoutPipeOption" '(( rc == 0 )) && [[ $out == "$text" && $err == *"warning: example.com/slow"* && $err != *illegal* ]]'
+
 run --timeout 10x label "${emit[@]}" "$text"
 check "UnreadableTimeoutStillRuns" '(( rc == 0 )) && [[ $out == "$text" && $err == *"cannot read timeout"* && $err != *warning:* ]]'
 

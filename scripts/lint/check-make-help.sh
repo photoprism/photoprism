@@ -52,7 +52,11 @@ checked=0
 if [ "$#" -gt 0 ]; then
   files=("$@")
 else
-  mapfile -t files < <(default_files)
+  # Bash 3.2 on macOS has no mapfile.
+  files=()
+  while IFS= read -r file; do
+    files+=("$file")
+  done < <(default_files)
 fi
 
 for file in "${files[@]}"; do

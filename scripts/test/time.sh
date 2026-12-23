@@ -96,10 +96,14 @@ if [[ ! -t 1 ]] && awk -v l="$limit" 'BEGIN { exit !(l > 0) }'; then
   ')
   scan=$!
   # GNU tee where the image provides it, since uutils tee loses lines when stdout is a file shared with stderr.
-  "$@" 4>&- | "$(command -v gnutee || echo tee)" -p /dev/fd/4
+  # The tee of macOS has no -p option and would exit without passing on any output.
+  tee_cmd=("$(command -v gnutee || echo tee)")
+  "${tee_cmd[0]}" -p </dev/null >/dev/null 2>&1 && tee_cmd+=(-p)
+  "$@" 4>&- | "${tee_cmd[@]}" /dev/fd/4
   status=${PIPESTATUS[0]}
   exec 4>&-
-  wait "$scan"
+  # Bash before 4.4 cannot wait for a process substitution, so poll until the scan has printed its warnings.
+  wait "$scan" 2>/dev/null || while kill -0 "$scan" 2>/dev/null; do sleep 0.1; done
 else
   "$@"
   status=$?
