@@ -9,7 +9,7 @@ The following 3rd-party software packages may be used by or distributed with
 PhotoPrism. Any information relevant to third-party vendors listed below are
 collected using common, reasonable means.
 
-Date generated: 2026-12-19
+Date generated: 2026-12-23
 
 ================================================================================
 
@@ -2433,8 +2433,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 --------------------------------------------------------------------------------
 
 Package: github.com/golang/geo
-Version: v0.0.0-20261218081236-70ef4d6e12e6
-License: Apache-2.0 (https://github.com/golang/geo/blob/70ef4d6e12e6/LICENSE)
+Version: v0.0.0-20261222185739-114023516a59
+License: Apache-2.0 (https://github.com/golang/geo/blob/114023516a59/LICENSE)
 
 
                                  Apache License
@@ -5306,8 +5306,8 @@ the full license text.
 --------------------------------------------------------------------------------
 
 Package: github.com/montanaflynn/stats
-Version: v0.15.0
-License: MIT (https://github.com/montanaflynn/stats/blob/v0.15.0/LICENSE)
+Version: v0.16.2
+License: MIT (https://github.com/montanaflynn/stats/blob/v0.16.2/LICENSE)
 
 The MIT License (MIT)
 
@@ -6965,8 +6965,8 @@ SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/tidwall/gjson
-Version: v1.21.3
-License: MIT (https://github.com/tidwall/gjson/blob/v1.21.3/LICENSE)
+Version: v1.22.1
+License: MIT (https://github.com/tidwall/gjson/blob/v1.22.1/LICENSE)
 
 The MIT License (MIT)
 
@@ -6992,8 +6992,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/tidwall/match
-Version: v1.2.0
-License: MIT (https://github.com/tidwall/match/blob/v1.2.0/LICENSE)
+Version: v1.2.2
+License: MIT (https://github.com/tidwall/match/blob/v1.2.2/LICENSE)
 
 The MIT License (MIT)
 
@@ -7019,8 +7019,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/tidwall/pretty
-Version: v1.3.1
-License: MIT (https://github.com/tidwall/pretty/blob/v1.3.1/LICENSE)
+Version: v1.3.2
+License: MIT (https://github.com/tidwall/pretty/blob/v1.3.2/LICENSE)
 
 The MIT License (MIT)
 
@@ -7454,8 +7454,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 --------------------------------------------------------------------------------
 
 Package: github.com/zitadel/oidc/v3
-Version: v3.55.1
-License: Apache-2.0 (https://github.com/zitadel/oidc/blob/v3.55.1/LICENSE)
+Version: v3.56.0
+License: Apache-2.0 (https://github.com/zitadel/oidc/blob/v3.56.0/LICENSE)
 
                                  Apache License
                            Version 2.0, January 2004
