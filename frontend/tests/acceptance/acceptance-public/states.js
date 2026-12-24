@@ -58,6 +58,7 @@ test.meta("testID", "states-001").meta({ mode: "public" })("Common: Update state
     .typeText(albumdialog.description, "We love earth", { replace: true })
     .typeText(albumdialog.category, "Mountains")
     .pressKey("enter")
+    .pressKey("esc")
     .click(albumdialog.dialogSave);
 
   await t
@@ -100,6 +101,7 @@ test.meta("testID", "states-001").meta({ mode: "public" })("Common: Update state
     .click(albumdialog.category)
     .click(albumdialog.category)
     .pressKey("ctrl+a delete")
+    .pressKey("esc")
     .click(albumdialog.description)
     .pressKey("ctrl+a delete")
     .pressKey("enter")
