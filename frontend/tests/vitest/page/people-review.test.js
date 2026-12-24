@@ -24,6 +24,12 @@ describe("Review Faces", () => {
     vm.$clipboard.selection = [];
     expect(vm.selectedOnly).toBe(true);
     expect(vm.photos).toEqual([]);
+    for (const selection of [undefined, null, "", "0", ["1"], ["1", "1"]]) {
+      vm.$route.query = { selection };
+      expect(vm.selectedOnly).toBeNull();
+    }
+    vm.$route.query = {};
+    expect(vm.selectedOnly).toBe(false);
   });
 
   it("keeps a group link separate from the library and returns to the same New view", () => {
@@ -55,6 +61,38 @@ describe("Review Faces", () => {
     expect(vm.exclude).toBe("new,old");
   });
 
+  it("opens skipped faces from the queue with fresh data and clears the previous scope", () => {
+    const vm = review();
+    const job = { ID: "b000000000000001", State: "done", Skipped: 1 };
+    vm.$route = { query: { cluster: "ABCDEF234567ABCDEF234567ABCDEFGH" } };
+    vm.$router = { push: vi.fn() };
+    vm.mobileOpen = true;
+    vm.reviewed = ["previous"];
+    vm.jobs = [job];
+    expect(vm.badgeColor).toBe("warning");
+    expect(vm.statusIcon(job)).toBe("mdi-alert-circle-outline");
+    vm.reviewSkipped(job);
+    expect(vm.mobileOpen).toBe(false);
+    expect(vm.reviewed).toEqual([]);
+    expect(vm.$router.push).toHaveBeenCalledWith({ name: "people_review", query: { skipped: job.ID } });
+    vm.$route.query = { skipped: job.ID };
+    expect(vm.skipped).toBe(job.ID);
+    for (const invalid of ["", "bad", null, [job.ID, job.ID]]) {
+      vm.$route.query.skipped = invalid;
+      expect(vm.skipped).toBeNull();
+    }
+  });
+
+  it("reloads once for an entirely skipped selection without polling a completed batch", () => {
+    vi.useFakeTimers();
+    const vm = review();
+    vm.queued({ ID: "stale", State: "done", Changed: 0, Skipped: 2 });
+    expect(vm.refreshFaces).toHaveBeenCalledOnce();
+    expect(vm.pending).toEqual([]);
+    expect(vm.exclude).toBe("");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("remembers the desktop rail independently of the temporary mobile drawer", () => {
     const vm = review();
     vm.setExpanded(false);
@@ -79,7 +117,8 @@ describe("Review Faces", () => {
     await vm.readQueue();
     expect(vm.exclude).toBe("");
     vm.queued(pending);
-    expect(vm.refreshKey).toBe(1);
+    expect(vm.refreshKey).toBe(0);
+    expect(vm.refreshFaces).not.toHaveBeenCalled();
     expect(vm.exclude).toBe("recent");
     get.mockResolvedValue({ data: [{ ...pending, State: "done", Changed: 1, Skipped: 1 }, older] });
     await vm.readQueue();
@@ -99,7 +138,7 @@ describe("Review Faces", () => {
     const vm = review();
     const get = vi.spyOn($api, "get").mockResolvedValueOnce({ data: [] });
     const old = vm.readQueue();
-    vm.queued({ ID: "one", State: "queued" }, ["a"]);
+    vm.queued({ ID: "one", State: "queued", MarkerUIDs: ["a"] });
     await old;
     expect(vm.pending).toEqual(["a"]);
     expect(vm.refreshFaces).not.toHaveBeenCalled();

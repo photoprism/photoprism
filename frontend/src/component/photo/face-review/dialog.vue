@@ -33,6 +33,7 @@
       <v-pagination
         v-if="pages > 1"
         :model-value="page"
+        :disabled="refilling"
         :length="pages"
         :total-visible="5"
         density="compact"
@@ -95,6 +96,7 @@
     <v-pagination
       v-if="pages > 1"
       :model-value="page"
+      :disabled="refilling"
       :length="pages"
       :total-visible="5"
       class="mt-3"
@@ -206,6 +208,7 @@ export default {
   props: {
     visible: { type: Boolean, default: true },
     cluster: { type: String, default: "" },
+    skipped: { type: String, default: "" },
     photos: { type: Array, default: () => [] },
     pending: { type: Array, default: () => [] },
     exclude: { type: String, default: "" },
@@ -229,6 +232,7 @@ export default {
       submitting: false,
       submitError: false,
       deferred: false,
+      refilling: false,
       request: null,
       panel: "",
       target: null,
@@ -386,6 +390,9 @@ export default {
         this.panel = "";
       }
       const visible = this.markers.filter((face) => !uids.has(face.UID));
+      if (visible.length === this.markers.length) {
+        return;
+      }
       this.total = Math.max(0, this.total - (this.markers.length - visible.length));
       this.markers = visible;
     },
@@ -428,12 +435,20 @@ export default {
       this.loadError = false;
       this.anchor = "";
       if (!quiet) {
+        this.refilling = false;
         this.markers = [];
       }
       const opts = { signal: controller.signal };
       try {
-        const { photos, cluster, subject, size, offset, exclude, criteria } = this;
-        const params = { ...criteria, ...(cluster ? { cluster } : { subject }), count: size, offset, ...(exclude && { exclude }) };
+        const { photos, cluster, subject, size, offset, exclude, skipped, criteria } = this;
+        const params = {
+          ...criteria,
+          ...(cluster ? { cluster } : { subject }),
+          count: size,
+          offset,
+          ...(exclude && { exclude }),
+          ...(skipped && { skipped }),
+        };
         // Both scopes use the same filters. The existing selection API uses PascalCase.
         const response = photos.length
           ? await $api.post(previewPath, { Photos: photos, ...Object.fromEntries(Object.entries(params).map(([key, value]) => [key[0].toUpperCase() + key.slice(1), value])) }, opts)
@@ -441,12 +456,13 @@ export default {
         if (controller.signal.aborted) {
           return;
         }
-        if (quiet && (this.panel || this.selected.size)) {
+        if (quiet && !this.refilling && (this.panel || this.selected.size)) {
           this.deferred = true;
           return;
         }
         this.total = response.data.Total;
         this.markers = response.data.Markers || [];
+        this.refilling = false;
         this.hideQueued(this.pendingUIDs);
         if (this.page > Math.max(1, this.pages)) {
           this.page = Math.max(1, this.pages);
@@ -496,6 +512,9 @@ export default {
       this.changePage(1);
     },
     changePage(value) {
+      if (this.refilling && value > this.page) {
+        return;
+      }
       this.page = value;
       this.$refs.review?.scrollIntoView?.({ block: "start" });
       this.load();
@@ -595,11 +614,17 @@ export default {
       }
       try {
         const { data } = await $api.post("face-review/jobs", body);
-        const uids = body.Markers.map((m) => m.UID);
         this.panel = "";
         this.clear();
-        this.hideQueued(new Set(uids));
-        this.$emit("queued", data, uids);
+        const more = this.page < this.pages;
+        this.hideQueued(new Set(body.Markers.map((m) => m.UID)));
+        // Excluding queued faces shifts later rows onto this page. Refill it
+        // before advancing the offset, keeping any new selection by UID.
+        if (more || (!this.markers.length && this.total)) {
+          this.refilling = true;
+          this.deferred = true;
+        }
+        this.$emit("queued", data);
       } catch {
         this.submitError = true;
       } finally {

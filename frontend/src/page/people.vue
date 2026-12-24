@@ -60,7 +60,7 @@ export default {
       });
     }
 
-    if (this.$config.feature("people") && this.$config.allow("people", "manage") && this.$config.allow("files", "update")) {
+    if (this.$config.allowFaceReview()) {
       tabs.push({
         name: "people_review",
         component: markRaw(ReviewFaces),

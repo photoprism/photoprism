@@ -1,8 +1,9 @@
 <template>
   <div class="p-page p-page-face-review">
     <template v-if="active">
-      <div v-if="cluster !== '' || selectedOnly" class="review-scope d-flex align-center flex-wrap ga-2 px-4 py-2">
-        <template v-if="cluster !== ''">
+      <div v-if="cluster !== '' || skipped !== '' || selectedOnly !== false" class="review-scope d-flex align-center flex-wrap ga-2 px-4 py-2">
+        <strong v-if="skipped">{{ $gettext("Skipped Faces") }}</strong>
+        <template v-if="cluster">
           <v-btn class="action-back-groups" variant="tonal" size="small" prepend-icon="mdi-arrow-left" :to="groupsRoute">
             {{ $gettext("Groups") }}
           </v-btn>
@@ -82,7 +83,7 @@
               <span>{{ summary }}</span>
             </div>
             <div v-for="job in visibleJobs" :key="job.ID" class="queue-row">
-              <v-icon :color="job.Failed || job.State === 'failed' ? 'warning' : job.State === 'done' ? 'success' : 'highlight'" size="20">
+              <v-icon :color="needsAttention(job) ? 'warning' : job.State === 'done' ? 'success' : 'highlight'" size="20">
                 {{ statusIcon(job) }}
               </v-icon>
               <div class="queue-main">
@@ -90,6 +91,18 @@
                 <div class="queue-caption">{{ jobStatus(job) }}</div>
                 <v-progress-linear v-if="isPending(job)" :indeterminate="job.State === 'queued'" :model-value="job.Processed" :max="job.Total || 1" height="4" rounded class="mt-2" color="highlight" />
                 <div v-if="job.Error" class="text-warning text-caption">{{ jobError(job) }}</div>
+                <v-btn
+                  v-if="job.Skipped && !isPending(job)"
+                  class="action-review-skipped mt-2 me-2"
+                  size="small"
+                  variant="tonal"
+                  prepend-icon="mdi-face-recognition"
+                  :aria-label="$gettext('Review Skipped Faces')"
+                  :disabled="skipped === job.ID"
+                  @click="reviewSkipped(job)"
+                >
+                  {{ $gettext("Review") }}
+                </v-btn>
                 <v-btn v-if="job.CanUndo" size="small" variant="tonal" prepend-icon="mdi-undo" class="action-undo-faces mt-2" :disabled="!!undoing" :loading="undoing === job.ID" @click="undo(job)">
                   {{ $gettext("Undo") }}
                 </v-btn>
@@ -101,13 +114,14 @@
           </template>
         </v-navigation-drawer>
       </teleport>
-      <v-alert v-if="cluster === null" class="ma-3" variant="tonal" type="info">{{ $gettext("Selection not found") }}</v-alert>
+      <v-alert v-if="cluster === null || skipped === null || selectedOnly === null" class="ma-3" variant="tonal" type="info">{{ $gettext("Selection not found") }}</v-alert>
       <v-alert v-else-if="selectedOnly && !photos.length" class="ma-3" variant="tonal" type="info">{{ $gettext("No photos selected") }}</v-alert>
       <p-photo-face-review-dialog
         v-else
-        :key="(selectedOnly ? 'selection' : 'library') + cluster"
+        :key="(selectedOnly ? 'selection' : 'library') + cluster + skipped"
         :visible="active"
         :cluster="cluster"
+        :skipped="skipped"
         :photos="photos"
         :pending="pending"
         :refresh-key="refreshKey"
@@ -173,15 +187,25 @@ export default {
       return this.$gettext("Correction Queue") + " · " + (this.queueError || this.summary);
     },
     badgeColor() {
-      return this.queueError || this.current?.State === "failed" ? "warning" : "highlight";
+      return this.queueError || this.needsAttention(this.current) ? "warning" : "highlight";
     },
     badge() {
       return this.queueError ? "!" : this.inProgress.length || this.jobs.length;
     },
+    // Never turn a malformed or repeated scope into a library-wide review.
     selectedOnly() {
-      return this.$route.query.selection === "1";
+      if (!Object.hasOwn(this.$route.query, "selection")) {
+        return false;
+      }
+      return this.$route.query.selection === "1" ? true : null;
     },
-    // Never turn a malformed or repeated group parameter into a library-wide review.
+    skipped() {
+      const { skipped } = this.$route.query;
+      if (skipped === undefined) {
+        return "";
+      }
+      return typeof skipped === "string" && /^b[a-z0-9]{15}$/.test(skipped) ? skipped : null;
+    },
     cluster() {
       const { cluster } = this.$route.query;
       if (cluster === undefined) {
@@ -254,11 +278,21 @@ export default {
     showLibrary() {
       this.$router.replace({ name: "people_review" });
     },
+    reviewSkipped(job) {
+      // Reload through the normal preview API so access, names and revisions
+      // are current, even if the face has moved out of the original group.
+      this.mobileOpen = false;
+      this.reviewed = [];
+      this.$router.push({ name: "people_review", query: { skipped: job.ID } });
+    },
     isPending(job) {
       return job.State === "queued" || job.State === "running";
     },
+    needsAttention(job) {
+      return job?.State === "failed" || job?.Failed || job?.Skipped;
+    },
     statusIcon(job) {
-      if (job.State === "failed" || job.Failed) {
+      if (this.needsAttention(job)) {
         return "mdi-alert-circle-outline";
       }
       return { queued: "mdi-clock-outline", running: "mdi-progress-clock", done: "mdi-check-circle-outline" }[job.State];
@@ -301,13 +335,15 @@ export default {
       clearTimeout(this.timer);
       this.request++;
     },
-    queued(job, uids = []) {
+    queued(job) {
       this.stopPolling();
-      const entry = { ...job, MarkerUIDs: job.MarkerUIDs || uids };
-      this.jobs = [entry, ...this.jobs.filter((item) => item.ID !== job.ID)];
-      // Refill the page as soon as the server accepts the selection.
-      this.refreshKey++;
-      if (this.active) {
+      this.jobs = [job, ...this.jobs.filter((item) => item.ID !== job.ID)];
+      // The grid hides submitted tiles locally. A completely stale selection
+      // can finish at submission without ever passing through the worker.
+      if (!this.isPending(job)) {
+        this.refreshFaces();
+      }
+      if (this.active && this.inProgress.length) {
         this.timer = setTimeout(this.readQueue, 250);
       }
     },

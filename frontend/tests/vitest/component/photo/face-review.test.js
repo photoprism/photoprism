@@ -96,6 +96,7 @@ describe("Face review", () => {
   });
 
   it("checks individual faces and sends only those revisions after confirmation", async () => {
+    get.mockResolvedValueOnce({ data: { Markers: faces, Total: faces.length } });
     const vm = await open();
     expect(vm.selected.size).toBe(0);
     await wrapper.get('[data-uid="a"] .face-toggle').trigger("click");
@@ -109,13 +110,66 @@ describe("Face review", () => {
       Action: "reject",
       Markers: [{ UID: "a", Revision: "r1" }, { UID: "c", Revision: "r3" }],
     });
-    expect(wrapper.emitted("queued")).toEqual([[job, ["a", "c"]]]);
+    expect(wrapper.emitted("queued")).toEqual([[job]]);
+    expect(get).toHaveBeenCalledTimes(1);
     expect(vm.selected.size).toBe(0);
     expect(vm.panel).toBe("");
     expect(vm.markers.map((face) => face.UID)).toEqual(["b", "d"]);
-    expect(vm.total).toBe(103);
+    expect(vm.total).toBe(2);
     expect(wrapper.find('[data-uid="a"]').exists()).toBe(false);
     expect(wrapper.find('[data-uid="b"]').exists()).toBe(true);
+  });
+
+  it("fills gaps left by a pending batch before advancing and keeps new selections", async () => {
+    const rows = Array.from({ length: 200 }, (_, i) => ({ ...faces[0], UID: String(i + 1) }));
+    get.mockResolvedValueOnce({ data: { Markers: rows.slice(0, 100), Total: 200 } });
+    const vm = await open();
+    vm.setSelected(vm.markers.slice(0, 40), true);
+    vm.ask("invalid");
+    let refill;
+    get.mockImplementationOnce(() => new Promise((resolve) => {
+      refill = resolve;
+    }));
+    await vm.submit();
+    await flushPromises();
+    expect(vm.markers).toHaveLength(60);
+    vm.changePage(2);
+    expect(vm.page).toBe(1);
+    vm.toggle(vm.markers[0]);
+    refill({ data: { Markers: rows.slice(40, 140), Total: 160 } });
+    await flushPromises();
+    expect(vm.markers.map((m) => m.UID)).toEqual(rows.slice(40, 140).map((m) => m.UID));
+    get.mockResolvedValueOnce({ data: { Markers: rows.slice(140), Total: 160 } });
+    vm.changePage(2);
+    await flushPromises();
+    expect(get.mock.lastCall[1].params.offset).toBe(100);
+    expect(vm.markers[0].UID).toBe("141");
+    expect([...vm.selected.keys()]).toEqual(["41"]);
+  });
+
+  it("keeps skipped-face review scoped while sorting, paginating and reloading selected photos", async () => {
+    const skipped = "b000000000000001";
+    const vm = await open({ skipped });
+    expect(get.mock.lastCall[1].params).toMatchObject({ skipped, offset: 0 });
+    vm.changeCriteria({ order: "name" });
+    await flushPromises();
+    vm.changePage(2);
+    await flushPromises();
+    expect(get.mock.lastCall[1].params).toMatchObject({ skipped, order: "name", offset: 100 });
+    await wrapper.setProps({ photos: ["photo2"] });
+    await flushPromises();
+    expect(post.mock.lastCall[1]).toMatchObject({ Photos: ["photo2"], Skipped: skipped, Offset: 0 });
+  });
+
+  it("refills a submitted page immediately if no tiles remain and other faces are available", async () => {
+    const vm = await open();
+    vm.togglePage();
+    vm.ask("invalid");
+    get.mockResolvedValueOnce({ data: { Markers: [{ ...faces[0], UID: "e" }], Total: 101 } });
+    await vm.submit();
+    await flushPromises();
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(vm.markers.map((m) => m.UID)).toEqual(["e"]);
   });
 
   it("keeps the open photo anchored to its UID as queued faces disappear", async () => {

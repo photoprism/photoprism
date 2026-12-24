@@ -624,7 +624,7 @@ export default [
     beforeEnter: (to, from, next) => {
       if ($session.loginRequired()) {
         next({ name: loginRoute });
-      } else if (!$config.feature("people") || $config.deny("people", "manage") || $config.deny("files", "update")) {
+      } else if (!$config.allowFaceReview()) {
         next({ name: $session.getDefaultRoute() });
       } else {
         next();

@@ -231,7 +231,7 @@ export default {
       canApprove: canManagePhotos,
       canManage: canManagePhotos && features.albums,
       canEdit: canEdit,
-      canReviewFaces: features.people && this.$config.allow("people", "manage") && this.$config.allow("files", "update"),
+      canReviewFaces: this.$config.allowFaceReview(),
       canBatchEdit: canEdit && this.$config.allow("photos", "access_all") && features.batchEdit,
       canEditAlbum: this.$config.allow("albums", "update") && features.albums,
       busy: false,

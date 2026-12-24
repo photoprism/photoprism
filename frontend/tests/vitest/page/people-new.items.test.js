@@ -49,8 +49,7 @@ describe("PPageFaces tiles", () => {
           $config: {
             values: {},
             get: vi.fn(() => false),
-            feature: (name) => name === "people",
-            allow: (res, action) => (res === "people" && action === "manage") || (res === "files" && action === "update" && canUpdateFiles.value),
+            allowFaceReview: () => canUpdateFiles.value,
           },
           $route: { query: {}, name: "people_faces" },
           $router: { replace: vi.fn(), push: vi.fn() },
