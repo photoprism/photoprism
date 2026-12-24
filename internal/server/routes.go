@@ -137,6 +137,7 @@ func registerRoutes(router *gin.Engine, conf *config.Config) {
 	api.CreateMarker(APIv1)
 	api.UpdateMarker(APIv1)
 	api.ClearMarkerSubject(APIv1)
+	api.FaceReview(APIv1)
 	api.PhotoPrimary(APIv1)
 	api.PhotoUnstack(APIv1)
 

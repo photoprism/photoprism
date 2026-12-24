@@ -61,8 +61,10 @@ func (m *Photo) SetTitle(title, source string) {
 func (m *Photo) GenerateTitle(labels classify.Labels) error {
 	// Resolved once, above the title guard: the caption derives from the same list and has its own
 	// source to answer for, so a manual title must not leave a generated caption behind.
-	people := m.SubjectNames()
+	return m.generateTitle(labels, m.SubjectNames())
+}
 
+func (m *Photo) generateTitle(labels classify.Labels, people []string) error {
 	m.GenerateCaption(people)
 
 	if m.TitleSrc != SrcAuto {

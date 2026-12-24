@@ -1,0 +1,151 @@
+package api
+
+import (
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
+
+	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/entity/search"
+	"github.com/photoprism/photoprism/pkg/rnd"
+)
+
+// Keep preview and mutation snapshots identical without loading biometric data.
+const faceReviewMarkerColumns = "markers.marker_uid, markers.file_uid, markers.marker_type, markers.marker_src, markers.marker_name, " +
+	"markers.marker_review, markers.marker_invalid, markers.subj_uid, markers.subj_src, markers.face_id, markers.face_dist, " +
+	"markers.embed_model, markers.detect_model, markers.x, markers.y, markers.w, markers.h, markers.size, markers.thumb_size, " +
+	"markers.embed_detail, markers.score, markers.thumb, markers.matched_at, markers.created_at, markers.updated_at"
+
+type faceReviewFilter struct {
+	Photos  []string `form:"-"`
+	Subject string   `form:"subject"`
+	Count   int      `form:"count"`
+	Offset  int      `form:"offset"`
+}
+
+type faceReviewPreviewRow struct {
+	Marker                       entity.Marker `gorm:"embedded"`
+	FileHash, PhotoUID, SubjName string
+}
+
+type faceReviewPreviewItem struct {
+	UID, PhotoUID, FileUID, FileHash, Thumb string
+	Name, SubjUID, SubjSrc, Src, Revision   string
+	X, Y, W, H                              float32
+	Score                                   int
+	Review                                  bool
+}
+
+type faceReviewPage struct {
+	Total   int64
+	Markers []faceReviewPreviewItem
+}
+
+func registerFaceReviewPreview(group *gin.RouterGroup) {
+	group.GET("/preview", faceReviewPreview)
+	group.POST("/preview", faceReviewPreview)
+}
+
+// faceReviewPreview lists faces in the library or in the selected photos.
+// The POST variant requires an explicit selection so an empty clipboard never
+// silently widens the scope to the entire library.
+func faceReviewPreview(c *gin.Context) {
+	s := faceReviewAuth(c)
+	if s == nil {
+		return
+	}
+
+	f := faceReviewFilter{Count: 100}
+	if c.Request.Method == http.MethodPost {
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 128<<10)
+		if c.ShouldBindJSON(&f) != nil || len(f.Photos) == 0 || len(f.Photos) > 1000 {
+			AbortBadRequest(c)
+			return
+		}
+		for _, id := range f.Photos {
+			if !rnd.IsUnique(id, entity.PhotoUID) {
+				AbortBadRequest(c)
+				return
+			}
+		}
+	} else if c.ShouldBindQuery(&f) != nil {
+		AbortBadRequest(c)
+		return
+	}
+
+	if f.Count < 1 || f.Count > 1000 || f.Offset < 0 || (f.Subject != "" && f.Subject != "unknown" && !rnd.IsUnique(f.Subject, 'j')) {
+		AbortBadRequest(c)
+		return
+	}
+
+	page, err := listReviewFaces(entity.Db().WithContext(c.Request.Context()), s, f)
+	if err != nil {
+		if c.Request.Context().Err() == nil {
+			log.Errorf("face review: %s (list markers)", err)
+			AbortUnexpectedError(c)
+		}
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	c.JSON(http.StatusOK, page)
+}
+
+func listReviewFaces(db *gorm.DB, s *entity.Session, f faceReviewFilter) (faceReviewPage, error) {
+	page := faceReviewPage{Markers: make([]faceReviewPreviewItem, 0, f.Count)}
+	q := db.Table("markers").
+		Joins("JOIN files ON files.file_uid = markers.file_uid AND files.deleted_at IS NULL AND files.file_missing = FALSE").
+		Joins("JOIN photos ON photos.id = files.photo_id AND photos.photo_uid = files.photo_uid AND photos.deleted_at IS NULL AND photos.photo_quality >= 0").
+		Where("markers.marker_type = ? AND markers.marker_invalid = FALSE", entity.MarkerFace)
+	if len(f.Photos) != 0 {
+		q = search.ScopeVisibleSelection(q.Where("photos.photo_uid IN ?", f.Photos), s, f.Photos)
+	} else {
+		q = search.ScopeVisiblePhotos(q, s)
+	}
+
+	// Apply identity visibility before counting and paging, including names
+	// carried by an unlinked marker, as in Marker.WithheldFromSession.
+	if !s.SeesPrivatePeople() {
+		joins, cond := entity.VisiblePeopleFilter("markers", true)
+		for _, join := range joins {
+			q = q.Joins(join)
+		}
+		q = q.Where(cond)
+	}
+
+	switch f.Subject {
+	case "unknown":
+		q = q.Where("(markers.subj_uid IS NULL OR markers.subj_uid = '') AND COALESCE(markers.marker_name, '') = ''")
+	case "":
+	default:
+		q = q.Where("markers.subj_uid = ?", f.Subject)
+	}
+
+	if err := q.Session(&gorm.Session{}).Count(&page.Total).Error; err != nil || page.Total <= int64(f.Offset) {
+		return page, err
+	}
+
+	var rows []faceReviewPreviewRow
+	err := q.Select(faceReviewMarkerColumns + ", files.file_hash, photos.photo_uid, subjects.subj_name").
+		Joins("LEFT JOIN subjects ON subjects.subj_uid = markers.subj_uid AND subjects.deleted_at IS NULL").
+		Order("markers.marker_uid DESC").Offset(f.Offset).Limit(f.Count).Scan(&rows).Error
+	if err != nil {
+		return page, err
+	}
+
+	for i := range rows {
+		row := &rows[i]
+		m := &row.Marker
+		name := row.SubjName
+		if name == "" {
+			name = m.MarkerName
+		}
+		page.Markers = append(page.Markers, faceReviewPreviewItem{
+			UID: m.MarkerUID, FileUID: m.FileUID, PhotoUID: row.PhotoUID, FileHash: row.FileHash,
+			Thumb: m.Thumb, Name: name, SubjUID: m.SubjUID, SubjSrc: m.SubjSrc, Src: m.MarkerSrc,
+			X: m.X, Y: m.Y, W: m.W, H: m.H, Score: m.Score, Review: m.MarkerReview,
+			Revision: faceReviewRevision(m),
+		})
+	}
+	return page, nil
+}
