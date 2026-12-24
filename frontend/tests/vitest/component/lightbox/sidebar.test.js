@@ -5,6 +5,9 @@ import * as contexts from "options/contexts";
 import { DateTime } from "luxon";
 import $util from "common/util";
 import { Album } from "model/album";
+import { $session } from "app/session";
+import { rememberFacePerson } from "common/face-suggestions";
+import { getAppStorage } from "common/storage";
 import typeaheadCache from "common/typeahead-cache";
 import { $faceMarkers } from "common/face-markers";
 
@@ -1027,7 +1030,9 @@ describe("PLightboxSidebar component", () => {
     expect(setName).toHaveBeenCalled();
   });
 
-  it("should populate knownPeople from typeaheadCache.getPeople", async () => {
+  it("promotes a recent assignment without reordering knownPeople", async () => {
+    const userUID = "us6sg6b2h8njw0sz";
+    const user = vi.spyOn($session, "getUserUID").mockReturnValue(userUID);
     typeaheadCache.clear();
     const cacheSpy = vi.spyOn(typeaheadCache, "getPeople").mockResolvedValue([
       { UID: "sA", Name: "Alice" },
@@ -1042,7 +1047,12 @@ describe("PLightboxSidebar component", () => {
     await Promise.resolve();
     expect(cacheSpy).toHaveBeenCalled();
     expect(w.vm.knownPeople).toHaveLength(2);
+    expect(w.vm.suggestedPeople).toEqual(w.vm.knownPeople);
+    rememberFacePerson("sB", userUID);
+    expect(w.vm.suggestedPeople[0].Name).toBe("Bob");
     expect(w.vm.knownPeople[0].Name).toBe("Alice");
+    getAppStorage().removeItem("people.lastAssigned." + userUID);
+    user.mockRestore();
     cacheSpy.mockRestore();
   });
 

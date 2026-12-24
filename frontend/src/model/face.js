@@ -1,7 +1,8 @@
 import Marker from "model/marker";
 import RestModel from "model/rest";
 import { DateTime } from "luxon";
-import { $config } from "app/session";
+import { $config, $session } from "app/session";
+import { rememberFacePerson } from "common/face-suggestions";
 import { $gettext } from "common/gettext";
 import * as src from "common/src";
 import $api from "common/api";
@@ -107,6 +108,7 @@ export class Face extends RestModel {
     this.SubjSrc = src.Manual;
 
     const payload = { SubjSrc: this.SubjSrc, Name: newName };
+    const userUID = $session.getUserUID();
 
     return $api.put(Marker.getCollectionResource() + "/" + this.MarkerUID, payload).then((resp) => {
       // A returned Name signals the save applied; adopt the server's canonical
@@ -124,6 +126,7 @@ export class Face extends RestModel {
           Thumb: data.Thumb,
         });
         typeaheadCache.upsertPerson({ UID: this.SubjUID, Name: this.Name });
+        rememberFacePerson(data.SubjUID, userUID);
       }
 
       return Promise.resolve(this);
