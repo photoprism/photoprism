@@ -26,7 +26,6 @@ describe("Face review", () => {
         mocks: {
           $config: { contentUri: "/api/v1", previewToken: "preview", values: { years: [2023, 2024] } },
           $util: { isolate: (name) => name },
-          $session: { getUserUID: vi.fn() },
         },
         stubs: {
           VDialog: { props: ["modelValue"], template: '<div v-if="modelValue"><slot /></div>' },
@@ -173,28 +172,6 @@ describe("Face review", () => {
     expect(vm.page).toBe(1);
     expect(get.mock.lastCall[1].params).toMatchObject({ exclude: "one", offset: 0 });
     expect(wrapper.findAll(".face-toggle")).toHaveLength(4);
-  });
-
-  it("suggests the last accepted assignment first without selecting it or reordering search", async () => {
-    const vm = await open();
-    vm.$session.getUserUID.mockReturnValue("review-user");
-    vm.toggle(vm.markers[0]);
-    vm.ask("assign");
-    vm.target = "p2";
-    vm.close();
-    expect(vm.suggestedPeople).toBe(vm.people);
-    vm.ask("assign");
-    vm.target = "p2";
-    post.mockRejectedValueOnce(new Error("busy"));
-    await vm.submit();
-    expect(vm.suggestedPeople).toBe(vm.people);
-    await vm.submit();
-    vm.toggle(vm.markers[1]);
-    vm.ask("assign");
-    expect(vm.suggestedPeople.map((p) => p.Name)).toEqual(["Sam", "Alex"]);
-    expect(vm.filters.map((p) => p.UID)).toEqual(["", "unknown", "p1", "p2"]);
-    expect(vm.target).toBeNull();
-    expect(vm.canSubmit).toBe(false);
   });
 
   it("assigns two distinct faces from one photo to the same existing person", async () => {

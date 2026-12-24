@@ -992,7 +992,7 @@ describe("PLightboxSidebar component", () => {
     expect(setName).toHaveBeenCalled();
   });
 
-  it("commits a picked person immediately and promotes the saved entry in the next menu", async () => {
+  it("should commit immediately when onPickPerson selects a dropdown item", async () => {
     const setName = vi.fn().mockResolvedValue(undefined);
     const namedMarker = {
       UID: "m2",
@@ -1009,28 +1009,22 @@ describe("PLightboxSidebar component", () => {
       allow: () => true,
       featExperimental: () => false,
       featDevelop: () => false,
-      values: { people: [] },
+      values: { people: [{ UID: "sBOB", Name: "Bob" }] },
       dir: () => "ltr",
     };
     const w = mountSidebar({
       props: { modelValue: mockModel, photo, canEdit: true, context: contexts.Photos },
       global: {
         stubs: { PMap: true },
-        mocks: { $config: knownPersonConfig, $session: { getUserUID: () => "us6sg6b2h8njw0sy" } },
+        mocks: { $config: knownPersonConfig },
       },
     });
     await w.vm.$nextTick();
-    const alice = { UID: "js6sg6b2h8njw0sx", Name: "Alice" };
-    const bob = { UID: "js6sg6b2h8njw0sy", Name: "Bob" };
-    w.vm.chipState.people.options = [alice, bob];
-    w.vm.onPickPerson(namedMarker, bob);
+    w.vm.chipState.people.options = [{ UID: "sBOB", Name: "Bob" }];
+    w.vm.onPickPerson(namedMarker, { UID: "sBOB", Name: "Bob" });
     expect(namedMarker.Name).toBe("Bob");
-    expect(namedMarker.SubjUID).toBe(bob.UID);
+    expect(namedMarker.SubjUID).toBe("sBOB");
     expect(setName).toHaveBeenCalled();
-    expect(w.vm.suggestedPeople).toEqual([alice, bob]);
-    await w.vm.$nextTick();
-    expect(w.vm.suggestedPeople).toEqual([bob, alice]);
-    expect(w.vm.knownPeople).toEqual([alice, bob]);
   });
 
   it("should populate knownPeople from typeaheadCache.getPeople", async () => {

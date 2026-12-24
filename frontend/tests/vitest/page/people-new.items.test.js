@@ -45,8 +45,7 @@ describe("PPageFaces tiles", () => {
       global: {
         mocks: {
           $gettext: (msg) => msg,
-          $notify: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), success: vi.fn(), blockUI: vi.fn(), unblockUI: vi.fn() },
-          $session: { getUserUID: vi.fn() },
+          $notify: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), blockUI: vi.fn(), unblockUI: vi.fn() },
           $config: {
             values: {},
             get: vi.fn(() => false),
@@ -97,19 +96,6 @@ describe("PPageFaces tiles", () => {
     canUpdateFiles.value = false;
     await wrapper.vm.$nextTick();
     expect(wrapper.find(".action-review-faces").exists()).toBe(false);
-  });
-  it("puts the last saved person first on the next tile and leaves other tiles empty", async () => {
-    const vm = wrapper.vm;
-    vm.$session.getUserUID.mockReturnValue("new-faces-user");
-    const save = vi.spyOn(Face.prototype, "setName").mockResolvedValueOnce(undefined);
-    await vm.onSelectPerson(vm.results[0], people[1]);
-    await vm.onFocusName(vm.results[1]);
-    await flushPromises();
-    expect(save).toHaveBeenCalledWith("Jane Roe");
-    const boxes = wrapper.findAllComponents(VComboboxStub);
-    expect(boxes[0].props("items")).toEqual([people[1], people[0]]);
-    expect(boxes[1].props("items")).toEqual([]);
-    expect(vm.people).toEqual(people);
   });
   it("hands every unfocused tile an empty list", () => {
     const boxes = wrapper.findAllComponents(VComboboxStub);

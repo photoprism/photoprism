@@ -59,7 +59,7 @@
                 ></v-text-field>
                 <v-combobox
                   v-else
-                  :items="focused === m.ID ? suggestedPeople : noPeople"
+                  :items="focused === m.ID ? people : noPeople"
                   item-title="Name"
                   item-value="Name"
                   :readonly="readonly"
@@ -123,7 +123,6 @@ import Face from "model/face";
 import RestModel from "model/rest";
 import { MaxLength as SubjectMaxLength } from "model/subject";
 import typeaheadCache from "common/typeahead-cache";
-import { faceSuggestions, rememberFacePerson } from "common/face-suggestions";
 import { rules } from "common/form";
 import { MaxItems } from "common/clipboard";
 import $notify from "common/notify";
@@ -204,9 +203,6 @@ export default {
     };
   },
   computed: {
-    suggestedPeople() {
-      return faceSuggestions(this.people, this.$session);
-    },
     // Match the permissions required by the Review Faces tab.
     canReviewFaces() {
       return this.$config.feature("people") && this.$config.allow("people", "manage") && this.$config.allow("files", "update");
@@ -837,7 +833,6 @@ export default {
       return model
         .setName(trimmed)
         .then(() => {
-          rememberFacePerson(model.SubjUID, this.$session);
           // Acknowledged where it happens. The People views are eventually consistent - a new
           // person stays off Recognized until subject counts are refreshed - so a user who reads
           // that list for confirmation is told a name took effect minutes after it did.
