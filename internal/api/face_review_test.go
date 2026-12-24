@@ -66,8 +66,13 @@ func TestFaceReviewQueue(t *testing.T) {
 		var job faceReviewStatus
 		if want == http.StatusAccepted {
 			require.NoError(t, json.Unmarshal(res.Body.Bytes(), &job))
-			require.Equal(t, "queued", job.State)
-			require.NotEmpty(t, job.MarkerUIDs)
+			if job.Skipped == job.Total {
+				require.Equal(t, "done", job.State)
+				require.False(t, job.CanUndo)
+			} else {
+				require.Equal(t, "queued", job.State)
+			}
+			require.Len(t, job.MarkerUIDs, job.Total-job.Skipped)
 		}
 		return job
 	}
@@ -120,7 +125,9 @@ func TestFaceReviewQueue(t *testing.T) {
 	require.Equal(t, all-1, previewTotal("", false))
 	require.Equal(t, all-2, previewTotal(exclude, false))
 	require.Equal(t, selected-2, previewTotal(exclude, true))
-	submit(first, http.StatusConflict)
+	stale := submit(first, http.StatusAccepted)
+	require.Equal(t, 1, stale.Skipped)
+	require.Equal(t, 1, stale.Processed)
 
 	undo := func(id string) faceReviewStatus {
 		res := AuthenticatedRequest(app, http.MethodPost, path+"/"+id+"/undo", token)
@@ -137,6 +144,69 @@ func TestFaceReviewQueue(t *testing.T) {
 	require.Equal(t, selected, previewTotal(exclude, true))
 	require.Equal(t, a.MarkerName, load(a.MarkerUID).MarkerName)
 	require.Equal(t, http.StatusConflict, AuthenticatedRequest(app, http.MethodPost, path+"/"+rejected.ID+"/undo", token).Code)
+
+	// An outdated item and a deleted item must not block a valid sibling.
+	// The only marker retrievable through the skipped filter is still visible.
+	deleted := srcTestMarker(t, entity.SrcAuto, "Removed")
+	mixed := faceReviewRequest{Action: "invalid", Markers: []faceReviewSelection{selection(a), selection(deleted), selection(b)}}
+	require.NoError(t, entity.UnscopedDb().Delete(deleted).Error)
+	require.NoError(t, entity.Db().Model(a).UpdateColumn("x", 0.2).Error)
+	accepted := submit(mixed, http.StatusAccepted)
+	require.Equal(t, []string{b.MarkerUID}, accepted.MarkerUIDs)
+	require.Equal(t, 2, accepted.Processed)
+	require.Equal(t, 2, accepted.Skipped)
+	complete := wait(accepted.ID)
+	require.Equal(t, 1, complete.Changed)
+	require.Equal(t, 2, complete.Skipped)
+	require.False(t, load(a.MarkerUID).MarkerInvalid)
+	require.True(t, load(b.MarkerUID).MarkerInvalid)
+	require.Equal(t, 1, undo(accepted.ID).Changed)
+	require.False(t, load(b.MarkerUID).MarkerInvalid)
+
+	const previewPath = "/api/v1/face-review/preview"
+	get := AuthenticatedRequest(app, http.MethodGet, previewPath+"?skipped="+accepted.ID, token)
+	require.Equal(t, http.StatusOK, get.Code)
+	var skipped faceReviewPage
+	require.NoError(t, json.Unmarshal(get.Body.Bytes(), &skipped))
+	require.EqualValues(t, 1, skipped.Total)
+	require.Len(t, skipped.Markers, 1)
+	require.Equal(t, a.MarkerUID, skipped.Markers[0].UID)
+	require.NotEqual(t, mixed.Markers[0].Revision, skipped.Markers[0].Revision)
+	body, err := json.Marshal(faceReviewFilter{Photos: []string{skipped.Markers[0].PhotoUID}, Skipped: accepted.ID, Count: 10})
+	require.NoError(t, err)
+	post := AuthenticatedRequestWithBody(app, http.MethodPost, previewPath, string(body), token)
+	require.Equal(t, http.StatusOK, post.Code)
+	require.JSONEq(t, get.Body.String(), post.Body.String())
+	empty := AuthenticatedRequest(app, http.MethodGet, previewPath+"?skipped="+invalid.ID, token)
+	require.Equal(t, http.StatusOK, empty.Code)
+	require.JSONEq(t, `{"Markers":[],"Total":0}`, empty.Body.String())
+	require.Equal(t, http.StatusNotFound, AuthenticatedRequest(app, http.MethodGet, previewPath+"?skipped="+rnd.GenerateUID('b'), token).Code)
+
+	// Background recognition can update these timestamps at any of the
+	// three conflict checks without changing what the reviewer saw.
+	var seen int
+	stamp := func() {
+		t.Helper()
+		seen++
+		now := time.Now().Add(time.Duration(seen) * time.Minute).UTC()
+		require.NoError(t, entity.Db().Model(c).UpdateColumns(entity.Values{"matched_at": now, "updated_at": now}).Error)
+	}
+	original := selection(c)
+	stamp()
+	require.Equal(t, original, selection(c))
+	require.NoError(t, mutex.FacesWorker.Start())
+	var background faceReviewStatus
+	func() {
+		defer mutex.FacesWorker.Stop()
+		background = submit(faceReviewRequest{Action: "invalid", Markers: []faceReviewSelection{original}}, http.StatusAccepted)
+		require.Equal(t, "queued", background.State)
+		require.Never(t, func() bool { return entity.FindMarker(c.MarkerUID).MarkerInvalid }, 150*time.Millisecond, 25*time.Millisecond)
+		stamp()
+	}()
+	require.Equal(t, 1, wait(background.ID).Changed)
+	stamp()
+	require.Equal(t, 1, undo(background.ID).Changed)
+	require.Equal(t, original, selection(c))
 
 	person := entity.NewSubject("Face Review Test Person", entity.SubjPerson, entity.SrcManual)
 	require.NoError(t, person.Create())
@@ -203,11 +273,17 @@ func TestFaceReviewQueueOwnershipAndLimits(t *testing.T) {
 	job.MarkerUIDs = nil
 	uid := rnd.GenerateUID('m')
 	job.changes = []faceReviewChange{{item: faceReviewItem{faceReviewSelection: faceReviewSelection{UID: uid}}}}
+	job.skippedUIDs = []string{rnd.GenerateUID('m')}
 	q.jobs = append(q.jobs, job)
 	require.Empty(t, q.excludedMarkers("other", []string{job.ID}))
 	require.Empty(t, q.excludedMarkers("owner", nil))
 	require.Equal(t, []string{uid}, q.excludedMarkers("owner", []string{job.ID}))
 	require.Empty(t, q.statuses("other"))
+	_, found := q.skippedMarkers("other", job.ID)
+	require.False(t, found)
+	ids, found := q.skippedMarkers("owner", job.ID)
+	require.True(t, found)
+	require.Equal(t, job.skippedUIDs, ids)
 	undo := newFaceReviewJob("other", "undo", 0)
 	undo.UndoOf = job.ID
 	_, code := q.enqueue(undo)
@@ -222,9 +298,11 @@ func TestFaceReviewQueueOwnershipAndLimits(t *testing.T) {
 	job.finished = time.Now().Add(-2 * time.Hour)
 	require.Empty(t, q.excludedMarkers("owner", []string{job.ID}))
 	require.Empty(t, q.statuses("owner"))
+	_, found = q.skippedMarkers("owner", job.ID)
+	require.False(t, found)
 	for range 20 {
 		next := newFaceReviewJob("owner", "invalid", 1)
-		next.MarkerUIDs[0] = rnd.GenerateUID('m')
+		next.MarkerUIDs = append(next.MarkerUIDs, rnd.GenerateUID('m'))
 		_, code = q.enqueue(next)
 		require.Equal(t, http.StatusAccepted, code)
 	}

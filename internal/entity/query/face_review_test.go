@@ -74,7 +74,7 @@ func TestFaceReviewFinalize(t *testing.T) {
 	require.Error(t, err)
 
 	require.NoError(t, photo.Updates(entity.Values{"title_src": entity.SrcManual, "photo_title": "My title"}))
-	require.NoError(t, entity.UndoFaceReview(after, before))
+	require.NoError(t, (&entity.FaceReviewChange{Before: before, After: after}).Undo())
 	require.NoError(t, FinalizeFaceReview([]string{p.PhotoUID}))
 	photo, err = PhotoByUID(p.PhotoUID)
 	require.NoError(t, err)

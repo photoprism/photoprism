@@ -2,6 +2,7 @@ package api
 
 import (
 	"errors"
+	"maps"
 	"net/http"
 	"slices"
 	"sync"
@@ -44,17 +45,17 @@ type faceReviewItem struct {
 }
 
 type faceReviewChange struct {
-	item   faceReviewItem
-	before entity.FaceReviewState
-	after  entity.FaceReviewState
+	item faceReviewItem
+	entity.FaceReviewChange
 }
 
 type faceReviewJob struct {
 	faceReviewStatus
-	owner    string
-	items    []faceReviewItem
-	changes  []faceReviewChange
-	finished time.Time
+	owner       string
+	items       []faceReviewItem
+	changes     []faceReviewChange
+	skippedUIDs []string
+	finished    time.Time
 }
 
 type faceReviewQueue struct {
@@ -83,6 +84,28 @@ func (q *faceReviewQueue) statuses(owner string) []faceReviewStatus {
 		}
 	}
 	return result
+}
+
+// skip retains only IDs for a fresh, permission-scoped preview. Never cache
+// names or thumbnails of skipped faces in the job history.
+func (job *faceReviewJob) skip(row *faceReviewRow) {
+	job.Processed++
+	job.Skipped++
+	if row != nil {
+		job.skippedUIDs = append(job.skippedUIDs, row.MarkerUID)
+	}
+}
+
+func (q *faceReviewQueue) skippedMarkers(owner, id string) ([]string, bool) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.prune()
+	for _, job := range q.jobs {
+		if job.owner == owner && job.ID == id {
+			return slices.Clone(job.skippedUIDs), true
+		}
+	}
+	return nil, false
 }
 
 // excludedMarkers takes a snapshot under the queue lock before the preview
@@ -154,7 +177,7 @@ func (q *faceReviewQueue) enqueue(job *faceReviewJob) (faceReviewStatus, int) {
 	}
 	if owned >= faceReviewSessionLimit || len(q.jobs) >= 64 {
 		idx := slices.IndexFunc(q.jobs, func(j *faceReviewJob) bool {
-			return !j.finished.IsZero() && (owned < faceReviewSessionLimit || j.owner == job.owner)
+			return j != original && !j.finished.IsZero() && (owned < faceReviewSessionLimit || j.owner == job.owner)
 		})
 		if idx < 0 {
 			return faceReviewStatus{}, http.StatusTooManyRequests
@@ -166,9 +189,17 @@ func (q *faceReviewQueue) enqueue(job *faceReviewJob) (faceReviewStatus, int) {
 		original.changes = nil
 	}
 	q.jobs = append(q.jobs, job)
-	if !q.running {
+	if job.Processed == job.Total {
+		// All selected faces changed or disappeared before submission.
+		job.State, job.finished = "done", time.Now()
+		job.items, job.MarkerUIDs = nil, nil
+	} else if !q.running {
 		q.running = true
-		go q.drain()
+		entity.AsyncJobAdd()
+		go func() {
+			defer entity.AsyncJobDone()
+			q.drain()
+		}()
 	}
 	return job.faceReviewStatus, http.StatusAccepted
 }
@@ -245,7 +276,13 @@ func (q *faceReviewQueue) execute(job *faceReviewJob) (reason string) {
 	}()
 	deadline := time.Now().Add(5 * time.Minute)
 	delay := 100 * time.Millisecond
-	for mutex.UpdatePeople.Start() != nil {
+	for {
+		if mutex.UpdatePeople.Start() == nil {
+			if mutex.FacesWorker.Start() == nil {
+				break
+			}
+			mutex.UpdatePeople.Stop()
+		}
 		if time.Now().After(deadline) {
 			return "busy"
 		}
@@ -253,16 +290,18 @@ func (q *faceReviewQueue) execute(job *faceReviewJob) (reason string) {
 		delay = min(delay*2, 2*time.Second)
 	}
 	defer mutex.UpdatePeople.Stop()
+	defer mutex.FacesWorker.Stop()
 	q.mu.Lock()
 	job.State = "running"
 	q.mu.Unlock()
 
+	subjects := make(map[string]bool)
 	primary := make([]string, 0)
 	photos := make([]string, 0)
 	seen := make(map[string]bool)
 	const chunk = 100
-	for start := 0; start < job.Total; start += chunk {
-		if mutex.UpdatePeople.Canceled() || get.Config().FacesLocked() != "" {
+	for start := 0; start < len(job.items); start += chunk {
+		if mutex.UpdatePeople.Canceled() || mutex.FacesWorker.Canceled() || get.Config().FacesLocked() != "" {
 			reason = "busy"
 			break
 		}
@@ -278,67 +317,111 @@ func (q *faceReviewQueue) execute(job *faceReviewJob) (reason string) {
 				break
 			}
 		}
-		end := min(start+chunk, job.Total)
+		end := min(start+chunk, len(job.items))
 		rows, err := faceReviewRows(s, job.MarkerUIDs[start:end], job.Action == "undo")
 		if err != nil {
 			reason = "failed"
 			break
 		}
-		for i := start; i < end; i++ {
-			item := job.items[i]
-			row := rows[item.UID]
-			change, applyErr := job.apply(s, i, row)
-			q.mu.Lock()
-			job.Processed++
-			switch {
-			case errors.Is(applyErr, entity.ErrFaceReviewStale), errors.Is(applyErr, entity.ErrFaceReviewUnchanged):
-				job.Skipped++
-			case applyErr != nil:
-				job.Failed++
-			default:
-				job.Changed++
-				if job.Action != "undo" {
-					job.changes = append(job.changes, change)
-				}
-				if !seen[row.PhotoUID] {
-					photos = append(photos, row.PhotoUID)
-					seen[row.PhotoUID] = true
-				}
-				if row.FilePrimary {
-					primary = append(primary, row.PhotoUID)
-				}
+		// The current marker may be visible while its old name is now hidden.
+		// Resolve these identities once alongside each chunk's permission check.
+		var withheld entity.WithheldPeople
+		if job.Action == "undo" && !s.SeesPrivatePeople() {
+			if withheld, err = entity.FindWithheldPeople(); err != nil {
+				reason = "failed"
+				break
 			}
-			q.mu.Unlock()
+		}
+		for i := start; i < end; i++ {
+			row := rows[job.items[i].UID]
+			change, applyErr := job.apply(i, row, withheld)
+			q.record(job, row, change, applyErr)
+			if applyErr != nil {
+				continue
+			}
+			if job.Action == "undo" {
+				change = job.changes[i]
+			}
+			if change.Before.SubjUID != "" {
+				subjects[change.Before.SubjUID] = true
+			}
+			if change.After.SubjUID != "" {
+				subjects[change.After.SubjUID] = true
+			}
+			if !seen[row.PhotoUID] {
+				photos = append(photos, row.PhotoUID)
+				seen[row.PhotoUID] = true
+			}
+			if row.FilePrimary {
+				primary = append(primary, row.PhotoUID)
+			}
 		}
 	}
 	if len(photos) > 0 {
-		err := query.FinalizeFaceReview(primary)
-		event.PublishEntities("photos", StatusUpdated.String(), photos)
+		var recognizeErr error
+		if reason == "" && !mutex.UpdatePeople.Canceled() && !mutex.FacesWorker.Canceled() {
+			recognizeErr = job.recognize()
+		}
+		err := errors.Join(recognizeErr, query.FinalizeFaceReview(primary))
+		event.EntitiesUpdated("photos", photos)
+		if len(subjects) > 0 {
+			event.EntitiesUpdated("subjects", slices.Sorted(maps.Keys(subjects)))
+		}
 		if err != nil {
-			log.Errorf("faces: metadata refresh failed for review job %s", job.ID)
+			log.Errorf("faces: failed to finalize review job %s", job.ID)
 			return "finalize"
 		}
 	}
 	return reason
 }
 
-func (job *faceReviewJob) apply(s *entity.Session, i int, row *faceReviewRow) (faceReviewChange, error) {
+func (q *faceReviewQueue) record(job *faceReviewJob, row *faceReviewRow, change faceReviewChange, err error) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if errors.Is(err, entity.ErrFaceReviewStale) || errors.Is(err, entity.ErrFaceReviewUnchanged) {
+		job.skip(row)
+		return
+	}
+	job.Processed++
+	if err != nil {
+		job.Failed++
+		return
+	}
+	job.Changed++
+	if job.Action != "undo" {
+		job.changes = append(job.changes, change)
+	}
+}
+
+// Recognition runs once for all successfully corrected faces. Its changes
+// to cluster membership become part of each marker's undo snapshot.
+func (job *faceReviewJob) recognize() error {
+	if job.Action != "assign" && job.Action != "reject" {
+		return nil
+	}
+	changes := make([]*entity.FaceReviewChange, len(job.changes))
+	for i := range job.changes {
+		changes[i] = &job.changes[i].FaceReviewChange
+	}
+	return get.Faces().RecognizeFaceReview(changes)
+}
+
+func (job *faceReviewJob) apply(i int, row *faceReviewRow, withheld entity.WithheldPeople) (faceReviewChange, error) {
 	item := job.items[i]
 	if row == nil || row.PhotoUID != item.photoUID || row.FileHash != item.fileHash {
 		return faceReviewChange{}, entity.ErrFaceReviewStale
 	}
 	if job.Action == "undo" {
 		change := job.changes[i]
-		old := entity.Marker{SubjUID: change.before.SubjUID, MarkerName: change.before.MarkerName}
-		if old.WithheldFromSession(s) {
+		if withheld.Withholds(change.Before.SubjUID, change.Before.MarkerName) {
 			return faceReviewChange{}, entity.ErrFaceReviewStale
 		}
-		return faceReviewChange{}, entity.UndoFaceReview(change.after, change.before)
+		return faceReviewChange{}, change.FaceReviewChange.Undo()
 	}
 	if faceReviewRevision(&row.Marker) != item.Revision {
 		return faceReviewChange{}, entity.ErrFaceReviewStale
 	}
 	before := entity.FaceReviewSnapshot(&row.Marker)
 	after, err := entity.ApplyFaceReview(before, job.Action, job.SubjUID)
-	return faceReviewChange{item, before, after}, err
+	return faceReviewChange{item, entity.FaceReviewChange{Before: before, After: after}}, err
 }

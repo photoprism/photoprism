@@ -22,7 +22,7 @@ func FaceReview(router *gin.RouterGroup) {
 	group := router.Group("/face-review")
 	q := &faceReviewQueue{}
 	group.GET("/preview", q.preview)
-	group.POST("/preview", q.preview)
+	group.POST("/preview", q.previewSelection)
 	group.GET("/jobs", q.list)
 	group.POST("/jobs", q.submit)
 	group.POST("/jobs/:id/undo", q.undoJob)
@@ -53,7 +53,7 @@ func faceReviewAllowed(s *entity.Session) bool {
 // Revisions bind the selection to what the user saw. The worker checks the
 // marker again after waiting and the entity layer checks it inside its write.
 func faceReviewRevision(m *entity.Marker) string {
-	b, err := json.Marshal(entity.FaceReviewSnapshot(m))
+	b, err := json.Marshal(entity.FaceReviewSnapshot(m).RevisionState())
 	if err != nil {
 		return ""
 	}
@@ -192,8 +192,8 @@ func (q *faceReviewQueue) list(c *gin.Context) {
 //	@Tags		People
 //	@Accept		json
 //	@Produce	json
-//	@Param		review	body		faceReviewRequest	true	"Marker UIDs and revisions from preview, action, and target SubjUID for assign"
-//	@Success	202		{object}	faceReviewStatus
+//	@Param		review							body		faceReviewRequest	true	"Marker UIDs and revisions from preview, action, and target SubjUID for assign"
+//	@Success	202								{object}	faceReviewStatus
 //	@Failure	400,401,403,404,409,413,429,500	{object}	i18n.Response
 //	@Router		/api/v1/face-review/jobs [post]
 func (q *faceReviewQueue) submit(c *gin.Context) {
@@ -219,31 +219,26 @@ func (q *faceReviewQueue) submit(c *gin.Context) {
 		}
 		job.SubjUID, job.Name = subject.SubjUID, subject.SubjName
 	}
+	ids := make([]string, len(req.Markers))
 	for i, selected := range req.Markers {
-		job.MarkerUIDs[i] = selected.UID
+		ids[i] = selected.UID
 	}
-	rows, err := faceReviewRows(s, job.MarkerUIDs, false)
+	rows, err := faceReviewRows(s, ids, false)
 	if err != nil {
 		AbortUnexpectedError(c)
 		return
 	}
-	// A photo can show the same person repeatedly, e.g. in a collage.
-	// The request already enforces uniqueness at the marker level.
-	for i, selected := range req.Markers {
+	// Deleted and inaccessible markers are indistinguishable to the client.
+	// Only a marker the session can still see can be offered for review.
+	for _, selected := range req.Markers {
 		row := rows[selected.UID]
-		if row == nil {
-			AbortEntityNotFound(c)
-			return
+		if row == nil || faceReviewRevision(&row.Marker) != selected.Revision ||
+			(req.Action == "reject" && row.SubjUID == "" && row.MarkerName == "") {
+			job.skip(row)
+			continue
 		}
-		if faceReviewRevision(&row.Marker) != selected.Revision {
-			Abort(c, http.StatusConflict, i18n.ErrBusy)
-			return
-		}
-		if req.Action == "reject" && row.SubjUID == "" && row.MarkerName == "" {
-			AbortBadRequest(c)
-			return
-		}
-		job.items[i] = faceReviewItem{selected, row.PhotoUID, row.FileHash}
+		job.MarkerUIDs = append(job.MarkerUIDs, selected.UID)
+		job.items = append(job.items, faceReviewItem{selected, row.PhotoUID, row.FileHash})
 	}
 	q.accept(c, job)
 }
@@ -254,8 +249,8 @@ func (q *faceReviewQueue) submit(c *gin.Context) {
 //	@Id			UndoFaceReview
 //	@Tags		People
 //	@Produce	json
-//	@Param		id	path	string	true	"Completed job ID"
-//	@Success	202		{object}	faceReviewStatus
+//	@Param		id					path		string	true	"Completed job ID"
+//	@Success	202					{object}	faceReviewStatus
 //	@Failure	401,403,404,409,429	{object}	i18n.Response
 //	@Router		/api/v1/face-review/jobs/{id}/undo [post]
 func (q *faceReviewQueue) undoJob(c *gin.Context) {
@@ -272,6 +267,7 @@ func (q *faceReviewQueue) accept(c *gin.Context, job *faceReviewJob) {
 	status, code := q.enqueue(job)
 	switch code {
 	case http.StatusAccepted:
+		c.Header("Cache-Control", "no-store")
 		c.JSON(code, status)
 	case http.StatusNotFound:
 		AbortEntityNotFound(c)
@@ -286,8 +282,8 @@ func newFaceReviewJob(owner, action string, total int) *faceReviewJob {
 	return &faceReviewJob{
 		faceReviewStatus: faceReviewStatus{
 			ID: rnd.GenerateUID('b'), Action: action, State: "queued", Total: total,
-			CreatedAt: time.Now().UTC(), MarkerUIDs: make([]string, total),
+			CreatedAt: time.Now().UTC(), MarkerUIDs: make([]string, 0, total),
 		},
-		owner: owner, items: make([]faceReviewItem, total),
+		owner: owner, items: make([]faceReviewItem, 0, total),
 	}
 }

@@ -80,7 +80,7 @@ func TestFaceReview(t *testing.T) {
 			require.NoError(t, err)
 			var reloaded FaceReviewState
 			require.NoError(t, json.Unmarshal(data, &reloaded))
-			require.NoError(t, UndoFaceReview(reloaded, before))
+			require.NoError(t, (&FaceReviewChange{Before: before, After: reloaded}).Undo())
 			restored := FaceReviewSnapshot(FindMarker(m.MarkerUID))
 			before.UpdatedAt = restored.UpdatedAt
 			require.Equal(t, before, restored)
@@ -94,10 +94,25 @@ func TestFaceReview(t *testing.T) {
 		require.NoError(t, err)
 		last, err := ApplyFaceReview(after, "reject", second.SubjUID)
 		require.NoError(t, err)
-		require.ErrorIs(t, UndoFaceReview(after, before), ErrFaceReviewStale)
+		require.ErrorIs(t, (&FaceReviewChange{Before: before, After: after}).Undo(), ErrFaceReviewStale)
 		require.Equal(t, last, FaceReviewSnapshot(FindMarker(m.MarkerUID)))
 	})
 
+	t.Run("UndoAfterOrphanPurge", func(t *testing.T) {
+		original := &Face{ID: rnd.GenerateUID('m'), SubjUID: first.SubjUID, FaceSrc: SrcAuto}
+		require.NoError(t, Db().Create(original).Error)
+		m := marker(0.1)
+		require.NoError(t, Db().Model(m).UpdateColumn("face_id", original.ID).Error)
+		before := FaceReviewSnapshot(FindMarker(m.MarkerUID))
+		after, err := ApplyFaceReview(before, "assign", second.SubjUID)
+		require.NoError(t, err)
+		require.NoError(t, UnscopedDb().Delete(original).Error)
+		require.NoError(t, (&FaceReviewChange{Before: before, After: after}).Undo())
+		restored := FindMarker(m.MarkerUID)
+		require.Equal(t, first.SubjUID, restored.SubjUID)
+		require.Empty(t, restored.FaceID)
+		require.Nil(t, restored.MatchedAt)
+	})
 	t.Run("UnlinkedName", func(t *testing.T) {
 		m := marker(0.1)
 		require.NoError(t, Db().Model(m).UpdateColumns(Values{
@@ -107,7 +122,7 @@ func TestFaceReview(t *testing.T) {
 		after, err := ApplyFaceReview(before, "reject", "")
 		require.NoError(t, err)
 		require.True(t, FindMarker(m.MarkerUID).RejectedMatch())
-		require.NoError(t, UndoFaceReview(after, before))
+		require.NoError(t, (&FaceReviewChange{Before: before, After: after}).Undo())
 		require.Equal(t, "Unlinked Person", FindMarker(m.MarkerUID).MarkerName)
 	})
 

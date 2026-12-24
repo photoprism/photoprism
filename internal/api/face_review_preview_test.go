@@ -23,6 +23,7 @@ func TestFaceReviewPreview(t *testing.T) {
 	id := rnd.GenerateUID('b')
 	for _, suffix := range []string{
 		"?count=1001", "?offset=-1", "?count=0", "?subject=bad", "?exclude=bad", "?exclude=" + strings.Repeat(id+",", faceReviewSessionLimit) + id,
+		"?skipped=", "?skipped=bad", "?skipped=" + id + "&skipped=" + id,
 		"?cluster=", "?cluster=unknown", "?cluster=" + strings.Repeat("0", 32), "?cluster=" + entity.FaceFixtures.Get("unknown").ID + "&cluster=",
 		"?q=" + strings.Repeat("q", 1025), "?year=-1", "?year=10000", "?type=other", "?order=name%20DESC", "?reverse=maybe",
 	} {
@@ -145,7 +146,13 @@ func TestFaceReviewPreviewCluster(t *testing.T) {
 	body, err = json.Marshal(edit)
 	require.NoError(t, err)
 	r = AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/face-review/jobs", string(body), token)
-	require.Equal(t, http.StatusConflict, r.Code, r.Body.String())
+	require.Equal(t, http.StatusAccepted, r.Code, r.Body.String())
+	var job faceReviewStatus
+	require.NoError(t, json.Unmarshal(r.Body.Bytes(), &job))
+	require.Equal(t, "done", job.State)
+	require.Equal(t, 1, job.Skipped)
+	require.Zero(t, job.Changed)
+	require.False(t, entity.FindMarker(markers[0].MarkerUID).MarkerInvalid)
 	require.EqualValues(t, 1, read("").Total)
 	require.NoError(t, entity.Db().Model(&cluster).UpdateColumn("subj_uid", person).Error)
 	require.Zero(t, read("").Total)
@@ -254,4 +261,27 @@ func TestFaceReviewPreviewFilters(t *testing.T) {
 	page, err = listReviewFaces(entity.Db(), limited, filter, nil)
 	require.NoError(t, err)
 	require.Zero(t, page.Total)
+	// A queued selection or retry must not expose an identity hidden later.
+	for _, undo := range []bool{false, true} {
+		rows, err := faceReviewRows(limited, []string{single, sibling}, undo)
+		require.NoError(t, err)
+		require.Contains(t, rows, single)
+		require.NotContains(t, rows, sibling)
+	}
+	page, err = listReviewFaces(entity.Db().Where("markers.marker_uid IN ?", []string{sibling}), limited, faceReviewFilter{Count: 10}, nil)
+	require.NoError(t, err)
+	require.Zero(t, page.Total)
+
+	// The marker is visible now, but undo would restore a hidden name.
+	withheld, err := entity.FindWithheldPeople()
+	require.NoError(t, err)
+	row := &faceReviewRow{Marker: *entity.FindMarker(single), PhotoUID: b.PhotoUID, FileHash: b.FileHash}
+	before := entity.FaceReviewSnapshot(&row.Marker)
+	before.SubjUID, before.MarkerName = "", private.SubjName
+	job := newFaceReviewJob("owner", "undo", 1)
+	job.items = []faceReviewItem{{photoUID: b.PhotoUID, fileHash: b.FileHash}}
+	job.changes = []faceReviewChange{{FaceReviewChange: entity.FaceReviewChange{Before: before, After: entity.FaceReviewSnapshot(&row.Marker)}}}
+	_, err = job.apply(0, row, withheld)
+	require.ErrorIs(t, err, entity.ErrFaceReviewStale)
+	require.Equal(t, person.SubjUID, entity.FindMarker(single).SubjUID)
 }

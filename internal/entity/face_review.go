@@ -48,16 +48,27 @@ func FaceReviewSnapshot(m *Marker) FaceReviewState {
 	return s
 }
 
-// ApplyFaceReview changes one authorized face marker. This intentionally avoids
-// SetName, ClearSubject and SyncSubject, which can modify shared clusters, rename
-// people or update markers outside the selection. The caller finalizes the batch.
+// RevisionState keeps fields a reviewer can act on. A recognition pass can
+// refresh timestamps and distances without changing a single assignment.
+// Unnamed groups are a review scope, so moving an unnamed face still matters.
+func (s FaceReviewState) RevisionState() FaceReviewState {
+	s.MatchedAt, s.UpdatedAt = time.Time{}, time.Time{}
+	s.FaceDist = 0
+	if s.SubjUID != "" || s.SubjSrc == SrcManual {
+		s.FaceID = ""
+	}
+	return s
+}
+
+// ApplyFaceReview commits the selected identity without propagating it to
+// related markers. The worker applies recognition feedback after the batch.
 func ApplyFaceReview(expected FaceReviewState, action, subjectUID string) (FaceReviewState, error) {
 	if expected.MarkerInvalid {
 		return FaceReviewState{}, ErrFaceReviewStale
 	}
 
-	return updateReviewedMarker(expected, func(tx *gorm.DB) (FaceReviewState, error) {
-		next := expected
+	return updateReviewedMarker(expected, func(tx *gorm.DB, current FaceReviewState) (FaceReviewState, error) {
+		next := current
 		next.SubjSrc = SrcManual
 		next.MarkerReview = false
 
@@ -85,27 +96,28 @@ func ApplyFaceReview(expected FaceReviewState, action, subjectUID string) (FaceR
 			return FaceReviewState{}, errors.New("unknown face review action")
 		}
 
-		if next == expected {
+		if next == current {
 			return FaceReviewState{}, ErrFaceReviewUnchanged
 		}
 		// Confirmation can retain an existing correct cluster. Otherwise
 		// disconnect only this marker and leave the cluster untouched.
 		if action != "assign" || next.SubjUID != expected.SubjUID {
 			next.FaceID, next.FaceDist = "", -1
-			next.MatchedAt = Now()
+			next.MatchedAt = time.Time{}
 		}
 		return next, nil
 	})
 }
 
-// UndoFaceReview restores the server's own before-image only if the after-image
-// is still current. In particular, a later manual correction always wins.
-func UndoFaceReview(expectedAfter, before FaceReviewState) error {
+// Undo restores the selected marker. Release an originally unnamed group
+// only after the last assignment to that person has been undone.
+func (c *FaceReviewChange) Undo() error {
+	expectedAfter, before := c.After, c.Before
 	if before.MarkerUID != expectedAfter.MarkerUID || before.FileUID != expectedAfter.FileUID ||
 		before.MarkerType != MarkerFace || before.CreatedAt != expectedAfter.CreatedAt || before.Thumb != expectedAfter.Thumb {
 		return ErrFaceReviewStale
 	}
-	_, err := updateReviewedMarker(expectedAfter, func(tx *gorm.DB) (FaceReviewState, error) {
+	_, err := updateReviewedMarker(expectedAfter, func(tx *gorm.DB, _ FaceReviewState) (FaceReviewState, error) {
 		if before.SubjUID != "" {
 			person, err := reviewPerson(tx, before.SubjUID)
 			if err != nil {
@@ -115,17 +127,36 @@ func UndoFaceReview(expectedAfter, before FaceReviewState) error {
 				return FaceReviewState{}, ErrFaceReviewStale
 			}
 		}
-		if before.FaceID != "" && before.FaceID != expectedAfter.FaceID {
+		// Never delete an existing or subsequently reused example. A new
+		// orphaned midpoint could otherwise match the undone markers again.
+		if c.createdFace && expectedAfter.FaceID != "" && expectedAfter.FaceID != before.FaceID {
+			others := tx.Model(&Marker{}).Select("1").Where("face_id = ? AND marker_uid <> ?", expectedAfter.FaceID, before.MarkerUID)
+			if err := tx.Where("id = ? AND subj_uid = ? AND face_src = ?", expectedAfter.FaceID, expectedAfter.SubjUID, SrcManual).
+				Where("NOT EXISTS (?)", others).Delete(&Face{}).Error; err != nil {
+				return FaceReviewState{}, err
+			}
+		}
+		if before.FaceID != "" {
 			var cluster Face
 			err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 				Select("id", "subj_uid").Where("id = ?", before.FaceID).Take(&cluster).Error
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return FaceReviewState{}, ErrFaceReviewStale
+				// The worker can purge an empty cluster before undo.
+				before.FaceID, before.FaceDist, before.MatchedAt = "", -1, time.Time{}
+				return before, nil
 			} else if err != nil {
 				return FaceReviewState{}, err
 			}
-			if cluster.SubjUID != "" && before.SubjUID != "" && cluster.SubjUID != before.SubjUID {
+			if cluster.SubjUID != "" && cluster.SubjUID != before.SubjUID && !(c.namedGroup && cluster.SubjUID == expectedAfter.SubjUID) {
 				return FaceReviewState{}, ErrFaceReviewStale
+			}
+		}
+		if c.namedGroup {
+			other := tx.Model(&Marker{}).Select("1").
+				Where("face_id = ? AND marker_uid <> ? AND subj_uid = ?", before.FaceID, before.MarkerUID, expectedAfter.SubjUID)
+			if err := tx.Model(&Face{}).Where("id = ? AND subj_uid = ?", before.FaceID, expectedAfter.SubjUID).
+				Where("NOT EXISTS (?)", other).Update("subj_uid", "").Error; err != nil {
+				return FaceReviewState{}, err
 			}
 		}
 		return before, nil
@@ -151,7 +182,7 @@ func reviewPerson(tx *gorm.DB, uid string) (Subject, error) {
 
 // updateReviewedMarker holds the selected row lock across the revision check
 // and write. Marker geometry, source, embeddings and file links stay untouched.
-func updateReviewedMarker(expected FaceReviewState, change func(*gorm.DB) (FaceReviewState, error)) (FaceReviewState, error) {
+func updateReviewedMarker(expected FaceReviewState, change func(*gorm.DB, FaceReviewState) (FaceReviewState, error)) (FaceReviewState, error) {
 	if expected.MarkerUID == "" || expected.FileUID == "" || expected.MarkerType != MarkerFace {
 		return FaceReviewState{}, ErrFaceReviewStale
 	}
@@ -166,11 +197,13 @@ func updateReviewedMarker(expected FaceReviewState, change func(*gorm.DB) (FaceR
 			return ErrFaceReviewStale
 		} else if err != nil {
 			return err
-		} else if FaceReviewSnapshot(&current) != expected {
+		}
+		snapshot := FaceReviewSnapshot(&current)
+		if snapshot.RevisionState() != expected.RevisionState() {
 			return ErrFaceReviewStale
 		}
 
-		if next, err = change(tx); err != nil {
+		if next, err = change(tx, snapshot); err != nil {
 			return err
 		}
 		next.UpdatedAt = Now()

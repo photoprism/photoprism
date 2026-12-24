@@ -38,7 +38,7 @@ var faceReviewOrders = map[string]string{
 }
 
 type faceReviewFilter struct {
-	Photos   []string `form:"-"`
+	Photos   []string `form:"-" json:"Photos"`
 	Subject  string   `form:"subject"`
 	Cluster  string   `form:"cluster" json:",omitempty"`
 	Q        string   `form:"q"`
@@ -49,6 +49,7 @@ type faceReviewFilter struct {
 	Order    string   `form:"order"`
 	Reverse  bool     `form:"reverse"`
 	Exclude  string   `form:"exclude"`
+	Skipped  string   `form:"skipped" json:",omitempty"`
 	Count    int      `form:"count"`
 	Offset   int      `form:"offset"`
 }
@@ -72,10 +73,28 @@ type faceReviewPage struct {
 	Markers []faceReviewPreviewItem
 }
 
-// preview lists faces in the library, in an unnamed cluster or in selected photos.
-// The POST variant requires an explicit selection so an empty clipboard never
-// silently widens the scope to the entire library. The optional exclude filter
-// lists completed batch IDs from this review, separated by commas.
+// preview lists individual faces in the visible library.
+//
+//	@Summary	Finds faces for review
+//	@Id			FaceReviewPreview
+//	@Tags		People
+//	@Produce	json
+//	@Param		subject				query		string	false	"Person UID or unknown"
+//	@Param		cluster				query		string	false	"Unnamed face group ID"
+//	@Param		q					query		string	false	"Title or filename"
+//	@Param		year				query		int		false	"Year taken"
+//	@Param		type				query		string	false	"Media type"	Enums(photo,video)
+//	@Param		favorite			query		bool	false	"Only favorites"
+//	@Param		multiple			query		bool	false	"Only files with multiple visible faces"
+//	@Param		order				query		string	false	"Sort order"	Enums(taken,name,size,score,face)
+//	@Param		reverse				query		bool	false	"Reverse the sort order"
+//	@Param		exclude				query		string	false	"Comma-separated job IDs to hide completed changes"
+//	@Param		skipped				query		string	false	"Review visible faces skipped by this job"
+//	@Param		count				query		int		false	"Page size"		default(100)	minimum(1)	maximum(1000)
+//	@Param		offset				query		int		false	"Page offset"	default(0)		minimum(0)
+//	@Success	200					{object}	faceReviewPage
+//	@Failure	400,401,403,404,500	{object}	i18n.Response
+//	@Router		/api/v1/face-review/preview [get]
 func (q *faceReviewQueue) preview(c *gin.Context) {
 	s := faceReviewAuth(c)
 	if s == nil {
@@ -83,26 +102,51 @@ func (q *faceReviewQueue) preview(c *gin.Context) {
 	}
 
 	f := faceReviewFilter{Count: 100}
-	if c.Request.Method == http.MethodPost {
-		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 128<<10)
-		if c.ShouldBindJSON(&f) != nil || len(f.Photos) == 0 || len(f.Photos) > 1000 {
-			AbortBadRequest(c)
-			return
-		}
-		for _, id := range f.Photos {
-			if !rnd.IsUnique(id, entity.PhotoUID) {
-				AbortBadRequest(c)
-				return
-			}
-		}
-	} else if c.ShouldBindQuery(&f) != nil {
+	if c.ShouldBindQuery(&f) != nil {
 		AbortBadRequest(c)
 		return
 	}
+	q.showPreview(c, s, f)
+}
 
-	if ids, present := c.GetQueryArray("cluster"); present && (len(ids) != 1 || ids[0] == "" || c.Request.Method == http.MethodPost) {
+// previewSelection requires a non-empty clipboard to avoid widening its scope.
+//
+//	@Summary	Finds faces in selected photos
+//	@Id			FaceReviewSelection
+//	@Tags		People
+//	@Accept		json
+//	@Produce	json
+//	@Param		filter				body		faceReviewFilter	true	"Photos (1 to 1000 UIDs) and optional review filters"
+//	@Success	200					{object}	faceReviewPage
+//	@Failure	400,401,403,404,500	{object}	i18n.Response
+//	@Router		/api/v1/face-review/preview [post]
+func (q *faceReviewQueue) previewSelection(c *gin.Context) {
+	s := faceReviewAuth(c)
+	if s == nil {
+		return
+	}
+
+	f := faceReviewFilter{Count: 100}
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 128<<10)
+	if c.ShouldBindJSON(&f) != nil || len(f.Photos) == 0 || len(f.Photos) > 1000 {
 		AbortBadRequest(c)
 		return
+	}
+	for _, id := range f.Photos {
+		if !rnd.IsUnique(id, entity.PhotoUID) {
+			AbortBadRequest(c)
+			return
+		}
+	}
+	q.showPreview(c, s, f)
+}
+
+func (q *faceReviewQueue) showPreview(c *gin.Context, s *entity.Session, f faceReviewFilter) {
+	for _, key := range []string{"cluster", "skipped"} {
+		if ids, present := c.GetQueryArray(key); present && (len(ids) != 1 || ids[0] == "" || c.Request.Method == http.MethodPost) {
+			AbortBadRequest(c)
+			return
+		}
 	}
 	if f.Cluster != "" && !faceReviewClusterID.MatchString(f.Cluster) {
 		AbortBadRequest(c)
@@ -132,8 +176,21 @@ func (q *faceReviewQueue) preview(c *gin.Context) {
 		}
 	}
 
+	db := entity.Db().WithContext(c.Request.Context())
+	if f.Skipped != "" {
+		if !rnd.IsUID(f.Skipped, 'b') {
+			AbortBadRequest(c)
+			return
+		}
+		ids, ok := q.skippedMarkers(s.ID, f.Skipped)
+		if !ok {
+			AbortEntityNotFound(c)
+			return
+		}
+		db = db.Where("markers.marker_uid IN ?", ids)
+	}
 	hidden := q.excludedMarkers(s.ID, exclude)
-	page, err := listReviewFaces(entity.Db().WithContext(c.Request.Context()), s, f, hidden)
+	page, err := listReviewFaces(db, s, f, hidden)
 	if err != nil {
 		if c.Request.Context().Err() == nil {
 			log.Errorf("face review: %s (list markers)", err)
