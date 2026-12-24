@@ -84,6 +84,66 @@ describe("Face review", () => {
     expect(wrapper.emitted("queued")).toEqual([[job, ["a", "c"]]]);
     expect(vm.selected.size).toBe(0);
     expect(vm.panel).toBe("");
+    expect(vm.markers.map((face) => face.UID)).toEqual(["b", "d"]);
+    expect(vm.total).toBe(103);
+    expect(wrapper.find('[data-uid="a"]').exists()).toBe(false);
+    expect(wrapper.find('[data-uid="b"]').exists()).toBe(true);
+  });
+
+  it("keeps the open photo anchored to its UID as queued faces disappear", async () => {
+    const vm = await open();
+    await wrapper.get('[data-uid="c"] .face-expand').trigger("click");
+    await wrapper.setProps({ pending: ["a"] });
+    expect(vm.preview.UID).toBe("c");
+    vm.step(-1);
+    expect(vm.preview.UID).toBe("b");
+    await wrapper.setProps({ pending: ["a", "b"] });
+    expect(vm.panel).toBe("");
+    expect(wrapper.findAll(".face-toggle")).toHaveLength(2);
+  });
+
+  it("limits range selection to visible faces and waits for fresh data before restoring a face", async () => {
+    const vm = await open({ pending: ["b"] });
+    await wrapper.get('[data-uid="a"] .face-toggle').trigger("click");
+    await wrapper.get('[data-uid="c"] .face-toggle').trigger("click", { shiftKey: true });
+    expect([...vm.selected.keys()]).toEqual(["a", "c"]);
+    await wrapper.setProps({ pending: ["a", "b", "c", "d"] });
+    expect(vm.selected.size).toBe(0);
+    expect(wrapper.findAll(".face-toggle")).toHaveLength(0);
+    expect(wrapper.find(".action-select-page").exists()).toBe(false);
+    await wrapper.setProps({ pending: [] });
+    expect(wrapper.findAll(".face-toggle")).toHaveLength(0);
+    await wrapper.setProps({ refreshKey: 1 });
+    await flushPromises();
+    expect(wrapper.findAll(".face-toggle")).toHaveLength(4);
+  });
+
+  it("keeps exclusions on page changes for both scopes and requests a reset on manual refresh and filter changes", async () => {
+    const vm = await open({ exclude: "one,two" });
+    expect(get.mock.lastCall[1].params.exclude).toBe("one,two");
+    vm.changePage(2);
+    await flushPromises();
+    expect(get.mock.lastCall[1].params).toMatchObject({ exclude: "one,two", offset: 100 });
+    await wrapper.setProps({ photos: ["photo1"] });
+    await flushPromises();
+    expect(post.mock.lastCall[1]).toMatchObject({ Photos: ["photo1"], Exclude: "one,two" });
+    expect(wrapper.emitted("reset-exclusions")).toBeUndefined();
+    await vm.refresh();
+    expect(wrapper.emitted("reset-exclusions")).toHaveLength(1);
+    await vm.changeSubject("p1");
+    expect(wrapper.emitted("reset-exclusions")).toHaveLength(2);
+  });
+
+  it("refills the previous page if completing the last batch removes the final page", async () => {
+    const vm = await open();
+    vm.changePage(2);
+    await flushPromises();
+    get.mockResolvedValueOnce({ data: { Markers: [], Total: 100 } }).mockResolvedValueOnce({ data: { Markers: faces, Total: 100 } });
+    await wrapper.setProps({ refreshKey: 1, exclude: "one" });
+    await flushPromises();
+    expect(vm.page).toBe(1);
+    expect(get.mock.lastCall[1].params).toMatchObject({ exclude: "one", offset: 0 });
+    expect(wrapper.findAll(".face-toggle")).toHaveLength(4);
   });
 
   it("prevents assigning multiple faces in the same photo and requires an existing target", async () => {
@@ -141,6 +201,7 @@ describe("Face review", () => {
     await vm.submit();
     expect(vm.submitError).toBe(true);
     expect(vm.selected.size).toBe(1);
+    expect(wrapper.find('[data-uid="d"]').exists()).toBe(true);
     vm.close();
     vm.changeSubject("unknown");
     await flushPromises();

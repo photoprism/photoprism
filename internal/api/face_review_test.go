@@ -27,6 +27,28 @@ func TestFaceReviewQueue(t *testing.T) {
 
 	a := srcTestMarker(t, entity.SrcAuto, "Example One")
 	b := srcTestMarker(t, entity.SrcAuto, "Example Two")
+	// Even a one-item page must count all visible faces and fill from the
+	// remaining rows, both in the library and in the photo selection.
+	previewTotal := func(exclude string, selected bool) int64 {
+		t.Helper()
+		const preview = "/api/v1/face-review/preview"
+		var page faceReviewPage
+		if selected {
+			body, err := json.Marshal(faceReviewFilter{Photos: []string{entity.FileFixtures.Get("exampleDNGFile.dng").PhotoUID}, Count: 1, Exclude: exclude})
+			require.NoError(t, err)
+			res := AuthenticatedRequestWithBody(app, http.MethodPost, preview, string(body), token)
+			require.Equal(t, http.StatusOK, res.Code, res.Body.String())
+			require.NoError(t, json.Unmarshal(res.Body.Bytes(), &page))
+		} else {
+			res := AuthenticatedRequest(app, http.MethodGet, preview+"?count=1&exclude="+exclude, token)
+			require.Equal(t, http.StatusOK, res.Code, res.Body.String())
+			require.NoError(t, json.Unmarshal(res.Body.Bytes(), &page))
+		}
+		require.Len(t, page.Markers, int(min(page.Total, 1)))
+		return page.Total
+	}
+	all, selected := previewTotal("", false), previewTotal("", true)
+	require.GreaterOrEqual(t, selected, int64(2))
 	load := func(uid string) *entity.Marker {
 		m, err := query.MarkerByUID(uid)
 		require.NoError(t, err)
@@ -82,7 +104,9 @@ func TestFaceReviewQueue(t *testing.T) {
 	func() {
 		defer mutex.UpdatePeople.Stop()
 		rejected = submit(first, http.StatusAccepted)
+		require.Equal(t, selected-1, previewTotal("", true))
 		invalid = submit(second, http.StatusAccepted)
+		require.Equal(t, all-2, previewTotal("", false))
 		submit(first, http.StatusConflict)
 		require.Equal(t, a.MarkerName, load(a.MarkerUID).MarkerName)
 		require.False(t, load(b.MarkerUID).MarkerInvalid)
@@ -91,6 +115,10 @@ func TestFaceReviewQueue(t *testing.T) {
 	require.Equal(t, 1, wait(invalid.ID).Changed)
 	require.True(t, load(a.MarkerUID).RejectedMatch())
 	require.True(t, load(b.MarkerUID).MarkerInvalid)
+	exclude := rejected.ID + "," + invalid.ID
+	require.Equal(t, all-1, previewTotal("", false))
+	require.Equal(t, all-2, previewTotal(exclude, false))
+	require.Equal(t, selected-2, previewTotal(exclude, true))
 	submit(first, http.StatusConflict)
 
 	undo := func(id string) faceReviewStatus {
@@ -105,6 +133,7 @@ func TestFaceReviewQueue(t *testing.T) {
 	require.False(t, load(b.MarkerUID).MarkerInvalid)
 	require.True(t, load(a.MarkerUID).RejectedMatch())
 	require.Equal(t, 1, undo(rejected.ID).Changed)
+	require.Equal(t, selected, previewTotal(exclude, true))
 	require.Equal(t, a.MarkerName, load(a.MarkerUID).MarkerName)
 	require.Equal(t, http.StatusConflict, AuthenticatedRequest(app, http.MethodPost, path+"/"+rejected.ID+"/undo", token).Code)
 
@@ -134,6 +163,7 @@ func TestFaceReviewQueue(t *testing.T) {
 	finished := wait(pending.ID)
 	require.Equal(t, 1, finished.Skipped)
 	require.Equal(t, 1, finished.Changed)
+	require.Equal(t, selected-1, previewTotal(pending.ID, true))
 	require.False(t, load(a.MarkerUID).MarkerInvalid)
 	require.True(t, load(b.MarkerUID).MarkerInvalid)
 	require.Equal(t, 1, undo(pending.ID).Changed)
@@ -147,14 +177,26 @@ func TestFaceReviewQueueOwnershipAndLimits(t *testing.T) {
 	job := newFaceReviewJob("owner", "invalid", 1)
 	job.State, job.CanUndo, job.finished = "done", true, time.Now()
 	job.MarkerUIDs = nil
+	uid := rnd.GenerateUID('m')
+	job.changes = []faceReviewChange{{item: faceReviewItem{faceReviewSelection: faceReviewSelection{UID: uid}}}}
 	q.jobs = append(q.jobs, job)
+	require.Empty(t, q.excludedMarkers("other", []string{job.ID}))
+	require.Empty(t, q.excludedMarkers("owner", nil))
+	require.Equal(t, []string{uid}, q.excludedMarkers("owner", []string{job.ID}))
 	require.Empty(t, q.statuses("other"))
 	undo := newFaceReviewJob("other", "undo", 0)
 	undo.UndoOf = job.ID
 	_, code := q.enqueue(undo)
 	require.Equal(t, http.StatusNotFound, code)
 	require.True(t, job.CanUndo)
+	undo.owner = "owner"
+	_, code = q.enqueue(undo)
+	require.Equal(t, http.StatusAccepted, code)
+	require.Equal(t, []string{uid}, q.excludedMarkers("owner", nil))
+	require.Empty(t, q.excludedMarkers("other", nil))
+	undo.finished = time.Now().Add(-2 * time.Hour)
 	job.finished = time.Now().Add(-2 * time.Hour)
+	require.Empty(t, q.excludedMarkers("owner", []string{job.ID}))
 	require.Empty(t, q.statuses("owner"))
 	for range 20 {
 		next := newFaceReviewJob("owner", "invalid", 1)

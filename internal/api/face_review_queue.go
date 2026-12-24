@@ -15,6 +15,8 @@ import (
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 )
 
+const faceReviewSessionLimit = 20
+
 // Only this view is returned to clients. The queue retains no bearer tokens,
 // embeddings or landmarks. Completed jobs and undo data expire together.
 type faceReviewStatus struct {
@@ -83,6 +85,31 @@ func (q *faceReviewQueue) statuses(owner string) []faceReviewStatus {
 	return result
 }
 
+// excludedMarkers takes a snapshot under the queue lock before the preview
+// query runs. Pending jobs always hide their selection. For completed batches
+// the review can also hide the successful edits still available for undo.
+// An undo moves those changes to the pending job until it finishes.
+func (q *faceReviewQueue) excludedMarkers(owner string, exclude []string) []string {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.prune()
+
+	var ids []string
+	for _, job := range q.jobs {
+		if job.owner != owner {
+			continue
+		}
+		if job.finished.IsZero() {
+			ids = append(ids, job.MarkerUIDs...)
+		} else if job.CanUndo && slices.Contains(exclude, job.ID) {
+			for i := range job.changes {
+				ids = append(ids, job.changes[i].item.UID)
+			}
+		}
+	}
+	return ids
+}
+
 // enqueue never waits for the global people lock. The single worker starts
 // on demand, drains in submission order, then exits when no jobs remain.
 func (q *faceReviewQueue) enqueue(job *faceReviewJob) (faceReviewStatus, int) {
@@ -125,9 +152,9 @@ func (q *faceReviewQueue) enqueue(job *faceReviewJob) (faceReviewStatus, int) {
 			return faceReviewStatus{}, http.StatusConflict
 		}
 	}
-	if owned >= 20 || len(q.jobs) >= 64 {
+	if owned >= faceReviewSessionLimit || len(q.jobs) >= 64 {
 		idx := slices.IndexFunc(q.jobs, func(j *faceReviewJob) bool {
-			return !j.finished.IsZero() && (owned < 20 || j.owner == job.owner)
+			return !j.finished.IsZero() && (owned < faceReviewSessionLimit || j.owner == job.owner)
 		})
 		if idx < 0 {
 			return faceReviewStatus{}, http.StatusTooManyRequests

@@ -20,8 +20,9 @@ import (
 // FaceReview registers the review and background editing endpoints.
 func FaceReview(router *gin.RouterGroup) {
 	group := router.Group("/face-review")
-	registerFaceReviewPreview(group)
 	q := &faceReviewQueue{}
+	group.GET("/preview", q.preview)
+	group.POST("/preview", q.preview)
 	group.GET("/jobs", q.list)
 	group.POST("/jobs", q.submit)
 	group.POST("/jobs/:id/undo", q.undoJob)
@@ -179,6 +180,7 @@ func (q *faceReviewQueue) list(c *gin.Context) {
 				}
 			}
 		}
+		c.Header("Cache-Control", "no-store")
 		c.JSON(http.StatusOK, jobs)
 	}
 }

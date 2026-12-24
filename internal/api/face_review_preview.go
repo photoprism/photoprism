@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -20,6 +21,7 @@ const faceReviewMarkerColumns = "markers.marker_uid, markers.file_uid, markers.m
 type faceReviewFilter struct {
 	Photos  []string `form:"-"`
 	Subject string   `form:"subject"`
+	Exclude string   `form:"exclude"`
 	Count   int      `form:"count"`
 	Offset  int      `form:"offset"`
 }
@@ -42,15 +44,11 @@ type faceReviewPage struct {
 	Markers []faceReviewPreviewItem
 }
 
-func registerFaceReviewPreview(group *gin.RouterGroup) {
-	group.GET("/preview", faceReviewPreview)
-	group.POST("/preview", faceReviewPreview)
-}
-
-// faceReviewPreview lists faces in the library or in the selected photos.
+// preview lists faces in the library or in the selected photos.
 // The POST variant requires an explicit selection so an empty clipboard never
-// silently widens the scope to the entire library.
-func faceReviewPreview(c *gin.Context) {
+// silently widens the scope to the entire library. The optional exclude filter
+// lists completed batch IDs from this review, separated by commas.
+func (q *faceReviewQueue) preview(c *gin.Context) {
 	s := faceReviewAuth(c)
 	if s == nil {
 		return
@@ -79,7 +77,19 @@ func faceReviewPreview(c *gin.Context) {
 		return
 	}
 
-	page, err := listReviewFaces(entity.Db().WithContext(c.Request.Context()), s, f)
+	var exclude []string
+	if f.Exclude != "" {
+		for id := range strings.SplitSeq(f.Exclude, ",") {
+			if len(exclude) >= faceReviewSessionLimit || !rnd.IsUID(id, 'b') {
+				AbortBadRequest(c)
+				return
+			}
+			exclude = append(exclude, id)
+		}
+	}
+
+	hidden := q.excludedMarkers(s.ID, exclude)
+	page, err := listReviewFaces(entity.Db().WithContext(c.Request.Context()), s, f, hidden)
 	if err != nil {
 		if c.Request.Context().Err() == nil {
 			log.Errorf("face review: %s (list markers)", err)
@@ -91,12 +101,15 @@ func faceReviewPreview(c *gin.Context) {
 	c.JSON(http.StatusOK, page)
 }
 
-func listReviewFaces(db *gorm.DB, s *entity.Session, f faceReviewFilter) (faceReviewPage, error) {
+func listReviewFaces(db *gorm.DB, s *entity.Session, f faceReviewFilter, hidden []string) (faceReviewPage, error) {
 	page := faceReviewPage{Markers: make([]faceReviewPreviewItem, 0, f.Count)}
 	q := db.Table("markers").
 		Joins("JOIN files ON files.file_uid = markers.file_uid AND files.deleted_at IS NULL AND files.file_missing = FALSE").
 		Joins("JOIN photos ON photos.id = files.photo_id AND photos.photo_uid = files.photo_uid AND photos.deleted_at IS NULL AND photos.photo_quality >= 0").
 		Where("markers.marker_type = ? AND markers.marker_invalid = FALSE", entity.MarkerFace)
+	if len(hidden) > 0 {
+		q = q.Where("markers.marker_uid NOT IN ?", hidden)
+	}
 	if len(f.Photos) != 0 {
 		q = search.ScopeVisibleSelection(q.Where("photos.photo_uid IN ?", f.Photos), s, f.Photos)
 	} else {

@@ -3,11 +3,13 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 func TestFaceReviewPreview(t *testing.T) {
@@ -16,7 +18,8 @@ func TestFaceReviewPreview(t *testing.T) {
 	token := AuthenticateAdmin(app, router)
 	require.NotEmpty(t, token)
 	const path = "/api/v1/face-review/preview"
-	for _, suffix := range []string{"?count=1001", "?offset=-1", "?count=0", "?subject=bad"} {
+	id := rnd.GenerateUID('b')
+	for _, suffix := range []string{"?count=1001", "?offset=-1", "?count=0", "?subject=bad", "?exclude=bad", "?exclude=" + strings.Repeat(id+",", faceReviewSessionLimit) + id} {
 		r := AuthenticatedRequest(app, http.MethodGet, path+suffix, token)
 		require.Equal(t, http.StatusBadRequest, r.Code, r.Body.String())
 	}

@@ -24,7 +24,8 @@
         hide-details
         @update:model-value="changeSize"
       ></v-select>
-      <v-btn icon="mdi-refresh" :aria-label="$gettext('Refresh')" :title="$gettext('Refresh')" variant="text" :disabled="loading" @click="reload"></v-btn>
+      <v-btn icon="mdi-refresh" :aria-label="$gettext('Refresh')" :title="$gettext('Refresh')" variant="text" :disabled="loading" @click="refresh"></v-btn>
+      <slot name="queue"></slot>
       <v-spacer></v-spacer>
       <span v-if="total" class="text-body-2" aria-live="polite">{{ offset + 1 }}–{{ Math.min(total, offset + size) }} / {{ total }}</span>
       <v-pagination
@@ -49,7 +50,7 @@
         class="action-select-page"
         :prepend-icon="allSelected ? 'mdi-checkbox-marked' : 'mdi-checkbox-blank-outline'"
         :aria-pressed="allSelected"
-        :disabled="!available.length || pageOverLimit"
+        :disabled="pageOverLimit"
         @click="togglePage"
       >
         {{ $gettext("Select Page") }}
@@ -61,7 +62,7 @@
     </v-alert>
 
     <div class="review-grid" :aria-busy="loading">
-      <div v-for="(face, i) in markers" :key="face.UID" class="face-tile" :data-uid="face.UID" :class="{ picked: selected.has(face.UID) }">
+      <div v-for="face in markers" :key="face.UID" class="face-tile" :data-uid="face.UID" :class="{ picked: selected.has(face.UID) }">
         <button
           type="button"
           class="face-toggle"
@@ -71,11 +72,9 @@
           @click="toggle(face, $event.shiftKey)"
         >
           <img :src="thumb(face)" alt="" loading="lazy" decoding="async" draggable="false" />
-          <v-icon class="face-check" size="22">
-            {{ pendingUIDs.has(face.UID) ? "mdi-clock-outline" : selected.has(face.UID) ? "mdi-checkbox-marked" : "mdi-checkbox-blank-outline" }}
-          </v-icon>
+          <v-icon class="face-check" size="22">{{ selected.has(face.UID) ? "mdi-checkbox-marked" : "mdi-checkbox-blank-outline" }}</v-icon>
           <span class="face-name text-truncate">
-            <bdi>{{ pendingUIDs.has(face.UID) ? $gettext("Queued") : face.Name || $gettext("Unidentified") }}</bdi>
+            <bdi>{{ face.Name || $gettext("Unidentified") }}</bdi>
           </span>
         </button>
         <button
@@ -83,7 +82,7 @@
           class="face-expand"
           :title="$gettext('View Photo')"
           :aria-label="$gettext('View Photo')"
-          @click="showPhoto(i)"
+          @click="showPhoto(face.UID)"
         >
           <v-icon size="20">mdi-image-search-outline</v-icon>
         </button>
@@ -199,9 +198,10 @@ export default {
     visible: { type: Boolean, default: true },
     photos: { type: Array, default: () => [] },
     pending: { type: Array, default: () => [] },
+    exclude: { type: String, default: "" },
     refreshKey: { type: [String, Number], default: 0 },
   },
-  emits: ["queued"],
+  emits: ["queued", "reset-exclusions"],
   data() {
     return {
       markers: [],
@@ -222,7 +222,7 @@ export default {
       panel: "",
       target: null,
       targetMenu: false,
-      index: 0,
+      previewUID: "",
       anchor: "",
     };
   },
@@ -242,14 +242,11 @@ export default {
     pendingUIDs() {
       return new Set(this.pending);
     },
-    available() {
-      return this.markers.filter((face) => !this.pendingUIDs.has(face.UID));
-    },
     allSelected() {
-      return this.available.length > 0 && this.available.every((face) => this.selected.has(face.UID));
+      return this.markers.length > 0 && this.markers.every((face) => this.selected.has(face.UID));
     },
     pageOverLimit() {
-      return this.selected.size + this.available.filter((face) => !this.selected.has(face.UID)).length > maxSelection;
+      return this.selected.size + this.markers.filter((face) => !this.selected.has(face.UID)).length > maxSelection;
     },
     selectionText() {
       return this.$gettext("%{n} selected", { n: this.selected.size });
@@ -308,6 +305,10 @@ export default {
           return false;
       }
     },
+    // Keep the preview on the same face when earlier tiles leave the grid.
+    index() {
+      return this.markers.findIndex((face) => face.UID === this.previewUID);
+    },
     preview() {
       return this.panel === "preview" ? this.markers[this.index] : null;
     },
@@ -338,9 +339,15 @@ export default {
       this.selected.clear();
       this.load();
     },
+    // Pending faces can be selected on a different page or in another tab.
     pendingUIDs(uids) {
-      for (const uid of uids) {
-        if (this.selected.delete(uid) && !this.submitting) {
+      this.hideQueued(uids);
+      for (const uid of this.selected.keys()) {
+        if (!uids.has(uid)) {
+          continue;
+        }
+        this.selected.delete(uid);
+        if (!this.submitting && this.panel !== "preview") {
           this.panel = "";
         }
       }
@@ -361,10 +368,29 @@ export default {
     }
   },
   methods: {
+    // Remove accepted faces from this page immediately. Only a fresh preview
+    // can restore them after a failure or undo, never an old revision.
+    hideQueued(uids) {
+      if (!uids.size) {
+        return;
+      }
+      if (this.panel === "preview" && uids.has(this.previewUID)) {
+        this.panel = "";
+      }
+      const visible = this.markers.filter((face) => !uids.has(face.UID));
+      this.total = Math.max(0, this.total - (this.markers.length - visible.length));
+      this.markers = visible;
+    },
     refreshWhenReady() {
       if (this.deferred && this.visible && !this.panel && !this.selected.size && !this.submitting) {
         this.load(true);
       }
+    },
+    // Revisit completed corrections only on an explicit refresh or a new filter.
+    async refresh() {
+      this.$emit("reset-exclusions");
+      await this.$nextTick();
+      this.reload();
     },
     reload() {
       this.load();
@@ -398,9 +424,10 @@ export default {
       }
       const opts = { signal: controller.signal };
       try {
-        const response = this.photos.length
-          ? await $api.post(previewPath, { Photos: this.photos, Subject: this.subject, Count: this.size, Offset: this.offset }, opts)
-          : await $api.get(previewPath, { ...opts, params: { subject: this.subject, count: this.size, offset: this.offset } });
+        const { photos, subject, size, offset, exclude } = this;
+        const response = photos.length
+          ? await $api.post(previewPath, { Photos: photos, Subject: subject, Count: size, Offset: offset, ...(exclude && { Exclude: exclude }) }, opts)
+          : await $api.get(previewPath, { ...opts, params: { subject, count: size, offset, ...(exclude && { exclude }) } });
         if (controller.signal.aborted) {
           return;
         }
@@ -409,11 +436,12 @@ export default {
           return;
         }
         this.total = response.data.Total;
+        this.markers = response.data.Markers || [];
+        this.hideQueued(this.pendingUIDs);
         if (this.page > Math.max(1, this.pages)) {
           this.page = Math.max(1, this.pages);
           return this.load();
         }
-        this.markers = response.data.Markers || [];
         // A previously checked marker may now describe a different person.
         // Never silently replace the revision the reviewer actually selected.
         for (const face of this.markers) {
@@ -434,10 +462,13 @@ export default {
         }
       }
     },
-    changeSubject(value) {
+    // Wait for the parent to clear the previous filter's completed batches.
+    async changeSubject(value) {
       if (this.subject !== (value || "")) {
         this.clear();
         this.subject = value || "";
+        this.$emit("reset-exclusions");
+        await this.$nextTick();
         this.changePage(1);
       }
     },
@@ -488,17 +519,17 @@ export default {
     },
     togglePage() {
       if (!this.pageOverLimit) {
-        this.setSelected(this.available, !this.allSelected);
+        this.setSelected(this.markers, !this.allSelected);
         this.anchor = "";
       }
     },
-    showPhoto(index) {
-      this.index = index;
+    showPhoto(uid) {
+      this.previewUID = uid;
       this.panel = "preview";
     },
     step(delta) {
       if (this.preview && this.markers[this.index + delta]) {
-        this.index += delta;
+        this.previewUID = this.markers[this.index + delta].UID;
       }
     },
     ask(action) {
@@ -533,9 +564,11 @@ export default {
       }
       try {
         const { data } = await $api.post("face-review/jobs", body);
+        const uids = body.Markers.map((m) => m.UID);
         this.panel = "";
         this.clear();
-        this.$emit("queued", data, body.Markers.map((m) => m.UID));
+        this.hideQueued(new Set(uids));
+        this.$emit("queued", data, uids);
       } catch {
         this.submitError = true;
       } finally {
@@ -725,7 +758,8 @@ export default {
     gap: 4px;
   }
   .review-tools .input-person {
-    flex-basis: 120px;
+    flex-basis: calc(100% - 118px);
+    max-width: none;
   }
   .review-grid {
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));

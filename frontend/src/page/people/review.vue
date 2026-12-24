@@ -7,37 +7,92 @@
         <v-spacer></v-spacer>
         <v-btn variant="text" size="small" @click="showLibrary">{{ $gettext("Show All Faces") }}</v-btn>
       </div>
-      <section class="review-queue" :aria-label="$gettext('Correction Queue')">
-        <button type="button" class="queue-toggle" :aria-expanded="expanded" @click="expanded = !expanded">
-          <v-icon size="20">mdi-format-list-checks</v-icon>
-          <strong>{{ $gettext("Correction Queue") }}</strong>
-          <span class="queue-summary" aria-live="polite">{{ summary }}</span>
-          <v-icon>{{ expanded ? "mdi-chevron-up" : "mdi-chevron-down" }}</v-icon>
-        </button>
-        <v-alert v-if="queueError" type="warning" variant="tonal" density="compact">
-          {{ queueError }}
-          <v-btn variant="text" size="small" @click="readQueue">{{ $gettext("Retry") }}</v-btn>
-        </v-alert>
-        <div v-if="expanded || current" class="queue-rows">
-          <div v-for="job in visibleJobs" :key="job.ID" class="queue-row">
-            <v-icon :color="job.Failed || job.State === 'failed' ? 'warning' : job.State === 'done' ? 'success' : 'primary'" size="18">
-              {{ statusIcon(job) }}
-            </v-icon>
-            <div class="queue-main">
-              <strong>{{ jobLabel(job) }}</strong>
-              <span class="queue-caption">{{ jobStatus(job) }}</span>
-              <v-progress-linear v-if="isPending(job)" :indeterminate="job.State === 'queued'" :model-value="job.Processed" :max="job.Total || 1" height="3" rounded class="mt-1" />
-              <div v-if="job.Error" class="text-warning text-caption">{{ jobError(job) }}</div>
-            </div>
-            <v-btn v-if="job.CanUndo" size="small" variant="tonal" prepend-icon="mdi-undo" class="action-undo-faces" :disabled="!!undoing" :loading="undoing === job.ID" @click="undo(job)">
-              {{ $gettext("Undo") }}
+      <!-- The mobile app bar sits above v-main. Keep the temporary drawer
+           and its scrim together above it, including the close button. -->
+      <teleport to="body" :disabled="!compact">
+        <v-navigation-drawer
+          id="face-review-queue"
+          location="end"
+          tag="aside"
+          color="background"
+          class="review-queue"
+          :aria-label="$gettext('Correction Queue')"
+          :model-value="!compact || mobileOpen"
+          :mobile="compact"
+          :temporary="compact"
+          :permanent="!compact"
+          :rail="!compact && collapsed"
+          :width="compact ? Math.min(336, $vuetify.display.width - 24) : 336"
+          :rail-width="52"
+          touchless
+          disable-resize-watcher
+          @update:model-value="mobileOpen = compact && $event"
+          @keydown.esc.stop="setExpanded(false)"
+        >
+          <div v-if="!compact && collapsed" class="queue-rail">
+            <v-btn
+              class="queue-toggle"
+              variant="text"
+              icon
+              :aria-label="queueTitle"
+              :title="queueTitle"
+              aria-expanded="false"
+              @click="setExpanded(true)"
+            >
+              <v-badge :model-value="!!badge" :content="badge" :color="badgeColor">
+                <v-icon>mdi-format-list-checks</v-icon>
+              </v-badge>
             </v-btn>
+            <v-progress-circular
+              v-if="inProgress.length"
+              size="24"
+              width="3"
+              color="highlight"
+              :aria-label="summary"
+              :indeterminate="current.State === 'queued'"
+              :model-value="(100 * current.Processed) / current.Total"
+            ></v-progress-circular>
           </div>
-          <p v-if="expanded" class="text-caption text-medium-emphasis px-4 pb-2">
-            {{ $gettext("Undo is available for the last 20 batches in this session for up to an hour, until the server restarts.") }}
-          </p>
-        </div>
-      </section>
+          <template v-else>
+            <v-toolbar color="background" density="comfortable" class="queue-header">
+              <v-btn
+                class="queue-toggle"
+                :icon="$isRtl ? 'mdi-chevron-left' : 'mdi-chevron-right'"
+                :aria-label="$gettext('Minimize')"
+                :title="$gettext('Minimize')"
+                aria-expanded="true"
+                @click="setExpanded(false)"
+              ></v-btn>
+              <v-toolbar-title>{{ $gettext("Correction Queue") }}</v-toolbar-title>
+            </v-toolbar>
+            <v-alert v-if="queueError" type="warning" variant="tonal" density="compact" class="mx-2">
+              {{ queueError }}
+              <v-btn variant="text" size="small" @click="readQueue">{{ $gettext("Retry") }}</v-btn>
+            </v-alert>
+            <div class="queue-summary" aria-live="polite">
+              <v-icon size="18">mdi-format-list-checks</v-icon>
+              <span>{{ summary }}</span>
+            </div>
+            <div v-for="job in visibleJobs" :key="job.ID" class="queue-row">
+              <v-icon :color="job.Failed || job.State === 'failed' ? 'warning' : job.State === 'done' ? 'success' : 'highlight'" size="20">
+                {{ statusIcon(job) }}
+              </v-icon>
+              <div class="queue-main">
+                <strong>{{ jobLabel(job) }}</strong>
+                <div class="queue-caption">{{ jobStatus(job) }}</div>
+                <v-progress-linear v-if="isPending(job)" :indeterminate="job.State === 'queued'" :model-value="job.Processed" :max="job.Total || 1" height="4" rounded class="mt-2" color="highlight" />
+                <div v-if="job.Error" class="text-warning text-caption">{{ jobError(job) }}</div>
+                <v-btn v-if="job.CanUndo" size="small" variant="tonal" prepend-icon="mdi-undo" class="action-undo-faces mt-2" :disabled="!!undoing" :loading="undoing === job.ID" @click="undo(job)">
+                  {{ $gettext("Undo") }}
+                </v-btn>
+              </div>
+            </div>
+            <p v-if="jobs.length" class="text-caption text-medium-emphasis pa-4">
+              {{ $gettext("Undo is available for the last 20 batches in this session for up to an hour, until the server restarts.") }}
+            </p>
+          </template>
+        </v-navigation-drawer>
+      </teleport>
       <v-alert v-if="selectedOnly && !photos.length" class="ma-3" variant="tonal" type="info">{{ $gettext("No photos selected") }}</v-alert>
       <p-photo-face-review-dialog
         v-else
@@ -46,16 +101,39 @@
         :photos="photos"
         :pending="pending"
         :refresh-key="refreshKey"
+        :exclude="exclude"
         @queued="queued"
-      />
+        @reset-exclusions="reviewed = []"
+      >
+        <template #queue>
+          <v-btn
+            v-if="compact"
+            class="queue-open"
+            variant="text"
+            icon
+            :aria-label="queueTitle"
+            :title="queueTitle"
+            aria-controls="face-review-queue"
+            :aria-expanded="mobileOpen"
+            @click="setExpanded(true)"
+          >
+            <v-badge :model-value="!!badge" :content="badge" :color="badgeColor">
+              <v-icon>mdi-format-list-checks</v-icon>
+            </v-badge>
+          </v-btn>
+        </template>
+      </p-photo-face-review-dialog>
     </template>
   </div>
 </template>
 
 <script>
 import $api from "common/api";
+import { getAppStorage } from "common/storage";
 import Photo from "model/photo";
 import PPhotoFaceReviewDialog from "component/photo/face-review/dialog.vue";
+
+const collapsedKey = "people.review.queue.collapsed";
 
 export default {
   name: "PPageFaceReview",
@@ -65,9 +143,31 @@ export default {
     staticFilter: { type: Object, default: () => ({}) },
   },
   data() {
-    return { jobs: [], queueError: "", expanded: false, refreshKey: 0, timer: null, request: 0, undoing: "" };
+    return {
+      jobs: [],
+      reviewed: [],
+      queueError: "",
+      collapsed: getAppStorage().getItem(collapsedKey) === "true",
+      mobileOpen: false,
+      refreshKey: 0,
+      timer: null,
+      request: 0,
+      undoing: "",
+    };
   },
   computed: {
+    compact() {
+      return this.$vuetify.display.smAndDown;
+    },
+    queueTitle() {
+      return this.$gettext("Correction Queue") + " · " + (this.queueError || this.summary);
+    },
+    badgeColor() {
+      return this.queueError || this.current?.State === "failed" ? "warning" : "highlight";
+    },
+    badge() {
+      return this.queueError ? "!" : this.inProgress.length || this.jobs.length;
+    },
     selectedOnly() {
       return this.$route.query.selection === "1";
     },
@@ -80,11 +180,21 @@ export default {
     pending() {
       return this.inProgress.flatMap((job) => job.MarkerUIDs || []);
     },
+    exclude() {
+      // Explicit refresh resets history, but a batch still running must stay
+      // excluded even if it finishes between the poll and the preview request.
+      return this.jobs
+        .filter((job) => job.Action !== "undo" && (this.isPending(job) || this.reviewed.includes(job.ID)))
+        .slice(0, 20)
+        .map((job) => job.ID)
+        .join(",");
+    },
     current() {
       return this.inProgress.find((job) => job.State === "running") || this.inProgress.at(-1) || this.jobs[0];
     },
     visibleJobs() {
-      return this.expanded ? this.jobs : this.current ? [this.current] : [];
+      // The server returns newest first. Keep pending work in execution order.
+      return [...this.inProgress.toReversed(), ...this.jobs.filter((job) => !this.isPending(job))];
     },
     summary() {
       if (this.inProgress.length) {
@@ -100,6 +210,9 @@ export default {
         this.stopPolling();
         if (active) {
           this.readQueue();
+        } else {
+          this.mobileOpen = false;
+          this.reviewed = [];
         }
       },
     },
@@ -108,6 +221,14 @@ export default {
     this.stopPolling();
   },
   methods: {
+    setExpanded(value) {
+      if (this.compact) {
+        this.mobileOpen = value;
+      } else {
+        this.collapsed = !value;
+        getAppStorage().setItem(collapsedKey, String(this.collapsed));
+      }
+    },
     showLibrary() {
       this.$router.replace({ name: "people_review" });
     },
@@ -162,9 +283,8 @@ export default {
       this.stopPolling();
       const entry = { ...job, MarkerUIDs: job.MarkerUIDs || uids };
       this.jobs = [entry, ...this.jobs.filter((item) => item.ID !== job.ID)];
-      if (!this.isPending(job)) {
-        this.refreshFaces();
-      }
+      // Refill the page as soon as the server accepts the selection.
+      this.refreshKey++;
       if (this.active) {
         this.timer = setTimeout(this.readQueue, 250);
       }
@@ -181,7 +301,13 @@ export default {
         if (request !== this.request) {
           return;
         }
-        const finished = this.inProgress.some((old) => !data.some((job) => old.ID === job.ID && this.isPending(job)));
+        const previous = this.inProgress.map((job) => job.ID);
+        const finished = previous.some((id) => !data.some((job) => job.ID === id && this.isPending(job)));
+        // Keep successful corrections out of this pass. The server filters only
+        // changed markers and restores them if their batch is undone.
+        this.reviewed = data
+          .filter((job) => job.Action !== "undo" && job.Changed && (previous.includes(job.ID) || this.reviewed.includes(job.ID)))
+          .map((job) => job.ID);
         this.jobs = data;
         this.queueError = "";
         if (finished) {
@@ -216,47 +342,41 @@ export default {
 </script>
 
 <style scoped>
-.review-queue {
-  margin: 12px 16px 4px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.15);
-  border-radius: 8px;
+.queue-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
-.queue-toggle, .queue-row {
+.queue-rail {
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 9px 14px;
-  width: 100%;
-  text-align: start;
+  padding-top: 8px;
 }
-.queue-toggle:hover {
-  background: rgba(var(--v-theme-on-surface), 0.04);
+.queue-summary,
+.queue-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 .queue-summary {
-  margin-inline-start: auto;
-  opacity: 0.75;
-  font-size: 0.85rem;
-}
-.queue-rows {
-  max-height: 32vh;
-  overflow-y: auto;
-}
-.queue-row {
-  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  align-items: center;
+  padding-block: 8px;
+  background: rgba(var(--v-theme-on-background), 0.045);
+  font-size: 0.875rem;
 }
 .queue-main {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+  font-size: 0.875rem;
 }
 .queue-caption {
-  margin-inline-start: 12px;
+  margin-top: 4px;
   opacity: 0.8;
-  font-size: 0.85rem;
-}
-@media (max-width: 600px) {
-  .review-queue { margin: 8px; }
-  .queue-toggle, .queue-row { gap: 6px; padding: 8px; font-size: 0.8rem; }
-  .queue-caption { display: block; margin: 0; }
+  font-size: 0.8125rem;
 }
 </style>

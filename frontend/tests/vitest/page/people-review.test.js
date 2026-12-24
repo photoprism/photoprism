@@ -3,7 +3,7 @@ import $api from "common/api";
 import Review from "page/people/review.vue";
 
 function review() {
-  const vm = { ...Review.data(), ...Review.methods, active: true, $gettext: (s) => s, refreshFaces: vi.fn() };
+  const vm = { ...Review.data(), ...Review.methods, active: true, $vuetify: { display: { smAndDown: false } }, $gettext: (s) => s, refreshFaces: vi.fn() };
   for (const [name, read] of Object.entries(Review.computed)) {
     Object.defineProperty(vm, name, { get: () => read.call(vm) });
   }
@@ -34,8 +34,48 @@ describe("Review Faces", () => {
     ];
     expect(vm.current.ID).toBe("old");
     expect(vm.pending).toEqual(["b", "a"]);
-    vm.expanded = true;
-    expect(vm.visibleJobs).toHaveLength(2);
+    expect(vm.visibleJobs.map((job) => job.ID)).toEqual(["old", "new"]);
+    expect(vm.badge).toBe(2);
+    expect(vm.exclude).toBe("new,old");
+  });
+
+  it("remembers the desktop rail independently of the temporary mobile drawer", () => {
+    const vm = review();
+    vm.setExpanded(false);
+    expect(review().collapsed).toBe(true);
+    vm.$vuetify.display.smAndDown = true;
+    vm.setExpanded(true);
+    expect(vm.mobileOpen).toBe(true);
+    expect(review().collapsed).toBe(true);
+    vm.setExpanded(false);
+    expect(vm.mobileOpen).toBe(false);
+    vm.$vuetify.display.smAndDown = false;
+    vm.setExpanded(true);
+    expect(review().collapsed).toBe(false);
+  });
+
+  it("only excludes batches from this pass and releases them on refresh", async () => {
+    vi.useFakeTimers();
+    const vm = review();
+    const older = { ID: "previous", Action: "assign", State: "done", Changed: 1 };
+    const pending = { ID: "recent", Action: "reject", State: "queued", MarkerUIDs: ["a", "b"] };
+    const get = vi.spyOn($api, "get").mockResolvedValue({ data: [older] });
+    await vm.readQueue();
+    expect(vm.exclude).toBe("");
+    vm.queued(pending);
+    expect(vm.refreshKey).toBe(1);
+    expect(vm.exclude).toBe("recent");
+    get.mockResolvedValue({ data: [{ ...pending, State: "done", Changed: 1, Skipped: 1 }, older] });
+    await vm.readQueue();
+    expect(vm.pending).toEqual([]);
+    expect(vm.exclude).toBe("recent");
+    vm.reviewed = [];
+    await vm.readQueue();
+    expect(vm.exclude).toBe("");
+    vm.queued({ ID: "undo", Action: "undo", State: "queued", MarkerUIDs: ["b"] });
+    expect(vm.exclude).toBe("");
+    expect(vm.pending).toEqual(["b"]);
+    vm.stopPolling();
   });
 
   it("ignores a stale poll after a new submission and refreshes when it finishes", async () => {
