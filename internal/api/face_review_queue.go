@@ -339,9 +339,6 @@ func (q *faceReviewQueue) execute(job *faceReviewJob) (reason string) {
 			if applyErr != nil {
 				continue
 			}
-			if job.Action == "undo" {
-				change = job.changes[i]
-			}
 			if change.Before.SubjUID != "" {
 				subjects[change.Before.SubjUID] = true
 			}
@@ -416,7 +413,7 @@ func (job *faceReviewJob) apply(i int, row *faceReviewRow, withheld entity.Withh
 		if withheld.Withholds(change.Before.SubjUID, change.Before.MarkerName) {
 			return faceReviewChange{}, entity.ErrFaceReviewStale
 		}
-		return faceReviewChange{}, change.FaceReviewChange.Undo()
+		return change, change.Undo()
 	}
 	if faceReviewRevision(&row.Marker) != item.Revision {
 		return faceReviewChange{}, entity.ErrFaceReviewStale

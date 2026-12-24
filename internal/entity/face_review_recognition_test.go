@@ -93,6 +93,46 @@ func TestFaceReviewRecognition(t *testing.T) {
 			}
 		})
 	}
+	t.Run("RepeatedCropUndo", func(t *testing.T) {
+		f := group(t, 91216, "")
+		// Keep a third member unselected so the first two seed an example.
+		marker(t, f, 42)
+		for _, reverse := range []bool{false, true} {
+			a, b := marker(t, f, 31), marker(t, f, 31)
+			changes := []*FaceReviewChange{edit(t, a, "assign"), edit(t, b, "assign")}
+			_, err := PrepareFaceReview(changes)
+			require.NoError(t, err)
+			id := changes[0].After.FaceID
+			require.NotEmpty(t, id)
+			require.Equal(t, id, changes[1].After.FaceID)
+			if reverse {
+				changes[0], changes[1] = changes[1], changes[0]
+			}
+			require.NoError(t, changes[0].Undo())
+			require.NotNil(t, FindFace(id))
+			require.NoError(t, changes[1].Undo())
+			require.Nil(t, FindFace(id))
+		}
+	})
+
+	t.Run("EffectiveCollisionWinsInEitherOrder", func(t *testing.T) {
+		for i, reverse := range []bool{false, true} {
+			f := group(t, 91221+uint64(i), rnd.GenerateUID('j'))
+			a, b := marker(t, f, 11), marker(t, f, 12)
+			d := (face.CollisionDist + f.AcceptDist()) / 2
+			b.SetEmbeddings(face.Embeddings{face.FixtureEmbeddingAt(f.Embedding(), d, 12)}, face.EmbeddingModelName(), "")
+			require.NoError(t, Db().Model(b).UpdateColumn("embeddings_json", b.EmbeddingsJSON).Error)
+			changes := []*FaceReviewChange{edit(t, a, "reject"), edit(t, b, "reject")}
+			if reverse {
+				changes[0], changes[1] = changes[1], changes[0]
+			}
+			_, err := PrepareFaceReview(changes)
+			require.NoError(t, err)
+			stored := FindFace(f.ID)
+			require.Equal(t, 1, stored.Collisions)
+			require.InDelta(t, d-face.Epsilon, stored.CollisionRadius, 1e-6)
+		}
+	})
 	t.Run("NarrowWithoutClearingSibling", func(t *testing.T) {
 		f := group(t, 91215, rnd.GenerateUID('j'))
 		a, b := marker(t, f, 9), marker(t, f, 10)

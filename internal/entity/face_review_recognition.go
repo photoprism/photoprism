@@ -65,6 +65,7 @@ func PrepareFaceReview(changes []*FaceReviewChange) (string, error) {
 			conflicts[clusters[i].ID] = &reviewCollision{cluster: &clusters[i]}
 		}
 	}
+	created := make(map[string]bool)
 	linked := false
 	for page := range slices.Chunk(ids, 100) {
 		var markers Markers
@@ -88,6 +89,13 @@ func PrepareFaceReview(changes []*FaceReviewChange) (string, error) {
 					result = errors.Join(result, err)
 				}
 			}
+			// A repeated crop in the same batch may reuse an example
+			// created for another marker. The last undo releases it.
+			if c.createdFace {
+				created[c.After.FaceID] = true
+			} else if created[c.After.FaceID] {
+				c.createdFace = true
+			}
 			linked = linked || c.After.FaceID != ""
 		}
 	}
@@ -103,7 +111,7 @@ func PrepareFaceReview(changes []*FaceReviewChange) (string, error) {
 	return target, result
 }
 
-// Only the nearest conflicting example can set the tightest collision radius.
+// Prefer a collision that changes future matching over a record-only one.
 // Retain its embedding until this batch ends, never the gallery row or file.
 type reviewCollision struct {
 	cluster  *Face
@@ -113,9 +121,22 @@ type reviewCollision struct {
 
 func (v *reviewCollision) consider(m *Marker) {
 	embeddings := m.Embeddings()
-	if ok, d := v.cluster.Match(embeddings, m.EmbedModel); ok && (v.example == nil || d < v.distance) {
-		v.example, v.distance = embeddings, d
+	ok, d := v.cluster.Match(embeddings, m.EmbedModel)
+	if !ok {
+		return
 	}
+	// ResolveCollision marks very close pairs as ambiguous, but the
+	// interval between ambiguity and the minimum useful radius is inert.
+	effective := func(dist float64) bool {
+		return dist < face.AmbiguityDist() || dist-face.Epsilon > face.CollisionDist
+	}
+	if v.example != nil {
+		incoming, stored := effective(d), effective(v.distance)
+		if (!incoming && stored) || (incoming == stored && d >= v.distance) {
+			return
+		}
+	}
+	v.example, v.distance = embeddings, d
 }
 
 // nameReviewedGroup claims an empty group and puts its reviewed members

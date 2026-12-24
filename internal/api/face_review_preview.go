@@ -18,8 +18,8 @@ import (
 // Keep preview and mutation snapshots identical without loading biometric data.
 const faceReviewMarkerColumns = "markers.marker_uid, markers.file_uid, markers.marker_type, markers.marker_src, markers.marker_name, " +
 	"markers.marker_review, markers.marker_invalid, markers.subj_uid, markers.subj_src, markers.face_id, markers.face_dist, " +
-	"markers.embed_model, markers.detect_model, markers.x, markers.y, markers.w, markers.h, markers.size, markers.thumb_size, " +
-	"markers.embed_detail, markers.score, markers.thumb, markers.matched_at, markers.created_at, markers.updated_at"
+	"markers.embed_model, markers.detect_model, markers.x, markers.y, markers.w, markers.h, markers.size, " +
+	"markers.score, markers.thumb, markers.matched_at, markers.created_at, markers.updated_at"
 
 // Keep crops from one file together in photo-based orders and use a unique
 // final key so equal positions, dates and scores paginate deterministically.
