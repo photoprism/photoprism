@@ -227,7 +227,8 @@ func (q *faceReviewQueue) submit(c *gin.Context) {
 		AbortUnexpectedError(c)
 		return
 	}
-	seen := make(map[string]bool)
+	// A photo can show the same person repeatedly, e.g. in a collage.
+	// The request already enforces uniqueness at the marker level.
 	for i, selected := range req.Markers {
 		row := rows[selected.UID]
 		if row == nil {
@@ -238,11 +239,10 @@ func (q *faceReviewQueue) submit(c *gin.Context) {
 			Abort(c, http.StatusConflict, i18n.ErrBusy)
 			return
 		}
-		if req.Action == "assign" && seen[row.PhotoUID] || req.Action == "reject" && row.SubjUID == "" && row.MarkerName == "" {
+		if req.Action == "reject" && row.SubjUID == "" && row.MarkerName == "" {
 			AbortBadRequest(c)
 			return
 		}
-		seen[row.PhotoUID] = true
 		job.items[i] = faceReviewItem{selected, row.PhotoUID, row.FileHash}
 	}
 	q.accept(c, job)

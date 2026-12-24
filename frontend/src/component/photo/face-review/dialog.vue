@@ -1,20 +1,23 @@
 <template>
   <section ref="review" class="face-review" :class="{ 'has-selection': selected.size }">
-    <div class="review-tools">
-      <v-autocomplete
-        :model-value="subject"
-        :items="filters"
-        :label="$gettext('Current Person')"
-        :loading="loadingPeople"
-        item-title="Name"
-        item-value="UID"
-        class="input-search input-person"
-        prepend-inner-icon="mdi-account-search"
-        density="compact"
-        hide-details
-        clearable
-        @update:model-value="changeSubject"
-      ></v-autocomplete>
+    <p-photo-face-review-filters :model-value="criteria" @update:model-value="changeCriteria">
+      <template #person>
+        <v-autocomplete
+          :model-value="subject"
+          :items="filters"
+          :label="$gettext('Current Person')"
+          :loading="loadingPeople"
+          item-title="Name"
+          item-value="UID"
+          class="input-search input-person"
+          prepend-inner-icon="mdi-account-search"
+          density="compact"
+          hide-details
+          clearable
+          @update:model-value="changeSubject"
+        ></v-autocomplete>
+      </template>
+      <template #queue><slot name="queue"></slot></template>
       <v-select
         :model-value="size"
         :items="[25, 50, 100, 200]"
@@ -25,7 +28,6 @@
         @update:model-value="changeSize"
       ></v-select>
       <v-btn icon="mdi-refresh" :aria-label="$gettext('Refresh')" :title="$gettext('Refresh')" variant="text" :disabled="loading" @click="refresh"></v-btn>
-      <slot name="queue"></slot>
       <v-spacer></v-spacer>
       <span v-if="total" class="text-body-2" aria-live="polite">{{ offset + 1 }}–{{ Math.min(total, offset + size) }} / {{ total }}</span>
       <v-pagination
@@ -37,7 +39,7 @@
         class="face-pages"
         @update:model-value="changePage"
       ></v-pagination>
-    </div>
+    </p-photo-face-review-filters>
 
     <v-alert v-if="peopleError || loadError" type="error" variant="tonal" class="my-2">
       {{ loadError ? $gettext("Could not load faces") : $gettext("Could not load people") }}
@@ -68,6 +70,7 @@
           class="face-toggle"
           :disabled="!canToggle(face)"
           :aria-label="faceLabel(face)"
+          :title="face.FileName"
           :aria-pressed="selected.has(face.UID)"
           @click="toggle(face, $event.shiftKey)"
         >
@@ -75,6 +78,7 @@
           <v-icon class="face-check" size="22">{{ selected.has(face.UID) ? "mdi-checkbox-marked" : "mdi-checkbox-blank-outline" }}</v-icon>
           <span class="face-name text-truncate">
             <bdi>{{ face.Name || $gettext("Unidentified") }}</bdi>
+            <small v-if="detail(face)" class="d-block text-truncate">{{ detail(face) }}</small>
           </span>
         </button>
         <button
@@ -107,14 +111,14 @@
         <v-btn variant="tonal" class="action-reject" :disabled="!samePerson" :title="rejectLabel" @click="ask('reject')">
           {{ rejectLabel }}
         </v-btn>
-        <v-btn variant="flat" color="highlight" class="action-assign" :disabled="duplicatePhoto || !people.length" @click="ask('assign')">
+        <v-btn variant="flat" color="highlight" class="action-assign" :disabled="!people.length" @click="ask('assign')">
           {{ $gettext("Assign Person") }}
         </v-btn>
         <v-btn variant="tonal" color="error" class="action-invalid" @click="ask('invalid')">
           {{ $gettext("Not a Face") }}
         </v-btn>
       </div>
-      <span v-if="duplicatePhoto || pageOverLimit" class="text-caption review-advice">{{ hint }}</span>
+      <span v-if="pageOverLimit" class="text-caption review-advice">{{ hint }}</span>
     </div>
 
     <v-dialog
@@ -131,7 +135,10 @@
     >
       <v-card v-if="preview">
         <v-toolbar color="navigation" density="compact">
-          <v-toolbar-title><bdi>{{ preview.Name || $gettext("Unidentified") }}</bdi></v-toolbar-title>
+          <v-toolbar-title>
+            <bdi>{{ preview.Name || $gettext("Unidentified") }}</bdi>
+            <span v-if="preview.FileName" class="text-caption ms-3"><bdi>{{ preview.FileName }}</bdi></span>
+          </v-toolbar-title>
           <v-btn icon="mdi-close" :aria-label="$gettext('Close')" @click="close"></v-btn>
         </v-toolbar>
         <div class="face-photo">
@@ -151,7 +158,7 @@
       <v-card v-else-if="panel">
         <v-card-title class="text-wrap">{{ panelTitle }}</v-card-title>
         <v-card-text>
-          <div class="mb-3">{{ selectionText }}</div>
+          <div class="mb-3">{{ selectionText }} · {{ $gettext("Photos") }} {{ selectedPhotoCount }}</div>
           <div class="review-sample">
             <img v-for="face in sample" :key="face.UID" :src="thumb(face)" :alt="face.Name" />
             <span v-if="selected.size > sample.length">+{{ selected.size - sample.length }}</span>
@@ -187,6 +194,7 @@
 
 <script>
 import $api from "common/api";
+import PPhotoFaceReviewFilters from "./filters.vue";
 import typeaheadCache from "common/typeahead-cache";
 
 const maxSelection = 1000;
@@ -194,6 +202,7 @@ const previewPath = "face-review/preview";
 
 export default {
   name: "PPhotoFaceReviewDialog",
+  components: { PPhotoFaceReviewFilters },
   props: {
     visible: { type: Boolean, default: true },
     photos: { type: Array, default: () => [] },
@@ -208,6 +217,7 @@ export default {
       selected: new Map(),
       people: [],
       subject: "",
+      criteria: {},
       total: 0,
       page: 1,
       size: 100,
@@ -254,8 +264,8 @@ export default {
     sample() {
       return [...this.selected.values()].slice(0, 6);
     },
-    duplicatePhoto() {
-      return new Set([...this.selected.values()].map((face) => face.PhotoUID)).size < this.selected.size;
+    selectedPhotoCount() {
+      return new Set([...this.selected.values()].map((face) => face.PhotoUID)).size;
     },
     samePerson() {
       const first = this.sample[0];
@@ -276,9 +286,6 @@ export default {
       if (this.pageOverLimit) {
         return this.$gettext("Select up to 1,000 faces at a time.");
       }
-      if (this.duplicatePhoto) {
-        return this.$gettext("Select one face per photo to assign a person.");
-      }
       if (this.selected.size && !this.samePerson) {
         return this.$gettext("Select faces with the same name to reject a match.");
       }
@@ -296,7 +303,7 @@ export default {
       }
       switch (this.panel) {
         case "assign":
-          return !this.duplicatePhoto && this.people.some((p) => p.UID === this.target);
+          return this.people.some((p) => p.UID === this.target);
         case "reject":
           return !!this.samePerson;
         case "invalid":
@@ -424,10 +431,12 @@ export default {
       }
       const opts = { signal: controller.signal };
       try {
-        const { photos, subject, size, offset, exclude } = this;
+        const { photos, subject, size, offset, exclude, criteria } = this;
+        const params = { ...criteria, subject, count: size, offset, ...(exclude && { exclude }) };
+        // Both scopes use the same filters. The existing selection API uses PascalCase.
         const response = photos.length
-          ? await $api.post(previewPath, { Photos: photos, Subject: subject, Count: size, Offset: offset, ...(exclude && { Exclude: exclude }) }, opts)
-          : await $api.get(previewPath, { ...opts, params: { subject, count: size, offset, ...(exclude && { exclude }) } });
+          ? await $api.post(previewPath, { Photos: photos, ...Object.fromEntries(Object.entries(params).map(([key, value]) => [key[0].toUpperCase() + key.slice(1), value])) }, opts)
+          : await $api.get(previewPath, { ...opts, params });
         if (controller.signal.aborted) {
           return;
         }
@@ -472,6 +481,15 @@ export default {
         this.changePage(1);
       }
     },
+    changeCriteria(next) {
+      // A new result set must not submit previously selected, now hidden faces.
+      // Reordering the same results can safely retain their UID-based selection.
+      if (["q", "type", "year", "favorite", "multiple"].some((key) => this.criteria[key] !== next[key])) {
+        this.clear();
+      }
+      this.criteria = next;
+      this.changePage(1);
+    },
     changeSize(value) {
       this.size = value;
       this.changePage(1);
@@ -486,6 +504,18 @@ export default {
     },
     photoUrl(face) {
       return `${this.$config.contentUri}/t/${face.FileHash}/${this.$config.previewToken}/fit_1920`;
+    },
+    detail(face) {
+      if (this.criteria.order === "face" && face.Size > 0) {
+        return face.Size + " px";
+      }
+      if (this.criteria.order === "score" && face.Score > 0) {
+        return this.$gettext("Confidence") + " " + face.Score;
+      }
+      if (this.criteria.order === "name" || this.criteria.q || this.criteria.multiple) {
+        return face.FileName?.split("/").pop();
+      }
+      return "";
     },
     faceLabel(face) {
       const action = this.selected.has(face.UID) ? this.$gettext("Deselect Face") : this.$gettext("Select Face");
@@ -587,7 +617,6 @@ export default {
 .face-review.has-selection {
   padding-bottom: 152px;
 }
-.review-tools,
 .review-selection,
 .review-count,
 .review-actions,
@@ -598,12 +627,7 @@ export default {
   align-items: center;
   gap: 8px;
 }
-.review-tools .input-person {
-  flex: 1 1 184px;
-  max-width: 380px;
-  min-width: 0;
-}
-.review-tools .input-size {
+.input-size {
   flex: 0 0 114px;
 }
 .review-selection {
@@ -753,13 +777,6 @@ export default {
   }
   .face-review.has-selection {
     padding-bottom: 194px;
-  }
-  .review-tools {
-    gap: 4px;
-  }
-  .review-tools .input-person {
-    flex-basis: calc(100% - 118px);
-    max-width: none;
   }
   .review-grid {
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));

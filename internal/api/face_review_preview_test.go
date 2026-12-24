@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -19,11 +20,14 @@ func TestFaceReviewPreview(t *testing.T) {
 	require.NotEmpty(t, token)
 	const path = "/api/v1/face-review/preview"
 	id := rnd.GenerateUID('b')
-	for _, suffix := range []string{"?count=1001", "?offset=-1", "?count=0", "?subject=bad", "?exclude=bad", "?exclude=" + strings.Repeat(id+",", faceReviewSessionLimit) + id} {
+	for _, suffix := range []string{
+		"?count=1001", "?offset=-1", "?count=0", "?subject=bad", "?exclude=bad", "?exclude=" + strings.Repeat(id+",", faceReviewSessionLimit) + id,
+		"?q=" + strings.Repeat("q", 1025), "?year=-1", "?year=10000", "?type=other", "?order=name%20DESC", "?reverse=maybe",
+	} {
 		r := AuthenticatedRequest(app, http.MethodGet, path+suffix, token)
 		require.Equal(t, http.StatusBadRequest, r.Code, r.Body.String())
 	}
-	for _, body := range []string{`{}`, `{"Photos":[]}`, `{"Photos":["invalid"]}`} {
+	for _, body := range []string{`{}`, `{"Photos":[]}`, `{"Photos":["invalid"]}`, `{"Photos":["ps6sg6be2lvl0y11"],"Order":"other"}`} {
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, path, body, token)
 		require.Equal(t, http.StatusBadRequest, r.Code, r.Body.String())
 	}
@@ -63,4 +67,109 @@ func TestFaceReviewPreview(t *testing.T) {
 	var selected faceReviewPage
 	require.NoError(t, json.Unmarshal(r.Body.Bytes(), &selected))
 	require.Equal(t, append(first.Markers, second.Markers...), selected.Markers)
+}
+
+func TestFaceReviewPreviewFilters(t *testing.T) {
+	app, router, _ := NewApiTest()
+	FaceReview(router)
+	token := AuthenticateAdmin(app, router)
+	const path = "/api/v1/face-review/preview"
+	person := entity.NewSubject("Face Review Search Test", entity.SubjPerson, entity.SrcManual)
+	require.NoError(t, person.Create())
+	t.Cleanup(func() { entity.UnscopedDb().Delete(&entity.Subject{}, "subj_uid = ?", person.SubjUID) })
+	createFile := func(name, mediaType string, year int, size int64, favorite bool) entity.File {
+		date := time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC)
+		p := entity.Photo{PhotoType: mediaType, PhotoYear: year, PhotoFavorite: favorite, TakenAt: date, TakenAtLocal: date,
+			PhotoTitle: "Summer Trip", PublishedAt: entity.TimePointer(entity.Now().Add(time.Hour))}
+		require.NoError(t, entity.Db().Create(&p).Error)
+		t.Cleanup(func() { entity.UnscopedDb().Delete(&entity.Photo{}, p.ID) })
+		file := entity.File{PhotoUID: p.PhotoUID, PhotoID: p.ID, FilePrimary: true, FileName: name, OriginalName: "CameraRoll/" + name, FileSize: size}
+		require.NoError(t, entity.Db().Create(&file).Error)
+		t.Cleanup(func() { entity.UnscopedDb().Delete(&entity.File{}, file.ID) })
+		return file
+	}
+	createMarker := func(file entity.File, x float32, size, score int, subject string, invalid bool) string {
+		m := &entity.Marker{FileUID: file.FileUID, MarkerType: entity.MarkerFace, MarkerInvalid: invalid,
+			SubjUID: subject, X: x, Y: 0.4, W: 0.1, H: 0.1, Score: score, Size: size}
+		require.NoError(t, entity.Db().Create(m).Error)
+		t.Cleanup(func() { entity.UnscopedDb().Delete(&entity.Marker{}, "marker_uid = ?", m.MarkerUID) })
+		return m.MarkerUID
+	}
+	a := createFile("Screens/100%_A.JPG", entity.MediaImage, 2021, 200, true)
+	b := createFile("Screens/100XXA.MP4", entity.MediaVideo, 2024, 100, false)
+	right := createMarker(a, 0.8, 60, 90, person.SubjUID, false)
+	left := createMarker(a, 0.2, 90, 70, person.SubjUID, false)
+	single := createMarker(b, 0.4, 70, 80, person.SubjUID, false)
+	createMarker(b, 0.7, 60, 90, "", true)
+
+	read := func(query string) faceReviewPage {
+		r := AuthenticatedRequest(app, http.MethodGet, path+"?subject="+person.SubjUID+"&"+query, token)
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		var page faceReviewPage
+		require.NoError(t, json.Unmarshal(r.Body.Bytes(), &page))
+		return page
+	}
+	for _, test := range []struct {
+		query string
+		want  []string
+	}{
+		{"order=name", []string{left, right, single}},
+		{"order=taken", []string{single, left, right}},
+		{"order=size", []string{left, right, single}},
+		{"order=score", []string{right, single, left}},
+		{"order=face", []string{left, single, right}},
+		{"order=face&reverse=true", []string{right, single, left}},
+		{"order=name&q=100%25_", []string{left, right}},
+		{"order=name&q=cameraroll%2Fscreens%2F", []string{left, right, single}},
+		{"order=taken&q=summer%20trip", []string{single, left, right}},
+		{"order=name&multiple=true", []string{left, right}},
+		{"year=2024&type=video", []string{single}},
+		{"year=2024&favorite=true", []string{}},
+		{"type=photo&year=2024", []string{}},
+	} {
+		t.Run(test.query, func(t *testing.T) {
+			page := read(test.query)
+			require.EqualValues(t, len(test.want), page.Total)
+			require.Len(t, page.Markers, len(test.want))
+			for i, uid := range test.want {
+				require.Equal(t, uid, page.Markers[i].UID)
+			}
+		})
+	}
+
+	page := read("order=name&count=1&offset=1&multiple=true&favorite=true")
+	require.EqualValues(t, 2, page.Total)
+	require.Len(t, page.Markers, 1)
+	require.Equal(t, right, page.Markers[0].UID)
+	require.Equal(t, 60, page.Markers[0].Size)
+	require.Equal(t, a.FileName, page.Markers[0].FileName)
+
+	filter := faceReviewFilter{Photos: []string{a.PhotoUID}, Subject: person.SubjUID, Q: "screens/", Year: 2021,
+		Favorite: true, Multiple: true, Type: "photo", Order: "name", Count: 1, Offset: 1}
+	body, err := json.Marshal(filter)
+	require.NoError(t, err)
+	r := AuthenticatedRequestWithBody(app, http.MethodPost, path, string(body), token)
+	require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+	var selected faceReviewPage
+	require.NoError(t, json.Unmarshal(r.Body.Bytes(), &selected))
+	require.Equal(t, page, selected)
+
+	// An unidentified sibling still counts after filtering the view by a
+	// specific person. A hidden identity must not reveal that second face.
+	sibling := createMarker(b, 0.5, 60, 90, "", false)
+	require.EqualValues(t, 1, read("type=video&multiple=true").Total)
+	limited := entity.SessionFixtures.Pointer("visitor")
+	filter = faceReviewFilter{Subject: person.SubjUID, Multiple: true, Type: "video", Count: 10}
+	page, err = listReviewFaces(entity.Db(), limited, filter, nil)
+	require.NoError(t, err)
+	require.Len(t, page.Markers, 1)
+	require.Empty(t, page.Markers[0].FileName)
+	private := entity.NewSubject("Private Review Search Test", entity.SubjPerson, entity.SrcManual)
+	private.SubjHidden = true
+	require.NoError(t, private.Create())
+	t.Cleanup(func() { entity.UnscopedDb().Delete(&entity.Subject{}, "subj_uid = ?", private.SubjUID) })
+	require.NoError(t, entity.Db().Model(&entity.Marker{}).Where("marker_uid = ?", sibling).UpdateColumn("subj_uid", private.SubjUID).Error)
+	page, err = listReviewFaces(entity.Db(), limited, filter, nil)
+	require.NoError(t, err)
+	require.Zero(t, page.Total)
 }

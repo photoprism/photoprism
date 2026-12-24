@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import Review from "component/photo/face-review/dialog.vue";
+import Filters from "component/photo/face-review/filters.vue";
 import $api from "common/api";
 import typeaheadCache from "common/typeahead-cache";
 
@@ -23,7 +24,7 @@ describe("Face review", () => {
       props,
       global: {
         mocks: {
-          $config: { contentUri: "/api/v1", previewToken: "preview" },
+          $config: { contentUri: "/api/v1", previewToken: "preview", values: { years: [2023, 2024] } },
           $util: { isolate: (name) => name },
         },
         stubs: {
@@ -50,6 +51,7 @@ describe("Face review", () => {
   afterEach(() => {
     wrapper?.unmount();
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it("does not fetch on an inactive tab and paginates only the originally selected photos", async () => {
@@ -146,22 +148,87 @@ describe("Face review", () => {
     expect(wrapper.findAll(".face-toggle")).toHaveLength(4);
   });
 
-  it("prevents assigning multiple faces in the same photo and requires an existing target", async () => {
+  it("assigns two distinct faces from one photo to the same existing person", async () => {
     const vm = await open();
-    vm.toggle(vm.markers[0]);
-    vm.toggle(vm.markers[1]);
+    await wrapper.get('[data-uid="a"] .face-toggle').trigger("click");
+    await wrapper.get('[data-uid="b"] .face-toggle').trigger("click");
     expect(vm.samePerson).toBe("");
-    expect(vm.duplicatePhoto).toBe(true);
-    vm.ask("assign");
-    vm.target = "p2";
-    await vm.submit();
-    expect(post).not.toHaveBeenCalled();
-    vm.toggle(vm.markers[1]);
+    expect(vm.selectedPhotoCount).toBe(1);
+    await wrapper.get(".action-assign").trigger("click");
+    expect(vm.panel).toBe("assign");
     vm.target = "typed name";
     expect(vm.canSubmit).toBe(false);
+    await vm.submit();
+    expect(post).not.toHaveBeenCalled();
     vm.target = "p2";
     await vm.submit();
-    expect(post).toHaveBeenCalledWith("face-review/jobs", { Action: "assign", SubjUID: "p2", Markers: [{ UID: "a", Revision: "r1" }] });
+    expect(post).toHaveBeenCalledWith("face-review/jobs", { Action: "assign", SubjUID: "p2", Markers: [{ UID: "a", Revision: "r1" }, { UID: "b", Revision: "r2" }] });
+    expect(vm.markers.map((m) => m.UID)).toEqual(["c", "d"]);
+  });
+
+  it("resets pagination and selection on filters, retains selection on sort, and scopes both APIs", async () => {
+    const vm = await open({ exclude: "prior" });
+    vm.changePage(2);
+    await flushPromises();
+    vm.toggle(vm.markers[0]);
+    const filters = wrapper.getComponent(Filters);
+    await filters.get(".action-direction").trigger("click");
+    expect(vm.page).toBe(1);
+    expect(vm.selected.size).toBe(1);
+    expect(get.mock.lastCall[1].params).toMatchObject({ reverse: true, offset: 0 });
+    await filters.get(".action-filters").trigger("click");
+    await filters.get(".action-multiple").trigger("click");
+    expect(vm.selected.size).toBe(0);
+    await filters.get(".action-favorites").trigger("click");
+    filters.vm.update({ year: 2024, type: "photo", order: "name" });
+    await flushPromises();
+    expect(get.mock.lastCall[1].params).toMatchObject({ favorite: true, multiple: true, year: 2024, type: "photo", order: "name", reverse: true, exclude: "prior" });
+    expect(filters.vm.ascending).toBe(false);
+    await wrapper.setProps({ photos: ["photo1"] });
+    await flushPromises();
+    expect(post.mock.lastCall[1]).toMatchObject({ Photos: ["photo1"], Favorite: true, Multiple: true, Year: 2024, Type: "photo", Order: "name", Reverse: true, Exclude: "prior" });
+    await filters.get(".action-clear-filters").trigger("click");
+    expect(vm.criteria).toEqual({ order: "name", reverse: true });
+    expect(post.mock.lastCall[1].Multiple).toBeUndefined();
+  });
+
+  it("gives all search menus a visible label and a scalar value for every option", async () => {
+    await open();
+    const filters = wrapper.getComponent(Filters);
+    await filters.get(".action-filters").trigger("click");
+    const menus = filters.findAllComponents({ name: "VSelect" }).filter((menu) => !menu.classes("input-size"));
+    expect(menus).toHaveLength(3);
+    for (const menu of menus) {
+      const { items, itemTitle, itemValue } = menu.props();
+      expect(items.length).toBeGreaterThan(1);
+      for (const item of items) {
+        expect(item[itemTitle]).toEqual(expect.any(String));
+        expect(["string", "number"]).toContain(typeof item[itemValue]);
+      }
+    }
+  });
+
+  it("debounces file searches and cancels pending input on clear and unmount", async () => {
+    const vm = await open();
+    vi.useFakeTimers();
+    const filters = wrapper.getComponent(Filters).vm;
+    filters.editQuery("sc");
+    filters.editQuery(" screenshot ");
+    expect(get).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(get.mock.lastCall[1].params.q).toBe("screenshot");
+    expect(vm.detail({ FileName: "Gallery/test.jpg" })).toBe("test.jpg");
+    filters.editQuery("pending");
+    filters.editQuery(null);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(get).toHaveBeenCalledTimes(3);
+    expect(get.mock.lastCall[1].params.q).toBeUndefined();
+    filters.editQuery("gone");
+    wrapper.unmount();
+    wrapper = null;
+    await vi.advanceTimersByTimeAsync(500);
+    expect(get).toHaveBeenCalledTimes(3);
   });
 
   it("skips queued faces, keeps review in progress stable and defers a background refresh", async () => {

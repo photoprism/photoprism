@@ -27,6 +27,7 @@ func TestFaceReviewQueue(t *testing.T) {
 
 	a := srcTestMarker(t, entity.SrcAuto, "Example One")
 	b := srcTestMarker(t, entity.SrcAuto, "Example Two")
+	c := srcTestMarker(t, entity.SrcAuto, "Example Three")
 	// Even a one-item page must count all visible faces and fill from the
 	// remaining rows, both in the library and in the photo selection.
 	previewTotal := func(exclude string, selected bool) int64 {
@@ -48,7 +49,7 @@ func TestFaceReviewQueue(t *testing.T) {
 		return page.Total
 	}
 	all, selected := previewTotal("", false), previewTotal("", true)
-	require.GreaterOrEqual(t, selected, int64(2))
+	require.GreaterOrEqual(t, selected, int64(3))
 	load := func(uid string) *entity.Marker {
 		m, err := query.MarkerByUID(uid)
 		require.NoError(t, err)
@@ -140,9 +141,32 @@ func TestFaceReviewQueue(t *testing.T) {
 	person := entity.NewSubject("Face Review Test Person", entity.SubjPerson, entity.SrcManual)
 	require.NoError(t, person.Create())
 	t.Cleanup(func() { entity.UnscopedDb().Delete(person) })
+	// A gallery screenshot can contain several appearances of the same person.
+	// Only repeated marker IDs are invalid. Unselected faces remain untouched.
+	require.Equal(t, a.FileUID, b.FileUID)
+	require.Equal(t, a.FileUID, c.FileUID)
+	untouched := selection(c)
+	submit(faceReviewRequest{Action: "assign", SubjUID: person.SubjUID, Markers: []faceReviewSelection{selection(a), selection(a)}}, http.StatusBadRequest)
 	assign := faceReviewRequest{Action: "assign", SubjUID: person.SubjUID, Markers: []faceReviewSelection{selection(a), selection(b)}}
-	submit(assign, http.StatusBadRequest)
-	assign.Markers = assign.Markers[:1]
+	batch := submit(assign, http.StatusAccepted)
+	require.Equal(t, 2, wait(batch.ID).Changed)
+	for _, marker := range []*entity.Marker{a, b} {
+		reviewed := load(marker.MarkerUID)
+		require.Equal(t, person.SubjUID, reviewed.SubjUID)
+		require.Equal(t, person.SubjName, reviewed.MarkerName)
+		require.Equal(t, entity.SrcManual, reviewed.SubjSrc)
+	}
+	require.Equal(t, untouched, selection(c))
+	require.Equal(t, 2, undo(batch.ID).Changed)
+	for _, marker := range []*entity.Marker{a, b} {
+		restored := load(marker.MarkerUID)
+		require.Equal(t, marker.SubjUID, restored.SubjUID)
+		require.Equal(t, marker.MarkerName, restored.MarkerName)
+		require.Equal(t, marker.SubjSrc, restored.SubjSrc)
+	}
+	require.Equal(t, untouched, selection(c))
+
+	assign.Markers = []faceReviewSelection{selection(a)}
 	assigned := submit(assign, http.StatusAccepted)
 	require.Equal(t, 1, wait(assigned.ID).Changed)
 	require.Equal(t, person.SubjUID, load(a.MarkerUID).SubjUID)

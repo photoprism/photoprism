@@ -7,8 +7,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search"
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -18,24 +20,45 @@ const faceReviewMarkerColumns = "markers.marker_uid, markers.file_uid, markers.m
 	"markers.embed_model, markers.detect_model, markers.x, markers.y, markers.w, markers.h, markers.size, markers.thumb_size, " +
 	"markers.embed_detail, markers.score, markers.thumb, markers.matched_at, markers.created_at, markers.updated_at"
 
+// Keep crops from one file together in photo-based orders and use a unique
+// final key so equal positions, dates and scores paginate deterministically.
+const faceReviewPosition = ", markers.file_uid ASC, markers.y ASC, markers.x ASC, markers.marker_uid ASC"
+
+var faceReviewOrders = map[string]string{
+	"":      "markers.marker_uid DESC",
+	"taken": "photos.taken_at DESC" + faceReviewPosition,
+	"name":  "files.file_name ASC" + faceReviewPosition,
+	"size":  "files.file_size DESC" + faceReviewPosition,
+	"score": "markers.score DESC, markers.marker_uid DESC",
+	"face":  "markers.size DESC, markers.marker_uid DESC",
+}
+
 type faceReviewFilter struct {
-	Photos  []string `form:"-"`
-	Subject string   `form:"subject"`
-	Exclude string   `form:"exclude"`
-	Count   int      `form:"count"`
-	Offset  int      `form:"offset"`
+	Photos   []string `form:"-"`
+	Subject  string   `form:"subject"`
+	Q        string   `form:"q"`
+	Year     int      `form:"year"`
+	Type     string   `form:"type"`
+	Favorite bool     `form:"favorite"`
+	Multiple bool     `form:"multiple"`
+	Order    string   `form:"order"`
+	Reverse  bool     `form:"reverse"`
+	Exclude  string   `form:"exclude"`
+	Count    int      `form:"count"`
+	Offset   int      `form:"offset"`
 }
 
 type faceReviewPreviewRow struct {
-	Marker                       entity.Marker `gorm:"embedded"`
-	FileHash, PhotoUID, SubjName string
+	Marker                                 entity.Marker `gorm:"embedded"`
+	FileHash, PhotoUID, SubjName, FileName string
 }
 
 type faceReviewPreviewItem struct {
 	UID, PhotoUID, FileUID, FileHash, Thumb string
 	Name, SubjUID, SubjSrc, Src, Revision   string
+	FileName                                string `json:",omitempty"`
 	X, Y, W, H                              float32
-	Score                                   int
+	Score, Size                             int
 	Review                                  bool
 }
 
@@ -73,6 +96,13 @@ func (q *faceReviewQueue) preview(c *gin.Context) {
 	}
 
 	if f.Count < 1 || f.Count > 1000 || f.Offset < 0 || (f.Subject != "" && f.Subject != "unknown" && !rnd.IsUnique(f.Subject, 'j')) {
+		AbortBadRequest(c)
+		return
+	}
+
+	f.Q = strings.TrimSpace(f.Q)
+	if len(f.Q) > 1024 || strings.IndexByte(f.Q, 0) >= 0 || f.Year < 0 || f.Year > 9999 ||
+		(f.Type != "" && f.Type != "photo" && f.Type != "video") || faceReviewOrders[f.Order] == "" {
 		AbortBadRequest(c)
 		return
 	}
@@ -126,6 +156,57 @@ func listReviewFaces(db *gorm.DB, s *entity.Session, f faceReviewFilter, hidden 
 		q = q.Where(cond)
 	}
 
+	// The other face can have a different name or already be under review.
+	// Only count detections that the session can see, on this exact file.
+	if f.Multiple {
+		other := db.Session(&gorm.Session{NewDB: true}).Table("markers AS sibling").Select("1").
+			Where("sibling.file_uid = markers.file_uid AND sibling.marker_uid <> markers.marker_uid").
+			Where("sibling.marker_type = ? AND sibling.marker_invalid = FALSE", entity.MarkerFace)
+		if !s.SeesPrivatePeople() {
+			joins, cond := entity.VisiblePeopleFilter("sibling", true)
+			for _, join := range joins {
+				other = other.Joins(join)
+			}
+			other = other.Where(cond)
+		}
+		q = q.Where("EXISTS (?)", other)
+	}
+
+	if f.Year != 0 {
+		q = q.Where("photos.photo_year = ?", f.Year)
+	}
+	if f.Favorite {
+		q = q.Where("photos.photo_favorite = TRUE")
+	}
+	switch f.Type {
+	case "photo":
+		q = q.Where("photos.photo_type IN ?", []string{entity.MediaImage, entity.MediaRaw, entity.MediaLive})
+	case "video":
+		q = q.Where("photos.photo_type = ?", entity.MediaVideo)
+	}
+
+	// Do not disclose paths in a reduced projection, including indirectly
+	// through text matches, result counts or sort order.
+	full := s.SeesFullDetail(acl.ResourcePhotos) && s.SeesFullDetail(acl.ResourceFiles)
+	columns := faceReviewMarkerColumns + ", files.file_hash, photos.photo_uid, subjects.subj_name"
+	if full {
+		columns += ", files.file_name"
+	} else if f.Order == "name" || f.Order == "size" {
+		f.Order = ""
+	}
+	if f.Q != "" {
+		dialect := entity.DbDialect()
+		value := "%" + clean.SqlLike(f.Q) + "%"
+		cond := clean.SqlLikeCond(dialect, false, "photos.photo_title")
+		if full {
+			cond += " OR " + search.PathLike(dialect, "files.file_name") + " OR " + search.PathLike(dialect, "files.original_name") +
+				" OR " + search.PathLike(dialect, "photos.original_name")
+			q = q.Where("("+cond+")", value, value, value, value)
+		} else {
+			q = q.Where(cond, value)
+		}
+	}
+
 	switch f.Subject {
 	case "unknown":
 		q = q.Where("(markers.subj_uid IS NULL OR markers.subj_uid = '') AND COALESCE(markers.marker_name, '') = ''")
@@ -139,9 +220,9 @@ func listReviewFaces(db *gorm.DB, s *entity.Session, f faceReviewFilter, hidden 
 	}
 
 	var rows []faceReviewPreviewRow
-	err := q.Select(faceReviewMarkerColumns + ", files.file_hash, photos.photo_uid, subjects.subj_name").
+	err := q.Select(columns).
 		Joins("LEFT JOIN subjects ON subjects.subj_uid = markers.subj_uid AND subjects.deleted_at IS NULL").
-		Order("markers.marker_uid DESC").Offset(f.Offset).Limit(f.Count).Scan(&rows).Error
+		Order(search.OrderExprNulls(faceReviewOrders[f.Order], f.Reverse)).Offset(f.Offset).Limit(f.Count).Scan(&rows).Error
 	if err != nil {
 		return page, err
 	}
@@ -156,7 +237,7 @@ func listReviewFaces(db *gorm.DB, s *entity.Session, f faceReviewFilter, hidden 
 		page.Markers = append(page.Markers, faceReviewPreviewItem{
 			UID: m.MarkerUID, FileUID: m.FileUID, PhotoUID: row.PhotoUID, FileHash: row.FileHash,
 			Thumb: m.Thumb, Name: name, SubjUID: m.SubjUID, SubjSrc: m.SubjSrc, Src: m.MarkerSrc,
-			X: m.X, Y: m.Y, W: m.W, H: m.H, Score: m.Score, Review: m.MarkerReview,
+			X: m.X, Y: m.Y, W: m.W, H: m.H, Score: m.Score, Size: m.Size, Review: m.MarkerReview, FileName: row.FileName,
 			Revision: faceReviewRevision(m),
 		})
 	}
