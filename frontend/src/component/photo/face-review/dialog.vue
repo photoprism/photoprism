@@ -168,7 +168,7 @@
             v-model="target"
             v-model:menu="targetMenu"
             :label="$gettext('Choose a Person')"
-            :items="people"
+            :items="suggestedPeople"
             :disabled="submitting"
             item-title="Name"
             item-value="UID"
@@ -196,6 +196,7 @@
 import $api from "common/api";
 import PPhotoFaceReviewFilters from "./filters.vue";
 import typeaheadCache from "common/typeahead-cache";
+import { faceSuggestions, rememberFacePerson } from "common/face-suggestions";
 
 const maxSelection = 1000;
 const previewPath = "face-review/preview";
@@ -238,6 +239,9 @@ export default {
     };
   },
   computed: {
+    suggestedPeople() {
+      return faceSuggestions(this.people, this.$session);
+    },
     scope() {
       return this.photos.join(",");
     },
@@ -595,6 +599,9 @@ export default {
       }
       try {
         const { data } = await $api.post("face-review/jobs", body);
+        if (body.Action === "assign") {
+          rememberFacePerson(body.SubjUID, this.$session);
+        }
         const uids = body.Markers.map((m) => m.UID);
         this.panel = "";
         this.clear();

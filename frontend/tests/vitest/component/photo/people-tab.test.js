@@ -59,6 +59,7 @@ describe("PTabPhotoPeople face actions", () => {
       global: {
         mocks: {
           $gettext: (msg) => msg,
+          $session: { getUserUID: () => "us6sg6b2h8njw0sx" },
           $notify: {
             blockUI: vi.fn(),
             unblockUI: vi.fn(),
@@ -118,6 +119,21 @@ describe("PTabPhotoPeople face actions", () => {
     if (wrapper) {
       wrapper.unmount();
     }
+  });
+
+  it("promotes only the last saved person in suggestions without reordering the lookup list", async () => {
+    const [john] = mockPeople;
+    const zoe = { UID: "js6sg6b2h8njw0sy", Name: "Zoe" };
+    const vm = wrapper.vm;
+    vm.people = [john, zoe];
+    const marker = { SubjUID: zoe.UID, setName: vi.fn().mockResolvedValueOnce(unassignedMarker).mockRejectedValueOnce(new Error("failed")) };
+    expect(vm.suggestedPeople).toEqual([john, zoe]);
+    await vm.setName(marker);
+    expect(vm.suggestedPeople).toEqual([zoe, john]);
+    expect(vm.people).toEqual([john, zoe]);
+    marker.SubjUID = john.UID;
+    await expect(vm.setName(marker)).rejects.toThrow("failed");
+    expect(vm.suggestedPeople).toEqual([zoe, john]);
   });
 
   it("provides go-to-person and set-cover actions for assigned faces", async () => {

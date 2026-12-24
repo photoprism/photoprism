@@ -233,7 +233,7 @@
               v-if="isEditable"
               :model-value="markerInputValue(m.UID)"
               :search="markerInputSearch(m.UID)"
-              :items="knownPeople"
+              :items="suggestedPeople"
               item-title="Name"
               item-value="Name"
               :placeholder="$gettext('Name')"
@@ -494,6 +494,7 @@ import * as media from "common/media";
 import { isPdfDocument } from "common/pdf";
 import { is360Equirectangular } from "common/sphere";
 import typeaheadCache from "common/typeahead-cache";
+import { faceSuggestions, rememberFacePerson } from "common/face-suggestions";
 import { rules } from "common/form";
 import { Album, MaxLength as AlbumMaxLength } from "model/album";
 import { MaxLength as LabelMaxLength } from "model/label";
@@ -730,6 +731,10 @@ export default {
     // people.* / subjects.* WS events so the list stays current.
     knownPeople() {
       return this.chipState.people.options;
+    },
+    // Keep the locale-aware lookup order independent of the menu preference.
+    suggestedPeople() {
+      return faceSuggestions(this.knownPeople, this.$session);
     },
     labels() {
       if (!this.photo?.Labels) {
@@ -1430,6 +1435,7 @@ export default {
 
       this.commitMarkerName(marker, match, name);
     },
+    // Save the marker and remember its person for the next identification.
     commitMarkerName(marker, match, name) {
       const draft = this.markerDrafts[marker.UID];
       if (!draft) {
@@ -1452,6 +1458,7 @@ export default {
       marker
         .setName()
         .then(() => {
+          rememberFacePerson(marker.SubjUID, this.$session);
           this.$emit("reload-markers", marker);
         })
         .catch(() => {

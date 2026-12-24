@@ -64,7 +64,7 @@
               <v-combobox
                 v-else
                 v-model:search="m.Name"
-                :items="people"
+                :items="suggestedPeople"
                 item-title="Name"
                 item-value="Name"
                 :disabled="busy"
@@ -106,6 +106,7 @@ import { requestErrorDetails } from "common/api";
 import Marker from "model/marker";
 import Subject, { MaxLength as SubjectMaxLength } from "model/subject";
 import typeaheadCache from "common/typeahead-cache";
+import { faceSuggestions, rememberFacePerson } from "common/face-suggestions";
 import { rules } from "common/form";
 import PConfirmDialog from "component/confirm/dialog.vue";
 import PActionMenu from "component/action/menu.vue";
@@ -156,6 +157,12 @@ export default {
         origin: "auto",
       },
     };
+  },
+  computed: {
+    // Keep the original people list for lookups and reorder only menu suggestions.
+    suggestedPeople() {
+      return faceSuggestions(this.people, this.$session);
+    },
   },
   watch: {
     uid: function () {
@@ -394,6 +401,7 @@ export default {
       }
       this.confirm.visible = false;
     },
+    // Remember the canonical person only after the marker has been saved.
     setName(model) {
       if (this.busy || !model) {
         return;
@@ -404,12 +412,18 @@ export default {
 
       // Marker.setName() seeds the shared people cache, and the name combobox
       // reloads suggestions on focus, so no explicit refresh is needed here.
-      return model.setName().finally(() => {
-        this.$notify.unblockUI();
-        this.busy = false;
-        this.confirm.model = null;
-        this.confirm.visible = false;
-      });
+      return model
+        .setName()
+        .then((saved) => {
+          rememberFacePerson(model.SubjUID, this.$session);
+          return saved;
+        })
+        .finally(() => {
+          this.$notify.unblockUI();
+          this.busy = false;
+          this.confirm.model = null;
+          this.confirm.visible = false;
+        });
     },
   },
 };
