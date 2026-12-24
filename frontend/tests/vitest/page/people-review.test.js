@@ -26,6 +26,22 @@ describe("Review Faces", () => {
     expect(vm.photos).toEqual([]);
   });
 
+  it("keeps a group link separate from the library and returns to the same New view", () => {
+    const vm = review();
+    const cluster = "ABCDEF234567ABCDEF234567ABCDEFGH";
+    vm.$route = { query: { cluster: cluster.toLowerCase(), hidden: "yes" } };
+    expect(vm.cluster).toBe(cluster);
+    expect(vm.groupsRoute).toEqual({ name: "people_faces", query: { hidden: "yes" } });
+    expect(vm.photos).toEqual([]);
+    for (const invalid of ["", null, "bad", [cluster, cluster]]) {
+      vm.$route.query = { cluster: invalid };
+      expect(vm.cluster).toBeNull();
+    }
+    vm.$route.query = {};
+    expect(vm.cluster).toBe("");
+    expect(vm.groupsRoute.query).toEqual({});
+  });
+
   it("keeps the running batch visible while another waits", () => {
     const vm = review();
     vm.jobs = [

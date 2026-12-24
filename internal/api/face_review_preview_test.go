@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/base32"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -22,12 +23,16 @@ func TestFaceReviewPreview(t *testing.T) {
 	id := rnd.GenerateUID('b')
 	for _, suffix := range []string{
 		"?count=1001", "?offset=-1", "?count=0", "?subject=bad", "?exclude=bad", "?exclude=" + strings.Repeat(id+",", faceReviewSessionLimit) + id,
+		"?cluster=", "?cluster=unknown", "?cluster=" + strings.Repeat("0", 32), "?cluster=" + entity.FaceFixtures.Get("unknown").ID + "&cluster=",
 		"?q=" + strings.Repeat("q", 1025), "?year=-1", "?year=10000", "?type=other", "?order=name%20DESC", "?reverse=maybe",
 	} {
 		r := AuthenticatedRequest(app, http.MethodGet, path+suffix, token)
 		require.Equal(t, http.StatusBadRequest, r.Code, r.Body.String())
 	}
-	for _, body := range []string{`{}`, `{"Photos":[]}`, `{"Photos":["invalid"]}`, `{"Photos":["ps6sg6be2lvl0y11"],"Order":"other"}`} {
+	for _, body := range []string{
+		`{}`, `{"Photos":[]}`, `{"Photos":["invalid"]}`, `{"Photos":["ps6sg6be2lvl0y11"],"Order":"other"}`,
+		`{"Photos":["ps6sg6be2lvl0y11"],"Cluster":"bad"}`,
+	} {
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, path, body, token)
 		require.Equal(t, http.StatusBadRequest, r.Code, r.Body.String())
 	}
@@ -67,6 +72,83 @@ func TestFaceReviewPreview(t *testing.T) {
 	var selected faceReviewPage
 	require.NoError(t, json.Unmarshal(r.Body.Bytes(), &selected))
 	require.Equal(t, append(first.Markers, second.Markers...), selected.Markers)
+}
+
+func TestFaceReviewPreviewCluster(t *testing.T) {
+	app, router, _ := NewApiTest()
+	FaceReview(router)
+	token := AuthenticateAdmin(app, router)
+	const path = "/api/v1/face-review/preview"
+
+	raw, err := rnd.RandomBytes(20)
+	require.NoError(t, err)
+	cluster := entity.Face{ID: base32.StdEncoding.EncodeToString(raw), FaceSrc: entity.SrcAuto}
+	require.NoError(t, entity.Db().Create(&cluster).Error)
+	t.Cleanup(func() { entity.UnscopedDb().Delete(&entity.Face{}, "id = ?", cluster.ID) })
+	other := entity.FaceFixtures.Get("unknown").ID
+	person := entity.SubjectFixtures.Get("john-doe").SubjUID
+	file := entity.FileFixtures.Get("bridge.jpg")
+	private := entity.FileFixtures.Get("Photo06.png")
+	markers := []entity.Marker{
+		{FileUID: file.FileUID, FaceID: cluster.ID, Score: 95},
+		{FileUID: private.FileUID, FaceID: cluster.ID, Score: 75},
+		{FileUID: file.FileUID, FaceID: other},
+		{FileUID: file.FileUID, FaceID: cluster.ID, MarkerInvalid: true},
+		{FileUID: file.FileUID, FaceID: cluster.ID, SubjUID: person},
+		{FileUID: file.FileUID, FaceID: cluster.ID, MarkerName: "Already Identified"},
+	}
+	for i := range markers {
+		m := &markers[i]
+		m.MarkerType, m.X, m.W, m.H = entity.MarkerFace, float32(i+1)/10, 0.1, 0.1
+		require.NoError(t, entity.Db().Create(m).Error)
+		t.Cleanup(func() { entity.UnscopedDb().Delete(&entity.Marker{}, "marker_uid = ?", m.MarkerUID) })
+	}
+
+	read := func(query string) faceReviewPage {
+		t.Helper()
+		r := AuthenticatedRequest(app, http.MethodGet, path+"?cluster="+cluster.ID+query, token)
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		var page faceReviewPage
+		require.NoError(t, json.Unmarshal(r.Body.Bytes(), &page))
+		return page
+	}
+	first := read("&count=1&order=score")
+	require.EqualValues(t, 2, first.Total)
+	require.Len(t, first.Markers, 1)
+	require.Equal(t, markers[0].MarkerUID, first.Markers[0].UID)
+	second := read("&count=1&offset=1&order=score&subject=unknown")
+	require.Len(t, second.Markers, 1)
+	require.Equal(t, markers[1].MarkerUID, second.Markers[0].UID)
+	require.Zero(t, read("&subject="+person).Total)
+	require.EqualValues(t, 1, read("&q=bridge.jpg").Total)
+
+	filter := faceReviewFilter{Cluster: cluster.ID, Count: 10, Photos: []string{file.PhotoUID}}
+	body, err := json.Marshal(filter)
+	require.NoError(t, err)
+	r := AuthenticatedRequestWithBody(app, http.MethodPost, path, string(body), token)
+	require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+	var page faceReviewPage
+	require.NoError(t, json.Unmarshal(r.Body.Bytes(), &page))
+	require.EqualValues(t, 1, page.Total)
+	require.Equal(t, first.Markers, page.Markers)
+
+	guest := &entity.Session{}
+	guest.SetUser(entity.UserFixtures.Pointer("guest"))
+	filter.Photos = nil
+	page, err = listReviewFaces(entity.Db(), guest, filter, []string{markers[0].MarkerUID})
+	require.NoError(t, err)
+	require.Zero(t, page.Total)
+
+	// A regrouped detection must be reviewed again before it can be edited.
+	require.NoError(t, entity.Db().Model(&markers[0]).UpdateColumn("face_id", other).Error)
+	edit := faceReviewRequest{Action: "invalid", Markers: []faceReviewSelection{{markers[0].MarkerUID, first.Markers[0].Revision}}}
+	body, err = json.Marshal(edit)
+	require.NoError(t, err)
+	r = AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/face-review/jobs", string(body), token)
+	require.Equal(t, http.StatusConflict, r.Code, r.Body.String())
+	require.EqualValues(t, 1, read("").Total)
+	require.NoError(t, entity.Db().Model(&cluster).UpdateColumn("subj_uid", person).Error)
+	require.Zero(t, read("").Total)
 }
 
 func TestFaceReviewPreviewFilters(t *testing.T) {

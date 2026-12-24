@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"regexp"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -24,6 +25,9 @@ const faceReviewMarkerColumns = "markers.marker_uid, markers.file_uid, markers.m
 // final key so equal positions, dates and scores paginate deterministically.
 const faceReviewPosition = ", markers.file_uid ASC, markers.y ASC, markers.x ASC, markers.marker_uid ASC"
 
+// Face.SetEmbeddings stores the cluster ID as 32 Base32 characters.
+var faceReviewClusterID = regexp.MustCompile(`^[A-Z2-7]{32}$`)
+
 var faceReviewOrders = map[string]string{
 	"":      "markers.marker_uid DESC",
 	"taken": "photos.taken_at DESC" + faceReviewPosition,
@@ -36,6 +40,7 @@ var faceReviewOrders = map[string]string{
 type faceReviewFilter struct {
 	Photos   []string `form:"-"`
 	Subject  string   `form:"subject"`
+	Cluster  string   `form:"cluster" json:",omitempty"`
 	Q        string   `form:"q"`
 	Year     int      `form:"year"`
 	Type     string   `form:"type"`
@@ -67,7 +72,7 @@ type faceReviewPage struct {
 	Markers []faceReviewPreviewItem
 }
 
-// preview lists faces in the library or in the selected photos.
+// preview lists faces in the library, in an unnamed cluster or in selected photos.
 // The POST variant requires an explicit selection so an empty clipboard never
 // silently widens the scope to the entire library. The optional exclude filter
 // lists completed batch IDs from this review, separated by commas.
@@ -91,6 +96,15 @@ func (q *faceReviewQueue) preview(c *gin.Context) {
 			}
 		}
 	} else if c.ShouldBindQuery(&f) != nil {
+		AbortBadRequest(c)
+		return
+	}
+
+	if ids, present := c.GetQueryArray("cluster"); present && (len(ids) != 1 || ids[0] == "" || c.Request.Method == http.MethodPost) {
+		AbortBadRequest(c)
+		return
+	}
+	if f.Cluster != "" && !faceReviewClusterID.MatchString(f.Cluster) {
 		AbortBadRequest(c)
 		return
 	}
@@ -131,6 +145,7 @@ func (q *faceReviewQueue) preview(c *gin.Context) {
 	c.JSON(http.StatusOK, page)
 }
 
+// listReviewFaces applies the same visibility and review scope to the count and page.
 func listReviewFaces(db *gorm.DB, s *entity.Session, f faceReviewFilter, hidden []string) (faceReviewPage, error) {
 	page := faceReviewPage{Markers: make([]faceReviewPreviewItem, 0, f.Count)}
 	q := db.Table("markers").
@@ -207,11 +222,16 @@ func listReviewFaces(db *gorm.DB, s *entity.Session, f faceReviewFilter, hidden 
 		}
 	}
 
-	switch f.Subject {
-	case "unknown":
+	// A group in People > New may have been named since the user opened it.
+	// A marker can also have been identified independently of its cluster.
+	if f.Cluster != "" {
+		q = q.Joins("JOIN faces ON faces.id = markers.face_id").
+			Where("markers.face_id = ? AND COALESCE(faces.subj_uid, '') = ''", f.Cluster)
+	}
+	if f.Cluster != "" || f.Subject == "unknown" {
 		q = q.Where("(markers.subj_uid IS NULL OR markers.subj_uid = '') AND COALESCE(markers.marker_name, '') = ''")
-	case "":
-	default:
+	}
+	if f.Subject != "" && f.Subject != "unknown" {
 		q = q.Where("markers.subj_uid = ?", f.Subject)
 	}
 

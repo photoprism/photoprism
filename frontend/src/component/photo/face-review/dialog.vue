@@ -1,7 +1,7 @@
 <template>
   <section ref="review" class="face-review" :class="{ 'has-selection': selected.size }">
     <p-photo-face-review-filters :model-value="criteria" @update:model-value="changeCriteria">
-      <template #person>
+      <template v-if="!cluster" #person>
         <v-autocomplete
           :model-value="subject"
           :items="filters"
@@ -108,7 +108,7 @@
         <v-btn icon="mdi-close" density="compact" variant="text" :aria-label="$gettext('Clear Selection')" :title="$gettext('Clear Selection')" @click="clear"></v-btn>
       </div>
       <div class="review-buttons">
-        <v-btn variant="tonal" class="action-reject" :disabled="!samePerson" :title="rejectLabel" @click="ask('reject')">
+        <v-btn v-if="!cluster" variant="tonal" class="action-reject" :disabled="!samePerson" :title="rejectLabel" @click="ask('reject')">
           {{ rejectLabel }}
         </v-btn>
         <v-btn variant="flat" color="highlight" class="action-assign" :disabled="!people.length" @click="ask('assign')">
@@ -205,6 +205,7 @@ export default {
   components: { PPhotoFaceReviewFilters },
   props: {
     visible: { type: Boolean, default: true },
+    cluster: { type: String, default: "" },
     photos: { type: Array, default: () => [] },
     pending: { type: Array, default: () => [] },
     exclude: { type: String, default: "" },
@@ -286,7 +287,7 @@ export default {
       if (this.pageOverLimit) {
         return this.$gettext("Select up to 1,000 faces at a time.");
       }
-      if (this.selected.size && !this.samePerson) {
+      if (!this.cluster && this.selected.size && !this.samePerson) {
         return this.$gettext("Select faces with the same name to reject a match.");
       }
       return this.$gettext("Select the faces you want to correct.");
@@ -431,8 +432,8 @@ export default {
       }
       const opts = { signal: controller.signal };
       try {
-        const { photos, subject, size, offset, exclude, criteria } = this;
-        const params = { ...criteria, subject, count: size, offset, ...(exclude && { exclude }) };
+        const { photos, cluster, subject, size, offset, exclude, criteria } = this;
+        const params = { ...criteria, ...(cluster ? { cluster } : { subject }), count: size, offset, ...(exclude && { exclude }) };
         // Both scopes use the same filters. The existing selection API uses PascalCase.
         const response = photos.length
           ? await $api.post(previewPath, { Photos: photos, ...Object.fromEntries(Object.entries(params).map(([key, value]) => [key[0].toUpperCase() + key.slice(1), value])) }, opts)

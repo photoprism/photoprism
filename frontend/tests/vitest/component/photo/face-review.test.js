@@ -69,6 +69,32 @@ describe("Face review", () => {
     expect(post.mock.lastCall[1]).toEqual({ Photos: ["photo1", "photo2"], Count: 100, Offset: 0, Subject: "p1" });
   });
 
+  it("keeps the unnamed group on every preview and only offers applicable actions", async () => {
+    const cluster = "ABCDEF234567ABCDEF234567ABCDEFGH";
+    get.mockResolvedValue({ data: { Markers: [faces[3]], Total: 106 } });
+    const vm = await open({ cluster });
+    expect(get.mock.lastCall[1].params).toEqual({ cluster, count: 100, offset: 0 });
+    expect(wrapper.find(".input-person").exists()).toBe(false);
+    vm.changeCriteria({ order: "score", year: 2024 });
+    await flushPromises();
+    vm.changePage(2);
+    await flushPromises();
+    expect(get.mock.lastCall[1].params).toMatchObject({ cluster, year: 2024, order: "score", offset: 100 });
+    await wrapper.get(".face-toggle").trigger("click");
+    expect(wrapper.find(".action-reject").exists()).toBe(false);
+    expect(wrapper.find(".action-assign").exists()).toBe(true);
+    await wrapper.get(".action-invalid").trigger("click");
+    await wrapper.get(".action-confirm").trigger("click");
+    await flushPromises();
+    expect(post).toHaveBeenCalledWith("face-review/jobs", { Action: "invalid", Markers: [{ UID: "d", Revision: "r4" }] });
+    await wrapper.setProps({ refreshKey: 1, exclude: "batch" });
+    await flushPromises();
+    expect(get.mock.lastCall[1].params).toMatchObject({ cluster, exclude: "batch" });
+    await wrapper.setProps({ photos: ["photo3"] });
+    await flushPromises();
+    expect(post.mock.lastCall[1]).toMatchObject({ Photos: ["photo3"], Cluster: cluster });
+  });
+
   it("checks individual faces and sends only those revisions after confirmation", async () => {
     const vm = await open();
     expect(vm.selected.size).toBe(0);

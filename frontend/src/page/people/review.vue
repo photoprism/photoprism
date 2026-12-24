@@ -1,9 +1,17 @@
 <template>
   <div class="p-page p-page-face-review">
     <template v-if="active">
-      <div v-if="selectedOnly" class="review-scope d-flex align-center flex-wrap ga-2 px-4 py-2">
-        <v-icon size="18">mdi-image-multiple</v-icon>
-        <strong>{{ $gettext("Selected Photos") }} · {{ photos.length }}</strong>
+      <div v-if="cluster !== '' || selectedOnly" class="review-scope d-flex align-center flex-wrap ga-2 px-4 py-2">
+        <template v-if="cluster !== ''">
+          <v-btn class="action-back-groups" variant="tonal" size="small" prepend-icon="mdi-arrow-left" :to="groupsRoute">
+            {{ $gettext("Groups") }}
+          </v-btn>
+          <strong>{{ $gettext("Unidentified") }}</strong>
+        </template>
+        <template v-if="selectedOnly">
+          <v-icon size="18">mdi-image-multiple</v-icon>
+          <strong>{{ $gettext("Selected Photos") }} · {{ photos.length }}</strong>
+        </template>
         <v-spacer></v-spacer>
         <v-btn variant="text" size="small" @click="showLibrary">{{ $gettext("Show All Faces") }}</v-btn>
       </div>
@@ -93,11 +101,13 @@
           </template>
         </v-navigation-drawer>
       </teleport>
-      <v-alert v-if="selectedOnly && !photos.length" class="ma-3" variant="tonal" type="info">{{ $gettext("No photos selected") }}</v-alert>
+      <v-alert v-if="cluster === null" class="ma-3" variant="tonal" type="info">{{ $gettext("Selection not found") }}</v-alert>
+      <v-alert v-else-if="selectedOnly && !photos.length" class="ma-3" variant="tonal" type="info">{{ $gettext("No photos selected") }}</v-alert>
       <p-photo-face-review-dialog
         v-else
-        :key="selectedOnly ? 'selection' : 'library'"
+        :key="(selectedOnly ? 'selection' : 'library') + cluster"
         :visible="active"
+        :cluster="cluster"
         :photos="photos"
         :pending="pending"
         :refresh-key="refreshKey"
@@ -170,6 +180,18 @@ export default {
     },
     selectedOnly() {
       return this.$route.query.selection === "1";
+    },
+    // Never turn a malformed or repeated group parameter into a library-wide review.
+    cluster() {
+      const { cluster } = this.$route.query;
+      if (cluster === undefined) {
+        return "";
+      }
+      return typeof cluster === "string" && /^[A-Z2-7]{32}$/i.test(cluster) ? cluster.toUpperCase() : null;
+    },
+    // Preserve the New tab's visibility setting when returning to its group list.
+    groupsRoute() {
+      return { name: "people_faces", query: this.$route.query.hidden === "yes" ? { hidden: "yes" } : {} };
     },
     photos() {
       return this.selectedOnly ? [...new Set(this.$clipboard.selection)] : [];
