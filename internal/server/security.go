@@ -17,7 +17,8 @@ var Security = func(conf *config.Config) gin.HandlerFunc {
 	landingPath := conf.FrontendUri("")
 
 	return func(c *gin.Context) {
-		if strings.HasPrefix(c.Request.URL.Path, proxyPathPrefix) {
+		// Instances set the headers of the responses that the Portal proxy forwards.
+		if conf.PortalProxy() && strings.HasPrefix(c.Request.URL.Path, proxyPathPrefix) {
 			return
 		}
 

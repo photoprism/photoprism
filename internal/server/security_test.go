@@ -17,7 +17,9 @@ import (
 func TestSecurityMiddlewareSkipsPortalProxy(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
-	conf := config.TestConfig()
+	conf := config.NewMinimalTestConfig(t.TempDir())
+	conf.Options().Edition = config.Portal
+	conf.Options().PortalProxy = true
 
 	r := gin.New()
 	r.Use(Security(conf))
@@ -50,6 +52,15 @@ func TestSecurityMiddlewareSkipsPortalProxy(t *testing.T) {
 		assert.Empty(t, w.Header().Get(header.ContentSecurityPolicy))
 		assert.Empty(t, w.Header().Get(header.XFrameOptions))
 		assert.Empty(t, w.Header().Get(header.RobotsTag))
+	})
+	t.Run("AddsHeadersIfProxyIsDisabled", func(t *testing.T) {
+		conf.Options().PortalProxy = false
+		t.Cleanup(func() { conf.Options().PortalProxy = true })
+		w := doRequest(header.MethodGet, proxyPath)
+
+		require.Equal(t, http.StatusOK, w.Code)
+		assert.Equal(t, header.DefaultContentSecurityPolicy, w.Header().Get(header.ContentSecurityPolicy))
+		assert.Equal(t, header.DefaultFrameOptions, w.Header().Get(header.XFrameOptions))
 	})
 	t.Run("AddsHeadersForNonProxyPath", func(t *testing.T) {
 		w := doRequest(header.MethodGet, regularPath)
