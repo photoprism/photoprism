@@ -64,7 +64,7 @@
               <v-combobox
                 v-else
                 v-model:search="m.Name"
-                :items="people"
+                :items="suggestedPeople"
                 item-title="Name"
                 item-value="Name"
                 :disabled="busy"
@@ -106,6 +106,7 @@ import { requestErrorDetails } from "common/api";
 import Marker from "model/marker";
 import Subject, { MaxLength as SubjectMaxLength } from "model/subject";
 import typeaheadCache from "common/typeahead-cache";
+import { faceSuggestions } from "common/face-suggestions";
 import { rules } from "common/form";
 import PConfirmDialog from "component/confirm/dialog.vue";
 import PActionMenu from "component/action/menu.vue";
@@ -156,6 +157,11 @@ export default {
         origin: "auto",
       },
     };
+  },
+  computed: {
+    suggestedPeople() {
+      return faceSuggestions(this.people);
+    },
   },
   watch: {
     uid: function () {

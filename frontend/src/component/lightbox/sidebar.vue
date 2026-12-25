@@ -233,7 +233,7 @@
               v-if="isEditable"
               :model-value="markerInputValue(m.UID)"
               :search="markerInputSearch(m.UID)"
-              :items="knownPeople"
+              :items="suggestedPeople"
               item-title="Name"
               item-value="Name"
               :placeholder="$gettext('Name')"
@@ -494,6 +494,7 @@ import * as media from "common/media";
 import { isPdfDocument } from "common/pdf";
 import { is360Equirectangular } from "common/sphere";
 import typeaheadCache from "common/typeahead-cache";
+import { faceSuggestions } from "common/face-suggestions";
 import { rules } from "common/form";
 import { Album, MaxLength as AlbumMaxLength } from "model/album";
 import { MaxLength as LabelMaxLength } from "model/label";
@@ -730,6 +731,9 @@ export default {
     // people.* / subjects.* WS events so the list stays current.
     knownPeople() {
       return this.chipState.people.options;
+    },
+    suggestedPeople() {
+      return faceSuggestions(this.knownPeople);
     },
     labels() {
       if (!this.photo?.Labels) {
