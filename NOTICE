@@ -9,7 +9,7 @@ The following 3rd-party software packages may be used by or distributed with
 PhotoPrism. Any information relevant to third-party vendors listed below are
 collected using common, reasonable means.
 
-Date generated: 2026-12-23
+Date generated: 2026-12-25
 
 ================================================================================
 
@@ -1029,8 +1029,8 @@ License: Apache-2.0 (https://github.com/dustinkirkland/golang-petname/blob/fdd95
 --------------------------------------------------------------------------------
 
 Package: github.com/emersion/go-webdav
-Version: v0.8.1
-License: MIT (https://github.com/emersion/go-webdav/blob/v0.8.1/LICENSE)
+Version: v0.8.2
+License: MIT (https://github.com/emersion/go-webdav/blob/v0.8.2/LICENSE)
 
 The MIT License (MIT)
 
@@ -2433,8 +2433,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 --------------------------------------------------------------------------------
 
 Package: github.com/golang/geo
-Version: v0.0.0-20261222185739-114023516a59
-License: Apache-2.0 (https://github.com/golang/geo/blob/114023516a59/LICENSE)
+Version: v0.0.0-20261223120245-6669d6810fe2
+License: Apache-2.0 (https://github.com/golang/geo/blob/6669d6810fe2/LICENSE)
 
 
                                  Apache License
@@ -3822,8 +3822,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/jackc/pgx/v5
-Version: v5.13.0
-License: MIT (https://github.com/jackc/pgx/blob/v5.13.0/LICENSE)
+Version: v5.14.0
+License: MIT (https://github.com/jackc/pgx/blob/v5.14.0/LICENSE)
 
 Copyright (c) 2013-2021 Jack Christensen
 
@@ -3851,8 +3851,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/jackc/puddle/v2
-Version: v2.2.3
-License: MIT (https://github.com/jackc/puddle/blob/v2.2.3/LICENSE)
+Version: v2.2.4
+License: MIT (https://github.com/jackc/puddle/blob/v2.2.4/LICENSE)
 
 Copyright (c) 2018 Jack Christensen
 
@@ -4877,8 +4877,8 @@ License:
 --------------------------------------------------------------------------------
 
 Package: github.com/lucasb-eyer/go-colorful
-Version: v1.4.1
-License: MIT (https://github.com/lucasb-eyer/go-colorful/blob/v1.4.1/LICENSE)
+Version: v1.5.0
+License: MIT (https://github.com/lucasb-eyer/go-colorful/blob/v1.5.0/LICENSE)
 
 Copyright (c) 2013 Lucas Beyer
 
@@ -6282,8 +6282,8 @@ License: Apache-2.0 (https://github.com/prometheus/client_model/blob/v0.6.3/LICE
 --------------------------------------------------------------------------------
 
 Package: github.com/prometheus/common
-Version: v0.74.0
-License: Apache-2.0 (https://github.com/prometheus/common/blob/v0.74.0/LICENSE)
+Version: v0.75.0
+License: Apache-2.0 (https://github.com/prometheus/common/blob/v0.75.0/LICENSE)
 
                                  Apache License
                            Version 2.0, January 2004
