@@ -916,6 +916,23 @@ func (m *File) RedactForSession(sess *Session, resource acl.Resource) *File {
 	return m
 }
 
+// updateFrames recalculates FileFrames from FileFPS and FileDuration when
+// both are positive and the result fits in a signed 32-bit column.
+func (m *File) updateFrames() {
+	if m.FileFPS <= 0 || m.FileDuration <= 0 {
+		return
+	}
+
+	frames := math.Round(m.FileFPS * m.FileDuration.Seconds())
+
+	if math.IsNaN(frames) || math.IsInf(frames, 0) || frames < 0 || frames > math.MaxInt32 {
+		m.FileFrames = 0
+		return
+	}
+
+	m.FileFrames = int(frames)
+}
+
 // SetDuration sets the video/animation duration.
 func (m *File) SetDuration(d time.Duration) {
 	if d <= 0 {
@@ -924,13 +941,10 @@ func (m *File) SetDuration(d time.Duration) {
 
 	m.FileDuration = d.Round(10e6)
 
-	// Update number of frames.
-	if m.FileFrames == 0 && m.FileFPS > 1 {
-		m.FileFrames = int(math.Round(m.FileFPS * m.FileDuration.Seconds()))
-	}
-
-	// Update number of frames per second.
-	if m.FileFPS == 0 && m.FileFrames > 1 {
+	// Update number of frames or frame rate.
+	if m.FileFPS > 0 {
+		m.updateFrames()
+	} else if m.FileFPS == 0 && m.FileFrames > 1 && m.FileDuration > 0 {
 		m.FileFPS = float64(m.FileFrames) / m.FileDuration.Seconds()
 	}
 }
@@ -948,21 +962,17 @@ func (m *File) Bitrate() float64 {
 
 // SetFPS sets the average number of frames per second.
 func (m *File) SetFPS(frameRate float64) {
-	if frameRate <= 0 {
+	if frameRate <= 0 || math.IsNaN(frameRate) || math.IsInf(frameRate, 0) {
 		return
 	}
 
 	m.FileFPS = frameRate
-
-	// Update number of frames.
-	if m.FileFrames == 0 && m.FileDuration > time.Second {
-		m.FileFrames = int(math.Round(m.FileFPS * m.FileDuration.Seconds()))
-	}
+	m.updateFrames()
 }
 
 // SetFrames sets the number of video/animation frames.
 func (m *File) SetFrames(n int) {
-	if n <= 0 {
+	if n <= 0 || n > math.MaxInt32 {
 		return
 	}
 
