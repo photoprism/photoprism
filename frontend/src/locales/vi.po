@@ -945,7 +945,7 @@ msgstr "Đã kiểm tra"
 
 #: src/page/auth/instances.vue:38
 msgid "Choose an instance to continue:"
-msgstr "Chọn một phiên bản để tiếp tục:"
+msgstr "Chọn một bản cài đặt để tiếp tục:"
 
 #: src/component/photo/edit/files.vue:321
 msgid "Chroma"
@@ -2272,7 +2272,7 @@ msgstr "Kế thừa"
 #: src/component/cluster/node/groups.vue:148 src/options/admin.js:37
 #: src/options/admin.js:38 src/locales.js:411 src/options/auth.js:14
 msgid "Instance"
-msgstr "Phiên bản"
+msgstr "Bản cài đặt"
 
 #: src/component/photo/edit/files.vue:128
 msgid "Instance ID"
@@ -2280,13 +2280,13 @@ msgstr "ID phiên bản"
 
 #: src/component/cluster/node/users.vue:270
 msgid "Instance unreachable. Try again once it's back online."
-msgstr "Không thể kết nối với phiên bản. Hãy thử lại khi phiên bản hoạt động trở lại."
+msgstr "Không thể kết nối với bản cài đặt. Hãy thử lại khi bản cài đặt hoạt động trở lại."
 
 #: src/component/navigation.vue:168 src/component/navigation.vue:452
 #: src/component/user/edit/dialog.vue:27 src/page/admin/users.vue:303
 #: src/app/routes.js:261 src/locales.js:412
 msgid "Instances"
-msgstr "Các phiên bản"
+msgstr "Các bản cài đặt"
 
 #: src/locales.js:471
 msgid "Insufficient storage"
@@ -2921,7 +2921,7 @@ msgstr "Không có hình ảnh được chỉnh sửa gần đây"
 
 #: src/component/cluster/instance-access.vue:49
 msgid "No registered instances."
-msgstr "Chưa có phiên bản nào được đăng ký."
+msgstr "Chưa có bản cài đặt nào được đăng ký."
 
 #: src/component/meta/location/dialog.vue:84
 msgid "No results"
@@ -2949,7 +2949,7 @@ msgstr "Không, cám ơn"
 
 #: src/component/cluster/node/users.vue:47
 msgid "No users on this instance."
-msgstr "Không có người dùng nào trên phiên bản này."
+msgstr "Không có người dùng nào trên bản cài đặt này."
 
 #: src/page/library/errors.vue:71
 msgid "No warnings or error containing this keyword. Note that search is case-sensitive."
@@ -3339,7 +3339,7 @@ msgstr "Xin lưu ý rằng việc thay đổi mật khẩu sẽ khiến bạn đ
 
 #: src/page/connect.vue:57 src/page/connect.vue:65 src/page/connect.vue:47
 msgid "Please restart your instance for the changes to take effect."
-msgstr "Vui lòng khởi động lại phiên bản của bạn để những thay đổi có hiệu lực."
+msgstr "Vui lòng khởi động lại bản cài đặt của bạn để những thay đổi có hiệu lực."
 
 #: src/common/notify.js:129
 msgid "Please wait…"
@@ -3597,7 +3597,7 @@ msgstr "Xóa các tập tin đã nhập để tiết kiệm dung lượng. Các 
 
 #: src/page/cluster/nodes.vue:108 src/locales.js:413
 msgid "Remove the selected instance from the cluster registry?"
-msgstr "Xóa phiên bản đã chọn khỏi sổ đăng ký cụm?"
+msgstr "Xóa bản cài đặt đã chọn khỏi sổ đăng ký cụm?"
 
 #: src/page/cluster/nodes.vue:270 src/locales.js:377
 msgid "Removed"
@@ -3927,7 +3927,7 @@ msgstr "Đặt làm Ảnh bìa"
 
 #: src/component/cluster/node/groups.vue:140
 msgid "Set on Instance"
-msgstr "Được đặt trên phiên bản"
+msgstr "Được đặt trên bản cài đặt"
 
 #: src/component/navigation.vue:308 src/component/navigation.vue:439
 #: src/component/navigation.vue:494 src/component/client/edit/dialog.vue:52
@@ -4309,11 +4309,11 @@ msgstr "Chỉ mục hiện chứa %{n} tệp ẩn."
 
 #: src/component/cluster/node/users.vue:265
 msgid "The instance rejected the cluster credentials."
-msgstr "Phiên bản đã từ chối thông tin đăng nhập của cụm."
+msgstr "Bản cài đặt đã từ chối thông tin đăng nhập của cụm."
 
 #: src/component/cluster/node/users.vue:268
 msgid "The instance returned an unexpected redirect."
-msgstr "Phiên bản này đã trả về một chuyển hướng không mong đợi."
+msgstr "Bản cài đặt này đã trả về một chuyển hướng không mong đợi."
 
 #: src/locales.js:468
 msgid "The wakeup interval is %s, but must be 1h or less"
@@ -4345,7 +4345,7 @@ msgstr "Trường này là bắt buộc"
 
 #: src/page/auth/instances.vue:220
 msgid "This instance has no site URL configured."
-msgstr "Phiên bản này chưa được cấu hình URL trang web."
+msgstr "Bản cài đặt này chưa được cấu hình URL trang web."
 
 #: src/component/settings/webdav.vue:58 src/page/services.vue:94
 msgid "This mounts the originals folder as a network drive and allows you to open, edit, and delete files from your computer or smartphone as if they were local."
@@ -4940,7 +4940,7 @@ msgstr "Cậu không thể tự thay đổi vai trò của mình đâu."
 
 #: src/page/auth/instances.vue:34
 msgid "You do not have access to any instances."
-msgstr "Bạn không có quyền truy cập vào bất kỳ phiên bản nào."
+msgstr "Bạn không có quyền truy cập vào bất kỳ bản cài đặt nào."
 
 #: src/component/album/clipboard.vue:139 src/component/album/clipboard.vue:150
 msgid "You may only select one item"
