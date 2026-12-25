@@ -429,6 +429,12 @@ func TestNewSearchMediaRequest(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, 0, r.Form.Quality)
 	})
+	t.Run("InvalidCollection", func(t *testing.T) {
+		for _, collection := range []string{"null", "null\xff", "0\x00", "as6sg6bxpogaaba7\xff"} {
+			_, _, err := newSearchMediaRequest(SearchMediaInput{Collection: collection}, nil, customize.FeatureSettings{})
+			assert.ErrorContains(t, err, "collection must be a collection UID", "%q", collection)
+		}
+	})
 	t.Run("Invalid", func(t *testing.T) {
 		for name, input := range map[string]SearchMediaInput{
 			"limit must be greater than 0":    {Limit: -1},
