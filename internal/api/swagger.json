@@ -133,6 +133,215 @@
             },
             "type": "object"
         },
+        "api.faceReviewFilter": {
+            "properties": {
+                "Photos": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "cluster": {
+                    "type": "string"
+                },
+                "count": {
+                    "type": "integer"
+                },
+                "exclude": {
+                    "type": "string"
+                },
+                "favorite": {
+                    "type": "boolean"
+                },
+                "multiple": {
+                    "type": "boolean"
+                },
+                "offset": {
+                    "type": "integer"
+                },
+                "order": {
+                    "type": "string"
+                },
+                "q": {
+                    "type": "string"
+                },
+                "reverse": {
+                    "type": "boolean"
+                },
+                "skipped": {
+                    "type": "string"
+                },
+                "subject": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "year": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "api.faceReviewPage": {
+            "properties": {
+                "markers": {
+                    "items": {
+                        "$ref": "#/definitions/api.faceReviewPreviewItem"
+                    },
+                    "type": "array"
+                },
+                "total": {
+                    "format": "int64",
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "api.faceReviewPreviewItem": {
+            "properties": {
+                "fileHash": {
+                    "type": "string"
+                },
+                "fileName": {
+                    "type": "string"
+                },
+                "fileUID": {
+                    "type": "string"
+                },
+                "h": {
+                    "format": "float32",
+                    "type": "number"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "photoUID": {
+                    "type": "string"
+                },
+                "review": {
+                    "type": "boolean"
+                },
+                "revision": {
+                    "type": "string"
+                },
+                "score": {
+                    "type": "integer"
+                },
+                "size": {
+                    "type": "integer"
+                },
+                "src": {
+                    "type": "string"
+                },
+                "subjSrc": {
+                    "type": "string"
+                },
+                "subjUID": {
+                    "type": "string"
+                },
+                "thumb": {
+                    "type": "string"
+                },
+                "uid": {
+                    "type": "string"
+                },
+                "w": {
+                    "format": "float32",
+                    "type": "number"
+                },
+                "x": {
+                    "format": "float32",
+                    "type": "number"
+                },
+                "y": {
+                    "format": "float32",
+                    "type": "number"
+                }
+            },
+            "type": "object"
+        },
+        "api.faceReviewRequest": {
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "markers": {
+                    "items": {
+                        "$ref": "#/definitions/api.faceReviewSelection"
+                    },
+                    "type": "array"
+                },
+                "subjUID": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "api.faceReviewSelection": {
+            "properties": {
+                "revision": {
+                    "type": "string"
+                },
+                "uid": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "api.faceReviewStatus": {
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "canUndo": {
+                    "type": "boolean"
+                },
+                "changed": {
+                    "type": "integer"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "failed": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "markerUIDs": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "processed": {
+                    "type": "integer"
+                },
+                "skipped": {
+                    "type": "integer"
+                },
+                "state": {
+                    "type": "string"
+                },
+                "subjUID": {
+                    "type": "string"
+                },
+                "total": {
+                    "type": "integer"
+                },
+                "undoOf": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
         "authn.GrantType": {
             "enum": [
                 "",
@@ -8533,6 +8742,388 @@
                 "summary": "searches the error logs and returns the results as JSON",
                 "tags": [
                     "Logs"
+                ]
+            }
+        },
+        "/api/v1/face-review/jobs": {
+            "get": {
+                "operationId": "FaceReviewJobs",
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "items": {
+                                "$ref": "#/definitions/api.faceReviewStatus"
+                            },
+                            "type": "array"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    }
+                },
+                "summary": "Shows the current session's face review queue and recent edits",
+                "tags": [
+                    "People"
+                ]
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "operationId": "SubmitFaceReview",
+                "parameters": [
+                    {
+                        "description": "Marker UIDs and revisions from preview, action, and target SubjUID for assign",
+                        "in": "body",
+                        "name": "review",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.faceReviewRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/api.faceReviewStatus"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    }
+                },
+                "summary": "Queues assign, reject or invalid for 1 to 1000 selected face markers",
+                "tags": [
+                    "People"
+                ]
+            }
+        },
+        "/api/v1/face-review/jobs/{id}/undo": {
+            "post": {
+                "operationId": "UndoFaceReview",
+                "parameters": [
+                    {
+                        "description": "Completed job ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/api.faceReviewStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    }
+                },
+                "summary": "Undo a recent face review owned by the current session",
+                "tags": [
+                    "People"
+                ]
+            }
+        },
+        "/api/v1/face-review/preview": {
+            "get": {
+                "operationId": "FaceReviewPreview",
+                "parameters": [
+                    {
+                        "description": "Person UID or unknown",
+                        "in": "query",
+                        "name": "subject",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Unnamed face group ID",
+                        "in": "query",
+                        "name": "cluster",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Title or filename",
+                        "in": "query",
+                        "name": "q",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Year taken",
+                        "in": "query",
+                        "name": "year",
+                        "type": "integer"
+                    },
+                    {
+                        "description": "Media type",
+                        "enum": [
+                            "photo",
+                            "video"
+                        ],
+                        "in": "query",
+                        "name": "type",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Only favorites",
+                        "in": "query",
+                        "name": "favorite",
+                        "type": "boolean"
+                    },
+                    {
+                        "description": "Only files with multiple visible faces",
+                        "in": "query",
+                        "name": "multiple",
+                        "type": "boolean"
+                    },
+                    {
+                        "description": "Sort order",
+                        "enum": [
+                            "taken",
+                            "name",
+                            "size",
+                            "score",
+                            "face"
+                        ],
+                        "in": "query",
+                        "name": "order",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Reverse the sort order",
+                        "in": "query",
+                        "name": "reverse",
+                        "type": "boolean"
+                    },
+                    {
+                        "description": "Comma-separated job IDs to hide completed changes",
+                        "in": "query",
+                        "name": "exclude",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Review visible faces skipped by this job",
+                        "in": "query",
+                        "name": "skipped",
+                        "type": "string"
+                    },
+                    {
+                        "default": 100,
+                        "description": "Page size",
+                        "in": "query",
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "name": "count",
+                        "type": "integer"
+                    },
+                    {
+                        "default": 0,
+                        "description": "Page offset",
+                        "in": "query",
+                        "minimum": 0,
+                        "name": "offset",
+                        "type": "integer"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/api.faceReviewPage"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    }
+                },
+                "summary": "Finds faces for review",
+                "tags": [
+                    "People"
+                ]
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "operationId": "FaceReviewSelection",
+                "parameters": [
+                    {
+                        "description": "Photos (1 to 1000 UIDs) and optional review filters",
+                        "in": "body",
+                        "name": "filter",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.faceReviewFilter"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/api.faceReviewPage"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/i18n.Response"
+                        }
+                    }
+                },
+                "summary": "Finds faces in selected photos",
+                "tags": [
+                    "People"
                 ]
             }
         },

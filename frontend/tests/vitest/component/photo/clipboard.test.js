@@ -47,12 +47,14 @@ function mountClipboard({ featureOverrides = {}, allowAccessAll = true, allowDel
         $config: {
           getSettings: () => ({ features }),
           allow: allowMock,
+          allowFaceReview: () => !!features.people,
           feature: vi.fn().mockReturnValue(true),
           values: {},
           apiUri: "/api/v1",
           downloadToken: "2lbh9x09",
         },
         $clipboard: clipboard,
+        $router: { push: vi.fn() },
         $notify: {
           success: vi.fn(),
           error: vi.fn(),
@@ -80,6 +82,19 @@ function mountClipboard({ featureOverrides = {}, allowAccessAll = true, allowDel
 }
 
 describe("component/photo/clipboard", () => {
+  it("opens face review only for an allowed selection without putting its photo IDs in the URL", async () => {
+    const { wrapper } = mountClipboard({ featureOverrides: { people: true } });
+    await wrapper.get(".action-review-faces").trigger("click");
+    expect(wrapper.vm.$router.push).toHaveBeenCalledWith({ name: "people_review", query: { selection: "1" } });
+    wrapper.vm.selection = [];
+    wrapper.vm.reviewFaces();
+    expect(wrapper.vm.$router.push).toHaveBeenCalledOnce();
+    const denied = mountClipboard().wrapper;
+    expect(denied.find(".action-review-faces").exists()).toBe(false);
+    denied.vm.reviewFaces();
+    expect(denied.vm.$router.push).not.toHaveBeenCalled();
+  });
+
   it("publishes dialog.batchedit when the feature flag is enabled and multiple photos are selected", () => {
     const { wrapper, publish, clipboard } = mountClipboard();
 

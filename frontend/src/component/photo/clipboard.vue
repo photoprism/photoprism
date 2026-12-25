@@ -55,6 +55,19 @@
           @click.stop="batchRestore"
         ></v-btn>
         <v-btn
+          v-if="canReviewFaces && context !== contexts.Archive && context !== contexts.Hidden"
+          key="action-review-faces"
+          :title="$gettext('Review Faces')"
+          :aria-label="$gettext('Review Faces')"
+          icon="mdi-face-recognition"
+          color="edit"
+          variant="elevated"
+          density="comfortable"
+          :disabled="!selection.length || busy"
+          class="action-review-faces"
+          @click.stop="reviewFaces"
+        ></v-btn>
+        <v-btn
           v-if="canEdit"
           key="action-edit"
           :title="$gettext('Edit')"
@@ -218,6 +231,7 @@ export default {
       canApprove: canManagePhotos,
       canManage: canManagePhotos && features.albums,
       canEdit: canEdit,
+      canReviewFaces: this.$config.allowFaceReview(),
       canBatchEdit: canEdit && this.$config.allow("photos", "access_all") && features.batchEdit,
       canEditAlbum: this.$config.allow("albums", "update") && features.albums,
       busy: false,
@@ -234,6 +248,13 @@ export default {
     };
   },
   methods: {
+    reviewFaces() {
+      if (this.busy || !this.canReviewFaces || !this.selection.length) {
+        return;
+      }
+      this.expanded = false;
+      this.$router.push({ name: "people_review", query: { selection: "1" } });
+    },
     clearClipboard() {
       this.$clipboard.clear();
       this.expanded = false;

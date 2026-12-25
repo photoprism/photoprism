@@ -617,6 +617,21 @@ export default [
     },
   },
   {
+    name: "people_review",
+    path: "/people/review",
+    component: People,
+    meta: { title: $gettext("Review Faces"), requiresAuth: true, background: "background" },
+    beforeEnter: (to, from, next) => {
+      if ($session.loginRequired()) {
+        next({ name: loginRoute });
+      } else if (!$config.allowFaceReview()) {
+        next({ name: $session.getDefaultRoute() });
+      } else {
+        next();
+      }
+    },
+  },
+  {
     name: "people_faces",
     path: "/people/new",
     component: People,
