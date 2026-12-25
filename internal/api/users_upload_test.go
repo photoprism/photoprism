@@ -292,6 +292,7 @@ func TestProcessUserUploadAlbums(t *testing.T) {
 	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Options().StoragePath = t.TempDir()
+	conf.Options().UploadNSFW = true
 	conf.Options().OriginalsPath = t.TempDir()
 	conf.Options().SidecarPath = t.TempDir()
 	conf.Options().ImportAllow = ""
@@ -369,6 +370,7 @@ func TestProcessUserUploadAlbumsSkipped(t *testing.T) {
 	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Options().StoragePath = t.TempDir()
+	conf.Options().UploadNSFW = true
 	conf.Options().OriginalsPath = t.TempDir()
 	conf.Options().SidecarPath = t.TempDir()
 	conf.Options().ImportAllow = ""
@@ -445,6 +447,7 @@ func TestProcessUserUploadAlbumLimit(t *testing.T) {
 	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Options().StoragePath = t.TempDir()
+	conf.Options().UploadNSFW = true
 	conf.Options().OriginalsPath = t.TempDir()
 	conf.Options().SidecarPath = t.TempDir()
 	conf.Options().ImportAllow = ""
@@ -564,6 +567,7 @@ func TestProcessUserUploadStagedFiles(t *testing.T) {
 	t.Cleanup(func() { *conf.Options() = options; conf.SetAuthMode(mode) })
 	conf.SetAuthMode(config.AuthModePasswd)
 	conf.Options().StoragePath = t.TempDir()
+	conf.Options().UploadNSFW = true
 	conf.Options().OriginalsPath = t.TempDir()
 	conf.Options().SidecarPath = t.TempDir()
 	user := entity.UserFixtures.Pointer("alice")
