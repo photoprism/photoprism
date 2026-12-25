@@ -392,6 +392,20 @@ func (data *Data) Exiftool(jsonData []byte, originalName string) (err error) {
 		if tagData != "" {
 			tagValues := strings.Split(tagData, ",")
 
+			if v.Type().Field(i).Name == "FPS" {
+				if fieldValue.IsZero() {
+					for _, tagValue := range tagValues {
+						if r, ok := jsonValues[tagValue]; ok {
+							if fps := FrameRate(r.String()); fps > 0 {
+								fieldValue.SetFloat(fps)
+								break
+							}
+						}
+					}
+				}
+				continue
+			}
+
 			var jsonValue gjson.Result
 			var tagValue string
 
