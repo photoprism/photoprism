@@ -1058,7 +1058,7 @@ var Flags = CliFlags{
 		Flag: &cli.IntFlag{
 			Name:    "http-port",
 			Aliases: []string{"port"},
-			Value:   2342,
+			Value:   DefaultHttpPort,
 			Usage:   "Web server port `NUMBER`, ignored for Unix domain sockets",
 			EnvVars: EnvVars("HTTP_PORT"),
 		}}, {

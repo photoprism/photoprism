@@ -984,6 +984,9 @@ func TestConfig_InitWarnings(t *testing.T) {
 	c.options.VisionApi = true
 	c.options.VisionKey = "Secret Access Token!"
 	c.options.PreviewAccess = "sesion"
+	c.options.HttpMode = "bogus"
+	c.options.HttpPort = 99999
+	c.SetStarting(true)
 
 	orig := event.SystemLog
 	logger, hook := test.NewNullLogger()
@@ -1018,6 +1021,8 @@ func TestConfig_InitWarnings(t *testing.T) {
 	}
 
 	assert.Len(t, warnings("config: preview-access "), 1)
+	assert.Len(t, warnings("config: http-mode "), 1)
+	assert.Len(t, warnings("config: http-port "), 1)
 	assert.Equal(t, []string{"config: vision key contains characters that are removed from access tokens, so it cannot authenticate with a PhotoPrism Vision API"}, warnings("config: vision key "))
 }
 

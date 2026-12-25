@@ -40,11 +40,7 @@ func Start(ctx context.Context, conf *config.Config) {
 	log.Infof("server: started as pid %d", process.ID)
 
 	// Set web server mode.
-	if conf.HttpMode() != "" {
-		gin.SetMode(conf.HttpMode())
-	} else if !conf.Debug() {
-		gin.SetMode(gin.ReleaseMode)
-	}
+	gin.SetMode(conf.HttpMode())
 
 	// Create the router engine with middleware and routes.
 	router := newRouter(conf)

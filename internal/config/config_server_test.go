@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/urfave/cli/v2"
 
@@ -89,8 +90,11 @@ func TestConfig_HttpServerPort(t *testing.T) {
 	c := NewConfig(CliTestContext())
 
 	assert.Equal(t, 2342, c.HttpPort())
-	c.options.HttpPort = 1234
-	assert.Equal(t, 1234, c.HttpPort())
+
+	for port, expected := range map[int]int{1: 1, 1234: 1234, 65535: 65535, 0: 2342, -5: 2342, 65536: 2342, 99999: 2342} {
+		c.options.HttpPort = port
+		assert.Equal(t, expected, c.HttpPort(), port)
+	}
 }
 
 func TestConfig_HttpServerMode(t *testing.T) {
@@ -99,8 +103,91 @@ func TestConfig_HttpServerMode(t *testing.T) {
 	assert.Equal(t, HttpModeProd, c.HttpMode())
 	c.options.Debug = true
 	assert.Equal(t, HttpModeDebug, c.HttpMode())
-	c.options.HttpMode = "test"
-	assert.Equal(t, "test", c.HttpMode())
+
+	for _, debug := range []bool{false, true} {
+		c.options.Debug = debug
+
+		for _, mode := range []string{HttpModeDebug, HttpModeProd, HttpModeTest} {
+			c.options.HttpMode = mode
+			assert.Equal(t, mode, c.HttpMode())
+		}
+	}
+
+	c.options.HttpMode = " Test "
+	assert.Equal(t, HttpModeTest, c.HttpMode())
+	c.options.Prod = true
+	assert.Equal(t, HttpModeProd, c.HttpMode())
+	c.options.Prod = false
+	c.options.HttpMode = "bogus"
+	assert.Equal(t, HttpModeDebug, c.HttpMode())
+	c.options.Debug = false
+	assert.Equal(t, HttpModeProd, c.HttpMode())
+}
+
+func TestConfig_httpModeOption(t *testing.T) {
+	c := NewConfig(CliTestContext())
+	c.options.HttpMode = " Bogus "
+	assert.Equal(t, "bogus", c.httpModeOption())
+}
+
+func TestIsHttpMode(t *testing.T) {
+	for _, mode := range []string{HttpModeDebug, HttpModeProd, HttpModeTest} {
+		assert.True(t, isHttpMode(mode), mode)
+	}
+
+	assert.False(t, isHttpMode(""))
+	assert.False(t, isHttpMode("bogus"))
+}
+
+func TestConfig_reportHttpOptions(t *testing.T) {
+	// report returns the system warnings for the mode and port when the server starts, unless modify changes that.
+	report := func(t *testing.T, mode string, port int, modify func(c *Config)) (messages []string) {
+		t.Helper()
+		hook := systemLogHook(t)
+		c := NewMinimalTestConfig(t.TempDir())
+		c.options.HttpMode = mode
+		c.options.HttpPort = port
+		c.options.Debug = false
+		c.options.Trace = false
+		c.SetStarting(true)
+
+		if modify != nil {
+			modify(c)
+		}
+
+		c.reportHttpOptions()
+
+		for _, entry := range hook.AllEntries() {
+			assert.Equal(t, logrus.WarnLevel, entry.Level)
+			messages = append(messages, entry.Message)
+		}
+
+		return messages
+	}
+
+	t.Run("Valid", func(t *testing.T) {
+		for _, mode := range []string{"", HttpModeDebug, HttpModeProd, HttpModeTest, " Debug "} {
+			assert.Empty(t, report(t, mode, 8080, nil), mode)
+		}
+	})
+	t.Run("UnknownMode", func(t *testing.T) {
+		assert.Equal(t, []string{"config: http-mode › 'bogus' is not supported, using release (use debug, release or test)"}, report(t, "bogus", 2342, nil))
+	})
+	t.Run("InvalidPort", func(t *testing.T) {
+		assert.Equal(t, []string{"config: http-port › 99999 is not a number from 1 to 65535, using 2342"}, report(t, "", 99999, nil))
+		assert.Equal(t, []string{"config: http-port › -5 is not a number from 1 to 65535, using 2342"}, report(t, "", -5, nil))
+		assert.Equal(t, []string{"config: http-port › 0 is not a number from 1 to 65535, using 2342"}, report(t, "", 0, nil))
+	})
+	t.Run("OtherCommands", func(t *testing.T) {
+		assert.Empty(t, report(t, "bogus", 99999, func(c *Config) { c.SetStarting(false) }))
+	})
+	t.Run("ConfigReport", func(t *testing.T) {
+		assert.Empty(t, report(t, "bogus", 99999, func(c *Config) { c.startReport = true }))
+	})
+	t.Run("DetachServer", func(t *testing.T) {
+		assert.Empty(t, report(t, "bogus", 99999, func(c *Config) { c.options.DetachServer = true }))
+		assert.Len(t, report(t, "bogus", 99999, func(c *Config) { c.options.DetachServer, c.reborn = true, true }), 2)
+	})
 }
 
 func TestConfig_TemplateName(t *testing.T) {

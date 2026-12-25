@@ -259,6 +259,9 @@ func (c *Config) Init() error {
 	// Report which preview access applies if the option has an unknown value or conflicts with others.
 	c.reportPreviewAccess()
 
+	// Report which web server mode and port apply if the options have invalid values.
+	c.reportHttpOptions()
+
 	// Make sure that the configured storage directories exist and are properly configured.
 	if err := c.CreateDirectories(); err != nil {
 		return fmt.Errorf("config: %s", err)

@@ -8,7 +8,9 @@ import (
 	"time"
 
 	"github.com/photoprism/photoprism/internal/config/ttl"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/http/scheme"
@@ -19,6 +21,8 @@ const (
 	HttpModeProd = "release"
 	// HttpModeDebug selects Gin's debug mode.
 	HttpModeDebug = "debug"
+	// HttpModeTest selects Gin's test mode.
+	HttpModeTest = "test"
 )
 
 // DetachServer checks if server should detach from console (daemon mode).
@@ -84,19 +88,27 @@ func (c *Config) ProxyProtoHeaders() map[string]string {
 	return h
 }
 
-// HttpMode returns the server mode.
+// HttpMode returns the server mode. If the option is empty or has an unknown value, it depends on debug mode.
 func (c *Config) HttpMode() string {
 	if c.Prod() {
 		return HttpModeProd
-	} else if c.options.HttpMode == "" {
-		if c.Debug() {
-			return HttpModeDebug
-		}
-
-		return HttpModeProd
+	} else if mode := c.httpModeOption(); isHttpMode(mode) {
+		return mode
+	} else if c.Debug() {
+		return HttpModeDebug
 	}
 
-	return c.options.HttpMode
+	return HttpModeProd
+}
+
+// httpModeOption returns the trimmed, lower-case option value, also if it is unknown.
+func (c *Config) httpModeOption() string {
+	return strings.ToLower(strings.TrimSpace(c.options.HttpMode))
+}
+
+// isHttpMode checks if Gin supports the server mode.
+func isHttpMode(mode string) bool {
+	return mode == HttpModeDebug || mode == HttpModeProd || mode == HttpModeTest
 }
 
 // HttpCompression returns the raw, lowercased and trimmed value of the
@@ -228,13 +240,29 @@ func (c *Config) HttpHost() string {
 	return c.options.HttpHost
 }
 
-// HttpPort returns the HTTP server port number.
+// HttpPort returns the HTTP server port number, DefaultHttpPort if the option is not a number from 1 to 65535.
 func (c *Config) HttpPort() int {
-	if c.options.HttpPort == 0 {
-		return 2342
+	if c.options.HttpPort < 1 || c.options.HttpPort > 65535 {
+		return DefaultHttpPort
 	}
 
 	return c.options.HttpPort
+}
+
+// reportHttpOptions logs a warning for an unknown http-mode and an invalid http-port when the server starts.
+func (c *Config) reportHttpOptions() {
+	if !c.Starting() || c.StartReport() || c.detachingServer() {
+		return
+	}
+
+	if mode := c.httpModeOption(); mode != "" && !isHttpMode(mode) {
+		event.SystemWarn([]string{"config", "http-mode", "%s is not supported, using %s (use %s, %s or %s)"},
+			clean.LogQuote(mode), c.HttpMode(), HttpModeDebug, HttpModeProd, HttpModeTest)
+	}
+
+	if port := c.HttpPort(); port != c.options.HttpPort {
+		event.SystemWarn([]string{"config", "http-port", "%d is not a number from 1 to 65535, using %d"}, c.options.HttpPort, port)
+	}
 }
 
 // HttpSocket tries to parse the HttpHost as a Unix socket URL and returns it, or nil if it fails.

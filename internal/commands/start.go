@@ -356,10 +356,6 @@ func startAction(ctx *cli.Context) error {
 		return nil
 	}
 
-	if conf.HttpPort() < 1 || conf.HttpPort() > 65535 {
-		log.Fatal("server port must be a number between 1 and 65535")
-	}
-
 	// Pass this context down the chain.
 	cctx, cancel := context.WithCancel(context.Background())
 
