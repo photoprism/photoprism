@@ -37,7 +37,7 @@ func SessionCookiePath(conf *config.Config) string {
 }
 
 // SetSessionCookie sets the session cookie for a session that receives a per-user or visitor preview
-// token, if the session-cookie option is enabled.
+// token, if the session cookie is enabled.
 func SetSessionCookie(c *gin.Context, sess *entity.Session) {
 	conf := get.Config()
 

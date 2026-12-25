@@ -265,19 +265,25 @@ func (c *Config) SessionCacheDuration() time.Duration {
 	return time.Duration(c.SessionCache()) * time.Second
 }
 
-// SessionCookie checks if an HttpOnly session cookie is set at sign-in.
+// SessionCookie checks if an HttpOnly session cookie is set at sign-in, which is always the case while
+// previews require a session.
 func (c *Config) SessionCookie() bool {
-	return c.options.SessionCookie
+	return c.options.SessionCookie || c.PreviewSessionRequired()
 }
 
-// PreviewAccess returns what preview requests need besides the URL token, PreviewAccessToken if none is
-// configured. Other values are returned as configured, so that Init can refuse them.
+// PreviewAccess returns what preview requests need besides the URL token, PreviewAccessToken if the option
+// is empty or has an unknown value.
 func (c *Config) PreviewAccess() string {
-	if access := strings.ToLower(strings.TrimSpace(c.options.PreviewAccess)); access != "" {
-		return access
+	if c.previewAccessOption() == PreviewAccessSession {
+		return PreviewAccessSession
 	}
 
 	return PreviewAccessToken
+}
+
+// previewAccessOption returns the trimmed, lower-case option value, also if it is unknown.
+func (c *Config) previewAccessOption() string {
+	return strings.ToLower(strings.TrimSpace(c.options.PreviewAccess))
 }
 
 // PreviewSessionRequired checks if preview requests with a per-user or visitor token also require a

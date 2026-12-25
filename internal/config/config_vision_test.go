@@ -978,11 +978,12 @@ func TestConfig_WarnVisionKey(t *testing.T) {
 	})
 }
 
-// TestConfig_InitWarnVisionKey checks that Init logs the Vision API key warnings to the system log.
-func TestConfig_InitWarnVisionKey(t *testing.T) {
+// TestConfig_InitWarnings checks that Init reports option values it does not apply and succeeds.
+func TestConfig_InitWarnings(t *testing.T) {
 	c := NewIsolatedTestConfig("visionkeyinit", t.TempDir(), true)
 	c.options.VisionApi = true
 	c.options.VisionKey = "Secret Access Token!"
+	c.options.PreviewAccess = "sesion"
 
 	orig := event.SystemLog
 	logger, hook := test.NewNullLogger()
@@ -1005,15 +1006,19 @@ func TestConfig_InitWarnVisionKey(t *testing.T) {
 
 	require.NoError(t, c.Init())
 
-	var warnings []string
-
-	for _, entry := range hook.AllEntries() {
-		if strings.HasPrefix(entry.Message, "config: vision key ") {
-			warnings = append(warnings, entry.Message)
+	// warnings returns the logged messages that start with the prefix.
+	warnings := func(prefix string) (messages []string) {
+		for _, entry := range hook.AllEntries() {
+			if strings.HasPrefix(entry.Message, prefix) {
+				messages = append(messages, entry.Message)
+			}
 		}
+
+		return messages
 	}
 
-	assert.Equal(t, []string{"config: vision key contains characters that are removed from access tokens, so it cannot authenticate with a PhotoPrism Vision API"}, warnings)
+	assert.Len(t, warnings("config: preview-access "), 1)
+	assert.Equal(t, []string{"config: vision key contains characters that are removed from access tokens, so it cannot authenticate with a PhotoPrism Vision API"}, warnings("config: vision key "))
 }
 
 // TestVisionModes verifies mode precedence and exclusive NSFW sources.

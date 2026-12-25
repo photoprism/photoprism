@@ -256,10 +256,8 @@ func (c *Config) Init() error {
 		return fmt.Errorf("config: originals and storage folder must be different directories")
 	}
 
-	// Fail if preview-access has an unknown value or session cannot be enforced as configured.
-	if err := c.checkPreviewAccess(); err != nil {
-		return err
-	}
+	// Report which preview access applies if the option has an unknown value or conflicts with others.
+	c.reportPreviewAccess()
 
 	// Make sure that the configured storage directories exist and are properly configured.
 	if err := c.CreateDirectories(); err != nil {
@@ -494,7 +492,7 @@ func (c *Config) Propagate() {
 	thumb.SizeOnDemand = c.ThumbSizeUncached()
 	thumb.SizeFace = c.ThumbSizeFace()
 	thumb.JpegQualityDefault = c.JpegQuality()
-	// Preview responses stay private while previews require a session, also if public caching is enabled at runtime.
+	// Preview responses stay private while previews require a session, also if public caching is enabled.
 	thumb.CachePublic = c.HttpCachePublic() && !c.PreviewSessionRequired()
 	thumb.SamplesPath = c.SamplesPath()
 	thumb.IccProfilesPath = c.IccProfilesPath()
@@ -643,10 +641,6 @@ func (c *Config) saveOptionsPatch(patch Values, remove ...string) (changed bool,
 	// Values are typed against the options they set before anything is written, so that the file
 	// and the running configuration cannot end up holding different numbers.
 	if err = CoerceOptionValues(patch); err != nil {
-		return false, nil, err
-	}
-
-	if err = c.checkPreviewAccessPatch(patch); err != nil {
 		return false, nil, err
 	}
 

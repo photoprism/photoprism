@@ -16,6 +16,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/thumb"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -241,7 +243,7 @@ func TestSaveConfigOptions(t *testing.T) {
 
 		assert.Equal(t, http.StatusBadRequest, r.Code)
 	})
-	t.Run("PreviewSessionRefusesPublicCaching", func(t *testing.T) {
+	t.Run("PreviewSessionWithPublicCaching", func(t *testing.T) {
 		app, router, conf := NewApiTest()
 
 		SaveConfigOptions(router)
@@ -260,11 +262,15 @@ func TestSaveConfigOptions(t *testing.T) {
 
 		for _, body := range []string{`{"CdnUrl":"https://cdn.example.com/"}`, `{"HttpCachePublic":true}`} {
 			r := AuthenticatedRequestWithBody(app, "POST", "/api/v1/config/options", body, authToken)
-			assert.Equal(t, http.StatusBadRequest, r.Code, body)
+			assert.Equal(t, http.StatusOK, r.Code, body)
 		}
 
-		assert.False(t, conf.HttpCachePublic())
-		assert.NoFileExists(t, conf.OptionsYaml())
+		assert.True(t, conf.HttpCachePublic())
+		assert.FileExists(t, conf.OptionsYaml())
+		assert.True(t, conf.UseCdn())
+		assert.Equal(t, conf.ApiUri(), conf.ContentUri())
+		assert.True(t, entity.PreviewSessionRequired)
+		assert.False(t, thumb.CachePublic)
 	})
 	t.Run("RequestTooLarge", func(t *testing.T) {
 		app, router, conf := NewApiTest()

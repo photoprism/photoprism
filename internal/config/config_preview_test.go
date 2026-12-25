@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -32,6 +33,19 @@ func TestConfig_SessionCookie(t *testing.T) {
 	assert.False(t, c.SessionCookie())
 	c.options.SessionCookie = true
 	assert.True(t, c.SessionCookie())
+
+	// Previews that require a session need the cookie, also if the option is disabled.
+	assert.True(t, newPreviewAccessConfig(t, PreviewAccessSession, false).SessionCookie())
+
+	public := newPreviewAccessConfig(t, PreviewAccessSession, false)
+	public.options.Public = true
+	assert.False(t, public.SessionCookie())
+}
+
+func TestConfig_PreviewAccessOption(t *testing.T) {
+	assert.Empty(t, newPreviewAccessConfig(t, " ", false).previewAccessOption())
+	assert.Equal(t, PreviewAccessSession, newPreviewAccessConfig(t, " Session ", false).previewAccessOption())
+	assert.Equal(t, "sesion", newPreviewAccessConfig(t, "Sesion", false).previewAccessOption())
 }
 
 func TestConfig_PreviewAccess(t *testing.T) {
@@ -50,8 +64,8 @@ func TestConfig_PreviewAccess(t *testing.T) {
 		assert.True(t, c.PreviewSessionRequired())
 	})
 	t.Run("Unknown", func(t *testing.T) {
-		c := newPreviewAccessConfig(t, "strict", true)
-		assert.Equal(t, "strict", c.PreviewAccess())
+		c := newPreviewAccessConfig(t, "sesion", true)
+		assert.Equal(t, PreviewAccessToken, c.PreviewAccess())
 		assert.False(t, c.PreviewSessionRequired())
 	})
 	t.Run("PublicMode", func(t *testing.T) {
@@ -66,109 +80,127 @@ func TestConfig_PreviewAccess(t *testing.T) {
 	})
 }
 
-func TestConfig_CheckPreviewAccess(t *testing.T) {
-	t.Run("Token", func(t *testing.T) {
-		c := newPreviewAccessConfig(t, PreviewAccessToken, false)
-		c.options.CdnUrl = "https://cdn.example.com/"
-		assert.NoError(t, c.checkPreviewAccess())
-	})
-	t.Run("SessionCookieWithCdn", func(t *testing.T) {
-		c := newPreviewAccessConfig(t, "", true)
-		c.options.CdnUrl = "https://cdn.example.com/"
-		assert.NoError(t, c.checkPreviewAccess())
-	})
+// previewAccessWarnings returns the messages that reportPreviewAccess logs as system warnings.
+func previewAccessWarnings(t *testing.T, c *Config) (messages []string) {
+	t.Helper()
+
+	hook := systemLogHook(t)
+
+	c.reportPreviewAccess()
+
+	for _, entry := range hook.AllEntries() {
+		assert.Equal(t, logrus.WarnLevel, entry.Level)
+		messages = append(messages, entry.Message)
+	}
+
+	return messages
+}
+
+func TestConfig_ReportPreviewAccessWarnings(t *testing.T) {
+	const cdnUrl = "https://cdn.example.com/"
+
+	cases := []struct {
+		name     string
+		access   string
+		cookie   bool
+		modify   func(o *Options)
+		warnings []string
+	}{
+		{"Token", PreviewAccessToken, false, func(o *Options) { o.CdnUrl = cdnUrl }, nil},
+		{"Empty", "", true, func(o *Options) { o.CdnUrl = cdnUrl }, nil},
+		{"Session", PreviewAccessSession, true, nil, nil},
+		{"SessionWithoutCookie", PreviewAccessSession, false, nil, []string{"session-cookie is disabled"}},
+		{"SessionWithCdnUrl", PreviewAccessSession, true, func(o *Options) { o.CdnUrl = cdnUrl }, []string{"not from cdn-url"}},
+		{"SessionWithCdnUrlEqualToSiteUrl", PreviewAccessSession, true, func(o *Options) { o.SiteUrl, o.CdnUrl = cdnUrl, cdnUrl }, []string{"cdn-url enables public caching"}},
+		{"SessionWithHttpCachePublic", PreviewAccessSession, true, func(o *Options) { o.HttpCachePublic = true }, []string{"http-cache-public is enabled"}},
+		{"SessionWithAll", PreviewAccessSession, false, func(o *Options) { o.CdnUrl, o.HttpCachePublic = cdnUrl, true },
+			[]string{"session-cookie is disabled", "not from cdn-url", "http-cache-public is enabled"}},
+		{"Misspelled", " Sesion ", false, func(o *Options) { o.CdnUrl = cdnUrl }, []string{"'sesion' is not supported, using token, so previews do not require a session (use token or session)"}},
+		{"Strict", "strict", true, nil, []string{"'strict' is not supported"}},
+		{"PublicMode", PreviewAccessSession, false, func(o *Options) { o.Public = true }, []string{"ignored in public mode"}},
+		{"Portal", PreviewAccessSession, false, func(o *Options) { o.Edition, o.CdnUrl = Portal, cdnUrl }, []string{"ignored by the portal"}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c := newPreviewAccessConfig(t, tc.access, tc.cookie)
+
+			if tc.modify != nil {
+				tc.modify(c.options)
+			}
+
+			warnings := previewAccessWarnings(t, c)
+			require.Len(t, warnings, len(tc.warnings))
+
+			for i, expected := range tc.warnings {
+				assert.Contains(t, warnings[i], "preview-access")
+				assert.Contains(t, warnings[i], expected)
+			}
+		})
+	}
+}
+
+func TestConfig_PreviewAccessContentUri(t *testing.T) {
+	const cdnUrl = "https://cdn.example.com"
+
+	withCdn := func(access string) *Config {
+		c := newPreviewAccessConfig(t, access, true)
+		c.options.CdnUrl = cdnUrl + "/"
+		c.options.CdnVideo = true
+		return c
+	}
+
 	t.Run("Session", func(t *testing.T) {
-		c := newPreviewAccessConfig(t, PreviewAccessSession, true)
-		assert.NoError(t, c.checkPreviewAccess())
+		c := withCdn(PreviewAccessSession)
+		assert.Equal(t, c.ApiUri(), c.ContentUri())
+		assert.Equal(t, c.ApiUri(), c.VideoUri())
+		assert.Equal(t, cdnUrl+c.BaseUri(StaticUri), c.StaticUri())
 	})
-	t.Run("SessionWithoutCookie", func(t *testing.T) {
-		c := newPreviewAccessConfig(t, PreviewAccessSession, false)
-		err := c.checkPreviewAccess()
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "preview-access session requires session-cookie")
+	t.Run("Token", func(t *testing.T) {
+		c := withCdn(PreviewAccessToken)
+		assert.Equal(t, cdnUrl+c.ApiUri(), c.ContentUri())
+		assert.Equal(t, cdnUrl+c.ApiUri(), c.VideoUri())
 	})
-	t.Run("SessionWithCdnUrl", func(t *testing.T) {
-		c := newPreviewAccessConfig(t, PreviewAccessSession, true)
-		c.options.CdnUrl = "https://cdn.example.com/"
-		err := c.checkPreviewAccess()
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "preview-access session cannot be used with public caching, which cdn-url enables")
-	})
-	t.Run("SessionWithCdnUrlEqualToSiteUrl", func(t *testing.T) {
-		c := newPreviewAccessConfig(t, PreviewAccessSession, true)
-		c.options.CdnUrl = c.SiteUrl()
-		require.False(t, c.UseCdn())
-		err := c.checkPreviewAccess()
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "cdn-url")
-	})
-	t.Run("SessionWithHttpCachePublic", func(t *testing.T) {
-		c := newPreviewAccessConfig(t, PreviewAccessSession, true)
-		c.options.HttpCachePublic = true
-		err := c.checkPreviewAccess()
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "which http-cache-public enables")
-	})
-	t.Run("Unknown", func(t *testing.T) {
-		c := newPreviewAccessConfig(t, "strict", true)
-		err := c.checkPreviewAccess()
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "preview-access must be token or session, not strict")
-	})
-	t.Run("PublicModeIgnoresSession", func(t *testing.T) {
-		c := newPreviewAccessConfig(t, PreviewAccessSession, false)
+	t.Run("SessionInPublicMode", func(t *testing.T) {
+		c := withCdn(PreviewAccessSession)
 		c.options.Public = true
-		assert.NoError(t, c.checkPreviewAccess())
-	})
-	t.Run("PortalIgnoresSession", func(t *testing.T) {
-		c := newPreviewAccessConfig(t, PreviewAccessSession, false)
-		c.options.Edition = Portal
-		c.options.CdnUrl = "https://cdn.example.com/"
-		assert.NoError(t, c.checkPreviewAccess())
-	})
-	t.Run("InitRefuses", func(t *testing.T) {
-		c := newPreviewAccessConfig(t, PreviewAccessSession, false)
-		err := c.Init()
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "session-cookie")
+		assert.Equal(t, cdnUrl+c.ApiUri(), c.ContentUri())
 	})
 }
 
-func TestConfig_CheckPreviewAccessPatch(t *testing.T) {
-	t.Run("RefusesCdnUrl", func(t *testing.T) {
-		c := newPreviewAccessConfig(t, PreviewAccessSession, true)
-		wrote, err := c.SaveOptionsPatch(Values{"CdnUrl": "https://cdn.example.com/"})
-		assert.ErrorIs(t, err, ErrInvalidOptionValue)
-		assert.False(t, wrote)
-		assert.Empty(t, c.options.CdnUrl)
-	})
-	t.Run("RefusesHttpCachePublic", func(t *testing.T) {
-		c := newPreviewAccessConfig(t, PreviewAccessSession, true)
-		wrote, err := c.SaveOptionsPatch(Values{"HttpCachePublic": true})
-		assert.ErrorIs(t, err, ErrInvalidOptionValue)
-		assert.False(t, wrote)
-		assert.False(t, c.options.HttpCachePublic)
-	})
-	t.Run("AcceptsDisablingPublicCaching", func(t *testing.T) {
-		c := newPreviewAccessConfig(t, PreviewAccessSession, true)
-		c.options.HttpCachePublic = true
-		_, err := c.SaveOptionsPatch(Values{"HttpCachePublic": false})
-		assert.NoError(t, err)
-		assert.False(t, c.options.HttpCachePublic)
-	})
-	t.Run("AcceptsOtherOptions", func(t *testing.T) {
-		c := newPreviewAccessConfig(t, PreviewAccessSession, true)
-		wrote, err := c.SaveOptionsPatch(Values{"JpegQuality": 90})
-		assert.NoError(t, err)
+func TestConfig_PreviewAccessClientConfig(t *testing.T) {
+	c := NewTestConfig("config")
+	t.Cleanup(c.CleanupTestFolder)
+
+	prev := *c.options
+	t.Cleanup(func() { *c.options = prev; c.Propagate() })
+
+	c.SetAuthMode(AuthModePasswd)
+	c.options.PreviewAccess = PreviewAccessSession
+	c.options.CdnUrl = "https://cdn.example.com/"
+	c.options.CdnVideo = true
+	c.Propagate()
+
+	for name, cfg := range map[string]*ClientConfig{"Public": c.ClientPublic(), "Share": c.ClientShare(), "User": c.ClientUser(false)} {
+		assert.Equal(t, c.ApiUri(), cfg.ContentUri, name)
+		assert.Equal(t, c.ApiUri(), cfg.VideoUri, name)
+		assert.Equal(t, "https://cdn.example.com"+c.BaseUri(StaticUri), cfg.StaticUri, name)
+	}
+}
+
+func TestConfig_PreviewAccessPatch(t *testing.T) {
+	c := newPreviewAccessConfig(t, PreviewAccessSession, true)
+
+	for _, patch := range []Values{{"CdnUrl": "https://cdn.example.com/"}, {"HttpCachePublic": true}} {
+		wrote, err := c.SaveOptionsPatch(patch)
+		require.NoError(t, err)
 		assert.True(t, wrote)
-	})
-	t.Run("TokenAcceptsCdnUrl", func(t *testing.T) {
-		c := newPreviewAccessConfig(t, PreviewAccessToken, true)
-		wrote, err := c.SaveOptionsPatch(Values{"CdnUrl": "https://cdn.example.com/"})
-		assert.NoError(t, err)
-		assert.True(t, wrote)
-		assert.Equal(t, "https://cdn.example.com/", c.options.CdnUrl)
-	})
+	}
+
+	assert.Equal(t, "https://cdn.example.com/", c.options.CdnUrl)
+	assert.True(t, c.options.HttpCachePublic)
+	assert.Equal(t, c.ApiUri(), c.ContentUri())
+	assert.True(t, c.PreviewSessionRequired())
 }
 
 func TestConfig_PropagatePreviewAccess(t *testing.T) {
@@ -205,13 +237,6 @@ func TestConfig_ReportPreviewAccess(t *testing.T) {
 
 	assert.Equal(t, "true", values["session-cookie"])
 	assert.Equal(t, PreviewAccessSession, values["preview-access"])
-}
-
-func TestConfig_PublicCacheOption(t *testing.T) {
-	c := newPreviewAccessConfig(t, PreviewAccessSession, true)
-	assert.Equal(t, "cdn-url", c.publicCacheOption())
-	c.options.HttpCachePublic = true
-	assert.Equal(t, "http-cache-public", c.publicCacheOption())
 }
 
 func TestConfig_PreviewSessionRequired(t *testing.T) {
