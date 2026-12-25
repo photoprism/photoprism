@@ -40,6 +40,14 @@ func TestNewConvertCmd(t *testing.T) {
 		assert.Same(t, result, result.WithImageVerification())
 		assert.True(t, result.VerifyImage)
 	})
+	t.Run("WithStdinFile", func(t *testing.T) {
+		result := NewConvertCmd(exec.Command("rsvg-convert", "-o", "file.png"))
+		assert.Empty(t, result.StdinFile)
+		assert.Same(t, result, result.WithStdinFile("file.svg"))
+		assert.Equal(t, "file.svg", result.StdinFile)
+		assert.Nil(t, result.Cmd.Stdin, "the file is opened when the command runs")
+		assert.Contains(t, result.String(), "rsvg-convert -o file.png < file.svg")
+	})
 	t.Run("WithSourceOrientation", func(t *testing.T) {
 		result := NewConvertCmd(
 			exec.Command("exiftool", "-q", "-q", "-b", "-JpgFromRaw", "file.cr3"),

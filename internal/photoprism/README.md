@@ -1,6 +1,6 @@
 ## PhotoPrism — Core Package
 
-**Last Updated:** December 14, 2026
+**Last Updated:** December 25, 2026
 
 ### Overview
 
@@ -83,7 +83,8 @@ ImageMagick is a fallback converter and is not run for a file whose path contain
 base name contains one of `*?[]{}`, since it reads such names as patterns. Other converters still
 apply where they support the format; an animated WebP with such a name gets no video. It is also
 not run for a file whose content starts with markup or is gzip- or bzip2-compressed, and never for
-SVG, which is rendered with rsvg-convert only.
+SVG, which is rendered with rsvg-convert only. rsvg-convert reads the SVG on standard input, so
+pictures and style sheets have to be embedded in the file.
 
 ### Operational Notes
 
