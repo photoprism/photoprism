@@ -60,53 +60,7 @@
           </template>
         </v-text-field>
 
-        <v-menu v-if="$vuetify.display.smAndDown" :open-on-hover="openOnHover" class="action-menu">
-          <template #activator="{ props }">
-            <v-btn
-              v-bind="props"
-              :title="$gettext('Toggle View')"
-              :aria-label="$gettext('Toggle View')"
-              :icon="settings.view === 'cards' ? 'mdi-view-column' : settings.view === 'list' ? 'mdi-view-list' : 'mdi-view-comfy'"
-              variant="plain"
-              rounded="pill"
-              border
-              class="action-view ms-1"
-            ></v-btn>
-          </template>
-          <v-list :aria-label="$gettext('View')" bg-color="navigation" density="compact" slim nav class="action-menu__list">
-            <v-list-item
-              v-for="item in viewOptions"
-              :key="item.value"
-              :title="item.text"
-              :prepend-icon="item.icon"
-              role="button"
-              :aria-pressed="settings.view === item.value"
-              :active="settings.view === item.value"
-              color="primary"
-              class="action-menu__item"
-              :class="'action-view-' + item.value"
-              @click="setView(item.value)"
-            ></v-list-item>
-          </v-list>
-        </v-menu>
-
-        <v-btn-toggle
-          v-else
-          :model-value="settings.view"
-          :title="$gettext('Toggle View')"
-          :density="$vuetify.display.smAndDown ? 'comfortable' : 'default'"
-          base-color="secondary"
-          variant="flat"
-          rounded="pill"
-          mandatory
-          border
-          group
-          class="ms-1"
-        >
-          <v-btn value="cards" icon="mdi-view-column" class="ps-1 action-view-cards" @click="setView('cards')"></v-btn>
-          <v-btn v-if="listView" value="list" icon="mdi-view-list" class="action-view-list" @click="setView('list')"></v-btn>
-          <v-btn value="mosaic" icon="mdi-view-comfy" class="pe-1 action-view-mosaic" @click="setView('mosaic')"></v-btn>
-        </v-btn-toggle>
+        <p-view-toggle :model-value="settings.view" :list-view="listView" button-class="ms-1" @update:model-value="setView"></p-view-toggle>
 
         <v-btn
           v-if="canDelete && context === contexts.Archive && config.count.archived > 0"
@@ -331,6 +285,7 @@ import Photo from "model/photo";
 import * as contexts from "options/contexts";
 
 import PSortMenu from "component/sort/menu.vue";
+import PViewToggle from "component/view/toggle.vue";
 
 import PActionMenu from "component/action/menu.vue";
 import PConfirmDialog from "component/confirm/dialog.vue";
@@ -339,6 +294,7 @@ export default {
   name: "PPhotoToolbar",
   components: {
     PSortMenu,
+    PViewToggle,
     PActionMenu,
     PConfirmDialog,
   },
@@ -415,10 +371,6 @@ export default {
     };
   },
   computed: {
-    // openOnHover reflects the current accessibility preference.
-    openOnHover() {
-      return this.$util.shouldOpenOnHover();
-    },
     density() {
       return this.$vuetify.display.smAndDown ? "compact" : "comfortable";
     },
@@ -435,12 +387,7 @@ export default {
     },
     // viewOptions returns the enabled display modes and their icons.
     viewOptions() {
-      const views = [{ value: "cards", text: this.$gettext("Cards"), icon: "mdi-view-column" }];
-      if (this.$config.getSettings()?.search?.listView) {
-        views.push({ value: "list", text: this.$gettext("List"), icon: "mdi-view-list" });
-      }
-      views.push({ value: "mosaic", text: this.$gettext("Mosaic"), icon: "mdi-view-comfy" });
-      return views;
+      return options.ViewOptions(this.$config.getSettings()?.search?.listView);
     },
     // fixedMediaType identifies the media type enforced by the current page.
     fixedMediaType() {

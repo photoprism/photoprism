@@ -42,6 +42,9 @@ describe("sort options", () => {
     expect(photos.map((item) => item.value)).toEqual(["newest", "title", "name", "size", "duration", "added", "edited", "similar", "relevance"]);
     expect(photoOptions("archive").map((item) => item.value)).toEqual(["newest", "title", "name", "size", "duration", "added", "edited", "archived"]);
   });
+  it("offers the album sort orders for the pictures of an album", () => {
+    expect(albumPhotoOptions().map((item) => item.value)).toEqual(["newest", "title", "name", "size", "duration", "added", "relevance"]);
+  });
   it.each([
     ["album", ["name", "favorites", "place", "added", "edited"]],
     ["folder", ["name", "favorites", "newest", "place", "added"]],

@@ -10,18 +10,26 @@ import Page from "../page-model/page";
 import AlbumDialog from "../page-model/dialog-album";
 import PhotoEdit from "../page-model/photo-edit";
 import Notifies from "../page-model/notifications";
-import { helperBeforeFixture, helperBeforeEach, helperAfterEach, logTime, logTimeEnd } from "../page-model/helpers";
+import { createCoverFixture, helperBeforeFixture, helperBeforeEach, helperAfterEach, logTime, logTimeEnd } from "../page-model/helpers";
 
 fixture`Test albums`
   .page`${testcafeconfig.url}`
-  .beforeEach(async t => {
+  .before(helperBeforeFixture)
+  .beforeEach(async (t) => {
     await helperBeforeEach(t);
+    t.ctx.viewport = await t.eval(() => ({ width: window.innerWidth, height: window.innerHeight }));
   })
-  .afterEach(async t => {
-    await helperAfterEach(t);
-  })
-  .before(async ctx => {
-    await helperBeforeFixture(ctx);
+  .afterEach(async (t) => {
+    try {
+      if (t.ctx.viewport) {
+        const { width, height } = t.ctx.viewport;
+        if (await t.eval(() => window.innerWidth !== width || window.innerHeight !== height, { dependencies: { width, height } })) {
+          await t.resizeWindow(width, height);
+        }
+      }
+    } finally {
+      await helperAfterEach(t);
+    }
   });
 
 const menu = new Menu();
@@ -389,4 +397,97 @@ test.meta("testID", "albums-009").meta({ type: "short", mode: "public" })("Commo
   const NewCover = await album.getAlbumCoverStyle(HolidayAlbumUid);
 
   await t.expect(NewCover).eql(FirstPhotoPreview);
+});
+
+test.meta("testID", "albums-010").meta({ type: "short", mode: "public" })("Common: Limit title searches to the Holiday album", async (t) => {
+  const tower = "pqmxlr12pi8arvey";
+  const viewpoint = "pqmxlr7188hz4bih";
+
+  await album.openCollection("albums", "Christmas");
+  await photo.checkPhotoVisibility(viewpoint, true);
+
+  await album.openCollection("albums", "Holiday");
+  await toolbar.searchAlbum("title:Tower*");
+  await photo.checkPhotoVisibility(tower, true);
+
+  await toolbar.searchAlbum("title:Viewpoint*");
+  await t.expect(album.emptyResults.visible).ok().expect(photo.results.count).eql(0);
+  await t.click(album.clearSearchAction);
+  await t.expect(photo.results.count).eql(2);
+  await photo.checkPhotoVisibility(tower, true);
+});
+
+const headerPhotoUids = ["pqmxlr23mv73aj2f", "pqmxlr12pi8arvey"];
+const initialHeaderCover = "034df4b8198eed40096e35d11a6eb8ac6f7f9773";
+
+test.meta("testID", "albums-011").meta({ type: "short", mode: "public" })("Common: Clip and expand a long album description", async (t) => {
+  const shortDescription = "A holiday by the sea.";
+
+  await album.openCollection("albums", "Holiday");
+  await toolbar.triggerToolbarAction("edit");
+  await t.typeText(albumdialog.description, shortDescription, { replace: true });
+  await t.click(albumdialog.dialogSave);
+  await t.expect(album.headerDescription.innerText).eql(shortDescription);
+  await t.expect(album.headerMoreAction.exists).notOk();
+
+  await toolbar.triggerToolbarAction("edit");
+  await t.typeText(albumdialog.description, "A long album description for the expanded header. ".repeat(45), { replace: true, paste: true });
+  await t.click(albumdialog.dialogSave);
+  await t.expect(album.headerMoreAction.getAttribute("aria-expanded")).eql("false");
+  await t.click(album.headerMoreAction).expect(album.headerMoreAction.getAttribute("aria-expanded")).eql("true");
+  await t.click(album.headerMoreAction).expect(album.headerMoreAction.getAttribute("aria-expanded")).eql("false");
+});
+
+test.meta("testID", "albums-012").meta({ type: "short", mode: "public" })("Common: Show the new cover after changing it in the photo viewer", async (t) => {
+  const nextCover = "d6b4bae772d416d26ad2f13caa35ea06ac58792a";
+  const uid = await createCoverFixture(t, `Album Cover ${Date.now()}`, headerPhotoUids, initialHeaderCover);
+
+  await menu.openPage("albums");
+  await album.openAlbumWithUid(uid);
+  await notifies.waitForPhotosToLoad(8000);
+  await t.expect(album.headerCover.getAttribute("src")).contains(`/t/${initialHeaderCover}/`);
+  await t.expect(album.headerCover.loaded).ok();
+
+  await photoviewer.openPhotoViewer("uid", headerPhotoUids[1]);
+  await photoviewer.triggerPhotoViewerAction("cover");
+  await notifies.waitForSpecficEvent("Changes successfully saved", 8000);
+  await photoviewer.triggerPhotoViewerAction("close-button");
+  await t.expect(album.headerCover.getAttribute("src")).contains(`/t/${nextCover}/`);
+  await t.expect(album.headerCover.loaded).ok();
+});
+
+test.meta("testID", "albums-013").meta({ type: "short", mode: "public" })("Common: Apply the sampled scrims to a bright cover throughout collapse", async (t) => {
+  await t.resizeWindow(900, 550);
+  await album.openMockCover("#f5f5f5", "d7d8e9b9e5758bd56e95b212714dea53a1ffd9af", page.cardTitle); // Beach / Greece
+  // The fixture album has no description, so its title only needs the contrast for large text.
+  await t.expect(album.coverStyleNumber(".p-album-header", "--album-cover-shade")).eql(0.4);
+  await t.expect(album.coverStyleNumber(".album-toolbar--cover", "--album-toolbar-shade")).eql(0.52);
+  await t.expect(album.scrimDeficit(".album-header-copy", "--album-cover-shade")).lte(0, "Caption must apply its full sampled shade");
+  await t.expect(album.scrimDeficit(".album-toolbar--cover", "--album-toolbar-shade")).lte(0, "Toolbar must apply its full sampled shade");
+
+  await album.scrollToCoverMidpoint();
+  await t.expect(album.scrimDeficit(".album-toolbar--cover", "--album-toolbar-shade")).lte(0, "Toolbar shade must persist during collapse");
+  await album.expectToolbarBlend();
+});
+
+test.meta("testID", "albums-014").meta({ type: "short", mode: "public" })("Common: Apply the default toolbar scrim when a dark cover collapses", async (t) => {
+  await t.resizeWindow(900, 550);
+  await album.openMockCover("#222", "95d6c620e4c91361d3df4f0bb43f7b1113e419ca", page.cardTitle); // Zebra / South Africa
+  await t.expect(album.coverStyleNumber(".album-toolbar--cover", "--album-toolbar-shade")).eql(0);
+
+  await album.scrollToCoverMidpoint();
+  await t.expect(album.coverStyleNumber(".album-toolbar--cover", "--album-toolbar-shade")).eql(0.54);
+  await t.expect(album.scrimDeficit(".album-toolbar--cover", "--album-toolbar-shade")).lte(0, "Toolbar must apply the default scrim during collapse");
+  await album.expectToolbarBlend();
+});
+
+test.meta("testID", "albums-015").meta({ type: "short", mode: "public" })("Common: Show a wide cover for an album without pictures", async (t) => {
+  const created = await t.request({ url: `${testcafeconfig.api}albums`, method: "post", body: { Title: `Album Without Pictures ${Date.now()}` } });
+  await t.expect(created.status).eql(201);
+
+  // The translucent placeholder is sampled over the dark theme background, so it needs less than the default shade.
+  await toolbar.openUrl(`/library/albums/${created.body.UID}/view`);
+  await t.expect(album.headerCover.getAttribute("src")).contains(`/albums/${created.body.UID}/t/`).expect(album.headerCover.loaded).ok();
+  await t.expect(album.coverRatio()).within(2.9, 3.1);
+  await t.expect(album.coverStyleNumber(".p-album-header", "--album-cover-shade")).lt(0.54);
 });

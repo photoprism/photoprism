@@ -83,9 +83,9 @@ test.meta("testID", "folders-002").meta({ mode: "public" })("Common: Update fold
   await album.openNthAlbum(0);
 
   await t
-    .expect(toolbar.toolbarDescription.nth(0).innerText)
+    .expect(album.headerDescription.innerText)
     .contains("Last holiday")
-    .expect(toolbar.toolbarSecondTitle.innerText)
+    .expect(album.headerTitle.innerText)
     .contains("MyFolder");
 
   await menu.openPage("folders");
@@ -225,3 +225,45 @@ test.meta("testID", "folders-006").meta({ type: "short", mode: "public" })(
     await t.expect(NewCover).eql(SecondPhotoPreview);
   }
 );
+
+test.meta("testID", "folders-007").meta({ type: "short", mode: "public" })("Common: Keep Images folder search scoped across reload and clear", async (t) => {
+  const panorama = "ptgs0e1vf64jjs3k";
+  const tower = "pqmxlr12pi8arvey";
+  const outsidePhoto = "pqmxlr6ze5u9jjig";
+
+  await menu.openPage("browse");
+  await toolbar.search("title:Bonifacio*");
+  await photo.checkPhotoVisibility(outsidePhoto, true);
+
+  await album.openCollection("folders", "Images");
+  await photo.checkPhotoVisibility(panorama, true);
+  await toolbar.searchAlbum("title:Tower*");
+  await photo.checkPhotoVisibility(tower, true);
+  await photo.checkPhotoVisibility(panorama, false);
+
+  await t.eval(() => window.location.reload());
+  await notifies.waitForPhotosToLoad(8000);
+  await t.expect(toolbar.albumSearchInput.value).eql("title:Tower*");
+  await photo.checkPhotoVisibility(tower, true);
+  await photo.checkPhotoVisibility(panorama, false);
+
+  await toolbar.searchAlbum("title:Bonifacio*");
+  await t.expect(album.emptyResults.visible).ok();
+  await photo.checkPhotoVisibility(outsidePhoto, false);
+  await t.expect(album.clearSearchAction.textContent).match(/^\s*Clear\s*$/);
+  await t.click(album.clearSearchAction);
+  await notifies.waitForPhotosToLoad(8000);
+  await photo.checkPhotoVisibility(panorama, true);
+});
+
+test.meta("testID", "folders-008").meta({ type: "short", mode: "public" })("Common: Keep the compact Images folder toolbar usable", async (t) => {
+  await album.openCollection("folders", "Images");
+  await t.expect(toolbar.albumCoverToolbar.visible).ok();
+  await t.scrollBy(0, 700);
+  await t.expect(toolbar.albumCoverToolbar.exists).notOk();
+  await t.expect(toolbar.albumBackAction.visible).ok().expect(toolbar.compactAlbumTitle.withText("Images").visible).ok();
+  await t.expect(toolbar.albumSearchAction.visible).ok();
+  await t.expect(toolbar.albumSortAction.visible).ok();
+  await t.expect(toolbar.viewMenuAction.visible).ok();
+  await t.expect(toolbar.menuButton.visible).ok();
+});

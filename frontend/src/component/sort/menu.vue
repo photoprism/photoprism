@@ -17,7 +17,7 @@
         <v-icon v-if="active && directional" :icon="arrowIcon(active.value, isReversed)" size="small"></v-icon>
       </v-btn>
     </template>
-    <p-sort-list :options="options" :model-value="modelValue" @choose="choose"></p-sort-list>
+    <p-sort-list :options="options" :model-value="modelValue" :list-class="listClass" @choose="choose"></p-sort-list>
   </v-menu>
 </template>
 <script>
@@ -31,6 +31,7 @@ export default {
   props: {
     options: { type: Array, required: true },
     modelValue: { type: String, required: true },
+    listClass: { type: String, default: "" },
     disabled: { type: Boolean, default: false },
   },
   emits: ["update:modelValue"],

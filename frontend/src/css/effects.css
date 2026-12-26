@@ -202,6 +202,21 @@
     backdrop-filter: blur(14px);
 }
 
+/* Frosted Glass: the blur and opacity of translucent bars and menus over images. */
+
+:root {
+    --glass-backdrop: blur(16px) saturate(1.4);
+    --glass-bar-opacity: 0.72;
+    --glass-menu-opacity: 0.95;
+}
+
+/* Bars turn opaque; menus are already nearly opaque. */
+@media (prefers-reduced-transparency: reduce) {
+    :root {
+        --glass-bar-opacity: 1;
+    }
+}
+
 /* Rotation Animation */
 
 @keyframes rotation {
