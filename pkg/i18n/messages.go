@@ -60,6 +60,7 @@ const (
 	ErrVerifiedEmailRequired
 	ErrMigrationInProgress
 	ErrFolderTooLong
+	ErrMailUnavailable
 
 	MsgChangesSaved
 	MsgAlbumCreated
@@ -168,6 +169,7 @@ var Messages = MessageMap{
 	ErrVerifiedEmailRequired: gettext("Verified email required"),
 	ErrMigrationInProgress:   gettext("A migration is in progress"),
 	ErrFolderTooLong:         gettext("Folder name is too long"),
+	ErrMailUnavailable:       gettext("Mail service unavailable"),
 
 	// Info and confirmation messages:
 	MsgChangesSaved:          gettext("Changes successfully saved"),

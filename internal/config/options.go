@@ -150,6 +150,13 @@ type Options struct {
 	LegalUrl                  string        `yaml:"LegalUrl" json:"LegalUrl" flag:"legal-url"`
 	WallpaperUri              string        `yaml:"WallpaperUri" json:"WallpaperUri" flag:"wallpaper-uri"`
 	SiteUrl                   string        `yaml:"SiteUrl" json:"SiteUrl" flag:"site-url"`
+	SmtpEnabled               bool          `yaml:"SmtpEnabled" json:"SmtpEnabled" flag:"smtp-enabled"`
+	SmtpHost                  string        `yaml:"SmtpHost" json:"SmtpHost" flag:"smtp-host"`
+	SmtpPort                  int           `yaml:"SmtpPort" json:"SmtpPort" flag:"smtp-port"`
+	SmtpUsername              string        `yaml:"SmtpUsername" json:"-" flag:"smtp-username"`
+	SmtpPassword              string        `yaml:"SmtpPassword" json:"-" flag:"smtp-password"`
+	SmtpFrom                  string        `yaml:"SmtpFrom" json:"SmtpFrom" flag:"smtp-from"`
+	SmtpTLS                   bool          `yaml:"SmtpTLS" json:"SmtpTLS" flag:"smtp-tls"`
 	FrontendUri               string        `yaml:"FrontendUri" json:"-" flag:"frontend-uri" tags:"portal,pro"`
 	SiteAuthor                string        `yaml:"SiteAuthor" json:"SiteAuthor" flag:"site-author"`
 	SiteName                  string        `yaml:"SiteName" json:"SiteName" flag:"site-name"`
