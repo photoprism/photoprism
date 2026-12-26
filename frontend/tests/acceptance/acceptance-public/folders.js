@@ -68,6 +68,7 @@ test.meta("testID", "folders-002").meta({ mode: "public" })("Common: Update fold
     .typeText(albumdialog.description, "Last holiday")
     .typeText(albumdialog.category, "Mountains")
     .pressKey("enter")
+    .pressKey("esc")
     .click(albumdialog.dialogSave);
 
   await t
@@ -113,6 +114,7 @@ test.meta("testID", "folders-002").meta({ mode: "public" })("Common: Update fold
     .click(albumdialog.category)
     .click(albumdialog.category)
     .pressKey("ctrl+a delete")
+    .pressKey("esc")
     .click(albumdialog.description)
     .pressKey("ctrl+a delete")
     .pressKey("enter")

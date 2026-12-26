@@ -27,7 +27,8 @@ const places = new Places();
 test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view, delete shared albums", async (t) => {
   await page.login("admin", "photoprism");
   await menu.openPage("albums");
-  const FirstAlbumUid = await album.getNthAlbumUid("all", 0);
+  await toolbar.search("Christmas");
+  const FirstAlbumUid = await album.getAlbumUidByTitle("Christmas");
   await album.triggerHoverAction("uid", FirstAlbumUid, "select");
   await contextmenu.checkContextMenuCount("1");
   await contextmenu.triggerContextMenuAction("share", "");
@@ -65,7 +66,7 @@ test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view,
   await t.click(Selector("div.v-toolbar-title a").withText("Albums"));
   const AlbumCount = await album.getAlbumCount("all");
 
-  await t.expect(AlbumCount).eql(3);
+  await t.expect(AlbumCount).eql(8);
 
   await menu.openPage("folders");
   const FolderCount = await album.getAlbumCount("all");

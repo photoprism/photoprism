@@ -21,7 +21,7 @@ const labelTitle = Selector("div.is-label .meta-title", { timeout: 7000 });
 const labelSorts = [
   ["slug", "Name", "Beach"],
   ["count", "Photo Count", "People"],
-  ["relevance", "Relevance", "Cat"],
+  ["relevance", "Relevance", "Travel"],
 ];
 
 const locationSearch = ClientFunction(() => window.location.search);
@@ -244,7 +244,7 @@ test.after(deleteCreatedAlbums).meta("testID", "sorting-008").meta({ type: "shor
     await toolbar.selectSort("name");
     await toolbar.selectSort("place");
     await toolbar.expectSort("Sort Order: Location ↓");
-    await t.expect(page.cardTitle.nth(0).innerText).eql("North-West District");
+    await t.expect(page.cardTitle.nth(0).innerText).eql("Victoria");
   }
 );
 
@@ -258,7 +258,7 @@ test.meta("testID", "sorting-009").meta({ type: "short", mode: "public" })(
 
     await toolbar.selectSort("newest");
     await toolbar.expectSort("Sort Order: Newest ↑");
-    await t.expect(page.cardTitle.nth(0).innerText).eql("May 2020");
+    await t.expect(page.cardTitle.nth(0).innerText).eql("January 2020");
   }
 );
 

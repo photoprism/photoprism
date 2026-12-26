@@ -232,13 +232,18 @@ test.meta("testID", "account-008").meta({ type: "short", mode: "auth" })("Common
 });
 
 test.meta("testID", "account-009").meta({ type: "short", mode: "auth" })(
-  "Common: Open and close the empty Connected Apps dialog",
+  "Common: Open and close the Connected Apps dialog",
   async (t) => {
-    await page.login("admin", "photoprism");
+    const config = await (await fetch(`${testcafeconfig.api}config`)).json();
+    const isPlusOrPro = config.edition === "plus" || /Pro/i.test(config.name || "");
+    // The Change password test revokes the admin user's grants, so use a secondary admin account.
+    const username = isPlusOrPro ? "admin-normal" : "john";
+    await page.login(username, "photoprism");
     await menu.openPage("settings");
     await t.click(settings.accountTab);
     await account.openConnectedAppsDialog();
-    await t.expect(account.connectedAppsEmpty.visible).ok();
+    await t.expect(account.connectedAppsEmpty.visible).notOk();
+    await t.expect(account.connectedAppsDialog.find("tbody tr").withText("Acceptance Test App").visible).ok();
     await t.click(account.close).expect(account.connectedAppsDialog.exists).notOk();
     await page.logout();
   }

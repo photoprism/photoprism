@@ -13,6 +13,7 @@ import Notify from "../page-model/notifications";
 import { helperBeforeFixture, helperBeforeEach, helperAfterEach } from "../page-model/helpers";
 
 const getcurrentPosition = ClientFunction(() => window.scrollY);
+const scrollUp = ClientFunction(() => window.scrollBy(0, -400));
 
 fixture`Test photos`
   .page`${testcafeconfig.url}`
@@ -47,8 +48,11 @@ test.meta("testID", "photos-001").meta({ mode: "public" })("Common: Scroll to to
     .ok();
 
   await t.scroll("bottom");
-  await t.pressKey("pageUp");
+  await t.wait(500);
+  // Lazy-loaded cards can make pageUp jump back to the top with a larger library.
+  await scrollUp();
 
+  await t.expect(Selector("button.p-scroll").visible).ok();
   await t.click(Selector("button.p-scroll")).expect(getcurrentPosition()).eql(0);
 });
 
@@ -309,7 +313,10 @@ test.meta("testID", "photos-006").meta({ mode: "public" })(
 
 test.meta("testID", "photos-007").meta({ mode: "public" })("Common: Mark photos/videos as panorama/scan", async (t) => {
   const FirstPhotoUid = await photo.getNthPhotoUid("image", 0);
+  await toolbar.search("type:video");
   const FirstVideoUid = await photo.getNthPhotoUid("video", 1);
+  await t.click(toolbar.search1).pressKey("ctrl+a delete").pressKey("enter");
+  await notify.waitForSearchToFinish(7000);
   await menu.openPage("scans");
 
   await photo.checkPhotoVisibility(FirstPhotoUid, false);

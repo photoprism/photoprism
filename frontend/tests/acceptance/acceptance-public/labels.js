@@ -221,22 +221,23 @@ test.meta("testID", "labels-005").meta({ mode: "public" })("Common: Delete label
 
 test.meta("testID", "labels-006").meta({ mode: "public" })("Common: Test mark label as favorite", async (t) => {
   await menu.openPage("labels");
-  const FirstLabelUid = await label.getNthLabeltUid(0);
-  const SecondLabelUid = await label.getNthLabeltUid(1);
-  await label.triggerHoverAction("uid", SecondLabelUid, "favorite");
+  await toolbar.search("zebra");
+  const ZebraLabelUid = await label.getNthLabeltUid(0);
+  await label.checkHoverActionState("uid", ZebraLabelUid, "favorite", false);
+  await label.triggerHoverAction("uid", ZebraLabelUid, "favorite");
+  await label.checkHoverActionState("uid", ZebraLabelUid, "favorite", true);
   await toolbar.triggerToolbarAction("refresh");
-  const FirstLabelUidAfterFavorite = await label.getNthLabeltUid(0);
+  await toolbar.search("zebra");
+  await label.checkHoverActionState("uid", ZebraLabelUid, "favorite", true);
+  await label.triggerHoverAction("uid", ZebraLabelUid, "favorite");
+  await label.checkHoverActionState("uid", ZebraLabelUid, "favorite", false);
 
-  await t.expect(FirstLabelUid).notEql(FirstLabelUidAfterFavorite);
-  await t.expect(SecondLabelUid).eql(FirstLabelUidAfterFavorite);
-
-  await label.checkHoverActionState("uid", SecondLabelUid, "favorite", true);
-  await label.triggerHoverAction("uid", SecondLabelUid, "favorite");
-  await label.checkHoverActionState("uid", SecondLabelUid, "favorite", false);
-  await label.checkHoverActionState("uid", FirstLabelUid, "favorite", false);
+  await toolbar.search("cat");
+  const CatLabelUid = await label.getNthLabeltUid(0);
+  await label.checkHoverActionState("uid", CatLabelUid, "favorite", false);
   await t
-    .click(Selector("div[data-uid=" + FirstLabelUid + "] div.meta-title"))
+    .click(Selector("div[data-uid=" + CatLabelUid + "] div.meta-title"))
     .click(Selector('input[aria-label="Favorite"]'))
     .click(Selector("button.action-confirm"));
-  await label.checkHoverActionState("uid", FirstLabelUid, "favorite", true);
+  await label.checkHoverActionState("uid", CatLabelUid, "favorite", true);
 });

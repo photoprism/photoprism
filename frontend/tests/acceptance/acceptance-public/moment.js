@@ -58,6 +58,7 @@ test.meta("testID", "moments-001").meta({ mode: "public" })("Common: Update mome
     .typeText(albumdialog.description, "We went to ski")
     .typeText(albumdialog.category, "Mountains")
     .pressKey("enter")
+    .pressKey("esc")
     .click(albumdialog.dialogSave);
 
   await t
@@ -100,6 +101,7 @@ test.meta("testID", "moments-001").meta({ mode: "public" })("Common: Update mome
     .click(albumdialog.category)
     .click(albumdialog.category)
     .pressKey("ctrl+a delete")
+    .pressKey("esc")
     .click(albumdialog.description)
     .pressKey("ctrl+a delete")
     .pressKey("enter")
