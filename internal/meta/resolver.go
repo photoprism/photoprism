@@ -9,6 +9,7 @@ state for the same capture metadata.
 package meta
 
 import (
+	"strings"
 	"time"
 
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -25,8 +26,8 @@ import (
 func (data *Data) ResolveTimeZone(logName string) {
 	hasTimeOffset := false
 
-	// Has Media Create Date?
-	if !data.CreatedAt.IsZero() {
+	// Prefer media create date for audio and video, or as a fallback when no capture time is set.
+	if !data.CreatedAt.IsZero() && (data.TakenAt.IsZero() || data.preferCreateDate()) {
 		data.TakenAt = data.CreatedAt
 	}
 
@@ -127,4 +128,18 @@ func (data *Data) ResolveTimeZone(logName string) {
 			data.TakenAtLocal = data.TakenAtLocal.Truncate(time.Second).Add(ns)
 		}
 	}
+}
+
+// preferCreateDate reports whether data represents an audio or video container where media create dates take precedence over embedded capture dates.
+func (data *Data) preferCreateDate() bool {
+	mt := strings.TrimSpace(data.MimeType)
+	if i := strings.IndexByte(mt, ';'); i >= 0 {
+		mt = strings.TrimSpace(mt[:i])
+	}
+	mt = strings.ToLower(mt)
+
+	return strings.HasPrefix(mt, "video/") ||
+		strings.HasPrefix(mt, "audio/") ||
+		mt == "application/mxf" ||
+		mt == "application/ogg"
 }

@@ -12,13 +12,48 @@ import (
 // surfaces as a focused unit-test failure rather than as a downstream entity
 // mismatch.
 func TestData_ResolveTimeZone(t *testing.T) {
-	t.Run("CreatedAtOverridesTakenAt", func(t *testing.T) {
-		// Mirrors the Media Create Date branch (resolver line ~215): a
-		// non-zero CreatedAt wins over the parsed TakenAt for videos and
-		// other containers where the "create" tag is authoritative.
+	t.Run("CreatedAtOverridesTakenAtForVideo", func(t *testing.T) {
+		// Video containers store authoritative timestamps in their create date tag.
+		created := time.Date(2024, 6, 15, 12, 0, 0, 0, time.UTC)
+		other := time.Date(2024, 6, 15, 10, 0, 0, 0, time.UTC)
+		data := Data{CreatedAt: created, TakenAt: other, TakenAtLocal: other, MimeType: MimeVideoMp4}
+
+		data.ResolveTimeZone("test.mp4")
+
+		assert.Equal(t, created, data.TakenAt)
+	})
+	t.Run("CreatedAtOverridesTakenAtForAudio", func(t *testing.T) {
+		created := time.Date(2024, 6, 15, 12, 0, 0, 0, time.UTC)
+		other := time.Date(2024, 6, 15, 10, 0, 0, 0, time.UTC)
+		data := Data{CreatedAt: created, TakenAt: other, TakenAtLocal: other, MimeType: "audio/mp4"}
+
+		data.ResolveTimeZone("test.m4a")
+
+		assert.Equal(t, created, data.TakenAt)
+	})
+	t.Run("CreatedAtPreservesTakenAtForImage", func(t *testing.T) {
+		created := time.Date(2024, 6, 15, 12, 0, 0, 0, time.UTC)
+		other := time.Date(2024, 6, 15, 10, 0, 0, 0, time.UTC)
+		data := Data{CreatedAt: created, TakenAt: other, TakenAtLocal: other, MimeType: "image/jpeg"}
+
+		data.ResolveTimeZone("test.jpg")
+
+		assert.Equal(t, other, data.TakenAt)
+		assert.Equal(t, other, data.TakenAtLocal)
+	})
+	t.Run("CreatedAtPreservesTakenAtWhenMimeEmpty", func(t *testing.T) {
 		created := time.Date(2024, 6, 15, 12, 0, 0, 0, time.UTC)
 		other := time.Date(2024, 6, 15, 10, 0, 0, 0, time.UTC)
 		data := Data{CreatedAt: created, TakenAt: other, TakenAtLocal: other}
+
+		data.ResolveTimeZone("test.jpg")
+
+		assert.Equal(t, other, data.TakenAt)
+		assert.Equal(t, other, data.TakenAtLocal)
+	})
+	t.Run("CreatedAtFallbackWhenTakenAtZero", func(t *testing.T) {
+		created := time.Date(2024, 6, 15, 12, 0, 0, 0, time.UTC)
+		data := Data{CreatedAt: created, MimeType: "image/jpeg"}
 
 		data.ResolveTimeZone("test.jpg")
 
@@ -148,4 +183,36 @@ func TestData_ResolveTimeZone(t *testing.T) {
 		assert.False(t, data.TakenAt.IsZero())
 		assert.Equal(t, taken.UTC().Format("2006-01-02 15:04:05"), data.TakenAt.UTC().Format("2006-01-02 15:04:05"))
 	})
+}
+
+// TestData_preferCreateDate verifies audio and video container MIME type detection.
+func TestData_preferCreateDate(t *testing.T) {
+	cases := []struct {
+		name string
+		mime string
+		want bool
+	}{
+		{"Mp4", "video/mp4", true},
+		{"Quicktime", "video/quicktime", true},
+		{"Matroska", "video/x-matroska", true},
+		{"UppercaseWithParam", `VIDEO/MP4; codecs="avc1"`, true},
+		{"AudioMpeg", "audio/mpeg", true},
+		{"AudioMp4", "audio/mp4", true},
+		{"Mxf", "application/mxf", true},
+		{"Ogg", "application/ogg", true},
+		{"MxfWhitespaceUppercase", " APPLICATION/MXF ", true},
+		{"Empty", "", false},
+		{"Jpeg", "image/jpeg", false},
+		{"Heic", "image/heic", false},
+		{"Tiff", "image/tiff", false},
+		{"RdfXml", "application/rdf+xml", false},
+		{"OctetStream", "application/octet-stream", false},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			data := Data{MimeType: tc.mime}
+			assert.Equal(t, tc.want, data.preferCreateDate())
+		})
+	}
 }

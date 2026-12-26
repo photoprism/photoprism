@@ -964,9 +964,10 @@ func TestJSON(t *testing.T) {
 		// t.Logf("all: %+v", data.json)
 
 		assert.Equal(t, "Jens\n\tMander", data.Artist)
-		assert.Equal(t, "UTC+2", data.TimeZone)
-		assert.Equal(t, "2004-10-07 20:49:16 +0000 UTC", data.TakenAt.String())
-		assert.Equal(t, "2004-10-07 22:49:16 +0000 UTC", data.TakenAtLocal.String())
+		// DateTimeOriginal takes precedence over the later Photoshop CreateDate.
+		assert.Equal(t, "Local", data.TimeZone)
+		assert.Equal(t, "2004-09-23 10:57:57 +0000 UTC", data.TakenAt.String())
+		assert.Equal(t, "2004-09-23 10:57:57 +0000 UTC", data.TakenAtLocal.String())
 		assert.Equal(t, "This is the title", data.Title)
 		assert.Equal(t, "", data.Keywords.String())
 		assert.Equal(t, "This is a\n\ndescription!", data.Caption)
@@ -1459,6 +1460,103 @@ func TestData_Exiftool_ModifiedAt(t *testing.T) {
 			}
 
 			assert.Equal(t, tc.modifiedAt, data.ModifiedAt.Format(time.DateTime))
+		})
+	}
+}
+
+// TestData_Exiftool_CreateDatePriority verifies DateTimeOriginal vs. CreateDate precedence across image, video, and audio MIME types.
+func TestData_Exiftool_CreateDatePriority(t *testing.T) {
+	cases := []struct {
+		name     string
+		initial  Data
+		json     string
+		takenAt  string
+		local    string
+		timeZone string
+	}{
+		{
+			name:     "ScanBothDatesFarApart",
+			json:     `[{"MIMEType":"image/jpeg","DateTimeOriginal":"1985:06:15 14:30:00","CreateDate":"2024:03:01 09:00:00+01:00"}]`,
+			takenAt:  "1985-06-15 14:30:00",
+			local:    "1985-06-15 14:30:00",
+			timeZone: "Local",
+		},
+		{
+			name:     "ImageBothDatesWithinDay",
+			json:     `[{"MIMEType":"image/jpeg","DateTimeOriginal":"2024:06:15 14:30:00","CreateDate":"2024:06:15 16:30:00"}]`,
+			takenAt:  "2024-06-15 14:30:00",
+			local:    "2024-06-15 14:30:00",
+			timeZone: "Local",
+		},
+		{
+			name:     "ImageCreateDateOnly",
+			json:     `[{"MIMEType":"image/jpeg","CreateDate":"2024:03:01 09:00:00+02:00"}]`,
+			takenAt:  "2024-03-01 07:00:00",
+			local:    "2024-03-01 09:00:00",
+			timeZone: "UTC+2",
+		},
+		{
+			name:     "ImageZeroDateTimeOriginalFallsBackToCreateDate",
+			json:     `[{"MIMEType":"image/jpeg","DateTimeOriginal":"0000:00:00 00:00:00","CreateDate":"2024:03:01 09:00:00"}]`,
+			takenAt:  "2024-03-01 09:00:00",
+			local:    "2024-03-01 09:00:00",
+			timeZone: "Local",
+		},
+		{
+			name:     "QuicktimeWithDateTimeOriginalAndCreateDate",
+			json:     `[{"MIMEType":"video/quicktime","DateTimeOriginal":"2022:06:25 06:50:58","CreateDate":"2022:06:25 04:50:58"}]`,
+			takenAt:  "2022-06-25 04:50:58",
+			local:    "2022-06-25 06:50:58",
+			timeZone: "UTC+2",
+		},
+		{
+			name:     "Mp4CreateDateOnly",
+			json:     `[{"MIMEType":"video/mp4","CreateDate":"2021:07:12 22:56:37"}]`,
+			takenAt:  "2021-07-12 22:56:37",
+			local:    "2021-07-12 22:56:37",
+			timeZone: "UTC",
+		},
+		{
+			name:     "MatroskaPrefersCreateDate",
+			json:     `[{"MIMEType":"video/x-matroska","DateTimeOriginal":"2024:06:15 14:30:00","CreateDate":"2024:06:15 12:30:00"}]`,
+			takenAt:  "2024-06-15 12:30:00",
+			local:    "2024-06-15 14:30:00",
+			timeZone: "UTC+2",
+		},
+		{
+			name:     "AudioPrefersCreateDate",
+			json:     `[{"MIMEType":"audio/mp4","DateTimeOriginal":"2024:06:15 14:30:00","CreateDate":"2024:06:15 12:30:00"}]`,
+			takenAt:  "2024-06-15 12:30:00",
+			local:    "2024-06-15 14:30:00",
+			timeZone: "UTC+2",
+		},
+		{
+			name:     "MxfPrefersCreateDate",
+			json:     `[{"MIMEType":"application/mxf","DateTimeOriginal":"2024:06:15 14:30:00","CreateDate":"2024:06:15 12:30:00"}]`,
+			takenAt:  "2024-06-15 12:30:00",
+			local:    "2024-06-15 14:30:00",
+			timeZone: "UTC+2",
+		},
+		{
+			name: "ExifMergedWithExiftool",
+			initial: Data{
+				TakenAt:      time.Date(1985, 6, 15, 14, 30, 0, 0, time.UTC),
+				TakenAtLocal: time.Date(1985, 6, 15, 14, 30, 0, 0, time.UTC),
+			},
+			json:     `[{"MIMEType":"image/jpeg","CreateDate":"2024:03:01 09:00:00+01:00"}]`,
+			takenAt:  "1985-06-15 14:30:00",
+			local:    "1985-06-15 14:30:00",
+			timeZone: "Local",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			data := tc.initial
+			require.NoError(t, data.Exiftool([]byte(tc.json), ""))
+			assert.Equal(t, tc.takenAt, data.TakenAt.UTC().Format(time.DateTime))
+			assert.Equal(t, tc.local, data.TakenAtLocal.UTC().Format(time.DateTime))
+			assert.Equal(t, tc.timeZone, data.TimeZone)
 		})
 	}
 }
