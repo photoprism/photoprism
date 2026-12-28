@@ -249,3 +249,51 @@ func TestVisionReset_Activity(t *testing.T) {
 	e := log.One(activity.ChannelUpdate, activity.ActionBatch)
 	assert.Equal(t, []any{"succeeded", "image", 1.0, []any{"caption"}}, []any{e.Outcome, e.Values["source"], e.Values["captions"], e.Values["models"]})
 }
+
+// TestResetActivity checks that the log starts again with an entry about the reset.
+func TestResetActivity(t *testing.T) {
+	log := activitytest.Start(t)
+	db := entity.UnscopedDb()
+
+	for range 3 {
+		activity.Record(activity.Entry{Channel: activity.ChannelDelete, Action: activity.ActionDelete, Targets: []activity.Target{{UID: "ps6sg6be2lvl0yh7"}}})
+	}
+
+	require.Len(t, log.Events(), 3)
+	require.NoError(t, ResetActivity(db))
+
+	e := log.One(activity.ChannelAudit, activity.ActionReset)
+	assert.EqualValues(t, 4, e.ID)
+	assert.EqualValues(t, 1, e.Values["first"])
+	assert.EqualValues(t, 3, e.Values["last"])
+
+	var events, targets int64
+	require.NoError(t, db.Model(&entity.AuditEvent{}).Count(&events).Error)
+	require.NoError(t, db.Model(&entity.AuditEventTarget{}).Count(&targets).Error)
+	assert.EqualValues(t, 1, events)
+	assert.Zero(t, targets)
+
+	// The chain goes on.
+	activity.Record(activity.Entry{Channel: activity.ChannelDelete, Action: activity.ActionDelete})
+	result, err := activity.Verify(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, activity.Result{Checked: 2, Restores: []activity.Break{{First: 1, Last: 3, Reason: "reset"}}}, result)
+
+	// The reset is also recorded if another table cannot be removed afterwards.
+	log.Events()
+	require.Error(t, ResetActivity(db, struct{}{}))
+
+	e = log.One(activity.ChannelAudit, activity.ActionReset)
+	assert.EqualValues(t, 5, e.Values["last"])
+
+	result, err = activity.Verify(t.Context())
+	require.NoError(t, err)
+	assert.EqualValues(t, 1, result.Checked)
+	assert.Empty(t, result.New)
+
+	// Without recording, the tables are emptied as well.
+	activity.Disable()
+	require.NoError(t, ResetActivity(db))
+	require.NoError(t, db.Model(&entity.AuditEvent{}).Count(&events).Error)
+	assert.Zero(t, events)
+}

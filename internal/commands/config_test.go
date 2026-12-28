@@ -29,6 +29,7 @@ type initConfigErrorCase struct {
 	cmd    *cli.Command
 	args   []string
 	action string
+	code   int // Exit code, or 1 if it is 0.
 }
 
 // findSubcommand returns the subcommand with the specified name.
@@ -144,6 +145,7 @@ func TestInitConfigErrors(t *testing.T) {
 	}
 
 	cases := []initConfigErrorCase{
+		{name: "AuditVerify", cmd: AuditVerifyCommand, action: "auditVerifyAction", code: auditVerifyFailed},
 		{name: "Backup", cmd: BackupCommand, args: []string{"--database"}, action: "backupAction"},
 		{name: "CleanUp", cmd: CleanUpCommand, action: "cleanUpAction"},
 		{name: "Convert", cmd: ConvertCommand, action: "convertAction"},
@@ -202,7 +204,7 @@ func TestInitConfigErrors(t *testing.T) {
 			assert.Equal(t, int32(1), calls.Load(), "InitConfig must be called once")
 			require.Error(t, err)
 			assert.ErrorIs(t, err, sentinel)
-			assert.Equal(t, 1, ExitCode(err))
+			assert.Equal(t, max(c.code, 1), ExitCode(err))
 		})
 	}
 }

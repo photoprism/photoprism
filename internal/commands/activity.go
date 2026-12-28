@@ -292,3 +292,25 @@ func RecordIndexReset(accounts, pictures int64) {
 func recordAccessReset(kind string, count int64) {
 	activity.Record(activity.NewClientEntry(ActivityActor(), activity.ActionReset, "", map[string]any{"kind": kind, "count": count}))
 }
+
+// ResetActivity removes the recorded activity and then the rows of the other models. Unless recording is off, the log
+// starts again with an entry that names the last one, also if one of the other models fails.
+func ResetActivity(db *gorm.DB, models ...any) (err error) {
+	models = append([]any{&entity.AuditEvent{}, &entity.AuditEventTarget{}, &entity.AuditEventHead{}}, models...)
+	replaced := activity.Replace(activity.ActionReset)
+
+	defer func() {
+		replaced(err)
+		activity.Flush()
+	}()
+
+	for _, m := range models {
+		if err = db.Migrator().DropTable(m); err != nil {
+			return err
+		} else if err = entity.CreateTable(db, m); err != nil {
+			return err
+		}
+	}
+
+	return entity.CreateAuditEventHead(db)
+}
