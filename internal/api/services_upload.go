@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/entity/search"
@@ -132,6 +133,8 @@ func UploadToService(router *gin.RouterGroup) {
 
 		selected := files[:0]
 
+		var queued []entity.File
+
 		// Files whose destination names are too long are reported in one warning.
 		var tooLong []string
 
@@ -153,7 +156,9 @@ func UploadToService(router *gin.RouterGroup) {
 
 			aliases.Keep(alias)
 
-			entity.FirstOrCreateFileShare(entity.NewFileShare(file.ID, m.ID, alias))
+			if share := entity.FirstOrCreateFileShare(entity.NewFileShare(file.ID, m.ID, alias)); share != nil && share.Status == entity.FileShareNew && activity.Enabled() {
+				queued = append(queued, file)
+			}
 
 			selected = append(selected, file)
 		}
@@ -163,6 +168,7 @@ func UploadToService(router *gin.RouterGroup) {
 				english.Plural(len(tooLong), "file", "files"), clean.LogNames(tooLong))
 		}
 
+		recordServiceUpload(c, s, &m, folder, queued)
 		workers.RunShare(get.Config())
 
 		c.JSON(http.StatusOK, selected)
