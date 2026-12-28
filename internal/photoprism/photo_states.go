@@ -116,13 +116,7 @@ func readPhotoStates(uids []string, parts PhotoPart) (result photoStates, err er
 		}
 
 		for _, photo := range photos {
-			state := photoState{Details: photo.Details.Form(), Approved: photo.PhotoQuality >= 3}
-
-			if state.Photo, err = form.NewPhoto(photo); err != nil {
-				return result, err
-			}
-
-			result.photos[photo.PhotoUID] = state
+			result.photos[photo.PhotoUID] = photoState{Photo: photo.Form(), Details: photo.Details.Form(), Approved: photo.PhotoQuality >= 3}
 		}
 
 		for _, uid := range chunk {
