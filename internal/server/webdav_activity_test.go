@@ -1,0 +1,456 @@
+package server
+
+import (
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
+	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/http/header"
+)
+
+// webDAVActivityTest sends requests to the WebDAV routes of a config of its own.
+type webDAVActivityTest struct {
+	conf   *config.Config
+	router *gin.Engine
+}
+
+// newWebDAVActivityTest registers the WebDAV routes for a test.
+func newWebDAVActivityTest(t *testing.T, readOnly bool) *webDAVActivityTest {
+	t.Helper()
+
+	conf := newWebDAVTestConfig(t)
+	require.NoError(t, conf.CreateDirectories())
+	conf.Options().ReadOnly = readOnly
+	conf.SetAuthMode(config.AuthModePasswd)
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	registerWebDAVRoutes(router, conf)
+
+	return &webDAVActivityTest{conf: conf, router: router}
+}
+
+// send sends a request as the account with the app password "alice_token_webdav", unless the headers name another one,
+// and returns the response.
+func (w *webDAVActivityTest) send(method, path, body string, h ...string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, w.conf.BaseUri(path), strings.NewReader(body))
+	sess := entity.SessionFixtures.Get("alice_token_webdav")
+	header.SetAuthorization(req, sess.AuthToken())
+
+	for i := 0; i+1 < len(h); i += 2 {
+		req.Header.Set(h[i], h[i+1])
+	}
+
+	r := httptest.NewRecorder()
+	w.router.ServeHTTP(r, req)
+
+	return r
+}
+
+// TestWebDAVActivity checks which requests are recorded, and with which values.
+func TestWebDAVActivity(t *testing.T) {
+	dav := newWebDAVActivityTest(t, false)
+	alice := entity.FindUserByName("alice")
+	photo := entity.PhotoFixtures.Get("Photo04")
+	log := activitytest.Start(t)
+	webdavLogins.Reset()
+	t.Cleanup(webdavLogins.Reset)
+
+	require.Equal(t, http.StatusMultiStatus, dav.send(header.MethodPropfind, "/originals/", "", "Depth", "0").Code)
+	assert.Equal(t, []string{"session/login"}, activitytest.Names(log.Events()), "browsing is not recorded")
+
+	// addFile adds a file of the picture to the index.
+	addFile := func(t *testing.T, name string) *entity.File {
+		file := &entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileRoot: entity.RootOriginals, FileName: name, FileHash: "webdav-activity-" + name}
+		require.NoError(t, file.Create())
+		t.Cleanup(func() { entity.UnscopedDb().Unscoped().Delete(file) })
+
+		return file
+	}
+
+	t.Run("Put", func(t *testing.T) {
+		require.Equal(t, http.StatusCreated, dav.send(header.MethodPut, "/originals/a.txt", "hello").Code)
+		e := log.One(activity.ChannelWebDAV, activity.ActionUpload)
+		assert.Equal(t, []any{"alice", alice.UserUID, "webdav", "succeeded", "a.txt", http.StatusCreated}, []any{e.UserName, e.OwnerUID, e.Source, e.Outcome, e.Path, e.Status})
+		assert.Equal(t, map[string]any{"root": "originals", "size": 5.0, "replaced": false}, e.Values)
+		require.Equal(t, http.StatusCreated, dav.send(header.MethodPut, "/originals/a.txt", "again!").Code)
+		e = log.One(activity.ChannelWebDAV, activity.ActionUpload)
+		assert.Equal(t, []any{6.0, true}, []any{e.Values["size"], e.Values["replaced"]})
+	})
+	t.Run("Import", func(t *testing.T) {
+		require.Equal(t, http.StatusCreated, dav.send(header.MethodPut, "/import/b.txt", "hello").Code)
+		assert.Equal(t, "import", log.One(activity.ChannelWebDAV, activity.ActionUpload).Values["root"])
+	})
+	t.Run("Mkcol", func(t *testing.T) {
+		require.Equal(t, http.StatusCreated, dav.send(header.MethodMkcol, "/originals/folder", "").Code)
+		assert.Equal(t, "folder", log.One(activity.ChannelWebDAV, activity.ActionMkcol).Path)
+		require.Equal(t, http.StatusMethodNotAllowed, dav.send(header.MethodMkcol, "/originals/folder/", "").Code)
+		require.Equal(t, http.StatusMethodNotAllowed, dav.send(header.MethodMkcol, "/originals/", "").Code)
+		assert.Empty(t, log.Events(), "sync apps create folders that exist")
+		require.Equal(t, http.StatusMethodNotAllowed, dav.send(header.MethodMkcol, "/originals/a.txt", "").Code)
+		assert.Equal(t, "failed", log.One(activity.ChannelWebDAV, activity.ActionMkcol).Outcome, "a file has this name")
+	})
+	t.Run("CopyAndMove", func(t *testing.T) {
+		file := addFile(t, "folder/c.txt")
+		require.Equal(t, http.StatusCreated, dav.send(header.MethodPut, "/originals/folder/c.txt", "hello").Code)
+		log.Events()
+
+		dest := func(name string) string {
+			return "http://user:secret@example.com" + dav.conf.BaseUri("/originals/"+name)
+		}
+		require.Equal(t, http.StatusCreated, dav.send(header.MethodCopy, "/originals/folder/c.txt", "", "Destination", dest("d.txt")).Code)
+		e := log.One(activity.ChannelWebDAV, activity.ActionCopy)
+		assert.Equal(t, map[string]any{"root": "originals", "destination": "d.txt", "replaced": false, "files": 1.0}, e.Values)
+		assert.Contains(t, e.Targets, file.FileUID)
+		assert.Contains(t, e.Targets, photo.PhotoUID)
+		assert.NotContains(t, e.JSON(), "secret")
+
+		require.Equal(t, http.StatusNoContent, dav.send(header.MethodMove, "/originals/folder", "", "Destination", dest("d.txt"), "Overwrite", "T").Code)
+		e = log.One(activity.ChannelWebDAV, activity.ActionMove)
+		assert.Equal(t, []any{"folder", true, true, 1.0}, []any{e.Path, e.Values["replaced"], e.Values["folder"], e.Values["files"]})
+		assert.Contains(t, e.Targets, file.FileUID)
+
+		require.Equal(t, http.StatusPreconditionFailed, dav.send(header.MethodMove, "/originals/d.txt", "", "Destination", dest("a.txt"), "Overwrite", "F").Code)
+		e = log.One(activity.ChannelWebDAV, activity.ActionMove)
+		assert.Equal(t, []any{"failed", http.StatusPreconditionFailed}, []any{e.Outcome, e.Status})
+		assert.Equal(t, map[string]any{"root": "originals", "destination": "a.txt"}, e.Values, "nothing was changed")
+		assert.Empty(t, e.Targets)
+	})
+	t.Run("Replaced", func(t *testing.T) {
+		// The files that a request destroys are named.
+		dest := func(name string) string { return "http://example.com" + dav.conf.BaseUri("/originals/"+name) }
+		full, empty := filepath.Join(dav.conf.OriginalsPath(), "full"), filepath.Join(dav.conf.OriginalsPath(), "empty")
+		file := addFile(t, "full/sub/a.txt")
+
+		// prepare creates a folder with a file and an empty one.
+		prepare := func() {
+			require.NoError(t, fs.MkdirAll(filepath.Join(full, "sub")))
+			require.NoError(t, fs.MkdirAll(empty))
+			require.NoError(t, os.WriteFile(filepath.Join(full, "sub", "a.txt"), []byte("x"), fs.ModeFile))
+		}
+
+		prepare()
+		require.Equal(t, http.StatusNoContent, dav.send(header.MethodMove, "/originals/empty/", "", "Destination", dest("full"), "Overwrite", "T").Code)
+		e := log.One(activity.ChannelWebDAV, activity.ActionMove)
+		assert.Equal(t, map[string]any{"root": "originals", "destination": "full", "replaced": true, "folder": true, "files": 0.0, "replacedFiles": 1.0}, e.Values)
+		assert.Contains(t, e.Targets, file.FileUID)
+
+		// A move that is refused after the destination was removed is not a refusal.
+		prepare()
+		code := dav.send(header.MethodMove, "/originals/full", "", "Destination", dest("full/sub"), "Overwrite", "T").Code
+		require.GreaterOrEqual(t, code, http.StatusBadRequest)
+		e = log.One(activity.ChannelWebDAV, activity.ActionMove)
+		assert.Equal(t, "failed", e.Outcome)
+
+		if _, err := os.Stat(filepath.Join(full, "sub")); os.IsNotExist(err) {
+			assert.Equal(t, []any{true, 1.0}, []any{e.Values["replaced"], e.Values["replacedFiles"]})
+			assert.Contains(t, e.Targets, file.FileUID)
+		} else {
+			assert.NotContains(t, e.Values, "replaced")
+		}
+
+		// An upload names the picture whose file it replaces.
+		prepare()
+		require.Equal(t, http.StatusCreated, dav.send(header.MethodPut, "/originals/full/sub/a.txt", "new").Code)
+		assert.Contains(t, log.One(activity.ChannelWebDAV, activity.ActionUpload).Targets, file.FileUID)
+
+		// A copy without the content has no files.
+		require.Equal(t, http.StatusCreated, dav.send(header.MethodCopy, "/originals/full", "", "Destination", dest("shallow"), "Depth", "0").Code)
+		e = log.One(activity.ChannelWebDAV, activity.ActionCopy)
+		assert.Equal(t, []any{0.0, true}, []any{e.Values["files"], e.Values["folder"]})
+		assert.Empty(t, e.Targets)
+	})
+	t.Run("NothingChanged", func(t *testing.T) {
+		// A request that is refused before the file is opened does not replace it.
+		limit := dav.conf.Options().OriginalsLimit
+		t.Cleanup(func() { dav.conf.Options().OriginalsLimit = limit })
+		dav.conf.Options().OriginalsLimit = 1
+		req := strings.Repeat("x", 1024*1024+1)
+		require.Equal(t, http.StatusRequestEntityTooLarge, dav.send(header.MethodPut, "/originals/a.txt", req).Code)
+		e := log.One(activity.ChannelWebDAV, activity.ActionUpload)
+		assert.Equal(t, []any{"failed", map[string]any{"root": "originals"}}, []any{e.Outcome, e.Values})
+		require.Equal(t, http.StatusBadGateway, dav.send(header.MethodMove, "/originals/a.txt", "", "Destination", "http://other.example/originals/b.txt").Code)
+		assert.Equal(t, "failed", log.One(activity.ChannelWebDAV, activity.ActionMove).Outcome)
+	})
+	t.Run("OtherDestination", func(t *testing.T) {
+		require.GreaterOrEqual(t, dav.send(header.MethodMove, "/originals/a.txt", "", "Destination", "user:secret@example.com/other").Code, http.StatusBadRequest)
+		e := log.One(activity.ChannelWebDAV, activity.ActionMove)
+		assert.NotContains(t, e.Values, "destination")
+		assert.NotContains(t, e.JSON(), "secret")
+	})
+	t.Run("Proppatch", func(t *testing.T) {
+		body := `<?xml version="1.0"?><D:propertyupdate xmlns:D="DAV:"><D:set><D:prop><x xmlns="t">1</x></D:prop></D:set></D:propertyupdate>`
+		require.Equal(t, http.StatusMultiStatus, dav.send(header.MethodProppatch, "/originals/a.txt", body).Code)
+		assert.Empty(t, log.Events(), "the server stores no properties")
+	})
+	t.Run("DriveLetter", func(t *testing.T) {
+		require.Equal(t, http.StatusCreated, dav.send(header.MethodPut, "/originals/C:x.txt", "hello").Code)
+		assert.Equal(t, 5.0, log.One(activity.ChannelWebDAV, activity.ActionUpload).Values["size"])
+		require.Equal(t, http.StatusNoContent, dav.send(header.MethodDelete, "/originals/C:x.txt", "").Code)
+		assert.Equal(t, 1.0, log.One(activity.ChannelWebDAV, activity.ActionDelete).Values["files"])
+	})
+	t.Run("EncodedName", func(t *testing.T) {
+		require.Equal(t, http.StatusCreated, dav.send(header.MethodPut, "/originals/a%20b.txt", "hello").Code)
+		assert.Equal(t, "a b.txt", log.One(activity.ChannelWebDAV, activity.ActionUpload).Path)
+	})
+	t.Run("Delete", func(t *testing.T) {
+		require.NoError(t, fs.MkdirAll(filepath.Join(dav.conf.OriginalsPath(), "gone")))
+
+		for i := range 3 {
+			require.NoError(t, os.WriteFile(filepath.Join(dav.conf.OriginalsPath(), "gone", strconv.Itoa(i)+".txt"), []byte("x"), fs.ModeFile))
+		}
+
+		file := addFile(t, "gone/0.txt")
+		require.Equal(t, http.StatusNoContent, dav.send(header.MethodDelete, "/originals/gone", "").Code)
+		e := log.One(activity.ChannelWebDAV, activity.ActionDelete)
+		assert.Equal(t, map[string]any{"root": "originals", "folder": true, "files": 3.0}, e.Values)
+		assert.Contains(t, e.Targets, file.FileUID)
+		require.Equal(t, http.StatusNotFound, dav.send(header.MethodDelete, "/originals/gone", "").Code)
+		assert.Equal(t, "failed", log.One(activity.ChannelWebDAV, activity.ActionDelete).Outcome)
+
+		// The shared folder itself cannot be deleted, so its files are not named.
+		require.Equal(t, http.StatusMethodNotAllowed, dav.send(header.MethodDelete, "/originals/", "").Code)
+		e = log.One(activity.ChannelWebDAV, activity.ActionDelete)
+		assert.Equal(t, "failed", e.Outcome)
+		assert.Empty(t, e.Targets)
+	})
+	t.Run("LinkedFolder", func(t *testing.T) {
+		// The files in a folder that is linked into the shared one are named.
+		dir := t.TempDir()
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "0.txt"), []byte("x"), fs.ModeFile))
+		require.NoError(t, os.Symlink(dir, filepath.Join(dav.conf.OriginalsPath(), "linked")))
+		file := addFile(t, "linked/0.txt")
+		require.Equal(t, http.StatusMethodNotAllowed, dav.send(header.MethodMkcol, "/originals/linked", "").Code)
+		assert.Empty(t, log.Events(), "the folder exists")
+		require.Equal(t, http.StatusNoContent, dav.send(header.MethodDelete, "/originals/linked", "").Code)
+		e := log.One(activity.ChannelWebDAV, activity.ActionDelete)
+		assert.Equal(t, []any{true, 1.0}, []any{e.Values["folder"], e.Values["files"]})
+		assert.Contains(t, e.Targets, file.FileUID)
+		assert.FileExists(t, filepath.Join(dir, "0.txt"))
+	})
+	t.Run("Download", func(t *testing.T) {
+		indexed := addFile(t, "a.txt")
+
+		for range 3 {
+			r := dav.send(header.MethodGet, "/originals/a.txt", "")
+			require.Equal(t, http.StatusOK, r.Code)
+			b, _ := io.ReadAll(r.Body)
+			require.Equal(t, "again!", string(b))
+		}
+
+		e := log.One(activity.ChannelWebDAV, activity.ActionDownload)
+		assert.Equal(t, []any{"a.txt", "originals", 6.0}, []any{e.Path, e.Values["root"], e.Values["size"]})
+		assert.Contains(t, e.Targets, indexed.FileUID)
+		require.Equal(t, http.StatusOK, dav.send(header.MethodGet, "/import/b.txt", "").Code)
+		log.One(activity.ChannelWebDAV, activity.ActionDownload)
+		require.Equal(t, http.StatusNotFound, dav.send(header.MethodGet, "/originals/missing.txt", "").Code)
+		assert.Empty(t, log.Events())
+
+		// Other content is another file, even if it has the same name.
+		require.Equal(t, http.StatusCreated, dav.send(header.MethodPut, "/originals/a.txt", "changed").Code)
+		log.Events()
+		require.Equal(t, http.StatusOK, dav.send(header.MethodGet, "/originals/a.txt", "").Code)
+		log.One(activity.ChannelWebDAV, activity.ActionDownload)
+	})
+	t.Run("Lock", func(t *testing.T) {
+		body := `<?xml version="1.0"?><D:lockinfo xmlns:D="DAV:"><D:lockscope><D:exclusive/></D:lockscope><D:locktype><D:write/></D:locktype></D:lockinfo>`
+		require.Equal(t, http.StatusOK, dav.send(header.MethodLock, "/originals/a.txt", body).Code)
+		assert.Empty(t, log.Events())
+		require.Equal(t, http.StatusCreated, dav.send(header.MethodLock, "/originals/new.txt", body).Code)
+		e := log.One(activity.ChannelWebDAV, activity.ActionUpload)
+		assert.Equal(t, []any{"new.txt", 0.0}, []any{e.Path, e.Values["size"]})
+	})
+	t.Run("Favorite", func(t *testing.T) {
+		require.Equal(t, http.StatusCreated, dav.send(header.MethodPut, "/originals/fav.jpg", "x", header.XFavorite, "1").Code)
+		assert.Equal(t, true, log.One(activity.ChannelWebDAV, activity.ActionUpload).Values["favorite"], "the file is not indexed yet")
+
+		addFile(t, "fav2.jpg")
+		require.False(t, photo.PhotoFavorite)
+		require.Equal(t, http.StatusCreated, dav.send(header.MethodPut, "/originals/fav2.jpg", "x", header.XFavorite, "1").Code)
+		events := log.Events()
+		require.Equal(t, []string{"update/photo", "webdav/upload"}, activitytest.Names(events))
+		assert.Equal(t, map[string]any{"old": false, "new": true}, events[0].Targets[photo.PhotoUID]["Favorite"])
+		assert.NotContains(t, events[1].Values, "favorite")
+	})
+	t.Run("Denied", func(t *testing.T) {
+		prev := acl.Rules[acl.ResourceWebDAV][acl.RoleAdmin]
+		acl.Rules[acl.ResourceWebDAV][acl.RoleAdmin] = acl.GrantNone
+		t.Cleanup(func() { acl.Rules[acl.ResourceWebDAV][acl.RoleAdmin] = prev })
+		require.Equal(t, http.StatusUnauthorized, dav.send(header.MethodDelete, "/originals/a.txt", "").Code)
+		e := log.One(activity.ChannelWebDAV, activity.ActionDelete)
+		assert.Equal(t, []any{"alice", "denied", "a.txt", http.StatusUnauthorized}, []any{e.UserName, e.Outcome, e.Path, e.Status})
+		assert.Equal(t, map[string]any{"root": "originals"}, e.Values)
+		assert.Empty(t, e.Targets)
+
+		// Apps lock a file before they upload it, and give up if that is refused.
+		require.Equal(t, http.StatusUnauthorized, dav.send(header.MethodLock, "/originals/a.txt", "").Code)
+		assert.Equal(t, "denied", log.One(activity.ChannelWebDAV, activity.ActionUpload).Outcome)
+
+		// Also with the account password, before and after it is cached.
+		acl.Rules[acl.ResourceWebDAV][acl.RoleAdmin] = acl.Grant{acl.AccessAll: true, acl.ActionView: true, acl.ActionSearch: true, acl.ActionDownload: true}
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.SetBasicAuth("alice", "Alice123!")
+
+		for range 2 {
+			require.Equal(t, http.StatusForbidden, dav.send(header.MethodDelete, "/originals/a.txt", "", header.Auth, req.Header.Get(header.Auth)).Code)
+			events := slices.DeleteFunc(log.Events(), func(e activitytest.Event) bool { return e.Channel == "session" })
+			require.Equal(t, []string{"webdav/delete"}, activitytest.Names(events))
+			assert.Equal(t, []string{"alice", "denied"}, []string{events[0].UserName, events[0].Outcome})
+		}
+
+		// Sign in again.
+		acl.Rules[acl.ResourceWebDAV][acl.RoleAdmin] = prev
+		webdavLogins.Reset()
+		entity.FlushSessionCache()
+		require.Equal(t, http.StatusMultiStatus, dav.send(header.MethodPropfind, "/originals/", "", "Depth", "0").Code)
+		log.Events()
+	})
+	t.Run("ManagedFile", func(t *testing.T) {
+		// The checks before a request refuse this one, so nothing is looked up.
+		prev := acl.Rules[acl.ResourcePhotos][acl.RoleAdmin]
+		acl.Rules[acl.ResourcePhotos][acl.RoleAdmin] = acl.GrantViewShared
+		t.Cleanup(func() { acl.Rules[acl.ResourcePhotos][acl.RoleAdmin] = prev })
+		require.Equal(t, http.StatusForbidden, dav.send(header.MethodPut, "/originals/a.yml", "x").Code)
+		e := log.One(activity.ChannelWebDAV, activity.ActionUpload)
+		assert.Equal(t, []any{"denied", map[string]any{"root": "originals"}}, []any{e.Outcome, e.Values})
+	})
+	t.Run("Unknown", func(t *testing.T) {
+		require.Equal(t, http.StatusUnauthorized, dav.send(header.MethodDelete, "/originals/a.txt", "", header.Auth, "").Code)
+		require.Equal(t, http.StatusUnauthorized, dav.send(header.MethodDelete, "/originals/a.txt", "", header.Auth, "Bearer 5d0rGx-EvsDnV-DcKtYY-HT1aWX").Code)
+		assert.Empty(t, log.Events())
+	})
+	t.Run("AccountPassword", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.SetBasicAuth("alice", "Alice123!")
+
+		for range 2 {
+			require.Equal(t, http.StatusOK, dav.send(header.MethodGet, "/originals/a.txt", "", header.Auth, req.Header.Get(header.Auth)).Code)
+		}
+
+		events := log.Events()
+		require.Equal(t, []string{"session/login", "webdav/download"}, activitytest.Names(events), "another credential is another download")
+		assert.Equal(t, []string{"alice", alice.UserUID, "", "webdav", alice.AuthProvider}, []string{events[1].UserName, events[1].UserUID, events[1].SessionRef, events[1].Source, events[1].AuthProvider})
+		assert.NotEmpty(t, alice.AuthProvider)
+	})
+}
+
+// TestWebDAVActivity_ReadOnly checks that write requests are recorded as refused in read-only mode.
+func TestWebDAVActivity_ReadOnly(t *testing.T) {
+	dav := newWebDAVActivityTest(t, true)
+	log := activitytest.Start(t)
+	require.Equal(t, http.StatusMultiStatus, dav.send(header.MethodPropfind, "/originals/", "", "Depth", "0").Code)
+	log.Events()
+
+	for _, method := range []string{header.MethodPut, header.MethodMkcol} {
+		require.Equal(t, http.StatusMethodNotAllowed, dav.send(method, "/originals/a.txt", "x").Code)
+		events := log.Events()
+		require.Len(t, events, 1, method)
+		assert.Equal(t, "denied", events[0].Outcome)
+	}
+}
+
+// TestWebDAVActivity_Panic checks that a request is recorded as failed if its handler panics.
+func TestWebDAVActivity_Panic(t *testing.T) {
+	log := activitytest.Start(t)
+	conf := newWebDAVTestConfig(t)
+	router := gin.New()
+	router.Use(gin.CustomRecoveryWithWriter(io.Discard, func(c *gin.Context, _ any) { c.AbortWithStatus(http.StatusInternalServerError) }))
+	router.PUT("/originals/*path", WebDAVActivity(conf), func(c *gin.Context) {
+		setWebDAVAccount(c, entity.FindUserByName("alice"), nil)
+		panic("test")
+	})
+	r := httptest.NewRecorder()
+	router.ServeHTTP(r, httptest.NewRequest(http.MethodPut, "/originals/a.txt", nil))
+	require.Equal(t, http.StatusInternalServerError, r.Code)
+	e := log.One(activity.ChannelWebDAV, activity.ActionUpload)
+	assert.Equal(t, []any{"alice", "failed", http.StatusInternalServerError}, []any{e.UserName, e.Outcome, e.Status})
+}
+
+// TestWebDAVActivity_SetPaths checks the names below a base path, which does not count as a part of them.
+func TestWebDAVActivity_SetPaths(t *testing.T) {
+	conf := newWebDAVTestConfig(t)
+	conf.Options().SiteUrl = "http://example.com/i/test/"
+	conf.Propagate()
+	require.Equal(t, "/i/test/originals", conf.BaseUri(WebDAVOriginals))
+
+	for _, tc := range []struct{ path, dest, root, name, expected string }{
+		{"/i/test/originals/a/b.jpg", "http://example.com/i/test/originals/c%20d.jpg", "originals", "a/b.jpg", "c d.jpg"},
+		{"/i/test/import/a/", "/i/test/import/b/", "import", "a", "b"},
+		{"/i/test/import/a", "/i/test/originals/b", "import", "a", ""},
+		{"/i/test/originals", "", "originals", "", ""},
+	} {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(header.MethodMove, tc.path, nil)
+		c.Request.Header.Set("Destination", tc.dest)
+		w := &webDAVActivity{}
+		w.setPaths(c, conf)
+		assert.Equal(t, []any{tc.root, tc.root == "originals", tc.name, tc.expected}, []any{w.root, w.originals, w.name, w.dest}, tc.path)
+	}
+}
+
+// TestSameFile checks when a file counts as unchanged.
+func TestSameFile(t *testing.T) {
+	name := filepath.Join(t.TempDir(), "a.txt")
+
+	// stat returns the current state of the file.
+	stat := func() os.FileInfo { info, _ := os.Lstat(name); return info }
+
+	assert.True(t, sameFile(nil, nil))
+	require.NoError(t, os.WriteFile(name, []byte("a"), fs.ModeFile))
+	before := stat()
+	assert.True(t, sameFile(before, stat()))
+	assert.False(t, sameFile(nil, before))
+	require.NoError(t, os.WriteFile(name, []byte("ab"), fs.ModeFile))
+	assert.False(t, sameFile(before, stat()))
+	require.NoError(t, os.Remove(name))
+	assert.False(t, sameFile(before, nil))
+}
+
+// TestWebDAVActivity_Off checks that nothing is prepared while recording is off.
+func TestWebDAVActivity_Off(t *testing.T) {
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodPut, "/originals/a.txt", nil)
+	WebDAVActivity(newWebDAVTestConfig(t))(c)
+	assert.Nil(t, webDAVActivityOf(c.Request))
+	setWebDAVAccount(c, &entity.User{}, nil)
+}
+
+func TestWebDAVRelName(t *testing.T) {
+	for name, expected := range map[string]string{
+		"/originals":                "",
+		"/originals/":               "",
+		"/originals/a/b.jpg":        "a/b.jpg",
+		"/originals/a//b/":          "a/b",
+		"/originals/../../etc/name": "etc/name",
+	} {
+		assert.Equal(t, expected, webDAVRelName(name, "/originals"), name)
+	}
+}
+
+func TestCountFiles(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, fs.MkdirAll(filepath.Join(dir, "sub")))
+
+	for _, name := range []string{"a", "b", "sub/c"} {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), nil, fs.ModeFile))
+	}
+
+	assert.Equal(t, 3, countFiles(dir, 10))
+	assert.Equal(t, 2, countFiles(dir, 2))
+	assert.Zero(t, countFiles(filepath.Join(dir, "missing"), 10))
+}

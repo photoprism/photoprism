@@ -11,18 +11,25 @@ import (
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
-// ServeWebDAV serves the request using a response writer that normalizes
-// selected WebDAV response headers.
+// ServeWebDAV checks and serves the request using a response writer that normalizes selected WebDAV response headers.
 func ServeWebDAV(w gin.ResponseWriter, r *http.Request, srv *webdav.Handler) {
+	if r, ok := CheckWebDAV(w, r, srv); ok {
+		HandleWebDAV(w, r, srv)
+	}
+}
+
+// CheckWebDAV checks the request before anything is changed, and returns it for HandleWebDAV. If it is refused, the status
+// has been written and the result is false.
+func CheckWebDAV(w gin.ResponseWriter, r *http.Request, srv *webdav.Handler) (*http.Request, bool) {
 	if w == nil || r == nil || srv == nil {
-		return
+		return r, false
 	}
 
 	if upload, probe := r.Context().Value(webDAVUploadProbeKey{}).(string); probe {
 		name := path.Clean("/" + strings.TrimPrefix(r.URL.Path, srv.Prefix))
 		if upload == "" && name != "/" || upload != "" && !hasCollectionPath(name, "/"+upload) {
 			w.WriteHeader(http.StatusForbidden)
-			return
+			return r, false
 		}
 	}
 
@@ -31,7 +38,18 @@ func ServeWebDAV(w gin.ResponseWriter, r *http.Request, srv *webdav.Handler) {
 
 		if code := fileSystem.preflight(r, srv.Prefix); code != http.StatusOK {
 			w.WriteHeader(code)
-			return
+			return r, false
+		}
+	}
+
+	return r, true
+}
+
+// HandleWebDAV serves a request that CheckWebDAV has accepted.
+func HandleWebDAV(w gin.ResponseWriter, r *http.Request, srv *webdav.Handler) {
+	if fileSystem, ok := srv.FileSystem.(*webDAVFileSystem); ok {
+		if a := webDAVActivityOf(r); a != nil {
+			a.inspect(r, fileSystem)
 		}
 	}
 

@@ -24,11 +24,11 @@ func registerWebDAVRoutes(router *gin.Engine, conf *config.Config) {
 			info = ""
 		}
 
-		WebDAV(conf.OriginalsPath(), router.Group(conf.BaseUri(WebDAVOriginals), WebDAVAuth(conf)), conf)
+		WebDAV(conf.OriginalsPath(), router.Group(conf.BaseUri(WebDAVOriginals), WebDAVActivity(conf), WebDAVAuth(conf)), conf)
 		log.Infof("webdav: shared %s/%s", conf.BaseUri(WebDAVOriginals), info)
 
 		if conf.ImportPath() != "" {
-			WebDAV(conf.ImportPath(), router.Group(conf.BaseUri(WebDAVImport), WebDAVAuth(conf)), conf)
+			WebDAV(conf.ImportPath(), router.Group(conf.BaseUri(WebDAVImport), WebDAVActivity(conf), WebDAVAuth(conf)), conf)
 			log.Infof("webdav: shared %s/%s", conf.BaseUri(WebDAVImport), info)
 		}
 	}

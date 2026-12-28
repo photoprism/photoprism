@@ -50,6 +50,7 @@ func setWebDAVUser(c *gin.Context, user *entity.User, sess *entity.Session) {
 		c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), webDAVUploadProbeKey{}, user.GetUploadPath()))
 	}
 
+	setWebDAVAccount(c, user, sess)
 	c.Set(gin.AuthUserKey, user)
 	c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), webDAVManagedWriteKey{}, allowed))
 }
@@ -126,6 +127,8 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 
 		// Allow requests from already authenticated accounts whose role permits the method.
 		if cachedUser != nil {
+			setWebDAVAccount(c, cachedUser, nil)
+
 			if webDAVAccountPermits(cachedUser, c.Request.Method) {
 				setWebDAVUser(c, cachedUser, nil)
 			} else {
@@ -318,6 +321,7 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 
 			// Cache authentication to improve performance.
 			entity.CacheWebDAVUser(cacheKey, user, generation)
+			setWebDAVAccount(c, user, nil)
 
 			// Refuse methods the account's role does not permit.
 			if !webDAVAccountPermits(user, c.Request.Method) {

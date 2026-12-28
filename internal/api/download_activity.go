@@ -51,29 +51,68 @@ func RecordDownload(c *gin.Context, e activity.Entry, key string) {
 		return
 	}
 
-	e.Outcome = status.Succeeded
-
-	size, _ := downloadSize(c)
-
-	if sent := int64(max(c.Writer.Size(), 0)); e.Status == http.StatusOK && sent < size {
-		e.Outcome = status.Canceled
-
-		if e.Data != nil {
-			e.Data["sent"] = sent
-		}
-	}
-
+	setDownloadOutcome(c, &e)
 	activity.Record(e)
 }
 
-// firstPart reports whether no part of the file with the key was sent in the last 24 hours to the same session, or else
-// account or source and client address.
-func firstPart(e activity.Entry, key string) bool {
-	if e.SessionRef != "" {
-		return recentDownloads.First(e.SessionRef + "|" + key)
+// RecordDownloadOnce is RecordDownload for clients that read files again and again: a complete download is also recorded
+// only once within 24 hours, unless it was canceled. The function adds values that are only needed if it is recorded.
+func RecordDownloadOnce(c *gin.Context, e activity.Entry, key string, addValues func(e *activity.Entry)) {
+	if !activity.Enabled() {
+		return
+	} else if e.Status = c.Writer.Status(); e.Status != http.StatusOK && e.Status != http.StatusPartialContent {
+		return
+	} else if !firstPart(e, key) {
+		return
 	}
 
-	return recentDownloads.First(strings.Join([]string{e.UserUID, e.Source, e.ClientIP, key}, "|"))
+	if e.Data == nil {
+		e.Data = make(map[string]any)
+	}
+
+	if size, ok := downloadSize(c); ok {
+		e.Data["size"] = size
+	}
+
+	if !setDownloadOutcome(c, &e) {
+		recentDownloads.Forget(downloadKey(e, key))
+	}
+
+	addValues(&e)
+	activity.Record(e)
+}
+
+// setDownloadOutcome sets the outcome of a file that was sent, and returns false if the client has not received all of it.
+func setDownloadOutcome(c *gin.Context, e *activity.Entry) (complete bool) {
+	e.Outcome = status.Succeeded
+	size, _ := downloadSize(c)
+	sent := int64(max(c.Writer.Size(), 0))
+
+	if e.Status != http.StatusOK || sent >= size {
+		return true
+	}
+
+	e.Outcome = status.Canceled
+
+	if e.Data != nil {
+		e.Data["sent"] = sent
+	}
+
+	return false
+}
+
+// firstPart reports whether no part of the file with the key was sent to the same client in the last 24 hours.
+func firstPart(e activity.Entry, key string) bool {
+	return recentDownloads.First(downloadKey(e, key))
+}
+
+// downloadKey identifies the file and who has downloaded it, by the session or else the account, source, and address.
+func downloadKey(e activity.Entry, key string) string {
+	if e.SessionRef != "" {
+		return e.SessionRef + "|" + key
+	}
+
+	return strings.Join([]string{e.UserUID, e.Source, e.ClientIP, key}, "|")
 }
 
 // downloadSize returns the size of the file that the response contains completely or in part, and false if the response

@@ -75,7 +75,11 @@ func WebDAV(dir string, router *gin.RouterGroup, conf *config.Config) {
 			if fileName := WebDAVFileName(request, router, conf); fileName != "" {
 				// Flag the uploaded file as favorite if the "X-Favorite" header is set to "1".
 				if request.Header.Get(header.XFavorite) == "1" && canWriteManagedFiles(request.Context()) {
-					WebDAVSetFavoriteFlag(fileName)
+					flagged := WebDAVSetFavoriteFlag(fileName)
+
+					if w := webDAVActivityOf(request); w != nil {
+						w.favorite = flagged
+					}
 				}
 
 				// Set the file modification time based on the Unix timestamp found in the "X-OC-MTime" header.
@@ -354,31 +358,33 @@ func WebDAVRemovePartialUpload(fileName string, size int64) {
 }
 
 // WebDAVSetFavoriteFlag adds the favorite flag to files uploaded via WebDAV.
-func WebDAVSetFavoriteFlag(fileName string) {
+func WebDAVSetFavoriteFlag(fileName string) bool {
 	yamlName := fs.AbsPrefix(fileName, false) + fs.ExtYml
 
 	// Abort if YAML file already exists to avoid overwriting metadata.
 	if fs.FileExists(yamlName) {
 		log.Warnf("webdav: %s already exists", clean.Log(filepath.Base(yamlName)))
-		return
+		return false
 	}
 
 	// Make sure directory exists.
 	if err := fs.MkdirAll(filepath.Dir(yamlName)); err != nil {
 		// Reported on the console: the error renders the absolute sidecar path.
 		event.SystemError([]string{"webdav", "%s"}, clean.ErrorFull(err))
-		return
+		return false
 	}
 
 	// Write YAML data to file.
 	if err := fs.WriteFile(yamlName, []byte("Favorite: true\n"), fs.ModeConfigFile); err != nil {
 		// Reported on the console: the error renders the absolute sidecar path.
 		event.SystemError([]string{"webdav", "%s"}, clean.ErrorFull(err))
-		return
+		return false
 	}
 
 	// Log success.
 	log.Infof("webdav: flagged %s as favorite", clean.Log(filepath.Base(fileName)))
+
+	return true
 }
 
 // WebDAVSetFileMtime updaters the file modification time based on a Unix timestamp string.

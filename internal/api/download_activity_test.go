@@ -561,6 +561,33 @@ func TestRecordDownload(t *testing.T) {
 	})
 }
 
+// TestRecordDownloadOnce checks that a file is recorded again only if the client has not received all of it.
+func TestRecordDownloadOnce(t *testing.T) {
+	recentDownloads.Reset()
+	t.Cleanup(recentDownloads.Reset)
+
+	calls := 0
+	entry := activity.Entry{Channel: activity.ChannelWebDAV, Action: activity.ActionDownload}
+	record := func(c *gin.Context) {
+		RecordDownloadOnce(c, entry, "a", func(e *activity.Entry) { calls++; e.Path = "a.txt" })
+	}
+
+	record(downloadTestContext(http.StatusOK, 10, 10))
+	assert.Zero(t, calls, "recording is off")
+
+	log := activitytest.Start(t)
+	record(downloadTestContext(http.StatusNotFound, 10, 10))
+	record(downloadTestContext(http.StatusOK, 10, 4))
+	e := log.One(activity.ChannelWebDAV, activity.ActionDownload)
+	assert.Equal(t, []any{"canceled", "a.txt", 10.0, 4.0}, []any{e.Outcome, e.Path, e.Values["size"], e.Values["sent"]})
+	record(downloadTestContext(http.StatusOK, 10, 10))
+	assert.Equal(t, "succeeded", log.One(activity.ChannelWebDAV, activity.ActionDownload).Outcome)
+	record(downloadTestContext(http.StatusOK, 10, 10))
+	record(downloadTestContext(http.StatusPartialContent, 10, 10))
+	assert.Empty(t, log.Events())
+	assert.Equal(t, 2, calls)
+}
+
 func TestArchiveContents(t *testing.T) {
 	contents := &archiveContents{items: make(map[string]*archiveContent)}
 	contents.Set("off", &archiveContent{})

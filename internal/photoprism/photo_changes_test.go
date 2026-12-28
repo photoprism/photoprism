@@ -1,0 +1,45 @@
+package photoprism
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
+	"github.com/photoprism/photoprism/internal/form/changes"
+)
+
+// TestRecordPhotoChanges checks that one action on several pictures is one entry.
+func TestRecordPhotoChanges(t *testing.T) {
+	const photo, other, file = "ps6sg6be2lvl0yh7", "ps6sg6be2lvl0yh8", "fs6sg6bw45bnlqdw"
+
+	actor := activity.Actor{UserUID: "uqxetse3cy5eo9z2", UserName: "alice", Source: activity.SourceWeb}
+	title := changes.Changes{"Title": {Old: "A", New: "B", NewSrc: "manual"}}
+
+	assert.False(t, TracksPhotoChanges())
+	RecordPhotoChanges(actor, activity.ActionPhoto, []PhotoChange{{PhotoUID: photo, Changes: title}})
+
+	log := activitytest.Start(t)
+	assert.True(t, TracksPhotoChanges())
+
+	t.Run("Batch", func(t *testing.T) {
+		RecordPhotoChanges(actor, activity.ActionBatch, []PhotoChange{{PhotoUID: photo, Changes: title}, {PhotoUID: other}})
+		e := log.One(activity.ChannelUpdate, activity.ActionBatch)
+		assert.Equal(t, []any{"alice", actor.UserUID, "succeeded", 1.0}, []any{e.UserName, e.OwnerUID, e.Outcome, e.Values["count"]})
+		assert.Len(t, e.Targets, 1, "unchanged pictures are left out")
+		assert.Equal(t, map[string]any{"old": "A", "new": "B", "src": "manual"}, e.Targets[photo]["Title"])
+	})
+	t.Run("File", func(t *testing.T) {
+		RecordPhotoChanges(actor, activity.ActionFile, []PhotoChange{{PhotoUID: photo, FileUID: file, Changes: changes.Changes{"Orientation": {Old: 1, New: 6}}}})
+		e := log.One(activity.ChannelUpdate, activity.ActionFile)
+		assert.Equal(t, map[string]any{"old": 1.0, "new": 6.0}, e.Targets[file]["Orientation"])
+		assert.Contains(t, e.Targets, photo)
+		assert.Empty(t, e.Targets[photo])
+	})
+	t.Run("Unchanged", func(t *testing.T) {
+		RecordPhotoChanges(actor, activity.ActionPhoto, nil)
+		RecordPhotoChanges(actor, activity.ActionPhoto, []PhotoChange{{PhotoUID: photo}})
+		assert.Empty(t, log.Events())
+	})
+}

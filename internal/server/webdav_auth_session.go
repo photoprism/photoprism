@@ -52,6 +52,11 @@ func WebDAVAuthSession(c *gin.Context, authToken string) (sess *entity.Session, 
 		return nil, nil, sid, false
 	}
 
+	// The account is recorded even if the session is refused.
+	if webDAVActivityOf(c.Request) != nil {
+		setWebDAVAccount(c, sess.GetUser(), sess)
+	}
+
 	// Refuse sessions of registered clients that are missing, deleted, or disabled.
 	if sess.ClientDisabled() {
 		event.AuditErr([]string{header.ClientIP(c), "webdav", "session %s", "client disabled", status.Denied}, sess.RefID)
