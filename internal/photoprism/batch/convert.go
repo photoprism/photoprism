@@ -19,10 +19,7 @@ func ConvertToPhotoForm(photo *entity.Photo, v *PhotosForm) (*form.Photo, error)
 	}
 
 	// Start with a form created from the current photo
-	photoForm, err := form.NewPhoto(photo)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create form from photo: %w", err)
-	}
+	photoForm := photo.Form()
 
 	switch v.PhotoTitle.Action {
 	case ActionUpdate:
