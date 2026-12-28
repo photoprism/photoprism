@@ -1,8 +1,13 @@
 package entity
 
 import (
+	"context"
+	"database/sql"
+	"database/sql/driver"
 	"errors"
 	"fmt"
+	"io"
+	"net"
 	"testing"
 
 	"github.com/go-sql-driver/mysql"
@@ -181,5 +186,51 @@ func TestRetryWrite(t *testing.T) {
 		err := retryWrite("test", "control", 0, retryable, func() error { attempts++; return errors.New("retry control") })
 		assert.EqualError(t, err, "retry control")
 		assert.Equal(t, 1, attempts)
+	})
+}
+
+// TestIsUnavailableError checks that errors caused by the state of the database are told apart from refused values.
+func TestIsUnavailableError(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"None", nil, false},
+		{"Other", errors.New("write control"), false},
+		{"Deadlock", &mysql.MySQLError{Number: 1213}, true},
+		{"BadConnection", driver.ErrBadConn, true},
+		{"ConnectionDone", fmt.Errorf("wrapped: %w", sql.ErrConnDone), true},
+		{"InvalidConnection", mysql.ErrInvalidConn, true},
+		{"EOF", io.ErrUnexpectedEOF, true},
+		{"Timeout", context.DeadlineExceeded, true},
+		{"Network", &net.OpError{Op: "dial", Err: errors.New("connection refused")}, true},
+		{"MySQLTooLong", &mysql.MySQLError{Number: 1406}, false},
+		{"PostgresShutdown", &pgconn.PgError{Code: "57P01"}, true},
+		{"PostgresConnection", &pgconn.PgError{Code: "08006"}, true},
+		{"PostgresSystemError", &pgconn.PgError{Code: "58030"}, true},
+		{"PostgresDiskFull", &pgconn.PgError{Code: "53100"}, true},
+		{"PostgresReadOnly", &pgconn.PgError{Code: "25006"}, true},
+		{"PostgresTooLong", &pgconn.PgError{Code: "22001"}, false},
+		{"SQLiteFull", sqlite3.Error{Code: sqlite3.ErrFull}, true},
+		{"SQLiteReadOnly", sqlite3.Error{Code: sqlite3.ErrReadonly}, true},
+		{"SQLiteConstraint", sqlite3.Error{Code: sqlite3.ErrConstraint}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, IsUnavailableError(tc.err))
+		})
+	}
+	for _, n := range []uint16{1021, 1026, 1030, 1037, 1038, 1040, 1041, 1047, 1053, 1114, 1129, 1180, 1203, 1205, 1226, 1290, 1317, 1836, 1927, 1969, 3024} {
+		assert.True(t, IsUnavailableError(&mysql.MySQLError{Number: n}), "%d", n)
+	}
+
+	for _, code := range []sqlite3.ErrNo{sqlite3.ErrFull, sqlite3.ErrIoErr, sqlite3.ErrCantOpen, sqlite3.ErrReadonly, sqlite3.ErrNomem, sqlite3.ErrProtocol, sqlite3.ErrBusy, sqlite3.ErrLocked} {
+		assert.True(t, IsUnavailableError(sqlite3.Error{Code: code}), "%d", code)
+	}
+
+	t.Run("ClosedDatabase", func(t *testing.T) {
+		db := openTestDb(t)
+		require.NoError(t, CloseDb(db))
+		assert.True(t, IsUnavailableError(db.Exec("SELECT 1").Error))
 	})
 }
