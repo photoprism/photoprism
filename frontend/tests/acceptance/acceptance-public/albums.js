@@ -14,12 +14,11 @@ import { createCoverFixture, helperBeforeFixture, helperBeforeEach, helperAfterE
 
 fixture`Test albums`
   .page`${testcafeconfig.url}`
-  .before(helperBeforeFixture)
-  .beforeEach(async (t) => {
+  .beforeEach(async t => {
     await helperBeforeEach(t);
     t.ctx.viewport = await t.eval(() => ({ width: window.innerWidth, height: window.innerHeight }));
   })
-  .afterEach(async (t) => {
+  .afterEach(async t => {
     try {
       if (t.ctx.viewport) {
         const { width, height } = t.ctx.viewport;
@@ -30,6 +29,9 @@ fixture`Test albums`
     } finally {
       await helperAfterEach(t);
     }
+  })
+  .before(async ctx => {
+    await helperBeforeFixture(ctx);
   });
 
 const menu = new Menu();
