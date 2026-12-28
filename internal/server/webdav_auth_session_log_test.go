@@ -15,6 +15,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/time/rate"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
@@ -94,6 +96,48 @@ func TestWebDAVAuth_SessionLines(t *testing.T) {
 		assert.True(t, signedIn)
 		assert.Empty(t, login(t, "alice", sess.AuthToken()))
 		assert.True(t, signedIn)
+	})
+}
+
+func TestWebDAVAuth_SessionActivity(t *testing.T) {
+	webdavLogins.Reset()
+	t.Cleanup(webdavLogins.Reset)
+
+	webdavHandler := WebDAVAuth(config.TestConfig())
+	alice := entity.FindUserByName("alice")
+	sess, err := entity.AddClientSession("Test Phone", 3600, "webdav", authn.GrantPassword, alice)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = sess.Delete() })
+	log := activitytest.Start(t)
+
+	login := func(name, password string) {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = &http.Request{Method: http.MethodGet, Header: make(http.Header), RemoteAddr: "198.51.100.92:1234"}
+		c.Request.SetBasicAuth(name, password)
+		entity.FlushSessionCache()
+		webdavHandler(c)
+	}
+
+	t.Cleanup(entity.FlushSessionCache)
+
+	t.Run("AppPassword", func(t *testing.T) {
+		login("alice", sess.AuthToken())
+		login("alice", sess.AuthToken())
+		e := log.One(activity.ChannelSession, activity.ActionLogin)
+		assert.Equal(t, []string{alice.UserUID, "webdav", "Test Phone", sess.RefID, "application", "succeeded"}, []string{e.UserUID, e.Source, e.ClientName, e.SessionRef, e.AuthProvider, e.Outcome})
+		assert.NotContains(t, e.JSON(), sess.AuthToken())
+	})
+	t.Run("AccountPassword", func(t *testing.T) {
+		login("alice", "wrong-password")
+		e := log.One(activity.ChannelSession, activity.ActionLogin)
+		assert.Equal(t, []string{alice.UserUID, "webdav", "failed", "invalid credentials"}, []string{e.UserUID, e.Source, e.Outcome, e.Message})
+		login("alice", "Alice123!")
+		login("alice", "Alice123!")
+		assert.Equal(t, "succeeded", log.One(activity.ChannelSession, activity.ActionLogin).Outcome)
+	})
+	t.Run("UnknownName", func(t *testing.T) {
+		login("nobody-here", "wrong-password")
+		assert.Empty(t, log.Events())
 	})
 }
 

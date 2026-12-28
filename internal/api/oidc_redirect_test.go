@@ -23,6 +23,8 @@ import (
 	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
@@ -673,11 +675,24 @@ func TestOIDCRedirect_Flow(t *testing.T) {
 		conf := useOidcTestConfig(t)
 		app := newOidcTestApp(conf)
 		lines := captureSessionLines(t)
+		activityLog := activitytest.Start(t)
 
 		require.Equal(t, http.StatusOK, oidcLogin(t, app, "").Code)
 
 		user := findOidcTestUser("sub00000001")
 		require.NotNil(t, user)
+
+		var recorded activitytest.Event
+
+		for _, e := range activityLog.Events() {
+			if e.Channel == string(activity.ChannelSession) {
+				require.Zero(t, recorded.ID, "one row per sign-in")
+				recorded = e
+			}
+		}
+
+		assert.Equal(t, []string{"login", "succeeded", user.UserUID, "oidc", "web", "GET /api/v1/oidc/redirect"},
+			[]string{recorded.Action, recorded.Outcome, recorded.UserUID, recorded.AuthProvider, recorded.Source, recorded.Endpoint})
 
 		var sess entity.Session
 		require.NoError(t, entity.UnscopedDb().Where("user_uid = ?", user.UserUID).Order("created_at DESC").First(&sess).Error)

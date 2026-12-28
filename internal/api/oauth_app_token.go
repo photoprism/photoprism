@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/auth/oauth"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
@@ -144,6 +145,7 @@ func OAuthAppRefresh(c *gin.Context) {
 	switch {
 	case errors.Is(err, oauth.ErrRefreshTokenReused):
 		event.AuditWarn([]string{clientIp, "oauth2", "%s", "user %s", "%s", "refresh token reused, grant %s revoked", status.Denied}, actor, clean.Log(grant.UserName), action, clean.Log(grant.GrantUID))
+		recordGrantEnded(c, nil, grant, err, http.StatusBadRequest)
 		oauthTokenError(c, http.StatusBadRequest, oauth.ErrCodeInvalidGrant, "invalid refresh token")
 		return
 	case err != nil:
@@ -294,6 +296,12 @@ func oauthAppTokenResponse(c *gin.Context, grant *entity.Grant, user *entity.Use
 	}
 
 	event.AuditInfo([]string{clientIp, "oauth2", "%s", "user %s", "%s", "session %s", status.Granted}, actor, clean.Log(user.Username()), action, sess.RefID)
+
+	// A refreshed token continues the connection, while a redeemed code signs the app in.
+	if grantType == authn.GrantAuthorizationCode && activity.Enabled() {
+		activity.Record(activity.Entry{Actor: ActivityActor(c, sess), OwnerUID: grant.UserUID, Channel: activity.ChannelSession, Action: activity.ActionLogin,
+			Outcome: status.Succeeded, Status: http.StatusOK, Data: grantData(grant), Targets: []activity.Target{{UID: grant.GrantUID}}})
+	}
 
 	c.Header(header.CacheControl, header.CacheControlNoStore)
 	c.Header("Pragma", "no-cache")

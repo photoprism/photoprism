@@ -202,7 +202,7 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 
 			// Log successful authentication, once per app and address within 24 hours, since sync apps send many requests.
 			if webdavLogins.First(webDAVLoginKey(sess, user, clientIp)) {
-				login := event.SessionEvent{ClientIP: clientIp, RefID: sess.RefID, Source: authn.SourceWebDAV, UserName: user.Username(), Action: event.SessionLogin, Outcome: status.Succeeded}
+				login := event.SessionEvent{ClientIP: clientIp, RefID: sess.RefID, Source: authn.SourceWebDAV, UserName: user.Username(), Action: event.SessionLogin, Outcome: status.Succeeded, Record: api.SessionRecord(c, sess, 0)}
 				login.Method = api.SessionTokenType(sess)
 				event.SessionInfo(login)
 			} else {
@@ -251,16 +251,20 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 		login := event.SessionEvent{ClientIP: clientIp, Source: authn.SourceWebDAV, UserName: loginName, Action: event.SessionLogin}
 
 		// Check credentials and authorization.
-		if user, provider, _, err := entity.Auth(f, nil, c); err != nil {
+		user, provider, _, err := entity.Auth(f, nil, c)
+
+		// A refused directory sign-in returns no account.
+		if err != nil && user == nil {
+			user = entity.FindUserByExactName(loginName)
+		}
+
+		login.Record = entity.NewSessionRecord(c, user, "")
+
+		if err != nil {
 			// Abort if authentication has failed, and log the next successful one.
 			message := authn.ErrInvalidCredentials.Error()
 			login.Outcome = message
 			event.SessionErr(login)
-
-			// A refused directory sign-in returns no account.
-			if user == nil {
-				user = entity.FindUserByExactName(loginName)
-			}
 
 			if user != nil {
 				webdavLogins.Forget(webDAVLoginKey(nil, user, clientIp))
@@ -293,7 +297,7 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 
 			// Abort if upload path could not be created.
 			message := authn.ErrFailedToCreateUploadPath.Error()
-			login.Outcome = message
+			login.Outcome, login.Record.Status = message, http.StatusInternalServerError
 			event.SessionWarn(login)
 			event.LoginError(clientIp, authn.SourceWebDAV.String(), loginName, api.UserAgent(c), message)
 			WebDAVAbortServerError(c)
@@ -303,6 +307,9 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 			r.Success()
 
 			// Log successful authentication, once per account and address within 24 hours.
+			// The status of the request is not known yet.
+			login.Record.Status = 0
+
 			if login.Outcome = status.Succeeded; webdavLogins.First(webDAVLoginKey(nil, user, clientIp)) {
 				event.SessionInfo(login)
 			}

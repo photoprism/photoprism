@@ -371,6 +371,9 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			userName = user.Username()
 			event.AuditInfo([]string{clientIp, "create session", "oidc", "found user", clean.LogQuote(userName)})
 
+			// Sign-ins to an existing account are recorded.
+			login.Record = entity.NewSessionRecord(c, user, authn.ProviderOIDC)
+
 			// Check if the account is enabled and the OIDC Subject ID matches.
 			switch {
 			case !user.CanLogIn():
@@ -656,6 +659,9 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			return
 		}
 
+		// The role or name may have changed, or the account may be new.
+		login.Record = entity.NewSessionRecord(c, user, authn.ProviderOIDC)
+
 		// Check if login is allowed.
 		if !user.CanLogIn() {
 			login.UserName, login.Outcome = userName, authn.ErrAccountDisabled.Error()
@@ -717,7 +723,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 		response := CreateSessionResponse(sess.AuthToken(), sess, conf.ClientSession(sess))
 
 		// Log session created event.
-		login.UserName, login.Outcome = userName, status.Created
+		login.UserName, login.Outcome, login.Record.Status = userName, status.Created, http.StatusOK
 		event.SessionInfo(login)
 
 		// Log session expiration time.

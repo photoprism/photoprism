@@ -320,7 +320,7 @@ func confirmUserPasscodePassword(c *gin.Context, s *entity.Session, user *entity
 		return true
 	case errors.Is(err, authn.ErrInvalidPassword) || errors.Is(err, authn.ErrInvalidCredentials):
 		event.SessionWarn(event.SessionEvent{ClientIP: ClientIP(c), RefID: s.RefID, UserName: user.UserName,
-			Action: event.SessionConfirmPassword, Outcome: status.Error(err)})
+			Action: event.SessionConfirmPassword, Outcome: status.Error(err), Record: confirmRecord(c, s, user, code)})
 	default:
 		event.AuditErr([]string{ClientIP(c), "session %s", authn.Users, "%s", "%s", strings.ToLower(clean.Error(err))}, s.RefID, clean.LogQuote(user.UserName), failed.Error())
 	}

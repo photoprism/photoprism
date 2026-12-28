@@ -85,7 +85,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 	username := frm.CleanUsername()
 
 	// Session line of this sign-in; each outcome below sets the fields it adds.
-	login := event.SessionEvent{ClientIP: clientIp, UserName: username, Action: event.SessionLogin}
+	login := event.SessionEvent{ClientIP: clientIp, UserName: username, Action: event.SessionLogin, Record: NewSessionRecord(c, user, "")}
 
 	if s != nil {
 		login.RefID = s.RefID
@@ -122,6 +122,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 	// Authentication with personal access token if a valid secret has been provided as password.
 	if authSess, authUser, authErr := AuthSession(frm, c); authSess != nil && authUser != nil && authErr == nil {
 		login.Method = authn.AppPassword
+		login.Record.AuthProvider = authn.ProviderApplication.String()
 
 		if !authUser.IsRegistered() || authUser.UserUID != user.UserUID {
 			message := authn.ErrInvalidUser.Error()
@@ -134,7 +135,12 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 			}
 
 			return provider, method, authn.ErrInvalidCredentials
-		} else if insufficientScope := authSess.InsufficientScope(acl.ResourceSessions, acl.Permissions{acl.ActionCreate}); insufficientScope || !authSess.IsClient() {
+		}
+
+		// The app password belongs to the account.
+		login.Record.ClientUID, login.Record.ClientName = authSess.ClientUID, authSess.GetClientName()
+
+		if insufficientScope := authSess.InsufficientScope(acl.ResourceSessions, acl.Permissions{acl.ActionCreate}); insufficientScope || !authSess.IsClient() {
 			var message string
 			if insufficientScope {
 				message = authn.ErrInsufficientScope.Error()
@@ -172,7 +178,8 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 					s.SessExpires = authSess.SessExpires
 				}
 
-				login.Outcome = status.Succeeded
+				// The API records the sign-in once it is known that app passwords are enabled.
+				login.Outcome, login.Record = status.Succeeded, event.SessionRecord{}
 				event.SessionInfo(login)
 				event.LoginInfo(clientIp, authn.SourceAPI.String(), username, s.UserAgent)
 			}
@@ -211,9 +218,12 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 	}
 
 	provider = authn.ProviderLocal
+	login.Record.AuthProvider = provider.String()
 
 	// Check two-factor authentication, if enabled.
 	if method = user.Method(); method.Is(authn.Method2FA) {
+		login.Record.AuthMethod = method.String()
+
 		if code := frm.Passcode(); code == "" {
 			err = authn.ErrPasscodeRequired
 
@@ -250,7 +260,7 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 	}
 
 	if s != nil {
-		login.Outcome = status.Succeeded
+		login.Outcome, login.Record.Status = status.Succeeded, http.StatusOK
 		event.SessionInfo(login)
 		event.LoginInfo(clientIp, authn.SourceAPI.String(), username, s.UserAgent)
 	}

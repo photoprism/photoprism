@@ -58,11 +58,13 @@ func Configure(opt Options) {
 	}
 
 	current.Store(newRecorder(opt))
+	event.SetSessionRecorder(recordSession)
 }
 
 // Disable switches recording off, for tests of other packages.
 func Disable() {
 	Close(0)
+	event.SetSessionRecorder(nil)
 	current.Store(nil)
 }
 

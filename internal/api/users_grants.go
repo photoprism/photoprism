@@ -96,7 +96,6 @@ func DeleteUserGrant(router *gin.RouterGroup) {
 			return
 		}
 
-		clientIp := ClientIP(c)
 		grant := entity.FindGrant(clean.UID(c.Param("grant")))
 
 		if grant == nil || grant.UserUID != uid {
@@ -105,12 +104,12 @@ func DeleteUserGrant(router *gin.RouterGroup) {
 		}
 
 		if err := grant.Delete(); err != nil {
-			event.SessionErr(GrantEndedEvent(clientIp, s, grant, status.Error(err)))
+			GrantEnded(c, s, grant, err, http.StatusInternalServerError)
 			AbortUnexpectedError(c)
 			return
 		}
 
-		event.SessionInfo(GrantEndedEvent(clientIp, s, grant, status.Succeeded))
+		GrantEnded(c, s, grant, nil, http.StatusOK)
 
 		c.JSON(http.StatusOK, NewUserGrant(*grant))
 	})

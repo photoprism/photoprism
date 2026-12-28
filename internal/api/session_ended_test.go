@@ -155,6 +155,7 @@ func TestSessionTokenType(t *testing.T) {
 	sess := &entity.Session{}
 	assert.Equal(t, authn.AccessToken, SessionTokenType(sess))
 	assert.Equal(t, authn.AppPassword, SessionTokenType(sess.SetProvider(authn.ProviderApplication)))
+	assert.Equal(t, authn.AccessToken, SessionTokenType(sess.SetMethod(authn.MethodSession)), "a session signed in with an app password")
 }
 
 func TestSessionEndedEvent(t *testing.T) {
@@ -189,10 +190,10 @@ func TestGrantEndedEvent(t *testing.T) {
 
 	t.Run("WithoutSession", func(t *testing.T) {
 		assert.Equal(t, event.SessionEvent{ClientIP: "192.0.2.1", Source: authn.SourceOAuth2, UserName: "bob", Action: event.SessionLogout, Method: authn.AccessToken, Client: grant.ClientID, Ended: grant.GrantUID, Outcome: status.Succeeded},
-			GrantEndedEvent("192.0.2.1", nil, grant, status.Succeeded))
+			grantEndedEvent("192.0.2.1", nil, grant, status.Succeeded))
 	})
 	t.Run("ByAdmin", func(t *testing.T) {
-		e := GrantEndedEvent("192.0.2.1", &entity.Session{UserUID: "uqxc08w3d0ej2283", UserName: "admin", RefID: "sessxbuq1iks"}, grant, status.Succeeded)
+		e := grantEndedEvent("192.0.2.1", &entity.Session{UserUID: "uqxc08w3d0ej2283", UserName: "admin", RefID: "sessxbuq1iks"}, grant, status.Succeeded)
 		assert.Equal(t, "admin", e.EndedBy)
 		assert.Equal(t, "sessxbuq1iks", e.RefID)
 	})

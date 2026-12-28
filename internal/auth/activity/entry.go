@@ -123,6 +123,7 @@ const (
 	SourceOAuth  = "oauth"  // OAuth client.
 	SourceWebDAV = "webdav" // WebDAV request.
 	SourceShare  = "share"  // Visitor of a share link.
+	SourceToken  = "token"  // Static download token, which has no session.
 	SourceCLI    = "cli"    // Command.
 	SourceWorker = "worker" // Background job.
 	SourceSystem = "system" // The log itself.

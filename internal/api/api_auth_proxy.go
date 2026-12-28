@@ -22,7 +22,7 @@ func rememberPortalPeer(c *gin.Context) {
 		return
 	}
 
-	if peer := header.IP(c.RemoteIP(), header.UnknownIP); peer != header.UnknownIP {
+	if peer := header.RemoteIP(c); peer != "" {
 		portalPeers.SetDefault(peer, struct{}{})
 	}
 }

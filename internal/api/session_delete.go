@@ -86,7 +86,7 @@ func DeleteSession(router *gin.RouterGroup) {
 			if s.IsOAuthApp() {
 				if grant = entity.FindGrant(s.AuthID); grant != nil {
 					if err := grant.Delete(); err != nil {
-						event.SessionErr(GrantEndedEvent(clientIp, caller, grant, status.Error(err)))
+						GrantEnded(c, caller, grant, err, http.StatusOK)
 						grant = nil
 					}
 				}
@@ -97,22 +97,33 @@ func DeleteSession(router *gin.RouterGroup) {
 			return
 		}
 
+		// Values of the session for the audit records, unless the credential itself is deleted.
+		record := SessionRecord(c, caller, http.StatusOK)
+
+		if isAppPassword(caller) {
+			record = event.SessionRecord{}
+		}
+
 		// Delete session cache and database record; deleting the caller's own session is a sign-out.
 		deleteErr := s.Delete()
 
 		switch {
 		case rnd.IsRefID(id) && deleteErr != nil:
-			event.SessionErr(sessionEndedEvent(clientIp, caller, s, status.Error(deleteErr)))
+			SessionEnded(c, caller, s, deleteErr, http.StatusOK)
 		case grant != nil:
-			event.SessionInfo(GrantEndedEvent(clientIp, caller, grant, status.Succeeded))
+			GrantEnded(c, caller, grant, nil, http.StatusOK)
 		case rnd.IsRefID(id):
-			event.SessionInfo(sessionEndedEvent(clientIp, caller, s, status.Succeeded))
+			SessionEnded(c, caller, s, nil, http.StatusOK)
 		case deleteErr != nil:
 			event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: s.GetUserName(),
-				Action: event.SessionLogout, Outcome: status.Error(deleteErr)})
+				Action: event.SessionLogout, Outcome: status.Error(deleteErr), Record: record})
 		default:
 			event.SessionInfo(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: s.GetUserName(),
-				Action: event.SessionLogout, Outcome: status.Succeeded})
+				Action: event.SessionLogout, Outcome: status.Succeeded, Record: record})
+		}
+
+		if !rnd.IsRefID(id) && isAppPassword(caller) {
+			recordSessionEnded(c, caller, caller, deleteErr, http.StatusOK)
 		}
 
 		resp := DeleteSessionResponse(s.ID)

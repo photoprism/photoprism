@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
@@ -150,10 +151,21 @@ func CreateSession(router *gin.RouterGroup) {
 
 		// App passwords can only be used while they are enabled.
 		if sess.IsApplication() && conf.DisableAppPasswords() {
-			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: sess.RefID, UserName: sess.GetUserName(),
-				Action: event.SessionLogin, Method: authn.AppPassword, Outcome: status.Disabled})
+			login := event.SessionEvent{ClientIP: clientIp, RefID: sess.RefID, UserName: sess.GetUserName(),
+				Action: event.SessionLogin, Method: authn.AppPassword, Outcome: status.Disabled}
+
+			// A request without credentials continues an existing session.
+			if frm.HasCredentials() {
+				login.Record = SessionRecord(c, sess, http.StatusForbidden)
+			}
+
+			event.SessionWarn(login)
 			AbortFeatureDisabled(c)
 			return
+		} else if sess.IsApplication() && frm.HasCredentials() {
+			// The credential check has written the line.
+			event.RecordSession(event.SessionEvent{ClientIP: clientIp, RefID: sess.RefID, UserName: sess.GetUserName(),
+				Action: event.SessionLogin, Method: authn.AppPassword, Outcome: status.Succeeded, Record: SessionRecord(c, sess, http.StatusOK)}, logrus.InfoLevel)
 		}
 
 		// Extend session lifetime if 2-Factor Authentication (2FA) is enabled for the account.

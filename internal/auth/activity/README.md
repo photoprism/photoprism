@@ -23,6 +23,9 @@ activity.Record(activity.Entry{
 
 - `Record` never returns an error, never waits for the database in a server, and recovers from a panic. All values are converted before it returns, so the caller may change them afterwards.
 - `Endpoint` is the method and route pattern, never the request URL. An entry must not contain passwords, tokens, session IDs, or service URLs. Mark a changed secret with `changes.Change{Secret: true}`, which stores only that it was changed.
+- **Sign-ins and sign-outs** are recorded from their `event.SessionEvent`, once `Configure` has set the recorder. Its `Record` field names the existing account or client; without it, the event is only logged. The reason of a refusal is recorded only if it is a known text (`sessionReasons`), since an error can name another account or a host.
+- **App passwords, connected apps, and clients** share the action `account`/`client`. Use `NewClientEntry`, which stores the operation in `Data`.
+- In a handler, `api.ActivityActor` returns the actor of a request, and `api.NewActivity` an entry that also names the owner and the share links a visitor has used.
 - `Data` is limited to 4,096 bytes. If it is longer, texts are shortened first, then the longest values are left out and counted as `omitted`, so record lists of items as targets.
 - A changed value above 16 KB is cut in the middle and stored with its size and SHA-256 digest. If the entry uses more than 32 MB in total, only the names of the changed fields are stored, marked as `omitted`.
 
@@ -72,5 +75,7 @@ An edition provides a `Signer` with a secret key. Each entry stores an HMAC over
 - Errors of the database and a full queue share a rate limit, so only the first of them is logged above debug level within a minute.
 
 ### Testing
+
+Tests of other packages call `activitytest.Start`, which switches recording on until the test ends and returns the entries written since. The remaining notes are about the tests of this package.
 
 The tests need only the three tables, so `TestMain` creates these and no other fixtures. Replace `writeBatch` through `replaceWriteBatch` to simulate errors, or `transaction` for a lost connection. `startHelper` runs the test binary as a second process that writes entries. Like all database tests, they also run on MariaDB and PostgreSQL.

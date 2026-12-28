@@ -231,7 +231,7 @@ func OAuthRevoke(router *gin.RouterGroup) {
 					event.AuditWarn([]string{clientIp, "oauth2", "%s", "%s", "refresh token not current or client mismatch", status.Denied}, actor, action)
 				}
 			default:
-				event.SessionInfo(GrantEndedEvent(clientIp, s, grant, status.Succeeded))
+				GrantEnded(c, s, grant, nil, http.StatusOK)
 			}
 
 			c.JSON(http.StatusOK, gin.H{"status": StatusSuccess})
@@ -319,7 +319,7 @@ func OAuthRevoke(router *gin.RouterGroup) {
 		// Delete session cache and database record.
 		if err = sess.Delete(); err != nil {
 			// Log error.
-			event.SessionErr(sessionEndedEvent(clientIp, s, sess, status.Error(err)))
+			SessionEnded(c, s, sess, err, http.StatusNotFound)
 
 			// Return JSON error.
 			c.AbortWithStatusJSON(http.StatusNotFound, i18n.NewResponse(http.StatusNotFound, i18n.ErrNotFound))
@@ -327,7 +327,7 @@ func OAuthRevoke(router *gin.RouterGroup) {
 		}
 
 		// Log event.
-		event.SessionInfo(sessionEndedEvent(clientIp, s, sess, status.Succeeded))
+		SessionEnded(c, s, sess, nil, http.StatusOK)
 
 		// Send response.
 		c.JSON(http.StatusOK, DeleteSessionResponse(sess.ID))

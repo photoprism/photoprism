@@ -98,7 +98,7 @@ func UpdateUserPassword(router *gin.RouterGroup) {
 			// Ignore if a super admin performs the change for another account.
 		} else if u.InvalidPassword(f.OldPassword) {
 			event.SessionWarn(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: u.Username(),
-				Action: event.SessionConfirmPassword, Outcome: authn.ErrInvalidPassword.Error()})
+				Action: event.SessionConfirmPassword, Outcome: authn.ErrInvalidPassword.Error(), Record: confirmRecord(c, s, u, http.StatusBadRequest)})
 			Abort(c, http.StatusBadRequest, i18n.ErrInvalidPassword)
 			return
 		}

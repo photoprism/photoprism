@@ -34,6 +34,7 @@ type SessionEvent struct {
 	Ended    string           // Optional reference of the ended session or grant; left out unless it is a valid RefID or UID.
 	EndedBy  string           // Optional account that ended the session of UserName; quoted by the helper.
 	Outcome  string           // Constant or status value, e.g. status.Succeeded or status.Error(err).
+	Record   SessionRecord    // Values that are only recorded. Without an account or client, the event is only logged.
 }
 
 // segments returns the audit segments and arguments of the event. Every value except the client address, which
@@ -88,10 +89,19 @@ func (e SessionEvent) segments() (ev []string, args []any) {
 	return ev, args
 }
 
-// record records the event in the audit log, as Audit does in every edition, and writes its line once.
+// record records the event in the audit log, as Audit does in every edition, writes its line once, and passes it to the
+// recorder if it has an account or client.
 func (e SessionEvent) record(level logrus.Level) {
 	ev, args := e.segments()
 	auditOnce(true, level, ev, args...)
+	RecordSession(e, level)
+}
+
+// RecordSession passes the event to the recorder if it has an account or client, without writing a line.
+func RecordSession(e SessionEvent, level logrus.Level) {
+	if r := sessionRecorder.Load(); r != nil && !e.Record.Empty() {
+		(*r)(e, level)
+	}
 }
 
 // SessionInfo records a successful sign-in or sign-out, or another step that is not a failure.
