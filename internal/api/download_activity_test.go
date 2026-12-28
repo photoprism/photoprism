@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -634,6 +635,16 @@ func TestArchiveContent_Add(t *testing.T) {
 	assert.Len(t, content.targets, 2000)
 	assert.Less(t, len(content.names), 200, "the names are limited")
 	assert.Equal(t, "/2026/picture-0.jpg", content.names[0])
+
+	// Names with invisible characters are longer when they are stored.
+	content = &archiveContent{}
+
+	for i := range 100 {
+		content.Add(&entity.File{FileRoot: "/", FileName: strings.Repeat("\u200b", 32) + strconv.Itoa(i) + ".jpg"})
+	}
+
+	assert.Less(t, len(strings.Join(content.names, `", "`)), maxActivityNames)
+	assert.NotEmpty(t, content.names)
 }
 
 func TestRecordArchiveDownload(t *testing.T) {

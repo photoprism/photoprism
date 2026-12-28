@@ -302,7 +302,8 @@ func (a *archiveContent) Add(f *entity.File) {
 	a.count++
 	a.targets = append(a.targets, fileTargets(f)...)
 
-	if name := path.Join(f.FileRoot, f.FileName); a.bytes+len(name) < maxActivityNames {
+	// Measured as it is stored, since characters that are not visible are replaced by longer markers.
+	if name := clean.Display(path.Join(f.FileRoot, f.FileName)); a.bytes+len(name) < maxActivityNames {
 		a.names = append(a.names, name)
 		a.bytes += len(name) + 3
 	}
