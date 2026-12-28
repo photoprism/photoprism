@@ -65,6 +65,12 @@ func (ext Extensions) Init(router *gin.Engine, conf *config.Config) {
 	extInit.Do(func() { ext.load(router, conf, false) })
 }
 
+// AddRoutes runs the extensions registered with Register on a router whether or not they were initialized before, e.g. to
+// list their routes.
+func (ext Extensions) AddRoutes(router *gin.Engine, conf *config.Config) {
+	ext.load(router, conf, false)
+}
+
 // load runs the extensions that add middleware, or the others, in the order they were registered.
 func (ext Extensions) load(router *gin.Engine, conf *config.Config, middleware bool) {
 	for _, e := range ext {

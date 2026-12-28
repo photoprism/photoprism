@@ -123,10 +123,10 @@ const (
 	SourceOAuth  = "oauth"  // OAuth client.
 	SourceWebDAV = "webdav" // WebDAV request.
 	SourceShare  = "share"  // Visitor of a share link.
-	SourceToken  = "token"  // Static download token, which has no session.
+	SourceToken  = "token"  // Static download token, or a preview token that identifies only the account.
 	SourceCLI    = "cli"    // Command.
 	SourceWorker = "worker" // Background job.
-	SourceSystem = "system" // The log itself.
+	SourceSystem = "system" // The log itself, or the configuration that changes the initial admin.
 )
 
 // Entry describes one recorded action.

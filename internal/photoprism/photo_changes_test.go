@@ -1,14 +1,50 @@
 package photoprism
 
 import (
+	iofs "io/fs"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/form/changes"
+	"github.com/photoprism/photoprism/pkg/fs"
 )
+
+// TestPhotoChangesOnly fails if changes to pictures are recorded elsewhere than through RecordPhotoChanges.
+func TestPhotoChangesOnly(t *testing.T) {
+	found := 0
+
+	for _, dir := range []string{"..", "../../plus/internal", "../../pro/internal", "../../portal/internal"} {
+		if !fs.PathExists(dir) {
+			continue
+		}
+
+		require.NoError(t, filepath.WalkDir(dir, func(name string, d iofs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+				return err
+			}
+
+			b, err := os.ReadFile(name) //nolint:gosec // G304: source file
+
+			if !strings.Contains(string(b), "ChannelUpdate") {
+				return err
+			}
+
+			found++
+			assert.Contains(t, []string{"../auth/activity/entry.go", "../photoprism/photo_changes.go"}, filepath.ToSlash(name))
+
+			return err
+		}))
+	}
+
+	assert.Equal(t, 2, found)
+}
 
 // TestRecordPhotoChanges checks that one action on several pictures is one entry.
 func TestRecordPhotoChanges(t *testing.T) {

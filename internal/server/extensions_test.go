@@ -131,3 +131,14 @@ func TestRegisterMiddleware(t *testing.T) {
 	assert.Equal(t, "zz-mw", ext[n].name)
 	assert.True(t, ext[n].middleware)
 }
+
+func TestExtensions_AddRoutes(t *testing.T) {
+	resetExtensions(t)
+
+	calls := 0
+	Register("zz-routes", func(router *gin.Engine, conf *config.Config) error { calls++; return nil })
+	RegisterMiddleware("zz-middleware", func(router *gin.Engine, conf *config.Config) error { calls += 10; return nil })
+	Ext()[len(Ext())-2:].AddRoutes(gin.New(), nil)
+	Ext()[len(Ext())-2:].AddRoutes(gin.New(), nil)
+	assert.Equal(t, 2, calls, "runs each time and adds no middleware")
+}

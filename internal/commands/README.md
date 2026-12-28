@@ -1,6 +1,6 @@
 ## Commands Package Guide
 
-**Last Updated:** December 17, 2026
+**Last Updated:** December 28, 2026
 
 ### Overview
 
@@ -16,6 +16,7 @@ The `commands` package hosts the CLI implementation for the PhotoPrism binary. C
 
 ### Command Implementation Patterns
 
+- A command that changes or hands out content, an account, access, or the configuration must record this through `internal/auth/activity`, and every new command must be classified in `commandActivity` (`commands_activity_test.go`), with the reason if it records nothing; see `internal/auth/activity/README.md`.
 - Construct filesystem paths with `filepath.Join` and rely on permission constants from `pkg/fs` (`fs.ModeDir`, `fs.ModeFile`, and friends) when writing to disk.
 - Follow the overwrite policy used by media helpers: require explicit confirmation (`force` flags) before replacing non-empty files. Where replacements are expected, write a staged sibling (`fs.CreateStageFile` / `fs.OpenStageFile`) and publish it with `fs.PublishFile`; reserve `O_TRUNC` for a deliberate in-place overwrite.
 - Use shared logging through `event.Log` rather than direct `fmt` printing. Sensitive information such as secrets or tokens must never be logged.
