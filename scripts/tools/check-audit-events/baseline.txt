@@ -1,7 +1,7 @@
 # Calls that build an event message from a value: count, file, call, segment.
 # Regenerate with: go run ./scripts/tools/check-audit-events -update
-6	internal/api/oauth_revoke.go	event.AuditErr	action
-2	internal/api/oauth_revoke.go	event.AuditInfo	action
+1	internal/api/oauth_revoke.go	event.AuditDebug	action
+5	internal/api/oauth_revoke.go	event.AuditErr	action
 7	internal/api/oauth_revoke.go	event.AuditWarn	action
 1	internal/api/oauth_token.go	event.AuditInfo	action
 1	internal/api/oauth_token.go	event.AuditInfo	actor

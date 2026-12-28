@@ -12,6 +12,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -97,9 +98,11 @@ func TestDeleteUserGrant(t *testing.T) {
 		r := AuthenticatedRequest(app, http.MethodDelete, "/api/v1/users/"+entity.Admin.UserUID+"/grants/"+grant.GrantUID, guestToken)
 		assert.Equal(t, http.StatusForbidden, r.Code)
 
+		lines := captureSessionLines(t)
 		r = AuthenticatedRequest(app, http.MethodDelete, "/api/v1/users/"+entity.Admin.UserUID+"/grants/"+grant.GrantUID, adminToken)
 		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
 		assert.Nil(t, entity.FindGrant(grant.GrantUID))
+		hasLine(t, lines(), "info", " › logout as 'admin' › access token › client "+clean.LogQuote(client.ClientUID)+" › reference "+grant.GrantUID+" › succeeded")
 
 		// The access token, the refresh token and the MCP session have ended.
 		assert.Equal(t, http.StatusUnauthorized, mcpPost(app, initBody, accessToken, "").Code)

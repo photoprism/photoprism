@@ -157,6 +157,18 @@ func TestSessionEvent_Segments(t *testing.T) {
 		e.Method, e.Provider, e.Outcome = "app password", "ldap", "local authentication disabled"
 		assert.Equal(t, "audit: 172.16.100.1 › session sessxbuq1iks › login as 'alice' › app password › provider 'ldap' › local authentication disabled", line(t, e))
 	})
+	t.Run("EndedBy", func(t *testing.T) {
+		// The session of the line is the one of the admin.
+		e := SessionEvent{ClientIP: "172.16.100.1", RefID: "sessxbuq1iks", UserName: "bob", Action: SessionLogout, Method: "app password", Client: "Phone", Ended: "sessxbuq1ikt", EndedBy: "admin › x", Outcome: status.Succeeded}
+		assert.Equal(t, "audit: 172.16.100.1 › session sessxbuq1iks › logout as 'bob' › app password › client 'Phone' › reference sessxbuq1ikt › ended by 'admin › x' › succeeded", line(t, e))
+	})
+	t.Run("EndedReferenceOnly", func(t *testing.T) {
+		// A session ID or token is no reference.
+		e := SessionEvent{ClientIP: "172.16.100.1", UserName: "bob", Action: SessionLogout, Ended: "a3cbd3d1a57c8e1a3c3d3e0d2f9b9a3c5d7e1f0b2c4d6e8f", Outcome: status.Succeeded}
+		assert.Equal(t, "audit: 172.16.100.1 › logout as 'bob' › succeeded", line(t, e))
+		e.Ended = "gsxetse3cy5eo9z2"
+		assert.Equal(t, "audit: 172.16.100.1 › logout as 'bob' › reference gsxetse3cy5eo9z2 › succeeded", line(t, e))
+	})
 	t.Run("SourceWithoutSession", func(t *testing.T) {
 		e := failedLogin
 		e.RefID, e.Source = "", "webdav"

@@ -231,7 +231,7 @@ func OAuthRevoke(router *gin.RouterGroup) {
 					event.AuditWarn([]string{clientIp, "oauth2", "%s", "%s", "refresh token not current or client mismatch", status.Denied}, actor, action)
 				}
 			default:
-				event.AuditInfo([]string{clientIp, "oauth2", "client %s", "user %s", "%s", "revoke grant %s", status.Deleted}, clean.Log(grant.ClientID), clean.Log(grant.UserName), action, clean.Log(grant.GrantUID))
+				event.SessionInfo(GrantEndedEvent(clientIp, s, grant, status.Succeeded))
 			}
 
 			c.JSON(http.StatusOK, gin.H{"status": StatusSuccess})
@@ -313,13 +313,13 @@ func OAuthRevoke(router *gin.RouterGroup) {
 			AbortForbidden(c)
 			return
 		default:
-			event.AuditInfo([]string{clientIp, "oauth2", "%s", action, "delete %s as %s", status.Granted}, actor, clean.Log(sess.RefID), role.String())
+			event.AuditDebug([]string{clientIp, "oauth2", "%s", action, "delete %s as %s", status.Granted}, actor, clean.Log(sess.RefID), role.String())
 		}
 
 		// Delete session cache and database record.
 		if err = sess.Delete(); err != nil {
 			// Log error.
-			event.AuditErr([]string{clientIp, "oauth2", "%s", action, "delete %s as %s", status.Error(err)}, actor, clean.Log(sess.RefID), role.String())
+			event.SessionErr(sessionEndedEvent(clientIp, s, sess, status.Error(err)))
 
 			// Return JSON error.
 			c.AbortWithStatusJSON(http.StatusNotFound, i18n.NewResponse(http.StatusNotFound, i18n.ErrNotFound))
@@ -327,7 +327,7 @@ func OAuthRevoke(router *gin.RouterGroup) {
 		}
 
 		// Log event.
-		event.AuditInfo([]string{clientIp, "oauth2", "%s", action, "delete %s as %s", "deleted"}, actor, clean.Log(sess.RefID), role.String())
+		event.SessionInfo(sessionEndedEvent(clientIp, s, sess, status.Succeeded))
 
 		// Send response.
 		c.JSON(http.StatusOK, DeleteSessionResponse(sess.ID))

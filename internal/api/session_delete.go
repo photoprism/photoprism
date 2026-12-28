@@ -54,10 +54,15 @@ func DeleteSession(router *gin.RouterGroup) {
 			return
 		}
 
+		// Session of the request, which differs from s if another one is deleted by ref ID.
+		caller := s
 		id := clean.ID(c.Param("id"))
 
 		// Get client IP and auth token from request headers.
 		clientIp := ClientIP(c)
+
+		// Grant of the connected app, if one is disconnected.
+		var grant *entity.Grant
 
 		// Only sessions with an account that may manage all sessions can delete sessions by ref ID.
 		if rnd.IsRefID(id) {
@@ -70,7 +75,7 @@ func DeleteSession(router *gin.RouterGroup) {
 				return
 			}
 
-			event.AuditInfo([]string{clientIp, "session %s", "delete %s as %s", status.Granted}, s.RefID, acl.ResourceSessions.String(), role)
+			event.AuditDebug([]string{clientIp, "session %s", "delete %s as %s", status.Granted}, s.RefID, acl.ResourceSessions.String(), role)
 
 			if s = entity.FindSessionByRefID(id); s == nil {
 				Abort(c, http.StatusNotFound, i18n.ErrNotFound)
@@ -79,11 +84,10 @@ func DeleteSession(router *gin.RouterGroup) {
 
 			// Deleting an app access token as manager disconnects the app.
 			if s.IsOAuthApp() {
-				if grant := entity.FindGrant(s.AuthID); grant != nil {
+				if grant = entity.FindGrant(s.AuthID); grant != nil {
 					if err := grant.Delete(); err != nil {
-						event.AuditErr([]string{clientIp, "session %s", "revoke grant %s", status.Error(err)}, s.RefID, clean.Log(grant.GrantUID))
-					} else {
-						event.AuditInfo([]string{clientIp, "session %s", "revoke grant %s", status.Deleted}, s.RefID, clean.Log(grant.GrantUID))
+						event.SessionErr(GrantEndedEvent(clientIp, caller, grant, status.Error(err)))
+						grant = nil
 					}
 				}
 			}
@@ -98,9 +102,11 @@ func DeleteSession(router *gin.RouterGroup) {
 
 		switch {
 		case rnd.IsRefID(id) && deleteErr != nil:
-			event.AuditErr([]string{clientIp, "session %s", "delete session as %s", status.Error(deleteErr)}, s.RefID, s.GetUserRole())
+			event.SessionErr(sessionEndedEvent(clientIp, caller, s, status.Error(deleteErr)))
+		case grant != nil:
+			event.SessionInfo(GrantEndedEvent(clientIp, caller, grant, status.Succeeded))
 		case rnd.IsRefID(id):
-			event.AuditDebug([]string{clientIp, "session %s", "deleted"}, s.RefID)
+			event.SessionInfo(sessionEndedEvent(clientIp, caller, s, status.Succeeded))
 		case deleteErr != nil:
 			event.SessionErr(event.SessionEvent{ClientIP: clientIp, RefID: s.RefID, UserName: s.GetUserName(),
 				Action: event.SessionLogout, Outcome: status.Error(deleteErr)})

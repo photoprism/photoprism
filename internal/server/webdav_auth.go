@@ -32,6 +32,9 @@ type webDAVUploadProbeKey struct{}
 
 var webdavAuthMutex = sync.Mutex{}
 
+// webdavLogins remembers successful sign-ins, so that each one is logged once within the interval.
+var webdavLogins = event.NewRecent(event.RepeatInterval, 10000)
+
 // BasicAuthRealm is the challenge string returned for WebDAV Basic auth prompts.
 var BasicAuthRealm = "Basic realm=\"WebDAV Authorization Required\""
 
@@ -49,6 +52,24 @@ func setWebDAVUser(c *gin.Context, user *entity.User, sess *entity.Session) {
 
 	c.Set(gin.AuthUserKey, user)
 	c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), webDAVManagedWriteKey{}, allowed))
+}
+
+// webDAVLoginKey identifies the account, the app password or app if the session is not nil, and the client address.
+func webDAVLoginKey(sess *entity.Session, user *entity.User, clientIp string) string {
+	app := ""
+
+	// Access tokens of a connected app or an OAuth client are replaced often, so the grant or the client counts.
+	switch {
+	case sess == nil:
+	case sess.IsOAuthApp():
+		app = sess.AuthID
+	case sess.HasClient():
+		app = sess.ClientUID
+	default:
+		app = sess.RefID
+	}
+
+	return strings.Join([]string{user.UserUID, app, clientIp}, "|")
 }
 
 // WebDAVAuth authenticates users and checks the WebDAV permissions the request method needs.
@@ -179,8 +200,15 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 			// Update session activity.
 			sess.UpdateLastActive(true)
 
-			// Log successful authentication.
-			event.AuditInfo([]string{clientIp, "webdav", "client %s", "session %s", "access as %s", status.Succeeded}, clean.Log(sess.GetClientInfo()), sess.RefID, clean.LogQuote(user.Username()))
+			// Log successful authentication, once per app and address within 24 hours, since sync apps send many requests.
+			if webdavLogins.First(webDAVLoginKey(sess, user, clientIp)) {
+				login := event.SessionEvent{ClientIP: clientIp, RefID: sess.RefID, Source: authn.SourceWebDAV, UserName: user.Username(), Action: event.SessionLogin, Outcome: status.Succeeded}
+				login.Method = api.SessionTokenType(sess)
+				event.SessionInfo(login)
+			} else {
+				event.AuditDebug([]string{clientIp, "webdav", "client %s", "session %s", "access as %s", status.Succeeded}, clean.Log(sess.GetClientInfo()), sess.RefID, clean.LogQuote(user.Username()))
+			}
+
 			event.LoginInfo(clientIp, authn.SourceWebDAV.String(), user.Username(), api.UserAgent(c))
 
 			// Cache authentication to improve performance.
@@ -224,10 +252,20 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 
 		// Check credentials and authorization.
 		if user, provider, _, err := entity.Auth(f, nil, c); err != nil {
-			// Abort if authentication has failed.
+			// Abort if authentication has failed, and log the next successful one.
 			message := authn.ErrInvalidCredentials.Error()
 			login.Outcome = message
 			event.SessionErr(login)
+
+			// A refused directory sign-in returns no account.
+			if user == nil {
+				user = entity.FindUserByExactName(loginName)
+			}
+
+			if user != nil {
+				webdavLogins.Forget(webDAVLoginKey(nil, user, clientIp))
+			}
+
 			event.LoginError(clientIp, authn.SourceWebDAV.String(), loginName, api.UserAgent(c), message)
 		} else if provider.IsApplication() {
 			// App passwords are authenticated as auth tokens above.
@@ -264,9 +302,11 @@ func WebDAVAuth(conf *config.Config) gin.HandlerFunc {
 			// Return the reserved request rate limit tokens after successful authentication.
 			r.Success()
 
-			// Log successful authentication.
-			login.Outcome = status.Succeeded
-			event.SessionInfo(login)
+			// Log successful authentication, once per account and address within 24 hours.
+			if login.Outcome = status.Succeeded; webdavLogins.First(webDAVLoginKey(nil, user, clientIp)) {
+				event.SessionInfo(login)
+			}
+
 			event.LoginInfo(clientIp, authn.SourceWebDAV.String(), loginName, api.UserAgent(c))
 
 			// Cache authentication to improve performance.

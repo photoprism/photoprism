@@ -20,6 +20,8 @@ const (
 // SessionEvent describes a sign-in or sign-out, rendered as one line in a fixed order:
 //
 //	<ip> › session <ref> › <action> as '<name>' › [<method> ›] [provider '<provider>' ›] <outcome>
+//
+// The end of a session can also name what was ended by whom: [client '<name>' ›] [reference <ref> ›] [ended by '<name>' ›].
 type SessionEvent struct {
 	ClientIP string           // Client address, the first segment.
 	RefID    string           // Session reference; left out unless it is a valid RefID.
@@ -28,6 +30,9 @@ type SessionEvent struct {
 	Action   string           // SessionLogin or SessionLogout.
 	Method   string           // Optional constant, e.g. authn.AppPassword or authn.ProviderLDAP.String().
 	Provider string           // Optional stored provider of the account; quoted by the helper.
+	Client   string           // Optional client ID or app password name whose access ended; quoted by the helper.
+	Ended    string           // Optional reference of the ended session or grant; left out unless it is a valid RefID or UID.
+	EndedBy  string           // Optional account that ended the session of UserName; quoted by the helper.
 	Outcome  string           // Constant or status value, e.g. status.Succeeded or status.Error(err).
 }
 
@@ -64,6 +69,18 @@ func (e SessionEvent) segments() (ev []string, args []any) {
 
 	if e.Provider != "" {
 		ev, args = append(ev, "provider %s"), append(args, clean.LogQuote(e.Provider))
+	}
+
+	if e.Client != "" {
+		ev, args = append(ev, "client %s"), append(args, clean.LogQuote(e.Client))
+	}
+
+	if rnd.IsRefID(e.Ended) || rnd.IsUID(e.Ended, 0) {
+		add("reference %s", e.Ended)
+	}
+
+	if e.EndedBy != "" {
+		ev, args = append(ev, "ended by %s"), append(args, clean.LogQuote(e.EndedBy))
 	}
 
 	add("%s", e.Outcome)

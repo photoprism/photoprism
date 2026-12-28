@@ -105,12 +105,12 @@ func DeleteUserGrant(router *gin.RouterGroup) {
 		}
 
 		if err := grant.Delete(); err != nil {
-			event.AuditErr([]string{clientIp, "session %s", "revoke grant %s", status.Error(err)}, s.RefID, clean.Log(grant.GrantUID))
+			event.SessionErr(GrantEndedEvent(clientIp, s, grant, status.Error(err)))
 			AbortUnexpectedError(c)
 			return
 		}
 
-		event.AuditInfo([]string{clientIp, "session %s", "client %s", "user %s", "revoke grant %s", status.Deleted}, s.RefID, clean.Log(grant.ClientID), clean.Log(grant.UserName), clean.Log(grant.GrantUID))
+		event.SessionInfo(GrantEndedEvent(clientIp, s, grant, status.Succeeded))
 
 		c.JSON(http.StatusOK, NewUserGrant(*grant))
 	})
