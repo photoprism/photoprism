@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -37,6 +38,10 @@ func TestResetIndexDb_Activity(t *testing.T) {
 	}
 
 	c := resetConfigAndOpenDB(t)
+
+	// Removes entries that other tests have left in a shared database.
+	activitytest.Start(t)
+
 	keysPath := t.TempDir()
 	tables := []string{entity.AuditEvent{}.TableName(), entity.AuditEventTarget{}.TableName(), entity.AuditEventHead{}.TableName()}
 
