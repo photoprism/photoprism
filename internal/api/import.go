@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
@@ -155,7 +156,7 @@ func StartImport(router *gin.RouterGroup) {
 		}
 
 		// Start import.
-		imported, importErr := imp.Run(opt)
+		imported, importErr := imp.RunRecorded(opt, activity.Entry{Actor: ActivityActor(c, s), Action: activity.ActionImport, Status: http.StatusOK, Data: map[string]any{"source": srcFolder}})
 
 		if errors.Is(importErr, photoprism.ErrImportDest) || errors.Is(importErr, photoprism.ErrImportPath) {
 			Abort(c, http.StatusBadRequest, i18n.ErrBadRequest)

@@ -11,6 +11,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/photoprism/dl"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 )
@@ -97,6 +101,7 @@ func TestDownloadImpl_FileMethod_AutoSkipsRemux(t *testing.T) {
 	dl.YtDlpBin = fake
 	t.Logf("using yt-dlp binary: %s", dl.YtDlpBin)
 	// Execute the implementation core directly
+	events := activitytest.Start(t)
 	err := runDownload(conf, DownloadOpts{
 		Dest:      dest,
 		Method:    "file",
@@ -105,6 +110,11 @@ func TestDownloadImpl_FileMethod_AutoSkipsRemux(t *testing.T) {
 	if err != nil {
 		t.Fatalf("runDownload failed (auto should skip remux): %v", err)
 	}
+
+	// The URL can contain credentials.
+	e := events.One(activity.ChannelUpload, activity.ActionImport)
+	assert.Equal(t, "cli", e.Source)
+	assert.NotContains(t, e.JSON(), "example.com")
 
 	// Cleanup destination folder (best effort)
 	if c := get.Config(); c != nil {

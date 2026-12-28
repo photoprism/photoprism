@@ -9,6 +9,7 @@ import (
 
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
@@ -87,7 +88,7 @@ func copyAction(ctx *cli.Context) error {
 	w := get.Import()
 	opt := photoprism.ImportOptionsCopy(sourcePath, destFolder)
 
-	if _, importErr := w.Run(opt); errors.Is(importErr, photoprism.ErrFaceMigration) {
+	if _, importErr := w.RunRecorded(opt, activity.Entry{Actor: ActivityActor(), Action: activity.ActionImport, Data: map[string]any{"source": sourcePath}}); errors.Is(importErr, photoprism.ErrFaceMigration) {
 		return faceMigrationExit("copy", conf)
 	}
 

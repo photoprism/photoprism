@@ -17,6 +17,7 @@ import (
 	"github.com/photoprism/photoprism/internal/ai/nsfw"
 	"github.com/photoprism/photoprism/internal/ai/vision"
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
@@ -621,7 +622,7 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 		}
 
 		// Start import.
-		imported, importErr := imp.Run(opt)
+		imported, importErr := imp.RunRecorded(opt, activity.Entry{Actor: ActivityActor(c, s), Action: activity.ActionUpload, Status: http.StatusOK})
 
 		// Delete empty import directory.
 		if fs.DirIsEmpty(uploadPath) {

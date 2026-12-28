@@ -1,0 +1,172 @@
+package photoprism
+
+import (
+	"errors"
+	"maps"
+	"slices"
+	"sync"
+
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/form/changes"
+	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/log/level"
+	"github.com/photoprism/photoprism/pkg/log/status"
+)
+
+// ImportedItems collects the files and pictures that an import run adds to the library, or adds to an album. The workers
+// share it, and all methods accept nil, which is used while recording is off.
+type ImportedItems struct {
+	mu     sync.Mutex
+	files  int
+	bytes  int64
+	photos map[string]*importedPhoto
+}
+
+// importedPhoto tells whether files were added to a picture, and which albums contained it before.
+type importedPhoto struct {
+	added   bool
+	before  []string
+	unknown bool // The albums could not be read.
+}
+
+// addFile counts a file that was placed in originals.
+func (m *ImportedItems) addFile(fileName string) {
+	if m == nil {
+		return
+	}
+
+	size := max(fs.FileSize(fileName), 0)
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.files++
+	m.bytes += size
+}
+
+// addPhoto remembers a picture before it is added to the selected albums, if any. It is only recorded if files were added
+// to it or its albums have changed, since an import also finds pictures that are already in the library.
+func (m *ImportedItems) addPhoto(photoUID string, albums []string, added bool) {
+	if m == nil || photoUID == "" {
+		return
+	}
+
+	m.mu.Lock()
+	photo := m.photos[photoUID]
+
+	if photo != nil {
+		photo.added = photo.added || added
+	}
+
+	m.mu.Unlock()
+
+	if photo != nil {
+		return
+	}
+
+	photo = &importedPhoto{added: added}
+
+	if len(albums) > 0 {
+		if result, err := query.PhotoAlbumUIDs([]string{photoUID}); err != nil {
+			event.SystemError([]string{"audit", "read albums of picture %s", status.Error(err)}, clean.Log(photoUID))
+			photo.unknown = true
+		} else {
+			photo.before = append([]string{}, result[photoUID]...)
+		}
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	if found := m.photos[photoUID]; found != nil {
+		found.added = found.added || added
+	} else {
+		m.photos[photoUID] = photo
+	}
+}
+
+// targets returns the pictures with the albums they were added to.
+func (m *ImportedItems) targets(albums []string) []activity.Target {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	after := make(map[string][]string)
+	compare := len(albums) > 0
+	uids := slices.Sorted(maps.Keys(m.photos))
+
+	if compare {
+		var err error
+
+		if after, err = query.PhotoAlbumUIDs(uids); err != nil {
+			event.SystemError([]string{"audit", "read albums of imported pictures", status.Error(err)})
+			compare = false
+		}
+	}
+
+	targets := make([]activity.Target, 0, len(uids))
+
+	for _, uid := range uids {
+		photo, target := m.photos[uid], activity.Target{UID: uid}
+
+		if compare && !photo.unknown && !slices.Equal(photo.before, after[uid]) {
+			target.Changes = changes.Changes{"Albums": {Old: photo.before, New: after[uid]}}
+		}
+
+		if photo.added || len(target.Changes) > 0 {
+			targets = append(targets, target)
+		}
+	}
+
+	return targets
+}
+
+// RunRecorded runs an import and records it as the entry, which names the actor, the action, and the status of the response
+// if it succeeds. An import that adds nothing is not recorded.
+func (imp *Import) RunRecorded(opt ImportOptions, e activity.Entry) (done fs.Done, err error) {
+	if !activity.Enabled() {
+		return imp.Run(opt)
+	}
+
+	items := &ImportedItems{photos: make(map[string]*importedPhoto)}
+	opt.Imported = items
+
+	done, err = imp.Run(opt)
+
+	targets := items.targets(opt.Albums)
+
+	if items.files == 0 && len(targets) == 0 {
+		return done, err
+	}
+
+	e = importEntry(e, err)
+
+	if e.Data == nil {
+		e.Data = make(map[string]any)
+	}
+
+	e.Channel, e.OwnerUID = activity.ChannelUpload, e.UserUID
+	e.Data["files"], e.Data["size"], e.Data["pictures"], e.Data["move"] = items.files, items.bytes, len(targets), opt.Move
+	e.Data["folder"] = opt.DestFolder
+	e.Targets = append(e.Targets, targets...)
+
+	activity.Record(e)
+
+	return done, err
+}
+
+// importEntry returns the entry with the outcome of an import. The response to one that has failed is not known yet.
+func importEntry(e activity.Entry, err error) activity.Entry {
+	switch {
+	case err == nil:
+		e.Outcome = status.Succeeded
+	case errors.Is(err, status.ErrCanceled):
+		e.Outcome, e.Severity, e.Status = status.Canceled, level.Warning, 0
+	default:
+		e.Outcome, e.Severity, e.Status = status.Failed, level.Error, 0
+	}
+
+	return e
+}

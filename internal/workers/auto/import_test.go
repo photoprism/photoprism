@@ -11,6 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism"
@@ -64,10 +66,15 @@ func TestImport_FolderLists(t *testing.T) {
 		}
 	})
 
+	log := activitytest.Start(t)
 	require.NoError(t, Import())
 
-	_, err := entity.FirstFileByHash(hash)
+	imported, err := entity.FirstFileByHash(hash)
 	require.NoError(t, err)
+	e := log.One(activity.ChannelUpload, activity.ActionImport)
+	assert.Equal(t, []any{"worker", 1.0}, []any{e.Source, e.Values["files"]})
+	assert.Contains(t, e.Targets, imported.PhotoUID)
+
 	for _, key := range keys {
 		_, found := cache.Get(key)
 		assert.False(t, found, key)

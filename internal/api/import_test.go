@@ -13,6 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
@@ -188,6 +190,7 @@ func TestStartImportAlbums(t *testing.T) {
 		entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
 	})
 
+	events := activitytest.Start(t)
 	body := fmt.Sprintf(`{"albums":[%q, %q]}`, missing, album.AlbumUID)
 	result := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/import/"+folder, body, sess.AuthToken())
 	require.Equal(t, http.StatusOK, result.Code, result.Body.String())
@@ -200,6 +203,10 @@ func TestStartImportAlbums(t *testing.T) {
 	assert.EqualValues(t, 1, count)
 	require.NoError(t, entity.UnscopedDb().Model(&entity.PhotoAlbum{}).Where("album_uid = ?", missing).Count(&count).Error)
 	assert.EqualValues(t, 0, count)
+
+	e := events.One(activity.ChannelUpload, activity.ActionImport)
+	assert.Equal(t, []any{"alice", "succeeded", http.StatusOK, folder, false}, []any{e.UserName, e.Outcome, e.Status, e.Values["source"], e.Values["move"]})
+	assert.Contains(t, e.Targets[file.PhotoUID], "Albums")
 }
 
 func TestStartImportAlbumsSkipped(t *testing.T) {

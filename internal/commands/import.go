@@ -10,6 +10,7 @@ import (
 	"github.com/dustin/go-humanize/english"
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
@@ -87,7 +88,7 @@ func importAction(ctx *cli.Context) error {
 	w := get.Import()
 	opt := photoprism.ImportOptionsMove(sourcePath, destFolder)
 
-	imported, importErr := w.Run(opt)
+	imported, importErr := w.RunRecorded(opt, activity.Entry{Actor: ActivityActor(), Action: activity.ActionImport, Data: map[string]any{"source": sourcePath}})
 
 	if errors.Is(importErr, photoprism.ErrFaceMigration) {
 		return faceMigrationExit("import", conf)

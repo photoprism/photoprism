@@ -9,6 +9,7 @@ import (
 	"github.com/dustin/go-humanize/english"
 
 	"github.com/photoprism/photoprism/internal/api"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/mutex"
@@ -81,7 +82,7 @@ func Import() error {
 
 	opt := importOptions(path, conf.ImportDest(), conf.Settings().Import.Move)
 
-	imported, importErr := imp.Run(opt)
+	imported, importErr := imp.RunRecorded(opt, activity.Entry{Actor: activity.Actor{Source: activity.SourceWorker}, Action: activity.ActionImport})
 
 	if errors.Is(importErr, photoprism.ErrFaceMigration) {
 		log.Debugf("auto-import: %s, trying again later", importErr)

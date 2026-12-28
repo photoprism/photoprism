@@ -197,6 +197,8 @@ func ImportWorker(jobs <-chan ImportJob) {
 			}
 
 			for _, photoUID := range storedPhotoUIDs(results) {
+				opt.Imported.addPhoto(photoUID, opt.Albums, false)
+
 				if albumErr := entity.AddPhotoToUserAlbums(photoUID, opt.Albums, imp.conf.Settings().Albums.Order.Album, opt.UID); albumErr != nil {
 					log.Warnf("import: %s (add picture to albums)", clean.Error(albumErr))
 				}
@@ -344,6 +346,8 @@ func ImportWorker(jobs <-chan ImportJob) {
 				case importedContent(destFileName, srcHash) && errors.Is(importErr, os.ErrExist):
 					log.Warnf("import: %s already holds the content, the staged file remains", logRelName)
 				case importedContent(destFileName, srcHash):
+					// The file was placed, but its source could not be removed.
+					opt.Imported.addFile(destFileName)
 					log.Warnf("import: %s already holds the content, the staged file remains (%s)", logRelName, clean.Error(importErr))
 				default:
 					log.Error(clean.Error(importErr))
@@ -370,6 +374,7 @@ func ImportWorker(jobs <-chan ImportJob) {
 
 				if importErr == nil {
 					placedNames = append(placedNames, destFileName)
+					opt.Imported.addFile(destFileName)
 
 					// Files the import may not index as main files, and the other members of an Insta360 capture, are
 					// not indexed in place of the main file.
@@ -406,6 +411,8 @@ func ImportWorker(jobs <-chan ImportJob) {
 
 				// Add the picture of a copy or of a kept original to the selected albums.
 				if albumStored(f, result) {
+					opt.Imported.addPhoto(stored.PhotoUID, opt.Albums, false)
+
 					if albumErr := entity.AddPhotoToUserAlbums(stored.PhotoUID, opt.Albums, imp.conf.Settings().Albums.Order.Album, opt.UID); albumErr != nil {
 						log.Warnf("import: %s (add duplicate to albums)", clean.Error(albumErr))
 					}
@@ -613,10 +620,13 @@ func ImportWorker(jobs <-chan ImportJob) {
 					// Related files of an archived photo are found by its UID, and skipped like the main file.
 					photoUID = res.PhotoUID
 					archived = true
+					opt.Imported.addPhoto(photoUID, opt.Albums, true)
 				case res.PhotoUID != "":
 					photoUID = res.PhotoUID
 
 					// Add photo to album if a list of albums was provided when importing.
+					opt.Imported.addPhoto(photoUID, opt.Albums, true)
+
 					if albumErr := entity.AddPhotoToUserAlbums(photoUID, opt.Albums, imp.conf.Settings().Albums.Order.Album, opt.UID); albumErr != nil {
 						log.Warnf("import: %s (add picture to albums)", clean.Error(albumErr))
 					}

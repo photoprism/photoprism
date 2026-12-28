@@ -18,6 +18,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
@@ -332,6 +334,7 @@ func TestProcessUserUploadAlbums(t *testing.T) {
 		entity.UnscopedDb().Unscoped().Delete(&entity.Photo{}, "id = ?", file.PhotoID)
 	})
 
+	events := activitytest.Start(t)
 	body := fmt.Sprintf(`{"albums":[%q, %q, %q]}`, missing, album.AlbumUID, title)
 	result := AuthenticatedRequestWithBody(app, http.MethodPut, "/api/v1/users/"+user.UserUID+"/upload/"+token, body, sess.AuthToken())
 	require.Equal(t, http.StatusOK, result.Code, result.Body.String())
@@ -356,6 +359,15 @@ func TestProcessUserUploadAlbums(t *testing.T) {
 	foreignYaml, _, err := foreign.YamlFileName(conf.BackupAlbumsPath())
 	require.NoError(t, err)
 	assert.NoFileExists(t, foreignYaml)
+
+	// The entry names the picture and the albums it was added to.
+	e := events.One(activity.ChannelUpload, activity.ActionUpload)
+	assert.Equal(t, []any{user.UserUID, "alice", "succeeded", http.StatusOK}, []any{e.UserUID, e.UserName, e.Outcome, e.Status})
+	assert.Equal(t, []any{1.0, 1.0, float64(file.FileSize)}, []any{e.Values["files"], e.Values["pictures"], e.Values["size"]})
+	assert.Len(t, e.Targets, 1)
+	added, _ := e.Targets[file.PhotoUID]["Albums"].(map[string]any)
+	assert.ElementsMatch(t, []any{album.AlbumUID, created.AlbumUID}, added["new"])
+	assert.NotContains(t, e.JSON(), token)
 }
 
 func TestProcessUserUploadAlbumsSkipped(t *testing.T) {

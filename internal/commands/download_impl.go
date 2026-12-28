@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/ffmpeg"
 	"github.com/photoprism/photoprism/internal/photoprism"
@@ -248,7 +249,7 @@ func runDownload(conf *config.Config, opts DownloadOpts, inputURLs []string) err
 	w := get.Import()
 	opt := photoprism.ImportOptionsMove(downloadPath, destFolder)
 
-	if _, importErr := w.Run(opt); errors.Is(importErr, photoprism.ErrFaceMigration) {
+	if _, importErr := w.RunRecorded(opt, activity.Entry{Actor: ActivityActor(), Action: activity.ActionImport}); errors.Is(importErr, photoprism.ErrFaceMigration) {
 		return faceMigrationExit("download", conf)
 	}
 
