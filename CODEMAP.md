@@ -42,7 +42,7 @@ High-Level Package Map (Go)
 - `internal/ai/nsfw` — local ONNX offensive-content detection, calibrated model registry, and safe/unsafe/unavailable results. See [`internal/ai/nsfw/README.md`](internal/ai/nsfw/README.md).
 - `internal/ai/onnx` — shared ONNX model description and session construction: artifact identity and checksum, graph inspection and verification, preprocessing contract, runtime loading, execution-provider selection, the per-session GPU run limit, and the CPU fallback for failed GPU runs. Consumed by `internal/ai/face`, `internal/ai/classify`, and `internal/ai/nsfw`. See [`internal/ai/onnx/README.md`](internal/ai/onnx/README.md).
 - `internal/ai/face` — face detection and embedding: the detector registry selected by `FACE_DETECTOR`, the embedding-model registry selected by `FACE_MODEL`, landmark alignment, and distance thresholds. See [`internal/ai/face/README.md`](internal/ai/face/README.md).
-- `internal/workers` — background schedulers (index, vision, sync, meta, backup)
+- `internal/workers` — background schedulers (index, vision, sync, meta, backup, audit)
 - `internal/auth` — ACL, sessions, OIDC, OAuth app flow
 - `internal/mcp` — MCP server: reference tools and resources (public mode, stdio) and the library server with per-tool authorization (`authorize.go`). Docs: `internal/mcp/README.md`.
 - `internal/service` — cluster/portal, maps, hub, webdav
@@ -75,7 +75,7 @@ HTTP API
   - Annotate only public handlers; skip internal helpers to avoid stray generic paths.
   - `make swag-json` runs a stabilization step (`swaggerfix`) removing duplicated enums for `time.Duration`; API uses integer nanoseconds for durations.
   - `.swaggo` in the repo root maps types whose JSON differs from their Go fields, such as `entity.DeletedAt` (a timestamp or null), to the type clients see; the edition Makefiles pass it with `--overridesFile ../.swaggo`.
-- `/api/v1/metrics` (see `internal/api/metrics.go`) exposes Prometheus metrics, including cached filesystem/account usage derived from `config.Usage()`, registered user/guest totals, and portal cluster node counts when `NodeRole=portal`; the handler returns the standard Prometheus exposition content type (`text/plain; version=0.0.4`).
+- `/api/v1/metrics` (see `internal/api/metrics.go`) exposes Prometheus metrics, including cached filesystem/account usage derived from `config.Usage()`, registered user/guest totals, portal cluster node counts when `NodeRole=portal`, and the status of audit events if they are recorded; the handler returns the standard Prometheus exposition content type (`text/plain; version=0.0.4`).
 - Common groups in `routes.go`: sessions, OAuth/OIDC, config, users, services, thumbnails, video, downloads/zip, index/import, photos/files/labels/subjects/faces, batch ops, cluster, technical (metrics, status, echo).
 - Hidden search behavior (used by the hidden route under the configured frontend URI, default `/library/hidden` for CE/Plus/Pro and `/portal/hidden` for Portal) is implemented in `internal/entity/search/photos.go`:
   - `frm.Hidden` enforces `photos.photo_quality = -1` and `photos.deleted_at IS NULL`.
@@ -137,7 +137,7 @@ Media Processing
   - `internal/photoprism/index.go` runs `entity.ReconcileOriginalsFolderAlbums(...)` only on forced rescans, after the file walk, so regular indexing stays lightweight while complete rescans repair stale/missing folder albums.
 
 Background Workers
-- Scheduler and workers: `internal/workers/*.go` (index, vision, meta, sync, backup, share); started from `internal/commands/start.go`.
+- Scheduler and workers: `internal/workers/*.go` (index, vision, meta, sync, backup, share, audit); started from `internal/commands/start.go`.
 - Auto indexer: `internal/workers/auto/*`.
 
 Cluster / Portal

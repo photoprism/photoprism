@@ -76,6 +76,8 @@ Wrap errors in `cli.Exit(err, <code>)` whenever the table below assigns a specif
 | `6`  | Rate limited                                             | Portal returned `429` to the CLI                                                                                                                                                                                                           |
 | `75` | Restart requested (`ExitRestart`), never an error        | `photoprism start` after a requested restart, e.g. from the user interface; the process that started it runs it again (`cmd.sh` in the CE, Plus, and Pro images), and an error with this code or one outside `0`-`125` exits `1` instead   |
 
+`audit verify` of Pro and the Portal is an exception, as scripts evaluate its result: it exits `1` if it finds a break, and `2` if the events could not be checked for any reason, including a failed configuration or database initialization.
+
 Commands that print their help because a required argument is missing return `ShowUsageError(ctx)` and exit `2`. Printing the help for an invocation that selects nothing to do, such as `backup` or `restore` without `--database` or `--albums`, still exits `0`.
 
 Every binary sets `commands.HandleExitErr` as its `ExitErrHandler`, which prints a `cli.ExitCoder` message the way `urfave/cli` does and exits with its code, or with `1` for `75` and codes outside `0`-`125`. A bare `error` flows up to `main()`, which prints it to stderr and exits with `commands.ExitCode(err)`. Both print the message through `clean.DisplayLines`, which keeps its wording and line breaks while replacing control and non-printable characters, since an error can carry text from a remote service:
