@@ -5,9 +5,14 @@ import (
 	"regexp"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/service/cluster"
 	reg "github.com/photoprism/photoprism/internal/service/cluster/registry"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -170,4 +175,92 @@ func TestGetMetrics(t *testing.T) {
 		}
 		assert.Equal(t, header.ContentTypePrometheus, resp.Result().Header.Get("Content-Type"))
 	})
+}
+
+// TestGetMetrics_Audit checks the metrics about the status of audit events.
+func TestGetMetrics_Audit(t *testing.T) {
+	app, router, _ := NewApiTest()
+
+	GetMetrics(router)
+
+	// metrics returns the audit metrics by name.
+	metrics := func(t *testing.T) map[string]float64 {
+		t.Helper()
+
+		resp := PerformRequestWithStream(app, "GET", "/api/v1/metrics")
+		require.Equal(t, http.StatusOK, resp.Code)
+
+		result := make(map[string]float64)
+
+		for _, m := range regexp.MustCompile(`(?m)^photoprism_audit_(\w+) (\S+)$`).FindAllStringSubmatch(resp.Body.String(), -1) {
+			value, err := strconv.ParseFloat(m[2], 64)
+			require.NoError(t, err)
+			result[m[1]] = value
+		}
+
+		if len(result) == 0 {
+			assert.NotContains(t, resp.Body.String(), "photoprism_audit")
+		} else {
+			assert.Contains(t, resp.Body.String(), "# TYPE photoprism_audit_failures_total counter")
+			assert.Contains(t, resp.Body.String(), "# TYPE photoprism_audit_recording gauge")
+		}
+
+		return result
+	}
+
+	t.Run("Off", func(t *testing.T) {
+		require.False(t, activity.Enabled())
+		assert.Empty(t, metrics(t))
+	})
+	t.Run("BeforeCheck", func(t *testing.T) {
+		activitytest.Start(t)
+		assert.Equal(t, map[string]float64{"recording": 1, "queue_length": 0, "failures_total": 0}, metrics(t))
+		activity.Record(activity.Entry{Channel: activity.ChannelDelete, Action: activity.ActionDelete})
+		assert.Contains(t, metrics(t), "last_write_timestamp_seconds")
+		assert.NotContains(t, metrics(t), "last_check_timestamp_seconds")
+	})
+	t.Run("Checked", func(t *testing.T) {
+		activitytest.Start(t)
+		activity.Record(activity.Entry{Channel: activity.ChannelDelete, Action: activity.ActionDelete})
+		_, err := activity.Check(t.Context())
+		require.NoError(t, err)
+
+		m := metrics(t)
+		now := float64(time.Now().Unix())
+
+		assert.InDelta(t, now, m["last_write_timestamp_seconds"], 30)
+		assert.InDelta(t, now, m["last_check_timestamp_seconds"], 30)
+		delete(m, "last_write_timestamp_seconds")
+		delete(m, "last_check_timestamp_seconds")
+		assert.Equal(t, map[string]float64{"recording": 1, "integrity": 1, "breaks": 0, "queue_length": 0, "failures_total": 0}, m)
+	})
+	t.Run("Break", func(t *testing.T) {
+		// A break does not change the recording status.
+		activitytest.Start(t)
+		activity.Record(activity.Entry{Channel: activity.ChannelDelete, Action: activity.ActionDelete})
+		require.NoError(t, entity.UnscopedDb().Model(&entity.AuditEvent{}).Where("id = 1").UpdateColumn("path", "changed").Error)
+		_, err := activity.Check(t.Context())
+		require.NoError(t, err)
+
+		m := metrics(t)
+
+		assert.Equal(t, []float64{1, 0, 1}, []float64{m["recording"], m["integrity"], m["breaks"]})
+	})
+	t.Run("Failing", func(t *testing.T) {
+		// Without the signing key, nothing can be written.
+		activitytest.Start(t)
+		activity.Configure(activity.Options{KeysPath: t.TempDir()})
+		activity.Record(activity.Entry{Channel: activity.ChannelDelete, Action: activity.ActionDelete})
+
+		m := metrics(t)
+
+		assert.InDelta(t, float64(time.Now().Unix()), m["last_failure_timestamp_seconds"], 30)
+		assert.Equal(t, []float64{0, 1}, []float64{m["recording"], m["failures_total"]})
+		assert.NotContains(t, m, "integrity")
+	})
+}
+
+func TestBoolValue(t *testing.T) {
+	assert.EqualValues(t, 1, boolValue(true))
+	assert.EqualValues(t, 0, boolValue(false))
 }

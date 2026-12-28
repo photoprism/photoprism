@@ -3,6 +3,7 @@ package api
 import (
 	"io"
 	"runtime"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/prometheus/common/expfmt"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	reg "github.com/photoprism/photoprism/internal/service/cluster/registry"
@@ -24,6 +26,7 @@ const (
 	metricsUsageSubsystem      = "usage"
 	metricsStatisticsSubsystem = "statistics"
 	metricsClusterSubsystem    = "cluster"
+	metricsAuditSubsystem      = "audit"
 
 	metricsLabelState   = "state"
 	metricsLabelStat    = "stat"
@@ -43,6 +46,15 @@ const (
 	metricClusterNodes   = "nodes"
 	metricClusterInfo    = "info"
 
+	metricAuditRecording   = "recording"
+	metricAuditIntegrity   = "integrity"
+	metricAuditBreaks      = "breaks"
+	metricAuditLastCheck   = "last_check_timestamp_seconds"
+	metricAuditFailures    = "failures_total"
+	metricAuditLastWrite   = "last_write_timestamp_seconds"
+	metricAuditLastFailure = "last_failure_timestamp_seconds"
+	metricAuditQueueLength = "queue_length"
+
 	metricsAccountsHelp      = "active user and guest accounts on this PhotoPrism instance"
 	metricsFilesBytesHelp    = "filesystem usage in bytes for files indexed by this PhotoPrism instance"
 	metricsFilesRatioHelp    = "filesystem usage for files indexed by this PhotoPrism instance"
@@ -51,9 +63,18 @@ const (
 	metricsBuildInfoHelp     = "information about the photoprism instance"
 	metricsClusterNodesHelp  = "registered cluster nodes grouped by role"
 	metricsClusterInfoHelp   = "cluster metadata for this PhotoPrism portal"
+
+	metricsAuditRecordingHelp   = "whether audit events are recorded (1) or recording fails (0)"
+	metricsAuditIntegrityHelp   = "whether no break (1) or a break (0) was found in the audit events"
+	metricsAuditBreaksHelp      = "breaks in the audit events that were found or are recorded"
+	metricsAuditLastCheckHelp   = "time of the last completed check of the audit events"
+	metricsAuditFailuresHelp    = "audit events lost since the start of the server"
+	metricsAuditLastWriteHelp   = "time when audit events were last written"
+	metricsAuditLastFailureHelp = "time when audit events could last not be written"
+	metricsAuditQueueLengthHelp = "audit events waiting to be written"
 )
 
-// GetMetrics provides a Prometheus-compatible metrics endpoint for monitoring the instance, including usage details and portal cluster metrics.
+// GetMetrics provides a Prometheus-compatible metrics endpoint for monitoring the instance, including usage details, portal cluster metrics, and the status of audit events.
 //
 //	@Summary	a prometheus-compatible metrics endpoint for monitoring this instance
 //	@Id			GetMetrics
@@ -87,6 +108,7 @@ func GetMetrics(router *gin.RouterGroup) {
 			registerBuildInfoMetric(factory, conf.ClientPublic())
 			registerUsageMetrics(factory, usage)
 			registerClusterMetrics(factory, conf)
+			registerAuditMetrics(factory)
 
 			var metrics []*dto.MetricFamily
 			var err error
@@ -296,4 +318,53 @@ func clusterNodeCounts(conf *config.Config) (map[string]int, error) {
 	}
 
 	return counts, nil
+}
+
+// registerAuditMetrics registers the recording status of audit events. There are none if recording is off, so that the
+// monitoring notices this as missing data.
+func registerAuditMetrics(factory promauto.Factory) {
+	if !activity.Enabled() {
+		return
+	}
+
+	audit := activity.CurrentStatus()
+
+	gauge := func(name, help string, value float64) {
+		factory.NewGauge(prometheus.GaugeOpts{Namespace: metricsNamespace, Subsystem: metricsAuditSubsystem, Name: name, Help: help}).Set(value)
+	}
+
+	// A time that is not known is omitted.
+	timestamp := func(name, help string, t time.Time) {
+		if !t.IsZero() {
+			gauge(name, help, float64(t.Unix()))
+		}
+	}
+
+	gauge(metricAuditRecording, metricsAuditRecordingHelp, boolValue(audit.Recording))
+	gauge(metricAuditQueueLength, metricsAuditQueueLengthHelp, float64(audit.Queued))
+	timestamp(metricAuditLastWrite, metricsAuditLastWriteHelp, audit.LastWrite)
+	timestamp(metricAuditLastFailure, metricsAuditLastFailureHelp, audit.LastFailure)
+	timestamp(metricAuditLastCheck, metricsAuditLastCheckHelp, audit.LastCheck)
+
+	factory.NewCounter(prometheus.CounterOpts{
+		Namespace: metricsNamespace,
+		Subsystem: metricsAuditSubsystem,
+		Name:      metricAuditFailures,
+		Help:      metricsAuditFailuresHelp,
+	}).Add(float64(audit.Failures))
+
+	// The breaks that are recorded already are known after the first check, which must not look like an increase.
+	if audit.Checked {
+		gauge(metricAuditIntegrity, metricsAuditIntegrityHelp, boolValue(audit.Integrity))
+		gauge(metricAuditBreaks, metricsAuditBreaksHelp, float64(audit.Breaks))
+	}
+}
+
+// boolValue returns 1 if the condition is met, and 0 otherwise.
+func boolValue(ok bool) float64 {
+	if ok {
+		return 1
+	}
+
+	return 0
 }
