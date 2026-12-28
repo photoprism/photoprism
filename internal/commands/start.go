@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"syscall"
 	"time"
@@ -367,6 +368,11 @@ func startAction(ctx *cli.Context) error {
 	dctx := newDaemonContext(conf)
 
 	if detachRequested(conf.DetachServer()) {
+		// The daemon cannot tell what this process has changed. Only a server creates the key of the records.
+		if fs.FileExists(filepath.Join(conf.KeysPath(), fs.AuditKeyFile)) {
+			conf.RecordAdminAccount()
+		}
+
 		conf.Shutdown()
 		cancel()
 
@@ -393,6 +399,7 @@ func startAction(ctx *cli.Context) error {
 
 	// Record user and account activity, if enabled. The recording status reports a failure, which stops nothing.
 	_ = activity.Start()
+	conf.RecordAdminAccount()
 
 	// Start built-in web server.
 	go server.Start(cctx, conf)

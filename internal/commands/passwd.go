@@ -12,6 +12,7 @@ import (
 
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -74,6 +75,8 @@ func passwdAction(ctx *cli.Context) error {
 	} else if m.IsDeleted() {
 		return fmt.Errorf("user %s has been deleted", clean.LogQuote(id))
 	}
+
+	defer activity.TrackAccount(ActivityActor(), m).Record(0)
 
 	// Remove account password if the --remove or --rm flag is set.
 	if ctx.Bool("remove") {

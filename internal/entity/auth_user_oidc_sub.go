@@ -82,6 +82,7 @@ func (m *User) InitOIDCSub(sub string) (updated bool) {
 		event.AuditWarn([]string{"config", "init", "admin account %s", "oidc subject detached from %s", status.Updated}, name, clean.LogQuote(other.Username()))
 	}
 
+	m.detached = append(m.detached, user.DetachedAccounts()...)
 	m.AuthProvider = user.AuthProvider
 	m.AuthID = user.AuthID
 	m.AuthIssuer = user.AuthIssuer

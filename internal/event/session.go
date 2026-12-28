@@ -15,6 +15,7 @@ const (
 	SessionLogin           = "login"
 	SessionLogout          = "logout"
 	SessionConfirmPassword = "confirm password"
+	SessionRemovePasscode  = "remove passcode" // Only recorded, when a recovery code has disabled 2FA.
 )
 
 // SessionEvent describes a sign-in or sign-out, rendered as one line in a fixed order:

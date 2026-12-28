@@ -11,6 +11,7 @@ import (
 	"github.com/sirupsen/logrus"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/auth/oidc"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
@@ -402,6 +403,8 @@ func OIDCRedirect(router *gin.RouterGroup) {
 				return
 			}
 
+			account := activity.TrackAccount(activity.SessionActor(login), user)
+
 			// Update user profile information.
 			details := user.Details()
 			emailChanged := false
@@ -488,7 +491,10 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			user.SetAuthID(userInfo.Subject, provider.Issuer())
 
 			// Update existing user account.
-			if err = user.Save(); err != nil {
+			err = user.Save()
+			account.Record(http.StatusOK)
+
+			if err != nil {
 				login.UserName, login.Outcome = userName, status.Error(fmt.Errorf("%w: %w", authn.ErrAccountUpdateFailed, err))
 				event.SessionErr(login)
 				event.LoginError(clientIp, authn.ProviderOIDC.String(), userName, userAgent, authn.ErrAccountUpdateFailed.Error()+" ("+clean.Error(err)+")")
@@ -629,7 +635,15 @@ func OIDCRedirect(router *gin.RouterGroup) {
 				event.LoginError(clientIp, authn.ProviderOIDC.String(), userName, userAgent, authn.ErrAccountCreateFailed.Error()+" ("+clean.Error(err)+")")
 				c.HTML(http.StatusUnauthorized, "auth.gohtml", CreateSessionError(http.StatusUnauthorized, i18n.ErrInvalidCredentials))
 				return
-			} else if err = user.UpdateAuthID(userInfo.Subject, provider.Issuer()); err != nil {
+			}
+
+			err = user.UpdateAuthID(userInfo.Subject, provider.Issuer())
+
+			// The account has performed the action itself.
+			login.Record = entity.NewSessionRecord(c, user, authn.ProviderOIDC)
+			activity.RecordNewAccount(activity.SessionActor(login), user, http.StatusOK)
+
+			if err != nil {
 				login.UserName, login.Outcome = userName, status.Error(fmt.Errorf("%w: %w", authn.ErrAccountUpdateFailed, err))
 				event.SessionErr(login)
 				event.LoginError(clientIp, authn.ProviderOIDC.String(), userName, userAgent, authn.ErrAccountUpdateFailed.Error()+" ("+clean.Error(err)+")")

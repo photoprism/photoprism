@@ -68,12 +68,20 @@ func TestResetIndexDb_Activity(t *testing.T) {
 	}
 
 	resetIndexDb(c)
-	assert.Equal(t, activity.Result{Checked: 3}, verify(), "the entries have been kept")
+
+	// The accounts and pictures that were removed and the new password of the admin follow the entries that were kept.
+	assert.Equal(t, activity.Result{Checked: 6}, verify())
+
+	var rows []entity.AuditEvent
+	require.NoError(t, entity.UnscopedDb().Where("id > 3").Order("id").Find(&rows).Error)
+	require.Len(t, rows, 3)
+	assert.Equal(t, []string{"account/delete", "delete/delete", "account/password"},
+		[]string{rows[0].Channel + "/" + rows[0].Action, rows[1].Channel + "/" + rows[1].Action, rows[2].Channel + "/" + rows[2].Action})
 
 	for _, name := range tables {
 		delete(entity.KeepTables, name)
 	}
 
 	resetIndexDb(c)
-	assert.Equal(t, activity.Result{Checked: 1, Restores: []activity.Break{{First: 1, Last: 3, Reason: "reset"}}}, verify())
+	assert.Equal(t, activity.Result{Checked: 2, Restores: []activity.Break{{First: 1, Last: 6, Reason: "reset"}}}, verify())
 }

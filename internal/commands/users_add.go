@@ -7,6 +7,7 @@ import (
 	"github.com/manifoldco/promptui"
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
@@ -69,6 +70,8 @@ func usersAddAction(ctx *cli.Context) error {
 			} else if !restore {
 				return authn.ErrUserAlreadyExists
 			}
+
+			defer activity.TrackAccount(ActivityActor(), m).Record(0)
 
 			if err := m.RestoreFromCli(ctx, frm.Password); err != nil {
 				return err
@@ -137,9 +140,13 @@ func usersAddAction(ctx *cli.Context) error {
 			}
 		}
 
-		if err := entity.AddUser(frm); err != nil {
+		added, err := entity.AddNewUser(frm)
+
+		if err != nil {
 			return err
 		}
+
+		activity.RecordNewAccount(ActivityActor(), added, 0)
 
 		AuditSharedEmail(entity.FindUserByExactName(frm.UserName), true)
 

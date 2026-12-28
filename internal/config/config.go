@@ -52,6 +52,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/ai/face"
 	"github.com/photoprism/photoprism/internal/api/download"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/auth/tokens"
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/config/ttl"
@@ -82,6 +83,7 @@ type Config struct {
 	settings      *customize.Settings
 	db            *gorm.DB
 	dbVersion     string
+	adminAccount  *activity.Account
 	dbNoPassFile  bool
 	hub           *hub.Config
 	hubCancel     context.CancelFunc

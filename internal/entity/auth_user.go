@@ -88,6 +88,7 @@ type User struct {
 	DeletedAt    DeletedAt     `gorm:"index" json:"DeletedAt,omitzero" yaml:"-"`
 	cliRevoke    bool
 	dropPasscode bool
+	detached     []string
 }
 
 // TableName returns the entity table name.
@@ -1014,11 +1015,21 @@ func (m *User) DetachAuthID() {
 
 		other.AuthID = ""
 		other.AuthProvider = authn.ProviderNone.String()
+		m.detached = append(m.detached, other.UserUID)
 		FlushUserSessionCache(other.UserUID)
 		revoked := other.RevokeDerivedSessions(nil)
 
 		event.AuditWarn([]string{"user %s", "auth id detached from user %s", "%d sessions revoked", status.Updated}, m.RefID, other.RefID, revoked)
 	}
+}
+
+// DetachedAccounts returns the UIDs of the accounts from which DetachAuthID has removed the auth id of this one.
+func (m *User) DetachedAccounts() []string {
+	if m == nil {
+		return nil
+	}
+
+	return m.detached
 }
 
 // UpdateAuthID updates the custom authentication identifier and then detaches it from other accounts.

@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
@@ -193,12 +194,20 @@ func UpdateUser(router *gin.RouterGroup) {
 			f.UserEmail = ""
 		}
 
+		// The changes are recorded even if an error is returned after some of them were saved.
+		account := activity.TrackAccount(ActivityActor(c, s), m)
+		defer func() { account.Record(c.Writer.Status()) }()
+
 		// Persist form values.
 		if err = m.SaveForm(f, u, byAdmin, isClusterJWT); err != nil {
 			event.AuditErr([]string{ClientIP(c), "session %s", "users", "%s", "update", status.Error(err)}, s.RefID, clean.LogQuote(m.UserName))
 			AbortSaveFailed(c)
 			return
 		}
+
+		// Nothing below changes the account, so changes that others make meanwhile are not compared.
+		account.Record(http.StatusOK)
+		account = nil
 
 		// Log event.
 		event.AuditInfo([]string{ClientIP(c), "session %s", "users", "%s", "updated"}, s.RefID, clean.LogQuote(m.UserName))

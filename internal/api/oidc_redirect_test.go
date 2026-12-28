@@ -684,7 +684,14 @@ func TestOIDCRedirect_Flow(t *testing.T) {
 
 		var recorded activitytest.Event
 
-		for _, e := range activityLog.Events() {
+		events := activityLog.Events()
+		assert.Contains(t, activitytest.Names(events), "account/create", "the first sign-in creates the account")
+
+		for _, e := range events {
+			if e.Action == string(activity.ActionCreate) {
+				assert.Equal(t, []string{user.UserUID, user.UserUID, "oidc"}, []string{e.UserUID, e.OwnerUID, e.AuthProvider})
+			}
+
 			if e.Channel == string(activity.ChannelSession) {
 				require.Zero(t, recorded.ID, "one row per sign-in")
 				recorded = e
@@ -701,6 +708,12 @@ func TestOIDCRedirect_Flow(t *testing.T) {
 		require.Len(t, got, 1, "lines: %v", got)
 		assert.True(t, strings.HasPrefix(got[0], "info audit: "), got[0])
 		assert.True(t, strings.HasSuffix(got[0], " › session "+sess.RefID+" › login as 'prefname' › oidc › created"), got[0])
+
+		// A later sign-in records what the provider has changed.
+		user.UserEmail = "old@example.com"
+		require.NoError(t, user.Save())
+		require.Equal(t, http.StatusOK, oidcLogin(t, app, "").Code)
+		assert.Equal(t, []string{"account/update", "session/login"}, activitytest.Names(activityLog.Events()))
 	})
 	t.Run("ExistingUserDisabled", func(t *testing.T) {
 		conf := useOidcTestConfig(t)

@@ -5,6 +5,7 @@ import (
 
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -56,6 +57,8 @@ func usersRemoveAction(ctx *cli.Context) error {
 			log.Infof("user %s was not deleted", m.String())
 			return nil
 		}
+
+		defer activity.TrackAccount(ActivityActor(), m).Record(0)
 
 		if err := m.Delete(); err != nil {
 			return cli.Exit(err, 1)

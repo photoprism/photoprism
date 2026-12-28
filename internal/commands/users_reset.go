@@ -53,10 +53,15 @@ func usersResetAction(ctx *cli.Context) error {
 			return cli.Exit(err, 1)
 		}
 
+		count := CountUsers(db)
+
 		// Drop existing user management tables.
 		if err := db.Migrator().DropTable(&entity.User{}, &entity.UserDetails{}, &entity.UserSettings{}, &entity.UserShare{}, &entity.Passcode{}, &entity.Session{}); err != nil {
 			return cli.Exit(err, 1)
 		}
+
+		// The accounts are gone, even if a later step fails.
+		defer RecordUsersReset(count)
 
 		// Re-create auth_users.
 		if err := entity.CreateTable(db, &entity.User{}); err != nil {

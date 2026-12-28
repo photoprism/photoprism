@@ -35,6 +35,12 @@ func IsUserValidationError(err error) bool {
 
 // AddUser creates a new user record and sets the password in a single transaction.
 func AddUser(frm form.User) error {
+	_, err := AddNewUser(frm)
+	return err
+}
+
+// AddNewUser is AddUser and returns the new account.
+func AddNewUser(frm form.User) (*User, error) {
 	// The auth ID is set after validation, since setting it clears the same ID on other accounts.
 	authForm := frm
 	frm.AuthID = ""
@@ -42,18 +48,18 @@ func AddUser(frm form.User) error {
 
 	// Check auth id and password.
 	if authId := clean.Auth(authForm.AuthID); frm.Provider().Is(authn.ProviderOIDC) && len(authId) < 4 {
-		return UserValidationError{Err: authn.ErrAuthIDRequired}
+		return nil, UserValidationError{Err: authn.ErrAuthIDRequired}
 	} else if len(frm.Password) > txt.ClipPassword {
-		return UserValidationError{Err: fmt.Errorf("password must have less than %d characters", txt.ClipPassword)}
+		return nil, UserValidationError{Err: fmt.Errorf("password must have less than %d characters", txt.ClipPassword)}
 	} else if (frm.Provider().RequiresLocalPassword() || frm.Password != "") && len([]rune(frm.Password)) < PasswordLength {
-		return UserValidationError{Err: fmt.Errorf("password must have at least %d characters", PasswordLength)}
+		return nil, UserValidationError{Err: fmt.Errorf("password must have at least %d characters", PasswordLength)}
 	}
 
 	// Check the username as entered, since the form value is sanitized, and then role and email.
 	if !authn.IsASCIIUsername(frm.UserName) {
-		return UserValidationError{Err: user.usernameASCIIError(frm.UserName)}
+		return nil, UserValidationError{Err: user.usernameASCIIError(frm.UserName)}
 	} else if err := user.Validate(); err != nil {
-		return err
+		return nil, err
 	}
 
 	// Other accounts are detached from the auth ID only once the account has been added.
@@ -84,13 +90,13 @@ func AddUser(frm form.User) error {
 		return nil
 	})
 
-	if err == nil {
-		if detach {
-			user.DetachAuthID()
-		}
-
-		user.WarnExistingBasePath()
+	if err != nil {
+		return nil, err
+	} else if detach {
+		user.DetachAuthID()
 	}
 
-	return err
+	user.WarnExistingBasePath()
+
+	return user, nil
 }

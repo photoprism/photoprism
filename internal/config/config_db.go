@@ -14,6 +14,7 @@ import (
 	"golang.org/x/mod/semver"
 	"gorm.io/gorm"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/migrate"
 	"github.com/photoprism/photoprism/internal/event"
@@ -573,6 +574,10 @@ func (c *Config) MigrateDb(runFailed bool, ids []string) (err error) {
 		}
 	}
 
+	if c.adminAccount == nil {
+		c.adminAccount = activity.TrackAccount(activity.Actor{Source: activity.SourceSystem}, &entity.Admin)
+	}
+
 	// Set the password for the initial Super Admin account, if specified.
 	if c.AdminPassword() == "" {
 		log.Warnf("config: %s account cannot be initialized due to missing or invalid password", clean.LogQuote(c.AdminUser()))
@@ -583,10 +588,21 @@ func (c *Config) MigrateDb(runFailed bool, ids []string) (err error) {
 	// Link the initial Super Admin account to an OIDC subject, if specified.
 	entity.Admin.InitOIDCSub(c.AdminOIDCSub())
 
+	if !c.Starting() {
+		c.RecordAdminAccount()
+	}
+
 	// Start recording warnings and errors after the required database table has been created.
 	entity.LogWarningsAndErrors()
 
 	return err
+}
+
+// RecordAdminAccount records what MigrateDb has changed about the initial Super Admin account. A server calls it once
+// recording has started, since the database is migrated before.
+func (c *Config) RecordAdminAccount() {
+	c.adminAccount.Record(0)
+	c.adminAccount = nil
 }
 
 // MigrateDbSchema migrates the database schema like MigrateDb, without creating default records or using the

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/event"
@@ -254,6 +255,13 @@ func AuthLocal(user *User, frm form.Login, s *Session, c *gin.Context) (provider
 			}
 
 			return provider, method, err
+		}
+
+		// A recovery code disables two-factor authentication.
+		if s != nil && user.Method().IsNot(authn.Method2FA) {
+			removed := login
+			removed.Action, removed.Outcome, removed.Record.Status = event.SessionRemovePasscode, status.Succeeded, http.StatusOK
+			event.RecordSession(removed, logrus.InfoLevel)
 		}
 	} else if method == authn.MethodUndefined {
 		method = authn.MethodDefault

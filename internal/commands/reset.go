@@ -125,8 +125,12 @@ func resetIndexDb(c *config.Config) {
 	// The audit log starts again with an entry that names the last one, unless its tables are kept.
 	replaced := func(error) {}
 
-	if !entity.KeepTables[entity.AuditEvent{}.TableName()] {
+	kept, accounts, pictures := entity.KeepTables[entity.AuditEvent{}.TableName()], int64(0), int64(0)
+
+	if !kept {
 		replaced = activity.Replace(activity.ActionReset)
+	} else {
+		accounts, pictures = CountUsers(c.Db()), countRows(c.Db(), &entity.Photo{})
 	}
 
 	log.Infoln("dropping existing tables")
@@ -142,11 +146,17 @@ func resetIndexDb(c *config.Config) {
 	replaced(err)
 	activity.Flush()
 
+	if kept {
+		RecordIndexReset(accounts, pictures)
+	}
+
 	// A pinned face model only exists to keep new vectors comparable with the ones the library
 	// already holds, and it now holds none, so the pin would outlive its reason.
 	if err = c.ClearFaceModel(); err != nil {
 		log.Warnf("reset: %s", err)
 	}
+
+	defer activity.TrackAccount(activity.Actor{Source: activity.SourceSystem}, &entity.Admin).Record(0)
 
 	// Reset admin account?
 	if c.AdminPassword() == "" {

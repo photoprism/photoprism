@@ -7,6 +7,7 @@ import (
 	"github.com/sirupsen/logrus"
 
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/form/changes"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/log/level"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -18,6 +19,7 @@ var sessionActions = map[string]Action{
 	event.SessionLogin:           ActionLogin,
 	event.SessionLogout:          ActionLogout,
 	event.SessionConfirmPassword: ActionConfirmPassword,
+	event.SessionRemovePasscode:  ActionPasscode,
 }
 
 // sessionReasons contains the outcomes of refused sign-ins that may be recorded. Any other can hold details of the
@@ -49,24 +51,19 @@ func recordSession(e event.SessionEvent, lvl logrus.Level) {
 		return
 	}
 
-	r := e.Record
-
 	entry := Entry{
-		Actor: Actor{
-			UserUID: r.UserUID, UserName: r.UserName, UserRole: r.UserRole, ClientUID: r.ClientUID, ClientName: r.ClientName,
-			AuthProvider: r.AuthProvider, AuthMethod: r.AuthMethod, Source: sessionSource(e),
-			Endpoint: r.Endpoint, ClientIP: e.ClientIP, RemoteAddr: r.RemoteAddr, ForwardedFor: r.ForwardedFor, UserAgent: r.UserAgent,
-		},
-		OwnerUID: r.UserUID,
+		Actor:    SessionActor(e),
+		OwnerUID: e.Record.UserUID,
 		Channel:  ChannelSession,
 		Action:   action,
 		Outcome:  status.Succeeded,
-		Status:   r.Status,
+		Status:   e.Record.Status,
 		Severity: level.Logrus(lvl),
 	}
 
-	if rnd.IsRefID(e.RefID) {
-		entry.SessionRef = e.RefID
+	if action == ActionPasscode {
+		entry.Channel, entry.Data = ChannelAccount, map[string]any{"name": e.Record.UserName, "reason": "recovery code used"}
+		entry.Targets = []Target{{UID: e.Record.UserUID, Changes: changes.Changes{"Passcode": {Secret: true}}}}
 	}
 
 	// An admin who confirms the password of another account.
@@ -86,6 +83,24 @@ func recordSession(e event.SessionEvent, lvl logrus.Level) {
 	}
 
 	Record(entry)
+}
+
+// SessionActor returns the account or client of a session event as the actor, e.g. of the account changes that a sign-in
+// with a directory causes.
+func SessionActor(e event.SessionEvent) Actor {
+	r := e.Record
+
+	a := Actor{
+		UserUID: r.UserUID, UserName: r.UserName, UserRole: r.UserRole, ClientUID: r.ClientUID, ClientName: r.ClientName,
+		AuthProvider: r.AuthProvider, AuthMethod: r.AuthMethod, Source: sessionSource(e),
+		Endpoint: r.Endpoint, ClientIP: e.ClientIP, RemoteAddr: r.RemoteAddr, ForwardedFor: r.ForwardedFor, UserAgent: r.UserAgent,
+	}
+
+	if rnd.IsRefID(e.RefID) {
+		a.SessionRef = e.RefID
+	}
+
+	return a
 }
 
 // sessionSource returns the kind of access of a session event.

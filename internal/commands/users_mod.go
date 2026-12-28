@@ -5,6 +5,7 @@ import (
 
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/authn"
@@ -55,6 +56,9 @@ func usersModAction(ctx *cli.Context) error {
 		if m == nil {
 			return fmt.Errorf("user %s not found", clean.LogQuote(id))
 		}
+
+		// The changes are recorded even if an error is returned after some of them were saved.
+		defer activity.TrackAccount(ActivityActor(), m).Record(0)
 
 		// Check if account exists but is deleted.
 		restored := false

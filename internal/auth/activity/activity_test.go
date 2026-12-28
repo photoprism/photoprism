@@ -126,6 +126,20 @@ func createTables() error {
 	return entity.CreateAuditEventHead(db)
 }
 
+// createAccountTables creates the tables of accounts, which only their tests need.
+func createAccountTables(t *testing.T) {
+	t.Helper()
+
+	db := entity.UnscopedDb()
+
+	for _, model := range []any{&entity.User{}, &entity.UserDetails{}, &entity.UserSettings{}, &entity.UserShare{}, &entity.Password{},
+		&entity.Passcode{}, &entity.Session{}, &entity.Grant{}, &entity.Client{}} {
+		if !db.Migrator().HasTable(model) {
+			require.NoError(t, entity.CreateTable(db, model))
+		}
+	}
+}
+
 // resetLog removes all entries, switches recording off, and restores both when the test ends.
 func resetLog(t *testing.T) {
 	t.Helper()
