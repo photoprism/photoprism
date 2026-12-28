@@ -6,7 +6,7 @@ import (
 )
 
 // reportPreviewAccess logs a warning if preview-access has an unknown value, if public mode or the Portal
-// ignores session, and for every option that session takes precedence over.
+// ignores session, and if session takes precedence over a CDN or public caching.
 func (c *Config) reportPreviewAccess() {
 	switch access := c.previewAccessOption(); {
 	case access == "" || access == PreviewAccessToken:
@@ -21,10 +21,6 @@ func (c *Config) reportPreviewAccess() {
 	case c.Portal():
 		event.SystemWarn([]string{"config", "preview-access", "session is ignored by the portal"})
 		return
-	}
-
-	if !c.options.SessionCookie {
-		event.SystemWarn([]string{"config", "preview-access", "session sets the session cookie although session-cookie is disabled, enable it or set preview-access to token"})
 	}
 
 	if c.UseCdn() {

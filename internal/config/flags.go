@@ -195,7 +195,7 @@ var Flags = CliFlags{
 		Flag: &cli.StringFlag{
 			Name:    "preview-access",
 			Value:   PreviewAccessToken,
-			Usage:   "`ACCESS` that preview requests require besides the URL token (token, session)",
+			Usage:   "`ACCESS` that previews require besides the URL token (token, or session, which sets the session cookie)",
 			EnvVars: EnvVars("PREVIEW_ACCESS"),
 		}}, {
 		Flag: &cli.StringFlag{

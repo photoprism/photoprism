@@ -40,6 +40,10 @@ func TestConfig_SessionCookie(t *testing.T) {
 	public := newPreviewAccessConfig(t, PreviewAccessSession, false)
 	public.options.Public = true
 	assert.False(t, public.SessionCookie())
+
+	portal := newPreviewAccessConfig(t, PreviewAccessSession, false)
+	portal.options.Edition = Portal
+	assert.False(t, portal.SessionCookie())
 }
 
 func TestConfig_PreviewAccessOption(t *testing.T) {
@@ -109,12 +113,12 @@ func TestConfig_ReportPreviewAccessWarnings(t *testing.T) {
 		{"Token", PreviewAccessToken, false, func(o *Options) { o.CdnUrl = cdnUrl }, nil},
 		{"Empty", "", true, func(o *Options) { o.CdnUrl = cdnUrl }, nil},
 		{"Session", PreviewAccessSession, true, nil, nil},
-		{"SessionWithoutCookie", PreviewAccessSession, false, nil, []string{"session-cookie is disabled"}},
+		{"SessionWithoutCookie", PreviewAccessSession, false, nil, nil},
 		{"SessionWithCdnUrl", PreviewAccessSession, true, func(o *Options) { o.CdnUrl = cdnUrl }, []string{"not from cdn-url"}},
 		{"SessionWithCdnUrlEqualToSiteUrl", PreviewAccessSession, true, func(o *Options) { o.SiteUrl, o.CdnUrl = cdnUrl, cdnUrl }, []string{"cdn-url enables public caching"}},
 		{"SessionWithHttpCachePublic", PreviewAccessSession, true, func(o *Options) { o.HttpCachePublic = true }, []string{"http-cache-public is enabled"}},
 		{"SessionWithAll", PreviewAccessSession, false, func(o *Options) { o.CdnUrl, o.HttpCachePublic = cdnUrl, true },
-			[]string{"session-cookie is disabled", "not from cdn-url", "http-cache-public is enabled"}},
+			[]string{"not from cdn-url", "http-cache-public is enabled"}},
 		{"Misspelled", " Sesion ", false, func(o *Options) { o.CdnUrl = cdnUrl }, []string{"'sesion' is not supported, using token, so previews do not require a session (use token or session)"}},
 		{"Strict", "strict", true, nil, []string{"'strict' is not supported"}},
 		{"PublicMode", PreviewAccessSession, false, func(o *Options) { o.Public = true }, []string{"ignored in public mode"}},
