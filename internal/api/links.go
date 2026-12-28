@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
@@ -88,6 +89,8 @@ func UpdateLink(c *gin.Context) {
 		return
 	}
 
+	before := linkForm(link)
+
 	if frm.LinkToken != "" && frm.LinkToken != link.LinkToken {
 		token := linkToken(frm.LinkToken)
 
@@ -109,6 +112,7 @@ func UpdateLink(c *gin.Context) {
 		return
 	}
 
+	recordLink(c, s, activity.ActionUpdate, link, before)
 	event.AuditInfo([]string{ClientIP(c), "session %s", "share link %s", "updated", status.Succeeded}, s.RefID, clean.Log(link.LinkUID))
 
 	UpdateClientConfig()
@@ -142,6 +146,7 @@ func DeleteLink(c *gin.Context) {
 		return
 	}
 
+	recordLink(c, s, activity.ActionDelete, link, form.Link{})
 	event.AuditInfo([]string{ClientIP(c), "session %s", "share link %s", "deleted", status.Succeeded}, s.RefID, clean.Log(link.LinkUID))
 
 	UpdateClientConfig()
@@ -198,6 +203,7 @@ func CreateLink(c *gin.Context) {
 		return
 	}
 
+	recordLink(c, s, activity.ActionCreate, &link, form.Link{})
 	event.AuditInfo([]string{ClientIP(c), "session %s", "share link %s", "created", status.Succeeded}, s.RefID, clean.Log(link.LinkUID))
 
 	UpdateClientConfig()
