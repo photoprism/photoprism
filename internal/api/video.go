@@ -8,6 +8,7 @@ import (
 	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
@@ -55,6 +56,7 @@ func GetVideo(router *gin.RouterGroup) {
 		if attachment && downloadRefused(c, PreviewSession(c)) {
 			AddPreviewRefusalHeader(c)
 			c.Data(http.StatusForbidden, "image/svg+xml", videoIconSvg)
+			recordDownloadDenied(c, exportSession(c), activity.ActionExport, map[string]any{"hash": fileHash})
 			return
 		}
 
@@ -125,6 +127,11 @@ func GetVideo(router *gin.RouterGroup) {
 			if c.Request.Header.Get("Range") == "" && info.VideoCodec == format.Codec {
 				AddVideoCacheHeader(c, conf.CdnVideo())
 				c.DataFromReader(http.StatusOK, info.VideoSize(), info.VideoContentType(), reader, nil)
+
+				if attachment {
+					recordFileDownload(c, exportSession(c), f, formatName)
+				}
+
 				return
 			}
 
@@ -153,6 +160,7 @@ func GetVideo(router *gin.RouterGroup) {
 		// Return requested content.
 		if attachment {
 			c.FileAttachment(videoFileName, f.DownloadName(DownloadName(c), 0))
+			recordFileDownload(c, exportSession(c), f, downloadFormat(f, videoFileName, formatName))
 		} else {
 			c.File(videoFileName)
 		}

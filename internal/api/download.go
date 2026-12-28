@@ -8,6 +8,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/api/download"
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/entity/search"
@@ -83,6 +84,7 @@ func GetDownload(router *gin.RouterGroup) {
 			return
 		} else if !valid || downloadRefused(c, sess) {
 			c.Data(http.StatusForbidden, "image/svg+xml", brokenIconSvg)
+			recordDownloadDenied(c, DownloadSession(c), activity.ActionOriginal, map[string]any{"hash": id})
 			return
 		} else if DownloadLimitExceeded(c) {
 			return
@@ -93,6 +95,7 @@ func GetDownload(router *gin.RouterGroup) {
 		// exist by hash. FileDownloadable scopes an identified session and limits a coarse token to public.
 		if visible, vErr := search.FileDownloadable(id, sess); vErr != nil || !visible {
 			c.Data(http.StatusNotFound, "image/svg+xml", brokenIconSvg)
+			recordDownloadDenied(c, sess, activity.ActionOriginal, map[string]any{"hash": id})
 			return
 		}
 
@@ -102,6 +105,7 @@ func GetDownload(router *gin.RouterGroup) {
 		// from one hidden or missing (no existence disclosure to a valid token holder).
 		if err != nil || !f.Exportable(sess) {
 			c.Data(http.StatusNotFound, "image/svg+xml", brokenIconSvg)
+			recordDownloadDenied(c, sess, activity.ActionOriginal, map[string]any{"hash": id})
 			return
 		}
 
@@ -120,6 +124,7 @@ func GetDownload(router *gin.RouterGroup) {
 		switch c.Query("format") {
 		case "":
 			c.FileAttachment(fileName, f.DownloadName(DownloadName(c), 0))
+			recordFileDownload(c, sess, f, "")
 		case DownloadFormatAvc:
 			sendAvcDownload(c, f, sess)
 		default:

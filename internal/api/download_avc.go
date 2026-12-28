@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search"
@@ -62,7 +63,11 @@ func avcDownloadName(f *entity.File, n customize.DownloadName) string {
 // 404 as an unknown file.
 func sendAvcDownload(c *gin.Context, f *entity.File, sess *entity.Session) {
 	// The file row must belong to a picture the session may download.
-	if visible, err := search.PhotoDownloadable(f.PhotoUID, sess); err != nil || !visible || !avcDownloadable(f) {
+	if visible, err := search.PhotoDownloadable(f.PhotoUID, sess); err != nil || !visible {
+		c.Data(http.StatusNotFound, "image/svg+xml", brokenIconSvg)
+		recordDownloadDenied(c, sess, activity.ActionExport, map[string]any{"hash": f.FileHash, "format": DownloadFormatAvc})
+		return
+	} else if !avcDownloadable(f) {
 		c.Data(http.StatusNotFound, "image/svg+xml", brokenIconSvg)
 		return
 	}
@@ -98,4 +103,5 @@ func sendAvcDownload(c *gin.Context, f *entity.File, sess *entity.Session) {
 
 	AddContentTypeHeader(c, contentType)
 	c.FileAttachment(fileName, avcDownloadName(f, DownloadName(c)))
+	recordFileDownload(c, sess, f, downloadFormat(f, fileName, DownloadFormatAvc))
 }

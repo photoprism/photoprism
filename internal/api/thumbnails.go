@@ -11,6 +11,7 @@ import (
 	"golang.org/x/time/rate"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
@@ -115,6 +116,13 @@ func GetThumb(router *gin.RouterGroup) {
 
 			if attachment {
 				c.FileAttachment(fileName, cropName.Jpeg())
+
+				// A crop is found without the index.
+				if activity.Enabled() {
+					if f, fileErr := query.FileByHash(fileHash); fileErr == nil {
+						recordFileDownload(c, exportSession(c), f, string(cropName))
+					}
+				}
 			} else {
 				c.File(fileName)
 			}
@@ -301,6 +309,7 @@ func GetThumb(router *gin.RouterGroup) {
 		// Return requested content.
 		if attachment {
 			c.FileAttachment(thumbName, thumbDownloadName(f, DownloadName(c), sizeName, thumbName))
+			recordFileDownload(c, exportSession(c), f, string(sizeName))
 		} else {
 			c.File(thumbName)
 		}

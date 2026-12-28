@@ -11,6 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/auth/tokens"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/config/customize"
@@ -188,7 +190,11 @@ func TestGetDownload_FormatAvc(t *testing.T) {
 		assert.Equal(t, http.StatusInsufficientStorage, play(clip.FileHash).Code)
 	})
 	t.Run("Video", func(t *testing.T) {
+		log := activitytest.Start(t)
 		w := PerformRequest(app, http.MethodGet, "/api/v1/dl/"+clip.FileHash+"?t="+conf.DownloadToken()+"&name=original&format=avc")
+		assert.Equal(t, "avc", log.One(activity.ChannelDownload, activity.ActionExport).Values["format"])
+		require.Equal(t, http.StatusOK, PerformRequest(app, http.MethodGet, "/api/v1/videos/"+clip.FileHash+"/"+conf.PreviewToken()+"/avc?download=1").Code)
+		assert.Equal(t, "avc", log.One(activity.ChannelDownload, activity.ActionExport).Values["format"])
 		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 		assert.Equal(t, `attachment; filename="clip.mp4"`, w.Header().Get("Content-Disposition"))
 		assert.Contains(t, w.Header().Get("Content-Type"), "video/mp4")
@@ -246,6 +252,12 @@ func TestGetDownload_FormatAvc(t *testing.T) {
 		assert.Equal(t, info.VideoContentType(), stream.Header().Get("Content-Type"))
 		assert.NotEmpty(t, stream.Header().Get("Cache-Control"))
 		assert.Equal(t, w.Body.Bytes(), stream.Body.Bytes())
+
+		// The embedded video is not the original.
+		log := activitytest.Start(t)
+		require.Equal(t, http.StatusOK, PerformRequest(app, http.MethodGet, "/api/v1/videos/"+f.FileHash+"/"+conf.PreviewToken()+"/avc?download=1").Code)
+		e := log.One(activity.ChannelDownload, activity.ActionExport)
+		assert.Equal(t, []any{"avc", float64(info.VideoSize())}, []any{e.Values["format"], e.Values["size"]})
 	})
 	t.Run("Animated", func(t *testing.T) {
 		f := index(t, "../../assets/samples/pythagoras.gif", "avc-export/animated.gif")

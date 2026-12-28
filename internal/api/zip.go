@@ -13,6 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
@@ -58,6 +59,10 @@ func ZipCreate(router *gin.RouterGroup) {
 		s := Auth(c, acl.ResourcePhotos, acl.ActionDownload)
 
 		if s.Abort(c) {
+			if s.HttpStatus() == http.StatusForbidden {
+				recordDownloadDenied(c, refusedSession(c), activity.ActionZip, nil)
+			}
+
 			return
 		}
 
@@ -65,6 +70,7 @@ func ZipCreate(router *gin.RouterGroup) {
 
 		if !conf.Settings().Features.Download {
 			AbortFeatureDisabled(c)
+			recordDownloadDenied(c, s, activity.ActionZip, nil)
 			return
 		}
 
@@ -99,6 +105,7 @@ func ZipCreate(router *gin.RouterGroup) {
 		var selection query.FileSelection
 		if conf.Settings().Download.Disabled {
 			AbortFeatureDisabled(c)
+			recordDownloadDenied(c, s, activity.ActionZip, nil)
 			return
 		} else if ArchiveLimitExceeded(c) {
 			return
@@ -188,6 +195,7 @@ func ZipCreate(router *gin.RouterGroup) {
 		zipWriter := zip.NewWriter(newZipFile)
 
 		aliases := newZipAliases()
+		content := newArchiveContent(ActivityActor(c, s))
 
 		// Add files to zip, and stop if the request ends, so the archive is removed.
 		for _, file := range files {
@@ -213,6 +221,7 @@ func ZipCreate(router *gin.RouterGroup) {
 					return
 				}
 
+				content.Add(&file)
 				log.Infof("download: added %s as %s", clean.Log(file.FileName), clean.Log(alias))
 			} else {
 				log.Warnf("download: %s not found", clean.Log(file.FileName))
@@ -240,6 +249,7 @@ func ZipCreate(router *gin.RouterGroup) {
 		}
 
 		completed = true
+		archives.Set(zipBaseName, content)
 
 		elapsed := int(time.Since(start).Seconds())
 
@@ -270,6 +280,7 @@ func ZipDownload(router *gin.RouterGroup) {
 			return
 		} else if !valid {
 			AbortForbidden(c)
+			recordDownloadDenied(c, DownloadSession(c), activity.ActionZip, nil)
 			return
 		}
 
@@ -294,6 +305,7 @@ func ZipDownload(router *gin.RouterGroup) {
 
 		defer func(fileName, baseName string) {
 			defer fetchDone()
+			defer archives.Remove(baseName)
 
 			// Wait a moment before deleting the zip file, just to be sure:
 			// https://github.com/photoprism/photoprism/issues/2532
@@ -314,7 +326,18 @@ func ZipDownload(router *gin.RouterGroup) {
 			}
 		}(zipFileName, zipBaseName)
 
-		if err := sendArchive(c, zipFileName, zipBaseName); err != nil {
+		var size int64
+
+		if info, statErr := os.Stat(zipFileName); statErr == nil {
+			size = info.Size()
+		}
+
+		// Another request can remove the archive while it is being sent.
+		content := archives.Get(zipBaseName)
+		err := sendArchive(c, zipFileName, zipBaseName)
+		recordArchiveDownload(c, sess, content, zipBaseName, size, err)
+
+		if err != nil {
 			auditArchiveAccess(c, sess, "download %s", status.Canceled, zipBaseName)
 			return
 		}

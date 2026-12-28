@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/entity/search"
@@ -212,6 +213,7 @@ func GetPhotoDownload(router *gin.RouterGroup) {
 			return
 		} else if !valid || downloadRefused(c, sess) {
 			c.Data(http.StatusForbidden, "image/svg+xml", brokenIconSvg)
+			recordDownloadDenied(c, DownloadSession(c), activity.ActionOriginal, map[string]any{"picture": clean.UID(c.Param("uid"))})
 			return
 		} else if DownloadLimitExceeded(c) {
 			return
@@ -224,6 +226,7 @@ func GetPhotoDownload(router *gin.RouterGroup) {
 		// token to public content.
 		if visible, vErr := search.PhotoDownloadable(uid, sess); vErr != nil || !visible {
 			c.Data(http.StatusNotFound, "image/svg+xml", photoIconSvg)
+			recordDownloadDenied(c, sess, activity.ActionOriginal, map[string]any{"picture": uid})
 			return
 		}
 
@@ -231,6 +234,7 @@ func GetPhotoDownload(router *gin.RouterGroup) {
 
 		if err != nil || !f.Exportable(sess) {
 			c.Data(http.StatusNotFound, "image/svg+xml", photoIconSvg)
+			recordDownloadDenied(c, sess, activity.ActionOriginal, map[string]any{"picture": uid})
 			return
 		}
 
@@ -247,6 +251,7 @@ func GetPhotoDownload(router *gin.RouterGroup) {
 		}
 
 		c.FileAttachment(fileName, f.DownloadName(DownloadName(c), 0))
+		recordFileDownload(c, sess, f, "")
 	})
 }
 
@@ -295,11 +300,21 @@ func GetPhotoYaml(router *gin.RouterGroup) {
 			return
 		}
 
-		if c.Query("download") != "" {
+		attachment := c.Query("download") != ""
+
+		if attachment {
 			AddDownloadHeader(c, clean.UID(c.Param("uid"))+fs.ExtYml)
 		}
 
 		c.Data(http.StatusOK, "text/x-yaml; charset=utf-8", data)
+
+		// The file contains all metadata, including the location.
+		if attachment && activity.Enabled() {
+			e := NewActivity(c, s, activity.ChannelDownload, activity.ActionExport)
+			e.Data["format"], e.Data["size"] = "yaml", len(data)
+			e.Targets = append(e.Targets, activity.Target{UID: p.PhotoUID})
+			RecordDownload(c, e, p.PhotoUID+"|yaml")
+		}
 	})
 }
 

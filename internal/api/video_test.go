@@ -13,6 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/time/rate"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
@@ -106,8 +108,18 @@ func TestGetVideo_Download(t *testing.T) {
 	}
 
 	t.Run("Success", func(t *testing.T) {
+		log := activitytest.Start(t)
+
 		for _, query := range []string{"", "?download=1&name=file"} {
 			w := request(clip, query)
+
+			if query == "" {
+				assert.Empty(t, log.Events(), "playing a video is not downloading")
+			} else {
+				// The original is sent, as its format is supported.
+				assert.Equal(t, "video-download.mov", log.One(activity.ChannelDownload, activity.ActionOriginal).Path)
+			}
+
 			assert.Equal(t, http.StatusOK, w.Code)
 			assert.True(t, strings.HasPrefix(w.Header().Get("Content-Type"), header.ContentTypeMp4), w.Header().Get("Content-Type"))
 			assert.NotEqual(t, brokenVideo, w.Body.Bytes())

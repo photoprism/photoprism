@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/entity/search"
@@ -54,6 +55,7 @@ func DownloadAlbum(router *gin.RouterGroup) {
 		// Reject up front when downloads are disabled, before the more expensive token/session resolution.
 		if !conf.Settings().Features.Download || conf.Settings().Albums.Download.Disabled {
 			AbortFeatureDisabled(c)
+			recordDownloadDenied(c, refusedDownloadSession(c), activity.ActionZip, map[string]any{"album": clean.UID(c.Param("uid"))})
 			return
 		}
 
@@ -71,6 +73,7 @@ func DownloadAlbum(router *gin.RouterGroup) {
 			return
 		} else if !valid {
 			AbortForbidden(c)
+			recordDownloadDenied(c, DownloadSession(c), activity.ActionZip, map[string]any{"album": clean.UID(c.Param("uid"))})
 			return
 		}
 
@@ -79,6 +82,7 @@ func DownloadAlbum(router *gin.RouterGroup) {
 
 		if err != nil {
 			AbortAlbumNotFound(c)
+			recordDownloadDenied(c, sess, activity.ActionZip, map[string]any{"album": clean.UID(c.Param("uid"))})
 			return
 		}
 
@@ -90,6 +94,7 @@ func DownloadAlbum(router *gin.RouterGroup) {
 		// (public/static) token, handled by the public-content scoping below rather than this gate.
 		if sess != nil && !albumViewableBySession(sess, a) {
 			AbortAlbumNotFound(c)
+			recordDownloadDenied(c, sess, activity.ActionZip, map[string]any{"album": a.AlbumUID})
 			return
 		}
 
@@ -116,10 +121,15 @@ func DownloadAlbum(router *gin.RouterGroup) {
 
 		AddDownloadHeader(c, zipFileName)
 
+		content := &archiveContent{}
+		failed := false
+
 		zipWriter := zip.NewWriter(c.Writer)
 		defer func(w *zip.Writer) {
 			// A failure writing the archive to the response is the operator's to read, not a user's.
-			systemErr("zip", w.Close())
+			closeErr := w.Close()
+			systemErr("zip", closeErr)
+			recordAlbumDownload(c, sess, a, content, failed || closeErr != nil)
 		}(zipWriter)
 
 		aliases := newZipAliases()
@@ -137,7 +147,10 @@ func DownloadAlbum(router *gin.RouterGroup) {
 			alias := aliases.Name(&file, dlName)
 
 			if fs.FileExists(fileName) {
+				content.Add(&file)
+
 				if zipErr := fs.ZipFile(zipWriter, fileName, alias, false); zipErr != nil {
+					failed = true
 					log.Errorf("album: failed to zip %s (%s)", clean.Log(file.FileName), clean.Error(zipErr))
 					Abort(c, http.StatusInternalServerError, i18n.ErrZipFailed)
 					return

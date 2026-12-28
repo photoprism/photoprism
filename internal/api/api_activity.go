@@ -43,6 +43,9 @@ func ActivityActor(c *gin.Context, s *entity.Session) (a activity.Actor) {
 		a.Source = activity.SourceOAuth
 	case user.IsVisitor():
 		a.Source = activity.SourceShare
+	case s.ID == "":
+		// A token told only the account, see exportSession.
+		a.Source = activity.SourceToken
 	default:
 		a.Source = activity.SourceWeb
 	}
