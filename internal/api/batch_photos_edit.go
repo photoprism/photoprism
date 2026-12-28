@@ -8,11 +8,13 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/batch"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
@@ -107,7 +109,17 @@ func BatchPhotosEdit(router *gin.RouterGroup) {
 		}
 
 		if frm.Values != nil {
+			// What was saved is recorded even if an error is returned.
+			changed := trackPhotos(c, s, photoprism.PhotoAll, photos.UIDs()...)
+			record := recordPhotos(c, changed, activity.ActionBatch)
+			defer record()
+
 			outcome, saveErr := batch.PrepareAndSavePhotos(photos, preloadedPhotos, frm.Values, s.UserUID)
+
+			// Another edit is running, whose changes are not those of this request.
+			if errors.Is(saveErr, batch.ErrBatchEditBusy) {
+				changed.Discard()
+			}
 
 			switch {
 			case errors.Is(saveErr, batch.ErrBatchEditBusy), errors.Is(saveErr, batch.ErrBatchEditCanceled):
@@ -120,6 +132,8 @@ func BatchPhotosEdit(router *gin.RouterGroup) {
 				AbortUnexpectedError(c)
 				return
 			}
+
+			record()
 
 			saveRequests = outcome.Requests
 			saveResults = outcome.Results

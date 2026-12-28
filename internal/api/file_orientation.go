@@ -9,8 +9,10 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/form/changes"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -105,6 +107,9 @@ func ChangeFileOrientation(router *gin.RouterGroup) {
 				return
 			}
 
+			changed := trackPhotos(c, s, photoprism.PhotoFiles, m.PhotoUID)
+			defer func() { changed.Record(activity.ActionFile, c.Writer.Status()) }()
+
 			// Update file header.
 			if fileErr = mf.ChangeOrientation(frm.Orientation()); errors.Is(fileErr, photoprism.ErrOrientationUnsupported) {
 				log.Debugf("files: %s in %s (change orientation)", fileErr, clean.Log(mf.BaseName()))
@@ -120,7 +125,15 @@ func ChangeFileOrientation(router *gin.RouterGroup) {
 			ind := get.Index()
 			if res := ind.FileName(mf.FileName(), photoprism.IndexOptionsSingle(conf)); res.Failed() {
 				log.Errorf("file: %s in %s (change orientation)", res.Err, clean.Log(mf.BaseName()))
+
 				AbortSaveFailed(c)
+
+				// The original was changed, although the index does not have the new orientation yet.
+				changed = nil
+				photoprism.RecordPhotoChanges(ActivityActor(c, s), activity.ActionFile, c.Writer.Status(), []photoprism.PhotoChange{{
+					PhotoUID: m.PhotoUID, FileUID: m.FileUID, Changes: changes.Changes{"Orientation": {Old: m.Orientation(), New: frm.Orientation()}},
+				}})
+
 				return
 			}
 		}

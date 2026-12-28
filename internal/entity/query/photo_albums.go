@@ -10,6 +10,16 @@ import (
 // PhotoAlbumUIDs returns the sorted UIDs of the albums that contain each of the pictures, without deleted albums and
 // hidden entries. Pictures that are in no album are missing in the result.
 func PhotoAlbumUIDs(photoUIDs []string) (result map[string][]string, err error) {
+	return photoAlbumUIDs(photoUIDs, "pa.hidden = FALSE AND pa.missing = FALSE")
+}
+
+// PhotoHiddenAlbumUIDs returns the sorted UIDs of the albums with a filter from which each of the pictures was removed.
+func PhotoHiddenAlbumUIDs(photoUIDs []string) (result map[string][]string, err error) {
+	return photoAlbumUIDs(photoUIDs, "pa.hidden = TRUE AND a.album_filter <> ''")
+}
+
+// photoAlbumUIDs returns the sorted UIDs of the albums whose entries for the pictures match the condition.
+func photoAlbumUIDs(photoUIDs []string, cond string) (result map[string][]string, err error) {
 	result = make(map[string][]string, len(photoUIDs))
 
 	for chunk := range slices.Chunk(photoUIDs, BatchSize()) {
@@ -18,7 +28,7 @@ func PhotoAlbumUIDs(photoUIDs []string) (result map[string][]string, err error) 
 		if err = UnscopedDb().Table(entity.PhotoAlbum{}.TableName()+" pa").
 			Select("pa.photo_uid AS photo_uid, pa.album_uid AS album_uid").
 			Joins("JOIN "+entity.Album{}.TableName()+" a ON a.album_uid = pa.album_uid AND a.deleted_at IS NULL").
-			Where("pa.photo_uid IN (?) AND pa.hidden = FALSE AND pa.missing = FALSE", chunk).
+			Where("pa.photo_uid IN (?) AND "+cond, chunk).
 			Scan(&rows).Error; err != nil {
 			return result, err
 		}

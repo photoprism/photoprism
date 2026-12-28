@@ -8,9 +8,11 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
 )
@@ -74,6 +76,9 @@ func UpdateCamera(router *gin.RouterGroup) {
 			AbortInvalidName(c)
 			return
 		}
+
+		changed := trackItems(c, s, activity.ChannelCamera, photoprism.CameraTarget(m.ID))
+		defer recordItems(c, changed)
 
 		// Save camera and return new model values if successful.
 		if err := m.SaveForm(frm); errors.Is(err, entity.ErrInvalidValue) {

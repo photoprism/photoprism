@@ -6,9 +6,11 @@ import (
 	"github.com/urfave/cli/v2"
 
 	"github.com/photoprism/photoprism/internal/ai/vision"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
 // visionSaveFlags specifies the available command flags.
@@ -39,6 +41,12 @@ func visionSaveAction(ctx *cli.Context) error {
 			return fmt.Errorf("%s already exists", clean.Log(fileName))
 		}
 
-		return vision.Config.Save(fileName)
+		if err := vision.Config.Save(fileName); err != nil {
+			return err
+		}
+
+		RecordConfig(conf, activity.ActionOptions, status.Succeeded, map[string]any{"keys": []string{"vision.yml"}})
+
+		return nil
 	})
 }

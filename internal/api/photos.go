@@ -166,6 +166,10 @@ func UpdatePhoto(router *gin.RouterGroup) {
 
 		assignDetailsPhotoID(&frm, details, m.ID)
 
+		// A new position can add a label.
+		record := recordPhotos(c, trackPhotos(c, s, photoprism.PhotoDetails|photoprism.PhotoLabels|photoprism.PhotoItems, uid), activity.ActionPhoto)
+		defer record()
+
 		// 3) Save model with values from form
 		if err = entity.SavePhotoForm(&m, frm); err != nil {
 			Abort(c, http.StatusInternalServerError, i18n.ErrSaveFailed)
@@ -173,6 +177,8 @@ func UpdatePhoto(router *gin.RouterGroup) {
 		} else if frm.PhotoPrivate {
 			FlushCoverCache()
 		}
+
+		record()
 
 		PublishPhotoEvent(StatusUpdated, uid)
 
@@ -356,6 +362,11 @@ func ApprovePhoto(router *gin.RouterGroup) {
 			return
 		}
 
+		// Approving an archived picture restores it.
+		archived, changed := trackArchived([]string{id}), trackPhotos(c, s, photoprism.PhotoDetails, id)
+		defer func() { archived.record(c, s, activity.ActionRestore) }()
+		defer recordPhotos(c, changed, activity.ActionPhoto)()
+
 		if err := m.Approve(); err != nil {
 			log.Errorf("photo: %s", err.Error())
 			AbortSaveFailed(c)
@@ -413,11 +424,16 @@ func PhotoPrimary(router *gin.RouterGroup) {
 			return
 		}
 
+		record := recordPhotos(c, trackPhotos(c, s, photoprism.PhotoFiles, uid), activity.ActionFile)
+		defer record()
+
 		if err := query.SetPhotoPrimary(uid, file.FileUID); err != nil {
 			log.Errorf("photo: %s (set primary file)", clean.Error(err))
 			AbortEntityNotFound(c)
 			return
 		}
+
+		record()
 
 		PublishPhotoEvent(StatusUpdated, uid)
 

@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
@@ -121,6 +122,9 @@ func PhotoUnstack(router *gin.RouterGroup) {
 		if faceMigrationRunning(c) {
 			return
 		}
+
+		changed := trackPhotos(c, s, photoprism.PhotoDetails|photoprism.PhotoFiles, photoUid)
+		defer recordPhotos(c, changed, activity.ActionFile)()
 
 		// Flag original photo as unstacked / not stackable.
 		stackPhoto.SetStack(entity.IsUnstacked)

@@ -5,6 +5,9 @@ import (
 	"time"
 
 	"github.com/urfave/cli/v2"
+
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
 const databaseBackupDescription = `A custom filename for the backup (or - to send the backup to stdout) can optionally be passed as argument.
@@ -70,6 +73,8 @@ func databaseBackupAction(ctx *cli.Context) error {
 	if err = backupIndex(path, fileName, ctx.Bool("force"), backupRetain(ctx, conf.BackupRetain())); err != nil {
 		return err
 	}
+
+	RecordConfig(conf, activity.ActionBackup, status.Succeeded, nil)
 
 	log.Infof("completed in %s", time.Since(start))
 

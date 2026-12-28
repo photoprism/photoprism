@@ -9,10 +9,12 @@ import (
 
 	"github.com/photoprism/photoprism/internal/ai/classify"
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/txt"
@@ -74,6 +76,9 @@ func AddPhotoLabel(router *gin.RouterGroup) {
 			AbortInvalidName(c)
 			return
 		}
+
+		changed := trackPhotos(c, s, photoprism.PhotoDetails|photoprism.PhotoLabels|photoprism.PhotoItems, uid)
+		defer recordPhotos(c, changed, activity.ActionPhoto)()
 
 		labelEntity := entity.FirstOrCreateLabel(entity.NewLabel(frm.LabelName, frm.LabelPriority))
 
@@ -180,6 +185,9 @@ func RemovePhotoLabel(router *gin.RouterGroup) {
 			Abort(c, http.StatusNotFound, i18n.ErrLabelNotFound)
 			return
 		}
+
+		changed := trackPhotos(c, s, photoprism.PhotoDetails|photoprism.PhotoLabels|photoprism.PhotoItems, uid)
+		defer recordPhotos(c, changed, activity.ActionPhoto)()
 
 		switch {
 		case (label.LabelSrc == classify.SrcManual || label.LabelSrc == entity.SrcBatch) && label.Uncertainty < 100:
@@ -301,6 +309,9 @@ func UpdatePhotoLabel(router *gin.RouterGroup) {
 			return
 		}
 
+		changed := trackPhotos(c, s, photoprism.PhotoDetails|photoprism.PhotoLabels|photoprism.PhotoItems, uid)
+		defer recordPhotos(c, changed, activity.ActionPhoto)()
+
 		if frm.Label != nil && frm.Label.Name != nil {
 			if Auth(c, acl.ResourceLabels, acl.ActionUpdate).Abort(c) {
 				return
@@ -312,7 +323,12 @@ func UpdatePhotoLabel(router *gin.RouterGroup) {
 			} else if label.Label == nil {
 				Abort(c, http.StatusNotFound, i18n.ErrLabelNotFound)
 				return
-			} else if err = label.Label.Rename(*frm.Label.Name); errors.Is(err, entity.ErrLabelExists) {
+			}
+
+			renamed := trackItems(c, s, activity.ChannelLabel, label.Label.LabelUID)
+			defer recordItems(c, renamed)
+
+			if err = label.Label.Rename(*frm.Label.Name); errors.Is(err, entity.ErrLabelExists) {
 				Abort(c, http.StatusConflict, i18n.ErrAlreadyExists, txt.Clip(clean.NameCapitalized(*frm.Label.Name), txt.ClipName))
 				return
 			} else if err != nil {

@@ -1,7 +1,10 @@
 package api
 
 import (
+	"errors"
+	"maps"
 	"slices"
+	"sync"
 
 	"github.com/gin-gonic/gin"
 
@@ -9,6 +12,9 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/form/changes"
+	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
@@ -108,4 +114,193 @@ func recordEmptyArchive(c *gin.Context, s *entity.Session, found, deleted, files
 	}
 
 	activity.Record(e)
+}
+
+// trackPhotos remembers the state of pictures before a request changes them, to record what has changed.
+func trackPhotos(c *gin.Context, s *entity.Session, parts photoprism.PhotoPart, uids ...string) *photoprism.PhotoTracker {
+	return photoprism.TrackPhotos(ActivityActor(c, s), parts, uids...)
+}
+
+// trackItems remembers the state of albums, labels, people, cameras, or lenses before a request changes them.
+func trackItems(c *gin.Context, s *entity.Session, channel activity.Channel, uids ...string) *photoprism.ItemTracker {
+	return photoprism.TrackItems(ActivityActor(c, s), channel, uids...)
+}
+
+// facePhotos finds the pictures with a marker of the face cluster that does not name the person, if one is specified.
+func facePhotos(faceID, exceptSubjUID string) func() ([]string, error) {
+	return func() ([]string, error) { return query.FacePhotoUIDs(faceID, exceptSubjUID) }
+}
+
+// unapproved returns the UIDs of the pictures that are in review, which are the only ones that approving changes.
+func unapproved(photos entity.Photos) (uids []string) {
+	for _, p := range photos {
+		if p.PhotoQuality < 3 {
+			uids = append(uids, p.PhotoUID)
+		}
+	}
+
+	return uids
+}
+
+// recordPhotos returns a function that records the changes to pictures with the status of the response the first time it is
+// called, which can be right after they were saved, so that later changes are not attributed to the request.
+func recordPhotos(c *gin.Context, changed *photoprism.PhotoTracker, action activity.Action) func() {
+	return sync.OnceFunc(func() { changed.Record(action, c.Writer.Status()) })
+}
+
+// recordItems records the changes to albums, labels, people, cameras, or lenses with the status of the response.
+func recordItems(c *gin.Context, changed *photoprism.ItemTracker) {
+	changed.Record(c.Writer.Status())
+}
+
+// albumEntries compares which pictures are in an album before and after a request. It is nil while recording is off.
+type albumEntries struct {
+	album  entity.Album
+	before map[string][]string
+	err    error
+}
+
+// trackAlbum starts the comparison for an album.
+func trackAlbum(album entity.Album) *albumEntries {
+	if !activity.Enabled() {
+		return nil
+	}
+
+	return &albumEntries{album: album, before: make(map[string][]string)}
+}
+
+// Add remembers the albums of pictures before they are added or removed.
+func (a *albumEntries) Add(photoUIDs []string) {
+	if a == nil {
+		return
+	}
+
+	photoUIDs = slices.DeleteFunc(slices.Clone(photoUIDs), func(uid string) bool { _, found := a.before[uid]; return found })
+	albums, err := a.read(photoUIDs)
+	a.err = errors.Join(a.err, err)
+
+	maps.Copy(a.before, albums)
+}
+
+// read returns the albums of each picture. An album with a filter has entries only for the pictures that were removed.
+func (a *albumEntries) read(photoUIDs []string) (map[string][]string, error) {
+	albums, err := query.PhotoAlbumUIDs(photoUIDs)
+
+	if err != nil {
+		return nil, err
+	}
+
+	var hidden map[string][]string
+
+	if a.album.AlbumFilter != "" {
+		if hidden, err = query.PhotoHiddenAlbumUIDs(photoUIDs); err != nil {
+			return nil, err
+		}
+	}
+
+	result := make(map[string][]string, len(photoUIDs))
+
+	for _, uid := range photoUIDs {
+		result[uid] = append([]string{}, albums[uid]...)
+
+		if a.album.AlbumFilter == "" {
+			continue
+		}
+
+		result[uid] = slices.DeleteFunc(result[uid], func(albumUID string) bool { return albumUID == a.album.AlbumUID })
+
+		if !slices.Contains(hidden[uid], a.album.AlbumUID) {
+			result[uid] = append(result[uid], a.album.AlbumUID)
+			slices.Sort(result[uid])
+		}
+	}
+
+	return result, nil
+}
+
+// record records the pictures that were added or removed.
+func (a *albumEntries) record(c *gin.Context, s *entity.Session, entries []entity.PhotoAlbum) {
+	if a == nil || len(entries) == 0 {
+		return
+	}
+
+	uids := make([]string, 0, len(entries))
+
+	for i := range entries {
+		uids = append(uids, entries[i].PhotoUID)
+	}
+
+	slices.Sort(uids)
+	uids = slices.Compact(uids)
+
+	after, err := a.read(uids)
+
+	if err = errors.Join(a.err, err); err != nil {
+		event.SystemError([]string{"audit", "read albums of pictures", status.Error(err)})
+	}
+
+	var targets []activity.Target
+
+	for _, uid := range uids {
+		if err != nil {
+			targets = append(targets, activity.Target{UID: uid})
+		} else if before := a.before[uid]; !slices.Equal(before, after[uid]) {
+			targets = append(targets, activity.Target{UID: uid, Changes: changes.Changes{"Albums": {Old: before, New: after[uid]}}})
+		}
+	}
+
+	if len(targets) == 0 {
+		return
+	}
+
+	e := NewActivity(c, s, activity.ChannelAlbum, activity.ActionUpdate)
+	e.Outcome, e.Status = status.Succeeded, c.Writer.Status()
+	e.Data["name"], e.Data["count"] = a.album.AlbumTitle, len(targets)
+	e.Targets = append(append(e.Targets, activity.Target{UID: a.album.AlbumUID}), targets...)
+
+	if err != nil {
+		e = activity.Undetermined(e)
+	}
+
+	activity.Record(e)
+}
+
+// albumLinks holds the share links of albums that may be deleted together with them. It is nil while recording is off.
+type albumLinks struct {
+	links entity.Links
+}
+
+// trackLinks returns the share links of the albums before a request deletes them.
+func trackLinks(albumUIDs ...string) *albumLinks {
+	if !activity.Enabled() {
+		return nil
+	}
+
+	l := &albumLinks{}
+
+	for _, uid := range albumUIDs {
+		l.links = append(l.links, entity.FindLinks("", uid)...)
+	}
+
+	return l
+}
+
+// record records the links that do not exist anymore.
+func (l *albumLinks) record(c *gin.Context, s *entity.Session) {
+	if l == nil {
+		return
+	}
+
+	kept, err := query.ExistingLinkUIDs(l.links)
+
+	if err != nil {
+		event.SystemError([]string{"audit", "read links of albums", status.Error(err)})
+		return
+	}
+
+	for i := range l.links {
+		if !slices.Contains(kept, l.links[i].LinkUID) {
+			recordLink(c, s, activity.ActionDelete, &l.links[i], form.Link{})
+		}
+	}
 }

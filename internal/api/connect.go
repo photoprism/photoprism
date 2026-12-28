@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
@@ -70,6 +71,7 @@ func Connect(router *gin.RouterGroup) {
 		if !s.IsSuperAdmin() {
 			log.Errorf("connect: %s not authorized", clean.Log(s.GetUser().UserName))
 			AbortForbidden(c)
+			recordConfigDenied(c, activity.ActionActivate)
 			return
 		}
 
@@ -99,5 +101,7 @@ func Connect(router *gin.RouterGroup) {
 		} else {
 			c.JSON(http.StatusOK, gin.H{"code": http.StatusOK})
 		}
+
+		recordConfig(c, s, activity.ActionActivate, map[string]any{"service": name})
 	})
 }

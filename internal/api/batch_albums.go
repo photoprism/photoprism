@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
@@ -80,6 +81,16 @@ func BatchAlbumsDelete(router *gin.RouterGroup) {
 
 		deleted := 0
 		conf := get.Config()
+
+		foundUIDs := make([]string, 0, len(albums))
+
+		for i := range albums {
+			foundUIDs = append(foundUIDs, albums[i].AlbumUID)
+		}
+
+		changed, links := trackItems(c, s, activity.ChannelAlbum, foundUIDs...), trackLinks(foundUIDs...)
+		defer recordItems(c, changed)
+		defer func() { links.record(c, s) }()
 
 		// Flag matching albums as deleted.
 		for _, a := range albums {

@@ -72,6 +72,9 @@ func visionResetAction(ctx *cli.Context) error {
 		worker := workers.NewVision(conf)
 		filter := strings.TrimSpace(strings.Join(ctx.Args().Slice(), " "))
 
+		generated := trackGenerated(string(source))
+		defer generated.record(selectedModels)
+
 		return worker.Reset(
 			filter,
 			ctx.Int("count"),

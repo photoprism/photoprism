@@ -10,11 +10,13 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -166,13 +168,19 @@ func CreateAlbum(router *gin.RouterGroup) {
 				return
 			}
 			code = http.StatusCreated
+			photoprism.RecordNewItem(ActivityActor(c, s), activity.ChannelAlbum, album.AlbumUID, code)
 		} else {
 			// Exists, restore if necessary.
 			album = found
 			if !album.Deleted() {
 				c.JSON(http.StatusOK, album.RedactForSession(s))
 				return
-			} else if err := album.Restore(); err != nil {
+			}
+
+			restored := trackItems(c, s, activity.ChannelAlbum, album.AlbumUID)
+			defer recordItems(c, restored)
+
+			if err := album.Restore(); err != nil {
 				// Report unexpected error.
 				log.Errorf("album: %s (restore)", err)
 				AbortUnexpectedError(c)
@@ -256,6 +264,13 @@ func UpdateAlbum(router *gin.RouterGroup) {
 		albumMutex.Lock()
 		defer albumMutex.Unlock()
 
+		changed := trackItems(c, s, activity.ChannelAlbum, uid)
+		defer recordItems(c, changed)
+
+		if frm.Thumb != album.Thumb {
+			changed.CoverSet()
+		}
+
 		if err = album.SaveForm(frm); errors.Is(err, entity.ErrInvalidValue) {
 			log.Warnf("album: %s (save form)", clean.Error(err))
 			AbortBadRequest(c, err)
@@ -318,6 +333,10 @@ func DeleteAlbum(router *gin.RouterGroup) {
 
 		albumMutex.Lock()
 		defer albumMutex.Unlock()
+
+		deleted, links := trackItems(c, s, activity.ChannelAlbum, uid), trackLinks(uid)
+		defer recordItems(c, deleted)
+		defer func() { links.record(c, s) }()
 
 		forceDelete := false
 
@@ -395,6 +414,9 @@ func LikeAlbum(router *gin.RouterGroup) {
 			return
 		}
 
+		changed := trackItems(c, s, activity.ChannelAlbum, uid)
+		defer recordItems(c, changed)
+
 		if err = album.Update("AlbumFavorite", true); err != nil {
 			Abort(c, http.StatusInternalServerError, i18n.ErrSaveFailed)
 			return
@@ -445,6 +467,9 @@ func DislikeAlbum(router *gin.RouterGroup) {
 			AbortAlbumNotFound(c)
 			return
 		}
+
+		changed := trackItems(c, s, activity.ChannelAlbum, uid)
+		defer recordItems(c, changed)
 
 		if err = album.Update("AlbumFavorite", false); err != nil {
 			Abort(c, http.StatusInternalServerError, i18n.ErrSaveFailed)
@@ -525,6 +550,8 @@ func CloneAlbums(router *gin.RouterGroup) {
 
 		var added []entity.PhotoAlbum
 
+		entries := trackAlbum(album)
+
 		for _, albumUid := range frm.Albums {
 			cloneAlbum, queryErr := query.AlbumByUID(albumUid)
 
@@ -540,8 +567,11 @@ func CloneAlbums(router *gin.RouterGroup) {
 				continue
 			}
 
+			entries.Add(photos.UIDs())
 			added = append(added, album.AddPhotos(photos)...)
 		}
+
+		entries.record(c, s, added)
 
 		if len(added) > 0 {
 			event.SuccessMsg(i18n.MsgSelectionAddedTo, clean.Log(album.Title()))
@@ -627,7 +657,12 @@ func AddPhotosToAlbum(router *gin.RouterGroup) {
 
 		conf := get.Config()
 
+		entries := trackAlbum(album)
+		entries.Add(photos.UIDs())
+
 		added := album.AddPhotos(photos)
+
+		entries.record(c, s, added)
 
 		if len(added) > 0 {
 			if len(added) == 1 {
@@ -647,6 +682,12 @@ func AddPhotosToAlbum(router *gin.RouterGroup) {
 			// see https://github.com/photoprism/photoprism/issues/4229
 			if conf.Settings().Features.Review {
 				var approved entity.Photos
+
+				// Approving an archived picture restores it.
+				pending := unapproved(photos)
+				archived, changed := trackArchived(pending), trackPhotos(c, s, photoprism.PhotoDetails, pending...)
+				defer func() { archived.record(c, s, activity.ActionRestore) }()
+				defer recordPhotos(c, changed, activity.ActionBatch)()
 
 				for _, p := range photos {
 					// Skip photos that are not in review.
@@ -747,7 +788,12 @@ func RemovePhotosFromAlbum(router *gin.RouterGroup) {
 			return
 		}
 
+		entries := trackAlbum(album)
+		entries.Add(frm.Photos)
+
 		removed := album.RemovePhotos(frm.Photos)
+
+		entries.record(c, s, removed)
 
 		if len(removed) > 0 {
 			if len(removed) == 1 {

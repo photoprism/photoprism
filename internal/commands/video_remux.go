@@ -8,6 +8,7 @@ import (
 
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search"
@@ -95,7 +96,11 @@ func videoRemuxAction(ctx *cli.Context) error {
 				return refused
 			}
 
-			if err = videoRemuxFile(conf, convert, plan, ctx.Bool(videoForceFlag.Name)); err != nil {
+			changed := trackVideo(plan.PhotoUID, plan.Sidecar)
+			err = videoRemuxFile(conf, convert, plan, ctx.Bool(videoForceFlag.Name))
+			changed.Record(activity.ActionFile, 0)
+
+			if err != nil {
 				log.Errorf("remux: %s", clean.ErrorFull(err))
 				failed++
 				continue
@@ -116,6 +121,7 @@ func videoRemuxAction(ctx *cli.Context) error {
 
 // videoRemuxPlan holds a resolved remux operation for a single video file.
 type videoRemuxPlan struct {
+	PhotoUID  string
 	IndexPath string
 	SrcPath   string
 	DestPath  string
@@ -199,6 +205,7 @@ func videoBuildRemuxPlans(conf *config.Config, results []search.Photo, force boo
 		}
 
 		plans = append(plans, videoRemuxPlan{
+			PhotoUID:  found.PhotoUID,
 			IndexPath: indexPath,
 			SrcPath:   srcPath,
 			DestPath:  destPath,

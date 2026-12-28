@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
@@ -69,6 +70,15 @@ func BatchLabelsDelete(router *gin.RouterGroup) {
 			Error(c, http.StatusInternalServerError, err, i18n.ErrDeleteFailed)
 			return
 		}
+
+		labelUIDs := make([]string, 0, len(labels))
+
+		for i := range labels {
+			labelUIDs = append(labelUIDs, labels[i].LabelUID)
+		}
+
+		changed := trackItems(c, s, activity.ChannelLabel, labelUIDs...)
+		defer recordItems(c, changed)
 
 		deleted := make([]string, 0, len(labels))
 

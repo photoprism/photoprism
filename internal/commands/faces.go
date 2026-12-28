@@ -618,6 +618,9 @@ func facesResetAction(ctx *cli.Context) error {
 	conf.InitDb()
 	defer conf.Shutdown()
 
+	removed := trackPeople()
+	defer removed.record()
+
 	start := time.Now()
 	w := get.Faces()
 
@@ -722,6 +725,9 @@ func facesResetAllAction(ctx *cli.Context) error {
 
 	conf.InitDb()
 	defer conf.Shutdown()
+
+	removed := trackPeople()
+	defer removed.record()
 
 	if err := query.RemovePeopleAndFaces(); err != nil {
 		return err

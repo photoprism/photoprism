@@ -125,6 +125,7 @@ func restoreAction(ctx *cli.Context) error {
 			if count, restoreErr := backup.RestoreAlbums(albumsPath, true); restoreErr != nil {
 				return cli.Exit(restoreErr, 1)
 			} else {
+				recordAlbumsRestored(count)
 				log.Infof("restore: restored %s from YAML files", english.Plural(count, "album", "albums"))
 			}
 		}

@@ -10,11 +10,13 @@ import (
 	"github.com/urfave/cli/v2"
 	"gorm.io/gorm"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/pkg/txt/report"
 )
 
@@ -147,6 +149,10 @@ func lensesUpdateAction(ctx *cli.Context) error {
 		} else if lens.Unknown() {
 			return cli.Exit("unknown lens cannot be changed", 2)
 		}
+
+		changed := photoprism.TrackItems(ActivityActor(), activity.ChannelLens, photoprism.LensTarget(lens.ID))
+		defer changed.Record(0)
+
 		if err := lens.UpdateMakeModel(lensMake, lensModel); errors.Is(err, entity.ErrInvalidValue) {
 			return cli.Exit(err, 2)
 		} else if err != nil {
@@ -175,6 +181,7 @@ func lensesAddAction(ctx *cli.Context) error {
 		case err != nil:
 			return cli.Exit(err, 1)
 		case created:
+			photoprism.RecordNewItem(ActivityActor(), activity.ChannelLens, photoprism.LensTarget(lens.ID), 0)
 			log.Infof("lens %s has been added", lens.String())
 		default:
 			log.Infof("lens %s already exists", lens.String())
@@ -282,6 +289,13 @@ func lensesRemoveAction(ctx *cli.Context) error {
 			log.Infof("lens %s with ID %d was not deleted", lens.String(), lens.ID)
 			return nil
 		}
+
+		// The pictures stay reassigned if the lens cannot be deleted afterwards.
+		deleted := photoprism.TrackItems(ActivityActor(), activity.ChannelLens, photoprism.LensTarget(lens.ID))
+		defer deleted.Record(0)
+
+		changed := trackPhotosWith("lens_id", lens.ID)
+		defer changed.Record(activity.ActionBatch, 0)
 
 		reassigned, err := lens.Delete(reassign)
 

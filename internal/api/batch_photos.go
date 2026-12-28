@@ -343,6 +343,12 @@ func BatchPhotosApprove(router *gin.RouterGroup) {
 			return
 		}
 
+		// Approving an archived picture restores it.
+		pending := unapproved(photos)
+		archived, changed := trackArchived(pending), trackPhotos(c, s, photoprism.PhotoDetails, pending...)
+		defer func() { archived.record(c, s, activity.ActionRestore) }()
+		defer recordPhotos(c, changed, activity.ActionBatch)()
+
 		var approved entity.Photos
 
 		for _, p := range photos {
@@ -416,12 +422,17 @@ func BatchPhotosPrivate(router *gin.RouterGroup) {
 
 		log.Infof("photos: updating private flag for %s", clean.Log(frm.String()))
 
+		record := recordPhotos(c, trackPhotos(c, s, photoprism.PhotoDetails, frm.Photos...), activity.ActionBatch)
+		defer record()
+
 		if err := entity.Db().Model(&entity.Photo{}).Where("photo_uid IN (?)", frm.Photos).UpdateColumn("photo_private",
 			gorm.Expr("CASE WHEN photo_private THEN FALSE ELSE TRUE END")).Error; err != nil {
 			log.Errorf("private: %s", err)
 			AbortSaveFailed(c)
 			return
 		}
+
+		record()
 
 		// Update precalculated photo and file counts.
 		entity.UpdateCountsAsync()

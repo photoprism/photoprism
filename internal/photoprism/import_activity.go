@@ -133,15 +133,28 @@ func (imp *Import) RunRecorded(opt ImportOptions, e activity.Entry) (done fs.Don
 	items := &ImportedItems{photos: make(map[string]*importedPhoto)}
 	opt.Imported = items
 
+	var created *itemSnapshot
+
+	if len(opt.Albums) > 0 {
+		var snapshotErr error
+
+		if created, snapshotErr = newItemSnapshot(PhotoAlbums); snapshotErr != nil {
+			logItemError("import", snapshotErr)
+		}
+	}
+
 	done, err = imp.Run(opt)
 
 	targets := items.targets(opt.Albums)
 
+	e = importEntry(e, err)
+
+	// A title can name an album that does not exist yet.
+	created.recordTargets(e.Actor, e.Status, targets)
+
 	if items.files == 0 && len(targets) == 0 {
 		return done, err
 	}
-
-	e = importEntry(e, err)
 
 	if e.Data == nil {
 		e.Data = make(map[string]any)

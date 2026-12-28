@@ -18,28 +18,28 @@ func TestRecordPhotoChanges(t *testing.T) {
 	title := changes.Changes{"Title": {Old: "A", New: "B", NewSrc: "manual"}}
 
 	assert.False(t, TracksPhotoChanges())
-	RecordPhotoChanges(actor, activity.ActionPhoto, []PhotoChange{{PhotoUID: photo, Changes: title}})
+	RecordPhotoChanges(actor, activity.ActionPhoto, 200, []PhotoChange{{PhotoUID: photo, Changes: title}})
 
 	log := activitytest.Start(t)
 	assert.True(t, TracksPhotoChanges())
 
 	t.Run("Batch", func(t *testing.T) {
-		RecordPhotoChanges(actor, activity.ActionBatch, []PhotoChange{{PhotoUID: photo, Changes: title}, {PhotoUID: other}})
+		RecordPhotoChanges(actor, activity.ActionBatch, 200, []PhotoChange{{PhotoUID: photo, Changes: title}, {PhotoUID: other}})
 		e := log.One(activity.ChannelUpdate, activity.ActionBatch)
 		assert.Equal(t, []any{"alice", actor.UserUID, "succeeded", 1.0}, []any{e.UserName, e.OwnerUID, e.Outcome, e.Values["count"]})
 		assert.Len(t, e.Targets, 1, "unchanged pictures are left out")
 		assert.Equal(t, map[string]any{"old": "A", "new": "B", "src": "manual"}, e.Targets[photo]["Title"])
 	})
 	t.Run("File", func(t *testing.T) {
-		RecordPhotoChanges(actor, activity.ActionFile, []PhotoChange{{PhotoUID: photo, FileUID: file, Changes: changes.Changes{"Orientation": {Old: 1, New: 6}}}})
+		RecordPhotoChanges(actor, activity.ActionFile, 200, []PhotoChange{{PhotoUID: photo, FileUID: file, Changes: changes.Changes{"Orientation": {Old: 1, New: 6}}}})
 		e := log.One(activity.ChannelUpdate, activity.ActionFile)
 		assert.Equal(t, map[string]any{"old": 1.0, "new": 6.0}, e.Targets[file]["Orientation"])
 		assert.Contains(t, e.Targets, photo)
 		assert.Empty(t, e.Targets[photo])
 	})
 	t.Run("Unchanged", func(t *testing.T) {
-		RecordPhotoChanges(actor, activity.ActionPhoto, nil)
-		RecordPhotoChanges(actor, activity.ActionPhoto, []PhotoChange{{PhotoUID: photo}})
+		RecordPhotoChanges(actor, activity.ActionPhoto, 200, nil)
+		RecordPhotoChanges(actor, activity.ActionPhoto, 200, []PhotoChange{{PhotoUID: photo}})
 		assert.Empty(t, log.Events())
 	})
 }

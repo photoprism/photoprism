@@ -5,9 +5,11 @@ import (
 
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/log/status"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -50,6 +52,8 @@ func clusterJoinTokenAction(ctx *cli.Context) error {
 		if err != nil {
 			return cli.Exit(fmt.Errorf("failed to write join token: %w", err), 1)
 		}
+
+		RecordConfig(conf, activity.ActionKeys, status.Succeeded, map[string]any{"key": "join-token"})
 
 		log.Infof("cluster: new join token saved to %s", clean.Log(savedFile))
 		return nil

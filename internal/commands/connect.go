@@ -3,7 +3,9 @@ package commands
 import (
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
 // ConnectCommand configures the command name, flags, and action.
@@ -28,6 +30,8 @@ func connectAction(ctx *cli.Context) error {
 		if err := conf.RenewApiKeysWithToken(token); err != nil {
 			return err
 		}
+
+		RecordConfig(conf, activity.ActionActivate, status.Succeeded, map[string]any{"service": "hub"})
 
 		log.Infof("successfully connected your account")
 

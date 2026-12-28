@@ -79,6 +79,11 @@ func TestCompare(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, Changes{"Password": {Secret: true}}, c)
 	})
+	t.Run("SourceOnly", func(t *testing.T) {
+		c, err := Compare(testForm{Name: "a", TitleSrc: "manual"}, testForm{Name: "a"}, testFields)
+		require.NoError(t, err)
+		assert.Equal(t, Changes{"TitleSrc": {Old: "manual", New: ""}}, c)
+	})
 	t.Run("LongValueIsComplete", func(t *testing.T) {
 		long := strings.Repeat("x", 100000)
 		c, err := Compare(testForm{}, testForm{Name: long}, testFields)

@@ -8,9 +8,11 @@ import (
 	"github.com/dustin/go-humanize/english"
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/photoprism/backup"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
 const backupDescription = `A custom filename for the database backup (or - to send the backup to stdout) can optionally be passed as argument.
@@ -133,6 +135,8 @@ func backupAction(ctx *cli.Context) error {
 		if err = backupIndex(databasePath, fileName, force, retain); err != nil {
 			return err
 		}
+
+		RecordConfig(conf, activity.ActionBackup, status.Succeeded, nil)
 	}
 
 	if backupAlbums {

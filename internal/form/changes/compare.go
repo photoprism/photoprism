@@ -10,7 +10,7 @@ import (
 
 // Field tells how Compare treats a field.
 type Field struct {
-	Src    string // Name of the field with its source, if any.
+	Src    string // Name of the field with its source, if any, which has a change of its own if none of its values has one.
 	Secret bool   // Compare reports only that the field was changed.
 	Ignore string // Reason why the field is not compared, or empty.
 }
@@ -38,6 +38,8 @@ func Compare(before, after any, fields FieldMap) (Changes, error) {
 	var result Changes
 	var err error
 
+	sources := make(map[string]bool)
+
 	for name, i := range index {
 		field, ok := fields[name]
 
@@ -46,6 +48,10 @@ func Compare(before, after any, fields FieldMap) (Changes, error) {
 			continue
 		} else if field.Ignore != "" {
 			continue
+		}
+
+		if _, found := sources[field.Src]; !found && field.Src != "" {
+			sources[field.Src] = false
 		}
 
 		before, after := value(a, i), value(b, i)
@@ -69,7 +75,22 @@ func Compare(before, after any, fields FieldMap) (Changes, error) {
 			err = errors.Join(err, fmt.Errorf("changes: source %s of field %s does not exist", field.Src, name))
 		}
 
-		result[name] = change
+		sources[field.Src], result[name] = true, change
+	}
+
+	// The source decides whether a value can be replaced automatically.
+	for name, recorded := range sources {
+		i, found := index[name]
+
+		if recorded || !found {
+			continue
+		} else if before, after := value(a, i), value(b, i); !equal(before, after) {
+			if result == nil {
+				result = make(Changes)
+			}
+
+			result[name] = Change{Old: before, New: after}
+		}
 	}
 
 	return result, err
@@ -120,4 +141,21 @@ func equal(a, b any) bool {
 // isList reports whether the value is a slice or map.
 func isList(v reflect.Value) bool {
 	return v.Kind() == reflect.Slice || v.Kind() == reflect.Map
+}
+
+// Unknown returns the names in the map that are not fields of the form.
+func (m FieldMap) Unknown(form any) (names []string) {
+	known := make(map[string]bool)
+
+	for _, f := range reflect.VisibleFields(reflect.Indirect(reflect.ValueOf(form)).Type()) {
+		known[fieldName(f)] = true
+	}
+
+	for name := range m {
+		if !known[name] {
+			names = append(names, name)
+		}
+	}
+
+	return names
 }

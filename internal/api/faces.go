@@ -6,10 +6,12 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/i18n"
 )
@@ -107,6 +109,14 @@ func UpdateFace(router *gin.RouterGroup) {
 			}
 
 			subjUid = subj.SubjUID
+		}
+
+		// The visibility and the person belong to the cluster, and the person to the pictures as well.
+		defer recordItems(c, trackItems(c, s, activity.ChannelSubject, photoprism.FaceTarget(m.ID)))
+
+		if subjUid != "" {
+			changed := photoprism.TrackFoundPhotos(ActivityActor(c, s), photoprism.PhotoPeople, facePhotos(m.ID, subjUid))
+			defer recordPhotos(c, changed, activity.ActionBatch)()
 		}
 
 		// Change visibility?

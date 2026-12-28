@@ -10,11 +10,13 @@ import (
 	"github.com/urfave/cli/v2"
 	"gorm.io/gorm"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/pkg/txt/report"
 )
 
@@ -141,6 +143,10 @@ func camerasUpdateAction(ctx *cli.Context) error {
 		} else if camera.Unknown() {
 			return cli.Exit("unknown camera cannot be changed", 2)
 		}
+
+		changed := photoprism.TrackItems(ActivityActor(), activity.ChannelCamera, photoprism.CameraTarget(camera.ID))
+		defer changed.Record(0)
+
 		if err := camera.UpdateMakeModel(cameraMake, cameraModel); errors.Is(err, entity.ErrInvalidValue) {
 			return cli.Exit(err, 2)
 		} else if err != nil {
@@ -169,6 +175,7 @@ func camerasAddAction(ctx *cli.Context) error {
 		case err != nil:
 			return cli.Exit(err, 1)
 		case created:
+			photoprism.RecordNewItem(ActivityActor(), activity.ChannelCamera, photoprism.CameraTarget(camera.ID), 0)
 			log.Infof("camera %s has been added", camera.String())
 		default:
 			log.Infof("camera %s already exists", camera.String())
@@ -276,6 +283,13 @@ func camerasRemoveAction(ctx *cli.Context) error {
 			log.Infof("camera %s with ID %d was not deleted", camera.String(), camera.ID)
 			return nil
 		}
+
+		// The pictures stay reassigned if the camera cannot be deleted afterwards.
+		deleted := photoprism.TrackItems(ActivityActor(), activity.ChannelCamera, photoprism.CameraTarget(camera.ID))
+		defer deleted.Record(0)
+
+		changed := trackPhotosWith("camera_id", camera.ID)
+		defer changed.Record(activity.ActionBatch, 0)
 
 		reassigned, err := camera.Delete(reassign)
 

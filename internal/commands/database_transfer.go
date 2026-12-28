@@ -13,11 +13,13 @@ import (
 	"github.com/urfave/cli/v2"
 	"gorm.io/gorm"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/migrate"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/dsn"
+	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
 const databaseTransferDescription = `Copies the index database to an empty database of the same or another kind, e.g. from SQLite to MariaDB.
@@ -295,6 +297,9 @@ func databaseTransferAction(ctx *cli.Context) error {
 	if err = target.MigrateDbSchema(); err != nil {
 		return cli.Exit(fmt.Errorf("failed to migrate the target database: %w", err), 1)
 	}
+
+	// Recorded before the audit log is copied, so that both databases end with the same entry.
+	RecordConfig(conf, activity.ActionBackup, status.Granted, map[string]any{"op": "transfer", "target": target.DatabaseDriverName()})
 
 	log.Infof("transfer: copying the index to the %s target database", target.DatabaseDriverName())
 

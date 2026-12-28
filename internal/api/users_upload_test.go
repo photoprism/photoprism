@@ -18,7 +18,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
-	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
@@ -361,7 +360,11 @@ func TestProcessUserUploadAlbums(t *testing.T) {
 	assert.NoFileExists(t, foreignYaml)
 
 	// The entry names the picture and the albums it was added to.
-	e := events.One(activity.ChannelUpload, activity.ActionUpload)
+	recorded := events.Events()
+	require.Equal(t, []string{"album/create", "upload/upload"}, activitytest.Names(recorded))
+	assert.Equal(t, title, recorded[0].Values["name"])
+	assert.Contains(t, recorded[0].Targets, created.AlbumUID)
+	e := recorded[1]
 	assert.Equal(t, []any{user.UserUID, "alice", "succeeded", http.StatusOK}, []any{e.UserUID, e.UserName, e.Outcome, e.Status})
 	assert.Equal(t, []any{1.0, 1.0, float64(file.FileSize)}, []any{e.Values["files"], e.Values["pictures"], e.Values["size"]})
 	assert.Len(t, e.Targets, 1)

@@ -12,11 +12,13 @@ import (
 	"github.com/gin-gonic/gin/binding"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/thumb/crop"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -187,6 +189,9 @@ func CreateMarker(router *gin.RouterGroup) {
 		// Apply the requested review state.
 		marker.MarkerReview = frm.MarkerReview
 
+		changed := trackPhotos(c, s, photoprism.PhotoDetails|photoprism.PhotoPeople|photoprism.PhotoItems, file.PhotoUID)
+		defer recordPhotos(c, changed, activity.ActionPhoto)()
+
 		// Update marker from form values.
 		if err := marker.Create(); err != nil {
 			AbortBadRequest(c, err)
@@ -310,6 +315,19 @@ func UpdateMarker(router *gin.RouterGroup) {
 			return
 		}
 
+		photoChanges := trackPhotos(c, s, photoprism.PhotoDetails|photoprism.PhotoPeople|photoprism.PhotoItems, file.PhotoUID)
+
+		// A name also applies to the other faces in the cluster.
+		if clean.Name(frm.MarkerName) != "" && (frm.MarkerName != marker.MarkerName || marker.SubjUID == "") {
+			photoChanges.Add(photoprism.PhotoPeople, facePhotos(marker.FaceID, ""))
+		}
+
+		defer recordPhotos(c, photoChanges, activity.ActionPhoto)()
+
+		// A new name can rename the person in all pictures, or name the cluster.
+		renamed := trackItems(c, s, activity.ChannelSubject, marker.SubjUID, photoprism.FaceTarget(marker.FaceID))
+		defer func() { renamed.RecordUpdates(c.Writer.Status()) }()
+
 		// Update marker from form values.
 		if changed, saveErr := marker.SaveForm(frm); saveErr != nil {
 			log.Errorf("faces: %s (update marker)", saveErr)
@@ -397,6 +415,10 @@ func ClearMarkerSubject(router *gin.RouterGroup) {
 		if faceMigrationRunning(c) {
 			return
 		}
+
+		changed := trackPhotos(c, s, photoprism.PhotoDetails|photoprism.PhotoPeople|photoprism.PhotoItems|photoprism.PhotoOrphans, file.PhotoUID)
+		changed.Add(photoprism.PhotoPeople, facePhotos(marker.FaceID, ""))
+		defer recordPhotos(c, changed, activity.ActionPhoto)()
 
 		if err := marker.ClearSubject(entity.SrcManual); err != nil {
 			log.Errorf("faces: %s (clear marker subject)", err)

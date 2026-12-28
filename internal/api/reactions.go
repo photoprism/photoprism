@@ -6,8 +6,10 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/entity/search"
+	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/react"
@@ -53,6 +55,9 @@ func LikePhoto(router *gin.RouterGroup) {
 		}
 
 		if s.HasUser() && s.Grants(acl.ResourcePhotos, acl.ActionUpdate) {
+			record := recordPhotos(c, trackPhotos(c, s, photoprism.PhotoDetails, id), activity.ActionPhoto)
+			defer record()
+
 			err = m.SetFavorite(true)
 
 			if err != nil {
@@ -60,6 +65,8 @@ func LikePhoto(router *gin.RouterGroup) {
 				AbortSaveFailed(c)
 				return
 			}
+
+			record()
 
 			SaveSidecarYaml(&m)
 			PublishPhotoEvent(StatusUpdated, id)
@@ -113,6 +120,9 @@ func DislikePhoto(router *gin.RouterGroup) {
 		}
 
 		if s.HasUser() && s.Grants(acl.ResourcePhotos, acl.ActionUpdate) {
+			record := recordPhotos(c, trackPhotos(c, s, photoprism.PhotoDetails, id), activity.ActionPhoto)
+			defer record()
+
 			err = m.SetFavorite(false)
 
 			if err != nil {
@@ -120,6 +130,8 @@ func DislikePhoto(router *gin.RouterGroup) {
 				AbortSaveFailed(c)
 				return
 			}
+
+			record()
 
 			SaveSidecarYaml(&m)
 			PublishPhotoEvent(StatusUpdated, id)

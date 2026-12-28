@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/form"
@@ -182,6 +183,7 @@ func AddService(router *gin.RouterGroup) {
 		// Return new service with location header.
 		header.SetLocation(c, c.FullPath(), strconv.FormatUint(uint64(m.ID), 10))
 		c.JSON(http.StatusCreated, m)
+		recordService(c, s, activity.ActionCreate, *m, form.Service{})
 	})
 }
 
@@ -230,6 +232,8 @@ func UpdateService(router *gin.RouterGroup) {
 			return
 		}
 
+		before := frm
+
 		// 2) Update form with values from request
 		LimitRequestBodyBytes(c, MaxMutationRequestBytes)
 
@@ -265,6 +269,7 @@ func UpdateService(router *gin.RouterGroup) {
 		}
 
 		c.JSON(http.StatusOK, m)
+		recordService(c, s, activity.ActionUpdate, m, before)
 	})
 }
 
@@ -309,5 +314,6 @@ func DeleteService(router *gin.RouterGroup) {
 		}
 
 		c.JSON(http.StatusOK, m)
+		recordService(c, s, activity.ActionDelete, m, form.Service{})
 	})
 }

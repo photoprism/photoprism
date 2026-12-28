@@ -8,6 +8,7 @@ import (
 
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
@@ -60,6 +61,7 @@ func authJWTKeysRotateAction(ctx *cli.Context) error {
 		}
 
 		event.AuditInfo([]string{"cli", "jwt", "rotate signing key", status.Succeeded})
+		RecordConfig(conf, activity.ActionKeys, status.Succeeded, map[string]any{"key": "jwt", "kid": key.Kid})
 
 		prevKid := ""
 		retired := ""

@@ -15,6 +15,7 @@ import (
 	"github.com/urfave/cli/v2"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/service/cluster"
@@ -214,6 +215,11 @@ func clusterRegisterAction(ctx *cli.Context) error {
 
 		if joinToken == "" {
 			joinToken = conf.JoinToken()
+		}
+
+		// The options are recorded in the current database, as the Portal may assign another one or change its password.
+		if ctx.Bool("write-config") {
+			connectActivity(conf)
 		}
 
 		token, err := clusterRegisterToken(conf, portalURL, joinToken, name)
@@ -549,6 +555,8 @@ func persistRegisterResponse(conf *config.Config, resp *cluster.RegisterResponse
 		} else if fileName != "" {
 			log.Infof("wrote node client secret to %s", clean.Log(fileName))
 		}
+
+		RecordConfig(conf, activity.ActionKeys, status.Succeeded, map[string]any{"key": "node-secret"})
 	}
 
 	// DB settings (MySQL/MariaDB only), which replace a stored DSN and are ignored as a whole if the
@@ -565,7 +573,7 @@ func persistRegisterResponse(conf *config.Config, resp *cluster.RegisterResponse
 	refused = credentials && (!updates.HasDatabaseUpdate() || config.ValidateClusterDatabaseUpdate(updates) != nil)
 
 	if !updates.IsZero() {
-		if _, err = conf.SaveClusterOptionsUpdate(updates); err != nil {
+		if err = recordOptions(conf, func() error { _, saveErr := conf.SaveClusterOptionsUpdate(updates); return saveErr }); err != nil {
 			return refused, err
 		}
 		log.Infof("updated options.yml with cluster registration settings for node %s", clean.LogQuote(resp.Node.Name))

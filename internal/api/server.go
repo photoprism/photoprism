@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/process"
 )
@@ -28,6 +29,7 @@ func StopServer(router *gin.RouterGroup) {
 		// Abort if permission is not granted.
 		if s.Invalid() || conf.Public() || conf.DisableSettings() || conf.DisableRestart() {
 			AbortForbidden(c)
+			recordConfigDenied(c, activity.ActionRestart)
 			return
 		}
 
@@ -35,6 +37,7 @@ func StopServer(router *gin.RouterGroup) {
 
 		// Trigger a restart, which requires the process that started the server to start it again.
 		c.JSON(http.StatusOK, options)
+		recordConfig(c, s, activity.ActionRestart, nil)
 		process.Restart()
 	})
 }

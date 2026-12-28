@@ -1,0 +1,61 @@
+package form
+
+import "github.com/photoprism/photoprism/internal/form/changes"
+
+// PhotoFields tells how the fields of Photo are compared to record picture changes.
+var PhotoFields = changes.FieldMap{
+	"Type":           {Src: "TypeSrc"},
+	"TakenAt":        {Src: "TakenSrc"},
+	"TakenAtLocal":   {Src: "TakenSrc"},
+	"TimeZone":       {Src: "TakenSrc"},
+	"Year":           {Src: "TakenSrc"},
+	"Month":          {Src: "TakenSrc"},
+	"Day":            {Src: "TakenSrc"},
+	"Title":          {Src: "TitleSrc"},
+	"Caption":        {Src: "CaptionSrc"},
+	"Description":    {Src: "DescriptionSrc"},
+	"Stack":          {},
+	"Favorite":       {},
+	"Private":        {},
+	"Scan":           {},
+	"Panorama":       {},
+	"Altitude":       {Src: "PlaceSrc"},
+	"Lat":            {Src: "PlaceSrc"},
+	"Lng":            {Src: "PlaceSrc"},
+	"Country":        {Src: "PlaceSrc"},
+	"Iso":            {Src: "CameraSrc"},
+	"FocalLength":    {Src: "CameraSrc"},
+	"FNumber":        {Src: "CameraSrc"},
+	"Exposure":       {Src: "CameraSrc"},
+	"CameraID":       {Src: "CameraSrc"},
+	"LensID":         {Src: "CameraSrc"},
+	"OriginalName":   {},
+	"CellID":         {Src: "PlaceSrc"},
+	"CellAccuracy":   {Src: "PlaceSrc"},
+	"PlaceID":        {Src: "PlaceSrc"},
+	"Details":        {Ignore: "compared with DetailsFields"},
+	"TypeSrc":        {Ignore: "recorded with the value"},
+	"TakenSrc":       {Ignore: "recorded with the value"},
+	"TitleSrc":       {Ignore: "recorded with the value"},
+	"CaptionSrc":     {Ignore: "recorded with the value"},
+	"DescriptionSrc": {Ignore: "recorded with the value"},
+	"PlaceSrc":       {Ignore: "recorded with the value"},
+	"CameraSrc":      {Ignore: "recorded with the value"},
+}
+
+// DetailsFields tells how the fields of Details are compared to record picture changes.
+var DetailsFields = changes.FieldMap{
+	"Keywords":     {Src: "KeywordsSrc"},
+	"Notes":        {Src: "NotesSrc"},
+	"Subject":      {Src: "SubjectSrc"},
+	"Artist":       {Src: "ArtistSrc"},
+	"Copyright":    {Src: "CopyrightSrc"},
+	"License":      {Src: "LicenseSrc"},
+	"PhotoID":      {Ignore: "identifies the picture"},
+	"KeywordsSrc":  {Ignore: "recorded with the value"},
+	"NotesSrc":     {Ignore: "recorded with the value"},
+	"SubjectSrc":   {Ignore: "recorded with the value"},
+	"ArtistSrc":    {Ignore: "recorded with the value"},
+	"CopyrightSrc": {Ignore: "recorded with the value"},
+	"LicenseSrc":   {Ignore: "recorded with the value"},
+}

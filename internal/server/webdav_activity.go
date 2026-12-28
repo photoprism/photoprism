@@ -412,7 +412,7 @@ func (w *webDAVActivity) recordFavorite(actor activity.Actor) bool {
 		return true
 	}
 
-	photoprism.RecordPhotoChanges(actor, activity.ActionPhoto, []photoprism.PhotoChange{{
+	photoprism.RecordPhotoChanges(actor, activity.ActionPhoto, 0, []photoprism.PhotoChange{{
 		PhotoUID: files[0].PhotoUID, Changes: changes.Changes{"Favorite": {Old: false, New: true}},
 	}})
 

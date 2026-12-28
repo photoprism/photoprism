@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin/binding"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/event"
@@ -125,6 +126,16 @@ func UpdateSubject(router *gin.RouterGroup) {
 			return
 		}
 
+		// A name that another person has merges both.
+		items := trackItems(c, s, activity.ChannelSubject, uid)
+		defer recordItems(c, items)
+
+		if items != nil {
+			if existing := entity.FindSubjectByName(clean.Name(frm.SubjName), false); existing != nil {
+				items.MergedInto(existing.SubjUID)
+			}
+		}
+
 		// Update subject from form values.
 		if changed, err := m.SaveForm(frm); errors.Is(err, entity.ErrInvalidValue) {
 			// A value the client must correct is a bad request, not a server fault. Logged at warn
@@ -176,6 +187,9 @@ func LikeSubject(router *gin.RouterGroup) {
 			return
 		}
 
+		changed := trackItems(c, s, activity.ChannelSubject, uid)
+		defer recordItems(c, changed)
+
 		if err := subj.Update("SubjFavorite", true); err != nil {
 			systemErr("subjects", err)
 			AbortSaveFailed(c)
@@ -213,6 +227,9 @@ func DislikeSubject(router *gin.RouterGroup) {
 			Abort(c, http.StatusNotFound, i18n.ErrSubjectNotFound)
 			return
 		}
+
+		changed := trackItems(c, s, activity.ChannelSubject, uid)
+		defer recordItems(c, changed)
 
 		if err := subj.Update("SubjFavorite", false); err != nil {
 			systemErr("subjects", err)

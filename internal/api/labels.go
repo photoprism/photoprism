@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
@@ -71,6 +72,13 @@ func UpdateLabel(router *gin.RouterGroup) {
 			return
 		}
 
+		changed := trackItems(c, s, activity.ChannelLabel, id)
+		defer recordItems(c, changed)
+
+		if frm.Thumb != m.Thumb {
+			changed.CoverSet()
+		}
+
 		// Save label and return new model values if successful.
 		if err = m.SaveForm(frm); errors.Is(err, entity.ErrLabelExists) {
 			Abort(c, http.StatusConflict, i18n.ErrAlreadyExists, txt.Clip(clean.NameCapitalized(frm.LabelName), txt.ClipName))
@@ -121,6 +129,9 @@ func LikeLabel(router *gin.RouterGroup) {
 			return
 		}
 
+		changed := trackItems(c, s, activity.ChannelLabel, id)
+		defer recordItems(c, changed)
+
 		if err := label.Update("LabelFavorite", true); err != nil {
 			systemErr("labels", err)
 			AbortSaveFailed(c)
@@ -164,6 +175,9 @@ func DislikeLabel(router *gin.RouterGroup) {
 			Abort(c, http.StatusNotFound, i18n.ErrLabelNotFound)
 			return
 		}
+
+		changed := trackItems(c, s, activity.ChannelLabel, id)
+		defer recordItems(c, changed)
 
 		if err = label.Update("LabelFavorite", false); err != nil {
 			systemErr("labels", err)

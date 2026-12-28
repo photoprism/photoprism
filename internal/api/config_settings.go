@@ -6,6 +6,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
@@ -87,6 +89,10 @@ func SaveSettings(router *gin.RouterGroup) {
 			// Update global defaults and user preferences.
 			settings = conf.Settings()
 			timeZone := settings.UI.TimeZone
+
+			// The request is bound to the active settings, so they can change even if it is refused.
+			changed := trackConfig(activity.ActionSettings, func() config.Values { return config.ToValues(settings) })
+			defer func() { changed.record(c, s) }()
 
 			// Set values from request.
 			LimitRequestBodyBytes(c, MaxSettingsRequestBytes)

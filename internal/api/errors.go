@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/i18n"
@@ -83,9 +84,11 @@ func DeleteErrors(router *gin.RouterGroup) {
 		if err := query.DeleteErrors(); err != nil {
 			log.Errorf("errors: %s (delete)", err)
 			AbortDeleteFailed(c)
+			recordConfig(c, s, activity.ActionClearLog, nil)
 			return
 		} else {
 			c.JSON(http.StatusOK, i18n.NewResponse(http.StatusOK, i18n.MsgPermanentlyDeleted))
+			recordConfig(c, s, activity.ActionClearLog, nil)
 			return
 		}
 	})

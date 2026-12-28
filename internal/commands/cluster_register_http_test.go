@@ -19,6 +19,7 @@ import (
 	"github.com/urfave/cli/v2"
 	"gopkg.in/yaml.v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
 	cfg "github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/service/cluster"
@@ -159,6 +160,9 @@ func TestClusterRegister_WriteConfig_PersistsSecretFileOnly(t *testing.T) {
 	jwksURL = ts.URL + "/.well-known/jwks.json"
 	defer ts.Close()
 
+	reopenConnection()
+	recorded := activitytest.Start(t)
+
 	_, err := RunWithTestContext(ClusterRegisterCommand, []string{
 		"register",
 		"--name", "pp-node-09",
@@ -168,6 +172,13 @@ func TestClusterRegister_WriteConfig_PersistsSecretFileOnly(t *testing.T) {
 		"--write-config",
 	})
 	assert.NoError(t, err)
+
+	// The new secret and the names of the changed options are recorded in the previous database.
+	events := recorded.Events()
+	require.Equal(t, []string{"config/keys", "config/options"}, activitytest.Names(events))
+	assert.Equal(t, "node-secret", events[0].Values["key"])
+	assert.Contains(t, events[1].Values["keys"], "DatabasePassword")
+	assert.NotContains(t, events[0].JSON()+events[1].JSON(), cluster.ExampleClientSecret)
 
 	secretFile := conf.NodeClientSecretFile()
 	secretContent, readSecretErr := os.ReadFile(secretFile) //nolint:gosec // secretFile is created by the test config in a temp directory.

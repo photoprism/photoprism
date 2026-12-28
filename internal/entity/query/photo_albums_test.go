@@ -40,6 +40,15 @@ func TestPhotoAlbumUIDs(t *testing.T) {
 	assert.NotContains(t, result[photo.PhotoUID], first.AlbumUID)
 	assert.NotContains(t, result[photo.PhotoUID], second.AlbumUID)
 
+	// Only an album with a filter hides pictures, as any other keeps an entry of those that were removed.
+	result, err = PhotoHiddenAlbumUIDs([]string{photo.PhotoUID})
+	require.NoError(t, err)
+	assert.NotContains(t, result[photo.PhotoUID], first.AlbumUID)
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Where("album_uid = ?", first.AlbumUID).UpdateColumn("album_filter", "public:true").Error)
+	result, err = PhotoHiddenAlbumUIDs([]string{photo.PhotoUID})
+	require.NoError(t, err)
+	assert.Contains(t, result[photo.PhotoUID], first.AlbumUID)
+
 	result, err = PhotoAlbumUIDs(nil)
 	require.NoError(t, err)
 	assert.Empty(t, result)

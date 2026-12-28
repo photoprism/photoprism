@@ -10,6 +10,7 @@ import (
 
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search"
@@ -107,7 +108,11 @@ func videoTrimAction(ctx *cli.Context) error {
 				return refused
 			}
 
-			if err = videoTrimFile(conf, convert, plan, trimDuration, true); err != nil {
+			changed := trackVideo(plan.PhotoUID, plan.Sidecar)
+			err = videoTrimFile(conf, convert, plan, trimDuration, true)
+			changed.Record(activity.ActionFile, 0)
+
+			if err != nil {
 				log.Errorf("trim: %s", clean.ErrorFull(err))
 				failed++
 				continue
@@ -128,6 +133,7 @@ func videoTrimAction(ctx *cli.Context) error {
 
 // videoTrimPlan holds a resolved trim operation for a single video file.
 type videoTrimPlan struct {
+	PhotoUID  string
 	IndexPath string
 	SrcPath   string
 	DestPath  string
@@ -198,6 +204,7 @@ func videoBuildTrimPlans(conf *config.Config, results []search.Photo, trimDurati
 		}
 
 		plans = append(plans, videoTrimPlan{
+			PhotoUID:  found.PhotoUID,
 			IndexPath: srcPath,
 			SrcPath:   srcPath,
 			DestPath:  destPath,

@@ -1,14 +1,22 @@
 package commands
 
 import (
+	"errors"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/ai/vision"
 	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
+	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/photoprism/get"
+	"github.com/photoprism/photoprism/pkg/log/status"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 func TestActivityActor(t *testing.T) {
@@ -89,4 +97,155 @@ func TestRecordIndexReset(t *testing.T) {
 	events := log.Events()
 	require.Equal(t, []string{"account/delete", "delete/delete"}, activitytest.Names(events))
 	assert.Equal(t, map[string]any{"op": "reset", "count": 20.0}, events[1].Values)
+}
+
+// TestItemCommands_Activity checks which changes to cameras and lenses the commands record.
+func TestItemCommands_Activity(t *testing.T) {
+	reopenConnection()
+	log := activitytest.Start(t)
+	model := "Model " + rnd.Base36(5)
+
+	for _, tc := range []struct {
+		channel         string
+		add, update, rm *cli.Command
+		column          string
+		find            func(name string) uint
+	}{
+		{"camera", CamerasAddCommand, CamerasUpdateCommand, CamerasRemoveCommand, "camera_id", func(name string) uint { return entity.FindCamerasByMakeModel("Activity", name)[0].ID }},
+		{"lens", LensesAddCommand, LensesUpdateCommand, LensesRemoveCommand, "lens_id", func(name string) uint { return entity.FindLensesByMakeModel("Activity", name)[0].ID }},
+	} {
+		t.Run(tc.channel, func(t *testing.T) {
+			// run runs a command and returns what it has recorded.
+			run := func(cmd *cli.Command, args ...string) []activitytest.Event {
+				_, err := RunWithTestContext(cmd, args)
+				require.NoError(t, err)
+				reopenConnection()
+
+				return log.Events()
+			}
+
+			require.Equal(t, []string{tc.channel + "/create"}, activitytest.Names(run(tc.add, "add", "--make=Activity", "--model="+model)))
+			assert.Empty(t, run(tc.add, "add", "--make=Activity", "--model="+model), "it exists")
+			id := tc.find(model)
+			target := tc.channel + "/" + strconv.Itoa(int(id))
+			events := run(tc.update, "update", "--id="+strconv.Itoa(int(id)), "--make=Activity", "--model="+model+" II")
+			require.Equal(t, []string{tc.channel + "/update"}, activitytest.Names(events))
+			assert.Equal(t, map[string]any{"old": model, "new": model + " II"}, events[0].Targets[target]["Model"])
+
+			// The pictures that are assigned to the unknown item are named.
+			photo := entity.NewPhoto(false)
+			require.NoError(t, photo.Create())
+			t.Cleanup(func() { _, _ = photo.DeletePermanently() })
+			require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", photo.PhotoUID).UpdateColumn(tc.column, id).Error)
+			events = run(tc.rm, "rm", "--yes", "--reassign", "--id="+strconv.Itoa(int(id)))
+			require.Equal(t, []string{"update/batch", tc.channel + "/delete"}, activitytest.Names(events))
+			assert.Contains(t, events[0].Targets, photo.PhotoUID)
+			assert.Equal(t, "cli", events[1].Source)
+			assert.Contains(t, events[1].Values["name"], model)
+		})
+	}
+}
+
+// TestPeopleReset checks what is recorded about removed people and faces.
+func TestPeopleReset(t *testing.T) {
+	reopenConnection()
+	assert.Nil(t, trackPeople())
+	(*peopleReset)(nil).record()
+
+	log := activitytest.Start(t)
+	subject := entity.FirstOrCreateSubject(entity.NewSubject("Reset "+rnd.Base36(5), entity.SubjPerson, entity.SrcManual))
+	require.NotNil(t, subject)
+	t.Cleanup(func() { entity.UnscopedDb().Unscoped().Delete(subject) })
+
+	before := trackPeople()
+	before.record()
+	assert.Empty(t, log.Events(), "nothing was removed")
+	require.NoError(t, entity.UnscopedDb().Unscoped().Delete(subject).Error)
+	before.record()
+	e := log.One(activity.ChannelSubject, activity.ActionUpdate)
+	before.err = errors.New("failed")
+	before.record()
+	assert.Equal(t, "failed", log.One(activity.ChannelSubject, activity.ActionUpdate).Outcome, "the number of people is unknown")
+	assert.Equal(t, []any{"reset", 1.0, []any{subject.SubjName}, 0.0}, []any{e.Values["op"], e.Values["people"], e.Values["names"], e.Values["faces"]})
+}
+
+// TestGeneratedData checks that a reset of generated data is recorded with numbers only.
+func TestGeneratedData(t *testing.T) {
+	reopenConnection()
+	assert.Nil(t, trackGenerated("image"))
+	(*generatedData)(nil).record(nil)
+
+	log := activitytest.Start(t)
+	photo := entity.NewPhoto(false)
+	photo.PhotoCaption, photo.CaptionSrc = "Generated text", "activity"
+	require.NoError(t, photo.Create())
+	t.Cleanup(func() { _, _ = photo.DeletePermanently() })
+
+	before := trackGenerated("activity")
+	require.EqualValues(t, 1, before.captions)
+	before.record([]string{"caption"})
+	assert.Empty(t, log.Events())
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", photo.PhotoUID).UpdateColumn("caption_src", "").Error)
+	before.record([]string{"caption"})
+	e := log.One(activity.ChannelUpdate, activity.ActionBatch)
+	assert.Equal(t, []any{"reset", 1.0, 0.0, "activity"}, []any{e.Values["op"], e.Values["captions"], e.Values["labels"], e.Values["source"]})
+	assert.NotContains(t, e.JSON(), "Generated text")
+	assert.Equal(t, vision.DefaultSrc, trackGenerated("").source)
+	before.err = errors.New("failed")
+	before.record([]string{"caption"})
+	e = log.One(activity.ChannelUpdate, activity.ActionBatch)
+	assert.Equal(t, "failed", e.Outcome)
+	assert.NotContains(t, e.Values, "captions")
+}
+
+// TestRecordConfig checks that changes to the configuration by commands name keys only.
+func TestRecordConfig(t *testing.T) {
+	conf := config.NewMinimalTestConfig(t.TempDir())
+	calls := 0
+	save := func() error {
+		calls++
+		_, err := conf.SaveOptionsPatch(config.Values{"SiteTitle": "Secret " + strconv.Itoa(calls)})
+
+		return err
+	}
+
+	require.NoError(t, recordOptions(conf, save), "recording is off")
+	reopenConnection()
+	log := activitytest.Start(t)
+	RecordConfig(get.Config(), activity.ActionKeys, status.Succeeded, map[string]any{"key": "jwt"})
+	e := log.One(activity.ChannelConfig, activity.ActionKeys)
+	assert.Equal(t, []any{"cli", "jwt"}, []any{e.Source, e.Values["key"]})
+
+	require.NoError(t, recordOptions(conf, save))
+	e = log.One(activity.ChannelConfig, activity.ActionOptions)
+	assert.Equal(t, []any{"SiteTitle"}, e.Values["keys"])
+	assert.NotContains(t, e.JSON(), "Secret")
+	assert.Nil(t, conf.DbIfConnected(), "recording does not connect after the change")
+
+	recordAlbumsRestored(0)
+	assert.Empty(t, log.Events())
+	recordAlbumsRestored(3)
+	assert.Equal(t, 3.0, log.One(activity.ChannelAlbum, activity.ActionUpdate).Values["count"])
+	assert.Nil(t, trackVideo("ps6sg6be2lvl0yh7", true), "a sidecar file replaces no original")
+	assert.NotNil(t, trackVideo("ps6sg6be2lvl0yh7", false))
+	trackPhotosWith("no_column", 1).Record(activity.ActionBatch, 0)
+	assert.Equal(t, "failed", log.One(activity.ChannelUpdate, activity.ActionBatch).Outcome, "the pictures could not be found")
+}
+
+// TestVisionReset_Activity checks that the command records what it has removed.
+func TestVisionReset_Activity(t *testing.T) {
+	reopenConnection()
+	log := activitytest.Start(t)
+	photo := entity.NewPhoto(false)
+	photo.PhotoCaption, photo.CaptionSrc = "Generated text", entity.SrcImage
+	require.NoError(t, photo.Create())
+	t.Cleanup(func() { _, _ = photo.DeletePermanently() })
+	file := entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileName: "vision-reset.jpg", FileRoot: entity.RootOriginals, FileHash: rnd.GenerateUID(entity.FileUID), FileType: "jpg", FilePrimary: true}
+	require.NoError(t, file.Create())
+
+	_, err := RunWithTestContext(VisionResetCommand, []string{"reset", "--yes", "--models=caption", "--source=auto", "uid:" + photo.PhotoUID})
+	require.NoError(t, err)
+	reopenConnection()
+	e := log.One(activity.ChannelUpdate, activity.ActionBatch)
+	assert.Equal(t, []any{"succeeded", "image", 1.0, []any{"caption"}}, []any{e.Outcome, e.Values["source"], e.Values["captions"], e.Values["models"]})
 }
