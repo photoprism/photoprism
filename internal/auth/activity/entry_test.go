@@ -79,7 +79,7 @@ func TestNewItem_Fits(t *testing.T) {
 				}
 			}
 
-			n, err := commitBatch(newRecorder(Options{}), []*item{it})
+			n, err := commitBatch(newRecorder(testOptions(t)), []*item{it})
 
 			require.NoError(t, err)
 			require.Equal(t, 1, n)
@@ -91,7 +91,10 @@ func TestNewItem_Fits(t *testing.T) {
 
 			targets := findTargets(t, found[0].ID)
 
+			assert.True(t, validHash(testSigner("test"), found[0], targets))
+
 			found[0].EventTime, found[0].ID = it.event.EventTime, it.event.ID
+			found[0].KeyID, found[0].RowHash = "", ""
 			assert.True(t, it.event == found[0], "%.2000v", found[0])
 			require.Len(t, targets, len(it.targets))
 

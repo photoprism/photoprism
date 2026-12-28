@@ -17,7 +17,7 @@ func TestCommitBatch(t *testing.T) {
 	t.Run("Empty", func(t *testing.T) {
 		resetLog(t)
 
-		n, err := commitBatch(newRecorder(Options{}), nil)
+		n, err := commitBatch(newRecorder(testOptions(t)), nil)
 
 		require.NoError(t, err)
 		assert.Zero(t, n)
@@ -41,7 +41,7 @@ func TestCommitBatch(t *testing.T) {
 		}
 
 		it := newItem(e)
-		n, err := commitBatch(newRecorder(Options{}), []*item{it})
+		n, err := commitBatch(newRecorder(testOptions(t)), []*item{it})
 
 		require.NoError(t, err)
 		assert.Equal(t, 1, n)
@@ -54,8 +54,8 @@ func TestCommitBatch(t *testing.T) {
 	t.Run("RollsBack", func(t *testing.T) {
 		resetLog(t)
 
-		r := newRecorder(Options{})
-		r.addGap(gap{}.add(newItem(testEntry("lost"))))
+		r := newRecorder(testOptions(t))
+		r.addLost(newItem(testEntry("lost")))
 
 		// The second target is refused, as its UID is taken.
 		it := newItem(testEntry("refused"))
@@ -77,20 +77,22 @@ func TestCommitBatch(t *testing.T) {
 	t.Run("Panic", func(t *testing.T) {
 		resetLog(t)
 
-		_, err := commitBatch(newRecorder(Options{}), []*item{nil})
+		_, err := commitBatch(newRecorder(testOptions(t)), []*item{nil})
 
 		require.ErrorContains(t, err, "panic")
 
-		n, err := commitBatch(newRecorder(Options{}), []*item{newItem(testEntry("a"))})
+		n, err := commitBatch(newRecorder(testOptions(t)), []*item{newItem(testEntry("a"))})
 
 		require.NoError(t, err)
 		assert.Equal(t, 1, n)
 	})
 	t.Run("NoIdLeft", func(t *testing.T) {
 		resetLog(t)
-		require.NoError(t, entity.UnscopedDb().Model(&entity.AuditEventHead{}).Where("id = 1").UpdateColumn("event_id", uint(4294967295)).Error)
 
-		_, err := commitBatch(newRecorder(Options{}), []*item{newItem(testEntry("a"))})
+		opt := testOptions(t)
+		require.NoError(t, writeHead(opt.KeysPath, testSigner("test"), headFile{ID: 4294967294}))
+
+		_, err := commitBatch(newRecorder(opt), []*item{newItem(testEntry("a"))})
 
 		require.Error(t, err)
 		assert.True(t, unavailable(err))
@@ -101,7 +103,7 @@ func TestCommitBatch(t *testing.T) {
 func TestCommitBatch_MissingHead(t *testing.T) {
 	resetLog(t)
 
-	r := newRecorder(Options{})
+	r := newRecorder(testOptions(t))
 
 	for _, name := range []string{"a", "b"} {
 		_, err := commitBatch(r, []*item{newItem(testEntry(name))})
@@ -116,8 +118,10 @@ func TestCommitBatch_MissingHead(t *testing.T) {
 
 	found := findEvents(t)
 
-	require.Len(t, found, 3)
-	assert.Equal(t, "c", found[2].Path)
+	require.Len(t, found, 4)
+	assert.Equal(t, "break", found[2].Action)
+	assert.JSONEq(t, `{"reason":"head","hash":"`+found[1].RowHash+`"}`, found[2].Data)
+	assert.Equal(t, "c", found[3].Path)
 }
 
 func TestLockHead(t *testing.T) {
@@ -131,7 +135,7 @@ func TestLockHead(t *testing.T) {
 				require.NoError(t, err)
 				assert.EqualValues(t, i+1, head.Writes)
 
-				return updateHead(tx, head)
+				return updateHead(tx, headFile{})
 			}))
 		}
 	})

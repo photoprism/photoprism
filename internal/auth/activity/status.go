@@ -54,17 +54,51 @@ func (r *recorder) failed(err error) {
 	event.SystemErrorSometimes(warning, []string{"audit", "recording failed", "%s"}, clean.Error(err))
 }
 
+// written updates the time of the last write if n entries were written.
+func (r *recorder) written(n int) {
+	if n == 0 {
+		return
+	}
+
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	r.status.LastWrite = time.Now().UTC()
+}
+
+// addBreak updates the integrity status for a break that a writer has found and recorded with the ID.
+func (r *recorder) addBreak(b Break, id uint) {
+	r.mu.Lock()
+	r.breakIDs = append(r.breakIDs, id)
+	r.status.Breaks++
+	r.status.Integrity = false
+	r.mu.Unlock()
+
+	event.SystemError([]string{"audit", "recorded break", "%s", "entries %d to %d"}, b.Reason, b.First, b.Last)
+}
+
+// breaksAfter returns how many breaks writers of this process have recorded after the ID.
+func (r *recorder) breaksAfter(id uint) (n int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	for _, breakID := range r.breakIDs {
+		if breakID > id {
+			n++
+		}
+	}
+
+	return n
+}
+
 // succeeded reports that n entries were written, or that the database accepts writes again if n is 0.
 func (r *recorder) succeeded(n int) {
 	r.mu.Lock()
 	resumed := r.failing
 	r.failing = false
 
-	if n > 0 {
-		r.status.LastWrite = time.Now().UTC()
-	}
-
 	r.mu.Unlock()
+	r.written(n)
 
 	if resumed {
 		event.SystemInfo([]string{"audit", "recording resumed"})

@@ -21,14 +21,14 @@ var (
 	// maxRetryDelay limits the time between two attempts.
 	maxRetryDelay = 10 * time.Second
 	// closeGrace is how long close waits for a write that is still running after the timeout.
-	closeGrace = time.Second
+	closeGrace = 500 * time.Millisecond
 )
 
 // writeBatch writes a batch in one transaction and returns the number of entries written. Tests replace it.
 var writeBatch = commitBatch
 
-// start starts the writer.
-func (r *recorder) start() error {
+// setRunning lets record queue the entries for the writer.
+func (r *recorder) setRunning() error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -38,15 +38,11 @@ func (r *recorder) start() error {
 
 	r.state = stateRunning
 
-	go r.run()
-
 	return nil
 }
 
 // run writes queued entries until the recorder is closed.
 func (r *recorder) run() {
-	defer close(r.done)
-
 	var delay time.Duration
 
 	for r.take() {
@@ -55,13 +51,17 @@ func (r *recorder) run() {
 			continue
 		}
 
+		r.saveGap()
+
 		delay = min(max(2*delay, retryDelay), maxRetryDelay)
 		r.pause(delay)
 	}
 
-	if r.hasGap() {
+	if r.hasGap() || r.headError() != nil {
 		_ = r.write(nil)
 	}
+
+	r.saveGap()
 }
 
 // pause waits before the next attempt, which is not delayed any longer once the writer has to stop.
@@ -85,11 +85,27 @@ func (r *recorder) close(timeout time.Duration) {
 	r.state = stateClosing
 	r.mu.Unlock()
 	close(r.closing)
+	r.cancel()
+
+	// A check that is running stops before its next query.
+	checked := make(chan struct{})
+
+	go func() {
+		r.background.Wait()
+		close(checked)
+	}()
+
+	expired := time.After(timeout)
 
 	select {
 	case <-r.done:
+		select {
+		case <-checked:
+		case <-expired:
+		}
+
 		return
-	case <-time.After(timeout):
+	case <-expired:
 	}
 
 	// The pending entries are known only while no write is running.
@@ -99,11 +115,13 @@ func (r *recorder) close(timeout time.Duration) {
 
 	r.mu.Lock()
 	r.state = stateClosed
+	r.abandoned = true
 	lost := slices.Concat(r.pending, r.queue)
 	r.pending, r.queue, r.bytes = nil, nil, 0
 	r.mu.Unlock()
 
 	r.lose(errClosed, lost...)
+	r.saveGap()
 }
 
 // lockWrites waits until no write is running and prevents new ones, or returns false after the timeout.
@@ -178,7 +196,14 @@ func (r *recorder) write(batch []*item) error {
 	}
 
 	r.settle(batch)
-	r.succeeded(n)
+
+	// The entries are stored, but the loss of the last ones could not be noticed without the head file.
+	if headErr := r.headError(); headErr != nil {
+		r.written(n)
+		r.failed(headErr)
+	} else {
+		r.succeeded(n)
+	}
 
 	return nil
 }
@@ -193,9 +218,37 @@ func (r *recorder) setWriting(t time.Time) {
 
 // writeDirect writes an entry, which is lost if that fails.
 func (r *recorder) writeDirect(it *item) {
-	if err := r.write([]*item{it}); err != nil {
-		r.lose(err, it)
+	batch := []*item{it}
+	err := r.write(batch)
+
+	// If the connection was lost during the commit, another attempt finds out whether the entry was stored.
+	if err != nil && r.isAttempted() {
+		time.Sleep(retryDelay)
+
+		err = r.write(batch)
 	}
+
+	// Another write may have found out in the meantime that the entry was stored.
+	if err != nil && !r.isStored(it) {
+		r.lose(err, it)
+		r.saveGap()
+	}
+}
+
+// isStored reports whether the entry was written.
+func (r *recorder) isStored(it *item) bool {
+	r.writeMu.Lock()
+	defer r.writeMu.Unlock()
+
+	return it.stored
+}
+
+// isAttempted reports whether the last batch may have been committed although its transaction failed.
+func (r *recorder) isAttempted() bool {
+	r.writeMu.Lock()
+	defer r.writeMu.Unlock()
+
+	return r.attempt != nil
 }
 
 // unavailable reports whether entries could not be written for a reason other than their content.
@@ -206,8 +259,9 @@ func unavailable(err error) bool {
 // lose counts entries that are not recorded, and copies them to the system log without the changed values.
 func (r *recorder) lose(reason error, items ...*item) {
 	for _, it := range items {
+		r.addLost(it)
+
 		r.mu.Lock()
-		r.gap = r.gap.add(it)
 		r.status.Failures++
 		r.status.LastFailure = time.Now().UTC()
 		r.mu.Unlock()

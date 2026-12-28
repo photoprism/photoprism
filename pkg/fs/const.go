@@ -67,6 +67,13 @@ const SerialFile = "serial"
 // SigningKeyFile is the instance signing-key filename.
 const SigningKeyFile = "signing.key"
 
+// AuditKeyFile is the filename of the key that signs audit events, and AuditHeadFile that of the file which names the
+// last one.
+const (
+	AuditKeyFile  = "audit.key"
+	AuditHeadFile = "audit.head"
+)
+
 // IgnoreFilePattern matches hidden ignore-configuration basenames.
 const IgnoreFilePattern = ".*ignore"
 

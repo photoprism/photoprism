@@ -30,7 +30,7 @@ func TestHasReservedComponent(t *testing.T) {
 // TestReservedPathNames checks the reusable set and protects it from caller changes.
 func TestReservedPathNames(t *testing.T) {
 	names := ReservedPathNames()
-	assert.Equal(t, []string{".aws", ".azure", ".bash_logout", ".bashrc", ".cache", ".cargo", ".claude", ".claude.json", ".codex", ".composer", ".config", ".docker", ".emulator_console_auth_token", ".env", ".env-keys", ".forgejo", ".git", ".git-credentials", ".gitconfig", ".github", ".gnupg", ".hg", ".htaccess", ".httpie", ".kube", ".local", ".m2", ".mozilla", ".netrc", ".npmrc", ".photoprism", ".ppstorage", ".profile", ".pypirc", ".rsync-filter", ".secrets", ".ssh", ".svn", ".temp", ".thunderbird", ".var", ".xauthority", ".zshenv", ".zshrc", "_netrc", "client_secret", "join_token", "signing.key"}, names)
+	assert.Equal(t, []string{".aws", ".azure", ".bash_logout", ".bashrc", ".cache", ".cargo", ".claude", ".claude.json", ".codex", ".composer", ".config", ".docker", ".emulator_console_auth_token", ".env", ".env-keys", ".forgejo", ".git", ".git-credentials", ".gitconfig", ".github", ".gnupg", ".hg", ".htaccess", ".httpie", ".kube", ".local", ".m2", ".mozilla", ".netrc", ".npmrc", ".photoprism", ".ppstorage", ".profile", ".pypirc", ".rsync-filter", ".secrets", ".ssh", ".svn", ".temp", ".thunderbird", ".var", ".xauthority", ".zshenv", ".zshrc", "_netrc", "audit.head", "audit.key", "client_secret", "join_token", "signing.key"}, names)
 	names[0] = "changed"
 	assert.True(t, HasReservedComponent(".config/photo.jpg"))
 	assert.Equal(t, ".aws", ReservedPathNames()[0])

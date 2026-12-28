@@ -1,9 +1,11 @@
 package activity
 
 import (
+	"context"
 	"errors"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/time/rate"
@@ -51,25 +53,47 @@ type recorder struct {
 	closing chan struct{} // Is closed when the writer has to stop.
 	done    chan struct{} // Is closed when the writer has stopped.
 
-	// writeMu serializes the writes of this process, and mu protects the fields below.
-	writeMu sync.Mutex
-	mu      sync.Mutex
+	ctx        context.Context // Is canceled when a check in the background has to stop.
+	cancel     context.CancelFunc
+	background sync.WaitGroup
+
+	checkMu sync.Mutex // Serializes checks and purges.
+	writeMu sync.Mutex // Serializes the writes of this process, and protects the last attempt.
+	attempt *attempt
+
+	fileMu sync.Mutex  // Protects the head file within this process.
+	locked atomic.Bool // This process holds the lock on the head file.
+
+	signerMu sync.Mutex // Protects the signer, which is nil until it is used.
+	signer   Signer
+
+	mu sync.Mutex // Protects the fields below.
 
 	state         state
+	abandoned     bool      // The writer has not stopped in time.
 	queue         []*item   // Entries the writer has not taken yet.
 	pending       []*item   // Entries the writer has taken, until they are written or lost.
 	bytes         int       // Size of the entries in queue and pending.
 	queued        time.Time // Time when the first entry in queue was added.
-	gap           gap       // Lost entries that were not recorded yet.
+	gaps          []gap     // Lost entries that were not recorded yet.
+	gapOpen       bool      // More entries can be added to the last gap.
+	gapSaved      bool      // The head file holds lost entries that were not recorded yet.
 	writing       time.Time // Start of the write that is running, if any.
 	failing       bool
 	status        Status
+	breakIDs      []uint // Entries with which writers of this process have recorded a break.
 	failedWarning *rate.Sometimes
+	unpublished   *headFile // Content that could not be written to the head file, if any.
+	headErr       error     // Reason why it could not be written.
 }
 
 // newRecorder returns a recorder that writes entries directly until it is started.
 func newRecorder(opt Options) *recorder {
+	ctx, cancel := context.WithCancel(context.Background())
+
 	return &recorder{
+		ctx:     ctx,
+		cancel:  cancel,
 		opt:     opt,
 		wake:    make(chan struct{}, 1),
 		closing: make(chan struct{}),
@@ -126,6 +150,12 @@ func (r *recorder) record(it *item) {
 		}
 
 		r.lose(reason, it)
+
+		// The writer has stopped, and does not save them.
+		if errors.Is(reason, errClosed) {
+			r.saveGap()
+		}
+
 		return
 	}
 
@@ -173,8 +203,8 @@ func (r *recorder) next() (wait time.Duration, ok bool) {
 	case len(r.queue) == 0 && r.state == stateClosing:
 		r.state = stateClosed
 		return 0, false
-	case len(r.queue) == 0 && r.gap.Count > 0:
-		// Lost entries are recorded even if no other entry follows.
+	case len(r.queue) == 0 && (len(r.gaps) > 0 || r.gapSaved || r.unpublished != nil):
+		// Lost entries are recorded, and the head file is written, even if no other entry follows.
 		if wait = maxRetryDelay - time.Since(r.status.LastFailure); wait > 0 {
 			return wait, false
 		}

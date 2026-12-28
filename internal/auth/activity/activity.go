@@ -39,7 +39,7 @@ type Options struct {
 	Signer    func(create bool) (Signer, error) // Opens the key, and creates it only if create is true.
 	KeysPath  string                            // Folder of the head file.
 	Retention time.Duration                     // Entries are kept forever if it is not positive.
-	ReadOnly  bool                              // Only Purge removes entries.
+	ReadOnly  bool                              // Named in the start entry, while entity.KeepTables keeps the tables.
 }
 
 // Signer signs the canonical bytes of an entry.
@@ -60,12 +60,19 @@ func Configure(opt Options) {
 	current.Store(newRecorder(opt))
 }
 
+// Disable switches recording off, for tests of other packages.
+func Disable() {
+	Close(0)
+	current.Store(nil)
+}
+
 // Enabled reports whether recording was switched on.
 func Enabled() bool {
 	return current.Load() != nil
 }
 
-// Start starts the writer of a server, so that Record does not wait for the database.
+// Start starts the writer of a server, so that Record does not wait for the database, records the start, and checks the
+// existing entries in the background. After an error, which CurrentStatus reports as well, the writer tries again.
 func Start() error {
 	if r := current.Load(); r != nil {
 		return r.start()
@@ -93,7 +100,8 @@ func Record(e Entry) {
 	r.record(newItem(e))
 }
 
-// Close writes the queued entries and stops the writer. Entries that are not written before the timeout are lost.
+// Close writes the queued entries, records the stop, and stops the writer. Entries that are not written before the
+// timeout are lost.
 func Close(timeout time.Duration) {
 	if r := current.Load(); r != nil {
 		r.close(timeout)

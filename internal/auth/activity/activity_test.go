@@ -1,9 +1,14 @@
 package activity
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -14,6 +19,7 @@ import (
 	logtest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
@@ -22,6 +28,7 @@ import (
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/log/level"
 	"github.com/photoprism/photoprism/pkg/log/status"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 // testDbFile is the SQLite database of this package.
@@ -40,11 +47,20 @@ func runTestMain(m *testing.M) int {
 
 	if conn.Dsn == "" || conn.Driver == "" || dsn.ParseDriver(conn.Driver) == dsn.DriverSQLite3 {
 		conn = &entity.DbConn{Driver: dsn.DriverSQLite3, Dsn: testDbFile}
+	}
+
+	if conn.Dsn == testDbFile && os.Getenv(helperEnv) == "" {
 		_ = os.Remove(testDbFile)
 	}
 
 	conn.Dsn = entity.TestDbDSN(conn.Driver, conn.Dsn)
 	entity.SetDbProvider(conn)
+
+	// The test binary also serves as a second process that writes entries.
+	if keysPath := os.Getenv(helperEnv); keysPath != "" {
+		defer conn.Close()
+		return runHelper(keysPath)
+	}
 
 	defer fs.PurgeTestDbFiles(".", false)
 	defer conn.Close()
@@ -55,6 +71,44 @@ func runTestMain(m *testing.M) int {
 	}
 
 	return m.Run()
+}
+
+const (
+	// helperEnv is the variable that passes the keys folder to a second process.
+	helperEnv = "PHOTOPRISM_TEST_ACTIVITY_KEYS"
+	// helperEntries is the number of entries a second process writes, or 0 to write until it is killed.
+	helperEntries = "PHOTOPRISM_TEST_ACTIVITY_ENTRIES"
+)
+
+// runHelper writes entries like a command and returns the exit code.
+func runHelper(keysPath string) int {
+	n, _ := strconv.Atoi(os.Getenv(helperEntries))
+
+	Configure(Options{Signer: func(bool) (Signer, error) { return testSigner("test"), nil }, KeysPath: keysPath})
+
+	for i := 0; n == 0 || i < n; i++ {
+		Record(testEntry(fmt.Sprintf("%d/%d", os.Getpid(), i)))
+	}
+
+	if CurrentStatus().Failures > 0 {
+		return 1
+	}
+
+	return 0
+}
+
+// startHelper starts a second process that writes n entries, or writes until it is killed if n is 0.
+func startHelper(t *testing.T, keysPath string, n int) *exec.Cmd {
+	t.Helper()
+
+	cmd := exec.Command(os.Args[0]) //nolint:gosec // the test binary
+	cmd.Env = append(os.Environ(), helperEnv+"="+keysPath, helperEntries+"="+strconv.Itoa(n))
+	cmd.Stderr = os.Stderr
+
+	require.NoError(t, cmd.Start())
+	t.Cleanup(func() { _ = cmd.Process.Kill() })
+
+	return cmd
 }
 
 // createTables drops and creates the tables of this package.
@@ -95,12 +149,64 @@ func resetLog(t *testing.T) {
 	})
 }
 
+// testSigner signs with a key that is not secret.
+type testSigner string
+
+// Sign returns the signature of data.
+func (s testSigner) Sign(data []byte) []byte {
+	h := hmac.New(sha256.New, []byte(s))
+	h.Write(data)
+
+	return h.Sum(nil)
+}
+
+// KeyID returns the fingerprint of the key.
+func (s testSigner) KeyID() string {
+	return rnd.Sha256([]byte(s))[:16]
+}
+
+// testOptions returns options with an existing key and a keys folder that is removed when the test ends.
+func testOptions(t *testing.T) Options {
+	t.Helper()
+
+	return Options{
+		Signer:   func(bool) (Signer, error) { return testSigner("test"), nil },
+		KeysPath: testKeysPath(t),
+	}
+}
+
+// testKeysPath returns a new keys folder with a key file, which is only locked in tests.
+func testKeysPath(t *testing.T) string {
+	t.Helper()
+
+	dir := t.TempDir()
+
+	require.NoError(t, os.WriteFile(filepath.Join(dir, fs.AuditKeyFile), []byte("test"), fs.ModeSecretFile))
+
+	return dir
+}
+
+// startWriter starts the writer without the entries that record the start and stop of a server.
+func startWriter(t *testing.T) {
+	t.Helper()
+
+	r := current.Load()
+
+	require.NoError(t, r.setRunning())
+
+	go func() {
+		defer close(r.done)
+		r.run()
+	}()
+}
+
 // stopWriter stops the writer, if one was started, and waits until it no longer uses anything a test replaced.
 func stopWriter() {
 	Close(0)
 
 	if r := current.Load(); r != nil && r.running() {
 		<-r.done
+		r.background.Wait()
 	}
 }
 
@@ -112,7 +218,10 @@ func captureLog(t *testing.T) *logtest.Hook {
 	previous := event.SystemLog
 	event.SystemLog = logger
 
-	t.Cleanup(func() { event.SystemLog = previous })
+	t.Cleanup(func() {
+		stopWriter()
+		event.SystemLog = previous
+	})
 
 	return hook
 }
@@ -186,9 +295,15 @@ func TestConfigure(t *testing.T) {
 		assert.Empty(t, findEvents(t))
 		assert.Equal(t, Status{}, CurrentStatus())
 	})
+	t.Run("Disable", func(t *testing.T) {
+		resetLog(t)
+		Configure(testOptions(t))
+		Disable()
+		assert.False(t, Enabled())
+	})
 	t.Run("On", func(t *testing.T) {
 		resetLog(t)
-		Configure(Options{})
+		Configure(testOptions(t))
 
 		assert.True(t, Enabled())
 		assert.True(t, CurrentStatus().Recording)
@@ -196,21 +311,21 @@ func TestConfigure(t *testing.T) {
 	})
 	t.Run("Running", func(t *testing.T) {
 		resetLog(t)
-		Configure(Options{})
-		require.NoError(t, Start())
+		Configure(testOptions(t))
+		startWriter(t)
 
 		r := current.Load()
 
-		Configure(Options{})
+		Configure(testOptions(t))
 		assert.Same(t, r, current.Load())
-		assert.Error(t, Start())
+		assert.Error(t, Start(), "it was already started")
 	})
 }
 
 func TestRecord(t *testing.T) {
 	t.Run("Direct", func(t *testing.T) {
 		resetLog(t)
-		Configure(Options{})
+		Configure(testOptions(t))
 
 		Record(testEntry("first"))
 		Record(testEntry("second"))
@@ -234,8 +349,8 @@ func TestRecord(t *testing.T) {
 	})
 	t.Run("Queued", func(t *testing.T) {
 		resetLog(t)
-		Configure(Options{})
-		require.NoError(t, Start())
+		Configure(testOptions(t))
+		startWriter(t)
 
 		for i := range 250 {
 			Record(testEntry(fmt.Sprintf("%03d", i)))
@@ -254,8 +369,8 @@ func TestRecord(t *testing.T) {
 	})
 	t.Run("ValuesChangeLater", func(t *testing.T) {
 		resetLog(t)
-		Configure(Options{})
-		require.NoError(t, Start())
+		Configure(testOptions(t))
+		startWriter(t)
 
 		albums := []string{"as6sg6bipotaajfa"}
 		e := testEntry("copy")
@@ -275,7 +390,7 @@ func TestRecord(t *testing.T) {
 	})
 	t.Run("Panic", func(t *testing.T) {
 		resetLog(t)
-		Configure(Options{})
+		Configure(testOptions(t))
 
 		e := testEntry("panic")
 		e.Data = map[string]any{"files": 1, "value": panicValue{}}
@@ -290,7 +405,7 @@ func TestRecord(t *testing.T) {
 	t.Run("NoDatabase", func(t *testing.T) {
 		resetLog(t)
 		hook := captureLog(t)
-		Configure(Options{})
+		Configure(testOptions(t))
 
 		provider := &entity.DbConn{Driver: dsn.DriverSQLite3, Dsn: dsn.SQLiteTestDSN(testDbFile)}
 
@@ -336,8 +451,8 @@ func TestRecord_Unavailable(t *testing.T) {
 		return commitBatch(r, batch)
 	})
 
-	Configure(Options{})
-	require.NoError(t, Start())
+	Configure(testOptions(t))
+	startWriter(t)
 
 	for i := range 150 {
 		Record(testEntry(fmt.Sprintf("%03d", i)))
@@ -407,8 +522,8 @@ func TestRecord_Refused(t *testing.T) {
 		resetLog(t)
 		hook := captureLog(t)
 		replaceWriteBatch(t, refuse)
-		Configure(Options{})
-		require.NoError(t, Start())
+		Configure(testOptions(t))
+		startWriter(t)
 
 		for _, name := range []string{"a", "b", "bad", "c"} {
 			Record(testEntry(name))
@@ -442,8 +557,8 @@ func TestRecord_Refused(t *testing.T) {
 		resetLog(t)
 		captureLog(t)
 		replaceWriteBatch(t, refuse)
-		Configure(Options{})
-		require.NoError(t, Start())
+		Configure(testOptions(t))
+		startWriter(t)
 		Record(testEntry("bad"))
 
 		// The gap is recorded without waiting for another entry.
@@ -455,7 +570,7 @@ func TestRecord_Refused(t *testing.T) {
 		resetLog(t)
 		captureLog(t)
 		replaceWriteBatch(t, refuse)
-		Configure(Options{})
+		Configure(testOptions(t))
 		Record(testEntry("bad"))
 		assert.False(t, CurrentStatus().Recording)
 		Record(testEntry("good"))
@@ -471,8 +586,8 @@ func TestRecord_Refused(t *testing.T) {
 		resetLog(t)
 		captureLog(t)
 		replaceWriteBatch(t, func(*recorder, []*item) (int, error) { return 0, errRefused })
-		Configure(Options{})
-		require.NoError(t, Start())
+		Configure(testOptions(t))
+		startWriter(t)
 		Record(testEntry("kept"))
 
 		// An entry is not lost if the database refuses to write without it as well.
@@ -502,8 +617,8 @@ func TestRecord_Outage(t *testing.T) {
 
 		return commitBatch(r, batch)
 	})
-	Configure(Options{})
-	require.NoError(t, Start())
+	Configure(testOptions(t))
+	startWriter(t)
 
 	for _, name := range []string{"a", "b", "c"} {
 		Record(testEntry(name))
@@ -536,8 +651,8 @@ func TestRecord_QueueFull(t *testing.T) {
 			return commitBatch(r, batch)
 		})
 		t.Cleanup(func() { unblock.Do(func() { close(blocked) }) })
-		Configure(Options{})
-		require.NoError(t, Start())
+		Configure(testOptions(t))
+		startWriter(t)
 
 		start := time.Now()
 
@@ -572,8 +687,8 @@ func TestRecord_QueueFull(t *testing.T) {
 		resetLog(t)
 		captureLog(t)
 		replaceWriteBatch(t, func(*recorder, []*item) (int, error) { return 0, errLost })
-		Configure(Options{})
-		require.NoError(t, Start())
+		Configure(testOptions(t))
+		startWriter(t)
 
 		r := current.Load()
 
@@ -617,8 +732,8 @@ func TestRecord_QueueFull(t *testing.T) {
 func TestClose(t *testing.T) {
 	t.Run("WritesQueue", func(t *testing.T) {
 		resetLog(t)
-		Configure(Options{})
-		require.NoError(t, Start())
+		Configure(testOptions(t))
+		startWriter(t)
 
 		for i := range 10 {
 			Record(testEntry(fmt.Sprint(i)))
@@ -636,8 +751,8 @@ func TestClose(t *testing.T) {
 		resetLog(t)
 		hook := captureLog(t)
 		replaceWriteBatch(t, func(*recorder, []*item) (int, error) { return 0, errLost })
-		Configure(Options{})
-		require.NoError(t, Start())
+		Configure(testOptions(t))
+		startWriter(t)
 
 		for range 3 {
 			Record(testEntry("lost"))
@@ -665,8 +780,8 @@ func TestClose(t *testing.T) {
 			return 0, errRefused
 		})
 		t.Cleanup(func() { closeGrace = grace })
-		Configure(Options{})
-		require.NoError(t, Start())
+		Configure(testOptions(t))
+		startWriter(t)
 		Record(testEntry("stuck"))
 
 		r := current.Load()
@@ -709,8 +824,8 @@ func TestClose(t *testing.T) {
 			return 0, errRefused
 		})
 		t.Cleanup(func() { closeGrace = grace })
-		Configure(Options{})
-		require.NoError(t, Start())
+		Configure(testOptions(t))
+		startWriter(t)
 		Record(testEntry("a"))
 		Record(testEntry("b"))
 		<-started
@@ -722,6 +837,35 @@ func TestClose(t *testing.T) {
 		<-r.done
 		assert.EqualValues(t, 2, CurrentStatus().Failures)
 		assert.Len(t, logMessages(hook, "lost entry"), 2)
+	})
+	t.Run("SavesGap", func(t *testing.T) {
+		// Lost entries are saved although the write that waits for the database holds the lock on the head file.
+		opt := startChain(t, 1)
+		previous, grace, blocked, waiting := transaction, closeGrace, make(chan struct{}), make(chan struct{})
+		closeGrace = 20 * time.Millisecond
+
+		transaction = func(*gorm.DB, func(tx *gorm.DB) error) error {
+			close(waiting)
+			<-blocked
+
+			return errLost
+		}
+
+		t.Cleanup(func() { transaction, closeGrace = previous, grace })
+		startWriter(t)
+		Record(testEntry("a"))
+		Record(testEntry("b"))
+		<-waiting
+		Close(0)
+
+		file, state, err := readHead(opt.KeysPath, testSigner("test"))
+
+		require.NoError(t, err)
+		require.Equal(t, headValid, state)
+		require.Len(t, file.Gaps, 1)
+		assert.EqualValues(t, 2, file.Gaps[0].Count)
+		close(blocked)
+		<-current.Load().done
 	})
 	t.Run("StuckInDatabase", func(t *testing.T) {
 		resetLog(t)
@@ -736,8 +880,8 @@ func TestClose(t *testing.T) {
 			return commitBatch(r, batch)
 		})
 		t.Cleanup(func() { closeGrace = grace })
-		Configure(Options{})
-		require.NoError(t, Start())
+		Configure(testOptions(t))
+		startWriter(t)
 		Record(testEntry("stuck"))
 
 		r := current.Load()
@@ -758,7 +902,7 @@ func TestClose(t *testing.T) {
 	})
 	t.Run("Direct", func(t *testing.T) {
 		resetLog(t)
-		Configure(Options{})
+		Configure(testOptions(t))
 		Close(time.Second)
 		Record(testEntry("command"))
 		assert.Len(t, findEvents(t), 1)

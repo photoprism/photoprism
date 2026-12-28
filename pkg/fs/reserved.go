@@ -60,6 +60,8 @@ var reservedPathNames = map[string]struct{}{
 	".zshenv":                      {},
 	".zshrc":                       {},
 	"_netrc":                       {},
+	AuditKeyFile:                   {},
+	AuditHeadFile:                  {},
 	ClientSecretFile:               {},
 	JoinTokenFile:                  {},
 	SigningKeyFile:                 {},

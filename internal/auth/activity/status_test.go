@@ -12,7 +12,7 @@ import (
 func TestRecorder_Status(t *testing.T) {
 	t.Run("Failed", func(t *testing.T) {
 		hook := captureLog(t)
-		r := newRecorder(Options{})
+		r := newRecorder(testOptions(t))
 
 		r.failed(errLost)
 		r.failed(errLost)
@@ -30,8 +30,22 @@ func TestRecorder_Status(t *testing.T) {
 		r.succeeded(1)
 		assert.False(t, r.currentStatus().LastWrite.IsZero())
 	})
+	t.Run("Breaks", func(t *testing.T) {
+		captureLog(t)
+
+		r := newRecorder(testOptions(t))
+
+		r.addBreak(Break{Reason: ReasonHead}, 5)
+		r.addBreak(Break{Reason: ReasonHead}, 9)
+		assert.EqualValues(t, 2, r.currentStatus().Breaks)
+		assert.Equal(t, 1, r.breaksAfter(5))
+		r.dropBreaks(1)
+		assert.False(t, r.currentStatus().Integrity)
+		r.dropBreaks(1)
+		assert.True(t, r.currentStatus().Integrity)
+	})
 	t.Run("Stalled", func(t *testing.T) {
-		r := newRecorder(Options{})
+		r := newRecorder(testOptions(t))
 
 		r.setWriting(time.Now())
 		assert.True(t, r.currentStatus().Recording)

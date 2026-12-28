@@ -11,7 +11,7 @@ import (
 func TestRecorder_Next(t *testing.T) {
 	// queued returns a running recorder with n entries of the given size.
 	queued := func(n, size int) *recorder {
-		r := newRecorder(Options{})
+		r := newRecorder(testOptions(t))
 		r.state = stateRunning
 		r.queued = time.Now()
 
@@ -70,7 +70,7 @@ func TestRecorder_Next(t *testing.T) {
 	t.Run("Gap", func(t *testing.T) {
 		// Lost entries are recorded even if no other entry follows.
 		r := queued(0, 0)
-		r.gap = gap{}.add(newItem(testEntry("lost")))
+		r.addLost(newItem(testEntry("lost")))
 		r.status.LastFailure = time.Now()
 
 		wait, ok := r.next()
@@ -104,7 +104,7 @@ func TestRecorder_Next(t *testing.T) {
 }
 
 func TestRecorder_Settle(t *testing.T) {
-	r := newRecorder(Options{})
+	r := newRecorder(testOptions(t))
 	a, b := &item{size: 3}, &item{size: 5}
 	r.pending, r.bytes = []*item{a, b}, 8
 

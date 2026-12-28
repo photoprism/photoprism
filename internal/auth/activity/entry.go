@@ -173,6 +173,7 @@ type item struct {
 	targets []entity.AuditEventTarget
 	fields  [][]string // Names of the changed fields of each target.
 	size    int
+	stored  bool // The entry was written, which only commitBatch reads and sets.
 }
 
 // newItem converts an entry, so that the values it refers to can change once Record has returned. Every text is
