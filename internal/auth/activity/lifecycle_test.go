@@ -180,14 +180,17 @@ func TestStop(t *testing.T) {
 			Close(10 * time.Second)
 		}()
 
+		early := false
+
 		select {
 		case <-done:
-			t.Fatal("the check has not ended")
+			early = true
 		case <-time.After(50 * time.Millisecond):
 		}
 
 		r.checkMu.Unlock()
 		<-done
+		assert.False(t, early, "the check has not ended")
 		assert.False(t, CurrentStatus().Checked, "the check was canceled")
 	})
 }

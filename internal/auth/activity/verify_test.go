@@ -842,6 +842,37 @@ func TestCommitBatch_LostConnection(t *testing.T) {
 			}
 		}
 	})
+	t.Run("ManyGapsInFile", func(t *testing.T) {
+		// The own gap was recorded by the attempt, unlike those that commands have added since.
+		opt := startChain(t, 2)
+		r := current.Load()
+
+		r.addLost(newItem(testEntry("lost")))
+		lose(t, true, nil)
+		require.Error(t, r.write(nil))
+
+		for range maxGaps {
+			other := newRecorder(opt)
+			other.addLost(newItem(testEntry("lost")))
+			other.saveGap()
+		}
+
+		require.NoError(t, r.write(nil))
+		require.NoError(t, r.write(nil))
+
+		var counts []int
+
+		for _, e := range findEvents(t) {
+			var data struct{ Count int }
+
+			if e.Action == string(ActionGap) {
+				require.NoError(t, json.Unmarshal([]byte(e.Data), &data))
+				counts = append(counts, data.Count)
+			}
+		}
+
+		assert.Equal(t, []int{1, maxGaps}, counts)
+	})
 	t.Run("GapAdded", func(t *testing.T) {
 		// Entries that a command has lost in the meantime are kept.
 		opt := startChain(t, 2)
