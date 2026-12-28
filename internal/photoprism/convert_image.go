@@ -204,7 +204,7 @@ func (w *Convert) ToImage(f *MediaFile, force bool) (result *MediaFile, err erro
 		}
 
 		// Log exact command in debug mode.
-		log.Debug(clean.Cmd(cmd))
+		log.Debug(c.String())
 
 		// Run convert command within the decode memory budget; output above the limit stops it and is reported as the reason.
 		if err = runConvertCmd(c, budget, stderr.String, tempDir); out.Exceeded() {

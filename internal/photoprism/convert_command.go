@@ -23,11 +23,16 @@ type ConvertCmd struct {
 	HeifOutput        string
 	HeifIndex         int
 	HeifOutputs       int
+	StdinFile         string
 }
 
 // String returns the conversion command as string e.g. for logging, so a caller needs no
-// rendering of its own.
+// rendering of its own. A file for standard input is appended like in a shell.
 func (c *ConvertCmd) String() string {
+	if c.StdinFile != "" {
+		return clean.Cmd(c.Cmd) + " < " + clean.Log(c.StdinFile)
+	}
+
 	return clean.Cmd(c.Cmd)
 }
 
@@ -65,6 +70,12 @@ func (c *ConvertCmd) WithDecodeEstimate(bytes int64) *ConvertCmd {
 // function that releases it.
 func (c *ConvertCmd) Admit() (release func(), err error) {
 	return fs.AcquireDecode(c.DecodeEstimate)
+}
+
+// WithStdinFile sets the file that is passed to the command on standard input and opened when it runs.
+func (c *ConvertCmd) WithStdinFile(fileName string) *ConvertCmd {
+	c.StdinFile = fileName
+	return c
 }
 
 // WithImageVerification marks the command's output for a decode check before acceptance,

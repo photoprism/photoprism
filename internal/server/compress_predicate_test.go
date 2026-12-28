@@ -86,6 +86,15 @@ func TestNewShouldCompressFn(t *testing.T) {
 	t.Run("ExcludesPortalProxy", func(t *testing.T) {
 		assert.Equal(t, http.StatusNoContent, doRequest(conf.BaseUri(proxy.PathPrefix+"test/ok")))
 	})
+	t.Run("NoProxyPathPrefix", func(t *testing.T) {
+		prefix, siteUrl := proxy.PathPrefix, conf.Options().SiteUrl
+		t.Cleanup(func() { proxy.PathPrefix, conf.Options().SiteUrl = prefix, siteUrl })
+		proxy.PathPrefix, conf.Options().SiteUrl = "", "https://portal.example.com/i/main/"
+
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodGet, "/i/main/portal/login", nil)
+		assert.True(t, NewShouldCompressFn(conf)(c))
+	})
 	t.Run("ExcludesBundledStatic", func(t *testing.T) {
 		// /static/* is served by PrecompressedStatic, which serves precompressed
 		// siblings inline; the runtime middleware must not double-encode.

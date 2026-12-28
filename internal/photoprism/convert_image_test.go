@@ -2,11 +2,15 @@ package photoprism
 
 import (
 	"bytes"
+	"compress/gzip"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"image"
 	"image/color"
+	"image/draw"
 	"image/jpeg"
+	"image/png"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -1322,6 +1326,70 @@ func TestConvert_PngConvertCmds(t *testing.T) {
 		cmds, _, err = convert.JpegConvertCmds(mediaFile, filepath.Join(t.TempDir(), "agpl.jpg"), "")
 		assert.Error(t, err)
 		assert.Empty(t, cmds)
+	})
+	t.Run("SvgContent", func(t *testing.T) {
+		if !cnf.RsvgConvertEnabled() {
+			t.Skip("rsvg-convert must be enabled")
+		}
+
+		const css = "rect { fill: #ff0000 }"
+		dir := t.TempDir()
+		red, blue, black := color.RGBA{R: 255, A: 255}, color.RGBA{B: 255, A: 255}, color.RGBA{A: 255}
+
+		sibling := image.NewRGBA(image.Rect(0, 0, 8, 8))
+		draw.Draw(sibling, sibling.Bounds(), image.NewUniform(red), image.Point{}, draw.Src)
+		siblingData := new(bytes.Buffer)
+		require.NoError(t, png.Encode(siblingData, sibling))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "sibling.png"), siblingData.Bytes(), fs.ModeFile))
+
+		// svg returns a blue SVG document with an image that covers it.
+		svg := func(href, comment string) []byte {
+			return []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="8" height="8">` +
+				`<!--` + comment + `--><rect width="8" height="8" fill="#0000ff"/><image width="8" height="8" xlink:href="` + href + `"/></svg>`)
+		}
+
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "style.css"), []byte(css), fs.ModeFile))
+
+		// styled returns an SVG document with a black square and the style.
+		styled := func(style string) []byte {
+			return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><style>` + style + `</style><rect width="8" height="8"/></svg>`)
+		}
+
+		embedded := "data:image/png;base64," + base64.StdEncoding.EncodeToString(siblingData.Bytes())
+		compressed := new(bytes.Buffer)
+		gz := gzip.NewWriter(compressed)
+		_, err := gz.Write(svg(embedded, ""))
+		require.NoError(t, err)
+		require.NoError(t, gz.Close())
+
+		for _, tc := range []struct {
+			name     string
+			data     []byte
+			expected color.RGBA
+		}{
+			{"sibling.svg", svg("sibling.png", ""), blue},
+			{"stylesheet.svg", styled(`@import url("style.css");`), black},
+			{"inline-style.svg", styled(css), red},
+			{"embedded.svg", svg(embedded, ""), red},
+			{"large.svg", svg(embedded, strings.Repeat("x", 200000)), red},
+			{"compressed.svg", compressed.Bytes(), red},
+		} {
+			fileName, pngName := filepath.Join(dir, tc.name), filepath.Join(dir, tc.name+".png")
+			require.NoError(t, os.WriteFile(fileName, tc.data, fs.ModeFile))
+			mediaFile, mediaErr := NewMediaFile(fileName)
+			require.NoError(t, mediaErr)
+
+			cmds, _, cmdErr := convert.PngConvertCmds(mediaFile, pngName)
+			require.NoError(t, cmdErr)
+			require.Len(t, cmds, 1)
+			assert.NotContains(t, cmds[0].Cmd.Args, fileName)
+			require.NoError(t, runConvertCmd(cmds[0], NewConvertBudget(time.Minute), nil, dir), tc.name)
+
+			assert.Equal(t, tc.expected, centerColor(t, pngName), tc.name)
+		}
+
+		// The linked files are valid, so the expected colors come from the SVG content.
+		assert.Equal(t, red, centerColor(t, filepath.Join(dir, "sibling.png")))
 	})
 	t.Run("MarkupUnderOtherExtensions", func(t *testing.T) {
 		if !cnf.ImageMagickEnabled() || !cnf.VectorEnabled() {

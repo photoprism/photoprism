@@ -277,6 +277,62 @@ func TestInvalidPreviewToken_SessionRequired(t *testing.T) {
 	})
 }
 
+// TestInvalidPreviewToken_SessionRequiredWithCdn checks previews with the configured options rather than
+// package variables, with a CDN and public caching enabled and the session cookie option disabled.
+func TestInvalidPreviewToken_SessionRequiredWithCdn(t *testing.T) {
+	conf := withPreviewAuth(t)
+	setTestSessionCookie(t, conf, false)
+
+	prev := *conf.Options()
+	t.Cleanup(func() {
+		o := conf.Options()
+		o.PreviewAccess, o.CdnUrl, o.CdnVideo, o.HttpCachePublic = prev.PreviewAccess, prev.CdnUrl, prev.CdnVideo, prev.HttpCachePublic
+		conf.Propagate()
+	})
+
+	conf.Options().PreviewAccess = config.PreviewAccessSession
+	conf.Options().CdnUrl = "https://cdn.example.com/"
+	conf.Options().CdnVideo = true
+	conf.Options().HttpCachePublic = true
+	conf.Propagate()
+
+	app := newPreviewSessionApp(t)
+	createPreviewSessionOriginals(t)
+
+	// The sign-in sets the session cookie, which previewSignInWith requires.
+	alice := previewSignInUser(t, app, "alice", "Alice123!")
+
+	assert.Equal(t, conf.ApiUri(), SessionContentUri(alice.Sess))
+	assert.Equal(t, conf.ApiUri(), conf.ClientSession(alice.Sess).VideoUri)
+
+	for name, path := range previewSessionUrls(alice.Preview) {
+		assertPreviewRefused(t, previewRequest(app, path, ""), name)
+		assertPreviewAdmitted(t, previewRequest(app, path, "", alice.Cookie), name)
+		assertPreviewAdmitted(t, previewRequest(app, path, alice.AuthToken), name)
+	}
+
+	for _, w := range []*httptest.ResponseRecorder{
+		previewRequest(app, previewSessionUrls(alice.Preview)["Thumb"], "", alice.Cookie),
+		previewRequest(app, previewSessionUrls(alice.Preview)["Thumb"], alice.AuthToken),
+	} {
+		assert.Equal(t, http.StatusOK, w.Code)
+		assert.Contains(t, w.Header().Get(header.CacheControl), "private")
+	}
+
+	// API responses replace a missing cookie, and sign-out clears it.
+	refreshed := previewRequest(app, "/api/v1/session", alice.AuthToken)
+	require.Equal(t, http.StatusOK, refreshed.Code)
+	assert.Len(t, responseSessionCookies(refreshed), 1)
+
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = sessionCookieRequest("/api/v1/session", alice.AuthToken)
+	ClearSessionCookie(c, alice.Sess.ID)
+	cleared := responseSessionCookies(w)
+	require.Len(t, cleared, 1)
+	assert.Negative(t, cleared[0].MaxAge)
+}
+
 func TestInvalidPreviewToken_SessionRequiredClients(t *testing.T) {
 	conf := withPreviewSessionRequired(t)
 	app := newPreviewSessionApp(t)

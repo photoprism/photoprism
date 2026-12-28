@@ -61,12 +61,14 @@ func (w *Convert) PngConvertCmds(f *MediaFile, pngName string) (result ConvertCm
 		)
 	}
 
-	// Use librsvg to convert SVG vector graphics to PNG if installed and enabled.
+	// Use librsvg to convert SVG vector graphics to PNG if installed and enabled. The file is passed on standard
+	// input, so that it is rendered from its own content only.
 	if w.conf.RsvgConvertEnabled() && f.IsSVG() {
-		args := append(w.svgSizeArgs(f), "-f", "png", "-o", pngName, f.FileName())
+		args := append(w.svgSizeArgs(f), "-f", "png", "-o", pngName)
 		result = append(result, NewConvertCmd(
 			// #nosec G204 -- arguments are built from validated config and file paths.
-			exec.Command(w.conf.RsvgConvertBin(), args...)),
+			exec.Command(w.conf.RsvgConvertBin(), args...)).
+			WithStdinFile(f.FileName()),
 		)
 	}
 

@@ -87,8 +87,13 @@ func (c *Config) FrontendUri(res string) string {
 	return c.BaseUri(c.FrontendPath() + res)
 }
 
-// ContentUri returns the content delivery URI based on the CdnUrl and the ApiUri.
+// ContentUri returns the content delivery URI based on the CdnUrl and the ApiUri. It is the ApiUri while
+// previews require a session, since browsers send the session cookie only to this server.
 func (c *Config) ContentUri() string {
+	if c.PreviewSessionRequired() {
+		return c.ApiUri()
+	}
+
 	return c.CdnUrl(c.ApiUri())
 }
 

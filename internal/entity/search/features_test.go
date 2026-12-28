@@ -43,16 +43,25 @@ func TestApplyPhotoFeatures(t *testing.T) {
 		assert.Equal(t, 3, frm.MinQuality)
 	})
 	t.Run("ReviewScoped", func(t *testing.T) {
-		frm := form.SearchPhotos{Scope: "as6sg6bxpogaaba7"}
-		ApplyPhotoFeatures(&frm, guest, true, true)
-		assert.Equal(t, 0, frm.Quality)
-		assert.Equal(t, 0, frm.MinQuality)
-	})
-	t.Run("ReviewEmptyScope", func(t *testing.T) {
-		for _, scope := range []string{"0", "-1", "null", "none", " "} {
+		for _, scope := range []string{"as6sg6bxpogaaba7", "as6sg6bxpogaaba7\xff"} {
 			frm := form.SearchPhotos{Scope: scope}
 			ApplyPhotoFeatures(&frm, guest, true, true)
-			assert.Equal(t, 3, frm.MinQuality, scope)
+			assert.Equal(t, 0, frm.Quality, "%q", scope)
+			assert.Equal(t, 0, frm.MinQuality, "%q", scope)
+		}
+	})
+	t.Run("ReviewEmptyScopeManager", func(t *testing.T) {
+		for _, scope := range []string{"null", "null\xff", "0\x00"} {
+			frm := form.SearchPhotos{Scope: scope}
+			ApplyPhotoFeatures(&frm, admin, true, true)
+			assert.Equal(t, 0, frm.MinQuality, "%q", scope)
+		}
+	})
+	t.Run("ReviewEmptyScope", func(t *testing.T) {
+		for _, scope := range []string{"0", "-1", "null", "none", " ", "null\xff", "0\x00", "none\xff", "-1\x00"} {
+			frm := form.SearchPhotos{Scope: scope}
+			ApplyPhotoFeatures(&frm, guest, true, true)
+			assert.Equal(t, 3, frm.MinQuality, "%q", scope)
 		}
 	})
 	t.Run("ReviewDisabled", func(t *testing.T) {
@@ -94,16 +103,25 @@ func TestApplyGeoFeatures(t *testing.T) {
 		assert.Equal(t, 3, frm.MinQuality)
 	})
 	t.Run("ReviewScoped", func(t *testing.T) {
-		frm := form.SearchPhotosGeo{Scope: "as6sg6bxpogaaba7"}
-		ApplyGeoFeatures(&frm, guest, true, true)
-		assert.Equal(t, 0, frm.Quality)
-		assert.Equal(t, 0, frm.MinQuality)
-	})
-	t.Run("ReviewEmptyScope", func(t *testing.T) {
-		for _, scope := range []string{"0", "-1", "null", "none", " "} {
+		for _, scope := range []string{"as6sg6bxpogaaba7", "as6sg6bxpogaaba7\xff"} {
 			frm := form.SearchPhotosGeo{Scope: scope}
 			ApplyGeoFeatures(&frm, guest, true, true)
-			assert.Equal(t, 3, frm.MinQuality, scope)
+			assert.Equal(t, 0, frm.Quality, "%q", scope)
+			assert.Equal(t, 0, frm.MinQuality, "%q", scope)
+		}
+	})
+	t.Run("ReviewEmptyScopeManager", func(t *testing.T) {
+		for _, scope := range []string{"null", "null\xff", "0\x00"} {
+			frm := form.SearchPhotosGeo{Scope: scope}
+			ApplyGeoFeatures(&frm, admin, true, true)
+			assert.Equal(t, 0, frm.MinQuality, "%q", scope)
+		}
+	})
+	t.Run("ReviewEmptyScope", func(t *testing.T) {
+		for _, scope := range []string{"0", "-1", "null", "none", " ", "null\xff", "0\x00", "none\xff", "-1\x00"} {
+			frm := form.SearchPhotosGeo{Scope: scope}
+			ApplyGeoFeatures(&frm, guest, true, true)
+			assert.Equal(t, 3, frm.MinQuality, "%q", scope)
 		}
 	})
 	t.Run("ReviewDisabled", func(t *testing.T) {

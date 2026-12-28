@@ -9,7 +9,7 @@ The following 3rd-party software packages may be used by or distributed with
 PhotoPrism. Any information relevant to third-party vendors listed below are
 collected using common, reasonable means.
 
-Date generated: 2026-12-19
+Date generated: 2026-12-25
 
 ================================================================================
 
@@ -1029,8 +1029,8 @@ License: Apache-2.0 (https://github.com/dustinkirkland/golang-petname/blob/fdd95
 --------------------------------------------------------------------------------
 
 Package: github.com/emersion/go-webdav
-Version: v0.8.1
-License: MIT (https://github.com/emersion/go-webdav/blob/v0.8.1/LICENSE)
+Version: v0.8.2
+License: MIT (https://github.com/emersion/go-webdav/blob/v0.8.2/LICENSE)
 
 The MIT License (MIT)
 
@@ -2433,8 +2433,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 --------------------------------------------------------------------------------
 
 Package: github.com/golang/geo
-Version: v0.0.0-20261218081236-70ef4d6e12e6
-License: Apache-2.0 (https://github.com/golang/geo/blob/70ef4d6e12e6/LICENSE)
+Version: v0.0.0-20261223120245-6669d6810fe2
+License: Apache-2.0 (https://github.com/golang/geo/blob/6669d6810fe2/LICENSE)
 
 
                                  Apache License
@@ -3822,8 +3822,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/jackc/pgx/v5
-Version: v5.13.0
-License: MIT (https://github.com/jackc/pgx/blob/v5.13.0/LICENSE)
+Version: v5.14.0
+License: MIT (https://github.com/jackc/pgx/blob/v5.14.0/LICENSE)
 
 Copyright (c) 2013-2021 Jack Christensen
 
@@ -3851,8 +3851,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/jackc/puddle/v2
-Version: v2.2.3
-License: MIT (https://github.com/jackc/puddle/blob/v2.2.3/LICENSE)
+Version: v2.2.4
+License: MIT (https://github.com/jackc/puddle/blob/v2.2.4/LICENSE)
 
 Copyright (c) 2018 Jack Christensen
 
@@ -4877,8 +4877,8 @@ License:
 --------------------------------------------------------------------------------
 
 Package: github.com/lucasb-eyer/go-colorful
-Version: v1.4.1
-License: MIT (https://github.com/lucasb-eyer/go-colorful/blob/v1.4.1/LICENSE)
+Version: v1.5.0
+License: MIT (https://github.com/lucasb-eyer/go-colorful/blob/v1.5.0/LICENSE)
 
 Copyright (c) 2013 Lucas Beyer
 
@@ -5306,8 +5306,8 @@ the full license text.
 --------------------------------------------------------------------------------
 
 Package: github.com/montanaflynn/stats
-Version: v0.15.0
-License: MIT (https://github.com/montanaflynn/stats/blob/v0.15.0/LICENSE)
+Version: v0.16.2
+License: MIT (https://github.com/montanaflynn/stats/blob/v0.16.2/LICENSE)
 
 The MIT License (MIT)
 
@@ -6282,8 +6282,8 @@ License: Apache-2.0 (https://github.com/prometheus/client_model/blob/v0.6.3/LICE
 --------------------------------------------------------------------------------
 
 Package: github.com/prometheus/common
-Version: v0.74.0
-License: Apache-2.0 (https://github.com/prometheus/common/blob/v0.74.0/LICENSE)
+Version: v0.75.0
+License: Apache-2.0 (https://github.com/prometheus/common/blob/v0.75.0/LICENSE)
 
                                  Apache License
                            Version 2.0, January 2004
@@ -6965,8 +6965,8 @@ SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/tidwall/gjson
-Version: v1.21.3
-License: MIT (https://github.com/tidwall/gjson/blob/v1.21.3/LICENSE)
+Version: v1.22.1
+License: MIT (https://github.com/tidwall/gjson/blob/v1.22.1/LICENSE)
 
 The MIT License (MIT)
 
@@ -6992,8 +6992,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/tidwall/match
-Version: v1.2.0
-License: MIT (https://github.com/tidwall/match/blob/v1.2.0/LICENSE)
+Version: v1.2.2
+License: MIT (https://github.com/tidwall/match/blob/v1.2.2/LICENSE)
 
 The MIT License (MIT)
 
@@ -7019,8 +7019,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 --------------------------------------------------------------------------------
 
 Package: github.com/tidwall/pretty
-Version: v1.3.1
-License: MIT (https://github.com/tidwall/pretty/blob/v1.3.1/LICENSE)
+Version: v1.3.2
+License: MIT (https://github.com/tidwall/pretty/blob/v1.3.2/LICENSE)
 
 The MIT License (MIT)
 
@@ -7454,8 +7454,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 --------------------------------------------------------------------------------
 
 Package: github.com/zitadel/oidc/v3
-Version: v3.55.1
-License: Apache-2.0 (https://github.com/zitadel/oidc/blob/v3.55.1/LICENSE)
+Version: v3.56.0
+License: Apache-2.0 (https://github.com/zitadel/oidc/blob/v3.56.0/LICENSE)
 
                                  Apache License
                            Version 2.0, January 2004

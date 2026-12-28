@@ -6,6 +6,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/rnd"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
@@ -53,9 +54,10 @@ func scopeAlbum(uid string, found entity.Album, limit bool) (entity.Album, error
 }
 
 // hasScope reports whether a search form sets a scope; the searches and the feature settings use this one test,
-// so they agree on which values count as empty.
+// so they agree on which values count as empty. It cleans the value like form.ParseQueryString, so the answer
+// is the same before and after the parse.
 func hasScope(scope string) bool {
-	return txt.NotEmpty(scope)
+	return txt.NotEmpty(clean.SearchBindable(scope))
 }
 
 // scopeDenied reports whether the session may not scope a search to the album, which a nil album stands for

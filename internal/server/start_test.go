@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -439,6 +440,48 @@ func routeSet(router *gin.Engine) map[string]bool {
 	}
 
 	return result
+}
+
+func TestStart(t *testing.T) {
+	mode := gin.Mode()
+	apiV1 := APIv1
+	t.Cleanup(func() {
+		gin.SetMode(mode)
+		APIv1 = apiV1
+	})
+
+	dir, err := os.MkdirTemp("", "pp")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+
+	socket := filepath.Join(dir, "http.sock")
+	conf := config.NewMinimalTestConfig(t.TempDir())
+	conf.Options().HttpMode = "bogus"
+	conf.Options().Debug = false
+	conf.Options().Trace = false
+	conf.Options().HttpHost = "unix:" + socket
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+
+	go func() {
+		defer close(done)
+		Start(ctx, conf)
+	}()
+
+	// The server listens if the configured web server mode is unknown.
+	require.Eventually(t, func() bool {
+		conn, dialErr := net.Dial("unix", socket)
+
+		if dialErr != nil {
+			return false
+		}
+
+		return conn.Close() == nil
+	}, 10*time.Second, 10*time.Millisecond)
+
+	cancel()
+	<-done
 }
 
 func TestNewRouter(t *testing.T) {

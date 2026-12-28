@@ -195,7 +195,7 @@ var Flags = CliFlags{
 		Flag: &cli.StringFlag{
 			Name:    "preview-access",
 			Value:   PreviewAccessToken,
-			Usage:   "`ACCESS` that preview requests require besides the URL token (token, session)",
+			Usage:   "`ACCESS` that previews require besides the URL token (token, or session, which sets the session cookie)",
 			EnvVars: EnvVars("PREVIEW_ACCESS"),
 		}}, {
 		Flag: &cli.StringFlag{
@@ -1058,7 +1058,7 @@ var Flags = CliFlags{
 		Flag: &cli.IntFlag{
 			Name:    "http-port",
 			Aliases: []string{"port"},
-			Value:   2342,
+			Value:   DefaultHttpPort,
 			Usage:   "Web server port `NUMBER`, ignored for Unix domain sockets",
 			EnvVars: EnvVars("HTTP_PORT"),
 		}}, {

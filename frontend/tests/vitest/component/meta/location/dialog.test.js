@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { mount, flushPromises } from "@vue/test-utils";
+import { config, mount, flushPromises } from "@vue/test-utils";
 import PMetaLocationDialog from "component/meta/location/dialog.vue";
 
 // deferred returns a promise together with the functions that settle it, so a test controls the order of responses.
@@ -183,6 +183,57 @@ describe("PMetaLocationDialog", () => {
 
       expect(wrapper.vm.location).toBeNull();
       expect(wrapper.vm.locationLoading).toBe(true);
+    });
+  });
+
+  describe("search", () => {
+    let dialog;
+
+    afterEach(() => {
+      dialog?.unmount();
+      vi.useRealTimers();
+    });
+
+    it("selects the first match on Enter", async () => {
+      vi.useFakeTimers();
+      const results = [
+        { id: "de:1", name: "Berlin, Germany", lat: 52.52, lng: 13.405 },
+        { id: "us:2", name: "Berlin, New Hampshire", lat: 44.4687, lng: -71.1851 },
+      ];
+      const get = vi.fn((url) => Promise.resolve(url === "places/search" ? { data: results } : place("Berlin")));
+      dialog = mount(PMetaLocationDialog, {
+        attachTo: document.body,
+        props: { visible: true, latlng: [0, 0] },
+        global: {
+          mocks: {
+            $api: { get },
+            $config: { ...config.global.mocks.$config, getLanguageLocale: () => "en" },
+            $view: { enter: vi.fn(), leave: vi.fn() },
+          },
+          stubs: {
+            VDialog: { template: "<div><slot /></div>" },
+            PMap: { template: '<div class="p-map"></div>', methods: { removeMarker() {}, flyTo() {} } },
+          },
+        },
+      });
+
+      const field = dialog.find(".v-autocomplete input");
+      field.element.focus();
+      await field.setValue("Berlin");
+      await vi.advanceTimersByTimeAsync(300);
+      await flushPromises();
+
+      expect(get).toHaveBeenCalledWith("places/search", { params: expect.objectContaining({ q: "Berlin" }) });
+      expect(dialog.vm.searchResults.map((r) => r.name)).toEqual(results.map((r) => r.name));
+      expect([dialog.vm.currentLat, dialog.vm.currentLng]).toEqual([0, 0]);
+
+      await field.trigger("keydown", { key: "Enter" });
+      await vi.runOnlyPendingTimersAsync();
+      await flushPromises();
+
+      expect([dialog.vm.currentLat, dialog.vm.currentLng]).toEqual([52.52, 13.405]);
+      expect(get).toHaveBeenLastCalledWith("places/reverse?lat=52.52&lng=13.405");
+      expect(dialog.vm.location.place.label).toBe("Berlin");
     });
   });
 

@@ -1,6 +1,6 @@
 ## Frontend Tests & Linting
 
-**Last Updated:** December 16, 2026
+**Last Updated:** December 23, 2026
 
 ### Purpose
 
@@ -65,15 +65,15 @@ Current frontend tool versions are defined in `frontend/package.json` unless sta
 | `npm engine`             | `>= 9.0.0`               |
 | `vitest`                 | `^5.1.2`                 |
 | `@vitest/coverage-v8`    | `^5.1.2`                 |
-| `@vitejs/plugin-vue`     | `^6.1.1`                 |
+| `@vitejs/plugin-vue`     | `^6.1.2`                 |
 | `@vue/test-utils`        | `^2.6.0`                 |
 | `jsdom`                  | `~31.2.0`                |
-| `playwright`             | `^1.66.0`                |
+| `playwright`             | `^1.66.1`                |
 | `eslint`                 | `^10.17.0`               |
 | `@eslint/js`             | `^10.0.1`                |
 | `@eslint/eslintrc`       | `^3.3.7`                 |
 | `eslint-config-prettier` | `^10.2.0`                |
-| `eslint-plugin-vue`      | `^10.13.0`               |
+| `eslint-plugin-vue`      | `^10.14.0`               |
 | `eslint-plugin-vuetify`  | `^2.7.3`                 |
 | `prettier`               | `^3.10.3`                |
 

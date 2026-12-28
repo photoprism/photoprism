@@ -1,6 +1,6 @@
 ## PhotoPrism — Database Entities
 
-**Last Updated:** December 20, 2026
+**Last Updated:** December 22, 2026
 
 ### Overview
 
@@ -51,7 +51,7 @@ immediately. Retries apply to the individual write, not to the entire HTTP handl
 
 ### Label Names
 
-`Label.SaveForm` and `Label.Rename` refuse a new name that another active label already has, compared case-insensitively after normalization, with `ErrLabelExists`; an unchanged name is not checked, so labels that already share one stay editable. Soft-deleted labels do not count. Where a label added by name is restored (`AddPhotoLabel`, batch edits), `Label.RestoreOrActive` returns an active label with the same name instead of restoring a deleted one. The indexer still skips deleted labels. The check is a consistency check rather than a unique constraint: it and `RestoreOrActive` run under the process-local label mutex, and it does not cover the classifier updating a label's name, and on SQLite may miss names that differ only in the case of non-ASCII letters.
+`Label.SaveForm` and `Label.Rename` refuse a new name that another active label already has, compared case-insensitively after normalization, with `ErrLabelExists`; an unchanged name is not checked, so labels that already share one stay editable. Soft-deleted labels do not count. Where a label added by name is restored (`AddPhotoLabel`, batch edits), `Label.RestoreOrActive` returns an active label with the same name instead of restoring a deleted one. The indexer still skips deleted labels. The check is a consistency check rather than a unique constraint: it and `RestoreOrActive` run under the process-local label mutex, it does not cover the classifier updating a label's name, and on SQLite it may miss a name that differs only in the case of non-ASCII letters if the existing label's custom slug has a hash suffix, as it does for an accent variant (`Café`) added after another label with the same slug (`Cafe`).
 
 ### Write Retries
 

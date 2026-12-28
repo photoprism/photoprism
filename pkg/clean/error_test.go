@@ -193,12 +193,13 @@ func TestError(t *testing.T) {
 	})
 	t.Run("LinkError", func(t *testing.T) {
 		out := Error(newLinkError())
-		assert.Equal(t, "rename *** ***: invalid cross-device link", out)
+		// The reason string differs per platform, so the expectation is derived from the errno.
+		assert.Equal(t, "rename *** ***: "+syscall.EXDEV.Error(), out)
 		assert.NotContains(t, out, "options.yml")
 	})
 	t.Run("WrappedLinkError", func(t *testing.T) {
 		out := Error(fmt.Errorf("config: %w", newLinkError()))
-		assert.Equal(t, "config: rename *** ***: invalid cross-device link", out)
+		assert.Equal(t, "config: rename *** ***: "+syscall.EXDEV.Error(), out)
 		assert.NotContains(t, out, "options.yml")
 	})
 	t.Run("JoinedErrors", func(t *testing.T) {

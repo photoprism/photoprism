@@ -2,9 +2,11 @@ package mcp
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 
+	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -12,6 +14,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/entity/sortby"
+	"github.com/photoprism/photoprism/internal/form"
 )
 
 // testRows returns search result rows for media with the specified numbers of rows, where media i has ID i+1.
@@ -300,6 +303,38 @@ func TestValidateDate(t *testing.T) {
 	})
 }
 
+// TestSearchMediaInput_DateNotes checks that the listed date inputs state the time zone of the search form notes.
+func TestSearchMediaInput_DateNotes(t *testing.T) {
+	notes := make(map[string]string)
+	rows, _ := form.Report(&form.SearchPhotos{})
+
+	for _, row := range rows {
+		notes[row[0]] = row[3]
+	}
+
+	server := sdkmcp.NewServer(&sdkmcp.Implementation{Name: "test"}, nil)
+	registerSearchMedia(server, Options{})
+	tools, err := connectServer(t, server).ListTools(context.Background(), nil)
+	require.NoError(t, err)
+	require.Len(t, tools.Tools, 1)
+
+	raw, err := json.Marshal(tools.Tools[0].InputSchema)
+	require.NoError(t, err)
+
+	var schema struct {
+		Properties map[string]struct {
+			Description string `json:"description"`
+		} `json:"properties"`
+	}
+
+	require.NoError(t, json.Unmarshal(raw, &schema))
+
+	for input, filter := range map[string]string{"taken_after": "after", "taken_before": "before"} {
+		assert.Contains(t, notes[filter], "(UTC)", filter)
+		assert.Contains(t, schema.Properties[input].Description, "(UTC)", input)
+	}
+}
+
 func TestNewSearchMediaRequest(t *testing.T) {
 	t.Run("Defaults", func(t *testing.T) {
 		r, noMatch, err := newSearchMediaRequest(SearchMediaInput{}, nil, customize.FeatureSettings{})
@@ -393,6 +428,12 @@ func TestNewSearchMediaRequest(t *testing.T) {
 		r, _, err = newSearchMediaRequest(SearchMediaInput{Collection: "as6sg6bxpogaaba7"}, guest, features)
 		require.NoError(t, err)
 		assert.Equal(t, 0, r.Form.Quality)
+	})
+	t.Run("InvalidCollection", func(t *testing.T) {
+		for _, collection := range []string{"null", "null\xff", "0\x00", "as6sg6bxpogaaba7\xff"} {
+			_, _, err := newSearchMediaRequest(SearchMediaInput{Collection: collection}, nil, customize.FeatureSettings{})
+			assert.ErrorContains(t, err, "collection must be a collection UID", "%q", collection)
+		}
 	})
 	t.Run("Invalid", func(t *testing.T) {
 		for name, input := range map[string]SearchMediaInput{

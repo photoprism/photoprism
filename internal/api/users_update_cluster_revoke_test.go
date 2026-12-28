@@ -97,6 +97,40 @@ func TestUpdateUser_ClusterJWTRevokeAndGrant(t *testing.T) {
 		assert.Equal(t, acl.RoleAdmin, unchanged.AclRole())
 		assert.True(t, unchanged.CanLogin)
 	})
+	t.Run("SuperAdminGrant", func(t *testing.T) {
+		// A grant for a linked super admin updates its profile, and keeps its username, rights, link and sessions.
+		admin := newUpdateTestUser(t, acl.RoleAdmin, true)
+		admin.SetProvider(authn.ProviderOIDC)
+		admin.SetAuthID(rnd.GenerateUID(entity.UserUID), "")
+		admin.WebDAV = true
+		require.NoError(t, admin.Save())
+		session := entity.NewSession(unix.Day, 0).SetUser(admin)
+		require.NoError(t, session.Create())
+		before := *entity.FindUserByUID(admin.UserUID)
+
+		r := AuthenticatedRequestWithBody(app, http.MethodPut, "/api/v1/users/"+admin.UserUID, `{"CanLogin":true,"Role":"admin","Name":"portal-name","DisplayName":"Portal Name","Email":"portal-name@example.com"}`, token)
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+
+		after := entity.FindUserByUID(admin.UserUID)
+		require.NotNil(t, after)
+		assert.Equal(t, "Portal Name", after.DisplayName)
+		assert.Equal(t, "portal-name@example.com", after.UserEmail)
+		assert.Equal(t, before.UserName, after.UserName)
+		assert.Equal(t, before.UserRole, after.UserRole)
+		assert.True(t, after.SuperAdmin)
+		assert.True(t, after.CanLogin)
+		assert.True(t, after.WebDAV)
+		assert.Equal(t, before.AuthProvider, after.AuthProvider)
+		assert.Equal(t, before.AuthID, after.AuthID)
+		entity.FlushSessionCache()
+		_, err := entity.FindSession(session.ID)
+		assert.NoError(t, err, "login session")
+
+		// Another role is refused and changes nothing.
+		r = AuthenticatedRequestWithBody(app, http.MethodPut, "/api/v1/users/"+admin.UserUID, `{"CanLogin":true,"Role":"user"}`, token)
+		assert.NotEqual(t, http.StatusOK, r.Code, r.Body.String())
+		assert.Equal(t, before.UserRole, entity.FindUserByUID(admin.UserUID).UserRole)
+	})
 	t.Run("UnknownAccount", func(t *testing.T) {
 		r := AuthenticatedRequestWithBody(app, http.MethodPut, "/api/v1/users/"+rnd.GenerateUID(entity.UserUID), `{"CanLogin":false,"Role":"none"}`, token)
 		assert.Equal(t, http.StatusNotFound, r.Code, r.Body.String())

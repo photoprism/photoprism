@@ -49,8 +49,8 @@ type SearchMediaInput struct {
 	Type        string `json:"type,omitempty" jsonschema:"optional media type: image, raw, live, video, animated, audio, vector, or document; combine with |"`
 	Collection  string `json:"collection,omitempty" jsonschema:"optional collection UID from list_collections; finds the media in that collection"`
 	Person      string `json:"person,omitempty" jsonschema:"optional person UID from list_people; not available inside collections with a stored filter or for accounts with limited access, include the name as a plain word in query instead"`
-	TakenAfter  string `json:"taken_after,omitempty" jsonschema:"optional date (YYYY-MM-DD); finds media taken on or after it"`
-	TakenBefore string `json:"taken_before,omitempty" jsonschema:"optional date (YYYY-MM-DD); finds media taken before it"`
+	TakenAfter  string `json:"taken_after,omitempty" jsonschema:"optional date (YYYY-MM-DD); finds media taken on or after this date (UTC)"`
+	TakenBefore string `json:"taken_before,omitempty" jsonschema:"optional date (YYYY-MM-DD); finds media taken before this date (UTC)"`
 	Order       string `json:"order,omitempty" jsonschema:"optional sort order: newest (default), oldest, added, edited, or relevance"`
 	Limit       int    `json:"limit,omitempty" jsonschema:"optional maximum number of media to return (default 20, max 50)"`
 	Offset      int    `json:"offset,omitempty" jsonschema:"optional position to continue from; pass next_offset of the previous result"`

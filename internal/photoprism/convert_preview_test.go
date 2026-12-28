@@ -1459,13 +1459,13 @@ func TestPreviewOffsetDurations(t *testing.T) {
 	assert.Len(t, covered, len(previewOffsetDurations)+1, "each duration gives another offset")
 }
 
-// centerColor returns the color of the pixel in the center of a JPEG file.
+// centerColor returns the color of the pixel in the center of an image file.
 func centerColor(t *testing.T, fileName string) color.RGBA {
 	t.Helper()
 	f, err := os.Open(fileName) //nolint:gosec // test file in a temporary directory
 	require.NoError(t, err)
 	defer f.Close()
-	img, err := jpeg.Decode(f)
+	img, _, err := image.Decode(f)
 	require.NoError(t, err)
 	b := img.Bounds()
 	r, g, bl, a := img.At(b.Min.X+b.Dx()/2, b.Min.Y+b.Dy()/2).RGBA()

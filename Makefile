@@ -35,7 +35,8 @@ SEMVER_VERSION ?= $(SEMVER_MAJOR).$(SEMVER_MINOR).$(SEMVER_PATCH)
 export SEMVER_VERSION
 
 # Build parameters.
-BUILD_PATH ?= $(shell realpath "./build")
+# These paths must never be empty, also if the directory is missing, since the clean targets delete them.
+BUILD_PATH ?= $(or $(realpath ./build),$(abspath ./build))
 BUILD_DATE ?= $(shell date -u +%y%m%d)
 REPORT_DATE ?= $(shell date -u +%Y-%m-%d)
 BUILD_VERSION ?= $(shell git describe --always)
@@ -44,7 +45,7 @@ export BUILD_TAG
 BUILD_OS ?= $(shell uname -s)
 BUILD_ARCH ?= $(shell ./scripts/dist/arch.sh)
 export BUILD_ARCH
-JS_BUILD_PATH ?= $(shell realpath "./assets/static/build")
+JS_BUILD_PATH ?= $(or $(realpath ./assets/static/build),$(abspath ./assets/static/build))
 TF_VERSION ?= 2.18.0
 WORKING_DIR ?= /go/src/github.com/photoprism/photoprism
 
@@ -360,10 +361,10 @@ clean:
 	[ ! -f "$(BINARY_NAME)" ] || rm -f $(BINARY_NAME)
 	[ ! -d "node_modules" ] || rm -rf node_modules
 	[ ! -d "frontend/node_modules" ] || rm -rf frontend/node_modules
-	[ ! -d "$(BUILD_PATH)" ] || rm -rf --preserve-root $(BUILD_PATH)
-	[ ! -d "$(JS_BUILD_PATH)" ] || rm -rf --preserve-root $(JS_BUILD_PATH)
+	[ ! -d "$(BUILD_PATH)" ] || rm -rf $(BUILD_PATH)
+	[ ! -d "$(JS_BUILD_PATH)" ] || rm -rf $(JS_BUILD_PATH)
 clean-build:
-	[ ! -d "$(BUILD_PATH)" ] || rm -rf --preserve-root $(BUILD_PATH)
+	[ ! -d "$(BUILD_PATH)" ] || rm -rf $(BUILD_PATH)
 tar.gz:
 	$(info Creating tar.gz archives from the directories in "$(BUILD_PATH)"...)
 	find "$(BUILD_PATH)" -maxdepth 1 -mindepth 1 -type d -name "photoprism*" -exec tar --exclude='.[^/]*' --owner=0 --group=0 --numeric-owner -C {} -czf {}.tar.gz . \;
@@ -867,19 +868,19 @@ test-js:
 	(cd frontend && npm run test)
 acceptance:
 	$(info Running public-mode tests in Chrome...)
-	(cd frontend &&	find ./tests/acceptance -type f -name "*.js" | xargs -i perl -0777 -ne 'while(/(?:mode: \"auth[^,]*\,)|(Multi-Window\:[A-Za-z 0-9\-_]*)/g){print "$$1\n" if ($$1);}' {} | xargs -I testname bash -c 'npm run testcafe -- "chrome --headless=new --use-gl=angle --use-angle=swiftshader --disable-features=LocalNetworkAccessChecks" --experimental-multiple-windows --test-meta mode=public --config-file ./.testcaferc.cjs $(TESTCAFE_VIDEO) --test "testname" "tests/acceptance"')
+	(cd frontend &&	find ./tests/acceptance -type f -name "*.js" | xargs -I{} perl -0777 -ne 'while(/(?:mode: \"auth[^,]*\,)|(Multi-Window\:[A-Za-z 0-9\-_]*)/g){print "$$1\n" if ($$1);}' {} | xargs -I testname bash -c 'npm run testcafe -- "chrome --headless=new --use-gl=angle --use-angle=swiftshader --disable-features=LocalNetworkAccessChecks" --experimental-multiple-windows --test-meta mode=public --config-file ./.testcaferc.cjs $(TESTCAFE_VIDEO) --test "testname" "tests/acceptance"')
 	(cd frontend && npm run testcafe -- "chrome --headless=new --use-gl=angle --use-angle=swiftshader --disable-features=LocalNetworkAccessChecks" --test-grep "^(Common|Core)\:*" --test-meta mode=public --config-file ./.testcaferc.cjs $(TESTCAFE_VIDEO) "tests/acceptance")
 acceptance-short:
 	$(info Running JS acceptance tests in Chrome...)
-	(cd frontend &&	find ./tests/acceptance -type f -name "*.js" | xargs -i perl -0777 -ne 'while(/(?:mode: \"auth[^,]*\,)|(Multi-Window\:[A-Za-z 0-9\-_]*)/g){print "$$1\n" if ($$1);}' {} | xargs -I testname bash -c 'npm run testcafe -- "chrome --headless=new --use-gl=angle --use-angle=swiftshader --disable-features=LocalNetworkAccessChecks" --experimental-multiple-windows --test-meta mode=public,type=short --config-file ./.testcaferc.cjs $(TESTCAFE_VIDEO) --test "testname" "tests/acceptance"')
+	(cd frontend &&	find ./tests/acceptance -type f -name "*.js" | xargs -I{} perl -0777 -ne 'while(/(?:mode: \"auth[^,]*\,)|(Multi-Window\:[A-Za-z 0-9\-_]*)/g){print "$$1\n" if ($$1);}' {} | xargs -I testname bash -c 'npm run testcafe -- "chrome --headless=new --use-gl=angle --use-angle=swiftshader --disable-features=LocalNetworkAccessChecks" --experimental-multiple-windows --test-meta mode=public,type=short --config-file ./.testcaferc.cjs $(TESTCAFE_VIDEO) --test "testname" "tests/acceptance"')
 	(cd frontend && npm run testcafe -- "chrome --headless=new --use-gl=angle --use-angle=swiftshader --disable-features=LocalNetworkAccessChecks" --test-grep "^(Common|Core)\:*" --test-meta mode=public,type=short --config-file ./.testcaferc.cjs $(TESTCAFE_VIDEO) "tests/acceptance")
 acceptance-auth:
 	$(info Running JS acceptance-auth tests in Chrome...)
-	(cd frontend &&	find ./tests/acceptance -type f -name "*.js" | xargs -i perl -0777 -ne 'while(/(?:mode: \"public[^,]*\,)|(Multi-Window\:[A-Za-z 0-9\-_]*)/g){print "$$1\n" if ($$1);}' {} | xargs -I testname bash -c 'npm run testcafe -- "chrome --headless=new --use-gl=angle --use-angle=swiftshader --disable-features=LocalNetworkAccessChecks" --experimental-multiple-windows --test-meta mode=auth --config-file ./.testcaferc.cjs $(TESTCAFE_VIDEO) --test "testname" "tests/acceptance"')
+	(cd frontend &&	find ./tests/acceptance -type f -name "*.js" | xargs -I{} perl -0777 -ne 'while(/(?:mode: \"public[^,]*\,)|(Multi-Window\:[A-Za-z 0-9\-_]*)/g){print "$$1\n" if ($$1);}' {} | xargs -I testname bash -c 'npm run testcafe -- "chrome --headless=new --use-gl=angle --use-angle=swiftshader --disable-features=LocalNetworkAccessChecks" --experimental-multiple-windows --test-meta mode=auth --config-file ./.testcaferc.cjs $(TESTCAFE_VIDEO) --test "testname" "tests/acceptance"')
 	(cd frontend &&	npm run testcafe -- "chrome --headless=new --use-gl=angle --use-angle=swiftshader --disable-features=LocalNetworkAccessChecks" --test-grep "^(Common|Core)\:*" --test-meta mode=auth --config-file ./.testcaferc.cjs $(TESTCAFE_VIDEO) "tests/acceptance")
 acceptance-auth-short:
 	$(info Running JS acceptance-auth tests in Chrome...)
-	(cd frontend &&	find ./tests/acceptance -type f -name "*.js" | xargs -i perl -0777 -ne 'while(/(?:mode: \"public[^,]*\,)|(Multi-Window\:[A-Za-z 0-9\-_]*)/g){print "$$1\n" if ($$1);}' {} | xargs -I testname bash -c 'npm run testcafe -- "chrome --headless=new --use-gl=angle --use-angle=swiftshader --disable-features=LocalNetworkAccessChecks" --experimental-multiple-windows --test-meta mode=auth,type=short --config-file ./.testcaferc.cjs $(TESTCAFE_VIDEO) --test "testname" "tests/acceptance"')
+	(cd frontend &&	find ./tests/acceptance -type f -name "*.js" | xargs -I{} perl -0777 -ne 'while(/(?:mode: \"public[^,]*\,)|(Multi-Window\:[A-Za-z 0-9\-_]*)/g){print "$$1\n" if ($$1);}' {} | xargs -I testname bash -c 'npm run testcafe -- "chrome --headless=new --use-gl=angle --use-angle=swiftshader --disable-features=LocalNetworkAccessChecks" --experimental-multiple-windows --test-meta mode=auth,type=short --config-file ./.testcaferc.cjs $(TESTCAFE_VIDEO) --test "testname" "tests/acceptance"')
 	(cd frontend &&	npm run testcafe -- "chrome --headless=new --use-gl=angle --use-angle=swiftshader --disable-features=LocalNetworkAccessChecks" --test-grep "^(Common|Core)\:*" --test-meta mode=auth,type=short --config-file ./.testcaferc.cjs $(TESTCAFE_VIDEO) "tests/acceptance")
 acceptance-api:
 	$(info Running JS acceptance-api tests in Chrome...)
@@ -985,13 +986,16 @@ git-pull:
 		git -C "$$d" pull --ff-only || echo "Warning: git pull failed in $$d"; \
 	done;
 GIT_BRANCH_ORIGIN := $(origin BRANCH)
-git-checkout: override export BRANCH := $(value BRANCH)
+# Passes BRANCH to the recipes unexpanded; GNU Make 3.81 on macOS cannot parse "override export" on a target.
+ifeq ($(GIT_BRANCH_ORIGIN),command line)
+override BRANCH := $(value BRANCH)
+export BRANCH
+endif
 git-checkout:
 	@[ "$(GIT_BRANCH_ORIGIN)" = "command line" ] && [ -n "$$BRANCH" ] || { echo 'Usage: make git-checkout BRANCH=<branch>'; exit 2; }
 	@bash ./scripts/git-checkout.sh "$$BRANCH"
 git-develop:
 	@bash ./scripts/git-checkout.sh develop
-git-rebase: override export BRANCH := $(value BRANCH)
 git-rebase:
 	@if [ "$(GIT_BRANCH_ORIGIN)" = "command line" ]; then b="$$BRANCH"; else b=develop; fi; \
 	bash ./scripts/git-checkout.sh --rebase "$$b"

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -101,7 +102,8 @@ func withStderr(err error, stderr string) error {
 }
 
 // runConvertCmd runs a conversion command within the budget once its decode estimate has been admitted. A heif-dec
-// command writes to a new folder in tempDir, if not empty, from which the file of the primary image is moved.
+// command writes to a new folder in tempDir, if not empty, from which the file of the primary image is moved,
+// and a command with a file for standard input is run by runWithStdinFile.
 func runConvertCmd(c *ConvertCmd, budget *ConvertBudget, stderr func() string, tempDir string) error {
 	release, err := c.Admit()
 
@@ -115,7 +117,30 @@ func runConvertCmd(c *ConvertCmd, budget *ConvertBudget, stderr func() string, t
 		return runHeifDecode(c, budget, stderr, tempDir)
 	}
 
+	if c.StdinFile != "" {
+		return runWithStdinFile(c, budget, stderr)
+	}
+
 	return budget.Run(c.Cmd, stderr)
+}
+
+// runWithStdinFile runs a conversion command with its input file on standard input. The file is open only while
+// the command runs, and errors name it, since the command cannot.
+func runWithStdinFile(c *ConvertCmd, budget *ConvertBudget, stderr func() string) error {
+	file, err := os.Open(c.StdinFile)
+
+	if err == nil {
+		defer func() { _ = file.Close() }()
+
+		c.Cmd.Stdin = file
+		err = budget.Run(c.Cmd, stderr)
+	}
+
+	if err != nil {
+		return fmt.Errorf("%s: %w", filepath.Base(c.StdinFile), err)
+	}
+
+	return nil
 }
 
 // LogConvertError reports a failed conversion command, naming the deadline when one was hit so

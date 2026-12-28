@@ -59,7 +59,7 @@ func TestMediaFile_Colors_Testdata(t *testing.T) {
 			Colors:    colors.Colors{1, 1, 1, 4, 4, 4, 4, 4, 4},
 			MainColor: 4,
 			Luminance: colors.LightMap{12, 12, 12, 15, 15, 15, 15, 15, 15},
-			Chroma:    1,
+			Chroma:    0,
 		},
 	}
 

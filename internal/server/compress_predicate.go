@@ -63,7 +63,6 @@ func NewShouldCompressFn(conf *config.Config) func(c *gin.Context) bool {
 		conf.BaseUri(config.ApiUri + "/albums"),
 		conf.BaseUri(config.ApiUri + "/labels"),
 		conf.BaseUri(config.ApiUri + "/videos"),
-		conf.BaseUri(proxy.PathPrefix),
 		// Bundled and custom static assets are served with precompressed
 		// .zst / .gz siblings via PrecompressedStatic; bypass the runtime
 		// encoder so it never re-encodes an already-encoded body and so
@@ -71,6 +70,11 @@ func NewShouldCompressFn(conf *config.Config) func(c *gin.Context) bool {
 		// encoded code path on these routes.
 		conf.BaseUri(config.StaticUri),
 		conf.BaseUri(config.CustomStaticUri),
+	}
+
+	// Instances compress the responses that the Portal proxy forwards.
+	if proxy.PathPrefix != "" {
+		excludedPrefixes = append(excludedPrefixes, conf.BaseUri(proxy.PathPrefix))
 	}
 
 	return func(c *gin.Context) bool {

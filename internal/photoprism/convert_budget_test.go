@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/proc"
 )
 
@@ -84,6 +85,49 @@ func TestConvertBudget_Run(t *testing.T) {
 		err := b.Run(exec.Command("/bin/sh", "-c", "exit 5"), func() string { return "" })
 		assert.Error(t, err)
 		assert.False(t, errors.Is(err, proc.ErrTimeout))
+	})
+}
+
+func TestRunWithStdinFile(t *testing.T) {
+	dir := t.TempDir()
+	fileName := filepath.Join(dir, "input.svg")
+	data := strings.Repeat("0123456789abcdef", 16384)
+	require.NoError(t, os.WriteFile(fileName, []byte(data), 0o600))
+
+	t.Run("Success", func(t *testing.T) {
+		out := new(strings.Builder)
+		cmd := exec.Command("/bin/cat")
+		cmd.Stdout = out
+
+		require.NoError(t, runConvertCmd(NewConvertCmd(cmd).WithStdinFile(fileName), NewConvertBudget(time.Minute), nil, dir))
+
+		assert.Equal(t, data, out.String())
+		file, ok := cmd.Stdin.(*os.File)
+		require.True(t, ok)
+		assert.ErrorIs(t, file.Close(), os.ErrClosed)
+	})
+	t.Run("CommandFails", func(t *testing.T) {
+		cmd := exec.Command("/bin/sh", "-c", "exit 3")
+
+		err := runConvertCmd(NewConvertCmd(cmd).WithStdinFile(fileName), NewConvertBudget(time.Minute), func() string { return "Error reading SVG stdin" }, dir)
+
+		require.Error(t, err)
+		assert.Equal(t, "input.svg: exit status 3: Error reading SVG stdin", err.Error())
+		file, ok := cmd.Stdin.(*os.File)
+		require.True(t, ok)
+		assert.ErrorIs(t, file.Close(), os.ErrClosed)
+	})
+	t.Run("Timeout", func(t *testing.T) {
+		cmd := exec.Command("/bin/sh", "-c", "sleep 30")
+		err := runConvertCmd(NewConvertCmd(cmd).WithStdinFile(fileName), NewConvertBudget(100*time.Millisecond), nil, dir)
+		assert.ErrorIs(t, err, proc.ErrTimeout)
+	})
+	t.Run("MissingFile", func(t *testing.T) {
+		cmd := exec.Command("/bin/cat")
+		err := runConvertCmd(NewConvertCmd(cmd).WithStdinFile(filepath.Join(dir, "missing.svg")), NewConvertBudget(time.Minute), nil, dir)
+		assert.ErrorIs(t, err, os.ErrNotExist)
+		assert.Contains(t, clean.Error(err), "missing.svg")
+		assert.Nil(t, cmd.Process, "the command is not started")
 	})
 }
 

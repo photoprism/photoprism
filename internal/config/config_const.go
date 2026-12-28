@@ -51,6 +51,9 @@ const DefaultWakeupIntervalSeconds = int(15 * 60) // 15 Minutes
 // DefaultWakeupInterval is the default worker interval as a duration.
 const DefaultWakeupInterval = time.Second * time.Duration(DefaultWakeupIntervalSeconds)
 
+// DefaultHttpPort is the port the web server listens on unless another valid port is configured.
+const DefaultHttpPort = 2342
+
 // DefaultHttpHeaderTimeout is the default timeout for reading request headers.
 const DefaultHttpHeaderTimeout = 15 * time.Second
 

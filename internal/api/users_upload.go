@@ -275,9 +275,10 @@ func UploadUserFiles(router *gin.RouterGroup) {
 		// Check if the uploaded file may contain inappropriate content.
 		if len(uploads) > 0 && !conf.UploadNSFW() {
 			screeningStatus := nsfw.StatusSafe
+			screenedNames := make(screenedFiles, len(uploads))
 
 			for _, filename := range uploads {
-				screeningStatus = aggregateNSFWStatus(screeningStatus, nsfwUploadStatus(filename))
+				screeningStatus = aggregateNSFWStatus(screeningStatus, screenUpload(uploadDir, filename, screenedNames))
 			}
 
 			if rejectNSFWUpload(screeningStatus) {
@@ -285,8 +286,10 @@ func UploadUserFiles(router *gin.RouterGroup) {
 				Abort(c, http.StatusForbidden, i18n.ErrOffensiveUpload)
 				return
 			} else if screeningStatus == nsfw.StatusUnavailable {
-				event.AuditWarn([]string{ClientIP(c), "session %s", "upload files", "admitted without a screening decision"}, s.RefID)
+				auditUndecidedUpload(c, s)
 			}
+
+			recordScreenedUploads(uploadDir, screenedNames)
 		}
 
 		screened = true
@@ -327,7 +330,11 @@ func discardUpload(s *entity.Session, token string) {
 
 	if err != nil {
 		return
-	} else if err = os.RemoveAll(dir); err != nil {
+	}
+
+	forgetScreenedUploads(dir)
+
+	if err = os.RemoveAll(dir); err != nil {
 		log.Warnf("upload: failed to remove staged files (%s)", clean.Error(err))
 	} else {
 		log.Infof("upload: removed rejected files of upload %s", clean.Log(batch))
@@ -572,6 +579,19 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 			defer release()
 		}
 
+		// Staged files without a screening record are screened before they are imported. This needs the processing
+		// slot, since it is as demanding as the import.
+		if !conf.UploadNSFW() {
+			if refused, screenErr := screenStagedUploads(c, s, conf, uploadPath); screenErr != nil {
+				log.Errorf("upload: could not screen staged files (%s)", clean.Error(screenErr))
+				Abort(c, http.StatusInternalServerError, i18n.ErrUploadFailed)
+				return
+			} else if refused {
+				Abort(c, http.StatusForbidden, i18n.ErrOffensiveUpload)
+				return
+			}
+		}
+
 		imp := get.Import()
 
 		// Get destination folder.
@@ -608,6 +628,7 @@ func ProcessUserUpload(router *gin.RouterGroup) {
 			if err = os.Remove(uploadPath); err != nil {
 				event.SystemError([]string{"upload", "delete empty folder %s", "%s"}, clean.Log(uploadPath), clean.ErrorFull(err))
 			} else {
+				forgetScreenedUploads(uploadPath)
 				event.SystemInfo([]string{"upload", "deleted empty folder %s"}, clean.Log(uploadPath))
 			}
 		}

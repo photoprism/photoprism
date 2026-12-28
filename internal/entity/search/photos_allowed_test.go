@@ -378,9 +378,19 @@ func TestScopeDenied(t *testing.T) {
 
 func TestHasScope(t *testing.T) {
 	assert.True(t, hasScope("as6sg6bxpogaaba8"))
+	assert.True(t, hasScope("as6sg6bxpogaaba8\xff"))
 
-	for _, s := range []string{"", " ", "0", "-1", "null", "nil", "none"} {
-		assert.False(t, hasScope(s), s)
+	for _, s := range []string{"", " ", "0", "-1", "null", "nil", "none", "null\xff", "0\x00", "none\xff", "-1\x00", "\xffn\x00ull", "\xff"} {
+		assert.False(t, hasScope(s), "%q", s)
+
+	}
+
+	// The answer does not change when the searches parse the form.
+	for _, s := range []string{"as6sg6bxpogaaba8\xff", "null\xff", "0\x00", "\xff"} {
+		photos, geo := form.SearchPhotos{Scope: s}, form.SearchPhotosGeo{Scope: s}
+		_, _ = photos.ParseQueryString(), geo.ParseQueryString()
+		assert.Equal(t, hasScope(s), hasScope(photos.Scope), "%q", s)
+		assert.Equal(t, hasScope(s), hasScope(geo.Scope), "%q", s)
 	}
 }
 
@@ -388,7 +398,7 @@ func TestHasScope(t *testing.T) {
 func TestEmptyScope(t *testing.T) {
 	sess := entity.SessionFixtures.Pointer("alice")
 
-	for _, scope := range []string{"null", "0"} {
+	for _, scope := range []string{"null", "0", "null\xff", "0\x00"} {
 		photos, _, err := UserPhotos(form.SearchPhotos{Scope: scope, Count: 10}, sess)
 		require.NoError(t, err, scope)
 		assert.NotEmpty(t, photos, scope)
