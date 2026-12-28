@@ -11,6 +11,7 @@ import ShareDialog from "../page-model/dialog-share";
 import Photo from "../page-model/photo";
 import Places from "../page-model/places";
 import Settings from "../page-model/settings";
+import Notifies from "../page-model/notifications";
 import { expectSharedFile, shareClientScript } from "../page-model/share";
 
 fixture`Test link sharing`.page`${testcafeconfig.url}`;
@@ -25,6 +26,7 @@ const sharedialog = new ShareDialog();
 const photo = new Photo();
 const places = new Places();
 const settings = new Settings();
+const notifies = new Notifies();
 
 test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view, delete shared albums", async (t) => {
   await page.login("admin", "photoprism");
@@ -270,7 +272,7 @@ test.meta("testID", "sharing-004").meta({ type: "short", mode: "auth" }).clientS
   await t.expect(settings.downloadInput.checked).ok();
   try {
     await t.click(settings.downloadCheckbox).expect(settings.downloadInput.checked).notOk();
-    await t.expect(settings.changesSaved.withText("Changes successfully saved").visible).ok();
+    await t.expect(notifies.message.withText("Changes successfully saved").visible).ok();
     await t.useRole(Role.anonymous()).navigateTo("/s/2t6124pb6d/holiday");
     await t.expect(toolbar.toolbarSecondTitle.withText("Holiday").visible).ok();
     await photoviewer.openPhotoViewerByTitle("Albums / 2015");
@@ -282,7 +284,7 @@ test.meta("testID", "sharing-004").meta({ type: "short", mode: "auth" }).clientS
     await menu.openPage("settings");
     if (!(await settings.downloadInput.checked)) {
       await t.click(settings.downloadCheckbox).expect(settings.downloadInput.checked).ok();
-      await t.expect(settings.changesSaved.withText("Changes successfully saved").visible).ok();
+      await t.expect(notifies.message.withText("Changes successfully saved").visible).ok();
     }
   }
 });

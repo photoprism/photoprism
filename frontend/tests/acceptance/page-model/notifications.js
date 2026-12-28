@@ -5,6 +5,7 @@ const waitAfterClick = 350; // Please note that all t.click have to wait to allo
 
 export default class Page {
   constructor() {
+    this.message = Selector(".p-notify__text");
     this.notifyClose250 = Selector(".p-notify__close", {timeout: 250});    
   }
 

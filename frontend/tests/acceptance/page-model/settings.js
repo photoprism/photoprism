@@ -2,7 +2,6 @@ import { Selector } from "testcafe";
 
 export default class Page {
   constructor() {
-    this.changesSaved = Selector(".p-notify__text");
     this.generalTab = Selector("#tab-settings_general");
     this.languageInput = Selector(".input-language input:not([type='hidden'])");
     this.languageOpenSelection = Selector(".input-language div.v-input__control");

@@ -1155,7 +1155,7 @@ test.meta("testID", "settings-general-025").meta({ type: "short", mode: "auth" }
 
   try {
     await t.click(settings.shareCheckbox).expect(settings.shareInput.checked).notOk();
-    await t.expect(settings.changesSaved.withText("Changes successfully saved").visible).ok();
+    await t.expect(notifies.message.withText("Changes successfully saved").visible).ok();
     await photoviewer.openPhotoViewerForSearch("name:elephantRAW");
     await photoviewer.checkPhotoViewerActionAvailability("download", true);
     await photoviewer.checkPhotoViewerActionAvailability("share", true);
@@ -1167,7 +1167,7 @@ test.meta("testID", "settings-general-025").meta({ type: "short", mode: "auth" }
     await t.expect(settings.shareInput.exists).ok();
     if (!(await settings.shareInput.checked)) {
       await t.click(settings.shareCheckbox).expect(settings.shareInput.checked).ok();
-      await t.expect(settings.changesSaved.withText("Changes successfully saved").visible).ok();
+      await t.expect(notifies.message.withText("Changes successfully saved").visible).ok();
     }
   }
 });
