@@ -320,12 +320,18 @@ func clusterNodeCounts(conf *config.Config) (map[string]int, error) {
 	return counts, nil
 }
 
+// auditProbeTimeout limits how long a request for the metrics waits to find out whether audit events can be written.
+const auditProbeTimeout = 2 * time.Second
+
 // registerAuditMetrics registers the recording status of audit events. There are none if recording is off, so that the
 // monitoring notices this as missing data.
 func registerAuditMetrics(factory promauto.Factory) {
 	if !activity.Enabled() {
 		return
 	}
+
+	// If nothing was recorded recently, this finds out whether it is possible.
+	activity.Probe(auditProbeTimeout)
 
 	audit := activity.CurrentStatus()
 

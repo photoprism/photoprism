@@ -181,7 +181,7 @@ func (r *recorder) write(batch []*item) error {
 	defer r.writeMu.Unlock()
 
 	r.setWriting(time.Now())
-	defer r.setWriting(time.Time{})
+	defer r.endWriting()
 
 	var n int
 
@@ -214,6 +214,14 @@ func (r *recorder) setWriting(t time.Time) {
 	defer r.mu.Unlock()
 
 	r.writing = t
+}
+
+// endWriting remembers when the last write has ended.
+func (r *recorder) endWriting() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	r.writing, r.attempted = time.Time{}, time.Now()
 }
 
 // writeDirect writes an entry, which is lost if that fails.

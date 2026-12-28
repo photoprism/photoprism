@@ -79,6 +79,8 @@ type recorder struct {
 	gapOpen       bool      // More entries can be added to the last gap.
 	gapSaved      bool      // The head file holds lost entries that were not recorded yet.
 	writing       time.Time // Start of the write that is running, if any.
+	attempted     time.Time // End of the last write, also if it has failed.
+	probing       bool      // A write that Probe has started is running.
 	failing       bool
 	status        Status
 	breakIDs      []uint // Entries with which writers of this process have recorded a break.

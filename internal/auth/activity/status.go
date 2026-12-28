@@ -34,6 +34,55 @@ func (r *recorder) currentStatus() Status {
 	return result
 }
 
+// probeInterval is the time after which the outcome of the last write no longer tells whether entries can be written.
+const probeInterval = 10 * time.Second
+
+// Probe finds out whether entries can be written by a write without any, unless one was attempted recently, and waits
+// for the outcome until the timeout. Otherwise, the status is that of the last entry, which can be long ago, as almost
+// no action succeeds without the database.
+func Probe(timeout time.Duration) {
+	r := current.Load()
+
+	if r == nil {
+		return
+	}
+
+	select {
+	case <-r.probe():
+	case <-time.After(timeout):
+	}
+}
+
+// probe starts a write without entries if necessary, and returns a channel that is closed once it has ended.
+func (r *recorder) probe() <-chan struct{} {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	done := make(chan struct{})
+
+	// While entries are waiting, the writer finds out itself, and a write without them must not report a success.
+	if r.state > stateRunning || r.probing || !r.writing.IsZero() || len(r.queue)+len(r.pending) > 0 ||
+		time.Since(r.attempted) < probeInterval {
+		close(done)
+		return done
+	}
+
+	r.probing = true
+
+	// The lock ensures that close waits for it.
+	r.background.Go(func() {
+		defer close(done)
+
+		event.Safe(func() { _ = r.write(nil) })
+
+		r.mu.Lock()
+		r.probing = false
+		r.mu.Unlock()
+	})
+
+	return done
+}
+
 // stalledAfter is the time after which a write that has not returned counts as failed.
 var stalledAfter = 30 * time.Second
 

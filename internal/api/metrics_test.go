@@ -250,6 +250,7 @@ func TestGetMetrics_Audit(t *testing.T) {
 		// Without the signing key, nothing can be written.
 		activitytest.Start(t)
 		activity.Configure(activity.Options{KeysPath: t.TempDir()})
+		assert.Zero(t, metrics(t)["recording"], "this is noticed before an action is recorded")
 		activity.Record(activity.Entry{Channel: activity.ChannelDelete, Action: activity.ActionDelete})
 
 		m := metrics(t)

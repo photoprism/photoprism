@@ -48,7 +48,7 @@ activity.Record(activity.Entry{
 - **Lost entries** are copied to the system log without changed values, counted in `Status.Failures`, and followed by a `gap` entry with their time span and number by action as soon as one can be written.
 - **`Close`** writes what is queued and stops the writer. Entries that remain after the timeout, or are recorded later, are lost. They are saved in the head file, so that the next writer records the gap.
 
-`CurrentStatus` reports whether recording works. It fails with the first error, or if a write has not returned after 30 seconds, and recovers with the next successful write.
+`CurrentStatus` reports whether the last write has worked. As there may be no entry for a long time, also because hardly any action succeeds without the database, `Probe` first writes nothing in a transaction if the last write was more than 10 seconds ago. The metrics call it, so the status is current when it is read, and an idle server that is not monitored does not wake up the database. This covers the connection, the head row, and the key, but not whether rows can be inserted, and it is skipped while entries are waiting. Recording fails with the first error, or if a write has not returned after 30 seconds, and recovers with the next successful write.
 
 ### Signed Chain
 
