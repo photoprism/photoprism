@@ -75,15 +75,22 @@ func Start(t *testing.T) *Log {
 	keysPath := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(keysPath, fs.AuditKeyFile), []byte("test"), fs.ModeSecretFile))
 
+	Reset(t)
+	activity.Configure(activity.Options{KeysPath: keysPath, Signer: func(bool) (activity.Signer, error) { return signer{}, nil }})
+	t.Cleanup(activity.Disable)
+
+	return &Log{t: t}
+}
+
+// Reset empties the tables, as in a new database.
+func Reset(t *testing.T) {
+	t.Helper()
+
 	for _, m := range []any{&entity.AuditEventTarget{}, &entity.AuditEvent{}, &entity.AuditEventHead{}} {
 		require.NoError(t, entity.UnscopedDb().Where("1 = 1").Delete(m).Error)
 	}
 
 	require.NoError(t, entity.CreateAuditEventHead(entity.UnscopedDb()))
-	activity.Configure(activity.Options{KeysPath: keysPath, Signer: func(bool) (activity.Signer, error) { return signer{}, nil }})
-	t.Cleanup(activity.Disable)
-
-	return &Log{t: t}
 }
 
 // Events returns the entries since the last call in their order.

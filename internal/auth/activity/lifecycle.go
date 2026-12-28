@@ -1,7 +1,6 @@
 package activity
 
 import (
-	"context"
 	"errors"
 	"os"
 	"time"
@@ -26,8 +25,8 @@ func systemItem(action Action, data map[string]any) *item {
 	})
 }
 
-// start starts the writer of a server, records the start, and checks the existing entries in the background. An error
-// is reported by the recording status, and the writer tries again.
+// start starts the writer of a server, records the start, and runs the daily check in the background, as a server that is
+// not up at night has no other. An error is reported by the recording status, and the writer tries again.
 func (r *recorder) start() error {
 	if err := r.setRunning(); err != nil {
 		return err
@@ -48,14 +47,7 @@ func (r *recorder) start() error {
 		r.stop()
 	}()
 
-	r.background.Go(func() {
-		r.checkMu.Lock()
-		defer r.checkMu.Unlock()
-
-		if _, checkErr := r.check(r.ctx); checkErr != nil && !errors.Is(checkErr, context.Canceled) {
-			event.SystemWarn([]string{"audit", "failed to check entries", "%s"}, clean.Error(checkErr))
-		}
-	})
+	r.background.Go(func() { event.Safe(func() { _ = r.daily(r.ctx) }) })
 
 	return err
 }

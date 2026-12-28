@@ -718,7 +718,7 @@ func TestCommitBatch_LostConnection(t *testing.T) {
 
 			require.NoError(t, r.write(batch))
 			assert.Equal(t, []string{"1upload", "2upload", "gap", "aupload"}, paths(t))
-			assert.Equal(t, Result{Checked: 4}, verifyChain(t))
+			assert.Equal(t, Result{Checked: 4, Lost: 1}, verifyChain(t))
 
 			file, state, err := readHead(opt.KeysPath, testSigner("test"))
 
@@ -1264,11 +1264,13 @@ func TestAuditTrail_Add(t *testing.T) {
 		{ID: 11, Channel: "audit", Action: "reset", Data: `{"previous":20}`},
 		{ID: 12, Channel: "audit", Action: "restore", Data: `{`},
 		{ID: 13, Channel: "delete", Action: "restore", Data: `{"first":1,"last":9}`},
+		{ID: 14, Channel: "audit", Action: "gap", Data: `{"first":"2026-12-28T12:00:00Z","last":"2026-12-28T12:01:00Z","count":3}`},
+		{ID: 15, Channel: "delete", Action: "gap", Data: `{"count":5}`},
 	} {
 		a.add(e)
 	}
 
-	assert.Equal(t, auditTrail{removed: 5, removedHash: "b",
+	assert.Equal(t, auditTrail{removed: 5, removedHash: "b", purgeID: 8, lost: 3,
 		breaks:   []recordedBreak{{Break: Break{6, 6, ReasonChanged}, id: 9}},
 		restores: []Break{{Reason: "restore"}, {Reason: "reset"}},
 	}, a, "the checkpoint with the highest ID counts")

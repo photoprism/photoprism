@@ -57,6 +57,11 @@ func Start(conf *config.Config) {
 			log.Errorf("scheduler: %s (backup)", err)
 		}
 
+		// Schedule the daily check of the audit events, which also runs after each start.
+		if err = scheduleActivity(); err != nil {
+			event.SystemError([]string{"scheduler", "audit", "%s"}, clean.ErrorFull(err))
+		}
+
 		// Only portals issue JWTs, so only they need a signing key to rotate. The startup
 		// check runs as well, since a portal that is never up at the scheduled hour would
 		// otherwise never reach a tick.
@@ -128,6 +133,8 @@ func Shutdown() {
 	log.Info("shutting down workers")
 
 	stop <- true
+
+	cancelActivity()
 
 	if Scheduler != nil {
 		if err := Scheduler.Shutdown(); err != nil {

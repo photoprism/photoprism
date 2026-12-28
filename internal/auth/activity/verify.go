@@ -47,6 +47,7 @@ type Result struct {
 	Recorded []Break // Breaks from entries that record one.
 	Restores []Break // Ranges lost by a restore or reset, from the entries that record it.
 	Unclean  int     // Starts that follow no stop.
+	Lost     uint64  // Entries that could not be written, from the entries that record it.
 }
 
 // Verify checks the signatures and the order of all entries without changing anything. An error means that they
@@ -175,10 +176,13 @@ type recordedBreak struct {
 
 // auditTrail holds what the entries about the log itself say. Only those with a valid signature count.
 type auditTrail struct {
-	removed     uint   // ID of the last entry removed by retention.
-	removedHash string // Hash of that entry.
+	removed     uint      // ID of the last entry removed by retention.
+	removedHash string    // Hash of that entry.
+	purgeID     uint      // ID of the last entry that records a removal by retention.
+	purged      time.Time // Time of that entry.
 	breaks      []recordedBreak
 	restores    []Break
+	lost        uint64 // Number of lost entries.
 }
 
 // add adds an entry with a valid signature.
@@ -190,6 +194,19 @@ func (a *auditTrail) add(e entity.AuditEvent) {
 		Reason string `json:"reason"`
 	}
 
+	// The first and last values of a gap are times.
+	if Action(e.Action) == ActionGap {
+		var lost struct {
+			Count uint64 `json:"count"`
+		}
+
+		if json.Unmarshal([]byte(e.Data), &lost) == nil && Channel(e.Channel) == ChannelAudit {
+			a.lost += lost.Count
+		}
+
+		return
+	}
+
 	// Without ranges, the data can be empty.
 	if Channel(e.Channel) != ChannelAudit || e.Data != "" && json.Unmarshal([]byte(e.Data), &data) != nil {
 		return
@@ -197,6 +214,10 @@ func (a *auditTrail) add(e entity.AuditEvent) {
 
 	switch b := (Break{First: data.First, Last: data.Last, Reason: data.Reason}); Action(e.Action) {
 	case ActionCheckpoint:
+		if e.ID > a.purgeID {
+			a.purgeID, a.purged = e.ID, e.EventTime.UTC()
+		}
+
 		// Checkpoints of two servers may not be in order.
 		if data.Last > a.removed {
 			a.removed, a.removedHash = data.Last, data.Hash
@@ -206,6 +227,14 @@ func (a *auditTrail) add(e entity.AuditEvent) {
 	case ActionRestore, ActionReset:
 		a.restores = append(a.restores, Break{First: data.First, Last: data.Last, Reason: e.Action})
 	}
+}
+
+// purgedWithin reports whether retention has removed entries within the interval. A time ahead of the clock counts only
+// within the tolerance, as it is wrong otherwise and would stop the retention.
+func (a *auditTrail) purgedWithin(now time.Time, interval time.Duration) bool {
+	age := now.Sub(a.purged)
+
+	return a.purgeID > 0 && interval > 0 && age < interval && age > -clockTolerance
 }
 
 // known returns the ranges in which breaks with the reason are not reported again. A restore explains only that
@@ -417,6 +446,7 @@ func (r *recorder) verifyChain(ctx context.Context, db *gorm.DB, signer Signer) 
 	}
 
 	c.result.New = c.finish(&c.trail)
+	c.result.Lost = c.trail.lost
 	c.result.Restores = append(slices.Clone(c.trail.restores), c.result.Restores...)
 
 	for _, b := range c.trail.breaks {

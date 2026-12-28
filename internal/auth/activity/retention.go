@@ -10,6 +10,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
@@ -21,7 +22,31 @@ const (
 	purgeRows = 1000
 	// clockTolerance is how far the time of an entry can be ahead of the clock.
 	clockTolerance = 24 * time.Hour
+	// purgeInterval is the time after which Daily removes entries again, so that restarts do not lift the limit.
+	purgeInterval = 20 * time.Hour
+	// DefaultRetentionDays is the retention period in days if none is configured, which is about 6 months.
+	DefaultRetentionDays = 183
+	// maxRetentionDays limits the retention period, as a longer one does not fit into a duration.
+	maxRetentionDays = 36500
 )
+
+// ValidRetentionDays returns the retention period in days that applies to a configured value, which is -1 if entries
+// are kept forever. Any other value below 1 results in the default, and one above the maximum in the maximum.
+func ValidRetentionDays(days int) int {
+	switch {
+	case days == -1:
+		return days
+	case days < 1:
+		return DefaultRetentionDays
+	default:
+		return min(days, maxRetentionDays)
+	}
+}
+
+// RetentionPeriod returns the value of Options.Retention for a configured number of days.
+func RetentionPeriod(days int) time.Duration {
+	return time.Duration(ValidRetentionDays(days)) * 24 * time.Hour
+}
 
 // purgeRange is a range of entries that a purge removes.
 type purgeRange struct {
@@ -44,6 +69,45 @@ func Purge(ctx context.Context, now time.Time) (removed int64, err error) {
 	r.checkMu.Lock()
 	defer r.checkMu.Unlock()
 
+	return r.purge(ctx, now, 0)
+}
+
+// Daily checks all entries, and removes expired ones like Purge unless this was done within the last 20 hours. It can
+// therefore run after each start as well, and in several servers that share a database. Errors are logged.
+func Daily(ctx context.Context) error {
+	r := current.Load()
+
+	if r == nil {
+		return errOff
+	}
+
+	return r.daily(ctx)
+}
+
+// daily implements Daily. If another check is running, e.g. the one after the start, there is nothing left to do.
+func (r *recorder) daily(ctx context.Context) error {
+	if !r.checkMu.TryLock() {
+		return nil
+	}
+
+	defer r.checkMu.Unlock()
+
+	_, err := r.purge(ctx, time.Now(), purgeInterval)
+
+	if err != nil && ctx.Err() == nil && r.ctx.Err() == nil {
+		event.SystemWarn([]string{"audit", "daily check failed", "%s"}, clean.Error(err))
+	}
+
+	return err
+}
+
+// purge checks all entries, and then removes expired ones unless this was done within the interval, for callers that
+// hold checkMu. It stops when the recorder is closed.
+func (r *recorder) purge(ctx context.Context, now time.Time, interval time.Duration) (removed int64, err error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	defer context.AfterFunc(r.ctx, cancel)()
+
 	c, err := r.check(ctx)
 
 	if err != nil || r.opt.Retention <= 0 || c.result.Checked == 0 {
@@ -60,31 +124,57 @@ func Purge(ctx context.Context, now time.Time) (removed int64, err error) {
 	}
 
 	// Entries that an interrupted purge has left behind.
-	if removed, err = removeEvents(ctx, db, trail.removed); err != nil {
+	if removed, err = r.removeExpired(ctx, db, &trail, trail.removed); err != nil {
 		return removed, err
+	} else if trail.purgedWithin(now, interval) {
+		return removed, nil
 	}
 
 	p, err := findExpired(ctx, db, c.signer, &trail, now.UTC(), r.opt.Retention)
 
-	if err != nil || p.Count == 0 {
-		return removed, err
-	} else if err = r.write([]*item{p.item(r.opt.Retention)}); err != nil {
+	// Another process that shares the database may have removed entries in the meantime.
+	outdated := func(tx *gorm.DB) bool {
+		latest, trailErr := readTrail(tx, c.signer)
+		return trailErr == nil && latest.purgeID != trail.purgeID
+	}
+
+	if errors.Is(err, errChanged) && outdated(db) {
+		return removed, nil
+	} else if err != nil || p.Count == 0 {
 		return removed, err
 	}
 
-	n, err := removeEvents(ctx, db, p.Last)
+	it := p.item(r.opt.Retention)
+	it.obsolete = outdated
 
-	removed += n
+	// A server that is stopping leaves the rest to the next one.
+	if err = ctx.Err(); err != nil {
+		return removed, err
+	} else if err = r.write([]*item{it}); err != nil {
+		return removed, err
+	} else if !r.isStored(it) {
+		return removed, nil
+	}
 
-	event.SystemInfo([]string{"audit", "removed %d entries from %s to %s"}, removed,
-		p.From.Format(time.RFC3339), p.To.Format(time.RFC3339))
+	n, err := r.removeExpired(ctx, db, &trail, p.Last)
+
+	return removed + n, err
+}
+
+// removeExpired removes the entries up to the ID last, which an entry has to name before, and logs their number. The
+// integrity recovers once the last recorded break is removed.
+func (r *recorder) removeExpired(ctx context.Context, db *gorm.DB, trail *auditTrail, last uint) (removed int64, err error) {
+	if removed, err = removeEvents(ctx, db, last); removed > 0 {
+		event.SystemInfo([]string{"audit", "removed %d entries up to id %d"}, removed, last)
+	}
 
 	if err != nil {
 		return removed, err
 	}
 
-	// The integrity recovers once retention has removed the last break.
-	r.dropBreaks(len(slices.DeleteFunc(trail.breaks, func(b recordedBreak) bool { return b.id > p.Last })))
+	n := len(trail.breaks)
+	trail.breaks = slices.DeleteFunc(trail.breaks, func(b recordedBreak) bool { return b.id <= last })
+	r.dropBreaks(n - len(trail.breaks))
 
 	return removed, nil
 }
@@ -180,8 +270,16 @@ func findExpired(ctx context.Context, db *gorm.DB, signer Signer, trail *auditTr
 	return p, nil
 }
 
+// errNotRemoved is returned if the database reports no error, but the entries still exist.
+var errNotRemoved = errors.New("the database has not removed expired entries")
+
 // removeEvents removes the entries up to the ID last with their targets.
 func removeEvents(ctx context.Context, db *gorm.DB, last uint) (removed int64, err error) {
+	var (
+		until uint
+		batch int64
+	)
+
 	for last > 0 {
 		if err = ctx.Err(); err != nil {
 			return removed, err
@@ -189,13 +287,15 @@ func removeEvents(ctx context.Context, db *gorm.DB, last uint) (removed int64, e
 
 		var ids []uint
 
-		if err = db.Model(&entity.AuditEvent{}).Where("id <= ?", last).Order("id").Limit(purgeRows).Pluck("id", &ids).Error; err != nil {
+		if err = db.Model(&entity.AuditEvent{}).Where("id > 0 AND id <= ?", last).Order("id").Limit(purgeRows).Pluck("id", &ids).Error; err != nil {
 			return removed, err
 		} else if len(ids) == 0 {
 			return removed, nil
+		} else if ids[0] <= until {
+			return removed - batch, errNotRemoved
 		}
 
-		until := ids[len(ids)-1]
+		until = ids[len(ids)-1]
 
 		if err = entity.RetryLock("remove audit events", func() error {
 			return db.Transaction(func(tx *gorm.DB) error {
@@ -209,7 +309,8 @@ func removeEvents(ctx context.Context, db *gorm.DB, last uint) (removed int64, e
 			return removed, err
 		}
 
-		removed += int64(len(ids))
+		batch = int64(len(ids))
+		removed += batch
 	}
 
 	return removed, nil

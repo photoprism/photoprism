@@ -107,7 +107,9 @@ func commitBatch(r *recorder, batch []*item) (n int, err error) {
 		}
 
 		// Entries of an attempt that was committed are not written again.
-		batch = slices.DeleteFunc(slices.Clone(batch), func(it *item) bool { return it.stored })
+		batch = slices.DeleteFunc(slices.Clone(batch), func(it *item) bool {
+			return it.stored || it.obsolete != nil && it.obsolete(tx)
+		})
 
 		if h.lastID, h.lastHash, h.lastKeyID, err = lastEvent(tx); err != nil {
 			return err

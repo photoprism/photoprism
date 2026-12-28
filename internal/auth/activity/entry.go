@@ -5,6 +5,8 @@ import (
 	"strings"
 	"time"
 
+	"gorm.io/gorm"
+
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form/changes"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -175,6 +177,8 @@ type item struct {
 	fields  [][]string // Names of the changed fields of each target.
 	size    int
 	stored  bool // The entry was written, which only commitBatch reads and sets.
+
+	obsolete func(tx *gorm.DB) bool // Reports in the transaction that the entry must not be written, if set.
 }
 
 // newItem converts an entry, so that the values it refers to can change once Record has returned. Every text is

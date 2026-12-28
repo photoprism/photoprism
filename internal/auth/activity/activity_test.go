@@ -197,6 +197,9 @@ func testKeysPath(t *testing.T) string {
 
 	require.NoError(t, os.WriteFile(filepath.Join(dir, fs.AuditKeyFile), []byte("test"), fs.ModeSecretFile))
 
+	// A writer that is running must not create files while the folder is removed.
+	t.Cleanup(stopWriter)
+
 	return dir
 }
 
@@ -554,6 +557,7 @@ func TestRecord_Refused(t *testing.T) {
 
 		assert.Equal(t, []string{"a", "b", "", "c"}, paths)
 		assert.Equal(t, []string{"upload", "upload", "gap", "upload"}, actions)
+		assert.EqualValues(t, 1, verifyChain(t).Lost)
 		assert.EqualValues(t, 1, CurrentStatus().Failures)
 		assert.True(t, CurrentStatus().Recording)
 

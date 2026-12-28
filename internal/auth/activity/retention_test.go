@@ -3,14 +3,19 @@ package activity
 import (
 	"context"
 	"fmt"
+	"math"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/pkg/dsn"
 )
 
 const day = 24 * time.Hour
@@ -396,6 +401,290 @@ func TestPurge_Concurrent(t *testing.T) {
 	assert.Zero(t, CurrentStatus().Failures)
 	assert.Greater(t, firstID(t), uint(1900))
 	assert.Empty(t, verifyChain(t).New)
+}
+
+// TestDaily checks that repeated calls remove entries only once a day.
+func TestDaily(t *testing.T) {
+	now := time.Now()
+
+	// purgeAt removes entries like a purge at the specified time.
+	purgeAt := func(t *testing.T, at time.Time) {
+		t.Helper()
+
+		r := current.Load()
+		p, err := findExpired(context.Background(), entity.UnscopedDb(), testSigner("test"), &auditTrail{}, now, r.opt.Retention)
+
+		require.NoError(t, err)
+
+		it := p.item(r.opt.Retention)
+		it.event.EventTime = at.UTC().Truncate(time.Second)
+
+		require.NoError(t, r.write([]*item{it}))
+		_, err = removeEvents(context.Background(), entity.UnscopedDb(), p.Last)
+		require.NoError(t, err)
+	}
+
+	t.Run("Restarts", func(t *testing.T) {
+		startRetention(t, now, 130*day, 120*day, 110*day, 1*day)
+
+		for range 5 {
+			require.NoError(t, Daily(context.Background()))
+			assert.EqualValues(t, 2, firstID(t))
+		}
+
+		assert.True(t, CurrentStatus().Checked)
+		assert.Equal(t, Result{Checked: 4}, verifyChain(t))
+	})
+	t.Run("NextDay", func(t *testing.T) {
+		startRetention(t, now, 130*day, 120*day, 110*day, 1*day)
+		purgeAt(t, now.Add(-purgeInterval-time.Minute))
+		require.NoError(t, Daily(context.Background()))
+		assert.EqualValues(t, 3, firstID(t))
+	})
+	t.Run("TooEarly", func(t *testing.T) {
+		startRetention(t, now, 130*day, 120*day, 110*day, 1*day)
+		purgeAt(t, now.Add(-purgeInterval+time.Minute))
+		require.NoError(t, Daily(context.Background()))
+		assert.EqualValues(t, 2, firstID(t))
+	})
+	t.Run("WrongClock", func(t *testing.T) {
+		// A removal with a time far ahead does not stop the retention.
+		startRetention(t, now, 130*day, 120*day, 110*day, 1*day)
+		purgeAt(t, now.AddDate(10, 0, 0))
+		require.NoError(t, Daily(context.Background()))
+		assert.EqualValues(t, 3, firstID(t))
+	})
+	t.Run("Interrupted", func(t *testing.T) {
+		// What an interrupted run has left behind is removed in any case.
+		startRetention(t, now, 130*day, 129*day, 110*day, 1*day)
+
+		r := current.Load()
+		p, err := findExpired(context.Background(), entity.UnscopedDb(), testSigner("test"), &auditTrail{}, now, r.opt.Retention)
+
+		require.NoError(t, err)
+		require.NoError(t, r.write([]*item{p.item(r.opt.Retention)}))
+		assert.EqualValues(t, 1, firstID(t))
+		hook := captureLog(t)
+		require.NoError(t, Daily(context.Background()))
+		assert.EqualValues(t, 3, firstID(t))
+		assert.Len(t, logMessages(hook, "removed 2 entries up to id 2"), 1)
+	})
+	t.Run("InterruptedBreak", func(t *testing.T) {
+		// The integrity recovers if the last break is among the entries that were left behind.
+		startRetention(t, now, 130*day, 129*day)
+
+		r := current.Load()
+		b := Break{First: 1, Last: 1, Reason: ReasonChanged}.item(ActionBreak, nil)
+		b.event.EventTime = now.Add(-128 * day).UTC().Truncate(time.Second)
+
+		require.NoError(t, r.write([]*item{b}))
+		require.NoError(t, r.write([]*item{(purgeRange{First: 1, Last: 3, Hash: findEvents(t)[2].RowHash, Count: 3}).item(r.opt.Retention)}))
+		require.NoError(t, Daily(context.Background()))
+		assert.EqualValues(t, 4, firstID(t))
+		assert.True(t, CurrentStatus().Integrity)
+		assert.Zero(t, CurrentStatus().Breaks)
+	})
+	t.Run("AlreadyRunning", func(t *testing.T) {
+		startRetention(t, now, 130*day)
+
+		r := current.Load()
+		r.checkMu.Lock()
+		defer r.checkMu.Unlock()
+
+		require.NoError(t, Daily(context.Background()))
+		assert.False(t, CurrentStatus().Checked)
+		assert.EqualValues(t, 1, firstID(t))
+	})
+	t.Run("Failed", func(t *testing.T) {
+		startRetention(t, now, 130*day)
+		hook := captureLog(t)
+		current.Load().opt.Signer = nil
+		current.Load().signer = nil
+
+		require.Error(t, Daily(context.Background()))
+		assert.Len(t, logMessages(hook, "daily check failed"), 1)
+	})
+	t.Run("Closed", func(t *testing.T) {
+		// A check stops when the server stops, without a warning.
+		startRetention(t, now, 130*day)
+		hook := captureLog(t)
+		current.Load().cancel()
+
+		require.ErrorIs(t, Daily(context.Background()), context.Canceled)
+		assert.Empty(t, logMessages(hook, "daily check failed"))
+		assert.EqualValues(t, 1, firstID(t))
+	})
+	t.Run("Off", func(t *testing.T) {
+		resetLog(t)
+		require.Error(t, Daily(context.Background()))
+	})
+}
+
+// beforeRead calls f once before the entries from the ID first are read.
+func beforeRead(t *testing.T, first uint, f func()) {
+	t.Helper()
+
+	var called atomic.Bool
+
+	db := entity.UnscopedDb()
+
+	require.NoError(t, db.Callback().Query().Before("gorm:query").Register("test:read", func(tx *gorm.DB) {
+		if where, ok := tx.Statement.Clauses["WHERE"].Expression.(clause.Where); ok && len(where.Exprs) == 1 {
+			if e, isExpr := where.Exprs[0].(clause.Expr); isExpr && e.SQL == "id >= ?" && e.Vars[0] == first && called.CompareAndSwap(false, true) {
+				f()
+			}
+		}
+	}))
+	t.Cleanup(func() { require.NoError(t, db.Callback().Query().Remove("test:read")) })
+}
+
+// TestPurge_OtherProcess checks that only one of two servers that share a database selects the entries to remove.
+func TestPurge_OtherProcess(t *testing.T) {
+	now := time.Now()
+
+	// other removes the first entry like another server, which keeps the entries for longer.
+	other := func(t *testing.T, opt Options) {
+		t.Helper()
+
+		opt.Retention = 125 * day
+		removed, err := newRecorder(opt).purge(context.Background(), now, purgeInterval)
+
+		require.NoError(t, err)
+		assert.EqualValues(t, 1, removed)
+	}
+
+	// purge removes entries while the other server does the same before the checkpoint is written.
+	purge := func(t *testing.T) {
+		t.Helper()
+
+		removed, err := Purge(context.Background(), now)
+
+		require.NoError(t, err)
+		assert.Zero(t, removed)
+		assert.EqualValues(t, 2, firstID(t))
+		assert.Equal(t, []string{"upload", "upload", "upload", "checkpoint"}, findActions(t))
+		assert.Equal(t, Result{Checked: 4}, verifyChain(t))
+		assert.True(t, CurrentStatus().Recording)
+	}
+
+	t.Run("BeforeWrite", func(t *testing.T) {
+		startRetention(t, now, 130*day, 124*day, 123*day-time.Hour, 1*day)
+
+		opt, n := current.Load().opt, 0
+
+		replaceWriteBatch(t, func(r *recorder, batch []*item) (int, error) {
+			if n++; n == 1 {
+				other(t, opt)
+			}
+
+			return commitBatch(r, batch)
+		})
+
+		purge(t)
+		assert.Positive(t, n)
+	})
+	t.Run("BeforeSelection", func(t *testing.T) {
+		// The entries are gone when they are read again after the check.
+		startRetention(t, now, 130*day, 124*day, 123*day-time.Hour, 1*day)
+
+		opt, n := current.Load().opt, 0
+
+		// The check reads the entries from ID 0, and the selection those after the last one that was removed.
+		beforeRead(t, 1, func() { n++; other(t, opt) })
+		purge(t)
+		assert.Positive(t, n)
+	})
+}
+
+// TestRemoveEvents_Skipped checks that a purge ends if the database does not remove entries, but reports no error.
+func TestRemoveEvents_Skipped(t *testing.T) {
+	now := time.Now()
+
+	startRetention(t, now, 130*day, 129*day, 1*day)
+
+	db := entity.UnscopedDb()
+
+	require.NoError(t, db.Callback().Delete().Before("gorm:delete").Register("test:skip", func(tx *gorm.DB) { tx.DryRun = true }))
+	t.Cleanup(func() { require.NoError(t, db.Callback().Delete().Remove("test:skip")) })
+
+	hook := captureLog(t)
+
+	require.ErrorIs(t, Daily(context.Background()), errNotRemoved)
+	assert.Empty(t, logMessages(hook, "entries up to id"))
+	assert.EqualValues(t, 1, firstID(t))
+	assert.Empty(t, verifyChain(t).New)
+}
+
+// TestRemoveEvents_NegativeID checks that a row the check does not read is removed with the expired ones.
+func TestRemoveEvents_NegativeID(t *testing.T) {
+	now := time.Now()
+
+	startRetention(t, now, 130*day, 1*day)
+
+	db := entity.UnscopedDb()
+
+	if dsn.DialectFromDriver(db.Name()) == dsn.DialectMySQL {
+		t.Skip("the ID column is unsigned on MariaDB")
+	}
+
+	require.NoError(t, db.Exec("INSERT INTO audit_events (id, channel, action) VALUES (-1, 'upload', 'upload')").Error)
+	require.NoError(t, Daily(context.Background()))
+
+	var n int64
+	require.NoError(t, db.Model(&entity.AuditEvent{}).Where("id < 2").Count(&n).Error)
+	assert.Zero(t, n)
+}
+
+// TestCommitBatch_Obsolete checks that only the entry that must not be written is left out.
+func TestCommitBatch_Obsolete(t *testing.T) {
+	startChain(t, 1)
+
+	r := current.Load()
+	kept, obsolete := newItem(testEntry("kept")), newItem(testEntry("obsolete"))
+	obsolete.obsolete = func(*gorm.DB) bool { return true }
+
+	require.NoError(t, r.write([]*item{obsolete, kept}))
+	assert.True(t, r.isStored(kept))
+	assert.False(t, r.isStored(obsolete))
+	require.NoError(t, r.write([]*item{obsolete}))
+
+	found := findEvents(t)
+	require.Len(t, found, 2)
+	assert.Equal(t, "kept", found[1].Path)
+	assert.Equal(t, Result{Checked: 2}, verifyChain(t))
+	assert.Zero(t, CurrentStatus().Failures)
+}
+
+func TestAuditTrail_PurgedWithin(t *testing.T) {
+	now := time.Now()
+
+	for age, expected := range map[time.Duration]bool{
+		0: true, 19 * time.Hour: true, 20 * time.Hour: false, 21 * time.Hour: false,
+		-time.Hour: true, -23 * time.Hour: true, -25 * time.Hour: false, -3650 * day: false,
+	} {
+		trail := auditTrail{purgeID: 1, purged: now.Add(-age)}
+		assert.Equal(t, expected, trail.purgedWithin(now, purgeInterval), "%s", age)
+		assert.False(t, trail.purgedWithin(now, 0), "%s", age)
+	}
+
+	assert.False(t, (&auditTrail{}).purgedWithin(now, purgeInterval))
+}
+
+func TestValidRetentionDays(t *testing.T) {
+	for days, expected := range map[int]int{
+		-1: -1, 1: 1, 7: 7, 183: 183, 36500: 36500,
+		0: DefaultRetentionDays, -2: DefaultRetentionDays, -183: DefaultRetentionDays, math.MinInt: DefaultRetentionDays,
+		36501: 36500, 213504: 36500, math.MaxInt: 36500,
+	} {
+		assert.Equal(t, expected, ValidRetentionDays(days), "%d days", days)
+	}
+}
+
+func TestRetentionPeriod(t *testing.T) {
+	assert.Equal(t, 183*day, RetentionPeriod(0))
+	assert.Equal(t, day, RetentionPeriod(1))
+	assert.Equal(t, 36500*day, RetentionPeriod(math.MaxInt))
+	assert.Equal(t, -1, retentionDays(RetentionPeriod(-1)))
 }
 
 func TestRetentionDays(t *testing.T) {

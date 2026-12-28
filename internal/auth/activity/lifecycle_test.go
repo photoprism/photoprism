@@ -56,6 +56,16 @@ func TestStart(t *testing.T) {
 		Close(10 * time.Second)
 		assert.Equal(t, Result{Checked: 5}, verifyChain(t))
 	})
+	t.Run("RemovesExpired", func(t *testing.T) {
+		// A server that is never up at night removes old entries after its start.
+		now := time.Now()
+
+		startRetention(t, now, 104*day, 1*day)
+		require.NoError(t, Start())
+		require.Eventually(t, func() bool { return firstID(t) == 2 }, 10*time.Second, time.Millisecond)
+		Close(10 * time.Second)
+		assert.ElementsMatch(t, []string{"upload", "start", "checkpoint", "stop"}, findActions(t))
+	})
 	t.Run("RecordsBreak", func(t *testing.T) {
 		// The check at the start finds what was changed while the server was not running.
 		startChain(t, 5)
@@ -168,10 +178,11 @@ func TestStop(t *testing.T) {
 	t.Run("DuringCheck", func(t *testing.T) {
 		startChain(t, 5)
 
-		r := current.Load()
+		reading, release := make(chan struct{}), make(chan struct{})
 
-		r.checkMu.Lock()
+		beforeRead(t, 0, func() { close(reading); <-release })
 		require.NoError(t, Start())
+		<-reading
 
 		done := make(chan struct{})
 
@@ -188,7 +199,7 @@ func TestStop(t *testing.T) {
 		case <-time.After(50 * time.Millisecond):
 		}
 
-		r.checkMu.Unlock()
+		close(release)
 		<-done
 		assert.False(t, early, "the check has not ended")
 		assert.False(t, CurrentStatus().Checked, "the check was canceled")
