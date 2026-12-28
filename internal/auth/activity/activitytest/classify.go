@@ -2,6 +2,7 @@ package activitytest
 
 import (
 	"maps"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -103,13 +104,25 @@ func CommandNames(commands, other []*cli.Command) (names []string) {
 	return names
 }
 
-// visitCommands calls a function for each command that can be run.
+// visitCommands calls a function for each command that can be run. It leaves out the help, which the cli package adds to
+// a command as subcommand, and to a group as action, when it is run for the first time.
 func visitCommands(commands []*cli.Command, parent string, visit func(name string, cmd *cli.Command)) {
 	for _, cmd := range commands {
-		if len(cmd.Subcommands) == 0 || cmd.Action != nil {
+		if cmd.Name == "help" {
+			continue
+		}
+
+		group := slices.ContainsFunc(cmd.Subcommands, func(c *cli.Command) bool { return c.Name != "help" })
+
+		if !group || cmd.Action != nil && !showsHelp(cmd) {
 			visit(parent+cmd.Name, cmd)
 		}
 
 		visitCommands(cmd.Subcommands, parent+cmd.Name+" ", visit)
 	}
+}
+
+// showsHelp reports whether the action of a command is the default one of the cli package.
+func showsHelp(cmd *cli.Command) bool {
+	return reflect.ValueOf(cmd.Action).Pointer() == reflect.ValueOf(cli.NewApp().Action).Pointer()
 }

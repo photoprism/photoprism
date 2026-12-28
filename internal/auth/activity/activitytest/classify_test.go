@@ -1,10 +1,12 @@
 package activitytest
 
 import (
+	"io"
 	"testing"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/urfave/cli/v2"
 )
 
@@ -57,4 +59,27 @@ func TestCommandNames(t *testing.T) {
 
 	assert.Equal(t, []string{"start", "users add", "users app", "users app ls"}, CommandNames(commands, nil))
 	assert.Equal(t, []string{"users add", "users app"}, CommandNames(commands, []*cli.Command{start, {Name: "add"}, list}))
+}
+
+// TestCommandNames_AfterRun checks that the names stay the same after the commands have been run.
+func TestCommandNames_AfterRun(t *testing.T) {
+	action := func(*cli.Context) error { return nil }
+	commands := []*cli.Command{
+		{Name: "start", Action: action},
+		{Name: "users", Subcommands: []*cli.Command{{Name: "add", Action: action}}},
+		{Name: "app", Action: action, Subcommands: []*cli.Command{{Name: "ls", Action: action}}},
+	}
+	expected := []string{"start", "users add", "app", "app ls"}
+	assert.Equal(t, expected, CommandNames(commands, nil))
+
+	app := cli.NewApp()
+	app.Commands, app.Writer = commands, io.Discard
+
+	for _, args := range [][]string{{"start"}, {"help", "users"}, {"users"}, {"users", "add"}, {"app"}, {"app", "ls"}} {
+		require.NoError(t, app.Run(append([]string{"test"}, args...)))
+	}
+
+	require.NotNil(t, commands[1].Action, "the group shows the help")
+	require.Len(t, commands[0].Subcommands, 1)
+	assert.Equal(t, expected, CommandNames(commands, nil))
 }
