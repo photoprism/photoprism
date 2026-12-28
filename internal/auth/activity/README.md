@@ -29,6 +29,7 @@ activity.Record(activity.Entry{
 - **Downloads** are recorded by `api.RecordDownload`, and archives by `api.recordArchiveDownload` and `api.recordAlbumDownload`, once the response has been sent, since only its status and size tell whether the file was received. `api.exportSession` finds the account of a preview token for the entry.
 - **Uploads and imports** are recorded by `Import.RunRecorded`, which runs an import and collects the files it has added.
 - **WebDAV requests** are recorded by the middleware `server.WebDAVActivity`, which is registered before the authentication, so that refused requests are recorded as well. `HandleWebDAV` looks up the affected files once all checks have passed. `api.RecordDownloadOnce` records downloads of clients that read files again and again.
+- **Permanently deleted pictures** are recorded by `photoprism.DeletePhotoRecorded`, and single files by `photoprism.RecordDeletedFiles`, since their names cannot be looked up afterwards.
 - In a handler, `api.ActivityActor` returns the actor of a request, and `api.NewActivity` an entry that also names the owner and the share links a visitor has used.
 - `Data` is limited to 4,096 bytes. If it is longer, texts are shortened first, then the longest values are left out and counted as `omitted`, so record lists of items as targets.
 - A changed value above 16 KB is cut in the middle and stored with its size and SHA-256 digest. If the entry uses more than 32 MB in total, only the names of the changed fields are stored, marked as `omitted`.

@@ -11,6 +11,7 @@ import (
 
 	"github.com/dustin/go-humanize/english"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
@@ -85,7 +86,7 @@ func (w *CleanUp) Start(opt CleanUpOptions) (thumbs int, orphans int, sidecars i
 		}
 
 		// Deletes the index entry and remaining sidecar files outside the "originals" folder.
-		if n, deleteErr := DeletePhoto(p, true, false); deleteErr != nil {
+		if n, deleteErr := DeletePhotoRecorded(p, true, false, activity.Entry{Actor: opt.Actor, OwnerUID: opt.Actor.UserUID}); deleteErr != nil {
 			sidecars += n
 			log.Errorf("cleanup: %s (remove orphans)", deleteErr)
 		} else {

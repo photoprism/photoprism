@@ -10,6 +10,7 @@ import (
 
 	"github.com/dustin/go-humanize/english"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
@@ -272,7 +273,7 @@ func (w *Purge) Start(opt PurgeOptions) (purgedFiles map[string]bool, purgedPhot
 
 			updatedPhotos++
 
-			if files, err := w.purgePhoto(photo, opt.Hard); err != nil {
+			if files, err := w.purgePhoto(photo, opt.Hard, opt.Actor); err != nil {
 				log.Errorf("purge: %s (delete photo)", err)
 			} else {
 				purgedPhotos[photo.PhotoUID] = true
@@ -410,7 +411,7 @@ func (w *Purge) dryRunPhotos(photoIDs, foundPhotos map[uint]bool, purgedFiles, p
 
 // purgePhoto removes a photo whose originals are missing, and with hard permanently together with the files
 // a cleanup removes for it, see DeletePhoto.
-func (w *Purge) purgePhoto(photo *entity.Photo, hard bool) (files entity.Files, err error) {
+func (w *Purge) purgePhoto(photo *entity.Photo, hard bool, actor activity.Actor) (files entity.Files, err error) {
 	if !photo.HasID() {
 		return files, errors.New("invalid photo")
 	} else if !hard {
@@ -419,7 +420,7 @@ func (w *Purge) purgePhoto(photo *entity.Photo, hard bool) (files entity.Files, 
 
 	files = photo.AllFiles()
 
-	if _, err = DeletePhoto(photo, true, false); err != nil {
+	if _, err = DeletePhotoRecorded(photo, true, false, activity.Entry{Actor: actor, OwnerUID: actor.UserUID}); err != nil {
 		return files, err
 	}
 

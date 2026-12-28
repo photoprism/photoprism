@@ -70,6 +70,7 @@ func purgeAction(ctx *cli.Context) error {
 		Dry:   ctx.Bool("dry-run"),
 		Hard:  ctx.Bool("hard"),
 		Force: true,
+		Actor: ActivityActor(),
 	}
 
 	if files, photos, updated, err := w.Start(opt); err != nil {

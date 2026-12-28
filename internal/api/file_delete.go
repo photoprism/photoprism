@@ -7,6 +7,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism"
@@ -76,6 +78,12 @@ func DeleteFile(router *gin.RouterGroup) {
 		// Report file deletion.
 		event.AuditWarn([]string{ClientIP(c), clean.LogQuote(s.UserName), "delete", clean.Log(file.FileName)})
 
+		entry := NewActivity(c, s, activity.ChannelDelete, activity.ActionDelete)
+		entry.Path = file.FileName
+
+		// Deleting the file from the index clears its hash.
+		removed := entity.Files{*file}
+
 		// Remove file from storage.
 		if err = mediaFile.Remove(); err != nil {
 			log.Errorf("files: %s (delete %s from folder)", err, clean.Log(baseName))
@@ -87,8 +95,12 @@ func DeleteFile(router *gin.RouterGroup) {
 		if err = file.Delete(true); err != nil {
 			log.Errorf("files: %s (delete %s from index)", err, clean.Log(baseName))
 			AbortDeleteFailed(c)
+			entry.Status = c.Writer.Status()
+			photoprism.RecordDeletedFiles(entry, photoUid, removed, err)
 			return
 		} else {
+			entry.Status = http.StatusOK
+			photoprism.RecordDeletedFiles(entry, photoUid, removed, nil)
 			log.Debugf("files: removed %s from index", clean.Log(baseName))
 		}
 

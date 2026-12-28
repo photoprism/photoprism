@@ -3,6 +3,7 @@ package query
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/dustin/go-humanize/english"
@@ -167,6 +168,23 @@ func HiddenPhotoUIDs(photoUIDs []string) (result []string, err error) {
 		Pluck("photos.photo_uid", &result).Error
 
 	return result, err
+}
+
+// ArchivedPhotoUIDs returns the sorted UIDs of the given photos that are flagged as deleted, which archiving does.
+func ArchivedPhotoUIDs(photoUIDs []string) (result []string, err error) {
+	for chunk := range slices.Chunk(photoUIDs, BatchSize()) {
+		var uids []string
+
+		if err = UnscopedDb().Model(&entity.Photo{}).Where("photo_uid IN (?) AND deleted_at IS NOT NULL", chunk).Pluck("photo_uid", &uids).Error; err != nil {
+			return result, err
+		}
+
+		result = append(result, uids...)
+	}
+
+	slices.Sort(result)
+
+	return result, nil
 }
 
 // DeletablePhoto returns the current row of the photo with the given ID if it matches cond, one of the photo state

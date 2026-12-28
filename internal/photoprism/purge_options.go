@@ -1,6 +1,9 @@
 package photoprism
 
-import "github.com/photoprism/photoprism/pkg/fs"
+import (
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/pkg/fs"
+)
 
 // PurgeOptions controls behavior of the purge worker.
 type PurgeOptions struct {
@@ -9,4 +12,5 @@ type PurgeOptions struct {
 	Dry    bool
 	Hard   bool
 	Force  bool
+	Actor  activity.Actor // Who has started it, to record permanently removed pictures.
 }

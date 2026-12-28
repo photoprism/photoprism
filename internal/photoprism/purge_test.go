@@ -13,6 +13,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
@@ -281,9 +283,21 @@ func TestPurge_dryRunPhotos(t *testing.T) {
 func TestPurge_purgePhoto(t *testing.T) {
 	w := NewPurge(Config(), NewFiles())
 
+	t.Run("Activity", func(t *testing.T) {
+		// Only a permanently removed picture is recorded.
+		log := activitytest.Start(t)
+		hard, soft := newPurgeTestPhoto(t), newPurgeTestPhoto(t)
+		_, err := w.purgePhoto(soft.photo, false, activity.Actor{Source: activity.SourceCLI})
+		require.NoError(t, err)
+		_, err = w.purgePhoto(hard.photo, true, activity.Actor{Source: activity.SourceCLI})
+		require.NoError(t, err)
+		e := log.One(activity.ChannelDelete, activity.ActionDelete)
+		assert.Equal(t, "cli", e.Source)
+		assert.Contains(t, e.Targets, hard.photo.PhotoUID)
+	})
 	t.Run("Hard", func(t *testing.T) {
 		p := newPurgeTestPhoto(t)
-		files, err := w.purgePhoto(p.photo, true)
+		files, err := w.purgePhoto(p.photo, true, activity.Actor{})
 		require.NoError(t, err)
 		assert.Len(t, files, 2)
 		// The preview, the YAML backup and the ExifTool cache go; thumbnails stay for the cache cleanup.
@@ -294,9 +308,9 @@ func TestPurge_purgePhoto(t *testing.T) {
 	})
 	t.Run("SameAsCleanup", func(t *testing.T) {
 		hard, soft := newPurgeTestPhoto(t), newPurgeTestPhoto(t)
-		_, err := w.purgePhoto(hard.photo, true)
+		_, err := w.purgePhoto(hard.photo, true, activity.Actor{})
 		require.NoError(t, err)
-		_, err = w.purgePhoto(soft.photo, false)
+		_, err = w.purgePhoto(soft.photo, false, activity.Actor{})
 		require.NoError(t, err)
 		assert.Equal(t, []bool{true, true, true, true}, soft.remaining())
 		// The cleanup step that removes photos without files, see CleanUp.Start.
@@ -312,7 +326,7 @@ func TestPurge_purgePhoto(t *testing.T) {
 		require.NoError(t, label.Create())
 		t.Cleanup(func() { _ = entity.UnscopedDb().Delete(label).Error })
 		require.NoError(t, entity.UnscopedDb().Model(label).UpdateColumns(entity.Values{"thumb": hash, "thumb_src": entity.SrcManual}).Error)
-		_, err := w.purgePhoto(p.photo, true)
+		_, err := w.purgePhoto(p.photo, true, activity.Actor{})
 		require.NoError(t, err)
 		assert.Equal(t, []bool{false, false, false, true}, p.remaining())
 	})
@@ -325,7 +339,7 @@ func TestPurge_purgePhoto(t *testing.T) {
 		t.Cleanup(func() { _, _ = other.DeletePermanently() })
 		copyFile := entity.File{PhotoID: other.ID, PhotoUID: other.PhotoUID, FileUID: rnd.GenerateUID(entity.FileUID), FileName: "purge-" + rnd.Base36(8) + "/copy.cr2", FileRoot: entity.RootOriginals, FileHash: hash, FileType: "raw"}
 		require.NoError(t, copyFile.Create())
-		_, err := w.purgePhoto(p.photo, true)
+		_, err := w.purgePhoto(p.photo, true, activity.Actor{})
 		require.NoError(t, err)
 		assert.Equal(t, []bool{false, false, true, true}, p.remaining())
 	})
@@ -333,7 +347,7 @@ func TestPurge_purgePhoto(t *testing.T) {
 		p := newPurgeTestPhoto(t)
 		require.NoError(t, os.MkdirAll(filepath.Dir(p.original), fs.ModeDir))
 		require.NoError(t, os.WriteFile(p.original, []byte("raw"), fs.ModeFile))
-		_, err := w.purgePhoto(p.photo, true)
+		_, err := w.purgePhoto(p.photo, true, activity.Actor{})
 		require.NoError(t, err)
 		assert.Equal(t, []bool{true, true, true, true}, p.remaining())
 		assert.FileExists(t, p.original)
@@ -342,7 +356,7 @@ func TestPurge_purgePhoto(t *testing.T) {
 		assert.Zero(t, count)
 	})
 	t.Run("InvalidPhoto", func(t *testing.T) {
-		files, err := w.purgePhoto(&entity.Photo{}, true)
+		files, err := w.purgePhoto(&entity.Photo{}, true, activity.Actor{})
 		assert.Error(t, err)
 		assert.Empty(t, files)
 	})

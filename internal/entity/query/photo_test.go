@@ -634,3 +634,23 @@ func TestDeletablePhoto(t *testing.T) {
 		assert.Nil(t, result)
 	})
 }
+
+func TestArchivedPhotoUIDs(t *testing.T) {
+	photo := entity.NewPhoto(false)
+	require.NoError(t, photo.Create())
+	t.Cleanup(func() { _, _ = photo.DeletePermanently() })
+
+	uids := []string{photo.PhotoUID, "psunknown"}
+	result, err := ArchivedPhotoUIDs(uids)
+	require.NoError(t, err)
+	assert.Empty(t, result)
+
+	require.NoError(t, photo.Archive())
+	result, err = ArchivedPhotoUIDs(uids)
+	require.NoError(t, err)
+	assert.Equal(t, []string{photo.PhotoUID}, result)
+
+	result, err = ArchivedPhotoUIDs(nil)
+	require.NoError(t, err)
+	assert.Empty(t, result)
+}

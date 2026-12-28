@@ -46,7 +46,8 @@ func cleanUpAction(ctx *cli.Context) error {
 	w := get.CleanUp()
 
 	opt := photoprism.CleanUpOptions{
-		Dry: ctx.Bool("dry-run"),
+		Dry:   ctx.Bool("dry-run"),
+		Actor: ActivityActor(),
 	}
 
 	// Start cleanup worker.

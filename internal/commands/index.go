@@ -118,7 +118,8 @@ func indexAction(ctx *cli.Context) error {
 
 		// Cleanup worker options.
 		opt := photoprism.CleanUpOptions{
-			Dry: false,
+			Dry:   false,
+			Actor: ActivityActor(),
 		}
 
 		// Start index and cache cleanup.

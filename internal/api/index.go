@@ -167,7 +167,8 @@ func StartIndexing(router *gin.RouterGroup) {
 
 			// Cleanup worker options.
 			opt := photoprism.CleanUpOptions{
-				Dry: false,
+				Dry:   false,
+				Actor: ActivityActor(c, s),
 			}
 
 			// Start index and cache cleanup.

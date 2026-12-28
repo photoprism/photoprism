@@ -12,6 +12,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
@@ -134,6 +135,9 @@ func archivePhotoSelection(c *gin.Context, s *entity.Session, frm *form.Selectio
 
 	log.Infof("photos: archiving %s", clean.Log(frm.String()))
 
+	archived := trackArchived(frm.Photos)
+	defer func() { archived.record(c, s, activity.ActionArchive) }()
+
 	if get.Config().SidecarYaml() {
 		// Fetch selection from index.
 		photos, err := query.SelectedPhotosForSession(*frm, s)
@@ -142,6 +146,8 @@ func archivePhotoSelection(c *gin.Context, s *entity.Session, frm *form.Selectio
 			AbortEntityNotFound(c)
 			return false
 		}
+
+		archived.Add(photos.UIDs())
 
 		for _, p := range photos {
 			if p.IsHidden() {
@@ -233,6 +239,9 @@ func BatchPhotosRestore(router *gin.RouterGroup) {
 
 		log.Infof("photos: restoring %s", clean.Log(frm.String()))
 
+		archived := trackArchived(frm.Photos)
+		defer func() { archived.record(c, s, activity.ActionRestore) }()
+
 		if get.Config().SidecarYaml() {
 			// Fetch selection from index.
 			photos, err := query.SelectedPhotosForSession(frm, s)
@@ -241,6 +250,8 @@ func BatchPhotosRestore(router *gin.RouterGroup) {
 				AbortEntityNotFound(c)
 				return
 			}
+
+			archived.Add(photos.UIDs())
 
 			for _, p := range photos {
 				if err = p.Restore(); err != nil {
@@ -582,6 +593,10 @@ func BatchPhotosDelete(router *gin.RouterGroup) {
 			event.EntitiesDeleted("photos", deleted.UIDs())
 		}
 
+		if frm.All {
+			recordEmptyArchive(c, s, len(photos), len(deleted), numFiles)
+		}
+
 		c.JSON(http.StatusOK, i18n.NewResponse(http.StatusOK, i18n.MsgPermanentlyDeleted))
 	})
 }
@@ -639,6 +654,13 @@ var deletablePhoto = query.DeletablePhoto
 // current rows, and returns the deleted photos with the number of files removed. It stops at the first photo whose
 // state cannot be read. The audit entry of each photo names the state the client requested.
 func deletePhotosPermanently(c *gin.Context, s *entity.Session, photos entity.Photos, state photoDeleteState, requested string) (deleted entity.Photos, numFiles int) {
+	entry := NewActivity(c, s, activity.ChannelDelete, activity.ActionDelete)
+	entry.Status = http.StatusOK
+
+	if entry.Data != nil {
+		entry.Data["state"] = requested
+	}
+
 	for _, selected := range photos {
 		// Delete only photos that are still in the requested state.
 		p, err := deletablePhoto(selected.ID, state.cond)
@@ -655,7 +677,7 @@ func deletePhotosPermanently(c *gin.Context, s *entity.Session, photos entity.Ph
 		event.AuditWarn([]string{ClientIP(c), "%s", "delete", "%s", "state %s"}, clean.LogQuote(s.UserName), clean.Log(path.Join(p.PhotoPath, p.PhotoName+"*")), requested)
 
 		// Remove all related files from storage.
-		n, err := photoprism.DeletePhoto(p, true, true)
+		n, err := photoprism.DeletePhotoRecorded(p, true, true, entry)
 
 		numFiles += n
 
