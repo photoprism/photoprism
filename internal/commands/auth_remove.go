@@ -5,6 +5,7 @@ import (
 
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/pkg/clean"
 )
@@ -45,6 +46,10 @@ func authRemoveAction(ctx *cli.Context) error {
 
 		if err = m.Delete(); err != nil {
 			return cli.Exit(err, 1)
+		}
+
+		if activity.Enabled() {
+			activity.Record(activity.NewSessionEndedEntry(ActivityActor(), m))
 		}
 
 		log.Infof("%s has been removed", label)

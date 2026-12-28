@@ -22,6 +22,8 @@ import (
 	"github.com/tidwall/gjson"
 	"golang.org/x/time/rate"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/auth/oidc"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
@@ -1636,9 +1638,13 @@ func TestClusterNodesRegister_GroupConfig(t *testing.T) {
 	}
 
 	// A new node declares its group config at join; invalid roles are dropped.
+	activityLog := activitytest.Start(t)
 	body := `{"NodeName":"pp-groups","AllowGroups":["Media-Acme-Viewer"],"AllowGroupRoles":{"Media-Acme-Admin":"admin","Bad":"cluster_admin"},"GroupsFullView":true}`
 	r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/cluster/nodes/register", body, cluster.ExampleJoinToken)
 	assert.Equal(t, http.StatusCreated, r.Code, "body=%s", r.Body.String())
+	joined := activityLog.One(activity.ChannelAccount, activity.ActionClient)
+	assert.Equal(t, []any{"create", "pp-groups", "token"}, []any{joined.Values["op"], joined.Values["client"], joined.Source})
+	assert.NotContains(t, joined.JSON(), cluster.ExampleJoinToken)
 	cleanupRegisterProvisioning(t, conf, r)
 
 	regy, err := reg.NewClientRegistryWithConfig(conf)
@@ -1670,6 +1676,12 @@ func TestClusterNodesRegister_GroupConfig(t *testing.T) {
 
 		data := groupData(n.UUID)
 		assert.Equal(t, []string{"media-acme-user"}, data.AllowGroups)
+
+		// The groups that have access are recorded with their values, and an instance that repeats them is not.
+		activityLog.Events()
+		r = AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/cluster/nodes/register", body, token)
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.Empty(t, activityLog.Events())
 		assert.Empty(t, data.AllowGroupRoles, "a declaration replaces the config wholesale")
 		assert.False(t, data.GroupsFullView)
 	})
@@ -1677,6 +1689,10 @@ func TestClusterNodesRegister_GroupConfig(t *testing.T) {
 		r := AuthenticatedRequestWithBody(app, http.MethodPatch, "/api/v1/cluster/nodes/"+n.UUID,
 			`{"AllowGroups":["media-acme-pinned"],"AllowGroupRoles":{"media-acme-pinned":"guest"}}`, adminToken)
 		assert.Equal(t, http.StatusOK, r.Code, "body=%s", r.Body.String())
+
+		e := activityLog.One(activity.ChannelAccount, activity.ActionClient)
+		assert.Equal(t, []any{"admin", "update"}, []any{e.UserName, e.Values["op"]})
+		assert.Equal(t, map[string]any{"old": []any{"media-acme-user"}, "new": []any{"media-acme-pinned"}}, e.Targets[n.ClientID]["allowGroups"])
 
 		body := `{"NodeName":"pp-groups","AllowGroups":["Media-Acme-User"],"GroupsFullView":true}`
 		r = AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/cluster/nodes/register", body, token)

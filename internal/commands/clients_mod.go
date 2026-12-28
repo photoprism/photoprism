@@ -6,6 +6,7 @@ import (
 	"github.com/dustin/go-humanize/english"
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/auth/oauth"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
@@ -59,6 +60,8 @@ func clientsModAction(ctx *cli.Context) error {
 		}); err != nil {
 			return err
 		}
+
+		defer activity.TrackClient(ActivityActor(), client.ClientUID).Record(0)
 
 		// Check if the client exists but has been deleted.
 		if client.Deleted() {

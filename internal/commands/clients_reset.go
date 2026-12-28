@@ -46,6 +46,15 @@ func clientsResetAction(ctx *cli.Context) error {
 
 		db := conf.Db()
 
+		count, changed := countRows(db, &entity.Client{}), false
+
+		// What was removed is recorded even if a later step fails.
+		defer func() {
+			if changed {
+				recordAccessReset("clients", count)
+			}
+		}()
+
 		// Delete the secrets of all clients, including deleted ones, before their table is dropped.
 		if db.Migrator().HasTable(&entity.Client{}) && db.Migrator().HasTable(&entity.Password{}) {
 			res := db.Where("uid IN (?)", db.Unscoped().Model(&entity.Client{}).Select("client_uid")).Delete(&entity.Password{})
@@ -54,6 +63,7 @@ func clientsResetAction(ctx *cli.Context) error {
 				return cli.Exit(res.Error, 1)
 			}
 
+			changed = res.RowsAffected > 0
 			log.Infof("deleted %s", english.Plural(int(res.RowsAffected), "client secret", "client secrets"))
 		}
 
@@ -61,6 +71,8 @@ func clientsResetAction(ctx *cli.Context) error {
 		if err := db.Migrator().DropTable(&entity.Client{}); err != nil {
 			return cli.Exit(err, 1)
 		}
+
+		changed = true
 
 		// Re-create auth_clients.
 		if err := entity.CreateTable(db, &entity.Client{}); err != nil {

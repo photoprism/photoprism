@@ -6,6 +6,7 @@ import (
 	"github.com/manifoldco/promptui"
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/auth/oauth"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
@@ -105,6 +106,9 @@ func clientsAddAction(ctx *cli.Context) error {
 		if addErr != nil {
 			return addErr
 		} else {
+			// Deferred, so that the entry includes the secret.
+			defer activity.RecordNewClient(ActivityActor(), client.ClientUID, 0)
+
 			log.Infof("successfully registered new client %s", clean.LogQuote(client.ClientName))
 
 			// Display client details.

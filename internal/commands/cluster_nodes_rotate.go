@@ -10,6 +10,7 @@ import (
 	"github.com/urfave/cli/v2"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/service/cluster"
@@ -75,6 +76,8 @@ func rotateNodeInRegistry(conf *config.Config, name string, rotateDatabase, rota
 	if role := cluster.NormalizeNodeRole(n.Role); n.UUID == "" || (role != cluster.RoleInstance && role != cluster.RoleService) {
 		return resp, cli.Exit(fmt.Errorf("%s is not a cluster node", clean.LogQuote(name)), 3)
 	}
+
+	defer activity.TrackClient(ActivityActor(), n.ClientID).Record(0)
 
 	// The secret is rotated first, so it is replaced even if the database step fails.
 	if rotateSecret {

@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/auth/oidc"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
@@ -358,6 +359,9 @@ func ClusterUpdateNode(router *gin.RouterGroup) {
 
 		n.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
 
+		client := activity.TrackClient(ActivityActor(c, s), n.ClientID)
+		defer func() { client.Record(c.Writer.Status()) }()
+
 		if err = regy.Put(n); err != nil {
 			AbortUnexpectedError(c)
 			return
@@ -445,6 +449,9 @@ func ClusterDeleteNode(router *gin.RouterGroup) {
 			AbortUnexpectedError(c)
 			return
 		}
+
+		clients := activity.TrackNode(ActivityActor(c, s), uuid)
+		defer func() { clients.Record(c.Writer.Status()) }()
 
 		// Delete by NodeUUID
 		if err = regy.Delete(uuid); err != nil {

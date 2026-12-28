@@ -16,15 +16,10 @@ import (
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
-// isAppPassword reports whether the session is an app password, and not a session that was signed in with one.
-func isAppPassword(s *entity.Session) bool {
-	return s.IsApplication() && s.GetMethod().IsNot(authn.MethodSession)
-}
-
 // SessionTokenType returns the name of the credential that authenticates the requests of the session: an app password or
 // an access token.
 func SessionTokenType(s *entity.Session) string {
-	if isAppPassword(s) {
+	if s.IsAppPassword() {
 		return authn.AppPassword
 	}
 
@@ -56,16 +51,7 @@ func recordSessionEnded(c *gin.Context, caller, ended *entity.Session, err error
 		actor = ended
 	}
 
-	data := map[string]any{"name": ended.GetUserName(), "client": ended.GetClientName(), "session": ended.RefID}
-	entry := activity.NewClientEntry(ActivityActor(c, actor), activity.ActionDelete, registeredUID(ended), data, ended.ClientUID)
-
-	// Only an app password is an access of its own, while other tokens and sessions are sign-ins.
-	if !isAppPassword(ended) {
-		delete(entry.Data, "op")
-		entry.Channel, entry.Action = activity.ChannelSession, activity.ActionLogout
-	}
-
-	recordResult(entry, err, code)
+	recordResult(activity.NewSessionEndedEntry(ActivityActor(c, actor), ended), err, code)
 }
 
 // GrantEnded logs and records that a connected app was disconnected, or the error that kept it, with the HTTP status of
@@ -118,21 +104,12 @@ func recordResult(e activity.Entry, err error, code int) {
 	activity.Record(e)
 }
 
-// registeredUID returns the account of the session, unless it belongs to a visitor.
-func registeredUID(s *entity.Session) string {
-	if s.IsVisitor() {
-		return ""
-	}
-
-	return s.UserUID
-}
-
 // sessionEndedEvent describes the end of a session, app password, or access token that was not a sign-out. The caller
 // is the session of the request, or nil if the token itself authorizes it.
 func sessionEndedEvent(clientIp string, caller, ended *entity.Session, outcome string) event.SessionEvent {
 	e := event.SessionEvent{ClientIP: clientIp, UserName: sessionName(ended), Action: event.SessionLogout, Outcome: outcome}
 
-	if ended.IsApplication() && !isAppPassword(ended) {
+	if ended.IsApplication() && !ended.IsAppPassword() {
 		e.Client = ended.GetClientName()
 	} else if ended.IsClient() || ended.IsOAuthApp() {
 		e.Method, e.Client = SessionTokenType(ended), cmp.Or(ended.ClientUID, ended.GetClientName())

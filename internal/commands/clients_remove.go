@@ -5,6 +5,7 @@ import (
 
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -66,6 +67,8 @@ func clientsRemoveAction(ctx *cli.Context) error {
 			log.Infof("client %s was not deleted", m.GetUID())
 			return nil
 		}
+
+		defer activity.TrackClient(ActivityActor(), m.ClientUID).Record(0)
 
 		// A purge releases the identifiers the record reserves, so a later client can take
 		// them; an ordinary delete keeps them reserved and can be undone with "clients mod".

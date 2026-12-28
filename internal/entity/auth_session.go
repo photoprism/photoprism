@@ -509,6 +509,11 @@ func (m *Session) IsApplication() bool {
 	return authn.Provider(m.AuthProvider).IsApplication()
 }
 
+// IsAppPassword reports whether the session is an app password, and not a session that was signed in with one.
+func (m *Session) IsAppPassword() bool {
+	return m.IsApplication() && m.GetMethod().IsNot(authn.MethodSession)
+}
+
 // clientRole resolves the client role for this session. When resolve is true it
 // may perform a one-time lookup via CachedClientByUID; callers that already
 // depend on GetClientRole must pass resolve=false to avoid a recursive loop

@@ -64,3 +64,9 @@ func RecordIndexReset(accounts, pictures int64) {
 		Data:    map[string]any{"op": string(activity.ActionReset), "count": pictures},
 	})
 }
+
+// recordAccessReset records that the specified number of clients or sessions was removed, with all app passwords,
+// access tokens, and connected apps.
+func recordAccessReset(kind string, count int64) {
+	activity.Record(activity.NewClientEntry(ActivityActor(), activity.ActionReset, "", map[string]any{"kind": kind, "count": count}))
+}

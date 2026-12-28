@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/auth/oauth"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
@@ -165,6 +166,15 @@ func OAuthConsentApprove(router *gin.RouterGroup) {
 		}
 
 		event.AuditInfo([]string{clientIp, "session %s", "oauth2", "client %s", "user %s", "approve %s", status.Granted}, s.RefID, clean.Log(m.ClientID), clean.Log(user.Username()), clean.Log(oauth.JoinScopes(frm.Scopes)))
+
+		if activity.Enabled() {
+			entry := activity.NewClientEntry(ActivityActor(c, s), activity.ActionCreate, user.UserUID, map[string]any{
+				"name": user.UserName, "client": m.ClientName, "clientId": m.ClientID, "scope": oauth.JoinScopes(frm.Scopes),
+			})
+			entry.Status = http.StatusOK
+			activity.Record(entry)
+		}
+
 		c.JSON(http.StatusOK, OAuthConsentRedirect{RedirectUri: dest})
 	})
 }

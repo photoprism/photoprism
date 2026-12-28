@@ -7,6 +7,7 @@ import (
 
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	clusterjwt "github.com/photoprism/photoprism/internal/auth/jwt"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
@@ -75,6 +76,10 @@ func authJWTIssueAction(ctx *cli.Context) error {
 		if err != nil {
 			return cli.Exit(err, 1)
 		}
+
+		activity.Record(activity.NewClientEntry(ActivityActor(), activity.ActionCreate, "", map[string]any{
+			"client": node.Name, "scope": strings.Join(scopes, " "), "subject": subject, "expires": time.Now().Add(ttl).Unix(),
+		}, node.ClientID))
 
 		header, claims, err := decodeJWTClaims(token)
 		if err != nil {

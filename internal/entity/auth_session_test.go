@@ -1697,3 +1697,9 @@ func TestSession_SetAuthID_Issuer(t *testing.T) {
 		assert.Equal(t, issuer, m.AuthIssuer)
 	}
 }
+
+func TestSession_IsAppPassword(t *testing.T) {
+	assert.False(t, (&Session{}).IsAppPassword())
+	assert.True(t, (&Session{AuthProvider: authn.ProviderApplication.String()}).IsAppPassword())
+	assert.False(t, (&Session{AuthProvider: authn.ProviderApplication.String(), AuthMethod: authn.MethodSession.String()}).IsAppPassword(), "signed in with an app password")
+}

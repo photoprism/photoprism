@@ -7,6 +7,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/service/cluster"
 	reg "github.com/photoprism/photoprism/internal/service/cluster/registry"
@@ -61,8 +63,10 @@ func TestClusterEndpoints(t *testing.T) {
 	assert.Equal(t, http.StatusOK, r.Code)
 
 	// Delete existing
+	activityLog := activitytest.Start(t)
 	r = PerformRequest(app, http.MethodDelete, "/api/v1/cluster/nodes/"+n.UUID)
 	assert.Equal(t, http.StatusOK, r.Code)
+	assert.Equal(t, "delete", activityLog.One(activity.ChannelAccount, activity.ActionClient).Values["op"])
 
 	// GET after delete -> 404
 	r = PerformRequest(app, http.MethodGet, "/api/v1/cluster/nodes/"+n.UUID)

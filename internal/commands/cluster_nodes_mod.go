@@ -7,6 +7,7 @@ import (
 	"github.com/urfave/cli/v2"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
@@ -124,6 +125,8 @@ func clusterNodesModAction(ctx *cli.Context) error {
 			log.Infof("update canceled for %s", clean.LogQuote(n.Name))
 			return nil
 		}
+
+		defer activity.TrackClient(ActivityActor(), n.ClientID).Record(0)
 
 		if err := r.Put(n); err != nil {
 			return cli.Exit(err, 1)

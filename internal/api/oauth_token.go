@@ -8,6 +8,7 @@ import (
 	"github.com/dustin/go-humanize/english"
 	"github.com/gin-gonic/gin"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
@@ -129,6 +130,10 @@ func OAuthToken(router *gin.RouterGroup) {
 		var frm form.OAuthCreateToken
 		var sess *entity.Session
 		var client *entity.Client
+
+		// Session of the user who creates an app password.
+		var caller *entity.Session
+
 		var err error
 
 		// Allow authentication with basic auth and form values.
@@ -234,6 +239,7 @@ func OAuthToken(router *gin.RouterGroup) {
 			// Generate an app password for a user account and check the password for confirmation.
 			authToken := AuthToken(c)
 			s, lookupErr := LookupSession(clientIp, authToken)
+			caller = s
 
 			switch {
 			case SessionTokenRefused(authToken, lookupErr):
@@ -325,6 +331,12 @@ func OAuthToken(router *gin.RouterGroup) {
 				Action: event.SessionLogin, Method: authn.ClientCredentials, Outcome: status.Created, Record: clientRecord(c, client, http.StatusOK)})
 		default:
 			event.AuditInfo([]string{clientIp, "oauth2", actor, action, status.Created})
+
+			if activity.Enabled() {
+				entry := activity.NewAppPasswordEntry(ActivityActor(c, caller), sess)
+				entry.Status = http.StatusOK
+				activity.Record(entry)
+			}
 		}
 
 		// Delete any existing client sessions above the configured limit.

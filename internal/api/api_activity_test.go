@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -19,6 +20,7 @@ import (
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/authn"
+	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/log/level"
 	"github.com/photoprism/photoprism/pkg/log/status"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -219,6 +221,21 @@ func TestSessionActivity(t *testing.T) {
 		assert.Equal(t, []int{http.StatusOK, http.StatusOK}, []int{e.Status, out.Status})
 		assert.NotContains(t, e.JSON()+out.JSON(), token)
 	})
+	t.Run("CreateAppPassword", func(t *testing.T) {
+		token := signIn(app, "alice", "Alice123!")
+		log.Events()
+		w := httptest.NewRecorder()
+		req, _ := http.NewRequest(http.MethodPost, "/api/v1/oauth/token", strings.NewReader("grant_type=password&client_name=Activity+Phone&username=alice&password=Alice123!&scope=webdav"))
+		req.Header.Set(header.ContentType, header.ContentTypeForm)
+		req.Header.Set(header.XAuthToken, token)
+		app.ServeHTTP(w, req)
+		require.Equal(t, http.StatusOK, w.Code)
+
+		e := log.One(activity.ChannelAccount, activity.ActionClient)
+		assert.Equal(t, []any{"alice", "web", "create", "Activity Phone", "webdav"}, []any{e.UserName, e.Source, e.Values["op"], e.Values["client"], e.Values["scope"]})
+		assert.NotContains(t, e.JSON(), gjson.Get(w.Body.String(), "access_token").String())
+		assert.NotContains(t, e.JSON(), "Alice123!")
+	})
 	t.Run("RevokeAppPassword", func(t *testing.T) {
 		sess := newAppPasswordSession(t, "alice")
 		w := AuthenticatedRequest(app, http.MethodPost, "/api/v1/oauth/revoke", sess.AuthToken())
@@ -307,11 +324,19 @@ func TestGrantActivity(t *testing.T) {
 
 	var events []activitytest.Event
 
+	approved := 0
+
 	for _, e := range log.Events() {
 		if e.ClientName != "" {
 			events = append(events, e)
+		} else if e.Channel == string(activity.ChannelAccount) {
+			// The user has approved the app before.
+			assert.Equal(t, []any{"client", "admin", "create", client.ClientUID}, []any{e.Action, e.UserName, e.Values["op"], e.Values["clientId"]})
+			approved++
 		}
 	}
+
+	assert.Equal(t, 1, approved)
 
 	require.Len(t, events, 1)
 	e := events[0]

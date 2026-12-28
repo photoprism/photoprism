@@ -45,10 +45,17 @@ func authResetAction(ctx *cli.Context) error {
 
 		db := conf.Db()
 
+		count := countRows(db, &entity.Session{})
+
 		// Drop and re-create the tables with sessions, app grants, and pending authorization codes.
 		if err := db.Migrator().DropTable(&entity.Session{}); err != nil {
 			return cli.Exit(err, 1)
-		} else if err = entity.CreateTable(db, &entity.Session{}); err != nil {
+		}
+
+		// The sessions are gone, even if a later step fails.
+		defer recordAccessReset("sessions", count)
+
+		if err := entity.CreateTable(db, &entity.Session{}); err != nil {
 			return cli.Exit(err, 1)
 		} else if err = ResetAppGrants(db); err != nil {
 			return cli.Exit(err, 1)

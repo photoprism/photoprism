@@ -163,18 +163,22 @@ func (a *Account) Record(httpStatus int) {
 
 // recordUnknown records that the account may have been changed, since the changes cannot be determined.
 func (a *Account) recordUnknown(httpStatus int) {
-	Record(Entry{
+	Record(Undetermined(Entry{
 		Actor:    a.actor,
 		OwnerUID: a.user.UserUID,
 		Channel:  ChannelAccount,
 		Action:   ActionUpdate,
-		Outcome:  status.Failed,
 		Status:   httpStatus,
-		Severity: level.Warning,
-		Message:  "changes could not be determined",
 		Data:     map[string]any{"name": a.user.UserName},
 		Targets:  []Target{{UID: a.user.UserUID}},
-	})
+	}))
+}
+
+// Undetermined marks an entry about an item that may have been changed, but could not be read to compare it.
+func Undetermined(e Entry) Entry {
+	e.Outcome, e.Severity, e.Message = status.Failed, level.Warning, "changes could not be determined"
+
+	return e
 }
 
 // accountAction returns the action that describes the changes best.

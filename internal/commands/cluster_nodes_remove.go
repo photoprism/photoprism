@@ -8,6 +8,7 @@ import (
 	"github.com/urfave/cli/v2"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/service/cluster/provisioner"
@@ -220,6 +221,9 @@ func clusterNodesRemoveAction(ctx *cli.Context) error {
 
 		who := clusterAuditWho(ctx, conf)
 
+		tracked := activity.TrackNode(ActivityActor(), uuid)
+		defer func() { tracked.Record(0) }()
+
 		// Name the target before anything irreversible runs, so a path that shows no prompt
 		// still records what was reached, and a later failure can be traced to it.
 		if dropsDatabase {
@@ -235,8 +239,12 @@ func clusterNodesRemoveAction(ctx *cli.Context) error {
 
 		if purge && dropsDatabase {
 			if err = dropNodeDatabase(who, uuid, dbName, dbUser); err != nil {
+				tracked.Set(node.ClientID, "databaseDeleted", "unknown")
 				return cli.Exit(err, 1)
 			}
+
+			// The audit log of the instance was in its database.
+			tracked.Set(node.ClientID, "databaseDeleted", true)
 
 			droppedDatabase = true
 		}
@@ -271,8 +279,12 @@ func clusterNodesRemoveAction(ctx *cli.Context) error {
 		// its database goes and the uuid stays reserved whatever happens next.
 		if dropsDatabase && !droppedDatabase {
 			if err = dropNodeDatabase(who, uuid, dbName, dbUser); err != nil {
+				tracked.Set(node.ClientID, "databaseDeleted", "unknown")
 				return cli.Exit(err, 1)
 			}
+
+			// The audit log of the instance was in its database.
+			tracked.Set(node.ClientID, "databaseDeleted", true)
 		} else if dropDB && !dropsDatabase {
 			log.Infof("node %s records no database credentials, so none were deleted", clean.Log(uuid))
 		}

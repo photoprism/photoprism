@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/auth/oidc"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
@@ -175,6 +176,7 @@ func ClusterNodesRegister(router *gin.RouterGroup) {
 
 		// authSessionID is the access token of an existing-node request, which a secret rotation keeps.
 		var authSessionID string
+		var authSession *entity.Session
 
 		// Existing-name requests are mutation paths and require node OAuth ownership.
 		if existingNode != nil {
@@ -201,7 +203,7 @@ func ClusterNodesRegister(router *gin.RouterGroup) {
 				return
 			}
 
-			authSessionID = s.ID
+			authSession, authSessionID = s, s.ID
 
 			// Only a node client registers a node, and the registry shares its name space
 			// with ordinary OAuth clients.
@@ -243,7 +245,7 @@ func ClusterNodesRegister(router *gin.RouterGroup) {
 			}
 
 			node = owner
-			authSessionID = s.ID
+			authSession, authSessionID = s, s.ID
 		}
 
 		// Existing-node mutation path (including node-owned rename to an unused name).
@@ -297,6 +299,9 @@ func ClusterNodesRegister(router *gin.RouterGroup) {
 				node.UUID = rnd.UUIDv7()
 				uuidAssigned = true
 			}
+
+			client := activity.TrackClient(ActivityActor(c, authSession), node.ClientID)
+			defer func() { client.Record(c.Writer.Status()) }()
 
 			if putErr := regy.Put(node); putErr != nil {
 				if errors.Is(putErr, reg.ErrIdentifierMismatch) {
@@ -485,6 +490,9 @@ func ClusterNodesRegister(router *gin.RouterGroup) {
 		shouldProvisionDB := req.RotateDatabase
 		var creds provisioner.Credentials
 		dbIncomplete := false
+
+		// Deferred, so that a registration which is removed again is not recorded, and one that remains after an error is.
+		defer func() { activity.RecordNewClient(ActivityActor(c, nil), n.ClientID, c.Writer.Status()) }()
 
 		if err = createJoiningNode(conf, regy, n, shouldProvisionDB); err != nil {
 			if errors.Is(err, provisioner.ErrUnsupportedDriver) || errors.Is(err, provisioner.ErrNotConfigured) {

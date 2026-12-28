@@ -100,7 +100,7 @@ func DeleteSession(router *gin.RouterGroup) {
 		// Values of the session for the audit records, unless the credential itself is deleted.
 		record := SessionRecord(c, caller, http.StatusOK)
 
-		if isAppPassword(caller) {
+		if caller.IsAppPassword() {
 			record = event.SessionRecord{}
 		}
 
@@ -122,7 +122,7 @@ func DeleteSession(router *gin.RouterGroup) {
 				Action: event.SessionLogout, Outcome: status.Succeeded, Record: record})
 		}
 
-		if !rnd.IsRefID(id) && isAppPassword(caller) {
+		if !rnd.IsRefID(id) && caller.IsAppPassword() {
 			recordSessionEnded(c, caller, caller, deleteErr, http.StatusOK)
 		}
 

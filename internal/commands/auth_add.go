@@ -6,6 +6,7 @@ import (
 	"github.com/manifoldco/promptui"
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/pkg/authn"
@@ -108,6 +109,8 @@ func authAddAction(ctx *cli.Context) error {
 		if err != nil {
 			return cli.Exit(fmt.Errorf("failed to create authentication secret: %s", err), 1)
 		}
+
+		activity.Record(activity.NewAppPasswordEntry(ActivityActor(), sess))
 
 		// Show client authentication credentials.
 		if sess.UserUID == "" {
