@@ -8,6 +8,7 @@ import (
 	"github.com/dustin/go-humanize/english"
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism/backup"
@@ -146,6 +147,9 @@ func migrateRestoredIndex(conf *config.Config) error {
 	if err := conf.MigrateDb(false, nil); errors.Is(err, entity.ErrPostgresSchemaUnsupported) {
 		return cli.Exit(err, 1)
 	}
+
+	// Record which entries of the audit log the restore has removed, if any.
+	activity.Flush()
 
 	return nil
 }

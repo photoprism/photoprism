@@ -290,10 +290,16 @@ func logDuplicateKeys(db *gorm.DB, entity any) {
 	}
 }
 
-// Drop drops all database tables of registered entities.
+// KeepTables contains the tables that a reset does not remove. An edition adds those whose rows must be kept.
+var KeepTables = map[string]bool{}
+
+// Drop drops all database tables of registered entities, except for KeepTables.
 func (list Tables) Drop(db *gorm.DB) {
-	for _, entity := range list {
-		if err := db.Migrator().DropTable(entity); err != nil {
+	for name, entity := range list {
+		if KeepTables[name] {
+			log.Infof("migrate: keeping table %s", clean.Log(name))
+			continue
+		} else if err := db.Migrator().DropTable(entity); err != nil {
 			panic(err)
 		}
 	}

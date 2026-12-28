@@ -158,6 +158,27 @@ func (migrateFailTest) TableName() string {
 	return "migrate_fail_test"
 }
 
+// TestTables_Drop checks that a reset keeps the tables an edition has added to KeepTables.
+func TestTables_Drop(t *testing.T) {
+	events, errs := AuditEvent{}.TableName(), Error{}.TableName()
+	list := Tables{events: &AuditEvent{}, errs: &Error{}}
+	db := openTestDb(t)
+
+	require.NoError(t, db.AutoMigrate(&AuditEvent{}, &Error{}))
+
+	KeepTables[events] = true
+
+	t.Cleanup(func() { delete(KeepTables, events) })
+
+	list.Drop(db)
+	assert.True(t, db.Migrator().HasTable(events))
+	assert.False(t, db.Migrator().HasTable(errs))
+
+	delete(KeepTables, events)
+	list.Drop(db)
+	assert.False(t, db.Migrator().HasTable(events))
+}
+
 func TestTables_Migrate(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		assert.NoError(t, Tables{"photos": &Photo{}}.Migrate(Db(), migrate.Opt(true, false, nil)))

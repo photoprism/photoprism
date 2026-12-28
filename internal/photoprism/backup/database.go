@@ -21,6 +21,7 @@ import (
 	"github.com/dustin/go-humanize/english"
 	"gorm.io/gorm"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/dsn"
@@ -587,7 +588,17 @@ func RestoreDatabase(backupPath, fileName string, fromStdIn, force bool) (err er
 
 	log.Infof("restore: restoring database backup from %s", clean.Log(inputName))
 
-	return restore.run(input)
+	replaced := activity.Replace(activity.ActionRestore)
+
+	err = restore.run(input)
+	replaced(err)
+
+	// If a part was replaced nevertheless, this is recorded before anything else happens.
+	if err != nil {
+		activity.Flush()
+	}
+
+	return err
 }
 
 // gzipMagic are the first bytes of a gzip stream.

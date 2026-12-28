@@ -14,6 +14,7 @@ import (
 	"github.com/sirupsen/logrus"
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/migrate"
@@ -121,17 +122,29 @@ func resetIndexDb(c *config.Config) {
 
 	tables := entity.Entities
 
+	// The audit log starts again with an entry that names the last one, unless its tables are kept.
+	replaced := func(error) {}
+
+	if !entity.KeepTables[entity.AuditEvent{}.TableName()] {
+		replaced = activity.Replace(activity.ActionReset)
+	}
+
 	log.Infoln("dropping existing tables")
 	tables.Drop(c.Db())
 
 	log.Infoln("restoring default schema")
-	if err := entity.InitDb(migrate.Opt(true, false, nil)); err != nil {
+	err := entity.InitDb(migrate.Opt(true, false, nil))
+
+	if err != nil {
 		log.Errorf("reset: %s", clean.ErrorFull(err))
 	}
 
+	replaced(err)
+	activity.Flush()
+
 	// A pinned face model only exists to keep new vectors comparable with the ones the library
 	// already holds, and it now holds none, so the pin would outlive its reason.
-	if err := c.ClearFaceModel(); err != nil {
+	if err = c.ClearFaceModel(); err != nil {
 		log.Warnf("reset: %s", err)
 	}
 
