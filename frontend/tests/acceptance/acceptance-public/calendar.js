@@ -57,7 +57,6 @@ test.meta("testID", "calendar-002").meta({ mode: "public" })("Common: Update cal
     .typeText(albumdialog.description, "We went to ski")
     .typeText(albumdialog.category, "Mountains")
     .pressKey("enter")
-    .pressKey("esc")
     .click(albumdialog.dialogSave);
 
   await t

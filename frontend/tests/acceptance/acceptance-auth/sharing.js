@@ -28,7 +28,7 @@ test.meta("testID", "sharing-001").meta({ mode: "auth" })("Common: Create, view,
   await page.login("admin", "photoprism");
   await menu.openPage("albums");
   await toolbar.search("Christmas");
-  const FirstAlbumUid = await album.getAlbumUidByTitle("Christmas");
+  const FirstAlbumUid = await album.getNthAlbumUid("all", 0);
   await album.triggerHoverAction("uid", FirstAlbumUid, "select");
   await contextmenu.checkContextMenuCount("1");
   await contextmenu.triggerContextMenuAction("share", "");

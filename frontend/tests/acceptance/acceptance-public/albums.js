@@ -126,7 +126,7 @@ test.meta("testID", "albums-003").meta({ type: "short", mode: "public" })("Commo
 
   await t.expect(albumdialog.description.value).eql("").expect(albumdialog.category.value).eql("");
 
-  await t.typeText(albumdialog.description, "All my animals").typeText(albumdialog.category, "Pets").pressKey("enter").pressKey("esc").click(albumdialog.dialogSave);
+  await t.typeText(albumdialog.description, "All my animals").typeText(albumdialog.category, "Pets").pressKey("enter").click(albumdialog.dialogSave);
 
   await t.expect(page.cardTitle.nth(0).innerText).contains("Animals");
 

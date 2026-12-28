@@ -13,7 +13,6 @@ import Notify from "../page-model/notifications";
 import { helperBeforeFixture, helperBeforeEach, helperAfterEach } from "../page-model/helpers";
 
 const getcurrentPosition = ClientFunction(() => window.scrollY);
-const scrollUp = ClientFunction(() => window.scrollBy(0, -400));
 
 fixture`Test photos`
   .page`${testcafeconfig.url}`
@@ -40,7 +39,7 @@ test.meta("testID", "photos-001").meta({ mode: "public" })("Common: Scroll to to
   await t.click(toolbar.cardsViewAction);
 
   await t
-    .expect(Selector("button.is-photo-scroll-top").exists)
+    .expect(page.scrollTopButton.exists)
     .notOk()
     .expect(getcurrentPosition())
     .eql(0)
@@ -48,12 +47,11 @@ test.meta("testID", "photos-001").meta({ mode: "public" })("Common: Scroll to to
     .ok();
 
   await t.scroll("bottom");
-  await t.wait(500);
-  // Lazy-loaded cards can make pageUp jump back to the top with a larger library.
-  await scrollUp();
+  // A small scroll back up avoids pageUp jumping to the top with lazy-loaded cards.
+  await t.scrollBy(0, -400);
 
-  await t.expect(Selector("button.p-scroll").visible).ok();
-  await t.click(Selector("button.p-scroll")).expect(getcurrentPosition()).eql(0);
+  await t.expect(page.scrollTopButton.visible).ok();
+  await t.click(page.scrollTopButton).expect(getcurrentPosition()).eql(0);
 });
 
 test.meta("testID", "photos-002").meta({ mode: "public" })(
@@ -315,8 +313,6 @@ test.meta("testID", "photos-007").meta({ mode: "public" })("Common: Mark photos/
   const FirstPhotoUid = await photo.getNthPhotoUid("image", 0);
   await toolbar.search("type:video");
   const FirstVideoUid = await photo.getNthPhotoUid("video", 1);
-  await t.click(toolbar.search1).pressKey("ctrl+a delete").pressKey("enter");
-  await notify.waitForSearchToFinish(7000);
   await menu.openPage("scans");
 
   await photo.checkPhotoVisibility(FirstPhotoUid, false);

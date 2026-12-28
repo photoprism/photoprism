@@ -21,6 +21,7 @@ export default class Page {
   constructor() {
     this.selectOption = Selector('div[role="option"]', { timeout: 15000 });
     this.cardTitle = Selector("button.action-title-edit", { timeout: 7000 });
+    this.scrollTopButton = Selector("button.p-scroll");
     // cardTitleOrder returns the given card titles in the order the page shows them.
     this.cardTitleOrder = ClientFunction((titles) =>
       Array.from(document.querySelectorAll("button.action-title-edit"))

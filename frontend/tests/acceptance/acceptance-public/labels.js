@@ -221,13 +221,23 @@ test.meta("testID", "labels-005").meta({ mode: "public" })("Common: Delete label
 
 test.meta("testID", "labels-006").meta({ mode: "public" })("Common: Test mark label as favorite", async (t) => {
   await menu.openPage("labels");
+  const MovingLabelUid = await label.getNthLabeltUid(3);
+  await label.checkHoverActionState("uid", MovingLabelUid, "favorite", false);
+  await label.triggerHoverAction("uid", MovingLabelUid, "favorite");
+  await toolbar.triggerToolbarAction("refresh");
+  await t.expect(await label.getNthLabeltUid(2)).eql(MovingLabelUid);
+  await label.checkHoverActionState("uid", MovingLabelUid, "favorite", true);
+  await label.triggerHoverAction("uid", MovingLabelUid, "favorite");
+  await toolbar.triggerToolbarAction("refresh");
+  await t.expect(await label.getNthLabeltUid(3)).eql(MovingLabelUid);
+  await label.checkHoverActionState("uid", MovingLabelUid, "favorite", false);
+
   await toolbar.search("zebra");
   const ZebraLabelUid = await label.getNthLabeltUid(0);
   await label.checkHoverActionState("uid", ZebraLabelUid, "favorite", false);
   await label.triggerHoverAction("uid", ZebraLabelUid, "favorite");
   await label.checkHoverActionState("uid", ZebraLabelUid, "favorite", true);
   await toolbar.triggerToolbarAction("refresh");
-  await toolbar.search("zebra");
   await label.checkHoverActionState("uid", ZebraLabelUid, "favorite", true);
   await label.triggerHoverAction("uid", ZebraLabelUid, "favorite");
   await label.checkHoverActionState("uid", ZebraLabelUid, "favorite", false);
