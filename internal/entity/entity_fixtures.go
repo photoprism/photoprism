@@ -18,13 +18,18 @@ func CreateDefaultFixtures() {
 	CreateUnknownCamera()
 	CreateUnknownLens()
 
+	if err := CreateAuditEventHead(Db()); err != nil {
+		log.Warnf("migrate: %s (create audit events head)", clean.Error(err))
+	}
+
 	// Default fixtures have fixed IDs.
 	if err := SyncSequences(Db()); err != nil {
 		log.Warnf("migrate: %s", clean.Error(err))
 	}
 }
 
-// hasDefaultFixtureTables checks if the tables that CreateDefaultFixtures reads and writes exist.
+// hasDefaultFixtureTables checks if the tables that CreateDefaultFixtures reads and writes exist, except for those of
+// audit events, without which the other default fixtures are still created.
 func hasDefaultFixtureTables(db *gorm.DB) bool {
 	for _, name := range []string{User{}.TableName(), Place{}.TableName(), Cell{}.TableName(),
 		Country{}.TableName(), Camera{}.TableName(), Lens{}.TableName()} {

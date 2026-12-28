@@ -358,6 +358,10 @@ func TestTables_Transfer(t *testing.T) {
 	require.NoError(t, UnscopedDb().Model(album).UpdateColumns(Values{"album_country": "", "album_type": ""}).Error)
 	keywords := []*Keyword{{Keyword: "0123"}, {Keyword: "123"}}
 	require.NoError(t, UnscopedDb().Create(&keywords).Error)
+	auditEvent := &AuditEvent{ID: 4294960003, EventTime: Now(), UserName: "東京", Data: `{"name":"\\x41"}`}
+	require.NoError(t, UnscopedDb().Create(auditEvent).Error)
+	auditTargets := AuditEventTargets{{EventID: auditEvent.ID, TargetUID: "camera/12"}, {EventID: auditEvent.ID, TargetUID: "ps6sg6be2lvl0yh7", Changes: []byte(`{"Title":{"new":"東京","old":"\\x41"}}`)}}
+	require.NoError(t, UnscopedDb().Create(&auditTargets).Error)
 	marker := MarkerFixtures.Get("1000003-4")
 	require.NoError(t, UnscopedDb().Model(&Marker{}).Where("marker_uid = ?", marker.MarkerUID).UpdateColumn("landmarks_json", []byte{}).Error)
 
@@ -365,6 +369,8 @@ func TestTables_Transfer(t *testing.T) {
 		UnscopedDb().Delete(album)
 		UnscopedDb().Delete(keywords[0])
 		UnscopedDb().Delete(keywords[1])
+		UnscopedDb().Delete(&auditTargets)
+		UnscopedDb().Delete(auditEvent)
 		UnscopedDb().Model(&Marker{}).Where("marker_uid = ?", marker.MarkerUID).UpdateColumn("landmarks_json", []byte(marker.LandmarksJSON))
 	})
 

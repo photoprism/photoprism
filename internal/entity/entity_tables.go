@@ -67,6 +67,9 @@ var Entities = Tables{
 	Marker{}.TableName():            &Marker{},
 	Reaction{}.TableName():          &Reaction{},
 	UserShare{}.TableName():         &UserShare{},
+	AuditEvent{}.TableName():        &AuditEvent{},
+	AuditEventTarget{}.TableName():  &AuditEventTarget{},
+	AuditEventHead{}.TableName():    &AuditEventHead{},
 }
 
 // WaitForMigration waits for the database migration to be successful and returns an error otherwise.

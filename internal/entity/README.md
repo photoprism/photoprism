@@ -1,6 +1,6 @@
 ## PhotoPrism — Database Entities
 
-**Last Updated:** December 22, 2026
+**Last Updated:** December 28, 2026
 
 ### Overview
 
@@ -192,6 +192,14 @@ formats are unchanged. `SelectedFilesForSession` uses the same decision for down
 `Tables.Transfer` (used by `photoprism database transfer`) replaces the rows of every registered table except `migrations` and `versions` in one database with those of another, which may be of a different kind. Both schemas must be migrated by the same version; `Config.MigrateDbSchema` does that for a target without creating default records. Rows are read from one snapshot of the source, per table in batches ordered by primary key, and written with a plain `INSERT ... VALUES` built from the struct fields, not with `Create`: GORM would run hooks and replace zero values of fields with a `default` tag, e.g. store `zz` for an empty `album_country`. Afterwards PostgreSQL sequences are synced and the row counts are compared with the source, in the snapshot and after it; if the transfer does not complete, the target's tables are cleared again. `SameDatabase` tells whether two connections reach the same database, so a copy onto the source can be refused.
 
 `TestTables_Transfer` copies the package test database into a SQLite file and, when their services are reachable, into MariaDB and PostgreSQL databases (`PHOTOPRISM_TEST_DSN_MARIADB` and `PHOTOPRISM_TEST_DSN_POSTGRES` override the development environment's), and compares every table row by row, so the three test drivers together cover each pair.
+
+### Audit Events
+
+`audit_events` holds one row per recorded action, `audit_events_targets` the items it affected with their changed fields as JSON, and `audit_events_head` a single row that names the last event. The tables exist in every edition, and without an edition that records events, only the head row does.
+
+- **IDs are not generated.** A writer updates the head row first, in the same transaction, which serializes writers on all databases, and then assigns the next ID. `CreateDefaultFixtures` creates the head row through `CreateAuditEventHead`, unless events exist without one.
+- **Rows must be returned byte for byte,** since a signature is computed over them. Times must be whole seconds in UTC, and strings must be trimmed, valid UTF-8 without NUL, and fit their column, which is measured in bytes if it is a binary one. The writer has to ensure this, as the databases shorten or refuse other values. `changes` is a binary column rather than a native JSON type. `TestAuditEvent_RoundTrip` pins this for each database.
+- The tables are not in `TransferLogTables`, so `Tables.Transfer` fails if their number of rows changed while it ran. A row that is only updated, such as the head row, is not noticed, so the instance has to be stopped.
 
 ### Ignored Transfers
 
