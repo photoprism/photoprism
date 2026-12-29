@@ -242,12 +242,14 @@ func PreviewSession(c *gin.Context) *entity.Session {
 	return sess
 }
 
-// previewRoleDenied reports whether the client role of the session may view none of the resources.
+// previewRoleDenied reports whether the session is granted view on none of the resources.
 func previewRoleDenied(sess *entity.Session, resources acl.Resources) bool {
-	role := sess.GetClientRole()
+	if sess == nil {
+		return true
+	}
 
 	for _, resource := range resources {
-		if acl.Rules.AllowAny(resource, role, acl.Permissions{acl.ActionView}) {
+		if sess.Grants(resource, acl.ActionView) {
 			return false
 		}
 	}

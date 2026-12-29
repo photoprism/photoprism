@@ -292,6 +292,21 @@ func TestPreviewRoleDenied(t *testing.T) {
 		assert.True(t, previewRoleDenied(sess, previewThumbResources))
 		assert.True(t, previewRoleDenied(sess, acl.Resources{acl.ResourceAlbums, acl.ResourcePhotos}))
 	})
+	t.Run("UserRoleDenied", func(t *testing.T) {
+		user := &entity.User{UserUID: rnd.GenerateUID(entity.UserUID), UserName: "role-none", UserRole: acl.RoleAliasNone}
+		client := &entity.Client{ClientRole: acl.RoleClient.String(), UserUID: user.UserUID}
+		client.SetProvider(authn.ProviderClient)
+		sess := &entity.Session{}
+		sess.SetUser(user).SetClient(client)
+		require.True(t, sess.IsClient())
+		require.False(t, sess.NoUser())
+		require.Equal(t, acl.RoleClient, sess.GetClientRole())
+		require.Equal(t, acl.RoleNone, sess.GetUserRole())
+		assert.True(t, previewRoleDenied(sess, previewThumbResources))
+	})
+	t.Run("Nil", func(t *testing.T) {
+		assert.True(t, previewRoleDenied(nil, previewThumbResources))
+	})
 }
 
 func TestInvalidPreviewToken_Role(t *testing.T) {
